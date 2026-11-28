@@ -15,7 +15,7 @@ import { Table, TableBody, TableCell, TableRow } from "@/components/tremor/Table
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { useState } from "react";
 import type { Row } from "../lib/db";
-import { afterVoid, bizDate, isAdminUser, lineNet, live, money, openShift, pinUser, refundOf, retLeft, userPerms, vrReasons, type Ctx } from "../lib/pos";
+import { afterVoid, bizDate, isAdminUser, lineNet, live, money, openShift, payMethods, pinUser, refundOf, retLeft, userPerms, vrReasons, type Ctx } from "../lib/pos";
 import { appSet, printers, printJob, type Printer } from "../lib/print";
 import { useStore } from "../lib/store";
 import { Dots, Keypad } from "./Keypad";
@@ -52,10 +52,16 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
   const qs = sel ? max.map((_, i) => Math.min(max[i], sel[i] || 0)) : qs0, setQs = setSel || setQs0, mode = sel ? (qs.some(q => q > 0) ? "items" : "all") : mode0;
   const [reason, setReason] = useState(""), [other, setOther] = useState(""), [stock, setStock] = useState<"stock" | "waste">(a.stockAction === "waste" ? "waste" : "stock"), [err, setErr] = useState(""), [appr, setAppr] = useState(false);
   const picked = mode === "all" ? max : qs, why = reason === "_other" ? other.trim() : reason;
+  // a return: how the money goes back (the order's own payment method to start with)
+  const pms = payMethods(x), [pm, setPm] = useState(() => (pms.find(m => m.id === o.payment?.methodId) || pms.find(m => m.name === o.payment?.method) || pms.find(m => m.type === (o.payment?.type || "cash")) || pms[0])?.id || "");
+  const pmRow = pms.find(m => m.id === pm);
+  const refundBy = kind === "return" ? <F l="Refund by" req><Select value={pm} onValueChange={setPm}><SelectTrigger aria-label="Refund by"><SelectValue placeholder="Choose…" /></SelectTrigger>
+    <SelectContent>{pms.map(m => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}</SelectContent></Select></F> : null;
   const go = () => {
     if (a.reasonRequired !== false && !why) return setErr("Pick a reason.");
     if (!picked.some(q => q > 0)) return setErr("Pick at least one item.");
     if (kind === "return" && !openShift(x)) return setErr("Open the till first: the refund is paid from this register.");
+    if (kind === "return" && !pmRow) return setErr("Pick how the money goes back.");
     if (!online) return setErr("Voids and returns need the internet connection.");
     setAppr(true);
   };
@@ -74,7 +80,7 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
       write("orders", "ref_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), { channel: o.channel, source: o.source, type: o.type, status: "refund", refundOf: o.id, brandId: o.brandId || branch?.brandId || null, branchId: device!.branchId, deviceId: device!.id,
         shiftId: openShift(x)?.id || null, agent: by, customerName: o.customerName || "", phone: o.phone || "", items: ret.map(({ ix: _i, refund: _r, returnedAt: _a, returnedBy: _b, approvedBy: _p, reason: _w, stock: _s, ...it }: any) => it),
         subtotal: -(+rgross.toFixed(2)), discount: -rdisc, total: -refund, tax: -(+((+o.tax || 0) * (o.total ? refund / o.total : 0)).toFixed(2)),
-        payment: { method: o.payment?.method || "Cash", type: o.payment?.type || "cash", methodId: o.payment?.methodId || null, tendered: -refund, change: 0 },
+        payment: { method: pmRow?.name || o.payment?.method || "Cash", type: pmRow?.type || o.payment?.type || "cash", methodId: pmRow?.id || o.payment?.methodId || null, tendered: -refund, change: 0 },
         returnReason: why, stockAction: st, approvedBy: ok.name, returnedBy: by, invoiceRef: o.invoiceNo || null, createdAt: now, updatedAt: now }, "set");
       write("orders", o.id, { updatedAt: now, returnedItems: [...(o.returnedItems || []), ...ret], refundTotal: +((+o.refundTotal || 0) + refund).toFixed(2) });
     }
@@ -100,6 +106,7 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
             <TableRow key={ix}><TableCell><p className="font-medium text-gray-900 dark:text-gray-50">{i.name}</p>{i.mods ? <p className="text-xs">{i.mods}</p> : null}</TableCell>
               <TableCell className="text-right"><div className="inline-flex"><Stepper n={qs[ix]} lessOff={!qs[ix]} onLess={() => setQs(q => q.map((v, j) => (j === ix ? Math.max(0, v - 1) : v)))} onMore={() => setQs(q => q.map((v, j) => (j === ix ? Math.min(max[ix], v + 1) : v)))} /></div></TableCell></TableRow>))}</TableBody></Table>
             {kind === "return" ? <div className="flex justify-between pt-3"><span className="font-medium text-gray-900 dark:text-gray-50">Refund</span><span className="font-bold text-gray-900 dark:text-gray-50">{money(S, refundOf(o, qs))}</span></div> : null}</div>}
+        {refundBy}
         <div className="space-y-2"><Label>Reason{a.reasonRequired !== false ? " *" : ""}</Label>
           <RadioCardGroup value={reason} onValueChange={setReason} className="grid-cols-3">{[...reasons, "_other"].map(r => <RadioCardItem key={r} value={r} className="py-4 text-[16px] font-medium">{r === "_other" ? "Other…" : r}</RadioCardItem>)}</RadioCardGroup>
           {reason === "_other" ? <F l="Other reason" req><FInput className="h-9" autoFocus value={other} onChange={e => setOther(e.target.value)} /></F> : null}
@@ -127,6 +134,7 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
       </div>
       <div className="w-[330px] shrink-0 space-y-3 overflow-y-auto">
         {a.stockAction === "ask" || !a.stockAction ? <Seg value={stock} onChange={setStock} items={[["stock", "To stock"], ["waste", "Waste"]]} /> : <p className="text-sm text-gray-500">Items go {a.stockAction === "waste" ? "to waste" : "back to stock"}.</p>}
+        {refundBy}
         <F l="Reason" req={a.reasonRequired !== false}><Select value={reason} onValueChange={setReason}><SelectTrigger aria-label="Reason"><SelectValue placeholder="Choose…" /></SelectTrigger>
           <SelectContent>{[...reasons, "_other"].map(r => <SelectItem key={r} value={r}>{r === "_other" ? "Other…" : r}</SelectItem>)}</SelectContent></Select></F>
         {reason === "_other" ? <F l="Other reason" req><FInput className="h-9" autoFocus value={other} onChange={e => setOther(e.target.value)} /></F> : null}
