@@ -355,7 +355,7 @@ export function Register() {
           {/* reference (order number), and the check number under it once there is one; a declined order has no number */}
           {/* every order (a new one too): the sales channel, and the order source under it */}
           {(() => { const so = live_eo || { channel: "pos", source: cust.source }; return <div className="me-3 text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{chName(so)}</p><p className="text-[13px] text-gray-500">{srcName(so) || "-"}</p></div>; })()}
-          {live_eo ? <div className="text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{live_eo.ref || "—"} <span className="font-normal text-gray-500">({live_eo.status === "declined" || !live_eo.no ? "-" : live_eo.no})</span></p>
+          {live_eo ? <div className="text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{live_eo.ref || "—"} <span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({live_eo.status === "declined" || !live_eo.no ? "-" : live_eo.no})</span></p>
             <p className="text-[13px] text-gray-500">Check {live_eo.invoiceNo ? String(live_eo.invoiceNo).padStart(6, "0") : "-"}</p></div>
             : null}
         </div>
