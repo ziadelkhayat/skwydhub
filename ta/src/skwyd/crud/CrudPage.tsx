@@ -348,9 +348,9 @@ function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) =
       <Switch checked={!!v} onCheckedChange={c => set(!!c)} disabled={locked} />
       <FieldLabel className="cursor-pointer text-sm font-normal text-gray-700 dark:text-gray-400">{f.l}</FieldLabel>
     </Field>);
-  if (f.t === "select") { const opts = f.opts ? f.opts(s) : [];
+  if (f.t === "select") { const opts: Opt[] = [...(f.req ? [] : [["__none", "None"] as Opt]), ...(f.opts ? f.opts(s) : [])];   // an optional choice can be cleared with None
     return (<Field className={cn(full && "col-span-full")}>{label}
-      <Select value={v || null} onValueChange={x => set(x ?? "")} disabled={locked} items={opts.map(([value, l]) => ({ value, label: l }))}>
+      <Select value={v || (f.req ? null : "__none")} onValueChange={x => set(x === "__none" ? "" : x ?? "")} disabled={locked} items={opts.map(([value, l]) => ({ value, label: l }))}>
         <SelectTrigger className="h-9 w-full"><SelectValue placeholder={f.ph || "Choose..."} /></SelectTrigger>
         <SelectContent>{opts.map(([value, l]) => <SelectItem key={value} value={value}>{l}</SelectItem>)}</SelectContent>
       </Select>{note}</Field>); }

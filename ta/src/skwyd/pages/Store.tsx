@@ -196,7 +196,7 @@ export function StoreForm({ s, row, onClose }: { s: S; row: Row | null; onClose:
       <F l="Store name" req><Input className="h-9" maxLength={60} placeholder="e.g. Hamra" value={v.name} onChange={e => set("name", e.target.value)} /></F>
       <F l="Name Localized"><Input className="h-9" dir="auto" maxLength={60} value={v.nameAr} onChange={e => set("nameAr", e.target.value)} /></F>
       <F l="Reference code" req><Input className="h-9" maxLength={20} placeholder="e.g. B01" value={v.code} onChange={e => set("code", e.target.value)} /></F>
-      <F l="Tax group" help="Used for items that have no tax group of their own."><SelectNative className={SEL} value={v.taxGroup} onChange={e => set("taxGroup", e.target.value)}><option value="">Choose…</option>{s.tax_groups.filter(live).map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</SelectNative></F>
+      <F l="Tax group" help="Used for items that have no tax group of their own."><SelectNative className={SEL} value={v.taxGroup} onChange={e => set("taxGroup", e.target.value)}><option value="">None</option>{s.tax_groups.filter(live).map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</SelectNative></F>
       <F l="Store tax registration name"><Input className="h-9" maxLength={80} placeholder="Leave empty to use the company's" value={v.taxName} onChange={e => set("taxName", e.target.value)} /></F>
       <F l="Store tax number"><Input className="h-9" maxLength={40} placeholder="Leave empty to use the company's" value={v.taxNumber} onChange={e => set("taxNumber", e.target.value)} /></F>
       <F l="Phone"><Input className="h-9" maxLength={30} value={v.phone} onChange={e => set("phone", e.target.value)} /></F>
