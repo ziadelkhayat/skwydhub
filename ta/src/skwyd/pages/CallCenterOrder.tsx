@@ -72,7 +72,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const o1 = o || h0;
   const [discType, setDiscType] = useState(o1?.discountType === "amt" ? "amt" : "pct"), [disc, setDisc] = useState<number>(o1 ? (o1.discountType === "amt" ? +o1.discount || 0 : +o1.discountPct || 0) : 0);
   const [chg, setChg] = useState<Set<string> | null>(o1 ? new Set((o1.charges || []).map((c: any) => c.id)) : null), [open, setOpen] = useState<Record<string, number>>(() => Object.fromEntries((o1?.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount || 0])));
-  const [notes, setNotes] = useState(o?.notes || h0?.notes || ""), [rnotes, setRNotes] = useState(o?.receiptNotes || h0?.receiptNotes || ""), [cust, setCust] = useState<any>(null), [past, setPast] = useState<any[]>([]), [addrIx, setAddrIx] = useState<number | null>(null), [addrOpen, setAddrOpen] = useState(false), [prevO, setPrevO] = useState<any>(null);   // prevO: a past order shown in the cart (as on the POS): Reorder or clear
+  const [notes, setNotes] = useState(o?.notes || h0?.notes || ""), [rnotes, setRNotes] = useState(o?.receiptNotes || h0?.receiptNotes || ""), [cust, setCust] = useState<any>(null), [past, setPast] = useState<any[]>([]), [addrIx, setAddrIx] = useState<number | null>(null), [addrOpen, setAddrOpen] = useState(false), [prevO, setPrevO] = useState<any>(null), [hist, setHist] = useState(false);   // prevO: a past order shown in the cart (as on the POS): Reorder or clear
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false), [dlg, setDlg] = useState<"" | "cust" | "disc" | "chg" | "notes" | "reason" | "tags" | "void">(!order && !init ? "cust" : ""), [tags, setTags] = useState<string[] | null>(h0?.tags || null), sig0r = useRef<string | null>(null), [line, setLine] = useState<number | null>(null), [typeOpen, setTypeOpen] = useState(false);
   const phone = num.trim() ? (num.trim().startsWith("+") ? num.replace(/[^0-9+]/g, "") : cc + num.replace(/\D/g, "").replace(/^0+/, "")) : "";
   // the customer: looked up by phone (the same number written with or without the country code or a leading 0)
@@ -343,7 +343,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
         <div className="grid grid-cols-2 gap-4">
               {/* the order and who it is for: source, brand, store, the customer's phone and name, the delivery address */}
               <Card className="space-y-3 p-4">
-              <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">Order</h3>
+              <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">Customer</h3>
               <F l="Order Source" req><SelectNative className={SEL} disabled={ro || (!!o && !["callcenter", "pos"].includes(o.channel))} value={source} onChange={e => setSource(e.target.value)}><option value="">Choose…</option>{D.sources.map(x => <option key={x}>{x}</option>)}</SelectNative></F>
               {D.brands.length > 0 && <F l="Brand" req><SelectNative className={SEL} disabled={locked} value={brand} onChange={e => { setBrand(e.target.value); setBranch(""); setCat(""); }}><option value="">Choose…</option>{D.brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>}
               <F l="Store" req><SelectNative className={SEL} disabled={locked} value={branch} onChange={e => { setBranch(e.target.value); setCat(""); }}><option value="">Choose…</option>{D.branches.map(b => <option key={b.id} value={b.id}>{b.name}{brOpenNow(b) ? "" : " · closed now"}</option>)}</SelectNative></F>
@@ -379,7 +379,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               </Card>
               {/* what we know about the customer: their card and past orders */}
               <Card className="space-y-3 p-4">
-              <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">Customer</h3>
+              <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">Order</h3>
               {/* what we know about the customer, as on the POS: returning / blacklisted, their notes and tags, orders, spent, average, last order, what they usually order */}
               {cust && (() => { const done = past.filter(x => x.status === "closed"), sp = done.reduce((a, x) => a + (+x.total || 0), 0), cnt: Record<string, number> = {}, black = !!cust.blacklisted;
                 done.forEach(x => (x.items || []).forEach((i: any) => { cnt[i.name] = (cnt[i.name] || 0) + (+i.qty || 1); }));
@@ -398,18 +398,20 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                     {voids ? <p className="text-red-700 dark:text-red-400">{voids} void or declined {voids === 1 ? "order" : "orders"}</p> : null}</div>
                 </div>; })()}
               {/* past orders, as on the POS: tap one to see it in the cart, with Reorder and a bin to clear it */}
-              {cust && past.length > 0 && <div>
-                <h3 className="mb-2 text-base font-semibold text-gray-900 dark:text-gray-50">Past orders <span className="font-normal text-gray-500">({past.length})</span></h3>
-                <div className="max-h-[420px] space-y-2 overflow-y-auto">{past.map(r => { const bad = ["void", "declined", "merged"].includes(r.status);
-                  return <button type="button" key={r.id} onClick={() => setPrevO(r)} className={cn("block w-full rounded-xl border px-4 py-2.5 text-left active:bg-blue-50 dark:active:bg-blue-500/10", prevO?.id === r.id ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10" : "border-gray-200 dark:border-gray-800")}>
-                    <div className="flex items-center gap-2 text-[15px]"><span className="min-w-0 truncate font-semibold text-gray-900 dark:text-gray-50">{r.type === "delivery" ? "Delivery" : r.type === "pickup" ? "Pickup" : r.type === "dinein" ? "In Store" : r.type} · {chName(r)}{srcName(r) ? " · " + srcName(r) : ""}</span>
-                    {bad ? <span className="rounded-md bg-red-50 px-1.5 text-[13px] font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">{r.status === "void" ? "Void" : r.status === "merged" ? "Merged" : "Declined"}</span> : null}<span className={cn("ms-auto shrink-0 font-semibold tabular-nums", bad ? "text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(+r.total || 0)}</span></div>
-                  <p className="truncate text-[14px] text-gray-600 dark:text-gray-400">{r.ref || "—"} ({r.status === "declined" || !r.no ? "-" : r.no}) · Check {r.invoice_no ? String(r.invoice_no).padStart(6, "0") : "-"}</p>
-                  <p className="truncate text-[14px] text-gray-500">{new Date(r.created_at).toLocaleDateString("en-GB").replace(/\//g, "-")} · {new Date(r.created_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</p>
-                  </button>; })}</div></div>}
+              {/* every past order of this customer: a button opens Orders History (tiles); a tap shows the order in the cart */}
+              {cust && past.length > 0 && <Button type="button" variant="secondary" className="h-12 w-full justify-between rounded-xl px-4 text-[16px]" onClick={() => setHist(true)}><span className="flex items-center gap-2"><PIcon name="list" className="size-5" />Orders History</span><span className="text-gray-500">{past.length}</span></Button>}
               {!cust && <p className="text-sm text-gray-500">Type the customer's phone to see their orders and details.</p>}
               </Card>
         </div></Panel>}
+      {/* Orders History: every past order of the customer in tiles, full screen over the menu (the cart stays in view), with Back; a tap shows the order in the cart */}
+      {hist && <Panel area={CC_AREA} cartOpen back="Back" icon="list" title="Orders History" sub={name || phone} onClose={() => setHist(false)}>
+        <div className="grid grid-cols-3 gap-3">{past.map(r => { const bad = ["void", "declined", "merged"].includes(r.status); return <button type="button" key={r.id} onClick={() => { setPrevO(r); setHist(false); setDlg(""); }} className={cn("block w-full rounded-2xl border border-gray-200 bg-white p-4 text-left shadow-xs active:bg-blue-50 dark:border-gray-800 dark:bg-gray-950 dark:active:bg-blue-500/10", prevO?.id === r.id && "border-blue-500")}>
+                <span className="flex items-center gap-2 text-[15px]"><span className="min-w-0 truncate font-semibold text-gray-900 dark:text-gray-50">{r.type === "delivery" ? "Delivery" : r.type === "pickup" ? "Pickup" : r.type === "dinein" ? "In Store" : r.type} · {chName(r)}{srcName(r) ? " · " + srcName(r) : ""}</span>
+                  {bad ? <span className="rounded-md bg-red-50 px-1.5 text-[13px] font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">{r.status === "void" ? "Void" : r.status === "merged" ? "Merged" : "Declined"}</span> : null}</span>
+                <span className="block truncate text-[14px] text-gray-600 dark:text-gray-400">{r.ref || "—"} ({r.status === "declined" || !r.no ? "-" : r.no}) · Check {r.invoice_no ? String(r.invoice_no).padStart(6, "0") : "-"}</span>
+                <span className="block truncate text-[14px] text-gray-500">{new Date(r.created_at).toLocaleDateString("en-GB").replace(/\//g, "-")} · {new Date(r.created_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>
+                <span className={cn("mt-1 block text-lg font-semibold tabular-nums", bad ? "text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(+r.total || 0)}</span>
+              </button>; })}</div></Panel>}
         {line != null && cart[line] && <LineDlg it={cart[line]} onClose={() => setLine(null)} onSave={x => { setCart(c => c.map((y, j) => j === line ? reDisc(x) : y)); setLine(null); }} />}
         {dlg === "disc" && <Small title="Discount" onClose={() => setDlg("")}>
           <div className="flex gap-2">{[["pct", "Percentage"], ["amt", "Amount"]].map(([k, t]) => <ChoiceButton on={discType === k} key={k} onClick={() => setDiscType(k)} className="h-10 flex-1">{t}</ChoiceButton>)}</div>
