@@ -36,7 +36,8 @@ export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, area,
     <div className="flex h-20 items-center justify-between rounded-2xl border-2 border-blue-600 px-5 dark:border-blue-500"><span className="text-gray-500">{label}</span>
       <span className="text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{val === "" ? (isPct ? "0%" : sym + "0") : isPct ? val + "%" : sym + val}</span></div>
     <NumPad onKey={k => setter(s => typed(k, s))} dot /></>;
-  if (lines.length) return (
+  // every item picked = the whole order (with On The House for all of them)
+  if (lines.length && lines.length < cart.length) return (
     <Panel area={area} cartOpen icon="pct" title={<span className="flex min-w-0 items-center gap-2">Discount · <span className="truncate text-blue-700 dark:text-blue-400">{one ? one.name : lines.length + " items"}</span></span>} onClose={() => onDone(undefined)}
       action={<>{lines.some(l => l.disc) ? <Main variant="secondary" className="text-red-600 dark:text-red-500" onClick={() => onLineDone(lines.map(l => ({ idx: l.idx })))}>Remove</Main> : null}
         <Main disabled={!lok} onClick={() => onLineDone(each.map(e => lt === "pct" ? { idx: e.idx, discPct: Math.min(100, lx), disc: e.d } : { idx: e.idx, disc: e.d }))}>Apply</Main></>}>
@@ -69,7 +70,7 @@ export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, area,
       </div>
     </Panel>);
   // the whole order: the shared window (saved discounts or an open one)
-  return <DiscWin sym={sym} cur={cur} sub={sub} allowPct={allowPct} allowAmt={allowAmt} area={area} sets={sets}
+  return <DiscWin sym={sym} cur={cur} sub={sub} allowPct={allowPct} allowAmt={allowAmt} area={area} sets={sets} house={lines.length ? () => onLineDone(each.map(e => ({ idx: e.idx, discPct: 100, disc: +e.f.toFixed(2) }))) : undefined}
     init={init && !init.setId ? { type: init.type, value: init.value } : null} initSet={init?.setId ? { id: init.setId, val: init.setVal } : null}
     saveOf={(dd, t, val) => dd ? dsCalc(x, cart, dd, val).amt : !(val > 0) ? 0 : t === "pct" ? sub * Math.min(100, val) / 100 : Math.min(sub, val)}
     offOf={dd => { if (dd.open) return ""; const c = dsCalc(x, cart, dd, 0); return c.amt > 0 ? "" : c.why || "Not for this order"; }}
@@ -79,9 +80,9 @@ export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, area,
 // Discount on the whole order (POS and Call Center): two buttons, "Discount" (the saved discounts in a list, each with a % or $ icon) and "Open Discount" (type a % or an amount)
 // sets: the saved discounts; saveOf: what comes off for a saved one (or the open one: null) and a typed value; offOf: why a saved one can't be used ("" when it can)
 export type DiscPick = { type: "pct" | "amt"; value: number; set?: any } | null | undefined;
-export function DiscWin({ sym, cur, sub, init, initSet, sets = [], saveOf, offOf, allowPct = true, allowAmt = true, area, onDone }: { sym: string; cur: (n: number) => string; sub: number; init: { type: "pct" | "amt"; value: number } | null; initSet?: { id: string; val?: number } | null; sets?: any[];
+export function DiscWin({ sym, cur, sub, init, initSet, sets = [], saveOf, offOf, allowPct = true, allowAmt = true, area, onDone, house }: { house?: () => void; sym: string; cur: (n: number) => string; sub: number; init: { type: "pct" | "amt"; value: number } | null; initSet?: { id: string; val?: number } | null; sets?: any[];
   saveOf?: (set: any | null, type: "pct" | "amt", v: number) => number; offOf?: (set: any) => string; allowPct?: boolean; allowAmt?: boolean; area: { cartW: string }; onDone: (d: DiscPick) => void }) {
-  const [mode, setMode] = useState<"list" | "open">(initSet ? "list" : init?.value || !sets.length ? "open" : "list");
+  const [mode, setMode] = useState<"list" | "open">(initSet || house ? "list" : init?.value || !sets.length ? "open" : "list");
   const [sel, setSel] = useState<any>(() => initSet ? sets.find(d => d.id === initSet.id) || null : null);
   const [type, setType] = useState<"pct" | "amt">(init?.type === "amt" ? "amt" : allowPct ? "pct" : "amt"), [v, setV] = useState(initSet?.val ? String(initSet.val) : !initSet && init?.value ? String(init.value) : "");
   const isSet = mode === "list", d = isSet ? sel : null, typing = !isSet || !!d?.open, pct = d ? d.type !== "fixed" : type === "pct";
@@ -100,7 +101,12 @@ export function DiscWin({ sym, cur, sub, init, initSet, sets = [], saveOf, offOf
         <div className="flex w-[360px] shrink-0 flex-col gap-2.5">
           <Seg value={mode} onChange={k => { setMode(k); setV(""); }} items={[["list", "Discount"], ["open", "Open Discount"]]} />
           {isSet ? <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
-            {!sets.length ? <p className="px-1 py-4 text-gray-500">No saved discounts yet. Add them in the back office under Manage → Discounts.</p> : null}
+            {/* every item picked: On The House makes them all free */}
+            {house ? <button type="button" onClick={house} className="flex min-h-16 w-full items-center gap-3 rounded-2xl border-2 border-gray-200 bg-white px-4 py-2.5 text-left active:border-blue-600 active:bg-blue-50 dark:border-gray-800 dark:bg-gray-950 dark:active:bg-blue-500/10">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400"><Icon name="gift" className="size-6" /></span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-semibold text-gray-900 dark:text-gray-50">On The House</span><span className="block truncate text-sm text-gray-500">Every item for free</span></span>
+              <span className="shrink-0 text-[17px] font-semibold tabular-nums text-gray-700 dark:text-gray-300">100%</span></button> : null}
+            {!sets.length && !house ? <p className="px-1 py-4 text-gray-500">No saved discounts yet. Add them in the back office under Manage → Discounts.</p> : null}
             {/* the saved discounts, one under the other: % or $ icon, the name, the value */}
             {sets.map(x => { const why = offOf ? offOf(x) : "", on = sel?.id === x.id, isP = x.type !== "fixed";
               return <button type="button" key={x.id} disabled={!!why} onClick={() => { setSel(on ? null : x); setV(""); }}
