@@ -482,7 +482,7 @@ export const CRUD: Record<string, CrudCfg> = {
       { h: "Order Types", cell: r => { const l = r.orderTypes || []; return l.length ? [...new Set(l.map((t: string) => t === "fast" ? "dinein" : t))].map((t: any) => TYPE_LBL[t] || t).join(", ") : "All"; } }],
     fields: [{ k: "name", l: "Name", req: true, ph: "e.g. Delivery charge, Service charge" }, { k: "nameAr", l: "Name Localized" },
       { k: "type", l: "Type", t: "select", req: true, opts: () => [["fixed", "Amount"], ["percent", "Percentage"], ["open", "Open amount"]], def: "fixed" },
-      { k: "value", l: "Value", t: "number", ph: "e.g. 2 or 10 (empty for open amount)" },
+      { k: "value", l: "Value", t: "number", req: true, whenNot: { k: "type", is: "open" }, ph: "e.g. 2 or 10" },   // an open amount is typed at the till
       { k: "taxGroup", l: "Tax Group", t: "select", opts: taxGroupOpts },
       { k: "orderTypes", l: "Order types it applies to", t: "multi", drop: true, opts: () => [["dinein", "In Store"], ["pickup", "Pickup"], ["delivery", "Delivery"]], def: ["delivery"] },
       { k: "brandIds", l: "Brands", t: "multi", drop: true, req: true, opts: s => s.brands.filter(live).map(b => [b.id, b.name]), auto: s => s.brands.filter(live).map(b => b.id) as any },
