@@ -262,7 +262,6 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               {name.trim() || phone ? <span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-semibold text-blue-700 dark:text-blue-400">{name.trim() || phone}</span>{name.trim() && phone ? <span className="block truncate text-[13px] text-gray-500">{phone}</span> : null}</span>
                 : <span className="text-[17px] text-gray-600 dark:text-gray-400">Add customer</span>}
             </button>
-            {type === "delivery" && addrJoin(addr) ? <p className="mt-2 truncate text-[13px] text-gray-500">{addrJoin(addr)}</p> : null}
           </div>
           {/* the cart: tap an item for its options, note and discount; − and + change the quantity */}
           <div className="min-h-0 flex-1 overflow-y-auto">{prevO ? <>
@@ -280,7 +279,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                 {(i.options || []).length ? <span className="block truncate text-[13px] text-gray-500">{(i.options as any[]).map((x: any) => x.name).join(", ")}</span> : i.mods ? <span className="block truncate text-[13px] text-gray-500">{i.mods}</span> : null}
                 {i.note ? <span className="block truncate text-[13px] italic text-gray-500">{i.note}</span> : null}</span>
               <span className="w-20 shrink-0 text-right text-[16px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(lineNet(i))}</span>
-            </div>)}</> : !cart.length ? <p className="py-10 text-center text-[15px] text-gray-500">No items yet.</p> : cart.map((i, ix) => (
+            </div>)}</> : !cart.length ? null : cart.map((i, ix) => (
             <div key={ix} className="flex min-h-[64px] items-center gap-3 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900">
               <button type="button" disabled={ro} onClick={() => editLine(ix)} className="min-w-0 flex-1 text-start">
                 <span className="line-clamp-2 text-[16px] font-medium text-gray-900 dark:text-gray-50">{i.name}</span>
@@ -307,7 +306,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                 <div className="flex gap-2.5 [&>button]:h-[60px] [&>button]:rounded-2xl [&>button]:text-[16px]">
                   {/* a past order in the cart: clear it, or reorder it */}
                   {prevO && <><Button variant="secondary" aria-label="Clear cart" className="w-[60px] shrink-0 p-0 text-red-600 dark:text-red-500" onClick={() => setPrevO(null)}><PIcon name="trash" className="size-6" /></Button>
-                    {!o && <Button className="flex-1 justify-between px-5 text-lg" onClick={async () => { const r = prevO; setPrevO(null); await reorderPast(r); }}><span>Reorder</span><span className="tabular-nums">{money(+prevO.total || 0)}</span></Button>}</>}
+                    {!o && <Button className="flex-1 justify-between px-5 text-lg" onClick={async () => { const r = prevO; setPrevO(null); setHist(false); setDlg(""); await reorderPast(r); }}><span>Reorder</span><span className="tabular-nums">{money(+prevO.total || 0)}</span></Button>}</>}
                   {!prevO && (!o || o.status === "draft") && <><Button variant="outline" className="flex-1" disabled={busy} onClick={() => save("draft")}>Save Draft</Button>
                     <Button className="flex-[2] justify-between px-5 text-lg" disabled={busy || !cart.length} onClick={() => save("pending")}><span>{busy ? "Sending…" : "Send To Store"}</span><span className="tabular-nums">{money(calc.total)}</span></Button></>}
                   {!prevO && o?.status === "draft" && <Button variant="destructive" disabled={busy} onClick={async () => { try { const { error } = await sb.from("orders").delete().eq("id", o.id).eq("status", "draft"); if (error) throw error; toast("Draft cancelled"); onClose(); } catch { toast("Couldn't cancel the draft.", "error"); } }}>Cancel Draft</Button>}
@@ -343,41 +342,15 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
       </div>
       {dlg === "cust" && <Panel area={CC_AREA} cartOpen icon="user" title="Customer Details" onClose={() => setDlg("")} action={<Main onClick={() => setDlg("")}>Save</Main>}>
         <div className="grid grid-cols-2 gap-4">
-              {/* the order and who it is for: source, brand, store, the customer's phone and name, the delivery address */}
+              {/* the customer's phone and name, then the order source, brand and store; the delivery address is under both boxes */}
               <Card className="space-y-3 p-4">
               <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">Customer</h3>
-              <F l="Order Source" req><SelectNative className={SEL} disabled={ro || (!!o && !["callcenter", "pos"].includes(o.channel))} value={source} onChange={e => setSource(e.target.value)}><option value="">Choose…</option>{D.sources.map(x => <option key={x}>{x}</option>)}</SelectNative></F>
-              {D.brands.length > 0 && <F l="Brand" req><SelectNative className={SEL} disabled={locked} value={brand} onChange={e => { setBrand(e.target.value); setBranch(""); setCat(""); }}><option value="">Choose…</option>{D.brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>}
-              <F l="Store" req><SelectNative className={SEL} disabled={locked} value={branch} onChange={e => { setBranch(e.target.value); setCat(""); }}><option value="">Choose…</option>{D.branches.map(b => <option key={b.id} value={b.id}>{b.name}{brOpenNow(b) ? "" : " · closed now"}</option>)}</SelectNative></F>
               {/* the POS phone field: the country code (with the country) in its own dropdown, the number beside it */}
               <PhoneField value={num ? cc + num : ""} onChange={v => { const x = splitPhone(v); setCc(x.cc); setNum(x.n); }} disabled={locked} autoFocus={!o} />
               <F l="Customer Name" req><Input className="h-9" disabled={locked} value={name} onChange={e => setName(e.target.value)} /></F>
-              {type === "delivery" && <div className="space-y-3 rounded-md border border-gray-200 p-3 dark:border-gray-800">
-                <b className="block text-sm font-medium text-gray-900 dark:text-gray-50">Delivery Address</b>
-                {/* the customer's saved addresses in a dropdown, as on the POS: tap one to use it, the bin deletes it, or a new address */}
-                {!!(cust?.addresses || []).length && !(locked && o?.address) && <Popover open={addrOpen} onOpenChange={setAddrOpen}>
-                  <PopoverTrigger asChild>
-                    <button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-gray-300 bg-white px-4 py-2 text-left dark:border-gray-800 dark:bg-gray-950">
-                      {addrIx == null ? <span className="flex flex-1 items-center gap-2 text-[16px] font-medium text-blue-600 dark:text-blue-500"><PIcon name="plus" className="size-5" />New address</span>
-                        : (() => { const x = addrSplit(cust.addresses[addrIx]?.address); return <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold text-gray-900 dark:text-gray-50">{x.label || "Address " + (addrIx + 1)}</span><span className="block truncate text-[14px] text-gray-500">{addrJoin({ ...x, label: "" })}</span></span>; })()}
-                      <PIcon name="down" className="size-5 shrink-0 text-gray-500" />
-                    </button>
-                  </PopoverTrigger>
-                  <PopoverContent align="start" sideOffset={6} className="w-[var(--radix-popover-trigger-width)] space-y-1.5 p-2">
-                    {cust.addresses.map((a: any, i: number) => { const x = addrSplit(a.address);
-                      return <div key={i} className={cn("flex items-center gap-1.5 rounded-xl p-1", addrIx === i ? "bg-blue-50 dark:bg-blue-500/10" : "")}>
-                        <button type="button" className="min-w-0 flex-1 rounded-lg px-2 py-1 text-left" onClick={() => { setAddrIx(i); setAddr(x); setAddrOpen(false); }}>
-                          <span className="block text-[16px] font-semibold text-gray-900 dark:text-gray-50">{x.label || "Address " + (i + 1)}</span>
-                          <span className="block truncate text-[14px] text-gray-500">{addrJoin({ ...x, label: "" })}</span></button>
-                        {!ro && <Button type="button" variant="secondary" aria-label="Delete address" className="size-11 shrink-0 rounded-xl p-0 text-red-600 dark:text-red-500" onClick={() => { setAddrOpen(false); delAddr(i); }}><PIcon name="trash" className="size-5" /></Button>}
-                      </div>; })}
-                    <button type="button" onClick={() => { setAddrIx(null); setAddr(addrSplit("")); setAddrOpen(false); }} className="flex h-12 w-full items-center gap-2 rounded-xl px-3 text-[16px] font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-500"><PIcon name="plus" className="size-5" />New address</button>
-                  </PopoverContent>
-                </Popover>}
-                {([["label", "Address type (Home, Work…)"], ["street", "Area / street *"], ["building", "Building name / no. *"], ["floor", "Floor / Apartment no. *"], ["door", "Door details / Name on intercom"], ["extra", "Instructions"]] as const).map(([k, ph]) =>
-                  <Input key={k} className="h-10" disabled={ro || (locked && !!o?.address)} placeholder={ph} value={addr[k]} onChange={e => { setAddr({ ...addr, [k]: e.target.value }); setAddrIx(null); }} />)}
-                {D.zc && <p className="text-xs text-gray-500">Delivery charge: {D.zc.name} ({money(+D.zc.value || 0)})</p>}
-              </div>}
+              <F l="Order Source" req><SelectNative className={SEL} disabled={ro || (!!o && !["callcenter", "pos"].includes(o.channel))} value={source} onChange={e => setSource(e.target.value)}><option value="">Choose…</option>{D.sources.map(x => <option key={x}>{x}</option>)}</SelectNative></F>
+              {D.brands.length > 0 && <F l="Brand" req><SelectNative className={SEL} disabled={locked} value={brand} onChange={e => { setBrand(e.target.value); setBranch(""); setCat(""); }}><option value="">Choose…</option>{D.brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>}
+              <F l="Store" req><SelectNative className={SEL} disabled={locked} value={branch} onChange={e => { setBranch(e.target.value); setCat(""); }}><option value="">Choose…</option>{D.branches.map(b => <option key={b.id} value={b.id}>{b.name}{brOpenNow(b) ? "" : " · closed now"}</option>)}</SelectNative></F>
               </Card>
               {/* what we know about the customer: their card and past orders */}
               <Card className="space-y-3 p-4">
@@ -399,10 +372,36 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               {cust && past.length > 0 && <Button type="button" variant="secondary" className="h-12 w-full justify-between rounded-xl px-4 text-[16px]" onClick={() => setHist(true)}><span className="flex items-center gap-2"><PIcon name="list" className="size-5" />Orders History</span><span className="text-gray-500">{past.length}</span></Button>}
               {!cust && <p className="text-sm text-gray-500">Type the customer's phone to see their orders and details.</p>}
               </Card>
+              {type === "delivery" && <Card className="col-span-2 space-y-3 p-4">
+              <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">Delivery Address</h3>
+                {/* the customer's saved addresses in a dropdown, as on the POS: tap one to use it, the bin deletes it, or a new address */}
+                {!!(cust?.addresses || []).length && !(locked && o?.address) && <Popover open={addrOpen} onOpenChange={setAddrOpen}>
+                  <PopoverTrigger asChild>
+                    <button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-gray-300 bg-white px-4 py-2 text-left dark:border-gray-800 dark:bg-gray-950">
+                      {addrIx == null ? <span className="flex flex-1 items-center gap-2 text-[16px] font-medium text-blue-600 dark:text-blue-500"><PIcon name="plus" className="size-5" />New address</span>
+                        : (() => { const x = addrSplit(cust.addresses[addrIx]?.address); return <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold text-gray-900 dark:text-gray-50">{x.label || "Address " + (addrIx + 1)}</span><span className="block truncate text-[14px] text-gray-500">{addrJoin({ ...x, label: "" })}</span></span>; })()}
+                      <PIcon name="down" className="size-5 shrink-0 text-gray-500" />
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent align="start" sideOffset={6} className="w-[var(--radix-popover-trigger-width)] space-y-1.5 p-2">
+                    {cust.addresses.map((a: any, i: number) => { const x = addrSplit(a.address);
+                      return <div key={i} className={cn("flex items-center gap-1.5 rounded-xl p-1", addrIx === i ? "bg-blue-50 dark:bg-blue-500/10" : "")}>
+                        <button type="button" className="min-w-0 flex-1 rounded-lg px-2 py-1 text-left" onClick={() => { setAddrIx(i); setAddr(x); setAddrOpen(false); }}>
+                          <span className="block text-[16px] font-semibold text-gray-900 dark:text-gray-50">{x.label || "Address " + (i + 1)}</span>
+                          <span className="block truncate text-[14px] text-gray-500">{addrJoin({ ...x, label: "" })}</span></button>
+                        {!ro && <Button type="button" variant="secondary" aria-label="Delete address" className="size-11 shrink-0 rounded-xl p-0 text-red-600 dark:text-red-500" onClick={() => { setAddrOpen(false); delAddr(i); }}><PIcon name="trash" className="size-5" /></Button>}
+                      </div>; })}
+                    <button type="button" onClick={() => { setAddrIx(null); setAddr(addrSplit("")); setAddrOpen(false); }} className="flex h-12 w-full items-center gap-2 rounded-xl px-3 text-[16px] font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-500"><PIcon name="plus" className="size-5" />New address</button>
+                  </PopoverContent>
+                </Popover>}
+                <div className="grid grid-cols-2 gap-2.5">{([["label", "Address type (Home, Work…)"], ["street", "Area / street *"], ["building", "Building name / no. *"], ["floor", "Floor / Apartment no. *"], ["door", "Door details / Name on intercom"], ["extra", "Instructions"]] as const).map(([k, ph]) =>
+                  <Input key={k} className="h-10" disabled={ro || (locked && !!o?.address)} placeholder={ph} value={addr[k]} onChange={e => { setAddr({ ...addr, [k]: e.target.value }); setAddrIx(null); }} />)}</div>
+                {D.zc && <p className="text-xs text-gray-500">Delivery charge: {D.zc.name} ({money(+D.zc.value || 0)})</p>}
+              </Card>}
         </div></Panel>}
       {/* Orders History: every past order of the customer in tiles, full screen over the menu (the cart stays in view), with Back; a tap shows the order in the cart */}
       {hist && <Panel area={CC_AREA} cartOpen back="Back" icon="list" title="Orders History" sub={name || phone} onClose={() => setHist(false)}>
-        <HistoryGrid list={past} money={money} onPick={r => { setPrevO(r); setHist(false); setDlg(""); }} on={prevO?.id} /></Panel>}
+        <HistoryGrid list={past} money={money} onPick={r => setPrevO(r)} on={prevO?.id} /></Panel>}
         {line != null && cart[line] && <LineDlg it={cart[line]} onClose={() => setLine(null)} onSave={x => { setCart(c => c.map((y, j) => j === line ? reDisc(x) : y)); setLine(null); }} />}
         {dlg === "disc" && <Small title="Discount" onClose={() => setDlg("")}>
           <div className="flex gap-2">{[["pct", "Percentage"], ["amt", "Amount"]].map(([k, t]) => <ChoiceButton on={discType === k} key={k} onClick={() => setDiscType(k)} className="h-10 flex-1">{t}</ChoiceButton>)}</div>
