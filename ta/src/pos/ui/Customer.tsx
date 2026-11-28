@@ -39,6 +39,7 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
   const { S, sb } = useStore();
   const [t, setT] = useState<OType>(type);   // In Store: just the customer's name and phone
   const [c, setC] = useState<Cust>(init), [saved, setSaved] = useState<string[]>([]), [who, setWho] = useState<null | { name: string; notes: string; black: boolean; isNew?: boolean }>(null), [err, setErr] = useState("");
+  const [hist, setHist] = useState(false);   // Orders History open
   const [newAddr, setNewAddr] = useState(false), [custId, setCustId] = useState(""), [raw, setRaw] = useState<any[]>([]), [editIdx, setEditIdx] = useState(-1), [sureDel, setSureDel] = useState(-1), [addrOpen, setAddrOpen] = useState(false), [ins, setIns] = useState<null | { n: number; spent: number; last: string; fav: string[]; voids: number }>(null), [prev, setPrev] = useState<any[]>([]);
   const set = (k: keyof Cust, v: any) => { setC(o => ({ ...o, [k]: v })); setErr(""); };
   const setA = (k: keyof Addr, v: string) => setC(o => ({ ...o, addr: { ...o.addr, [k]: v } }));
@@ -77,8 +78,19 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
   // Save stays greyed until the required fields are filled
   const need = t === "dinein" ? !(c.phone.replace(/\D/g, "").length >= 6 && c.name.trim()) : !!custMissing(t, c, src.length > 0);
   const addrVal = newAddr ? "_new" : String(saved.findIndex(a => addrJoin(addrParts(a)) === addrJoin(c.addr)));
+  const pickPast = (o: any) => { if (tBefore.current === null) tBefore.current = t; { const k = (o.type === "pickup" ? "takeaway" : o.type) as OType; if (types.includes(k)) setT(k); } onReorder?.(o.items || [], o); setHist(false); };
+  const histGrid = <div className="grid grid-cols-3 gap-3">{prev.map(o => { const bad = ["void", "declined", "merged"].includes(o.status); return <button type="button" key={o.id} disabled={!onReorder} onClick={() => pickPast(o)} className="block w-full rounded-2xl border border-gray-200 bg-white p-4 text-left shadow-xs active:bg-blue-50 dark:border-gray-800 dark:bg-gray-950 dark:active:bg-blue-500/10">
+                <span className="flex items-center gap-2 text-[15px]"><span className="min-w-0 truncate font-semibold text-gray-900 dark:text-gray-50">{o.type === "delivery" ? "Delivery" : o.type === "pickup" ? "Pickup" : o.type === "dinein" ? "In Store" : o.type} · {chName(o)}{srcName(o) ? " · " + srcName(o) : ""}</span>
+                  {bad ? <span className="rounded-md bg-red-50 px-1.5 text-[13px] font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">{o.status === "void" ? "Void" : o.status === "merged" ? "Merged" : "Declined"}</span> : null}</span>
+                <span className="block truncate text-[14px] text-gray-600 dark:text-gray-400">{o.ref || "—"} ({o.status === "declined" || !o.no ? "-" : o.no}) · Check {o.invoice_no ? String(o.invoice_no).padStart(6, "0") : "-"}</span>
+                <span className="block truncate text-[14px] text-gray-500">{new Date(o.created_at).toLocaleDateString("en-GB").replace(/\//g, "-")} · {new Date(o.created_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>
+                <span className={cx("mt-1 block text-lg font-semibold tabular-nums", bad ? "text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(S, +o.total || 0)}</span>
+              </button>; })}</div>;
   const body = (
     <>
+      {/* Orders History: every past order in tiles, full screen over the menu (the cart stays in view), with Back */}
+      {hist ? (area ? <Panel area={area} cartOpen back="Back" title="Orders History" sub={c.name || c.phone} onClose={() => setHist(false)}>{histGrid}</Panel>
+        : <div className="fixed inset-0 z-50 flex flex-col bg-gray-50 dark:bg-gray-950"><header className="flex items-center gap-3 border-b border-gray-200 bg-white px-4 py-3 dark:border-gray-800 dark:bg-gray-950"><Button variant="secondary" className="h-12 rounded-xl px-5" onClick={() => setHist(false)}><Icon name="back" className="size-5" />Back</Button><p className="text-2xl font-semibold text-gray-900 dark:text-gray-50">Orders History</p></header><div className="flex-1 overflow-y-auto p-4">{histGrid}</div></div>) : null}
       {err && area ? <p className="mb-4 rounded-xl bg-red-50 px-4 py-3 font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">{err}</p> : null}
       <div className="grid grid-cols-2 items-start gap-4">
         {/* the order and who it is for: source, the customer's phone and name, the delivery address */}
@@ -135,17 +147,8 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
               {ins.fav.length ? <p>Usually orders: {ins.fav.join(", ")}</p> : null}
               {ins.voids ? <p className="text-red-700 dark:text-red-400">{ins.voids} void or declined {ins.voids === 1 ? "order" : "orders"}</p> : null}</div> : null}
           </div> : null}
-          {prev.length && who && !who.isNew ? <div>
-            <h3 className="mb-2 text-lg font-semibold text-gray-900 dark:text-gray-50">Previous orders <span className="font-normal text-gray-500">({prev.length})</span></h3>
-            <div className="max-h-[420px] space-y-2 overflow-y-auto">
-              {prev.map(o => { const bad = ["void", "declined", "merged"].includes(o.status);
-                return <button type="button" key={o.id} disabled={!onReorder} onClick={() => { if (tBefore.current === null) tBefore.current = t; { const k = (o.type === "pickup" ? "takeaway" : o.type) as OType; if (types.includes(k)) setT(k); } onReorder?.(o.items || [], o); }} className="block w-full rounded-xl border border-gray-200 px-4 py-2.5 text-left active:bg-blue-50 dark:border-gray-800 dark:active:bg-blue-500/10">
-                  <div className="flex items-center gap-2 text-[15px]"><span className="min-w-0 truncate font-semibold text-gray-900 dark:text-gray-50">{o.type === "delivery" ? "Delivery" : o.type === "pickup" ? "Pickup" : o.type === "dinein" ? "In Store" : o.type} · {chName(o)}{srcName(o) ? " · " + srcName(o) : ""}</span>
-                    {bad ? <span className="rounded-md bg-red-50 px-1.5 text-[13px] font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">{o.status === "void" ? "Void" : o.status === "merged" ? "Merged" : "Declined"}</span> : null}<span className="ms-auto shrink-0 font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(S, +o.total || 0)}</span></div>
-                  <p className="truncate text-[14px] text-gray-600 dark:text-gray-400">{o.ref || "—"} ({o.status === "declined" || !o.no ? "-" : o.no}) · Check {o.invoice_no ? String(o.invoice_no).padStart(6, "0") : "-"}</p>
-                  <p className="truncate text-[14px] text-gray-500">{new Date(o.created_at).toLocaleDateString("en-GB").replace(/\//g, "-")} · {new Date(o.created_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</p>
-                </button>; })}
-            </div></div> : null}
+          {/* every past order of this customer: a button opens Orders History (tiles); a tap shows the order in the cart */}
+          {prev.length && who && !who.isNew ? <Button variant="secondary" className="h-12 w-full justify-between rounded-xl px-4 text-[16px]" onClick={() => setHist(true)}><span className="flex items-center gap-2"><Icon name="list" className="size-5" />Orders History</span><span className="text-gray-500">{prev.length}</span></Button> : null}
         </Card>
       </div>
     </>);
