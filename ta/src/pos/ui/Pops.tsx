@@ -5,7 +5,6 @@ import { Button } from "@/components/tremor/Button";
 import { Input as FInput } from "@/components/ui/input";
 import { F } from "@/skwyd/ui/kit";
 import { RadioCardGroup, RadioCardItem } from "@/components/tremor/RadioCardGroup";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/tremor/Select";
 import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
 import { useState } from "react";
@@ -25,16 +24,11 @@ const same = (a: string[], b: string[]) => a.length === b.length && a.every(x =>
 export type DiscLine = { idx: number; name: string; qty: number; price: number; disc?: number; discPct?: number };
 export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, area, onDone, lines, onLineDone }: { x: Ctx; cart: Line[]; cur: (n: number) => string; sym: string; allowPct: boolean; allowAmt: boolean; init: Disc; area: { cartW: string };
   onDone: (d: Disc | undefined) => void; lines: DiscLine[]; onWhole?: () => void; onLineDone: (r: { idx: number; disc?: number; discPct?: number }[]) => void }) {
-  const sets = dsHere(x), [setSel, setSetSel] = useState<any>(() => init?.setId ? sets.find(d => d.id === init.setId) || null : null);
-  const [type, setType] = useState<"pct" | "amt">(init?.type === "amt" && !init.setId ? "amt" : allowPct ? "pct" : "amt"), [v, setV] = useState(init && !init.setId && init.value ? String(init.value) : init?.setVal ? String(init.setVal) : "");
-  const [lt, setLt] = useState<"pct" | "amt">(allowPct ? "pct" : "amt"), [lv, setLv] = useState("");
+  const sets = dsHere(x);
+  const [lt, setLt] = useState<"pct" | "amt">(allowPct ? "pct" : "amt"), [lv, setLv] = useState(""), [lm, setLm] = useState<"list" | "open">("list");   // items: Discount (On The House) or Open Discount
   const one = lines.length === 1 ? lines[0] : null, key = lines.map(l => l.idx).join(","), [lastKey, setLastKey] = useState(key);
   if (key !== lastKey) { setLastKey(key); setLt(one?.disc && !one.discPct && allowAmt ? "amt" : allowPct ? "pct" : "amt"); setLv(one?.discPct ? String(one.discPct) : one?.disc ? String(one.disc) : ""); }
   const sub = cart.reduce((a, l) => a + (+l.price || 0) * (+l.qty || 0) - (+(l.disc ?? 0) || 0), 0);
-  const open = setSel?.open, typing = !setSel || open, pct = setSel ? setSel.type !== "fixed" : type === "pct";
-  const save = setSel && !open ? dsCalc(x, cart, setSel, 0).amt : !(+v > 0) ? 0 : pct ? sub * Math.min(100, +v) / 100 : Math.min(sub, +v);
-  const ok = setSel ? (!open || +v > 0) : +v > 0 && !(pct && +v > 100);
-  const apply = () => onDone(setSel ? { type: "amt", value: 0, name: setSel.name, setId: setSel.id, ...(open ? { setVal: +v } : {}) } : { type, value: +v });
   // picked items: a % comes off each of them; an amount is shared between them by their totals
   const full = lines.reduce((a, l) => a + l.price * l.qty, 0), lx = +lv || 0, ld = lt === "pct" ? full * Math.min(100, lx) / 100 : Math.min(lx, full), lok = lx > 0 && !(lt === "pct" && lx > 100);
   const each = lines.map(l => { const f = l.price * l.qty, d = lt === "pct" ? f * Math.min(100, lx) / 100 : full ? ld * f / full : 0; return { ...l, f, d: +d.toFixed(2) }; });
@@ -58,30 +52,72 @@ export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, area,
           <div className="mt-3 flex items-center justify-between rounded-2xl bg-emerald-50 px-5 py-4 text-lg dark:bg-emerald-500/10"><span className="text-gray-700 dark:text-gray-300">{one ? "Item total" : "Items total"}</span>
             <b className="tabular-nums text-gray-900 dark:text-gray-50">{cur(full - ld)}{ld > 0 ? <span className="ms-1.5 font-medium text-emerald-600">(−{cur(ld)})</span> : null}</b></div>
         </div>
-        <div className="w-[330px] shrink-0 space-y-2.5">
-          {allowPct && allowAmt ? <Seg value={lt} onChange={k => { setLt(k); setLv(""); }} items={[["pct", "%"], ["amt", "Amount"]]} /> : null}
-          {pad(lv, lt === "pct", setLv, one ? "This item" : lt === "pct" ? "Each item" : "Shared")}
+        <div className="w-[360px] shrink-0 space-y-2.5">
+          <Seg value={lm} onChange={setLm} items={[["list", "Discount"], ["open", "Open Discount"]]} />
+          {lm === "list" ? <>
+            {/* On The House: the picked items for free (100% off) */}
+            <button type="button" onClick={() => onLineDone(each.map(e => ({ idx: e.idx, discPct: 100, disc: +e.f.toFixed(2) })))}
+              className="flex min-h-16 w-full items-center gap-3 rounded-2xl border-2 border-gray-200 bg-white px-4 py-2.5 text-left active:border-blue-600 active:bg-blue-50 dark:border-gray-800 dark:bg-gray-950 dark:active:bg-blue-500/10">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400"><Icon name="gift" className="size-6" /></span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-semibold text-gray-900 dark:text-gray-50">On The House</span>
+                <span className="block truncate text-sm text-gray-500">{one ? "This item for free" : "These " + lines.length + " items for free"}</span></span>
+              <span className="shrink-0 text-[17px] font-semibold tabular-nums text-gray-700 dark:text-gray-300">100%</span>
+            </button></> : <>
+            {allowPct && allowAmt ? <Seg value={lt} onChange={k => { setLt(k); setLv(""); }} items={[["pct", "%"], ["amt", "Amount"]]} /> : null}
+            {pad(lv, lt === "pct", setLv, one ? "This item" : lt === "pct" ? "Each item" : "Shared")}</>}
         </div>
       </div>
     </Panel>);
+  // the whole order: the shared window (saved discounts or an open one)
+  return <DiscWin sym={sym} cur={cur} sub={sub} allowPct={allowPct} allowAmt={allowAmt} area={area} sets={sets}
+    init={init && !init.setId ? { type: init.type, value: init.value } : null} initSet={init?.setId ? { id: init.setId, val: init.setVal } : null}
+    saveOf={(dd, t, val) => dd ? dsCalc(x, cart, dd, val).amt : !(val > 0) ? 0 : t === "pct" ? sub * Math.min(100, val) / 100 : Math.min(sub, val)}
+    offOf={dd => { if (dd.open) return ""; const c = dsCalc(x, cart, dd, 0); return c.amt > 0 ? "" : c.why || "Not for this order"; }}
+    onDone={r => onDone(r === undefined ? undefined : r === null ? null : r.set ? { type: "amt", value: 0, name: r.set.name, setId: r.set.id, ...(r.set.open ? { setVal: r.value } : {}) } : { type: r.type, value: r.value })} />;
+}
+
+// Discount on the whole order (POS and Call Center): two buttons, "Discount" (the saved discounts in a list, each with a % or $ icon) and "Open Discount" (type a % or an amount)
+// sets: the saved discounts; saveOf: what comes off for a saved one (or the open one: null) and a typed value; offOf: why a saved one can't be used ("" when it can)
+export type DiscPick = { type: "pct" | "amt"; value: number; set?: any } | null | undefined;
+export function DiscWin({ sym, cur, sub, init, initSet, sets = [], saveOf, offOf, allowPct = true, allowAmt = true, area, onDone }: { sym: string; cur: (n: number) => string; sub: number; init: { type: "pct" | "amt"; value: number } | null; initSet?: { id: string; val?: number } | null; sets?: any[];
+  saveOf?: (set: any | null, type: "pct" | "amt", v: number) => number; offOf?: (set: any) => string; allowPct?: boolean; allowAmt?: boolean; area: { cartW: string }; onDone: (d: DiscPick) => void }) {
+  const [mode, setMode] = useState<"list" | "open">(initSet ? "list" : init?.value || !sets.length ? "open" : "list");
+  const [sel, setSel] = useState<any>(() => initSet ? sets.find(d => d.id === initSet.id) || null : null);
+  const [type, setType] = useState<"pct" | "amt">(init?.type === "amt" ? "amt" : allowPct ? "pct" : "amt"), [v, setV] = useState(initSet?.val ? String(initSet.val) : !initSet && init?.value ? String(init.value) : "");
+  const isSet = mode === "list", d = isSet ? sel : null, typing = !isSet || !!d?.open, pct = d ? d.type !== "fixed" : type === "pct";
+  const raw = (dd: any, t: "pct" | "amt", x: number) => saveOf ? saveOf(dd, t, x) : !(x > 0) ? 0 : t === "pct" ? sub * Math.min(100, x) / 100 : Math.min(sub, x);
+  const save = isSet ? (d ? raw(d, pct ? "pct" : "amt", d.open ? +v || 0 : +d.amount || 0) : 0) : raw(null, type, +v || 0);
+  const ok = isSet ? !!d && (!d.open || +v > 0) && save > 0 : +v > 0 && !(pct && +v > 100);
+  const was = !!(init?.value || initSet);
+  const pad = <><div className="flex h-20 items-center justify-between rounded-2xl border-2 border-blue-600 px-5 dark:border-blue-500"><span className="truncate text-gray-500">{d ? d.name : "Custom"}</span>
+      <span className="flex items-baseline"><input aria-label="Discount" inputMode="decimal" value={v} onChange={e => setV(e.target.value.replace(/[^\d.]/g, "").slice(0, 9))} placeholder={pct ? "0" : sym + "0"} className="w-36 bg-transparent text-right text-4xl font-semibold tabular-nums text-gray-900 outline-none dark:text-gray-50" />{pct ? <span className="text-4xl font-semibold text-gray-900 dark:text-gray-50">%</span> : null}</span></div>
+    <NumPad onKey={k => setV(s => typed(k, s))} dot /></>;
   return (
     <Panel area={area} cartOpen icon="pct" title={<span className="flex items-center gap-2">Discount · <span className="text-blue-700 dark:text-blue-400">Whole order</span></span>} onClose={() => onDone(undefined)}
-      action={<>{init ? <Main variant="secondary" className="text-red-600 dark:text-red-500" onClick={() => onDone(null)}>Remove</Main> : null}<Main disabled={!ok} onClick={apply}>Apply</Main></>}>
+      action={<>{was ? <Main variant="secondary" className="text-red-600 dark:text-red-500" onClick={() => onDone(null)}>Remove</Main> : null}
+        <Main disabled={!ok} onClick={() => onDone(d ? { type: d.type === "fixed" ? "amt" : "pct", value: d.open ? +v : +d.amount || 0, set: d } : { type, value: +v })}>Apply</Main></>}>
       <div className="flex h-full gap-6">
-        <div className="w-[330px] shrink-0 space-y-2.5">
-          {/* saved discounts in a dropdown on top; Custom = type a % or an amount */}
-          {<F l="Discount"><Select value={setSel?.id || "_custom"} onValueChange={id => { setSetSel(id === "_custom" ? null : sets.find(d => d.id === id) || null); setV(""); }}>
-            <SelectTrigger aria-label="Saved discount"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem value="_custom" className="py-3 text-[17px]">Custom discount</SelectItem>
-              {!sets.length ? <SelectItem value="_none" disabled className="py-3 text-[15px]">No saved discounts</SelectItem> : null}
-              {sets.map(d => { const c = dsCalc(x, cart, d, 0), off = !d.open && !(c.amt > 0);
-                return <SelectItem key={d.id} value={d.id} disabled={off} className="py-3 text-[17px]">{d.name}{d.open ? "" : off ? " · " + (c.why || "Not for this order") : " · −" + cur(c.amt)}</SelectItem>; })}</SelectContent></Select></F>}
-          {typing ? <>
-            {!setSel && allowPct && allowAmt ? <Seg value={type} onChange={k => { setType(k); setV(""); }} items={[["pct", "%"], ["amt", "Amount"]]} /> : null}
-            {pad(v, pct, setV, setSel ? setSel.name : "Custom")}
-          </> : null}
+        <div className="flex w-[360px] shrink-0 flex-col gap-2.5">
+          <Seg value={mode} onChange={k => { setMode(k); setV(""); }} items={[["list", "Discount"], ["open", "Open Discount"]]} />
+          {isSet ? <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
+            {!sets.length ? <p className="px-1 py-4 text-gray-500">No saved discounts yet. Add them in the back office under Manage → Discounts.</p> : null}
+            {/* the saved discounts, one under the other: % or $ icon, the name, the value */}
+            {sets.map(x => { const why = offOf ? offOf(x) : "", on = sel?.id === x.id, isP = x.type !== "fixed";
+              return <button type="button" key={x.id} disabled={!!why} onClick={() => { setSel(on ? null : x); setV(""); }}
+                className={cx("flex min-h-16 w-full items-center gap-3 rounded-2xl border-2 px-4 py-2.5 text-left disabled:opacity-50", on ? "border-blue-600 bg-blue-50 dark:border-blue-500 dark:bg-blue-500/10" : "border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950")}>
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-lg font-bold text-blue-700 dark:bg-blue-500/10 dark:text-blue-400">{isP ? "%" : sym}</span>
+                <span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-semibold text-gray-900 dark:text-gray-50">{x.name}</span>
+                  {why ? <span className="block truncate text-sm text-gray-500">{why}</span> : null}</span>
+                <span className="shrink-0 text-[17px] font-semibold tabular-nums text-gray-700 dark:text-gray-300">{x.open ? "Open" : isP ? (+x.amount || 0) + "%" : cur(+x.amount || 0)}</span>
+              </button>; })}
+          </div> : <>
+            {allowPct && allowAmt ? <Seg value={type} onChange={k => { setType(k); setV(""); }} items={[["pct", "%"], ["amt", "Amount"]]} /> : null}
+            {pad}
+          </>}
         </div>
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+          {/* a saved open discount takes its value on the keypad */}
+          {isSet && d && typing ? <div className="w-[330px] space-y-2.5">{pad}</div> : null}
           {save > 0 ? <div className="mt-auto flex items-center justify-between rounded-2xl bg-emerald-50 px-5 py-4 text-lg dark:bg-emerald-500/10"><span className="text-gray-700 dark:text-gray-300">New total</span>
             <b className="tabular-nums text-gray-900 dark:text-gray-50">{cur(sub - save)} <span className="font-medium text-emerald-600">(−{cur(save)})</span></b></div> : null}
         </div>
@@ -89,29 +125,6 @@ export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, area,
     </Panel>);
 }
 
-// Discount for the Call Center: the whole order, a % or an amount on the keypad (typing works too), as on the POS
-export function DiscWin({ sym, cur, sub, init, allowPct = true, allowAmt = true, area, onDone }: { sym: string; cur: (n: number) => string; sub: number; init: { type: "pct" | "amt"; value: number } | null; allowPct?: boolean; allowAmt?: boolean; area: { cartW: string }; onDone: (d: { type: "pct" | "amt"; value: number } | null | undefined) => void }) {
-  const [type, setType] = useState<"pct" | "amt">(init?.type === "amt" ? "amt" : allowPct ? "pct" : "amt"), [v, setV] = useState(init?.value ? String(init.value) : "");
-  const pct = type === "pct", ok = +v > 0 && !(pct && +v > 100), save = !(+v > 0) ? 0 : pct ? sub * Math.min(100, +v) / 100 : Math.min(sub, +v);
-  return (
-    <Panel area={area} cartOpen icon="pct" title={<span className="flex items-center gap-2">Discount · <span className="text-blue-700 dark:text-blue-400">Whole order</span></span>} onClose={() => onDone(undefined)}
-      action={<>{init?.value ? <Main variant="secondary" className="text-red-600 dark:text-red-500" onClick={() => onDone(null)}>Remove</Main> : null}<Main disabled={!ok} onClick={() => onDone({ type, value: +v })}>Apply</Main></>}>
-      <div className="flex h-full gap-6">
-        <div className="w-[330px] shrink-0 space-y-2.5">
-          {allowPct && allowAmt ? <Seg value={type} onChange={k => { setType(k); setV(""); }} items={[["pct", "%"], ["amt", "Amount"]]} /> : null}
-          <div className="flex h-20 items-center justify-between rounded-2xl border-2 border-blue-600 px-5 dark:border-blue-500"><span className="text-gray-500">Custom</span>
-            <input aria-label="Discount" inputMode="decimal" autoFocus value={v} onChange={e => setV(e.target.value.replace(/[^\d.]/g, "").slice(0, 9))} placeholder={pct ? "0" : sym + "0"} className="w-40 bg-transparent text-right text-4xl font-semibold tabular-nums text-gray-900 outline-none dark:text-gray-50" />{pct ? <span className="text-4xl font-semibold text-gray-900 dark:text-gray-50">%</span> : null}</div>
-          <NumPad onKey={k => setV(s => typed(k, s))} dot />
-        </div>
-        <div className="flex min-w-0 flex-1 flex-col">
-          {save > 0 ? <div className="mt-auto flex items-center justify-between rounded-2xl bg-emerald-50 px-5 py-4 text-lg dark:bg-emerald-500/10"><span className="text-gray-700 dark:text-gray-300">New total</span>
-            <b className="tabular-nums text-gray-900 dark:text-gray-50">{cur(sub - save)} <span className="font-medium text-emerald-600">(−{cur(save)})</span></b></div> : null}
-        </div>
-      </div>
-    </Panel>);
-}
-
-// Charges: a tile per charge (tap to add or remove); an open charge takes its amount on the keypad
 export function ChargesPop({ x, ...r }: { x: Ctx; cur: (n: number) => string; picked: string[]; open: Record<string, number>; area: { cartW: string }; onDone: (v: { picked: string[]; open: Record<string, number> } | null) => void }) {
   return <ChargesWin list={chargeList(x)} {...r} />;
 }

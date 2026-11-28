@@ -5,7 +5,7 @@ import {
   RiForbidLine, RiHandbagLine, RiHeadphoneLine, RiLayoutGridLine, RiLineChartLine, RiLogoutBoxRLine, RiMoonClearLine, RiMoreLine,
   RiNotification3Line, RiPhoneLine, RiPrinterLine, RiRefreshLine, RiSafe2Line, RiSearchLine, RiStore2Line, RiSubtractLine, RiAddLine, 
   RiTimeLine, RiUserLine, RiVolumeMuteLine, RiVolumeUpLine, RiBowlLine, RiArrowDownSLine,
-  RiPauseCircleLine, RiSteering2Line, RiDiscountPercentLine, RiCoinLine, RiStickyNoteLine, RiPriceTagLine, RiReceiptLine, RiArmchairLine, RiMotorbikeLine,
+  RiPauseCircleLine, RiSteering2Line, RiGiftLine, RiDiscountPercentLine, RiCoinLine, RiStickyNoteLine, RiPriceTagLine, RiReceiptLine, RiArmchairLine, RiMotorbikeLine,
 } from "@remixicon/react";
 import type { ComponentType } from "react";
 
@@ -17,7 +17,7 @@ const I: Record<string, ComponentType<{ className?: string }>> = {
   scooter: RiMotorbikeLine, till: RiSafe2Line, clock: RiTimeLine, more: RiMoreLine, back: RiArrowLeftLine, x: RiCloseLine, minus: RiSubtractLine, plus: RiAddLine, trash: RiDeleteBinLine,
   del: RiDeleteBack2Line, dayend: RiMoonClearLine, chart: RiLineChartLine, device: RiComputerLine, sound: RiVolumeUpLine, mute: RiVolumeMuteLine, sync: RiRefreshLine, logout: RiLogoutBoxRLine,
   phone: RiPhoneLine, store: RiStore2Line, bag: RiHandbagLine, headset: RiHeadphoneLine, ret: RiArrowGoBackLine, cal: RiCalendarLine, check: RiCheckLine, bell: RiNotification3Line,
-  chef: ChefHat, pause: RiPauseCircleLine, pct: RiDiscountPercentLine, dollar: RiCoinLine, bowl: RiBowlLine, card: RiBankCardLine, down: RiArrowDownSLine, driver: RiSteering2Line,
+  chef: ChefHat, gift: RiGiftLine, pause: RiPauseCircleLine, pct: RiDiscountPercentLine, dollar: RiCoinLine, bowl: RiBowlLine, card: RiBankCardLine, down: RiArrowDownSLine, driver: RiSteering2Line,
 };
 export function Icon({ name, className = "size-5" }: { name: string; className?: string }) {
   const C = I[name] || RiMoreLine; return <C className={className} aria-hidden="true" />;
