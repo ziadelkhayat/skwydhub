@@ -65,7 +65,7 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
   const { S, sb } = useStore();
   const [t, setT] = useState<OType>(type);   // In Store: just the customer's name and phone
   const [c, setC] = useState<Cust>(init), [saved, setSaved] = useState<string[]>([]), [who, setWho] = useState<null | { name: string; notes: string; black: boolean; isNew?: boolean; since?: string }>(null), [loy, setLoy] = useState<any>(null), [err, setErr] = useState("");
-  const [hist, setHist] = useState(false);   // Orders History open
+  const [hist, setHist] = useState(false), [pk, setPk] = useState("");   // Orders History open
   const [newAddr, setNewAddr] = useState(false), [custId, setCustId] = useState(""), [raw, setRaw] = useState<any[]>([]), [editIdx, setEditIdx] = useState(-1), [sureDel, setSureDel] = useState(-1), [addrOpen, setAddrOpen] = useState(false), [ins, setIns] = useState<null | { n: number; spent: number; last: string; fav: string[]; voids: number }>(null), [prev, setPrev] = useState<any[]>([]);
   const set = (k: keyof Cust, v: any) => { setC(o => ({ ...o, [k]: v })); setErr(""); };
   const setA = (k: keyof Addr, v: string) => setC(o => ({ ...o, addr: { ...o.addr, [k]: v } }));
@@ -105,8 +105,8 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
   // Save stays greyed until the required fields are filled
   const need = t === "dinein" ? !(c.phone.replace(/\D/g, "").length >= 6 && c.name.trim()) : !!custMissing(t, c, src.length > 0);
   const addrVal = newAddr ? "_new" : String(saved.findIndex(a => addrJoin(addrParts(a)) === addrJoin(c.addr)));
-  const pickPast = (o: any) => { if (tBefore.current === null) tBefore.current = t; { const k = (o.type === "pickup" ? "takeaway" : o.type) as OType; if (types.includes(k)) setT(k); } onReorder?.(o.items || [], o); setHist(false); };
-  const histGrid = <HistoryGrid list={prev} money={n => money(S, n)} onPick={onReorder ? pickPast : undefined} />;
+  const pickPast = (o: any) => { if (tBefore.current === null) tBefore.current = t; { const k = (o.type === "pickup" ? "takeaway" : o.type) as OType; if (types.includes(k)) setT(k); } onReorder?.(o.items || [], o); setPk(o.id); };   // Orders History stays open; Back returns to Customer Details
+  const histGrid = <HistoryGrid list={prev} money={n => money(S, n)} onPick={onReorder ? pickPast : undefined} on={pk} />;
   const body = (
     <>
       {/* Orders History: every past order in tiles, full screen over the menu (the cart stays in view), with Back */}
