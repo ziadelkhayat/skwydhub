@@ -95,7 +95,7 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
       <div className="grid grid-cols-2 items-start gap-4">
         {/* the order and who it is for: source, the customer's phone and name, the delivery address */}
         <Card className="space-y-3 p-4">
-          <H>Order</H>
+          <H>Customer</H>
           {src.length > 0 && t !== "dinein" && <F l="Order Source" req><SelectNative className={SEL} value={c.source || ""} onChange={e => set("source", e.target.value)}><option value="">Choose…</option>{src.map(x => <option key={x} value={x}>{x}</option>)}</SelectNative></F>}
           <PhoneField value={c.phone} onChange={v => set("phone", v)} />
           <F l="Customer Name" req><FInput className="h-9" value={c.name} onChange={e => set("name", e.target.value)} /></F>
@@ -133,7 +133,7 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
         </Card>
         {/* what we know about the customer: their card and previous orders */}
         <Card className="space-y-3 p-4">
-          <H>Customer</H>
+          <H>Insights</H>
           {!who ? <p className="text-[15px] text-gray-500">Type the customer's phone to see their orders and details.</p> : null}
           {who ? <div className={cx("rounded-2xl p-4", who.black ? "bg-red-50 dark:bg-red-500/10" : who.isNew ? "bg-gray-50 dark:bg-gray-900" : "bg-blue-50 dark:bg-blue-500/10")}>
             <div className="flex items-center gap-3"><span className={cx("flex size-12 shrink-0 items-center justify-center rounded-full text-lg font-semibold text-white", who.black ? "bg-red-600" : "bg-blue-600")}>{((c.name || who.name || "?").trim()[0] || "?").toUpperCase()}</span>
