@@ -27,7 +27,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Pop
 import { Icon as PIcon } from "@/pos/ui/Icon";
 import { Main, Panel } from "@/pos/ui/Touch";
 import { TagsPop } from "@/pos/ui/Pops";
-import { PhoneField, splitPhone } from "@/pos/ui/Customer";
+import { HistoryGrid, PhoneField, splitPhone } from "@/pos/ui/Customer";
 import { useNavigate, useSearchParams } from "react-router";
 import { live, useS } from "../crud/CrudPage";
 import { F, SEL } from "../ui/kit";
@@ -402,13 +402,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
         </div></Panel>}
       {/* Orders History: every past order of the customer in tiles, full screen over the menu (the cart stays in view), with Back; a tap shows the order in the cart */}
       {hist && <Panel area={CC_AREA} cartOpen back="Back" icon="list" title="Orders History" sub={name || phone} onClose={() => setHist(false)}>
-        <div className="grid grid-cols-3 gap-3">{past.map(r => { const bad = ["void", "declined", "merged"].includes(r.status); return <button type="button" key={r.id} onClick={() => { setPrevO(r); setHist(false); setDlg(""); }} className={cn("block w-full rounded-2xl border border-gray-200 bg-white p-4 text-left shadow-xs active:bg-blue-50 dark:border-gray-800 dark:bg-gray-950 dark:active:bg-blue-500/10", prevO?.id === r.id && "border-blue-500")}>
-                <span className="flex items-center gap-2 text-[15px]"><span className="min-w-0 truncate font-semibold text-gray-900 dark:text-gray-50">{r.type === "delivery" ? "Delivery" : r.type === "pickup" ? "Pickup" : r.type === "dinein" ? "In Store" : r.type} · {chName(r)}{srcName(r) ? " · " + srcName(r) : ""}</span>
-                  {bad ? <span className="rounded-md bg-red-50 px-1.5 text-[13px] font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">{r.status === "void" ? "Void" : r.status === "merged" ? "Merged" : "Declined"}</span> : null}</span>
-                <span className="block truncate text-[14px] text-gray-600 dark:text-gray-400">{r.ref || "—"} ({r.status === "declined" || !r.no ? "-" : r.no}) · Check {r.invoice_no ? String(r.invoice_no).padStart(6, "0") : "-"}</span>
-                <span className="block truncate text-[14px] text-gray-500">{new Date(r.created_at).toLocaleDateString("en-GB").replace(/\//g, "-")} · {new Date(r.created_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>
-                <span className={cn("mt-1 block text-lg font-semibold tabular-nums", bad ? "text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(+r.total || 0)}</span>
-              </button>; })}</div></Panel>}
+        <HistoryGrid list={past} money={money} onPick={r => { setPrevO(r); setHist(false); setDlg(""); }} on={prevO?.id} /></Panel>}
         {line != null && cart[line] && <LineDlg it={cart[line]} onClose={() => setLine(null)} onSave={x => { setCart(c => c.map((y, j) => j === line ? reDisc(x) : y)); setLine(null); }} />}
         {dlg === "disc" && <Small title="Discount" onClose={() => setDlg("")}>
           <div className="flex gap-2">{[["pct", "Percentage"], ["amt", "Amount"]].map(([k, t]) => <ChoiceButton on={discType === k} key={k} onClick={() => setDiscType(k)} className="h-10 flex-1">{t}</ChoiceButton>)}</div>
