@@ -90,9 +90,9 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
             <b className="block text-sm font-medium text-gray-900 dark:text-gray-50">Delivery Address</b>
             {saved.length ? <Popover open={addrOpen} onOpenChange={setAddrOpen}>
             <PopoverTrigger asChild>
-              <button type="button" className="flex w-full items-center gap-3 rounded-md border border-gray-300 bg-white px-3 py-2 text-left shadow-xs dark:border-gray-800 dark:bg-gray-950">
-                {newAddr && editIdx < 0 ? <span className="flex flex-1 items-center gap-2 text-sm font-medium text-blue-600 dark:text-blue-500"><Icon name="plus" className="size-4" />New address</span>
-                  : (() => { const i = editIdx >= 0 ? editIdx : +addrVal, p = addrParts(saved[i] || ""); return <span className="min-w-0 flex-1"><span className="block text-xs text-gray-500">Saved addresses</span><span className="block truncate text-sm font-medium text-gray-900 dark:text-gray-50">{(p.label || "Address " + (i + 1)) + " · "}{addrJoin({ ...p, label: "" } as Addr)}</span></span>; })()}
+              <button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-gray-300 bg-white px-4 py-2 text-left dark:border-gray-800 dark:bg-gray-950">
+                {newAddr && editIdx < 0 ? <span className="flex flex-1 items-center gap-2 text-[16px] font-medium text-blue-600 dark:text-blue-500"><Icon name="plus" className="size-5" />New address</span>
+                  : (() => { const i = editIdx >= 0 ? editIdx : +addrVal, p = addrParts(saved[i] || ""); return <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold text-gray-900 dark:text-gray-50">{p.label || "Address " + (i + 1)}</span><span className="block truncate text-[14px] text-gray-500">{addrJoin({ ...p, label: "" } as Addr)}</span></span>; })()}
                 <Icon name="down" className="size-5 shrink-0 text-gray-500" />
               </button>
             </PopoverTrigger>

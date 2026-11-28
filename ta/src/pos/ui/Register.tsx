@@ -353,7 +353,8 @@ export function Register() {
           </div>
           {!online || pending ? <Badge variant="warning">{!online ? (pending ? `Offline · ${pending}` : "Offline") : `Syncing ${pending}`}</Badge> : null}
           {/* reference (order number), and the check number under it once there is one; a declined order has no number */}
-          {live_eo && live_eo.channel !== "pos" ? <div className="me-3 text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{chName(live_eo)}</p><p className="text-[13px] text-gray-500">{srcName(live_eo) || "-"}</p></div> : null}
+          {/* the order source, and the sales channel under it */}
+          {live_eo ? <div className="me-3 text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{srcName(live_eo) || "-"}</p><p className="text-[13px] text-gray-500">{chName(live_eo)}</p></div> : null}
           {live_eo ? <div className="text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{live_eo.ref || "—"} <span className="font-normal text-gray-500">({live_eo.status === "declined" || !live_eo.no ? "-" : live_eo.no})</span></p>
             <p className="text-[13px] text-gray-500">Check {live_eo.invoiceNo ? String(live_eo.invoiceNo).padStart(6, "0") : "-"}</p></div>
             : null}
