@@ -1,3 +1,4 @@
+import { refClean, REF_MAX } from "@/lib/ref";
 import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
 import { ChoiceButton } from "../ui/Choice";
 import { SelectNative } from "@/components/tremor/SelectNative";
@@ -34,6 +35,8 @@ import { FiltersButton, ListFilters, applyF, type FDef, type FVals } from "../ui
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
 import { RiUploadCloud2Line } from "@remixicon/react";
 
+// a Reference or SKU field: letters, numbers, dashes and underscores only (max 20)
+const isRef = (f: { k: string; l: string; t?: string }) => !f.t && (/^(Reference|SKU)$/.test(f.l) || ["reference", "sku"].includes(f.k));
 export type Opt = [string, string];
 export type S = Record<string, Row[]>;
 export type CField = {
@@ -375,5 +378,5 @@ function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) =
   if (f.t === "image") return (<Field className="col-span-full">{label}
     <ImageField value={v || ""} onChange={set} />{note}</Field>);
   return (<Field className={cn(full && "col-span-full")}>{label}
-    <Input className="h-9" type={f.t === "number" ? "number" : "text"} inputMode={f.t === "number" ? "decimal" : undefined} value={v ?? ""} placeholder={f.ph || (f.req ? "Required" : "Optional")} disabled={locked} onChange={e => set(e.target.value)} />{note}</Field>);
+    <Input className="h-9" type={f.t === "number" ? "number" : "text"} inputMode={f.t === "number" ? "decimal" : undefined} value={v ?? ""} placeholder={f.ph || (f.req ? "Required" : "Optional")} disabled={locked} maxLength={isRef(f) ? REF_MAX : undefined} onChange={e => set(isRef(f) ? refClean(e.target.value) : e.target.value)} />{note}</Field>);
 }

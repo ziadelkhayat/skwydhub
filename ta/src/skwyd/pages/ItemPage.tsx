@@ -1,3 +1,4 @@
+import { refClean } from "@/lib/ref";
 import { XLink } from "@/components/shared/xlink";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 // An item's page (Catalog → Items → an item), laid out and behaving like an inventory product's page:
@@ -143,7 +144,7 @@ function EditVariant({ p, v, k, s, onClose }: { p: Row; v: any; k: Row; s: S; on
           <Field><FieldLabel>Option</FieldLabel><Input value={opt} onChange={e => setOpt(e.target.value)} /></Field>
           <Field><FieldLabel>Price</FieldLabel><Input type="number" min="0" step="any" value={price} onChange={e => setPrice(e.target.value)} /></Field>
           <Field className="sm:col-span-2"><FieldLabel>Item name</FieldLabel><Input value={name} onChange={e => setName(e.target.value)} /></Field>
-          <Field className="sm:col-span-2"><FieldLabel>SKU</FieldLabel><Input value={sku} onChange={e => setSku(e.target.value)} /></Field>
+          <Field className="sm:col-span-2"><FieldLabel>SKU</FieldLabel><Input value={sku} maxLength={20} onChange={e => setSku(refClean(e.target.value))} /></Field>
           {err && <p className="text-sm text-red-500 sm:col-span-2">{err}</p>}
           <div className="flex flex-col-reverse gap-3 pt-2 sm:col-span-2 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
