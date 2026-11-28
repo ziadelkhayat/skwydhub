@@ -27,7 +27,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Pop
 import { Icon as PIcon } from "@/pos/ui/Icon";
 import { Main, Panel } from "@/pos/ui/Touch";
 import { TagsPop } from "@/pos/ui/Pops";
-import { HistoryGrid, PhoneField, splitPhone } from "@/pos/ui/Customer";
+import { HistoryGrid, histOf, PhoneField, splitPhone } from "@/pos/ui/Customer";
 import { useNavigate, useSearchParams } from "react-router";
 import { live, useS } from "../crud/CrudPage";
 import { F, SEL } from "../ui/kit";
@@ -366,7 +366,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                 </div>; })()}
               {/* past orders, as on the POS: tap one to see it in the cart, with Reorder and a bin to clear it */}
               {/* every past order of this customer: a button opens Orders History (tiles); a tap shows the order in the cart */}
-              {cust && past.length > 0 && <Button type="button" variant="secondary" className="h-12 w-full justify-between rounded-xl px-4 text-[16px]" onClick={() => setHist(true)}><span className="flex items-center gap-2"><PIcon name="list" className="size-5" />Orders History</span><span className="text-gray-500">{past.length}</span></Button>}
+              {cust && histOf(past).length > 0 && <Button type="button" variant="secondary" className="h-12 w-full justify-between rounded-xl px-4 text-[16px]" onClick={() => setHist(true)}><span className="flex items-center gap-2"><PIcon name="list" className="size-5" />Orders History</span><span className="text-gray-500">{histOf(past).length}</span></Button>}
               {!cust && <p className="text-sm text-gray-500">Type the customer's phone to see their orders and details.</p>}
               </Card>
               {type === "delivery" && <Card className="col-span-2 space-y-3 p-4">
