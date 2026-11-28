@@ -83,15 +83,17 @@ export function PDBoard({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (o: 
   // the call center board's columns, without Drafts: Pending, Active (being prepared or on the way), Done, Declined
   const COLS: [string, string, (o: Row) => boolean][] = [["pending", "Pending", o => o.status === "pending" || o.editRequest?.status === "pending"],
     ["active", "Active", o => o.status === "active" && o.editRequest?.status !== "pending"], ["closed", "Done", o => o.status === "closed"], ["declined", "Declined", o => o.status === "declined"]];
-  return <Box area={area}><Head title="Pickup & Delivery" onClose={onClose}></Head>
-    <div className="grid flex-1 grid-cols-4 gap-3 overflow-hidden p-3">
+  const cols = <div className="grid min-h-0 flex-1 grid-cols-4 gap-3 overflow-hidden p-3">
       {COLS.map(([k, t, f]) => { const col = l.filter(f); return <section key={k} className="flex min-h-0 flex-col rounded-[20px] bg-gray-100 p-3 dark:bg-gray-900">
         <div className="mb-3 flex items-center justify-between px-1"><h2 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{t}</h2><Badge variant={col.length && k === "active" ? "default" : "neutral"}>{col.length}</Badge></div>
         <div className="flex-1 space-y-3 overflow-y-auto">
           {col.length ? col.map(o => <Tile key={o.id} o={o} onOpen={() => onOpen(o)} />)
             : <p className="py-6 text-center text-xs text-gray-500">You don't have {t.toLowerCase()} orders</p>}
         </div></section>; })}
-    </div></Box>;
+    </div>;
+  // on the register: a window in the menu's place, framed like Tables and the other windows
+  return area ? <Panel area={area} onClose={onClose} title="Pickup & Delivery" className="flex flex-col overflow-hidden p-0">{cols}</Panel>
+    : <Full><Head title="Pickup & Delivery" onClose={onClose}></Head>{cols}</Full>;
 }
 
 const isoD = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
