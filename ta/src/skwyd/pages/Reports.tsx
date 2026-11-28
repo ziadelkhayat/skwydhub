@@ -95,10 +95,12 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
       const OSEL = "id,no,invoice_no,return_no,status,type,source,channel,branch_id,customer_name,phone,items,discount,tax,total,charges_total,payment,agent,handled_by,guests,voided_items,returned_items,refund_total,void_reason,voided_by,return_reason,returned_by,created_at,accepted_at,done_at,refund_of,driver_id,driver_name,driver_status,driver_assigned_at,picked_at,delivered_at,rating_driver,rating_order,closed_at";
       let r: any[] = [], p: any[] | null = null;
       if (["sales", "payments", "taxes", "voids", "menu", "trend", "speed", "employees", "drivers"].includes(rk)) {
-        r = inDays(await fetchAll("orders", OSEL, "created_at", daysBack(from, 3), to), from, to);
+        // a closed order counts on the business date it was closed, however many days after it was opened: fetch by opened time and by closed time
+        const ordersIn = async (a: string, b: string) => { const m = new Map<string, any>(); for (const o of [...await fetchAll("orders", OSEL, "created_at", daysBack(a, 3), b), ...await fetchAll("orders", OSEL, "closed_at", daysBack(a, 1), b)]) m.set(o.id, o); return inDays([...m.values()], a, b); };
+        r = await ordersIn(from, to);
         // the same length of time just before, so the totals can say how they compare
         if (rk === "sales") { try { const len = Math.round((+new Date(to + "T12:00:00") - +new Date(from + "T12:00:00")) / 864e5) + 1, d = (a: string, n: number) => { const x = new Date(a + "T12:00:00"); x.setDate(x.getDate() + n); return isoOf(x); };
-          p = inDays(await fetchAll("orders", OSEL, "created_at", daysBack(d(from, -len), 3), d(from, -1)), d(from, -len), d(from, -1)); } catch { p = null; } } }
+          p = await ordersIn(d(from, -len), d(from, -1)); } catch { p = null; } } }
       else if (rk === "days") r = await fetchAll("day_closes", "*", "closed_at", from, to);
       else if (rk === "shifts") r = await fetchAll("shifts", "*", "opened_at", from, to);
       if (!off) { setRows(r); setPrev(p); }
