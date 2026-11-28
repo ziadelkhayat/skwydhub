@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Input as TInput } from "@/components/tremor/Input";
 import { Textarea } from "@/components/ui/textarea";
 import { ChevronLeftIcon } from "@/icons";
+import { chName, srcName } from "@/lib/channel";
 import { useAuth } from "@/lib/auth";
 import { newId, put, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
@@ -71,7 +72,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const o1 = o || h0;
   const [discType, setDiscType] = useState(o1?.discountType === "amt" ? "amt" : "pct"), [disc, setDisc] = useState<number>(o1 ? (o1.discountType === "amt" ? +o1.discount || 0 : +o1.discountPct || 0) : 0);
   const [chg, setChg] = useState<Set<string> | null>(o1 ? new Set((o1.charges || []).map((c: any) => c.id)) : null), [open, setOpen] = useState<Record<string, number>>(() => Object.fromEntries((o1?.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount || 0])));
-  const [notes, setNotes] = useState(o?.notes || h0?.notes || ""), [rnotes, setRNotes] = useState(o?.receiptNotes || h0?.receiptNotes || ""), [cust, setCust] = useState<any>(null), [past, setPast] = useState<any[]>([]), [addrIx, setAddrIx] = useState<number | null>(null), [addrOpen, setAddrOpen] = useState(false);
+  const [notes, setNotes] = useState(o?.notes || h0?.notes || ""), [rnotes, setRNotes] = useState(o?.receiptNotes || h0?.receiptNotes || ""), [cust, setCust] = useState<any>(null), [past, setPast] = useState<any[]>([]), [addrIx, setAddrIx] = useState<number | null>(null), [addrOpen, setAddrOpen] = useState(false), [prevO, setPrevO] = useState<any>(null);   // prevO: a past order shown in the cart (as on the POS): Reorder or clear
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false), [dlg, setDlg] = useState<"" | "cust" | "disc" | "chg" | "notes" | "reason" | "tags" | "void">(!order && !init ? "cust" : ""), [tags, setTags] = useState<string[] | null>(h0?.tags || null), sig0r = useRef<string | null>(null), [line, setLine] = useState<number | null>(null), [typeOpen, setTypeOpen] = useState(false);
   const phone = num.trim() ? (num.trim().startsWith("+") ? num.replace(/[^0-9+]/g, "") : cc + num.replace(/\D/g, "").replace(/^0+/, "")) : "";
   // the customer: looked up by phone (the same number written with or without the country code or a leading 0)
@@ -79,7 +80,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
     const t = setTimeout(async () => { const m = CCS.slice().sort((a, b) => b.length - a.length).find(c => phone.startsWith(c)), n = m ? phone.slice(m.length) : "", vars = [...new Set([phone, ...(m ? [n, "0" + n, m + " " + n] : [])])];
       const { data } = await sb.from("customers").select("id,name,phone,addresses,blacklisted,notes,tags,created_at").in("phone", vars).limit(1); if (off) return; const c = data?.[0] || null; setCust(c);
       if (!c) { setPast([]); return; } if (!locked && !name.trim() && c.name) setName(c.name);
-      const { data: p } = await sb.from("orders").select("id,ref,no,status,total,items,type,source,brand_id,branch_id,address,notes,receipt_notes,created_at").eq("customer_id", c.id).order("created_at", { ascending: false }).limit(100); if (!off) setPast(p || []); }, 300);
+      const { data: p } = await sb.from("orders").select("id,ref,no,invoice_no,channel,status,total,items,type,source,brand_id,branch_id,address,notes,receipt_notes,created_at").eq("customer_id", c.id).order("created_at", { ascending: false }).limit(100); if (!off) setPast(p || []); }, 300);
     return () => { off = true; clearTimeout(t); }; }, [phone]); // eslint-disable-line react-hooks/exhaustive-deps
   const S0 = s;
   const derived = useMemo(() => { if (!S0) return null; const s = S0;
@@ -263,7 +264,22 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
             {type === "delivery" && addrJoin(addr) ? <p className="mt-2 truncate text-[13px] text-gray-500">{addrJoin(addr)}</p> : null}
           </div>
           {/* the cart: tap an item for its options, note and discount; − and + change the quantity */}
-          <div className="min-h-0 flex-1 overflow-y-auto">{!cart.length ? <p className="py-10 text-center text-[15px] text-gray-500">No items yet.</p> : cart.map((i, ix) => (
+          <div className="min-h-0 flex-1 overflow-y-auto">{prevO ? <>
+            {/* the past order's details, as when an order is opened from the Orders list */}
+            <div className="flex items-start justify-between gap-3 border-b border-gray-100 bg-blue-50 px-4 py-2.5 dark:border-gray-900 dark:bg-blue-500/10">
+              <div className="min-w-0"><p className="text-[16px] font-semibold text-gray-900 dark:text-gray-50">{prevO.type === "delivery" ? "Delivery" : prevO.type === "dinein" ? "In Store" : "Pickup"} <span className="ms-1 rounded-md bg-white px-1.5 py-0.5 text-[12px] font-medium text-gray-600 dark:bg-gray-900 dark:text-gray-300">Past order</span></p>
+                <p className="text-[13px] text-gray-500">{new Date(prevO.created_at).toLocaleDateString("en-GB").replace(/\//g, "-")} · {new Date(prevO.created_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</p></div>
+              <div className="text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{chName(prevO)}</p><p className="text-[13px] text-gray-500">{srcName(prevO) || "-"}</p></div>
+              <div className="text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{prevO.ref || "—"} <span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({prevO.no || "-"})</span></p>
+                <p className="text-[13px] text-gray-500">Check {prevO.invoice_no ? String(prevO.invoice_no).padStart(6, "0") : "-"}</p></div>
+            </div>
+            {(prevO.items || []).map((i: any, ix: number) => <div key={ix} className="flex min-h-[64px] items-center gap-3 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900">
+              <span className="w-8 shrink-0 text-[16px] font-semibold text-blue-700 dark:text-blue-400">{+i.qty || 1}×</span>
+              <span className="min-w-0 flex-1"><span className="line-clamp-2 text-[16px] font-medium text-gray-900 dark:text-gray-50">{i.name}</span>
+                {(i.options || []).length ? <span className="block truncate text-[13px] text-gray-500">{(i.options as any[]).map((x: any) => x.name).join(", ")}</span> : i.mods ? <span className="block truncate text-[13px] text-gray-500">{i.mods}</span> : null}
+                {i.note ? <span className="block truncate text-[13px] italic text-gray-500">{i.note}</span> : null}</span>
+              <span className="w-20 shrink-0 text-right text-[16px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(lineNet(i))}</span>
+            </div>)}</> : !cart.length ? <p className="py-10 text-center text-[15px] text-gray-500">No items yet.</p> : cart.map((i, ix) => (
             <div key={ix} className="flex min-h-[64px] items-center gap-3 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900">
               <button type="button" disabled={ro} onClick={() => editLine(ix)} className="min-w-0 flex-1 text-start">
                 <span className="line-clamp-2 text-[16px] font-medium text-gray-900 dark:text-gray-50">{i.name}</span>
@@ -280,22 +296,25 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               <span className="w-20 shrink-0 text-right text-[16px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(lineNet(i))}</span>
             </div>))}</div>
           <div className="space-y-1 border-t border-gray-200 px-4 pt-3 pb-4 text-[15px] dark:border-gray-800">
-            <div className="flex justify-between text-gray-500"><span>Subtotal</span><span>{money(calc.gross)}</span></div>
-            {calc.disc > 0 && <div className="flex justify-between text-gray-500"><span>Discount{discType === "pct" ? ` (${disc}%)` : ""}</span><span>−{money(calc.disc)}</span></div>}
-            {calc.charges.map(c => <div key={c.id} className="flex justify-between text-gray-500"><span>{c.name}</span><span>{money(c.amount)}</span></div>)}
-            <div className="flex justify-between text-gray-500"><span>Tax</span><span>{money(calc.tax)}</span></div>
-            {calc.rounding !== 0 && <div className="flex justify-between text-gray-500"><span>Rounding</span><span>{money(calc.rounding)}</span></div>}
+            {prevO ? <div className="flex justify-between text-[17px] font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span className="tabular-nums">{money(+prevO.total || 0)}</span></div> : <div className="flex justify-between text-gray-500"><span>Subtotal</span><span>{money(calc.gross)}</span></div>}
+            {!prevO && calc.disc > 0 && <div className="flex justify-between text-gray-500"><span>Discount{discType === "pct" ? ` (${disc}%)` : ""}</span><span>−{money(calc.disc)}</span></div>}
+            {!prevO && calc.charges.map(c => <div key={c.id} className="flex justify-between text-gray-500"><span>{c.name}</span><span>{money(c.amount)}</span></div>)}
+            {!prevO && <div className="flex justify-between text-gray-500"><span>Tax</span><span>{money(calc.tax)}</span></div>}
+            {!prevO && calc.rounding !== 0 && <div className="flex justify-between text-gray-500"><span>Rounding</span><span>{money(calc.rounding)}</span></div>}
             {err && <p className="pt-1 text-sm text-red-500">{err}</p>}
             <div className="pt-2">
                 <div className="flex gap-2.5 [&>button]:h-[60px] [&>button]:rounded-2xl [&>button]:text-[16px]">
-                  {(!o || o.status === "draft") && <><Button variant="outline" className="flex-1" disabled={busy} onClick={() => save("draft")}>Save Draft</Button>
+                  {/* a past order in the cart: clear it, or reorder it */}
+                  {prevO && <><Button variant="secondary" aria-label="Clear cart" className="w-[60px] shrink-0 p-0 text-red-600 dark:text-red-500" onClick={() => setPrevO(null)}><PIcon name="trash" className="size-6" /></Button>
+                    {!o && <Button className="flex-1 justify-between px-5 text-lg" onClick={async () => { const r = prevO; setPrevO(null); await reorderPast(r); }}><span>Reorder</span><span className="tabular-nums">{money(+prevO.total || 0)}</span></Button>}</>}
+                  {!prevO && (!o || o.status === "draft") && <><Button variant="outline" className="flex-1" disabled={busy} onClick={() => save("draft")}>Save Draft</Button>
                     <Button className="flex-[2] justify-between px-5 text-lg" disabled={busy || !cart.length} onClick={() => save("pending")}><span>{busy ? "Sending…" : "Send To Store"}</span><span className="tabular-nums">{money(calc.total)}</span></Button></>}
-                  {o?.status === "draft" && <Button variant="destructive" disabled={busy} onClick={async () => { try { const { error } = await sb.from("orders").delete().eq("id", o.id).eq("status", "draft"); if (error) throw error; toast("Draft cancelled"); onClose(); } catch { toast("Couldn't cancel the draft.", "error"); } }}>Cancel Draft</Button>}
-                  {o?.status === "review" && <><Button variant="destructive" disabled={busy} onClick={() => setDlg("reason")}>Decline</Button><Button className="flex-1" disabled={busy} onClick={() => setStatus("pending")}>Accept</Button></>}
-                  {o?.status === "active" && (erWait ? <p className="w-full text-sm text-amber-600">The last change is waiting for the store to approve it.</p>
+                  {!prevO && o?.status === "draft" && <Button variant="destructive" disabled={busy} onClick={async () => { try { const { error } = await sb.from("orders").delete().eq("id", o.id).eq("status", "draft"); if (error) throw error; toast("Draft cancelled"); onClose(); } catch { toast("Couldn't cancel the draft.", "error"); } }}>Cancel Draft</Button>}
+                  {!prevO && o?.status === "review" && <><Button variant="destructive" disabled={busy} onClick={() => setDlg("reason")}>Decline</Button><Button className="flex-1" disabled={busy} onClick={() => setStatus("pending")}>Accept</Button></>}
+                  {!prevO && o?.status === "active" && (erWait ? <p className="w-full text-sm text-amber-600">The last change is waiting for the store to approve it.</p>
                     : <><Button className="flex-1" disabled={busy || !changed} onClick={() => save("keep" as any)}>{busy ? "Sending…" : "Send changes for approval"}</Button><Button variant="destructive" disabled={busy} onClick={() => setDlg("void")}>Void order</Button></>)}
-                  {o?.status === "pending" && <><Button className="flex-1" disabled={busy || !changed} onClick={() => save("keep" as any)}>Edit & Send</Button><Button variant="destructive" disabled={busy} onClick={() => setDlg("reason")}>Cancel order</Button></>}
-                  {o && ["closed", "declined", "void", "returned", "refund"].includes(o.status) && <Button className="flex-1" onClick={reorder}>Reorder</Button>}
+                  {!prevO && o?.status === "pending" && <><Button className="flex-1" disabled={busy || !changed} onClick={() => save("keep" as any)}>Edit & Send</Button><Button variant="destructive" disabled={busy} onClick={() => setDlg("reason")}>Cancel order</Button></>}
+                  {!prevO && o && ["closed", "declined", "void", "returned", "refund"].includes(o.status) && <Button className="flex-1" onClick={reorder}>Reorder</Button>}
                 </div>
             </div>
           </div>
@@ -379,14 +398,16 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                     {fav.length ? <p>Usually orders: {fav.join(", ")}</p> : null}
                     {voids ? <p className="text-red-700 dark:text-red-400">{voids} void or declined {voids === 1 ? "order" : "orders"}</p> : null}</div>
                 </div>; })()}
+              {/* past orders, as on the POS: tap one to see it in the cart, with Reorder and a bin to clear it */}
               {cust && ok.length > 0 && <div>
-                <b className="mb-1.5 block text-sm font-medium text-gray-900 dark:text-gray-50">Past orders</b>
-                <div className="divide-y divide-gray-100 rounded-md border border-gray-200 dark:divide-white/5 dark:border-gray-800">{ok.slice(0, 5).map(r => <div key={r.id} className="flex items-center gap-2 px-3 py-2 text-xs">
-                  <div className="min-w-0 flex-1"><div className="flex justify-between gap-2"><b className="text-gray-900 dark:text-gray-50">{r.ref || r.no || "—"}</b><b className="text-gray-900 dark:text-gray-50">{money(+r.total || 0)}</b></div>
-                    <span className="block text-gray-500">{new Date(r.created_at).toLocaleDateString("en-GB").replace(/\//g, "-")} · {r.type === "delivery" ? "Delivery" : r.type === "dinein" ? "In Store" : "Pickup"}</span>
-                    <span className="block truncate text-gray-400">{(r.items || []).map((i: any) => (i.qty > 1 ? i.qty + "× " : "") + i.name).join(", ")}</span></div>
-                  {!o && <Button type="button" onClick={() => reorderPast(r)} variant="secondary" size="xs" className="shrink-0">Reorder</Button>}
-                </div>)}</div></div>}
+                <h3 className="mb-2 text-base font-semibold text-gray-900 dark:text-gray-50">Past orders</h3>
+                <div className="max-h-[300px] space-y-2 overflow-y-auto">{ok.slice(0, 10).map(r => { const its = (r.items || []).map((i: any) => (+i.qty > 1 ? i.qty + "× " : "") + i.name).join(", ");
+                  return <button type="button" key={r.id} onClick={() => setPrevO(r)} className={cn("block w-full rounded-xl border px-4 py-2.5 text-left active:bg-blue-50 dark:active:bg-blue-500/10", prevO?.id === r.id ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10" : "border-gray-200 dark:border-gray-800")}>
+                    <div className="flex items-center gap-2 text-[15px]"><span className="font-semibold text-gray-900 dark:text-gray-50">{new Date(r.created_at).toLocaleDateString("en-GB").replace(/\//g, "-")}</span>
+                      <span className="text-gray-500">{r.type === "delivery" ? "Delivery" : r.type === "dinein" ? "In Store" : "Pickup"}</span>
+                      <span className="ms-auto font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(+r.total || 0)}</span></div>
+                    {its ? <p className="truncate text-[14px] text-gray-600 dark:text-gray-400">{its}</p> : null}
+                  </button>; })}</div></div>}
               {!cust && <p className="text-sm text-gray-500">Type the customer's phone to see their orders and details.</p>}
               </Card>
         </div></Panel>}
