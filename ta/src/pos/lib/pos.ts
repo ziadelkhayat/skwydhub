@@ -184,7 +184,7 @@ export function bizDate(x: Ctx, t: string | Date = new Date()) {
   for (let i = 0; i < 3; i++) { const c = x.S.day_closes.find(c => c.branchId === x.device.branchId && String(c.businessDate).slice(0, 10) === d); if (c && +new Date(c.closedAt) <= ms) d = nextDay(d); else break; }
   return d;
 }
-const liveOrder = (x: Ctx, o: Row) => o.branchId === x.device.branchId && !["draft", "declined", "void"].includes(o.status);
+const liveOrder = (x: Ctx, o: Row) => o.branchId === x.device.branchId && !["draft", "declined", "void", "merged"].includes(o.status);
 // the latest earlier business day at this store that had sales and wasn't ended; otherwise today
 export function openDay(x: Ctx) { const today = bizDate(x), days = [...new Set(x.S.orders.filter(o => liveOrder(x, o)).map(o => bizDate(x, o.createdAt)))].filter(d => d < today && !dayClosed(x, d)).sort(); return days.length ? days[days.length - 1] : today; }
 export function saleBlock(x: Ctx) { const today = bizDate(x); if (openDay(x) < today) return "End of day to start selling"; if (dayClosed(x, today)) return "Day already ended"; return ""; }

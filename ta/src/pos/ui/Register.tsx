@@ -327,7 +327,7 @@ export function Register() {
   const sym = String(S.settings.find(z => z.id === "company")?.currencySymbol || "$");
   const allowPct = can(S, cashier, "pos_disc_pct") || can(S, cashier, "pos_discount"), allowAmt = can(S, cashier, "pos_disc_amount") || can(S, cashier, "pos_discount");
   const c = live_eo ? { name: live_eo.customerName, phone: live_eo.phone, addr: live_eo.address } : { name: cust.name, phone: cust.phone, addr: otype === "delivery" ? addrJoin(cust.addr) : "" };
-  const STL: Record<string, [string, "success" | "error" | "warning"]> = { closed: ["Done", "success"], void: ["Void", "error"], returned: ["Returned", "error"], refund: ["Returned", "error"], declined: ["Declined", "error"], pending: ["Waiting for you", "warning"] };
+  const STL: Record<string, [string, "success" | "error" | "warning"]> = { closed: ["Done", "success"], void: ["Void", "error"], returned: ["Returned", "error"], refund: ["Returned", "error"], declined: ["Declined", "error"], merged: ["Merged", "warning"], pending: ["Waiting for you", "warning"] };
   const tg = (tags ?? (live_eo ? tagDoc(S).on?.order?.[live_eo.id] : null) ?? []).map((id: string) => orderTags(S).find(z => z.id === id)?.name).filter(Boolean) as string[];
 
   return (
@@ -353,7 +353,8 @@ export function Register() {
           </div>
           {!online || pending ? <Badge variant="warning">{!online ? (pending ? `Offline · ${pending}` : "Offline") : `Syncing ${pending}`}</Badge> : null}
           {/* reference (order number), and the check number under it once there is one; a declined order has no number */}
-          {live_eo && live_eo.channel !== "pos" ? <div className="me-3 text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{chName(live_eo)}</p><p className="text-[13px] text-gray-500">{srcName(live_eo) || "-"}</p></div> : null}
+          {/* every order (a new one too): the sales channel, and the order source under it */}
+          {(() => { const so = live_eo || { channel: "pos", source: cust.source }; return <div className="me-3 text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{chName(so)}</p><p className="text-[13px] text-gray-500">{srcName(so) || "-"}</p></div>; })()}
           {live_eo ? <div className="text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{live_eo.ref || "—"} <span className="font-normal text-gray-500">({live_eo.status === "declined" || !live_eo.no ? "-" : live_eo.no})</span></p>
             <p className="text-[13px] text-gray-500">Check {live_eo.invoiceNo ? String(live_eo.invoiceNo).padStart(6, "0") : "-"}</p></div>
             : null}
@@ -419,9 +420,9 @@ export function Register() {
           </> : st === "pending" ? <>
             <Button variant="destructive" className="h-[60px] flex-1 rounded-2xl text-[17px]" onClick={decline}>Decline</Button>
             <Button className="h-[60px] flex-[2] rounded-2xl text-[17px]" onClick={accept}>Accept</Button>
-          </> : ro ? <div className={cx("flex h-[60px] flex-1 items-center justify-between gap-3 rounded-md border px-4", st === "closed" ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-400" : st === "void" ? "border-gray-200 bg-gray-100 text-gray-700 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300" : "border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-500/10 dark:text-red-400")}>
-              <span className="truncate text-sm font-medium">{st === "closed" ? ["Paid", live_eo!.payment?.method || live_eo!.payment?.type].filter(Boolean).join(" · ") : st === "void" ? ["Voided", live_eo!.voidReason, live_eo!.handledBy ? "by " + live_eo!.handledBy : ""].filter(Boolean).join(" · ") : [st === "declined" ? "Declined" : "Returned", live_eo!.voidReason].filter(Boolean).join(" · ")}</span>
-              <span className={cx("text-lg font-semibold tabular-nums", (st === "void" || st === "declined") && "line-through")}>{(st === "closed" || st === "void" || st === "declined" ? "" : "−") + money(S, t.total)}</span></div>
+          </> : ro ? <div className={cx("flex h-[60px] flex-1 items-center justify-between gap-3 rounded-md border px-4", st === "closed" ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-400" : st === "void" || st === "merged" ? "border-gray-200 bg-gray-100 text-gray-700 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300" : "border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-500/10 dark:text-red-400")}>
+              <span className="truncate text-sm font-medium">{st === "closed" ? ["Paid", live_eo!.payment?.method || live_eo!.payment?.type].filter(Boolean).join(" · ") : st === "void" ? ["Voided", live_eo!.voidReason, live_eo!.handledBy ? "by " + live_eo!.handledBy : ""].filter(Boolean).join(" · ") : st === "merged" ? "Merged into " + (S.orders.find(y => y.id === live_eo!.mergedInto)?.ref || "another order") : [st === "declined" ? "Declined" : "Returned", live_eo!.voidReason].filter(Boolean).join(" · ")}</span>
+              <span className={cx("text-lg font-semibold tabular-nums", (st === "void" || st === "declined" || st === "merged") && "line-through")}>{(st === "closed" || st === "void" || st === "declined" || st === "merged" ? "" : "−") + money(S, t.total)}</span></div>
           : preview ? <>
             <Button variant="secondary" aria-label="Clear cart" className="h-[60px] w-[60px] shrink-0 rounded-2xl p-0 text-red-600 dark:text-red-500" onClick={unpreview}><Icon name="trash" className="size-6" /></Button>
             <Button className="h-[60px] flex-1 justify-between rounded-2xl px-6 text-lg" onClick={() => goRef.current?.()}><span>Reorder</span><span className="tabular-nums">{money(S, t.total)}</span></Button>

@@ -23,7 +23,7 @@ export const tm = (t: any) => t ? new Date(t).toLocaleTimeString("en-US", { hour
 type Tone = "default" | "neutral" | "success" | "error" | "warning";
 export const stOf = (o: Row): { label: string; tone: Tone } => o.editRequest?.status === "pending" ? { label: "Edit request", tone: "warning" } : o.status === "pending" ? { label: "Pending", tone: "warning" }
   : o.status === "active" ? (o.dispatchedAt ? { label: "Dispatched" + (o.driverName ? " · " + o.driverName : ""), tone: "default" } : { label: "Preparing", tone: "default" }) : o.status === "closed" ? { label: "Done", tone: "success" }
-  : o.status === "void" ? { label: "Void", tone: "error" } : o.status === "returned" || o.status === "refund" ? { label: "Returned", tone: "error" } : o.status === "declined" ? { label: "Declined", tone: "error" } : { label: o.status, tone: "neutral" };
+  : o.status === "void" ? { label: "Void", tone: "error" } : o.status === "returned" || o.status === "refund" ? { label: "Returned", tone: "error" } : o.status === "declined" ? { label: "Declined", tone: "error" } : o.status === "merged" ? { label: "Merged", tone: "neutral" } : { label: o.status, tone: "neutral" };
 // the order's own status (no delivery progress), for the Orders list
 const ordSt = (o: Row): { label: string; tone: Tone } => o.status === "active" && o.editRequest?.status !== "pending" ? { label: "Active", tone: "default" } : o.status === "draft" ? { label: "Draft", tone: "neutral" } : stOf(o);
 const today = (x: Ctx) => { const d = bizDate(x); return x.S.orders.filter(o => o.branchId === x.device.branchId && !o.deleted && (["pending", "active"].includes(o.status) || bizDate(x, o.createdAt) === d)); };
