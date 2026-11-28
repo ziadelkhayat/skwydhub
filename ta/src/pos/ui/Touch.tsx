@@ -38,7 +38,7 @@ export const Main = ({ children, onClick, disabled, variant = "primary", classNa
 
 export const Chip = ({ on, onClick, children, className, n }: { on?: boolean; onClick: () => void; children: ReactNode; className?: string; n?: number }) =>
   <button type="button" onClick={onClick} aria-pressed={!!on} className={cx("flex h-[52px] shrink-0 items-center gap-2 whitespace-nowrap rounded-[14px] px-5 text-[17px] font-medium",
-    on ? "bg-blue-600 text-white shadow-[0_2px_8px_rgb(91_33_182/0.3)] dark:bg-blue-500" : "bg-white text-gray-800 shadow-[0_1px_2px_rgb(16_24_40/0.06),0_4px_12px_rgb(16_24_40/0.06)] dark:bg-gray-900 dark:text-gray-200", className)}>
+    on ? "bg-blue-600 text-white shadow-[0_2px_8px_rgb(80_32_222/0.3)] dark:bg-blue-500" : "bg-white text-gray-800 shadow-[0_1px_2px_rgb(16_24_40/0.06),0_4px_12px_rgb(16_24_40/0.06)] dark:bg-gray-900 dark:text-gray-200", className)}>
     {children}{n != null ? <span className={cx("text-sm", on ? "text-blue-100" : "text-gray-500")}>{n}</span> : null}</button>;
 
 export function Pick({ on, onClick, title, sub, disabled, right, className }: { on: boolean; onClick: () => void; title: ReactNode; sub?: ReactNode; disabled?: boolean; right?: ReactNode; className?: string }) {
@@ -57,7 +57,7 @@ export function Pick({ on, onClick, title, sub, disabled, right, className }: { 
 export const Seg = <T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: [T, ReactNode][] }) => (
   <div className="flex rounded-[14px] bg-gray-100 p-1 dark:bg-gray-900">{items.map(([k, l]) =>
     <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)} className={cx("flex h-14 flex-1 items-center justify-center gap-2 rounded-[11px] px-4 text-[17px] font-semibold",
-      value === k ? "bg-blue-600 text-white shadow-[0_2px_8px_rgb(91_33_182/0.3)] dark:bg-blue-500" : "text-gray-600 dark:text-gray-400")}>{l}</button>)}</div>);
+      value === k ? "bg-blue-600 text-white shadow-[0_2px_8px_rgb(80_32_222/0.3)] dark:bg-blue-500" : "text-gray-600 dark:text-gray-400")}>{l}</button>)}</div>);
 
 /** the section label inside a window */
 export const Label = ({ children }: { children: ReactNode }) => <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500">{children}</p>;

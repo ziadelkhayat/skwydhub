@@ -23,14 +23,14 @@ export function Lock() {
     }
   };
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 overflow-auto bg-[#F5F3FF] p-6 text-gray-900 dark:bg-gray-950 dark:text-gray-50">
+    <div className="flex h-full flex-col items-center justify-center gap-3 overflow-auto bg-[#F3F0FF] p-6 text-gray-900 dark:bg-gray-950 dark:text-gray-50">
       <SkwydLogo stacked label="pos" markClass="h-11 w-9" wordClass="h-10 w-auto" />
       <h1 className="mt-1 text-xl font-semibold">Enter Your PIN</h1>
       <Dots n={pin.length} navy />
       <p className="min-h-5 text-sm text-red-600 dark:text-red-400">{err}</p>
       <Keypad onKey={press} round />
       <button type="button" disabled={syncing} onClick={() => { setSyncing(true); reload(); setTimeout(() => setSyncing(false), 1500); }}
-        className="mt-1 inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium text-[#4C1D95] outline-none hover:bg-[#4C1D95]/5 focus-visible:ring-2 focus-visible:ring-[#4C1D95]/50 dark:text-blue-300 dark:hover:bg-white/10">
+        className="mt-1 inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium text-[#4318B8] outline-none hover:bg-[#4318B8]/5 focus-visible:ring-2 focus-visible:ring-[#4318B8]/50 dark:text-blue-300 dark:hover:bg-white/10">
         <RiRefreshLine className={cx("size-4", syncing && "animate-spin")} />{syncing ? "Syncing…" : "Sync Users"}</button>
       <p className="text-xs text-gray-500">{[brand?.name, branch?.name, (device as any)?.name].filter(Boolean).join(" · ")}{acct ? "  ·  Account " + acct : ""}</p>
     </div>
