@@ -26,6 +26,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Pop
 import { Icon as PIcon } from "@/pos/ui/Icon";
 import { Main, Panel } from "@/pos/ui/Touch";
 import { TagsPop } from "@/pos/ui/Pops";
+import { PhoneField, splitPhone } from "@/pos/ui/Customer";
 import { useNavigate, useSearchParams } from "react-router";
 import { live, useS } from "../crud/CrudPage";
 import { F, SEL } from "../ui/kit";
@@ -227,7 +228,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   }
   const cats = D.cats.filter(c => D.prods.some(p => D.inCat(c, p)));
   const shown = D.prods.filter(p => !D.isKid(p) && (q.trim() ? p.name.toLowerCase().includes(q.trim().toLowerCase()) : !cat || D.inCat(D.cats.find(c => c.id === cat)!, p)));
-  const ok = past.filter(x => ["pending", "active", "closed"].includes(x.status)), spent = ok.reduce((a, x) => a + (+x.total || 0), 0);
+  const ok = past.filter(x => ["pending", "active", "closed"].includes(x.status));
   const reasons = (() => { const a: any = s.settings.find(x => x.id === "app") || {}; return a.cancelReasons == null ? ["Customer cancelled", "Duplicate order", "Wrong order details"] : String(a.cancelReasons).split("\n").map((x: string) => x.trim()).filter(Boolean); })();
   const typeLocked = ro || (!!o && !["callcenter", "pos"].includes(o.channel));
   const stLabel = o ? (({ review: "Waiting for call center", draft: "Draft", pending: "Sent to store", active: "Preparing", closed: "Done", declined: "Declined", void: "Void", returned: "Returned" } as any)[o.status] || o.status) : "";
@@ -332,12 +333,26 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               {/* the customer: phone, name, their history, the delivery address */}
               <Card className="space-y-3 p-4">
               <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">Customer</h3>
-              <F l="Customer Phone" req><div className="flex gap-2"><SelectNative aria-label="Country code" className={cn(SEL, "w-24 shrink-0")} disabled={locked} value={cc} onChange={e => setCc(e.target.value)}>{CCS.map(x => <option key={x}>{x}</option>)}</SelectNative>
-                <Input className="h-9 flex-1" type="tel" inputMode="tel" disabled={locked} value={num} onChange={e => setNum(e.target.value)} autoFocus={!o} /></div></F>
-              {cust && <div className="space-y-1 text-xs">{cust.blacklisted && <p className="font-semibold text-red-500">⚠ Blacklisted customer.</p>}{(cust.tags || []).length > 0 && <div className="flex flex-wrap gap-1">{cust.tags.map((t: string) => <Badge key={t} variant="light" color="primary">{t}</Badge>)}</div>}{cust.notes && <p className="text-gray-500 italic">{cust.notes}</p>}</div>}
+              {/* the POS phone field: the country code (with the country) in its own dropdown, the number beside it */}
+              <PhoneField value={num ? cc + num : ""} onChange={v => { const x = splitPhone(v); setCc(x.cc); setNum(x.n); }} disabled={locked} autoFocus={!o} />
               <F l="Customer Name" req><Input className="h-9" disabled={locked} value={name} onChange={e => setName(e.target.value)} /></F>
-              {cust && <div className="grid grid-cols-2 gap-2 rounded-md bg-gray-50 p-3 text-xs dark:bg-[#090E1A]">{[["Orders", String(ok.length)], ["Total spent", money(spent)], ["Avg. order", money(ok.length ? spent / ok.length : 0)], ["Last order", ok[0] ? new Date(ok[0].created_at).toLocaleDateString("en-GB").replace(/\//g, "-") : "—"]].map(([l, v]) =>
-                <div key={l}><span className="block text-gray-500">{l}</span><b className="text-gray-900 dark:text-gray-50">{v}</b></div>)}</div>}
+              {/* what we know about the customer, as on the POS: returning / blacklisted, their notes and tags, orders, spent, average, last order, what they usually order */}
+              {cust && (() => { const done = past.filter(x => x.status === "closed"), sp = done.reduce((a, x) => a + (+x.total || 0), 0), cnt: Record<string, number> = {}, black = !!cust.blacklisted;
+                done.forEach(x => (x.items || []).forEach((i: any) => { cnt[i.name] = (cnt[i.name] || 0) + (+i.qty || 1); }));
+                const fav = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k), voids = past.filter(x => ["void", "declined"].includes(x.status)).length, last = past[0]?.created_at;
+                return <div className={cn("rounded-2xl p-4", black ? "bg-red-50 dark:bg-red-500/10" : "bg-blue-50 dark:bg-blue-500/10")}>
+                  <div className="flex items-center gap-3"><span className={cn("flex size-12 shrink-0 items-center justify-center rounded-full text-lg font-semibold text-white", black ? "bg-red-600" : "bg-blue-600")}>{((name || cust.name || "?").trim()[0] || "?").toUpperCase()}</span>
+                    <div className="min-w-0"><p className="truncate text-lg font-semibold text-gray-900 dark:text-gray-50">{name || cust.name || "Customer"}</p>
+                      <p className={cn("text-[15px]", black ? "font-semibold text-red-700 dark:text-red-400" : "text-gray-600 dark:text-gray-400")}>{black ? "Blacklisted customer" : "Returning customer"}</p></div></div>
+                  {cust.notes ? <p className="mt-3 rounded-xl bg-white/70 px-3 py-2 text-[15px] text-gray-800 dark:bg-gray-950/50 dark:text-gray-200">{cust.notes}</p> : null}
+                  {(cust.tags || []).length > 0 && <div className="mt-3 flex flex-wrap gap-1">{cust.tags.map((t: string) => <Badge key={t} variant="light" color="primary">{t}</Badge>)}</div>}
+                  <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                    {[["Orders", String(done.length)], ["Spent", money(sp)], ["Average", done.length ? money(sp / done.length) : "—"]].map(([l, v]) => <div key={l} className="rounded-xl bg-white/70 py-2.5 dark:bg-gray-950/50"><p className="text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v}</p><p className="text-sm text-gray-500">{l}</p></div>)}</div>
+                  <div className="mt-3 space-y-1 text-[15px] text-gray-700 dark:text-gray-300">
+                    {last ? <p>Last order: {new Date(last).toLocaleDateString("en-GB").replace(/\//g, "-")}</p> : null}
+                    {fav.length ? <p>Usually orders: {fav.join(", ")}</p> : null}
+                    {voids ? <p className="text-red-700 dark:text-red-400">{voids} void or declined {voids === 1 ? "order" : "orders"}</p> : null}</div>
+                </div>; })()}
               {cust && ok.length > 0 && <div>
                 <b className="mb-1.5 block text-sm font-medium text-gray-900 dark:text-gray-50">Past orders</b>
                 <div className="divide-y divide-gray-100 rounded-md border border-gray-200 dark:divide-white/5 dark:border-gray-800">{ok.slice(0, 5).map(r => <div key={r.id} className="flex items-center gap-2 px-3 py-2 text-xs">
