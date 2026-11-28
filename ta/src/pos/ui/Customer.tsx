@@ -1,5 +1,5 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
-// Customer Details: laid out like the Call Center — an Order box (source, type, brand, store) and a Customer box (phone, name, what we know, past orders, delivery address).
+// Customer Details: laid out like the Call Center — an Order box (source) and a Customer box (phone, name, what we know, past orders, delivery address).
 import { Button } from "@/components/tremor/Button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { cx } from "@/components/tremor/utils";
@@ -19,7 +19,6 @@ const Field = ({ label, value, onChange, tel }: { label: string; value: string; 
   // the label is the placeholder inside the field (the delivery address lines)
   return <FInput id={id} className="h-10" aria-label={label} placeholder={label} value={value} onChange={e => onChange(e.target.value)} type={tel ? "tel" : "text"} />; };
 const H = ({ children }: { children: ReactNode }) => <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">{children}</h3>;
-const TYPE_NAME: Record<string, string> = { dinein: "In Store", takeaway: "Pickup", delivery: "Delivery" };
 
 const fmtD = (t: string) => { const d = new Date(t); return `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`; };
 // country codes for the phone (Lebanon first); the phone is saved with its code, e.g. +96171123456
@@ -36,8 +35,7 @@ export function PhoneField({ value, onChange, disabled, autoFocus }: { value: st
 }
 
 export function CustomerDialog({ type, types, init, onDone, area, back, onReorder, goRef, undoRef, onType, view }: { type: OType; types: OType[]; init: Cust; onDone: (r: { type: OType; cust: Cust } | null) => void; area?: { cartW: string }; back?: string; onReorder?: (items: any[]) => void; goRef?: { current: (() => void) | null }; undoRef?: { current: (() => void) | null }; onType?: (t: OType) => void; view?: boolean }) {
-  const { S, sb, branch } = useStore();
-  const brand = branch && S.brands.find((b: any) => b.id === branch.brandId);
+  const { S, sb } = useStore();
   const [t, setT] = useState<OType>(type);   // In Store: just the customer's name and phone
   const [c, setC] = useState<Cust>(init), [saved, setSaved] = useState<string[]>([]), [who, setWho] = useState<null | { name: string; notes: string; black: boolean; isNew?: boolean }>(null), [err, setErr] = useState("");
   const [newAddr, setNewAddr] = useState(false), [custId, setCustId] = useState(""), [raw, setRaw] = useState<any[]>([]), [editIdx, setEditIdx] = useState(-1), [sureDel, setSureDel] = useState(-1), [addrOpen, setAddrOpen] = useState(false), [ins, setIns] = useState<null | { n: number; spent: number; last: string; fav: string[]; voids: number }>(null), [prev, setPrev] = useState<any[]>([]);
@@ -82,13 +80,10 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
     <>
       {err && area ? <p className="mb-4 rounded-xl bg-red-50 px-4 py-3 font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">{err}</p> : null}
       <div className="grid grid-cols-2 items-start gap-4">
-        {/* the order and who it is for: source, type, brand, store (this device's), the customer's phone and name, the delivery address */}
+        {/* the order and who it is for: source, the customer's phone and name, the delivery address */}
         <Card className="space-y-3 p-4">
           <H>Order</H>
           {src.length > 0 && t !== "dinein" && <F l="Order Source" req><SelectNative className={SEL} value={c.source || ""} onChange={e => set("source", e.target.value)}><option value="">Choose…</option>{src.map(x => <option key={x} value={x}>{x}</option>)}</SelectNative></F>}
-          <F l="Order Type"><FInput className="h-9" disabled value={TYPE_NAME[t] || t} /></F>
-          {brand ? <F l="Brand"><FInput className="h-9" disabled value={brand.name || ""} /></F> : null}
-          {branch ? <F l="Store"><FInput className="h-9" disabled value={branch.name || ""} /></F> : null}
           <PhoneField value={c.phone} onChange={v => set("phone", v)} />
           <F l="Customer Name" req><FInput className="h-9" value={c.name} onChange={e => set("name", e.target.value)} /></F>
           {del ? <div className="space-y-3 rounded-md border border-gray-200 p-3 dark:border-gray-800">
