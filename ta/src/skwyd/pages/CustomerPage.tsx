@@ -20,15 +20,15 @@ import { toast } from "../ui/toast";
 import { addrJoin, addrSplit, type Addr } from "./CallCenterOrder";
 import { CustomerDialog } from "./Customers";
 import { Head, Info, None, Sec } from "./Details";
-import { camel, chkNo, ORD_ST, ordRef, srcOf, ST_COLOR, tel, TYPE_LBL } from "./Orders";
+import { bizDateTxt, camel, chkNo, ORD_ST, ordRef, srcOf, ST_COLOR, tel, TYPE_LBL, useBizDate } from "./Orders";
 
-const ORDER_COLS = "id,ref,no,invoice_no,return_no,created_at,branch_id,channel,type,table_no,source,payment,status,total,discount,items,address";
+const ORDER_COLS = "id,ref,no,invoice_no,return_no,created_at,done_at,closed_at,branch_id,channel,type,table_no,source,payment,status,total,discount,items,address";
 const top = (m: Record<string, number>) => { let best = "", n = 0; for (const [k, v] of Object.entries(m)) if (v > n) { best = k; n = v; } return best; };
 const num = (v: any) => v && typeof v === "object" ? +(v.amount ?? v.value ?? 0) || 0 : +v || 0;
 
 export default function CustomerPage() {
   const id = useSearchParams()[0].get("id") || "";
-  const branches = useCol("branches") || [], zones = useCol("zones") || [], sets = useCol("settings") || [];
+  const branches = useCol("branches") || [], zones = useCol("zones") || [], sets = useCol("settings") || [], bizDate = useBizDate();
   const [aed, setAed] = useState<{ ix: number | null; v: string; zoneId?: string } | null>(null);
   const [c, setC] = useState<any>(undefined), [orders, setOrders] = useState<any[]>([]), [ha, setHa] = useState<any[]>([]), [edit, setEdit] = useState(false), [tick, setTick] = useState(0);
   useEffect(() => { let off = false;
@@ -98,7 +98,7 @@ export default function CustomerPage() {
     <Sec title={`Orders (${orders.length})`}>
       {!orders.length ? <None t="No orders yet." /> : <div className="overflow-x-auto"><Table className="w-full"><TableHead><TableRow>{["Reference", "Check Number", "Order", "Business Date", "Store", "Order Type", "Order Source", "Payment Type", "Status", "Total"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
         {orders.map(o => <TableRow key={o.id} className={TR + " cursor-pointer hover:bg-gray-50 dark:hover:bg-white/2"} onClick={() => openWin("/order?id=" + o.id)}>
-          <TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{ordRef(o)}</TableCell><TableCell className={TD}>{chkNo(o)}</TableCell><TableCell className={TD}>{o.no || "—"}</TableCell><TableCell className={TD}>{fmtDate(o.createdAt)}</TableCell>
+          <TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{ordRef(o)}</TableCell><TableCell className={TD}>{chkNo(o)}</TableCell><TableCell className={TD}>{o.no || "—"}</TableCell><TableCell className={TD}>{bizDateTxt(bizDate(o))}</TableCell>
           <TableCell className={TD}>{bName(o.branchId)}</TableCell><TableCell className={TD}>{TYPE_LBL[o.type] || o.type || "—"}</TableCell><TableCell className={TD}>{srcOf(o) || "—"}</TableCell><TableCell className={TD}>{o.payment?.method || "—"}</TableCell>
           <TableCell className={TD}><Badge variant="light" color={ST_COLOR[o.status] || "gray"}>{ORD_ST[o.status] || o.status}</Badge></TableCell><TableCell className={TD}>{money(o.total)}</TableCell></TableRow>)}
       </TableBody></Table></div>}
