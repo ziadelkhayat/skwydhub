@@ -112,7 +112,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
     </section>));
   if (area) return (
     // the options open in the menu's place, in the same rounded window as Discount; the cart stays in view
-    <Panel area={area} title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
+    <Panel area={area} icon="bowl" title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
       action={<>{onRemove ? <Button variant="secondary" className="h-14 shrink-0 gap-2 rounded-[14px] px-5 text-[17px] text-red-600 dark:text-red-500" onClick={onRemove}><Icon name="trash" className="size-5" />Remove item</Button> : null}
         <Button className="h-14 shrink-0 rounded-[14px] px-7 text-[17px]" disabled={same} onClick={ok}>{(edit ? "Save · " : "Add · ") + money(price() * qty)}</Button></>}>
       <NoteQtyBar note={note} setNote={f => setNote(f)} qty={qty} setQty={f => setQty(f)} />
@@ -183,7 +183,7 @@ export function LineExtras({ name, unit, qty, note, disc, discPct, money, canPct
     <NumPad onKey={key} dot={kind === "amt"} /></>;
   if (area) return (
     // in the menu's place like Discount: the quantity, the item's note on the keyboard, and Remove
-    <Panel area={area} title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
+    <Panel area={area} icon="bowl" title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
       action={<>{!part && !minQty ? <Button variant="secondary" className="h-14 shrink-0 gap-2 rounded-[14px] px-5 text-[17px] text-red-600 dark:text-red-500" onClick={() => onDone({ note: n.trim(), remove: true })}><Icon name="trash" className="size-5" />Remove item</Button> : null}
         <Button className="h-14 shrink-0 rounded-[14px] px-7 text-[17px]" disabled={q === qty && n.trim() === (note || "").trim() && (noDisc || part === "note" || (+v || 0) === (discPct || disc || 0))} onClick={save}>Save · {money(full - d)}</Button></>}>
       {part !== "disc" ? <NoteQtyBar note={n} setNote={f => setN(f)} qty={q} setQty={f => setQ(f)} minQty={Math.max(1, minQty)} noQty={!!part} /> : null}

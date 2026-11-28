@@ -4,6 +4,7 @@
 // Chip: a big choice button (categories, filters, quick notes). Pick: a big tile that toggles, with a tick when on.
 import { Button } from "@/components/tremor/Button";
 import { cx } from "@/components/tremor/utils";
+import { SkwydMark } from "@/components/shared/skwyd-logo";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { Icon } from "./Icon";
 
@@ -11,8 +12,18 @@ import { Icon } from "./Icon";
 export const AreaCtx = createContext<{ cartW: string } | null>(null);
 // a page opened from Functions: its ✕ becomes Back, to Functions
 export const FnBack = createContext<(() => void) | null>(null);
+// every page title carries an icon: given, or picked from the title's first word(s)
+const T_ICON: [RegExp, string][] = [[/^Orders on hold|^Hold|^Retrieve/, "pause"], [/^Orders/, "list"], [/^Tables?|^Change table|^Move|^Merge/, "table"], [/^Pickup & Delivery|^Driver/, "scooter"], [/^Functions/, "mascot"], [/^Customer/, "user"],
+  [/^Charges/, "dollar"], [/^Notes/, "note"], [/^Tags/, "tag"], [/^Reports/, "chart"], [/^(Open|Close) Till/, "till"], [/^End (of )?day/i, "dayend"], [/^(Add |Edit )?Devices?|^Printers?/, "device"], [/^Sound/, "sound"], [/^Guests/, "user"],
+  [/^Discount/, "pct"], [/^Void|^Return|^Approve/, "void"], [/^Split|^Payment|^Sale complete|^Price/, "card"], [/^Receipt/, "print"]];
+export const titleIcon = (title: ReactNode, icon?: string) => icon || (typeof title === "string" ? T_ICON.find(([r]) => r.test(title))?.[1] : undefined);
+export function TitleIcon({ name }: { name?: string }) {
+  if (!name) return null;
+  return name === "mascot" ? <span className="shrink-0 [--sk-ink:var(--color-blue-600)] dark:[--sk-ink:var(--color-blue-500)]"><SkwydMark markClass="h-8 w-[26px]" /></span>
+    : <Icon name={name} className="size-7 shrink-0 text-blue-600 dark:text-blue-500" />;
+}
 
-export function Panel({ area, title, sub, onClose: close0, action, children, className, cartOpen, back: back0 }: { area: { cartW: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string }) {
+export function Panel({ area, title, sub, onClose: close0, action, children, className, cartOpen, back: back0, icon }: { area: { cartW: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: string }) {
   const fb = useContext(FnBack), back = back0 || (fb ? "Back" : undefined), onClose = !back0 && fb ? fb : close0;
   return (
     <>
@@ -23,7 +34,7 @@ export function Panel({ area, title, sub, onClose: close0, action, children, cla
           <header className="flex shrink-0 items-center gap-4 border-b border-gray-100 px-4 py-3.5 dark:border-gray-800">
             {back ? <Button variant="secondary" className="h-14 shrink-0 gap-1.5 rounded-[14px] px-5 text-[17px]" onClick={onClose}><Icon name="back" className="size-5" />{back}</Button>
               : <Button variant="secondary" aria-label="Close" className="size-14 shrink-0 rounded-[14px] p-0" onClick={onClose}><Icon name="x" className="size-6" /></Button>}
-            <div className="min-w-0 flex-1"><p className="truncate text-2xl font-semibold text-gray-900 dark:text-gray-50">{title}</p>{sub ? <p className="truncate text-sm text-gray-500">{sub}</p> : null}</div>
+            <TitleIcon name={titleIcon(title, icon)} /><div className="-ms-1.5 min-w-0 flex-1"><p className="truncate text-2xl font-semibold text-gray-900 dark:text-gray-50">{title}</p>{sub ? <p className="truncate text-sm text-gray-500">{sub}</p> : null}</div>
             {action}
           </header>
           <div className={cx("min-h-0 flex-1 overflow-y-auto p-5", className)}>{children}</div>
