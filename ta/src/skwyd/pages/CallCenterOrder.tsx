@@ -25,12 +25,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { Icon as PIcon } from "@/pos/ui/Icon";
 import { Main, Panel } from "@/pos/ui/Touch";
+import { TagsPop } from "@/pos/ui/Pops";
 import { useNavigate, useSearchParams } from "react-router";
 import { live, useS } from "../crud/CrudPage";
 import { F, SEL } from "../ui/kit";
 import { toast } from "../ui/toast";
-import { pickMods, pickVariant } from "../ui/ModPick";
-import { PickDialog } from "../ui/PickDialog";
+import { pickModsPos as pickMods, pickVariantPos as pickVariant } from "../ui/ModPickPos";   // the POS item windows
 import { who } from "./em";
 
 const CCS = ["+961", "+971", "+966", "+974", "+965", "+973", "+968", "+962", "+20", "+90", "+33", "+44", "+1"];
@@ -145,7 +145,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
     const it = cart[ix], p = s!.products.find(x => x.id === it.productId), ms = p && modSetup(p); if (!p || !ms) return setLine(ix);
     const M = await loadMods(), r = await pickMods({ name: it.name, basePrice: D.price(p), links: ms.links, groups: ms.groups, options: ms.opts, money, edit: { initial: it.options || [], note: it.note || "", qty: +it.qty || 1, disc: it.discPct ? { kind: "pct", v: String(+it.discPct) } : +it.disc ? { kind: "amt", v: String(+it.disc) } : undefined } });
     if (!r) return;
-    setCart(c => c.map((x, j) => { if (j !== ix) return x; const y: any = { ...x, price: r.unitPrice, options: r.options, mods: M.label(r.mods, r.note || ""), note: r.note || "" };
+    setCart(c => c.map((x, j) => { if (j !== ix) return x; const y: any = { ...x, price: r.unitPrice, options: r.options, mods: M.label(r.mods, r.note || ""), note: r.note || "", ...(r.qty ? { qty: r.qty } : {}) };
       if (!y.options.length) delete y.options; if (!y.note) delete y.note; if (!y.mods) delete y.mods; delete y.disc; delete y.discPct;
       const d = r.disc!; if (d.v > 0) { if (d.kind === "pct") y.discPct = Math.min(100, d.v); else y.disc = +Math.min(d.v, y.price * (+y.qty || 1)).toFixed(2); }
       return reDisc(y); }));
@@ -154,16 +154,16 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
     try {
       const M0 = await loadMods(), M = { ...M0, pick: pickMods, variant: pickVariant }; const kids = (p.variants || []).map((v: any) => ({ name: v.name, p: D.prods.find(x => x.id === v.productId) })).filter((x: any) => x.p);
       if (kids.length && M.variant) { const vs = s!.variant_sets.find(x => x.id === p.variantSetId && live(x)); const v = await M.variant({ name: p.name, setName: vs?.name || (p.variants || []).find((x: any) => x.group)?.group || "Variant", variants: kids.map((k: any) => ({ name: k.name, price: D.price(k.p), id: k.p.id })), money }); if (!v) return; return addProduct(kids.find((k: any) => k.p.id === v.id).p); }
-      let price = D.price(p), options: any[] = [], mods = "", note = "";
+      let price = D.price(p), options: any[] = [], mods = "", note = "", qty = 1;
       const ms = modSetup(p);
       if (ms) {
         const { links, groups, opts } = ms;
         const r = await M.pick({ name: p.name, basePrice: price, links, groups, options: opts, money, askNote: true }); if (!r) return;
-        options = r.options; mods = r.mods; price = r.unitPrice; note = r.note || "";
+        options = r.options; mods = r.mods; price = r.unitPrice; note = r.note || ""; qty = Math.max(1, +(r as any).qty || 1);
       }
       setCart(c => { const k = M.key(p.id, options), ex = !note && c.find(i => !i.note && !(+i.disc > 0) && M.key(i.productId, i.options) === k);
-        if (ex) return c.map(i => i === ex ? { ...i, qty: +i.qty + 1 } : i);
-        return [...c, { productId: p.id, name: p.name, price, qty: 1, ...(options.length ? { options } : {}), ...(note ? { note } : {}), ...(options.length || note ? { mods: M.label(mods, note) } : {}) }]; });
+        if (ex) return c.map(i => i === ex ? { ...i, qty: +i.qty + qty } : i);
+        return [...c, { productId: p.id, name: p.name, price, qty, ...(options.length ? { options } : {}), ...(note ? { note } : {}), ...(options.length || note ? { mods: M.label(mods, note) } : {}) }]; });
     } catch (e: any) { toast(e.message || "Couldn't add the item.", "error"); }
   }
   async function save(status: string, extra?: any) {
@@ -365,7 +365,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
           <div key={c.id} className="flex items-center gap-3"><Label className="flex flex-1 cursor-pointer items-center gap-3 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={on} onCheckedChange={(chk: boolean) => { const n = new Set(picked.map(x => x.id)); if (chk) n.add(c.id); else n.delete(c.id); setChg(n); }} />{c.name}</Label>
             {c.type === "open" ? <Input className="h-9 w-28" type="number" min="0" step="any" value={open[c.id] ?? c.value ?? ""} onChange={e => setOpen({ ...open, [c.id]: +e.target.value || 0 })} /> : <span className="text-sm text-gray-500">{c.type === "percent" ? (+c.value || 0) + "%" : money(+c.value || 0)}</span>}</div>); })}</Small>}
         {dlg === "tags" && (() => { const td: any = s.settings.find(x => x.id === "tags") || {}, l = (td.list || []).filter((t: any) => t.type === "order" && !t.deleted), cur = tags ?? (o ? ((td.on || {}).order || {})[o.id] || [] : []);
-          return <PickDialog title="Order Tags" opts={l.map((t: any) => [t.id, t.name])} value={cur} onClose={() => setDlg("")} onSave={ids => { setTags(ids); setDlg(""); return true; }} />; })()}
+          void l; return <TagsPop S={{ settings: s.settings } as any} init={cur} area={CC_AREA} onDone={ids => { if (ids) setTags(ids); setDlg(""); }} />; })()}   {/* the POS tags window */}
         {dlg === "notes" && <Small title="Notes" onClose={() => setDlg("")}><F l="Kitchen Notes"><Textarea rows={3} value={notes} onChange={e => setNotes(e.target.value)} /></F><F l="Receipt Notes"><Textarea rows={3} value={rnotes} onChange={e => setRNotes(e.target.value)} /></F></Small>}
         {/* voiding an accepted order: sent to the store, which approves it on the POS (the order stays as it is until then) */}
         {dlg === "void" && <ReasonDlg title="Void order: reason" reasons={reasons} onClose={() => setDlg("")} onGo={async why => { setDlg(""); setBusy(true); const now = new Date().toISOString(), sa = (s.settings.find(x => x.id === "app") as any)?.stockAction;
