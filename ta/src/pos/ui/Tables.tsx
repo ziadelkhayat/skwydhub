@@ -32,7 +32,7 @@ export function TablesDialog({ x: x0, onFree, onOpen, onClose, area }: { x: Ctx;
     ...[...new Set(open.flatMap(o => tblParts(o.table)))].filter(k => !known.has(k)).map(k => ({ name: k, section: "Other" }))];
   const orders = (k: string) => open.filter(o => tblParts(o.table).includes(k)).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
   const secs = [...new Set(all.map(t => t.section || ""))];
-  // Change Table: an occupied table moves to a free one. Merge Tables: the first table's orders join the second's order; the first shows "Merged with" the second until the order is done.
+  // Change Table: an occupied table moves to a free one. Merge Tables: the first table's orders join the second's order, and the first becomes free.
   const pick = (k: string) => {
     const busy = orders(k).length; setMsg("");
     if (!tm!.from) { if (!busy) return setMsg("Pick a table with an open order"); return setTm({ ...tm!, from: k }); }
@@ -46,8 +46,8 @@ export function TablesDialog({ x: x0, onFree, onOpen, onClose, area }: { x: Ctx;
     if (tm!.mode === "move") orders(from).forEach(o => write("orders", o.id, { table: tblParts(o.table).map(y => (y === from ? k : y)).join("+"), updatedAt: now }));
     else { const dst = orders(k)[0], srcs = orders(from).filter(o => o.id !== dst.id), items = [...(dst.items || []), ...srcs.flatMap(o => o.items || [])];
       const y: Ctx = { ...x, otype: "dinein" }, t = totals(y, items, +dst.discount ? (dst.discountType === "amt" ? { type: "amt", value: +dst.discount } : { type: "pct", value: +dst.discountPct || 0 }) : null, (dst.charges || []).map((c: any) => c.id), Object.fromEntries((dst.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount])));
-      // both tables stay on the order ("2+1"): the merged table shows "Merged with Table 2" until the order is done
-      const f: any = orderFields(y, items, t, { table: [...new Set([...tblParts(dst.table || k), ...srcs.flatMap(o => tblParts(o.table)), from])].join("+"), guests: [dst, ...srcs].reduce((a, o) => a + (+o.guests || 0), 0), receiptNotes: dst.receiptNotes, notes: dst.notes }); delete f.customerName; delete f.phone; delete f.address;
+      // the merged table becomes free: the order keeps only its own table
+      const f: any = orderFields(y, items, t, { table: String(dst.table || k), guests: [dst, ...srcs].reduce((a, o) => a + (+o.guests || 0), 0), receiptNotes: dst.receiptNotes, notes: dst.notes }); delete f.customerName; delete f.phone; delete f.address;
       write("orders", dst.id, { ...f, updatedAt: now });
       // the other order is kept as "Merged" (its reference and number stay, $0, out of sales and reports) and points to this one; it never gets a check number
       srcs.forEach(o => write("orders", o.id, { status: "merged", mergedInto: dst.id, mergedAt: now, total: 0, subtotal: 0, tax: 0, chargesTotal: 0, updatedAt: now }));
@@ -71,7 +71,7 @@ export function TablesDialog({ x: x0, onFree, onOpen, onClose, area }: { x: Ctx;
         <Main variant={tm?.mode === "move" ? "primary" : "secondary"} disabled={tm?.mode !== "move" && !busyN} onClick={() => { setMsg(""); setConfirm(null); setTm(tm?.mode === "move" ? null : { mode: "move" }); }}>{tm?.mode === "move" ? "Cancel" : "Change table"}</Main>
         <Main variant={tm?.mode === "merge" ? "primary" : "secondary"} disabled={tm?.mode !== "merge" && open.length < 2} onClick={() => { setMsg(""); setConfirm(null); setTm(tm?.mode === "merge" ? null : { mode: "merge" }); }}>{tm?.mode === "merge" ? "Cancel" : "Merge"}</Main></>}>
       {msg || confirm ? <Callout className="mx-4 mt-3 text-[16px]" variant={confirm ? "default" : "neutral"} title={confirm ? (tm!.mode === "move" ? `Move ${tblLbl(tm!.from)} to ${tblLbl(confirm)}?` : `Merge ${tblLbl(tm!.from)} into ${tblLbl(confirm)}?`) : msg}>
-        {confirm ? <>{tm!.mode === "merge" ? <p>Its items move to {tblLbl(confirm)}; {tblLbl(tm!.from)} shows as merged with {tblLbl(confirm)} until the order is done.</p> : null}
+        {confirm ? <>{tm!.mode === "merge" ? <p>Its items move to {tblLbl(confirm)} and {tblLbl(tm!.from)} becomes free.</p> : null}
           <div className="mt-3 flex gap-2.5 [&>button]:h-14 [&>button]:rounded-[14px] [&>button]:px-7 [&>button]:text-[17px]"><Button variant="secondary" onClick={() => setConfirm(null)}>Cancel</Button><Button onClick={() => run(confirm)}>{tm!.mode === "move" ? "Move" : "Merge"}</Button></div></> : null}</Callout> : null}
       <div className="flex min-h-0 flex-1 flex-col p-4">
         {secs.length > 1 ? <div className="mb-4 flex gap-2.5 overflow-x-auto [scrollbar-width:none]">{["", ...secs].map(k => { const l = all.filter(t => !k || (t.section || "") === k);
