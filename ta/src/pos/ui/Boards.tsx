@@ -98,8 +98,6 @@ export function PDBoard({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (o: 
 
 const isoD = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const toD = (s: string) => new Date(s + "T12:00:00");
-// a full screen, or the menu's place on the register when area is given
-const Box = ({ area, children }: { area?: { cartW: string }; children: ReactNode }) => area ? <div className="fixed inset-y-0 right-0 z-20 flex flex-col bg-gray-50 portal:bg-[var(--portal-canvas)] dark:bg-gray-950 dark:portal:bg-gray-950" style={{ left: area.cartW }}>{children}</div> : <Full>{children}</Full>;
 // area: opens in the menu's place on the register (the cart stays on the left), with a Back button
 // the table, and "(Merged)" when another table's order was merged into it
 const tblOf = (y: Row, l: Row[] = []) => { const p = [...new Set([...String(y.table || "").split("+"), ...l.filter(z => z.mergedInto === y.id).flatMap(z => String(z.table || "").split("+"))].map(s => s.trim()).filter(Boolean))]; return "Table " + (p.join("+") || y.table) + (p.length > 1 ? " (Merged)" : ""); };   // Table 1+2 (Merged)
@@ -126,10 +124,11 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
   const [srch, setSrch] = useState(false);
   const n = (k: string) => all.filter(TABS.find(z => z[0] === k)![2]).length;
   const DOT: Record<string, string> = { default: "bg-blue-600", success: "bg-emerald-500", error: "bg-red-500", warning: "bg-amber-500", neutral: "bg-gray-400" };
-  return <Box area={area}><Head title="Orders" back="" onClose={onClose}>
+  const dates = <>
       <DateRangePicker className="w-64 [&>button]:h-14 [&>button]:rounded-[14px] [&>button]:text-[16px]" placeholder="All dates" toDate={new Date()} value={rng ? { from: toD(rng.from), to: toD(rng.to) } : undefined}
         onChange={r => setRng(r?.from ? { from: isoD(r.from), to: isoD(r.to || r.from) } : null)} />
-      {rng ? <Button variant="ghost" onClick={() => setRng(null)}>All dates</Button> : null}</Head>
+      {rng ? <Button variant="ghost" onClick={() => setRng(null)}>All dates</Button> : null}</>;
+  const body = <>
     {/* the status buttons, or the search in their place */}
     <div className="flex shrink-0 gap-2.5 px-4 pt-4">
       {srch ? <><Input type="search" autoFocus inputMode="none" value={q} onChange={e => setQ(e.target.value)} placeholder="Search reference, number, check, customer, table" aria-label="Search orders" className="flex-1 [&>input]:h-[52px] [&>input]:text-[17px]" />
@@ -153,5 +152,8 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
           : <p className="py-10 text-center text-gray-500">{loading ? "Loading orders…" : !all.length ? "No orders for these dates." : "No orders here."}</p>}
         {more ? <div className="col-span-full flex justify-center p-2"><Button variant="secondary" className="h-14 rounded-[14px] px-6 text-[17px]" isLoading={loading} loadingText="Loading…" onClick={() => load(far.length)}>Load older orders</Button></div> : null}
       </div>
-    </div></Box>;
+    </div></>;
+  // on the register: a window in the menu's place, framed like Tables and the other windows
+  return area ? <Panel area={area} onClose={onClose} title="Orders" action={<div className="flex shrink-0 items-center gap-2 [&>button]:h-14 [&>button]:rounded-[14px]">{dates}</div>} className="flex flex-col overflow-hidden p-0">{body}</Panel>
+    : <Full><Head title="Orders" back="" onClose={onClose}>{dates}</Head>{body}</Full>;
 }
