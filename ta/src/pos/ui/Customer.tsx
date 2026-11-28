@@ -38,7 +38,7 @@ export function PhoneField({ value, onChange, disabled, autoFocus }: { value: st
 export function CustomerDialog({ type, types, init, onDone, area, back, onReorder, goRef, undoRef, onType, view }: { type: OType; types: OType[]; init: Cust; onDone: (r: { type: OType; cust: Cust } | null) => void; area?: { cartW: string }; back?: string; onReorder?: (items: any[], src?: any) => void; goRef?: { current: (() => void) | null }; undoRef?: { current: (() => void) | null }; onType?: (t: OType) => void; view?: boolean }) {
   const { S, sb } = useStore();
   const [t, setT] = useState<OType>(type);   // In Store: just the customer's name and phone
-  const [c, setC] = useState<Cust>(init), [saved, setSaved] = useState<string[]>([]), [who, setWho] = useState<null | { name: string; notes: string; black: boolean; isNew?: boolean }>(null), [err, setErr] = useState("");
+  const [c, setC] = useState<Cust>(init), [saved, setSaved] = useState<string[]>([]), [who, setWho] = useState<null | { name: string; notes: string; black: boolean; isNew?: boolean; since?: string }>(null), [loy, setLoy] = useState<any>(null), [err, setErr] = useState("");
   const [hist, setHist] = useState(false);   // Orders History open
   const [newAddr, setNewAddr] = useState(false), [custId, setCustId] = useState(""), [raw, setRaw] = useState<any[]>([]), [editIdx, setEditIdx] = useState(-1), [sureDel, setSureDel] = useState(-1), [addrOpen, setAddrOpen] = useState(false), [ins, setIns] = useState<null | { n: number; spent: number; last: string; fav: string[]; voids: number }>(null), [prev, setPrev] = useState<any[]>([]);
   const set = (k: keyof Cust, v: any) => { setC(o => ({ ...o, [k]: v })); setErr(""); };
@@ -50,12 +50,13 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
   useEffect(() => { if (filled.current && c.name === filled.current) { filled.current = ""; setC(o => ({ ...o, name: "" })); } }, [c.phone]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const ph = normPhone(c.phone); if (ph.length < 8 || !sb) { setWho(null); setSaved([]); setIns(null); setPrev([]); return; }
     let off = false; const tm = setTimeout(async () => {
-      const { data } = await sb.from("customers").select("id,name,phone,addresses,blacklisted,notes,tags").in("phone", phoneVariants(ph)).limit(1); if (off) return;
+      const { data } = await sb.from("customers").select("id,name,phone,addresses,blacklisted,notes,tags,created_at").in("phone", phoneVariants(ph)).limit(1); if (off) return; setLoy(null);
       setEditIdx(-1); setIns(null); setPrev([]);
       const d = data?.[0]; if (!d) { setWho({ name: "", notes: "", black: false, isNew: true }); setSaved([]); setNewAddr(true); return; }
       const all = (d.addresses || []).filter((a: any) => a?.address); setCustId(d.id); setRaw(all);
       const sv = all.map((a: any) => a.address) as string[];
-      setWho({ name: d.name || "", notes: d.notes || "", black: !!d.blacklisted }); setSaved(sv); setNewAddr(true); setEditIdx(sv.length && !addrJoin(c.addr) ? 0 : -1);   // the first saved address shows in the fields
+      setWho({ name: d.name || "", notes: d.notes || "", black: !!d.blacklisted, since: d.created_at || "" }); setSaved(sv); setNewAddr(true); setEditIdx(sv.length && !addrJoin(c.addr) ? 0 : -1);   // the first saved address shows in the fields
+      sb.rpc("skwyd_loyalty_info", { p_customer: d.id }).then(({ data: l }: any) => { if (!off) setLoy(l || null); });   // loyalty status and points
       // insights: their orders (done ones count), what they spend and order most
       const { data: os } = await sb.from("orders").select("id,ref,no,invoice_no,channel,source,total,status,created_at,items,type").in("phone", phoneVariants(ph)).order("created_at", { ascending: false }).limit(200); if (off) return;
       const done = (os || []).filter((o: any) => o.status === "closed"), cnt: Record<string, number> = {};
@@ -138,14 +139,11 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
           {who ? <div className={cx("rounded-2xl p-4", who.black ? "bg-red-50 dark:bg-red-500/10" : who.isNew ? "bg-gray-50 dark:bg-gray-900" : "bg-blue-50 dark:bg-blue-500/10")}>
             <div className="flex items-center gap-3"><span className={cx("flex size-12 shrink-0 items-center justify-center rounded-full text-lg font-semibold text-white", who.black ? "bg-red-600" : "bg-blue-600")}>{((c.name || who.name || "?").trim()[0] || "?").toUpperCase()}</span>
               <div className="min-w-0"><p className="truncate text-lg font-semibold text-gray-900 dark:text-gray-50">{who.isNew ? "New customer" : c.name || who.name || "Customer"}</p>
-                <p className={cx("text-[15px]", who.black ? "font-semibold text-red-700 dark:text-red-400" : "text-gray-600 dark:text-gray-400")}>{who.isNew ? "Enter their name" + (del ? " and address" : "") : who.black ? "Blacklisted customer" : "Returning customer"}</p></div></div>
+                <p className={cx("text-[15px]", who.black ? "font-semibold text-red-700 dark:text-red-400" : "text-gray-600 dark:text-gray-400")}>{who.isNew ? "New customer · enter their name" + (del ? " and address" : "") : (who.black ? "Blacklisted · " : "") + (who.since ? "Customer since " + fmtD(who.since) : "Returning customer")}</p></div></div>
             {who.notes ? <p className="mt-3 rounded-xl bg-white/70 px-3 py-2 text-[15px] text-gray-800 dark:bg-gray-950/50 dark:text-gray-200">{who.notes}</p> : null}
             {ins && !who.isNew ? <div className="mt-3 grid grid-cols-3 gap-2 text-center">
               {[["Orders", String(ins.n)], ["Spent", money(S, ins.spent)], ["Average", ins.n ? money(S, ins.spent / ins.n) : "—"]].map(([l, v]) => <div key={l} className="rounded-xl bg-white/70 py-2.5 dark:bg-gray-950/50"><p className="text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v}</p><p className="text-sm text-gray-500">{l}</p></div>)}</div> : null}
-            {ins && !who.isNew ? <div className="mt-3 space-y-1 text-[15px] text-gray-700 dark:text-gray-300">
-              {ins.last ? <p>Last order: {fmtD(ins.last)}</p> : null}
-              {ins.fav.length ? <p>Usually orders: {ins.fav.join(", ")}</p> : null}
-              {ins.voids ? <p className="text-red-700 dark:text-red-400">{ins.voids} void or declined {ins.voids === 1 ? "order" : "orders"}</p> : null}</div> : null}
+            {!who.isNew ? <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-white/70 px-3 py-2.5 text-[15px] dark:bg-gray-950/50"><span className="text-gray-600 dark:text-gray-400">Loyalty</span><span className="text-right font-semibold text-gray-900 dark:text-gray-50">{(!loy || !loy.found ? "—" : !loy.on ? "Off" : "Active · " + (+loy.points || 0) + (loy.method === "punches" ? " punches" : " points") + (+loy.pending > 0 ? " (+" + (+loy.pending) + " pending)" : "") + ((loy.rewards || []).length ? " · " + loy.rewards.length + ((loy.rewards || []).length === 1 ? " reward" : " rewards") : ""))}</span></div> : null}
           </div> : null}
           {/* every past order of this customer: a button opens Orders History (tiles); a tap shows the order in the cart */}
           {prev.length && who && !who.isNew ? <Button variant="secondary" className="h-12 w-full justify-between rounded-xl px-4 text-[16px]" onClick={() => setHist(true)}><span className="flex items-center gap-2"><Icon name="list" className="size-5" />Orders History</span><span className="text-gray-500">{prev.length}</span></Button> : null}
