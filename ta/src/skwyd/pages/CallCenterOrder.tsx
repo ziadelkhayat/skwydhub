@@ -400,8 +400,8 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               </Card>}
         </div></Panel>}
       {/* Orders History: every past order of the customer in tiles, full screen over the menu (the cart stays in view), with Back; a tap shows the order in the cart */}
-      {hist && <Panel area={CC_AREA} cartOpen back="Back" icon="list" title="Orders History" sub={name || phone} onClose={() => setHist(false)}>
-        <HistoryGrid list={past} money={money} onPick={r => setPrevO(r)} on={prevO?.id} /></Panel>}
+      {hist && <Panel area={CC_AREA} cartOpen back="Back" icon="list" title="Orders History" onClose={() => setHist(false)}>
+        <HistoryGrid list={past} money={money} onPick={r => setPrevO(r)} on={prevO?.id} top={r => [s!.branches.find(b => b.id === r.branch_id)?.name, s!.brands.find(b => b.id === r.brand_id)?.name].filter(Boolean).join(" · ")} /></Panel>}
         {line != null && cart[line] && <LineDlg it={cart[line]} onClose={() => setLine(null)} onSave={x => { setCart(c => c.map((y, j) => j === line ? reDisc(x) : y)); setLine(null); }} />}
         {dlg === "disc" && <Small title="Discount" onClose={() => setDlg("")}>
           <div className="flex gap-2">{[["pct", "Percentage"], ["amt", "Amount"]].map(([k, t]) => <ChoiceButton on={discType === k} key={k} onClick={() => setDiscType(k)} className="h-10 flex-1">{t}</ChoiceButton>)}</div>
