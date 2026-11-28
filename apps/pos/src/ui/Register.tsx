@@ -423,7 +423,7 @@ export function Register() {
         <View style={{ flexDirection: "row", gap: AG }}>
           {acts.map((a, i) => (
             <Pressable key={a} accessibilityRole="button" onPress={() => action(a, CART_W + PADX + i * (ab + AG) + ab / 2)}
-              style={({ pressed }) => ({ width: ab, height: ab, borderRadius: 6, backgroundColor: pressed ? "#1E40AF" : NAVY, alignItems: "center", justifyContent: "center", gap: 7,
+              style={({ pressed }) => ({ width: ab, height: ab, borderRadius: 6, backgroundColor: pressed ? "#3B1578" : NAVY, alignItems: "center", justifyContent: "center", gap: 7,
                 borderWidth: pop?.k === a ? 3 : 0, borderColor: "#93C5FD" })}>
               <DuoIcon name={BTN[a]} size={26} color="#fff" /><T w="m" size={13} color="#fff">{a}</T>
               {a === "Retrieve" && heldN ? <View style={{ position: "absolute", top: -6, right: -6, minWidth: 22, height: 22, borderRadius: 11, backgroundColor: C.bad, borderWidth: 2, borderColor: C.bg2, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}><T w="b" size={11} color="#fff">{heldN}</T></View> : null}
