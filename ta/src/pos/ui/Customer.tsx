@@ -45,15 +45,15 @@ const HS: Record<string, [string, string]> = { active: ["Active", "bg-blue-50 te
 // only finished orders, in this order: Done, Void, Returned, Declined (active, pending, merged and drafts are left out)
 const HG: [string, string[]][] = [["Done", ["closed"]], ["Void", ["void"]], ["Returned", ["returned", "refund"]], ["Declined", ["declined"]]];
 export const histOf = (l: any[]) => l.filter(o => HG.some(g => g[1].includes(o.status)));
-export function HistoryGrid({ list, money, onPick, on, top }: { list: any[]; money: (n: number) => string; onPick?: (o: any) => void; on?: string; top?: (o: any) => [string, string] }) {   // top: the store and the brand (the Call Center): the order type moves above, the store is the large line with the brand beside it
+export function HistoryGrid({ list, money, onPick, on, top }: { list: any[]; money: (n: number) => string; onPick?: (o: any) => void; on?: string; top?: (o: any) => [string, string] }) {   // top: the store and the brand (the Call Center): a line under the order type, the brand beside the store
   const groups: [string, any[]][] = HG.map(([g, sts]) => [g, list.filter(o => sts.includes(o.status))]);
   return <div className="space-y-5">{groups.filter(g => g[1].length).map(([g, l]) => <section key={g}>
     <h3 className="mb-2 text-base font-semibold text-gray-900 dark:text-gray-50">{g} <span className="font-normal text-gray-500">({l.length})</span></h3>
     <div className="grid grid-cols-2 gap-3">{l.map(o => { const st = HS[o.status] || [o.status, "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"], bad = ["void", "declined", "merged"].includes(o.status), d = new Date(o.created_at || o.createdAt), tp = o.type === "delivery" ? "Delivery" : o.type === "pickup" ? "Pickup" : o.type === "dinein" ? "In Store" : o.type;
       return <button type="button" key={o.id} disabled={!onPick} onClick={() => onPick?.(o)} className={cx("block w-full rounded-2xl border bg-white p-4 text-left shadow-xs active:bg-blue-50 dark:bg-gray-950 dark:active:bg-blue-500/10", on === o.id ? "border-blue-500" : "border-gray-200 dark:border-gray-800")}>
-        {top ? <span className="mb-1.5 block truncate text-[13px] font-medium text-gray-600 dark:text-gray-400">{tp}</span> : null}
         <span className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-x-4">
-          <span className="min-w-0"><span className="block truncate font-semibold text-gray-900 dark:text-gray-50">{top ? <>{top(o)[0] || "—"}{top(o)[1] ? <span className="ms-1.5 text-[13px] font-medium text-gray-600 dark:text-gray-400">{top(o)[1]}</span> : null}</> : tp}</span>
+          <span className="min-w-0"><span className="block truncate font-semibold text-gray-900 dark:text-gray-50">{tp}</span>
+            {top ? <span className="block truncate text-[14px] font-medium text-gray-800 dark:text-gray-200">{top(o)[0] || "—"}{top(o)[1] ? <span className="ms-1.5 text-[13px] text-gray-500">{top(o)[1]}</span> : null}</span> : null}
             <span className="block truncate text-[13px] text-gray-500">{d.toLocaleDateString("en-GB").replace(/\//g, "-")} · {d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span></span>
           <span className="text-right"><span className="block font-semibold text-gray-900 dark:text-gray-50">{chName(o)}</span><span className="block text-[13px] text-gray-500">{srcName(o) || "-"}</span></span>
           <span className="text-right"><span className="block whitespace-nowrap font-semibold text-gray-900 dark:text-gray-50">{o.ref || "—"} <span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({o.status === "declined" || !o.no ? "-" : o.no})</span></span>
