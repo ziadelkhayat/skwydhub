@@ -31,17 +31,18 @@ const dlvOf = (o: any) => o.type !== "delivery" || ["void", "declined", "draft"]
 const cutOf = (v?: string) => { const m = /^(\d{1,2}):(\d{2})/.exec(v || ""); return m ? Math.min(719, (+m[1]) * 60 + (+m[2])) : 0; };
 const isoDay = (d: Date) => new Date(+d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 // business date = the store's business day when the order was closed (paid) — an order opened on the 28th and closed on the 3rd belongs to the 3rd;
-// orders not closed yet (and voids, returns) use when they were opened.
+// a return counts on the day it was made; orders not closed (open, draft, declined, void) have no business date yet (—).
 // A store's day starts at its day start (or the company's day end); a store that ended its day early starts the next one then.
 export function useBizDate() {
   const branches = useCol("branches") || [], sets = useCol("settings") || [], closes = useCol("day_closes") || [];
-  return (o: any) => { const t = o.status === "closed" ? o.closedAt || o.createdAt : o.createdAt, bid = o.branchId, ms = +new Date(t);
+  return (o: any) => { if (o.status !== "closed" && o.status !== "refund") return "";
+    const t = o.status === "closed" ? o.closedAt || o.createdAt : o.createdAt, bid = o.branchId, ms = +new Date(t);
     const cut = cutOf(branches.find(b => b.id === bid)?.settings?.dayStart || (sets.find(x => x.id === "company") as any)?.dayEnd);
     let d = isoDay(new Date(ms - cut * 60000));
     for (let i = 0; i < 3 && bid; i++) { const c = closes.find(x => x.branchId === bid && String(x.businessDate).slice(0, 10) === d); if (c && +new Date(c.closedAt) <= ms) { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + 1); d = isoDay(x); } else break; }
     return d; };
 }
-export const bizDateTxt = (d: string) => fmtDate(d + "T12:00:00");
+export const bizDateTxt = (d: string) => d ? fmtDate(d + "T12:00:00") : "—";
 export const camel = (r: any) => { const o: any = {}; for (const [k, v] of Object.entries(r)) o[k.replace(/_([a-z])/g, (_, c) => c.toUpperCase())] = v; if (o.tableNo != null) o.table = o.tableNo; return o; };
 export const invNo = (n: any) => n ? String(n).padStart(6, "0") : "";
 // every order, return included, has its own reference; a return gets a check number and an order number in sequence like a done order (older returns kept RET-)
