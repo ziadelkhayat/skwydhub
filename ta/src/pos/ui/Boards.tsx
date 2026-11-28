@@ -100,7 +100,7 @@ const toD = (s: string) => new Date(s + "T12:00:00");
 const Box = ({ area, children }: { area?: { cartW: string }; children: ReactNode }) => area ? <div className="fixed inset-y-0 right-0 z-20 flex flex-col bg-gray-50 portal:bg-[var(--portal-canvas)] dark:bg-gray-950 dark:portal:bg-gray-950" style={{ left: area.cartW }}>{children}</div> : <Full>{children}</Full>;
 // area: opens in the menu's place on the register (the cart stays on the left), with a Back button
 // the table, and "(Merged)" when another table's order was merged into it
-const tblOf = (y: Row, l: Row[] = []) => { const p = String(y.table || "").split("+").map(s => s.trim()).filter(Boolean); return "Table " + (p[0] || y.table) + (p.length > 1 || l.some(z => z.mergedInto === y.id) ? " (Merged)" : ""); };
+const tblOf = (y: Row, l: Row[] = []) => { const p = [...new Set([...String(y.table || "").split("+"), ...l.filter(z => z.mergedInto === y.id).flatMap(z => String(z.table || "").split("+"))].map(s => s.trim()).filter(Boolean))]; return "Table " + (p.join("+") || y.table) + (p.length > 1 ? " (Merged)" : ""); };   // Table 1+2 (Merged)
 export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void; area?: { cartW: string } }) {
   const { S: liveS } = useStore(), x: Ctx = { ...x0, S: liveS };
   const mineAll = x.S.orders.filter(o => o.branchId === x.device.branchId && !o.deleted), todayD = bizDate(x);
