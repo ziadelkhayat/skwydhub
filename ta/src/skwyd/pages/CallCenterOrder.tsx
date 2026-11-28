@@ -320,7 +320,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
           </div>
         </main>
       </div>
-      {dlg === "cust" && <Panel area={CC_AREA} cartOpen icon="user" title="Customer Details" onClose={() => setDlg("")} action={<Main onClick={() => setDlg("")}>Done</Main>}>
+      {dlg === "cust" && <Panel area={CC_AREA} cartOpen icon="user" title="Customer Details" onClose={() => setDlg("")} action={<Main onClick={() => setDlg("")}>Save</Main>}>
         <div className="grid grid-cols-2 gap-4">
               {/* the order: type, source, brand and store */}
               <Card className="space-y-3 p-4">
