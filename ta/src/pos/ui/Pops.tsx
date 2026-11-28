@@ -82,7 +82,7 @@ export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, area,
 export type DiscPick = { type: "pct" | "amt"; value: number; set?: any } | null | undefined;
 export function DiscWin({ sym, cur, sub, init, initSet, sets = [], saveOf, offOf, allowPct = true, allowAmt = true, area, onDone, house }: { house?: () => void; sym: string; cur: (n: number) => string; sub: number; init: { type: "pct" | "amt"; value: number } | null; initSet?: { id: string; val?: number } | null; sets?: any[];
   saveOf?: (set: any | null, type: "pct" | "amt", v: number) => number; offOf?: (set: any) => string; allowPct?: boolean; allowAmt?: boolean; area: { cartW: string }; onDone: (d: DiscPick) => void }) {
-  const [mode, setMode] = useState<"list" | "open">(initSet || house ? "list" : init?.value || !sets.length ? "open" : "list");
+  const [mode, setMode] = useState<"list" | "open">(!initSet && !house && init?.value ? "open" : "list");   // Discount first; Open Discount only when an open one is already on the order
   const [sel, setSel] = useState<any>(() => initSet ? sets.find(d => d.id === initSet.id) || null : null);
   const [type, setType] = useState<"pct" | "amt">(init?.type === "amt" ? "amt" : allowPct ? "pct" : "amt"), [v, setV] = useState(initSet?.val ? String(initSet.val) : !initSet && init?.value ? String(init.value) : "");
   const isSet = mode === "list", d = isSet ? sel : null, typing = !isSet || !!d?.open, pct = d ? d.type !== "fixed" : type === "pct";
