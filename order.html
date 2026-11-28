@@ -1993,7 +1993,7 @@ async function placeOrder(e){
   if(PREVIEW) return err("This is a preview. Orders can't be placed here.");
   if(!USER) return openAuth("in", openCart, "Sign in or create an account to place your order.");
   $("#place").disabled = true; $("#place").textContent = "Placing your order…";
-  const row = { brand_id: brandId, channel:"online", status:"pending", source: qrBranch ? "Table QR" : "Web", type: mode==="takeaway" ? "pickup" : mode,
+  const row = { brand_id: brandId, channel:"online", status:"pending", source: "API", type: mode==="takeaway" ? "pickup" : mode,
     branch_id:b, zone_id: mode==="delivery" ? zoneId : null, table_no: mode==="dinein" ? (tableNo||null) : null,
     lat: mode==="delivery" ? pin[0] : null, lng: mode==="delivery" ? pin[1] : null,
     customer_name:$("#cName").value.trim(), phone, address: mode==="delivery" ? addrJoin(Object.fromEntries(["label","street","building","floor","door","extra"].map(k => [k, $("#cA_"+k).value]))) : null, notes: note || null,

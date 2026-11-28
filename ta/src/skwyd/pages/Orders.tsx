@@ -1,4 +1,5 @@
 import { RiDownloadLine } from "@remixicon/react";
+import { chName } from "@/lib/channel";
 import { FilterSelect, MultiField, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
 // Orders: the same tabs, search, columns and order panel as the current portal (index.html viewOrders / ordQuery), in TailAdmin layout.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
@@ -23,7 +24,7 @@ export const ORD_ST: Record<string, string> = { review: "Call Center Review", dr
 export const ST_COLOR: Record<string, any> = { closed: "success", active: "primary", pending: "warning", review: "warning", draft: "gray", declined: "error", void: "error", returned: "error", refund: "error" };
 export const TYPE_LBL: Record<string, string> = { dinein: "In Store", pickup: "Pickup", takeaway: "Pickup", delivery: "Delivery", fast: "In Store", other: "Other" };
 export const CHL: Record<string, string> = { pos: "POS", callcenter: "Call Center", online: "Web Ordering", web: "Web Ordering", marketplace: "Marketplace" };
-const chlOf = (o: any) => CHL[o.channel] || (o.channel === "api" ? "API" : o.channel ? String(o.channel).replace(/^./, (c: string) => c.toUpperCase()) : "POS");   // no channel saved = a POS order
+const chlOf = (o: any) => chName(o);   // no channel saved = a POS order; a marketplace order shows the aggregator's name
 const PER = 50;
 // delivery status of a delivery order (driver app / POS dispatch); other order types show —
 const DLV: Record<string, [string, any]> = { delivered: ["Delivered", "success"], picked: ["On the Way", "primary"], accepted: ["Driver Accepted", "primary"], assigned: ["Driver Assigned", "warning"], declined: ["Driver Declined", "error"], dispatched: ["Dispatched", "primary"], preparing: ["Preparing", "gray"] };
