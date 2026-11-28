@@ -92,20 +92,21 @@ export function Register() {
   // back: opened from Pickup & Delivery, its Back button returns there
   // a past order tapped in the customer window shows its items in the cart (only that order's); Reorder at the bottom takes the customer
   // window's choices (Pickup / Delivery, customer) and keeps the items; the bin, or leaving the window, puts the cart back as it was
+  const [pvO, setPvO] = useState<Row | null>(null);   // the past order shown in the cart (its details show in the header)
   const [preview, setPreview] = useState(false), before = useRef<Line[] | null>(null), goRef = useRef<(() => void) | null>(null), undoRef = useRef<(() => void) | null>(null);
-  const reorder = (items: any[]) => { if (ro) return say("This order is done");
+  const reorder = (items: any[], src?: any) => { if (ro) return say("This order is done");
     const ok = (items || []).filter((i: any) => { const p = S.products.find((q: any) => q.id === i.productId); return p && !p.deleted && !prodOos(x, p); });
     if (!ok.length) return say("These items aren't on the menu now");
     if (before.current === null) before.current = cart;
     setCart([...before.current, ...ok.map((i: any): Line => ({ productId: i.productId, name: i.name, price: +i.price || 0, qty: +i.qty || 1, ...(i.options?.length ? { options: i.options } : {}), ...(i.note ? { note: i.note } : {}), ...(i.mods ? { mods: i.mods } : {}) }))]);
-    setPreview(true); if (ok.length < items.length) say("Some items aren't on the menu now"); };
-  const unpreview = () => { if (before.current !== null) setCart(before.current); before.current = null; setPreview(false); undoRef.current?.(); };
+    setPvO(src ? { ...src, invoiceNo: src.invoiceNo ?? src.invoice_no, createdAt: src.createdAt ?? src.created_at } : null); setPreview(true); if (ok.length < items.length) say("Some items aren't on the menu now"); };
+  const unpreview = () => { if (before.current !== null) setCart(before.current); before.current = null; setPreview(false); setPvO(null); undoRef.current?.(); };
   // a saved order's customer: their details, address and history, to look at only
   const viewCust = () => { const o = live_eo!; setDlg(<CustomerDialog view type={o.type === "pickup" ? "takeaway" : (o.type as OType)} types={types} init={{ name: o.customerName || "", phone: o.phone || "", source: o.source || "", addr: addrParts(o.address || "") }} area={area} onDone={() => setDlg(null)} />); };
   // the cart shows the type picked in the customer window at once; leaving the window puts the old type back
   const custWas = useRef<OType | null>(null);   // the type before the customer window opened (kept when the dropdown changes it while open)
   const askCust = async (tp: OType, back?: () => void) => { if (custWas.current === null) custWas.current = otype; const r = await ask<{ type: OType; cust: Cust } | null>(done => <CustomerDialog type={tp} types={types} init={cust} area={area} back={back ? "Back" : undefined} onDone={done} onReorder={reorder} goRef={goRef} undoRef={undoRef} onType={switchType} />);
-    const was = custWas.current || otype; custWas.current = null; goRef.current = null; undoRef.current = null; if (r) { before.current = null; setPreview(false); setCust(r.cust); switchType(r.type); } else { unpreview(); switchType(was); back?.(); } };
+    const was = custWas.current || otype; custWas.current = null; goRef.current = null; undoRef.current = null; if (r) { before.current = null; setPreview(false); setPvO(null); setCust(r.cust); switchType(r.type); } else { unpreview(); switchType(was); back?.(); } };
   const who = () => cashier?.name || device!.name;
   const appSetOf = () => appSet(S, branch?.brandId);
   const accept = async () => { const o = live_eo!, now = new Date().toISOString();
@@ -345,7 +346,7 @@ export function Register() {
                 className={cx("flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[17px] font-medium", k === otype ? "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400" : "text-gray-900 active:bg-gray-100 dark:text-gray-50")}>
                 <Icon name={k === "delivery" ? "scooter" : k === "dinein" ? "store" : "bag"} className="size-5" />{TYPE_LBL[k]}</button>)}</PopoverContent></Popover>
               : <span className="text-[19px] font-semibold text-gray-900 dark:text-gray-50">{TYPE_LBL[otype] || otype}</span>}
-            {live_eo && STL[st] ? <Badge variant={STL[st][1]}>{STL[st][0]}</Badge> : null}
+            {live_eo && STL[st] ? <Badge variant={STL[st][1]}>{STL[st][0]}</Badge> : !live_eo && preview && pvO ? <Badge variant="neutral">Past order</Badge> : null}
             {/* the table: tap to change it, ✕ to take the order off the table */}
             {otype === "dinein" && table ? <span className="-my-1.5 flex items-center rounded-xl bg-blue-50 dark:bg-blue-500/10">
               <button type="button" disabled={!!live_eo} onClick={tablesPage} className="flex h-11 flex-col items-start justify-center rounded-s-xl ps-3 pe-1 text-left font-semibold leading-tight text-blue-700 dark:text-blue-400" aria-label="Change table">{tblLbl(table)}{guests ? <span className="block text-xs font-normal text-gray-500">{guests} {guests === 1 ? "guest" : "guests"}</span> : null}</button>
@@ -354,10 +355,10 @@ export function Register() {
           {!online || pending ? <Badge variant="warning">{!online ? (pending ? `Offline · ${pending}` : "Offline") : `Syncing ${pending}`}</Badge> : null}
           {/* reference (order number), and the check number under it once there is one; a declined order has no number */}
           {/* every order (a new one too): the sales channel, and the order source under it */}
-          {(() => { const so = live_eo || { channel: "pos", source: cust.source }; return <div className="me-3 text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{chName(so)}</p><p className="text-[13px] text-gray-500">{srcName(so) || "-"}</p></div>; })()}
-          {live_eo ? <div className="text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{live_eo.ref || "—"} <span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({live_eo.status === "declined" || !live_eo.no ? "-" : live_eo.no})</span></p>
-            <p className="text-[13px] text-gray-500">Check {live_eo.invoiceNo ? String(live_eo.invoiceNo).padStart(6, "0") : "-"}</p></div>
-            : null}
+          {(() => { const so = live_eo || (preview && pvO) || { channel: "pos", source: cust.source }; return <div className="me-3 text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{chName(so)}</p><p className="text-[13px] text-gray-500">{srcName(so) || "-"}</p></div>; })()}
+          {(() => { const ho = live_eo || (preview ? pvO : null); return ho ? <div className="text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{ho.ref || "—"} <span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({ho.status === "declined" || !ho.no ? "-" : ho.no})</span></p>
+            <p className="text-[13px] text-gray-500">Check {ho.invoiceNo ? String(ho.invoiceNo).padStart(6, "0") : "-"}</p></div>
+            : null; })()}
         </div>
         <div className="flex gap-2 border-b border-gray-200 px-4 py-2.5 dark:border-gray-800">
           <Button variant="secondary" disabled={!!live_eo && !(c.name || c.phone)} onClick={() => (live_eo ? viewCust() : askCust(otype))} className="h-14 flex-1 justify-start gap-2.5 rounded-[14px] px-4 text-left">
