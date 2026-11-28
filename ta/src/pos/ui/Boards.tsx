@@ -12,9 +12,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { fetchOrders, type Row } from "../lib/db";
 import { bizDate, money, type Ctx } from "../lib/pos";
 import { useStore } from "../lib/store";
-import { DriverPick } from "./Drivers";
 import { Icon } from "./Icon";
-import { notify } from "./notify";
 import { Chip, Keyboard, Panel } from "./Touch";
 
 export const TYPE: Record<string, string> = { dinein: "In Store", pickup: "Pickup", takeaway: "Pickup", delivery: "Delivery" };
@@ -70,8 +68,7 @@ function Tile({ o, onOpen, onDriver, onDispatch }: { o: Row; onOpen: () => void;
 }
 
 export function PDBoard({ x: x0, onOpen, onClose }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void; onNew?: () => void }) {
-  const { write, S } = useStore(), x: Ctx = { ...x0, S }, [pick, setPick] = useState<Row | null>(null);
-  const dispatch = (o: Row) => { const now = new Date().toISOString(); write("orders", o.id, { dispatchedAt: now, updatedAt: now }); notify("Order " + ordRef(o) + " dispatched" + (o.driverName ? " with " + o.driverName : ""), "success"); };
+  const { S } = useStore(), x: Ctx = { ...x0, S };
   const l = today(x).filter(o => ["pickup", "takeaway", "delivery"].includes(o.type)).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   const COLS: [string, string, (o: Row) => boolean][] = [["pending", "Pending", o => o.status === "pending" || o.editRequest?.status === "pending"],
     ["active", "Preparing", o => o.status === "active" && o.editRequest?.status !== "pending" && !o.dispatchedAt],
@@ -81,11 +78,10 @@ export function PDBoard({ x: x0, onOpen, onClose }: { x: Ctx; onOpen: (o: Row) =
       {COLS.map(([k, t, f]) => { const col = l.filter(f); return <section key={k} className="flex min-h-0 flex-col rounded-[20px] bg-gray-100 p-3 dark:bg-gray-900">
         <div className="mb-3 flex items-center justify-between px-1"><h2 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{t}</h2><Badge variant={col.length && (k === "active" || k === "dispatched") ? "default" : "neutral"}>{col.length}</Badge></div>
         <div className="flex-1 space-y-3 overflow-y-auto">
-          {col.length ? col.map(o => { const d = o.type === "delivery" && o.status === "active" && !o.dispatchedAt;
-            return <Tile key={o.id} o={o} onOpen={() => onOpen(o)} onDriver={d ? () => setPick(o) : undefined} onDispatch={d ? () => dispatch(o) : undefined} />; })
+          {col.length ? col.map(o => <Tile key={o.id} o={o} onOpen={() => onOpen(o)} />)
             : <p className="py-6 text-center text-xs text-gray-500">You don't have {t.toLowerCase()} orders</p>}
         </div></section>; })}
-    </div>{pick ? <DriverPick x={x} o={x.S.orders.find(z => z.id === pick.id) || pick} onDone={m => { setPick(null); if (m) notify(m); }} /> : null}</Full>;
+    </div></Full>;
 }
 
 const isoD = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
