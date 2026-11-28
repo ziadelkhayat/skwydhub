@@ -46,7 +46,8 @@ export function TablesDialog({ x: x0, onFree, onOpen, onClose, area }: { x: Ctx;
     if (tm!.mode === "move") orders(from).forEach(o => write("orders", o.id, { table: tblParts(o.table).map(y => (y === from ? k : y)).join("+"), updatedAt: now }));
     else { const dst = orders(k)[0], srcs = orders(from).filter(o => o.id !== dst.id), items = [...(dst.items || []), ...srcs.flatMap(o => o.items || [])];
       const y: Ctx = { ...x, otype: "dinein" }, t = totals(y, items, +dst.discount ? (dst.discountType === "amt" ? { type: "amt", value: +dst.discount } : { type: "pct", value: +dst.discountPct || 0 }) : null, (dst.charges || []).map((c: any) => c.id), Object.fromEntries((dst.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount])));
-      const f: any = orderFields(y, items, t, { table: String(dst.table || k), guests: [dst, ...srcs].reduce((a, o) => a + (+o.guests || 0), 0), receiptNotes: dst.receiptNotes, notes: dst.notes }); delete f.customerName; delete f.phone; delete f.address;
+      // both tables stay on the order ("2+1"): the merged table shows "Merged with Table 2" until the order is done
+      const f: any = orderFields(y, items, t, { table: [...new Set([...tblParts(dst.table || k), ...srcs.flatMap(o => tblParts(o.table)), from])].join("+"), guests: [dst, ...srcs].reduce((a, o) => a + (+o.guests || 0), 0), receiptNotes: dst.receiptNotes, notes: dst.notes }); delete f.customerName; delete f.phone; delete f.address;
       write("orders", dst.id, { ...f, updatedAt: now });
       // the other order is kept as "Merged" (its reference and number stay, $0, out of sales and reports) and points to this one; it never gets a check number
       srcs.forEach(o => write("orders", o.id, { status: "merged", mergedInto: dst.id, mergedAt: now, total: 0, subtotal: 0, tax: 0, chargesTotal: 0, updatedAt: now }));
@@ -85,7 +86,10 @@ export function TablesDialog({ x: x0, onFree, onOpen, onClose, area }: { x: Ctx;
               <button type="button" aria-label={tblLbl(t.name) + (busy ? ", occupied" : ", free")} {...press(() => tap(t.name), () => hold(t.name))}>
                 <span className="flex items-center justify-between"><span className="text-xl font-semibold text-gray-900 dark:text-gray-50">{tblLbl(t.name)}</span>
                   {busy && +(own[0] || os[0]).guests ? <span className="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-400"><Icon name="user" className="size-3.5" />{+(own[0] || os[0]).guests}</span> : null}</span>
-                {!busy ? <span className={cx("text-[15px] font-medium", age.t)}>Free</span> : merged ? <span className={cx("text-xs", age.t)}>Merged with {tblLbl(tblParts(os[0].table)[0])}</span> : <span>
+                {!busy ? <span className={cx("text-[15px] font-medium", age.t)}>Free</span> : merged ? <span>
+                  <span className="block text-xl font-semibold text-gray-900 dark:text-gray-50">{money(x.S, os.reduce((a, o) => a + (+o.total || 0), 0))}</span>
+                  <span className={cx("block text-sm font-semibold", age.t)}>Merged with {tblLbl(tblParts(os[0].table)[0])}</span>
+                  <span className="block text-xs text-gray-600 dark:text-gray-400">#{os[0].no || "—"} · {dur(m)}</span></span> : <span>
                   <span className="block text-xl font-semibold text-gray-900 dark:text-gray-50">{money(x.S, own.reduce((a, o) => a + (+o.total || 0), 0))}</span>
                   <span className={cx("block text-sm font-semibold", age.t)}>#{own[0].no || "—"}{own.length > 1 ? ` +${own.length - 1}` : ""} · {dur(m)}</span>
                   {tblParts(own[0].table).length > 1 ? <span className="block text-xs text-violet-700 dark:text-violet-400">With {tblParts(own[0].table).filter(y => y !== t.name).map(y => tblLbl(y)).join(", ")}</span> : null}</span>}
