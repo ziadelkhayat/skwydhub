@@ -15,6 +15,7 @@ import { useStore } from "../lib/store";
 import { onAlertOpen, pendingCount } from "./Alert";
 import { FnPage, OrdersList, ordRef, PDBoard } from "./Boards";
 import { CustomerDialog } from "./Customer";
+import { SkwydMark } from "@/components/shared/skwyd-logo";
 import { DriverPick, DriversDialog } from "./Drivers";
 import { Icon } from "./Icon";
 import { PrintersDialog, ReportsDialog, VoidReturnDialog } from "./Manage";
@@ -464,7 +465,7 @@ export function Register() {
           </div>
         </div>
         <nav className="mb-4 box-border flex h-[60px] shrink-0 gap-1.5 rounded-2xl border border-gray-200 bg-white p-1 portal:border-transparent portal:shadow-[0_1px_2px_rgb(16_24_40/0.06),0_6px_16px_rgb(16_24_40/0.08)] dark:border-gray-800 dark:bg-gray-950">
-          <NavB icon="grid" label="Functions" onClick={fnPage} />
+          <NavB icon="mascot" label="Functions" onClick={fnPage} />
           <NavB icon="list" label="Orders" onClick={() => setDlg(<OrdersList x={x} area={area} onOpen={openOrder} onClose={() => setDlg(null)} />)} />
           <NavB icon="table" label="Tables" onClick={tablesPage} />
           <NavB icon="scooter" label="Pickup & Delivery" onClick={pdBoard} n={pdN} />
@@ -493,7 +494,7 @@ const Sum = ({ l, r }: { l: string; r: string }) => <div className="flex justify
 // a button of the bottom bar: the icon over its label, 68px high
 const NavB = ({ icon, label, onClick, n }: { icon: string; label: string; onClick: () => void; n?: number }) => (
   <button type="button" onClick={onClick} className="relative flex h-full flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-xl px-2 text-[14px] font-medium uppercase tracking-wide text-gray-700 active:bg-blue-50 dark:text-gray-300 dark:active:bg-blue-500/10">
-    <Icon name={icon} className="size-6 shrink-0 text-blue-600 dark:text-blue-500" />{label}
+    {icon === "mascot" ? <span className="shrink-0 [--sk-ink:var(--color-blue-600)] dark:[--sk-ink:var(--color-blue-500)]"><SkwydMark markClass="h-7 w-[22px]" /></span> : <Icon name={icon} className="size-6 shrink-0 text-blue-600 dark:text-blue-500" />}{label}
     {n ? <span className="absolute right-3 top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-xs font-bold text-white dark:border-gray-950">{n}</span> : null}</button>);
 
 // a menu tile: a Tremor card with the photo across its top (cropped to fit), the name on up to 3 lines and the price in blue

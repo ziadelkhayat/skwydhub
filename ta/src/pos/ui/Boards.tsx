@@ -126,16 +126,30 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
     </div>
     {srch ? <div className="shrink-0 px-4 pt-3"><Keyboard onKey={k => setQ(v => k === "\b" ? v.slice(0, -1) : k === "\n" ? v : v + k)} /></div> : null}
     <div className="flex min-h-0 flex-1 gap-4 p-4">
-      {/* the orders as big rows; a tap opens the order in the cart */}
-      <div className={cx("grid min-h-0 flex-1 content-start gap-2.5 overflow-y-auto pb-2", area ? "grid-cols-1" : "grid-cols-2")}>
-        {list.length ? list.map(y => { const st = stOf(y);
-          return <button key={y.id} type="button" onClick={() => onOpen(y)} aria-label={"Open order " + ordRef(y)}
-            className={cx("flex min-h-[84px] w-full items-center gap-4 rounded-2xl px-5 py-3 text-left shadow-[0_1px_2px_rgb(16_24_40/0.05),0_4px_12px_rgb(16_24_40/0.05)]", "bg-white active:bg-blue-50 dark:bg-gray-900")}>
-            <span className="min-w-0 flex-1"><span className="block text-lg font-semibold text-gray-900 dark:text-gray-50">#{ordRef(y)}{y.ref ? <span className="ms-2 text-sm font-normal text-gray-500">{y.ref}</span> : null}</span>
-              <span className="block truncate text-[15px] text-gray-500">{[y.customerName || (y.table ? "Table " + y.table : "Walk-in"), TYPE[y.type] || y.type, CH[y.channel] || "POS"].join(" · ")}</span></span>
-            <span className="flex shrink-0 items-center gap-2 text-[15px] font-medium text-gray-700 dark:text-gray-300"><span className={cx("size-2.5 rounded-full", DOT[st.tone])} />{st.label}</span>
-            <span className="w-24 shrink-0 text-right"><span className="block text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(x.S, y.total)}</span><span className="block text-sm text-gray-500">{tm(y.createdAt)}</span></span>
-          </button>; })
+      {/* the orders as a table; a tap on a row opens the order in the cart */}
+      <div className="min-h-0 flex-1 overflow-auto rounded-2xl bg-white shadow-[0_1px_2px_rgb(16_24_40/0.05),0_4px_12px_rgb(16_24_40/0.05)] dark:bg-gray-900">
+        {list.length ? <table className="w-max min-w-full border-separate border-spacing-0 text-[15px]">
+          <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-gray-950"><tr>{["Reference", "Check", "Order", "Customer", "Status", "Order Type", "Delivery Status", "Sales Channel", "Order Source", "Business Date", "Opened At", "Payment Type", "Total"].map((h, k) =>
+            <th key={h} className={cx("whitespace-nowrap border-b border-gray-200 px-4 py-3 text-left text-[13px] font-semibold text-gray-500 dark:border-gray-800", k === 12 && "text-right")}>{h}</th>)}</tr></thead>
+          <tbody>{list.map(y => { const st = stOf(y), del = y.type === "delivery";
+            const dst = !del ? "—" : y.status === "closed" ? (y.driverSettledAt ? "Cash received" : "Delivered") : y.driverStatus === "picked" ? "On the way" : y.dispatchedAt ? "Dispatched" : ["void", "declined", "returned"].includes(y.status) ? "—" : "Preparing";
+            const pay = y.status === "closed" || y.status === "returned" ? (y.payment?.method || y.payment?.type || "—") : "—";
+            const td = "whitespace-nowrap border-b border-gray-100 px-4 py-3.5 text-gray-700 dark:border-gray-800 dark:text-gray-300";
+            return <tr key={y.id} onClick={() => onOpen(y)} aria-label={"Open order " + ordRef(y)} className="cursor-pointer active:bg-blue-50 dark:active:bg-blue-500/10">
+              <td className={cx(td, "font-semibold text-gray-900 dark:text-gray-50")}>{y.ref || "—"}</td>
+              <td className={td}>{y.invoiceNo ? String(y.invoiceNo).padStart(6, "0") : "—"}</td>
+              <td className={td}>{y.no || "—"}</td>
+              <td className={td}>{y.customerName || (y.table ? "Table " + y.table : "—")}</td>
+              <td className={td}><span className="inline-flex items-center gap-2"><span className={cx("size-2.5 rounded-full", DOT[st.tone])} />{st.label}</span></td>
+              <td className={td}>{TYPE[y.type] || y.type}</td>
+              <td className={td}>{dst}</td>
+              <td className={td}>{CH[y.channel] || "POS"}</td>
+              <td className={td}>{y.source || "—"}</td>
+              <td className={td}>{bizDate(x, y.createdAt).split("-").reverse().join("-")}</td>
+              <td className={td}>{tm(y.createdAt)}</td>
+              <td className={td}>{pay}</td>
+              <td className={cx(td, "text-right font-semibold tabular-nums text-gray-900 dark:text-gray-50")}>{money(x.S, y.total)}</td>
+            </tr>; })}</tbody></table>
           : <p className="py-10 text-center text-gray-500">{loading ? "Loading orders…" : !all.length ? "No orders for these dates." : "No orders here."}</p>}
         {more ? <div className="col-span-full flex justify-center p-2"><Button variant="secondary" className="h-14 rounded-[14px] px-6 text-[17px]" isLoading={loading} loadingText="Loading…" onClick={() => load(far.length)}>Load older orders</Button></div> : null}
       </div>
