@@ -23,6 +23,8 @@ type Tone = "default" | "neutral" | "success" | "error" | "warning";
 export const stOf = (o: Row): { label: string; tone: Tone } => o.editRequest?.status === "pending" ? { label: "Edit request", tone: "warning" } : o.status === "pending" ? { label: "Pending", tone: "warning" }
   : o.status === "active" ? (o.dispatchedAt ? { label: "Dispatched" + (o.driverName ? " · " + o.driverName : ""), tone: "default" } : { label: "Preparing", tone: "default" }) : o.status === "closed" ? { label: "Done", tone: "success" }
   : o.status === "void" ? { label: "Void", tone: "error" } : o.status === "returned" || o.status === "refund" ? { label: "Returned", tone: "error" } : o.status === "declined" ? { label: "Declined", tone: "error" } : { label: o.status, tone: "neutral" };
+// the order's own status (no delivery progress), for the Orders list
+const ordSt = (o: Row): { label: string; tone: Tone } => o.status === "active" && o.editRequest?.status !== "pending" ? { label: "Active", tone: "default" } : o.status === "draft" ? { label: "Draft", tone: "neutral" } : stOf(o);
 const today = (x: Ctx) => { const d = bizDate(x); return x.S.orders.filter(o => o.branchId === x.device.branchId && !o.deleted && (["pending", "active"].includes(o.status) || bizDate(x, o.createdAt) === d)); };
 
 // the header of a full screen: back, title, and the screen's own buttons
@@ -128,7 +130,7 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
       {/* the orders as a table; a tap on a row opens the order in the cart */}
       <div className="min-h-0 flex-1 overflow-auto rounded-2xl bg-white shadow-[0_1px_2px_rgb(16_24_40/0.05),0_4px_12px_rgb(16_24_40/0.05)] dark:bg-gray-900">
         {list.length ? <table className="w-full border-separate border-spacing-0 text-[15px]">
-          <tbody>{list.map(y => { const st = stOf(y), td = "border-b border-gray-100 px-4 py-3 align-top dark:border-gray-800", top = "block truncate font-semibold text-gray-900 dark:text-gray-50", sub = "block truncate text-[13px] text-gray-500";
+          <tbody>{list.map(y => { const st = ordSt(y), td = "border-b border-gray-100 px-4 py-3 align-top dark:border-gray-800", top = "block truncate font-semibold text-gray-900 dark:text-gray-50", sub = "block truncate text-[13px] text-gray-500";
             return <tr key={y.id} onClick={() => onOpen(y)} aria-label={"Open order " + ordRef(y)} className="cursor-pointer active:bg-blue-50 dark:active:bg-blue-500/10">
               <td className={td}><span className={top}>{y.ref || "—"}</span><span className={sub}>{y.invoiceNo ? "Check " + String(y.invoiceNo).padStart(6, "0") : "—"}</span></td>
               <td className={td}><span className={top}>{TYPE[y.type] || y.type}{y.no ? <span className="font-normal text-gray-500"> (#{y.no})</span> : null}</span><span className={sub}>{tm(y.createdAt)}</span></td>
