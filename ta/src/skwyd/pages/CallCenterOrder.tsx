@@ -229,7 +229,6 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   }
   const cats = D.cats.filter(c => D.prods.some(p => D.inCat(c, p)));
   const shown = D.prods.filter(p => !D.isKid(p) && (q.trim() ? p.name.toLowerCase().includes(q.trim().toLowerCase()) : !cat || D.inCat(D.cats.find(c => c.id === cat)!, p)));
-  const ok = past.filter(x => ["pending", "active", "closed"].includes(x.status));
   const reasons = (() => { const a: any = s.settings.find(x => x.id === "app") || {}; return a.cancelReasons == null ? ["Customer cancelled", "Duplicate order", "Wrong order details"] : String(a.cancelReasons).split("\n").map((x: string) => x.trim()).filter(Boolean); })();
   const typeLocked = ro || (!!o && !["callcenter", "pos"].includes(o.channel));
   const stLabel = o ? (({ review: "Waiting for call center", draft: "Draft", pending: "Sent to store", active: "Preparing", closed: "Done", declined: "Declined", void: "Void", returned: "Returned", merged: "Merged" } as any)[o.status] || o.status) : "";
@@ -399,14 +398,14 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                     {voids ? <p className="text-red-700 dark:text-red-400">{voids} void or declined {voids === 1 ? "order" : "orders"}</p> : null}</div>
                 </div>; })()}
               {/* past orders, as on the POS: tap one to see it in the cart, with Reorder and a bin to clear it */}
-              {cust && ok.length > 0 && <div>
-                <h3 className="mb-2 text-base font-semibold text-gray-900 dark:text-gray-50">Past orders</h3>
-                <div className="max-h-[300px] space-y-2 overflow-y-auto">{ok.slice(0, 10).map(r => { const its = (r.items || []).map((i: any) => (+i.qty > 1 ? i.qty + "× " : "") + i.name).join(", ");
+              {cust && past.length > 0 && <div>
+                <h3 className="mb-2 text-base font-semibold text-gray-900 dark:text-gray-50">Past orders <span className="font-normal text-gray-500">({past.length})</span></h3>
+                <div className="max-h-[420px] space-y-2 overflow-y-auto">{past.map(r => { const bad = ["void", "declined", "merged"].includes(r.status);
                   return <button type="button" key={r.id} onClick={() => setPrevO(r)} className={cn("block w-full rounded-xl border px-4 py-2.5 text-left active:bg-blue-50 dark:active:bg-blue-500/10", prevO?.id === r.id ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10" : "border-gray-200 dark:border-gray-800")}>
-                    <div className="flex items-center gap-2 text-[15px]"><span className="font-semibold text-gray-900 dark:text-gray-50">{new Date(r.created_at).toLocaleDateString("en-GB").replace(/\//g, "-")}</span>
-                      <span className="text-gray-500">{r.type === "delivery" ? "Delivery" : r.type === "dinein" ? "In Store" : "Pickup"}</span>
-                      <span className="ms-auto font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(+r.total || 0)}</span></div>
-                    {its ? <p className="truncate text-[14px] text-gray-600 dark:text-gray-400">{its}</p> : null}
+                    <div className="flex items-center gap-2 text-[15px]"><span className="min-w-0 truncate font-semibold text-gray-900 dark:text-gray-50">{r.type === "delivery" ? "Delivery" : r.type === "pickup" ? "Pickup" : r.type === "dinein" ? "In Store" : r.type} · {chName(r)}{srcName(r) ? " · " + srcName(r) : ""}</span>
+                    {bad ? <span className="rounded-md bg-red-50 px-1.5 text-[13px] font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">{r.status === "void" ? "Void" : r.status === "merged" ? "Merged" : "Declined"}</span> : null}<span className={cn("ms-auto shrink-0 font-semibold tabular-nums", bad ? "text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(+r.total || 0)}</span></div>
+                  <p className="truncate text-[14px] text-gray-600 dark:text-gray-400">{r.ref || "—"} ({r.status === "declined" || !r.no ? "-" : r.no}) · Check {r.invoice_no ? String(r.invoice_no).padStart(6, "0") : "-"}</p>
+                  <p className="truncate text-[14px] text-gray-500">{new Date(r.created_at).toLocaleDateString("en-GB").replace(/\//g, "-")} · {new Date(r.created_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</p>
                   </button>; })}</div></div>}
               {!cust && <p className="text-sm text-gray-500">Type the customer's phone to see their orders and details.</p>}
               </Card>
