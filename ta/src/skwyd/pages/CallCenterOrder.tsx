@@ -231,7 +231,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const ok = past.filter(x => ["pending", "active", "closed"].includes(x.status));
   const reasons = (() => { const a: any = s.settings.find(x => x.id === "app") || {}; return a.cancelReasons == null ? ["Customer cancelled", "Duplicate order", "Wrong order details"] : String(a.cancelReasons).split("\n").map((x: string) => x.trim()).filter(Boolean); })();
   const typeLocked = ro || (!!o && !["callcenter", "pos"].includes(o.channel));
-  const stLabel = o ? (({ review: "Waiting for call center", draft: "Draft", pending: "Sent to store", active: "Preparing", closed: "Done", declined: "Declined", void: "Void", returned: "Returned" } as any)[o.status] || o.status) : "";
+  const stLabel = o ? (({ review: "Waiting for call center", draft: "Draft", pending: "Sent to store", active: "Preparing", closed: "Done", declined: "Declined", void: "Void", returned: "Returned", merged: "Merged" } as any)[o.status] || o.status) : "";
   return (
     <>
       {/* laid out like the POS register: the cart on the left, the menu on the right; windows open over the menu */}
