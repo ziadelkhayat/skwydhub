@@ -32,7 +32,7 @@ const buttonVariants = tv({
         // disabled
         "disabled:bg-blue-100 disabled:text-gray-400",
         "disabled:dark:bg-blue-800 disabled:dark:text-blue-400",
-        "portal:shadow-[0_1px_2px_rgb(79_70_229/0.35)]",
+        "portal:shadow-[0_1px_2px_rgb(91_33_182/0.35)]",
       ],
       secondary: [
         // border

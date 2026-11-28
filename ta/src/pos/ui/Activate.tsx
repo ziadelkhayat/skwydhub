@@ -22,7 +22,7 @@ export function Activate({ onDone }: { onDone: () => void }) {
       <div className="flex gap-3">
         {Array.from({ length: 6 }, (_, i) => (
           <div key={i} className={cx("flex size-14 items-center justify-center rounded-full bg-white text-2xl font-semibold text-[#24409A] dark:bg-gray-900 dark:text-white",
-            i === code.length && !busy ? "border-2 border-[#24409A] dark:border-white" : "border border-indigo-200 dark:border-gray-700")}>{code[i] || ""}</div>))}
+            i === code.length && !busy ? "border-2 border-[#4c1d95] dark:border-white" : "border border-violet-200 dark:border-gray-700")}>{code[i] || ""}</div>))}
       </div>
       <p className="min-h-5 max-w-sm text-center text-sm text-red-600 dark:text-red-400">{busy ? "" : err}</p>
       {busy ? <p className="text-sm text-gray-500">Activating…</p> : <Keypad onKey={press} round />}

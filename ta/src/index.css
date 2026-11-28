@@ -137,22 +137,22 @@ layer(base);
 }
 
 
-/* ───────────── Portal look: "Soft Indigo" (D), font Outfit (E) ─────────────
+/* ───────────── Portal look: deep violet (#5B21B6), font Outfit (E) ─────────────
    Only under .portal (the back office and admin); the POS page keeps Tremor's defaults.
-   Tremor's blue becomes indigo everywhere in the portal (buttons, links, charts, focus rings). */
+   Tremor's blue becomes deep violet everywhere in the portal (buttons, links, charts, focus rings). */
 .portal {
   --font-sans: Outfit, Tajawal, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --color-blue-50: oklch(96.2% 0.018 272.314);
-  --color-blue-100: oklch(93% 0.034 272.788);
-  --color-blue-200: oklch(87% 0.065 274.039);
-  --color-blue-300: oklch(78.5% 0.115 274.713);
-  --color-blue-400: oklch(67.3% 0.182 276.935);
-  --color-blue-500: oklch(58.5% 0.233 277.117);
-  --color-blue-600: oklch(51.1% 0.262 276.966);
-  --color-blue-700: oklch(45.7% 0.24 277.023);
-  --color-blue-800: oklch(39.8% 0.195 277.366);
-  --color-blue-900: oklch(35.9% 0.144 278.697);
-  --color-blue-950: oklch(25.7% 0.09 281.288);
+  --color-blue-50: #f5f3ff;
+  --color-blue-100: #ede9fe;
+  --color-blue-200: #ddd6fe;
+  --color-blue-300: #c4b5fd;
+  --color-blue-400: #8b5cf6;
+  --color-blue-500: #6d28d9;
+  --color-blue-600: #5b21b6;
+  --color-blue-700: #4c1d95;
+  --color-blue-800: #3b1578;
+  --color-blue-900: #2e1065;
+  --color-blue-950: #1e0a45;
   --portal-canvas: #f3f4f9;
 }
 .portal.dark, .dark .portal { --portal-canvas: #070b16; }

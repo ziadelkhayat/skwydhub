@@ -30,5 +30,5 @@ export function Keypad({ onKey, disabled, round }: { onKey: (k: string) => void;
 
 export const Dots = ({ n, max = 5, navy }: { n: number; max?: number; navy?: boolean }) => (
   <div className="flex gap-3" aria-label={`${n} digits`}>
-    {Array.from({ length: max }, (_, i) => <span key={i} className={cx("size-4 rounded-full border-2", navy ? (i < n ? "border-[#24409A] bg-[#24409A] dark:border-white dark:bg-white" : "border-gray-300 dark:border-gray-600") : i < n ? "border-blue-600 bg-blue-600 dark:border-blue-500 dark:bg-blue-500" : "border-gray-300 dark:border-gray-700")} />)}
+    {Array.from({ length: max }, (_, i) => <span key={i} className={cx("size-4 rounded-full border-2", navy ? (i < n ? "border-[#4c1d95] bg-[#24409A] dark:border-white dark:bg-white" : "border-gray-300 dark:border-gray-600") : i < n ? "border-blue-600 bg-blue-600 dark:border-blue-500 dark:bg-blue-500" : "border-gray-300 dark:border-gray-700")} />)}
   </div>);
