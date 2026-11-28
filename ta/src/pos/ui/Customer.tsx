@@ -24,14 +24,14 @@ const fmtD = (t: string) => { const d = new Date(t); return `${String(d.getDate(
 // country codes for the phone (Lebanon first); the phone is saved with its code, e.g. +96171123456
 const CC: [string, string][] = [["+961", "Lebanon"], ["+971", "UAE"], ["+966", "Saudi Arabia"], ["+965", "Kuwait"], ["+974", "Qatar"], ["+973", "Bahrain"], ["+968", "Oman"], ["+962", "Jordan"], ["+20", "Egypt"], ["+963", "Syria"], ["+964", "Iraq"], ["+90", "Türkiye"], ["+33", "France"], ["+44", "UK"], ["+49", "Germany"], ["+1", "US / Canada"], ["+61", "Australia"]];
 export const splitPhone = (p: string) => { const v = String(p || "").replace(/\s/g, ""); const k = CC.map(c => c[0]).sort((a, b) => b.length - a.length).find(c => v.startsWith(c)); return k ? { cc: k, n: v.slice(k.length) } : { cc: "+961", n: v.replace(/^\+/, "") }; };
-// the phone, as in the Call Center: one box with the label inside, the country code and the number (also used by the Call Center)
+// the phone: the country code (with the country name) and the number in two boxes, labels inside (also used by the Call Center)
 export function PhoneField({ value, onChange, disabled, autoFocus }: { value: string; onChange: (v: string) => void; disabled?: boolean; autoFocus?: boolean }) {
   const [cc, setCc] = useState(splitPhone(value).cc), n = splitPhone(value).n;
   const local = (v: string) => { const d = v.replace(/[^\d+]/g, ""); if (d.startsWith("+")) return onChange(d); onChange(d ? cc + d.replace(/^0+/, "") : ""); };
   return (
-    <F l="Customer Phone" req><div className="flex gap-2">
-      <SelectNative aria-label="Country code" disabled={disabled} className={cx(SEL, "w-24 shrink-0")} value={cc} onChange={e => { const k = e.target.value; setCc(k); if (n) onChange(k + n.replace(/^0+/, "")); }}>{CC.map(([k, name]) => <option key={k} value={k} title={name}>{k}</option>)}</SelectNative>
-      <FInput id="cust-phone" className="h-9 flex-1" type="tel" inputMode="tel" disabled={disabled} autoFocus={autoFocus} value={n} onChange={e => local(e.target.value)} aria-label="Phone number" /></div></F>);
+    <div className="flex gap-2">
+      <div className="w-48 shrink-0"><F l="Country code"><SelectNative disabled={disabled} className={SEL} value={cc} onChange={e => { const k = e.target.value; setCc(k); if (n) onChange(k + n.replace(/^0+/, "")); }}>{CC.map(([k, name]) => <option key={k} value={k}>{k} {name}</option>)}</SelectNative></F></div>
+      <div className="min-w-0 flex-1"><F l="Customer Phone" req><FInput id="cust-phone" className="h-9" type="tel" inputMode="tel" disabled={disabled} autoFocus={autoFocus} value={n} onChange={e => local(e.target.value)} /></F></div></div>);
 }
 
 export function CustomerDialog({ type, types, init, onDone, area, back, onReorder, goRef, undoRef, onType, view }: { type: OType; types: OType[]; init: Cust; onDone: (r: { type: OType; cust: Cust } | null) => void; area?: { cartW: string }; back?: string; onReorder?: (items: any[]) => void; goRef?: { current: (() => void) | null }; undoRef?: { current: (() => void) | null }; onType?: (t: OType) => void; view?: boolean }) {
