@@ -1,11 +1,9 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // Customer Details: laid out like the Call Center — an Order box (source, type, brand, store) and a Customer box (phone, name, what we know, past orders, delivery address).
 import { Button } from "@/components/tremor/Button";
-import { Input } from "@/components/tremor/Input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { cx } from "@/components/tremor/utils";
 import { Card } from "@/components/tremor/Card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/tremor/Select";
 import { SelectNative } from "@/components/tremor/SelectNative";
 import { Input as FInput } from "@/components/ui/input";
 import { F, SEL } from "@/skwyd/ui/kit";
@@ -19,7 +17,7 @@ import { Main, Panel } from "./Touch";
 
 const Field = ({ label, value, onChange, tel }: { label: string; value: string; onChange: (v: string) => void; tel?: boolean }) => { const id = useId();
   // the label is the placeholder inside the field (the delivery address lines)
-  return <Input id={id} aria-label={label} placeholder={label} value={value} onChange={e => onChange(e.target.value)} type={tel ? "tel" : "text"} />; };
+  return <FInput id={id} className="h-10" aria-label={label} placeholder={label} value={value} onChange={e => onChange(e.target.value)} type={tel ? "tel" : "text"} />; };
 const H = ({ children }: { children: ReactNode }) => <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">{children}</h3>;
 const TYPE_NAME: Record<string, string> = { dinein: "In Store", takeaway: "Pickup", delivery: "Delivery" };
 
@@ -27,20 +25,14 @@ const fmtD = (t: string) => { const d = new Date(t); return `${String(d.getDate(
 // country codes for the phone (Lebanon first); the phone is saved with its code, e.g. +96171123456
 const CC: [string, string][] = [["+961", "Lebanon"], ["+971", "UAE"], ["+966", "Saudi Arabia"], ["+965", "Kuwait"], ["+974", "Qatar"], ["+973", "Bahrain"], ["+968", "Oman"], ["+962", "Jordan"], ["+20", "Egypt"], ["+963", "Syria"], ["+964", "Iraq"], ["+90", "Türkiye"], ["+33", "France"], ["+44", "UK"], ["+49", "Germany"], ["+1", "US / Canada"], ["+61", "Australia"]];
 export const splitPhone = (p: string) => { const v = String(p || "").replace(/\s/g, ""); const k = CC.map(c => c[0]).sort((a, b) => b.length - a.length).find(c => v.startsWith(c)); return k ? { cc: k, n: v.slice(k.length) } : { cc: "+961", n: v.replace(/^\+/, "") }; };
-// the phone: the country code (with the country) in its own dropdown, the number beside it (also used by the Call Center)
+// the phone, as in the Call Center: one box with the label inside, the country code and the number (also used by the Call Center)
 export function PhoneField({ value, onChange, disabled, autoFocus }: { value: string; onChange: (v: string) => void; disabled?: boolean; autoFocus?: boolean }) {
   const [cc, setCc] = useState(splitPhone(value).cc), n = splitPhone(value).n;
   const local = (v: string) => { const d = v.replace(/[^\d+]/g, ""); if (d.startsWith("+")) return onChange(d); onChange(d ? cc + d.replace(/^0+/, "") : ""); };
   return (
-    <div>
-      <div className="flex gap-2">
-        <Select disabled={disabled} value={cc} onValueChange={k => { setCc(k); if (n) onChange(k + n.replace(/^0+/, "")); }}>
-          <SelectTrigger className="w-48 shrink-0 !text-[17px]" aria-label="Country code"><SelectValue /></SelectTrigger>
-          <SelectContent>{CC.map(([k, name]) => <SelectItem key={k} value={k}>{k} {name}</SelectItem>)}</SelectContent>
-        </Select>
-        <Input id="cust-phone" disabled={disabled} autoFocus={autoFocus} type="tel" value={n} onChange={e => local(e.target.value)} placeholder="Phone number *" aria-label="Phone number" className="flex-1" />
-      </div>
-    </div>);
+    <F l="Customer Phone" req><div className="flex gap-2">
+      <SelectNative aria-label="Country code" disabled={disabled} className={cx(SEL, "w-24 shrink-0")} value={cc} onChange={e => { const k = e.target.value; setCc(k); if (n) onChange(k + n.replace(/^0+/, "")); }}>{CC.map(([k, name]) => <option key={k} value={k} title={name}>{k}</option>)}</SelectNative>
+      <FInput id="cust-phone" className="h-9 flex-1" type="tel" inputMode="tel" disabled={disabled} autoFocus={autoFocus} value={n} onChange={e => local(e.target.value)} aria-label="Phone number" /></div></F>);
 }
 
 export function CustomerDialog({ type, types, init, onDone, area, back, onReorder, goRef, undoRef, onType, view }: { type: OType; types: OType[]; init: Cust; onDone: (r: { type: OType; cust: Cust } | null) => void; area?: { cartW: string }; back?: string; onReorder?: (items: any[]) => void; goRef?: { current: (() => void) | null }; undoRef?: { current: (() => void) | null }; onType?: (t: OType) => void; view?: boolean }) {
@@ -103,9 +95,9 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
             <b className="block text-sm font-medium text-gray-900 dark:text-gray-50">Delivery Address</b>
             {saved.length ? <Popover open={addrOpen} onOpenChange={setAddrOpen}>
             <PopoverTrigger asChild>
-              <button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-gray-300 bg-white px-4 py-2 text-left dark:border-gray-800 dark:bg-gray-950">
-                {newAddr && editIdx < 0 ? <span className="flex flex-1 items-center gap-2 text-[17px] font-medium text-blue-600 dark:text-blue-500"><Icon name="plus" className="size-5" />New address</span>
-                  : (() => { const i = editIdx >= 0 ? editIdx : +addrVal, p = addrParts(saved[i] || ""); return <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold text-gray-900 dark:text-gray-50">{p.label || "Address " + (i + 1)}</span><span className="block truncate text-[14px] text-gray-500">{addrJoin({ ...p, label: "" } as Addr)}</span></span>; })()}
+              <button type="button" className="flex w-full items-center gap-3 rounded-md border border-gray-300 bg-white px-3 py-2 text-left shadow-xs dark:border-gray-800 dark:bg-gray-950">
+                {newAddr && editIdx < 0 ? <span className="flex flex-1 items-center gap-2 text-sm font-medium text-blue-600 dark:text-blue-500"><Icon name="plus" className="size-4" />New address</span>
+                  : (() => { const i = editIdx >= 0 ? editIdx : +addrVal, p = addrParts(saved[i] || ""); return <span className="min-w-0 flex-1"><span className="block text-xs text-gray-500">Saved addresses</span><span className="block truncate text-sm font-medium text-gray-900 dark:text-gray-50">{(p.label || "Address " + (i + 1)) + " · "}{addrJoin({ ...p, label: "" } as Addr)}</span></span>; })()}
                 <Icon name="down" className="size-5 shrink-0 text-gray-500" />
               </button>
             </PopoverTrigger>
