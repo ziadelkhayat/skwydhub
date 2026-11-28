@@ -132,8 +132,8 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
         {list.length ? <table className="w-full border-separate border-spacing-0 text-[15px]">
           <tbody>{list.map(y => { const st = ordSt(y), td = "border-b border-gray-100 px-4 py-3 align-top dark:border-gray-800", top = "block truncate font-semibold text-gray-900 dark:text-gray-50", sub = "block truncate text-[13px] text-gray-500";
             return <tr key={y.id} onClick={() => onOpen(y)} aria-label={"Open order " + ordRef(y)} className="cursor-pointer active:bg-blue-50 dark:active:bg-blue-500/10">
-              <td className={td}><span className={top}>{y.ref || "—"}</span><span className={sub}>{y.invoiceNo ? "Check " + String(y.invoiceNo).padStart(6, "0") : "—"}</span></td>
-              <td className={td}><span className={top}>{TYPE[y.type] || y.type}{y.no ? <span className="font-normal text-gray-500"> ({y.no})</span> : null}</span><span className={sub}>{tm(y.createdAt)}</span></td>
+              <td className={td}><span className={top}>{y.ref || "—"}</span><span className={sub}>{"Check " + (y.invoiceNo ? String(y.invoiceNo).padStart(6, "0") : "-")}</span></td>
+              <td className={td}><span className={top}>{TYPE[y.type] || y.type}<span className="font-normal text-gray-500"> ({y.status === "declined" || !y.no ? "-" : y.no})</span></span><span className={sub}>{tm(y.createdAt)}</span></td>
               <td className={td}><span className={top}>{CH[y.channel] || "POS"}</span><span className={sub}>{y.source || "—"}</span></td>
               <td className={cx(td, "max-w-[180px]")}><span className={top}>{y.customerName || (y.table ? "Table " + y.table : "—")}</span><span className={sub}>{y.phone || "—"}</span></td>
               <td className={cx(td, "text-right")}><span className="inline-flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-50"><span className={cx("size-2.5 rounded-full", DOT[st.tone])} />{st.label}</span><span className="block text-[14px] font-medium tabular-nums text-gray-700 dark:text-gray-300">{money(x.S, y.total)}</span></td>
