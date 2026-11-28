@@ -13,7 +13,7 @@ import { addrJoin, addrParts, allowedTypes, retLeft, can, chg2, CUR2, custMissin
 import { appSet, kitchenText, printerHas, printJob, receiptText } from "../lib/print";
 import { useStore } from "../lib/store";
 import { onAlertOpen, pendingCount } from "./Alert";
-import { FnPage, OrdersList, ordRef, PDBoard } from "./Boards";
+import { FnPage, OrdersList, ordRef, PDBoard, CH } from "./Boards";
 import { CustomerDialog } from "./Customer";
 import { SkwydMark } from "@/components/shared/skwyd-logo";
 import { DriverPick, DriversDialog } from "./Drivers";
@@ -352,6 +352,7 @@ export function Register() {
           </div>
           {!online || pending ? <Badge variant="warning">{!online ? (pending ? `Offline · ${pending}` : "Offline") : `Syncing ${pending}`}</Badge> : null}
           {/* reference (order number), and the check number under it once there is one; a declined order has no number */}
+          {live_eo && live_eo.channel !== "pos" ? <div className="me-3 text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{CH[live_eo.channel] || "API"}</p><p className="text-[13px] text-gray-500">{live_eo.source || "-"}</p></div> : null}
           {live_eo ? <div className="text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{live_eo.ref || "—"} <span className="font-normal text-gray-500">({live_eo.status === "declined" || !live_eo.no ? "-" : live_eo.no})</span></p>
             <p className="text-[13px] text-gray-500">Check {live_eo.invoiceNo ? String(live_eo.invoiceNo).padStart(6, "0") : "-"}</p></div>
             : null}
