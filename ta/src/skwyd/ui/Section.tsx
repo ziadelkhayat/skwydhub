@@ -5,9 +5,9 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { cx } from "@/components/tremor/utils";
 
 export function Section({ title, desc, act, children, card = true, className }: { title: React.ReactNode; desc?: React.ReactNode; act?: React.ReactNode; children: React.ReactNode; card?: boolean; className?: string }) {
-  // the title (and its buttons) on top of the card; the section centred on the page
+  // the title (and its buttons) on top of the card; full width, so it lines up with the cards around it
   return (
-    <section className={cx("mx-auto w-full max-w-5xl py-4", className)}>
+    <section className={cx("mx-auto w-full py-4", className)}>
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="scroll-mt-10 font-semibold text-gray-900 dark:text-gray-50">{title}</h2>
@@ -23,7 +23,7 @@ export function Section({ title, desc, act, children, card = true, className }: 
 /** Tremor line tabs (the template's tab navigation look) */
 export function LineTabs({ value, onChange, items, className }: { value: string; onChange: (v: string) => void; items: [string, React.ReactNode][]; className?: string }) {
   return (
-    <Tabs value={value} onValueChange={onChange} className={cx("mx-auto w-full max-w-5xl", className)}>
+    <Tabs value={value} onValueChange={onChange} className={cx("mx-auto w-full", className)}>
       <TabsList variant="line" className="no-scrollbar max-w-full overflow-x-auto">
         {items.map(([k, l]) => <TabsTrigger key={k} value={k} className="shrink-0">{l}</TabsTrigger>)}
       </TabsList>
