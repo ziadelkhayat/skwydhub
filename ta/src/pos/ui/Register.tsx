@@ -368,7 +368,6 @@ export function Register() {
           {/* ✕ takes the customer off the order; a pickup or delivery order becomes In Store */}
           {(cust.name || cust.phone) && !live_eo ? <Button variant="secondary" aria-label="Remove customer" className="size-14 shrink-0 rounded-[14px] p-0" onClick={() => { setCust(CART0); if (otype !== "dinein") switchType("dinein"); }}><Icon name="x" className="size-6 text-red-600" /></Button> : null}
         </div>
-        {c.addr ? <p className="line-clamp-2 px-4 pt-2 text-xs text-gray-500">{c.addr}</p> : null}
         {/* the order's tags and notes, at the top of the cart under the customer */}
         {tg.length || notes.kitchen || notes.receipt ? <div className="space-y-1.5 border-b border-gray-100 px-4 py-2 dark:border-gray-900">
           {tg.length ? <div className="flex flex-wrap gap-1.5">{tg.map(n => <Badge key={n} className="gap-1"><Icon name="tag" className="size-3" />{n}</Badge>)}</div> : null}
