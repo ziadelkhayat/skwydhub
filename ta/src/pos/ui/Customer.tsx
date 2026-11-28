@@ -10,6 +10,7 @@ import { F, SEL } from "@/skwyd/ui/kit";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { addrJoin, addrParts, custMissing, money, normPhone, phoneVariants, posSources, type Addr, type Cust, type OType } from "../lib/pos";
 import { useStore } from "../lib/store";
+import { chName, srcName } from "@/lib/channel";
 import { Icon } from "./Icon";
 import { notify } from "./notify";
 import { Sheet } from "./Pickers";
@@ -137,13 +138,12 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
           {prev.length && who && !who.isNew ? <div>
             <h3 className="mb-2 text-lg font-semibold text-gray-900 dark:text-gray-50">Previous orders</h3>
             <div className="max-h-[300px] space-y-2 overflow-y-auto">
-              {prev.map(o => { const bad = ["void", "declined"].includes(o.status), its = (o.items || []).map((i: any) => (+i.qty > 1 ? i.qty + "× " : "") + i.name).join(", ");
+              {prev.map(o => { const bad = ["void", "declined"].includes(o.status);
                 return <button type="button" key={o.id} disabled={!onReorder} onClick={() => { if (tBefore.current === null) tBefore.current = t; { const k = (o.type === "pickup" ? "takeaway" : o.type) as OType; if (types.includes(k)) setT(k); } onReorder?.(o.items || [], o); }} className="block w-full rounded-xl border border-gray-200 px-4 py-2.5 text-left active:bg-blue-50 dark:border-gray-800 dark:active:bg-blue-500/10">
-                  <div className="flex items-center gap-2 text-[15px]"><span className="font-semibold text-gray-900 dark:text-gray-50">{fmtD(o.created_at)}</span>
-                    <span className="text-gray-500">{o.type === "delivery" ? "Delivery" : o.type === "pickup" ? "Pickup" : "In Store"}</span>
-                    {bad ? <span className="rounded-md bg-red-50 px-1.5 text-[13px] font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">{o.status === "void" ? "Void" : "Declined"}</span> : null}
-                    <span className={cx("ms-auto font-semibold tabular-nums", bad ? "text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(S, +o.total || 0)}</span></div>
-                  {its ? <p className="truncate text-[14px] text-gray-600 dark:text-gray-400">{its}</p> : null}
+                  <div className="flex items-center gap-2 text-[15px]"><span className="min-w-0 truncate font-semibold text-gray-900 dark:text-gray-50">{o.type === "delivery" ? "Delivery" : o.type === "pickup" ? "Pickup" : o.type === "dinein" ? "In Store" : o.type} · {chName(o)}{srcName(o) ? " · " + srcName(o) : ""}</span>
+                    {bad ? <span className="rounded-md bg-red-50 px-1.5 text-[13px] font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">{o.status === "void" ? "Void" : "Declined"}</span> : null}<span className="ms-auto shrink-0 font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(S, +o.total || 0)}</span></div>
+                  <p className="truncate text-[14px] text-gray-600 dark:text-gray-400">{o.ref || "—"} ({o.status === "declined" || !o.no ? "-" : o.no}) · Check {o.invoice_no ? String(o.invoice_no).padStart(6, "0") : "-"}</p>
+                  <p className="truncate text-[14px] text-gray-500">{new Date(o.created_at).toLocaleDateString("en-GB").replace(/\//g, "-")} · {new Date(o.created_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</p>
                 </button>; })}
             </div></div> : null}
         </Card>
