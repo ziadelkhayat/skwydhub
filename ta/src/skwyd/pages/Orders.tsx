@@ -27,7 +27,7 @@ const chlOf = (o: any) => CHL[o.channel] || (o.channel === "api" ? "API" : o.cha
 const PER = 50;
 // delivery status of a delivery order (driver app / POS dispatch); other order types show —
 const DLV: Record<string, [string, any]> = { delivered: ["Delivered", "success"], picked: ["On the Way", "primary"], accepted: ["Driver Accepted", "primary"], assigned: ["Driver Assigned", "warning"], declined: ["Driver Declined", "error"], dispatched: ["Dispatched", "primary"], preparing: ["Preparing", "gray"] };
-const dlvOf = (o: any) => o.type !== "delivery" || ["void", "declined", "draft"].includes(o.status) ? "" : o.deliveredAt || o.driverStatus === "delivered" ? "delivered" : o.driverStatus && DLV[o.driverStatus] ? o.driverStatus : o.dispatchedAt ? "dispatched" : o.status === "closed" ? "delivered" : "preparing";
+const dlvOf = (o: any) => o.type !== "delivery" || ["void", "declined", "draft"].includes(o.status) ? "" : o.deliveredAt || o.driverStatus === "delivered" || o.status === "closed" ? "delivered" : o.driverStatus && DLV[o.driverStatus] ? o.driverStatus : o.dispatchedAt ? "dispatched" : "preparing";
 const cutOf = (v?: string) => { const m = /^(\d{1,2}):(\d{2})/.exec(v || ""); return m ? Math.min(719, (+m[1]) * 60 + (+m[2])) : 0; };
 const isoDay = (d: Date) => new Date(+d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 // business date = the store's business day when the order was done (closed); open orders use when they were opened.
