@@ -1,8 +1,7 @@
-import { chName, srcName } from "@/lib/channel";
 import { BrandStoreFilters } from "../ui/BrandStore";
 import { FilterPanel, matchF, countF, useOrderOpts } from "./Orders";
 import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
-import { Card } from "@/components/tremor/Card";
+import { Ln, Tile as PosTile } from "@/pos/ui/Boards";
 // Call Center board: the business day's call center and web orders in columns (Drafts, Pending, Active, Done,
 // Declined), live, with the same filter (brand, store, business date, user) and order tiles as the current portal. Pressing a tile opens the order.
 // New, draft, waiting and pending orders open in the order screen (CallCenterOrder); the rest open in the order panel.
@@ -24,9 +23,7 @@ import { DateInput } from "../ui/DateInput";
 const COLS: [string, string, string][] = [["draft", "Drafts", "Orders saved as a draft and not sent to the store yet"], ["pending", "Pending", "Orders that are not yet accepted by the store"], ["active", "Active", "Orders the store accepted: being prepared, or on the way with a driver"],
   ["closed", "Done", "Orders that are completed"], ["declined", "Declined", "Orders that have been declined from the store or the call center"]];
 const SUB: Record<string, string> = { review: "Waiting for call center", draft: "Draft", pending: "Sent to store", active: "Preparing", declined: "Declined", closed: "Done", void: "Void", returned: "Returned", refund: "Refund", merged: "Merged" };
-const TYPE: Record<string, string> = { dinein: "In Store", pickup: "Pickup", takeaway: "Pickup", delivery: "Delivery", fast: "In Store" };
 const camel = (r: any) => { const o: any = {}; for (const [k, v] of Object.entries(r)) o[k.replace(/_([a-z])/g, (_, c) => c.toUpperCase())] = v; return o; };
-const tel = (p: string) => String(p || "").replace(/^\+961(\d{1,2})(\d{3})(\d{3})$/, "+961 $1 $2 $3");
 const cutOf = (v?: string) => { const m = /^(\d{1,2}):(\d{2})/.exec(v || ""); return m ? Math.min(719, (+m[1]) * 60 + (+m[2])) : 0; };
 const isoDay = (d: Date) => new Date(+d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
@@ -97,33 +94,12 @@ export default function CallCenterPage() {
 }
 
 // the same icon drawings as the POS cards (apps/pos/src/ui/Icon.tsx)
-const CARD_ICON: Record<string, React.ReactNode> = {
-  Customer: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
-  Type: <><circle cx="6" cy="17" r="3" /><circle cx="18" cy="17" r="3" /><path d="M9 17h6l2-7h3M14 6h3l1 4M4 13h6l2 4" /></>,
-  Channel: <><rect x="4" y="3" width="16" height="12" rx="2" /><path d="M9 21h6M12 15v6" /></>,
-  User: <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />,
-  Created: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
-  Store: <><path d="M3 9l1.5-5h15L21 9M4 9v11h16V9" /><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M9 20v-6h6v6" /></>,
-  Pickup: <path d="M6 8h12l-1 12H7L6 8Zm3 0a3 3 0 0 1 6 0" />,
-  "In Store": <><rect x="3" y="7" width="18" height="5" rx="1" /><path d="M6 12v8M18 12v8" /></>,
-  "Created by": <><path d="M4 14v-2a8 8 0 0 1 16 0v2" /><rect x="3" y="14" width="4" height="6" rx="1.5" /><rect x="17" y="14" width="4" height="6" rx="1.5" /><path d="M19 20a3 3 0 0 1-3 2h-3" /></>,
-};
-const R = ({ k, children, sub }: { k: string; children: React.ReactNode; sub?: React.ReactNode }) => { const d = CARD_ICON[k]; return <div className="flex gap-2.5 text-sm"><span title={k} aria-label={k} className="flex w-4 shrink-0 justify-center pt-px text-gray-400">{d ? <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{d}</svg> : k}</span><span className="min-w-0 text-gray-700 dark:text-gray-300">{children}{sub && <span className="block text-xs text-gray-400">{sub}</span>}</span></div>; };
-function Tile({ o, tm, bName, brName, onOpen }: { o: any; tm: (t: string) => string; bName: (id: string) => string | undefined; brName: (id: string) => string | undefined; onOpen: () => void }) {
-  const disp = o.status === "active" && o.dispatchedAt, src = srcName(o), chl = chName(o);
-  const color = disp ? "info" : o.status === "closed" ? "success" : o.status === "active" ? "primary" : ["pending", "review"].includes(o.status) ? "warning" : "error";
-  return (
-    <Card asChild className="block w-full p-3 text-start transition hover:border-blue-500"><button type="button" onClick={onOpen} >
-      <div className="mb-2.5 flex flex-wrap items-center gap-2"><b className="text-base font-semibold text-gray-900 dark:text-gray-50">{o.ref || o.no || "—"}{o.ref ? <span className="ms-1 text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({o.status === "declined" || !o.no ? "-" : o.no})</span> : null}</b><Badge variant="light" color={color as any}>{disp ? "Dispatched" + (o.driverName ? " · " + o.driverName : "") : SUB[o.status] || o.status}</Badge></div>
-      {o.status === "declined" && o.voidReason && <p className="mb-2 text-xs text-red-500">Reason: {o.voidReason}</p>}
-      <div className="space-y-2">
-        {o.type && <R k={o.type === "delivery" ? "Type" : o.type === "dinein" ? "In Store" : "Pickup"}>{TYPE[o.type] || o.type}</R>}
-        <R k="Customer" sub={o.phone ? tel(o.phone) : undefined}>{o.customerName || "Guest"}</R>
-        <R k="Created" sub={o.updatedAt && o.updatedAt !== o.createdAt && tm(o.updatedAt) !== tm(o.createdAt) ? "Modified " + tm(o.updatedAt) : undefined}>{tm(o.createdAt)}</R>
-        {(chl || src) && <R k="Channel" sub={chl && src && src.toLowerCase() !== chl.toLowerCase() ? src : undefined}>{chl || src}</R>}
-        {o.agent && ["pos", "callcenter"].includes(o.channel) && <R k="Created by">{String(o.agent).replace(/\s*\(auto\)\s*$/i, "")}</R>}
-        {(brName(o.brandId) || bName(o.branchId)) && <R k="Store" sub={brName(o.brandId) && bName(o.branchId) ? bName(o.branchId) : undefined}>{brName(o.brandId) || bName(o.branchId)}</R>}
-      </div>
-      {o.editRequest && o.status === "active" && <p className="mt-1 text-xs text-gray-500">{o.editRequest.status === "pending" ? "Order edit: waiting for the store" : o.editRequest.status === "approved" ? "Order edit approved" : "Order edit rejected" + (o.editRequest.reason ? ": " + o.editRequest.reason : "")}</p>}
-    </button></Card>);
+// a board tile: the POS Pickup & Delivery tile, with the brand and the store under it at the end
+function Tile({ o, bName, brName, onOpen }: { o: any; tm?: (t: string) => string; bName: (id: string) => string | undefined; brName: (id: string) => string | undefined; onOpen: () => void }) {
+  const disp = o.status === "active" && o.dispatchedAt, br = brName(o.brandId), st = bName(o.branchId);
+  const tone = disp || o.status === "active" ? "default" : o.status === "closed" ? "success" : ["pending", "review"].includes(o.status) ? "warning" : o.status === "draft" ? "neutral" : "error";
+  return <PosTile o={o} onOpen={onOpen} badge={{ label: disp ? "Dispatched" + (o.driverName ? " · " + o.driverName : "") : SUB[o.status] || o.status, tone }} foot={<>
+    {o.status === "declined" && o.voidReason ? <p className="text-sm text-red-500">Reason: {o.voidReason}</p> : null}
+    {br || st ? <Ln ic="store" l="Brand and store" v={br || st || ""} sub={br && st ? st : undefined} /> : null}
+    {o.editRequest && o.status === "active" ? <p className="text-sm text-gray-500">{o.editRequest.status === "pending" ? "Order edit: waiting for the store" : o.editRequest.status === "approved" ? "Order edit approved" : "Order edit rejected" + (o.editRequest.reason ? ": " + o.editRequest.reason : "")}</p> : null}</>} />;
 }
