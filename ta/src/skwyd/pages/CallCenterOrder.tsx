@@ -379,7 +379,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               </Card>
               {/* what we know about the customer: their card and past orders */}
               <Card className="space-y-3 p-4">
-              <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">Order</h3>
+              <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">Insights</h3>
               {/* what we know about the customer, as on the POS: returning / blacklisted, their notes and tags, orders, spent, average, last order, what they usually order */}
               {cust && (() => { const done = past.filter(x => x.status === "closed"), sp = done.reduce((a, x) => a + (+x.total || 0), 0), cnt: Record<string, number> = {}, black = !!cust.blacklisted;
                 done.forEach(x => (x.items || []).forEach((i: any) => { cnt[i.name] = (cnt[i.name] || 0) + (+i.qty || 1); }));
