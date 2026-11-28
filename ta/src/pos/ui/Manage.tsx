@@ -5,7 +5,8 @@ import { Button } from "@/components/tremor/Button";
 import { Callout } from "@/components/tremor/Callout";
 import { Card } from "@/components/tremor/Card";
 import { Checkbox } from "@/components/tremor/Checkbox";
-import { Input } from "@/components/tremor/Input";
+import { Input as FInput } from "@/components/ui/input";
+import { F } from "@/skwyd/ui/kit";
 import { Label } from "@/components/tremor/Label";
 import { RadioCardGroup, RadioCardItem } from "@/components/tremor/RadioCardGroup";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/tremor/Select";
@@ -101,7 +102,7 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
             {kind === "return" ? <div className="flex justify-between pt-3"><span className="font-medium text-gray-900 dark:text-gray-50">Refund</span><span className="font-bold text-gray-900 dark:text-gray-50">{money(S, refundOf(o, qs))}</span></div> : null}</div>}
         <div className="space-y-2"><Label>Reason{a.reasonRequired !== false ? " *" : ""}</Label>
           <RadioCardGroup value={reason} onValueChange={setReason} className="grid-cols-3">{[...reasons, "_other"].map(r => <RadioCardItem key={r} value={r} className="py-4 text-[16px] font-medium">{r === "_other" ? "Other…" : r}</RadioCardItem>)}</RadioCardGroup>
-          {reason === "_other" ? <Input autoFocus value={other} onChange={e => setOther(e.target.value)} placeholder="Write the reason" aria-label="Reason" /> : null}
+          {reason === "_other" ? <F l="Other reason" req><FInput className="h-9" autoFocus value={other} onChange={e => setOther(e.target.value)} /></F> : null}
         </div>
         {a.stockAction === "ask" || !a.stockAction ? <RadioCardGroup value={stock} onValueChange={v => setStock(v as any)} className="grid-cols-2">
           <RadioCardItem value="stock" className="py-4 text-[16px] font-medium">Return to stock</RadioCardItem><RadioCardItem value="waste" className="py-4 text-[16px] font-medium">Waste</RadioCardItem></RadioCardGroup>
@@ -126,9 +127,9 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
       </div>
       <div className="w-[330px] shrink-0 space-y-3 overflow-y-auto">
         {a.stockAction === "ask" || !a.stockAction ? <Seg value={stock} onChange={setStock} items={[["stock", "To stock"], ["waste", "Waste"]]} /> : <p className="text-sm text-gray-500">Items go {a.stockAction === "waste" ? "to waste" : "back to stock"}.</p>}
-        <Select value={reason} onValueChange={setReason}><SelectTrigger aria-label="Reason"><SelectValue placeholder={"Reason" + (a.reasonRequired !== false ? " *" : "")} /></SelectTrigger>
-          <SelectContent>{[...reasons, "_other"].map(r => <SelectItem key={r} value={r} className="py-3 text-[17px]">{r === "_other" ? "Other…" : r}</SelectItem>)}</SelectContent></Select>
-        {reason === "_other" ? <Input autoFocus value={other} onChange={e => setOther(e.target.value)} placeholder="Write the reason" aria-label="Reason" /> : null}
+        <F l="Reason" req={a.reasonRequired !== false}><Select value={reason} onValueChange={setReason}><SelectTrigger aria-label="Reason"><SelectValue placeholder="Choose…" /></SelectTrigger>
+          <SelectContent>{[...reasons, "_other"].map(r => <SelectItem key={r} value={r}>{r === "_other" ? "Other…" : r}</SelectItem>)}</SelectContent></Select></F>
+        {reason === "_other" ? <F l="Other reason" req><FInput className="h-9" autoFocus value={other} onChange={e => setOther(e.target.value)} /></F> : null}
       </div>
     </div>);
   return area
@@ -189,10 +190,10 @@ export function PrintersDialog({ x, onClose }: { x: Ctx; onClose: () => void }) 
         {!isNew ? <Button variant="destructive" onClick={() => { save(list.filter(p => p.id !== ed.id)); setEd(null); }}>Delete</Button> : null}
         <span className="flex-1 text-sm text-red-600 dark:text-red-500">{err}</span><Button variant="secondary" onClick={() => setEd(null)}>Cancel</Button><Button onClick={ok}>Save</Button></>}>
         <div className="space-y-4">
-          <div className="space-y-1.5"><Label htmlFor="pr-name">Name *</Label><Input id="pr-name" value={ed.name} onChange={e => set("name", e.target.value)} placeholder="e.g. Kitchen hot line" /></div>
+          <F l="Name" req><FInput className="h-9" value={ed.name} onChange={e => set("name", e.target.value)} placeholder="e.g. Kitchen hot line" /></F>
           <div className="space-y-1.5"><Label>Type</Label><RadioCardGroup value={ed.kind} onValueChange={k => set("kind", k)} className="grid-cols-3">{KIND.map(([k, t]) => <RadioCardItem key={k} value={k} className="py-2.5 text-sm font-medium">{t}</RadioCardItem>)}</RadioCardGroup></div>
           <div className="space-y-1.5"><Label>Connection</Label><RadioCardGroup value={ed.conn} onValueChange={k => set("conn", k)} className="grid-cols-4">{CONN.map(([k, t]) => <RadioCardItem key={k} value={k} className="py-2.5 text-sm font-medium">{t}</RadioCardItem>)}</RadioCardGroup></div>
-          {ed.conn === "network" ? <div className="space-y-1.5"><Label htmlFor="pr-ip">IP address</Label><Input id="pr-ip" value={ed.ip || ""} onChange={e => set("ip", e.target.value)} inputMode="decimal" placeholder="e.g. 192.168.1.50" /></div>
+          {ed.conn === "network" ? <F l="IP address"><FInput className="h-9" value={ed.ip || ""} onChange={e => set("ip", e.target.value)} inputMode="decimal" placeholder="e.g. 192.168.1.50" /></F>
             : <Callout title="Only network printers print from this app for now." variant="warning" />}
           <div className="space-y-1.5"><Label>Copies</Label><RadioCardGroup value={String(ed.copies || 1)} onValueChange={k => set("copies", +k)} className="grid-cols-3">{["1", "2", "3"].map(k => <RadioCardItem key={k} value={k} className="py-2.5 text-sm font-medium">{k}</RadioCardItem>)}</RadioCardGroup></div>
           {ed.kind === "kitchen" ? <div className="space-y-2"><Label>Categories it prints (none = all)</Label>

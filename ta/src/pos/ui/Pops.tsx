@@ -2,7 +2,8 @@
 // What opens under a top button of the register (inside a Tremor Popover): Discount, Charges, Notes, Held orders (Retrieve) and Tags;
 // and the reason picker (decline, reject an edit). Built from Tremor: buttons, checkboxes, tabs, inputs, a textarea, badges.
 import { Button } from "@/components/tremor/Button";
-import { Input } from "@/components/tremor/Input";
+import { Input as FInput } from "@/components/ui/input";
+import { F } from "@/skwyd/ui/kit";
 import { RadioCardGroup, RadioCardItem } from "@/components/tremor/RadioCardGroup";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/tremor/Select";
 import { Textarea } from "@/components/tremor/Textarea";
@@ -69,12 +70,12 @@ export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, area,
       <div className="flex h-full gap-6">
         <div className="w-[330px] shrink-0 space-y-2.5">
           {/* saved discounts in a dropdown on top; Custom = type a % or an amount */}
-          {<Select value={setSel?.id || "_custom"} onValueChange={id => { setSetSel(id === "_custom" ? null : sets.find(d => d.id === id) || null); setV(""); }}>
+          {<F l="Discount"><Select value={setSel?.id || "_custom"} onValueChange={id => { setSetSel(id === "_custom" ? null : sets.find(d => d.id === id) || null); setV(""); }}>
             <SelectTrigger aria-label="Saved discount"><SelectValue /></SelectTrigger>
             <SelectContent><SelectItem value="_custom" className="py-3 text-[17px]">Custom discount</SelectItem>
               {!sets.length ? <SelectItem value="_none" disabled className="py-3 text-[15px]">No saved discounts</SelectItem> : null}
               {sets.map(d => { const c = dsCalc(x, cart, d, 0), off = !d.open && !(c.amt > 0);
-                return <SelectItem key={d.id} value={d.id} disabled={off} className="py-3 text-[17px]">{d.name}{d.open ? "" : off ? " · " + (c.why || "Not for this order") : " · −" + cur(c.amt)}</SelectItem>; })}</SelectContent></Select>}
+                return <SelectItem key={d.id} value={d.id} disabled={off} className="py-3 text-[17px]">{d.name}{d.open ? "" : off ? " · " + (c.why || "Not for this order") : " · −" + cur(c.amt)}</SelectItem>; })}</SelectContent></Select></F>}
           {typing ? <>
             {!setSel && allowPct && allowAmt ? <Seg value={type} onChange={k => { setType(k); setV(""); }} items={[["pct", "%"], ["amt", "Amount"]]} /> : null}
             {pad(v, pct, setV, setSel ? setSel.name : "Custom")}
@@ -146,8 +147,7 @@ export function HeldPop({ held, cur, label, onPick, onDelete, onClose, onHold, d
     <Panel area={area} title={onHold ? "Hold order" : "Orders on hold"} onClose={onClose}
       action={onHold ? <Main onClick={() => onHold(name.trim())}>Hold</Main> : null}>
       <div className="flex h-full gap-6">
-        {onHold ? <div className="min-w-0 flex-1 space-y-4"><Label>Name this order</Label>
-          <Input value={name} onChange={e => setName(e.target.value)} placeholder="Optional: table, name, phone…" aria-label="Order name" />
+        {onHold ? <div className="min-w-0 flex-1 space-y-4"><F l="Name this order"><FInput className="h-9" value={name} onChange={e => setName(e.target.value)} placeholder="Optional: table, name, phone…" /></F>
           <div className="flex flex-wrap gap-2.5">{[...new Set([defName, "Counter", "Phone order", "Waiting", "Kitchen"].filter(Boolean) as string[])].map(q => <Chip key={q} on={name === q} onClick={() => setName(name === q ? "" : q)}>{q}</Chip>)}</div></div> : null}
         <div className={onHold ? "w-[440px] shrink-0" : "min-w-0 flex-1"}>{onHold ? <Label>On hold ({held.length})</Label> : null}
           {!held.length ? <p className="text-gray-500">No orders on hold on this register.</p> : list}</div>
@@ -176,6 +176,6 @@ export function ReasonAsk({ title, reasons, ok = "OK", onDone }: { title: string
       <RadioCardGroup value={r} onValueChange={setR} className="grid-cols-2">
         {[...reasons, "_other"].map(z => <RadioCardItem key={z} value={z} className="py-3 text-sm font-medium">{z === "_other" ? "Other…" : z}</RadioCardItem>)}
       </RadioCardGroup>
-      {r === "_other" ? <Input autoFocus value={other} onChange={e => setOther(e.target.value)} placeholder="Write the reason" aria-label="Reason" className="mt-3" /> : null}
+      {r === "_other" ? <div className="mt-3"><F l="Other reason" req><FInput className="h-9" autoFocus value={other} onChange={e => setOther(e.target.value)} /></F></div> : null}
     </Sheet>);
 }

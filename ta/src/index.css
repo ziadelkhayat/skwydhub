@@ -11,13 +11,7 @@ layer(base);
 /* the POS: windows open full screen */
 @custom-variant pos (&:where(.pos, .pos *));
 
-/* the POS on a touch tablet: fields and pickers are at least 56px high, typed text 20px (unlayered, so it wins over Tremor's text-sm) */
-.pos :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select, button[role="combobox"]) {
-  min-height: 48px;
-  font-size: 18px;
-  border-radius: 12px;
-}
-.pos [role="dialog"] label { font-size: 15px; }
+/* the POS fields and pickers look like the Call Center's: the portal's boxes with the label inside (no bigger POS sizes) */
 
 @theme {
   /* Tremor: Inter on Tailwind's default theme */
