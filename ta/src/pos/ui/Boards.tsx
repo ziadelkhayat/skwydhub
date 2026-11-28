@@ -69,6 +69,7 @@ export function Tile({ o, onOpen, onDriver, onDispatch, badge, foot }: { o: Row;
       <Ln ic="clock" l="Created" v={tm(o.createdAt)} sub={mod} />
       <Ln ic="device" l="Sales channel" v={ch} sub={src && src.toLowerCase() !== ch.toLowerCase() ? src : undefined} />
       {who ? <Ln ic="headset" l="Created by" v={who} /> : null}
+      {o.driverName ? <Ln ic="driver" l="Driver" v={o.driverName} /> : null}
       {foot}
     </button>
     {/* a delivery being prepared: pick its driver, then dispatch it */}
