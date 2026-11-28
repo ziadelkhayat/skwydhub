@@ -43,12 +43,13 @@ const HS: Record<string, [string, string]> = { active: ["Active", "bg-blue-50 te
   declined: ["Declined", "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400"], void: ["Void", "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400"],
   merged: ["Merged", "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"], draft: ["Draft", "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"] };
 const HG: [string, string[]][] = [["Active", ["active"]], ["Pending", ["pending", "review"]], ["Done", ["closed"]], ["Returned", ["returned", "refund"]], ["Declined", ["declined"]], ["Void", ["void"]], ["Merged", ["merged"]], ["Draft", ["draft"]]];
-export function HistoryGrid({ list, money, onPick, on }: { list: any[]; money: (n: number) => string; onPick?: (o: any) => void; on?: string }) {
+export function HistoryGrid({ list, money, onPick, on, top }: { list: any[]; money: (n: number) => string; onPick?: (o: any) => void; on?: string; top?: (o: any) => string }) {   // top: a line above the tile (the Call Center: store and brand)
   const known = HG.flatMap(g => g[1]), groups: [string, any[]][] = [...HG.map(([g, sts]) => [g, list.filter(o => sts.includes(o.status))] as [string, any[]]), ["Other", list.filter(o => !known.includes(o.status))]];
   return <div className="space-y-5">{groups.filter(g => g[1].length).map(([g, l]) => <section key={g}>
     <h3 className="mb-2 text-base font-semibold text-gray-900 dark:text-gray-50">{g} <span className="font-normal text-gray-500">({l.length})</span></h3>
     <div className="grid grid-cols-2 gap-3">{l.map(o => { const st = HS[o.status] || [o.status, "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"], bad = ["void", "declined", "merged"].includes(o.status), d = new Date(o.created_at || o.createdAt);
       return <button type="button" key={o.id} disabled={!onPick} onClick={() => onPick?.(o)} className={cx("block w-full rounded-2xl border bg-white p-4 text-left shadow-xs active:bg-blue-50 dark:bg-gray-950 dark:active:bg-blue-500/10", on === o.id ? "border-blue-500" : "border-gray-200 dark:border-gray-800")}>
+        {top && top(o) ? <span className="mb-1.5 block truncate text-[13px] font-medium text-gray-600 dark:text-gray-400">{top(o)}</span> : null}
         <span className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-x-4">
           <span className="min-w-0"><span className="block truncate font-semibold text-gray-900 dark:text-gray-50">{o.type === "delivery" ? "Delivery" : o.type === "pickup" ? "Pickup" : o.type === "dinein" ? "In Store" : o.type}</span>
             <span className="block truncate text-[13px] text-gray-500">{d.toLocaleDateString("en-GB").replace(/\//g, "-")} · {d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span></span>
@@ -110,7 +111,7 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
   const body = (
     <>
       {/* Orders History: every past order in tiles, full screen over the menu (the cart stays in view), with Back */}
-      {hist ? (area ? <Panel area={area} cartOpen back="Back" title="Orders History" sub={c.name || c.phone} onClose={() => setHist(false)}>{histGrid}</Panel>
+      {hist ? (area ? <Panel area={area} cartOpen back="Back" title="Orders History" onClose={() => setHist(false)}>{histGrid}</Panel>
         : <div className="fixed inset-0 z-50 flex flex-col bg-gray-50 dark:bg-gray-950"><header className="flex items-center gap-3 border-b border-gray-200 bg-white px-4 py-3 dark:border-gray-800 dark:bg-gray-950"><Button variant="secondary" className="h-12 rounded-xl px-5" onClick={() => setHist(false)}><Icon name="back" className="size-5" />Back</Button><p className="text-2xl font-semibold text-gray-900 dark:text-gray-50">Orders History</p></header><div className="flex-1 overflow-y-auto p-4">{histGrid}</div></div>) : null}
       {err && area ? <p className="mb-4 rounded-xl bg-red-50 px-4 py-3 font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">{err}</p> : null}
       <div className="grid grid-cols-2 items-start gap-4">
