@@ -30,11 +30,12 @@ const DLV: Record<string, [string, any]> = { delivered: ["Delivered", "success"]
 const dlvOf = (o: any) => o.type !== "delivery" || ["void", "declined", "draft"].includes(o.status) ? "" : o.deliveredAt || o.driverStatus === "delivered" || o.status === "closed" ? "delivered" : o.driverStatus && DLV[o.driverStatus] ? o.driverStatus : o.dispatchedAt ? "dispatched" : "preparing";
 const cutOf = (v?: string) => { const m = /^(\d{1,2}):(\d{2})/.exec(v || ""); return m ? Math.min(719, (+m[1]) * 60 + (+m[2])) : 0; };
 const isoDay = (d: Date) => new Date(+d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-// business date = the store's business day when the order was done (closed); open orders use when they were opened.
+// business date = the store's business day when the order was closed (paid) — an order opened on the 28th and closed on the 3rd belongs to the 3rd;
+// orders not closed yet (and voids, returns) use when they were opened.
 // A store's day starts at its day start (or the company's day end); a store that ended its day early starts the next one then.
 export function useBizDate() {
   const branches = useCol("branches") || [], sets = useCol("settings") || [], closes = useCol("day_closes") || [];
-  return (o: any) => { const t = o.doneAt || o.closedAt || o.createdAt, bid = o.branchId, ms = +new Date(t);
+  return (o: any) => { const t = o.status === "closed" ? o.closedAt || o.createdAt : o.createdAt, bid = o.branchId, ms = +new Date(t);
     const cut = cutOf(branches.find(b => b.id === bid)?.settings?.dayStart || (sets.find(x => x.id === "company") as any)?.dayEnd);
     let d = isoDay(new Date(ms - cut * 60000));
     for (let i = 0; i < 3 && bid; i++) { const c = closes.find(x => x.branchId === bid && String(x.businessDate).slice(0, 10) === d); if (c && +new Date(c.closedAt) <= ms) { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + 1); d = isoDay(x); } else break; }
@@ -47,15 +48,18 @@ export const invNo = (n: any) => n ? String(n).padStart(6, "0") : "";
 export const ordRef = (o: any) => o.status === "draft" && !o.no ? "Draft" : o.ref || (o.status === "refund" ? retNo(o) : o.no ? String(o.no) : o.invoiceNo ? invNo(o.invoiceNo) : "—");
 const retNo = (o: any) => "RET-" + String(o.returnNo || "…").padStart(6, "0");
 export const chkNo = (o: any) => o.invoiceNo ? invNo(o.invoiceNo) : o.status === "refund" ? retNo(o) : "—";
-const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); const e = new Date(d); e.setDate(e.getDate() + 1); return [d, e]; };
+// today's business day: it starts at the day start (e.g. 05:00), so at 1 AM it is still yesterday's
+const today = (cut = 0) => { const d = new Date(Date.now() - cut * 60000); d.setHours(0, cut, 0, 0); const e = new Date(d); e.setDate(e.getDate() + 1); return [d, e]; };
 // web ordering and the marketplace are sales channels; their orders always come from the API
 export const srcOf = (o: any) => ["online", "web", "marketplace", "api"].includes(o.channel) || /^(web|website)$/i.test(o.source || "") ? "API" : o.source && o.source.toUpperCase() !== "POS" ? o.source : "";
 export const tel = (p: string) => String(p || "").replace(/^\+961(\d{1,2})(\d{3})(\d{3})$/, "+961 $1 $2 $3");
 
 const SGRP: Record<string, string[]> = { draft: ["draft"], pending: ["pending", "review"], open: ["active"], closed: ["closed"], declined: ["declined"], voids: ["void"], returns: ["refund", "returned"] };
-function applyF(q: any, F: Record<string, string>) {
+// orders whose business date is in [a, b): a closed order by when it was closed, any other by when it was opened
+const bizIn = (q: any, a: Date, b: Date) => { const A = a.toISOString(), B = b.toISOString(); return q.or(`and(status.eq.closed,closed_at.gte.${A},closed_at.lt.${B}),and(status.neq.closed,created_at.gte.${A},created_at.lt.${B})`); };
+function applyF(q: any, F: Record<string, string>, cut = 0) {
   const cl = (v?: string) => String(v || "").trim().replace(/[,()*%\\]/g, " ").trim();
-  if (F.from) { const a = new Date(F.from + "T00:00:00"), b = new Date((F.to || F.from) + "T00:00:00"); b.setDate(b.getDate() + 1); q = q.gte("created_at", a.toISOString()).lt("created_at", b.toISOString()); }
+  if (F.from) { const a = new Date(F.from + "T00:00:00"), b = new Date((F.to || F.from) + "T00:00:00"); b.setDate(b.getDate() + 1); a.setMinutes(cut); b.setMinutes(cut); q = bizIn(q, a, b); }
   if (F.branch) q = q.in("branch_id", F.branch.split(",")); if (F.brand) q = q.in("brand_id", F.brand.split(","));
   const L = (k: string) => (F[k] ? F[k].split(",") : []);
   if (F.source) q = q.in("source", L("source")); if (F.channel) q = q.in("channel", L("channel"));
@@ -68,8 +72,8 @@ function applyF(q: any, F: Record<string, string>) {
   if (F.device) q = q.in("device_id", L("device")); if (F.status) q = q.in("status", L("status").flatMap(x => SGRP[x] || []));
   return q;
 }
-function tabQ(q: any, tab: string) {
-  if (tab === "today") { const [a, b] = today(); return q.gte("created_at", a.toISOString()).lt("created_at", b.toISOString()); }
+function tabQ(q: any, tab: string, cut = 0) {
+  if (tab === "today") { const [a, b] = today(cut); return bizIn(q, a, b); }
   if (tab === "draft") return q.eq("status", "draft"); if (tab === "pending") return q.eq("status", "pending"); if (tab === "active") return q.eq("status", "active");
   if (tab === "dispatched") return q.eq("status", "active").not("dispatched_at", "is", null);
   if (tab === "ahead") return q.not("scheduled_at", "is", null).in("status", ["draft", "pending", "active"]);
@@ -78,7 +82,8 @@ function tabQ(q: any, tab: string) {
 }
 
 export default function OrdersPage() {
-  const branches = useCol("branches") || [], brands = useCol("brands") || [], bizDate = useBizDate();
+  const branches = useCol("branches") || [], brands = useCol("brands") || [], bizDate = useBizDate(), sets = useCol("settings") || [];
+  const cut = cutOf((sets.find(x => x.id === "company") as any)?.dayEnd);   // the company's day start, for the date filter and the Today tab
   const [tab, setTab] = useState("all"), [q, setQ] = useState(""), [page, setPage] = useState(1);
   const [rows, setRows] = useState<any[]>([]), [count, setCount] = useState(0), [loading, setLoading] = useState(true), [err, setErr] = useState("");
  
@@ -98,14 +103,14 @@ export default function OrdersPage() {
       let qq: any = sb.from("orders").select(cols, { count: "exact" });
       const s = q.trim().replace(/[,()*%\\]/g, " ").trim();
       if (s) qq = /^\d+$/.test(s) ? qq.or(`no.eq.${s},invoice_no.eq.${s},phone.ilike.*${s}*,ref.ilike.*${s}`) : qq.or(`ref.ilike.*${s}*,customer_name.ilike.*${s}*,phone.ilike.*${s}*,agent.ilike.*${s}*,source.ilike.*${s}*`);
-      qq = applyF(qq, F);
-      qq = tabQ(qq, tab).order("created_at", { ascending: false }).range((page - 1) * PER, page * PER - 1);
+      qq = applyF(qq, F, cut);
+      qq = tabQ(qq, tab, cut).order("created_at", { ascending: false }).range((page - 1) * PER, page * PER - 1);
       const res = await qq; if (off) return;
       if (res.error) setErr(res.error.message); else { setRows(res.data.map(camel)); setCount(res.count || 0); }
       setLoading(false);
     }, q ? 250 : 0);
     return () => { off = true; clearTimeout(t); };
-  }, [tab, q, page, tick, F]);
+  }, [tab, q, page, tick, F, cut]);
 
   useEffect(() => {   // live: new and changed orders show up by themselves
     const ch = sb.channel("v2-orders-list").on("postgres_changes" as any, { event: "*", schema: "public", table: "orders" }, () => setTick(t => t + 1)).subscribe();
