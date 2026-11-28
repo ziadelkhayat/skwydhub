@@ -13,14 +13,14 @@ import { TD, TR } from "../ui/kit";
 import { Head, Info, None, Sec } from "./Details";
 // the item list is kept compact: short rows, small type
 const ITH = "whitespace-nowrap border-y border-gray-200 px-4 py-1 text-start text-sm font-semibold text-gray-900 sm:text-xs dark:border-gray-800 dark:text-gray-50", ITD = "px-3 py-1.5 text-sm text-gray-700 dark:text-gray-400", ITR = "border-t border-gray-200 dark:border-gray-800";
-import { CHL, chkNo, ORD_ST, ordRef, srcOf, ST_COLOR, tel, TYPE_LBL, camel } from "./Orders";
+import { CHL, chkNo, ORD_ST, ordRef, srcOf, ST_COLOR, tel, TYPE_LBL, camel, useBizDate, bizDateTxt } from "./Orders";
 
 const tm = (t?: string) => t ? fmtDate(t) + " " + new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "—";
 const q2 = (n: any) => (+n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function OrderPage() {
   const id = useSearchParams()[0].get("id") || "";
-  const branches = useCol("branches") || [], brands = useCol("brands") || [], users = useCol("users") || [];
+  const branches = useCol("branches") || [], brands = useCol("brands") || [], users = useCol("users") || [], bizDate = useBizDate();
   const [o, setO] = useState<any>(undefined), [rel, setRel] = useState<any[]>([]);
   useEffect(() => { let off = false; setO(undefined); setRel([]);
     (async () => {
@@ -43,7 +43,7 @@ export default function OrderPage() {
     <Info rows={[["Reference", o.ref || "—"], ["Check Number", chkNo(o)], ["Order Number", o.no || "—"], ["Status", ORD_ST[o.status] || o.status],
       ["Brand", brands.find(b => b.id === o.brandId)?.name || "—"], ["Store", branches.find(b => b.id === o.branchId)?.name || "—"],
       ["Sales Channel", CHL[o.channel] || o.channel || "—"], ["Order Type", (TYPE_LBL[o.type] || o.type || "—") + (o.type === "dinein" && o.table ? " · " + (/^\d+$/.test(String(o.table).trim()) ? "Table " + o.table : o.table) : "")],
-      ["Order Source", srcOf(o) || "—"], ["Business Date", fmtDate(o.createdAt)], ["Opened At", tm(o.createdAt)], ["Closed At", tm(o.doneAt || o.closedAt)],
+      ["Order Source", srcOf(o) || "—"], ["Business Date", bizDateTxt(bizDate(o))], ["Opened At", tm(o.createdAt)], ["Closed At", tm(o.doneAt || o.closedAt)],
       ["Payment Type", pay.method || "—"], ["Created By", who(o.agent)], ...(o.handledBy ? [["Handled By", who(o.handledBy)] as [string, string]] : []),
       ...(ret && o.returnReason ? [["Return Reason", o.returnReason] as [string, string]] : []), ...(o.voidReason ? [["Void Reason", o.voidReason] as [string, string]] : [])]} />
 
