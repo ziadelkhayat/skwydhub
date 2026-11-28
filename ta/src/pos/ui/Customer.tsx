@@ -35,6 +35,32 @@ export function PhoneField({ value, onChange, disabled, autoFocus }: { value: st
       <div className="min-w-0 flex-1"><F l="Customer Phone" req><FInput id="cust-phone" className="h-9" type="tel" inputMode="tel" disabled={disabled} autoFocus={autoFocus} value={n} onChange={e => local(e.target.value)} /></F></div></div>);
 }
 
+// Orders History: every past order of the customer, grouped by status, in tiles (the cart header's font sizes):
+// order type with the date and time, the sales channel with the order source, the reference (number) with the check, then the status and the total
+const HS: Record<string, [string, string]> = { active: ["Active", "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400"], pending: ["Pending", "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400"],
+  review: ["Waiting", "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400"], closed: ["Done", "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400"],
+  returned: ["Returned", "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400"], refund: ["Returned", "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400"],
+  declined: ["Declined", "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400"], void: ["Void", "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400"],
+  merged: ["Merged", "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"], draft: ["Draft", "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"] };
+const HG: [string, string[]][] = [["Active", ["active"]], ["Pending", ["pending", "review"]], ["Done", ["closed"]], ["Returned", ["returned", "refund"]], ["Declined", ["declined"]], ["Void", ["void"]], ["Merged", ["merged"]], ["Draft", ["draft"]]];
+export function HistoryGrid({ list, money, onPick, on }: { list: any[]; money: (n: number) => string; onPick?: (o: any) => void; on?: string }) {
+  const known = HG.flatMap(g => g[1]), groups: [string, any[]][] = [...HG.map(([g, sts]) => [g, list.filter(o => sts.includes(o.status))] as [string, any[]]), ["Other", list.filter(o => !known.includes(o.status))]];
+  return <div className="space-y-5">{groups.filter(g => g[1].length).map(([g, l]) => <section key={g}>
+    <h3 className="mb-2 text-base font-semibold text-gray-900 dark:text-gray-50">{g} <span className="font-normal text-gray-500">({l.length})</span></h3>
+    <div className="grid grid-cols-2 gap-3">{l.map(o => { const st = HS[o.status] || [o.status, "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"], bad = ["void", "declined", "merged"].includes(o.status), d = new Date(o.created_at || o.createdAt);
+      return <button type="button" key={o.id} disabled={!onPick} onClick={() => onPick?.(o)} className={cx("block w-full rounded-2xl border bg-white p-4 text-left shadow-xs active:bg-blue-50 dark:bg-gray-950 dark:active:bg-blue-500/10", on === o.id ? "border-blue-500" : "border-gray-200 dark:border-gray-800")}>
+        <span className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-x-4">
+          <span className="min-w-0"><span className="block truncate font-semibold text-gray-900 dark:text-gray-50">{o.type === "delivery" ? "Delivery" : o.type === "pickup" ? "Pickup" : o.type === "dinein" ? "In Store" : o.type}</span>
+            <span className="block truncate text-[13px] text-gray-500">{d.toLocaleDateString("en-GB").replace(/\//g, "-")} · {d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span></span>
+          <span className="text-right"><span className="block font-semibold text-gray-900 dark:text-gray-50">{chName(o)}</span><span className="block text-[13px] text-gray-500">{srcName(o) || "-"}</span></span>
+          <span className="text-right"><span className="block whitespace-nowrap font-semibold text-gray-900 dark:text-gray-50">{o.ref || "—"} <span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({o.status === "declined" || !o.no ? "-" : o.no})</span></span>
+            <span className="block whitespace-nowrap text-[13px] text-gray-500">Check {o.invoice_no || o.invoiceNo ? String(o.invoice_no || o.invoiceNo).padStart(6, "0") : "-"}</span></span>
+        </span>
+        <span className="mt-3 flex items-center justify-between gap-2"><span className={cx("rounded-md px-2 py-0.5 text-[13px] font-medium", st[1])}>{st[0]}</span>
+          <span className={cx("text-[17px] font-semibold tabular-nums", bad ? "text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(+o.total || 0)}</span></span>
+      </button>; })}</div></section>)}</div>;
+}
+
 export function CustomerDialog({ type, types, init, onDone, area, back, onReorder, goRef, undoRef, onType, view }: { type: OType; types: OType[]; init: Cust; onDone: (r: { type: OType; cust: Cust } | null) => void; area?: { cartW: string }; back?: string; onReorder?: (items: any[], src?: any) => void; goRef?: { current: (() => void) | null }; undoRef?: { current: (() => void) | null }; onType?: (t: OType) => void; view?: boolean }) {
   const { S, sb } = useStore();
   const [t, setT] = useState<OType>(type);   // In Store: just the customer's name and phone
@@ -80,13 +106,7 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
   const need = t === "dinein" ? !(c.phone.replace(/\D/g, "").length >= 6 && c.name.trim()) : !!custMissing(t, c, src.length > 0);
   const addrVal = newAddr ? "_new" : String(saved.findIndex(a => addrJoin(addrParts(a)) === addrJoin(c.addr)));
   const pickPast = (o: any) => { if (tBefore.current === null) tBefore.current = t; { const k = (o.type === "pickup" ? "takeaway" : o.type) as OType; if (types.includes(k)) setT(k); } onReorder?.(o.items || [], o); setHist(false); };
-  const histGrid = <div className="grid grid-cols-3 gap-3">{prev.map(o => { const bad = ["void", "declined", "merged"].includes(o.status); return <button type="button" key={o.id} disabled={!onReorder} onClick={() => pickPast(o)} className="block w-full rounded-2xl border border-gray-200 bg-white p-4 text-left shadow-xs active:bg-blue-50 dark:border-gray-800 dark:bg-gray-950 dark:active:bg-blue-500/10">
-                <span className="flex items-center gap-2 text-[15px]"><span className="min-w-0 truncate font-semibold text-gray-900 dark:text-gray-50">{o.type === "delivery" ? "Delivery" : o.type === "pickup" ? "Pickup" : o.type === "dinein" ? "In Store" : o.type} · {chName(o)}{srcName(o) ? " · " + srcName(o) : ""}</span>
-                  {bad ? <span className="rounded-md bg-red-50 px-1.5 text-[13px] font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">{o.status === "void" ? "Void" : o.status === "merged" ? "Merged" : "Declined"}</span> : null}</span>
-                <span className="block truncate text-[14px] text-gray-600 dark:text-gray-400">{o.ref || "—"} ({o.status === "declined" || !o.no ? "-" : o.no}) · Check {o.invoice_no ? String(o.invoice_no).padStart(6, "0") : "-"}</span>
-                <span className="block truncate text-[14px] text-gray-500">{new Date(o.created_at).toLocaleDateString("en-GB").replace(/\//g, "-")} · {new Date(o.created_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>
-                <span className={cx("mt-1 block text-lg font-semibold tabular-nums", bad ? "text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(S, +o.total || 0)}</span>
-              </button>; })}</div>;
+  const histGrid = <HistoryGrid list={prev} money={n => money(S, n)} onPick={onReorder ? pickPast : undefined} />;
   const body = (
     <>
       {/* Orders History: every past order in tiles, full screen over the menu (the cart stays in view), with Back */}
