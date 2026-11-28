@@ -323,19 +323,28 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
       </div>
       {dlg === "cust" && <Panel area={CC_AREA} cartOpen icon="user" title="Customer Details" onClose={() => setDlg("")} action={<Main onClick={() => setDlg("")}>Save</Main>}>
         <div className="grid grid-cols-2 gap-4">
-              {/* the order: type, source, brand and store */}
+              {/* the order and who it is for: source, brand, store, the customer's phone and name, the delivery address */}
               <Card className="space-y-3 p-4">
               <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">Order</h3>
               <F l="Order Source" req><SelectNative className={SEL} disabled={ro || (!!o && !["callcenter", "pos"].includes(o.channel))} value={source} onChange={e => setSource(e.target.value)}><option value="">Choose…</option>{D.sources.map(x => <option key={x}>{x}</option>)}</SelectNative></F>
               {D.brands.length > 0 && <F l="Brand" req><SelectNative className={SEL} disabled={locked} value={brand} onChange={e => { setBrand(e.target.value); setBranch(""); setCat(""); }}><option value="">Choose…</option>{D.brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>}
               <F l="Store" req><SelectNative className={SEL} disabled={locked} value={branch} onChange={e => { setBranch(e.target.value); setCat(""); }}><option value="">Choose…</option>{D.branches.map(b => <option key={b.id} value={b.id}>{b.name}{brOpenNow(b) ? "" : " · closed now"}</option>)}</SelectNative></F>
-              </Card>
-              {/* the customer: phone, name, their history, the delivery address */}
-              <Card className="space-y-3 p-4">
-              <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">Customer</h3>
               {/* the POS phone field: the country code (with the country) in its own dropdown, the number beside it */}
               <PhoneField value={num ? cc + num : ""} onChange={v => { const x = splitPhone(v); setCc(x.cc); setNum(x.n); }} disabled={locked} autoFocus={!o} />
               <F l="Customer Name" req><Input className="h-9" disabled={locked} value={name} onChange={e => setName(e.target.value)} /></F>
+              {type === "delivery" && <div className="space-y-3 rounded-md border border-gray-200 p-3 dark:border-gray-800">
+                <b className="block text-sm font-medium text-gray-900 dark:text-gray-50">Delivery Address</b>
+                {!!(cust?.addresses || []).length && !(locked && o?.address) && <F l="Saved addresses"><SelectNative className={SEL} value={addrIx ?? ""} onChange={e => { const i = e.target.value === "" ? null : +e.target.value; setAddrIx(i); setAddr(i == null ? addrSplit("") : addrSplit(cust.addresses[i].address)); }}>
+                  <option value="">New address…</option>{cust.addresses.map((a: any, i: number) => { const x = addrSplit(a.address); return <option key={i} value={i}>{(x.label || "Address " + (i + 1)) + (x.street ? " · " + x.street : "")}</option>; })}</SelectNative>
+                  {addrIx != null && !ro && <Button type="button" onClick={() => delAddr(addrIx)} variant="link" className="mt-1.5 gap-1 text-xs font-medium text-red-600 dark:text-red-500"><TrashBinIcon className="size-3.5" />Delete this saved address</Button>}</F>}
+                {([["label", "Address type (Home, Work…)"], ["street", "Area / street *"], ["building", "Building name / no. *"], ["floor", "Floor / Apartment no. *"], ["door", "Door details / Name on intercom"], ["extra", "Instructions"]] as const).map(([k, ph]) =>
+                  <Input key={k} className="h-10" disabled={ro || (locked && !!o?.address)} placeholder={ph} value={addr[k]} onChange={e => { setAddr({ ...addr, [k]: e.target.value }); setAddrIx(null); }} />)}
+                {D.zc && <p className="text-xs text-gray-500">Delivery charge: {D.zc.name} ({money(+D.zc.value || 0)})</p>}
+              </div>}
+              </Card>
+              {/* what we know about the customer: their card and past orders */}
+              <Card className="space-y-3 p-4">
+              <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">Customer</h3>
               {/* what we know about the customer, as on the POS: returning / blacklisted, their notes and tags, orders, spent, average, last order, what they usually order */}
               {cust && (() => { const done = past.filter(x => x.status === "closed"), sp = done.reduce((a, x) => a + (+x.total || 0), 0), cnt: Record<string, number> = {}, black = !!cust.blacklisted;
                 done.forEach(x => (x.items || []).forEach((i: any) => { cnt[i.name] = (cnt[i.name] || 0) + (+i.qty || 1); }));
@@ -361,15 +370,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                     <span className="block truncate text-gray-400">{(r.items || []).map((i: any) => (i.qty > 1 ? i.qty + "× " : "") + i.name).join(", ")}</span></div>
                   {!o && <Button type="button" onClick={() => reorderPast(r)} variant="secondary" size="xs" className="shrink-0">Reorder</Button>}
                 </div>)}</div></div>}
-              {type === "delivery" && <div className="space-y-3 rounded-md border border-gray-200 p-3 dark:border-gray-800">
-                <b className="block text-sm font-medium text-gray-900 dark:text-gray-50">Delivery Address</b>
-                {!!(cust?.addresses || []).length && !(locked && o?.address) && <F l="Saved addresses"><SelectNative className={SEL} value={addrIx ?? ""} onChange={e => { const i = e.target.value === "" ? null : +e.target.value; setAddrIx(i); setAddr(i == null ? addrSplit("") : addrSplit(cust.addresses[i].address)); }}>
-                  <option value="">New address…</option>{cust.addresses.map((a: any, i: number) => { const x = addrSplit(a.address); return <option key={i} value={i}>{(x.label || "Address " + (i + 1)) + (x.street ? " · " + x.street : "")}</option>; })}</SelectNative>
-                  {addrIx != null && !ro && <Button type="button" onClick={() => delAddr(addrIx)} variant="link" className="mt-1.5 gap-1 text-xs font-medium text-red-600 dark:text-red-500"><TrashBinIcon className="size-3.5" />Delete this saved address</Button>}</F>}
-                {([["label", "Address type (Home, Work…)"], ["street", "Area / street *"], ["building", "Building name / no. *"], ["floor", "Floor / Apartment no. *"], ["door", "Door details / Name on intercom"], ["extra", "Instructions"]] as const).map(([k, ph]) =>
-                  <Input key={k} className="h-10" disabled={ro || (locked && !!o?.address)} placeholder={ph} value={addr[k]} onChange={e => { setAddr({ ...addr, [k]: e.target.value }); setAddrIx(null); }} />)}
-                {D.zc && <p className="text-xs text-gray-500">Delivery charge: {D.zc.name} ({money(+D.zc.value || 0)})</p>}
-              </div>}
+              {!cust && <p className="text-sm text-gray-500">Type the customer's phone to see their orders and details.</p>}
               </Card>
         </div></Panel>}
         {line != null && cart[line] && <LineDlg it={cart[line]} onClose={() => setLine(null)} onSave={x => { setCart(c => c.map((y, j) => j === line ? reDisc(x) : y)); setLine(null); }} />}
