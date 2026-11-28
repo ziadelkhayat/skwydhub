@@ -98,6 +98,8 @@ const toD = (s: string) => new Date(s + "T12:00:00");
 // a full screen, or the menu's place on the register when area is given
 const Box = ({ area, children }: { area?: { cartW: string }; children: ReactNode }) => area ? <div className="fixed inset-y-0 right-0 z-20 flex flex-col bg-gray-50 portal:bg-[var(--portal-canvas)] dark:bg-gray-950 dark:portal:bg-gray-950" style={{ left: area.cartW }}>{children}</div> : <Full>{children}</Full>;
 // area: opens in the menu's place on the register (the cart stays on the left), with a Back button
+// the table, and "(Merged)" when another table's order was merged into it
+const tblOf = (y: Row, l: Row[] = []) => { const p = String(y.table || "").split("+").map(s => s.trim()).filter(Boolean); return "Table " + (p[0] || y.table) + (p.length > 1 || l.some(z => z.mergedInto === y.id) ? " (Merged)" : ""); };
 export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void; area?: { cartW: string } }) {
   const { S: liveS } = useStore(), x: Ctx = { ...x0, S: liveS };
   const mineAll = x.S.orders.filter(o => o.branchId === x.device.branchId && !o.deleted), todayD = bizDate(x);
@@ -142,7 +144,7 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
               <td className={td}><span className={top}>{y.ref || "—"}</span><span className={sub}>{"Check " + (y.invoiceNo ? String(y.invoiceNo).padStart(6, "0") : "-")}</span></td>
               <td className={td}><span className={top}>{TYPE[y.type] || y.type}<span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300"> ({y.status === "declined" || !y.no ? "-" : y.no})</span></span><span className={sub}>{tm(y.createdAt)}</span></td>
               <td className={td}><span className={top}>{chName(y)}</span><span className={sub}>{srcName(y) || "—"}</span></td>
-              <td className={cx(td, "max-w-[180px]")}><span className={top}>{y.customerName || (y.table ? "Table " + y.table : "—")}</span><span className={sub}>{y.phone || "—"}</span></td>
+              <td className={cx(td, "max-w-[180px]")}><span className={top}>{y.customerName || (y.table ? tblOf(y, pool) : "—")}</span><span className={sub}>{y.phone || "—"}</span></td>
               <td className={cx(td, "text-right")}><span className="inline-flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-50"><span className={cx("size-2.5 rounded-full", DOT[st.tone])} />{st.label}</span><span className="block text-[14px] font-medium tabular-nums text-gray-700 dark:text-gray-300">{money(x.S, y.total)}</span></td>
             </tr>; })}</tbody></table>
           : <p className="py-10 text-center text-gray-500">{loading ? "Loading orders…" : !all.length ? "No orders for these dates." : "No orders here."}</p>}
