@@ -42,9 +42,11 @@ const HS: Record<string, [string, string]> = { active: ["Active", "bg-blue-50 te
   returned: ["Returned", "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400"], refund: ["Returned", "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400"],
   declined: ["Declined", "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400"], void: ["Void", "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400"],
   merged: ["Merged", "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"], draft: ["Draft", "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"] };
-const HG: [string, string[]][] = [["Active", ["active"]], ["Pending", ["pending", "review"]], ["Done", ["closed"]], ["Returned", ["returned", "refund"]], ["Declined", ["declined"]], ["Void", ["void"]], ["Merged", ["merged"]], ["Draft", ["draft"]]];
+// only finished orders, in this order: Done, Void, Returned, Declined (active, pending, merged and drafts are left out)
+const HG: [string, string[]][] = [["Done", ["closed"]], ["Void", ["void"]], ["Returned", ["returned", "refund"]], ["Declined", ["declined"]]];
+export const histOf = (l: any[]) => l.filter(o => HG.some(g => g[1].includes(o.status)));
 export function HistoryGrid({ list, money, onPick, on, top }: { list: any[]; money: (n: number) => string; onPick?: (o: any) => void; on?: string; top?: (o: any) => [string, string] }) {   // top: the store and the brand (the Call Center): the order type moves above, the store is the large line with the brand beside it
-  const known = HG.flatMap(g => g[1]), groups: [string, any[]][] = [...HG.map(([g, sts]) => [g, list.filter(o => sts.includes(o.status))] as [string, any[]]), ["Other", list.filter(o => !known.includes(o.status))]];
+  const groups: [string, any[]][] = HG.map(([g, sts]) => [g, list.filter(o => sts.includes(o.status))]);
   return <div className="space-y-5">{groups.filter(g => g[1].length).map(([g, l]) => <section key={g}>
     <h3 className="mb-2 text-base font-semibold text-gray-900 dark:text-gray-50">{g} <span className="font-normal text-gray-500">({l.length})</span></h3>
     <div className="grid grid-cols-2 gap-3">{l.map(o => { const st = HS[o.status] || [o.status, "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"], bad = ["void", "declined", "merged"].includes(o.status), d = new Date(o.created_at || o.createdAt), tp = o.type === "delivery" ? "Delivery" : o.type === "pickup" ? "Pickup" : o.type === "dinein" ? "In Store" : o.type;
@@ -136,7 +138,7 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
             {!who.isNew ? <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-white/70 px-3 py-2.5 text-[15px] dark:bg-gray-950/50"><span className="text-gray-600 dark:text-gray-400">Loyalty</span><span className="text-right font-semibold text-gray-900 dark:text-gray-50">{(!loy || !loy.found ? "—" : !loy.on ? "Off" : "Active · " + (+loy.points || 0) + (loy.method === "punches" ? " punches" : " points") + (+loy.pending > 0 ? " (+" + (+loy.pending) + " pending)" : "") + ((loy.rewards || []).length ? " · " + loy.rewards.length + ((loy.rewards || []).length === 1 ? " reward" : " rewards") : ""))}</span></div> : null}
           </div> : null}
           {/* every past order of this customer: a button opens Orders History (tiles); a tap shows the order in the cart */}
-          {prev.length && who && !who.isNew ? <Button variant="secondary" className="h-12 w-full justify-between rounded-xl px-4 text-[16px]" onClick={() => setHist(true)}><span className="flex items-center gap-2"><Icon name="list" className="size-5" />Orders History</span><span className="text-gray-500">{prev.length}</span></Button> : null}
+          {histOf(prev).length > 0 && who && !who.isNew ? <Button variant="secondary" className="h-12 w-full justify-between rounded-xl px-4 text-[16px]" onClick={() => setHist(true)}><span className="flex items-center gap-2"><Icon name="list" className="size-5" />Orders History</span><span className="text-gray-500">{histOf(prev).length}</span></Button> : null}
         </Card>
         {del ? <Card className="col-span-2 space-y-3 p-4">
           <H>Delivery Address</H>
