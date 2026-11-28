@@ -106,7 +106,6 @@ export function DiscWin({ sym, cur, sub, init, initSet, sets = [], saveOf, offOf
               <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400"><Icon name="gift" className="size-6" /></span>
               <span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-semibold text-gray-900 dark:text-gray-50">On The House</span><span className="block truncate text-sm text-gray-500">Every item for free</span></span>
               <span className="shrink-0 text-[17px] font-semibold tabular-nums text-gray-700 dark:text-gray-300">100%</span></button> : null}
-            {!sets.length && !house ? <p className="px-1 py-4 text-gray-500">No saved discounts yet. Add them in the back office under Manage → Discounts.</p> : null}
             {/* the saved discounts, one under the other: % or $ icon, the name, the value */}
             {sets.map(x => { const why = offOf ? offOf(x) : "", on = sel?.id === x.id, isP = x.type !== "fixed";
               return <button type="button" key={x.id} disabled={!!why} onClick={() => { setSel(on ? null : x); setV(""); }}
