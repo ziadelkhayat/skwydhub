@@ -59,7 +59,7 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
       const { data: os } = await sb.from("orders").select("id,ref,no,invoice_no,channel,source,total,status,created_at,items,type").in("phone", phoneVariants(ph)).order("created_at", { ascending: false }).limit(200); if (off) return;
       const done = (os || []).filter((o: any) => o.status === "closed"), cnt: Record<string, number> = {};
       done.forEach((o: any) => (o.items || []).forEach((i: any) => { cnt[i.name] = (cnt[i.name] || 0) + (+i.qty || 1); }));
-      setIns({ n: done.length, spent: done.reduce((a: number, o: any) => a + (+o.total || 0), 0), last: (os || [])[0]?.created_at || "", fav: Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k), voids: (os || []).filter((o: any) => ["void", "declined"].includes(o.status)).length }); setPrev((os || []).slice(0, 10));
+      setIns({ n: done.length, spent: done.reduce((a: number, o: any) => a + (+o.total || 0), 0), last: (os || [])[0]?.created_at || "", fav: Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k), voids: (os || []).filter((o: any) => ["void", "declined"].includes(o.status)).length }); setPrev(os || []);   // every past order, any type or status
       filled.current = d.name || ""; setC(o => ({ ...o, name: d.name || o.name,   // a saved customer: their saved name replaces what was typed
         addr: addrJoin(o.addr) || !sv.length ? o.addr : addrParts(sv[0]) }));
     }, 400); return () => { off = true; clearTimeout(tm); }; }, [c.phone, sb]);
@@ -136,12 +136,12 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
               {ins.voids ? <p className="text-red-700 dark:text-red-400">{ins.voids} void or declined {ins.voids === 1 ? "order" : "orders"}</p> : null}</div> : null}
           </div> : null}
           {prev.length && who && !who.isNew ? <div>
-            <h3 className="mb-2 text-lg font-semibold text-gray-900 dark:text-gray-50">Previous orders</h3>
-            <div className="max-h-[300px] space-y-2 overflow-y-auto">
-              {prev.map(o => { const bad = ["void", "declined"].includes(o.status);
+            <h3 className="mb-2 text-lg font-semibold text-gray-900 dark:text-gray-50">Previous orders <span className="font-normal text-gray-500">({prev.length})</span></h3>
+            <div className="max-h-[420px] space-y-2 overflow-y-auto">
+              {prev.map(o => { const bad = ["void", "declined", "merged"].includes(o.status);
                 return <button type="button" key={o.id} disabled={!onReorder} onClick={() => { if (tBefore.current === null) tBefore.current = t; { const k = (o.type === "pickup" ? "takeaway" : o.type) as OType; if (types.includes(k)) setT(k); } onReorder?.(o.items || [], o); }} className="block w-full rounded-xl border border-gray-200 px-4 py-2.5 text-left active:bg-blue-50 dark:border-gray-800 dark:active:bg-blue-500/10">
                   <div className="flex items-center gap-2 text-[15px]"><span className="min-w-0 truncate font-semibold text-gray-900 dark:text-gray-50">{o.type === "delivery" ? "Delivery" : o.type === "pickup" ? "Pickup" : o.type === "dinein" ? "In Store" : o.type} · {chName(o)}{srcName(o) ? " · " + srcName(o) : ""}</span>
-                    {bad ? <span className="rounded-md bg-red-50 px-1.5 text-[13px] font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">{o.status === "void" ? "Void" : "Declined"}</span> : null}<span className="ms-auto shrink-0 font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(S, +o.total || 0)}</span></div>
+                    {bad ? <span className="rounded-md bg-red-50 px-1.5 text-[13px] font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">{o.status === "void" ? "Void" : o.status === "merged" ? "Merged" : "Declined"}</span> : null}<span className="ms-auto shrink-0 font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(S, +o.total || 0)}</span></div>
                   <p className="truncate text-[14px] text-gray-600 dark:text-gray-400">{o.ref || "—"} ({o.status === "declined" || !o.no ? "-" : o.no}) · Check {o.invoice_no ? String(o.invoice_no).padStart(6, "0") : "-"}</p>
                   <p className="truncate text-[14px] text-gray-500">{new Date(o.created_at).toLocaleDateString("en-GB").replace(/\//g, "-")} · {new Date(o.created_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</p>
                 </button>; })}
