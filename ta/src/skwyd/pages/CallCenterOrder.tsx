@@ -399,8 +399,16 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
         <HistoryGrid list={past} money={money} onPick={r => setPrevO(r)} on={prevO?.id} top={r => [s!.branches.find(b => b.id === r.branch_id)?.name || "", s!.brands.find(b => b.id === r.brand_id)?.name || ""]} /></Panel>}
         {line != null && cart[line] && <LineDlg it={cart[line]} onClose={() => setLine(null)} onSave={x => { setCart(c => c.map((y, j) => j === line ? reDisc(x) : y)); setLine(null); }} />}
         {/* the POS windows over the menu (the cart stays in view): Discount, Charges, Notes */}
-        {dlg === "disc" && <DiscWin sym={String(coSet().currencySymbol || "").trim() || "$"} cur={money} sub={calc.gross} init={disc ? { type: discType === "amt" ? "amt" : "pct", value: disc } : null} area={CC_AREA}
-          onDone={d => { if (d !== undefined) { setDiscType(d ? d.type : discType); setDisc(d ? d.value : 0); } setDlg(""); }} />}
+        {dlg === "disc" && (() => {
+          // the saved discounts for this store and order type that apply to the whole order (ones limited to some items are left out here)
+          const sets = ((((s.settings.find(x => x.id === "discounts") || {}) as any).list || []) as any[]).filter(d => !d.deleted && (!(d.branchIds || []).length || d.branchIds.includes(branch)) && (!(d.orderTypes || []).length || d.orderTypes.includes(type))
+            && !(d.productIds || []).length && !(d.categoryIds || []).length && !(d.productTags || []).length);
+          const offOf = (d: any) => d.minOrder != null && calc.gross < +d.minOrder ? "Minimum order " + money(+d.minOrder) : "";
+          const saveOf = (d: any, t: "pct" | "amt", v: number) => { if (!(v > 0)) return 0; if (!d) return t === "pct" ? calc.gross * Math.min(100, v) / 100 : Math.min(calc.gross, v);
+            let a = d.type === "fixed" ? Math.min(v, calc.gross) : calc.gross * Math.min(100, v) / 100; if (d.type !== "fixed" && d.maxDiscount != null) a = Math.min(a, +d.maxDiscount); return +a.toFixed(2); };
+          return <DiscWin sym={String(coSet().currencySymbol || "").trim() || "$"} cur={money} sub={calc.gross} sets={sets} saveOf={saveOf} offOf={offOf} init={disc ? { type: discType === "amt" ? "amt" : "pct", value: disc } : null} area={CC_AREA}
+            onDone={d => { if (d !== undefined) { if (d?.set && d.type === "pct" && d.set.maxDiscount != null && saveOf(d.set, "pct", d.value) < calc.gross * d.value / 100) { setDiscType("amt"); setDisc(saveOf(d.set, "pct", d.value)); }   // a capped % is kept as its amount
+              else { setDiscType(d ? d.type : discType); setDisc(d ? d.value : 0); } } setDlg(""); }} />; })()}
         {dlg === "chg" && <ChargesWin list={D.chList} cur={money} picked={picked.map(c => c.id)} open={open} area={CC_AREA}
           onDone={v => { if (v) { setChg(new Set(v.picked)); setOpen(v.open); } setDlg(""); }} />}
         {dlg === "tags" && (() => { const td: any = s.settings.find(x => x.id === "tags") || {}, l = (td.list || []).filter((t: any) => t.type === "order" && !t.deleted), cur = tags ?? (o ? ((td.on || {}).order || {})[o.id] || [] : []);
