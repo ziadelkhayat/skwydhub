@@ -1,9 +1,7 @@
 import { askYes } from "../ui/confirm";
-import { Label } from "@/components/tremor/Label";
 import { Card } from "@/components/tremor/Card";
 import { SegTabs } from "../ui/SegTabs";
 import { ChoiceButton } from "../ui/Choice";
-import { Checkbox } from "@/components/ui/checkbox";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Call Center order screen: customer (phone lookup, name, saved addresses), order type, source, brand and store, the call center menu
 // with its prices, modifiers (the shared modifier picker modpick.js, same as the portal and POS), cart, discount, charges, notes and totals
@@ -26,7 +24,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { Icon as PIcon } from "@/pos/ui/Icon";
 import { Main, Panel } from "@/pos/ui/Touch";
-import { TagsPop } from "@/pos/ui/Pops";
+import { ChargesWin, DiscWin, NotesPop, TagsPop } from "@/pos/ui/Pops";
 import { HistoryGrid, histOf, PhoneField, splitPhone } from "@/pos/ui/Customer";
 import { useNavigate, useSearchParams } from "react-router";
 import { live, useS } from "../crud/CrudPage";
@@ -400,15 +398,14 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
       {hist && <Panel area={CC_AREA} cartOpen back="Back" icon="list" title="Orders History" onClose={() => setHist(false)}>
         <HistoryGrid list={past} money={money} onPick={r => setPrevO(r)} on={prevO?.id} top={r => [s!.branches.find(b => b.id === r.branch_id)?.name || "", s!.brands.find(b => b.id === r.brand_id)?.name || ""]} /></Panel>}
         {line != null && cart[line] && <LineDlg it={cart[line]} onClose={() => setLine(null)} onSave={x => { setCart(c => c.map((y, j) => j === line ? reDisc(x) : y)); setLine(null); }} />}
-        {dlg === "disc" && <Small title="Discount" onClose={() => setDlg("")}>
-          <div className="flex gap-2">{[["pct", "Percentage"], ["amt", "Amount"]].map(([k, t]) => <ChoiceButton on={discType === k} key={k} onClick={() => setDiscType(k)} className="h-10 flex-1">{t}</ChoiceButton>)}</div>
-          <F l={discType === "pct" ? "Discount (%)" : "Discount Amount"}><Input className="h-9" type="number" min="0" max={discType === "pct" ? 100 : undefined} step="any" value={disc || ""} onChange={e => setDisc(Math.max(0, Math.min(discType === "pct" ? 100 : 1e9, +e.target.value || 0)))} /></F></Small>}
-        {dlg === "chg" && <Small title="Charges" onClose={() => setDlg("")}>{!D.chList.length ? <p className="text-sm text-gray-500">No charges apply to this order type and store.</p> : D.chList.map(c => { const on = picked.some(x => x.id === c.id); return (
-          <div key={c.id} className="flex items-center gap-3"><Label className="flex flex-1 cursor-pointer items-center gap-3 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={on} onCheckedChange={(chk: boolean) => { const n = new Set(picked.map(x => x.id)); if (chk) n.add(c.id); else n.delete(c.id); setChg(n); }} />{c.name}</Label>
-            {c.type === "open" ? <Input className="h-9 w-28" type="number" min="0" step="any" value={open[c.id] ?? c.value ?? ""} onChange={e => setOpen({ ...open, [c.id]: +e.target.value || 0 })} /> : <span className="text-sm text-gray-500">{c.type === "percent" ? (+c.value || 0) + "%" : money(+c.value || 0)}</span>}</div>); })}</Small>}
+        {/* the POS windows over the menu (the cart stays in view): Discount, Charges, Notes */}
+        {dlg === "disc" && <DiscWin sym={String(coSet().currencySymbol || "").trim() || "$"} cur={money} sub={calc.gross} init={disc ? { type: discType === "amt" ? "amt" : "pct", value: disc } : null} area={CC_AREA}
+          onDone={d => { if (d !== undefined) { setDiscType(d ? d.type : discType); setDisc(d ? d.value : 0); } setDlg(""); }} />}
+        {dlg === "chg" && <ChargesWin list={D.chList} cur={money} picked={picked.map(c => c.id)} open={open} area={CC_AREA}
+          onDone={v => { if (v) { setChg(new Set(v.picked)); setOpen(v.open); } setDlg(""); }} />}
         {dlg === "tags" && (() => { const td: any = s.settings.find(x => x.id === "tags") || {}, l = (td.list || []).filter((t: any) => t.type === "order" && !t.deleted), cur = tags ?? (o ? ((td.on || {}).order || {})[o.id] || [] : []);
           void l; return <TagsPop S={{ settings: s.settings } as any} init={cur} area={CC_AREA} onDone={ids => { if (ids) setTags(ids); setDlg(""); }} />; })()}   {/* the POS tags window */}
-        {dlg === "notes" && <Small title="Notes" onClose={() => setDlg("")}><F l="Kitchen Notes"><Textarea rows={3} value={notes} onChange={e => setNotes(e.target.value)} /></F><F l="Receipt Notes"><Textarea rows={3} value={rnotes} onChange={e => setRNotes(e.target.value)} /></F></Small>}
+        {dlg === "notes" && <NotesPop keys={false} init={{ kitchen: notes, receipt: rnotes }} area={CC_AREA} onDone={v => { if (v) { setNotes(v.kitchen); setRNotes(v.receipt); } setDlg(""); }} />}
         {/* voiding an accepted order: sent to the store, which approves it on the POS (the order stays as it is until then) */}
         {dlg === "void" && <ReasonDlg title="Void order: reason" reasons={reasons} onClose={() => setDlg("")} onGo={async why => { setDlg(""); setBusy(true); const now = new Date().toISOString(), sa = (s.settings.find(x => x.id === "app") as any)?.stockAction;
           try { await put("orders", o.id, { editRequest: { id: newId("er"), status: "pending", at: now, by, data: { status: "void", voidReason: why, voidedAt: now, voidedBy: by, ...(sa ? { stockAction: sa } : {}) }, summary: { voidAll: true, reason: why } } });
