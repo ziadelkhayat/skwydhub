@@ -58,12 +58,12 @@ function Tile({ o, onOpen, onDriver, onDispatch }: { o: Row; onOpen: () => void;
   const who = ["pos", "callcenter"].includes(o.channel || "pos") && o.agent ? String(o.agent).replace(/\s*\(auto\)\s*$/i, "") : "";
   return <Card className="space-y-2.5 rounded-2xl p-4">
     <button type="button" onClick={onOpen} className="block w-full space-y-2 text-left" aria-label={"Order " + (o.ref || ordRef(o))}>
-      <div className="flex items-center gap-2"><span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{o.ref || ordRef(o)}</span><Badge variant={st.tone}>{st.label}</Badge></div>
+      <div className="flex items-center gap-2"><span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{o.ref || ordRef(o)}<span className="ms-1 text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({o.status === "declined" || !o.no ? "-" : o.no})</span></span><Badge variant={st.tone}>{st.label}</Badge></div>
       <Ln ic={TYPE_IC[o.type] || "bag"} l="Order type" v={TYPE[o.type] || o.type} />
       <Ln ic="user" l="Customer" v={o.customerName || "Guest"} sub={o.phone || undefined} />
+      <Ln ic="clock" l="Created" v={tm(o.createdAt)} sub={mod} />
       <Ln ic="device" l="Sales channel" v={ch} sub={src && src.toLowerCase() !== ch.toLowerCase() ? src : undefined} />
       {who ? <Ln ic="headset" l="Created by" v={who} /> : null}
-      <Ln ic="clock" l="Created" v={tm(o.createdAt)} sub={mod} />
     </button>
     {/* a delivery being prepared: pick its driver, then dispatch it */}
     {onDriver ? <div className="space-y-2 pt-1"><Button variant="secondary" className="h-14 w-full truncate rounded-[14px] text-[16px]" onClick={onDriver}>{o.driverName ? "Driver: " + o.driverName : "Assign Driver"}</Button><Button className="h-14 w-full rounded-[14px] text-[16px]" onClick={onDispatch}>Dispatch</Button></div> : null}
