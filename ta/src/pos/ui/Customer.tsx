@@ -1,11 +1,14 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
-// Pickup and delivery: the customer (looked up by phone), the order source, and the delivery address (saved ones or a new one). From Tremor.
+// Customer Details: laid out like the Call Center — an Order box (source, type, brand, store) and a Customer box (phone, name, what we know, past orders, delivery address).
 import { Button } from "@/components/tremor/Button";
 import { Input } from "@/components/tremor/Input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { cx } from "@/components/tremor/utils";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/tremor/Select";
-import { useEffect, useId, useRef, useState } from "react";
+import { Card } from "@/components/tremor/Card";
+import { SelectNative } from "@/components/tremor/SelectNative";
+import { Input as FInput } from "@/components/ui/input";
+import { F, SEL } from "@/skwyd/ui/kit";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { addrJoin, addrParts, custMissing, money, normPhone, phoneVariants, posSources, type Addr, type Cust, type OType } from "../lib/pos";
 import { useStore } from "../lib/store";
 import { Icon } from "./Icon";
@@ -14,8 +17,10 @@ import { Sheet } from "./Pickers";
 import { Main, Panel } from "./Touch";
 
 const Field = ({ label, value, onChange, tel }: { label: string; value: string; onChange: (v: string) => void; tel?: boolean }) => { const id = useId();
-  // the label is the placeholder inside the field
+  // the label is the placeholder inside the field (the delivery address lines)
   return <Input id={id} aria-label={label} placeholder={label} value={value} onChange={e => onChange(e.target.value)} type={tel ? "tel" : "text"} />; };
+const H = ({ children }: { children: ReactNode }) => <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">{children}</h3>;
+const TYPE_NAME: Record<string, string> = { dinein: "In Store", takeaway: "Pickup", delivery: "Delivery" };
 
 const fmtD = (t: string) => { const d = new Date(t); return `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`; };
 // country codes for the phone (Lebanon first); the phone is saved with its code, e.g. +96171123456
@@ -25,19 +30,14 @@ function PhoneField({ value, onChange }: { value: string; onChange: (v: string) 
   const [cc, setCc] = useState(splitPhone(value).cc), n = splitPhone(value).n;
   const local = (v: string) => { const d = v.replace(/[^\d+]/g, ""); if (d.startsWith("+")) return onChange(d); onChange(d ? cc + d.replace(/^0+/, "") : ""); };
   return (
-    <div>
-      <div className="flex gap-2">
-        <Select value={cc} onValueChange={k => { setCc(k); if (n) onChange(k + n.replace(/^0+/, "")); }}>
-          <SelectTrigger className="w-48 shrink-0 !text-[17px]" aria-label="Country code"><SelectValue /></SelectTrigger>
-          <SelectContent>{CC.map(([k, name]) => <SelectItem key={k} value={k}>{k} {name}</SelectItem>)}</SelectContent>
-        </Select>
-        <Input id="cust-phone" type="tel" value={n} onChange={e => local(e.target.value)} placeholder="Phone number *" aria-label="Phone number" className="flex-1" />
-      </div>
-    </div>);
+    <F l="Customer Phone" req><div className="flex gap-2">
+      <SelectNative aria-label="Country code" className={cx(SEL, "w-24 shrink-0")} value={cc} onChange={e => { const k = e.target.value; setCc(k); if (n) onChange(k + n.replace(/^0+/, "")); }}>{CC.map(([k, name]) => <option key={k} value={k} title={name}>{k}</option>)}</SelectNative>
+      <FInput id="cust-phone" className="h-9 flex-1" type="tel" inputMode="tel" value={n} onChange={e => local(e.target.value)} aria-label="Phone number" /></div></F>);
 }
 
 export function CustomerDialog({ type, types, init, onDone, area, back, onReorder, goRef, undoRef, onType, view }: { type: OType; types: OType[]; init: Cust; onDone: (r: { type: OType; cust: Cust } | null) => void; area?: { cartW: string }; back?: string; onReorder?: (items: any[]) => void; goRef?: { current: (() => void) | null }; undoRef?: { current: (() => void) | null }; onType?: (t: OType) => void; view?: boolean }) {
-  const { S, sb } = useStore();
+  const { S, sb, branch } = useStore();
+  const brand = branch && S.brands.find((b: any) => b.id === branch.brandId);
   const [t, setT] = useState<OType>(type);   // In Store: just the customer's name and phone
   const [c, setC] = useState<Cust>(init), [saved, setSaved] = useState<string[]>([]), [who, setWho] = useState<null | { name: string; notes: string; black: boolean; isNew?: boolean }>(null), [err, setErr] = useState("");
   const [newAddr, setNewAddr] = useState(false), [custId, setCustId] = useState(""), [raw, setRaw] = useState<any[]>([]), [editIdx, setEditIdx] = useState(-1), [sureDel, setSureDel] = useState(-1), [addrOpen, setAddrOpen] = useState(false), [ins, setIns] = useState<null | { n: number; spent: number; last: string; fav: string[]; voids: number }>(null), [prev, setPrev] = useState<any[]>([]);
@@ -81,17 +81,47 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
   const body = (
     <>
       {err && area ? <p className="mb-4 rounded-xl bg-red-50 px-4 py-3 font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">{err}</p> : null}
-      <div className={del || area ? "grid grid-cols-2 gap-6" : ""}>
-        <div className="space-y-3">
-          {src.length > 0 && t !== "dinein" && <div>
-            <Select value={c.source || ""} onValueChange={s => set("source", s)}><SelectTrigger><SelectValue placeholder="Order source *" /></SelectTrigger>
-              <SelectContent>{src.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div>}
+      <div className="grid grid-cols-2 items-start gap-4">
+        {/* the order: source, type, brand and store (the store is this device's) */}
+        <Card className="space-y-3 p-4">
+          <H>Order</H>
+          {src.length > 0 && t !== "dinein" && <F l="Order Source" req><SelectNative className={SEL} value={c.source || ""} onChange={e => set("source", e.target.value)}><option value="">Choose…</option>{src.map(x => <option key={x} value={x}>{x}</option>)}</SelectNative></F>}
+          <F l="Order Type"><FInput className="h-9" disabled value={TYPE_NAME[t] || t} /></F>
+          {brand ? <F l="Brand"><FInput className="h-9" disabled value={brand.name || ""} /></F> : null}
+          {branch ? <F l="Store"><FInput className="h-9" disabled value={branch.name || ""} /></F> : null}
+        </Card>
+        {/* the customer: phone, name, what we know about them, their past orders, the delivery address */}
+        <Card className="space-y-3 p-4">
+          <H>Customer</H>
           <PhoneField value={c.phone} onChange={v => set("phone", v)} />
-          <Field label="Customer name *" value={c.name} onChange={v => set("name", v)} />
-          {del ? <div className="space-y-2">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">Delivery address</h3>
-          {/* the customer's saved addresses in a dropdown: tap one to use it; Edit changes it, the bin deletes it (a second tap confirms); or a new address */}
-          {saved.length ? <Popover open={addrOpen} onOpenChange={setAddrOpen}>
+          <F l="Customer Name" req><FInput className="h-9" value={c.name} onChange={e => set("name", e.target.value)} /></F>
+          {who ? <div className={cx("rounded-2xl p-4", who.black ? "bg-red-50 dark:bg-red-500/10" : who.isNew ? "bg-gray-50 dark:bg-gray-900" : "bg-blue-50 dark:bg-blue-500/10")}>
+            <div className="flex items-center gap-3"><span className={cx("flex size-12 shrink-0 items-center justify-center rounded-full text-lg font-semibold text-white", who.black ? "bg-red-600" : "bg-blue-600")}>{((c.name || who.name || "?").trim()[0] || "?").toUpperCase()}</span>
+              <div className="min-w-0"><p className="truncate text-lg font-semibold text-gray-900 dark:text-gray-50">{who.isNew ? "New customer" : c.name || who.name || "Customer"}</p>
+                <p className={cx("text-[15px]", who.black ? "font-semibold text-red-700 dark:text-red-400" : "text-gray-600 dark:text-gray-400")}>{who.isNew ? "Enter their name" + (del ? " and address" : "") : who.black ? "Blacklisted customer" : "Returning customer"}</p></div></div>
+            {who.notes ? <p className="mt-3 rounded-xl bg-white/70 px-3 py-2 text-[15px] text-gray-800 dark:bg-gray-950/50 dark:text-gray-200">{who.notes}</p> : null}
+            {ins && !who.isNew ? <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+              {[["Orders", String(ins.n)], ["Spent", money(S, ins.spent)], ["Average", ins.n ? money(S, ins.spent / ins.n) : "—"]].map(([l, v]) => <div key={l} className="rounded-xl bg-white/70 py-2.5 dark:bg-gray-950/50"><p className="text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v}</p><p className="text-sm text-gray-500">{l}</p></div>)}</div> : null}
+            {ins && !who.isNew ? <div className="mt-3 space-y-1 text-[15px] text-gray-700 dark:text-gray-300">
+              {ins.last ? <p>Last order: {fmtD(ins.last)}</p> : null}
+              {ins.fav.length ? <p>Usually orders: {ins.fav.join(", ")}</p> : null}
+              {ins.voids ? <p className="text-red-700 dark:text-red-400">{ins.voids} void or declined {ins.voids === 1 ? "order" : "orders"}</p> : null}</div> : null}
+          </div> : null}
+          {prev.length && who && !who.isNew ? <div>
+            <h3 className="mb-2 text-lg font-semibold text-gray-900 dark:text-gray-50">Previous orders</h3>
+            <div className="max-h-[300px] space-y-2 overflow-y-auto">
+              {prev.map(o => { const bad = ["void", "declined"].includes(o.status), its = (o.items || []).map((i: any) => (+i.qty > 1 ? i.qty + "× " : "") + i.name).join(", ");
+                return <button type="button" key={o.id} disabled={!onReorder} onClick={() => { if (tBefore.current === null) tBefore.current = t; { const k = (o.type === "pickup" ? "takeaway" : o.type) as OType; if (types.includes(k)) setT(k); } onReorder?.(o.items || []); }} className="block w-full rounded-xl border border-gray-200 px-4 py-2.5 text-left active:bg-blue-50 dark:border-gray-800 dark:active:bg-blue-500/10">
+                  <div className="flex items-center gap-2 text-[15px]"><span className="font-semibold text-gray-900 dark:text-gray-50">{fmtD(o.created_at)}</span>
+                    <span className="text-gray-500">{o.type === "delivery" ? "Delivery" : o.type === "pickup" ? "Pickup" : "In Store"}</span>
+                    {bad ? <span className="rounded-md bg-red-50 px-1.5 text-[13px] font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">{o.status === "void" ? "Void" : "Declined"}</span> : null}
+                    <span className={cx("ms-auto font-semibold tabular-nums", bad ? "text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(S, +o.total || 0)}</span></div>
+                  {its ? <p className="truncate text-[14px] text-gray-600 dark:text-gray-400">{its}</p> : null}
+                </button>; })}
+            </div></div> : null}
+          {del ? <div className="space-y-3 rounded-md border border-gray-200 p-3 dark:border-gray-800">
+            <b className="block text-sm font-medium text-gray-900 dark:text-gray-50">Delivery Address</b>
+            {saved.length ? <Popover open={addrOpen} onOpenChange={setAddrOpen}>
             <PopoverTrigger asChild>
               <button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-gray-300 bg-white px-4 py-2 text-left dark:border-gray-800 dark:bg-gray-950">
                 {newAddr && editIdx < 0 ? <span className="flex flex-1 items-center gap-2 text-[17px] font-medium text-blue-600 dark:text-blue-500"><Icon name="plus" className="size-5" />New address</span>
@@ -111,7 +141,7 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
               <button type="button" onClick={() => { setNewAddr(true); setEditIdx(-1); set("addr", {}); setAddrOpen(false); }} className="flex h-12 w-full items-center gap-2 rounded-xl px-3 text-[17px] font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-500"><Icon name="plus" className="size-5" />New address</button>
             </PopoverContent>
           </Popover> : null}
-          {newAddr || !saved.length ? <div className="space-y-2.5">
+            {newAddr || !saved.length ? <div className="space-y-2.5">
             <Field label="Address type" value={c.addr.label || ""} onChange={v => setA("label", v)} />
             <Field label="Area / street *" value={c.addr.street || ""} onChange={v => setA("street", v)} />
             <Field label="Building name / no. *" value={c.addr.building || ""} onChange={v => setA("building", v)} />
@@ -119,42 +149,14 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
             <Field label="Door / name on intercom" value={c.addr.door || ""} onChange={v => setA("door", v)} />
             <Field label="Instructions" value={c.addr.extra || ""} onChange={v => setA("extra", v)} />
           </div> : null}
-        </div> : null}
-        </div>
-        {/* the right side: what we know about the customer, then the delivery addresses under it */}
-        <div className="space-y-5">
-          {who ? <div className={cx("rounded-2xl p-4", who.black ? "bg-red-50 dark:bg-red-500/10" : who.isNew ? "bg-gray-50 dark:bg-gray-900" : "bg-blue-50 dark:bg-blue-500/10")}>
-            <div className="flex items-center gap-3"><span className={cx("flex size-12 shrink-0 items-center justify-center rounded-full text-lg font-semibold text-white", who.black ? "bg-red-600" : "bg-blue-600")}>{((c.name || who.name || "?").trim()[0] || "?").toUpperCase()}</span>
-              <div className="min-w-0"><p className="truncate text-lg font-semibold text-gray-900 dark:text-gray-50">{who.isNew ? "New customer" : c.name || who.name || "Customer"}</p>
-                <p className={cx("text-[15px]", who.black ? "font-semibold text-red-700 dark:text-red-400" : "text-gray-600 dark:text-gray-400")}>{who.isNew ? "Enter their name" + (del ? " and address" : "") : who.black ? "Blacklisted customer" : "Returning customer"}</p></div></div>
-            {who.notes ? <p className="mt-3 rounded-xl bg-white/70 px-3 py-2 text-[15px] text-gray-800 dark:bg-gray-950/50 dark:text-gray-200">{who.notes}</p> : null}
-            {ins && !who.isNew ? <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-              {[["Orders", String(ins.n)], ["Spent", money(S, ins.spent)], ["Average", ins.n ? money(S, ins.spent / ins.n) : "—"]].map(([l, v]) => <div key={l} className="rounded-xl bg-white/70 py-2.5 dark:bg-gray-950/50"><p className="text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v}</p><p className="text-sm text-gray-500">{l}</p></div>)}</div> : null}
-            {ins && !who.isNew ? <div className="mt-3 space-y-1 text-[15px] text-gray-700 dark:text-gray-300">
-              {ins.last ? <p>Last order: {fmtD(ins.last)}</p> : null}
-              {ins.fav.length ? <p>Usually orders: {ins.fav.join(", ")}</p> : null}
-              {ins.voids ? <p className="text-red-700 dark:text-red-400">{ins.voids} void or declined {ins.voids === 1 ? "order" : "orders"}</p> : null}</div> : null}
           </div> : null}
-          {/* their previous orders, newest first */}
-          {prev.length && who && !who.isNew ? <div>
-            <h3 className="mb-2 text-lg font-semibold text-gray-900 dark:text-gray-50">Previous orders</h3>
-            <div className="max-h-[300px] space-y-2 overflow-y-auto">
-              {prev.map(o => { const bad = ["void", "declined"].includes(o.status), its = (o.items || []).map((i: any) => (+i.qty > 1 ? i.qty + "× " : "") + i.name).join(", ");
-                return <button type="button" key={o.id} disabled={!onReorder} onClick={() => { if (tBefore.current === null) tBefore.current = t; { const k = (o.type === "pickup" ? "takeaway" : o.type) as OType; if (types.includes(k)) setT(k); } onReorder?.(o.items || []); }} className="block w-full rounded-xl border border-gray-200 px-4 py-2.5 text-left active:bg-blue-50 dark:border-gray-800 dark:active:bg-blue-500/10">
-                  <div className="flex items-center gap-2 text-[15px]"><span className="font-semibold text-gray-900 dark:text-gray-50">{fmtD(o.created_at)}</span>
-                    <span className="text-gray-500">{o.type === "delivery" ? "Delivery" : o.type === "pickup" ? "Pickup" : "In Store"}</span>
-                    {bad ? <span className="rounded-md bg-red-50 px-1.5 text-[13px] font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">{o.status === "void" ? "Void" : "Declined"}</span> : null}
-                    <span className={cx("ms-auto font-semibold tabular-nums", bad ? "text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(S, +o.total || 0)}</span></div>
-                  {its ? <p className="truncate text-[14px] text-gray-600 dark:text-gray-400">{its}</p> : null}
-                </button>; })}
-            </div></div> : null}
-        </div>
+        </Card>
       </div>
     </>);
   // on the register it opens in the menu's place like Discount (the cart stays on the left)
   return area
-    ? <Panel area={area} cartOpen={!!goRef} back={back} title="Customer Details" onClose={() => onDone(null)} action={view ? undefined : <Main disabled={need} onClick={go}>Save</Main>}>{view ? <div className="[&>div>div:first-child]:pointer-events-none [&>div>div:first-child]:opacity-50 [&>div>div:first-child]:grayscale">{body}</div> : body}</Panel>
-    : <Sheet title="Customer Details" width={del ? 1000 : 540} onClose={() => onDone(null)} footer={<>
+    ? <Panel area={area} cartOpen={!!goRef} back={back} title="Customer Details" onClose={() => onDone(null)} action={view ? undefined : <Main disabled={need} onClick={go}>Save</Main>}>{view ? <div className="[&_input]:pointer-events-none [&_input]:opacity-60 [&_select]:pointer-events-none [&_select]:opacity-60 [&_[aria-haspopup]]:pointer-events-none">{body}</div> : body}</Panel>
+    : <Sheet title="Customer Details" width={1000} onClose={() => onDone(null)} footer={<>
       <span className="flex-1 text-sm text-red-600 dark:text-red-500">{err}</span>
       <Button variant="secondary" className="h-11 min-w-28" onClick={() => onDone(null)}>Cancel</Button><Button className="h-11 min-w-36" onClick={go}>Continue</Button></>}>{body}</Sheet>;
 }
