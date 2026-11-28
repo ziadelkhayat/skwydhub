@@ -59,7 +59,6 @@ export function TablesDialog({ x: x0, onFree, onOpen, onClose, area }: { x: Ctx;
   return (
     // opens in the menu's place like Discount: the cart stays on the left
     <Panel area={area} onClose={onClose} className="flex flex-col p-0" title={!tm ? "Tables" : tm.mode === "move" ? (tm.from ? `Move ${tblLbl(tm.from)} to a free table` : "Pick the table to move") : (tm.from ? `Merge ${tblLbl(tm.from)} into another table` : "Pick the first table to merge")}
-      sub={`${busyN} of ${all.length} occupied`}
       action={<>
         <Main variant={tm?.mode === "move" ? "primary" : "secondary"} disabled={tm?.mode !== "move" && !busyN} onClick={() => { setMsg(""); setConfirm(null); setTm(tm?.mode === "move" ? null : { mode: "move" }); }}>{tm?.mode === "move" ? "Cancel" : "Change table"}</Main>
         <Main variant={tm?.mode === "merge" ? "primary" : "secondary"} disabled={tm?.mode !== "merge" && open.length < 2} onClick={() => { setMsg(""); setConfirm(null); setTm(tm?.mode === "merge" ? null : { mode: "merge" }); }}>{tm?.mode === "merge" ? "Cancel" : "Merge"}</Main></>}>

@@ -39,9 +39,9 @@ export const Full = ({ children }: { children: ReactNode }) => <div className="f
 
 // Functions: a page of big tiles in groups
 export type FnItem = { icon: string; label: string; onClick: () => void; bad?: boolean };
-export function FnPage({ title, who, groups, onClose, area }: { title: string; who: string; groups: { title: string; items: FnItem[] }[]; onClose: () => void; area: { cartW: string } }) {
+export function FnPage({ title, who, groups, onClose, area }: { title: string; who: [string, string][]; groups: { title: string; items: FnItem[] }[]; onClose: () => void; area: { cartW: string } }) {
   // opens in the menu's place like Discount: the cart stays on the left
-  return <Panel area={area} title={title} sub={who} onClose={onClose} className="space-y-6">{groups.map((g, i) => <section key={i}>
+  return <Panel area={area} title={title} action={<div className="flex shrink-0 gap-6 text-right">{who.map(([a, b], i) => <div key={i}><p className={i ? "text-[12px] text-gray-500" : "text-[15px] font-semibold text-gray-900 dark:text-gray-50"}>{a}</p><p className={i ? "text-[15px] font-semibold text-gray-900 dark:text-gray-50" : "text-[13px] text-gray-500"}>{b}</p></div>)}</div>} onClose={onClose} className="space-y-6">{groups.map((g, i) => <section key={i}>
       {g.title ? <h2 className="mb-3 ps-1 text-sm font-semibold uppercase tracking-wide text-gray-500">{g.title}</h2> : null}
       <div className="grid grid-cols-3 gap-3">{g.items.map(it => <button key={it.label} type="button" onClick={it.onClick}
         className="flex h-[120px] flex-col items-center justify-center gap-3 rounded-[18px] bg-gray-50 text-[17px] font-medium text-gray-900 ring-[1.5px] ring-inset ring-gray-200 active:bg-blue-50 dark:bg-gray-900 dark:text-gray-50 dark:ring-gray-800">

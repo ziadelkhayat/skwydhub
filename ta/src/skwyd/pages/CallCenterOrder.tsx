@@ -15,13 +15,16 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Input as TInput } from "@/components/tremor/Input";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeftIcon, ChevronLeftIcon, MinusIcon, PlusIcon, TrashBinIcon } from "@/icons";
+import { ChevronLeftIcon, TrashBinIcon } from "@/icons";
 import { useAuth } from "@/lib/auth";
 import { newId, put, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { coSet, money } from "@/lib/util";
 import { cn } from "@/utils";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
+import { Icon as PIcon } from "@/pos/ui/Icon";
+import { Main, Panel } from "@/pos/ui/Touch";
 import { useNavigate, useSearchParams } from "react-router";
 import { live, useS } from "../crud/CrudPage";
 import { F, SEL } from "../ui/kit";
@@ -68,7 +71,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const [discType, setDiscType] = useState(o1?.discountType === "amt" ? "amt" : "pct"), [disc, setDisc] = useState<number>(o1 ? (o1.discountType === "amt" ? +o1.discount || 0 : +o1.discountPct || 0) : 0);
   const [chg, setChg] = useState<Set<string> | null>(o1 ? new Set((o1.charges || []).map((c: any) => c.id)) : null), [open, setOpen] = useState<Record<string, number>>(() => Object.fromEntries((o1?.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount || 0])));
   const [notes, setNotes] = useState(o?.notes || h0?.notes || ""), [rnotes, setRNotes] = useState(o?.receiptNotes || h0?.receiptNotes || ""), [cust, setCust] = useState<any>(null), [past, setPast] = useState<any[]>([]), [addrIx, setAddrIx] = useState<number | null>(null);
-  const [err, setErr] = useState(""), [busy, setBusy] = useState(false), [dlg, setDlg] = useState<"" | "disc" | "chg" | "notes" | "reason" | "tags" | "void">(""), [tags, setTags] = useState<string[] | null>(h0?.tags || null), sig0r = useRef<string | null>(null), [line, setLine] = useState<number | null>(null);
+  const [err, setErr] = useState(""), [busy, setBusy] = useState(false), [dlg, setDlg] = useState<"" | "cust" | "disc" | "chg" | "notes" | "reason" | "tags" | "void">(!order && !init ? "cust" : ""), [tags, setTags] = useState<string[] | null>(h0?.tags || null), sig0r = useRef<string | null>(null), [line, setLine] = useState<number | null>(null), [typeOpen, setTypeOpen] = useState(false);
   const phone = num.trim() ? (num.trim().startsWith("+") ? num.replace(/[^0-9+]/g, "") : cc + num.replace(/\D/g, "").replace(/^0+/, "")) : "";
   // the customer: looked up by phone (the same number written with or without the country code or a leading 0)
   useEffect(() => { if (phone.length < 6) { setCust(null); setPast([]); return; } let off = false;
@@ -226,17 +229,102 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const shown = D.prods.filter(p => !D.isKid(p) && (q.trim() ? p.name.toLowerCase().includes(q.trim().toLowerCase()) : !cat || D.inCat(D.cats.find(c => c.id === cat)!, p)));
   const ok = past.filter(x => ["pending", "active", "closed"].includes(x.status)), spent = ok.reduce((a, x) => a + (+x.total || 0), 0);
   const reasons = (() => { const a: any = s.settings.find(x => x.id === "app") || {}; return a.cancelReasons == null ? ["Customer cancelled", "Duplicate order", "Wrong order details"] : String(a.cancelReasons).split("\n").map((x: string) => x.trim()).filter(Boolean); })();
+  const typeLocked = ro || (!!o && !["callcenter", "pos"].includes(o.channel));
+  const stLabel = o ? (({ review: "Waiting for call center", draft: "Draft", pending: "Sent to store", active: "Preparing", closed: "Done", declined: "Declined", void: "Void", returned: "Returned" } as any)[o.status] || o.status) : "";
   return (
     <>
-      {/* cart on the left, the menu in the middle, the customer on the right */}
-      <div className="grid grid-cols-1 gap-3 lg:h-[calc(100dvh-2rem)] lg:min-h-[560px] lg:grid-cols-[360px_1fr_320px]">
-            {/* customer and order details */}
-            <section className="custom-scrollbar space-y-3 lg:order-3 lg:overflow-y-auto">
+      {/* laid out like the POS register: the cart on the left, the menu on the right; windows open over the menu */}
+      <div className="fixed inset-0 z-10 flex bg-gray-50 dark:bg-gray-950">
+        <aside className="flex h-full flex-col bg-white shadow-[4px_0_18px_rgb(16_24_40/0.06)] dark:bg-gray-950" style={{ width: CC_AREA.cartW }}>
+          <div className="flex items-start gap-2 px-4 pt-3.5 text-[16px]">
+            <button type="button" aria-label="Back to Call Center" onClick={onClose} className="-ms-1 -mt-1 flex size-9 shrink-0 items-center justify-center rounded-xl text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"><PIcon name="back" className="size-5" /></button>
+            <PIcon name={type === "delivery" ? "scooter" : "bag"} className="mt-0.5 size-6 shrink-0 text-blue-600 dark:text-blue-500" />
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+              {/* the order type: Pickup or Delivery */}
+              {typeLocked ? <span className="text-[19px] font-semibold text-gray-900 dark:text-gray-50">{type === "delivery" ? "Delivery" : "Pickup"}</span>
+                : <Popover open={typeOpen} onOpenChange={setTypeOpen}>
+                  <PopoverTrigger asChild><button type="button" className="-my-2 flex h-11 items-center gap-1.5 rounded-xl px-2 text-[19px] font-semibold text-gray-900 hover:bg-gray-100 dark:text-gray-50 dark:hover:bg-gray-800">{type === "delivery" ? "Delivery" : "Pickup"}<PIcon name="down" className="size-5 text-gray-500" /></button></PopoverTrigger>
+                  <PopoverContent align="start" sideOffset={6} className="w-56 space-y-1 p-2">{([["pickup", "Pickup", "bag"], ["delivery", "Delivery", "scooter"]] as const).map(([k, t, ic]) => <button key={k} type="button" onClick={() => { setTypeOpen(false); setType(k); }}
+                    className={cn("flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[17px] font-medium", k === type ? "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400" : "text-gray-900 hover:bg-gray-100 dark:text-gray-50 dark:hover:bg-gray-800")}>
+                    <PIcon name={ic} className="size-5" />{t}</button>)}</PopoverContent></Popover>}
+              {o ? <Badge size="sm" variant="light" color={o.status === "pending" || o.status === "review" ? "warning" : o.status === "draft" ? "light" : ["declined", "void", "returned"].includes(o.status) ? "error" : "primary"}>{stLabel}</Badge> : null}
+            </div>
+            {o ? <div className="text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{o.ref || "—"} <span className="font-normal text-gray-500">({o.status === "declined" || !o.no ? "-" : o.no})</span></p>
+              <p className="text-[13px] text-gray-500">Check {o.invoiceNo ? String(o.invoiceNo).padStart(6, "0") : "-"}</p></div> : null}
+          </div>
+          {/* the customer: a tap opens their details (phone, name, source, brand and store, address, history) */}
+          <div className="border-b border-gray-200 px-4 pt-3 pb-3 dark:border-gray-800">
+            <button type="button" onClick={() => setDlg("cust")} className="flex h-14 w-full items-center gap-3 rounded-2xl bg-blue-50 px-4 text-left hover:bg-blue-100 dark:bg-blue-500/10">
+              <PIcon name="user" className="size-6 shrink-0 text-gray-600 dark:text-gray-400" />
+              {name.trim() || phone ? <span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-semibold text-blue-700 dark:text-blue-400">{name.trim() || phone}</span><span className="block truncate text-[13px] text-gray-500">{[name.trim() ? phone : "", source, s.branches.find(b => b.id === branch)?.name].filter(Boolean).join(" · ")}</span></span>
+                : <span className="text-[17px] text-gray-600 dark:text-gray-400">Add customer</span>}
+            </button>
+            {type === "delivery" && addrJoin(addr) ? <p className="mt-2 truncate text-[13px] text-gray-500">{addrJoin(addr)}</p> : null}
+          </div>
+          {/* the cart: tap an item for its options, note and discount; − and + change the quantity */}
+          <div className="min-h-0 flex-1 overflow-y-auto">{!cart.length ? <p className="py-10 text-center text-[15px] text-gray-500">No items yet.</p> : cart.map((i, ix) => (
+            <div key={ix} className="flex min-h-[64px] items-center gap-3 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900">
+              <button type="button" disabled={ro} onClick={() => editLine(ix)} className="min-w-0 flex-1 text-start">
+                <span className="line-clamp-2 text-[16px] font-medium text-gray-900 dark:text-gray-50">{i.name}</span>
+                {(i.options || []).length ? <span className="block truncate text-[13px] text-gray-500">{(i.options as any[]).map((x: any) => x.name).join(", ")}</span> : i.mods && !i.note ? <span className="block truncate text-[13px] text-gray-500">{i.mods}</span> : null}
+                {+i.disc > 0 ? <span className="block text-[13px] text-emerald-600">Discount {i.discPct ? `${+i.discPct}%` : ""} −{money(+i.disc)}</span> : null}
+                {i.note ? <span className="block truncate text-[13px] italic text-gray-500">{i.note}</span> : null}
+              </button>
+              {!ro ? <div className="flex shrink-0 items-center gap-1.5">
+                <button type="button" aria-label={+i.qty <= 1 ? "Remove " + i.name : "Less"} onClick={() => setCart(c => +i.qty <= 1 ? c.filter((_, j) => j !== ix) : c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty - 1 }) : x))}
+                  className={cn("flex size-10 items-center justify-center rounded-xl", +i.qty <= 1 ? "bg-red-50 text-red-600 dark:bg-red-500/10" : "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400")}><PIcon name={+i.qty <= 1 ? "trash" : "minus"} className="size-5" /></button>
+                <span className="w-7 text-center text-[17px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{i.qty}</span>
+                <button type="button" aria-label="More" onClick={() => setCart(c => c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty + 1 }) : x))} className="flex size-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400"><PIcon name="plus" className="size-5" /></button>
+              </div> : <span className="text-[15px] font-semibold text-gray-500">{i.qty}</span>}
+              <span className="w-20 shrink-0 text-right text-[16px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(lineNet(i))}</span>
+            </div>))}</div>
+          <div className="space-y-1 border-t border-gray-200 px-4 pt-3 pb-4 text-[15px] dark:border-gray-800">
+            <div className="flex justify-between text-gray-500"><span>Subtotal</span><span>{money(calc.gross)}</span></div>
+            {calc.disc > 0 && <div className="flex justify-between text-gray-500"><span>Discount{discType === "pct" ? ` (${disc}%)` : ""}</span><span>−{money(calc.disc)}</span></div>}
+            {calc.charges.map(c => <div key={c.id} className="flex justify-between text-gray-500"><span>{c.name}</span><span>{money(c.amount)}</span></div>)}
+            <div className="flex justify-between text-gray-500"><span>Tax</span><span>{money(calc.tax)}</span></div>
+            {calc.rounding !== 0 && <div className="flex justify-between text-gray-500"><span>Rounding</span><span>{money(calc.rounding)}</span></div>}
+            {err && <p className="pt-1 text-sm text-red-500">{err}</p>}
+            <div className="pt-2">
+                <div className="flex gap-2.5 [&>button]:h-[60px] [&>button]:rounded-2xl [&>button]:text-[16px]">
+                  {(!o || o.status === "draft") && <><Button variant="outline" className="flex-1" disabled={busy} onClick={() => save("draft")}>Save Draft</Button>
+                    <Button className="flex-[2] justify-between px-5 text-lg" disabled={busy || !cart.length} onClick={() => save("pending")}><span>{busy ? "Sending…" : "Send To Store"}</span><span className="tabular-nums">{money(calc.total)}</span></Button></>}
+                  {o?.status === "draft" && <Button variant="destructive" disabled={busy} onClick={async () => { try { const { error } = await sb.from("orders").delete().eq("id", o.id).eq("status", "draft"); if (error) throw error; toast("Draft cancelled"); onClose(); } catch { toast("Couldn't cancel the draft.", "error"); } }}>Cancel Draft</Button>}
+                  {o?.status === "review" && <><Button variant="destructive" disabled={busy} onClick={() => setDlg("reason")}>Decline</Button><Button className="flex-1" disabled={busy} onClick={() => setStatus("pending")}>Accept</Button></>}
+                  {o?.status === "active" && (erWait ? <p className="w-full text-sm text-amber-600">The last change is waiting for the store to approve it.</p>
+                    : <><Button className="flex-1" disabled={busy || !changed} onClick={() => save("keep" as any)}>{busy ? "Sending…" : "Send changes for approval"}</Button><Button variant="destructive" disabled={busy} onClick={() => setDlg("void")}>Void order</Button></>)}
+                  {o?.status === "pending" && <><Button className="flex-1" disabled={busy || !changed} onClick={() => save("keep" as any)}>Edit & Send</Button><Button variant="destructive" disabled={busy} onClick={() => setDlg("reason")}>Cancel order</Button></>}
+                  {o && ["closed", "declined", "void", "returned", "refund"].includes(o.status) && <Button className="flex-1" onClick={reorder}>Reorder</Button>}
+                </div>
+            </div>
+          </div>
+        </aside>
+        <main className="flex h-full min-w-0 flex-1 flex-col gap-3 px-4 pt-3 pb-4">
+          {/* the top buttons: square, 8 across, as on the POS */}
+          {!ro && <div className="grid grid-cols-8 gap-2.5">{([["disc", "Discount", "pct", disc > 0], ["chg", "Charges", "dollar", !!chg?.size], ["notes", "Notes", "note", !!(notes || rnotes)], ["tags", "Tags", "tag", !!tags?.length]] as const).map(([k, t, ic, on]) =>
+            <button key={k} type="button" onClick={() => setDlg(k)} className={cn("relative flex aspect-square w-full flex-col items-center justify-center gap-1.5 rounded-[16px] bg-blue-600 text-[15px] font-medium text-white shadow-[0_2px_4px_rgb(80_32_222/0.25),0_8px_18px_rgb(80_32_222/0.18)] hover:bg-blue-700", on && "ring-[3px] ring-blue-300")}>
+              <PIcon name={ic} className="size-7" />{t}</button>)}</div>}
+          <div className="flex min-h-0 flex-1 flex-col">
+              {!branch || (D.brands.length && !brand) ? <button type="button" onClick={() => setDlg("cust")} className="m-auto rounded-2xl bg-blue-50 px-6 py-4 text-center text-[16px] font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400">Choose the brand and the store to see the menu</button> : ro ? <p className="m-auto text-center text-sm text-gray-500">This order can't be changed here.</p> : <>
+              <TInput type="search" className="mb-2 h-10" inputClassName="h-9 py-1.5" placeholder="Search items..." value={q} onChange={e => setQ(e.target.value)} />
+              {/* categories as tiles; a category opens its items with Back (search shows matching items from every category) */}
+              {!q.trim() && !cat ? <TileGrid>{cats.map(c => { return (
+                <MenuTile key={c.id} img={c.imageUrl} name={c.name} sub="" muted bold onClick={() => setCat(c.id)} />); })}
+                {!cats.length && <p className="col-span-full py-10 text-center text-sm text-gray-500">No categories on this menu.</p>}</TileGrid> :
+              <TileGrid>{!q.trim() && cat && <Card asChild className="flex h-full min-h-0 snap-start flex-col items-center justify-center gap-1 rounded-md p-1.5 text-center transition hover:border-blue-500"><button type="button" onClick={() => setCat("")} >
+                  <ChevronLeftIcon className="size-6 text-blue-500" /><b className="text-[15px] font-semibold text-gray-900 dark:text-gray-50">Back</b><span className="line-clamp-2 text-xs text-gray-500">{cats.find(c => c.id === cat)?.name}</span></button></Card>}
+                {shown.map(p => { const oos = (p.outOfStockBranchIds || []).includes(branch), inCart = cart.filter(i => i.productId === p.id || i.id === p.id).reduce((t, i) => t + (+i.qty || 0), 0);
+                  return <MenuTile key={p.id} img={p.imageUrl} name={p.name} n={inCart} disabled={oos} sub={oos ? "Out" : (p.variants || []).length ? "Choose" : money(D.price(p))} onClick={() => addProduct(p)} />; })}
+                {!shown.length && <p className="col-span-full py-10 text-center text-sm text-gray-500">No items here.</p>}</TileGrid>}
+            </>}
+          </div>
+        </main>
+      </div>
+      {dlg === "cust" && <Panel area={CC_AREA} cartOpen icon="user" title="Customer Details" onClose={() => setDlg("")} action={<Main onClick={() => setDlg("")}>Done</Main>}>
+        <div className="grid grid-cols-2 gap-4">
               {/* the order: type, source, brand and store */}
               <Card className="space-y-3 p-4">
               <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">Order</h3>
-              <div className="grid grid-cols-2 gap-2">{[["pickup", "Pickup"], ["delivery", "Delivery"]].map(([k, t]) => <ChoiceButton on={type === k} key={k} disabled={ro || (!!o && !["callcenter", "pos"].includes(o.channel))} onClick={() => setType(k)}
-                className="h-9">{t}</ChoiceButton>)}</div>
               <F l="Order Source" req><SelectNative className={SEL} disabled={ro || (!!o && !["callcenter", "pos"].includes(o.channel))} value={source} onChange={e => setSource(e.target.value)}><option value="">Choose…</option>{D.sources.map(x => <option key={x}>{x}</option>)}</SelectNative></F>
               {D.brands.length > 0 && <F l="Brand" req><SelectNative className={SEL} disabled={locked} value={brand} onChange={e => { setBrand(e.target.value); setBranch(""); setCat(""); }}><option value="">Choose…</option>{D.brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>}
               <F l="Store" req><SelectNative className={SEL} disabled={locked} value={branch} onChange={e => { setBranch(e.target.value); setCat(""); }}><option value="">Choose…</option>{D.branches.map(b => <option key={b.id} value={b.id}>{b.name}{brOpenNow(b) ? "" : " · closed now"}</option>)}</SelectNative></F>
@@ -268,69 +356,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                 {D.zc && <p className="text-xs text-gray-500">Delivery charge: {D.zc.name} ({money(+D.zc.value || 0)})</p>}
               </div>}
               </Card>
-            </section>
-            {/* the cart */}
-            <section className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-[#090E1A] lg:order-1">
-              <div className="flex items-center gap-2 border-b border-gray-200 px-3 py-2.5 dark:border-gray-800">
-                <Button size="sm" variant="outline" onClick={onClose}><ArrowLeftIcon className="size-4" />Call Center</Button>
-                {o && <b className="truncate text-sm font-semibold text-gray-900 dark:text-gray-50">{ccLabel(o)}</b>}
-                {o && <Badge size="sm" variant="light" color={o.status === "pending" || o.status === "review" ? "warning" : o.status === "draft" ? "light" : "primary"}>{({ review: "Waiting for call center", draft: "Draft", pending: "Sent to store", active: "Preparing" } as any)[o.status] || o.status}</Badge>}
-                {cart.length ? <span className="ml-auto text-sm text-gray-500">{cart.reduce((a, i) => a + (+i.qty || 0), 0)} items</span> : null}</div>
-              
-              <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">{!cart.length ? <p className="py-10 text-center text-sm text-gray-500">No items yet.</p> : cart.map((i, ix) => (
-                <div key={ix} className="rounded-md border border-gray-200 p-3 dark:border-gray-800">
-                  <button type="button" disabled={ro} title={ro ? undefined : "Add a note or a discount"} onClick={() => editLine(ix)} className="block w-full text-start">
-                    <span className="flex items-start justify-between gap-2"><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{i.name}</b><span className="text-sm text-gray-900 dark:text-gray-50">{+i.disc > 0 && <s className="me-1.5 text-xs text-gray-400">{money((+i.price || 0) * (+i.qty || 1))}</s>}{money(lineNet(i))}</span></span>
-                    {(i.options || []).length ? <span className="mt-1 block space-y-0.5">{(i.options as any[]).reduce((r: any[], o: any) => { const x = r.find(y => y.name === o.name); if (x) { x.n++; x.price += +o.price || 0; } else r.push({ name: o.name, n: 1, price: +o.price || 0 }); return r; }, []).map((o: any, k: number) =>
-                      <span key={k} className="flex justify-between gap-2 text-xs text-gray-500"><span>• {o.n > 1 ? o.n + "× " : ""}{o.name}</span>{o.price ? <span>+{money(o.price)}</span> : null}</span>)}</span>
-                      : i.mods && !i.note && <span className="mt-0.5 block text-xs text-gray-500">{i.mods}</span>}
-                    {+i.disc > 0 && <span className="mt-0.5 block text-xs text-green-600 dark:text-green-400">Discount {i.discPct ? `${+i.discPct}%` : ""} −{money(+i.disc)}</span>}
-                    {i.note && <span className="mt-0.5 block text-xs text-gray-500 italic">Note: {i.note}</span>}
-                  </button>
-                  {!ro && <div className="mt-2 flex items-center gap-2"><Button size="icon-xs" variant="outline" aria-label="Less" onClick={() => setCart(c => +i.qty <= 1 ? c.filter((_, j) => j !== ix) : c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty - 1 }) : x))}><MinusIcon className="size-3.5" /></Button>
-                    <span className="w-6 text-center text-sm">{i.qty}</span><Button size="icon-xs" variant="outline" aria-label="More" onClick={() => setCart(c => c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty + 1 }) : x))}><PlusIcon className="size-3.5" /></Button>
-                    <Button type="button" aria-label="Remove" variant="ghost" size="icon-xs" className="ms-auto text-gray-400 hover:text-red-600" onClick={() => setCart(c => c.filter((_, j) => j !== ix))}><TrashBinIcon className="size-4" /></Button></div>}
-                </div>))}</div>
-              <div className="space-y-1.5 border-t border-gray-200 p-4 text-sm dark:border-gray-800">
-                <div className="flex justify-between text-gray-500"><span>Subtotal</span><span>{money(calc.gross)}</span></div>
-                {calc.disc > 0 && <div className="flex justify-between text-gray-500"><span>Discount{discType === "pct" ? ` (${disc}%)` : ""}</span><span>−{money(calc.disc)}</span></div>}
-                {calc.charges.map(c => <div key={c.id} className="flex justify-between text-gray-500"><span>{c.name}</span><span>{money(c.amount)}</span></div>)}
-                <div className="flex justify-between text-gray-500"><span>Tax</span><span>{money(calc.tax)}</span></div>
-                {calc.rounding !== 0 && <div className="flex justify-between text-gray-500"><span>Rounding</span><span>{money(calc.rounding)}</span></div>}
-                <div className="flex justify-between pt-1 text-base font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span>{money(calc.total)}</span></div>
-                {(notes || rnotes) && <p className="pt-1 text-xs text-gray-500">{notes && <>Kitchen: {notes}<br /></>}{rnotes && <>Receipt: {rnotes}</>}</p>}
-                {err && <p className="pt-1 text-sm text-red-500">{err}</p>}
-                <div className="flex flex-wrap gap-2 pt-2">
-                  {(!o || o.status === "draft") && <><Button className="flex-1" disabled={busy || !cart.length} onClick={() => save("pending")}>{busy ? "Sending…" : "Send"}</Button><Button variant="outline" disabled={busy} onClick={() => save("draft")}>Save Draft</Button></>}
-                  {o?.status === "draft" && <Button variant="destructive" disabled={busy} onClick={async () => { try { const { error } = await sb.from("orders").delete().eq("id", o.id).eq("status", "draft"); if (error) throw error; toast("Draft cancelled"); onClose(); } catch { toast("Couldn't cancel the draft.", "error"); } }}>Cancel Draft</Button>}
-                  {o?.status === "review" && <><Button variant="destructive" disabled={busy} onClick={() => setDlg("reason")}>Decline</Button><Button className="flex-1" disabled={busy} onClick={() => setStatus("pending")}>Accept</Button></>}
-                  {o?.status === "active" && (erWait ? <p className="w-full text-sm text-amber-600">The last change is waiting for the store to approve it.</p>
-                    : <><Button className="flex-1" disabled={busy || !changed} onClick={() => save("keep" as any)}>{busy ? "Sending…" : "Send changes for approval"}</Button><Button variant="destructive" disabled={busy} onClick={() => setDlg("void")}>Void order</Button></>)}
-                  {o?.status === "pending" && <><Button className="flex-1" disabled={busy || !changed} onClick={() => save("keep" as any)}>Edit & Send</Button><Button variant="destructive" disabled={busy} onClick={() => setDlg("reason")}>Cancel order</Button></>}
-                  {o && ["closed", "declined", "void", "returned", "refund"].includes(o.status) && <Button className="flex-1" onClick={reorder}>Reorder</Button>}
-                </div>
-              </div>
-            </section>
-            <section className="flex min-h-0 flex-col rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-[#090E1A] p-3 lg:order-2 lg:overflow-hidden">
-              {/* the order's tools: the same soft blue squares and icons as the POS top buttons (apps/pos/src/ui/Icon.tsx) */}
-              {!ro && <div className="mb-3 flex flex-wrap gap-2">{([["disc", "Discount", <><path d="M20 12 12 20l-8-8V4h8z" /><circle cx="8" cy="8" r="1.5" /></>, disc > 0], ["chg", "Charges", <path d="M12 5v14M5 12h14" />, !!chg?.size],
-                ["tags", "Tags", <><path d="M20 12 12 20l-8-8V4h8z" /><circle cx="8" cy="8" r="1.5" /></>, !!tags?.length], ["notes", "Notes", <><path d="M6 3h9l4 4v14H6z" /><path d="M9 11h7M9 15h7" /></>, !!(notes || rnotes)]] as const).map(([k, t, d, on]) =>
-                <ChoiceButton on={on} key={k} onClick={() => setDlg(k)} className="flex size-[84px] flex-col items-center justify-center gap-1.5 whitespace-normal text-[13px]">
-                  <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{d}</svg>{t}</ChoiceButton>)}</div>}
-              {!branch || (D.brands.length && !brand) ? <p className="m-auto text-center text-sm text-gray-500">Choose the brand and the store to see the menu.</p> : ro ? <p className="m-auto text-center text-sm text-gray-500">This order can't be changed here.</p> : <>
-                <TInput type="search" className="mb-2 h-10" inputClassName="h-9 py-1.5" placeholder="Search items..." value={q} onChange={e => setQ(e.target.value)} />
-                {/* categories as tiles; a category opens its items with Back (search shows matching items from every category) */}
-                {!q.trim() && !cat ? <TileGrid>{cats.map(c => { return (
-                  <MenuTile key={c.id} img={c.imageUrl} name={c.name} sub="" muted bold onClick={() => setCat(c.id)} />); })}
-                  {!cats.length && <p className="col-span-full py-10 text-center text-sm text-gray-500">No categories on this menu.</p>}</TileGrid> :
-                <TileGrid>{!q.trim() && cat && <Card asChild className="flex h-full min-h-0 snap-start flex-col items-center justify-center gap-1 rounded-md p-1.5 text-center transition hover:border-blue-500"><button type="button" onClick={() => setCat("")} >
-                    <ChevronLeftIcon className="size-6 text-blue-500" /><b className="text-[15px] font-semibold text-gray-900 dark:text-gray-50">Back</b><span className="line-clamp-2 text-xs text-gray-500">{cats.find(c => c.id === cat)?.name}</span></button></Card>}
-                  {shown.map(p => { const oos = (p.outOfStockBranchIds || []).includes(branch), inCart = cart.filter(i => i.productId === p.id || i.id === p.id).reduce((t, i) => t + (+i.qty || 0), 0);
-                    return <MenuTile key={p.id} img={p.imageUrl} name={p.name} n={inCart} disabled={oos} sub={oos ? "Out" : (p.variants || []).length ? "Choose" : money(D.price(p))} onClick={() => addProduct(p)} />; })}
-                  {!shown.length && <p className="col-span-full py-10 text-center text-sm text-gray-500">No items here.</p>}</TileGrid>}
-              </>}
-            </section>
-      </div>
+        </div></Panel>}
         {line != null && cart[line] && <LineDlg it={cart[line]} onClose={() => setLine(null)} onSave={x => { setCart(c => c.map((y, j) => j === line ? reDisc(x) : y)); setLine(null); }} />}
         {dlg === "disc" && <Small title="Discount" onClose={() => setDlg("")}>
           <div className="flex gap-2">{[["pct", "Percentage"], ["amt", "Amount"]].map(([k, t]) => <ChoiceButton on={discType === k} key={k} onClick={() => setDiscType(k)} className="h-10 flex-1">{t}</ChoiceButton>)}</div>
@@ -364,9 +390,10 @@ function LineDlg({ it, onClose, onSave }: { it: any; onClose: () => void; onSave
       <Button onClick={() => { const x: any = { ...it, note: note.trim() }; if (!x.note) delete x.note; if (kind === "pct" && n > 0) { x.discPct = Math.min(100, n); } else { delete x.discPct; x.disc = +d.toFixed(2); } if (!(d > 0)) { delete x.disc; delete x.discPct; } onSave(x); }}>Save</Button></div>
   </DialogContent></Dialog>;
 }
+// the windows (discount, charges, notes, reasons) open over the menu, as on the POS
+const CC_AREA = { cartW: "33%" };
 const Small = ({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) => (
-  <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="w-full p-6 sm:max-w-md"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{title}</DialogTitle></DialogHeader>
-    <div className="mt-4 space-y-4">{children}</div><div className="mt-6 flex justify-end"><Button onClick={onClose}>Done</Button></div></DialogContent></Dialog>);
+  <Panel area={CC_AREA} cartOpen title={title} onClose={onClose} action={<Main onClick={onClose}>Done</Main>}><div className="mx-auto max-w-xl space-y-4">{children}</div></Panel>);
 function ReasonDlg({ title, reasons, onClose, onGo }: { title: string; reasons: string[]; onClose: () => void; onGo: (why: string) => void }) {
   const [pick, setPick] = useState(reasons.length ? "" : "_other"), [txt, setTxt] = useState(""), [err, setErr] = useState("");
   return <Small title={title} onClose={onClose}>
