@@ -328,7 +328,8 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               <PIcon name={ic} className="size-7" />{t}</button>)}</div>}
           <div className="flex min-h-0 flex-1 flex-col">
               {!branch || (D.brands.length && !brand) ? <button type="button" onClick={() => setDlg("cust")} className="m-auto rounded-2xl bg-blue-50 px-6 py-4 text-center text-[16px] font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400">Choose the brand and the store to see the menu</button> : ro ? <p className="m-auto text-center text-sm text-gray-500">This order can't be changed here.</p> : <>
-              <TInput type="search" className="mb-2 h-10" inputClassName="h-9 py-1.5" placeholder="Search items..." value={q} onChange={e => setQ(e.target.value)} />
+              <div className="mb-2.5 flex gap-2.5"><TInput type="search" className="flex-1" inputClassName="!h-[52px] !rounded-[14px] !text-[17px] portal:border-transparent portal:shadow-[0_1px_2px_rgb(16_24_40/0.06),0_4px_12px_rgb(16_24_40/0.05)]" placeholder="Search items" aria-label="Search items" value={q} onChange={e => setQ(e.target.value)} />
+                {q ? <Button variant="secondary" className="h-[52px] gap-1.5 rounded-[14px] px-5 text-[17px]" onClick={() => setQ("")}><PIcon name="x" className="size-5" />Close</Button> : null}</div>
               {/* categories as tiles; a category opens its items with Back (search shows matching items from every category) */}
               {!q.trim() && !cat ? <TileGrid>{cats.map(c => { return (
                 <MenuTile key={c.id} img={c.imageUrl} name={c.name} sub="" muted bold onClick={() => setCat(c.id)} />); })}

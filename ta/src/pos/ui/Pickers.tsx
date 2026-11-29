@@ -103,7 +103,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
               <button type="button" disabled={dis && !n} onClick={() => tap(gi, o)} aria-label={o.name + (n ? ", " + n + " picked" : "")}>
                 <span className={cx("line-clamp-2 text-[17px] font-medium text-gray-900 dark:text-gray-50", n && "pe-9")}>{o.name}</span>
                 <span className={cx("text-[15px]", o.oos ? "text-amber-600" : "text-gray-500")}>{o.oos ? "Out of stock" : o.price ? "+" + money(o.price) : "Free"}</span>
-                {n ? <span className="absolute right-2.5 top-2.5 flex size-8 items-center justify-center rounded-full bg-blue-600 text-sm font-semibold text-white dark:bg-blue-500">{rep ? n : <Icon name="check" className="size-4" />}</span> : null}
+                {n ? <span className="absolute right-2.5 top-2.5 flex size-8 items-center justify-center rounded-full bg-blue-600 text-sm font-semibold text-white">{rep ? n : <Icon name="check" className="size-4" />}</span> : null}
                 {n && rep ? <span role="button" tabIndex={0} aria-label={"One less " + o.name} onClick={e => { e.stopPropagation(); tap(gi, o, -1); }}
                   className="absolute bottom-2 right-2 flex size-10 items-center justify-center rounded-full border border-gray-300 bg-white dark:border-gray-700 dark:bg-gray-950"><Icon name="minus" className="size-3.5" /></span> : null}
               </button>
