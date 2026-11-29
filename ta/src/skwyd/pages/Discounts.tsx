@@ -92,11 +92,11 @@ function DiscountPage({ d, s, back, edit, patch }: { d: any; s: S; back: () => v
             <Button variant="outline" onClick={edit}><PencilIcon className="size-4.5" />Edit Discount</Button>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7 2xl:gap-x-32">
-            <L l="Name">{d.name}</L><L l="Name Localized">{d.nameAr || "—"}</L><L l="Qualification">{(QUAL.find(x => x[0] === d.qualification) || QUAL[0])[1]}</L>
+            <L l="Name">{d.name}</L><L l="Name Localized">{d.nameAr || "—"}</L><L l="Reference">{d.reference || "—"}</L><L l="Qualification">{(QUAL.find(x => x[0] === d.qualification) || QUAL[0])[1]}</L>
             <L l="Discount Amount">{amtLbl(d)}</L><L l="Minimum Order Price">{d.minOrder != null ? money(d.minOrder) : "—"}</L><L l="Minimum Product Price">{d.minProduct != null ? money(d.minProduct) : "—"}</L>
             <L l="Maximum Discount">{d.type !== "fixed" && d.maxDiscount != null ? money(d.maxDiscount) : "—"}</L>
             <L l="Order Types">{(d.orderTypes || []).filter((k: string) => k !== "fast").map((k: string) => otl[k] || k).join(", ") || "—"}</L>
-            <L l="Reference">{d.reference || "—"}</L><L l="Taxable">{d.taxable ? "Yes" : "No"}</L>
+            <L l="Taxable">{d.taxable ? "Yes" : "No"}</L>
           </div>
         </Card>
         {SECS.map(sec => {
@@ -142,6 +142,7 @@ function DiscountForm({ d, list, onClose, onSave, onDelete }: { d: any; list: an
           <div className="sm:col-span-2"><F l="Tile Image"><ImageField value={v.imageUrl} onChange={u => set("imageUrl", u)} hint="Shown as the tile's background in the POS and the Call Center." /></F></div>
           <F l="Name" req><Input className="h-9" autoFocus value={v.name} onChange={e => set("name", e.target.value)} /></F>
           <F l="Name Localized"><Input className="h-9" dir="auto" value={v.nameAr} onChange={e => set("nameAr", e.target.value)} /></F>
+          <F l="Reference"><Input className="h-9" value={v.reference} maxLength={20} onChange={e => set("reference", refClean(e.target.value))} /></F>
           <F l="Qualification" req><SelectNative className={SEL} value={v.qualification} onChange={e => set("qualification", e.target.value)}>{QUAL.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
           <F l="Discount Type" req><SelectNative className={SEL} value={v.type} onChange={e => set("type", e.target.value)}><option value="fixed">Amount</option><option value="pct">Percentage</option></SelectNative></F>
           <F l="Discount Value" req help={v.open ? "The cashier enters the " + (fx ? "amount" : "percentage") + " when applying it." : undefined}>
@@ -152,7 +153,6 @@ function DiscountForm({ d, list, onClose, onSave, onDelete }: { d: any; list: an
           <F l="Applies On Order Types" req full><div className="flex flex-wrap gap-5 pt-1">{OT.map(([k, t]) => (
             <Label key={k} className="flex cursor-pointer items-center gap-2.5 text-sm text-gray-700 dark:text-gray-400">
               <Checkbox checked={v.orderTypes.includes(k)} onCheckedChange={c => set("orderTypes", c ? [...v.orderTypes, k] : v.orderTypes.filter((y: string) => y !== k))} />{t}</Label>))}</div></F>
-          <F l="Reference"><Input className="h-9" value={v.reference} maxLength={20} onChange={e => set("reference", refClean(e.target.value))} /></F>
           <Label className="col-span-full flex cursor-pointer items-start gap-3"><Switch checked={v.taxable} onCheckedChange={c => set("taxable", !!c)} />
             <span><span className="block text-sm font-medium text-gray-900 dark:text-gray-50">Taxable</span>
               <span className="text-xs text-gray-500 dark:text-gray-400">On: the customer still pays the full tax of the order before the discount. Off: the tax is reduced with the discount.</span></span></Label>
