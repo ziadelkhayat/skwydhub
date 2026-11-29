@@ -410,7 +410,7 @@ export function Register() {
         </div>
         <div className="space-y-1 border-t border-gray-200 px-4 py-2.5 text-[15px] text-gray-500 dark:border-gray-800">
           {t.disc ? <Sum l={t.promo ? t.promo.name : (() => { if (!disc) return "Discount"; const st = disc.setId ? dsAll(S).find(d => d.id === disc.setId) : null, isP = st ? st.type !== "fixed" : disc.type === "pct", v = st ? (st.open ? +(disc.setVal || 0) : +st.amount || 0) : +disc.value || 0;   // "Discount" and its % or amount
-            return "Discount " + (isP ? v + "%" : money(S, v)); })()} r={"−" + money(S, t.disc)} /> : null}
+            return (st?.name || disc.name || "Discount") + " " + (isP ? v + "%" : money(S, v)); })()} r={"−" + money(S, t.disc)} /> : null}
           {t.charges.map(ch => <Sum key={ch.id} l={ch.name} r={money(S, ch.amount)} />)}
           <Sum l="Subtotal" r={money(S, t.net)} />
           <Sum l="Tax" r={money(S, t.tax)} />
@@ -512,8 +512,8 @@ function Tile({ name, img, sub, oos, snap, onClick }: { name: string; img?: stri
     <button type="button" disabled={oos} onClick={onClick} aria-label={name + (sub ? ", " + sub : "")}
       className={cx("flex h-full flex-col overflow-hidden rounded-md bg-white text-center shadow-xs portal:rounded-[14px] portal:shadow-[0_1px_2px_rgb(16_24_40/0.06),0_6px_16px_rgb(16_24_40/0.07)] hover:bg-blue-50 disabled:opacity-50 dark:bg-gray-950 dark:hover:bg-blue-500/10", snap && "snap-start")}>
       <span className="flex min-h-0 w-full flex-1 items-center justify-center bg-amber-50/60 dark:bg-gray-900">{img ? <img src={img} alt="" className="size-full object-cover" /> : <Icon name="bowl" className="size-7 text-gray-400" />}</span>
-      <span className="flex h-[72px] shrink-0 flex-col justify-between px-2 pb-2 pt-1.5">
-        <span className="line-clamp-2 text-[15px] font-medium leading-[18px] text-gray-900 dark:text-gray-50">{name}</span>
+      <span className={cx("flex shrink-0 flex-col justify-between px-2 pb-2 pt-1.5", sub ? "h-[88px]" : "h-[68px]")}>
+        <span className="line-clamp-3 text-[15px] font-medium leading-[18px] text-gray-900 dark:text-gray-50">{name}</span>
         {sub ? <span className={cx("truncate text-[15px] font-semibold", oos ? "text-red-600" : "text-blue-600 dark:text-blue-500")}>{oos ? "Out of stock" : sub}</span> : null}</span>
     </button>);
 }
