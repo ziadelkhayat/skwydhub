@@ -21,7 +21,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Pop
 import { Icon as PIcon } from "@/pos/ui/Icon";
 import { Main, Panel } from "@/pos/ui/Touch";
 import { Stepper } from "@/pos/ui/Pickers";
-import { ChargesWin, DiscWin, NotesPop, TagsPop } from "@/pos/ui/Pops";
+import { ChargesWin, DiscWin, ItemDiscWin, NotesPop, TagsPop } from "@/pos/ui/Pops";
 import { HistoryGrid, histOf, PhoneField, splitPhone } from "@/pos/ui/Customer";
 import { useNavigate, useSearchParams } from "react-router";
 import { live, useS } from "../crud/CrudPage";
@@ -69,10 +69,12 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const [chg, setChg] = useState<Set<string> | null>(o1 ? new Set((o1.charges || []).map((c: any) => c.id)) : null), [open, setOpen] = useState<Record<string, number>>(() => Object.fromEntries((o1?.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount || 0])));
   const [notes, setNotes] = useState(o?.notes || h0?.notes || ""), [rnotes, setRNotes] = useState(o?.receiptNotes || h0?.receiptNotes || ""), [cust, setCust] = useState<any>(null), [past, setPast] = useState<any[]>([]), [addrIx, setAddrIx] = useState<number | null>(null), [addrOpen, setAddrOpen] = useState(false), [prevO, setPrevO] = useState<any>(null), [hist, setHist] = useState(false), [loy, setLoy] = useState<any>(null);   // prevO: a past order shown in the cart (as on the POS): Reorder or clear
   const [sureClear, setSureClear] = useState(false);   // the bin clears the cart on the second tap
-  const [err, setErr] = useState(""), [busy, setBusy] = useState(false), [dlg, setDlg] = useState<"" | "cust" | "disc" | "chg" | "notes" | "reason" | "tags" | "void">(!order && !init ? "cust" : ""), [tags, setTags] = useState<string[] | null>(h0?.tags || null), sig0r = useRef<string | null>(null), [line, setLine] = useState<number | null>(null), [typeOpen, setTypeOpen] = useState(false);
+  const [err, setErr] = useState(""), [busy, setBusy] = useState(false), [dlg, setDlg] = useState<"" | "cust" | "disc" | "chg" | "notes" | "reason" | "tags" | "void" | "cancel">(!order && !init ? "cust" : ""), [tags, setTags] = useState<string[] | null>(h0?.tags || null), sig0r = useRef<string | null>(null), [line, setLine] = useState<number | null>(null), [typeOpen, setTypeOpen] = useState(false);
   const phone = num.trim() ? (num.trim().startsWith("+") ? num.replace(/[^0-9+]/g, "") : cc + num.replace(/\D/g, "").replace(/^0+/, "")) : "";
   // Customer Details: the cart shows the customer and source only once Save is pressed; X puts back what was there before the window opened
   const [custShown, setShown] = useState(() => ({ name: name.trim(), phone, source, brand, branch }));
+  const [discSel, setDiscSel] = useState<number[]>([]);   // with Discount open, tapping cart lines picks them for an item discount (as on the POS)
+  useEffect(() => { if (dlg !== "disc") setDiscSel([]); }, [dlg]);
   const snap = useRef<any>(null), [snapV, setSnapV] = useState("");   // the details when the window opened: Save stays grey until something changes (and always once the order is sent or done)
   useEffect(() => { if (dlg === "cust") { snap.current = { cc, num, name, source, brand, branch, addr, addrIx }; setSnapV(JSON.stringify(snap.current)); } else setShown({ name: name.trim(), phone, source, brand, branch }); }, [dlg]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (dlg !== "cust") setShown({ name: name.trim(), phone, source, brand, branch }); }, [name, phone, source, brand, branch]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -222,7 +224,6 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const reorderOf = (r: any) => { const x = { phone: r.phone ?? phone, customerName: r.customerName ?? r.customer_name ?? name, type: r.type, source: r.source, brandId: r.brandId ?? r.brand_id, branchId: r.branchId ?? r.branch_id, address: r.address,
       items: (r.items || []).map(({ saved, ...i }: any) => i), notes: r.notes, receiptNotes: r.receiptNotes ?? r.receipt_notes };
     try { sessionStorage.setItem("skwydCcInit", JSON.stringify(x)); } catch { /* */ } onNav("/call-center-order?held=re&t=" + Date.now()); };
-  const reorder = () => reorderOf(o);
   // a past order of this customer, put into a new order (the current cart is replaced, so ask first when it has items)
   const reorderPast = async (r: any) => { if (cart.length && !await askYes("Replace the items in this order with order " + (r.ref || r.no || "") + "?")) return; reorderOf({ ...r, phone, customerName: name.trim() || cust?.name }); };
   // a saved address taken off the customer
@@ -292,7 +293,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               <span className="w-20 shrink-0 text-right text-[16px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(lineNet(i))}</span>
             </div>)}</> : !cart.length ? null : cart.map((i, ix) => (
             <div key={ix} className="flex min-h-[64px] items-center gap-3 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900">
-              <button type="button" disabled={ro} onClick={() => editLine(ix)} className="-my-2.5 -ms-4 flex min-w-0 flex-1 flex-col justify-center self-stretch py-2.5 ps-4 text-start hover:bg-gray-50 dark:hover:bg-white/5">
+              <button type="button" disabled={ro} onClick={() => dlg === "disc" ? setDiscSel(v => v.includes(ix) ? v.filter(y => y !== ix) : [...v, ix]) : editLine(ix)} className={cn("-my-2.5 -ms-4 flex min-w-0 flex-1 flex-col justify-center self-stretch py-2.5 ps-4 text-start hover:bg-gray-50 dark:hover:bg-white/5", dlg === "disc" && discSel.includes(ix) && "bg-blue-50 ring-2 ring-inset ring-blue-600 dark:bg-blue-500/10")}>
                 <span className="line-clamp-2 text-[16px] font-medium text-gray-900 dark:text-gray-50">{i.name}</span>
                 {(i.options || []).length ? <span className="block truncate text-[13px] text-gray-500">{(i.options as any[]).map((x: any) => x.name).join(", ")}</span> : i.mods && !i.note ? <span className="block truncate text-[13px] text-gray-500">{i.mods}</span> : null}
                 {+i.disc > 0 ? <span className="block text-[13px] text-emerald-600">Discount {i.discPct ? `${+i.discPct}%` : ""} −{money(+i.disc)}</span> : null}
@@ -325,19 +326,20 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                   {!prevO && o?.status === "draft" && <Button variant="destructive" disabled={busy} onClick={async () => { try { const { error } = await sb.from("orders").delete().eq("id", o.id).eq("status", "draft"); if (error) throw error; toast("Draft cancelled"); onClose(); } catch { toast("Couldn't cancel the draft.", "error"); } }}>Cancel Draft</Button>}
                   {!prevO && o?.status === "review" && <><Button variant="destructive" disabled={busy} onClick={() => setDlg("reason")}>Decline</Button><Button className="flex-1" disabled={busy} onClick={() => setStatus("pending")}>Accept</Button></>}
                   {!prevO && o?.status === "active" && (erWait ? <p className="w-full text-sm text-amber-600">The last change is waiting for the store to approve it.</p>
-                    : <><Button className="flex-1" disabled={busy || !changed} onClick={() => save("keep" as any)}>{busy ? "Sending…" : "Send changes for approval"}</Button><Button variant="destructive" disabled={busy} onClick={() => setDlg("void")}>Void order</Button></>)}
+                    : <Button className="flex-1" disabled={busy || !changed} onClick={() => save("keep" as any)}>{busy ? "Sending…" : "Edit & Send To Store"}</Button>)}
                   {!prevO && o?.status === "pending" && (erWait ? <p className="w-full text-sm text-amber-600">The last change is waiting for the store to approve it.</p>
-                    : <><Button className="flex-1" disabled={busy || !changed} onClick={() => save("keep" as any)}>{busy ? "Sending…" : "Send changes for approval"}</Button><Button variant="destructive" disabled={busy} onClick={() => setDlg("cancel")}>Cancel order</Button></>)}
-                  {!prevO && o && ["closed", "declined", "void", "returned", "refund"].includes(o.status) && <Button className="flex-1" onClick={reorder}>Reorder</Button>}
+                    : <Button className="flex-1" disabled={busy || !changed} onClick={() => save("keep" as any)}>{busy ? "Sending…" : "Edit & Send To Store"}</Button>)}
                 </div>
             </div>
           </div>
         </aside>
         <main className="flex h-full min-w-0 flex-1 flex-col gap-3 px-4 pt-3 pb-4">
           {/* the top buttons: square, 8 across, as on the POS */}
-          {!ro && <div className="grid grid-cols-8 gap-2.5">{([["disc", "Discount", "pct", disc > 0], ["chg", "Charges", "dollar", !!chg?.size], ["notes", "Notes", "note", !!(notes || rnotes)], ["tags", "Tags", "tag", !!tags?.length]] as const).map(([k, t, ic, on]) =>
-            <button key={k} type="button" onClick={() => setDlg(k)} className={cn("relative flex aspect-square w-full flex-col items-center justify-center gap-1.5 rounded-[16px] bg-blue-600 text-[15px] font-medium text-white shadow-[0_2px_4px_rgb(80_32_222/0.25),0_8px_18px_rgb(80_32_222/0.18)] hover:bg-blue-700", on && "ring-[3px] ring-blue-300")}>
-              <PIcon name={ic} className="size-7" />{t}</button>)}</div>}
+          {/* as on the POS: an open order: Discount, Charges, Notes, Tags (+ Void when accepted, Cancel when sent); a done order (or one waiting for the store): Tags only */}
+          <div className="grid grid-cols-8 gap-2.5">{(ro ? [["tags", "Tags", "tag", !!tags?.length]] : [["disc", "Discount", "pct", disc > 0], ["chg", "Charges", "dollar", !!chg?.size], ["notes", "Notes", "note", !!(notes || rnotes)], ["tags", "Tags", "tag", !!tags?.length],
+              ...(o?.status === "active" ? [["void", "Void", "void", false]] : o?.status === "pending" ? [["cancel", "Cancel", "void", false]] : [])] as [typeof dlg, string, string, boolean][]).map(([k, t, ic, on]) =>
+            <button key={k} type="button" disabled={busy} onClick={() => setDlg(k)} className={cn("relative flex aspect-square w-full flex-col items-center justify-center gap-1.5 rounded-[16px] text-[15px] font-medium text-white", k === "void" || k === "cancel" ? "bg-red-600 shadow-[0_2px_4px_rgb(220_38_38/0.25),0_8px_18px_rgb(220_38_38/0.18)] hover:bg-red-700" : "bg-blue-600 shadow-[0_2px_4px_rgb(80_32_222/0.25),0_8px_18px_rgb(80_32_222/0.18)] hover:bg-blue-700", on && "ring-[3px] ring-blue-300")}>
+              <PIcon name={ic} className="size-7" />{t}</button>)}</div>
           <div className="flex min-h-0 flex-1 flex-col">
               {!branch || (D.brands.length && !brand) ? <button type="button" onClick={() => setDlg("cust")} className="m-auto rounded-2xl bg-blue-50 px-6 py-4 text-center text-[16px] font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400">Choose the brand and the store to see the menu</button> : ro ? <p className="m-auto text-center text-sm text-gray-500">This order can't be changed here.</p> : <>
               <div className="mb-2.5 flex gap-2.5"><TInput type="search" className="flex-1" inputClassName="!h-[52px] !rounded-[14px] !text-[17px] portal:border-transparent portal:shadow-[0_1px_2px_rgb(16_24_40/0.06),0_4px_12px_rgb(16_24_40/0.05)]" placeholder="Search items" aria-label="Search items" value={q} onChange={e => setQ(e.target.value)} />
@@ -418,7 +420,10 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
         <HistoryGrid list={past} money={money} onPick={r => setPrevO(r)} on={prevO?.id} top={r => [s!.branches.find(b => b.id === r.branch_id)?.name || "", s!.brands.find(b => b.id === r.brand_id)?.name || ""]} /></Panel>}
         {line != null && cart[line] && <LineDlg it={cart[line]} onClose={() => setLine(null)} onRemove={() => { setCart(c => c.filter((_, j) => j !== line)); setLine(null); }} onSave={x => { setCart(c => c.map((y, j) => j === line ? reDisc(x) : y)); setLine(null); }} />}
         {/* the POS windows over the menu (the cart stays in view): Discount, Charges, Notes */}
-        {dlg === "disc" && (() => {
+        {dlg === "disc" && discSel.length > 0 && discSel.length < cart.length && <ItemDiscWin cur={money} area={CC_AREA} onClose={() => setDlg("")}
+          lines={discSel.map(ix => ({ idx: ix, name: cart[ix].name, qty: +cart[ix].qty || 1, price: +cart[ix].price || 0, disc: +cart[ix].disc || undefined, discPct: +cart[ix].discPct || undefined }))}
+          onLineDone={rs => { setCart(c => c.map((y: any, j) => { const m = rs.find(z => z.idx === j); if (!m) return y; const n: any = { ...y }; delete n.disc; delete n.discPct; if (m.disc != null) { n.disc = m.disc; if (m.discPct != null) n.discPct = m.discPct; } return reDisc(n); })); setDlg(""); }} />}
+        {dlg === "disc" && !(discSel.length > 0 && discSel.length < cart.length) && (() => {
           // the saved discounts for this store and order type that apply to the whole order (ones limited to some items are left out here)
           const sets = ((((s.settings.find(x => x.id === "discounts") || {}) as any).list || []) as any[]).filter(d => !d.deleted && (!(d.branchIds || []).length || d.branchIds.includes(branch)) && (!(d.orderTypes || []).length || d.orderTypes.includes(type))
             && !(d.productIds || []).length && !(d.categoryIds || []).length && !(d.productTags || []).length);
@@ -431,7 +436,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
         {dlg === "chg" && <ChargesWin list={D.chList} cur={money} picked={picked.map(c => c.id)} open={open} area={CC_AREA}
           onDone={v => { if (v) { setChg(new Set(v.picked)); setOpen(v.open); } setDlg(""); }} />}
         {dlg === "tags" && (() => { const td: any = s.settings.find(x => x.id === "tags") || {}, l = (td.list || []).filter((t: any) => t.type === "order" && !t.deleted), cur = tags ?? (o ? ((td.on || {}).order || {})[o.id] || [] : []);
-          void l; return <TagsPop S={{ settings: s.settings } as any} init={cur} area={CC_AREA} onDone={ids => { if (ids) setTags(ids); setDlg(""); }} />; })()}   {/* the POS tags window */}
+          void l; return <TagsPop S={{ settings: s.settings } as any} init={cur} area={CC_AREA} onDone={async ids => { if (ids) { setTags(ids); if (ro && o) { const on = JSON.parse(JSON.stringify(td.on || {})); if (ids.length) (on.order ||= {})[o.id] = ids; else if (on.order) delete on.order[o.id]; try { await put("settings", "tags", { on }); toast("Tags saved"); } catch { toast("Couldn't save the tags.", "error"); } } } setDlg(""); }} />; })()}   {/* the POS tags window */}
         {dlg === "notes" && <NotesPop keys={false} init={{ kitchen: notes, receipt: rnotes }} area={CC_AREA} onDone={v => { if (v) { setNotes(v.kitchen); setRNotes(v.receipt); } setDlg(""); }} />}
         {/* voiding an accepted order: sent to the store, which approves it on the POS (the order stays as it is until then) */}
         {dlg === "void" && <ReasonDlg title="Void order: reason" reasons={reasons} onClose={() => setDlg("")} onGo={async why => { setDlg(""); setBusy(true); const now = new Date().toISOString(), sa = (s.settings.find(x => x.id === "app") as any)?.stockAction;
