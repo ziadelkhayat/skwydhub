@@ -43,10 +43,12 @@ export const forOrder = (d: any) => d.qualification !== "product";
 export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }: { lines: DiscLine[]; cur: (n: number) => string; area: { cartW: string }; onClose: () => void; onLineDone: (r: { idx: number; disc?: number; discPct?: number }[]) => void; sets?: any[] }) {
   const one = lines.length === 1 ? lines[0] : null, full = lines.reduce((a, l) => a + l.price * l.qty, 0);
   const [sel, setSel] = useState<any>(null), [v, setV] = useState("");
+  // how many of each picked line get the discount (2× Fries: discount 1 of them); a line of whole units only
+  const [nq, setNq] = useState<Record<number, number>>({}), many = (e: DiscLine) => e.qty > 1 && Number.isInteger(e.qty), nOf = (e: DiscLine) => many(e) ? Math.min(e.qty, Math.max(1, nq[e.idx] ?? e.qty)) : e.qty;
   const val = sel ? (sel.open ? +v || 0 : +sel.amount || 0) : 0, pct = sel ? sel.type !== "fixed" : false;
   // each picked item: a % of its total (a maximum discount caps it), or the amount (never more than the item)
-  const res = sel && val > 0 ? lines.map(e => { const f = e.price * e.qty; let d = pct ? f * Math.min(100, val) / 100 : Math.min(val, f); if (pct && sel.maxDiscount != null) d = Math.min(d, +sel.maxDiscount);
-    return { idx: e.idx, disc: +d.toFixed(2), ...(pct && d === f * Math.min(100, val) / 100 ? { discPct: Math.min(100, val) } : {}) }; }) : null;
+  const res = sel && val > 0 ? lines.map(e => { const n = nOf(e), f = e.price * n; let d = pct ? f * Math.min(100, val) / 100 : Math.min(val, f); if (pct && sel.maxDiscount != null) d = Math.min(d, +sel.maxDiscount);
+    return { idx: e.idx, disc: +d.toFixed(2), ...(pct && n === e.qty && d === f * Math.min(100, val) / 100 ? { discPct: Math.min(100, val) } : {}) }; }) : null;   // only some of the line: a fixed amount
   const off = res ? res.reduce((a, r) => a + r.disc, 0) : 0;
   return (
     <Panel area={area} cartOpen icon="pct" title={<span className="flex min-w-0 items-center gap-2">Discount · <span className="truncate text-blue-700 dark:text-blue-400">{one ? one.name : lines.length + " items"}</span></span>} onClose={onClose}
@@ -71,6 +73,10 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
           <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">{lines.map(e => { const f = e.price * e.qty, r = res?.find(z => z.idx === e.idx); return <div key={e.idx} className="flex items-center gap-3 rounded-2xl bg-gray-50 px-4 py-3 dark:bg-gray-900">
             <span className="min-w-8 text-[17px] font-semibold text-blue-700 dark:text-blue-400">{e.qty}×</span>
             <span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-medium text-gray-900 dark:text-gray-50">{e.name}</span>
+              {many(e) ? <span className="mt-1.5 flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">Discount
+                <button type="button" aria-label="Fewer" disabled={nOf(e) <= 1} onClick={() => setNq(m => ({ ...m, [e.idx]: nOf(e) - 1 }))} className="flex size-8 items-center justify-center rounded-lg bg-white text-lg font-semibold text-blue-700 shadow-[0_1px_0_rgb(16_24_40/0.12)] disabled:opacity-40 dark:bg-gray-800 dark:text-blue-400">−</button>
+                <b className="w-5 text-center text-[16px] tabular-nums text-gray-900 dark:text-gray-50">{nOf(e)}</b>
+                <button type="button" aria-label="More" disabled={nOf(e) >= e.qty} onClick={() => setNq(m => ({ ...m, [e.idx]: nOf(e) + 1 }))} className="flex size-8 items-center justify-center rounded-lg bg-white text-lg font-semibold text-blue-700 shadow-[0_1px_0_rgb(16_24_40/0.12)] disabled:opacity-40 dark:bg-gray-800 dark:text-blue-400">+</button>of {e.qty}</span> : null}
               {r ? <span className="block text-sm text-emerald-600">−{cur(r.disc)}</span> : e.disc ? <span className="block text-sm text-emerald-600">Now −{cur(e.disc)}{e.discPct ? " (" + e.discPct + "%)" : ""}</span> : null}</span>
             <span className="text-[17px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{cur(f)}</span>
           </div>; })}</div>}
