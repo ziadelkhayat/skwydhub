@@ -15,6 +15,7 @@ import { useStore } from "../lib/store";
 import { chName, srcName } from "@/lib/channel";
 import { Icon } from "./Icon";
 import { Chip, Keyboard, Panel, TitleIcon, titleIcon } from "./Touch";
+import { StatusDot, stCol } from "./StatusDot";
 
 export const TYPE: Record<string, string> = { dinein: "In Store", pickup: "Pickup", takeaway: "Pickup", delivery: "Delivery" };
 export const CH: Record<string, string> = { pos: "POS", callcenter: "Call Center", online: "API", web: "API", marketplace: "API" };
@@ -53,9 +54,7 @@ export function FnPage({ title, who, groups, onClose, area }: { title: string; w
 const TYPE_IC: Record<string, string> = { dinein: "table", pickup: "bag", takeaway: "bag", delivery: "scooter" };
 export const Ln = ({ ic, l, v, sub }: { ic: string; l: string; v: string; sub?: string }) => <div className="flex gap-2.5" aria-label={l}>
   <Icon name={ic} className="mt-0.5 size-5 shrink-0 text-gray-400" /><div className="min-w-0"><p className="truncate text-[15px] text-gray-900 dark:text-gray-50">{v}</p>{sub ? <p className="truncate text-sm text-gray-500">{sub}</p> : null}</div></div>;
-// the delivery status, each in its own colour: Pending amber, Preparing violet, Dispatched sky blue, Delivered green
-const DCOL: Record<string, string> = { Pending: "bg-amber-50 text-amber-800 ring-amber-600/20 dark:bg-amber-400/10 dark:text-amber-400", Preparing: "bg-blue-50 text-blue-800 ring-blue-600/20 dark:bg-blue-400/10 dark:text-blue-400",
-  Dispatched: "bg-sky-50 text-sky-800 ring-sky-600/25 dark:bg-sky-400/10 dark:text-sky-400", Delivered: "bg-emerald-50 text-emerald-800 ring-emerald-600/20 dark:bg-emerald-400/10 dark:text-emerald-400" };
+// the delivery status: Pending, Preparing, Dispatched, Delivered (Done for pickup)
 const delSt = (o: Row) => o.status === "pending" || o.editRequest?.status === "pending" ? "Pending" : o.status === "active" ? (o.dispatchedAt ? "Dispatched" : "Preparing") : o.status === "closed" ? (o.type === "delivery" ? "Delivered" : "Done") : "";
 // badge: another status label (the call center's); foot: more lines at the end (the call center adds the brand and store)
 export function Tile({ o, onOpen, onDriver, onDispatch, badge, foot }: { o: Row; onOpen: () => void; onDriver?: () => void; onDispatch?: () => void; badge?: { label: string; tone: Tone }; foot?: ReactNode }) {
@@ -63,7 +62,7 @@ export function Tile({ o, onOpen, onDriver, onDispatch, badge, foot }: { o: Row;
   const who = ["pos", "callcenter"].includes(o.channel || "pos") && o.agent ? String(o.agent).replace(/\s*\(auto\)\s*$/i, "") : "";
   return <Card className="min-w-0 space-y-2.5 overflow-hidden break-words rounded-2xl !border-0 !bg-blue-50 p-4 shadow-none ring-1 ring-blue-100 dark:!bg-blue-500/10 dark:ring-blue-500/20">
     <button type="button" onClick={onOpen} className="block w-full space-y-2 text-left" aria-label={"Order " + (o.ref || ordRef(o))}>
-      <div className="flex flex-col items-start gap-1"><span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{o.ref || ordRef(o)}<span className="ms-1 text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({o.status === "declined" || !o.no ? "-" : o.no})</span></span>{!badge && DCOL[delSt(o)] ? <span className={cx("inline-flex items-center rounded-md px-2 py-1 text-xs font-semibold ring-1 ring-inset", DCOL[delSt(o)])}>{delSt(o)}</span> : <Badge variant={st.tone}>{st.label}</Badge>}</div>
+      <div className="flex flex-col items-start gap-1"><span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{o.ref || ordRef(o)}<span className="ms-1 text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({o.status === "declined" || !o.no ? "-" : o.no})</span></span><StatusDot label={!badge && delSt(o) ? delSt(o) : st.label} /></div>
       <Ln ic={TYPE_IC[o.type] || "bag"} l="Order type" v={TYPE[o.type] || o.type} />
       <Ln ic="user" l="Customer" v={o.customerName || "Guest"} sub={o.phone || undefined} />
       <Ln ic="clock" l="Created" v={tm(o.createdAt)} sub={mod} />
@@ -123,7 +122,6 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
   const list = all.filter(TABS.find(t => t[0] === tab)![2]).filter(o => !s || [ordRef(o), o.ref, o.customerName, o.phone, o.table, o.invoiceNo].some(v => String(v || "").toLowerCase().includes(s)));
   const [srch, setSrch] = useState(false);
   const n = (k: string) => all.filter(TABS.find(z => z[0] === k)![2]).length;
-  const DOT: Record<string, string> = { default: "bg-blue-600", success: "bg-emerald-500", error: "bg-red-500", warning: "bg-amber-500", neutral: "bg-gray-400" };
   const dates = <>
       <DateRangePicker className="w-64 [&>button]:h-14 [&>button]:rounded-[14px] [&>button]:text-[16px]" placeholder="All dates" toDate={new Date()} value={rng ? { from: toD(rng.from), to: toD(rng.to) } : undefined}
         onChange={r => setRng(r?.from ? { from: isoD(r.from), to: isoD(r.to || r.from) } : null)} />
@@ -148,7 +146,7 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
               <td className={td}><span className={top}>{TYPE[y.type] || y.type}<span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300"> ({y.status === "declined" || !y.no ? "-" : y.no})</span></span><span className={sub}>{tm(y.createdAt)}</span></td>
               <td className={td}><span className={top}>{chName(y)}</span><span className={sub}>{srcName(y) || "—"}</span></td>
               <td className={td}><span className={top}>{y.customerName || (y.table ? tblOf(y, pool) : "—")}</span><span className={sub}>{y.phone || "—"}</span></td>
-              <td className={cx(td, "text-right")}><span className="inline-flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-50"><span className={cx("size-2.5 rounded-full", DOT[st.tone])} />{st.label}</span><span className="block text-[14px] font-medium tabular-nums text-gray-700 dark:text-gray-300">{money(x.S, y.total)}</span></td>
+              <td className={cx(td, "text-right")}><span className="inline-flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-50"><span className={cx("size-2.5 rounded-full ring-[3px]", stCol(st.label))} />{st.label}</span><span className="block text-[14px] font-medium tabular-nums text-gray-700 dark:text-gray-300">{money(x.S, y.total)}</span></td>
             </tr>; })}</tbody></table>
           : <p className="py-10 text-center text-gray-500">{loading ? "Loading orders…" : !all.length ? "No orders for these dates." : "No orders here."}</p>}
         {more ? <div className="col-span-full flex justify-center p-2"><Button variant="secondary" className="h-14 rounded-[14px] px-6 text-[17px]" isLoading={loading} loadingText="Loading…" onClick={() => load(far.length)}>Load older orders</Button></div> : null}
