@@ -95,18 +95,12 @@ export function DiscWin({ sym, cur, sub, init, initSet, sets: all = [], saveOf, 
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="grid min-h-0 flex-1 auto-rows-min grid-cols-2 gap-3 overflow-y-auto">
             {/* every item picked: On The House makes them all free */}
-            {house ? <button type="button" onClick={house} className="flex min-h-16 w-full items-center gap-3 rounded-2xl border-2 border-gray-200 bg-white px-4 py-2.5 text-left active:border-blue-600 active:bg-blue-50 dark:border-gray-800 dark:bg-gray-950 dark:active:bg-blue-500/10">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400"><Icon name="gift" className="size-6" /></span>
-              <span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-semibold text-gray-900 dark:text-gray-50">On The House</span><span className="block truncate text-sm text-gray-500">Every item for free</span></span>
-              <span className="shrink-0 text-[17px] font-semibold tabular-nums text-gray-700 dark:text-gray-300">100%</span></button> : null}
-            {/* the saved discounts, one under the other: % or $ icon, the name, the value */}
+            {house ? <Pick on={false} onClick={house} title={<span className="flex items-center gap-2.5"><Icon name="gift" className="size-6 text-blue-600 dark:text-blue-500" />On The House</span>} sub="100% · every item free" /> : null}
+            {/* the saved discounts, as tiles like the charges: icon and name, then Open, the % or the amount */}
             {sets.map(x => { const why = offOf ? offOf(x) : "", on = sel?.id === x.id, isP = x.type !== "fixed";
-              return <button type="button" key={x.id} disabled={!!why} onClick={() => { setSel(on ? null : x); setV(""); }}
-                className={cx("flex min-h-[84px] w-full items-center gap-4 rounded-2xl border-2 px-5 py-3 text-left disabled:opacity-50", on ? "border-blue-600 bg-blue-50 dark:border-blue-500 dark:bg-blue-500/10" : "border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950")}>
-                <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-xl font-bold text-blue-700 dark:bg-blue-500/10 dark:text-blue-400">{isP ? "%" : sym}</span>
-                <span className="min-w-0 flex-1"><span className="block truncate text-[19px] font-semibold text-gray-900 dark:text-gray-50">{x.name}</span>
-                  <span className="block text-[15px] font-medium tabular-nums text-gray-500">{x.open ? (isP ? "Open %" : "Open amount") : isP ? (+x.amount || 0) + "%" : cur(+x.amount || 0)}</span></span>
-              </button>; })}
+              return <Pick key={x.id} on={on} disabled={!!why} onClick={() => { setSel(on ? null : x); setV(""); }}
+                title={<span className="flex items-center gap-2.5"><Icon name={isP ? "pct" : "dollar"} className="size-6 shrink-0 text-blue-600 dark:text-blue-500" /><span className="truncate">{x.name}</span></span>}
+                sub={<span className="tabular-nums">{x.open ? (isP ? "Open %" : "Open amount") : isP ? (+x.amount || 0) + "%" : cur(+x.amount || 0)}</span>} />; })}
           </div>
         </div>
         {/* a saved open discount takes its value on the keypad; the new total under it */}
