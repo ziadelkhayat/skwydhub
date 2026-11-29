@@ -26,7 +26,7 @@ export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, area,
   onDone: (d: Disc | undefined) => void; lines: DiscLine[]; onWhole?: () => void; onLineDone: (r: { idx: number; disc?: number; discPct?: number }[]) => void }) {
   const sets = dsHere(x);
   const sub = cart.reduce((a, l) => a + (+l.price || 0) * (+l.qty || 0) - (+(l.disc ?? 0) || 0), 0);
-  // some items picked: On The House for them; every item picked = the whole order
+  // some items picked: their discounts (Remove takes them off); every item picked = the whole order
   if (lines.length && lines.length < cart.length) return <ItemDiscWin lines={lines} cur={cur} area={area} onClose={() => onDone(undefined)} onLineDone={onLineDone} />;
   // the whole order: the shared window (saved discounts or an open one)
   return <DiscWin sym={sym} cur={cur} sub={sub} allowPct={allowPct} allowAmt={allowAmt} area={area} sets={sets}
@@ -36,7 +36,7 @@ export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, area,
     onDone={r => onDone(r === undefined ? undefined : r === null ? null : r.set ? { type: "amt", value: 0, name: r.set.name, setId: r.set.id, ...(r.set.open ? { setVal: r.value } : {}) } : { type: r.type, value: r.value })} />;
 }
 
-// Discount on picked items (POS and Call Center): the picked items with their totals, and On The House (free); Remove takes their discount off
+// Discount on picked items (POS and Call Center): the picked items with their totals; Remove takes their discount off
 export function ItemDiscWin({ lines, cur, area, onClose, onLineDone }: { lines: DiscLine[]; cur: (n: number) => string; area: { cartW: string }; onClose: () => void; onLineDone: (r: { idx: number; disc?: number; discPct?: number }[]) => void }) {
   const one = lines.length === 1 ? lines[0] : null, full = lines.reduce((a, l) => a + l.price * l.qty, 0);
   return (
@@ -52,16 +52,6 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone }: { lines: 
           </div>; })}</div>
           <div className="mt-3 flex items-center justify-between rounded-2xl bg-emerald-50 px-5 py-4 text-lg dark:bg-emerald-500/10"><span className="text-gray-700 dark:text-gray-300">{one ? "Item total" : "Items total"}</span>
             <b className="tabular-nums text-gray-900 dark:text-gray-50">{cur(full)}</b></div>
-        </div>
-        <div className="w-[360px] shrink-0 space-y-2.5">
-          {/* On The House: the picked items for free (100% off) */}
-          <button type="button" onClick={() => onLineDone(lines.map(e => ({ idx: e.idx, discPct: 100, disc: +(e.price * e.qty).toFixed(2) })))}
-            className="flex min-h-16 w-full items-center gap-3 rounded-2xl border-2 border-gray-200 bg-white px-4 py-2.5 text-left active:border-blue-600 active:bg-blue-50 dark:border-gray-800 dark:bg-gray-950 dark:active:bg-blue-500/10">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400"><Icon name="gift" className="size-6" /></span>
-            <span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-semibold text-gray-900 dark:text-gray-50">On The House</span>
-              <span className="block truncate text-sm text-gray-500">{one ? "This item for free" : "These " + lines.length + " items for free"}</span></span>
-            <span className="shrink-0 text-[17px] font-semibold tabular-nums text-gray-700 dark:text-gray-300">100%</span>
-          </button>
         </div>
       </div>
     </Panel>);
@@ -92,7 +82,6 @@ export function DiscWin({ sym, cur, sub, init, initSet, sets: all = [], saveOf, 
         {/* the discounts made in the back office, in tiles */}
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="grid min-h-0 flex-1 auto-rows-min grid-cols-2 gap-3 overflow-y-auto">
-            {/* every item picked: On The House makes them all free */}
             {/* the saved discounts, as tiles like the charges: icon and name, then Open, the % or the amount */}
             {sets.map(x => { const why = offOf ? offOf(x) : "", on = sel?.id === x.id, isP = x.type !== "fixed";
               return <Pick key={x.id} color={x.color} on={on} disabled={!!why} onClick={() => { setSel(on ? null : x); setV(""); }}
@@ -116,7 +105,7 @@ export function ChargesPop({ x, ...r }: { x: Ctx; cur: (n: number) => string; pi
 // the same window for any list of charges (the Call Center passes its own)
 export function ChargesWin({ list, cur, picked, open, area, onDone }: { list: any[]; cur: (n: number) => string; picked: string[]; open: Record<string, number>; area: { cartW: string }; onDone: (v: { picked: string[]; open: Record<string, number> } | null) => void }) {
   const [p, setP] = useState(picked), [o, setO] = useState(open), [ask, setAsk] = useState<string | null>(null), [v, setV] = useState("");
-  const amt = (c: any) => c.type === "percent" ? c.value + "%" : c.type === "open" ? (o[c.id] ? cur(o[c.id]) : "You type the amount") : cur(+c.value || 0);
+  const amt = (c: any) => c.type === "percent" ? c.value + "%" : c.type === "open" ? (o[c.id] ? cur(o[c.id]) : "") : cur(+c.value || 0);
   const tap = (c: any) => { const on = p.includes(c.id); if (c.type === "open" && !on) { setAsk(c.id); setV(o[c.id] ? String(o[c.id]) : ""); return; } setAsk(null); setP(l => on ? l.filter(y => y !== c.id) : [...l, c.id]); };
   return (
     <Panel area={area} title="Charges" onClose={() => onDone(null)} action={<Main disabled={same(p, picked) && JSON.stringify(o) === JSON.stringify(open)} onClick={() => onDone({ picked: p, open: o })}>Apply</Main>}>
