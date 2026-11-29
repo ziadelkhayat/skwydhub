@@ -6,14 +6,13 @@ import { RiDeleteBack2Line } from "@remixicon/react";
 
 export function Keypad({ onKey, disabled, round }: { onKey: (k: string) => void; disabled?: boolean; round?: boolean }) {
   const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "c", "0", "b"];
-  // round: the sign-in and activation screens (option J) — big round navy-outline keys with navy numbers; Clear and ⌫ are grey text
-  // the sign-in and activation screens: the same keys as every POS keypad (soft tinted, rounded, finger size)
+  // round: the sign-in and activation screens (option E): white rounded keys with a thin border, dark numbers; pressed: violet border, light violet, violet number. Clear and ⌫ are grey text
   if (round) return (
     <div className="grid w-[330px] grid-cols-3 gap-2.5">{/* the same size as the keypads in the windows (Discount…) */}
       {keys.map(k => { const fn = k === "c" || k === "b"; return (
         <button key={k} type="button" disabled={disabled} onClick={() => onKey(k)} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k}
           className={cx("flex h-[76px] w-full items-center justify-center rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-50",
-            fn ? "text-base font-medium text-gray-700 active:bg-gray-100 dark:text-gray-300 dark:active:bg-gray-900" : "bg-blue-50 text-[28px] font-semibold text-blue-700 active:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400")}>
+            fn ? "text-base font-medium text-gray-700 active:bg-gray-100 dark:text-gray-300 dark:active:bg-gray-900" : "border border-blue-100 bg-white text-[28px] font-semibold text-gray-900 active:border-blue-600 active:bg-blue-50 active:text-blue-700 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50 dark:active:border-blue-500 dark:active:bg-blue-500/10 dark:active:text-blue-400")}>
           {k === "b" ? <RiDeleteBack2Line className="size-7" /> : k === "c" ? "Clear" : k}
         </button>); })}
     </div>);
