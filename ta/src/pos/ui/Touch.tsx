@@ -53,17 +53,16 @@ export const Chip = ({ on, onClick, children, className, n }: { on?: boolean; on
     {children}{n != null ? <span className={cx("text-sm", on ? "text-blue-100" : "text-gray-500")}>{n}</span> : null}</button>;
 
 export function Pick({ on, onClick, title, sub, disabled, right, className, color }: { on: boolean; onClick: () => void; title: ReactNode; sub?: ReactNode; disabled?: boolean; right?: ReactNode; className?: string; color?: string | null }) {
-  // color: the tile's background colour (chosen on the discount, charge or tag in the back office); the text turns white on it
-  const img = color;
+  // color: the tile's colour (chosen on the discount, charge or tag in the back office), shown as a light faint tint with a soft outline in that colour
+  const c = color && /^#[0-9a-f]{6}$/i.test(color) ? color : "";
   return (
-    <button type="button" disabled={disabled} onClick={onClick} aria-pressed={on} style={img ? { background: img } : undefined}
+    <button type="button" disabled={disabled} onClick={onClick} aria-pressed={on} style={c ? { background: c + (on ? "38" : "1f"), boxShadow: `inset 0 0 0 ${on ? 2.5 : 1.5}px ${c}${on ? "" : "55"}` } : undefined}
       className={cx("relative flex min-h-[92px] w-full flex-col items-start justify-center gap-1 overflow-hidden rounded-2xl px-5 py-3 text-left disabled:opacity-45",
-        img ? cx("shadow-[0_1px_2px_rgb(16_24_40/0.08)]", on ? "ring-4 ring-inset ring-white/70" : "") :
-        on ? "bg-blue-100 ring-[2.5px] ring-inset ring-blue-600 dark:bg-blue-500/25 dark:ring-blue-500" : "bg-blue-50 ring-[1.5px] ring-inset ring-blue-100 dark:bg-blue-500/10 dark:ring-blue-500/20", className)}>
-      <span className={cx("pe-9 text-lg font-semibold", img ? "text-white [&_svg]:!text-white" : "text-gray-900 dark:text-gray-50")}>{title}</span>
-      {sub ? <span className={cx("pe-9 text-sm", img ? "text-white/85" : "text-gray-500")}>{sub}</span> : null}
-      {right ? <span className={cx("absolute bottom-3 right-4", img && "text-white")}>{right}</span> : null}
-      {on ? <span className="absolute right-3 top-3 flex size-8 items-center justify-center rounded-full bg-blue-600 text-white"><Icon name="check" className="size-5" /></span> : null}
+        c ? "" : on ? "bg-blue-100 ring-[2.5px] ring-inset ring-blue-600 dark:bg-blue-500/25 dark:ring-blue-500" : "bg-blue-50 ring-[1.5px] ring-inset ring-blue-100 dark:bg-blue-500/10 dark:ring-blue-500/20", className)}>
+      <span className="pe-9 text-lg font-semibold text-gray-900 dark:text-gray-50">{title}</span>
+      {sub ? <span className="pe-9 text-sm text-gray-500 dark:text-gray-400">{sub}</span> : null}
+      {right ? <span className="absolute bottom-3 right-4">{right}</span> : null}
+      {on ? <span className={cx("absolute right-3 top-3 flex size-8 items-center justify-center rounded-full text-white", !c && "bg-blue-600")} style={c ? { background: c } : undefined}><Icon name="check" className="size-5" /></span> : null}
     </button>);
 }
 
