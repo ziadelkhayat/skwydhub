@@ -276,7 +276,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               <span className="w-20 shrink-0 text-right text-[16px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(lineNet(i))}</span>
             </div>)}</> : !cart.length ? null : cart.map((i, ix) => (
             <div key={ix} className="flex min-h-[64px] items-center gap-3 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900">
-              <button type="button" disabled={ro} onClick={() => editLine(ix)} className="min-w-0 flex-1 text-start">
+              <button type="button" disabled={ro} onClick={() => editLine(ix)} className="-my-2.5 -ms-4 flex min-w-0 flex-1 flex-col justify-center self-stretch py-2.5 ps-4 text-start hover:bg-gray-50 dark:hover:bg-white/5">
                 <span className="line-clamp-2 text-[16px] font-medium text-gray-900 dark:text-gray-50">{i.name}</span>
                 {(i.options || []).length ? <span className="block truncate text-[13px] text-gray-500">{(i.options as any[]).map((x: any) => x.name).join(", ")}</span> : i.mods && !i.note ? <span className="block truncate text-[13px] text-gray-500">{i.mods}</span> : null}
                 {+i.disc > 0 ? <span className="block text-[13px] text-emerald-600">Discount {i.discPct ? `${+i.discPct}%` : ""} −{money(+i.disc)}</span> : null}
@@ -451,7 +451,7 @@ function ReasonDlg({ title, reasons, onClose, onGo }: { title: string; reasons: 
 }
 
 // the page (route /call-center-order, ?id= an existing order): new, draft, waiting and pending call center orders
-const CAP = 60, TG = 8;
+const camel = (r: any) => { const o: any = {}; for (const [k, v] of Object.entries(r)) o[k.replace(/_([a-z])/g, (_, c) => c.toUpperCase())] = v; return o; };
 // as on the POS: 6 tiles across and 3 down filling the menu area; more scroll a page at a time
 function TileGrid({ children }: { children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null), [h, setH] = useState(200);
