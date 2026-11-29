@@ -61,7 +61,7 @@ const delSt = (o: Row) => o.status === "pending" || o.editRequest?.status === "p
 export function Tile({ o, onOpen, onDriver, onDispatch, badge, foot }: { o: Row; onOpen: () => void; onDriver?: () => void; onDispatch?: () => void; badge?: { label: string; tone: Tone }; foot?: ReactNode }) {
   const st = badge || stOf(o), src = srcName(o), ch = chName(o), mod = o.updatedAt && o.updatedAt !== o.createdAt && tm(o.updatedAt) !== tm(o.createdAt) ? "Modified " + tm(o.updatedAt) : undefined;
   const who = ["pos", "callcenter"].includes(o.channel || "pos") && o.agent ? String(o.agent).replace(/\s*\(auto\)\s*$/i, "") : "";
-  return <Card className="min-w-0 space-y-2.5 overflow-hidden break-words rounded-2xl p-4">
+  return <Card className="min-w-0 space-y-2.5 overflow-hidden break-words rounded-2xl p-4 ring-1 ring-gray-200 dark:ring-gray-800">
     <button type="button" onClick={onOpen} className="block w-full space-y-2 text-left" aria-label={"Order " + (o.ref || ordRef(o))}>
       <div className="flex flex-col items-start gap-1"><span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{o.ref || ordRef(o)}<span className="ms-1 text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({o.status === "declined" || !o.no ? "-" : o.no})</span></span>{!badge && DCOL[delSt(o)] ? <span className={cx("inline-flex items-center rounded-md px-2 py-1 text-xs font-semibold ring-1 ring-inset", DCOL[delSt(o)])}>{delSt(o)}</span> : <Badge variant={st.tone}>{st.label}</Badge>}</div>
       <Ln ic={TYPE_IC[o.type] || "bag"} l="Order type" v={TYPE[o.type] || o.type} />
@@ -83,8 +83,8 @@ export function PDBoard({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (o: 
   // the call center board's columns, without Drafts: Pending, Active (being prepared or on the way), Done, Declined
   const COLS: [string, string, (o: Row) => boolean][] = [["pending", "Pending", o => o.status === "pending" || o.editRequest?.status === "pending"],
     ["active", "Active", o => o.status === "active" && o.editRequest?.status !== "pending"], ["closed", "Done", o => o.status === "closed"], ["declined", "Declined", o => o.status === "declined"]];
-  const cols = <div className="grid min-h-0 flex-1 grid-cols-4 gap-3 overflow-hidden p-3">
-      {COLS.map(([k, t, f]) => { const col = l.filter(f); return <section key={k} className="flex min-h-0 flex-col rounded-[20px] bg-gray-100 p-3 dark:bg-gray-900">
+  const cols = <div className="grid min-h-0 flex-1 grid-cols-4 gap-4 overflow-hidden p-4">
+      {COLS.map(([k, t, f]) => { const col = l.filter(f); return <section key={k} className="flex min-h-0 flex-col">   {/* no grey column box: the order tiles sit straight under the heading */}
         <div className="mb-3 flex items-center justify-between px-1"><h2 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{t}</h2><Badge variant={col.length && k === "active" ? "default" : "neutral"}>{col.length}</Badge></div>
         <div className="flex-1 space-y-3 overflow-y-auto overflow-x-hidden">
           {col.length ? col.map(o => <Tile key={o.id} o={o} onOpen={() => onOpen(o)} />)
