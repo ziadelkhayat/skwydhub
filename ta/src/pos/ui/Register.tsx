@@ -268,7 +268,8 @@ export function Register() {
   // Functions → Sound On / Off (kept on the tablet)
   const [sound, setSound] = useState(true);
   useEffect(() => { kv.getItem("skwyd_sound").then(v => setSound(v !== "off")); }, []);
-  useEffect(() => onAlertOpen(o => { if (cart.length && !live_eo) return say("Finish or hold the current order first"); openOrder(o); }), [cart.length, live_eo?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pdRef = useRef(pdBoard); pdRef.current = pdBoard;
+  useEffect(() => onAlertOpen(() => pdRef.current()), []);   // a tap on the new-order banner opens Pickup & Delivery, where the order waits // eslint-disable-line react-hooks/exhaustive-deps
   // the master register can accept web orders by itself (Device settings: Auto accept); a scheduled one waits until an hour before its time
   const auto = useRef(new Set<string>());
   useEffect(() => {
