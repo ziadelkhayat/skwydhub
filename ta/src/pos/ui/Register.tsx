@@ -388,7 +388,7 @@ export function Register() {
         </div> : null}
         {erPending(live_eo) ? <div className="mx-4 mt-2 rounded-md bg-amber-50 p-2.5 text-sm dark:bg-amber-500/10">
           <p className="font-semibold text-amber-800 dark:text-amber-400">The call center asked to change this order</p>
-          {(() => { const sm = live_eo!.editRequest?.summary || {}; return sm.voidAll ? <p>{sm.cancel ? "Cancel the order" : "Void whole order"}{sm.reason ? ": " + sm.reason : ""}</p> : <>{(sm.added || []).map((i: any, k: number) => <p key={"a" + k}>+ {i.qty} × {i.name}</p>)}{(sm.voided || []).map((i: any, k: number) => <p key={"v" + k}>Void {i.qty} × {i.name}</p>)}</>; })()}
+          {(() => { const sm = live_eo!.editRequest?.summary || {}; return sm.voidAll ? <p>{sm.cancel ? "Cancel the order" : "Void whole order"}{sm.reason ? ": " + sm.reason : ""}</p> : <>{(sm.added || []).map((i: any, k: number) => <p key={"a" + k}>+ {i.qty} × {i.name}</p>)}{(sm.voided || []).map((i: any, k: number) => <p key={"v" + k}>Void {i.qty} × {i.name}</p>)}{(sm.changes || []).map((c: string, k: number) => <p key={"c" + k}>{c}</p>)}</>; })()}
         </div> : null}
         <div className="min-h-0 flex-1 overflow-y-auto">
           {cart.map((l, i) => { const sent = !!l.saved && l.qty <= (l.saved || 0), back = live_eo ? (live_eo.returnedItems || []).filter((r: any) => r.ix === i).reduce((a: number, r: any) => a + (+r.qty || 0), 0) : 0;
@@ -428,8 +428,8 @@ export function Register() {
         </div>
         <div className="flex gap-2.5 px-4 pb-4 pt-0.5">
           {erPending(live_eo) ? <>
-            <Button variant="destructive" className="h-[60px] flex-1 rounded-2xl text-[17px]" onClick={() => erDecide(false)}>Reject</Button>
-            <Button className="h-[60px] flex-[2] rounded-2xl text-[17px]" onClick={() => erDecide(true)}>Approve</Button>
+            <Button variant="destructive" className="h-[60px] flex-1 rounded-2xl text-[17px]" onClick={() => erDecide(false)}>Reject Changes</Button>
+            <Button className="h-[60px] flex-[2] rounded-2xl text-[17px]" onClick={() => erDecide(true)}>Accept Changes</Button>
           </> : st === "pending" ? <>
             <Button variant="destructive" className="h-[60px] flex-1 rounded-2xl text-[17px]" onClick={decline}>Decline</Button>
             <Button className="h-[60px] flex-[2] rounded-2xl text-[17px]" onClick={accept}>Accept</Button>
