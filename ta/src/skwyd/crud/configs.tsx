@@ -1,5 +1,6 @@
 import { XLink } from "@/components/shared/xlink";
 // The lists ported from the current portal's CRUD config (index.html): same tabs, columns, fields and rules.
+import { Swatch } from "../ui/ColorField";
 import { lazy } from "react";
 // the full store form loads with the store page, not with every list
 const StoreForm = lazy(() => import("../pages/Store").then(m => ({ default: m.StoreForm })));
@@ -479,7 +480,7 @@ export const CRUD: Record<string, CrudCfg> = {
     search: r => r.name + " " + (r.nameAr || ""),
     cols: [{ h: "Name", cell: nameCell }, { h: "Type", cell: r => r.type === "percent" ? "Percentage" : r.type === "open" ? "Open" : "Amount" },
       { h: "Value", cell: r => r.type === "percent" ? (+r.value || 0) + " %" : r.type === "open" ? "Open" : money(r.value), num: true },
-      { h: "Order Types", cell: r => { const l = r.orderTypes || []; return l.length ? [...new Set(l.map((t: string) => t === "fast" ? "dinein" : t))].map((t: any) => TYPE_LBL[t] || t).join(", ") : "All"; } }],
+      { h: "Order Types", cell: r => { const l = r.orderTypes || []; return l.length ? [...new Set(l.map((t: string) => t === "fast" ? "dinein" : t))].map((t: any) => TYPE_LBL[t] || t).join(", ") : "All"; } }, { h: "Tile Color", cell: r => <Swatch value={r.color} /> }],
     fields: [{ k: "color", l: "Tile Color", t: "color" }, { k: "name", l: "Name", req: true, ph: "e.g. Delivery charge, Service charge" }, { k: "nameAr", l: "Name Localized" },
       { k: "type", l: "Type", t: "select", req: true, opts: () => [["fixed", "Amount"], ["percent", "Percentage"], ["open", "Open"]], def: "fixed" },
       { k: "value", l: "Value", t: "number", req: true, whenNot: { k: "type", is: "open" }, ph: "e.g. 2 or 10" },   // an open amount is typed at the till
