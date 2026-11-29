@@ -99,7 +99,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
       <div className="grid auto-rows-[104px] grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{/* every option tile the same size */}
         {l.opts.map(o => { const n = sel[gi][o.id] || 0, mx = +(l.max || 0), full = mx > 1 && cnt(gi) >= mx && !n, dis = o.oos || full, rep = l.multi && mx !== 1;
           return (
-            <Card key={o.id} asChild className={cx("relative flex h-full flex-col justify-center overflow-hidden rounded-2xl px-4 py-3 text-left", n ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500 dark:border-blue-500 dark:bg-blue-500/10" : "hover:bg-gray-50 dark:hover:bg-gray-900", dis && !n && "opacity-45")}>
+            <Card key={o.id} asChild className={cx("relative flex h-full flex-col justify-center overflow-hidden rounded-2xl px-4 py-3 text-left", "!border-0 shadow-none", n ? "!bg-blue-100 ring-[2.5px] ring-inset ring-blue-600 dark:!bg-blue-500/25 dark:ring-blue-500" : "!bg-blue-50 ring-[1.5px] ring-inset ring-blue-100 dark:!bg-blue-500/10 dark:ring-blue-500/20", dis && !n && "opacity-45")}>
               <button type="button" disabled={dis && !n} onClick={() => tap(gi, o)} aria-label={o.name + (n ? ", " + n + " picked" : "")}>
                 <span className={cx("line-clamp-2 text-[17px] font-medium text-gray-900 dark:text-gray-50", n && "pe-9")}>{o.name}</span>
                 <span className={cx("text-[15px]", o.oos ? "text-amber-600" : "text-gray-500")}>{o.oos ? "Out of stock" : o.price ? "+" + money(o.price) : "Free"}</span>
