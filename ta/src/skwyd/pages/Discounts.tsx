@@ -24,7 +24,7 @@ import { PickDialog, type PickOpt } from "../ui/PickDialog";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast";
 import { ReorderDialog } from "../ui/ReorderDialog";
-import { ImageField } from "../ui/ImageField";
+import { ColorField } from "../ui/ColorField";
 
 const QUAL: [string, string][] = [["order", "Order"], ["product", "Product"], ["both", "Order & Product"]];
 const OT: [string, string][] = [["dinein", "In Store"], ["pickup", "Pick Up"], ["delivery", "Delivery"]];
@@ -118,7 +118,7 @@ function DiscountForm({ d, list, onClose, onSave, onDelete }: { d: any; list: an
   const x = d || { type: "pct", qualification: "order", orderTypes: ["dinein", "pickup", "delivery"] };
   const n = (v: any) => v == null ? "" : String(v);
   const [v, setV] = useState<Record<string, any>>({ name: x.name || "", nameAr: x.nameAr || "", qualification: x.qualification || "order", type: x.type === "fixed" ? "fixed" : "pct", open: !!x.open,
-    amount: n(x.amount), maxDiscount: n(x.maxDiscount), minOrder: n(x.minOrder), minProduct: n(x.minProduct), orderTypes: x.orderTypes || [], reference: x.reference || "", taxable: !!x.taxable, imageUrl: x.imageUrl || "" });
+    amount: n(x.amount), maxDiscount: n(x.maxDiscount), minOrder: n(x.minOrder), minProduct: n(x.minProduct), orderTypes: x.orderTypes || [], reference: x.reference || "", taxable: !!x.taxable, color: x.color || "" });
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   const set = (k: string, val: any) => setV(p => ({ ...p, [k]: val })), fx = v.type === "fixed";
   async function save() {
@@ -127,7 +127,7 @@ function DiscountForm({ d, list, onClose, onSave, onDelete }: { d: any; list: an
     if (!v.orderTypes.length) return setErr("Choose at least one order type."); if (ref && !/^[A-Za-z0-9_-]+$/.test(ref)) return setErr("The reference may only contain letters, numbers, dashes and underscores.");
     if (list.some(o => !o.deleted && o.id !== x.id && String(o.name).toLowerCase() === name.toLowerCase())) return setErr("A discount with this name already exists.");
     const num = (s: string) => s === "" ? null : +s;
-    const data = { imageUrl: v.imageUrl || null, name, nameAr: v.nameAr.trim(), qualification: v.qualification, type: v.type, open: v.open, amount: v.open ? null : +a, maxDiscount: fx ? null : num(v.maxDiscount), minOrder: num(v.minOrder), minProduct: num(v.minProduct), orderTypes: v.orderTypes, reference: ref, taxable: v.taxable };
+    const data = { color: v.color || null, imageUrl: null, name, nameAr: v.nameAr.trim(), qualification: v.qualification, type: v.type, open: v.open, amount: v.open ? null : +a, maxDiscount: fx ? null : num(v.maxDiscount), minOrder: num(v.minOrder), minProduct: num(v.minProduct), orderTypes: v.orderTypes, reference: ref, taxable: v.taxable };
     const nid = d ? undefined : newId("dsc");
     const l = d ? list.map(o => o.id === x.id ? { ...o, ...data } : o) : [...list, { id: nid, ...data, branchIds: [], categoryIds: [], productIds: [], productTags: [], customerTags: [], createdAt: new Date().toISOString() }];
     setBusy(true); const ok = await onSave(l, nid); setBusy(false);
@@ -139,7 +139,7 @@ function DiscountForm({ d, list, onClose, onSave, onDelete }: { d: any; list: an
       <DialogContent className="h-[min(88dvh,820px)] content-start w-full overflow-y-auto p-6 sm:max-w-2xl sm:p-8">
         <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">{d ? "Edit" : "Create"} Discount</DialogTitle></DialogHeader>
         <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }}>
-          <div className="sm:col-span-2"><F l="Tile Image"><ImageField value={v.imageUrl} onChange={u => set("imageUrl", u)} hint="Shown as the tile's background in the POS and the Call Center." /></F></div>
+          <div className="sm:col-span-2"><F l="Tile Color"><ColorField value={v.color} onChange={c => set("color", c)} /></F><p className="mt-1.5 text-xs text-gray-500">The tile's background in the POS and the Call Center.</p></div>
           <F l="Name" req><Input className="h-9" autoFocus value={v.name} onChange={e => set("name", e.target.value)} /></F>
           <F l="Name Localized"><Input className="h-9" dir="auto" value={v.nameAr} onChange={e => set("nameAr", e.target.value)} /></F>
           <F l="Reference"><Input className="h-9" value={v.reference} maxLength={20} onChange={e => set("reference", refClean(e.target.value))} /></F>
