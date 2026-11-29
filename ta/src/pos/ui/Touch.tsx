@@ -59,7 +59,7 @@ export function Pick({ on, onClick, title, sub, disabled, right, className, colo
     <button type="button" disabled={disabled} onClick={onClick} aria-pressed={on} style={img ? { background: img } : undefined}
       className={cx("relative flex min-h-[92px] w-full flex-col items-start justify-center gap-1 overflow-hidden rounded-2xl px-5 py-3 text-left disabled:opacity-45",
         img ? cx("shadow-[0_1px_2px_rgb(16_24_40/0.08)]", on ? "ring-4 ring-inset ring-white/70" : "") :
-        on ? "bg-blue-50 ring-[2.5px] ring-inset ring-blue-600 dark:bg-blue-500/10 dark:ring-blue-500" : "bg-white ring-[1.5px] ring-inset ring-blue-100 shadow-[0_1px_2px_rgb(16_24_40/0.05)] dark:bg-gray-900 dark:ring-gray-800", className)}>
+        on ? "bg-blue-100 ring-[2.5px] ring-inset ring-blue-600 dark:bg-blue-500/25 dark:ring-blue-500" : "bg-blue-50 ring-[1.5px] ring-inset ring-blue-100 dark:bg-blue-500/10 dark:ring-blue-500/20", className)}>
       <span className={cx("pe-9 text-lg font-semibold", img ? "text-white [&_svg]:!text-white" : "text-gray-900 dark:text-gray-50")}>{title}</span>
       {sub ? <span className={cx("pe-9 text-sm", img ? "text-white/85" : "text-gray-500")}>{sub}</span> : null}
       {right ? <span className={cx("absolute bottom-3 right-4", img && "text-white")}>{right}</span> : null}
