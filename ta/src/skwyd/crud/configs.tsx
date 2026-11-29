@@ -473,15 +473,15 @@ export const CRUD: Record<string, CrudCfg> = {
   },
   charges: {
     col: "charges", title: "Charges", one: "Charge", needs: ["tax_groups", "brands", "branches"], tabs: allDel, sort: bySort, sortable: true, noSearch: true,
-    filters: s => [fName, { k: "type", l: "Type", t: "multi", opts: [["fixed", "Amount"], ["percent", "Percentage"], ["open", "Open amount"]], get: r => r.type || "fixed" },
+    filters: s => [fName, { k: "type", l: "Type", t: "multi", opts: [["fixed", "Amount"], ["percent", "Percentage"], ["open", "Open"]], get: r => r.type || "fixed" },
       { k: "ot", l: "Order Types", t: "multi", opts: OT_OPTS, get: r => otOf(r).length ? otOf(r) : OT_OPTS.map(o => o[0]) },
       { k: "store", l: "Stores", t: "multi", opts: s.branches.filter(b => live(b) && b.active !== false).map(b => [b.id, b.name]), get: r => r.branchIds || [] }, fCreated],
     search: r => r.name + " " + (r.nameAr || ""),
-    cols: [{ h: "Name", cell: nameCell }, { h: "Type", cell: r => r.type === "percent" ? "Percentage" : r.type === "open" ? "Open amount" : "Amount" },
+    cols: [{ h: "Name", cell: nameCell }, { h: "Type", cell: r => r.type === "percent" ? "Percentage" : r.type === "open" ? "Open" : "Amount" },
       { h: "Value", cell: r => r.type === "percent" ? (+r.value || 0) + " %" : r.type === "open" ? "Open" : money(r.value), num: true },
       { h: "Order Types", cell: r => { const l = r.orderTypes || []; return l.length ? [...new Set(l.map((t: string) => t === "fast" ? "dinein" : t))].map((t: any) => TYPE_LBL[t] || t).join(", ") : "All"; } }],
     fields: [{ k: "imageUrl", l: "Tile Image", t: "image" }, { k: "name", l: "Name", req: true, ph: "e.g. Delivery charge, Service charge" }, { k: "nameAr", l: "Name Localized" },
-      { k: "type", l: "Type", t: "select", req: true, opts: () => [["fixed", "Amount"], ["percent", "Percentage"], ["open", "Open amount"]], def: "fixed" },
+      { k: "type", l: "Type", t: "select", req: true, opts: () => [["fixed", "Amount"], ["percent", "Percentage"], ["open", "Open"]], def: "fixed" },
       { k: "value", l: "Value", t: "number", req: true, whenNot: { k: "type", is: "open" }, ph: "e.g. 2 or 10" },   // an open amount is typed at the till
       { k: "taxGroup", l: "Tax Group", t: "select", opts: taxGroupOpts },
       { k: "orderTypes", l: "Order types it applies to", t: "multi", drop: true, opts: () => [["dinein", "In Store"], ["pickup", "Pickup"], ["delivery", "Delivery"]], def: ["delivery"] },
