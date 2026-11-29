@@ -235,10 +235,11 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
       {/* laid out like the POS register: the cart on the left, the menu on the right; windows open over the menu */}
       <div className="fixed inset-0 z-10 flex bg-gray-50 dark:bg-gray-950">
         <aside className="flex h-full flex-col bg-white shadow-[4px_0_18px_rgb(16_24_40/0.06)] dark:bg-gray-950" style={{ width: CC_AREA.cartW }}>
-          <div className="flex items-start gap-2 px-4 pt-3.5 text-[16px]">
+          {/* a fixed height: the cart doesn't move when the order's details show or go */}
+          <div className="flex h-[58px] shrink-0 items-start gap-2 overflow-hidden px-4 pt-3.5 text-[16px]">
             <button type="button" aria-label="Back to Call Center" onClick={onClose} className="-ms-1 -mt-1 flex size-9 shrink-0 items-center justify-center rounded-xl text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"><PIcon name="back" className="size-5" /></button>
             <PIcon name={(prevO ? prevO.type : type) === "delivery" ? "scooter" : "bag"} className="mt-0.5 size-6 shrink-0 text-blue-600 dark:text-blue-500" />
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+            <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-hidden">
               {/* the order type: Pickup or Delivery */}
               {prevO ? <><span className="text-[19px] font-semibold text-gray-900 dark:text-gray-50">{prevO.type === "delivery" ? "Delivery" : prevO.type === "dinein" ? "In Store" : "Pickup"}</span><span className="rounded-md bg-gray-100 px-1.5 py-0.5 text-[12px] font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">Past order</span></>
                 : typeLocked ? <span className="text-[19px] font-semibold text-gray-900 dark:text-gray-50">{type === "delivery" ? "Delivery" : "Pickup"}</span>
@@ -254,10 +255,11 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
             {prevO ? <div className="text-right"><p className="whitespace-nowrap font-semibold text-gray-900 dark:text-gray-50">{prevO.ref || "—"} <span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({prevO.status === "declined" || !prevO.no ? "-" : prevO.no})</span></p>
               <p className="text-[13px] text-gray-500">Check {prevO.invoice_no ? String(prevO.invoice_no).padStart(6, "0") : "-"}</p></div>
               : o ? <div className="text-right"><p className="whitespace-nowrap font-semibold text-gray-900 dark:text-gray-50">{o.ref || "—"} <span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({o.status === "declined" || !o.no ? "-" : o.no})</span></p>
-              <p className="text-[13px] text-gray-500">Check {o.invoiceNo ? String(o.invoiceNo).padStart(6, "0") : "-"}</p></div> : null}
+              <p className="text-[13px] text-gray-500">Check {o.invoiceNo ? String(o.invoiceNo).padStart(6, "0") : "-"}</p></div>
+              : <div aria-hidden="true" className="invisible text-right"><p className="font-semibold">000000 (0)</p><p className="text-[13px]">Check 000000</p></div>}
           </div>
           {/* the customer: their name and phone; a tap opens their details (phone, name, source, brand and store, address, history) */}
-          <div className="border-b border-gray-200 px-4 pt-3 pb-3 dark:border-gray-800">
+          <div className="flex h-[76px] shrink-0 items-center border-b border-gray-200 px-4 dark:border-gray-800">
             <button type="button" onClick={() => setDlg("cust")} className="flex h-14 w-full items-center gap-3 rounded-2xl bg-blue-50 px-4 text-left hover:bg-blue-100 dark:bg-blue-500/10">
               <PIcon name="user" className="size-6 shrink-0 text-gray-600 dark:text-gray-400" />
               {name.trim() || phone ? <span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-semibold text-blue-700 dark:text-blue-400">{name.trim() || phone}</span>{name.trim() && phone ? <span className="block truncate text-[13px] text-gray-500">{phone}</span> : null}</span>
