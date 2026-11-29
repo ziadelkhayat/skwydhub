@@ -20,6 +20,7 @@ import { cn } from "@/utils";
 import { useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { ImageField } from "../ui/ImageField";
+import { ColorField } from "../ui/ColorField";
 import { DateInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
 import { askYes } from "../ui/confirm";
@@ -40,7 +41,7 @@ const isRef = (f: { k: string; l: string; t?: string }) => !f.t && (/^(Reference
 export type Opt = [string, string];
 export type S = Record<string, Row[]>;
 export type CField = {
-  k: string; l: string; t?: "text" | "number" | "select" | "textarea" | "chk" | "multi" | "items" | "image" | "head" | "date" | "phone" | "pin";
+  k: string; l: string; t?: "text" | "number" | "select" | "textarea" | "chk" | "multi" | "items" | "image" | "color" | "head" | "date" | "phone" | "pin";
   req?: boolean; ph?: string; note?: string; full?: boolean; lockEdit?: boolean; def?: any; drop?: boolean;
   opts?: (s: S) => Opt[]; auto?: (s: S) => any; when?: { k: string; is: any }; whenNot?: { k: string; is: any }; hideIf?: (r: Row | null, s: S) => boolean;
 };
@@ -376,6 +377,7 @@ function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) =
       <Button type="button" variant="outline" className="h-9" onClick={() => set(String(Math.floor(10000 + Math.random() * 90000)))}>Generate</Button></div>{note}</Field>);
   if (f.t === "date") return (<Field className={cn(full && "col-span-full")}>{label}<DateInput value={v || ""} onChange={set} />{note}</Field>);
   if (f.t === "textarea") return (<Field className="col-span-full">{label}<Textarea rows={4} value={v || ""} placeholder={f.ph} onChange={e => set(e.target.value)} />{note}</Field>);
+  if (f.t === "color") return (<Field className="col-span-full">{label}<ColorField value={v || ""} onChange={set} />{note}</Field>);
   if (f.t === "image") return (<Field className="col-span-full">{label}
     <ImageField value={v || ""} onChange={set} />{note}</Field>);
   return (<Field className={cn(full && "col-span-full")}>{label}
