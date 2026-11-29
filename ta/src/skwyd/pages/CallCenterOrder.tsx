@@ -73,8 +73,8 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const phone = num.trim() ? (num.trim().startsWith("+") ? num.replace(/[^0-9+]/g, "") : cc + num.replace(/\D/g, "").replace(/^0+/, "")) : "";
   // Customer Details: the cart shows the customer and source only once Save is pressed; X puts back what was there before the window opened
   const [custShown, setShown] = useState(() => ({ name: name.trim(), phone, source, brand, branch }));
-  const snap = useRef<any>(null);
-  useEffect(() => { if (dlg === "cust") snap.current = { cc, num, name, source, brand, branch, addr, addrIx }; else setShown({ name: name.trim(), phone, source, brand, branch }); }, [dlg]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const snap = useRef<any>(null), [snapV, setSnapV] = useState("");   // the details when the window opened: Save stays grey until something changes (and always once the order is sent or done)
+  useEffect(() => { if (dlg === "cust") { snap.current = { cc, num, name, source, brand, branch, addr, addrIx }; setSnapV(JSON.stringify(snap.current)); } else setShown({ name: name.trim(), phone, source, brand, branch }); }, [dlg]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (dlg !== "cust") setShown({ name: name.trim(), phone, source, brand, branch }); }, [name, phone, source, brand, branch]);   // eslint-disable-line react-hooks/exhaustive-deps
   const custCancel = () => { const x = snap.current; if (x && !locked) { setCc(x.cc); setNum(x.num); setName(x.name); setSource(x.source); setBrand(x.brand); setBranch(x.branch); setAddr(x.addr); setAddrIx(x.addrIx); } setDlg(""); };
   // the customer: looked up by phone (the same number written with or without the country code or a leading 0)
@@ -354,7 +354,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
           </div>
         </main>
       </div>
-      {dlg === "cust" && <Panel area={CC_AREA} cartOpen icon="user" title="Customer Details" onClose={custCancel} action={<Main disabled={!custOk} onClick={() => setDlg("")}>Save</Main>}>
+      {dlg === "cust" && <Panel area={CC_AREA} cartOpen icon="user" title="Customer Details" onClose={custCancel} action={<Main disabled={!custOk || locked || !snapV || JSON.stringify({ cc, num, name, source, brand, branch, addr, addrIx }) === snapV} onClick={() => setDlg("")}>Save</Main>}>
         <div className="grid grid-cols-2 gap-4">
               {/* the customer's phone and name, then the order source, brand and store; the delivery address is under both boxes */}
               <Card className="space-y-3 p-4">
