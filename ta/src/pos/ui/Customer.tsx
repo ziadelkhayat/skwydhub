@@ -97,7 +97,7 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
     }, 400); return () => { off = true; clearTimeout(tm); }; }, [c.phone, sb]);
   // the customer's saved addresses changed (edit / delete): saved on the customer at once
   const saveAddrs = async (list: any[], msg: string) => { if (!sb || !custId) return; const { error } = await sb.from("customers").update({ addresses: list }).eq("id", custId);
-    if (error) return notify("Couldn't save the address: " + error.message); setRaw(list); setSaved(list.map(a => a.address)); notify(msg); };
+    if (error) return notify("Couldn't save the address: " + error.message); setRaw(list); setSaved(list.map(a => a.address)); void msg; };
   const src = posSources(S), del = t === "delivery";
   const go = () => { const m = t === "dinein" ? (c.phone && c.phone.replace(/\D/g, "").length < 6 ? "Enter a valid phone number" : "") : custMissing(t, c, src.length > 0); if (m) return setErr(m);
     if (editIdx >= 0 && addrJoin(c.addr) !== saved[editIdx]) saveAddrs(raw.map((r, j) => (j === editIdx ? { ...r, address: addrJoin(c.addr) } : r)), "Address saved");

@@ -105,7 +105,7 @@ function NewBusiness({ onClose }: { onClose: () => void }) {
     } catch (e: any) { setErr(e.message); setBusy(false); }
   };
   const subs = (CATEGORIES.find(x => x[0] === v.category) || ["", []])[1];
-  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="max-h-[92dvh] w-full overflow-y-auto p-6 sm:max-w-2xl">
+  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="h-[min(92dvh,860px)] w-full overflow-y-auto p-6 sm:max-w-2xl">
     <DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">New Business</DialogTitle></DialogHeader>
     <Sub t="Business" />
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

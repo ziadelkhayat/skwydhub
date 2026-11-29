@@ -174,7 +174,7 @@ function reportText(x: Ctx, rp: RP, branchName: string) {
 }
 export function ReportsDialog({ x, onClose, say }: { x: Ctx; onClose: () => void; say: (s: string) => void }) {
   const { branch, device } = useStore(), [rp, setRp] = useState<RP>("shift"), text = reportText(x, rp, branch?.name || "");
-  const print = async () => { const r = await printJob(x.S, device!, "receipt", () => text); say(r.bad.length ? r.bad[0] : r.preview != null ? "No printer in the browser" : "Printed"); };
+  const print = async () => { const r = await printJob(x.S, device!, "receipt", () => text); if (r.bad.length || r.preview != null) say(r.bad.length ? r.bad[0] : "No printer in the browser"); };
   return (
     <Sheet title="Reports" width={640} onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>Close</Button><Button onClick={print}>Print</Button></>}>
       <Tabs value={rp} onValueChange={v => setRp(v as RP)} className="mb-3"><TabsList variant="solid" className="w-full">{(Object.keys(RP_L) as RP[]).map(k => <TabsTrigger key={k} value={k} className="flex-1">{RP_L[k]}</TabsTrigger>)}</TabsList></Tabs>
