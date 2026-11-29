@@ -97,7 +97,7 @@ export function DiscWin({ sym, cur, sub, init, initSet, sets: all = [], saveOf, 
             {/* every item picked: On The House makes them all free */}
             {/* the saved discounts, as tiles like the charges: icon and name, then Open, the % or the amount */}
             {sets.map(x => { const why = offOf ? offOf(x) : "", on = sel?.id === x.id, isP = x.type !== "fixed";
-              return <Pick key={x.id} img={x.imageUrl} on={on} disabled={!!why} onClick={() => { setSel(on ? null : x); setV(""); }}
+              return <Pick key={x.id} color={x.color} on={on} disabled={!!why} onClick={() => { setSel(on ? null : x); setV(""); }}
                 title={<span className="flex items-center gap-2.5"><Icon name={isP ? "pct" : "dollar"} className="size-6 shrink-0 text-blue-600 dark:text-blue-500" /><span className="truncate">{x.name}</span></span>}
                 sub={<span className="tabular-nums">{x.open ? (isP ? "Open %" : "Open amount") : isP ? (+x.amount || 0) + "%" : cur(+x.amount || 0)}</span>} />; })}
           </div>
@@ -125,7 +125,7 @@ export function ChargesWin({ list, cur, picked, open, area, onDone }: { list: an
       <div className="flex h-full gap-6">
         <div className="min-w-0 flex-1">
           {!list.length ? <p className="text-gray-500">No charges for this order type. Add them in the back office under Manage → Charges.</p> : <>
-            <div className={cx("grid gap-3", ask ? "grid-cols-2" : "grid-cols-3")}>{list.map(c => <Pick key={c.id} img={c.imageUrl} on={p.includes(c.id) || ask === c.id} onClick={() => tap(c)} title={<span className="flex items-center gap-2.5"><Icon name="dollar" className="size-6 text-blue-600 dark:text-blue-500" />{c.name}</span>} sub={amt(c)} />)}</div></>}
+            <div className={cx("grid gap-3", ask ? "grid-cols-2" : "grid-cols-3")}>{list.map(c => <Pick key={c.id} color={c.color} on={p.includes(c.id) || ask === c.id} onClick={() => tap(c)} title={<span className="flex items-center gap-2.5"><Icon name="dollar" className="size-6 text-blue-600 dark:text-blue-500" />{c.name}</span>} sub={amt(c)} />)}</div></>}
         </div>
         {ask ? <div className="w-[330px] shrink-0 space-y-2.5">
           <p className="py-3 text-lg font-semibold text-gray-900 dark:text-gray-50">{list.find(c => c.id === ask)?.name}</p>
@@ -183,14 +183,14 @@ export function HeldPop({ held, cur, label, onPick, onDelete, onClose, onHold, d
 
 // Order tags (Manage → Tags, type Order): picked on the register, saved on the order (settings "tags" on.order[orderId]).
 export const tagDoc = (S: Data) => (S.settings.find(x => x.id === "tags") || {}) as any;
-export const orderTags = (S: Data) => (tagDoc(S).list || []).filter((t: any) => t.type === "order" && !t.deleted) as { id: string; name: string; color?: string; imageUrl?: string | null }[];
+export const orderTags = (S: Data) => (tagDoc(S).list || []).filter((t: any) => t.type === "order" && !t.deleted) as { id: string; name: string; color?: string | null }[];
 export function TagsPop({ S, init, area, onDone }: { S: Data; init: string[]; area: { cartW: string }; onDone: (ids: string[] | null) => void }) {
   const l = orderTags(S), [sel, setSel] = useState(init);
   return (
     <Panel area={area} title="Tags" onClose={() => onDone(null)} action={<Main disabled={same(sel, init)} onClick={() => onDone(sel)}>Save</Main>}>
       {!l.length ? <p className="text-gray-500">No order tags yet. Add them in the back office under Manage → Tags.</p> :
         <div className="grid grid-cols-3 gap-3">{l.map(t => { const on = sel.includes(t.id);
-          return <Pick key={t.id} img={t.imageUrl} on={on} onClick={() => setSel(v => (on ? v.filter(y => y !== t.id) : [...v, t.id]))} title={<span className="flex items-center gap-2.5"><Icon name="tag" className="size-6 text-blue-600 dark:text-blue-500" />{t.name}</span>} />; })}</div>}
+          return <Pick key={t.id} color={t.color} on={on} onClick={() => setSel(v => (on ? v.filter(y => y !== t.id) : [...v, t.id]))} title={<span className="flex items-center gap-2.5"><Icon name="tag" className="size-6 text-blue-600 dark:text-blue-500" />{t.name}</span>} />; })}</div>}
     </Panel>);
 }
 
