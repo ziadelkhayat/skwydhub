@@ -120,7 +120,7 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
       {hist ? (area ? <Panel area={area} cartOpen back="Back" title="Orders History" onClose={() => setHist(false)}>{histGrid}</Panel>
         : <div className="fixed inset-0 z-50 flex flex-col bg-gray-50 dark:bg-gray-950"><header className="flex items-center gap-3 border-b border-gray-200 bg-white px-4 py-3 dark:border-gray-800 dark:bg-gray-950"><Button variant="secondary" className="h-12 rounded-xl px-5" onClick={() => setHist(false)}><Icon name="back" className="size-5" />Back</Button><p className="text-2xl font-semibold text-gray-900 dark:text-gray-50">Orders History</p></header><div className="flex-1 overflow-y-auto p-4">{histGrid}</div></div>) : null}
       {err && area ? <p className="mb-4 rounded-xl bg-red-50 px-4 py-3 font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">{err}</p> : null}
-      <div className="grid grid-cols-2 items-start gap-4">
+      <div className="grid grid-cols-2 gap-4">
         {/* the order and who it is for: source, the customer's phone and name, the delivery address */}
         <Card className="space-y-3 p-4">
           <H>Customer</H>
