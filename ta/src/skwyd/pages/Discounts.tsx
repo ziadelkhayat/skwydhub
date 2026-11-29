@@ -26,7 +26,7 @@ import { toast } from "../ui/toast";
 import { ReorderDialog } from "../ui/ReorderDialog";
 import { ColorField, Swatch } from "../ui/ColorField";
 
-const QUAL: [string, string][] = [["order", "Order"], ["product", "Product"], ["both", "Order & Product"]];
+const QUAL: [string, string][] = [["order", "Order"], ["product", "Item"], ["both", "Order & Item"]];
 const OT: [string, string][] = [["dinein", "In Store"], ["pickup", "Pick Up"], ["delivery", "Delivery"]];
 const amtLbl = (d: any) => d.open ? (d.type === "fixed" ? "Open amount" : "Open %") : d.type === "fixed" ? money(+d.amount || 0) : (+d.amount || 0) + "%";
 const tagsOf = (s: S, type: string): PickOpt[] => ((s.settings.find(x => x.id === "tags") as any)?.list || []).filter((t: any) => t.type === type && !t.deleted).map((t: any) => [t.id, t.name]);
