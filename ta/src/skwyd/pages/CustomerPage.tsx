@@ -10,9 +10,9 @@ import { Input } from "@/components/ui/input";
 import { PencilIcon, PlusIcon, TrashBinIcon } from "@/icons";
 import { useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
-import { fmtDate, money, openWin } from "@/lib/util";
+import { fmtDate, money } from "@/lib/util";
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { F, SEL, TD, TH, TR } from "../ui/kit";
 import { askYes } from "../ui/confirm";
 import { PickMany } from "../ui/PickMany";
@@ -27,7 +27,7 @@ const top = (m: Record<string, number>) => { let best = "", n = 0; for (const [k
 const num = (v: any) => v && typeof v === "object" ? +(v.amount ?? v.value ?? 0) || 0 : +v || 0;
 
 export default function CustomerPage() {
-  const id = useSearchParams()[0].get("id") || "";
+  const id = useSearchParams()[0].get("id") || "", nav = useNavigate();   // an order opens in this same window
   const branches = useCol("branches") || [], zones = useCol("zones") || [], sets = useCol("settings") || [], bizDate = useBizDate();
   const [aed, setAed] = useState<{ ix: number | null; v: string; zoneId?: string } | null>(null);
   const [c, setC] = useState<any>(undefined), [orders, setOrders] = useState<any[]>([]), [ha, setHa] = useState<any[]>([]), [edit, setEdit] = useState(false), [tick, setTick] = useState(0);
@@ -97,7 +97,7 @@ export default function CustomerPage() {
 
     <Sec title={`Orders (${orders.length})`}>
       {!orders.length ? <None t="No orders yet." /> : <div className="overflow-x-auto"><Table className="w-full"><TableHead><TableRow>{["Reference", "Check Number", "Order", "Business Date", "Store", "Order Type", "Order Source", "Payment Type", "Status", "Total"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
-        {orders.map(o => <TableRow key={o.id} className={TR + " cursor-pointer hover:bg-gray-50 dark:hover:bg-white/2"} onClick={() => openWin("/order?id=" + o.id)}>
+        {orders.map(o => <TableRow key={o.id} className={TR + " cursor-pointer hover:bg-gray-50 dark:hover:bg-white/2"} onClick={() => nav("/order?id=" + o.id)}>
           <TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{ordRef(o)}</TableCell><TableCell className={TD}>{chkNo(o)}</TableCell><TableCell className={TD}>{o.no || "—"}</TableCell><TableCell className={TD}>{bizDateTxt(bizDate(o))}</TableCell>
           <TableCell className={TD}>{bName(o.branchId)}</TableCell><TableCell className={TD}>{TYPE_LBL[o.type] || o.type || "—"}</TableCell><TableCell className={TD}>{srcOf(o) || "—"}</TableCell><TableCell className={TD}>{o.payment?.method || "—"}</TableCell>
           <TableCell className={TD}><Badge variant="light" color={ST_COLOR[o.status] || "gray"}>{ORD_ST[o.status] || o.status}</Badge></TableCell><TableCell className={TD}>{money(o.total)}</TableCell></TableRow>)}

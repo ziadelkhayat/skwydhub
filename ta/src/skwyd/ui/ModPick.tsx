@@ -53,7 +53,7 @@ function ModWin({ o, links, done }: { o: PickIn; links: (Link & { opts: Opt[] })
     close({ options: chosen, unitPrice: +price().toFixed(2), mods: tally.map(t => (t.n > 1 ? t.n + "× " : "") + t.name).join(", "), ...(o.askNote || o.edit ? { note: note.trim() } : {}), ...(o.edit ? { disc: { kind: dk, v: Math.max(0, +dv || 0) } } : {}) });
   };
   return <Dialog open={open} onOpenChange={v => !v && close(null)}>
-    <DialogContent className="flex h-[min(90dvh,860px)] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
+    <DialogContent className="flex h-[min(90dvh,860px)] content-start w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
       <DialogHeader className="border-b border-gray-200 px-6 py-4 dark:border-gray-800"><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{o.name}</DialogTitle></DialogHeader>
       <div className="custom-scrollbar min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-5">
         {links.map((l, gi) => { const mx = +(l.max || 0), full = mx > 0 && cnt(gi) >= mx, need = +(l.min || 0) > cnt(gi);

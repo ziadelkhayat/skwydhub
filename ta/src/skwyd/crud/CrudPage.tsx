@@ -221,7 +221,7 @@ export function EditDialog({ cfg, s, row, onClose }: { cfg: CrudCfg; s: S; row: 
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       {/* a fixed size: the window doesn't grow or shrink as fields show and hide; Save stays at the bottom */}
-      <DialogContent className="flex h-[min(88dvh,820px)] w-full flex-col p-0 sm:max-w-2xl">
+      <DialogContent className="flex h-[min(88dvh,820px)] content-start w-full flex-col p-0 sm:max-w-2xl">
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="flex min-h-full flex-col p-6 sm:p-8">
             <DialogHeader className="gap-1 sm:gap-2">
