@@ -12,7 +12,7 @@ import { CallIcon, FilterIcon } from "@/icons";
 import { useAuth } from "@/lib/auth";
 import { useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
-import { coSet, openWin } from "@/lib/util";
+import { coSet } from "@/lib/util";
 import { cn } from "@/utils";
 import { toast } from "../ui/toast";
 import { useEffect, useRef, useState } from "react";
@@ -61,16 +61,17 @@ export default function CallCenterPage() {
   const bName = (id: string) => branches.find(b => b.id === id)?.name, brName = (id: string) => brands.find(b => b.id === id)?.name;
   const toasted = useRef<Set<string>>(new Set());
   useEffect(() => { answers.forEach(o => { const er = o.editRequest; if (toasted.current.has(er.id)) return; toasted.current.add(er.id);
-    toast(er.status === "approved" ? `${bName(o.branchId) || "The store"} approved the change to order ${o.ref || o.no}` : `${bName(o.branchId) || "The store"} rejected the change to order ${o.ref || o.no}${er.reason ? ": " + er.reason : ""}`, er.status === "approved" ? "success" : "error"); }); }, [answers.map(o => o.editRequest.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps
+    const w = er.summary?.cancel ? "cancellation of" : er.summary?.voidAll ? "void of" : "change to";
+    toast(er.status === "approved" ? `${bName(o.branchId) || "The store"} approved the ${w} order ${o.ref || o.no}` : `${bName(o.branchId) || "The store"} declined the ${w} order ${o.ref || o.no}${er.reason ? ": " + er.reason : ""}`, er.status === "approved" ? "success" : "error"); }); }, [answers.map(o => o.editRequest.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps
   // users who can use the call center (their role allows it, or they manage everything); the person signed in too
   const agents = [...new Set([...users.filter(u => live(u) && u.active !== false && u.role !== "owner" && u.role !== "admin" && roles.filter(r => ((u.roleIds || []).length ? u.roleIds : u.roleId ? [u.roleId] : []).includes(r.id) && live(r)).flatMap(r => r.permissions || []).some((p: string) => p === "bo_callcenter" || p === "bo_manage")).map(u => u.name), ...(staff?.name ? [staff.name] : [])])].sort((a, b) => a.localeCompare(b));
   const tm = (t: string) => { if (!t) return "—"; const d = new Date(t); const h = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); return bizDate(d) === bizDate(new Date()) ? h : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ", " + h; };
   return (
     <>
       <PageBreadcrumb pageTitle="Call Center" />
-      {answers.length > 0 && <div className="mb-4 space-y-2">{answers.map(o => { const er = o.editRequest, no = er.status === "rejected", what = er.summary?.voidAll ? "void" : "change";
+      {answers.length > 0 && <div className="mb-4 space-y-2">{answers.map(o => { const er = o.editRequest, no = er.status === "rejected", what = er.summary?.cancel ? "cancellation" : er.summary?.voidAll ? "void" : "change";
         return <div key={er.id} className={cn("flex items-start gap-3 rounded-md border px-4 py-3 text-sm", no ? "border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400" : "border-green-200 bg-green-50 text-green-700 dark:border-green-500/30 dark:bg-green-500/10 dark:text-green-400")}>
-          <div className="flex-1"><b className="font-semibold">Order {o.ref || o.no}: {what} {no ? "rejected" : "approved"}</b> by {bName(o.branchId) || "the store"}{er.decidedBy ? " (" + er.decidedBy + ")" : ""}{no && er.reason ? <span className="block">Reason: {er.reason}</span> : null}{no ? <span className="block text-xs opacity-80">Nothing was changed on the order.</span> : null}</div>
+          <div className="flex-1"><b className="font-semibold">Order {o.ref || o.no}: {what} {no ? "declined" : "approved"}</b> by {bName(o.branchId) || "the store"}{er.decidedBy ? " (" + er.decidedBy + ")" : ""}{no && er.reason ? <span className="block">Reason: {er.reason}</span> : null}{no ? <span className="block text-xs opacity-80">Nothing was changed on the order.</span> : null}</div>
           <Button type="button" aria-label="Close" onClick={() => dismiss(er.id)} variant="ghost" size="icon-xs" className="text-inherit opacity-70 hover:bg-transparent hover:opacity-100">×</Button></div>; })}</div>}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <span />
@@ -87,7 +88,7 @@ export default function CallCenterPage() {
           <div key={k} className="min-w-0 overflow-x-hidden rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-800 dark:bg-white/2" title={desc}>
             <div className="mb-3 flex items-center justify-between px-1"><b className="text-sm font-semibold text-gray-900 dark:text-gray-50">{t}</b>
               <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", col.length && k === "active" ? "bg-blue-500 text-white" : "bg-gray-200 text-gray-600 dark:bg-white/10 dark:text-gray-300")}>{col.length}</span></div>
-            <div className="space-y-3">{!col.length ? <p className="px-1 py-6 text-center text-xs text-gray-400">You don't have {k === "draft" ? "drafts" : t.toLowerCase() + " orders"}</p> : col.map(o => <Tile key={o.id} o={o} tm={tm} bName={bName} brName={brName} onOpen={() => openWin((["draft", "review", "pending", "active"].includes(o.status) ? "/call-center-order?id=" : "/order?id=") + o.id)} />)}</div>
+            <div className="space-y-3">{!col.length ? <p className="px-1 py-6 text-center text-xs text-gray-400">You don't have {k === "draft" ? "drafts" : t.toLowerCase() + " orders"}</p> : col.map(o => <Tile key={o.id} o={o} tm={tm} bName={bName} brName={brName} onOpen={() => nav("/call-center-order?id=" + o.id)} />)}</div>
           </div>); })}
       </div>
     </>

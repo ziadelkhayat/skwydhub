@@ -15,9 +15,9 @@ import { useState } from "react";
 import { askYes } from "../ui/confirm";
 import { F } from "../ui/kit";
 import { toast } from "../ui/toast";
-import { ColorField } from "../ui/ColorField";
+import { ColorField, Swatch } from "../ui/ColorField";
 
-type Item = { key: string; name: string; nameAr?: string };
+type Item = { key: string; name: string; nameAr?: string; color?: string | null };
 
 /** one titled list card with drag-to-move rows */
 function Section({ title, items, empty, onNew, onOpen, onMove, action }: { title: string; items: Item[]; empty: string; onNew?: () => void; onOpen?: (it: Item) => void; onMove?: (keys: string[]) => void; action?: (it: Item) => React.ReactNode }) {
@@ -37,7 +37,7 @@ function Section({ title, items, empty, onNew, onOpen, onMove, action }: { title
             {onMove && <span className="cursor-grab text-gray-400 select-none" title="Drag to move" aria-hidden>⋮⋮</span>}
             <span className="font-medium text-gray-900 dark:text-gray-50">{it.name}</span>
             {it.nameAr && <span className="text-gray-500 dark:text-gray-400" dir="auto">{it.nameAr}</span>}
-            <span className="flex-1" />{action?.(it)}
+            <span className="flex-1" />{it.color !== undefined ? <Swatch value={it.color} /> : null}{action?.(it)}
           </li>))}
       </ul>
     </TSection>);
@@ -129,7 +129,7 @@ export function TagsPage() {
   const save = async (l: any[]) => { try { await put("settings", "tags", { list: l, on: doc.on || {} }); return true; } catch { toast("Couldn't save. Only the owner or an admin can change tags.", "error"); return false; } };
   const secs = TAG_TYPES.map(([k, t, help]) => {
     const l = list(k); if (del && !l.length) return null;
-    return <Section key={k} title={t + " Tag"} empty={help} items={l.map(x => ({ key: x.id, name: x.name, nameAr: x.nameAr }))}
+    return <Section key={k} title={t + " Tag"} empty={help} items={l.map(x => ({ key: x.id, name: x.name, nameAr: x.nameAr, ...(k === "order" ? { color: x.color || null } : {}) }))}
       onNew={del ? undefined : () => setForm({ type: k })} onOpen={it => setForm({ type: k, t: all.find(x => x.id === it.key) })}
       onMove={del ? undefined : keys => { const pos = new Map(keys.map((id, i) => [id, i])); save(all.map(x => x.type === k && pos.has(x.id) ? { ...x, sort: pos.get(x.id) } : x)).then(ok => ok && toast("Order saved")); }}
       action={del ? () => <Badge variant="light" color="error">Deleted</Badge> : undefined} />;

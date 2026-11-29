@@ -24,7 +24,7 @@ import { PickDialog, type PickOpt } from "../ui/PickDialog";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast";
 import { ReorderDialog } from "../ui/ReorderDialog";
-import { ColorField } from "../ui/ColorField";
+import { ColorField, Swatch } from "../ui/ColorField";
 
 const QUAL: [string, string][] = [["order", "Order"], ["product", "Product"], ["both", "Order & Product"]];
 const OT: [string, string][] = [["dinein", "In Store"], ["pickup", "Pick Up"], ["delivery", "Delivery"]];
@@ -63,6 +63,7 @@ export default function DiscountsPage() {
           { id: "ref", title: "Reference", value: d => d.reference || "", cell: d => d.reference || "—" },
           { id: "qual", title: "Qualification", value: d => (QUAL.find(x => x[0] === d.qualification) || QUAL[0])[1] },
           { id: "amt", title: "Discount", num: true, value: d => amtLbl(d) },
+          { id: "color", title: "Tile Color", value: d => d.color || "", cell: d => <Swatch value={d.color} /> },
         ]}
         toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["deleted", "Deleted"]]} />}
         actions={<>{!del && <Button variant="secondary" className="h-[30px] py-1" onClick={() => setSorting(true)}>Sort</Button>}<Button className="h-[30px] py-1" onClick={() => setForm(null)}><PlusIcon className="size-4" />Create Discount</Button></>}
@@ -96,7 +97,7 @@ function DiscountPage({ d, s, back, edit, patch }: { d: any; s: S; back: () => v
             <L l="Discount Amount">{amtLbl(d)}</L><L l="Minimum Order Price">{d.minOrder != null ? money(d.minOrder) : "—"}</L><L l="Minimum Product Price">{d.minProduct != null ? money(d.minProduct) : "—"}</L>
             <L l="Maximum Discount">{d.type !== "fixed" && d.maxDiscount != null ? money(d.maxDiscount) : "—"}</L>
             <L l="Order Types">{(d.orderTypes || []).filter((k: string) => k !== "fast").map((k: string) => otl[k] || k).join(", ") || "—"}</L>
-            <L l="Taxable">{d.taxable ? "Yes" : "No"}</L>
+            <L l="Taxable">{d.taxable ? "Yes" : "No"}</L><L l="Tile Color"><Swatch value={d.color} /></L>
           </div>
         </Card>
         {SECS.map(sec => {
