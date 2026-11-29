@@ -65,7 +65,7 @@ export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, area,
   return <DiscWin sym={sym} cur={cur} sub={sub} allowPct={allowPct} allowAmt={allowAmt} area={area} sets={sets} house={lines.length ? () => onLineDone(each.map(e => ({ idx: e.idx, discPct: 100, disc: +e.f.toFixed(2) }))) : undefined}
     init={init && !init.setId ? { type: init.type, value: init.value } : null} initSet={init?.setId ? { id: init.setId, val: init.setVal } : null}
     saveOf={(dd, t, val) => dd ? dsCalc(x, cart, dd, val).amt : !(val > 0) ? 0 : t === "pct" ? sub * Math.min(100, val) / 100 : Math.min(sub, val)}
-    offOf={dd => { if (dd.open) return ""; const c = dsCalc(x, cart, dd, 0); return c.amt > 0 ? "" : c.why || "Not for this order"; }}
+    offOf={dd => { if (dd.open || !cart.length) return ""; const c = dsCalc(x, cart, dd, 0); return c.amt > 0 ? "" : c.why || "Not for this order"; }}
     onDone={r => onDone(r === undefined ? undefined : r === null ? null : r.set ? { type: "amt", value: 0, name: r.set.name, setId: r.set.id, ...(r.set.open ? { setVal: r.value } : {}) } : { type: r.type, value: r.value })} />;
 }
 
@@ -81,7 +81,7 @@ export function DiscWin({ sym, cur, sub, init, initSet, sets: all = [], saveOf, 
   const d = sel, typing = !!d?.open, pct = d ? d.type !== "fixed" : false;
   const raw = (dd: any, t: "pct" | "amt", x: number) => saveOf ? saveOf(dd, t, x) : !(x > 0) ? 0 : t === "pct" ? sub * Math.min(100, x) / 100 : Math.min(sub, x);
   const save = d ? raw(d, pct ? "pct" : "amt", d.open ? +v || 0 : +d.amount || 0) : 0;
-  const ok = !!d && (!d.open || +v > 0) && save > 0;
+  const ok = !!d && (!d.open || +v > 0) && (save > 0 || !(sub > 0));   // an empty cart can take a discount: it applies as items are added
   const was = !!(init?.value || initSet);
   const pad = <><div className="flex h-20 items-center justify-between rounded-2xl border-2 border-blue-600 px-5 dark:border-blue-500">{d ? <span className="truncate text-gray-500">{d.name}</span> : null}
       <span className="flex min-w-0 flex-1 items-baseline justify-end"><input aria-label="Discount" inputMode="decimal" value={v} onChange={e => setV(e.target.value.replace(/[^\d.]/g, "").slice(0, 9))} placeholder={pct ? "0" : sym + "0"} className="w-full min-w-0 appearance-none border-0 bg-transparent p-0 text-right text-4xl font-semibold tabular-nums text-gray-900 shadow-none outline-none ring-0 focus:border-0 focus:shadow-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 dark:text-gray-50" />{pct ? <span className="text-4xl font-semibold text-gray-900 dark:text-gray-50">%</span> : null}</span></div>
