@@ -121,12 +121,12 @@ export function Register() {
   const lines = (v: any, def: string) => String(v ?? def).split("\n").map(r => r.trim()).filter(Boolean);
   const decline = async () => { const reason = await ask<string | null>(done => <ReasonAsk title="Decline order: reason" ok="Decline" reasons={lines(appSetOf().rejectReasons, "Item not available\nStore too busy\nOrder already prepared")} onDone={done} />); if (!reason) return;
     const now = new Date().toISOString(); write("orders", live_eo!.id, { status: "declined", updatedAt: now, doneAt: now, voidReason: reason, handledBy: who() }); done("Order declined"); reset(); };
-  // the call center asked to change an open order: approve (the change goes to the kitchen) or reject with a reason
+  // the call center asked to change an open order: approve (the change goes to the kitchen) or decline with a reason
   const erPending = (o: Row | null) => !!(o && o.editRequest && o.editRequest.status === "pending");
   const erDecide = async (yes: boolean) => { const o = live_eo!, er = o.editRequest, now = new Date().toISOString(), by = who();
     if (yes && !["active", "pending"].includes(o.status)) { write("orders", o.id, { editRequest: { ...er, status: "rejected", reason: "Order already closed", decidedAt: now, decidedBy: by } }); say("This order is not editable"); return reset(); }
-    if (!yes) { const reason = await ask<string | null>(done => <ReasonAsk title="Reject order edit: reason" reasons={lines(appSetOf().editRejectReasons, "Order already prepared\nItem not available\nAlready out for delivery")} onDone={done} />); if (!reason) return;
-      write("orders", o.id, { editRequest: { ...er, status: "rejected", reason, decidedAt: now, decidedBy: by } }); say("Order edit rejected"); return reset(); }
+    if (!yes) { const reason = await ask<string | null>(done => <ReasonAsk title="Decline order edit: reason" reasons={lines(appSetOf().editRejectReasons, "Order already prepared\nItem not available\nAlready out for delivery")} onDone={done} />); if (!reason) return;
+      write("orders", o.id, { editRequest: { ...er, status: "rejected", reason, decidedAt: now, decidedBy: by } }); say("Order edit declined"); return reset(); }
     const d = er.data || {}, sm = er.summary || {};
     write("orders", o.id, { ...d, ...(sm.voidAll ? { approvedBy: by } : {}), updatedAt: now, editRequest: { ...er, status: "approved", decidedAt: now, decidedBy: by } });
     const kitchen = (its: any[]) => printJob(S, device!, "kitchen", pr => { const l = its.filter(i => printerHas(S, pr, i)); return l.length ? kitchenText({ ...o, ...d, items: l }, S, branch?.brandId) : null; });
@@ -434,7 +434,7 @@ export function Register() {
         </div>
         <div className="flex gap-2.5 px-4 pb-4 pt-0.5">
           {erPending(live_eo) ? <>
-            <Button variant="destructive" className="h-[60px] flex-1 rounded-2xl text-[17px]" onClick={() => erDecide(false)}>Reject Changes</Button>
+            <Button variant="destructive" className="h-[60px] flex-1 rounded-2xl text-[17px]" onClick={() => erDecide(false)}>Decline Changes</Button>
             <Button className="h-[60px] flex-[2] rounded-2xl text-[17px]" onClick={() => erDecide(true)}>Accept Changes</Button>
           </> : st === "pending" ? <>
             <Button variant="destructive" className="h-[60px] flex-1 rounded-2xl text-[17px]" onClick={decline}>Decline</Button>
