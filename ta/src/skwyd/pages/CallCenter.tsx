@@ -72,7 +72,7 @@ export default function CallCenterPage() {
           <div className="flex-1"><b className="font-semibold">Order {o.ref || o.no}: {what} {no ? "rejected" : "approved"}</b> by {bName(o.branchId) || "the store"}{er.decidedBy ? " (" + er.decidedBy + ")" : ""}{no && er.reason ? <span className="block">Reason: {er.reason}</span> : null}{no ? <span className="block text-xs opacity-80">Nothing was changed on the order.</span> : null}</div>
           <Button type="button" aria-label="Close" onClick={() => dismiss(er.id)} variant="ghost" size="icon-xs" className="text-inherit opacity-70 hover:bg-transparent hover:opacity-100">×</Button></div>; })}</div>}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-gray-500 dark:text-gray-400">Business date {day.split("-").reverse().join("-")} · {list.length} order{list.length === 1 ? "" : "s"}</p>
+        <span />
         <div className="flex flex-wrap items-center gap-2">
           <BrandStoreFilters brands={brands} stores={branches} brand={F0.brand} setBrand={v => setF(f => ({ ...f, brand: v }))} store={F0.branch} setStore={v => setF(f => ({ ...f, branch: v }))} />
           <div className="w-44"><DateInput value={F0.date || bizDate(new Date())} onChange={x => setF(f => ({ ...f, date: x && x !== bizDate(new Date()) ? x : "" }))} /></div>
