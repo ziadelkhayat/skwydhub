@@ -480,7 +480,7 @@ export const CRUD: Record<string, CrudCfg> = {
     cols: [{ h: "Name", cell: nameCell }, { h: "Type", cell: r => r.type === "percent" ? "Percentage" : r.type === "open" ? "Open" : "Amount" },
       { h: "Value", cell: r => r.type === "percent" ? (+r.value || 0) + " %" : r.type === "open" ? "Open" : money(r.value), num: true },
       { h: "Order Types", cell: r => { const l = r.orderTypes || []; return l.length ? [...new Set(l.map((t: string) => t === "fast" ? "dinein" : t))].map((t: any) => TYPE_LBL[t] || t).join(", ") : "All"; } }],
-    fields: [{ k: "imageUrl", l: "Tile Image", t: "image" }, { k: "name", l: "Name", req: true, ph: "e.g. Delivery charge, Service charge" }, { k: "nameAr", l: "Name Localized" },
+    fields: [{ k: "color", l: "Tile Color", t: "color" }, { k: "name", l: "Name", req: true, ph: "e.g. Delivery charge, Service charge" }, { k: "nameAr", l: "Name Localized" },
       { k: "type", l: "Type", t: "select", req: true, opts: () => [["fixed", "Amount"], ["percent", "Percentage"], ["open", "Open"]], def: "fixed" },
       { k: "value", l: "Value", t: "number", req: true, whenNot: { k: "type", is: "open" }, ph: "e.g. 2 or 10" },   // an open amount is typed at the till
       { k: "taxGroup", l: "Tax Group", t: "select", opts: taxGroupOpts },
