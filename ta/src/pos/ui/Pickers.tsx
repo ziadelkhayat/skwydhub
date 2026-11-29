@@ -12,7 +12,7 @@ import { cx } from "@/components/tremor/utils";
 import { useContext, useState, type ReactNode } from "react";
 import { modRule, type ModData, type ModOpt } from "../lib/pos";
 import { Icon } from "./Icon";
-import { AreaCtx, Keyboard, Panel } from "./Touch";
+import { AreaCtx, Keyboard, Main, Panel } from "./Touch";
 
 /** a Tremor dialog that answers once */
 export function Sheet({ title, onClose, width = 680, children, footer, back }: { title: string; onClose: () => void; width?: number; children: ReactNode; footer?: ReactNode; back?: string }) {
@@ -156,6 +156,15 @@ export function NumPad({ onKey, dot }: { onKey: (k: string) => void; dot?: boole
 export function NumberAsk({ title, initial = "", money, onDone, back }: { title: string; initial?: string; money?: (n: number) => string; onDone: (v: number | null) => void; back?: string }) {
   const [v, setV] = useState(initial);
   const key = (k: string) => setV(s => k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 9 ? s : s === "0" ? k : s + k);
+  const area = useContext(AreaCtx), ok = v !== "" && !isNaN(+v);
+  // on the register: the Discount window's layout (the number and the keypad on the left), Save at the top right
+  if (area) return (
+    <Panel area={area} title={title} onClose={() => onDone(null)} back={back} action={<Main disabled={!ok} onClick={() => onDone(+v)}>Save</Main>}>
+      <div className="w-[330px] space-y-2.5">
+        <div className="flex h-20 items-center justify-end rounded-2xl border-2 border-blue-600 px-5 text-4xl font-semibold tabular-nums text-gray-900 dark:border-blue-500 dark:text-gray-50">{v === "" ? (money ? money(0) : "0") : money && !v.endsWith(".") ? money(+v) : v}</div>
+        <NumPad onKey={key} dot={!!money} />
+      </div>
+    </Panel>);
   return (
     <Sheet title={title} back={back} onClose={() => onDone(null)} width={380} footer={<>
       <Button variant="secondary" className="flex-1" onClick={() => onDone(null)}>Cancel</Button>
