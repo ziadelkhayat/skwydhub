@@ -71,6 +71,12 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const [sureClear, setSureClear] = useState(false);   // the bin clears the cart on the second tap
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false), [dlg, setDlg] = useState<"" | "cust" | "disc" | "chg" | "notes" | "reason" | "tags" | "void">(!order && !init ? "cust" : ""), [tags, setTags] = useState<string[] | null>(h0?.tags || null), sig0r = useRef<string | null>(null), [line, setLine] = useState<number | null>(null), [typeOpen, setTypeOpen] = useState(false);
   const phone = num.trim() ? (num.trim().startsWith("+") ? num.replace(/[^0-9+]/g, "") : cc + num.replace(/\D/g, "").replace(/^0+/, "")) : "";
+  // Customer Details: the cart shows the customer and source only once Save is pressed; X puts back what was there before the window opened
+  const [custShown, setShown] = useState(() => ({ name: name.trim(), phone, source }));
+  const snap = useRef<any>(null);
+  useEffect(() => { if (dlg === "cust") snap.current = { cc, num, name, source, brand, branch, addr, addrIx }; else setShown({ name: name.trim(), phone, source }); }, [dlg]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (dlg !== "cust") setShown({ name: name.trim(), phone, source }); }, [name, phone, source]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const custCancel = () => { const x = snap.current; if (x && !locked) { setCc(x.cc); setNum(x.num); setName(x.name); setSource(x.source); setBrand(x.brand); setBranch(x.branch); setAddr(x.addr); setAddrIx(x.addrIx); } setDlg(""); };
   // the customer: looked up by phone (the same number written with or without the country code or a leading 0)
   // the number cleared: the name goes with it (only when there was a number before, so a name typed first stays)
   const hadNum = useRef(phone.length >= 6);
@@ -256,7 +262,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               {o && !prevO ? <Badge size="sm" variant="light" color={o.status === "pending" || o.status === "review" ? "warning" : o.status === "draft" ? "light" : ["declined", "void", "returned"].includes(o.status) ? "error" : "primary"}>{stLabel}</Badge> : null}
             </div>
             {/* as on the POS: the sales channel with the order source, then the reference (number) with the check; a past order shown in the cart shows its own */}
-            {(() => { const so = prevO || o || { channel: "callcenter", source }; return <div className="text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{chName(so)}</p><p className="text-[13px] text-gray-500">{srcName(so) || "-"}</p></div>; })()}
+            {(() => { const so = prevO || o || { channel: "callcenter", source: custShown.source }; return <div className="text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{chName(so)}</p><p className="text-[13px] text-gray-500">{srcName(so) || "-"}</p></div>; })()}
             {prevO ? <div className="text-right"><p className="whitespace-nowrap font-semibold text-gray-900 dark:text-gray-50">{prevO.ref || "—"} <span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({prevO.status === "declined" || !prevO.no ? "-" : prevO.no})</span></p>
               <p className="text-[13px] text-gray-500">Check {prevO.invoice_no ? String(prevO.invoice_no).padStart(6, "0") : "-"}</p></div>
               : o ? <div className="text-right"><p className="whitespace-nowrap font-semibold text-gray-900 dark:text-gray-50">{o.ref || "—"} <span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({o.status === "declined" || !o.no ? "-" : o.no})</span></p>
@@ -267,7 +273,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
           <div className="flex h-[76px] shrink-0 items-center border-b border-gray-200 px-4 dark:border-gray-800">
             <button type="button" onClick={() => setDlg("cust")} className="flex h-14 w-full items-center gap-3 rounded-2xl bg-blue-50 px-4 text-left hover:bg-blue-100 dark:bg-blue-500/10">
               <PIcon name="user" className="size-6 shrink-0 text-gray-600 dark:text-gray-400" />
-              {name.trim() || phone ? <span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-semibold text-blue-700 dark:text-blue-400">{name.trim() || phone}</span>{name.trim() && phone ? <span className="block truncate text-[13px] text-gray-500">{phone}</span> : null}</span>
+              {custShown.name || custShown.phone ? <span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-semibold text-blue-700 dark:text-blue-400">{custShown.name || custShown.phone}</span>{custShown.name && custShown.phone ? <span className="block truncate text-[13px] text-gray-500">{custShown.phone}</span> : null}</span>
                 : <span className="text-[17px] text-gray-600 dark:text-gray-400">Add customer</span>}
             </button>
           </div>
@@ -342,7 +348,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
           </div>
         </main>
       </div>
-      {dlg === "cust" && <Panel area={CC_AREA} cartOpen icon="user" title="Customer Details" onClose={() => setDlg("")} action={<Main disabled={!custOk} onClick={() => setDlg("")}>Save</Main>}>
+      {dlg === "cust" && <Panel area={CC_AREA} cartOpen icon="user" title="Customer Details" onClose={custCancel} action={<Main disabled={!custOk} onClick={() => setDlg("")}>Save</Main>}>
         <div className="grid grid-cols-2 gap-4">
               {/* the customer's phone and name, then the order source, brand and store; the delivery address is under both boxes */}
               <Card className="space-y-3 p-4">
