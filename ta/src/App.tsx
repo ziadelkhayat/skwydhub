@@ -5,62 +5,77 @@ import SignInPage from "@/skwyd/pages/SignIn";
 import { Toaster } from "@/skwyd/ui/toast";
 import NotMoved from "@/skwyd/pages/NotMoved";
 import { CRUD } from "@/skwyd/crud/configs";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, type ComponentType } from "react";
+import { refresh } from "@/lib/db";
+
+// every page module is listed here: it loads when the page is opened, and all of them are fetched quietly in the background
+// after sign-in, so moving from page to page doesn't wait for a download
+const loaders: (() => Promise<unknown>)[] = [];
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function L<T extends ComponentType<any>>(f: () => Promise<{ default: T }>) { loaders.push(f); return lazy(f); }
+let warmed = false;
+function warm() {
+  if (warmed) return; warmed = true;
+  // the lists nearly every page needs (brands, stores, settings) first, then the page files one after the other
+  for (const c of ["brands", "branches", "settings"]) refresh(c);
+  let i = 0; const next = () => { if (i >= loaders.length) return; loaders[i++]().catch(() => {}).finally(() => setTimeout(next, 60)); };
+  next();
+}
 
 // every page loads only when it is opened (smaller first download, faster on phones)
-const CrudPage = lazy(() => import("@/skwyd/crud/CrudPage"));
-const TaxesGroups = lazy(() => import("@/skwyd/pages/TaxesGroups"));
-const ModifiersPage = lazy(() => import("@/skwyd/pages/ModifiersPage"));
-const ToOptions = lazy(() => import("@/skwyd/pages/ModifiersPage").then(m => ({ default: m.ToOptions })));
-const Dashboard = lazy(() => import("@/skwyd/pages/Dashboard"));
-const OrdersPage = lazy(() => import("@/skwyd/pages/Orders"));
-const CustomersPage = lazy(() => import("@/skwyd/pages/Customers"));
-const ItemPage = lazy(() => import("@/skwyd/pages/ItemPage"));
-const OrderPage = lazy(() => import("@/skwyd/pages/OrderPage"));
-const CustomerPage = lazy(() => import("@/skwyd/pages/CustomerPage"));
-const DevicesPage = lazy(() => import("@/skwyd/pages/Devices"));
-const DiscountsPage = lazy(() => import("@/skwyd/pages/Discounts"));
-const PromotionsPage = lazy(() => import("@/skwyd/pages/Promotions"));
-const WebOrderingPage = lazy(() => import("@/skwyd/pages/WebOrdering"));
-const DeliveryZonesPage = lazy(() => import("@/skwyd/pages/DeliveryZones"));
-const DeliveryChargesPage = lazy(() => import("@/skwyd/pages/DeliveryCharges"));
-const CurrencyPage = lazy(() => import("@/skwyd/pages/Currency"));
-const RequestsPage = lazy(() => import("@/skwyd/pages/Team").then(m => ({ default: m.RequestsPage })));
-const TimeClockPage = lazy(() => import("@/skwyd/pages/Team").then(m => ({ default: m.TimeClockPage })));
-const SchedulePage = lazy(() => import("@/skwyd/pages/Schedule"));
-const PayrollPage = lazy(() => import("@/skwyd/pages/Payroll"));
-const StaffDocsPage = lazy(() => import("@/skwyd/pages/StaffDocs"));
-const TasksPage = lazy(() => import("@/skwyd/pages/Tasks"));
-const KnowledgePage = lazy(() => import("@/skwyd/pages/Knowledge"));
-const InvDocsPage = lazy(() => import("@/skwyd/pages/InvDocs"));
-const CallCenterPage = lazy(() => import("@/skwyd/pages/CallCenter"));
-const CallCenterOrderPage = lazy(() => import("@/skwyd/pages/CallCenterOrder").then(m => ({ default: m.CallCenterOrderPage })));
-const ReportsPage = lazy(() => import("@/skwyd/pages/Reports"));
-const OrderTxPage = lazy(() => import("@/skwyd/pages/OrderTx"));
-const EmployeePage = lazy(() => import("@/skwyd/pages/Employee"));
-const SalesChannelsPage = lazy(() => import("@/skwyd/pages/SalesChannels"));
-const BrandPage = lazy(() => import("@/skwyd/pages/Brand"));
-const StorePage = lazy(() => import("@/skwyd/pages/Store"));
-const ApplicationsPage = lazy(() => import("@/skwyd/pages/TeamChat").then(m => ({ default: m.ApplicationsPage })));
-const TeamChatPage = lazy(() => import("@/skwyd/pages/TeamChat").then(m => ({ default: m.TeamChatPage })));
-const InvItemPage = lazy(() => import("@/skwyd/pages/Details").then(m => ({ default: m.InvItemPage })));
-const ModifierPage = lazy(() => import("@/skwyd/pages/Details").then(m => ({ default: m.ModifierPage })));
-const OptionPage = lazy(() => import("@/skwyd/pages/Details").then(m => ({ default: m.OptionPage })));
-const SupplierPage = lazy(() => import("@/skwyd/pages/Details").then(m => ({ default: m.SupplierPage })));
-const WarehousePage = lazy(() => import("@/skwyd/pages/Details").then(m => ({ default: m.WarehousePage })));
-const AccountPage = lazy(() => import("@/skwyd/pages/Account").then(m => ({ default: m.AccountPage })));
-const MarketplacePage = lazy(() => import("@/skwyd/pages/Account").then(m => ({ default: m.MarketplacePage })));
-const SubscriptionPage = lazy(() => import("@/skwyd/pages/Account").then(m => ({ default: m.SubscriptionPage })));
-const InvHistoryPage = lazy(() => import("@/skwyd/pages/InvReports").then(m => ({ default: m.InvHistoryPage })));
-const InvLevelsPage = lazy(() => import("@/skwyd/pages/InvReports").then(m => ({ default: m.InvLevelsPage })));
-const PurchasingReportPage = lazy(() => import("@/skwyd/pages/InvReports").then(m => ({ default: m.PurchasingReportPage })));
-const CouponsPage = lazy(() => import("@/skwyd/pages/Marketing").then(m => ({ default: m.CouponsPage })));
-const GiftCardsPage = lazy(() => import("@/skwyd/pages/Marketing").then(m => ({ default: m.GiftCardsPage })));
-const LoyaltyPage = lazy(() => import("@/skwyd/pages/Marketing").then(m => ({ default: m.LoyaltyPage })));
-const ReasonsPage = lazy(() => import("@/skwyd/pages/Lists").then(m => ({ default: m.ReasonsPage })));
-const TagsPage = lazy(() => import("@/skwyd/pages/Lists").then(m => ({ default: m.TagsPage })));
-const AllergensPage = lazy(() => import("@/skwyd/pages/Lists").then(m => ({ default: m.AllergensPage })));
-const CombosPage = lazy(() => import("@/skwyd/pages/Lists").then(m => ({ default: m.CombosPage })));
+const CrudPage = L(() => import("@/skwyd/crud/CrudPage"));
+const TaxesGroups = L(() => import("@/skwyd/pages/TaxesGroups"));
+const ModifiersPage = L(() => import("@/skwyd/pages/ModifiersPage"));
+const ToOptions = L(() => import("@/skwyd/pages/ModifiersPage").then(m => ({ default: m.ToOptions })));
+const Dashboard = L(() => import("@/skwyd/pages/Dashboard"));
+const OrdersPage = L(() => import("@/skwyd/pages/Orders"));
+const CustomersPage = L(() => import("@/skwyd/pages/Customers"));
+const ItemPage = L(() => import("@/skwyd/pages/ItemPage"));
+const OrderPage = L(() => import("@/skwyd/pages/OrderPage"));
+const CustomerPage = L(() => import("@/skwyd/pages/CustomerPage"));
+const DevicesPage = L(() => import("@/skwyd/pages/Devices"));
+const DiscountsPage = L(() => import("@/skwyd/pages/Discounts"));
+const PromotionsPage = L(() => import("@/skwyd/pages/Promotions"));
+const WebOrderingPage = L(() => import("@/skwyd/pages/WebOrdering"));
+const DeliveryZonesPage = L(() => import("@/skwyd/pages/DeliveryZones"));
+const DeliveryChargesPage = L(() => import("@/skwyd/pages/DeliveryCharges"));
+const CurrencyPage = L(() => import("@/skwyd/pages/Currency"));
+const RequestsPage = L(() => import("@/skwyd/pages/Team").then(m => ({ default: m.RequestsPage })));
+const TimeClockPage = L(() => import("@/skwyd/pages/Team").then(m => ({ default: m.TimeClockPage })));
+const SchedulePage = L(() => import("@/skwyd/pages/Schedule"));
+const PayrollPage = L(() => import("@/skwyd/pages/Payroll"));
+const StaffDocsPage = L(() => import("@/skwyd/pages/StaffDocs"));
+const TasksPage = L(() => import("@/skwyd/pages/Tasks"));
+const KnowledgePage = L(() => import("@/skwyd/pages/Knowledge"));
+const InvDocsPage = L(() => import("@/skwyd/pages/InvDocs"));
+const CallCenterPage = L(() => import("@/skwyd/pages/CallCenter"));
+const CallCenterOrderPage = L(() => import("@/skwyd/pages/CallCenterOrder").then(m => ({ default: m.CallCenterOrderPage })));
+const ReportsPage = L(() => import("@/skwyd/pages/Reports"));
+const OrderTxPage = L(() => import("@/skwyd/pages/OrderTx"));
+const EmployeePage = L(() => import("@/skwyd/pages/Employee"));
+const SalesChannelsPage = L(() => import("@/skwyd/pages/SalesChannels"));
+const BrandPage = L(() => import("@/skwyd/pages/Brand"));
+const StorePage = L(() => import("@/skwyd/pages/Store"));
+const ApplicationsPage = L(() => import("@/skwyd/pages/TeamChat").then(m => ({ default: m.ApplicationsPage })));
+const TeamChatPage = L(() => import("@/skwyd/pages/TeamChat").then(m => ({ default: m.TeamChatPage })));
+const InvItemPage = L(() => import("@/skwyd/pages/Details").then(m => ({ default: m.InvItemPage })));
+const ModifierPage = L(() => import("@/skwyd/pages/Details").then(m => ({ default: m.ModifierPage })));
+const OptionPage = L(() => import("@/skwyd/pages/Details").then(m => ({ default: m.OptionPage })));
+const SupplierPage = L(() => import("@/skwyd/pages/Details").then(m => ({ default: m.SupplierPage })));
+const WarehousePage = L(() => import("@/skwyd/pages/Details").then(m => ({ default: m.WarehousePage })));
+const AccountPage = L(() => import("@/skwyd/pages/Account").then(m => ({ default: m.AccountPage })));
+const MarketplacePage = L(() => import("@/skwyd/pages/Account").then(m => ({ default: m.MarketplacePage })));
+const SubscriptionPage = L(() => import("@/skwyd/pages/Account").then(m => ({ default: m.SubscriptionPage })));
+const InvHistoryPage = L(() => import("@/skwyd/pages/InvReports").then(m => ({ default: m.InvHistoryPage })));
+const InvLevelsPage = L(() => import("@/skwyd/pages/InvReports").then(m => ({ default: m.InvLevelsPage })));
+const PurchasingReportPage = L(() => import("@/skwyd/pages/InvReports").then(m => ({ default: m.PurchasingReportPage })));
+const CouponsPage = L(() => import("@/skwyd/pages/Marketing").then(m => ({ default: m.CouponsPage })));
+const GiftCardsPage = L(() => import("@/skwyd/pages/Marketing").then(m => ({ default: m.GiftCardsPage })));
+const LoyaltyPage = L(() => import("@/skwyd/pages/Marketing").then(m => ({ default: m.LoyaltyPage })));
+const ReasonsPage = L(() => import("@/skwyd/pages/Lists").then(m => ({ default: m.ReasonsPage })));
+const TagsPage = L(() => import("@/skwyd/pages/Lists").then(m => ({ default: m.TagsPage })));
+const AllergensPage = L(() => import("@/skwyd/pages/Lists").then(m => ({ default: m.AllergensPage })));
+const CombosPage = L(() => import("@/skwyd/pages/Lists").then(m => ({ default: m.CombosPage })));
 // the addresses of the inventory document lists and the report hubs (InvDocs DOC_KINDS, Reports RPT_HUB)
 const DOC_ROUTES = ["quantity-adjustments", "cost-adjustments", "inventory-count", "spot-check", "po", "purchase-orders", "transfer-orders", "transfers", "production", "count-sheets"];
 const RPT_ROUTES = ["sales-reports", "inventory-reports", "business-reports", "employee-reports", "analysis-reports"];
@@ -76,6 +91,7 @@ export default function App() {
 }
 function Gate() {
   const { staff } = useAuth(), sub = useSub();
+  useEffect(() => { const w = window as any, id = w.requestIdleCallback ? w.requestIdleCallback(warm, { timeout: 3000 }) : setTimeout(warm, 1500); return () => { if (w.cancelIdleCallback) w.cancelIdleCallback(id); else clearTimeout(id); }; }, []);
   if (!staff!.viewAs && (staff!.locked || sub?.state === "locked")) return <Locked />;
   return (
     <>
