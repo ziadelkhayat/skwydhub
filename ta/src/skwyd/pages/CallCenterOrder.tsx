@@ -231,6 +231,8 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const cats = D.cats.filter(c => D.prods.some(p => D.inCat(c, p)));
   const shown = D.prods.filter(p => !D.isKid(p) && (q.trim() ? p.name.toLowerCase().includes(q.trim().toLowerCase()) : !cat || D.inCat(D.cats.find(c => c.id === cat)!, p)));
   const reasons = (() => { const a: any = s.settings.find(x => x.id === "app") || {}; return a.cancelReasons == null ? ["Customer cancelled", "Duplicate order", "Wrong order details"] : String(a.cancelReasons).split("\n").map((x: string) => x.trim()).filter(Boolean); })();
+  // Save in Customer Details stays greyed until every required field is filled (and the delivery address for a delivery)
+  const custOk = locked || (phone.replace(/\D/g, "").length >= 6 && !!name.trim() && !!source && (!D.brands.length || !!brand) && !!branch && (type !== "delivery" || !delMiss.length));
   const typeLocked = ro || (!!o && !["callcenter", "pos"].includes(o.channel));
   const stLabel = o ? (({ review: "Waiting for call center", draft: "Draft", pending: "Sent to store", active: "Preparing", closed: "Done", declined: "Declined", void: "Void", returned: "Returned", merged: "Merged" } as any)[o.status] || o.status) : "";
   return (
@@ -339,7 +341,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
           </div>
         </main>
       </div>
-      {dlg === "cust" && <Panel area={CC_AREA} cartOpen icon="user" title="Customer Details" onClose={() => setDlg("")} action={<Main onClick={() => setDlg("")}>Save</Main>}>
+      {dlg === "cust" && <Panel area={CC_AREA} cartOpen icon="user" title="Customer Details" onClose={() => setDlg("")} action={<Main disabled={!custOk} onClick={() => setDlg("")}>Save</Main>}>
         <div className="grid grid-cols-2 gap-4">
               {/* the customer's phone and name, then the order source, brand and store; the delivery address is under both boxes */}
               <Card className="space-y-3 p-4">
