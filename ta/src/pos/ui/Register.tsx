@@ -121,15 +121,16 @@ export function Register() {
   // the call center asked to change an open order: approve (the change goes to the kitchen) or reject with a reason
   const erPending = (o: Row | null) => !!(o && o.editRequest && o.editRequest.status === "pending");
   const erDecide = async (yes: boolean) => { const o = live_eo!, er = o.editRequest, now = new Date().toISOString(), by = who();
-    if (yes && o.status !== "active") { write("orders", o.id, { editRequest: { ...er, status: "rejected", reason: "Order already closed", decidedAt: now, decidedBy: by } }); say("This order is not editable"); return reset(); }
+    if (yes && !["active", "pending"].includes(o.status)) { write("orders", o.id, { editRequest: { ...er, status: "rejected", reason: "Order already closed", decidedAt: now, decidedBy: by } }); say("This order is not editable"); return reset(); }
     if (!yes) { const reason = await ask<string | null>(done => <ReasonAsk title="Reject order edit: reason" reasons={lines(appSetOf().editRejectReasons, "Order already prepared\nItem not available\nAlready out for delivery")} onDone={done} />); if (!reason) return;
       write("orders", o.id, { editRequest: { ...er, status: "rejected", reason, decidedAt: now, decidedBy: by } }); say("Order edit rejected"); return reset(); }
     const d = er.data || {}, sm = er.summary || {};
     write("orders", o.id, { ...d, ...(sm.voidAll ? { approvedBy: by } : {}), updatedAt: now, editRequest: { ...er, status: "approved", decidedAt: now, decidedBy: by } });
     const kitchen = (its: any[]) => printJob(S, device!, "kitchen", pr => { const l = its.filter(i => printerHas(S, pr, i)); return l.length ? kitchenText({ ...o, ...d, items: l }, S, branch?.brandId) : null; });
-    if (sm.voidAll) kitchen((o.items || []).map((i: any) => ({ ...i, name: "VOID " + i.name })));
-    else { if ((sm.added || []).length) await kitchen(sm.added); if ((sm.voided || []).length) kitchen(sm.voided.map((i: any) => ({ ...i, name: "VOID " + i.name }))); }
-    done(sm.voidAll ? "Order voided" : "Order edit approved"); reset(); };
+    // kitchen tickets only for an order already accepted (a pending one hasn't gone to the kitchen yet)
+    if (o.status === "active") { if (sm.voidAll) kitchen((o.items || []).map((i: any) => ({ ...i, name: "VOID " + i.name })));
+      else { if ((sm.added || []).length) await kitchen(sm.added); if ((sm.voided || []).length) kitchen(sm.voided.map((i: any) => ({ ...i, name: "VOID " + i.name }))); } }
+    done(sm.cancel ? "Order cancelled" : sm.voidAll ? "Order voided" : "Order edit approved"); reset(); };
   // the checks before an order is saved or paid
   const tillDlg = () => setDlg(<TillDialog x={x} onDone={msg => { setDlg(null); if (msg) done(msg); }} />);
   const ready = (paying: boolean) => {
@@ -387,7 +388,7 @@ export function Register() {
         </div> : null}
         {erPending(live_eo) ? <div className="mx-4 mt-2 rounded-md bg-amber-50 p-2.5 text-sm dark:bg-amber-500/10">
           <p className="font-semibold text-amber-800 dark:text-amber-400">The call center asked to change this order</p>
-          {(() => { const sm = live_eo!.editRequest?.summary || {}; return sm.voidAll ? <p>Void whole order{sm.reason ? ": " + sm.reason : ""}</p> : <>{(sm.added || []).map((i: any, k: number) => <p key={"a" + k}>+ {i.qty} × {i.name}</p>)}{(sm.voided || []).map((i: any, k: number) => <p key={"v" + k}>Void {i.qty} × {i.name}</p>)}</>; })()}
+          {(() => { const sm = live_eo!.editRequest?.summary || {}; return sm.voidAll ? <p>{sm.cancel ? "Cancel the order" : "Void whole order"}{sm.reason ? ": " + sm.reason : ""}</p> : <>{(sm.added || []).map((i: any, k: number) => <p key={"a" + k}>+ {i.qty} × {i.name}</p>)}{(sm.voided || []).map((i: any, k: number) => <p key={"v" + k}>Void {i.qty} × {i.name}</p>)}</>; })()}
         </div> : null}
         <div className="min-h-0 flex-1 overflow-y-auto">
           {cart.map((l, i) => { const sent = !!l.saved && l.qty <= (l.saved || 0), back = live_eo ? (live_eo.returnedItems || []).filter((r: any) => r.ix === i).reduce((a: number, r: any) => a + (+r.qty || 0), 0) : 0;

@@ -32,7 +32,7 @@ export function AlertBanner() {
   })(); }, [ring]);
   useEffect(() => () => audio.current?.pause(), []);
   if (!o || !ring) return null;
-  const edit = o.editRequest?.status === "pending" && o.status !== "pending";
+  const edit = o.editRequest?.status === "pending";
   const what = edit ? "Order edit" : "New " + (o.channel === "callcenter" ? "call center" : o.channel === "web" || o.channel === "online" ? "web" : "API") + " order";
   return (
     <div className="pointer-events-none fixed inset-x-0 top-3 z-[60] flex justify-center">
