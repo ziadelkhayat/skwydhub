@@ -32,8 +32,8 @@ export function GroupTabs() {
   return (
     <div ref={box} className="relative mb-6">
       {/* measuring row (invisible) */}
-      <div ref={meas} aria-hidden="true" className="pointer-events-none invisible absolute flex">{subs.map(x => <span key={x.path} className={TAB}>{tab(x)}</span>)}</div>
-      <nav aria-label={LABELS[g.key]} className="flex flex-wrap items-center gap-1">
+      <div ref={meas} aria-hidden="true" className="pointer-events-none invisible absolute h-0 w-0 overflow-hidden flex">{subs.map(x => <span key={x.path} className={TAB}>{tab(x)}</span>)}</div>
+      <nav aria-label={LABELS[g.key]} className="no-scrollbar -mx-4 flex items-center gap-1 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">{/* phones: one row that scrolls sideways */}
         {shown.map(x => <Link key={x.path} to={x.path} aria-current={isOn(x) ? "page" : undefined} className={tabCls(isOn(x))}>{tab(x)}</Link>)}
         {extra.length > 0 && (
           <DropdownMenu>
