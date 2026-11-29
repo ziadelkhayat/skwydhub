@@ -62,7 +62,7 @@ export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, area,
       </div>
     </Panel>);
   // the whole order: the shared window (saved discounts or an open one)
-  return <DiscWin sym={sym} cur={cur} sub={sub} allowPct={allowPct} allowAmt={allowAmt} area={area} sets={sets} house={lines.length ? () => onLineDone(each.map(e => ({ idx: e.idx, discPct: 100, disc: +e.f.toFixed(2) }))) : undefined}
+  return <DiscWin sym={sym} cur={cur} sub={sub} allowPct={allowPct} allowAmt={allowAmt} area={area} sets={sets}
     init={init && !init.setId ? { type: init.type, value: init.value } : null} initSet={init?.setId ? { id: init.setId, val: init.setVal } : null}
     saveOf={(dd, t, val) => dd ? dsCalc(x, cart, dd, val).amt : !(val > 0) ? 0 : t === "pct" ? sub * Math.min(100, val) / 100 : Math.min(sub, val)}
     offOf={dd => { if (dd.open || !cart.length) return ""; const c = dsCalc(x, cart, dd, 0); return c.amt > 0 ? "" : c.why || "Not for this order"; }}
@@ -72,7 +72,7 @@ export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, area,
 // Discount on the whole order (POS and Call Center): two buttons, "Discount" (the saved discounts in a list, each with a % or $ icon) and "Open Discount" (type a % or an amount)
 // sets: the saved discounts; saveOf: what comes off for a saved one (or the open one: null) and a typed value; offOf: why a saved one can't be used ("" when it can)
 export type DiscPick = { type: "pct" | "amt"; value: number; set?: any } | null | undefined;
-export function DiscWin({ sym, cur, sub, init, initSet, sets: all = [], saveOf, offOf, allowPct = true, allowAmt = true, area, onDone, house }: { house?: () => void; sym: string; cur: (n: number) => string; sub: number; init: { type: "pct" | "amt"; value: number } | null; initSet?: { id: string; val?: number } | null; sets?: any[];
+export function DiscWin({ sym, cur, sub, init, initSet, sets: all = [], saveOf, offOf, allowPct = true, allowAmt = true, area, onDone }: { sym: string; cur: (n: number) => string; sub: number; init: { type: "pct" | "amt"; value: number } | null; initSet?: { id: string; val?: number } | null; sets?: any[];
   saveOf?: (set: any | null, type: "pct" | "amt", v: number) => number; offOf?: (set: any) => string; allowPct?: boolean; allowAmt?: boolean; area: { cartW: string }; onDone: (d: DiscPick) => void }) {
   // only the discounts made in the back office (Manage → Discounts); a saved "open" one takes its value on the keypad. The role decides % and amount ones
   const sets = all.filter(x => x.type !== "fixed" ? allowPct : allowAmt);
@@ -95,7 +95,6 @@ export function DiscWin({ sym, cur, sub, init, initSet, sets: all = [], saveOf, 
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="grid min-h-0 flex-1 auto-rows-min grid-cols-2 gap-3 overflow-y-auto">
             {/* every item picked: On The House makes them all free */}
-            {house ? <Pick on={false} onClick={house} title={<span className="flex items-center gap-2.5"><Icon name="gift" className="size-6 text-blue-600 dark:text-blue-500" />On The House</span>} sub="100% · every item free" /> : null}
             {/* the saved discounts, as tiles like the charges: icon and name, then Open, the % or the amount */}
             {sets.map(x => { const why = offOf ? offOf(x) : "", on = sel?.id === x.id, isP = x.type !== "fixed";
               return <Pick key={x.id} on={on} disabled={!!why} onClick={() => { setSel(on ? null : x); setV(""); }}
