@@ -52,12 +52,13 @@ export const Chip = ({ on, onClick, children, className, n }: { on?: boolean; on
     on ? "bg-blue-600 text-white shadow-[0_2px_8px_rgb(80_32_222/0.3)]" : "bg-white text-gray-800 shadow-[0_1px_2px_rgb(16_24_40/0.06),0_4px_12px_rgb(16_24_40/0.06)] dark:bg-gray-900 dark:text-gray-200", className)}>
     {children}{n != null ? <span className={cx("text-sm", on ? "text-blue-100" : "text-gray-500")}>{n}</span> : null}</button>;
 
-export function Pick({ on, onClick, title, sub, disabled, right, className, img }: { on: boolean; onClick: () => void; title: ReactNode; sub?: ReactNode; disabled?: boolean; right?: ReactNode; className?: string; img?: string | null }) {
-  // img: the tile's background picture (set on the discount, charge or tag); the text turns white over a dark shade so it stays readable
+export function Pick({ on, onClick, title, sub, disabled, right, className, color }: { on: boolean; onClick: () => void; title: ReactNode; sub?: ReactNode; disabled?: boolean; right?: ReactNode; className?: string; color?: string | null }) {
+  // color: the tile's background colour (chosen on the discount, charge or tag in the back office); the text turns white on it
+  const img = color;
   return (
-    <button type="button" disabled={disabled} onClick={onClick} aria-pressed={on} style={img ? { backgroundImage: `linear-gradient(rgb(0 0 0/0.25),rgb(0 0 0/0.6)),url("${img}")` } : undefined}
+    <button type="button" disabled={disabled} onClick={onClick} aria-pressed={on} style={img ? { background: img } : undefined}
       className={cx("relative flex min-h-[92px] w-full flex-col items-start justify-center gap-1 overflow-hidden rounded-2xl px-5 py-3 text-left disabled:opacity-45",
-        img ? cx("bg-cover bg-center", on ? "ring-[3px] ring-inset ring-blue-500" : "") :
+        img ? cx("shadow-[0_1px_2px_rgb(16_24_40/0.08)]", on ? "ring-4 ring-inset ring-white/70" : "") :
         on ? "bg-blue-50 ring-[2.5px] ring-inset ring-blue-600 dark:bg-blue-500/10 dark:ring-blue-500" : "bg-white ring-[1.5px] ring-inset ring-blue-100 shadow-[0_1px_2px_rgb(16_24_40/0.05)] dark:bg-gray-900 dark:ring-gray-800", className)}>
       <span className={cx("pe-9 text-lg font-semibold", img ? "text-white [&_svg]:!text-white" : "text-gray-900 dark:text-gray-50")}>{title}</span>
       {sub ? <span className={cx("pe-9 text-sm", img ? "text-white/85" : "text-gray-500")}>{sub}</span> : null}
