@@ -13,3 +13,9 @@ export function ColorField({ value, onChange }: { value?: string | null; onChang
         className={cn("size-9 rounded-full", cur === c && "ring-2 ring-blue-600 ring-offset-2 dark:ring-offset-gray-950")} style={{ background: c }} />)}
     </div>);
 }
+
+// the chosen tile colour in a list or details: a dot, or "Default" when none was picked
+export function Swatch({ value }: { value?: string | null }) {
+  return value ? <span className="inline-flex items-center gap-2"><span className="size-5 shrink-0 rounded-full ring-1 ring-black/10" style={{ background: value }} /></span>
+    : <span className="text-gray-400">Default</span>;
+}
