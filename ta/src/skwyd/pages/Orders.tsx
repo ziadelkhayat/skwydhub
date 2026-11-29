@@ -125,7 +125,7 @@ export default function OrdersPage() {
     { id: "ref", title: "Reference", value: o => ordRef(o), cell: o => <span className="font-medium text-gray-900 dark:text-gray-50">{ordRef(o)}</span>, hideable: false },
     { id: "chk", title: "Check Number", value: o => chkNo(o) },
     { id: "no", title: "Order", value: o => +o.no || 0, cell: o => o.no || "—" },
-    { id: "store", title: "Store", value: store, cell: o => <>{store(o)}{brands.length > 1 && <span className={sub}>{brands.find(b => b.id === o.brandId)?.name || "—"}</span>}</> },
+    { id: "store", title: "Store", value: store, cell: o => brands.length > 1 ? <>{brands.find(b => b.id === o.brandId)?.name || "—"}<span className={sub}>{store(o)}</span></> : <>{store(o)}</> },   // the brand large, the store under it
     { id: "cust", title: "Customer", value: o => o.customerName || "", cell: o => <><span className="block font-medium text-gray-900 dark:text-gray-50">{o.customerName || "—"}</span>{o.phone && <span className={sub}>{tel(o.phone)}</span>}</> },
     { id: "status", title: "Status", value: o => ORD_ST[o.status] || o.status, cell: o => <Badge variant="light" color={ST_COLOR[o.status] || "gray"}>{ORD_ST[o.status] || o.status}</Badge> },
     { id: "type", title: "Order Type", value: o => TYPE_LBL[o.type] || o.type || "", cell: o => <>{TYPE_LBL[o.type] || o.type || "—"}{o.type === "dinein" && o.table && <span className={sub}>{/^\d+$/.test(String(o.table).trim()) ? "Table " + String(o.table).trim() : o.table}</span>}</> },

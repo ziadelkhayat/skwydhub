@@ -1,6 +1,5 @@
 import { askYes } from "../ui/confirm";
 import { Card } from "@/components/tremor/Card";
-import { SegTabs } from "../ui/SegTabs";
 import { ChoiceButton } from "../ui/Choice";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Call Center order screen: customer (phone lookup, name, saved addresses), order type, source, brand and store, the call center menu
@@ -292,7 +291,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
             </div>))}</div>
           <div className="space-y-1 border-t border-gray-200 px-4 pt-3 pb-4 text-[15px] dark:border-gray-800">
             {prevO ? <div className="flex justify-between text-[17px] font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span className="tabular-nums">{money(+prevO.total || 0)}</span></div> : <div className="flex justify-between text-gray-500"><span>Subtotal</span><span>{money(calc.gross)}</span></div>}
-            {!prevO && calc.disc > 0 && <div className="flex justify-between text-gray-500"><span>Discount{discType === "pct" ? ` (${disc}%)` : ""}</span><span>−{money(calc.disc)}</span></div>}
+            {!prevO && calc.disc > 0 && <div className="flex justify-between text-gray-500"><span>Discount {discType === "pct" ? `${disc}%` : money(disc)}</span><span>−{money(calc.disc)}</span></div>}
             {!prevO && calc.charges.map(c => <div key={c.id} className="flex justify-between text-gray-500"><span>{c.name}</span><span>{money(c.amount)}</span></div>)}
             {!prevO && <div className="flex justify-between text-gray-500"><span>Tax</span><span>{money(calc.tax)}</span></div>}
             {!prevO && calc.rounding !== 0 && <div className="flex justify-between text-gray-500"><span>Rounding</span><span>{money(calc.rounding)}</span></div>}
@@ -423,18 +422,17 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
 }
 // one cart line: its note (printed on the kitchen ticket) and its discount
 function LineDlg({ it, onClose, onSave }: { it: any; onClose: () => void; onSave: (x: any) => void }) {
-  const full = (+it.price || 0) * (+it.qty || 1), [note, setNote] = useState(it.note || ""), [kind, setKind] = useState(it.discPct ? "pct" : "amt"), [v, setV] = useState<string>(it.discPct ? String(+it.discPct) : +it.disc ? String(+it.disc) : "");
-  const n = Math.max(0, +v || 0), d = kind === "pct" ? full * Math.min(100, n) / 100 : Math.min(n, full);
+  // no typed discounts (they're made in Discounts in the back office): an item can only go On The House (free)
+  const full = (+it.price || 0) * (+it.qty || 1), [note, setNote] = useState(it.note || ""), [free, setFree] = useState(+it.discPct === 100), d = free ? full : 0;
   return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="w-full p-6 sm:max-w-md"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{it.qty} × {it.name}</DialogTitle></DialogHeader>
     <div className="mt-4 space-y-4">
       <F l="Item Note"><Textarea rows={2} value={note} placeholder="e.g. no onions" onChange={e => setNote(e.target.value)} /></F>
-      <div><span className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Item Discount</span>
-        <div className="flex gap-2"><SegTabs className="shrink-0" value={kind} onChange={v => setKind(v as any)} items={[["pct", "%"], ["amt", "Amount"]]} />
-          <Input className="h-10 flex-1" type="number" min="0" step="any" max={kind === "pct" ? 100 : full} value={v} placeholder="0" onChange={e => setV(e.target.value)} /></div>
+      <div><button type="button" onClick={() => setFree(f => !f)} className={cn("flex min-h-14 w-full items-center gap-3 rounded-xl border-2 px-4 py-2 text-left", free ? "border-blue-600 bg-blue-50 dark:border-blue-500 dark:bg-blue-500/10" : "border-gray-200 dark:border-gray-800")}>
+          <PIcon name="gift" className="size-6 shrink-0 text-blue-600 dark:text-blue-500" /><span className="flex-1 text-[16px] font-semibold text-gray-900 dark:text-gray-50">On The House</span><span className="text-sm text-gray-500">{free ? "Free" : "100%"}</span></button>
         <p className="mt-1.5 text-xs text-gray-500">{d > 0 ? `−${money(d)} · line total ${money(full - d)}` : `Line total ${money(full)}`}</p></div>
     </div>
     <div className="mt-6 flex justify-end gap-3"><Button variant="outline" onClick={onClose}>Cancel</Button>
-      <Button onClick={() => { const x: any = { ...it, note: note.trim() }; if (!x.note) delete x.note; if (kind === "pct" && n > 0) { x.discPct = Math.min(100, n); } else { delete x.discPct; x.disc = +d.toFixed(2); } if (!(d > 0)) { delete x.disc; delete x.discPct; } onSave(x); }}>Save</Button></div>
+      <Button onClick={() => { const x: any = { ...it, note: note.trim() }; if (!x.note) delete x.note; if (free) { x.discPct = 100; x.disc = +full.toFixed(2); } else { delete x.disc; delete x.discPct; } onSave(x); }}>Save</Button></div>
   </DialogContent></Dialog>;
 }
 // the windows (discount, charges, notes, reasons) open over the menu, as on the POS
