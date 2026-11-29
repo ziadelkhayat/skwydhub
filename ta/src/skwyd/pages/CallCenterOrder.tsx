@@ -204,7 +204,17 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
       orig.forEach((i: any) => { const m = left.find(x => x.k === key(i) && x.q > 0), keep = m ? Math.min(m.q, +i.qty || 0) : 0; if (m) m.q -= keep; if (keep < (+i.qty || 0)) { const { saved, ...rest } = i; voided.push({ ...rest, qty: (+i.qty || 0) - keep, voidedAt: now, voidedBy: by }); } });
       if (!cart.length) return setErr("To remove every item, cancel the order instead.");
       const ed = { ...data, items: cart.map(({ saved, ...i }: any) => i), ...(voided.length && o.status === "active" ? { voidedItems: [...(o.voidedItems || []), ...voided] } : {}) };
-      const er = { id: newId("er"), status: "pending", at: now, by, data: ed, summary: { added, voided: voided.map(v => ({ name: v.name, qty: v.qty, productId: v.productId, ...(v.options ? { options: v.options } : {}), ...(v.mods ? { mods: v.mods } : {}) })) } };
+      // the other changes, listed for the store: discount, item discounts, charges, notes, order type, address
+      const lineDisc = (l: any[]) => l.filter((i: any) => !i.voided).reduce((a: number, i: any) => a + (+i.disc || 0), 0), changes: string[] = [];
+      if (Math.abs((+ed.discount || 0) - (+o.discount || 0)) > 0.001) changes.push(+ed.discount > 0 ? "Discount: −" + money(+ed.discount) : "Discount removed");
+      if (Math.abs(lineDisc(ed.items) - lineDisc(o.items || [])) > 0.001) changes.push("Item discounts changed (−" + money(lineDisc(ed.items)) + ")");
+      if (Math.abs((+ed.chargesTotal || 0) - (+o.chargesTotal || 0)) > 0.001) changes.push("Charges: " + money(+ed.chargesTotal || 0));
+      if ((ed.notes || "") !== (o.notes || "")) changes.push("Kitchen note: " + (ed.notes || "removed"));
+      if ((ed.receiptNotes || "") !== (o.receiptNotes || "")) changes.push("Receipt note: " + (ed.receiptNotes || "removed"));
+      if (ed.type && ed.type !== o.type) changes.push("Order type: " + (ed.type === "delivery" ? "Delivery" : "Pickup"));
+      if (ed.address && ed.address !== o.address) changes.push("Address: " + ed.address);
+      if (Math.abs((+ed.total || 0) - (+o.total || 0)) > 0.001) changes.push("New total: " + money(+ed.total || 0));
+      const er = { id: newId("er"), status: "pending", at: now, by, data: ed, summary: { added, changes, voided: voided.map(v => ({ name: v.name, qty: v.qty, productId: v.productId, ...(v.options ? { options: v.options } : {}), ...(v.mods ? { mods: v.mods } : {}) })) } };
       setBusy(true);
       try { await put("orders", o.id, { editRequest: er }); toast(`Changes sent to ${s!.branches.find(b => b.id === o.branchId)?.name || "the store"} for approval`); onClose(); }
       catch { setErr("Couldn't send the changes."); } finally { setBusy(false); }
