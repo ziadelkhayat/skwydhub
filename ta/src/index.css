@@ -120,6 +120,17 @@ layer(base);
   }
 }
 
+/* Phones (portal and admin): tab rows scroll sideways in one line; filter buttons (Brand, Store, User…) sit two per row;
+   the date picker and the buttons beside it fill the row instead of leaving a gap */
+@media (max-width: 639px) {
+  [role="tablist"] { flex-wrap: nowrap !important; overflow-x: auto !important; max-width: 100%; scrollbar-width: none; }
+  [role="tablist"]::-webkit-scrollbar { display: none; }
+  [role="tablist"] > * { flex-shrink: 0; }
+  .flex-wrap > button.w-full.sm\:w-fit { width: auto; flex: 1 1 calc(50% - 0.5rem); min-width: 0; }
+  .flex-wrap > .w-60 { width: auto; flex: 1 1 12rem; }
+  .flex-wrap > .ms-auto.flex-wrap { margin-inline-start: 0; width: 100%; justify-content: flex-start; }
+}
+
 /* iPhone zooms the page in when a field with text smaller than 16px is tapped, and the page stays zoomed (looks wider than the screen).
    On phones every field uses 16px text so tapping it doesn't zoom. */
 @media (max-width: 639px) {
