@@ -15,6 +15,7 @@ import { useState } from "react";
 import { askYes } from "../ui/confirm";
 import { F } from "../ui/kit";
 import { toast } from "../ui/toast";
+import { ImageField } from "../ui/ImageField";
 
 type Item = { key: string; name: string; nameAr?: string };
 
@@ -42,14 +43,15 @@ function Section({ title, items, empty, onNew, onOpen, onMove, action }: { title
     </TSection>);
 }
 
-function NameDialog({ title, name, nameAr, onSave, onDelete, onClose, readOnly, onRestore }: { title: string; name: string; nameAr?: string; onSave?: (n: string, ar: string) => Promise<string | null>; onDelete?: () => Promise<boolean>; onClose: () => void; readOnly?: boolean; onRestore?: () => void }) {
-  const [n, setN] = useState(name), [ar, setAr] = useState(nameAr || ""), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
-  const go = async () => { if (!n.trim()) return setErr("Enter a name."); setBusy(true); const e = await onSave!(n.trim(), ar.trim()); setBusy(false); if (e) setErr(e); else onClose(); };
+function NameDialog({ title, name, nameAr, onSave, onDelete, onClose, readOnly, onRestore, image }: { title: string; name: string; nameAr?: string; image?: string | false; onSave?: (n: string, ar: string, img?: string) => Promise<string | null>; onDelete?: () => Promise<boolean>; onClose: () => void; readOnly?: boolean; onRestore?: () => void }) {
+  const [n, setN] = useState(name), [ar, setAr] = useState(nameAr || ""), [img, setImg] = useState(image || ""), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
+  const go = async () => { if (!n.trim()) return setErr("Enter a name."); setBusy(true); const e = await onSave!(n.trim(), ar.trim(), img); setBusy(false); if (e) setErr(e); else onClose(); };
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="w-full p-6 sm:max-w-lg sm:p-8">
         <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">{title}</DialogTitle></DialogHeader>
         <form className="mt-6 space-y-5" onSubmit={e => { e.preventDefault(); if (!readOnly) go(); }}>
+          {image !== undefined && image !== false && !readOnly ? <F l="Tile Image"><ImageField value={img} onChange={setImg} hint="Shown as the tile's background in the POS and the Call Center." /></F> : null}
           <F l="Name" req={!readOnly}><Input className="h-9" autoFocus disabled={readOnly} value={n} onChange={e => setN(e.target.value)} /></F>
           <F l="Name Localized"><Input className="h-9" dir="auto" disabled={readOnly} value={ar} onChange={e => setAr(e.target.value)} /></F>
           {err && <p className="text-sm text-red-500">{err}</p>}
@@ -141,13 +143,13 @@ export function TagsPage() {
       {f && (f.t?.deleted
         ? <NameDialog title={f.t.name} name={f.t.name} nameAr={f.t.nameAr} readOnly onClose={() => setForm(null)}
             onRestore={async () => { if (await save(all.map(x => x.id === f.t.id ? { ...x, deleted: false } : x))) toast("Tag restored"); }} />
-        : <NameDialog title={(f.t ? "Edit " : "Create ") + tl + " Tag"} name={f.t?.name || ""} nameAr={f.t?.nameAr} onClose={() => setForm(null)}
-            onSave={async (n, ar) => {
+        : <NameDialog title={(f.t ? "Edit " : "Create ") + tl + " Tag"} name={f.t?.name || ""} nameAr={f.t?.nameAr} image={f.type === "order" ? (f.t?.imageUrl || "") : false} onClose={() => setForm(null)}
+            onSave={async (n, ar, img) => {   // order tags show as tiles in the POS and the Call Center, so they can have a background picture
               if (!f.t) {
                 if (list(f.type).some(t => t.name.toLowerCase() === n.toLowerCase())) return "A tag with this name already exists.";
-                if (!(await save([...all, { id: "tg_" + Date.now().toString(36), name: n, nameAr: ar || null, type: f.type }]))) return "Couldn't save."; toast("Tag created"); return null;
+                if (!(await save([...all, { id: "tg_" + Date.now().toString(36), name: n, nameAr: ar || null, type: f.type, ...(f.type === "order" ? { imageUrl: img || null } : {}) }]))) return "Couldn't save."; toast("Tag created"); return null;
               }
-              if (!(await save(all.map(x => x.id === f.t.id ? { ...x, name: n, nameAr: ar || null } : x)))) return "Couldn't save."; toast("Tag saved"); return null;
+              if (!(await save(all.map(x => x.id === f.t.id ? { ...x, name: n, nameAr: ar || null, ...(f.type === "order" ? { imageUrl: img || null } : {}) } : x)))) return "Couldn't save."; toast("Tag saved"); return null;
             }}
             onDelete={f.t ? async () => { const ok = await save(all.map(x => x.id === f.t.id ? { ...x, deleted: true } : x)); if (ok) toast("Tag deleted"); return ok; } : undefined} />)}
     </>
