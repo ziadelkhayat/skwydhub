@@ -259,10 +259,11 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
       <div className="fixed inset-0 z-10 flex bg-gray-50 dark:bg-gray-950">
         <aside className="flex h-full flex-col bg-white shadow-[4px_0_18px_rgb(16_24_40/0.06)] dark:bg-gray-950" style={{ width: CC_AREA.cartW }}>
           {/* a fixed height: the cart doesn't move when the order's details show or go */}
-          <div className="flex h-[58px] shrink-0 items-start gap-2 overflow-hidden px-4 pt-3.5 text-[16px]">
+          <div className="flex h-[58px] shrink-0 items-start gap-2 overflow-hidden px-4 pt-3 text-[16px]">
             <button type="button" aria-label="Back to Call Center" onClick={onClose} className="-ms-1 -mt-1 flex size-9 shrink-0 items-center justify-center rounded-xl text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"><PIcon name="back" className="size-5" /></button>
             <PIcon name={(prevO ? prevO.type : type) === "delivery" ? "scooter" : "bag"} className="mt-0.5 size-6 shrink-0 text-blue-600 dark:text-blue-500" />
-            <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-hidden">
+            <div className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">{/* the order type, with the order's status under it */}
+            <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5">
               {/* the order type: Pickup or Delivery */}
               {prevO ? <><span className="text-[19px] font-semibold text-gray-900 dark:text-gray-50">{prevO.type === "delivery" ? "Delivery" : prevO.type === "dinein" ? "In Store" : "Pickup"}</span><span className="rounded-md bg-gray-100 px-1.5 py-0.5 text-[12px] font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">Past order</span></>
                 : typeLocked ? <span className="text-[19px] font-semibold text-gray-900 dark:text-gray-50">{type === "delivery" ? "Delivery" : "Pickup"}</span>
@@ -271,7 +272,8 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                   <PopoverContent align="start" sideOffset={6} className="w-56 space-y-1 p-2">{([["pickup", "Pickup", "bag"], ["delivery", "Delivery", "scooter"]] as const).map(([k, t, ic]) => <button key={k} type="button" onClick={() => { setTypeOpen(false); setType(k); }}
                     className={cn("flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[17px] font-medium", k === type ? "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400" : "text-gray-900 hover:bg-gray-100 dark:text-gray-50 dark:hover:bg-gray-800")}>
                     <PIcon name={ic} className="size-5" />{t}</button>)}</PopoverContent></Popover>}
-              {o && !prevO ? <Badge size="sm" variant="light" color={o.status === "pending" || o.status === "review" ? "warning" : o.status === "draft" ? "light" : ["declined", "void", "returned"].includes(o.status) ? "error" : "primary"}>{stLabel}</Badge> : null}
+            </div>
+              {o && !prevO ? <span className="flex items-center gap-1.5 text-[13px] font-medium leading-4 text-gray-600 dark:text-gray-400"><span className={cn("size-2 rounded-full", o.status === "pending" || o.status === "review" ? "bg-amber-500" : o.status === "draft" ? "bg-gray-400" : ["declined", "void", "returned"].includes(o.status) ? "bg-red-500" : o.status === "closed" ? "bg-emerald-500" : "bg-blue-600")} />{stLabel}</span> : null}
             </div>
             {/* as on the POS: the sales channel with the order source, then the reference (number) with the check; a past order shown in the cart shows its own */}
             {/* the brand with the store under it (the order's own, or what Customer Details saved) */}
@@ -345,10 +347,10 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
         </aside>
         <main className="flex h-full min-w-0 flex-1 flex-col gap-3 px-4 pt-3 pb-4">
           {/* the top buttons: square, 8 across, as on the POS */}
-          {/* as on the POS: an open order: Discount, Charges, Notes, Tags (+ Void when accepted, Cancel when sent); a done order (or one waiting for the store): Tags only */}
-          <div className="grid grid-cols-8 gap-2.5">{(ro ? [["tags", "Tags", "tag", !!tags?.length]] : [["disc", "Discount", "pct", disc > 0], ["chg", "Charges", "dollar", !!chg?.size], ["notes", "Notes", "note", !!(notes || rnotes)], ["tags", "Tags", "tag", !!tags?.length],
-              ...(o?.status === "active" ? [["void", "Void", "void", false]] : o?.status === "pending" ? [["cancel", "Cancel", "void", false]] : [])] as [typeof dlg, string, string, boolean][]).map(([k, t, ic, on]) =>
-            <button key={k} type="button" disabled={busy} onClick={() => setDlg(k)} className={cn("relative flex aspect-square w-full flex-col items-center justify-center gap-1.5 rounded-[16px] text-[15px] font-medium text-white", k === "void" || k === "cancel" ? "bg-red-600 shadow-[0_2px_4px_rgb(220_38_38/0.25),0_8px_18px_rgb(220_38_38/0.18)] hover:bg-red-700" : "bg-blue-600 shadow-[0_2px_4px_rgb(80_32_222/0.25),0_8px_18px_rgb(80_32_222/0.18)] hover:bg-blue-700", on && "ring-[3px] ring-blue-300")}>
+          {/* as on the POS (same colour and order): Void when accepted / Cancel when sent, then Discount, Charges, Notes, Tags; a done order (or one waiting for the store): Tags only */}
+          <div className="grid grid-cols-8 gap-2.5">{(ro ? [["tags", "Tags", "tag", !!tags?.length]] : [...(o?.status === "active" ? [["void", "Void", "void", false]] : o?.status === "pending" ? [["cancel", "Cancel", "void", false]] : []),
+              ["disc", "Discount", "pct", disc > 0], ["chg", "Charges", "dollar", !!chg?.size], ["notes", "Notes", "note", !!(notes || rnotes)], ["tags", "Tags", "tag", !!tags?.length]] as [typeof dlg, string, string, boolean][]).map(([k, t, ic, on]) =>
+            <button key={k} type="button" disabled={busy} onClick={() => setDlg(k)} className={cn("relative flex aspect-square w-full flex-col items-center justify-center gap-1.5 rounded-[16px] text-[15px] font-medium text-white", "bg-blue-600 shadow-[0_2px_4px_rgb(80_32_222/0.25),0_8px_18px_rgb(80_32_222/0.18)] hover:bg-blue-700", on && "ring-[3px] ring-blue-300")}>
               <PIcon name={ic} className="size-7" />{t}</button>)}</div>
           <div className="flex min-h-0 flex-1 flex-col">
               {!branch || (D.brands.length && !brand) ? <button type="button" onClick={() => setDlg("cust")} className="m-auto rounded-2xl bg-blue-50 px-6 py-4 text-center text-[16px] font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400">Choose the brand and the store to see the menu</button> : ro ? <p className="m-auto text-center text-sm text-gray-500">This order can't be changed here.</p> : <>
