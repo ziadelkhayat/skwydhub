@@ -1,3 +1,4 @@
+import { openWin } from "@/lib/util";
 import { Kpis } from "../ui/Record";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 import { SelectNative } from "@/components/tremor/SelectNative";
@@ -10,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { PencilIcon, PlusIcon, TrashBinIcon } from "@/icons";
 import { useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
-import { fmtDate, money, openWin } from "@/lib/util";
+import { fmtDate, money } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { F, SEL, TD, TH, TR } from "../ui/kit";
@@ -27,7 +28,7 @@ const top = (m: Record<string, number>) => { let best = "", n = 0; for (const [k
 const num = (v: any) => v && typeof v === "object" ? +(v.amount ?? v.value ?? 0) || 0 : +v || 0;
 
 export default function CustomerPage() {
-  const id = useSearchParams()[0].get("id") || "";
+  const id = useSearchParams()[0].get("id") || "";   // an order opens in a new window
   const branches = useCol("branches") || [], zones = useCol("zones") || [], sets = useCol("settings") || [], bizDate = useBizDate();
   const [aed, setAed] = useState<{ ix: number | null; v: string; zoneId?: string } | null>(null);
   const [c, setC] = useState<any>(undefined), [orders, setOrders] = useState<any[]>([]), [ha, setHa] = useState<any[]>([]), [edit, setEdit] = useState(false), [tick, setTick] = useState(0);
