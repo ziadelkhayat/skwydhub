@@ -410,7 +410,7 @@ export function Register() {
         </div>
         <div className="space-y-1 border-t border-gray-200 px-4 py-2.5 text-[15px] text-gray-500 dark:border-gray-800">
           {t.disc ? <Sum l={t.promo ? t.promo.name : (() => { if (!disc) return "Discount"; const st = disc.setId ? dsAll(S).find(d => d.id === disc.setId) : null, isP = st ? st.type !== "fixed" : disc.type === "pct", v = st ? (st.open ? +(disc.setVal || 0) : +st.amount || 0) : +disc.value || 0;   // "Discount" and its % or amount
-            return (st?.name || disc.name || "Discount") + " " + (isP ? v + "%" : money(S, v)); })()} r={"−" + money(S, t.disc)} /> : null}
+            return (st?.name || disc.name || "Discount") + (isP ? " " + v + "%" : ""); })()} r={"−" + money(S, t.disc)} /> : null}
           {t.charges.map(ch => <Sum key={ch.id} l={ch.name} r={money(S, ch.amount)} />)}
           <Sum l="Subtotal" r={money(S, t.net)} />
           <Sum l="Tax" r={money(S, t.tax)} />
