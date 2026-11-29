@@ -8,11 +8,8 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // Orders the store already accepted are changed through the current portal (the store approves every change there).
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Input as TInput } from "@/components/tremor/Input";
-import { Textarea } from "@/components/ui/textarea";
-import { ChevronLeftIcon } from "@/icons";
 import { chName, srcName } from "@/lib/channel";
 import { useAuth } from "@/lib/auth";
 import { newId, put, type Row } from "@/lib/db";
@@ -23,6 +20,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { Icon as PIcon } from "@/pos/ui/Icon";
 import { Main, Panel } from "@/pos/ui/Touch";
+import { Stepper } from "@/pos/ui/Pickers";
 import { ChargesWin, DiscWin, NotesPop, TagsPop } from "@/pos/ui/Pops";
 import { HistoryGrid, histOf, PhoneField, splitPhone } from "@/pos/ui/Customer";
 import { useNavigate, useSearchParams } from "react-router";
@@ -70,6 +68,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const [discType, setDiscType] = useState(o1?.discountType === "amt" ? "amt" : "pct"), [disc, setDisc] = useState<number>(o1 ? (o1.discountType === "amt" ? +o1.discount || 0 : +o1.discountPct || 0) : 0);
   const [chg, setChg] = useState<Set<string> | null>(o1 ? new Set((o1.charges || []).map((c: any) => c.id)) : null), [open, setOpen] = useState<Record<string, number>>(() => Object.fromEntries((o1?.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount || 0])));
   const [notes, setNotes] = useState(o?.notes || h0?.notes || ""), [rnotes, setRNotes] = useState(o?.receiptNotes || h0?.receiptNotes || ""), [cust, setCust] = useState<any>(null), [past, setPast] = useState<any[]>([]), [addrIx, setAddrIx] = useState<number | null>(null), [addrOpen, setAddrOpen] = useState(false), [prevO, setPrevO] = useState<any>(null), [hist, setHist] = useState(false), [loy, setLoy] = useState<any>(null);   // prevO: a past order shown in the cart (as on the POS): Reorder or clear
+  const [sureClear, setSureClear] = useState(false);   // the bin clears the cart on the second tap
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false), [dlg, setDlg] = useState<"" | "cust" | "disc" | "chg" | "notes" | "reason" | "tags" | "void">(!order && !init ? "cust" : ""), [tags, setTags] = useState<string[] | null>(h0?.tags || null), sig0r = useRef<string | null>(null), [line, setLine] = useState<number | null>(null), [typeOpen, setTypeOpen] = useState(false);
   const phone = num.trim() ? (num.trim().startsWith("+") ? num.replace(/[^0-9+]/g, "") : cc + num.replace(/\D/g, "").replace(/^0+/, "")) : "";
   // the customer: looked up by phone (the same number written with or without the country code or a leading 0)
@@ -301,7 +300,9 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                   {/* a past order in the cart: clear it, or reorder it */}
                   {prevO && <><Button variant="secondary" aria-label="Clear cart" className="w-[60px] shrink-0 p-0 text-red-600 dark:text-red-500" onClick={() => setPrevO(null)}><PIcon name="trash" className="size-6" /></Button>
                     {!o && <Button className="flex-1 justify-between px-5 text-lg" onClick={async () => { const r = prevO; setPrevO(null); setHist(false); setDlg(""); await reorderPast(r); }}><span>Reorder</span><span className="tabular-nums">{money(+prevO.total || 0)}</span></Button>}</>}
-                  {!prevO && (!o || o.status === "draft") && <><Button variant="outline" className="flex-1" disabled={busy} onClick={() => save("draft")}>Save Draft</Button>
+                  {!prevO && (!o || o.status === "draft") && <><button type="button" aria-label="Clear cart" disabled={!cart.length} onClick={() => { if (!sureClear) { setSureClear(true); setTimeout(() => setSureClear(false), 2500); return; } setCart([]); setSureClear(false); }}
+                      className={cn("flex size-[60px] shrink-0 items-center justify-center rounded-2xl disabled:opacity-40", sureClear ? "bg-red-600 text-white" : "bg-blue-50 text-red-600 dark:bg-blue-500/10 dark:text-red-500")}><PIcon name="trash" className="size-6" /></button>
+                    <Button variant="outline" className="flex-1" disabled={busy} onClick={() => save("draft")}>Save Draft</Button>
                     <Button className="flex-[2] justify-between px-5 text-lg" disabled={busy || !cart.length} onClick={() => save("pending")}><span>{busy ? "Sending…" : "Send To Store"}</span><span className="tabular-nums">{money(calc.total)}</span></Button></>}
                   {!prevO && o?.status === "draft" && <Button variant="destructive" disabled={busy} onClick={async () => { try { const { error } = await sb.from("orders").delete().eq("id", o.id).eq("status", "draft"); if (error) throw error; toast("Draft cancelled"); onClose(); } catch { toast("Couldn't cancel the draft.", "error"); } }}>Cancel Draft</Button>}
                   {!prevO && o?.status === "review" && <><Button variant="destructive" disabled={busy} onClick={() => setDlg("reason")}>Decline</Button><Button className="flex-1" disabled={busy} onClick={() => setStatus("pending")}>Accept</Button></>}
@@ -325,8 +326,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               {!q.trim() && !cat ? <TileGrid>{cats.map(c => { return (
                 <MenuTile key={c.id} img={c.imageUrl} name={c.name} sub="" muted bold onClick={() => setCat(c.id)} />); })}
                 {!cats.length && <p className="col-span-full py-10 text-center text-sm text-gray-500">No categories on this menu.</p>}</TileGrid> :
-              <TileGrid>{!q.trim() && cat && <Card asChild className="flex h-full min-h-0 snap-start flex-col items-center justify-center gap-1 rounded-md p-1.5 text-center transition hover:border-blue-500"><button type="button" onClick={() => setCat("")} >
-                  <ChevronLeftIcon className="size-6 text-blue-500" /><b className="text-[15px] font-semibold text-gray-900 dark:text-gray-50">Back</b><span className="line-clamp-2 text-xs text-gray-500">{cats.find(c => c.id === cat)?.name}</span></button></Card>}
+              <TileGrid>{!q.trim() && cat && <button type="button" onClick={() => setCat("")} className="flex h-full min-h-0 snap-start flex-col items-center justify-center gap-1.5 rounded-[14px] bg-blue-50 text-[16px] font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400"><PIcon name="back" className="size-7" />Back</button>}
                 {shown.map(p => { const oos = (p.outOfStockBranchIds || []).includes(branch), inCart = cart.filter(i => i.productId === p.id || i.id === p.id).reduce((t, i) => t + (+i.qty || 0), 0);
                   return <MenuTile key={p.id} img={p.imageUrl} name={p.name} n={inCart} disabled={oos} sub={oos ? "Out" : (p.variants || []).length ? "Choose" : money(D.price(p))} onClick={() => addProduct(p)} />; })}
                 {!shown.length && <p className="col-span-full py-10 text-center text-sm text-gray-500">No items here.</p>}</TileGrid>}
@@ -396,7 +396,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
       {/* Orders History: every past order of the customer in tiles, full screen over the menu (the cart stays in view), with Back; a tap shows the order in the cart */}
       {hist && <Panel area={CC_AREA} cartOpen back="Back" icon="list" title="Orders History" onClose={() => setHist(false)}>
         <HistoryGrid list={past} money={money} onPick={r => setPrevO(r)} on={prevO?.id} top={r => [s!.branches.find(b => b.id === r.branch_id)?.name || "", s!.brands.find(b => b.id === r.brand_id)?.name || ""]} /></Panel>}
-        {line != null && cart[line] && <LineDlg it={cart[line]} onClose={() => setLine(null)} onSave={x => { setCart(c => c.map((y, j) => j === line ? reDisc(x) : y)); setLine(null); }} />}
+        {line != null && cart[line] && <LineDlg it={cart[line]} onClose={() => setLine(null)} onRemove={() => { setCart(c => c.filter((_, j) => j !== line)); setLine(null); }} onSave={x => { setCart(c => c.map((y, j) => j === line ? reDisc(x) : y)); setLine(null); }} />}
         {/* the POS windows over the menu (the cart stays in view): Discount, Charges, Notes */}
         {dlg === "disc" && (() => {
           // the saved discounts for this store and order type that apply to the whole order (ones limited to some items are left out here)
@@ -421,19 +421,18 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
     </>);
 }
 // one cart line: its note (printed on the kitchen ticket) and its discount
-function LineDlg({ it, onClose, onSave }: { it: any; onClose: () => void; onSave: (x: any) => void }) {
-  // no typed discounts (they're made in Discounts in the back office): an item can only go On The House (free)
-  const full = (+it.price || 0) * (+it.qty || 1), [note, setNote] = useState(it.note || ""), [free, setFree] = useState(+it.discPct === 100), d = free ? full : 0;
-  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="w-full p-6 sm:max-w-md"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{it.qty} × {it.name}</DialogTitle></DialogHeader>
-    <div className="mt-4 space-y-4">
-      <F l="Item Note"><Textarea rows={2} value={note} placeholder="e.g. no onions" onChange={e => setNote(e.target.value)} /></F>
-      <div><button type="button" onClick={() => setFree(f => !f)} className={cn("flex min-h-14 w-full items-center gap-3 rounded-xl border-2 px-4 py-2 text-left", free ? "border-blue-600 bg-blue-50 dark:border-blue-500 dark:bg-blue-500/10" : "border-gray-200 dark:border-gray-800")}>
-          <PIcon name="gift" className="size-6 shrink-0 text-blue-600 dark:text-blue-500" /><span className="flex-1 text-[16px] font-semibold text-gray-900 dark:text-gray-50">On The House</span><span className="text-sm text-gray-500">{free ? "Free" : "100%"}</span></button>
-        <p className="mt-1.5 text-xs text-gray-500">{d > 0 ? `−${money(d)} · line total ${money(full - d)}` : `Line total ${money(full)}`}</p></div>
+// an item in the cart, as on the POS: over the menu, the note at the top with the quantity on its right; Remove item and Save (with the line total)
+function LineDlg({ it, onClose, onSave, onRemove }: { it: any; onClose: () => void; onSave: (x: any) => void; onRemove: () => void }) {
+  const [note, setNote] = useState(it.note || ""), [q, setQ] = useState(+it.qty || 1), line = (+it.price || 0) * q;
+  const same = q === (+it.qty || 1) && note.trim() === (it.note || "").trim();
+  return <Panel area={CC_AREA} cartOpen icon="bowl" title={it.name} onClose={onClose}
+    action={<><Main variant="secondary" className="text-red-600 dark:text-red-500" onClick={onRemove}>Remove item</Main>
+      <Main disabled={same} onClick={() => { const x: any = { ...it, qty: q, note: note.trim() }; if (!x.note) delete x.note; onSave(x); }}>Save · {money(line)}</Main></>}>
+    <div className="flex items-center gap-3">
+      <Input value={note} onChange={e => setNote(e.target.value)} placeholder="Note for this item" aria-label="Item note" className="flex-1 [&_input]:!h-14 [&_input]:!rounded-[14px] [&_input]:!text-[18px]" autoFocus />
+      <Stepper n={q} big onLess={() => setQ(v => Math.max(1, v - 1))} onMore={() => setQ(v => Math.min(999, v + 1))} lessOff={q <= 1} />
     </div>
-    <div className="mt-6 flex justify-end gap-3"><Button variant="outline" onClick={onClose}>Cancel</Button>
-      <Button onClick={() => { const x: any = { ...it, note: note.trim() }; if (!x.note) delete x.note; if (free) { x.discPct = 100; x.disc = +full.toFixed(2); } else { delete x.disc; delete x.discPct; } onSave(x); }}>Save</Button></div>
-  </DialogContent></Dialog>;
+  </Panel>;
 }
 // the windows (discount, charges, notes, reasons) open over the menu, as on the POS
 const CC_AREA = { cartW: "33%" };
@@ -466,13 +465,15 @@ function TileGrid({ children }: { children: React.ReactNode }) {
   useEffect(() => { const el = ref.current; if (!el) return; const ro = new ResizeObserver(() => { const r = fitTiles(el.clientWidth - 6, el.clientHeight); setF(o => o.cols === r.cols && o.h === r.h ? o : r); }); ro.observe(el); return () => ro.disconnect(); }, []);
   return <div ref={ref} className="custom-scrollbar grid min-h-0 flex-1 snap-y snap-mandatory content-start gap-2 overflow-y-auto" style={{ gridTemplateColumns: `repeat(${f.cols}, minmax(0, 1fr))`, gridAutoRows: f.h + "px", ["--capfs" as any]: f.cols >= 7 ? "11px" : "12px", ["--caplh" as any]: f.cols >= 7 ? "13px" : "14px" }}>{children}</div>;
 }
-// F: the photo fills the top edge to edge; one caption line under it: the name on the left (2 lines at most), the price on the right in blue
-function MenuTile({ img, name, sub, n, bold, disabled, onClick, muted }: { img?: string; name: string; sub: string; n?: number; bold?: boolean; disabled?: boolean; onClick: () => void; muted?: boolean }) {
-  return <ChoiceButton on={!!n} disabled={disabled} onClick={onClick} className="relative flex h-full min-h-0 snap-start flex-col items-stretch justify-start overflow-hidden p-0 text-start whitespace-normal disabled:opacity-50">
-    <span className="flex min-h-0 w-full flex-1 items-center justify-center bg-gray-100 dark:bg-white/5">{img ? <img src={img} alt="" className="h-full w-full object-cover" /> : <svg viewBox="0 0 24 24" className="size-8 text-gray-400" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 11h18a9 9 0 0 1-18 0Z" /><path d="M12 4v4M9 6l1 2M15 6l-1 2" /></svg>}</span>
-    <span className="flex h-[60px] w-full shrink-0 items-center gap-1.5 border-t border-gray-100 px-[7px] dark:border-gray-800"><b className={cn("line-clamp-3 min-w-0 flex-1 text-sm leading-[17px] break-words text-gray-900 dark:text-gray-50", bold ? "font-semibold" : "font-medium")}>{name}</b><span className={cn("shrink-0 text-sm font-semibold", muted ? "text-gray-500" : disabled ? "text-red-500" : "text-blue-500")}>{sub}</span></span>
-    {n ? <span className="absolute top-1 right-1 flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-blue-500 px-1 text-xs font-semibold text-white">{n}</span> : null}
-  </ChoiceButton>;
+// a menu tile as on the POS: the photo (or a bowl) on top, the name centred under it (3 lines at most), the price in blue
+function MenuTile({ img, name, sub, disabled, onClick }: { img?: string; name: string; sub: string; n?: number; bold?: boolean; disabled?: boolean; onClick: () => void; muted?: boolean }) {
+  return <button type="button" disabled={disabled} onClick={onClick} aria-label={name + (sub ? ", " + sub : "")}
+    className="flex h-full min-h-0 snap-start flex-col overflow-hidden rounded-[14px] bg-white text-center shadow-[0_1px_2px_rgb(16_24_40/0.06),0_6px_16px_rgb(16_24_40/0.07)] hover:bg-blue-50 disabled:opacity-50 dark:bg-gray-950 dark:hover:bg-blue-500/10">
+    <span className="flex min-h-0 w-full flex-1 items-center justify-center bg-amber-50/60 dark:bg-gray-900">{img ? <img src={img} alt="" className="size-full object-cover" /> : <PIcon name="bowl" className="size-7 text-gray-400" />}</span>
+    <span className={cn("flex shrink-0 flex-col justify-between px-2 pb-2 pt-1.5", sub ? "h-[88px]" : "h-[68px]")}>
+      <span className="line-clamp-3 text-[15px] font-medium leading-[18px] text-gray-900 dark:text-gray-50">{name}</span>
+      {sub ? <span className={cn("truncate text-[15px] font-semibold", sub === "Out" ? "text-red-600" : "text-blue-600 dark:text-blue-500")}>{sub === "Out" ? "Out of stock" : sub}</span> : null}</span>
+  </button>;
 }
 export function CallCenterOrderPage() {
   const [sp] = useSearchParams(), id = sp.get("id") || "", nav = useNavigate(), [o, setO] = useState<any>(id ? undefined : null);

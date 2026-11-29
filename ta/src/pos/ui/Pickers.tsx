@@ -40,7 +40,7 @@ export function NoteQtyBar({ note, setNote, qty, setQty, minQty = 1, noQty }: { 
   return (
     <div className="shrink-0 border-b border-gray-100 px-5 py-3.5 dark:border-gray-800">
       <div className="flex items-center gap-3">
-        <Input value={note} inputMode="none" readOnly={false} onFocus={() => setKb(true)} onClick={() => setKb(true)} onChange={e => setNote(() => e.target.value)} placeholder="Note for this item" aria-label="Item note" className="flex-1 [&_input]:!min-h-14 [&_input]:!h-14 [&_input]:!rounded-[14px]" />
+        <Input value={note} inputMode="none" readOnly={false} onFocus={() => setKb(true)} onClick={() => setKb(true)} onChange={e => setNote(() => e.target.value)} placeholder="Note for this item" aria-label="Item note" className="flex-1 [&_input]:!min-h-14 [&_input]:!h-14 [&_input]:!rounded-[14px] [&_input]:!text-[18px]" />
         {kb ? <Button variant="secondary" className="h-14 rounded-[14px] px-5 text-[17px]" onClick={() => setKb(false)}>Done</Button> : null}
         {noQty ? null : <Stepper n={qty} big onLess={() => setQty(q => Math.max(minQty, q - 1))} onMore={() => setQty(q => Math.min(999, q + 1))} lessOff={qty <= minQty} />}
       </div>
