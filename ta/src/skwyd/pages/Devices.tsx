@@ -1,3 +1,4 @@
+import { refClean } from "@/lib/ref";
 import { BrandStoreFilters, inBS, useBrandStore } from "../ui/BrandStore";
 import { DataTable } from "@/components/tremor/data-table/DataTable";
 import { Label } from "@/components/tremor/Label";
@@ -183,7 +184,7 @@ function CreateDevice({ s, onClose }: { s: S; onClose: () => void }) {
       <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
         <F l="Type" req full help="Choose the type of device."><SelectNative className={SEL} value={type} onChange={e => setType(e.target.value)}>{DEV_TYPES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
         <F l="Name" req full><Input className="h-9" autoFocus placeholder="e.g. Main Cashier, 2nd Floor Cashier" value={name} onChange={e => setName(e.target.value)} /></F>
-        <F l="Reference" req full><div className="flex gap-3"><Input className="h-9 flex-1" value={ref} onChange={e => setRef(e.target.value)} /><Button variant="outline" className="h-9" onClick={() => setRef(devRef(s.devices))}>Generate</Button></div></F>
+        <F l="Reference" req full><div className="flex gap-3"><Input className="h-9 flex-1" value={ref} maxLength={20} onChange={e => setRef(refClean(e.target.value))} /><Button variant="outline" className="h-9" onClick={() => setRef(devRef(s.devices))}>Generate</Button></div></F>
         <F l="Brand" req><SelectNative className={SEL} value={brand} onChange={e => { setBrand(e.target.value); setBranch(""); }}><option value="">Choose…</option>{brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>
         <F l="Store" req><SelectNative className={SEL} value={branch} onChange={e => setBranch(e.target.value)}><option value="">{brand ? "Choose…" : "Pick the brand first"}</option>{stores.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>
         {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
@@ -210,7 +211,7 @@ function EditDevice({ d, s, onClose, onDeactivate }: { d: Row; s: S; onClose: ()
       <Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></>}>
       <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
         <F l="Name" req><Input className="h-9" placeholder="e.g. Main cashier" value={name} onChange={e => setName(e.target.value)} /></F>
-        <F l="Reference" req><div className="flex gap-3"><Input className="h-9 flex-1" value={ref} onChange={e => setRef(e.target.value)} />
+        <F l="Reference" req><div className="flex gap-3"><Input className="h-9 flex-1" value={ref} maxLength={20} onChange={e => setRef(refClean(e.target.value))} />
           <Button variant="outline" size="icon-lg" aria-label="Generate a reference" onClick={() => setRef(devRef(s.devices.filter(x => x.id !== d.id)))}><RegenerateIcon className="size-5" /></Button></div></F>
         <F l="Type" full>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Type">{DEV_TYPES.map(([k, t]) => (

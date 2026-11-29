@@ -1,3 +1,4 @@
+import { refClean, REF_MAX } from "@/lib/ref";
 import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
 import { ChoiceButton } from "../ui/Choice";
 import { SelectNative } from "@/components/tremor/SelectNative";
@@ -34,12 +35,14 @@ import { FiltersButton, ListFilters, applyF, type FDef, type FVals } from "../ui
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
 import { RiUploadCloud2Line } from "@remixicon/react";
 
+// a Reference or SKU field: letters, numbers, dashes and underscores only (max 20)
+const isRef = (f: { k: string; l: string; t?: string }) => !f.t && (/^(Reference|SKU)$/.test(f.l) || ["reference", "sku"].includes(f.k));
 export type Opt = [string, string];
 export type S = Record<string, Row[]>;
 export type CField = {
   k: string; l: string; t?: "text" | "number" | "select" | "textarea" | "chk" | "multi" | "items" | "image" | "head" | "date" | "phone" | "pin";
   req?: boolean; ph?: string; note?: string; full?: boolean; lockEdit?: boolean; def?: any; drop?: boolean;
-  opts?: (s: S) => Opt[]; auto?: (s: S) => any; when?: { k: string; is: any }; hideIf?: (r: Row | null, s: S) => boolean;
+  opts?: (s: S) => Opt[]; auto?: (s: S) => any; when?: { k: string; is: any }; whenNot?: { k: string; is: any }; hideIf?: (r: Row | null, s: S) => boolean;
 };
 export type CCol = { h: string; cell: (r: Row, s: S) => ReactNode; num?: boolean };
 /** Import / Export: each set is one CSV layout (e.g. items, items ingredients); import builds a plan of rows to add or change */
@@ -193,7 +196,7 @@ export function EditDialog({ cfg, s, row, onClose }: { cfg: CrudCfg; s: S; row: 
   const [d, setD] = useState<Record<string, any>>(init);
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const set = (k: string, v: any) => setD(p => ({ ...p, [k]: v }));
-  const vis = (f: CField) => !(f.hideIf && f.hideIf(row, s)) && (!f.when || d[f.when.k] === f.when.is);
+  const vis = (f: CField) => !(f.hideIf && f.hideIf(row, s)) && (!f.when || d[f.when.k] === f.when.is) && (!f.whenNot || d[f.whenNot.k] !== f.whenNot.is);
 
   async function save() {
     setErr("");
@@ -217,19 +220,20 @@ export function EditDialog({ cfg, s, row, onClose }: { cfg: CrudCfg; s: S; row: 
 
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full p-0 sm:max-w-2xl">
-        <div>
-          <div className="p-6 sm:p-8">
+      {/* a fixed size: the window doesn't grow or shrink as fields show and hide; Save stays at the bottom */}
+      <DialogContent className="flex h-[min(88dvh,820px)] content-start w-full flex-col p-0 sm:max-w-2xl">
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="flex min-h-full flex-col p-6 sm:p-8">
             <DialogHeader className="gap-1 sm:gap-2">
               <DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">{row ? (row.name ? `Edit ${row.name}` : `Edit ${cfg.one}`) : `Add ${cfg.one}`}</DialogTitle>
               {cfg.note && <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">{cfg.note}</DialogDescription>}
             </DialogHeader>
-            <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }} noValidate>
+            <form className="mt-6 flex flex-1 flex-col" onSubmit={e => { e.preventDefault(); save(); }} noValidate><div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
               {cfg.fields.filter(vis).map((f, i) => f.t === "head"
                 ? <h4 key={"h" + i} className="col-span-full mt-2 text-base font-medium text-gray-900 dark:text-gray-50">{f.l}</h4>
                 : <FieldBox key={f.k} f={f} v={d[f.k]} set={v => set(f.k, v)} s={s} locked={!!(row && f.lockEdit)} />)}
-              {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
-              <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
+              {err && <p className="col-span-full text-sm text-red-500">{err}</p>}</div>
+              <div className="mt-auto flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:justify-end">
                 {row && (row.deleted
                   ? <Button type="button" variant="outline" className="sm:me-auto" disabled={busy} onClick={() => del(false)}>Restore</Button>
                   : <Button type="button" variant="outline" className="text-red-500 sm:me-auto" disabled={busy} onClick={() => del(true)}>Delete</Button>)}
@@ -345,9 +349,9 @@ function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) =
       <Switch checked={!!v} onCheckedChange={c => set(!!c)} disabled={locked} />
       <FieldLabel className="cursor-pointer text-sm font-normal text-gray-700 dark:text-gray-400">{f.l}</FieldLabel>
     </Field>);
-  if (f.t === "select") { const opts = f.opts ? f.opts(s) : [];
+  if (f.t === "select") { const opts: Opt[] = [...(f.req ? [] : [["__none", "None"] as Opt]), ...(f.opts ? f.opts(s) : [])];   // an optional choice can be cleared with None
     return (<Field className={cn(full && "col-span-full")}>{label}
-      <Select value={v || null} onValueChange={x => set(x ?? "")} disabled={locked} items={opts.map(([value, l]) => ({ value, label: l }))}>
+      <Select value={v || (f.req ? null : "__none")} onValueChange={x => set(x === "__none" ? "" : x ?? "")} disabled={locked} items={opts.map(([value, l]) => ({ value, label: l }))}>
         <SelectTrigger className="h-9 w-full"><SelectValue placeholder={f.ph || "Choose..."} /></SelectTrigger>
         <SelectContent>{opts.map(([value, l]) => <SelectItem key={value} value={value}>{l}</SelectItem>)}</SelectContent>
       </Select>{note}</Field>); }
@@ -375,5 +379,5 @@ function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) =
   if (f.t === "image") return (<Field className="col-span-full">{label}
     <ImageField value={v || ""} onChange={set} />{note}</Field>);
   return (<Field className={cn(full && "col-span-full")}>{label}
-    <Input className="h-9" type={f.t === "number" ? "number" : "text"} inputMode={f.t === "number" ? "decimal" : undefined} value={v ?? ""} placeholder={f.ph || (f.req ? "Required" : "Optional")} disabled={locked} onChange={e => set(e.target.value)} />{note}</Field>);
+    <Input className="h-9" type={f.t === "number" ? "number" : "text"} inputMode={f.t === "number" ? "decimal" : undefined} value={v ?? ""} placeholder={f.ph || (f.req ? "Required" : "Optional")} disabled={locked} maxLength={isRef(f) ? REF_MAX : undefined} onChange={e => set(isRef(f) ? refClean(e.target.value) : e.target.value)} />{note}</Field>);
 }

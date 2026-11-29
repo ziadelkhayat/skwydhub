@@ -99,7 +99,7 @@ function ZoneForm({ z, s, color, onClose }: { z: Row | null; s: S; color: (id?: 
   }
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="max-h-[94dvh] w-full overflow-y-auto p-6 sm:max-w-4xl sm:p-8">
+      <DialogContent className="h-[min(94dvh,860px)] content-start w-full overflow-y-auto p-6 sm:max-w-4xl sm:p-8">
         <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">{z ? "Edit" : "Add"} Delivery Zone</DialogTitle></DialogHeader>
         <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }}>
           <F l="Zone / area name" req><Input className="h-9" autoFocus value={v.name} onChange={e => set("name", e.target.value)} /></F>
@@ -126,7 +126,7 @@ function ZoneMap({ pts, setPts, others, color }: { pts: [number, number][]; setP
   useEffect(() => { let off = false;
     loadLeaflet().then(L => { if (off || !el.current) return; const m = baseMap(L, el.current);
       others.forEach(o => L.polygon(o.polygon, { color: color(o.branchId), weight: 1, fillOpacity: .08, dashArray: "4", interactive: false }).addTo(m).bindTooltip(o.name));
-      const poly = L.polygon(pts, { color: "#3b82f6", weight: 2, fillOpacity: .2 }).addTo(m);
+      const poly = L.polygon(pts, { color: "#5020de", weight: 2, fillOpacity: .2 }).addTo(m);
       st.current = { L, m, poly, handles: [] };
       m.on("click", (e: any) => setPts(p => [...p, [e.latlng.lat, e.latlng.lng]]));
       if (pts.length >= 3) m.fitBounds(poly.getBounds(), { padding: [20, 20] });

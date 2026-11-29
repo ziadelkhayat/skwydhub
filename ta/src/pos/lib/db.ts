@@ -114,7 +114,7 @@ export function listen(sb: SupabaseClient, topic: string, onChange: (table?: str
 
 /* ---------- writes: an outbox on the tablet, sent in order when there is a connection (wokdb.js offline layer) ---------- */
 const COLS: Record<string, Set<string>> = Object.fromEntries(Object.entries({
-  orders: "id brand_id no channel source type status branch_id device_id shift_id zone_id customer_name phone address lat lng table_no notes items subtotal discount_pct discount delivery_fee tax invoice_no total payment agent handled_by accepted_at done_at void_reason voided_at voided_by created_at charges charges_total receipt_notes guests voided_items returned_items refund_total stock_action return_reason returned_at returned_by approved_by refund_of return_no discount_type updated_at closed_at scheduled_at edit_request driver_id driver_name dispatched_at dispatched_by driver_status driver_assigned_at driver_accepted_at picked_at pickup_photo delivered_at track_token driver_lat driver_lng driver_loc_at rating_driver rating_order rating_note rated_at driver_settled_at driver_settled_by",
+  orders: "id brand_id no channel source type status branch_id device_id shift_id zone_id customer_name phone address lat lng table_no notes items subtotal discount_pct discount delivery_fee tax invoice_no total payment agent handled_by accepted_at done_at void_reason voided_at voided_by created_at charges charges_total receipt_notes guests voided_items returned_items refund_total stock_action return_reason returned_at returned_by approved_by refund_of return_no discount_type updated_at closed_at scheduled_at edit_request driver_id driver_name dispatched_at dispatched_by driver_status driver_assigned_at driver_accepted_at picked_at pickup_photo delivered_at track_token driver_lat driver_lng driver_loc_at rating_driver rating_order rating_note rated_at driver_settled_at driver_settled_by merged_into merged_at",
   shifts: "id device_id branch_id cashier opening_cash opened_at closed_at orders sales expected_cash counted_cash difference",
   day_closes: "id branch_id business_date closed_at closed_by device_id orders sales created_at",
   devices: "id name type branch_id code activated_at last_seen deleted created_at reference settings",
@@ -129,7 +129,7 @@ export function toRow(col: string, id: string | null, data: Record<string, any>)
   if (t === "orders" && row.no != null) row.no = +row.no;
   return row;
 }
-export type Op = { col: Col; op: "set" | "update"; id: string; data: Record<string, any>; tries?: number; lastError?: string };
+export type Op = { col: Col; op: "set" | "update" | "delete"; id: string; data: Record<string, any>; tries?: number; lastError?: string };
 const OUTBOX = "skwyd_outbox", FAILED = "skwyd_failed";
 export async function readOutbox(): Promise<{ outbox: Op[]; failed: Op[] }> {
   const [[, a], [, b]] = await AsyncStorage.multiGet([OUTBOX, FAILED]);
@@ -138,6 +138,7 @@ export async function readOutbox(): Promise<{ outbox: Op[]; failed: Op[] }> {
 export const saveOutbox = (outbox: Op[], failed: Op[]) => AsyncStorage.multiSet([[OUTBOX, JSON.stringify(outbox)], [FAILED, JSON.stringify(failed)]]).catch(() => {});
 export async function send(sb: SupabaseClient, op: Op) {
   const t = tableOf(op.col);
+  if (op.op === "delete") { const { error } = await sb.from(t).delete().eq("id", op.id); if (error) throw error; return; }
   if (op.op === "set") { const { error } = await sb.from(t).upsert(toRow(op.col, op.id, op.data)); if (error) throw error; }
   else { const row: any = toRow(op.col, null, op.data); delete row.id;
     if (t === "settings") { const cur = await sb.from(t).select("data").eq("id", op.id).maybeSingle(); if (cur.error) throw cur.error; row.data = { ...(cur.data?.data || {}), ...row.data }; }   // a settings document is merged, never replaced
@@ -145,6 +146,7 @@ export async function send(sb: SupabaseClient, op: Op) {
 }
 // a change shows on screen at once: the list as the server sent it, with the writes still waiting laid over it
 export function applyOp(rows: Row[], op: Op): Row[] {
+  if (op.op === "delete") return rows.filter(r => r.id !== op.id);
   const i = rows.findIndex(r => r.id === op.id), out = rows.slice();
   if (op.op === "set") { const r = { ...op.data, id: op.id } as Row; if (i < 0) out.unshift(r); else out[i] = r; }
   else if (i >= 0) out[i] = { ...out[i], ...op.data, id: op.id };

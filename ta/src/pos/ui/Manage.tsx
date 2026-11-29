@@ -5,19 +5,22 @@ import { Button } from "@/components/tremor/Button";
 import { Callout } from "@/components/tremor/Callout";
 import { Card } from "@/components/tremor/Card";
 import { Checkbox } from "@/components/tremor/Checkbox";
-import { Input } from "@/components/tremor/Input";
+import { Input as FInput } from "@/components/ui/input";
+import { F } from "@/skwyd/ui/kit";
 import { Label } from "@/components/tremor/Label";
 import { RadioCardGroup, RadioCardItem } from "@/components/tremor/RadioCardGroup";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/tremor/Select";
 import { Switch } from "@/components/tremor/Switch";
 import { Table, TableBody, TableCell, TableRow } from "@/components/tremor/Table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { useState } from "react";
 import type { Row } from "../lib/db";
-import { afterVoid, bizDate, isAdminUser, lineNet, live, money, openShift, pinUser, refundOf, retLeft, userPerms, vrReasons, type Ctx } from "../lib/pos";
+import { afterVoid, bizDate, isAdminUser, lineNet, live, money, openShift, payMethods, pinUser, refundOf, retLeft, userPerms, vrReasons, type Ctx } from "../lib/pos";
 import { appSet, printers, printJob, type Printer } from "../lib/print";
 import { useStore } from "../lib/store";
 import { Dots, Keypad } from "./Keypad";
 import { Sheet, Stepper } from "./Pickers";
+import { Main, Panel, Seg } from "./Touch";
 
 // a manager whose role allows this, or an owner/admin, types their PIN
 export function Approve({ title, perm, S, onDone }: { title: string; perm: string; S: any; onDone: (u: Row | null) => void }) {
@@ -40,17 +43,25 @@ export function Approve({ title, perm, S, onDone }: { title: string; perm: strin
 
 // Void an open order (or some of its items) or return a done one: the reason, where the food goes, then a manager's PIN.
 // A return is a new refund ticket today, so an ended day never changes. Needs the connection (stock is moved on the server).
-export function VoidReturnDialog({ x, o, onDone }: { x: Ctx; o: Row; onDone: (msg?: string) => void }) {
+// on the register (sel given): the whole check by default; tapping items in the cart picks them (their quantities are changed here)
+export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; o: Row; onDone: (msg?: string) => void; area?: { cartW: string }; sel?: number[]; setSel?: (f: (q: number[]) => number[]) => void }) {
   const { S, write, sb, cashier, device, branch, online } = useStore();
   const kind: "void" | "return" = o.status === "closed" ? "return" : "void", a = appSet(S, branch?.brandId), reasons = vrReasons(a);
   const max: number[] = (o.items || []).map((i: any, ix: number) => (kind === "return" ? retLeft(o, ix) : +i.qty));
-  const [mode, setMode] = useState<"all" | "items">("all"), [qs, setQs] = useState<number[]>(max.map(() => 0));
+  const [mode0, setMode] = useState<"all" | "items">("all"), [qs0, setQs0] = useState<number[]>(max.map(() => 0));
+  const qs = sel ? max.map((_, i) => Math.min(max[i], sel[i] || 0)) : qs0, setQs = setSel || setQs0, mode = sel ? (qs.some(q => q > 0) ? "items" : "all") : mode0;
   const [reason, setReason] = useState(""), [other, setOther] = useState(""), [stock, setStock] = useState<"stock" | "waste">(a.stockAction === "waste" ? "waste" : "stock"), [err, setErr] = useState(""), [appr, setAppr] = useState(false);
   const picked = mode === "all" ? max : qs, why = reason === "_other" ? other.trim() : reason;
+  // a return: how the money goes back (the order's own payment method to start with)
+  const pms = payMethods(x), [pm, setPm] = useState(() => (pms.find(m => m.id === o.payment?.methodId) || pms.find(m => m.name === o.payment?.method) || pms.find(m => m.type === (o.payment?.type || "cash")) || pms[0])?.id || "");
+  const pmRow = pms.find(m => m.id === pm);
+  const refundBy = kind === "return" ? <F l="Refund by" req><Select value={pm} onValueChange={setPm}><SelectTrigger aria-label="Refund by"><SelectValue placeholder="Choose…" /></SelectTrigger>
+    <SelectContent>{pms.map(m => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}</SelectContent></Select></F> : null;
   const go = () => {
     if (a.reasonRequired !== false && !why) return setErr("Pick a reason.");
     if (!picked.some(q => q > 0)) return setErr("Pick at least one item.");
     if (kind === "return" && !openShift(x)) return setErr("Open the till first: the refund is paid from this register.");
+    if (kind === "return" && !pmRow) return setErr("Pick how the money goes back.");
     if (!online) return setErr("Voids and returns need the internet connection.");
     setAppr(true);
   };
@@ -69,7 +80,7 @@ export function VoidReturnDialog({ x, o, onDone }: { x: Ctx; o: Row; onDone: (ms
       write("orders", "ref_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), { channel: o.channel, source: o.source, type: o.type, status: "refund", refundOf: o.id, brandId: o.brandId || branch?.brandId || null, branchId: device!.branchId, deviceId: device!.id,
         shiftId: openShift(x)?.id || null, agent: by, customerName: o.customerName || "", phone: o.phone || "", items: ret.map(({ ix: _i, refund: _r, returnedAt: _a, returnedBy: _b, approvedBy: _p, reason: _w, stock: _s, ...it }: any) => it),
         subtotal: -(+rgross.toFixed(2)), discount: -rdisc, total: -refund, tax: -(+((+o.tax || 0) * (o.total ? refund / o.total : 0)).toFixed(2)),
-        payment: { method: o.payment?.method || "Cash", type: o.payment?.type || "cash", methodId: o.payment?.methodId || null, tendered: -refund, change: 0 },
+        payment: { method: pmRow?.name || o.payment?.method || "Cash", type: pmRow?.type || o.payment?.type || "cash", methodId: pmRow?.id || o.payment?.methodId || null, tendered: -refund, change: 0 },
         returnReason: why, stockAction: st, approvedBy: ok.name, returnedBy: by, invoiceRef: o.invoiceNo || null, createdAt: now, updatedAt: now }, "set");
       write("orders", o.id, { updatedAt: now, returnedItems: [...(o.returnedItems || []), ...ret], refundTotal: +((+o.refundTotal || 0) + refund).toFixed(2) });
     }
@@ -79,26 +90,59 @@ export function VoidReturnDialog({ x, o, onDone }: { x: Ctx; o: Row; onDone: (ms
     onDone(kind === "void" ? `Voided · approved by ${ok.name}` : `Refund ticket created · ${money(S, refundOf(o, picked))} · approved by ${ok.name}`);
   };
   if (appr) return <Approve title={kind === "void" ? "Approve void" : "Approve return"} perm={kind === "void" ? "pos_void" : "pos_return"} S={S} onDone={u => (u ? void save(u) : setAppr(false))} />;
-  return (
-    <Sheet title={(kind === "void" ? "Void " : "Return ") + (mode === "items" ? "items" : "order")} width={660} onClose={() => onDone()} footer={<>
-      <span className="flex-1 text-sm text-red-600 dark:text-red-500">{err}</span>
-      <Button variant="secondary" onClick={() => onDone()}>Cancel</Button><Button variant="destructive" onClick={go}>{kind === "void" ? "Void" : "Return"}</Button></>}>
-      <div className="space-y-4">
-        <Tabs value={mode} onValueChange={v => setMode(v as any)}><TabsList variant="solid" className="w-full"><TabsTrigger value="all" className="flex-1">Whole order</TabsTrigger><TabsTrigger value="items" className="flex-1">Choose items</TabsTrigger></TabsList></Tabs>
-        {mode === "all" ? <p className="text-sm text-gray-700 dark:text-gray-300">{kind === "void" ? "The whole order will be voided and removed from sales." : `The whole order will be returned and ${money(S, refundOf(o, max))} refunded.`}</p> :
-          <div><Table><TableBody>{(o.items || []).map((i: any, ix: number) => (
+  const title = (kind === "void" ? "Void " : "Return ") + (mode === "items" ? "items" : "order");
+  // on the register the title says what goes: the whole order, or each picked item with its quantity
+  const pickedIx = qs.map((q, i) => (q > 0 ? i : -1)).filter(i => i >= 0);
+  const what = mode === "all" ? "Whole order" : pickedIx.length === 1 ? o.items[pickedIx[0]].name : pickedIx.length + " items";
+  const head = <span className="flex min-w-0 items-center gap-2">{kind === "void" ? "Void" : "Return"} · <span className="truncate text-blue-700 dark:text-blue-400">{what}</span></span>;
+  const body = (
+    <>
+      <div className="space-y-5 text-[16px]">
+        {err && area ? <p className="rounded-xl bg-red-50 px-4 py-3 font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">{err}</p> : null}
+        {sel ? null
+          : <Seg value={mode} onChange={setMode} items={[["all", "Whole order"], ["items", "Choose items"]]} />}
+        {mode === "all" ? sel ? (kind === "return" ? <p className="text-lg text-gray-700 dark:text-gray-300">Refund {money(S, refundOf(o, max))}</p> : null) : <p className="text-sm text-gray-700 dark:text-gray-300">{kind === "void" ? "The whole order will be voided and removed from sales." : `The whole order will be returned and ${money(S, refundOf(o, max))} refunded.`}</p> :
+          <div><Table><TableBody>{(o.items || []).map((i: any, ix: number) => sel && !qs[ix] ? null : (
             <TableRow key={ix}><TableCell><p className="font-medium text-gray-900 dark:text-gray-50">{i.name}</p>{i.mods ? <p className="text-xs">{i.mods}</p> : null}</TableCell>
               <TableCell className="text-right"><div className="inline-flex"><Stepper n={qs[ix]} lessOff={!qs[ix]} onLess={() => setQs(q => q.map((v, j) => (j === ix ? Math.max(0, v - 1) : v)))} onMore={() => setQs(q => q.map((v, j) => (j === ix ? Math.min(max[ix], v + 1) : v)))} /></div></TableCell></TableRow>))}</TableBody></Table>
             {kind === "return" ? <div className="flex justify-between pt-3"><span className="font-medium text-gray-900 dark:text-gray-50">Refund</span><span className="font-bold text-gray-900 dark:text-gray-50">{money(S, refundOf(o, qs))}</span></div> : null}</div>}
+        {refundBy}
         <div className="space-y-2"><Label>Reason{a.reasonRequired !== false ? " *" : ""}</Label>
-          <RadioCardGroup value={reason} onValueChange={setReason} className="grid-cols-3">{[...reasons, "_other"].map(r => <RadioCardItem key={r} value={r} className="py-2.5 text-sm font-medium">{r === "_other" ? "Other…" : r}</RadioCardItem>)}</RadioCardGroup>
-          {reason === "_other" ? <Input autoFocus value={other} onChange={e => setOther(e.target.value)} placeholder="Write the reason" aria-label="Reason" /> : null}
+          <RadioCardGroup value={reason} onValueChange={setReason} className="grid-cols-3">{[...reasons, "_other"].map(r => <RadioCardItem key={r} value={r} className="py-4 text-[16px] font-medium">{r === "_other" ? "Other…" : r}</RadioCardItem>)}</RadioCardGroup>
+          {reason === "_other" ? <F l="Other reason" req><FInput className="h-9" autoFocus value={other} onChange={e => setOther(e.target.value)} /></F> : null}
         </div>
         {a.stockAction === "ask" || !a.stockAction ? <RadioCardGroup value={stock} onValueChange={v => setStock(v as any)} className="grid-cols-2">
-          <RadioCardItem value="stock" className="py-2.5 text-sm font-medium">Return to stock</RadioCardItem><RadioCardItem value="waste" className="py-2.5 text-sm font-medium">Waste</RadioCardItem></RadioCardGroup>
+          <RadioCardItem value="stock" className="py-4 text-[16px] font-medium">Return to stock</RadioCardItem><RadioCardItem value="waste" className="py-4 text-[16px] font-medium">Waste</RadioCardItem></RadioCardGroup>
           : <p className="text-sm text-gray-500">Items go {a.stockAction === "waste" ? "to waste" : "back to stock"}.</p>}
       </div>
-    </Sheet>);
+    </>);
+  const lineAmt = (ix: number, q: number) => { const i = o.items[ix]; return (+i.price || 0) * q - (+i.disc || 0) * (q / (+i.qty || 1)); };
+  const shown = mode === "all" ? max.map((m, i) => (m > 0 ? i : -1)).filter(i => i >= 0) : pickedIx;
+  const amt = kind === "return" ? refundOf(o, picked) : shown.reduce((a2, ix) => a2 + lineAmt(ix, picked[ix]), 0);
+  const regBody = (
+    <div className="flex h-full flex-row-reverse gap-6">
+      <div className="flex min-w-0 flex-1 flex-col">
+        {err ? <p className="mb-3 rounded-xl bg-red-50 px-4 py-3 font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">{err}</p> : null}
+        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">{mode === "all" ? null : shown.map(ix => { const i = o.items[ix];
+          return <div key={ix} className="flex items-center gap-3 rounded-2xl bg-gray-50 px-4 py-3 dark:bg-gray-900">
+            <span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-medium text-gray-900 dark:text-gray-50">{i.name}</span>{i.mods ? <span className="block truncate text-sm text-gray-500">{i.mods}</span> : null}</span>
+            {mode === "items" ? <Stepper n={qs[ix]} lessOff={qs[ix] <= 1} onLess={() => setQs(q => q.map((v, j) => (j === ix ? Math.max(1, v - 1) : v)))} onMore={() => setQs(q => q.map((v, j) => (j === ix ? Math.min(max[ix], v + 1) : v)))} /> : null}
+            <span className="w-20 text-right text-[17px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(S, lineAmt(ix, picked[ix]))}</span>
+          </div>; })}</div>
+        <div className="mt-3 flex items-center justify-between rounded-2xl bg-red-50 px-5 py-4 text-lg dark:bg-red-500/10"><span className="text-gray-700 dark:text-gray-300">{kind === "return" ? "Return" : "Void"}</span>
+          <b className="tabular-nums text-red-700 dark:text-red-400">{money(S, amt)}</b></div>
+      </div>
+      <div className="w-[330px] shrink-0 space-y-3 overflow-y-auto">
+        {a.stockAction === "ask" || !a.stockAction ? <Seg value={stock} onChange={setStock} items={[["stock", "To stock"], ["waste", "Waste"]]} /> : <p className="text-sm text-gray-500">Items go {a.stockAction === "waste" ? "to waste" : "back to stock"}.</p>}
+        {refundBy}
+        <F l="Reason" req={a.reasonRequired !== false}><Select value={reason} onValueChange={setReason}><SelectTrigger aria-label="Reason"><SelectValue placeholder="Choose…" /></SelectTrigger>
+          <SelectContent>{[...reasons, "_other"].map(r => <SelectItem key={r} value={r}>{r === "_other" ? "Other…" : r}</SelectItem>)}</SelectContent></Select></F>
+        {reason === "_other" ? <F l="Other reason" req><FInput className="h-9" autoFocus value={other} onChange={e => setOther(e.target.value)} /></F> : null}
+      </div>
+    </div>);
+  return area
+    ? <Panel area={area} icon={kind === "return" ? "ret" : "void"} cartOpen={!!sel} className={sel ? "flex flex-col" : undefined} title={sel ? head : title} onClose={() => onDone()} action={<Main variant="destructive" onClick={go}>{kind === "void" ? "Void" : "Return"}</Main>}>{sel ? regBody : body}</Panel>
+    : <Sheet title={title} width={660} onClose={() => onDone()} footer={<><span className="flex-1 text-sm text-red-600 dark:text-red-500">{err}</span><Button variant="secondary" onClick={() => onDone()}>Cancel</Button><Button variant="destructive" onClick={go}>{kind === "void" ? "Void" : "Return"}</Button></>}>{body}</Sheet>;
 }
 
 // Functions → Reports: this shift, today on this register, or today at the whole store. Shown like an 80 mm receipt, and printed on the receipt printer.
@@ -130,7 +174,7 @@ function reportText(x: Ctx, rp: RP, branchName: string) {
 }
 export function ReportsDialog({ x, onClose, say }: { x: Ctx; onClose: () => void; say: (s: string) => void }) {
   const { branch, device } = useStore(), [rp, setRp] = useState<RP>("shift"), text = reportText(x, rp, branch?.name || "");
-  const print = async () => { const r = await printJob(x.S, device!, "receipt", () => text); say(r.bad.length ? r.bad[0] : r.preview != null ? "No printer in the browser" : "Printed"); };
+  const print = async () => { const r = await printJob(x.S, device!, "receipt", () => text); if (r.bad.length || r.preview != null) say(r.bad.length ? r.bad[0] : "No printer in the browser"); };
   return (
     <Sheet title="Reports" width={640} onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>Close</Button><Button onClick={print}>Print</Button></>}>
       <Tabs value={rp} onValueChange={v => setRp(v as RP)} className="mb-3"><TabsList variant="solid" className="w-full">{(Object.keys(RP_L) as RP[]).map(k => <TabsTrigger key={k} value={k} className="flex-1">{RP_L[k]}</TabsTrigger>)}</TabsList></Tabs>
@@ -154,10 +198,10 @@ export function PrintersDialog({ x, onClose }: { x: Ctx; onClose: () => void }) 
         {!isNew ? <Button variant="destructive" onClick={() => { save(list.filter(p => p.id !== ed.id)); setEd(null); }}>Delete</Button> : null}
         <span className="flex-1 text-sm text-red-600 dark:text-red-500">{err}</span><Button variant="secondary" onClick={() => setEd(null)}>Cancel</Button><Button onClick={ok}>Save</Button></>}>
         <div className="space-y-4">
-          <div className="space-y-1.5"><Label htmlFor="pr-name">Name *</Label><Input id="pr-name" value={ed.name} onChange={e => set("name", e.target.value)} placeholder="e.g. Kitchen hot line" /></div>
+          <F l="Name" req><FInput className="h-9" value={ed.name} onChange={e => set("name", e.target.value)} placeholder="e.g. Kitchen hot line" /></F>
           <div className="space-y-1.5"><Label>Type</Label><RadioCardGroup value={ed.kind} onValueChange={k => set("kind", k)} className="grid-cols-3">{KIND.map(([k, t]) => <RadioCardItem key={k} value={k} className="py-2.5 text-sm font-medium">{t}</RadioCardItem>)}</RadioCardGroup></div>
           <div className="space-y-1.5"><Label>Connection</Label><RadioCardGroup value={ed.conn} onValueChange={k => set("conn", k)} className="grid-cols-4">{CONN.map(([k, t]) => <RadioCardItem key={k} value={k} className="py-2.5 text-sm font-medium">{t}</RadioCardItem>)}</RadioCardGroup></div>
-          {ed.conn === "network" ? <div className="space-y-1.5"><Label htmlFor="pr-ip">IP address</Label><Input id="pr-ip" value={ed.ip || ""} onChange={e => set("ip", e.target.value)} inputMode="decimal" placeholder="e.g. 192.168.1.50" /></div>
+          {ed.conn === "network" ? <F l="IP address"><FInput className="h-9" value={ed.ip || ""} onChange={e => set("ip", e.target.value)} inputMode="decimal" placeholder="e.g. 192.168.1.50" /></F>
             : <Callout title="Only network printers print from this app for now." variant="warning" />}
           <div className="space-y-1.5"><Label>Copies</Label><RadioCardGroup value={String(ed.copies || 1)} onValueChange={k => set("copies", +k)} className="grid-cols-3">{["1", "2", "3"].map(k => <RadioCardItem key={k} value={k} className="py-2.5 text-sm font-medium">{k}</RadioCardItem>)}</RadioCardGroup></div>
           {ed.kind === "kitchen" ? <div className="space-y-2"><Label>Categories it prints (none = all)</Label>

@@ -9,15 +9,23 @@ import { Input } from "@/components/tremor/Input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
-import { useState, type ReactNode } from "react";
+import { useContext, useState, type ReactNode } from "react";
 import { modRule, type ModData, type ModOpt } from "../lib/pos";
 import { Icon } from "./Icon";
+import { AreaCtx, Keyboard, Main, Panel } from "./Touch";
 
 /** a Tremor dialog that answers once */
-export function Sheet({ title, onClose, width = 680, children, footer }: { title: string; onClose: () => void; width?: number; children: ReactNode; footer?: ReactNode }) {
+export function Sheet({ title, onClose, width = 680, children, footer, back }: { title: string; onClose: () => void; width?: number; children: ReactNode; footer?: ReactNode; back?: string }) {
+  // on the register: in the menu's place, in the same rounded window as Discount
+  const area = useContext(AreaCtx);
+  if (area) return (
+    <Panel area={area} title={title} onClose={onClose} back={back} className="flex flex-col">
+      <div className="mx-auto w-full" style={{ maxWidth: Math.max(width, 420) }}>{children}</div>
+      {footer ? <div className="mx-auto mt-auto flex w-full items-center justify-center gap-3 pt-6 [&>button]:h-14 [&>button]:min-w-36 [&>button]:rounded-[14px] [&>button]:px-7 [&>button]:text-[17px]" style={{ maxWidth: Math.max(width, 420) }}>{footer}</div> : null}
+    </Panel>);
   return (
     <Dialog open onOpenChange={o => { if (!o) onClose(); }}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto" style={{ maxWidth: width }}>
+      <DialogContent className="max-h-[92dvh] overflow-y-auto" style={{ maxWidth: width, ["--pos-w" as any]: width + 64 + "px" }}>
         <DialogHeader><DialogTitle className="truncate">{title}</DialogTitle></DialogHeader>
         <div className="mt-4">{children}</div>
         {footer ? <DialogFooter className="mt-6 items-center gap-2">{footer}</DialogFooter> : null}
@@ -26,24 +34,40 @@ export function Sheet({ title, onClose, width = 680, children, footer }: { title
   );
 }
 
+/** the item's note and quantity, fixed at the top of an item window; a tap on the note opens the keyboard under it */
+export function NoteQtyBar({ note, setNote, qty, setQty, minQty = 1, noQty }: { note: string; setNote: (f: (s: string) => string) => void; qty: number; setQty: (f: (n: number) => number) => void; minQty?: number; noQty?: boolean }) {
+  const [kb, setKb] = useState(false);
+  return (
+    <div className="shrink-0 border-b border-gray-100 px-5 py-3.5 dark:border-gray-800">
+      <div className="flex items-center gap-3">
+        <Input value={note} inputMode="none" readOnly={false} onFocus={() => setKb(true)} onClick={() => setKb(true)} onChange={e => setNote(() => e.target.value)} placeholder="Note for this item" aria-label="Item note" className="flex-1 [&_input]:!min-h-14 [&_input]:!h-14 [&_input]:!rounded-[14px] [&_input]:!text-[18px]" />
+        {kb ? <Button variant="secondary" className="h-14 rounded-[14px] px-5 text-[17px]" onClick={() => setKb(false)}>Done</Button> : null}
+        {noQty ? null : <Stepper n={qty} big onLess={() => setQty(q => Math.max(minQty, q - 1))} onMore={() => setQty(q => Math.min(999, q + 1))} lessOff={qty <= minQty} />}
+      </div>
+      {kb ? <div className="pt-3"><Keyboard onKey={k => setNote(m => k === "\b" ? m.slice(0, -1) : k === "\n" ? m : (m + k).slice(0, 200))} /></div> : null}
+    </div>);
+}
+
 /** a − n + stepper from Tremor buttons */
-export const Stepper = ({ n, onLess, onMore, lessOff, big }: { n: number; onLess: () => void; onMore: () => void; lessOff?: boolean; big?: boolean }) => (
-  <div className="flex items-center rounded-md border border-gray-300 dark:border-gray-800">
-    <Button variant="ghost" aria-label="One less" disabled={lessOff} onClick={onLess} className={big ? "size-12" : "size-9"}><Icon name="minus" className="size-4" /></Button>
+export const Stepper = ({ n, onLess, onMore, lessOff }: { n: number; onLess: () => void; onMore: () => void; lessOff?: boolean; big?: boolean }) => (
+  <div className="flex items-center rounded-xl bg-gray-100 text-blue-700 dark:bg-gray-900 dark:text-blue-400">
+    <Button variant="ghost" aria-label="One less" disabled={lessOff} onClick={onLess} className="size-12"><Icon name="minus" className="size-4" /></Button>
     <span className="min-w-8 text-center font-semibold tabular-nums text-gray-900 dark:text-gray-50">{n}</span>
-    <Button variant="ghost" aria-label="One more" onClick={onMore} className={big ? "size-12" : "size-9"}><Icon name="plus" className="size-4" /></Button>
+    <Button variant="ghost" aria-label="One more" onClick={onMore} className="size-12"><Icon name="plus" className="size-4" /></Button>
   </div>);
 
 export type Picked = { options: { id: string; modifierId: string; name: string; price: number }[]; unitPrice: number; mods: string; note: string; qty?: number };
 // edit: a cart line being changed (its options start picked, its note filled in, the button says Save)
 // area: the options open in the menu's place on the register, big for touch, the cart stays in view
-export function ModPicker({ name, basePrice, data, money, onDone, edit, area }: { name: string; basePrice: number; data: ModData; money: (n: number) => string; onDone: (r: Picked | null) => void;
+export function ModPicker({ name, basePrice, data, money, onDone, edit, area, onRemove }: { name: string; basePrice: number; data: ModData; money: (n: number) => string; onDone: (r: Picked | null) => void; onRemove?: () => void;
   edit?: { options: { id: string; modifierId?: string }[]; note?: string; qty?: number }; area?: { cartW: string } }) {
   const links = data.links.map(l => ({ ...l, opts: data.options.filter(o => o.modifierId === l.modifierId) }));
   const [sel, setSel] = useState<Record<string, number>[]>(() => links.map(l => { const m: Record<string, number> = {};
     if (edit) { edit.options.forEach(o => { if (l.opts.some(y => y.id === o.id) && (!o.modifierId || o.modifierId === l.modifierId)) m[o.id] = (m[o.id] || 0) + 1; }); return m; }
     (l.defaults || []).forEach(id => { if (l.opts.some(o => o.id === id)) m[id] = 1; }); return m; }));
   const [note, setNote] = useState(edit?.note || ""), [err, setErr] = useState(""), [qty, setQty] = useState(edit?.qty || 1);
+  // editing a cart line: Save stays greyed until something changes
+  const [start] = useState(() => JSON.stringify({ sel, note: edit?.note || "", qty: edit?.qty || 1 })), same = !!edit && JSON.stringify({ sel, note, qty }) === start;
   const cnt = (gi: number) => Object.values(sel[gi]).reduce((a, n) => a + n, 0);
   const units = (gi: number) => links[gi].opts.flatMap(o => Array(sel[gi][o.id] || 0).fill(o) as ModOpt[]);
   const price = () => { let t = basePrice; links.forEach((l, gi) => { let free = +(l.free || 0); units(gi).forEach(o => { if (free > 0) free--; else t += o.price; }); }); return t; };
@@ -68,42 +92,33 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area }: 
   const groups = links.map((l, gi) => (
     <section key={l.modifierId} className="mb-5">
       <div className="mb-2 flex items-center gap-2">
-        <h3 className="font-semibold text-gray-900 dark:text-gray-50">{data.groups[l.modifierId]?.name || "Options"}</h3>
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{data.groups[l.modifierId]?.name || "Options"}</h3>
         <Badge variant={+(l.min || 0) ? "error" : "neutral"}>{modRule(l)}</Badge>
         {+(l.free || 0) ? <span className="text-sm text-gray-500">{l.free} free</span> : null}
       </div>
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="grid auto-rows-[104px] grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{/* every option tile the same size */}
         {l.opts.map(o => { const n = sel[gi][o.id] || 0, mx = +(l.max || 0), full = mx > 1 && cnt(gi) >= mx && !n, dis = o.oos || full, rep = l.multi && mx !== 1;
           return (
-            <Card key={o.id} asChild className={cx("relative flex min-h-16 flex-col justify-center p-3 text-left", n ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500 dark:border-blue-500 dark:bg-blue-500/10" : "hover:bg-gray-50 dark:hover:bg-gray-900", dis && !n && "opacity-45")}>
+            <Card key={o.id} asChild className={cx("relative flex h-full flex-col justify-center overflow-hidden rounded-2xl px-4 py-3 text-left", n ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500 dark:border-blue-500 dark:bg-blue-500/10" : "hover:bg-gray-50 dark:hover:bg-gray-900", dis && !n && "opacity-45")}>
               <button type="button" disabled={dis && !n} onClick={() => tap(gi, o)} aria-label={o.name + (n ? ", " + n + " picked" : "")}>
-                <span className={cx("line-clamp-2 text-sm font-medium text-gray-900 dark:text-gray-50", n && "pe-7")}>{o.name}</span>
-                <span className={cx("text-xs", o.oos ? "text-amber-600" : "text-gray-500")}>{o.oos ? "Out of stock" : o.price ? "+" + money(o.price) : "Free"}</span>
-                {n ? <span className="absolute right-2 top-2 flex size-6 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white dark:bg-blue-500">{rep ? n : <Icon name="check" className="size-4" />}</span> : null}
+                <span className={cx("line-clamp-2 text-[17px] font-medium text-gray-900 dark:text-gray-50", n && "pe-9")}>{o.name}</span>
+                <span className={cx("text-[15px]", o.oos ? "text-amber-600" : "text-gray-500")}>{o.oos ? "Out of stock" : o.price ? "+" + money(o.price) : "Free"}</span>
+                {n ? <span className="absolute right-2.5 top-2.5 flex size-8 items-center justify-center rounded-full bg-blue-600 text-sm font-semibold text-white">{rep ? n : <Icon name="check" className="size-4" />}</span> : null}
                 {n && rep ? <span role="button" tabIndex={0} aria-label={"One less " + o.name} onClick={e => { e.stopPropagation(); tap(gi, o, -1); }}
-                  className="absolute bottom-2 right-2 flex size-7 items-center justify-center rounded-full border border-gray-300 bg-white dark:border-gray-700 dark:bg-gray-950"><Icon name="minus" className="size-3.5" /></span> : null}
+                  className="absolute bottom-2 right-2 flex size-10 items-center justify-center rounded-full border border-gray-300 bg-white dark:border-gray-700 dark:bg-gray-950"><Icon name="minus" className="size-3.5" /></span> : null}
               </button>
             </Card>); })}
       </div>
     </section>));
   if (area) return (
-    // the options open in the menu's place; the cart stays in view but can't be changed while they're open
-    <>
-      <button type="button" aria-label="Close options" className="fixed inset-y-0 left-0 z-30 cursor-default" style={{ width: area.cartW }} onClick={() => onDone(null)} />
-      <div className="fixed inset-y-0 right-0 z-30 flex flex-col bg-gray-100 dark:bg-gray-900" style={{ left: area.cartW }}>
-        <div className="flex items-center gap-3 border-b border-gray-200 bg-white px-5 py-3 dark:border-gray-800 dark:bg-gray-950">
-          <div className="min-w-0 flex-1"><p className="truncate text-lg font-semibold text-gray-900 dark:text-gray-50">{name}</p><p className="text-sm text-gray-500">{money(basePrice)}</p></div>
-          <Button variant="secondary" aria-label="Close" className="size-11" onClick={() => onDone(null)}><Icon name="x" /></Button>
-        </div>
-        <div className="flex-1 overflow-y-auto p-5">{groups}</div>
-        {err ? <p className="px-5 pb-2 text-sm text-red-600 dark:text-red-500">{err}</p> : null}
-        <div className="flex items-center gap-3 border-t border-gray-200 bg-white px-5 py-3 dark:border-gray-800 dark:bg-gray-950">
-          <Input value={note} onChange={e => setNote(e.target.value)} placeholder="Note for this item" aria-label="Item note" className="flex-1 [&>input]:h-12" />
-          <Stepper n={qty} big onLess={() => setQty(q => Math.max(1, q - 1))} onMore={() => setQty(q => Math.min(99, q + 1))} lessOff={qty <= 1} />
-          <Button className="h-12 px-6 text-base" onClick={ok}>{(edit ? "Save · " : "Add · ") + money(price() * qty)}</Button>
-        </div>
-      </div>
-    </>);
+    // the options open in the menu's place, in the same rounded window as Discount; the cart stays in view
+    <Panel area={area} icon="bowl" title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
+      action={<>{onRemove ? <Button variant="secondary" className="h-14 shrink-0 gap-2 rounded-[14px] px-5 text-[17px] text-red-600 dark:text-red-500" onClick={onRemove}><Icon name="trash" className="size-5" />Remove item</Button> : null}
+        <Button className="h-14 shrink-0 rounded-[14px] px-7 text-[17px]" disabled={same} onClick={ok}>{(edit ? "Save · " : "Add · ") + money(price() * qty)}</Button></>}>
+      <NoteQtyBar note={note} setNote={f => setNote(f)} qty={qty} setQty={f => setQty(f)} />
+      {err ? <p className="px-5 pt-3 text-[15px] text-red-600 dark:text-red-500">{err}</p> : null}
+      <div className="min-h-0 flex-1 overflow-y-auto p-5">{groups}</div>
+    </Panel>);
   return (
     <Sheet title={name} onClose={() => onDone(null)} footer={<>
       <span className="flex-1 text-sm text-red-600 dark:text-red-500">{err}</span>
@@ -120,9 +135,9 @@ export function VariantPicker({ name, setName, list, money, onDone }: { name: st
     <Sheet title={name} onClose={() => onDone(null)} width={620}>
       <div className="mb-3 flex items-center gap-2"><h3 className="font-semibold text-gray-900 dark:text-gray-50">{setName || "Choose a variant"}</h3><Badge variant="neutral">Choose 1</Badge></div>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-        {list.map(v => <Card key={v.id} asChild className={cx("flex h-24 flex-col justify-between p-4 text-left hover:bg-gray-50 dark:hover:bg-gray-900", v.oos && "opacity-45")}>
+        {list.map(v => <Card key={v.id} asChild className={cx("flex h-28 flex-col justify-between rounded-2xl p-5 text-left hover:bg-gray-50 dark:hover:bg-gray-900", v.oos && "opacity-45")}>
           <button type="button" disabled={v.oos} onClick={() => onDone(v.id)}>
-            <span className="font-semibold text-gray-900 dark:text-gray-50">{v.name}</span><span className={cx("text-sm font-medium", v.oos ? "text-amber-600" : "text-blue-600 dark:text-blue-500")}>{v.oos ? "Out of stock" : money(v.price)}</span>
+            <span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{v.name}</span><span className={cx("text-[17px] font-medium", v.oos ? "text-amber-600" : "text-blue-600 dark:text-blue-500")}>{v.oos ? "Out of stock" : money(v.price)}</span>
           </button></Card>)}
       </div>
     </Sheet>);
@@ -131,19 +146,30 @@ export function VariantPicker({ name, setName, list, money, onDone }: { name: st
 /** a keypad of Tremor buttons */
 export function NumPad({ onKey, dot }: { onKey: (k: string) => void; dot?: boolean }) {
   const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", dot ? "." : "c", "0", "b"];
-  return <div className="grid grid-cols-3 gap-2">{keys.map(k => <Button key={k} variant={k === "c" || k === "b" ? "ghost" : "secondary"} className="h-14 text-xl font-medium" aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k} onClick={() => onKey(k)}>
-    {k === "b" ? <Icon name="del" /> : k === "c" ? <span className="text-sm">Clear</span> : k}</Button>)}</div>;
+  // finger-sized keys: 76px high, soft tinted
+  return <div className="grid grid-cols-3 gap-2.5">{keys.map(k => <button type="button" key={k} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k} onClick={() => onKey(k)}
+    className={cx("flex h-[76px] items-center justify-center rounded-2xl text-[28px] font-semibold", k === "c" || k === "b" ? "text-gray-700 active:bg-gray-100 dark:text-gray-300 dark:active:bg-gray-900" : "bg-blue-50 text-blue-700 active:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400")}>
+    {k === "b" ? <Icon name="del" className="size-7" /> : k === "c" ? <span className="text-base font-medium">Clear</span> : k}</button>)}</div>;
 }
 
 // a number typed on the pad: open price, table, guests, opening cash…
-export function NumberAsk({ title, initial = "", money, onDone }: { title: string; initial?: string; money?: (n: number) => string; onDone: (v: number | null) => void }) {
+export function NumberAsk({ title, initial = "", money, onDone, back }: { title: string; initial?: string; money?: (n: number) => string; onDone: (v: number | null) => void; back?: string }) {
   const [v, setV] = useState(initial);
   const key = (k: string) => setV(s => k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 9 ? s : s === "0" ? k : s + k);
+  const area = useContext(AreaCtx), ok = v !== "" && !isNaN(+v);
+  // on the register: the Discount window's layout (the number and the keypad on the left), Save at the top right
+  if (area) return (
+    <Panel area={area} title={title} onClose={() => onDone(null)} back={back} action={<Main disabled={!ok} onClick={() => onDone(+v)}>Save</Main>}>
+      <div className="w-[330px] space-y-2.5">
+        <div className="flex h-20 items-center justify-end rounded-2xl border-2 border-blue-600 px-5 text-4xl font-semibold tabular-nums text-gray-900 dark:border-blue-500 dark:text-gray-50">{v === "" ? (money ? money(0) : "0") : money && !v.endsWith(".") ? money(+v) : v}</div>
+        <NumPad onKey={key} dot={!!money} />
+      </div>
+    </Panel>);
   return (
-    <Sheet title={title} onClose={() => onDone(null)} width={380} footer={<>
+    <Sheet title={title} back={back} onClose={() => onDone(null)} width={380} footer={<>
       <Button variant="secondary" className="flex-1" onClick={() => onDone(null)}>Cancel</Button>
       <Button className="flex-1" disabled={v === "" || isNaN(+v)} onClick={() => onDone(+v)}>OK</Button></>}>
-      <div className="mb-4 flex h-14 items-center justify-center rounded-md border-2 border-blue-500 text-2xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v === "" ? " " : money && !v.endsWith(".") ? money(+v) : v}</div>
+      <div className="mb-4 flex h-20 items-center justify-center rounded-2xl border-2 border-blue-500 text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v === "" ? " " : money && !v.endsWith(".") ? money(+v) : v}</div>
       <NumPad onKey={key} dot={!!money} />
     </Sheet>);
 }
@@ -151,8 +177,8 @@ export function NumberAsk({ title, initial = "", money, onDone }: { title: strin
 // a cart line's note (printed on the kitchen ticket) and its discount, as a % (follows the quantity) or an amount
 // area: the cart's place on the register: the cart column turns into this line's editor; part: "note" or "disc" only
 export type LineEdit = { note: string; disc?: number; discPct?: number; qty?: number; remove?: boolean };
-export function LineExtras({ name, unit, qty, note, disc, discPct, money, canPct, canAmt, onDone, area, minQty = 0, part }: { name: string; unit: number; qty: number; note?: string; disc?: number; discPct?: number; money: (n: number) => string; canPct: boolean; canAmt: boolean;
-  onDone: (r: LineEdit | null) => void; area?: { cartW: string }; minQty?: number; part?: "note" | "disc" }) {
+export function LineExtras({ name, unit, qty, note, disc, discPct, money, canPct, canAmt, onDone, area, minQty = 0, part, noDisc }: { name: string; unit: number; qty: number; note?: string; disc?: number; discPct?: number; money: (n: number) => string; canPct: boolean; canAmt: boolean;
+  onDone: (r: LineEdit | null) => void; area?: { cartW: string }; minQty?: number; part?: "note" | "disc"; noDisc?: boolean }) {
   const [n, setN] = useState(note || ""), [kind, setKind] = useState<"pct" | "amt">(disc && !discPct && canAmt ? "amt" : canPct ? "pct" : "amt"), [v, setV] = useState(discPct ? String(discPct) : disc ? String(disc) : "");
   const [q, setQ] = useState(qty);
   const full = unit * (area ? q : qty), x = Math.max(0, +v.replace(",", ".") || 0), d = kind === "pct" ? full * Math.min(100, x) / 100 : Math.min(x, full), allowed = kind === "pct" ? canPct : canAmt;
@@ -165,24 +191,13 @@ export function LineExtras({ name, unit, qty, note, disc, discPct, money, canPct
     <div className="flex h-12 items-center justify-between rounded-md border border-gray-300 px-3 dark:border-gray-800"><span className="text-sm text-gray-500">Item discount</span><span className="text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v || "0"}{kind === "pct" ? " %" : ""}</span></div>
     <NumPad onKey={key} dot={kind === "amt"} /></>;
   if (area) return (
-    <div className="fixed inset-y-0 left-0 z-30 flex flex-col border-r border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950" style={{ width: area.cartW }}>
-      <div className="flex items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-800">
-        <div className="min-w-0 flex-1"><p className="truncate font-semibold text-gray-900 dark:text-gray-50">{part === "note" ? "Note · " + name : part === "disc" ? "Discount · " + name : q + " × " + name}</p><p className="text-sm text-gray-500">{money(unit)} each</p></div>
-        <Button variant="secondary" aria-label="Back to the cart" className="size-11" onClick={() => onDone(null)}><Icon name="x" /></Button>
-      </div>
-      <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-4">
-        {!part && <div className="flex items-center justify-between gap-3">
-          <Stepper n={q} big onLess={() => setQ(z => Math.max(Math.max(1, minQty), z - 1))} onMore={() => setQ(z => Math.min(999, z + 1))} lessOff={q <= Math.max(1, minQty)} />
-          {!minQty ? <Button variant="destructive" className="gap-1.5" onClick={() => onDone({ note: n.trim(), remove: true })}><Icon name="trash" className="size-4" />Remove</Button> : null}
-        </div>}
-        {part !== "disc" && <Textarea value={n} onChange={e => setN(e.target.value)} autoFocus={part === "note"} placeholder="Item note: no onions, extra spicy…" aria-label="Item note" className={part === "note" ? "min-h-32" : "min-h-16"} />}
-        {part === "note" ? null : discount}
-      </div>
-      <div className="flex items-center gap-3 border-t border-gray-200 px-4 py-3 dark:border-gray-800">
-        <div className="flex-1"><p className="text-sm text-gray-500">Line total</p><p className="font-semibold text-gray-900 dark:text-gray-50">{money(full - d)}{d > 0 ? <span className="ms-2 text-sm font-normal text-gray-500 line-through">{money(full)}</span> : null}</p></div>
-        <Button className="h-12 px-8 text-base" onClick={save}>Save</Button>
-      </div>
-    </div>);
+    // in the menu's place like Discount: the quantity, the item's note on the keyboard, and Remove
+    <Panel area={area} icon="bowl" title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
+      action={<>{!part && !minQty ? <Button variant="secondary" className="h-14 shrink-0 gap-2 rounded-[14px] px-5 text-[17px] text-red-600 dark:text-red-500" onClick={() => onDone({ note: n.trim(), remove: true })}><Icon name="trash" className="size-5" />Remove item</Button> : null}
+        <Button className="h-14 shrink-0 rounded-[14px] px-7 text-[17px]" disabled={q === qty && n.trim() === (note || "").trim() && (noDisc || part === "note" || (+v || 0) === (discPct || disc || 0))} onClick={save}>Save · {money(full - d)}</Button></>}>
+      {part !== "disc" ? <NoteQtyBar note={n} setNote={f => setN(f)} qty={q} setQty={f => setQ(f)} minQty={Math.max(1, minQty)} noQty={!!part} /> : null}
+      {part === "note" || noDisc ? null : <div className="space-y-3 p-5">{discount}</div>}
+    </Panel>);
   return (
     <Sheet title={qty + " × " + name} onClose={() => onDone(null)} footer={<><Button variant="secondary" onClick={() => onDone(null)}>Cancel</Button><Button onClick={save}>Save</Button></>}>
       <div className="space-y-3">

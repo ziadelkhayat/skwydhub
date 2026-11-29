@@ -1,3 +1,4 @@
+import { refClean } from "@/lib/ref";
 import { DataTable } from "@/components/tremor/data-table/DataTable";
 import { Label } from "@/components/tremor/Label";
 import { Card } from "@/components/tremor/Card";
@@ -30,7 +31,7 @@ const today = () => new Date().toLocaleDateString("en-CA");
 function FormDialog({ title, onClose, onSave, onDelete, saveLbl = "Save", busy, err, children }: { title: string; onClose: () => void; onSave: () => void; onDelete?: () => void; saveLbl?: string; busy?: boolean; err?: string; children: React.ReactNode }) {
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="max-h-[90dvh] w-full overflow-y-auto p-6 sm:max-w-2xl sm:p-8">
+      <DialogContent className="h-[min(88dvh,820px)] content-start w-full overflow-y-auto p-6 sm:max-w-2xl sm:p-8">
         <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">{title}</DialogTitle></DialogHeader>
         <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); onSave(); }}>
           {children}
@@ -151,7 +152,7 @@ function GiftForm({ g, list, cats, save, onClose }: { g: any; list: any[]; cats:
       <F l="Name" req><Input className="h-9" autoFocus value={v.name} onChange={e => set("name", e.target.value)} /></F>
       <F l="Name Localized"><Input className="h-9" dir="auto" value={v.nameAr} onChange={e => set("nameAr", e.target.value)} /></F>
       <F l="Category" req><SelectNative className={SEL} value={v.categoryId} onChange={e => set("categoryId", e.target.value)}><option value="">Choose…</option>{cats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</SelectNative></F>
-      <F l="SKU" req><div className="flex gap-3"><Input className="h-9 flex-1" value={v.sku} onChange={e => set("sku", e.target.value)} /><Button type="button" variant="outline" className="h-9" onClick={() => set("sku", nextSku())}>Generate</Button></div></F>
+      <F l="SKU" req><div className="flex gap-3"><Input className="h-9 flex-1" value={v.sku} maxLength={20} onChange={e => set("sku", refClean(e.target.value))} /><Button type="button" variant="outline" className="h-9" onClick={() => set("sku", nextSku())}>Generate</Button></div></F>
       <F l="Pricing Method" req><SelectNative className={SEL} value={v.pricing} onChange={e => set("pricing", e.target.value)}><option value="fixed">Fixed Price</option><option value="open">Open Price</option></SelectNative></F>
       {v.pricing === "fixed" && <F l={`Price (${sym()})`} req><Input className="h-9" type="number" min="0" step="any" value={v.price} onChange={e => set("price", e.target.value)} /></F>}
     </FormDialog>);

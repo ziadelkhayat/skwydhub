@@ -8,6 +8,10 @@ layer(base);
 @custom-variant dark (&:is(.dark *));
 /* the portal and admin look (index.html has class="portal"; the POS page doesn't) */
 @custom-variant portal (&:where(.portal, .portal *));
+/* the POS: windows open full screen */
+@custom-variant pos (&:where(.pos, .pos *));
+
+/* the POS fields and pickers look like the Call Center's: the portal's boxes with the label inside (no bigger POS sizes) */
 
 @theme {
   /* Tremor: Inter on Tailwind's default theme */
@@ -127,22 +131,22 @@ layer(base);
 }
 
 
-/* ───────────── Portal look: "Soft Indigo" (D), font Outfit (E) ─────────────
+/* ───────────── Portal look: violet (#5020DE), font Outfit (E) ─────────────
    Only under .portal (the back office and admin); the POS page keeps Tremor's defaults.
-   Tremor's blue becomes indigo everywhere in the portal (buttons, links, charts, focus rings). */
+   Tremor's blue becomes deep violet everywhere in the portal (buttons, links, charts, focus rings). */
 .portal {
   --font-sans: Outfit, Tajawal, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --color-blue-50: oklch(96.2% 0.018 272.314);
-  --color-blue-100: oklch(93% 0.034 272.788);
-  --color-blue-200: oklch(87% 0.065 274.039);
-  --color-blue-300: oklch(78.5% 0.115 274.713);
-  --color-blue-400: oklch(67.3% 0.182 276.935);
-  --color-blue-500: oklch(58.5% 0.233 277.117);
-  --color-blue-600: oklch(51.1% 0.262 276.966);
-  --color-blue-700: oklch(45.7% 0.24 277.023);
-  --color-blue-800: oklch(39.8% 0.195 277.366);
-  --color-blue-900: oklch(35.9% 0.144 278.697);
-  --color-blue-950: oklch(25.7% 0.09 281.288);
+  --color-blue-50: #f3f0ff;
+  --color-blue-100: #e8e1ff;
+  --color-blue-200: #d3c6ff;
+  --color-blue-300: #b39dff;
+  --color-blue-400: #8f6bfb;
+  --color-blue-500: #6a3ef0;
+  --color-blue-600: #5020de;
+  --color-blue-700: #4318b8;
+  --color-blue-800: #371594;
+  --color-blue-900: #2c1272;
+  --color-blue-950: #1b0a4a;
   --portal-canvas: #f3f4f9;
 }
 .portal.dark, .dark .portal { --portal-canvas: #070b16; }

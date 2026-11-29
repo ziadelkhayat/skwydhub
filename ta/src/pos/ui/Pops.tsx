@@ -1,13 +1,10 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // What opens under a top button of the register (inside a Tremor Popover): Discount, Charges, Notes, Held orders (Retrieve) and Tags;
 // and the reason picker (decline, reject an edit). Built from Tremor: buttons, checkboxes, tabs, inputs, a textarea, badges.
-import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
-import { Checkbox } from "@/components/tremor/Checkbox";
-import { Divider } from "@/components/tremor/Divider";
-import { Input } from "@/components/tremor/Input";
+import { Input as FInput } from "@/components/ui/input";
+import { F } from "@/skwyd/ui/kit";
 import { RadioCardGroup, RadioCardItem } from "@/components/tremor/RadioCardGroup";
-import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
 import { useState } from "react";
@@ -15,120 +12,186 @@ import type { Data } from "../lib/db";
 import { chargeList, dsCalc, dsHere, type Ctx, type Disc, type Line } from "../lib/pos";
 import { Icon } from "./Icon";
 import { NumPad, Sheet } from "./Pickers";
+import { Chip, Keyboard, Label, Main, Panel, Pick, Seg } from "./Touch";
 
 const typed = (k: string, s: string) => k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 8 ? s : s === "0" ? k : s + k;
-const Head = ({ t, n, onClose }: { t: string; n?: string; onClose?: () => void }) => (
-  <div className="flex items-center gap-2 px-1 pb-2"><p className="flex-1 font-semibold text-gray-900 dark:text-gray-50">{t}</p>{n ? <span className="text-sm text-gray-500">{n}</span> : null}
-    {onClose ? <Button variant="ghost" className="p-1.5" aria-label="Close" onClick={onClose}><Icon name="x" className="size-4" /></Button> : null}</div>);
-const Rowb = ({ onClick, disabled, children, className }: { onClick?: () => void; disabled?: boolean; children: React.ReactNode; className?: string }) =>
-  <button type="button" disabled={disabled} onClick={onClick} className={cx("flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left hover:bg-gray-50 disabled:opacity-45 dark:hover:bg-gray-900", className)}>{children}</button>;
+// nothing changed: the main button stays greyed out
+const same = (a: string[], b: string[]) => a.length === b.length && a.every(x => b.includes(x));
 
-// Discount: the saved discounts on the left (one tap applies; greyed out when the order doesn't qualify), a % / amount pad on the right
-export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, onDone }: { x: Ctx; cart: Line[]; cur: (n: number) => string; sym: string; allowPct: boolean; allowAmt: boolean; init: Disc; onDone: (d: Disc | undefined) => void }) {
-  const sets = dsHere(x), [openSet, setOpenSet] = useState<any>(null);
-  const [type, setType] = useState<"pct" | "amt">(init?.type === "amt" && !init.setId ? "amt" : allowPct ? "pct" : "amt"), [v, setV] = useState(init && !init.setId && init.value ? String(init.value) : "");
-  const sub = cart.reduce((a, l) => a + (+l.price || 0) * (+l.qty || 0) - (+(l.disc ?? 0) || 0), 0), pct = openSet ? openSet.type !== "fixed" : type === "pct";
-  const save = !(+v > 0) ? 0 : pct ? sub * Math.min(100, +v) / 100 : Math.min(sub, +v);
-  return (
-    <div className="flex gap-3">
-      <div className="max-h-[420px] min-w-0 flex-1 overflow-y-auto">
-        <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Saved</p>
-        {!sets.length ? <p className="p-3 text-sm text-gray-500">No saved discounts. Add them in the back office.</p> : null}
-        {sets.map(d => { const c = dsCalc(x, cart, d, 0), on = openSet?.id === d.id || init?.setId === d.id, off = !d.open && !(c.amt > 0);
-          return <Rowb key={d.id} disabled={off} className={on ? "bg-blue-50 dark:bg-blue-500/10" : ""} onClick={() => { if (d.open) { setOpenSet(d); setV(""); } else onDone({ type: "amt", value: 0, name: d.name, setId: d.id }); }}>
-            <span className="min-w-0 flex-1"><span className={cx("block truncate text-sm font-medium", on ? "text-blue-700 dark:text-blue-400" : "text-gray-900 dark:text-gray-50")}>{d.name}</span>
-              <span className="block truncate text-xs text-gray-500">{d.open ? (d.type === "fixed" ? "You type the amount" : "You type the %") : c.why || ""}</span></span>
-            {!d.open && c.amt > 0 ? <Badge variant="success">−{cur(c.amt)}</Badge> : null}</Rowb>; })}
-        {init ? <Rowb onClick={() => onDone(null)}><Icon name="x" className="size-4 text-red-600" /><span className="text-sm font-medium text-red-600">Remove Discount</span></Rowb> : null}
+// The windows of the register's top buttons open over the menu (the cart stays in view): big tiles, a big keypad, one main button at the top right.
+
+// Discount: the whole order (saved discounts or a % / amount), or one item: tap a cart line while this is open to discount that item
+export type DiscLine = { idx: number; name: string; qty: number; price: number; disc?: number; discPct?: number };
+export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, area, onDone, lines, onLineDone }: { x: Ctx; cart: Line[]; cur: (n: number) => string; sym: string; allowPct: boolean; allowAmt: boolean; init: Disc; area: { cartW: string };
+  onDone: (d: Disc | undefined) => void; lines: DiscLine[]; onWhole?: () => void; onLineDone: (r: { idx: number; disc?: number; discPct?: number }[]) => void }) {
+  const sets = dsHere(x);
+  const [lt, setLt] = useState<"pct" | "amt">(allowPct ? "pct" : "amt"), [lv, setLv] = useState("");   // items: On The House (typed discounts are made in Discounts in the back office)
+  const one = lines.length === 1 ? lines[0] : null, key = lines.map(l => l.idx).join(","), [lastKey, setLastKey] = useState(key);
+  if (key !== lastKey) { setLastKey(key); setLt(one?.disc && !one.discPct && allowAmt ? "amt" : allowPct ? "pct" : "amt"); setLv(one?.discPct ? String(one.discPct) : one?.disc ? String(one.disc) : ""); }
+  const sub = cart.reduce((a, l) => a + (+l.price || 0) * (+l.qty || 0) - (+(l.disc ?? 0) || 0), 0);
+  // picked items: a % comes off each of them; an amount is shared between them by their totals
+  const full = lines.reduce((a, l) => a + l.price * l.qty, 0), lx = +lv || 0, ld = lt === "pct" ? full * Math.min(100, lx) / 100 : Math.min(lx, full);
+  const each = lines.map(l => { const f = l.price * l.qty, d = lt === "pct" ? f * Math.min(100, lx) / 100 : full ? ld * f / full : 0; return { ...l, f, d: +d.toFixed(2) }; });
+  // every item picked = the whole order (with On The House for all of them)
+  if (lines.length && lines.length < cart.length) return (
+    <Panel area={area} cartOpen icon="pct" title={<span className="flex min-w-0 items-center gap-2">Discount · <span className="truncate text-blue-700 dark:text-blue-400">{one ? one.name : lines.length + " items"}</span></span>} onClose={() => onDone(undefined)}
+      action={<>{lines.some(l => l.disc) ? <Main variant="secondary" className="text-red-600 dark:text-red-500" onClick={() => onLineDone(lines.map(l => ({ idx: l.idx })))}>Remove</Main> : null}</>}>
+      <div className="flex h-full flex-row-reverse gap-6">
+        {/* the keypad on the left; the picked items on the right, each with its total and what comes off it */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">{each.map(e => <div key={e.idx} className="flex items-center gap-3 rounded-2xl bg-gray-50 px-4 py-3 dark:bg-gray-900">
+            <span className="min-w-8 text-[17px] font-semibold text-blue-700 dark:text-blue-400">{e.qty}×</span>
+            <span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-medium text-gray-900 dark:text-gray-50">{e.name}</span>
+              {e.disc && !(lx > 0) ? <span className="block text-sm text-emerald-600">Now −{cur(e.disc)}{e.discPct ? " (" + e.discPct + "%)" : ""}</span> : null}</span>
+            <span className="text-right tabular-nums">{e.d > 0 ? <><span className="block text-sm text-gray-400 line-through">{cur(e.f)}</span><span className="block text-[17px] font-semibold text-gray-900 dark:text-gray-50">{cur(e.f - e.d)}</span></> : <span className="text-[17px] font-semibold text-gray-900 dark:text-gray-50">{cur(e.f)}</span>}</span>
+          </div>)}</div>
+          <div className="mt-3 flex items-center justify-between rounded-2xl bg-emerald-50 px-5 py-4 text-lg dark:bg-emerald-500/10"><span className="text-gray-700 dark:text-gray-300">{one ? "Item total" : "Items total"}</span>
+            <b className="tabular-nums text-gray-900 dark:text-gray-50">{cur(full - ld)}{ld > 0 ? <span className="ms-1.5 font-medium text-emerald-600">(−{cur(ld)})</span> : null}</b></div>
+        </div>
+        <div className="w-[360px] shrink-0 space-y-2.5">
+          <>
+            {/* On The House: the picked items for free (100% off) */}
+            <button type="button" onClick={() => onLineDone(each.map(e => ({ idx: e.idx, discPct: 100, disc: +e.f.toFixed(2) })))}
+              className="flex min-h-16 w-full items-center gap-3 rounded-2xl border-2 border-gray-200 bg-white px-4 py-2.5 text-left active:border-blue-600 active:bg-blue-50 dark:border-gray-800 dark:bg-gray-950 dark:active:bg-blue-500/10">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400"><Icon name="gift" className="size-6" /></span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-semibold text-gray-900 dark:text-gray-50">On The House</span>
+                <span className="block truncate text-sm text-gray-500">{one ? "This item for free" : "These " + lines.length + " items for free"}</span></span>
+              <span className="shrink-0 text-[17px] font-semibold tabular-nums text-gray-700 dark:text-gray-300">100%</span>
+            </button></>
+        </div>
       </div>
-      <Divider className="my-0 h-auto w-px self-stretch border-l" />
-      <div className="w-60 space-y-2">
-        {openSet ? <p className="font-semibold text-gray-900 dark:text-gray-50">{openSet.name}</p> : allowPct && allowAmt ? <Tabs value={type} onValueChange={k => setType(k as any)}><TabsList variant="solid" className="w-full"><TabsTrigger value="pct" className="flex-1">%</TabsTrigger><TabsTrigger value="amt" className="flex-1">Amount</TabsTrigger></TabsList></Tabs> : null}
-        <div className="flex h-12 items-center justify-end rounded-md border border-gray-300 px-3 text-xl tabular-nums text-gray-900 dark:border-gray-800 dark:text-gray-50">{v === "" ? " " : pct ? v + " %" : sym + " " + v}</div>
-        <NumPad onKey={k => setV(s => typed(k, s))} dot />
-        <Button className="w-full" disabled={!(+v > 0) || (pct && +v > 100)} onClick={() => onDone(openSet ? { type: "amt", value: 0, name: openSet.name, setId: openSet.id, setVal: +v } : { type, value: +v })}>{save > 0 ? "Apply · new total " + cur(sub - save) : "Apply"}</Button>
-      </div>
-    </div>);
+    </Panel>);
+  // the whole order: the shared window (saved discounts or an open one)
+  return <DiscWin sym={sym} cur={cur} sub={sub} allowPct={allowPct} allowAmt={allowAmt} area={area} sets={sets}
+    init={init && !init.setId ? { type: init.type, value: init.value } : null} initSet={init?.setId ? { id: init.setId, val: init.setVal } : null}
+    saveOf={(dd, t, val) => dd ? dsCalc(x, cart, dd, val).amt : !(val > 0) ? 0 : t === "pct" ? sub * Math.min(100, val) / 100 : Math.min(sub, val)}
+    offOf={dd => { if (dd.open || !cart.length) return ""; const c = dsCalc(x, cart, dd, 0); return c.amt > 0 ? "" : c.why || "Not for this order"; }}
+    onDone={r => onDone(r === undefined ? undefined : r === null ? null : r.set ? { type: "amt", value: 0, name: r.set.name, setId: r.set.id, ...(r.set.open ? { setVal: r.value } : {}) } : { type: r.type, value: r.value })} />;
 }
 
-// Charges: a tick per charge with its amount; an open charge asks its amount first
-export function ChargesPop({ x, cur, picked, open, onDone }: { x: Ctx; cur: (n: number) => string; picked: string[]; open: Record<string, number>; onDone: (v: { picked: string[]; open: Record<string, number> } | null) => void }) {
-  const list = chargeList(x), [p, setP] = useState(picked), [o, setO] = useState(open), [ask, setAsk] = useState<string | null>(null), [v, setV] = useState("");
-  if (ask) return (
-    <div className="space-y-3 p-1">
-      <div className="flex items-center"><p className="flex-1 font-semibold text-gray-900 dark:text-gray-50">{list.find(c => c.id === ask)?.name}</p><Button variant="ghost" onClick={() => setAsk(null)}>Back</Button></div>
-      <Input autoFocus value={v} onChange={e => setV(e.target.value)} inputMode="decimal" placeholder="Amount" aria-label="Amount" className="[&>input]:text-right [&>input]:text-lg" />
-      <Button className="w-full" disabled={!(+v > 0)} onClick={() => { setO(m => ({ ...m, [ask]: +v })); setP(l => [...new Set([...l, ask])]); setAsk(null); setV(""); }}>OK</Button>
-    </div>);
+// Discount on the whole order (POS and Call Center): two buttons, "Discount" (the saved discounts in a list, each with a % or $ icon) and "Open Discount" (type a % or an amount)
+// sets: the saved discounts; saveOf: what comes off for a saved one (or the open one: null) and a typed value; offOf: why a saved one can't be used ("" when it can)
+export type DiscPick = { type: "pct" | "amt"; value: number; set?: any } | null | undefined;
+export function DiscWin({ sym, cur, sub, init, initSet, sets: all = [], saveOf, offOf, allowPct = true, allowAmt = true, area, onDone }: { sym: string; cur: (n: number) => string; sub: number; init: { type: "pct" | "amt"; value: number } | null; initSet?: { id: string; val?: number } | null; sets?: any[];
+  saveOf?: (set: any | null, type: "pct" | "amt", v: number) => number; offOf?: (set: any) => string; allowPct?: boolean; allowAmt?: boolean; area: { cartW: string }; onDone: (d: DiscPick) => void }) {
+  // only the discounts made in the back office (Manage → Discounts); a saved "open" one takes its value on the keypad. The role decides % and amount ones
+  const sets = all.filter(x => x.type !== "fixed" ? allowPct : allowAmt);
+  const [sel, setSel] = useState<any>(() => initSet ? sets.find(d => d.id === initSet.id) || null : null);
+  const [v, setV] = useState(initSet?.val ? String(initSet.val) : "");
+  const d = sel, typing = !!d?.open, pct = d ? d.type !== "fixed" : false;
+  const raw = (dd: any, t: "pct" | "amt", x: number) => saveOf ? saveOf(dd, t, x) : !(x > 0) ? 0 : t === "pct" ? sub * Math.min(100, x) / 100 : Math.min(sub, x);
+  const save = d ? raw(d, pct ? "pct" : "amt", d.open ? +v || 0 : +d.amount || 0) : 0;
+  const ok = !!d && (!d.open || +v > 0) && (save > 0 || !(sub > 0));   // an empty cart can take a discount: it applies as items are added
+  const was = !!(init?.value || initSet);
+  const pad = <><div className="flex h-20 items-center justify-between rounded-2xl border-2 border-blue-600 px-5 dark:border-blue-500">{d ? <span className="truncate text-gray-500">{d.name}</span> : null}
+      <span className="flex min-w-0 flex-1 items-baseline justify-end"><input aria-label="Discount" inputMode="decimal" value={v} onChange={e => setV(e.target.value.replace(/[^\d.]/g, "").slice(0, 9))} placeholder={pct ? "0" : sym + "0"} className="w-full min-w-0 appearance-none border-0 bg-transparent p-0 text-right text-4xl font-semibold tabular-nums text-gray-900 shadow-none outline-none ring-0 focus:border-0 focus:shadow-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 dark:text-gray-50" />{pct ? <span className="text-4xl font-semibold text-gray-900 dark:text-gray-50">%</span> : null}</span></div>
+    <NumPad onKey={k => setV(s => typed(k, s))} dot /></>;
   return (
-    <div>
-      <Head t="Charges" />
-      {!list.length ? <p className="p-3 text-sm text-gray-500">No charges for this order type. Add them in the back office under Manage → Charges.</p> :
-        <ul className="max-h-96 divide-y divide-gray-200 overflow-y-auto border-t border-gray-200 dark:divide-gray-800 dark:border-gray-800">{list.map(c => { const on = p.includes(c.id);
-          return <li key={c.id}><label className="flex min-h-14 cursor-pointer items-center gap-3 px-3 hover:bg-gray-50 dark:hover:bg-gray-900">
-            <span className="flex-1 truncate font-medium text-gray-900 dark:text-gray-50">{c.name}</span>
-            <span className="text-sm text-gray-500">{c.type === "percent" ? c.value + "%" : c.type === "open" ? (o[c.id] ? cur(o[c.id]) : "Open amount") : cur(+c.value || 0)}</span>
-            <Checkbox checked={on} onCheckedChange={() => on ? setP(l => l.filter(y => y !== c.id)) : c.type === "open" ? (setAsk(c.id), setV(o[c.id] ? String(o[c.id]) : "")) : setP(l => [...l, c.id])} aria-label={c.name} />
-          </label></li>; })}</ul>}
-      <Button className="mt-3 h-12 w-full" onClick={() => onDone({ picked: p, open: o })}>Done</Button>
-    </div>);
+    <Panel area={area} cartOpen icon="pct" title={<span className="flex items-center gap-2">Discount · <span className="text-blue-700 dark:text-blue-400">Whole order</span></span>} onClose={() => onDone(undefined)}
+      action={<>{was ? <Main variant="secondary" className="text-red-600 dark:text-red-500" onClick={() => onDone(null)}>Remove</Main> : null}
+        <Main disabled={!ok} onClick={() => d && onDone({ type: d.type === "fixed" ? "amt" : "pct", value: d.open ? +v : +d.amount || 0, set: d })}>Apply</Main></>}>
+      <div className="flex h-full gap-6">
+        {/* the discounts made in the back office, in tiles */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="grid min-h-0 flex-1 auto-rows-min grid-cols-2 gap-3 overflow-y-auto">
+            {/* every item picked: On The House makes them all free */}
+            {/* the saved discounts, as tiles like the charges: icon and name, then Open, the % or the amount */}
+            {sets.map(x => { const why = offOf ? offOf(x) : "", on = sel?.id === x.id, isP = x.type !== "fixed";
+              return <Pick key={x.id} img={x.imageUrl} on={on} disabled={!!why} onClick={() => { setSel(on ? null : x); setV(""); }}
+                title={<span className="flex items-center gap-2.5"><Icon name={isP ? "pct" : "dollar"} className="size-6 shrink-0 text-blue-600 dark:text-blue-500" /><span className="truncate">{x.name}</span></span>}
+                sub={<span className="tabular-nums">{x.open ? (isP ? "Open %" : "Open amount") : isP ? (+x.amount || 0) + "%" : cur(+x.amount || 0)}</span>} />; })}
+          </div>
+        </div>
+        {/* a saved open discount takes its value on the keypad; the new total under it */}
+        <div className="flex w-[330px] shrink-0 flex-col gap-2.5">
+          {d && typing ? pad : null}
+          {save > 0 ? <div className="mt-auto flex items-center justify-between rounded-2xl bg-emerald-50 px-5 py-4 text-lg dark:bg-emerald-500/10"><span className="text-gray-700 dark:text-gray-300">New total</span>
+            <b className="tabular-nums text-gray-900 dark:text-gray-50">{cur(sub - save)} <span className="font-medium text-emerald-600">(−{cur(save)})</span></b></div> : null}
+        </div>
+      </div>
+    </Panel>);
 }
 
-// Notes: Kitchen Note or Receipt Note, then a box to type it
-export function NotesPop({ init, onDone }: { init: { receipt: string; kitchen: string }; onDone: (v: { receipt: string; kitchen: string } | null) => void }) {
-  const [which, setWhich] = useState<"kitchen" | "receipt" | null>(null), [t, setT] = useState("");
-  if (which) return (
-    <div className="space-y-3 p-1">
-      <div className="flex items-center"><p className="flex-1 font-semibold text-gray-900 dark:text-gray-50">{which === "kitchen" ? "Kitchen Note" : "Receipt Note"}</p><Button variant="ghost" onClick={() => setWhich(null)}>Back</Button></div>
-      <Textarea autoFocus value={t} onChange={e => setT(e.target.value)} className="min-h-24" aria-label={which === "kitchen" ? "Kitchen note" : "Receipt note"} />
-      <p className="text-xs text-gray-500">{which === "kitchen" ? "Printed on the kitchen ticket" : "Printed on the customer's receipt"}</p>
-      <div className="flex gap-2"><Button variant="secondary" className="flex-1" onClick={() => setT("")}>Clear</Button><Button className="flex-1" onClick={() => onDone({ ...init, [which]: t.trim() })}>Save</Button></div>
-    </div>);
-  const R2 = ({ k, ic, l, help }: { k: "kitchen" | "receipt"; ic: string; l: string; help: string }) => (
-    <Rowb onClick={() => { setWhich(k); setT(init[k] || ""); }}><span className="flex size-9 items-center justify-center rounded-md bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-500"><Icon name={ic} className="size-5" /></span>
-      <span className="min-w-0 flex-1"><span className="block text-sm font-medium text-gray-900 dark:text-gray-50">{l}</span><span className="block truncate text-xs text-gray-500">{init[k] || help}</span></span></Rowb>);
-  return <div>{R2({ k: "kitchen", ic: "chef", l: "Kitchen Note", help: "Printed on the kitchen ticket" })}{R2({ k: "receipt", ic: "note", l: "Receipt Note", help: "Printed for the customer" })}</div>;
+export function ChargesPop({ x, ...r }: { x: Ctx; cur: (n: number) => string; picked: string[]; open: Record<string, number>; area: { cartW: string }; onDone: (v: { picked: string[]; open: Record<string, number> } | null) => void }) {
+  return <ChargesWin list={chargeList(x)} {...r} />;
+}
+// the same window for any list of charges (the Call Center passes its own)
+export function ChargesWin({ list, cur, picked, open, area, onDone }: { list: any[]; cur: (n: number) => string; picked: string[]; open: Record<string, number>; area: { cartW: string }; onDone: (v: { picked: string[]; open: Record<string, number> } | null) => void }) {
+  const [p, setP] = useState(picked), [o, setO] = useState(open), [ask, setAsk] = useState<string | null>(null), [v, setV] = useState("");
+  const amt = (c: any) => c.type === "percent" ? c.value + "%" : c.type === "open" ? (o[c.id] ? cur(o[c.id]) : "You type the amount") : cur(+c.value || 0);
+  const tap = (c: any) => { const on = p.includes(c.id); if (c.type === "open" && !on) { setAsk(c.id); setV(o[c.id] ? String(o[c.id]) : ""); return; } setAsk(null); setP(l => on ? l.filter(y => y !== c.id) : [...l, c.id]); };
+  return (
+    <Panel area={area} title="Charges" onClose={() => onDone(null)} action={<Main disabled={same(p, picked) && JSON.stringify(o) === JSON.stringify(open)} onClick={() => onDone({ picked: p, open: o })}>Apply</Main>}>
+      <div className="flex h-full gap-6">
+        <div className="min-w-0 flex-1">
+          {!list.length ? <p className="text-gray-500">No charges for this order type. Add them in the back office under Manage → Charges.</p> : <>
+            <div className={cx("grid gap-3", ask ? "grid-cols-2" : "grid-cols-3")}>{list.map(c => <Pick key={c.id} img={c.imageUrl} on={p.includes(c.id) || ask === c.id} onClick={() => tap(c)} title={<span className="flex items-center gap-2.5"><Icon name="dollar" className="size-6 text-blue-600 dark:text-blue-500" />{c.name}</span>} sub={amt(c)} />)}</div></>}
+        </div>
+        {ask ? <div className="w-[330px] shrink-0 space-y-2.5">
+          <p className="py-3 text-lg font-semibold text-gray-900 dark:text-gray-50">{list.find(c => c.id === ask)?.name}</p>
+          <div className="flex h-20 items-center justify-end rounded-2xl border-2 border-blue-600 px-5 text-4xl font-semibold tabular-nums text-gray-900 dark:border-blue-500 dark:text-gray-50">{v || "0"}</div>
+          <NumPad onKey={k => setV(s => typed(k, s))} dot />
+          <div className="flex gap-2.5 pt-1"><Main variant="secondary" className="flex-1" onClick={() => setAsk(null)}>Cancel</Main>
+            <Main className="flex-1" disabled={!(+v > 0)} onClick={() => { setO(m => ({ ...m, [ask]: +v })); setP(l => [...new Set([...l, ask])]); setAsk(null); setV(""); }}>Add</Main></div>
+        </div> : null}
+      </div>
+    </Panel>);
 }
 
-// Held orders (Retrieve)
+// Notes: the kitchen note or the receipt note, typed on the keyboard under it
+export function NotesPop({ init, area, onDone, keys = true }: { init: { receipt: string; kitchen: string }; area: { cartW: string }; onDone: (v: { receipt: string; kitchen: string } | null) => void; keys?: boolean }) {   // keys: false = typed on a real keyboard (the Call Center), no on-screen keyboard
+  const [which, setWhich] = useState<"kitchen" | "receipt">("kitchen"), [n, setN] = useState(init), t = n[which], [kb, setKb] = useState(false);   // the keyboard opens when the note is touched
+  const key = (k: string) => setN(m => ({ ...m, [which]: k === "\b" ? m[which].slice(0, -1) : (m[which] + k).slice(0, 300) }));
+  return (
+    <Panel area={area} title="Notes" onClose={() => onDone(null)}
+      action={<Main disabled={n.kitchen.trim() === (init.kitchen || "").trim() && n.receipt.trim() === (init.receipt || "").trim()} onClick={() => onDone({ kitchen: n.kitchen.trim(), receipt: n.receipt.trim() })}>Save</Main>} className="flex flex-col gap-4">
+      <Seg value={which} onChange={setWhich} items={[["kitchen", <><Icon name="chef" className="size-5" />Kitchen note</>], ["receipt", <><Icon name="note" className="size-5" />Receipt note</>]]} />
+      <div className="relative">
+        <Textarea value={t} inputMode={keys ? "none" : undefined} autoFocus={!keys} onFocus={() => setKb(keys)} onClick={() => setKb(keys)} onChange={e => setN(m => ({ ...m, [which]: e.target.value }))} placeholder="Type the note" aria-label={which === "kitchen" ? "Kitchen note" : "Receipt note"} className="min-h-24 !text-[18px]" />
+        {t ? <button type="button" onClick={() => setN(m => ({ ...m, [which]: "" }))} className="absolute right-2 top-2 rounded-lg px-3 py-2 text-[15px] font-medium text-red-600">Clear</button> : null}
+      </div>
+      {kb ? <Keyboard onKey={k => (k === "\n" ? setKb(false) : key(k))} /> : null}
+    </Panel>);
+}
+
+// Hold: name the order and park it on this register; the orders on hold are listed with Resume and Delete
 export type Held = { id: string; n: number; at: string; total: number; data: any };
-export function HeldPop({ held, cur, label, onPick, onDelete, onClose }: { held: Held[]; cur: (n: number) => string; label: (h: Held) => string; onPick: (h: Held) => void; onDelete: (h: Held) => void; onClose: () => void }) {
-  const [sure, setSure] = useState("");
-  const tm = (s: string) => new Date(s).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+export function HeldPop({ held, cur, label, onPick, onDelete, onClose, onHold, defName, area }: { held: Held[]; cur: (n: number) => string; label: (h: Held) => string; onPick: (h: Held) => void; onDelete: (h: Held) => void; onClose: () => void;
+  onHold?: (name: string) => void; defName?: string; area: { cartW: string } }) {
+  const [sure, setSure] = useState(""), [name, setName] = useState(defName || "");
+  const tm = (s: string) => new Date(s).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }), ago = (s: string) => Math.max(0, Math.round((Date.now() - +new Date(s)) / 60000));
+  const list = <div className="space-y-2.5">{held.map(h => { const lines: any[] = h.data?.cart || [], n = lines.reduce((a, l) => a + (+l.qty || 0), 0), m = ago(h.at);
+    return <div key={h.id} className="flex items-center gap-3 rounded-2xl bg-gray-50 p-3 ring-[1.5px] ring-inset ring-gray-200 dark:bg-gray-900 dark:ring-gray-800">
+      <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-lg font-semibold text-blue-700 dark:bg-blue-500/10 dark:text-blue-400">H{h.n}</span>
+      <span className="min-w-0 flex-1"><span className="block truncate text-lg font-semibold text-gray-900 dark:text-gray-50">{h.data?.name || label(h)}</span>
+        <span className="block truncate text-sm text-gray-500">{n} {n === 1 ? "item" : "items"} · {cur(h.total)} · {tm(h.at)}</span></span>
+      <span className={cx("text-sm font-semibold", m >= 30 ? "text-red-600" : m >= 15 ? "text-amber-600" : "text-gray-500")}>{m} min</span>
+      {sure === h.id ? <Main variant="destructive" onClick={() => { setSure(""); onDelete(h); }}>Delete</Main>
+        : <Button variant="secondary" aria-label={"Delete H" + h.n} className="size-14 rounded-[14px] p-0" onClick={() => setSure(h.id)}><Icon name="trash" className="size-5 text-red-600" /></Button>}
+      <Main onClick={() => onPick(h)}>Resume</Main></div>; })}</div>;
   return (
-    <div>
-      <Head t="Held Orders" n={String(held.length)} onClose={onClose} />
-      {!held.length ? <p className="p-3 text-sm text-gray-500">No held orders on this register.</p> :
-        <ul className="max-h-[60dvh] divide-y divide-gray-200 overflow-y-auto border-t border-gray-200 dark:divide-gray-800 dark:border-gray-800">
-          {held.map(h => { const lines: any[] = h.data?.cart || [], n = lines.reduce((a, l) => a + (+l.qty || 0), 0);
-            return <li key={h.id} className="flex items-center gap-3 px-2 py-2.5">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-blue-50 font-semibold text-blue-600 dark:bg-blue-500/10 dark:text-blue-500">H{h.n}</span>
-              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-gray-900 dark:text-gray-50">{label(h)} · {n} {n === 1 ? "item" : "items"}</span>
-                <span className="block truncate text-xs text-gray-500">{lines.map(l => (+l.qty > 1 ? l.qty + "× " : "") + l.name).join(", ")}</span></span>
-              <span className="text-right"><span className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{cur(h.total)}</span><span className="block text-xs text-gray-500">{tm(h.at)}</span></span>
-              {sure === h.id ? <Button variant="destructive" onClick={() => { setSure(""); onDelete(h); }}>Delete</Button>
-                : <Button variant="secondary" aria-label={"Delete H" + h.n} className="p-2.5" onClick={() => setSure(h.id)}><Icon name="trash" className="size-4 text-red-600" /></Button>}
-              <Button onClick={() => onPick(h)}>Retrieve</Button>
-            </li>; })}</ul>}
-    </div>);
+    <Panel area={area} title={onHold ? "Hold order" : "Orders on hold"} onClose={onClose}
+      action={onHold ? <Main onClick={() => onHold(name.trim())}>Hold</Main> : null}>
+      <div className="flex h-full gap-6">
+        {onHold ? <div className="min-w-0 flex-1 space-y-4"><F l="Name this order"><FInput className="h-9" value={name} onChange={e => setName(e.target.value)} placeholder="Optional: table, name, phone…" /></F>
+          <div className="flex flex-wrap gap-2.5">{[...new Set([defName, "Counter", "Phone order", "Waiting", "Kitchen"].filter(Boolean) as string[])].map(q => <Chip key={q} on={name === q} onClick={() => setName(name === q ? "" : q)}>{q}</Chip>)}</div></div> : null}
+        <div className={onHold ? "w-[440px] shrink-0" : "min-w-0 flex-1"}>{onHold ? <Label>On hold ({held.length})</Label> : null}
+          {!held.length ? <p className="text-gray-500">No orders on hold on this register.</p> : list}</div>
+      </div>
+    </Panel>);
 }
 
 // Order tags (Manage → Tags, type Order): picked on the register, saved on the order (settings "tags" on.order[orderId]).
 export const tagDoc = (S: Data) => (S.settings.find(x => x.id === "tags") || {}) as any;
-export const orderTags = (S: Data) => (tagDoc(S).list || []).filter((t: any) => t.type === "order" && !t.deleted) as { id: string; name: string }[];
-export function TagsPop({ S, init, onDone }: { S: Data; init: string[]; onDone: (ids: string[] | null) => void }) {
-  const l = orderTags(S), [sel, setSel] = useState(init), [q, setQ] = useState(""), shown = l.filter(t => !q.trim() || t.name.toLowerCase().includes(q.trim().toLowerCase()));
+export const orderTags = (S: Data) => (tagDoc(S).list || []).filter((t: any) => t.type === "order" && !t.deleted) as { id: string; name: string; color?: string; imageUrl?: string | null }[];
+export function TagsPop({ S, init, area, onDone }: { S: Data; init: string[]; area: { cartW: string }; onDone: (ids: string[] | null) => void }) {
+  const l = orderTags(S), [sel, setSel] = useState(init);
   return (
-    <div>
-      <Head t="Tags" />
-      {!l.length ? <p className="p-3 text-sm text-gray-500">No order tags yet. Add them in the back office under Manage → Tags.</p> : <>
-        {l.length > 8 ? <Input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Search tags" className="mb-2" /> : null}
-        <ul className="max-h-96 divide-y divide-gray-200 overflow-y-auto border-t border-gray-200 dark:divide-gray-800 dark:border-gray-800">{shown.map(t => { const on = sel.includes(t.id);
-          return <li key={t.id}><label className="flex min-h-14 cursor-pointer items-center gap-3 px-3 hover:bg-gray-50 dark:hover:bg-gray-900">
-            <Icon name="tag" className="size-4 text-gray-400" /><span className="flex-1 font-medium text-gray-900 dark:text-gray-50">{t.name}</span>
-            <Checkbox checked={on} onCheckedChange={() => setSel(v => (on ? v.filter(y => y !== t.id) : [...v, t.id]))} aria-label={t.name} /></label></li>; })}</ul></>}
-      <Button className="mt-3 h-12 w-full" onClick={() => onDone(sel)}>Done</Button>
-    </div>);
+    <Panel area={area} title="Tags" onClose={() => onDone(null)} action={<Main disabled={same(sel, init)} onClick={() => onDone(sel)}>Save</Main>}>
+      {!l.length ? <p className="text-gray-500">No order tags yet. Add them in the back office under Manage → Tags.</p> :
+        <div className="grid grid-cols-3 gap-3">{l.map(t => { const on = sel.includes(t.id);
+          return <Pick key={t.id} img={t.imageUrl} on={on} onClick={() => setSel(v => (on ? v.filter(y => y !== t.id) : [...v, t.id]))} title={<span className="flex items-center gap-2.5"><Icon name="tag" className="size-6 text-blue-600 dark:text-blue-500" />{t.name}</span>} />; })}</div>}
+    </Panel>);
 }
 
 // a reason picked from a list (Manage → Reasons), or written
@@ -139,6 +202,6 @@ export function ReasonAsk({ title, reasons, ok = "OK", onDone }: { title: string
       <RadioCardGroup value={r} onValueChange={setR} className="grid-cols-2">
         {[...reasons, "_other"].map(z => <RadioCardItem key={z} value={z} className="py-3 text-sm font-medium">{z === "_other" ? "Other…" : z}</RadioCardItem>)}
       </RadioCardGroup>
-      {r === "_other" ? <Input autoFocus value={other} onChange={e => setOther(e.target.value)} placeholder="Write the reason" aria-label="Reason" className="mt-3" /> : null}
+      {r === "_other" ? <div className="mt-3"><F l="Other reason" req><FInput className="h-9" autoFocus value={other} onChange={e => setOther(e.target.value)} /></F></div> : null}
     </Sheet>);
 }

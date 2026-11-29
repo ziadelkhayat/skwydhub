@@ -7,15 +7,14 @@ import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
 import { DateRangePicker } from "@/components/tremor/DatePicker";
 import { Input } from "@/components/tremor/Input";
-import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRoot, TableRow } from "@/components/tremor/Table";
-import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
+import { cx } from "@/components/tremor/utils";
 import { useEffect, useState, type ReactNode } from "react";
 import { fetchOrders, type Row } from "../lib/db";
 import { bizDate, money, type Ctx } from "../lib/pos";
 import { useStore } from "../lib/store";
-import { DriverPick } from "./Drivers";
+import { chName, srcName } from "@/lib/channel";
 import { Icon } from "./Icon";
-import { notify } from "./notify";
+import { Chip, Keyboard, Panel, TitleIcon, titleIcon } from "./Touch";
 
 export const TYPE: Record<string, string> = { dinein: "In Store", pickup: "Pickup", takeaway: "Pickup", delivery: "Delivery" };
 export const CH: Record<string, string> = { pos: "POS", callcenter: "Call Center", online: "API", web: "API", marketplace: "API" };
@@ -24,59 +23,86 @@ export const tm = (t: any) => t ? new Date(t).toLocaleTimeString("en-US", { hour
 type Tone = "default" | "neutral" | "success" | "error" | "warning";
 export const stOf = (o: Row): { label: string; tone: Tone } => o.editRequest?.status === "pending" ? { label: "Edit request", tone: "warning" } : o.status === "pending" ? { label: "Pending", tone: "warning" }
   : o.status === "active" ? (o.dispatchedAt ? { label: "Dispatched" + (o.driverName ? " · " + o.driverName : ""), tone: "default" } : { label: "Preparing", tone: "default" }) : o.status === "closed" ? { label: "Done", tone: "success" }
-  : o.status === "void" ? { label: "Void", tone: "error" } : o.status === "returned" || o.status === "refund" ? { label: "Returned", tone: "error" } : o.status === "declined" ? { label: "Declined", tone: "error" } : { label: o.status, tone: "neutral" };
+  : o.status === "void" ? { label: "Void", tone: "error" } : o.status === "returned" || o.status === "refund" ? { label: "Returned", tone: "error" } : o.status === "declined" ? { label: "Declined", tone: "error" } : o.status === "merged" ? { label: "Merged", tone: "neutral" } : { label: o.status, tone: "neutral" };
+// the order's own status (no delivery progress), for the Orders list
+const ordSt = (o: Row): { label: string; tone: Tone } => o.status === "active" && o.editRequest?.status !== "pending" ? { label: "Active", tone: "default" } : o.status === "draft" ? { label: "Draft", tone: "neutral" } : stOf(o);
 const today = (x: Ctx) => { const d = bizDate(x); return x.S.orders.filter(o => o.branchId === x.device.branchId && !o.deleted && (["pending", "active"].includes(o.status) || bizDate(x, o.createdAt) === d)); };
 
 // the header of a full screen: back, title, and the screen's own buttons
-export function Head({ title, onClose, children, back = "Register" }: { title: string; onClose: () => void; children?: ReactNode; back?: string }) {
-  return <header className="flex h-16 shrink-0 items-center gap-3 border-b border-gray-200 bg-white px-4 dark:border-gray-800 dark:bg-gray-950">
-    <Button variant="secondary" className="h-11 gap-1" onClick={onClose}><Icon name="back" className="size-4" />{back}</Button>
-    <h1 className="flex-1 truncate text-lg font-semibold text-gray-900 dark:text-gray-50">{title}</h1>{children}</header>;
+// the header of a full screen (touch size): a big back button, the title, and the screen's own buttons
+export function Head({ title, onClose, children, back = "", icon }: { title: string; onClose: () => void; children?: ReactNode; back?: string; icon?: string }) {
+  return <header className="flex h-[84px] shrink-0 items-center gap-3 bg-white px-4 shadow-[0_1px_2px_rgb(16_24_40/0.06),0_4px_12px_rgb(16_24_40/0.05)] dark:bg-gray-950 [&>button]:h-14 [&>button]:rounded-[14px] [&>button]:px-5 [&>button]:text-[17px]">
+    {back ? <Button variant="secondary" className="gap-1.5" onClick={onClose}><Icon name="back" className="size-5" />{back}</Button>
+      : <Button variant="secondary" aria-label="Close" className="w-14 !px-0" onClick={onClose}><Icon name="x" className="size-6" /></Button>}
+    <span className="ps-1"><TitleIcon name={titleIcon(title, icon)} /></span><h1 className="flex-1 truncate text-2xl font-semibold text-gray-900 dark:text-gray-50">{title}</h1>{children}</header>;
 }
-export const Full = ({ children }: { children: ReactNode }) => <div className="fixed inset-0 z-20 flex flex-col bg-gray-50 dark:bg-gray-950">{children}</div>;
+export const Full = ({ children }: { children: ReactNode }) => <div className="fixed inset-0 z-20 flex flex-col bg-gray-50 portal:bg-[var(--portal-canvas)] dark:bg-gray-950 dark:portal:bg-gray-950">{children}</div>;
+
+// Functions: a page of big tiles in groups
+export type FnItem = { icon: string; label: string; onClick: () => void; bad?: boolean };
+export function FnPage({ title, who, groups, onClose, area }: { title: string; who: [string, string][]; groups: { title: string; items: FnItem[] }[]; onClose: () => void; area: { cartW: string } }) {
+  // opens in the menu's place like Discount: the cart stays on the left
+  return <Panel area={area} title={title} action={<div className="flex shrink-0 gap-6 text-right">{who.map(([a, b], i) => <div key={i}><p className="text-[15px] font-semibold text-gray-900 dark:text-gray-50">{a}</p><p className="text-[13px] text-gray-500">{b}</p></div>)}</div>} onClose={onClose} className="space-y-6">{groups.map((g, i) => <section key={i}>
+      {g.title ? <h2 className="mb-3 ps-1 text-sm font-semibold uppercase tracking-wide text-gray-500">{g.title}</h2> : null}
+      <div className="grid grid-cols-3 gap-3">{g.items.map(it => <button key={it.label} type="button" onClick={it.onClick}
+        className="flex h-[120px] flex-col items-center justify-center gap-3 rounded-[18px] bg-gray-50 text-[17px] font-medium text-gray-900 ring-[1.5px] ring-inset ring-gray-200 active:bg-blue-50 dark:bg-gray-900 dark:text-gray-50 dark:ring-gray-800">
+        <span className={it.bad ? "flex size-14 items-center justify-center rounded-2xl bg-red-50 text-red-600 dark:bg-red-500/10" : "flex size-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400"}><Icon name={it.icon} className="size-7" /></span>
+        <span className={it.bad ? "text-red-600 dark:text-red-500" : ""}>{it.label}</span></button>)}</div></section>)}</Panel>;
+}
 
 const TYPE_IC: Record<string, string> = { dinein: "table", pickup: "bag", takeaway: "bag", delivery: "scooter" };
-const Ln = ({ ic, l, v, sub }: { ic: string; l: string; v: string; sub?: string }) => <div className="flex gap-2.5" aria-label={l}>
-  <Icon name={ic} className="mt-0.5 size-4 shrink-0 text-gray-400" /><div className="min-w-0"><p className="truncate text-sm text-gray-900 dark:text-gray-50">{v}</p>{sub ? <p className="truncate text-xs text-gray-500">{sub}</p> : null}</div></div>;
-function Tile({ o, onOpen, onDriver, onDispatch }: { o: Row; onOpen: () => void; onDriver?: () => void; onDispatch?: () => void }) {
-  const st = stOf(o), src = String(o.source || "").trim(), ch = CH[o.channel] || "POS", mod = o.updatedAt && o.updatedAt !== o.createdAt && tm(o.updatedAt) !== tm(o.createdAt) ? "Modified " + tm(o.updatedAt) : undefined;
+export const Ln = ({ ic, l, v, sub }: { ic: string; l: string; v: string; sub?: string }) => <div className="flex gap-2.5" aria-label={l}>
+  <Icon name={ic} className="mt-0.5 size-5 shrink-0 text-gray-400" /><div className="min-w-0"><p className="truncate text-[15px] text-gray-900 dark:text-gray-50">{v}</p>{sub ? <p className="truncate text-sm text-gray-500">{sub}</p> : null}</div></div>;
+// the delivery status, each in its own colour: Pending amber, Preparing violet, Dispatched sky blue, Delivered green
+const DCOL: Record<string, string> = { Pending: "bg-amber-50 text-amber-800 ring-amber-600/20 dark:bg-amber-400/10 dark:text-amber-400", Preparing: "bg-blue-50 text-blue-800 ring-blue-600/20 dark:bg-blue-400/10 dark:text-blue-400",
+  Dispatched: "bg-sky-50 text-sky-800 ring-sky-600/25 dark:bg-sky-400/10 dark:text-sky-400", Delivered: "bg-emerald-50 text-emerald-800 ring-emerald-600/20 dark:bg-emerald-400/10 dark:text-emerald-400" };
+const delSt = (o: Row) => o.status === "pending" || o.editRequest?.status === "pending" ? "Pending" : o.status === "active" ? (o.dispatchedAt ? "Dispatched" : "Preparing") : o.status === "closed" ? (o.type === "delivery" ? "Delivered" : "Done") : "";
+// badge: another status label (the call center's); foot: more lines at the end (the call center adds the brand and store)
+export function Tile({ o, onOpen, onDriver, onDispatch, badge, foot }: { o: Row; onOpen: () => void; onDriver?: () => void; onDispatch?: () => void; badge?: { label: string; tone: Tone }; foot?: ReactNode }) {
+  const st = badge || stOf(o), src = srcName(o), ch = chName(o), mod = o.updatedAt && o.updatedAt !== o.createdAt && tm(o.updatedAt) !== tm(o.createdAt) ? "Modified " + tm(o.updatedAt) : undefined;
   const who = ["pos", "callcenter"].includes(o.channel || "pos") && o.agent ? String(o.agent).replace(/\s*\(auto\)\s*$/i, "") : "";
-  return <Card className="space-y-2 p-3">
+  return <Card className="min-w-0 space-y-2.5 overflow-hidden break-words rounded-2xl p-4 ring-1 ring-gray-200 dark:ring-gray-800">
     <button type="button" onClick={onOpen} className="block w-full space-y-2 text-left" aria-label={"Order " + (o.ref || ordRef(o))}>
-      <div className="flex items-center gap-2"><span className="font-semibold text-gray-900 dark:text-gray-50">{o.ref || ordRef(o)}</span><Badge variant={st.tone}>{st.label}</Badge></div>
+      <div className="flex flex-col items-start gap-1"><span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{o.ref || ordRef(o)}<span className="ms-1 text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({o.status === "declined" || !o.no ? "-" : o.no})</span></span>{!badge && DCOL[delSt(o)] ? <span className={cx("inline-flex items-center rounded-md px-2 py-1 text-xs font-semibold ring-1 ring-inset", DCOL[delSt(o)])}>{delSt(o)}</span> : <Badge variant={st.tone}>{st.label}</Badge>}</div>
       <Ln ic={TYPE_IC[o.type] || "bag"} l="Order type" v={TYPE[o.type] || o.type} />
       <Ln ic="user" l="Customer" v={o.customerName || "Guest"} sub={o.phone || undefined} />
+      <Ln ic="clock" l="Created" v={tm(o.createdAt)} sub={mod} />
       <Ln ic="device" l="Sales channel" v={ch} sub={src && src.toLowerCase() !== ch.toLowerCase() ? src : undefined} />
       {who ? <Ln ic="headset" l="Created by" v={who} /> : null}
-      <Ln ic="clock" l="Created" v={tm(o.createdAt)} sub={mod} />
+      {o.driverName ? <Ln ic="driver" l="Driver" v={o.driverName} /> : null}
+      {foot}
     </button>
     {/* a delivery being prepared: pick its driver, then dispatch it */}
-    {onDriver ? <div className="flex gap-2 pt-1"><Button variant="secondary" className="flex-1 truncate" onClick={onDriver}>{o.driverName || "Assign Driver"}</Button><Button className="flex-1" onClick={onDispatch}>Dispatch</Button></div> : null}
+    {onDriver ? <div className="space-y-2 pt-1"><Button variant="secondary" className="h-14 w-full truncate rounded-[14px] text-[16px]" onClick={onDriver}>{o.driverName ? "Driver: " + o.driverName : "Assign Driver"}</Button><Button className="h-14 w-full rounded-[14px] text-[16px]" onClick={onDispatch}>Dispatch</Button></div> : null}
   </Card>;
 }
 
-export function PDBoard({ x, onOpen, onClose, onNew, onDrivers }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void; onNew?: () => void; onDrivers?: () => void }) {
-  const { write } = useStore(), [pick, setPick] = useState<Row | null>(null);
-  const dispatch = (o: Row) => { const now = new Date().toISOString(); write("orders", o.id, { dispatchedAt: now, updatedAt: now }); notify("Order " + ordRef(o) + " dispatched" + (o.driverName ? " with " + o.driverName : ""), "success"); };
+export function PDBoard({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void; onNew?: () => void; area?: { cartW: string } }) {   // area: in the menu's place (the cart stays on the left), like Orders
+  const { S } = useStore(), x: Ctx = { ...x0, S };
   const l = today(x).filter(o => ["pickup", "takeaway", "delivery"].includes(o.type)).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  // the call center board's columns, without Drafts: Pending, Active (being prepared or on the way), Done, Declined
   const COLS: [string, string, (o: Row) => boolean][] = [["pending", "Pending", o => o.status === "pending" || o.editRequest?.status === "pending"],
-    ["active", "Active", o => o.status === "active" && o.editRequest?.status !== "pending"], ["declined", "Declined", o => o.status === "declined"], ["closed", "Done", o => o.status === "closed"]];
-  return <Full><Head title="Pickup & Delivery" onClose={onClose}>
-    {onDrivers ? <Button variant="secondary" className="h-11" onClick={onDrivers}>Drivers</Button> : null}{onNew ? <Button className="h-11 gap-1" onClick={onNew}><Icon name="plus" className="size-4" />New Order</Button> : null}</Head>
-    <div className="grid flex-1 grid-cols-4 gap-3 overflow-hidden p-3">
-      {COLS.map(([k, t, f]) => { const col = l.filter(f); return <section key={k} className="flex min-h-0 flex-col rounded-lg border border-gray-200 bg-gray-100 p-3 dark:border-gray-800 dark:bg-gray-900">
-        <div className="mb-3 flex items-center justify-between px-1"><h2 className="text-sm font-semibold text-gray-900 dark:text-gray-50">{t}</h2><Badge variant={col.length && k === "active" ? "default" : "neutral"}>{col.length}</Badge></div>
-        <div className="flex-1 space-y-3 overflow-y-auto">
-          {col.length ? col.map(o => { const d = o.type === "delivery" && o.status === "active" && !o.dispatchedAt;
-            return <Tile key={o.id} o={o} onOpen={() => onOpen(o)} onDriver={d ? () => setPick(o) : undefined} onDispatch={d ? () => dispatch(o) : undefined} />; })
+    ["active", "Active", o => o.status === "active" && o.editRequest?.status !== "pending"], ["closed", "Done", o => o.status === "closed"], ["declined", "Declined", o => o.status === "declined"]];
+  const cols = <div className="grid min-h-0 flex-1 grid-cols-4 gap-4 overflow-hidden p-4">
+      {COLS.map(([k, t, f]) => { const col = l.filter(f); return <section key={k} className="flex min-h-0 flex-col">   {/* no grey column box: the order tiles sit straight under the heading */}
+        <div className="mb-3 flex items-center justify-between px-1"><h2 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{t}</h2><Badge variant={col.length && k === "active" ? "default" : "neutral"}>{col.length}</Badge></div>
+        <div className="flex-1 space-y-3 overflow-y-auto overflow-x-hidden">
+          {col.length ? col.map(o => <Tile key={o.id} o={o} onOpen={() => onOpen(o)} />)
             : <p className="py-6 text-center text-xs text-gray-500">You don't have {t.toLowerCase()} orders</p>}
         </div></section>; })}
-    </div>{pick ? <DriverPick x={x} o={x.S.orders.find(z => z.id === pick.id) || pick} onDone={m => { setPick(null); if (m) notify(m); }} /> : null}</Full>;
+    </div>;
+  // on the register: a window in the menu's place, framed like Tables and the other windows
+  return area ? <Panel area={area} onClose={onClose} title="Pickup & Delivery" className="flex flex-col overflow-hidden p-0">{cols}</Panel>
+    : <Full><Head title="Pickup & Delivery" onClose={onClose}></Head>{cols}</Full>;
 }
 
 const isoD = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const toD = (s: string) => new Date(s + "T12:00:00");
-export function OrdersList({ x, onOpen, onClose }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void }) {
+// area: opens in the menu's place on the register (the cart stays on the left), with a Back button
+// the table, and "(Merged)" when another table's order was merged into it
+const tblOf = (y: Row, l: Row[] = []) => { const p = [...new Set([...String(y.table || "").split("+"), ...l.filter(z => z.mergedInto === y.id).flatMap(z => String(z.table || "").split("+"))].map(s => s.trim()).filter(Boolean))]; return "Table " + (p.join("+") || y.table) + (p.length > 1 ? " (Merged)" : ""); };   // Table 1+2 (Merged)
+export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void; area?: { cartW: string } }) {
+  const { S: liveS } = useStore(), x: Ctx = { ...x0, S: liveS };
   const mineAll = x.S.orders.filter(o => o.branchId === x.device.branchId && !o.deleted), todayD = bizDate(x);
   // every order by default; the date range picker picks one business day or a from–to range. The tablet keeps the last week, older orders come from the server 200 at a time
   const { sb } = useStore();
@@ -91,36 +117,44 @@ export function OrdersList({ x, onOpen, onClose }: { x: Ctx; onOpen: (o: Row) =>
   const inRng = (o: Row) => { if (!rng) return true; const d = bizDate(x, o.createdAt); return (d >= rng.from && d <= rng.to) || (rng.to >= todayD && ["pending", "active"].includes(o.status)); };
   const all = pool.filter(inRng).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   // the same tabs as the back office Orders page
-  const API = ["online", "web", "marketplace", "api"], sched = (o: any) => !!o.scheduledAt && ["draft", "pending", "active"].includes(o.status);
-  const TABS: [string, string, (o: Row) => boolean][] = [["all", "All", () => true], ["today", "Today", o => bizDate(x, o.createdAt) === todayD], ["draft", "Draft", o => o.status === "draft"], ["pending", "Pending", o => o.status === "pending" || o.editRequest?.status === "pending"],
-    ["active", "Active", o => o.status === "active"], ["dispatched", "Dispatched", o => o.status === "active" && !!(o as any).dispatchedAt], ["ahead", "Ahead", sched], ["api", "API", o => API.includes(o.channel)]];
+  const sched = (o: any) => !!o.scheduledAt && ["draft", "pending", "active"].includes(o.status);
+  const TABS: [string, string, (o: Row) => boolean][] = [["all", "ALL", () => true], ["active", "ACTIVE", o => o.status === "active"], ["pending", "PENDING", o => o.status === "pending" || o.editRequest?.status === "pending"], ["ahead", "AHEAD", sched]];
   const [tab, setTab] = useState(() => mineAll.some(o => o.status === "pending" || o.editRequest?.status === "pending") ? "pending" : "all"), [q, setQ] = useState(""), s = q.trim().toLowerCase();
   const list = all.filter(TABS.find(t => t[0] === tab)![2]).filter(o => !s || [ordRef(o), o.ref, o.customerName, o.phone, o.table, o.invoiceNo].some(v => String(v || "").toLowerCase().includes(s)));
-  return <Full><Head title="Orders" onClose={onClose} />
-    <div className="flex min-h-0 flex-1 flex-col p-3"><Card className="flex min-h-0 flex-1 flex-col p-0">
-      <div className="flex items-center gap-3 p-4 pb-0">
-        <Input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Search reference, number, check, customer, table" aria-label="Search orders" className="flex-1 [&>input]:h-11" />
-        <DateRangePicker className="w-72" placeholder="All dates" toDate={new Date()} value={rng ? { from: toD(rng.from), to: toD(rng.to) } : undefined}
-          onChange={r => setRng(r?.from ? { from: isoD(r.from), to: isoD(r.to || r.from) } : null)} />
-        {rng ? <Button variant="ghost" onClick={() => setRng(null)}>All dates</Button> : null}
+  const [srch, setSrch] = useState(false);
+  const n = (k: string) => all.filter(TABS.find(z => z[0] === k)![2]).length;
+  const DOT: Record<string, string> = { default: "bg-blue-600", success: "bg-emerald-500", error: "bg-red-500", warning: "bg-amber-500", neutral: "bg-gray-400" };
+  const dates = <>
+      <DateRangePicker className="w-64 [&>button]:h-14 [&>button]:rounded-[14px] [&>button]:text-[16px]" placeholder="All dates" toDate={new Date()} value={rng ? { from: toD(rng.from), to: toD(rng.to) } : undefined}
+        onChange={r => setRng(r?.from ? { from: isoD(r.from), to: isoD(r.to || r.from) } : null)} />
+      {rng ? <Button variant="ghost" onClick={() => setRng(null)}>All dates</Button> : null}</>;
+  const body = <>
+    {/* the status buttons, or the search in their place */}
+    <div className="flex shrink-0 gap-2.5 px-4 pt-4">
+      {srch ? <><Input type="search" autoFocus inputMode="none" value={q} onChange={e => setQ(e.target.value)} placeholder="Search reference, number, check, customer, table" aria-label="Search orders" className="flex-1 [&>input]:h-[52px] [&>input]:text-[17px]" />
+        <Chip onClick={() => { setQ(""); setSrch(false); }}><Icon name="x" className="size-5" />Close</Chip></>
+      : <><Chip onClick={() => setSrch(true)} className="w-[52px] justify-center px-0"><span className="sr-only">Search orders</span><Icon name="search" className="size-6" /></Chip>
+        <div className="flex min-w-0 flex-1 gap-1.5">{TABS.map(([k, t]) => <Chip key={k} on={tab === k} n={n(k) || undefined} onClick={() => setTab(k)} className="h-[52px] min-w-0 flex-1 justify-center gap-1 px-1 text-[15px]">{t}</Chip>)}</div></>}
+    </div>
+    {srch ? <div className="shrink-0 px-4 pt-3"><Keyboard onKey={k => setQ(v => k === "\b" ? v.slice(0, -1) : k === "\n" ? v : v + k)} /></div> : null}
+    <div className="flex min-h-0 flex-1 gap-4 p-4">
+      {/* the orders as a table; a tap on a row opens the order in the cart */}
+      <div className="min-h-0 flex-1 overflow-auto rounded-2xl bg-white shadow-[0_1px_2px_rgb(16_24_40/0.05),0_4px_12px_rgb(16_24_40/0.05)] dark:bg-gray-900">
+        {list.length ? <table className="w-full table-fixed border-separate border-spacing-0 text-[15px]">{/* fixed column widths: nothing shifts while the orders load */}
+          <colgroup><col className="w-[18%]" /><col className="w-[21%]" /><col className="w-[18%]" /><col className="w-[25%]" /><col className="w-[18%]" /></colgroup>
+          <tbody>{list.map(y => { const st = ordSt(y), td = "border-b border-gray-100 px-4 py-3 align-top dark:border-gray-800", top = "block truncate font-semibold text-gray-900 dark:text-gray-50", sub = "block truncate text-[13px] text-gray-500";
+            return <tr key={y.id} onClick={() => onOpen(y)} aria-label={"Open order " + ordRef(y)} className="cursor-pointer active:bg-blue-50 dark:active:bg-blue-500/10">
+              <td className={td}><span className={top}>{y.ref || "—"}</span><span className={sub}>{"Check " + (y.invoiceNo ? String(y.invoiceNo).padStart(6, "0") : "-")}</span></td>
+              <td className={td}><span className={top}>{TYPE[y.type] || y.type}<span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300"> ({y.status === "declined" || !y.no ? "-" : y.no})</span></span><span className={sub}>{tm(y.createdAt)}</span></td>
+              <td className={td}><span className={top}>{chName(y)}</span><span className={sub}>{srcName(y) || "—"}</span></td>
+              <td className={td}><span className={top}>{y.customerName || (y.table ? tblOf(y, pool) : "—")}</span><span className={sub}>{y.phone || "—"}</span></td>
+              <td className={cx(td, "text-right")}><span className="inline-flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-50"><span className={cx("size-2.5 rounded-full", DOT[st.tone])} />{st.label}</span><span className="block text-[14px] font-medium tabular-nums text-gray-700 dark:text-gray-300">{money(x.S, y.total)}</span></td>
+            </tr>; })}</tbody></table>
+          : <p className="py-10 text-center text-gray-500">{loading ? "Loading orders…" : !all.length ? "No orders for these dates." : "No orders here."}</p>}
+        {more ? <div className="col-span-full flex justify-center p-2"><Button variant="secondary" className="h-14 rounded-[14px] px-6 text-[17px]" isLoading={loading} loadingText="Loading…" onClick={() => load(far.length)}>Load older orders</Button></div> : null}
       </div>
-      <Tabs value={tab} onValueChange={setTab} className="px-4 pt-4"><TabsList variant="solid" className="w-full">{TABS.map(([k, t]) => { const n = all.filter(TABS.find(z => z[0] === k)![2]).length;
-        return <TabsTrigger key={k} value={k} className="flex-1 gap-1.5">{t}{n ? <span className="text-xs text-gray-500">{n}</span> : null}</TabsTrigger>; })}</TabsList></Tabs>
-      <TableRoot className="mt-3 min-h-0 flex-1 overflow-y-auto">
-        <Table>
-          <TableHead><TableRow>{["Reference", "Order", "Check", "Type", "Customer / Table", "Items", "Opened", "Status"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}<TableHeaderCell className="text-right">Total</TableHeaderCell></TableRow></TableHead>
-          <TableBody>{list.length ? list.map(y => { const st = stOf(y);
-            return <TableRow key={y.id} className="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900" onClick={() => onOpen(y)} aria-label={"Open order " + ordRef(y)}>
-              <TableCell>{y.ref || "—"}</TableCell><TableCell className="font-semibold text-gray-900 dark:text-gray-50">{ordRef(y)}</TableCell><TableCell>{y.invoiceNo || "—"}</TableCell>
-              <TableCell><p className="text-gray-900 dark:text-gray-50">{TYPE[y.type] || y.type}</p><p className="text-xs">{CH[y.channel] || "POS"}</p></TableCell>
-              <TableCell className="max-w-56"><p className="truncate text-gray-900 dark:text-gray-50">{y.customerName || (y.table ? "Table " + y.table : "Walk-in")}</p>
-                {y.phone || (y.type === "delivery" && y.driverName) ? <p className="truncate text-xs">{[y.phone, y.type === "delivery" && y.driverName ? "Driver: " + y.driverName : ""].filter(Boolean).join(" · ")}</p> : null}</TableCell>
-              <TableCell>{(y.items || []).filter((i: any) => !i.voided).reduce((a: number, i: any) => a + (+i.qty || 0), 0)}</TableCell>
-              <TableCell>{tm(y.createdAt)}</TableCell><TableCell><Badge variant={st.tone}>{st.label}</Badge></TableCell>
-              <TableCell className="text-right font-semibold text-gray-900 dark:text-gray-50">{money(x.S, y.total)}</TableCell></TableRow>; })
-            : <TableRow><TableCell colSpan={9} className="py-10 text-center">{loading ? "Loading orders…" : !all.length ? "No orders for these dates." : "No orders here."}</TableCell></TableRow>}</TableBody>
-        </Table>
-        {more ? <div className="flex justify-center p-4"><Button variant="secondary" isLoading={loading} loadingText="Loading…" onClick={() => load(far.length)}>Load older orders</Button></div> : null}
-      </TableRoot>
-    </Card></div></Full>;
+    </div></>;
+  // on the register: a window in the menu's place, framed like Tables and the other windows
+  return area ? <Panel area={area} onClose={onClose} title="Orders" action={<div className="flex shrink-0 items-center gap-2 [&>button]:h-14 [&>button]:rounded-[14px]">{dates}</div>} className="flex flex-col overflow-hidden p-0">{body}</Panel>
+    : <Full><Head title="Orders" back="" onClose={onClose}>{dates}</Head>{body}</Full>;
 }

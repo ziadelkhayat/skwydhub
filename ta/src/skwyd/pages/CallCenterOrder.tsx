@@ -1,9 +1,6 @@
 import { askYes } from "../ui/confirm";
-import { Label } from "@/components/tremor/Label";
 import { Card } from "@/components/tremor/Card";
-import { SegTabs } from "../ui/SegTabs";
 import { ChoiceButton } from "../ui/Choice";
-import { Checkbox } from "@/components/ui/checkbox";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Call Center order screen: customer (phone lookup, name, saved addresses), order type, source, brand and store, the call center menu
 // with its prices, modifiers (the shared modifier picker modpick.js, same as the portal and POS), cart, discount, charges, notes and totals
@@ -11,23 +8,26 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // Orders the store already accepted are changed through the current portal (the store approves every change there).
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Input as TInput } from "@/components/tremor/Input";
-import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeftIcon, ChevronLeftIcon, MinusIcon, PlusIcon, TrashBinIcon } from "@/icons";
+import { chName, srcName } from "@/lib/channel";
 import { useAuth } from "@/lib/auth";
 import { newId, put, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { coSet, money } from "@/lib/util";
 import { cn } from "@/utils";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
+import { Icon as PIcon } from "@/pos/ui/Icon";
+import { Main, Panel } from "@/pos/ui/Touch";
+import { Stepper } from "@/pos/ui/Pickers";
+import { ChargesWin, DiscWin, NotesPop, TagsPop } from "@/pos/ui/Pops";
+import { HistoryGrid, histOf, PhoneField, splitPhone } from "@/pos/ui/Customer";
 import { useNavigate, useSearchParams } from "react-router";
 import { live, useS } from "../crud/CrudPage";
 import { F, SEL } from "../ui/kit";
 import { toast } from "../ui/toast";
-import { pickMods, pickVariant } from "../ui/ModPick";
-import { PickDialog } from "../ui/PickDialog";
+import { pickModsPos as pickMods, pickVariantPos as pickVariant } from "../ui/ModPickPos";   // the POS item windows
 import { who } from "./em";
 
 const CCS = ["+961", "+971", "+966", "+974", "+965", "+973", "+968", "+962", "+20", "+90", "+33", "+44", "+1"];
@@ -67,15 +67,27 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const o1 = o || h0;
   const [discType, setDiscType] = useState(o1?.discountType === "amt" ? "amt" : "pct"), [disc, setDisc] = useState<number>(o1 ? (o1.discountType === "amt" ? +o1.discount || 0 : +o1.discountPct || 0) : 0);
   const [chg, setChg] = useState<Set<string> | null>(o1 ? new Set((o1.charges || []).map((c: any) => c.id)) : null), [open, setOpen] = useState<Record<string, number>>(() => Object.fromEntries((o1?.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount || 0])));
-  const [notes, setNotes] = useState(o?.notes || h0?.notes || ""), [rnotes, setRNotes] = useState(o?.receiptNotes || h0?.receiptNotes || ""), [cust, setCust] = useState<any>(null), [past, setPast] = useState<any[]>([]), [addrIx, setAddrIx] = useState<number | null>(null);
-  const [err, setErr] = useState(""), [busy, setBusy] = useState(false), [dlg, setDlg] = useState<"" | "disc" | "chg" | "notes" | "reason" | "tags" | "void">(""), [tags, setTags] = useState<string[] | null>(h0?.tags || null), sig0r = useRef<string | null>(null), [line, setLine] = useState<number | null>(null);
+  const [notes, setNotes] = useState(o?.notes || h0?.notes || ""), [rnotes, setRNotes] = useState(o?.receiptNotes || h0?.receiptNotes || ""), [cust, setCust] = useState<any>(null), [past, setPast] = useState<any[]>([]), [addrIx, setAddrIx] = useState<number | null>(null), [addrOpen, setAddrOpen] = useState(false), [prevO, setPrevO] = useState<any>(null), [hist, setHist] = useState(false), [loy, setLoy] = useState<any>(null);   // prevO: a past order shown in the cart (as on the POS): Reorder or clear
+  const [sureClear, setSureClear] = useState(false);   // the bin clears the cart on the second tap
+  const [err, setErr] = useState(""), [busy, setBusy] = useState(false), [dlg, setDlg] = useState<"" | "cust" | "disc" | "chg" | "notes" | "reason" | "tags" | "void">(!order && !init ? "cust" : ""), [tags, setTags] = useState<string[] | null>(h0?.tags || null), sig0r = useRef<string | null>(null), [line, setLine] = useState<number | null>(null), [typeOpen, setTypeOpen] = useState(false);
   const phone = num.trim() ? (num.trim().startsWith("+") ? num.replace(/[^0-9+]/g, "") : cc + num.replace(/\D/g, "").replace(/^0+/, "")) : "";
+  // Customer Details: the cart shows the customer and source only once Save is pressed; X puts back what was there before the window opened
+  const [custShown, setShown] = useState(() => ({ name: name.trim(), phone, source }));
+  const snap = useRef<any>(null);
+  useEffect(() => { if (dlg === "cust") snap.current = { cc, num, name, source, brand, branch, addr, addrIx }; else setShown({ name: name.trim(), phone, source }); }, [dlg]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (dlg !== "cust") setShown({ name: name.trim(), phone, source }); }, [name, phone, source]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const custCancel = () => { const x = snap.current; if (x && !locked) { setCc(x.cc); setNum(x.num); setName(x.name); setSource(x.source); setBrand(x.brand); setBranch(x.branch); setAddr(x.addr); setAddrIx(x.addrIx); } setDlg(""); };
   // the customer: looked up by phone (the same number written with or without the country code or a leading 0)
+  // the number cleared: the name goes with it (only when there was a number before, so a name typed first stays)
+  const hadNum = useRef(phone.length >= 6);
+  useEffect(() => { const has = phone.length >= 6; if (hadNum.current && !has && !locked) setName(""); hadNum.current = has; }, [phone]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (phone.length < 6) { setCust(null); setPast([]); return; } let off = false;
     const t = setTimeout(async () => { const m = CCS.slice().sort((a, b) => b.length - a.length).find(c => phone.startsWith(c)), n = m ? phone.slice(m.length) : "", vars = [...new Set([phone, ...(m ? [n, "0" + n, m + " " + n] : [])])];
-      const { data } = await sb.from("customers").select("id,name,phone,addresses,blacklisted,notes,tags,created_at").in("phone", vars).limit(1); if (off) return; const c = data?.[0] || null; setCust(c);
-      if (!c) { setPast([]); return; } if (!locked && !name.trim() && c.name) setName(c.name);
-      const { data: p } = await sb.from("orders").select("id,ref,no,status,total,items,type,source,brand_id,branch_id,address,notes,receipt_notes,created_at").eq("customer_id", c.id).order("created_at", { ascending: false }).limit(100); if (!off) setPast(p || []); }, 300);
+      const { data } = await sb.from("customers").select("id,name,phone,addresses,blacklisted,notes,tags,created_at").in("phone", vars).limit(1); if (off) return; const c = data?.[0] || null; setCust(c); setLoy(null);
+      if (!c) { setPast([]); return; }
+      if (!locked && c.name) setName(c.name);   // a saved customer: their saved name replaces what was typed
+      sb.rpc("skwyd_loyalty_info", { p_customer: c.id }).then(({ data: l }: any) => { if (!off) setLoy(l || null); });   // loyalty status and points
+      const { data: p } = await sb.from("orders").select("id,ref,no,invoice_no,channel,status,total,items,type,source,brand_id,branch_id,address,notes,receipt_notes,created_at").eq("customer_id", c.id).order("created_at", { ascending: false }).limit(100); if (!off) setPast(p || []); }, 300);
     return () => { off = true; clearTimeout(t); }; }, [phone]); // eslint-disable-line react-hooks/exhaustive-deps
   const S0 = s;
   const derived = useMemo(() => { if (!S0) return null; const s = S0;
@@ -142,7 +154,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
     const it = cart[ix], p = s!.products.find(x => x.id === it.productId), ms = p && modSetup(p); if (!p || !ms) return setLine(ix);
     const M = await loadMods(), r = await pickMods({ name: it.name, basePrice: D.price(p), links: ms.links, groups: ms.groups, options: ms.opts, money, edit: { initial: it.options || [], note: it.note || "", qty: +it.qty || 1, disc: it.discPct ? { kind: "pct", v: String(+it.discPct) } : +it.disc ? { kind: "amt", v: String(+it.disc) } : undefined } });
     if (!r) return;
-    setCart(c => c.map((x, j) => { if (j !== ix) return x; const y: any = { ...x, price: r.unitPrice, options: r.options, mods: M.label(r.mods, r.note || ""), note: r.note || "" };
+    setCart(c => c.map((x, j) => { if (j !== ix) return x; const y: any = { ...x, price: r.unitPrice, options: r.options, mods: M.label(r.mods, r.note || ""), note: r.note || "", ...(r.qty ? { qty: r.qty } : {}) };
       if (!y.options.length) delete y.options; if (!y.note) delete y.note; if (!y.mods) delete y.mods; delete y.disc; delete y.discPct;
       const d = r.disc!; if (d.v > 0) { if (d.kind === "pct") y.discPct = Math.min(100, d.v); else y.disc = +Math.min(d.v, y.price * (+y.qty || 1)).toFixed(2); }
       return reDisc(y); }));
@@ -151,16 +163,16 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
     try {
       const M0 = await loadMods(), M = { ...M0, pick: pickMods, variant: pickVariant }; const kids = (p.variants || []).map((v: any) => ({ name: v.name, p: D.prods.find(x => x.id === v.productId) })).filter((x: any) => x.p);
       if (kids.length && M.variant) { const vs = s!.variant_sets.find(x => x.id === p.variantSetId && live(x)); const v = await M.variant({ name: p.name, setName: vs?.name || (p.variants || []).find((x: any) => x.group)?.group || "Variant", variants: kids.map((k: any) => ({ name: k.name, price: D.price(k.p), id: k.p.id })), money }); if (!v) return; return addProduct(kids.find((k: any) => k.p.id === v.id).p); }
-      let price = D.price(p), options: any[] = [], mods = "", note = "";
+      let price = D.price(p), options: any[] = [], mods = "", note = "", qty = 1;
       const ms = modSetup(p);
       if (ms) {
         const { links, groups, opts } = ms;
         const r = await M.pick({ name: p.name, basePrice: price, links, groups, options: opts, money, askNote: true }); if (!r) return;
-        options = r.options; mods = r.mods; price = r.unitPrice; note = r.note || "";
+        options = r.options; mods = r.mods; price = r.unitPrice; note = r.note || ""; qty = Math.max(1, +(r as any).qty || 1);
       }
       setCart(c => { const k = M.key(p.id, options), ex = !note && c.find(i => !i.note && !(+i.disc > 0) && M.key(i.productId, i.options) === k);
-        if (ex) return c.map(i => i === ex ? { ...i, qty: +i.qty + 1 } : i);
-        return [...c, { productId: p.id, name: p.name, price, qty: 1, ...(options.length ? { options } : {}), ...(note ? { note } : {}), ...(options.length || note ? { mods: M.label(mods, note) } : {}) }]; });
+        if (ex) return c.map(i => i === ex ? { ...i, qty: +i.qty + qty } : i);
+        return [...c, { productId: p.id, name: p.name, price, qty, ...(options.length ? { options } : {}), ...(note ? { note } : {}), ...(options.length || note ? { mods: M.label(mods, note) } : {}) }]; });
     } catch (e: any) { toast(e.message || "Couldn't add the item.", "error"); }
   }
   async function save(status: string, extra?: any) {
@@ -224,123 +236,197 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   }
   const cats = D.cats.filter(c => D.prods.some(p => D.inCat(c, p)));
   const shown = D.prods.filter(p => !D.isKid(p) && (q.trim() ? p.name.toLowerCase().includes(q.trim().toLowerCase()) : !cat || D.inCat(D.cats.find(c => c.id === cat)!, p)));
-  const ok = past.filter(x => ["pending", "active", "closed"].includes(x.status)), spent = ok.reduce((a, x) => a + (+x.total || 0), 0);
   const reasons = (() => { const a: any = s.settings.find(x => x.id === "app") || {}; return a.cancelReasons == null ? ["Customer cancelled", "Duplicate order", "Wrong order details"] : String(a.cancelReasons).split("\n").map((x: string) => x.trim()).filter(Boolean); })();
+  // Save in Customer Details stays greyed until every required field is filled (and the delivery address for a delivery)
+  const custOk = locked || (phone.replace(/\D/g, "").length >= 6 && !!name.trim() && !!source && (!D.brands.length || !!brand) && !!branch && (type !== "delivery" || !delMiss.length));
+  const typeLocked = ro || (!!o && !["callcenter", "pos"].includes(o.channel));
+  const stLabel = o ? (({ review: "Waiting for call center", draft: "Draft", pending: "Sent to store", active: "Preparing", closed: "Done", declined: "Declined", void: "Void", returned: "Returned", merged: "Merged" } as any)[o.status] || o.status) : "";
   return (
     <>
-      {/* cart on the left, the menu in the middle, the customer on the right */}
-      <div className="grid grid-cols-1 gap-3 lg:h-[calc(100dvh-2rem)] lg:min-h-[560px] lg:grid-cols-[360px_1fr_320px]">
-            {/* customer and order details */}
-            <section className="custom-scrollbar space-y-3 lg:order-3 lg:overflow-y-auto">
-              {/* the order: type, source, brand and store */}
+      {/* laid out like the POS register: the cart on the left, the menu on the right; windows open over the menu */}
+      <div className="fixed inset-0 z-10 flex bg-gray-50 dark:bg-gray-950">
+        <aside className="flex h-full flex-col bg-white shadow-[4px_0_18px_rgb(16_24_40/0.06)] dark:bg-gray-950" style={{ width: CC_AREA.cartW }}>
+          {/* a fixed height: the cart doesn't move when the order's details show or go */}
+          <div className="flex h-[58px] shrink-0 items-start gap-2 overflow-hidden px-4 pt-3.5 text-[16px]">
+            <button type="button" aria-label="Back to Call Center" onClick={onClose} className="-ms-1 -mt-1 flex size-9 shrink-0 items-center justify-center rounded-xl text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"><PIcon name="back" className="size-5" /></button>
+            <PIcon name={(prevO ? prevO.type : type) === "delivery" ? "scooter" : "bag"} className="mt-0.5 size-6 shrink-0 text-blue-600 dark:text-blue-500" />
+            <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-hidden">
+              {/* the order type: Pickup or Delivery */}
+              {prevO ? <><span className="text-[19px] font-semibold text-gray-900 dark:text-gray-50">{prevO.type === "delivery" ? "Delivery" : prevO.type === "dinein" ? "In Store" : "Pickup"}</span><span className="rounded-md bg-gray-100 px-1.5 py-0.5 text-[12px] font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">Past order</span></>
+                : typeLocked ? <span className="text-[19px] font-semibold text-gray-900 dark:text-gray-50">{type === "delivery" ? "Delivery" : "Pickup"}</span>
+                : <Popover open={typeOpen} onOpenChange={setTypeOpen}>
+                  <PopoverTrigger asChild><button type="button" className="-my-2 flex h-11 items-center gap-1.5 rounded-xl px-2 text-[19px] font-semibold text-gray-900 hover:bg-gray-100 dark:text-gray-50 dark:hover:bg-gray-800">{type === "delivery" ? "Delivery" : "Pickup"}<PIcon name="down" className="size-5 text-gray-500" /></button></PopoverTrigger>
+                  <PopoverContent align="start" sideOffset={6} className="w-56 space-y-1 p-2">{([["pickup", "Pickup", "bag"], ["delivery", "Delivery", "scooter"]] as const).map(([k, t, ic]) => <button key={k} type="button" onClick={() => { setTypeOpen(false); setType(k); }}
+                    className={cn("flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[17px] font-medium", k === type ? "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400" : "text-gray-900 hover:bg-gray-100 dark:text-gray-50 dark:hover:bg-gray-800")}>
+                    <PIcon name={ic} className="size-5" />{t}</button>)}</PopoverContent></Popover>}
+              {o && !prevO ? <Badge size="sm" variant="light" color={o.status === "pending" || o.status === "review" ? "warning" : o.status === "draft" ? "light" : ["declined", "void", "returned"].includes(o.status) ? "error" : "primary"}>{stLabel}</Badge> : null}
+            </div>
+            {/* as on the POS: the sales channel with the order source, then the reference (number) with the check; a past order shown in the cart shows its own */}
+            {(() => { const so = prevO || o || { channel: "callcenter", source: custShown.source }; return <div className="text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{chName(so)}</p><p className="text-[13px] text-gray-500">{srcName(so) || "-"}</p></div>; })()}
+            {prevO ? <div className="text-right"><p className="whitespace-nowrap font-semibold text-gray-900 dark:text-gray-50">{prevO.ref || "—"} <span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({prevO.status === "declined" || !prevO.no ? "-" : prevO.no})</span></p>
+              <p className="text-[13px] text-gray-500">Check {prevO.invoice_no ? String(prevO.invoice_no).padStart(6, "0") : "-"}</p></div>
+              : o ? <div className="text-right"><p className="whitespace-nowrap font-semibold text-gray-900 dark:text-gray-50">{o.ref || "—"} <span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({o.status === "declined" || !o.no ? "-" : o.no})</span></p>
+              <p className="text-[13px] text-gray-500">Check {o.invoiceNo ? String(o.invoiceNo).padStart(6, "0") : "-"}</p></div>
+              : <div aria-hidden="true" className="invisible text-right"><p className="font-semibold">000000 (0)</p><p className="text-[13px]">Check 000000</p></div>}
+          </div>
+          {/* the customer: their name and phone; a tap opens their details (phone, name, source, brand and store, address, history) */}
+          <div className="flex h-[76px] shrink-0 items-center border-b border-gray-200 px-4 dark:border-gray-800">
+            <button type="button" onClick={() => setDlg("cust")} className="flex h-14 w-full items-center gap-3 rounded-2xl bg-blue-50 px-4 text-left hover:bg-blue-100 dark:bg-blue-500/10">
+              <PIcon name="user" className="size-6 shrink-0 text-gray-600 dark:text-gray-400" />
+              {custShown.name || custShown.phone ? <span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-semibold text-blue-700 dark:text-blue-400">{custShown.name || custShown.phone}</span>{custShown.name && custShown.phone ? <span className="block truncate text-[13px] text-gray-500">{custShown.phone}</span> : null}</span>
+                : <span className="text-[17px] text-gray-600 dark:text-gray-400">Add customer</span>}
+            </button>
+          </div>
+          {/* the cart: tap an item for its options, note and discount; − and + change the quantity */}
+          <div className="min-h-0 flex-1 overflow-y-auto">{prevO ? <>
+            {(prevO.items || []).map((i: any, ix: number) => <div key={ix} className="flex min-h-[64px] items-center gap-3 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900">
+              <span className="w-8 shrink-0 text-[16px] font-semibold text-blue-700 dark:text-blue-400">{+i.qty || 1}×</span>
+              <span className="min-w-0 flex-1"><span className="line-clamp-2 text-[16px] font-medium text-gray-900 dark:text-gray-50">{i.name}</span>
+                {(i.options || []).length ? <span className="block truncate text-[13px] text-gray-500">{(i.options as any[]).map((x: any) => x.name).join(", ")}</span> : i.mods ? <span className="block truncate text-[13px] text-gray-500">{i.mods}</span> : null}
+                {i.note ? <span className="block truncate text-[13px] italic text-gray-500">{i.note}</span> : null}</span>
+              <span className="w-20 shrink-0 text-right text-[16px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(lineNet(i))}</span>
+            </div>)}</> : !cart.length ? null : cart.map((i, ix) => (
+            <div key={ix} className="flex min-h-[64px] items-center gap-3 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900">
+              <button type="button" disabled={ro} onClick={() => editLine(ix)} className="-my-2.5 -ms-4 flex min-w-0 flex-1 flex-col justify-center self-stretch py-2.5 ps-4 text-start hover:bg-gray-50 dark:hover:bg-white/5">
+                <span className="line-clamp-2 text-[16px] font-medium text-gray-900 dark:text-gray-50">{i.name}</span>
+                {(i.options || []).length ? <span className="block truncate text-[13px] text-gray-500">{(i.options as any[]).map((x: any) => x.name).join(", ")}</span> : i.mods && !i.note ? <span className="block truncate text-[13px] text-gray-500">{i.mods}</span> : null}
+                {+i.disc > 0 ? <span className="block text-[13px] text-emerald-600">Discount {i.discPct ? `${+i.discPct}%` : ""} −{money(+i.disc)}</span> : null}
+                {i.note ? <span className="block truncate text-[13px] italic text-gray-500">{i.note}</span> : null}
+              </button>
+              {!ro ? <div className="flex shrink-0 items-center gap-1.5">
+                <button type="button" aria-label={+i.qty <= 1 ? "Remove " + i.name : "Less"} onClick={() => setCart(c => +i.qty <= 1 ? c.filter((_, j) => j !== ix) : c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty - 1 }) : x))}
+                  className={cn("flex size-10 items-center justify-center rounded-xl", +i.qty <= 1 ? "bg-red-50 text-red-600 dark:bg-red-500/10" : "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400")}><PIcon name={+i.qty <= 1 ? "trash" : "minus"} className="size-5" /></button>
+                <span className="w-7 text-center text-[17px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{i.qty}</span>
+                <button type="button" aria-label="More" onClick={() => setCart(c => c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty + 1 }) : x))} className="flex size-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400"><PIcon name="plus" className="size-5" /></button>
+              </div> : <span className="text-[15px] font-semibold text-gray-500">{i.qty}</span>}
+              <span className="w-20 shrink-0 text-right text-[16px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(lineNet(i))}</span>
+            </div>))}</div>
+          <div className="space-y-1 border-t border-gray-200 px-4 pt-3 pb-4 text-[15px] dark:border-gray-800">
+            {prevO ? <div className="flex justify-between text-[17px] font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span className="tabular-nums">{money(+prevO.total || 0)}</span></div> : <div className="flex justify-between text-gray-500"><span>Subtotal</span><span>{money(calc.gross)}</span></div>}
+            {!prevO && calc.disc > 0 && <div className="flex justify-between text-gray-500"><span>Discount {discType === "pct" ? `${disc}%` : money(disc)}</span><span>−{money(calc.disc)}</span></div>}
+            {!prevO && calc.charges.map(c => <div key={c.id} className="flex justify-between text-gray-500"><span>{c.name}</span><span>{money(c.amount)}</span></div>)}
+            {!prevO && <div className="flex justify-between text-gray-500"><span>Tax</span><span>{money(calc.tax)}</span></div>}
+            {!prevO && calc.rounding !== 0 && <div className="flex justify-between text-gray-500"><span>Rounding</span><span>{money(calc.rounding)}</span></div>}
+            {err && <p className="pt-1 text-sm text-red-500">{err}</p>}
+            <div className="pt-2">
+                <div className="flex gap-2.5 [&>button]:h-[60px] [&>button]:rounded-2xl [&>button]:text-[16px]">
+                  {/* a past order in the cart: clear it, or reorder it */}
+                  {prevO && <><Button variant="secondary" aria-label="Clear cart" className="w-[60px] shrink-0 p-0 text-red-600 dark:text-red-500" onClick={() => setPrevO(null)}><PIcon name="trash" className="size-6" /></Button>
+                    {!o && <Button className="flex-1 justify-between px-5 text-lg" onClick={async () => { const r = prevO; setPrevO(null); setHist(false); setDlg(""); await reorderPast(r); }}><span>Reorder</span><span className="tabular-nums">{money(+prevO.total || 0)}</span></Button>}</>}
+                  {!prevO && (!o || o.status === "draft") && <>{cart.length ? <button type="button" aria-label={sureClear ? "Tap again to clear the cart" : "Clear cart"} onClick={() => { if (!sureClear) { setSureClear(true); setTimeout(() => setSureClear(false), 3000); return; } setCart([]); setSureClear(false); }}
+                      className={cn("flex h-[60px] shrink-0 items-center justify-center rounded-2xl text-red-600 dark:text-red-500", sureClear ? "w-28 bg-red-50 text-base font-semibold dark:bg-red-500/10" : "w-[60px] bg-blue-50 dark:bg-blue-500/10")}>{sureClear ? "Clear?" : <PIcon name="trash" className="size-6" />}</button> : null}
+                    <Button variant="outline" className="flex-1" disabled={busy} onClick={() => save("draft")}>Save Draft</Button>
+                    <Button className="flex-[2] justify-between px-5 text-lg" disabled={busy || !cart.length} onClick={() => save("pending")}><span>{busy ? "Sending…" : "Send To Store"}</span><span className="tabular-nums">{money(calc.total)}</span></Button></>}
+                  {!prevO && o?.status === "draft" && <Button variant="destructive" disabled={busy} onClick={async () => { try { const { error } = await sb.from("orders").delete().eq("id", o.id).eq("status", "draft"); if (error) throw error; toast("Draft cancelled"); onClose(); } catch { toast("Couldn't cancel the draft.", "error"); } }}>Cancel Draft</Button>}
+                  {!prevO && o?.status === "review" && <><Button variant="destructive" disabled={busy} onClick={() => setDlg("reason")}>Decline</Button><Button className="flex-1" disabled={busy} onClick={() => setStatus("pending")}>Accept</Button></>}
+                  {!prevO && o?.status === "active" && (erWait ? <p className="w-full text-sm text-amber-600">The last change is waiting for the store to approve it.</p>
+                    : <><Button className="flex-1" disabled={busy || !changed} onClick={() => save("keep" as any)}>{busy ? "Sending…" : "Send changes for approval"}</Button><Button variant="destructive" disabled={busy} onClick={() => setDlg("void")}>Void order</Button></>)}
+                  {!prevO && o?.status === "pending" && <><Button className="flex-1" disabled={busy || !changed} onClick={() => save("keep" as any)}>Edit & Send</Button><Button variant="destructive" disabled={busy} onClick={() => setDlg("reason")}>Cancel order</Button></>}
+                  {!prevO && o && ["closed", "declined", "void", "returned", "refund"].includes(o.status) && <Button className="flex-1" onClick={reorder}>Reorder</Button>}
+                </div>
+            </div>
+          </div>
+        </aside>
+        <main className="flex h-full min-w-0 flex-1 flex-col gap-3 px-4 pt-3 pb-4">
+          {/* the top buttons: square, 8 across, as on the POS */}
+          {!ro && <div className="grid grid-cols-8 gap-2.5">{([["disc", "Discount", "pct", disc > 0], ["chg", "Charges", "dollar", !!chg?.size], ["notes", "Notes", "note", !!(notes || rnotes)], ["tags", "Tags", "tag", !!tags?.length]] as const).map(([k, t, ic, on]) =>
+            <button key={k} type="button" onClick={() => setDlg(k)} className={cn("relative flex aspect-square w-full flex-col items-center justify-center gap-1.5 rounded-[16px] bg-blue-600 text-[15px] font-medium text-white shadow-[0_2px_4px_rgb(80_32_222/0.25),0_8px_18px_rgb(80_32_222/0.18)] hover:bg-blue-700", on && "ring-[3px] ring-blue-300")}>
+              <PIcon name={ic} className="size-7" />{t}</button>)}</div>}
+          <div className="flex min-h-0 flex-1 flex-col">
+              {!branch || (D.brands.length && !brand) ? <button type="button" onClick={() => setDlg("cust")} className="m-auto rounded-2xl bg-blue-50 px-6 py-4 text-center text-[16px] font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400">Choose the brand and the store to see the menu</button> : ro ? <p className="m-auto text-center text-sm text-gray-500">This order can't be changed here.</p> : <>
+              <div className="mb-2.5 flex gap-2.5"><TInput type="search" className="flex-1" inputClassName="!h-[52px] !rounded-[14px] !text-[17px] portal:border-transparent portal:shadow-[0_1px_2px_rgb(16_24_40/0.06),0_4px_12px_rgb(16_24_40/0.05)]" placeholder="Search items" aria-label="Search items" value={q} onChange={e => setQ(e.target.value)} />
+                {q ? <Button variant="secondary" className="h-[52px] gap-1.5 rounded-[14px] px-5 text-[17px]" onClick={() => setQ("")}><PIcon name="x" className="size-5" />Close</Button> : null}</div>
+              {/* categories as tiles; a category opens its items with Back (search shows matching items from every category) */}
+              {!q.trim() && !cat ? <TileGrid>{cats.map(c => { return (
+                <MenuTile key={c.id} img={c.imageUrl} name={c.name} sub="" muted bold onClick={() => setCat(c.id)} />); })}
+                {!cats.length && <p className="col-span-full py-10 text-center text-sm text-gray-500">No categories on this menu.</p>}</TileGrid> :
+              <TileGrid>{!q.trim() && cat && <button type="button" onClick={() => setCat("")} className="flex h-full min-h-0 snap-start flex-col items-center justify-center gap-1.5 rounded-[14px] bg-blue-50 text-[16px] font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400"><PIcon name="back" className="size-7" />Back</button>}
+                {shown.map(p => { const oos = (p.outOfStockBranchIds || []).includes(branch), inCart = cart.filter(i => i.productId === p.id || i.id === p.id).reduce((t, i) => t + (+i.qty || 0), 0);
+                  return <MenuTile key={p.id} img={p.imageUrl} name={p.name} n={inCart} disabled={oos} sub={oos ? "Out" : (p.variants || []).length ? "Choose" : money(D.price(p))} onClick={() => addProduct(p)} />; })}
+                {!shown.length && <p className="col-span-full py-10 text-center text-sm text-gray-500">No items here.</p>}</TileGrid>}
+            </>}
+          </div>
+        </main>
+      </div>
+      {dlg === "cust" && <Panel area={CC_AREA} cartOpen icon="user" title="Customer Details" onClose={custCancel} action={<Main disabled={!custOk} onClick={() => setDlg("")}>Save</Main>}>
+        <div className="grid grid-cols-2 gap-4">
+              {/* the customer's phone and name, then the order source, brand and store; the delivery address is under both boxes */}
               <Card className="space-y-3 p-4">
-              <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">Order</h3>
-              <div className="grid grid-cols-2 gap-2">{[["pickup", "Pickup"], ["delivery", "Delivery"]].map(([k, t]) => <ChoiceButton on={type === k} key={k} disabled={ro || (!!o && !["callcenter", "pos"].includes(o.channel))} onClick={() => setType(k)}
-                className="h-9">{t}</ChoiceButton>)}</div>
+              <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">Customer</h3>
+              {/* the POS phone field: the country code (with the country) in its own dropdown, the number beside it */}
+              <PhoneField value={num ? cc + num : ""} onChange={v => { const x = splitPhone(v); setCc(x.cc); setNum(x.n); }} disabled={locked} autoFocus={!o} />
+              <F l="Customer Name" req><Input className="h-9" disabled={locked} value={name} onChange={e => setName(e.target.value)} /></F>
               <F l="Order Source" req><SelectNative className={SEL} disabled={ro || (!!o && !["callcenter", "pos"].includes(o.channel))} value={source} onChange={e => setSource(e.target.value)}><option value="">Choose…</option>{D.sources.map(x => <option key={x}>{x}</option>)}</SelectNative></F>
               {D.brands.length > 0 && <F l="Brand" req><SelectNative className={SEL} disabled={locked} value={brand} onChange={e => { setBrand(e.target.value); setBranch(""); setCat(""); }}><option value="">Choose…</option>{D.brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>}
               <F l="Store" req><SelectNative className={SEL} disabled={locked} value={branch} onChange={e => { setBranch(e.target.value); setCat(""); }}><option value="">Choose…</option>{D.branches.map(b => <option key={b.id} value={b.id}>{b.name}{brOpenNow(b) ? "" : " · closed now"}</option>)}</SelectNative></F>
               </Card>
-              {/* the customer: phone, name, their history, the delivery address */}
+              {/* what we know about the customer: their card and past orders */}
               <Card className="space-y-3 p-4">
-              <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">Customer</h3>
-              <F l="Customer Phone" req><div className="flex gap-2"><SelectNative aria-label="Country code" className={cn(SEL, "w-24 shrink-0")} disabled={locked} value={cc} onChange={e => setCc(e.target.value)}>{CCS.map(x => <option key={x}>{x}</option>)}</SelectNative>
-                <Input className="h-9 flex-1" type="tel" inputMode="tel" disabled={locked} value={num} onChange={e => setNum(e.target.value)} autoFocus={!o} /></div></F>
-              {cust && <div className="space-y-1 text-xs">{cust.blacklisted && <p className="font-semibold text-red-500">⚠ Blacklisted customer.</p>}{(cust.tags || []).length > 0 && <div className="flex flex-wrap gap-1">{cust.tags.map((t: string) => <Badge key={t} variant="light" color="primary">{t}</Badge>)}</div>}{cust.notes && <p className="text-gray-500 italic">{cust.notes}</p>}</div>}
-              <F l="Customer Name" req><Input className="h-9" disabled={locked} value={name} onChange={e => setName(e.target.value)} /></F>
-              {cust && <div className="grid grid-cols-2 gap-2 rounded-md bg-gray-50 p-3 text-xs dark:bg-[#090E1A]">{[["Orders", String(ok.length)], ["Total spent", money(spent)], ["Avg. order", money(ok.length ? spent / ok.length : 0)], ["Last order", ok[0] ? new Date(ok[0].created_at).toLocaleDateString("en-GB").replace(/\//g, "-") : "—"]].map(([l, v]) =>
-                <div key={l}><span className="block text-gray-500">{l}</span><b className="text-gray-900 dark:text-gray-50">{v}</b></div>)}</div>}
-              {cust && ok.length > 0 && <div>
-                <b className="mb-1.5 block text-sm font-medium text-gray-900 dark:text-gray-50">Past orders</b>
-                <div className="divide-y divide-gray-100 rounded-md border border-gray-200 dark:divide-white/5 dark:border-gray-800">{ok.slice(0, 5).map(r => <div key={r.id} className="flex items-center gap-2 px-3 py-2 text-xs">
-                  <div className="min-w-0 flex-1"><div className="flex justify-between gap-2"><b className="text-gray-900 dark:text-gray-50">{r.ref || r.no || "—"}</b><b className="text-gray-900 dark:text-gray-50">{money(+r.total || 0)}</b></div>
-                    <span className="block text-gray-500">{new Date(r.created_at).toLocaleDateString("en-GB").replace(/\//g, "-")} · {r.type === "delivery" ? "Delivery" : r.type === "dinein" ? "In Store" : "Pickup"}</span>
-                    <span className="block truncate text-gray-400">{(r.items || []).map((i: any) => (i.qty > 1 ? i.qty + "× " : "") + i.name).join(", ")}</span></div>
-                  {!o && <Button type="button" onClick={() => reorderPast(r)} variant="secondary" size="xs" className="shrink-0">Reorder</Button>}
-                </div>)}</div></div>}
-              {type === "delivery" && <div className="space-y-3 rounded-md border border-gray-200 p-3 dark:border-gray-800">
-                <b className="block text-sm font-medium text-gray-900 dark:text-gray-50">Delivery Address</b>
-                {!!(cust?.addresses || []).length && !(locked && o?.address) && <F l="Saved addresses"><SelectNative className={SEL} value={addrIx ?? ""} onChange={e => { const i = e.target.value === "" ? null : +e.target.value; setAddrIx(i); setAddr(i == null ? addrSplit("") : addrSplit(cust.addresses[i].address)); }}>
-                  <option value="">New address…</option>{cust.addresses.map((a: any, i: number) => { const x = addrSplit(a.address); return <option key={i} value={i}>{(x.label || "Address " + (i + 1)) + (x.street ? " · " + x.street : "")}</option>; })}</SelectNative>
-                  {addrIx != null && !ro && <Button type="button" onClick={() => delAddr(addrIx)} variant="link" className="mt-1.5 gap-1 text-xs font-medium text-red-600 dark:text-red-500"><TrashBinIcon className="size-3.5" />Delete this saved address</Button>}</F>}
-                {([["label", "Address type (Home, Work…)"], ["street", "Area / street *"], ["building", "Building name / no. *"], ["floor", "Floor / Apartment no. *"], ["door", "Door details / Name on intercom"], ["extra", "Instructions"]] as const).map(([k, ph]) =>
-                  <Input key={k} className="h-10" disabled={ro || (locked && !!o?.address)} placeholder={ph} value={addr[k]} onChange={e => { setAddr({ ...addr, [k]: e.target.value }); setAddrIx(null); }} />)}
-                {D.zc && <p className="text-xs text-gray-500">Delivery charge: {D.zc.name} ({money(+D.zc.value || 0)})</p>}
-              </div>}
+              <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">Insights</h3>
+              {/* what we know about the customer, as on the POS: returning / blacklisted, their notes and tags, orders, spent, average, last order, what they usually order */}
+              {cust && (() => { const done = past.filter(x => x.status === "closed"), sp = done.reduce((a, x) => a + (+x.total || 0), 0), black = !!cust.blacklisted;
+                return <div className={cn("rounded-2xl p-4", black ? "bg-red-50 dark:bg-red-500/10" : "bg-blue-50 dark:bg-blue-500/10")}>
+                  <div className="flex items-center gap-3"><span className={cn("flex size-12 shrink-0 items-center justify-center rounded-full text-lg font-semibold text-white", black ? "bg-red-600" : "bg-blue-600")}>{((name || cust.name || "?").trim()[0] || "?").toUpperCase()}</span>
+                    <div className="min-w-0"><p className="truncate text-lg font-semibold text-gray-900 dark:text-gray-50">{name || cust.name || "Customer"}</p>
+                      <p className={cn("text-[15px]", black ? "font-semibold text-red-700 dark:text-red-400" : "text-gray-600 dark:text-gray-400")}>{(black ? "Blacklisted · " : "") + (cust.created_at ? "Customer since " + new Date(cust.created_at).toLocaleDateString("en-GB").replace(/\//g, "-") : "Returning customer")}</p></div></div>
+                  {cust.notes ? <p className="mt-3 rounded-xl bg-white/70 px-3 py-2 text-[15px] text-gray-800 dark:bg-gray-950/50 dark:text-gray-200">{cust.notes}</p> : null}
+                  {(cust.tags || []).length > 0 && <div className="mt-3 flex flex-wrap gap-1">{cust.tags.map((t: string) => <Badge key={t} variant="light" color="primary">{t}</Badge>)}</div>}
+                  <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                    {[["Orders", String(done.length)], ["Spent", money(sp)], ["Average", done.length ? money(sp / done.length) : "—"]].map(([l, v]) => <div key={l} className="rounded-xl bg-white/70 py-2.5 dark:bg-gray-950/50"><p className="text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v}</p><p className="text-sm text-gray-500">{l}</p></div>)}</div>
+                  <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-white/70 px-3 py-2.5 text-[15px] dark:bg-gray-950/50"><span className="text-gray-600 dark:text-gray-400">Loyalty</span><span className="text-right font-semibold text-gray-900 dark:text-gray-50">{(!loy || !loy.found ? "—" : !loy.on ? "Off" : "Active · " + (+loy.points || 0) + (loy.method === "punches" ? " punches" : " points") + (+loy.pending > 0 ? " (+" + (+loy.pending) + " pending)" : "") + ((loy.rewards || []).length ? " · " + loy.rewards.length + ((loy.rewards || []).length === 1 ? " reward" : " rewards") : ""))}</span></div>
+                </div>; })()}
+              {/* past orders, as on the POS: tap one to see it in the cart, with Reorder and a bin to clear it */}
+              {/* every past order of this customer: a button opens Orders History (tiles); a tap shows the order in the cart */}
+              {cust && histOf(past).length > 0 && <Button type="button" variant="secondary" className="h-12 w-full justify-between rounded-xl px-4 text-[16px]" onClick={() => setHist(true)}><span className="flex items-center gap-2"><PIcon name="list" className="size-5" />Orders History</span><span className="text-gray-500">{histOf(past).length}</span></Button>}
+              {!cust && <p className="text-sm text-gray-500">Type the customer's phone to see their orders and details.</p>}
               </Card>
-            </section>
-            {/* the cart */}
-            <section className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-[#090E1A] lg:order-1">
-              <div className="flex items-center gap-2 border-b border-gray-200 px-3 py-2.5 dark:border-gray-800">
-                <Button size="sm" variant="outline" onClick={onClose}><ArrowLeftIcon className="size-4" />Call Center</Button>
-                {o && <b className="truncate text-sm font-semibold text-gray-900 dark:text-gray-50">{ccLabel(o)}</b>}
-                {o && <Badge size="sm" variant="light" color={o.status === "pending" || o.status === "review" ? "warning" : o.status === "draft" ? "light" : "primary"}>{({ review: "Waiting for call center", draft: "Draft", pending: "Sent to store", active: "Preparing" } as any)[o.status] || o.status}</Badge>}
-                {cart.length ? <span className="ml-auto text-sm text-gray-500">{cart.reduce((a, i) => a + (+i.qty || 0), 0)} items</span> : null}</div>
-              
-              <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">{!cart.length ? <p className="py-10 text-center text-sm text-gray-500">No items yet.</p> : cart.map((i, ix) => (
-                <div key={ix} className="rounded-md border border-gray-200 p-3 dark:border-gray-800">
-                  <button type="button" disabled={ro} title={ro ? undefined : "Add a note or a discount"} onClick={() => editLine(ix)} className="block w-full text-start">
-                    <span className="flex items-start justify-between gap-2"><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{i.name}</b><span className="text-sm text-gray-900 dark:text-gray-50">{+i.disc > 0 && <s className="me-1.5 text-xs text-gray-400">{money((+i.price || 0) * (+i.qty || 1))}</s>}{money(lineNet(i))}</span></span>
-                    {(i.options || []).length ? <span className="mt-1 block space-y-0.5">{(i.options as any[]).reduce((r: any[], o: any) => { const x = r.find(y => y.name === o.name); if (x) { x.n++; x.price += +o.price || 0; } else r.push({ name: o.name, n: 1, price: +o.price || 0 }); return r; }, []).map((o: any, k: number) =>
-                      <span key={k} className="flex justify-between gap-2 text-xs text-gray-500"><span>• {o.n > 1 ? o.n + "× " : ""}{o.name}</span>{o.price ? <span>+{money(o.price)}</span> : null}</span>)}</span>
-                      : i.mods && !i.note && <span className="mt-0.5 block text-xs text-gray-500">{i.mods}</span>}
-                    {+i.disc > 0 && <span className="mt-0.5 block text-xs text-green-600 dark:text-green-400">Discount {i.discPct ? `${+i.discPct}%` : ""} −{money(+i.disc)}</span>}
-                    {i.note && <span className="mt-0.5 block text-xs text-gray-500 italic">Note: {i.note}</span>}
-                  </button>
-                  {!ro && <div className="mt-2 flex items-center gap-2"><Button size="icon-xs" variant="outline" aria-label="Less" onClick={() => setCart(c => +i.qty <= 1 ? c.filter((_, j) => j !== ix) : c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty - 1 }) : x))}><MinusIcon className="size-3.5" /></Button>
-                    <span className="w-6 text-center text-sm">{i.qty}</span><Button size="icon-xs" variant="outline" aria-label="More" onClick={() => setCart(c => c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty + 1 }) : x))}><PlusIcon className="size-3.5" /></Button>
-                    <Button type="button" aria-label="Remove" variant="ghost" size="icon-xs" className="ms-auto text-gray-400 hover:text-red-600" onClick={() => setCart(c => c.filter((_, j) => j !== ix))}><TrashBinIcon className="size-4" /></Button></div>}
-                </div>))}</div>
-              <div className="space-y-1.5 border-t border-gray-200 p-4 text-sm dark:border-gray-800">
-                <div className="flex justify-between text-gray-500"><span>Subtotal</span><span>{money(calc.gross)}</span></div>
-                {calc.disc > 0 && <div className="flex justify-between text-gray-500"><span>Discount{discType === "pct" ? ` (${disc}%)` : ""}</span><span>−{money(calc.disc)}</span></div>}
-                {calc.charges.map(c => <div key={c.id} className="flex justify-between text-gray-500"><span>{c.name}</span><span>{money(c.amount)}</span></div>)}
-                <div className="flex justify-between text-gray-500"><span>Tax</span><span>{money(calc.tax)}</span></div>
-                {calc.rounding !== 0 && <div className="flex justify-between text-gray-500"><span>Rounding</span><span>{money(calc.rounding)}</span></div>}
-                <div className="flex justify-between pt-1 text-base font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span>{money(calc.total)}</span></div>
-                {(notes || rnotes) && <p className="pt-1 text-xs text-gray-500">{notes && <>Kitchen: {notes}<br /></>}{rnotes && <>Receipt: {rnotes}</>}</p>}
-                {err && <p className="pt-1 text-sm text-red-500">{err}</p>}
-                <div className="flex flex-wrap gap-2 pt-2">
-                  {(!o || o.status === "draft") && <><Button className="flex-1" disabled={busy || !cart.length} onClick={() => save("pending")}>{busy ? "Sending…" : "Send"}</Button><Button variant="outline" disabled={busy} onClick={() => save("draft")}>Save Draft</Button></>}
-                  {o?.status === "draft" && <Button variant="destructive" disabled={busy} onClick={async () => { try { const { error } = await sb.from("orders").delete().eq("id", o.id).eq("status", "draft"); if (error) throw error; toast("Draft cancelled"); onClose(); } catch { toast("Couldn't cancel the draft.", "error"); } }}>Cancel Draft</Button>}
-                  {o?.status === "review" && <><Button variant="destructive" disabled={busy} onClick={() => setDlg("reason")}>Decline</Button><Button className="flex-1" disabled={busy} onClick={() => setStatus("pending")}>Accept</Button></>}
-                  {o?.status === "active" && (erWait ? <p className="w-full text-sm text-amber-600">The last change is waiting for the store to approve it.</p>
-                    : <><Button className="flex-1" disabled={busy || !changed} onClick={() => save("keep" as any)}>{busy ? "Sending…" : "Send changes for approval"}</Button><Button variant="destructive" disabled={busy} onClick={() => setDlg("void")}>Void order</Button></>)}
-                  {o?.status === "pending" && <><Button className="flex-1" disabled={busy || !changed} onClick={() => save("keep" as any)}>Edit & Send</Button><Button variant="destructive" disabled={busy} onClick={() => setDlg("reason")}>Cancel order</Button></>}
-                  {o && ["closed", "declined", "void", "returned", "refund"].includes(o.status) && <Button className="flex-1" onClick={reorder}>Reorder</Button>}
-                </div>
-              </div>
-            </section>
-            <section className="flex min-h-0 flex-col rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-[#090E1A] p-3 lg:order-2 lg:overflow-hidden">
-              {/* the order's tools: the same soft blue squares and icons as the POS top buttons (apps/pos/src/ui/Icon.tsx) */}
-              {!ro && <div className="mb-3 flex flex-wrap gap-2">{([["disc", "Discount", <><path d="M20 12 12 20l-8-8V4h8z" /><circle cx="8" cy="8" r="1.5" /></>, disc > 0], ["chg", "Charges", <path d="M12 5v14M5 12h14" />, !!chg?.size],
-                ["tags", "Tags", <><path d="M20 12 12 20l-8-8V4h8z" /><circle cx="8" cy="8" r="1.5" /></>, !!tags?.length], ["notes", "Notes", <><path d="M6 3h9l4 4v14H6z" /><path d="M9 11h7M9 15h7" /></>, !!(notes || rnotes)]] as const).map(([k, t, d, on]) =>
-                <ChoiceButton on={on} key={k} onClick={() => setDlg(k)} className="flex size-[84px] flex-col items-center justify-center gap-1.5 whitespace-normal text-[13px]">
-                  <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{d}</svg>{t}</ChoiceButton>)}</div>}
-              {!branch || (D.brands.length && !brand) ? <p className="m-auto text-center text-sm text-gray-500">Choose the brand and the store to see the menu.</p> : ro ? <p className="m-auto text-center text-sm text-gray-500">This order can't be changed here.</p> : <>
-                <TInput type="search" className="mb-2 h-10" inputClassName="h-9 py-1.5" placeholder="Search items..." value={q} onChange={e => setQ(e.target.value)} />
-                {/* categories as tiles; a category opens its items with Back (search shows matching items from every category) */}
-                {!q.trim() && !cat ? <TileGrid>{cats.map(c => { return (
-                  <MenuTile key={c.id} img={c.imageUrl} name={c.name} sub="" muted bold onClick={() => setCat(c.id)} />); })}
-                  {!cats.length && <p className="col-span-full py-10 text-center text-sm text-gray-500">No categories on this menu.</p>}</TileGrid> :
-                <TileGrid>{!q.trim() && cat && <Card asChild className="flex h-full min-h-0 snap-start flex-col items-center justify-center gap-1 rounded-md p-1.5 text-center transition hover:border-blue-500"><button type="button" onClick={() => setCat("")} >
-                    <ChevronLeftIcon className="size-6 text-blue-500" /><b className="text-[15px] font-semibold text-gray-900 dark:text-gray-50">Back</b><span className="line-clamp-2 text-xs text-gray-500">{cats.find(c => c.id === cat)?.name}</span></button></Card>}
-                  {shown.map(p => { const oos = (p.outOfStockBranchIds || []).includes(branch), inCart = cart.filter(i => i.productId === p.id || i.id === p.id).reduce((t, i) => t + (+i.qty || 0), 0);
-                    return <MenuTile key={p.id} img={p.imageUrl} name={p.name} n={inCart} disabled={oos} sub={oos ? "Out" : (p.variants || []).length ? "Choose" : money(D.price(p))} onClick={() => addProduct(p)} />; })}
-                  {!shown.length && <p className="col-span-full py-10 text-center text-sm text-gray-500">No items here.</p>}</TileGrid>}
-              </>}
-            </section>
-      </div>
-        {line != null && cart[line] && <LineDlg it={cart[line]} onClose={() => setLine(null)} onSave={x => { setCart(c => c.map((y, j) => j === line ? reDisc(x) : y)); setLine(null); }} />}
-        {dlg === "disc" && <Small title="Discount" onClose={() => setDlg("")}>
-          <div className="flex gap-2">{[["pct", "Percentage"], ["amt", "Amount"]].map(([k, t]) => <ChoiceButton on={discType === k} key={k} onClick={() => setDiscType(k)} className="h-10 flex-1">{t}</ChoiceButton>)}</div>
-          <F l={discType === "pct" ? "Discount (%)" : "Discount Amount"}><Input className="h-9" type="number" min="0" max={discType === "pct" ? 100 : undefined} step="any" value={disc || ""} onChange={e => setDisc(Math.max(0, Math.min(discType === "pct" ? 100 : 1e9, +e.target.value || 0)))} /></F></Small>}
-        {dlg === "chg" && <Small title="Charges" onClose={() => setDlg("")}>{!D.chList.length ? <p className="text-sm text-gray-500">No charges apply to this order type and store.</p> : D.chList.map(c => { const on = picked.some(x => x.id === c.id); return (
-          <div key={c.id} className="flex items-center gap-3"><Label className="flex flex-1 cursor-pointer items-center gap-3 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={on} onCheckedChange={(chk: boolean) => { const n = new Set(picked.map(x => x.id)); if (chk) n.add(c.id); else n.delete(c.id); setChg(n); }} />{c.name}</Label>
-            {c.type === "open" ? <Input className="h-9 w-28" type="number" min="0" step="any" value={open[c.id] ?? c.value ?? ""} onChange={e => setOpen({ ...open, [c.id]: +e.target.value || 0 })} /> : <span className="text-sm text-gray-500">{c.type === "percent" ? (+c.value || 0) + "%" : money(+c.value || 0)}</span>}</div>); })}</Small>}
+              {type === "delivery" && <Card className="col-span-2 space-y-3 p-4">
+              <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">Delivery Address</h3>
+                {/* the customer's saved addresses in a dropdown, as on the POS: tap one to use it, the bin deletes it, or a new address */}
+                {!!(cust?.addresses || []).length && !(locked && o?.address) && <Popover open={addrOpen} onOpenChange={setAddrOpen}>
+                  <PopoverTrigger asChild>
+                    <button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-gray-300 bg-white px-4 py-2 text-left dark:border-gray-800 dark:bg-gray-950">
+                      {addrIx == null ? <span className="flex flex-1 items-center gap-2 text-[16px] font-medium text-blue-600 dark:text-blue-500"><PIcon name="plus" className="size-5" />New address</span>
+                        : (() => { const x = addrSplit(cust.addresses[addrIx]?.address); return <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold text-gray-900 dark:text-gray-50">{x.label || "Address " + (addrIx + 1)}</span><span className="block truncate text-[14px] text-gray-500">{addrJoin({ ...x, label: "" })}</span></span>; })()}
+                      <PIcon name="down" className="size-5 shrink-0 text-gray-500" />
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent align="start" sideOffset={6} className="w-[var(--radix-popover-trigger-width)] space-y-1.5 p-2">
+                    {cust.addresses.map((a: any, i: number) => { const x = addrSplit(a.address);
+                      return <div key={i} className={cn("flex items-center gap-1.5 rounded-xl p-1", addrIx === i ? "bg-blue-50 dark:bg-blue-500/10" : "")}>
+                        <button type="button" className="min-w-0 flex-1 rounded-lg px-2 py-1 text-left" onClick={() => { setAddrIx(i); setAddr(x); setAddrOpen(false); }}>
+                          <span className="block text-[16px] font-semibold text-gray-900 dark:text-gray-50">{x.label || "Address " + (i + 1)}</span>
+                          <span className="block truncate text-[14px] text-gray-500">{addrJoin({ ...x, label: "" })}</span></button>
+                        {!ro && <Button type="button" variant="secondary" aria-label="Delete address" className="size-11 shrink-0 rounded-xl p-0 text-red-600 dark:text-red-500" onClick={() => { setAddrOpen(false); delAddr(i); }}><PIcon name="trash" className="size-5" /></Button>}
+                      </div>; })}
+                    <button type="button" onClick={() => { setAddrIx(null); setAddr(addrSplit("")); setAddrOpen(false); }} className="flex h-12 w-full items-center gap-2 rounded-xl px-3 text-[16px] font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-500"><PIcon name="plus" className="size-5" />New address</button>
+                  </PopoverContent>
+                </Popover>}
+                <div className="grid grid-cols-2 gap-2.5">{([["label", "Address type (Home, Work…)"], ["street", "Area / street *"], ["building", "Building name / no. *"], ["floor", "Floor / Apartment no. *"], ["door", "Door details / Name on intercom"], ["extra", "Instructions"]] as const).map(([k, ph]) =>
+                  <Input key={k} className="h-10" disabled={ro || (locked && !!o?.address)} placeholder={ph} value={addr[k]} onChange={e => { setAddr({ ...addr, [k]: e.target.value }); setAddrIx(null); }} />)}</div>
+                {D.zc && <p className="text-xs text-gray-500">Delivery charge: {D.zc.name} ({money(+D.zc.value || 0)})</p>}
+              </Card>}
+        </div></Panel>}
+      {/* Orders History: every past order of the customer in tiles, full screen over the menu (the cart stays in view), with Back; a tap shows the order in the cart */}
+      {hist && <Panel area={CC_AREA} cartOpen back="Back" icon="list" title="Orders History" onClose={() => setHist(false)}>
+        <HistoryGrid list={past} money={money} onPick={r => setPrevO(r)} on={prevO?.id} top={r => [s!.branches.find(b => b.id === r.branch_id)?.name || "", s!.brands.find(b => b.id === r.brand_id)?.name || ""]} /></Panel>}
+        {line != null && cart[line] && <LineDlg it={cart[line]} onClose={() => setLine(null)} onRemove={() => { setCart(c => c.filter((_, j) => j !== line)); setLine(null); }} onSave={x => { setCart(c => c.map((y, j) => j === line ? reDisc(x) : y)); setLine(null); }} />}
+        {/* the POS windows over the menu (the cart stays in view): Discount, Charges, Notes */}
+        {dlg === "disc" && (() => {
+          // the saved discounts for this store and order type that apply to the whole order (ones limited to some items are left out here)
+          const sets = ((((s.settings.find(x => x.id === "discounts") || {}) as any).list || []) as any[]).filter(d => !d.deleted && (!(d.branchIds || []).length || d.branchIds.includes(branch)) && (!(d.orderTypes || []).length || d.orderTypes.includes(type))
+            && !(d.productIds || []).length && !(d.categoryIds || []).length && !(d.productTags || []).length);
+          const offOf = (d: any) => d.minOrder != null && calc.gross < +d.minOrder ? "Minimum order " + money(+d.minOrder) : "";
+          const saveOf = (d: any, t: "pct" | "amt", v: number) => { if (!(v > 0)) return 0; if (!d) return t === "pct" ? calc.gross * Math.min(100, v) / 100 : Math.min(calc.gross, v);
+            let a = d.type === "fixed" ? Math.min(v, calc.gross) : calc.gross * Math.min(100, v) / 100; if (d.type !== "fixed" && d.maxDiscount != null) a = Math.min(a, +d.maxDiscount); return +a.toFixed(2); };
+          return <DiscWin sym={String(coSet().currencySymbol || "").trim() || "$"} cur={money} sub={calc.gross} sets={sets} saveOf={saveOf} offOf={offOf} init={disc ? { type: discType === "amt" ? "amt" : "pct", value: disc } : null} area={CC_AREA}
+            onDone={d => { if (d !== undefined) { if (d?.set && d.type === "pct" && d.set.maxDiscount != null && saveOf(d.set, "pct", d.value) < calc.gross * d.value / 100) { setDiscType("amt"); setDisc(saveOf(d.set, "pct", d.value)); }   // a capped % is kept as its amount
+              else { setDiscType(d ? d.type : discType); setDisc(d ? d.value : 0); } } setDlg(""); }} />; })()}
+        {dlg === "chg" && <ChargesWin list={D.chList} cur={money} picked={picked.map(c => c.id)} open={open} area={CC_AREA}
+          onDone={v => { if (v) { setChg(new Set(v.picked)); setOpen(v.open); } setDlg(""); }} />}
         {dlg === "tags" && (() => { const td: any = s.settings.find(x => x.id === "tags") || {}, l = (td.list || []).filter((t: any) => t.type === "order" && !t.deleted), cur = tags ?? (o ? ((td.on || {}).order || {})[o.id] || [] : []);
-          return <PickDialog title="Order Tags" opts={l.map((t: any) => [t.id, t.name])} value={cur} onClose={() => setDlg("")} onSave={ids => { setTags(ids); setDlg(""); return true; }} />; })()}
-        {dlg === "notes" && <Small title="Notes" onClose={() => setDlg("")}><F l="Kitchen Notes"><Textarea rows={3} value={notes} onChange={e => setNotes(e.target.value)} /></F><F l="Receipt Notes"><Textarea rows={3} value={rnotes} onChange={e => setRNotes(e.target.value)} /></F></Small>}
+          void l; return <TagsPop S={{ settings: s.settings } as any} init={cur} area={CC_AREA} onDone={ids => { if (ids) setTags(ids); setDlg(""); }} />; })()}   {/* the POS tags window */}
+        {dlg === "notes" && <NotesPop keys={false} init={{ kitchen: notes, receipt: rnotes }} area={CC_AREA} onDone={v => { if (v) { setNotes(v.kitchen); setRNotes(v.receipt); } setDlg(""); }} />}
         {/* voiding an accepted order: sent to the store, which approves it on the POS (the order stays as it is until then) */}
         {dlg === "void" && <ReasonDlg title="Void order: reason" reasons={reasons} onClose={() => setDlg("")} onGo={async why => { setDlg(""); setBusy(true); const now = new Date().toISOString(), sa = (s.settings.find(x => x.id === "app") as any)?.stockAction;
           try { await put("orders", o.id, { editRequest: { id: newId("er"), status: "pending", at: now, by, data: { status: "void", voidReason: why, voidedAt: now, voidedBy: by, ...(sa ? { stockAction: sa } : {}) }, summary: { voidAll: true, reason: why } } });
@@ -349,24 +435,23 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
     </>);
 }
 // one cart line: its note (printed on the kitchen ticket) and its discount
-function LineDlg({ it, onClose, onSave }: { it: any; onClose: () => void; onSave: (x: any) => void }) {
-  const full = (+it.price || 0) * (+it.qty || 1), [note, setNote] = useState(it.note || ""), [kind, setKind] = useState(it.discPct ? "pct" : "amt"), [v, setV] = useState<string>(it.discPct ? String(+it.discPct) : +it.disc ? String(+it.disc) : "");
-  const n = Math.max(0, +v || 0), d = kind === "pct" ? full * Math.min(100, n) / 100 : Math.min(n, full);
-  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="w-full p-6 sm:max-w-md"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{it.qty} × {it.name}</DialogTitle></DialogHeader>
-    <div className="mt-4 space-y-4">
-      <F l="Item Note"><Textarea rows={2} value={note} placeholder="e.g. no onions" onChange={e => setNote(e.target.value)} /></F>
-      <div><span className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Item Discount</span>
-        <div className="flex gap-2"><SegTabs className="shrink-0" value={kind} onChange={v => setKind(v as any)} items={[["pct", "%"], ["amt", "Amount"]]} />
-          <Input className="h-10 flex-1" type="number" min="0" step="any" max={kind === "pct" ? 100 : full} value={v} placeholder="0" onChange={e => setV(e.target.value)} /></div>
-        <p className="mt-1.5 text-xs text-gray-500">{d > 0 ? `−${money(d)} · line total ${money(full - d)}` : `Line total ${money(full)}`}</p></div>
+// an item in the cart, as on the POS: over the menu, the note at the top with the quantity on its right; Remove item and Save (with the line total)
+function LineDlg({ it, onClose, onSave, onRemove }: { it: any; onClose: () => void; onSave: (x: any) => void; onRemove: () => void }) {
+  const [note, setNote] = useState(it.note || ""), [q, setQ] = useState(+it.qty || 1), line = (+it.price || 0) * q;
+  const same = q === (+it.qty || 1) && note.trim() === (it.note || "").trim();
+  return <Panel area={CC_AREA} cartOpen icon="bowl" title={it.name} onClose={onClose}
+    action={<><Main variant="secondary" className="text-red-600 dark:text-red-500" onClick={onRemove}>Remove item</Main>
+      <Main disabled={same} onClick={() => { const x: any = { ...it, qty: q, note: note.trim() }; if (!x.note) delete x.note; onSave(x); }}>Save · {money(line)}</Main></>}>
+    <div className="flex items-center gap-3">
+      <Input value={note} onChange={e => setNote(e.target.value)} placeholder="Note for this item" aria-label="Item note" className="!h-14 min-w-0 flex-1 !rounded-[14px] px-4 !text-[18px]" autoFocus />
+      <Stepper n={q} big onLess={() => setQ(v => Math.max(1, v - 1))} onMore={() => setQ(v => Math.min(999, v + 1))} lessOff={q <= 1} />
     </div>
-    <div className="mt-6 flex justify-end gap-3"><Button variant="outline" onClick={onClose}>Cancel</Button>
-      <Button onClick={() => { const x: any = { ...it, note: note.trim() }; if (!x.note) delete x.note; if (kind === "pct" && n > 0) { x.discPct = Math.min(100, n); } else { delete x.discPct; x.disc = +d.toFixed(2); } if (!(d > 0)) { delete x.disc; delete x.discPct; } onSave(x); }}>Save</Button></div>
-  </DialogContent></Dialog>;
+  </Panel>;
 }
+// the windows (discount, charges, notes, reasons) open over the menu, as on the POS
+const CC_AREA = { cartW: "33%" };
 const Small = ({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) => (
-  <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="w-full p-6 sm:max-w-md"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{title}</DialogTitle></DialogHeader>
-    <div className="mt-4 space-y-4">{children}</div><div className="mt-6 flex justify-end"><Button onClick={onClose}>Done</Button></div></DialogContent></Dialog>);
+  <Panel area={CC_AREA} cartOpen title={title} onClose={onClose} action={<Main onClick={onClose}>Done</Main>}><div className="mx-auto max-w-xl space-y-4">{children}</div></Panel>);
 function ReasonDlg({ title, reasons, onClose, onGo }: { title: string; reasons: string[]; onClose: () => void; onGo: (why: string) => void }) {
   const [pick, setPick] = useState(reasons.length ? "" : "_other"), [txt, setTxt] = useState(""), [err, setErr] = useState("");
   return <Small title={title} onClose={onClose}>
@@ -379,28 +464,21 @@ function ReasonDlg({ title, reasons, onClose, onGo }: { title: string; reasons: 
 
 // the page (route /call-center-order, ?id= an existing order): new, draft, waiting and pending call center orders
 const camel = (r: any) => { const o: any = {}; for (const [k, v] of Object.entries(r)) o[k.replace(/_([a-z])/g, (_, c) => c.toUpperCase())] = v; return o; };
-// menu tiles, laid out like the POS: whole rows fill the menu, and the column count is the one where the square photo best fills each tile
-const CAP = 60, TG = 8;
-function fitTiles(W: number, H: number) {
-  let best = { cols: 5, rows: 4, h: 150, miss: 1e9 };
-  for (let cols = 4; cols <= 5; cols++) { const w = Math.floor((W - TG * (cols - 1)) / cols);
-    for (const rows of [Math.floor((H + TG) / (w + CAP + TG)), Math.ceil((H + TG) / (w + CAP + TG))]) { if (rows < 3) continue;
-      const h = Math.floor((H - TG * (rows - 1)) / rows), ph = h - CAP, miss = Math.abs(w - ph) + (ph > w ? 0.5 * (ph - w) : 0);
-      if (miss < best.miss) best = { cols, rows, h, miss }; } }
-  return best;
-}
+// as on the POS: 6 tiles across and 3 down filling the menu area; more scroll a page at a time
 function TileGrid({ children }: { children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null), [f, setF] = useState({ cols: 5, rows: 4, h: 150 });
-  useEffect(() => { const el = ref.current; if (!el) return; const ro = new ResizeObserver(() => { const r = fitTiles(el.clientWidth - 6, el.clientHeight); setF(o => o.cols === r.cols && o.h === r.h ? o : r); }); ro.observe(el); return () => ro.disconnect(); }, []);
-  return <div ref={ref} className="custom-scrollbar grid min-h-0 flex-1 snap-y snap-mandatory content-start gap-2 overflow-y-auto" style={{ gridTemplateColumns: `repeat(${f.cols}, minmax(0, 1fr))`, gridAutoRows: f.h + "px", ["--capfs" as any]: f.cols >= 7 ? "11px" : "12px", ["--caplh" as any]: f.cols >= 7 ? "13px" : "14px" }}>{children}</div>;
+  const ref = useRef<HTMLDivElement>(null), [h, setH] = useState(200);
+  useEffect(() => { const el = ref.current; if (!el) return; const ro = new ResizeObserver(() => { const v = Math.max(140, Math.floor((el.clientHeight - 2 * 12) / 3)); setH(o => (o === v ? o : v)); }); ro.observe(el); return () => ro.disconnect(); }, []);
+  return <div ref={ref} className="custom-scrollbar grid min-h-0 flex-1 snap-y snap-mandatory content-start gap-3 overflow-y-auto" style={{ gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gridAutoRows: h + "px" }}>{children}</div>;
 }
-// F: the photo fills the top edge to edge; one caption line under it: the name on the left (2 lines at most), the price on the right in blue
-function MenuTile({ img, name, sub, n, bold, disabled, onClick, muted }: { img?: string; name: string; sub: string; n?: number; bold?: boolean; disabled?: boolean; onClick: () => void; muted?: boolean }) {
-  return <ChoiceButton on={!!n} disabled={disabled} onClick={onClick} className="relative flex h-full min-h-0 snap-start flex-col items-stretch justify-start overflow-hidden p-0 text-start whitespace-normal disabled:opacity-50">
-    <span className="flex min-h-0 w-full flex-1 items-center justify-center bg-gray-100 dark:bg-white/5">{img ? <img src={img} alt="" className="h-full w-full object-cover" /> : <svg viewBox="0 0 24 24" className="size-8 text-gray-400" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 11h18a9 9 0 0 1-18 0Z" /><path d="M12 4v4M9 6l1 2M15 6l-1 2" /></svg>}</span>
-    <span className="flex h-[60px] w-full shrink-0 items-center gap-1.5 border-t border-gray-100 px-[7px] dark:border-gray-800"><b className={cn("line-clamp-3 min-w-0 flex-1 text-sm leading-[17px] break-words text-gray-900 dark:text-gray-50", bold ? "font-semibold" : "font-medium")}>{name}</b><span className={cn("shrink-0 text-sm font-semibold", muted ? "text-gray-500" : disabled ? "text-red-500" : "text-blue-500")}>{sub}</span></span>
-    {n ? <span className="absolute top-1 right-1 flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-blue-500 px-1 text-xs font-semibold text-white">{n}</span> : null}
-  </ChoiceButton>;
+// a menu tile as on the POS: the photo (or a bowl) on top, the name centred under it (3 lines at most), the price in blue
+function MenuTile({ img, name, sub, disabled, onClick }: { img?: string; name: string; sub: string; n?: number; bold?: boolean; disabled?: boolean; onClick: () => void; muted?: boolean }) {
+  return <button type="button" disabled={disabled} onClick={onClick} aria-label={name + (sub ? ", " + sub : "")}
+    className="flex h-full min-h-0 snap-start flex-col overflow-hidden rounded-[14px] bg-white text-center shadow-[0_1px_2px_rgb(16_24_40/0.06),0_6px_16px_rgb(16_24_40/0.07)] hover:bg-blue-50 disabled:opacity-50 dark:bg-gray-950 dark:hover:bg-blue-500/10">
+    <span className="flex min-h-0 w-full flex-1 items-center justify-center bg-amber-50/60 dark:bg-gray-900">{img ? <img src={img} alt="" className="size-full object-cover" /> : <PIcon name="bowl" className="size-7 text-gray-400" />}</span>
+    <span className={cn("flex shrink-0 flex-col justify-between px-2 pb-2 pt-1.5", sub ? "h-[88px]" : "h-[68px]")}>
+      <span className="line-clamp-3 text-[15px] font-medium leading-[18px] text-gray-900 dark:text-gray-50">{name}</span>
+      {sub ? <span className={cn("truncate text-[15px] font-semibold", sub === "Out" ? "text-red-600" : "text-blue-600 dark:text-blue-500")}>{sub === "Out" ? "Out of stock" : sub}</span> : null}</span>
+  </button>;
 }
 export function CallCenterOrderPage() {
   const [sp] = useSearchParams(), id = sp.get("id") || "", nav = useNavigate(), [o, setO] = useState<any>(id ? undefined : null);

@@ -105,7 +105,7 @@ function NewBusiness({ onClose }: { onClose: () => void }) {
     } catch (e: any) { setErr(e.message); setBusy(false); }
   };
   const subs = (CATEGORIES.find(x => x[0] === v.category) || ["", []])[1];
-  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="max-h-[92dvh] w-full overflow-y-auto p-6 sm:max-w-2xl">
+  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="h-[min(92dvh,860px)] content-start w-full overflow-y-auto p-6 sm:max-w-2xl">
     <DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">New Business</DialogTitle></DialogHeader>
     <Sub t="Business" />
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -184,8 +184,8 @@ function PlanForm({ c, onSaved }: { c: any; onSaved: () => Promise<void> }) {
         <div className="sm:col-span-2"><F l="Owner Phone"><div className="flex gap-2"><SelectNative aria-label="Country code" className={cn(SEL, "w-52 shrink-0")} value={v.dial} onChange={e => set("dial", e.target.value)}>{COUNTRIES.map(([n, d]) => <option key={n} value={n}>{n} ({d})</option>)}</SelectNative><Input className="h-9 flex-1" inputMode="tel" value={v.phone} onChange={e => set("phone", e.target.value)} /></div></F></div>
         <F l="Country"><SelectNative className={SEL} value={v.country} onChange={e => set("country", e.target.value)}>{COUNTRIES.map(([n]) => <option key={n}>{n}</option>)}</SelectNative></F>
         <F l="Currency"><SelectNative className={SEL} value={v.currency} onChange={e => set("currency", e.target.value)}>{CURRENCIES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
-        <F l="Business Category"><SelectNative className={SEL} value={v.category} onChange={e => setV(o => ({ ...o, category: e.target.value, subcategory: "" }))}><option value="">Choose…</option>{CATEGORIES.map(([k]) => <option key={k}>{k}</option>)}</SelectNative></F>
-        <F l="Business Subcategory"><SelectNative className={SEL} disabled={!v.category} value={v.subcategory} onChange={e => set("subcategory", e.target.value)}><option value="">Choose…</option>{subs.map(x => <option key={x}>{x}</option>)}</SelectNative></F>
+        <F l="Business Category"><SelectNative className={SEL} value={v.category} onChange={e => setV(o => ({ ...o, category: e.target.value, subcategory: "" }))}><option value="">None</option>{CATEGORIES.map(([k]) => <option key={k}>{k}</option>)}</SelectNative></F>
+        <F l="Business Subcategory"><SelectNative className={SEL} disabled={!v.category} value={v.subcategory} onChange={e => set("subcategory", e.target.value)}><option value="">None</option>{subs.map(x => <option key={x}>{x}</option>)}</SelectNative></F>
       </div></div>
     <div className={BOX + " mb-6 p-5"}><h3 className="mb-4 text-base font-medium text-gray-900 dark:text-gray-50">Subscription</h3>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

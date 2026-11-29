@@ -1,0 +1,31 @@
+// The call center's item windows, the same as the POS: the POS modifier window (note and quantity on top, big option tiles, Add · price)
+// and the POS variant window, opened in the menu's place with the cart in view on the left. Same answer as ModPick (pickMods / pickVariant).
+import { createRoot } from "react-dom/client";
+import { ModPicker, VariantPicker } from "@/pos/ui/Pickers";
+import { AreaCtx } from "@/pos/ui/Touch";
+import type { PickIn, PickOut } from "./ModPick";
+
+// the call center's cart column (CallCenterOrder CC_AREA)
+const AREA = { cartW: "33%" };
+// open a window outside the page's tree and wait for its answer
+function host<T>(render: (done: (v: T | null) => void) => React.ReactNode) {
+  return new Promise<T | null>(resolve => { const el = document.createElement("div"); document.body.appendChild(el); const root = createRoot(el);
+    const done = (v: T | null) => { resolve(v); setTimeout(() => { root.unmount(); el.remove(); }, 0); }; root.render(<AreaCtx.Provider value={AREA}>{render(done)}</AreaCtx.Provider>); });
+}
+
+export function pickModsPos(o: PickIn): Promise<(PickOut & { qty?: number }) | null> {
+  const opts = (o.options || []).map(x => ({ ...x, oos: !!x.oos }));
+  const links = (o.links || []).filter(l => opts.some(x => x.modifierId === l.modifierId));
+  if (!links.length && !o.askNote && !o.edit) return Promise.resolve({ options: [], unitPrice: +o.basePrice || 0, mods: "" });
+  return host<PickOut & { qty?: number }>(done => <ModPicker name={o.name} basePrice={+o.basePrice || 0} data={{ links, groups: o.groups || {}, options: opts }} money={o.money} area={AREA}
+    edit={o.edit ? { options: o.edit.initial, note: o.edit.note, qty: o.edit.qty } : undefined}
+    onDone={r => done(r && { options: r.options, unitPrice: r.unitPrice, mods: r.mods, note: r.note, qty: r.qty,
+      // editing a line keeps its discount (changed from the line's own window)
+      ...(o.edit ? { disc: o.edit.disc ? { kind: o.edit.disc.kind, v: +o.edit.disc.v || 0 } : { kind: "pct" as const, v: 0 } } : {}) })} />);
+}
+
+export function pickVariantPos<V extends { name: string; price: number; id?: string }>(o: { name: string; setName: string; variants: V[]; money: (n: number) => string }): Promise<V | null> {
+  const list = (o.variants || []).filter(v => v && v.name); if (list.length < 2) return Promise.resolve(list[0] || null);
+  return host<V>(done => <VariantPicker name={o.name} setName={o.setName} money={o.money} list={list.map((v, i) => ({ name: v.name, price: +v.price || 0, id: String(v.id ?? i) }))}
+    onDone={id => done(id == null ? null : list.find((v, i) => String(v.id ?? i) === id) || null)} />);
+}

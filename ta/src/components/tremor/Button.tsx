@@ -24,15 +24,16 @@ const buttonVariants = tv({
         // border
         "border-transparent",
         // text color
-        "text-white dark:text-gray-900",
+        // white text on violet in both themes (dark mode doesn't invert it)
+        "text-white",
         // background color
-        "bg-blue-600 dark:bg-blue-500",
+        "bg-blue-600",
         // hover color
-        "hover:bg-blue-500 dark:hover:bg-blue-600",
-        // disabled
+        "hover:bg-blue-500 dark:hover:bg-blue-700",
+        // disabled: greyed, not a darker violet
         "disabled:bg-blue-100 disabled:text-gray-400",
-        "disabled:dark:bg-blue-800 disabled:dark:text-blue-400",
-        "portal:shadow-[0_1px_2px_rgb(79_70_229/0.35)]",
+        "disabled:dark:bg-gray-800 disabled:dark:text-gray-500 disabled:dark:shadow-none",
+        "portal:shadow-[0_1px_2px_rgb(80_32_222/0.35)]",
       ],
       secondary: [
         // border
