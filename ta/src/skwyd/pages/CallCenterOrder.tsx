@@ -302,8 +302,8 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                   {/* a past order in the cart: clear it, or reorder it */}
                   {prevO && <><Button variant="secondary" aria-label="Clear cart" className="w-[60px] shrink-0 p-0 text-red-600 dark:text-red-500" onClick={() => setPrevO(null)}><PIcon name="trash" className="size-6" /></Button>
                     {!o && <Button className="flex-1 justify-between px-5 text-lg" onClick={async () => { const r = prevO; setPrevO(null); setHist(false); setDlg(""); await reorderPast(r); }}><span>Reorder</span><span className="tabular-nums">{money(+prevO.total || 0)}</span></Button>}</>}
-                  {!prevO && (!o || o.status === "draft") && <><button type="button" aria-label="Clear cart" disabled={!cart.length} onClick={() => { if (!sureClear) { setSureClear(true); setTimeout(() => setSureClear(false), 2500); return; } setCart([]); setSureClear(false); }}
-                      className={cn("flex size-[60px] shrink-0 items-center justify-center rounded-2xl disabled:opacity-40", sureClear ? "bg-red-600 text-white" : "bg-blue-50 text-red-600 dark:bg-blue-500/10 dark:text-red-500")}><PIcon name="trash" className="size-6" /></button>
+                  {!prevO && (!o || o.status === "draft") && <>{cart.length ? <button type="button" aria-label={sureClear ? "Tap again to clear the cart" : "Clear cart"} onClick={() => { if (!sureClear) { setSureClear(true); setTimeout(() => setSureClear(false), 3000); return; } setCart([]); setSureClear(false); }}
+                      className={cn("flex h-[60px] shrink-0 items-center justify-center rounded-2xl text-red-600 dark:text-red-500", sureClear ? "w-28 bg-red-50 text-base font-semibold dark:bg-red-500/10" : "w-[60px] bg-blue-50 dark:bg-blue-500/10")}>{sureClear ? "Clear?" : <PIcon name="trash" className="size-6" />}</button> : null}
                     <Button variant="outline" className="flex-1" disabled={busy} onClick={() => save("draft")}>Save Draft</Button>
                     <Button className="flex-[2] justify-between px-5 text-lg" disabled={busy || !cart.length} onClick={() => save("pending")}><span>{busy ? "Sending…" : "Send To Store"}</span><span className="tabular-nums">{money(calc.total)}</span></Button></>}
                   {!prevO && o?.status === "draft" && <Button variant="destructive" disabled={busy} onClick={async () => { try { const { error } = await sb.from("orders").delete().eq("id", o.id).eq("status", "draft"); if (error) throw error; toast("Draft cancelled"); onClose(); } catch { toast("Couldn't cancel the draft.", "error"); } }}>Cancel Draft</Button>}
@@ -431,7 +431,7 @@ function LineDlg({ it, onClose, onSave, onRemove }: { it: any; onClose: () => vo
     action={<><Main variant="secondary" className="text-red-600 dark:text-red-500" onClick={onRemove}>Remove item</Main>
       <Main disabled={same} onClick={() => { const x: any = { ...it, qty: q, note: note.trim() }; if (!x.note) delete x.note; onSave(x); }}>Save · {money(line)}</Main></>}>
     <div className="flex items-center gap-3">
-      <Input value={note} onChange={e => setNote(e.target.value)} placeholder="Note for this item" aria-label="Item note" className="flex-1 [&_input]:!h-14 [&_input]:!rounded-[14px] [&_input]:!text-[18px]" autoFocus />
+      <Input value={note} onChange={e => setNote(e.target.value)} placeholder="Note for this item" aria-label="Item note" className="!h-14 min-w-0 flex-1 !rounded-[14px] px-4 !text-[18px]" autoFocus />
       <Stepper n={q} big onLess={() => setQ(v => Math.max(1, v - 1))} onMore={() => setQ(v => Math.min(999, v + 1))} lessOff={q <= 1} />
     </div>
   </Panel>;
@@ -451,21 +451,12 @@ function ReasonDlg({ title, reasons, onClose, onGo }: { title: string; reasons: 
 }
 
 // the page (route /call-center-order, ?id= an existing order): new, draft, waiting and pending call center orders
-const camel = (r: any) => { const o: any = {}; for (const [k, v] of Object.entries(r)) o[k.replace(/_([a-z])/g, (_, c) => c.toUpperCase())] = v; return o; };
-// menu tiles, laid out like the POS: whole rows fill the menu, and the column count is the one where the square photo best fills each tile
 const CAP = 60, TG = 8;
-function fitTiles(W: number, H: number) {
-  let best = { cols: 5, rows: 4, h: 150, miss: 1e9 };
-  for (let cols = 4; cols <= 5; cols++) { const w = Math.floor((W - TG * (cols - 1)) / cols);
-    for (const rows of [Math.floor((H + TG) / (w + CAP + TG)), Math.ceil((H + TG) / (w + CAP + TG))]) { if (rows < 3) continue;
-      const h = Math.floor((H - TG * (rows - 1)) / rows), ph = h - CAP, miss = Math.abs(w - ph) + (ph > w ? 0.5 * (ph - w) : 0);
-      if (miss < best.miss) best = { cols, rows, h, miss }; } }
-  return best;
-}
+// as on the POS: 6 tiles across and 3 down filling the menu area; more scroll a page at a time
 function TileGrid({ children }: { children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null), [f, setF] = useState({ cols: 5, rows: 4, h: 150 });
-  useEffect(() => { const el = ref.current; if (!el) return; const ro = new ResizeObserver(() => { const r = fitTiles(el.clientWidth - 6, el.clientHeight); setF(o => o.cols === r.cols && o.h === r.h ? o : r); }); ro.observe(el); return () => ro.disconnect(); }, []);
-  return <div ref={ref} className="custom-scrollbar grid min-h-0 flex-1 snap-y snap-mandatory content-start gap-2 overflow-y-auto" style={{ gridTemplateColumns: `repeat(${f.cols}, minmax(0, 1fr))`, gridAutoRows: f.h + "px", ["--capfs" as any]: f.cols >= 7 ? "11px" : "12px", ["--caplh" as any]: f.cols >= 7 ? "13px" : "14px" }}>{children}</div>;
+  const ref = useRef<HTMLDivElement>(null), [h, setH] = useState(200);
+  useEffect(() => { const el = ref.current; if (!el) return; const ro = new ResizeObserver(() => { const v = Math.max(140, Math.floor((el.clientHeight - 2 * 12) / 3)); setH(o => (o === v ? o : v)); }); ro.observe(el); return () => ro.disconnect(); }, []);
+  return <div ref={ref} className="custom-scrollbar grid min-h-0 flex-1 snap-y snap-mandatory content-start gap-3 overflow-y-auto" style={{ gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gridAutoRows: h + "px" }}>{children}</div>;
 }
 // a menu tile as on the POS: the photo (or a bowl) on top, the name centred under it (3 lines at most), the price in blue
 function MenuTile({ img, name, sub, disabled, onClick }: { img?: string; name: string; sub: string; n?: number; bold?: boolean; disabled?: boolean; onClick: () => void; muted?: boolean }) {
