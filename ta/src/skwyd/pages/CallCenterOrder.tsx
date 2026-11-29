@@ -29,6 +29,9 @@ import { F, SEL } from "../ui/kit";
 import { toast } from "../ui/toast";
 import { pickModsPos as pickMods, pickVariantPos as pickVariant } from "../ui/ModPickPos";   // the POS item windows
 import { who } from "./em";
+// a delivery order's status follows the driver: Preparing, Driver Assigned / Accepted / Declined, Dispatched, On the Way, Delivered
+const DLV_ST: Record<string, [string, string]> = { delivered: ["Delivered", "bg-emerald-500"], picked: ["On the Way", "bg-blue-600"], accepted: ["Driver Accepted", "bg-blue-600"], assigned: ["Driver Assigned", "bg-amber-500"], declined: ["Driver Declined", "bg-red-500"], dispatched: ["Dispatched", "bg-blue-600"], preparing: ["Preparing", "bg-blue-600"] };
+const dlvSt = (o: any): [string, string] | null => !o || o.type !== "delivery" || !["active", "closed"].includes(o.status) ? null : DLV_ST[o.deliveredAt || o.driverStatus === "delivered" || o.status === "closed" ? "delivered" : o.driverStatus && DLV_ST[o.driverStatus] ? o.driverStatus : o.dispatchedAt ? "dispatched" : "preparing"];
 
 const CCS = ["+961", "+971", "+966", "+974", "+965", "+973", "+968", "+962", "+20", "+90", "+33", "+44", "+1"];
 const SOURCES_DEF = ["Phone", "Toters", "NokNok", "Talabat", "WhatsApp", "Walk-in"];
@@ -65,7 +68,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const [source, setSource] = useState(o?.source || h0?.source || ""), [brand, setBrand] = useState(o?.brandId || h0?.brandId || ""), [branch, setBranch] = useState(o?.branchId || h0?.branchId || ""), [addr, setAddr] = useState<Addr>(addrSplit((o || h0)?.address));
   const [cart, setCart] = useState<any[]>((o || h0) ? ((o || h0).items || []).map((i: any) => ({ ...i })) : []), [cat, setCat] = useState(""), [q, setQ] = useState("");
   const o1 = o || h0;
-  const [discType, setDiscType] = useState(o1?.discountType === "amt" ? "amt" : "pct"), [disc, setDisc] = useState<number>(o1 ? (o1.discountType === "amt" ? +o1.discount || 0 : +o1.discountPct || 0) : 0);
+  const [discType, setDiscType] = useState(o1?.discountType === "amt" ? "amt" : "pct"), [disc, setDisc] = useState<number>(o1 ? (o1.discountType === "amt" ? +o1.discount || 0 : +o1.discountPct || 0) : 0), [discName, setDiscName] = useState("");   // the saved discount's name, shown in the cart as on the POS
   const [chg, setChg] = useState<Set<string> | null>(o1 ? new Set((o1.charges || []).map((c: any) => c.id)) : null), [open, setOpen] = useState<Record<string, number>>(() => Object.fromEntries((o1?.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount || 0])));
   const [notes, setNotes] = useState(o?.notes || h0?.notes || ""), [rnotes, setRNotes] = useState(o?.receiptNotes || h0?.receiptNotes || ""), [cust, setCust] = useState<any>(null), [past, setPast] = useState<any[]>([]), [addrIx, setAddrIx] = useState<number | null>(null), [addrOpen, setAddrOpen] = useState(false), [prevO, setPrevO] = useState<any>(null), [hist, setHist] = useState(false), [loy, setLoy] = useState<any>(null);   // prevO: a past order shown in the cart (as on the POS): Reorder or clear
   const [sureClear, setSureClear] = useState(false);   // the bin clears the cart on the second tap
@@ -273,7 +276,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                     className={cn("flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[17px] font-medium", k === type ? "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400" : "text-gray-900 hover:bg-gray-100 dark:text-gray-50 dark:hover:bg-gray-800")}>
                     <PIcon name={ic} className="size-5" />{t}</button>)}</PopoverContent></Popover>}
             </div>
-              {o && !prevO ? <span className="flex items-center gap-1.5 text-[13px] font-medium leading-4 text-gray-600 dark:text-gray-400"><span className={cn("size-2 rounded-full", o.status === "pending" || o.status === "review" ? "bg-amber-500" : o.status === "draft" ? "bg-gray-400" : ["declined", "void", "returned"].includes(o.status) ? "bg-red-500" : o.status === "closed" ? "bg-emerald-500" : "bg-blue-600")} />{stLabel}</span> : null}
+              {o && !prevO ? <span className="flex items-center gap-1.5 text-[13px] font-medium leading-4 text-gray-600 dark:text-gray-400"><span className={cn("size-2 rounded-full", o.status === "pending" || o.status === "review" ? "bg-amber-500" : o.status === "draft" ? "bg-gray-400" : ["declined", "void", "returned"].includes(o.status) ? "bg-red-500" : o.status === "closed" ? "bg-emerald-500" : "bg-blue-600", dlvSt(o)?.[1])} />{dlvSt(o)?.[0] || stLabel}</span> : null}
             </div>
             {/* as on the POS: the sales channel with the order source, then the reference (number) with the check; a past order shown in the cart shows its own */}
             {/* the brand with the store under it (the order's own, or what Customer Details saved) */}
@@ -321,7 +324,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
             </div>))}</div>
           <div className="space-y-1 border-t border-gray-200 px-4 pt-3 pb-4 text-[15px] dark:border-gray-800">
             {prevO ? <div className="flex justify-between text-[17px] font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span className="tabular-nums">{money(+prevO.total || 0)}</span></div> : <div className="flex justify-between text-gray-500"><span>Subtotal</span><span>{money(calc.gross)}</span></div>}
-            {!prevO && calc.disc > 0 && <div className="flex justify-between text-gray-500"><span>Discount {discType === "pct" ? `${disc}%` : money(disc)}</span><span>−{money(calc.disc)}</span></div>}
+            {!prevO && calc.disc > 0 && <div className="flex justify-between text-gray-500"><span>{(discName || (() => { const l = ((((s.settings.find(x => x.id === "discounts") || {}) as any).list || []) as any[]).filter(d => !d.deleted && !d.open), m = l.find(d => discType === "pct" ? d.type !== "fixed" && +d.amount === +disc : d.type === "fixed" && +d.amount === +disc); return m?.name; })() || "Discount") + (discType === "pct" ? ` ${disc}%` : "")}</span><span>−{money(calc.disc)}</span></div>}
             {!prevO && calc.charges.map(c => <div key={c.id} className="flex justify-between text-gray-500"><span>{c.name}</span><span>{money(c.amount)}</span></div>)}
             {!prevO && <div className="flex justify-between text-gray-500"><span>Tax</span><span>{money(calc.tax)}</span></div>}
             {!prevO && calc.rounding !== 0 && <div className="flex justify-between text-gray-500"><span>Rounding</span><span>{money(calc.rounding)}</span></div>}
@@ -443,8 +446,8 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
           const saveOf = (d: any, t: "pct" | "amt", v: number) => { if (!(v > 0)) return 0; if (!d) return t === "pct" ? calc.gross * Math.min(100, v) / 100 : Math.min(calc.gross, v);
             let a = d.type === "fixed" ? Math.min(v, calc.gross) : calc.gross * Math.min(100, v) / 100; if (d.type !== "fixed" && d.maxDiscount != null) a = Math.min(a, +d.maxDiscount); return +a.toFixed(2); };
           return <DiscWin sym={String(coSet().currencySymbol || "").trim() || "$"} cur={money} sub={calc.gross} sets={sets} saveOf={saveOf} offOf={offOf} init={disc ? { type: discType === "amt" ? "amt" : "pct", value: disc } : null} area={CC_AREA}
-            onDone={d => { if (d !== undefined) { if (d?.set && d.type === "pct" && d.set.maxDiscount != null && saveOf(d.set, "pct", d.value) < calc.gross * d.value / 100) { setDiscType("amt"); setDisc(saveOf(d.set, "pct", d.value)); }   // a capped % is kept as its amount
-              else { setDiscType(d ? d.type : discType); setDisc(d ? d.value : 0); } } setDlg(""); }} />; })()}
+            onDone={d => { if (d !== undefined) { if (d?.set && d.type === "pct" && d.set.maxDiscount != null && saveOf(d.set, "pct", d.value) < calc.gross * d.value / 100) { setDiscType("amt"); setDisc(saveOf(d.set, "pct", d.value)); setDiscName(d.set.name || ""); }   // a capped % is kept as its amount
+              else { setDiscType(d ? d.type : discType); setDisc(d ? d.value : 0); setDiscName(d?.set?.name || ""); } } setDlg(""); }} />; })()}
         {dlg === "chg" && <ChargesWin list={D.chList} cur={money} picked={picked.map(c => c.id)} open={open} area={CC_AREA}
           onDone={v => { if (v) { setChg(new Set(v.picked)); setOpen(v.open); } setDlg(""); }} />}
         {dlg === "tags" && (() => { const td: any = s.settings.find(x => x.id === "tags") || {}, l = (td.list || []).filter((t: any) => t.type === "order" && !t.deleted), cur = tags ?? (o ? ((td.on || {}).order || {})[o.id] || [] : []);
