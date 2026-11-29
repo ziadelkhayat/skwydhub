@@ -104,8 +104,8 @@ export function DiscWin({ sym, cur, sub, init, initSet, sets: all = [], saveOf, 
               return <button type="button" key={x.id} disabled={!!why} onClick={() => { setSel(on ? null : x); setV(""); }}
                 className={cx("flex min-h-[84px] w-full items-center gap-4 rounded-2xl border-2 px-5 py-3 text-left disabled:opacity-50", on ? "border-blue-600 bg-blue-50 dark:border-blue-500 dark:bg-blue-500/10" : "border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950")}>
                 <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-xl font-bold text-blue-700 dark:bg-blue-500/10 dark:text-blue-400">{isP ? "%" : sym}</span>
-                <span className="min-w-0 flex-1"><span className="block truncate text-[19px] font-semibold text-gray-900 dark:text-gray-50">{x.name}</span></span>
-                <span className="shrink-0 text-[19px] font-semibold tabular-nums text-gray-700 dark:text-gray-300">{x.open ? "Open" : isP ? (+x.amount || 0) + "%" : cur(+x.amount || 0)}</span>
+                <span className="min-w-0 flex-1"><span className="block truncate text-[19px] font-semibold text-gray-900 dark:text-gray-50">{x.name}</span>
+                  <span className="block text-[15px] font-medium tabular-nums text-gray-500">{x.open ? (isP ? "Open %" : "Open amount") : isP ? (+x.amount || 0) + "%" : cur(+x.amount || 0)}</span></span>
               </button>; })}
           </div>
         </div>
