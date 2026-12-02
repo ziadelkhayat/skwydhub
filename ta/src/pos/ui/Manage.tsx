@@ -20,7 +20,7 @@ import { appSet, printers, printJob, type Printer } from "../lib/print";
 import { useStore } from "../lib/store";
 import { Dots, Keypad } from "./Keypad";
 import { Sheet, Stepper } from "./Pickers";
-import { Main, Panel, Seg } from "./Touch";
+import { Main, Panel, Pick, Seg } from "./Touch";
 
 // a manager whose role allows this, or an owner/admin, types their PIN
 export function Approve({ title, perm, S, onDone }: { title: string; perm: string; S: any; onDone: (u: Row | null) => void }) {
@@ -132,11 +132,14 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
         <div className="mt-3 flex items-center justify-between rounded-2xl bg-red-50 px-5 py-4 text-lg dark:bg-red-500/10"><span className="text-gray-700 dark:text-gray-300">{kind === "return" ? "Return" : "Void"}</span>
           <b className="tabular-nums text-red-700 dark:text-red-400">{money(S, amt)}</b></div>
       </div>
-      <div className="w-[330px] shrink-0 space-y-3 overflow-y-auto">
+      <div className="flex min-h-0 w-[330px] shrink-0 flex-col gap-3">
         {a.stockAction === "ask" || !a.stockAction ? <Seg value={stock} onChange={setStock} items={[["stock", "To stock"], ["waste", "Waste"]]} /> : <p className="text-sm text-gray-500">Items go {a.stockAction === "waste" ? "to waste" : "back to stock"}.</p>}
         {refundBy}
-        <F l="Reason" req={a.reasonRequired !== false}><Select value={reason} onValueChange={setReason}><SelectTrigger aria-label="Reason"><SelectValue placeholder="Choose…" /></SelectTrigger>
-          <SelectContent>{[...reasons, "_other"].map(r => <SelectItem key={r} value={r}>{r === "_other" ? "Other…" : r}</SelectItem>)}</SelectContent></Select></F>
+        {/* the reasons as tiles, one under the other; the list scrolls when there are many */}
+        <p className="text-[15px] font-semibold text-gray-900 dark:text-gray-50">Reason{a.reasonRequired !== false ? <span className="text-red-600"> *</span> : null}</p>
+        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pe-1" role="radiogroup" aria-label="Reason">
+          {[...reasons, "_other"].map(r => <Pick key={r} on={reason === r} onClick={() => setReason(r)} title={r === "_other" ? "Other…" : r} className="!min-h-[60px] !py-2" />)}
+        </div>
         {reason === "_other" ? <F l="Other reason" req><FInput className="h-9" autoFocus value={other} onChange={e => setOther(e.target.value)} /></F> : null}
       </div>
     </div>);
