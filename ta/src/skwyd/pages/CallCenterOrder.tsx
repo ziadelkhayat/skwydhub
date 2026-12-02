@@ -518,6 +518,7 @@ function MenuTile({ img, name, sub, disabled, onClick }: { img?: string; name: s
   </button>;
 }
 export function CallCenterOrderPage() {
+  useEffect(() => { document.documentElement.classList.add("cc"); return () => document.documentElement.classList.remove("cc"); }, []);   // Call Center look: typing fields in the POS size (index.css)
   const [sp] = useSearchParams(), id = sp.get("id") || "", nav = useNavigate(), [o, setO] = useState<any>(id ? undefined : null);
   useEffect(() => { if (!id) { setO(null); return; } let off = false;
     sb.from("orders").select("*").eq("id", id).single().then(({ data }) => { if (!off) setO(data ? camel(data) : null); }); return () => { off = true; }; }, [id]);
