@@ -407,9 +407,8 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               {!cust && <p className="text-sm text-gray-500">Type the customer's phone to see their orders and details.</p>}
               </Card>
               {type === "delivery" && <Card className="col-span-2 space-y-3 p-4">
-              {/* switched to delivery: the customer window opens, with a required note on top of the address until it is filled in */}
-              {delMiss.length ? <p role="alert" className="flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-[15px] font-medium text-amber-800 ring-1 ring-inset ring-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-500/20">Required: choose a saved address or add a new one for delivery.</p> : null}
-              <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">Delivery Address</h3>
+              
+              <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">Delivery Address<span className="text-red-600"> *</span></h3>
                 {/* the customer's saved addresses in a dropdown, as on the POS: tap one to use it, the bin deletes it, or a new address */}
                 {!!(cust?.addresses || []).length && !(locked && o?.address) && <Popover open={addrOpen} onOpenChange={setAddrOpen}>
                   <PopoverTrigger asChild>
