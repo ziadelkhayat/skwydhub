@@ -166,6 +166,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
       return reDisc(y); }));
   }
   async function addProduct(p: Row) {
+    if (prevO) setPrevO(null);   // a past order shown in the cart: adding an item clears it and goes on with this order
     try {
       const M0 = await loadMods(), M = { ...M0, pick: pickMods, variant: pickVariant }; const kids = (p.variants || []).map((v: any) => ({ name: v.name, p: D.prods.find(x => x.id === v.productId) })).filter((x: any) => x.p);
       if (kids.length && M.variant) { const vs = s!.variant_sets.find(x => x.id === p.variantSetId && live(x)); const v = await M.variant({ name: p.name, setName: vs?.name || (p.variants || []).find((x: any) => x.group)?.group || "Variant", variants: kids.map((k: any) => ({ name: k.name, price: D.price(k.p), id: k.p.id })), money }); if (!v) return; return addProduct(kids.find((k: any) => k.p.id === v.id).p); }
@@ -269,14 +270,15 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
             <div className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">{/* the order type, with the order's status under it */}
             <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5">
               {/* the order type: Pickup or Delivery */}
-              {prevO ? <><span className="text-[19px] font-semibold text-gray-900 dark:text-gray-50">{prevO.type === "delivery" ? "Delivery" : prevO.type === "dinein" ? "In Store" : "Pickup"}</span><span className="rounded-md bg-gray-100 px-1.5 py-0.5 text-[12px] font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">Past order</span></>
+              {prevO ? <><span className="text-[19px] font-semibold text-gray-900 dark:text-gray-50">{prevO.type === "delivery" ? "Delivery" : prevO.type === "dinein" ? "In Store" : "Pickup"}</span></>
                 : typeLocked ? <span className="text-[19px] font-semibold text-gray-900 dark:text-gray-50">{type === "delivery" ? "Delivery" : "Pickup"}</span>
                 : <Popover open={typeOpen} onOpenChange={setTypeOpen}>
                   <PopoverTrigger asChild><button type="button" className="-my-2 flex h-11 items-center gap-1.5 rounded-xl px-2 text-[19px] font-semibold text-gray-900 hover:bg-gray-100 dark:text-gray-50 dark:hover:bg-gray-800">{type === "delivery" ? "Delivery" : "Pickup"}<PIcon name="down" className="size-5 text-gray-500" /></button></PopoverTrigger>
-                  <PopoverContent align="start" sideOffset={6} className="w-56 space-y-1 p-2">{([["pickup", "Pickup", "bag"], ["delivery", "Delivery", "scooter"]] as const).map(([k, t, ic]) => <button key={k} type="button" onClick={() => { setTypeOpen(false); setType(k); }}
+                  <PopoverContent align="start" sideOffset={6} className="w-56 space-y-1 p-2">{([["pickup", "Pickup", "bag"], ["delivery", "Delivery", "scooter"]] as const).map(([k, t, ic]) => <button key={k} type="button" onClick={() => { setTypeOpen(false); setType(k); if (k === "delivery") setDlg("cust"); }}
                     className={cn("flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[17px] font-medium", k === type ? "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400" : "text-gray-900 hover:bg-gray-100 dark:text-gray-50 dark:hover:bg-gray-800")}>
                     <PIcon name={ic} className="size-5" />{t}</button>)}</PopoverContent></Popover>}
             </div>
+              {prevO ? <span className="flex items-center gap-1.5  text-[13px] font-medium leading-4 text-gray-600 dark:text-gray-400"><span className="size-2 shrink-0 rounded-full bg-gray-400 ring-[3px] ring-gray-400/25" />Past order</span> : null}{/* a past order shown in the cart: said under the order type, like a status */}
               {o && !prevO ? <span className="flex items-center gap-1.5 text-[13px] font-medium leading-4 text-gray-600 dark:text-gray-400"><span className={cn("size-2 rounded-full ring-[3px]", stCol(extraSt(o) || dlvSt(o)?.[0] || stLabel))} />{extraSt(o) || dlvSt(o)?.[0] || stLabel}</span> : null}
             </div>
             {/* as on the POS: the sales channel with the order source, then the reference (number) with the check; a past order shown in the cart shows its own */}
@@ -352,7 +354,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
         <main className="flex h-full min-w-0 flex-1 flex-col gap-3 px-4 pt-3 pb-4">
           {/* the top buttons: square, 8 across, as on the POS */}
           {/* as on the POS (same colour and order): Void when accepted / Cancel when sent, then Discount, Charges, Notes, Tags; a done order (or one waiting for the store): Tags only */}
-          <div className="grid grid-cols-8 gap-2.5">{(ro ? [["tags", "Tags", "tag", !!tags?.length]] : [...(o?.status === "active" ? [["void", "Void", "void", false]] : o?.status === "pending" ? [["cancel", "Cancel", "void", false]] : []),
+          <div className="grid grid-cols-8 gap-2.5">{(ro ? [["tags", "Tags", "tag", !!tags?.length]] as [typeof dlg, string, string, boolean][] : [...(o?.status === "active" ? [["void", "Void", "void", false]] : o?.status === "pending" ? [["cancel", "Cancel", "void", false]] : []),
               ["disc", "Discount", "pct", disc > 0], ["chg", "Charges", "dollar", !!chg?.size], ["notes", "Notes", "note", !!(notes || rnotes)], ["tags", "Tags", "tag", !!tags?.length]] as [typeof dlg, string, string, boolean][]).map(([k, t, ic, on]) =>
             <button key={k} type="button" disabled={busy} onClick={() => setDlg(k)} className={cn("relative flex aspect-square w-full flex-col items-center justify-center gap-1.5 rounded-[16px] text-[15px] font-medium text-white", "bg-blue-600 shadow-[0_2px_4px_rgb(80_32_222/0.25),0_8px_18px_rgb(80_32_222/0.18)] hover:bg-blue-700", on && "ring-[3px] ring-blue-300")}>
               <PIcon name={ic} className="size-7" />{t}</button>)}</div>
@@ -405,6 +407,8 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               {!cust && <p className="text-sm text-gray-500">Type the customer's phone to see their orders and details.</p>}
               </Card>
               {type === "delivery" && <Card className="col-span-2 space-y-3 p-4">
+              {/* switched to delivery: the customer window opens, with a required note on top of the address until it is filled in */}
+              {delMiss.length ? <p role="alert" className="flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-[15px] font-medium text-amber-800 ring-1 ring-inset ring-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-500/20">Required: choose a saved address or add a new one for delivery.</p> : null}
               <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">Delivery Address</h3>
                 {/* the customer's saved addresses in a dropdown, as on the POS: tap one to use it, the bin deletes it, or a new address */}
                 {!!(cust?.addresses || []).length && !(locked && o?.address) && <Popover open={addrOpen} onOpenChange={setAddrOpen}>
