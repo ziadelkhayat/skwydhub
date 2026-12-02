@@ -1,11 +1,12 @@
 // The Skwyd squid and the "skwyd portal" word (the same artwork as the current portal). --sk-ink sets the colour.
 const INK = { fill: "none", stroke: "var(--sk-ink,#4318B8)" };
 /** the squid alone (tight box, no empty margin) */
-export function SkwydMark({ markClass = "size-9" }: { markClass?: string }) {
+// sw: line thickness (a thicker line where it sits small next to other icons, e.g. the POS bottom bar)
+export function SkwydMark({ markClass = "size-9", sw = 5.5 }: { markClass?: string; sw?: number }) {
   return (<svg className={markClass} viewBox="19 10 82 108" aria-hidden="true"><g transform="translate(0 3)">
-    <path d="M60 10C82 10 94 32 94 54C94 70 82 78 60 78C38 78 26 70 26 54C26 32 38 10 60 10Z" style={INK} strokeWidth="5.5" strokeLinejoin="round" />
-    <path d="M38 74C34 92 22 94 24 104C26 110 34 106 30 101M50 78C50 94 44 104 48 110M60 78V108C60 112 66 112 64 107M70 78C70 94 76 104 72 110M82 74C86 92 98 94 96 104C94 110 86 106 90 101" style={INK} strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M48 50h0M72 50h0" style={INK} strokeWidth="8.8" strokeLinecap="round" /></g></svg>);
+    <path d="M60 10C82 10 94 32 94 54C94 70 82 78 60 78C38 78 26 70 26 54C26 32 38 10 60 10Z" style={INK} strokeWidth={sw} strokeLinejoin="round" />
+    <path d="M38 74C34 92 22 94 24 104C26 110 34 106 30 101M50 78C50 94 44 104 48 110M60 78V108C60 112 66 112 64 107M70 78C70 94 76 104 72 110M82 74C86 92 98 94 96 104C94 110 86 106 90 101" style={INK} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M48 50h0M72 50h0" style={INK} strokeWidth={sw * 1.6} strokeLinecap="round" /></g></svg>);
 }
 /** stacked: the squid sits on top of the word */
 /** label: the small word under "skwyd" (portal, admin, pos); white: always white (on a navy screen) */
