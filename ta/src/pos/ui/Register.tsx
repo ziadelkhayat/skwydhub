@@ -64,8 +64,8 @@ export function Register() {
   // variant first, then open price, then modifiers and the item note; the same item again joins its line
   const add = async (p: any): Promise<void> => {
     if (preview) unpreview();   // a past order shown in the cart: adding an item clears it and starts the new order
-    if (ro) return say("This order is done");
-    if (live_eo?.status === "pending") return say("Accept the order first");
+    if (ro) reset();   // a done order shown in the cart: adding an item clears it and starts a new order
+    else if (live_eo?.status === "pending") return say("Accept the order first");
     if (prodOos(x, p)) return say(p.name + " is out of stock");
     const kids = kidsOf(x, p);
     if (kids.length) {
@@ -103,7 +103,7 @@ export function Register() {
   // window's choices (Pickup / Delivery, customer) and keeps the items; the bin, or leaving the window, puts the cart back as it was
   const [pvO, setPvO] = useState<Row | null>(null);   // the past order shown in the cart (its details show in the header)
   const [preview, setPreview] = useState(false), before = useRef<Line[] | null>(null), goRef = useRef<(() => void) | null>(null), undoRef = useRef<(() => void) | null>(null);
-  const reorder = (items: any[], src?: any) => { if (ro) return say("This order is done");
+  const reorder = (items: any[], src?: any) => { if (ro) { reset(); before.current = []; }   // a done order shown in the cart: cleared, the past order goes in its place
     const ok = (items || []).filter((i: any) => { const p = S.products.find((q: any) => q.id === i.productId); return p && !p.deleted && !prodOos(x, p); });
     if (!ok.length) return say("These items aren't on the menu now");
     if (before.current === null) before.current = cart;
