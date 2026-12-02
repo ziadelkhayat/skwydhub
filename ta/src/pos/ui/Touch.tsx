@@ -63,7 +63,7 @@ export function Pick({ on, onClick, title, sub, disabled, right, className, colo
     <button type="button" disabled={disabled} onClick={onClick} aria-pressed={on} style={c ? { background: c + (on ? "38" : "1f"), boxShadow: `inset 0 0 0 ${on ? 2.5 : 1.5}px ${c}${on ? "" : "55"}` } : undefined}
       className={cx("relative flex h-[96px] w-full flex-col items-start justify-center gap-1 overflow-hidden rounded-2xl px-5 py-3 text-left disabled:opacity-45",
         c ? "" : on ? "bg-blue-100 ring-[2.5px] ring-inset ring-blue-600 dark:bg-blue-500/25 dark:ring-blue-500" : "bg-blue-50 ring-[1.5px] ring-inset ring-blue-100 dark:bg-blue-500/10 dark:ring-blue-500/20", className)}>
-      <span className="line-clamp-2 pe-9 text-lg font-semibold leading-snug [&_svg]:shrink-0 text-gray-900 dark:text-gray-50">{title}</span>
+      <span className="line-clamp-2 pe-9 text-lg font-semibold leading-snug [&_svg]:shrink-0 [&_.truncate]:line-clamp-2 [&_.truncate]:min-w-0 [&_.truncate]:whitespace-normal [&_.truncate]:break-words text-gray-900 dark:text-gray-50">{title}</span>{/* a long name goes on two lines, never cut off */}
       {sub ? <span className="pe-9 text-sm text-gray-500 dark:text-gray-400">{sub}</span> : null}
       {right ? <span className="absolute bottom-3 right-4">{right}</span> : null}
       {on ? <span className={cx("absolute right-3 top-3 flex size-8 items-center justify-center rounded-full text-white", !c && "bg-blue-600")} style={c ? { background: c } : undefined}><Icon name="check" className="size-5" /></span> : null}
