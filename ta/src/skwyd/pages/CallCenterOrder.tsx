@@ -255,7 +255,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const shown = D.prods.filter(p => !D.isKid(p) && (q.trim() ? p.name.toLowerCase().includes(q.trim().toLowerCase()) : !cat || D.inCat(D.cats.find(c => c.id === cat)!, p)));
   const reasons = (() => { const a: any = s.settings.find(x => x.id === "app") || {}; return a.cancelReasons == null ? ["Customer cancelled", "Duplicate order", "Wrong order details"] : String(a.cancelReasons).split("\n").map((x: string) => x.trim()).filter(Boolean); })();
   // Save in Customer Details stays greyed until every required field is filled (and the delivery address for a delivery)
-  const custOk = locked || (phone.replace(/\D/g, "").length >= 6 && !!name.trim() && !!source && (!D.brands.length || !!brand) && !!branch && (type !== "delivery" || !delMiss.length));
+  const custOk = locked || (phone.replace(/\D/g, "").length >= 6 && !!name.trim() && !!source && (type !== "delivery" || !delMiss.length));
   const typeLocked = ro || (!!o && !["callcenter", "pos"].includes(o.channel));
   const stLabel = o ? (({ review: "Waiting for call center", draft: "Draft", pending: "Sent to store", active: "Preparing", closed: "Done", declined: "Declined", void: "Void", returned: "Returned", merged: "Merged" } as any)[o.status] || o.status) : "";
   return (
@@ -283,7 +283,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
             </div>
             {/* as on the POS: the sales channel with the order source, then the reference (number) with the check; a past order shown in the cart shows its own */}
             {/* the brand with the store under it (the order's own, or what Customer Details saved) */}
-            {(() => { const bId = prevO ? prevO.brand_id ?? prevO.brandId : o ? o.brandId : custShown.brand, sId = prevO ? prevO.branch_id ?? prevO.branchId : o ? o.branchId : custShown.branch;
+            {(() => { const bId = prevO ? prevO.brand_id ?? prevO.brandId : o ? o.brandId : brand, sId = prevO ? prevO.branch_id ?? prevO.branchId : o ? o.branchId : branch;
               const bn = (s.brands.find(b => b.id === bId) as any)?.name || "", sn = (s.branches.find(b => b.id === sId) as any)?.name || "";
               return <div className="min-w-0 max-w-[30%] text-right"><p className="truncate font-semibold text-gray-900 dark:text-gray-50">{bn || "-"}</p><p className="truncate text-[13px] text-gray-500">{sn || "-"}</p></div>; })()}
             {(() => { const so = prevO || o || { channel: "callcenter", source: custShown.source }; return <div className="text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{chName(so)}</p><p className="text-[13px] text-gray-500">{srcName(so) || "-"}</p></div>; })()}
@@ -357,9 +357,14 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
           <div className="grid grid-cols-8 gap-2.5">{(ro ? [["tags", "Tags", "tag", !!tags?.length]] as [typeof dlg, string, string, boolean][] : [...(o?.status === "active" ? [["void", "Void", "void", false]] : o?.status === "pending" ? [["cancel", "Cancel", "void", false]] : []),
               ["disc", "Discount", "pct", disc > 0], ["chg", "Charges", "dollar", !!chg?.size], ["notes", "Notes", "note", !!(notes || rnotes)], ["tags", "Tags", "tag", !!tags?.length]] as [typeof dlg, string, string, boolean][]).map(([k, t, ic, on]) =>
             <button key={k} type="button" disabled={busy} onClick={() => setDlg(k)} className={cn("relative flex aspect-square w-full flex-col items-center justify-center gap-1.5 rounded-[16px] text-[15px] font-medium text-white", "bg-blue-600 shadow-[0_2px_4px_rgb(80_32_222/0.25),0_8px_18px_rgb(80_32_222/0.18)] hover:bg-blue-700", on && "ring-[3px] ring-blue-300")}>
-              <PIcon name={ic} className="size-7" />{t}</button>)}</div>
+              <PIcon name={ic} className="size-7" />{t}</button>)}
+            {/* the brand and the store, chosen here (top right, stacked in the last two columns) */}
+            <div className="col-span-2 col-start-7 row-start-1 flex flex-col justify-between gap-2">
+              {D.brands.length > 0 ? <SelectNative aria-label="Brand" className="h-[calc(50%-4px)] rounded-[14px] text-[15px] font-medium" disabled={locked} value={brand} onChange={e => { setBrand(e.target.value); setBranch(""); setCat(""); }}><option value="">Choose brand…</option>{D.brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative> : <span />}
+              <SelectNative aria-label="Store" className="h-[calc(50%-4px)] rounded-[14px] text-[15px] font-medium" disabled={locked} value={branch} onChange={e => { setBranch(e.target.value); setCat(""); }}><option value="">Choose store…</option>{D.branches.map(b => <option key={b.id} value={b.id}>{b.name}{brOpenNow(b) ? "" : " · closed now"}</option>)}</SelectNative>
+            </div></div>
           <div className="flex min-h-0 flex-1 flex-col">
-              {!branch || (D.brands.length && !brand) ? <button type="button" onClick={() => setDlg("cust")} className="m-auto rounded-2xl bg-blue-50 px-6 py-4 text-center text-[16px] font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400">Choose the brand and the store to see the menu</button> : ro ? <p className="m-auto text-center text-sm text-gray-500">This order can't be changed here.</p> : <>
+              {!branch || (D.brands.length && !brand) ? <p className="m-auto rounded-2xl bg-blue-50 px-6 py-4 text-center text-[16px] font-medium text-blue-700 dark:bg-blue-500/10 dark:text-blue-400">Choose the brand and the store at the top right to see the menu</p> : ro ? <p className="m-auto text-center text-sm text-gray-500">This order can't be changed here.</p> : <>
               <div className="mb-2.5 flex gap-2.5"><TInput type="search" className="flex-1" inputClassName="!h-[52px] !rounded-[14px] !text-[17px] portal:border-transparent portal:shadow-[0_1px_2px_rgb(16_24_40/0.06),0_4px_12px_rgb(16_24_40/0.05)]" placeholder="Search items" aria-label="Search items" value={q} onChange={e => setQ(e.target.value)} />
                 {q ? <Button variant="secondary" className="h-[52px] gap-1.5 rounded-[14px] px-5 text-[17px]" onClick={() => setQ("")}><PIcon name="x" className="size-5" />Close</Button> : null}</div>
               {/* categories as tiles; a category opens its items with Back (search shows matching items from every category) */}
@@ -383,8 +388,6 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               <PhoneField value={num ? cc + num : ""} onChange={v => { const x = splitPhone(v); setCc(x.cc); setNum(x.n); }} disabled={locked} autoFocus={!o} />
               <F l="Customer Name" req><Input className="h-9" disabled={locked} value={name} onChange={e => setName(e.target.value)} /></F>
               <F l="Order Source" req><SelectNative className={SEL} disabled={ro || (!!o && !["callcenter", "pos"].includes(o.channel))} value={source} onChange={e => setSource(e.target.value)}><option value="">Choose…</option>{D.sources.map(x => <option key={x}>{x}</option>)}</SelectNative></F>
-              {D.brands.length > 0 && <F l="Brand" req><SelectNative className={SEL} disabled={locked} value={brand} onChange={e => { setBrand(e.target.value); setBranch(""); setCat(""); }}><option value="">Choose…</option>{D.brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>}
-              <F l="Store" req><SelectNative className={SEL} disabled={locked} value={branch} onChange={e => { setBranch(e.target.value); setCat(""); }}><option value="">Choose…</option>{D.branches.map(b => <option key={b.id} value={b.id}>{b.name}{brOpenNow(b) ? "" : " · closed now"}</option>)}</SelectNative></F>
               </Card>
               {/* what we know about the customer: their card and past orders */}
               <Card className="space-y-3 p-4">
