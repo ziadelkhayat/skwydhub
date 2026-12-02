@@ -246,3 +246,6 @@ html.dark { color-scheme: dark; }
 :is(.dark .portal, .portal.dark) :where(.divide-gray-100, .divide-gray-200) > :not(:last-child),
 :is(.dark .portal, .portal.dark) :where(.border-gray-100) { border-color: var(--color-gray-800); }
 .dark .animate-spin.border-gray-200 { border-color: var(--color-gray-800); border-top-color: var(--color-blue-500); }
+
+/* POS and Call Center: every typing field (text, search, phone, notes) in one size, 17px; the big amount boxes on the keypads keep theirs */
+:is(.pos, .cc) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), textarea):not([class*="text-4xl"]):not([class*="text-3xl"]):not([class*="text-5xl"]) { font-size: 17px !important; }
