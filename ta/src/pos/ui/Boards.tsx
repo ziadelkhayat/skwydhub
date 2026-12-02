@@ -134,7 +134,7 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
       : <><Chip onClick={() => setSrch(true)} className="w-[52px] justify-center px-0"><span className="sr-only">Search orders</span><Icon name="search" className="size-6" /></Chip>
         <div className="flex min-w-0 flex-1 gap-1.5">{TABS.map(([k, t]) => <Chip key={k} on={tab === k} n={n(k) || undefined} onClick={() => setTab(k)} className="h-[52px] min-w-0 flex-1 justify-center gap-1 px-1 text-[15px]">{t}</Chip>)}</div></>}
     </div>
-    {srch ? <div className="shrink-0 px-4 pt-3"><Keyboard onKey={k => setQ(v => k === "\b" ? v.slice(0, -1) : k === "\n" ? v : v + k)} /></div> : null}
+    {srch ? <Keyboard onKey={k => setQ(v => k === "\b" ? v.slice(0, -1) : k === "\n" ? v : v + k)} /> : null}
     <div className="flex min-h-0 flex-1 gap-4 p-4">
       {/* the orders as a table; a tap on a row opens the order in the cart */}
       <div className="min-h-0 flex-1 overflow-auto rounded-2xl bg-white shadow-[0_1px_2px_rgb(16_24_40/0.05),0_4px_12px_rgb(16_24_40/0.05)] dark:bg-gray-900">

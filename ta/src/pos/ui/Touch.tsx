@@ -50,8 +50,8 @@ export const Main = ({ children, onClick, disabled, variant = "primary", classNa
 
 export const Chip = ({ on, onClick, children, className, n }: { on?: boolean; onClick: () => void; children: ReactNode; className?: string; n?: number }) =>
   <button type="button" onClick={onClick} aria-pressed={!!on} className={cx("flex h-[52px] shrink-0 items-center gap-2 whitespace-nowrap rounded-[14px] px-5 text-[17px] font-medium",
-    on ? "bg-blue-600 text-white shadow-[0_2px_8px_rgb(80_32_222/0.3)]" : "bg-white text-gray-800 shadow-[0_1px_2px_rgb(16_24_40/0.06),0_4px_12px_rgb(16_24_40/0.06)] dark:bg-gray-900 dark:text-gray-200", className)}>
-    {children}{n != null ? <span className={cx("text-sm", on ? "text-blue-100" : "text-gray-500")}>{n}</span> : null}</button>;
+    on ? "bg-blue-600 text-white shadow-[0_2px_8px_rgb(80_32_222/0.3)]" : "bg-blue-50 text-blue-700 active:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400", className)}>   {/* not picked: the light violet of the other secondary buttons */}
+    {children}{n != null ? <span className={cx("text-sm", on ? "text-blue-100" : "text-blue-500 dark:text-blue-400/80")}>{n}</span> : null}</button>;
 
 // every choice tile (discounts, charges, tags, reasons, theme…) the same fixed size: columns of one width, rows of one height,
 // so a tile never grows, shrinks or moves when it's picked or when a keypad opens beside the list

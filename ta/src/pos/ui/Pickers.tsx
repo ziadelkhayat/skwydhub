@@ -44,7 +44,7 @@ export function NoteQtyBar({ note, setNote, qty, setQty, minQty = 1, noQty }: { 
         {kb ? <Button variant="secondary" className="h-14 rounded-[14px] px-5 text-[17px]" onClick={() => setKb(false)}>Done</Button> : null}
         {noQty ? null : <Stepper n={qty} big onLess={() => setQty(q => Math.max(minQty, q - 1))} onMore={() => setQty(q => Math.min(999, q + 1))} lessOff={qty <= minQty} />}
       </div>
-      {kb ? <div className="pt-3"><Keyboard onKey={k => setNote(m => k === "\b" ? m.slice(0, -1) : k === "\n" ? m : (m + k).slice(0, 200))} /></div> : null}
+      {kb ? <><Keyboard onKey={k => setNote(m => k === "\b" ? m.slice(0, -1) : k === "\n" ? m : (m + k).slice(0, 200))} /></> : null}
     </div>);
 }
 
