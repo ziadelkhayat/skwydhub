@@ -25,7 +25,7 @@ import { ChangeShown, EndDayDialog, endDayBlock, PayDialog, SplitDialog, TillDia
 import { LineExtras, ModPicker, NumberAsk, Sheet, VariantPicker, type LineEdit, type Picked } from "./Pickers";
 import { ChargesPop, DiscountPop, HeldPop, NotesPop, orderTags, ReasonAsk, tagDoc, TagsPop, type Held } from "./Pops";
 import { TablesDialog, tblLbl } from "./Tables";
-import { AreaCtx, FnBack, Keyboard, Panel, Pick, PICK_GRID } from "./Touch";
+import { AreaCtx, FnBack, Keyboard, Panel, Pick } from "./Touch";
 import { getTheme, setTheme } from "../lib/theme";
 import { extraSt, stCol } from "./StatusDot";
 // a delivery order's status follows the driver: Preparing, Driver Assigned / Accepted / Declined, Dispatched, On the Way, Delivered
@@ -254,7 +254,7 @@ export function Register() {
     if (live_eo) reset(); setTable(n); if (otype !== "dinein") switchType("dinein"); setGuests(Math.max(0, Math.round(g))); }} />);
   // Functions: a full page of big tiles in groups (Shift, Orders, Device)
   // the theme: Light, Dark, or System (the tablet's own setting); kept on this device
-  const themePage = () => setDlg(<Panel area={area} icon="sun" title="Theme" onClose={fnPage}><div className={PICK_GRID}>
+  const themePage = () => setDlg(<Panel area={area} icon="sun" title="Theme" onClose={fnPage}><div className="grid grid-cols-3 gap-3">
     {([["light", "Light", "sun"], ["dark", "Dark", "dayend"], ["system", "System", "device"]] as const).map(([k, l, ic]) => <Pick key={k} on={getTheme() === k} onClick={() => { setTheme(k); themePage(); }}
       title={<span className="flex items-center gap-2.5"><Icon name={ic} className="size-6 text-blue-600 dark:text-blue-500" />{l}</span>} />)}</div></Panel>);
   const fnPage = () => { setFromFn(false); const close = () => setDlg(null), go = (f: () => void) => () => { setFromFn(true); f(); };
