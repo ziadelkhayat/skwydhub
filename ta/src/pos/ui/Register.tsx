@@ -27,7 +27,7 @@ import { ChargesPop, DiscountPop, HeldPop, NotesPop, orderTags, ReasonAsk, tagDo
 import { TablesDialog, tblLbl } from "./Tables";
 import { AreaCtx, FnBack, Keyboard, Panel, Pick } from "./Touch";
 import { getTheme, setTheme } from "../lib/theme";
-import { stCol } from "./StatusDot";
+import { extraSt, stCol } from "./StatusDot";
 // a delivery order's status follows the driver: Preparing, Driver Assigned / Accepted / Declined, Dispatched, On the Way, Delivered
 const DLV_ST: Record<string, [string, string]> = { delivered: ["Delivered", "bg-emerald-500"], picked: ["On the Way", "bg-blue-600"], accepted: ["Driver Accepted", "bg-blue-600"], assigned: ["Driver Assigned", "bg-amber-500"], declined: ["Driver Declined", "bg-red-500"], dispatched: ["Dispatched", "bg-blue-600"], preparing: ["Preparing", "bg-blue-600"] };
 const dlvSt = (o: any): [string, string] | null => !o || o.type !== "delivery" || !["active", "closed"].includes(o.status) ? null : DLV_ST[o.deliveredAt || o.driverStatus === "delivered" || o.status === "closed" ? "delivered" : o.driverStatus && DLV_ST[o.driverStatus] ? o.driverStatus : o.dispatchedAt ? "dispatched" : "preparing"];
@@ -370,7 +370,7 @@ export function Register() {
                 return m.length ? "Table " + [table, ...m].join("+") + " (Merged)" : tblLbl(table); })()}{guests ? <span className="block text-xs font-normal text-gray-500">{guests} {guests === 1 ? "guest" : "guests"}</span> : null}</button>
               {!ro && !live_eo ? <button type="button" aria-label="Remove table" className="flex size-11 items-center justify-center rounded-e-xl text-red-600 active:bg-red-50" onClick={() => { setTable(""); setGuests(0); }}><Icon name="x" className="size-5" /></button> : <span className="w-3" />}</span> : null}
           </div>
-          {live_eo && (dlvSt(live_eo) || STL[st]) ? <span className="flex items-center gap-1.5 text-[13px] font-medium leading-4 text-gray-600 dark:text-gray-400"><span className={cx("size-2 rounded-full ring-[3px]", stCol(dlvSt(live_eo)?.[0] || STL[st][0]))} />{dlvSt(live_eo)?.[0] || STL[st][0]}</span> : null}
+          {live_eo && (extraSt(live_eo) || dlvSt(live_eo) || STL[st]) ? <span className="flex items-center gap-1.5 text-[13px] font-medium leading-4 text-gray-600 dark:text-gray-400"><span className={cx("size-2 rounded-full ring-[3px]", stCol(extraSt(live_eo) || dlvSt(live_eo)?.[0] || STL[st][0]))} />{extraSt(live_eo) || dlvSt(live_eo)?.[0] || STL[st][0]}</span> : null}
           </div>
           {!online || pending ? <Badge variant="warning">{!online ? (pending ? `Offline · ${pending}` : "Offline") : `Syncing ${pending}`}</Badge> : null}
           {/* reference (order number), and the check number under it once there is one; a declined order has no number */}

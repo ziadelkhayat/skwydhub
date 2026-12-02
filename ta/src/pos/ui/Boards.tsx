@@ -15,14 +15,14 @@ import { useStore } from "../lib/store";
 import { chName, srcName } from "@/lib/channel";
 import { Icon } from "./Icon";
 import { Chip, Keyboard, Panel, TitleIcon, titleIcon } from "./Touch";
-import { StatusDot, stCol } from "./StatusDot";
+import { extraSt, StatusDot, stCol } from "./StatusDot";
 
 export const TYPE: Record<string, string> = { dinein: "In Store", pickup: "Pickup", takeaway: "Pickup", delivery: "Delivery" };
 export const CH: Record<string, string> = { pos: "POS", callcenter: "Call Center", online: "API", web: "API", marketplace: "API" };
 export const ordRef = (o: Row) => (o.no ? "#" + o.no : o.ref || "—").replace(/^#/, "");
 export const tm = (t: any) => t ? new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "—";
 type Tone = "default" | "neutral" | "success" | "error" | "warning";
-export const stOf = (o: Row): { label: string; tone: Tone } => o.editRequest?.status === "pending" ? { label: "Edit request", tone: "warning" } : o.status === "pending" ? { label: "Pending", tone: "warning" }
+export const stOf = (o: Row): { label: string; tone: Tone } => o.editRequest?.status === "pending" ? { label: "Edit request", tone: "warning" } : extraSt(o) ? { label: extraSt(o), tone: "neutral" } : o.status === "pending" ? { label: "Pending", tone: "warning" }
   : o.status === "active" ? (o.dispatchedAt ? { label: "Dispatched" + (o.driverName ? " · " + o.driverName : ""), tone: "default" } : { label: "Preparing", tone: "default" }) : o.status === "closed" ? { label: "Done", tone: "success" }
   : o.status === "void" ? { label: "Void", tone: "error" } : o.status === "returned" || o.status === "refund" ? { label: "Returned", tone: "error" } : o.status === "declined" ? { label: "Declined", tone: "error" } : o.status === "merged" ? { label: "Merged", tone: "neutral" } : { label: o.status, tone: "neutral" };
 // the order's own status (no delivery progress), for the Orders list
@@ -62,7 +62,7 @@ export function Tile({ o, onOpen, onDriver, onDispatch, badge, foot }: { o: Row;
   const who = ["pos", "callcenter"].includes(o.channel || "pos") && o.agent ? String(o.agent).replace(/\s*\(auto\)\s*$/i, "") : "";
   return <Card className="min-w-0 space-y-2.5 overflow-hidden break-words rounded-2xl !border-0 !bg-blue-50 p-4 shadow-none ring-1 ring-blue-100 dark:!bg-blue-500/10 dark:ring-blue-500/20">
     <button type="button" onClick={onOpen} className="block w-full space-y-2 text-left" aria-label={"Order " + (o.ref || ordRef(o))}>
-      <div className="flex flex-col items-start gap-1"><span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{o.ref || ordRef(o)}<span className="ms-1 text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({o.status === "declined" || !o.no ? "-" : o.no})</span></span><StatusDot label={!badge && delSt(o) ? delSt(o) : st.label} /></div>
+      <div className="flex flex-col items-start gap-1"><span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{o.ref || ordRef(o)}<span className="ms-1 text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({o.status === "declined" || !o.no ? "-" : o.no})</span></span><StatusDot label={o.editRequest?.status !== "pending" && extraSt(o) || (!badge && delSt(o) ? delSt(o) : st.label)} /></div>
       <Ln ic={TYPE_IC[o.type] || "bag"} l="Order type" v={TYPE[o.type] || o.type} />
       <Ln ic="user" l="Customer" v={o.customerName || "Guest"} sub={o.phone || undefined} />
       <Ln ic="clock" l="Created" v={tm(o.createdAt)} sub={mod} />
