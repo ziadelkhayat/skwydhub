@@ -25,7 +25,7 @@ import { ChangeShown, EndDayDialog, endDayBlock, PayDialog, SplitDialog, TillDia
 import { LineExtras, ModPicker, NumberAsk, Sheet, VariantPicker, type LineEdit, type Picked } from "./Pickers";
 import { ChargesPop, DiscountPop, HeldPop, NotesPop, orderTags, ReasonAsk, tagDoc, TagsPop, type Held } from "./Pops";
 import { TablesDialog, tblLbl } from "./Tables";
-import { AreaCtx, FnBack, Keyboard, Panel, Pick } from "./Touch";
+import { AreaCtx, FnBack, Keyboard, Panel, Pick, PICK_GRID } from "./Touch";
 import { getTheme, setTheme } from "../lib/theme";
 import { extraSt, stCol } from "./StatusDot";
 // a delivery order's status follows the driver: Preparing, Driver Assigned / Accepted / Declined, Dispatched, On the Way, Delivered
@@ -254,7 +254,7 @@ export function Register() {
     if (live_eo) reset(); setTable(n); if (otype !== "dinein") switchType("dinein"); setGuests(Math.max(0, Math.round(g))); }} />);
   // Functions: a full page of big tiles in groups (Shift, Orders, Device)
   // the theme: Light, Dark, or System (the tablet's own setting); kept on this device
-  const themePage = () => setDlg(<Panel area={area} icon="sun" title="Theme" onClose={fnPage}><div className="grid grid-cols-3 gap-3">
+  const themePage = () => setDlg(<Panel area={area} icon="sun" title="Theme" onClose={fnPage}><div className={PICK_GRID}>
     {([["light", "Light", "sun"], ["dark", "Dark", "dayend"], ["system", "System", "device"]] as const).map(([k, l, ic]) => <Pick key={k} on={getTheme() === k} onClick={() => { setTheme(k); themePage(); }}
       title={<span className="flex items-center gap-2.5"><Icon name={ic} className="size-6 text-blue-600 dark:text-blue-500" />{l}</span>} />)}</div></Panel>);
   const fnPage = () => { setFromFn(false); const close = () => setDlg(null), go = (f: () => void) => () => { setFromFn(true); f(); };
@@ -370,7 +370,7 @@ export function Register() {
                 return m.length ? "Table " + [table, ...m].join("+") + " (Merged)" : tblLbl(table); })()}{guests ? <span className="block text-xs font-normal text-gray-500">{guests} {guests === 1 ? "guest" : "guests"}</span> : null}</button>
               {!ro && !live_eo ? <button type="button" aria-label="Remove table" className="flex size-11 items-center justify-center rounded-e-xl text-red-600 active:bg-red-50" onClick={() => { setTable(""); setGuests(0); }}><Icon name="x" className="size-5" /></button> : <span className="w-3" />}</span> : null}
           </div>
-          {live_eo && (extraSt(live_eo) || dlvSt(live_eo) || STL[st]) ? <span className="flex items-center gap-1.5 text-[13px] font-medium leading-4 text-gray-600 dark:text-gray-400"><span className={cx("size-2 rounded-full ring-[3px]", stCol(extraSt(live_eo) || dlvSt(live_eo)?.[0] || STL[st][0]))} />{extraSt(live_eo) || dlvSt(live_eo)?.[0] || STL[st][0]}</span> : null}
+          {live_eo && (extraSt(live_eo) || dlvSt(live_eo) || STL[st]) ? <span className="flex items-center gap-2 ps-2.5 text-[13px] font-medium leading-4 text-gray-600 dark:text-gray-400">{/* lined up under the order type, the dot's halo not clipped */}<span className={cx("size-2 shrink-0 rounded-full ring-[3px]", stCol(extraSt(live_eo) || dlvSt(live_eo)?.[0] || STL[st][0]))} />{extraSt(live_eo) || dlvSt(live_eo)?.[0] || STL[st][0]}</span> : null}
           </div>
           {!online || pending ? <Badge variant="warning">{!online ? (pending ? `Offline · ${pending}` : "Offline") : `Syncing ${pending}`}</Badge> : null}
           {/* reference (order number), and the check number under it once there is one; a declined order has no number */}
