@@ -22,7 +22,7 @@ import { addrJoin, addrSplit, type Addr } from "./CallCenterOrder";
 import { CustomerDialog } from "./Customers";
 import { Head, Info, None, Sec } from "./Details";
 import { bizDateTxt, camel, chkNo, ORD_ST, ordRef, srcOf, tel, TYPE_LBL, useBizDate } from "./Orders";
-import { StatusDot } from "@/pos/ui/StatusDot";
+import { extraSt, StatusDot } from "@/pos/ui/StatusDot";
 
 const ORDER_COLS = "id,ref,no,invoice_no,return_no,created_at,done_at,closed_at,branch_id,channel,type,table_no,source,payment,status,total,discount,items,address";
 const top = (m: Record<string, number>) => { let best = "", n = 0; for (const [k, v] of Object.entries(m)) if (v > n) { best = k; n = v; } return best; };
@@ -102,7 +102,7 @@ export default function CustomerPage() {
         {orders.map(o => <TableRow key={o.id} className={TR + " cursor-pointer hover:bg-gray-50 dark:hover:bg-white/2"} onClick={() => openWin("/order?id=" + o.id)}>
           <TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{ordRef(o)}</TableCell><TableCell className={TD}>{chkNo(o)}</TableCell><TableCell className={TD}>{o.no || "—"}</TableCell><TableCell className={TD}>{bizDateTxt(bizDate(o))}</TableCell>
           <TableCell className={TD}>{bName(o.branchId)}</TableCell><TableCell className={TD}>{TYPE_LBL[o.type] || o.type || "—"}</TableCell><TableCell className={TD}>{srcOf(o) || "—"}</TableCell><TableCell className={TD}>{o.payment?.method || "—"}</TableCell>
-          <TableCell className={TD}><StatusDot label={ORD_ST[o.status] || o.status} /></TableCell><TableCell className={TD}>{money(o.total)}</TableCell></TableRow>)}
+          <TableCell className={TD}><StatusDot label={extraSt(o) || ORD_ST[o.status] || o.status} /></TableCell><TableCell className={TD}>{money(o.total)}</TableCell></TableRow>)}
       </TableBody></Table></div>}
     </Sec>
     {edit && <CustomerDialog c={c} onClose={() => setEdit(false)} onSaved={() => setTick(t => t + 1)} />}

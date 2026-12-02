@@ -18,7 +18,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { DataTable, type DTColumn } from "@/components/tremor/data-table/DataTable";
 import { downloadCsv } from "@/components/tremor/data-table/textOf";
 import { SegTabs } from "../ui/SegTabs";
-import { StatusDot } from "@/pos/ui/StatusDot";
+import { extraSt, StatusDot } from "@/pos/ui/StatusDot";
 
 const ORD_TABS: [string, string][] = [["all", "All"], ["today", "Today"], ["draft", "Draft"], ["pending", "Pending"], ["active", "Active"], ["dispatched", "Dispatched"], ["ahead", "Ahead"], ["online", "API"]];
 export const ORD_ST: Record<string, string> = { review: "Call Center Review", draft: "Draft", pending: "Pending", active: "Active", closed: "Done", declined: "Declined", void: "Void", returned: "Returned", refund: "Refund", merged: "Merged" };
@@ -128,7 +128,7 @@ export default function OrdersPage() {
     { id: "no", title: "Order", value: o => +o.no || 0, cell: o => o.no || "—" },
     { id: "store", title: "Store", value: store, cell: o => brands.length > 1 ? <>{brands.find(b => b.id === o.brandId)?.name || "—"}<span className={sub}>{store(o)}</span></> : <>{store(o)}</> },   // the brand large, the store under it
     { id: "cust", title: "Customer", value: o => o.customerName || "", cell: o => <><span className="block font-medium text-gray-900 dark:text-gray-50">{o.customerName || "—"}</span>{o.phone && <span className={sub}>{tel(o.phone)}</span>}</> },
-    { id: "status", title: "Status", value: o => ORD_ST[o.status] || o.status, cell: o => <StatusDot label={ORD_ST[o.status] || o.status} /> },
+    { id: "status", title: "Status", value: o => extraSt(o) || ORD_ST[o.status] || o.status, cell: o => <StatusDot label={extraSt(o) || ORD_ST[o.status] || o.status} /> },
     { id: "type", title: "Order Type", value: o => TYPE_LBL[o.type] || o.type || "", cell: o => <>{TYPE_LBL[o.type] || o.type || "—"}{o.type === "dinein" && o.table && <span className={sub}>{/^\d+$/.test(String(o.table).trim()) ? "Table " + String(o.table).trim() : o.table}</span>}</> },
     { id: "dlv", title: "Delivery Status", value: o => DLV[dlvOf(o)]?.[0] || "", cell: o => { const k = dlvOf(o); return k ? <><StatusDot label={DLV[k][0]} />{o.driverName && <span className={sub}>{o.driverName}</span>}</> : "—"; } },
     { id: "channel", title: "Sales Channel", value: o => chlOf(o), cell: o => chlOf(o) || "—" },
