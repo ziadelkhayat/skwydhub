@@ -138,7 +138,7 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
         {/* the reasons as tiles, one under the other; the list scrolls when there are many */}
         <p className="text-[15px] font-semibold text-gray-900 dark:text-gray-50">Reason{a.reasonRequired !== false ? <span className="text-red-600"> *</span> : null}</p>
         <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pe-1" role="radiogroup" aria-label="Reason">
-          {[...reasons, "_other"].map(r => <Pick key={r} on={reason === r} onClick={() => setReason(r)} title={r === "_other" ? "Other…" : r} className="!min-h-[60px] !py-2" />)}
+          {[...reasons, "_other"].map(r => <Pick key={r} on={reason === r} onClick={() => setReason(r)} title={r === "_other" ? "Other…" : r} className="!h-[60px] !py-2" />)}
         </div>
         {reason === "_other" ? <F l="Other reason" req><FInput className="h-9" autoFocus value={other} onChange={e => setOther(e.target.value)} /></F> : null}
       </div>

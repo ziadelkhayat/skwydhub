@@ -12,7 +12,7 @@ import type { Data } from "../lib/db";
 import { chargeList, dsCalc, dsHere, type Ctx, type Disc, type Line } from "../lib/pos";
 import { Icon } from "./Icon";
 import { NumPad, Sheet } from "./Pickers";
-import { AreaCtx, Chip, Keyboard, Label, Main, Panel, Pick, Seg } from "./Touch";
+import { AreaCtx, Chip, Keyboard, Label, Main, Panel, Pick, Seg, PICK_GRID } from "./Touch";
 import { StatusDot } from "./StatusDot";
 
 const typed = (k: string, s: string) => k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 8 ? s : s === "0" ? k : s + k;
@@ -59,7 +59,7 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
         {/* the saved discounts set for items, in tiles */}
         <div className="flex min-w-0 flex-1 flex-col">
           {!sets.length ? <p className="text-gray-500">No discounts for items. Set a discount's Qualification to Item or Order &amp; Item in the back office under Marketing → Discounts.</p> :
-          <div className="grid min-h-0 flex-1 auto-rows-min grid-cols-2 gap-3 overflow-y-auto">
+          <div className={cx(PICK_GRID, "min-h-0 flex-1 overflow-y-auto")}>
             {sets.map(x => { const on = sel?.id === x.id, isP = x.type !== "fixed";
               return <Pick key={x.id} color={x.color} on={on} onClick={() => { setSel(on ? null : x); setV(""); }}
                 title={<span className="flex items-center gap-2.5"><Icon name={isP ? "pct" : "dollar"} className="size-6 shrink-0 text-blue-600 dark:text-blue-500" /><span className="truncate">{x.name}</span></span>}
@@ -112,7 +112,7 @@ export function DiscWin({ sym, cur, sub, init, initSet, sets: all = [], saveOf, 
       <div className="flex h-full gap-6">
         {/* the discounts made in the back office, in tiles */}
         <div className="flex min-w-0 flex-1 flex-col">
-          <div className="grid min-h-0 flex-1 auto-rows-min grid-cols-2 gap-3 overflow-y-auto">
+          <div className={cx(PICK_GRID, "min-h-0 flex-1 overflow-y-auto")}>
             {/* the saved discounts, as tiles like the charges: icon and name, then Open, the % or the amount */}
             {sets.map(x => { const why = offOf ? offOf(x) : "", on = sel?.id === x.id, isP = x.type !== "fixed";
               return <Pick key={x.id} color={x.color} on={on} disabled={!!why} onClick={() => { setSel(on ? null : x); setV(""); }}
@@ -143,7 +143,7 @@ export function ChargesWin({ list, cur, picked, open, area, onDone }: { list: an
       <div className="flex h-full gap-6">
         <div className="min-w-0 flex-1">
           {!list.length ? <p className="text-gray-500">No charges for this order type. Add them in the back office under Manage → Charges.</p> : <>
-            <div className={cx("grid gap-3", ask ? "grid-cols-2" : "grid-cols-3")}>{list.map(c => <Pick key={c.id} color={c.color} on={p.includes(c.id) || ask === c.id} onClick={() => tap(c)} title={<span className="flex items-center gap-2.5"><Icon name="dollar" className="size-6 text-blue-600 dark:text-blue-500" />{c.name}</span>} sub={amt(c)} />)}</div></>}
+            <div className={PICK_GRID}>{list.map(c => <Pick key={c.id} color={c.color} on={p.includes(c.id) || ask === c.id} onClick={() => tap(c)} title={<span className="flex items-center gap-2.5"><Icon name="dollar" className="size-6 text-blue-600 dark:text-blue-500" />{c.name}</span>} sub={amt(c)} />)}</div></>}
         </div>
         {ask ? <div className="w-[330px] shrink-0 space-y-2.5">
           <p className="py-3 text-lg font-semibold text-gray-900 dark:text-gray-50">{list.find(c => c.id === ask)?.name}</p>
@@ -207,7 +207,7 @@ export function TagsPop({ S, init, area, onDone }: { S: Data; init: string[]; ar
   return (
     <Panel area={area} title="Tags" onClose={() => onDone(null)} action={<Main disabled={same(sel, init)} onClick={() => onDone(sel)}>Save</Main>}>
       {!l.length ? <p className="text-gray-500">No order tags yet. Add them in the back office under Manage → Tags.</p> :
-        <div className="grid grid-cols-3 gap-3">{l.map(t => { const on = sel.includes(t.id);
+        <div className={PICK_GRID}>{l.map(t => { const on = sel.includes(t.id);
           return <Pick key={t.id} color={t.color} on={on} onClick={() => setSel(v => (on ? v.filter(y => y !== t.id) : [...v, t.id]))} title={<span className="flex items-center gap-2.5"><Icon name="tag" className="size-6 text-blue-600 dark:text-blue-500" />{t.name}</span>} />; })}</div>}
     </Panel>);
 }
@@ -218,7 +218,7 @@ export function ReasonAsk({ title, reasons, ok = "Save", onDone }: { title: stri
   // on the register: the window over the menu like Tags (✕ to close, Save at the top right), the reasons as tiles; Other… is typed on the keyboard
   if (area) return (
     <Panel area={area} title={title} onClose={() => onDone(null)} action={<Main disabled={!why} onClick={() => onDone(why)}>{ok === "OK" ? "Save" : ok}</Main>} className="flex flex-col gap-4">
-      <div className="grid grid-cols-3 gap-3">{[...reasons, "_other"].map(z => <Pick key={z} on={r === z} onClick={() => setR(z)} title={z === "_other" ? "Other…" : z} />)}</div>
+      <div className={PICK_GRID}>{[...reasons, "_other"].map(z => <Pick key={z} on={r === z} onClick={() => setR(z)} title={z === "_other" ? "Other…" : z} />)}</div>
       {r === "_other" ? <>
         <FInput className="h-14 text-lg" inputMode="none" autoFocus placeholder="Type the reason" value={other} onChange={e => setOther(e.target.value)} />
         <Keyboard onKey={k => k === "\n" ? undefined : setOther(v => k === "\b" ? v.slice(0, -1) : (v + k).slice(0, 200))} />
