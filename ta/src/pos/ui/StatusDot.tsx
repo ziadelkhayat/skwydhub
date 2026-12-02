@@ -4,7 +4,7 @@ const COL: Record<string, string> = {
   preparing: "bg-blue-600 ring-blue-600/25", active: "bg-blue-600 ring-blue-600/25", dispatched: "bg-sky-600 ring-sky-600/25", "driver assigned": "bg-indigo-600 ring-indigo-600/25", "driver accepted": "bg-indigo-600 ring-indigo-600/25",
   "driver declined": "bg-rose-700 ring-rose-700/25", "on the way": "bg-cyan-600 ring-cyan-600/25", delivered: "bg-green-700 ring-green-700/25", done: "bg-emerald-600 ring-emerald-600/25", "cash received": "bg-emerald-600 ring-emerald-600/25",
   void: "bg-red-600 ring-red-600/25", declined: "bg-rose-700 ring-rose-700/25", returned: "bg-orange-600 ring-orange-600/25", refund: "bg-orange-600 ring-orange-600/25", merged: "bg-slate-600 ring-slate-600/25",
-  "waiting for call center": "bg-yellow-600 ring-yellow-600/25", "call center review": "bg-yellow-600 ring-yellow-600/25", draft: "bg-gray-400 ring-gray-400/25", scheduled: "bg-teal-600 ring-teal-600/25", "partly returned": "bg-orange-400 ring-orange-400/25", held: "bg-slate-500 ring-slate-500/25",
+  "waiting for call center": "bg-yellow-600 ring-yellow-600/25", "call center review": "bg-yellow-600 ring-yellow-600/25", draft: "bg-gray-400 ring-gray-400/25", scheduled: "bg-teal-600 ring-teal-600/25", "partly returned": "bg-orange-400 ring-orange-400/25", held: "bg-slate-500 ring-slate-500/25", "clocked in": "bg-emerald-600 ring-emerald-600/25", "not clocked in": "bg-gray-400 ring-gray-400/25",
 };
 // the colour of a status label ("Dispatched · Ali" takes Dispatched's)
 export const stCol = (label: string) => COL[String(label || "").split(" · ")[0].trim().toLowerCase()] || "bg-gray-400 ring-gray-400/25";

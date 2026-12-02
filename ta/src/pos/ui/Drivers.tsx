@@ -11,6 +11,9 @@ import { bizDate, isAdminUser, live, money, userPerms, type Ctx } from "../lib/p
 import { useStore } from "../lib/store";
 import { Full, Head } from "./Boards";
 import { Sheet } from "./Pickers";
+import { Icon } from "./Icon";
+import { StatusDot } from "./StatusDot";
+import { Pick } from "./Touch";
 
 export const DRV_ST: Record<string, string> = { assigned: "waiting for the driver", accepted: "accepted", declined: "declined", picked: "on the way", delivered: "delivered" };
 // drivers: this store's employees whose role has "Use Driver App" (or the job title Driver); if none, everyone working here
@@ -30,10 +33,9 @@ export function DriverPick({ x, o, onDone }: { x: Ctx; o: Row; onDone: (msg?: st
   return (
     <Sheet title="Driver" width={640} onClose={() => onDone()} footer={o.driverId ? <Button variant="secondary" onClick={() => set(null)}>Remove Driver</Button> : undefined}>
       {!l.length ? <p className="text-sm text-gray-500">No employees at this store yet. Add drivers in the back office: Employee Management → Employees, with the job title Driver.</p> :
-        <div className="grid grid-cols-3 gap-2.5">{l.map(u => { const on = o.driverId === u.id, ok = clockedIn(x, u); return (
-          <Card key={u.id} asChild className={cx("p-3 text-left", on ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500 dark:border-blue-500 dark:bg-blue-500/10" : ok ? "hover:bg-gray-50 dark:hover:bg-gray-900" : "opacity-50")}>
-            <button type="button" disabled={!ok} onClick={() => set(u)}><span className="block truncate font-semibold text-gray-900 dark:text-gray-50">{u.name}</span>
-              <Badge variant={ok ? "success" : "neutral"} className="mt-1">{ok ? "Clocked in" : "Not clocked in"}</Badge></button></Card>); })}</div>}
+        <div className="grid grid-cols-3 gap-3">{l.map(u => { const on = o.driverId === u.id, ok = clockedIn(x, u);   // the same tiles as the other windows
+          return <Pick key={u.id} on={on} disabled={!ok} onClick={() => set(u)} title={<span className="flex items-center gap-2.5"><Icon name="user" className="size-6 text-blue-600 dark:text-blue-500" /><span className="truncate">{u.name}</span></span>}
+            sub={<StatusDot label={ok ? "Clocked in" : "Not clocked in"} />} />; })}</div>}
     </Sheet>);
 }
 
