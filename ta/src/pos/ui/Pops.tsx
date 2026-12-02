@@ -146,8 +146,8 @@ export function ChargesWin({ list, cur, picked, open, area, onDone }: { list: an
             <div className={PICK_GRID}>{list.map(c => <Pick key={c.id} color={c.color} on={p.includes(c.id) || ask === c.id} onClick={() => tap(c)} title={<span className="flex items-center gap-2.5"><Icon name="dollar" className="size-6 text-blue-600 dark:text-blue-500" />{c.name}</span>} sub={amt(c)} />)}</div></>}
         </div>
         {ask ? <div className="w-[min(330px,40dvh)] shrink-0 space-y-2.5">
-          <p className="py-3 text-lg font-semibold text-gray-900 dark:text-gray-50">{list.find(c => c.id === ask)?.name}</p>
-          <div className="flex h-20 items-center justify-end rounded-2xl border-2 border-blue-600 px-5 text-4xl font-semibold tabular-nums text-gray-900 dark:border-blue-500 dark:text-gray-50">{v || "0"}</div>
+          {/* the charge's name inside the amount box (left), as in Discount; no title above */}
+          <div className="flex h-20 items-center justify-between gap-3 rounded-2xl border-2 border-blue-600 px-5 dark:border-blue-500"><span className="min-w-0 truncate text-[15px] text-gray-500">{list.find(c => c.id === ask)?.name}</span><span className="text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v || "0"}</span></div>
           <NumPad onKey={k => setV(s => typed(k, s))} dot />
           <div className="flex gap-2.5 pt-1"><Main variant="secondary" className="flex-1" onClick={() => setAsk(null)}>Cancel</Main>
             <Main className="flex-1" disabled={!(+v > 0)} onClick={() => { setO(m => ({ ...m, [ask]: +v })); setP(l => [...new Set([...l, ask])]); setAsk(null); setV(""); }}>Add</Main></div>
