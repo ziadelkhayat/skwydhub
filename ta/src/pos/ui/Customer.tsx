@@ -145,6 +145,8 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
           {histOf(prev).length > 0 && who && !who.isNew ? <Button variant="secondary" className="h-12 w-full justify-between rounded-xl px-4 text-[16px]" onClick={() => setHist(true)}><span className="flex items-center gap-2"><Icon name="list" className="size-5" />Orders History</span><span className="text-gray-500">{histOf(prev).length}</span></Button> : null}
         </Card>
         {del ? <Card className="col-span-2 space-y-3 p-4">
+          {/* delivery needs an address: a required note on top until it is filled in */}
+          {(["street", "building", "floor"] as const).some(k => !String(c.addr[k] || "").trim()) ? <p role="alert" className="flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-[15px] font-medium text-amber-800 ring-1 ring-inset ring-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-500/20">Required: choose a saved address or add a new one for delivery.</p> : null}
           <H>Delivery Address</H>
             {saved.length ? <Popover open={addrOpen} onOpenChange={setAddrOpen}>
             <PopoverTrigger asChild>

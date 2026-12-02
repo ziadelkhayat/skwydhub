@@ -50,8 +50,8 @@ export const Main = ({ children, onClick, disabled, variant = "primary", classNa
 
 export const Chip = ({ on, onClick, children, className, n }: { on?: boolean; onClick: () => void; children: ReactNode; className?: string; n?: number }) =>
   <button type="button" onClick={onClick} aria-pressed={!!on} className={cx("flex h-[52px] shrink-0 items-center gap-2 whitespace-nowrap rounded-[14px] px-5 text-[17px] font-medium",
-    on ? "bg-blue-600 text-white shadow-[0_2px_8px_rgb(80_32_222/0.3)]" : "bg-white text-gray-800 shadow-[0_1px_2px_rgb(16_24_40/0.06),0_4px_12px_rgb(16_24_40/0.06)] dark:bg-gray-900 dark:text-gray-200", className)}>
-    {children}{n != null ? <span className={cx("text-sm", on ? "text-blue-100" : "text-gray-500")}>{n}</span> : null}</button>;
+    on ? "bg-blue-600 text-white shadow-[0_2px_8px_rgb(80_32_222/0.3)]" : "bg-blue-50 text-blue-700 active:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400", className)}>   {/* not picked: the light violet of the other secondary buttons */}
+    {children}{n != null ? <span className={cx("text-sm", on ? "text-blue-100" : "text-blue-500 dark:text-blue-400/80")}>{n}</span> : null}</button>;
 
 // every choice tile (discounts, charges, tags, reasons, theme…) the same fixed size: columns of one width, rows of one height,
 // so a tile never grows, shrinks or moves when it's picked or when a keypad opens beside the list
@@ -63,7 +63,7 @@ export function Pick({ on, onClick, title, sub, disabled, right, className, colo
     <button type="button" disabled={disabled} onClick={onClick} aria-pressed={on} style={c ? { background: c + (on ? "38" : "1f"), boxShadow: `inset 0 0 0 ${on ? 2.5 : 1.5}px ${c}${on ? "" : "55"}` } : undefined}
       className={cx("relative flex h-[96px] w-full flex-col items-start justify-center gap-1 overflow-hidden rounded-2xl px-5 py-3 text-left disabled:opacity-45",
         c ? "" : on ? "bg-blue-100 ring-[2.5px] ring-inset ring-blue-600 dark:bg-blue-500/25 dark:ring-blue-500" : "bg-blue-50 ring-[1.5px] ring-inset ring-blue-100 dark:bg-blue-500/10 dark:ring-blue-500/20", className)}>
-      <span className="line-clamp-2 pe-9 text-lg font-semibold leading-snug [&_svg]:shrink-0 text-gray-900 dark:text-gray-50">{title}</span>
+      <span className="line-clamp-2 pe-9 text-lg font-semibold leading-snug [&_svg]:shrink-0 [&_.truncate]:line-clamp-2 [&_.truncate]:min-w-0 [&_.truncate]:whitespace-normal [&_.truncate]:break-words text-gray-900 dark:text-gray-50">{title}</span>{/* a long name goes on two lines, never cut off */}
       {sub ? <span className="pe-9 text-sm text-gray-500 dark:text-gray-400">{sub}</span> : null}
       {right ? <span className="absolute bottom-3 right-4">{right}</span> : null}
       {on ? <span className={cx("absolute right-3 top-3 flex size-8 items-center justify-center rounded-full text-white", !c && "bg-blue-600")} style={c ? { background: c } : undefined}><Icon name="check" className="size-5" /></span> : null}

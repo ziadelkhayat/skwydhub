@@ -25,7 +25,7 @@ import { ChangeShown, EndDayDialog, endDayBlock, PayDialog, SplitDialog, TillDia
 import { LineExtras, ModPicker, NumberAsk, Sheet, VariantPicker, type LineEdit, type Picked } from "./Pickers";
 import { ChargesPop, DiscountPop, HeldPop, NotesPop, orderTags, ReasonAsk, tagDoc, TagsPop, type Held } from "./Pops";
 import { TablesDialog, tblLbl } from "./Tables";
-import { AreaCtx, FnBack, Keyboard, Panel, Pick } from "./Touch";
+import { AreaCtx, FnBack, Keyboard, Panel, Pick, PICK_GRID } from "./Touch";
 import { getTheme, setTheme } from "../lib/theme";
 import { extraSt, stCol } from "./StatusDot";
 // a delivery order's status follows the driver: Preparing, Driver Assigned / Accepted / Declined, Dispatched, On the Way, Delivered
@@ -63,8 +63,9 @@ export function Register() {
 
   // variant first, then open price, then modifiers and the item note; the same item again joins its line
   const add = async (p: any): Promise<void> => {
-    if (ro) return say("This order is done");
-    if (live_eo?.status === "pending") return say("Accept the order first");
+    if (preview) unpreview();   // a past order shown in the cart: adding an item clears it and starts the new order
+    if (ro) reset();   // a done order shown in the cart: adding an item clears it and starts a new order
+    else if (live_eo?.status === "pending") return say("Accept the order first");
     if (prodOos(x, p)) return say(p.name + " is out of stock");
     const kids = kidsOf(x, p);
     if (kids.length) {
@@ -102,7 +103,7 @@ export function Register() {
   // window's choices (Pickup / Delivery, customer) and keeps the items; the bin, or leaving the window, puts the cart back as it was
   const [pvO, setPvO] = useState<Row | null>(null);   // the past order shown in the cart (its details show in the header)
   const [preview, setPreview] = useState(false), before = useRef<Line[] | null>(null), goRef = useRef<(() => void) | null>(null), undoRef = useRef<(() => void) | null>(null);
-  const reorder = (items: any[], src?: any) => { if (ro) return say("This order is done");
+  const reorder = (items: any[], src?: any) => { if (ro) { reset(); before.current = []; }   // a done order shown in the cart: cleared, the past order goes in its place
     const ok = (items || []).filter((i: any) => { const p = S.products.find((q: any) => q.id === i.productId); return p && !p.deleted && !prodOos(x, p); });
     if (!ok.length) return say("These items aren't on the menu now");
     if (before.current === null) before.current = cart;
@@ -254,7 +255,7 @@ export function Register() {
     if (live_eo) reset(); setTable(n); if (otype !== "dinein") switchType("dinein"); setGuests(Math.max(0, Math.round(g))); }} />);
   // Functions: a full page of big tiles in groups (Shift, Orders, Device)
   // the theme: Light, Dark, or System (the tablet's own setting); kept on this device
-  const themePage = () => setDlg(<Panel area={area} icon="sun" title="Theme" onClose={fnPage}><div className="grid grid-cols-3 gap-3">
+  const themePage = () => setDlg(<Panel area={area} icon="sun" title="Theme" onClose={fnPage}><div className={PICK_GRID}>
     {([["light", "Light", "sun"], ["dark", "Dark", "dayend"], ["system", "System", "device"]] as const).map(([k, l, ic]) => <Pick key={k} on={getTheme() === k} onClick={() => { setTheme(k); themePage(); }}
       title={<span className="flex items-center gap-2.5"><Icon name={ic} className="size-6 text-blue-600 dark:text-blue-500" />{l}</span>} />)}</div></Panel>);
   const fnPage = () => { setFromFn(false); const close = () => setDlg(null), go = (f: () => void) => () => { setFromFn(true); f(); };
@@ -329,7 +330,7 @@ export function Register() {
   // the menu grid: 6 across, 3 down, filling the space exactly; more tiles scroll a page (3 rows) at a time
   const gridRef = useRef<HTMLDivElement>(null), [gh, setGh] = useState(0);
   useEffect(() => { const el = gridRef.current; if (!el) return; const ro2 = new ResizeObserver(() => setGh(el.clientHeight)); ro2.observe(el); return () => ro2.disconnect(); }, []);
-  const rows = kb ? 1 : ROWS, tileH = gh ? (gh - TG * (rows - 1)) / rows : 160;   // with the keyboard open, one row of results shows
+  const rows = ROWS, tileH = gh ? (gh - TG * (rows - 1)) / rows : 160;   // the keyboard draws over the screen: the tiles keep their size
   useEffect(() => { gridRef.current?.scrollTo({ top: 0 }); }, [cur0, q]);
 
   // the top buttons follow the order: new, saved (open), done, or returned / voided
@@ -363,14 +364,14 @@ export function Register() {
                 className={cx("flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[17px] font-medium", k === otype ? "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400" : "text-gray-900 active:bg-gray-100 dark:text-gray-50")}>
                 <Icon name={k === "delivery" ? "scooter" : k === "dinein" ? "store" : "bag"} className="size-5" />{TYPE_LBL[k]}</button>)}</PopoverContent></Popover>
               : <span className="text-[19px] font-semibold text-gray-900 dark:text-gray-50">{TYPE_LBL[otype] || otype}</span>}
-            {!live_eo && preview && pvO ? <span className="rounded-md bg-gray-100 px-1.5 py-0.5 text-[12px] font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">Past order</span> : null}
             {/* the table: tap to change it, ✕ to take the order off the table */}
             {otype === "dinein" && table ? <span className="-my-1.5 flex items-center rounded-xl">
               <button type="button" disabled={!!live_eo} onClick={tablesPage} className="flex h-11 flex-col items-start justify-center rounded-s-xl pe-1 text-left font-semibold leading-tight text-gray-900 dark:text-gray-50" aria-label="Change table">{(() => { const m = live_eo ? [...new Set(S.orders.filter(z => z.mergedInto === live_eo.id).flatMap(z => String(z.table || "").split("+")).map(v => v.trim()).filter(v => v && !String(table).split("+").map(w => w.trim()).includes(v)))] : [];   // tables merged into this order: Table 1+2 (Merged)
                 return m.length ? "Table " + [table, ...m].join("+") + " (Merged)" : tblLbl(table); })()}{guests ? <span className="block text-xs font-normal text-gray-500">{guests} {guests === 1 ? "guest" : "guests"}</span> : null}</button>
               {!ro && !live_eo ? <button type="button" aria-label="Remove table" className="flex size-11 items-center justify-center rounded-e-xl text-red-600 active:bg-red-50" onClick={() => { setTable(""); setGuests(0); }}><Icon name="x" className="size-5" /></button> : <span className="w-3" />}</span> : null}
           </div>
-          {live_eo && (extraSt(live_eo) || dlvSt(live_eo) || STL[st]) ? <span className="flex items-center gap-1.5 text-[13px] font-medium leading-4 text-gray-600 dark:text-gray-400"><span className={cx("size-2 rounded-full ring-[3px]", stCol(extraSt(live_eo) || dlvSt(live_eo)?.[0] || STL[st][0]))} />{extraSt(live_eo) || dlvSt(live_eo)?.[0] || STL[st][0]}</span> : null}
+          {!live_eo && preview && pvO ? <span className="flex items-center gap-2 ps-2.5 text-[13px] font-medium leading-4 text-gray-600 dark:text-gray-400"><span className="size-2 shrink-0 rounded-full bg-gray-400 ring-[3px] ring-gray-400/25" />Past order</span> : null}{/* a past order shown in the cart: said under the order type, like a status */}
+          {live_eo && (extraSt(live_eo) || dlvSt(live_eo) || STL[st]) ? <span className="flex items-center gap-2 ps-2.5 text-[13px] font-medium leading-4 text-gray-600 dark:text-gray-400">{/* lined up under the order type, the dot's halo not clipped */}<span className={cx("size-2 shrink-0 rounded-full ring-[3px]", stCol(extraSt(live_eo) || dlvSt(live_eo)?.[0] || STL[st][0]))} />{extraSt(live_eo) || dlvSt(live_eo)?.[0] || STL[st][0]}</span> : null}
           </div>
           {!online || pending ? <Badge variant="warning">{!online ? (pending ? `Offline · ${pending}` : "Offline") : `Syncing ${pending}`}</Badge> : null}
           {/* reference (order number), and the check number under it once there is one; a declined order has no number */}
@@ -519,7 +520,7 @@ const Sum = ({ l, r }: { l: string; r: string }) => <div className="flex justify
 // a button of the bottom bar: the icon over its label, 68px high
 const NavB = ({ icon, label, onClick, n }: { icon: string; label: string; onClick: () => void; n?: number }) => (
   <button type="button" onClick={onClick} className="relative flex h-full flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-xl px-2 text-[14px] font-medium uppercase tracking-wide text-gray-700 active:bg-blue-50 dark:text-gray-300 dark:active:bg-blue-500/10">
-    {icon === "mascot" ? <span className="shrink-0 [--sk-ink:var(--color-blue-600)] dark:[--sk-ink:var(--color-blue-500)]"><SkwydMark markClass="h-7 w-[22px]" /></span> : <Icon name={icon} className="size-6 shrink-0 text-blue-600 dark:text-blue-500" />}{label}
+    {icon === "mascot" ? <span className="shrink-0 [--sk-ink:var(--color-blue-600)] dark:[--sk-ink:var(--color-blue-500)]"><SkwydMark markClass="h-7 w-[22px]" sw={7.2} /></span> : <Icon name={icon} className="size-6 shrink-0 text-blue-600 dark:text-blue-500" />}{label}
     {n ? <span className="absolute right-3 top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-xs font-bold text-white dark:border-gray-950">{n}</span> : null}</button>);
 
 // a menu tile: a Tremor card with the photo across its top (cropped to fit), the name on up to 3 lines and the price in blue
