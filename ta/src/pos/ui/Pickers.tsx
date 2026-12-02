@@ -163,7 +163,7 @@ export function VariantPicker({ name, setName, list, money, onDone }: { name: st
 export function NumPad({ onKey, dot }: { onKey: (k: string) => void; dot?: boolean }) {
   const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", dot ? "." : "c", "0", "b"];
   // finger-sized square keys, soft tinted; the same pad everywhere (POS and Call Center), as wide as its column so it lines up with the buttons under it
-  return <div className="mx-auto grid w-full max-w-[380px] grid-cols-3 gap-2.5">{keys.map(k => <button type="button" key={k} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k} onClick={() => onKey(k)}
+  return <div className="mx-auto grid w-full max-w-[min(330px,40dvh)] grid-cols-3 gap-2.5">{/* shrinks with a short screen so the window never scrolls */}{keys.map(k => <button type="button" key={k} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k} onClick={() => onKey(k)}
     className={cx("flex aspect-square items-center justify-center rounded-2xl text-[28px] font-semibold", k === "c" || k === "b" ? "text-gray-700 active:bg-gray-100 dark:text-gray-300 dark:active:bg-gray-900" : "bg-blue-50 text-blue-700 active:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400")}>
     {k === "b" ? <Icon name="del" className="size-7" /> : k === "c" ? <span className="text-base font-medium">Clear</span> : k}</button>)}</div>;
 }

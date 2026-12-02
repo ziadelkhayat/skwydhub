@@ -23,7 +23,7 @@ export function Lock() {
     }
   };
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 overflow-auto bg-[#F3F0FF] p-6 text-gray-900 dark:bg-gray-950 dark:text-gray-50">
+    <div className="flex h-full flex-col items-center justify-center gap-3 overflow-hidden bg-[#F3F0FF] p-6 text-gray-900 dark:bg-gray-950 dark:text-gray-50">
       <SkwydLogo stacked label="pos" markClass="h-11 w-9" wordClass="h-10 w-auto" />
       <h1 className="mt-1 text-xl font-semibold">Enter Your PIN</h1>
       <Dots n={pin.length} navy />

@@ -67,7 +67,7 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
           </div>}
         </div>
         {/* the picked items, a keypad for an open discount, and what comes off */}
-        <div className="flex w-[330px] shrink-0 flex-col gap-2.5">
+        <div className="flex w-[min(330px,40dvh)] shrink-0 flex-col gap-2.5">
           {sel?.open ? <>
             <div className="flex h-16 items-center justify-end rounded-2xl border-2 border-blue-600 px-5 text-3xl font-semibold tabular-nums text-gray-900 dark:border-blue-500 dark:text-gray-50">{v || "0"}{pct ? "%" : ""}</div>
             <NumPad onKey={k => setV(s => typed(k, s))} dot /></> :
@@ -121,7 +121,7 @@ export function DiscWin({ sym, cur, sub, init, initSet, sets: all = [], saveOf, 
           </div>
         </div>
         {/* a saved open discount takes its value on the keypad; the new total under it */}
-        <div className="flex w-[330px] shrink-0 flex-col gap-2.5">
+        <div className="flex w-[min(330px,40dvh)] shrink-0 flex-col gap-2.5">
           {d && typing ? pad : null}
           {save > 0 ? <div className="mt-auto flex items-center justify-between rounded-2xl bg-emerald-50 px-5 py-4 text-lg dark:bg-emerald-500/10"><span className="text-gray-700 dark:text-gray-300">New total</span>
             <b className="tabular-nums text-gray-900 dark:text-gray-50">{cur(sub - save)} <span className="font-medium text-emerald-600">(−{cur(save)})</span></b></div> : null}
@@ -145,7 +145,7 @@ export function ChargesWin({ list, cur, picked, open, area, onDone }: { list: an
           {!list.length ? <p className="text-gray-500">No charges for this order type. Add them in the back office under Manage → Charges.</p> : <>
             <div className={PICK_GRID}>{list.map(c => <Pick key={c.id} color={c.color} on={p.includes(c.id) || ask === c.id} onClick={() => tap(c)} title={<span className="flex items-center gap-2.5"><Icon name="dollar" className="size-6 text-blue-600 dark:text-blue-500" />{c.name}</span>} sub={amt(c)} />)}</div></>}
         </div>
-        {ask ? <div className="w-[330px] shrink-0 space-y-2.5">
+        {ask ? <div className="w-[min(330px,40dvh)] shrink-0 space-y-2.5">
           <p className="py-3 text-lg font-semibold text-gray-900 dark:text-gray-50">{list.find(c => c.id === ask)?.name}</p>
           <div className="flex h-20 items-center justify-end rounded-2xl border-2 border-blue-600 px-5 text-4xl font-semibold tabular-nums text-gray-900 dark:border-blue-500 dark:text-gray-50">{v || "0"}</div>
           <NumPad onKey={k => setV(s => typed(k, s))} dot />

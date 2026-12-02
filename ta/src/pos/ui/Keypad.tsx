@@ -8,7 +8,7 @@ export function Keypad({ onKey, disabled, round }: { onKey: (k: string) => void;
   const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "c", "0", "b"];
   // round: the sign-in and activation screens (option E): white rounded keys with a thin border, dark numbers; pressed: violet border, light violet, violet number. Clear and ⌫ are grey text
   if (round) return (
-    <div className="grid w-[300px] grid-cols-3 gap-2.5">{/* square keys, the same size as the keypads in the windows (Discount…) */}
+    <div className="grid w-[min(330px,40dvh)] grid-cols-3 gap-2.5">{/* square keys; sign-in and activation use this same pad, shrinking on a short screen so neither scrolls;, the same size as the keypads in the windows (Discount…) */}
       {keys.map(k => { const fn = k === "c" || k === "b"; return (
         <button key={k} type="button" disabled={disabled} onClick={() => onKey(k)} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k}
           className={cx("flex aspect-square w-full items-center justify-center rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-50",
@@ -17,7 +17,7 @@ export function Keypad({ onKey, disabled, round }: { onKey: (k: string) => void;
         </button>); })}
     </div>);
   return (
-    <div className="grid w-[300px] grid-cols-3 gap-2.5">
+    <div className="grid w-[min(330px,40dvh)] grid-cols-3 gap-2.5">
       {keys.map(k => (
         <Button key={k} variant={k === "c" || k === "b" ? "ghost" : "secondary"} disabled={disabled} onClick={() => onKey(k)} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k}
           className="aspect-square h-auto w-full rounded-2xl text-2xl font-semibold">

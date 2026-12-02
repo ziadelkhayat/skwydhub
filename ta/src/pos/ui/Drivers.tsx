@@ -4,7 +4,6 @@ import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
 import { Table, TableBody, TableCell, TableRow } from "@/components/tremor/Table";
-import { cx } from "@/components/tremor/utils";
 import { useState } from "react";
 import type { Row } from "../lib/db";
 import { bizDate, isAdminUser, live, money, userPerms, type Ctx } from "../lib/pos";
