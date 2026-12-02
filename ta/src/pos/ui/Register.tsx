@@ -63,6 +63,7 @@ export function Register() {
 
   // variant first, then open price, then modifiers and the item note; the same item again joins its line
   const add = async (p: any): Promise<void> => {
+    if (preview) unpreview();   // a past order shown in the cart: adding an item clears it and starts the new order
     if (ro) return say("This order is done");
     if (live_eo?.status === "pending") return say("Accept the order first");
     if (prodOos(x, p)) return say(p.name + " is out of stock");
@@ -363,13 +364,13 @@ export function Register() {
                 className={cx("flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[17px] font-medium", k === otype ? "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400" : "text-gray-900 active:bg-gray-100 dark:text-gray-50")}>
                 <Icon name={k === "delivery" ? "scooter" : k === "dinein" ? "store" : "bag"} className="size-5" />{TYPE_LBL[k]}</button>)}</PopoverContent></Popover>
               : <span className="text-[19px] font-semibold text-gray-900 dark:text-gray-50">{TYPE_LBL[otype] || otype}</span>}
-            {!live_eo && preview && pvO ? <span className="rounded-md bg-gray-100 px-1.5 py-0.5 text-[12px] font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">Past order</span> : null}
             {/* the table: tap to change it, ✕ to take the order off the table */}
             {otype === "dinein" && table ? <span className="-my-1.5 flex items-center rounded-xl">
               <button type="button" disabled={!!live_eo} onClick={tablesPage} className="flex h-11 flex-col items-start justify-center rounded-s-xl pe-1 text-left font-semibold leading-tight text-gray-900 dark:text-gray-50" aria-label="Change table">{(() => { const m = live_eo ? [...new Set(S.orders.filter(z => z.mergedInto === live_eo.id).flatMap(z => String(z.table || "").split("+")).map(v => v.trim()).filter(v => v && !String(table).split("+").map(w => w.trim()).includes(v)))] : [];   // tables merged into this order: Table 1+2 (Merged)
                 return m.length ? "Table " + [table, ...m].join("+") + " (Merged)" : tblLbl(table); })()}{guests ? <span className="block text-xs font-normal text-gray-500">{guests} {guests === 1 ? "guest" : "guests"}</span> : null}</button>
               {!ro && !live_eo ? <button type="button" aria-label="Remove table" className="flex size-11 items-center justify-center rounded-e-xl text-red-600 active:bg-red-50" onClick={() => { setTable(""); setGuests(0); }}><Icon name="x" className="size-5" /></button> : <span className="w-3" />}</span> : null}
           </div>
+          {!live_eo && preview && pvO ? <span className="flex items-center gap-2 ps-2.5 text-[13px] font-medium leading-4 text-gray-600 dark:text-gray-400"><span className="size-2 shrink-0 rounded-full bg-gray-400 ring-[3px] ring-gray-400/25" />Past order</span> : null}{/* a past order shown in the cart: said under the order type, like a status */}
           {live_eo && (extraSt(live_eo) || dlvSt(live_eo) || STL[st]) ? <span className="flex items-center gap-2 ps-2.5 text-[13px] font-medium leading-4 text-gray-600 dark:text-gray-400">{/* lined up under the order type, the dot's halo not clipped */}<span className={cx("size-2 shrink-0 rounded-full ring-[3px]", stCol(extraSt(live_eo) || dlvSt(live_eo)?.[0] || STL[st][0]))} />{extraSt(live_eo) || dlvSt(live_eo)?.[0] || STL[st][0]}</span> : null}
           </div>
           {!online || pending ? <Badge variant="warning">{!online ? (pending ? `Offline · ${pending}` : "Offline") : `Syncing ${pending}`}</Badge> : null}
