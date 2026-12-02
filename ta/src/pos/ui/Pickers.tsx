@@ -89,32 +89,48 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
     const tally: { name: string; n: number }[] = []; chosen.forEach(o => { const t = tally.find(y => y.name === o.name); if (t) t.n++; else tally.push({ name: o.name, n: 1 }); });
     onDone({ options: chosen, unitPrice: +price().toFixed(2), mods: tally.map(t => (t.n > 1 ? t.n + "× " : "") + t.name).join(", "), note: note.trim(), qty });
   };
-  const groups = links.map((l, gi) => (
-    <section key={l.modifierId} className="mb-5">
-      <div className="mb-2 flex items-center gap-2">
+  // the first required group still short of picks: Add stays greyed and names it
+  const missing = links.findIndex((l, gi) => cnt(gi) < +(l.min || 0)), missName = missing >= 0 ? data.groups[links[missing].modifierId]?.name || "Options" : "";
+  const RB = "flex size-10 shrink-0 items-center justify-center rounded-full";   // a round touch button inside the tile's stepper
+  const groups = links.map((l, gi) => { const mx = +(l.max || 0), need = +(l.min || 0), short = cnt(gi) < need, rep = l.multi && mx !== 1;
+    return (
+    <section key={l.modifierId} className="mb-6">
+      <div className="mb-2.5 flex items-center gap-2">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{data.groups[l.modifierId]?.name || "Options"}</h3>
-        <Badge variant={+(l.min || 0) ? "error" : "neutral"}>{modRule(l)}</Badge>
+        {/* Required (red) / Optional (grey); a group that takes several shows how many are picked */}
+        <Badge variant={need ? "error" : "neutral"}>{need ? "Required" : "Optional"} · {modRule(l).toLowerCase()}</Badge>
+        {mx > 1 || (l.multi && !mx) ? <Badge variant="default">{cnt(gi)}{mx ? " of " + mx : " picked"}</Badge> : null}
         {+(l.free || 0) ? <span className="text-sm text-gray-500">{l.free} free</span> : null}
       </div>
-      <div className="grid auto-rows-[104px] grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{/* every option tile the same size */}
-        {l.opts.map(o => { const n = sel[gi][o.id] || 0, mx = +(l.max || 0), full = mx > 1 && cnt(gi) >= mx && !n, dis = o.oos || full, rep = l.multi && mx !== 1;
+      <div className="grid auto-rows-[112px] grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">{/* every option tile the same size */}
+        {l.opts.map(o => { const n = sel[gi][o.id] || 0, full = !!mx && mx > 1 && cnt(gi) >= mx, dis = o.oos || (full && !n);
           return (
-            <Card key={o.id} asChild className={cx("relative flex h-full flex-col justify-center overflow-hidden rounded-2xl px-4 py-3 text-left", "!border-0 shadow-none", n ? "!bg-blue-100 ring-[2.5px] ring-inset ring-blue-600 dark:!bg-blue-500/25 dark:ring-blue-500" : "!bg-blue-50 ring-[1.5px] ring-inset ring-blue-100 dark:!bg-blue-500/10 dark:ring-blue-500/20", dis && !n && "opacity-45")}>
-              <button type="button" disabled={dis && !n} onClick={() => tap(gi, o)} aria-label={o.name + (n ? ", " + n + " picked" : "")}>
-                <span className={cx("line-clamp-2 text-[17px] font-medium text-gray-900 dark:text-gray-50", n && "pe-9")}>{o.name}</span>
-                <span className={cx("text-[15px]", o.oos ? "text-amber-600" : "text-gray-500")}>{o.oos ? "Out of stock" : o.price ? "+" + money(o.price) : "Free"}</span>
-                {n ? <span className="absolute right-2.5 top-2.5 flex size-8 items-center justify-center rounded-full bg-blue-600 text-sm font-semibold text-white">{rep ? n : <Icon name="check" className="size-4" />}</span> : null}
-                {n && rep ? <span role="button" tabIndex={0} aria-label={"One less " + o.name} onClick={e => { e.stopPropagation(); tap(gi, o, -1); }}
-                  className="absolute bottom-2 right-2 flex size-10 items-center justify-center rounded-full border border-gray-300 bg-white dark:border-gray-700 dark:bg-gray-950"><Icon name="minus" className="size-3.5" /></span> : null}
+            <Card key={o.id} asChild className={cx("relative flex h-full flex-col items-start justify-start gap-0.5 overflow-hidden rounded-2xl px-3.5 py-3 text-left !border-0 shadow-none",
+              n ? "!bg-blue-100 ring-[2.5px] ring-inset ring-blue-600 dark:!bg-blue-500/25 dark:ring-blue-500"
+                : cx("!bg-blue-50 ring-inset dark:!bg-blue-500/10", short && !o.oos ? "ring-[1.5px] ring-red-300 dark:ring-red-500/50" : "ring-[1.5px] ring-blue-100 dark:ring-blue-500/20"), dis && "opacity-45")}>
+              <button type="button" disabled={dis} onClick={() => tap(gi, o)} aria-label={o.name + (n ? ", " + n + " picked" : "")}>
+                <span className="line-clamp-2 text-[16px] font-medium leading-snug text-gray-900 dark:text-gray-50">{o.name}</span>
+                <span className={cx("text-[14px]", o.oos ? "text-amber-600" : "text-blue-700 dark:text-blue-400")}>{o.oos ? "Out of stock" : o.price ? "+" + money(o.price) : "Free"}</span>
+                {rep ? (
+                  // several of the same: + alone at 0; bin · 1 · + at one; − · n · + above (bottom right, big for fingers)
+                  <span className={cx("absolute bottom-2 right-2 flex items-center gap-0.5 rounded-full p-0.5", n ? "bg-blue-600" : "")}>
+                    {n ? <span role="button" tabIndex={0} aria-label={n === 1 ? "Remove " + o.name : "One less " + o.name} onClick={e => { e.stopPropagation(); tap(gi, o, -1); }}
+                      className={cx(RB, n === 1 ? "bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400" : "bg-white text-blue-700 dark:bg-gray-950 dark:text-blue-400")}><Icon name={n === 1 ? "trash" : "minus"} className="size-[18px]" /></span> : null}
+                    {n ? <span className="min-w-7 text-center text-[17px] font-semibold tabular-nums text-white">{n}</span> : null}
+                    <span role="button" tabIndex={0} aria-label={"One more " + o.name} onClick={e => { e.stopPropagation(); if (!full) tap(gi, o, 1); }}
+                      className={cx(RB, n ? "bg-white text-blue-700 dark:bg-gray-950 dark:text-blue-400" : "bg-blue-600 text-white", full && "opacity-40")}><Icon name="plus" className="size-[18px]" /></span>
+                  </span>)
+                  : n ? <span className="absolute bottom-2.5 right-2.5 flex size-8 items-center justify-center rounded-full bg-blue-600 text-white"><Icon name="check" className="size-4" /></span>
+                  : <span className="absolute bottom-3 right-3 size-6 rounded-full ring-2 ring-inset ring-blue-200 dark:ring-blue-500/40" aria-hidden />}
               </button>
             </Card>); })}
       </div>
-    </section>));
+    </section>); });
   if (area) return (
     // the options open in the menu's place, in the same rounded window as Discount; the cart stays in view
     <Panel area={area} icon="bowl" title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
       action={<>{onRemove ? <Button variant="secondary" className="h-14 shrink-0 gap-2 rounded-[14px] px-5 text-[17px] text-red-600 dark:text-red-500" onClick={onRemove}><Icon name="trash" className="size-5" />Remove item</Button> : null}
-        <Button className="h-14 shrink-0 rounded-[14px] px-7 text-[17px]" disabled={same} onClick={ok}>{(edit ? "Save · " : "Add · ") + money(price() * qty)}</Button></>}>
+        <Button className="h-14 shrink-0 rounded-[14px] px-7 text-[17px]" disabled={same || missing >= 0} onClick={ok}>{(missing >= 0 ? "Pick " + missName + " · " : edit ? "Save · " : "Add · ") + money(price() * qty)}</Button></>}>
       <NoteQtyBar note={note} setNote={f => setNote(f)} qty={qty} setQty={f => setQty(f)} />
       {err ? <p className="px-5 pt-3 text-[15px] text-red-600 dark:text-red-500">{err}</p> : null}
       <div className="min-h-0 flex-1 overflow-y-auto p-5">{groups}</div>
