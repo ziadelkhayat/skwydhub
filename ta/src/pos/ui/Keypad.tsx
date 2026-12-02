@@ -8,19 +8,19 @@ export function Keypad({ onKey, disabled, round }: { onKey: (k: string) => void;
   const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "c", "0", "b"];
   // round: the sign-in and activation screens (option E): white rounded keys with a thin border, dark numbers; pressed: violet border, light violet, violet number. Clear and ⌫ are grey text
   if (round) return (
-    <div className="grid w-[330px] grid-cols-3 gap-2.5">{/* the same size as the keypads in the windows (Discount…) */}
+    <div className="grid w-[300px] grid-cols-3 gap-2.5">{/* square keys, the same size as the keypads in the windows (Discount…) */}
       {keys.map(k => { const fn = k === "c" || k === "b"; return (
         <button key={k} type="button" disabled={disabled} onClick={() => onKey(k)} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k}
-          className={cx("flex h-[76px] w-full items-center justify-center rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-50",
+          className={cx("flex aspect-square w-full items-center justify-center rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-50",
             fn ? "text-base font-medium text-gray-700 active:bg-gray-100 dark:text-gray-300 dark:active:bg-gray-900" : "border border-blue-100 bg-white text-[28px] font-semibold text-gray-900 active:border-blue-600 active:bg-blue-50 active:text-blue-700 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50 dark:active:border-blue-500 dark:active:bg-blue-500/10 dark:active:text-blue-400")}>
           {k === "b" ? <RiDeleteBack2Line className="size-7" /> : k === "c" ? "Clear" : k}
         </button>); })}
     </div>);
   return (
-    <div className="grid grid-cols-3 gap-3">
+    <div className="grid w-[300px] grid-cols-3 gap-2.5">
       {keys.map(k => (
         <Button key={k} variant={k === "c" || k === "b" ? "ghost" : "secondary"} disabled={disabled} onClick={() => onKey(k)} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k}
-          className="size-20 text-2xl font-semibold">
+          className="aspect-square h-auto w-full rounded-2xl text-2xl font-semibold">
           {k === "b" ? <RiDeleteBack2Line className="size-6" /> : k === "c" ? <span className="text-base font-medium">Clear</span> : k}
         </Button>))}
     </div>
