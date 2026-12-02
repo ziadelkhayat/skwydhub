@@ -20,7 +20,7 @@ const T_ICON: [RegExp, string][] = [[/^Orders on hold|^Hold|^Retrieve/, "pause"]
 export const titleIcon = (title: ReactNode, icon?: string) => icon || (typeof title === "string" ? T_ICON.find(([r]) => r.test(title))?.[1] : undefined);
 export function TitleIcon({ name }: { name?: string }) {
   if (!name) return null;
-  return name === "mascot" ? <span className="shrink-0 [--sk-ink:var(--color-blue-600)] dark:[--sk-ink:var(--color-blue-500)]"><SkwydMark markClass="h-10 w-8" /></span>
+  return name === "mascot" ? <span className="shrink-0 [--sk-ink:var(--color-blue-600)] dark:[--sk-ink:var(--color-blue-500)]"><SkwydMark markClass="h-10 w-8" sw={7.2} /></span>
     : <Icon name={name} className="size-7 shrink-0 text-blue-600 dark:text-blue-500" />;
 }
 
