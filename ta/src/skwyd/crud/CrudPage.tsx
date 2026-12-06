@@ -190,7 +190,10 @@ function SortDialog({ cfg, rows, onClose }: { cfg: CrudCfg; rows: Row[]; onClose
   );
 }
 
-export function EditDialog({ cfg, s, row, onClose }: { cfg: CrudCfg; s: S; row: Row | null; onClose: () => void }) {
+// inline: the same form laid out as a page (an item's page): head draws the page title with Delete and Save; tabs sit under it;
+// pane: a tab's page shown in the form's place (the form stays filled in underneath); after: more under the fields
+export type InlineEdit = { head: (btns: ReactNode) => ReactNode; tabs?: ReactNode; pane?: ReactNode; after?: ReactNode };
+export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: S; row: Row | null; onClose: () => void; inline?: InlineEdit }) {
   const init = () => { const d: Record<string, any> = {};
     for (const f of cfg.fields) { if (f.t === "head") continue; d[f.k] = row ? (row[f.k] ?? f.def ?? (f.t === "chk" ? false : f.t === "multi" || f.t === "items" ? [] : "")) : f.auto ? f.auto(s) : f.def ?? (f.t === "chk" ? false : f.t === "multi" || f.t === "items" ? [] : ""); }
     return d; };
@@ -211,7 +214,7 @@ export function EditDialog({ cfg, s, row, onClose }: { cfg: CrudCfg; s: S; row: 
       const id = row?.id || data.id || newId(cfg.col.slice(0, 3)); delete data.id;
       await put(cfg.col, id, row ? data : { ...data, deleted: false });
       try { await cfg.saved?.(row, { ...data, id }); } catch (e: any) { toast(e?.message || "Saved, but the login couldn't be updated.", "error"); }
-      toast(row ? `${cfg.one} saved` : `${cfg.one} added`); onClose();
+      toast(row ? `${cfg.one} saved` : `${cfg.one} added`); if (!inline) onClose();
     } catch (e: any) { setErr(e?.message || "Couldn't save."); } finally { setBusy(false); }
   }
   async function del(on: boolean) {
@@ -219,6 +222,21 @@ export function EditDialog({ cfg, s, row, onClose }: { cfg: CrudCfg; s: S; row: 
     setBusy(true); try { await softDelete(cfg.col, row!.id, on); toast(on ? `${cfg.one} deleted` : `${cfg.one} restored`, on ? "error" : "success"); onClose(); } catch (e: any) { setErr(e?.message || "Couldn't save."); } finally { setBusy(false); }
   }
 
+  if (inline) return <>
+    {inline.head(<>{row && (row.deleted
+      ? <Button type="button" variant="outline" disabled={busy} onClick={() => del(false)}>Restore</Button>
+      : <Button type="button" variant="outline" className="text-red-500" disabled={busy} onClick={() => del(true)}>Delete</Button>)}
+      <Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></>)}
+    {inline.tabs}
+    {inline.pane ? <div className="space-y-6">{inline.pane}</div> : null}
+    <form hidden={!!inline.pane} className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 dark:border-gray-800 dark:bg-gray-950" onSubmit={e => { e.preventDefault(); save(); }} noValidate>
+      <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
+        {cfg.fields.filter(vis).map((f, i) => f.t === "head"
+          ? <h4 key={"h" + i} className="col-span-full mt-2 text-base font-medium text-gray-900 dark:text-gray-50">{f.l}</h4>
+          : <FieldBox key={f.k} f={f} v={d[f.k]} set={v => set(f.k, v)} s={s} locked={!!(row && f.lockEdit)} />)}
+        {err && <p className="col-span-full text-sm text-red-500">{err}</p>}</div>
+      {inline.after}
+    </form></>;
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       {/* a fixed size: the window doesn't grow or shrink as fields show and hide; Save stays at the bottom */}
