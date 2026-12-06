@@ -23,6 +23,7 @@ import { DateInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast";
+import { FlagPick, isoOfDial } from "@/lib/flags";
 
 const TABS: [string, string][] = [["all", "All"], ["orders", "Has Orders"], ["negative", "Has Negative Balance"], ["blacklisted", "Blacklisted"], ["deleted", "Deleted"]];
 const PER = 50;
@@ -229,7 +230,7 @@ export function CustomerDialog({ c, onClose, onSaved }: { c: any; onClose: () =>
           <Field className="col-span-full"><FieldLabel className="mb-1.5 block">Name <span className="text-red-500">*</span></FieldLabel><Input className="h-9" value={name} onChange={e => setName(e.target.value)} /></Field>
           {/* the country code and the number, each in its own box */}
           <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3">
-            <Field><FieldLabel className="mb-1.5 block">Code</FieldLabel><SelectNative aria-label="Country code" className={sel} value={cc} onChange={e => setCc(e.target.value)}>{CCS.map(x => <option key={x}>{x}</option>)}</SelectNative></Field>
+            <Field><FieldLabel className="mb-1.5 block">Code</FieldLabel><FlagPick iso={isoOfDial(cc)}><SelectNative aria-label="Country code" className={sel} value={cc} onChange={e => setCc(e.target.value)}>{CCS.map(x => <option key={x}>{x}</option>)}</SelectNative></FlagPick></Field>
             <Field><FieldLabel className="mb-1.5 block">Phone Number <span className="text-red-500">*</span></FieldLabel><Input className="h-9" type="tel" inputMode="tel" value={num} onChange={e => setNum(e.target.value)} /></Field></div>
           <Field><FieldLabel className="mb-1.5 block">Email</FieldLabel><Input className="h-9" type="email" value={email} onChange={e => setEmail(e.target.value)} /></Field>
           <Field><FieldLabel className="mb-1.5 block">Birth Date</FieldLabel><DateInput value={bday || ""} onChange={setBday} /></Field>
