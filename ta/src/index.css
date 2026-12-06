@@ -265,3 +265,5 @@ html.dark { color-scheme: dark; }
 [data-slot="field"]:has(> [data-slot="field-label"] [data-req]) :is(input[data-slot="input"]:placeholder-shown, textarea:placeholder-shown, select:has(option:checked[value=""]), select:has(option:checked:empty), button[role="combobox"][data-placeholder]) {
   border-color: var(--color-red-400) !important; border-width: 1.5px;
 }
+/* a required box with a value that isn't complete yet (a phone number short of digits): red until it is */
+[data-slot="field"] input[data-slot="input"][aria-invalid="true"] { border-color: var(--color-red-400) !important; border-width: 1.5px; }

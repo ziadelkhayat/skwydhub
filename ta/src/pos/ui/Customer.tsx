@@ -36,7 +36,7 @@ export function PhoneField({ value, onChange, disabled, autoFocus }: { value: st
   return (
     <div className="flex gap-2">
       <div className="w-52 shrink-0"><F l="Country code"><DialPick top={CC} disabled={disabled} value={cc} onChange={k => { setCc(k); if (n) onChange(k + n.replace(/^0+/, "")); }} /></F></div>
-      <div className="min-w-0 flex-1"><F l="Customer Phone" req><FInput id="cust-phone" className="h-9" type="tel" inputMode="tel" disabled={disabled} autoFocus={autoFocus} value={n} onChange={e => local(e.target.value)} /></F></div></div>);
+      <div className="min-w-0 flex-1"><F l="Customer Phone" req><FInput id="cust-phone" className="h-9" type="tel" inputMode="tel" disabled={disabled} autoFocus={autoFocus} value={n} onChange={e => local(e.target.value)} aria-invalid={!!n && !phoneOk(value) ? true : undefined} /></F></div></div>);
 }
 
 // Orders History: every past order of the customer, grouped by status, in tiles (the cart header's font sizes):
