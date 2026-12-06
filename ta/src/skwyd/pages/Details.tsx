@@ -132,7 +132,7 @@ export function SupplierPage() {
 }
 
 export function InvItemPage() {
-  const s = useS(["inv_items", "inv_categories", "suppliers", "settings", "branches", "warehouses", "products", "brands"]), id = useId(), [edit, setEdit] = useState(false), [lv, setLv] = useState<string | null>(null), [stock, setStock] = useState<Record<string, number> | null>(null);
+  const s = useS(["inv_items", "inv_categories", "suppliers", "settings", "branches", "warehouses", "products", "brands"]), id = useId(), nav = useNavigate(), [lv, setLv] = useState<string | null>(null), [stock, setStock] = useState<Record<string, number> | null>(null);
   useEffect(() => { sb.rpc("skwyd_stock_all").then(({ data }) => { const m: Record<string, number> = {}; (data || []).forEach((r: any) => { if (r.item_id === id) m[r.location_id] = +r.qty; }); setStock(m); }); }, [id]);
   if (!s) return null; const it = s.inv_items.find(x => x.id === id); if (!it) return <Missing back="Products" to="/inv-items" />;
   const locs: [string, string][] = [...s.branches.filter(b => live(b) && b.active !== false).map(b => [b.id, b.name] as [string, string]), ...s.warehouses.filter(live).map(w => [w.id, w.name + (w.reference ? ` (${w.reference})` : "")] as [string, string])];
@@ -140,10 +140,14 @@ export function InvItemPage() {
   const levels: any = ((s.settings.find(x => x.id === "inv_levels") as any)?.levels) || {}, mine = levels[it.id] || {}, lvb = Object.entries(mine).filter(([b]) => locs.some(x => x[0] === b)) as [string, any][];
   const usedIn = s.products.filter(p => live(p) && (p.ingredients || []).some((l: any) => l.itemId === it.id));
   return <>
-    <Head back="Products" backTo="/inv-items" title={it.name}><Button onClick={() => setEdit(true)}><PencilIcon className="size-5" />Edit Product</Button></Head>
-    <Info rows={[["Name", it.name], ["Name Localized", it.nameAr || "—"], ["SKU", it.sku || "—"], ["Storage Unit", it.storageUnit || "—"], ["Ingredient Unit", it.ingredientUnit || "—"],
-      ["Factor", it.storageUnit && it.ingredientUnit ? `1 ${it.storageUnit} = ${n2(it.factor || 1)} ${it.ingredientUnit}` : "—"], ["Costing Method", it.costingMethod === "transactions" ? "From Transactions" : "Fixed"], ["Category", it.category || "—"],
-      ["Cost", it.cost ? `${cost5(it.cost)} / ${it.storageUnit || "unit"}` : "—"], ...((it.ingredients || []).length ? [["Total Cost of Production", `${cost5(ingCost)} / ${it.storageUnit || "unit"}`] as [string, string]] : [])]} />
+    {/* the product opens on its edit fields (Save and Delete at the top); its tags, ingredients, suppliers, levels, stock and items follow on the same page */}
+    <EditDialog key={it.id} cfg={CRUD["inv-items"]} s={s} row={it} onClose={() => nav("/inv-items")} inline={{
+      head: btns => <Head back="Products" backTo="/inv-items" title={it.name}>{btns}</Head>,
+      after: <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">{([["Cost", it.cost ? `${cost5(it.cost)} / ${it.storageUnit || "unit"}` : "—"], ...((it.ingredients || []).length ? [["Total cost of production", `${cost5(ingCost)} / ${it.storageUnit || "unit"}`]] : []),
+        ["Stock (all places)", stock === null ? "…" : `${n2(Object.values(stock).reduce((a, b) => a + b, 0))} ${it.storageUnit || ""}`], ["Used in", usedIn.length + (usedIn.length === 1 ? " item" : " items")]] as [string, string][]).slice(0, 3).map(([a, b]) =>
+        <div key={a} className="rounded-xl bg-blue-50 px-4 py-3 dark:bg-blue-500/10"><p className="text-xs text-gray-500">{a}</p><p className="text-lg font-semibold text-gray-900 dark:text-gray-50">{b}</p></div>)}</div>,
+    }} />
+    <div className="mt-6 space-y-6">
     <Tags s={s} type="inventory" id={it.id} />
     <Ingredients s={s} col="inv_items" rec={it} />
     <SupLinks s={s} side="item" id={it.id} />
@@ -154,8 +158,8 @@ export function InvItemPage() {
     <Sec title="Stock">{stock === null ? <None t="Loading…" /> : !Object.keys(stock).length ? <None t="Not counted anywhere yet." /> : <div className="overflow-x-auto"><Table className="w-full"><TableHead><TableRow><TableHeaderCell className={TH}>Store / Warehouse</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Quantity</TableHeaderCell></TableRow></TableHead><TableBody>
       {locs.filter(([k]) => stock[k] !== undefined).map(([k, n]) => <TableRow key={k} className={TR}><TableCell className={TD}>{n}</TableCell><TableCell className={TD + " text-end"}>{n2(stock[k])} {it.storageUnit || ""}</TableCell></TableRow>)}</TableBody></Table></div>}</Sec>
     {usedIn.length > 0 && <Sec title="Used In Items"><div className="flex flex-wrap gap-2">{usedIn.map(p => <XLink key={p.id} to={"/item?id=" + p.id}><Badge variant="light" color="primary">{p.name}</Badge></XLink>)}</div></Sec>}
+    </div>
     {lv !== null && <LevelsDialog s={s} it={it} loc={lv} free={k => k === lv || !mine[k]} cur={mine} all={levels} onClose={() => setLv(null)} />}
-    {edit && <EditDialog cfg={CRUD["inv-items"]} s={s} row={it} onClose={() => setEdit(false)} />}
   </>;
 }
 // one store or warehouse at a time: pick it, then its minimum, par and maximum levels
