@@ -136,19 +136,21 @@ export type Disc = (DiscOne & { list?: DiscOne[] }) | null;
 /** an item's discounts added up, each on its original total (price × quantity), never more than the item */
 export const lineDiscs = (l: Line) => { const f = (+l.price || 0) * (+l.qty || 0);
   return +Math.min(f, (l.discs || []).reduce((a, d) => a + (d.pct ? f * Math.min(100, d.pct) / 100 : +(d.amt || 0)), 0)).toFixed(2); };
-export type Totals = { sub: number; disc: number; promo: { id: string; name: string; amount: number } | null; charges: Charge[]; chT: number; tax: number; total: number; rnd: number; net: number };
+export type Totals = { sub: number; disc: number; discs?: { name: string; amount: number }[]; promo: { id: string; name: string; amount: number } | null; charges: Charge[]; chT: number; tax: number; total: number; rnd: number; net: number };
 export function totals(x: Ctx, cart: Line[], d: Disc = null, picked: string[] = [], open: Record<string, number> = {}, fee = 0): Totals {
   const sub = cart.reduce((a, i) => a + lineNet(i), 0);
   // a set discount follows the cart; a manual one is a % or an amount; with neither, the best promotion applies by itself
   const one = (o: DiscOne) => { const ds = o.setId ? dsAll(x.S).find(y => y.id === o.setId) : null; return ds ? dsCalc(x, cart, ds, o.setVal).amt : +(o.type === "amt" ? Math.min(o.value, sub) : sub * Math.min(o.value, 100) / 100).toFixed(2); };
   const manual = !d ? 0 : d.list?.length ? +Math.min(sub, d.list.reduce((a, o) => a + one(o), 0)).toFixed(2) : one(d);
+  // several: each one's own amount, on its own line (the last ones shrink if together they'd be more than the order)
+  let left = manual; const discs = d?.list?.length ? d.list.map(o => { const a = +Math.min(left, one(o)).toFixed(2); left = +(left - a).toFixed(2); return { name: o.name || "Discount", amount: a }; }) : undefined;
   const promo = d ? null : promoBest(x, cart, sub), disc = promo ? promo.amount : manual;
   const charges: Charge[] = chargeList(x).filter(c => picked.includes(c.id)).map(c => { const amount = +(c.type === "percent" ? (coS(x.S).chargesBeforeDisc !== false ? sub : sub - disc) * (+c.value || 0) / 100 : c.type === "open" ? +(open[c.id] || 0) : +c.value || 0).toFixed(2);
     return { id: c.id, name: c.name, type: c.type, value: c.type === "open" ? amount : +c.value || 0, amount, ...(c.taxGroup ? { taxGroup: c.taxGroup } : {}) }; });
   const chT = +charges.reduce((a, c) => a + c.amount, 0).toFixed(2), tp = taxParts(x, cart, disc);
   charges.forEach(c => { const r = rates(x, c.taxGroup), base = c.amount / (1 + r.inc); tp.tax = +(tp.tax + (c.amount - base) + base * r.exc).toFixed(2); tp.added = +(tp.added + base * r.exc).toFixed(2); });
   const raw = +(sub - disc + chT + fee + tp.added).toFixed(2), total = +rrApply(raw, DEC(x.S), coS(x.S).roundRules1).toFixed(2);
-  return { sub, disc, promo, charges, chT, tax: tp.tax, total, rnd: +(total - raw).toFixed(2), net: +(raw - tp.tax).toFixed(2) };
+  return { sub, disc, ...(discs && !promo ? { discs } : {}), promo, charges, chT, tax: tp.tax, total, rnd: +(total - raw).toFixed(2), net: +(raw - tp.tax).toFixed(2) };
 }
 
 /* ---------- cashiers ---------- */
