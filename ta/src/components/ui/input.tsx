@@ -9,7 +9,8 @@ function Input({ className, id, ...props }: React.ComponentProps<"input">) {
   const field = useField();
   const all = String(className || "").split(/\s+/).filter(Boolean);
   const outer = all.filter(c => OUTER.test(c)).join(" "), inner = all.filter(c => !OUTER.test(c)).join(" ");
-  return <TremorInput id={id ?? field?.id} data-slot="input" hasError={!!props["aria-invalid"]} className={outer} inputClassName={inner} {...(props as React.ComponentProps<typeof TremorInput>)} />;
+  // an empty placeholder by default, so an empty box can be found (a required one shows a red border)
+  return <TremorInput placeholder=" " id={id ?? field?.id} data-slot="input" hasError={!!props["aria-invalid"]} className={outer} inputClassName={inner} {...(props as React.ComponentProps<typeof TremorInput>)} />;
 }
 
 export { Input };
