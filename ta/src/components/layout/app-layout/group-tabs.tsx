@@ -31,6 +31,8 @@ export function GroupTabs() {
   const shown = subs, extra: typeof subs = [], extraOn = extra.find(isOn);
   return (
     <div ref={box} className="relative mb-6">
+      {/* the open page's name as the page title, large, above the group's tabs (as on pages without tabs) */}
+      {(() => { const on = subs.find(isOn); return on ? <h1 className="mb-4 text-lg font-semibold break-words text-gray-900 sm:text-xl dark:text-gray-50">{LABELS[on.key]}</h1> : null; })()}
       {/* measuring row (invisible) */}
       <div ref={meas} aria-hidden="true" className="pointer-events-none invisible absolute h-0 w-0 overflow-hidden flex">{subs.map(x => <span key={x.path} className={TAB}>{tab(x)}</span>)}</div>
       <nav aria-label={LABELS[g.key]} className="no-scrollbar -mx-4 flex items-center gap-1 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">{/* phones: one row that scrolls sideways */}
