@@ -4,7 +4,9 @@
 import type { Data, Row } from "./db";
 
 export type OType = "dinein" | "takeaway" | "delivery";
-export type Line = { productId: string; name: string; price: number; qty: number; disc?: number; discPct?: number; options?: any[]; mods?: string; note?: string; saved?: number };
+// discs: an item's discounts (several can add up), each a % of the item's original total or an amount; disc is their sum
+export type LineDisc = { name: string; setId?: string; pct?: number; amt?: number };
+export type Line = { productId: string; name: string; price: number; qty: number; disc?: number; discPct?: number; discs?: LineDisc[]; options?: any[]; mods?: string; note?: string; saved?: number };
 export type Ctx = { S: Data; device: Row; branch: Row | null; otype: OType };
 
 export const live = (r: Row) => !r.deleted;
@@ -128,12 +130,18 @@ export function dsCalc(x: Ctx, cart: Line[], d: any, val?: number) {
   let amt = d.type === "fixed" ? Math.min(v, base) : base * v / 100; if (d.type !== "fixed" && d.maxDiscount != null) amt = Math.min(amt, +d.maxDiscount);
   return { amt: +Math.min(amt, sub).toFixed(2), why: "" };
 }
-export type Disc = { type: "pct" | "amt"; value: number; name?: string; setId?: string; setVal?: number } | null;
+// list: several order discounts at once; each is worked out on the original order amount and they add up (never more than the order)
+export type DiscOne = { type: "pct" | "amt"; value: number; name?: string; setId?: string; setVal?: number };
+export type Disc = (DiscOne & { list?: DiscOne[] }) | null;
+/** an item's discounts added up, each on its original total (price × quantity), never more than the item */
+export const lineDiscs = (l: Line) => { const f = (+l.price || 0) * (+l.qty || 0);
+  return +Math.min(f, (l.discs || []).reduce((a, d) => a + (d.pct ? f * Math.min(100, d.pct) / 100 : +(d.amt || 0)), 0)).toFixed(2); };
 export type Totals = { sub: number; disc: number; promo: { id: string; name: string; amount: number } | null; charges: Charge[]; chT: number; tax: number; total: number; rnd: number; net: number };
 export function totals(x: Ctx, cart: Line[], d: Disc = null, picked: string[] = [], open: Record<string, number> = {}, fee = 0): Totals {
   const sub = cart.reduce((a, i) => a + lineNet(i), 0);
   // a set discount follows the cart; a manual one is a % or an amount; with neither, the best promotion applies by itself
-  const ds = d?.setId ? dsAll(x.S).find(y => y.id === d.setId) : null, manual = !d ? 0 : ds ? dsCalc(x, cart, ds, d.setVal).amt : +(d.type === "amt" ? Math.min(d.value, sub) : sub * Math.min(d.value, 100) / 100).toFixed(2);
+  const one = (o: DiscOne) => { const ds = o.setId ? dsAll(x.S).find(y => y.id === o.setId) : null; return ds ? dsCalc(x, cart, ds, o.setVal).amt : +(o.type === "amt" ? Math.min(o.value, sub) : sub * Math.min(o.value, 100) / 100).toFixed(2); };
+  const manual = !d ? 0 : d.list?.length ? +Math.min(sub, d.list.reduce((a, o) => a + one(o), 0)).toFixed(2) : one(d);
   const promo = d ? null : promoBest(x, cart, sub), disc = promo ? promo.amount : manual;
   const charges: Charge[] = chargeList(x).filter(c => picked.includes(c.id)).map(c => { const amount = +(c.type === "percent" ? (coS(x.S).chargesBeforeDisc !== false ? sub : sub - disc) * (+c.value || 0) / 100 : c.type === "open" ? +(open[c.id] || 0) : +c.value || 0).toFixed(2);
     return { id: c.id, name: c.name, type: c.type, value: c.type === "open" ? amount : +c.value || 0, amount, ...(c.taxGroup ? { taxGroup: c.taxGroup } : {}) }; });
@@ -215,7 +223,8 @@ export const newId = (p: string) => p + "_" + Date.now().toString(36) + Math.ran
 // what goes into the order: the type, the lines (without screen-only fields) and the totals
 export function orderFields(x: Ctx, cart: Line[], t: Totals, extra: { table?: string; customerName?: string; phone?: string; guests?: number; disc?: Disc; receiptNotes?: string; notes?: string } = {}) {
   return { type: x.otype === "takeaway" ? "pickup" : x.otype, table: x.otype === "dinein" ? extra.table || "" : "", customerName: (extra.customerName || "").trim(), phone: (extra.phone || "").trim(), address: "",
-    items: cart.map(({ saved, ...i }) => i), subtotal: +t.sub.toFixed(2), charges: t.charges, chargesTotal: t.chT, discountPct: extra.disc?.type === "pct" ? extra.disc.value : t.sub ? +(t.disc / t.sub * 100).toFixed(2) : 0, discountType: extra.disc?.type || "pct", discount: t.disc, promo: t.promo || null,
+    items: cart.map(({ saved, ...i }) => i), subtotal: +t.sub.toFixed(2), charges: t.charges, chargesTotal: t.chT, discountPct: extra.disc?.type === "pct" ? extra.disc.value : t.sub ? +(t.disc / t.sub * 100).toFixed(2) : 0, discountType: extra.disc?.list?.length ? "amt" : extra.disc?.type || "pct", discount: t.disc, promo: t.promo || null,
+    ...(extra.disc?.list?.length ? { discounts: extra.disc.list, discountName: extra.disc.name || "" } : {}),
     total: t.total, tax: t.tax, receiptNotes: (extra.receiptNotes || "").trim(), notes: (extra.notes || "").trim(), ...(x.otype === "dinein" && extra.guests ? { guests: extra.guests } : {}) };
 }
 

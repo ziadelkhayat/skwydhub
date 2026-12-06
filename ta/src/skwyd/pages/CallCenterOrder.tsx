@@ -43,7 +43,8 @@ export const addrJoin = (a: Addr) => { const c = (v: string) => String(v || "").
 export const addrSplit = (v?: string): Addr => { const a: Addr = { label: "", street: "", building: "", floor: "", door: "", extra: "" }; let s = String(v || "").trim(); const m = /^\[(.*?)\]\s*/.exec(s); if (m) { a.label = m[1]; s = s.slice(m[0].length); }
   s.split(" · ").filter(Boolean).forEach(p => { const k = /^(Bldg|Floor|Door|Info):\s*(.*)$/.exec(p); if (k) (a as any)[({ Bldg: "building", Floor: "floor", Door: "door", Info: "extra" } as any)[k[1]]] = k[2]; else a.street = a.street ? a.street + ", " + p : p; }); return a; };
 // a line discount in % follows the quantity; an amount stays as entered (never more than the line)
-const reDisc = (x: any) => x.discPct ? { ...x, disc: +((+x.price || 0) * (+x.qty || 1) * Math.min(100, +x.discPct) / 100).toFixed(2) } : x;
+// several item discounts: each on the item's original total, added up; a % follows the quantity
+const reDisc = (x: any) => x.discs?.length ? { ...x, disc: +Math.min((+x.price || 0) * (+x.qty || 1), x.discs.reduce((a: number, d: any) => a + (d.pct ? (+x.price || 0) * (+x.qty || 1) * Math.min(100, d.pct) / 100 : +(d.amt || 0)), 0)).toFixed(2) } : x.discPct ? { ...x, disc: +((+x.price || 0) * (+x.qty || 1) * Math.min(100, +x.discPct) / 100).toFixed(2) } : x;
 const lineNet = (i: any) => Math.max(0, (+i.price || 0) * (+i.qty || 1) - (+i.disc || 0));
 const rrApply = (v: number, dec: number, rules: any[]) => { if (!rules || !rules.length) return v; const f = Math.pow(10, dec), x = Math.round(Math.abs(+v || 0) * f), dg = x % 10, r = rules.find(r => dg >= +r.from && dg <= +r.to); if (!r || !dg) return v; return Math.sign(v) * (r.up ? x - dg + 10 : x - dg) / f; };
 const offAt = (arr: any[], b: string, ch: string) => !!b && ((arr || []).includes(b) || (arr || []).includes(b + ":" + ch));
@@ -70,6 +71,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const [cart, setCart] = useState<any[]>((o || h0) ? ((o || h0).items || []).map((i: any) => ({ ...i })) : []), [cat, setCat] = useState(""), [q, setQ] = useState("");
   const o1 = o || h0;
   const [discType, setDiscType] = useState(o1?.discountType === "amt" ? "amt" : "pct"), [disc, setDisc] = useState<number>(o1 ? (o1.discountType === "amt" ? +o1.discount || 0 : +o1.discountPct || 0) : 0), [discName, setDiscName] = useState("");   // the saved discount's name, shown in the cart as on the POS
+  const [discPicks, setDiscPicks] = useState<{ id: string; val?: number }[]>([]);   // the saved discounts picked for the whole order (several add up)
   const [chg, setChg] = useState<Set<string> | null>(o1 ? new Set((o1.charges || []).map((c: any) => c.id)) : null), [open, setOpen] = useState<Record<string, number>>(() => Object.fromEntries((o1?.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount || 0])));
   const [notes, setNotes] = useState(o?.notes || h0?.notes || ""), [rnotes, setRNotes] = useState(o?.receiptNotes || h0?.receiptNotes || ""), [cust, setCust] = useState<any>(null), [past, setPast] = useState<any[]>([]), [addrIx, setAddrIx] = useState<number | null>(null), [addrOpen, setAddrOpen] = useState(false), [prevO, setPrevO] = useState<any>(null), [hist, setHist] = useState(false), [loy, setLoy] = useState<any>(null);   // prevO: a past order shown in the cart (as on the POS): Reorder or clear
   const [sureClear, setSureClear] = useState(false);   // the bin clears the cart on the second tap
@@ -443,8 +445,8 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
         {line != null && cart[line] && <LineDlg it={cart[line]} onClose={() => setLine(null)} onRemove={() => { setCart(c => c.filter((_, j) => j !== line)); setLine(null); }} onSave={x => { setCart(c => c.map((y, j) => j === line ? reDisc(x) : y)); setLine(null); }} />}
         {/* the POS windows over the menu (the cart stays in view): Discount, Charges, Notes */}
         {dlg === "disc" && discSel.length > 0 && discSel.length < cart.length && <ItemDiscWin cur={money} area={CC_AREA} sets={((((s.settings.find(x => x.id === "discounts") || {}) as any).list || []) as any[]).filter(d => !d.deleted && forItems(d) && (!(d.branchIds || []).length || d.branchIds.includes(branch)) && (!(d.orderTypes || []).length || d.orderTypes.includes(type)))} onClose={() => setDlg("")}
-          lines={discSel.map(ix => ({ idx: ix, name: cart[ix].name, qty: +cart[ix].qty || 1, price: +cart[ix].price || 0, disc: +cart[ix].disc || undefined, discPct: +cart[ix].discPct || undefined }))}
-          onLineDone={rs => { setCart(c => c.map((y: any, j) => { const m = rs.find(z => z.idx === j); if (!m) return y; const n: any = { ...y }; delete n.disc; delete n.discPct; if (m.disc != null) { n.disc = m.disc; if (m.discPct != null) n.discPct = m.discPct; } return reDisc(n); })); setDlg(""); }} />}
+          lines={discSel.map(ix => ({ idx: ix, name: cart[ix].name, qty: +cart[ix].qty || 1, price: +cart[ix].price || 0, disc: +cart[ix].disc || undefined, discPct: +cart[ix].discPct || undefined, discs: cart[ix].discs }))}
+          onLineDone={rs => { setCart(c => c.map((y: any, j) => { const m = rs.find(z => z.idx === j); if (!m) return y; const n: any = { ...y }; delete n.disc; delete n.discPct; delete n.discs; if (m.discs?.length) n.discs = m.discs; if (m.disc != null) { n.disc = m.disc; if (m.discPct != null) n.discPct = m.discPct; } return reDisc(n); })); setDlg(""); }} />}
         {dlg === "disc" && !(discSel.length > 0 && discSel.length < cart.length) && (() => {
           // the saved discounts for this store and order type that apply to the whole order (ones limited to some items are left out here)
           const sets = ((((s.settings.find(x => x.id === "discounts") || {}) as any).list || []) as any[]).filter(d => !d.deleted && forOrder(d) && (!(d.branchIds || []).length || d.branchIds.includes(branch)) && (!(d.orderTypes || []).length || d.orderTypes.includes(type))
@@ -452,9 +454,15 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
           const offOf = (d: any) => d.minOrder != null && calc.gross < +d.minOrder ? "Minimum order " + money(+d.minOrder) : "";
           const saveOf = (d: any, t: "pct" | "amt", v: number) => { if (!(v > 0)) return 0; if (!d) return t === "pct" ? calc.gross * Math.min(100, v) / 100 : Math.min(calc.gross, v);
             let a = d.type === "fixed" ? Math.min(v, calc.gross) : calc.gross * Math.min(100, v) / 100; if (d.type !== "fixed" && d.maxDiscount != null) a = Math.min(a, +d.maxDiscount); return +a.toFixed(2); };
-          return <DiscWin sym={String(coSet().currencySymbol || "").trim() || "$"} cur={money} sub={calc.gross} sets={sets} saveOf={saveOf} offOf={offOf} init={disc ? { type: discType === "amt" ? "amt" : "pct", value: disc } : null} area={CC_AREA}
-            onDone={d => { if (d !== undefined) { if (d?.set && d.type === "pct" && d.set.maxDiscount != null && saveOf(d.set, "pct", d.value) < calc.gross * d.value / 100) { setDiscType("amt"); setDisc(saveOf(d.set, "pct", d.value)); setDiscName(d.set.name || ""); }   // a capped % is kept as its amount
-              else { setDiscType(d ? d.type : discType); setDisc(d ? d.value : 0); setDiscName(d?.set?.name || ""); } } setDlg(""); }} />; })()}
+          return <DiscWin sym={String(coSet().currencySymbol || "").trim() || "$"} cur={money} sub={calc.gross} sets={sets} saveOf={saveOf} offOf={offOf} init={disc && !discPicks.length ? { type: discType === "amt" ? "amt" : "pct", value: disc } : null} area={CC_AREA}
+            initList={discPicks}
+            onDone={d => { if (d !== undefined) {
+              // several picked: each worked out on the original order amount, added up and kept as one amount (a single % one stays a %)
+              const l = d?.list || [], one = l.length === 1 ? l[0] : null, isP = one && one.set.type !== "fixed", capped = isP && one.set.maxDiscount != null && saveOf(one.set, "pct", one.value) < calc.gross * one.value / 100;
+              if (!l.length) { setDiscType(discType); setDisc(0); setDiscName(""); setDiscPicks([]); }
+              else if (isP && !capped) { setDiscType("pct"); setDisc(one!.value); setDiscName(one!.set.name || ""); setDiscPicks(l.map(z => ({ id: z.set.id, val: z.value }))); }
+              else { setDiscType("amt"); setDisc(+Math.min(calc.gross, l.reduce((a, z) => a + saveOf(z.set, z.set.type !== "fixed" ? "pct" : "amt", z.value), 0)).toFixed(2)); setDiscName(l.map(z => z.set.name).join(" + ")); setDiscPicks(l.map(z => ({ id: z.set.id, val: z.value }))); } }
+              setDlg(""); }} />; })()}
         {dlg === "chg" && <ChargesWin list={D.chList} cur={money} picked={picked.map(c => c.id)} open={open} area={CC_AREA}
           onDone={v => { if (v) { setChg(new Set(v.picked)); setOpen(v.open); } setDlg(""); }} />}
         {dlg === "tags" && (() => { const td: any = s.settings.find(x => x.id === "tags") || {}, l = (td.list || []).filter((t: any) => t.type === "order" && !t.deleted), cur = tags ?? (o ? ((td.on || {}).order || {})[o.id] || [] : []);
