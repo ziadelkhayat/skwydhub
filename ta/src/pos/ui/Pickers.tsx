@@ -195,14 +195,17 @@ export function PadBubble({ children, onKey, dot, className, footer }: { childre
 
 // an open discount's or charge's value: a bubble right under the tile that was tapped (its box, the keypad, Cancel / Add), pointing at the tile.
 // grid: the tiles' grid (each tile in a wrapper with data-tile={id}); the bubble is placed in the grid's parent, which is "relative"
-export function TileAsk({ grid, id, children, onKey, dot, footer, onClose }: { grid: RefObject<HTMLDivElement | null>; id: string; children: ReactNode; onKey: (k: string) => void; dot?: boolean; footer?: ReactNode; onClose: () => void }) {
-  const [pos, setPos] = useState<{ top: number; left: number; arrow: number; w: number; up: boolean; h: number } | null>(null), keyRef = useRef(onKey), me = useRef<HTMLDivElement>(null), touch = touchUI(); keyRef.current = onKey;
+export function TileAsk({ grid, id, children, onKey, dot, footer, onClose, onEnter }: { grid: RefObject<HTMLDivElement | null>; id: string; children: ReactNode; onKey: (k: string) => void; dot?: boolean; footer?: ReactNode; onClose: () => void; onEnter?: () => void }) {
+  const [pos, setPos] = useState<{ top: number; left: number; arrow: number; w: number; up: boolean; h: number } | null>(null), keyRef = useRef(onKey), enterRef = useRef(onEnter), closeRef = useRef(onClose), me = useRef<HTMLDivElement>(null), touch = touchUI(); keyRef.current = onKey; enterRef.current = onEnter; closeRef.current = onClose;
   useLayoutEffect(() => { const g = grid.current, el = g?.querySelector(`[data-tile="${id}"]`) as HTMLElement | null, host = g?.parentElement; if (!g || !el || !host) return;
     const w = Math.min(290, host.clientWidth), cx = el.offsetLeft + el.offsetWidth / 2, left = Math.max(0, Math.min(host.clientWidth - w, g.offsetLeft + cx - w / 2));
     const tTop = g.offsetTop + el.offsetTop - g.scrollTop, below = tTop + el.offsetHeight + 10, h = (touch ? Math.round(w * 1.28) + 175 : 150), H = Math.min(host.clientHeight, (host.closest("[data-panel-body]") as HTMLElement | null)?.clientHeight || host.clientHeight);
     // under the tile when it fits; else above it; else as low as the window allows
     const up = below + h > H && tTop - 10 - h >= 0, top = up ? tTop - 10 - h : Math.max(0, Math.min(below, H - h));
     setPos({ top, left, arrow: g.offsetLeft + cx - left, w, up, h }); }, [id, grid]);
+  // Enter adds, Escape closes (any keyboard)
+  useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === "Enter") { e.preventDefault(); enterRef.current?.(); } else if (e.key === "Escape") closeRef.current(); };
+    window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, []);
   // the Call Center (a computer): typed on its keyboard, no keypad
   useEffect(() => { if (touch) return;
     const h = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if (t?.closest("input, textarea, select, [contenteditable]") || e.ctrlKey || e.metaKey || e.altKey) return;

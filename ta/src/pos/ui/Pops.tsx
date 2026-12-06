@@ -73,8 +73,7 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
       <div className="flex h-full gap-6">
         {/* the saved discounts set for items, in tiles: tap several to add them up */}
         <div className="flex min-w-0 flex-1 flex-col relative">
-          {ask ? <TileAsk key={ask.id} grid={gridRef} id={ask.id} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot footer={<div className="flex gap-2.5"><Main variant="secondary" className="flex-1" onClick={() => setAsk(null)}>Cancel</Main>
-              <Main className="flex-1" disabled={!(+v > 0)} onClick={() => { setPicked(l => [...l, { set: ask, value: +v }]); setAsk(null); setV(""); }}>Add</Main></div>}>
+          {ask ? <TileAsk key={ask.id} grid={gridRef} id={ask.id} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot onEnter={() => { if (+v > 0) {  setPicked(l => [...l, { set: ask, value: +v }]); setAsk(null); setV("");  } }} footer={<Main className="w-full" disabled={!(+v > 0)} onClick={() => {  setPicked(l => [...l, { set: ask, value: +v }]); setAsk(null); setV("");  }}>Add</Main>}>
             <div className="flex h-16 items-center justify-between gap-3 rounded-2xl border-2 border-blue-600 px-5 dark:border-blue-500"><span className="min-w-0 truncate text-[15px] text-gray-500">{ask.name}</span>
               <span className="text-3xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{pct ? (v || "0") + "%" : v || "0"}</span></div></TileAsk> : null}
           {!sets.length ? <p className="text-gray-500">No discounts for items. Set a discount's Qualification to Item or Order &amp; Item in the back office under Marketing → Discounts.</p> :
@@ -135,8 +134,7 @@ export function DiscWin({ sym, cur, sub, init, initSet, initList, sets: all = []
       <div className="flex h-full gap-6">
         {/* the discounts made in the back office, in tiles: tap several to add them up */}
         <div className="flex min-w-0 flex-1 flex-col relative">
-          {ask ? <TileAsk key={ask.id} grid={gridRef} id={ask.id} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot footer={<div className="flex gap-2.5"><Main variant="secondary" className="flex-1" onClick={() => setAsk(null)}>Cancel</Main>
-              <Main className="flex-1" disabled={!(+v > 0)} onClick={() => { setPicked(l => [...l, { set: ask, value: +v }]); setAsk(null); setV(""); }}>Add</Main></div>}>
+          {ask ? <TileAsk key={ask.id} grid={gridRef} id={ask.id} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot onEnter={() => { if (+v > 0) {  setPicked(l => [...l, { set: ask, value: +v }]); setAsk(null); setV("");  } }} footer={<Main className="w-full" disabled={!(+v > 0)} onClick={() => {  setPicked(l => [...l, { set: ask, value: +v }]); setAsk(null); setV("");  }}>Add</Main>}>
             <div className="flex h-20 items-center justify-between gap-3 rounded-2xl border-2 border-blue-600 px-5 dark:border-blue-500"><span className="min-w-0 truncate text-[15px] text-gray-500">{ask.name}</span>
               <span className="text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{pct ? (v || "0") + "%" : sym + (v || "0")}</span></div></TileAsk> : null}
           <div ref={gridRef} className={cx(PICK_GRID, "relative min-h-0 flex-1 overflow-y-auto")}>
@@ -171,8 +169,7 @@ export function ChargesWin({ list, cur, picked, open, area, onDone }: { list: an
     <Panel area={area} title="Charges" onClose={() => onDone(null)} action={<Main disabled={same(p, picked) && JSON.stringify(o) === JSON.stringify(open)} onClick={() => onDone({ picked: p, open: o })}>Apply</Main>}>
       <div className="flex h-full gap-6">
         <div className="min-w-0 flex-1 relative">
-          {ask ? <TileAsk key={ask} grid={gridRef} id={ask} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot footer={<div className="flex gap-2.5"><Main variant="secondary" className="flex-1" onClick={() => setAsk(null)}>Cancel</Main>
-            <Main className="flex-1" disabled={!(+v > 0)} onClick={() => { setO(m => ({ ...m, [ask]: +v })); setP(l => [...new Set([...l, ask])]); setAsk(null); setV(""); }}>Add</Main></div>}><div className="flex h-20 items-center justify-between gap-3 rounded-2xl border-2 border-blue-600 px-5 dark:border-blue-500"><span className="min-w-0 truncate text-[15px] text-gray-500">{list.find(c => c.id === ask)?.name}</span><span className="text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v || "0"}</span></div></TileAsk> : null}
+          {ask ? <TileAsk key={ask} grid={gridRef} id={ask} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot onEnter={() => { if (+v > 0) {  setO(m => ({ ...m, [ask]: +v })); setP(l => [...new Set([...l, ask])]); setAsk(null); setV("");  } }} footer={<Main className="w-full" disabled={!(+v > 0)} onClick={() => {  setO(m => ({ ...m, [ask]: +v })); setP(l => [...new Set([...l, ask])]); setAsk(null); setV("");  }}>Add</Main>}><div className="flex h-20 items-center justify-between gap-3 rounded-2xl border-2 border-blue-600 px-5 dark:border-blue-500"><span className="min-w-0 truncate text-[15px] text-gray-500">{list.find(c => c.id === ask)?.name}</span><span className="text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v || "0"}</span></div></TileAsk> : null}
           {!list.length ? <p className="text-gray-500">No charges for this order type. Add them in the back office under Manage → Charges.</p> : <>
             <div ref={gridRef} className={cx(PICK_GRID, "relative")}>{list.map(c => <div key={c.id} data-tile={c.id}><Pick color={c.color} on={p.includes(c.id) || ask === c.id} onClick={() => tap(c)} title={<span className="flex items-center gap-2.5"><Icon name="dollar" className="size-6 text-blue-600 dark:text-blue-500" />{c.name}</span>} sub={amt(c)} /></div>)}</div></>}
         </div>
