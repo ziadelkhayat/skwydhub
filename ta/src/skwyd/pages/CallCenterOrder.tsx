@@ -280,8 +280,8 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                     className={cn("flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[17px] font-medium", k === type ? "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400" : "text-gray-900 hover:bg-gray-100 dark:text-gray-50 dark:hover:bg-gray-800")}>
                     <PIcon name={ic} className="size-5" />{t}</button>)}</PopoverContent></Popover>}
             </div>
-              {prevO ? <span className="flex items-center gap-1.5  text-[13px] font-medium leading-4 text-gray-600 dark:text-gray-400"><span className="size-2 shrink-0 rounded-full bg-gray-400 ring-[3px] ring-gray-400/25" />Past order</span> : null}{/* a past order shown in the cart: said under the order type, like a status */}
-              {o && !prevO ? <span className="flex items-center gap-1.5 text-[13px] font-medium leading-4 text-gray-600 dark:text-gray-400"><span className={cn("size-2 rounded-full ring-[3px]", stCol(extraSt(o) || dlvSt(o)?.[0] || stLabel))} />{extraSt(o) || dlvSt(o)?.[0] || stLabel}</span> : null}
+              {prevO ? <span className="flex items-center gap-2 ps-[3px] text-[13px] font-medium leading-4 text-gray-600 dark:text-gray-400"><span className="size-2 shrink-0 rounded-full bg-gray-400 ring-[3px] ring-gray-400/25" />Past order</span> : null}{/* a past order shown in the cart: said under the order type, like a status */}
+              {o && !prevO ? <span className="flex items-center gap-2 ps-[3px] text-[13px] font-medium leading-4 text-gray-600 dark:text-gray-400"><span className={cn("size-2 shrink-0 rounded-full ring-[3px]", stCol(extraSt(o) || dlvSt(o)?.[0] || stLabel))} />{extraSt(o) || dlvSt(o)?.[0] || stLabel}</span> : null}
             </div>
             {/* as on the POS: the sales channel with the order source, then the reference (number) with the check; a past order shown in the cart shows its own */}
             {/* the brand with the store under it (the order's own, or what Customer Details saved) */}
