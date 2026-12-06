@@ -17,6 +17,7 @@ import { Sheet } from "./Pickers";
 import { Main, Panel } from "./Touch";
 import { DialPick } from "@/lib/flags";
 import { WORLD } from "@/lib/world";
+import { phoneCheck, phoneOk } from "@/lib/phone";
 
 const Field = ({ label, value, onChange, tel }: { label: string; value: string; onChange: (v: string) => void; tel?: boolean }) => { const id = useId();
   // the label is the placeholder inside the field (the delivery address lines)
@@ -104,7 +105,7 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
   const saveAddrs = async (list: any[], msg: string) => { if (!sb || !custId) return; const { error } = await sb.from("customers").update({ addresses: list }).eq("id", custId);
     if (error) return notify("Couldn't save the address: " + error.message); setRaw(list); setSaved(list.map(a => a.address)); void msg; };
   const src = posSources(S), del = t === "delivery";
-  const go = () => { const m = t === "dinein" ? (c.phone && c.phone.replace(/\D/g, "").length < 6 ? "Enter a valid phone number" : "") : custMissing(t, c, src.length > 0); if (m) return setErr(m);
+  const go = () => { const m = t === "dinein" ? (c.phone ? phoneCheck(normPhone(c.phone) || c.phone) : "") : custMissing(t, c, src.length > 0); if (m) return setErr(m);
     if (editIdx >= 0 && addrJoin(c.addr) !== saved[editIdx]) saveAddrs(raw.map((r, j) => (j === editIdx ? { ...r, address: addrJoin(c.addr) } : r)), "Address saved");
     onDone({ type: t, cust: { ...c, phone: normPhone(c.phone) || c.phone } }); };
   if (goRef) goRef.current = go;   // Reorder in the cart saves like Save
@@ -112,7 +113,7 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
   const tBefore = useRef<OType | null>(null);
   if (undoRef) undoRef.current = () => { if (tBefore.current) setT(tBefore.current); tBefore.current = null; };
   // Save stays greyed until the required fields are filled
-  const need = t === "dinein" ? !(c.phone.replace(/\D/g, "").length >= 6 && c.name.trim()) : !!custMissing(t, c, src.length > 0);
+  const need = t === "dinein" ? !(phoneOk(normPhone(c.phone) || c.phone) && c.name.trim()) : !!custMissing(t, c, src.length > 0);
   const addrVal = newAddr ? "_new" : String(saved.findIndex(a => addrJoin(addrParts(a)) === addrJoin(c.addr)));
   const pickPast = (o: any) => { if (tBefore.current === null) tBefore.current = t; { const k = (o.type === "pickup" ? "takeaway" : o.type) as OType; if (types.includes(k)) setT(k); } onReorder?.(o.items || [], o); setPk(o.id); };   // Orders History stays open; Back returns to Customer Details
   const histGrid = <HistoryGrid list={prev} money={n => money(S, n)} onPick={onReorder ? pickPast : undefined} on={pk} />;
