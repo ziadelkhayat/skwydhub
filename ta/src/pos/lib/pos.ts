@@ -2,6 +2,7 @@
 // Sales Channels, taxes (inclusive or added), rounding, money formatting. Pure functions over the loaded data.
 // web: SHA-256 from the browser
 import type { Data, Row } from "./db";
+import { phoneCheck } from "@/lib/phone";
 
 export type OType = "dinein" | "takeaway" | "delivery";
 // discs: an item's discounts (several can add up), each a % of the item's original total or an amount; disc is their sum
@@ -245,9 +246,9 @@ export const posSources = (S: Data) => S.order_sources.filter(r => !r.deleted &&
 // what pickup and delivery need before the order is saved or paid (Brand settings: customer required for pickup / delivery)
 export function custMissing(t: OType, c: Cust, needSource = true) {
   if (t === "dinein") return "";
-  const need: string[] = []; if (needSource && !c.source) need.push("order source"); if (!c.name.trim()) need.push("name"); if (c.phone.replace(/\D/g, "").length < 6) need.push("phone number");
+  const need: string[] = []; if (needSource && !c.source) need.push("order source"); if (!c.name.trim()) need.push("name"); if (!c.phone.replace(/\D/g, "")) need.push("phone number");
   if (t === "delivery") ([["street", "area / street"], ["building", "building"], ["floor", "floor"]] as const).forEach(([k, l]) => { if (!String(c.addr[k] || "").trim()) need.push(l); });
-  return need.length ? "Enter the customer's " + need.join(", ").replace(/, ([^,]*)$/, " and $1") : "";
+  return need.length ? "Enter the customer's " + need.join(", ").replace(/, ([^,]*)$/, " and $1") : c.phone ? phoneCheck(normPhone(c.phone) || c.phone) : "";   // the number must have its country's digits (Lebanon: 8 after +961)
 }
 
 /* ---------- what the signed-in cashier may do (roles; owners and admins everything; no PIN users = open register) ---------- */
