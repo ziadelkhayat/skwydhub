@@ -413,11 +413,15 @@ export function Register() {
                 {/* the modifiers one under the other, each with its price on the right */}
                 {(l.options || []).length ? optRows(l.options!).map((o, k) => <span key={k} className="flex gap-2 ps-3 text-xs text-gray-500"><span className="flex-1 truncate">{(o.n > 1 ? o.n + "× " : "") + o.name}</span>{o.price ? <span>+{money(S, o.price)}</span> : null}</span>)
                   : l.mods && !l.note ? <span className="block ps-3 text-xs text-gray-500">{l.mods}</span> : null}
-                {/* each of the item's discounts on its own line */}{l.discs?.length ? l.discs.map((d, k) => <span key={k} className="block text-xs text-emerald-600">{d.name}{d.pct || d.rate ? ` (${d.pct || d.rate}%)` : ""} −{money(S, d.pct ? (+l.price || 0) * (+l.qty || 0) * d.pct / 100 : +(d.amt || 0))}</span>) : l.disc ? <span className="block text-xs text-emerald-600">Discount{l.discPct ? ` (${l.discPct}%)` : ""} −{money(S, l.disc)}</span> : null}
+                {/* each of the item's discounts on its own line, its amount under the price on the right; then the item's final total */}{(() => { const f = (+l.price || 0) * (+l.qty || 0);
+                  const rows = l.discs?.length ? l.discs.map(d => [d.name + (d.pct || d.rate ? ` (${d.pct || d.rate}%)` : ""), d.pct ? f * d.pct / 100 : +(d.amt || 0)] as [string, number]) : l.disc ? [["Discount" + (l.discPct ? ` (${l.discPct}%)` : ""), +(l.disc || 0)] as [string, number]] : [];
+                  if (!rows.length || gone) return null;
+                  return <>{rows.map(([n, a], k) => <span key={k} className="-me-[5.75rem] flex justify-between gap-2 text-xs text-emerald-600"><span className="truncate">{n}</span><span className="shrink-0 tabular-nums">−{money(S, a)}</span></span>)}
+                    <span className="-me-[5.75rem] flex justify-between gap-2 pt-0.5 text-[14px] font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span className="tabular-nums">{money(S, lineNet(l))}</span></span></>; })()}
                 {/* the item's note is the last line under the item */}
                 {l.note ? <span className="block text-xs italic text-gray-500">Note: {l.note}</span> : null}
               </button>
-              <span className={cx("w-20 text-right text-[16px] font-semibold tabular-nums", gone ? "text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(S, lineNet(l))}</span>
+              <span className={cx("w-20 text-right text-[16px] font-semibold tabular-nums", +(l.disc || 0) && !gone && "self-start pt-0.5", gone ? "text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(S, +(l.disc || 0) && !gone ? (+l.price || 0) * (+l.qty || 0) : lineNet(l))}</span>
             </SwipeRow>; })}
           {/* items voided from this order: struck out under the others */}
           {live_eo && st !== "void" ? (live_eo.voidedItems || []).map((l: any, k: number) => <div key={"v" + k} className="flex min-h-[60px] items-center gap-3 border-b border-gray-100 bg-white px-4 py-2.5 dark:border-gray-900 dark:bg-gray-950">
