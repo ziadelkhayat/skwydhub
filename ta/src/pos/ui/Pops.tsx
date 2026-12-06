@@ -56,7 +56,7 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
   // each picked item: its discounts so far (a picked one replaces the same one) plus the new ones
   const res: LineDiscRes[] | null = picked.length ? lines.map(e => { const n = nOf(e), f = e.price * n, ids = picked.map(z => z.set.id);
     const add: LineDisc[] = picked.map(({ set, value }) => { const pct = set.type !== "fixed"; let d = pct ? f * Math.min(100, value) / 100 : Math.min(value, f); const capped = pct && set.maxDiscount != null && d > +set.maxDiscount; if (capped) d = +set.maxDiscount;
-      return pct && n === e.qty && !capped ? { name: set.name, setId: set.id, pct: Math.min(100, value) } : { name: set.name, setId: set.id, amt: +d.toFixed(2) }; });
+      return pct && n === e.qty && !capped ? { name: set.name, setId: set.id, pct: Math.min(100, value) } : { name: set.name, setId: set.id, amt: +d.toFixed(2), ...(pct ? { rate: Math.min(100, value) } : {}) }; });
     const discs = [...have(e).filter(d => !d.setId || !ids.includes(d.setId)), ...add], F = e.price * e.qty;
     const disc = +Math.min(F, discs.reduce((a, d) => a + (d.pct ? F * d.pct / 100 : +(d.amt || 0)), 0)).toFixed(2);
     return { idx: e.idx, disc, discs }; }) : null;
@@ -95,7 +95,7 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
                 <b className="w-5 text-center text-[16px] tabular-nums text-gray-900 dark:text-gray-50">{nOf(e)}</b>
                 <button type="button" aria-label="More" disabled={nOf(e) >= e.qty} onClick={() => setNq(m => ({ ...m, [e.idx]: nOf(e) + 1 }))} className="flex size-8 items-center justify-center rounded-lg bg-white text-lg font-semibold text-blue-700 shadow-[0_1px_0_rgb(16_24_40/0.12)] disabled:opacity-40 dark:bg-gray-800 dark:text-blue-400">+</button><span className="whitespace-nowrap">of {e.qty}</span></span> : null}
               {/* each of its discounts on its own line */}
-              {now.map((d, k) => <span key={k} className="flex justify-between gap-2 text-sm text-emerald-600"><span className="truncate">{d.name}{d.pct ? " " + d.pct + "%" : ""}</span><span className="tabular-nums">−{cur(d.pct ? f * d.pct / 100 : +(d.amt || 0))}</span></span>)}</span>
+              {now.map((d, k) => <span key={k} className="flex justify-between gap-2 text-sm text-emerald-600"><span className="truncate">{d.name}{d.pct || d.rate ? ` (${d.pct || d.rate}%)` : ""}</span><span className="tabular-nums">−{cur(d.pct ? f * d.pct / 100 : +(d.amt || 0))}</span></span>)}</span>
             <span className="text-[17px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{cur(f)}</span>
           </div>; })}</div>
           <div className="flex items-center justify-between rounded-2xl bg-emerald-50 px-5 py-4 text-lg dark:bg-emerald-500/10"><span className="text-gray-700 dark:text-gray-300">{one ? "Item total" : "Items total"}</span>

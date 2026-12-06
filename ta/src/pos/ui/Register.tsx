@@ -413,7 +413,7 @@ export function Register() {
                 {/* the modifiers one under the other, each with its price on the right */}
                 {(l.options || []).length ? optRows(l.options!).map((o, k) => <span key={k} className="flex gap-2 ps-3 text-xs text-gray-500"><span className="flex-1 truncate">{(o.n > 1 ? o.n + "× " : "") + o.name}</span>{o.price ? <span>+{money(S, o.price)}</span> : null}</span>)
                   : l.mods && !l.note ? <span className="block ps-3 text-xs text-gray-500">{l.mods}</span> : null}
-                {/* each of the item's discounts on its own line */}{l.discs?.length ? l.discs.map((d, k) => <span key={k} className="block text-xs text-emerald-600">{d.name}{d.pct ? " " + d.pct + "%" : ""} −{money(S, d.pct ? (+l.price || 0) * (+l.qty || 0) * d.pct / 100 : +(d.amt || 0))}</span>) : l.disc ? <span className="block text-xs text-emerald-600">Discount{l.discPct ? " " + l.discPct + "%" : ""} −{money(S, l.disc)}</span> : null}
+                {/* each of the item's discounts on its own line */}{l.discs?.length ? l.discs.map((d, k) => <span key={k} className="block text-xs text-emerald-600">{d.name}{d.pct || d.rate ? ` (${d.pct || d.rate}%)` : ""} −{money(S, d.pct ? (+l.price || 0) * (+l.qty || 0) * d.pct / 100 : +(d.amt || 0))}</span>) : l.disc ? <span className="block text-xs text-emerald-600">Discount{l.discPct ? ` (${l.discPct}%)` : ""} −{money(S, l.disc)}</span> : null}
                 {/* the item's note is the last line under the item */}
                 {l.note ? <span className="block text-xs italic text-gray-500">Note: {l.note}</span> : null}
               </button>
@@ -426,8 +426,8 @@ export function Register() {
             <span className="w-20 text-right text-[16px] font-semibold tabular-nums text-gray-400 line-through">{money(S, lineNet(l))}</span></div>) : null}
         </div>
         <div className="space-y-1 border-t border-gray-200 px-4 py-2.5 text-[15px] text-gray-500 dark:border-gray-800">
-          {t.discs ? t.discs.map((z, k) => <Sum key={"d" + k} l={z.name} r={"−" + money(S, z.amount)} />) : t.disc ? <Sum l={t.promo ? t.promo.name : (() => { if (!disc) return "Discount"; const st = disc.setId ? dsAll(S).find(d => d.id === disc.setId) : null, isP = st ? st.type !== "fixed" : disc.type === "pct", v = st ? (st.open ? +(disc.setVal || 0) : +st.amount || 0) : +disc.value || 0;   // "Discount" and its % or amount
-            return (st?.name || disc.name || "Discount") + (isP ? " " + v + "%" : ""); })()} r={"−" + money(S, t.disc)} /> : null}
+          {t.discs ? t.discs.map((z, k) => <Sum key={"d" + k} l={z.name + (z.pct ? ` (${z.pct}%)` : "")} r={"−" + money(S, z.amount)} />) : t.disc ? <Sum l={t.promo ? t.promo.name : (() => { if (!disc) return "Discount"; const st = disc.setId ? dsAll(S).find(d => d.id === disc.setId) : null, isP = st ? st.type !== "fixed" : disc.type === "pct", v = st ? (st.open ? +(disc.setVal || 0) : +st.amount || 0) : +disc.value || 0;   // "Discount" and its % or amount
+            return (st?.name || disc.name || "Discount") + (isP ? ` (${v}%)` : ""); })()} r={"−" + money(S, t.disc)} /> : null}
           {t.charges.map(ch => <Sum key={ch.id} l={ch.name} r={money(S, ch.amount)} />)}
           <Sum l="Subtotal" r={money(S, t.net)} />
           <Sum l="Tax" r={money(S, t.tax)} />
