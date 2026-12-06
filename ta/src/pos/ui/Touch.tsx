@@ -38,7 +38,7 @@ export function Panel({ area, title, sub, onClose: close0, action, children, cla
             <TitleIcon name={titleIcon(title, icon)} /><div className="-ms-1.5 min-w-0 flex-1"><p className="truncate text-2xl font-semibold text-gray-900 dark:text-gray-50">{title}</p>{sub ? <p className="truncate text-sm text-gray-500">{sub}</p> : null}</div>
             {action}
           </header>
-          <div className={cx("min-h-0 flex-1 overflow-y-auto p-5", className)}>{children}</div>
+          <div data-panel-body className={cx("min-h-0 flex-1 overflow-y-auto p-5", className)}>{children}</div>
         </section>
       </div>
     </>);

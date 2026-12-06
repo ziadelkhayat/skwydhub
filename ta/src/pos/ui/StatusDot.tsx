@@ -10,7 +10,9 @@ const COL: Record<string, string> = {
 export const stCol = (label: string) => COL[String(label || "").split(" · ")[0].trim().toLowerCase()] || "bg-gray-400 ring-gray-400/25";
 // statuses that come from more than the status itself: Scheduled (an open order set for later), Partly Returned (done, with some items returned)
 export const extraSt = (o: any): string => !o ? "" : ["draft", "pending", "active"].includes(o.status) && o.scheduledAt && +new Date(o.scheduledAt) > Date.now() ? "Scheduled"
-  : o.status === "closed" && (o.returnedItems || []).length ? "Partly Returned" : "";
+  : "";   // a done order with returns stays Done: the return is its own check
+// every item still on the order (after voids) was returned: the order counts as Returned, not Partly Returned
+export const allReturned = (o: any) => { const q = (o.items || []).reduce((a: number, i: any) => a + (+i.qty || 0), 0), r = (o.returnedItems || []).reduce((a: number, i: any) => a + (+i.qty || 0), 0); return q > 0 && r >= q; };
 export function StatusDot({ label, className }: { label: string; className?: string }) {
   return <span className={"inline-flex items-center gap-2 whitespace-nowrap text-[13px] font-semibold text-gray-700 dark:text-gray-200 " + (className || "")}>
     <span className={"size-2 shrink-0 rounded-full ring-[3px] " + stCol(label)} />{label}</span>;

@@ -9,7 +9,7 @@ import { Input } from "@/components/tremor/Input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
-import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { modRule, type ModData, type ModOpt } from "../lib/pos";
 import { Icon } from "./Icon";
 import { AreaCtx, Keyboard, Main, Panel, touchUI } from "./Touch";
@@ -190,6 +190,35 @@ export function PadBubble({ children, onKey, dot, className, footer }: { childre
       <div role="button" tabIndex={0} aria-label="Show the keypad" aria-expanded={open} onClick={() => setOpen(true)} className="cursor-pointer">{children}</div>
       {open ? <div className="absolute right-0 top-full z-50 mt-2 w-[min(330px,40dvh)] rounded-[20px] border border-gray-200 bg-white p-3 shadow-[0_12px_32px_rgb(16_24_40/0.18)] dark:border-gray-800 dark:bg-gray-950">
         <NumPad onKey={onKey} dot={dot} />{footer ? <div className="mt-2.5">{footer}</div> : null}</div> : footer ? <div className="mt-2.5">{footer}</div> : null}
+    </div>);
+}
+
+// an open discount's or charge's value: a bubble right under the tile that was tapped (its box, the keypad, Cancel / Add), pointing at the tile.
+// grid: the tiles' grid (each tile in a wrapper with data-tile={id}); the bubble is placed in the grid's parent, which is "relative"
+export function TileAsk({ grid, id, children, onKey, dot, footer, onClose, onEnter }: { grid: RefObject<HTMLDivElement | null>; id: string; children: ReactNode; onKey: (k: string) => void; dot?: boolean; footer?: ReactNode; onClose: () => void; onEnter?: () => void }) {
+  const [pos, setPos] = useState<{ top: number; left: number; arrow: number; w: number; up: boolean; h: number } | null>(null), keyRef = useRef(onKey), enterRef = useRef(onEnter), closeRef = useRef(onClose), me = useRef<HTMLDivElement>(null), touch = touchUI(); keyRef.current = onKey; enterRef.current = onEnter; closeRef.current = onClose;
+  useLayoutEffect(() => { const g = grid.current, el = g?.querySelector(`[data-tile="${id}"]`) as HTMLElement | null, host = g?.parentElement; if (!g || !el || !host) return;
+    const w = Math.min(290, host.clientWidth), cx = el.offsetLeft + el.offsetWidth / 2, left = Math.max(0, Math.min(host.clientWidth - w, g.offsetLeft + cx - w / 2));
+    const tTop = g.offsetTop + el.offsetTop - g.scrollTop, below = tTop + el.offsetHeight + 10, h = (touch ? Math.round(w * 1.28) + 175 : 150), H = Math.min(host.clientHeight, (host.closest("[data-panel-body]") as HTMLElement | null)?.clientHeight || host.clientHeight);
+    // under the tile when it fits; else above it; else as low as the window allows
+    const up = below + h > H && tTop - 10 - h >= 0, top = up ? tTop - 10 - h : Math.max(0, Math.min(below, H - h));
+    setPos({ top, left, arrow: g.offsetLeft + cx - left, w, up, h }); }, [id, grid]);
+  // Enter adds, Escape closes (any keyboard)
+  useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === "Enter") { e.preventDefault(); enterRef.current?.(); } else if (e.key === "Escape") closeRef.current(); };
+    window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, []);
+  // the Call Center (a computer): typed on its keyboard, no keypad
+  useEffect(() => { if (touch) return;
+    const h = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if (t?.closest("input, textarea, select, [contenteditable]") || e.ctrlKey || e.metaKey || e.altKey) return;
+      const k = /^[0-9]$/.test(e.key) ? e.key : e.key === "." || e.key === "," ? (dot ? "." : "") : e.key === "Backspace" ? "b" : e.key === "Delete" ? "c" : ""; if (k) { e.preventDefault(); keyRef.current(k); } };
+    window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, [touch, dot]);
+  // a tap outside the bubble (and not on a tile) closes it
+  useEffect(() => { const h = (e: PointerEvent) => { const t = e.target as HTMLElement; if (me.current?.contains(t) || t.closest?.("[data-tile]")) return; onClose(); };
+    document.addEventListener("pointerdown", h); return () => document.removeEventListener("pointerdown", h); }, [onClose]);
+  if (!pos) return null;
+  return (
+    <div ref={me} className="absolute z-50 rounded-[20px] border border-gray-200 bg-white p-3 shadow-[0_12px_32px_rgb(16_24_40/0.18)] dark:border-gray-800 dark:bg-gray-950" style={{ top: pos.top, left: pos.left, width: pos.w, minHeight: pos.up ? pos.h : undefined }}>
+      <span aria-hidden className={cx("absolute size-3.5 rotate-45 border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950", pos.up ? "-bottom-[7px] border-b border-r" : "-top-[7px] border-l border-t")} style={{ left: pos.arrow - 7 }} />
+      <div className="space-y-2.5">{children}{touch ? <NumPad onKey={onKey} dot={dot} /> : null}{footer}</div>
     </div>);
 }
 

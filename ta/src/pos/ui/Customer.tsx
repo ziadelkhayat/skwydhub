@@ -15,7 +15,9 @@ import { Icon } from "./Icon";
 import { notify } from "./notify";
 import { Sheet } from "./Pickers";
 import { Main, Panel } from "./Touch";
-import { FlagPick, isoOfDial } from "@/lib/flags";
+import { DialPick } from "@/lib/flags";
+import { WORLD } from "@/lib/world";
+import { phoneCheck, phoneOk } from "@/lib/phone";
 
 const Field = ({ label, value, onChange, tel }: { label: string; value: string; onChange: (v: string) => void; tel?: boolean }) => { const id = useId();
   // the label is the placeholder inside the field (the delivery address lines)
@@ -25,14 +27,14 @@ const H = ({ children }: { children: ReactNode }) => <h3 className="text-base fo
 const fmtD = (t: string) => { const d = new Date(t); return `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`; };
 // country codes for the phone (Lebanon first); the phone is saved with its code, e.g. +96171123456
 const CC: [string, string][] = [["+961", "Lebanon"], ["+971", "UAE"], ["+966", "Saudi Arabia"], ["+965", "Kuwait"], ["+974", "Qatar"], ["+973", "Bahrain"], ["+968", "Oman"], ["+962", "Jordan"], ["+20", "Egypt"], ["+963", "Syria"], ["+964", "Iraq"], ["+90", "Türkiye"], ["+33", "France"], ["+44", "UK"], ["+49", "Germany"], ["+1", "US / Canada"], ["+61", "Australia"]];
-export const splitPhone = (p: string) => { const v = String(p || "").replace(/\s/g, ""); const k = CC.map(c => c[0]).sort((a, b) => b.length - a.length).find(c => v.startsWith(c)); return k ? { cc: k, n: v.slice(k.length) } : { cc: "+961", n: v.replace(/^\+/, "") }; };
+export const splitPhone = (p: string) => { const v = String(p || "").replace(/\s/g, ""); const k = [...new Set([...CC.map(c => c[0]), ...WORLD.map(r => r[1]).filter(Boolean)])].sort((a, b) => b.length - a.length).find(c => v.startsWith(c)); return k ? { cc: k, n: v.slice(k.length) } : { cc: "+961", n: v.replace(/^\+/, "") }; };
 // the phone: the country code (with the country name) and the number in two boxes, labels inside (also used by the Call Center)
 export function PhoneField({ value, onChange, disabled, autoFocus }: { value: string; onChange: (v: string) => void; disabled?: boolean; autoFocus?: boolean }) {
   const [cc, setCc] = useState(splitPhone(value).cc), n = splitPhone(value).n;
   const local = (v: string) => { const d = v.replace(/[^\d+]/g, ""); if (d.startsWith("+")) return onChange(d); onChange(d ? cc + d.replace(/^0+/, "") : ""); };
   return (
     <div className="flex gap-2">
-      <div className="w-48 shrink-0"><F l="Country code"><FlagPick iso={isoOfDial(cc)}><SelectNative disabled={disabled} className={SEL} value={cc} onChange={e => { const k = e.target.value; setCc(k); if (n) onChange(k + n.replace(/^0+/, "")); }}>{CC.map(([k, name]) => <option key={k} value={k}>{k} {name}</option>)}</SelectNative></FlagPick></F></div>
+      <div className="w-52 shrink-0"><F l="Country code"><DialPick top={CC} disabled={disabled} value={cc} onChange={k => { setCc(k); if (n) onChange(k + n.replace(/^0+/, "")); }} /></F></div>
       <div className="min-w-0 flex-1"><F l="Customer Phone" req><FInput id="cust-phone" className="h-9" type="tel" inputMode="tel" disabled={disabled} autoFocus={autoFocus} value={n} onChange={e => local(e.target.value)} /></F></div></div>);
 }
 
@@ -103,7 +105,7 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
   const saveAddrs = async (list: any[], msg: string) => { if (!sb || !custId) return; const { error } = await sb.from("customers").update({ addresses: list }).eq("id", custId);
     if (error) return notify("Couldn't save the address: " + error.message); setRaw(list); setSaved(list.map(a => a.address)); void msg; };
   const src = posSources(S), del = t === "delivery";
-  const go = () => { const m = t === "dinein" ? (c.phone && c.phone.replace(/\D/g, "").length < 6 ? "Enter a valid phone number" : "") : custMissing(t, c, src.length > 0); if (m) return setErr(m);
+  const go = () => { const m = t === "dinein" ? (c.phone ? phoneCheck(normPhone(c.phone) || c.phone) : "") : custMissing(t, c, src.length > 0); if (m) return setErr(m);
     if (editIdx >= 0 && addrJoin(c.addr) !== saved[editIdx]) saveAddrs(raw.map((r, j) => (j === editIdx ? { ...r, address: addrJoin(c.addr) } : r)), "Address saved");
     onDone({ type: t, cust: { ...c, phone: normPhone(c.phone) || c.phone } }); };
   if (goRef) goRef.current = go;   // Reorder in the cart saves like Save
@@ -111,7 +113,7 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
   const tBefore = useRef<OType | null>(null);
   if (undoRef) undoRef.current = () => { if (tBefore.current) setT(tBefore.current); tBefore.current = null; };
   // Save stays greyed until the required fields are filled
-  const need = t === "dinein" ? !(c.phone.replace(/\D/g, "").length >= 6 && c.name.trim()) : !!custMissing(t, c, src.length > 0);
+  const need = t === "dinein" ? !(phoneOk(normPhone(c.phone) || c.phone) && c.name.trim()) : !!custMissing(t, c, src.length > 0);
   const addrVal = newAddr ? "_new" : String(saved.findIndex(a => addrJoin(addrParts(a)) === addrJoin(c.addr)));
   const pickPast = (o: any) => { if (tBefore.current === null) tBefore.current = t; { const k = (o.type === "pickup" ? "takeaway" : o.type) as OType; if (types.includes(k)) setT(k); } onReorder?.(o.items || [], o); setPk(o.id); };   // Orders History stays open; Back returns to Customer Details
   const histGrid = <HistoryGrid list={prev} money={n => money(S, n)} onPick={onReorder ? pickPast : undefined} on={pk} />;
