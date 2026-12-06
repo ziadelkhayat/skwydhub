@@ -226,7 +226,7 @@ export function Register() {
       if (!["active", "pending", "closed"].includes(live_eo.status)) return say("This order can't be voided");
       setVrSel([]); return setPop("VR"); }
     if (ro && a !== "Print" && a !== "Tags") return say("This order is done");
-    if (a === "Discount") { if (!allowPct && !allowAmt) return say("Your role doesn't allow discounts."); setDiscLines([]); return setPop(a); }
+    if (a === "Discount") { if (!allowPct && !allowAmt) return say("Your role doesn't allow discounts."); if (!cart.length && !disc) return say("Add items to the cart first."); setDiscLines([]); return setPop(a); }
     if (a === "Charges") { if (!can(S, cashier, "pos_charges")) return say("Your role doesn't allow charges."); return setPop(a); }
     if (a === "Notes") return setPop(a);
     if (a === "Print") return doPrint("receipt");
