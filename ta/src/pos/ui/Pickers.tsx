@@ -9,10 +9,10 @@ import { Input } from "@/components/tremor/Input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
-import { useContext, useState, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { modRule, type ModData, type ModOpt } from "../lib/pos";
 import { Icon } from "./Icon";
-import { AreaCtx, Keyboard, Main, Panel } from "./Touch";
+import { AreaCtx, Keyboard, Main, Panel, touchUI } from "./Touch";
 
 /** a Tremor dialog that answers once */
 export function Sheet({ title, onClose, width = 680, children, footer, back }: { title: string; onClose: () => void; width?: number; children: ReactNode; footer?: ReactNode; back?: string }) {
@@ -168,6 +168,31 @@ export function NumPad({ onKey, dot }: { onKey: (k: string) => void; dot?: boole
     {k === "b" ? <Icon name="del" className="size-7" /> : k === "c" ? <span className="text-base font-medium">Clear</span> : k}</button>)}</div>;
 }
 
+// a number box with its keypad in a bubble just under it (not a keypad fixed on the screen):
+// the bubble opens with the box, a tap on the box opens it again, a tap anywhere else closes it
+export function PadBubble({ children, onKey, dot, className, footer }: { children: ReactNode; onKey: (k: string) => void; dot?: boolean; className?: string; footer?: ReactNode }) {
+  const [open, setOpen] = useState(true), keyRef = useRef(onKey), box = useRef<HTMLDivElement>(null); keyRef.current = onKey;
+  const touch = touchUI();
+  // Call Center (a computer): no keypad; digits, ".", Backspace and Delete typed on the keyboard go into the box
+  useEffect(() => { if (touch) return;
+    const h = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if (t?.closest("input, textarea, select, [contenteditable]") || e.ctrlKey || e.metaKey || e.altKey) return;
+      const k = /^[0-9]$/.test(e.key) ? e.key : e.key === "." || e.key === "," ? (dot ? "." : "") : e.key === "Backspace" ? "b" : e.key === "Delete" || e.key === "Escape" ? "c" : "";
+      if (k) { e.preventDefault(); keyRef.current(k); } };
+    window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, [touch, dot]);
+  // a tap outside the box and its bubble closes the bubble
+  useEffect(() => { if (!touch || !open) return;
+    const h = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", h); return () => document.removeEventListener("pointerdown", h); }, [touch, open]);
+  if (!touch) return <div className={className}>{children}{footer ? <div className="mt-2.5">{footer}</div> : null}</div>;
+  // drawn right under the box, over what is below it (in the page, not a floating layer, so the POS zoom doesn't shift it)
+  return (
+    <div ref={box} className={cx("relative", className)}>
+      <div role="button" tabIndex={0} aria-label="Show the keypad" aria-expanded={open} onClick={() => setOpen(true)} className="cursor-pointer">{children}</div>
+      {open ? <div className="absolute right-0 top-full z-50 mt-2 w-[min(330px,40dvh)] rounded-[20px] border border-gray-200 bg-white p-3 shadow-[0_12px_32px_rgb(16_24_40/0.18)] dark:border-gray-800 dark:bg-gray-950">
+        <NumPad onKey={onKey} dot={dot} />{footer ? <div className="mt-2.5">{footer}</div> : null}</div> : footer ? <div className="mt-2.5">{footer}</div> : null}
+    </div>);
+}
+
 // a number typed on the pad: open price, table, guests, opening cash…
 export function NumberAsk({ title, initial = "", money, onDone, back }: { title: string; initial?: string; money?: (n: number) => string; onDone: (v: number | null) => void; back?: string }) {
   const [v, setV] = useState(initial);
@@ -177,16 +202,14 @@ export function NumberAsk({ title, initial = "", money, onDone, back }: { title:
   if (area) return (
     <Panel area={area} title={title} onClose={() => onDone(null)} back={back} action={<Main disabled={!ok} onClick={() => onDone(+v)}>Save</Main>}>
       <div className="w-[330px] space-y-2.5">
-        <div className="flex h-20 items-center justify-end rounded-2xl border-2 border-blue-600 px-5 text-4xl font-semibold tabular-nums text-gray-900 dark:border-blue-500 dark:text-gray-50">{v === "" ? (money ? money(0) : "0") : money && !v.endsWith(".") ? money(+v) : v}</div>
-        <NumPad onKey={key} dot={!!money} />
+        <PadBubble onKey={key} dot={!!money}><div className="flex h-20 items-center justify-end rounded-2xl border-2 border-blue-600 px-5 text-4xl font-semibold tabular-nums text-gray-900 dark:border-blue-500 dark:text-gray-50">{v === "" ? (money ? money(0) : "0") : money && !v.endsWith(".") ? money(+v) : v}</div></PadBubble>
       </div>
     </Panel>);
   return (
     <Sheet title={title} back={back} onClose={() => onDone(null)} width={380} footer={<>
       <Button variant="secondary" className="flex-1" onClick={() => onDone(null)}>Cancel</Button>
       <Button className="flex-1" disabled={v === "" || isNaN(+v)} onClick={() => onDone(+v)}>OK</Button></>}>
-      <div className="mb-4 flex h-20 items-center justify-center rounded-2xl border-2 border-blue-500 text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v === "" ? " " : money && !v.endsWith(".") ? money(+v) : v}</div>
-      <NumPad onKey={key} dot={!!money} />
+      <PadBubble onKey={key} dot={!!money}><div className="mb-4 flex h-20 items-center justify-center rounded-2xl border-2 border-blue-500 text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v === "" ? " " : money && !v.endsWith(".") ? money(+v) : v}</div></PadBubble>
     </Sheet>);
 }
 
@@ -204,8 +227,7 @@ export function LineExtras({ name, unit, qty, note, disc, discPct, money, canPct
   const discount = !canPct && !canAmt ? <p className="text-sm text-gray-500">Your role doesn't allow discounts.</p> : <>
     <Tabs value={kind} onValueChange={k => { setKind(k as any); setV(""); }}>
       <TabsList variant="solid" className="w-full">{canPct && <TabsTrigger value="pct" className="flex-1">%</TabsTrigger>}{canAmt && <TabsTrigger value="amt" className="flex-1">Amount</TabsTrigger>}</TabsList></Tabs>
-    <div className="flex h-12 items-center justify-between rounded-md border border-gray-300 px-3 dark:border-gray-800"><span className="text-sm text-gray-500">Item discount</span><span className="text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v || "0"}{kind === "pct" ? " %" : ""}</span></div>
-    <NumPad onKey={key} dot={kind === "amt"} /></>;
+    <PadBubble key={kind} onKey={key} dot={kind === "amt"}><div className="flex h-12 items-center justify-between rounded-md border border-gray-300 px-3 dark:border-gray-800"><span className="text-sm text-gray-500">Item discount</span><span className="text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v || "0"}{kind === "pct" ? " %" : ""}</span></div></PadBubble></>;
   if (area) return (
     // in the menu's place like Discount: the quantity, the item's note on the keyboard, and Remove
     <Panel area={area} icon="bowl" title={name} onClose={() => onDone(null)} className="flex flex-col p-0"

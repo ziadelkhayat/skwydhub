@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { bizDate, chg2, CUR2, DEC, due2, expectedCash, money, money2, newId, normPhone, num2, openDay, openShift, payMethods, phoneVariants, quickTender, shiftSales, type Ctx, type PayMethod } from "../lib/pos";
 import { useStore } from "../lib/store";
 import { Icon } from "./Icon";
-import { NumPad, Sheet, Stepper } from "./Pickers";
+import { PadBubble, Sheet, Stepper } from "./Pickers";
 
 const pad = (set: (f: (s: string) => string) => void) => (k: string) => set(s => k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 10 ? s : s === "0" ? k : s + k);
 const Stat = ({ l, v }: { l: string; v: string }) => <Card className="p-3"><p className="text-xs text-gray-500">{l}</p><p className="text-lg font-semibold text-gray-900 dark:text-gray-50">{v}</p></Card>;
@@ -60,11 +60,10 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone }: { x: Ctx;
         <div className="space-y-3">
           {cash ? <>
             <p className="text-sm text-gray-500">Cash received</p>
-            <div className="flex gap-2">{box(1)}{c2 ? box(2) : null}</div>
+            <PadBubble key={cur} onKey={key} dot><div className="flex gap-2">{box(1)}{c2 ? box(2) : null}</div></PadBubble>
             {c2 ? <p className="text-xs text-gray-500">Due {cur === 2 ? c2.code + " " + num2(due2(x.S, total), c2.dec) + " ≈ " + m(total) : m(total) + " ≈ " + money2(x.S, total)}</p> : null}
             <div className="grid grid-cols-2 gap-2">{[...new Set(quick)].slice(0, 4).map((q, i) => <Button key={q} variant="secondary" className="text-sm"
               onClick={() => { setTouched(true); if (cur === 2) { setV2(String(q)); if (i === 0) setV1(""); } else { setV1(String(q)); if (i === 0) setV2(""); } }}>{i === 0 ? "Exact" : cur === 2 ? num2(q, c2!.dec) : m(q)}</Button>)}</div>
-            <NumPad onKey={key} dot />
             <div className="flex items-start justify-between pt-1"><span className="font-medium text-gray-900 dark:text-gray-50">{short ? "Remaining" : "Change"}</span>
               <div className="text-right"><p className={cx("text-xl font-bold tabular-nums", short ? "text-red-600" : change ? "text-emerald-600" : "text-gray-900 dark:text-gray-50")}>{m(short ? total - paid : change)}</p>
                 {c2 ? <p className="text-xs text-gray-500">= {c2.code} {num2(short ? due2(x.S, total - paid) : chg2(x.S, change), c2.dec)}</p> : null}</div></div>
@@ -95,17 +94,18 @@ export function SplitDialog({ x, total, cur, onDone }: { x: Ctx; total: number; 
   const [mode, setMode] = useState<"eq" | "amt">("eq"), [n, setN] = useState(2), [amts, setAmts] = useState<string[]>([]), [sel, setSel] = useState(0);
   const parts = splitParts(total, DEC(x.S), mode, n, amts.map(v => +v || 0)), ok = parts.every(a => a > 0.004);
   const key = (k: string) => setAmts(l => { const c = [...l]; const s = c[sel] || ""; c[sel] = k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 8 ? s : s === "0" ? k : s + k; return c; });
+  const partsGrid = <div className="grid grid-cols-3 gap-2">{parts.map((a, g) => { const ed = (mode as string) === "amt" && g < n - 1, on = ed && sel === g; return (
+          <Card key={g} asChild className={cx("p-3 text-left", on && "border-blue-500 bg-blue-50 ring-1 ring-blue-500 dark:border-blue-500 dark:bg-blue-500/10", a < 0 && "border-red-500")}>
+            <button type="button" disabled={!ed} onClick={() => setSel(g)}><span className="block text-xs text-gray-500">Part {g + 1}{(mode as string) === "amt" && g === n - 1 ? " · rest" : ""}</span>
+              <span className={cx("block font-semibold tabular-nums", a < 0 ? "text-red-600" : "text-gray-900 dark:text-gray-50")}>{cur(a)}</span></button></Card>); })}</div>;
   return (
     <Sheet title="Split Check" width={620} onClose={() => onDone(null)} footer={<><Button variant="secondary" onClick={() => onDone(null)}>Cancel</Button><Button disabled={!ok} onClick={() => onDone(parts)}>Pay Parts</Button></>}>
       <div className="space-y-4">
         <Tabs value={mode} onValueChange={v => setMode(v as any)}><TabsList variant="solid" className="w-full"><TabsTrigger value="eq" className="flex-1">Equally</TabsTrigger><TabsTrigger value="amt" className="flex-1">By amount</TabsTrigger></TabsList></Tabs>
         <div className="flex items-center justify-between"><span className="font-medium text-gray-900 dark:text-gray-50">Parts</span>
           <Stepper n={n} onLess={() => { setN(v => v - 1); setSel(0); }} onMore={() => setN(v => Math.min(10, v + 1))} lessOff={n <= 2} /></div>
-        <div className="grid grid-cols-3 gap-2">{parts.map((a, g) => { const ed = mode === "amt" && g < n - 1, on = ed && sel === g; return (
-          <Card key={g} asChild className={cx("p-3 text-left", on && "border-blue-500 bg-blue-50 ring-1 ring-blue-500 dark:border-blue-500 dark:bg-blue-500/10", a < 0 && "border-red-500")}>
-            <button type="button" disabled={!ed} onClick={() => setSel(g)}><span className="block text-xs text-gray-500">Part {g + 1}{mode === "amt" && g === n - 1 ? " · rest" : ""}</span>
-              <span className={cx("block font-semibold tabular-nums", a < 0 ? "text-red-600" : "text-gray-900 dark:text-gray-50")}>{cur(a)}</span></button></Card>); })}</div>
-        {mode === "amt" ? <NumPad onKey={key} dot /> : null}
+{mode === "amt" ? <PadBubble key={sel} onKey={key} dot>{partsGrid}</PadBubble> : partsGrid}
+        
       </div>
     </Sheet>);
 }
@@ -134,9 +134,8 @@ export function TillDialog({ x, onDone }: { x: Ctx; onDone: (msg?: string) => vo
             </div>
             <p className="pt-2 text-sm text-gray-500">Count the cash in the drawer</p>
           </> : <p className="text-center text-[15px] text-gray-500">Enter the till amount</p>}
-          <div className="flex h-20 items-center justify-center rounded-2xl border-2 border-blue-500 text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v === "" ? (sh ? cur(expectedCash(x, sh)) : cur(0)) : cur(+v)}</div>
+          <PadBubble onKey={pad(setV)} dot><div className="flex h-20 items-center justify-center rounded-2xl border-2 border-blue-500 text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v === "" ? (sh ? cur(expectedCash(x, sh)) : cur(0)) : cur(+v)}</div></PadBubble>
         </div>
-        <NumPad onKey={pad(setV)} dot />
       </div>
     </Sheet>);
 }

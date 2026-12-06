@@ -15,6 +15,7 @@ import { Icon } from "./Icon";
 import { notify } from "./notify";
 import { Sheet } from "./Pickers";
 import { Main, Panel } from "./Touch";
+import { FlagPick, isoOfDial } from "@/lib/flags";
 
 const Field = ({ label, value, onChange, tel }: { label: string; value: string; onChange: (v: string) => void; tel?: boolean }) => { const id = useId();
   // the label is the placeholder inside the field (the delivery address lines)
@@ -31,7 +32,7 @@ export function PhoneField({ value, onChange, disabled, autoFocus }: { value: st
   const local = (v: string) => { const d = v.replace(/[^\d+]/g, ""); if (d.startsWith("+")) return onChange(d); onChange(d ? cc + d.replace(/^0+/, "") : ""); };
   return (
     <div className="flex gap-2">
-      <div className="w-48 shrink-0"><F l="Country code"><SelectNative disabled={disabled} className={SEL} value={cc} onChange={e => { const k = e.target.value; setCc(k); if (n) onChange(k + n.replace(/^0+/, "")); }}>{CC.map(([k, name]) => <option key={k} value={k}>{k} {name}</option>)}</SelectNative></F></div>
+      <div className="w-48 shrink-0"><F l="Country code"><FlagPick iso={isoOfDial(cc)}><SelectNative disabled={disabled} className={SEL} value={cc} onChange={e => { const k = e.target.value; setCc(k); if (n) onChange(k + n.replace(/^0+/, "")); }}>{CC.map(([k, name]) => <option key={k} value={k}>{k} {name}</option>)}</SelectNative></FlagPick></F></div>
       <div className="min-w-0 flex-1"><F l="Customer Phone" req><FInput id="cust-phone" className="h-9" type="tel" inputMode="tel" disabled={disabled} autoFocus={autoFocus} value={n} onChange={e => local(e.target.value)} /></F></div></div>);
 }
 
