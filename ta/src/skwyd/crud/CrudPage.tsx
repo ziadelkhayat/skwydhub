@@ -36,6 +36,7 @@ import { FiltersButton, ListFilters, applyF, type FDef, type FVals } from "../ui
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
 import { RiUploadCloud2Line } from "@remixicon/react";
 import { FlagPick, isoOfDial } from "@/lib/flags";
+import { phoneCheck } from "@/lib/phone";
 
 // a Reference or SKU field: letters, numbers, dashes and underscores only (max 20)
 const isRef = (f: { k: string; l: string; t?: string }) => !f.t && (/^(Reference|SKU)$/.test(f.l) || ["reference", "sku"].includes(f.k));
@@ -205,6 +206,7 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
 
   async function save() {
     setErr("");
+    for (const f of cfg.fields) if (f.t === "phone" && vis(f) && d[f.k] && phoneCheck(d[f.k])) return setErr(`${f.l}: ${phoneCheck(d[f.k])}.`);   // the country's number of digits
     for (const f of cfg.fields) if (f.req && vis(f) && f.t !== "head" && (d[f.k] === "" || d[f.k] == null || (Array.isArray(d[f.k]) && !d[f.k].length))) return setErr(`${f.l} is required.`);
     if (cfg.unique && s[cfg.col].some(r => live(r) && r.id !== row?.id && String(r[cfg.unique!] || "").trim().toLowerCase() === String(d[cfg.unique!] || "").trim().toLowerCase())) return setErr(`Another ${cfg.one.toLowerCase()} has this name.`);
     const data: Record<string, any> = {};
