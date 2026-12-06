@@ -24,6 +24,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast";
 import { FlagPick, isoOfDial } from "@/lib/flags";
+import { phoneCheck } from "@/lib/phone";
 
 const TABS: [string, string][] = [["all", "All"], ["orders", "Has Orders"], ["negative", "Has Negative Balance"], ["blacklisted", "Blacklisted"], ["deleted", "Deleted"]];
 const PER = 50;
@@ -212,7 +213,7 @@ export function CustomerDialog({ c, onClose, onSaved }: { c: any; onClose: () =>
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   async function save() {
     const phone = cc + num.replace(/\D/g, "").replace(/^0+/, "");
-    if (!name.trim()) return setErr("Customer name is required."); if (phone.length < 6) return setErr("Enter a valid phone number.");
+    if (!name.trim()) return setErr("Customer name is required."); if (phoneCheck(phone)) return setErr(phoneCheck(phone) + ".");
     const row: any = { name: name.trim(), phone, email: email.trim() || null, birthday: bday || null, gender: gender || null, blacklisted: black, notes: notes.trim() || null, updated_at: new Date().toISOString() };
     if (!c?.id) { row.tags = []; row.addresses = []; }
     setBusy(true);

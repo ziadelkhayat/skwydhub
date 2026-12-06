@@ -30,6 +30,7 @@ import { toast } from "../ui/toast";
 import { pickModsPos as pickMods, pickVariantPos as pickVariant } from "../ui/ModPickPos";   // the POS item windows
 import { who } from "./em";
 import { extraSt, stCol } from "@/pos/ui/StatusDot";
+import { phoneCheck, phoneOk } from "@/lib/phone";
 // a delivery order's status follows the driver: Preparing, Driver Assigned / Accepted / Declined, Dispatched, On the Way, Delivered
 const DLV_ST: Record<string, [string, string]> = { delivered: ["Delivered", "bg-emerald-500"], picked: ["On the Way", "bg-blue-600"], accepted: ["Driver Accepted", "bg-blue-600"], assigned: ["Driver Assigned", "bg-amber-500"], declined: ["Driver Declined", "bg-red-500"], dispatched: ["Dispatched", "bg-blue-600"], preparing: ["Preparing", "bg-blue-600"] };
 const dlvSt = (o: any): [string, string] | null => !o || o.type !== "delivery" || !["active", "closed"].includes(o.status) ? null : DLV_ST[o.deliveredAt || o.driverStatus === "delivered" || o.status === "closed" ? "delivered" : o.driverStatus && DLV_ST[o.driverStatus] ? o.driverStatus : o.dispatchedAt ? "dispatched" : "preparing"];
@@ -186,7 +187,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   }
   async function save(status: string, extra?: any) {
     setErr("");
-    if (!phone) return setErr("Enter the customer's phone number."); if (!name.trim()) return setErr("Enter the customer's name.");
+    if (!phone) return setErr("Enter the customer's phone number."); if (phoneCheck(phone)) return setErr(phoneCheck(phone) + "."); if (!name.trim()) return setErr("Enter the customer's name.");
     if (!source) return setErr("Choose the order source."); if (!type) return setErr("Choose the order type: delivery or pickup.");
     const bs: any = D.brandSet(brand || s!.branches.find(b => b.id === branch)?.brandId || "");
     if ((bs.ccInactiveTypes || []).includes(type)) return setErr(`${type === "delivery" ? "Delivery" : "Pickup"} orders aren't taken by the call center for this brand.`);
@@ -258,8 +259,8 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const reasons = (() => { const a: any = s.settings.find(x => x.id === "app") || {}; return a.cancelReasons == null ? ["Customer cancelled", "Duplicate order", "Wrong order details"] : String(a.cancelReasons).split("\n").map((x: string) => x.trim()).filter(Boolean); })();
   // Save in Customer Details stays greyed until every required field is filled (and the delivery address for a delivery)
   // Send Order stays grey until everything it needs is in: the customer's phone and name, the source, the brand and store, the delivery address
-  const sendReady = phone.replace(/\D/g, "").length >= 6 && !!name.trim() && !!source && (!D.brands.length || !!brand) && !!branch && (type !== "delivery" || !delMiss.length);
-  const custOk = locked || (phone.replace(/\D/g, "").length >= 6 && !!name.trim() && !!source && (type !== "delivery" || !delMiss.length));
+  const sendReady = phoneOk(phone) && !!name.trim() && !!source && (!D.brands.length || !!brand) && !!branch && (type !== "delivery" || !delMiss.length);
+  const custOk = locked || (phoneOk(phone) && !!name.trim() && !!source && (type !== "delivery" || !delMiss.length));
   const typeLocked = ro || (!!o && !["callcenter", "pos"].includes(o.channel));
   const stLabel = o ? (({ review: "Waiting for call center", draft: "Draft", pending: "Sent to store", active: "Preparing", closed: "Done", declined: "Declined", void: "Void", returned: "Returned", merged: "Merged" } as any)[o.status] || o.status) : "";
   return (
