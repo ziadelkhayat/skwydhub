@@ -9,6 +9,7 @@ import { ls } from "@/lib/util";
 import ThemeToggler from "../ui/ThemeToggler";
 import { useState, type FormEvent } from "react";
 import { SEL } from "../ui/kit";
+import { FlagPick, isoOfDial } from "@/lib/flags";
 
 const CCS = ["+961", "+971", "+966", "+974", "+965", "+973", "+968", "+962", "+20", "+90", "+33", "+44", "+1"];
 
@@ -66,7 +67,7 @@ export default function SignInPage({ message }: { message: string }) {
               </> : <>
                 <Field><FieldLabel className="mb-1.5 block">Phone Number <span className="text-red-500">*</span></FieldLabel>
                   <div className="flex gap-3">
-                    <SelectNative aria-label="Country code" value={cc} onChange={e => { setCc(e.target.value); setSentTo(""); }} className={SEL + " w-28"}>{CCS.map(c => <option key={c}>{c}</option>)}</SelectNative>
+                    <FlagPick iso={isoOfDial(cc)} className="w-32 shrink-0"><SelectNative aria-label="Country code" value={cc} onChange={e => { setCc(e.target.value); setSentTo(""); }} className={SEL + " w-full"}>{CCS.map(c => <option key={c}>{c}</option>)}</SelectNative></FlagPick>
                     <Input className="h-9 flex-1" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="70 123 456" value={num} onChange={e => { setNum(e.target.value); setSentTo(""); }} />
                   </div></Field>
                 {sentTo && <Field><FieldLabel className="mb-1.5 block">Code Sent On WhatsApp <span className="text-red-500">*</span></FieldLabel>

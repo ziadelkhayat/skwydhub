@@ -23,6 +23,7 @@ import { pinHash } from "../crud/configs";
 import { EmptyState } from "../ui/EmptyState";
 import { BOX, F, SEL, TD, TH, TR } from "../ui/kit";
 import { toast } from "../ui/toast";
+import { FlagPick, isoOf, isoOfDial } from "@/lib/flags";
 
 const ROLE_LBL: Record<string, string> = { owner: "Account Owner", admin: "Admin", agent: "Staff", cashier: "Cashier" };
 const isAdminRow = (r: Row) => r.role === "owner" || r.role === "admin";
@@ -32,7 +33,7 @@ const ccSplit = (v: string, def = "+961") => { const t = String(v || "").trim();
 const fullPhone = (v: string, cc: string) => { let d = String(v || "").replace(/[^\d+]/g, ""); if (!d) return ""; if (d.startsWith("00")) d = "+" + d.slice(2); if (d.startsWith("+")) return d.replace(/(?!^)\+/g, ""); const n = d.replace(/\+/g, "").replace(/^0+/, ""); return n.length < 6 ? "" : cc + n; };
 const Card = ({ title, children, className }: { title?: string; children: React.ReactNode; className?: string }) => title == null ? <TremorCard className={className}>{children}</TremorCard> : <Section title={title} className={className}>{children}</Section>;
 const PhoneIn = ({ cc, num, setCc, setNum, dis }: { cc: string; num: string; setCc: (v: string) => void; setNum: (v: string) => void; dis?: boolean }) => (
-  <div className="flex gap-2"><SelectNative aria-label="Country code" className={cn(SEL, "w-44 shrink-0")} disabled={dis} value={cc} onChange={e => setCc(e.target.value)}>{DIALS.map(([d, n]) => <option key={n} value={d}>{n} ({d})</option>)}</SelectNative>
+  <div className="flex gap-2"><FlagPick iso={isoOfDial(cc)} className="w-44 shrink-0"><SelectNative aria-label="Country code" className={cn(SEL, "w-full")} disabled={dis} value={cc} onChange={e => setCc(e.target.value)}>{DIALS.map(([d, n]) => <option key={n} value={d}>{n} ({d})</option>)}</SelectNative></FlagPick>
     <Input className="h-9 flex-1" type="tel" inputMode="tel" disabled={dis} value={num} onChange={e => setNum(e.target.value)} placeholder="71123456" /></div>);
 
 export function AccountPage() {
@@ -124,7 +125,7 @@ function Business({ s }: { s: Record<string, Row[]> }) {
     <Card title="General"><div className="grid grid-cols-1 gap-5 md:grid-cols-2">
       <F l="Business Name" req={!c.name} help="The legal or trading name of the business that owns every brand and store."><Input className="h-9" value={c.name || v.name} disabled={!!c.name || dis} onChange={e => set("name", e.target.value)} /></F>
       <F l="Account Number"><Input className="h-9" value={c.accountNo || "—"} disabled /></F>
-      <F l="Country"><SelectNative className={SEL} disabled={dis || lk} value={v.country} onChange={e => { set("country", e.target.value); if (!lk) set("currency", curOf(e.target.value)); }}>{countries.map(n => <option key={n}>{n}</option>)}</SelectNative></F>
+      <F l="Country"><FlagPick iso={isoOf(v.country)}><SelectNative className={SEL} disabled={dis || lk} value={v.country} onChange={e => { set("country", e.target.value); if (!lk) set("currency", curOf(e.target.value)); }}>{countries.map(n => <option key={n}>{n}</option>)}</SelectNative></FlagPick></F>
       <F l="Currency"><SelectNative className={SEL} disabled={dis || lk} value={v.currency} onChange={e => set("currency", e.target.value)}>{curs.map(k => <option key={k} value={k}>{curName(k)}</option>)}</SelectNative></F>
       <F l="Business Category"><SelectNative className={SEL} disabled={!!c.name || dis} value={v.bizCategory} onChange={e => { set("bizCategory", e.target.value); set("bizSubcategory", ""); }}>{Object.keys(BIZ_CATS).map(k => <option key={k}>{k}</option>)}</SelectNative></F>
       <F l="Business Subcategory"><SelectNative className={SEL} disabled={!!c.name || dis} value={v.bizSubcategory || subs[0]} onChange={e => set("bizSubcategory", e.target.value)}>{subs.map(k => <option key={k}>{k}</option>)}</SelectNative></F>
