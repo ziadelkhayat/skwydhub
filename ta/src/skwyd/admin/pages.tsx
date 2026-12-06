@@ -24,6 +24,7 @@ import { BOX, F, SEL, TD, TH, TR } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast";
 import { CATEGORIES, COUNTRIES, CURRENCIES, dmy, endOf, fullPhone, initials, isoDay, MODULES, money, rpc, showInvoice, splitPhone, STATE_COLOR, STATE_LABEL, useAdmin } from "./data";
+import { FlagPick, isoOf } from "@/lib/flags";
 
 const H = ({ t, sub, children }: { t: string; sub?: string; children?: React.ReactNode }) => <div className="mb-6 flex flex-wrap items-end gap-3"><div className="flex-1"><h2 className="text-xl font-semibold text-gray-900 dark:text-gray-50">{t}</h2>{sub && <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{sub}</p>}</div>{children}</div>;
 const Kpi = ({ l, v }: { l: string; v: React.ReactNode }) => <div className={BOX + " p-5"}><span className="text-sm text-gray-500 dark:text-gray-400">{l}</span><b className="mt-2 block text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</b></div>;
@@ -119,7 +120,7 @@ function NewBusiness({ onClose }: { onClose: () => void }) {
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <F l="Owner First Name" req><Input className="h-9" value={v.firstName} onChange={e => set("firstName", e.target.value)} /></F>
       <F l="Owner Last Name" req><Input className="h-9" value={v.lastName} onChange={e => set("lastName", e.target.value)} /></F>
-      <div className="sm:col-span-2"><F l="Phone" req><div className="flex gap-2"><SelectNative aria-label="Country code" className={cn(SEL, "w-56 shrink-0")} value={v.dial} onChange={e => set("dial", e.target.value)}>{COUNTRIES.map(([n, d]) => <option key={n} value={n}>{n} ({d})</option>)}</SelectNative><Input className="h-9 flex-1" inputMode="tel" placeholder="70 123 456" value={v.phone} onChange={e => set("phone", e.target.value)} /></div></F></div>
+      <div className="sm:col-span-2"><F l="Phone" req><div className="flex gap-2"><FlagPick iso={isoOf(v.dial)} className="w-56 shrink-0"><SelectNative aria-label="Country code" className={cn(SEL, "w-full")} value={v.dial} onChange={e => set("dial", e.target.value)}>{COUNTRIES.map(([n, d]) => <option key={n} value={n}>{n} ({d})</option>)}</SelectNative></FlagPick><Input className="h-9 flex-1" inputMode="tel" placeholder="70 123 456" value={v.phone} onChange={e => set("phone", e.target.value)} /></div></F></div>
       <F l="Email" req><Input className="h-9" type="email" autoComplete="off" value={v.email} onChange={e => set("email", e.target.value)} /></F>
       <F l="Password" req><Input className="h-9" type="password" autoComplete="new-password" value={v.password} onChange={e => set("password", e.target.value)} /></F>
     </div>
@@ -181,8 +182,8 @@ function PlanForm({ c, onSaved }: { c: any; onSaved: () => Promise<void> }) {
         <F l="Owner First Name"><Input className="h-9" value={v.firstName} onChange={e => set("firstName", e.target.value)} /></F>
         <F l="Owner Last Name"><Input className="h-9" value={v.lastName} onChange={e => set("lastName", e.target.value)} /></F>
         <F l="Owner Email"><Input className="h-9" type="email" value={v.email} onChange={e => set("email", e.target.value)} /></F>
-        <div className="sm:col-span-2"><F l="Owner Phone"><div className="flex gap-2"><SelectNative aria-label="Country code" className={cn(SEL, "w-52 shrink-0")} value={v.dial} onChange={e => set("dial", e.target.value)}>{COUNTRIES.map(([n, d]) => <option key={n} value={n}>{n} ({d})</option>)}</SelectNative><Input className="h-9 flex-1" inputMode="tel" value={v.phone} onChange={e => set("phone", e.target.value)} /></div></F></div>
-        <F l="Country"><SelectNative className={SEL} value={v.country} onChange={e => set("country", e.target.value)}>{COUNTRIES.map(([n]) => <option key={n}>{n}</option>)}</SelectNative></F>
+        <div className="sm:col-span-2"><F l="Owner Phone"><div className="flex gap-2"><FlagPick iso={isoOf(v.dial)} className="w-52 shrink-0"><SelectNative aria-label="Country code" className={cn(SEL, "w-full")} value={v.dial} onChange={e => set("dial", e.target.value)}>{COUNTRIES.map(([n, d]) => <option key={n} value={n}>{n} ({d})</option>)}</SelectNative></FlagPick><Input className="h-9 flex-1" inputMode="tel" value={v.phone} onChange={e => set("phone", e.target.value)} /></div></F></div>
+        <F l="Country"><FlagPick iso={isoOf(v.country)}><SelectNative className={SEL} value={v.country} onChange={e => set("country", e.target.value)}>{COUNTRIES.map(([n]) => <option key={n}>{n}</option>)}</SelectNative></FlagPick></F>
         <F l="Currency"><SelectNative className={SEL} value={v.currency} onChange={e => set("currency", e.target.value)}>{CURRENCIES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
         <F l="Business Category"><SelectNative className={SEL} value={v.category} onChange={e => setV(o => ({ ...o, category: e.target.value, subcategory: "" }))}><option value="">None</option>{CATEGORIES.map(([k]) => <option key={k}>{k}</option>)}</SelectNative></F>
         <F l="Business Subcategory"><SelectNative className={SEL} disabled={!v.category} value={v.subcategory} onChange={e => set("subcategory", e.target.value)}><option value="">None</option>{subs.map(x => <option key={x}>{x}</option>)}</SelectNative></F>
