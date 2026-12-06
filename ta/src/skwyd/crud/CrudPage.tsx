@@ -219,6 +219,7 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
   }
   async function del(on: boolean) {
     const why = on && cfg.canDelete ? cfg.canDelete(row!, s) : ""; if (why) return setErr(why);
+    if (on && !(await askYes(`Delete ${row?.name || "this " + cfg.one.toLowerCase()}?`, "Delete", true))) return;   // deleting always asks first
     setBusy(true); try { await softDelete(cfg.col, row!.id, on); toast(on ? `${cfg.one} deleted` : `${cfg.one} restored`, on ? "error" : "success"); onClose(); } catch (e: any) { setErr(e?.message || "Couldn't save."); } finally { setBusy(false); }
   }
 
