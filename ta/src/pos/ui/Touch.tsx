@@ -79,9 +79,13 @@ export const Seg = <T extends string>({ value, onChange, items }: { value: T; on
 /** the section label inside a window */
 export const Label = ({ children }: { children: ReactNode }) => <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500">{children}</p>;
 
+/** the POS app (a touch tablet) vs. the Call Center in the portal (a computer with its own keyboard): no on-screen keyboards or keypads there */
+export const touchUI = () => typeof document !== "undefined" && document.documentElement.classList.contains("pos");
+
 /** an on-screen keyboard for notes (the tablet's own keyboard stays closed): letters, numbers, Shift, space, delete */
 export function Keyboard({ onKey }: { onKey: (k: string) => void }) {
   const [up, setUp] = useState(false);
+  if (!touchUI()) return null;   // the Call Center types on the computer's keyboard
   const rows = ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"];
   const K = ({ k, label, wide, dark }: { k: string; label?: ReactNode; wide?: string; dark?: boolean }) =>
     <button type="button" onPointerDown={e => e.preventDefault()} onClick={() => { onKey(k); if (up && k.length === 1) setUp(false); }} aria-label={k === "\b" ? "Delete" : k === " " ? "Space" : k === "\n" ? "New line" : k}

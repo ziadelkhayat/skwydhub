@@ -11,7 +11,7 @@ import { useContext, useState } from "react";
 import type { Data } from "../lib/db";
 import { chargeList, dsCalc, dsHere, type Ctx, type Disc, type Line } from "../lib/pos";
 import { Icon } from "./Icon";
-import { NumPad, Sheet } from "./Pickers";
+import { PadBubble, Sheet } from "./Pickers";
 import { AreaCtx, Chip, Keyboard, Label, Main, Panel, Pick, Seg, PICK_GRID } from "./Touch";
 import { StatusDot } from "./StatusDot";
 
@@ -69,8 +69,7 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
         {/* the picked items, a keypad for an open discount, and what comes off */}
         <div className="flex w-[min(330px,40dvh)] shrink-0 flex-col gap-2.5">
           {sel?.open ? <>
-            <div className="flex h-16 items-center justify-end rounded-2xl border-2 border-blue-600 px-5 text-3xl font-semibold tabular-nums text-gray-900 dark:border-blue-500 dark:text-gray-50">{v || "0"}{pct ? "%" : ""}</div>
-            <NumPad onKey={k => setV(s => typed(k, s))} dot /></> :
+            <PadBubble key={sel?.id} onKey={k => setV(s => typed(k, s))} dot><div className="flex h-16 items-center justify-end rounded-2xl border-2 border-blue-600 px-5 text-3xl font-semibold tabular-nums text-gray-900 dark:border-blue-500 dark:text-gray-50">{v || "0"}{pct ? "%" : ""}</div></PadBubble></> :
           <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">{lines.map(e => { const f = e.price * e.qty, r = res?.find(z => z.idx === e.idx); return <div key={e.idx} className="flex items-center gap-3 rounded-2xl bg-gray-50 px-4 py-3 dark:bg-gray-900">
             <span className="min-w-8 text-[17px] font-semibold text-blue-700 dark:text-blue-400">{e.qty}×</span>
             <span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-medium text-gray-900 dark:text-gray-50">{e.name}</span>
@@ -102,9 +101,9 @@ export function DiscWin({ sym, cur, sub, init, initSet, sets: all = [], saveOf, 
   const save = d ? raw(d, pct ? "pct" : "amt", d.open ? +v || 0 : +d.amount || 0) : 0;
   const ok = !!d && (!d.open || +v > 0) && (save > 0 || !(sub > 0));   // an empty cart can take a discount: it applies as items are added
   const was = !!(init?.value || initSet);
-  const pad = <><div className="flex h-20 items-center justify-between rounded-2xl border-2 border-blue-600 px-5 dark:border-blue-500">{d ? <span className="truncate text-gray-500">{d.name}</span> : null}
+  const pad = <><PadBubble key={d?.id} onKey={k => setV(s => typed(k, s))} dot><div className="flex h-20 items-center justify-between rounded-2xl border-2 border-blue-600 px-5 dark:border-blue-500">{d ? <span className="truncate text-gray-500">{d.name}</span> : null}
       <span className="flex min-w-0 flex-1 items-baseline justify-end"><input aria-label="Discount" inputMode="decimal" value={v} onChange={e => setV(e.target.value.replace(/[^\d.]/g, "").slice(0, 9))} placeholder={pct ? "0" : sym + "0"} className="w-full min-w-0 appearance-none border-0 bg-transparent p-0 text-right text-4xl font-semibold tabular-nums text-gray-900 shadow-none outline-none ring-0 focus:border-0 focus:shadow-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 dark:text-gray-50" />{pct ? <span className="text-4xl font-semibold text-gray-900 dark:text-gray-50">%</span> : null}</span></div>
-    <NumPad onKey={k => setV(s => typed(k, s))} dot /></>;
+    </PadBubble></>;
   return (
     <Panel area={area} cartOpen icon="pct" title={<span className="flex items-center gap-2">Discount · <span className="text-blue-700 dark:text-blue-400">Whole order</span></span>} onClose={() => onDone(undefined)}
       action={<>{was ? <Main variant="secondary" className="text-red-600 dark:text-red-500" onClick={() => onDone(null)}>Remove</Main> : null}
@@ -147,10 +146,9 @@ export function ChargesWin({ list, cur, picked, open, area, onDone }: { list: an
         </div>
         {ask ? <div className="w-[min(330px,40dvh)] shrink-0 space-y-2.5">
           {/* the charge's name inside the amount box (left), as in Discount; no title above */}
-          <div className="flex h-20 items-center justify-between gap-3 rounded-2xl border-2 border-blue-600 px-5 dark:border-blue-500"><span className="min-w-0 truncate text-[15px] text-gray-500">{list.find(c => c.id === ask)?.name}</span><span className="text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v || "0"}</span></div>
-          <NumPad onKey={k => setV(s => typed(k, s))} dot />
-          <div className="flex gap-2.5 pt-1"><Main variant="secondary" className="flex-1" onClick={() => setAsk(null)}>Cancel</Main>
-            <Main className="flex-1" disabled={!(+v > 0)} onClick={() => { setO(m => ({ ...m, [ask]: +v })); setP(l => [...new Set([...l, ask])]); setAsk(null); setV(""); }}>Add</Main></div>
+          <PadBubble key={ask} onKey={k => setV(s => typed(k, s))} dot footer={<div className="flex gap-2.5"><Main variant="secondary" className="flex-1" onClick={() => setAsk(null)}>Cancel</Main>
+            <Main className="flex-1" disabled={!(+v > 0)} onClick={() => { setO(m => ({ ...m, [ask]: +v })); setP(l => [...new Set([...l, ask])]); setAsk(null); setV(""); }}>Add</Main></div>}><div className="flex h-20 items-center justify-between gap-3 rounded-2xl border-2 border-blue-600 px-5 dark:border-blue-500"><span className="min-w-0 truncate text-[15px] text-gray-500">{list.find(c => c.id === ask)?.name}</span><span className="text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v || "0"}</span></div></PadBubble>
+          
         </div> : null}
       </div>
     </Panel>);
