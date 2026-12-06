@@ -14,18 +14,18 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { SelectNative } from "@/components/tremor/SelectNative";
 import { money } from "@/lib/util";
 import { useState } from "react";
-import { useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { EditDialog, live, useS, type S } from "../crud/CrudPage";
 import { CRUD } from "../crud/configs";
 import { TD, TH, TR } from "../ui/kit";
 import { toast } from "../ui/toast";
 import { askYes } from "../ui/confirm";
-import { Allergens, Head, Info, Ingredients, Missing, None, Nutrition, Sec, Tags } from "./Details";
+import { Allergens, Head, Ingredients, Missing, None, Nutrition, Sec, Tags } from "./Details";
 
 export default function ItemPage() {
   const [sp] = useSearchParams(); const id = sp.get("id") || "";
   const s = useS(["products", "categories", "tax_groups", "modifiers", "modifier_options", "inv_items", "settings", "variant_sets"]);
-  const [edit, setEdit] = useState(false), [addV, setAddV] = useState(false), [editV, setEditV] = useState<{ v: any; k: Row } | null>(null);
+  const nav = useNavigate(), [addV, setAddV] = useState(false), [editV, setEditV] = useState<{ v: any; k: Row } | null>(null);
   if (!s) return null;
   const p = s.products.find(x => x.id === id);
   if (!p) return <Missing back="Items" to="/products" />;
@@ -45,20 +45,24 @@ export default function ItemPage() {
       toast("Variant removed"); } catch (e: any) { toast(e?.message || "Couldn't remove.", "error"); } };
   const mods = s.modifiers.filter(m => live(m) && !links.some(l => l.modifierId === m.id)).sort((a, b) => a.name.localeCompare(b.name));
 
+  // the item opens on its edit fields; Tags, Variants, Modifiers, Ingredients, Nutritional Values and Allergens follow on the same page
+  const noteVar = <None t={par ? `This item is a variant of ${par.name}.` : "This item has variants: each variant has its own modifiers, ingredients and allergens."} />;
   return <>
-    <Head back="Items" backTo="/products" title={p.name}><Button onClick={() => setEdit(true)}><PencilIcon className="size-5" />Edit Item</Button></Head>
-    <Info rows={[["Name", <>{p.name}{p.deleted && <Badge className="ms-2" variant="light" color="error">Deleted</Badge>}</>], ["Name Localized", p.nameAr || "—"], ["SKU", p.sku || "—"],
-      ["Category", s.categories.find(c => c.id === p.categoryId)?.name || "—"], ["Price", p.pricingMethod === "open" ? "Open Price" : money(p.price)],
-      ["Tax Group", s.tax_groups.find(g => g.id === p.taxGroup)?.name || "—"], ["Costing Method", p.costingMethod === "fixed" ? "Fixed Cost" : "From Ingredients"], [p.costingMethod === "fixed" ? "Fixed Cost" : "Ingredients Cost", money(cost)], ["Cost %", price && cost ? (cost / price * 100).toFixed(1) + " %" : "—"],
-      ["Selling Method", p.sellingMethod === "weight" ? "Weight" : "Unit"], ["Preparation Time", p.prepTime ? p.prepTime + " min" : "—"], ["Barcode", p.barcode || "—"],
-      ["Description", p.description || "—"], ["Description Localized", p.descriptionAr || "—"]]} />
+    <EditDialog key={p.id} cfg={CRUD.products} s={s} row={p as Row} onClose={() => nav("/products")} inline={{
+      head: btns => <Head back="Items" backTo="/products" title={p.name}>{p.deleted && <Badge variant="light" color="error">Deleted</Badge>}{btns}</Head>,
+      after: <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">{([[p.costingMethod === "fixed" ? "Fixed cost" : "Ingredients cost", money(cost)], ["Price", p.pricingMethod === "open" ? "Open price" : money(price)], ["Cost %", price ? (cost / price * 100).toFixed(1) + "%" : "—"]] as [string, string][]).map(([a, b]) =>
+        <div key={a} className="rounded-xl bg-blue-50 px-4 py-3 dark:bg-blue-500/10"><p className="text-xs text-gray-500">{a}</p><p className="text-lg font-semibold text-gray-900 dark:text-gray-50">{b}</p></div>)}</div>,
+    }} />
+    <div className="mt-6 space-y-6">
     <Tags s={s} type="product" id={p.id} />
+    {par ? <Sec title="Variants">{noteVar}</Sec> : <>
     {!par && kids.length > 0 && <Sec title={"Variants · " + vset(p)}><div className="overflow-x-auto"><Table className="w-full"><TableHead><TableRow>{["Name", "Item", "SKU", "Price", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
       {kids.map(({ v, k }: any) => <TableRow key={k.id} className={TR}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{v.name}</TableCell><TableCell className={TD}><XLink className="text-blue-500 hover:underline" to={"/item?id=" + k.id}>{k.name}</XLink></TableCell><TableCell className={TD}>{k.sku || "—"}</TableCell><TableCell className={TD}>{money(k.price)}</TableCell>
         <TableCell className={TD + " text-end whitespace-nowrap"}><Button size="icon-sm" variant="ghost" aria-label={"Edit " + v.name} onClick={() => setEditV({ v, k })}><PencilIcon className="size-5" /></Button>
           <Button size="icon-sm" variant="ghost" aria-label={"Remove " + v.name} onClick={() => removeV(v, k)}><TrashBinIcon className="size-5 text-red-500" /></Button></TableCell></TableRow>)}</TableBody></Table></div></Sec>}
     {!par && !kids.length && <Sec title="Variants" act={<Button size="sm" variant="outline" onClick={() => setAddV(true)}>Add Variants</Button>}><None t="No variants. Add variants (e.g. Small, Medium, Large) to sell this item in several versions, each with its own price, modifiers and ingredients." /></Sec>}
-    {!kids.length && <>
+    </>}
+    {kids.length ? <Sec title="Modifiers, Ingredients and Allergens">{noteVar}</Sec> : <>
     <Sec title="Modifiers" act={<div className="flex gap-2"><PickMany label="Add modifier" opts={mods.map(m => ({ id: m.id, name: m.name }))} onAdd={ids => save({ modifiers: [...links, ...ids.map(v => ({ modifierId: v, min: 1, max: 1, free: 0 }))] }, ids.length > 1 ? `${ids.length} modifiers added` : "Modifier added")} /></div>}>
       {!links.length ? <None t="No modifiers on this item." /> : <div className="overflow-x-auto"><Table className="w-full"><TableHead><TableRow>{["Modifier", "Options", "Minimum", "Maximum", "Free", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
         {links.map((l, i) => { const upd = (k: string, v: any) => save({ modifiers: links.map((x, j) => j === i ? { ...x, [k]: Math.max(0, parseInt(v) || 0) } : x) });
@@ -71,9 +75,9 @@ export default function ItemPage() {
     <Ingredients s={s} col="products" rec={p as Row} />
     <Nutrition col="products" rec={p as Row} />
     <Allergens s={s} col="products" rec={p as Row} /></>}
+    </div>
     {addV && <AddVariants p={p as Row} s={s} onClose={() => setAddV(false)} />}
     {editV && <EditVariant p={p as Row} v={editV.v} k={editV.k} s={s} onClose={() => setEditV(null)} />}
-    {edit && <EditDialog cfg={CRUD.products} s={s} row={p as Row} onClose={() => setEdit(false)} />}
   </>;
 }
 

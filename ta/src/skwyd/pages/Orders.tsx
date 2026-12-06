@@ -17,7 +17,7 @@ import { useEffect, useState } from "react";
 import { EmptyState } from "../ui/EmptyState";
 import { DataTable, type DTColumn } from "@/components/tremor/data-table/DataTable";
 import { downloadCsv } from "@/components/tremor/data-table/textOf";
-import { SegTabs } from "../ui/SegTabs";
+import { TabNavigation, TabNavigationLink } from "@/components/tremor/TabNavigation";
 import { extraSt, StatusDot } from "@/pos/ui/StatusDot";
 
 const ORD_TABS: [string, string][] = [["all", "All"], ["today", "Today"], ["draft", "Draft"], ["pending", "Pending"], ["active", "Active"], ["dispatched", "Dispatched"], ["ahead", "Ahead"], ["online", "API"]];
@@ -144,7 +144,8 @@ export default function OrdersPage() {
     <>
       <PageBreadcrumb pageTitle="Orders" />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <SegTabs className="flex-wrap self-start overflow-visible" value={tab} onChange={v => { setTab(v); setPage(1); }} items={ORD_TABS} />
+        {/* the order tabs in the same look as the Dashboard tabs (General, Brands, Stores…) */}
+        <TabNavigation className="flex-wrap self-start border-0">{ORD_TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => { setTab(k); setPage(1); }}>{l}</button></TabNavigationLink>)}</TabNavigation>
         <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
             <FilterSelect multiple title="Brand" value={F.brand || ""} onChange={v => { setF({ ...F, brand: v, branch: selList(F.branch || "").filter(id => inSel(v, branches.find(b => b.id === id)?.brandId)).join(",") }); setPage(1); }} all="All Brands" options={brands.filter(b => !b.deleted).map(b => ({ value: String(b.id), label: String(b.name) }))} />
             <FilterSelect multiple title="Store" value={F.branch || ""} onChange={v => { setF({ ...F, branch: v }); setPage(1); }} all="All Stores" options={branches.filter(b => !b.deleted && inSel(F.brand || "", b.brandId)).map(b => ({ value: String(b.id), label: String(b.name) }))} />
