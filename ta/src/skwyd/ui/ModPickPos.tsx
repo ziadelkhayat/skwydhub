@@ -6,7 +6,7 @@ import { AreaCtx } from "@/pos/ui/Touch";
 import type { PickIn, PickOut } from "./ModPick";
 
 // the call center's cart column and menu place (CallCenterOrder uses this same object as CC_AREA; top and bottom are measured there)
-export const AREA = { cartW: "33%", top: 0, bottom: 0 };
+export const AREA = { cartW: "33%", top: 0, bottom: 0, bg: "" };
 // open a window outside the page's tree and wait for its answer
 let closeOpen: (() => void) | null = null;
 // a top button pressed while an item window is open: the item window closes (nothing changed), the pressed one opens

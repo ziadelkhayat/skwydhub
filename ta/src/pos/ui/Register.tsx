@@ -25,7 +25,7 @@ import { ChangeShown, EndDayDialog, endDayBlock, PayDialog, SplitDialog, TillDia
 import { LineExtras, ModPicker, NumberAsk, Sheet, VariantPicker, type LineEdit, type Picked } from "./Pickers";
 import { ChargesPop, DiscountPop, HeldPop, NotesPop, orderTags, ReasonAsk, tagDoc, TagsPop, type Held } from "./Pops";
 import { TablesDialog, tblLbl } from "./Tables";
-import { AreaCtx, FnBack, Keyboard, Panel, Pick, PICK_GRID } from "./Touch";
+import { AreaCtx, FnBack, Keyboard, Panel, Pick, PICK_GRID, pageBg } from "./Touch";
 import { getTheme, setTheme } from "../lib/theme";
 import { extraSt, stCol } from "./StatusDot";
 // a delivery order's status follows the driver: Preparing, Driver Assigned / Accepted / Declined, Dispatched, On the Way, Delivered
@@ -49,13 +49,14 @@ export function Register() {
   const top = cat && m.cats.some(c => c.id === cat) ? cat : "";   // "" = the category tiles
   const t = totals(x, cart, disc, picked, openCh, live_eo && otype === "delivery" ? +live_eo.deliveryFee || 0 : 0);   // a web or call-center delivery keeps its delivery fee
   // every window opens in the menu's place, between the top buttons and the bottom bar: both stay in view
-  const area = useMemo(() => ({ cartW: CART_W, top: 0, bottom: 0 }), []);
+  const area = useMemo(() => ({ cartW: CART_W, top: 0, bottom: 0, bg: "" }), []);
   const winTop = useRef<HTMLDivElement>(null), navRef = useRef<HTMLElement>(null), [, setFit] = useState(0);
   useLayoutEffect(() => {
     const y = (el: HTMLElement | null) => { let n = 0; for (let e: any = el; e; e = e.offsetParent) n += e.offsetTop; return n; };   // layout px, the same as the window's own
     const fit = () => { const a = winTop.current, b = navRef.current; if (!a || !b) return;
-      const top = y(a), main = b.parentElement!, bottom = y(main) + main.offsetHeight - y(b) + 12;   // from the bottom bar down, plus the gap
-      if (top !== area.top || bottom !== area.bottom) { area.top = top; area.bottom = bottom; setFit(n => n + 1); } };
+      const top = y(a.parentElement!) + (parseFloat(getComputedStyle(a.parentElement!).paddingTop) || 0), main = b.parentElement!,   // windows open full: over the top buttons too, down to the bottom bar
+       bottom = y(main) + main.offsetHeight - y(b) + 12;   // from the bottom bar down, plus the gap
+      const bg = pageBg(main); if (top !== area.top || bottom !== area.bottom || bg !== area.bg) { area.top = top; area.bottom = bottom; area.bg = bg; setFit(n => n + 1); } };
     fit(); const ro = new ResizeObserver(fit); if (winTop.current?.parentElement) ro.observe(winTop.current.parentElement); return () => ro.disconnect();
   }, [area]);
   const [fromFn, setFromFn] = useState(false);   // the window open came from Functions: Back goes there

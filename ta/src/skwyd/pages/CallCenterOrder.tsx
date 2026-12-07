@@ -18,7 +18,7 @@ import { cn } from "@/utils";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { Icon as PIcon } from "@/pos/ui/Icon";
-import { AreaCtx, Main, Panel } from "@/pos/ui/Touch";
+import { AreaCtx, Main, Panel, pageBg } from "@/pos/ui/Touch";
 import { money2 } from "@/pos/lib/pos";
 import { closeItemWin } from "../ui/ModPickPos";
 import { Stepper } from "@/pos/ui/Pickers";
@@ -550,8 +550,8 @@ function FitArea({ box }: { box: React.RefObject<HTMLDivElement | null> }) {
   useLayoutEffect(() => {
     const y = (el: HTMLElement | null) => { let n = 0; for (let e: any = el; e; e = e.offsetParent) n += e.offsetTop; return n; };
     const fit = () => { const a = box.current, m = a?.parentElement; if (!a || !m) return;
-      const top = y(a), bottom = y(m) + m.offsetHeight - (top + a.offsetHeight);
-      if (top !== CC_AREA.top || bottom !== CC_AREA.bottom) { CC_AREA.top = top; CC_AREA.bottom = bottom; setN(n => n + 1); } };
+      const top = y(m) + (parseFloat(getComputedStyle(m).paddingTop) || 0), bottom = y(m) + m.offsetHeight - (y(a) + a.offsetHeight);   // windows open full, over the top buttons too
+      const bg = pageBg(m); if (top !== CC_AREA.top || bottom !== CC_AREA.bottom || bg !== CC_AREA.bg) { CC_AREA.top = top; CC_AREA.bottom = bottom; CC_AREA.bg = bg; setN(n => n + 1); } };
     fit(); const ro = new ResizeObserver(fit); if (box.current?.parentElement) ro.observe(box.current.parentElement); return () => ro.disconnect();
   });   // every render: the menu shows only once the data is in
   return null;
