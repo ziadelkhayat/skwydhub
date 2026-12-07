@@ -502,7 +502,7 @@ export function Register() {
           <NavB icon="mascot" label="Home" onClick={fnPage} />
           <NavB icon="list" label="Orders" onClick={() => setDlg(<OrdersList x={x} area={area} onOpen={o => openOrder(o, true)} onClose={() => setDlg(null)} />)} />
           <NavB icon="table" label="Tables" onClick={tablesPage} />
-          <NavB icon="scooter" label="Pickup & Delivery" onClick={pdBoard} n={pdN} />
+          <NavB icon="pd" label="Pickup & Delivery" onClick={pdBoard} n={pdN} />
           <NavB icon="plus" label="New" onClick={reset} />
         </nav>
       </main>

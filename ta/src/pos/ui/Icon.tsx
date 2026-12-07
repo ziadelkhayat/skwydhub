@@ -1,24 +1,22 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
-// The POS icons, by the names the native POS used, from Remix Icon (the icon set Tremor uses).
 import {
-  RiArrowGoBackLine, RiArrowLeftLine, RiBankCardLine, RiCalendarLine, RiCheckLine, RiCloseLine, RiComputerLine, RiDeleteBack2Line, RiDeleteBinLine, 
-  RiForbidLine, RiHandbagLine, RiHeadphoneLine, RiLayoutGridLine, RiLineChartLine, RiLogoutBoxRLine, RiMoonClearLine, RiMoreLine,
-  RiNotification3Line, RiPhoneLine, RiPrinterLine, RiRefreshLine, RiSafe2Line, RiSearchLine, RiStore2Line, RiSubtractLine, RiAddLine, 
-  RiTimeLine, RiUserLine, RiSunLine, RiVolumeMuteLine, RiVolumeUpLine, RiBowlLine, RiArrowDownSLine,
-  RiPauseCircleLine, RiSteering2Line, RiGiftLine, RiDiscountPercentLine, RiCoinLine, RiStickyNoteLine, RiPriceTagLine, RiReceiptLine, RiArmchairLine, RiMotorbikeLine,
-} from "@remixicon/react";
+  ArrowLeft, Bell, Bin, Calendar, Check, Clock, Coins, Computer, CreditCard, Erase, GraphUp, HalfMoon, Headset, LogOut, Minus, MoreHoriz,
+  NavArrowDown, Notes, Page, PathArrow, PauseWindow, PercentageCircle, Phone, Plus, Printer, Prohibition, Refresh, Safe, Search, Shop, ShoppingBag,
+  Sofa, SoundHigh, SoundOff, SunLight, Undo, User, ViewGrid, Xmark, Label, Gift, Car, Cutlery, Delivery,
+} from "iconoir-react";
 import type { ComponentType } from "react";
 
-// Remix has no chef's hat: drawn in the same 24px line style
-const ChefHat = ({ className }: { className?: string }) => <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-  <path d="M7 17V13.6A4 4 0 1 1 9.2 6.2a3.5 3.5 0 0 1 5.6 0A4 4 0 1 1 17 13.6V17z" /><path d="M7 17h10v3a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1z" /></svg>;
+// Iconoir has no chef's hat: the kitchen icon drawn in Iconoir's own line style (1.5 stroke, round ends)
+const ChefHat = ({ className }: { className?: string }) => <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <path d="M7 17v-3.5A4 4 0 1 1 9 6a3.5 3.5 0 0 1 6 0 4 4 0 1 1 2 7.5V17z" /><path d="M7 17h10v3.25a.75.75 0 0 1-.75.75h-8.5a.75.75 0 0 1-.75-.75z" /><path d="M10 17v-2.5M14 17v-2.5" /></svg>;
+// The POS icons, by the names the native POS used, from Iconoir (option F)
 const I: Record<string, ComponentType<{ className?: string }>> = {
-  search: RiSearchLine, table: RiArmchairLine, user: RiUserLine, tag: RiPriceTagLine, note: RiStickyNoteLine, void: RiForbidLine, print: RiPrinterLine, grid: RiLayoutGridLine, list: RiReceiptLine,
-  scooter: RiMotorbikeLine, till: RiSafe2Line, clock: RiTimeLine, more: RiMoreLine, back: RiArrowLeftLine, x: RiCloseLine, minus: RiSubtractLine, plus: RiAddLine, trash: RiDeleteBinLine,
-  del: RiDeleteBack2Line, dayend: RiMoonClearLine, chart: RiLineChartLine, device: RiComputerLine, sound: RiVolumeUpLine, mute: RiVolumeMuteLine, sync: RiRefreshLine, logout: RiLogoutBoxRLine,
-  phone: RiPhoneLine, store: RiStore2Line, bag: RiHandbagLine, headset: RiHeadphoneLine, ret: RiArrowGoBackLine, cal: RiCalendarLine, check: RiCheckLine, bell: RiNotification3Line,
-  chef: ChefHat, gift: RiGiftLine, pause: RiPauseCircleLine, pct: RiDiscountPercentLine, dollar: RiCoinLine, bowl: RiBowlLine, card: RiBankCardLine, down: RiArrowDownSLine, sun: RiSunLine, driver: RiSteering2Line,
+  search: Search, table: Sofa, user: User, tag: Label, note: Notes, void: Prohibition, print: Printer, grid: ViewGrid, list: Page,
+  scooter: Delivery, pd: PathArrow, till: Safe, clock: Clock, more: MoreHoriz, back: ArrowLeft, x: Xmark, minus: Minus, plus: Plus, trash: Bin,
+  del: Erase, dayend: HalfMoon, chart: GraphUp, device: Computer, sound: SoundHigh, mute: SoundOff, sync: Refresh, logout: LogOut,
+  phone: Phone, store: Shop, bag: ShoppingBag, headset: Headset, ret: Undo, cal: Calendar, check: Check, bell: Bell,
+  chef: ChefHat, gift: Gift, pause: PauseWindow, pct: PercentageCircle, dollar: Coins, bowl: Cutlery, card: CreditCard, down: NavArrowDown, sun: SunLight, driver: Car,
 };
 export function Icon({ name, className = "size-5" }: { name: string; className?: string }) {
-  const C = I[name] || RiMoreLine; return <C className={className} aria-hidden="true" />;
+  const C = I[name] || MoreHoriz; return <C className={className} aria-hidden="true" />;
 }
