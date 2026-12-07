@@ -21,7 +21,7 @@ export function Sheet({ title, onClose, width = 680, children, footer, back }: {
   if (area) return (
     <Panel area={area} title={title} onClose={onClose} back={back} className="flex flex-col">
       <div className="mx-auto w-full" style={{ maxWidth: Math.max(width, 420) }}>{children}</div>
-      {footer ? <div className="mx-auto mt-auto flex w-full items-center justify-center gap-3 pt-6 [&>button]:h-14 [&>button]:min-w-36 [&>button]:rounded-[14px] [&>button]:px-7 [&>button]:text-[17px]" style={{ maxWidth: Math.max(width, 420) }}>{footer}</div> : null}
+      {footer ? <div className={cx("mx-auto mt-auto flex w-full items-center justify-center gap-3 pt-6 [&>button]:h-14 [&>button]:min-w-36 [&>button]:rounded-[14px] [&>button]:px-7 [&>button]:text-[17px]", width < 420 && "[&>button]:min-w-0 [&>button]:flex-1")} style={{ maxWidth: width < 420 ? width : Math.max(width, 420) }}>{footer}</div> : null}{/* a narrow window: its buttons share exactly its width */}
     </Panel>);
   return (
     <Dialog open onOpenChange={o => { if (!o) onClose(); }}>
@@ -188,7 +188,7 @@ export function PadBubble({ children, onKey, dot, className, footer }: { childre
   return (
     <div ref={box} className={cx("relative", className)}>
       <div role="button" tabIndex={0} aria-label="Show the keypad" aria-expanded={open} onClick={() => setOpen(true)} className="cursor-pointer">{children}</div>
-      {open ? <div className="absolute right-0 top-full z-50 mt-2 w-[min(330px,40dvh)] rounded-[20px] border border-gray-200 bg-white p-3 shadow-[0_12px_32px_rgb(16_24_40/0.18)] dark:border-gray-800 dark:bg-gray-950">
+      {open ? <div className="absolute inset-x-0 top-full z-50 mt-2 min-w-[min(330px,40dvh)] rounded-[20px] border border-gray-200 bg-white p-3 shadow-[0_12px_32px_rgb(16_24_40/0.18)] dark:border-gray-800 dark:bg-gray-950">
         <NumPad onKey={onKey} dot={dot} />{footer ? <div className="mt-2.5">{footer}</div> : null}</div> : footer ? <div className="mt-2.5">{footer}</div> : null}
     </div>);
 }

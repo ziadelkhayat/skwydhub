@@ -123,9 +123,9 @@ export function TillDialog({ x, onDone }: { x: Ctx; onDone: (msg?: string) => vo
   };
   const sales = sh ? shiftSales(x, sh) : [];
   return (
-    <Sheet title={sh ? "Close Till" : "Open Till"} width={380} onClose={() => onDone()} footer={<><Button variant="secondary" onClick={() => onDone()}>Cancel</Button><Button onClick={sh ? close : open}>{sh ? "Close Till" : "Open Till"}</Button></>}>
+    <Sheet title={sh ? "Close Till" : "Open Till"} width={354} onClose={() => onDone()} footer={<><Button variant="secondary" onClick={() => onDone()}>Cancel</Button><Button onClick={sh ? close : open}>{sh ? "Close Till" : "Open Till"}</Button></>}>
       {/* one centred column: (the shift's figures,) the amount, the keypad */}
-      <div className="mx-auto w-full max-w-[380px] space-y-3">
+      <div className="mx-auto w-full max-w-[354px] space-y-3">{/* the amount box, its keypad and the buttons all one width */}
         <div className="space-y-3">
           {sh ? <>
             <p className="text-sm text-gray-500">Opened by {sh.cashier || "—"} at {new Date(sh.openedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</p>
