@@ -12,7 +12,7 @@ export function Keypad({ onKey, disabled, round }: { onKey: (k: string) => void;
       {keys.map(k => { const fn = k === "c" || k === "b"; return (
         <button key={k} type="button" disabled={disabled} onClick={() => onKey(k)} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k}
           className={cx("flex aspect-square w-full items-center justify-center rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-50",
-            fn ? "text-base font-medium text-gray-700 active:bg-gray-100 dark:text-gray-300 dark:active:bg-gray-900" : "bg-blue-50 text-[28px] font-semibold text-blue-800 active:bg-blue-100 active:text-blue-700 dark:border dark:border-gray-700 dark:bg-gray-900 dark:text-gray-50 dark:active:border-blue-500 dark:active:bg-blue-500/10 dark:active:text-blue-400")}>
+            fn ? "text-base font-medium text-gray-700 active:bg-gray-100 dark:text-gray-300 dark:active:bg-gray-900" : "bg-blue-50 text-[28px] font-semibold text-blue-700 active:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400 dark:ring-1 dark:ring-inset dark:ring-blue-500/30 dark:active:bg-blue-500/20")}>
           {k === "b" ? <Icon name="del" className="size-7" /> : k === "c" ? "Clear" : k}
         </button>); })}
     </div>);
