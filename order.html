@@ -949,6 +949,36 @@ html.ov3.dark :is(body,#_k#_k#_k#_k#_k#_k#_k) .lbopen,html.ov3.dark :is(body,#_k
 html.ov3 :is(body,#_k#_k#_k#_k#_k#_k#_k) .sheet{border-radius:20px 20px 0 0!important}
 html.ov3 :is(body,#_k#_k#_k#_k#_k#_k#_k) .f input,html.ov3 :is(body,#_k#_k#_k#_k#_k#_k#_k) .f textarea,html.ov3 :is(body,#_k#_k#_k#_k#_k#_k#_k) .f select{border-radius:12px!important;font-size:17px!important}
 </style>
+<style id="skwydSkinWide">
+/* the same look on tablets and computers (the wider layout) (on top of its own styles): Outfit, the system's light-grey page, white cards with a soft ring,
+   14–16px corners instead of pills, light brand-tinted buttons with a solid one when picked, status as a dot and plain text */
+html:not(.ov3){--font:"Outfit","IBM Plex Sans Arabic",system-ui,sans-serif;--hfont:"Outfit","IBM Plex Sans Arabic",system-ui,sans-serif}
+html:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k){font-family:"Outfit","IBM Plex Sans Arabic",system-ui,sans-serif!important;background:#f5f6f8!important}
+html.dark:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k){background:#0b0b0f!important}
+html:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) *:not(svg):not(path):not(use){font-family:inherit!important}
+html:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) .hcard,html:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) .lbr,html:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) .laddr{border-radius:16px!important;box-shadow:0 1px 2px rgb(16 24 40/.06),0 4px 12px rgb(16 24 40/.06)!important;outline:1px solid #eaecf0}
+html.dark:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) .hcard,html.dark:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) .lbr,html.dark:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) .laddr{outline-color:#24242c}
+html:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) .srch{height:52px!important;border-radius:14px!important;background:#fff!important;box-shadow:0 1px 2px rgb(16 24 40/.06)!important;outline:1px solid #e5e7eb;padding:0 14px!important}
+html.dark:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) .srch{background:#16161c!important;outline-color:#2a2a33}
+html:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) .srch input{font-size:17px!important;height:50px!important}
+html:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) .cats button{height:46px!important;border-radius:14px!important;padding:0 18px!important;border:0!important;background:color-mix(in srgb,var(--acc) 9%,#fff)!important;color:color-mix(in srgb,var(--acc) 85%,#000)!important;font-weight:600!important;box-shadow:none!important}
+html:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) .cats button.on{background:var(--acc)!important;color:var(--on-acc,#fff)!important;box-shadow:0 2px 8px color-mix(in srgb,var(--acc) 30%,transparent)!important}
+html.dark:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) .cats button:not(.on){background:color-mix(in srgb,var(--acc) 18%,#16161c)!important;color:color-mix(in srgb,var(--acc) 55%,#fff)!important}
+html:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) #menuBox .items{gap:12px!important;background:transparent!important;box-shadow:none!important;border:0!important}
+html:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) #menuBox .item{background:#fff!important;border-radius:16px!important;padding:12px 12px 12px 16px!important;box-shadow:0 1px 2px rgb(16 24 40/.05)!important;outline:1px solid #eef0f3;margin:0!important}
+html.dark:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) #menuBox .item{background:#16161c!important;outline-color:#24242c}
+html:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) #menuBox .item + .item::before{display:none!important}
+html:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) #menuBox .item .ph{border-radius:12px!important}
+html:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) #menuBox .item .qa:not(.qa2) button{border-radius:12px!important;background:var(--acc)!important;color:var(--on-acc,#fff)!important;box-shadow:0 2px 6px color-mix(in srgb,var(--acc) 30%,transparent)!important}
+html:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) #menuBox .item .qa.qa2{border-radius:12px!important}
+html:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) .bar button,html:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) .primary{border-radius:16px!important}
+html:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) .otype{border-radius:14px!important}
+html:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) .seg,html:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) .seg button{border-radius:14px!important}
+html:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) .lbopen,html:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) .chip.open{background:transparent!important;border:0!important;padding-left:2px!important;color:#374151!important;font-weight:600!important}
+html.dark:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) .lbopen,html.dark:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) .chip.open{color:#e5e7eb!important}
+html:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) .sheet{border-radius:20px 20px 0 0!important}
+html:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) .f input,html:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) .f textarea,html:not(.ov3) :is(body,#_k#_k#_k#_k#_k#_k#_k) .f select{border-radius:12px!important;font-size:17px!important}
+</style>
 </head>
 <body class="lay-grid">
 <div class="splash" id="splash" aria-live="polite" aria-label="Loading"><div class="spl"><span class="splogo" id="splLogo"></span><b id="splName"></b><i class="spin"></i></div></div>
