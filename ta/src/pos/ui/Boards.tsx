@@ -8,7 +8,7 @@ import { Card } from "@/components/tremor/Card";
 import { DateRangePicker } from "@/components/tremor/DatePicker";
 import { Input } from "@/components/tremor/Input";
 import { cx } from "@/components/tremor/utils";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { fetchOrders, type Row } from "../lib/db";
 import { bizDate, money, type Ctx } from "../lib/pos";
 import { useStore } from "../lib/store";
@@ -102,7 +102,9 @@ const toD = (s: string) => new Date(s + "T12:00:00");
 // the table, and "(Merged)" when another table's order was merged into it
 const tblOf = (y: Row, l: Row[] = []) => { const p = [...new Set([...String(y.table || "").split("+"), ...l.filter(z => z.mergedInto === y.id).flatMap(z => String(z.table || "").split("+"))].map(s => s.trim()).filter(Boolean))]; return "Table " + (p.join("+") || y.table) + (p.length > 1 ? " (Merged)" : ""); };   // Table 1+2 (Merged)
 export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void; area?: { cartW: string } }) {
-  const { S: liveS } = useStore(), x: Ctx = { ...x0, S: liveS };
+  const { S: liveS, reload } = useStore(), x: Ctx = { ...x0, S: liveS };
+  // pull the list down to refresh it
+  const [pull, setPull] = useState(0), pullY = useRef<number | null>(null), [busyPull, setBusyPull] = useState(false);
   const mineAll = x.S.orders.filter(o => o.branchId === x.device.branchId && !o.deleted), todayD = bizDate(x);
   // every order by default; the date range picker picks one business day or a from–to range. The tablet keeps the last week, older orders come from the server 200 at a time
   const { sb } = useStore();
@@ -142,7 +144,14 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
     {srch ? <Keyboard onKey={k => setQ(v => k === "\b" ? v.slice(0, -1) : k === "\n" ? v : v + k)} /> : null}
     <div className="flex min-h-0 flex-1 gap-4 p-4">
       {/* the orders as a table; a tap on a row opens the order in the cart */}
-      <div className="min-h-0 flex-1 overflow-auto rounded-2xl bg-white shadow-[0_1px_2px_rgb(16_24_40/0.05),0_4px_12px_rgb(16_24_40/0.05)] dark:bg-gray-900">
+      <div className="min-h-0 flex-1 overflow-auto rounded-2xl bg-white shadow-[0_1px_2px_rgb(16_24_40/0.05),0_4px_12px_rgb(16_24_40/0.05)] dark:bg-gray-900"
+        {...(() => { const start = (y: number, el: HTMLElement) => { pullY.current = el.scrollTop <= 0 ? y : null; }, move = (y: number) => { if (pullY.current == null) return; const d = y - pullY.current; setPull(d > 0 ? Math.min(70, d * 0.5) : 0); },
+          end = () => { const go = pull >= 45; pullY.current = null; setPull(0); if (go) { setBusyPull(true); reload(); if (needFar) void load(0); setTimeout(() => setBusyPull(false), 900); } };
+          // touch events keep coming while the list scrolls (pointer events stop), the mouse for the web test
+          return { onTouchStart: (e: React.TouchEvent<HTMLDivElement>) => start(e.touches[0].clientY, e.currentTarget), onTouchMove: (e: React.TouchEvent) => move(e.touches[0].clientY), onTouchEnd: end, onTouchCancel: end,
+            onMouseDown: (e: React.MouseEvent<HTMLDivElement>) => start(e.clientY, e.currentTarget), onMouseMove: (e: React.MouseEvent) => { if (e.buttons) move(e.clientY); }, onMouseUp: end, onMouseLeave: () => { if (pullY.current != null) end(); } }; })()}>
+        {pull || busyPull ? <div className="flex items-center justify-center gap-2 overflow-hidden text-[14px] text-gray-500 transition-[height] duration-150" style={{ height: busyPull ? 40 : pull }}>
+          <span className="inline-flex" style={{ transform: busyPull ? undefined : `rotate(${pull * 4}deg)` }}><Icon name="sync" className={cx("size-5", busyPull && "animate-spin")} /></span>{busyPull ? "Refreshing…" : pull >= 45 ? "Release to refresh" : "Pull to refresh"}</div> : null}
         {list.length ? <table className="w-full table-fixed border-separate border-spacing-0 text-[15px]">{/* fixed column widths: nothing shifts while the orders load */}
           <colgroup><col className="w-[18%]" /><col className="w-[21%]" /><col className="w-[18%]" /><col className="w-[25%]" /><col className="w-[18%]" /></colgroup>
           <tbody>{list.map(y => { const st = ordSt(y), td = "border-b border-gray-100 px-4 py-3 align-top dark:border-gray-800", top = "block truncate font-semibold text-gray-900 dark:text-gray-50", sub = "block truncate text-[13px] text-gray-500";

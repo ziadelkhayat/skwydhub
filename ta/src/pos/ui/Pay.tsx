@@ -5,7 +5,7 @@ import { Callout } from "@/components/tremor/Callout";
 import { Card } from "@/components/tremor/Card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { cx } from "@/components/tremor/utils";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { bizDate, chg2, CUR2, DEC, due2, expectedCash, money, money2, newId, normPhone, num2, openDay, openShift, payMethods, phoneVariants, quickTender, shiftSales, type Ctx, type PayMethod } from "../lib/pos";
 import { useStore } from "../lib/store";
 import { Icon } from "./Icon";
@@ -71,7 +71,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone }: { x: Ctx;
             <div className="grid grid-cols-2 gap-2">{[...new Set(quick)].map((q, i) => <Button key={q} variant="secondary" className="h-12 rounded-xl text-[16px]"
               onClick={() => { setTouched(true); if (cur === 2) { setV2(String(q)); if (i === 0) setV1(""); } else { setV1(String(q)); if (i === 0) setV2(""); } }}>{i === 0 ? "Exact" : cur === 2 ? num2(q, c2!.dec) : m(q)}</Button>)}</div>
             <div className="flex items-start justify-between pt-1"><span className="font-medium text-gray-900 dark:text-gray-50">{short ? "Remaining" : "Change"}</span>
-              <div className="text-right"><p className={cx("text-xl font-bold tabular-nums", short ? "text-red-600" : change ? "text-emerald-600" : "text-gray-900 dark:text-gray-50")}>{m(short ? total - paid : change)}</p>
+              <div className="text-right"><p className={cx("text-xl font-bold tabular-nums", short ? "text-red-600" : change ? "text-emerald-600" : "text-gray-900 dark:text-gray-50")}><CountUp v={short ? total - paid : change} f={m} /></p>
                 {c2 ? <p className="text-xs text-gray-500">= {c2.code} {num2(short ? due2(x.S, total - paid) : chg2(x.S, change), c2.dec)}</p> : null}</div></div>
           </> : pm.type === "house" ? (ha === "load" || !ha ? <Callout title="Checking the house account…" variant="neutral" />
               : ha === "none" ? <Callout title="No house account" variant="error">Enable it for this customer in the back office (Customers).</Callout>
@@ -87,7 +87,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone }: { x: Ctx;
 export function ChangeShown({ amount, title, money: m, second, onClose }: { amount: number; title: string; money: (n: number) => string; second?: string; onClose: () => void }) {
   return (
     <Sheet title={title} width={420} onClose={onClose} footer={<Button className="h-12 w-full text-base" onClick={onClose}>New Order</Button>}>
-      <div className="flex flex-col items-center gap-1 py-4"><p className="text-sm text-gray-500">Change</p><p className="text-5xl font-bold tabular-nums text-emerald-600">{m(amount)}</p>{second ? <p className="text-lg text-gray-500">= {second}</p> : null}</div>
+      <div className="flex flex-col items-center gap-1 py-4"><p className="text-sm text-gray-500">Change</p><p className="text-5xl font-bold tabular-nums text-emerald-600"><CountUp v={amount} f={m} from0 /></p>{second ? <p className="text-lg text-gray-500">= {second}</p> : null}</div>
     </Sheet>);
 }
 
@@ -172,4 +172,13 @@ export function EndDayDialog({ x, onDone }: { x: Ctx; onDone: (msg?: string) => 
         {act ? <Callout title={act === 1 ? "1 order is still active" : act + " orders are still active"} variant="warning">{act === 1 ? "It stays open and counts in the next day's report when it's closed." : "They stay open and count in the next day's report when they're closed."}</Callout> : null}
       </div>
     </Sheet>);
+}
+
+// a money figure that counts up (or down) to its new value in under half a second (the change after cash is entered)
+function CountUp({ v, f, from0 }: { v: number; f: (n: number) => string; from0?: boolean }) {
+  const [shown, setShown] = useState(from0 ? 0 : v), prev = useRef(from0 ? 0 : v);
+  useEffect(() => { const a = prev.current, b = v, t0 = performance.now(); let id = 0;
+    const step = (now: number) => { const p = Math.min(1, (now - t0) / 450), e = 1 - Math.pow(1 - p, 3); setShown(a + (b - a) * e); if (p < 1) id = requestAnimationFrame(step); else prev.current = b; };
+    id = requestAnimationFrame(step); return () => { cancelAnimationFrame(id); prev.current = b; }; }, [v]);
+  return <>{f(Math.round(shown * 100) / 100)}</>;
 }
