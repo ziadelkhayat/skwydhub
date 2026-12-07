@@ -327,10 +327,10 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                 {(i.discs || []).length ? i.discs.map((d: any, k: number) => <span key={k} className="block text-[13px] text-emerald-600">{d.name}{d.pct || d.rate ? ` (${d.pct || d.rate}%)` : ""} −{money(d.pct ? (+i.price || 0) * (+i.qty || 1) * d.pct / 100 : +(d.amt || 0))}</span>) : +i.disc > 0 ? <span className="block text-[13px] text-emerald-600">Discount{i.discPct ? ` (${+i.discPct}%)` : ""} −{money(+i.disc)}</span> : null}
                 {i.note ? <span className="block truncate text-[13px] italic text-gray-500">{i.note}</span> : null}
               </button>
-              {!ro ? <div className="flex shrink-0 items-center gap-1.5">
+              {!ro ? <div className="flex shrink-0 items-center gap-2">{/* spaced like every − n + */}
                 <button type="button" aria-label={+i.qty <= 1 ? "Remove " + i.name : "Less"} onClick={() => setCart(c => +i.qty <= 1 ? c.filter((_, j) => j !== ix) : c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty - 1 }) : x))}
                   className={cn(STEP_BTN, "size-12", +i.qty <= 1 && "!bg-red-50 !text-red-600 !ring-red-200/70 dark:!bg-red-500/10 dark:!ring-red-500/30")}>{+i.qty <= 1 ? <PIcon name="trash" className="size-6" /> : "−"}</button>
-                <span className="w-7 text-center text-[17px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{i.qty}</span>
+                <span className="min-w-10 text-center text-[22px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{i.qty}</span>
                 <button type="button" aria-label="More" onClick={() => setCart(c => c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty + 1 }) : x))} className={cn(STEP_BTN, "size-12")}>+</button>
               </div> : <span className="text-[15px] font-semibold text-gray-500">{i.qty}</span>}
               <span className="w-20 shrink-0 text-right text-[16px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(lineNet(i))}</span>
