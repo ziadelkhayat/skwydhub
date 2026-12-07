@@ -21,10 +21,10 @@ import { fmtDate, openWin } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { DateInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
-import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast";
 import { FlagPick, isoOfDial } from "@/lib/flags";
 import { phoneCheck } from "@/lib/phone";
+import { TabNavigation, TabNavigationLink } from "@/components/tremor/TabNavigation";
 
 const TABS: [string, string][] = [["all", "All"], ["orders", "Has Orders"], ["negative", "Has Negative Balance"], ["blacklisted", "Blacklisted"], ["deleted", "Deleted"]];
 const PER = 50;
@@ -83,7 +83,8 @@ export default function CustomersPage() {
     <>
       <PageBreadcrumb pageTitle="Customers" />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <SegTabs className="flex-wrap self-start overflow-visible" value={tab} onChange={v => { setTab(v); setPage(1); }} items={TABS} />
+        {/* the same tabs as the Dashboard (General · Brands · Stores…) */}
+        <TabNavigation className="self-start">{TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => { setTab(k as any); setPage(1); }}>{l}</button></TabNavigationLink>)}</TabNavigation>
         <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
             <div className="w-44"><DateInput placeholder="Updated after" value={F.updated || ""} onChange={v => { setF(f => { const n = { ...f }; if (v) n.updated = v; else delete n.updated; return n; }); setPage(1); }} /></div>
             <Button variant={nF ? "secondary" : "outline"} className="h-[30px] py-1" onClick={() => setFOpen(true)}><FilterIcon className="size-4" />Filters{nF ? <Badge variant="solid" color="primary" className="ms-1">{nF}</Badge> : null}</Button>

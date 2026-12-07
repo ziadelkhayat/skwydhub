@@ -260,6 +260,8 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   // Save in Customer Details stays greyed until every required field is filled (and the delivery address for a delivery)
   // Send Order stays grey until everything it needs is in: the customer's phone and name, the source, the brand and store, the delivery address
   const sendReady = phoneOk(phone) && !!name.trim() && !!source && (!D.brands.length || !!brand) && !!branch && (type !== "delivery" || !delMiss.length);
+  // Discount shows only when it can be used: items in the cart (or one already on) and a discount set for this store and order type
+  const ccCanDisc = (cart.length > 0 || disc > 0) && ((((s.settings.find(x => x.id === "discounts") || {}) as any).list || []) as any[]).some(d => !d.deleted && (!(d.branchIds || []).length || d.branchIds.includes(branch)) && (!(d.orderTypes || []).length || d.orderTypes.includes(type)));
   const custOk = locked || (phoneOk(phone) && !!name.trim() && !!source && (type !== "delivery" || !delMiss.length));
   const typeLocked = ro || (!!o && !["callcenter", "pos"].includes(o.channel));
   const stLabel = o ? (({ review: "Waiting for call center", draft: "Draft", pending: "Sent to store", active: "Preparing", closed: "Done", declined: "Declined", void: "Void", returned: "Returned", merged: "Merged" } as any)[o.status] || o.status) : "";
@@ -364,7 +366,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
           {/* the top buttons: square, 8 across, as on the POS */}
           {/* as on the POS (same colour and order): Void when accepted / Cancel when sent, then Discount, Charges, Notes, Tags; a done order (or one waiting for the store): Tags only */}
           <div className="grid grid-cols-8 gap-2.5">{(ro ? [["tags", "Tags", "tag", !!tags?.length]] as [typeof dlg, string, string, boolean][] : [...(o?.status === "active" ? [["void", "Void", "void", false]] : o?.status === "pending" ? [["cancel", "Cancel", "void", false]] : []),
-              ["disc", "Discount", "pct", disc > 0], ["chg", "Charges", "dollar", !!chg?.size], ["notes", "Notes", "note", !!(notes || rnotes)], ["tags", "Tags", "tag", !!tags?.length]] as [typeof dlg, string, string, boolean][]).map(([k, t, ic, on]) =>
+              ...(ccCanDisc ? [["disc", "Discount", "pct", disc > 0]] : []), ["chg", "Charges", "dollar", !!chg?.size], ["notes", "Notes", "note", !!(notes || rnotes)], ["tags", "Tags", "tag", !!tags?.length]] as [typeof dlg, string, string, boolean][]).map(([k, t, ic, on]) =>
             <button key={k} type="button" disabled={busy} onClick={() => { if (k === "disc" && !cart.length && !disc) { setErr("Add items to the cart first."); return; } setDlg(k); }} className={cn("relative flex aspect-square w-full flex-col items-center justify-center gap-1.5 rounded-[16px] text-[15px] font-medium text-white", "bg-blue-600 shadow-[0_2px_4px_rgb(80_32_222/0.25),0_8px_18px_rgb(80_32_222/0.18)] hover:bg-blue-700", on && "ring-[3px] ring-blue-300")}>
               <PIcon name={ic} className="size-7" />{t}</button>)}
             {/* the brand and the store, chosen here (top right, stacked in the last two columns) */}
@@ -441,8 +443,9 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                     <button type="button" onClick={() => { setAddrIx(null); setAddr(addrSplit("")); setAddrOpen(false); }} className="flex h-12 w-full items-center gap-2 rounded-xl px-3 text-[16px] font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-500"><PIcon name="plus" className="size-5" />New address</button>
                   </PopoverContent>
                 </Popover>}
-                <div className="grid grid-cols-2 gap-2.5">{([["label", "Address type (Home, Work…)"], ["street", "Area / street *"], ["building", "Building name / no. *"], ["floor", "Floor / Apartment no. *"], ["door", "Door details / Name on intercom"], ["extra", "Instructions"]] as const).map(([k, ph]) =>
-                  <Input key={k} className="h-10" disabled={ro || (locked && !!o?.address)} placeholder={ph} value={addr[k]} onChange={e => { setAddr({ ...addr, [k]: e.target.value }); setAddrIx(null); }} />)}</div>
+                {/* the address lines: labels inside the boxes, required ones with a red star (and a red border while empty) */}
+                <div className="grid grid-cols-2 gap-2.5">{([["label", "Address type", 0], ["street", "Area / street", 1], ["building", "Building name / no.", 1], ["floor", "Floor / Apartment", 1], ["door", "Door / name on intercom", 0], ["extra", "Instructions", 0]] as const).map(([k, l, rq]) =>
+                  <F key={k} l={l} req={!!rq}><Input className="h-9" disabled={ro || (locked && !!o?.address)} value={addr[k]} onChange={e => { setAddr({ ...addr, [k]: e.target.value }); setAddrIx(null); }} /></F>)}</div>
                 {D.zc && <p className="text-xs text-gray-500">Delivery charge: {D.zc.name} ({money(+D.zc.value || 0)})</p>}
               </Card>}
         </div></Panel>}
