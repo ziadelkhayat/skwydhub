@@ -43,12 +43,12 @@ export const Full = ({ children }: { children: ReactNode }) => <div className="f
 export type FnItem = { icon: string; label: string; onClick: () => void; bad?: boolean };
 export function FnPage({ title, who, groups, onClose, area }: { title: string; who: [string, string][]; groups: { title: string; items: FnItem[] }[]; onClose: () => void; area: { cartW: string } }) {
   // opens in the menu's place like Discount: the cart stays on the left
-  return <Panel area={area} title={title} action={<div className="flex shrink-0 gap-6 text-right">{who.map(([a, b], i) => <div key={i}><p className="text-[15px] font-semibold text-gray-900 dark:text-gray-50">{a}</p><p className="text-[13px] text-gray-500">{b}</p></div>)}</div>} onClose={onClose} className="space-y-6">{groups.map((g, i) => <section key={i}>
-      {g.title ? <h2 className="mb-3 ps-1 text-sm font-semibold uppercase tracking-wide text-gray-500">{g.title}</h2> : null}
+  return <Panel area={area} title={title} action={<div className="flex shrink-0 gap-6 text-right">{who.map(([a, b], i) => <div key={i}><p className="text-[15px] font-semibold text-gray-900 dark:text-gray-50">{a}</p><p className="text-[13px] text-gray-500">{b}</p></div>)}</div>} onClose={onClose} className="space-y-4">{groups.map((g, i) => <section key={i}>
+      {g.title ? <h2 className="mb-2 ps-1 text-sm font-semibold uppercase tracking-wide text-gray-500">{g.title}</h2> : null}
       <div className="grid grid-cols-3 gap-3">{g.items.map(it => <button key={it.label} type="button" onClick={it.onClick}
-        className={it.bad ? "flex h-[120px] flex-col items-center justify-center gap-3 rounded-[18px] bg-red-50 text-[17px] font-medium ring-[1.5px] ring-inset ring-red-100 active:bg-red-100 dark:bg-red-500/10 dark:ring-red-500/20"   /* the light violet of the other tiles (Sign Out in light red) */
-          : "flex h-[120px] flex-col items-center justify-center gap-3 rounded-[18px] bg-blue-50 text-[17px] font-medium text-gray-900 ring-[1.5px] ring-inset ring-blue-100 active:bg-blue-100 dark:bg-blue-500/10 dark:text-gray-50 dark:ring-blue-500/20"}>
-        <span className={it.bad ? "flex size-14 items-center justify-center rounded-2xl bg-white text-red-600 dark:bg-red-500/15" : "flex size-14 items-center justify-center rounded-2xl bg-white text-blue-700 dark:bg-blue-500/15 dark:text-blue-400"}><Icon name={it.icon} className="size-7" /></span>
+        className={it.bad ? "flex h-[84px] items-center gap-4 rounded-[18px] px-4 text-left bg-red-50 text-[17px] font-medium ring-[1.5px] ring-inset ring-red-100 active:bg-red-100 dark:bg-red-500/10 dark:ring-red-500/20"   /* the light violet of the other tiles (Sign Out in light red) */
+          : "flex h-[84px] items-center gap-4 rounded-[18px] px-4 text-left bg-blue-50 text-[17px] font-medium text-gray-900 ring-[1.5px] ring-inset ring-blue-100 active:bg-blue-100 dark:bg-blue-500/10 dark:text-gray-50 dark:ring-blue-500/20"}>
+        <span className={it.bad ? "flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white text-red-600 dark:bg-red-500/15" : "flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white text-blue-700 dark:bg-blue-500/15 dark:text-blue-400"}><Icon name={it.icon} className="size-7" /></span>
         <span className={it.bad ? "text-red-600 dark:text-red-500" : ""}>{it.label}</span></button>)}</div></section>)}</Panel>;
 }
 
