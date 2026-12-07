@@ -84,19 +84,21 @@ export const Label = ({ children }: { children: ReactNode }) => <p className="mb
 export const touchUI = () => typeof document !== "undefined" && document.documentElement.classList.contains("pos");
 
 /** an on-screen keyboard for notes (the tablet's own keyboard stays closed): letters, numbers, Shift, space, delete */
-export function Keyboard({ onKey }: { onKey: (k: string) => void }) {
-  const [up, setUp] = useState(false);
+// value: the text being typed: capitals like a phone, a capital at the start, after ". ", "! ", "? " and after a new line
+export function Keyboard({ onKey, value }: { onKey: (k: string) => void; value?: string }) {
+  const [up0, setUp] = useState(false), [off, setOff] = useState(false);
+  const auto = value !== undefined && (!value.trim() || /[.!?]\s+$|\n\s*$/.test(value)), up = up0 || (auto && !off);
   if (!touchUI()) return null;   // the Call Center types on the computer's keyboard
   const rows = ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"];
   const K = ({ k, label, wide, dark }: { k: string; label?: ReactNode; wide?: string; dark?: boolean }) =>
-    <button type="button" onPointerDown={e => e.preventDefault()} onClick={() => { onKey(k); if (up && k.length === 1) setUp(false); }} aria-label={k === "\b" ? "Delete" : k === " " ? "Space" : k === "\n" ? "New line" : k}
+    <button type="button" onPointerDown={e => e.preventDefault()} onClick={() => { onKey(k); if (k.length === 1) { setUp(false); setOff(false); } }} aria-label={k === "\b" ? "Delete" : k === " " ? "Space" : k === "\n" ? "New line" : k}
       className={cx("flex h-14 items-center justify-center rounded-xl text-[20px] font-medium", wide || "flex-1", k === "\n" ? "bg-blue-600 text-white active:bg-blue-700" : dark ? "bg-gray-200 text-gray-800 active:bg-gray-300 dark:bg-[#2a2e37] dark:text-gray-200 dark:shadow-[0_1px_0_rgb(0_0_0/0.4)] dark:active:bg-[#23262e]" : "bg-white text-gray-900 shadow-[0_1px_0_rgb(16_24_40/0.15)] active:bg-blue-50 dark:bg-[#3a3f4b] dark:text-white dark:shadow-[0_1px_0_rgb(0_0_0/0.4)] dark:active:bg-[#474d5b]")}>{label ?? k}</button>;
   // drawn over the screen from the bottom, full width, like a tablet keyboard: the page and its tiles don't move
   return createPortal(
     <div className="pos-kb fixed inset-x-0 bottom-0 z-[70] border-t border-gray-200 bg-gray-100 px-3 pb-3 pt-2.5 shadow-[0_-8px_24px_rgb(16_24_40/0.12)] dark:border-black dark:bg-[#1c1f26]" onPointerDown={e => e.preventDefault()}>
     <div className="mx-auto max-w-[1200px] space-y-2">
       {rows.map((r, i) => <div key={r} className={cx("flex gap-2", i === 2 && "px-6")}>
-        {i === 3 ? <button type="button" onClick={() => setUp(v => !v)} aria-pressed={up} aria-label="Shift" className={cx("flex h-14 w-20 items-center justify-center rounded-xl text-[20px]", up ? "bg-blue-600 text-white" : "bg-gray-200 text-gray-800 dark:bg-[#2a2e37] dark:text-gray-200")}>⇧</button> : null}
+        {i === 3 ? <button type="button" onClick={() => { if (up) { setUp(false); setOff(true); } else { setUp(true); setOff(false); } }} aria-pressed={up} aria-label="Shift" className={cx("flex h-14 w-20 items-center justify-center rounded-xl text-[20px]", up ? "bg-blue-600 text-white" : "bg-gray-200 text-gray-800 dark:bg-[#2a2e37] dark:text-gray-200")}>⇧</button> : null}
         {r.split("").map(c => { const ch = up ? c.toUpperCase() : c; return <K key={c} k={ch} />; })}
         {i === 3 ? <K k={"\b"} label={<Icon name="del" className="size-6" />} wide="w-20" dark /> : null}</div>)}
       <div className="flex gap-2"><K k="," dark wide="w-20" /><K k="-" dark wide="w-20" /><K k=" " label="space" /><K k="." dark wide="w-20" /><K k={"\n"} label="return" dark wide="w-28" /></div>
