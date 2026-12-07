@@ -5,20 +5,21 @@ import { ModPicker, VariantPicker } from "@/pos/ui/Pickers";
 import { AreaCtx } from "@/pos/ui/Touch";
 import type { PickIn, PickOut } from "./ModPick";
 
-// the call center's cart column (CallCenterOrder CC_AREA)
-const AREA = { cartW: "33%" };
+// the call center's cart column and menu place (CallCenterOrder uses this same object as CC_AREA; top and bottom are measured there)
+export const AREA = { cartW: "33%", top: 0, bottom: 0 };
 // open a window outside the page's tree and wait for its answer
 function host<T>(render: (done: (v: T | null) => void) => React.ReactNode) {
   return new Promise<T | null>(resolve => { const el = document.createElement("div"); document.body.appendChild(el); const root = createRoot(el);
     const done = (v: T | null) => { resolve(v); setTimeout(() => { root.unmount(); el.remove(); }, 0); }; root.render(<AreaCtx.Provider value={AREA}>{render(done)}</AreaCtx.Provider>); });
 }
 
-export function pickModsPos(o: PickIn): Promise<(PickOut & { qty?: number }) | null> {
+export function pickModsPos(o: PickIn): Promise<(PickOut & { qty?: number; remove?: boolean }) | null> {
   const opts = (o.options || []).map(x => ({ ...x, oos: !!x.oos }));
   const links = (o.links || []).filter(l => opts.some(x => x.modifierId === l.modifierId));
   if (!links.length && !o.askNote && !o.edit) return Promise.resolve({ options: [], unitPrice: +o.basePrice || 0, mods: "" });
-  return host<PickOut & { qty?: number }>(done => <ModPicker name={o.name} basePrice={+o.basePrice || 0} data={{ links, groups: o.groups || {}, options: opts }} money={o.money} area={AREA}
+  return host<PickOut & { qty?: number; remove?: boolean }>(done => <ModPicker name={o.name} basePrice={+o.basePrice || 0} data={{ links, groups: o.groups || {}, options: opts }} money={o.money} area={AREA}
     edit={o.edit ? { options: o.edit.initial, note: o.edit.note, qty: o.edit.qty } : undefined}
+    onRemove={o.edit ? () => done({ options: [], unitPrice: 0, mods: "", remove: true }) : undefined}   /* editing a cart line: Remove item */
     onDone={r => done(r && { options: r.options, unitPrice: r.unitPrice, mods: r.mods, note: r.note, qty: r.qty,
       // editing a line keeps its discount (changed from the line's own window)
       ...(o.edit ? { disc: o.edit.disc ? { kind: o.edit.disc.kind, v: +o.edit.disc.v || 0 } : { kind: "pct" as const, v: 0 } } : {}) })} />);
