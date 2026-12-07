@@ -132,21 +132,18 @@ export function TillDialog({ x, onDone }: { x: Ctx; onDone: (msg?: string) => vo
   return (
     <Sheet title={sh ? "Close Till" : "Open Till"} width={touchUI() ? 720 : 354} onClose={() => onDone()} footer={<><Button variant="secondary" onClick={() => onDone()}>Cancel</Button><Button onClick={sh ? close : open}>{sh ? "Close Till" : "Open Till"}</Button></>}>
       {/* one centred column: (the shift's figures,) the amount, the keypad */}
-      {/* the tablet: the figures and the amount on the left, the keypad fixed on the right, all in view; the computer: one column, typed */}
-      <div className={touchUI() ? "grid grid-cols-[minmax(0,1fr)_min(300px,38dvh)] items-start gap-6" : "mx-auto w-full max-w-[354px] space-y-3"}>
-        <div className="space-y-3">
-          {sh ? <>
-            <p className="text-sm text-gray-500">Opened by {sh.cashier || "—"} at {new Date(sh.openedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</p>
+      {/* the tablet: the amount with its keypad right under it (one column); closing: the shift's figures on the left. The computer: one column, typed */}
+      {(() => { const amt = <div className="flex h-20 items-center justify-center rounded-2xl border-2 border-blue-500 text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v === "" ? (sh ? cur(expectedCash(x, sh)) : cur(0)) : cur(+v)}</div>;
+        const label = <p className={cx("text-[15px] text-gray-500", !touchUI() && "text-center")}>{sh ? "Count the cash in the drawer" : "Enter the till amount"}</p>;
+        if (!touchUI()) return <div className="mx-auto w-full max-w-[354px] space-y-3">{sh ? <div className="space-y-3"><p className="text-sm text-gray-500">Opened by {sh.cashier || "—"} at {new Date(sh.openedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</p>
             <div className="grid grid-cols-2 gap-2">
               {[["Orders", String(sales.filter(o => o.status === "closed").length)], ["Net sales", cur(sales.reduce((a, o) => a + (+o.total || 0) - (+o.tax || 0), 0))], ["Opening cash", cur(+sh.openingCash || 0)], ["Expected cash", cur(expectedCash(x, sh))]].map(([l, r]) => <Stat key={l} l={l} v={r} />)}
-            </div>
-            <p className="pt-2 text-sm text-gray-500">Count the cash in the drawer</p>
-          </> : <p className={cx("text-[15px] text-gray-500", !touchUI() && "text-center")}>Enter the till amount</p>}
-          {(() => { const amt = <div className="flex h-20 items-center justify-center rounded-2xl border-2 border-blue-500 text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v === "" ? (sh ? cur(expectedCash(x, sh)) : cur(0)) : cur(+v)}</div>;
-            return touchUI() ? amt : <PadBubble onKey={pad(setV)} dot>{amt}</PadBubble>; })()}
-        </div>
-        {touchUI() ? <NumPad onKey={pad(setV)} dot /> : null}
-      </div>
+            </div></div> : null}{label}<PadBubble onKey={pad(setV)} dot>{amt}</PadBubble></div>;
+        const col = <div className="mx-auto w-[min(300px,38dvh)] space-y-3">{/* closing: the amount and keypad on the left, the shift's figures on the right */}{label}{amt}<NumPad onKey={pad(setV)} dot /></div>;
+        return sh ? <div className="grid grid-cols-[min(300px,38dvh)_minmax(0,1fr)] items-start gap-6">{col}<div className="space-y-3"><p className="text-sm text-gray-500">Opened by {sh.cashier || "—"} at {new Date(sh.openedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</p>
+            <div className="grid grid-cols-2 gap-2">
+              {[["Orders", String(sales.filter(o => o.status === "closed").length)], ["Net sales", cur(sales.reduce((a, o) => a + (+o.total || 0) - (+o.tax || 0), 0))], ["Opening cash", cur(+sh.openingCash || 0)], ["Expected cash", cur(expectedCash(x, sh))]].map(([l, r]) => <Stat key={l} l={l} v={r} />)}
+            </div></div></div> : col; })()}
     </Sheet>);
 }
 
