@@ -344,7 +344,10 @@ export function Register() {
       : [...(noTable ? [] : ["Print", "Kitchen"]), "Hold", ...(heldN ? ["Retrieve"] : []), "Discount", "Charges", "Notes", "Tags"])
     : ["active", "pending"].includes(st) ? ["Print", ...(unsent ? ["Kitchen"] : []), "Void", "Discount", "Charges", "Notes", "Tags"]
     : st === "closed" ? ["Print", ...(fullyBack(live_eo) ? [] : ["Return"]), "Tags"] : ["Print", "Tags"];
-  const acts = acts0.filter(a => a !== "Discount" || canDisc);
+  // every top button always shows, in the same place; the ones that can't be used now are greyed out. Void and Return share a place (Return on a done order)
+  const vr = st === "closed" ? "Return" : "Void";
+  const acts = ["Print", "Kitchen", "Hold", "Retrieve", vr, "Discount", "Charges", "Notes", "Tags"];
+  const actOn = (a: string) => acts0.includes(a) && (a !== "Discount" || canDisc);
   const pdN = pendingCount(S, device!.branchId);
   const sym = String(S.settings.find(z => z.id === "company")?.currencySymbol || "$");
   const c = live_eo ? { name: live_eo.customerName, phone: live_eo.phone, addr: live_eo.address } : { name: cust.name, phone: cust.phone, addr: otype === "delivery" ? addrJoin(cust.addr) : "" };
@@ -477,8 +480,8 @@ export function Register() {
       {/* ---------- menu ---------- */}
       <main className="flex h-full min-w-0 flex-1 flex-col gap-3 px-4 pt-3">
         {/* the top buttons and, beside them, the category buttons; search opens in their place */}
-        <div className="grid grid-cols-8 gap-2.5">{/* room for 8 square buttons */}
-          {acts.map(a => <Button key={a} className={cx("relative aspect-square w-full flex-col gap-1.5 rounded-[16px] p-0 text-[15px] portal:shadow-[0_2px_4px_rgb(80_32_222/0.25),0_8px_18px_rgb(80_32_222/0.18)]", pop === a && "ring-[3px] ring-blue-300")} onClick={() => action(a)}>
+        <div className="grid grid-cols-9 gap-2.5">{/* the 9 top buttons, always all of them */}
+          {acts.map(a => <Button key={a} className={cx("relative aspect-square w-full flex-col gap-1.5 rounded-[16px] p-0 text-[15px] portal:shadow-[0_2px_4px_rgb(80_32_222/0.25),0_8px_18px_rgb(80_32_222/0.18)]", pop === a && "ring-[3px] ring-blue-300")} disabled={!actOn(a)} onClick={() => action(a)}>
             <Icon name={BTN[a]} className="size-7" />{a}
             {a === "Retrieve" && heldN ? <span className="absolute -right-1.5 -top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-xs font-bold dark:border-gray-900">{heldN}</span> : null}</Button>)}
         </div>
@@ -499,7 +502,7 @@ export function Register() {
           </div>
         </div>
         <nav className="mb-4 box-border flex h-[60px] shrink-0 gap-1.5 rounded-2xl border border-gray-200 bg-white p-1 portal:border-transparent portal:shadow-[0_1px_2px_rgb(16_24_40/0.06),0_6px_16px_rgb(16_24_40/0.08)] dark:border-gray-800 dark:bg-gray-950">
-          <NavB icon="mascot" label="Home" onClick={fnPage} />
+          <NavB icon="home" label="Home" onClick={fnPage} />
           <NavB icon="list" label="Orders" onClick={() => setDlg(<OrdersList x={x} area={area} onOpen={o => openOrder(o, true)} onClose={() => setDlg(null)} />)} />
           <NavB icon="table" label="Tables" onClick={tablesPage} />
           <NavB icon="pd" label="Pickup & Delivery" onClick={pdBoard} n={pdN} />

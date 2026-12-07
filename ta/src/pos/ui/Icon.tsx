@@ -2,7 +2,7 @@
 import {
   ArrowLeft, Bell, Bin, Calendar, Check, Clock, Coins, Computer, CreditCard, Erase, GraphUp, HalfMoon, Headset, LogOut, Minus, MoreHoriz,
   NavArrowDown, Notes, Page, PathArrow, PauseWindow, PercentageCircle, Phone, Plus, Printer, Prohibition, Refresh, Safe, Search, Shop, ShoppingBag,
-  Sofa, SoundHigh, SoundOff, SunLight, Undo, User, ViewGrid, Xmark, Label, Gift, Car, Cutlery, Delivery,
+  Sofa, SoundHigh, SoundOff, SunLight, Undo, User, ViewGrid, Xmark, Label, Gift, Car, Cutlery, Delivery, HomeSimpleDoor,
 } from "iconoir-react";
 import type { ComponentType } from "react";
 
@@ -12,7 +12,7 @@ const ChefHat = ({ className }: { className?: string }) => <svg viewBox="0 0 24 
 // The POS icons, by the names the native POS used, from Iconoir (option F)
 const I: Record<string, ComponentType<{ className?: string }>> = {
   search: Search, table: Sofa, user: User, tag: Label, note: Notes, void: Prohibition, print: Printer, grid: ViewGrid, list: Page,
-  scooter: Delivery, pd: PathArrow, till: Safe, clock: Clock, more: MoreHoriz, back: ArrowLeft, x: Xmark, minus: Minus, plus: Plus, trash: Bin,
+  scooter: Delivery, pd: PathArrow, home: HomeSimpleDoor, till: Safe, clock: Clock, more: MoreHoriz, back: ArrowLeft, x: Xmark, minus: Minus, plus: Plus, trash: Bin,
   del: Erase, dayend: HalfMoon, chart: GraphUp, device: Computer, sound: SoundHigh, mute: SoundOff, sync: Refresh, logout: LogOut,
   phone: Phone, store: Shop, bag: ShoppingBag, headset: Headset, ret: Undo, cal: Calendar, check: Check, bell: Bell,
   chef: ChefHat, gift: Gift, pause: PauseWindow, pct: PercentageCircle, dollar: Coins, bowl: Cutlery, card: CreditCard, down: NavArrowDown, sun: SunLight, driver: Car,

@@ -14,7 +14,7 @@ export const AreaCtx = createContext<{ cartW: string } | null>(null);
 // a page opened from Functions: its ✕ becomes Back, to Functions
 export const FnBack = createContext<(() => void) | null>(null);
 // every page title carries an icon: given, or picked from the title's first word(s)
-const T_ICON: [RegExp, string][] = [[/^Orders on hold|^Hold|^Retrieve/, "pause"], [/^Orders/, "list"], [/^Tables?|^Change table|^Move|^Merge/, "table"], [/^Pickup & Delivery/, "pd"], [/^Driver/, "driver"], [/^Functions|^Home/, "mascot"], [/^Customer/, "user"],
+const T_ICON: [RegExp, string][] = [[/^Orders on hold|^Hold|^Retrieve/, "pause"], [/^Orders/, "list"], [/^Tables?|^Change table|^Move|^Merge/, "table"], [/^Pickup & Delivery/, "pd"], [/^Driver/, "driver"], [/^Functions|^Home/, "home"], [/^Customer/, "user"],
   [/^Charges/, "dollar"], [/^Notes/, "note"], [/^Tags/, "tag"], [/^Reports/, "chart"], [/^(Open|Close) Till/, "till"], [/^End (of )?day/i, "dayend"], [/^(Add |Edit )?Devices?|^Printers?/, "device"], [/^Sound/, "sound"], [/^Guests/, "user"],
   [/^Discount/, "pct"], [/^Void|^Return|^Approve/, "void"], [/^Split|^Payment|^Sale complete|^Price/, "card"], [/^Receipt/, "print"]];
 export const titleIcon = (title: ReactNode, icon?: string) => icon || (typeof title === "string" ? T_ICON.find(([r]) => r.test(title))?.[1] : undefined);
