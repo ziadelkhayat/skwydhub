@@ -20,7 +20,7 @@ import { SkwydMark } from "@/components/shared/skwyd-logo";
 import { DriverPick, DriversDialog } from "./Drivers";
 import { Icon } from "./Icon";
 import { PrintersDialog, ReportsDialog, VoidReturnDialog } from "./Manage";
-import { notify } from "./notify";
+import { notify, saleTick } from "./notify";
 import { ChangeShown, EndDayDialog, endDayBlock, PayDialog, SplitDialog, TillDialog, type Paid } from "./Pay";
 import { LineExtras, ModPicker, NumberAsk, Sheet, VariantPicker, type LineEdit, type Picked } from "./Pickers";
 import { ChargesPop, DiscountPop, HeldPop, NotesPop, orderTags, ReasonAsk, tagDoc, TagsPop, type Held } from "./Pops";
@@ -196,6 +196,7 @@ export function Register() {
         else write("orders", newId("pos") + "_" + (i + 1), { ...base(no), ...po, createdAt: live_eo?.createdAt || now }, "set"); });
       reset();
       const last = paid[paid.length - 1];
+      saleTick();
       if (last.type === "cash") await ask<void>(done => <ChangeShown amount={last.change} title={`Sale complete · ${parts.length} checks`} money={cur} onClose={() => done()} />); else done(`Sale complete · ${money(S, total)} · ${parts.length} checks`);
       if (device!.settings?.lockAfterSale && pinsOn(S)) setCashier(null);
       return;
@@ -209,6 +210,7 @@ export function Register() {
     reset();
     if (p.type === "cash") await ask<void>(done => <ChangeShown amount={p.change} title={"Sale complete · " + money(S, total)} money={cur} second={CUR2(S) ? CUR2(S)!.code + " " + num2(chg2(S, p.change), CUR2(S)!.dec) : ""} onClose={() => done()} />);
     else done("Sale complete · " + money(S, total));
+    saleTick();
     if (device!.settings?.lockAfterSale && pinsOn(S)) setTimeout(() => setCashier(null), p.type === "cash" ? 0 : 1500);   // Device settings: log out after each sale
   };
 
@@ -484,7 +486,7 @@ export function Register() {
                     <Button variant="secondary" className="h-[60px] min-w-0 flex-1 truncate rounded-2xl text-[17px]" onClick={() => setDlg(<DriverPick x={x} o={live_eo} onDone={m => { setDlg(null); if (m) done(m); }} />)}>{live_eo.driverName ? "Driver: " + live_eo.driverName : "Assign Driver"}</Button>
                     <Button className="h-[60px] flex-1 rounded-2xl text-[17px]" onClick={() => { const now = new Date().toISOString(); write("orders", live_eo.id, { dispatchedAt: now, updatedAt: now }); done("Order dispatched" + (live_eo.driverName ? " with " + live_eo.driverName : "")); }}>Dispatch</Button></> : null)
                   : !noTable ? <Button variant="secondary" className="h-[60px] flex-1 rounded-2xl text-[17px]" disabled={!cart.length} onClick={() => saveOrder()}>Save</Button> : null}
-                {payOk ? <Button className="h-[60px] flex-[2] justify-between rounded-2xl px-6 text-lg shadow-[0_6px_18px_rgb(80_32_222/0.35)]" disabled={!cart.length} onClick={pay}><span>TOTAL</span><span className="tabular-nums">{money(S, t.total)}</span></Button> : null}
+                {payOk ? <Button className="h-[60px] flex-[2] justify-between rounded-2xl px-6 text-lg shadow-[0_6px_18px_rgb(80_32_222/0.35)]" disabled={!cart.length} onClick={pay}><span>TOTAL</span><span key={t.total} className="pos-pulse tabular-nums">{money(S, t.total)}</span></Button> : null}
               </>; })()}
           </>}
         </div>
@@ -518,7 +520,7 @@ export function Register() {
           <NavB pre={closePop} icon="home" label="Home" onClick={fnPage} />
           <NavB pre={closePop} icon="list" label="Orders" onClick={() => setDlg(<OrdersList x={x} area={area} onOpen={o => openOrder(o, true)} onClose={() => setDlg(null)} />)} />
           <NavB pre={closePop} icon="table" label="Tables" onClick={tablesPage} />
-          <NavB pre={closePop} icon="pd" label="Pickup & Delivery" onClick={pdBoard} n={pdN} />
+          <NavB pre={closePop} icon="pd" label="Pickup & Delivery" onClick={pdBoard} n={pdN} glow={!!pdN} />
           <NavB pre={closePop} icon="plus" label="New" onClick={() => { setDlg(null); setFromFn(false); setKb(false); setCat(""); reset(); }} />{/* New: every page closes, back to the menu */}
         </nav>
       </main>
@@ -542,8 +544,8 @@ export function Register() {
 
 const Sum = ({ l, r }: { l: string; r: string }) => <div className="flex justify-between"><span>{l}</span><span className="tabular-nums">{r}</span></div>;
 // a button of the bottom bar: the icon over its label, 68px high
-const NavB = ({ icon, label, onClick, n, pre }: { icon: string; label: string; onClick: () => void; n?: number; pre?: () => void }) => (
-  <button type="button" onClick={() => { pre?.(); onClick(); }} className="relative flex h-full flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-xl px-2 text-[14px] font-medium uppercase tracking-wide text-gray-700 active:bg-blue-50 dark:text-gray-300 dark:active:bg-blue-500/10">
+const NavB = ({ icon, label, onClick, n, pre, glow }: { icon: string; label: string; onClick: () => void; n?: number; pre?: () => void; glow?: boolean }) => (
+  <button type="button" data-glow={glow || undefined} onClick={() => { pre?.(); onClick(); }} className="relative flex h-full flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-xl px-2 text-[14px] font-medium uppercase tracking-wide text-gray-700 active:bg-blue-50 dark:text-gray-300 dark:active:bg-blue-500/10">
     {icon === "mascot" ? <span className="shrink-0 [--sk-ink:var(--color-blue-600)] dark:[--sk-ink:var(--color-blue-500)]"><SkwydMark markClass="h-7 w-[22px]" sw={7.2} /></span> : <Icon name={icon} className="size-6 shrink-0 text-blue-600 dark:text-blue-500" />}{label}
     {n ? <span className="absolute right-3 top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-xs font-bold text-white dark:border-gray-950">{n}</span> : null}</button>);
 
@@ -569,9 +571,11 @@ const SW = 88, FAR = 170;   // a short swipe shows Delete; a long swipe removes 
 const Tag = ({ t }: { t: string[] | null }) => t ? <span className={cx("ms-2 rounded-md px-1.5 py-0.5 text-[11px] font-semibold no-underline", t[1], t[1].includes("red") ? "bg-red-50 dark:bg-red-500/10" : "bg-emerald-50 dark:bg-emerald-500/10")}>{t[0]}</span> : null;
 function SwipeRow({ enabled, onDelete, onTap, className, children }: { enabled: boolean; onDelete: () => void; onTap: () => void; className?: string; children: ReactNode }) {
   const [dx, setDx] = useState(0), st = useRef<{ x: number; y: number; base: number; on: boolean } | null>(null), open = useRef(false), dragged = useRef(false);
+  const [gone, setGone] = useState(false), del0 = onDelete;
+  onDelete = () => { setGone(true); setTimeout(() => { del0(); setGone(false); }, 220); };   // a removed line fades out first
   if (!enabled && dx) { open.current = false; setDx(0); }
   return (
-    <div className="relative overflow-hidden">
+    <div className={cx("pos-row-in relative overflow-hidden transition-[opacity,transform] duration-200", gone && "translate-x-5 opacity-0")}>{/* a new line flashes violet */}
       {dx < 0 ? <button type="button" onClick={() => { open.current = false; setDx(0); onDelete(); }} className="absolute inset-y-0 right-0 flex items-center justify-center gap-1.5 bg-red-600 text-[16px] font-semibold text-white" style={{ width: Math.max(SW, -dx) }}><Icon name="trash" className="size-5" />{-dx >= FAR ? "Remove" : "Delete"}</button> : null}
       <div className={cx(className, "cursor-pointer")} onClick={onTap} style={{ transform: `translateX(${dx}px)`, touchAction: "pan-y" }}
         onPointerDown={e => { if (enabled) st.current = { x: e.clientX, y: e.clientY, base: open.current ? -SW : 0, on: false }; }}

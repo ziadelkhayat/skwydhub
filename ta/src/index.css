@@ -275,3 +275,18 @@ html.dark { color-scheme: dark; }
 .pos-nudge { animation: pos-nudge 0.38s ease-out; }
 .pos li[tremor-id="tremor-raw"][data-state="open"] { animation: pos-toast-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
 .pos li[tremor-id="tremor-raw"][data-state="closed"] { animation: pos-toast-out 0.18s ease-in forwards; }
+/* 1 tap: buttons and tiles shrink a little while pressed */
+.pos button:not(:disabled), .pos [role="button"] { transition: transform 80ms ease-out; }
+.pos button:not(:disabled):active, .pos [role="button"]:active { transform: scale(0.96); }
+/* 2 a new cart line flashes violet; 3 windows fade in; 4 TOTAL pulses when it changes; 5 Pickup & Delivery pulses while orders wait; 6 the sale-done tick */
+@keyframes pos-row-in { from { background: var(--color-blue-100); } to { background: transparent; } }
+.pos-row-in { animation: pos-row-in 0.7s ease-out; }
+@keyframes pos-win-in { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+.pos-win-in { animation: pos-win-in 0.18s ease-out; }
+@keyframes pos-pulse { 0% { transform: scale(1); } 40% { transform: scale(1.1); } 100% { transform: scale(1); } }
+.pos-pulse { display: inline-block; animation: pos-pulse 0.3s ease-out; }
+@keyframes pos-glow { 0%, 100% { box-shadow: 0 0 0 0 rgb(127 119 221 / 0.6); } 50% { box-shadow: 0 0 0 8px rgb(127 119 221 / 0); } }
+.pos [data-glow] { animation: pos-glow 1.4s ease-in-out infinite; border-radius: 14px; }
+@keyframes pos-tick { 0% { transform: scale(0.4); opacity: 0; } 60% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+.pos-tick { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.pos-tick > span { display: flex; width: 104px; height: 104px; align-items: center; justify-content: center; border-radius: 9999px; background: #1d9e75; animation: pos-tick 0.35s ease-out; box-shadow: 0 12px 32px rgb(16 24 40 / 0.25); }
