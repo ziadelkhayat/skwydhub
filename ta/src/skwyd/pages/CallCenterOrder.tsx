@@ -498,7 +498,7 @@ function LineDlg({ it, onClose, onSave, onRemove }: { it: any; onClose: () => vo
   const [note, setNote] = useState(it.note || ""), [q, setQ] = useState(+it.qty || 1), line = (+it.price || 0) * q;
   const same = q === (+it.qty || 1) && note.trim() === (it.note || "").trim();
   return <Panel area={CC_AREA} cartOpen icon="bowl" title={it.name} onClose={onClose}
-    action={<><Main variant="secondary" className="text-red-600 dark:text-red-500" onClick={onRemove}>Remove item</Main>
+    action={<><Main variant="secondary" className="!text-red-600 dark:!text-red-500" onClick={onRemove}>Remove item</Main>
       <Main disabled={same} onClick={() => { const x: any = { ...it, qty: q, note: note.trim() }; if (!x.note) delete x.note; onSave(x); }}>Save · {money(line)}</Main></>}>
     <div className="flex items-center gap-3">
       <Input value={note} onChange={e => setNote(e.target.value)} placeholder="Note for this item" aria-label="Item note" className="!h-14 min-w-0 flex-1 !rounded-[14px] px-4 !text-[18px]" autoFocus />
