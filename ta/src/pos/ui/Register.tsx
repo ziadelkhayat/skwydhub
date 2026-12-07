@@ -357,7 +357,7 @@ export function Register() {
   // every top button always shows, in the same place; the ones that can't be used now are greyed out. Void and Return share a place (Return on a done order)
   const vr = st === "closed" ? "Return" : "Void";
   const acts = ["Print", "Kitchen", "Hold", "Retrieve", vr, "Discount", "Charges", "Notes", "Tags"];
-  const actOn = (a: string) => acts0.includes(a) && (a !== "Discount" || canDisc) && (a !== "Charges" || cart.length > 0);   // charges need items in the cart
+  const actOn = (a: string) => acts0.includes(a) && (a !== "Discount" || canDisc) && (a !== "Charges" || cart.length > 0) && (a !== "Notes" || cart.length > 0);   // charges and notes need items in the cart
   const pdN = pendingCount(S, device!.branchId);
   const sym = String(S.settings.find(z => z.id === "company")?.currencySymbol || "$");
   const c = live_eo ? { name: live_eo.customerName, phone: live_eo.phone, addr: live_eo.address } : { name: cust.name, phone: cust.phone, addr: otype === "delivery" ? addrJoin(cust.addr) : "" };
