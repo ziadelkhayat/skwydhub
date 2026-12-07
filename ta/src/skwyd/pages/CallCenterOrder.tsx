@@ -321,12 +321,11 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                 {i.note ? <span className="block truncate text-[13px] italic text-gray-500">{i.note}</span> : null}</span>
               <span className="w-20 shrink-0 text-right text-[16px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(lineNet(i))}</span>
             </div>)}</> : !cart.length ? null : cart.map((i, ix) => (
-            <div key={ix} className="pos-row-in flex min-h-[64px] items-center gap-3 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900">
+            <div key={ix} className="pos-row-in flex min-h-[64px] flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900">
               <button type="button" disabled={ro} onClick={() => dlg === "disc" ? setDiscSel(v => v.includes(ix) ? v.filter(y => y !== ix) : [...v, ix]) : editLine(ix)} className={cn("-my-2.5 -ms-4 flex min-w-0 flex-1 flex-col justify-center self-stretch py-2.5 ps-4 text-start hover:bg-gray-50 dark:hover:bg-white/5", dlg === "disc" && discSel.includes(ix) && "bg-blue-50 ring-2 ring-inset ring-blue-600 dark:bg-blue-500/10")}>
                 <span className="line-clamp-2 text-[16px] font-medium text-gray-900 dark:text-gray-50">{i.name}</span>
                 {(i.options || []).length ? <span className="block truncate text-[13px] text-gray-500">{(i.options as any[]).map((x: any) => x.name).join(", ")}</span> : i.mods && !i.note ? <span className="block truncate text-[13px] text-gray-500">{i.mods}</span> : null}
-                {(i.discs || []).length ? i.discs.map((d: any, k: number) => <span key={k} className="block text-[13px] text-emerald-600">{d.name}{d.pct || d.rate ? ` (${d.pct || d.rate}%)` : ""} −{money(d.pct ? (+i.price || 0) * (+i.qty || 1) * d.pct / 100 : +(d.amt || 0))}</span>) : +i.disc > 0 ? <span className="block text-[13px] text-emerald-600">Discount{i.discPct ? ` (${+i.discPct}%)` : ""} −{money(+i.disc)}</span> : null}
-                {i.note ? <span className="block truncate text-[13px] italic text-gray-500">{i.note}</span> : null}
+                                {i.note ? <span className="block truncate text-[13px] italic text-gray-500">{i.note}</span> : null}
               </button>
               {!ro ? <div className="flex shrink-0 items-center gap-2">{/* spaced like every − n + */}
                 <button type="button" aria-label={+i.qty <= 1 ? "Remove " + i.name : "Less"} onClick={() => setCart(c => +i.qty <= 1 ? c.filter((_, j) => j !== ix) : c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty - 1 }) : x))}
@@ -334,7 +333,13 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                 <span className="min-w-10 text-center text-[22px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{i.qty}</span>
                 <button type="button" aria-label="More" onClick={() => setCart(c => c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty + 1 }) : x))} className={cn(STEP_BTN, "size-12")}>+</button>
               </div> : <span className="text-[15px] font-semibold text-gray-500">{i.qty}</span>}
-              <span className="w-20 shrink-0 text-right text-[16px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(lineNet(i))}</span>
+              <span className="w-20 shrink-0 text-right text-[16px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money((+i.discs?.length || +i.disc > 0) ? (+i.price || 0) * (+i.qty || 1) : lineNet(i))}</span>
+              {/* as on the POS: the item's discounts across the row (name left, amount right), then the item's total */}
+              {(() => { const f = (+i.price || 0) * (+i.qty || 1);
+                const rows: [string, number][] = (i.discs || []).length ? i.discs.map((d: any) => [d.name + (d.pct || d.rate ? ` (${d.pct || d.rate}%)` : ""), d.pct ? f * d.pct / 100 : +(d.amt || 0)]) : +i.disc > 0 ? [["Discount" + (i.discPct ? ` (${+i.discPct}%)` : ""), +i.disc]] : [];
+                if (!rows.length) return null;
+                return <div className="basis-full space-y-0.5 ps-1">{rows.map(([n, a], k) => <div key={k} className="flex justify-between gap-2 text-[13px] text-emerald-600"><span className="truncate">{n}</span><span className="shrink-0 tabular-nums">−{money(a)}</span></div>)}
+                  <div className="flex justify-between gap-2 text-[15px] font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span className="tabular-nums">{money(lineNet(i))}</span></div></div>; })()}
             </div>))}</div>
           <div className="space-y-1 border-t border-gray-200 px-4 pt-3 pb-4 text-[15px] dark:border-gray-800">
             {prevO ? <div className="flex justify-between text-[17px] font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span className="tabular-nums">{money(+prevO.total || 0)}</span></div> : <div className="flex justify-between text-gray-500"><span>Subtotal</span><span>{money(calc.gross)}</span></div>}

@@ -434,10 +434,9 @@ export function Register() {
             const tag = live_eo ? (st === "void" ? ["Void", "text-red-600"] : allBack || st === "returned" || st === "refund" ? ["Returned", "text-red-600"] : sent && ["active", "pending"].includes(st) ? ["Sent", "text-emerald-600"] : null) : null;
             const left = l.qty - (l.saved || 0);
             // an unsent line: − n + beside the price, as in the Call Center (the bin at 1); otherwise "n×" before the name
-            const step = !ro && !sent && !preview && pop !== "Discount" && pop !== "VR" && Number.isInteger(+l.qty), ext = step ? "-me-[17rem]" : "-me-[5.75rem]";
+            const step = !ro && !sent && !preview && pop !== "Discount" && pop !== "VR" && Number.isInteger(+l.qty);
             // swipe an unsent line left to delete it; − stops at 1
-            return <SwipeRow key={i} enabled={!ro && !sent && !preview} onDelete={() => qty(i, -left)} onPlus={() => qty(i, 1)}
-              actions={[{ label: "Discount", onClick: () => { setDiscLines([i]); setDlg(null); setPop("Discount"); } }, { label: "Note", onClick: () => editLine(i) }, { label: "Remove", danger: true, onClick: () => qty(i, -left) }]} onTap={() => preview ? undefined : (pop === "Discount" ? pickDiscLine(i) : pop === "VR" ? pickVr(i) : editLine(i))} className={cx("flex min-h-[72px] items-center gap-3 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900", (pop === "Discount" && discLines.includes(i)) || (pop === "VR" && vrSel[i]) ? "bg-blue-100 ring-2 ring-inset ring-blue-600 dark:bg-blue-500/20" : live_eo && !l.saved && !ro ? "bg-blue-50 dark:bg-blue-500/10" : "bg-white dark:bg-gray-950")}>
+            return <SwipeRow key={i} enabled={!ro && !sent && !preview} onDelete={() => qty(i, -left)} onPlus={() => qty(i, 1)} onTap={() => preview ? undefined : (pop === "Discount" ? pickDiscLine(i) : pop === "VR" ? pickVr(i) : editLine(i))} className={cx("flex min-h-[72px] flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900", (pop === "Discount" && discLines.includes(i)) || (pop === "VR" && vrSel[i]) ? "bg-blue-100 ring-2 ring-inset ring-blue-600 dark:bg-blue-500/20" : live_eo && !l.saved && !ro ? "bg-blue-50 dark:bg-blue-500/10" : "bg-white dark:bg-gray-950")}>
               {/* the quantity before the item (3×); tap the item to change it */}
               {step ? null : <span className={cx("min-w-9 text-[17px] font-semibold tabular-nums", gone ? "text-gray-400 line-through" : "text-blue-700 dark:text-blue-400")}>{l.qty}×</span>}
               <button type="button" aria-label={l.name} className="min-w-0 flex-1 text-left">
@@ -446,11 +445,7 @@ export function Register() {
                 {/* the modifiers one under the other, each with its price on the right */}
                 {(l.options || []).length ? optRows(l.options!).map((o, k) => <span key={k} className="flex gap-2 ps-3 text-xs text-gray-500"><span className="flex-1 truncate">{(o.n > 1 ? o.n + "× " : "") + o.name}</span>{o.price ? <span>+{money(S, o.price)}</span> : null}</span>)
                   : l.mods && !l.note ? <span className="block ps-3 text-xs text-gray-500">{l.mods}</span> : null}
-                {/* each of the item's discounts on its own line, its amount under the price on the right; then the item's final total */}{(() => { const f = (+l.price || 0) * (+l.qty || 0);
-                  const rows = l.discs?.length ? l.discs.map(d => [d.name + (d.pct || d.rate ? ` (${d.pct || d.rate}%)` : ""), d.pct ? f * d.pct / 100 : +(d.amt || 0)] as [string, number]) : l.disc ? [["Discount" + (l.discPct ? ` (${l.discPct}%)` : ""), +(l.disc || 0)] as [string, number]] : [];
-                  if (!rows.length || gone) return null;
-                  return <>{rows.map(([n, a], k) => <span key={k} className={cx(ext, "flex justify-between gap-2 text-xs text-emerald-600")}><span className="truncate">{n}</span><span className="shrink-0 tabular-nums">−{money(S, a)}</span></span>)}
-                    <span className={cx(ext, "flex justify-between gap-2 pt-0.5 text-[14px] font-semibold text-gray-900 dark:text-gray-50")}><span>Total</span><span className="tabular-nums">{money(S, lineNet(l))}</span></span></>; })()}
+                
                 {/* the item's note is the last line under the item */}
                 {l.note ? <span className="block text-xs italic text-gray-500">Note: {l.note}</span> : null}
               </button>
@@ -458,7 +453,13 @@ export function Register() {
                 <button type="button" aria-label={l.qty <= 1 ? "Remove " + l.name : "One less"} onClick={() => qty(i, l.qty <= 1 ? -left : -1)} className={cx(STEP_BTN, "size-12", l.qty <= 1 && "!bg-red-50 !text-red-600 !ring-red-200/70 dark:!bg-red-500/10 dark:!ring-red-500/30")}>{l.qty <= 1 ? <Icon name="trash" className="size-6" /> : "−"}</button>
                 <span className="min-w-10 text-center text-[22px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{l.qty}</span>
                 <button type="button" aria-label="One more" onClick={() => qty(i, 1)} className={cx(STEP_BTN, "size-12")}>+</button></div> : null}
-              <span className={cx("w-20 text-right text-[16px] font-semibold tabular-nums", +(l.disc || 0) && !gone && "self-start pt-0.5", gone ? "text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(S, +(l.disc || 0) && !gone ? (+l.price || 0) * (+l.qty || 0) : lineNet(l))}</span>
+              <span className={cx("w-20 text-right text-[16px] font-semibold tabular-nums",  gone ? "text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(S, +(l.disc || 0) && !gone ? (+l.price || 0) * (+l.qty || 0) : lineNet(l))}</span>
+              {/* the item's discounts, each on its own line across the row (name left, amount right), then the item's total */}
+              {(() => { const f = (+l.price || 0) * (+l.qty || 0);
+                const rows = l.discs?.length ? l.discs.map(d => [d.name + (d.pct || d.rate ? ` (${d.pct || d.rate}%)` : ""), d.pct ? f * d.pct / 100 : +(d.amt || 0)] as [string, number]) : l.disc ? [["Discount" + (l.discPct ? ` (${l.discPct}%)` : ""), +(l.disc || 0)] as [string, number]] : [];
+                if (!rows.length || gone) return null;
+                return <div className="basis-full space-y-0.5 ps-1">{rows.map(([n, a], k) => <div key={k} className="flex justify-between gap-2 text-[13px] text-emerald-600"><span className="truncate">{n}</span><span className="shrink-0 tabular-nums">−{money(S, a)}</span></div>)}
+                  <div className="flex justify-between gap-2 text-[15px] font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span className="tabular-nums">{money(S, lineNet(l))}</span></div></div>; })()}
             </SwipeRow>; })}
           {/* items voided from this order: struck out under the others */}
           {live_eo && st !== "void" ? (live_eo.voidedItems || []).map((l: any, k: number) => <div key={"v" + k} className="flex min-h-[60px] items-center gap-3 border-b border-gray-100 bg-white px-4 py-2.5 dark:border-gray-900 dark:bg-gray-950">
