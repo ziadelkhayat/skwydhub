@@ -509,7 +509,7 @@ export function Register() {
         <div ref={gridRef} className="min-h-0 flex-1 snap-y snap-mandatory overflow-y-auto">
           {!m.tops.length ? <p className="p-5 text-gray-500">No POS menu at this store.</p> : null}
           {q.trim() && !items.length ? <p className="p-5 text-gray-500">No items match.</p> : null}
-          <div className="grid" style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))`, gap: TG, gridAutoRows: tileH }}>
+          <div className="pos-tiles grid" style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))`, gap: TG, gridAutoRows: tileH }}>{/* tiles slide in when the category changes */}
             {tiles.map((it: any, k: number) => it.back
               ? <Button key="back" variant="secondary" className="h-full snap-start flex-col gap-1.5 rounded-[14px] text-[16px]" onClick={() => setCat(m.parentOf(cur0))}><Icon name="back" className="size-7" />Back</Button>
               : it.sub ? <Tile key={it.sub.id} name={it.sub.name} img={it.sub.imageUrl} snap={k % (COLS * rows) < COLS} onClick={() => { setQ(""); setCat(it.sub.id); }} />

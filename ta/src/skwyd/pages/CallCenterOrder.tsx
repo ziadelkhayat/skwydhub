@@ -65,6 +65,7 @@ const loadMods = () => (window as any).SkwydMods ? Promise.resolve((window as an
 
 export default function CallCenterOrder({ order, onClose, init, onNav }: { order: any | null; onClose: () => void; init?: any; onNav: (to: string) => void }) {
   const menuBox = useRef<HTMLDivElement>(null);   // the menu's place, where windows open
+  useEffect(() => { const h = document.documentElement; h.classList.add("pos-motion"); return () => h.classList.remove("pos-motion"); }, []);   // the POS motion here too
   const s = useS(["products", "categories", "modifiers", "modifier_options", "branches", "brands", "taxes", "tax_groups", "charges", "settings", "order_sources", "zones", "variant_sets"]);
   const { staff } = useAuth(), by = who(staff);
   const o = order, h0 = !order && init ? init : null, locked = !!o && o.status !== "draft", erWait = !!o && ["active", "pending"].includes(o.status) && o.editRequest?.status === "pending", ro = !!o && (!["draft", "review", "pending", "active"].includes(o.status) || erWait);   // an accepted (active) order can be changed: the store approves the change
@@ -320,7 +321,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                 {i.note ? <span className="block truncate text-[13px] italic text-gray-500">{i.note}</span> : null}</span>
               <span className="w-20 shrink-0 text-right text-[16px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(lineNet(i))}</span>
             </div>)}</> : !cart.length ? null : cart.map((i, ix) => (
-            <div key={ix} className="flex min-h-[64px] items-center gap-3 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900">
+            <div key={ix} className="pos-row-in flex min-h-[64px] items-center gap-3 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900">
               <button type="button" disabled={ro} onClick={() => dlg === "disc" ? setDiscSel(v => v.includes(ix) ? v.filter(y => y !== ix) : [...v, ix]) : editLine(ix)} className={cn("-my-2.5 -ms-4 flex min-w-0 flex-1 flex-col justify-center self-stretch py-2.5 ps-4 text-start hover:bg-gray-50 dark:hover:bg-white/5", dlg === "disc" && discSel.includes(ix) && "bg-blue-50 ring-2 ring-inset ring-blue-600 dark:bg-blue-500/10")}>
                 <span className="line-clamp-2 text-[16px] font-medium text-gray-900 dark:text-gray-50">{i.name}</span>
                 {(i.options || []).length ? <span className="block truncate text-[13px] text-gray-500">{(i.options as any[]).map((x: any) => x.name).join(", ")}</span> : i.mods && !i.note ? <span className="block truncate text-[13px] text-gray-500">{i.mods}</span> : null}
@@ -355,7 +356,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                   {!prevO && (!o || o.status === "draft") && <>{cart.length ? <button type="button" aria-label={sureClear ? "Tap again to clear the cart" : "Clear cart"} onClick={() => { if (!sureClear) { setSureClear(true); setTimeout(() => setSureClear(false), 3000); return; } setCart([]); setSureClear(false); }}
                       className={cn("flex h-[60px] shrink-0 items-center justify-center rounded-2xl text-red-600 dark:text-red-500", sureClear ? "w-28 bg-red-50 text-base font-semibold dark:bg-red-500/10" : "w-[60px] bg-blue-50 dark:bg-blue-500/10")}>{sureClear ? "Clear?" : <PIcon name="trash" className="size-6" />}</button> : null}
                     <Button variant="outline" className="flex-1" disabled={busy} onClick={() => save("draft")}>Save Draft</Button>
-                    <Button className="flex-[2] justify-between px-5 text-lg" disabled={busy || !cart.length || !sendReady} onClick={() => save("pending")}><span>{busy ? "Sending…" : "Send Order"}</span><span className="tabular-nums">{money(calc.total)}</span></Button></>}
+                    <Button className="flex-[2] justify-between px-5 text-lg" disabled={busy || !cart.length || !sendReady} onClick={() => save("pending")}><span>{busy ? "Sending…" : "Send Order"}</span><span key={calc.total} className="pos-pulse tabular-nums">{money(calc.total)}</span></Button></>}
                   {!prevO && o?.status === "draft" && <Button variant="destructive" disabled={busy} onClick={async () => { try { const { error } = await sb.from("orders").delete().eq("id", o.id).eq("status", "draft"); if (error) throw error; toast("Draft cancelled"); onClose(); } catch { toast("Couldn't cancel the draft.", "error"); } }}>Cancel Draft</Button>}
                   {!prevO && o?.status === "review" && <><Button variant="destructive" disabled={busy} onClick={() => setDlg("reason")}>Decline</Button><Button className="flex-1" disabled={busy} onClick={() => setStatus("pending")}>Accept</Button></>}
                   {!prevO && o?.status === "active" && (erWait ? <p className="w-full text-sm text-amber-600">The last change is waiting for the store to approve it.</p>
@@ -522,7 +523,7 @@ const camel = (r: any) => { const o: any = {}; for (const [k, v] of Object.entri
 function TileGrid({ children }: { children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null), [h, setH] = useState(200);
   useEffect(() => { const el = ref.current; if (!el) return; const ro = new ResizeObserver(() => { const v = Math.max(140, Math.floor((el.clientHeight - 2 * 12) / 3)); setH(o => (o === v ? o : v)); }); ro.observe(el); return () => ro.disconnect(); }, []);
-  return <div ref={ref} className="custom-scrollbar grid min-h-0 flex-1 snap-y snap-mandatory content-start gap-3 overflow-y-auto" style={{ gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gridAutoRows: h + "px" }}>{children}</div>;
+  return <div ref={ref} className="pos-tiles custom-scrollbar grid min-h-0 flex-1 snap-y snap-mandatory content-start gap-3 overflow-y-auto" style={{ gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gridAutoRows: h + "px" }}>{children}</div>;
 }
 // a menu tile as on the POS: the photo (or a bowl) on top, the name centred under it (3 lines at most), the price in blue
 function MenuTile({ img, name, sub, disabled, onClick }: { img?: string; name: string; sub: string; n?: number; bold?: boolean; disabled?: boolean; onClick: () => void; muted?: boolean }) {

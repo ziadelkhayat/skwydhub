@@ -273,11 +273,11 @@ html.dark { color-scheme: dark; }
 @keyframes pos-toast-in { from { opacity: 0; transform: translateY(-14px) scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes pos-toast-out { to { opacity: 0; transform: translateY(-10px); } }
 .pos-nudge { animation: pos-nudge 0.38s ease-out; }
-.pos li[tremor-id="tremor-raw"][data-state="open"] { animation: pos-toast-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
-.pos li[tremor-id="tremor-raw"][data-state="closed"] { animation: pos-toast-out 0.18s ease-in forwards; }
+html:is(.pos, .pos-motion) li[tremor-id="tremor-raw"][data-state="open"] { animation: pos-toast-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+html:is(.pos, .pos-motion) li[tremor-id="tremor-raw"][data-state="closed"] { animation: pos-toast-out 0.18s ease-in forwards; }
 /* 1 tap: buttons and tiles shrink a little while pressed */
-.pos button:not(:disabled), .pos [role="button"] { transition: transform 80ms ease-out; }
-.pos button:not(:disabled):active, .pos [role="button"]:active { transform: scale(0.96); }
+:is(.pos, .pos-motion) button:not(:disabled), :is(.pos, .pos-motion) [role="button"] { transition: transform 80ms ease-out; }
+:is(.pos, .pos-motion) button:not(:disabled):active, :is(.pos, .pos-motion) [role="button"]:active { transform: scale(0.96); }
 /* 2 a new cart line flashes violet; 3 windows fade in; 4 TOTAL pulses when it changes; 5 Pickup & Delivery pulses while orders wait; 6 the sale-done tick */
 @keyframes pos-row-in { from { background: var(--color-blue-100); } to { background: transparent; } }
 .pos-row-in { animation: pos-row-in 0.7s ease-out; }
@@ -286,7 +286,34 @@ html.dark { color-scheme: dark; }
 @keyframes pos-pulse { 0% { transform: scale(1); } 40% { transform: scale(1.1); } 100% { transform: scale(1); } }
 .pos-pulse { display: inline-block; animation: pos-pulse 0.3s ease-out; }
 @keyframes pos-glow { 0%, 100% { box-shadow: 0 0 0 0 rgb(127 119 221 / 0.6); } 50% { box-shadow: 0 0 0 8px rgb(127 119 221 / 0); } }
-.pos [data-glow] { animation: pos-glow 1.4s ease-in-out infinite; border-radius: 14px; }
+:is(.pos, .pos-motion) [data-glow] { animation: pos-glow 1.4s ease-in-out infinite; border-radius: 14px; }
 @keyframes pos-tick { 0% { transform: scale(0.4); opacity: 0; } 60% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
 .pos-tick { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .pos-tick > span { display: flex; width: 104px; height: 104px; align-items: center; justify-content: center; border-radius: 9999px; background: #1d9e75; animation: pos-tick 0.35s ease-out; box-shadow: 0 12px 32px rgb(16 24 40 / 0.25); }
+/* menu tiles slide in when the category changes (a little after each other); a status dot pulses when it changes; loading rows shimmer; keypad keys flash */
+@keyframes pos-tile-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+:is(.pos, .pos-motion) .pos-tiles > * { animation: pos-tile-in 0.25s ease-out both; }
+:is(.pos, .pos-motion) .pos-tiles > :nth-child(2) { animation-delay: 25ms; }
+:is(.pos, .pos-motion) .pos-tiles > :nth-child(3) { animation-delay: 50ms; }
+:is(.pos, .pos-motion) .pos-tiles > :nth-child(4) { animation-delay: 75ms; }
+:is(.pos, .pos-motion) .pos-tiles > :nth-child(5) { animation-delay: 100ms; }
+:is(.pos, .pos-motion) .pos-tiles > :nth-child(6) { animation-delay: 125ms; }
+:is(.pos, .pos-motion) .pos-tiles > :nth-child(7) { animation-delay: 150ms; }
+:is(.pos, .pos-motion) .pos-tiles > :nth-child(8) { animation-delay: 175ms; }
+:is(.pos, .pos-motion) .pos-tiles > :nth-child(9) { animation-delay: 200ms; }
+:is(.pos, .pos-motion) .pos-tiles > :nth-child(10) { animation-delay: 225ms; }
+:is(.pos, .pos-motion) .pos-tiles > :nth-child(11) { animation-delay: 250ms; }
+:is(.pos, .pos-motion) .pos-tiles > :nth-child(12) { animation-delay: 275ms; }
+:is(.pos, .pos-motion) .pos-tiles > :nth-child(13) { animation-delay: 300ms; }
+:is(.pos, .pos-motion) .pos-tiles > :nth-child(14) { animation-delay: 325ms; }
+:is(.pos, .pos-motion) .pos-tiles > :nth-child(15) { animation-delay: 350ms; }
+:is(.pos, .pos-motion) .pos-tiles > :nth-child(16) { animation-delay: 375ms; }
+:is(.pos, .pos-motion) .pos-tiles > :nth-child(17) { animation-delay: 400ms; }
+:is(.pos, .pos-motion) .pos-tiles > :nth-child(18) { animation-delay: 425ms; }
+@keyframes pos-dot { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.8); } }
+:is(.pos, .pos-motion) .pos-dot { animation: pos-dot 0.6s ease-out 2; }
+@keyframes pos-shimmer { 0% { background-position: -300px 0; } 100% { background-position: 300px 0; } }
+.pos-shimmer { display: block; background: linear-gradient(90deg, var(--color-gray-100) 0, var(--color-gray-200) 50%, var(--color-gray-100) 100%); background-size: 600px 100%; animation: pos-shimmer 1.2s linear infinite; }
+.dark .pos-shimmer { background-image: linear-gradient(90deg, var(--color-gray-900) 0, var(--color-gray-800) 50%, var(--color-gray-900) 100%); }
+:is(.pos, .pos-motion) :is([aria-label="Delete"], [aria-label="Clear"], button[aria-label="0"], button[aria-label="1"], button[aria-label="2"], button[aria-label="3"], button[aria-label="4"], button[aria-label="5"], button[aria-label="6"], button[aria-label="7"], button[aria-label="8"], button[aria-label="9"], button[aria-label="."]) { transition: transform 80ms ease-out, background-color 250ms; }
+:is(.pos, .pos-motion) :is(button[aria-label="0"], button[aria-label="1"], button[aria-label="2"], button[aria-label="3"], button[aria-label="4"], button[aria-label="5"], button[aria-label="6"], button[aria-label="7"], button[aria-label="8"], button[aria-label="9"], button[aria-label="."]):active { background-color: var(--color-blue-200); transition: transform 80ms ease-out; }
