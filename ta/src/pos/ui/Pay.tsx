@@ -35,7 +35,9 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone }: { x: Ctx;
   const short = cash && paid < total - 0.0005 && !(c2 && a2 && a2 >= due2(x.S, Math.max(0, total - a1)) - 1e-9), change = Math.max(0, paid - total);
   const fixedPad = touchUI();   // the tablet: the keypad always shown beside the boxes
   const key = (k: string) => { setTouched(true); pad(cur === 1 ? setV1 : setV2)(k); };
-  const quick = cur === 2 && c2 ? [due2(x.S, total), ...quickTender(x.S, 2)] : [total, ...quickTender(x.S, 1)];
+  // Exact, then every quick amount set in the back office that covers what's due (a note smaller than the bill can't pay it)
+  const dueNow = cur === 2 && c2 ? due2(x.S, total) : total;
+  const quick = [dueNow, ...quickTender(x.S, cur === 2 && c2 ? 2 : 1).filter(q => q > dueNow + 1e-9)];
   const done = () => { if (short) return; setBusy(true);
     onDone({ method: pm.name, type: pm.type, methodId: pm.id, tendered: +(cash ? paid : total).toFixed(2), change: +(cash ? change : 0).toFixed(2),
       ...(cash && c2 && a2 ? { tendered1: a1, tendered2: a2, currency2: c2.code, rate2: c2.rate, decimals2: c2.dec } : {}), ...(pm.type === "house" && ha && typeof ha === "object" ? { haId: ha.id } : {}) }); };
@@ -66,7 +68,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone }: { x: Ctx;
             {fixedPad ? <div className="flex gap-2">{box(1)}{c2 ? box(2) : null}</div>
               : <PadBubble key={cur} onKey={key} dot><div className="flex gap-2">{box(1)}{c2 ? box(2) : null}</div></PadBubble>}
             {c2 ? <p className="text-xs text-gray-500">Due {cur === 2 ? c2.code + " " + num2(due2(x.S, total), c2.dec) + " ≈ " + m(total) : m(total) + " ≈ " + money2(x.S, total)}</p> : null}
-            <div className="grid grid-cols-2 gap-2">{[...new Set(quick)].slice(0, 4).map((q, i) => <Button key={q} variant="secondary" className="text-sm"
+            <div className="grid grid-cols-2 gap-2">{[...new Set(quick)].map((q, i) => <Button key={q} variant="secondary" className="h-12 rounded-xl text-[16px]"
               onClick={() => { setTouched(true); if (cur === 2) { setV2(String(q)); if (i === 0) setV1(""); } else { setV1(String(q)); if (i === 0) setV2(""); } }}>{i === 0 ? "Exact" : cur === 2 ? num2(q, c2!.dec) : m(q)}</Button>)}</div>
             <div className="flex items-start justify-between pt-1"><span className="font-medium text-gray-900 dark:text-gray-50">{short ? "Remaining" : "Change"}</span>
               <div className="text-right"><p className={cx("text-xl font-bold tabular-nums", short ? "text-red-600" : change ? "text-emerald-600" : "text-gray-900 dark:text-gray-50")}>{m(short ? total - paid : change)}</p>
