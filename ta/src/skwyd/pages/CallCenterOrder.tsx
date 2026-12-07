@@ -394,7 +394,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
         </main>
       </div>
       {dlg === "cust" && <Panel area={CC_AREA} cartOpen icon="user" title="Customer Details" onClose={custCancel} action={<Main disabled={!custOk || locked || !snapV || JSON.stringify({ cc, num, name, source, brand, branch, addr, addrIx }) === snapV} onClick={() => setDlg("")}>Save</Main>}>
-        <div className={cn("grid grid-cols-2 gap-4", type === "delivery" && "items-start")}>{/* a delivery: Customer and Insights left, the address right, all in view */}
+        <div className="grid grid-cols-2 gap-4">
               {/* the customer's phone and name, then the order source, brand and store; the delivery address is under both boxes */}
               <Card className="space-y-3 p-4">
               <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">Customer</h3>
@@ -404,7 +404,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               <F l="Order Source" req><SelectNative className={SEL} disabled={ro || (!!o && !["callcenter", "pos"].includes(o.channel))} value={source} onChange={e => setSource(e.target.value)}><option value="">Choose…</option>{D.sources.map(x => <option key={x}>{x}</option>)}</SelectNative></F>
               </Card>
               {/* what we know about the customer: their card and past orders */}
-              <Card className={cn("space-y-3 p-4", type === "delivery" && "col-start-1")}>
+              <Card className="space-y-3 p-4">
               <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">Insights</h3>
               {/* what we know about the customer, as on the POS: returning / blacklisted, their notes and tags, orders, spent, average, last order, what they usually order */}
               {cust && (() => { const done = past.filter(x => x.status === "closed"), sp = done.reduce((a, x) => a + (+x.total || 0), 0), black = !!cust.blacklisted;
@@ -423,7 +423,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               {cust && histOf(past).length > 0 && <Button type="button" variant="secondary" className="h-12 w-full justify-between rounded-xl px-4 text-[16px]" onClick={() => setHist(true)}><span className="flex items-center gap-2"><PIcon name="list" className="size-5" />Orders History</span><span className="text-gray-500">{histOf(past).length}</span></Button>}
               {!cust && <p className="text-sm text-gray-500">Type the customer's phone to see their orders and details.</p>}
               </Card>
-              {type === "delivery" && <Card className="col-start-2 row-span-2 row-start-1 space-y-3 p-4">
+              {type === "delivery" && <Card className="col-span-2 space-y-3 p-4">
               
               <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">Delivery Address<span className="text-red-600"> *</span></h3>
                 {/* the customer's saved addresses in a dropdown, as on the POS: tap one to use it, the bin deletes it, or a new address */}

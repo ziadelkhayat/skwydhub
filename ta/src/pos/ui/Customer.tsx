@@ -124,8 +124,7 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
       {hist ? (area ? <Panel area={area} cartOpen back="Back" title="Orders History" onClose={() => setHist(false)}>{histGrid}</Panel>
         : <div className="fixed inset-0 z-50 flex flex-col bg-gray-50 dark:bg-gray-950"><header className="flex items-center gap-3 border-b border-gray-200 bg-white px-4 py-3 dark:border-gray-800 dark:bg-gray-950"><Button variant="secondary" className="h-12 rounded-xl px-5" onClick={() => setHist(false)}><Icon name="back" className="size-5" />Back</Button><p className="text-2xl font-semibold text-gray-900 dark:text-gray-50">Orders History</p></header><div className="flex-1 overflow-y-auto p-4">{histGrid}</div></div>) : null}
       {err && area ? <p className="mb-4 rounded-xl bg-red-50 px-4 py-3 font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">{err}</p> : null}
-      {/* a delivery: Customer and Insights on the left, the address on the right, so everything fits without scrolling */}
-      <div className={cx("grid grid-cols-2 gap-4", del && "items-start")}>
+      <div className="grid grid-cols-2 gap-4">
         {/* the order and who it is for: source, the customer's phone and name, the delivery address */}
         <Card className="space-y-3 p-4">
           <H>Customer</H>
@@ -134,7 +133,7 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
           {src.length > 0 && t !== "dinein" && <F l="Order Source" req><SelectNative className={SEL} value={c.source || ""} onChange={e => set("source", e.target.value)}><option value="">Choose…</option>{src.map(x => <option key={x} value={x}>{x}</option>)}</SelectNative></F>}
         </Card>
         {/* what we know about the customer: their card and previous orders */}
-        <Card className={cx("space-y-3 p-4", del && "col-start-1")}>
+        <Card className="space-y-3 p-4">
           <H>Insights</H>
           {!who ? <p className="text-[15px] text-gray-500">Type the customer's phone to see their orders and details.</p> : null}
           {who ? <div className={cx("rounded-2xl p-4", who.black ? "bg-red-50 dark:bg-red-500/10" : who.isNew ? "bg-gray-50 dark:bg-gray-900" : "bg-blue-50 dark:bg-blue-500/10")}>
@@ -149,7 +148,7 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
           {/* every past order of this customer: a button opens Orders History (tiles); a tap shows the order in the cart */}
           {histOf(prev).length > 0 && who && !who.isNew ? <Button variant="secondary" className="h-12 w-full justify-between rounded-xl px-4 text-[16px]" onClick={() => setHist(true)}><span className="flex items-center gap-2"><Icon name="list" className="size-5" />Orders History</span><span className="text-gray-500">{histOf(prev).length}</span></Button> : null}
         </Card>
-        {del ? <Card className="col-start-2 row-span-2 row-start-1 space-y-3 p-4">
+        {del ? <Card className="col-span-2 space-y-3 p-4">
           <H>Delivery Address<span className="text-red-600"> *</span></H>
             {saved.length ? <Popover open={addrOpen} onOpenChange={setAddrOpen}>
             <PopoverTrigger asChild>
