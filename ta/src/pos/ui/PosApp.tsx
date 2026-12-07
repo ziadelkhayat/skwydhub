@@ -8,6 +8,8 @@ import { AlertBanner } from "./Alert";
 import { Lock } from "./Lock";
 import { Register } from "./Register";
 
+// iPad (Safari / WebView): a touch listener on the page makes :active fire on tap, so the press feedback shows
+if (typeof document !== "undefined") document.addEventListener("touchstart", () => {}, { passive: true });
 export function PosApp() {
   const { phase, S, device, cashier, restart } = useStore();
   if (phase === "activate") return <><Activate onDone={restart} /><Toaster /></>;
