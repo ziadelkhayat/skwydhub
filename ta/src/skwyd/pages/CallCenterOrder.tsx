@@ -21,7 +21,7 @@ import { Icon as PIcon } from "@/pos/ui/Icon";
 import { AreaCtx, Main, Panel, pageBg } from "@/pos/ui/Touch";
 import { money2 } from "@/pos/lib/pos";
 import { closeItemWin } from "../ui/ModPickPos";
-import { Stepper } from "@/pos/ui/Pickers";
+import { STEP_BTN, Stepper } from "@/pos/ui/Pickers";
 import { ChargesWin, DiscWin, forItems, forOrder, ItemDiscWin, NotesPop, ReasonAsk, TagsPop } from "@/pos/ui/Pops";
 import { HistoryGrid, histOf, PhoneField, splitPhone } from "@/pos/ui/Customer";
 import { useNavigate, useSearchParams } from "react-router";
@@ -329,9 +329,9 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               </button>
               {!ro ? <div className="flex shrink-0 items-center gap-1.5">
                 <button type="button" aria-label={+i.qty <= 1 ? "Remove " + i.name : "Less"} onClick={() => setCart(c => +i.qty <= 1 ? c.filter((_, j) => j !== ix) : c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty - 1 }) : x))}
-                  className={cn("flex size-10 items-center justify-center rounded-xl", +i.qty <= 1 ? "bg-red-50 text-red-600 dark:bg-red-500/10" : "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400")}><PIcon name={+i.qty <= 1 ? "trash" : "minus"} className="size-5" /></button>
+                  className={cn(STEP_BTN, "size-12", +i.qty <= 1 && "!bg-red-50 !text-red-600 !ring-red-200/70 dark:!bg-red-500/10 dark:!ring-red-500/30")}>{+i.qty <= 1 ? <PIcon name="trash" className="size-6" /> : "−"}</button>
                 <span className="w-7 text-center text-[17px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{i.qty}</span>
-                <button type="button" aria-label="More" onClick={() => setCart(c => c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty + 1 }) : x))} className="flex size-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400"><PIcon name="plus" className="size-5" /></button>
+                <button type="button" aria-label="More" onClick={() => setCart(c => c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty + 1 }) : x))} className={cn(STEP_BTN, "size-12")}>+</button>
               </div> : <span className="text-[15px] font-semibold text-gray-500">{i.qty}</span>}
               <span className="w-20 shrink-0 text-right text-[16px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(lineNet(i))}</span>
             </div>))}</div>

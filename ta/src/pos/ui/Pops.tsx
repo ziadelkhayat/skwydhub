@@ -11,7 +11,7 @@ import { useCallback, useContext, useRef, useState } from "react";
 import type { Data } from "../lib/db";
 import { chargeList, dsCalc, dsHere, type Ctx, type Disc, type Line, type LineDisc } from "../lib/pos";
 import { Icon } from "./Icon";
-import { Sheet, TileAsk } from "./Pickers";
+import { Sheet, STEP_BTN, TileAsk } from "./Pickers";
 import { AreaCtx, Chip, Keyboard, Label, Main, Panel, Pick, Seg, PICK_GRID } from "./Touch";
 import { StatusDot } from "./StatusDot";
 
@@ -94,9 +94,9 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
             <span className="min-w-8 text-[17px] font-semibold text-blue-700 dark:text-blue-400">{e.qty}×</span>
             <span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-medium text-gray-900 dark:text-gray-50">{e.name}</span>
               {many(e) ? <span className="mt-2 flex items-center gap-2 whitespace-nowrap">{/* how many to discount: big touch buttons */}
-                <button type="button" aria-label="Fewer" disabled={nOf(e) <= 1} onClick={() => setNq(m => ({ ...m, [e.idx]: nOf(e) - 1 }))} className="flex size-12 items-center justify-center rounded-xl bg-white text-2xl font-semibold text-blue-700 shadow-[0_1px_0_rgb(16_24_40/0.12)] active:bg-blue-100 disabled:opacity-40 dark:bg-gray-800 dark:text-blue-400">−</button>
-                <b className="w-8 text-center text-[22px] tabular-nums text-gray-900 dark:text-gray-50">{nOf(e)}</b>
-                <button type="button" aria-label="More" disabled={nOf(e) >= e.qty} onClick={() => setNq(m => ({ ...m, [e.idx]: nOf(e) + 1 }))} className="flex size-12 items-center justify-center rounded-xl bg-white text-2xl font-semibold text-blue-700 shadow-[0_1px_0_rgb(16_24_40/0.12)] active:bg-blue-100 disabled:opacity-40 dark:bg-gray-800 dark:text-blue-400">+</button></span> : null}
+                <button type="button" aria-label="Fewer" disabled={nOf(e) <= 1} onClick={() => setNq(m => ({ ...m, [e.idx]: nOf(e) - 1 }))} className={STEP_BTN}>−</button>
+                <b className="w-10 text-center text-[22px] tabular-nums text-gray-900 dark:text-gray-50">{nOf(e)}</b>
+                <button type="button" aria-label="More" disabled={nOf(e) >= e.qty} onClick={() => setNq(m => ({ ...m, [e.idx]: nOf(e) + 1 }))} className={STEP_BTN}>+</button></span> : null}
               {/* as in the cart: each discount on its own line with its amount under the price, then the item's total */}
               {now.map((d, k) => <span key={k} className="-me-[5.75rem] flex justify-between gap-2 text-sm text-emerald-600"><span className="truncate">{d.name}{d.pct || d.rate ? ` (${d.pct || d.rate}%)` : ""}</span><span className="shrink-0 tabular-nums">−{cur(d.pct ? f * d.pct / 100 : +(d.amt || 0))}</span></span>)}
               {now.length ? <span className="-me-[5.75rem] flex justify-between gap-2 pt-0.5 text-[15px] font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span className="tabular-nums">{cur(Math.max(0, f - (r ? +(r.disc || 0) : +(e.disc || 0))))}</span></span> : null}</span>

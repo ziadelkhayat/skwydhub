@@ -53,11 +53,13 @@ export function NoteQtyBar({ note, setNote, qty, setQty, minQty = 1, noQty }: { 
 }
 
 /** a − n + stepper from Tremor buttons */
+// − and + everywhere (POS and Call Center): big touch boxes in the system's light violet, outlined so they stand out
+export const STEP_BTN = "flex size-14 shrink-0 items-center justify-center rounded-[14px] bg-blue-50 text-[28px] font-semibold leading-none text-blue-700 ring-1 ring-inset ring-blue-200/70 active:bg-blue-100 disabled:opacity-40 dark:bg-blue-500/10 dark:text-blue-400 dark:ring-blue-500/30";
 export const Stepper = ({ n, onLess, onMore, lessOff }: { n: number; onLess: () => void; onMore: () => void; lessOff?: boolean; big?: boolean }) => (
-  <div className="flex items-center rounded-xl bg-gray-100 text-blue-700 dark:bg-gray-900 dark:text-blue-400">
-    <Button variant="ghost" aria-label="One less" disabled={lessOff} onClick={onLess} className="size-12"><Icon name="minus" className="size-4" /></Button>
-    <span className="min-w-8 text-center font-semibold tabular-nums text-gray-900 dark:text-gray-50">{n}</span>
-    <Button variant="ghost" aria-label="One more" onClick={onMore} className="size-12"><Icon name="plus" className="size-4" /></Button>
+  <div className="flex items-center gap-2">
+    <button type="button" aria-label="One less" disabled={lessOff} onClick={onLess} className={STEP_BTN}>−</button>
+    <span className="min-w-10 text-center text-[22px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{n}</span>
+    <button type="button" aria-label="One more" onClick={onMore} className={STEP_BTN}>+</button>
   </div>);
 
 export type Picked = { options: { id: string; modifierId: string; name: string; price: number }[]; unitPrice: number; mods: string; note: string; qty?: number };
@@ -95,7 +97,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
   };
   // the first required group still short of picks: Add stays greyed and names it
   const missing = links.findIndex((l, gi) => cnt(gi) < +(l.min || 0)), missName = missing >= 0 ? data.groups[links[missing].modifierId]?.name || "Options" : "";
-  const RB = "flex size-10 shrink-0 items-center justify-center rounded-full";   // a round touch button inside the tile's stepper
+  const RB = "flex size-10 shrink-0 items-center justify-center rounded-full text-[24px] font-semibold leading-none";   // a round touch button inside the tile's stepper
   const groups = links.map((l, gi) => { const mx = +(l.max || 0), need = +(l.min || 0), short = cnt(gi) < need, rep = l.multi && mx !== 1;
     return (
     <section key={l.modifierId} className="mb-6">
@@ -119,10 +121,10 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
                   // several of the same: + alone at 0; bin · 1 · + at one; − · n · + above (bottom right, big for fingers)
                   <span className={cx("absolute bottom-2 right-2 flex items-center gap-0.5 rounded-full p-0.5", n ? "bg-blue-600" : "")}>
                     {n ? <span role="button" tabIndex={0} aria-label={n === 1 ? "Remove " + o.name : "One less " + o.name} onClick={e => { e.stopPropagation(); tap(gi, o, -1); }}
-                      className={cx(RB, n === 1 ? "bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400" : "bg-white text-blue-700 dark:bg-gray-950 dark:text-blue-400")}><Icon name={n === 1 ? "trash" : "minus"} className="size-[18px]" /></span> : null}
+                      className={cx(RB, n === 1 ? "bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400" : "bg-white text-blue-700 dark:bg-gray-950 dark:text-blue-400")}>{n === 1 ? <Icon name="trash" className="size-[18px]" /> : "−"}</span> : null}
                     {n ? <span className="min-w-7 text-center text-[17px] font-semibold tabular-nums text-white">{n}</span> : null}
                     <span role="button" tabIndex={0} aria-label={"One more " + o.name} onClick={e => { e.stopPropagation(); if (!full) tap(gi, o, 1); }}
-                      className={cx(RB, n ? "bg-white text-blue-700 dark:bg-gray-950 dark:text-blue-400" : "bg-blue-600 text-white", full && "opacity-40")}><Icon name="plus" className="size-[18px]" /></span>
+                      className={cx(RB, n ? "bg-white text-blue-700 dark:bg-gray-950 dark:text-blue-400" : "bg-blue-600 text-white", full && "opacity-40")}>+</span>
                   </span>)
                   : n ? <span className="absolute bottom-2.5 right-2.5 flex size-8 items-center justify-center rounded-full bg-blue-600 text-white"><Icon name="check" className="size-4" /></span>
                   : <span className="absolute bottom-3 right-3 size-6 rounded-full ring-2 ring-inset ring-blue-200 dark:ring-blue-500/40" aria-hidden />}
