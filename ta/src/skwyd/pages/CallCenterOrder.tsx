@@ -512,9 +512,9 @@ const CC_AREA = { cartW: "33%", top: 0, bottom: 0 };
 const Small = ({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) => (
   <Panel area={CC_AREA} cartOpen title={title} onClose={onClose} action={<Main onClick={onClose}>Done</Main>}><div className="mx-auto max-w-xl space-y-4">{children}</div></Panel>);
 function ReasonDlg({ title, reasons, onClose, onGo }: { title: string; reasons: string[]; onClose: () => void; onGo: (why: string) => void }) {
-  const [pick, setPick] = useState(reasons.length ? "" : "_other"), [txt, setTxt] = useState(""), [err, setErr] = useState("");
+  const [pick, setPick] = useState(""), [txt, setTxt] = useState(""), [err, setErr] = useState("");
   return <Small title={title} onClose={onClose}>
-    <div className="flex flex-wrap gap-2">{[...reasons, "_other"].map(r => <ChoiceButton on={pick === r} key={r} onClick={() => setPick(r)} >{r === "_other" ? "Other…" : r}</ChoiceButton>)}</div>
+    <div className="flex flex-wrap gap-2">{reasons.map(r => <ChoiceButton on={pick === r} key={r} onClick={() => setPick(r)} >{r === "_other" ? "Other…" : r}</ChoiceButton>)}</div>
     {pick === "_other" && <Input className="h-9" autoFocus placeholder="Write the reason" value={txt} onChange={e => setTxt(e.target.value)} />}
     {err && <p className="text-sm text-red-500">{err}</p>}
     <Button variant="destructive" onClick={() => { const v = pick === "_other" ? txt.trim() : pick; if (!v) return setErr("Choose a reason."); onGo(v); }}>{title.startsWith("Decline") ? "Decline Order" : "Cancel Order"}</Button>

@@ -108,7 +108,7 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
             {kind === "return" ? <div className="flex justify-between pt-3"><span className="font-medium text-gray-900 dark:text-gray-50">Refund</span><span className="font-bold text-gray-900 dark:text-gray-50">{money(S, refundOf(o, qs))}</span></div> : null}</div>}
         {refundBy}
         <div className="space-y-2"><Label>Reason{a.reasonRequired !== false ? " *" : ""}</Label>
-          <RadioCardGroup value={reason} onValueChange={setReason} className="grid-cols-3">{[...reasons, "_other"].map(r => <RadioCardItem key={r} value={r} className="py-4 text-[16px] font-medium">{r === "_other" ? "Other…" : r}</RadioCardItem>)}</RadioCardGroup>
+          <RadioCardGroup value={reason} onValueChange={setReason} className="grid-cols-3">{reasons.map(r => <RadioCardItem key={r} value={r} className="py-4 text-[16px] font-medium">{r === "_other" ? "Other…" : r}</RadioCardItem>)}</RadioCardGroup>
           {reason === "_other" ? <F l="Other reason" req><FInput className="h-9" autoFocus value={other} onChange={e => setOther(e.target.value)} /></F> : null}
         </div>
         {a.stockAction === "ask" || !a.stockAction ? <RadioCardGroup value={stock} onValueChange={v => setStock(v as any)} className="grid-cols-2">
@@ -138,7 +138,7 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
         {/* the reasons as tiles, one under the other; the list scrolls when there are many */}
         <p className="text-[15px] font-semibold text-gray-900 dark:text-gray-50">Reason{a.reasonRequired !== false ? <span className="text-red-600"> *</span> : null}</p>
         <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pe-1" role="radiogroup" aria-label="Reason">
-          {[...reasons, "_other"].map(r => <Pick key={r} on={reason === r} onClick={() => setReason(r)} title={r === "_other" ? "Other…" : r} className="!h-[60px] !py-2" />)}
+          {reasons.map(r => <Pick key={r} on={reason === r} onClick={() => setReason(r)} title={r === "_other" ? "Other…" : r} className="!h-[60px] !py-2" />)}
         </div>
         {reason === "_other" ? <F l="Other reason" req><FInput className="h-9" autoFocus value={other} onChange={e => setOther(e.target.value)} /></F> : null}
       </div>

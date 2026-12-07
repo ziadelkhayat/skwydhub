@@ -249,7 +249,7 @@ export function ReasonAsk({ title, reasons, ok = "Save", onDone }: { title: stri
   // on the register: the window over the menu like Tags (✕ to close, Save at the top right), the reasons as tiles; Other… is typed on the keyboard
   if (area) return (
     <Panel area={area} title={title} onClose={() => onDone(null)} action={<Main disabled={!why} onClick={() => onDone(why)}>{ok === "OK" ? "Save" : ok}</Main>} className="flex flex-col gap-4">
-      <div className={PICK_GRID}>{[...reasons, "_other"].map(z => <Pick key={z} on={r === z} onClick={() => setR(z)} title={z === "_other" ? "Other…" : z} />)}</div>
+      <div className={PICK_GRID}>{reasons.map(z => <Pick key={z} on={r === z} onClick={() => setR(z)} title={z === "_other" ? "Other…" : z} />)}</div>
       {r === "_other" ? <>
         <FInput className="h-14 text-lg" inputMode="none" autoFocus placeholder="Type the reason" value={other} onChange={e => setOther(e.target.value)} />
         <Keyboard value={other} onKey={k => k === "\n" ? undefined : setOther(v => k === "\b" ? v.slice(0, -1) : (v + k).slice(0, 200))} />
@@ -258,7 +258,7 @@ export function ReasonAsk({ title, reasons, ok = "Save", onDone }: { title: stri
   return (
     <Sheet title={title} width={560} onClose={() => onDone(null)} footer={<><Button variant="secondary" onClick={() => onDone(null)}>Cancel</Button><Button disabled={!why} onClick={() => onDone(why)}>{ok}</Button></>}>
       <RadioCardGroup value={r} onValueChange={setR} className="grid-cols-2">
-        {[...reasons, "_other"].map(z => <RadioCardItem key={z} value={z} className="py-3 text-sm font-medium">{z === "_other" ? "Other…" : z}</RadioCardItem>)}
+        {reasons.map(z => <RadioCardItem key={z} value={z} className="py-3 text-sm font-medium">{z === "_other" ? "Other…" : z}</RadioCardItem>)}
       </RadioCardGroup>
       {r === "_other" ? <div className="mt-3"><F l="Other reason" req><FInput className="h-9" autoFocus value={other} onChange={e => setOther(e.target.value)} /></F></div> : null}
     </Sheet>);
