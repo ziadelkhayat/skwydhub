@@ -1026,7 +1026,7 @@ html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) #menuBox .item:nth-child(2){animation-de
 html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) #menuBox .item:nth-child(3){animation-delay:.06s}
 html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) #menuBox .item:nth-child(4){animation-delay:.09s}
 html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) #menuBox .item:nth-child(n+5){animation-delay:.12s}
-html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) #ipg.show .pg{animation:skUp .38s cubic-bezier(.32,.72,0,1)}
+html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) #ipg.show .pg.pgin{animation:skUp .38s cubic-bezier(.32,.72,0,1)}
 html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) #bar.bump{animation:skPop .35s cubic-bezier(.34,1.4,.5,1)}
 html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) #menuBox .item,html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) .primary,html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) .cats button,html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) .opt2,html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) .qa button{transition:transform .18s cubic-bezier(.2,.8,.2,1),background-color .2s,color .2s,box-shadow .2s}
 html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) #menuBox .item:active{transform:scale(.98)!important}
@@ -1051,6 +1051,188 @@ html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) .opt2 .ck svg{transition:transform .2s c
     new MutationObserver(function(){ var t = b.textContent; if(t === last) return; last = t; if(!b.offsetParent || b.getBoundingClientRect().top >= innerHeight) return; b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); }).observe(b, { childList:true, subtree:true, characterData:true }); };
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", hook); else hook();
   setTimeout(hook, 1500);
+})();
+</script>
+<style id="skwydMotion">
+/* touch-first motion for the ordering site: fly to basket, sliding category pill, photo fade-in, price count-up, option springs,
+   order placed celebration, tracking steps, favourite pop, toasts. Only transform and opacity move; off with Reduce Motion. */
+html{-webkit-tap-highlight-color:transparent}
+/* phones and tablets: hover looks never stick after a tap */
+@media (hover:none){
+html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) .item:hover{transform:none!important}
+html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) .item:hover .ph img{transform:none!important}
+html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) .add:hover,html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) button.x[data-close]:hover{transform:none!important}
+html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) .primary:hover{filter:none!important}
+}
+.skfly{position:fixed;z-index:9999;pointer-events:none;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.18);will-change:transform,opacity}
+.skfly img{width:100%;height:100%;object-fit:cover;display:block}
+.skdone{position:fixed;inset:0;z-index:9998;display:grid;place-items:center;background:rgba(20,18,30,.28);opacity:0;transition:opacity .25s}
+.skdone.in{opacity:1}
+.skdone .skdc{background:#fff;border-radius:24px;padding:28px 32px 24px;text-align:center;min-width:220px;box-shadow:0 20px 50px rgba(0,0,0,.2);transform:scale(.85);transition:transform .4s cubic-bezier(.34,1.5,.5,1)}
+.skdone.in .skdc{transform:none}
+.skdone svg{width:84px;height:84px;display:block;margin:0 auto}
+.skdone circle{fill:#1F9D55}.skdone path{fill:none;stroke:#fff;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60}
+.skdone.in path{animation:skDraw .4s .25s ease-out forwards}
+.skdone b{display:block;margin-top:12px;font-size:20px;color:#14121E}
+.skcf{position:fixed;top:50%;left:50%;width:8px;height:12px;border-radius:2px;z-index:9999;pointer-events:none}
+.skind{position:absolute;z-index:1;pointer-events:none;background:var(--acc)}
+html.skcat :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) .cats{position:relative!important}
+html.skcat :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) .cats button{position:relative!important;z-index:0}
+html.skcat :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) .cats button.on{z-index:2!important;background:transparent!important;box-shadow:none!important}
+html.skimg #menuBox .ph img,html.skimg #ipg .ipimg img{transition:opacity .35s ease}
+html.skimg #menuBox .ph img:not(.skld),html.skimg #ipg .ipimg img:not(.skld){opacity:0}
+@keyframes skDraw{to{stroke-dashoffset:0}}
+@keyframes skTick{0%{transform:translateY(55%);opacity:0}100%{transform:none;opacity:1}}
+@keyframes skSpring{0%{transform:scale(.6)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes skHeart{0%{transform:scale(1)}30%{transform:scale(1.35)}60%{transform:scale(.92)}100%{transform:scale(1)}}
+@keyframes skZoom{from{transform:scale(1.12);opacity:.5}to{transform:none;opacity:1}}
+@keyframes skToast{from{transform:translate(-50%,16px) scale(.96);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+@keyframes skRing{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--acc) 45%,transparent)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes skLine{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@media (prefers-reduced-motion:no-preference){
+.skind{transition:left .34s cubic-bezier(.34,1.3,.5,1),width .34s cubic-bezier(.34,1.3,.5,1),top .2s,height .2s}
+html.skcat :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) .cats button{transition:color .2s .1s,transform .18s cubic-bezier(.2,.8,.2,1)!important}
+#cartCount.sktick{animation:skTick .3s cubic-bezier(.2,.8,.2,1)}
+html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) .skpop .ck,html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) b.skpop,html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) .skpop>b{animation:skSpring .35s cubic-bezier(.34,1.5,.5,1)}
+html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) .ipfav.skpop svg{animation:skHeart .45s cubic-bezier(.34,1.5,.5,1)}
+html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) #ipg .pg.pgin .ipimg img{animation:skZoom .45s cubic-bezier(.2,.8,.2,1)}
+html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) .addt{animation:skToast .35s cubic-bezier(.34,1.4,.5,1)}
+html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) .trks li.now .dt{animation:skRing 1.6s infinite}
+html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) .trks li.skjd .dt{animation:skSpring .45s cubic-bezier(.34,1.5,.5,1),skRing 1.6s .45s infinite}
+html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) .trks li.skjl::after{transform-origin:top;animation:skLine .5s cubic-bezier(.2,.8,.2,1)}
+html :is(body,#_k#_k#_k#_k#_k#_k#_k#_k) .otype.skpop .oi{animation:skSpring .4s cubic-bezier(.34,1.5,.5,1)}
+}
+</style>
+<script id="skwydMotionJs">
+(function(){
+  var RM = function(){ return matchMedia("(prefers-reduced-motion: reduce)").matches; };
+  var buzz = function(p){ try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} };
+  var pop = function(el, cls, ms){ if(!el) return; cls = cls || "skpop"; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(function(){ el.classList.remove(cls); }, ms || 600); };
+  document.addEventListener("touchstart", function(){}, { passive:true });   // iPhone: lets "pressed" looks show on tap
+  document.documentElement.classList.add("skimg");
+
+  /* ---- what was just tapped: the photo to fly, the option to spring ---- */
+  var src = null, tapKey = null;
+  document.addEventListener("click", function(e){
+    var t = e.target.closest ? e.target : null; if(!t) return;
+    var card = t.closest("[data-item]"), btn = t.closest("button");
+    if(t.closest("[data-iadd]")){ var im = document.querySelector("#ipg .ipimg img"); src = { el: im || t.closest("[data-iadd]"), at: Date.now() }; src.r = src.el.getBoundingClientRect(); src.img = im ? im.currentSrc || im.src : ""; }
+    else if(card && btn){ var ci = card.querySelector(".ph img"); src = { el: ci || btn, at: Date.now() }; src.r = src.el.getBoundingClientRect(); src.img = ci ? ci.currentSrc || ci.src : ""; }
+    var k = t.closest("[data-io],[data-iv],[data-iq]"); tapKey = k ? (k.dataset.io != null ? "io:" + k.dataset.io : k.dataset.iv != null ? "iv:" + k.dataset.iv : "iq") : null;
+    var fav = t.closest("[data-ifav]"); if(fav) setTimeout(function(){ pop(document.querySelector("#ipg .ipfav")); buzz(10); }, 0);
+  }, true);
+
+  /* ---- fly to basket + count tick + small buzz ---- */
+  function fly(){
+    var bar = document.getElementById("bar"), to = document.getElementById("cartCount");
+    if(!src || Date.now() - src.at > 2500 || !to || RM()) return;
+    var a = src.r, s = src; src = null; if(!a || !a.width) return;
+    setTimeout(function(){
+      var b = to.getBoundingClientRect(); if(!b.width) b = bar.getBoundingClientRect();
+      var size = Math.min(a.width, a.height, 120), f = document.createElement("div"); f.className = "skfly";
+      f.style.cssText = "left:" + (a.left + (a.width - size) / 2) + "px;top:" + (a.top + (a.height - size) / 2) + "px;width:" + size + "px;height:" + size + "px";
+      if(s.img){ var i = new Image(); i.src = s.img; f.appendChild(i); } else f.style.background = "var(--acc)";
+      document.body.appendChild(f);
+      var dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+      f.animate([{ transform:"translate(0,0) scale(1)", opacity:1 }, { transform:"translate(" + dx * .5 + "px," + (dy * .5 - 60) + "px) scale(.6)", opacity:1, offset:.55 }, { transform:"translate(" + dx + "px," + dy + "px) scale(.18)", opacity:.3 }],
+        { duration:620, easing:"cubic-bezier(.45,0,.55,1)" }).onfinish = function(){ f.remove(); };
+    }, 60);
+  }
+  var lastN = null;
+  function watchCount(){
+    var c = document.getElementById("cartCount"); if(!c || c._sk) return; c._sk = 1; lastN = +c.textContent || 0;
+    new MutationObserver(function(){ var n = +c.textContent || 0; if(n > lastN){ fly(); setTimeout(function(){ pop(c, "sktick", 400); }, RM() ? 0 : 560); buzz(15); } lastN = n; }).observe(c, { childList:true, characterData:true, subtree:true });
+  }
+
+  /* ---- numbers that roll to their new value ---- */
+  var MONEY = /([$€£]|USD |LBP )?(\d{1,3}(?:,\d{3})*(?:\.\d+)?|\d+(?:\.\d+)?)/;
+  function roll(node, from, to){
+    if(RM() || from === to || !node) return;
+    var txt = node.textContent, m = txt.match(MONEY); if(!m) return;
+    var dec = (m[2].split(".")[1] || "").length, t0 = performance.now(), pre = txt.slice(0, m.index + (m[1] || "").length), post = txt.slice(m.index + m[0].length);
+    (function step(t){ var k = Math.min(1, (t - t0) / 420), e = 1 - Math.pow(1 - k, 3), v = from + (to - from) * e;
+      node.textContent = pre + v.toLocaleString("en-US", { minimumFractionDigits:dec, maximumFractionDigits:dec }) + post; if(k < 1) requestAnimationFrame(step); })(t0);
+    setTimeout(function(){ node.textContent = pre + to.toLocaleString("en-US", { minimumFractionDigits:dec, maximumFractionDigits:dec }) + post; }, 480);   // lands on the exact amount even if the phone skipped frames
+  }
+  var num = function(s){ var m = String(s || "").match(MONEY); return m ? parseFloat(m[2].replace(/,/g, "")) : null; };
+  function firstText(el){ if(!el) return null; var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode:function(n){ return MONEY.test(n.textContent) ? 1 : 3; } }); return w.nextNode(); }
+  var lastAdd = null;
+  function watchTotal(){
+    var t = document.getElementById("cartTotal"); if(!t || t._sk) return; t._sk = 1; var last = num(t.textContent), busy = false;
+    new MutationObserver(function(){ if(busy) return; var n = num(t.textContent); if(n != null && last != null && n !== last){ busy = true; roll(firstText(t), last, n); setTimeout(function(){ busy = false; }, 30); } last = n; }).observe(t, { childList:true, subtree:true });
+  }
+
+  /* ---- item page: springs on the option tapped, rolling Add price, frosted bar kept, zoom only on open ---- */
+  function watchItem(){
+    var d = document.getElementById("ipg"); if(!d || d._sk) return; d._sk = 1;
+    new MutationObserver(function(){
+      var pg = d.querySelector(".pg"); if(pg) pg.classList.toggle("ipsc", pg.scrollTop > 140);
+      if(!d.classList.contains("show")){ lastAdd = null; return; }
+      if(tapKey){ var k = tapKey; tapKey = null;
+        if(k === "iq") pop(d.querySelector(".ipq b"));
+        else { var sel = k.slice(0, 2) === "io" ? '[data-io="' + CSS.escape(k.slice(3)) + '"]' : '[data-iv="' + CSS.escape(k.slice(3)) + '"]', el = d.querySelector(sel);
+          if(el){ if(el.classList.contains("opt2")) pop(el); else { var st = el.closest(".st"); pop(st && st.querySelector("b")); } } } }
+      var sm = d.querySelector(".ipft .primary small"), v = sm ? num(sm.textContent) : null;
+      if(sm && v != null && lastAdd != null && v !== lastAdd) roll(firstText(sm), lastAdd, v);
+      lastAdd = v;
+      d.querySelectorAll(".ipimg img").forEach(mark);
+    }).observe(d, { childList:true });
+  }
+
+  /* ---- category pill that slides, and keeps the chosen one in view ---- */
+  function watchCats(){
+    var nav = document.getElementById("catBar"); if(!nav || nav._sk) return; nav._sk = 1;
+    var ind = document.createElement("i"); ind.className = "skind"; ind.setAttribute("aria-hidden", "true");
+    var place = function(first){ var on = nav.querySelector("button.on"); if(!on){ ind.style.opacity = "0"; return; }
+      if(ind.parentNode !== nav) nav.insertBefore(ind, nav.firstChild);
+      var cs = getComputedStyle(on); ind.style.opacity = "1"; ind.style.borderRadius = cs.borderRadius;
+      if(first) ind.style.transition = "none";
+      ind.style.left = on.offsetLeft + "px"; ind.style.top = on.offsetTop + "px"; ind.style.width = on.offsetWidth + "px"; ind.style.height = on.offsetHeight + "px";
+      if(first){ void ind.offsetWidth; ind.style.transition = ""; }
+      var l = on.offsetLeft - nav.scrollLeft, r = l + on.offsetWidth; if(l < 0 || r > nav.clientWidth) nav.scrollTo({ left: on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2, behavior: RM() ? "auto" : "smooth" }); };
+    document.documentElement.classList.add("skcat"); place(true);
+    new MutationObserver(function(m){ var re = m.some(function(x){ return x.type === "childList" && [].some.call(x.addedNodes, function(n){ return n !== ind; }); }); place(re); }).observe(nav, { attributes:true, attributeFilter:["class"], subtree:true, childList:true });
+    try{ new ResizeObserver(function(){ place(true); }).observe(nav); }catch(e){ addEventListener("resize", function(){ place(true); }); }
+  }
+
+  /* ---- photos fade in once loaded ---- */
+  function mark(img){ if(img.complete && img.naturalWidth) img.classList.add("skld"); }
+  document.addEventListener("load", function(e){ if(e.target && e.target.tagName === "IMG") e.target.classList.add("skld"); }, true);
+  document.addEventListener("error", function(e){ if(e.target && e.target.tagName === "IMG") e.target.classList.add("skld"); }, true);
+  function watchMenu(){ var m = document.getElementById("menuBox"); if(!m || m._sk) return; m._sk = 1; m.querySelectorAll(".ph img").forEach(mark);
+    new MutationObserver(function(){ m.querySelectorAll(".ph img:not(.skld)").forEach(mark); }).observe(m, { childList:true, subtree:true }); }
+  setInterval(function(){ document.querySelectorAll("#menuBox .ph img:not(.skld), #ipg .ipimg img:not(.skld)").forEach(function(i){ if(!i._skt) i._skt = Date.now(); else if(Date.now() - i._skt > 2500) i.classList.add("skld"); }); }, 1000);   // never leave a photo hidden
+
+  /* ---- tracking: the newest step springs and its line fills ---- */
+  var lastSt = {};
+  function watchTrack(){ var t = document.getElementById("trk"); if(!t || t._sk) return; t._sk = 1;
+    new MutationObserver(function(){ var lis = t.querySelectorAll(".trks li"); if(!lis.length) return; var n = t.querySelectorAll(".trks li.done").length, key = (window.TK && TK.id) || "x";
+      if(lastSt[key] != null && n > lastSt[key]){ var cur = lis[n - 1]; cur && cur.classList.add("skjd"); lis[n - 2] && lis[n - 2].classList.add("skjl"); buzz(20); }
+      lastSt[key] = n; }).observe(t, { childList:true, subtree:true }); }
+
+  /* ---- order type chip pops when it changes ---- */
+  function watchMode(){ var o = document.querySelector(".otype"); if(!o || o._sk) return; o._sk = 1; var last = o.textContent;
+    new MutationObserver(function(){ if(o.textContent !== last){ last = o.textContent; pop(o, "skpop", 500); } }).observe(o, { childList:true, subtree:true, characterData:true }); }
+
+  /* ---- order placed: checkmark draws itself, confetti, then the status page ---- */
+  window.skDone = function(){
+    buzz([20, 40, 20]);
+    var w = document.createElement("div"); w.className = "skdone";
+    w.innerHTML = '<div class="skdc"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><path d="M30 52 L44 66 L71 37"/></svg><b>Order placed!</b></div>';
+    document.body.appendChild(w); requestAnimationFrame(function(){ w.classList.add("in"); });
+    var close = function(){ w.classList.remove("in"); setTimeout(function(){ w.remove(); }, 260); };
+    w.addEventListener("click", close); setTimeout(close, RM() ? 900 : 1700);
+    if(RM()) return;
+    var acc = getComputedStyle(document.documentElement).getPropertyValue("--acc").trim() || "#D62828", cols = [acc, "#F6C343", "#1F9D55", "#3B82F6", "#14121E"];
+    for(var i = 0; i < 36; i++){ (function(i){ var c = document.createElement("i"); c.className = "skcf"; c.style.background = cols[i % cols.length]; document.body.appendChild(c);
+      var a = Math.random() * Math.PI * 2, dist = 90 + Math.random() * 140;
+      c.animate([{ transform:"translate(-50%,-50%)", opacity:1 }, { transform:"translate(" + Math.cos(a) * dist + "px," + (Math.sin(a) * dist + 120) + "px) rotate(" + Math.random() * 720 + "deg)", opacity:0 }],
+        { duration:1100 + Math.random() * 400, delay:200 + Math.random() * 120, easing:"cubic-bezier(.2,.7,.4,1)", fill:"both" }).onfinish = function(){ c.remove(); }; })(i); }
+  };
+
+  function hookAll(){ watchCount(); watchTotal(); watchItem(); watchCats(); watchMenu(); watchTrack(); watchMode(); }
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", hookAll); else hookAll();
+  new MutationObserver(hookAll).observe(document.documentElement, { childList:true, subtree:true });
 })();
 </script>
 </head>
@@ -2146,7 +2328,7 @@ async function placeOrder(e){
   // straight to the order status page: shown from what was just sent, then followed live once the order is on the server
   TK.list = [{ id:"_new", status:"pending", type:row.type, branch_id:b, created_at:new Date().toISOString(), items:JSON.parse(JSON.stringify(cart)), total:row.total, scheduled_at:row.scheduled_at }, ...TK.list.filter(x => x.id!=="_new")];
   TK.wa = CO().whatsapp && wa ? `https://wa.me/${wa}?text=${waText}` : "";
-  $("#scrim").classList.remove("show"); trkOpen("_new"); setTimeout(trkAfterPlace, 600, row.total);
+  $("#scrim").classList.remove("show"); trkOpen("_new"); window.skDone && skDone(); setTimeout(trkAfterPlace, 600, row.total);
   if("Notification" in window && Notification.permission==="default") setTimeout(() => Notification.requestPermission().then(() => trkDraw()).catch(() => {}), 1200);
   cart = []; renderMenu();
 }
