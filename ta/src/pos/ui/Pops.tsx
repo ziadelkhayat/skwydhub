@@ -29,7 +29,8 @@ export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, area,
   const all = dsHere(x), sets = all.filter(forOrder);   // the whole order: "Order" and "Order & Item" discounts; picked items: "Item" and "Order & Item" ones
   const sub = cart.reduce((a, l) => a + (+l.price || 0) * (+l.qty || 0) - (+(l.disc ?? 0) || 0), 0);
   // some items picked: their discounts (Remove takes them off); every item picked = the whole order
-  if (lines.length && lines.length < cart.length) return <ItemDiscWin lines={lines} sets={all.filter(forItems)} cur={cur} area={area} onClose={() => onDone(undefined)} onLineDone={onLineDone} />;
+  // items picked (even all of them): an item discount, with how many of each to discount; none picked = the whole order
+  if (lines.length) return <ItemDiscWin lines={lines} sets={all.filter(forItems)} cur={cur} area={area} onClose={() => onDone(undefined)} onLineDone={onLineDone} />;
   // the whole order: the shared window (saved discounts or an open one)
   return <DiscWin sym={sym} cur={cur} sub={sub} allowPct={allowPct} allowAmt={allowAmt} area={area} sets={sets}
     init={init && !init.setId && !init.list?.length ? { type: init.type, value: init.value } : null} initList={init?.list?.length ? init.list.filter(o => o.setId).map(o => ({ id: o.setId!, val: o.setVal })) : init?.setId ? [{ id: init.setId, val: init.setVal }] : []}
