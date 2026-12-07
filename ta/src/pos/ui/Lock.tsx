@@ -2,7 +2,7 @@
 // The PIN sign-in (look A): the violet panel with the store and clock on the left, the PIN dots, keypad and Sync Users on the white right side.
 // Users of this store (and owners/admins) sign in with their 4–5 digit PIN.
 import { cx } from "@/components/tremor/utils";
-import { Refresh } from "iconoir-react";
+import { Icon } from "./Icon";
 import { useState } from "react";
 import { pinUser, posUsers } from "../lib/pos";
 import { useStore } from "../lib/store";
@@ -30,7 +30,7 @@ export function Lock() {
       <Keypad onKey={press} round />
       <button type="button" disabled={syncing} onClick={() => { setSyncing(true); reload(); setTimeout(() => setSyncing(false), 1500); }}
         className="mt-1 inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium text-[#4318B8] outline-none hover:bg-[#4318B8]/5 focus-visible:ring-2 focus-visible:ring-[#4318B8]/50 dark:text-blue-300 dark:hover:bg-white/10">
-        <Refresh className={cx("size-4", syncing && "animate-spin")} />{syncing ? "Syncing…" : "Sync Users"}</button>
+        <Icon name="sync" className={cx("size-4", syncing && "animate-spin")} />{syncing ? "Syncing…" : "Sync Users"}</button>
     </SplitShell>
   );
 }
