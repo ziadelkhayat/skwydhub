@@ -490,8 +490,8 @@ export function Register() {
       {/* ---------- menu ---------- */}
       <main className="flex h-full min-w-0 flex-1 flex-col gap-3 px-4 pt-3">
         {/* the top buttons and, beside them, the category buttons; search opens in their place */}
-        <div className="grid grid-cols-9 gap-2.5">{/* the 9 top buttons, always all of them */}
-          {acts.map(a => <Button key={a} className={cx("relative aspect-square w-full flex-col gap-1.5 rounded-[16px] p-0 text-[15px] portal:shadow-[0_2px_4px_rgb(80_32_222/0.25),0_8px_18px_rgb(80_32_222/0.18)]", pop === a && "ring-[3px] ring-blue-300")} disabled={!actOn(a)} onClick={() => { setDlg(null); setFromFn(false); action(a); }}>{/* the page that was open closes; the pressed one opens */}
+        <div className="grid grid-cols-9 gap-2.5">{/* the top buttons that can be pressed now; the others are hidden */}
+          {acts.filter(actOn).map(a => <Button key={a} className={cx("relative aspect-square w-full flex-col gap-1.5 rounded-[16px] p-0 text-[15px] portal:shadow-[0_2px_4px_rgb(80_32_222/0.25),0_8px_18px_rgb(80_32_222/0.18)]", pop === a && "ring-[3px] ring-blue-300")} disabled={!actOn(a)} onClick={() => { setDlg(null); setFromFn(false); action(a); }}>{/* the page that was open closes; the pressed one opens */}
             <Icon name={BTN[a]} className="size-7" />{a}
             {a === "Retrieve" && heldN ? <span className="absolute -right-1.5 -top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-xs font-bold dark:border-gray-900">{heldN}</span> : null}</Button>)}
         </div>
