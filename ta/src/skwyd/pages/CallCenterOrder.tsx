@@ -16,7 +16,7 @@ import { newId, put, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { coSet, money } from "@/lib/util";
 import { cn } from "@/utils";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { Icon as PIcon } from "@/pos/ui/Icon";
 import { Main, Panel } from "@/pos/ui/Touch";
@@ -63,6 +63,7 @@ let modsP: Promise<any> | null = null;
 const loadMods = () => (window as any).SkwydMods ? Promise.resolve((window as any).SkwydMods) : modsP ||= new Promise((res, rej) => { const s = document.createElement("script"); s.src = new URL("../modpick.js", location.href.split("#")[0]).href; s.onload = () => res((window as any).SkwydMods); s.onerror = () => { modsP = null; rej(new Error("The modifier picker couldn't load.")); }; document.head.appendChild(s); });
 
 export default function CallCenterOrder({ order, onClose, init, onNav }: { order: any | null; onClose: () => void; init?: any; onNav: (to: string) => void }) {
+  const menuBox = useRef<HTMLDivElement>(null);   // the menu's place, where windows open
   const s = useS(["products", "categories", "modifiers", "modifier_options", "branches", "brands", "taxes", "tax_groups", "charges", "settings", "order_sources", "zones", "variant_sets"]);
   const { staff } = useAuth(), by = who(staff);
   const o = order, h0 = !order && init ? init : null, locked = !!o && o.status !== "draft", erWait = !!o && ["active", "pending"].includes(o.status) && o.editRequest?.status === "pending", ro = !!o && (!["draft", "review", "pending", "active"].includes(o.status) || erWait);   // an accepted (active) order can be changed: the store approves the change
@@ -267,6 +268,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const stLabel = o ? (({ review: "Waiting for call center", draft: "Draft", pending: "Sent to store", active: "Preparing", closed: "Done", declined: "Declined", void: "Void", returned: "Returned", merged: "Merged" } as any)[o.status] || o.status) : "";
   return (
     <>
+      <FitArea box={menuBox} />
       {/* laid out like the POS register: the cart on the left, the menu on the right; windows open over the menu */}
       <div className="fixed inset-0 z-10 flex bg-gray-50 dark:bg-gray-950">
         <aside className="flex h-full flex-col bg-white shadow-[4px_0_18px_rgb(16_24_40/0.06)] dark:bg-gray-950" style={{ width: CC_AREA.cartW }}>
@@ -375,7 +377,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               {D.brands.length > 0 ? <SelectNative aria-label="Brand" className="h-[calc(50%-4px)] rounded-[14px] text-[15px] font-medium" disabled={locked} value={brand} onChange={e => { setBrand(e.target.value); setBranch(""); setCat(""); }}><option value="">Choose brand…</option>{D.brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative> : <span />}
               <SelectNative aria-label="Store" className="h-[calc(50%-4px)] rounded-[14px] text-[15px] font-medium" disabled={locked} value={branch} onChange={e => { setBranch(e.target.value); setCat(""); }}><option value="">Choose store…</option>{D.branches.map(b => <option key={b.id} value={b.id}>{b.name}{brOpenNow(b) ? "" : " · closed now"}</option>)}</SelectNative>
             </div></div>
-          <div className="flex min-h-0 flex-1 flex-col">
+          <div ref={menuBox} className="flex min-h-0 flex-1 flex-col">
               {!branch || (D.brands.length && !brand) ? <p className="m-auto rounded-2xl bg-blue-50 px-6 py-4 text-center text-[16px] font-medium text-blue-700 dark:bg-blue-500/10 dark:text-blue-400">Choose the brand and the store at the top right to see the menu</p> : ro ? <p className="m-auto text-center text-sm text-gray-500">This order can't be changed here.</p> : <>
               <div className="mb-2.5 flex gap-2.5"><TInput type="search" className="flex-1" inputClassName="!h-[52px] !rounded-[14px] !text-[17px] portal:border-transparent portal:shadow-[0_1px_2px_rgb(16_24_40/0.06),0_4px_12px_rgb(16_24_40/0.05)]" placeholder="Search items" aria-label="Search items" value={q} onChange={e => setQ(e.target.value)} />
                 {q ? <Button variant="secondary" className="h-[52px] gap-1.5 rounded-[14px] px-5 text-[17px]" onClick={() => setQ("")}><PIcon name="x" className="size-5" />Close</Button> : null}</div>
@@ -505,7 +507,8 @@ function LineDlg({ it, onClose, onSave, onRemove }: { it: any; onClose: () => vo
   </Panel>;
 }
 // the windows (discount, charges, notes, reasons) open over the menu, as on the POS
-const CC_AREA = { cartW: "33%" };
+// the menu's place (under the top buttons): every window opens there, so the top buttons stay in view; top and bottom are measured on screen
+const CC_AREA = { cartW: "33%", top: 0, bottom: 0 };
 const Small = ({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) => (
   <Panel area={CC_AREA} cartOpen title={title} onClose={onClose} action={<Main onClick={onClose}>Done</Main>}><div className="mx-auto max-w-xl space-y-4">{children}</div></Panel>);
 function ReasonDlg({ title, reasons, onClose, onGo }: { title: string; reasons: string[]; onClose: () => void; onGo: (why: string) => void }) {
@@ -544,4 +547,17 @@ export function CallCenterOrderPage() {
   const k = sp.toString(), init = useMemo(() => { if (!sp.get("held")) return null; try { const v = JSON.parse(sessionStorage.getItem("skwydCcInit") || "null"); sessionStorage.removeItem("skwydCcInit"); return v; } catch { return null; } }, [k]); // eslint-disable-line react-hooks/exhaustive-deps
   if (o === undefined) return null;
   return <CallCenterOrder key={k || "new"} order={o} init={init} onNav={to => nav(to)} onClose={() => { if (window.history.length <= 1) window.close(); else nav("/call-center"); }} />;
+}
+
+// keeps CC_AREA on the menu's place as the window resizes (layout px, so it matches the windows' own position)
+function FitArea({ box }: { box: React.RefObject<HTMLDivElement | null> }) {
+  const [, setN] = useState(0);
+  useLayoutEffect(() => {
+    const y = (el: HTMLElement | null) => { let n = 0; for (let e: any = el; e; e = e.offsetParent) n += e.offsetTop; return n; };
+    const fit = () => { const a = box.current, m = a?.parentElement; if (!a || !m) return;
+      const top = y(a), bottom = y(m) + m.offsetHeight - (top + a.offsetHeight);
+      if (top !== CC_AREA.top || bottom !== CC_AREA.bottom) { CC_AREA.top = top; CC_AREA.bottom = bottom; setN(n => n + 1); } };
+    fit(); const ro = new ResizeObserver(fit); if (box.current?.parentElement) ro.observe(box.current.parentElement); return () => ro.disconnect();
+  });   // every render: the menu shows only once the data is in
+  return null;
 }
