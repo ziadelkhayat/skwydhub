@@ -52,7 +52,7 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
   const [picked, setPicked] = useState<{ set: any; value: number }[]>([]), [ask, setAsk] = useState<any>(null), [v, setV] = useState("");
   const gridRef = useRef<HTMLDivElement>(null), closeAsk = useCallback(() => setAsk(null), []);
   // how many of each picked line get the discount (2× Fries: discount 1 of them); a line of whole units only
-  const [nq, setNq] = useState<Record<number, number>>({}), many = (e: DiscLine) => e.qty > 1 && Number.isInteger(e.qty), nOf = (e: DiscLine) => many(e) ? Math.min(e.qty, Math.max(1, nq[e.idx] ?? e.qty)) : e.qty;
+  const [nq, setNq] = useState<Record<number, number>>({}), many = (e: DiscLine) => e.qty > 1 && Number.isInteger(e.qty), nOf = (e: DiscLine) => many(e) ? Math.min(e.qty, Math.max(1, nq[e.idx] ?? 1)) : e.qty;
   const have = (e: DiscLine): LineDisc[] => e.discs?.length ? e.discs : e.disc ? [{ name: "Discount", ...(e.discPct ? { pct: e.discPct } : { amt: e.disc }) }] : [];
   // each picked item: its discounts so far (a picked one replaces the same one) plus the new ones
   const res: LineDiscRes[] | null = picked.length ? lines.map(e => { const n = nOf(e), f = e.price * n, ids = picked.map(z => z.set.id);
