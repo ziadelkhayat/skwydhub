@@ -267,3 +267,11 @@ html.dark { color-scheme: dark; }
 }
 /* a required box with a value that isn't complete yet (a phone number short of digits): red until it is */
 [data-slot="field"] input[data-slot="input"][aria-invalid="true"] { border-color: var(--color-red-400) !important; border-width: 1.5px; }
+
+/* POS motion (asked for): a wrong input shakes for a moment; messages slide in from the top with a small bounce, then fade */
+@keyframes pos-nudge { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+@keyframes pos-toast-in { from { opacity: 0; transform: translateY(-14px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes pos-toast-out { to { opacity: 0; transform: translateY(-10px); } }
+.pos-nudge { animation: pos-nudge 0.38s ease-out; }
+.pos li[tremor-id="tremor-raw"][data-state="open"] { animation: pos-toast-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.pos li[tremor-id="tremor-raw"][data-state="closed"] { animation: pos-toast-out 0.18s ease-in forwards; }
