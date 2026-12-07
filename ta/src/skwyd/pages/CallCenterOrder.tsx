@@ -1,6 +1,5 @@
 import { askYes } from "../ui/confirm";
 import { Card } from "@/components/tremor/Card";
-import { ChoiceButton } from "../ui/Choice";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Call Center order screen: customer (phone lookup, name, saved addresses), order type, source, brand and store, the call center menu
 // with its prices, modifiers (the shared modifier picker modpick.js, same as the portal and POS), cart, discount, charges, notes and totals
@@ -19,9 +18,11 @@ import { cn } from "@/utils";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { Icon as PIcon } from "@/pos/ui/Icon";
-import { Main, Panel } from "@/pos/ui/Touch";
+import { AreaCtx, Main, Panel } from "@/pos/ui/Touch";
+import { money2 } from "@/pos/lib/pos";
+import { closeItemWin } from "../ui/ModPickPos";
 import { Stepper } from "@/pos/ui/Pickers";
-import { ChargesWin, DiscWin, forItems, forOrder, ItemDiscWin, NotesPop, TagsPop } from "@/pos/ui/Pops";
+import { ChargesWin, DiscWin, forItems, forOrder, ItemDiscWin, NotesPop, ReasonAsk, TagsPop } from "@/pos/ui/Pops";
 import { HistoryGrid, histOf, PhoneField, splitPhone } from "@/pos/ui/Customer";
 import { useNavigate, useSearchParams } from "react-router";
 import { live, useS } from "../crud/CrudPage";
@@ -344,6 +345,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
             {!prevO && calc.charges.map(c => <div key={c.id} className="flex justify-between text-gray-500"><span>{c.name}</span><span>{money(c.amount)}</span></div>)}
             {!prevO && <div className="flex justify-between text-gray-500"><span>Tax</span><span>{money(calc.tax)}</span></div>}
             {!prevO && calc.rounding !== 0 && <div className="flex justify-between text-gray-500"><span>Rounding</span><span>{money(calc.rounding)}</span></div>}
+            {!prevO && cart.length && money2({ settings: s.settings } as any, calc.total) ? <div className="flex justify-end text-gray-500">≈ {money2({ settings: s.settings } as any, calc.total)}</div> : null}{/* as on the POS: the total in the second currency */}
             {err && <p className="pt-1 text-sm text-red-500">{err}</p>}
             <div className="pt-2">
                 <div className="flex gap-2.5 [&>button]:h-[60px] [&>button]:rounded-2xl [&>button]:text-[16px]">
@@ -370,7 +372,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
           {/* every top button always shows in the same place: Void (Cancel on a pending order), Discount, Charges, Notes, Tags; the ones that can't be used now are greyed out */}
           <div className="grid grid-cols-8 gap-2.5">{([[o?.status === "pending" ? "cancel" : "void", o?.status === "pending" ? "Cancel" : "Void", "void", false, !ro && ["active", "pending"].includes(o?.status)],
               ["disc", "Discount", "pct", disc > 0, !ro && ccCanDisc], ["chg", "Charges", "dollar", !!chg?.size, !ro && cart.length > 0], ["notes", "Notes", "note", !!(notes || rnotes), !ro && cart.length > 0], ["tags", "Tags", "tag", !!tags?.length, true]] as [typeof dlg, string, string, boolean, boolean][]).filter(z => z[4]).map(([k, t, ic, on, can]) =>   // only the buttons that can be pressed now show
-            <button key={k} type="button" disabled={busy || !can} onClick={() => { if (k === "disc" && !cart.length && !disc) { setErr("Add items to the cart first."); return; } setDlg(k); }} className={cn("relative flex aspect-square w-full flex-col items-center justify-center gap-1.5 rounded-[16px] text-[15px] font-medium text-white", "bg-blue-600 shadow-[0_2px_4px_rgb(80_32_222/0.25),0_8px_18px_rgb(80_32_222/0.18)] hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-400 disabled:shadow-none dark:disabled:bg-gray-800 dark:disabled:text-gray-500", on && can && "ring-[3px] ring-blue-300")}>
+            <button key={k} type="button" disabled={busy || !can} onClick={() => { if (k === "disc" && !cart.length && !disc) { setErr("Add items to the cart first."); return; } setLine(null); closeItemWin(); setDlg(k); }} className={cn("relative flex aspect-square w-full flex-col items-center justify-center gap-1.5 rounded-[16px] text-[15px] font-medium text-white", "bg-blue-600 shadow-[0_2px_4px_rgb(80_32_222/0.25),0_8px_18px_rgb(80_32_222/0.18)] hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-400 disabled:shadow-none dark:disabled:bg-gray-800 dark:disabled:text-gray-500", on && can && "ring-[3px] ring-blue-300")}>
               <PIcon name={ic} className="size-7" />{t}</button>)}
             {/* the brand and the store, chosen here (top right, stacked in the last two columns) */}
             <div className="col-span-2 col-start-7 row-start-1 flex flex-col justify-between gap-2">
@@ -509,16 +511,9 @@ function LineDlg({ it, onClose, onSave, onRemove }: { it: any; onClose: () => vo
 // the windows (discount, charges, notes, reasons) open over the menu, as on the POS
 // the menu's place (under the top buttons): every window opens there, so the top buttons stay in view; top and bottom are measured on screen
 const CC_AREA = AREA;
-const Small = ({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) => (
-  <Panel area={CC_AREA} cartOpen title={title} onClose={onClose} action={<Main onClick={onClose}>Done</Main>}><div className="mx-auto max-w-xl space-y-4">{children}</div></Panel>);
+// the POS reason window (tiles, the button at the top right), in the menu's place
 function ReasonDlg({ title, reasons, onClose, onGo }: { title: string; reasons: string[]; onClose: () => void; onGo: (why: string) => void }) {
-  const [pick, setPick] = useState(""), [txt, setTxt] = useState(""), [err, setErr] = useState("");
-  return <Small title={title} onClose={onClose}>
-    <div className="flex flex-wrap gap-2">{reasons.map(r => <ChoiceButton on={pick === r} key={r} onClick={() => setPick(r)} >{r === "_other" ? "Other…" : r}</ChoiceButton>)}</div>
-    {pick === "_other" && <Input className="h-9" autoFocus placeholder="Write the reason" value={txt} onChange={e => setTxt(e.target.value)} />}
-    {err && <p className="text-sm text-red-500">{err}</p>}
-    <Button variant="destructive" onClick={() => { const v = pick === "_other" ? txt.trim() : pick; if (!v) return setErr("Choose a reason."); onGo(v); }}>{title.startsWith("Decline") ? "Decline Order" : "Cancel Order"}</Button>
-  </Small>;
+  return <AreaCtx.Provider value={CC_AREA}><ReasonAsk title={title} reasons={reasons} ok={title.startsWith("Decline") ? "Decline Order" : title.startsWith("Void") ? "Void Order" : "Cancel Order"} onDone={r => r == null ? onClose() : onGo(r)} /></AreaCtx.Provider>;
 }
 
 // the page (route /call-center-order, ?id= an existing order): new, draft, waiting and pending call center orders

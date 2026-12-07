@@ -8,9 +8,15 @@ import type { PickIn, PickOut } from "./ModPick";
 // the call center's cart column and menu place (CallCenterOrder uses this same object as CC_AREA; top and bottom are measured there)
 export const AREA = { cartW: "33%", top: 0, bottom: 0 };
 // open a window outside the page's tree and wait for its answer
+let closeOpen: (() => void) | null = null;
+// a top button pressed while an item window is open: the item window closes (nothing changed), the pressed one opens
+export const closeItemWin = () => closeOpen?.();
 function host<T>(render: (done: (v: T | null) => void) => React.ReactNode) {
+  closeOpen?.();
   return new Promise<T | null>(resolve => { const el = document.createElement("div"); document.body.appendChild(el); const root = createRoot(el);
-    const done = (v: T | null) => { resolve(v); setTimeout(() => { root.unmount(); el.remove(); }, 0); }; root.render(<AreaCtx.Provider value={AREA}>{render(done)}</AreaCtx.Provider>); });
+    let over = false;
+    const done = (v: T | null) => { if (over) return; over = true; if (closeOpen === shut) closeOpen = null; resolve(v); setTimeout(() => { root.unmount(); el.remove(); }, 0); }, shut = () => done(null);
+    closeOpen = shut; root.render(<AreaCtx.Provider value={AREA}>{render(done)}</AreaCtx.Provider>); });
 }
 
 export function pickModsPos(o: PickIn): Promise<(PickOut & { qty?: number; remove?: boolean }) | null> {
