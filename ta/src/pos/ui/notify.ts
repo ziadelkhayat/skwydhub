@@ -43,6 +43,9 @@ function pillMsg(text: string) {
   clearTimeout(pillT); pillT = setTimeout(hide, Math.min(4000, 1800 + text.length * 25));
 }
 
+// a plain message at the top (no tap bubble): the Call Center's "Order sent", "Draft saved"…
+export const note = (text: string, variant?: string) => { void variant; pillMsg(text); };
+
 export function bar(text: string) {
   const nav = document.querySelector<HTMLElement>("[data-bottom-bar]"); if (!nav) return pillMsg(text);
   nav.querySelectorAll(".pos-bar").forEach(x => x.remove());

@@ -18,7 +18,8 @@ import { cn } from "@/utils";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { Icon as PIcon } from "@/pos/ui/Icon";
-import { AreaCtx, Main, Panel, pageBg } from "@/pos/ui/Touch";
+import { AreaCtx, Main, Panel, pageBg, SwipeRow } from "@/pos/ui/Touch";
+import { note, notify, saleTick } from "@/pos/ui/notify";
 import { money2 } from "@/pos/lib/pos";
 import { closeItemWin } from "../ui/ModPickPos";
 import { STEP_BTN, Stepper } from "@/pos/ui/Pickers";
@@ -27,7 +28,7 @@ import { HistoryGrid, histOf, PhoneField, splitPhone } from "@/pos/ui/Customer";
 import { useNavigate, useSearchParams } from "react-router";
 import { live, useS } from "../crud/CrudPage";
 import { F, SEL } from "../ui/kit";
-import { toast } from "../ui/toast";
+
 import { AREA, pickModsPos as pickMods, pickVariantPos as pickVariant } from "../ui/ModPickPos";   // the POS item windows
 import { who } from "./em";
 import { extraSt, stCol } from "@/pos/ui/StatusDot";
@@ -80,6 +81,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const [notes, setNotes] = useState(o?.notes || h0?.notes || ""), [rnotes, setRNotes] = useState(o?.receiptNotes || h0?.receiptNotes || ""), [cust, setCust] = useState<any>(null), [past, setPast] = useState<any[]>([]), [addrIx, setAddrIx] = useState<number | null>(null), [addrOpen, setAddrOpen] = useState(false), [prevO, setPrevO] = useState<any>(null), [hist, setHist] = useState(false), [loy, setLoy] = useState<any>(null);   // prevO: a past order shown in the cart (as on the POS): Reorder or clear
   const [sureClear, setSureClear] = useState(false);   // the bin clears the cart on the second tap
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false), [dlg, setDlg] = useState<"" | "cust" | "disc" | "chg" | "notes" | "reason" | "tags" | "void" | "cancel">(!order && !init ? "cust" : ""), [tags, setTags] = useState<string[] | null>(h0?.tags || null), sig0r = useRef<string | null>(null), [line, setLine] = useState<number | null>(null), [typeOpen, setTypeOpen] = useState(false);
+  useEffect(() => { if (err) notify(err); }, [err]);   // as on the POS: a bubble at the tapped button, else a pill at the top
   const phone = num.trim() ? (num.trim().startsWith("+") ? num.replace(/[^0-9+]/g, "") : cc + num.replace(/\D/g, "").replace(/^0+/, "")) : "";
   // Customer Details: the cart shows the customer and source only once Save is pressed; X puts back what was there before the window opened
   const [custShown, setShown] = useState(() => ({ name: name.trim(), phone, source, brand, branch }));
@@ -186,7 +188,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
       setCart(c => { const k = M.key(p.id, options), ex = !note && c.find(i => !i.note && !(+i.disc > 0) && M.key(i.productId, i.options) === k);
         if (ex) return c.map(i => i === ex ? { ...i, qty: +i.qty + qty } : i);
         return [...c, { productId: p.id, name: p.name, price, qty, ...(options.length ? { options } : {}), ...(note ? { note } : {}), ...(options.length || note ? { mods: M.label(mods, note) } : {}) }]; });
-    } catch (e: any) { toast(e.message || "Couldn't add the item.", "error"); }
+    } catch (e: any) { note(e.message || "Couldn't add the item.", "error"); }
   }
   async function save(status: string, extra?: any) {
     setErr("");
@@ -227,7 +229,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
       if (Math.abs((+ed.total || 0) - (+o.total || 0)) > 0.001) changes.push("New total: " + money(+ed.total || 0));
       const er = { id: newId("er"), status: "pending", at: now, by, data: ed, summary: { added, changes, voided: voided.map(v => ({ name: v.name, qty: v.qty, productId: v.productId, ...(v.options ? { options: v.options } : {}), ...(v.mods ? { mods: v.mods } : {}) })) } };
       setBusy(true);
-      try { await put("orders", o.id, { editRequest: er }); toast(`Changes sent to ${s!.branches.find(b => b.id === o.branchId)?.name || "the store"} for approval`); onClose(); }
+      try { await put("orders", o.id, { editRequest: er }); note(`Changes sent to ${s!.branches.find(b => b.id === o.branchId)?.name || "the store"} for approval`); onClose(); }
       catch { setErr("Couldn't send the changes."); } finally { setBusy(false); }
       return;
     }
@@ -236,7 +238,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
     try { await put("orders", oid, data);
       if (tags) { const td: any = s!.settings.find(x => x.id === "tags") || {}, on = JSON.parse(JSON.stringify(td.on || {})); if (tags.length) (on.order ||= {})[oid] = tags; else if (on.order) delete on.order[oid]; await put("settings", "tags", { on }); }
       const bn = s!.branches.find(b => b.id === (o?.branchId || branch))?.name || "the store";
-      toast(o && o.status !== "draft" ? `Order ${ccLabel(o)} updated · ${bn} sees the changes` : status === "pending" ? `Order sent to ${bn}` : "Draft saved"); onClose(); }
+      note(o && o.status !== "draft" ? `Order ${ccLabel(o)} updated · ${bn} sees the changes` : status === "pending" ? `Order sent to ${bn}` : "Draft saved"); if (status === "pending" && !(o && o.status !== "draft")) saleTick(); onClose(); }
     catch { setErr("Couldn't save the order."); } finally { setBusy(false); }
   }
   /* eslint-disable-next-line @typescript-eslint/no-unused-vars */
@@ -250,14 +252,15 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   // a saved address taken off the customer
   const delAddr = async (i: number) => { const a = cust.addresses[i], x = addrSplit(a.address); if (!await askYes("Delete the saved address " + (x.label || x.street || "Address " + (i + 1)) + "?", "Delete", true)) return;
     const list = cust.addresses.filter((_: any, k: number) => k !== i), { error } = await sb.from("customers").update({ addresses: list }).eq("id", cust.id);
-    if (error) return setErr("Couldn't delete the address."); setCust({ ...cust, addresses: list }); setAddrIx(null); setAddr(addrSplit("")); toast("Address deleted"); };
+    if (error) return setErr("Couldn't delete the address."); setCust({ ...cust, addresses: list }); setAddrIx(null); setAddr(addrSplit("")); note("Address deleted"); };
   async function setStatus(st: string, why?: string) {
     setBusy(true);
     try { if (st === "pending") await save("keep" as any, { status: "pending", agent: by });
-      else { await put("orders", o.id, { status: st, voidReason: why, doneAt: new Date().toISOString(), handledBy: by }); toast("Order " + (o.status === "review" ? "declined" : "cancelled")); onClose(); } }
+      else { await put("orders", o.id, { status: st, voidReason: why, doneAt: new Date().toISOString(), handledBy: by }); note("Order " + (o.status === "review" ? "declined" : "cancelled")); onClose(); } }
     catch { setErr("Couldn't update the order."); } finally { setBusy(false); }
   }
   const cats = D.cats.filter(c => D.prods.some(p => D.inCat(c, p)));
+  const swipeCat = (d: 1 | -1) => { if (q.trim() || !cats.length) return; const n = cats.length, i = cats.findIndex(c => c.id === cat); setCat(cats[i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n].id); };
   const shown = D.prods.filter(p => !D.isKid(p) && (q.trim() ? p.name.toLowerCase().includes(q.trim().toLowerCase()) : !cat || D.inCat(D.cats.find(c => c.id === cat)!, p)));
   const reasons = (() => { const a: any = s.settings.find(x => x.id === "app") || {}; return a.cancelReasons == null ? ["Customer cancelled", "Duplicate order", "Wrong order details"] : String(a.cancelReasons).split("\n").map((x: string) => x.trim()).filter(Boolean); })();
   // Save in Customer Details stays greyed until every required field is filled (and the delivery address for a delivery)
@@ -321,7 +324,8 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                 {i.note ? <span className="block truncate text-[13px] italic text-gray-500">{i.note}</span> : null}</span>
               <span className="w-20 shrink-0 text-right text-[16px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(lineNet(i))}</span>
             </div>)}</> : !cart.length ? null : cart.map((i, ix) => (
-            <div key={ix} className="pos-row-in flex min-h-[64px] flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900">
+            <SwipeRow key={ix} enabled={!ro} onDelete={() => setCart(c => c.filter((_, j) => j !== ix))} onPlus={() => setCart(c => c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty + 1 }) : x))} onTap={() => {}}
+              className="flex min-h-[64px] flex-wrap items-center gap-x-3 gap-y-1.5 bg-white dark:bg-gray-950 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900">
               <button type="button" disabled={ro} onClick={() => dlg === "disc" ? setDiscSel(v => v.includes(ix) ? v.filter(y => y !== ix) : [...v, ix]) : editLine(ix)} className={cn("-my-2.5 -ms-4 flex min-w-0 flex-1 flex-col justify-center self-stretch py-2.5 ps-4 text-start hover:bg-gray-50 dark:hover:bg-white/5", dlg === "disc" && discSel.includes(ix) && "bg-blue-50 ring-2 ring-inset ring-blue-600 dark:bg-blue-500/10")}>
                 <span className="line-clamp-2 text-[16px] font-medium text-gray-900 dark:text-gray-50">{i.name}</span>
                 {(i.options || []).length ? <span className="block truncate text-[13px] text-gray-500">{(i.options as any[]).map((x: any) => x.name).join(", ")}</span> : i.mods && !i.note ? <span className="block truncate text-[13px] text-gray-500">{i.mods}</span> : null}
@@ -340,7 +344,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                 if (!rows.length) return null;
                 return <div className="basis-full space-y-0.5 ps-1">{rows.map(([n, a], k) => <div key={k} className="flex justify-between gap-2 text-[13px] text-emerald-600"><span className="truncate">{n}</span><span className="shrink-0 tabular-nums">−{money(a)}</span></div>)}
                   <div className="flex justify-between gap-2 text-[15px] font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span className="tabular-nums">{money(lineNet(i))}</span></div></div>; })()}
-            </div>))}</div>
+            </SwipeRow>))}</div>
           <div className="space-y-1 border-t border-gray-200 px-4 pt-3 pb-4 text-[15px] dark:border-gray-800">
             {prevO ? <div className="flex justify-between text-[17px] font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span className="tabular-nums">{money(+prevO.total || 0)}</span></div> : <div className="flex justify-between text-gray-500"><span>Subtotal</span><span>{money(calc.gross)}</span></div>}
             {/* several order discounts: each on its own line with its amount */}
@@ -352,7 +356,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
             {!prevO && <div className="flex justify-between text-gray-500"><span>Tax</span><span>{money(calc.tax)}</span></div>}
             {!prevO && calc.rounding !== 0 && <div className="flex justify-between text-gray-500"><span>Rounding</span><span>{money(calc.rounding)}</span></div>}
             {!prevO && cart.length && money2({ settings: s.settings } as any, calc.total) ? <div className="flex justify-end text-gray-500">≈ {money2({ settings: s.settings } as any, calc.total)}</div> : null}{/* as on the POS: the total in the second currency */}
-            {err && <p className="pt-1 text-sm text-red-500">{err}</p>}
+
             <div className="pt-2">
                 <div className="flex gap-2.5 [&>button]:h-[60px] [&>button]:rounded-2xl [&>button]:text-[16px]">
                   {/* a past order in the cart: clear it, or reorder it */}
@@ -362,7 +366,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                       className={cn("flex h-[60px] shrink-0 items-center justify-center rounded-2xl text-red-600 dark:text-red-500", sureClear ? "w-28 bg-red-50 text-base font-semibold dark:bg-red-500/10" : "w-[60px] bg-blue-50 dark:bg-blue-500/10")}>{sureClear ? "Clear?" : <PIcon name="trash" className="size-6" />}</button> : null}
                     <Button variant="outline" className="flex-1" disabled={busy} onClick={() => save("draft")}>Save Draft</Button>
                     <Button className="flex-[2] justify-between px-5 text-lg" disabled={busy || !cart.length || !sendReady} onClick={() => save("pending")}><span>{busy ? "Sending…" : "Send Order"}</span><span key={calc.total} className="pos-pulse tabular-nums">{money(calc.total)}</span></Button></>}
-                  {!prevO && o?.status === "draft" && <Button variant="destructive" disabled={busy} onClick={async () => { try { const { error } = await sb.from("orders").delete().eq("id", o.id).eq("status", "draft"); if (error) throw error; toast("Draft cancelled"); onClose(); } catch { toast("Couldn't cancel the draft.", "error"); } }}>Cancel Draft</Button>}
+                  {!prevO && o?.status === "draft" && <Button variant="destructive" disabled={busy} onClick={async () => { try { const { error } = await sb.from("orders").delete().eq("id", o.id).eq("status", "draft"); if (error) throw error; note("Draft cancelled"); onClose(); } catch { note("Couldn't cancel the draft.", "error"); } }}>Cancel Draft</Button>}
                   {!prevO && o?.status === "review" && <><Button variant="destructive" disabled={busy} onClick={() => setDlg("reason")}>Decline</Button><Button className="flex-1" disabled={busy} onClick={() => setStatus("pending")}>Accept</Button></>}
                   {!prevO && o?.status === "active" && (erWait ? <p className="w-full text-sm text-amber-600">The last change is waiting for the store to approve it.</p>
                     : <Button className="flex-1" disabled={busy || !changed} onClick={() => save("keep" as any)}>{busy ? "Sending…" : "Send Changes"}</Button>)}
@@ -390,10 +394,10 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               <div className="mb-2.5 flex gap-2.5"><TInput type="search" className="flex-1" inputClassName="!h-[52px] !rounded-[14px] !text-[17px] portal:border-transparent portal:shadow-[0_1px_2px_rgb(16_24_40/0.06),0_4px_12px_rgb(16_24_40/0.05)]" placeholder="Search items" aria-label="Search items" value={q} onChange={e => setQ(e.target.value)} />
                 {q ? <Button variant="secondary" className="h-[52px] gap-1.5 rounded-[14px] px-5 text-[17px]" onClick={() => setQ("")}><PIcon name="x" className="size-5" />Close</Button> : null}</div>
               {/* categories as tiles; a category opens its items with Back (search shows matching items from every category) */}
-              {!q.trim() && !cat ? <TileGrid>{cats.map(c => { return (
+              {!q.trim() && !cat ? <TileGrid onSwipe={swipeCat}>{cats.map(c => { return (
                 <MenuTile key={c.id} img={c.imageUrl} name={c.name} sub="" muted bold onClick={() => setCat(c.id)} />); })}
                 {!cats.length && <p className="col-span-full py-10 text-center text-sm text-gray-500">No categories on this menu.</p>}</TileGrid> :
-              <TileGrid>{!q.trim() && cat && <button type="button" onClick={() => setCat("")} className="flex h-full min-h-0 snap-start flex-col items-center justify-center gap-1.5 rounded-[14px] bg-blue-50 text-[16px] font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400"><PIcon name="back" className="size-7" />Back</button>}
+              <TileGrid onSwipe={swipeCat}>{!q.trim() && cat && <button type="button" onClick={() => setCat("")} className="flex h-full min-h-0 snap-start flex-col items-center justify-center gap-1.5 rounded-[14px] bg-blue-50 text-[16px] font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400"><PIcon name="back" className="size-7" />Back</button>}
                 {shown.map(p => { const oos = (p.outOfStockBranchIds || []).includes(branch), inCart = cart.filter(i => i.productId === p.id || i.id === p.id).reduce((t, i) => t + (+i.qty || 0), 0);
                   return <MenuTile key={p.id} img={p.imageUrl} name={p.name} n={inCart} disabled={oos} sub={oos ? "Out" : (p.variants || []).length ? "Choose" : money(D.price(p))} onClick={() => addProduct(p)} />; })}
                 {!shown.length && <p className="col-span-full py-10 text-center text-sm text-gray-500">No items here.</p>}</TileGrid>}
@@ -487,16 +491,16 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
         {dlg === "chg" && <ChargesWin list={D.chList} cur={money} picked={picked.map(c => c.id)} open={open} area={CC_AREA}
           onDone={v => { if (v) { setChg(new Set(v.picked)); setOpen(v.open); } setDlg(""); }} />}
         {dlg === "tags" && (() => { const td: any = s.settings.find(x => x.id === "tags") || {}, l = (td.list || []).filter((t: any) => t.type === "order" && !t.deleted), cur = tags ?? (o ? ((td.on || {}).order || {})[o.id] || [] : []);
-          void l; return <TagsPop S={{ settings: s.settings } as any} init={cur} area={CC_AREA} onDone={async ids => { if (ids) { setTags(ids); if (ro && o) { const on = JSON.parse(JSON.stringify(td.on || {})); if (ids.length) (on.order ||= {})[o.id] = ids; else if (on.order) delete on.order[o.id]; try { await put("settings", "tags", { on }); toast("Tags saved"); } catch { toast("Couldn't save the tags.", "error"); } } } setDlg(""); }} />; })()}   {/* the POS tags window */}
+          void l; return <TagsPop S={{ settings: s.settings } as any} init={cur} area={CC_AREA} onDone={async ids => { if (ids) { setTags(ids); if (ro && o) { const on = JSON.parse(JSON.stringify(td.on || {})); if (ids.length) (on.order ||= {})[o.id] = ids; else if (on.order) delete on.order[o.id]; try { await put("settings", "tags", { on }); note("Tags saved"); } catch { note("Couldn't save the tags.", "error"); } } } setDlg(""); }} />; })()}   {/* the POS tags window */}
         {dlg === "notes" && <NotesPop keys={false} init={{ kitchen: notes, receipt: rnotes }} area={CC_AREA} onDone={v => { if (v) { setNotes(v.kitchen); setRNotes(v.receipt); } setDlg(""); }} />}
         {/* voiding an accepted order: sent to the store, which approves it on the POS (the order stays as it is until then) */}
         {dlg === "void" && <ReasonDlg title="Void order: reason" reasons={reasons} onClose={() => setDlg("")} onGo={async why => { setDlg(""); setBusy(true); const now = new Date().toISOString(), sa = (s.settings.find(x => x.id === "app") as any)?.stockAction;
           try { await put("orders", o.id, { editRequest: { id: newId("er"), status: "pending", at: now, by, data: { status: "void", voidReason: why, voidedAt: now, voidedBy: by, ...(sa ? { stockAction: sa } : {}) }, summary: { voidAll: true, reason: why } } });
-            toast(`Void sent to ${s.branches.find(b => b.id === o.branchId)?.name || "the store"} for approval`); onClose(); } catch { setErr("Couldn't send the void."); } finally { setBusy(false); } }} />}
+            note(`Void sent to ${s.branches.find(b => b.id === o.branchId)?.name || "the store"} for approval`); onClose(); } catch { setErr("Couldn't send the void."); } finally { setBusy(false); } }} />}
         {/* cancelling an order already sent to the store: the store approves or declines it (the order stays until then) */}
         {dlg === "cancel" && <ReasonDlg title="Cancel order: reason" reasons={reasons} onClose={() => setDlg("")} onGo={async why => { setDlg(""); setBusy(true); const now = new Date().toISOString();
           try { await put("orders", o.id, { editRequest: { id: newId("er"), status: "pending", at: now, by, data: { status: "declined", voidReason: why, doneAt: now, handledBy: by }, summary: { voidAll: true, cancel: true, reason: why } } });
-            toast(`Cancellation sent to ${s.branches.find(b => b.id === o.branchId)?.name || "the store"} for approval`); onClose(); } catch { setErr("Couldn't send the cancellation."); } finally { setBusy(false); } }} />}
+            note(`Cancellation sent to ${s.branches.find(b => b.id === o.branchId)?.name || "the store"} for approval`); onClose(); } catch { setErr("Couldn't send the cancellation."); } finally { setBusy(false); } }} />}
         {dlg === "reason" && <ReasonDlg title={o?.status === "review" ? "Decline order: reason" : "Cancel order: reason"} reasons={reasons} onClose={() => setDlg("")} onGo={why => { setDlg(""); setStatus("declined", why); }} />}
     </>);
 }
@@ -525,10 +529,13 @@ function ReasonDlg({ title, reasons, onClose, onGo }: { title: string; reasons: 
 // the page (route /call-center-order, ?id= an existing order): new, draft, waiting and pending call center orders
 const camel = (r: any) => { const o: any = {}; for (const [k, v] of Object.entries(r)) o[k.replace(/_([a-z])/g, (_, c) => c.toUpperCase())] = v; return o; };
 // as on the POS: 6 tiles across and 3 down filling the menu area; more scroll a page at a time
-function TileGrid({ children }: { children: React.ReactNode }) {
+function TileGrid({ children, onSwipe }: { children: React.ReactNode; onSwipe?: (d: 1 | -1) => void }) {
+  const sw = useRef<{ x: number; y: number } | null>(null), swd = useRef(false);   // a sideways swipe: the next or previous category
   const ref = useRef<HTMLDivElement>(null), [h, setH] = useState(200);
   useEffect(() => { const el = ref.current; if (!el) return; const ro = new ResizeObserver(() => { const v = Math.max(140, Math.floor((el.clientHeight - 2 * 12) / 3)); setH(o => (o === v ? o : v)); }); ro.observe(el); return () => ro.disconnect(); }, []);
-  return <div ref={ref} className="pos-tiles custom-scrollbar grid min-h-0 flex-1 snap-y snap-mandatory content-start gap-3 overflow-y-auto" style={{ gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gridAutoRows: h + "px" }}>{children}</div>;
+  return <div ref={ref} onPointerDown={e => { sw.current = { x: e.clientX, y: e.clientY }; }}
+    onPointerUp={e => { const a = sw.current; sw.current = null; if (!a || !onSwipe) return; const dx = e.clientX - a.x, dy = e.clientY - a.y; if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return; swd.current = true; setTimeout(() => { swd.current = false; }, 350); onSwipe(dx < 0 ? 1 : -1); }}
+    onClickCapture={e => { if (swd.current) { e.stopPropagation(); e.preventDefault(); } }} className="pos-tiles custom-scrollbar grid min-h-0 flex-1 snap-y snap-mandatory content-start gap-3 overflow-y-auto" style={{ gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gridAutoRows: h + "px", touchAction: "pan-y" }}>{children}</div>;
 }
 // a menu tile as on the POS: the photo (or a bowl) on top, the name centred under it (3 lines at most), the price in blue
 function MenuTile({ img, name, sub, disabled, onClick }: { img?: string; name: string; sub: string; n?: number; bold?: boolean; disabled?: boolean; onClick: () => void; muted?: boolean }) {
