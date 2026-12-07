@@ -39,7 +39,7 @@ export function Panel({ area, title, sub, onClose: close0, action, children, cla
         <section role="dialog" aria-label={typeof title === "string" ? title : "Window"} className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[22px] bg-white shadow-[0_1px_2px_rgb(16_24_40/0.06),0_8px_24px_rgb(16_24_40/0.08)] dark:bg-gray-950 dark:ring-1 dark:ring-gray-800">
           <header className="flex shrink-0 items-center gap-4 border-b border-gray-100 px-4 py-3.5 dark:border-gray-800">
             {back ? <Button variant="secondary" className="h-14 shrink-0 gap-1.5 rounded-[14px] px-5 text-[17px]" onClick={onClose}><Icon name="back" className="size-5" />{back}</Button>
-              : <Button variant="secondary" aria-label="Close" className="size-14 shrink-0 rounded-[14px] p-0" onClick={onClose}><Icon name="x" className="size-6" /></Button>}
+              : <Button variant="secondary" aria-label="Close" className="size-14 shrink-0 rounded-[14px] p-0" onClick={onClose}><Icon name="x" className="size-8" /></Button>}
             <TitleIcon name={titleIcon(title, icon)} /><div className="-ms-1.5 min-w-0 flex-1"><p className="truncate text-2xl font-semibold text-gray-900 dark:text-gray-50">{title}</p>{sub ? <p className="truncate text-sm text-gray-500">{sub}</p> : null}</div>
             {action}
           </header>
