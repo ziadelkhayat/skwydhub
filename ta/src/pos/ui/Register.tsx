@@ -62,6 +62,7 @@ export function Register() {
   const [kb, setKb] = useState(false), [vrSel, setVrSel] = useState<number[]>([]);
   const [typeOpen, setTypeOpen] = useState(false), [pop, setPop] = useState<string | null>(null), [sureClear, setSureClear] = useState(false), [discLines, setDiscLines] = useState<number[]>([]);
   const say = (s: string) => notify(s);
+  const fnRef = useRef<() => void>(() => {});   // the latest Home page opener (it reads the current settings)
   const closePop = () => { setPop(null); setVrSel([]); setDiscLines([]); };   // a bottom button closes the open top-button window
   // confirmations (saved, printed, cart cleared…) don't pop up: the screen already shows the change; only problems are told
   const done = (_s: string) => {};   // eslint-disable-line @typescript-eslint/no-unused-vars
@@ -277,7 +278,7 @@ export function Register() {
     setDlg(<FnPage area={area} title="Home" who={[[(S.brands || []).find((b: any) => b.id === branch?.brandId)?.name || "Brand", branch?.name || "—"], ["Device", device!.name], ["User", cashier?.name || "—"], ["Till", openShift(x) ? "Open" : "Closed"]]} onClose={close} groups={[
       { title: "Shift", items: [{ icon: "till", label: openShift(x) ? "Close Till" : "Open Till", onClick: go(till) }, { icon: "dayend", label: "End of Day", onClick: go(endDay) }, ...(types.includes("delivery") ? [{ icon: "scooter", label: "Drivers", onClick: go(() => setDlg(<DriversDialog x={x} area={area} onOpen={openOrder} onClose={fnPage} />)) }] : [])] },
       { title: "Device", items: [{ icon: "chart", label: "Reports", onClick: go(reports) }, { icon: "device", label: "Printers & Devices", onClick: go(printers) },
-        { icon: sound ? "sound" : "mute", label: sound ? "Sound On" : "Sound Off", onClick: () => { const v = !sound; setSound(v); kv.setItem("skwyd_sound", v ? "on" : "off"); close(); done(v ? "Sound on" : "Sound off"); } },
+        { icon: sound ? "sound" : "mute", label: sound ? "Sound On" : "Sound Off", onClick: () => { const v = !sound; setSound(v); kv.setItem("skwyd_sound", v ? "on" : "off"); done(v ? "Sound on" : "Sound off"); setTimeout(() => fnRef.current()); }   /* Home stays open, its tile shows the new setting */ },
         { icon: "sync", label: "Sync Now", onClick: () => { reload(); close(); say(online ? "Syncing…" : "No connection"); } },
         { icon: getTheme() === "dark" ? "dayend" : getTheme() === "system" ? "device" : "sun", label: "Theme · " + ({ light: "Light", dark: "Dark", system: "System" } as const)[getTheme()], onClick: go(themePage) }] },
       { title: "", items: [{ icon: "logout", label: "Sign Out", bad: true, onClick: () => { close(); reset(); setCashier(null); } }] },
@@ -364,6 +365,7 @@ export function Register() {
   const STL: Record<string, [string, "success" | "error" | "warning" | "default"]> = { active: ["Active", "default"], closed: ["Done", "success"], void: ["Void", "error"], returned: ["Returned", "error"], refund: ["Returned", "error"], declined: ["Declined", "error"], merged: ["Merged", "warning"], pending: ["Waiting for you", "warning"] };
   const tg = (tags ?? (live_eo ? tagDoc(S).on?.order?.[live_eo.id] : null) ?? []).map((id: string) => orderTags(S).find(z => z.id === id)?.name).filter(Boolean) as string[];
 
+  fnRef.current = fnPage;
   return (
     <AreaCtx.Provider value={area}>
     <div className="flex h-full bg-gray-200 portal:bg-[var(--portal-canvas)] dark:bg-gray-900 dark:portal:bg-gray-900" onPointerDownCapture={() => { lastTouch.current = Date.now(); }}>

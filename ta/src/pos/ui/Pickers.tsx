@@ -9,7 +9,7 @@ import { Input } from "@/components/tremor/Input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
-import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Children, Fragment, isValidElement, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { modRule, type ModData, type ModOpt } from "../lib/pos";
 import { Icon } from "./Icon";
 import { AreaCtx, Keyboard, Main, Panel, touchUI } from "./Touch";
@@ -18,10 +18,14 @@ import { AreaCtx, Keyboard, Main, Panel, touchUI } from "./Touch";
 export function Sheet({ title, onClose, width = 680, children, footer, back }: { title: string; onClose: () => void; width?: number; children: ReactNode; footer?: ReactNode; back?: string }) {
   // on the register: in the menu's place, in the same rounded window as Discount
   const area = useContext(AreaCtx);
+  // on the register: the window's buttons go to the top right like every page (Save, Print, Add…); Cancel and Close go, the ✕ / Back already closes
+  const acts = footer ? Children.toArray(isValidElement(footer) && footer.type === Fragment ? (footer.props as any).children : footer).filter(c => {
+    if (!isValidElement(c)) return false; if (c.type === "span") return false;
+    const t = (c.props as any).children; return !(typeof t === "string" && /^(Cancel|Close)$/.test(t.trim())); }) : [];
   if (area) return (
-    <Panel area={area} title={title} onClose={onClose} back={back} className="flex flex-col">
+    <Panel area={area} title={title} onClose={onClose} back={back} className="flex flex-col"
+      action={acts.length ? <div className="flex shrink-0 items-center gap-3 [&>button]:h-14 [&>button]:min-w-36 [&>button]:rounded-[14px] [&>button]:px-7 [&>button]:text-[17px]">{acts}</div> : undefined}>
       <div className="mx-auto w-full" style={{ maxWidth: Math.max(width, 420) }}>{children}</div>
-      {footer ? <div className={cx("mx-auto mt-auto flex w-full items-center justify-center gap-3 pt-6 [&>button]:h-14 [&>button]:min-w-36 [&>button]:rounded-[14px] [&>button]:px-7 [&>button]:text-[17px]", width < 420 && "[&>button]:min-w-0 [&>button]:flex-1")} style={{ maxWidth: width < 420 ? width : Math.max(width, 420) }}>{footer}</div> : null}{/* a narrow window: its buttons share exactly its width */}
     </Panel>);
   return (
     <Dialog open onOpenChange={o => { if (!o) onClose(); }}>
