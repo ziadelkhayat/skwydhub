@@ -175,7 +175,7 @@ export function NumPad({ onKey, dot }: { onKey: (k: string) => void; dot?: boole
 // a number box with its keypad in a bubble just under it (not a keypad fixed on the screen):
 // the bubble opens with the box, a tap on the box opens it again, a tap anywhere else closes it
 export function PadBubble({ children, onKey, dot, className, footer }: { children: ReactNode; onKey: (k: string) => void; dot?: boolean; className?: string; footer?: ReactNode }) {
-  const [open, setOpen] = useState(true), keyRef = useRef(onKey), box = useRef<HTMLDivElement>(null); keyRef.current = onKey;
+  const keyRef = useRef(onKey); keyRef.current = onKey;
   const touch = touchUI();
   // Call Center (a computer): no keypad; digits, ".", Backspace and Delete typed on the keyboard go into the box
   useEffect(() => { if (touch) return;
@@ -183,17 +183,11 @@ export function PadBubble({ children, onKey, dot, className, footer }: { childre
       const k = /^[0-9]$/.test(e.key) ? e.key : e.key === "." || e.key === "," ? (dot ? "." : "") : e.key === "Backspace" ? "b" : e.key === "Delete" || e.key === "Escape" ? "c" : "";
       if (k) { e.preventDefault(); keyRef.current(k); } };
     window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, [touch, dot]);
-  // a tap outside the box and its bubble closes the bubble
-  useEffect(() => { if (!touch || !open) return;
-    const h = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener("pointerdown", h); return () => document.removeEventListener("pointerdown", h); }, [touch, open]);
   if (!touch) return <div className={className}>{children}{footer ? <div className="mt-2.5">{footer}</div> : null}</div>;
-  // drawn right under the box, over what is below it (in the page, not a floating layer, so the POS zoom doesn't shift it)
+  // the tablet: the keypad fixed right under the box, always shown (no bubble)
   return (
-    <div ref={box} className={cx("relative", className)}>
-      <div role="button" tabIndex={0} aria-label="Show the keypad" aria-expanded={open} onClick={() => setOpen(true)} className="cursor-pointer">{children}</div>
-      {open ? <div className="absolute inset-x-0 top-full z-50 mt-2 min-w-[min(330px,40dvh)] rounded-[20px] border border-gray-200 bg-white p-3 shadow-[0_12px_32px_rgb(16_24_40/0.18)] dark:border-gray-800 dark:bg-gray-950">
-        <NumPad onKey={onKey} dot={dot} />{footer ? <div className="mt-2.5">{footer}</div> : null}</div> : footer ? <div className="mt-2.5">{footer}</div> : null}
+    <div className={cx("w-full max-w-[min(330px,40dvh)] space-y-3", className)}>
+      {children}<NumPad onKey={onKey} dot={dot} />{footer ? <div>{footer}</div> : null}
     </div>);
 }
 

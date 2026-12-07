@@ -111,7 +111,7 @@ export function SplitDialog({ x, total, cur, onDone }: { x: Ctx; total: number; 
         <Tabs value={mode} onValueChange={v => setMode(v as any)}><TabsList variant="solid" className="w-full"><TabsTrigger value="eq" className="flex-1">Equally</TabsTrigger><TabsTrigger value="amt" className="flex-1">By amount</TabsTrigger></TabsList></Tabs>
         <div className="flex items-center justify-between"><span className="font-medium text-gray-900 dark:text-gray-50">Parts</span>
           <Stepper n={n} onLess={() => { setN(v => v - 1); setSel(0); }} onMore={() => setN(v => Math.min(10, v + 1))} lessOff={n <= 2} /></div>
-{mode === "amt" ? <PadBubble key={sel} onKey={key} dot>{partsGrid}</PadBubble> : partsGrid}
+{mode === "amt" ? <PadBubble key={sel} onKey={key} dot className="!max-w-none">{partsGrid}</PadBubble> : partsGrid}
         
       </div>
     </Sheet>);
