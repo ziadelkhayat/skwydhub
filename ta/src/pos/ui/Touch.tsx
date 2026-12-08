@@ -113,8 +113,9 @@ export function Keyboard({ onKey, value }: { onKey: (k: string) => void; value?:
 
 const SW = 88, FAR = 170, PLUS = 70;   // a short swipe shows Delete; a long swipe removes the item at once
 // a cart line: swipe left = Delete (a long swipe removes at once), swipe right = one more, press and hold = quick actions
-export function SwipeRow({ enabled, onDelete, onTap, onPlus, actions, className, children }: { enabled: boolean; onDelete: () => void; onTap: () => void; onPlus?: () => void; actions?: { label: string; onClick: () => void; danger?: boolean }[]; className?: string; children: ReactNode }) {
-  const [menu, setMenu] = useState(false), hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined), held = useRef(false);
+export function SwipeRow({ enabled, onDelete, onTap, onPlus, actions, menu: menuP, onMenu, className, children }: { enabled: boolean; onDelete: () => void; onTap: () => void; onPlus?: () => void; actions?: { label: string; onClick: () => void; danger?: boolean }[]; menu?: boolean; onMenu?: (on: boolean) => void; className?: string; children: ReactNode }) {
+  // the buttons over the line: the page can open them (a tap) and close them; otherwise a press and hold opens them
+  const [menuS, setMenuS] = useState(false), menu = menuP ?? menuS, setMenu = (v: boolean) => { if (onMenu) onMenu(v); else setMenuS(v); }, hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined), held = useRef(false);
   const [dx, setDx] = useState(0), st = useRef<{ x: number; y: number; base: number; on: boolean } | null>(null), open = useRef(false), dragged = useRef(false);
   const [gone, setGone] = useState(false), del0 = onDelete;
   onDelete = () => { setGone(true); setTimeout(() => { del0(); setGone(false); }, 220); };   // a removed line fades out first

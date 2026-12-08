@@ -61,10 +61,11 @@ export function Register() {
   }, [area]);
   const [fromFn, setFromFn] = useState(false);   // the window open came from Functions: Back goes there
   const [kb, setKb] = useState(false), [vrSel, setVrSel] = useState<number[]>([]);
-  const [typeOpen, setTypeOpen] = useState(false), [pop, setPop] = useState<string | null>(null), [sureClear, setSureClear] = useState(false), [discLines, setDiscLines] = useState<number[]>([]);
+  const [typeOpen, setTypeOpen] = useState(false), [pop, setPop] = useState<string | null>(null), [sureClear, setSureClear] = useState(false), [discLines, setDiscLines] = useState<number[]>([]), [lineBar, setLineBar] = useState<number | null>(null);   // bar: the cart line showing its buttons
   const say = (s: string) => notify(s);
   const fnRef = useRef<() => void>(() => {});   // the latest Home page opener (it reads the current settings)
-  const closePop = () => { setPop(null); setVrSel([]); setDiscLines([]); };   // a bottom button closes the open top-button window
+  const closePop = () => { setPop(null); setVrSel([]); setDiscLines([]); };
+  useEffect(() => { setLineBar(null); }, [cart.length]);   // lines added or removed: the buttons close   // a bottom button closes the open top-button window
   // confirmations (saved, printed, cart cleared…) don't pop up: the screen already shows the change; only problems are told
   const done = (_s: string) => {};   // eslint-disable-line @typescript-eslint/no-unused-vars
 
@@ -93,7 +94,8 @@ export function Register() {
     if (md.links.length) { r = await ask<Picked | null>(done => <ModPicker name={p.name} basePrice={price} data={md} money={cur} area={area} onDone={done} />); if (!r) return; }
     const pk = r;
     setCart(c => {
-      const k = lineKey(p.id, pk.options), i = pk.note ? -1 : c.findIndex(l => !l.note && !l.saved && lineKey(l.productId, l.options) === k && l.price === pk.unitPrice);
+      // the same item joins a plain line only; a line with a note, options or a discount stays as it is and the item gets its own line
+      const k = lineKey(p.id, pk.options), i = pk.note || pk.options.length ? -1 : c.findIndex(l => !l.note && !l.saved && !(l.options || []).length && !(+(l.disc || 0) > 0) && !l.discPct && !(l.discs || []).length && lineKey(l.productId, l.options) === k && l.price === pk.unitPrice);
       if (i >= 0) return c.map((l, j) => (j === i ? { ...l, qty: l.qty + (pk.qty || 1) } : l));
       return [...c, { productId: p.id, name: p.name, price: pk.unitPrice, qty: pk.qty || 1, ...(pk.options.length ? { options: pk.options } : {}), ...(pk.note ? { note: pk.note } : {}), ...(pk.options.length || pk.note ? { mods: modLabel(pk.mods, pk.note) } : {}) }];
     });
@@ -312,7 +314,6 @@ export function Register() {
 
   // with Discount open, a tap on a cart line discounts that item
   // a second tap on the same item goes back to the whole order; items of an open (active) order can be discounted too
-  const pickDiscLine = (i: number) => setDiscLines(d => (d.includes(i) ? d.filter(y => y !== i) : [...d, i]));   // several items can be picked; none = the whole order
   // with Void / Return open, a tap on an item picks it (all of it) or takes it off; none picked = the whole check
   const pickVr = (i: number) => { const o = live_eo; if (!o || i >= (o.items || []).length) return; const mx = o.status === "closed" ? retLeft(o, i) : +o.items[i].qty || 0; if (!mx) return say("Nothing left to return on this item");
     setVrSel(q => { const n = [...q]; n[i] = n[i] ? 0 : mx; return n; }); };
@@ -329,6 +330,16 @@ export function Register() {
     const p = S.products.find(z => z.id === l.productId), md = p ? modData(x, p) : null;
     if (p && md && md.links.length) return editMods(i, p, md);
     return lineExtras(i); };
+  // a tap on a cart line shows its buttons over it: Discount and Note, and Edit for an item with options; each opens in the menu's place.
+  // The Discount button at the top is for the whole order only.
+  const tapLine = (i: number) => { if (ro || live_eo?.status === "pending") return say(live_eo?.status === "pending" ? "Accept the order first" : "This order is done");
+    if (pop === "Discount") closePop(); setLineBar(b => (b === i ? null : i)); };
+  const lineActs = (i: number) => { const l = cart[i]; if (!l) return undefined; const a: { label: string; onClick: () => void }[] = [];
+    const p = S.products.find(z => z.id === l.productId), md = p ? modData(x, p) : null;
+    if (canDisc) a.push({ label: "Discount", onClick: () => { setDlg(null); setVrSel([]); setDiscLines([i]); setPop("Discount"); } });
+    if (!l.saved) a.push({ label: "Note", onClick: () => { closePop(); lineExtras(i); } });
+    if (!l.saved && p && md && md.links.length) a.push({ label: "Edit", onClick: () => { closePop(); editMods(i, p, md); } });
+    return a.length ? a : undefined; };
   const editMods = async (i: number, p: any, md: ReturnType<typeof modData>) => { const l = cart[i], base = p.pricingMethod === "open" ? +(l.price - (l.options || []).reduce((a: number, o: any) => a + (+o.price || 0), 0)).toFixed(2) : prodPrice(x, p);
     const r = await ask<Picked | null>(done => <ModPicker name={l.name} basePrice={base} data={md} money={cur} area={area} edit={{ options: l.options || [], note: l.note, qty: l.qty }} onRemove={() => { done(null); setCart(c => c.filter((_, j) => j !== i)); }} onDone={done} />); if (!r) return;
     setCart(c => c.map((y, j) => { if (j !== i) return y; const z: Line = { ...y, price: r.unitPrice, qty: r.qty || y.qty }; delete z.options; delete z.note; delete z.mods;
@@ -436,7 +447,7 @@ export function Register() {
             // an unsent line: − n + beside the price, as in the Call Center (the bin at 1); otherwise "n×" before the name
             const step = !ro && !sent && !preview && pop !== "Discount" && pop !== "VR" && Number.isInteger(+l.qty);
             // swipe an unsent line left to delete it; − stops at 1
-            return <SwipeRow key={i} enabled={!ro && !sent && !preview} onDelete={() => qty(i, -left)} onPlus={() => qty(i, 1)} onTap={() => preview ? undefined : (pop === "Discount" ? pickDiscLine(i) : pop === "VR" ? pickVr(i) : editLine(i))} className={cx("flex min-h-[72px] flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900", (pop === "Discount" && discLines.includes(i)) || (pop === "VR" && vrSel[i]) ? "bg-blue-100 ring-2 ring-inset ring-blue-600 dark:bg-blue-500/20" : live_eo && !l.saved && !ro ? "bg-blue-50 dark:bg-blue-500/10" : "bg-white dark:bg-gray-950")}>
+            return <SwipeRow key={i} enabled={!ro && !sent && !preview} onDelete={() => qty(i, -left)} onPlus={() => qty(i, 1)} onTap={() => preview ? undefined : pop === "VR" ? pickVr(i) : l.saved && !canDisc ? editLine(i) : tapLine(i)} menu={lineBar === i} onMenu={v => setLineBar(v ? i : null)} actions={preview || ro ? undefined : lineActs(i)} className={cx("flex min-h-[72px] flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900", (pop === "Discount" && discLines.includes(i)) || (pop === "VR" && vrSel[i]) ? "bg-blue-100 ring-2 ring-inset ring-blue-600 dark:bg-blue-500/20" : live_eo && !l.saved && !ro ? "bg-blue-50 dark:bg-blue-500/10" : "bg-white dark:bg-gray-950")}>
               {/* the quantity before the item (3×); tap the item to change it */}
               {step ? null : <span className={cx("min-w-9 text-[17px] font-semibold tabular-nums", gone ? "text-gray-400 line-through" : "text-blue-700 dark:text-blue-400")}>{l.qty}×</span>}
               <button type="button" aria-label={l.name} className="min-w-0 flex-1 text-left">
