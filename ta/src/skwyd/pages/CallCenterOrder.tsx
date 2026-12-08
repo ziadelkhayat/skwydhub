@@ -85,8 +85,9 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const phone = num.trim() ? (num.trim().startsWith("+") ? num.replace(/[^0-9+]/g, "") : cc + num.replace(/\D/g, "").replace(/^0+/, "")) : "";
   // Customer Details: the cart shows the customer and source only once Save is pressed; X puts back what was there before the window opened
   const [custShown, setShown] = useState(() => ({ name: name.trim(), phone, source, brand, branch }));
-  const [discSel, setDiscSel] = useState<number[]>([]);   // with Discount open, tapping cart lines picks them for an item discount (as on the POS)
+  const [discSel, setDiscSel] = useState<number[]>([]), [lineBar, setLineBar] = useState<number | null>(null);   // bar: the cart line showing its buttons   // with Discount open, tapping cart lines picks them for an item discount (as on the POS)
   useEffect(() => { if (dlg !== "disc") setDiscSel([]); }, [dlg]);
+  useEffect(() => { setLineBar(null); }, [cart.length]);   // lines added or removed: the buttons close
   const snap = useRef<any>(null), [snapV, setSnapV] = useState("");   // the details when the window opened: Save stays grey until something changes (and always once the order is sent or done)
   useEffect(() => { if (dlg === "cust") { snap.current = { cc, num, name, source, brand, branch, addr, addrIx }; setSnapV(JSON.stringify(snap.current)); } else setShown({ name: name.trim(), phone, source, brand, branch }); }, [dlg]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (dlg !== "cust") setShown({ name: name.trim(), phone, source, brand, branch }); }, [name, phone, source, brand, branch]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -185,7 +186,8 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
         const r = await M.pick({ name: p.name, basePrice: price, links, groups, options: opts, money, askNote: true }); if (!r) return;
         options = r.options; mods = r.mods; price = r.unitPrice; note = r.note || ""; qty = Math.max(1, +(r as any).qty || 1);
       }
-      setCart(c => { const k = M.key(p.id, options), ex = !note && c.find(i => !i.note && !(+i.disc > 0) && M.key(i.productId, i.options) === k);
+      // the same item joins a plain line only; a line with a note, options or a discount stays as it is and the item gets its own line
+      setCart(c => { const k = M.key(p.id, options), ex = !note && !options.length && c.find(i => !i.note && !(+i.disc > 0) && !+i.discPct && !(i.discs || []).length && !(i.options || []).length && M.key(i.productId, i.options) === k && +i.price === +price);
         if (ex) return c.map(i => i === ex ? { ...i, qty: +i.qty + qty } : i);
         return [...c, { productId: p.id, name: p.name, price, qty, ...(options.length ? { options } : {}), ...(note ? { note } : {}), ...(options.length || note ? { mods: M.label(mods, note) } : {}) }]; });
     } catch (e: any) { note(e.message || "Couldn't add the item.", "error"); }
@@ -324,9 +326,14 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                 {i.note ? <span className="block truncate text-[13px] italic text-gray-500">{i.note}</span> : null}</span>
               <span className="w-20 shrink-0 text-right text-[16px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(lineNet(i))}</span>
             </div>)}</> : !cart.length ? null : cart.map((i, ix) => (
-            <SwipeRow key={ix} enabled={!ro} onDelete={() => setCart(c => c.filter((_, j) => j !== ix))} onPlus={() => setCart(c => c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty + 1 }) : x))} onTap={() => {}}
+            <SwipeRow key={ix} enabled={!ro} onDelete={() => setCart(c => c.filter((_, j) => j !== ix))} onPlus={() => setCart(c => c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty + 1 }) : x))} onTap={() => {}} menu={lineBar === ix} onMenu={v => setLineBar(v ? ix : null)}
+              actions={ro ? undefined : [
+                // a tap on a line shows its buttons: Discount (this item only) and Note, and Edit for an item with options; each opens in the menu's place
+                ...(ccCanDisc ? [{ label: "Discount", onClick: () => { setLine(null); closeItemWin(); setDiscSel([ix]); setDlg("disc"); } }] : []),
+                { label: "Note", onClick: () => { closeItemWin(); setDlg(""); setLine(ix); } },
+                ...(modSetup(s!.products.find(x => x.id === i.productId) as any) ? [{ label: "Edit", onClick: () => { setLine(null); setDlg(""); editLine(ix); } }] : [])]}
               className="flex min-h-[64px] flex-wrap items-center gap-x-3 gap-y-1.5 bg-white dark:bg-gray-950 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900">
-              <button type="button" disabled={ro} onClick={() => dlg === "disc" ? setDiscSel(v => v.includes(ix) ? v.filter(y => y !== ix) : [...v, ix]) : editLine(ix)} className={cn("-my-2.5 -ms-4 flex min-w-0 flex-1 flex-col justify-center self-stretch py-2.5 ps-4 text-start hover:bg-gray-50 dark:hover:bg-white/5", dlg === "disc" && discSel.includes(ix) && "bg-blue-50 ring-2 ring-inset ring-blue-600 dark:bg-blue-500/10")}>
+              <button type="button" disabled={ro} onClick={() => { if (dlg === "disc") setDlg(""); setLineBar(b => (b === ix ? null : ix)); }} className={cn("-my-2.5 -ms-4 flex min-w-0 flex-1 flex-col justify-center self-stretch py-2.5 ps-4 text-start hover:bg-gray-50 dark:hover:bg-white/5", dlg === "disc" && discSel.includes(ix) && "bg-blue-50 ring-2 ring-inset ring-blue-600 dark:bg-blue-500/10")}>
                 <span className="line-clamp-2 text-[16px] font-medium text-gray-900 dark:text-gray-50">{i.name}</span>
                 {(i.options || []).length ? <span className="block truncate text-[13px] text-gray-500">{(i.options as any[]).map((x: any) => x.name).join(", ")}</span> : i.mods && !i.note ? <span className="block truncate text-[13px] text-gray-500">{i.mods}</span> : null}
                                 {i.note ? <span className="block truncate text-[13px] italic text-gray-500">{i.note}</span> : null}
@@ -382,7 +389,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
           {/* every top button always shows in the same place: Void (Cancel on a pending order), Discount, Charges, Notes, Tags; the ones that can't be used now are greyed out */}
           <div className="grid grid-cols-8 gap-2.5">{([[o?.status === "pending" ? "cancel" : "void", o?.status === "pending" ? "Cancel" : "Void", "void", false, !ro && ["active", "pending"].includes(o?.status)],
               ["disc", "Discount", "pct", disc > 0, !ro && ccCanDisc], ["chg", "Charges", "dollar", !!chg?.size, !ro && cart.length > 0], ["notes", "Notes", "note", !!(notes || rnotes), !ro && cart.length > 0], ["tags", "Tags", "tag", !!tags?.length, true]] as [typeof dlg, string, string, boolean, boolean][]).filter(z => z[4]).map(([k, t, ic, on, can]) =>   // only the buttons that can be pressed now show
-            <button key={k} type="button" disabled={busy || !can} onClick={() => { if (k === "disc" && !cart.length && !disc) { setErr("Add items to the cart first."); return; } setLine(null); closeItemWin(); setDlg(k); }} className={cn("relative flex aspect-square w-full flex-col items-center justify-center gap-1.5 rounded-[16px] text-[15px] font-medium text-white", "bg-blue-600 shadow-[0_2px_4px_rgb(80_32_222/0.25),0_8px_18px_rgb(80_32_222/0.18)] hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-400 disabled:shadow-none dark:disabled:bg-gray-800 dark:disabled:text-gray-500", on && can && "ring-[3px] ring-blue-300")}>
+            <button key={k} type="button" disabled={busy || !can} onClick={() => { if (k === "disc" && !cart.length && !disc) { setErr("Add items to the cart first."); return; } setLine(null); closeItemWin(); setLineBar(null); if (k === "disc") setDiscSel([]); setDlg(k); }} className={cn("relative flex aspect-square w-full flex-col items-center justify-center gap-1.5 rounded-[16px] text-[15px] font-medium text-white", "bg-blue-600 shadow-[0_2px_4px_rgb(80_32_222/0.25),0_8px_18px_rgb(80_32_222/0.18)] hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-400 disabled:shadow-none dark:disabled:bg-gray-800 dark:disabled:text-gray-500", on && can && "ring-[3px] ring-blue-300")}>
               <PIcon name={ic} className="size-7" />{t}</button>)}
             {/* the brand and the store, chosen here (top right, stacked in the last two columns) */}
             <div className="col-span-2 col-start-7 row-start-1 flex flex-col justify-between gap-2">
