@@ -11,7 +11,7 @@ import { useCallback, useContext, useRef, useState } from "react";
 import type { Data } from "../lib/db";
 import { chargeList, dsCalc, dsHere, type Ctx, type Disc, type Line, type LineDisc } from "../lib/pos";
 import { Icon } from "./Icon";
-import { Sheet, TileAsk } from "./Pickers";
+import { Sheet, STEP_BTN, TileAsk } from "./Pickers";
 import { AreaCtx, Chip, Keyboard, Label, Main, Panel, Pick, Seg, PICK_GRID } from "./Touch";
 import { StatusDot } from "./StatusDot";
 
@@ -29,7 +29,8 @@ export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, area,
   const all = dsHere(x), sets = all.filter(forOrder);   // the whole order: "Order" and "Order & Item" discounts; picked items: "Item" and "Order & Item" ones
   const sub = cart.reduce((a, l) => a + (+l.price || 0) * (+l.qty || 0) - (+(l.disc ?? 0) || 0), 0);
   // some items picked: their discounts (Remove takes them off); every item picked = the whole order
-  if (lines.length && lines.length < cart.length) return <ItemDiscWin lines={lines} sets={all.filter(forItems)} cur={cur} area={area} onClose={() => onDone(undefined)} onLineDone={onLineDone} />;
+  // items picked (even all of them): an item discount, with how many of each to discount; none picked = the whole order
+  if (lines.length) return <ItemDiscWin lines={lines} sets={all.filter(forItems)} cur={cur} area={area} onClose={() => onDone(undefined)} onLineDone={onLineDone} />;
   // the whole order: the shared window (saved discounts or an open one)
   return <DiscWin sym={sym} cur={cur} sub={sub} allowPct={allowPct} allowAmt={allowAmt} area={area} sets={sets}
     init={init && !init.setId && !init.list?.length ? { type: init.type, value: init.value } : null} initList={init?.list?.length ? init.list.filter(o => o.setId).map(o => ({ id: o.setId!, val: o.setVal })) : init?.setId ? [{ id: init.setId, val: init.setVal }] : []}
@@ -51,7 +52,7 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
   const [picked, setPicked] = useState<{ set: any; value: number }[]>([]), [ask, setAsk] = useState<any>(null), [v, setV] = useState("");
   const gridRef = useRef<HTMLDivElement>(null), closeAsk = useCallback(() => setAsk(null), []);
   // how many of each picked line get the discount (2× Fries: discount 1 of them); a line of whole units only
-  const [nq, setNq] = useState<Record<number, number>>({}), many = (e: DiscLine) => e.qty > 1 && Number.isInteger(e.qty), nOf = (e: DiscLine) => many(e) ? Math.min(e.qty, Math.max(1, nq[e.idx] ?? e.qty)) : e.qty;
+  const [nq, setNq] = useState<Record<number, number>>({}), many = (e: DiscLine) => e.qty > 1 && Number.isInteger(e.qty), nOf = (e: DiscLine) => many(e) ? Math.min(e.qty, Math.max(1, nq[e.idx] ?? 1)) : e.qty;
   const have = (e: DiscLine): LineDisc[] => e.discs?.length ? e.discs : e.disc ? [{ name: "Discount", ...(e.discPct ? { pct: e.discPct } : { amt: e.disc }) }] : [];
   // each picked item: its discounts so far (a picked one replaces the same one) plus the new ones
   const res: LineDiscRes[] | null = picked.length ? lines.map(e => { const n = nOf(e), f = e.price * n, ids = picked.map(z => z.set.id);
@@ -70,7 +71,7 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
   const cap = lines.length ? Math.min(...lines.map(e => e.price * nOf(e))) : 0, vOk = +v > 0 && (pct ? +v <= 100 : +v <= cap + 1e-9), vTip = +v > 0 && !vOk ? (pct ? "Up to 100%" : "Not more than " + cur(cap)) : "";
   return (
     <Panel area={area} cartOpen icon="pct" title={<span className="flex min-w-0 items-center gap-2">Discount · <span className="truncate text-blue-700 dark:text-blue-400">{one ? one.name : lines.length + " items"}</span></span>} onClose={onClose}
-      action={<>{lines.some(l => l.disc) ? <Main variant="secondary" className="text-red-600 dark:text-red-500" onClick={() => onLineDone(lines.map(l => ({ idx: l.idx })))}>Remove</Main> : null}
+      action={<>{lines.some(l => l.disc) ? <Main variant="secondary" className="!text-red-600 dark:!text-red-500" onClick={() => onLineDone(lines.map(l => ({ idx: l.idx })))}>Remove</Main> : null}
         <Main disabled={!res || !(off > 0)} onClick={() => res && onLineDone(res)}>Apply</Main></>}>
       <div className="flex h-full gap-6">
         {/* the saved discounts set for items, in tiles: tap several to add them up */}
@@ -92,10 +93,10 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
           <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">{lines.map(e => { const f = e.price * e.qty, r = res?.find(z => z.idx === e.idx), now = r?.discs || have(e); return <div key={e.idx} className="flex items-start gap-3 rounded-2xl bg-gray-50 px-4 py-3 dark:bg-gray-900">
             <span className="min-w-8 text-[17px] font-semibold text-blue-700 dark:text-blue-400">{e.qty}×</span>
             <span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-medium text-gray-900 dark:text-gray-50">{e.name}</span>
-              {many(e) ? <span className="mt-1.5 flex items-center gap-2 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">Discount
-                <button type="button" aria-label="Fewer" disabled={nOf(e) <= 1} onClick={() => setNq(m => ({ ...m, [e.idx]: nOf(e) - 1 }))} className="flex size-8 items-center justify-center rounded-lg bg-white text-lg font-semibold text-blue-700 shadow-[0_1px_0_rgb(16_24_40/0.12)] disabled:opacity-40 dark:bg-gray-800 dark:text-blue-400">−</button>
-                <b className="w-5 text-center text-[16px] tabular-nums text-gray-900 dark:text-gray-50">{nOf(e)}</b>
-                <button type="button" aria-label="More" disabled={nOf(e) >= e.qty} onClick={() => setNq(m => ({ ...m, [e.idx]: nOf(e) + 1 }))} className="flex size-8 items-center justify-center rounded-lg bg-white text-lg font-semibold text-blue-700 shadow-[0_1px_0_rgb(16_24_40/0.12)] disabled:opacity-40 dark:bg-gray-800 dark:text-blue-400">+</button><span className="whitespace-nowrap">of {e.qty}</span></span> : null}
+              {many(e) ? <span className="mt-2 flex items-center gap-2 whitespace-nowrap">{/* how many to discount: big touch buttons */}
+                <button type="button" aria-label="Fewer" disabled={nOf(e) <= 1} onClick={() => setNq(m => ({ ...m, [e.idx]: nOf(e) - 1 }))} className={STEP_BTN}>−</button>
+                <b className="min-w-10 text-center text-[22px] tabular-nums text-gray-900 dark:text-gray-50">{nOf(e)}</b>
+                <button type="button" aria-label="More" disabled={nOf(e) >= e.qty} onClick={() => setNq(m => ({ ...m, [e.idx]: nOf(e) + 1 }))} className={STEP_BTN}>+</button></span> : null}
               {/* as in the cart: each discount on its own line with its amount under the price, then the item's total */}
               {now.map((d, k) => <span key={k} className="-me-[5.75rem] flex justify-between gap-2 text-sm text-emerald-600"><span className="truncate">{d.name}{d.pct || d.rate ? ` (${d.pct || d.rate}%)` : ""}</span><span className="shrink-0 tabular-nums">−{cur(d.pct ? f * d.pct / 100 : +(d.amt || 0))}</span></span>)}
               {now.length ? <span className="-me-[5.75rem] flex justify-between gap-2 pt-0.5 text-[15px] font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span className="tabular-nums">{cur(Math.max(0, f - (r ? +(r.disc || 0) : +(e.disc || 0))))}</span></span> : null}</span>
@@ -134,7 +135,7 @@ export function DiscWin({ sym, cur, sub, init, initSet, initList, sets: all = []
   const vOk = +v > 0 && (pct ? +v <= 100 : +v <= sub + 1e-9), vTip = +v > 0 && !vOk ? (pct ? "Up to 100%" : "Not more than " + cur(sub)) : "";
   return (
     <Panel area={area} cartOpen icon="pct" title={<span className="flex items-center gap-2">Discount · <span className="text-blue-700 dark:text-blue-400">Whole order</span></span>} onClose={() => onDone(undefined)}
-      action={<>{was ? <Main variant="secondary" className="text-red-600 dark:text-red-500" onClick={() => onDone(null)}>Remove</Main> : null}
+      action={<>{was ? <Main variant="secondary" className="!text-red-600 dark:!text-red-500" onClick={() => onDone(null)}>Remove</Main> : null}
         <Main disabled={!ok} onClick={() => onDone({ type: "amt", value: save, list: picked })}>Apply</Main></>}>
       <div className="flex h-full gap-6">
         {/* the discounts made in the back office, in tiles: tap several to add them up */}
@@ -196,10 +197,10 @@ export function NotesPop({ init, area, onDone, keys = true }: { init: { receipt:
       action={<Main disabled={n.kitchen.trim() === (init.kitchen || "").trim() && n.receipt.trim() === (init.receipt || "").trim()} onClick={() => onDone({ kitchen: n.kitchen.trim(), receipt: n.receipt.trim() })}>Save</Main>} className="flex flex-col gap-4">
       <Seg value={which} onChange={setWhich} items={[["kitchen", <><Icon name="chef" className="size-5" />Kitchen note</>], ["receipt", <><Icon name="note" className="size-5" />Receipt note</>]]} />
       <div className="relative">
-        <Textarea value={t} inputMode={keys ? "none" : undefined} autoFocus={!keys} onFocus={() => setKb(keys)} onClick={() => setKb(keys)} onChange={e => setN(m => ({ ...m, [which]: e.target.value }))} placeholder="Type the note" aria-label={which === "kitchen" ? "Kitchen note" : "Receipt note"} className="min-h-24 !text-[18px]" />
+        <Textarea autoCapitalize="sentences" value={t} inputMode={keys ? "none" : undefined} autoFocus={!keys} onFocus={() => setKb(keys)} onClick={() => setKb(keys)} onChange={e => setN(m => ({ ...m, [which]: e.target.value }))} placeholder="Type the note" aria-label={which === "kitchen" ? "Kitchen note" : "Receipt note"} className="min-h-24 !text-[18px]" />
         {t ? <button type="button" onClick={() => setN(m => ({ ...m, [which]: "" }))} className="absolute right-2 top-2 rounded-lg px-3 py-2 text-[15px] font-medium text-red-600">Clear</button> : null}
       </div>
-      {kb ? <Keyboard onKey={k => (k === "\n" ? setKb(false) : key(k))} /> : null}
+      {kb ? <Keyboard value={t} onKey={k => (k === "\n" ? setKb(false) : key(k))} /> : null}
     </Panel>);
 }
 
@@ -249,16 +250,16 @@ export function ReasonAsk({ title, reasons, ok = "Save", onDone }: { title: stri
   // on the register: the window over the menu like Tags (✕ to close, Save at the top right), the reasons as tiles; Other… is typed on the keyboard
   if (area) return (
     <Panel area={area} title={title} onClose={() => onDone(null)} action={<Main disabled={!why} onClick={() => onDone(why)}>{ok === "OK" ? "Save" : ok}</Main>} className="flex flex-col gap-4">
-      <div className={PICK_GRID}>{[...reasons, "_other"].map(z => <Pick key={z} on={r === z} onClick={() => setR(z)} title={z === "_other" ? "Other…" : z} />)}</div>
+      <div className={PICK_GRID}>{reasons.map(z => <Pick key={z} on={r === z} onClick={() => setR(z)} title={z === "_other" ? "Other…" : z} />)}</div>
       {r === "_other" ? <>
         <FInput className="h-14 text-lg" inputMode="none" autoFocus placeholder="Type the reason" value={other} onChange={e => setOther(e.target.value)} />
-        <Keyboard onKey={k => k === "\n" ? undefined : setOther(v => k === "\b" ? v.slice(0, -1) : (v + k).slice(0, 200))} />
+        <Keyboard value={other} onKey={k => k === "\n" ? undefined : setOther(v => k === "\b" ? v.slice(0, -1) : (v + k).slice(0, 200))} />
       </> : null}
     </Panel>);
   return (
     <Sheet title={title} width={560} onClose={() => onDone(null)} footer={<><Button variant="secondary" onClick={() => onDone(null)}>Cancel</Button><Button disabled={!why} onClick={() => onDone(why)}>{ok}</Button></>}>
       <RadioCardGroup value={r} onValueChange={setR} className="grid-cols-2">
-        {[...reasons, "_other"].map(z => <RadioCardItem key={z} value={z} className="py-3 text-sm font-medium">{z === "_other" ? "Other…" : z}</RadioCardItem>)}
+        {reasons.map(z => <RadioCardItem key={z} value={z} className="py-3 text-sm font-medium">{z === "_other" ? "Other…" : z}</RadioCardItem>)}
       </RadioCardGroup>
       {r === "_other" ? <div className="mt-3"><F l="Other reason" req><FInput className="h-9" autoFocus value={other} onChange={e => setOther(e.target.value)} /></F></div> : null}
     </Sheet>);

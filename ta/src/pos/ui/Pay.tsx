@@ -5,11 +5,12 @@ import { Callout } from "@/components/tremor/Callout";
 import { Card } from "@/components/tremor/Card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { cx } from "@/components/tremor/utils";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { bizDate, chg2, CUR2, DEC, due2, expectedCash, money, money2, newId, normPhone, num2, openDay, openShift, payMethods, phoneVariants, quickTender, shiftSales, type Ctx, type PayMethod } from "../lib/pos";
 import { useStore } from "../lib/store";
 import { Icon } from "./Icon";
-import { PadBubble, Sheet, Stepper } from "./Pickers";
+import { NumPad, PadBubble, Sheet, Stepper } from "./Pickers";
+import { touchUI } from "./Touch";
 
 const pad = (set: (f: (s: string) => string) => void) => (k: string) => set(s => k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 10 ? s : s === "0" ? k : s + k);
 const Stat = ({ l, v }: { l: string; v: string }) => <Card className="p-3"><p className="text-xs text-gray-500">{l}</p><p className="text-lg font-semibold text-gray-900 dark:text-gray-50">{v}</p></Card>;
@@ -32,8 +33,11 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone }: { x: Ctx;
   const haOk = pm.type !== "house" || (typeof ha === "object" && !!ha && !(ha.limit != null && ha.balance - total < -ha.limit - 0.001));
   const a1 = touched ? +v1 || 0 : (v2 ? 0 : total), a2 = c2 ? +v2 || 0 : 0, paid = a1 + (c2 && a2 ? a2 / c2.rate : 0);
   const short = cash && paid < total - 0.0005 && !(c2 && a2 && a2 >= due2(x.S, Math.max(0, total - a1)) - 1e-9), change = Math.max(0, paid - total);
+  const fixedPad = touchUI();   // the tablet: the keypad always shown beside the boxes
   const key = (k: string) => { setTouched(true); pad(cur === 1 ? setV1 : setV2)(k); };
-  const quick = cur === 2 && c2 ? [due2(x.S, total), ...quickTender(x.S, 2)] : [total, ...quickTender(x.S, 1)];
+  // Exact, then every quick amount set in the back office that covers what's due (a note smaller than the bill can't pay it)
+  const dueNow = cur === 2 && c2 ? due2(x.S, total) : total;
+  const quick = [dueNow, ...quickTender(x.S, cur === 2 && c2 ? 2 : 1).filter(q => q > dueNow + 1e-9)];
   const done = () => { if (short) return; setBusy(true);
     onDone({ method: pm.name, type: pm.type, methodId: pm.id, tendered: +(cash ? paid : total).toFixed(2), change: +(cash ? change : 0).toFixed(2),
       ...(cash && c2 && a2 ? { tendered1: a1, tendered2: a2, currency2: c2.code, rate2: c2.rate, decimals2: c2.dec } : {}), ...(pm.type === "house" && ha && typeof ha === "object" ? { haId: ha.id } : {}) }); };
@@ -41,12 +45,13 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone }: { x: Ctx;
     return <Card key={which} asChild className={cx("flex-1 p-3 text-left", on && "border-blue-500 ring-1 ring-blue-500 dark:border-blue-500")}><button type="button" onClick={() => setCur(which)}>
       <span className="block text-xs text-gray-500">{which === 1 ? "Main currency" : c2!.code}</span><span className="block text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v === "" ? "0" : which === 1 ? m(+v) : c2!.code + " " + num2(+v, c2!.dec)}</span></button></Card>; };
   return (
-    <Sheet title={title || "Payment"} width={860} onClose={() => onDone(null)} footer={<>
+    <Sheet title={title || "Payment"} width={fixedPad ? 1100 : 860} onClose={() => onDone(null)} footer={<>
       {onSplit ? <Button variant="secondary" className="h-11" onClick={onSplit}>Split Check</Button> : null}
       <span className="flex-1" />
       <Button variant="secondary" className="h-11" onClick={() => onDone(null)}>Cancel</Button>
       <Button className="h-11 px-6" disabled={busy || short || !haOk} onClick={done}>Complete Sale</Button></>}>
-      <div className="grid gap-6 md:grid-cols-[1fr_320px]">
+      {/* on the tablet: three columns that all fit, the keypad fixed on the right (no bubble) */}
+      <div className={cx("grid gap-6", fixedPad ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_min(300px,38dvh)] items-start" : "md:grid-cols-[1fr_320px]")}>
         <div className="space-y-4">
           <div><p className="text-sm text-gray-500">Amount due</p><p className="text-4xl font-bold tabular-nums text-gray-900 dark:text-gray-50">{m(total)}</p>{money2(x.S, total) ? <p className="text-sm text-gray-500">≈ {money2(x.S, total)}</p> : null}</div>
           <div className="space-y-2" role="radiogroup" aria-label="Payment method">
@@ -60,12 +65,13 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone }: { x: Ctx;
         <div className="space-y-3">
           {cash ? <>
             <p className="text-sm text-gray-500">Cash received</p>
-            <PadBubble key={cur} onKey={key} dot><div className="flex gap-2">{box(1)}{c2 ? box(2) : null}</div></PadBubble>
+            {fixedPad ? <div className="flex gap-2">{box(1)}{c2 ? box(2) : null}</div>
+              : <PadBubble key={cur} onKey={key} dot><div className="flex gap-2">{box(1)}{c2 ? box(2) : null}</div></PadBubble>}
             {c2 ? <p className="text-xs text-gray-500">Due {cur === 2 ? c2.code + " " + num2(due2(x.S, total), c2.dec) + " ≈ " + m(total) : m(total) + " ≈ " + money2(x.S, total)}</p> : null}
-            <div className="grid grid-cols-2 gap-2">{[...new Set(quick)].slice(0, 4).map((q, i) => <Button key={q} variant="secondary" className="text-sm"
+            <div className="grid grid-cols-2 gap-2">{[...new Set(quick)].map((q, i) => <Button key={q} variant="secondary" className="h-12 rounded-xl text-[16px]"
               onClick={() => { setTouched(true); if (cur === 2) { setV2(String(q)); if (i === 0) setV1(""); } else { setV1(String(q)); if (i === 0) setV2(""); } }}>{i === 0 ? "Exact" : cur === 2 ? num2(q, c2!.dec) : m(q)}</Button>)}</div>
             <div className="flex items-start justify-between pt-1"><span className="font-medium text-gray-900 dark:text-gray-50">{short ? "Remaining" : "Change"}</span>
-              <div className="text-right"><p className={cx("text-xl font-bold tabular-nums", short ? "text-red-600" : change ? "text-emerald-600" : "text-gray-900 dark:text-gray-50")}>{m(short ? total - paid : change)}</p>
+              <div className="text-right"><p className={cx("text-xl font-bold tabular-nums", short ? "text-red-600" : change ? "text-emerald-600" : "text-gray-900 dark:text-gray-50")}><CountUp v={short ? total - paid : change} f={m} /></p>
                 {c2 ? <p className="text-xs text-gray-500">= {c2.code} {num2(short ? due2(x.S, total - paid) : chg2(x.S, change), c2.dec)}</p> : null}</div></div>
           </> : pm.type === "house" ? (ha === "load" || !ha ? <Callout title="Checking the house account…" variant="neutral" />
               : ha === "none" ? <Callout title="No house account" variant="error">Enable it for this customer in the back office (Customers).</Callout>
@@ -73,6 +79,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone }: { x: Ctx;
               : <Callout title={`Charge to ${ha.name || "the customer"}'s house account`} variant={haOk ? "default" : "error"}>Balance {m(ha.balance)} → {m(ha.balance - total)}{ha.limit != null ? " · limit " + m(ha.limit) : ""}{!haOk ? ". Over the credit limit." : ""}</Callout>)
             : <Callout title="Take the payment on the card machine" variant="default">Then complete the sale.</Callout>}
         </div>
+        {fixedPad ? <div className={cx(!cash && "invisible")}><NumPad onKey={key} dot /></div> : null}
       </div>
     </Sheet>);
 }
@@ -80,7 +87,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone }: { x: Ctx;
 export function ChangeShown({ amount, title, money: m, second, onClose }: { amount: number; title: string; money: (n: number) => string; second?: string; onClose: () => void }) {
   return (
     <Sheet title={title} width={420} onClose={onClose} footer={<Button className="h-12 w-full text-base" onClick={onClose}>New Order</Button>}>
-      <div className="flex flex-col items-center gap-1 py-4"><p className="text-sm text-gray-500">Change</p><p className="text-5xl font-bold tabular-nums text-emerald-600">{m(amount)}</p>{second ? <p className="text-lg text-gray-500">= {second}</p> : null}</div>
+      <div className="flex flex-col items-center gap-1 py-4"><p className="text-sm text-gray-500">Change</p><p className="text-5xl font-bold tabular-nums text-emerald-600"><CountUp v={amount} f={m} from0 /></p>{second ? <p className="text-lg text-gray-500">= {second}</p> : null}</div>
     </Sheet>);
 }
 
@@ -104,7 +111,7 @@ export function SplitDialog({ x, total, cur, onDone }: { x: Ctx; total: number; 
         <Tabs value={mode} onValueChange={v => setMode(v as any)}><TabsList variant="solid" className="w-full"><TabsTrigger value="eq" className="flex-1">Equally</TabsTrigger><TabsTrigger value="amt" className="flex-1">By amount</TabsTrigger></TabsList></Tabs>
         <div className="flex items-center justify-between"><span className="font-medium text-gray-900 dark:text-gray-50">Parts</span>
           <Stepper n={n} onLess={() => { setN(v => v - 1); setSel(0); }} onMore={() => setN(v => Math.min(10, v + 1))} lessOff={n <= 2} /></div>
-{mode === "amt" ? <PadBubble key={sel} onKey={key} dot>{partsGrid}</PadBubble> : partsGrid}
+{mode === "amt" ? <PadBubble key={sel} onKey={key} dot className="!max-w-none">{partsGrid}</PadBubble> : partsGrid}
         
       </div>
     </Sheet>);
@@ -123,20 +130,20 @@ export function TillDialog({ x, onDone }: { x: Ctx; onDone: (msg?: string) => vo
   };
   const sales = sh ? shiftSales(x, sh) : [];
   return (
-    <Sheet title={sh ? "Close Till" : "Open Till"} width={380} onClose={() => onDone()} footer={<><Button variant="secondary" onClick={() => onDone()}>Cancel</Button><Button onClick={sh ? close : open}>{sh ? "Close Till" : "Open Till"}</Button></>}>
+    <Sheet title={sh ? "Close Till" : "Open Till"} width={touchUI() ? 720 : 354} onClose={() => onDone()} footer={<><Button variant="secondary" onClick={() => onDone()}>Cancel</Button><Button onClick={sh ? close : open}>{sh ? "Close Till" : "Open Till"}</Button></>}>
       {/* one centred column: (the shift's figures,) the amount, the keypad */}
-      <div className="mx-auto w-full max-w-[380px] space-y-3">
-        <div className="space-y-3">
-          {sh ? <>
-            <p className="text-sm text-gray-500">Opened by {sh.cashier || "—"} at {new Date(sh.openedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</p>
+      {/* the tablet: the amount with its keypad right under it (one column); closing: the shift's figures on the left. The computer: one column, typed */}
+      {(() => { const amt = <div className="flex h-20 items-center justify-center rounded-2xl border-2 border-blue-500 text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v === "" ? (sh ? cur(expectedCash(x, sh)) : cur(0)) : cur(+v)}</div>;
+        const label = <p className={cx("text-[15px] text-gray-500", !touchUI() && "text-center")}>{sh ? "Count the cash in the drawer" : "Enter the till amount"}</p>;
+        if (!touchUI()) return <div className="mx-auto w-full max-w-[354px] space-y-3">{sh ? <div className="space-y-3"><p className="text-sm text-gray-500">Opened by {sh.cashier || "—"} at {new Date(sh.openedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</p>
             <div className="grid grid-cols-2 gap-2">
               {[["Orders", String(sales.filter(o => o.status === "closed").length)], ["Net sales", cur(sales.reduce((a, o) => a + (+o.total || 0) - (+o.tax || 0), 0))], ["Opening cash", cur(+sh.openingCash || 0)], ["Expected cash", cur(expectedCash(x, sh))]].map(([l, r]) => <Stat key={l} l={l} v={r} />)}
-            </div>
-            <p className="pt-2 text-sm text-gray-500">Count the cash in the drawer</p>
-          </> : <p className="text-center text-[15px] text-gray-500">Enter the till amount</p>}
-          <PadBubble onKey={pad(setV)} dot><div className="flex h-20 items-center justify-center rounded-2xl border-2 border-blue-500 text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v === "" ? (sh ? cur(expectedCash(x, sh)) : cur(0)) : cur(+v)}</div></PadBubble>
-        </div>
-      </div>
+            </div></div> : null}{label}<PadBubble onKey={pad(setV)} dot>{amt}</PadBubble></div>;
+        const col = <div className="mx-auto w-[min(300px,38dvh)] space-y-3">{/* closing: the amount and keypad on the left, the shift's figures on the right */}{label}{amt}<NumPad onKey={pad(setV)} dot /></div>;
+        return sh ? <div className="grid grid-cols-[min(300px,38dvh)_minmax(0,1fr)] items-start gap-6">{col}<div className="space-y-3"><p className="text-sm text-gray-500">Opened by {sh.cashier || "—"} at {new Date(sh.openedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</p>
+            <div className="grid grid-cols-2 gap-2">
+              {[["Orders", String(sales.filter(o => o.status === "closed").length)], ["Net sales", cur(sales.reduce((a, o) => a + (+o.total || 0) - (+o.tax || 0), 0))], ["Opening cash", cur(+sh.openingCash || 0)], ["Expected cash", cur(expectedCash(x, sh))]].map(([l, r]) => <Stat key={l} l={l} v={r} />)}
+            </div></div></div> : col; })()}
     </Sheet>);
 }
 
@@ -165,4 +172,13 @@ export function EndDayDialog({ x, onDone }: { x: Ctx; onDone: (msg?: string) => 
         {act ? <Callout title={act === 1 ? "1 order is still active" : act + " orders are still active"} variant="warning">{act === 1 ? "It stays open and counts in the next day's report when it's closed." : "They stay open and count in the next day's report when they're closed."}</Callout> : null}
       </div>
     </Sheet>);
+}
+
+// a money figure that counts up (or down) to its new value in under half a second (the change after cash is entered)
+function CountUp({ v, f, from0 }: { v: number; f: (n: number) => string; from0?: boolean }) {
+  const [shown, setShown] = useState(from0 ? 0 : v), prev = useRef(from0 ? 0 : v);
+  useEffect(() => { const a = prev.current, b = v, t0 = performance.now(); let id = 0;
+    const step = (now: number) => { const p = Math.min(1, (now - t0) / 450), e = 1 - Math.pow(1 - p, 3); setShown(a + (b - a) * e); if (p < 1) id = requestAnimationFrame(step); else prev.current = b; };
+    id = requestAnimationFrame(step); return () => { cancelAnimationFrame(id); prev.current = b; }; }, [v]);
+  return <>{f(Math.round(shown * 100) / 100)}</>;
 }

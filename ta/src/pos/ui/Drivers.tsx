@@ -39,7 +39,10 @@ export function DriverPick({ x, o, onDone }: { x: Ctx; o: Row; onDone: (msg?: st
 }
 
 // in the menu's place on the register (the cart stays on the left), or full screen
-const Wrap = ({ area, children }: { area?: { cartW: string }; children: React.ReactNode }) => area ? <div className="fixed inset-y-0 right-0 z-20 flex flex-col overflow-hidden rounded-s-[22px] bg-gray-50 dark:bg-gray-950" style={{ left: area.cartW }}>{children}</div> : <Full>{children}</Full>;
+// on the register: in the menu's place like every window, so the top buttons and the bottom bar stay in view
+const Wrap = ({ area, children }: { area?: { cartW: string; top?: number; bottom?: number; bg?: string }; children: React.ReactNode }) => area ? (area.top
+  ? <div className="fixed right-0 z-20 flex px-4" style={{ left: area.cartW, top: 0, paddingTop: area.top, bottom: area.bottom, background: area.bg }}><div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[22px] bg-gray-50 shadow-[0_1px_2px_rgb(16_24_40/0.06),0_8px_24px_rgb(16_24_40/0.08)] dark:bg-gray-950">{children}</div></div>
+  : <div className="fixed inset-y-0 right-0 z-20 flex flex-col overflow-hidden rounded-s-[22px] bg-gray-50 dark:bg-gray-950" style={{ left: area.cartW }}>{children}</div>) : <Full>{children}</Full>;
 export function DriversDialog({ x, onOpen, onClose, area }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void; area?: { cartW: string } }) {
   const { write, cashier, device } = useStore(), [ask, setAsk] = useState<string | null>(null);
   const day = bizDate(x), mine = x.S.orders.filter(o => o.branchId === x.device.branchId && o.type === "delivery" && bizDate(x, o.createdAt) === day && !["void", "declined"].includes(o.status));
