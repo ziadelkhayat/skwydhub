@@ -85,7 +85,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const phone = num.trim() ? (num.trim().startsWith("+") ? num.replace(/[^0-9+]/g, "") : cc + num.replace(/\D/g, "").replace(/^0+/, "")) : "";
   // Customer Details: the cart shows the customer and source only once Save is pressed; X puts back what was there before the window opened
   const [custShown, setShown] = useState(() => ({ name: name.trim(), phone, source, brand, branch }));
-  const [discSel, setDiscSel] = useState<number[]>([]), [lineBar, setLineBar] = useState<number | null>(null);   // bar: the cart line showing its buttons   // with Discount open, tapping cart lines picks them for an item discount (as on the POS)
+  const [discSel, setDiscSel] = useState<number[]>([]), [lineBar, setLineBar] = useState<number | null>(null), [lineOn, setLineOn] = useState<number | null>(null);   // lineOn: the line whose options are open (shown selected)   // bar: the cart line showing its buttons   // with Discount open, tapping cart lines picks them for an item discount (as on the POS)
   useEffect(() => { if (dlg !== "disc") setDiscSel([]); }, [dlg]);
   useEffect(() => { setLineBar(null); }, [cart.length]);   // lines added or removed: the buttons close
   const snap = useRef<any>(null), [snapV, setSnapV] = useState("");   // the details when the window opened: Save stays grey until something changes (and always once the order is sent or done)
@@ -331,9 +331,10 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                 // a tap on a line shows its buttons: Discount (this item only) and Note, and Edit for an item with options; each opens in the menu's place
                 ...(ccCanDisc ? [{ label: "Discount", onClick: () => { setLine(null); closeItemWin(); setDiscSel([ix]); setDlg("disc"); } }] : []),
                 { label: "Note", onClick: () => { closeItemWin(); setDlg(""); setLine(ix); } },
-                ...(modSetup(s!.products.find(x => x.id === i.productId) as any) ? [{ label: "Edit", onClick: () => { setLine(null); setDlg(""); editLine(ix); } }] : [])]}
-              className="flex min-h-[64px] flex-wrap items-center gap-x-3 gap-y-1.5 bg-white dark:bg-gray-950 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900">
-              <button type="button" disabled={ro} onClick={() => { if (dlg === "disc") setDlg(""); setLineBar(b => (b === ix ? null : ix)); }} className={cn("-my-2.5 -ms-4 flex min-w-0 flex-1 flex-col justify-center self-stretch py-2.5 ps-4 text-start hover:bg-gray-50 dark:hover:bg-white/5", dlg === "disc" && discSel.includes(ix) && "bg-blue-50 ring-2 ring-inset ring-blue-600 dark:bg-blue-500/10")}>
+                ...(modSetup(s!.products.find(x => x.id === i.productId) as any) ? [{ label: "Edit", onClick: async () => { setLine(null); setDlg(""); setLineOn(ix); try { await editLine(ix); } finally { setLineOn(null); } } }] : [])]}
+              className={cn("flex min-h-[64px] flex-wrap items-center gap-x-3 gap-y-1.5 bg-white dark:bg-gray-950 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900",
+                /* the selected item (its Discount, Note or Edit open): solid violet with white text, as on the POS */ (lineOn === ix || line === ix || (dlg === "disc" && discSel.includes(ix))) && "!bg-blue-600 dark:!bg-blue-600 [&_span]:!text-white")}>
+              <button type="button" disabled={ro} onClick={() => { if (dlg === "disc") setDlg(""); setLineBar(b => (b === ix ? null : ix)); }} className={cn("-my-2.5 -ms-4 flex min-w-0 flex-1 flex-col justify-center self-stretch py-2.5 ps-4 text-start hover:bg-gray-50 dark:hover:bg-white/5", (lineOn === ix || line === ix || (dlg === "disc" && discSel.includes(ix))) && "hover:!bg-transparent")}>
                 <span className="line-clamp-2 text-[16px] font-medium text-gray-900 dark:text-gray-50">{i.name}</span>
                 {(i.options || []).length ? <span className="block truncate text-[13px] text-gray-500">{(i.options as any[]).map((x: any) => x.name).join(", ")}</span> : i.mods && !i.note ? <span className="block truncate text-[13px] text-gray-500">{i.mods}</span> : null}
                                 {i.note ? <span className="block truncate text-[13px] italic text-gray-500">{i.note}</span> : null}
