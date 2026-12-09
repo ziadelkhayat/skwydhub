@@ -1384,7 +1384,8 @@ if(pr.error){ const r2 = await sb.from("products").select("id,deleted,name,price
 { const wc = await sb.rpc("skwyd_web_channel", { p_brand: brandId }).then(r => r, () => ({ error:true }));
   if(!wc.error && wc.data && wc.data.on === false){ $("#main").innerHTML = `<div class="closed"><b>Online ordering isn't available right now.</b>Please order by phone or visit us.</div>`; return; } }   // the brand needs an active Web Ordering sales channel (Sales Channels in the portal); none, or deleted = closed
 if([st,br,ca,pr,zo].some(r => r.error)){ $("#main").innerHTML = `<div class="closed"><b>We couldn't load the menu.</b>Please try again in a moment.</div>`; return; }
-const cfg = st.data?.data || {}, branches = br.data.filter(b => b.active !== false), allCats = ca.data.filter(c => !c.deleted), webCats = allCats.filter(c => c.channel==="online"), useCh = webCats.length > 0, cats = useCh ? webCats : allCats.filter(c => !c.channel), products = pr.data.filter(p => !p.deleted && p.active!==false), zones = zo.data.filter(z => !z.deleted && z.active !== false && branches.some(b => b.id === z.branch_id));
+const cfg = st.data?.data || {}, branches = br.data.filter(b => b.active !== false), allCats = ca.data.filter(c => !c.deleted), webCats = allCats.filter(c => c.channel==="online"), useCh = true, cats = webCats,   /* the menu is the Web Ordering channel's own menu, never the general one */ products = pr.data.filter(p => !p.deleted && p.active!==false), zones = zo.data.filter(z => !z.deleted && z.active !== false && branches.some(b => b.id === z.branch_id));
+if(!cats.length){ $("#main").innerHTML = `<div class="closed"><b>Online ordering isn't available right now.</b>Please order by phone or visit us.</div>`; return; }   // the Web Ordering channel has no menu yet
 const bcfg = id => (cfg.branches||{})[id] || {};
 const modeOn = (m, b) => (cfg.modes||{})[m] !== false && (!b || bcfg(b)[m] !== false);
 const CO = () => cfg.checkout || {};
