@@ -291,8 +291,9 @@ html:is(.pos, .pos-motion) li[tremor-id="tremor-raw"][data-state="closed"] { ani
 .pos-win-in { animation: pos-win-in 0.3s cubic-bezier(0.32, 0.72, 0, 1); }   /* windows rise into the menu box with a soft settle */
 @keyframes pos-pulse { 0% { transform: scale(1); } 40% { transform: scale(1.1); } 100% { transform: scale(1); } }
 .pos-pulse { display: inline-block; animation: pos-pulse 0.3s ease-out; }
-@keyframes pos-glow { 0%, 100% { box-shadow: 0 0 0 0 rgb(127 119 221 / 0.6); } 50% { box-shadow: 0 0 0 8px rgb(127 119 221 / 0); } }
-:is(.pos, .pos-motion) [data-glow] { animation: pos-glow 1.4s ease-in-out infinite; border-radius: 14px; }
+@keyframes pos-glow { 0%, 100% { opacity: 0; transform: scale(0.97); } 50% { opacity: 1; transform: scale(1.03); } }
+:is(.pos, .pos-motion) [data-glow] { position: relative; }
+:is(.pos, .pos-motion) [data-glow]::after { content: ""; position: absolute; inset: -3px; border-radius: 16px; border: 3px solid rgb(127 119 221 / 0.55); pointer-events: none; animation: pos-glow 1.4s ease-in-out infinite; will-change: opacity, transform; }   /* opacity and scale only: no repaint every frame */
 @keyframes pos-tick { 0% { transform: scale(0.4); opacity: 0; } 60% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
 .pos-tick { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .pos-tick > span { display: flex; width: 104px; height: 104px; align-items: center; justify-content: center; border-radius: 9999px; background: #1d9e75; animation: pos-tick 0.35s ease-out; box-shadow: 0 12px 32px rgb(16 24 40 / 0.25); }

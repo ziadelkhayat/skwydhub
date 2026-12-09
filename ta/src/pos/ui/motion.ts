@@ -65,7 +65,7 @@ export function startMotion() {
   const num = (s: string | null) => { const m = String(s || "").match(MONEY); return m ? parseFloat(m[1].replace(/,/g, "")) : null; };
 
   /* ---- watch the page ---- */
-  const seen = new WeakMap<Text, string>();
+  const seen = new WeakMap<Text, string>(); let queued = false;
   new MutationObserver(ms => {
     for (const m of ms) {
       const el = (m.target.nodeType === 3 ? m.target.parentElement : m.target) as HTMLElement | null; if (!el?.closest) continue;
@@ -86,9 +86,10 @@ export function startMotion() {
         if (a != null && b != null && a >= 0 && b >= 0 && a !== b) roll(node, a, b);
       }
     }
-    // remember what every total shows now (for the next change)
-    document.querySelectorAll("[data-roll] *").forEach(e => e.childNodes.forEach(n => { if (n.nodeType === 3) { const st = mine.get(n as Text); seen.set(n as Text, st ? (st.to + "") : (n.nodeValue || "")); } }));
-    flip();
+    // remember what every total shows now, and glide moved cards: once per frame, not on every change (that was the lag)
+    if (!queued) { queued = true; requestAnimationFrame(() => { queued = false;
+      document.querySelectorAll("[data-roll] *").forEach(e => e.childNodes.forEach(n => { if (n.nodeType === 3) { const st = mine.get(n as Text); seen.set(n as Text, st ? (st.to + "") : (n.nodeValue || "")); } }));
+      if (document.querySelector("[data-flip]") || rects.size) flip(); }); }
   }).observe(document.body, { childList: true, subtree: true, characterData: true, characterDataOldValue: true });
 
   /* ---- order cards glide to their new place ---- */
@@ -105,5 +106,5 @@ export function startMotion() {
   /* ---- open orders that wait: amber after 15 minutes, red after 25 ---- */
   const late = () => document.querySelectorAll<HTMLElement>("[data-created][data-live]").forEach(el => { const min = (Date.now() - +new Date(el.dataset.created!)) / 60000;
     const v = el.dataset.live !== "1" || !(min >= 15) ? "" : min >= 25 ? "red" : "amber"; if ((el.dataset.late || "") !== v) { if (v) el.dataset.late = v; else delete el.dataset.late; } });
-  setInterval(late, 20000); new MutationObserver(() => late()).observe(document.body, { childList: true, subtree: true });
+  setInterval(late, 20000); setTimeout(late, 1500);   // checked every 20 s (not on every page change)
 }
