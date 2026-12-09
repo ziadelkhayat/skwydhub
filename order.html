@@ -1382,10 +1382,27 @@ const grand = () => +Math.max(0, sub() + fee() + taxParts().add - (typeof disc==
 const mopts = (mo.data||[]).filter(o => !o.deleted && o.active!==false);
 if(pr.error){ const r2 = await sb.from("products").select("id,deleted,name,price,description,category_id,active,channels,branch_ids,pricing_method,custom_prices,inactive_branch_ids,out_of_stock_branch_ids,modifiers,sort,image_url,tax_group,variants").order("sort").order("name"); if(!r2.error){ pr.data = r2.data; pr.error = null; } }   // nutrition & allergens not readable yet: show the menu without them
 { const wc = await sb.rpc("skwyd_web_channel", { p_brand: brandId }).then(r => r, () => ({ error:true }));
-  if(!wc.error && wc.data && wc.data.on === false){ $("#main").innerHTML = `<div class="closed"><b>Online ordering isn't available right now.</b>Please order by phone or visit us.</div>`; return; } }   // the brand needs an active Web Ordering sales channel (Sales Channels in the portal); none, or deleted = closed
+  var WEB_OFF = !wc.error && wc.data && wc.data.on === false; }   // the brand needs an active Web Ordering sales channel (Sales Channels in the portal); none, or deleted = closed
 if([st,br,ca,pr,zo].some(r => r.error)){ $("#main").innerHTML = `<div class="closed"><b>We couldn't load the menu.</b>Please try again in a moment.</div>`; return; }
 const cfg = st.data?.data || {}, branches = br.data.filter(b => b.active !== false), allCats = ca.data.filter(c => !c.deleted), webCats = allCats.filter(c => c.channel==="online"), useCh = true, cats = webCats,   /* the menu is the Web Ordering channel's own menu, never the general one */ products = pr.data.filter(p => !p.deleted && p.active!==false), zones = zo.data.filter(z => !z.deleted && z.active !== false && branches.some(b => b.id === z.branch_id));
-if(!cats.length){ $("#main").innerHTML = `<div class="closed"><b>Online ordering isn't available right now.</b>Please order by phone or visit us.</div>`; return; }   // the Web Ordering channel has no menu yet
+// ordering closed (no Web Ordering channel, or no menu in it): the brand's page still shows in full (cover, logo, name, tagline, contact links, banner), only the menu is replaced by the note
+if(WEB_OFF || !cats.length){
+  const t = cfg.theme || {}; applyTheme(t);
+  $("#brand").textContent = brand.name; document.title = brand.name + " · Order online";
+  $("#logo").innerHTML = t.logo ? `<img src="${esc(t.logo)}" alt="${esc(brand.name)}">` : esc(brand.name.trim()[0]?.toUpperCase() || "·");
+  $("#sub").hidden = !cfg.tagline; $("#sub").innerHTML = String(cfg.tagline || "").split(/\s*[·•|]\s*/).filter(Boolean).map(esc).join('<i class="dot"></i>');
+  const sc = cfg.social || {}, url = (v, base) => /^https?:\/\//i.test(v) ? v : base + String(v).replace(/^@/, ""), wa = String(sc.whatsapp||"").replace(/[^\d]/g, "");
+  $("#chips").innerHTML = `<span class="chip shut">Not taking online orders</span>`
+    + (sc.phone ? `<a class="chip" href="tel:${esc(String(sc.phone).replace(/[^\d+]/g,""))}">${ic("phone")}Call</a>` : "")
+    + (wa ? `<a class="chip" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">${ic("chat")}WhatsApp</a>` : "")
+    + (sc.instagram ? `<a class="chip" href="${esc(url(sc.instagram, "https://instagram.com/"))}" target="_blank" rel="noopener">${ic("cam")}Instagram</a>` : "")
+    + (sc.facebook ? `<a class="chip" href="${esc(url(sc.facebook, "https://facebook.com/"))}" target="_blank" rel="noopener">${ic("link")}Facebook</a>` : "")
+    + (sc.tiktok ? `<a class="chip" href="${esc(url(sc.tiktok, "https://tiktok.com/@"))}" target="_blank" rel="noopener">${ic("link")}TikTok</a>` : "")
+    + (sc.website ? `<a class="chip" href="${esc(url(sc.website, "https://"))}" target="_blank" rel="noopener">${ic("link")}Website</a>` : "");
+  $("#banner").hidden = !cfg.banner; $("#banner").innerHTML = cfg.banner ? `<div>${ic("mega")}<span>${esc(cfg.banner)}</span></div>` : "";
+  const hc = $("#hero .hcard"); if(hc) hc.hidden = false;
+  $("#main").innerHTML = `<div class="closed"><b>Online ordering isn't available right now.</b>Please order by phone or visit us.</div>`; return;
+}   // the Web Ordering channel has no menu yet
 const bcfg = id => (cfg.branches||{})[id] || {};
 const modeOn = (m, b) => (cfg.modes||{})[m] !== false && (!b || bcfg(b)[m] !== false);
 const CO = () => cfg.checkout || {};
