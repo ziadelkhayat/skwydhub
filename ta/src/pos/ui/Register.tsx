@@ -247,7 +247,7 @@ export function Register() {
       if (live_eo.status === "closed" && fullyBack(live_eo)) return say("Nothing left to return on this order");
       if (!["active", "pending", "closed"].includes(live_eo.status)) return say("This order can't be voided");
       setVrSel([]); return setPop("VR"); }
-    if (ro && a !== "Print" && a !== "Tags") return say("This order is done");
+    if (ro && a !== "Print" && a !== "Tags") return;   // a done order: nothing happens (no message)
     if (a === "Discount") { if (!allowPct && !allowAmt) return say("Your role doesn't allow discounts."); if (!cart.length && !disc) return say("Add items to the cart first."); setDiscLines([]); return setPop(a); }
     if (a === "Charges") { if (!can(S, cashier, "pos_charges")) return say("Your role doesn't allow charges."); return setPop(a); }
     if (a === "Notes") return setPop(a);
@@ -323,13 +323,13 @@ export function Register() {
   const pickVr = (i: number) => { const o = live_eo; if (!o || i >= (o.items || []).length) return; const mx = o.status === "closed" ? retLeft(o, i) : +o.items[i].qty || 0; if (!mx) return say("Nothing left to return on this item");
     setVrSel(q => { const n = [...q]; n[i] = n[i] ? 0 : mx; return n; }); };
   const qty = (i: number, d: number) => { const l = cart[i];
-    if (ro || live_eo?.status === "pending") return say(live_eo?.status === "pending" ? "Accept the order first" : "This order is done");
+    if (ro || live_eo?.status === "pending") return live_eo?.status === "pending" ? say("Accept the order first") : undefined;   // a done order: no message
     if (d < 0 && l?.saved && l.qty - 1 < l.saved) return action("Void");   // an item already sent is voided, with a manager's approval
     setCart(c => c.flatMap((y, j) => (j !== i ? [y] : y.qty + d <= 0 ? [] : [reDisc({ ...y, qty: +(y.qty + d).toFixed(3) })]))); };
   const reDisc = (l: Line): Line => l.discs?.length ? { ...l, disc: lineDiscs(l) } : l.discPct ? { ...l, disc: +(l.price * l.qty * Math.min(100, l.discPct) / 100).toFixed(2) } : l.disc ? { ...l, disc: Math.min(l.disc, +(l.price * l.qty).toFixed(2)) } : l;
   // a tap on a cart line: its note (one tap opens the note, for every item); a long press: its discount
   const editLine = (i: number) => { const l = cart[i];
-    if (ro || live_eo?.status === "pending") return say(live_eo?.status === "pending" ? "Accept the order first" : "This order is done");
+    if (ro || live_eo?.status === "pending") return live_eo?.status === "pending" ? say("Accept the order first") : undefined;   // a done order: no message
     if (l.saved) return say("This item was sent to the kitchen. Void it to change it.");
     // an item with options: one tap opens its options again (with its note and quantity) to change them
     const p = S.products.find(z => z.id === l.productId), md = p ? modData(x, p) : null;
@@ -337,7 +337,7 @@ export function Register() {
     return lineExtras(i); };
   // a tap on a cart line shows its buttons over it: Discount and Note, and Edit for an item with options; each opens in the menu's place.
   // The Discount button at the top is for the whole order only.
-  const tapLine = (i: number) => { if (ro || live_eo?.status === "pending") return say(live_eo?.status === "pending" ? "Accept the order first" : "This order is done");
+  const tapLine = (i: number) => { if (ro || live_eo?.status === "pending") return live_eo?.status === "pending" ? say("Accept the order first") : undefined;   // a done order: no message
     if (pop === "Discount") closePop(); setLineBar(b => (b === i ? null : i)); };
   const lineActs = (i: number) => { const l = cart[i]; if (!l) return undefined; const a: { label: string; onClick: () => void }[] = [];
     const p = S.products.find(z => z.id === l.productId), md = p ? modData(x, p) : null;
@@ -349,7 +349,7 @@ export function Register() {
     const r = await ask<Picked | null>(done => <ModPicker name={l.name} basePrice={base} data={md} money={cur} area={area} edit={{ options: l.options || [], note: l.note, qty: l.qty }} onRemove={() => { done(null); setCart(c => c.filter((_, j) => j !== i)); }} onDone={done} />); if (!r) return;
     setCart(c => c.map((y, j) => { if (j !== i) return y; const z: Line = { ...y, price: r.unitPrice, qty: r.qty || y.qty }; delete z.options; delete z.note; delete z.mods;
       if (r.options.length) z.options = r.options; if (r.note) z.note = r.note; if (r.options.length || r.note) z.mods = modLabel(r.mods, r.note); return reDisc(z); })); };
-  const lineExtras = async (i: number, part?: "note" | "disc") => { const l = cart[i]; if (ro || live_eo?.status === "pending") return say(live_eo?.status === "pending" ? "Accept the order first" : "This order is done");
+  const lineExtras = async (i: number, part?: "note" | "disc") => { const l = cart[i]; if (ro || live_eo?.status === "pending") return live_eo?.status === "pending" ? say("Accept the order first") : undefined;   // a done order: no message
     const r = await ask<LineEdit | null>(done => <LineExtras name={l.name} unit={l.price} qty={l.qty} note={l.note} disc={l.disc} discPct={l.discPct} money={cur} canPct={allowPct} canAmt={allowAmt} area={area} minQty={l.saved || 0} part={part} noDisc={!part} onDone={done} />); if (!r) return;
     if (r.remove) return setCart(c => c.filter((_, j) => j !== i));
     setCart(c => c.map((y, j) => { if (j !== i) return y; const z: Line = { ...y }; delete z.disc; delete z.discPct; if (!(y.discs?.length && r.disc === y.disc && !r.discPct)) delete z.discs;   /* several discounts stay unless the discount itself was changed here */ if (r.disc) z.disc = r.disc; if (r.discPct) z.discPct = r.discPct; if (r.qty) z.qty = r.qty;
@@ -490,7 +490,7 @@ export function Register() {
           <Sum l="Subtotal" r={money(S, t.net)} />
           <Sum l="Tax" r={money(S, t.tax)} />
           {t.rnd ? <Sum l="Rounding" r={money(S, t.rnd)} /> : null}
-          {money2(S, t.total) ? <Sum l="" r={"≈ " + money2(S, t.total)} /> : null}
+          {money2(S, t.total) ? <div data-noroll><Sum l="" r={"≈ " + money2(S, t.total)} /></div> : null}{/* the second currency doesn't roll: it shows the exact amount at once */}
         </div>
         <div className="flex gap-2.5 px-4 pb-4 pt-0.5">
           {erPending(live_eo) ? <>
