@@ -287,8 +287,8 @@ html:is(.pos, .pos-motion) li[tremor-id="tremor-raw"][data-state="closed"] { ani
 /* 2 a new cart line flashes violet; 3 windows fade in; 4 TOTAL pulses when it changes; 5 Pickup & Delivery pulses while orders wait; 6 the sale-done tick */
 @keyframes pos-row-in { from { background: var(--color-blue-100); } to { background: transparent; } }
 .pos-row-in { animation: pos-row-in 0.7s ease-out; }
-@keyframes pos-win-in { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
-.pos-win-in { animation: pos-win-in 0.18s ease-out; }
+@keyframes pos-win-in { from { opacity: 0; transform: translateY(22px) scale(0.985); } to { opacity: 1; transform: none; } }
+.pos-win-in { animation: pos-win-in 0.3s cubic-bezier(0.32, 0.72, 0, 1); }   /* windows rise into the menu box with a soft settle */
 @keyframes pos-pulse { 0% { transform: scale(1); } 40% { transform: scale(1.1); } 100% { transform: scale(1); } }
 .pos-pulse { display: inline-block; animation: pos-pulse 0.3s ease-out; }
 @keyframes pos-glow { 0%, 100% { box-shadow: 0 0 0 0 rgb(127 119 221 / 0.6); } 50% { box-shadow: 0 0 0 8px rgb(127 119 221 / 0); } }
@@ -343,3 +343,38 @@ html:is(.pos, .pos-motion) li[tremor-id="tremor-raw"][data-state="closed"] { ani
 .pos-banner { position: fixed; z-index: 121; left: 50%; top: 14px; transform: translate(-50%, 0); display: flex; align-items: center; justify-content: space-between; gap: 24px; width: min(520px, 92vw); border-radius: 18px; background: #4f22e0; color: #fff; font-size: 16px; font-weight: 600; padding: 16px 20px; touch-action: none; user-select: none; animation: pos-banner-in 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.15); box-shadow: 0 14px 36px rgb(80 32 222 / 0.35); }
 .pos-banner b { border-radius: 12px; background: rgb(255 255 255 / 0.18); padding: 8px 16px; }
 .pos-banner.out { transition: transform 0.2s ease-in; transform: translate(-50%, -150%); }
+/* touch motion (pos/ui/motion.ts): a tapped item's picture flies to the cart, numbers spring, the cart tucks into Hold */
+.pos-fly { position: fixed; z-index: 130; pointer-events: none; border-radius: 16px; overflow: hidden; background: var(--color-blue-100); box-shadow: 0 8px 24px rgb(16 24 40 / 0.18); }
+.pos-fly img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pos-tuck { position: fixed; z-index: 130; pointer-events: none; overflow: hidden; border-radius: 16px; background: #fff; box-shadow: 0 10px 30px rgb(16 24 40 / 0.2); }
+@keyframes pos-bump { 0% { transform: scale(1); } 40% { transform: scale(1.3); } 100% { transform: scale(1); } }
+:is(.pos, .pos-motion) .pos-bump { animation: pos-bump 0.32s cubic-bezier(0.34, 1.5, 0.5, 1); }
+:is(.pos, .pos-motion) span.pos-bump { display: inline-block; }
+/* a selected cart line fades to and from violet */
+:is(.pos, .pos-motion) [data-cart] > * > div { transition-property: background-color; transition-duration: 0.22s; }
+/* a voided item: its strike-through draws in */
+@keyframes pos-strike { from { text-decoration-color: transparent; } }
+:is(.pos, .pos-motion) .line-through { animation: pos-strike 0.5s ease-out; }
+/* hold to clear the cart: a red fill runs across while the finger stays down */
+.pos-hold { position: relative; overflow: hidden; }
+.pos-hold::after { content: ""; position: absolute; inset: 0; background: rgb(220 38 38 / 0.18); transform: scaleX(0); transform-origin: left; pointer-events: none; }
+.pos-hold:active::after { transform: scaleX(1); transition: transform 0.7s linear; }
+/* a swipe to the next or previous category: its tiles slide in from that side */
+@keyframes pos-tile-next { from { opacity: 0; transform: translateX(48px); } to { opacity: 1; transform: none; } }
+@keyframes pos-tile-prev { from { opacity: 0; transform: translateX(-48px); } to { opacity: 1; transform: none; } }
+html[data-pos-swipe="next"] .pos-tiles > * { animation-name: pos-tile-next !important; }
+html[data-pos-swipe="prev"] .pos-tiles > * { animation-name: pos-tile-prev !important; }
+/* PIN dots pop as each digit is typed */
+.pos-dotfill { animation: pos-bump 0.28s cubic-bezier(0.34, 1.5, 0.5, 1); }
+/* the sale tick draws itself; the cash drawer slides out on the change screen */
+@keyframes pos-draw { to { stroke-dashoffset: 0; } }
+.pos-tick path { stroke-dasharray: 26; stroke-dashoffset: 26; animation: pos-draw 0.35s 0.18s ease-out forwards; }
+@keyframes pos-drawer { from { opacity: 0; transform: translateY(-14px) scaleY(0.3); } to { opacity: 1; transform: none; } }
+.pos-drawer { width: 190px; height: 16px; margin: 0 auto 10px; border-radius: 0 0 12px 12px; background: linear-gradient(#4b5563, #1f2937); box-shadow: 0 6px 14px rgb(16 24 40 / 0.2); transform-origin: top; animation: pos-drawer 0.45s cubic-bezier(0.34, 1.4, 0.5, 1) 0.15s both; }
+/* open orders waiting long: amber after 15 minutes, red after 25 */
+@keyframes pos-late-a { 0%, 100% { box-shadow: 0 0 0 2px rgb(217 119 6 / 0.9); } 50% { box-shadow: 0 0 0 7px rgb(217 119 6 / 0.15); } }
+@keyframes pos-late-r { 0%, 100% { box-shadow: 0 0 0 2px rgb(220 38 38 / 0.95); } 50% { box-shadow: 0 0 0 8px rgb(220 38 38 / 0.15); } }
+:is(.pos, .pos-motion) [data-late="amber"] { animation: pos-late-a 1.6s ease-in-out infinite; }
+:is(.pos, .pos-motion) [data-late="red"] { animation: pos-late-r 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { :is(.pos, .pos-motion) *, .pos-fly, .pos-tuck { animation: none !important; transition: none !important; } }
+
