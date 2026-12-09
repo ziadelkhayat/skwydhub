@@ -20,6 +20,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Pop
 import { Icon as PIcon } from "@/pos/ui/Icon";
 import { AreaCtx, Main, Panel, pageBg, SwipeRow } from "@/pos/ui/Touch";
 import { note, notify, saleTick } from "@/pos/ui/notify";
+import { startMotion } from "@/pos/ui/motion";
 import { money2 } from "@/pos/lib/pos";
 import { closeItemWin } from "../ui/ModPickPos";
 import { STEP_BTN } from "@/pos/ui/Pickers";
@@ -89,6 +90,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   useEffect(() => { if (dlg !== "disc") setDiscSel([]); }, [dlg]);
   useEffect(() => { setLineBar(null); }, [cart.length]);   // lines added or removed: the buttons close
   // the last item removed from the cart: the order's kitchen and receipt notes go too
+  useEffect(() => { startMotion(); }, []);   // touch motion as on the POS (pos/ui/motion.ts)
   const nPrev = useRef(cart.length); useEffect(() => { if (nPrev.current > 0 && !cart.length) { setNotes(""); setRNotes(""); } nPrev.current = cart.length; }, [cart.length]);
   const snap = useRef<any>(null), [snapV, setSnapV] = useState("");   // the details when the window opened: Save stays grey until something changes (and always once the order is sent or done)
   useEffect(() => { if (dlg === "cust") { snap.current = { cc, num, name, source, brand, branch, addr, addrIx }; setSnapV(JSON.stringify(snap.current)); } else setShown({ name: name.trim(), phone, source, brand, branch }); }, [dlg]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -264,7 +266,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
     catch { setErr("Couldn't update the order."); } finally { setBusy(false); }
   }
   const cats = D.cats.filter(c => D.prods.some(p => D.inCat(c, p)));
-  const swipeCat = (d: 1 | -1) => { if (q.trim() || !cats.length) return; const n = cats.length, i = cats.findIndex(c => c.id === cat); setCat(cats[i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n].id); };
+  const swipeCat = (d: 1 | -1) => { if (q.trim() || !cats.length) return; { const h = document.documentElement; h.dataset.posSwipe = d > 0 ? "next" : "prev"; setTimeout(() => { delete h.dataset.posSwipe; }, 600); } const n = cats.length, i = cats.findIndex(c => c.id === cat); setCat(cats[i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n].id); };
   const shown = D.prods.filter(p => !D.isKid(p) && (q.trim() ? p.name.toLowerCase().includes(q.trim().toLowerCase()) : !cat || D.inCat(D.cats.find(c => c.id === cat)!, p)));
   const reasons = (() => { const a: any = s.settings.find(x => x.id === "app") || {}; return a.cancelReasons == null ? ["Customer cancelled", "Duplicate order", "Wrong order details"] : String(a.cancelReasons).split("\n").map((x: string) => x.trim()).filter(Boolean); })();
   // Save in Customer Details stays greyed until every required field is filled (and the delivery address for a delivery)
@@ -320,7 +322,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
             </button>
           </div>
           {/* the cart: tap an item for its options, note and discount; − and + change the quantity */}
-          <div className="min-h-0 flex-1 overflow-y-auto">{prevO ? <>
+          <div data-cart className="min-h-0 flex-1 overflow-y-auto">{prevO ? <>
             {(prevO.items || []).map((i: any, ix: number) => <div key={ix} className="flex min-h-[64px] items-center gap-3 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900">
               <span className="w-8 shrink-0 text-[16px] font-semibold text-blue-700 dark:text-blue-400">{+i.qty || 1}×</span>
               <span className="min-w-0 flex-1"><span className="line-clamp-2 text-[16px] font-medium text-gray-900 dark:text-gray-50">{i.name}</span>
@@ -355,7 +357,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                 return <div className="basis-full space-y-0.5 ps-1">{rows.map(([n, a], k) => <div key={k} className="flex justify-between gap-2 text-[13px] text-emerald-600"><span className="truncate">{n}</span><span className="shrink-0 tabular-nums">−{money(a)}</span></div>)}
                   <div className="flex justify-between gap-2 text-[15px] font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span className="tabular-nums">{money(lineNet(i))}</span></div></div>; })()}
             </SwipeRow>))}</div>
-          <div className="space-y-1 border-t border-gray-200 px-4 pt-3 pb-4 text-[15px] dark:border-gray-800">
+          <div data-roll className="space-y-1 border-t border-gray-200 px-4 pt-3 pb-4 text-[15px] dark:border-gray-800">
             {prevO ? <div className="flex justify-between text-[17px] font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span className="tabular-nums">{money(+prevO.total || 0)}</span></div> : <div className="flex justify-between text-gray-500"><span>Subtotal</span><span>{money(calc.gross)}</span></div>}
             {/* several order discounts: each on its own line with its amount */}
             {!prevO && calc.disc > 0 && discPicks.length > 1 && (() => { const l = ((((s.settings.find(x => x.id === "discounts") || {}) as any).list || []) as any[]); let left = calc.disc;
