@@ -22,7 +22,7 @@ import { AreaCtx, Main, Panel, pageBg, SwipeRow } from "@/pos/ui/Touch";
 import { note, notify, saleTick } from "@/pos/ui/notify";
 import { money2 } from "@/pos/lib/pos";
 import { closeItemWin } from "../ui/ModPickPos";
-import { STEP_BTN, Stepper } from "@/pos/ui/Pickers";
+import { STEP_BTN } from "@/pos/ui/Pickers";
 import { ChargesWin, DiscWin, forItems, forOrder, ItemDiscWin, NotesPop, ReasonAsk, TagsPop } from "@/pos/ui/Pops";
 import { HistoryGrid, histOf, PhoneField, splitPhone } from "@/pos/ui/Customer";
 import { useNavigate, useSearchParams } from "react-router";
@@ -514,14 +514,13 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
 // one cart line: its note (printed on the kitchen ticket) and its discount
 // an item in the cart, as on the POS: over the menu, the note at the top with the quantity on its right; Remove item and Save (with the line total)
 function LineDlg({ it, onClose, onSave, onRemove }: { it: any; onClose: () => void; onSave: (x: any) => void; onRemove: () => void }) {
-  const [note, setNote] = useState(it.note || ""), [q, setQ] = useState(+it.qty || 1), line = (+it.price || 0) * q;
+  const [note, setNote] = useState(it.note || ""), q = +it.qty || 1, line = (+it.price || 0) * q;   // the quantity is changed in the cart (− n +), not here
   const same = q === (+it.qty || 1) && note.trim() === (it.note || "").trim();
   return <Panel area={CC_AREA} cartOpen icon="bowl" title={it.name} onClose={onClose}
     action={<><Button variant="secondary" className="h-14 shrink-0 gap-2 rounded-[14px] px-5 text-[17px] !text-red-600 dark:!text-red-500" onClick={onRemove}><PIcon name="trash" className="size-5" />Remove item</Button>
       <Main disabled={same} onClick={() => { const x: any = { ...it, qty: q, note: note.trim() }; if (!x.note) delete x.note; onSave(x); }}>Save · {money(line)}</Main></>}>
     <div className="flex items-center gap-3">
       <Input value={note} onChange={e => setNote(e.target.value)} placeholder="Note for this item" aria-label="Item note" className="!h-14 min-w-0 flex-1 !rounded-[14px] px-4 !text-[18px]" autoFocus />
-      <Stepper n={q} big onLess={() => setQ(v => Math.max(1, v - 1))} onMore={() => setQ(v => Math.min(999, v + 1))} lessOff={q <= 1} />
     </div>
   </Panel>;
 }
