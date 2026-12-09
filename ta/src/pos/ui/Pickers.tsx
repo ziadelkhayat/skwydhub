@@ -71,7 +71,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
   const [sel, setSel] = useState<Record<string, number>[]>(() => links.map(l => { const m: Record<string, number> = {};
     if (edit) { edit.options.forEach(o => { if (l.opts.some(y => y.id === o.id) && (!o.modifierId || o.modifierId === l.modifierId)) m[o.id] = (m[o.id] || 0) + 1; }); return m; }
     (l.defaults || []).forEach(id => { if (l.opts.some(o => o.id === id)) m[id] = 1; }); return m; }));
-  const [note, setNote] = useState(edit?.note || ""), [err, setErr] = useState(""), [qty, setQty] = useState(edit?.qty || 1);
+  const [note, setNote] = useState(edit?.note || ""), [err, setErr] = useState(""), qty = edit?.qty || 1;   // the note and quantity are changed from the cart (Note, − n +), not in this window
   // editing a cart line: Save stays greyed until something changes
   const [start] = useState(() => JSON.stringify({ sel, note: edit?.note || "", qty: edit?.qty || 1 })), same = !!edit && JSON.stringify({ sel, note, qty }) === start;
   const cnt = (gi: number) => Object.values(sel[gi]).reduce((a, n) => a + n, 0);
@@ -137,7 +137,6 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
     <Panel area={area} icon="bowl" title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
       action={<>{onRemove ? <Button variant="secondary" className="h-14 shrink-0 gap-2 rounded-[14px] px-5 text-[17px] !text-red-600 dark:!text-red-500" onClick={onRemove}><Icon name="trash" className="size-5" />Remove item</Button> : null}
         <Button className="h-14 shrink-0 rounded-[14px] px-7 text-[17px]" disabled={same || missing >= 0} onClick={ok}>{(missing >= 0 ? "Pick " + missName + " · " : edit ? "Save · " : "Add · ") + money(price() * qty)}</Button></>}>
-      <NoteQtyBar note={note} setNote={f => setNote(f)} qty={qty} setQty={f => setQty(f)} />
       {err ? <p className="px-5 pt-3 text-[15px] text-red-600 dark:text-red-500">{err}</p> : null}
       <div className="min-h-0 flex-1 overflow-y-auto p-5">{groups}</div>
     </Panel>);
@@ -262,7 +261,7 @@ export function LineExtras({ name, unit, qty, note, disc, discPct, money, canPct
     <Panel area={area} icon="bowl" title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
       action={<>{!part && !minQty ? <Button variant="secondary" className="h-14 shrink-0 gap-2 rounded-[14px] px-5 text-[17px] !text-red-600 dark:!text-red-500" onClick={() => onDone({ note: n.trim(), remove: true })}><Icon name="trash" className="size-5" />Remove item</Button> : null}
         <Button className="h-14 shrink-0 rounded-[14px] px-7 text-[17px]" disabled={q === qty && n.trim() === (note || "").trim() && (noDisc || part === "note" || (+v || 0) === (discPct || disc || 0))} onClick={save}>Save · {money(full - d)}</Button></>}>
-      {part !== "disc" ? <NoteQtyBar note={n} setNote={f => setN(f)} qty={q} setQty={f => setQ(f)} minQty={Math.max(1, minQty)} noQty={!!part} /> : null}
+      {part !== "disc" ? <NoteQtyBar note={n} setNote={f => setN(f)} qty={q} setQty={f => setQ(f)} minQty={Math.max(1, minQty)} noQty /> : null}
       {part === "note" || noDisc ? null : <div className="space-y-3 p-5">{discount}</div>}
     </Panel>);
   return (
