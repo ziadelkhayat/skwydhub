@@ -65,7 +65,9 @@ export function Register() {
   const say = (s: string) => notify(s);
   const fnRef = useRef<() => void>(() => {});   // the latest Home page opener (it reads the current settings)
   const closePop = () => { setPop(null); setVrSel([]); setDiscLines([]); };
-  useEffect(() => { setLineBar(null); }, [cart.length]);   // lines added or removed: the buttons close   // a bottom button closes the open top-button window
+  useEffect(() => { setLineBar(null); }, [cart.length]);   // lines added or removed: the buttons close
+  // the last item removed from a new order: its kitchen and receipt notes go too
+  const nPrev = useRef(0); useEffect(() => { if (nPrev.current > 0 && !cart.length && !eo) setNotes({ receipt: "", kitchen: "" }); nPrev.current = cart.length; }, [cart.length]); // eslint-disable-line react-hooks/exhaustive-deps   // a bottom button closes the open top-button window
   // confirmations (saved, printed, cart cleared…) don't pop up: the screen already shows the change; only problems are told
   const done = (_s: string) => {};   // eslint-disable-line @typescript-eslint/no-unused-vars
 
