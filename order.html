@@ -1389,6 +1389,7 @@ const cfg = st.data?.data || {}, branches = br.data.filter(b => b.active !== fal
 if(WEB_OFF || !cats.length){
   const t = cfg.theme || {}; try{ applyTheme(t); }catch{}   // its colours and fonts (the menu layout part isn't set up yet here)
   $("#hero").className = "hero hstyle-" + (t.header || "cover"); $("#cover").style.backgroundImage = t.cover && (t.header||"cover")==="cover" ? `url("${t.cover.replace(/"/g,"%22")}")` : "";
+  { const cv = $("#cover"); if(t.cover && (t.header||"cover")==="cover"){ const im = new Image(); im.onload = () => { if(im.naturalWidth && im.naturalHeight){ cv.style.aspectRatio = im.naturalWidth + " / " + im.naturalHeight; cv.classList.add("cvfit"); } }; im.src = t.cover; } }   // the whole cover picture, as on the open page
   $("#brand").textContent = brand.name; document.title = brand.name + " · Order online";
   $("#logo").innerHTML = t.logo ? `<img src="${esc(t.logo)}" alt="${esc(brand.name)}">` : esc(brand.name.trim()[0]?.toUpperCase() || "·");
   $("#sub").hidden = !cfg.tagline; $("#sub").innerHTML = String(cfg.tagline || "").split(/\s*[·•|]\s*/).filter(Boolean).map(esc).join('<i class="dot"></i>');
