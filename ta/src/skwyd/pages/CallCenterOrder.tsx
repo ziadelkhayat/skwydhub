@@ -88,6 +88,8 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const [discSel, setDiscSel] = useState<number[]>([]), [lineBar, setLineBar] = useState<number | null>(null), [lineOn, setLineOn] = useState<number | null>(null);   // lineOn: the line whose options are open (shown selected)   // bar: the cart line showing its buttons   // with Discount open, tapping cart lines picks them for an item discount (as on the POS)
   useEffect(() => { if (dlg !== "disc") setDiscSel([]); }, [dlg]);
   useEffect(() => { setLineBar(null); }, [cart.length]);   // lines added or removed: the buttons close
+  // the last item removed from the cart: the order's kitchen and receipt notes go too
+  const nPrev = useRef(cart.length); useEffect(() => { if (nPrev.current > 0 && !cart.length) { setNotes(""); setRNotes(""); } nPrev.current = cart.length; }, [cart.length]);
   const snap = useRef<any>(null), [snapV, setSnapV] = useState("");   // the details when the window opened: Save stays grey until something changes (and always once the order is sent or done)
   useEffect(() => { if (dlg === "cust") { snap.current = { cc, num, name, source, brand, branch, addr, addrIx }; setSnapV(JSON.stringify(snap.current)); } else setShown({ name: name.trim(), phone, source, brand, branch }); }, [dlg]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (dlg !== "cust") setShown({ name: name.trim(), phone, source, brand, branch }); }, [name, phone, source, brand, branch]);   // eslint-disable-line react-hooks/exhaustive-deps
