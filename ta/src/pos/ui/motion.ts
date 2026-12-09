@@ -7,7 +7,7 @@
 // All of it is skipped when the tablet's Reduce Motion is on.
 
 const RM = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const MONEY = /(\d{1,3}(?:,\d{3})*(?:\.\d+)?|\d+(?:\.\d+)?)/;
+const MONEY = /(\d[\d,]*(?:\.\d+)?)/;   // the whole number, with or without thousands commas (900000 read as 900 made LBP amounts roll from the wrong value)
 const pop = (el: Element | null | undefined, cls = "pos-bump") => { if (!el) return; el.classList.remove(cls); void (el as HTMLElement).offsetWidth; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), 450); };
 
 let started = false;
@@ -79,11 +79,11 @@ export function startMotion() {
         }
       }
       const rollBox = el.closest("[data-roll]");
-      if (rollBox && m.type === "characterData") {
+      if (rollBox && m.type === "characterData" && !el.closest("[data-noroll]")) {
         const node = m.target as Text, st = mine.get(node);
         if (st && node.nodeValue === st.v) continue;   // our own step
         const prev = seen.get(node) ?? (m.oldValue || ""), a = num(prev), b = num(node.nodeValue);
-        if (a != null && b != null && a !== b) roll(node, a, b);
+        if (a != null && b != null && a >= 0 && b >= 0 && a !== b) roll(node, a, b);
       }
     }
     // remember what every total shows now (for the next change)

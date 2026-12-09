@@ -490,7 +490,7 @@ export function Register() {
           <Sum l="Subtotal" r={money(S, t.net)} />
           <Sum l="Tax" r={money(S, t.tax)} />
           {t.rnd ? <Sum l="Rounding" r={money(S, t.rnd)} /> : null}
-          {money2(S, t.total) ? <Sum l="" r={"≈ " + money2(S, t.total)} /> : null}
+          {money2(S, t.total) ? <div data-noroll><Sum l="" r={"≈ " + money2(S, t.total)} /></div> : null}{/* the second currency doesn't roll: it shows the exact amount at once */}
         </div>
         <div className="flex gap-2.5 px-4 pb-4 pt-0.5">
           {erPending(live_eo) ? <>
