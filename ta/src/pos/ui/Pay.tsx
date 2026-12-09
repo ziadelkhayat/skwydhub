@@ -174,11 +174,11 @@ export function EndDayDialog({ x, onDone }: { x: Ctx; onDone: (msg?: string) => 
     </Sheet>);
 }
 
-// a money figure that counts up (or down) to its new value in under half a second (the change after cash is entered)
+// a money figure that changes by sliding: the old amount slides out and the new one in (up when it grows, down when it drops); from0: it slides in when shown
 function CountUp({ v, f, from0 }: { v: number; f: (n: number) => string; from0?: boolean }) {
-  const [shown, setShown] = useState(from0 ? 0 : v), prev = useRef(from0 ? 0 : v);
-  useEffect(() => { const a = prev.current, b = v, t0 = performance.now(); let id = 0;
-    const step = (now: number) => { const p = Math.min(1, (now - t0) / 450), e = 1 - Math.pow(1 - p, 3); setShown(a + (b - a) * e); if (p < 1) id = requestAnimationFrame(step); else prev.current = b; };
-    id = requestAnimationFrame(step); return () => { cancelAnimationFrame(id); prev.current = b; }; }, [v]);
-  return <>{f(Math.round(shown * 100) / 100)}</>;
+  const last = useRef(v), [o, setO] = useState<{ a: number; k: number } | null>(null), [k0] = useState(() => (from0 ? 1 : 0));
+  useEffect(() => { if (last.current === v) return; const a = last.current; last.current = v; setO({ a, k: Date.now() }); const t = setTimeout(() => setO(null), 380); return () => clearTimeout(t); }, [v]);
+  const up = o ? v > o.a : true;
+  return <span className="inline-grid">{o ? <span key={"o" + o.k} className={up ? "pos-out-up" : "pos-out-dn"} style={{ gridArea: "1/1" }}>{f(o.a)}</span> : null}
+    <span key={"n" + (o?.k || k0)} className={o || k0 ? (up ? "pos-in-up" : "pos-in-dn") : ""} style={{ gridArea: "1/1" }}>{f(v)}</span></span>;
 }
