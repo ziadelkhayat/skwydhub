@@ -32,10 +32,10 @@ export const money2 = (S: Data, n: number) => {
 };
 
 /* ---------- the POS sales channel and menu ---------- */
-// none saved yet = POS with every order type; deleted = no menu at this branch
+// the store's POS sales channel: none created, or deleted = no menu and no orders at this store
 export const posCh = (S: Data, branchId: string) => {
   const l = ((S.settings.find(x => x.id === "sales_channels") || ({} as Row)).list || []).filter((c: any) => c.kind === "pos" && c.branchId === branchId);
-  return l.length ? l.find((c: any) => !c.deleted) || null : { types: ["dinein", "pickup", "delivery"] };
+  return l.find((c: any) => !c.deleted) || null;
 };
 export const allowedTypes = (S: Data, branchId: string): OType[] => {
   const c = posCh(S, branchId); if (!c) return [];
@@ -59,11 +59,11 @@ export function menu(x: Ctx): Menu {
   const b = x.device.branchId, S = x.S;
   const all = products(x), kids = new Set(S.products.flatMap(p => (p.variants || []).map((v: any) => v.productId).filter(Boolean)));
   const prods = all.filter(p => !kids.has(p.id) && (!(p.variants || []).some((v: any) => v.productId) || kidsOf(x, p, all).length));
-  // the POS menu's own categories (Sales Channels); older setups without them use the menu categories
+  // the POS menu is only the POS channel's own categories (Sales Channels); no channel = no menu
   const catAt = (c: Row) => { const ia = c.inactiveBranchIds || []; if (ia.includes("x:" + b)) return false; const only = ia.filter((k: string) => String(k).startsWith("only:")); return !only.length || only.includes("only:" + b); };
-  const chc = S.categories.filter(c => live(c) && c.channel === "pos" && catAt(c)), useCh = chc.length > 0;
+  const chc = posCh(S, b) ? S.categories.filter(c => live(c) && c.channel === "pos" && catAt(c)) : [], useCh = true;
   const has = (c: Row, p: Row) => (useCh ? chPos(c, p) >= 0 : p.categoryId === c.id);
-  const on0 = (useCh ? chc : S.categories.filter(c => live(c) && !c.channel))
+  const on0 = chc
     .filter(c => !(c.inactiveBranchIds || []).includes(b) && !(c.inactiveBranchIds || []).includes(b + ":pos"))
     .sort((a, c) => (a.sort ?? 999) - (c.sort ?? 999) || String(a.name).localeCompare(c.name));
   const isTop = (c: Row) => !catPar(c) || !on0.some(y => y.id === catPar(c));

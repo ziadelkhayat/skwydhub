@@ -112,9 +112,9 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
     const branches = s.branches.filter(b => (live(b) && b.active !== false && b.callCenter !== false && !((brandSet(b.brandId) as any).ccInactiveBranches || []).includes(b.id) || b.id === o?.branchId) && (brand ? b.brandId === brand : !brands.length));
     const sources = (() => { const l = s.order_sources.filter(r => live(r) && String(r.name || "").toUpperCase() !== "POS" && !["WEB", "API", "WEBSITE"].includes(String(r.name || "").trim().toUpperCase())).sort(bySort).map(r => r.name); const out = l.length ? l : SOURCES_DEF; return o?.source && !out.includes(o.source) ? [o.source, ...out] : out; })();
     // the store's Call Center sales channel exists (it starts existing; once deleted it is gone until created again)
-    const scl = (set("sales_channels").list || []).filter((c: any) => c.kind === "callcenter" && c.branchId === branch), ccOn = !branch || !scl.length || scl.some((c: any) => !c.deleted);
-    const chc = s.categories.filter(c => live(c) && c.channel === "callcenter" && catAt(c, branch)).sort(bySort), useCh = chc.length > 0;
-    const cats = !ccOn ? [] : (useCh ? chc : s.categories.filter(c => live(c) && !c.channel).sort(bySort)).filter(c => !branch || !offAt(c.inactiveBranchIds, branch, "callcenter"));
+    const scl = (set("sales_channels").list || []).filter((c: any) => c.kind === "callcenter" && c.branchId === branch), ccOn = !branch || scl.some((c: any) => !c.deleted);   // the store needs an active Call Center channel
+    const chc = s.categories.filter(c => live(c) && c.channel === "callcenter" && catAt(c, branch)).sort(bySort), useCh = true;   // only the Call Center channel's own menu
+    const cats = !ccOn ? [] : chc.filter(c => !branch || !offAt(c.inactiveBranchIds, branch, "callcenter"));
     const varParent = (id: string) => s.products.find(x => live(x) && (x.variants || []).some((v: any) => v.productId === id));
     const chPos = (c: Row, p: Row) => { const ids = c.productIds || [], k = [p.id, ...(p.variants || []).map((v: any) => v.productId)].map((x: string) => ids.indexOf(x)).filter((i: number) => i >= 0); return k.length ? Math.min(...k) : -1; };
     const prods = ((brands.length && !brand) || !branch || !ccOn) ? [] : s.products.filter(p => live(p) && p.active !== false && !offAt(p.inactiveBranchIds, branch, "callcenter") && !typeOff(p.inactiveBranchIds, branch, "callcenter", type)
