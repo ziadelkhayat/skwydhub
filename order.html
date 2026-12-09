@@ -1391,6 +1391,7 @@ if(WEB_OFF || !cats.length){
   $("#hero").className = "hero hstyle-" + (t.header || "cover"); $("#cover").style.backgroundImage = t.cover && (t.header||"cover")==="cover" ? `url("${t.cover.replace(/"/g,"%22")}")` : "";
   { const cv = $("#cover"); if(t.cover && (t.header||"cover")==="cover"){ const im = new Image(); im.onload = () => { if(im.naturalWidth && im.naturalHeight){ cv.style.aspectRatio = im.naturalWidth + " / " + im.naturalHeight; cv.classList.add("cvfit"); } }; im.src = t.cover; } }   // the whole cover picture, as on the open page
   $("#brand").textContent = brand.name; document.title = brand.name + " · Order online";
+  try{ let fl = document.querySelector('link[rel="icon"]'); if(!fl){ fl = document.createElement("link"); fl.rel = "icon"; document.head.appendChild(fl); } fl.href = appIcon(64); $("#atIcon").href = appIcon(180); }catch{}   // the tab and home-screen icon: the brand logo
   $("#logo").innerHTML = t.logo ? `<img src="${esc(t.logo)}" alt="${esc(brand.name)}">` : esc(brand.name.trim()[0]?.toUpperCase() || "·");
   $("#sub").hidden = !cfg.tagline; $("#sub").innerHTML = String(cfg.tagline || "").split(/\s*[·•|]\s*/).filter(Boolean).map(esc).join('<i class="dot"></i>');
   const sc = cfg.social || {}, url = (v, base) => /^https?:\/\//i.test(v) ? v : base + String(v).replace(/^@/, ""), wa = String(sc.whatsapp||"").replace(/[^\d]/g, "");
