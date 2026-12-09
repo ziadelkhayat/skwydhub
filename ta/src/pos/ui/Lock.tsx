@@ -26,7 +26,7 @@ export function Lock() {
     <SplitShell store={[brand?.name, branch?.name].filter(Boolean).join(" · ")} foot={[(device as any)?.name, acct ? "Account " + acct : ""].filter(Boolean).join(" · ")}>
       <h1 className="text-2xl font-semibold">Enter Your PIN</h1>
       <div key={errN} className={errN && err ? "pos-nudge" : ""}><Dots n={pin.length} navy /></div>
-      <p className="min-h-5 text-sm text-red-600 dark:text-red-400">{err}</p>
+      <p className="min-h-5" aria-live="polite"><span className="sr-only">{err}</span></p>{/* a wrong PIN: the dots shake (no red text) */}
       <Keypad onKey={press} round />
       <button type="button" disabled={syncing} onClick={() => { setSyncing(true); reload(); setTimeout(() => setSyncing(false), 1500); }}
         className="mt-1 inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium text-[#4318B8] outline-none hover:bg-[#4318B8]/5 focus-visible:ring-2 focus-visible:ring-[#4318B8]/50 dark:text-blue-300 dark:hover:bg-white/10">
