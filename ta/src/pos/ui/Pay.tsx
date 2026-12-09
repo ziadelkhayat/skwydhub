@@ -174,11 +174,10 @@ export function EndDayDialog({ x, onDone }: { x: Ctx; onDone: (msg?: string) => 
     </Sheet>);
 }
 
-// a money figure that changes by sliding: the old amount slides out and the new one in (up when it grows, down when it drops); from0: it slides in when shown
+// a money figure that changes by sliding: the new amount slides in (the old one is not shown) (up when it grows, down when it drops); from0: it slides in when shown
 function CountUp({ v, f, from0 }: { v: number; f: (n: number) => string; from0?: boolean }) {
   const last = useRef(v), [o, setO] = useState<{ a: number; k: number } | null>(null), [k0] = useState(() => (from0 ? 1 : 0));
   useEffect(() => { if (last.current === v) return; const a = last.current; last.current = v; setO({ a, k: Date.now() }); const t = setTimeout(() => setO(null), 380); return () => clearTimeout(t); }, [v]);
   const up = o ? v > o.a : true;
-  return <span className="inline-grid">{o ? <span key={"o" + o.k} className={up ? "pos-out-up" : "pos-out-dn"} style={{ gridArea: "1/1" }}>{f(o.a)}</span> : null}
-    <span key={"n" + (o?.k || k0)} className={o || k0 ? (up ? "pos-in-up" : "pos-in-dn") : ""} style={{ gridArea: "1/1" }}>{f(v)}</span></span>;
+  return <span className="inline-grid"><span key={"n" + (o?.k || k0)} className={o || k0 ? (up ? "pos-in-up" : "pos-in-dn") : ""} style={{ gridArea: "1/1" }}>{f(v)}</span></span>;
 }

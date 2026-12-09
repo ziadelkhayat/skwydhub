@@ -51,16 +51,10 @@ export function startMotion() {
 
   /* ---- numbers that roll to their new value (totals) ---- */
   const mine = new WeakMap<Text, { v: string; to: number }>();
-  // a money amount that changed: the old amount slides out and the new one slides in (up when it grows, down when it drops)
+  // a money amount that changed: the new amount slides in (from below when it grows, from above when it drops); the old one is not shown
   function roll(node: Text, from: number, to: number, was: string) {
     const el = node.parentElement; if (RM() || from === to || !el || !was) return;
-    const up = to > from, rg = document.createRange(); rg.selectNodeContents(node); const r = rg.getBoundingClientRect(); if (!r.width) return;
-    const cs = getComputedStyle(el), g = document.createElement("span"); g.className = "pos-swap-old"; g.textContent = was;
-    g.style.cssText = `left:${r.left}px;top:${r.top}px;height:${r.height}px;font:${cs.font};color:${cs.color};letter-spacing:${cs.letterSpacing}`;
-    document.body.appendChild(g);
-    const ease = "cubic-bezier(.2,.8,.2,1)";
-    g.animate([{ transform: "none", opacity: 1 }, { transform: `translateY(${up ? -70 : 70}%)`, opacity: 0 }], { duration: 340, easing: ease, fill: "forwards" }).onfinish = () => g.remove();
-    el.animate([{ transform: `translateY(${up ? 70 : -70}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 340, easing: ease });
+    el.animate([{ transform: `translateY(${to > from ? 70 : -70}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 340, easing: "cubic-bezier(.2,.8,.2,1)" });
   }
   const num = (s: string | null) => { const m = String(s || "").match(MONEY); return m ? parseFloat(m[1].replace(/,/g, "")) : null; };
 
@@ -79,7 +73,7 @@ export function startMotion() {
         }
       }
       const rollBox = el.closest("[data-roll]");
-      if (rollBox && m.type === "characterData" && !el.closest("[data-noroll]")) {
+      if (rollBox && m.type === "characterData") {   // the ≈ LBP amount slides like the others (the text itself is never changed, so it stays exact)
         const node = m.target as Text, st = mine.get(node);
         if (st && node.nodeValue === st.v) continue;   // our own step
         const prev = seen.get(node) ?? (m.oldValue || ""), a = num(prev), b = num(node.nodeValue);
