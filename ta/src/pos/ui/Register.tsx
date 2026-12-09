@@ -21,6 +21,7 @@ import { DriverPick, DriversDialog } from "./Drivers";
 import { Icon } from "./Icon";
 import { PrintersDialog, ReportsDialog, VoidReturnDialog } from "./Manage";
 import { banner, bar, notify, saleTick } from "./notify";
+import { startMotion } from "./motion";
 import { ChangeShown, EndDayDialog, endDayBlock, PayDialog, SplitDialog, TillDialog, type Paid } from "./Pay";
 import { LineExtras, ModPicker, NumberAsk, Sheet, STEP_BTN, VariantPicker, type LineEdit, type Picked } from "./Pickers";
 import { ChargesPop, DiscountPop, HeldPop, NotesPop, orderTags, ReasonAsk, tagDoc, TagsPop, type Held } from "./Pops";
@@ -67,6 +68,8 @@ export function Register() {
   const closePop = () => { setPop(null); setVrSel([]); setDiscLines([]); };
   useEffect(() => { setLineBar(null); }, [cart.length]);   // lines added or removed: the buttons close
   // the last item removed from a new order: its kitchen and receipt notes go too
+  useEffect(() => { startMotion(); }, []);   // touch motion: fly to cart, number springs, totals that roll (pos/ui/motion.ts)
+  const clrT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);   // Clear cart: hold to clear
   const nPrev = useRef(0); useEffect(() => { if (nPrev.current > 0 && !cart.length && !eo) setNotes({ receipt: "", kitchen: "" }); nPrev.current = cart.length; }, [cart.length]); // eslint-disable-line react-hooks/exhaustive-deps   // a bottom button closes the open top-button window
   // confirmations (saved, printed, cart cleared…) don't pop up: the screen already shows the change; only problems are told
   const done = (_s: string) => {};   // eslint-disable-line @typescript-eslint/no-unused-vars
@@ -441,7 +444,7 @@ export function Register() {
           <p className="font-semibold text-amber-800 dark:text-amber-400">The call center asked to change this order</p>
           {(() => { const sm = live_eo!.editRequest?.summary || {}; return sm.voidAll ? <p>{sm.cancel ? "Cancel the order" : "Void whole order"}{sm.reason ? ": " + sm.reason : ""}</p> : <>{(sm.added || []).map((i: any, k: number) => <p key={"a" + k}>+ {i.qty} × {i.name}</p>)}{(sm.voided || []).map((i: any, k: number) => <p key={"v" + k}>Void {i.qty} × {i.name}</p>)}{(sm.changes || []).map((c: string, k: number) => <p key={"c" + k}>{c}</p>)}</>; })()}
         </div> : null}
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div data-cart className="min-h-0 flex-1 overflow-y-auto">
           {cart.map((l, i) => { const sent = !!l.saved && l.qty <= (l.saved || 0);
             const allBack = false, gone = st === "void";   // only voided items are struck out (they leave the check); returned ones stay as they were (the return is its own check)
             const tag = live_eo ? (st === "void" ? ["Void", "text-red-600"] : allBack || st === "returned" || st === "refund" ? ["Returned", "text-red-600"] : sent && ["active", "pending"].includes(st) ? ["Sent", "text-emerald-600"] : null) : null;
@@ -480,7 +483,7 @@ export function Register() {
             <span className="min-w-0 flex-1 text-[16px] font-medium"><span className="text-gray-400 line-through">{l.name}</span><Tag t={["Void", "text-red-600"]} /></span>
             <span className="w-20 text-right text-[16px] font-semibold tabular-nums text-gray-400 line-through">{money(S, lineNet(l))}</span></div>) : null}
         </div>
-        <div className="space-y-1 border-t border-gray-200 px-4 py-2.5 text-[15px] text-gray-500 dark:border-gray-800">
+        <div data-roll className="space-y-1 border-t border-gray-200 px-4 py-2.5 text-[15px] text-gray-500 dark:border-gray-800">
           {t.discs ? t.discs.map((z, k) => <Sum key={"d" + k} l={z.name + (z.pct ? ` (${z.pct}%)` : "")} r={"−" + money(S, z.amount)} />) : t.disc ? <Sum l={t.promo ? t.promo.name : (() => { if (!disc) return "Discount"; const st = disc.setId ? dsAll(S).find(d => d.id === disc.setId) : null, isP = st ? st.type !== "fixed" : disc.type === "pct", v = st ? (st.open ? +(disc.setVal || 0) : +st.amount || 0) : +disc.value || 0;   // "Discount" and its % or amount
             return (st?.name || disc.name || "Discount") + (isP ? ` (${v}%)` : ""); })()} r={"−" + money(S, t.disc)} /> : null}
           {t.charges.map(ch => <Sum key={ch.id} l={ch.name} r={money(S, ch.amount)} />)}
@@ -505,8 +508,10 @@ export function Register() {
           </> : <>
             {/* Save: keeps the order open and starts a new one (an In Store order needs a table); Kitchen saves too but leaves the order in the cart */}
             {/* Clear: empties a new order's cart (a second tap confirms) */}
-            {!live_eo && cart.length ? <Button variant="secondary" aria-label={sureClear ? "Tap again to clear the cart" : "Clear cart"} className={cx("h-[60px] shrink-0 rounded-2xl text-red-600 dark:text-red-500", sureClear ? "w-28 bg-red-50 text-base font-semibold dark:bg-red-500/10" : "w-[60px] p-0")}
-              onClick={() => { if (sureClear) { setSureClear(false); reset(); done("Cart cleared"); } else { setSureClear(true); setTimeout(() => setSureClear(false), 3000); } }}>{sureClear ? <span className="text-red-600 dark:text-red-500">Clear?</span> : <Icon name="trash" className="size-6 text-red-600 dark:text-red-500" />}</Button> : null}
+            {!live_eo && cart.length ? <Button variant="secondary" aria-label="Hold to clear the cart" className={cx("pos-hold h-[60px] shrink-0 rounded-2xl text-red-600 dark:text-red-500", sureClear ? "w-28 bg-red-50 text-base font-semibold dark:bg-red-500/10" : "w-[60px] p-0")}
+              onClick={() => { if (!sureClear) say("Hold to clear the cart"); }}   // a quick tap only says how
+              onPointerDown={() => { clearTimeout(clrT.current); clrT.current = setTimeout(() => { setSureClear(false); reset(); done("Cart cleared"); }, 700); }}
+              onPointerUp={() => clearTimeout(clrT.current)} onPointerLeave={() => clearTimeout(clrT.current)} onPointerCancel={() => clearTimeout(clrT.current)}>{sureClear ? <span className="text-red-600 dark:text-red-500">Clear?</span> : <Icon name="trash" className="size-6 text-red-600 dark:text-red-500" />}</Button> : null}
             {/* an open order with new items: only Save; a delivery is paid (TOTAL) once it's dispatched */}
             {(() => { const dirty = !!live_eo && cart.some(l => l.qty > (l.saved || 0)), payOk = dirty || !(live_eo && otype === "delivery" && !live_eo.dispatchedAt);
               return <>
@@ -540,7 +545,8 @@ export function Register() {
           onPointerUp={e => { const s0 = swipe.current; swipe.current = null; if (!s0 || q.trim() || !m.tops.length) return; const dx = e.clientX - s0.x, dy = e.clientY - s0.y;
             if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return;   // a sideways swipe: the next or previous category
             swiped.current = true; setTimeout(() => { swiped.current = false; }, 350);
-            const i = m.tops.findIndex((c: any) => c.id === top), n = m.tops.length, j = i < 0 ? (dx < 0 ? 0 : n - 1) : (i + (dx < 0 ? 1 : -1) + n) % n; setCat(m.tops[j].id); gridRef.current?.scrollTo({ top: 0 }); }}
+            const i = m.tops.findIndex((c: any) => c.id === top), n = m.tops.length, j = i < 0 ? (dx < 0 ? 0 : n - 1) : (i + (dx < 0 ? 1 : -1) + n) % n; setCat(m.tops[j].id); gridRef.current?.scrollTo({ top: 0 });
+            const h = document.documentElement; h.dataset.posSwipe = dx < 0 ? "next" : "prev"; setTimeout(() => { delete h.dataset.posSwipe; }, 600); }}
           onClickCapture={e => { if (swiped.current) { e.stopPropagation(); e.preventDefault(); } }}>
           {!m.tops.length ? <p className="p-5 text-gray-500">No POS menu at this store.</p> : null}
           {q.trim() && !items.length ? <p className="p-5 text-gray-500">No items match.</p> : null}

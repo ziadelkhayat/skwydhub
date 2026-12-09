@@ -61,7 +61,7 @@ const delSt = (o: Row) => o.status === "pending" || o.editRequest?.status === "p
 export function Tile({ o, onOpen, onDriver, onDispatch, badge, foot }: { o: Row; onOpen: () => void; onDriver?: () => void; onDispatch?: () => void; badge?: { label: string; tone: Tone }; foot?: ReactNode }) {
   const st = badge || stOf(o), src = srcName(o), ch = chName(o), mod = o.updatedAt && o.updatedAt !== o.createdAt && tm(o.updatedAt) !== tm(o.createdAt) ? "Modified " + tm(o.updatedAt) : undefined;
   const who = ["pos", "callcenter"].includes(o.channel || "pos") && o.agent ? String(o.agent).replace(/\s*\(auto\)\s*$/i, "") : "";
-  return <Card className="min-w-0 space-y-2.5 overflow-hidden break-words rounded-2xl !border-0 !bg-blue-50 p-4 shadow-none ring-1 ring-blue-100 dark:!bg-blue-500/10 dark:ring-blue-500/20">
+  return <Card data-flip={o.id} data-created={o.createdAt || undefined} data-live={["pending", "active"].includes(o.status) ? "1" : "0"} className="min-w-0 space-y-2.5 overflow-hidden break-words rounded-2xl !border-0 !bg-blue-50 p-4 shadow-none ring-1 ring-blue-100 dark:!bg-blue-500/10 dark:ring-blue-500/20">
     <button type="button" onClick={onOpen} className="block w-full space-y-2 text-left" aria-label={"Order " + (o.ref || ordRef(o))}>
       <div className="flex flex-col items-start gap-1"><span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{o.ref || ordRef(o)}<span className="ms-1 text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({o.status === "declined" || !o.no ? "-" : o.no})</span></span><StatusDot label={o.editRequest?.status !== "pending" && extraSt(o) || (!badge && delSt(o) ? delSt(o) : st.label)} /></div>
       <Ln ic={TYPE_IC[o.type] || "bag"} l="Order type" v={TYPE[o.type] || o.type} />
