@@ -87,7 +87,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone }: { x: Ctx;
 export function ChangeShown({ amount, title, money: m, second, onClose }: { amount: number; title: string; money: (n: number) => string; second?: string; onClose: () => void }) {
   return (
     <Sheet title={title} width={420} onClose={onClose} footer={<Button className="h-12 w-full text-base" onClick={onClose}>New Order</Button>}>
-      <div className="flex flex-col items-center gap-1 py-4"><p className="text-sm text-gray-500">Change</p><p className="text-5xl font-bold tabular-nums text-emerald-600"><CountUp v={amount} f={m} from0 /></p>{second ? <p className="text-lg text-gray-500">= {second}</p> : null}</div>
+      <div className="flex flex-col items-center gap-1 py-4"><div className="pos-drawer" aria-hidden="true" /><p className="text-sm text-gray-500">Change</p><p className="text-5xl font-bold tabular-nums text-emerald-600"><CountUp v={amount} f={m} from0 /></p>{second ? <p className="text-lg text-gray-500">= {second}</p> : null}</div>
     </Sheet>);
 }
 
