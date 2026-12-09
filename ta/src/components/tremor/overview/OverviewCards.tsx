@@ -17,7 +17,7 @@ export function ProgressBarCard({ title, change, value, valueDescription, data, 
     <div className="flex flex-col justify-between">
       <div>
         <div className="flex items-center gap-2"><dt className="font-bold text-gray-900 sm:text-sm dark:text-gray-50">{title}</dt>{changeBadge(change)}</div>
-        <dd className="mt-2 flex items-baseline gap-2"><span className="text-xl text-gray-900 dark:text-gray-50">{value}</span>{valueDescription && <span className="text-sm text-gray-500">{valueDescription}</span>}</dd>
+        <dd className="mt-2 flex items-baseline gap-2"><span data-count className="text-xl text-gray-900 dark:text-gray-50">{value}</span>{valueDescription && <span className="text-sm text-gray-500">{valueDescription}</span>}</dd>
         <ul role="list" className="mt-4 space-y-5">
           {!data.length && <li className="text-sm text-gray-500">No sales yet.</li>}
           {data.map(item => (
@@ -40,7 +40,7 @@ export function CategoryBarCard({ title, change, value, valueDescription, subtit
     <div className="flex flex-col justify-between">
       <div>
         <div className="flex items-center gap-2"><h3 className="font-bold text-gray-900 sm:text-sm dark:text-gray-50">{title}</h3>{changeBadge(change)}</div>
-        <p className="mt-2 flex items-baseline gap-2"><span className="text-xl text-gray-900 dark:text-gray-50">{value}</span>{valueDescription && <span className="text-sm text-gray-500">{valueDescription}</span>}</p>
+        <p className="mt-2 flex items-baseline gap-2"><span data-count className="text-xl text-gray-900 dark:text-gray-50">{value}</span>{valueDescription && <span className="text-sm text-gray-500">{valueDescription}</span>}</p>
         <div className="mt-4">
           <p className="text-sm font-medium text-gray-900 dark:text-gray-50">{subtitle}</p>
           <div className="mt-2 flex items-center gap-0.5">
@@ -71,7 +71,7 @@ export function ChartCard({ title, value, previous, change, data, compare, forma
     <div>
       <div className="flex items-center gap-x-2"><dt className="font-bold text-gray-900 sm:text-sm dark:text-gray-50">{title}</dt>{compare && changeBadge(change)}</div>
       <div className="mt-2 flex items-baseline justify-between">
-        <dd className="text-xl text-gray-900 dark:text-gray-50">{value}</dd>
+        <dd data-count className="text-xl text-gray-900 dark:text-gray-50">{value}</dd>
         {compare && previous != null && <dd className="text-sm text-gray-500">from {previous}</dd>}
       </div>
       <LineChart className="mt-6 h-32" data={data} index="label" colors={["blue", "gray"]} startEndOnly showGridLines={false} showYAxis={false} showLegend={false}
@@ -92,7 +92,7 @@ export function ReportCard({ title, value, change, previous, compare, href, data
         <a href={location.pathname + location.search + "#" + href} target="_blank" rel="noopener" className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-500">View Report</a>
       </div>
       <div className="mt-2 flex items-baseline justify-between gap-2">
-        <p className="text-2xl font-medium text-gray-900 dark:text-gray-50">{value}</p>
+        <p data-count className="text-2xl font-medium text-gray-900 dark:text-gray-50">{value}</p>
         {compare && previous != null && <p className="text-sm text-gray-500">from {previous}</p>}
       </div>
       <LineChart className="mt-4 h-44" data={data} index="label" colors={["blue", "gray"]} showGridLines={false} showYAxis={false} showLegend={false} tickGap={24}

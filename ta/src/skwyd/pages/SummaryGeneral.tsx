@@ -110,7 +110,7 @@ export function SummaryGeneral({ D, P, cur, old, ch, series, perLabel, cmpLabel,
                 <dt className="text-sm font-medium text-gray-500"><Info t={c.t} tip={c.tip} /></dt>
                 <a href={location.pathname + location.search + "#" + rpt(c.r)} target="_blank" rel="noopener" className="flex items-center gap-0.5 whitespace-nowrap text-sm font-medium text-blue-600 hover:underline dark:text-blue-500">View Report<RiArrowRightUpLine className="size-4" aria-hidden="true" /></a>
               </div>
-              <dd className="mt-1 flex items-center gap-2"><span className="whitespace-nowrap text-2xl font-semibold text-gray-900 dark:text-gray-50">{c.f(cur[c.j])}</span>{cmp && <Change v={ch(c.j)} invert={c.inv} />}</dd>
+              <dd className="mt-1 flex items-center gap-2"><span data-count className="whitespace-nowrap text-2xl font-semibold text-gray-900 dark:text-gray-50">{c.f(cur[c.j])}</span>{cmp && <Change v={ch(c.j)} invert={c.inv} />}</dd>
               {cmp && <p className="truncate text-xs text-gray-500">from {c.f(old![c.j])} on {cmpLabel}</p>}
               <AreaChart className="mt-4 h-36" data={data} index="date" categories={cmp ? [cmpLabel, perLabel] : [perLabel]} colors={cmp ? ["gray", "blue"] : ["blue"]}
                 valueFormatter={c.j === 0 ? fmtN : c.f} showLegend={false} showYAxis={false} showGridLines={false} tickGap={28} fill="gradient" connectNulls />

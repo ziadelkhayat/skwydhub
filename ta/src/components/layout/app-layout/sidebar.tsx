@@ -22,7 +22,8 @@ function useSections() {
 
 const itemCls = (on: boolean) => cx(
   // the open page: a tinted block (Menu 2)
-  on ? "bg-blue-100/70 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300" : "text-gray-700 hover:bg-white/80 hover:text-gray-900 dark:text-gray-400 hover:dark:bg-gray-900 hover:dark:text-gray-50",
+  // Bento: the open page is a solid violet pill (white text, soft glow)
+  on ? "bg-blue-600 text-white shadow-[0_6px_16px_rgb(80_32_222/0.3)] dark:bg-blue-500 dark:text-white" : "text-gray-600 hover:bg-white hover:text-gray-900 dark:text-gray-400 hover:dark:bg-[#14141F] hover:dark:text-gray-50",
   "flex w-full items-center gap-x-2.5 rounded-[10px] px-2.5 py-2 text-sm font-medium transition",
   focusRing,
 );
@@ -39,7 +40,7 @@ function NavList({ onGo }: { onGo?: () => void }) {
               const Icon = it.icon;
               // a group is one link (to its first page); its pages show as tabs on top of the page
               const to = it.subItems ? it.subItems[0].path : it.path!, on = it.subItems ? groupOn(pathname, it) : isOn(pathname, it.path);
-              return <li key={it.key}><Link to={to} onClick={onGo} className={itemCls(on)}><Icon className="size-4 shrink-0" aria-hidden="true" />{LABELS[it.key]}</Link></li>;
+              return <li key={it.key}><Link to={to} onClick={onGo} className={itemCls(on)} data-nav-on={on || undefined}><Icon className="size-4 shrink-0" aria-hidden="true" />{LABELS[it.key]}</Link></li>;
             })}
           </ul>
         </div>
@@ -54,7 +55,7 @@ export function AppSidebar() {
     <>
       {/* sidebar (lg+) */}
       <div className="hidden lg:fixed lg:inset-y-0 lg:z-50 lg:flex lg:w-60 lg:flex-col">
-        <aside className="flex grow flex-col gap-y-6 overflow-y-auto bg-(--portal-canvas) p-4">
+        <aside className="flex grow flex-col gap-y-6 overflow-y-auto border-r border-[#ECECEF] bg-white p-4 dark:border-[#23233A] dark:bg-[#14141F]">{/* Bento: a white menu (dark #14141F) beside the gray page */}
           <Link to="/" aria-label="Skwyd Hub" className={cx("flex items-center justify-center px-2 pt-1", focusRing)}><SkwydLogo stacked markClass="h-12 w-10" wordClass="h-9 w-auto" /></Link>
           <NavList />
         </aside>
