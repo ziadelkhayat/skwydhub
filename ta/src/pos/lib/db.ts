@@ -73,7 +73,7 @@ export function client(dk: DeviceKey): SupabaseClient {
 export async function readCache(): Promise<Partial<Data>> {
   const pairs = await AsyncStorage.multiGet(COLLECTIONS.map(K.cache));
   const out: Partial<Data> = {};
-  pairs.forEach(([, v], i) => { if (v) try { out[COLLECTIONS[i]] = JSON.parse(v); } catch {} });
+  pairs.forEach(([, v], i) => { if (v) try { out[COLLECTIONS[i]] = JSON.parse(v); } catch { /* a damaged cache entry is skipped; the server copy replaces it */ } });
   return out;
 }
 

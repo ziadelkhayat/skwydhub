@@ -70,7 +70,7 @@ export function Register() {
   // the last item removed from a new order: its kitchen and receipt notes go too
   useEffect(() => { startMotion(); }, []);   // touch motion: fly to cart, number springs, totals that roll (pos/ui/motion.ts)
   const clrT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);   // Clear cart: hold to clear
-  const nPrev = useRef(0); useEffect(() => { if (nPrev.current > 0 && !cart.length && !eo) setNotes({ receipt: "", kitchen: "" }); nPrev.current = cart.length; }, [cart.length]); // eslint-disable-line react-hooks/exhaustive-deps   // a bottom button closes the open top-button window
+  const nPrev = useRef(0); useEffect(() => { if (nPrev.current > 0 && !cart.length && !eo) setNotes({ receipt: "", kitchen: "" }); nPrev.current = cart.length; }, [cart.length]); // eslint-disable-line react-hooks/exhaustive-deps
   // confirmations (saved, printed, cart cleared…) don't pop up: the screen already shows the change; only problems are told
   const done = (_s: string) => {};   // eslint-disable-line @typescript-eslint/no-unused-vars
 

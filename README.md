@@ -1,19 +1,18 @@
 # skwyd hub
 
-skwyd hub: back office, POS (Android APK) and multi-brand online ordering for restaurants, running on Supabase.
+skwyd hub: back office, POS, staff apps and multi-brand online ordering for restaurants, running on Supabase.
 
-| Page | What it is |
+| Where | What it is |
 |---|---|
-| `index.html` | Back office: dashboard, menu, inventory, call center, devices, online ordering settings |
-| `apps/pos` | POS (React Native). The Android APK (`/skwydhub-pos.apk`) is built by the pos-rn workflow; a web copy for testing is at dev.pos.skwydhub.com |
-| `order.html` | Public online ordering (delivery, takeaway, dine-in via table QR: `order.html?brand=<id>&branch=<id>&table=<n>`) |
-| `hub.html` | Skwyd Hub admin (admin.skwydhub.com): businesses, subscriptions, invoices |
-| `signup.html` | Free-trial sign-up |
-| `team.html` | SKWYD Team and SKWYD Driver apps (built into Android APKs) |
+| `ta/` | Back office (portal.skwydhub.com) and Skwyd Hub admin (admin.skwydhub.com: businesses, subscriptions, invoices). React + Vite + Tremor. The same build makes the POS web app (`pos.html`) |
+| `apps/pos` | POS (React Native / Expo). The Android APK (`/skwydhub-pos.apk`) is built by the pos-rn workflow; a web copy is at `/pos-app/` |
+| `apps/team` | SKWYD Team, SKWYD Driver and SKWYD Insights apps (React Native / Expo), built into Android APKs by the team-rn workflow |
+| `order.html` | Public online ordering (order.skwydhub.com; dine-in via table QR: `order.html?brand=<id>&branch=<id>&table=<n>`) |
 | `track.html` | Delivery tracking and rating page (order.skwydhub.com/track/…) |
-| `wokdb.js` | Supabase connection and staff login |
+| `signup.html` | Free-trial sign-up |
+| `functions/_middleware.js` | Cloudflare Pages function: picks the page for each host name |
+| `supabase/` | The live schema snapshot and every change since (applied as Supabase migrations), tests, the WhatsApp code edge function |
 
-The back office, admin and online ordering are on Cloudflare Pages (`scripts/build-web.sh`).
+The website (back office, admin, online ordering) is published on Cloudflare Pages: `scripts/build-web.sh` builds it into `web/`.
 
-Database: the live schema snapshot and every change since are in `supabase/` (applied as Supabase migrations).
-The Supabase key in `wokdb.js` is the public (publishable) key; data is protected by row-level security.
+The Supabase key in the code is the public (publishable) key; data is protected by row-level security.

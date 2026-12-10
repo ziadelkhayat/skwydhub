@@ -144,7 +144,7 @@ function DocList({ route, K, s }: { route: string; K: K; s: S }) {
   const supName = (id: string) => s.suppliers.find(x => x.id === id)?.name || "—";
   const fmtD = (v?: string) => v ? dmy(v) : "—";
   type R = { d: Row; v?: string; cells: React.ReactNode[] };
-  let tabs: [string, string][] = [], head: string[] = [], rows: R[] = [];
+  let tabs: [string, string][], head: string[] = [], rows: R[];
   if (K.kind === "production") {
     tabs = [["all", "All"], ["production", "Production"], ["consumption", "Consumption"], ["waste", "Waste"]]; head = ["Reference", "Destination", "Type", "Status", "Business Date", "Created"];
     const rf = (d: Row, p: string) => d.status === "draft" || !d.ref ? "—" : String(d.ref).replace(/^[A-Z]+-/, p + "-"), out: (R & { at: string; o: number })[] = [];
