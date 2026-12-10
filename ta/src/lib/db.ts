@@ -67,29 +67,36 @@ function fromRow(col: string, r: any): Row {
   return o;
 }
 
+// the database hands out at most 1000 rows per request: read page after page until a short one (at most `cap` rows)
 async function fetchAll(col: string): Promise<Row[]> {
-  const t = tableOf(col);
-  let q: any = sb.from(t).select("*");
-  if (t === "orders") q = q.gte("created_at", new Date(Date.now() - 3 * 86400000).toISOString()).order("created_at", { ascending: false }).limit(1000);
-  else if (t === "staff_requests") q = q.gte("created_at", new Date(Date.now() - 400 * 86400000).toISOString()).limit(5000);
-  else if (t === "chat_messages") q = q.gte("created_at", new Date(Date.now() - 60 * 86400000).toISOString()).order("created_at", { ascending: false }).limit(3000);
-  else if (t === "staff_shifts") q = q.gte("day", new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10)).limit(5000);
-  else if (t === "shifts") q = q.gte("opened_at", new Date(Date.now() - 7 * 86400000).toISOString()).limit(1000);
-  else q = q.limit(5000);
-  const { data, error } = await q;
-  if (error) throw error;
-  return (data as any[]).map(r => fromRow(col, r));
+  const t = tableOf(col), out: any[] = [];
+  let cap = 5000;
+  for (let at = 0; at < cap; at += 1000) {
+    let q: any = sb.from(t).select("*");
+    if (t === "orders") { cap = 1000; q = q.gte("created_at", new Date(Date.now() - 3 * 86400000).toISOString()).order("created_at", { ascending: false }); }
+    else if (t === "staff_requests") q = q.gte("created_at", new Date(Date.now() - 400 * 86400000).toISOString()).order("id");
+    else if (t === "chat_messages") { cap = 3000; q = q.gte("created_at", new Date(Date.now() - 60 * 86400000).toISOString()).order("created_at", { ascending: false }).order("id"); }
+    else if (t === "staff_shifts") q = q.gte("day", new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10)).order("id");
+    else if (t === "shifts") { cap = 1000; q = q.gte("opened_at", new Date(Date.now() - 7 * 86400000).toISOString()); }
+    else { cap = Infinity; q = q.order("id"); }
+    const { data, error } = await q.range(at, Math.min(at + 1000, cap) - 1);
+    if (error) throw error;
+    out.push(...data);
+    if (data.length < 1000) break;
+  }
+  return out.map(r => fromRow(col, r));
 }
 
 // one shared copy per collection, kept fresh by realtime changes
-type Entry = { rows: Row[] | null; error: string; subs: Set<() => void>; timer?: any; started?: boolean };
+type Entry = { rows: Row[] | null; error: string; subs: Set<() => void>; timer?: any; started?: boolean; seq: number };
 const store: Record<string, Entry> = {};
-const entry = (col: string) => (store[col] ||= { rows: null, error: "", subs: new Set() });
+const entry = (col: string) => (store[col] ||= { rows: null, error: "", subs: new Set(), seq: 0 });
 function notify(col: string) { entry(col).subs.forEach(f => f()); }
 export function refresh(col: string) {
   const e = entry(col); clearTimeout(e.timer);
   e.timer = setTimeout(async () => {
-    try { e.rows = await fetchAll(col); e.error = ""; } catch (err: any) { console.error("load", col, err); e.error = err?.message || "Couldn't load"; if (!e.rows) e.rows = []; }
+    const my = ++e.seq; // loads can finish out of order: only the latest one is kept
+    try { const rows = await fetchAll(col); if (my !== e.seq) return; e.rows = rows; e.error = ""; } catch (err: any) { if (my !== e.seq) return; console.error("load", col, err); e.error = err?.message || "Couldn't load"; if (!e.rows) e.rows = []; }
     notify(col);
   }, 120);
 }
@@ -127,6 +134,17 @@ export async function put(col: string, id: string | null, data: Record<string, a
     : await sb.from(t).insert({ ...row, id: id || newId(col.slice(0, 3)) });
   if (res.error) throw res.error;
   refresh(col);
+}
+/** A settings document as it is on the server now (not the cached copy): read it right before changing a list inside it, so someone else's change isn't lost. */
+export async function readSetting(id: string): Promise<Record<string, any>> {
+  const r = await sb.from("settings").select("data").eq("id", id).maybeSingle(); if (r.error) throw r.error;
+  return (r.data as any)?.data || {};
+}
+/** Set the tags of one order, store, … (kind "order", "branch", …) in the shared "tags" document; an empty list clears them. */
+export async function putTags(kind: string, id: string, ids: string[]) {
+  const on = (await readSetting("tags")).on || {}, m = { ...(on[kind] || {}) };
+  if (ids.length) m[id] = ids; else delete m[id];
+  await put("settings", "tags", { on: { ...on, [kind]: m } });
 }
 /** soft delete (the portal keeps deleted rows under the Deleted tab) */
 export async function softDelete(col: string, id: string, on = true) { await put(col, id, col === "branches" && on ? { deleted: on, active: false } : { deleted: on }); }

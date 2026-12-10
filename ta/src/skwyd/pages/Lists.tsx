@@ -126,7 +126,7 @@ export function TagsPage() {
   if (!sets) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
   const doc: any = sets.find(x => x.id === "tags") || {}, all: any[] = doc.list || [], del = tab === "deleted";
   const list = (type: string) => all.filter(t => t.type === type && !!t.deleted === del).sort((a, b) => (a.sort ?? 9999) - (b.sort ?? 9999) || a.name.localeCompare(b.name));
-  const save = async (l: any[]) => { try { await put("settings", "tags", { list: l, on: doc.on || {} }); return true; } catch { toast("Couldn't save. Only the owner or an admin can change tags.", "error"); return false; } };
+  const save = async (l: any[]) => { try { await put("settings", "tags", { list: l }); return true; } catch { toast("Couldn't save. Only the owner or an admin can change tags.", "error"); return false; } };
   const secs = TAG_TYPES.map(([k, t, help]) => {
     const l = list(k); if (del && !l.length) return null;
     return <Section key={k} title={t + " Tag"} empty={help} items={l.map(x => ({ key: x.id, name: x.name, nameAr: x.nameAr, ...(k === "order" ? { color: x.color || null } : {}) }))}

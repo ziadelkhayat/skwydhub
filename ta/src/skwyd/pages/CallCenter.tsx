@@ -47,7 +47,7 @@ export default function CallCenterPage() {
         .or("channel.neq.pos,type.in.(pickup,delivery)").gte("created_at", a.toISOString()).lt("created_at", b.toISOString()).order("created_at", { ascending: false }).limit(2000);
       if (!off) setRows((data || []).map(camel)); })();
     return () => { off = true; }; }, [day, tick]);
-  useEffect(() => { const ch = sb.channel("cc-orders").on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => setTick(t => t + 1)).subscribe(); return () => { sb.removeChannel(ch); }; }, []);
+  useEffect(() => { const ch = sb.channel("cc-orders-" + Math.random().toString(36).slice(2, 7)).on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => setTick(t => t + 1)).subscribe(); return () => { sb.removeChannel(ch); }; }, []);
   // web & API orders show here only for brands whose call center accepts them; otherwise they go straight to the store
   const route = (bid: string) => (sets.find(x => x.id === "brand_" + bid) as any)?.webOrderRoute || coSet().webOrderRoute || "branch";
   const ccWeb = (o: any) => o.channel === "callcenter" || (o.channel === "pos" && ["pickup", "delivery"].includes(o.type)) || o.status === "review" || route(o.brandId) === "callcenter";

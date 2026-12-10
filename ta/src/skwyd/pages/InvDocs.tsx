@@ -65,13 +65,18 @@ function costing(items: Row[]) {
   return { of, recipe };
 }
 
+// a new document keeps its page when its first save moves the address to ?id=…: BORN maps the new id to the key the page had
+// (NEW counts new documents, so the next "New" still opens a fresh page)
+const BORN: Record<string, string> = {}; let NEW = 0;
+const born = (route: string, id: string) => { BORN[id] = route + "new" + NEW++; };
+
 export default function InvDocsPage() {
   const { pathname } = useLocation(), route = pathname.replace(/^\//, ""), K = DOC_KINDS[route];
   const [sp] = useSearchParams(), id = sp.get("id");
   const s = useS(["inv_docs", "inv_items", "inv_categories", "suppliers", "warehouses", "branches", "brands", "settings"]);
   if (!K) return null;
   if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
-  if (id) return <DocPage key={route + id} route={route} K={K} s={s} id={id} view={sp.get("view") || ""} />;
+  if (id) return <DocPage key={id === "new" ? route + "new" + NEW : BORN[id] || route + id} route={route} K={K} s={s} id={id} view={sp.get("view") || ""} />;
   return <DocList key={route} route={route} K={K} s={s} />;
 }
 
@@ -284,7 +289,8 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
       locationId: d.locationId || null, reason: d.reason || null, direction: d.direction || "deduct", businessDate: d.businessDate || null, items, notes: d.notes || null };
     if (K.flow) { data.supplierId = d.supplierId || null; data.destId = d.destId || null; }
     const did = d.id || newId("idoc"); if (!d.id) { data.status = "draft"; data.createdBy = by; }
-    try { await put("inv_docs", did, data); setD((o: any) => ({ ...o, ...data, id: did, items })); if (!d.id) nav(`/${route}?id=${did}`, { replace: true }); if (!silent) toast(K.kind === "sheet" ? "Count sheet saved" : "Draft saved"); return did; }
+    try { await put("inv_docs", did, data); setD((o: any) => ({ ...o, ...data, id: did, items }));
+      if (!d.id) { born(route, did); nav(`/${route}?id=${did}`, { replace: true }); } if (!silent) toast(K.kind === "sheet" ? "Count sheet saved" : "Draft saved"); return did; }
     catch (e: any) { setErr("Couldn't save: " + (e.message || e)); return null; }
   }
   async function submit() {
@@ -372,10 +378,10 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
   function print() {
     const w = window.open("", "_blank", "width=820,height=900"); if (!w) return toast("Allow pop-ups to print", "error");
     const e = (x: any) => String(x ?? "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]!));
-    const rows = d.items.map((l: any) => { const it = itemOf(l.itemId) || {} as any; return `<TableRow><TableCell>${e(it.name)}</TableCell><TableCell>${e(it.sku)}</TableCell><TableCell>${e(storUnit(it))}</TableCell>${K.kind === "sheet" ? `<TableCell>____ ${e(ingUnit(it))}</TableCell>` : K.kind === "cost" ? `<TableCell>${e(l.cost)}</TableCell>` : `<TableCell>${e(l.qty)}</TableCell>`}</TableRow>`; }).join("");
+    const rows = d.items.map((l: any) => { const it = itemOf(l.itemId) || {} as any; return `<tr><td>${e(it.name)}</td><td>${e(it.sku)}</td><td>${e(storUnit(it))}</td>${K.kind === "sheet" ? `<td>____ ${e(ingUnit(it))}</td>` : K.kind === "cost" ? `<td>${e(l.cost)}</td>` : `<td>${e(l.qty)}</td>`}</tr>`; }).join("");
     w.document.write(`<!doctype html><title>${e(d.ref || d.name || K.title)}</title><style>body{font:13px/1.4 Inter,Arial,sans-serif;padding:24px;color:#1d2939}table{width:100%;border-collapse:collapse}th,td{border:1px solid #d0d5dd;padding:8px;text-align:left}th{background:#f2f4f7}</style>
       <h2>${e(K.title)} ${e(refOf(d))}${d.name ? " — " + e(d.name) : ""}</h2><p>${K.loc ? "Location: " + e(locName(d.locationId)) + " · " : ""}${d.reason && d.reason !== "po" && d.reason !== "count" ? "Reason: " + e(d.reason) + " · " : ""}${d.businessDate ? "Date: " + e(dmy(d.businessDate)) : ""}</p>
-      <Table><TableHead><TableRow><TableHeaderCell>Name</TableHeaderCell><TableHeaderCell>SKU</TableHeaderCell><TableHeaderCell>Unit</TableHeaderCell><TableHeaderCell>${K.kind === "sheet" || K.kind === "spot" ? "Counted" : K.kind === "cost" ? "New cost" : "Quantity"}</TableHeaderCell></TableRow></TableHead><TableBody>${rows}</TableBody></Table><script>window.onload=()=>window.print()<\/script>`);
+      <table><thead><tr><th>Name</th><th>SKU</th><th>Unit</th><th>${K.kind === "sheet" || K.kind === "spot" ? "Counted" : K.kind === "cost" ? "New cost" : "Quantity"}</th></tr></thead><tbody>${rows}</tbody></table><script>window.onload=()=>window.print()<\/script>`);
     w.document.close();
   }
 

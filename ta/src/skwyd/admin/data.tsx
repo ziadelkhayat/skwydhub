@@ -13,7 +13,8 @@ export const useAdmin = () => useContext(AdminCtx);
 export const money = (v: any, cur = "") => (cur ? cur + " " : "") + Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const dmy = (d: any) => { if (!d) return "—"; const x = new Date(d); return String(x.getDate()).padStart(2, "0") + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + x.getFullYear(); };
 export const isoDay = (d: any) => { if (!d) return ""; const x = new Date(d); return new Date(+x - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-export const endOf = (iso: string) => iso ? iso + "T23:59:59" : null;
+// the end of that day here (with the time zone), so the day reads back the same (isoDay) instead of shifting each save
+export const endOf = (iso: string) => iso ? new Date(iso + "T23:59:59").toISOString() : null;
 export const initials = (n: any) => String(n || "?").trim().split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
 
 // countries (Lebanon first; Lebanon and Syria price in US dollars by default)

@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeftIcon, PencilIcon, PlusIcon, TrashBinIcon } from "@/icons";
-import { newId, put, type Row } from "@/lib/db";
+import { newId, put, putTags, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { money } from "@/lib/util";
 import { useEffect, useRef, useState } from "react";
@@ -185,7 +185,7 @@ export function StoreForm({ s, row, onClose }: { s: S; row: Row | null; onClose:
     setBusy(true);
     try { const id = row?.id || "br_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); if (!row) data.createdAt = new Date().toISOString();
       await put("branches", id, data);
-      const on = JSON.parse(JSON.stringify(tagDoc.on || {})); (on.branch ||= {})[id] = v.tags; if (JSON.stringify(on) !== JSON.stringify(tagDoc.on || {})) await put("settings", "tags", { on });
+      if (JSON.stringify(v.tags || []) !== JSON.stringify(((tagDoc.on || {}).branch || {})[id] || [])) await putTags("branch", id, v.tags || []);
       toast(row ? "Store updated" : `${name} added`); onClose(); }
     catch { setErr("Couldn't save. You may not have edit access to this page."); } finally { setBusy(false); }
   }

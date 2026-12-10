@@ -8,9 +8,6 @@ export const ISO: Record<string, string> = {"Afghanistan":"AF","Albania":"AL","A
 const DIAL_MAIN: Record<string, string> = { "+1": "US", "+7": "RU", "+44": "GB", "+61": "AU", "+39": "IT", "+47": "NO", "+212": "MA", "+262": "RE", "+290": "SH", "+358": "FI", "+590": "GP", "+599": "CW" };
 export const isoOf = (country?: string | null) => ISO[String(country || "")] || "";
 export const isoOfDial = (dial?: string | null) => { const d = String(dial || "").trim(); if (!d) return ""; return DIAL_MAIN[d] || isoOf(WORLD.find(r => r[1] === d)?.[0]); };
-/** the country of a full phone number (+96170123456 → LB) */
-export const isoOfPhone = (phone?: string | null) => { const p = String(phone || "").replace(/[^\d+]/g, ""); if (!p.startsWith("+")) return "";
-  const d = [...new Set([...Object.keys(DIAL_MAIN), ...WORLD.map(r => r[1])])].filter(Boolean).sort((a, b) => b.length - a.length).find(x => p.startsWith(x)); return d ? isoOfDial(d) : ""; };
 
 /** a small flag picture (20×15); nothing when the country isn't known */
 export function Flag({ iso, className }: { iso: string; className?: string }) {

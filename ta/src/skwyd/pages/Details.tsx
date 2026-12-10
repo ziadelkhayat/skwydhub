@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ArrowLeftIcon, PencilIcon, PlusIcon, TrashBinIcon } from "@/icons";
-import { put, type Row } from "@/lib/db";
+import { put, putTags, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { fmtDate, money } from "@/lib/util";
 import { useEffect, useState } from "react";
@@ -45,7 +45,7 @@ export function Tags({ s, type, id }: { s: S; type: string; id: string }) {
   return <Sec title="Tags" act={<Button size="sm" variant="outline" onClick={() => setOpen(true)}>Add</Button>}>
     {!mine.length ? <None t="You don't have tags" /> : <div className="flex flex-wrap gap-2">{mine.map(t => <Badge key={t} variant="light" color="primary">{list.find((x: any) => x.id === t)?.name}</Badge>)}</div>}
     {open && <PickDialog title="Tags" opts={list.map((t: any) => [t.id, t.name])} value={mine} onClose={() => setOpen(false)}
-      onSave={async ids => { const on = JSON.parse(JSON.stringify(doc.on || {})); (on[type] ||= {})[id] = ids; try { await put("settings", "tags", { on }); toast("Tags saved"); setOpen(false); } catch { toast("Couldn't save", "error"); return false; } }} />}
+      onSave={async ids => { try { await putTags(type, id, ids); toast("Tags saved"); setOpen(false); } catch { toast("Couldn't save", "error"); return false; } }} />}
     {!list.length && <p className="mt-2 text-xs text-gray-500">Tags are created in Manage → Tags.</p>}
   </Sec>;
 }
