@@ -42,6 +42,8 @@ const K = { key: "skwyd_devkey", topic: "skwyd_devtopic", device: "wokDevice", c
 
 export const isNet = (e: any) => !e || e.name === "AuthRetryableFetchError" || e.name === "AbortError" || e.status === 0 ||
   /failed to fetch|network|load failed|timeout|abort|offline/i.test(String(e.message || e));
+// worth trying again later: no connection, the server busy or down (5xx, 429, 408), or no HTTP status at all; other 4xx are refusals
+export const transient = (e: any) => isNet(e) || e.status == null || e.status >= 500 || e.status === 429 || e.status === 408;
 
 export type DeviceKey = { key: string; topic: string; deviceId: string };
 
@@ -85,14 +87,14 @@ export async function fetchAll(sb: SupabaseClient, col: Col): Promise<Row[]> {
   else q = q.limit(5000);
   const { data, error } = await q;
   if (error) throw error;
-  const rows = (data as any[]).map(r => fromRow(col, r));
-  AsyncStorage.setItem(K.cache(col), JSON.stringify(rows)).catch(() => {});
-  return rows;
+  return (data as any[]).map(r => fromRow(col, r));
 }
+// kept on the tablet once the rows are the ones shown (an older answer that came in late is not kept)
+export const cacheRows = (col: Col, rows: Row[]) => { AsyncStorage.setItem(K.cache(col), JSON.stringify(rows)).catch(() => {}); };
 
 /** orders of a store from the server, newest first, for business days older than the tablet keeps (or all of them) */
 export async function fetchOrders(sb: SupabaseClient, branchId: string, from: string | null, to: string | null, offset = 0, n = 200): Promise<Row[]> {
-  let q: any = sb.from("orders").select(DEVCOLS.orders || "*").eq("branch_id", branchId);
+  let q: any = sb.from("orders").select("*").eq("branch_id", branchId);
   if (from) q = q.gte("created_at", new Date(+new Date(from + "T00:00:00") - 86400000).toISOString());
   if (to) q = q.lt("created_at", new Date(+new Date(to + "T00:00:00") + 2 * 86400000).toISOString());
   const { data, error } = await q.order("created_at", { ascending: false }).range(offset, offset + n - 1);
@@ -131,18 +133,23 @@ export function toRow(col: string, id: string | null, data: Record<string, any>)
 }
 export type Op = { col: Col; op: "set" | "update" | "delete"; id: string; data: Record<string, any>; tries?: number; lastError?: string };
 const OUTBOX = "skwyd_outbox", FAILED = "skwyd_failed";
+// each list is read on its own; one that can't be read is kept as it was under a backup key (the next save would overwrite it), so no sale is lost for good
 export async function readOutbox(): Promise<{ outbox: Op[]; failed: Op[] }> {
   const [[, a], [, b]] = await AsyncStorage.multiGet([OUTBOX, FAILED]);
-  try { return { outbox: a ? JSON.parse(a) : [], failed: b ? JSON.parse(b) : [] }; } catch { return { outbox: [], failed: [] }; }
+  const read = (k: string, v: string | null): Op[] => { if (!v) return []; try { const l = JSON.parse(v); if (Array.isArray(l)) return l; } catch { /* damaged: kept below */ }
+    AsyncStorage.setItem(k + "_bad_" + Date.now(), v).catch(() => {}); console.warn("outbox unreadable, kept under a backup key", k); return []; };
+  return { outbox: read(OUTBOX, a), failed: read(FAILED, b) };
 }
 export const saveOutbox = (outbox: Op[], failed: Op[]) => AsyncStorage.multiSet([[OUTBOX, JSON.stringify(outbox)], [FAILED, JSON.stringify(failed)]]).catch(() => {});
+// a refused request throws its error with the HTTP status (0 = no connection), so the outbox knows whether to try again later
+const ok = (r: { error: any; status: number }) => { if (r.error) throw Object.assign(new Error(r.error.message || "Request failed"), r.error, { status: r.status }); };
 export async function send(sb: SupabaseClient, op: Op) {
   const t = tableOf(op.col);
-  if (op.op === "delete") { const { error } = await sb.from(t).delete().eq("id", op.id); if (error) throw error; return; }
-  if (op.op === "set") { const { error } = await sb.from(t).upsert(toRow(op.col, op.id, op.data)); if (error) throw error; }
+  if (op.op === "delete") { ok(await sb.from(t).delete().eq("id", op.id)); return; }
+  if (op.op === "set") ok(await sb.from(t).upsert(toRow(op.col, op.id, op.data)));
   else { const row: any = toRow(op.col, null, op.data); delete row.id;
-    if (t === "settings") { const cur = await sb.from(t).select("data").eq("id", op.id).maybeSingle(); if (cur.error) throw cur.error; row.data = { ...(cur.data?.data || {}), ...row.data }; }   // a settings document is merged, never replaced
-    const { error } = await sb.from(t).update(row).eq("id", op.id); if (error) throw error; }
+    if (t === "settings") { const cur = await sb.from(t).select("data").eq("id", op.id).maybeSingle(); ok(cur); row.data = { ...(cur.data?.data || {}), ...row.data }; }   // a settings document is merged, never replaced
+    ok(await sb.from(t).update(row).eq("id", op.id)); }
 }
 // a change shows on screen at once: the list as the server sent it, with the writes still waiting laid over it
 export function applyOp(rows: Row[], op: Op): Row[] {

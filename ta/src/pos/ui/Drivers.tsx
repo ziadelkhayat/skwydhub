@@ -24,8 +24,8 @@ export function driverList(x: Ctx) {
 export const clockedIn = (x: Ctx, u: Row) => { const c = ((x.S.settings.find(y => y.id === "timeclock") || {}) as any).open?.[u.id]; return !!c && (!c.branchId || c.branchId === x.device.branchId); };
 const owes = (o: Row) => o.type === "delivery" && o.driverId && o.status === "closed" && (o.payment?.type || o.payment?.method) === "cash" && !o.driverSettledAt;
 
-export function DriverPick({ x, o, onDone }: { x: Ctx; o: Row; onDone: (msg?: string) => void }) {
-  const { write } = useStore(), l = [...driverList(x)].sort((a, b) => +clockedIn(x, b) - +clockedIn(x, a));
+export function DriverPick({ x: x0, o, onDone }: { x: Ctx; o: Row; onDone: (msg?: string) => void }) {
+  const { write, S } = useStore(), x: Ctx = { ...x0, S }, l = [...driverList(x)].sort((a, b) => +clockedIn(x, b) - +clockedIn(x, a));
   const set = (u: Row | null) => { const now = new Date().toISOString();
     write("orders", o.id, { driverId: u ? u.id : null, driverName: u ? u.name : null, driverStatus: u ? "assigned" : null, driverAssignedAt: u ? now : null, driverAcceptedAt: null, updatedAt: now });
     onDone(u ? `Sent to ${u.name} · waiting for them to accept` : "Driver removed"); };
@@ -43,8 +43,8 @@ export function DriverPick({ x, o, onDone }: { x: Ctx; o: Row; onDone: (msg?: st
 const Wrap = ({ area, children }: { area?: { cartW: string; top?: number; bottom?: number; bg?: string }; children: React.ReactNode }) => area ? (area.top
   ? <div className="fixed right-0 z-20 flex px-4" style={{ left: area.cartW, top: 0, paddingTop: area.top, bottom: area.bottom, background: area.bg }}><div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[22px] bg-gray-50 shadow-[0_1px_2px_rgb(16_24_40/0.06),0_8px_24px_rgb(16_24_40/0.08)] dark:bg-gray-950">{children}</div></div>
   : <div className="fixed inset-y-0 right-0 z-20 flex flex-col overflow-hidden rounded-s-[22px] bg-gray-50 dark:bg-gray-950" style={{ left: area.cartW }}>{children}</div>) : <Full>{children}</Full>;
-export function DriversDialog({ x, onOpen, onClose, area }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void; area?: { cartW: string } }) {
-  const { write, cashier, device } = useStore(), [ask, setAsk] = useState<string | null>(null);
+export function DriversDialog({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void; area?: { cartW: string } }) {
+  const { write, cashier, device, S } = useStore(), x: Ctx = { ...x0, S }, [ask, setAsk] = useState<string | null>(null);
   const day = bizDate(x), mine = x.S.orders.filter(o => o.branchId === x.device.branchId && o.type === "delivery" && bizDate(x, o.createdAt) === day && !["void", "declined"].includes(o.status));
   const by: Record<string, { name: string; l: Row[] }> = {}; mine.filter(o => o.driverId).forEach(o => { (by[o.driverId] ||= { name: o.driverName, l: [] }).l.push(o); });
   driverList(x).forEach(u => { if (!by[u.id]) by[u.id] = { name: u.name, l: [] }; });

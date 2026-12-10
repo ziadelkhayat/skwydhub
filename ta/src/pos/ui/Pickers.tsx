@@ -46,7 +46,7 @@ export function NoteQtyBar({ note, setNote, qty, setQty, minQty = 1, noQty }: { 
       <div className="flex items-center gap-3">
         <Input value={note} inputMode="none" readOnly={false} onFocus={() => setKb(true)} onClick={() => setKb(true)} onChange={e => setNote(() => e.target.value)} placeholder="Note for this item" aria-label="Item note" className="flex-1 [&_input]:!min-h-14 [&_input]:!h-14 [&_input]:!rounded-[14px] [&_input]:!text-[18px]" />
         {kb ? <Button variant="secondary" className="h-14 rounded-[14px] px-5 text-[17px]" onClick={() => setKb(false)}>Done</Button> : null}
-        {noQty ? null : <Stepper n={qty} big onLess={() => setQty(q => Math.max(minQty, q - 1))} onMore={() => setQty(q => Math.min(999, q + 1))} lessOff={qty <= minQty} />}
+        {noQty ? null : <Stepper n={qty} onLess={() => setQty(q => Math.max(minQty, q - 1))} onMore={() => setQty(q => Math.min(999, q + 1))} lessOff={qty <= minQty} />}
       </div>
       {kb ? <><Keyboard value={note} onKey={k => setNote(m => k === "\b" ? m.slice(0, -1) : k === "\n" ? m : (m + k).slice(0, 200))} /></> : null}
     </div>);
@@ -55,7 +55,7 @@ export function NoteQtyBar({ note, setNote, qty, setQty, minQty = 1, noQty }: { 
 /** a − n + stepper from Tremor buttons */
 // − and + everywhere (POS and Call Center): big touch boxes in the system's light violet, outlined so they stand out
 export const STEP_BTN = "flex size-14 shrink-0 items-center justify-center rounded-[14px] bg-blue-50 text-[28px] font-semibold leading-none text-blue-700 ring-1 ring-inset ring-blue-200/70 active:bg-blue-100 disabled:opacity-40 dark:bg-blue-500/10 dark:text-blue-400 dark:ring-blue-500/30";
-export const Stepper = ({ n, onLess, onMore, lessOff }: { n: number; onLess: () => void; onMore: () => void; lessOff?: boolean; big?: boolean }) => (
+export const Stepper = ({ n, onLess, onMore, lessOff }: { n: number; onLess: () => void; onMore: () => void; lessOff?: boolean }) => (
   <div className="flex items-center gap-2">
     <button type="button" aria-label="One less" disabled={lessOff} onClick={onLess} className={STEP_BTN}>−</button>
     <span className="min-w-10 text-center text-[22px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{n}</span>
@@ -249,8 +249,10 @@ export function LineExtras({ name, unit, qty, note, disc, discPct, money, canPct
   const [n, setN] = useState(note || ""), [kind, setKind] = useState<"pct" | "amt">(disc && !discPct && canAmt ? "amt" : canPct ? "pct" : "amt"), [v, setV] = useState(discPct ? String(discPct) : disc ? String(disc) : "");
   const [q, setQ] = useState(qty);
   const full = unit * (area ? q : qty), x = Math.max(0, +v.replace(",", ".") || 0), d = kind === "pct" ? full * Math.min(100, x) / 100 : Math.min(x, full), allowed = kind === "pct" ? canPct : canAmt;
-  const save = () => { if (x > 0 && !allowed) return; const base: LineEdit = { note: n.trim(), ...(area && q !== qty ? { qty: q } : {}) };
-    onDone(x > 0 ? (kind === "pct" ? { ...base, discPct: Math.min(100, x), disc: +d.toFixed(2) } : { ...base, disc: +d.toFixed(2) }) : base); };
+  // the note alone (noDisc, part "note"): only the note (and quantity) come back, so the line's discount stays as it is; disc 0 = the discount taken off
+  const withDisc = !noDisc && part !== "note";
+  const save = () => { if (withDisc && x > 0 && !allowed) return; const base: LineEdit = { note: n.trim(), ...(area && q !== qty ? { qty: q } : {}) };
+    onDone(!withDisc ? base : x > 0 ? (kind === "pct" ? { ...base, discPct: Math.min(100, x), disc: +d.toFixed(2) } : { ...base, disc: +d.toFixed(2) }) : { ...base, disc: 0 }); };
   const key = (k: string) => setV(s => k === "b" ? s.slice(0, -1) : k === "c" ? "" : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 7 ? s : s === "0" ? k : s + k);
   const discount = !canPct && !canAmt ? <p className="text-sm text-gray-500">Your role doesn't allow discounts.</p> : <>
     <Tabs value={kind} onValueChange={k => { setKind(k as any); setV(""); }}>
