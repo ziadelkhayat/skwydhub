@@ -396,15 +396,13 @@ html[data-pos-swipe="prev"] .pos-tiles > * { animation-name: pos-tile-prev !impo
 @media (prefers-reduced-motion: reduce) { :is(.pos, .pos-motion) *, .pos-fly, .pos-tuck { animation: none !important; transition: none !important; } }
 
 
-/* ---------- Portal and admin motion: Cascade ----------
-   A page comes in as a top-to-bottom wave: each block rises and fades in, one after another (the POS keeps its own quick motion). */
-@keyframes portal-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-.bento-page > *, .bento-page .grid > :where(div, a, section, article), .bento-page tbody > tr { animation: portal-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.bento-page > :nth-child(2) { animation-delay: 80ms; } .bento-page > :nth-child(3) { animation-delay: 160ms; } .bento-page > :nth-child(n+4) { animation-delay: 240ms; }
-.bento-page .grid > :nth-child(1) { animation-delay: 80ms; } .bento-page .grid > :nth-child(2) { animation-delay: 160ms; } .bento-page .grid > :nth-child(3) { animation-delay: 240ms; }
-.bento-page .grid > :nth-child(4) { animation-delay: 320ms; } .bento-page .grid > :nth-child(5) { animation-delay: 400ms; } .bento-page .grid > :nth-child(n+6) { animation-delay: 480ms; }
-.bento-page tbody > tr:nth-child(1) { animation-delay: 160ms; } .bento-page tbody > tr:nth-child(2) { animation-delay: 200ms; } .bento-page tbody > tr:nth-child(3) { animation-delay: 240ms; }
-.bento-page tbody > tr:nth-child(4) { animation-delay: 280ms; } .bento-page tbody > tr:nth-child(5) { animation-delay: 320ms; } .bento-page tbody > tr:nth-child(n+6) { animation-delay: 360ms; }
+/* ---------- Portal and admin motion: quick fade ----------
+   Everything settles within about a quarter of a second: a short fade with a tiny lift, a small stagger, no bounce. */
+@keyframes portal-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.bento-page > *, .bento-page .grid > :where(div, a, section, article), .bento-page tbody > tr { animation: portal-in 0.15s ease-out both; }
+.bento-page > :nth-child(2), .bento-page .grid > :nth-child(2) { animation-delay: 30ms; }
+.bento-page > :nth-child(3), .bento-page .grid > :nth-child(3) { animation-delay: 60ms; }
+.bento-page > :nth-child(n+4), .bento-page .grid > :nth-child(n+4) { animation-delay: 90ms; }
 /* tiles: a soft shadow under the mouse, no movement */
 .portal .bento-page .grid > [class*="rounded-[20px]"] { transition: box-shadow 0.15s, border-color 0.15s; }
 .portal .bento-page .grid > [class*="rounded-[20px]"]:hover { box-shadow: 0 6px 18px rgb(15 110 86 / 0.10); }
