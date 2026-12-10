@@ -45,7 +45,7 @@ export function AdminDashboard() {
   const newest = cs.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 6);
   const busy = cs.filter(c => c.orders30).sort((a, b) => (b.orders30 || 0) - (a.orders30 || 0)).slice(0, 6);
   return <>
-    <PageBreadcrumb pageTitle="Dashboard" />
+    <PageBreadcrumb pageTitle="Summary" />
     <H t={hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening"} sub={`${now.toLocaleDateString("en-GB", { weekday: "long" })} ${dmy(now)} · every restaurant on Skwyd Hub, their plans and what they owe.`} />
     <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-5">
       <Kpi l="Monthly Revenue" v={money(mrrOf(cs), cur)} /><Kpi l="Paying" v={cs.filter(c => !c.sub?.complimentary && c.sub?.state === "active").length} /><Kpi l="On Trial" v={count("trial")} />
@@ -156,7 +156,7 @@ export function CompanyPage() {
   return <>
     <PageBreadcrumb pageTitle="Companies" current={c.name} />
     <div className="mb-6 flex flex-wrap items-center gap-3"><Button variant="outline" render={<Link to="/companies" />}><ArrowLeftIcon className="size-5" />Companies</Button>
-      <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{c.name}</h2><State c={c} /><span className="flex-1" /><Button onClick={viewAs}>Open Dashboard</Button></div>
+      <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{c.name}</h2><State c={c} /><span className="flex-1" /><Button onClick={viewAs}>Open Summary</Button></div>
     <div className={BOX + " mb-6 grid grid-cols-2 gap-x-6 gap-y-5 p-5 lg:grid-cols-4"}>{([["Account Number", c.account_no || "—"], [s.status === "trial" ? "Trial Ends" : "Paid Until", dmy(s.status === "trial" ? s.trial_ends_at : s.paid_until)], ["Locks On", x.complimentary ? "Never" : dmy(x.lockAt)],
       ["POS Devices In Use", `${x.posUsed ?? 0} of ${x.complimentary ? "∞" : s.pos_devices ?? 0}`], ["Warehouses In Use", `${x.warehousesUsed ?? 0} of ${x.complimentary ? "∞" : s.warehouses ?? 1}`], ["Stores", String(x.branches ?? 0)], ["Next Invoice", money(c.quote?.total, cur)], ["Owed", Number(x.owed) ? money(x.owed, cur) : "—"]] as [string, string][]).map(([l, v]) =>
       <div key={l}><p className="mb-1 text-xs text-gray-500 dark:text-gray-400">{l}</p><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{v}</b></div>)}</div>

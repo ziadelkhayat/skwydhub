@@ -19,7 +19,7 @@ import { AdminCtx, initials, rpc, useAdmin, type Admin, type Overview } from "./
 const Pages = { dash: lazy(() => import("./pages").then(m => ({ default: m.AdminDashboard }))), cos: lazy(() => import("./pages").then(m => ({ default: m.Companies }))),
   co: lazy(() => import("./pages").then(m => ({ default: m.CompanyPage }))), inv: lazy(() => import("./pages").then(m => ({ default: m.Invoices }))),
   prices: lazy(() => import("./pages").then(m => ({ default: m.Prices }))), settings: lazy(() => import("./pages").then(m => ({ default: m.AdminSettings }))) };
-const NAV: [string, string, React.ComponentType<{ className?: string }>][] = [["/", "Dashboard", RiDashboardLine], ["/companies", "Companies", RiBuilding2Line], ["/invoices", "Invoices", RiBillLine], ["/prices", "Price List", RiPriceTag3Line], ["/settings", "Settings", RiSettings5Line]];
+const NAV: [string, string, React.ComponentType<{ className?: string }>][] = [["/", "Summary", RiDashboardLine], ["/companies", "Companies", RiBuilding2Line], ["/invoices", "Invoices", RiBillLine], ["/prices", "Price List", RiPriceTag3Line], ["/settings", "Settings", RiSettings5Line]];
 const Spin = () => <div className="flex min-h-[50vh] items-center justify-center"><span className="size-9 animate-spin rounded-full border-4 border-gray-200 border-t-blue-600" /></div>;
 
 export default function AdminApp() {

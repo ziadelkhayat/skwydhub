@@ -22,7 +22,7 @@
       "pro": "احترافي"
     },
     "items": {
-      "dashboard": "لوحة التحكم",
+      "dashboard": "الملخص",
       "ecommerceHome": "التجارة الإلكترونية",
       "analytics": "التحليلات",
       "marketing": "التسويق",
@@ -288,7 +288,7 @@
         "templates": "القوالب",
         "saas": "SaaS"
       },
-      "crDashboard": "لوحة التحكم"
+      "crDashboard": "الملخص"
     }
   },
   "notFound": {

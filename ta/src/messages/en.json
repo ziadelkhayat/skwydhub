@@ -26,7 +26,7 @@
       "pro": "pro"
     },
     "items": {
-      "dashboard": "Dashboard",
+      "dashboard": "Summary",
       "ecommerceHome": "Ecommerce",
       "analytics": "Analytics",
       "marketing": "Marketing",
@@ -364,7 +364,7 @@
         "templates": "Templates",
         "saas": "SaaS"
       },
-      "crDashboard": "Dashboard"
+      "crDashboard": "Summary"
     }
   },
   "notFound": {
