@@ -126,7 +126,7 @@ function ZoneMap({ pts, setPts, others, color }: { pts: [number, number][]; setP
   useEffect(() => { let off = false;
     loadLeaflet().then(L => { if (off || !el.current) return; const m = baseMap(L, el.current);
       others.forEach(o => L.polygon(o.polygon, { color: color(o.branchId), weight: 1, fillOpacity: .08, dashArray: "4", interactive: false }).addTo(m).bindTooltip(o.name));
-      const poly = L.polygon(pts, { color: "#0f6e56", weight: 2, fillOpacity: .2 }).addTo(m);
+      const poly = L.polygon(pts, { color: "#185fa5", weight: 2, fillOpacity: .2 }).addTo(m);
       st.current = { L, m, poly, handles: [] };
       m.on("click", (e: any) => setPts(p => [...p, [e.latlng.lat, e.latlng.lng]]));
       if (pts.length >= 3) m.fitBounds(poly.getBounds(), { padding: [20, 20] });

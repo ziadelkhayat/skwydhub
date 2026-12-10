@@ -238,7 +238,7 @@ function ChatRoom({ g, name, msgs, me, onBack, say }: { g: Row; name: string; ms
   return <><Back t="Chats" on={onBack} /><T w="s" size={18}>{name}</T>{direct ? <T size={13} color={C.mut}>Private chat · read only</T> : null}
     <View style={{ gap: 8, marginTop: 12 }}>{msgs.map(m => <View key={m.id} style={{ alignSelf: m.fromOffice ? "flex-end" : "flex-start", maxWidth: "82%", padding: 10, borderRadius: R.lg, backgroundColor: m.fromOffice ? C.brand : "#fff", borderWidth: m.fromOffice ? 0 : 1, borderColor: C.line }}>
       {!m.fromOffice ? <T w="m" size={12} color={C.mut}>{m.senderName || "—"}</T> : null}<T color={m.fromOffice ? "#fff" : C.ink}>{m.body}</T>
-      <T size={11} color={m.fromOffice ? "#E1F5EE" : C.mut2}>{dmy(m.createdAt) === dmy(new Date()) ? hm(m.createdAt) : dmy(m.createdAt) + " " + hm(m.createdAt)}</T></View>)}
+      <T size={11} color={m.fromOffice ? "#E6F1FB" : C.mut2}>{dmy(m.createdAt) === dmy(new Date()) ? hm(m.createdAt) : dmy(m.createdAt) + " " + hm(m.createdAt)}</T></View>)}
       {!msgs.length ? <Empty t="No messages yet." /> : null}</View>
     {!direct ? <View style={{ flexDirection: "row", gap: 8, marginTop: 14 }}><TextInput value={txt} onChangeText={setTxt} placeholder="Write a message" placeholderTextColor={C.mut2} accessibilityLabel="Message" style={[inp, { flex: 1 }]} onSubmitEditing={send} /><Btn kind="primary" label="Send" onPress={send} /></View> : null}</>;
 }

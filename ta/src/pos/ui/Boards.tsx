@@ -137,7 +137,7 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
       : <><Chip onClick={() => setSrch(true)} className="w-[52px] justify-center px-0"><span className="sr-only">Search orders</span><Icon name="search" className="size-6" /></Chip>
         <div className="relative flex min-w-0 flex-1 gap-1.5">{/* the violet highlight slides to the picked tab */}
           <div aria-hidden className="pointer-events-none absolute inset-0 flex gap-1.5">{TABS.map(([k]) => <span key={k} className="flex-1 rounded-[14px] bg-blue-50 dark:bg-blue-500/10" />)}</div>
-          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 rounded-[14px] bg-blue-600 shadow-[0_2px_8px_rgb(15_110_86/0.3)] transition-transform duration-[250ms] ease-[cubic-bezier(.3,.9,.3,1)]"
+          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 rounded-[14px] bg-blue-600 shadow-[0_2px_8px_rgb(24_95_165/0.3)] transition-transform duration-[250ms] ease-[cubic-bezier(.3,.9,.3,1)]"
             style={{ width: `calc((100% - ${(TABS.length - 1) * 6}px) / ${TABS.length})`, transform: `translateX(calc(${Math.max(0, TABS.findIndex(z => z[0] === tab))} * (100% + 6px)))` }} />
           {TABS.map(([k, t]) => <Chip key={k} on={tab === k} n={n(k) || undefined} onClick={() => setTab(k)} className="relative h-[52px] min-w-0 flex-1 justify-center gap-1 !bg-transparent px-1 text-[15px] !shadow-none">{t}</Chip>)}</div></>}
     </div>

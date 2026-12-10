@@ -34,7 +34,7 @@ export default function AppLayout({
       <AppSidebar />
 
       {/* Bento: the page's tiles sit straight on the gray canvas (dark: #09090F), beside the white menu */}
-      <main className={cn("min-w-0 lg:py-2 lg:pr-2 lg:pl-60", isAiRoute && "h-svh overflow-hidden")}>
+      <main className={cn("min-w-0 lg:py-2 lg:pr-3 lg:pl-64", isAiRoute && "h-svh overflow-hidden")}>
         <div className="min-h-[calc(100svh-1rem)]">
         {/* the signed-in user, top right (lg+; below lg it is in the top bar) */}
         {!isAiRoute ? <div className="hidden items-center justify-between gap-4 px-6 pt-4 lg:flex"><GlobalSearch /><UserMenu top /></div> : null}

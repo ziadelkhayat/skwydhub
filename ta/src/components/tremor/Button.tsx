@@ -33,7 +33,7 @@ const buttonVariants = tv({
         // disabled: greyed, not a darker violet
         "disabled:bg-blue-100 disabled:text-gray-400",
         "disabled:dark:bg-gray-800 disabled:dark:text-gray-500 disabled:dark:shadow-none",
-        "portal:shadow-[0_1px_2px_rgb(15_110_86/0.35)]",
+        "portal:shadow-[0_1px_2px_rgb(24_95_165/0.35)]",
       ],
       secondary: [
         // border

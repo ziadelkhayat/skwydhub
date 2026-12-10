@@ -19,8 +19,8 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
           // base
           "relative w-full rounded-lg border p-6 text-left shadow-sm",
           // portal look: soft shadow, no line, rounder (Cards 2)
-          // light: white tiles with a pale mint hairline on the mint-tinted page; dark: #0D2219 tiles with a #173A2D line
-          "portal:rounded-[20px] portal:border-[#DCEFE7] portal:shadow-[0_1px_2px_rgb(15_110_86/0.05)] portal:transition-[box-shadow,border-color] portal:duration-150 dark:portal:border-[#173A2D] dark:portal:bg-[#0D2219] dark:portal:shadow-none",
+          // light: white tiles with a pale blue hairline on the blue-tinted page; dark: #0F1826 tiles with a #1E2C40 line
+          "portal:rounded-[20px] portal:border-[#DDE9F6] portal:shadow-[0_1px_2px_rgb(24_95_165/0.05)] portal:transition-[box-shadow,border-color] portal:duration-150 dark:portal:border-[#1E2C40] dark:portal:bg-[#0F1826] dark:portal:shadow-none",
           // background color
           "bg-white dark:bg-[#090E1A]",
           // border color

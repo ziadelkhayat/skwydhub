@@ -148,31 +148,31 @@ layer(base);
 }
 
 
-/* ───────────── Skwyd look: Fresh mint (#0F6E56), font Figtree ─────────────
+/* ───────────── Skwyd look: Ocean (#185FA5), font Figtree ─────────────
    Under .portal (the back office, admin, Call Center and the POS page).
-   Tremor's blue becomes mint everywhere (buttons, links, charts, focus rings). */
+   Tremor's blue becomes ocean blue everywhere (buttons, links, charts, focus rings). */
 .portal {
   --font-sans: Figtree, Tajawal, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --color-blue-50: #effaf5;
-  --color-blue-100: #e1f5ee;
-  --color-blue-200: #b8e9d6;
-  --color-blue-300: #9fe1cb;
-  --color-blue-400: #5dcaa5;
-  --color-blue-500: #1d9e75;
-  --color-blue-600: #0f6e56;
-  --color-blue-700: #0c5e49;
-  --color-blue-800: #085041;
-  --color-blue-900: #04342c;
-  --color-blue-950: #022019;
-  --portal-canvas: #f3faf7;   /* light: white tiles on a pale mint page */
+  --color-blue-50: #f2f7fc;
+  --color-blue-100: #e6f1fb;
+  --color-blue-200: #b5d4f4;
+  --color-blue-300: #85b7eb;
+  --color-blue-400: #378add;
+  --color-blue-500: #2369b3;
+  --color-blue-600: #185fa5;
+  --color-blue-700: #135290;
+  --color-blue-800: #0c447c;
+  --color-blue-900: #042c53;
+  --color-blue-950: #021a33;
+  --portal-canvas: #f2f7fc;   /* light: white tiles on a pale blue page */
 }
-.portal.dark, .dark .portal { --portal-canvas: #06130e; }   /* dark: deep green-black page */
+.portal.dark, .dark .portal { --portal-canvas: #070d17; }   /* dark: deep navy-black page */
 .portal body { font-family: var(--font-sans); }
-/* the POS page keeps its own font (Outfit); its colours are the same mint */
+/* the POS page keeps its own font (Outfit); its colours are the same ocean blue */
 .portal.pos {
   --font-sans: Outfit, Tajawal, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --color-blue-50: #effaf5; --color-blue-100: #e1f5ee; --color-blue-200: #b8e9d6; --color-blue-300: #9fe1cb; --color-blue-400: #5dcaa5;
-  --color-blue-500: #1d9e75; --color-blue-600: #0f6e56; --color-blue-700: #0f6e56; --color-blue-800: #085041; --color-blue-900: #04342c; --color-blue-950: #022019;
+  --color-blue-50: #f2f7fc; --color-blue-100: #e6f1fb; --color-blue-200: #b5d4f4; --color-blue-300: #85b7eb; --color-blue-400: #378add;
+  --color-blue-500: #2369b3; --color-blue-600: #185fa5; --color-blue-700: #185fa5; --color-blue-800: #0c447c; --color-blue-900: #042c53; --color-blue-950: #021a33;
 }
 
 /* Inputs: the label sits inside the box (Inputs 3). A form row whose label is followed by a text box, a text area or a list:
@@ -302,7 +302,7 @@ html:is(.pos, .pos-motion) li[tremor-id="tremor-raw"][data-state="closed"] { ani
 :is(.pos, .pos-motion) [data-glow]::after { content: ""; position: absolute; inset: -3px; border-radius: 16px; border: 3px solid rgb(127 119 221 / 0.55); pointer-events: none; animation: pos-glow 1.4s ease-in-out infinite; will-change: opacity, transform; }   /* opacity and scale only: no repaint every frame */
 @keyframes pos-tick { 0% { transform: scale(0.4); opacity: 0; } 60% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
 .pos-tick { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; pointer-events: none; }
-.pos-tick > span { display: flex; width: 104px; height: 104px; align-items: center; justify-content: center; border-radius: 9999px; background: #1d9e75; animation: pos-tick 0.35s ease-out; box-shadow: 0 12px 32px rgb(16 24 40 / 0.25); }
+.pos-tick > span { display: flex; width: 104px; height: 104px; align-items: center; justify-content: center; border-radius: 9999px; background: #2369b3; animation: pos-tick 0.35s ease-out; box-shadow: 0 12px 32px rgb(16 24 40 / 0.25); }
 /* menu tiles slide in when the category changes (a little after each other); a status dot pulses when it changes; loading rows shimmer; keypad keys flash */
 @keyframes pos-tile-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 :is(.pos, .pos-motion) .pos-tiles > * { animation: pos-tile-in 0.25s ease-out both; }
@@ -334,20 +334,20 @@ html:is(.pos, .pos-motion) li[tremor-id="tremor-raw"][data-state="closed"] { ani
 :is(.pos, .pos-motion) * { -webkit-tap-highlight-color: transparent; }
 /* POS messages (pos/ui/notify.ts): B a bubble at the tapped button, A a pill at the top, C over the bottom bar, and the new-order banner */
 @keyframes pos-bub-in { from { opacity: 0; transform: translateY(6px) scale(0.95); } to { opacity: 1; transform: none; } }
-.pos-bub { position: fixed; z-index: 120; max-width: 320px; border-radius: 12px; background: #04342c; color: #fff; font-size: 14px; font-weight: 600; line-height: 1.3; padding: 9px 13px; pointer-events: none; animation: pos-bub-in 0.18s ease-out; box-shadow: 0 8px 24px rgb(16 24 40 / 0.2); }
+.pos-bub { position: fixed; z-index: 120; max-width: 320px; border-radius: 12px; background: #042c53; color: #fff; font-size: 14px; font-weight: 600; line-height: 1.3; padding: 9px 13px; pointer-events: none; animation: pos-bub-in 0.18s ease-out; box-shadow: 0 8px 24px rgb(16 24 40 / 0.2); }
 .pos-bub::after { content: ""; position: absolute; left: var(--tip, 50%); margin-left: -7px; border: 7px solid transparent; }
-.pos-bub.up::after { top: 100%; border-top-color: #04342c; }
-.pos-bub.down::after { bottom: 100%; border-bottom-color: #04342c; }
+.pos-bub.up::after { top: 100%; border-top-color: #042c53; }
+.pos-bub.down::after { bottom: 100%; border-bottom-color: #042c53; }
 .pos-bub.out { transition: opacity 0.2s; opacity: 0; }
 @keyframes pos-pill-in { from { transform: translate(-50%, -140%); } to { transform: translate(-50%, 0); } }
-.pos-pill { position: fixed; z-index: 120; left: 50%; top: 14px; transform: translate(-50%, 0); display: flex; align-items: center; gap: 8px; max-width: min(560px, 90vw); border-radius: 9999px; background: #04342c; color: #fff; font-size: 15px; font-weight: 600; padding: 11px 20px; touch-action: none; user-select: none; animation: pos-pill-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2); box-shadow: 0 10px 28px rgb(16 24 40 / 0.22); }
-.pos-pill .n { border-radius: 9999px; background: #1d9e75; font-size: 12px; padding: 1px 8px; }
+.pos-pill { position: fixed; z-index: 120; left: 50%; top: 14px; transform: translate(-50%, 0); display: flex; align-items: center; gap: 8px; max-width: min(560px, 90vw); border-radius: 9999px; background: #042c53; color: #fff; font-size: 15px; font-weight: 600; padding: 11px 20px; touch-action: none; user-select: none; animation: pos-pill-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2); box-shadow: 0 10px 28px rgb(16 24 40 / 0.22); }
+.pos-pill .n { border-radius: 9999px; background: #2369b3; font-size: 12px; padding: 1px 8px; }
 .pos-pill.out { transition: transform 0.2s ease-in; transform: translate(-50%, -160%); }
 @keyframes pos-bar-in { from { transform: translateY(100%); } to { transform: none; } }
-.pos-bar { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; border-radius: inherit; background: #04342c; color: #fff; font-size: 15px; font-weight: 600; animation: pos-bar-in 0.22s ease-out; }
+.pos-bar { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; border-radius: inherit; background: #042c53; color: #fff; font-size: 15px; font-weight: 600; animation: pos-bar-in 0.22s ease-out; }
 .pos-bar.out { transition: transform 0.2s ease-in; transform: translateY(110%); }
 @keyframes pos-banner-in { from { transform: translate(-50%, -130%); } to { transform: translate(-50%, 0); } }
-.pos-banner { position: fixed; z-index: 121; left: 50%; top: 14px; transform: translate(-50%, 0); display: flex; align-items: center; justify-content: space-between; gap: 24px; width: min(520px, 92vw); border-radius: 18px; background: #0f6e56; color: #fff; font-size: 16px; font-weight: 600; padding: 16px 20px; touch-action: none; user-select: none; animation: pos-banner-in 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.15); box-shadow: 0 14px 36px rgb(15 110 86 / 0.35); }
+.pos-banner { position: fixed; z-index: 121; left: 50%; top: 14px; transform: translate(-50%, 0); display: flex; align-items: center; justify-content: space-between; gap: 24px; width: min(520px, 92vw); border-radius: 18px; background: #185fa5; color: #fff; font-size: 16px; font-weight: 600; padding: 16px 20px; touch-action: none; user-select: none; animation: pos-banner-in 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.15); box-shadow: 0 14px 36px rgb(24 95 165 / 0.35); }
 .pos-banner b { border-radius: 12px; background: rgb(255 255 255 / 0.18); padding: 8px 16px; }
 .pos-banner.out { transition: transform 0.2s ease-in; transform: translate(-50%, -150%); }
 /* touch motion (pos/ui/motion.ts): a tapped item's picture flies to the cart, numbers spring, the cart tucks into Hold */
@@ -405,19 +405,19 @@ html[data-pos-swipe="prev"] .pos-tiles > * { animation-name: pos-tile-prev !impo
 .bento-page > :nth-child(n+4), .bento-page .grid > :nth-child(n+4) { animation-delay: 90ms; }
 /* tiles: a soft shadow under the mouse, no movement */
 .portal .bento-page .grid > [class*="rounded-[20px]"] { transition: box-shadow 0.15s, border-color 0.15s; }
-.portal .bento-page .grid > [class*="rounded-[20px]"]:hover { box-shadow: 0 6px 18px rgb(15 110 86 / 0.10); }
-.dark .portal .bento-page .grid > [class*="rounded-[20px]"]:hover, .portal.dark .bento-page .grid > [class*="rounded-[20px]"]:hover { box-shadow: 0 0 0 1px #085041; }
+.portal .bento-page .grid > [class*="rounded-[20px]"]:hover { box-shadow: 0 6px 18px rgb(24 95 165 / 0.10); }
+.dark .portal .bento-page .grid > [class*="rounded-[20px]"]:hover, .portal.dark .bento-page .grid > [class*="rounded-[20px]"]:hover { box-shadow: 0 0 0 1px #0c447c; }
 /* buttons press in */
 .portal :where(button, [role="button"], a[class*="rounded"]):not(:disabled):active { transform: scale(0.97); }
 .portal :where(button, [role="button"]) { transition-property: color, background-color, border-color, box-shadow, transform; transition-duration: 0.15s; }
-/* the open page in the menu: a mint pill that fades in */
+/* the open page in the menu: a blue pill that fades in */
 @keyframes portal-pill { from { opacity: 0.5; } to { opacity: 1; } }
 .portal [data-nav-on] { animation: portal-pill 0.2s ease-out; }
-/* fields: a mint ring when typing */
-.portal :where(input, textarea, select):focus-visible { box-shadow: 0 0 0 3px rgb(15 110 86 / 0.18); }
-/* the main number of a page: a solid mint tile (Net Sales on the Summary) */
-.portal .hero-tile { background: #0f6e56 !important; border-color: #0f6e56 !important; color: #fff; }
-.dark .portal .hero-tile, .portal.dark .hero-tile { background: #085041 !important; border-color: #085041 !important; }
+/* fields: a blue ring when typing */
+.portal :where(input, textarea, select):focus-visible { box-shadow: 0 0 0 3px rgb(24 95 165 / 0.18); }
+/* the main number of a page: a solid blue tile (Net Sales on the Summary) */
+.portal .hero-tile { background: #185fa5 !important; border-color: #185fa5 !important; color: #fff; }
+.dark .portal .hero-tile, .portal.dark .hero-tile { background: #0c447c !important; border-color: #0c447c !important; }
 .portal .hero-tile :where(dt, dt *, p, a, a *) { color: rgb(255 255 255 / 0.85) !important; }
 .portal .hero-tile [data-count] { color: #fff !important; font-size: 1.875rem; line-height: 2.25rem; }
 .portal .hero-tile .recharts-cartesian-axis-tick-value { fill: rgb(255 255 255 / 0.7); }
