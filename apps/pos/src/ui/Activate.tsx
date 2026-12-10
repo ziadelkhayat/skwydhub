@@ -16,14 +16,14 @@ export function Activate({ onDone }: { onDone: () => void }) {
     if (next.length === 6) { setBusy(true); const r = await activate(next); setBusy(false); if (r.error) { setErr(r.error); setCode(""); } else onDone(); }
   };
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: "#F3F0FF" }} contentContainerStyle={{ flexGrow: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 20 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: "#EFFAF5" }} contentContainerStyle={{ flexGrow: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 20 }}>
       <SkwydLogo label="pos" />
       <T w="s" size={22} style={{ marginTop: 4 }}>Activate This Device</T>
       <T color={C.mut} style={{ textAlign: "center", maxWidth: 320 }}>Type the 6-digit code shown for this device in Manage → Devices.</T>
       <View style={{ flexDirection: "row", gap: 12 }}>
         {Array.from({ length: 6 }, (_, i) => (
-          <View key={i} style={{ width: 56, height: 56, borderRadius: 28, borderWidth: i === code.length && !busy ? 2 : 1, borderColor: i === code.length && !busy ? "#4318B8" : "#C7D2FE", alignItems: "center", justifyContent: "center", backgroundColor: "#fff" }}>
-            <T w="s" size={24} color="#4318B8">{code[i] || ""}</T>
+          <View key={i} style={{ width: 56, height: 56, borderRadius: 28, borderWidth: i === code.length && !busy ? 2 : 1, borderColor: i === code.length && !busy ? "#0F6E56" : "#C7D2FE", alignItems: "center", justifyContent: "center", backgroundColor: "#fff" }}>
+            <T w="s" size={24} color="#0F6E56">{code[i] || ""}</T>
           </View>))}
       </View>
       <T size={14} color={C.bad} style={{ minHeight: 20, textAlign: "center", maxWidth: 360 }}>{busy ? "" : err}</T>

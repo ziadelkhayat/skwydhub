@@ -10,7 +10,7 @@ export function SplitShell({ store, foot, children }: { store?: string; foot?: s
   const time = now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
   return (
     <div className="flex h-full overflow-hidden bg-white text-gray-900 dark:bg-gray-950 dark:text-gray-50">
-      <aside className="flex w-[42%] shrink-0 flex-col justify-between bg-[#5020DE] p-10 text-white">
+      <aside className="flex w-[42%] shrink-0 flex-col justify-between bg-[#0F6E56] p-10 text-white">
         <span />
         {/* the logo, large, in the middle of the panel with the greeting and the clock under it */}
         <div className="flex flex-col items-center text-center">

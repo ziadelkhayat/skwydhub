@@ -29,7 +29,7 @@ var skwDialCodes = function(){ var by = {}; SKW_WORLD.c.forEach(function(r){ (by
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Order Online</title>
 <meta name="description" content="Order online for delivery, pickup or at your table.">
-<meta name="theme-color" content="#1e3a8a">
+<meta name="theme-color" content="#0f6e56">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -44,7 +44,7 @@ var skwDialCodes = function(){ var by = {}; SKW_WORLD.c.forEach(function(r){ (by
 <link id="fontLink" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
 <script src="modpick.js?v=12"></script>
 <style>
-:root{--acc:#1e3a8a;--on-acc:#fff;--accs:color-mix(in srgb,var(--acc) 12%,#fff);--acci:color-mix(in srgb,var(--acc) 82%,#000);
+:root{--acc:#0f6e56;--on-acc:#fff;--accs:color-mix(in srgb,var(--acc) 12%,#fff);--acci:color-mix(in srgb,var(--acc) 82%,#000);
   --bg:#f5f6f9;--s:#fff;--s2:#f9fafc;--ink:#18171f;--ink2:#55535f;--mut:#8b8996;--line:#e9e7ef;--bad:#b42318;--ok:#1f8a4c;
   --r:18px;--r2:12px;--font:Inter;--hfont:Inter;--shadow:0 1px 2px rgba(20,18,30,.04),0 6px 20px rgba(20,18,30,.06);--ease:cubic-bezier(.2,.8,.2,1)}
 :root.dark{--bg:#0f0e13;--s:#1a1921;--s2:#22212a;--ink:#f2f3f7;--ink2:#c3c1cc;--mut:#8f8d99;--line:#2c2b35;--accs:color-mix(in srgb,var(--acc) 22%,#1a1921);--acci:color-mix(in srgb,var(--acc) 55%,#fff);--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35)}
@@ -640,16 +640,16 @@ input,textarea,[contenteditable],code,pre,td,p,.note,.receipt,.receipt *,.rpaper
 .slk-ask-b p{margin:0;padding:10px 24px 22px;font-size:15px;line-height:1.5;white-space:pre-line;color:#3a3650}
 .slk-ask-f{display:flex;justify-content:flex-end;gap:10px;background:#f0f1f5;padding:14px 24px}
 .slk-ask-f button{min-width:78px;min-height:40px;padding:0 16px;border-radius:9px;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
-.slk-ask-no{background:#fff;border:1px solid #d5d9e6;color:#0c1738}.slk-ask-yes{background:#1e3a8a;border:1px solid #1e3a8a;color:#fff}.slk-ask-yes.bad{background:#b42318;border-color:#b42318}
+.slk-ask-no{background:#fff;border:1px solid #d5d9e6;color:#0c1738}.slk-ask-yes{background:#0f6e56;border:1px solid #0f6e56;color:#fff}.slk-ask-yes.bad{background:#b42318;border-color:#b42318}
 @keyframes popIn{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
 .msel{position:relative;display:block}
 .msel>.msel-f{display:flex;align-items:center;gap:8px;min-height:40px;width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;padding:6px 12px;cursor:pointer;text-align:left}
-.msel>.msel-f:focus,.msel.open>.msel-f{outline:0;border-color:#1e3a8a;box-shadow:0 0 0 3px rgba(30,58,138,.15)}
+.msel>.msel-f:focus,.msel.open>.msel-f{outline:0;border-color:#0f6e56;box-shadow:0 0 0 3px rgba(15,110,86,.15)}
 .msel>.msel-f.dis{background:var(--bg);cursor:not-allowed;opacity:.7}
 .msel-k{margin-left:auto;flex:none;color:var(--muted);transition:transform .2s var(--ease)}.msel.open .msel-k{transform:rotate(180deg)}
 .msel-ph{color:var(--muted)}.msel-v{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .msel>.msel-p{position:fixed;z-index:2147483150;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px rgba(23,21,31,.16);padding:8px;animation:popIn .16s var(--ease)}
-.msel-q{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:14px;margin-bottom:6px}.msel-q:focus{outline:0;border-color:#1e3a8a}
+.msel-q{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:14px;margin-bottom:6px}.msel-q:focus{outline:0;border-color:#0f6e56}
 .msel-l{display:flex;flex-direction:column;max-height:240px;overflow:auto}
 .msel .msel-o{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:6px;background:none;padding:9px 10px;font:inherit;font-size:14px;text-align:left;cursor:pointer;color:var(--ink);white-space:nowrap}
 .msel .msel-o:hover{background:var(--bg)}.msel .msel-o.on{color:#172d6a;font-weight:600}.msel .msel-o[hidden]{display:none}
@@ -676,15 +676,15 @@ html body .item b{font-size:15px;color:#0E1530;font-weight:700!important}
 html body .item.noimg .tx{padding-right:52px!important}
 html body .item .pr{color:var(--acc)!important;font-weight:700!important;font-family:"Plus Jakarta Sans",Inter,sans-serif}
 html body .item .ph{border-radius:14px!important;background:#EEF2FF!important}
-html body .qa > button{background:var(--acc)!important;color:var(--on-acc)!important;border:0!important;border-radius:12px!important;box-shadow:0 6px 14px rgba(30,58,138,.28)!important}
+html body .qa > button{background:var(--acc)!important;color:var(--on-acc)!important;border:0!important;border-radius:12px!important;box-shadow:0 6px 14px rgba(15,110,86,.28)!important}
 html body .qa.qa2{background:#FFFFFF;border:1px solid #E6E8F2;border-radius:12px}
 html body .qa.qa2 > button{box-shadow:none!important}
 html body .bar button{border-radius:18px!important;background:#0B1330!important;color:#FFFFFF!important;padding:12px 16px!important;box-shadow:0 18px 40px rgba(11,19,48,.35)!important}
-html body .bar .n{background:#1E3A8A!important;color:#FFFFFF!important;border-radius:10px!important;font-weight:800}
+html body .bar .n{background:#0f6e56!important;color:#FFFFFF!important;border-radius:10px!important;font-weight:800}
 html body .bar .t{font-family:"Plus Jakarta Sans",Inter,sans-serif;font-weight:700}
 html body .closed b{font-family:"Plus Jakarta Sans",Inter,sans-serif}
 html body .promo{background:#0B1330!important;border:0!important;border-radius:18px!important;padding:16px 18px!important;align-items:center!important;min-width:260px;box-shadow:0 12px 28px rgba(11,19,48,.18)}
-html body .promo > svg{background:#1E3A8A;color:#FFFFFF;border-radius:10px;padding:7px;width:34px!important;height:34px!important;box-sizing:border-box;flex:none;order:2;margin-left:auto}
+html body .promo > svg{background:#0f6e56;color:#FFFFFF;border-radius:10px;padding:7px;width:34px!important;height:34px!important;box-sizing:border-box;flex:none;order:2;margin-left:auto}
 html body .promo b{color:#FFFFFF!important;font-family:"Plus Jakarta Sans",Inter,sans-serif;font-size:15px!important}
 html body .promo span{color:#AEB6D1!important}
 
@@ -1322,7 +1322,7 @@ const qrBranch = params.get("branch"), qrTable = params.get("table"), PREVIEW = 
 /* ---------- theme: colors, fonts, corners, menu layout, header (Web Ordering → Appearance) ---------- */
 function lum(hex){ const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(hex||""); if(!m) return 0; const c = [1,2,3].map(i => { const v = parseInt(m[i],16)/255; return v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4); }); return .2126*c[0] + .7152*c[1] + .0722*c[2]; }
 function applyTheme(t){
-  t = t || {}; const root = document.documentElement, acc = /^#[\da-f]{6}$/i.test(t.accent||"") ? t.accent : "#1e3a8a";
+  t = t || {}; const root = document.documentElement, acc = /^#[\da-f]{6}$/i.test(t.accent||"") ? t.accent : "#0f6e56";
   root.style.setProperty("--acc", acc); root.style.setProperty("--on-acc", lum(acc) > .45 ? "#16151c" : "#fff");
   const dk = t.bg==="dark" || (t.bg==="auto" && matchMedia("(prefers-color-scheme: dark)").matches);   // "Same As Device" follows the phone's dark mode
   root.classList.toggle("dark", dk); root.classList.toggle("warm", t.bg==="warm"); if(dk) root.setAttribute("data-theme", "dark"); else root.removeAttribute("data-theme");
@@ -1711,7 +1711,7 @@ function drawLoc(){
     const upd = (lat, lng) => { const z = zoneAt(lat, lng); LS.draft = { ...(LS.draft||{}), lat, lng };
       $("#lzs").innerHTML = z ? `<span class="ok2">✓ Delivered by ${esc(branches.find(b => b.id===z.branch_id)?.name || brand.name)} · ${usd(z.fee)}${z.eta ? " · about " + esc(z.eta) + " min" : ""}</span>` : `<span class="bad2">We don't deliver to this spot yet</span>`; };
     const gmap = () => gmLoad().then(g => { const el = $("#lmap"); if(!el || lmap) return;
-      const acc = getComputedStyle(document.documentElement).getPropertyValue("--acc").trim() || "#1e3a8a", zl = zoneList();
+      const acc = getComputedStyle(document.documentElement).getPropertyValue("--acc").trim() || "#0f6e56", zl = zoneList();
       const m = new g.Map(el, { center:{ lat:33.89, lng:35.52 }, zoom:12, disableDefaultUI:true, zoomControl:true, gestureHandling:"greedy", clickableIcons:false });
       const bnd = new g.LatLngBounds(); zl.forEach(z => { const path = z.polygon.map(([a, b]) => ({ lat:a, lng:b })); path.forEach(x => bnd.extend(x)); new g.Polygon({ paths:path, strokeColor:acc, strokeWeight:1.5, fillColor:acc, fillOpacity:.06, clickable:false, map:m }); });
       if(d.lat){ m.setCenter({ lat:d.lat, lng:d.lng }); m.setZoom(17); } else if(pin){ m.setCenter({ lat:pin[0], lng:pin[1] }); m.setZoom(16); } else if(zl.length) m.fitBounds(bnd, 10);
@@ -1724,7 +1724,7 @@ function drawLoc(){
       lflt(); }, 30);
     const lflt = () => {
       lmap = L.map("lmap", { zoomControl:false, attributionControl:true }); L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom:19, attribution:"© OpenStreetMap" }).addTo(lmap);
-      const acc = getComputedStyle(document.documentElement).getPropertyValue("--acc").trim() || "#1e3a8a", zl = zoneList();
+      const acc = getComputedStyle(document.documentElement).getPropertyValue("--acc").trim() || "#0f6e56", zl = zoneList();
       if(zl.length) L.featureGroup(zl.map(z => L.polygon(z.polygon, { color:acc, weight:1.5, fillOpacity:.06, interactive:false }))).addTo(lmap);
       if(d.lat) lmap.setView([d.lat, d.lng], 17); else if(pin) lmap.setView(pin, 16); else if(zl.length) lmap.fitBounds(L.featureGroup(zl.map(z => L.polygon(z.polygon))).getBounds(), { padding:[10,10] }); else lmap.setView([33.89, 35.52], 12);
       const updL = () => { const c = lmap.getCenter(); upd(c.lat, c.lng); };
@@ -2434,13 +2434,13 @@ const STANDALONE = matchMedia("(display-mode: standalone)").matches || navigator
 if(STANDALONE) document.documentElement.classList.add("app");
 function appIcon(size){ const t = cfg.theme || {}; if(t.logo) return t.logo;
   const c = document.createElement("canvas"); c.width = c.height = size; const x = c.getContext("2d");
-  x.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--acc").trim() || "#1e3a8a"; x.fillRect(0, 0, size, size);
+  x.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--acc").trim() || "#0f6e56"; x.fillRect(0, 0, size, size);
   x.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--on-acc").trim() || "#fff"; x.font = `800 ${Math.round(size * .5)}px Inter, system-ui, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle";
   x.fillText((brand.name.trim()[0] || "·").toUpperCase(), size / 2, size / 2 + size * .03); return c.toDataURL("image/png"); }
 function setupApp(){
   try{ localStorage.setItem("skwyd_last_brand", brandId); localStorage.setItem("skwyd_splash_" + brandId, JSON.stringify({ name:brand.name, logo:(cfg.theme||{}).logo || "", acc:getComputedStyle(document.documentElement).getPropertyValue("--acc").trim(), dark:(cfg.theme||{}).bg==="dark" })); }catch(e){}
   if(PREVIEW) return;
-  const t = cfg.theme || {}, acc = getComputedStyle(document.documentElement).getPropertyValue("--acc").trim() || "#1e3a8a";
+  const t = cfg.theme || {}, acc = getComputedStyle(document.documentElement).getPropertyValue("--acc").trim() || "#0f6e56";
   const start = location.origin + location.pathname + "?brand=" + encodeURIComponent(brandId) + (qrBranch ? "&branch=" + encodeURIComponent(qrBranch) + (qrTable ? "&table=" + encodeURIComponent(qrTable) : "") : "");
   const i192 = appIcon(192), i512 = appIcon(512), typ = /^data:/.test(i192) ? "image/png" : undefined;
   const m = { name: brand.name, short_name: brand.name.length > 12 ? brand.name.split(/\s+/)[0] : brand.name, description: cfg.tagline || "Order online", id: start, start_url: start, scope: location.origin + location.pathname.replace(/[^/]*$/, ""),

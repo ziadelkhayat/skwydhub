@@ -51,7 +51,7 @@ export function Pad({ onKey, size = 72, flatFn, c = "Clear", navy, round }: { on
         <Pressable key={k} accessibilityRole="button" accessibilityLabel={k === "c" ? "Clear" : k === "b" ? "Delete" : k} onPress={() => onKey(k)}
           style={({ pressed }) => [{ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.95 : 1 }] },
             fn ? { backgroundColor: pressed ? "rgba(36,64,154,0.08)" : "transparent" } : { backgroundColor: pressed ? "rgba(36,64,154,0.08)" : "transparent", borderWidth: 1.5, borderColor: "rgba(36,64,154,0.35)" }]}>
-          <T w="m" size={fn ? 16 : 30} color={fn ? C.mut : "#4318B8"}>{k === "c" ? c : k === "b" ? "⌫" : k}</T>
+          <T w="m" size={fn ? 16 : 30} color={fn ? C.mut : "#0F6E56"}>{k === "c" ? c : k === "b" ? "⌫" : k}</T>
         </Pressable>); })}
     </View>
   );
@@ -71,6 +71,6 @@ export function Pad({ onKey, size = 72, flatFn, c = "Clear", navy, round }: { on
 
 export const Dots = ({ n, of = 5, navy }: { n: number; of?: number; navy?: boolean }) => (
   <View style={{ flexDirection: "row", gap: 14 }}>
-    {Array.from({ length: of }, (_, i) => <View key={i} style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: i < n ? (navy ? "#4318B8" : C.brand) : "#fff", borderWidth: navy ? 2 : 1.5, borderColor: i < n ? (navy ? "#4318B8" : C.brand) : C.field }} />)}
+    {Array.from({ length: of }, (_, i) => <View key={i} style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: i < n ? (navy ? "#0F6E56" : C.brand) : "#fff", borderWidth: navy ? 2 : 1.5, borderColor: i < n ? (navy ? "#0F6E56" : C.brand) : C.field }} />)}
   </View>
 );
