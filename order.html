@@ -1315,6 +1315,8 @@ const modList = i => { const l = modLines(i); return l.length ? `<ul class="mlis
 let PUB = { decimals:2, currency:"USD" };   // price display settings (Account settings → Business)
 const CURJ = (s, n) => /[\p{L}.]$/u.test(s) ? s + " " + n : s + n;   // a code or word ("USD", "L.L.") gets a space, a symbol ("$") sits against the number
 const usd = n => CURJ(PUB.symbol || PUB.currency || "USD", (+n||0).toLocaleString("en-US",{minimumFractionDigits:PUB.decimals,maximumFractionDigits:PUB.decimals}));
+// money rounded to the currency's decimals (2 for USD, 3 for KWD, 0 for LBP…), the same way the prices are shown
+const rnd = n => { const d = Math.round(+PUB.decimals); return +(+n||0).toFixed(d >= 0 && d <= 4 ? d : 2); };
 const usd2 = n => PUB.currency2 && +PUB.rate2 ? CURJ(PUB.symbol2 || PUB.currency2, ((+n||0) * +PUB.rate2).toLocaleString("en-US",{minimumFractionDigits:+PUB.decimals2||0,maximumFractionDigits:+PUB.decimals2||0})) : "";
 const params = new URLSearchParams(location.search);
 const qrBranch = params.get("branch"), qrTable = params.get("table"), PREVIEW = params.has("preview");
@@ -1374,8 +1376,10 @@ const taxDef = {}; (tx?.data||[]).filter(t=>!t.deleted).forEach(t => taxDef[t.id
 const taxGroups = (tg?.data||[]).filter(g=>!g.deleted), groupRate = new Proxy({}, { get: (_, id) => { const g = taxGroups.find(x => x.id===id); if(!g) return undefined; const ty = typeof mode==="undefined" ? "" : mode==="takeaway" ? "pickup" : mode, r = { inc:0, exc:0 }; (g.tax_ids||[]).forEach(tid => { const t = taxDef[tid]; if(t && (!t.ot.length || t.ot.includes(ty))) r[t.inc ? "inc" : "exc"] += t.rate; }); return r; } });
 const taxParts = () => cart.reduce((a,i) => { const p = products.find(x=>x.id===i.productId), r = (p && groupRate[p.tax_group]) || { inc:0, exc:0 }, l = (+i.price||0)*(+i.qty||1), base = l/(1+r.inc); a.tax += (l - base) + base*r.exc; a.add += base*r.exc; return a; }, { tax:0, add:0 });
 incl = !Object.values(taxDef).some(t => !t.inc);
-const taxIn = () => +taxParts().tax.toFixed(2);
-const grand = () => +Math.max(0, sub() + fee() + taxParts().add - (typeof disc==="function" ? disc() : 0)).toFixed(2);
+// a promotion lowers the taxed amount: tax shrinks by the share of the subtotal taken off (as the server works it out)
+const taxF = () => { const s = sub(), d = typeof disc==="function" ? disc() : 0; return s > 0 ? Math.max(0, 1 - Math.min(d, s)/s) : 1; };
+const taxIn = () => rnd(taxParts().tax * taxF());
+const grand = () => rnd(Math.max(0, sub() + fee() + taxParts().add * taxF() - (typeof disc==="function" ? disc() : 0)));
 const mopts = (mo.data||[]).filter(o => !o.deleted && o.active!==false);
 if(pr.error){ const r2 = await sb.from("products").select("id,deleted,name,price,description,category_id,active,channels,branch_ids,pricing_method,custom_prices,inactive_branch_ids,out_of_stock_branch_ids,modifiers,sort,image_url,tax_group,variants").order("sort").order("name"); if(!r2.error){ pr.data = r2.data; pr.error = null; } }   // nutrition & allergens not readable yet: show the menu without them
 { const wc = await sb.rpc("skwyd_web_channel", { p_brand: brandId }).then(r => r, () => ({ error:true }));
@@ -1479,7 +1483,7 @@ function inside(pt, poly){
   return c;
 }
 // cart prices follow the branch the order goes to (each branch can have its own web prices)
-const reprice = () => cart.forEach(i => { const p = products.find(x => x.id===i.productId); if(p) i.price = +(priceOf(p) + (+i.optPrice||0)).toFixed(2); });
+const reprice = () => cart.forEach(i => { const p = products.find(x => x.id===i.productId); if(p) i.price = rnd(priceOf(p) + (+i.optPrice||0)); });
 function locate(){
   zoneId = "";
   if(pin){ const z = zoneList().find(z => inside(pin, z.polygon)); if(z) zoneId = z.id; }
@@ -1586,7 +1590,7 @@ async function openAcct(view){
   if(!USER) return openAuth("in", null, "");
   if(lmap){ lmap.remove(); lmap = null; }
   AC.view = view || "home"; drawAcct(); $("#scrim").classList.add("show");
-  if(AC.view==="loyal"){ const r = await sb.rpc("skwyd_my_points"); AC.pts = r.error ? null : Math.max(0, Math.floor(+r.data || 0)); const el = $("#acPts"); if(el) el.textContent = AC.pts==null ? "—" : AC.pts.toLocaleString("en-US"); }
+  if(AC.view==="loyal"){ let r = await sb.rpc("skwyd_my_points", { p_brand: brandId }); if(r.error) r = await sb.rpc("skwyd_my_points");   /* this business's points (the brand argument needs the 2026-12-10 database update) */ AC.pts = r.error ? null : Math.max(0, Math.floor(+r.data || 0)); const el = $("#acPts"); if(el) el.textContent = AC.pts==null ? "—" : AC.pts.toLocaleString("en-US"); }
 }
 function drawAcct(){
   const sh = $("#sheet"), v = AC.view, p = PROF || {};
@@ -1681,15 +1685,13 @@ function locCard(){ const b = branches.find(x => x.id===branchId), ch = `<i clas
     : `<button type="button" class="dlvtop" data-loc><span class="di">${ic(mode==="takeaway" ? "bag" : "dine")}</span><span><b>${mode==="takeaway" ? "Choose a pickup store" : "Choose a store"}</b><small>Tap to see the stores near you</small></span>${ch}</button>`; }
 function renderTop0(){
   const el = $("#topbar"); if(!el) return;
-  const cn = cart.reduce((a,i) => a + i.qty, 0); let ab = `<button type="button" class="tcart" data-tcart aria-label="Basket${cn ? ", " + cn + " items" : ""}">${ic("cart")}<span class="n">${cn || ""}</span></button>`;
   const ms = MODES(), cur = ms.find(m => m[0]===mode) || ["dinein","Dine-in","dine"];
-  const sbtn = "";
-  ab = USER ? `<button type="button" class="acbtn cfacct" data-umenu aria-label="Your account"><span class="av">${esc(inits())}</span><span>${esc(PROF?.first_name || "Account")}</span></button>` : `<button type="button" class="acbtn cfacct" data-acct>Log in / Sign up</button>`;
-  if(qrBranch){ el.innerHTML = `<div class="tbrow tbhead">${tbBrand()}</div>`; $("#locbar").innerHTML = `<div class="tbmode"><span class="otype"><span class="oi">${ic("dine")}</span>Dine-in</span>${sbtn}${ab}</div>`; return; }
+  const ab = USER ? `<button type="button" class="acbtn cfacct" data-umenu aria-label="Your account"><span class="av">${esc(inits())}</span><span>${esc(PROF?.first_name || "Account")}</span></button>` : `<button type="button" class="acbtn cfacct" data-acct>Log in / Sign up</button>`;
+  if(qrBranch){ el.innerHTML = `<div class="tbrow tbhead">${tbBrand()}</div>`; $("#locbar").innerHTML = `<div class="tbmode"><span class="otype"><span class="oi">${ic("dine")}</span>Dine-in</span>${ab}</div>`; return; }
   const z = zones.find(x => x.id===zoneId), bn = branches.find(b => b.id===branchId)?.name;
   const loc = mode==="delivery" ? (addr ? `<span><small>Deliver to · ${esc(addr.label || "Pinned location")}</small><b>${esc(addrLine(addr) || addr.label || "Pinned location")}</b></span>` : `<span><b>Set your delivery location</b></span>`)
     : bn ? `<span><small>${mode==="takeaway" ? "Pick up from" : "Dine in at"}</small><b>${esc(bn)}</b></span>` : `<span><b>${mode==="takeaway" ? "Select pickup store" : "Select a store"}</b></span>`;
-  el.innerHTML = `<div class="tbrow tbhead">${tbBrand()}</div>`; $("#locbar").innerHTML = `<div class="tbmode"><button type="button" class="otype" data-otype ${ms.length < 2 ? "disabled" : ""}><span class="oi">${ic(cur[2])}</span>${cur[1]}${ms.length > 1 ? "<i>▾</i>" : ""}</button>${sbtn}${ab}</div>
+  el.innerHTML = `<div class="tbrow tbhead">${tbBrand()}</div>`; $("#locbar").innerHTML = `<div class="tbmode"><button type="button" class="otype" data-otype ${ms.length < 2 ? "disabled" : ""}><span class="oi">${ic(cur[2])}</span>${cur[1]}${ms.length > 1 ? "<i>▾</i>" : ""}</button>${ab}</div>
     ${mode==="delivery" && addr && z ? "" : locCard()}
     ${mode==="delivery" && addr ? (z ? `<button type="button" class="dlvtop" data-loc><span class="di">${ic("pin")}</span><span><b>Delivered from ${esc(branches.find(x => x.id===z.branch_id)?.name || "")}</b><small>${z.eta ? `About ${esc(z.eta)} min · ` : ""}${+z.fee ? usd(z.fee) + " delivery" : "Free delivery"}</small></span><i class="dchev">›</i></button>` : `<div class="tchips"><span class="tchip bad">Not delivering here</span></div>`) : ""}`;
 }
@@ -1863,7 +1865,7 @@ async function addItem(p){
   const base = price, nm = p.name;
   if(hasMods(p)){ const r = await SkwydMods.pick({ name:nm, basePrice:price, ...modData(p), money:usd }); if(!r) return; options = r.options; mods = r.mods; price = r.unitPrice; }
   const k = SkwydMods.key(p.id, options), ex = cart.find(i => SkwydMods.key(i.productId, i.options) === k);
-  if(ex) ex.qty++; else cart.push({ productId:p.id, name:nm, price, qty:1, ...(options.length ? { options, mods, optPrice: +(price - base).toFixed(2) } : {}) });
+  if(ex) ex.qty++; else cart.push({ productId:p.id, name:nm, price, qty:1, ...(options.length ? { options, mods, optPrice: rnd(price - base) } : {}) });
   qaRefresh(p);
 }
 // the item's price in the secondary currency, shown under the main price when Web Ordering turns it on
@@ -1980,12 +1982,12 @@ function itAdd(){
   const b = itBase(), chosen = [];
   IT.links.forEach((l, gi) => { let free = +l.free||0; itUnits(l, gi).forEach(x => { const c = free > 0 ? 0 : (+x.price||0); if(free > 0) free--; chosen.push({ id:x.id, modifierId:l.modifierId, name:x.name, price:c }); }); });
   const tally = []; chosen.forEach(x => { const t = tally.find(y => y.name===x.name); if(t) t.n++; else tally.push({ name:x.name, n:1 }); });
-  const unit = +itUnit().toFixed(2), base = priceOf(b), note = IT.note.trim(), qn = IT.qty;
+  const unit = rnd(itUnit()), base = priceOf(b), note = IT.note.trim(), qn = IT.qty;
   const k = SkwydMods.key(b.id, chosen) + "|" + note, ex = cart.find(i => SkwydMods.key(i.productId, i.options) + "|" + (i.note||"") === k);
-  if(IT.edit!=null && cart[IT.edit]){ const ei = IT.edit; IT.edit = null; const line = { productId:b.id, name:b.name, price:unit, qty:qn, ...(chosen.length ? { options:chosen, mods:tally.map(t => (t.n > 1 ? t.n + "× " : "") + t.name).join(", "), optPrice:+(unit - base).toFixed(2) } : {}), ...(note ? { note } : {}) };
+  if(IT.edit!=null && cart[IT.edit]){ const ei = IT.edit; IT.edit = null; const line = { productId:b.id, name:b.name, price:unit, qty:qn, ...(chosen.length ? { options:chosen, mods:tally.map(t => (t.n > 1 ? t.n + "× " : "") + t.name).join(", "), optPrice:rnd(unit - base) } : {}), ...(note ? { note } : {}) };
     cart[ei] = line; closeItem(); syncMenu(); return openCart("basket"); }
   { const pp = IT.p || b; if(!cart.some(i => i.productId===pp.id || i.productId===b.id || (pp.variants||[]).some(v => v.productId===i.productId))) try{ navigator.vibrate?.(30); }catch(_){} }
-  if(ex) ex.qty += qn; else cart.push({ productId:b.id, name:b.name, price:unit, qty:qn, ...(chosen.length ? { options:chosen, mods:tally.map(t => (t.n > 1 ? t.n + "× " : "") + t.name).join(", "), optPrice:+(unit - base).toFixed(2) } : {}), ...(note ? { note } : {}) });
+  if(ex) ex.qty += qn; else cart.push({ productId:b.id, name:b.name, price:unit, qty:qn, ...(chosen.length ? { options:chosen, mods:tally.map(t => (t.n > 1 ? t.n + "× " : "") + t.name).join(", "), optPrice:rnd(unit - base) } : {}), ...(note ? { note } : {}) });
   closeItem(); qaRefresh(IT.p || b);
   const t = document.createElement("div"); t.className = "addt"; t.textContent = `Added ${qn > 1 ? qn + " × " : ""}${b.name}`; document.body.appendChild(t); setTimeout(() => t.remove(), 1800);
 }
@@ -2013,7 +2015,7 @@ function promoAmt(p, s){
     const sets = Math.min(...per.map(u => u.length)); return Math.max(0, sum(per.map(u => sum(u.slice(0, sets)))) - sets*(+p.bundlePrice||0)); }
   return 0; }
 function promoBest(){ if(!cart.length || !PROMOS.length) return null; const s = sub(); let best = null;
-  for(const p of PROMOS){ if(!promoOn(p)) continue; const a = +Math.min(promoAmt(p, s), s).toFixed(2); if(a > 0 && (!best || a > best.amount)) best = { id:p.id, name:p.name, amount:a }; }
+  for(const p of PROMOS){ if(!promoOn(p)) continue; const a = rnd(Math.min(promoAmt(p, s), s)); if(a > 0 && (!best || a > best.amount)) best = { id:p.id, name:p.name, amount:a }; }
   return best; }
 const disc = () => promoBest()?.amount || 0;
 const pNames = ids => (ids||[]).map(id => products.find(x => x.id===id)?.name).filter(Boolean);
@@ -2042,7 +2044,7 @@ function cartLines(){ return cart.map((i,ix)=>`<div class="lsw"><button type="bu
 })();
 // the total in the secondary currency on the Continue / Place order buttons, when Web Ordering shows it
 const btn2 = v => { const t = SH().cur2 === true ? usd2(v) : ""; return t ? `<small class="b2">${esc(t)}</small>` : ""; };
-function totals(){ return `<div class="tot"><div><span>Subtotal</span><span>${usd(incl ? sub() : sub() + taxParts().add)}</span></div>${mode==="delivery"?`<div><span>Delivery</span><span>${zoneId?usd(fee()):"—"}</span></div>`:""}${(b => b ? `<div class="pdisc"><span>${esc(b.name||"Promotion")}</span><span>−${usd(b.amount)}</span></div>` : "")(promoBest())}<div class="g"><span>Total</span><span>${usd(grand())}</span></div>${SH().cur2 === true && usd2(grand()) ? `<div class="t2row"><span>${esc("In " + String(usd2(grand())).split(" ")[0])}</span><span>${usd2(grand())}</span></div>` : ""}</div>`; }
+function totals(){ return `<div class="tot"><div><span>Subtotal</span><span>${usd(incl ? sub() : sub() + taxParts().add * taxF())}</span></div>${mode==="delivery"?`<div><span>Delivery</span><span>${zoneId?usd(fee()):"—"}</span></div>`:""}${(b => b ? `<div class="pdisc"><span>${esc(b.name||"Promotion")}</span><span>−${usd(b.amount)}</span></div>` : "")(promoBest())}<div class="g"><span>Total</span><span>${usd(grand())}</span></div>${SH().cur2 === true && usd2(grand()) ? `<div class="t2row"><span>${esc("In " + String(usd2(grand())).split(" ")[0])}</span><span>${usd2(grand())}</span></div>` : ""}</div>`; }
 function renderBar(){ const n = cart.reduce((a,i)=>a+i.qty,0); $("#bar").hidden = !n; const tc = $("[data-tcart] .n"); if(tc) tc.textContent = n || ""; $("#cartCount").textContent = n; { const t2 = SH().cur2 === true ? usd2(sub()) : ""; $("#cartTotal").innerHTML = esc(usd(sub())) + (t2 ? `<small class="t2">${esc(t2)}</small>` : ""); }
   const min = minOrder();
   $("#side").innerHTML = `<div class="card"><h3>${ic("cart","width:20px;height:20px")}Your order</h3>${n ? cartLines() + totals() + (min && sub()<min ? `<div class="warn">Minimum order is ${usd(min)}.</div>` : "") + `<button type="button" class="primary" data-checkout ${min && sub()<min ? "disabled" : ""}>Checkout · ${usd(grand())}</button>`
@@ -2083,7 +2085,7 @@ $("#main").addEventListener("click", e => {
     if((kidsOf(p).length || hasMods(p)) && cart.some(i => i.productId===p.id || (p.variants||[]).some(v => v.productId===i.productId))) return openCust(p);
     openItem(p); }
 });
-$("#main").addEventListener("change", e => { if(e.target.id==="branch"){ branchId = e.target.value; cart = cart.filter(i => visible().some(p=>p.id===i.productId) && !oos(products.find(p=>p.id===i.productId))); cart.forEach(i => i.price = +(priceOf(products.find(p=>p.id===i.productId)) + (+i.optPrice||0)).toFixed(2)); render(); } });
+$("#main").addEventListener("change", e => { if(e.target.id==="branch"){ branchId = e.target.value; cart = cart.filter(i => visible().some(p=>p.id===i.productId) && !oos(products.find(p=>p.id===i.productId))); cart.forEach(i => i.price = rnd(priceOf(products.find(p=>p.id===i.productId)) + (+i.optPrice||0))); render(); } });
 $("#main").addEventListener("keydown", e => { const it = e.target.closest?.("[data-item]"); if(it && (e.key==="Enter" || e.key===" ") && !it.classList.contains("oos")){ e.preventDefault(); openItem(products.find(x => x.id===it.dataset.item)); } });
 $("#main").addEventListener("scroll", e => { if(e.target.id==="catBar") catProg(); }, true);
 $("#main").addEventListener("input", e => { if(e.target.id==="tbl") tableNo = e.target.value.trim(); if(e.target.id==="q"){ q = e.target.value; renderMenu(); } });
@@ -2107,6 +2109,8 @@ function qrLoadLib(){ return window.jsQR ? Promise.resolve() : new Promise((ok, 
 function qrClose(){ cancelAnimationFrame(QR.raf); QR.stream?.getTracks().forEach(t => t.stop()); QR.stream = null; $("#qrcam")?.remove(); }
 function qrHandle(txt){
   let u; try{ u = new URL(txt, location.href); }catch(e){ u = null; }
+  // only links to this site or the ordering site are followed (never javascript: or another website); anything else is read as a bare table number
+  if(u && u.origin !== location.origin && !(u.protocol === "https:" && /^(dev\.)?order\.skwydhub\.com$/.test(u.hostname))) u = null;
   const tb = u?.searchParams.get("table"), br = u?.searchParams.get("branch"), bd = u?.searchParams.get("brand");
   if(!u || (!tb && !br)){ const t = String(txt).trim(); if(/^\w{1,8}$/.test(t)){ qrClose(); tableNo = t; return render(); } return false; }
   if(bd && brandId && bd !== brandId){ qrClose(); location.href = u.href; return true; }   // another brand's table
@@ -2336,7 +2340,7 @@ async function placeOrder(e){
     branch_id:b, zone_id: mode==="delivery" ? zoneId : null, table_no: mode==="dinein" ? (tableNo||null) : null,
     lat: mode==="delivery" ? pin[0] : null, lng: mode==="delivery" ? pin[1] : null,
     customer_name:$("#cName").value.trim(), phone, address: mode==="delivery" ? addrJoin(Object.fromEntries(["label","street","building","floor","door","extra"].map(k => [k, $("#cA_"+k).value]))) : null, notes: note || null,
-    items: cart, subtotal:+sub().toFixed(2), delivery_fee:fee(), discount:disc(), tax:taxIn(), total:grand(), scheduled_at: later ? at.toISOString() : null, customer_user_id: USER.id };
+    items: cart, subtotal:rnd(sub()), delivery_fee:fee(), discount:disc(), tax:taxIn(), total:grand(), scheduled_at: later ? at.toISOString() : null, customer_user_id: USER.id };
   const { error } = await sb.from("orders").insert(row);
   if(!error){ const h = lsGet(OHK(), []); h.unshift({ created_at:new Date().toISOString(), status:"pending", branch_id:b, type:row.type, items:JSON.parse(JSON.stringify(cart)), total:row.total, uid:USER.id }); lsSet(OHK(), h.slice(0, 30)); }
   if(error){ console.error(error); err("We couldn't place your order. Please try again or call us."); $("#place").disabled = false; $("#place").innerHTML = `Place order · ${usd(grand())}${btn2(grand())}`; return; }
@@ -2381,14 +2385,15 @@ function tkDrvNotify(o, name){ const t = "Your driver is " + name, body = (o.no 
   (navigator.serviceWorker?.getRegistration?.() || Promise.resolve(null)).then(r => r ? r.showNotification(brand.name + " · " + t, opt) : new Notification(brand.name + " · " + t, opt)).catch(() => { try{ new Notification(brand.name + " · " + t, opt); }catch(e){} }); }
 async function trkPoll(){ if(!TK){ setTimeout(trkPoll, 0); return; }   // called during start-up, before the tracker is set up
   clearTimeout(TK.timer); if(!USER || PREVIEW) return trkPill();
-  const list = await tkFetch(), day = Date.now() - 864e5;
+  if(TK.busy) return; TK.busy = true;   // one check at a time: the one already running sets the next timer
+  let list; try{ list = await tkFetch(); } finally { TK.busy = false; } const day = Date.now() - 864e5;
   list.forEach(o => { if(!o.id) return; const dk = o.id + ":d", dn = o.driver_status && o.driver_status!=="declined" ? (o.driver_name || "") : "";
     if(dn && TK.seen[o.id] && TK.seen[dk] !== dn && o.type==="delivery" && tkLive(o) && new Date(o.created_at) > day) tkDrvNotify(o, dn); TK.seen[dk] = dn; });
   list.forEach(o => { if(!o.id) return; const was = TK.seen[o.id]; if(was && was !== o.status && !(was==="review" && o.status==="pending") && new Date(o.created_at) > day) tkNotify(o); TK.seen[o.id] = o.status; });
   lsSet("skwyd_trk_" + brandId, Object.fromEntries(Object.entries(TK.seen).slice(-60)));
   trkPill(); if(TK.id && $("#trk")?.classList.contains("show")) trkDraw();
   const live = list.some(o => tkLive(o) && new Date(o.created_at) > day);
-  if(live || TK.id) TK.timer = setTimeout(trkPoll, document.hidden ? 30000 : 10000); }
+  clearTimeout(TK.timer); if(live || TK.id) TK.timer = setTimeout(trkPoll, document.hidden ? 30000 : 10000); }
 document.addEventListener("visibilitychange", () => { if(!document.hidden && USER) trkPoll(); });
 function trkPill(){ const el = $("#trkPill"); if(!el || !TK) return; const day = Date.now() - 864e5, o = TK.list.find(x => tkLive(x) && new Date(x.created_at) > day);
   el.hidden = !o; if(!o) return; el.innerHTML = `<button type="button" data-track="${esc(o.id)}"><span class="tpd"></span><span><b>${esc(tkTitle(o))}</b><small>${o.no ? "Order " + esc(o.no) + " · " : ""}Tap to track your order</small></span><i>›</i></button>`; }
@@ -2481,7 +2486,7 @@ function instBar(kind){
   document.body.appendChild(d);
 }
 // a service worker makes the page installable on every Android browser, so "Install" adds it straight to the home screen
-if("serviceWorker" in navigator && !PREVIEW && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+if("serviceWorker" in navigator && !PREVIEW && location.protocol === "https:") navigator.serviceWorker.register("/sw.js").catch(() => {});
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); instEvt = e; if(mobile) setTimeout(() => instBar("prompt"), 2500); });
 addEventListener("appinstalled", () => { $("#inst")?.remove(); lsSet(IK, Date.now() + 3650*864e5); });
 if(iOS && !STANDALONE && /safari/i.test(navigator.userAgent) && !/crios|fxios|edgios/i.test(navigator.userAgent)) setTimeout(() => instBar("ios"), 4000);

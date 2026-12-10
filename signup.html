@@ -29,7 +29,6 @@ input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-ra
 input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
 button.pri{width:100%;margin-top:18px;padding:12px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer}
 button.pri:disabled{opacity:.6;cursor:default}
-.err{color:var(--bad);text-align:center;margin-top:10px;min-height:1em}
 .foot{text-align:center;margin-top:14px;color:var(--ink2)}.foot a{color:var(--accent);font-weight:500;text-decoration:none}
 .perks{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:12.5px;margin:-8px 0 16px}
 .acct{margin:18px auto 6px;text-align:center;background:#f4f6fd;border:1px dashed #c7d2fe;border-radius:14px;padding:16px}
@@ -42,7 +41,6 @@ label.terms{display:flex;align-items:center;gap:10px;font-weight:500;cursor:poin
 @keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 #toast{position:fixed;bottom:22px;left:50%;z-index:3000;max-width:min(560px,calc(100% - 32px));padding:12px 18px;border-radius:10px;background:#b42318;color:#fff;font-weight:600;box-shadow:0 12px 32px rgba(23,21,31,.2);pointer-events:none;opacity:0;transform:translate(-50%,14px);transition:opacity .25s var(--ease-out),transform .35s var(--ease-out)}
 #toast.show{opacity:1;transform:translate(-50%,0)}#toast.ok{background:#067647}
-.err:empty{display:none}
 @keyframes slkAskIn{from{opacity:0}to{opacity:1}}
 @keyframes askUp{from{opacity:0;transform:translateY(12px) scale(.975)}to{opacity:1;transform:none}}
 .slk-ask{position:fixed;inset:0;z-index:4000;background:rgba(20,16,40,.45);display:grid;place-items:center;padding:16px;animation:slkAskIn .12s ease-out}
@@ -81,7 +79,6 @@ button.pri:active:not(:disabled){transform:scale(.98)}
 .card{border-radius:18px;box-shadow:0 24px 60px rgba(27,24,48,.12);animation:askUp .4s var(--ease-out)}
 .skword{display:flex;align-items:center;justify-content:center;margin-top:8px}.skword b{font-weight:800;font-size:30px;color:#172554;line-height:1}
 .skhub{display:inline-block;margin-left:6px;font-weight:800;font-size:12px;line-height:1.3;padding:1px 7px;border-radius:6px;background:#6d28d9;color:#fff;border:2px solid #172554;transform:translateY(-5px)}
-.err{display:none}
 /* logo F2: >_ prompt + line squid, SKWYD letters, small HUB (dark blue + purple) */
 html body .brand.skb .skmark.f2{display:block!important;width:auto!important;min-width:0!important;max-width:none!important;height:auto!important;flex:none!important;padding:0!important}
 html body .brand.skb .skmark.f2 svg{width:auto!important;height:40px!important}
@@ -134,7 +131,7 @@ function form(msg = "") { if (msg) setTimeout(() => toast(msg), 300);
     <div><label for="ct">Business Location <i class="req">*</i></label><select class="sel" id="ct" name="country" required>${countryOpts("Lebanon")}</select></div>
     <div><label for="cu">Currency <i class="req">*</i></label><select class="sel" id="cu" name="currency" required>${currencyOpts("USD")}</select></div>
     <div class="full"><label class="terms"><input type="checkbox" id="tc" required> Accept Terms and Conditions</label></div>
-  </div><button class="pri" id="go">Start Your Free Trial</button><div class="err" id="err">${esc(msg)}</div></form>
+  </div><button class="pri" id="go">Start Your Free Trial</button></form>
   <div class="foot">Already using Skwyd Hub? <a href="/">Sign In</a></div>`;
   $("#fn").focus(); geoLink($("#f"));
   $("#f").onsubmit = async e => {
@@ -155,7 +152,7 @@ function form(msg = "") { if (msg) setTimeout(() => toast(msg), 300);
     if (data.session) return welcome();
     $("#card").innerHTML = HEAD("Check Your Email", "One last step") +
       `<p class="ok">We sent a link to <b>${esc(email)}</b>. Open it to confirm your email, and you'll get your account number right here.</p>
-       <div class="foot">Didn't get it? Check spam, or <a href="#" id="again">send it again</a>.</div><div class="err" id="err"></div>`;
+       <div class="foot">Didn't get it? Check spam, or <a href="#" id="again">send it again</a>.</div>`;
     $("#again").onclick = async e2 => { e2.preventDefault(); const r = await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: location.origin + "/signup" } });
       if (r.error) toast(r.error.message); else toastOk("Sent again."); };
   };

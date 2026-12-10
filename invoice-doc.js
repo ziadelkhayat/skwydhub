@@ -2,7 +2,7 @@
 (function () {
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const dmy = s => { if (!s) return "—"; const d = new Date(s); return String(d.getDate()).padStart(2, "0") + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + d.getFullYear(); };
-  const money = (n, c) => (c || "USD") + " " + (+n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const money = (n, c) => esc(c || "USD") + " " + (+n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const nl = s => esc(s).replace(/\n/g, "<br>");
   const LOGO = `<svg width="34" height="38" viewBox="0 0 30 34" aria-hidden="true"><path d="M15 2c6.6 0 11 4.6 11 10.6 0 3.2-1.2 5.6-3 7.4l1.6 9.2c.2 1-.9 1.6-1.6.9l-3.4-3.6-1.6 5.6c-.3 1-1.7 1-2 0L15 25.6l-1 6.5c-.3 1-1.7 1-2 0l-1.6-5.6-3.4 3.6c-.7.7-1.8.1-1.6-.9L7 20C5.2 18.2 4 15.8 4 12.6 4 6.6 8.4 2 15 2z" fill="#c6f432"/><circle cx="11.2" cy="12.4" r="1.9" fill="#172554"/><circle cx="18.8" cy="12.4" r="1.9" fill="#172554"/></svg>`;
   function html(inv, bill, to) {

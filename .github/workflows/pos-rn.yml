@@ -42,4 +42,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete pos-rn --yes --cleanup-tag || true
-          gh release create pos-rn skwyd-pos-rn.apk --prerelease --title "SKWYD POS (React Native) preview" --notes "Built from ${GITHUB_SHA::7}. Installs next to the current POS (package com.skwydhub.posrn)."
+          gh release create pos-rn skwyd-pos-rn.apk --target "$GITHUB_SHA" --prerelease --title "SKWYD POS (React Native) preview" --notes "Built from ${GITHUB_SHA::7}. Installs next to the current POS (package com.skwydhub.posrn)."
