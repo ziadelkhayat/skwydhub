@@ -60,18 +60,16 @@ export function AppSidebar() {
           <NavList />
         </aside>
       </div>
-      {/* top bar (below lg) */}
-      <div className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between gap-x-2 border-b border-gray-200 bg-white px-2 shadow-sm sm:px-4 lg:hidden dark:border-gray-800 dark:bg-gray-950">
-        <Link to="/" aria-label="Skwyd Hub" className="px-2"><SkwydLogo markClass="h-8 w-7" wordClass="h-9 w-auto" /></Link>
-        <div className="flex items-center gap-1 sm:gap-2">
-          <UserMenu compact />
+      {/* top bar (below lg): the menu button and logo on the left, the account on the right; the menu opens from the left */}
+      <div className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between gap-x-2 border-b border-[#E9E7FB] bg-white px-2 sm:px-4 lg:hidden dark:border-[#2B2748] dark:bg-[#1A1730]">
+        <div className="flex items-center gap-1">
           <DialogPrimitive.Root open={mobile} onOpenChange={setMobile}>
             <DialogPrimitive.Trigger aria-label="Open menu" className={cx("rounded-md p-2 text-gray-700 hover:bg-gray-100 dark:text-gray-300 hover:dark:bg-gray-400/10", focusRing)}>
               <RiMenuLine className="size-6 sm:size-5" aria-hidden="true" />
             </DialogPrimitive.Trigger>
             <DialogPrimitive.Portal>
               <DialogPrimitive.Overlay className="fixed inset-0 z-[100] bg-black/30 data-[state=open]:animate-dialogOverlayShow" />
-              <DialogPrimitive.Content aria-describedby={undefined} onOpenAutoFocus={e => e.preventDefault()} className="fixed inset-y-2 right-2 z-[101] flex w-[min(20rem,calc(100vw-1rem))] flex-col overflow-y-auto rounded-md border border-gray-200 bg-white p-4 shadow-lg data-[state=open]:animate-drawerSlideLeftAndFade dark:border-gray-900 dark:bg-gray-950">
+              <DialogPrimitive.Content aria-describedby={undefined} onOpenAutoFocus={e => e.preventDefault()} className="fixed inset-y-2 left-2 z-[101] flex w-[min(17rem,calc(100vw-1rem))] flex-col overflow-y-auto rounded-[16px] border border-[#E9E7FB] bg-white p-4 shadow-lg data-[state=open]:animate-drawerSlideRightAndFade dark:border-[#2B2748] dark:bg-[#1A1730]">
                 <div className="mb-4 flex items-center justify-between gap-2">
                   <DialogPrimitive.Title><span className="sr-only">Skwyd Hub</span><SkwydLogo stacked markClass="h-11 w-9" wordClass="h-8 w-auto" /></DialogPrimitive.Title>
                   <DialogPrimitive.Close aria-label="Close menu" className={cx("rounded-md p-1.5 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-900", focusRing)}><RiCloseLine className="size-5" /></DialogPrimitive.Close>
@@ -80,7 +78,9 @@ export function AppSidebar() {
               </DialogPrimitive.Content>
             </DialogPrimitive.Portal>
           </DialogPrimitive.Root>
+          <Link to="/" aria-label="Skwyd Hub" className="px-1"><SkwydLogo markClass="h-8 w-7" wordClass="h-9 w-auto" /></Link>
         </div>
+        <UserMenu compact />
       </div>
     </>
   );
