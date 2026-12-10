@@ -16,7 +16,8 @@ const Seg = <K extends string>({ l, v, set }: { l: [K, string][]; v: K; set: (k:
 
 export function PrintersDialog({ x, onClose }: { x: Ctx; onClose: () => void }) {
   const { write, device } = useStore(), list = printers(device!), [ed, setEd] = useState<Printer | null>(null), [err, setErr] = useState("");
-  const save = (l: Printer[]) => write("devices", device!.id, { settings: { ...(device!.settings || {}), printers: l } });
+  // only the printers change: merged into the device's settings as the server has them when it's sent (deep), never a stale copy
+  const save = (l: Printer[]) => write("devices", device!.id, { settings: { printers: l } }, "update", true);
   const cats = x.S.categories.filter(c => live(c) && c.channel === "pos"), useCats = cats.length ? cats : x.S.categories.filter(c => live(c) && !c.channel);
   if (ed) {
     const set = (k: keyof Printer, v: any) => { setEd({ ...ed, [k]: v }); setErr(""); }, isNew = !list.some(p => p.id === ed.id);

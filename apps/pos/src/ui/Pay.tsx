@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { normPhone, phoneVariants } from "../lib/pos";
 import { useStore } from "../lib/store";
 import { Pressable, View } from "react-native";
-import { chg2, CUR2, due2, money, money2, num2, payMethods, quickTender, type Ctx, type PayMethod } from "../lib/pos";
+import { chg2, CUR2, DEC, due2, money, money2, num2, payMethods, quickTender, rnd, type Ctx, type PayMethod } from "../lib/pos";
 import { C, R } from "../lib/theme";
 import { Icon } from "./Icon";
 import { Btn, Pad, T } from "./kit";
@@ -22,16 +22,20 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone }: { x: Ctx;
   useEffect(() => { if (pm.type !== "house" || !sb) return; setHa("load"); (async () => {
     try { const ph = normPhone(String(phone)); const { data: l, error } = await sb.from("customers").select("id,name,house_account,house_limit").in("phone", phoneVariants(ph)).is("deleted_at", null).limit(1); if (error) throw error;
       const c = l?.[0]; if (!c || !c.house_account) return setHa("none");
-      const { data: tx } = await sb.from("house_account_txns").select("kind,amount").eq("customer_id", c.id);
-      setHa({ id: c.id, name: c.name, balance: +(tx || []).reduce((a: number, t: any) => a + (t.kind === "payment" ? +t.amount : -t.amount), 0).toFixed(2), limit: c.house_limit == null ? null : +c.house_limit });
+      // the balance from every charge and payment, a page at a time (the server sends at most 1000 rows per request)
+      let bal = 0;
+      for (let from = 0; ; from += 1000) { const { data: tx, error: e2 } = await sb.from("house_account_txns").select("kind,amount").eq("customer_id", c.id).order("id").range(from, from + 999); if (e2) throw e2;
+        (tx || []).forEach((t: any) => { bal += t.kind === "payment" ? +t.amount : -t.amount; }); if (!tx || tx.length < 1000) break; }
+      setHa({ id: c.id, name: c.name, balance: +bal.toFixed(2), limit: c.house_limit == null ? null : +c.house_limit });
     } catch { setHa("err"); } })(); }, [pm.id]);
   const haOk = pm.type !== "house" || (typeof ha === "object" && !!ha && !(ha.limit != null && ha.balance - total < -ha.limit - 0.001));
   const a1 = touched ? +v1 || 0 : (v2 ? 0 : total), a2 = c2 ? +v2 || 0 : 0, paid = a1 + (c2 && a2 ? a2 / c2.rate : 0);
   const short = cash && paid < total - 0.0005 && !(c2 && a2 && a2 >= due2(x.S, Math.max(0, total - a1)) - 1e-9), change = Math.max(0, paid - total);
-  const key = (k: string) => { setTouched(true); (cur === 1 ? setV1 : setV2)(s => k === "c" ? "" : k === "b" ? s.slice(0, -1) : s.length > 10 ? s : s === "0" ? k : s + k); };
+  const dec = DEC(x.S), decs = cur === 2 && c2 ? c2.dec : dec;   // the "." key only for a currency with decimals
+  const key = (k: string) => { setTouched(true); (cur === 1 ? setV1 : setV2)(s => k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 10 ? s : s === "0" ? k : s + k); };
   const quick = cur === 2 && c2 ? [due2(x.S, total), ...quickTender(x.S, 2)] : [total, ...quickTender(x.S, 1)];
   const done = () => { if (short) return; setBusy(true);
-    onDone({ method: pm.name, type: pm.type, methodId: pm.id, tendered: +(cash ? paid : total).toFixed(2), change: +(cash ? change : 0).toFixed(2),
+    onDone({ method: pm.name, type: pm.type, methodId: pm.id, tendered: rnd(cash ? paid : total, dec), change: rnd(cash ? change : 0, dec),
       ...(cash && c2 && a2 ? { tendered1: a1, tendered2: a2, currency2: c2.code, rate2: c2.rate, decimals2: c2.dec } : {}), ...(pm.type === "house" && ha && typeof ha === "object" ? { haId: ha.id } : {}) }); };
   const box = (which: 1 | 2) => { const on = cur === which, v = which === 1 ? (touched ? v1 : v2 ? "" : String(total)) : v2;
     return <Pressable onPress={() => setCur(which)} style={{ flex: 1, height: 56, borderRadius: R.sm, borderWidth: on ? 2 : 1, borderColor: on ? C.brand : C.field, paddingHorizontal: 12, justifyContent: "center" }}>
@@ -62,7 +66,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone }: { x: Ctx;
             {c2 ? <T size={13} color={C.mut}>Due {cur === 2 ? c2.code + " " + num2(due2(x.S, total), c2.dec) + " ≈ " + m(total) : m(total) + " ≈ " + money2(x.S, total)}</T> : null}
             <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>{[...new Set(quick)].slice(0, 4).map((q, i) => <Btn key={q} height={40} style={{ flexGrow: 1, paddingHorizontal: 6 }} label={i === 0 ? "Exact" : cur === 2 ? num2(q, c2!.dec) : m(q)} textStyle={{ fontSize: 13 }}
               onPress={() => { setTouched(true); if (cur === 2) { setV2(String(q)); if (i === 0) setV1(""); } else { setV1(String(q)); if (i === 0) setV2(""); } }} />)}</View>
-            <View style={{ alignItems: "center" }}><Pad onKey={key} size={60} /></View>
+            <View style={{ alignItems: "center", gap: 6 }}><Pad onKey={key} size={60} />{decs > 0 ? <Btn kind="ghost" label="." height={36} onPress={() => key(".")} /> : null}</View>
             <View style={{ flexDirection: "row", justifyContent: "space-between", paddingTop: 4 }}><T w="m">{short ? "Remaining" : "Change"}</T>
               <View style={{ alignItems: "flex-end" }}><T w="b" size={20} color={short ? C.bad : change ? C.ok : C.ink}>{m(short ? total - paid : change)}</T>
                 {c2 ? <T size={13} color={C.mut}>= {c2.code} {num2(short ? due2(x.S, total - paid) : chg2(x.S, change), c2.dec)}</T> : null}</View></View>
