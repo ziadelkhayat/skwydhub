@@ -18,6 +18,8 @@ const inputStyles = tv({
     "placeholder-gray-400 dark:placeholder-gray-500",
     // background color
     "bg-white dark:bg-gray-950",
+    // portal and admin: rounder fields with a pale fill and a light line
+    "hub:rounded-[12px] hub:border-[#DDE9F6] hub:bg-[#F7FAFD] dark:hub:border-[#1E2C40] dark:hub:bg-[#0A1320]",
     // disabled
     "disabled:border-gray-300 disabled:bg-gray-100 disabled:text-gray-400",
     "disabled:dark:border-gray-700 disabled:dark:bg-gray-800 disabled:dark:text-gray-500",

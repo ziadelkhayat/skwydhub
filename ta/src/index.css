@@ -10,6 +10,8 @@ layer(base);
 @custom-variant portal (&:where(.portal, .portal *));
 /* the POS: windows open full screen */
 @custom-variant pos (&:where(.pos, .pos *));
+/* hub: the portal, admin and Call Center pages, not the POS page */
+@custom-variant hub (&:where(.portal:not(.pos), .portal:not(.pos) *));
 /* the POS runs on touch tablets with no mouse: hover looks never apply there (only press / touch motion); everywhere else hover works as usual */
 @custom-variant hover {
   @media (hover: hover) {
@@ -422,3 +424,12 @@ html[data-pos-swipe="prev"] .pos-tiles > * { animation-name: pos-tile-prev !impo
 .portal .hero-tile [data-count] { color: #fff !important; font-size: 1.875rem; line-height: 2.25rem; }
 .portal .hero-tile .recharts-cartesian-axis-tick-value { fill: rgb(255 255 255 / 0.7); }
 @media (prefers-reduced-motion: reduce) { .bento-page *, .bento-page, .portal [data-nav-on] { animation: none !important; } }
+
+/* ---------- Page design (portal and admin): tables in their own tile, light header, no stripes ---------- */
+/* a table that isn't already inside a tile gets one */
+.portal:not(.pos) .bento-page div.overflow-auto:has(> table):not(:where([class*="rounded-[20px]"]) *) { background: #fff; border: 1px solid #DDE9F6; border-radius: 16px; box-shadow: 0 2px 8px rgb(24 95 165 / 0.06); }
+.dark .portal:not(.pos) .bento-page div.overflow-auto:has(> table):not(:where([class*="rounded-[20px]"]) *), .portal.dark:not(.pos) .bento-page div.overflow-auto:has(> table):not(:where([class*="rounded-[20px]"]) *) { background: #0F1826; border-color: #1E2C40; box-shadow: none; }
+.portal:not(.pos) .bento-page table > tbody > tr > td:first-child { font-weight: 600; color: var(--color-gray-900); }
+.dark .portal:not(.pos) .bento-page table > tbody > tr > td:first-child, .portal.dark:not(.pos) .bento-page table > tbody > tr > td:first-child { color: var(--color-gray-50); }
+.portal:not(.pos) .bento-page table > tbody > tr:hover { background: #F7FAFD; }
+.dark .portal:not(.pos) .bento-page table > tbody > tr:hover, .portal.dark:not(.pos) .bento-page table > tbody > tr:hover { background: rgb(255 255 255 / 0.03); }

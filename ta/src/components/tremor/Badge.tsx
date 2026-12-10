@@ -8,6 +8,8 @@ import { cx } from "./utils"
 const badgeVariants = tv({
   base: cx(
     "inline-flex items-center gap-x-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-semibold ring-1",
+    // portal and admin: soft round pills without the outline
+    "hub:rounded-full hub:px-2.5 hub:ring-0",
   ),
   variants: {
     variant: {
