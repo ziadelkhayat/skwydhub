@@ -69,6 +69,12 @@ export const chartColors = {
     fill: 'fill-purple-500',
     text: 'text-purple-500',
   },
+  white: {
+    bg: 'bg-white',
+    stroke: 'stroke-white',
+    fill: 'fill-white',
+    text: 'text-white',
+  },
   lightGray: {
     bg: 'bg-gray-300 dark:bg-gray-700',
     stroke: 'stroke-gray-300 dark:stroke-gray-700',

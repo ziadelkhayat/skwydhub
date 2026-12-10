@@ -105,14 +105,14 @@ export function SummaryGeneral({ D, P, cur, old, ch, series, perLabel, cmpLabel,
         {cards.map(c => {
           const data = series(c.k, c.k === "avg").map(p => ({ date: p.label, [perLabel]: p.value, ...(cmp ? { [cmpLabel]: p.previousValue } : {}) }));
           return (
-            <Card key={c.t} className="flex flex-col">
+            <Card key={c.t} className={"flex flex-col" + (c.j === 1 ? " hero-tile" : "")}>
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-sm font-medium text-gray-500"><Info t={c.t} tip={c.tip} /></dt>
                 <a href={location.pathname + location.search + "#" + rpt(c.r)} target="_blank" rel="noopener" className="flex items-center gap-0.5 whitespace-nowrap text-sm font-medium text-blue-600 hover:underline dark:text-blue-500">View Report<RiArrowRightUpLine className="size-4" aria-hidden="true" /></a>
               </div>
               <dd className="mt-1 flex items-center gap-2"><span data-count className="whitespace-nowrap text-2xl font-semibold text-gray-900 dark:text-gray-50">{c.f(cur[c.j])}</span>{cmp && <Change v={ch(c.j)} invert={c.inv} />}</dd>
               {cmp && <p className="truncate text-xs text-gray-500">from {c.f(old![c.j])} on {cmpLabel}</p>}
-              <AreaChart className="mt-4 h-36" data={data} index="date" categories={cmp ? [cmpLabel, perLabel] : [perLabel]} colors={cmp ? ["gray", "blue"] : ["blue"]}
+              <AreaChart className="mt-4 h-36" data={data} index="date" categories={cmp ? [cmpLabel, perLabel] : [perLabel]} colors={c.j === 1 ? (cmp ? ["lightGray", "white"] : ["white"]) : cmp ? ["gray", "blue"] : ["blue"]}
                 valueFormatter={c.j === 0 ? fmtN : c.f} showLegend={false} showYAxis={false} showGridLines={false} tickGap={28} fill="gradient" connectNulls />
             </Card>); })}
       </dl>

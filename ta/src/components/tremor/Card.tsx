@@ -19,8 +19,8 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
           // base
           "relative w-full rounded-lg border p-6 text-left shadow-sm",
           // portal look: soft shadow, no line, rounder (Cards 2)
-          // Bento (Classic light / Dark): white tiles with a hairline on the gray canvas, rounder; dark tiles #14141F with a #23233A line
-          "portal:rounded-[20px] portal:border-[#ECECEF] portal:shadow-[0_1px_2px_rgb(0_0_0/0.04)] portal:transition-[box-shadow,border-color] portal:duration-300 dark:portal:border-[#23233A] dark:portal:bg-[#14141F] dark:portal:shadow-none",
+          // light: white tiles with a pale violet hairline on the violet-tinted page; dark: #1A1730 tiles with a #2B2748 line
+          "portal:rounded-[20px] portal:border-[#E9E7FB] portal:shadow-[0_1px_2px_rgb(83_74_183/0.05)] portal:transition-[box-shadow,border-color] portal:duration-150 dark:portal:border-[#2B2748] dark:portal:bg-[#1A1730] dark:portal:shadow-none",
           // background color
           "bg-white dark:bg-[#090E1A]",
           // border color

@@ -23,7 +23,7 @@ function useSections() {
 const itemCls = (on: boolean) => cx(
   // the open page: a tinted block (Menu 2)
   // Bento: the open page is a solid violet pill (white text, soft glow)
-  on ? "bg-blue-600 text-white shadow-[0_6px_16px_rgb(80_32_222/0.3)] dark:bg-blue-500 dark:text-white" : "text-gray-600 hover:bg-white hover:text-gray-900 dark:text-gray-400 hover:dark:bg-[#14141F] hover:dark:text-gray-50",
+  on ? "bg-blue-600 text-white shadow-[0_4px_12px_rgb(83_74_183/0.3)] dark:bg-blue-500 dark:text-white" : "text-gray-600 hover:bg-white hover:text-gray-900 dark:text-gray-400 hover:dark:bg-[#26215C] hover:dark:text-gray-50",
   "flex w-full items-center gap-x-2.5 rounded-[10px] px-2.5 py-2 text-sm font-medium transition",
   focusRing,
 );
@@ -55,7 +55,7 @@ export function AppSidebar() {
     <>
       {/* sidebar (lg+) */}
       <div className="hidden lg:fixed lg:inset-y-0 lg:z-50 lg:flex lg:w-60 lg:flex-col">
-        <aside className="flex grow flex-col gap-y-6 overflow-y-auto border-r border-[#ECECEF] bg-white p-4 dark:border-[#23233A] dark:bg-[#14141F]">{/* Bento: a white menu (dark #14141F) beside the gray page */}
+        <aside className="flex grow flex-col gap-y-6 overflow-y-auto border-r border-[#E9E7FB] bg-white p-4 dark:border-[#2B2748] dark:bg-[#1A1730]">{/* a white menu (dark #1A1730) beside the violet-tinted page */}
           <Link to="/" aria-label="Skwyd Hub" className={cx("flex items-center justify-center px-2 pt-1", focusRing)}><SkwydLogo stacked markClass="h-12 w-10" wordClass="h-9 w-auto" /></Link>
           <NavList />
         </aside>
