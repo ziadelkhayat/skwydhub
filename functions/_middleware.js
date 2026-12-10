@@ -15,10 +15,11 @@ export async function onRequest(ctx) {
     return new Response(r.body, r);
   }
   if (page && url.pathname !== page) {   // Cloudflare serves order.html at /order and hub.html at /hub; the address bar keeps the original path
-    const slug = decodeURIComponent(url.pathname.replace(/^\/+|\/+$/g, "").split("/")[0] || "").toLowerCase();
+    let slug = "";
+    try { slug = decodeURIComponent(url.pathname.replace(/^\/+|\/+$/g, "").split("/")[0] || "").toLowerCase(); } catch (e) {}   // a broken %-escape in the address: open the page without a brand icon
     url.pathname = page;
     const res = await ctx.env.ASSETS.fetch(new Request(url.toString(), ctx.request));
-    if (page === "/order" && slug && slug !== "order") { try { return await brandIcon(res, slug, url.searchParams.get("brand")); } catch (e) {} }
+    if (page === "/order" && slug && slug !== "order") { try { return await brandIcon(res, slug, url.searchParams.get("brand")); } catch (e) {} }   // the icon is a nicety: if it can't be looked up, the page opens as is
     return res;
   }
   return ctx.next();
@@ -26,9 +27,10 @@ export async function onRequest(ctx) {
 
 // the brand's logo as the site icon (browser tab, tab overview, home screen): Safari only reads the icon that is in the page when it loads
 const SB = "https://akrezmxgtorkuwxxctyk.supabase.co", SBK = "sb_publishable_tL62keD2HdovsMpI8XAkWg_TPdjaUVh";
+// addresses are saved in lower case (letters, digits, dashes), so an exact match on the lower-cased address finds the brand
 async function brandIcon(res, slug, brandId) {
   const get = async q => { const r = await fetch(SB + "/rest/v1/" + q, { headers: { apikey: SBK, Authorization: "Bearer " + SBK }, cf: { cacheTtl: 300, cacheEverything: true } }); return r.ok ? r.json() : []; };
-  const b = (await get("brands?select=id,name&deleted=not.is.true&" + (brandId ? "id=eq." + encodeURIComponent(brandId) : "slug=ilike." + encodeURIComponent(slug))))[0];
+  const b = (await get("brands?select=id,name&deleted=not.is.true&" + (brandId ? "id=eq." + encodeURIComponent(brandId) : "slug=eq." + encodeURIComponent(slug))))[0];
   if (!b) return res;
   const st = (await get("settings?select=data&id=eq." + encodeURIComponent("online_" + b.id)))[0];
   const logo = st?.data?.theme?.logo;

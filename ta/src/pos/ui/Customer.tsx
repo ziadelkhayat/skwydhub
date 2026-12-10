@@ -7,7 +7,7 @@ import { Card } from "@/components/tremor/Card";
 import { SelectNative } from "@/components/tremor/SelectNative";
 import { Input as FInput } from "@/components/ui/input";
 import { F, SEL } from "@/skwyd/ui/kit";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { addrJoin, addrParts, custMissing, money, normPhone, phoneVariants, posSources, type Addr, type Cust, type OType } from "../lib/pos";
 import { useStore } from "../lib/store";
 import { chName, srcName } from "@/lib/channel";
@@ -19,9 +19,9 @@ import { DialPick } from "@/lib/flags";
 import { WORLD } from "@/lib/world";
 import { phoneCheck, phoneOk } from "@/lib/phone";
 
-const Field = ({ label, value, onChange, tel }: { label: string; value: string; onChange: (v: string) => void; tel?: boolean }) => { const id = useId();
+const Field = ({ label, value, onChange, tel }: { label: string; value: string; onChange: (v: string) => void; tel?: boolean }) => {
   // the delivery address lines: the label inside the box like the other fields; " *" = required (a red star, a red border while empty)
-  const req = label.endsWith(" *"), l = req ? label.slice(0, -2) : label; void id;
+  const req = label.endsWith(" *"), l = req ? label.slice(0, -2) : label;
   return <F l={l} req={req}><FInput className="h-9" value={value} onChange={e => onChange(e.target.value)} type={tel ? "tel" : "text"} /></F>; };
 const H = ({ children }: { children: ReactNode }) => <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">{children}</h3>;
 

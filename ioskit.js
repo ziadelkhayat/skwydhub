@@ -59,7 +59,8 @@
     let bar = document.querySelector(".ios-tabbar");
     if (!bar) { bar = document.createElement("nav"); bar.className = "ios-tabbar"; bar.setAttribute("aria-label", "Main"); document.body.appendChild(bar);
       bar.addEventListener("click", e => { const a = e.target.closest("[data-to]"); if (!a) return; e.preventDefault(); const src = $$(CFG.tabbar).find(x => !x.closest(".ios-tabbar") && x.dataset.view === a.dataset.to); src && src.click(); }); }
-    const html = links.slice(0, 5).map(a => `<a href="#" data-to="${a.dataset.view}" class="${a.classList.contains("on") ? "on" : ""}"><i>${(a.querySelector("svg") || {}).outerHTML || ""}</i><span>${a.textContent.trim()}</span></a>`).join("");
+    const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));   // menu text goes back in as text, never as markup
+    const html = links.slice(0, 5).map(a => `<a href="#" data-to="${esc(a.dataset.view)}" class="${a.classList.contains("on") ? "on" : ""}"><i>${(a.querySelector("svg") || {}).outerHTML || ""}</i><span>${esc(a.textContent.trim())}</span></a>`).join("");
     if (bar._h !== html) { bar._h = html; bar.innerHTML = html; }
   }
 

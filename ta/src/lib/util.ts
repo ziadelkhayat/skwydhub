@@ -4,8 +4,6 @@ export const ls = {
   get<T>(k: string, d: T): T { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k: string, v: unknown) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage off */ } },
 };
-/** The current portal (still the full product while sections move over). */
-export const OLD_PORTAL = "https://portal.skwydhub.com/";
 import { peek } from "./db";
 /** company settings (currency, decimals) like the current portal */
 export const coSet = (): any => peek("settings").find(r => r.id === "company") || {};

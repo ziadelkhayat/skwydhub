@@ -41,23 +41,3 @@ export function Pill({ text, tone = "gray" }: { text: string; tone?: "gray" | "o
 export const Card = ({ style, ...p }: { style?: StyleProp<ViewStyle>; children?: React.ReactNode }) =>
   <View {...p} style={[{ backgroundColor: C.card, borderRadius: R.lg, borderWidth: 1, borderColor: C.line }, shadowXs, style]} />;
 
-// the 0–9 pad used for the activation code and PINs
-export function Pad({ onKey, size = 72 }: { onKey: (k: string) => void; size?: number }) {
-  const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "c", "0", "b"];
-  return (
-    <View style={{ width: size * 3 + 24, flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-      {keys.map(k => (
-        <Pressable key={k} accessibilityRole="button" accessibilityLabel={k === "c" ? "Clear" : k === "b" ? "Delete" : k} onPress={() => onKey(k)}
-          style={({ pressed }) => [{ width: size, height: size, borderRadius: R.lg, borderWidth: 1, borderColor: C.line, backgroundColor: pressed ? C.brand50 : "#fff", alignItems: "center", justifyContent: "center" }, shadowXs]}>
-          <T w="m" size={k === "c" || k === "b" ? 16 : 26} color={k === "c" || k === "b" ? C.mut : C.ink}>{k === "c" ? "Clear" : k === "b" ? "⌫" : k}</T>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-
-export const Dots = ({ n, of = 5 }: { n: number; of?: number }) => (
-  <View style={{ flexDirection: "row", gap: 14 }}>
-    {Array.from({ length: of }, (_, i) => <View key={i} style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: i < n ? C.brand : "#fff", borderWidth: 1.5, borderColor: i < n ? C.brand : C.field }} />)}
-  </View>
-);

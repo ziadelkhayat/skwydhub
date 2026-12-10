@@ -16,7 +16,10 @@ const modLines = (i: any, hideFree?: boolean): string[] => {
     return [...t.map(x => (x.n > 1 ? x.n + "× " : "") + x.name), ...(i.note ? ["Note: " + i.note] : [])]; }
   return String(i.mods || "").split(" · ").flatMap(p => (p.startsWith("Note: ") ? [p] : p.split(", "))).map(x => x.trim()).filter(Boolean);
 };
-const W = 32, ctr = (t: string) => t.slice(0, W).padStart((W + Math.min(W, t.length)) / 2), row = (a: string, b: string) => a.slice(0, W - b.length - 1).padEnd(W - b.length) + b;
+// widths counted in characters (code points), the way the printer prints them: one byte each
+const len = (t: string) => Array.from(t).length, cut = (t: string, n: number) => Array.from(t).slice(0, Math.max(0, n)).join("");
+const W = 32, ctr = (t: string) => { const c = cut(t, W); return " ".repeat(Math.floor((W - len(c)) / 2)) + c; },
+  row = (a: string, b: string) => { const c = cut(a, W - len(b) - 1); return c + " ".repeat(Math.max(1, W - len(b) - len(c))) + b; };
 const when = (t: string) => { const d = new Date(t), z = (n: number) => String(n).padStart(2, "0"); return `${z(d.getDate())}-${z(d.getMonth() + 1)}-${d.getFullYear()} ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`; };
 const inv = (n: any) => (n ? String(n).padStart(6, "0") : "");
 
@@ -37,7 +40,7 @@ export function receiptText(S: Data, branch: Row | null, o: Row) {
   L.push(when(o.createdAt), "-".repeat(W));
   // item names in the receipt's print language (Brands → Settings → Receipt): main, localized, or both
   const names = (i: any) => { const ar = S.products.find(p => p.id === i.productId)?.nameAr; return a.printLang === "localized" ? [ar || i.name] : a.printLang === "both" && ar && ar !== i.name ? [i.name, ar] : [i.name]; };
-  (o.items || []).forEach((i: any) => { if (i.voided) return; names(i).forEach((nm, k) => L.push(k ? ("     " + nm).slice(0, W) : row(i.qty + " x " + nm, lineNet(i).toFixed(dec)))); modLines(i, a.hideFreeMods).forEach(m => L.push(("   - " + m).slice(0, W))); if (+i.disc) L.push("  discount -" + (+i.disc).toFixed(dec)); });
+  (o.items || []).forEach((i: any) => { if (i.voided) return; names(i).forEach((nm, k) => L.push(k ? cut("     " + nm, W) : row(i.qty + " x " + nm, lineNet(i).toFixed(dec)))); modLines(i, a.hideFreeMods).forEach(m => L.push(cut("   - " + m, W))); if (+i.disc) L.push("  discount -" + (+i.disc).toFixed(dec)); });
   L.push("-".repeat(W));
   if (+o.discount) L.push(row(o.promo?.name ? String(o.promo.name).slice(0, 22) : o.discountType === "amt" ? "Discount" : "Discount " + o.discountPct + "%", "-" + (+o.discount).toFixed(dec)));
   (o.charges || []).filter((c: any) => +c.amount).forEach((c: any) => L.push(row(c.name, (+c.amount).toFixed(dec))));
@@ -46,7 +49,7 @@ export function receiptText(S: Data, branch: Row | null, o: Row) {
   L.push(row("TOTAL " + sym, (+o.total || 0).toFixed(dec)));
   const t2 = money2(S, +o.total || 0); if (t2) L.push(row("", "= " + t2));
   if (o.payment) { const p = o.payment; L.push(row((o.status === "refund" ? "Refunded (" : "Paid (") + p.method + ")", Math.abs(+p.tendered || 0).toFixed(dec))); if (+p.change) L.push(row("Change", (+p.change).toFixed(dec))); }
-  if (o.receiptNotes) L.push("", ...String(o.receiptNotes).split("\n").map(l => l.trim().slice(0, W)).filter(Boolean));
+  if (o.receiptNotes) L.push("", ...String(o.receiptNotes).split("\n").map(l => cut(l.trim(), W)).filter(Boolean));
   L.push("", ...String(a.receiptFooter || branch?.settings?.receiptFooter || "Thank you!").split("\n").map(l => l.trim()).filter(Boolean).map(ctr));
   return L.join("\n");
 }
@@ -56,7 +59,7 @@ export function kitchenText(o: Row, S?: Data, brandId?: string) {
   const L = [ctr("KITCHEN"), ctr("ORDER #" + (o.no || "—")), ctr(typ), ...(o.ref ? [ctr(o.ref)] : []), ...(o.source && o.channel !== "pos" ? [ctr(o.source)] : []), when(o.createdAt), "=".repeat(W)];
   const rank = (i: any) => { const c = S?.categories.find(c => c.id === S.products.find(p => p.id === i.productId)?.categoryId); return c?.sort ?? 999; };
   const its = S && appSet(S, brandId).kitchenSort === "category" ? [...(o.items || [])].sort((a: any, b: any) => rank(a) - rank(b)) : (o.items || []);   // Brands → Settings: kitchen ticket by category
-  its.forEach((i: any) => { L.push((i.qty + " x " + i.name).slice(0, W)); modLines(i).forEach(m => L.push(("   - " + m).slice(0, W))); });
+  its.forEach((i: any) => { L.push(cut(i.qty + " x " + i.name, W)); modLines(i).forEach(m => L.push(cut("   - " + m, W))); });
   L.push("=".repeat(W)); if (o.notes) L.push("NOTE: " + o.notes);
   return L.join("\n");
 }
@@ -67,11 +70,16 @@ export function printerHas(S: Data, pr: Printer, it: any) {
   return (pr.cats || []).some(cid => { const c = S.categories.find(x => x.id === cid); if (!c || !root) return false; return c.channel ? (c.productIds || []).some((id: string) => id === root.id || id === p!.id) : root.categoryId === c.id; });
 }
 const b64 = (bytes: number[]) => { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.slice(i, i + 0x8000)); return btoa(s); };
-const utf8 = (t: string) => Array.from(unescape(encodeURIComponent(t))).map(c => c.charCodeAt(0));
-export const escpos = (text: string, copies = 1) => { const one = [0x1b, 0x40, ...utf8(text.replace(/\r/g, "") + "\n\n\n\n"), 0x1d, 0x56, 0x42, 0x00]; const all: number[] = []; for (let k = 0; k < Math.max(1, copies); k++) all.push(...one); return b64(all); };
+// receipt printers don't read UTF-8: the text goes out in the Windows-1252 code page (selected with ESC t 16), one byte a character.
+// The spaces times are written with become plain spaces, × an x, dashes a hyphen; anything else outside the page prints as "?".
+// (Arabic needs a printer with an Arabic code page and font, or the ticket sent as a picture: not done here.)
+const HI = "€?‚ƒ„…†‡ˆ‰Š‹Œ?Ž??‘’“”•–—˜™š›œ?žŸ";   // Windows-1252 0x80–0x9F ("?" = unused)
+const cp1252 = (t: string) => Array.from(t.replace(/[\u00a0\u2007\u2009\u202f]/g, " ").replace(/×/g, "x").replace(/[\u2010-\u2015\u2212]/g, "-")).map(c => {
+  const n = c.codePointAt(0)!, k = HI.indexOf(c); return n < 0x80 || (n >= 0xa0 && n <= 0xff) ? n : k >= 0 ? 0x80 + k : 0x3f; });
+export const escpos = (text: string, copies = 1) => { const one = [0x1b, 0x40, 0x1b, 0x74, 16, ...cp1252(text.replace(/\r/g, "") + "\n\n\n\n"), 0x1d, 0x56, 0x42, 0x00]; const all: number[] = []; for (let k = 0; k < Math.max(1, copies); k++) all.push(...one); return b64(all); };
 
 // send a job to every printer of its kind; returns the problems (empty = printed) or, with no native printer, the text to show
-export async function printJob(_S: Data, device: Row, kind: "receipt" | "kitchen", make: (pr: Printer) => string | null): Promise<{ bad: string[]; preview?: string; n: number }> {
+export async function printJob(device: Row, kind: "receipt" | "kitchen", make: (pr: Printer) => string | null): Promise<{ bad: string[]; preview?: string; n: number }> {
   const list = printers(device).filter(x => x.on !== false && (x.kind === kind || (kind === "receipt" && x.kind === "order")));
   if (!list.length) return { bad: ["No printer available. Add one in the back office: Manage → Devices → this device → Printers."], n: 0 };
   const jobs = list.map(pr => [pr, make(pr)] as const).filter(([, t]) => t);
@@ -81,7 +89,8 @@ export async function printJob(_S: Data, device: Row, kind: "receipt" | "kitchen
     if (pr.conn !== "network") { bad.push(`${pr.name}: ${pr.conn === "bluetooth" ? "Bluetooth" : pr.conn === "usb" ? "USB" : "built-in"} printers aren't supported yet (use a network printer)`); continue; }
     if (!String(pr.ip || "").trim()) { bad.push(`${pr.name}: no IP address set`); continue; }
     const [host, port] = String(pr.ip).trim().split(":");
-    try { await RawPrinter.print(host, +port || 9100, escpos(t!, pr.copies || 1), 5000); } catch { bad.push(`${pr.name} (${pr.ip}) is unreachable. Check it's on and on the same network.`); }
+    let ok = false; try { ok = await RawPrinter.print(host, +port || 9100, escpos(t!, pr.copies || 1), 5000); } catch { /* told below */ }
+    if (!ok) bad.push(`${pr.name} (${pr.ip}) didn't print. Check it's on, has paper and is on the same network.`);
   }
   return { bad, n: jobs.length };
 }

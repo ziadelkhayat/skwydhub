@@ -64,8 +64,7 @@ export function banner(text: string, onOpen: () => void) {
   document.body.appendChild(b); setTimeout(() => b.isConnected && gone(), 8000);
 }
 
-export const notify = (text: string, variant: "info" | "success" | "warning" | "error" = "info") => {
-  void variant;
+export const notify = (text: string) => {
   const t = lastTap && Date.now() - lastTap.at < 800 && lastTap.el.isConnected ? lastTap.el : null; lastTap = null;
   if (t) return bubble(t, text);
   nudge(); pillMsg(text);

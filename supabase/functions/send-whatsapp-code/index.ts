@@ -34,11 +34,14 @@ Deno.serve(async (req) => {
       { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: otp }] },   // the "Copy code" button
     ] },
   };
-  const r = await fetch(`https://graph.facebook.com/v21.0/${phoneId}/messages`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  // Supabase Auth waits about 5 seconds for this hook, so the call to WhatsApp gives up after 4
+  let r: Response;
+  try { r = await fetch(`https://graph.facebook.com/v21.0/${phoneId}/messages`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(4000) }); }
+  catch (e) { console.error("whatsapp send failed", String(e)); return fail(502, "We couldn't send the code. Try again."); }
   if (!r.ok) {
     const e = await r.json().catch(() => ({}));
-    console.error("whatsapp send failed", r.status, JSON.stringify(e));
-    return fail(502, `WhatsApp couldn't send the code: ${e?.error?.message || r.status}`);
+    console.error("whatsapp send failed", r.status, JSON.stringify(e));   // the details stay in the logs; the customer sees a plain message
+    return fail(502, "We couldn't send the code. Try again.");
   }
   return json({});
 });

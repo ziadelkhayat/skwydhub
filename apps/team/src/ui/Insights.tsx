@@ -118,10 +118,11 @@ const TYP: Record<string, string> = { dinein: "In Store", fast: "In Store", pick
 // ---------- the app ----------
 type Tab = "sales" | "orders" | "team" | "chat" | "tasks" | "kb";
 export function InsightsApp() {
-  const [phase, setPhase] = useState<"boot" | "login" | "ready">("boot"), [msg, setMsg] = useState(""), [me, setMe] = useState("Owner");
+  const [phase, setPhase] = useState<"boot" | "login" | "ready" | "offline">("boot"), [msg, setMsg] = useState(""), [me, setMe] = useState("Owner");
   const check = async () => {
     const { data: { session } } = await sb.auth.getSession(); if (!session) return setPhase("login");
-    const r: any = await sb.rpc("staff_role").then(x => x, () => ({ data: null }));
+    const r: any = await sb.rpc("staff_role").then(x => x, e => ({ error: e || true }));
+    if (r?.error) return setPhase("offline");   // the role couldn't be checked (no connection): stay signed in and offer to try again
     if (!["owner", "admin"].includes(String(r?.data || ""))) { await sb.auth.signOut(); setMsg("SKWYD Insights is for the owner and admins. Employees use the Team app."); return setPhase("login"); }
     setMe(session.user.user_metadata?.full_name || session.user.user_metadata?.name || "Owner"); setPhase("ready");
   };
@@ -138,6 +139,7 @@ export function InsightsApp() {
   const rFrom = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); if (range === "week") d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); if (range === "month") d.setDate(1); return d; }, [range]);
 
   if (phase === "boot") return <View style={{ flex: 1, backgroundColor: C.bg }} />;
+  if (phase === "offline") return <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, alignItems: "center", justifyContent: "center", gap: 12, padding: 24 }}><T w="m">No internet connection</T><Btn kind="primary" label="Try Again" onPress={() => { setPhase("boot"); check().catch(() => setPhase("offline")); }} /></SafeAreaView>;
   if (phase === "login") return <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}><Login msg={msg} onIn={() => { setMsg(""); check(); }} /></SafeAreaView>;
   const orders: Row[] = D.orders || [];
   let body: React.ReactNode = null;

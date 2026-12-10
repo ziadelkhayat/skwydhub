@@ -55,7 +55,7 @@ export function TablesDialog({ x: x0, onFree, onOpen, onClose, area }: { x: Ctx;
       const moved = srcs.flatMap(o => o.items || []), hm = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
       const slip = ["*** TABLES MERGED ***", `${tblLbl(from)} -> ${tblLbl(k)}`, `Order ${srcs.map(o => o.ref || o.no || "").filter(Boolean).join(", ")} -> ${dst.ref || dst.no || ""}`, hm, "",
         `Serve on ${tblLbl(k)}:`, ...moved.map((i: any) => `${+i.qty || 1} x ${i.name}`)].join("\n");
-      printJob(x.S, x.device, "kitchen", pr => (moved.some((i: any) => printerHas(x.S, pr, i)) ? slip : null)).catch(() => {}); }
+      printJob(x.device, "kitchen", pr => (moved.some((i: any) => printerHas(x.S, pr, i)) ? slip : null)).catch(() => {}); }
     setMsg(tm!.mode === "move" ? `${tblLbl(from)} moved to ${tblLbl(k)}` : `${tblLbl(from)} merged into ${tblLbl(k)}`); setTm(null); setConfirm(null); };
   const mins = (t: string) => Math.max(0, Math.round((Date.now() - +new Date(t)) / 60000)), dur = (m: number) => m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min";
   const [sec, setSec] = useState("");

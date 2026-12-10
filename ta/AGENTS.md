@@ -14,30 +14,32 @@ Skwyd Hub back office and admin: React 19 · Vite 8 · TypeScript ~6 · Tailwind
 | `npm run lint:fix` | Oxlint fixes, then ESLint fixes        |
 | `npm run format`   | Prettier across the repo               |
 
-There is no test suite. **Run `npm run build` and `npm run lint` after every change.**
+There is no test suite. **Run `npm run build` and `npm run lint` after every change.** (`npm run lint` must report no errors.)
 
 ## Where Things Live
 
 ```text
+index.html               # back office entry (src/main.tsx); admin.skwydhub.com opens the Skwyd Hub admin from it
+pos.html                 # POS web app entry (src/pos/main.tsx)
 src/
-├── App.tsx              # THE route registry (static imports, no lazy loading)
-├── main.tsx             # StrictMode → BrowserRouter → ThemeProvider → HelmetProvider
-│                        #   → I18nProvider → TooltipProvider → App
-├── index.css            # All Tailwind v4 config: @theme tokens, @utility classes,
-│                        #   dark variant, third-party CSS overrides
+├── main.tsx             # old-URL redirects → HashRouter → providers → App (or skwyd/admin/AdminApp on admin.*)
+├── App.tsx              # THE route registry for the back office (pages lazy-loaded and pre-fetched after sign-in)
+├── index.css            # All Tailwind v4 config: @theme tokens, @utility classes, dark variant, POS motion
 ├── components/
-│   ├── layout/app-layout/   # Dashboard shell (sidebar, header, Outlet)
-│   │   └── sidebar/data.tsx # Sidebar nav items (separate from routes)
-│   ├── layout/layout-*/     # Shells for the six /layout-* example pages
-│   ├── shared/              # Cross-route widgets: page-meta, page-breadcrumb,
-│   │                        #   component-card, header controls, …
-│   └── ui/                  # Flat Base UI primitives (button.tsx, dialog.tsx, …); no barrel
-├── pages/{main,others,support}/<feature>/   # Route features (categories only, see below)
-├── contexts/            # ThemeProvider / useTheme only
-├── hooks/<hook-name>.ts # Custom hooks
-├── i18n/                # i18next setup, hooks, locales (routing.ts), language metadata
-├── messages/{en,ar,es,de}.json
-├── icons/               # Shared SVG components + barrel; flag-*.svg via `?react`
+│   ├── layout/app-layout/   # Shell: sidebar, group tabs, global search, user menu; nav entries in nav-data.tsx
+│   ├── shared/              # Cross-route widgets (logo, breadcrumb, xlink, scroll-to-top)
+│   ├── tremor/              # Tremor Raw components (charts, data-table, inputs, dialogs…)
+│   └── ui/                  # Thin wrappers over tremor/ that keep older prop names
+├── skwyd/
+│   ├── pages/           # One file per back-office page
+│   ├── crud/            # Generic list/record pages (configs.tsx describes each collection)
+│   ├── admin/           # Skwyd Hub admin (businesses, subscriptions, invoices)
+│   └── ui/              # Back-office widgets (Section, Record, pickers, toast, confirm…)
+├── pos/                 # POS web app: lib/ (cart maths, store, printing), ui/ (screens)
+├── lib/                 # Supabase client, auth, data cache (db.ts), access rules, helpers
+├── contexts/            # ThemeProvider / useTheme
+├── i18n/ + messages/    # i18next setup and en/ar/es/de strings (only the shell uses them so far)
+├── icons/               # Remix icons re-exported under the names the code uses
 └── utils/               # cn(), get-initials
 ```
 
@@ -45,47 +47,23 @@ Path alias: `@/*` → `src/*`.
 
 ## Routing
 
-- `src/App.tsx` is the **only** source of routes. Folder structure does not generate URLs, and `pages/main`, `pages/others`, `pages/support` are organizational categories, **not** layout boundaries. Read `App.tsx` to see which layout wraps a page.
-- Layout groups in `App.tsx`:
-  - **`AppLayout`** (pathless): nearly all pages, including charts, maps, UI elements, and support. Nested layouts under it: `/ai-chat/*`, `/ai-settings/*` (index routes redirect to `text` / `account`), and the email `inbox-layout.tsx` (`/inbox`, `/inbox-details`). `AppLayout` applies full-height handling for `/ai-chat` and `/ai-settings`.
-  - **`AuthLayout`** (`pages/others/auth/layout.tsx`): `/signin`, `/signup`, `/reset-password`, `/two-step-verification`. Demo forms only; no guards or sessions.
-  - **No layout**: error/status pages (`/error-404`, `/error-500`, `/error-503`, `/coming-soon`, `/maintenance`, `/success`), `/layout-one`…`/layout-six` (own `SidebarProvider`), and the `/*` 404 fallback.
-- No dynamic params, locale-prefixed URLs, loaders, or actions. Import `Link`/hooks from `react-router`, never `react-router-dom`.
-
-### Adding a page
-
-1. Create a kebab-case folder under the fitting `pages/` category. Entry is a default export from `index.tsx` (or `page.tsx` when wrapping reusable content with metadata). Some groups export through barrels (`pages/main/pages`, `pages/others/auth`, `pages/main/empty-state`, AI settings, email, support-tickets); follow the neighbor.
-2. Colocate page-only components, `data.ts`, `types.ts`, `schema.ts` in that folder. Do not create `src/components/<feature>/`.
-3. Add `PageMeta` (`@/components/shared/page-meta`); inner pages usually add `PageBreadcrumb` too.
-4. Register the route in `App.tsx` under the right layout.
-5. For navigation, add an entry to `components/layout/app-layout/sidebar/data.tsx` **and** its label key `sidebar.items.<key>` to all four message files. Active matching is exact-path, except a prefix match for `/ai-settings`.
+- `src/App.tsx` is the **only** source of back-office routes; folder structure does not generate URLs. Import `Link`/hooks from `react-router`.
+- The app uses a `HashRouter` (`#/orders`); `main.tsx` rewrites addresses from the previous portal (`/orders`, `#orders`) to the new ones.
+- Record pages take their id from the query string (`#/item?id=prd_x`).
+- Adding a page: create it in `src/skwyd/pages/`, register it in `App.tsx` with `L(() => import(...))`, and add its sidebar entry in `components/layout/app-layout/nav-data.tsx`.
 
 ## Components and State
 
-- Files/folders lower-kebab-case; components PascalCase. Pages default-export; primitives/utilities named-export.
-- Import primitives directly: `import { Button } from "@/components/ui/button";`.
+- Pages default-export; primitives/utilities named-export.
 - Build from Tremor Raw components (`src/components/tremor/`, `tailwind-variants`, `cx()`). Don't introduce another component library.
-- Dialogs: controlled `open`/`onOpenChange` with `@/components/ui/dialog`. There is no `Modal` or `useModal`.
-- Theme: `useTheme` from `@/contexts` (`light` | `dark` | `auto`). Sidebar: `useSidebar` from `@/components/ui/sidebar`.
-- Forms: React Hook Form + Zod resolver + colocated schema + `Field`/`FieldLabel`/`FieldError` from `@/components/ui/field`.
-- Tables: Tremor `DataTable` on TanStack Table **v8** (the version the Tremor template uses).
-- UI demo sections use `ComponentCard`.
-- Tasks: local React state + React DnD (`HTML5Backend`); shared task UI in `pages/main/task/`, list/kanban specifics in their subfolders.
-- Charts: Tremor charts (Recharts 2, react-is 19 override in package.json).
+- Data: read collections with the hooks in `src/lib/db.ts` (cached, realtime-refreshed); Supabase rows are untyped JSON, so `any` is the accepted type for them.
+- Tables: Tremor `DataTable` on TanStack Table **v8**. Charts: Tremor charts (Recharts 2, react-is 19 override in package.json).
+- Theme: `useTheme` from `@/contexts` (`light` | `dark` | `auto`).
 
 ## i18n
 
 - Never reinitialize i18next (`src/i18n/config.ts`; provider mounted once in `main.tsx`).
-- Locales `en` (fallback), `ar` (RTL), `es`, `de`. **Every new user-facing string goes into all four `src/messages/*.json` files.** ICU syntax for interpolation/plurals.
-- Use wrappers from `@/i18n`:
-
-  ```tsx
-  const t = useTranslations("feature.namespace");
-  ```
-
-  `getTranslations` outside components, `useLocale` / `useChangeLocale` for locale. There is no `useLanguage`.
-
-- Some legacy demo text is hardcoded. Don't copy that; translate new or touched UI.
+- Locales `en` (fallback), `ar` (RTL), `es`, `de`. A new translated string goes into all four `src/messages/*.json` files. Use `useTranslations("namespace")` from `@/i18n`.
 
 ## Styling
 
@@ -98,10 +76,10 @@ Path alias: `@/*` → `src/*`.
 ## Icons and Assets
 
 - Icons: Remix Icon (`@remixicon/react`), the set Tremor uses; `@/icons` re-exports the ones in use under their old names.
-- `public/` assets use root-relative URLs (`/images/...`).
+- `public/` assets are served from the site root (`/favicon.png`, `/pos-files/...`); in code use `import.meta.env.BASE_URL` + path.
 
 ## Boundaries
 
 - Ask before installing packages.
-- Don't add route-level code splitting, auth guards, new providers, or a second routing/navigation source of truth without an explicit requirement.
+- Don't add new providers or a second routing/navigation source of truth without an explicit requirement.
 - Promote code to `components/shared` or `components/ui` only when it is genuinely reused across routes.

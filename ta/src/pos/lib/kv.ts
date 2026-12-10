@@ -3,7 +3,7 @@ const DB = "skwyd-pos", ST = "kv";
 let dbp: Promise<IDBDatabase> | null = null;
 const open = () => dbp ||= new Promise((res, rej) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore(ST); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 const tx = async <T,>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> => {
-  const db = await open(); return new Promise((res, rej) => { const t = db.transaction(ST, mode), s = t.objectStore(ST), q = f(s); t.oncomplete = () => res(q ? (q as IDBRequest<T>).result : undefined); t.onerror = () => rej(t.error); }); };
+  const db = await open(); return new Promise((res, rej) => { const t = db.transaction(ST, mode), s = t.objectStore(ST), q = f(s); t.oncomplete = () => res(q ? (q as IDBRequest<T>).result : undefined); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error("Storage write aborted")); }); };
 export const kv = {
   // a value the earlier web POS kept in localStorage is read once and moved here (a register activated there stays activated)
   getItem: async (k: string) => { const v = (await tx<string>("readonly", s => s.get(k))) ?? null; if (v != null) return v as string;
