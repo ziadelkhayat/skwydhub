@@ -43,7 +43,7 @@ function Login({ onIn, msg }: { onIn: () => void; msg: string }) {
   return (
     <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 24, gap: 12 }} keyboardShouldPersistTaps="handled">
       <View style={{ alignItems: "center", gap: 10, marginBottom: 16 }}>
-        <SkwydLogo label="insights" />
+        <SkwydLogo label="manager" />
         <T color={C.mut}>For the owner and admins</T>
       </View>
       <T w="m" size={14} color={C.ink2}>Account number</T>

@@ -12,6 +12,8 @@ import { lazy, Suspense } from "react";
 // ?admin=1 opens the admin on any address (e.g. a test copy of the site), ?admin=0 goes back to the portal
 (() => { const p = new URLSearchParams(location.search).get("admin"); try { if (p === "1") localStorage.setItem("skwydAdmin", "1"); else if (p === "0") localStorage.removeItem("skwydAdmin"); } catch { /* private mode */ } })();
 const ADMIN = /^(dev\.)?admin\./.test(location.hostname) || localStorage.getItem("skwydAdmin") === "1";
+// the admin site gets its own home-screen icon (skwyd admin)
+if (ADMIN) document.getElementById("touchIcon")?.setAttribute("href", "/admin-icon-180.png");
 const AdminApp = lazy(() => import("./skwyd/admin/AdminApp"));
 import "./index.css";
 

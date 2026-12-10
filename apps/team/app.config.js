@@ -11,7 +11,7 @@ const base = {
   },
   "android": {
     "adaptiveIcon": {
-      "backgroundColor": "#E6F4FE",
+      "backgroundColor": "#185FA5",
       "foregroundImage": "./assets/android-icon-foreground.png",
       "backgroundImage": "./assets/android-icon-background.png",
       "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -48,4 +48,8 @@ const base = {
 const app = process.env.EXPO_PUBLIC_SKWYD_APP || process.env.SKWYD_APP || "team";
 // one code base, three apps: Team (employees), Driver (+ delivery orders), Insights (the owner's view)
 const VAR = { driver: { name: "SKWYD Driver", slug: "skwyd-driver", scheme: "skwyddriver", package: "com.skwydhub.driverrn" }, insights: { name: "SKWYD Insights", slug: "skwyd-insights", scheme: "skwydinsights", package: "com.skwydhub.insightsrn" } }[app];
-module.exports = { expo: { ...base, ...(VAR ? { name: VAR.name, slug: VAR.slug, scheme: VAR.scheme, android: { ...base.android, package: VAR.package } } : {}), extra: { ...(base.extra || {}), app } } };
+// each app has its own logo icons: assets/employee (Team), assets/driver, assets/manager (Insights)
+const IC = "./assets/" + ({ driver: "driver", insights: "manager" }[app] || "employee") + "/";
+const icons = { icon: IC + "icon.png", web: { ...base.web, favicon: IC + "favicon.png" } };
+const adaptive = { ...base.android.adaptiveIcon, foregroundImage: IC + "android-icon-foreground.png", backgroundImage: IC + "android-icon-background.png", monochromeImage: IC + "android-icon-monochrome.png" };
+module.exports = { expo: { ...base, ...icons, ...(VAR ? { name: VAR.name, slug: VAR.slug, scheme: VAR.scheme } : {}), android: { ...base.android, adaptiveIcon: adaptive, ...(VAR ? { package: VAR.package } : {}) }, extra: { ...(base.extra || {}), app } } };
