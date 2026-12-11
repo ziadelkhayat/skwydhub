@@ -1,3 +1,4 @@
+import { Card } from "@/components/tremor/Card";
 import { Table, TableBody, TableCell, TableFoot, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 // Employee Management → Payroll: a month's pay from clock-ins, overtime and leave, plus bonuses, deductions, social security and tax;
 // close / reopen the month, payslips, CSV, cost by store. Same formulas and settings documents as the current portal.
@@ -89,8 +90,8 @@ export default function PayrollPage() {
             : <Button disabled={!lines.length} onClick={close}>Close Month</Button>}</div>
       </div>
       {closed && <p className="mb-6 rounded-md border border-green-500 bg-green-50 p-4 text-sm text-gray-700 dark:border-green-500/30 dark:bg-green-500/10 dark:text-white/80">Closed by {doc.closedBy || "—"} on {dmy(doc.closedAt)}. The figures are frozen; Reopen Month to change them.</p>}
-      <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">{kpis.map(([l, v]) => <div key={l} className="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-[#090E1A]">
-        <span className="text-sm text-gray-500 dark:text-gray-400">{l}</span><h4 className="mt-2 text-2xl font-bold text-gray-900 dark:text-gray-50">{v}</h4></div>)}</div>
+      <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">{kpis.map(([l, v]) => <Card key={l}>
+        <span className="text-sm text-gray-500 dark:text-gray-400">{l}</span><h4 className="mt-2 text-2xl font-bold text-gray-900 dark:text-gray-50">{v}</h4></Card>)}</div>
       <div className="space-y-3">
         <h3 className="font-semibold text-gray-900 dark:text-gray-50">Employees</h3>
         <div className="relative overflow-x-auto">

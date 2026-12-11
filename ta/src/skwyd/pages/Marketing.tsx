@@ -168,7 +168,7 @@ function GiftCheck({ onClose }: { onClose: () => void }) {
     <FormDialog title="Check Balance" onClose={onClose} onSave={go} saveLbl="Check" busy={busy}>
       <F l="Gift Card Code" req full><Input autoFocus autoComplete="off" value={code} onChange={e => setCode(e.target.value)} /></F>
       {res && (res.found
-        ? <div className="col-span-full grid grid-cols-2 gap-4 rounded-md bg-gray-50 p-4 sm:grid-cols-3 dark:bg-[#090E1A]">
+        ? <div className="col-span-full grid grid-cols-2 gap-4 rounded-md bg-gray-50 p-4 sm:grid-cols-3 dark:bg-gray-900">
           <L l="Code"><span className="font-mono">{res.code}</span></L><L l="Gift Card">{res.name || "—"}</L><L l="Balance"><b>{money(+res.balance || 0)}</b></L>
           <L l="Initial Amount">{money(+res.initial || 0)}</L><L l="Sold On">{fmtDate(res.createdAt)}</L></div>
         : <p className="col-span-full text-sm text-gray-500">No gift card with this code.</p>)}

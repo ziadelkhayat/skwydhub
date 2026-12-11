@@ -38,7 +38,7 @@ const itemsOf = (a?: Row | null): Item[] => (a?.files || []).map((f: any, i: num
 const kids = (items: Item[], p: string) => items.filter(x => x.parent === p).sort((a, b) => +(a.kind !== "folder") - +(b.kind !== "folder"));
 const ICO: Record<string, React.ReactNode> = { folder: <FolderIcon className="size-5 text-amber-500" />, text: <TextIcon className="size-5 text-blue-500" />, link: <LinkIcon className="size-5 text-green-600" />, file: <FileIcon className="size-5 text-pink-500" /> };
 const COLS = ["#f59e0b", "#3b82f6", "#e11d48", "#7c3aed", "#0ea5e9", "#ec4899", "#16a34a", "#ea580c"];
-const Av = ({ n }: { n?: string }) => <span title={n} className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white ring-2 ring-white dark:ring-gray-900" style={{ background: COLS[[...String(n || "")].reduce((a, c) => a + c.charCodeAt(0), 0) % 8] }}>{String(n || "?").trim().split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase()}</span>;
+const Av = ({ n }: { n?: string }) => <span title={n} className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white ring-2 ring-white dark:ring-gray-900" style={{ background: COLS[[...String(n || "")].reduce((a, c) => a + c.charCodeAt(0), 0) % 8] }}>{String(n || "?").trim().split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase()}</span>;
 const St = ({ a }: { a: Row }) => a.archived ? <Badge variant="light" color="light">Archived</Badge> : a.status === "draft" ? <Badge variant="light" color="warning">Draft</Badge> : <Badge variant="light" color="success">Published</Badge>;
 // who it is given to: picked employees, or employees with one of the roles at one of the stores (nothing picked = everyone)
 const audience = (s: S, a: Record<string, any>) => { const rs = a.roleIds || [], bs = a.branchIds || [], es = a.employeeIds || [], byGroup = !es.length || rs.length || bs.length;
@@ -110,12 +110,12 @@ function Detail({ s, a, uName, back, edit, assign }: { s: S; a: Row; uName: (id:
         <div className="flex gap-3"><Button onClick={edit}><PencilIcon className="size-4.5" />Edit</Button><Button variant="outline" onClick={assign}><UserIcon className="size-4.5" />Edit Assignments</Button></div>
       </Card>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[260px_1fr]">
-        <aside className="h-fit rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-800 dark:bg-[#090E1A]">
+        <Card className="h-fit p-3">
           <button type="button" onClick={() => setNode("")} className={cn("mb-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm font-medium", !node ? "bg-blue-50 text-blue-600 dark:bg-blue-500/10" : "text-gray-700 hover:bg-gray-50 dark:text-gray-300")}><PieChartIcon className="size-5" />Overall Statistics</button>
           <button type="button" onClick={() => setNode("__root")} className={cn("flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm font-semibold", node === "__root" ? "bg-blue-50 text-blue-600 dark:bg-blue-500/10" : "text-gray-800 hover:bg-gray-50 dark:text-gray-50")}>{ICO.folder}{a.title}</button>
           {tree("", 1)}
-        </aside>
-        <section className="min-w-0 rounded-lg border border-gray-200 bg-white p-5 lg:p-6 dark:border-gray-800 dark:bg-[#090E1A]">
+        </Card>
+        <Card className="min-w-0">
           {node === "__root" || cur ? <><h4 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-gray-50">{ICO[cur?.kind || "folder"]}{cur ? cur.name || cur.url : a.title}</h4>
             <div className="space-y-3">{node === "__root" && a.body && <div className="rounded-md border border-gray-200 p-4 dark:border-gray-800"><Body t={a.body} /></div>}
               {(node === "__root" ? kids(items, "") : cur!.kind === "folder" ? kids(items, cur!.id) : [cur!]).map(x => <Prev key={x.id} x={x} />)}
@@ -130,7 +130,7 @@ function Detail({ s, a, uName, back, edit, assign }: { s: S; a: Row; uName: (id:
                 <TableCell className={TD}><span className="flex items-center gap-2"><Av n={u.name} />{u.name}</span></TableCell><TableCell className={TD}>{roleIds(u).map((id: string) => s.roles.find(x => x.id === id)?.name).filter(Boolean).join(", ") || "—"}</TableCell>
                 <TableCell className={TD}>{r ? dmy(r.lastViewedAt || r.readAt) : <span className="text-gray-400">Not yet</span>}</TableCell><TableCell className={TD + " text-end"}>{r ? (+r.views || 1) : 0}</TableCell></TableRow>; })}
                 {!aud.length && <TableRow><TableCell colSpan={4} className={TD}>No assigned employees yet.</TableCell></TableRow>}</TableBody></Table></div></>}
-        </section>
+        </Card>
       </div>
     </>
   );

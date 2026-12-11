@@ -1,3 +1,4 @@
+import { Card } from "@/components/tremor/Card";
 import { FilterSelect, inSel } from "@/components/tremor/data-table/FilterSelect";
 import { ChoiceButton } from "../ui/Choice";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
@@ -92,9 +93,9 @@ export default function SchedulePage() {
           <span key={x.id} draggable onDragStart={e => { e.stopPropagation(); e.dataTransfer.setData("text/shift", x.id); e.dataTransfer.effectAllowed = "copyMove"; }} onClick={e => { e.stopPropagation(); setForm({ id: x.id, day: d10s(x.day) }); }}
             title={(x.published ? "Published" : "Draft · not published yet") + (c ? " · overlaps another shift" : "") + (x.note ? " · " + x.note : "")}
             className={cn("mb-1 block cursor-grab rounded-lg border-s-3 px-2 py-1 text-xs select-none", x.published ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300" : "border-dashed border-gray-400 bg-gray-100 text-gray-700 dark:bg-white/5 dark:text-gray-300", c && "ring-2 ring-red-500")}>
-            <b className="font-semibold">{t5(x.startTime)} – {t5(x.endTime)}</b><span className="block text-[11px] opacity-75">{x.jobTitle || ""}{x.breakMin ? ` · ${+x.breakMin}m break` : ""}{x.published ? "" : " · Draft"}</span></span>); })}
-        {!w && empId && d < t0 && list.some(x => x.published) && <span className="block text-[11px] text-red-500" title="Published shift with no clock-in">✗ No clock-in</span>}
-        {w ? <span className={cn("block text-[11px]", wflag[k] ? "text-red-500" : "text-green-600")} title="Clocked in on the cashier app">✓ {w.toFixed(1)}h worked{wflag[k] ? " · " + wflag[k] : ""}</span> : null}
+            <b className="font-semibold">{t5(x.startTime)} – {t5(x.endTime)}</b><span className="block text-xs opacity-75">{x.jobTitle || ""}{x.breakMin ? ` · ${+x.breakMin}m break` : ""}{x.published ? "" : " · Draft"}</span></span>); })}
+        {!w && empId && d < t0 && list.some(x => x.published) && <span className="block text-xs text-red-500" title="Published shift with no clock-in">✗ No clock-in</span>}
+        {w ? <span className={cn("block text-xs", wflag[k] ? "text-red-500" : "text-green-600")} title="Clocked in on the cashier app">✓ {w.toFixed(1)}h worked{wflag[k] ? " · " + wflag[k] : ""}</span> : null}
       </TableCell>);
   };
   const row = (u: Row | null) => { const mine = week.filter(x => u ? x.employeeId === u.id : !x.employeeId), hrs = mine.reduce((a, x) => a + shHrs(x), 0), cost = mine.reduce((a, x) => a + shCost(x, s.users), 0);
@@ -125,8 +126,8 @@ export default function SchedulePage() {
           <Button disabled={!drafts.length} onClick={publish}>Publish{drafts.length ? ` (${drafts.length})` : ""}</Button></div>
       </div>
       <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">{cards.map(([l, v, d]) => (
-        <div key={l} className="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-[#090E1A]"><span className="text-sm text-gray-500 dark:text-gray-400">{l}</span>
-          <h4 className="mt-2 text-2xl font-bold text-gray-900 dark:text-gray-50">{v}</h4><span className="text-xs text-gray-400">{d}</span></div>))}</div>
+        <Card key={l}><span className="text-sm text-gray-500 dark:text-gray-400">{l}</span>
+          <h4 className="mt-2 text-2xl font-bold text-gray-900 dark:text-gray-50">{v}</h4><span className="text-xs text-gray-400">{d}</span></Card>))}</div>
       <div className="space-y-3">
         <div className="max-w-full overflow-x-auto custom-scrollbar">
           <Table className="w-full" style={{ minWidth: nDays > 7 ? 208 + nDays * 120 : nDays === 1 ? 0 : 1000 }}>

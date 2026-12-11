@@ -64,9 +64,9 @@ function ModWin({ o, links, done }: { o: PickIn; links: (Link & { opts: Opt[] })
               {mx > 1 && <span className="ms-auto text-xs text-gray-500">{cnt(gi)} / {mx}</span>}</div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{l.opts.map(x => { const n = sel[gi][x.id] || 0, on = n > 0, dis = !on && (x.oos || (full && mx !== 1));
               return <div key={x.id} role="button" tabIndex={dis ? -1 : 0} aria-pressed={on} aria-disabled={dis} onClick={() => !dis && tap(gi, x)} onKeyDown={e => { if ((e.key === "Enter" || e.key === " ") && !dis) { e.preventDefault(); tap(gi, x); } }}
-                className={cn("relative flex min-h-24 cursor-pointer flex-col items-center justify-center rounded-xl border bg-white p-3 text-center transition select-none dark:bg-gray-900",
+                className={cn("relative flex min-h-24 cursor-pointer flex-col items-center justify-center rounded-md border bg-white p-3 text-center transition select-none dark:bg-gray-900",
                   on ? "border-blue-500 bg-blue-50/60 ring-1 ring-blue-500 dark:bg-blue-500/10" : "border-gray-200 hover:border-blue-300 dark:border-gray-800", dis && "cursor-not-allowed opacity-45")}>
-                {on && <span className="absolute end-2 top-2 flex size-5 items-center justify-center rounded-full bg-blue-500 text-[11px] font-semibold text-white">{l.multi && mx !== 1 ? n : "✓"}</span>}
+                {on && <span className="absolute end-2 top-2 flex size-5 items-center justify-center rounded-full bg-blue-500 text-xs font-semibold text-white">{l.multi && mx !== 1 ? n : "✓"}</span>}
                 <b className="line-clamp-2 text-sm font-medium text-gray-900 dark:text-gray-50">{x.name}</b>
                 <span className="mt-0.5 text-xs text-gray-500">{x.oos ? <span className="text-amber-600">Out of stock</span> : +x.price ? "+" + o.money(+x.price) : "Free"}</span>
                 {l.multi && mx !== 1 && on && <span className="mt-2 flex items-center gap-2" onClick={e => e.stopPropagation()}>

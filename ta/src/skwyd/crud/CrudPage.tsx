@@ -1,3 +1,4 @@
+import { Card } from "@/components/tremor/Card";
 import { refClean, REF_MAX } from "@/lib/ref";
 import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
 import { ChoiceButton } from "../ui/Choice";
@@ -233,14 +234,14 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
       <Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></>)}
     {inline.tabs}
     {inline.pane ? <div className="space-y-6">{inline.pane}</div> : null}
-    <form hidden={!!inline.pane} className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 dark:border-gray-800 dark:bg-gray-950" onSubmit={e => { e.preventDefault(); save(); }} noValidate>
+    <Card asChild><form hidden={!!inline.pane} onSubmit={e => { e.preventDefault(); save(); }} noValidate>
       <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
         {cfg.fields.filter(vis).map((f, i) => f.t === "head"
           ? <h4 key={"h" + i} className="col-span-full mt-2 text-base font-medium text-gray-900 dark:text-gray-50">{f.l}</h4>
           : <FieldBox key={f.k} f={f} v={d[f.k]} set={v => set(f.k, v)} s={s} locked={!!(row && f.lockEdit)} />)}
         {err && <p className="col-span-full text-sm text-red-500">{err}</p>}</div>
       {inline.after}
-    </form></>;
+    </form></Card></>;
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       {/* a fixed size: the window doesn't grow or shrink as fields show and hide; Save stays at the bottom */}

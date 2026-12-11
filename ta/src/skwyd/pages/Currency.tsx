@@ -1,3 +1,4 @@
+import { Card } from "@/components/tremor/Card";
 import { Label } from "@/components/tremor/Label";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Manage → Currency: main currency (locked after setup), symbol, decimals; optional secondary currency with its rate; quick tender amounts and
@@ -62,14 +63,13 @@ export default function CurrencyPage() {
     try { await put("settings", "company", { currency2: "", currencySymbol2: "", rate2: null, decimals2: 0, quickTender2: "" }); setOn2(false); setD((o: any) => ({ ...o, currency2: "", currencySymbol2: "", rate2: "", decimals2: 0 })); setQt(q => ({ ...q, 2: [] })); toast("Secondary currency deactivated"); }
     catch { toast("Couldn't save. Only the owner or an admin can change this.", "error"); }
   }
-  const box = "rounded-lg border border-gray-200 bg-white p-5 lg:p-6 dark:border-gray-800 dark:bg-[#090E1A]";
   return (
     <>
       <PageBreadcrumb pageTitle="Currency" />
       {!admin && <p className="mb-6 rounded-md border border-amber-500 bg-amber-50 p-4 text-sm text-gray-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-white/80">Only the owner or an admin can change the currency.</p>}
       {err && <p className="mb-6 rounded-md border border-red-500 bg-red-50 p-4 text-sm text-gray-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-white/80">{err}</p>}
       <div className="space-y-6">
-        <div className={box}>
+        <Card>
           <div className="mb-5 flex items-center justify-between gap-4"><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">Main Currency</h3>
             {admin && <Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button>}</div>
           <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-3">
@@ -81,8 +81,8 @@ export default function CurrencyPage() {
           <p className="mt-3 text-xs text-gray-500">Menu prices, totals and reports are in the main currency.</p>
           <div className="mt-6 grid grid-cols-1 items-start gap-4 xl:grid-cols-2"><QuickTender code={d.currency} list={qt[1]} set={l => setQt(q => ({ ...q, 1: l }))} admin={admin} />
             <Rounding k={1} code={d.currency} dec={dec(1)} saved={co.roundRules1 || []} admin={admin} /></div>
-        </div>
-        <div className={box}>
+        </Card>
+        <div className="__B__">
           <div className="mb-5 flex items-center justify-between gap-4"><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">Secondary Currency</h3>
             {admin && (on2 ? <div className="flex gap-3"><Button variant="outline" onClick={off2}>Deactivate</Button><Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></div> : <Button onClick={() => setOn2(true)}>Activate</Button>)}</div>
           {!on2 ? <p className="text-sm text-gray-500 dark:text-gray-400">The secondary currency is off: the POS and web ordering show prices and totals in the main currency only. Activate it to add one.</p> : <>

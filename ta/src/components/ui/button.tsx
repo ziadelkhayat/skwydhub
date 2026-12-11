@@ -6,7 +6,7 @@ import { withRender } from "./render";
 
 const VARIANT = { default: "primary", outline: "secondary", secondary: "secondary", light: "light", ghost: "ghost", destructive: "destructive", link: "ghost" } as const;
 const SIZE = {
-  default: "h-9 gap-2",
+  default: "gap-2",
   xs: "h-7 gap-1.5 px-2 py-1 text-xs",
   sm: "h-8 gap-1.5 px-2.5 py-1.5",
   lg: "h-10 gap-2 px-4",
