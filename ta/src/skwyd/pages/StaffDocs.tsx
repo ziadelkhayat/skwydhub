@@ -104,7 +104,7 @@ export function DocForm({ d, s, types, emp, onClose }: { d: Row | null; s: S; ty
           <F l="Expires"><DateInput value={v.exp} onChange={x => set("exp", x)} /></F>
           <F l="File" full help="PDF or photo, up to 10 MB.">
             <div onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) setFile(f); }} onClick={() => inp.current?.click()}
-              className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-dashed border-gray-300 px-4 py-4 text-sm text-gray-600 hover:border-blue-500 dark:border-gray-700 dark:text-gray-400">
+              className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-dashed border-gray-300 px-4 py-4 text-sm text-gray-600 hover:border-blue-500 dark:border-gray-700 dark:text-gray-400">
               <span className="truncate">{file ? file.name : d?.fileName ? "Current file: " + d.fileName : "Drop a file here or browse"}</span><Button type="button" size="sm" variant="outline">{file || d?.fileName ? "Replace" : "Browse"}</Button></div>
             <input ref={inp} type="file" hidden accept="image/*,application/pdf" onChange={e => setFile(e.target.files?.[0] || null)} /></F>
           <F l="Note" full><Input value={v.note} onChange={e => set("note", e.target.value)} /></F>

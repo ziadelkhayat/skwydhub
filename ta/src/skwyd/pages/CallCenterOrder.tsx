@@ -291,45 +291,45 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
             <div className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">{/* the order type, with the order's status under it */}
             <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5">
               {/* the order type: Pickup or Delivery */}
-              {prevO ? <><span className="text-[19px] font-semibold text-gray-900 dark:text-gray-50">{prevO.type === "delivery" ? "Delivery" : prevO.type === "dinein" ? "In Store" : "Pickup"}</span></>
-                : typeLocked ? <span className="text-[19px] font-semibold text-gray-900 dark:text-gray-50">{type === "delivery" ? "Delivery" : "Pickup"}</span>
+              {prevO ? <><span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{prevO.type === "delivery" ? "Delivery" : prevO.type === "dinein" ? "In Store" : "Pickup"}</span></>
+                : typeLocked ? <span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{type === "delivery" ? "Delivery" : "Pickup"}</span>
                 : <Popover open={typeOpen} onOpenChange={setTypeOpen}>
                   <PopoverTrigger asChild><button type="button" className="-my-2 flex h-11 items-center gap-1.5 rounded-lg px-2 text-[19px] font-semibold text-gray-900 hover:bg-gray-100 dark:text-gray-50 dark:hover:bg-gray-800">{type === "delivery" ? "Delivery" : "Pickup"}<PIcon name="down" className="size-5 text-gray-500" /></button></PopoverTrigger>
                   <PopoverContent align="start" sideOffset={6} className="w-56 space-y-1 p-2">{([["pickup", "Pickup", "bag"], ["delivery", "Delivery", "scooter"]] as const).map(([k, t, ic]) => <button key={k} type="button" onClick={() => { setTypeOpen(false); setType(k); if (k === "delivery") setDlg("cust"); }}
                     className={cn("flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left text-[17px] font-medium", k === type ? "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400" : "text-gray-900 hover:bg-gray-100 dark:text-gray-50 dark:hover:bg-gray-800")}>
                     <PIcon name={ic} className="size-5" />{t}</button>)}</PopoverContent></Popover>}
             </div>
-              {prevO ? <span className="flex items-center gap-2 ps-[3px] text-[13px] font-medium leading-4 text-gray-600 dark:text-gray-400"><span className="size-2 shrink-0 rounded-full bg-gray-400 ring-[3px] ring-gray-400/25" />Past order</span> : null}{/* a past order shown in the cart: said under the order type, like a status */}
-              {o && !prevO ? <span className="flex items-center gap-2 ps-[3px] text-[13px] font-medium leading-4 text-gray-600 dark:text-gray-400"><span className={cn("size-2 shrink-0 rounded-full ring-[3px]", stCol(extraSt(o) || dlvSt(o)?.[0] || stLabel))} />{extraSt(o) || dlvSt(o)?.[0] || stLabel}</span> : null}
+              {prevO ? <span className="flex items-center gap-2 ps-[3px] text-sm font-medium leading-4 text-gray-600 dark:text-gray-400"><span className="size-2 shrink-0 rounded-full bg-gray-400 ring-[3px] ring-gray-400/25" />Past order</span> : null}{/* a past order shown in the cart: said under the order type, like a status */}
+              {o && !prevO ? <span className="flex items-center gap-2 ps-[3px] text-sm font-medium leading-4 text-gray-600 dark:text-gray-400"><span className={cn("size-2 shrink-0 rounded-full ring-[3px]", stCol(extraSt(o) || dlvSt(o)?.[0] || stLabel))} />{extraSt(o) || dlvSt(o)?.[0] || stLabel}</span> : null}
             </div>
             {/* as on the POS: the sales channel with the order source, then the reference (number) with the check; a past order shown in the cart shows its own */}
             {/* the brand with the store under it (the order's own, or what Customer Details saved) */}
             {(() => { const bId = prevO ? prevO.brand_id ?? prevO.brandId : o ? o.brandId : brand, sId = prevO ? prevO.branch_id ?? prevO.branchId : o ? o.branchId : branch;
               const bn = (s.brands.find(b => b.id === bId) as any)?.name || "", sn = (s.branches.find(b => b.id === sId) as any)?.name || "";
-              return <div className="min-w-0 max-w-[30%] text-right"><p className="truncate font-semibold text-gray-900 dark:text-gray-50">{bn || "-"}</p><p className="truncate text-[13px] text-gray-500">{sn || "-"}</p></div>; })()}
-            {(() => { const so = prevO || o || { channel: "callcenter", source: custShown.source }; return <div className="text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{chName(so)}</p><p className="text-[13px] text-gray-500">{srcName(so) || "-"}</p></div>; })()}
+              return <div className="min-w-0 max-w-[30%] text-right"><p className="truncate font-semibold text-gray-900 dark:text-gray-50">{bn || "-"}</p><p className="truncate text-sm text-gray-500">{sn || "-"}</p></div>; })()}
+            {(() => { const so = prevO || o || { channel: "callcenter", source: custShown.source }; return <div className="text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{chName(so)}</p><p className="text-sm text-gray-500">{srcName(so) || "-"}</p></div>; })()}
             {prevO ? <div className="text-right"><p className="whitespace-nowrap font-semibold text-gray-900 dark:text-gray-50">{prevO.ref || "—"} <span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({prevO.status === "declined" || !prevO.no ? "-" : prevO.no})</span></p>
-              <p className="text-[13px] text-gray-500">Check {prevO.invoice_no ? String(prevO.invoice_no).padStart(6, "0") : "-"}</p></div>
+              <p className="text-sm text-gray-500">Check {prevO.invoice_no ? String(prevO.invoice_no).padStart(6, "0") : "-"}</p></div>
               : o ? <div className="text-right"><p className="whitespace-nowrap font-semibold text-gray-900 dark:text-gray-50">{o.ref || "—"} <span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({o.status === "declined" || !o.no ? "-" : o.no})</span></p>
-              <p className="text-[13px] text-gray-500">Check {o.invoiceNo ? String(o.invoiceNo).padStart(6, "0") : "-"}</p></div>
-              : <div aria-hidden="true" className="invisible text-right"><p className="font-semibold">000000 (0)</p><p className="text-[13px]">Check 000000</p></div>}
+              <p className="text-sm text-gray-500">Check {o.invoiceNo ? String(o.invoiceNo).padStart(6, "0") : "-"}</p></div>
+              : <div aria-hidden="true" className="invisible text-right"><p className="font-semibold">000000 (0)</p><p className="text-sm">Check 000000</p></div>}
           </div>
           {/* the customer: their name and phone; a tap opens their details (phone, name, source, brand and store, address, history) */}
           <div className="flex h-[76px] shrink-0 items-center border-b border-gray-200 px-4 dark:border-gray-800">
             <button type="button" onClick={() => setDlg("cust")} className="flex h-14 w-full items-center gap-3 rounded-lg bg-blue-50 px-4 text-left hover:bg-blue-100 dark:bg-blue-500/10">
               <PIcon name="user" className="size-6 shrink-0 text-gray-600 dark:text-gray-400" />
-              {custShown.name || custShown.phone ? <span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-semibold text-blue-700 dark:text-blue-400">{custShown.name || custShown.phone}</span>{custShown.name && custShown.phone ? <span className="block truncate text-[13px] text-gray-500">{custShown.phone}</span> : null}</span>
-                : <span className="text-[17px] text-gray-600 dark:text-gray-400">Add customer</span>}
+              {custShown.name || custShown.phone ? <span className="min-w-0 flex-1"><span className="block truncate text-base font-semibold text-blue-700 dark:text-blue-400">{custShown.name || custShown.phone}</span>{custShown.name && custShown.phone ? <span className="block truncate text-sm text-gray-500">{custShown.phone}</span> : null}</span>
+                : <span className="text-base text-gray-600 dark:text-gray-400">Add customer</span>}
             </button>
           </div>
           {/* the cart: tap an item for its options, note and discount; − and + change the quantity */}
           <div data-cart className="min-h-0 flex-1 overflow-y-auto">{prevO ? <>
             {(prevO.items || []).map((i: any, ix: number) => <div key={ix} className="flex min-h-[64px] items-center gap-3 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900">
-              <span className="w-8 shrink-0 text-[16px] font-semibold text-blue-700 dark:text-blue-400">{+i.qty || 1}×</span>
-              <span className="min-w-0 flex-1"><span className="line-clamp-2 text-[16px] font-medium text-gray-900 dark:text-gray-50">{i.name}</span>
-                {(i.options || []).length ? <span className="block truncate text-[13px] text-gray-500">{(i.options as any[]).map((x: any) => x.name).join(", ")}</span> : i.mods ? <span className="block truncate text-[13px] text-gray-500">{i.mods}</span> : null}
-                {i.note ? <span className="block truncate text-[13px] italic text-gray-500">{i.note}</span> : null}</span>
-              <span className="w-20 shrink-0 text-right text-[16px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(lineNet(i))}</span>
+              <span className="w-8 shrink-0 text-base font-semibold text-blue-700 dark:text-blue-400">{+i.qty || 1}×</span>
+              <span className="min-w-0 flex-1"><span className="line-clamp-2 text-base font-medium text-gray-900 dark:text-gray-50">{i.name}</span>
+                {(i.options || []).length ? <span className="block truncate text-sm text-gray-500">{(i.options as any[]).map((x: any) => x.name).join(", ")}</span> : i.mods ? <span className="block truncate text-sm text-gray-500">{i.mods}</span> : null}
+                {i.note ? <span className="block truncate text-sm italic text-gray-500">{i.note}</span> : null}</span>
+              <span className="w-20 shrink-0 text-right text-base font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(lineNet(i))}</span>
             </div>)}</> : !cart.length ? null : cart.map((i, ix) => (
             <SwipeRow key={ix} enabled={!ro} onDelete={() => setCart(c => c.filter((_, j) => j !== ix))} onPlus={() => setCart(c => c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty + 1 }) : x))} onTap={() => {}} menu={lineBar === ix} onMenu={v => setLineBar(v ? ix : null)}
               actions={ro ? undefined : [
@@ -340,26 +340,26 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               className={cn("flex min-h-[64px] flex-wrap items-center gap-x-3 gap-y-1.5 bg-white dark:bg-gray-950 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900",
                 /* the selected item (its Discount, Note or Edit open): solid violet with white text, as on the POS */ (lineOn === ix || line === ix || (dlg === "disc" && discSel.includes(ix))) && "!bg-blue-600 dark:!bg-blue-600 [&_span]:!text-white")}>
               <button type="button" disabled={ro} onClick={() => { if (dlg === "disc") setDlg(""); setLineBar(b => (b === ix ? null : ix)); }} className={cn("-my-2.5 -ms-4 flex min-w-0 flex-1 flex-col justify-center self-stretch py-2.5 ps-4 text-start hover:bg-gray-50 dark:hover:bg-white/5", (lineOn === ix || line === ix || (dlg === "disc" && discSel.includes(ix))) && "hover:!bg-transparent")}>
-                <span className="line-clamp-2 text-[16px] font-medium text-gray-900 dark:text-gray-50">{i.name}</span>
-                {(i.options || []).length ? <span className="block truncate text-[13px] text-gray-500">{(i.options as any[]).map((x: any) => x.name).join(", ")}</span> : i.mods && !i.note ? <span className="block truncate text-[13px] text-gray-500">{i.mods}</span> : null}
-                                {i.note ? <span className="block truncate text-[13px] italic text-gray-500">{i.note}</span> : null}
+                <span className="line-clamp-2 text-base font-medium text-gray-900 dark:text-gray-50">{i.name}</span>
+                {(i.options || []).length ? <span className="block truncate text-sm text-gray-500">{(i.options as any[]).map((x: any) => x.name).join(", ")}</span> : i.mods && !i.note ? <span className="block truncate text-sm text-gray-500">{i.mods}</span> : null}
+                                {i.note ? <span className="block truncate text-sm italic text-gray-500">{i.note}</span> : null}
               </button>
               {!ro ? <div className="flex shrink-0 items-center gap-2">{/* spaced like every − n + */}
                 <button type="button" aria-label={+i.qty <= 1 ? "Remove " + i.name : "Less"} onClick={() => setCart(c => +i.qty <= 1 ? c.filter((_, j) => j !== ix) : c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty - 1 }) : x))}
                   className={cn(STEP_BTN, "size-12", +i.qty <= 1 && "!bg-red-50 !text-red-600 !ring-red-200/70 dark:!bg-red-500/10 dark:!ring-red-500/30")}>{+i.qty <= 1 ? <PIcon name="trash" className="size-6" /> : "−"}</button>
-                <span className="min-w-10 text-center text-[22px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{i.qty}</span>
+                <span className="min-w-10 text-center text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{i.qty}</span>
                 <button type="button" aria-label="More" onClick={() => setCart(c => c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty + 1 }) : x))} className={cn(STEP_BTN, "size-12")}>+</button>
-              </div> : <span className="text-[15px] font-semibold text-gray-500">{i.qty}</span>}
-              <span className="w-20 shrink-0 text-right text-[16px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money((+i.discs?.length || +i.disc > 0) ? (+i.price || 0) * (+i.qty || 1) : lineNet(i))}</span>
+              </div> : <span className="text-sm font-semibold text-gray-500">{i.qty}</span>}
+              <span className="w-20 shrink-0 text-right text-base font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money((+i.discs?.length || +i.disc > 0) ? (+i.price || 0) * (+i.qty || 1) : lineNet(i))}</span>
               {/* as on the POS: the item's discounts across the row (name left, amount right), then the item's total */}
               {(() => { const f = (+i.price || 0) * (+i.qty || 1);
                 const rows: [string, number][] = (i.discs || []).length ? i.discs.map((d: any) => [d.name + (d.pct || d.rate ? ` (${d.pct || d.rate}%)` : ""), d.pct ? f * d.pct / 100 : +(d.amt || 0)]) : +i.disc > 0 ? [["Discount" + (i.discPct ? ` (${+i.discPct}%)` : ""), +i.disc]] : [];
                 if (!rows.length) return null;
-                return <div className="basis-full space-y-0.5 ps-1">{rows.map(([n, a], k) => <div key={k} className="flex justify-between gap-2 text-[13px] text-emerald-600"><span className="truncate">{n}</span><span className="shrink-0 tabular-nums">−{money(a)}</span></div>)}
-                  <div className="flex justify-between gap-2 text-[15px] font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span className="tabular-nums">{money(lineNet(i))}</span></div></div>; })()}
+                return <div className="basis-full space-y-0.5 ps-1">{rows.map(([n, a], k) => <div key={k} className="flex justify-between gap-2 text-sm text-emerald-600"><span className="truncate">{n}</span><span className="shrink-0 tabular-nums">−{money(a)}</span></div>)}
+                  <div className="flex justify-between gap-2 text-sm font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span className="tabular-nums">{money(lineNet(i))}</span></div></div>; })()}
             </SwipeRow>))}</div>
-          <div data-roll className="space-y-1 border-t border-gray-200 px-4 pt-3 pb-4 text-[15px] dark:border-gray-800">
-            {prevO ? <div className="flex justify-between text-[17px] font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span className="tabular-nums">{money(+prevO.total || 0)}</span></div> : <div className="flex justify-between text-gray-500"><span>Subtotal</span><span>{money(calc.gross)}</span></div>}
+          <div data-roll className="space-y-1 border-t border-gray-200 px-4 pt-3 pb-4 text-sm dark:border-gray-800">
+            {prevO ? <div className="flex justify-between text-base font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span className="tabular-nums">{money(+prevO.total || 0)}</span></div> : <div className="flex justify-between text-gray-500"><span>Subtotal</span><span>{money(calc.gross)}</span></div>}
             {/* several order discounts: each on its own line with its amount */}
             {!prevO && calc.disc > 0 && discPicks.length > 1 && (() => { const l = ((((s.settings.find(x => x.id === "discounts") || {}) as any).list || []) as any[]); let left = calc.disc;
               return discPicks.map(z => { const d = l.find(y => y.id === z.id); if (!d) return null; const v = d.open ? +(z.val || 0) : +d.amount || 0; let a = d.type === "fixed" ? Math.min(v, calc.gross) : calc.gross * Math.min(100, v) / 100; if (d.type !== "fixed" && d.maxDiscount != null) a = Math.min(a, +d.maxDiscount);
@@ -555,8 +555,8 @@ function MenuTile({ img, name, sub, disabled, onClick }: { img?: string; name: s
     className="flex h-full min-h-0 snap-start flex-col overflow-hidden rounded-lg bg-white text-center shadow-xs hover:bg-blue-50 disabled:opacity-50 dark:bg-gray-950 dark:ring-1 dark:ring-inset dark:ring-gray-800 dark:hover:bg-blue-500/10">
     <span className="flex min-h-0 w-full flex-1 items-center justify-center bg-amber-50/60 dark:bg-gray-800/60">{img ? <img src={img} alt="" className="size-full object-cover" /> : <PIcon name="bowl" className="size-7 text-gray-400" />}</span>
     <span className={cn("flex shrink-0 flex-col justify-between px-2 pb-2 pt-1.5", sub ? "h-[88px]" : "h-[68px]")}>
-      <span className="line-clamp-3 text-[15px] font-medium leading-[18px] text-gray-900 dark:text-gray-50">{name}</span>
-      {sub ? <span className={cn("truncate text-[15px] font-semibold", sub === "Out" ? "text-red-600" : "text-blue-600 dark:text-blue-500")}>{sub === "Out" ? "Out of stock" : sub}</span> : null}</span>
+      <span className="line-clamp-3 text-sm font-medium leading-[18px] text-gray-900 dark:text-gray-50">{name}</span>
+      {sub ? <span className={cn("truncate text-sm font-semibold", sub === "Out" ? "text-red-600" : "text-blue-600 dark:text-blue-500")}>{sub === "Out" ? "Out of stock" : sub}</span> : null}</span>
   </button>;
 }
 export function CallCenterOrderPage() {

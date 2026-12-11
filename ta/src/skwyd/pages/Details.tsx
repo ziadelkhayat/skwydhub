@@ -145,7 +145,7 @@ export function InvItemPage() {
       head: btns => <Head back="Products" backTo="/inv-items" title={it.name}>{btns}</Head>,
       after: <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">{([["Cost", it.cost ? `${cost5(it.cost)} / ${it.storageUnit || "unit"}` : "—"], ...((it.ingredients || []).length ? [["Total cost of production", `${cost5(ingCost)} / ${it.storageUnit || "unit"}`]] : []),
         ["Stock (all places)", stock === null ? "…" : `${n2(Object.values(stock).reduce((a, b) => a + b, 0))} ${it.storageUnit || ""}`], ["Used in", usedIn.length + (usedIn.length === 1 ? " item" : " items")]] as [string, string][]).slice(0, 3).map(([a, b]) =>
-        <div key={a} className="rounded-xl bg-blue-50 px-4 py-3 dark:bg-blue-500/10"><p className="text-xs text-gray-500">{a}</p><p className="text-lg font-semibold text-gray-900 dark:text-gray-50">{b}</p></div>)}</div>,
+        <div key={a} className="rounded-md bg-blue-50 px-4 py-3 dark:bg-blue-500/10"><p className="text-xs text-gray-500">{a}</p><p className="text-lg font-semibold text-gray-900 dark:text-gray-50">{b}</p></div>)}</div>,
     }} />
     <div className="mt-6 space-y-6">
     <Tags s={s} type="inventory" id={it.id} />

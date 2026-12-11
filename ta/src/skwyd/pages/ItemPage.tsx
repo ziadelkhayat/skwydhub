@@ -51,7 +51,7 @@ export default function ItemPage() {
     <EditDialog key={p.id} cfg={CRUD.products} s={s} row={p as Row} onClose={() => nav("/products")} inline={{
       head: btns => <Head back="Items" backTo="/products" title={p.name}>{p.deleted && <Badge variant="light" color="error">Deleted</Badge>}{btns}</Head>,
       after: <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">{([[p.costingMethod === "fixed" ? "Fixed cost" : "Ingredients cost", money(cost)], ["Price", p.pricingMethod === "open" ? "Open price" : money(price)], ["Cost %", price ? (cost / price * 100).toFixed(1) + "%" : "—"]] as [string, string][]).map(([a, b]) =>
-        <div key={a} className="rounded-xl bg-blue-50 px-4 py-3 dark:bg-blue-500/10"><p className="text-xs text-gray-500">{a}</p><p className="text-lg font-semibold text-gray-900 dark:text-gray-50">{b}</p></div>)}</div>,
+        <div key={a} className="rounded-md bg-blue-50 px-4 py-3 dark:bg-blue-500/10"><p className="text-xs text-gray-500">{a}</p><p className="text-lg font-semibold text-gray-900 dark:text-gray-50">{b}</p></div>)}</div>,
     }} />
     <div className="mt-6 space-y-6">
     <Tags s={s} type="product" id={p.id} />
