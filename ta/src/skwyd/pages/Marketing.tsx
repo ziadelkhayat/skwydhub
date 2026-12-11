@@ -32,7 +32,7 @@ const today = () => new Date().toLocaleDateString("en-CA");
 function FormDialog({ title, onClose, onSave, onDelete, saveLbl = "Save", busy, err, children }: { title: string; onClose: () => void; onSave: () => void; onDelete?: () => void; saveLbl?: string; busy?: boolean; err?: string; children: React.ReactNode }) {
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="h-[min(88dvh,820px)] content-start w-full overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="w-full overflow-y-auto sm:max-w-2xl">
         <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
         <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); onSave(); }}>
           {children}

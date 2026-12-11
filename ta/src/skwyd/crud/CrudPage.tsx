@@ -245,7 +245,7 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       {/* a fixed size: the window doesn't grow or shrink as fields show and hide; Save stays at the bottom */}
-      <DialogContent className="flex h-[min(88dvh,820px)] content-start w-full flex-col p-0 sm:max-w-2xl">
+      <DialogContent className="flex max-h-[min(88dvh,820px)] w-full flex-col p-0 sm:max-w-2xl">
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="flex min-h-full flex-col p-6 sm:p-8">
             <DialogHeader className="gap-1 sm:gap-2">
@@ -393,7 +393,7 @@ function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) =
   if (f.t === "phone") { const CCS = ["+961", "+971", "+966", "+974", "+965", "+973", "+968", "+962", "+20", "+90", "+33", "+44", "+1"]; const str = String(v || ""); const cc = CCS.find(x => str.startsWith(x)) || "+961"; const num = str.startsWith(cc) ? str.slice(cc.length) : str;
     const mk = (c: string, n: string) => { const d = n.replace(/\D/g, "").replace(/^0+/, ""); return d ? c + d : ""; };
     return (<Field className={cn(full && "col-span-full")}>{label}
-      <div className="flex gap-3"><FlagPick iso={isoOfDial(cc)} className="w-32 shrink-0"><SelectNative aria-label="Country code" value={cc} onChange={e => set(mk(e.target.value, num))} className="w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 shadow-xs focus:border-blue-300 focus:ring-3 focus:ring-blue-500/10 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-gray-50">{CCS.map(c => <option key={c}>{c}</option>)}</SelectNative></FlagPick>
+      <div className="flex gap-3"><FlagPick iso={isoOfDial(cc)} className="w-32 shrink-0"><SelectNative aria-label="Country code" value={cc} onChange={e => set(mk(e.target.value, num))} className="w-full">{CCS.map(c => <option key={c}>{c}</option>)}</SelectNative></FlagPick>
         <Input className="flex-1" type="tel" inputMode="tel" placeholder={f.ph || "70 123 456"} value={num} onChange={e => set(mk(cc, e.target.value))} /></div>{note}</Field>); }
   if (f.t === "pin") return (<Field className={cn(full && "col-span-full")}>{label}
     <div className="flex gap-3"><Input className="flex-1" inputMode="numeric" maxLength={5} placeholder={f.ph || "5 digits"} value={v || ""} onChange={e => set(e.target.value.replace(/\D/g, "").slice(0, 5))} />

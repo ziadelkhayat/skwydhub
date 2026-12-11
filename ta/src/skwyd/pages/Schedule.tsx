@@ -92,16 +92,16 @@ export default function SchedulePage() {
         {list.map(x => { const c = clash(x); return (
           <span key={x.id} draggable onDragStart={e => { e.stopPropagation(); e.dataTransfer.setData("text/shift", x.id); e.dataTransfer.effectAllowed = "copyMove"; }} onClick={e => { e.stopPropagation(); setForm({ id: x.id, day: d10s(x.day) }); }}
             title={(x.published ? "Published" : "Draft · not published yet") + (c ? " · overlaps another shift" : "") + (x.note ? " · " + x.note : "")}
-            className={cn("mb-1 block cursor-grab rounded-lg border-s-3 px-2 py-1 text-xs select-none", x.published ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300" : "border-dashed border-gray-400 bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-300", c && "ring-2 ring-red-500")}>
+            className={cn("mb-1 block cursor-grab rounded-lg border-s-3 px-2 py-1 text-xs select-none", x.published ? "border-blue-500 bg-blue-50 text-blue-500 dark:bg-blue-500/15 dark:text-blue-500" : "border-dashed border-gray-400 bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-300", c && "ring-2 ring-red-500")}>
             <b className="font-semibold">{t5(x.startTime)} – {t5(x.endTime)}</b><span className="block text-xs opacity-75">{x.jobTitle || ""}{x.breakMin ? ` · ${+x.breakMin}m break` : ""}{x.published ? "" : " · Draft"}</span></span>); })}
         {!w && empId && d < t0 && list.some(x => x.published) && <span className="block text-xs text-red-500" title="Published shift with no clock-in">✗ No clock-in</span>}
-        {w ? <span className={cn("block text-xs", wflag[k] ? "text-red-500" : "text-green-600")} title="Clocked in on the cashier app">✓ {w.toFixed(1)}h worked{wflag[k] ? " · " + wflag[k] : ""}</span> : null}
+        {w ? <span className={cn("block text-xs", wflag[k] ? "text-red-500" : "text-emerald-600 dark:text-emerald-500")} title="Clocked in on the cashier app">✓ {w.toFixed(1)}h worked{wflag[k] ? " · " + wflag[k] : ""}</span> : null}
       </TableCell>);
   };
   const row = (u: Row | null) => { const mine = week.filter(x => u ? x.employeeId === u.id : !x.employeeId), hrs = mine.reduce((a, x) => a + shHrs(x), 0), cost = mine.reduce((a, x) => a + shCost(x, s.users), 0);
     return (
       <TableRow key={u?.id || "open"} className="border-t border-gray-200 dark:border-gray-800">
-        <TableCell className="sticky start-0 z-[1] w-52 min-w-52 bg-white px-4 py-2 dark:bg-gray-900">
+        <TableCell className="sticky start-0 z-[1] w-52 min-w-52 bg-white px-4 py-2 dark:bg-gray-950">
           <div className="flex items-center gap-3"><span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold", u ? "bg-blue-50 text-blue-500 dark:bg-blue-500/15" : "bg-gray-100 text-gray-500 dark:bg-gray-900")}>{u ? ini(u.name) : <PlusIcon className="size-4" />}</span>
             <div className="min-w-0"><b className="block truncate text-sm font-medium text-gray-900 dark:text-gray-50">{u ? u.name : "Open Shifts"}</b><span className="block truncate text-xs text-gray-500">{u ? u.jobTitle || "—" : "Not given to anyone yet"}</span>
               <span className="block text-xs text-gray-400">{hrs ? hrs.toFixed(1) + "h" : "0h"}{cost ? " · " + money(cost) : ""}</span></div></div></TableCell>
@@ -131,7 +131,7 @@ export default function SchedulePage() {
       <div className="space-y-3">
         <div className="max-w-full overflow-x-auto custom-scrollbar">
           <Table className="w-full" style={{ minWidth: nDays > 7 ? 208 + nDays * 120 : nDays === 1 ? 0 : 1000 }}>
-            <TableHead><TableRow><TableHeaderCell className="sticky start-0 z-[1] bg-white px-4 py-3 text-start text-xs font-medium text-gray-500 dark:bg-gray-900">Employee</TableHeaderCell>{days.map(d => { const ds = week.filter(x => d10s(x.day) === d), hrs = ds.reduce((a, x) => a + shHrs(x), 0), cost = ds.reduce((a, x) => a + shCost(x, s.users), 0), sl = sales[d] || 0, dt = new Date(d + "T12:00:00");
+            <TableHead><TableRow><TableHeaderCell className="sticky start-0 z-[1] bg-white px-4 py-3 text-start text-xs font-medium text-gray-500 dark:bg-gray-950">Employee</TableHeaderCell>{days.map(d => { const ds = week.filter(x => d10s(x.day) === d), hrs = ds.reduce((a, x) => a + shHrs(x), 0), cost = ds.reduce((a, x) => a + shCost(x, s.users), 0), sl = sales[d] || 0, dt = new Date(d + "T12:00:00");
               return <TableHeaderCell key={d} className={cn("border-s border-gray-100 px-2 py-3 text-start align-top text-xs font-medium dark:border-gray-800", d === t0 ? "text-blue-500" : "text-gray-500")}>
                 <b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{dt.toLocaleDateString("en-GB", { weekday: "short" })} {dmy(d).slice(0, 5)}</b>
                 <span className="mt-1 block font-normal">{hrs.toFixed(1)}h · {ds.length} shift{ds.length === 1 ? "" : "s"}</span><span className="block font-normal">Labor {money(cost)} · Sales {money(sl)}</span>
@@ -174,7 +174,7 @@ function ShiftForm({ s, br, f, onClose }: { s: S; br: string; f: { id?: string; 
   }
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="h-[min(92dvh,860px)] content-start w-full overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="w-full overflow-y-auto sm:max-w-2xl">
         <DialogHeader><DialogTitle>{x ? "Edit Shift" : "Add Shift"}</DialogTitle></DialogHeader>
         <div className="mt-5 flex flex-wrap gap-2">{pre.map(p => <ChoiceButton on={v.a + "-" + v.b === p} key={p} onClick={() => { const [a, b] = p.split("-"); setV(o => ({ ...o, a, b })); }}
           className="h-9">{p.replace("-", " – ")}</ChoiceButton>)}</div>

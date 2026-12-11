@@ -141,7 +141,7 @@ function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[];
     <i className={"flex size-6 items-center justify-center rounded-full text-xs not-italic " + (step === n ? "bg-blue-500 text-white" : "bg-gray-100 dark:bg-gray-900")}>{n}</i>{t}</button>;
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="h-[min(92dvh,860px)] content-start w-full overflow-y-auto sm:max-w-4xl">
+      <DialogContent className="w-full overflow-y-auto sm:max-w-4xl">
         <DialogHeader><DialogTitle>{ed ? "Edit" : "Create"} Promotion</DialogTitle></DialogHeader>
         <nav className="mt-4 flex items-center gap-3" aria-label="Steps">{stepBtn(1, "Offer")}<span className="text-gray-300">›</span>{stepBtn(2, "Schedule")}</nav>
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_280px]">

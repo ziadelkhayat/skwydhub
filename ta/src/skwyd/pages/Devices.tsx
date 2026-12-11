@@ -70,7 +70,7 @@ export default function DevicesPage() {
       <DataTable<any>
         data={list} getRowId={(r: any) => r.id} key={tab}
         columns={[
-          { id: "Name", title: "Name", cell: d => <><span className="flex items-center gap-2 font-medium text-gray-900 dark:text-gray-50"><span className={"size-2 rounded-full " + (online(d) ? "bg-green-500" : "bg-gray-300 dark:bg-gray-600")} />{d.name}</span></> },
+          { id: "Name", title: "Name", cell: d => <><span className="flex items-center gap-2 font-medium text-gray-900 dark:text-gray-50"><span className={"size-2 rounded-full " + (online(d) ? "bg-emerald-500" : "bg-gray-300 dark:bg-gray-600")} />{d.name}</span></> },
           { id: "Reference", title: "Reference", cell: d => <>{d.reference || "—"}</> },
           { id: "Type", title: "Type", cell: d => <>{devType(d.type)}</> },
           { id: "Status", title: "Status", cell: d => <>{d.activatedAt ? <Badge variant="light" color="success">Used</Badge> : <Badge variant="light" color="light">Not Used</Badge>}</> },
@@ -116,13 +116,13 @@ function DevicePage({ d, s, bName, back }: { d: Row; s: S; bName: (id?: string) 
               <Button variant="outline" size="icon" className="shrink-0" aria-label="Back" onClick={back}><ArrowLeftIcon className="size-5" /></Button>
               <div>
                 <h4 className="mb-1 text-lg font-semibold text-gray-900 dark:text-gray-50">{d.name}</h4>
-                <p className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400"><span className={"size-2 rounded-full " + (onl ? "bg-green-500" : "bg-gray-300 dark:bg-gray-600")} />
+                <p className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400"><span className={"size-2 rounded-full " + (onl ? "bg-emerald-500" : "bg-gray-300 dark:bg-gray-600")} />
                   {onl ? "Online" : d.activatedAt ? "Offline" : "Not activated"} · {devType(d.type)} · {bName(d.branchId) || "No store"}</p>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
               <span title={d.activatedAt ? "Activation code (already used: deactivate the device to get a new one)" : "Activation code (enter it on the tablet to activate)"}
-                className={"col-span-2 rounded-lg border px-3 py-2 text-center font-mono text-base tracking-[0.3em] " + (d.activatedAt ? "border-gray-200 text-gray-400 line-through dark:border-gray-800" : "border-blue-200 bg-blue-50 text-blue-600 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-400")}>{d.code || "——————"}</span>
+                className={"col-span-2 rounded-lg border px-3 py-2 text-center font-mono text-base tracking-[0.3em] " + (d.activatedAt ? "border-gray-200 text-gray-400 line-through dark:border-gray-800" : "border-blue-200 bg-blue-50 text-blue-500 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-500")}>{d.code || "——————"}</span>
               <Button variant="outline" onClick={sync}><RegenerateIcon className="size-4.5" />Force Sync Data</Button>
               <Button variant="outline" onClick={() => setDlg("copy")}><CopyIcon className="size-4.5" />Copy Settings</Button>
               <Button variant="outline" onClick={() => setDlg("set")}><GearIcon className="size-4.5" />Device Settings</Button>
@@ -157,7 +157,7 @@ const DangerRow = ({ title, text, btn, onClick }: { title: string; text: string;
 function Modal({ title, wide, onClose, footer, children }: { title: string; wide?: boolean; onClose: () => void; footer: React.ReactNode; children: React.ReactNode }) {
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className={"max-h-[90dvh] w-full overflow-y-auto p-6 sm:p-8 " + (wide ? "sm:max-w-3xl" : "sm:max-w-2xl")}>
+      <DialogContent className={"w-full overflow-y-auto " + (wide ? "sm:max-w-3xl" : "sm:max-w-2xl")}>
         <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
         {children}
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">{footer}</div>

@@ -90,7 +90,7 @@ export default function Dashboard() {
   return (
     <>
       <h1 className="mb-6 text-lg font-semibold break-words text-gray-900 sm:text-xl dark:text-gray-50">Welcome {staff?.name || "User"}</h1>
-      <TabNavigation className="mb-4">
+      <TabNavigation className="no-scrollbar mb-4 overflow-x-auto">
         {TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => setSp(k === "general" ? {} : { tab: k })}>{l}</button></TabNavigationLink>)}
       </TabNavigation>
       <div className="sticky top-16 z-20 -mx-4 flex flex-wrap items-center gap-2 border-b border-gray-200 bg-white px-4 pb-4 pt-2 sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-10 lg:px-10 lg:pt-4 dark:border-gray-800 dark:bg-gray-950">

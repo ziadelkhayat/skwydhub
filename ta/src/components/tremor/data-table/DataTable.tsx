@@ -171,12 +171,12 @@ export function DataTable<T>({
             {table.getHeaderGroups().map(hg => (
               <TableRow key={hg.id} className="border-y border-gray-200 dark:border-gray-800">
                 {hg.headers.map(h => (
-                  <TableHeaderCell key={h.id} className={cx("sticky top-0 z-10 whitespace-nowrap py-1 text-sm sm:text-xs", h.column.columnDef.meta?.className)}>
+                  <TableHeaderCell key={h.id} className={cx("sticky top-0 z-10 whitespace-nowrap bg-white py-1 text-sm sm:text-xs dark:bg-gray-950", h.column.columnDef.meta?.className)}>
                     {h.isPlaceholder ? null : flexRender(h.column.columnDef.header, h.getContext())}
                   </TableHeaderCell>
                 ))}
                 {/* View (column options): an icon at the end of the column titles, only on Orders */}
-                {!hideView && pathname === "/orders" && <TableHeaderCell className="sticky top-0 right-0 z-20 w-10 py-1 text-end"><ViewOptions table={table} icon /></TableHeaderCell>}
+                {!hideView && pathname === "/orders" && <TableHeaderCell className="sticky top-0 right-0 z-20 w-10 bg-white py-1 text-end dark:bg-gray-950"><ViewOptions table={table} icon /></TableHeaderCell>}
               </TableRow>
             ))}
           </TableHead>

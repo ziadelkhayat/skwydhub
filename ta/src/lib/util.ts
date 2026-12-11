@@ -16,7 +16,7 @@ export const sym = () => { const c = coSet(); return String(c.currencySymbol || 
 // opens a page of the portal in this same window (detail pages used to open a new window)
 // A list and its record page count as one page (Orders ↔ an order, Items ↔ an item…).
 const FAMILY: string[][] = [["/orders", "/order"], ["/customers", "/customer"], ["/products", "/item"], ["/branches", "/store"], ["/users", "/employee"], ["/brands", "/brand"],
-  ["/modifiers", "/modifier"], ["/modifier-options", "/option"], ["/suppliers", "/supplier"], ["/inv-items", "/inv-item"], ["/warehouses", "/warehouse"], ["/call-center", "/call-center-order"],
+  ["/modifiers", "/modifier", "/modifier-options", "/option"], ["/suppliers", "/supplier"], ["/inv-items", "/inv-item"], ["/warehouses", "/warehouse"], ["/call-center", "/call-center-order"],
   ["/inventory-reports", "/inv-levels", "/inv-history", "/purchasing"], ["/companies", "/company"]];
 const familyOf = (path: string) => { const base = (path.split("?")[0] || "/").replace(/\/$/, "") || "/"; return (FAMILY.find(f => f.includes(base)) || [base])[0]; };
 /** is `path` part of the page that is open now? */

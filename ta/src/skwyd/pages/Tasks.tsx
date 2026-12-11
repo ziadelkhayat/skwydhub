@@ -77,7 +77,7 @@ function TaskForm({ t, s, by, onClose }: { t: Row | null; s: S; by: string; onCl
   }
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="h-[min(88dvh,820px)] content-start w-full overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="w-full overflow-y-auto sm:max-w-2xl">
         <DialogHeader><DialogTitle>{t ? "Edit Task" : "New Task"}</DialogTitle></DialogHeader>
         <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }}>
           <F l="Task" req full><Input autoFocus maxLength={200} placeholder="e.g. Clean the fryer" value={v.title} onChange={e => set("title", e.target.value)} /></F>

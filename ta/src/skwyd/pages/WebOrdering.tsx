@@ -42,7 +42,7 @@ function Radios({ value, set, opts }: { value: string; set: (v: string) => void;
   return <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{opts.map(([v, t, s]) => (
     <ChoiceButton on={value === v} key={v} onClick={() => set(v)} aria-pressed={value === v}
       className="p-3 text-start">
-      <b className={cn("block font-medium", value === v ? "text-blue-600 dark:text-blue-400" : "text-gray-900 dark:text-gray-50")}>{t}</b>{s && <span className="text-xs text-gray-500">{s}</span>}</ChoiceButton>))}</div>;
+      <b className={cn("block font-medium", value === v ? "text-blue-500 dark:text-blue-500" : "text-gray-900 dark:text-gray-50")}>{t}</b>{s && <span className="text-xs text-gray-500">{s}</span>}</ChoiceButton>))}</div>;
 }
 
 export default function WebOrderingPage() {
@@ -119,7 +119,7 @@ export default function WebOrderingPage() {
                   <Input className="flex-1" value={slug} autoComplete="off" spellCheck={false} maxLength={40} onChange={e => setSlug(e.target.value.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, ""))} />
                   {link && <><Button variant="outline" size="icon-lg" aria-label="Copy the link" onClick={() => navigator.clipboard?.writeText(link).then(() => toast("Link copied"))}><CopyIcon className="size-5" /></Button>
                     <Button variant="outline" size="icon" aria-label="Open the ordering page" render={<a href={link} target="_blank" rel="noopener" />}><ShareIcon className="size-5" /></Button></>}</div>
-                <p className={cn("mt-1.5 text-xs", slugMsg[1] === true ? "text-green-600" : slugMsg[1] === false ? "text-red-500" : "text-gray-500")}>{slugMsg[0]}</p></F>
+                <p className={cn("mt-1.5 text-xs", slugMsg[1] === true ? "text-emerald-600 dark:text-emerald-500" : slugMsg[1] === false ? "text-red-500" : "text-gray-500")}>{slugMsg[0]}</p></F>
             </Card>
             <Card title="Contact & social" note="Shown as buttons under the brand name.">
               <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">{inp("social.phone", "Phone", "+961 …", "tel")}{inp("social.whatsapp", "WhatsApp number", "+961 …", "tel")}
@@ -140,7 +140,7 @@ export default function WebOrderingPage() {
                 <ChoiceButton on={on} key={n} onClick={() => { up("theme", { ...th, accent: a, bg: b }); }} className="flex items-center gap-2">
                   <span className={cn("size-4 rounded-full ring-2", b === "dark" ? "ring-gray-800" : b === "warm" ? "ring-amber-100" : "ring-gray-100")} style={{ background: a }} /><span className="text-gray-700 dark:text-gray-300">{n}</span></ChoiceButton>); })}</div>
               <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <F l="Brand color"><div className="flex gap-3"><input type="color" aria-label="Brand color" value={/^#[\da-f]{6}$/i.test(acc) ? acc : "#007AFF"} onChange={e => up("theme.accent", e.target.value)} className="h-9 w-14 cursor-pointer rounded-lg border border-gray-300 bg-transparent p-1 dark:border-gray-700" />
+                <F l="Brand color"><div className="flex gap-3"><input type="color" aria-label="Brand color" value={/^#[\da-f]{6}$/i.test(acc) ? acc : "#007AFF"} onChange={e => up("theme.accent", e.target.value)} className="h-9 w-14 cursor-pointer rounded-md border border-gray-300 bg-white p-1 shadow-xs dark:border-gray-800 dark:bg-gray-950" />
                   <Input className="flex-1" maxLength={7} spellCheck={false} value={acc} onChange={e => up("theme.accent", e.target.value)} /></div></F></div>
               <div className="mt-5 space-y-5"><F l="Background"><Radios value={th.bg || "light"} set={v => up("theme.bg", v)} opts={[["light", "Light"], ["warm", "Warm"], ["dark", "Dark"], ["auto", "Same As Device"]]} /></F>
                 <F l="Corners"><Radios value={th.radius || "round"} set={v => up("theme.radius", v)} opts={[["round", "Rounded"], ["soft", "Soft"], ["sharp", "Sharp"]]} /></F></div>
@@ -186,7 +186,7 @@ export default function WebOrderingPage() {
                   {bv("whatsapp", "Store WhatsApp", "+961 …", "tel")}{bv("address", "Address", "Street, area")}{bv("note", "Message to customers", "e.g. Parking available")}</div>
                 <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-start">
                   <div className="sm:w-36"><F l="Tables for QR"><Input type="number" min={0} value={x.tables ?? ""} onChange={e => bset(b.id, "tables", e.target.value === "" ? null : +e.target.value)} /></F></div>
-                  <div className="flex flex-1 flex-wrap gap-1.5 sm:pt-7">{x.tables ? Array.from({ length: Math.min(+x.tables, 40) }, (_, i) => <a key={i} href={qr(i + 1)} target="_blank" rel="noopener" className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-500">T{i + 1}</a>)
+                  <div className="flex flex-1 flex-wrap gap-1.5 sm:pt-7">{x.tables ? Array.from({ length: Math.min(+x.tables, 40) }, (_, i) => <a key={i} href={qr(i + 1)} target="_blank" rel="noopener" className="text-sm font-medium text-blue-500 hover:underline dark:text-blue-500">T{i + 1}</a>)
                     : <span className="text-sm text-gray-500">Set the number of tables to get a QR link for each.</span>}</div></div>
               </TCard>); }))}
         </div>

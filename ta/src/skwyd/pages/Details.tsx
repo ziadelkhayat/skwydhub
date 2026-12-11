@@ -91,18 +91,22 @@ export function Nutrition({ col, rec }: { col: string; rec: Row }) {
 }
 
 export function OptionPage() {
-  const s = useS(["modifier_options", "modifiers", "tax_groups", "inv_items", "settings"]), id = useId(), [edit, setEdit] = useState(false);
+  const s = useS(["modifier_options", "modifiers", "tax_groups", "inv_items", "settings"]), id = useId(), nav = useNavigate();
   if (!s) return null; const o = s.modifier_options.find(x => x.id === id); if (!o) return <Missing back="Modifier Options" to="/modifier-options" />;
   const fixed = o.costingMethod === "fixed", ingCost = (o.ingredients || []).reduce((a: number, g: any) => { const it = s.inv_items.find(x => x.id === g.itemId); return a + (it ? (+g.qty || 0) / (+it.factor || 1) * (+it.cost || 0) : 0); }, 0), cost = fixed ? +o.cost || 0 : ingCost, price = +o.price || 0;
+  // the option opens on its edit fields (as an item does); Tags, Ingredients, Nutritional Values and Allergens follow on the same page
   return <>
-    <Head back="Modifier Options" backTo="/modifier-options" title={o.name}><Button onClick={() => setEdit(true)}><PencilIcon className="size-5" />Edit Option</Button></Head>
-    <Info rows={[["Name", o.name], ["Name Localized", o.nameAr || "—"], ["Modifier", s.modifiers.find(m => m.id === o.modifierId)?.name || "—"], ["SKU", o.sku || "—"], ["Price", price ? money(price) : "Free"], ["Tax Group", s.tax_groups.find(g => g.id === o.taxGroup)?.name || "—"],
-      ["Costing Method", fixed ? "Fixed Cost" : "From Ingredients"], [fixed ? "Fixed Cost" : "Ingredients Cost", cost5(cost)], ["Cost %", price ? (cost / price * 100).toFixed(1) + " %" : "—"]]} />
+    <EditDialog key={o.id} cfg={CRUD["modifier-options"]} s={s} row={o} onClose={() => nav("/modifier-options")} inline={{
+      head: btns => <Head back="Modifier Options" backTo="/modifier-options" title={o.name}>{btns}</Head>,
+      after: <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">{([[fixed ? "Fixed cost" : "Ingredients cost", cost5(cost)], ["Price", price ? money(price) : "Free"], ["Cost %", price ? (cost / price * 100).toFixed(1) + " %" : "—"]] as [string, string][]).map(([a, b]) =>
+        <Card key={a}><p className="text-sm text-gray-500 dark:text-gray-500">{a}</p><p className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{b}</p></Card>)}</div>,
+    }} />
+    <div className="mt-6 space-y-6">
     <Tags s={s} type="option" id={o.id} />
     {!fixed && <Ingredients s={s} col="modifier_options" rec={o} />}
     <Nutrition col="modifier_options" rec={o} />
     <Allergens s={s} col="modifier_options" rec={o} />
-    {edit && <EditDialog cfg={CRUD["modifier-options"]} s={s} row={o} onClose={() => setEdit(false)} />}
+    </div>
   </>;
 }
 
@@ -201,7 +205,7 @@ export function WarehousePage() {
 
 /* a modifier (Sauce, Add Toppings…): its options and the items it is linked to */
 export function ModifierPage() {
-  const s = useS(["modifiers", "modifier_options", "products", "tax_groups"]), id = useId(), [edit, setEdit] = useState(false), [newOpt, setNewOpt] = useState(false);
+  const s = useS(["modifiers", "modifier_options", "products", "tax_groups"]), id = useId(), nav = useNavigate(), [newOpt, setNewOpt] = useState(false);
   if (!s) return null; const m = s.modifiers.find(x => x.id === id); if (!m) return <Missing back="Modifiers" to="/modifiers" />;
   const opts = s.modifier_options.filter(o => live(o) && o.modifierId === m.id).sort((a, b) => (+a.sort || 0) - (+b.sort || 0) || a.name.localeCompare(b.name));
   const items = s.products.filter(p => live(p) && (p.modifiers || []).some((l: any) => l.modifierId === m.id)).sort((a, b) => a.name.localeCompare(b.name));
@@ -212,9 +216,13 @@ export function ModifierPage() {
   const Num = ({ p, k }: { p: Row; k: string }) => <Input key={p.id + k + (link(p)[k] ?? "")} className="w-20" type="number" min="0" defaultValue={link(p)[k] ?? 0} aria-label={k}
  onBlur={e => { const v = Math.max(0, +e.target.value || 0); if (v !== +(link(p)[k] || 0)) setLink(p, { [k]: v }); }} />;
   return <>
-    <Head back="Modifiers" backTo="/modifiers" title={m.name}><Button onClick={() => setEdit(true)}><PencilIcon className="size-5" />Edit Modifier</Button></Head>
-    <Info rows={[["Name", <>{m.name}{m.deleted && <Badge className="ms-2" variant="light" color="error">Deleted</Badge>}</>], ["Name Localized", m.nameAr || "—"], ["Reference", m.reference || "—"],
-      ["Options", String(opts.length)], ["Linked Items", String(items.length)], ["Free Options", opts.filter(o => !+o.price).length + " of " + opts.length]]} />
+    {/* the modifier opens on its edit fields (as an item does); Options and Linked Items follow on the same page */}
+    <EditDialog key={m.id} cfg={CRUD.modifiers} s={s} row={m} onClose={() => nav("/modifiers")} inline={{
+      head: btns => <Head back="Modifiers" backTo="/modifiers" title={m.name}>{m.deleted && <Badge variant="light" color="error">Deleted</Badge>}{btns}</Head>,
+      after: <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">{([["Options", String(opts.length)], ["Linked Items", String(items.length)], ["Free Options", opts.filter(o => !+o.price).length + " of " + opts.length]] as [string, string][]).map(([a, b]) =>
+        <Card key={a}><p className="text-sm text-gray-500 dark:text-gray-500">{a}</p><p className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{b}</p></Card>)}</div>,
+    }} />
+    <div className="mt-6 space-y-6">
     <Sec title="Options" act={<Button size="sm" onClick={() => setNewOpt(true)}><PlusIcon className="size-4" />Add Option</Button>}>
       {!opts.length ? <None t="No options yet. Add the choices of this modifier, like Spicy or Extra Cheese." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Name", "SKU", "Price", "Tax Group"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
         {opts.map(o => <TableRow key={o.id} className={TR}><TableCell className={TD}><XLink className="font-medium text-blue-500 hover:underline" to={"/option?id=" + o.id}>{o.name}</XLink></TableCell><TableCell className={TD}>{o.sku || "—"}</TableCell>
@@ -227,7 +235,7 @@ export function ModifierPage() {
           <TableCell className={TD}><Num p={p} k="min" /></TableCell><TableCell className={TD}><Num p={p} k="max" /></TableCell><TableCell className={TD}><Num p={p} k="free" /></TableCell>
           <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label={"Unlink " + p.name} onClick={async () => { if (await askYes(`Remove ${m.name} from ${p.name}?`, "Remove", true)) { try { await put("products", p.id, { modifiers: (p.modifiers || []).filter((l: any) => l.modifierId !== m.id) }); toast("Removed"); } catch { toast("Couldn't save.", "error"); } } }}><TrashBinIcon className="size-4 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>)}</TableBody></Table></div>}
     </Sec>
-    {edit && <EditDialog cfg={CRUD.modifiers} s={s} row={m} onClose={() => setEdit(false)} />}
+    </div>
     {newOpt && <EditDialog cfg={optCfg} s={s} row={null} onClose={() => setNewOpt(false)} />}
   </>;
 }

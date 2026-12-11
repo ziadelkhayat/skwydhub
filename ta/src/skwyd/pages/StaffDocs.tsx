@@ -94,7 +94,7 @@ export function DocForm({ d, s, types, emp, onClose }: { d: Row | null; s: S; ty
   }
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="h-[min(88dvh,820px)] content-start w-full overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="w-full overflow-y-auto sm:max-w-2xl">
         <DialogHeader><DialogTitle>{d ? "Edit Document" : "Add Document"}</DialogTitle></DialogHeader>
         <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }}>
           <F l="Employee" req><SelectNative disabled={!!d} value={v.emp} onChange={e => set("emp", e.target.value)}><option value="">Choose…</option>{s.users.filter(live).sort((a, b) => String(a.name).localeCompare(String(b.name))).map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</SelectNative></F>
@@ -123,7 +123,7 @@ function SettingsDialog({ st, onClose }: { st: any; onClose: () => void }) {
   const lines = (v: string) => [...new Set(v.split("\n").map(x => x.trim()).filter(Boolean))];
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="h-[min(90dvh,860px)] content-start w-full overflow-y-auto sm:max-w-xl">
+      <DialogContent className="w-full overflow-y-auto sm:max-w-xl">
         <DialogHeader><DialogTitle>Documents & Onboarding Settings</DialogTitle></DialogHeader>
         <div className="mt-6 space-y-5">
           <F l="Required Documents (one per line)"><Textarea rows={4} value={req} onChange={e => setReq(e.target.value)} /></F>

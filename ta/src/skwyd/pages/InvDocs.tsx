@@ -469,7 +469,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
       </Card>
       {err && <Callout className="mb-6" variant="error" title={err} />}
       {steps && <Card className="mb-6 grid grid-cols-3 gap-3 p-4">{steps.map((x, i) => (
-        <div key={i} className="flex items-center gap-3"><span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold", x.st === "done" ? "bg-green-500 text-white" : x.st === "now" ? "bg-blue-500 text-white" : x.st === "bad" ? "bg-red-500 text-white" : "bg-gray-100 text-gray-400 dark:bg-gray-900")}>{x.st === "done" ? "✓" : i + 1}</span>
+        <div key={i} className="flex items-center gap-3"><span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold", x.st === "done" ? "bg-emerald-500 text-white" : x.st === "now" ? "bg-blue-500 text-white" : x.st === "bad" ? "bg-red-500 text-white" : "bg-gray-100 text-gray-400 dark:bg-gray-900")}>{x.st === "done" ? "✓" : i + 1}</span>
           <span><b className="block text-sm font-medium text-gray-900 dark:text-gray-50">{x.t}</b><small className="text-xs text-gray-500">{x.sub}</small></span></div>))}</Card>}
       <Card className="mb-6 grid grid-cols-2 gap-4 p-5 sm:grid-cols-3 lg:grid-cols-4 lg:p-6">{info.map(([l, v]) => <L key={l} l={l}>{v}</L>)}</Card>
       {pv === "pc" ? Usage({ page: true }) : pv === "pw" ? <div className="space-y-3"><h3 className="font-semibold text-gray-900 dark:text-gray-50">Items</h3>
@@ -517,7 +517,7 @@ function HeadDialog({ d, K, s, locs, onClose, onSave }: { d: any; K: K; s: S; lo
   const selL = (k: string, l: string, opts: [string, string][]) => <F l={l} req><SelectNative value={v[k]} onChange={e => set(k, e.target.value)}><option value="">Choose…</option>{opts.map(([id, t]) => <option key={id} value={id}>{t}</option>)}</SelectNative></F>;
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="h-[min(88dvh,820px)] content-start w-full overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="w-full overflow-y-auto sm:max-w-2xl">
         <DialogHeader><DialogTitle>Edit {K.title}</DialogTitle></DialogHeader>
         <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
           {K.kind === "sheet" && <F l="Name" req><Input placeholder="e.g. Store Count Sheet" value={v.name} onChange={e => set("name", e.target.value)} /></F>}
@@ -556,7 +556,7 @@ function QtyDialog({ K, rows, d, rv, itemOf, onClose, onSave, onDelete }: { K: K
   }
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="h-[min(90dvh,860px)] content-start w-full overflow-y-auto sm:max-w-lg">
+      <DialogContent className="w-full overflow-y-auto sm:max-w-lg">
         <DialogHeader><DialogTitle>{K.kind === "cost" ? "Update Items Costs" : "Update Items Quantities"}</DialogTitle></DialogHeader>
         <form className="mt-5 space-y-4" onSubmit={e => { e.preventDefault(); save(); }}>
           {rows.map((ix, k) => { const it: any = itemOf(d.items[ix].itemId) || {}, t = two(it), x = v[ix], setX = (p: any) => setV(o => ({ ...o, [ix]: { ...o[ix], ...p } }));

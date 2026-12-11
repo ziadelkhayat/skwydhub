@@ -73,7 +73,7 @@ export default function SignInPage({ message }: { message: string }) {
                   <Input className="text-center" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6 digits" autoFocus value={code}
  onChange={e => { setCode(e.target.value); if (e.target.value.replace(/\D/g, "").length === 6) setTimeout(() => submit(), 0); }} /></Field>}
               </>}
-              {(err || note) && <p className={err ? "text-sm text-red-500" : "text-sm text-green-600"}>{err || note}</p>}
+              {(err || note) && <p className={err ? "text-sm text-red-500" : "text-sm text-emerald-600 dark:text-emerald-500"}>{err || note}</p>}
               <Button className="w-full" type="submit" disabled={busy}>{busy ? "…" : pw || sentTo ? "Sign In" : "Send Code On WhatsApp"}</Button>
             </form>
             <Button type="button" variant="link" className="mt-6 justify-start" onClick={() => { setPw(!pw); setErr(""); setNote(""); }}>

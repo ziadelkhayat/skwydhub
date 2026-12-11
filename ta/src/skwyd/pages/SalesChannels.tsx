@@ -130,7 +130,7 @@ function Tree({ s, M, open }: { s: S; M: M; open: (b: string, c: string) => void
     <button type="button" onClick={() => tog(b.id)} className="flex w-full items-center gap-3 px-5 py-3 ps-10 text-start text-sm hover:bg-gray-50 dark:hover:bg-gray-900"><Chev on={on} /><b className="font-medium text-gray-900 dark:text-gray-50">{b.name}</b><span className="text-gray-500">{cs.length} channel{cs.length === 1 ? "" : "s"}</span></button>
     {on && <div className="pb-2">{cs.map(c => <button key={c.id} type="button" onClick={() => open(b.id, scCode(c))} className="flex w-full border-t border-gray-100 dark:border-gray-800 items-center gap-3 px-5 py-2.5 ps-16 text-start text-sm hover:bg-gray-50 dark:hover:bg-gray-900">
       <span className="min-w-0 flex-1"><b className="block font-medium text-gray-900 dark:text-gray-50">{c.name}</b><span className="text-xs text-gray-500">{(SC_KINDS.find(k => k[0] === c.kind) || SC_KINDS[3])[1]} · {[...new Set((c.types || []).map(t => t === "fast" ? "dinein" : t))].map(t => (OTYPES.find(x => x[0] === t) || [t, t])[1]).join(", ")}</span></span><span className="text-gray-400">›</span></button>)}
-      <div className="py-1.5 ps-14"><Button variant="ghost" onClick={() => setDlg(b.id)} className="gap-2 text-blue-600 dark:text-blue-500"><PlusIcon className="size-4" />Create Sales Channel</Button></div></div>}</div>; };
+      <div className="py-1.5 ps-14"><Button variant="ghost" onClick={() => setDlg(b.id)} className="gap-2 text-blue-500 dark:text-blue-500"><PlusIcon className="size-4" />Create Sales Channel</Button></div></div>}</div>; };
   const loose = list.filter(b => !b.brandId || !brands.some(x => x.id === b.brandId));
   return <>
     <PageBreadcrumb pageTitle="Sales Channels" />
