@@ -154,7 +154,7 @@ export function CallCenterTab({ D, L, stores }: { D: any; L: any[] | null; store
     {Object.keys(st).length > 0 && <div className="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-2">
       <Card><h3 className="font-semibold text-gray-900 dark:text-gray-50">Orders by status</h3>
         {/* each status keeps its colour (Done green, Declined red…), with a legend */}
-        {(() => { const ST: [string, string, AvailableChartColorsKeys][] = [["closed", "Done", "emerald"], ["active", "Active", "blue"], ["pending", "Pending", "amber"], ["declined", "Declined", "red"], ["void", "Void", "gray"], ["refund", "Returned", "violet"]];
+        {(() => { const ST: [string, string, AvailableChartColorsKeys][] = [["closed", "Done", "emerald"], ["active", "Active", "blue"], ["pending", "Pending", "amber"], ["declined", "Declined", "pink"], ["void", "Void", "gray"], ["refund", "Returned", "violet"]];
           const l = ST.filter(([k]) => +st[k]).map(([k, name, c]) => ({ name, value: +st[k], c }));
           return l.length ? <div className="mt-6 flex items-center gap-6">
             <DonutChart className="h-40 w-40 shrink-0" variant="pie" data={l} category="name" value="value" valueFormatter={n0} colors={l.map(x => x.c)} />
