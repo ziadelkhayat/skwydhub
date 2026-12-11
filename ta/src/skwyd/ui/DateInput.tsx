@@ -12,7 +12,7 @@ export function DateInput({ value, onChange, placeholder = "dd-mm-yyyy" }: { val
 
 const noon = (o = 0) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + o); return d; };
 /** business-date quick picks: Today, Yesterday, This Week, Last Week, This Month, Last Month */
-export function datePresets() {
+function datePresets() {
   const t = noon(), mon = noon(-((t.getDay() + 6) % 7)), m1 = new Date(t.getFullYear(), t.getMonth(), 1, 12);
   return [
     { label: "Today", dateRange: { from: t, to: t } },

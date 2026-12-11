@@ -42,14 +42,14 @@ import { phoneCheck } from "@/lib/phone";
 
 // a Reference or SKU field: letters, numbers, dashes and underscores only (max 20)
 const isRef = (f: { k: string; l: string; t?: string }) => !f.t && (/^(Reference|SKU)$/.test(f.l) || ["reference", "sku"].includes(f.k));
-export type Opt = [string, string];
+type Opt = [string, string];
 export type S = Record<string, Row[]>;
-export type CField = {
+type CField = {
   k: string; l: string; t?: "text" | "number" | "select" | "textarea" | "chk" | "multi" | "items" | "image" | "color" | "head" | "date" | "phone" | "pin";
   req?: boolean; ph?: string; note?: string; full?: boolean; lockEdit?: boolean; def?: any; drop?: boolean;
   opts?: (s: S) => Opt[]; auto?: (s: S) => any; when?: { k: string; is: any }; whenNot?: { k: string; is: any }; hideIf?: (r: Row | null, s: S) => boolean;
 };
-export type CCol = { h: string; cell: (r: Row, s: S) => ReactNode; num?: boolean };
+type CCol = { h: string; cell: (r: Row, s: S) => ReactNode; num?: boolean };
 /** Import / Export: each set is one CSV layout (e.g. items, items ingredients); import builds a plan of rows to add or change */
 export type IoOp = { name: string; col: string; id?: string; newId?: string; data: Record<string, any> };
 export type IoSet = { name: string; head: string[]; exp: (s: S) => unknown[][]; imp: (recs: Record<string, string>[], s: S) => { ops: IoOp[]; errs: string[] };
@@ -195,7 +195,7 @@ function SortDialog({ cfg, rows, onClose }: { cfg: CrudCfg; rows: Row[]; onClose
 
 // inline: the same form laid out as a page (an item's page): head draws the page title with Delete and Save; tabs sit under it;
 // pane: a tab's page shown in the form's place (the form stays filled in underneath); after: more under the fields
-export type InlineEdit = { head: (btns: ReactNode) => ReactNode; tabs?: ReactNode; pane?: ReactNode; after?: ReactNode };
+type InlineEdit = { head: (btns: ReactNode) => ReactNode; tabs?: ReactNode; pane?: ReactNode; after?: ReactNode };
 export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: S; row: Row | null; onClose: () => void; inline?: InlineEdit }) {
   const init = () => { const d: Record<string, any> = {};
     for (const f of cfg.fields) { if (f.t === "head") continue; d[f.k] = row ? (row[f.k] ?? f.def ?? (f.t === "chk" ? false : f.t === "multi" || f.t === "items" ? [] : "")) : f.auto ? f.auto(s) : f.def ?? (f.t === "chk" ? false : f.t === "multi" || f.t === "items" ? [] : ""); }

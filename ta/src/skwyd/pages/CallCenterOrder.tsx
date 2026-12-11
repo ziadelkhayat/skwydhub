@@ -42,7 +42,7 @@ const dlvSt = (o: any): [string, string] | null => !o || o.type !== "delivery" |
 
 const CCS = ["+961", "+971", "+966", "+974", "+965", "+973", "+968", "+962", "+20", "+90", "+33", "+44", "+1"];
 const SOURCES_DEF = ["Phone", "Toters", "NokNok", "Talabat", "WhatsApp", "Walk-in"];
-export const ADDR_K = ["label", "street", "building", "floor", "door", "extra"] as const;
+const ADDR_K = ["label", "street", "building", "floor", "door", "extra"] as const;
 export type Addr = Record<(typeof ADDR_K)[number], string>;
 export const addrJoin = (a: Addr) => { const c = (v: string) => String(v || "").replace(/\s*·\s*/g, ", ").trim();
   return [c(a.label) ? "[" + c(a.label).replace(/[[\]]/g, "") + "]" : "", [c(a.street), c(a.building) && "Bldg: " + c(a.building), c(a.floor) && "Floor: " + c(a.floor), c(a.door) && "Door: " + c(a.door), c(a.extra) && "Info: " + c(a.extra)].filter(Boolean).join(" · ")].filter(Boolean).join(" "); };

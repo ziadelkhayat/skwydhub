@@ -92,7 +92,7 @@ export function ChangeShown({ amount, title, money: m, second, onClose }: { amou
 }
 
 // Split check (pos.html openSplit): equally between N, or by amount (the last part takes the rest). Each part is then paid on its own.
-export function splitParts(total: number, dec: number, mode: "eq" | "amt", n: number, amts: number[]) {
+function splitParts(total: number, dec: number, mode: "eq" | "amt", n: number, amts: number[]) {
   const r = (v: number) => +(+v).toFixed(dec);
   if (mode === "eq") { const a = Math.floor(total / n * Math.pow(10, dec)) / Math.pow(10, dec); return Array.from({ length: n }, (_, g) => (g < n - 1 ? a : r(total - a * (n - 1)))); }
   const out = Array.from({ length: n - 1 }, (_, g) => r(amts[g] || 0)); out.push(r(total - out.reduce((a, b) => a + b, 0))); return out;

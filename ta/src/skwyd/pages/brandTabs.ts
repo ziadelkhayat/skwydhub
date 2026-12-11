@@ -1,8 +1,8 @@
 // Brand settings (Manage → Brands → a brand → Settings): the same tabs, fields, defaults and notes as the current portal (settings "brand_<id>").
 /* eslint-disable */
-export type Ctx = { users: [string, string][]; pms: [string, string][]; stores: (b: any) => [string, string][]; groups: [string, string][]; sources: string[]; cur2: string };
+type Ctx = { users: [string, string][]; pms: [string, string][]; stores: (b: any) => [string, string][]; groups: [string, string][]; sources: string[]; cur2: string };
 export type Fld = { k: string; l: string; t: string; req?: number; o?: any; n?: string; ph?: string; none?: string; show?: (v: any) => boolean; v?: () => string };
-export type Tab = [string, string, string, Fld[]];
+type Tab = [string, string, string, Fld[]];
 const BS_LANGS: [string, string][] = [["ar","عربي"],["en","English"],["es","Español"],["fr","Français"]];
 export const APP_DEF: Record<string, any> = { requireCustPickup:true, requireCustDelivery:true, requireTable:false, stockAction:"ask", reasonRequired:true, discountApproval:false,
   rcptInvoice:true, rcptCustomer:true, rcptTax:true, rcptSource:false, ccDefaultSource:"",

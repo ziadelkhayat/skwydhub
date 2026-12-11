@@ -24,7 +24,7 @@ import { RiArrowDownLine, RiArrowRightLine, RiArrowRightUpLine, RiArrowUpLine, R
 import { useState } from "react";
 
 type Pt = { label: string; value: number | null; previousValue?: number | null };
-export type GeneralProps = {
+type GeneralProps = {
   D: any; P: any; cur: number[]; old: number[] | null; ch: (j: number) => number | null;
   series: (k: string, avg?: boolean) => Pt[]; perLabel: string; cmpLabel: string; byHour: boolean;
   stores: Row[]; rpt: (r: string) => string;

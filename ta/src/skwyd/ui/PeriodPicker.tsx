@@ -6,11 +6,11 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Pop
 import { DatePicker } from "@/components/tremor/DatePicker";
 import { cx, focusInput } from "@/components/tremor/utils";
 
-export type Kind = "1" | "7" | "30";
+type Kind = "1" | "7" | "30";
 const noon = (d: Date) => { const x = new Date(d); x.setHours(12, 0, 0, 0); return x; };
 const dmy = (d: Date) => [d.getDate(), d.getMonth() + 1].map(n => String(n).padStart(2, "0")).join("-") + "-" + d.getFullYear();
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-export const weekStart = (d: Date) => { const x = noon(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+const weekStart = (d: Date) => { const x = noon(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
 const addD = (d: Date, n: number) => new Date(+d + n * 86400000);
 const short = (d: Date) => String(d.getDate()).padStart(2, "0") + " " + MON[d.getMonth()];
 

@@ -1,7 +1,7 @@
 // The tile colour of a discount, charge or order tag: shown as a light faint tint of it on the tile in the POS and the Call Center
 import { cn } from "@/utils";
 
-export const TILE_COLORS = ["#185FA5", "#2563EB", "#0284C7", "#0D9488", "#16A34A", "#65A30D", "#D97706", "#EA580C", "#DC2626", "#DB2777", "#475569", "#92400E"];
+const TILE_COLORS = ["#185FA5", "#2563EB", "#0284C7", "#0D9488", "#16A34A", "#65A30D", "#D97706", "#EA580C", "#DC2626", "#DB2777", "#475569", "#92400E"];
 
 export function ColorField({ value, onChange }: { value?: string | null; onChange: (v: string) => void }) {
   const cur = value || "";

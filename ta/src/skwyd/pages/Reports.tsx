@@ -22,7 +22,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { TD, TH } from "../ui/kit";
 import { csv, dmy, isoOf, today } from "./em";
 
-export const RPT_HUB: Record<string, [string, [string, string, string][]]> = {
+const RPT_HUB: Record<string, [string, [string, string, string][]]> = {
   "sales-reports": ["Sales Reports", [["sales", "Sales Reports", "Sales by store, item, category, order type, order source, cashier and time"], ["payments", "Payment Reports", "Payments by method, with returns taken off"]]],
   "inventory-reports": ["Inventory Reports", [["#/inv-levels", "Inventory Levels", "Stock on hand at each store"], ["#/inv-history", "Inventory History", "Every stock movement"], ["#/purchase-orders", "Purchase Orders", "Purchasing documents"], ["#/transfers", "Transfers", "Transfers between stores and warehouses"], ["#/purchasing", "Purchasing", "Purchases received by item and supplier"]]],
   "business-reports": ["Business Reports", [["taxes", "Taxes", "Tax collected per store and day"], ["days", "Business Days", "Every ended business day"], ["shifts", "Shifts", "Opened and closed shifts with cash count"], ["voids", "Voids & Returns", "Voided orders and items, and returns"]]],

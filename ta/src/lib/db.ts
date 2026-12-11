@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { sb } from "./supabase";
 
-export const TABLE: Record<string, string> = { inv_items: "inventory_items", zones: "delivery_zones", inv_categories: "inventory_categories", inv_docs: "inventory_docs", users: "staff_users", work_shifts: "staff_shifts", work_requests: "staff_requests", staff_docs: "staff_documents" };
+const TABLE: Record<string, string> = { inv_items: "inventory_items", zones: "delivery_zones", inv_categories: "inventory_categories", inv_docs: "inventory_docs", users: "staff_users", work_shifts: "staff_shifts", work_requests: "staff_requests", staff_docs: "staff_documents" };
 const COLS_TXT: Record<string, string> = {
     staff_documents: "id employee_id doc_type number issued_on expires_on file_path file_name note deleted created_at",
     chat_groups: "id name kind owner_id member_ids role_ids branch_ids created_by deleted created_at",
@@ -44,7 +44,7 @@ const RENAME: Record<string, string> = { open: "open_time", close: "close_time",
 const BACK: Record<string, string> = { open_time: "open", close_time: "close", table_no: "table" };
 const snake = (k: string) => RENAME[k] || k.replace(/[A-Z]/g, c => "_" + c.toLowerCase());
 const camel = (k: string) => BACK[k] || k.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
-export const tableOf = (c: string) => TABLE[c] || c;
+const tableOf = (c: string) => TABLE[c] || c;
 
 export type Row = { id: string; [k: string]: any };
 
@@ -134,4 +134,3 @@ export async function remove(col: string, id: string) {
   const { error } = await sb.from(tableOf(col)).delete().eq("id", id);
   if (error) throw error; refresh(col);
 }
-export const live = (r: Row) => !r.deleted;

@@ -13,7 +13,7 @@ import { FilterIcon } from "@/icons";
 export type FDef<R = any> = { k: string; l: string; t?: "text" | "multi" | "date"; opts?: [string, string][]; get: (r: R) => unknown; ph?: string };
 export type FVals = Record<string, string>;
 
-export const countF = (F: FVals) => Object.values(F).filter(v => String(v || "").trim()).length;
+const countF = (F: FVals) => Object.values(F).filter(v => String(v || "").trim()).length;
 export function applyF<R>(rows: R[], defs: FDef<R>[], F: FVals) {
   const on = defs.filter(d => String(F[d.k] || "").trim());
   if (!on.length) return rows;

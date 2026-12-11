@@ -68,7 +68,7 @@ export function printerHas(S: Data, pr: Printer, it: any) {
 }
 const b64 = (bytes: number[]) => { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.slice(i, i + 0x8000)); return btoa(s); };
 const utf8 = (t: string) => Array.from(unescape(encodeURIComponent(t))).map(c => c.charCodeAt(0));
-export const escpos = (text: string, copies = 1) => { const one = [0x1b, 0x40, ...utf8(text.replace(/\r/g, "") + "\n\n\n\n"), 0x1d, 0x56, 0x42, 0x00]; const all: number[] = []; for (let k = 0; k < Math.max(1, copies); k++) all.push(...one); return b64(all); };
+const escpos = (text: string, copies = 1) => { const one = [0x1b, 0x40, ...utf8(text.replace(/\r/g, "") + "\n\n\n\n"), 0x1d, 0x56, 0x42, 0x00]; const all: number[] = []; for (let k = 0; k < Math.max(1, copies); k++) all.push(...one); return b64(all); };
 
 // send a job to every printer of its kind; returns the problems (empty = printed) or, with no native printer, the text to show
 export async function printJob(_S: Data, device: Row, kind: "receipt" | "kitchen", make: (pr: Printer) => string | null): Promise<{ bad: string[]; preview?: string; n: number }> {

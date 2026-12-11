@@ -4,8 +4,6 @@ import { Card as TremorCard } from "@/components/tremor/Card";
 import { Section } from "./Section";
 import { selectNativeStyles } from "@/components/tremor/SelectNative";
 
-/** extra classes for Tremor SelectNative: none, it keeps Tremor's default look (kept for older imports) */
-export const SEL = "";
 /** Tremor SelectNative look for things that aren't a <SelectNative> (e.g. a popover trigger) */
 export const SEL_LOOK = selectNativeStyles();
 /** Tremor Table: TableHeaderCell / TableCell / TableRow (a little more compact) */

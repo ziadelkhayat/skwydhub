@@ -5,7 +5,7 @@ import { sb } from "@/lib/supabase";
 import { cn } from "@/utils";
 import { useRef, useState } from "react";
 
-export async function uploadImage(file: File, max = 800) {
+async function uploadImage(file: File, max = 800) {
   const img = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
   const sc = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
   c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src);

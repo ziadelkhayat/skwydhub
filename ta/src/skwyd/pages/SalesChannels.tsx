@@ -179,7 +179,7 @@ function ScDialog({ s, M, b, code, onClose, onSaved, onDeleted }: { s: S; M: M; 
 /* ---------- one channel's menu ---------- */
 const CB = ({ on, set, label }: { on: boolean; set: (v: boolean) => void; label: string }) => <Checkbox aria-label={label} className="shrink-0" checked={on} onCheckedChange={(chk: boolean) => set(chk)} onClick={e => e.stopPropagation()} />;
 const Acts = ({ items }: { items: [string, () => void, boolean?][] }) => <DropdownMenu><DropdownMenuTrigger render={<Button size="sm" variant="outline" />}>Actions<ChevronDownIcon className="size-4" /></DropdownMenuTrigger>
-  <DropdownMenuContent align="start" className="w-44 p-2">{items.map(([t, f, d]) => <DropdownMenuItem key={t} className={d ? "text-error-500" : ""} onClick={f}>{t}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>;
+  <DropdownMenuContent align="start" className="w-44 p-2">{items.map(([t, f, d]) => <DropdownMenuItem key={t} className={d ? "text-red-600 dark:text-red-500" : ""} onClick={f}>{t}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>;
 function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch; back: () => void; go: (b: string, c: string) => void }) {
   const code = scCode(ch), br = s.branches.find(x => x.id === b), types = OTYPES.filter(([t]) => M.chTypes(b, code).includes(t));
   const [cat0, setCat] = useState(""), [cq, setCq] = useState(""), [q, setQ] = useState(""), [cex, setCex] = useState<Set<string>>(new Set()), [csel, setCsel] = useState<Set<string>>(new Set()), [isel, setIsel] = useState<Set<string>>(new Set());
@@ -293,7 +293,7 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
               <span className="min-w-0 flex-1"><b className="block truncate font-medium text-gray-900 dark:text-gray-50">{c.name}</b>{!sub && nSub > 0 && <span className="text-xs text-gray-500">{nSub} sub-categor{nSub === 1 ? "y" : "ies"}</span>}</span>
               {!sub && nSub > 0 && <button type="button" aria-label={cex.has(c.id) ? "Hide sub-categories" : "Show sub-categories"} onClick={e => { e.stopPropagation(); setCex(o => { const n = new Set(o); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; }); }}><ChevronDownIcon className={cn("size-4 text-gray-400", !(cq || cex.has(c.id)) && "-rotate-90 rtl:rotate-90")} /></button>}
               <span onClick={e => e.stopPropagation()}><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon-xs" aria-label="Category actions">⋯</Button></DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-36 p-2"><DropdownMenuItem onClick={() => setEdit(c)}>Edit</DropdownMenuItem><DropdownMenuItem className="text-error-500" onClick={() => delCats([c.id])}>Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu></span>
+                <DropdownMenuContent align="end" className="w-36 p-2"><DropdownMenuItem onClick={() => setEdit(c)}>Edit</DropdownMenuItem><DropdownMenuItem className="text-red-600 dark:text-red-500" onClick={() => delCats([c.id])}>Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu></span>
             </div>); })}</div>
       </aside>
       {/* the chosen category's items */}
@@ -325,7 +325,7 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
                       <DropdownMenuItem onClick={() => change({ [r.id]: { stock: !x.stock } })}>{x.stock ? `Sold out at ${br?.name || "this store"}` : "Back in stock"}</DropdownMenuItem>
                       {Object.values(x.tprices).some(Boolean) && <DropdownMenuItem onClick={() => change({ [r.id]: Object.fromEntries(types.map(([t]) => ["tp_" + t, ""])) })}>Same price for all</DropdownMenuItem>}
                       {!par && M.links(r).length > 0 && <DropdownMenuItem onClick={() => setItem(r.id)}>Modifiers</DropdownMenuItem>}
-                      {!par && <DropdownMenuItem className="text-error-500" onClick={async () => { if (!(await askYes(`Remove the item "${r.name}" from the category "${cur.name}" in the ${ch.name} menu?`, "Remove", true))) return;
+                      {!par && <DropdownMenuItem className="text-red-600 dark:text-red-500" onClick={async () => { if (!(await askYes(`Remove the item "${r.name}" from the category "${cur.name}" in the ${ch.name} menu?`, "Remove", true))) return;
                       try { await put("categories", cur.id, { productIds: (cur.productIds || []).filter((x2: string) => M.root(x2) !== r.id) }); toast("Removed from " + cur.name); } catch { toast("Couldn't save.", "error"); } }}>Remove</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu></TableCell></TableRow>; })}</TableBody></Table></div></>}</>}
       </section>
     </div>

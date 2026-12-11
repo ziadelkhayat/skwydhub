@@ -33,7 +33,7 @@ import { toast } from "../ui/toast";
 import { addDays, csv, dmy, today, who } from "./em";
 
 type K = { kind: string; title: string; plural: string; intro: string; loc?: 1; flow?: 1; po?: 1; count?: 1 };
-export const DOC_KINDS: Record<string, K> = {
+const DOC_KINDS: Record<string, K> = {
   "quantity-adjustments": { kind: "quantity", title: "Quantity Adjustment", plural: "Quantity Adjustment", loc: 1, intro: "Deduct waste, expired or damaged stock, or add stock found. Submitting updates the stock level of each item at the chosen store or warehouse." },
   "cost-adjustments": { kind: "cost", title: "Cost Adjustment", plural: "Cost Adjustment", loc: 1, intro: "Adjust your inventory value here by creating a cost adjustment transaction with the new cost of your inventory items." },
   "inventory-count": { kind: "spot", count: 1, title: "Inventory Count", plural: "Inventory Count", loc: 1, intro: "Count the stock of a store or warehouse. Submitting sets the stock level of each counted item there to the counted quantity." },

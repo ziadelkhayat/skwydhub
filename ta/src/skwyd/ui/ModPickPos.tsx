@@ -1,9 +1,15 @@
 // The call center's item windows, the same as the POS: the POS modifier window (note and quantity on top, big option tiles, Add · price)
-// and the POS variant window, opened in the menu's place with the cart in view on the left. Same answer as ModPick (pickMods / pickVariant).
+// and the POS variant window, opened in the menu's place with the cart in view on the left. answers { options, unitPrice, mods, note }.
 import { createRoot } from "react-dom/client";
 import { ModPicker, VariantPicker } from "@/pos/ui/Pickers";
 import { AreaCtx } from "@/pos/ui/Touch";
-import type { PickIn, PickOut } from "./ModPick";
+
+type Opt = { id: string; modifierId: string; name: string; price: number; oos?: boolean };
+type Link = { modifierId: string; min?: number; max?: number; free?: number; multi?: boolean; defaults?: string[] };
+type PickIn = { name: string; basePrice: number; links: Link[]; groups: Record<string, { name: string }>; options: Opt[]; money: (n: number) => string; askNote?: boolean;
+  // editing a cart line: what was picked, its note, its discount and quantity (the discount is then asked too)
+  edit?: { initial: { id: string; modifierId?: string }[]; note?: string; qty: number; disc?: { kind: "pct" | "amt"; v: string } } };
+type PickOut = { options: { id: string; modifierId: string; name: string; price: number }[]; unitPrice: number; mods: string; note?: string; disc?: { kind: "pct" | "amt"; v: number } };
 
 // the call center's cart column and menu place (CallCenterOrder uses this same object as CC_AREA; top and bottom are measured there)
 export const AREA = { cartW: "33%", top: 0, bottom: 0, bg: "" };

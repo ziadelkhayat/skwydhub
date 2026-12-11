@@ -39,7 +39,7 @@ export function Sheet({ title, onClose, width = 680, children, footer, back }: {
 }
 
 /** the item's note and quantity, fixed at the top of an item window; a tap on the note opens the keyboard under it */
-export function NoteQtyBar({ note, setNote, qty, setQty, minQty = 1, noQty }: { note: string; setNote: (f: (s: string) => string) => void; qty: number; setQty: (f: (n: number) => number) => void; minQty?: number; noQty?: boolean }) {
+function NoteQtyBar({ note, setNote, qty, setQty, minQty = 1, noQty }: { note: string; setNote: (f: (s: string) => string) => void; qty: number; setQty: (f: (n: number) => number) => void; minQty?: number; noQty?: boolean }) {
   const [kb, setKb] = useState(false);
   return (
     <div className="shrink-0 border-b border-gray-100 px-5 py-3.5 dark:border-gray-800">

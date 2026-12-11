@@ -25,14 +25,10 @@ layer(base);
   --animate-slide-left-and-fade: slideLeftAndFade 150ms cubic-bezier(0.16, 1, 0.3, 1);
   --animate-slide-up-and-fade: slideUpAndFade 150ms cubic-bezier(0.16, 1, 0.3, 1);
   --animate-slide-right-and-fade: slideRightAndFade 150ms cubic-bezier(0.16, 1, 0.3, 1);
-  --animate-accordion-open: accordionOpen 150ms cubic-bezier(0.87, 0, 0.13, 1);
-  --animate-accordion-close: accordionClose 150ms cubic-bezier(0.87, 0, 0.13, 1);
   --animate-dialog-overlay-show: dialogOverlayShow 150ms cubic-bezier(0.16, 1, 0.3, 1);
   --animate-dialog-content-show: dialogContentShow 150ms cubic-bezier(0.16, 1, 0.3, 1);
   --animate-drawer-slide-left-and-fade: drawerSlideLeftAndFade 150ms cubic-bezier(0.16, 1, 0.3, 1);
   --animate-drawer-slide-right-and-fade: drawerSlideRightAndFade 150ms ease-in;
-  @keyframes accordionOpen { from { height: 0px; } to { height: var(--radix-accordion-content-height); } }
-  @keyframes accordionClose { from { height: var(--radix-accordion-content-height); } to { height: 0px; } }
 
   /* Tremor: Inter on Tailwind's default theme */
   --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -367,14 +363,9 @@ html:is(.pos, .pos-motion) li[tremor-id="tremor-raw"][data-state="closed"] { ani
 /* touch motion (pos/ui/motion.ts): a tapped item's picture flies to the cart, numbers spring, the cart tucks into Hold */
 .pos-fly { position: fixed; z-index: 130; pointer-events: none; border-radius: 16px; overflow: hidden; background: var(--color-blue-100); box-shadow: 0 8px 24px rgb(16 24 40 / 0.18); }
 .pos-fly img { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* money amounts change by sliding (option 3): the old one slides out, the new one in; up when it grows, down when it drops */
-.pos-swap-old { position: fixed; z-index: 140; pointer-events: none; white-space: pre; display: flex; align-items: center; }
-@keyframes pos-out-up { to { transform: translateY(-70%); opacity: 0; } }
-@keyframes pos-out-dn { to { transform: translateY(70%); opacity: 0; } }
+/* money amounts change by sliding: the new one slides in, up when it grows, down when it drops */
 @keyframes pos-in-up { from { transform: translateY(70%); opacity: 0; } }
 @keyframes pos-in-dn { from { transform: translateY(-70%); opacity: 0; } }
-.pos-out-up { animation: pos-out-up 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
-.pos-out-dn { animation: pos-out-dn 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
 .pos-in-up { animation: pos-in-up 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .pos-in-dn { animation: pos-in-dn 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .pos-tuck { position: fixed; z-index: 130; pointer-events: none; overflow: hidden; border-radius: 16px; background: #fff; box-shadow: 0 10px 30px rgb(16 24 40 / 0.2); }
@@ -397,11 +388,9 @@ html[data-pos-swipe="next"] .pos-tiles > * { animation-name: pos-tile-next !impo
 html[data-pos-swipe="prev"] .pos-tiles > * { animation-name: pos-tile-prev !important; }
 /* PIN dots pop as each digit is typed */
 .pos-dotfill { animation: pos-bump 0.28s cubic-bezier(0.34, 1.5, 0.5, 1); }
-/* the sale tick draws itself; the cash drawer slides out on the change screen */
+/* the sale tick draws itself */
 @keyframes pos-draw { to { stroke-dashoffset: 0; } }
 .pos-tick path { stroke-dasharray: 26; stroke-dashoffset: 26; animation: pos-draw 0.35s 0.18s ease-out forwards; }
-@keyframes pos-drawer { from { opacity: 0; transform: translateY(-14px) scaleY(0.3); } to { opacity: 1; transform: none; } }
-.pos-drawer { width: 190px; height: 16px; margin: 0 auto 10px; border-radius: 0 0 12px 12px; background: linear-gradient(#4b5563, #1f2937); box-shadow: 0 6px 14px rgb(16 24 40 / 0.2); transform-origin: top; animation: pos-drawer 0.45s cubic-bezier(0.34, 1.4, 0.5, 1) 0.15s both; }
 /* open orders waiting long: amber after 15 minutes, red after 25 */
 @keyframes pos-late-a { 0%, 100% { box-shadow: 0 0 0 2px rgb(217 119 6 / 0.9); } 50% { box-shadow: 0 0 0 7px rgb(217 119 6 / 0.15); } }
 @keyframes pos-late-r { 0%, 100% { box-shadow: 0 0 0 2px rgb(220 38 38 / 0.95); } 50% { box-shadow: 0 0 0 8px rgb(220 38 38 / 0.15); } }
