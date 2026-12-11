@@ -68,7 +68,7 @@ export default function ItemPage() {
         {links.map((l, i) => { const upd = (k: string, v: any) => save({ modifiers: links.map((x, j) => j === i ? { ...x, [k]: Math.max(0, parseInt(v) || 0) } : x) });
           return <TableRow key={l.modifierId} className={TR}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{s.modifiers.find(m => m.id === l.modifierId)?.name || "(deleted modifier)"}</TableCell>
             <TableCell className={TD}>{s.modifier_options.filter(o => live(o) && o.modifierId === l.modifierId).length}</TableCell>
-            {["min", "max", "free"].map(k => <TableCell key={k} className={TD}><Input className="h-9 w-20" type="number" aria-label={k} defaultValue={l[k] ?? 0} onBlur={e => +e.target.value !== +(l[k] ?? 0) && upd(k, e.target.value)} /></TableCell>)}
+            {["min", "max", "free"].map(k => <TableCell key={k} className={TD}><Input className="w-20" type="number" aria-label={k} defaultValue={l[k] ?? 0} onBlur={e => +e.target.value !== +(l[k] ?? 0) && upd(k, e.target.value)} /></TableCell>)}
             <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label="Remove" onClick={async () => { if (await askYes(`Remove ${s.modifiers.find(m => m.id === l.modifierId)?.name || "this modifier"} from ${p.name}?`, "Remove", true)) save({ modifiers: links.filter((_, j) => j !== i) }, "Modifier removed"); }}><TrashBinIcon className="size-5 text-red-500" /></Button></TableCell></TableRow>; })}
       </TableBody></Table></div>}
     </Sec>

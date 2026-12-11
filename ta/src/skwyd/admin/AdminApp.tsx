@@ -46,8 +46,8 @@ function SignIn({ msg, onIn }: { msg: string; onIn: () => void }) {
       <div className="mb-6"><div className="mb-6"><SkwydLogo label="admin" /></div>
         <h1 className="text-lg font-semibold text-gray-900 dark:text-gray-50">Skwyd Hub Admin</h1><p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Sign in with your admin email and password.</p></div>
       <div className="space-y-4">
-        <div><Label htmlFor="ae" className="mb-1.5 block text-sm font-medium text-gray-900 dark:text-gray-50">Email <span className="text-red-500">*</span></Label><Input id="ae" className="h-9" type="email" autoComplete="username" required value={em} onChange={e => setEm(e.target.value)} /></div>
-        <div><Label htmlFor="ap" className="mb-1.5 block text-sm font-medium text-gray-900 dark:text-gray-50">Password <span className="text-red-500">*</span></Label><Input id="ap" className="h-9" type="password" autoComplete="current-password" required value={pw} onChange={e => setPw(e.target.value)} /></div>
+        <div><Label htmlFor="ae" className="mb-1.5 block text-sm font-medium text-gray-900 dark:text-gray-50">Email <span className="text-red-500">*</span></Label><Input id="ae" type="email" autoComplete="username" required value={em} onChange={e => setEm(e.target.value)} /></div>
+        <div><Label htmlFor="ap" className="mb-1.5 block text-sm font-medium text-gray-900 dark:text-gray-50">Password <span className="text-red-500">*</span></Label><Input id="ap" type="password" autoComplete="current-password" required value={pw} onChange={e => setPw(e.target.value)} /></div>
         {err && <p className="text-sm text-red-500">{err}</p>}
         <Button className="h-9 w-full" disabled={busy}>{busy ? "Signing in…" : "Sign In"}</Button>
       </div></form></div>;

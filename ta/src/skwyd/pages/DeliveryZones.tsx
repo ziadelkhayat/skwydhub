@@ -18,7 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import { live, useS, type S } from "../crud/CrudPage";
 import { askYes } from "../ui/confirm";
 import { EmptyState } from "../ui/EmptyState";
-import { BOX, F, SEL, TD, TH, TR } from "../ui/kit";
+import { BOX, F, TD, TH, TR } from "../ui/kit";
 import { baseMap, loadLeaflet, ZCOL } from "../ui/leaflet";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast";
@@ -102,10 +102,10 @@ function ZoneForm({ z, s, color, onClose }: { z: Row | null; s: S; color: (id?: 
       <DialogContent className="h-[min(94dvh,860px)] content-start w-full overflow-y-auto p-6 sm:max-w-4xl sm:p-8">
         <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">{z ? "Edit" : "Add"} Delivery Zone</DialogTitle></DialogHeader>
         <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }}>
-          <F l="Zone / area name" req><Input className="h-9" autoFocus value={v.name} onChange={e => set("name", e.target.value)} /></F>
-          <F l="Delivering store" req><SelectNative className={SEL} value={v.branchId} onChange={e => set("branchId", e.target.value)}><option value="">Choose…</option>{s.branches.filter(b => live(b) && b.active !== false).map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>
-          <F l={`Minimum order (${sym()})`}><Input className="h-9" type="number" min="0" step="any" value={v.minOrder} onChange={e => set("minOrder", e.target.value)} /></F>
-          <F l="Estimated time (min)"><Input className="h-9" type="number" min="0" value={v.eta} onChange={e => set("eta", e.target.value)} /></F>
+          <F l="Zone / area name" req><Input autoFocus value={v.name} onChange={e => set("name", e.target.value)} /></F>
+          <F l="Delivering store" req><SelectNative value={v.branchId} onChange={e => set("branchId", e.target.value)}><option value="">Choose…</option>{s.branches.filter(b => live(b) && b.active !== false).map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>
+          <F l={`Minimum order (${sym()})`}><Input type="number" min="0" step="any" value={v.minOrder} onChange={e => set("minOrder", e.target.value)} /></F>
+          <F l="Estimated time (min)"><Input type="number" min="0" value={v.eta} onChange={e => set("eta", e.target.value)} /></F>
           <Label className="col-span-full flex cursor-pointer items-center gap-3"><Switch checked={v.active} onCheckedChange={x => set("active", !!x)} /><span className="text-sm font-medium text-gray-900 dark:text-gray-50">Accept orders for this zone</span></Label>
           <F l="Zone area on the map" req full help="Click the map to add corners around the area this store delivers to. Drag a corner to adjust it.">
             <ZoneMap pts={pts} setPts={setPts} others={s.zones.filter(o => live(o) && o.id !== z?.id && drawn(o))} color={color} />

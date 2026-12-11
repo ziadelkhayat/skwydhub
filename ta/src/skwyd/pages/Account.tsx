@@ -21,7 +21,7 @@ import { useEffect, useState } from "react";
 import { live, useS } from "../crud/CrudPage";
 import { pinHash } from "../crud/configs";
 import { EmptyState } from "../ui/EmptyState";
-import { BOX, F, SEL, TD, TH, TR } from "../ui/kit";
+import { BOX, F, TD, TH, TR } from "../ui/kit";
 import { toast } from "../ui/toast";
 import { FlagPick, isoOf, isoOfDial } from "@/lib/flags";
 
@@ -33,8 +33,8 @@ const ccSplit = (v: string, def = "+961") => { const t = String(v || "").trim();
 const fullPhone = (v: string, cc: string) => { let d = String(v || "").replace(/[^\d+]/g, ""); if (!d) return ""; if (d.startsWith("00")) d = "+" + d.slice(2); if (d.startsWith("+")) return d.replace(/(?!^)\+/g, ""); const n = d.replace(/\+/g, "").replace(/^0+/, ""); return n.length < 6 ? "" : cc + n; };
 const Card = ({ title, children, className }: { title?: string; children: React.ReactNode; className?: string }) => title == null ? <TremorCard className={className}>{children}</TremorCard> : <Section title={title} className={className}>{children}</Section>;
 const PhoneIn = ({ cc, num, setCc, setNum, dis }: { cc: string; num: string; setCc: (v: string) => void; setNum: (v: string) => void; dis?: boolean }) => (
-  <div className="flex gap-2"><FlagPick iso={isoOfDial(cc)} className="w-44 shrink-0"><SelectNative aria-label="Country code" className={cn(SEL, "w-full")} disabled={dis} value={cc} onChange={e => setCc(e.target.value)}>{DIALS.map(([d, n]) => <option key={n} value={d}>{n} ({d})</option>)}</SelectNative></FlagPick>
-    <Input className="h-9 flex-1" type="tel" inputMode="tel" disabled={dis} value={num} onChange={e => setNum(e.target.value)} placeholder="71123456" /></div>);
+  <div className="flex gap-2"><FlagPick iso={isoOfDial(cc)} className="w-44 shrink-0"><SelectNative aria-label="Country code" className="w-full" disabled={dis} value={cc} onChange={e => setCc(e.target.value)}>{DIALS.map(([d, n]) => <option key={n} value={d}>{n} ({d})</option>)}</SelectNative></FlagPick>
+    <Input className="flex-1" type="tel" inputMode="tel" disabled={dis} value={num} onChange={e => setNum(e.target.value)} placeholder="71123456" /></div>);
 
 export function AccountPage() {
   const s = useS(["users", "settings", "brands"]), { staff, reload } = useAuth(), [tab, setTab] = useState("profile"), [pw, setPw] = useState(false);
@@ -78,12 +78,12 @@ function Profile({ s, reload }: { s: Record<string, Row[]>; reload: () => Promis
   }
   return <Card title="Profile">
     <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-      <F l="Name" req><Input className="h-9" value={name} onChange={e => setName(e.target.value)} /></F>
+      <F l="Name" req><Input value={name} onChange={e => setName(e.target.value)} /></F>
       <F l="Phone Number" req><PhoneIn cc={cc} num={num} setCc={setCc} setNum={setNum} /></F>
-      <F l="Email"><Input className="h-9" value={staff?.email || ""} disabled /></F>
-      {adm ? <F l="Login Pin" req><div className="flex gap-2"><Input className="h-9 flex-1 tracking-[.2em]" inputMode="numeric" maxLength={5} autoComplete="off" placeholder="5 digits" value={pin} onFocus={() => pin === "•••••" && setPin("")} onChange={e => setPin(e.target.value.replace(/\D/g, ""))} />
+      <F l="Email"><Input value={staff?.email || ""} disabled /></F>
+      {adm ? <F l="Login Pin" req><div className="flex gap-2"><Input className="flex-1" inputMode="numeric" maxLength={5} autoComplete="off" placeholder="5 digits" value={pin} onFocus={() => pin === "•••••" && setPin("")} onChange={e => setPin(e.target.value.replace(/\D/g, ""))} />
         <Button variant="outline" className="h-9" onClick={() => setPin(String(Math.floor(10000 + Math.random() * 90000)))}>Generate</Button></div>{pinErr && <p className="mt-1.5 text-sm text-red-500">{pinErr}</p>}</F> : <span />}
-      <F l="Language" req><SelectNative className={SEL} value={lang} onChange={e => setLang(e.target.value)}><option value="en">English</option><option value="ar">Arabic</option></SelectNative></F>
+      <F l="Language" req><SelectNative value={lang} onChange={e => setLang(e.target.value)}><option value="en">English</option><option value="ar">Arabic</option></SelectNative></F>
     </div>
     <Label className="mt-5 flex cursor-pointer items-center gap-3 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={locN} onCheckedChange={(chk: boolean) => setLocN(chk)} />Display Localized Names</Label>
     {err && <p className="mt-4 text-sm text-red-500">{err}</p>}
@@ -123,22 +123,22 @@ function Business({ s }: { s: Record<string, Row[]> }) {
   return <>
     {!admin && <p className="mb-4 rounded-lg bg-warning-50 px-4 py-3 text-sm text-warning-700 dark:bg-warning-500/10 dark:text-warning-400">Only the owner or an admin can change business details.</p>}
     <Card title="General"><div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-      <F l="Business Name" req={!c.name} help="The legal or trading name of the business that owns every brand and store."><Input className="h-9" value={c.name || v.name} disabled={!!c.name || dis} onChange={e => set("name", e.target.value)} /></F>
-      <F l="Account Number"><Input className="h-9" value={c.accountNo || "—"} disabled /></F>
-      <F l="Country"><FlagPick iso={isoOf(v.country)}><SelectNative className={SEL} disabled={dis || lk} value={v.country} onChange={e => { set("country", e.target.value); if (!lk) set("currency", curOf(e.target.value)); }}>{countries.map(n => <option key={n}>{n}</option>)}</SelectNative></FlagPick></F>
-      <F l="Currency"><SelectNative className={SEL} disabled={dis || lk} value={v.currency} onChange={e => set("currency", e.target.value)}>{curs.map(k => <option key={k} value={k}>{curName(k)}</option>)}</SelectNative></F>
-      <F l="Business Category"><SelectNative className={SEL} disabled={!!c.name || dis} value={v.bizCategory} onChange={e => { set("bizCategory", e.target.value); set("bizSubcategory", ""); }}>{Object.keys(BIZ_CATS).map(k => <option key={k}>{k}</option>)}</SelectNative></F>
-      <F l="Business Subcategory"><SelectNative className={SEL} disabled={!!c.name || dis} value={v.bizSubcategory || subs[0]} onChange={e => set("bizSubcategory", e.target.value)}>{subs.map(k => <option key={k}>{k}</option>)}</SelectNative></F>
-      <F l="Tax Registration Name" help="The name registered with the tax authority, printed on invoices."><Input className="h-9" disabled={dis} value={v.taxName} onChange={e => set("taxName", e.target.value)} /></F>
-      <F l="Tax Number" help="The VAT / tax registration number printed on invoices."><Input className="h-9" disabled={dis} value={v.taxNumber} onChange={e => set("taxNumber", e.target.value)} /></F>
+      <F l="Business Name" req={!c.name} help="The legal or trading name of the business that owns every brand and store."><Input value={c.name || v.name} disabled={!!c.name || dis} onChange={e => set("name", e.target.value)} /></F>
+      <F l="Account Number"><Input value={c.accountNo || "—"} disabled /></F>
+      <F l="Country"><FlagPick iso={isoOf(v.country)}><SelectNative disabled={dis || lk} value={v.country} onChange={e => { set("country", e.target.value); if (!lk) set("currency", curOf(e.target.value)); }}>{countries.map(n => <option key={n}>{n}</option>)}</SelectNative></FlagPick></F>
+      <F l="Currency"><SelectNative disabled={dis || lk} value={v.currency} onChange={e => set("currency", e.target.value)}>{curs.map(k => <option key={k} value={k}>{curName(k)}</option>)}</SelectNative></F>
+      <F l="Business Category"><SelectNative disabled={!!c.name || dis} value={v.bizCategory} onChange={e => { set("bizCategory", e.target.value); set("bizSubcategory", ""); }}>{Object.keys(BIZ_CATS).map(k => <option key={k}>{k}</option>)}</SelectNative></F>
+      <F l="Business Subcategory"><SelectNative disabled={!!c.name || dis} value={v.bizSubcategory || subs[0]} onChange={e => set("bizSubcategory", e.target.value)}>{subs.map(k => <option key={k}>{k}</option>)}</SelectNative></F>
+      <F l="Tax Registration Name" help="The name registered with the tax authority, printed on invoices."><Input disabled={dis} value={v.taxName} onChange={e => set("taxName", e.target.value)} /></F>
+      <F l="Tax Number" help="The VAT / tax registration number printed on invoices."><Input disabled={dis} value={v.taxNumber} onChange={e => set("taxNumber", e.target.value)} /></F>
     </div><p className="mt-4 text-xs text-gray-500 dark:text-gray-400">{lk ? "Business name, account number, category, country and currency are set by skwyd hub and can't be changed here." : "Pick the country and currency carefully: once you save, they can't be changed."}</p>{sv}</Card>
     <Card title="Contact"><div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-      <F l="First Name"><Input className="h-9" value={c.ownerFirstName || ""} disabled /></F><F l="Last Name"><Input className="h-9" value={c.ownerLastName || ""} disabled /></F>
-      <F l="Email"><Input className="h-9" value={c.email || ""} disabled /></F><F l="Owner Phone Number"><PhoneIn cc={ph.cc} num={ph.num} setCc={() => {}} setNum={() => {}} dis /></F>
+      <F l="First Name"><Input value={c.ownerFirstName || ""} disabled /></F><F l="Last Name"><Input value={c.ownerLastName || ""} disabled /></F>
+      <F l="Email"><Input value={c.email || ""} disabled /></F><F l="Owner Phone Number"><PhoneIn cc={ph.cc} num={ph.num} setCc={() => {}} setNum={() => {}} dis /></F>
     </div></Card>
     <Card title="Settings"><div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-      <F l="Time Zone" help="Used for business days, reports and order times."><SelectNative className={SEL} disabled={dis} value={v.timeZone} onChange={e => set("timeZone", e.target.value)}>{tzList().map(([z, o]) => <option key={z} value={z}>(UTC{o}) {z.replace(/_/g, " ")}</option>)}</SelectNative></F>
-      <F l="Google Maps API Key" help="Optional. With a key, location search uses Google Places; without one it uses OpenStreetMap. Restrict the key to your website in Google Cloud."><Input className="h-9" disabled={dis} autoComplete="off" spellCheck={false} placeholder="Optional · AIza…" value={v.gmapsKey} onChange={e => set("gmapsKey", e.target.value)} /></F>
+      <F l="Time Zone" help="Used for business days, reports and order times."><SelectNative disabled={dis} value={v.timeZone} onChange={e => set("timeZone", e.target.value)}>{tzList().map(([z, o]) => <option key={z} value={z}>(UTC{o}) {z.replace(/_/g, " ")}</option>)}</SelectNative></F>
+      <F l="Google Maps API Key" help="Optional. With a key, location search uses Google Places; without one it uses OpenStreetMap. Restrict the key to your website in Google Cloud."><Input disabled={dis} autoComplete="off" spellCheck={false} placeholder="Optional · AIza…" value={v.gmapsKey} onChange={e => set("gmapsKey", e.target.value)} /></F>
     </div>
     <div className="mt-5 space-y-3">{([["chargesBeforeDisc", "Apply charges on the order's subtotal without tax exclusive discounts", "On: percentage charges are worked out on the order before any discount. Off: on the order after discounts."], ["localization", "Enable Localization", "Shows the Name Localized fields everywhere, so menus, receipts and apps can show a second language."]] as const).map(([k, l, n]) =>
       <Label key={k} className="flex cursor-pointer items-start gap-3 text-sm text-gray-700 dark:text-gray-300"><Checkbox className="mt-0.5" disabled={dis} checked={!!v[k]} onCheckedChange={(chk: boolean) => set(k, chk)} /><span>{l}<span className="block text-xs text-gray-500">{n}</span></span></Label>)}</div>
@@ -158,9 +158,9 @@ function MyPw({ owner, email, onClose }: { owner: boolean; email: string; onClos
   }
   return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="w-full p-6 sm:max-w-md"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">Change Password</DialogTitle></DialogHeader>
     <form className="mt-4 space-y-4" onSubmit={e => { e.preventDefault(); save(); }}>
-      {!owner && <F l="Current Password" req><Input type="password" className="h-9" autoComplete="current-password" value={c0} onChange={e => setC0(e.target.value)} autoFocus /></F>}
-      <F l="New Password" req><Input type="password" className="h-9" autoComplete="new-password" value={a} onChange={e => setA(e.target.value)} autoFocus={owner} /></F>
-      <F l="Confirm New Password" req><Input type="password" className="h-9" autoComplete="new-password" value={b} onChange={e => setB(e.target.value)} /></F>
+      {!owner && <F l="Current Password" req><Input type="password" autoComplete="current-password" value={c0} onChange={e => setC0(e.target.value)} autoFocus /></F>}
+      <F l="New Password" req><Input type="password" autoComplete="new-password" value={a} onChange={e => setA(e.target.value)} autoFocus={owner} /></F>
+      <F l="Confirm New Password" req><Input type="password" autoComplete="new-password" value={b} onChange={e => setB(e.target.value)} /></F>
       {err && <p className="text-sm text-red-500">{err}</p>}
       <div className="flex justify-end gap-3"><Button type="button" variant="outline" onClick={onClose}>Close</Button><Button type="submit" disabled={busy}>Save</Button></div></form></DialogContent></Dialog>;
 }

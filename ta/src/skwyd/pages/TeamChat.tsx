@@ -60,14 +60,14 @@ export function TeamChatPage() {
       <aside className={cn("flex min-h-0 flex-col border-gray-200 md:border-e dark:border-gray-800", g && "hidden md:flex")}>
         {adding ? <>
           <div className="flex items-center gap-2 border-b border-gray-200 p-4 dark:border-gray-800"><Button size="icon-sm" variant="ghost" aria-label="Back" onClick={() => setAdding(false)}><ArrowLeftIcon className="size-5" /></Button><b className="text-gray-900 dark:text-gray-50">Add new</b></div>
-          <div className="p-3"><TInput type="search" className="h-10" inputClassName="h-9 py-1.5" autoFocus placeholder="Search name or number" value={aq} onChange={e => setAq(e.target.value)} /></div>
+          <div className="p-3"><TInput type="search" inputClassName="h-9 py-1.5" autoFocus placeholder="Search name or number" value={aq} onChange={e => setAq(e.target.value)} /></div>
           <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto">
             {[["group", "New Group"], ["channel", "New Channel"]].map(([k, t]) => <button key={k} type="button" onClick={() => { setAdding(false); setDlg({ kind: k }); }} className="flex w-full items-center gap-3 px-4 py-3 text-start text-sm font-medium text-gray-800 hover:bg-gray-50 dark:text-gray-50 dark:hover:bg-white/3"><span className="flex size-10 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800"><PlusIcon className="size-5" /></span>{t}</button>)}
             <p className="px-4 pt-3 pb-1 text-xs font-medium text-gray-500 uppercase">Contacts</p>
             {!emps.length ? <p className="px-4 py-6 text-center text-sm text-gray-500">{aq ? "Nothing matches." : "No employees yet."}</p> : emps.map(u => <button key={u.id} type="button" onClick={() => dm(u)} className="flex w-full items-center gap-3 px-4 py-2.5 text-start hover:bg-gray-50 dark:hover:bg-white/3"><Av n={u.name} /><span><b className="block text-sm font-medium text-gray-900 dark:text-gray-50">{u.name}</b><span className="text-xs text-gray-500 uppercase">{roleOf(u)}</span></span></button>)}</div></>
         : <>
           <div className="flex items-center gap-2 border-b border-gray-200 p-4 dark:border-gray-800"><Button size="sm" onClick={() => { setAdding(true); setAq(""); }}><PlusIcon className="size-4" />Add New</Button></div>
-          <div className="space-y-3 p-3"><TInput type="search" className="h-10" inputClassName="h-9 py-1.5" placeholder="Search" value={q} onChange={e => setQ(e.target.value)} />
+          <div className="space-y-3 p-3"><TInput type="search" inputClassName="h-9 py-1.5" placeholder="Search" value={q} onChange={e => setQ(e.target.value)} />
             <div className="flex flex-wrap gap-2">{[["", "All"], ["group", "Group"], ["channel", "Channel"], ["direct", "Private"]].map(([k, t]) => <ChoiceButton on={kind === k} key={k} onClick={() => setKind(k)} className="text-xs">{t}</ChoiceButton>)}</div></div>
           <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto">{!gs.length ? <p className="px-4 py-10 text-center text-sm text-gray-500">{qq ? "Nothing matches." : kind === "direct" ? "No private chats yet." : "No conversations yet."}</p> : gs.map(x => <Item key={x.id} x={x} />)}</div></>}
       </aside>
@@ -79,7 +79,7 @@ export function TeamChatPage() {
           <div ref={box} className="custom-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-gray-50 p-4 dark:bg-white/2">{!msgs.length ? <p className="m-auto text-sm text-gray-500">{direct(g) ? "No messages yet." : "No messages yet. Say hello!"}</p> : msgs.map(m => { const me = direct(g) ? m.senderId === (g.memberIds || [])[0] : m.fromOffice;
             return <div key={m.id} className={cn("flex max-w-[75%] flex-col", me ? "self-end items-end" : "self-start items-start")}><span className={cn("rounded-lg px-3.5 py-2 text-sm whitespace-pre-wrap", me ? "rounded-br-sm bg-blue-500 text-white" : "rounded-bl-sm bg-white text-gray-800 shadow-xs dark:bg-gray-800 dark:text-gray-50")}>
               {(!me || direct(g)) && <b className="block text-xs font-semibold opacity-80">{m.senderName || "—"}</b>}{m.body}</span><small className="mt-0.5 text-[11px] text-gray-400">{me && !direct(g) && m.senderName ? m.senderName + " · " : ""}{tm(m.createdAt)}</small></div>; })}</div>
-          {!direct(g) && <form onSubmit={send} className="flex gap-2 border-t border-gray-200 p-3 dark:border-gray-800"><Input className="h-9 flex-1" placeholder="Write a message…" autoComplete="off" maxLength={2000} value={draft} onChange={e => setDraft(e.target.value)} /><Button type="submit" className="h-9">Send</Button></form>}</>}
+          {!direct(g) && <form onSubmit={send} className="flex gap-2 border-t border-gray-200 p-3 dark:border-gray-800"><Input className="flex-1" placeholder="Write a message…" autoComplete="off" maxLength={2000} value={draft} onChange={e => setDraft(e.target.value)} /><Button type="submit" className="h-9">Send</Button></form>}</>}
       </section>
     </div>
     {dlg && <GroupDialog s={s} g={dlg.g} kind={dlg.kind} by={by} onClose={() => setDlg(null)} onSaved={id => setSel(id)} onDeleted={() => setSel("")} />}
@@ -103,10 +103,10 @@ function GroupDialog({ s, g, kind, by, onClose, onSaved, onDeleted }: { s: S; g?
   return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="w-full p-6 sm:max-w-lg"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{g ? "Edit " + T : "New " + T}</DialogTitle></DialogHeader>
     <div className="mt-4 space-y-4">
       {chan && <p className="text-sm text-gray-500">Only the back office and the channel's creator can post. Members read the announcements in the app.</p>}
-      <F l={T + " Name"} req><Input className="h-9" placeholder="e.g. Mar Mikhael Kitchen" value={nm} onChange={e => setNm(e.target.value)} autoFocus /></F>
+      <F l={T + " Name"} req><Input placeholder="e.g. Mar Mikhael Kitchen" value={nm} onChange={e => setNm(e.target.value)} autoFocus /></F>
       <F l="Stores (everyone working there)"><Pick items={stores.map(b => [b.id, b.name])} on={bs} set={setBs} /></F>
       <F l="Roles (everyone with the role, now and later)"><Pick items={roles.map(r => [r.id, r.name])} on={rs} set={setRs} /></F>
-      <F l="Employees"><div className="mb-2 flex gap-2"><Input className="h-10 flex-1" placeholder="Search employees" value={q} onChange={e => setQ(e.target.value)} /><Button variant="outline" onClick={() => setMem([...new Set([...mem, ...vis.map(u => u.id)])])}>All</Button><Button variant="outline" onClick={() => setMem([])}>None</Button></div>
+      <F l="Employees"><div className="mb-2 flex gap-2"><Input className="flex-1" placeholder="Search employees" value={q} onChange={e => setQ(e.target.value)} /><Button variant="outline" onClick={() => setMem([...new Set([...mem, ...vis.map(u => u.id)])])}>All</Button><Button variant="outline" onClick={() => setMem([])}>None</Button></div>
         <Pick items={vis.map(u => [u.id, u.name, [u.jobTitle, u.username ? "" : "no app login"].filter(Boolean).join(" · ")])} on={mem} set={setMem} /></F>
       {err && <p className="text-sm text-red-500">{err}</p>}</div>
     <div className="mt-6 flex gap-3">{g && <Button variant="destructive" onClick={del}>Delete</Button>}<Button variant="outline" className="ms-auto" onClick={onClose}>Cancel</Button><Button onClick={save}>Save</Button></div></DialogContent></Dialog>;

@@ -52,8 +52,8 @@ function NameDialog({ title, name, nameAr, onSave, onDelete, onClose, readOnly, 
         <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">{title}</DialogTitle></DialogHeader>
         <form className="mt-6 space-y-5" onSubmit={e => { e.preventDefault(); if (!readOnly) go(); }}>
           {image !== undefined && image !== false && !readOnly ? <div><F l="Tile Color"><ColorField value={img} onChange={setImg} /></F><p className="mt-1.5 text-xs text-gray-500">The tile's background in the POS and the Call Center.</p></div> : null}
-          <F l="Name" req={!readOnly}><Input className="h-9" autoFocus disabled={readOnly} value={n} onChange={e => setN(e.target.value)} /></F>
-          <F l="Name Localized"><Input className="h-9" dir="auto" disabled={readOnly} value={ar} onChange={e => setAr(e.target.value)} /></F>
+          <F l="Name" req={!readOnly}><Input autoFocus disabled={readOnly} value={n} onChange={e => setN(e.target.value)} /></F>
+          <F l="Name Localized"><Input dir="auto" disabled={readOnly} value={ar} onChange={e => setAr(e.target.value)} /></F>
           {err && <p className="text-sm text-red-500">{err}</p>}
           <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
             {onDelete && <Button type="button" variant="destructive" className="sm:me-auto" onClick={async () => { if (await askYes("Are you sure you want to delete this?", "Delete", true) && await onDelete()) onClose(); }}>Delete</Button>}

@@ -17,7 +17,7 @@ import { live, useS, type S } from "../crud/CrudPage";
 import { askYes } from "../ui/confirm";
 import { RangeInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
-import { BOX, F, SEL, TD, TH } from "../ui/kit";
+import { BOX, F, TD, TH } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast";
 import { addDays, csv, d10s, dayOf, dmy, empStores, hm, inBrand, inStore, LEAVE_T, monOf, overlaps, rqDays, rqUsed, t5, tcHrs, today, who } from "./em";
@@ -129,8 +129,8 @@ function EditClock({ x, who: name, store, onClose, onSave, onDelete }: { x: any;
       <DialogContent className="w-full p-6 sm:max-w-md sm:p-8">
         <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-900 dark:text-gray-50">Edit Clock-In</DialogTitle></DialogHeader>
         <p className="mt-2 text-sm text-gray-500">{name} · {store}</p>
-        <div className="mt-5 space-y-5"><F l="Clock In" req><Input className="h-9" type="datetime-local" value={a} onChange={e => setA(e.target.value)} /></F>
-          <F l="Clock Out" req><Input className="h-9" type="datetime-local" value={b} onChange={e => setB(e.target.value)} /></F>{err && <p className="text-sm text-red-500">{err}</p>}</div>
+        <div className="mt-5 space-y-5"><F l="Clock In" req><Input type="datetime-local" value={a} onChange={e => setA(e.target.value)} /></F>
+          <F l="Clock Out" req><Input type="datetime-local" value={b} onChange={e => setB(e.target.value)} /></F>{err && <p className="text-sm text-red-500">{err}</p>}</div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Button variant="destructive" className="sm:me-auto" onClick={async () => { if (!(await askYes("Delete this clock-in? Its hours are removed from the timesheet.", "Delete", true))) return; try { await onDelete(); toast("Clock-in deleted"); onClose(); } catch { toast("Couldn't delete.", "error"); } }}>Delete</Button>
           <Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={busy} onClick={go}>{busy ? "Saving…" : "Save"}</Button></div>
@@ -173,7 +173,7 @@ export function RequestsPage() {
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
           <SegTabs value={tab} onChange={setTab} items={[["all", "All Requests"], ["pending", "Pending" + (n("pending") ? ` (${n("pending")})` : "")], ["declined", "Declined"], ["approved", "Approved"], ["balances", "Leave Balances"]]} />
           <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center"><StoreFilter s={s} brand={brand} setBrand={setBrand} branch={branch} setBranch={setBranch} />
-            {tab === "balances" && <SelectNative aria-label="Year" className={SEL + " sm:w-28"} value={year} onChange={e => setYear(+e.target.value)}>{[0, 1, 2].map(i => new Date().getFullYear() - i).map(y => <option key={y}>{y}</option>)}</SelectNative>}</div>
+            {tab === "balances" && <SelectNative aria-label="Year" className="sm:w-28" value={year} onChange={e => setYear(+e.target.value)}>{[0, 1, 2].map(i => new Date().getFullYear() - i).map(y => <option key={y}>{y}</option>)}</SelectNative>}</div>
         </div>
         <div className="relative overflow-x-auto">
           {tab === "balances" ? (!emps.length ? <EmptyState text="No employees yet." /> : <Table className="min-w-full"><TableHead><TableRow className="border-y border-gray-200 dark:border-gray-800"><TableHeaderCell className={TH}>Employee</TableHeaderCell><TableHeaderCell className={TH}>Job Title</TableHeaderCell>
@@ -205,7 +205,7 @@ function DeclineDialog({ name, onClose, onGo }: { r: Row; name: string; onClose:
       <DialogContent className="w-full p-6 sm:max-w-md sm:p-8">
         <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-900 dark:text-gray-50">Decline Request</DialogTitle></DialogHeader>
         <p className="mt-2 text-sm text-gray-500">{name}</p>
-        <div className="mt-5"><F l="Reason"><Input className="h-9" autoFocus placeholder="Shown to the employee (optional)" value={why} onChange={e => setWhy(e.target.value)} /></F></div>
+        <div className="mt-5"><F l="Reason"><Input autoFocus placeholder="Shown to the employee (optional)" value={why} onChange={e => setWhy(e.target.value)} /></F></div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button variant="destructive" onClick={async () => { try { await onGo(why.trim()); onClose(); } catch { toast("Couldn't save.", "error"); } }}>Decline</Button></div>
       </DialogContent>

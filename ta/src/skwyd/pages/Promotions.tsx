@@ -20,7 +20,7 @@ import { live, useS, type S } from "../crud/CrudPage";
 import { askYes } from "../ui/confirm";
 import { DateInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
-import { F, SEL } from "../ui/kit";
+import { F } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast";
 
@@ -105,9 +105,9 @@ function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[];
   const prods: [string, string][] = s.products.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(p => [p.id, p.name]);
   const cats: [string, string][] = s.categories.filter(c => live(c) && !c.channel).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0)).map(c => [c.id, c.name]);
   const stores: [string, string][] = s.branches.filter(b => live(b) && b.active !== false).map(b => [b.id, b.name]);
-  const num = (k: string, l: string, req?: boolean) => <F l={l} req={req}><Input className="h-9" type="number" min="0" step="any" value={P[k] ?? ""} onChange={e => set(k, e.target.value === "" ? null : +e.target.value)} /></F>;
+  const num = (k: string, l: string, req?: boolean) => <F l={l} req={req}><Input type="number" min="0" step="any" value={P[k] ?? ""} onChange={e => set(k, e.target.value === "" ? null : +e.target.value)} /></F>;
   const pick = (k: string, l: string, opts: [string, string][], req?: boolean) => <F l={l} req={req} full><CheckList opts={opts} value={P[k] || []} onChange={v => set(k, v)} empty="No items yet" /></F>;
-  const vt = <><F l="Discount Type" req><SelectNative className={SEL} value={P.valueType === "fixed" ? "fixed" : "pct"} onChange={e => set("valueType", e.target.value)}><option value="pct">Percentage</option><option value="fixed">Amount</option></SelectNative></F>
+  const vt = <><F l="Discount Type" req><SelectNative value={P.valueType === "fixed" ? "fixed" : "pct"} onChange={e => set("valueType", e.target.value)}><option value="pct">Percentage</option><option value="fixed">Amount</option></SelectNative></F>
     {num("value", `Discount (${P.valueType === "fixed" ? sym() : "%"})`, true)}</>;
   const minO = num("minOrder", `Minimum Order (${sym()})`);
   const fields = P.type === "freedel" ? minO
@@ -145,15 +145,15 @@ function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[];
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_280px]">
           <div className="grid grid-cols-1 content-start gap-x-6 gap-y-5 sm:grid-cols-2">
             {step === 1 ? <>
-              <F l="Name" req><Input className="h-9" autoFocus value={P.name || ""} onChange={e => set("name", e.target.value)} /></F>
-              <F l="Name Localized"><Input className="h-9" dir="auto" value={P.nameAr || ""} onChange={e => set("nameAr", e.target.value)} /></F>
+              <F l="Name" req><Input autoFocus value={P.name || ""} onChange={e => set("name", e.target.value)} /></F>
+              <F l="Name Localized"><Input dir="auto" value={P.nameAr || ""} onChange={e => set("nameAr", e.target.value)} /></F>
               <F l="Type" req full><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{TYPES.map(([k, t, ic]) => (
                 <ChoiceButton on={P.type === k} key={k} onClick={() => set("type", k)} aria-pressed={P.type === k}
                   className="flex flex-col items-center gap-2 p-3">{ic}{t}</ChoiceButton>))}</div></F>
               {fields}
             </> : <>
               <F l="Start Date"><DateInput value={P.start || ""} onChange={v => set("start", v)} /></F><F l="End Date"><DateInput value={P.end || ""} onChange={v => set("end", v)} /></F>
-              <F l="From Time"><Input className="h-9" type="time" value={P.from || ""} onChange={e => set("from", e.target.value)} /></F><F l="To Time"><Input className="h-9" type="time" value={P.to || ""} onChange={e => set("to", e.target.value)} /></F>
+              <F l="From Time"><Input type="time" value={P.from || ""} onChange={e => set("from", e.target.value)} /></F><F l="To Time"><Input type="time" value={P.to || ""} onChange={e => set("to", e.target.value)} /></F>
               <F l="Days" full help="None chosen: every day."><Chips opts={DAYS} value={P.days || []} onChange={v => set("days", v)} /></F>
               <F l="Applies On Order Types" req full><Chips opts={OT} value={P.orderTypes || []} onChange={v => set("orderTypes", v)} /></F>
               <F l="Applies On Stores" full help="None chosen: all stores."><CheckList opts={stores} value={P.branchIds || []} onChange={v => set("branchIds", v)} empty="No stores yet" /></F>

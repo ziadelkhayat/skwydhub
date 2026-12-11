@@ -1,14 +1,13 @@
 // Shared bits for the Skwyd pages, in Tremor Raw styles: card, label/value pair, field wrapper, select style, table cell styles
 import { Field, FieldLabel } from "@/components/ui/field";
-import { cx } from "@/components/tremor/utils";
 import { Card as TremorCard } from "@/components/tremor/Card";
 import { Section } from "./Section";
 import { selectNativeStyles } from "@/components/tremor/SelectNative";
 
-/** extra classes for Tremor SelectNative (its look comes from Tremor) */
-export const SEL = "h-9 py-1.5";
+/** extra classes for Tremor SelectNative: none, it keeps Tremor's default look (kept for older imports) */
+export const SEL = "";
 /** Tremor SelectNative look for things that aren't a <SelectNative> (e.g. a popover trigger) */
-export const SEL_LOOK = cx(selectNativeStyles(), "h-9 py-1.5");
+export const SEL_LOOK = selectNativeStyles();
 /** Tremor Table: TableHeaderCell / TableCell / TableRow (a little more compact) */
 // Tremor Table cells keep Tremor's own styles: these stay empty so `className={TH + " text-end"}` still works
 export const TH = "";

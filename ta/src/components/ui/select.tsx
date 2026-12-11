@@ -10,7 +10,7 @@ const SelectGroup = T.SelectGroup;
 const SelectLabel = T.SelectGroupLabel;
 const SelectSeparator = T.SelectSeparator;
 const SelectValue = T.SelectValue;
-const SelectTrigger = ({ className, ...props }: React.ComponentProps<typeof T.SelectTrigger>) => <T.SelectTrigger className={cx("h-9 py-1.5", className)} {...props} />;
+const SelectTrigger = T.SelectTrigger;
 const SelectContent = ({ className, ...props }: React.ComponentProps<typeof T.SelectContent>) => <T.SelectContent className={cx("z-[110]", className)} {...props} />;
 const SelectItem = T.SelectItem;
 

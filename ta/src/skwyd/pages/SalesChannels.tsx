@@ -28,7 +28,7 @@ import { live, useS, type S } from "../crud/CrudPage";
 import { askYes } from "../ui/confirm";
 import { EmptyState } from "../ui/EmptyState";
 import { ImageField } from "../ui/ImageField";
-import { BOX, F, SEL } from "../ui/kit";
+import { BOX, F } from "../ui/kit";
 import { toast } from "../ui/toast";
 
 type Ch = { id: string; kind: string; code?: string; name: string; branchId?: string; brandId?: string; types?: string[]; deleted?: boolean; virtual?: boolean; [k: string]: any };
@@ -167,8 +167,8 @@ function ScDialog({ s, M, b, code, onClose, onSaved, onDeleted }: { s: S; M: M; 
   return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="w-full p-6 sm:max-w-md"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{cur ? "Sales Channel" : "Create Sales Channel"}</DialogTitle></DialogHeader>
     <div className="mt-4 space-y-4">
       <F l="Type" help={cur ? undefined : "POS and Call Center exist once per store, Web Ordering once per brand. Add as many marketplaces (delivery apps…) as you need."}>
-        <SelectNative className={SEL} disabled={!!cur} value={kind} onChange={e => { setKind(e.target.value); setTypes([]); }}>{!cur && <option value="">Choose…</option>}{(cur ? SC_KINDS.filter(k => k[0] === cur.kind) : avail).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
-      <F l="Name" req><Input className="h-9" value={name} placeholder="e.g. Toters" onChange={e => setName(e.target.value)} /></F>
+        <SelectNative disabled={!!cur} value={kind} onChange={e => { setKind(e.target.value); setTypes([]); }}>{!cur && <option value="">Choose…</option>}{(cur ? SC_KINDS.filter(k => k[0] === cur.kind) : avail).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
+      <F l="Name" req><Input value={name} placeholder="e.g. Toters" onChange={e => setName(e.target.value)} /></F>
       <F l="Order Types" req>{!kind ? <p className="text-sm text-gray-500">Choose the type first</p> : <div className="flex flex-wrap gap-4">{OTYPES.filter(([t]) => SC_ALLOWED[kind].includes(t)).map(([t, tl]) =>
         <Label key={t} className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={types.includes(t)} onCheckedChange={(chk: boolean) => setTypes(o => chk ? [...o, t] : o.filter(x => x !== t))} />{tl}</Label>)}</div>}</F>
       {err && <p className="text-sm text-red-500">{err}</p>}
@@ -262,7 +262,7 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
   const nCatTop = rowsOf("").filter(x => !x.sub).map(x => x.c), nCatOn = nCatTop.filter(catOn).length;
   const vis = rowsOf(cq.trim().toLowerCase()).filter(({ c, sub }) => !sub || cq || cex.has(catPar(c)));
   const PriceIn = ({ v, ph, dis, onSet, label }: { v: string; ph: number; dis?: boolean; onSet: (v: string) => void; label: string }) =>
-    <Input key={v} aria-label={label} inputMode="decimal" defaultValue={v} placeholder={String(ph)} disabled={dis} className={cn("h-9 w-24 text-end", v !== "" && "border-blue-300 bg-blue-25 dark:bg-blue-500/10")} onBlur={e => { const x = e.target.value.trim(); if (x !== v) onSet(x); }} onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />;
+    <Input key={v} aria-label={label} inputMode="decimal" defaultValue={v} placeholder={String(ph)} disabled={dis} className={cn("w-24 text-end", v !== "" && "border-blue-300 bg-blue-50 dark:border-blue-800 dark:bg-blue-500/10")} onBlur={e => { const x = e.target.value.trim(); if (x !== v) onSet(x); }} onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />;
 
   return <>
     <PageBreadcrumb pageTitle="Sales Channels" current={ch.name + (br ? " · " + br.name : "")} />
@@ -277,7 +277,7 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
         <div className="flex items-center gap-2 border-b border-gray-200 px-4 py-3 dark:border-gray-800"><b className="font-medium whitespace-nowrap text-gray-900 dark:text-gray-50">Categories</b><span className="text-xs whitespace-nowrap text-gray-500">{nCatOn} of {nCatTop.length}</span>
           <Button size="sm" className="ms-auto" onClick={() => setEdit(null)}><PlusIcon className="size-4" />Add Category</Button></div>
         {cats.length > 0 && <div className="space-y-2 border-b border-gray-200 px-4 py-3 dark:border-gray-800">
-          <TInput type="search" className="h-10" inputClassName="h-9 py-1.5" placeholder="Search categories" value={cq} onChange={e => setCq(e.target.value)} />
+          <TInput type="search" inputClassName="h-9 py-1.5" placeholder="Search categories" value={cq} onChange={e => setCq(e.target.value)} />
           <div className="flex items-center gap-2"><Label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400"><CB label="Select all categories" on={!!vis.length && vis.every(x => csel.has(x.c.id))} set={v => setCsel(v ? new Set(vis.map(x => x.c.id)) : new Set())} />{csel.size ? <b>{csel.size} Selected</b> : "Select All"}</Label>
             <span className="ms-auto"><Acts items={[["Activate", () => csel.size ? change(Object.fromEntries([...csel].map(id => ["cat:" + id, { on: true }]))).then(() => setCsel(new Set())) : toast("Select categories first")],
               ["Deactivate", () => csel.size ? change(Object.fromEntries([...csel].map(id => ["cat:" + id, { on: false }]))).then(() => setCsel(new Set())) : toast("Select categories first")], ["Delete", () => csel.size ? delCats([...csel]) : toast("Select categories first"), true]]} /></span></div></div>}
@@ -308,7 +308,7 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
                 ["Deactivate", () => isel.size ? setTypesOf([...isel].flatMap(id => { const p = M.prod(id); return p ? [p.id, ...M.varKids(p).map(k => k.id)] : []; }), false).then(() => setIsel(new Set())) : toast("Select items first")],
                 ["Delete", async () => { const ids = [...isel]; if (!ids.length) return toast("Select items first"); if (!(await askYes(`Delete ${ids.length} item${ids.length === 1 ? "" : "s"} from ${cur.name}? ${ids.length === 1 ? "It stays" : "They stay"} in Catalog → Items.`, "Delete", true))) return;
                   try { await put("categories", cur.id, { productIds: (cur.productIds || []).filter((x: string) => !ids.includes(M.root(x))) }); setIsel(new Set()); } catch { toast("Couldn't save.", "error"); } }, true]]} />
-              <TInput type="search" className="ms-auto h-10 w-full sm:w-64" inputClassName="h-9 py-1.5" placeholder="Search items" value={q} onChange={e => setQ(e.target.value)} /></div>
+              <TInput type="search" className="ms-auto w-full sm:w-64" inputClassName="h-9 py-1.5" placeholder="Search items" value={q} onChange={e => setQ(e.target.value)} /></div>
             <div className="overflow-x-auto"><Table className="w-full min-w-[640px] text-sm"><TableHead><TableRow className="border-b border-gray-100 text-xs text-gray-500 dark:border-gray-800"><TableHeaderCell className="w-24" /><TableHeaderCell className="px-3 py-2.5 text-start font-medium">Product</TableHeaderCell>{types.map(([t, tl]) => <TableHeaderCell key={t} className="px-3 py-2.5 text-start font-medium">{tl}</TableHeaderCell>)}<TableHeaderCell /></TableRow></TableHead>
               <TableBody>{!rows.length ? <TableRow><TableCell colSpan={types.length + 3} className="px-4 py-8 text-center text-gray-500">No products match.</TableCell></TableRow> : rows.flatMap(r => [r, ...M.varKids(r).map(k => Object.assign(Object.create(null), k, { __par: r }))]).map((r: any) => {
                 const par = r.__par as Row | undefined, x = st(r), vk = par ? [] : M.varKids(r), nm = par ? ((par.variants || []).find((v: any) => v.productId === r.id)?.name || r.name) : r.name, base = x.price !== "" ? +x.price : x.fallback;
@@ -369,8 +369,8 @@ function CatDialog({ s, M, b, code, c, cats, onClose, onNew }: { s: S; M: M; b: 
     setBusy(true); try { await put("categories", id, data); toast(c ? "Category saved" : "Category added"); if (!c) onNew(id); onClose(); } catch { setErr("Couldn't save. Only the owner or an admin can change the menu."); } finally { setBusy(false); }
   }
   return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="w-full p-6 sm:max-w-lg"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{c ? "Edit Category" : "Add Category"}</DialogTitle></DialogHeader>
-    <div className="mt-4 space-y-4"><F l="Name" req><Input className="h-9" value={name} onChange={e => setName(e.target.value)} autoFocus /></F><F l="Name Localized"><Input className="h-9" dir="auto" value={nameAr} onChange={e => setNameAr(e.target.value)} /></F>
-      {!hasSubs && <F l="Parent Category"><SelectNative className={SEL} value={par} onChange={e => setPar(e.target.value)}><option value="">None (main category)</option>{parents.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectNative></F>}
+    <div className="mt-4 space-y-4"><F l="Name" req><Input value={name} onChange={e => setName(e.target.value)} autoFocus /></F><F l="Name Localized"><Input dir="auto" value={nameAr} onChange={e => setNameAr(e.target.value)} /></F>
+      {!hasSubs && <F l="Parent Category"><SelectNative value={par} onChange={e => setPar(e.target.value)}><option value="">None (main category)</option>{parents.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectNative></F>}
       {!par && <F l="Image"><ImageField value={img} onChange={setImg} /></F>}
       {err && <p className="text-sm text-red-500">{err}</p>}</div>
     <div className="mt-6 flex justify-end gap-3"><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={busy} onClick={save}>Save</Button></div></DialogContent></Dialog>;
