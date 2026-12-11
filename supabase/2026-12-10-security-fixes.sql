@@ -88,9 +88,8 @@ end $$;
 revoke execute on function public.skwyd_activate_device(text) from public, anon, authenticated;
 revoke execute on function public.slick_activate_device(text) from public, anon, authenticated;
 --    wrong codes are counted per caller (IP), so one guesser can't block every business's activations;
---    a higher limit across everyone still caps distributed guessing
+--    a higher limit across everyone still caps distributed guessing (slick_act_fails is a view of skwyd_act_fails, so both share it)
 alter table public.skwyd_act_fails add column if not exists who text;
-alter table public.slick_act_fails add column if not exists who text;
 do $$ declare f text; begin
   foreach f in array array['skwyd', 'slick'] loop
     execute format($f$
@@ -99,8 +98,8 @@ language plpgsql security definer set search_path = public as $b$
 declare d record; k text; hs jsonb := coalesce(nullif(current_setting('request.headers', true), '')::jsonb, '{}'::jsonb);
         who text := coalesce(hs->>'cf-connecting-ip', split_part(hs->>'x-forwarded-for', ',', 1), auth.uid()::text, '?');
 begin
-  if (select count(*) from public.%1$s_act_fails where at > now() - interval '10 minutes' and who = %1$s_activate_device_key.who) >= 20
-     or (select count(*) from public.%1$s_act_fails where at > now() - interval '10 minutes') >= 500 then
+  if (select count(*) from public.skwyd_act_fails where at > now() - interval '10 minutes' and who = %1$s_activate_device_key.who) >= 20
+     or (select count(*) from public.skwyd_act_fails where at > now() - interval '10 minutes') >= 500 then
     return json_build_object('error', 'wait');                    -- too many wrong codes: slow down guessing
   end if;
   if coalesce(p_code, '') !~ '^[0-9]{6}$' then d := null; else
@@ -108,8 +107,8 @@ begin
   end if;
   if d.id is null then
     if exists (select 1 from public.devices where code = p_code and coalesce(deleted, false) = false) then return json_build_object('error', 'used'); end if;
-    insert into public.%1$s_act_fails (who) values (who);
-    delete from public.%1$s_act_fails where at < now() - interval '1 day';
+    insert into public.skwyd_act_fails (who) values (who);
+    delete from public.skwyd_act_fails where at < now() - interval '1 day';
     return json_build_object('error', 'invalid');
   end if;
   k := encode(extensions.gen_random_bytes(32), 'hex');
