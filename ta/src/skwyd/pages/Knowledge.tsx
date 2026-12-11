@@ -1,3 +1,4 @@
+import { ProgressBar } from "@/components/tremor/ProgressBar";
 import { ProgressCircle } from "@/components/tremor/ProgressCircle";
 import { ProgressBar } from "@/components/tremor/ProgressBar";
 import { Searchbar } from "@/components/tremor/Searchbar";
