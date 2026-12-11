@@ -402,3 +402,36 @@ html[data-pos-swipe="prev"] .pos-tiles > * { animation-name: pos-tile-prev !impo
 
 
 
+
+/* ---------- the online ordering page (order-app.html, <html class="order-app">) ----------
+   Tremor's blue becomes the brand colour picked in Web Ordering → Appearance (--acc, set by the page);
+   "Warm" swaps the grays for stone; a light brand colour gets dark text on its buttons. */
+.order-app {
+  --acc: #185fa5;
+  --color-blue-50: color-mix(in oklab, var(--acc) 7%, white);
+  --color-blue-100: color-mix(in oklab, var(--acc) 14%, white);
+  --color-blue-200: color-mix(in oklab, var(--acc) 28%, white);
+  --color-blue-300: color-mix(in oklab, var(--acc) 48%, white);
+  --color-blue-400: color-mix(in oklab, var(--acc) 74%, white);
+  --color-blue-500: var(--acc);
+  --color-blue-600: color-mix(in oklab, var(--acc) 86%, black);
+  --color-blue-700: color-mix(in oklab, var(--acc) 72%, black);
+  --color-blue-800: color-mix(in oklab, var(--acc) 56%, black);
+  --color-blue-900: color-mix(in oklab, var(--acc) 42%, black);
+  --color-blue-950: color-mix(in oklab, var(--acc) 28%, black);
+  font-family: Inter, "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+.order-app.warm {
+  --color-gray-50: oklch(98.5% 0.001 106.423); --color-gray-100: oklch(97% 0.001 106.424); --color-gray-200: oklch(92.3% 0.003 48.717);
+  --color-gray-300: oklch(86.9% 0.005 56.366); --color-gray-400: oklch(70.9% 0.01 56.259); --color-gray-500: oklch(55.3% 0.013 58.071);
+  --color-gray-600: oklch(44.4% 0.011 73.639); --color-gray-700: oklch(37.4% 0.01 67.558); --color-gray-800: oklch(26.8% 0.007 34.298);
+  --color-gray-900: oklch(21.6% 0.006 56.043); --color-gray-950: oklch(14.7% 0.004 49.25);
+}
+.order-app.lightacc :is(.bg-blue-500, .bg-blue-600) { color: #16151c; }
+.order-app.lightacc :is(.text-blue-500, .text-blue-600) { color: var(--color-blue-800); }
+.order-app.dark.lightacc :is(.text-blue-500, .text-blue-600) { color: var(--acc); }
+.order-app .no-bar { scrollbar-width: none; }
+.order-app .no-bar::-webkit-scrollbar { display: none; }
+@keyframes order-pop { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.order-app .animate-pop { animation: order-pop 260ms ease-out; }
