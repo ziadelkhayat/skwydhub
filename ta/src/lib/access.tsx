@@ -62,7 +62,7 @@ export function SubBar() {
   if (!sub || sub.complimentary || sub.state === "locked" || location.hash.startsWith("#/subscription")) return null;
   const cur = sub.billing?.currency || sub.quote?.currency || "USD", go = canOpen("/subscription");
   let warn = false, text: React.ReactNode = null, btn = "View Plan", title = "";
-  if (sub.state === "trial") { title = "Free trial"; text = <>Free trial: <b>{days(+sub.daysLeft || 0)} left</b>. Your plan starts after the trial ends.</>; }
+  if (sub.state === "trial") { title = "Free trial"; text = <><b>{days(+sub.daysLeft || 0)} left</b>. Your plan starts after the trial ends.</>; }
   else if (sub.state === "grace") { warn = true; btn = "Pay Now"; title = "Payment overdue"; text = <>{+sub.owed ? subMoney(sub.owed, cur) + " is due. " : ""}Access locks in <b>{days(+sub.daysLeft || 0)}</b>.</>; }
   else if (sub.state === "active" && +sub.openInvoices && +sub.daysLeft <= 7) { title = "Invoice ready"; text = <>Your invoice of <b>{subMoney(sub.owed, cur)}</b> is ready. The plan renews in {days(+sub.daysLeft || 0)}.</>; }
   if (!text) return null;

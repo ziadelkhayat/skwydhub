@@ -214,7 +214,7 @@ const H = ({ t }: { t: string }) => <h3 className="text-xs font-semibold upperca
 export function FilterPanel({ open, F, opts, onApply, onClose, noDate }: { open: boolean; noDate?: boolean; F: Record<string, string>; opts: Record<string, [string, [string, string][]]>;
   onApply: (f: Record<string, string>) => void; onClose: () => void }) {
   const [d, setD] = useState<Record<string, string>>({ ...F });
-  useEffect(() => { if (open) setD({ ...F }); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open) setD({ ...F }); }, [open]);
   const set = (k: string, v: string) => setD(x => { const n = { ...x }; if (v) n[k] = v; else delete n[k]; return n; });
   const chooser = (k: string) => { const [l, o] = opts[k]; if (!o.length) return null;
     return <MultiField key={k} label={l} value={d[k] || ""} onChange={v => set(k, v)} options={o.map(([value, label]) => ({ value, label }))} />; };

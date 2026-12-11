@@ -145,7 +145,7 @@ function DocList({ route, K, s }: { route: string; K: K; s: S }) {
   const supName = (id: string) => s.suppliers.find(x => x.id === id)?.name || "—";
   const fmtD = (v?: string) => v ? dmy(v) : "—";
   type R = { d: Row; v?: string; cells: React.ReactNode[] };
-  let tabs: [string, string][] = [], head: string[] = [], rows: R[] = [];
+  let tabs: [string, string][], head: string[], rows: R[];
   if (K.kind === "production") {
     tabs = [["all", "All"], ["production", "Production"], ["consumption", "Consumption"], ["waste", "Waste"]]; head = ["Reference", "Destination", "Type", "Status", "Business Date", "Created"];
     const rf = (d: Row, p: string) => d.status === "draft" || !d.ref ? "—" : String(d.ref).replace(/^[A-Z]+-/, p + "-"), out: (R & { at: string; o: number })[] = [];
@@ -260,10 +260,10 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
   const [stock, setStock] = useState<Record<string, Record<string, number>> | null>(null), [recv, setRecv] = useState<any[] | null>(null);
   const [busy, setBusy] = useState(false), [err, setErr] = useState(""), [dlg, setDlg] = useState<any>(null);
   const loadStock = async () => { const { data, error } = await sb.rpc("skwyd_stock_all"); if (error) { toast("Couldn't load stock levels", "error"); setStock({}); return; } const m: any = {}; (data || []).forEach((r: any) => (m[r.location_id] ||= {})[r.item_id] = +r.qty); setStock(m); };
-  useEffect(() => { if (K.loc || K.kind === "cost") loadStock(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (K.loc || K.kind === "cost") loadStock(); }, []);
   // the saved row brings the server's reference and the consumption once submitted
   const saved = d?.id && s.inv_docs.find(x => x.id === d.id);
-  useEffect(() => { if (saved && d && !busy && ((saved.ref && !d.ref) || (Array.isArray(saved.consumed) && saved.consumed.length && !(d.consumed || []).length))) setD((o: any) => ({ ...o, ref: o.ref || saved.ref, consumed: saved.consumed?.length ? saved.consumed : o.consumed })); }, [saved?.ref, saved?.consumed?.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (saved && d && !busy && ((saved.ref && !d.ref) || (Array.isArray(saved.consumed) && saved.consumed.length && !(d.consumed || []).length))) setD((o: any) => ({ ...o, ref: o.ref || saved.ref, consumed: saved.consumed?.length ? saved.consumed : o.consumed })); }, [saved?.ref, saved?.consumed?.length]);
   if (!d) return <><PageBreadcrumb pageTitle={K.title} /><EmptyState text="This document isn't there anymore."><Button variant="outline" onClick={() => nav("/" + route)}>Back</Button></EmptyState></>;
   const ro = d.status !== "draft", loc = d.locationId, stockOf = (l: string, item: string) => stock?.[l]?.[item];
   const isRecv = !!K.flow && d.status === "pending" && K.kind !== "torder";

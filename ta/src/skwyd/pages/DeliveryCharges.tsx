@@ -81,7 +81,7 @@ function AssignDialog({ s, ids, bName, cur, onClose, onDone }: { s: S; ids: stri
   const one = ids.length === 1 ? s.zones.find(z => z.id === ids[0]) : null, chs = dcCharges(s);
   const [mode, setMode] = useState("pick"), [ch, setCh] = useState(cur?.id || ""), [n, setN] = useState(""), [ar, setAr] = useState(""), [val, setVal] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   async function go() {
-    let id = "", v: number | undefined;
+    let id: string, v: number | undefined;
     if (mode === "pick") { id = ch; if (!id) return setErr("Choose a charge."); }
     else {
       if (!n.trim()) return setErr("Enter a name."); if (val === "" || +val < 0) return setErr("Enter the value.");

@@ -29,7 +29,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone }: { x: Ctx;
       const c = l?.[0]; if (!c || !c.house_account) return setHa("none");
       const { data: tx } = await sb.from("house_account_txns").select("kind,amount").eq("customer_id", c.id);
       setHa({ id: c.id, name: c.name, balance: +(tx || []).reduce((a: number, t: any) => a + (t.kind === "payment" ? +t.amount : -t.amount), 0).toFixed(2), limit: c.house_limit == null ? null : +c.house_limit });
-    } catch { setHa("err"); } })(); }, [pm.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    } catch { setHa("err"); } })(); }, [pm.id]);
   const haOk = pm.type !== "house" || (typeof ha === "object" && !!ha && !(ha.limit != null && ha.balance - total < -ha.limit - 0.001));
   const a1 = touched ? +v1 || 0 : (v2 ? 0 : total), a2 = c2 ? +v2 || 0 : 0, paid = a1 + (c2 && a2 ? a2 / c2.rate : 0);
   const short = cash && paid < total - 0.0005 && !(c2 && a2 && a2 >= due2(x.S, Math.max(0, total - a1)) - 1e-9), change = Math.max(0, paid - total);

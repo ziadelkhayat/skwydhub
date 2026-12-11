@@ -95,13 +95,13 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   useEffect(() => { startMotion(); }, []);   // touch motion as on the POS (pos/ui/motion.ts)
   const nPrev = useRef(cart.length); useEffect(() => { if (nPrev.current > 0 && !cart.length) { setNotes(""); setRNotes(""); } nPrev.current = cart.length; }, [cart.length]);
   const snap = useRef<any>(null), [snapV, setSnapV] = useState("");   // the details when the window opened: Save stays grey until something changes (and always once the order is sent or done)
-  useEffect(() => { if (dlg === "cust") { snap.current = { cc, num, name, source, brand, branch, addr, addrIx }; setSnapV(JSON.stringify(snap.current)); } else setShown({ name: name.trim(), phone, source, brand, branch }); }, [dlg]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (dlg !== "cust") setShown({ name: name.trim(), phone, source, brand, branch }); }, [name, phone, source, brand, branch]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (dlg === "cust") { snap.current = { cc, num, name, source, brand, branch, addr, addrIx }; setSnapV(JSON.stringify(snap.current)); } else setShown({ name: name.trim(), phone, source, brand, branch }); }, [dlg]);
+  useEffect(() => { if (dlg !== "cust") setShown({ name: name.trim(), phone, source, brand, branch }); }, [name, phone, source, brand, branch]);
   const custCancel = () => { const x = snap.current; if (x && !locked) { setCc(x.cc); setNum(x.num); setName(x.name); setSource(x.source); setBrand(x.brand); setBranch(x.branch); setAddr(x.addr); setAddrIx(x.addrIx); } setDlg(""); };
   // the customer: looked up by phone (the same number written with or without the country code or a leading 0)
   // the number cleared: the name goes with it (only when there was a number before, so a name typed first stays)
   const hadNum = useRef(phone.length >= 6);
-  useEffect(() => { const has = phone.length >= 6; if (hadNum.current && !has && !locked) setName(""); hadNum.current = has; }, [phone]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const has = phone.length >= 6; if (hadNum.current && !has && !locked) setName(""); hadNum.current = has; }, [phone]);
   useEffect(() => { if (phone.length < 6) { setCust(null); setPast([]); return; } let off = false;
     const t = setTimeout(async () => { const m = CCS.slice().sort((a, b) => b.length - a.length).find(c => phone.startsWith(c)), n = m ? phone.slice(m.length) : "", vars = [...new Set([phone, ...(m ? [n, "0" + n, m + " " + n] : [])])];
       const { data } = await sb.from("customers").select("id,name,phone,addresses,blacklisted,notes,tags,created_at").in("phone", vars).limit(1); if (off) return; const c = data?.[0] || null; setCust(c); setLoy(null);
@@ -109,7 +109,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
       if (!locked && c.name) setName(c.name);   // a saved customer: their saved name replaces what was typed
       sb.rpc("skwyd_loyalty_info", { p_customer: c.id }).then(({ data: l }: any) => { if (!off) setLoy(l || null); });   // loyalty status and points
       const { data: p } = await sb.from("orders").select("id,ref,no,invoice_no,channel,status,total,items,type,source,brand_id,branch_id,address,notes,receipt_notes,created_at").eq("customer_id", c.id).order("created_at", { ascending: false }).limit(100); if (!off) setPast(p || []); }, 300);
-    return () => { off = true; clearTimeout(t); }; }, [phone]); // eslint-disable-line react-hooks/exhaustive-deps
+    return () => { off = true; clearTimeout(t); }; }, [phone]);
   const S0 = s;
   const derived = useMemo(() => { if (!S0) return null; const s = S0;
     const set = (id: string) => (s.settings.find(x => x.id === id) as any) || {}, co = coSet();
@@ -139,9 +139,9 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
     const chList = s.charges.filter(c => live(c) && (!(c.orderTypes || []).length || c.orderTypes.includes(type === "takeaway" ? "pickup" : type)) && (!(c.brandIds || []).length || c.brandIds.includes(brand)) && (!(c.branchIds || []).length || c.branchIds.includes(branch))).sort(bySort);
     const zc = zoneCharge(); if (zc && !chList.some(c => c.id === zc.id)) chList.push(zc);
     return { brands, branches, sources, cats, prods, inCat, isKid, price, prodRates, chgRates, chList, zc, brandSet, co };
-  }, [S0, brand, branch, type, cust, addr, o]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [S0, brand, branch, type, cust, addr, o]);
   // a brand with one store taking call center orders: pick it; the brand's default source
-  useEffect(() => { if (!derived) return; const ds = (derived.brandSet(brand || derived.branches[0]?.brandId || "") as any).ccDefaultSource; if (ds && !source && derived.sources.includes(ds)) setSource(ds); }, [brand, derived?.branches.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!derived) return; const ds = (derived.brandSet(brand || derived.branches[0]?.brandId || "") as any).ccDefaultSource; if (ds && !source && derived.sources.includes(ds)) setSource(ds); }, [brand, derived?.branches.length]);
   if (!s || !derived) return null;
   const D = derived, picked = D.chList.filter(c => chg ? chg.has(c.id) : c.id === D.zc?.id);
   const gross0 = cart.reduce((a, i) => a + lineNet(i), 0), discAmt = discType === "amt" ? Math.min(+disc || 0, gross0) : gross0 * (+disc || 0) / 100;
@@ -249,7 +249,6 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
       note(o && o.status !== "draft" ? `Order ${ccLabel(o)} updated · ${bn} sees the changes` : status === "pending" ? `Order sent to ${bn}` : "Draft saved"); if (status === "pending" && !(o && o.status !== "draft")) saleTick(); onClose(); }
     catch { setErr("Couldn't save the order."); } finally { setBusy(false); }
   }
-  /* eslint-disable-next-line @typescript-eslint/no-unused-vars */
   const sig = JSON.stringify([type, source, cart, discType, disc, chg ? [...chg].sort() : null, open, notes, rnotes, tags, addrJoin(addr)]);
   if (sig0r.current == null) sig0r.current = sig; const changed = sig !== sig0r.current;
   const reorderOf = (r: any) => { const x = { phone: r.phone ?? phone, customerName: r.customerName ?? r.customer_name ?? name, type: r.type, source: r.source, brandId: r.brandId ?? r.brand_id, branchId: r.branchId ?? r.branch_id, address: r.address,
@@ -564,7 +563,7 @@ export function CallCenterOrderPage() {
   const [sp] = useSearchParams(), id = sp.get("id") || "", nav = useNavigate(), [o, setO] = useState<any>(id ? undefined : null);
   useEffect(() => { if (!id) { setO(null); return; } let off = false;
     sb.from("orders").select("*").eq("id", id).single().then(({ data }) => { if (!off) setO(data ? camel(data) : null); }); return () => { off = true; }; }, [id]);
-  const k = sp.toString(), init = useMemo(() => { if (!sp.get("held")) return null; try { const v = JSON.parse(sessionStorage.getItem("skwydCcInit") || "null"); sessionStorage.removeItem("skwydCcInit"); return v; } catch { return null; } }, [k]); // eslint-disable-line react-hooks/exhaustive-deps
+  const k = sp.toString(), init = useMemo(() => { if (!sp.get("held")) return null; try { const v = JSON.parse(sessionStorage.getItem("skwydCcInit") || "null"); sessionStorage.removeItem("skwydCcInit"); return v; } catch { return null; } }, [k]);
   if (o === undefined) return null;
   return <CallCenterOrder key={k || "new"} order={o} init={init} onNav={to => nav(to)} onClose={() => { if (window.history.length <= 1) window.close(); else nav("/call-center"); }} />;
 }

@@ -106,7 +106,7 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
       else if (rk === "shifts") r = await fetchAll("shifts", "*", "opened_at", from, to);
       if (!off) { setRows(r); setPrev(p); }
     } catch (e: any) { if (!off) setErr(e.message || "Couldn't load the report"); } finally { if (!off) setLoading(false); } })();
-    return () => { off = true; }; }, [rk, from, to, branch, brand, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+    return () => { off = true; }; }, [rk, from, to, branch, brand, ready]);
 
   const build = (R: any[]): Built => {
     const day = (o: any) => bizDate(saleAt(o), o.branchId);
@@ -202,8 +202,8 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
         foot: ["Total", sum(l, x => x.n), money(sum(l, x => x.tot)), money(sum(l, x => x.cash)), avg(sum(l, x => x.mins), sum(l, x => x.nm)), avg(sum(l, x => x.rd), sum(l, x => x.nrd)), avg(sum(l, x => x.ro), sum(l, x => x.nro)), sum(l, x => x.nrd)] }; }
     return { title: "Report", head: [], rows: [] };
   };
-  const B = useMemo(() => rows ? build(rows) : null, [rows, dim, group, branches, closes, products]); // eslint-disable-line react-hooks/exhaustive-deps
-  const P = useMemo(() => rk === "sales" && prev ? build(prev).T : null, [prev, dim, group]); // eslint-disable-line react-hooks/exhaustive-deps
+  const B = useMemo(() => rows ? build(rows) : null, [rows, dim, group, branches, closes, products]);
+  const P = useMemo(() => rk === "sales" && prev ? build(prev).T : null, [prev, dim, group]);
   const name = RPT_HUB[hubKey][1].find(x => x[0] === rk)?.[1] || "Report", nDays = Math.round((+new Date(to + "T12:00:00") - +new Date(from + "T12:00:00")) / 864e5) + 1;
   const delta = (l: string) => { if (!P || !B?.T) return null; const k = ({ "Gross sales": "gross", "Net sales": "net", "Orders": "orders", "Average order": "avg", "Discounts": "disc" } as any)[l]; if (!k) return null;
     const a = +B.T[k] || 0, b = +P[k] || 0; if (!b) return a ? <TBadge variant="neutral">New</TBadge> : null;

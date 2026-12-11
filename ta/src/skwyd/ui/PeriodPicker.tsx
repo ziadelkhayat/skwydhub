@@ -24,7 +24,7 @@ function Trigger({ label }: { label: string }) {
 
 function WeekPicker({ value, onChange }: { value: Date; onChange: (d: Date) => void }) {
   const [open, setOpen] = React.useState(false), [m, setM] = React.useState(() => new Date(value.getFullYear(), value.getMonth(), 1, 12));
-  React.useEffect(() => { if (open) setM(new Date(value.getFullYear(), value.getMonth(), 1, 12)); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { if (open) setM(new Date(value.getFullYear(), value.getMonth(), 1, 12)); }, [open]);
   const sel = weekStart(value), weeks: Date[] = [];
   for (let w = weekStart(m); w.getMonth() === m.getMonth() || +w < +m; w = addD(w, 7)) { if (+addD(w, 6) >= +m) weeks.push(w); if (weeks.length > 6) break; }
   return (
@@ -42,7 +42,7 @@ function WeekPicker({ value, onChange }: { value: Date; onChange: (d: Date) => v
 
 function MonthPicker({ value, onChange }: { value: Date; onChange: (d: Date) => void }) {
   const [open, setOpen] = React.useState(false), [y, setY] = React.useState(value.getFullYear());
-  React.useEffect(() => { if (open) setY(value.getFullYear()); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { if (open) setY(value.getFullYear()); }, [open]);
   const first = new Date(value.getFullYear(), value.getMonth(), 1, 12), last = new Date(value.getFullYear(), value.getMonth() + 1, 0, 12);
   return (
     <Popover open={open} onOpenChange={setOpen}>

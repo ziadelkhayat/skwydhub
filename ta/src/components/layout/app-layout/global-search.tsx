@@ -49,7 +49,7 @@ export function GlobalSearch() {
         if (!off) setRemote((data || []).map((o: any) => ({ id: o.id, label: "Order " + (o.ref || o.invoice_no || ""), sub: [o.customer_name, new Date(o.created_at).toLocaleDateString()].filter(Boolean).join(" · "), to: "/order?id=" + o.id })));
       } }, 250);
     return () => { off = true; clearTimeout(t); };
-  }, [qq, kind]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [qq, kind]);
   useEffect(() => { const f = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); }; document.addEventListener("mousedown", f); return () => document.removeEventListener("mousedown", f); }, []);
   const hits: Hit[] = kind === "menu" ? [...menu, ...opts].slice(0, 8) : kind === "inventory" ? inv : kind === "employees" ? emp : kind === "stores" ? st : kind === "suppliers" ? sup : remote || [];
   const go = (h?: Hit) => { if (!h) return; setOpen(false); setQ(""); nav(h.to); };

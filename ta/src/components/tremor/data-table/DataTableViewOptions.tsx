@@ -288,7 +288,6 @@ function ViewOptions<TData>({ table, icon }: DataTableViewOptionsProps<TData>) {
 
   React.useEffect(() => {
     table.setColumnOrder(items.map((item) => item.id))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items])
 
   const reorderItem = React.useCallback(

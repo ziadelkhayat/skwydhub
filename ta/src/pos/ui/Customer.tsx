@@ -79,12 +79,12 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
   const setA = (k: keyof Addr, v: string) => setC(o => ({ ...o, addr: { ...o.addr, [k]: v } }));
   // a returning customer: their name, notes and saved addresses (the first one is picked if none is yet)
   useEffect(() => { setT(type); }, [type]);   // the cart dropdown changed the type while this window is open
-  useEffect(() => { onType?.(t); }, [t]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { onType?.(t); }, [t]);
   const filled = useRef("");   // the name a found phone number filled in: it goes when the number changes
   const hadNum = useRef(!!String(c.phone || "").replace(/\D/g, ""));   // the number cleared: the name goes with it
   useEffect(() => { const has = !!String(c.phone || "").replace(/\D/g, "");
     if ((hadNum.current && !has) || (filled.current && c.name === filled.current)) { filled.current = ""; setC(o => ({ ...o, name: "" })); }
-    hadNum.current = has; }, [c.phone]); // eslint-disable-line react-hooks/exhaustive-deps
+    hadNum.current = has; }, [c.phone]);
   useEffect(() => { const ph = normPhone(c.phone); if (ph.length < 8 || !sb) { setWho(null); setSaved([]); setIns(null); setPrev([]); return; }
     let off = false; const tm = setTimeout(async () => {
       const { data } = await sb.from("customers").select("id,name,phone,addresses,blacklisted,notes,tags,created_at").in("phone", phoneVariants(ph)).limit(1); if (off) return; setLoy(null);
