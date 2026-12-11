@@ -130,7 +130,7 @@ function DocExportDialog({ route, K, s, lvl, onClose }: { route: string; K: K; s
       docs.forEach(d => (d.items || []).forEach((l: any) => { const it: any = s.inv_items.find(i => i.id === l.itemId) || {}; out.push([refOf(d), d.name, locName(d.locationId), d.reason, d.direction, stTxt(d), d.businessDate ? dmy(d.businessDate) : "", it.name, it.sku, l.qty, l.cost, fmtDateTime(d.createdAt)]); }));
       csv(route + "-items.csv", out); }
     onClose(); };
-  return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="w-full p-6 sm:max-w-md"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">Export {lvl === "items" ? K.plural + " Items" : K.plural}</DialogTitle></DialogHeader>
+  return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Export {lvl === "items" ? K.plural + " Items" : K.plural}</DialogTitle></DialogHeader>
     <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">Please ensure that the selected date range is within 31 days for exporting.</p>
     <div className="mt-4"><F l="Business Date" req><RangeInput from={from} to={to} onChange={(a, b) => { setFrom(a); setTo(b); }} /></F></div>
     {err && <p className="mt-3 text-sm text-red-500">{err}</p>}
@@ -238,7 +238,7 @@ function NewDialog({ route, K, s, onClose }: { route: string; K: K; s: S; onClos
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="w-full p-6 sm:max-w-md sm:p-8">
-        <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-900 dark:text-gray-50">New {PUR ? "Purchase" : K.title}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>New {PUR ? "Purchase" : K.title}</DialogTitle></DialogHeader>
         <div className="mt-6 space-y-5">{fields}{err && <p className="text-sm text-red-500">{err}</p>}</div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button variant="outline" onClick={onClose}>Close</Button><Button onClick={go}>Save</Button></div>
       </DialogContent>
@@ -517,7 +517,7 @@ function HeadDialog({ d, K, s, locs, onClose, onSave }: { d: any; K: K; s: S; lo
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="h-[min(88dvh,820px)] content-start w-full overflow-y-auto p-6 sm:max-w-2xl sm:p-8">
-        <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-900 dark:text-gray-50">Edit {K.title}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>Edit {K.title}</DialogTitle></DialogHeader>
         <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
           {K.kind === "sheet" && <F l="Name" req><Input placeholder="e.g. Store Count Sheet" value={v.name} onChange={e => set("name", e.target.value)} /></F>}
           {K.kind === "purchase" && selL("supplierId", "Supplier", s.suppliers.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(x => [x.id, x.name]))}
@@ -556,7 +556,7 @@ function QtyDialog({ K, rows, d, rv, itemOf, onClose, onSave, onDelete }: { K: K
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="h-[min(90dvh,860px)] content-start w-full overflow-y-auto p-6 sm:max-w-lg sm:p-8">
-        <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-900 dark:text-gray-50">{K.kind === "cost" ? "Update Items Costs" : "Update Items Quantities"}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{K.kind === "cost" ? "Update Items Costs" : "Update Items Quantities"}</DialogTitle></DialogHeader>
         <form className="mt-5 space-y-4" onSubmit={e => { e.preventDefault(); save(); }}>
           {rows.map((ix, k) => { const it: any = itemOf(d.items[ix].itemId) || {}, t = two(it), x = v[ix], setX = (p: any) => setV(o => ({ ...o, [ix]: { ...o[ix], ...p } }));
             return <div key={ix} className="rounded-md border border-gray-200 p-4 dark:border-gray-800"><b className="mb-3 block text-sm font-medium text-gray-900 dark:text-gray-50">{it.name || "Item"}{it.sku && <span className="ms-1 text-gray-400">({it.sku})</span>}</b>

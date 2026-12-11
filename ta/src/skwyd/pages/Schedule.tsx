@@ -127,7 +127,7 @@ export default function SchedulePage() {
       </div>
       <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">{cards.map(([l, v, d]) => (
         <Card key={l}><span className="text-sm text-gray-500 dark:text-gray-400">{l}</span>
-          <h4 className="mt-2 text-2xl font-bold text-gray-900 dark:text-gray-50">{v}</h4><span className="text-xs text-gray-400">{d}</span></Card>))}</div>
+          <h4 className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</h4><span className="text-xs text-gray-400">{d}</span></Card>))}</div>
       <div className="space-y-3">
         <div className="max-w-full overflow-x-auto custom-scrollbar">
           <Table className="w-full" style={{ minWidth: nDays > 7 ? 208 + nDays * 120 : nDays === 1 ? 0 : 1000 }}>
@@ -175,7 +175,7 @@ function ShiftForm({ s, br, f, onClose }: { s: S; br: string; f: { id?: string; 
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="h-[min(92dvh,860px)] content-start w-full overflow-y-auto p-6 sm:max-w-2xl sm:p-8">
-        <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">{x ? "Edit Shift" : "Add Shift"}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{x ? "Edit Shift" : "Add Shift"}</DialogTitle></DialogHeader>
         <div className="mt-5 flex flex-wrap gap-2">{pre.map(p => <ChoiceButton on={v.a + "-" + v.b === p} key={p} onClick={() => { const [a, b] = p.split("-"); setV(o => ({ ...o, a, b })); }}
           className="h-9">{p.replace("-", " – ")}</ChoiceButton>)}</div>
         <form className="mt-5 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }}>

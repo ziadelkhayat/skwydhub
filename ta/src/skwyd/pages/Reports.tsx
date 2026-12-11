@@ -231,7 +231,7 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
         : !B ? <Card className="text-center text-sm text-gray-500">Loading report…</Card>
         : <>
           {B.kpis && B.rows.length > 0 && <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">{B.kpis.map(([l, v]) => <Card key={l}>
-            <span className="text-sm text-gray-500 dark:text-gray-400">{l}</span><h4 className="mt-2 text-2xl font-bold text-gray-900 dark:text-gray-50">{v}</h4>{delta(l)}</Card>)}</div>}
+            <span className="text-sm text-gray-500 dark:text-gray-400">{l}</span><h4 className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</h4>{delta(l)}</Card>)}</div>}
           {B.series && B.rows.length > 0 && <Card className="mb-6 p-6">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">Sales By Day</h3><p className="mt-1 text-sm text-gray-500">{B.series.labels[0]} – {B.series.labels[B.series.labels.length - 1]}{prev ? ` · compared with the ${nDays} days before` : ""}</p>
             <AreaChart className="mt-4 h-64" data={B.series!.labels.map((l: string, i: number) => ({ day: l, Sales: B.series!.values[i] }))} index="day" categories={["Sales"]} colors={["blue"]} valueFormatter={v => money(v)} showLegend={false} yAxisWidth={56} /></Card>}

@@ -1,3 +1,4 @@
+import { Card } from "@/components/tremor/Card";
 import { Searchbar } from "@/components/tremor/Searchbar";
 import { Label } from "@/components/tremor/Label";
 import { ChoiceButton } from "../ui/Choice";
@@ -26,7 +27,7 @@ import { CATEGORIES, COUNTRIES, CURRENCIES, dmy, endOf, fullPhone, initials, iso
 import { FlagPick, isoOf } from "@/lib/flags";
 
 const H = ({ t, sub, children }: { t: string; sub?: string; children?: React.ReactNode }) => <div className="mb-6 flex flex-wrap items-end gap-3"><div className="flex-1"><h2 className="text-xl font-semibold text-gray-900 dark:text-gray-50">{t}</h2>{sub && <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{sub}</p>}</div>{children}</div>;
-const Kpi = ({ l, v }: { l: string; v: React.ReactNode }) => <div className={BOX + " p-5"}><span className="text-sm text-gray-500 dark:text-gray-400">{l}</span><b className="mt-2 block text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</b></div>;
+const Kpi = ({ l, v }: { l: string; v: React.ReactNode }) => <Card><span className="text-sm text-gray-500 dark:text-gray-400">{l}</span><b className="mt-2 block text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</b></Card>;
 const State = ({ c }: { c: any }) => { const s = c.sub || {}; return s.complimentary ? <Badge variant="light" color="light">Free</Badge> : <Badge variant="light" color={STATE_COLOR[s.state] || "light"}>{STATE_LABEL[s.state] || "—"}</Badge>; };
 const Empty = ({ t }: { t: string }) => <p className="px-6 py-10 text-center text-sm text-gray-500">{t}</p>;
 const mrrOf = (cs: any[]) => cs.filter(c => !c.sub?.complimentary && c.sub?.state === "active").reduce((a, c) => a + Number(c.quote?.total || 0) / (c.quote?.cycle === "yearly" ? 12 : 1), 0);
@@ -106,7 +107,7 @@ function NewBusiness({ onClose }: { onClose: () => void }) {
   };
   const subs = (CATEGORIES.find(x => x[0] === v.category) || ["", []])[1];
   return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="h-[min(92dvh,860px)] content-start w-full overflow-y-auto p-6 sm:max-w-2xl">
-    <DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">New Business</DialogTitle></DialogHeader>
+    <DialogHeader><DialogTitle>New Business</DialogTitle></DialogHeader>
     <Sub t="Business" />
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <F l="Business Name" req><Input value={v.name} onChange={e => set("name", e.target.value)} /></F>
@@ -225,7 +226,7 @@ function Invoices1({ c, inv, onChange }: { c: any; inv: any[] | null; onChange: 
 }
 function PayDialog({ i, onClose, onDone }: { i: any; onClose: () => void; onDone: () => Promise<void> }) {
   const [m, setM] = useState(""), [ref, setRef] = useState(""), [busy, setBusy] = useState(false);
-  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="w-full p-6 sm:max-w-md"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">Mark {i.number} As Paid</DialogTitle></DialogHeader>
+  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Mark {i.number} As Paid</DialogTitle></DialogHeader>
     <p className="mt-1 text-sm text-gray-500">{money(i.total, i.currency)}{i.company ? " · " + i.company : ""}</p>
     <div className="mt-4 space-y-4"><F l="Method" req><SelectNative value={m} onChange={e => setM(e.target.value)}><option value="">Choose…</option>{["Bank Transfer", "Whish", "OMT", "Cash", "Card", "Other"].map(x => <option key={x}>{x}</option>)}</SelectNative></F>
       <F l="Reference"><Input placeholder="Transfer or receipt number" value={ref} onChange={e => setRef(e.target.value)} /></F></div>
@@ -236,7 +237,7 @@ function PayDialog({ i, onClose, onDone }: { i: any; onClose: () => void; onDone
 function NewInvoice({ c, onClose, onDone }: { c: any; onClose: () => void; onDone: (inv: any) => Promise<void> }) {
   const [lines, setLines] = useState<{ name: string; amount: string }[]>([{ name: "", amount: "" }]), [due, setDue] = useState("7"), [notes, setNotes] = useState(""), [busy, setBusy] = useState(false);
   const yearly = (c.subscription?.cycle || "monthly") === "yearly";
-  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="w-full p-6 sm:max-w-lg"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">New Invoice For {c.name}</DialogTitle></DialogHeader>
+  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="sm:max-w-lg"><DialogHeader><DialogTitle>New Invoice For {c.name}</DialogTitle></DialogHeader>
     <p className="mt-1 text-sm text-gray-500">It bills the plan for the next {yearly ? "year" : "month"} ({money(c.quote?.total || 0, c.quote?.currency)}). Add one-off charges if needed.</p>
     <div className="mt-4"><span className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">One-Off Charges</span>
       <div className="space-y-2">{lines.map((l, k) => <div key={k} className="flex gap-2"><Input className="flex-1" placeholder="Setup fee" value={l.name} onChange={e => setLines(o => o.map((x, j) => j === k ? { ...x, name: e.target.value } : x))} />

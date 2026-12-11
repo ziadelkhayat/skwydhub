@@ -138,7 +138,7 @@ function DiscountForm({ d, list, onClose, onSave, onDelete }: { d: any; list: an
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="h-[min(88dvh,820px)] content-start w-full overflow-y-auto p-6 sm:max-w-2xl sm:p-8">
-        <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">{d ? "Edit" : "Create"} Discount</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{d ? "Edit" : "Create"} Discount</DialogTitle></DialogHeader>
         <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }}>
           <div className="sm:col-span-2"><F l="Tile Color"><ColorField value={v.color} onChange={c => set("color", c)} /></F><p className="mt-1.5 text-xs text-gray-500">The tile's background in the POS and the Call Center.</p></div>
           <F l="Name" req><Input autoFocus value={v.name} onChange={e => set("name", e.target.value)} /></F>

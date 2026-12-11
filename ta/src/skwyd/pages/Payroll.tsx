@@ -91,7 +91,7 @@ export default function PayrollPage() {
       </div>
       {closed && <p className="mb-6 rounded-md border border-green-500 bg-green-50 p-4 text-sm text-gray-700 dark:border-green-500/30 dark:bg-green-500/10 dark:text-white/80">Closed by {doc.closedBy || "—"} on {dmy(doc.closedAt)}. The figures are frozen; Reopen Month to change them.</p>}
       <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">{kpis.map(([l, v]) => <Card key={l}>
-        <span className="text-sm text-gray-500 dark:text-gray-400">{l}</span><h4 className="mt-2 text-2xl font-bold text-gray-900 dark:text-gray-50">{v}</h4></Card>)}</div>
+        <span className="text-sm text-gray-500 dark:text-gray-400">{l}</span><h4 className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</h4></Card>)}</div>
       <div className="space-y-3">
         <h3 className="font-semibold text-gray-900 dark:text-gray-50">Employees</h3>
         <div className="relative overflow-x-auto">
@@ -132,7 +132,7 @@ function AdjustDialog({ u, j, onClose, onSave }: { u: Row; j: any; onClose: () =
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="w-full p-6 sm:max-w-lg sm:p-8">
-        <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-900 dark:text-gray-50">Adjust · {u.name}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>Adjust · {u.name}</DialogTitle></DialogHeader>
         <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
           <F l="Bonus"><Input type="number" min="0" step="any" value={v.b} onChange={e => set("b", e.target.value)} /></F><F l="Deductions"><Input type="number" min="0" step="any" value={v.d} onChange={e => set("d", e.target.value)} /></F>
           <F l="Advance Paid"><Input type="number" min="0" step="any" value={v.a} onChange={e => set("a", e.target.value)} /></F><F l="Note"><Input placeholder="Shown on the payslip" value={v.n} onChange={e => set("n", e.target.value)} /></F></div>
@@ -147,7 +147,7 @@ function PaySettings({ st, onClose }: { st: any; onClose: () => void }) {
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="h-[min(88dvh,820px)] content-start w-full overflow-y-auto p-6 sm:max-w-2xl sm:p-8">
-        <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">Payroll Settings</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>Payroll Settings</DialogTitle></DialogHeader>
         <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
           {num("otAfter", "Overtime After (Hours A Day)", "8")}{num("otRate", "Overtime Rate (×)", "1.5")}
           <F l="Working Days A Month" help="Used to turn a monthly salary into a day's pay (unpaid leave) and an hour's pay (overtime)."><Input type="number" min="1" max="31" placeholder="26" value={v.workDays ?? ""} onChange={e => set("workDays", e.target.value)} /></F><div />

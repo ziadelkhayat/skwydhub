@@ -95,7 +95,7 @@ function AssignDialog({ s, ids, bName, cur, onClose, onDone }: { s: S; ids: stri
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="w-full p-6 sm:max-w-lg sm:p-8">
-        <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">{one ? "Assign Delivery Charge" : `Assign Charge to ${ids.length} Zones`}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{one ? "Assign Delivery Charge" : `Assign Charge to ${ids.length} Zones`}</DialogTitle></DialogHeader>
         {one && <p className="mt-2 text-sm text-gray-500">{bName(one.branchId)} → {one.name}</p>}
         <SegTabs className="mt-5" value={mode} onChange={setMode} items={[["pick", "Existing Charge"], ["new", "New Charge"]]} />
         <div className="mt-5 space-y-5">

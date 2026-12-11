@@ -1,3 +1,4 @@
+import { Card } from "@/components/tremor/Card";
 import { refClean } from "@/lib/ref";
 import { XLink } from "@/components/shared/xlink";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
@@ -51,7 +52,7 @@ export default function ItemPage() {
     <EditDialog key={p.id} cfg={CRUD.products} s={s} row={p as Row} onClose={() => nav("/products")} inline={{
       head: btns => <Head back="Items" backTo="/products" title={p.name}>{p.deleted && <Badge variant="light" color="error">Deleted</Badge>}{btns}</Head>,
       after: <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">{([[p.costingMethod === "fixed" ? "Fixed cost" : "Ingredients cost", money(cost)], ["Price", p.pricingMethod === "open" ? "Open price" : money(price)], ["Cost %", price ? (cost / price * 100).toFixed(1) + "%" : "—"]] as [string, string][]).map(([a, b]) =>
-        <div key={a} className="rounded-md bg-blue-50 px-4 py-3 dark:bg-blue-500/10"><p className="text-xs text-gray-500">{a}</p><p className="text-lg font-semibold text-gray-900 dark:text-gray-50">{b}</p></div>)}</div>,
+        <Card key={a}><p className="text-sm text-gray-500 dark:text-gray-500">{a}</p><p className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{b}</p></Card>)}</div>,
     }} />
     <div className="mt-6 space-y-6">
     <Tags s={s} type="product" id={p.id} />
@@ -108,7 +109,7 @@ function AddVariants({ p, s, onClose }: { p: Row; s: S; onClose: () => void }) {
       <DialogContent className="w-full p-0 sm:max-w-xl">
         <div className="p-6 sm:p-8">
           <DialogHeader className="gap-1 sm:gap-2">
-            <DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">Add Variants</DialogTitle>
+            <DialogTitle>Add Variants</DialogTitle>
             <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">Each option becomes its own item with its own price. {p.name}'s modifiers and ingredients move to the variants; {p.name} keeps none.</DialogDescription>
           </DialogHeader>
           {!sets.length ? <p className="mt-6 text-sm text-gray-500">No variant sets yet. Create one in Catalog → Variants (e.g. Size: Small, Medium, Large).</p> : <div className="mt-6 space-y-4">
@@ -143,7 +144,7 @@ function EditVariant({ p, v, k, s, onClose }: { p: Row; v: any; k: Row; s: S; on
   return (
     <Dialog open onOpenChange={o => !o && !busy && onClose()}>
       <DialogContent className="w-full p-6 sm:max-w-lg sm:p-8">
-        <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">Edit Variant</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>Edit Variant</DialogTitle></DialogHeader>
         <form className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }}>
           <Field><FieldLabel>Option</FieldLabel><Input value={opt} onChange={e => setOpt(e.target.value)} /></Field>
           <Field><FieldLabel>Price</FieldLabel><Input type="number" min="0" step="any" value={price} onChange={e => setPrice(e.target.value)} /></Field>

@@ -21,7 +21,7 @@ import { useEffect, useState } from "react";
 import { live, useS } from "../crud/CrudPage";
 import { pinHash } from "../crud/configs";
 import { EmptyState } from "../ui/EmptyState";
-import { BOX, F, TD, TH, TR } from "../ui/kit";
+import { F, TD, TH, TR } from "../ui/kit";
 import { toast } from "../ui/toast";
 import { FlagPick, isoOf, isoOfDial } from "@/lib/flags";
 
@@ -156,7 +156,7 @@ function MyPw({ owner, email, onClose }: { owner: boolean; email: string; onClos
       const { error } = await sb.auth.updateUser({ password: a }); if (error) return setErr(error.message); toast("Password changed"); onClose(); }
     finally { setBusy(false); }
   }
-  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="w-full p-6 sm:max-w-md"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">Change Password</DialogTitle></DialogHeader>
+  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Change Password</DialogTitle></DialogHeader>
     <form className="mt-4 space-y-4" onSubmit={e => { e.preventDefault(); save(); }}>
       {!owner && <F l="Current Password" req><Input type="password" autoComplete="current-password" value={c0} onChange={e => setC0(e.target.value)} autoFocus /></F>}
       <F l="New Password" req><Input type="password" autoComplete="new-password" value={a} onChange={e => setA(e.target.value)} autoFocus={owner} /></F>
@@ -190,7 +190,7 @@ export function SubscriptionPage() {
     <PageBreadcrumb pageTitle="Subscription" />
     {!s.complimentary && s.state === "grace" && <p className="mb-5 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-700 dark:bg-error-500/10 dark:text-error-400"><b>Payment overdue.</b> {+s.owed ? m(s.owed) + " is due. " : ""}Access locks in <b>{sDays(+s.daysLeft || 0)}</b>.</p>}
     {!s.complimentary && s.state === "trial" && <p className="mb-5 rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">Free trial: <b>{sDays(+s.daysLeft || 0)} left</b>. Your plan starts after the trial ends.</p>}
-    <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-5">{cards.map(([l, v, n]) => <div key={l} className={BOX + " p-5"}><span className="text-sm text-gray-500 dark:text-gray-400">{l}</span><b className="mt-2 block text-xl font-semibold text-gray-900 dark:text-gray-50">{v}</b><span className="text-xs text-gray-500">{n}</span></div>)}</div>
+    <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-5">{cards.map(([l, v, n]) => <Card key={l}><span className="text-sm text-gray-500 dark:text-gray-400">{l}</span><b className="mt-2 block text-xl font-semibold text-gray-900 dark:text-gray-50">{v}</b><span className="text-xs text-gray-500">{n}</span></Card>)}</div>
     <Card title="General Information"><div className="grid grid-cols-1 gap-5 sm:grid-cols-3">{[["Account Package Type", pkg], ["Account Creation Date", co.createdAt ? sDate(co.createdAt) + " " + new Date(co.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "—"], ["Account Email", co.email || "—"]].map(([l, x]) =>
       <div key={l}><span className="block text-sm text-gray-500 dark:text-gray-400">{l}</span><b className="text-sm font-medium break-words text-gray-900 dark:text-gray-50">{x}</b></div>)}</div></Card>
     {mods.length > 0 && <Card title="Modules"><div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{mods.map((p: any) => { const on = s.complimentary || (s.modules || []).includes(p.id);

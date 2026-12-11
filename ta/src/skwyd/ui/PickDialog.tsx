@@ -14,7 +14,7 @@ export function PickDialog({ title, opts, value, onSave, onClose }: { title: str
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="w-full p-6 sm:max-w-lg sm:p-8">
-        <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">{title}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
         <div className="mt-5 flex gap-3">
           <Input type="search" className="flex-1" placeholder="Search" value={q} onChange={e => setQ(e.target.value)} />
           <Button variant="outline" className="h-9" onClick={toggleAll}>Select All</Button>

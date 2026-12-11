@@ -114,7 +114,7 @@ function PwDialog({ u, onClose }: { u: Row; onClose: () => void }) {
       toast("Password changed"); onClose();
     } catch { setErr("Couldn't save. Check the connection and try again."); } finally { setBusy(false); }
   }
-  return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="w-full p-6 sm:max-w-md"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{has ? "Change Password" : "Create Password"}</DialogTitle></DialogHeader>
+  return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>{has ? "Change Password" : "Create Password"}</DialogTitle></DialogHeader>
     {!has && <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{u.email ? `${u.email} signs in to the back office with this password.` : "Add the employee's email first (Edit Employee): they sign in to the back office with their email and this password."}</p>}
     <form className="mt-4 space-y-4" onSubmit={e => { e.preventDefault(); save(); }}>
       <F l={has ? "New Password" : "Password"} req><Input type="password" autoComplete="new-password" placeholder="At least 8 characters" value={p1} onChange={e => setP1(e.target.value)} autoFocus /></F>
