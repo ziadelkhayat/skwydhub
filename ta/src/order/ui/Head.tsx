@@ -70,7 +70,7 @@ export function Head({ onScan }: { onScan: () => void }) {
   const s = m.cfg.social || {}, url = (v: string, base: string) => (/^https?:\/\//i.test(v) ? v : base + String(v).replace(/^@/, "")), wa = String(s.whatsapp || "").replace(/[^\d]/g, "");
   const b = m.branches.find(x => x.id === curBranch), cs = String(m.cfg.cuisines || "").split(/\s*[,·•|]\s*/).map(x => x.trim()).filter(Boolean);
   const tags = cs.length ? cs : String(m.cfg.tagline || "").split(/\s*[·•|]\s*/).filter(Boolean);
-  const link = "inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:underline dark:text-blue-400 [&>svg]:size-4";
+  const link = "relative inline-flex items-center gap-1 after:absolute after:-inset-x-1.5 after:-inset-y-2.5 after:content-[''] text-sm font-medium text-blue-600 hover:underline dark:text-blue-400 [&>svg]:size-4";
   const links: ReactNode[] = [];
   if (mode === "delivery" && zone?.eta) links.push(<span key="eta" className="inline-flex items-center gap-1 text-sm text-gray-600 dark:text-gray-400"><RiTimeLine className="size-4" />~{zone.eta} min</span>);
   if (mode === "takeaway" && b && bcfg(m, b.id).prep) links.push(<span key="prep" className="inline-flex items-center gap-1 text-sm text-gray-600 dark:text-gray-400"><RiTimeLine className="size-4" />Ready in ~{bcfg(m, b.id).prep} min</span>);
@@ -93,16 +93,16 @@ export function Head({ onScan }: { onScan: () => void }) {
 
   return (
     <header>
-      <div className={cx("relative", hs === "minimal" ? "" : "bg-blue-500", hs === "solid" && "h-36", hs === "cover" && !cover && "h-36")}>
-        {cover && <img src={t.cover} alt="" className="block max-h-[22rem] w-full object-cover" />}
+      <div className={cx("relative", hs === "minimal" ? "" : "bg-blue-500", hs === "solid" && "h-28 sm:h-36", hs === "cover" && !cover && "h-28 sm:h-36")}>
+        {cover && <img src={t.cover} alt="" className="block max-h-52 w-full object-cover sm:max-h-[22rem]" />}
         <div className={cx("mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 pt-4", hs === "minimal" ? "relative" : "absolute inset-x-0 top-0")}>{typeBtn}{acctBtn}</div>
       </div>
-      <div className={cx("relative mx-auto max-w-2xl px-4", hs === "minimal" ? "mt-4" : "-mt-12")}>
-        <Card className="flex items-center gap-4 p-4">
-          {t.logo ? <img src={t.logo} alt={m.brand.name} className="size-16 shrink-0 rounded-full object-cover ring-1 ring-gray-200 dark:ring-gray-800" />
-            : <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-blue-500 text-2xl font-semibold text-white">{m.brand.name.trim()[0]?.toUpperCase() || "·"}</span>}
+      <div className={cx("relative mx-auto max-w-2xl px-4", hs === "minimal" ? "mt-4" : "-mt-10 sm:-mt-12")}>
+        <Card className="flex items-center gap-3 p-3.5 sm:gap-4 sm:p-4">
+          {t.logo ? <img src={t.logo} alt={m.brand.name} className="size-14 shrink-0 rounded-full object-cover sm:size-16 ring-1 ring-gray-200 dark:ring-gray-800" />
+            : <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-blue-500 text-xl sm:size-16 sm:text-2xl font-semibold text-white">{m.brand.name.trim()[0]?.toUpperCase() || "·"}</span>}
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-xl font-semibold text-gray-900 dark:text-gray-50">{m.brand.name}</h1>
+            <h1 className="truncate text-lg font-semibold sm:text-xl text-gray-900 dark:text-gray-50">{m.brand.name}</h1>
             {tags.length > 0 && <p className="mt-0.5 truncate text-sm text-gray-500 dark:text-gray-400">{tags.join(" · ")}</p>}
             {links.length > 0 && <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">{links}</div>}
           </div>

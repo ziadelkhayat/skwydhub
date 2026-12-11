@@ -26,7 +26,7 @@ function Bar() {
 function Toast() {
   const { toastMsg } = useOrder();
   if (!toastMsg) return null;
-  return <div role="status" key={toastMsg.n} className="fixed inset-x-0 top-4 z-[70] flex justify-center px-4"><span className="animate-slide-down-and-fade rounded-full bg-gray-900 px-4 py-2 text-sm font-medium text-white shadow-lg dark:bg-gray-50 dark:text-gray-900">{toastMsg.t}</span></div>;
+  return <div role="status" key={toastMsg.n} className="pointer-events-none fixed inset-x-0 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.75rem)] z-[70] flex justify-center px-4 sm:top-4 sm:bottom-auto"><span className="animate-slide-up-and-fade rounded-full bg-gray-900 sm:animate-slide-down-and-fade px-4 py-2 text-sm font-medium text-white shadow-lg dark:bg-gray-50 dark:text-gray-900">{toastMsg.t}</span></div>;
 }
 
 export function Page({ closed }: { closed: boolean }) {

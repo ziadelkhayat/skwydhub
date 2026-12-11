@@ -26,8 +26,8 @@ export function PhoneField({ id, label, value, pub, onChange, disabled }: { id: 
   const [init] = useState(() => phSplit(value, ccHome(pub))), [cc, setCc] = useState(init[0]), [n, setN] = useState(init[1]);
   return (
     <Field id={id} label={label}>
-      <div className="relative grid grid-cols-[7.5rem_1fr] gap-2">
-        <DialPick value={cc} disabled={disabled} onChange={d => { setCc(d); onChange(phJoin(d, n)); }} className="[&>span]:truncate" />
+      <div className="relative grid grid-cols-[7rem_1fr] gap-2">
+        <DialPick short value={cc} disabled={disabled} onChange={d => { setCc(d); onChange(phJoin(d, n)); }} className="max-sm:h-[2.625rem] max-sm:text-base [&>span]:truncate" />
         <Input id={id} type="tel" inputMode="tel" autoComplete="tel-national" value={n} disabled={disabled} onChange={e => { setN(e.target.value); onChange(phJoin(cc, e.target.value)); }} />
       </div>
     </Field>
