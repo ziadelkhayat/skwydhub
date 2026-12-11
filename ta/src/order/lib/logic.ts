@@ -94,9 +94,11 @@ export function modLines(i: CartLine) {
 }
 /** the basket follows the store the order goes to: items not sold there leave, prices are that store's */
 export const fitCart = (at: At, cart: CartLine[]) => cart.filter(i => visible(at).some(p => p.id === i.productId) && !oos(at, at.m.products.find(p => p.id === i.productId)))
-  .map(i => { const p = at.m.products.find(x => x.id === i.productId); return p ? { ...i, price: +(priceOf(at, p) + (+(i.optPrice || 0) || 0)).toFixed(2) } : i; });
+  .map(i => { const p = at.m.products.find(x => x.id === i.productId); return p ? { ...i, price: rnd(at.m, priceOf(at, p) + (+(i.optPrice || 0) || 0)) } : i; });
 
 // ---------- money: the basket, taxes, delivery, promotions ----------
+/** money rounded to the currency's decimals (2 for USD, 3 for KWD, 0 for LBP…), the same way the prices are shown */
+export const rnd = (m: Menu, n: number) => { const d = Math.round(+m.pub.decimals); return +(+n || 0).toFixed(d >= 0 && d <= 4 ? d : 2); };
 export const sub = (cart: CartLine[]) => cart.reduce((a, i) => a + i.price * i.qty, 0);
 export function taxParts({ m, mode }: At, cart: CartLine[]) {
   const ty = typeKey(mode);
@@ -137,7 +139,7 @@ function promoAmt(at: At, cart: CartLine[], p: Promo, s: number) {
 /** the best promotion that's on now (worked out like the POS) */
 export function promoBest(at: At, cart: CartLine[]) {
   if (!cart.length || !at.m.promos.length) return null; const s = sub(cart); let best: { id: string; name: string; amount: number } | null = null;
-  for (const p of at.m.promos) { if (!promoOn(at, p)) continue; const a = +Math.min(promoAmt(at, cart, p, s), s).toFixed(2); if (a > 0 && (!best || a > best.amount)) best = { id: p.id, name: p.name || "Promotion", amount: a }; }
+  for (const p of at.m.promos) { if (!promoOn(at, p)) continue; const a = rnd(at.m, Math.min(promoAmt(at, cart, p, s), s)); if (a > 0 && (!best || a > best.amount)) best = { id: p.id, name: p.name || "Promotion", amount: a }; }
   return best;
 }
 export function promoLine(m: Menu, p: Promo, money: (n: number | string | undefined) => string) {
@@ -153,7 +155,8 @@ export function promoLine(m: Menu, p: Promo, money: (n: number | string | undefi
 /** what the customer pays: the basket, taxes added on top, delivery, minus the promotion */
 export function totals(at: At, cart: CartLine[], zoneId: string) {
   const s = sub(cart), tp = taxParts(at, cart), pb = promoBest(at, cart), f = fee(at, zoneId), disc = pb?.amount || 0;
-  return { sub: s, subShown: allIncl(at.m) ? s : s + tp.add, tax: +tp.tax.toFixed(2), fee: f, promo: pb, disc, grand: +Math.max(0, s + f + tp.add - disc).toFixed(2) };
+  const tf = s > 0 ? Math.max(0, 1 - Math.min(disc, s) / s) : 1;   // a promotion lowers the taxed amount: tax shrinks by the share of the subtotal taken off (as the server works it out)
+  return { sub: s, subShown: allIncl(at.m) ? s : s + tp.add * tf, tax: rnd(at.m, tp.tax * tf), fee: f, promo: pb, disc, grand: rnd(at.m, Math.max(0, s + f + tp.add * tf - disc)) };
 }
 
 // ---------- delivery: zones and addresses ----------

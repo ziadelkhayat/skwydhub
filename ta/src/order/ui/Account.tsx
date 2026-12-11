@@ -107,7 +107,8 @@ function Profile() {
 
 function Loyalty() {
   const o = useOrder(), [pts, setPts] = useState<number | null | undefined>(undefined);
-  useEffect(() => { sb.rpc("skwyd_my_points").then(r => setPts(r.error ? null : Math.max(0, Math.floor(+(r.data as number) || 0)))); }, []);
+  useEffect(() => { (async () => { let r = await sb.rpc("skwyd_my_points", { p_brand: o.m.brand.id }); if (r.error) r = await sb.rpc("skwyd_my_points");   // this business's points (the brand argument needs the 2026-12-10 database update)
+    setPts(r.error ? null : Math.max(0, Math.floor(+(r.data as number) || 0))); })(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const how: [string, string][] = [["Order online", "Sign in and place your order from this page."], ["Earn points", `You earn 1 point for every ${o.m.pub.currency || "USD"} 1 you spend on completed orders.`], ["Enjoy rewards", "Your points add up with every order."]];
   return <>
     <div className="flex items-center justify-between rounded-xl bg-blue-500 p-5 text-white">

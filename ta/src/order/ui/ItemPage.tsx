@@ -6,7 +6,7 @@ import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
-import { kidsOf, lineKey, modData, itRule, priceOf, type Link } from "../lib/logic";
+import { kidsOf, lineKey, modData, itRule, priceOf, rnd, type Link } from "../lib/logic";
 import { useOrder, type ItemOpen } from "../lib/store";
 import type { CartLine, Option, Product } from "../lib/types";
 
@@ -63,8 +63,8 @@ function Body({ it, close }: { it: ItemOpen; close: () => void }) {
     const b = base as Product, chosen: Option[] = [];
     links.forEach((l, gi) => { let free = l.free; units(l, sel[gi]).forEach(x => { const c = free > 0 ? 0 : x.price; if (free > 0) free--; chosen.push({ id: x.id, modifierId: l.modifierId, name: x.name, price: c }); }); });
     const tally: { name: string; n: number }[] = []; chosen.forEach(x => { const t = tally.find(y => y.name === x.name); if (t) t.n++; else tally.push({ name: x.name, n: 1 }); });
-    const u = +unit().toFixed(2), bp = priceOf(at, b), n = note.trim();
-    const nl: CartLine = { productId: b.id, name: b.name, price: u, qty, ...(chosen.length ? { options: chosen, mods: tally.map(t => (t.n > 1 ? t.n + "× " : "") + t.name).join(", "), optPrice: +(u - bp).toFixed(2) } : {}), ...(n ? { note: n } : {}) };
+    const u = rnd(at.m, unit()), bp = priceOf(at, b), n = note.trim();
+    const nl: CartLine = { productId: b.id, name: b.name, price: u, qty, ...(chosen.length ? { options: chosen, mods: tally.map(t => (t.n > 1 ? t.n + "× " : "") + t.name).join(", "), optPrice: rnd(at.m, u - bp) } : {}), ...(n ? { note: n } : {}) };
     if (editing && cart[it.edit!]) { o.setCart(cart.map((x, i) => (i === it.edit ? nl : x))); close(); return o.setSheet({ k: "basket" }); }
     if (!cart.some(i => i.productId === p.id || i.productId === b.id || (p.variants || []).some(v => v.productId === i.productId))) o.buzz();
     const k = lineKey(b.id, chosen, n), ex = cart.findIndex(i => lineKey(i.productId, i.options, i.note) === k);

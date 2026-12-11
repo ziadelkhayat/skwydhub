@@ -16,6 +16,8 @@ export function QrScan({ onClose }: { onClose: () => void }) {
   const o = useOrder(), v = useRef<HTMLVideoElement>(null), [msg, setMsg] = useState(""), stop = useRef(() => {});
   const handle = (txt: string) => {
     let u: URL | null; try { u = new URL(txt, location.href); } catch { u = null; }
+    // only links to this site or the ordering site are followed (never javascript: or another website); anything else is read as a bare table number
+    if (u && u.origin !== location.origin && !(u.protocol === "https:" && /^(dev\.)?order\.skwydhub\.com$/.test(u.hostname))) u = null;
     const tb = u?.searchParams.get("table"), br = u?.searchParams.get("branch"), bd = u?.searchParams.get("brand");
     if (!u || (!tb && !br)) { const t = String(txt).trim(); if (/^\w{1,8}$/.test(t)) { o.setTableNo(t); onClose(); return true; } return false; }
     if (bd && bd !== o.m.brand.id) { location.href = u.href; return true; }   // another brand's table
@@ -74,7 +76,7 @@ export function InstallBar() {
   }, [m]);    
   useEffect(() => {
     if (STANDALONE || PREVIEW) return;
-    if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+    if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("/sw.js").catch(() => {});
     const show = (k: "ios" | "prompt") => { if (+lsGet(IK, 0) > Date.now()) return; setKind(k); };
     const bip = (e: Event) => { e.preventDefault(); evt.current = e as BIP; if (mobile) setTimeout(() => show("prompt"), 2500); };
     const inst = () => { setKind(""); lsSet(IK, Date.now() + 3650 * 864e5); };

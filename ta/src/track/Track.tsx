@@ -17,8 +17,9 @@ interface O {
 
 const token = (location.pathname.split("/track/")[1] || new URLSearchParams(location.search).get("t") || "").replace(/[^0-9a-f-]/gi, "");
 const embed = /[?&]embed=1/.test(location.search);
-const rpc = (fn: string, body: object) => fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(r => r.json());
-const t12 = (t?: string | null) => (t ? new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "");
+const rpc = (fn: string, body: object) => fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) })
+  .then(async r => { const j = await r.json().catch(() => null); if (!r.ok) throw Object.assign(new Error(j?.message || "Something went wrong."), { code: j?.code || r.status }); return j; });   // the server's errors come back as { code, message }
+const t12 = (t?: string | null) => (t && !isNaN(+new Date(t)) ? new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "");
 const TAGS = ["Fast delivery", "Friendly driver", "Food was hot", "Well packed", "Late delivery", "Missing item", "Food was cold"];
 const STEPS = ["Order received", "Preparing", "On its way", "Delivered"];
 const TITLES = ["Order received", "Preparing your order", "On its way", "Delivered"];
@@ -62,7 +63,7 @@ function Rate({ o, done }: { o: O; done: () => void }) {
   const send = async () => {
     setBusy(true); setErr("");
     const n = note.trim(), text = tags.join(", ") + (n ? (tags.length ? " · " : "") + n : "");
-    const res = await rpc("skwyd_rate", { p_token: token, p_driver: d, p_order: r, p_note: text }).catch(() => ({ error: "No internet connection." }));
+    const res = await rpc("skwyd_rate", { p_token: token, p_driver: d, p_order: r, p_note: text }).catch((e: Error & { code?: unknown }) => ({ error: e.code ? "We couldn't send your rating: " + e.message : "No internet connection." }));
     if (res?.error) { setErr(String(res.error)); setBusy(false); return; }
     done();
   };
@@ -87,7 +88,7 @@ export default function Track() {
     let timer = 0, dead = false;
     const load = async () => {
       let x: O;
-      try { x = await rpc("skwyd_track", { p_token: token }); } catch { if (!have.current && !dead) setMsg("No internet connection. Pull to refresh."); return; }
+      try { x = await rpc("skwyd_track", { p_token: token }); } catch (e) { if (!have.current && !dead) setMsg((e as { code?: unknown }).code ? "We couldn't find this order." : "No internet connection. Pull to refresh."); return; }
       if (dead) return;
       if (!x || x.code) { have.current = false; setO(null); setMsg("We couldn't find this order."); return; }
       have.current = true; setO(x); clearTimeout(timer);
@@ -124,7 +125,7 @@ export default function Track() {
       <b className="text-sm font-semibold text-gray-900 dark:text-gray-50">Live location</b><LiveMap o={o} />
       {o.driverAt && <p className="mt-2 text-center text-xs text-gray-500 dark:text-gray-400">Updated {t12(o.driverAt)}</p>}
     </Card>}
-    {s === 3 && !o.rated && !rated && (o.canRate ? <Rate o={o} done={() => setRated(true)} /> : <Note>Enjoy your meal! You can rate your driver and order from {t12(o.rateAt)}.</Note>)}
+    {s === 3 && !o.rated && !rated && (o.canRate ? <Rate o={o} done={() => setRated(true)} /> : <Note>Enjoy your meal! You can rate your driver and order {o.rateAt && t12(o.rateAt) ? "from " + t12(o.rateAt) : "soon"}.</Note>)}
     {(o.rated || rated) && <Note>Thank you for your rating!</Note>}
     <p className="mt-4 text-center text-xs text-gray-500 dark:text-gray-400">Powered by skwyd hub</p>
   </>);

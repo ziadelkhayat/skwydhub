@@ -145,10 +145,11 @@ function useOrderState(m: Menu) {   // m changes only in the back office's previ
     const opt: NotificationOptions = { body, tag, icon: m.cfg.theme?.logo || undefined, data: { url: location.href.split("#")[0] + "#track=" + o.id } };
     (navigator.serviceWorker?.getRegistration?.() || Promise.resolve(null)).then(r => { if (r) return r.showNotification(m.brand.name + " · " + title, opt); new Notification(m.brand.name + " · " + title, opt); }).catch(() => { try { new Notification(m.brand.name + " · " + title, opt); } catch { /* blocked */ } });
   }
-  const timer = useRef(0);
+  const timer = useRef(0), busy = useRef(false);
   async function trkPoll() {
-    clearTimeout(timer.current); if (!live.current.user || PREVIEW) return;
-    const list = await tkFetch(), day = Date.now() - 864e5, S = seen.current;
+    clearTimeout(timer.current); if (!live.current.user || PREVIEW || busy.current) return;
+    busy.current = true; let list; try { list = await tkFetch(); } finally { busy.current = false; }   // one check at a time: the one already running sets the next timer
+    const day = Date.now() - 864e5, S = seen.current;
     list.forEach(o => { if (!o.id) return; const dk = o.id + ":d", dn = o.driver_status && o.driver_status !== "declined" ? o.driver_name || "" : "";
       if (dn && S[o.id] && S[dk] !== dn && o.type === "delivery" && tkLive(o) && +new Date(o.created_at) > day) tkNotify(o, "Your driver is " + dn, (o.no ? "Order " + o.no + " · " : "") + "Tap to track your order", "skwyd-order-" + o.id + "-drv"); S[dk] = dn; });
     list.forEach(o => { if (!o.id) return; const was = S[o.id];
@@ -156,7 +157,7 @@ function useOrderState(m: Menu) {   // m changes only in the back office's previ
         tkNotify(o, tkTitle(o), (o.no ? "Order " + o.no + " · " : "") + (TBAD.includes(o.status || "") ? "Please contact the restaurant for details." : tkSteps(o)[Math.max(0, tkStep(o))][1]), "skwyd-order-" + o.id);
       S[o.id] = o.status || ""; });
     lsSet("skwyd_trk_" + m.brand.id, Object.fromEntries(Object.entries(S).slice(-60)));
-    if (list.some(o => tkLive(o) && +new Date(o.created_at) > day) || tkRef.current.id) timer.current = window.setTimeout(trkPoll, document.hidden ? 30000 : 10000);
+    clearTimeout(timer.current); if (list.some(o => tkLive(o) && +new Date(o.created_at) > day) || tkRef.current.id) timer.current = window.setTimeout(trkPoll, document.hidden ? 30000 : 10000);
   }
   useEffect(() => { const h = location.hash.match(/^#track=(.+)$/); if (h) setTimeout(() => trkOpen(decodeURIComponent(h[1])), 300); else setTimeout(trkPoll, 800);
     const v = () => { if (!document.hidden && live.current.user) trkPoll(); }; document.addEventListener("visibilitychange", v); return () => { document.removeEventListener("visibilitychange", v); clearTimeout(timer.current); }; }, [user?.id]);    

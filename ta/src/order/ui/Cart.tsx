@@ -8,7 +8,7 @@ import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
 import { sb } from "@/lib/supabase";
 import { PREVIEW } from "../lib/data";
-import { addrJoin, bcfg, brHoursToday, brOpenNow, dayLbl, minOrder, modLines, payList, slots, timeLbl, totals, typeKey, zoneAt } from "../lib/logic";
+import { addrJoin, bcfg, brHoursToday, brOpenNow, dayLbl, minOrder, modLines, payList, rnd, slots, timeLbl, totals, typeKey, zoneAt } from "../lib/logic";
 import { useOrder } from "../lib/store";
 import type { Addr, CartLine } from "../lib/types";
 import { Err, Field, PhoneField, Sec } from "./Fields";
@@ -125,7 +125,7 @@ function Details() {
     const pin = addr ? [addr.lat, addr.lng] : null, type = typeKey(mode);
     const row = { brand_id: m.brand.id, channel: "online", status: "pending", source: "API", type, branch_id: bid, zone_id: mode === "delivery" ? zoneId : null, table_no: mode === "dinein" ? tableNo || null : null,
       lat: mode === "delivery" && pin ? pin[0] : null, lng: mode === "delivery" && pin ? pin[1] : null, customer_name: name.trim(), phone, address: mode === "delivery" ? addrJoin(af) : null, notes: notes || null,
-      items: cart, subtotal: +t.sub.toFixed(2), delivery_fee: t.fee, discount: t.disc, tax: t.tax, total: t.grand, scheduled_at: later && atT ? atT.toISOString() : null, customer_user_id: user.id };
+      items: cart, subtotal: rnd(at.m, t.sub), delivery_fee: t.fee, discount: t.disc, tax: t.tax, total: t.grand, scheduled_at: later && atT ? atT.toISOString() : null, customer_user_id: user.id };
     const { error } = await sb.from("orders").insert(row);
     if (error) { console.error(error); setBusy(false); return setErr("We couldn't place your order. Please try again or call us."); }
     if (mode === "delivery" && addr) {   // keep the delivery address for next time
