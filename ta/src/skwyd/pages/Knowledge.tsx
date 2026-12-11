@@ -1,5 +1,5 @@
-import { ProgressBar } from "@/components/tremor/ProgressBar";
 import { ProgressCircle } from "@/components/tremor/ProgressCircle";
+import { ProgressBar } from "@/components/tremor/ProgressBar";
 import { Searchbar } from "@/components/tremor/Searchbar";
 import { Label } from "@/components/tremor/Label";
 import { Card } from "@/components/tremor/Card";
@@ -124,7 +124,7 @@ function Detail({ s, a, uName, back, edit, assign }: { s: S; a: Row; uName: (id:
             <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="flex items-center gap-4 rounded-md border border-gray-200 p-4 dark:border-gray-800"><ProgressCircle value={pc(viewed)} radius={28} strokeWidth={6}><span className="text-sm font-semibold text-gray-900 dark:text-gray-50">{pc(viewed)}%</span></ProgressCircle><span><small className="block text-gray-500">{viewed}/{aud.length} viewers</small><b className="text-blue-500">{a.ack ? "Confirmed reading" : "Viewed this"}</b></span></div>
               <div className="flex items-center gap-4 rounded-md border border-gray-200 p-4 dark:border-gray-800"><ProgressCircle value={pc(vm)} radius={28} strokeWidth={6} variant="warning"><span className="text-sm font-semibold text-gray-900 dark:text-gray-50">{pc(vm)}%</span></ProgressCircle><span><small className="block text-gray-500">{vm}/{aud.length} viewers</small><b className="text-amber-600">Views this month</b></span></div></div>
-            <TInput type="search" className="mb-4 sm:w-60" inputClassName="h-9 py-1.5" placeholder="Search..." value={dq} onChange={e => setDq(e.target.value)} />
+            <TInput type="search" className="mb-4 sm:w-60" placeholder="Search..." value={dq} onChange={e => setDq(e.target.value)} />
             <div className="-mx-5 overflow-x-auto border-t border-gray-100 lg:-mx-6 dark:border-gray-800"><Table className="min-w-full"><TableHead className="border-b border-gray-200 dark:border-gray-800"><TableRow>{["Name", "Groups", "Last Viewed"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH + " text-end"}>Total Views</TableHeaderCell></TableRow></TableHead>
               <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{aud.filter(u => !dq || String(u.name).toLowerCase().includes(dq.toLowerCase())).map(u => { const r = byU[u.id]; return <TableRow key={u.id}>
                 <TableCell className={TD}><span className="flex items-center gap-2"><Av n={u.name} />{u.name}</span></TableCell><TableCell className={TD}>{roleIds(u).map((id: string) => s.roles.find(x => x.id === id)?.name).filter(Boolean).join(", ") || "—"}</TableCell>

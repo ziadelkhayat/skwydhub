@@ -16,7 +16,7 @@ export function PickDialog({ title, opts, value, onSave, onClose }: { title: str
       <DialogContent className="w-full p-6 sm:max-w-lg sm:p-8">
         <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">{title}</DialogTitle></DialogHeader>
         <div className="mt-5 flex gap-3">
-          <Input type="search" className="flex-1" inputClassName="h-9 py-1.5" placeholder="Search" value={q} onChange={e => setQ(e.target.value)} />
+          <Input type="search" className="flex-1" placeholder="Search" value={q} onChange={e => setQ(e.target.value)} />
           <Button variant="outline" className="h-9" onClick={toggleAll}>Select All</Button>
         </div>
         <div className="mt-4 max-h-[50dvh] space-y-0.5 overflow-y-auto rounded-md border border-gray-200 p-2 dark:border-gray-800">

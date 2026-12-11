@@ -28,7 +28,6 @@ const cutOf = (v?: string) => { const m = /^(\d{1,2}):(\d{2})/.exec(v || ""); re
 const isoDay = (d: Date) => new Date(+d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
 export default function CallCenterPage() {
-  useEffect(() => { document.documentElement.classList.add("cc"); return () => document.documentElement.classList.remove("cc"); }, []);   // Call Center look: typing fields in the POS size (index.css)
   const nav = useNavigate();   // New Order opens in this window
   const branches = useCol("branches") || [], brands = useCol("brands") || [], sets = useCol("settings") || [], users = useCol("users") || [], roles = useCol("roles") || [], closes = useCol("day_closes") || [];
   const { staff } = useAuth();

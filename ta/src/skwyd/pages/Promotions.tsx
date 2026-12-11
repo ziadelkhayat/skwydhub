@@ -84,7 +84,7 @@ function CheckList({ opts, value, onChange, empty }: { opts: [string, string][];
   const [q, setQ] = useState(""); const vis = opts.filter(o => !q || o[1].toLowerCase().includes(q.toLowerCase()));
   return (
     <div className="rounded-md border border-gray-300 shadow-sm dark:border-gray-800">
-      {opts.length > 8 && <div className="border-b border-gray-200 p-1.5 dark:border-gray-800"><TInput type="search" placeholder="Search" value={q} onChange={e => setQ(e.target.value)} inputClassName="h-8 py-1" /></div>}
+      {opts.length > 8 && <div className="border-b border-gray-200 p-1.5 dark:border-gray-800"><TInput type="search" placeholder="Search" value={q} onChange={e => setQ(e.target.value)} /></div>}
       <div className="max-h-44 overflow-y-auto p-1.5">{!opts.length ? <p className="p-2 text-sm text-gray-500">{empty}</p> : vis.map(([id, t]) => (
         <Label key={id} className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-white/3">
           <Checkbox checked={value.includes(id)} onCheckedChange={c => onChange(c ? [...value, id] : value.filter(x => x !== id))} />{t}</Label>))}</div>

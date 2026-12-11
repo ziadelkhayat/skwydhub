@@ -209,7 +209,7 @@ export function ModifierPage() {
   const rule = (l: any) => { const mn = +l.min || 0, mx = +l.max || 0; return mn && mx && mn === mx ? `Choose ${mn}` : mn && mx ? `Choose ${mn} to ${mx}` : mn ? `At least ${mn}` : mx ? `Up to ${mx}` : "Optional"; };
   const optCfg = { ...CRUD["modifier-options"], fields: CRUD["modifier-options"].fields.map(f => f.k === "modifierId" ? { ...f, def: m.id } : f) };
   const Num = ({ p, k }: { p: Row; k: string }) => <Input key={p.id + k + (link(p)[k] ?? "")} className="w-20" type="number" min="0" defaultValue={link(p)[k] ?? 0} aria-label={k}
-    onBlur={e => { const v = Math.max(0, +e.target.value || 0); if (v !== +(link(p)[k] || 0)) setLink(p, { [k]: v }); }} />;
+ onBlur={e => { const v = Math.max(0, +e.target.value || 0); if (v !== +(link(p)[k] || 0)) setLink(p, { [k]: v }); }} />;
   return <>
     <Head back="Modifiers" backTo="/modifiers" title={m.name}><Button onClick={() => setEdit(true)}><PencilIcon className="size-5" />Edit Modifier</Button></Head>
     <Info rows={[["Name", <>{m.name}{m.deleted && <Badge className="ms-2" variant="light" color="error">Deleted</Badge>}</>], ["Name Localized", m.nameAr || "—"], ["Reference", m.reference || "—"],

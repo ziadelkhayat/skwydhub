@@ -14,7 +14,9 @@ export const weekStart = (d: Date) => { const x = noon(d); x.setDate(x.getDate()
 const addD = (d: Date, n: number) => new Date(+d + n * 86400000);
 const short = (d: Date) => String(d.getDate()).padStart(2, "0") + " " + MON[d.getMonth()];
 
-const trigger = cx("flex h-[30px] w-full items-center gap-x-2 rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 shadow-sm outline-none transition sm:w-fit dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50 hover:bg-gray-50 dark:hover:bg-gray-950/50", focusInput);
+// the Tremor Date Picker's trigger look
+const trigger = cx("peer flex w-full cursor-pointer appearance-none items-center gap-x-2 truncate rounded-md border px-3 py-2 shadow-sm outline-none transition-all sm:w-fit sm:text-sm",
+  "bg-white dark:bg-gray-950", "border-gray-300 dark:border-gray-800", "text-gray-900 dark:text-gray-50", "hover:bg-gray-50 hover:dark:bg-gray-950/50", focusInput);
 
 function Trigger({ label }: { label: string }) {
   return <PopoverTrigger asChild><button type="button" className={trigger}><RiCalendar2Fill className="size-5 shrink-0 text-gray-400 dark:text-gray-600" /><span className="whitespace-nowrap tabular-nums">{label}</span></button></PopoverTrigger>;
@@ -59,5 +61,5 @@ function MonthPicker({ value, onChange }: { value: Date; onChange: (d: Date) => 
 export function PeriodPicker({ kind, value, onChange, max }: { kind: Kind; value: Date; onChange: (d: Date) => void; max?: Date }) {
   if (kind === "7") return <WeekPicker value={value} onChange={onChange} />;
   if (kind === "30") return <MonthPicker value={value} onChange={onChange} />;
-  return <DatePicker value={value} onChange={d => d && onChange(noon(d))} toDate={max} enableYearNavigation align="start" placeholder="Business Date" className="h-[30px] w-full py-1 sm:w-40" />;
+  return <DatePicker value={value} onChange={d => d && onChange(noon(d))} toDate={max} enableYearNavigation align="start" placeholder="Business Date" className="w-full sm:w-40" />;
 }

@@ -398,8 +398,8 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               <PIcon name={ic} className="size-7" />{t}</Button>)}
             {/* the brand and the store, chosen here (top right, stacked in the last two columns) */}
             <div className="col-span-2 col-start-7 row-start-1 flex flex-col justify-between gap-2">
-              {D.brands.length > 0 ? <SelectNative aria-label="Brand"  disabled={locked} value={brand} onChange={e => { setBrand(e.target.value); setBranch(""); setCat(""); }}><option value="">Choose brand…</option>{D.brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative> : <span />}
-              <SelectNative aria-label="Store"  disabled={locked} value={branch} onChange={e => { setBranch(e.target.value); setCat(""); }}><option value="">Choose store…</option>{D.branches.map(b => <option key={b.id} value={b.id}>{b.name}{brOpenNow(b) ? "" : " · closed now"}</option>)}</SelectNative>
+              {D.brands.length > 0 ? <SelectNative aria-label="Brand" className="h-[calc(50%-4px)]" disabled={locked} value={brand} onChange={e => { setBrand(e.target.value); setBranch(""); setCat(""); }}><option value="">Choose brand…</option>{D.brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative> : <span />}
+              <SelectNative aria-label="Store" className="h-[calc(50%-4px)]" disabled={locked} value={branch} onChange={e => { setBranch(e.target.value); setCat(""); }}><option value="">Choose store…</option>{D.branches.map(b => <option key={b.id} value={b.id}>{b.name}{brOpenNow(b) ? "" : " · closed now"}</option>)}</SelectNative>
             </div></div>
           <div ref={menuBox} className="flex min-h-0 flex-1 flex-col">
               {!branch || (D.brands.length && !brand) ? <p className="m-auto rounded-lg bg-blue-50 px-6 py-4 text-center text-base font-medium text-blue-700 dark:bg-blue-500/10 dark:text-blue-400">Choose the brand and the store at the top right to see the menu</p> : ro ? <p className="m-auto text-center text-sm text-gray-500">This order can't be changed here.</p> : <>
@@ -522,7 +522,7 @@ function LineDlg({ it, onClose, onSave, onRemove }: { it: any; onClose: () => vo
   const [note, setNote] = useState(it.note || ""), q = +it.qty || 1, line = (+it.price || 0) * q;   // the quantity is changed in the cart (− n +), not here
   const same = q === (+it.qty || 1) && note.trim() === (it.note || "").trim();
   return <Panel area={CC_AREA} cartOpen icon="bowl" title={it.name} onClose={onClose}
-    action={<><Button variant="secondary" className="h-14 shrink-0 gap-2 rounded-md px-5 text-base !text-red-600 dark:!text-red-500" onClick={onRemove}><PIcon name="trash" className="size-5" />Remove item</Button>
+    action={<><Button variant="destructive" className="shrink-0 gap-2" onClick={onRemove}><PIcon name="trash" className="size-5" />Remove item</Button>
       <Main disabled={same} onClick={() => { const x: any = { ...it, qty: q, note: note.trim() }; if (!x.note) delete x.note; onSave(x); }}>Save · {money(line)}</Main></>}>
     <div className="flex items-center gap-3">
       <Input value={note} onChange={e => setNote(e.target.value)} placeholder="Note for this item" aria-label="Item note" className="min-w-0 flex-1" autoFocus />
@@ -559,7 +559,6 @@ function MenuTile({ img, name, sub, disabled, onClick }: { img?: string; name: s
   </button>;
 }
 export function CallCenterOrderPage() {
-  useEffect(() => { document.documentElement.classList.add("cc"); return () => document.documentElement.classList.remove("cc"); }, []);   // Call Center look: typing fields in the POS size (index.css)
   const [sp] = useSearchParams(), id = sp.get("id") || "", nav = useNavigate(), [o, setO] = useState<any>(id ? undefined : null);
   useEffect(() => { if (!id) { setO(null); return; } let off = false;
     sb.from("orders").select("*").eq("id", id).single().then(({ data }) => { if (!off) setO(data ? camel(data) : null); }); return () => { off = true; }; }, [id]);

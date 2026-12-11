@@ -1,5 +1,5 @@
-import { ProgressBar } from "@/components/tremor/ProgressBar";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
+import { ProgressBar } from "@/components/tremor/ProgressBar";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Employee Management → Documents & Onboarding: papers with expiry dates (files in the private "staff-docs" bucket), required documents,
 // compliance and the onboarding checklist. Same data, tabs and rules as the current portal.
@@ -57,7 +57,7 @@ export default function StaffDocsPage() {
           : tab === "onboarding" ? (!emps.length ? <EmptyState text="No employees yet." /> : <Table className="min-w-full"><TableHead><TableRow className="border-y border-gray-200 dark:border-gray-800">{["Employee", "Hire Date", "Progress", "Next Step"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
             <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{emps.map(u => { const o = u.onboarding || {}, n = st.checklist.length, d = st.checklist.filter((i: string) => o[i]).length, next = st.checklist.find((i: string) => !o[i]);
               return <TableRow key={u.id}><TableCell className={TD}><Emp u={u} /></TableCell><TableCell className={TD}>{u.hireDate ? dmy(u.hireDate) : "—"}</TableCell>
-                <TableCell className={TD}><div className="flex items-center gap-3"><ProgressBar className="w-40" value={n ? d / n * 100 : 100} variant={d === n ? "success" : "default"} /><span>{d}/{n}</span></div></TableCell>
+                <TableCell className={TD}><div className="flex items-center gap-3"><ProgressBar className="w-40" variant={d === n ? "success" : "default"} value={n ? d / n * 100 : 100} /><span>{d}/{n}</span></div></TableCell>
                 <TableCell className={TD}>{next || <Badge variant="light" color="success">Done</Badge>}</TableCell></TableRow>; })}</TableBody></Table>)
           : !rows.length ? <EmptyState text={tab === "expiring" ? `Nothing expiring in the next ${+st.remindDays || 30} days.` : "No documents yet. Add IDs, contracts and health certificates with their expiry dates."} />
           : <Table className="min-w-full"><TableHead><TableRow className="border-y border-gray-200 dark:border-gray-800">{["Employee", "Document", "Number", "Issued", "Status", "File"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH} /></TableRow></TableHead>

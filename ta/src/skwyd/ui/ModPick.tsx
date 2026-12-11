@@ -79,7 +79,7 @@ function ModWin({ o, links, done }: { o: PickIn; links: (Link & { opts: Opt[] })
         {o.edit && (() => { const line = price() * o.edit.qty, n = Math.max(0, +dv || 0), d = dk === "pct" ? line * Math.min(100, n) / 100 : Math.min(n, line);
           return <section><h4 className="mb-2 text-base font-semibold text-gray-900 dark:text-gray-50">Item Discount</h4>
             <div className="flex gap-2"><SegTabs className="shrink-0" value={dk} onChange={v => setDk(v as any)} items={[["pct", "%"], ["amt", "Amount"]]} />
-              <TInput type="number" min="0" step="any" value={dv} placeholder="0" aria-label="Item discount" onChange={e => setDv(e.target.value)} inputClassName="h-9 py-1.5" /></div>
+              <TInput type="number" min="0" step="any" value={dv} placeholder="0" aria-label="Item discount" onChange={e => setDv(e.target.value)} /></div>
             <p className="mt-1.5 text-xs text-gray-500">{o.edit.qty} × {o.money(price())}{d > 0 ? ` − ${o.money(d)} = ${o.money(line - d)}` : ` = ${o.money(line)}`}</p></section>; })()}
       </div>
       <div className="flex items-center gap-3 border-t border-gray-200 px-6 py-4 dark:border-gray-800">

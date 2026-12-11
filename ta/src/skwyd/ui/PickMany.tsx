@@ -23,7 +23,7 @@ export function PickMany({ label, opts, onAdd, className }: { label: string; opt
       <PopoverContent align="end" className="w-80 p-0">
         <div className="border-b border-gray-200 p-2 dark:border-gray-800">
           <TInput type="search" autoFocus value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && list.length === 1 && !on.length) { onAdd([list[0].id]); set(false); } }}
-            placeholder="Search…" aria-label="Search" inputClassName="h-8 py-1" />
+            placeholder="Search…" aria-label="Search" />
         </div>
         <div className="custom-scrollbar max-h-72 overflow-y-auto p-1">
           {list.length ? list.map(o => { const sel = on.includes(o.id); return (
