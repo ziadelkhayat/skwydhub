@@ -107,7 +107,7 @@ export default function CurrencyPage() {
 function QuickTender({ code, list, set, admin }: { code: string; list: string[]; set: (l: string[]) => void; admin: boolean }) {
   return (
     <div className="rounded-md border border-gray-200 p-4 dark:border-gray-800">
-      <div className="mb-3 flex items-center gap-2"><span className="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600 dark:bg-white/5 dark:text-gray-300">{code}</span>
+      <div className="mb-3 flex items-center gap-2"><span className="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600 dark:bg-gray-900 dark:text-gray-300">{code}</span>
         <b className="text-sm font-medium text-gray-900 dark:text-gray-50">Quick Tender · {curName(code)}</b><span className="ms-auto text-xs text-gray-500">{list.length} amount{list.length === 1 ? "" : "s"}</span></div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{list.map((v, i) => (
         <div key={i} className="flex items-center gap-1"><span className="w-4 text-xs text-gray-400">{i + 1}</span>
@@ -130,9 +130,9 @@ function Rounding({ k, code, dec, saved, admin }: { k: number; code: string; dec
   }
   return (
     <div className="rounded-md border border-gray-200 p-4 dark:border-gray-800">
-      <div className="mb-3 flex items-center gap-2"><span className="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600 dark:bg-white/5 dark:text-gray-300">{code}</span>
+      <div className="mb-3 flex items-center gap-2"><span className="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600 dark:bg-gray-900 dark:text-gray-300">{code}</span>
         <b className="text-sm font-medium text-gray-900 dark:text-gray-50">Rounding · {curName(code)}</b><span className="ms-auto text-xs text-gray-500">{l.length} rule{l.length === 1 ? "" : "s"}</span></div>
-      <div className="mb-3 flex gap-1">{Array.from({ length: 10 }, (_, d) => { const x = dig(d); return <span key={d} className={cn("flex size-7 items-center justify-center rounded-md text-xs font-medium", x === "up" ? "bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-400" : x === "down" ? "bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-400" : "bg-gray-100 text-gray-500 dark:bg-white/5")}>{d}</span>; })}</div>
+      <div className="mb-3 flex gap-1">{Array.from({ length: 10 }, (_, d) => { const x = dig(d); return <span key={d} className={cn("flex size-7 items-center justify-center rounded-md text-xs font-medium", x === "up" ? "bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-400" : x === "down" ? "bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-400" : "bg-gray-100 text-gray-500 dark:bg-gray-900")}>{d}</span>; })}</div>
       <div className="space-y-2">{!l.length ? <p className="text-sm text-gray-500">No rules: totals are not rounded.</p> : l.map((r, i) => (
         <div key={i} className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">From<Input className="w-16" type="number" min={0} max={9} disabled={!admin} value={r.from} onChange={e => setL(l.map((x, j) => j === i ? { ...x, from: e.target.value } : x))} />
           to<Input className="w-16" type="number" min={0} max={9} disabled={!admin} value={r.to} onChange={e => setL(l.map((x, j) => j === i ? { ...x, to: e.target.value } : x))} />

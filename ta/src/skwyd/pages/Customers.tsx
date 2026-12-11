@@ -187,7 +187,7 @@ function CustImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
   const n = plan?.rows.length || 0;
   return (
     <Dialog open onOpenChange={o => !o && !busy && onClose()}>
-      <DialogContent className="w-full p-6 sm:max-w-xl sm:p-8">
+      <DialogContent className="w-full sm:max-w-xl">
         <DialogHeader><DialogTitle>Import customers</DialogTitle></DialogHeader>
         <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">A CSV file with these columns: {CUST_HEAD.join(", ")}. Only Phone is required. A phone that's already a customer updates that customer (only the columns in the file); new phones are added. Tags are separated by ";".</p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -227,7 +227,7 @@ export function CustomerDialog({ c, onClose, onSaved }: { c: any; onClose: () =>
   const sel = "w-full";
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="h-[min(88dvh,820px)] content-start w-full overflow-y-auto p-6 sm:max-w-2xl sm:p-8">
+      <DialogContent className="h-[min(88dvh,820px)] content-start w-full overflow-y-auto sm:max-w-2xl">
         <DialogHeader><DialogTitle>{c?.id ? "Edit Customer" : "Add Customer"}</DialogTitle></DialogHeader>
         <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }}>
           <Field className="col-span-full"><FieldLabel className="mb-1.5 block">Name <span className="text-red-500">*</span></FieldLabel><Input value={name} onChange={e => setName(e.target.value)} /></Field>

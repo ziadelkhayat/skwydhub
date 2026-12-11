@@ -49,9 +49,9 @@ export default function DeliveryZonesPage() {
         </div>
         <div className="max-w-full overflow-x-auto border-t border-gray-200 dark:border-gray-800">
           {!rows.length ? <EmptyState text={del ? "No deleted zones" : q ? "No zones match." : "No delivery zones yet"} />
-            : <Table className="min-w-full"><TableHead className="border-b border-gray-200 dark:border-gray-800"><TableRow>
+            : <Table className="min-w-full"><TableHead><TableRow>
               {["Zone", "Store", "Delivery Charge"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH + " text-end"}>Min. Order</TableHeaderCell>{["Est. Time", "Map Area", "Status"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}{del && <TableHeaderCell className={TH} />}</TableRow></TableHead>
-              <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{rows.map(z => { const c = chargeOf(z); return (
+              <TableBody>{rows.map(z => { const c = chargeOf(z); return (
                 <TableRow key={z.id} className={del ? "" : TR} onClick={() => !del && setEdit(z)}>
                   <TableCell className={TD}><span className="flex items-center gap-2 font-medium text-gray-900 dark:text-gray-50"><span className="size-2.5 rounded-full" style={{ background: color(z.branchId) }} />{z.name}</span></TableCell>
                   <TableCell className={TD}>{bName(z.branchId) || "—"}</TableCell><TableCell className={TD}>{c ? <>{c.name} <span className="text-gray-400">{money(+c.value || 0)}</span></> : "—"}</TableCell>
@@ -99,7 +99,7 @@ function ZoneForm({ z, s, color, onClose }: { z: Row | null; s: S; color: (id?: 
   }
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="h-[min(94dvh,860px)] content-start w-full overflow-y-auto p-6 sm:max-w-4xl sm:p-8">
+      <DialogContent className="h-[min(94dvh,860px)] content-start w-full overflow-y-auto sm:max-w-4xl">
         <DialogHeader><DialogTitle>{z ? "Edit" : "Add"} Delivery Zone</DialogTitle></DialogHeader>
         <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }}>
           <F l="Zone / area name" req><Input autoFocus value={v.name} onChange={e => set("name", e.target.value)} /></F>

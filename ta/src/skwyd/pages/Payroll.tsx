@@ -97,8 +97,8 @@ export default function PayrollPage() {
         <h3 className="font-semibold text-gray-900 dark:text-gray-50">Employees</h3>
         <div className="relative overflow-x-auto">
           {!lines.length ? <EmptyState text="Nobody to pay this month. Set each employee's pay on Edit Employee; hours come from clock-ins on the cashier app." />
-            : <Table className="min-w-[1400px] w-full"><TableHead><TableRow className="border-y border-gray-200 dark:border-gray-800"><TableHeaderCell className={TH}>Employee</TableHeaderCell><TableHeaderCell className={TH}>Pay</TableHeaderCell>{nums.map(h => <TableHeaderCell key={h} className={TH + " text-end"}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH} /></TableRow></TableHead>
-              <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{lines.map(l => <TableRow key={l.id}>
+            : <Table className="min-w-[1400px] w-full"><TableHead><TableRow><TableHeaderCell className={TH}>Employee</TableHeaderCell><TableHeaderCell className={TH}>Pay</TableHeaderCell>{nums.map(h => <TableHeaderCell key={h} className={TH + " text-end"}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH} /></TableRow></TableHead>
+              <TableBody>{lines.map(l => <TableRow key={l.id}>
                 <TableCell className={TD}><span className="font-medium text-gray-900 dark:text-gray-50">{l.name}</span>{l.no && <span className="ms-1 text-xs text-gray-400">{l.no}</span>}<span className="block text-xs text-gray-500">{l.job}</span></TableCell>
                 <TableCell className={TD}>{l.type ? money(l.rate) + " " + (TY[l.type] || "").toLowerCase() : <span className="text-gray-400">No pay rate</span>}{l.unpaid ? <span className="block text-xs text-gray-500">{l.unpaid} unpaid day{l.unpaid === 1 ? "" : "s"}</span> : null}</TableCell>
                 <TableCell className={TD + " text-end"}>{l.days}</TableCell><TableCell className={TD + " text-end"}>{(+l.hrs).toFixed(1)}</TableCell><TableCell className={TD + " text-end"}>{l.ot ? (+l.ot).toFixed(1) : "—"}</TableCell><TableCell className={TD + " text-end"}>{money(l.base)}</TableCell>
@@ -106,7 +106,7 @@ export default function PayrollPage() {
                 <TableCell className={TD + " text-end"}>{money(l.gross)}</TableCell><TableCell className={TD + " text-end"}>{neg(l.ssE)}</TableCell><TableCell className={TD + " text-end"}>{neg(l.tax)}</TableCell><TableCell className={TD + " text-end"}>{neg(l.deduction)}</TableCell><TableCell className={TD + " text-end"}>{neg(l.advance)}</TableCell>
                 <TableCell className={TD + " text-end font-semibold text-gray-900 dark:text-gray-50"}>{money(l.net)}</TableCell>
                 <TableCell className={TD + " text-end"}><div className="flex justify-end gap-2">{!closed && <Button size="xs" variant="outline" onClick={() => setAdj(s.users.find(u => u.id === l.id) || null)}>Adjust</Button>}<Button size="xs" variant="outline" onClick={() => payslip(l, m)}>Payslip</Button></div></TableCell></TableRow>)}</TableBody>
-              <TableFoot className="border-t border-gray-200 dark:border-white/10"><TableRow><TableCell className={TD + " font-semibold text-gray-900 dark:text-gray-50"}>Total</TableCell><TableCell /><TableCell /><TableCell className={TD + " text-end"}>{tot("hrs").toFixed(1)}</TableCell><TableCell className={TD + " text-end"}>{tot("ot").toFixed(1)}</TableCell>
+              <TableFoot><TableRow><TableCell className={TD + " font-semibold text-gray-900 dark:text-gray-50"}>Total</TableCell><TableCell /><TableCell /><TableCell className={TD + " text-end"}>{tot("hrs").toFixed(1)}</TableCell><TableCell className={TD + " text-end"}>{tot("ot").toFixed(1)}</TableCell>
                 {["base", "otPay", "leavePay", "bonus", "gross"].map(k => <TableCell key={k} className={TD + " text-end"}>{money(tot(k))}</TableCell>)}{["ssE", "tax", "deduction", "advance"].map(k => <TableCell key={k} className={TD + " text-end"}>{neg(tot(k))}</TableCell>)}
                 <TableCell className={TD + " text-end font-semibold text-gray-900 dark:text-gray-50"}>{money(tot("net"))}</TableCell><TableCell /></TableRow></TableFoot></Table>}
         </div>
@@ -115,8 +115,8 @@ export default function PayrollPage() {
       </div>
       <div className={BOX + " mt-6"}>
         <h3 className="px-5 py-4 text-lg font-semibold text-gray-800 sm:px-6 dark:text-gray-50">Cost By Store</h3>
-        <div className="max-w-full overflow-x-auto border-t border-gray-200 dark:border-gray-800"><Table className="min-w-full"><TableHead className="border-b border-gray-200 dark:border-gray-800"><TableRow><TableHeaderCell className={TH}>Store</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Gross Pay</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Share</TableHeaderCell></TableRow></TableHead>
-          <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{Object.entries(byBr).sort((x, z) => z[1] - x[1]).map(([b, v]) => <TableRow key={b}><TableCell className={TD}>{b ? s.branches.find(x => x.id === b)?.name || "—" : <span className="text-gray-400">No clock-ins (salary only)</span>}</TableCell>
+        <div className="max-w-full overflow-x-auto border-t border-gray-200 dark:border-gray-800"><Table className="min-w-full"><TableHead><TableRow><TableHeaderCell className={TH}>Store</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Gross Pay</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Share</TableHeaderCell></TableRow></TableHead>
+          <TableBody>{Object.entries(byBr).sort((x, z) => z[1] - x[1]).map(([b, v]) => <TableRow key={b}><TableCell className={TD}>{b ? s.branches.find(x => x.id === b)?.name || "—" : <span className="text-gray-400">No clock-ins (salary only)</span>}</TableCell>
             <TableCell className={TD + " text-end"}>{money(v)}</TableCell><TableCell className={TD + " text-end"}>{tot("gross") ? (v / tot("gross") * 100).toFixed(1) + "%" : "—"}</TableCell></TableRow>)}
             {!Object.keys(byBr).length && <TableRow><TableCell className={TD} colSpan={3}>—</TableCell></TableRow>}</TableBody></Table></div>
         <p className="border-t border-gray-100 px-5 py-3 text-xs text-gray-500 sm:px-6 dark:border-gray-800">Each employee's gross pay is split across stores by the hours they clocked at each.</p>
@@ -132,7 +132,7 @@ function AdjustDialog({ u, j, onClose, onSave }: { u: Row; j: any; onClose: () =
   const n = (x: any) => x === "" ? 0 : Math.max(0, +x || 0);
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full p-6 sm:max-w-lg sm:p-8">
+      <DialogContent className="w-full sm:max-w-lg">
         <DialogHeader><DialogTitle>Adjust · {u.name}</DialogTitle></DialogHeader>
         <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
           <F l="Bonus"><Input type="number" min="0" step="any" value={v.b} onChange={e => set("b", e.target.value)} /></F><F l="Deductions"><Input type="number" min="0" step="any" value={v.d} onChange={e => set("d", e.target.value)} /></F>
@@ -147,7 +147,7 @@ function PaySettings({ st, onClose }: { st: any; onClose: () => void }) {
   const num = (k: string, l: string, ph?: string) => <F l={l}><Input type="number" min="0" step="any" placeholder={ph} value={v[k] ?? ""} onChange={e => set(k, e.target.value)} /></F>;
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="h-[min(88dvh,820px)] content-start w-full overflow-y-auto p-6 sm:max-w-2xl sm:p-8">
+      <DialogContent className="h-[min(88dvh,820px)] content-start w-full overflow-y-auto sm:max-w-2xl">
         <DialogHeader><DialogTitle>Payroll Settings</DialogTitle></DialogHeader>
         <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
           {num("otAfter", "Overtime After (Hours A Day)", "8")}{num("otRate", "Overtime Rate (×)", "1.5")}

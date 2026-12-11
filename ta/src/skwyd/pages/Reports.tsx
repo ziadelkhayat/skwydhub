@@ -239,9 +239,9 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
           <div className="space-y-3">
             <div className="custom-scrollbar max-w-full overflow-x-auto">
               {!B.rows.length ? <EmptyState text="No data to display" />
-                : <Table className="min-w-full"><TableHead><TableRow className="border-y border-gray-200 dark:border-gray-800">{B.head.map(([l, tip, num]) => <TableHeaderCell key={l} title={tip || undefined} className={TH + (num ? " text-end" : "")}>{l}{tip ? <span className="ms-1 text-gray-400">ⓘ</span> : null}</TableHeaderCell>)}</TableRow></TableHead>
-                  <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{B.rows.map((r, i) => <TableRow key={i}>{r.map((c, j) => <TableCell key={j} className={TD + (B.head[j]?.[2] ? " text-end" : j === 0 ? " font-medium text-gray-900 dark:text-gray-50" : "")}>{c}</TableCell>)}</TableRow>)}</TableBody>
-                  {B.foot && <TableFoot className="border-t border-gray-200 dark:border-white/10"><TableRow>{B.foot.map((c, j) => <TableCell key={j} className={TD + " font-semibold text-gray-900 dark:text-gray-50" + (B.head[j]?.[2] ? " text-end" : "")}>{c}</TableCell>)}</TableRow></TableFoot>}</Table>}
+                : <Table className="min-w-full"><TableHead><TableRow>{B.head.map(([l, tip, num]) => <TableHeaderCell key={l} title={tip || undefined} className={TH + (num ? " text-end" : "")}>{l}{tip ? <span className="ms-1 text-gray-400">ⓘ</span> : null}</TableHeaderCell>)}</TableRow></TableHead>
+                  <TableBody>{B.rows.map((r, i) => <TableRow key={i}>{r.map((c, j) => <TableCell key={j} className={TD + (B.head[j]?.[2] ? " text-end" : j === 0 ? " font-medium text-gray-900 dark:text-gray-50" : "")}>{c}</TableCell>)}</TableRow>)}</TableBody>
+                  {B.foot && <TableFoot><TableRow>{B.foot.map((c, j) => <TableCell key={j} className={TD + " font-semibold text-gray-900 dark:text-gray-50" + (B.head[j]?.[2] ? " text-end" : "")}>{c}</TableCell>)}</TableRow></TableFoot>}</Table>}
             </div>
           </div>
         </>}

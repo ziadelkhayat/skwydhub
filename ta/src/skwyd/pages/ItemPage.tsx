@@ -57,7 +57,7 @@ export default function ItemPage() {
     <div className="mt-6 space-y-6">
     <Tags s={s} type="product" id={p.id} />
     {par ? <Sec title="Variants">{noteVar}</Sec> : <>
-    {!par && kids.length > 0 && <Sec title={"Variants · " + vset(p)}><div className="overflow-x-auto"><Table className="w-full"><TableHead><TableRow>{["Name", "Item", "SKU", "Price", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
+    {!par && kids.length > 0 && <Sec title={"Variants · " + vset(p)}><div className="overflow-x-auto"><Table><TableHead><TableRow>{["Name", "Item", "SKU", "Price", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
       {kids.map(({ v, k }: any) => <TableRow key={k.id} className={TR}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{v.name}</TableCell><TableCell className={TD}><XLink className="text-blue-500 hover:underline" to={"/item?id=" + k.id}>{k.name}</XLink></TableCell><TableCell className={TD}>{k.sku || "—"}</TableCell><TableCell className={TD}>{money(k.price)}</TableCell>
         <TableCell className={TD + " text-end whitespace-nowrap"}><Button size="icon-sm" variant="ghost" aria-label={"Edit " + v.name} onClick={() => setEditV({ v, k })}><PencilIcon className="size-5" /></Button>
           <Button size="icon-sm" variant="ghost" aria-label={"Remove " + v.name} onClick={() => removeV(v, k)}><TrashBinIcon className="size-5 text-red-500" /></Button></TableCell></TableRow>)}</TableBody></Table></div></Sec>}
@@ -65,7 +65,7 @@ export default function ItemPage() {
     </>}
     {kids.length ? <Sec title="Modifiers, Ingredients and Allergens">{noteVar}</Sec> : <>
     <Sec title="Modifiers" act={<div className="flex gap-2"><PickMany label="Add modifier" opts={mods.map(m => ({ id: m.id, name: m.name }))} onAdd={ids => save({ modifiers: [...links, ...ids.map(v => ({ modifierId: v, min: 1, max: 1, free: 0 }))] }, ids.length > 1 ? `${ids.length} modifiers added` : "Modifier added")} /></div>}>
-      {!links.length ? <None t="No modifiers on this item." /> : <div className="overflow-x-auto"><Table className="w-full"><TableHead><TableRow>{["Modifier", "Options", "Minimum", "Maximum", "Free", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
+      {!links.length ? <None t="No modifiers on this item." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Modifier", "Options", "Minimum", "Maximum", "Free", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
         {links.map((l, i) => { const upd = (k: string, v: any) => save({ modifiers: links.map((x, j) => j === i ? { ...x, [k]: Math.max(0, parseInt(v) || 0) } : x) });
           return <TableRow key={l.modifierId} className={TR}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{s.modifiers.find(m => m.id === l.modifierId)?.name || "(deleted modifier)"}</TableCell>
             <TableCell className={TD}>{s.modifier_options.filter(o => live(o) && o.modifierId === l.modifierId).length}</TableCell>
@@ -143,7 +143,7 @@ function EditVariant({ p, v, k, s, onClose }: { p: Row; v: any; k: Row; s: S; on
   }
   return (
     <Dialog open onOpenChange={o => !o && !busy && onClose()}>
-      <DialogContent className="w-full p-6 sm:max-w-lg sm:p-8">
+      <DialogContent className="w-full sm:max-w-lg">
         <DialogHeader><DialogTitle>Edit Variant</DialogTitle></DialogHeader>
         <form className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }}>
           <Field><FieldLabel>Option</FieldLabel><Input value={opt} onChange={e => setOpt(e.target.value)} /></Field>

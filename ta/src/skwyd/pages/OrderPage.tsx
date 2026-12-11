@@ -11,8 +11,8 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { TD, TR } from "../ui/kit";
 import { Head, Info, None, Sec } from "./Details";
-// the item list is kept compact: short rows, small type
-const ITH = "whitespace-nowrap border-y border-gray-200 px-4 py-1 text-start text-sm font-semibold text-gray-900 sm:text-xs dark:border-gray-800 dark:text-gray-50", ITD = "px-3 py-1.5 text-sm text-gray-700 dark:text-gray-400", ITR = "border-t border-gray-200 dark:border-gray-800";
+// the order's items table: Tremor Table cells as they come
+const ITH = "", ITD = "", ITR = "";
 import { CHL, chkNo, ORD_ST, ordRef, srcOf, tel, TYPE_LBL, camel, useBizDate, bizDateTxt } from "./Orders";
 import { extraSt, StatusDot } from "@/pos/ui/StatusDot";
 
@@ -77,7 +77,7 @@ export default function OrderPage() {
     {o.notes && <Sec title="Notes"><p className="text-sm whitespace-pre-line text-gray-700 dark:text-gray-300">{o.notes}</p></Sec>}
 
     {rel.length > 0 && <Sec title={ret ? "Original Order" : "Returns"}>
-      <Table className="w-full"><TableBody>{rel.map(r => <TableRow key={r.id} className={TR}>
+      <Table><TableBody>{rel.map(r => <TableRow key={r.id} className={TR}>
         <TableCell className={TD}><XLink className="font-medium text-blue-500 hover:underline" to={"/order?id=" + r.id}>{ordRef(r)}</XLink></TableCell><TableCell className={TD}>Check {chkNo(r)}</TableCell>
         <TableCell className={TD}>{fmtDate(r.createdAt)}</TableCell><TableCell className={TD + " text-end"}>{money(r.total)}</TableCell></TableRow>)}</TableBody></Table></Sec>}
   </>;

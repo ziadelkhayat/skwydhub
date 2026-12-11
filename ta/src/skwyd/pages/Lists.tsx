@@ -34,7 +34,7 @@ function Section({ title, items, empty, onNew, onOpen, onMove, action }: { title
           <li key={it.key} draggable={!!onMove} onDragStart={() => setDrag(it.key)} onDragEnd={() => { setDrag(null); setOver(null); }}
             onDragOver={e => { if (onMove) { e.preventDefault(); setOver(it.key); } }} onDrop={e => { e.preventDefault(); drop(it.key); setDrag(null); setOver(null); }}
             onClick={() => onOpen?.(it)}
-            className={"flex items-center gap-3 px-5 py-3.5 text-sm sm:px-6 " + (onOpen ? "cursor-pointer transition-colors hover:bg-gray-50 dark:hover:bg-white/2 " : "") + (over === it.key && drag !== it.key ? "bg-blue-50 dark:bg-blue-500/10 " : "") + (drag === it.key ? "opacity-50" : "")}>
+            className={"flex items-center gap-3 px-5 py-3.5 text-sm sm:px-6 " + (onOpen ? "cursor-pointer transition-colors hover:bg-gray-50 dark:hover:bg-gray-900 " : "") + (over === it.key && drag !== it.key ? "bg-blue-50 dark:bg-blue-500/10 " : "") + (drag === it.key ? "opacity-50" : "")}>
             {onMove && <span className="cursor-grab text-gray-400 select-none" title="Drag to move" aria-hidden>⋮⋮</span>}
             <span className="font-medium text-gray-900 dark:text-gray-50">{it.name}</span>
             {it.nameAr && <span className="text-gray-500 dark:text-gray-400" dir="auto">{it.nameAr}</span>}
@@ -49,7 +49,7 @@ function NameDialog({ title, name, nameAr, onSave, onDelete, onClose, readOnly, 
   const go = async () => { if (!n.trim()) return setErr("Enter a name."); setBusy(true); const e = await onSave!(n.trim(), ar.trim(), img); setBusy(false); if (e) setErr(e); else onClose(); };
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full p-6 sm:max-w-lg sm:p-8">
+      <DialogContent className="w-full sm:max-w-lg">
         <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
         <form className="mt-6 space-y-5" onSubmit={e => { e.preventDefault(); if (!readOnly) go(); }}>
           {image !== undefined && image !== false && !readOnly ? <div><F l="Tile Color"><ColorField value={img} onChange={setImg} /></F><p className="mt-1.5 text-xs text-gray-500">The tile's background in the POS and the Call Center.</p></div> : null}

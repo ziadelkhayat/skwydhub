@@ -88,7 +88,7 @@ function CheckList({ opts, value, onChange, empty }: { opts: [string, string][];
     <div className="rounded-md border border-gray-300 shadow-sm dark:border-gray-800">
       {opts.length > 8 && <div className="border-b border-gray-200 p-1.5 dark:border-gray-800"><TInput type="search" placeholder="Search" value={q} onChange={e => setQ(e.target.value)} /></div>}
       <div className="max-h-44 overflow-y-auto p-1.5">{!opts.length ? <p className="p-2 text-sm text-gray-500">{empty}</p> : vis.map(([id, t]) => (
-        <Label key={id} className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-white/3">
+        <Label key={id} className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-900">
           <Checkbox checked={value.includes(id)} onCheckedChange={c => onChange(c ? [...value, id] : value.filter(x => x !== id))} />{t}</Label>))}</div>
       {value.length > 0 && <p className="border-t border-gray-200 px-3 py-1.5 text-xs text-gray-500 dark:border-gray-800">{value.length} selected</p>}
     </div>);
@@ -138,10 +138,10 @@ function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[];
   }
   const st = status({ ...P, deleted: false }), dy = (P.days || []).map((k: string) => DAYS.find(x => x[0] === k)?.[1]).filter(Boolean), br = (P.branchIds || []).map((id: string) => s.branches.find(b => b.id === id)?.name).filter(Boolean);
   const stepBtn = (n: number, t: string) => <button type="button" onClick={() => n === 1 ? setStep(1) : next()} className={"flex items-center gap-2 text-sm font-medium " + (step === n ? "text-blue-500" : "text-gray-500 dark:text-gray-400")}>
-    <i className={"flex size-6 items-center justify-center rounded-full text-xs not-italic " + (step === n ? "bg-blue-500 text-white" : "bg-gray-100 dark:bg-white/5")}>{n}</i>{t}</button>;
+    <i className={"flex size-6 items-center justify-center rounded-full text-xs not-italic " + (step === n ? "bg-blue-500 text-white" : "bg-gray-100 dark:bg-gray-900")}>{n}</i>{t}</button>;
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="h-[min(92dvh,860px)] content-start w-full overflow-y-auto p-6 sm:max-w-4xl sm:p-8">
+      <DialogContent className="h-[min(92dvh,860px)] content-start w-full overflow-y-auto sm:max-w-4xl">
         <DialogHeader><DialogTitle>{ed ? "Edit" : "Create"} Promotion</DialogTitle></DialogHeader>
         <nav className="mt-4 flex items-center gap-3" aria-label="Steps">{stepBtn(1, "Offer")}<span className="text-gray-300">›</span>{stepBtn(2, "Schedule")}</nav>
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_280px]">

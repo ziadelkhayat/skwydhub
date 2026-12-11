@@ -62,10 +62,10 @@ export default function DeliveryChargesPage() {
           <Button size="sm" variant="outline" onClick={async () => { if (await askYes(`Unassign the charge from ${picked.length} zone${picked.length > 1 ? "s" : ""}?`, "Unassign") && await assign(s, picked, "")) { setSel(new Set()); toast("Charge unassigned"); } }}>Unassign Charge</Button></div>}
         <div className="relative overflow-x-auto">
           {!list.length ? <EmptyState text={all.length ? "Nothing matches." : "No delivery zones yet. Add delivery zones to the stores first."}>{!all.length && <XLink to="/delivery-zones"><Button variant="outline">Delivery Zones</Button></XLink>}</EmptyState>
-            : <Table className="min-w-full"><TableHead><TableRow className="border-y border-gray-200 dark:border-gray-800">
+            : <Table className="min-w-full"><TableHead><TableRow>
               <TableHeaderCell className={TH + " w-12"}><Checkbox aria-label="Select all" checked={allOn} onCheckedChange={c => setSel(c ? new Set(list.map(z => z.id)) : new Set())} /></TableHeaderCell>
               <TableHeaderCell className={TH}>From (Store)</TableHeaderCell><TableHeaderCell className={TH}>To (Delivery Zone)</TableHeaderCell><TableHeaderCell className={TH}>Charge</TableHeaderCell></TableRow></TableHead>
-              <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{list.map(z => { const c = chargeOf(z); return (
+              <TableBody>{list.map(z => { const c = chargeOf(z); return (
                 <TableRow key={z.id} className={TR} onClick={() => setForm([z.id])}>
                   <TableCell className={TD} onClick={e => e.stopPropagation()}><Checkbox aria-label={"Select " + z.name} checked={sel.has(z.id)} onCheckedChange={v => { const n = new Set(sel); if (v) n.add(z.id); else n.delete(z.id); setSel(n); }} /></TableCell>
                   <TableCell className={TD}>{bName(z.branchId)}</TableCell><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{z.name}</TableCell>
@@ -94,7 +94,7 @@ function AssignDialog({ s, ids, bName, cur, onClose, onDone }: { s: S; ids: stri
   }
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full p-6 sm:max-w-lg sm:p-8">
+      <DialogContent className="w-full sm:max-w-lg">
         <DialogHeader><DialogTitle>{one ? "Assign Delivery Charge" : `Assign Charge to ${ids.length} Zones`}</DialogTitle></DialogHeader>
         {one && <p className="mt-2 text-sm text-gray-500">{bName(one.branchId)} → {one.name}</p>}
         <SegTabs className="mt-5" value={mode} onChange={setMode} items={[["pick", "Existing Charge"], ["new", "New Charge"]]} />

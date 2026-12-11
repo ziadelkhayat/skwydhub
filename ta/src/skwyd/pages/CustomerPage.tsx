@@ -74,7 +74,7 @@ export default function CustomerPage() {
       ...(c.notes ? [["Customer Notes", c.notes] as [string, string]] : [])]} />
 
     <Sec title="Addresses" act={<Button size="sm" onClick={() => setAed({ ix: null, v: "" })}><PlusIcon className="size-4" />Add Address</Button>}>
-      {!addrs.length && !used.length ? <None t="No addresses yet." /> : <div className="overflow-x-auto"><Table className="w-full"><TableHead><TableRow>{["Address", "Delivery Zone", "Added", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
+      {!addrs.length && !used.length ? <None t="No addresses yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Address", "Delivery Zone", "Added", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
         {addrs.map((a, i) => <TableRow key={"s" + i} className={TR}><TableCell className={TD + " whitespace-normal text-gray-900 dark:text-gray-50"}>{a.address}</TableCell><TableCell className={TD}>{zones.find(z => z.id === a.zoneId)?.name || "—"}</TableCell><TableCell className={TD}>{a.createdAt ? fmtDate(a.createdAt) : "—"}</TableCell>
           <TableCell className={TD + " text-end whitespace-nowrap"}><Button size="icon-sm" variant="ghost" aria-label="Edit address" onClick={() => setAed({ ix: i, v: a.address, zoneId: a.zoneId })}><PencilIcon className="size-4" /></Button>
             <Button size="icon-sm" variant="ghost" aria-label="Delete address" onClick={async () => { if (await askYes("Delete this address?", "Delete", true)) upd({ addresses: addrs.filter((_, j) => j !== i) }, "Address deleted"); }}><TrashBinIcon className="size-4 text-error-500" /></Button></TableCell></TableRow>)}
@@ -92,14 +92,14 @@ export default function CustomerPage() {
     </Sec>
 
     {(c.house_account || ha.length > 0) && <Sec title="House Account">
-      {!ha.length ? <None t="No charges or payments yet." /> : <div className="overflow-x-auto"><Table className="w-full"><TableHead><TableRow>{["Date", "Type", "Payment Type", "Reference", "Store", "Amount"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
+      {!ha.length ? <None t="No charges or payments yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Date", "Type", "Payment Type", "Reference", "Store", "Amount"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
         {ha.map(t => <TableRow key={t.id} className={TR}><TableCell className={TD}>{fmtDate(t.created_at)}</TableCell><TableCell className={TD}>{t.kind === "payment" ? "Payment" : "Order"}</TableCell><TableCell className={TD}>{t.method || "—"}</TableCell><TableCell className={TD}>{t.order_ref || t.note || "—"}</TableCell><TableCell className={TD}>{t.branch_id ? bName(t.branch_id) : "—"}</TableCell><TableCell className={TD}>{money(t.amount)}</TableCell></TableRow>)}
       </TableBody></Table></div>}
     </Sec>}
 
     <Sec title={`Orders (${orders.length})`}>
-      {!orders.length ? <None t="No orders yet." /> : <div className="overflow-x-auto"><Table className="w-full"><TableHead><TableRow>{["Reference", "Check Number", "Order", "Business Date", "Store", "Order Type", "Order Source", "Payment Type", "Status", "Total"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
-        {orders.map(o => <TableRow key={o.id} className={TR + " cursor-pointer hover:bg-gray-50 dark:hover:bg-white/2"} onClick={() => openWin("/order?id=" + o.id)}>
+      {!orders.length ? <None t="No orders yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Reference", "Check Number", "Order", "Business Date", "Store", "Order Type", "Order Source", "Payment Type", "Status", "Total"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
+        {orders.map(o => <TableRow key={o.id} className={TR + " cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900"} onClick={() => openWin("/order?id=" + o.id)}>
           <TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{ordRef(o)}</TableCell><TableCell className={TD}>{chkNo(o)}</TableCell><TableCell className={TD}>{o.no || "—"}</TableCell><TableCell className={TD}>{bizDateTxt(bizDate(o))}</TableCell>
           <TableCell className={TD}>{bName(o.branchId)}</TableCell><TableCell className={TD}>{TYPE_LBL[o.type] || o.type || "—"}</TableCell><TableCell className={TD}>{srcOf(o) || "—"}</TableCell><TableCell className={TD}>{o.payment?.method || "—"}</TableCell>
           <TableCell className={TD}><StatusDot label={extraSt(o) || ORD_ST[o.status] || o.status} /></TableCell><TableCell className={TD}>{money(o.total)}</TableCell></TableRow>)}

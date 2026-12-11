@@ -35,7 +35,7 @@ const mrrOf = (cs: any[]) => cs.filter(c => !c.sub?.complimentary && c.sub?.stat
 /* ---------- dashboard: the business at a glance ---------- */
 const List = ({ title, rows, cell }: { title: string; rows: any[]; cell: (c: any) => React.ReactNode }) => <div className="space-y-3">
   <h3 className="border-b border-gray-200 px-6 py-4 text-base font-medium text-gray-800 dark:border-gray-800 dark:text-gray-50">{title}</h3>
-  {rows.length ? rows.map(c => <button key={c.id} type="button" onClick={() => openWin("/company?id=" + c.id)} className="flex w-full items-center gap-3 px-6 py-3 text-start hover:bg-gray-50 dark:hover:bg-white/2">
+  {rows.length ? rows.map(c => <button key={c.id} type="button" onClick={() => openWin("/company?id=" + c.id)} className="flex w-full items-center gap-3 px-6 py-3 text-start hover:bg-gray-50 dark:hover:bg-gray-900">
     <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-semibold text-blue-500 dark:bg-blue-500/15">{initials(c.name)}</span>
     <span className="min-w-0 flex-1"><b className="block truncate text-sm font-medium text-gray-900 dark:text-gray-50">{c.name}</b><span className="text-xs text-gray-500">{c.account_no}</span></span>{cell(c)}</button>) : <Empty t="Nothing yet." />}</div>;
 export function AdminDashboard() {
@@ -71,8 +71,8 @@ export function Companies() {
         <div className="flex flex-wrap items-center gap-3"><Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search name, account, email, phone" value={q} onChange={e => setQ(e.target.value)} />
           <span className="text-sm text-gray-500">{rows.length} of {cs.length}</span></div>
       </div>
-      <div className="relative overflow-x-auto">{rows.length ? <Table className="w-full"><TableHead><TableRow className="border-b border-gray-200 dark:border-gray-800">{["Company", "Account Number", "Owner", "Status", "Ends In", "POS Devices", "Price", "Owed", "Orders (30 Days)", "Joined"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
-        <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{rows.map(c => { const x = c.sub || {}; return <TableRow key={c.id} className={TR} onClick={() => openWin("/company?id=" + c.id)}>
+      <div className="relative overflow-x-auto">{rows.length ? <Table><TableHead><TableRow className="border-b border-gray-200 dark:border-gray-800">{["Company", "Account Number", "Owner", "Status", "Ends In", "POS Devices", "Price", "Owed", "Orders (30 Days)", "Joined"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
+        <TableBody>{rows.map(c => { const x = c.sub || {}; return <TableRow key={c.id} className={TR} onClick={() => openWin("/company?id=" + c.id)}>
           <TableCell className={TD}><b className="block font-medium text-gray-900 dark:text-gray-50">{c.name}</b><span className="text-xs text-gray-500">{c.subcategory || c.category || ""}</span></TableCell><TableCell className={TD}>{c.account_no || "—"}</TableCell>
           <TableCell className={TD}>{c.contact_name || "—"}<span className="block text-xs text-gray-500">{[c.email, c.phone].filter(Boolean).join(" · ")}</span></TableCell><TableCell className={TD}><State c={c} /></TableCell>
           <TableCell className={TD}>{x.complimentary ? "—" : x.daysLeft != null ? x.daysLeft + (x.daysLeft === 1 ? " Day" : " Days") : "—"}</TableCell><TableCell className={TD}>{x.posUsed ?? 0} / {x.complimentary ? "∞" : x.posDevices ?? 0}</TableCell>
@@ -106,7 +106,7 @@ function NewBusiness({ onClose }: { onClose: () => void }) {
     } catch (e: any) { setErr(e.message); setBusy(false); }
   };
   const subs = (CATEGORIES.find(x => x[0] === v.category) || ["", []])[1];
-  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="h-[min(92dvh,860px)] content-start w-full overflow-y-auto p-6 sm:max-w-2xl">
+  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="h-[min(92dvh,860px)] content-start w-full overflow-y-auto sm:max-w-2xl">
     <DialogHeader><DialogTitle>New Business</DialogTitle></DialogHeader>
     <Sub t="Business" />
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -212,8 +212,8 @@ function Invoices1({ c, inv, onChange }: { c: any; inv: any[] | null; onChange: 
   const { data } = useAdmin(), [pay, setPay] = useState<any>(null), [nw, setNw] = useState(false);
   return <div className="space-y-3">
     <div className="flex items-center gap-3 border-b border-gray-200 px-5 py-4 dark:border-gray-800"><h3 className="flex-1 text-base font-medium text-gray-900 dark:text-gray-50">Invoices</h3><Button size="sm" disabled={!!c.sub?.complimentary} onClick={() => setNw(true)}><PlusIcon className="size-4" />Create Invoice</Button></div>
-    {inv === null ? <Empty t="Loading…" /> : !inv.length ? <Empty t="No invoices yet." /> : <div className="overflow-x-auto"><Table className="w-full"><TableHead><TableRow className="border-b border-gray-200 dark:border-gray-800">{["Number", "Period", "Total", "Status", "Due", "Paid", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
-      <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{inv.map(i => <TableRow key={i.id}><TableCell className={TD}><b className="font-medium text-gray-900 dark:text-gray-50">{i.number}</b></TableCell>
+    {inv === null ? <Empty t="Loading…" /> : !inv.length ? <Empty t="No invoices yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow className="border-b border-gray-200 dark:border-gray-800">{["Number", "Period", "Total", "Status", "Due", "Paid", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
+      <TableBody>{inv.map(i => <TableRow key={i.id}><TableCell className={TD}><b className="font-medium text-gray-900 dark:text-gray-50">{i.number}</b></TableCell>
         <TableCell className={TD}>{dmy(i.period_start)} → {dmy(i.period_end)}<span className="block text-xs text-gray-500">{(i.lines || []).map((l: any) => l.name + " × " + l.qty).join(" · ")}</span></TableCell>
         <TableCell className={TD}>{money(i.total, i.currency)}</TableCell><TableCell className={TD}><InvState i={i} /></TableCell><TableCell className={TD}>{dmy(i.due_at)}</TableCell>
         <TableCell className={TD}>{i.paid_at ? <>{dmy(i.paid_at)}<span className="block text-xs text-gray-500">{[i.method, i.reference].filter(Boolean).join(" · ")}</span></> : "—"}</TableCell>
@@ -266,8 +266,8 @@ export function Invoices() {
         <Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search number or business" value={q} onChange={e => setQ(e.target.value)} />
         <p className="text-xs text-gray-500">New invoices are created automatically {data.settings?.invoiceDaysBefore ?? 7} days before each period ends.</p></div>
       <div className="overflow-x-auto border-t border-gray-200 dark:border-gray-800">{err ? <Empty t={err} /> : all === null ? <Empty t="Loading…" /> : !rows.length ? <Empty t="No invoices match." /> :
-        <Table className="w-full"><TableHead><TableRow className="border-b border-gray-200 dark:border-gray-800">{["Number", "Business", "Period", "Due", "Total", "Status", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
-          <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{rows.map(i => <TableRow key={i.id}><TableCell className={TD}><b className="font-medium text-gray-900 dark:text-gray-50">{i.number}</b>{i.auto && <span className="block text-xs text-gray-500">Automatic</span>}</TableCell>
+        <Table><TableHead><TableRow className="border-b border-gray-200 dark:border-gray-800">{["Number", "Business", "Period", "Due", "Total", "Status", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
+          <TableBody>{rows.map(i => <TableRow key={i.id}><TableCell className={TD}><b className="font-medium text-gray-900 dark:text-gray-50">{i.number}</b>{i.auto && <span className="block text-xs text-gray-500">Automatic</span>}</TableCell>
             <TableCell className={TD}><Button type="button" variant="link" className="font-medium" onClick={() => nav("/company?id=" + i.company_id)}>{i.company}</Button><span className="block text-xs text-gray-500">{i.accountNo}</span></TableCell>
             <TableCell className={TD}>{dmy(i.period_start)} → {dmy(i.period_end)}</TableCell><TableCell className={TD}>{dmy(i.due_at)}</TableCell><TableCell className={TD}>{money(i.total, i.currency)}</TableCell><TableCell className={TD}><InvState i={i} /></TableCell>
             <TableCell className={TD + " text-end"}><div className="flex justify-end gap-2"><Button size="sm" variant="outline" onClick={() => showInvoice(i, data.settings, (data.companies || []).find(x => x.id === i.company_id)).catch(e => toast(e.message, "error"))}>View</Button>
@@ -286,8 +286,8 @@ export function Prices() {
     <PageBreadcrumb pageTitle="Price List" />
     <div className="space-y-3">
       <p className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">What each part of Skwyd Hub costs ({cur}). New invoices use these prices; a company's discount applies on top.</p>
-      <div className="overflow-x-auto border-t border-gray-200 dark:border-gray-800"><Table className="w-full"><TableHead><TableRow className="border-b border-gray-200 dark:border-gray-800">{["Name", "Charged", "Monthly", "Yearly", "Always Included", "Offered"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
-        <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{ps.map((p, k) => <TableRow key={p.id}>
+      <div className="overflow-x-auto border-t border-gray-200 dark:border-gray-800"><Table><TableHead><TableRow className="border-b border-gray-200 dark:border-gray-800">{["Name", "Charged", "Monthly", "Yearly", "Always Included", "Offered"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
+        <TableBody>{ps.map((p, k) => <TableRow key={p.id}>
           <TableCell className={TD}><Input className="min-w-48" value={p.name} onChange={e => set(k, "name", e.target.value)} /></TableCell>
           <TableCell className={TD}><SelectNative className="min-w-40" value={p.unit} onChange={e => set(k, "unit", e.target.value)}>{UNIT.map(([u, t]) => <option key={u} value={u}>{t}</option>)}</SelectNative></TableCell>
           <TableCell className={TD}><Input className="w-28 text-end" type="number" min="0" step="0.01" value={p.monthly} onChange={e => set(k, "monthly", e.target.value)} /></TableCell>

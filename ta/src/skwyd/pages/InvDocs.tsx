@@ -195,8 +195,8 @@ function DocList({ route, K, s }: { route: string; K: K; s: S }) {
           {Object.keys(f).length > 0 && <Button variant="ghost" onClick={() => setF({})} className="h-[30px] py-1 text-gray-500">Clear filters</Button>}</div>}
         <div className="relative overflow-x-auto">
           {!rows.length ? <EmptyState text={all0.length ? "Nothing matches." : `No ${K.plural.toLowerCase()} yet.`} />
-            : <Table className="min-w-full"><TableHead><TableRow className="border-y border-gray-200 dark:border-gray-800">{head.map(h => <TableHeaderCell key={h} className={TH + (h === "Total" ? " text-end" : "")}>{h}</TableHeaderCell>)}</TableRow></TableHead>
-              <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{rows.map((r, i) => <TableRow key={r.d.id + (r.v || "") + i} className={TR} onClick={() => openWin(`/${route}?id=${r.d.id}${r.v ? "&view=" + r.v : ""}`)}>
+            : <Table className="min-w-full"><TableHead><TableRow>{head.map(h => <TableHeaderCell key={h} className={TH + (h === "Total" ? " text-end" : "")}>{h}</TableHeaderCell>)}</TableRow></TableHead>
+              <TableBody>{rows.map((r, i) => <TableRow key={r.d.id + (r.v || "") + i} className={TR} onClick={() => openWin(`/${route}?id=${r.d.id}${r.v ? "&view=" + r.v : ""}`)}>
                 {r.cells.map((c, j) => <TableCell key={j} className={TD + (head[j] === "Total" ? " text-end" : "")}>{c}</TableCell>)}</TableRow>)}</TableBody></Table>}
         </div>
       </div>
@@ -238,7 +238,7 @@ function NewDialog({ route, K, s, onClose }: { route: string; K: K; s: S; onClos
   }
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full p-6 sm:max-w-md sm:p-8">
+      <DialogContent className="w-full sm:max-w-md">
         <DialogHeader><DialogTitle>New {PUR ? "Purchase" : K.title}</DialogTitle></DialogHeader>
         <div className="mt-6 space-y-5">{fields}{err && <p className="text-sm text-red-500">{err}</p>}</div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button variant="outline" onClick={onClose}>Close</Button><Button onClick={go}>Save</Button></div>
@@ -444,11 +444,11 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
     <div className={BOX + (page ? "" : " mt-6")}>
       <div className="flex items-center gap-2 px-5 py-4 sm:px-6"><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{page ? "Items" : ro ? "Consumption From Production" : "Ingredients That Will Be Used"}</h3><span className="text-sm text-gray-500">{page ? usage.length : ro ? "Taken out of stock when this was submitted." : "Updates as you type quantities."}</span></div>
       {!usage.length ? <p className="border-t border-gray-100 px-6 py-5 text-sm text-gray-500 dark:border-gray-800">{ro ? "Nothing was consumed." : "Enter quantities, and make sure each produced item has ingredients (open it under Inventory → Items)."}</p>
-        : <div className="max-w-full overflow-x-auto border-t border-gray-200 dark:border-gray-800"><Table className="min-w-full"><TableHead className="border-b border-gray-200 dark:border-gray-800"><TableRow><TableHeaderCell className={TH}>Name</TableHeaderCell><TableHeaderCell className={TH}>SKU</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Quantity</TableHeaderCell>{!ro && <TableHeaderCell className={TH + " text-end"}>In Stock</TableHeaderCell>}<TableHeaderCell className={TH + " text-end"}>Unit Cost</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Total Cost</TableHeaderCell></TableRow></TableHead>
-          <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{usage.sort((a: any, b: any) => (itemOf(a.itemId)?.name || "").localeCompare(itemOf(b.itemId)?.name || "")).map((x: any) => { const it = itemOf(x.itemId) || {} as any, cur = stockOf(loc, x.itemId), short = !ro && cur !== undefined && cur < x.qty;
+        : <div className="max-w-full overflow-x-auto border-t border-gray-200 dark:border-gray-800"><Table className="min-w-full"><TableHead><TableRow><TableHeaderCell className={TH}>Name</TableHeaderCell><TableHeaderCell className={TH}>SKU</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Quantity</TableHeaderCell>{!ro && <TableHeaderCell className={TH + " text-end"}>In Stock</TableHeaderCell>}<TableHeaderCell className={TH + " text-end"}>Unit Cost</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Total Cost</TableHeaderCell></TableRow></TableHead>
+          <TableBody>{usage.sort((a: any, b: any) => (itemOf(a.itemId)?.name || "").localeCompare(itemOf(b.itemId)?.name || "")).map((x: any) => { const it = itemOf(x.itemId) || {} as any, cur = stockOf(loc, x.itemId), short = !ro && cur !== undefined && cur < x.qty;
             return <TableRow key={x.itemId}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{it.name || "(deleted item)"}</TableCell><TableCell className={TD}>{it.sku || ""}</TableCell><TableCell className={TD + " text-end"}>{n2(x.qty)} {it.storageUnit || ""}</TableCell>
               {!ro && <TableCell className={TD + " text-end" + (short ? " font-semibold text-red-500" : "")}>{cur === undefined ? <span className="text-gray-400">Not counted</span> : n2(cur)}</TableCell>}<TableCell className={TD + " text-end"}>{fmtCost(x.cost)}</TableCell><TableCell className={TD + " text-end"}>{fmtCost(x.qty * x.cost)}</TableCell></TableRow>; })}</TableBody>
-          <TableFoot className="border-t border-gray-200 dark:border-white/10"><TableRow><TableCell className={TD + " font-semibold text-gray-900 dark:text-gray-50"} colSpan={ro ? 4 : 5}>Total</TableCell><TableCell className={TD + " text-end font-semibold text-gray-900 dark:text-gray-50"}>{fmtCost(usage.reduce((t: number, x: any) => t + x.qty * x.cost, 0))}</TableCell></TableRow></TableFoot></Table></div>}
+          <TableFoot><TableRow><TableCell className={TD + " font-semibold text-gray-900 dark:text-gray-50"} colSpan={ro ? 4 : 5}>Total</TableCell><TableCell className={TD + " text-end font-semibold text-gray-900 dark:text-gray-50"}>{fmtCost(usage.reduce((t: number, x: any) => t + x.qty * x.cost, 0))}</TableCell></TableRow></TableFoot></Table></div>}
     </div>);
   const avail = s.inv_items.filter(i => live(i) && !d.items.some((l: any) => l.itemId === i.id) && (K.kind !== "production" || (i.ingredients || []).length)).sort((a, b) => a.name.localeCompare(b.name));
   const sheets = s.inv_docs.filter(x => x.kind === "sheet" && live(x) && x.id !== d.id);
@@ -469,13 +469,13 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
       </Card>
       {err && <Callout className="mb-6" variant="error" title={err} />}
       {steps && <Card className="mb-6 grid grid-cols-3 gap-3 p-4">{steps.map((x, i) => (
-        <div key={i} className="flex items-center gap-3"><span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold", x.st === "done" ? "bg-green-500 text-white" : x.st === "now" ? "bg-blue-500 text-white" : x.st === "bad" ? "bg-red-500 text-white" : "bg-gray-100 text-gray-400 dark:bg-white/5")}>{x.st === "done" ? "✓" : i + 1}</span>
+        <div key={i} className="flex items-center gap-3"><span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold", x.st === "done" ? "bg-green-500 text-white" : x.st === "now" ? "bg-blue-500 text-white" : x.st === "bad" ? "bg-red-500 text-white" : "bg-gray-100 text-gray-400 dark:bg-gray-900")}>{x.st === "done" ? "✓" : i + 1}</span>
           <span><b className="block text-sm font-medium text-gray-900 dark:text-gray-50">{x.t}</b><small className="text-xs text-gray-500">{x.sub}</small></span></div>))}</Card>}
       <Card className="mb-6 grid grid-cols-2 gap-4 p-5 sm:grid-cols-3 lg:grid-cols-4 lg:p-6">{info.map(([l, v]) => <L key={l} l={l}>{v}</L>)}</Card>
       {pv === "pc" ? Usage({ page: true }) : pv === "pw" ? <div className="space-y-3"><h3 className="font-semibold text-gray-900 dark:text-gray-50">Items</h3>
         {(() => { const w = d.items.filter((l: any) => +l.waste > 0); return !w.length ? <p className="border-t border-gray-100 px-6 py-5 text-sm text-gray-500 dark:border-gray-800">Nothing was wasted.</p>
-          : <Table className="min-w-full border-t border-gray-200 dark:border-gray-800"><TableHead><TableRow className="border-y border-gray-200 dark:border-gray-800"><TableHeaderCell className={TH}>Name</TableHeaderCell><TableHeaderCell className={TH}>SKU</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Deducted Quantity</TableHeaderCell></TableRow></TableHead>
-            <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{w.map((l: any) => { const it = itemOf(l.itemId) || {} as any; return <TableRow key={l.itemId}><TableCell className={TD}>{it.name || "(deleted item)"}</TableCell><TableCell className={TD}>{it.sku || ""}</TableCell><TableCell className={TD + " text-end"}>{n2(+l.waste)} {storUnit(it)}</TableCell></TableRow>; })}</TableBody></Table>; })()}</div>
+          : <Table className="min-w-full border-t border-gray-200 dark:border-gray-800"><TableHead><TableRow><TableHeaderCell className={TH}>Name</TableHeaderCell><TableHeaderCell className={TH}>SKU</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Deducted Quantity</TableHeaderCell></TableRow></TableHead>
+            <TableBody>{w.map((l: any) => { const it = itemOf(l.itemId) || {} as any; return <TableRow key={l.itemId}><TableCell className={TD}>{it.name || "(deleted item)"}</TableCell><TableCell className={TD}>{it.sku || ""}</TableCell><TableCell className={TD + " text-end"}>{n2(+l.waste)} {storUnit(it)}</TableCell></TableRow>; })}</TableBody></Table>; })()}</div>
       : <>
         <div className="space-y-3">
           <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
@@ -489,13 +489,13 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
           </div>
           <div className="relative overflow-x-auto">
             {!d.items.length ? <EmptyState text="No items yet. Add items above." />
-              : <Table className="min-w-full"><TableHead><TableRow className="border-y border-gray-200 dark:border-gray-800">{head.map((h, i) => <TableHeaderCell key={h} className={TH + (i > 1 && !/UOM/.test(h) ? " text-end" : "")}>{h}</TableHeaderCell>)}{!ro && <TableHeaderCell className={TH} />}</TableRow></TableHead>
-                <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{d.items.map((l: any, ix: number) => { const it = itemOf(l.itemId) || { name: "(deleted item)", sku: "" } as any; return (
+              : <Table className="min-w-full"><TableHead><TableRow>{head.map((h, i) => <TableHeaderCell key={h} className={TH + (i > 1 && !/UOM/.test(h) ? " text-end" : "")}>{h}</TableHeaderCell>)}{!ro && <TableHeaderCell className={TH} />}</TableRow></TableHead>
+                <TableBody>{d.items.map((l: any, ix: number) => { const it = itemOf(l.itemId) || { name: "(deleted item)", sku: "" } as any; return (
                   <TableRow key={l.itemId + ix} onClick={() => openRow(ix)} className={editable && K.kind !== "sheet" ? TR : ""}>
                     <TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{it.name}</TableCell><TableCell className={TD}>{it.sku || ""}</TableCell>
                     {cells(l, ix).map((c, j) => <TableCell key={j} className={TD + (K.kind === "sheet" ? "" : " text-end")}>{c}</TableCell>)}
                     {!ro && <TableCell className={TD + " text-end"}><Button type="button" aria-label={"Remove " + it.name} onClick={e => { e.stopPropagation(); up({ items: d.items.filter((_: any, j: number) => j !== ix) }); }} variant="ghost" size="icon-xs" className="text-gray-400 hover:text-red-600">×</Button></TableCell>}</TableRow>); })}</TableBody>
-                {total != null && <TableFoot className="border-t border-gray-200 dark:border-white/10"><TableRow><TableCell className={TD + " font-semibold text-gray-900 dark:text-gray-50"} colSpan={head.length - 1}>Total</TableCell><TableCell className={TD + " text-end font-semibold text-gray-900 dark:text-gray-50"}>{money(total)}</TableCell>{!ro && <TableCell />}</TableRow></TableFoot>}</Table>}
+                {total != null && <TableFoot><TableRow><TableCell className={TD + " font-semibold text-gray-900 dark:text-gray-50"} colSpan={head.length - 1}>Total</TableCell><TableCell className={TD + " text-end font-semibold text-gray-900 dark:text-gray-50"}>{money(total)}</TableCell>{!ro && <TableCell />}</TableRow></TableFoot>}</Table>}
           </div>
         </div>
         {K.kind === "production" && d.items.length > 0 && !ro && Usage({})}
@@ -517,7 +517,7 @@ function HeadDialog({ d, K, s, locs, onClose, onSave }: { d: any; K: K; s: S; lo
   const selL = (k: string, l: string, opts: [string, string][]) => <F l={l} req><SelectNative value={v[k]} onChange={e => set(k, e.target.value)}><option value="">Choose…</option>{opts.map(([id, t]) => <option key={id} value={id}>{t}</option>)}</SelectNative></F>;
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="h-[min(88dvh,820px)] content-start w-full overflow-y-auto p-6 sm:max-w-2xl sm:p-8">
+      <DialogContent className="h-[min(88dvh,820px)] content-start w-full overflow-y-auto sm:max-w-2xl">
         <DialogHeader><DialogTitle>Edit {K.title}</DialogTitle></DialogHeader>
         <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
           {K.kind === "sheet" && <F l="Name" req><Input placeholder="e.g. Store Count Sheet" value={v.name} onChange={e => set("name", e.target.value)} /></F>}
@@ -556,7 +556,7 @@ function QtyDialog({ K, rows, d, rv, itemOf, onClose, onSave, onDelete }: { K: K
   }
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="h-[min(90dvh,860px)] content-start w-full overflow-y-auto p-6 sm:max-w-lg sm:p-8">
+      <DialogContent className="h-[min(90dvh,860px)] content-start w-full overflow-y-auto sm:max-w-lg">
         <DialogHeader><DialogTitle>{K.kind === "cost" ? "Update Items Costs" : "Update Items Quantities"}</DialogTitle></DialogHeader>
         <form className="mt-5 space-y-4" onSubmit={e => { e.preventDefault(); save(); }}>
           {rows.map((ix, k) => { const it: any = itemOf(d.items[ix].itemId) || {}, t = two(it), x = v[ix], setX = (p: any) => setV(o => ({ ...o, [ix]: { ...o[ix], ...p } }));

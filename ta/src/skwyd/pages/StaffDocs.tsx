@@ -50,18 +50,18 @@ export default function StaffDocsPage() {
           <div className="flex gap-3"><Button variant="outline" onClick={() => setSetOpen(true)}><GearIcon className="size-5" />Settings</Button><Button onClick={() => setForm(null)}><PlusIcon className="size-5" />Add Document</Button></div>
         </div>
         <div className="relative overflow-x-auto">
-          {tab === "compliance" ? (!emps.length ? <EmptyState text="No employees yet." /> : <Table className="min-w-full"><TableHead><TableRow className="border-y border-gray-200 dark:border-gray-800"><TableHeaderCell className={TH}>Employee</TableHeaderCell>{st.required.map((t: string) => <TableHeaderCell key={t} className={TH}>{t}</TableHeaderCell>)}<TableHeaderCell className={TH + " text-end"}>Complete</TableHeaderCell></TableRow></TableHead>
-            <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{emps.map(u => { const miss = missing(u); return <TableRow key={u.id}><TableCell className={TD}><Emp u={u} /></TableCell>
+          {tab === "compliance" ? (!emps.length ? <EmptyState text="No employees yet." /> : <Table className="min-w-full"><TableHead><TableRow><TableHeaderCell className={TH}>Employee</TableHeaderCell>{st.required.map((t: string) => <TableHeaderCell key={t} className={TH}>{t}</TableHeaderCell>)}<TableHeaderCell className={TH + " text-end"}>Complete</TableHeaderCell></TableRow></TableHead>
+            <TableBody>{emps.map(u => { const miss = missing(u); return <TableRow key={u.id}><TableCell className={TD}><Emp u={u} /></TableCell>
               {st.required.map((t: string) => { const d = docs.filter(x => x.employeeId === u.id && x.docType === t).sort((a, b) => String(b.expiresOn || "9999").localeCompare(String(a.expiresOn || "9999")))[0]; return <TableCell key={t} className={TD}>{d ? tag(d) : <Badge variant="light" color="error">Missing</Badge>}</TableCell>; })}
               <TableCell className={TD + " text-end font-semibold text-gray-900 dark:text-gray-50"}>{st.required.length ? Math.round((st.required.length - miss.length) / st.required.length * 100) : 100}%</TableCell></TableRow>; })}</TableBody></Table>)
-          : tab === "onboarding" ? (!emps.length ? <EmptyState text="No employees yet." /> : <Table className="min-w-full"><TableHead><TableRow className="border-y border-gray-200 dark:border-gray-800">{["Employee", "Hire Date", "Progress", "Next Step"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
-            <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{emps.map(u => { const o = u.onboarding || {}, n = st.checklist.length, d = st.checklist.filter((i: string) => o[i]).length, next = st.checklist.find((i: string) => !o[i]);
+          : tab === "onboarding" ? (!emps.length ? <EmptyState text="No employees yet." /> : <Table className="min-w-full"><TableHead><TableRow>{["Employee", "Hire Date", "Progress", "Next Step"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
+            <TableBody>{emps.map(u => { const o = u.onboarding || {}, n = st.checklist.length, d = st.checklist.filter((i: string) => o[i]).length, next = st.checklist.find((i: string) => !o[i]);
               return <TableRow key={u.id}><TableCell className={TD}><Emp u={u} /></TableCell><TableCell className={TD}>{u.hireDate ? dmy(u.hireDate) : "—"}</TableCell>
                 <TableCell className={TD}><div className="flex items-center gap-3"><ProgressBar className="w-40" variant={d === n ? "success" : "default"} value={n ? d / n * 100 : 100} /><span>{d}/{n}</span></div></TableCell>
                 <TableCell className={TD}>{next || <Badge variant="light" color="success">Done</Badge>}</TableCell></TableRow>; })}</TableBody></Table>)
           : !rows.length ? <EmptyState text={tab === "expiring" ? `Nothing expiring in the next ${+st.remindDays || 30} days.` : "No documents yet. Add IDs, contracts and health certificates with their expiry dates."} />
-          : <Table className="min-w-full"><TableHead><TableRow className="border-y border-gray-200 dark:border-gray-800">{["Employee", "Document", "Number", "Issued", "Status", "File"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH} /></TableRow></TableHead>
-            <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{rows.map(d => <TableRow key={d.id}><TableCell className={TD}><Emp u={byId[d.employeeId]} /></TableCell>
+          : <Table className="min-w-full"><TableHead><TableRow>{["Employee", "Document", "Number", "Issued", "Status", "File"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH} /></TableRow></TableHead>
+            <TableBody>{rows.map(d => <TableRow key={d.id}><TableCell className={TD}><Emp u={byId[d.employeeId]} /></TableCell>
               <TableCell className={TD}>{d.docType}{d.note && <span className="block text-xs text-gray-500">{d.note}</span>}</TableCell><TableCell className={TD}>{d.number || "—"}</TableCell><TableCell className={TD}>{d.issuedOn ? dmy(d.issuedOn) : "—"}</TableCell><TableCell className={TD}>{tag(d)}</TableCell>
               <TableCell className={TD}>{d.filePath ? <Button size="xs" variant="outline" onClick={() => view(d)}>View</Button> : "—"}</TableCell><TableCell className={TD + " text-end"}><Button size="xs" variant="outline" onClick={() => setForm(d)}>Edit</Button></TableCell></TableRow>)}</TableBody></Table>}
         </div>
@@ -94,7 +94,7 @@ export function DocForm({ d, s, types, emp, onClose }: { d: Row | null; s: S; ty
   }
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="h-[min(88dvh,820px)] content-start w-full overflow-y-auto p-6 sm:max-w-2xl sm:p-8">
+      <DialogContent className="h-[min(88dvh,820px)] content-start w-full overflow-y-auto sm:max-w-2xl">
         <DialogHeader><DialogTitle>{d ? "Edit Document" : "Add Document"}</DialogTitle></DialogHeader>
         <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }}>
           <F l="Employee" req><SelectNative disabled={!!d} value={v.emp} onChange={e => set("emp", e.target.value)}><option value="">Choose…</option>{s.users.filter(live).sort((a, b) => String(a.name).localeCompare(String(b.name))).map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</SelectNative></F>
@@ -123,7 +123,7 @@ function SettingsDialog({ st, onClose }: { st: any; onClose: () => void }) {
   const lines = (v: string) => [...new Set(v.split("\n").map(x => x.trim()).filter(Boolean))];
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="h-[min(90dvh,860px)] content-start w-full overflow-y-auto p-6 sm:max-w-xl sm:p-8">
+      <DialogContent className="h-[min(90dvh,860px)] content-start w-full overflow-y-auto sm:max-w-xl">
         <DialogHeader><DialogTitle>Documents & Onboarding Settings</DialogTitle></DialogHeader>
         <div className="mt-6 space-y-5">
           <F l="Required Documents (one per line)"><Textarea rows={4} value={req} onChange={e => setReq(e.target.value)} /></F>

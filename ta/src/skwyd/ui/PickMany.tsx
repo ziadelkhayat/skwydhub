@@ -27,7 +27,7 @@ export function PickMany({ label, opts, onAdd, className }: { label: string; opt
         </div>
         <div className="custom-scrollbar max-h-72 overflow-y-auto p-1">
           {list.length ? list.map(o => { const sel = on.includes(o.id); return (
-            <Label key={o.id} className={cn("flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-white/5", sel && "bg-blue-50 dark:bg-blue-500/10")}>
+            <Label key={o.id} className={cn("flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-900", sel && "bg-blue-50 dark:bg-blue-500/10")}>
               <Checkbox checked={sel} onCheckedChange={() => tick(o.id)} />
               <span className="flex-1 text-gray-900 dark:text-gray-50">{o.name}{o.sub ? <span className="text-gray-500"> ({o.sub})</span> : null}</span>
             </Label>); }) : <p className="px-3 py-6 text-center text-sm text-gray-500">{opts.length ? "Nothing matches." : "Nothing left to add."}</p>}
