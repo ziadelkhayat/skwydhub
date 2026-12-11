@@ -234,7 +234,7 @@ export const CRUD: Record<string, CrudCfg> = {
     tabs: allDel,
     search: (r, s) => r.name + " " + (r.sku || "") + " " + (s.categories.find(c => c.id === r.categoryId)?.name || ""),
     cols: [
-      { h: "Name", cell: r => <span className="flex items-center gap-3">{r.imageUrl ? <img src={r.imageUrl} alt="" className="size-10 rounded-lg object-cover" /> : <span className="size-10 rounded-lg bg-gray-100 dark:bg-white/5" />}<B>{r.name}</B>{(r.variants || []).filter((v: any) => v.productId).length ? <Badge variant="light" color="primary">{(r.variants || []).filter((v: any) => v.productId).length} variants</Badge> : null}</span> },
+      { h: "Name", cell: r => <span className="flex items-center gap-3">{r.imageUrl ? <img src={r.imageUrl} alt="" className="size-10 rounded-lg object-cover" /> : <span className="size-10 rounded-lg bg-gray-100 dark:bg-gray-900" />}<B>{r.name}</B>{(r.variants || []).filter((v: any) => v.productId).length ? <Badge variant="light" color="primary">{(r.variants || []).filter((v: any) => v.productId).length} variants</Badge> : null}</span> },
       { h: "SKU", cell: r => r.sku || "" },
       { h: "Category", cell: (r, s) => s.categories.find(c => c.id === r.categoryId)?.name || "—" },
       { h: "Price", cell: r => r.pricingMethod === "open" ? "Open" : money(r.price) },

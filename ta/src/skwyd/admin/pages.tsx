@@ -1,3 +1,4 @@
+import { Card } from "@/components/tremor/Card";
 import { Searchbar } from "@/components/tremor/Searchbar";
 import { Label } from "@/components/tremor/Label";
 import { ChoiceButton } from "../ui/Choice";
@@ -14,20 +15,19 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeftIcon, PlusIcon, TrashBinIcon } from "@/icons";
-import { cn } from "@/utils";
 import { createClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { askYes } from "../ui/confirm";
 import { DateInput } from "../ui/DateInput";
-import { BOX, F, SEL, TD, TH, TR } from "../ui/kit";
+import { BOX, F, TD, TH, TR } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast";
 import { CATEGORIES, COUNTRIES, CURRENCIES, dmy, endOf, fullPhone, initials, isoDay, MODULES, money, rpc, showInvoice, splitPhone, STATE_COLOR, STATE_LABEL, useAdmin } from "./data";
 import { FlagPick, isoOf } from "@/lib/flags";
 
 const H = ({ t, sub, children }: { t: string; sub?: string; children?: React.ReactNode }) => <div className="mb-6 flex flex-wrap items-end gap-3"><div className="flex-1"><h2 className="text-xl font-semibold text-gray-900 dark:text-gray-50">{t}</h2>{sub && <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{sub}</p>}</div>{children}</div>;
-const Kpi = ({ l, v }: { l: string; v: React.ReactNode }) => <div className={BOX + " p-5"}><span className="text-sm text-gray-500 dark:text-gray-400">{l}</span><b className="mt-2 block text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</b></div>;
+const Kpi = ({ l, v }: { l: string; v: React.ReactNode }) => <Card><span className="text-sm text-gray-500 dark:text-gray-400">{l}</span><b className="mt-2 block text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</b></Card>;
 const State = ({ c }: { c: any }) => { const s = c.sub || {}; return s.complimentary ? <Badge variant="light" color="light">Free</Badge> : <Badge variant="light" color={STATE_COLOR[s.state] || "light"}>{STATE_LABEL[s.state] || "—"}</Badge>; };
 const Empty = ({ t }: { t: string }) => <p className="px-6 py-10 text-center text-sm text-gray-500">{t}</p>;
 const mrrOf = (cs: any[]) => cs.filter(c => !c.sub?.complimentary && c.sub?.state === "active").reduce((a, c) => a + Number(c.quote?.total || 0) / (c.quote?.cycle === "yearly" ? 12 : 1), 0);
@@ -35,7 +35,7 @@ const mrrOf = (cs: any[]) => cs.filter(c => !c.sub?.complimentary && c.sub?.stat
 /* ---------- dashboard: the business at a glance ---------- */
 const List = ({ title, rows, cell }: { title: string; rows: any[]; cell: (c: any) => React.ReactNode }) => <div className="space-y-3">
   <h3 className="border-b border-gray-200 px-6 py-4 text-base font-medium text-gray-800 dark:border-gray-800 dark:text-gray-50">{title}</h3>
-  {rows.length ? rows.map(c => <button key={c.id} type="button" onClick={() => openWin("/company?id=" + c.id)} className="flex w-full items-center gap-3 px-6 py-3 text-start hover:bg-gray-50 dark:hover:bg-white/2">
+  {rows.length ? rows.map(c => <button key={c.id} type="button" onClick={() => openWin("/company?id=" + c.id)} className="flex w-full items-center gap-3 px-6 py-3 text-start hover:bg-gray-50 dark:hover:bg-gray-900">
     <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-semibold text-blue-500 dark:bg-blue-500/15">{initials(c.name)}</span>
     <span className="min-w-0 flex-1"><b className="block truncate text-sm font-medium text-gray-900 dark:text-gray-50">{c.name}</b><span className="text-xs text-gray-500">{c.account_no}</span></span>{cell(c)}</button>) : <Empty t="Nothing yet." />}</div>;
 export function AdminDashboard() {
@@ -45,7 +45,7 @@ export function AdminDashboard() {
   const newest = cs.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 6);
   const busy = cs.filter(c => c.orders30).sort((a, b) => (b.orders30 || 0) - (a.orders30 || 0)).slice(0, 6);
   return <>
-    <PageBreadcrumb pageTitle="Dashboard" />
+    <PageBreadcrumb pageTitle="Summary" />
     <H t={hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening"} sub={`${now.toLocaleDateString("en-GB", { weekday: "long" })} ${dmy(now)} · every restaurant on Skwyd Hub, their plans and what they owe.`} />
     <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-5">
       <Kpi l="Monthly Revenue" v={money(mrrOf(cs), cur)} /><Kpi l="Paying" v={cs.filter(c => !c.sub?.complimentary && c.sub?.state === "active").length} /><Kpi l="On Trial" v={count("trial")} />
@@ -71,8 +71,8 @@ export function Companies() {
         <div className="flex flex-wrap items-center gap-3"><Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search name, account, email, phone" value={q} onChange={e => setQ(e.target.value)} />
           <span className="text-sm text-gray-500">{rows.length} of {cs.length}</span></div>
       </div>
-      <div className="relative overflow-x-auto">{rows.length ? <Table className="w-full"><TableHead><TableRow className="border-b border-gray-200 dark:border-gray-800">{["Company", "Account Number", "Owner", "Status", "Ends In", "POS Devices", "Price", "Owed", "Orders (30 Days)", "Joined"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
-        <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{rows.map(c => { const x = c.sub || {}; return <TableRow key={c.id} className={TR} onClick={() => openWin("/company?id=" + c.id)}>
+      <div className="relative overflow-x-auto">{rows.length ? <Table><TableHead><TableRow>{["Company", "Account Number", "Owner", "Status", "Ends In", "POS Devices", "Price", "Owed", "Orders (30 Days)", "Joined"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
+        <TableBody>{rows.map(c => { const x = c.sub || {}; return <TableRow key={c.id} className={TR} onClick={() => openWin("/company?id=" + c.id)}>
           <TableCell className={TD}><b className="block font-medium text-gray-900 dark:text-gray-50">{c.name}</b><span className="text-xs text-gray-500">{c.subcategory || c.category || ""}</span></TableCell><TableCell className={TD}>{c.account_no || "—"}</TableCell>
           <TableCell className={TD}>{c.contact_name || "—"}<span className="block text-xs text-gray-500">{[c.email, c.phone].filter(Boolean).join(" · ")}</span></TableCell><TableCell className={TD}><State c={c} /></TableCell>
           <TableCell className={TD}>{x.complimentary ? "—" : x.daysLeft != null ? x.daysLeft + (x.daysLeft === 1 ? " Day" : " Days") : "—"}</TableCell><TableCell className={TD}>{x.posUsed ?? 0} / {x.complimentary ? "∞" : x.posDevices ?? 0}</TableCell>
@@ -106,31 +106,31 @@ function NewBusiness({ onClose }: { onClose: () => void }) {
     } catch (e: any) { setErr(e.message); setBusy(false); }
   };
   const subs = (CATEGORIES.find(x => x[0] === v.category) || ["", []])[1];
-  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="h-[min(92dvh,860px)] content-start w-full overflow-y-auto p-6 sm:max-w-2xl">
-    <DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">New Business</DialogTitle></DialogHeader>
+  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="w-full overflow-y-auto sm:max-w-2xl">
+    <DialogHeader><DialogTitle>New Business</DialogTitle></DialogHeader>
     <Sub t="Business" />
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <F l="Business Name" req><Input className="h-9" value={v.name} onChange={e => set("name", e.target.value)} /></F>
-      <F l="Country" req><SelectNative className={SEL} value={v.country} onChange={e => { const c = COUNTRIES.find(x => x[0] === e.target.value); setV(o => ({ ...o, country: e.target.value, ...(c ? { dial: c[0], currency: c[2] } : {}) })); }}>{COUNTRIES.map(([n]) => <option key={n}>{n}</option>)}</SelectNative></F>
-      <F l="Currency" req><SelectNative className={SEL} value={v.currency} onChange={e => set("currency", e.target.value)}>{CURRENCIES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
-      <F l="Business Category" req><SelectNative className={SEL} value={v.category} onChange={e => setV(o => ({ ...o, category: e.target.value, subcategory: "" }))}><option value="">Choose…</option>{CATEGORIES.map(([c]) => <option key={c}>{c}</option>)}</SelectNative></F>
-      <F l="Business Subcategory" req><SelectNative className={SEL} disabled={!v.category} value={v.subcategory} onChange={e => set("subcategory", e.target.value)}><option value="">Choose…</option>{subs.map(x => <option key={x}>{x}</option>)}</SelectNative></F>
+      <F l="Business Name" req><Input value={v.name} onChange={e => set("name", e.target.value)} /></F>
+      <F l="Country" req><SelectNative value={v.country} onChange={e => { const c = COUNTRIES.find(x => x[0] === e.target.value); setV(o => ({ ...o, country: e.target.value, ...(c ? { dial: c[0], currency: c[2] } : {}) })); }}>{COUNTRIES.map(([n]) => <option key={n}>{n}</option>)}</SelectNative></F>
+      <F l="Currency" req><SelectNative value={v.currency} onChange={e => set("currency", e.target.value)}>{CURRENCIES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
+      <F l="Business Category" req><SelectNative value={v.category} onChange={e => setV(o => ({ ...o, category: e.target.value, subcategory: "" }))}><option value="">Choose…</option>{CATEGORIES.map(([c]) => <option key={c}>{c}</option>)}</SelectNative></F>
+      <F l="Business Subcategory" req><SelectNative disabled={!v.category} value={v.subcategory} onChange={e => set("subcategory", e.target.value)}><option value="">Choose…</option>{subs.map(x => <option key={x}>{x}</option>)}</SelectNative></F>
     </div>
     <Sub t="Owner" />
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <F l="Owner First Name" req><Input className="h-9" value={v.firstName} onChange={e => set("firstName", e.target.value)} /></F>
-      <F l="Owner Last Name" req><Input className="h-9" value={v.lastName} onChange={e => set("lastName", e.target.value)} /></F>
-      <div className="sm:col-span-2"><F l="Phone" req><div className="flex gap-2"><FlagPick iso={isoOf(v.dial)} className="w-56 shrink-0"><SelectNative aria-label="Country code" className={cn(SEL, "w-full")} value={v.dial} onChange={e => set("dial", e.target.value)}>{COUNTRIES.map(([n, d]) => <option key={n} value={n}>{n} ({d})</option>)}</SelectNative></FlagPick><Input className="h-9 flex-1" inputMode="tel" placeholder="70 123 456" value={v.phone} onChange={e => set("phone", e.target.value)} /></div></F></div>
-      <F l="Email" req><Input className="h-9" type="email" autoComplete="off" value={v.email} onChange={e => set("email", e.target.value)} /></F>
-      <F l="Password" req><Input className="h-9" type="password" autoComplete="new-password" value={v.password} onChange={e => set("password", e.target.value)} /></F>
+      <F l="Owner First Name" req><Input value={v.firstName} onChange={e => set("firstName", e.target.value)} /></F>
+      <F l="Owner Last Name" req><Input value={v.lastName} onChange={e => set("lastName", e.target.value)} /></F>
+      <div className="sm:col-span-2"><F l="Phone" req><div className="flex gap-2"><FlagPick iso={isoOf(v.dial)} className="w-56 shrink-0"><SelectNative aria-label="Country code" className="w-full" value={v.dial} onChange={e => set("dial", e.target.value)}>{COUNTRIES.map(([n, d]) => <option key={n} value={n}>{n} ({d})</option>)}</SelectNative></FlagPick><Input className="flex-1" inputMode="tel" placeholder="70 123 456" value={v.phone} onChange={e => set("phone", e.target.value)} /></div></F></div>
+      <F l="Email" req><Input type="email" autoComplete="off" value={v.email} onChange={e => set("email", e.target.value)} /></F>
+      <F l="Password" req><Input type="password" autoComplete="new-password" value={v.password} onChange={e => set("password", e.target.value)} /></F>
     </div>
     <p className="mt-2 text-xs text-gray-500">The owner confirms their email once, then signs in at dev.portal.skwydhub.com with the account number, this email and this password.</p>
     <Sub t="Subscription" />
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <F l="Status"><SelectNative className={SEL} value={v.status} onChange={e => set("status", e.target.value)}><option value="trial">Trial ({st.trialDays ?? 14} Days)</option><option value="active">Active</option></SelectNative></F>
-      <F l="Billing"><SelectNative className={SEL} value={v.cycle} onChange={e => set("cycle", e.target.value)}><option value="monthly">Monthly</option><option value="yearly">Yearly</option></SelectNative></F>
-      <F l="POS Devices"><Input className="h-9" type="number" min="0" value={v.posDevices} onChange={e => set("posDevices", e.target.value)} /></F>
-      <F l="Warehouses"><Input className="h-9" type="number" min="0" value={v.warehouses} onChange={e => set("warehouses", e.target.value)} /></F>
+      <F l="Status"><SelectNative value={v.status} onChange={e => set("status", e.target.value)}><option value="trial">Trial ({st.trialDays ?? 14} Days)</option><option value="active">Active</option></SelectNative></F>
+      <F l="Billing"><SelectNative value={v.cycle} onChange={e => set("cycle", e.target.value)}><option value="monthly">Monthly</option><option value="yearly">Yearly</option></SelectNative></F>
+      <F l="POS Devices"><Input type="number" min="0" value={v.posDevices} onChange={e => set("posDevices", e.target.value)} /></F>
+      <F l="Warehouses"><Input type="number" min="0" value={v.warehouses} onChange={e => set("warehouses", e.target.value)} /></F>
       <F l="Paid Until"><DateInput value={v.paidUntil} onChange={x => set("paidUntil", x)} /></F>
       <Label className="mt-7 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={v.complimentary} onCheckedChange={(chk: boolean) => set("complimentary", chk)} />Free (Never Billed)</Label>
       <div className="sm:col-span-2"><Mods value={v.modules} set={x => set("modules", x)} /></div>
@@ -156,7 +156,7 @@ export function CompanyPage() {
   return <>
     <PageBreadcrumb pageTitle="Companies" current={c.name} />
     <div className="mb-6 flex flex-wrap items-center gap-3"><Button variant="outline" render={<Link to="/companies" />}><ArrowLeftIcon className="size-5" />Companies</Button>
-      <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{c.name}</h2><State c={c} /><span className="flex-1" /><Button onClick={viewAs}>Open Dashboard</Button></div>
+      <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{c.name}</h2><State c={c} /><span className="flex-1" /><Button onClick={viewAs}>Open Summary</Button></div>
     <div className={BOX + " mb-6 grid grid-cols-2 gap-x-6 gap-y-5 p-5 lg:grid-cols-4"}>{([["Account Number", c.account_no || "—"], [s.status === "trial" ? "Trial Ends" : "Paid Until", dmy(s.status === "trial" ? s.trial_ends_at : s.paid_until)], ["Locks On", x.complimentary ? "Never" : dmy(x.lockAt)],
       ["POS Devices In Use", `${x.posUsed ?? 0} of ${x.complimentary ? "∞" : s.pos_devices ?? 0}`], ["Warehouses In Use", `${x.warehousesUsed ?? 0} of ${x.complimentary ? "∞" : s.warehouses ?? 1}`], ["Stores", String(x.branches ?? 0)], ["Next Invoice", money(c.quote?.total, cur)], ["Owed", Number(x.owed) ? money(x.owed, cur) : "—"]] as [string, string][]).map(([l, v]) =>
       <div key={l}><p className="mb-1 text-xs text-gray-500 dark:text-gray-400">{l}</p><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{v}</b></div>)}</div>
@@ -178,26 +178,26 @@ function PlanForm({ c, onSaved }: { c: any; onSaved: () => Promise<void> }) {
   return <>
     <div className={BOX + " mb-6 p-5"}><h3 className="mb-4 text-base font-medium text-gray-900 dark:text-gray-50">Business & Owner</h3>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <F l="Business Name"><Input className="h-9" value={v.name} onChange={e => set("name", e.target.value)} /></F>
-        <F l="Owner First Name"><Input className="h-9" value={v.firstName} onChange={e => set("firstName", e.target.value)} /></F>
-        <F l="Owner Last Name"><Input className="h-9" value={v.lastName} onChange={e => set("lastName", e.target.value)} /></F>
-        <F l="Owner Email"><Input className="h-9" type="email" value={v.email} onChange={e => set("email", e.target.value)} /></F>
-        <div className="sm:col-span-2"><F l="Owner Phone"><div className="flex gap-2"><FlagPick iso={isoOf(v.dial)} className="w-52 shrink-0"><SelectNative aria-label="Country code" className={cn(SEL, "w-full")} value={v.dial} onChange={e => set("dial", e.target.value)}>{COUNTRIES.map(([n, d]) => <option key={n} value={n}>{n} ({d})</option>)}</SelectNative></FlagPick><Input className="h-9 flex-1" inputMode="tel" value={v.phone} onChange={e => set("phone", e.target.value)} /></div></F></div>
-        <F l="Country"><FlagPick iso={isoOf(v.country)}><SelectNative className={SEL} value={v.country} onChange={e => set("country", e.target.value)}>{COUNTRIES.map(([n]) => <option key={n}>{n}</option>)}</SelectNative></FlagPick></F>
-        <F l="Currency"><SelectNative className={SEL} value={v.currency} onChange={e => set("currency", e.target.value)}>{CURRENCIES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
-        <F l="Business Category"><SelectNative className={SEL} value={v.category} onChange={e => setV(o => ({ ...o, category: e.target.value, subcategory: "" }))}><option value="">None</option>{CATEGORIES.map(([k]) => <option key={k}>{k}</option>)}</SelectNative></F>
-        <F l="Business Subcategory"><SelectNative className={SEL} disabled={!v.category} value={v.subcategory} onChange={e => set("subcategory", e.target.value)}><option value="">None</option>{subs.map(x => <option key={x}>{x}</option>)}</SelectNative></F>
+        <F l="Business Name"><Input value={v.name} onChange={e => set("name", e.target.value)} /></F>
+        <F l="Owner First Name"><Input value={v.firstName} onChange={e => set("firstName", e.target.value)} /></F>
+        <F l="Owner Last Name"><Input value={v.lastName} onChange={e => set("lastName", e.target.value)} /></F>
+        <F l="Owner Email"><Input type="email" value={v.email} onChange={e => set("email", e.target.value)} /></F>
+        <div className="sm:col-span-2"><F l="Owner Phone"><div className="flex gap-2"><FlagPick iso={isoOf(v.dial)} className="w-52 shrink-0"><SelectNative aria-label="Country code" className="w-full" value={v.dial} onChange={e => set("dial", e.target.value)}>{COUNTRIES.map(([n, d]) => <option key={n} value={n}>{n} ({d})</option>)}</SelectNative></FlagPick><Input className="flex-1" inputMode="tel" value={v.phone} onChange={e => set("phone", e.target.value)} /></div></F></div>
+        <F l="Country"><FlagPick iso={isoOf(v.country)}><SelectNative value={v.country} onChange={e => set("country", e.target.value)}>{COUNTRIES.map(([n]) => <option key={n}>{n}</option>)}</SelectNative></FlagPick></F>
+        <F l="Currency"><SelectNative value={v.currency} onChange={e => set("currency", e.target.value)}>{CURRENCIES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
+        <F l="Business Category"><SelectNative value={v.category} onChange={e => setV(o => ({ ...o, category: e.target.value, subcategory: "" }))}><option value="">None</option>{CATEGORIES.map(([k]) => <option key={k}>{k}</option>)}</SelectNative></F>
+        <F l="Business Subcategory"><SelectNative disabled={!v.category} value={v.subcategory} onChange={e => set("subcategory", e.target.value)}><option value="">None</option>{subs.map(x => <option key={x}>{x}</option>)}</SelectNative></F>
       </div></div>
     <div className={BOX + " mb-6 p-5"}><h3 className="mb-4 text-base font-medium text-gray-900 dark:text-gray-50">Subscription</h3>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <F l="Status"><SelectNative className={SEL} value={v.status} onChange={e => set("status", e.target.value)}><option value="trial">Trial</option><option value="active">Active</option><option value="cancelled">Cancelled</option></SelectNative></F>
-        <F l="Billing"><SelectNative className={SEL} value={v.cycle} onChange={e => set("cycle", e.target.value)}><option value="monthly">Monthly</option><option value="yearly">Yearly</option></SelectNative></F>
-        <F l="POS Devices"><Input className="h-9" type="number" min="0" value={v.posDevices} onChange={e => set("posDevices", e.target.value)} /></F>
-        <F l="Warehouses"><Input className="h-9" type="number" min="0" value={v.warehouses} onChange={e => set("warehouses", e.target.value)} /></F>
+        <F l="Status"><SelectNative value={v.status} onChange={e => set("status", e.target.value)}><option value="trial">Trial</option><option value="active">Active</option><option value="cancelled">Cancelled</option></SelectNative></F>
+        <F l="Billing"><SelectNative value={v.cycle} onChange={e => set("cycle", e.target.value)}><option value="monthly">Monthly</option><option value="yearly">Yearly</option></SelectNative></F>
+        <F l="POS Devices"><Input type="number" min="0" value={v.posDevices} onChange={e => set("posDevices", e.target.value)} /></F>
+        <F l="Warehouses"><Input type="number" min="0" value={v.warehouses} onChange={e => set("warehouses", e.target.value)} /></F>
         <F l="Trial Ends"><DateInput value={v.trialEndsAt} onChange={x => set("trialEndsAt", x)} /></F>
         <F l="Paid Until"><DateInput value={v.paidUntil} onChange={x => set("paidUntil", x)} /></F>
-        <F l="Grace Days"><Input className="h-9" type="number" min="0" placeholder={`Default (${data.settings?.graceDays ?? 7})`} value={v.graceDays} onChange={e => set("graceDays", e.target.value)} /></F>
-        <F l="Discount %"><Input className="h-9" type="number" min="0" max="100" step="0.01" value={v.discountPct} onChange={e => set("discountPct", e.target.value)} /></F>
+        <F l="Grace Days"><Input type="number" min="0" placeholder={`Default (${data.settings?.graceDays ?? 7})`} value={v.graceDays} onChange={e => set("graceDays", e.target.value)} /></F>
+        <F l="Discount %"><Input type="number" min="0" max="100" step="0.01" value={v.discountPct} onChange={e => set("discountPct", e.target.value)} /></F>
         <div className="sm:col-span-2 xl:col-span-4"><Mods value={v.modules} set={x => set("modules", x)} /></div>
         <Label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={v.locked} onCheckedChange={(chk: boolean) => set("locked", chk)} />Locked By Hand</Label>
         <Label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={v.complimentary} onCheckedChange={(chk: boolean) => set("complimentary", chk)} />Free (Never Billed)</Label>
@@ -212,8 +212,8 @@ function Invoices1({ c, inv, onChange }: { c: any; inv: any[] | null; onChange: 
   const { data } = useAdmin(), [pay, setPay] = useState<any>(null), [nw, setNw] = useState(false);
   return <div className="space-y-3">
     <div className="flex items-center gap-3 border-b border-gray-200 px-5 py-4 dark:border-gray-800"><h3 className="flex-1 text-base font-medium text-gray-900 dark:text-gray-50">Invoices</h3><Button size="sm" disabled={!!c.sub?.complimentary} onClick={() => setNw(true)}><PlusIcon className="size-4" />Create Invoice</Button></div>
-    {inv === null ? <Empty t="Loading…" /> : !inv.length ? <Empty t="No invoices yet." /> : <div className="overflow-x-auto"><Table className="w-full"><TableHead><TableRow className="border-b border-gray-200 dark:border-gray-800">{["Number", "Period", "Total", "Status", "Due", "Paid", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
-      <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{inv.map(i => <TableRow key={i.id}><TableCell className={TD}><b className="font-medium text-gray-900 dark:text-gray-50">{i.number}</b></TableCell>
+    {inv === null ? <Empty t="Loading…" /> : !inv.length ? <Empty t="No invoices yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Number", "Period", "Total", "Status", "Due", "Paid", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
+      <TableBody>{inv.map(i => <TableRow key={i.id}><TableCell className={TD}><b className="font-medium text-gray-900 dark:text-gray-50">{i.number}</b></TableCell>
         <TableCell className={TD}>{dmy(i.period_start)} → {dmy(i.period_end)}<span className="block text-xs text-gray-500">{(i.lines || []).map((l: any) => l.name + " × " + l.qty).join(" · ")}</span></TableCell>
         <TableCell className={TD}>{money(i.total, i.currency)}</TableCell><TableCell className={TD}><InvState i={i} /></TableCell><TableCell className={TD}>{dmy(i.due_at)}</TableCell>
         <TableCell className={TD}>{i.paid_at ? <>{dmy(i.paid_at)}<span className="block text-xs text-gray-500">{[i.method, i.reference].filter(Boolean).join(" · ")}</span></> : "—"}</TableCell>
@@ -226,10 +226,10 @@ function Invoices1({ c, inv, onChange }: { c: any; inv: any[] | null; onChange: 
 }
 function PayDialog({ i, onClose, onDone }: { i: any; onClose: () => void; onDone: () => Promise<void> }) {
   const [m, setM] = useState(""), [ref, setRef] = useState(""), [busy, setBusy] = useState(false);
-  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="w-full p-6 sm:max-w-md"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">Mark {i.number} As Paid</DialogTitle></DialogHeader>
+  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Mark {i.number} As Paid</DialogTitle></DialogHeader>
     <p className="mt-1 text-sm text-gray-500">{money(i.total, i.currency)}{i.company ? " · " + i.company : ""}</p>
-    <div className="mt-4 space-y-4"><F l="Method" req><SelectNative className={SEL} value={m} onChange={e => setM(e.target.value)}><option value="">Choose…</option>{["Bank Transfer", "Whish", "OMT", "Cash", "Card", "Other"].map(x => <option key={x}>{x}</option>)}</SelectNative></F>
-      <F l="Reference"><Input className="h-9" placeholder="Transfer or receipt number" value={ref} onChange={e => setRef(e.target.value)} /></F></div>
+    <div className="mt-4 space-y-4"><F l="Method" req><SelectNative value={m} onChange={e => setM(e.target.value)}><option value="">Choose…</option>{["Bank Transfer", "Whish", "OMT", "Cash", "Card", "Other"].map(x => <option key={x}>{x}</option>)}</SelectNative></F>
+      <F l="Reference"><Input placeholder="Transfer or receipt number" value={ref} onChange={e => setRef(e.target.value)} /></F></div>
     <div className="mt-6 flex justify-end gap-3"><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!m || busy} onClick={async () => { setBusy(true);
       try { await rpc("slick_pa_mark_paid", { p_invoice: i.id, p_method: m, p_reference: ref.trim() || null }); toast("Marked as paid"); await onDone(); } catch (e: any) { toast(e.message, "error"); setBusy(false); } }}>Mark Paid</Button></div>
   </DialogContent></Dialog>;
@@ -237,14 +237,14 @@ function PayDialog({ i, onClose, onDone }: { i: any; onClose: () => void; onDone
 function NewInvoice({ c, onClose, onDone }: { c: any; onClose: () => void; onDone: (inv: any) => Promise<void> }) {
   const [lines, setLines] = useState<{ name: string; amount: string }[]>([{ name: "", amount: "" }]), [due, setDue] = useState("7"), [notes, setNotes] = useState(""), [busy, setBusy] = useState(false);
   const yearly = (c.subscription?.cycle || "monthly") === "yearly";
-  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="w-full p-6 sm:max-w-lg"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">New Invoice For {c.name}</DialogTitle></DialogHeader>
+  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="sm:max-w-lg"><DialogHeader><DialogTitle>New Invoice For {c.name}</DialogTitle></DialogHeader>
     <p className="mt-1 text-sm text-gray-500">It bills the plan for the next {yearly ? "year" : "month"} ({money(c.quote?.total || 0, c.quote?.currency)}). Add one-off charges if needed.</p>
     <div className="mt-4"><span className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">One-Off Charges</span>
-      <div className="space-y-2">{lines.map((l, k) => <div key={k} className="flex gap-2"><Input className="h-9 flex-1" placeholder="Setup fee" value={l.name} onChange={e => setLines(o => o.map((x, j) => j === k ? { ...x, name: e.target.value } : x))} />
-        <Input className="h-9 w-32" type="number" step="0.01" placeholder="0.00" value={l.amount} onChange={e => setLines(o => o.map((x, j) => j === k ? { ...x, amount: e.target.value } : x))} />
+      <div className="space-y-2">{lines.map((l, k) => <div key={k} className="flex gap-2"><Input className="flex-1" placeholder="Setup fee" value={l.name} onChange={e => setLines(o => o.map((x, j) => j === k ? { ...x, name: e.target.value } : x))} />
+        <Input className="w-32" type="number" step="0.01" placeholder="0.00" value={l.amount} onChange={e => setLines(o => o.map((x, j) => j === k ? { ...x, amount: e.target.value } : x))} />
         <Button variant="outline" size="icon" aria-label="Remove line" onClick={() => setLines(o => o.filter((_, j) => j !== k))}><TrashBinIcon className="size-4" /></Button></div>)}</div>
       <Button size="sm" variant="outline" className="mt-2" onClick={() => setLines(o => [...o, { name: "", amount: "" }])}><PlusIcon className="size-4" />Add Charge</Button></div>
-    <div className="mt-4 grid grid-cols-3 gap-3"><F l="Due In (Days)"><Input className="h-9" type="number" min="0" value={due} onChange={e => setDue(e.target.value)} /></F><div className="col-span-2"><F l="Note On The Invoice"><Input className="h-9" placeholder="Includes setup and training" value={notes} onChange={e => setNotes(e.target.value)} /></F></div></div>
+    <div className="mt-4 grid grid-cols-3 gap-3"><F l="Due In (Days)"><Input type="number" min="0" value={due} onChange={e => setDue(e.target.value)} /></F><div className="col-span-2"><F l="Note On The Invoice"><Input placeholder="Includes setup and training" value={notes} onChange={e => setNotes(e.target.value)} /></F></div></div>
     <div className="mt-6 flex justify-end gap-3"><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={busy} onClick={async () => {
       const extra = lines.map(l => ({ name: l.name.trim(), amount: +l.amount || 0 })).filter(x => x.name || x.amount); if (extra.some(x => !x.name || !x.amount)) return toast("Each one-off charge needs a name and an amount.", "error");
       setBusy(true); try { const x = await rpc("slick_pa_create_invoice", { p_company: c.id, p_due_days: +due || 0, p_extra: extra, p_notes: notes.trim() || null }); toast("Invoice created"); await onDone(x); } catch (e: any) { toast(e.message, "error"); setBusy(false); } }}>Create Invoice</Button></div>
@@ -266,8 +266,8 @@ export function Invoices() {
         <Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search number or business" value={q} onChange={e => setQ(e.target.value)} />
         <p className="text-xs text-gray-500">New invoices are created automatically {data.settings?.invoiceDaysBefore ?? 7} days before each period ends.</p></div>
       <div className="overflow-x-auto border-t border-gray-200 dark:border-gray-800">{err ? <Empty t={err} /> : all === null ? <Empty t="Loading…" /> : !rows.length ? <Empty t="No invoices match." /> :
-        <Table className="w-full"><TableHead><TableRow className="border-b border-gray-200 dark:border-gray-800">{["Number", "Business", "Period", "Due", "Total", "Status", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
-          <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{rows.map(i => <TableRow key={i.id}><TableCell className={TD}><b className="font-medium text-gray-900 dark:text-gray-50">{i.number}</b>{i.auto && <span className="block text-xs text-gray-500">Automatic</span>}</TableCell>
+        <Table><TableHead><TableRow>{["Number", "Business", "Period", "Due", "Total", "Status", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
+          <TableBody>{rows.map(i => <TableRow key={i.id}><TableCell className={TD}><b className="font-medium text-gray-900 dark:text-gray-50">{i.number}</b>{i.auto && <span className="block text-xs text-gray-500">Automatic</span>}</TableCell>
             <TableCell className={TD}><Button type="button" variant="link" className="font-medium" onClick={() => nav("/company?id=" + i.company_id)}>{i.company}</Button><span className="block text-xs text-gray-500">{i.accountNo}</span></TableCell>
             <TableCell className={TD}>{dmy(i.period_start)} → {dmy(i.period_end)}</TableCell><TableCell className={TD}>{dmy(i.due_at)}</TableCell><TableCell className={TD}>{money(i.total, i.currency)}</TableCell><TableCell className={TD}><InvState i={i} /></TableCell>
             <TableCell className={TD + " text-end"}><div className="flex justify-end gap-2"><Button size="sm" variant="outline" onClick={() => showInvoice(i, data.settings, (data.companies || []).find(x => x.id === i.company_id)).catch(e => toast(e.message, "error"))}>View</Button>
@@ -286,12 +286,12 @@ export function Prices() {
     <PageBreadcrumb pageTitle="Price List" />
     <div className="space-y-3">
       <p className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">What each part of Skwyd Hub costs ({cur}). New invoices use these prices; a company's discount applies on top.</p>
-      <div className="overflow-x-auto border-t border-gray-200 dark:border-gray-800"><Table className="w-full"><TableHead><TableRow className="border-b border-gray-200 dark:border-gray-800">{["Name", "Charged", "Monthly", "Yearly", "Always Included", "Offered"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
-        <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{ps.map((p, k) => <TableRow key={p.id}>
-          <TableCell className={TD}><Input className="h-10 min-w-48" value={p.name} onChange={e => set(k, "name", e.target.value)} /></TableCell>
-          <TableCell className={TD}><SelectNative className={cn(SEL, "h-10 min-w-40")} value={p.unit} onChange={e => set(k, "unit", e.target.value)}>{UNIT.map(([u, t]) => <option key={u} value={u}>{t}</option>)}</SelectNative></TableCell>
-          <TableCell className={TD}><Input className="h-10 w-28 text-end" type="number" min="0" step="0.01" value={p.monthly} onChange={e => set(k, "monthly", e.target.value)} /></TableCell>
-          <TableCell className={TD}><Input className="h-10 w-28 text-end" type="number" min="0" step="0.01" value={p.yearly} onChange={e => set(k, "yearly", e.target.value)} /></TableCell>
+      <div className="overflow-x-auto border-t border-gray-200 dark:border-gray-800"><Table><TableHead><TableRow>{["Name", "Charged", "Monthly", "Yearly", "Always Included", "Offered"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
+        <TableBody>{ps.map((p, k) => <TableRow key={p.id}>
+          <TableCell className={TD}><Input className="min-w-48" value={p.name} onChange={e => set(k, "name", e.target.value)} /></TableCell>
+          <TableCell className={TD}><SelectNative className="min-w-40" value={p.unit} onChange={e => set(k, "unit", e.target.value)}>{UNIT.map(([u, t]) => <option key={u} value={u}>{t}</option>)}</SelectNative></TableCell>
+          <TableCell className={TD}><Input className="w-28 text-end" type="number" min="0" step="0.01" value={p.monthly} onChange={e => set(k, "monthly", e.target.value)} /></TableCell>
+          <TableCell className={TD}><Input className="w-28 text-end" type="number" min="0" step="0.01" value={p.yearly} onChange={e => set(k, "yearly", e.target.value)} /></TableCell>
           <TableCell className={TD}><Checkbox aria-label={p.name + " always included"} checked={!!p.required} onCheckedChange={(chk: boolean) => set(k, "required", chk)} /></TableCell>
           <TableCell className={TD}><Checkbox aria-label={p.name + " offered"} checked={!!p.active} onCheckedChange={(chk: boolean) => set(k, "active", chk)} /></TableCell></TableRow>)}</TableBody></Table></div>
       <div className="flex justify-end border-t border-gray-100 px-6 py-4 dark:border-gray-800"><Button disabled={busy} onClick={async () => { setBusy(true);
@@ -309,21 +309,21 @@ export function AdminSettings() {
     <PageBreadcrumb pageTitle="Settings" />
     <div className={BOX + " mb-6 p-5"}><h3 className="mb-1 text-base font-medium text-gray-900 dark:text-gray-50">Trials & Payments</h3>
       <p className="mb-4 text-sm text-gray-500">After the trial or the paid period ends, the company has the grace period to pay. Then its back office, POS and online ordering lock until an invoice is paid. Its data is kept.</p>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3"><F l="Free Trial (Days)"><Input className="h-9" type="number" min="0" value={v.trialDays} onChange={e => set("trialDays", e.target.value)} /></F>
-        <F l="Grace Period (Days)"><Input className="h-9" type="number" min="0" value={v.graceDays} onChange={e => set("graceDays", e.target.value)} /></F>
-        <F l="Currency"><SelectNative className={SEL} value={v.currency} onChange={e => set("currency", e.target.value)}>{["USD", "EUR", "LBP"].map(x => <option key={x}>{x}</option>)}</SelectNative></F>
-        <F l="Support Phone"><Input className="h-9" value={v.supportPhone} onChange={e => set("supportPhone", e.target.value)} /></F>
-        <F l="Support Email"><Input className="h-9" type="email" value={v.supportEmail} onChange={e => set("supportEmail", e.target.value)} /></F></div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3"><F l="Free Trial (Days)"><Input type="number" min="0" value={v.trialDays} onChange={e => set("trialDays", e.target.value)} /></F>
+        <F l="Grace Period (Days)"><Input type="number" min="0" value={v.graceDays} onChange={e => set("graceDays", e.target.value)} /></F>
+        <F l="Currency"><SelectNative value={v.currency} onChange={e => set("currency", e.target.value)}>{["USD", "EUR", "LBP"].map(x => <option key={x}>{x}</option>)}</SelectNative></F>
+        <F l="Support Phone"><Input value={v.supportPhone} onChange={e => set("supportPhone", e.target.value)} /></F>
+        <F l="Support Email"><Input type="email" value={v.supportEmail} onChange={e => set("supportEmail", e.target.value)} /></F></div>
       <p className="mt-3 text-xs text-gray-500">Restaurants see the support phone and email on their Subscription page and lock screen.</p></div>
     <div className={BOX + " mb-6 p-5"}><h3 className="mb-1 text-base font-medium text-gray-900 dark:text-gray-50">Invoices</h3>
       <p className="mb-4 text-sm text-gray-500">Every morning, each business whose trial or paid period ends within these days gets its next invoice, due the day the period ends.</p>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2"><F l="Billing Name"><Input className="h-9" placeholder="Skwyd Hub S.A.R.L" value={v.billingName} onChange={e => set("billingName", e.target.value)} /></F>
-        <F l="Tax Number"><Input className="h-9" value={v.billingTaxNo} onChange={e => set("billingTaxNo", e.target.value)} /></F>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2"><F l="Billing Name"><Input placeholder="Skwyd Hub S.A.R.L" value={v.billingName} onChange={e => set("billingName", e.target.value)} /></F>
+        <F l="Tax Number"><Input value={v.billingTaxNo} onChange={e => set("billingTaxNo", e.target.value)} /></F>
         <div className="sm:col-span-2"><F l="Address"><Textarea rows={2} value={v.billingAddress} onChange={e => set("billingAddress", e.target.value)} /></F></div>
         <div className="sm:col-span-2"><F l="How To Pay"><Textarea rows={3} placeholder="Bank transfer to … · IBAN … · or Whish to …" value={v.paymentInstructions} onChange={e => set("paymentInstructions", e.target.value)} /></F></div>
-        <div className="sm:col-span-2"><F l="Invoice Footer"><Input className="h-9" placeholder="Thank you for running your business on skwyd hub." value={v.invoiceFooter} onChange={e => set("invoiceFooter", e.target.value)} /></F></div>
-        <F l="Create Invoices Automatically"><SelectNative className={SEL} value={v.autoInvoice ? "1" : "0"} onChange={e => set("autoInvoice", e.target.value === "1")}><option value="1">Yes</option><option value="0">No</option></SelectNative></F>
-        <F l="Days Before The Period Ends"><Input className="h-9" type="number" min="0" max="60" value={v.invoiceDaysBefore} onChange={e => set("invoiceDaysBefore", e.target.value)} /></F></div></div>
+        <div className="sm:col-span-2"><F l="Invoice Footer"><Input placeholder="Thank you for running your business on skwyd hub." value={v.invoiceFooter} onChange={e => set("invoiceFooter", e.target.value)} /></F></div>
+        <F l="Create Invoices Automatically"><SelectNative value={v.autoInvoice ? "1" : "0"} onChange={e => set("autoInvoice", e.target.value === "1")}><option value="1">Yes</option><option value="0">No</option></SelectNative></F>
+        <F l="Days Before The Period Ends"><Input type="number" min="0" max="60" value={v.invoiceDaysBefore} onChange={e => set("invoiceDaysBefore", e.target.value)} /></F></div></div>
     <div className="flex justify-end"><Button disabled={busy} onClick={async () => { setBusy(true);
       try { await rpc("slick_pa_save_settings", { p: { trialDays: +v.trialDays || 0, graceDays: +v.graceDays || 0, currency: v.currency, supportPhone: v.supportPhone.trim(), supportEmail: v.supportEmail.trim(), billingName: v.billingName.trim(), billingTaxNo: v.billingTaxNo.trim(), billingAddress: v.billingAddress.trim(),
         paymentInstructions: v.paymentInstructions.trim(), invoiceFooter: v.invoiceFooter.trim(), autoInvoice: v.autoInvoice, invoiceDaysBefore: Math.max(0, +v.invoiceDaysBefore || 0) } }); toast("Saved"); await reload(); } catch (e: any) { toast(e.message, "error"); } setBusy(false); }}>{busy ? "Saving…" : "Save"}</Button></div>

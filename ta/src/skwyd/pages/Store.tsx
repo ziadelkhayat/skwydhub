@@ -1,5 +1,6 @@
+import { Card } from "@/components/tremor/Card";
 import { XLink } from "@/components/shared/xlink";
-import { InfoList, Kpis, PageHead } from "../ui/Record";
+import { Kpis, PageHead } from "../ui/Record";
 import { Section } from "../ui/Section";
 import { Label } from "@/components/tremor/Label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -14,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeftIcon, PencilIcon, PlusIcon, TrashBinIcon } from "@/icons";
+import { ArrowLeftIcon, PlusIcon, TrashBinIcon } from "@/icons";
 import { newId, put, putTags, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { money } from "@/lib/util";
@@ -23,7 +24,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { live, useS, type S } from "../crud/CrudPage";
 import { askText, askYes } from "../ui/confirm";
 import { EmptyState } from "../ui/EmptyState";
-import { F, SEL, TD, TH, TR } from "../ui/kit";
+import { F, TD, TH, TR } from "../ui/kit";
 import { baseMap, LB, loadLeaflet } from "../ui/leaflet";
 import { PickDialog } from "../ui/PickDialog";
 import { toast } from "../ui/toast";
@@ -36,7 +37,7 @@ const isAdminRow = (r: Row) => r.role === "owner" || r.role === "admin";
 const tblLbl = (n: any) => /^\d+$/.test(String(n).trim()) ? "Table " + String(n).trim() : String(n);
 const TimeSel = ({ v, set, maxH, label, dis }: { v: string; set: (x: string) => void; maxH?: number; label: string; dis?: boolean }) => {
   const l = times(maxH); if (v && !l.includes(v)) l.unshift(v);
-  return <SelectNative aria-label={label} className={SEL} disabled={dis} value={v} onChange={e => set(e.target.value)}>{l.map(t => <option key={t} value={t}>{t12(t)}</option>)}</SelectNative>; };
+  return <SelectNative aria-label={label} disabled={dis} value={v} onChange={e => set(e.target.value)}>{l.map(t => <option key={t} value={t}>{t12(t)}</option>)}</SelectNative>; };
 
 /* tables: settings "tables" { [storeId]: [{ id, name, section, seats }], [storeId + "__sections"]: [names] } */
 const tblOf = (s: S, b: string) => { const d: any = s.settings.find(x => x.id === "tables") || {}, list: any[] = (d[b] || []).slice(), secs: string[] = [...(d[b + "__sections"] || [])];
@@ -44,11 +45,11 @@ const tblOf = (s: S, b: string) => { const d: any = s.settings.find(x => x.id ==
 const tblSave = async (b: string, list: any[], secs?: string[]) => { await put("settings", "tables", { [b]: list, ...(secs ? { [b + "__sections"]: secs } : {}) }); };
 const nextNo = (l: any[]) => l.reduce((m, t) => Math.max(m, /^\d+$/.test(String(t.name)) ? +t.name : 0), 0) + 1;
 
-const Tbl = ({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) => !rows.length ? <p className="text-sm text-gray-500">No data to display</p> : <div className="overflow-x-auto"><Table className="w-full"><TableHead><TableRow>{head.map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>{rows.map((r, i) => <TableRow key={i} className={TR}>{r.map((c, j) => <TableCell key={j} className={TD}>{c}</TableCell>)}</TableRow>)}</TableBody></Table></div>;
+const Tbl = ({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) => !rows.length ? <p className="text-sm text-gray-500">No data to display</p> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{head.map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>{rows.map((r, i) => <TableRow key={i} className={TR}>{r.map((c, j) => <TableCell key={j} className={TD}>{c}</TableCell>)}</TableRow>)}</TableBody></Table></div>;
 const Sec = ({ title, act, children }: { title: string; act?: React.ReactNode; children: React.ReactNode }) => <Section title={title} act={act}>{children}</Section>;
 export default function StorePage() {
   const s = useS(["branches", "brands", "tax_groups", "zones", "users", "devices", "charges", "payment_methods", "settings"]), [sp] = useSearchParams(), nav = useNavigate();
-  const [edit, setEdit] = useState(false), [sec, setSec] = useState<string | null | undefined>(undefined), [pays, setPays] = useState(false), [zonesDlg, setZonesDlg] = useState(false), [cnt, setCnt] = useState<{ orders: number | null; inv: number | null }>({ orders: null, inv: null }), [busy, setBusy] = useState(false);
+  const [sec, setSec] = useState<string | null | undefined>(undefined), [pays, setPays] = useState(false), [zonesDlg, setZonesDlg] = useState(false), [cnt, setCnt] = useState<{ orders: number | null; inv: number | null }>({ orders: null, inv: null }), [busy, setBusy] = useState(false);
   const id = sp.get("id") || "";
   const count = async () => { const safe = (q: any) => Promise.resolve(q).then((r: any) => r, (e: any) => ({ error: e }));
     const [o, ...inv] = await Promise.all([safe(sb.from("orders").select("id", { count: "exact", head: true }).eq("branch_id", id)), safe(sb.from("inventory_docs").select("id", { count: "exact", head: true }).or(`location_id.eq.${id},dest_id.eq.${id}`)),
@@ -58,7 +59,7 @@ export default function StorePage() {
   if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
   const b = s.branches.find(x => x.id === id);
   if (!b) return <><PageBreadcrumb pageTitle="Stores" /><EmptyState text="This store wasn't found."><Button variant="outline" onClick={() => nav("/branches")}>Stores</Button></EmptyState></>;
-  const st = b.settings || {}, mon = st.hours?.mon || {}, tg = s.tax_groups.find(g => g.id === st.taxGroup)?.name;
+  const st = b.settings || {};
   const zones = s.zones.filter(z => live(z) && z.branchId === b.id), users = s.users.filter(u => live(u) && !isAdminRow(u) && (!(u.branchIds || []).length || (u.branchIds || []).includes(b.id)));
   const devs = s.devices.filter(d => live(d) && d.branchId === b.id), chs = s.charges.filter(c => live(c) && (!(c.branchIds || []).length || c.branchIds.includes(b.id)));
   const { list: tl, secs } = tblOf(s, b.id), pms = s.payment_methods.filter(m => live(m) && m.active !== false), offPay: string[] = st.inactivePayments || [];
@@ -86,18 +87,16 @@ export default function StorePage() {
   const restore = async () => { const x = { ...st }; delete x.deletedAt; try { await put("branches", b.id, { active: true, deleted: false, settings: x }); toast("Store restored"); } catch { toast("Couldn't restore", "error"); } };
   return <>
     <PageBreadcrumb pageTitle="Stores" current={b.name} />
-    <PageHead back={<><Button variant="outline" size="sm" render={<Link to="/branches" />}><ArrowLeftIcon className="size-4" />Stores</Button></>} title={<>{b.name}</>} badges={<>{b.code && <Badge variant="light" color="light">{b.code}</Badge>}{deleted && <Badge variant="light" color="error">Deleted</Badge>}</>} actions={<>{deleted ? <Button onClick={restore}>Restore</Button> : <Button onClick={() => setEdit(true)}><PencilIcon className="size-5" />Edit Store</Button>}</>} />
+    {/* the store opens on its edit fields (as an item does); zones, users, sections and the rest follow on the same page */}
+    <StoreForm key={b.id} s={s} row={b} onClose={() => {}} inline={btns => <PageHead back={<><Button variant="outline" size="sm" render={<Link to="/branches" />}><ArrowLeftIcon className="size-4" />Stores</Button></>} title={<>{b.name}</>} badges={<>{b.code && <Badge variant="light" color="light">{b.code}</Badge>}{deleted && <Badge variant="light" color="error">Deleted</Badge>}</>} actions={<>{deleted ? <Button onClick={restore}>Restore</Button> : btns}</>} />} />
+    <div className="mt-6">
     <Kpis items={[["Delivery zones", zones.length], ["Employees", users.length], ["Devices", devs.length], ["Tables", tl.length], ["Charges", chs.length]] as any} />
-    <InfoList rows={[["Name", b.name], ["Name Localized", b.nameAr || "—"], ["Reference", b.code || "—"], ["Brand", s.brands.find(x => x.id === b.brandId)?.name || "—"],
-      ["Opening From", t12(mon.open || b.open)], ["Opening To", t12(mon.close || b.close)], ["Business day starts", t12(st.dayStart || "00:00")], ["Inventory End of Day", t12(st.invEnd || st.dayStart || "00:00")],
-      ["Tax Group", tg || "—"], ["Tax Registration Name", st.taxName || "—"], ["Tax Number", b.taxNumber || "—"], ["Phone", b.phone || "—"], ["Address", b.address || "—"],
-      ["Location", b.lat && b.lng ? <a className="text-blue-500 hover:underline" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps?q=${b.lat},${b.lng}`}>{b.lat}, {b.lng}</a> : "—"],
-      ["Receive Call Center, Web & API Orders", b.callCenter ? "Yes" : "No"], ["Automatic end of day", st.autoDayEnd === false ? "No" : "Yes"]] as [string, React.ReactNode][]} />
+    </div>
     <Sec title="Delivery Zones" act={<Button size="sm" variant="outline" onClick={() => setZonesDlg(true)}>Delivery Zones</Button>}><Tbl head={["Name", "Delivery charge", "Min. order"]} rows={zones.map(z => { const c = chOf(z); return [z.name, c ? `${c.name} · ${money(+c.value || 0)}` : "—", money(+z.minOrder || 0)]; })} /></Sec>
     <Sec title="Users"><Tbl head={["Name", "Email", "Phone"]} rows={users.map(u => [<XLink key="n" className="text-blue-500 hover:underline" to={"/employee?id=" + u.id}>{u.name}</XLink>, u.email || "—", u.phone || "—"])} /></Sec>
     <Sec title="Sections" act={<Button size="sm" variant="outline" onClick={() => setSec(null)}><PlusIcon className="size-4" />Add Section</Button>}>
-      {!secs.length ? <p className="text-sm text-gray-500">No data to display</p> : <div className="overflow-x-auto"><Table className="w-full"><TableHead><TableRow><TableHeaderCell className={TH}>Name</TableHeaderCell><TableHeaderCell className={TH}>Tables</TableHeaderCell><TableHeaderCell className={TH}>Table names</TableHeaderCell></TableRow></TableHead><TableBody>
-        {secs.map(sc => { const l = tl.filter(t => (t.section || "") === sc); return <TableRow key={sc || "_"} className={TR + " cursor-pointer hover:bg-gray-50 dark:hover:bg-white/3"} onClick={() => setSec(sc)}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{sc || "No section"}</TableCell><TableCell className={TD}>{l.length}</TableCell><TableCell className={TD}>{l.map(t => tblLbl(t.name)).join(", ") || "—"}</TableCell></TableRow>; })}</TableBody></Table></div>}</Sec>
+      {!secs.length ? <p className="text-sm text-gray-500">No data to display</p> : <div className="overflow-x-auto"><Table><TableHead><TableRow><TableHeaderCell className={TH}>Name</TableHeaderCell><TableHeaderCell className={TH}>Tables</TableHeaderCell><TableHeaderCell className={TH}>Table names</TableHeaderCell></TableRow></TableHead><TableBody>
+        {secs.map(sc => { const l = tl.filter(t => (t.section || "") === sc); return <TableRow key={sc || "_"} className={TR + " cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900"} onClick={() => setSec(sc)}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{sc || "No section"}</TableCell><TableCell className={TD}>{l.length}</TableCell><TableCell className={TD}>{l.map(t => tblLbl(t.name)).join(", ") || "—"}</TableCell></TableRow>; })}</TableBody></Table></div>}</Sec>
     <Sec title="Assigned Devices"><Tbl head={["Name", "Reference", "Type"]} rows={devs.map(d => [d.name, d.reference || "—", String(d.type || "").toUpperCase()])} /></Sec>
     <Sec title="Assigned Charges"><Tbl head={["Name", "Value", "Applies On"]} rows={chs.map(c => [c.name, c.type === "percent" ? (+c.value || 0) + "%" : money(+c.value || 0), (c.orderTypes || []).length ? [...new Set((c.orderTypes as string[]).map(t => TYPE_LBL[t] || t))].join(", ") : "All order types"])} /></Sec>
     <Sec title="Inactive Payment Methods" act={<Button size="sm" variant="outline" onClick={() => setPays(true)}>Payment Methods</Button>}>
@@ -106,7 +105,6 @@ export default function StorePage() {
     <Sec title="Delete Store Inventory Transactions"><p className="mb-4 text-sm text-gray-500">{cnt.inv === 0 ? "This store has no inventory transactions to delete." : `If you delete this store's inventory transactions (${cnt.inv ?? "…"} record${cnt.inv === 1 ? "" : "s"}: purchases, transfers, adjustments, production, counts and consumption), all the data will be permanently deleted.`}</p><Button variant="destructive" disabled={!cnt.inv || busy} onClick={() => wipe("inv")}>Delete Transactions</Button></Sec>
     {!deleted && <Sec title="Delete Store"><p className="mb-4 text-sm text-gray-500">If you delete this store, all of its data will be permanently deleted. A store can be deleted once it has no orders and no inventory transactions.</p><Button variant="destructive" onClick={delStore}>Delete</Button></Sec>}
 
-    {edit && <StoreForm s={s} row={b} onClose={() => setEdit(false)} />}
     {sec !== undefined && <SectionDialog s={s} b={b.id} sc={sec} onClose={() => setSec(undefined)} />}
     {pays && <PickDialog title="Inactive Payment Methods" opts={pms.map(m => [m.id, m.name])} value={offPay} onClose={() => setPays(false)} onSave={async ids => { await saveSt({ inactivePayments: ids }, "Payment methods saved"); setPays(false); }} />}
     {zonesDlg && <PickDialog title="Delivery Zones" opts={s.zones.filter(live).sort((a, z) => String(a.name).localeCompare(String(z.name))).map(z => [z.id, z.name, z.branchId && z.branchId !== b.id ? "now " + (s.branches.find(x => x.id === z.branchId)?.name || "") : ""])} value={zones.map(z => z.id)} onClose={() => setZonesDlg(false)}
@@ -132,14 +130,14 @@ function SectionDialog({ s, b, sc, onClose }: { s: S; b: string; sc: string | nu
   }
   async function del() { if (!(await askYes(rows.length ? `Delete the section ${sc} and its ${rows.length} tables?` : `Delete the section ${sc}?`, "Delete", true))) return;
     try { await tblSave(b, list.filter(t => (t.section || "") !== sc), secs.filter(x => x && x !== sc)); toast("Section deleted"); onClose(); } catch { setErr("Couldn't save."); } }
-  return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="w-full p-6 sm:max-w-xl"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{isNew ? "Add Section" : "Edit Section"}</DialogTitle></DialogHeader>
+  return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="sm:max-w-xl"><DialogHeader><DialogTitle>{isNew ? "Add Section" : "Edit Section"}</DialogTitle></DialogHeader>
     <div className="mt-4 space-y-4">
-      <F l="Name" req={isNew || !!sc}><Input className="h-9" value={name} placeholder={sc === "" ? "No section" : "e.g. Family section, Terrace"} onChange={e => setName(e.target.value)} autoFocus /></F>
-      {isNew ? <F l="Number of Tables" req><Input className="h-9" type="number" min="1" max="100" value={n} onChange={e => setN(e.target.value)} /></F> : <div>
+      <F l="Name" req={isNew || !!sc}><Input value={name} placeholder={sc === "" ? "No section" : "e.g. Family section, Terrace"} onChange={e => setName(e.target.value)} autoFocus /></F>
+      {isNew ? <F l="Number of Tables" req><Input type="number" min="1" max="100" value={n} onChange={e => setN(e.target.value)} /></F> : <div>
         <div className="mb-2 flex items-center"><b className="text-sm font-medium text-gray-900 dark:text-gray-50">Tables</b><Button size="sm" variant="outline" className="ms-auto" onClick={() => setRows(r => [...r, { id: newId("tb"), name: String(nextNo([...list, ...r])), section: sc, seats: null }])}><PlusIcon className="size-4" />Add Table</Button></div>
-        {!rows.length ? <p className="text-sm text-gray-500">No tables yet.</p> : <Table className="w-full"><TableHead><TableRow><TableHeaderCell className={TH}>Name</TableHeaderCell><TableHeaderCell className={TH}>Seats</TableHeaderCell><TableHeaderCell /></TableRow></TableHead><TableBody>{rows.map((r, i) => <TableRow key={r.id} className={TR}>
-          <TableCell className={TD}><Input className="h-9" aria-label="Table name" value={r.name} onChange={e => setRows(o => o.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} /></TableCell>
-          <TableCell className={TD}><Input className="h-9 w-24" type="number" min="0" aria-label="Seats" placeholder="—" value={r.seats ?? ""} onChange={e => setRows(o => o.map((x, j) => j === i ? { ...x, seats: e.target.value === "" ? null : Math.max(0, +e.target.value) } : x))} /></TableCell>
+        {!rows.length ? <p className="text-sm text-gray-500">No tables yet.</p> : <Table><TableHead><TableRow><TableHeaderCell className={TH}>Name</TableHeaderCell><TableHeaderCell className={TH}>Seats</TableHeaderCell><TableHeaderCell /></TableRow></TableHead><TableBody>{rows.map((r, i) => <TableRow key={r.id} className={TR}>
+          <TableCell className={TD}><Input aria-label="Table name" value={r.name} onChange={e => setRows(o => o.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} /></TableCell>
+          <TableCell className={TD}><Input className="w-24" type="number" min="0" aria-label="Seats" placeholder="—" value={r.seats ?? ""} onChange={e => setRows(o => o.map((x, j) => j === i ? { ...x, seats: e.target.value === "" ? null : Math.max(0, +e.target.value) } : x))} /></TableCell>
           <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label="Remove table" onClick={() => setRows(o => o.filter((_, j) => j !== i))}><TrashBinIcon className="size-5 text-red-500" /></Button></TableCell></TableRow>)}</TableBody></Table>}</div>}
       {err && <p className="text-sm text-red-500">{err}</p>}</div>
     <div className="mt-6 flex gap-3">{!isNew && sc && <Button variant="destructive" onClick={del}>Delete</Button>}<Button className="ms-auto" onClick={save}>Save</Button></div></DialogContent></Dialog>;
@@ -153,13 +151,14 @@ function MapPick({ lat, lng, set }: { lat: string; lng: string; set: (a: string,
     if (p) pin(p[0], p[1]); m.on("click", (e: any) => { pin(e.latlng.lat, e.latlng.lng); set(e.latlng.lat.toFixed(6), e.latlng.lng.toFixed(6)); }); setTimeout(() => m.invalidateSize(), 150); }).catch(e => setErr(e.message));
     return () => { try { m?.remove(); } catch { /* gone */ } mk.current = null; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return <div>{err ? <p className="text-sm text-gray-500">{err}</p> : <div ref={el} className="h-56 w-full overflow-hidden rounded-lg border border-gray-200 dark:border-gray-800" />}
-    <div className="mt-2 grid grid-cols-2 gap-3"><Input className="h-10" placeholder="Latitude" value={lat} onChange={e => set(e.target.value, lng)} /><Input className="h-10" placeholder="Longitude" value={lng} onChange={e => set(lat, e.target.value)} /></div>
+    <div className="mt-2 grid grid-cols-2 gap-3"><Input placeholder="Latitude" value={lat} onChange={e => set(e.target.value, lng)} /><Input placeholder="Longitude" value={lng} onChange={e => set(lat, e.target.value)} /></div>
     <p className="mt-1.5 text-xs text-gray-500">Tap the map to drop the pin, or paste the coordinates (e.g. 33.89 and 35.50).</p></div>;
 }
 
 /** the full store form (add or edit), the same fields and checks as the portal's branch form */
 const H = ({ t }: { t: string }) => <h4 className="col-span-full mt-2 border-b border-gray-200 pb-2 text-sm font-semibold text-gray-800 dark:border-gray-800 dark:text-gray-50">{t}</h4>;
-export function StoreForm({ s, row, onClose }: { s: S; row: Row | null; onClose: () => void }) {
+// inline: the form laid out as the store's page (head draws the page title with the Save button), as an item's page
+export function StoreForm({ s, row, onClose, inline }: { s: S; row: Row | null; onClose: () => void; inline?: (btns: React.ReactNode) => React.ReactNode }) {
   const st = row?.settings || {}, co: any = s.settings.find(x => x.id === "company") || {}, brands = s.brands.filter(live);
   const tagDoc: any = s.settings.find(x => x.id === "tags") || {}, tagList = (tagDoc.list || []).filter((t: any) => t.type === "branch" && !t.deleted);
   const nextCode = () => "B" + String(Math.max(0, ...s.branches.map(b => +((/^B(\d+)$/i.exec(b.code || "") || [])[1] ?? 0))) + 1).padStart(2, "0");
@@ -186,22 +185,21 @@ export function StoreForm({ s, row, onClose }: { s: S; row: Row | null; onClose:
     try { const id = row?.id || "br_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); if (!row) data.createdAt = new Date().toISOString();
       await put("branches", id, data);
       if (JSON.stringify(v.tags || []) !== JSON.stringify(((tagDoc.on || {}).branch || {})[id] || [])) await putTags("branch", id, v.tags || []);
-      toast(row ? "Store updated" : `${name} added`); onClose(); }
+      toast(row ? "Store updated" : `${name} added`); if (!inline) onClose(); }
     catch { setErr("Couldn't save. You may not have edit access to this page."); } finally { setBusy(false); }
   }
-  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="w-full p-6 sm:max-w-3xl"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{row ? "Edit Store" : "Add Store"}</DialogTitle></DialogHeader>
-    <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+  const body = <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
       <H t="General" />
-      <F l="Brand" req><SelectNative className={SEL} value={v.brandId} onChange={e => set("brandId", e.target.value)}><option value="">Choose brand…</option>{brands.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectNative></F>
-      <F l="Store name" req><Input className="h-9" maxLength={60} placeholder="e.g. Hamra" value={v.name} onChange={e => set("name", e.target.value)} /></F>
-      <F l="Name Localized"><Input className="h-9" dir="auto" maxLength={60} value={v.nameAr} onChange={e => set("nameAr", e.target.value)} /></F>
-      <F l="Reference code" req><Input className="h-9" maxLength={20} placeholder="e.g. B01" value={v.code} onChange={e => set("code", e.target.value)} /></F>
-      <F l="Tax group" help="Used for items that have no tax group of their own."><SelectNative className={SEL} value={v.taxGroup} onChange={e => set("taxGroup", e.target.value)}><option value="">None</option>{s.tax_groups.filter(live).map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</SelectNative></F>
-      <F l="Store tax registration name"><Input className="h-9" maxLength={80} placeholder="Leave empty to use the company's" value={v.taxName} onChange={e => set("taxName", e.target.value)} /></F>
-      <F l="Store tax number"><Input className="h-9" maxLength={40} placeholder="Leave empty to use the company's" value={v.taxNumber} onChange={e => set("taxNumber", e.target.value)} /></F>
-      <F l="Phone"><Input className="h-9" maxLength={30} value={v.phone} onChange={e => set("phone", e.target.value)} /></F>
-      <F l="Address" full><Input className="h-9" maxLength={160} value={v.address} onChange={e => set("address", e.target.value)} /></F>
-      <F l="Area / city"><Input className="h-9" maxLength={60} placeholder="e.g. Beirut" value={v.city} onChange={e => set("city", e.target.value)} /></F>
+      <F l="Brand" req><SelectNative value={v.brandId} onChange={e => set("brandId", e.target.value)}><option value="">Choose brand…</option>{brands.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectNative></F>
+      <F l="Store name" req><Input maxLength={60} placeholder="e.g. Hamra" value={v.name} onChange={e => set("name", e.target.value)} /></F>
+      <F l="Name Localized"><Input dir="auto" maxLength={60} value={v.nameAr} onChange={e => set("nameAr", e.target.value)} /></F>
+      <F l="Reference code" req><Input maxLength={20} placeholder="e.g. B01" value={v.code} onChange={e => set("code", e.target.value)} /></F>
+      <F l="Tax group" help="Used for items that have no tax group of their own."><SelectNative value={v.taxGroup} onChange={e => set("taxGroup", e.target.value)}><option value="">None</option>{s.tax_groups.filter(live).map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</SelectNative></F>
+      <F l="Store tax registration name"><Input maxLength={80} placeholder="Leave empty to use the company's" value={v.taxName} onChange={e => set("taxName", e.target.value)} /></F>
+      <F l="Store tax number"><Input maxLength={40} placeholder="Leave empty to use the company's" value={v.taxNumber} onChange={e => set("taxNumber", e.target.value)} /></F>
+      <F l="Phone"><Input maxLength={30} value={v.phone} onChange={e => set("phone", e.target.value)} /></F>
+      <F l="Address" full><Input maxLength={160} value={v.address} onChange={e => set("address", e.target.value)} /></F>
+      <F l="Area / city"><Input maxLength={60} placeholder="e.g. Beirut" value={v.city} onChange={e => set("city", e.target.value)} /></F>
       <div className="col-span-full"><F l="Location"><MapPick lat={v.lat} lng={v.lng} set={(a, b) => setV(o => ({ ...o, lat: a, lng: b }))} /></F></div>
       <H t="Business day" />
       <F l="New business day starts at" help="Sales before this time count on the previous business day. Set it after your closing time, e.g. 03:00 if you close at 2 AM. Must be between 12:00 AM and 11:59 AM."><TimeSel label="Business day starts" maxH={12} v={v.dayStart} set={x => set("dayStart", x)} /></F>
@@ -222,6 +220,9 @@ export function StoreForm({ s, row, onClose }: { s: S; row: Row | null; onClose:
       <H t="Options" />
       <Label className="col-span-full flex cursor-pointer items-center gap-3 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={v.callCenter} onCheckedChange={(chk: boolean) => set("callCenter", chk)} />Receive Call Center, Web &amp; API Orders</Label>
       {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
-    </div>
+    </div>;
+  if (inline) return <>{inline(<Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button>)}<Card>{body}</Card></>;
+  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="sm:max-w-3xl"><DialogHeader><DialogTitle>{row ? "Edit Store" : "Add Store"}</DialogTitle></DialogHeader>
+    {body}
     <div className="mt-6 flex justify-end gap-3"><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></div></DialogContent></Dialog>;
 }

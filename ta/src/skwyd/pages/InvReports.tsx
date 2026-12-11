@@ -1,3 +1,4 @@
+import { Card } from "@/components/tremor/Card";
 import { FilterSelect, inSel } from "@/components/tremor/data-table/FilterSelect";
 import { Searchbar } from "@/components/tremor/Searchbar";
 import { Table, TableBody, TableCell, TableFoot, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
@@ -15,7 +16,7 @@ import { useNavigate } from "react-router";
 import { live, useS, type S } from "../crud/CrudPage";
 import { RangeInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
-import { SEL, TD, TH } from "../ui/kit";
+import { TD, TH } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { addDays, csv, today } from "./em";
 
@@ -63,8 +64,8 @@ export function InvLevelsPage() {
         </div>
         <div className="relative overflow-x-auto">
           {!locs.length ? <EmptyState text="Add a store or a warehouse first." /> : !stock ? <EmptyState text="Loading stock…" /> : !rows.length ? <EmptyState text={low === "low" ? "Nothing is at a low level." : "No items."} />
-            : <Table className="min-w-full"><TableHead><TableRow className="border-y border-gray-200 dark:border-gray-800">{["Name", "SKU", "Barcode", "Storage Unit"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}{["Quantity", "Cost Per Unit", "Total Cost"].map(h => <TableHeaderCell key={h} className={TH + " text-end"}>{h}</TableHeaderCell>)}</TableRow></TableHead>
-              <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{rows.map(r => <TableRow key={r.it.id}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{r.it.name}</TableCell><TableCell className={TD}>{r.it.sku || "—"}</TableCell><TableCell className={TD}>{r.it.barcode || "—"}</TableCell><TableCell className={TD}>{r.it.storageUnit || "—"}</TableCell>
+            : <Table className="min-w-full"><TableHead><TableRow>{["Name", "SKU", "Barcode", "Storage Unit"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}{["Quantity", "Cost Per Unit", "Total Cost"].map(h => <TableHeaderCell key={h} className={TH + " text-end"}>{h}</TableHeaderCell>)}</TableRow></TableHead>
+              <TableBody>{rows.map(r => <TableRow key={r.it.id}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{r.it.name}</TableCell><TableCell className={TD}>{r.it.sku || "—"}</TableCell><TableCell className={TD}>{r.it.barcode || "—"}</TableCell><TableCell className={TD}>{r.it.storageUnit || "—"}</TableCell>
                 <TableCell className={TD + " text-end" + (r.st === "low" || r.st === "out" ? " font-semibold text-red-500" : "")}>{r.qn === undefined ? "0" : fx(r.qn)}</TableCell><TableCell className={TD + " text-end"}>{money(r.cost)}</TableCell><TableCell className={TD + " text-end"}>{money(r.value)}</TableCell></TableRow>)}</TableBody></Table>}
         </div>
       </div>
@@ -94,15 +95,15 @@ export function InvHistoryPage() {
         <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:flex-wrap sm:px-6">
           <div className="sm:w-60"><RangeInput from={from} to={to} onChange={(a, b) => { if (a) { setFrom(a); setTo(b || a); } }} /></div><BrandSel s={s} v={brand} set={x => { setBrand(x); setLoc(""); }} />
           <FilterSelect title="Location" value={loc} onChange={v => setLoc(v)} all="All locations" options={locs.map(([id, n]) => ({ value: String(id), label: String(n) }))} />
-          <SelectNative aria-label="Item" className={SEL + " sm:w-48"} value={item} onChange={e => setItem(e.target.value)}><option value="">All items</option>{s.inv_items.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(i => <option key={i.id} value={i.id}>{i.name}</option>)}</SelectNative>
+          <SelectNative aria-label="Item" className="sm:w-48" value={item} onChange={e => setItem(e.target.value)}><option value="">All items</option>{s.inv_items.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(i => <option key={i.id} value={i.id}>{i.name}</option>)}</SelectNative>
           <FilterSelect multiple title="Type" value={type} onChange={v => setType(v)} all="All types" options={["Sale", "Return", "Waste", "Purchase", "Transfer", "Production", "Adjustment", "Count"].map(t => ({ value: String(t), label: String(t) }))} />
         </div>
         <div className="relative overflow-x-auto">
           {err ? <EmptyState text={err} /> : !rows ? <EmptyState text="Loading…" /> : !list.length ? <EmptyState text="No stock movements in these dates." />
-            : <Table className="min-w-full"><TableHead><TableRow className="border-y border-gray-200 dark:border-gray-800">{["Date", "Location", "Item", "Type"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH + " text-end"}>Change</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Quantity After</TableHeaderCell>{["Reference", "Note", "By"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
-              <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{list.map((r, i) => { const it = itemOf(r.item_id) || {} as any, d = +r.delta || 0; return <TableRow key={i}>
+            : <Table className="min-w-full"><TableHead><TableRow>{["Date", "Location", "Item", "Type"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH + " text-end"}>Change</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Quantity After</TableHeaderCell>{["Reference", "Note", "By"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
+              <TableBody>{list.map((r, i) => { const it = itemOf(r.item_id) || {} as any, d = +r.delta || 0; return <TableRow key={i}>
                 <TableCell className={TD}>{fmtDateTime(r.counted_at)}</TableCell><TableCell className={TD}>{name(r.branch_id)}</TableCell><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{it.name || "(deleted item)"}</TableCell><TableCell className={TD}>{moveType(r)}</TableCell>
-                <TableCell className={TD + " text-end font-semibold " + (d < 0 ? "text-red-500" : d > 0 ? "text-green-600" : "")}>{d > 0 ? "+" : ""}{n2(d)} {it.storageUnit || ""}</TableCell><TableCell className={TD + " text-end"}>{n2(r.qty)}</TableCell><TableCell className={TD + " font-mono text-xs"}>{r.batch || ""}</TableCell><TableCell className={TD}>{r.note || ""}</TableCell><TableCell className={TD}>{r.counted_by || ""}</TableCell></TableRow>; })}</TableBody></Table>}
+                <TableCell className={TD + " text-end font-semibold " + (d < 0 ? "text-red-500" : d > 0 ? "text-emerald-600 dark:text-emerald-500" : "")}>{d > 0 ? "+" : ""}{n2(d)} {it.storageUnit || ""}</TableCell><TableCell className={TD + " text-end"}>{n2(r.qty)}</TableCell><TableCell className={TD + " font-mono text-xs"}>{r.batch || ""}</TableCell><TableCell className={TD}>{r.note || ""}</TableCell><TableCell className={TD}>{r.counted_by || ""}</TableCell></TableRow>; })}</TableBody></Table>}
         </div>
       </div>
     </>);
@@ -122,16 +123,16 @@ export function PurchasingReportPage() {
       <Head title="Purchasing" back={() => nav("/inventory-reports")}>
         <Button variant="outline" onClick={() => csv("purchasing.csv", [["Item", "Supplier", "Quantity", "Unit", "Average cost", "Total cost"], ...rows.map(r => { const it = itemOf(r.itemId) || {} as any; return [it.name, sup(r.sup), r.qty, it.storageUnit, r.qty ? +(r.total / r.qty).toFixed(5) : 0, +r.total.toFixed(5)]; })])}><DownloadIcon className="size-5" />Export</Button></Head>
       <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">What was received from suppliers (closed purchasing), with quantities and cost.</p>
-      <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">{[["Purchases received", String(docs.length)], ["Total cost", money(total)], ["Items", String(new Set(rows.map(r => r.itemId)).size)], ["Suppliers", String(new Set(docs.map(d => d.supplierId)).size)]].map(([l, v]) =>
-        <div key={l} className="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-[#090E1A]"><span className="text-sm text-gray-500">{l}</span><h4 className="mt-2 text-2xl font-bold text-gray-900 dark:text-gray-50">{v}</h4></div>)}</div>
+      <dl className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">{[["Purchases received", String(docs.length)], ["Total cost", money(total)], ["Items", String(new Set(rows.map(r => r.itemId)).size)], ["Suppliers", String(new Set(docs.map(d => d.supplierId)).size)]].map(([l, v]) =>
+        <Card key={l}><dt className="text-sm font-medium text-gray-500 dark:text-gray-500">{l}</dt><dd className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</dd></Card>)}</dl>
       <div className="space-y-3">
         <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:flex-wrap sm:px-6"><div className="sm:w-60"><RangeInput from={from} to={to} onChange={(a, b) => { if (a) { setFrom(a); setTo(b || a); } }} /></div>
           <BrandSel s={s} v={brand} set={x => { setBrand(x); setLoc(""); }} /><FilterSelect title="Location" value={loc} onChange={v => setLoc(v)} all="All locations" options={locs.map(([id, n]) => ({ value: String(id), label: String(n) }))} /></div>
         <div className="relative overflow-x-auto">
-          {!rows.length ? <EmptyState text="No purchases received in these dates." /> : <Table className="min-w-full"><TableHead><TableRow className="border-y border-gray-200 dark:border-gray-800"><TableHeaderCell className={TH}>Item</TableHeaderCell><TableHeaderCell className={TH}>Supplier</TableHeaderCell>{["Quantity", "Average Cost", "Total Cost"].map(h => <TableHeaderCell key={h} className={TH + " text-end"}>{h}</TableHeaderCell>)}</TableRow></TableHead>
-            <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{rows.map(r => { const it = itemOf(r.itemId) || {} as any; return <TableRow key={r.itemId + r.sup}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{it.name || "(deleted item)"}</TableCell><TableCell className={TD}>{sup(r.sup)}</TableCell>
+          {!rows.length ? <EmptyState text="No purchases received in these dates." /> : <Table className="min-w-full"><TableHead><TableRow><TableHeaderCell className={TH}>Item</TableHeaderCell><TableHeaderCell className={TH}>Supplier</TableHeaderCell>{["Quantity", "Average Cost", "Total Cost"].map(h => <TableHeaderCell key={h} className={TH + " text-end"}>{h}</TableHeaderCell>)}</TableRow></TableHead>
+            <TableBody>{rows.map(r => { const it = itemOf(r.itemId) || {} as any; return <TableRow key={r.itemId + r.sup}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{it.name || "(deleted item)"}</TableCell><TableCell className={TD}>{sup(r.sup)}</TableCell>
               <TableCell className={TD + " text-end"}>{n2(r.qty)} {it.storageUnit || ""}</TableCell><TableCell className={TD + " text-end"}>{money(r.qty ? r.total / r.qty : 0)}</TableCell><TableCell className={TD + " text-end"}>{money(r.total)}</TableCell></TableRow>; })}</TableBody>
-            <TableFoot className="border-t border-gray-200 dark:border-white/10"><TableRow><TableCell className={TD + " font-semibold text-gray-900 dark:text-gray-50"} colSpan={4}>Total</TableCell><TableCell className={TD + " text-end font-semibold text-gray-900 dark:text-gray-50"}>{money(total)}</TableCell></TableRow></TableFoot></Table>}
+            <TableFoot><TableRow><TableCell className={TD + " font-semibold text-gray-900 dark:text-gray-50"} colSpan={4}>Total</TableCell><TableCell className={TD + " text-end font-semibold text-gray-900 dark:text-gray-50"}>{money(total)}</TableCell></TableRow></TableFoot></Table>}
         </div>
       </div>
     </>);

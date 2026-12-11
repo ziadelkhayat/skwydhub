@@ -1,3 +1,4 @@
+import { TabRow } from "../ui/Section";
 import { RiDownloadLine } from "@remixicon/react";
 import { chName } from "@/lib/channel";
 import { FilterSelect, MultiField, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
@@ -17,7 +18,7 @@ import { useEffect, useState } from "react";
 import { EmptyState } from "../ui/EmptyState";
 import { DataTable, type DTColumn } from "@/components/tremor/data-table/DataTable";
 import { downloadCsv } from "@/components/tremor/data-table/textOf";
-import { TabNavigation, TabNavigationLink } from "@/components/tremor/TabNavigation";
+import { TabNavigationLink } from "@/components/tremor/TabNavigation";
 import { extraSt, StatusDot } from "@/pos/ui/StatusDot";
 
 const ORD_TABS: [string, string][] = [["all", "All"], ["today", "Today"], ["draft", "Draft"], ["pending", "Pending"], ["active", "Active"], ["dispatched", "Dispatched"], ["ahead", "Ahead"], ["online", "API"]];
@@ -45,7 +46,7 @@ export function useBizDate() {
 }
 export const bizDateTxt = (d: string) => d ? fmtDate(d + "T12:00:00") : "—";
 export const camel = (r: any) => { const o: any = {}; for (const [k, v] of Object.entries(r)) o[k.replace(/_([a-z])/g, (_, c) => c.toUpperCase())] = v; if (o.tableNo != null) o.table = o.tableNo; return o; };
-export const invNo = (n: any) => n ? String(n).padStart(6, "0") : "";
+const invNo = (n: any) => n ? String(n).padStart(6, "0") : "";
 // every order, return included, has its own reference; a return gets a check number and an order number in sequence like a done order (older returns kept RET-)
 export const ordRef = (o: any) => o.status === "draft" && !o.no ? "Draft" : o.ref || (o.status === "refund" ? retNo(o) : o.no ? String(o.no) : o.invoiceNo ? invNo(o.invoiceNo) : "—");
 const retNo = (o: any) => "RET-" + String(o.returnNo || "…").padStart(6, "0");
@@ -144,7 +145,7 @@ export default function OrdersPage() {
       <PageBreadcrumb pageTitle="Orders" />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         {/* the order tabs in the same look as the Dashboard tabs (General, Brands, Stores…) */}
-        <TabNavigation className="flex-wrap self-start border-0">{ORD_TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => { setTab(k); setPage(1); }}>{l}</button></TabNavigationLink>)}</TabNavigation>
+        <div className="min-w-0 max-w-full self-start"><TabRow className="self-start shadow-none">{ORD_TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => { setTab(k); setPage(1); }}>{l}</button></TabNavigationLink>)}</TabRow></div>
         <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
             <FilterSelect multiple title="Brand" value={F.brand || ""} onChange={v => { setF({ ...F, brand: v, branch: selList(F.branch || "").filter(id => inSel(v, branches.find(b => b.id === id)?.brandId)).join(",") }); setPage(1); }} all="All Brands" options={brands.filter(b => !b.deleted).map(b => ({ value: String(b.id), label: String(b.name) }))} />
             <FilterSelect multiple title="Store" value={F.branch || ""} onChange={v => { setF({ ...F, branch: v }); setPage(1); }} all="All Stores" options={branches.filter(b => !b.deleted && inSel(F.brand || "", b.brandId)).map(b => ({ value: String(b.id), label: String(b.name) }))} />

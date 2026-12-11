@@ -31,7 +31,7 @@ export function Login() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, justifyContent: "center", padding: 24 }}>
       <View style={{ alignItems: "center", marginBottom: 28, gap: 10 }}>
-        <SkwydLogo label={process.env.EXPO_PUBLIC_SKWYD_APP === "driver" ? "driver" : "team"} />
+        <SkwydLogo label={process.env.EXPO_PUBLIC_SKWYD_APP === "driver" ? "driver" : "employee"} />
       </View>
       {!phone ? <View style={{ gap: 12 }}>
         <T size={14} color={C.ink2}>Phone Number *</T>

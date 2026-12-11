@@ -63,7 +63,7 @@ export default function OrderTxPage() {
         <Button variant="outline" className="ms-auto" onClick={print}>Print</Button></>} />
       <InfoList rows={[["Store", bName(r.branch_id)], ["Business Date", bd(r)], ["Submitted At", fmtDateTime(r.created_at)], ["Order Reference", r.order_no ? String(r.order_no) : "—"], ["Type", kindName(r.kind)], ["Total Cost", money(r.total_cost)]] as [string, React.ReactNode][]} />
       <div className="space-y-3"><h3 className="border-b border-gray-200 px-5 py-4 text-base font-medium text-gray-800 dark:border-gray-800 dark:text-gray-50">Items</h3>
-        <div className="overflow-x-auto"><Table className="w-full"><TableHead><TableRow><TableHeaderCell className={TH}>Name</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Quantity</TableHeaderCell></TableRow></TableHead><TableBody>
+        <div className="overflow-x-auto"><Table><TableHead><TableRow><TableHeaderCell className={TH}>Name</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Quantity</TableHeaderCell></TableRow></TableHead><TableBody>
           {(r.items || []).map((x: any, i: number) => { const it = item(x.itemId); return <TableRow key={i} className={TR}><TableCell className={TD}>{it?.name || "(deleted item)"}</TableCell><TableCell className={TD + " text-end"}>{n2(x.qty)} {it?.storageUnit || ""}</TableCell></TableRow>; })}
           {!(r.items || []).length && <TableRow><TableCell colSpan={2} className={TD + " text-center text-gray-500"}>No items.</TableCell></TableRow>}</TableBody></Table></div></div>
     </>;
@@ -80,7 +80,7 @@ export default function OrderTxPage() {
       </div>
       {err ? <EmptyState text={"Couldn't load the transactions: " + err} /> : rows === null ? <p className="p-10 text-center text-sm text-gray-500">Loading…</p> : !rows.length ? <EmptyState text="No transactions yet" /> :
         <div className="overflow-x-auto"><Table className="w-full min-w-[760px]"><TableHead><TableRow>{["Reference", "Store", "Order Reference", "Type", "Business Date", "Created"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
-          {rows.map(r => <TableRow key={r.id} className={TR + " cursor-pointer hover:bg-gray-50 dark:hover:bg-white/3"} onClick={() => open(r.id)}>
+          {rows.map(r => <TableRow key={r.id} className={TR + " cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900"} onClick={() => open(r.id)}>
             <TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{r.ref}</TableCell><TableCell className={TD}>{bName(r.branch_id)}</TableCell><TableCell className={TD}>{r.order_no || "—"}</TableCell>
             <TableCell className={TD}><Badge variant="light" color={r.kind === "return" ? "warning" : "primary"}>{kindName(r.kind)}</Badge></TableCell><TableCell className={TD}>{bd(r)}</TableCell><TableCell className={TD}>{fmtDateTime(r.created_at)}</TableCell></TableRow>)}</TableBody></Table></div>}
       <div className="flex flex-col items-center justify-between gap-3 border-t border-gray-200 px-4 py-3 sm:flex-row dark:border-gray-800">

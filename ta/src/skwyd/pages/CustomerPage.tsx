@@ -13,8 +13,8 @@ import { useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { fmtDate, money } from "@/lib/util";
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
-import { F, SEL, TD, TH, TR } from "../ui/kit";
+import { useNavigate, useSearchParams } from "react-router";
+import { F, TD, TH, TR } from "../ui/kit";
 import { askYes } from "../ui/confirm";
 import { PickMany } from "../ui/PickMany";
 import { toast } from "../ui/toast";
@@ -29,10 +29,10 @@ const top = (m: Record<string, number>) => { let best = "", n = 0; for (const [k
 const num = (v: any) => v && typeof v === "object" ? +(v.amount ?? v.value ?? 0) || 0 : +v || 0;
 
 export default function CustomerPage() {
-  const id = useSearchParams()[0].get("id") || "";   // an order opens in a new window
+  const id = useSearchParams()[0].get("id") || "", nav = useNavigate();   // an order opens in a new window
   const branches = useCol("branches") || [], zones = useCol("zones") || [], sets = useCol("settings") || [], bizDate = useBizDate();
   const [aed, setAed] = useState<{ ix: number | null; v: string; zoneId?: string } | null>(null);
-  const [c, setC] = useState<any>(undefined), [orders, setOrders] = useState<any[]>([]), [ha, setHa] = useState<any[]>([]), [edit, setEdit] = useState(false), [tick, setTick] = useState(0);
+  const [c, setC] = useState<any>(undefined), [orders, setOrders] = useState<any[]>([]), [ha, setHa] = useState<any[]>([]), [tick, setTick] = useState(0);
   useEffect(() => { let off = false;
     Promise.all([sb.from("customers").select("*").eq("id", id).maybeSingle(),
       sb.from("orders").select(ORDER_COLS).eq("customer_id", id).order("created_at", { ascending: false }).limit(500),
@@ -62,22 +62,24 @@ export default function CustomerPage() {
     ...(c.house_account || ha.length ? [["Account Balance", money(haBal)] as [string, string]] : [])];
 
   return <>
-    <Head back="Customers" backTo="/customers" title={c.name || tel(c.phone)}>
-      {c.blacklisted && <Badge variant="light" color="error">Blacklisted</Badge>}
-      <Button onClick={() => setEdit(true)}><PencilIcon className="size-5" />Edit Customer</Button></Head>
+    {/* the customer opens on their edit fields (as an item does); figures, addresses, tags and orders follow on the same page */}
+    <CustomerDialog key={c.id} c={c} onClose={() => {}} onSaved={() => setTick(t => t + 1)} inline={btns => <Head back="Customers" backTo="/customers" title={c.name || tel(c.phone)}>
+      {c.blacklisted && <Badge variant="light" color="error">Blacklisted</Badge>}{c.deleted_at && <Badge variant="light" color="error">Deleted</Badge>}
+      {c.deleted_at ? <Button variant="outline" onClick={() => upd({ deleted_at: null }, "Customer restored")}>Restore</Button>
+        : <Button variant="outline" className="text-red-500" onClick={async () => { if (await askYes(`Delete ${c.name || "this customer"}? Their past orders are kept.`, "Delete", true) && await upd({ deleted_at: new Date().toISOString() }, "Customer deleted")) nav("/customers"); }}>Delete</Button>}
+      {btns}</Head>} />
+    <div className="mt-6" />
 
     <Kpis items={stats as any} />
     <p className="-mt-4 mb-8 text-sm text-gray-500 dark:text-gray-500">Customer since {since ? fmtDate(since) : "—"}</p>
 
-    <Info rows={[["Name", c.name || "—"], ["Phone", c.phone ? <a className="text-blue-500" href={"tel:" + c.phone}>{tel(c.phone)}</a> : "—"], ["Email", c.email || "—"], ["Birth Date", c.birthday ? fmtDate(c.birthday + "T12:00:00") : "—"],
-      ["Gender", ({ male: "Male", female: "Female" } as any)[c.gender] || "—"], ["Loyalty", c.loyalty ? "Enabled" : "Disabled"], ["House Account", c.house_account ? "Enabled" : "Disabled"], ["Created", fmtDate(c.created_at)],
-      ...(c.notes ? [["Customer Notes", c.notes] as [string, string]] : [])]} />
+    <Info rows={[["Loyalty", c.loyalty ? "Enabled" : "Disabled"], ["House Account", c.house_account ? "Enabled" : "Disabled"], ["Created", fmtDate(c.created_at)]]} />
 
     <Sec title="Addresses" act={<Button size="sm" onClick={() => setAed({ ix: null, v: "" })}><PlusIcon className="size-4" />Add Address</Button>}>
-      {!addrs.length && !used.length ? <None t="No addresses yet." /> : <div className="overflow-x-auto"><Table className="w-full"><TableHead><TableRow>{["Address", "Delivery Zone", "Added", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
+      {!addrs.length && !used.length ? <None t="No addresses yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Address", "Delivery Zone", "Added", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
         {addrs.map((a, i) => <TableRow key={"s" + i} className={TR}><TableCell className={TD + " whitespace-normal text-gray-900 dark:text-gray-50"}>{a.address}</TableCell><TableCell className={TD}>{zones.find(z => z.id === a.zoneId)?.name || "—"}</TableCell><TableCell className={TD}>{a.createdAt ? fmtDate(a.createdAt) : "—"}</TableCell>
           <TableCell className={TD + " text-end whitespace-nowrap"}><Button size="icon-sm" variant="ghost" aria-label="Edit address" onClick={() => setAed({ ix: i, v: a.address, zoneId: a.zoneId })}><PencilIcon className="size-4" /></Button>
-            <Button size="icon-sm" variant="ghost" aria-label="Delete address" onClick={async () => { if (await askYes("Delete this address?", "Delete", true)) upd({ addresses: addrs.filter((_, j) => j !== i) }, "Address deleted"); }}><TrashBinIcon className="size-4 text-error-500" /></Button></TableCell></TableRow>)}
+            <Button size="icon-sm" variant="ghost" aria-label="Delete address" onClick={async () => { if (await askYes("Delete this address?", "Delete", true)) upd({ addresses: addrs.filter((_, j) => j !== i) }, "Address deleted"); }}><TrashBinIcon className="size-4 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>)}
         {used.map((v, i) => <TableRow key={"u" + i} className={TR}><TableCell className={TD + " whitespace-normal"}>{v} <Badge variant="light" color="light">From orders</Badge></TableCell><TableCell className={TD}>—</TableCell><TableCell className={TD}>—</TableCell>
           <TableCell className={TD + " text-end whitespace-nowrap"}><Button size="icon-sm" variant="ghost" aria-label="Edit and save address" onClick={() => setAed({ ix: null, v })}><PencilIcon className="size-4" /></Button><Button size="sm" variant="outline" onClick={() => saveAddr(v)}>Save</Button></TableCell></TableRow>)}
       </TableBody></Table></div>}
@@ -92,20 +94,19 @@ export default function CustomerPage() {
     </Sec>
 
     {(c.house_account || ha.length > 0) && <Sec title="House Account">
-      {!ha.length ? <None t="No charges or payments yet." /> : <div className="overflow-x-auto"><Table className="w-full"><TableHead><TableRow>{["Date", "Type", "Payment Type", "Reference", "Store", "Amount"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
+      {!ha.length ? <None t="No charges or payments yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Date", "Type", "Payment Type", "Reference", "Store", "Amount"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
         {ha.map(t => <TableRow key={t.id} className={TR}><TableCell className={TD}>{fmtDate(t.created_at)}</TableCell><TableCell className={TD}>{t.kind === "payment" ? "Payment" : "Order"}</TableCell><TableCell className={TD}>{t.method || "—"}</TableCell><TableCell className={TD}>{t.order_ref || t.note || "—"}</TableCell><TableCell className={TD}>{t.branch_id ? bName(t.branch_id) : "—"}</TableCell><TableCell className={TD}>{money(t.amount)}</TableCell></TableRow>)}
       </TableBody></Table></div>}
     </Sec>}
 
     <Sec title={`Orders (${orders.length})`}>
-      {!orders.length ? <None t="No orders yet." /> : <div className="overflow-x-auto"><Table className="w-full"><TableHead><TableRow>{["Reference", "Check Number", "Order", "Business Date", "Store", "Order Type", "Order Source", "Payment Type", "Status", "Total"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
-        {orders.map(o => <TableRow key={o.id} className={TR + " cursor-pointer hover:bg-gray-50 dark:hover:bg-white/2"} onClick={() => openWin("/order?id=" + o.id)}>
+      {!orders.length ? <None t="No orders yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Reference", "Check Number", "Order", "Business Date", "Store", "Order Type", "Order Source", "Payment Type", "Status", "Total"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
+        {orders.map(o => <TableRow key={o.id} className={TR + " cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900"} onClick={() => openWin("/order?id=" + o.id)}>
           <TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{ordRef(o)}</TableCell><TableCell className={TD}>{chkNo(o)}</TableCell><TableCell className={TD}>{o.no || "—"}</TableCell><TableCell className={TD}>{bizDateTxt(bizDate(o))}</TableCell>
           <TableCell className={TD}>{bName(o.branchId)}</TableCell><TableCell className={TD}>{TYPE_LBL[o.type] || o.type || "—"}</TableCell><TableCell className={TD}>{srcOf(o) || "—"}</TableCell><TableCell className={TD}>{o.payment?.method || "—"}</TableCell>
           <TableCell className={TD}><StatusDot label={extraSt(o) || ORD_ST[o.status] || o.status} /></TableCell><TableCell className={TD}>{money(o.total)}</TableCell></TableRow>)}
       </TableBody></Table></div>}
     </Sec>
-    {edit && <CustomerDialog c={c} onClose={() => setEdit(false)} onSaved={() => setTick(t => t + 1)} />}
   </>;
 }
 
@@ -113,9 +114,9 @@ export default function CustomerPage() {
 function AddrDialog({ init, zones, onClose, onSave }: { init: { ix: number | null; v: string; zoneId?: string }; zones: any[]; onClose: () => void; onSave: (v: string, zoneId: string) => void }) {
   const [a, setA] = useState<Addr>(addrSplit(init.v)), [z, setZ] = useState(init.zoneId || ""), [err, setErr] = useState("");
   const L: [keyof Addr, string, boolean][] = [["label", "Address Type (Home, Work…)", false], ["street", "Area / Street", true], ["building", "Building Name / No.", true], ["floor", "Floor / Apartment No.", true], ["door", "Door Details / Name on Intercom", false], ["extra", "Instructions", false]];
-  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="w-full p-6 sm:max-w-lg"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{init.ix == null ? "Add Address" : "Edit Address"}</DialogTitle></DialogHeader>
-    <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">{L.map(([k, l, req]) => <div key={k} className={k === "street" || k === "extra" ? "sm:col-span-2" : ""}><F l={l} req={req}><Input className="h-9" value={a[k]} onChange={e => setA({ ...a, [k]: e.target.value })} /></F></div>)}
-      {zones.length > 0 && <div className="sm:col-span-2"><F l="Delivery Zone"><SelectNative className={SEL} value={z} onChange={e => setZ(e.target.value)}><option value="">None</option>{zones.map((x: any) => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectNative></F></div>}</div>
+  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="sm:max-w-lg"><DialogHeader><DialogTitle>{init.ix == null ? "Add Address" : "Edit Address"}</DialogTitle></DialogHeader>
+    <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">{L.map(([k, l, req]) => <div key={k} className={k === "street" || k === "extra" ? "sm:col-span-2" : ""}><F l={l} req={req}><Input value={a[k]} onChange={e => setA({ ...a, [k]: e.target.value })} /></F></div>)}
+      {zones.length > 0 && <div className="sm:col-span-2"><F l="Delivery Zone"><SelectNative value={z} onChange={e => setZ(e.target.value)}><option value="">None</option>{zones.map((x: any) => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectNative></F></div>}</div>
     {err && <p className="mt-3 text-sm text-red-500">{err}</p>}
     <div className="mt-6 flex justify-end gap-3"><Button variant="outline" onClick={onClose}>Cancel</Button><Button onClick={() => { if (!a.street.trim() || !a.building.trim() || !a.floor.trim()) return setErr("Fill the area / street, building and floor."); onSave(addrJoin(a), z); }}>Save</Button></div>
   </DialogContent></Dialog>;

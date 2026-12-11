@@ -1,9 +1,7 @@
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/contexts";
-import { I18nProvider } from "@/i18n";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { HelmetProvider } from "react-helmet-async";
 import { HashRouter } from "react-router";
 import { AuthProvider } from "@/lib/auth";
 import App from "./App.tsx";
@@ -12,6 +10,8 @@ import { lazy, Suspense } from "react";
 // ?admin=1 opens the admin on any address (e.g. a test copy of the site), ?admin=0 goes back to the portal
 (() => { const p = new URLSearchParams(location.search).get("admin"); try { if (p === "1") localStorage.setItem("skwydAdmin", "1"); else if (p === "0") localStorage.removeItem("skwydAdmin"); } catch { /* private mode */ } })();
 const ADMIN = /^(dev\.)?admin\./.test(location.hostname) || localStorage.getItem("skwydAdmin") === "1";
+// the admin site gets its own home-screen icon (skwyd admin)
+if (ADMIN) document.getElementById("touchIcon")?.setAttribute("href", "/admin-icon-180.png");
 const AdminApp = lazy(() => import("./skwyd/admin/AdminApp"));
 import "./index.css";
 
@@ -35,15 +35,14 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <HashRouter>
       <ThemeProvider>
-        <HelmetProvider>
-          <I18nProvider>
-            <TooltipProvider>
-              {ADMIN ? <Suspense fallback={null}><AdminApp /></Suspense> : <AuthProvider>
-                <App />
-              </AuthProvider>}
-            </TooltipProvider>
-          </I18nProvider>
-        </HelmetProvider>
+        {/* the outer Suspense catches any lazy page loaded outside a page's own loader */}
+        <Suspense fallback={null}>
+          <TooltipProvider>
+            {ADMIN ? <AdminApp /> : <AuthProvider>
+              <App />
+            </AuthProvider>}
+          </TooltipProvider>
+        </Suspense>
       </ThemeProvider>
     </HashRouter>
   </StrictMode>,

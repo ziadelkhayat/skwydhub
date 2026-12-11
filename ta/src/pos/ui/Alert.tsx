@@ -9,7 +9,7 @@ import { money, nextOrderNo, openShift, type Ctx } from "../lib/pos";
 import { useStore } from "../lib/store";
 import { Icon } from "./Icon";
 
-export const waiting = (S: Data, branchId: string) => S.orders.filter(o => o.branchId === branchId && !o.deleted && ((o.channel !== "pos" && o.status === "pending") || o.editRequest?.status === "pending"))
+const waiting = (S: Data, branchId: string) => S.orders.filter(o => o.branchId === branchId && !o.deleted && ((o.channel !== "pos" && o.status === "pending") || o.editRequest?.status === "pending"))
   .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
 export const pendingCount = (S: Data, branchId: string) => waiting(S, branchId).length;
 

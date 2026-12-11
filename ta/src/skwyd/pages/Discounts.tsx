@@ -11,7 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { ArrowLeftIcon, PencilIcon, PlusIcon } from "@/icons";
+import { ArrowLeftIcon, PlusIcon } from "@/icons";
 import { newId, put } from "@/lib/db";
 import { money, sym, openWin } from "@/lib/util";
 import { useState } from "react";
@@ -19,7 +19,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import { live, useS, type S } from "../crud/CrudPage";
 import { askYes } from "../ui/confirm";
 import { EmptyState } from "../ui/EmptyState";
-import { Card, F, L, SEL, TD, TH } from "../ui/kit";
+import { Card, F, TD, TH } from "../ui/kit";
 import { PickDialog, type PickOpt } from "../ui/PickDialog";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast";
@@ -50,7 +50,9 @@ export default function DiscountsPage() {
   const open = id && list.find(d => d.id === id);
   const dlg = form !== undefined && <DiscountForm d={form} list={list} onClose={() => setForm(undefined)} onSave={async (l, nid) => { const ok = await saveList(l); if (ok && nid) nav("/discounts?id=" + nid); return ok; }}
     onDelete={async () => { if (await patch(form.id, { deleted: true })) { toast("Discount deleted"); setForm(undefined); nav("/discounts"); } }} />;
-  if (open) return <><DiscountPage d={open} s={s} back={() => nav("/discounts")} edit={() => setForm(open)} patch={p => patch(open.id, p)} />{dlg}</>;
+  // a discount opens on its edit fields (as an item does)
+  if (open) return <DiscountPage d={open} s={s} back={() => nav("/discounts")} patch={p => patch(open.id, p)} form={head => <DiscountForm key={open.id} d={open} list={list} inline={head} onClose={() => {}} onSave={saveList}
+    onDelete={async () => { if (await patch(open.id, { deleted: true })) { toast("Discount deleted"); nav("/discounts"); } }} />} />;
   const del = tab === "deleted";
   const rows = list.filter(d => !!d.deleted === del);   // in the saved order (Sort), which the POS uses too
   return (
@@ -79,34 +81,22 @@ export default function DiscountsPage() {
   );
 }
 
-function DiscountPage({ d, s, back, edit, patch }: { d: any; s: S; back: () => void; edit: () => void; patch: (p: any) => Promise<boolean> }) {
+function DiscountPage({ d, s, back, patch, form }: { d: any; s: S; back: () => void; patch: (p: any) => Promise<boolean>; form: (head: (btns: React.ReactNode) => React.ReactNode) => React.ReactNode }) {
   const [pick, setPick] = useState<Sec | null>(null);
-  const otl: Record<string, string> = { dinein: "In Store", pickup: "Pick Up", delivery: "Delivery", fast: "In Store" };
   return (
     <>
       <PageBreadcrumb pageTitle={d.name} />
       <div className="space-y-6">
-        <Card className="p-5 lg:p-6">
-          <div className="mb-6 flex items-center gap-4">
-            <Button variant="outline" size="icon" className="shrink-0" aria-label="Back" onClick={back}><ArrowLeftIcon className="size-5" /></Button>
-            <h4 className="flex-1 text-lg font-semibold text-gray-900 dark:text-gray-50">Details</h4>
-            <Button variant="outline" onClick={edit}><PencilIcon className="size-4.5" />Edit Discount</Button>
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7 2xl:gap-x-32">
-            <L l="Name">{d.name}</L><L l="Name Localized">{d.nameAr || "—"}</L><L l="Reference">{d.reference || "—"}</L><L l="Qualification">{(QUAL.find(x => x[0] === d.qualification) || QUAL[0])[1]}</L>
-            <L l="Discount Amount">{amtLbl(d)}</L><L l="Minimum Order Price">{d.minOrder != null ? money(d.minOrder) : "—"}</L><L l="Minimum Product Price">{d.minProduct != null ? money(d.minProduct) : "—"}</L>
-            <L l="Maximum Discount">{d.type !== "fixed" && d.maxDiscount != null ? money(d.maxDiscount) : "—"}</L>
-            <L l="Order Types">{(d.orderTypes || []).filter((k: string) => k !== "fast").map((k: string) => otl[k] || k).join(", ") || "—"}</L>
-            <L l="Taxable">{d.taxable ? "Yes" : "No"}</L><L l="Tile Color"><Swatch value={d.color} /></L>
-          </div>
-        </Card>
+        {form(btns => <div className="flex flex-wrap items-center gap-3">
+          <Button variant="outline" size="icon" className="shrink-0" aria-label="Back" onClick={back}><ArrowLeftIcon className="size-5" /></Button>
+          <h4 className="flex-1 text-lg font-semibold text-gray-900 dark:text-gray-50">{d.name}</h4><div className="flex flex-wrap gap-3">{btns}</div></div>)}
         {SECS.map(sec => {
           const all = sec.opts(s), ids: string[] = d[sec.k] || [], rows = ids.map(i => all.find(o => o[0] === i)).filter(Boolean) as PickOpt[];
           return (
-            <Card key={sec.k} title={sec.title} className="bg-white dark:bg-[#090E1A]" action={<Button size="sm" variant="outline" onClick={() => setPick(sec)}>{rows.length && sec.btn.startsWith("Add") ? sec.btn.replace("Add", "Edit") : sec.btn}</Button>}>
+            <Card key={sec.k} title={sec.title} action={<Button size="sm" variant="outline" onClick={() => setPick(sec)}>{rows.length && sec.btn.startsWith("Add") ? sec.btn.replace("Add", "Edit") : sec.btn}</Button>}>
               {!rows.length ? <p className="text-sm text-gray-500 dark:text-gray-400">{sec.hint}</p>
-                : <div className="-mx-5 -mb-5 overflow-x-auto border-t border-gray-100 lg:-mx-6 lg:-mb-6 dark:border-gray-800"><Table className="min-w-full"><TableHead className="border-b border-gray-200 dark:border-gray-800"><TableRow>{sec.head.map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
-                  <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{rows.map(r => <TableRow key={r[0]}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{r[1]}</TableCell>{sec.head.length > 1 && <TableCell className={TD}>{r[2] || "—"}</TableCell>}</TableRow>)}</TableBody></Table></div>}
+                : <div className="-mx-5 -mb-5 overflow-x-auto border-t border-gray-100 lg:-mx-6 lg:-mb-6 dark:border-gray-800"><Table className="min-w-full"><TableHead><TableRow>{sec.head.map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
+                  <TableBody>{rows.map(r => <TableRow key={r[0]}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{r[1]}</TableCell>{sec.head.length > 1 && <TableCell className={TD}>{r[2] || "—"}</TableCell>}</TableRow>)}</TableBody></Table></div>}
             </Card>);
         })}
       </div>
@@ -115,7 +105,8 @@ function DiscountPage({ d, s, back, edit, patch }: { d: any; s: S; back: () => v
   );
 }
 
-function DiscountForm({ d, list, onClose, onSave, onDelete }: { d: any; list: any[]; onClose: () => void; onSave: (l: any[], newId?: string) => Promise<boolean>; onDelete: () => void }) {
+// inline: the form laid out as the discount's page (head draws the title with Delete and Save)
+function DiscountForm({ d, list, onClose, onSave, onDelete, inline }: { d: any; list: any[]; onClose: () => void; onSave: (l: any[], newId?: string) => Promise<boolean>; onDelete: () => void; inline?: (btns: React.ReactNode) => React.ReactNode }) {
   const x = d || { type: "pct", qualification: "order", orderTypes: ["dinein", "pickup", "delivery"] };
   const n = (v: any) => v == null ? "" : String(v);
   const [v, setV] = useState<Record<string, any>>({ name: x.name || "", nameAr: x.nameAr || "", qualification: x.qualification || "order", type: x.type === "fixed" ? "fixed" : "pct", open: !!x.open,
@@ -132,23 +123,20 @@ function DiscountForm({ d, list, onClose, onSave, onDelete }: { d: any; list: an
     const nid = d ? undefined : newId("dsc");
     const l = d ? list.map(o => o.id === x.id ? { ...o, ...data } : o) : [...list, { id: nid, ...data, branchIds: [], categoryIds: [], productIds: [], productTags: [], customerTags: [], createdAt: new Date().toISOString() }];
     setBusy(true); const ok = await onSave(l, nid); setBusy(false);
-    if (ok) { toast(d ? "Discount saved" : "Discount created"); onClose(); }
+    if (ok) { toast(d ? "Discount saved" : "Discount created"); if (!inline) onClose(); }
   }
-  const numIn = (k: string, l: string) => <F l={l}><Input className="h-9" type="number" min="0" step="any" value={v[k]} onChange={e => set(k, e.target.value)} /></F>;
-  return (
-    <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="h-[min(88dvh,820px)] content-start w-full overflow-y-auto p-6 sm:max-w-2xl sm:p-8">
-        <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">{d ? "Edit" : "Create"} Discount</DialogTitle></DialogHeader>
-        <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }}>
+  const numIn = (k: string, l: string) => <F l={l}><Input type="number" min="0" step="any" value={v[k]} onChange={e => set(k, e.target.value)} /></F>;
+  const delBtn = d && <Button type="button" variant="destructive" className="sm:me-auto" onClick={async () => { if (await askYes("Delete this discount?", "Delete", true)) onDelete(); }}>Delete</Button>;
+  const fields = <>
           <div className="sm:col-span-2"><F l="Tile Color"><ColorField value={v.color} onChange={c => set("color", c)} /></F><p className="mt-1.5 text-xs text-gray-500">The tile's background in the POS and the Call Center.</p></div>
-          <F l="Name" req><Input className="h-9" autoFocus value={v.name} onChange={e => set("name", e.target.value)} /></F>
-          <F l="Name Localized"><Input className="h-9" dir="auto" value={v.nameAr} onChange={e => set("nameAr", e.target.value)} /></F>
-          <F l="Reference"><Input className="h-9" value={v.reference} maxLength={20} onChange={e => set("reference", refClean(e.target.value))} /></F>
-          <F l="Qualification" req><SelectNative className={SEL} value={v.qualification} onChange={e => set("qualification", e.target.value)}>{QUAL.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
-          <F l="Discount Type" req><SelectNative className={SEL} value={v.type} onChange={e => set("type", e.target.value)}><option value="fixed">Amount</option><option value="pct">Percentage</option></SelectNative></F>
+          <F l="Name" req><Input autoFocus={!inline} value={v.name} onChange={e => set("name", e.target.value)} /></F>
+          <F l="Name Localized"><Input dir="auto" value={v.nameAr} onChange={e => set("nameAr", e.target.value)} /></F>
+          <F l="Reference"><Input value={v.reference} maxLength={20} onChange={e => set("reference", refClean(e.target.value))} /></F>
+          <F l="Qualification" req><SelectNative value={v.qualification} onChange={e => set("qualification", e.target.value)}>{QUAL.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
+          <F l="Discount Type" req><SelectNative value={v.type} onChange={e => set("type", e.target.value)}><option value="fixed">Amount</option><option value="pct">Percentage</option></SelectNative></F>
           <F l="Discount Value" req help={v.open ? "The cashier enters the " + (fx ? "amount" : "percentage") + " when applying it." : undefined}>
-            <SelectNative className={SEL} value={v.open ? "open" : "fixed"} onChange={e => set("open", e.target.value === "open")}><option value="fixed">Fixed</option><option value="open">Open</option></SelectNative></F>
-          {!v.open && <F l={`Discount Amount (${fx ? sym() : "%"})`} req><Input className="h-9" type="number" min="0" step="any" value={v.amount} onChange={e => set("amount", e.target.value)} /></F>}
+            <SelectNative value={v.open ? "open" : "fixed"} onChange={e => set("open", e.target.value === "open")}><option value="fixed">Fixed</option><option value="open">Open</option></SelectNative></F>
+          {!v.open && <F l={`Discount Amount (${fx ? sym() : "%"})`} req><Input type="number" min="0" step="any" value={v.amount} onChange={e => set("amount", e.target.value)} /></F>}
           {!fx && numIn("maxDiscount", `Maximum Discount (${sym()})`)}
           {numIn("minOrder", `Minimum Order Price (${sym()})`)}{numIn("minProduct", `Minimum Product Price (${sym()})`)}
           <F l="Applies On Order Types" req full><div className="flex flex-wrap gap-5 pt-1">{OT.map(([k, t]) => (
@@ -157,9 +145,17 @@ function DiscountForm({ d, list, onClose, onSave, onDelete }: { d: any; list: an
           <Label className="col-span-full flex cursor-pointer items-start gap-3"><Switch checked={v.taxable} onCheckedChange={c => set("taxable", !!c)} />
             <span><span className="block text-sm font-medium text-gray-900 dark:text-gray-50">Taxable</span>
               <span className="text-xs text-gray-500 dark:text-gray-400">On: the customer still pays the full tax of the order before the discount. Off: the tax is reduced with the discount.</span></span></Label>
-          {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
+          {err && <p className="col-span-full text-sm text-red-500">{err}</p>}</>;
+  const grid = "grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2", submit = (e: React.FormEvent) => { e.preventDefault(); save(); };
+  if (inline) return <Card><form noValidate onSubmit={submit}>{inline(<>{delBtn}<Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></>)}<div className={"mt-6 " + grid}>{fields}</div></form></Card>;
+  return (
+    <Dialog open onOpenChange={o => !o && onClose()}>
+      <DialogContent className="w-full overflow-y-auto sm:max-w-2xl">
+        <DialogHeader><DialogTitle>{d ? "Edit" : "Create"} Discount</DialogTitle></DialogHeader>
+        <form className={"mt-6 " + grid} onSubmit={submit}>
+          {fields}
           <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
-            {d && <Button type="button" variant="destructive" className="sm:me-auto" onClick={async () => { if (await askYes("Delete this discount?", "Delete", true)) onDelete(); }}>Delete</Button>}
+            {delBtn}
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
         </form>
       </DialogContent>

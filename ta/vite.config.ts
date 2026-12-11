@@ -12,8 +12,8 @@ export default defineConfig({
     tailwindcss(),
     babel({ presets: [reactCompilerPreset()] }),
   ],
-  // two pages: the back office (index.html) and the POS web app (pos.html, packaged as the Android POS with Capacitor)
-  build: { rollupOptions: { input: { main: path.resolve(import.meta.dirname, "index.html"), pos: path.resolve(import.meta.dirname, "pos.html") } } },
+  // the pages: the back office (index.html), the POS web app (pos.html, packaged as the Android POS with Capacitor), online ordering (order-app.html), order tracking (track.html) and the free-trial sign-up (signup.html)
+  build: { rollupOptions: { input: { main: path.resolve(import.meta.dirname, "index.html"), pos: path.resolve(import.meta.dirname, "pos.html"), order: path.resolve(import.meta.dirname, "order-app.html"), track: path.resolve(import.meta.dirname, "track.html"), signup: path.resolve(import.meta.dirname, "signup.html") } } },
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "./src"),

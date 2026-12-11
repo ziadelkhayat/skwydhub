@@ -6,7 +6,7 @@ import { cx } from "@/components/tremor/utils";
 import { Card } from "@/components/tremor/Card";
 import { SelectNative } from "@/components/tremor/SelectNative";
 import { Input as FInput } from "@/components/ui/input";
-import { F, SEL } from "@/skwyd/ui/kit";
+import { F } from "@/skwyd/ui/kit";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { addrJoin, addrParts, custMissing, money, normPhone, phoneVariants, posSources, type Addr, type Cust, type OType } from "../lib/pos";
 import { useStore } from "../lib/store";
@@ -130,7 +130,7 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
           <H>Customer</H>
           <PhoneField value={c.phone} onChange={v => set("phone", v)} />
           <F l="Customer Name" req><FInput className="h-9" value={c.name} onChange={e => set("name", e.target.value)} /></F>
-          {src.length > 0 && t !== "dinein" && <F l="Order Source" req><SelectNative className={SEL} value={c.source || ""} onChange={e => set("source", e.target.value)}><option value="">Choose…</option>{src.map(x => <option key={x} value={x}>{x}</option>)}</SelectNative></F>}
+          {src.length > 0 && t !== "dinein" && <F l="Order Source" req><SelectNative className="h-9 py-1.5" value={c.source || ""} onChange={e => set("source", e.target.value)}><option value="">Choose…</option>{src.map(x => <option key={x} value={x}>{x}</option>)}</SelectNative></F>}
         </Card>
         {/* what we know about the customer: their card and previous orders */}
         <Card className="space-y-3 p-4">

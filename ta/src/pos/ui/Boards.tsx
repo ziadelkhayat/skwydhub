@@ -17,12 +17,11 @@ import { Icon } from "./Icon";
 import { Chip, Keyboard, Panel, TitleIcon, titleIcon } from "./Touch";
 import { extraSt, StatusDot, stCol } from "./StatusDot";
 
-export const TYPE: Record<string, string> = { dinein: "In Store", pickup: "Pickup", takeaway: "Pickup", delivery: "Delivery" };
-export const CH: Record<string, string> = { pos: "POS", callcenter: "Call Center", online: "API", web: "API", marketplace: "API" };
+const TYPE: Record<string, string> = { dinein: "In Store", pickup: "Pickup", takeaway: "Pickup", delivery: "Delivery" };
 export const ordRef = (o: Row) => (o.no ? "#" + o.no : o.ref || "—").replace(/^#/, "");
-export const tm = (t: any) => t ? new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "—";
+const tm = (t: any) => t ? new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "—";
 type Tone = "default" | "neutral" | "success" | "error" | "warning";
-export const stOf = (o: Row): { label: string; tone: Tone } => o.editRequest?.status === "pending" ? { label: "Edit request", tone: "warning" } : extraSt(o) ? { label: extraSt(o), tone: "neutral" } : o.status === "pending" ? { label: "Pending", tone: "warning" }
+const stOf = (o: Row): { label: string; tone: Tone } => o.editRequest?.status === "pending" ? { label: "Edit request", tone: "warning" } : extraSt(o) ? { label: extraSt(o), tone: "neutral" } : o.status === "pending" ? { label: "Pending", tone: "warning" }
   : o.status === "active" ? (o.dispatchedAt ? { label: "Dispatched" + (o.driverName ? " · " + o.driverName : ""), tone: "default" } : { label: "Preparing", tone: "default" }) : o.status === "closed" ? { label: "Done", tone: "success" }
   : o.status === "void" ? { label: "Void", tone: "error" } : o.status === "returned" || o.status === "refund" ? { label: "Returned", tone: "error" } : o.status === "declined" ? { label: "Declined", tone: "error" } : o.status === "merged" ? { label: "Merged", tone: "neutral" } : { label: o.status, tone: "neutral" };
 // the order's own status (no delivery progress), for the Orders list
@@ -40,7 +39,7 @@ export function Head({ title, onClose, children, back = "", icon }: { title: str
 export const Full = ({ children }: { children: ReactNode }) => <div className="fixed inset-0 z-20 flex flex-col bg-gray-50 portal:bg-[var(--portal-canvas)] dark:bg-gray-950 dark:portal:bg-gray-950">{children}</div>;
 
 // Functions: a page of big tiles in groups
-export type FnItem = { icon: string; label: string; onClick: () => void; bad?: boolean };
+type FnItem = { icon: string; label: string; onClick: () => void; bad?: boolean };
 export function FnPage({ title, who, groups, onClose, area }: { title: string; who: [string, string][]; groups: { title: string; items: FnItem[] }[]; onClose: () => void; area: { cartW: string } }) {
   // opens in the menu's place like Discount: the cart stays on the left
   return <Panel area={area} title={title} action={<div className="flex shrink-0 gap-6 text-right">{who.map(([a, b], i) => <div key={i}><p className="text-[15px] font-semibold text-gray-900 dark:text-gray-50">{a}</p><p className="text-[13px] text-gray-500">{b}</p></div>)}</div>} onClose={onClose} className="space-y-4">{groups.map((g, i) => <section key={i}>
@@ -140,7 +139,7 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
       : <><Chip onClick={() => setSrch(true)} className="w-[52px] justify-center px-0"><span className="sr-only">Search orders</span><Icon name="search" className="size-6" /></Chip>
         <div className="relative flex min-w-0 flex-1 gap-1.5">{/* the violet highlight slides to the picked tab */}
           <div aria-hidden className="pointer-events-none absolute inset-0 flex gap-1.5">{TABS.map(([k]) => <span key={k} className="flex-1 rounded-[14px] bg-blue-50 dark:bg-blue-500/10" />)}</div>
-          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 rounded-[14px] bg-blue-600 shadow-[0_2px_8px_rgb(80_32_222/0.3)] transition-transform duration-[250ms] ease-[cubic-bezier(.3,.9,.3,1)]"
+          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 rounded-[14px] bg-blue-600 shadow-[0_2px_8px_rgb(24_95_165/0.3)] transition-transform duration-[250ms] ease-[cubic-bezier(.3,.9,.3,1)]"
             style={{ width: `calc((100% - ${(TABS.length - 1) * 6}px) / ${TABS.length})`, transform: `translateX(calc(${Math.max(0, TABS.findIndex(z => z[0] === tab))} * (100% + 6px)))` }} />
           {TABS.map(([k, t]) => <Chip key={k} on={tab === k} n={n(k) || undefined} onClick={() => setTab(k)} className="relative h-[52px] min-w-0 flex-1 justify-center gap-1 !bg-transparent px-1 text-[15px] !shadow-none">{t}</Chip>)}</div></>}
     </div>

@@ -1,3 +1,5 @@
+import { Card } from "@/components/tremor/Card";
+import { Callout } from "@/components/tremor/Callout";
 import { refClean, REF_MAX } from "@/lib/ref";
 import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
 import { ChoiceButton } from "../ui/Choice";
@@ -40,14 +42,14 @@ import { phoneCheck } from "@/lib/phone";
 
 // a Reference or SKU field: letters, numbers, dashes and underscores only (max 20)
 const isRef = (f: { k: string; l: string; t?: string }) => !f.t && (/^(Reference|SKU)$/.test(f.l) || ["reference", "sku"].includes(f.k));
-export type Opt = [string, string];
+type Opt = [string, string];
 export type S = Record<string, Row[]>;
-export type CField = {
+type CField = {
   k: string; l: string; t?: "text" | "number" | "select" | "textarea" | "chk" | "multi" | "items" | "image" | "color" | "head" | "date" | "phone" | "pin";
   req?: boolean; ph?: string; note?: string; full?: boolean; lockEdit?: boolean; def?: any; drop?: boolean;
   opts?: (s: S) => Opt[]; auto?: (s: S) => any; when?: { k: string; is: any }; whenNot?: { k: string; is: any }; hideIf?: (r: Row | null, s: S) => boolean;
 };
-export type CCol = { h: string; cell: (r: Row, s: S) => ReactNode; num?: boolean };
+type CCol = { h: string; cell: (r: Row, s: S) => ReactNode; num?: boolean };
 /** Import / Export: each set is one CSV layout (e.g. items, items ingredients); import builds a plan of rows to add or change */
 export type IoOp = { name: string; col: string; id?: string; newId?: string; data: Record<string, any> };
 export type IoSet = { name: string; head: string[]; exp: (s: S) => unknown[][]; imp: (recs: Record<string, string>[], s: S) => { ops: IoOp[]; errs: string[] };
@@ -120,7 +122,7 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
   return (
     <>
       <PageBreadcrumb pageTitle={cfg.title} />
-      {uf && <div className="mb-4 flex items-center gap-3 rounded-md bg-blue-50 px-3 py-2 text-sm text-blue-800 ring-1 ring-inset ring-blue-500/30 dark:bg-blue-400/10 dark:text-blue-400">Filtered to one {cfg.urlFilter![0] === "mod" ? "modifier" : "category"}<Button variant="link" onClick={() => { sp.delete(cfg.urlFilter![0]); setSp(sp); }}>Show all</Button></div>}
+      {uf && <Callout className="mb-4" title={`Filtered to one ${cfg.urlFilter![0] === "mod" ? "modifier" : "category"}`}><Button variant="secondary" onClick={() => { sp.delete(cfg.urlFilter![0]); setSp(sp); }}>Show all</Button></Callout>}
       {cfg.note && <p className="mb-4 text-sm text-gray-500 dark:text-gray-500">{cfg.note}</p>}
       {!s ? <div className="p-10 text-center text-sm text-gray-500">Loading…</div> : (
         <DataTable<Row>
@@ -162,13 +164,12 @@ function SortDialog({ cfg, rows, onClose }: { cfg: CrudCfg; rows: Row[]; onClose
     try { for (let i = 0; i < l.length; i++) if (l[i].sort !== i) await put(cfg.col, l[i].id, { sort: i }); toast("Order saved"); onClose(); }
     catch (e: any) { toast(e?.message || "Couldn't save.", "error"); setBusy(false); }
   }
-  const arrow = "flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-30 dark:hover:bg-gray-800";
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="w-full p-0 sm:max-w-lg">
         <div className="p-6 sm:p-8">
           <DialogHeader className="gap-1 sm:gap-2">
-            <DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">Sort {cfg.title}</DialogTitle>
+            <DialogTitle>Sort {cfg.title}</DialogTitle>
             <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">Drag a row, or use the arrows. The POS shows them in this order.</DialogDescription>
           </DialogHeader>
           <ul className="mt-6 max-h-[60vh] space-y-2 overflow-y-auto">
@@ -178,8 +179,8 @@ function SortDialog({ cfg, rows, onClose }: { cfg: CrudCfg; rows: Row[]; onClose
                 <span className="w-6 text-center text-sm text-gray-400">{i + 1}</span>
                 <span aria-hidden="true" className="text-gray-400">⋮⋮</span>
                 <span className="flex-1 truncate text-sm font-medium text-gray-900 dark:text-gray-50">{r.name}</span>
-                <button type="button" aria-label={`Move ${r.name} up`} className={arrow} disabled={i === 0} onClick={() => move(i, i - 1)}>↑</button>
-                <button type="button" aria-label={`Move ${r.name} down`} className={arrow} disabled={i === l.length - 1} onClick={() => move(i, i + 1)}>↓</button>
+                <Button variant="ghost" size="icon-sm" aria-label={`Move ${r.name} up`} disabled={i === 0} onClick={() => move(i, i - 1)}>↑</Button>
+                <Button variant="ghost" size="icon-sm" aria-label={`Move ${r.name} down`} disabled={i === l.length - 1} onClick={() => move(i, i + 1)}>↓</Button>
               </li>))}
           </ul>
           <div className="flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:justify-end">
@@ -194,7 +195,7 @@ function SortDialog({ cfg, rows, onClose }: { cfg: CrudCfg; rows: Row[]; onClose
 
 // inline: the same form laid out as a page (an item's page): head draws the page title with Delete and Save; tabs sit under it;
 // pane: a tab's page shown in the form's place (the form stays filled in underneath); after: more under the fields
-export type InlineEdit = { head: (btns: ReactNode) => ReactNode; tabs?: ReactNode; pane?: ReactNode; after?: ReactNode };
+type InlineEdit = { head: (btns: ReactNode) => ReactNode; tabs?: ReactNode; pane?: ReactNode; after?: ReactNode };
 export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: S; row: Row | null; onClose: () => void; inline?: InlineEdit }) {
   const init = () => { const d: Record<string, any> = {};
     for (const f of cfg.fields) { if (f.t === "head") continue; d[f.k] = row ? (row[f.k] ?? f.def ?? (f.t === "chk" ? false : f.t === "multi" || f.t === "items" ? [] : "")) : f.auto ? f.auto(s) : f.def ?? (f.t === "chk" ? false : f.t === "multi" || f.t === "items" ? [] : ""); }
@@ -233,22 +234,22 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
       <Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></>)}
     {inline.tabs}
     {inline.pane ? <div className="space-y-6">{inline.pane}</div> : null}
-    <form hidden={!!inline.pane} className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 dark:border-gray-800 dark:bg-gray-950" onSubmit={e => { e.preventDefault(); save(); }} noValidate>
+    <Card asChild><form hidden={!!inline.pane} onSubmit={e => { e.preventDefault(); save(); }} noValidate>
       <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
         {cfg.fields.filter(vis).map((f, i) => f.t === "head"
           ? <h4 key={"h" + i} className="col-span-full mt-2 text-base font-medium text-gray-900 dark:text-gray-50">{f.l}</h4>
           : <FieldBox key={f.k} f={f} v={d[f.k]} set={v => set(f.k, v)} s={s} locked={!!(row && f.lockEdit)} />)}
         {err && <p className="col-span-full text-sm text-red-500">{err}</p>}</div>
       {inline.after}
-    </form></>;
+    </form></Card></>;
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       {/* a fixed size: the window doesn't grow or shrink as fields show and hide; Save stays at the bottom */}
-      <DialogContent className="flex h-[min(88dvh,820px)] content-start w-full flex-col p-0 sm:max-w-2xl">
+      <DialogContent className="flex max-h-[min(88dvh,820px)] w-full flex-col p-0 sm:max-w-2xl">
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="flex min-h-full flex-col p-6 sm:p-8">
             <DialogHeader className="gap-1 sm:gap-2">
-              <DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">{row ? (row.name ? `Edit ${row.name}` : `Edit ${cfg.one}`) : `Add ${cfg.one}`}</DialogTitle>
+              <DialogTitle>{row ? (row.name ? `Edit ${row.name}` : `Edit ${cfg.one}`) : `Add ${cfg.one}`}</DialogTitle>
               {cfg.note && <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">{cfg.note}</DialogDescription>}
             </DialogHeader>
             <form className="mt-6 flex flex-1 flex-col" onSubmit={e => { e.preventDefault(); save(); }} noValidate><div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
@@ -340,7 +341,7 @@ function ImportDialog({ set, s, onClose }: { set: IoSet; s: S; onClose: () => vo
       <DialogContent className="w-full p-0 sm:max-w-xl">
         <div className="p-6 sm:p-8">
           <DialogHeader className="gap-1 sm:gap-2">
-            <DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">Import {set.name}</DialogTitle>
+            <DialogTitle>Import {set.name}</DialogTitle>
             <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">A CSV file with these columns: {set.head.join(", ")}. Rows that match an existing one (by SKU) change it; the others are added.</DialogDescription>
           </DialogHeader>
           <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -351,8 +352,8 @@ function ImportDialog({ set, s, onClose }: { set: IoSet; s: S; onClose: () => vo
           </div>
           {plan && <div className="mt-5 space-y-3 text-sm">
             <p className="text-gray-900 dark:text-gray-50"><b>{nNew}</b> to add · <b>{nUpd}</b> to change{plan.errs.length ? <> · <b className="text-red-500">{plan.errs.length}</b> with problems (skipped)</> : null}</p>
-            {plan.errs.length > 0 && <ul className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
-              {plan.errs.slice(0, 100).map((e, i) => <li key={i}>{e}</li>)}{plan.errs.length > 100 && <li>…and {plan.errs.length - 100} more</li>}</ul>}
+            {plan.errs.length > 0 && <Callout variant="error" title={`${plan.errs.length} row${plan.errs.length > 1 ? "s" : ""} with problems`}><ul className="max-h-48 space-y-1">
+              {plan.errs.slice(0, 100).map((e, i) => <li key={i}>{e}</li>)}{plan.errs.length > 100 && <li>…and {plan.errs.length - 100} more</li>}</ul></Callout>}
           </div>}
           <div className="flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
@@ -375,7 +376,7 @@ function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) =
   if (f.t === "select") { const opts: Opt[] = [...(f.req ? [] : [["__none", "None"] as Opt]), ...(f.opts ? f.opts(s) : [])];   // an optional choice can be cleared with None
     return (<Field className={cn(full && "col-span-full")}>{label}
       <Select value={v || (f.req ? null : "__none")} onValueChange={x => set(x === "__none" ? "" : x ?? "")} disabled={locked} items={opts.map(([value, l]) => ({ value, label: l }))}>
-        <SelectTrigger className="h-9 w-full"><SelectValue placeholder={f.ph || "Choose..."} /></SelectTrigger>
+        <SelectTrigger className="w-full"><SelectValue placeholder={f.ph || "Choose..."} /></SelectTrigger>
         <SelectContent>{opts.map(([value, l]) => <SelectItem key={value} value={value}>{l}</SelectItem>)}</SelectContent>
       </Select>{note}</Field>); }
   if (f.t === "multi" && f.drop) { const cur: string[] = Array.isArray(v) ? v : [];
@@ -388,14 +389,14 @@ function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) =
   if (f.t === "items") { const cur: string[] = Array.isArray(v) ? v : [];
     return (<Field className="col-span-full">{label}
       <div className="flex flex-col gap-2">{[...cur, ""].map((x, i) => (
-        <Input key={i} className="h-9" value={x} placeholder={i === cur.length ? "Add an option" : ""} onChange={e => { const n = [...cur]; if (i === cur.length) n.push(e.target.value); else n[i] = e.target.value; set(n.filter((y, j) => y !== "" || j < n.length - 1)); }} />))}</div>{note}</Field>); }
+        <Input key={i} value={x} placeholder={i === cur.length ? "Add an option" : ""} onChange={e => { const n = [...cur]; if (i === cur.length) n.push(e.target.value); else n[i] = e.target.value; set(n.filter((y, j) => y !== "" || j < n.length - 1)); }} />))}</div>{note}</Field>); }
   if (f.t === "phone") { const CCS = ["+961", "+971", "+966", "+974", "+965", "+973", "+968", "+962", "+20", "+90", "+33", "+44", "+1"]; const str = String(v || ""); const cc = CCS.find(x => str.startsWith(x)) || "+961"; const num = str.startsWith(cc) ? str.slice(cc.length) : str;
     const mk = (c: string, n: string) => { const d = n.replace(/\D/g, "").replace(/^0+/, ""); return d ? c + d : ""; };
     return (<Field className={cn(full && "col-span-full")}>{label}
-      <div className="flex gap-3"><FlagPick iso={isoOfDial(cc)} className="w-32 shrink-0"><SelectNative aria-label="Country code" value={cc} onChange={e => set(mk(e.target.value, num))} className="h-9 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 shadow-xs focus:border-blue-300 focus:ring-3 focus:ring-blue-500/10 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-gray-50">{CCS.map(c => <option key={c}>{c}</option>)}</SelectNative></FlagPick>
-        <Input className="h-9 flex-1" type="tel" inputMode="tel" placeholder={f.ph || "70 123 456"} value={num} onChange={e => set(mk(cc, e.target.value))} /></div>{note}</Field>); }
+      <div className="flex gap-3"><FlagPick iso={isoOfDial(cc)} className="w-32 shrink-0"><SelectNative aria-label="Country code" value={cc} onChange={e => set(mk(e.target.value, num))} className="w-full">{CCS.map(c => <option key={c}>{c}</option>)}</SelectNative></FlagPick>
+        <Input className="flex-1" type="tel" inputMode="tel" placeholder={f.ph || "70 123 456"} value={num} onChange={e => set(mk(cc, e.target.value))} /></div>{note}</Field>); }
   if (f.t === "pin") return (<Field className={cn(full && "col-span-full")}>{label}
-    <div className="flex gap-3"><Input className="h-9 flex-1 tracking-widest" inputMode="numeric" maxLength={5} placeholder={f.ph || "5 digits"} value={v || ""} onChange={e => set(e.target.value.replace(/\D/g, "").slice(0, 5))} />
+    <div className="flex gap-3"><Input className="flex-1" inputMode="numeric" maxLength={5} placeholder={f.ph || "5 digits"} value={v || ""} onChange={e => set(e.target.value.replace(/\D/g, "").slice(0, 5))} />
       <Button type="button" variant="outline" className="h-9" onClick={() => set(String(Math.floor(10000 + Math.random() * 90000)))}>Generate</Button></div>{note}</Field>);
   if (f.t === "date") return (<Field className={cn(full && "col-span-full")}>{label}<DateInput value={v || ""} onChange={set} />{note}</Field>);
   if (f.t === "textarea") return (<Field className="col-span-full">{label}<Textarea rows={4} value={v || ""} placeholder={f.ph} onChange={e => set(e.target.value)} />{note}</Field>);
@@ -403,5 +404,5 @@ function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) =
   if (f.t === "image") return (<Field className="col-span-full">{label}
     <ImageField value={v || ""} onChange={set} />{note}</Field>);
   return (<Field className={cn(full && "col-span-full")}>{label}
-    <Input className="h-9" type={f.t === "number" ? "number" : "text"} inputMode={f.t === "number" ? "decimal" : undefined} value={v ?? ""} placeholder={f.ph || (f.req ? "Required" : "Optional")} disabled={locked} maxLength={isRef(f) ? REF_MAX : undefined} onChange={e => set(isRef(f) ? refClean(e.target.value) : e.target.value)} />{note}</Field>);
+    <Input type={f.t === "number" ? "number" : "text"} inputMode={f.t === "number" ? "decimal" : undefined} value={v ?? ""} placeholder={f.ph || (f.req ? "Required" : "Optional")} disabled={locked} maxLength={isRef(f) ? REF_MAX : undefined} onChange={e => set(isRef(f) ? refClean(e.target.value) : e.target.value)} />{note}</Field>);
 }

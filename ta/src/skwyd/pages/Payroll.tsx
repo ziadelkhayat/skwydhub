@@ -1,3 +1,5 @@
+import { Callout } from "@/components/tremor/Callout";
+import { Card } from "@/components/tremor/Card";
 import { Table, TableBody, TableCell, TableFoot, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 // Employee Management → Payroll: a month's pay from clock-ins, overtime and leave, plus bonuses, deductions, social security and tax;
 // close / reopen the month, payslips, CSV, cost by store. Same formulas and settings documents as the current portal.
@@ -89,15 +91,15 @@ export default function PayrollPage() {
           {closed ? <Button variant="outline" onClick={async () => { if (!(await askYes("Reopen this month? Its figures are worked out again from the timesheets.", "Reopen"))) return; try { await saveDoc({ status: "draft", snapshot: null }); toast("Month reopened"); } catch { toast("Couldn't reopen.", "error"); } }}>Reopen Month</Button>
             : <Button disabled={!lines.length} onClick={close}>Close Month</Button>}</div>
       </div>
-      {closed && <p className="mb-6 rounded-md border border-green-500 bg-green-50 p-4 text-sm text-gray-700 dark:border-green-500/30 dark:bg-green-500/10 dark:text-white/80">Closed by {doc.closedBy || "—"} on {dmy(doc.closedAt)}. The figures are frozen; Reopen Month to change them.</p>}
-      <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">{kpis.map(([l, v]) => <div key={l} className="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-[#090E1A]">
-        <span className="text-sm text-gray-500 dark:text-gray-400">{l}</span><h4 className="mt-2 text-2xl font-bold text-gray-900 dark:text-gray-50">{v}</h4></div>)}</div>
+      {closed && <Callout className="mb-6" variant="success" title={`Closed by ${doc.closedBy || "—"} on ${dmy(doc.closedAt)}`}>The figures are frozen; Reopen Month to change them.</Callout>}
+      <dl className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">{kpis.map(([l, v]) => <Card key={l}>
+        <dt className="text-sm font-medium text-gray-500 dark:text-gray-500">{l}</dt><dd className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</dd></Card>)}</dl>
       <div className="space-y-3">
         <h3 className="font-semibold text-gray-900 dark:text-gray-50">Employees</h3>
         <div className="relative overflow-x-auto">
           {!lines.length ? <EmptyState text="Nobody to pay this month. Set each employee's pay on Edit Employee; hours come from clock-ins on the cashier app." />
-            : <Table className="min-w-[1400px] w-full"><TableHead><TableRow className="border-y border-gray-200 dark:border-gray-800"><TableHeaderCell className={TH}>Employee</TableHeaderCell><TableHeaderCell className={TH}>Pay</TableHeaderCell>{nums.map(h => <TableHeaderCell key={h} className={TH + " text-end"}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH} /></TableRow></TableHead>
-              <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{lines.map(l => <TableRow key={l.id}>
+            : <Table className="min-w-[1400px]"><TableHead><TableRow><TableHeaderCell className={TH}>Employee</TableHeaderCell><TableHeaderCell className={TH}>Pay</TableHeaderCell>{nums.map(h => <TableHeaderCell key={h} className={TH + " text-end"}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH} /></TableRow></TableHead>
+              <TableBody>{lines.map(l => <TableRow key={l.id}>
                 <TableCell className={TD}><span className="font-medium text-gray-900 dark:text-gray-50">{l.name}</span>{l.no && <span className="ms-1 text-xs text-gray-400">{l.no}</span>}<span className="block text-xs text-gray-500">{l.job}</span>{l.miss ? <span className="block text-xs text-red-500">{l.miss} missing clock-out{l.miss === 1 ? "" : "s"} (not paid)</span> : null}</TableCell>
                 <TableCell className={TD}>{l.type ? money(l.rate) + " " + (TY[l.type] || "").toLowerCase() : <span className="text-gray-400">No pay rate</span>}{l.unpaid ? <span className="block text-xs text-gray-500">{l.unpaid} unpaid day{l.unpaid === 1 ? "" : "s"}</span> : null}</TableCell>
                 <TableCell className={TD + " text-end"}>{l.days}</TableCell><TableCell className={TD + " text-end"}>{(+l.hrs).toFixed(1)}</TableCell><TableCell className={TD + " text-end"}>{l.ot ? (+l.ot).toFixed(1) : "—"}</TableCell><TableCell className={TD + " text-end"}>{money(l.base)}</TableCell>
@@ -105,7 +107,7 @@ export default function PayrollPage() {
                 <TableCell className={TD + " text-end"}>{money(l.gross)}</TableCell><TableCell className={TD + " text-end"}>{neg(l.ssE)}</TableCell><TableCell className={TD + " text-end"}>{neg(l.tax)}</TableCell><TableCell className={TD + " text-end"}>{neg(l.deduction)}</TableCell><TableCell className={TD + " text-end"}>{neg(l.advance)}</TableCell>
                 <TableCell className={TD + " text-end font-semibold text-gray-900 dark:text-gray-50"}>{money(l.net)}</TableCell>
                 <TableCell className={TD + " text-end"}><div className="flex justify-end gap-2">{!closed && <Button size="xs" variant="outline" onClick={() => setAdj(s.users.find(u => u.id === l.id) || null)}>Adjust</Button>}<Button size="xs" variant="outline" onClick={() => payslip(l, m)}>Payslip</Button></div></TableCell></TableRow>)}</TableBody>
-              <TableFoot className="border-t border-gray-200 dark:border-white/10"><TableRow><TableCell className={TD + " font-semibold text-gray-900 dark:text-gray-50"}>Total</TableCell><TableCell /><TableCell /><TableCell className={TD + " text-end"}>{tot("hrs").toFixed(1)}</TableCell><TableCell className={TD + " text-end"}>{tot("ot").toFixed(1)}</TableCell>
+              <TableFoot><TableRow><TableCell className={TD + " font-semibold text-gray-900 dark:text-gray-50"}>Total</TableCell><TableCell /><TableCell /><TableCell className={TD + " text-end"}>{tot("hrs").toFixed(1)}</TableCell><TableCell className={TD + " text-end"}>{tot("ot").toFixed(1)}</TableCell>
                 {["base", "otPay", "leavePay", "bonus", "gross"].map(k => <TableCell key={k} className={TD + " text-end"}>{money(tot(k))}</TableCell>)}{["ssE", "tax", "deduction", "advance"].map(k => <TableCell key={k} className={TD + " text-end"}>{neg(tot(k))}</TableCell>)}
                 <TableCell className={TD + " text-end font-semibold text-gray-900 dark:text-gray-50"}>{money(tot("net"))}</TableCell><TableCell /></TableRow></TableFoot></Table>}
         </div>
@@ -114,8 +116,8 @@ export default function PayrollPage() {
       </div>
       <div className={BOX + " mt-6"}>
         <h3 className="px-5 py-4 text-lg font-semibold text-gray-800 sm:px-6 dark:text-gray-50">Cost By Store</h3>
-        <div className="max-w-full overflow-x-auto border-t border-gray-200 dark:border-gray-800"><Table className="min-w-full"><TableHead className="border-b border-gray-200 dark:border-gray-800"><TableRow><TableHeaderCell className={TH}>Store</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Gross Pay</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Share</TableHeaderCell></TableRow></TableHead>
-          <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{Object.entries(byBr).sort((x, z) => z[1] - x[1]).map(([b, v]) => <TableRow key={b}><TableCell className={TD}>{b ? s.branches.find(x => x.id === b)?.name || "—" : <span className="text-gray-400">No clock-ins (salary only)</span>}</TableCell>
+        <div className="max-w-full overflow-x-auto border-t border-gray-200 dark:border-gray-800"><Table className="min-w-full"><TableHead><TableRow><TableHeaderCell className={TH}>Store</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Gross Pay</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Share</TableHeaderCell></TableRow></TableHead>
+          <TableBody>{Object.entries(byBr).sort((x, z) => z[1] - x[1]).map(([b, v]) => <TableRow key={b}><TableCell className={TD}>{b ? s.branches.find(x => x.id === b)?.name || "—" : <span className="text-gray-400">No clock-ins (salary only)</span>}</TableCell>
             <TableCell className={TD + " text-end"}>{money(v)}</TableCell><TableCell className={TD + " text-end"}>{tot("gross") ? (v / tot("gross") * 100).toFixed(1) + "%" : "—"}</TableCell></TableRow>)}
             {!Object.keys(byBr).length && <TableRow><TableCell className={TD} colSpan={3}>—</TableCell></TableRow>}</TableBody></Table></div>
         <p className="border-t border-gray-100 px-5 py-3 text-xs text-gray-500 sm:px-6 dark:border-gray-800">Each employee's gross pay is split across stores by the hours they clocked at each.</p>
@@ -131,11 +133,11 @@ function AdjustDialog({ u, j, onClose, onSave }: { u: Row; j: any; onClose: () =
   const n = (x: any) => x === "" ? 0 : Math.max(0, +x || 0);
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full p-6 sm:max-w-lg sm:p-8">
-        <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-900 dark:text-gray-50">Adjust · {u.name}</DialogTitle></DialogHeader>
+      <DialogContent className="w-full sm:max-w-lg">
+        <DialogHeader><DialogTitle>Adjust · {u.name}</DialogTitle></DialogHeader>
         <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <F l="Bonus"><Input className="h-9" type="number" min="0" step="any" value={v.b} onChange={e => set("b", e.target.value)} /></F><F l="Deductions"><Input className="h-9" type="number" min="0" step="any" value={v.d} onChange={e => set("d", e.target.value)} /></F>
-          <F l="Advance Paid"><Input className="h-9" type="number" min="0" step="any" value={v.a} onChange={e => set("a", e.target.value)} /></F><F l="Note"><Input className="h-9" placeholder="Shown on the payslip" value={v.n} onChange={e => set("n", e.target.value)} /></F></div>
+          <F l="Bonus"><Input type="number" min="0" step="any" value={v.b} onChange={e => set("b", e.target.value)} /></F><F l="Deductions"><Input type="number" min="0" step="any" value={v.d} onChange={e => set("d", e.target.value)} /></F>
+          <F l="Advance Paid"><Input type="number" min="0" step="any" value={v.a} onChange={e => set("a", e.target.value)} /></F><F l="Note"><Input placeholder="Shown on the payslip" value={v.n} onChange={e => set("n", e.target.value)} /></F></div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button onClick={async () => { try { await onSave({ bonus: n(v.b), deduction: n(v.d), advance: n(v.a), note: v.n.trim() }); toast("Saved"); onClose(); } catch { toast("Couldn't save. Check your connection.", "error"); } }}>Save</Button></div>
       </DialogContent>
@@ -143,17 +145,17 @@ function AdjustDialog({ u, j, onClose, onSave }: { u: Row; j: any; onClose: () =
 }
 function PaySettings({ st, onClose }: { st: any; onClose: () => void }) {
   const [v, setV] = useState<Record<string, string>>(Object.fromEntries(Object.entries(st).map(([k, x]) => [k, +(x as any) ? String(x) : ""]))), set = (k: string, x: string) => setV(p => ({ ...p, [k]: x }));
-  const num = (k: string, l: string, ph?: string) => <F l={l}><Input className="h-9" type="number" min="0" step="any" placeholder={ph} value={v[k] ?? ""} onChange={e => set(k, e.target.value)} /></F>;
+  const num = (k: string, l: string, ph?: string) => <F l={l}><Input type="number" min="0" step="any" placeholder={ph} value={v[k] ?? ""} onChange={e => set(k, e.target.value)} /></F>;
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="h-[min(88dvh,820px)] content-start w-full overflow-y-auto p-6 sm:max-w-2xl sm:p-8">
-        <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">Payroll Settings</DialogTitle></DialogHeader>
+      <DialogContent className="w-full overflow-y-auto sm:max-w-2xl">
+        <DialogHeader><DialogTitle>Payroll Settings</DialogTitle></DialogHeader>
         <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
           {num("otAfter", "Overtime After (Hours A Day)", "8")}{num("otRate", "Overtime Rate (×)", "1.5")}
-          <F l="Working Days A Month" help="Used to turn a monthly salary into a day's pay (unpaid leave) and an hour's pay (overtime)."><Input className="h-9" type="number" min="1" max="31" placeholder="26" value={v.workDays ?? ""} onChange={e => set("workDays", e.target.value)} /></F><div />
+          <F l="Working Days A Month" help="Used to turn a monthly salary into a day's pay (unpaid leave) and an hour's pay (overtime)."><Input type="number" min="1" max="31" placeholder="26" value={v.workDays ?? ""} onChange={e => set("workDays", e.target.value)} /></F><div />
           <h4 className="col-span-full mt-2 text-base font-semibold text-gray-900 dark:text-gray-50">Social Security</h4>
           {num("ssEmp", "Employee Share (%)", "0")}{num("ssEr", "Employer Share (%)", "0")}
-          <F l="Monthly Pay Cap" help={'Only for employees ticked "Registered for social security" on Edit Employee.'}><Input className="h-9" type="number" min="0" step="any" placeholder="No cap" value={v.ssCap ?? ""} onChange={e => set("ssCap", e.target.value)} /></F><div />
+          <F l="Monthly Pay Cap" help={'Only for employees ticked "Registered for social security" on Edit Employee.'}><Input type="number" min="0" step="any" placeholder="No cap" value={v.ssCap ?? ""} onChange={e => set("ssCap", e.target.value)} /></F><div />
           <h4 className="col-span-full mt-2 text-base font-semibold text-gray-900 dark:text-gray-50">Income Tax</h4>
           {num("taxRate", "Tax Rate (%)", "0")}{num("taxFree", "Tax-Free Amount A Month", "0")}
           <p className="col-span-full text-xs text-gray-500">Rates change by law; check them with your accountant. Leave at 0 to turn a deduction off.</p>

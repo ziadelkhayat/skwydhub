@@ -3,10 +3,8 @@
 # The POS, Team, Driver and Insights apps ship as Android apps (GitHub workflows pos-rn and team-rn); the POS web copy is at /pos-app/ for dev.pos.skwydhub.com.
 set -euo pipefail
 rm -rf web && mkdir -p web
-# the ordering page's dark theme: rebuilt from its own styles (the committed copy is used if python3 is missing)
-if command -v python3 >/dev/null 2>&1; then python3 scripts/gen-dark.py order.html theme-dark-order.css apple || true; fi
-# online ordering (order.skwydhub.com), order tracking, the signup page, and the shared files they and the back office load
-cp order.html signup.html track.html orderv3.js modpick.js ioskit.js ioskit.css theme-dark-order.css invoice-doc.js sw.js web/
+# files the back office loads (invoice-doc.js: printed invoices) and the ordering page's service worker (order notifications)
+cp invoice-doc.js sw.js web/
 cp skwyd-icon-32.png skwyd-icon-180.png skwyd-icon-512.png web/
 cp cloudflare/_redirects cloudflare/_headers web/
 echo "Built web/: $(ls web | tr '\n' ' ')"

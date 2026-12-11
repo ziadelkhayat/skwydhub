@@ -1,3 +1,4 @@
+import { Callout } from "@/components/tremor/Callout";
 import { refClean } from "@/lib/ref";
 import { DataTable } from "@/components/tremor/data-table/DataTable";
 import { Label } from "@/components/tremor/Label";
@@ -20,7 +21,7 @@ import { live } from "../crud/CrudPage";
 import { askYes } from "../ui/confirm";
 import { DateInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
-import { F, L, SEL } from "../ui/kit";
+import { F, L } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast";
 
@@ -31,8 +32,8 @@ const today = () => new Date().toLocaleDateString("en-CA");
 function FormDialog({ title, onClose, onSave, onDelete, saveLbl = "Save", busy, err, children }: { title: string; onClose: () => void; onSave: () => void; onDelete?: () => void; saveLbl?: string; busy?: boolean; err?: string; children: React.ReactNode }) {
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="h-[min(88dvh,820px)] content-start w-full overflow-y-auto p-6 sm:max-w-2xl sm:p-8">
-        <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">{title}</DialogTitle></DialogHeader>
+      <DialogContent className="w-full overflow-y-auto sm:max-w-2xl">
+        <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
         <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); onSave(); }}>
           {children}
           {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
@@ -68,7 +69,7 @@ export function LoyaltyPage() {
     delete data.id; delete data.updatedAt; delete data.createdAt;
     if (await saveDoc("loyalty", data, "loyalty settings")) toast("Loyalty settings saved"); setBusy(false);
   }
-  const num = (k: string, l: string) => <F l={l} req><Input className="h-9" type="number" min="0" step="any" value={c[k] ?? ""} onChange={e => set(k, e.target.value)} /></F>;
+  const num = (k: string, l: string) => <F l={l} req><Input type="number" min="0" step="any" value={c[k] ?? ""} onChange={e => set(k, e.target.value)} /></F>;
   return (
     <>
       <PageBreadcrumb pageTitle="Loyalty Settings" />
@@ -79,16 +80,16 @@ export function LoyaltyPage() {
         </div>
         {err && <p className="mt-4 text-sm text-red-500">{err}</p>}
         {c.enabled && <>
-          <div className="mt-6 space-y-2 rounded-md border border-blue-100 bg-blue-50/60 p-4 text-sm leading-6 text-gray-600 dark:border-blue-500/20 dark:bg-blue-500/5 dark:text-gray-400">
+          <Callout className="mt-6" title="How it works"><div className="space-y-2 leading-6">
             <p>{pt ? <>When your customer spends <B>{money(+c.minOrder || 0)}</B> or more on 1 order, a punch will be added to their account after <B>{(+c.delayMin || 0) + " minutes"}</B> from closing the order. They can get at most 1 punch per day.</>
               : <>When your customer spends <B>{money(+c.minOrder || 0)}</B> or more on 1 order, they will get <B>1 point</B> for each <B>{money(1)}</B> spent. The points are added after <B>{(+c.delayMin || 0) + " minutes"}</B> from closing the order.</>}</p>
             <p>Once the customer accumulates <B>{(+c.required || 0) + " " + unit(+c.required || 0)}</B> they can receive an order discount of <B>{amt ? money(+c.rewardValue || 0) : (+c.rewardValue || 0) + " %"}</B>
               {!amt && <> up to <B>{money(+c.maxDiscount || 0)}</B></>} within <B>{(+c.validityDays || 0) + " days"}</B> from the creation date.</p>
-          </div>
+          </div></Callout>
           <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
-            <F l="Loyalty Method" req><SelectNative className={SEL} value={c.method} onChange={e => set("method", e.target.value)}><option value="points">Points</option><option value="punches">Punches</option></SelectNative></F>
+            <F l="Loyalty Method" req><SelectNative value={c.method} onChange={e => set("method", e.target.value)}><option value="points">Points</option><option value="punches">Punches</option></SelectNative></F>
             {num("minOrder", `Minimum Order Price (${sym()})`)}{num("delayMin", "Earning Delay (Minute)")}
-            <F l="Reward Type" req><SelectNative className={SEL} value={c.rewardType} onChange={e => set("rewardType", e.target.value)}><option value="pct">Discount Percentage</option><option value="amount">Discount Amount</option></SelectNative></F>
+            <F l="Reward Type" req><SelectNative value={c.rewardType} onChange={e => set("rewardType", e.target.value)}><option value="pct">Discount Percentage</option><option value="amount">Discount Amount</option></SelectNative></F>
             {num("rewardValue", `Reward Value (${amt ? sym() : "%"})`)}{!amt && num("maxDiscount", `Maximum Discount Amount (${sym()})`)}
             {num("required", `Reward Required ${pt ? "Punches" : "Points"}`)}{num("validityDays", "Reward Validity (Days)")}
           </div>
@@ -149,12 +150,12 @@ function GiftForm({ g, list, cats, save, onClose }: { g: any; list: any[]; cats:
   return (
     <FormDialog title={(g ? "Edit" : "Create") + " Gift Card"} onClose={onClose} onSave={go} busy={busy} err={err}
       onDelete={g ? async () => { if (await askYes("Delete this gift card?", "Delete", true) && await save(list.map(o => o.id === g.id ? { ...o, deleted: true } : o))) { toast("Gift card deleted"); onClose(); } } : undefined}>
-      <F l="Name" req><Input className="h-9" autoFocus value={v.name} onChange={e => set("name", e.target.value)} /></F>
-      <F l="Name Localized"><Input className="h-9" dir="auto" value={v.nameAr} onChange={e => set("nameAr", e.target.value)} /></F>
-      <F l="Category" req><SelectNative className={SEL} value={v.categoryId} onChange={e => set("categoryId", e.target.value)}><option value="">Choose…</option>{cats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</SelectNative></F>
-      <F l="SKU" req><div className="flex gap-3"><Input className="h-9 flex-1" value={v.sku} maxLength={20} onChange={e => set("sku", refClean(e.target.value))} /><Button type="button" variant="outline" className="h-9" onClick={() => set("sku", nextSku())}>Generate</Button></div></F>
-      <F l="Pricing Method" req><SelectNative className={SEL} value={v.pricing} onChange={e => set("pricing", e.target.value)}><option value="fixed">Fixed Price</option><option value="open">Open Price</option></SelectNative></F>
-      {v.pricing === "fixed" && <F l={`Price (${sym()})`} req><Input className="h-9" type="number" min="0" step="any" value={v.price} onChange={e => set("price", e.target.value)} /></F>}
+      <F l="Name" req><Input autoFocus value={v.name} onChange={e => set("name", e.target.value)} /></F>
+      <F l="Name Localized"><Input dir="auto" value={v.nameAr} onChange={e => set("nameAr", e.target.value)} /></F>
+      <F l="Category" req><SelectNative value={v.categoryId} onChange={e => set("categoryId", e.target.value)}><option value="">Choose…</option>{cats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</SelectNative></F>
+      <F l="SKU" req><div className="flex gap-3"><Input className="flex-1" value={v.sku} maxLength={20} onChange={e => set("sku", refClean(e.target.value))} /><Button type="button" variant="outline" className="h-9" onClick={() => set("sku", nextSku())}>Generate</Button></div></F>
+      <F l="Pricing Method" req><SelectNative value={v.pricing} onChange={e => set("pricing", e.target.value)}><option value="fixed">Fixed Price</option><option value="open">Open Price</option></SelectNative></F>
+      {v.pricing === "fixed" && <F l={`Price (${sym()})`} req><Input type="number" min="0" step="any" value={v.price} onChange={e => set("price", e.target.value)} /></F>}
     </FormDialog>);
 }
 function GiftCheck({ onClose }: { onClose: () => void }) {
@@ -166,9 +167,9 @@ function GiftCheck({ onClose }: { onClose: () => void }) {
   }
   return (
     <FormDialog title="Check Balance" onClose={onClose} onSave={go} saveLbl="Check" busy={busy}>
-      <F l="Gift Card Code" req full><Input className="h-9" autoFocus autoComplete="off" value={code} onChange={e => setCode(e.target.value)} /></F>
+      <F l="Gift Card Code" req full><Input autoFocus autoComplete="off" value={code} onChange={e => setCode(e.target.value)} /></F>
       {res && (res.found
-        ? <div className="col-span-full grid grid-cols-2 gap-4 rounded-md bg-gray-50 p-4 sm:grid-cols-3 dark:bg-[#090E1A]">
+        ? <div className="col-span-full grid grid-cols-2 gap-4 rounded-md bg-gray-50 p-4 sm:grid-cols-3 dark:bg-gray-900">
           <L l="Code"><span className="font-mono">{res.code}</span></L><L l="Gift Card">{res.name || "—"}</L><L l="Balance"><b>{money(+res.balance || 0)}</b></L>
           <L l="Initial Amount">{money(+res.initial || 0)}</L><L l="Sold On">{fmtDate(res.createdAt)}</L></div>
         : <p className="col-span-full text-sm text-gray-500">No gift card with this code.</p>)}
@@ -236,13 +237,13 @@ function CouponForm({ c, bulk, list, discs, save, onClose }: { c: any; bulk: boo
   return (
     <FormDialog title={bulk ? "Bulk Create Coupons" : c ? "Edit Coupon" : "Create Coupon"} saveLbl={bulk ? "Create" : "Save"} onClose={onClose} onSave={go} busy={busy} err={err}
       onDelete={c ? async () => { if (await askYes("Delete this coupon?", "Delete", true) && await save(list.map(o => o.id === c.id ? { ...o, deleted: true } : o))) { toast("Coupon deleted"); onClose(); } } : undefined}>
-      {bulk && <F l="Number Of Coupons" req help="Number of Coupons to be created."><Input className="h-9" type="number" min="1" max="500" step="1" value={v.n} onChange={e => set("n", e.target.value)} /></F>}
-      <F l="Name" req help="The name of the coupon, used for reporting."><Input className="h-9" autoFocus value={v.name} onChange={e => set("name", e.target.value)} /></F>
-      <F l="Coupon Type" req help="Whether the coupon applies on an order level or an item level"><SelectNative className={SEL} value={v.type} onChange={e => setV(p => ({ ...p, type: e.target.value, discountId: "" }))}><option value="product">Item</option><option value="order">Order</option></SelectNative></F>
-      {!bulk && <F l="Code" req help="Customers use this code. Only numbers or letters."><div className="flex gap-3"><Input className="h-9 flex-1 uppercase" value={v.code} onChange={e => set("code", e.target.value)} />
+      {bulk && <F l="Number Of Coupons" req help="Number of Coupons to be created."><Input type="number" min="1" max="500" step="1" value={v.n} onChange={e => set("n", e.target.value)} /></F>}
+      <F l="Name" req help="The name of the coupon, used for reporting."><Input autoFocus value={v.name} onChange={e => set("name", e.target.value)} /></F>
+      <F l="Coupon Type" req help="Whether the coupon applies on an order level or an item level"><SelectNative value={v.type} onChange={e => setV(p => ({ ...p, type: e.target.value, discountId: "" }))}><option value="product">Item</option><option value="order">Order</option></SelectNative></F>
+      {!bulk && <F l="Code" req help="Customers use this code. Only numbers or letters."><div className="flex gap-3"><Input className="flex-1 uppercase" value={v.code} onChange={e => set("code", e.target.value)} />
         <Button type="button" variant="outline" className="h-9" onClick={() => set("code", cpCode())}>Generate</Button></div></F>}
-      <F l="Discount" req help="A discount from Marketing → Discounts that matches the coupon type"><SelectNative className={SEL} value={v.discountId} onChange={e => set("discountId", e.target.value)}><option value="">Choose…</option>{opts.map(d => <option key={d.id} value={d.id}>{d.name} ({dsAmt(d)})</option>)}</SelectNative></F>
-      <F l="Maximum Uses" req help="How many times this coupon can be used."><Input className="h-9" type="number" min="1" step="1" value={v.maxUses} onChange={e => set("maxUses", e.target.value)} /></F>
+      <F l="Discount" req help="A discount from Marketing → Discounts that matches the coupon type"><SelectNative value={v.discountId} onChange={e => set("discountId", e.target.value)}><option value="">Choose…</option>{opts.map(d => <option key={d.id} value={d.id}>{d.name} ({dsAmt(d)})</option>)}</SelectNative></F>
+      <F l="Maximum Uses" req help="How many times this coupon can be used."><Input type="number" min="1" step="1" value={v.maxUses} onChange={e => set("maxUses", e.target.value)} /></F>
       <F l="Start Date" req><DateInput value={v.start} onChange={x => set("start", x)} /></F>
       <F l="End Date" req><DateInput value={v.end} onChange={x => set("end", x)} /></F>
       {c && <Label className="col-span-full flex cursor-pointer items-center gap-3"><Switch checked={v.active} onCheckedChange={x => set("active", !!x)} /><span className="text-sm font-medium text-gray-900 dark:text-gray-50">Active</span></Label>}

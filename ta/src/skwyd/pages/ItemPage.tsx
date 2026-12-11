@@ -1,3 +1,4 @@
+import { Card } from "@/components/tremor/Card";
 import { refClean } from "@/lib/ref";
 import { XLink } from "@/components/shared/xlink";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
@@ -51,12 +52,12 @@ export default function ItemPage() {
     <EditDialog key={p.id} cfg={CRUD.products} s={s} row={p as Row} onClose={() => nav("/products")} inline={{
       head: btns => <Head back="Items" backTo="/products" title={p.name}>{p.deleted && <Badge variant="light" color="error">Deleted</Badge>}{btns}</Head>,
       after: <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">{([[p.costingMethod === "fixed" ? "Fixed cost" : "Ingredients cost", money(cost)], ["Price", p.pricingMethod === "open" ? "Open price" : money(price)], ["Cost %", price ? (cost / price * 100).toFixed(1) + "%" : "—"]] as [string, string][]).map(([a, b]) =>
-        <div key={a} className="rounded-xl bg-blue-50 px-4 py-3 dark:bg-blue-500/10"><p className="text-xs text-gray-500">{a}</p><p className="text-lg font-semibold text-gray-900 dark:text-gray-50">{b}</p></div>)}</div>,
+        <Card key={a}><p className="text-sm text-gray-500 dark:text-gray-500">{a}</p><p className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{b}</p></Card>)}</div>,
     }} />
     <div className="mt-6 space-y-6">
     <Tags s={s} type="product" id={p.id} />
     {par ? <Sec title="Variants">{noteVar}</Sec> : <>
-    {!par && kids.length > 0 && <Sec title={"Variants · " + vset(p)}><div className="overflow-x-auto"><Table className="w-full"><TableHead><TableRow>{["Name", "Item", "SKU", "Price", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
+    {!par && kids.length > 0 && <Sec title={"Variants · " + vset(p)}><div className="overflow-x-auto"><Table><TableHead><TableRow>{["Name", "Item", "SKU", "Price", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
       {kids.map(({ v, k }: any) => <TableRow key={k.id} className={TR}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{v.name}</TableCell><TableCell className={TD}><XLink className="text-blue-500 hover:underline" to={"/item?id=" + k.id}>{k.name}</XLink></TableCell><TableCell className={TD}>{k.sku || "—"}</TableCell><TableCell className={TD}>{money(k.price)}</TableCell>
         <TableCell className={TD + " text-end whitespace-nowrap"}><Button size="icon-sm" variant="ghost" aria-label={"Edit " + v.name} onClick={() => setEditV({ v, k })}><PencilIcon className="size-5" /></Button>
           <Button size="icon-sm" variant="ghost" aria-label={"Remove " + v.name} onClick={() => removeV(v, k)}><TrashBinIcon className="size-5 text-red-500" /></Button></TableCell></TableRow>)}</TableBody></Table></div></Sec>}
@@ -64,11 +65,11 @@ export default function ItemPage() {
     </>}
     {kids.length ? <Sec title="Modifiers, Ingredients and Allergens">{noteVar}</Sec> : <>
     <Sec title="Modifiers" act={<div className="flex gap-2"><PickMany label="Add modifier" opts={mods.map(m => ({ id: m.id, name: m.name }))} onAdd={ids => save({ modifiers: [...links, ...ids.map(v => ({ modifierId: v, min: 1, max: 1, free: 0 }))] }, ids.length > 1 ? `${ids.length} modifiers added` : "Modifier added")} /></div>}>
-      {!links.length ? <None t="No modifiers on this item." /> : <div className="overflow-x-auto"><Table className="w-full"><TableHead><TableRow>{["Modifier", "Options", "Minimum", "Maximum", "Free", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
+      {!links.length ? <None t="No modifiers on this item." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Modifier", "Options", "Minimum", "Maximum", "Free", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
         {links.map((l, i) => { const upd = (k: string, v: any) => save({ modifiers: links.map((x, j) => j === i ? { ...x, [k]: Math.max(0, parseInt(v) || 0) } : x) });
           return <TableRow key={l.modifierId} className={TR}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{s.modifiers.find(m => m.id === l.modifierId)?.name || "(deleted modifier)"}</TableCell>
             <TableCell className={TD}>{s.modifier_options.filter(o => live(o) && o.modifierId === l.modifierId).length}</TableCell>
-            {["min", "max", "free"].map(k => <TableCell key={k} className={TD}><Input className="h-9 w-20" type="number" aria-label={k} defaultValue={l[k] ?? 0} onBlur={e => +e.target.value !== +(l[k] ?? 0) && upd(k, e.target.value)} /></TableCell>)}
+            {["min", "max", "free"].map(k => <TableCell key={k} className={TD}><Input className="w-20" type="number" aria-label={k} defaultValue={l[k] ?? 0} onBlur={e => +e.target.value !== +(l[k] ?? 0) && upd(k, e.target.value)} /></TableCell>)}
             <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label="Remove" onClick={async () => { if (await askYes(`Remove ${s.modifiers.find(m => m.id === l.modifierId)?.name || "this modifier"} from ${p.name}?`, "Remove", true)) save({ modifiers: links.filter((_, j) => j !== i) }, "Modifier removed"); }}><TrashBinIcon className="size-5 text-red-500" /></Button></TableCell></TableRow>; })}
       </TableBody></Table></div>}
     </Sec>
@@ -108,7 +109,7 @@ function AddVariants({ p, s, onClose }: { p: Row; s: S; onClose: () => void }) {
       <DialogContent className="w-full p-0 sm:max-w-xl">
         <div className="p-6 sm:p-8">
           <DialogHeader className="gap-1 sm:gap-2">
-            <DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">Add Variants</DialogTitle>
+            <DialogTitle>Add Variants</DialogTitle>
             <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">Each option becomes its own item with its own price. {p.name}'s modifiers and ingredients move to the variants; {p.name} keeps none.</DialogDescription>
           </DialogHeader>
           {!sets.length ? <p className="mt-6 text-sm text-gray-500">No variant sets yet. Create one in Catalog → Variants (e.g. Size: Small, Medium, Large).</p> : <div className="mt-6 space-y-4">
@@ -142,8 +143,8 @@ function EditVariant({ p, v, k, s, onClose }: { p: Row; v: any; k: Row; s: S; on
   }
   return (
     <Dialog open onOpenChange={o => !o && !busy && onClose()}>
-      <DialogContent className="w-full p-6 sm:max-w-lg sm:p-8">
-        <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">Edit Variant</DialogTitle></DialogHeader>
+      <DialogContent className="w-full sm:max-w-lg">
+        <DialogHeader><DialogTitle>Edit Variant</DialogTitle></DialogHeader>
         <form className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }}>
           <Field><FieldLabel>Option</FieldLabel><Input value={opt} onChange={e => setOpt(e.target.value)} /></Field>
           <Field><FieldLabel>Price</FieldLabel><Input type="number" min="0" step="any" value={price} onChange={e => setPrice(e.target.value)} /></Field>

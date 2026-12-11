@@ -6,8 +6,8 @@
 import AsyncStorage from "./kv";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-export const SUPABASE_URL = "https://akrezmxgtorkuwxxctyk.supabase.co";
-export const SUPABASE_KEY = "sb_publishable_tL62keD2HdovsMpI8XAkWg_TPdjaUVh"; // public key
+const SUPABASE_URL = "https://akrezmxgtorkuwxxctyk.supabase.co";
+const SUPABASE_KEY = "sb_publishable_tL62keD2HdovsMpI8XAkWg_TPdjaUVh"; // public key
 
 export type Row = { id: string; [k: string]: any };
 
@@ -23,7 +23,7 @@ const DEVCOLS: Record<string, string> = {
   modifier_options: "id,modifier_id,name,name_ar,price,custom_prices,inactive_branch_ids,out_of_stock_branch_ids,sort,active,deleted",
 };
 
-export function fromRow(col: string, r: any): Row {
+function fromRow(col: string, r: any): Row {
   if (tableOf(col) === "settings") return { ...(r.data || {}), id: r.id, updatedAt: r.updated_at };
   const o: any = {};
   for (const [k, v] of Object.entries(r)) o[camel(k)] = v;
@@ -123,7 +123,7 @@ const COLS: Record<string, Set<string>> = Object.fromEntries(Object.entries({
 }).map(([k, v]) => [k, new Set(v.split(" "))]));
 const RENAME: Record<string, string> = { open: "open_time", close: "close_time", table: "table_no" };
 const snake = (k: string) => RENAME[k] || k.replace(/[A-Z]/g, c => "_" + c.toLowerCase());
-export function toRow(col: string, id: string | null, data: Record<string, any>) {
+function toRow(col: string, id: string | null, data: Record<string, any>) {
   const t = tableOf(col);
   if (t === "settings") { const d = { ...data }; delete d.updatedAt; delete d.createdAt; delete d.id; return { id, data: d }; }
   const row: any = id ? { id } : {};

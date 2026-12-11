@@ -4,15 +4,18 @@ skwyd hub: back office, POS, staff apps and multi-brand online ordering for rest
 
 | Where | What it is |
 |---|---|
-| `ta/` | Back office (portal.skwydhub.com) and Skwyd Hub admin (admin.skwydhub.com: businesses, subscriptions, invoices). React + Vite + Tremor. The same build makes the POS web app (`pos.html`) |
-| `apps/pos` | POS (React Native / Expo). The Android APK (`/skwydhub-pos.apk`) is built by the pos-rn workflow; a web copy is at `/pos-app/` |
-| `apps/team` | SKWYD Team, SKWYD Driver and SKWYD Insights apps (React Native / Expo), built into Android APKs by the team-rn workflow |
-| `order.html` | Public online ordering (order.skwydhub.com; dine-in via table QR: `order.html?brand=<id>&branch=<id>&table=<n>`) |
-| `track.html` | Delivery tracking and rating page (order.skwydhub.com/track/…) |
-| `signup.html` | Free-trial sign-up |
-| `functions/_middleware.js` | Cloudflare Pages function: picks the page for each host name |
-| `supabase/` | The live schema snapshot and every change since (applied as Supabase migrations), tests, the WhatsApp code edge function |
+| `ta/` | The website (React, Vite, Tailwind, Tremor Raw); read `ta/AGENTS.md` first |
+| `ta/index.html` | Back office (portal.skwydhub.com): dashboard, menu, inventory, call center, devices, online ordering settings. On admin.skwydhub.com it opens the Skwyd Hub admin (`ta/src/skwyd/admin`): businesses, subscriptions, invoices |
+| `ta/pos.html` | POS web app (Tremor); dev.pos.skwydhub.com opens it from the tremor-all build |
+| `ta/order-app.html` | Public online ordering (order.skwydhub.com/<brand address>; delivery, pickup, in-store via table QR: `?brand=<id>&branch=<id>&table=<n>`; old `order.html` links open it) |
+| `ta/track.html` | Delivery tracking and rating (order.skwydhub.com/track/…) |
+| `ta/signup.html` | Free-trial sign-up (/signup) |
+| `apps/pos` | POS (React Native / Expo). The Android APK (`/skwydhub-pos.apk`) is built by the pos-rn workflow; a web copy is at /pos-app/ |
+| `apps/team` | SKWYD Team, SKWYD Driver and SKWYD Insights apps (React Native / Expo, Android APKs from the team-rn workflow) |
+| `functions/_middleware.js` | Cloudflare Pages: which page each address opens (order, admin, dev.pos) and the brand's icon on its ordering page |
+| `invoice-doc.js`, `sw.js` | Printed invoices (back office and admin) and the ordering page's service worker (order notifications) |
 
-The website (back office, admin, online ordering) is published on Cloudflare Pages: `scripts/build-web.sh` builds it into `web/`.
+Everything on the web is published by Cloudflare Pages (`scripts/build-web.sh`).
 
-The Supabase key in the code is the public (publishable) key; data is protected by row-level security.
+Database: `supabase/` has the live schema snapshot and every change since (applied as Supabase migrations), tests, and the WhatsApp code edge function.
+The Supabase key in `ta/src/lib/supabase.ts` is the public (publishable) key; data is protected by row-level security.

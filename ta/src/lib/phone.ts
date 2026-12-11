@@ -2,7 +2,7 @@
 import { WORLD } from "./world";
 
 // [fewest, most] digits after the code (without the leading 0); countries not listed take 6–12
-export const PHONE_LEN: Record<string, [number, number]> = {
+const PHONE_LEN: Record<string, [number, number]> = {
   "+961": [8, 8], "+971": [9, 9], "+966": [9, 9], "+974": [8, 8], "+965": [8, 8], "+973": [8, 8], "+968": [8, 8], "+962": [9, 9], "+963": [9, 9], "+964": [10, 10],
   "+20": [10, 10], "+90": [10, 10], "+212": [9, 9], "+213": [9, 9], "+216": [8, 8], "+218": [9, 10], "+249": [9, 9], "+357": [8, 8], "+30": [10, 10], "+98": [10, 10],
   "+33": [9, 9], "+44": [10, 10], "+1": [10, 10], "+49": [10, 11], "+39": [9, 10], "+34": [9, 9], "+31": [9, 9], "+32": [8, 9], "+41": [9, 9], "+43": [10, 13],
@@ -12,7 +12,7 @@ export const PHONE_LEN: Record<string, [number, number]> = {
 };
 const DIALS = () => [...new Set([...Object.keys(PHONE_LEN), ...WORLD.map(r => r[1])])].filter(Boolean).sort((a, b) => b.length - a.length);
 /** the dialing code a full number starts with (+96170123456 → +961) */
-export const dialOfPhone = (phone: string) => { const p = String(phone || "").replace(/[^\d+]/g, ""); return p.startsWith("+") ? DIALS().find(d => p.startsWith(d)) || "" : ""; };
+const dialOfPhone = (phone: string) => { const p = String(phone || "").replace(/[^\d+]/g, ""); return p.startsWith("+") ? DIALS().find(d => p.startsWith(d)) || "" : ""; };
 /** "" when the number has the right number of digits for its country, otherwise what's wrong (e.g. "Lebanon numbers have 8 digits after +961") */
 export function phoneCheck(phone: string): string {
   const p = String(phone || "").replace(/[^\d+]/g, ""); if (!p.replace(/\D/g, "")) return "Enter the phone number";

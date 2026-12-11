@@ -3,7 +3,7 @@ import { RiArrowLeftDoubleLine, RiArrowLeftSLine, RiArrowRightDoubleLine, RiArro
 import { Button } from "@/components/tremor/Button";
 import { cx } from "@/components/tremor/utils";
 
-export interface PagerProps { currentPage?: number; totalPages?: number; onPageChange?: (page: number) => void; className?: string }
+interface PagerProps { currentPage?: number; totalPages?: number; onPageChange?: (page: number) => void; className?: string }
 
 export function Pager({ currentPage = 1, totalPages = 1, onPageChange, className }: PagerProps) {
   const go = (p: number) => onPageChange?.(Math.min(totalPages, Math.max(1, p)));

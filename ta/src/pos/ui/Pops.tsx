@@ -22,8 +22,8 @@ const same = (a: string[], b: string[]) => a.length === b.length && a.every(x =>
 // The windows of the register's top buttons open over the menu (the cart stays in view): big tiles, a big keypad, one main button at the top right.
 
 // Discount: the whole order (saved discounts or a % / amount), or one item: tap a cart line while this is open to discount that item
-export type DiscLine = { idx: number; name: string; qty: number; price: number; disc?: number; discPct?: number; discs?: LineDisc[] };
-export type LineDiscRes = { idx: number; disc?: number; discPct?: number; discs?: LineDisc[] };
+type DiscLine = { idx: number; name: string; qty: number; price: number; disc?: number; discPct?: number; discs?: LineDisc[] };
+type LineDiscRes = { idx: number; disc?: number; discPct?: number; discs?: LineDisc[] };
 export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, area, onDone, lines, onLineDone }: { x: Ctx; cart: Line[]; cur: (n: number) => string; sym: string; allowPct: boolean; allowAmt: boolean; init: Disc; area: { cartW: string };
   onDone: (d: Disc | undefined) => void; lines: DiscLine[]; onWhole?: () => void; onLineDone: (r: LineDiscRes[]) => void }) {
   const all = dsHere(x), sets = all.filter(forOrder);   // the whole order: "Order" and "Order & Item" discounts; picked items: "Item" and "Order & Item" ones
@@ -111,7 +111,7 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
 
 // Discount on the whole order (POS and Call Center): two buttons, "Discount" (the saved discounts in a list, each with a % or $ icon) and "Open Discount" (type a % or an amount)
 // sets: the saved discounts; saveOf: what comes off for a saved one (or the open one: null) and a typed value; offOf: why a saved one can't be used ("" when it can)
-export type DiscPick = { type: "pct" | "amt"; value: number; set?: any; list?: { set: any; value: number }[] } | null | undefined;
+type DiscPick = { type: "pct" | "amt"; value: number; set?: any; list?: { set: any; value: number }[] } | null | undefined;
 // several saved discounts can be picked: each is worked out on the original order amount and they add up (never more than the order)
 export function DiscWin({ sym, cur, sub, init, initSet, initList, sets: all = [], saveOf, offOf, allowPct = true, allowAmt = true, area, onDone }: { sym: string; cur: (n: number) => string; sub: number; init: { type: "pct" | "amt"; value: number } | null; initSet?: { id: string; val?: number } | null; initList?: { id: string; val?: number }[]; sets?: any[];
   saveOf?: (set: any | null, type: "pct" | "amt", v: number) => number; offOf?: (set: any) => string; allowPct?: boolean; allowAmt?: boolean; area: { cartW: string }; onDone: (d: DiscPick) => void }) {

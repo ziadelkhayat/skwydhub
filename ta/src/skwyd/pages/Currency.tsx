@@ -1,3 +1,5 @@
+import { Card as TCard } from "@/components/tremor/Card";
+import { Callout } from "@/components/tremor/Callout";
 import { Label } from "@/components/tremor/Label";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Manage → Currency: main currency (locked after setup), symbol, decimals; optional secondary currency with its rate; quick tender amounts and
@@ -12,7 +14,7 @@ import { put, useCol } from "@/lib/db";
 import { cn } from "@/utils";
 import { useEffect, useState } from "react";
 import { askYes } from "../ui/confirm";
-import { F, SEL } from "../ui/kit";
+import { F } from "../ui/kit";
 import { toast } from "../ui/toast";
 
 const CUR_SYMS: Record<string, string[]> = { USD: ["$", "US$"], LBP: ["ل.ل", "L.L."], EUR: ["€"], AED: ["د.إ", "Dhs"], SAR: ["ر.س", "SR"], QAR: ["ر.ق", "QR"], KWD: ["د.ك", "KD"], BHD: ["د.ب", "BD"], OMR: ["ر.ع.", "RO"], JOD: ["د.أ", "JD"], SYP: ["ل.س", "£S"], IQD: ["ع.د", "ID"], EGP: ["ج.م", "E£"], TRY: ["₺", "TL"], GBP: ["£"], CAD: ["$", "C$", "CA$"], AUD: ["$", "A$", "AU$"], BRL: ["R$"], XOF: ["CFA", "F CFA"], NGN: ["₦"], CDF: ["FC"], INR: ["₹", "Rs"], PHP: ["₱"], LKR: ["Rs", "රු"], BDT: ["৳", "Tk"], ETB: ["Br"] };
@@ -62,41 +64,40 @@ export default function CurrencyPage() {
     try { await put("settings", "company", { currency2: "", currencySymbol2: "", rate2: null, decimals2: 0, quickTender2: "" }); setOn2(false); setD((o: any) => ({ ...o, currency2: "", currencySymbol2: "", rate2: "", decimals2: 0 })); setQt(q => ({ ...q, 2: [] })); toast("Secondary currency deactivated"); }
     catch { toast("Couldn't save. Only the owner or an admin can change this.", "error"); }
   }
-  const box = "rounded-lg border border-gray-200 bg-white p-5 lg:p-6 dark:border-gray-800 dark:bg-[#090E1A]";
   return (
     <>
       <PageBreadcrumb pageTitle="Currency" />
-      {!admin && <p className="mb-6 rounded-md border border-amber-500 bg-amber-50 p-4 text-sm text-gray-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-white/80">Only the owner or an admin can change the currency.</p>}
-      {err && <p className="mb-6 rounded-md border border-red-500 bg-red-50 p-4 text-sm text-gray-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-white/80">{err}</p>}
+      {!admin && <Callout className="mb-6" variant="warning" title="Only the owner or an admin can change the currency." />}
+      {err && <Callout className="mb-6" variant="error" title={err} />}
       <div className="space-y-6">
-        <div className={box}>
+        <TCard>
           <div className="mb-5 flex items-center justify-between gap-4"><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">Main Currency</h3>
             {admin && <Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button>}</div>
           <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-3">
             <F l="Main currency" req help={locked ? "Set when the business was created. It can't be changed." : undefined}>
-              <SelectNative className={SEL} disabled={!admin || locked} value={d.currency} onChange={e => setD((o: any) => ({ ...o, currency: e.target.value, currencySymbol: "", currency2: o.currency2 === e.target.value ? "" : o.currency2 }))}>{CURRENCIES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
-            <F l="Main currency symbol" req><SelectNative className={SEL} disabled={!admin} value={d.currencySymbol} onChange={e => set("currencySymbol", e.target.value)}><option value="">Choose…</option>{syms(d.currency, d.currencySymbol).map(s => <option key={s}>{s}</option>)}</SelectNative></F>
-            <F l="Main currency decimals" req><SelectNative className={SEL} disabled={!admin} value={d.priceDecimals} onChange={e => set("priceDecimals", +e.target.value)}>{[0, 1, 2].map(n => <option key={n} value={n}>{n}</option>)}</SelectNative></F>
+              <SelectNative disabled={!admin || locked} value={d.currency} onChange={e => setD((o: any) => ({ ...o, currency: e.target.value, currencySymbol: "", currency2: o.currency2 === e.target.value ? "" : o.currency2 }))}>{CURRENCIES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
+            <F l="Main currency symbol" req><SelectNative disabled={!admin} value={d.currencySymbol} onChange={e => set("currencySymbol", e.target.value)}><option value="">Choose…</option>{syms(d.currency, d.currencySymbol).map(s => <option key={s}>{s}</option>)}</SelectNative></F>
+            <F l="Main currency decimals" req><SelectNative disabled={!admin} value={d.priceDecimals} onChange={e => set("priceDecimals", +e.target.value)}>{[0, 1, 2].map(n => <option key={n} value={n}>{n}</option>)}</SelectNative></F>
           </div>
           <p className="mt-3 text-xs text-gray-500">Menu prices, totals and reports are in the main currency.</p>
           <div className="mt-6 grid grid-cols-1 items-start gap-4 xl:grid-cols-2"><QuickTender code={d.currency} list={qt[1]} set={l => setQt(q => ({ ...q, 1: l }))} admin={admin} />
             <Rounding k={1} code={d.currency} dec={dec(1)} saved={co.roundRules1 || []} admin={admin} /></div>
-        </div>
-        <div className={box}>
+        </TCard>
+        <TCard>
           <div className="mb-5 flex items-center justify-between gap-4"><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">Secondary Currency</h3>
             {admin && (on2 ? <div className="flex gap-3"><Button variant="outline" onClick={off2}>Deactivate</Button><Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></div> : <Button onClick={() => setOn2(true)}>Activate</Button>)}</div>
           {!on2 ? <p className="text-sm text-gray-500 dark:text-gray-400">The secondary currency is off: the POS and web ordering show prices and totals in the main currency only. Activate it to add one.</p> : <>
             <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
-              <F l="Secondary currency" req><SelectNative className={SEL} disabled={!admin} value={d.currency2} onChange={e => setD((o: any) => ({ ...o, currency2: e.target.value, currencySymbol2: "" }))}><option value="">Choose…</option>{CURRENCIES.filter(([k]) => k !== d.currency).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
-              <F l="Secondary currency symbol" req><SelectNative className={SEL} disabled={!admin || !d.currency2} value={d.currencySymbol2} onChange={e => set("currencySymbol2", e.target.value)}><option value="">Choose…</option>{d.currency2 && syms(d.currency2, d.currencySymbol2).map(s => <option key={s}>{s}</option>)}</SelectNative></F>
-              <F l={`Exchange rate (1 ${d.currency} =)`} req><Input className="h-9" type="number" min="0" step="any" disabled={!admin} placeholder="e.g. 89500" value={d.rate2} onChange={e => set("rate2", e.target.value)} /></F>
-              <F l="Secondary currency decimals" req><SelectNative className={SEL} disabled={!admin} value={d.decimals2} onChange={e => set("decimals2", +e.target.value)}>{[0, 1, 2].map(n => <option key={n} value={n}>{n}</option>)}</SelectNative></F>
+              <F l="Secondary currency" req><SelectNative disabled={!admin} value={d.currency2} onChange={e => setD((o: any) => ({ ...o, currency2: e.target.value, currencySymbol2: "" }))}><option value="">Choose…</option>{CURRENCIES.filter(([k]) => k !== d.currency).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
+              <F l="Secondary currency symbol" req><SelectNative disabled={!admin || !d.currency2} value={d.currencySymbol2} onChange={e => set("currencySymbol2", e.target.value)}><option value="">Choose…</option>{d.currency2 && syms(d.currency2, d.currencySymbol2).map(s => <option key={s}>{s}</option>)}</SelectNative></F>
+              <F l={`Exchange rate (1 ${d.currency} =)`} req><Input type="number" min="0" step="any" disabled={!admin} placeholder="e.g. 89500" value={d.rate2} onChange={e => set("rate2", e.target.value)} /></F>
+              <F l="Secondary currency decimals" req><SelectNative disabled={!admin} value={d.decimals2} onChange={e => set("decimals2", +e.target.value)}>{[0, 1, 2].map(n => <option key={n} value={n}>{n}</option>)}</SelectNative></F>
             </div>
             <p className="mt-3 text-xs text-gray-500">Shown next to totals in the POS, on receipts, in the call center and online. The cashier can take cash in either currency, or both, and the change is shown in both.</p>
             {d.currency2 && <div className="mt-6 grid grid-cols-1 items-start gap-4 xl:grid-cols-2"><QuickTender code={d.currency2} list={qt[2]} set={l => setQt(q => ({ ...q, 2: l }))} admin={admin} />
               <Rounding k={2} code={d.currency2} dec={dec(2)} saved={co.roundRules2 || []} admin={admin} /></div>}
           </>}
-        </div>
+        </TCard>
       </div>
     </>
   );
@@ -106,11 +107,11 @@ export default function CurrencyPage() {
 function QuickTender({ code, list, set, admin }: { code: string; list: string[]; set: (l: string[]) => void; admin: boolean }) {
   return (
     <div className="rounded-md border border-gray-200 p-4 dark:border-gray-800">
-      <div className="mb-3 flex items-center gap-2"><span className="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600 dark:bg-white/5 dark:text-gray-300">{code}</span>
+      <div className="mb-3 flex items-center gap-2"><span className="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600 dark:bg-gray-900 dark:text-gray-300">{code}</span>
         <b className="text-sm font-medium text-gray-900 dark:text-gray-50">Quick Tender · {curName(code)}</b><span className="ms-auto text-xs text-gray-500">{list.length} amount{list.length === 1 ? "" : "s"}</span></div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{list.map((v, i) => (
         <div key={i} className="flex items-center gap-1"><span className="w-4 text-xs text-gray-400">{i + 1}</span>
-          <Input className="h-10 flex-1" inputMode="decimal" disabled={!admin} aria-label={"Amount " + (i + 1)} value={v} onChange={e => set(list.map((x, j) => j === i ? e.target.value : x))} />
+          <Input className="flex-1" inputMode="decimal" disabled={!admin} aria-label={"Amount " + (i + 1)} value={v} onChange={e => set(list.map((x, j) => j === i ? e.target.value : x))} />
           {admin && <Button type="button" aria-label="Remove amount" onClick={() => set(list.filter((_, j) => j !== i))} variant="ghost" size="icon-xs" className="text-gray-400 hover:text-red-600">×</Button>}</div>))}</div>
       {admin && <Button className="mt-3" size="sm" variant="outline" disabled={list.length >= 6} onClick={() => set([...list, ""])}><PlusIcon className="size-4" />Add Amount</Button>}
     </div>);
@@ -129,12 +130,12 @@ function Rounding({ k, code, dec, saved, admin }: { k: number; code: string; dec
   }
   return (
     <div className="rounded-md border border-gray-200 p-4 dark:border-gray-800">
-      <div className="mb-3 flex items-center gap-2"><span className="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600 dark:bg-white/5 dark:text-gray-300">{code}</span>
+      <div className="mb-3 flex items-center gap-2"><span className="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600 dark:bg-gray-900 dark:text-gray-300">{code}</span>
         <b className="text-sm font-medium text-gray-900 dark:text-gray-50">Rounding · {curName(code)}</b><span className="ms-auto text-xs text-gray-500">{l.length} rule{l.length === 1 ? "" : "s"}</span></div>
-      <div className="mb-3 flex gap-1">{Array.from({ length: 10 }, (_, d) => { const x = dig(d); return <span key={d} className={cn("flex size-7 items-center justify-center rounded-md text-xs font-medium", x === "up" ? "bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-400" : x === "down" ? "bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-400" : "bg-gray-100 text-gray-500 dark:bg-white/5")}>{d}</span>; })}</div>
+      <div className="mb-3 flex gap-1">{Array.from({ length: 10 }, (_, d) => { const x = dig(d); return <span key={d} className={cn("flex size-7 items-center justify-center rounded-md text-xs font-medium", x === "up" ? "bg-emerald-50 text-emerald-900 ring-1 ring-inset ring-emerald-600/30 dark:bg-emerald-400/10 dark:text-emerald-400 dark:ring-emerald-400/20" : x === "down" ? "bg-red-50 text-red-900 ring-1 ring-inset ring-red-600/20 dark:bg-red-400/10 dark:text-red-400 dark:ring-red-400/20" : "bg-gray-100 text-gray-500 dark:bg-gray-900")}>{d}</span>; })}</div>
       <div className="space-y-2">{!l.length ? <p className="text-sm text-gray-500">No rules: totals are not rounded.</p> : l.map((r, i) => (
-        <div key={i} className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">From<Input className="h-9 w-16" type="number" min={0} max={9} disabled={!admin} value={r.from} onChange={e => setL(l.map((x, j) => j === i ? { ...x, from: e.target.value } : x))} />
-          to<Input className="h-9 w-16" type="number" min={0} max={9} disabled={!admin} value={r.to} onChange={e => setL(l.map((x, j) => j === i ? { ...x, to: e.target.value } : x))} />
+        <div key={i} className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">From<Input className="w-16" type="number" min={0} max={9} disabled={!admin} value={r.from} onChange={e => setL(l.map((x, j) => j === i ? { ...x, from: e.target.value } : x))} />
+          to<Input className="w-16" type="number" min={0} max={9} disabled={!admin} value={r.to} onChange={e => setL(l.map((x, j) => j === i ? { ...x, to: e.target.value } : x))} />
           <Label className="ms-2 flex items-center gap-2">Round up<Switch disabled={!admin} checked={!!r.up} onCheckedChange={v => setL(l.map((x, j) => j === i ? { ...x, up: !!v } : x))} /></Label>
           {admin && <Button type="button" aria-label="Delete" onClick={() => setL(l.filter((_, j) => j !== i))} variant="ghost" size="icon-xs" className="ms-auto text-gray-400 hover:text-red-600"><TrashBinIcon className="size-4.5" /></Button>}</div>))}</div>
       {err && <p className="mt-2 text-sm text-red-500">{err}</p>}

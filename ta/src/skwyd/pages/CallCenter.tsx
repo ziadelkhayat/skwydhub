@@ -1,3 +1,6 @@
+import { Badge as TBadge } from "@/components/tremor/Badge";
+import { Card } from "@/components/tremor/Card";
+import { Callout } from "@/components/tremor/Callout";
 import { BrandStoreFilters } from "../ui/BrandStore";
 import { FilterPanel, matchF, countF, useOrderOpts } from "./Orders";
 import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
@@ -13,7 +16,6 @@ import { useAuth } from "@/lib/auth";
 import { useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { coSet } from "@/lib/util";
-import { cn } from "@/utils";
 import { toast } from "../ui/toast";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
@@ -28,7 +30,6 @@ const cutOf = (v?: string) => { const m = /^(\d{1,2}):(\d{2})/.exec(v || ""); re
 const isoDay = (d: Date) => new Date(+d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
 export default function CallCenterPage() {
-  useEffect(() => { document.documentElement.classList.add("cc"); return () => document.documentElement.classList.remove("cc"); }, []);   // Call Center look: typing fields in the POS size (index.css)
   const nav = useNavigate();   // New Order opens in this window
   const branches = useCol("branches") || [], brands = useCol("brands") || [], sets = useCol("settings") || [], users = useCol("users") || [], roles = useCol("roles") || [], closes = useCol("day_closes") || [];
   const { staff } = useAuth();
@@ -71,9 +72,9 @@ export default function CallCenterPage() {
     <>
       <PageBreadcrumb pageTitle="Call Center" />
       {answers.length > 0 && <div className="mb-4 space-y-2">{answers.map(o => { const er = o.editRequest, no = er.status === "rejected", what = er.summary?.cancel ? "cancellation" : er.summary?.voidAll ? "void" : "change";
-        return <div key={er.id} className={cn("flex items-start gap-3 rounded-md border px-4 py-3 text-sm", no ? "border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400" : "border-green-200 bg-green-50 text-green-700 dark:border-green-500/30 dark:bg-green-500/10 dark:text-green-400")}>
-          <div className="flex-1"><b className="font-semibold">Order {o.ref || o.no}: {what} {no ? "declined" : "approved"}</b> by {bName(o.branchId) || "the store"}{er.decidedBy ? " (" + er.decidedBy + ")" : ""}{no && er.reason ? <span className="block">Reason: {er.reason}</span> : null}</div>
-          <Button type="button" aria-label="Close" onClick={() => dismiss(er.id)} variant="ghost" size="icon-xs" className="text-inherit opacity-70 hover:bg-transparent hover:opacity-100">×</Button></div>; })}</div>}
+        return <Callout key={er.id} variant={no ? "error" : "success"} className="relative pe-12" title={`Order ${o.ref || o.no}: ${what} ${no ? "declined" : "approved"}`}>
+          <p>By {bName(o.branchId) || "the store"}{er.decidedBy ? " (" + er.decidedBy + ")" : ""}{no && er.reason ? <span className="block">Reason: {er.reason}</span> : null}</p>
+          <Button type="button" aria-label="Close" onClick={() => dismiss(er.id)} variant="ghost" size="icon-xs" className="absolute end-2 top-2">×</Button></Callout>; })}</div>}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <span />
         <div className="flex flex-wrap items-center gap-2">
@@ -86,11 +87,11 @@ export default function CallCenterPage() {
       <FilterPanel noDate open={fOpen} F={PF} opts={opts} onApply={f => { setPF(f); setFOpen(false); }} onClose={() => setFOpen(false)} />
       <div className="grid grid-cols-1 gap-3 pb-4 sm:grid-cols-2 lg:grid-cols-5">
         {COLS.map(([k, t, desc]) => { const col = colOf(k); return (
-          <div key={k} className="min-w-0 overflow-x-hidden rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-800 dark:bg-white/2" title={desc}>
-            <div className="mb-3 flex items-center justify-between px-1"><b className="text-sm font-semibold text-gray-900 dark:text-gray-50">{t}</b>
-              <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", col.length && k === "active" ? "bg-blue-500 text-white" : "bg-gray-200 text-gray-600 dark:bg-white/10 dark:text-gray-300")}>{col.length}</span></div>
-            <div className="space-y-3">{!col.length ? <p className="px-1 py-6 text-center text-xs text-gray-400">You don't have {k === "draft" ? "drafts" : t.toLowerCase() + " orders"}</p> : col.map(o => <Tile key={o.id} o={o} tm={tm} bName={bName} brName={brName} onOpen={() => nav("/call-center-order?id=" + o.id)} />)}</div>
-          </div>); })}
+          <Card key={k} className="min-w-0 overflow-x-hidden p-3" title={desc}>
+            <div className="mb-3 flex items-center justify-between px-1"><h3 className="text-sm font-medium text-gray-900 dark:text-gray-50">{t}</h3>
+              <TBadge variant={col.length && k === "active" ? "default" : "neutral"}>{col.length}</TBadge></div>
+            <div className="space-y-3">{!col.length ? <p className="px-1 py-6 text-center text-sm text-gray-500">You don't have {k === "draft" ? "drafts" : t.toLowerCase() + " orders"}</p> : col.map(o => <Tile key={o.id} o={o} tm={tm} bName={bName} brName={brName} onOpen={() => nav("/call-center-order?id=" + o.id)} />)}</div>
+          </Card>); })}
       </div>
     </>
   );

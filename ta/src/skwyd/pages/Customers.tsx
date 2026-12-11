@@ -1,3 +1,6 @@
+import { TabRow } from "../ui/Section";
+import { Card } from "@/components/tremor/Card";
+import { Callout } from "@/components/tremor/Callout";
 import { RiUploadCloud2Line } from "@remixicon/react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
 import { parseCsv } from "../crud/CrudPage";
@@ -24,7 +27,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { toast } from "../ui/toast";
 import { FlagPick, isoOfDial } from "@/lib/flags";
 import { phoneCheck } from "@/lib/phone";
-import { TabNavigation, TabNavigationLink } from "@/components/tremor/TabNavigation";
+import { TabNavigationLink } from "@/components/tremor/TabNavigation";
 
 const TABS: [string, string][] = [["all", "All"], ["orders", "Has Orders"], ["negative", "Has Negative Balance"], ["blacklisted", "Blacklisted"], ["deleted", "Deleted"]];
 const PER = 50;
@@ -84,7 +87,7 @@ export default function CustomersPage() {
       <PageBreadcrumb pageTitle="Customers" />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         {/* the same tabs as the Dashboard (General · Brands · Stores…) */}
-        <TabNavigation className="self-start">{TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => { setTab(k as any); setPage(1); }}>{l}</button></TabNavigationLink>)}</TabNavigation>
+        <div className="min-w-0 max-w-full self-start"><TabRow className="self-start">{TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => { setTab(k as any); setPage(1); }}>{l}</button></TabNavigationLink>)}</TabRow></div>
         <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
             <div className="w-44"><DateInput placeholder="Updated after" value={F.updated || ""} onChange={v => { setF(f => { const n = { ...f }; if (v) n.updated = v; else delete n.updated; return n; }); setPage(1); }} /></div>
             <Button variant={nF ? "secondary" : "outline"} className="h-[30px] py-1" onClick={() => setFOpen(true)}><FilterIcon className="size-4" />Filters{nF ? <Badge variant="solid" color="primary" className="ms-1">{nF}</Badge> : null}</Button>
@@ -186,8 +189,8 @@ function CustImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
   const n = plan?.rows.length || 0;
   return (
     <Dialog open onOpenChange={o => !o && !busy && onClose()}>
-      <DialogContent className="w-full p-6 sm:max-w-xl sm:p-8">
-        <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">Import customers</DialogTitle></DialogHeader>
+      <DialogContent className="w-full sm:max-w-xl">
+        <DialogHeader><DialogTitle>Import customers</DialogTitle></DialogHeader>
         <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">A CSV file with these columns: {CUST_HEAD.join(", ")}. Only Phone is required. A phone that's already a customer updates that customer (only the columns in the file); new phones are added. Tags are separated by ";".</p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-50 dark:hover:bg-gray-900">
@@ -196,8 +199,8 @@ function CustImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
         </div>
         {plan && <div className="mt-5 space-y-3 text-sm">
           <p className="text-gray-900 dark:text-gray-50"><b>{plan.nNew}</b> to add · <b>{n - plan.nNew}</b> to change{plan.errs.length ? <> · <b className="text-red-500">{plan.errs.length}</b> with problems (skipped)</> : null}</p>
-          {plan.errs.length > 0 && <ul className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
-            {plan.errs.slice(0, 100).map((e, i) => <li key={i}>{e}</li>)}{plan.errs.length > 100 && <li>…and {plan.errs.length - 100} more</li>}</ul>}
+          {plan.errs.length > 0 && <Callout variant="error" title={`${plan.errs.length} row${plan.errs.length > 1 ? "s" : ""} with problems`}><ul className="max-h-48 space-y-1">
+            {plan.errs.slice(0, 100).map((e, i) => <li key={i}>{e}</li>)}{plan.errs.length > 100 && <li>…and {plan.errs.length - 100} more</li>}</ul></Callout>}
         </div>}
         <div className="flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
@@ -207,7 +210,8 @@ function CustImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
     </Dialog>);
 }
 
-export function CustomerDialog({ c, onClose, onSaved }: { c: any; onClose: () => void; onSaved: () => void }) {
+// inline: the form laid out on the customer's page (head draws the page title with the Save button)
+export function CustomerDialog({ c, onClose, onSaved, inline }: { c: any; onClose: () => void; onSaved: () => void; inline?: (btns: React.ReactNode) => React.ReactNode }) {
   const sp = (() => { const p = String(c?.phone || ""); const cc = CCS.find(x => p.startsWith(x)) || "+961"; return { cc, num: p.startsWith(cc) ? p.slice(cc.length) : p }; })();
   const [name, setName] = useState(c?.name || ""), [cc, setCc] = useState(sp.cc), [num, setNum] = useState(sp.num), [email, setEmail] = useState(c?.email || "");
   const [bday, setBday] = useState(c?.birthday || ""), [gender, setGender] = useState(c?.gender || ""), [notes, setNotes] = useState(c?.notes || ""), [black, setBlack] = useState(!!c?.blacklisted);
@@ -221,26 +225,29 @@ export function CustomerDialog({ c, onClose, onSaved }: { c: any; onClose: () =>
     const res = c?.id ? await sb.from("customers").update(row).eq("id", c.id) : await sb.from("customers").insert(row);
     setBusy(false);
     if (res.error) return setErr(/duplicate|unique/i.test(res.error.message) ? "A customer with this phone already exists (check the Deleted tab)." : res.error.message);
-    toast(c?.id ? "Customer saved" : "Customer added"); onSaved(); onClose();
+    toast(c?.id ? "Customer saved" : "Customer added"); onSaved(); if (!inline) onClose();
   }
-  const sel = "h-9 w-full py-1.5";
-  return (
-    <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="h-[min(88dvh,820px)] content-start w-full overflow-y-auto p-6 sm:max-w-2xl sm:p-8">
-        <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">{c?.id ? "Edit Customer" : "Add Customer"}</DialogTitle></DialogHeader>
-        <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }}>
-          <Field className="col-span-full"><FieldLabel className="mb-1.5 block">Name <span className="text-red-500">*</span></FieldLabel><Input className="h-9" value={name} onChange={e => setName(e.target.value)} /></Field>
+  const sel = "w-full", grid = "grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2", submit = (e: React.FormEvent) => { e.preventDefault(); save(); };
+  const fields = <>
+          <Field className="col-span-full"><FieldLabel className="mb-1.5 block">Name <span className="text-red-500">*</span></FieldLabel><Input value={name} onChange={e => setName(e.target.value)} /></Field>
           {/* the country code and the number, each in its own box */}
           <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3">
             <Field><FieldLabel className="mb-1.5 block">Code</FieldLabel><FlagPick iso={isoOfDial(cc)}><SelectNative aria-label="Country code" className={sel} value={cc} onChange={e => setCc(e.target.value)}>{CCS.map(x => <option key={x}>{x}</option>)}</SelectNative></FlagPick></Field>
-            <Field><FieldLabel className="mb-1.5 block">Phone Number <span className="text-red-500">*</span></FieldLabel><Input className="h-9" type="tel" inputMode="tel" value={num} onChange={e => setNum(e.target.value)} /></Field></div>
-          <Field><FieldLabel className="mb-1.5 block">Email</FieldLabel><Input className="h-9" type="email" value={email} onChange={e => setEmail(e.target.value)} /></Field>
+            <Field><FieldLabel className="mb-1.5 block">Phone Number <span className="text-red-500">*</span></FieldLabel><Input type="tel" inputMode="tel" value={num} onChange={e => setNum(e.target.value)} /></Field></div>
+          <Field><FieldLabel className="mb-1.5 block">Email</FieldLabel><Input type="email" value={email} onChange={e => setEmail(e.target.value)} /></Field>
           <Field><FieldLabel className="mb-1.5 block">Birth Date</FieldLabel><DateInput value={bday || ""} onChange={setBday} /></Field>
           <Field><FieldLabel className="mb-1.5 block">Gender</FieldLabel><SelectNative className={sel} value={gender} onChange={e => setGender(e.target.value)}><option value="">None</option><option value="male">Male</option><option value="female">Female</option></SelectNative></Field>
           <Field className="col-span-full"><FieldLabel className="mb-1.5 block">Customer Notes</FieldLabel><Textarea rows={3} placeholder="Allergies, preferences, gate code…" value={notes} onChange={e => setNotes(e.target.value)} />
             <p className="mt-1.5 text-xs text-gray-500">Shown to the cashier and call center when this customer orders.</p></Field>
           <Field orientation="horizontal" className="col-span-full items-center gap-3"><Switch checked={black} onCheckedChange={v => setBlack(!!v)} /><FieldLabel className="text-sm font-normal text-gray-700 dark:text-gray-400">Blacklist</FieldLabel></Field>
-          {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
+          {err && <p className="col-span-full text-sm text-red-500">{err}</p>}</>;
+  if (inline) return <>{inline(<Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button>)}<Card asChild><form noValidate className={grid} onSubmit={submit}>{fields}</form></Card></>;
+  return (
+    <Dialog open onOpenChange={o => !o && onClose()}>
+      <DialogContent className="w-full overflow-y-auto sm:max-w-2xl">
+        <DialogHeader><DialogTitle>{c?.id ? "Edit Customer" : "Add Customer"}</DialogTitle></DialogHeader>
+        <form className={"mt-6 " + grid} onSubmit={submit}>
+          {fields}
           <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
         </form>

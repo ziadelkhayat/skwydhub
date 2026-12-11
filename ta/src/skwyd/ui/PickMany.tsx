@@ -23,11 +23,11 @@ export function PickMany({ label, opts, onAdd, className }: { label: string; opt
       <PopoverContent align="end" className="w-80 p-0">
         <div className="border-b border-gray-200 p-2 dark:border-gray-800">
           <TInput type="search" autoFocus value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && list.length === 1 && !on.length) { onAdd([list[0].id]); set(false); } }}
-            placeholder="Search…" aria-label="Search" inputClassName="h-8 py-1" />
+            placeholder="Search…" aria-label="Search" />
         </div>
         <div className="custom-scrollbar max-h-72 overflow-y-auto p-1">
           {list.length ? list.map(o => { const sel = on.includes(o.id); return (
-            <Label key={o.id} className={cn("flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-white/5", sel && "bg-blue-50 dark:bg-blue-500/10")}>
+            <Label key={o.id} className={cn("flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-900", sel && "bg-blue-50 dark:bg-blue-500/10")}>
               <Checkbox checked={sel} onCheckedChange={() => tick(o.id)} />
               <span className="flex-1 text-gray-900 dark:text-gray-50">{o.name}{o.sub ? <span className="text-gray-500"> ({o.sub})</span> : null}</span>
             </Label>); }) : <p className="px-3 py-6 text-center text-sm text-gray-500">{opts.length ? "Nothing matches." : "Nothing left to add."}</p>}

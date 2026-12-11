@@ -19,7 +19,7 @@ import { live, useS, type S } from "../crud/CrudPage";
 import { askYes } from "../ui/confirm";
 import { DateInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
-import { F, SEL, TD, TH, TR } from "../ui/kit";
+import { F, TD, TH, TR } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast";
 import { d10s, dmy, today, who } from "./em";
@@ -51,8 +51,8 @@ export default function TasksPage() {
         </div>
         <div className="relative overflow-x-auto">
           {!rows.length ? <EmptyState text={all.length ? "Nothing here." : "No tasks yet. Employees see their tasks in the Employee App and tick them when done."} />
-            : <Table className="min-w-full"><TableHead><TableRow className="border-y border-gray-200 dark:border-gray-800">{["Task", "Given To", "Due", "Status"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH} /></TableRow></TableHead>
-              <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{rows.map(t => <TableRow key={t.id} className={TR} onClick={() => setForm(t)}>
+            : <Table className="min-w-full"><TableHead><TableRow>{["Task", "Given To", "Due", "Status"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH} /></TableRow></TableHead>
+              <TableBody>{rows.map(t => <TableRow key={t.id} className={TR} onClick={() => setForm(t)}>
                 <TableCell className={TD + " whitespace-normal"}><span className="block font-medium text-gray-900 dark:text-gray-50">{t.title}</span>{t.notes && <span className="text-xs text-gray-500">{String(t.notes).slice(0, 90)}</span>}</TableCell>
                 <TableCell className={TD + " whitespace-normal"}>{whoOf(t)}</TableCell><TableCell className={TD}>{t.dueDay ? <span className={late(t) ? "font-semibold text-red-500" : ""}>{dmy(t.dueDay)}</span> : "—"}</TableCell>
                 <TableCell className={TD}>{t.status === "done" ? <><Badge variant="light" color="success">Done</Badge><span className="block text-xs text-gray-500">{t.doneBy || ""}{t.doneAt ? " · " + dmy(t.doneAt) : ""}</span></> : late(t) ? <Badge variant="light" color="error">Late</Badge> : <Badge variant="light" color="warning">Open</Badge>}</TableCell>
@@ -77,16 +77,16 @@ function TaskForm({ t, s, by, onClose }: { t: Row | null; s: S; by: string; onCl
   }
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="h-[min(88dvh,820px)] content-start w-full overflow-y-auto p-6 sm:max-w-2xl sm:p-8">
-        <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">{t ? "Edit Task" : "New Task"}</DialogTitle></DialogHeader>
+      <DialogContent className="w-full overflow-y-auto sm:max-w-2xl">
+        <DialogHeader><DialogTitle>{t ? "Edit Task" : "New Task"}</DialogTitle></DialogHeader>
         <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }}>
-          <F l="Task" req full><Input className="h-9" autoFocus maxLength={200} placeholder="e.g. Clean the fryer" value={v.title} onChange={e => set("title", e.target.value)} /></F>
+          <F l="Task" req full><Input autoFocus maxLength={200} placeholder="e.g. Clean the fryer" value={v.title} onChange={e => set("title", e.target.value)} /></F>
           <F l="Notes" full><Textarea rows={3} value={v.notes} onChange={e => set("notes", e.target.value)} /></F>
-          <F l="Store"><SelectNative className={SEL} value={v.br} onChange={e => set("br", e.target.value)}><option value="">All Stores</option>{s.branches.filter(b => live(b) && b.active !== false).map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>
+          <F l="Store"><SelectNative value={v.br} onChange={e => set("br", e.target.value)}><option value="">All Stores</option>{s.branches.filter(b => live(b) && b.active !== false).map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>
           <F l="Due Date"><DateInput value={v.due} onChange={x => set("due", x)} /></F>
           <F l="Given To" full help="None chosen: everyone at the store.">
-            <div className="rounded-md border border-gray-300 shadow-sm dark:border-gray-800"><div className="border-b border-gray-200 p-1.5 dark:border-gray-800"><TInput type="search" placeholder="Search employees" value={q} onChange={e => setQ(e.target.value)} inputClassName="h-8 py-1" /></div>
-              <div className="max-h-48 overflow-y-auto p-1.5">{emps.filter(u => !q || String(u.name).toLowerCase().includes(q.toLowerCase())).map(u => <Label key={u.id} className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-white/3">
+            <div className="rounded-md border border-gray-300 shadow-sm dark:border-gray-800"><div className="border-b border-gray-200 p-1.5 dark:border-gray-800"><TInput type="search" placeholder="Search employees" value={q} onChange={e => setQ(e.target.value)} /></div>
+              <div className="max-h-48 overflow-y-auto p-1.5">{emps.filter(u => !q || String(u.name).toLowerCase().includes(q.toLowerCase())).map(u => <Label key={u.id} className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-900">
                 <Checkbox checked={on.includes(u.id)} onCheckedChange={c => setOn(c ? [...on, u.id] : on.filter(x => x !== u.id))} />{u.name}{u.jobTitle && <span className="text-gray-400">{u.jobTitle}</span>}</Label>)}</div></div></F>
           {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
           <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">

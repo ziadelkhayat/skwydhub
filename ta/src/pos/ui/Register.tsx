@@ -519,7 +519,7 @@ export function Register() {
                     <Button variant="secondary" className="h-[60px] min-w-0 flex-1 truncate rounded-2xl text-[17px]" onClick={() => setDlg(<DriverPick x={x} o={live_eo} onDone={() => setDlg(null)} />)}>{live_eo.driverName ? "Driver: " + live_eo.driverName : "Assign Driver"}</Button>
                     <Button className="h-[60px] flex-1 rounded-2xl text-[17px]" onClick={() => { const now = new Date().toISOString(); write("orders", live_eo.id, { dispatchedAt: now, updatedAt: now }); }}>Dispatch</Button></> : null)
                   : !noTable ? <Button variant="secondary" className="h-[60px] flex-1 rounded-2xl text-[17px]" disabled={!cart.length} onClick={() => saveOrder()}>Save</Button> : null}
-                {payOk ? <Button className="h-[60px] flex-[2] justify-between rounded-2xl px-6 text-lg shadow-[0_6px_18px_rgb(80_32_222/0.35)]" disabled={!cart.length} onClick={pay}><span>TOTAL</span><span key={t.total} className="pos-pulse tabular-nums">{money(S, t.total)}</span></Button> : null}
+                {payOk ? <Button className="h-[60px] flex-[2] justify-between rounded-2xl px-6 text-lg shadow-[0_6px_18px_rgb(24_95_165/0.35)]" disabled={!cart.length} onClick={pay}><span>TOTAL</span><span key={t.total} className="pos-pulse tabular-nums">{money(S, t.total)}</span></Button> : null}
               </>; })()}
           </>}
         </div>
@@ -529,7 +529,7 @@ export function Register() {
       <main className="flex h-full min-w-0 flex-1 flex-col gap-3 px-4 pt-3">
         {/* the top buttons and, beside them, the category buttons; search opens in their place */}
         <div className="grid grid-cols-9 gap-2.5">{/* the top buttons that can be pressed now; the others are hidden */}
-          {acts.filter(actOn).map(a => <Button key={a} className={cx("relative aspect-square w-full flex-col gap-1.5 rounded-[16px] p-0 text-[15px] portal:shadow-[0_2px_4px_rgb(80_32_222/0.25),0_8px_18px_rgb(80_32_222/0.18)]", pop === a && "ring-[3px] ring-blue-300")} disabled={!actOn(a)} onClick={() => { setDlg(null); setFromFn(false); action(a); }}>{/* the page that was open closes; the pressed one opens */}
+          {acts.filter(actOn).map(a => <Button key={a} className={cx("relative aspect-square w-full flex-col gap-1.5 rounded-[16px] p-0 text-[15px] portal:shadow-[0_2px_4px_rgb(24_95_165/0.25),0_8px_18px_rgb(24_95_165/0.18)]", pop === a && "ring-[3px] ring-blue-300")} disabled={!actOn(a)} onClick={() => { setDlg(null); setFromFn(false); action(a); }}>{/* the page that was open closes; the pressed one opens */}
             <Icon name={BTN[a]} className="size-7" />{a}
             {a === "Retrieve" && heldN ? <span className="absolute -right-1.5 -top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-xs font-bold dark:border-gray-900">{heldN}</span> : null}</Button>)}
         </div>
@@ -585,7 +585,7 @@ const Sum = ({ l, r }: { l: string; r: string }) => <div className="flex justify
 // a button of the bottom bar: the icon over its label, 68px high
 const NavB = ({ icon, label, onClick, n, pre, glow }: { icon: string; label: string; onClick: () => void; n?: number; pre?: () => void; glow?: boolean }) => (
   <button type="button" data-glow={glow || undefined} onClick={() => { pre?.(); onClick(); }} className="relative flex h-full flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-xl px-2 text-[14px] font-medium uppercase tracking-wide text-gray-700 active:bg-blue-50 dark:text-gray-300 dark:active:bg-blue-500/10">
-    {icon === "mascot" ? <span className="shrink-0 [--sk-ink:var(--color-blue-600)] dark:[--sk-ink:var(--color-blue-500)]"><SkwydMark markClass="h-7 w-[22px]" sw={7.2} /></span> : <Icon name={icon} className="size-6 shrink-0 text-blue-600 dark:text-blue-500" />}{label}
+    {icon === "mascot" ? <span className="shrink-0 [--sk-mark:#D23C24] dark:[--sk-mark:#FF7F66]"><SkwydMark markClass="h-7 w-[22px]" sw={7.2} /></span> : <Icon name={icon} className="size-6 shrink-0 text-blue-600 dark:text-blue-500" />}{label}
     {n ? <span className="absolute right-3 top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-xs font-bold text-white dark:border-gray-950">{n}</span> : null}</button>);
 
 // a menu tile: a Tremor card with the photo across its top (cropped to fit), the name on up to 3 lines and the price in blue

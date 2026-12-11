@@ -20,11 +20,26 @@ export function Section({ title, desc, act, children, card = true, className }: 
   );
 }
 
+/** a tab row that scrolls sideways on small screens: the grey line is drawn inside the row (not as a border) and the tabs sit on it,
+ *  so the active tab's underline covers it as in Tremor and the row has nothing to scroll up and down */
+export const TAB_SCROLL = "no-scrollbar max-w-full overflow-x-auto overflow-y-hidden border-b-0 shadow-[inset_0_-1px_0_0] shadow-gray-200 dark:shadow-gray-800 [&_span]:mb-0";
+/** Tremor's TabNavigation in a row that scrolls sideways: the chosen tab is kept in view when it changes or the row is drawn again
+ *  (picking "Deleted" at the end of the row no longer jumps the row back to its start) */
+export function TabRow({ className, children, ...p }: React.ComponentProps<typeof TabNavigation>) {
+  const nav = React.useRef<HTMLElement>(null), last = React.useRef<Element | null>(null);
+  React.useLayoutEffect(() => {
+    const ul = nav.current?.querySelector("ul"), a = ul?.querySelector("[data-active]");
+    if (!ul || !a || a === last.current) return; last.current = a;
+    const u = ul.getBoundingClientRect(), r = a.getBoundingClientRect();
+    if (r.left < u.left) ul.scrollLeft += r.left - u.left - 16; else if (r.right > u.right) ul.scrollLeft += r.right - u.right + 16;
+  });
+  return <TabNavigation ref={nav} className={cx(TAB_SCROLL, className)} {...p}>{children}</TabNavigation>;
+}
 /** tabs in the same look as the Dashboard tabs (Tremor Tab Navigation), like every filter tab in the portal */
 export function LineTabs({ value, onChange, items, className }: { value: string; onChange: (v: string) => void; items: [string, React.ReactNode][]; className?: string }) {
   return (
-    <TabNavigation className={cx("no-scrollbar max-w-full overflow-x-auto", className)}>
+    <div className="min-w-0 max-w-full"><TabRow className={className}>
       {items.map(([k, l]) => <TabNavigationLink key={k} asChild active={value === k}><button type="button" className="shrink-0" onClick={() => onChange(k)}>{l}</button></TabNavigationLink>)}
-    </TabNavigation>
+    </TabRow></div>
   );
 }

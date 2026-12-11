@@ -1,15 +1,15 @@
+import { TabRow } from "../ui/Section";
 import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
 // Summary: the same live numbers as the current portal (rpc skwyd_dashboard), laid out like the Tremor dashboard template Overview.
-// Filters: brand, store, a business day / a week (Mon–Sun) / a month / custom dates, and comparing with another period of the same kind
-// (the one before by default, or one picked by its date).
+// Filters: brand, store, business dates (from – to, with quick picks), and comparing with other dates
+// (the same number of days just before by default, or dates picked on the second calendar).
 import { useCol, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { useEffect, useState } from "react";
-import { PeriodPicker } from "../ui/PeriodPicker";
+import { RangeInput, bizToday, cutOf } from "../ui/DateInput";
 import { Label } from "@/components/tremor/Label";
 import { Switch } from "@/components/tremor/Switch";
-import { TabNavigation, TabNavigationLink } from "@/components/tremor/TabNavigation";
-import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
+import { TabNavigationLink } from "@/components/tremor/TabNavigation";
 import { SummaryGeneral } from "./SummaryGeneral";
 import { BrandsTab, CallCenterTab, InventoryTab, StoresTab, useStoreLive } from "./SummaryTabs";
 import { useSearchParams } from "react-router";
@@ -18,19 +18,51 @@ import { useAuth } from "@/lib/auth";
 const iso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
 // the business day ends at the store's day start (or the company's day end), e.g. 04:00: sales before it count on the day before
-const cutOf = (v?: string) => { const m = /^(\d{1,2}):(\d{2})/.exec(v || ""); return m ? Math.min(719, (+m[1]) * 60 + (+m[2])) : 0; };
-const today = (cut = 0, tz?: string) => { const now = new Date(Date.now() - cut * 60000);
-  const p = tz ? new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(now) : iso(now);
-  return new Date(p + "T12:00:00"); };
+const today = bizToday;
+
+/** charges and voided amounts of a period, from its orders (the dashboard rpc has no charges, and voids only as a total):
+ *  same rules as skwyd_dashboard: closed orders count at their close, voided orders at their creation, the business day starts at the cut */
+type OrdCV = { status: string; total: number | null; charges_total: number | null; voided_items: { qty?: number; price?: number; disc?: number }[] | null; closed_at: string | null; created_at: string };
+type Pt = { h?: number; d?: string; [k: string]: unknown };
+async function chargesVoids(start: Date, n: number, br: string[] | null, brand: string, tz: string, cut: number) {
+  const first = iso(start), last = iso(new Date(+start + (n - 1) * 86400000));
+  const a = new Date(+new Date(first + "T00:00:00Z") - 2 * 86400000).toISOString(), b = new Date(+new Date(last + "T00:00:00Z") + 3 * 86400000).toISOString();
+  const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const rows: OrdCV[] = [];
+  for (let from = 0; ; from += 1000) {
+    let q = sb.from("orders").select("status,total,charges_total,voided_items,closed_at,created_at").or(`and(created_at.gte.${a},created_at.lt.${b}),and(closed_at.gte.${a},closed_at.lt.${b})`).in("status", ["closed", "void", "refund", "pending", "active", "declined"]);
+    if (br && br.length) q = q.in("branch_id", br); if (brand && !brand.includes(",")) q = q.eq("brand_id", brand);
+    const { data, error } = await q.range(from, from + 999); if (error) throw error; rows.push(...((data || []) as OrdCV[])); if (!data || data.length < 1000) break;
+  }
+  const hours = new Map<number, { chg: number; void: number }>(), days = new Map<string, { chg: number; void: number }>(); let charges = 0;
+  const add = (t: string, k: "chg" | "void", v: number) => { if (!v) return;
+    const p = Object.fromEntries(fmt.formatToParts(new Date(t)).map(x => [x.type, x.value])), h = +p.hour % 24;
+    const bd = iso(new Date(+new Date(`${p.year}-${p.month}-${p.day}T12:00:00`) - (h * 60 + +p.minute < cut ? 86400000 : 0)));
+    if (bd < first || bd > last) return;
+    const H = hours.get(h) || { chg: 0, void: 0 }; H[k] += v; hours.set(h, H); const Dd = days.get(bd) || { chg: 0, void: 0 }; Dd[k] += v; days.set(bd, Dd);
+    if (k === "chg") charges += v; };
+  for (const o of rows) {
+    if (o.status === "closed") add(o.closed_at || o.created_at, "chg", Number(o.charges_total) || 0);
+    if (o.status === "void") add(o.created_at, "void", Number(o.total) || 0);
+    else if (Array.isArray(o.voided_items)) add(o.status === "closed" ? o.closed_at || o.created_at : o.created_at, "void", o.voided_items.reduce((s: number, v) => s + (Number(v.qty) || 1) * (Number(v.price) || 0) - (Number(v.disc) || 0), 0));
+  }
+  return { charges, hours, days };
+}
+/** put the charges and voids into the rpc's numbers and its hour / day series */
+const withCV = (X: Record<string, unknown>, cv: Awaited<ReturnType<typeof chargesVoids>>) => {
+  const hours: Pt[] = [...((X.hours as Pt[]) || [])], days: Pt[] = [...((X.days as Pt[]) || [])];
+  cv.hours.forEach((v, h) => { const i = hours.findIndex(x => Number(x.h) === h); if (i < 0) hours.push({ h, ...v }); else hours[i] = { ...hours[i], ...v }; });
+  cv.days.forEach((v, d) => { const i = days.findIndex(x => String(x.d).slice(0, 10) === d); if (i < 0) days.push({ d, ...v }); else days[i] = { ...days[i], ...v }; });
+  return { ...X, charges: cv.charges, hours, days }; };
 
 export default function Dashboard() {
   const sets = useCol("settings") || [], co = (sets.find((x: Row) => x.id === "company") || {}) as any;
   const tz = co.timeZone || "Asia/Beirut";
   const brands = (useCol("brands") || []).filter((x: Row) => !x.deleted), stores = (useCol("branches") || []).filter((x: Row) => x.active !== false && !x.settings?.deletedAt);
 
-  // Day / Week (Mon–Sun) / Month of one business date, "compared to" the period before, last year, or nothing
-  const [kind, setKind] = useState<"1" | "7" | "30">("1"), [at, setAt] = useState<Date>(() => today());
-  const [cmp, setCmp] = useState(false), [cmpAt, setCmpAt] = useState<Date | null>(null);
+  // business dates from – to, compared with the same number of days just before, or with dates picked on the second calendar
+  const [at, setAt] = useState<Date>(() => today()), [to, setTo] = useState<Date>(() => today());
+  const [cmp, setCmp] = useState(false), [cmpAt, setCmpAt] = useState<{ from: Date; to: Date } | null>(null);
   const [brand, setBrand] = useState(""), [store, setStore] = useState("");
   const [D, setD] = useState<any>(null), [P, setP] = useState<any>(null), [err, setErr] = useState("");
   const myStores = stores.filter((x: Row) => inSel(brand, x.brandId));
@@ -44,21 +76,21 @@ export default function Dashboard() {
     const top = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return top ? +top[0] : cutOf(co.dayEnd); })();
   // until the user picks a date, "today" is today's business day (before the day end it is still yesterday)
   const [picked, setPicked] = useState(false);
-  useEffect(() => { if (!picked) setAt(today(cut, tz)); }, [cut, tz, picked]);
+  useEffect(() => { if (!picked) { setAt(today(cut, tz)); setTo(today(cut, tz)); } }, [cut, tz, picked]);
   const L = useStoreLive(brIds, brand, tab === "brands" || tab === "stores" || tab === "callcenter");
   const whs = useCol("warehouses") || [];
   const locIds = store ? selList(store) : brand ? [...myStores.map((x: Row) => String(x.id)), ...whs.filter((w: Row) => !w.brandId || inSel(brand, w.brandId)).map((w: Row) => String(w.id))] : null;
-  const span = (k: string, d0: Date) => { const d = new Date(d0); d.setHours(12, 0, 0, 0);
-    if (k === "7") { d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return { start: d, n: 7 }; }
-    if (k === "30") { const a = new Date(d.getFullYear(), d.getMonth(), 1, 12); return { start: a, n: new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() }; }
-    return { start: d, n: 1 }; };
-  const per = span(kind, at);
-  // compared with: the period picked on the second calendar, or the one just before
-  const cmpPer = span(kind, cmpAt || new Date(+per.start - 86400000));
+  const noonOf = (d0: Date) => { const d = new Date(d0); d.setHours(12, 0, 0, 0); return d; };
+  const span = (a: Date, b: Date) => { const start = noonOf(+a <= +b ? a : b), end = noonOf(+a <= +b ? b : a); return { start, n: Math.round((+end - +start) / 86400000) + 1 }; };
+  const per = span(at, to);
+  // compared with: the dates picked on the second calendar, or the same number of days just before
+  const cmpPer = cmpAt ? span(cmpAt.from, cmpAt.to) : { start: new Date(+per.start - per.n * 86400000), n: per.n };
+  const toD = (v: string) => new Date(v + "T12:00:00"), endOf = (x: { start: Date; n: number }) => new Date(+x.start + (x.n - 1) * 86400000);
   const key = JSON.stringify([iso(per.start), per.n, brand, store, cmp, iso(cmpPer.start), cmpPer.n, cut, tz]);
   useEffect(() => { let off = false; setD(null); setP(null); setErr("");
     const br = brIds;
-    const call = (start: Date, n: number) => sb.rpc("skwyd_dashboard", { p_day: iso(new Date(+start + (n - 1) * 86400000)), p_days: n, p_branches: br && br.length ? br : null, p_brand: brand && !brand.includes(",") ? brand : null, p_tz: tz, p_cut: cut });
+    const call = async (start: Date, n: number) => { const r = await sb.rpc("skwyd_dashboard", { p_day: iso(new Date(+start + (n - 1) * 86400000)), p_days: n, p_branches: br && br.length ? br : null, p_brand: brand && !brand.includes(",") ? brand : null, p_tz: tz, p_cut: cut });
+      if (r.error) return r; try { return { data: withCV(r.data || {}, await chargesVoids(start, n, br, brand, tz, cut)) }; } catch { return { data: r.data || {} }; } };   // charges / void charts stay empty if the orders can't be read
     Promise.all([call(per.start, per.n), cmp ? call(cmpPer.start, cmpPer.n) : Promise.resolve(null)]).then(([a, b]: any[]) => { if (off) return; const e = a.error || b?.error; if (e) setErr(e.message); else { setD(a.data || {}); setP(b ? b.data || {} : null); } });
     return () => { off = true; }; }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -67,7 +99,7 @@ export default function Dashboard() {
   const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
   // the numbers of one period, as values (for the comparison) and as text
   const nums = (X: any) => { const k = +X.orders || sum(hrsOf(X, "n")), ns = +X.net || sum(hrsOf(X, "net")), ps = +X.payments || sum(hrsOf(X, "pay"));
-    return [k, ns, ps, k ? ns / k : 0, +(X.active?.n ?? X.open ?? 0), +(X.declined?.n ?? 0), +X.discount || 0, +X.tax || 0, +(X.returns?.v || X.refunds?.v || 0), (+X.voids?.v || 0) + (+X.voidItems || 0)]; };
+    return [k, ns, ps, k ? ns / k : 0, +(X.active?.n ?? X.open ?? 0), +(X.declined?.n ?? 0), +X.discount || 0, +X.tax || 0, +(X.returns?.v || X.refunds?.v || 0), (+X.voids?.v || 0) + (+X.voidItems || 0), +X.charges || 0]; };
   const cur = D ? nums(D) : [], old = P ? nums(P) : null;
   const fmtD = (d: Date) => iso(d).split("-").reverse().join("-");
 
@@ -90,17 +122,15 @@ export default function Dashboard() {
   return (
     <>
       <h1 className="mb-6 text-lg font-semibold break-words text-gray-900 sm:text-xl dark:text-gray-50">Welcome {staff?.name || "User"}</h1>
-      <TabNavigation className="mb-4">
+      <TabRow className="mb-4">
         {TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => setSp(k === "general" ? {} : { tab: k })}>{l}</button></TabNavigationLink>)}
-      </TabNavigation>
+      </TabRow>
       <div className="sticky top-16 z-20 -mx-4 flex flex-wrap items-center gap-2 border-b border-gray-200 bg-white px-4 pb-4 pt-2 sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-10 lg:px-10 lg:pt-4 dark:border-gray-800 dark:bg-gray-950">
         {<FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setStore(st => selList(st).filter(id => inSel(v, stores.find((x: Row) => x.id === id)?.brandId)).join(",")); }} all="All brands" options={brands.map(b => ({ value: String(b.id), label: String(b.name) }))} />}
         <FilterSelect multiple title="Store" value={store} onChange={v => setStore(v)} all="All stores" options={myStores.map(b => ({ value: String(b.id), label: String(b.name) }))} />
-        {tab !== "stores" && <><Tabs value={kind} onValueChange={v => { setKind(v as any); setCmpAt(null); }}>
-          <TabsList variant="solid">{([["1", "Day"], ["7", "Week"], ["30", "Month"]] as const).map(([v, l]) => <TabsTrigger key={v} value={v}>{l}</TabsTrigger>)}</TabsList></Tabs>
-        <PeriodPicker kind={kind} value={at} onChange={d => { setPicked(true); setAt(d); setCmpAt(null); }} max={today(cut, tz)} />
+        {tab !== "stores" && <><div className="w-full sm:w-60"><RangeInput clearable={false} today={today(cut, tz)} noFuture from={iso(per.start)} to={iso(endOf(per))} onChange={(a, b) => { if (a) { setPicked(true); setAt(toD(a)); setTo(toD(b || a)); setCmpAt(null); } }} /></div>
         {tab === "general" && <div className="flex items-center gap-2"><Switch id="cmp" checked={cmp} onCheckedChange={setCmp} /><Label htmlFor="cmp">Compare</Label></div>}
-        {cmp && tab === "general" && <PeriodPicker kind={kind} value={cmpPer.start} onChange={d => setCmpAt(d)} max={today(cut, tz)} />}</>}
+        {cmp && tab === "general" && <div className="w-full sm:w-60"><RangeInput clearable={false} today={today(cut, tz)} noFuture from={iso(cmpPer.start)} to={iso(endOf(cmpPer))} onChange={(a, b) => { if (a) setCmpAt({ from: toD(a), to: toD(b || a) }); }} /></div>}</>}
       </div>
       {tab === "stores" ? <div className="mt-8"><StoresTab L={L} stores={myStores.filter((x: Row) => !store || inSel(store, x.id))} /></div>
         : tab === "inventory" ? <div className="mt-8"><InventoryTab locIds={locIds} from={iso(per.start)} to={iso(new Date(+per.start + (per.n - 1) * 86400000))} /></div>

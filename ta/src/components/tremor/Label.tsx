@@ -1,18 +1,18 @@
-// Tremor Raw Label [v0.0.0]
+// Tremor Label [v0.0.2]
 
+import React from "react"
 import * as LabelPrimitives from "@radix-ui/react-label"
-import * as React from "react"
 
 import { cx } from "./utils"
 
-interface CheckboxProps
+interface LabelProps
   extends React.ComponentPropsWithoutRef<typeof LabelPrimitives.Root> {
   disabled?: boolean
 }
 
 const Label = React.forwardRef<
   React.ElementRef<typeof LabelPrimitives.Root>,
-  CheckboxProps
+  LabelProps
 >(({ className, disabled, ...props }, forwardedRef) => (
   <LabelPrimitives.Root
     ref={forwardedRef}
@@ -28,9 +28,11 @@ const Label = React.forwardRef<
       className,
     )}
     aria-disabled={disabled}
+    tremor-id="tremor-raw"
     {...props}
   />
 ))
+
 Label.displayName = "Label"
 
 export { Label }

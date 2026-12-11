@@ -17,7 +17,7 @@ import { live, useS, type S } from "../crud/CrudPage";
 import { askYes } from "../ui/confirm";
 import { RangeInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
-import { BOX, F, SEL, TD, TH } from "../ui/kit";
+import { BOX, F, TD, TH } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast";
 import { addDays, csv, d10s, dayOf, dmy, empStores, hm, inBrand, inStore, LEAVE_T, monOf, overlaps, rqDays, rqUsed, t5, tcHrs, today, who } from "./em";
@@ -83,16 +83,16 @@ export function TimeClockPage() {
         </div>
         <div className="relative overflow-x-auto">
           {tab === "now" ? (!open.length ? <EmptyState text={`Nobody is clocked in${branch ? " at this store" : ""}. Employees clock in on the cashier app: they type their PIN, then Clock In.`} />
-            : <Table className="min-w-full"><TableHead><TableRow className="border-y border-gray-200 dark:border-gray-800">{["Employee", "Job Title", "Store", "Clocked In"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH + " text-end"}>Hours So Far</TableHeaderCell><TableHeaderCell className={TH} /></TableRow></TableHead>
-              <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{open.map(o => { const u = byId[o.userId]; return (
+            : <Table className="min-w-full"><TableHead><TableRow>{["Employee", "Job Title", "Store", "Clocked In"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH + " text-end"}>Hours So Far</TableHeaderCell><TableHeaderCell className={TH} /></TableRow></TableHead>
+              <TableBody>{open.map(o => { const u = byId[o.userId]; return (
                 <TableRow key={o.userId}><TableCell className={TD}><span className="font-medium text-gray-900 dark:text-gray-50">{u?.name || o.name || "—"}</span><Flags x={o} /></TableCell><TableCell className={TD}>{u?.jobTitle || "—"}</TableCell><TableCell className={TD}>{bName(o.branchId)}</TableCell>
                   <TableCell className={TD}>{dmy(dayOf(o.at))} {hm(o.at)}</TableCell><TableCell className={TD + " text-end"}>{tcHrs({ in: o.at }).toFixed(2)}</TableCell>
                   <TableCell className={TD + " text-end"}><Button size="sm" variant="outline" onClick={() => clockOut(o)}>Clock Out</Button></TableCell></TableRow>); })}</TableBody></Table>)
           : !sum.length ? <EmptyState text="No clock-ins in this period." />
-          : <Table className="min-w-full"><TableHead><TableRow className="border-y border-gray-200 dark:border-gray-800"><TableHeaderCell className={TH}>Employee</TableHeaderCell><TableHeaderCell className={TH}>Job Title</TableHeaderCell>{["Days", "Hours", "Overtime", "Late", "Estimated Pay"].map(h => <TableHeaderCell key={h} className={TH + " text-end"}>{h}</TableHeaderCell>)}</TableRow></TableHead>
-            <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{sum.map(r => <TableRow key={r.name}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{r.name}</TableCell><TableCell className={TD}>{r.job}</TableCell>
+          : <Table className="min-w-full"><TableHead><TableRow><TableHeaderCell className={TH}>Employee</TableHeaderCell><TableHeaderCell className={TH}>Job Title</TableHeaderCell>{["Days", "Hours", "Overtime", "Late", "Estimated Pay"].map(h => <TableHeaderCell key={h} className={TH + " text-end"}>{h}</TableHeaderCell>)}</TableRow></TableHead>
+            <TableBody>{sum.map(r => <TableRow key={r.name}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{r.name}</TableCell><TableCell className={TD}>{r.job}</TableCell>
               <TableCell className={TD + " text-end"}>{r.days}</TableCell><TableCell className={TD + " text-end"}>{r.hrs.toFixed(2)}</TableCell><TableCell className={TD + " text-end"}>{r.ot ? r.ot.toFixed(2) : "—"}</TableCell><TableCell className={TD + " text-end"}>{r.late || "—"}</TableCell><TableCell className={TD + " text-end"}>{r.p != null ? money(r.p) : "—"}</TableCell></TableRow>)}</TableBody>
-            <TableFoot className="border-t border-gray-200 dark:border-white/10"><TableRow className="font-semibold"><TableCell className={TD + " font-semibold text-gray-900 dark:text-gray-50"}>Total</TableCell><TableCell /><TableCell /><TableCell className={TD + " text-end"}>{sum.reduce((a, r) => a + r.hrs, 0).toFixed(2)}</TableCell><TableCell className={TD + " text-end"}>{sum.reduce((a, r) => a + r.ot, 0).toFixed(2)}</TableCell>
+            <TableFoot><TableRow className="font-semibold"><TableCell className={TD + " font-semibold text-gray-900 dark:text-gray-50"}>Total</TableCell><TableCell /><TableCell /><TableCell className={TD + " text-end"}>{sum.reduce((a, r) => a + r.hrs, 0).toFixed(2)}</TableCell><TableCell className={TD + " text-end"}>{sum.reduce((a, r) => a + r.ot, 0).toFixed(2)}</TableCell>
               <TableCell className={TD + " text-end"}>{sum.reduce((a, r) => a + r.late, 0) || "—"}</TableCell><TableCell className={TD + " text-end"}>{sum.some(r => r.p) ? money(sum.reduce((a, r) => a + (r.p || 0), 0)) : "—"}</TableCell></TableRow></TableFoot></Table>}
         </div>
         {tab === "sheet" && <p className="border-t border-gray-100 px-5 py-3 text-xs text-gray-500 sm:px-6 dark:border-gray-800">Overtime counts hours over 8 in a day. Late means clocking in more than 5 minutes after the published shift starts; Unscheduled means no published shift. Estimated pay uses each employee's hourly or daily rate (Edit Employee → Pay).</p>}
@@ -100,9 +100,9 @@ export function TimeClockPage() {
       {tab === "sheet" && <div className={BOX + " mt-6"}>
         <h3 className="px-5 py-4 text-lg font-semibold text-gray-800 sm:px-6 dark:text-gray-50">Entries</h3>
         <div className="max-w-full overflow-x-auto border-t border-gray-200 dark:border-gray-800">
-          {!items.length ? <EmptyState text="No clock-ins in this period." /> : <Table className="min-w-full"><TableHead className="border-b border-gray-200 dark:border-gray-800"><TableRow>
+          {!items.length ? <EmptyState text="No clock-ins in this period." /> : <Table className="min-w-full"><TableHead><TableRow>
             {["First Name", "Last Name", "Store", "Job", "Clock In", "Clock Out"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}{["Total Hours", "Regular Hours", "Overtime", "Paid Leave"].map(h => <TableHeaderCell key={h} className={TH + " text-end"}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH} /></TableRow></TableHead>
-            <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{items.map((it: any, k) => {
+            <TableBody>{items.map((it: any, k) => {
               if (it.r) { const u = byId[it.r.employeeId], [f, l] = nm(u?.name);
                 return <TableRow key={"l" + k}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{f}</TableCell><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{l}</TableCell><TableCell className={TD}>{(u?.branchIds || []).filter((b: string) => b && b !== "-").map(bName).join(", ") || "All Stores"}</TableCell><TableCell className={TD}>{u?.jobTitle || "—"}</TableCell>
                   <TableCell className={TD} colSpan={2}><Badge variant="light" color="success">{LEAVE_T[it.r.leaveType]}</Badge> <span className="text-gray-500">{dmy(it.day)}</span></TableCell><TableCell className={TD + " text-end"}>—</TableCell><TableCell className={TD + " text-end"}>—</TableCell><TableCell className={TD + " text-end"}>—</TableCell><TableCell className={TD + " text-end"}>8.00</TableCell><TableCell /></TableRow>; }
@@ -127,11 +127,11 @@ function EditClock({ x, who: name, store, onClose, onSave, onDelete }: { x: any;
   }
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full p-6 sm:max-w-md sm:p-8">
-        <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-900 dark:text-gray-50">Edit Clock-In</DialogTitle></DialogHeader>
+      <DialogContent className="w-full sm:max-w-md">
+        <DialogHeader><DialogTitle>Edit Clock-In</DialogTitle></DialogHeader>
         <p className="mt-2 text-sm text-gray-500">{name} · {store}</p>
-        <div className="mt-5 space-y-5"><F l="Clock In" req><Input className="h-9" type="datetime-local" value={a} onChange={e => setA(e.target.value)} /></F>
-          <F l="Clock Out" req><Input className="h-9" type="datetime-local" value={b} onChange={e => setB(e.target.value)} /></F>{err && <p className="text-sm text-red-500">{err}</p>}</div>
+        <div className="mt-5 space-y-5"><F l="Clock In" req><Input type="datetime-local" value={a} onChange={e => setA(e.target.value)} /></F>
+          <F l="Clock Out" req><Input type="datetime-local" value={b} onChange={e => setB(e.target.value)} /></F>{err && <p className="text-sm text-red-500">{err}</p>}</div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Button variant="destructive" className="sm:me-auto" onClick={async () => { if (!(await askYes("Delete this clock-in? Its hours are removed from the timesheet.", "Delete", true))) return; try { await onDelete(); toast("Clock-in deleted"); onClose(); } catch { toast("Couldn't delete.", "error"); } }}>Delete</Button>
           <Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={busy} onClick={go}>{busy ? "Saving…" : "Save"}</Button></div>
@@ -174,17 +174,17 @@ export function RequestsPage() {
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
           <SegTabs value={tab} onChange={setTab} items={[["all", "All Requests"], ["pending", "Pending" + (n("pending") ? ` (${n("pending")})` : "")], ["declined", "Declined"], ["approved", "Approved"], ["balances", "Leave Balances"]]} />
           <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center"><StoreFilter s={s} brand={brand} setBrand={setBrand} branch={branch} setBranch={setBranch} />
-            {tab === "balances" && <SelectNative aria-label="Year" className={SEL + " sm:w-28"} value={year} onChange={e => setYear(+e.target.value)}>{[0, 1, 2].map(i => new Date().getFullYear() - i).map(y => <option key={y}>{y}</option>)}</SelectNative>}</div>
+            {tab === "balances" && <SelectNative aria-label="Year" className="sm:w-28" value={year} onChange={e => setYear(+e.target.value)}>{[0, 1, 2].map(i => new Date().getFullYear() - i).map(y => <option key={y}>{y}</option>)}</SelectNative>}</div>
         </div>
         <div className="relative overflow-x-auto">
-          {tab === "balances" ? (!emps.length ? <EmptyState text="No employees yet." /> : <Table className="min-w-full"><TableHead><TableRow className="border-y border-gray-200 dark:border-gray-800"><TableHeaderCell className={TH}>Employee</TableHeaderCell><TableHeaderCell className={TH}>Job Title</TableHeaderCell>
+          {tab === "balances" ? (!emps.length ? <EmptyState text="No employees yet." /> : <Table className="min-w-full"><TableHead><TableRow><TableHeaderCell className={TH}>Employee</TableHeaderCell><TableHeaderCell className={TH}>Job Title</TableHeaderCell>
             {["Annual Leave Days", "Annual Used", "Annual Left", "Sick Days", "Unpaid Days"].map(h => <TableHeaderCell key={h} className={TH + " text-end"}>{h}</TableHeaderCell>)}</TableRow></TableHead>
-            <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{emps.map(u => { const al = u.leaveDays == null || u.leaveDays === "" ? null : +u.leaveDays, used = rqUsed(reqs, u.id, "annual", year);
+            <TableBody>{emps.map(u => { const al = u.leaveDays == null || u.leaveDays === "" ? null : +u.leaveDays, used = rqUsed(reqs, u.id, "annual", year);
               return <TableRow key={u.id}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{u.name}</TableCell><TableCell className={TD}>{u.jobTitle || "—"}</TableCell><TableCell className={TD + " text-end"}>{al ?? "—"}</TableCell><TableCell className={TD + " text-end"}>{used || "—"}</TableCell>
                 <TableCell className={TD + " text-end"}>{al == null ? "—" : <b className={al - used < 0 ? "text-red-500" : "text-gray-900 dark:text-gray-50"}>{al - used}</b>}</TableCell><TableCell className={TD + " text-end"}>{rqUsed(reqs, u.id, "sick", year) || "—"}</TableCell><TableCell className={TD + " text-end"}>{rqUsed(reqs, u.id, "unpaid", year) || "—"}</TableCell></TableRow>; })}</TableBody></Table>)
           : !rows.length ? <EmptyState text={tab === "pending" || tab === "all" ? "No requests yet. Staff ask for time off or a shift swap through the app." : "Nothing here yet."} />
-          : <Table className="min-w-full"><TableHead><TableRow className="border-y border-gray-200 dark:border-gray-800">{["Employee", "Request", "Note", "Asked", "Status"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH} /></TableRow></TableHead>
-            <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{rows.map(r => { const u = byId[r.employeeId], al = u && u.leaveDays != null && u.leaveDays !== "" ? +u.leaveDays : null;
+          : <Table className="min-w-full"><TableHead><TableRow>{["Employee", "Request", "Note", "Asked", "Status"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH} /></TableRow></TableHead>
+            <TableBody>{rows.map(r => { const u = byId[r.employeeId], al = u && u.leaveDays != null && u.leaveDays !== "" ? +u.leaveDays : null;
               return <TableRow key={r.id}><TableCell className={TD}><span className="block font-medium text-gray-900 dark:text-gray-50">{u?.name || "—"}</span><span className="text-xs text-gray-500">{u?.jobTitle || ""}</span></TableCell>
                 <TableCell className={TD}>{what(r)}{r.kind === "time_off" && r.leaveType === "annual" && al != null && <span className="block text-xs text-gray-500">Annual left: {al - rqUsed(reqs, r.employeeId, "annual", d10s(r.fromDay).slice(0, 4))}</span>}</TableCell>
                 <TableCell className={TD + " whitespace-normal"}>{r.note || "—"}{r.decisionNote && <span className="block text-xs text-gray-500">Reply: {r.decisionNote}</span>}</TableCell><TableCell className={TD}>{dmy(r.createdAt)}</TableCell>
@@ -203,10 +203,10 @@ function DeclineDialog({ name, onClose, onGo }: { r: Row; name: string; onClose:
   const [why, setWhy] = useState("");
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full p-6 sm:max-w-md sm:p-8">
-        <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-900 dark:text-gray-50">Decline Request</DialogTitle></DialogHeader>
+      <DialogContent className="w-full sm:max-w-md">
+        <DialogHeader><DialogTitle>Decline Request</DialogTitle></DialogHeader>
         <p className="mt-2 text-sm text-gray-500">{name}</p>
-        <div className="mt-5"><F l="Reason"><Input className="h-9" autoFocus placeholder="Shown to the employee (optional)" value={why} onChange={e => setWhy(e.target.value)} /></F></div>
+        <div className="mt-5"><F l="Reason"><Input autoFocus placeholder="Shown to the employee (optional)" value={why} onChange={e => setWhy(e.target.value)} /></F></div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button variant="destructive" onClick={async () => { try { await onGo(why.trim()); onClose(); } catch { toast("Couldn't save.", "error"); } }}>Decline</Button></div>
       </DialogContent>

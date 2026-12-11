@@ -1,4 +1,4 @@
-/* skwyd hub service worker, registered by the online ordering page (order.html).
+/* skwyd hub service worker, registered by the online ordering page (ta/order-app.html).
    It shows order-status notifications; it keeps no files offline. */
 
 self.addEventListener("install", () => self.skipWaiting());

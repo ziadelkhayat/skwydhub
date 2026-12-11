@@ -1,3 +1,5 @@
+import { Card as TCard } from "@/components/tremor/Card";
+import { Callout } from "@/components/tremor/Callout";
 import { DataTable } from "@/components/tremor/data-table/DataTable";
 import { Label } from "@/components/tremor/Label";
 import { ChoiceButton } from "../ui/Choice";
@@ -20,7 +22,7 @@ import { live, useS, type S } from "../crud/CrudPage";
 import { askYes } from "../ui/confirm";
 import { DateInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
-import { F, SEL } from "../ui/kit";
+import { F } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast";
 
@@ -84,9 +86,9 @@ function CheckList({ opts, value, onChange, empty }: { opts: [string, string][];
   const [q, setQ] = useState(""); const vis = opts.filter(o => !q || o[1].toLowerCase().includes(q.toLowerCase()));
   return (
     <div className="rounded-md border border-gray-300 shadow-sm dark:border-gray-800">
-      {opts.length > 8 && <div className="border-b border-gray-200 p-1.5 dark:border-gray-800"><TInput type="search" placeholder="Search" value={q} onChange={e => setQ(e.target.value)} inputClassName="h-8 py-1" /></div>}
+      {opts.length > 8 && <div className="border-b border-gray-200 p-1.5 dark:border-gray-800"><TInput type="search" placeholder="Search" value={q} onChange={e => setQ(e.target.value)} /></div>}
       <div className="max-h-44 overflow-y-auto p-1.5">{!opts.length ? <p className="p-2 text-sm text-gray-500">{empty}</p> : vis.map(([id, t]) => (
-        <Label key={id} className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-white/3">
+        <Label key={id} className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-900">
           <Checkbox checked={value.includes(id)} onCheckedChange={c => onChange(c ? [...value, id] : value.filter(x => x !== id))} />{t}</Label>))}</div>
       {value.length > 0 && <p className="border-t border-gray-200 px-3 py-1.5 text-xs text-gray-500 dark:border-gray-800">{value.length} selected</p>}
     </div>);
@@ -105,9 +107,9 @@ function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[];
   const prods: [string, string][] = s.products.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(p => [p.id, p.name]);
   const cats: [string, string][] = s.categories.filter(c => live(c) && !c.channel).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0)).map(c => [c.id, c.name]);
   const stores: [string, string][] = s.branches.filter(b => live(b) && b.active !== false).map(b => [b.id, b.name]);
-  const num = (k: string, l: string, req?: boolean) => <F l={l} req={req}><Input className="h-9" type="number" min="0" step="any" value={P[k] ?? ""} onChange={e => set(k, e.target.value === "" ? null : +e.target.value)} /></F>;
+  const num = (k: string, l: string, req?: boolean) => <F l={l} req={req}><Input type="number" min="0" step="any" value={P[k] ?? ""} onChange={e => set(k, e.target.value === "" ? null : +e.target.value)} /></F>;
   const pick = (k: string, l: string, opts: [string, string][], req?: boolean) => <F l={l} req={req} full><CheckList opts={opts} value={P[k] || []} onChange={v => set(k, v)} empty="No items yet" /></F>;
-  const vt = <><F l="Discount Type" req><SelectNative className={SEL} value={P.valueType === "fixed" ? "fixed" : "pct"} onChange={e => set("valueType", e.target.value)}><option value="pct">Percentage</option><option value="fixed">Amount</option></SelectNative></F>
+  const vt = <><F l="Discount Type" req><SelectNative value={P.valueType === "fixed" ? "fixed" : "pct"} onChange={e => set("valueType", e.target.value)}><option value="pct">Percentage</option><option value="fixed">Amount</option></SelectNative></F>
     {num("value", `Discount (${P.valueType === "fixed" ? sym() : "%"})`, true)}</>;
   const minO = num("minOrder", `Minimum Order (${sym()})`);
   const fields = P.type === "freedel" ? minO
@@ -136,24 +138,24 @@ function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[];
   }
   const st = status({ ...P, deleted: false }), dy = (P.days || []).map((k: string) => DAYS.find(x => x[0] === k)?.[1]).filter(Boolean), br = (P.branchIds || []).map((id: string) => s.branches.find(b => b.id === id)?.name).filter(Boolean);
   const stepBtn = (n: number, t: string) => <button type="button" onClick={() => n === 1 ? setStep(1) : next()} className={"flex items-center gap-2 text-sm font-medium " + (step === n ? "text-blue-500" : "text-gray-500 dark:text-gray-400")}>
-    <i className={"flex size-6 items-center justify-center rounded-full text-xs not-italic " + (step === n ? "bg-blue-500 text-white" : "bg-gray-100 dark:bg-white/5")}>{n}</i>{t}</button>;
+    <i className={"flex size-6 items-center justify-center rounded-full text-xs not-italic " + (step === n ? "bg-blue-500 text-white" : "bg-gray-100 dark:bg-gray-900")}>{n}</i>{t}</button>;
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="h-[min(92dvh,860px)] content-start w-full overflow-y-auto p-6 sm:max-w-4xl sm:p-8">
-        <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">{ed ? "Edit" : "Create"} Promotion</DialogTitle></DialogHeader>
+      <DialogContent className="w-full overflow-y-auto sm:max-w-4xl">
+        <DialogHeader><DialogTitle>{ed ? "Edit" : "Create"} Promotion</DialogTitle></DialogHeader>
         <nav className="mt-4 flex items-center gap-3" aria-label="Steps">{stepBtn(1, "Offer")}<span className="text-gray-300">›</span>{stepBtn(2, "Schedule")}</nav>
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_280px]">
           <div className="grid grid-cols-1 content-start gap-x-6 gap-y-5 sm:grid-cols-2">
             {step === 1 ? <>
-              <F l="Name" req><Input className="h-9" autoFocus value={P.name || ""} onChange={e => set("name", e.target.value)} /></F>
-              <F l="Name Localized"><Input className="h-9" dir="auto" value={P.nameAr || ""} onChange={e => set("nameAr", e.target.value)} /></F>
+              <F l="Name" req><Input autoFocus value={P.name || ""} onChange={e => set("name", e.target.value)} /></F>
+              <F l="Name Localized"><Input dir="auto" value={P.nameAr || ""} onChange={e => set("nameAr", e.target.value)} /></F>
               <F l="Type" req full><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{TYPES.map(([k, t, ic]) => (
                 <ChoiceButton on={P.type === k} key={k} onClick={() => set("type", k)} aria-pressed={P.type === k}
                   className="flex flex-col items-center gap-2 p-3">{ic}{t}</ChoiceButton>))}</div></F>
               {fields}
             </> : <>
               <F l="Start Date"><DateInput value={P.start || ""} onChange={v => set("start", v)} /></F><F l="End Date"><DateInput value={P.end || ""} onChange={v => set("end", v)} /></F>
-              <F l="From Time"><Input className="h-9" type="time" value={P.from || ""} onChange={e => set("from", e.target.value)} /></F><F l="To Time"><Input className="h-9" type="time" value={P.to || ""} onChange={e => set("to", e.target.value)} /></F>
+              <F l="From Time"><Input type="time" value={P.from || ""} onChange={e => set("from", e.target.value)} /></F><F l="To Time"><Input type="time" value={P.to || ""} onChange={e => set("to", e.target.value)} /></F>
               <F l="Days" full help="None chosen: every day."><Chips opts={DAYS} value={P.days || []} onChange={v => set("days", v)} /></F>
               <F l="Applies On Order Types" req full><Chips opts={OT} value={P.orderTypes || []} onChange={v => set("orderTypes", v)} /></F>
               <F l="Applies On Stores" full help="None chosen: all stores."><CheckList opts={stores} value={P.branchIds || []} onChange={v => set("branchIds", v)} empty="No stores yet" /></F>
@@ -161,10 +163,10 @@ function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[];
             </>}
             {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
           </div>
-          <aside className="h-fit rounded-lg lg:sticky lg:top-0 border border-gray-200 p-4 dark:border-gray-800">
-            <p className="mb-3 text-xs font-medium tracking-wide text-gray-400 uppercase">Preview</p>
-            <div className="mb-3 rounded-md bg-blue-500 p-4 text-white"><span className="rounded-full bg-white/20 px-2 py-0.5 text-xs">{typeLbl(P.type)}</span>
-              <b className="mt-2 block text-base">{P.name || "Promotion name"}</b><p className="mt-1 text-sm text-white/80">{summary(P, s.products)}</p></div>
+          <TCard className="h-fit p-4 lg:sticky lg:top-0">
+            <h3 className="mb-3 text-sm font-medium text-gray-900 dark:text-gray-50">Preview</h3>
+            <Callout className="mb-3" title={P.name || "Promotion name"}><Badge>{typeLbl(P.type)}</Badge>
+              <p className="mt-2">{summary(P, s.products)}</p></Callout>
             <div className="divide-y divide-gray-200 dark:divide-gray-800">
               <KV k="Status"><Badge variant="light" color={st[1] as any}>{st[0]}</Badge></KV><KV k="Period">{period(P)}</KV>
               {(P.from || P.to) && <KV k="Hours">{(P.from || "00:00") + " – " + (P.to || "23:59")}</KV>}
@@ -172,7 +174,7 @@ function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[];
               <KV k="Order Types">{(P.orderTypes || []).map((k: string) => OT.find(x => x[0] === k)?.[1]).filter(Boolean).join(", ") || "—"}</KV>
               <KV k="Stores">{br.length ? join(br, 3) : "All stores"}</KV>
             </div>
-          </aside>
+          </TCard>
         </div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           {ed && <Button variant="destructive" className="sm:me-auto" onClick={async () => { if (await askYes("Delete this promotion?", "Delete", true) && await save(list.map(o => o.id === P.id ? { ...o, deleted: true } : o))) { toast("Promotion deleted"); onClose(); } }}>Delete</Button>}

@@ -18,7 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import { live, useS, type S } from "../crud/CrudPage";
 import { askYes } from "../ui/confirm";
 import { EmptyState } from "../ui/EmptyState";
-import { BOX, F, SEL, TD, TH, TR } from "../ui/kit";
+import { BOX, F, TD, TH, TR } from "../ui/kit";
 import { baseMap, loadLeaflet, ZCOL } from "../ui/leaflet";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast";
@@ -43,15 +43,15 @@ export default function DeliveryZonesPage() {
         <div className="flex flex-col gap-4 px-5 py-4 sm:px-6 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex flex-wrap items-center gap-2"><SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["deleted", "Deleted"]]} /><BrandStoreFilters brands={s.brands} stores={s.branches} {...bs} /></div>
           <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center xl:w-auto">
-            <TInput type="search" className="flex-1 sm:w-64 sm:flex-initial" inputClassName="h-9 py-1.5" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} />
+            <TInput type="search" className="flex-1 sm:w-64 sm:flex-initial" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} />
             <Button onClick={() => setEdit(null)}><PlusIcon className="size-5" />Add Delivery Zone</Button>
           </div>
         </div>
         <div className="max-w-full overflow-x-auto border-t border-gray-200 dark:border-gray-800">
           {!rows.length ? <EmptyState text={del ? "No deleted zones" : q ? "No zones match." : "No delivery zones yet"} />
-            : <Table className="min-w-full"><TableHead className="border-b border-gray-200 dark:border-gray-800"><TableRow>
+            : <Table className="min-w-full"><TableHead><TableRow>
               {["Zone", "Store", "Delivery Charge"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH + " text-end"}>Min. Order</TableHeaderCell>{["Est. Time", "Map Area", "Status"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}{del && <TableHeaderCell className={TH} />}</TableRow></TableHead>
-              <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{rows.map(z => { const c = chargeOf(z); return (
+              <TableBody>{rows.map(z => { const c = chargeOf(z); return (
                 <TableRow key={z.id} className={del ? "" : TR} onClick={() => !del && setEdit(z)}>
                   <TableCell className={TD}><span className="flex items-center gap-2 font-medium text-gray-900 dark:text-gray-50"><span className="size-2.5 rounded-full" style={{ background: color(z.branchId) }} />{z.name}</span></TableCell>
                   <TableCell className={TD}>{bName(z.branchId) || "—"}</TableCell><TableCell className={TD}>{c ? <>{c.name} <span className="text-gray-400">{money(+c.value || 0)}</span></> : "—"}</TableCell>
@@ -99,13 +99,13 @@ function ZoneForm({ z, s, color, onClose }: { z: Row | null; s: S; color: (id?: 
   }
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="h-[min(94dvh,860px)] content-start w-full overflow-y-auto p-6 sm:max-w-4xl sm:p-8">
-        <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">{z ? "Edit" : "Add"} Delivery Zone</DialogTitle></DialogHeader>
+      <DialogContent className="w-full overflow-y-auto sm:max-w-4xl">
+        <DialogHeader><DialogTitle>{z ? "Edit" : "Add"} Delivery Zone</DialogTitle></DialogHeader>
         <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }}>
-          <F l="Zone / area name" req><Input className="h-9" autoFocus value={v.name} onChange={e => set("name", e.target.value)} /></F>
-          <F l="Delivering store" req><SelectNative className={SEL} value={v.branchId} onChange={e => set("branchId", e.target.value)}><option value="">Choose…</option>{s.branches.filter(b => live(b) && b.active !== false).map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>
-          <F l={`Minimum order (${sym()})`}><Input className="h-9" type="number" min="0" step="any" value={v.minOrder} onChange={e => set("minOrder", e.target.value)} /></F>
-          <F l="Estimated time (min)"><Input className="h-9" type="number" min="0" value={v.eta} onChange={e => set("eta", e.target.value)} /></F>
+          <F l="Zone / area name" req><Input autoFocus value={v.name} onChange={e => set("name", e.target.value)} /></F>
+          <F l="Delivering store" req><SelectNative value={v.branchId} onChange={e => set("branchId", e.target.value)}><option value="">Choose…</option>{s.branches.filter(b => live(b) && b.active !== false).map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>
+          <F l={`Minimum order (${sym()})`}><Input type="number" min="0" step="any" value={v.minOrder} onChange={e => set("minOrder", e.target.value)} /></F>
+          <F l="Estimated time (min)"><Input type="number" min="0" value={v.eta} onChange={e => set("eta", e.target.value)} /></F>
           <Label className="col-span-full flex cursor-pointer items-center gap-3"><Switch checked={v.active} onCheckedChange={x => set("active", !!x)} /><span className="text-sm font-medium text-gray-900 dark:text-gray-50">Accept orders for this zone</span></Label>
           <F l="Zone area on the map" req full help="Click the map to add corners around the area this store delivers to. Drag a corner to adjust it.">
             <ZoneMap pts={pts} setPts={setPts} others={s.zones.filter(o => live(o) && o.id !== z?.id && drawn(o))} color={color} />
@@ -126,7 +126,7 @@ function ZoneMap({ pts, setPts, others, color }: { pts: [number, number][]; setP
   useEffect(() => { let off = false;
     loadLeaflet().then(L => { if (off || !el.current) return; const m = baseMap(L, el.current);
       others.forEach(o => L.polygon(o.polygon, { color: color(o.branchId), weight: 1, fillOpacity: .08, dashArray: "4", interactive: false }).addTo(m).bindTooltip(o.name));
-      const poly = L.polygon(pts, { color: "#5020de", weight: 2, fillOpacity: .2 }).addTo(m);
+      const poly = L.polygon(pts, { color: "#185fa5", weight: 2, fillOpacity: .2 }).addTo(m);
       st.current = { L, m, poly, handles: [] };
       m.on("click", (e: any) => setPts(p => [...p, [e.latlng.lat, e.latlng.lng]]));
       if (pts.length >= 3) m.fitBounds(poly.getBounds(), { padding: [20, 20] });

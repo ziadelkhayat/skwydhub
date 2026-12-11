@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { ArrowLeftIcon, CopyIcon, GearIcon, PencilIcon, PlusIcon, RegenerateIcon } from "@/icons";
+import { ArrowLeftIcon, CopyIcon, GearIcon, PlusIcon, RegenerateIcon } from "@/icons";
 import { newId, put, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { fmtDateTime, openWin } from "@/lib/util";
@@ -23,7 +23,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import { live, useS, type S } from "../crud/CrudPage";
 import { askYes } from "../ui/confirm";
 import { EmptyState } from "../ui/EmptyState";
-import { Card, F, L, SEL } from "../ui/kit";
+import { Card, F, L } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast";
 import { FiltersButton, ListFilters, applyF, type FDef, type FVals } from "../ui/ListFilters";
@@ -70,7 +70,7 @@ export default function DevicesPage() {
       <DataTable<any>
         data={list} getRowId={(r: any) => r.id} key={tab}
         columns={[
-          { id: "Name", title: "Name", cell: d => <><span className="flex items-center gap-2 font-medium text-gray-900 dark:text-gray-50"><span className={"size-2 rounded-full " + (online(d) ? "bg-green-500" : "bg-gray-300 dark:bg-gray-600")} />{d.name}</span></> },
+          { id: "Name", title: "Name", cell: d => <><span className="flex items-center gap-2 font-medium text-gray-900 dark:text-gray-50"><span className={"size-2 rounded-full " + (online(d) ? "bg-emerald-500" : "bg-gray-300 dark:bg-gray-600")} />{d.name}</span></> },
           { id: "Reference", title: "Reference", cell: d => <>{d.reference || "—"}</> },
           { id: "Type", title: "Type", cell: d => <>{devType(d.type)}</> },
           { id: "Status", title: "Status", cell: d => <>{d.activatedAt ? <Badge variant="light" color="success">Used</Badge> : <Badge variant="light" color="light">Not Used</Badge>}</> },
@@ -89,7 +89,7 @@ export default function DevicesPage() {
 }
 
 function DevicePage({ d, s, bName, back }: { d: Row; s: S; bName: (id?: string) => string; back: () => void }) {
-  const [dlg, setDlg] = useState<"" | "edit" | "set" | "copy">("");
+  const [dlg, setDlg] = useState<"" | "set" | "copy">("");
   const st = d.settings || {}, onl = online(d);
   const last = ""; // last order time is read from the orders list in the portal; the device's lastSeen covers it here
   const brand = s.brands.find(b => b.id === s.branches.find(x => x.id === d.branchId)?.brandId)?.name;
@@ -116,24 +116,25 @@ function DevicePage({ d, s, bName, back }: { d: Row; s: S; bName: (id?: string) 
               <Button variant="outline" size="icon" className="shrink-0" aria-label="Back" onClick={back}><ArrowLeftIcon className="size-5" /></Button>
               <div>
                 <h4 className="mb-1 text-lg font-semibold text-gray-900 dark:text-gray-50">{d.name}</h4>
-                <p className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400"><span className={"size-2 rounded-full " + (onl ? "bg-green-500" : "bg-gray-300 dark:bg-gray-600")} />
+                <p className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400"><span className={"size-2 rounded-full " + (onl ? "bg-emerald-500" : "bg-gray-300 dark:bg-gray-600")} />
                   {onl ? "Online" : d.activatedAt ? "Offline" : "Not activated"} · {devType(d.type)} · {bName(d.branchId) || "No store"}</p>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
               <span title={d.activatedAt ? "Activation code (already used: deactivate the device to get a new one)" : "Activation code (enter it on the tablet to activate)"}
-                className={"col-span-2 rounded-lg border px-3 py-2 text-center font-mono text-base tracking-[0.3em] " + (d.activatedAt ? "border-gray-200 text-gray-400 line-through dark:border-gray-800" : "border-blue-200 bg-blue-50 text-blue-600 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-400")}>{d.code || "——————"}</span>
+                className={"col-span-2 rounded-lg border px-3 py-2 text-center font-mono text-base tracking-[0.3em] " + (d.activatedAt ? "border-gray-200 text-gray-400 line-through dark:border-gray-800" : "border-blue-200 bg-blue-50 text-blue-500 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-500")}>{d.code || "——————"}</span>
               <Button variant="outline" onClick={sync}><RegenerateIcon className="size-4.5" />Force Sync Data</Button>
               <Button variant="outline" onClick={() => setDlg("copy")}><CopyIcon className="size-4.5" />Copy Settings</Button>
               <Button variant="outline" onClick={() => setDlg("set")}><GearIcon className="size-4.5" />Device Settings</Button>
-              <Button className="col-span-2" onClick={() => setDlg("edit")}><PencilIcon className="size-4.5" />Edit Device</Button>
             </div>
           </div>
+          {/* the device opens on its edit fields (as an item does) */}
+          <EditDevice key={d.id} d={d} s={s} inline onClose={() => {}} onDeactivate={deactivate} />
           <Card title="Details">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7 2xl:gap-x-32">
-              <L l="Reference">{d.reference || "—"}</L><L l="Type">{devType(d.type)}</L><L l="Store">{bName(d.branchId) || "—"}</L>
+              <L l="Store">{bName(d.branchId) || "—"}</L>
               <L l="Brand">{brand || "—"}</L><L l="Status">{d.activatedAt ? <Badge variant="light" color="success">Used</Badge> : <Badge variant="light" color="light">Not Used</Badge>}</L>
-              <L l="Receives Online Orders">{st.master ? "Yes" : "No"}</L><L l="Activated">{fmtDateTime(d.activatedAt)}</L><L l="Last Online">{fmtDateTime(d.lastSeen)}</L>{last}
+              <L l="Activated">{fmtDateTime(d.activatedAt)}</L><L l="Last Online">{fmtDateTime(d.lastSeen)}</L>{last}
             </div>
           </Card>
           {d.activatedAt
@@ -141,7 +142,6 @@ function DevicePage({ d, s, bName, back }: { d: Row; s: S; bName: (id?: string) 
             : <DangerRow title="Delete Device" text="Removes this device from skwyd hub. Its past orders are kept." btn="Delete" onClick={del} />}
         </div>
       </Card>
-      {dlg === "edit" && <EditDevice d={d} s={s} onClose={() => setDlg("")} onDeactivate={deactivate} />}
       {dlg === "set" && <DeviceSettings d={d} onClose={() => setDlg("")} />}
       {dlg === "copy" && <CopySettings d={d} s={s} bName={bName} onClose={() => setDlg("")} />}
     </>
@@ -157,8 +157,8 @@ const DangerRow = ({ title, text, btn, onClick }: { title: string; text: string;
 function Modal({ title, wide, onClose, footer, children }: { title: string; wide?: boolean; onClose: () => void; footer: React.ReactNode; children: React.ReactNode }) {
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className={"max-h-[90dvh] w-full overflow-y-auto p-6 sm:p-8 " + (wide ? "sm:max-w-3xl" : "sm:max-w-2xl")}>
-        <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">{title}</DialogTitle></DialogHeader>
+      <DialogContent className={"w-full overflow-y-auto " + (wide ? "sm:max-w-3xl" : "sm:max-w-2xl")}>
+        <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
         {children}
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">{footer}</div>
       </DialogContent>
@@ -182,17 +182,18 @@ function CreateDevice({ s, onClose }: { s: S; onClose: () => void }) {
   return (
     <Modal title="Create Device" onClose={onClose} footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></>}>
       <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
-        <F l="Type" req full help="Choose the type of device."><SelectNative className={SEL} value={type} onChange={e => setType(e.target.value)}>{DEV_TYPES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
-        <F l="Name" req full><Input className="h-9" autoFocus placeholder="e.g. Main Cashier, 2nd Floor Cashier" value={name} onChange={e => setName(e.target.value)} /></F>
-        <F l="Reference" req full><div className="flex gap-3"><Input className="h-9 flex-1" value={ref} maxLength={20} onChange={e => setRef(refClean(e.target.value))} /><Button variant="outline" className="h-9" onClick={() => setRef(devRef(s.devices))}>Generate</Button></div></F>
-        <F l="Brand" req><SelectNative className={SEL} value={brand} onChange={e => { setBrand(e.target.value); setBranch(""); }}><option value="">Choose…</option>{brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>
-        <F l="Store" req><SelectNative className={SEL} value={branch} onChange={e => setBranch(e.target.value)}><option value="">{brand ? "Choose…" : "Pick the brand first"}</option>{stores.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>
+        <F l="Type" req full help="Choose the type of device."><SelectNative value={type} onChange={e => setType(e.target.value)}>{DEV_TYPES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
+        <F l="Name" req full><Input autoFocus placeholder="e.g. Main Cashier, 2nd Floor Cashier" value={name} onChange={e => setName(e.target.value)} /></F>
+        <F l="Reference" req full><div className="flex gap-3"><Input className="flex-1" value={ref} maxLength={20} onChange={e => setRef(refClean(e.target.value))} /><Button variant="outline" className="h-9" onClick={() => setRef(devRef(s.devices))}>Generate</Button></div></F>
+        <F l="Brand" req><SelectNative value={brand} onChange={e => { setBrand(e.target.value); setBranch(""); }}><option value="">Choose…</option>{brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>
+        <F l="Store" req><SelectNative value={branch} onChange={e => setBranch(e.target.value)}><option value="">{brand ? "Choose…" : "Pick the brand first"}</option>{stores.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>
         {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
       </div>
     </Modal>);
 }
 
-function EditDevice({ d, s, onClose, onDeactivate }: { d: Row; s: S; onClose: () => void; onDeactivate: () => void }) {
+// inline: the form shown on the device's page (Save under the fields; Deactivate stays in its own row below)
+function EditDevice({ d, s, onClose, onDeactivate, inline }: { d: Row; s: S; onClose: () => void; onDeactivate: () => void; inline?: boolean }) {
   const [name, setName] = useState(d.name || ""), [ref, setRef] = useState(d.reference || devRef(s.devices)), [type, setType] = useState(d.type || "cashier");
   const [master, setMaster] = useState(!!d.settings?.master), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   async function save() {
@@ -203,15 +204,13 @@ function EditDevice({ d, s, onClose, onDeactivate }: { d: Row; s: S; onClose: ()
     setBusy(true);
     try {
       if (m) for (const o of s.devices.filter(x => live(x) && x.id !== d.id && x.branchId === d.branchId && x.settings?.master)) await put("devices", o.id, { settings: { ...o.settings, master: false } }); // one per store
-      await put("devices", d.id, { name: name.trim(), reference, type, settings: { ...(d.settings || {}), master: m } }); toast("Device saved"); onClose();
+      await put("devices", d.id, { name: name.trim(), reference, type, settings: { ...(d.settings || {}), master: m } }); toast("Device saved"); if (!inline) onClose();
     } catch { setErr("Couldn't save. Only the owner or an admin can change devices."); } finally { setBusy(false); }
   }
-  return (
-    <Modal title="Edit Device" onClose={onClose} footer={<>{d.activatedAt && <Button variant="destructive" className="sm:me-auto" onClick={() => { onClose(); onDeactivate(); }}>Deactivate</Button>}
-      <Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></>}>
+  const body = <>
       <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
-        <F l="Name" req><Input className="h-9" placeholder="e.g. Main cashier" value={name} onChange={e => setName(e.target.value)} /></F>
-        <F l="Reference" req><div className="flex gap-3"><Input className="h-9 flex-1" value={ref} maxLength={20} onChange={e => setRef(refClean(e.target.value))} />
+        <F l="Name" req><Input placeholder="e.g. Main cashier" value={name} onChange={e => setName(e.target.value)} /></F>
+        <F l="Reference" req><div className="flex gap-3"><Input className="flex-1" value={ref} maxLength={20} onChange={e => setRef(refClean(e.target.value))} />
           <Button variant="outline" size="icon-lg" aria-label="Generate a reference" onClick={() => setRef(devRef(s.devices.filter(x => x.id !== d.id)))}><RegenerateIcon className="size-5" /></Button></div></F>
         <F l="Type" full>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Type">{DEV_TYPES.map(([k, t]) => (
@@ -222,11 +221,17 @@ function EditDevice({ d, s, onClose, onDeactivate }: { d: Row; s: S; onClose: ()
           <Switch checked={master} onCheckedChange={v => setMaster(!!v)} />
           <div><FieldLabel className="text-sm font-medium text-gray-900 dark:text-gray-50">Receives online orders</FieldLabel>
             <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Web and call center orders ring on this device. Only one cashier per store; it also ends the day.</p></div></Field>
-        {d.code && <div className="col-span-full flex items-center justify-between gap-4 rounded-md bg-gray-50 p-4 dark:bg-[#090E1A]">
+        {d.code && <div className="col-span-full flex items-center justify-between gap-4 rounded-md bg-gray-50 p-4 dark:bg-gray-900">
           <div><b className="block text-sm font-medium text-gray-900 dark:text-gray-50">Activation code</b><span className="text-xs text-gray-500 dark:text-gray-400">{d.activatedAt ? "Already used · deactivate the device to get a new one" : "Type it on a new tablet to connect it"}</span></div>
           <em className="font-mono text-lg tracking-widest text-gray-800 not-italic dark:text-gray-50">{String(d.code).replace(/(\d{3})(?=\d)/, "$1 ")}</em></div>}
         {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
       </div>
+    </>;
+  if (inline) return <Card title="Device">{body}<div className="mt-6 flex justify-end"><Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></div></Card>;
+  return (
+    <Modal title="Edit Device" onClose={onClose} footer={<>{d.activatedAt && <Button variant="destructive" className="sm:me-auto" onClick={() => { onClose(); onDeactivate(); }}>Deactivate</Button>}
+      <Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></>}>
+      {body}
     </Modal>);
 }
 
@@ -238,7 +243,7 @@ function DeviceSettings({ d, onClose }: { d: Row; onClose: () => void }) {
   const [off, setOff] = useState<string[]>(OT3.map(x => x[0]).filter(k => !(s0.orderTypes || OT3.map(x => x[0])).includes(k)));
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   const set = (k: string, x: any) => setV(p => ({ ...p, [k]: x }));
-  const txt = (k: string, l: string, help?: string, type = "text", ph?: string) => <F l={l} help={help}><Input className="h-9" type={type} placeholder={ph} value={v[k]} onChange={e => set(k, e.target.value)} /></F>;
+  const txt = (k: string, l: string, help?: string, type = "text", ph?: string) => <F l={l} help={help}><Input type={type} placeholder={ph} value={v[k]} onChange={e => set(k, e.target.value)} /></F>;
   const tg = (k: string, l: string, help: string) => (
     <Field orientation="horizontal" className="col-span-full items-start gap-3"><Switch checked={!!v[k]} onCheckedChange={x => set(k, !!x)} />
       <div><FieldLabel className="text-sm font-medium text-gray-900 dark:text-gray-50">{l}</FieldLabel><p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{help}</p></div></Field>);
@@ -263,7 +268,7 @@ function DeviceSettings({ d, onClose }: { d: Row; onClose: () => void }) {
             <Label key={k} className="flex cursor-pointer items-center gap-2.5 text-sm text-gray-700 dark:text-gray-400">
               <Checkbox checked={off.includes(k)} onCheckedChange={c => setOff(o => c ? [...o, k] : o.filter(x => x !== k))} />{t}</Label>))}</div></F>
         <F l="Kitchen Print Language" help="Products on the kitchen ticket appear in this language.">
-          <SelectNative className={SEL} value={v.kitchenLang} onChange={e => set("kitchenLang", e.target.value)}><option value="main">Main</option><option value="localized">Localized</option><option value="both">Main & Localized</option></SelectNative></F>
+          <SelectNative value={v.kitchenLang} onChange={e => set("kitchenLang", e.target.value)}><option value="main">Main</option><option value="localized">Localized</option><option value="both">Main & Localized</option></SelectNative></F>
         {txt("copies", "Receipt copies", undefined, "number")}
         {txt("eodEmail", "Send End of Day Report To Email", "One email address to receive end of day reports.", "email")}
         {txt("shiftEmail", "Send Shift Report To Email", "One email address to receive opening and closing shift reports.", "email")}
@@ -299,7 +304,7 @@ function CopySettings({ d, s, bName, onClose }: { d: Row; s: S; bName: (id?: str
       <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">Copy the device settings of {d.name} to these {devType(d.type)} devices. Their current settings are replaced.</p>
       <div className="mt-5 max-h-72 space-y-1 overflow-y-auto rounded-md border border-gray-200 p-2 dark:border-gray-800">
         {!list.length ? <p className="p-3 text-sm text-gray-500">No other {devType(d.type)} devices</p> : list.map(x => (
-          <Label key={x.id} className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-white/3">
+          <Label key={x.id} className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-900">
             <Checkbox checked={pick.includes(x.id)} onCheckedChange={c => setPick(p => c ? [...p, x.id] : p.filter(y => y !== x.id))} />{x.name}{x.branchId ? <span className="text-gray-400"> · {bName(x.branchId)}</span> : null}</Label>))}
       </div>
       {err && <p className="mt-3 text-sm text-red-500">{err}</p>}

@@ -12,8 +12,8 @@ export type Ctx = { S: Data; device: Row; branch: Row | null; otype: OType };
 
 export const live = (r: Row) => !r.deleted;
 const coS = (S: Data) => S.settings.find(x => x.id === "company") || ({} as Row);
-export const typeKey = (t: string) => (t === "takeaway" ? "pickup" : t === "fast" ? "dinein" : t);
-export const menuType = (t: OType) => (t === "takeaway" ? "pickup" : t);
+const typeKey = (t: string) => (t === "takeaway" ? "pickup" : t === "fast" ? "dinein" : t);
+const menuType = (t: OType) => (t === "takeaway" ? "pickup" : t);
 
 /* ---------- money ---------- */
 export const DEC = (S: Data) => { const d = coS(S).priceDecimals; return d === 0 || d === "0" ? 0 : +d || 2; };
@@ -34,7 +34,7 @@ export const money2 = (S: Data, n: number) => {
 
 /* ---------- the POS sales channel and menu ---------- */
 // the store's POS sales channel: none created, or deleted = no menu and no orders at this store
-export const posCh = (S: Data, branchId: string) => {
+const posCh = (S: Data, branchId: string) => {
   const l = ((S.settings.find(x => x.id === "sales_channels") || ({} as Row)).list || []).filter((c: any) => c.kind === "pos" && c.branchId === branchId);
   return l.find((c: any) => !c.deleted) || null;
 };
@@ -55,7 +55,7 @@ export const prodOos = (x: Ctx, p: Row): boolean => { const k = kidsOf(x, p); re
 const chPos = (c: Row, p: Row) => { const ids = c.productIds || [], k = [p.id, ...(p.variants || []).map((v: any) => v.productId)].map(i => ids.indexOf(i)).filter(i => i >= 0); return k.length ? Math.min(...k) : -1; };
 const catPar = (c?: Row) => { const r = String(c?.reference || ""); return r.startsWith("sub:") ? r.slice(4) : ""; };
 
-export type Menu = { cats: Row[]; tops: Row[]; subsOf: (id: string) => Row[]; itemsOf: (id: string) => Row[]; search: (q: string) => Row[]; parentOf: (id: string) => string };
+type Menu = { cats: Row[]; tops: Row[]; subsOf: (id: string) => Row[]; itemsOf: (id: string) => Row[]; search: (q: string) => Row[]; parentOf: (id: string) => string };
 export function menu(x: Ctx): Menu {
   const b = x.device.branchId, S = x.S;
   const all = products(x), kids = new Set(S.products.flatMap(p => (p.variants || []).map((v: any) => v.productId).filter(Boolean)));
@@ -91,7 +91,7 @@ function taxParts(x: Ctx, items: Line[], disc: number) {
   if (g > 0 && disc > 0) { const k = 1 - Math.min(disc, g) / g; t *= k; add *= k; }
   const dec = DEC(x.S); return { tax: rd(t, dec), added: rd(add, dec) };
 }
-export type Charge = { id: string; name: string; type: string; value: number; amount: number; taxGroup?: string };
+type Charge = { id: string; name: string; type: string; value: number; amount: number; taxGroup?: string };
 // charges of this order type, brand and store (Manage → Charges); the cashier adds them
 export const chargeList = (x: Ctx) => x.S.charges.filter(c => !c.deleted && c.active !== false && (!(c.orderTypes || []).length || c.orderTypes.includes(typeKey(x.otype)))
   && (!(c.brandIds || []).length || c.brandIds.includes(x.branch?.brandId)) && (!(c.branchIds || []).length || c.branchIds.includes(x.device.branchId))).sort((a, b) => (a.sort ?? 999) - (b.sort ?? 999) || String(a.name).localeCompare(b.name));
@@ -133,7 +133,7 @@ export function dsCalc(x: Ctx, cart: Line[], d: any, val?: number) {
   return { amt: rd(Math.min(amt, sub), DEC(x.S)), why: "" };
 }
 // list: several order discounts at once; each is worked out on the original order amount and they add up (never more than the order)
-export type DiscOne = { type: "pct" | "amt"; value: number; name?: string; setId?: string; setVal?: number };
+type DiscOne = { type: "pct" | "amt"; value: number; name?: string; setId?: string; setVal?: number };
 export type Disc = (DiscOne & { list?: DiscOne[] }) | null;
 /** an item's discounts added up, each on its original total (price × quantity), never more than the item */
 export const lineDiscs = (l: Line) => { const f = (+l.price || 0) * (+l.qty || 0);
@@ -162,12 +162,12 @@ export function totals(x: Ctx, cart: Line[], d: Disc = null, picked: string[] = 
 export const pinsOn = (S: Data) => S.users.some(u => live(u) && u.pinHash);
 export const isAdminUser = (u?: Row | null) => !!u && (u.role === "owner" || u.role === "admin");
 export const posUsers = (S: Data, branchId: string) => S.users.filter(u => live(u) && u.pinHash && (isAdminUser(u) || !(u.branchIds || []).length || u.branchIds.includes(branchId)));
-export const pinHash = async (id: string, pin: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("slick:" + id + ":" + pin)))].map(b => b.toString(16).padStart(2, "0")).join("");
+const pinHash = async (id: string, pin: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("slick:" + id + ":" + pin)))].map(b => b.toString(16).padStart(2, "0")).join("");
 export async function pinUser(list: Row[], pin: string) { for (const u of list) if ((await pinHash(u.id, pin)) === u.pinHash) return u; return null; }
 export const userPerms = (S: Data, u?: Row | null) => { const ids = (u?.roleIds || []).length ? u!.roleIds : [u?.roleId]; return S.roles.filter(r => ids.includes(r.id) && !r.deleted).flatMap(r => r.permissions || []); };
 
 /* ---------- modifiers (same rules as pos.html modData + modpick.js) ---------- */
-export type ModLink = { modifierId: string; min?: number; max?: number; free?: number; multi?: boolean; defaults?: string[] };
+type ModLink = { modifierId: string; min?: number; max?: number; free?: number; multi?: boolean; defaults?: string[] };
 export type ModOpt = { id: string; modifierId: string; name: string; price: number; oos: boolean };
 export type ModData = { links: ModLink[]; groups: Record<string, { name: string }>; options: ModOpt[] };
 const linkOpt = (p: Row, o: Row) => (((p.modifiers || []).find((l: any) => l.modifierId === o.modifierId)?.opts || {})[o.id] || {}) as any;
@@ -192,7 +192,7 @@ export const modLabel = (mods: string, note?: string) => [mods, note ? "Note: " 
 /* ---------- business day (pos.html bizDate / openDay / saleBlock) ---------- */
 const dayCut = (x: Ctx) => { const v = x.branch?.settings?.dayStart || coS(x.S).dayEnd || ""; const m = /^(\d{1,2}):(\d{2})/.exec(v); return m ? Math.min(719, +m[1] * 60 + +m[2]) : 0; };
 const nextDay = (d: string) => { const t = new Date(d + "T12:00:00"); t.setDate(t.getDate() + 1); return t.toISOString().slice(0, 10); };
-export const dayClosed = (x: Ctx, d: string) => x.S.day_closes.some(c => c.branchId === x.device.branchId && String(c.businessDate).slice(0, 10) === d);
+const dayClosed = (x: Ctx, d: string) => x.S.day_closes.some(c => c.branchId === x.device.branchId && String(c.businessDate).slice(0, 10) === d);
 // ending the day early (before the start time) starts the next business day right then
 export function bizDate(x: Ctx, t: string | Date = new Date()) {
   const ms = +new Date(t), d0 = new Date(ms - dayCut(x) * 60000); let d = new Date(+d0 - d0.getTimezoneOffset() * 60000).toISOString().slice(0, 10);

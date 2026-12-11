@@ -10,7 +10,7 @@ if (typeof document !== "undefined") document.addEventListener("pointerdown", e 
   const b = (e.target as HTMLElement)?.closest?.("button, [role=button]") as HTMLElement | null; lastTap = b ? { el: b, at: Date.now() } : null; }, true);
 
 // a message that stops an input: the box it is about shakes for a moment (the one being typed in, else the first one marked wrong)
-export function nudge(el?: Element | null) {
+function nudge(el?: Element | null) {
   const a = document.activeElement as HTMLElement | null;
   const t = (el as HTMLElement | null) || (a && a.matches("input, textarea, select") ? a : null) || document.querySelector<HTMLElement>("[role=dialog] [aria-invalid=true], [aria-invalid=true]");
   if (!t) return false; t.classList.remove("pos-nudge"); void t.offsetWidth; t.classList.add("pos-nudge"); setTimeout(() => t.classList.remove("pos-nudge"), 450); return true;

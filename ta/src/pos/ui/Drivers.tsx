@@ -14,14 +14,14 @@ import { Icon } from "./Icon";
 import { StatusDot } from "./StatusDot";
 import { Pick } from "./Touch";
 
-export const DRV_ST: Record<string, string> = { assigned: "waiting for the driver", accepted: "accepted", declined: "declined", picked: "on the way", delivered: "delivered" };
+const DRV_ST: Record<string, string> = { assigned: "waiting for the driver", accepted: "accepted", declined: "declined", picked: "on the way", delivered: "delivered" };
 // drivers: this store's employees whose role has "Use Driver App" (or the job title Driver); if none, everyone working here
-export function driverList(x: Ctx) {
+function driverList(x: Ctx) {
   const here = x.S.users.filter(u => live(u) && u.active !== false && !isAdminUser(u) && (!(u.branchIds || []).length || u.branchIds.includes(x.device.branchId)));
   const d = here.filter(u => userPerms(x.S, u).includes("drv_app") || /driver|delivery|rider/i.test(u.jobTitle || "")); return (d.length ? d : here).sort((a, b) => String(a.name).localeCompare(b.name));
 }
 // clocked in at this store now (Time Clock: settings "timeclock".open[userId] = { at, branchId })
-export const clockedIn = (x: Ctx, u: Row) => { const c = ((x.S.settings.find(y => y.id === "timeclock") || {}) as any).open?.[u.id]; return !!c && (!c.branchId || c.branchId === x.device.branchId); };
+const clockedIn = (x: Ctx, u: Row) => { const c = ((x.S.settings.find(y => y.id === "timeclock") || {}) as any).open?.[u.id]; return !!c && (!c.branchId || c.branchId === x.device.branchId); };
 const owes = (o: Row) => o.type === "delivery" && o.driverId && o.status === "closed" && (o.payment?.type || o.payment?.method) === "cash" && !o.driverSettledAt;
 
 export function DriverPick({ x: x0, o, onDone }: { x: Ctx; o: Row; onDone: (msg?: string) => void }) {

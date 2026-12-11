@@ -28,7 +28,7 @@ import { live, useS, type S } from "../crud/CrudPage";
 import { askYes } from "../ui/confirm";
 import { EmptyState } from "../ui/EmptyState";
 import { ImageField } from "../ui/ImageField";
-import { BOX, F, SEL } from "../ui/kit";
+import { BOX, F } from "../ui/kit";
 import { toast } from "../ui/toast";
 
 type Ch = { id: string; kind: string; code?: string; name: string; branchId?: string; brandId?: string; types?: string[]; deleted?: boolean; virtual?: boolean; [k: string]: any };
@@ -127,17 +127,17 @@ function Tree({ s, M, open }: { s: S; M: M; open: (b: string, c: string) => void
   const tog = (k: string) => setEx(o => { const n = new Set(o); if (n.has(k)) { n.delete(k); if (k.startsWith("b:")) list.filter(b => b.brandId === k.slice(2)).forEach(b => n.delete(b.id)); } else n.add(k); return n; });
   const Chev = ({ on }: { on: boolean }) => <ChevronDownIcon className={cn("size-4 text-gray-400 transition-transform", !on && "-rotate-90 rtl:rotate-90")} />;
   const brRow = (b: Row) => { const cs = M.scFor(b.id), on = ex.has(b.id); return <div key={b.id} className="border-t border-gray-200 dark:border-gray-800">
-    <button type="button" onClick={() => tog(b.id)} className="flex w-full items-center gap-3 px-5 py-3 ps-10 text-start text-sm hover:bg-gray-50 dark:hover:bg-white/3"><Chev on={on} /><b className="font-medium text-gray-900 dark:text-gray-50">{b.name}</b><span className="text-gray-500">{cs.length} channel{cs.length === 1 ? "" : "s"}</span></button>
-    {on && <div className="pb-2">{cs.map(c => <button key={c.id} type="button" onClick={() => open(b.id, scCode(c))} className="flex w-full border-t border-gray-100 dark:border-gray-800 items-center gap-3 px-5 py-2.5 ps-16 text-start text-sm hover:bg-gray-50 dark:hover:bg-white/3">
+    <button type="button" onClick={() => tog(b.id)} className="flex w-full items-center gap-3 px-5 py-3 ps-10 text-start text-sm hover:bg-gray-50 dark:hover:bg-gray-900"><Chev on={on} /><b className="font-medium text-gray-900 dark:text-gray-50">{b.name}</b><span className="text-gray-500">{cs.length} channel{cs.length === 1 ? "" : "s"}</span></button>
+    {on && <div className="pb-2">{cs.map(c => <button key={c.id} type="button" onClick={() => open(b.id, scCode(c))} className="flex w-full border-t border-gray-100 dark:border-gray-800 items-center gap-3 px-5 py-2.5 ps-16 text-start text-sm hover:bg-gray-50 dark:hover:bg-gray-900">
       <span className="min-w-0 flex-1"><b className="block font-medium text-gray-900 dark:text-gray-50">{c.name}</b><span className="text-xs text-gray-500">{(SC_KINDS.find(k => k[0] === c.kind) || SC_KINDS[3])[1]} · {[...new Set((c.types || []).map(t => t === "fast" ? "dinein" : t))].map(t => (OTYPES.find(x => x[0] === t) || [t, t])[1]).join(", ")}</span></span><span className="text-gray-400">›</span></button>)}
-      <div className="py-1.5 ps-14"><Button variant="ghost" onClick={() => setDlg(b.id)} className="gap-2 text-blue-600 dark:text-blue-500"><PlusIcon className="size-4" />Create Sales Channel</Button></div></div>}</div>; };
+      <div className="py-1.5 ps-14"><Button variant="ghost" onClick={() => setDlg(b.id)} className="gap-2 text-blue-500 dark:text-blue-500"><PlusIcon className="size-4" />Create Sales Channel</Button></div></div>}</div>; };
   const loose = list.filter(b => !b.brandId || !brands.some(x => x.id === b.brandId));
   return <>
     <PageBreadcrumb pageTitle="Sales Channels" />
-    <div className={BOX + " divide-y divide-gray-100 overflow-hidden dark:divide-white/5"}>
+    <div className={BOX + " divide-y divide-gray-100 overflow-hidden dark:divide-gray-800"}>
       {!list.length ? <EmptyState text="No active stores." /> : <>
         {brands.map(bd => { const bs = list.filter(b => b.brandId === bd.id), on = ex.has("b:" + bd.id); return <div key={bd.id}>
-          <button type="button" onClick={() => tog("b:" + bd.id)} className="flex w-full items-center gap-3 px-5 py-4 text-start hover:bg-gray-50 dark:hover:bg-white/3"><Chev on={on} /><b className="font-semibold text-gray-900 dark:text-gray-50">{bd.name}</b><span className="text-sm text-gray-500">{bs.length} store{bs.length === 1 ? "" : "s"}</span></button>
+          <button type="button" onClick={() => tog("b:" + bd.id)} className="flex w-full items-center gap-3 px-5 py-4 text-start hover:bg-gray-50 dark:hover:bg-gray-900"><Chev on={on} /><b className="font-semibold text-gray-900 dark:text-gray-50">{bd.name}</b><span className="text-sm text-gray-500">{bs.length} store{bs.length === 1 ? "" : "s"}</span></button>
           {on && (bs.length ? bs.map(brRow) : <p className="px-5 pb-3 ps-10 text-sm text-gray-500">No stores in this brand.</p>)}</div>; })}
         {loose.map(brRow)}</>}
     </div>
@@ -164,11 +164,11 @@ function ScDialog({ s, M, b, code, onClose, onSaved, onDeleted }: { s: S; M: M; 
   }
   async function del() { if (!(await askYes("Delete this sales channel? Its menu is no longer used.", "Delete", true))) return;
     if (await saveList(l => l.map(c => scCode(c) === code && !c.deleted ? { ...c, deleted: true } : c))) { toast("Sales channel deleted"); onClose(); onDeleted?.(); } }
-  return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="w-full p-6 sm:max-w-md"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{cur ? "Sales Channel" : "Create Sales Channel"}</DialogTitle></DialogHeader>
+  return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>{cur ? "Sales Channel" : "Create Sales Channel"}</DialogTitle></DialogHeader>
     <div className="mt-4 space-y-4">
       <F l="Type" help={cur ? undefined : "POS and Call Center exist once per store, Web Ordering once per brand. Add as many marketplaces (delivery apps…) as you need."}>
-        <SelectNative className={SEL} disabled={!!cur} value={kind} onChange={e => { setKind(e.target.value); setTypes([]); }}>{!cur && <option value="">Choose…</option>}{(cur ? SC_KINDS.filter(k => k[0] === cur.kind) : avail).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
-      <F l="Name" req><Input className="h-9" value={name} placeholder="e.g. Toters" onChange={e => setName(e.target.value)} /></F>
+        <SelectNative disabled={!!cur} value={kind} onChange={e => { setKind(e.target.value); setTypes([]); }}>{!cur && <option value="">Choose…</option>}{(cur ? SC_KINDS.filter(k => k[0] === cur.kind) : avail).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
+      <F l="Name" req><Input value={name} placeholder="e.g. Toters" onChange={e => setName(e.target.value)} /></F>
       <F l="Order Types" req>{!kind ? <p className="text-sm text-gray-500">Choose the type first</p> : <div className="flex flex-wrap gap-4">{OTYPES.filter(([t]) => SC_ALLOWED[kind].includes(t)).map(([t, tl]) =>
         <Label key={t} className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={types.includes(t)} onCheckedChange={(chk: boolean) => setTypes(o => chk ? [...o, t] : o.filter(x => x !== t))} />{tl}</Label>)}</div>}</F>
       {err && <p className="text-sm text-red-500">{err}</p>}
@@ -179,7 +179,7 @@ function ScDialog({ s, M, b, code, onClose, onSaved, onDeleted }: { s: S; M: M; 
 /* ---------- one channel's menu ---------- */
 const CB = ({ on, set, label }: { on: boolean; set: (v: boolean) => void; label: string }) => <Checkbox aria-label={label} className="shrink-0" checked={on} onCheckedChange={(chk: boolean) => set(chk)} onClick={e => e.stopPropagation()} />;
 const Acts = ({ items }: { items: [string, () => void, boolean?][] }) => <DropdownMenu><DropdownMenuTrigger render={<Button size="sm" variant="outline" />}>Actions<ChevronDownIcon className="size-4" /></DropdownMenuTrigger>
-  <DropdownMenuContent align="start" className="w-44 p-2">{items.map(([t, f, d]) => <DropdownMenuItem key={t} className={d ? "text-error-500" : ""} onClick={f}>{t}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>;
+  <DropdownMenuContent align="start" className="w-44 p-2">{items.map(([t, f, d]) => <DropdownMenuItem key={t} className={d ? "text-red-600 dark:text-red-500" : ""} onClick={f}>{t}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>;
 function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch; back: () => void; go: (b: string, c: string) => void }) {
   const code = scCode(ch), br = s.branches.find(x => x.id === b), types = OTYPES.filter(([t]) => M.chTypes(b, code).includes(t));
   const [cat0, setCat] = useState(""), [cq, setCq] = useState(""), [q, setQ] = useState(""), [cex, setCex] = useState<Set<string>>(new Set()), [csel, setCsel] = useState<Set<string>>(new Set()), [isel, setIsel] = useState<Set<string>>(new Set());
@@ -262,7 +262,7 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
   const nCatTop = rowsOf("").filter(x => !x.sub).map(x => x.c), nCatOn = nCatTop.filter(catOn).length;
   const vis = rowsOf(cq.trim().toLowerCase()).filter(({ c, sub }) => !sub || cq || cex.has(catPar(c)));
   const PriceIn = ({ v, ph, dis, onSet, label }: { v: string; ph: number; dis?: boolean; onSet: (v: string) => void; label: string }) =>
-    <Input key={v} aria-label={label} inputMode="decimal" defaultValue={v} placeholder={String(ph)} disabled={dis} className={cn("h-9 w-24 text-end", v !== "" && "border-blue-300 bg-blue-25 dark:bg-blue-500/10")} onBlur={e => { const x = e.target.value.trim(); if (x !== v) onSet(x); }} onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />;
+    <Input key={v} aria-label={label} inputMode="decimal" defaultValue={v} placeholder={String(ph)} disabled={dis} className={cn("w-24 text-end", v !== "" && "border-blue-500 dark:border-blue-700")} onBlur={e => { const x = e.target.value.trim(); if (x !== v) onSet(x); }} onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />;
 
   return <>
     <PageBreadcrumb pageTitle="Sales Channels" current={ch.name + (br ? " · " + br.name : "")} />
@@ -277,7 +277,7 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
         <div className="flex items-center gap-2 border-b border-gray-200 px-4 py-3 dark:border-gray-800"><b className="font-medium whitespace-nowrap text-gray-900 dark:text-gray-50">Categories</b><span className="text-xs whitespace-nowrap text-gray-500">{nCatOn} of {nCatTop.length}</span>
           <Button size="sm" className="ms-auto" onClick={() => setEdit(null)}><PlusIcon className="size-4" />Add Category</Button></div>
         {cats.length > 0 && <div className="space-y-2 border-b border-gray-200 px-4 py-3 dark:border-gray-800">
-          <TInput type="search" className="h-10" inputClassName="h-9 py-1.5" placeholder="Search categories" value={cq} onChange={e => setCq(e.target.value)} />
+          <TInput type="search" placeholder="Search categories" value={cq} onChange={e => setCq(e.target.value)} />
           <div className="flex items-center gap-2"><Label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400"><CB label="Select all categories" on={!!vis.length && vis.every(x => csel.has(x.c.id))} set={v => setCsel(v ? new Set(vis.map(x => x.c.id)) : new Set())} />{csel.size ? <b>{csel.size} Selected</b> : "Select All"}</Label>
             <span className="ms-auto"><Acts items={[["Activate", () => csel.size ? change(Object.fromEntries([...csel].map(id => ["cat:" + id, { on: true }]))).then(() => setCsel(new Set())) : toast("Select categories first")],
               ["Deactivate", () => csel.size ? change(Object.fromEntries([...csel].map(id => ["cat:" + id, { on: false }]))).then(() => setCsel(new Set())) : toast("Select categories first")], ["Delete", () => csel.size ? delCats([...csel]) : toast("Select categories first"), true]]} /></span></div></div>}
@@ -285,15 +285,15 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
           : !vis.length ? <p className="px-4 py-6 text-center text-sm text-gray-500">No categories match.</p>
           : vis.map(({ c, sub }) => { const on = catOn(c), nSub = cats.filter(x => catPar(x) === c.id).length; return (
             <div key={c.id} {...dnd("c:" + c.id)} onClick={() => { setCat(c.id); setIsel(new Set()); if (!sub && nSub) setCex(o => new Set(o).add(c.id)); }}
-              className={cn("flex cursor-pointer items-center gap-2.5 border-b border-gray-100 px-4 py-2.5 text-sm dark:border-gray-800", sub && "ps-10", c.id === cat ? "bg-blue-50 dark:bg-blue-500/10" : "hover:bg-gray-50 dark:hover:bg-white/3", !on && "opacity-60", drag?.k === "c:" + c.id && "opacity-40")}>
+              className={cn("flex cursor-pointer items-center gap-2.5 border-b border-gray-100 px-4 py-2.5 text-sm dark:border-gray-800", sub && "ps-10", c.id === cat ? "bg-blue-50 dark:bg-blue-500/10" : "hover:bg-gray-50 dark:hover:bg-gray-900", !on && "opacity-60", drag?.k === "c:" + c.id && "opacity-40")}>
               <CB label={"Select " + c.name} on={csel.has(c.id)} set={v => setCsel(o => { const n = new Set(o); if (v) n.add(c.id); else n.delete(c.id); return n; })} />
               {!cq && <span className="cursor-grab text-gray-400 select-none" aria-hidden>⋮⋮</span>}
               <span onClick={e => e.stopPropagation()}><Switch size="sm" checked={on} aria-label={"Show " + c.name} onCheckedChange={v => change({ ["cat:" + c.id]: { on: v } })} /></span>
               {!sub && <span className="size-8 shrink-0 overflow-hidden rounded-md bg-gray-100 dark:bg-gray-800">{c.imageUrl && <img src={c.imageUrl} alt="" className="size-full object-cover" />}</span>}
               <span className="min-w-0 flex-1"><b className="block truncate font-medium text-gray-900 dark:text-gray-50">{c.name}</b>{!sub && nSub > 0 && <span className="text-xs text-gray-500">{nSub} sub-categor{nSub === 1 ? "y" : "ies"}</span>}</span>
               {!sub && nSub > 0 && <button type="button" aria-label={cex.has(c.id) ? "Hide sub-categories" : "Show sub-categories"} onClick={e => { e.stopPropagation(); setCex(o => { const n = new Set(o); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; }); }}><ChevronDownIcon className={cn("size-4 text-gray-400", !(cq || cex.has(c.id)) && "-rotate-90 rtl:rotate-90")} /></button>}
-              <span onClick={e => e.stopPropagation()}><DropdownMenu><DropdownMenuTrigger className="rounded px-1.5 text-gray-500 hover:bg-gray-100 dark:hover:bg-white/5" aria-label="Category actions">⋯</DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-36 p-2"><DropdownMenuItem onClick={() => setEdit(c)}>Edit</DropdownMenuItem><DropdownMenuItem className="text-error-500" onClick={() => delCats([c.id])}>Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu></span>
+              <span onClick={e => e.stopPropagation()}><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon-xs" aria-label="Category actions">⋯</Button></DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-36 p-2"><DropdownMenuItem onClick={() => setEdit(c)}>Edit</DropdownMenuItem><DropdownMenuItem className="text-red-600 dark:text-red-500" onClick={() => delCats([c.id])}>Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu></span>
             </div>); })}</div>
       </aside>
       {/* the chosen category's items */}
@@ -308,24 +308,24 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
                 ["Deactivate", () => isel.size ? setTypesOf([...isel].flatMap(id => { const p = M.prod(id); return p ? [p.id, ...M.varKids(p).map(k => k.id)] : []; }), false).then(() => setIsel(new Set())) : toast("Select items first")],
                 ["Delete", async () => { const ids = [...isel]; if (!ids.length) return toast("Select items first"); if (!(await askYes(`Delete ${ids.length} item${ids.length === 1 ? "" : "s"} from ${cur.name}? ${ids.length === 1 ? "It stays" : "They stay"} in Catalog → Items.`, "Delete", true))) return;
                   try { await put("categories", cur.id, { productIds: (cur.productIds || []).filter((x: string) => !ids.includes(M.root(x))) }); setIsel(new Set()); } catch { toast("Couldn't save.", "error"); } }, true]]} />
-              <TInput type="search" className="ms-auto h-10 w-full sm:w-64" inputClassName="h-9 py-1.5" placeholder="Search items" value={q} onChange={e => setQ(e.target.value)} /></div>
-            <div className="overflow-x-auto"><Table className="w-full min-w-[640px] text-sm"><TableHead><TableRow className="border-b border-gray-100 text-xs text-gray-500 dark:border-gray-800"><TableHeaderCell className="w-24" /><TableHeaderCell className="px-3 py-2.5 text-start font-medium">Product</TableHeaderCell>{types.map(([t, tl]) => <TableHeaderCell key={t} className="px-3 py-2.5 text-start font-medium">{tl}</TableHeaderCell>)}<TableHeaderCell /></TableRow></TableHead>
+              <TInput type="search" className="ms-auto w-full sm:w-64" placeholder="Search items" value={q} onChange={e => setQ(e.target.value)} /></div>
+            <div className="overflow-x-auto"><Table className="min-w-[640px]"><TableHead><TableRow><TableHeaderCell className="w-24" /><TableHeaderCell>Product</TableHeaderCell>{types.map(([t, tl]) => <TableHeaderCell key={t}>{tl}</TableHeaderCell>)}<TableHeaderCell /></TableRow></TableHead>
               <TableBody>{!rows.length ? <TableRow><TableCell colSpan={types.length + 3} className="px-4 py-8 text-center text-gray-500">No products match.</TableCell></TableRow> : rows.flatMap(r => [r, ...M.varKids(r).map(k => Object.assign(Object.create(null), k, { __par: r }))]).map((r: any) => {
                 const par = r.__par as Row | undefined, x = st(r), vk = par ? [] : M.varKids(r), nm = par ? ((par.variants || []).find((v: any) => v.productId === r.id)?.name || r.name) : r.name, base = x.price !== "" ? +x.price : x.fallback;
-                return <TableRow key={r.id} {...(par ? {} : dnd("p:" + r.id, cur.id))} className={cn("border-b border-gray-100 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-white/2", !x.on && "opacity-60")}>
-                  <TableCell className="px-3 py-2.5"><div className="flex items-center gap-2">{par ? <span className="ps-10" /> : <><CB label={"Select " + nm} on={isel.has(r.id)} set={v => setIsel(o => { const n = new Set(o); if (v) n.add(r.id); else n.delete(r.id); return n; })} />{!qq && <span className="cursor-grab text-gray-400 select-none" aria-hidden>⋮⋮</span>}</>}
+                return <TableRow key={r.id} {...(par ? {} : dnd("p:" + r.id, cur.id))} className={cn("hover:bg-gray-50 dark:hover:bg-gray-900", !x.on && "opacity-60")}>
+                  <TableCell><div className="flex items-center gap-2">{par ? <span className="ps-10" /> : <><CB label={"Select " + nm} on={isel.has(r.id)} set={v => setIsel(o => { const n = new Set(o); if (v) n.add(r.id); else n.delete(r.id); return n; })} />{!qq && <span className="cursor-grab text-gray-400 select-none" aria-hidden>⋮⋮</span>}</>}
                     <span onClick={e => e.stopPropagation()}><Switch size="sm" checked={x.on} aria-label={nm + " on the " + ch.name + " menu"} onCheckedChange={v => setTypesOf([r.id], v)} /></span></div></TableCell>
-                  <TableCell className="min-w-48 px-3 py-2.5"><div className="flex items-center gap-3">{par ? <span className="text-gray-400">↳</span> : <span className="size-9 shrink-0 overflow-hidden rounded-md bg-gray-100 dark:bg-gray-800">{r.imageUrl && <img src={r.imageUrl} alt="" className="size-full object-cover" />}</span>}
+                  <TableCell className="min-w-48"><div className="flex items-center gap-3">{par ? <span className="text-gray-400">↳</span> : <span className="size-9 shrink-0 overflow-hidden rounded-md bg-gray-100 dark:bg-gray-800">{r.imageUrl && <img src={r.imageUrl} alt="" className="size-full object-cover" />}</span>}
                     <span><b className="block font-medium text-gray-900 dark:text-gray-50">{nm}{!x.stock && <Badge variant="light" color="error" size="sm" className="ms-2">Sold out</Badge>}
                       {!par && M.links(r).length > 0 && <Button variant="secondary" onClick={e => { e.stopPropagation(); setItem(r.id); }} className="ms-2 px-2 py-0.5 text-xs">{M.links(r).length} modifier{M.links(r).length === 1 ? "" : "s"} ›</Button>}</b><span className="text-xs text-gray-500">{vk.length ? `${vk.length} variants below` : money(base) + " · " + (Object.values(x.tprices).some(Boolean) ? "order type prices" : types.every(([t]) => x.types[t]) ? "all types" : types.filter(([t]) => x.types[t]).map(([, tl]) => tl).join(", ") || "off")}</span></span></div></TableCell>
                   {types.map(([t, tl]) => <TableCell key={t} className="px-3 py-2.5" onClick={e => e.stopPropagation()}>{!vk.length && <div className="flex items-center gap-2"><Switch size="sm" checked={x.types[t]} aria-label={`${nm} as ${tl}`} onCheckedChange={v => change({ [r.id]: { ["t_" + t]: v } })} />
                     <PriceIn v={x.tprices[t]} ph={base} dis={!x.types[t]} label={`${nm} ${tl} price`} onSet={v => change({ [r.id]: { ["tp_" + t]: v } })} /></div>}</TableCell>)}
-                  <TableCell className="px-3 py-2.5 text-end" onClick={e => e.stopPropagation()}><DropdownMenu><DropdownMenuTrigger className="rounded px-1.5 text-gray-500 hover:bg-gray-100 dark:hover:bg-white/5" aria-label="Product actions">⋯</DropdownMenuTrigger>
+                  <TableCell className="text-end" onClick={e => e.stopPropagation()}><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon-xs" aria-label="Product actions">⋯</Button></DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-48 p-2">
                       <DropdownMenuItem onClick={() => change({ [r.id]: { stock: !x.stock } })}>{x.stock ? `Sold out at ${br?.name || "this store"}` : "Back in stock"}</DropdownMenuItem>
                       {Object.values(x.tprices).some(Boolean) && <DropdownMenuItem onClick={() => change({ [r.id]: Object.fromEntries(types.map(([t]) => ["tp_" + t, ""])) })}>Same price for all</DropdownMenuItem>}
                       {!par && M.links(r).length > 0 && <DropdownMenuItem onClick={() => setItem(r.id)}>Modifiers</DropdownMenuItem>}
-                      {!par && <DropdownMenuItem className="text-error-500" onClick={async () => { if (!(await askYes(`Remove the item "${r.name}" from the category "${cur.name}" in the ${ch.name} menu?`, "Remove", true))) return;
+                      {!par && <DropdownMenuItem className="text-red-600 dark:text-red-500" onClick={async () => { if (!(await askYes(`Remove the item "${r.name}" from the category "${cur.name}" in the ${ch.name} menu?`, "Remove", true))) return;
                       try { await put("categories", cur.id, { productIds: (cur.productIds || []).filter((x2: string) => M.root(x2) !== r.id) }); toast("Removed from " + cur.name); } catch { toast("Couldn't save.", "error"); } }}>Remove</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu></TableCell></TableRow>; })}</TableBody></Table></div></>}</>}
       </section>
     </div>
@@ -335,14 +335,14 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
       return <Drawer open onOpenChange={v => !v && setItem("")}><DrawerContent className="w-full overflow-y-auto sm:max-w-3xl">
         <DrawerHeader className="p-0"><DrawerTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{r.name}</DrawerTitle><span className="text-sm text-gray-500">{[s.brands.find(x => x.id === br?.brandId)?.name, br?.name, ch.name].filter(Boolean).join(" / ")}</span></DrawerHeader>
         {!ls.length ? <p className="text-sm text-gray-500">This item has no modifiers.</p> : <div className="overflow-x-auto"><Table className="w-full min-w-[560px] text-sm"><TableBody>{ls.map((l: any) => { const os = M.modOptions(l.modifierId), gt = grpTypes(l), gOn = types.some(([t]) => gt[t]);
-          return [<TableRow key={l.modifierId} className={cn("border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-[#090E1A]", !gOn && "opacity-60")}><TableCell className="px-3 py-2.5"><div className="flex flex-wrap items-center gap-2">
+          return [<TableRow key={l.modifierId} className={cn("border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-900", !gOn && "opacity-60")}><TableCell><div className="flex flex-wrap items-center gap-2">
             <Switch size="sm" checked={gOn} aria-label={M.modName(l.modifierId) + " on this menu"} onCheckedChange={v => change({ ["mg:" + r.id + "|" + l.modifierId]: Object.fromEntries(types.map(([t]) => ["to_" + t, v])) })} />
             <b className="font-medium text-gray-900 dark:text-gray-50">{M.modName(l.modifierId)}</b><Badge variant="light" color="light">{rule(l)}</Badge>{+l.free > 0 && <Badge variant="light" color="light">{l.free} free</Badge>}<span className="text-xs text-gray-500">{os.filter(o => optSt(r, o).on).length}/{os.length} on</span></div></TableCell>
             {types.map(([t, tl]) => <TableCell key={t} className="px-3 py-2.5"><Label className="flex items-center gap-2 text-xs text-gray-500"><Switch size="sm" checked={gt[t]} aria-label={`${M.modName(l.modifierId)} for ${tl}`} onCheckedChange={v => change({ ["mg:" + r.id + "|" + l.modifierId]: { ["to_" + t]: v } })} />{tl}</Label></TableCell>)}</TableRow>,
             ...os.map(o => { const x = optSt(r, o), ob = +o.price || 0; return <TableRow key={o.id} className={cn("border-b border-gray-200 dark:border-gray-800", !x.on && "opacity-60")}>
-              <TableCell className="px-3 py-2"><div className="flex items-center gap-3 ps-4"><Switch size="sm" checked={x.on} aria-label={o.name} onCheckedChange={v => change({ ["mo:" + r.id + "|" + o.id]: { on: v, ...Object.fromEntries(types.map(([t]) => ["to_" + t, v])) } })} />
+              <TableCell><div className="flex items-center gap-3 ps-4"><Switch size="sm" checked={x.on} aria-label={o.name} onCheckedChange={v => change({ ["mo:" + r.id + "|" + o.id]: { on: v, ...Object.fromEntries(types.map(([t]) => ["to_" + t, v])) } })} />
                 <span><b className="block font-medium text-gray-900 dark:text-gray-50">{o.name}</b><span className="text-xs text-gray-500">{ob ? money(ob) : "Free"}</span></span></div></TableCell>
-              {types.map(([t, tl]) => <TableCell key={t} className="px-3 py-2"><div className="flex items-center gap-2"><Switch size="sm" checked={x.types[t]} aria-label={`${o.name} for ${tl}`} onCheckedChange={v => { const on2 = types.some(([y]) => y === t ? v : x.types[y]); change({ ["mo:" + r.id + "|" + o.id]: { ["to_" + t]: v, on: on2 } }); }} />
+              {types.map(([t, tl]) => <TableCell key={t}><div className="flex items-center gap-2"><Switch size="sm" checked={x.types[t]} aria-label={`${o.name} for ${tl}`} onCheckedChange={v => { const on2 = types.some(([y]) => y === t ? v : x.types[y]); change({ ["mo:" + r.id + "|" + o.id]: { ["to_" + t]: v, on: on2 } }); }} />
                 <PriceIn v={x.tprices[t]} ph={ob} dis={!x.types[t]} label={`${o.name} ${tl} price`} onSet={v => change({ ["mo:" + r.id + "|" + o.id]: { ["tp_" + t]: v } })} /></div></TableCell>)}</TableRow>; })]; })}</TableBody></Table></div>}
       </DrawerContent></Drawer>; })()}
 
@@ -368,9 +368,9 @@ function CatDialog({ s, M, b, code, c, cats, onClose, onNew }: { s: S; M: M; b: 
     else { const mine = s.categories.filter(x => live(x) && x.channel === code); Object.assign(data, { channel: code, productIds: [], sort: Math.max(0, ...mine.map(x => +x.sort || 0)) + 10, ...(code !== "online" ? { inactiveBranchIds: ["only:" + b] } : {}) }); id = "cat_" + code + "_" + Date.now().toString(36); }
     setBusy(true); try { await put("categories", id, data); toast(c ? "Category saved" : "Category added"); if (!c) onNew(id); onClose(); } catch { setErr("Couldn't save. Only the owner or an admin can change the menu."); } finally { setBusy(false); }
   }
-  return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="w-full p-6 sm:max-w-lg"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{c ? "Edit Category" : "Add Category"}</DialogTitle></DialogHeader>
-    <div className="mt-4 space-y-4"><F l="Name" req><Input className="h-9" value={name} onChange={e => setName(e.target.value)} autoFocus /></F><F l="Name Localized"><Input className="h-9" dir="auto" value={nameAr} onChange={e => setNameAr(e.target.value)} /></F>
-      {!hasSubs && <F l="Parent Category"><SelectNative className={SEL} value={par} onChange={e => setPar(e.target.value)}><option value="">None (main category)</option>{parents.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectNative></F>}
+  return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="sm:max-w-lg"><DialogHeader><DialogTitle>{c ? "Edit Category" : "Add Category"}</DialogTitle></DialogHeader>
+    <div className="mt-4 space-y-4"><F l="Name" req><Input value={name} onChange={e => setName(e.target.value)} autoFocus /></F><F l="Name Localized"><Input dir="auto" value={nameAr} onChange={e => setNameAr(e.target.value)} /></F>
+      {!hasSubs && <F l="Parent Category"><SelectNative value={par} onChange={e => setPar(e.target.value)}><option value="">None (main category)</option>{parents.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectNative></F>}
       {!par && <F l="Image"><ImageField value={img} onChange={setImg} /></F>}
       {err && <p className="text-sm text-red-500">{err}</p>}</div>
     <div className="mt-6 flex justify-end gap-3"><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={busy} onClick={save}>Save</Button></div></DialogContent></Dialog>;
@@ -385,8 +385,8 @@ function AddItems({ s, M, c, onClose }: { s: S; M: M; c: Row; onClose: () => voi
   const priceOf = (p: Row) => { const k = M.varKids(p); return k.length ? "From " + money(Math.min(...k.map(x => +x.price || 0))) : p.pricingMethod === "open" ? "Open price" : money(p.price); };
   async function save() { setBusy(true); const ids = [...(c.productIds || []).filter((x: string) => on.has(M.root(x))), ...add];
     try { await put("categories", c.id, { productIds: ids }); toast(`${add.length} item${add.length === 1 ? "" : "s"} added to ${c.name}`); onClose(); } catch { toast("Couldn't save.", "error"); } finally { setBusy(false); } }
-  return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="w-full p-6 sm:max-w-3xl"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">Items in {c.name}</DialogTitle></DialogHeader>
-    <TInput type="search" className="mt-3" inputClassName="h-9 py-1.5" placeholder="Search products" value={q} onChange={e => setQ(e.target.value)} autoFocus />
+  return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="sm:max-w-3xl"><DialogHeader><DialogTitle>Items in {c.name}</DialogTitle></DialogHeader>
+    <TInput type="search" className="mt-3" placeholder="Search products" value={q} onChange={e => setQ(e.target.value)} autoFocus />
     <div className="mt-3 space-y-5">{!Object.keys(groups).length ? <p className="py-8 text-center text-sm text-gray-500">No products.</p> : Object.keys(groups).sort().map(g => { const ps = groups[g].sort(bySort), allOn = ps.every(p => on.has(p.id));
       return <div key={g}><div className="mb-2 flex items-center justify-between"><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{g}</b><Button type="button" variant="link" className="" onClick={() => setOn(o => { const n = new Set(o); ps.forEach(p => allOn ? n.delete(p.id) : n.add(p.id)); return n; })}>{allOn ? "Clear" : "Select all"}</Button></div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{ps.map(p => <Label key={p.id} className={cn("flex cursor-pointer items-center gap-3 rounded-lg border p-2 text-sm", on.has(p.id) ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10" : "border-gray-200 dark:border-gray-800")}>
@@ -402,7 +402,7 @@ function ScopeAsk({ s, M, b, code, onDone }: { s: S; M: M; b: string; code: stri
   const brs = s.branches.filter(x => live(x) && x.active !== false).map(x => ({ x, chs: [...new Map(M.scFor(x.id).map(c => [scCode(c), c.name])).entries()].filter(([c]) => !(x.id === b && c === code)) })).filter(g => g.chs.length);
   const tog = (bid: string, c: string, v: boolean) => setPick(o => { const n = { ...o, [bid]: new Set(o[bid] || []) }; if (v) n[bid].add(c); else n[bid].delete(c); return n; });
   const go = () => { const map: Record<string, string[]> = { [b]: [code] }; Object.entries(pick).forEach(([bid, set]) => set.forEach(c => (map[bid] ||= []).push(c))); onDone(map); };
-  return <Dialog open onOpenChange={v => !v && onDone(null)}><DialogContent className="w-full p-6 sm:max-w-xl"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">Where should this change apply?</DialogTitle></DialogHeader>
+  return <Dialog open onOpenChange={v => !v && onDone(null)}><DialogContent className="sm:max-w-xl"><DialogHeader><DialogTitle>Where should this change apply?</DialogTitle></DialogHeader>
     <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">This sales channel gets it. Tick any other channels that should get the same change.</p>
     <div className="mt-4 divide-y divide-gray-200 dark:divide-gray-800">{!brs.length ? <p className="py-3 text-sm text-gray-500">No other sales channels</p> : brs.map(({ x, chs }) =>
       <div key={x.id} className="flex flex-wrap items-center gap-x-5 gap-y-2 py-3"><b className="w-40 text-sm font-medium text-gray-900 dark:text-gray-50">{x.name}</b>{chs.map(([c, n]) =>

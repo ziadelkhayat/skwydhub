@@ -1,8 +1,8 @@
-# AGENTS.md — Skwyd Hub back office (Tremor)
+# AGENTS.md — Skwyd Hub back office (Tremor Raw)
 
-Skwyd Hub back office and admin: React 19 · Vite 8 · TypeScript ~6 · Tailwind CSS v4 · React Router 8 · **Tremor Raw** (Radix UI + tailwind-variants + Remix Icons) · Recharts 2 · TanStack Table 8. Data from Supabase.
+Skwyd Hub back office, Skwyd Hub admin site and the POS web app: React 19 · Vite 8 · TypeScript ~6 · Tailwind CSS v4 · React Router 8 (HashRouter) · **Tremor Raw** (Radix UI + tailwind-variants + Remix Icons) · Recharts 2 · TanStack Table 8. Data from Supabase.
 
-**UI rule: use Tremor.** Components live in `src/components/tremor/` (copied from Tremor Raw and the Tremor dashboard template). `src/components/ui/*` are thin wrappers over them that keep older prop names. Lists use `components/tremor/data-table/DataTable`, settings and record pages use `skwyd/ui/Section` (template settings layout), the Summary uses `components/tremor/overview`. Icons: `@remixicon/react` (re-exported under old names from `@/icons`).
+**UI rule: use Tremor Raw with its default look.** Components live in `src/components/tremor/` (Tremor Raw, plus `data-table/` from the Tremor dashboard template). `src/components/ui/*` are thin wrappers over them that keep older prop names. `Dialog.tsx` and `DatePicker.tsx` are kept at an older Tremor version on purpose: the POS full-screen windows (`pos:` variants) and the date picker depend on them.
 
 ## Commands
 
@@ -14,72 +14,49 @@ Skwyd Hub back office and admin: React 19 · Vite 8 · TypeScript ~6 · Tailwind
 | `npm run lint:fix` | Oxlint fixes, then ESLint fixes        |
 | `npm run format`   | Prettier across the repo               |
 
-There is no test suite. **Run `npm run build` and `npm run lint` after every change.** (`npm run lint` must report no errors.)
+There is no test suite. **Run `npm run build` and `npm run lint` after every change.** The lint has pre-existing `no-explicit-any` errors; don't add new ones.
 
-## Where Things Live
+## Where things live
 
 ```text
-index.html               # back office entry (src/main.tsx); admin.skwydhub.com opens the Skwyd Hub admin from it
-pos.html                 # POS web app entry (src/pos/main.tsx)
+index.html               # back office + admin entry (src/main.tsx)
+pos.html                 # POS web app entry (src/pos/main.tsx), <html class="portal pos">
 src/
-├── main.tsx             # old-URL redirects → HashRouter → providers → App (or skwyd/admin/AdminApp on admin.*)
-├── App.tsx              # THE route registry for the back office (pages lazy-loaded and pre-fetched after sign-in)
-├── index.css            # All Tailwind v4 config: @theme tokens, @utility classes, dark variant, POS motion
+├── main.tsx             # admin.* host or ?admin=1 → skwyd/admin/AdminApp, else AuthProvider → App
+├── App.tsx              # THE route registry (sign-in gate, AppLayout routes, full-screen Call Center order)
+├── index.css            # all Tailwind v4 config: Tremor theme tokens/animations, POS styles under .pos / .portal
 ├── components/
-│   ├── layout/app-layout/   # Shell: sidebar, group tabs, global search, user menu; nav entries in nav-data.tsx
-│   ├── shared/              # Cross-route widgets (logo, breadcrumb, xlink, scroll-to-top)
-│   ├── tremor/              # Tremor Raw components (charts, data-table, inputs, dialogs…)
-│   └── ui/                  # Thin wrappers over tremor/ that keep older prop names
+│   ├── tremor/          # Tremor Raw components, utils.ts (cx, focusRing, focusInput, hasErrorInput), lib/ (chartUtils, useToast)
+│   ├── ui/              # thin wrappers (button, badge, dialog, field, input, select, …)
+│   ├── layout/app-layout/  # sidebar (Tremor dashboard template), nav-data.tsx (menu), group-tabs (page title + TabNavigation), global search
+│   └── shared/          # skwyd-logo (keep as is), page-breadcrumb (page title on pages outside a menu group), scroll-to-top, xlink
+├── lib/                 # supabase client, auth, db (useCol/put/softDelete), access (permissions, plan, subscription bar), helpers
 ├── skwyd/
-│   ├── pages/           # One file per back-office page
-│   ├── crud/            # Generic list/record pages (configs.tsx describes each collection)
-│   ├── admin/           # Skwyd Hub admin (businesses, subscriptions, invoices)
-│   └── ui/              # Back-office widgets (Section, Record, pickers, toast, confirm…)
-├── pos/                 # POS web app: lib/ (cart maths, store, printing), ui/ (screens)
-├── lib/                 # Supabase client, auth, data cache (db.ts), access rules, helpers
+│   ├── pages/           # back-office pages
+│   ├── crud/            # CrudPage + configs: the generic list/edit pages (one config per route)
+│   ├── ui/              # shared page pieces: kit (F, Card, BOX, TR…), Section, PeriodPicker, DateInput, PickMany, confirm, toast…
+│   └── admin/           # Skwyd Hub admin site
+├── pos/                 # POS web app (own look; don't restyle it from back-office work, keep `pos:` classes)
 ├── contexts/            # ThemeProvider / useTheme
-├── i18n/ + messages/    # i18next setup and en/ar/es/de strings (only the shell uses them so far)
-├── icons/               # Remix icons re-exported under the names the code uses
-└── utils/               # cn(), get-initials
+├── icons/               # Remix icons re-exported under their older names
+└── utils/               # cn (= Tremor cx), getInitials
 ```
 
 Path alias: `@/*` → `src/*`.
 
-## Routing
+## Pages and routes
 
-- `src/App.tsx` is the **only** source of back-office routes; folder structure does not generate URLs. Import `Link`/hooks from `react-router`.
-- The app uses a `HashRouter` (`#/orders`); `main.tsx` rewrites addresses from the previous portal (`/orders`, `#orders`) to the new ones.
-- Record pages take their id from the query string (`#/item?id=prd_x`).
-- Adding a page: create it in `src/skwyd/pages/`, register it in `App.tsx` with `L(() => import(...))`, and add its sidebar entry in `components/layout/app-layout/nav-data.tsx`.
+- `src/App.tsx` is the only source of routes. Adding a back-office page: build it under `skwyd/pages`, register it in `App.tsx`, add it to the menu in `components/layout/app-layout/nav-data.tsx` (label in `LABELS`) and to the permission/module table `G` in `lib/access.tsx`.
+- Page title: the open menu item's name is shown above the group's tabs by `group-tabs.tsx`; other pages show it with `PageBreadcrumb`.
+- Layout follows Tremor's dashboard template and Blocks: KPI cards (`Card` with `dl/dt/dd`, `Badge` deltas), charts in Cards, tables in Cards, settings as sectioned forms (`skwyd/ui/Section`).
 
-## Components and State
+## Rules
 
-- Pages default-export; primitives/utilities named-export.
-- Build from Tremor Raw components (`src/components/tremor/`, `tailwind-variants`, `cx()`). Don't introduce another component library.
-- Data: read collections with the hooks in `src/lib/db.ts` (cached, realtime-refreshed); Supabase rows are untyped JSON, so `any` is the accepted type for them.
-- Tables: Tremor `DataTable` on TanStack Table **v8**. Charts: Tremor charts (Recharts 2, react-is 19 override in package.json).
-- Theme: `useTheme` from `@/contexts` (`light` | `dark` | `auto`).
-
-## i18n
-
-- Never reinitialize i18next (`src/i18n/config.ts`; provider mounted once in `main.tsx`).
-- Locales `en` (fallback), `ar` (RTL), `es`, `de`. A new translated string goes into all four `src/messages/*.json` files. Use `useTranslations("namespace")` from `@/i18n`.
-
-## Styling
-
-- Tailwind v4 config lives only in `src/index.css`. Never add `tailwind.config.*`, CSS Modules, or CSS-in-JS.
-- Tailwind's default theme with Inter (`--font-sans`) and Tremor's animations in `@theme`. Colours: Tailwind `blue-*` and `gray-*` as Tremor uses them.
-- Always add `dark:` styles for new surfaces, text, borders, and states.
-- RTL: use logical utilities (`ms/me`, `ps/pe`, `inset-s/e`, `border-s/e`, `text-start/end`, logical radius) and `rtl:` variants to flip directional icons/transforms.
-- Third-party CSS overrides go in the matching section of `index.css`.
-
-## Icons and Assets
-
-- Icons: Remix Icon (`@remixicon/react`), the set Tremor uses; `@/icons` re-exports the ones in use under their old names.
-- `public/` assets are served from the site root (`/favicon.png`, `/pos-files/...`); in code use `import.meta.env.BASE_URL` + path.
-
-## Boundaries
-
+- Dates shown as dd-mm-yyyy, times 12-hour AM/PM, the word "Store" (not "Branch") in the UI.
+- Tailwind v4 config lives only in `src/index.css`. No `tailwind.config.*`, CSS Modules or CSS-in-JS.
+- Colours: Tailwind `blue-*` / `gray-*` as Tremor uses them (red/emerald/amber for status). There are no `brand-*`, `warning-*`, `error-*` or `success-*` colours.
+- Always add `dark:` styles for new surfaces, text, borders and states.
+- Icons: Remix Icon (`@remixicon/react`).
 - Ask before installing packages.
 - Don't add new providers or a second routing/navigation source of truth without an explicit requirement.
 - Promote code to `components/shared` or `components/ui` only when it is genuinely reused across routes.

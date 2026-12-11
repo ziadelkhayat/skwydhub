@@ -1,3 +1,4 @@
+import { Callout } from "@/components/tremor/Callout";
 import { PageHead } from "../ui/Record";
 import { LineTabs, Section } from "../ui/Section";
 import { Label } from "@/components/tremor/Label";
@@ -12,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeftIcon, GearIcon, PencilIcon } from "@/icons";
+import { ArrowLeftIcon, GearIcon } from "@/icons";
 import { useAuth } from "@/lib/auth";
 import { put } from "@/lib/db";
 import { fmtDate } from "@/lib/util";
@@ -21,7 +22,6 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { EditDialog, live, useS } from "../crud/CrudPage";
 import { CRUD } from "../crud/configs";
 import { EmptyState } from "../ui/EmptyState";
-import { BOX, SEL } from "../ui/kit";
 import { toast } from "../ui/toast";
 import { APP_DEF, BRAND_DEF, BS_TABS, type Fld } from "./brandTabs";
 
@@ -32,7 +32,6 @@ const shrink = (file: File) => new Promise<string>((res, rej) => { const r = new
 
 export default function BrandPage() {
   const s = useS(["brands", "branches", "settings", "users", "payment_methods", "order_sources"]), [sp, setSp] = useSearchParams(), nav = useNavigate(), { staff } = useAuth();
-  const [edit, setEdit] = useState(false);
   if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
   const b = s.brands.find(x => x.id === sp.get("id"));
   if (!b) return <><PageBreadcrumb pageTitle="Brands" /><EmptyState text="This brand wasn't found."><Button variant="outline" onClick={() => nav("/brands")}>Brands</Button></EmptyState></>;
@@ -40,10 +39,12 @@ export default function BrandPage() {
   if (settingsOpen) return <Settings s={s} b={b} admin={!staff?.role || ["owner", "admin"].includes(staff.role)} back={() => { const n = new URLSearchParams(sp); n.delete("settings"); setSp(n); }} />;
   return <>
     <PageBreadcrumb pageTitle="Brands" current={b.name} />
-    <PageHead back={<><Button variant="outline" size="sm" render={<Link to="/brands" />}><ArrowLeftIcon className="size-4" />Brands</Button></>} title={<>{b.name}</>} actions={<><Button variant="outline" onClick={() => { const n = new URLSearchParams(sp); n.set("settings", "1"); setSp(n); scrollTo(0, 0); }}><GearIcon className="size-5" />Settings</Button><Button onClick={() => setEdit(true)}><PencilIcon className="size-5" />Edit Brand</Button></>} />
-    <div className={BOX + " grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 lg:grid-cols-4"}>{[["Name", b.name], ["Name Localized", b.nameAr || "—"], ["Stores", String(brs.length)], ["Created", fmtDate(b.createdAt)]].map(([l, v]) =>
-      <div key={l}><span className="block text-sm text-gray-500 dark:text-gray-400">{l}</span><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{v}</b></div>)}</div>
-    {edit && <EditDialog cfg={CRUD.brands} s={s} row={b} onClose={() => setEdit(false)} />}
+    {/* the brand opens on its edit fields (as an item does) */}
+    <EditDialog key={b.id} cfg={CRUD.brands} s={s} row={b} onClose={() => nav("/brands")} inline={{
+      head: btns => <PageHead back={<><Button variant="outline" size="sm" render={<Link to="/brands" />}><ArrowLeftIcon className="size-4" />Brands</Button></>} title={<>{b.name}</>} actions={<><Button variant="outline" onClick={() => { const n = new URLSearchParams(sp); n.set("settings", "1"); setSp(n); scrollTo(0, 0); }}><GearIcon className="size-5" />Settings</Button>{btns}</>} />,
+      after: <dl className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 border-t border-gray-200 pt-6 sm:grid-cols-2 dark:border-gray-800">{[["Stores", String(brs.length)], ["Created", fmtDate(b.createdAt)]].map(([l, v]) =>
+        <div key={l}><dt className="text-sm text-gray-500 dark:text-gray-500">{l}</dt><dd className="mt-1 text-sm font-medium text-gray-900 dark:text-gray-50">{v}</dd></div>)}</dl>,
+    }} />
   </>;
 }
 
@@ -79,19 +80,19 @@ function Settings({ s, b, admin, back }: { s: Record<string, any[]>; b: any; adm
     else if (f.t === "multi") { const o: [string, string][] = f.o(b), cur: string[] = v[f.k] || [];
       ctl = <>{o.length ? <div className="flex flex-wrap gap-x-5 gap-y-2">{o.map(([k, t]) => <Label key={k} className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox disabled={!admin} checked={cur.includes(k)} onCheckedChange={(chk: boolean) => set(f.k, chk ? [...cur, k] : cur.filter(x => x !== k))} />{t}</Label>)}</div> : <p className="text-sm text-gray-500">Nothing to pick yet.</p>}
         {f.none && <p className="mt-2 text-xs text-gray-500">Nothing ticked: {f.none}.</p>}</>; }
-    else if (f.t === "select") ctl = <SelectNative className={SEL} disabled={!admin} value={String(v[f.k] || "")} onChange={e => set(f.k, e.target.value)}>{(f.o(b) as [string, string][]).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative>;
+    else if (f.t === "select") ctl = <SelectNative disabled={!admin} value={String(v[f.k] || "")} onChange={e => set(f.k, e.target.value)}>{(f.o(b) as [string, string][]).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative>;
     else if (f.t === "area") ctl = <Textarea rows={3} disabled={!admin} value={v[f.k] || ""} onChange={e => set(f.k, e.target.value)} />;
     else if (f.t === "img") ctl = <div className="flex flex-wrap items-center gap-3">{v[f.k] ? <img src={v[f.k]} alt="" className="h-16 max-w-40 rounded-lg border border-gray-200 object-contain dark:border-gray-800" /> : <span className="text-sm text-gray-500">No image</span>}
       {admin && <><Label className={buttonVariants({ variant: "outline", className: "cursor-pointer" })}>Choose photo<input type="file" accept="image/*" hidden onChange={async e => { const fl = e.target.files?.[0]; if (fl) { try { set(f.k, await shrink(fl)); } catch { toast("Couldn't read the picture.", "error"); } } }} /></Label>
         {v[f.k] && <Button size="sm" variant="outline" onClick={() => set(f.k, "")}>Remove</Button>}</>}</div>;
-    else ctl = <Input className="h-9" type={f.t === "num" ? "number" : "text"} min={f.t === "num" ? 0 : undefined} disabled={!admin} placeholder={f.ph || ""} value={v[f.k] ?? ""} onChange={e => set(f.k, f.t === "num" ? (e.target.value === "" ? null : +e.target.value) : e.target.value)} />;
+    else ctl = <Input type={f.t === "num" ? "number" : "text"} min={f.t === "num" ? 0 : undefined} disabled={!admin} placeholder={f.ph || ""} value={v[f.k] ?? ""} onChange={e => set(f.k, f.t === "num" ? (e.target.value === "" ? null : +e.target.value) : e.target.value)} />;
     return <div key={f.k} className="border-b border-gray-100 py-4 dark:border-gray-800">{lab}{help}{ctl}</div>;
   };
   return <>
     <PageBreadcrumb pageTitle="Brands" current={b.name + " · Settings"} />
     <PageHead back={<><Button variant="outline" size="sm" onClick={back}><ArrowLeftIcon className="size-4" />{b.name}</Button></>} title={<>{b.name} · Settings</>} />
     <LineTabs className="mb-8" value={tab} onChange={k => { setTab(k); setSeen(o => new Set(o).add(k)); }} items={tabs.map(([k, t]) => [k, t])} />
-    {!admin && <p className="mb-6 rounded-md bg-yellow-50 px-4 py-3 text-sm text-yellow-800 ring-1 ring-inset ring-yellow-600/30 dark:bg-yellow-400/10 dark:text-yellow-500">Only the owner or an admin can change settings.</p>}
+    {!admin && <Callout className="mb-6" variant="warning" title="Only the owner or an admin can change settings." />}
     <Section title={T[2]} desc={b.name}>
       <div className="[&>div:first-child]:pt-0 [&>div:last-child]:border-0 [&>div:last-child]:pb-0">{T[3].map(field)}</div>
       {err && <p className="mt-4 text-sm text-red-600">{err}</p>}

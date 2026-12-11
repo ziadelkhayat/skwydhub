@@ -2,7 +2,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { sb } from "./supabase";
 
-export type Staff = { userId: string; name: string; email?: string; phone?: string; role: string | null; roleId?: string | null; companyId?: string | null; viewAs?: any; locked?: boolean };
+type Staff = { userId: string; name: string; email?: string; phone?: string; role: string | null; roleId?: string | null; companyId?: string | null; viewAs?: any; locked?: boolean };
 type Auth = { staff: Staff | null; loading: boolean; message: string; signOut: () => Promise<void>; reload: () => Promise<void> };
 const Ctx = createContext<Auth>({ staff: null, loading: true, message: "", signOut: async () => {}, reload: async () => {} });
 export const useAuth = () => useContext(Ctx);

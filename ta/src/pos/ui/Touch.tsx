@@ -22,7 +22,7 @@ const T_ICON: [RegExp, string][] = [[/^Orders on hold|^Hold|^Retrieve/, "pause"]
 export const titleIcon = (title: ReactNode, icon?: string) => icon || (typeof title === "string" ? T_ICON.find(([r]) => r.test(title))?.[1] : undefined);
 export function TitleIcon({ name }: { name?: string }) {
   if (!name) return null;
-  return name === "mascot" ? <span className="shrink-0 [--sk-ink:var(--color-blue-600)] dark:[--sk-ink:var(--color-blue-500)]"><SkwydMark markClass="h-10 w-8" sw={7.2} /></span>
+  return name === "mascot" ? <span className="shrink-0 [--sk-mark:#D23C24] dark:[--sk-mark:#FF7F66]"><SkwydMark markClass="h-10 w-8" sw={7.2} /></span>
     : <Icon name={name} className="size-7 shrink-0 text-blue-600 dark:text-blue-500" />;
 }
 
@@ -57,7 +57,7 @@ export const Main = ({ children, onClick, disabled, variant = "primary", classNa
 
 export const Chip = ({ on, onClick, children, className, n }: { on?: boolean; onClick: () => void; children: ReactNode; className?: string; n?: number }) =>
   <button type="button" onClick={onClick} aria-pressed={!!on} className={cx("flex h-[52px] shrink-0 items-center gap-2 whitespace-nowrap rounded-[14px] px-5 text-[17px] font-medium",
-    on ? "bg-blue-600 text-white shadow-[0_2px_8px_rgb(80_32_222/0.3)]" : "bg-blue-50 text-blue-700 active:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400", className)}>   {/* not picked: the light violet of the other secondary buttons */}
+    on ? "bg-blue-600 text-white shadow-[0_2px_8px_rgb(24_95_165/0.3)]" : "bg-blue-50 text-blue-700 active:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400", className)}>   {/* not picked: the light violet of the other secondary buttons */}
     {children}{n != null ? <span className={cx("text-sm", on ? "text-blue-100" : "text-blue-500 dark:text-blue-400/80")}>{n}</span> : null}</button>;
 
 // every choice tile (discounts, charges, tags, reasons, theme…) the same fixed size: columns of one width, rows of one height,
@@ -81,7 +81,7 @@ export function Pick({ on, onClick, title, sub, disabled, right, className, colo
 export const Seg = <T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: [T, ReactNode][] }) => (
   <div className="flex rounded-[14px] bg-gray-100 p-1 dark:bg-gray-900">{items.map(([k, l]) =>
     <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)} className={cx("flex h-14 flex-1 items-center justify-center gap-2 rounded-[11px] px-4 text-[17px] font-semibold",
-      value === k ? "bg-blue-600 text-white shadow-[0_2px_8px_rgb(80_32_222/0.3)]" : "text-gray-600 dark:text-gray-400")}>{l}</button>)}</div>);
+      value === k ? "bg-blue-600 text-white shadow-[0_2px_8px_rgb(24_95_165/0.3)]" : "text-gray-600 dark:text-gray-400")}>{l}</button>)}</div>);
 
 /** the section label inside a window */
 export const Label = ({ children }: { children: ReactNode }) => <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500">{children}</p>;

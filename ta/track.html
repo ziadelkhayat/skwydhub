@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Track" />
+    <meta name="theme-color" content="#f9fafb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#030712" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/skwyd-icon-32.png?v=6" />
+    <link rel="apple-touch-icon" href="/skwyd-icon-180.png?v=4" />
+    <title>Track Your Order</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script>
+      /* ?embed=1: only the live map, drawn inside the ordering page's tracker; dark mode follows the phone */
+      (function () { var h = document.documentElement; if (/[?&]embed=1/.test(location.search)) h.classList.add("embed");
+        try { if (matchMedia("(prefers-color-scheme: dark)").matches) h.classList.add("dark"); } catch (e) {} })();
+    </script>
+  </head>
+  <body class="min-h-dvh bg-gray-50 text-gray-900 antialiased dark:bg-gray-950 dark:text-gray-50 [.embed_&]:min-h-0 [.embed_&]:bg-transparent">
+    <div id="root" class="isolate"></div>
+    <script type="module" src="/src/track/main.tsx"></script>
+  </body>
+</html>
