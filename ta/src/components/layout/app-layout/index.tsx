@@ -30,7 +30,7 @@ export default function AppLayout({
   };
 
   return (
-    <div className={cn("min-h-svh bg-(--portal-canvas)", isAiRoute && "h-svh overflow-hidden")}>
+    <div className={cn("min-h-svh bg-white dark:bg-gray-950", isAiRoute && "h-svh overflow-hidden")}>
       <AppSidebar />
 
       {/* Bento: the page's tiles sit straight on the gray canvas (dark: #09090F), beside the white menu */}

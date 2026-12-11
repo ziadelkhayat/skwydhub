@@ -65,7 +65,7 @@ function Shell() {
       <span className="flex min-w-0 items-center gap-3"><span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-gray-300 bg-white text-xs text-gray-700 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300" aria-hidden="true">{initials(me.email)}</span><span className="truncate">{me.email}</span></span>
       <RiMore2Fill className="size-4 shrink-0 text-gray-500" aria-hidden="true" /></DropdownMenuTrigger>
     <DropdownMenuContent align="end" className="sm:!min-w-[calc(var(--radix-dropdown-menu-trigger-width))]"><ThemeItems /><DropdownMenuSeparator /><DropdownMenuItem onSelect={signOut}>Sign out</DropdownMenuItem></DropdownMenuContent></DropdownMenu>;
-  return <div className="min-h-dvh bg-white dark:bg-gray-950 lg:bg-(--portal-canvas)">
+  return <div className="min-h-dvh bg-white dark:bg-gray-950 ">
     <div className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-50 lg:flex lg:flex-col lg:transition-[width] lg:duration-200" style={{ width: "var(--sb-w, 15rem)" }}><aside className={EDGE}>{small ? <div className="flex justify-center pt-1"><SkwydMark markClass="h-11 w-9" /></div> : brand}{navOf(small)}<FoldButton small={small} onClick={() => setSmall(!small)} /></aside></div>
     <div className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-gray-200 bg-white px-2 shadow-sm sm:px-4 lg:hidden dark:border-gray-800 dark:bg-gray-950">
       {brand}
