@@ -1,0 +1,191 @@
+// Signing in (a code on WhatsApp), completing the account, My account (profile, addresses, loyalty), the account menu, favorites and past orders.
+import { RiAddLine, RiArrowRightSLine, RiBuilding2Line, RiDeleteBinLine, RiFileList3Line, RiGift2Line, RiHeart3Fill, RiHeart3Line, RiHistoryLine, RiHome4Line, RiLogoutBoxRLine, RiMapPin2Line, RiPencilLine, RiStarLine, RiTimeLine, RiUser3Line } from "@remixicon/react";
+import { useEffect, useState, type FormEvent } from "react";
+import type { User } from "@supabase/supabase-js";
+import { Badge } from "@/components/tremor/Badge";
+import { Button } from "@/components/tremor/Button";
+import { Input } from "@/components/tremor/Input";
+import { SelectNative } from "@/components/tremor/SelectNative";
+import { sb } from "@/lib/supabase";
+import { lsGet } from "../lib/data";
+import { addrLine, dmy, OST, splitName, timeLbl } from "../lib/logic";
+import { useOrder } from "../lib/store";
+import type { Addr, PastOrder, Product } from "../lib/types";
+import { Err, Field, PhoneField } from "./Fields";
+import { Row, Sheet } from "./Sheet";
+
+const phE164 = (v: string) => "+" + String(v || "").replace(/\D/g, "");
+const otpErr = (m: string) => (/rate|seconds/i.test(m) ? "Please wait a minute, then try again." : /provider|unsupported|disabled/i.test(m) ? "Sign in by phone isn't available right now. Please try again later." : /expired|invalid/i.test(m) ? "That code is wrong or expired. Send a new one." : m);
+const okEmail = (e: string) => !e || /^\S+@\S+\.\S+$/.test(e);
+const Info = ({ children }: { children: React.ReactNode }) => <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">{children}</p>;
+const Ok = ({ children }: { children: React.ReactNode }) => (children ? <p role="status" className="mt-3 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">{children}</p> : null);
+
+// birthday: Day · Month · Year pickers; kept as YYYY-MM-DD
+const BD_M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function Birthday({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [y0, m0, d0] = String(value || "").slice(0, 10).split("-"), [d, setD] = useState(d0 || ""), [m, setM] = useState(m0 || ""), [y, setY] = useState(y0 || ""), Y = new Date().getFullYear();
+  const set = (dd: string, mm: string, yy: string) => { setD(dd); setM(mm); setY(yy); onChange(dd && mm && yy ? `${yy}-${mm}-${dd}` : ""); };
+  return <div className="grid grid-cols-3 gap-2">
+    <SelectNative aria-label="Day" value={d} onChange={e => set(e.target.value, m, y)}><option value="">Day</option>{Array.from({ length: 31 }, (_, i) => <option key={i} value={String(i + 1).padStart(2, "0")}>{i + 1}</option>)}</SelectNative>
+    <SelectNative aria-label="Month" value={m} onChange={e => set(d, e.target.value, y)}><option value="">Month</option>{BD_M.map((t, i) => <option key={t} value={String(i + 1).padStart(2, "0")}>{t}</option>)}</SelectNative>
+    <SelectNative aria-label="Year" value={y} onChange={e => set(d, m, e.target.value)}><option value="">Year</option>{Array.from({ length: 100 }, (_, i) => <option key={i} value={String(Y - i)}>{Y - i}</option>)}</SelectNative>
+  </div>;
+}
+
+/** customers sign in and sign up with their phone number and a code on WhatsApp: no password; email is optional */
+export function AuthSheet() {
+  const o = useOrder(), s = o.sheet?.k === "auth" ? o.sheet : null;
+  const [phone, setPhone] = useState(""), [code, setCode] = useState(""), [err, setErr] = useState(""), [note, setNote] = useState(""), [busy, setBusy] = useState(""), [u, setU] = useState<User | null>(null);
+  const [name, setName] = useState(""), [dob, setDob] = useState(""), [email, setEmail] = useState("");
+  const view = s?.view || "in", go = (v: "in" | "code" | "up") => { setErr(""); setNote(""); o.setSheet({ k: "auth", view: v, msg: s?.msg }); };
+  const send = async () => (await sb.auth.signInWithOtp({ phone: phE164(phone), options: { data: { phone } } })).error;
+  async function submit(e?: FormEvent) {
+    e?.preventDefault(); setErr("");
+    if (view === "in") { if (phone.replace(/\D/g, "").length < 8) return setErr("Enter a valid phone number.");
+      setBusy("Sending…"); const x = await send(); setBusy(""); if (x) return setErr(otpErr(x.message)); setCode(""); return go("code"); }
+    if (view === "code") { const k = code.replace(/\D/g, ""); if (k.length < 6) return setErr("Enter the 6-digit code.");
+      setBusy("Checking…"); const { data, error } = await sb.auth.verifyOtp({ phone: phE164(phone), token: k, type: "sms" }); if (error || !data.user) { setBusy(""); return setErr(otpErr(error?.message || "")); }
+      o.setUser(data.user); const p = await o.loadProf(data.user); setBusy("");
+      if (!p?.first_name) { setU(data.user); setName(o.fullName()); setDob(p?.dob || ""); setEmail(p?.email || ""); return go("up"); }
+      return o.afterAuth(data.user); }
+    const m = { ...splitName(name), dob: dob || null }, em = email.trim().toLowerCase();
+    if (!m.first_name) return setErr("Enter your name."); if (!okEmail(em)) return setErr("Enter a valid email, or leave it empty.");
+    const uid = u || o.user; if (!uid) return;
+    setBusy("Saving…"); const r = await sb.from("web_customers").update({ ...m, email: em || null, updated_at: new Date().toISOString() }).eq("id", uid.id).select().single(); setBusy("");
+    if (r.error) return setErr("We couldn't save your details. Please try again.");
+    return o.afterAuth(uid);
+  }
+  const close = () => { o.authThen.current = null; o.setSheet(null); };
+  const title = view === "code" ? "Enter the code" : view === "up" ? "Complete your account" : "Sign in or sign up";
+  return <Sheet open={!!s} onClose={close} title={title} back={view === "code" ? () => go("in") : undefined}>
+    <form noValidate onSubmit={submit}>
+      {view === "in" && <>{s?.msg && <Info>{s.msg}</Info>}
+        <PhoneField id="aPhone" label="Phone number" value={phone} pub={o.m.pub} onChange={setPhone} />
+        <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">We'll send you a code on WhatsApp. New here? Your account is made with the same code.</p></>}
+      {view === "code" && <><Info>We sent a code on WhatsApp to <b className="font-semibold text-gray-900 dark:text-gray-50">{phone}</b>.</Info>
+        <Field id="aCode" label="Code"><Input id="aCode" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6 digits" autoFocus className="[&>input]:text-center [&>input]:text-xl [&>input]:tracking-[0.3em]" value={code}
+          onChange={e => { setCode(e.target.value); if (e.target.value.replace(/\D/g, "").length === 6) setTimeout(() => (e.target.form as HTMLFormElement | null)?.requestSubmit(), 0); }} /></Field></>}
+      {view === "up" && <><Info>Welcome! Tell us your name so the restaurant knows who's ordering.</Info>
+        <div className="space-y-3"><Field id="aName" label="Name *"><Input id="aName" autoComplete="name" value={name} onChange={e => setName(e.target.value)} /></Field>
+          <Field label="Date of birth"><Birthday value={dob} onChange={setDob} /></Field>
+          <Field id="aEmail" label="Email (optional)"><Input id="aEmail" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></Field></div></>}
+      <Err>{err}</Err><Ok>{note}</Ok>
+      <Button type="submit" className="mt-4 h-11 w-full" disabled={!!busy}>{busy || (view === "in" ? "Send code on WhatsApp" : view === "code" ? "Continue" : "Save")}</Button>
+      {view === "code" && <p className="mt-3 text-center text-sm text-gray-500 dark:text-gray-400">Didn't get it? <button type="button" className="font-semibold text-blue-600 dark:text-blue-400"
+        onClick={async () => { const x = await send(); setErr(x ? otpErr(x.message) : ""); setNote(x ? "" : "We sent a new code."); }}>Send again</button></p>}
+    </form>
+  </Sheet>;
+}
+
+function Profile() {
+  const o = useOrder(), p = o.prof || { id: "" }, u = o.user!, s = o.sheet?.k === "acct" ? o.sheet : null;
+  const [name, setName] = useState([p.first_name, p.last_name].filter(Boolean).join(" ")), [dob, setDob] = useState(p.dob || ""), [email, setEmail] = useState(p.email || u.email || ""), [phone, setPhone] = useState(p.phone || "");
+  const [err, setErr] = useState(""), [ok, setOk] = useState(""), [busy, setBusy] = useState(false);
+  async function save(e: FormEvent) {
+    e.preventDefault(); setErr(""); setOk("");
+    const m = { ...splitName(name), dob: dob || null, phone: u.phone ? p.phone || "+" + u.phone : phone }, em = email.trim().toLowerCase();
+    if (!m.first_name) return setErr("Enter your name."); if (String(m.phone || "").replace(/\D/g, "").length < 8) return setErr("Enter a valid phone number."); if (!okEmail(em)) return setErr("Enter a valid email, or leave it empty.");
+    setBusy(true); const r = await sb.from("web_customers").update({ ...m, email: em || null, updated_at: new Date().toISOString() }).eq("id", u.id).select().single(); setBusy(false);
+    if (r.error) return setErr("We couldn't save your profile. Please try again.");
+    o.setProf({ ...p, ...(r.data as object), addresses: o.addrs }); setOk("Saved.");
+    const t = o.acctThen.current; if (t) { o.acctThen.current = null; setTimeout(t, 400); }
+  }
+  return <form noValidate onSubmit={save}>
+    {s?.msg && <Info>{s.msg}</Info>}
+    <div className="space-y-3">
+      <Field id="pName" label="Name *"><Input id="pName" autoComplete="name" value={name} onChange={e => setName(e.target.value)} /></Field>
+      <Field label="Date of birth"><Birthday value={dob} onChange={setDob} /></Field>
+      <Field id="pEmail" label="Email (optional)"><Input id="pEmail" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></Field>
+      {u.phone ? <Field id="pPh" label="Phone number"><Input id="pPh" value={p.phone || "+" + u.phone} disabled /><small className="text-xs text-gray-500 dark:text-gray-400">You sign in with this number.</small></Field>
+        : <PhoneField id="pPhone" label="Phone number *" value={phone} pub={o.m.pub} onChange={setPhone} />}
+    </div>
+    <Ok>{ok}</Ok><Err>{err}</Err>
+    <Button type="submit" className="mt-4 h-11 w-full" isLoading={busy} loadingText="Saving…">Save changes</Button>
+  </form>;
+}
+
+function Loyalty() {
+  const o = useOrder(), [pts, setPts] = useState<number | null | undefined>(undefined);
+  useEffect(() => { sb.rpc("skwyd_my_points").then(r => setPts(r.error ? null : Math.max(0, Math.floor(+(r.data as number) || 0)))); }, []);
+  const how: [string, string][] = [["Order online", "Sign in and place your order from this page."], ["Earn points", `You earn 1 point for every ${o.m.pub.currency || "USD"} 1 you spend on completed orders.`], ["Enjoy rewards", "Your points add up with every order."]];
+  return <>
+    <div className="flex items-center justify-between rounded-xl bg-blue-500 p-5 text-white">
+      <div><small className="text-sm opacity-90">Your points</small><b className="block text-3xl font-semibold tabular-nums">{pts === undefined ? "…" : pts === null ? "—" : pts.toLocaleString("en-US")}</b></div><RiStarLine className="size-10 opacity-80" /></div>
+    <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">Points are added to your account when your order is completed.</p>
+    <ol className="mt-5 space-y-4">{how.map(([t, d], i) => <li key={t} className="flex gap-3"><span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-400">{i + 1}</span>
+      <span><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{t}</b><small className="text-sm text-gray-500 dark:text-gray-400">{d}</small></span></li>)}</ol>
+  </>;
+}
+
+function Addrs() {
+  const o = useOrder(), ic = (a: Addr) => (a.label === "Home" ? <RiHome4Line /> : a.label === "Work" ? <RiBuilding2Line /> : <RiMapPin2Line />);
+  const del = (a: Addr) => { if (!confirm(`Delete “${a.label || "this address"}”?`)) return; const list = o.addrs.filter(x => x.id !== a.id); o.saveAddrs(list); if (o.addr?.id === a.id) o.setAddr(null, list); };
+  const ib = "flex size-9 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-900 [&>svg]:size-5";
+  return <>
+    <div className="space-y-1.5">{o.addrs.length ? o.addrs.map(a => <div key={a.id} className="flex items-center rounded-lg border border-gray-200 pr-1 dark:border-gray-800">
+      <Row className="flex-1" icon={ic(a)} title={a.label || "Address"} sub={addrLine(a)} />
+      <button type="button" className={ib} onClick={() => o.setSheet({ k: "loc", view: "form", draft: { ...a, edit: true }, ret: "acct" })} aria-label={"Edit " + (a.label || "address")}><RiPencilLine /></button>
+      <button type="button" className={ib + " text-red-600 dark:text-red-500"} onClick={() => del(a)} aria-label={"Delete " + (a.label || "address")}><RiDeleteBinLine /></button></div>)
+      : <p className="text-sm text-gray-500 dark:text-gray-400">No saved addresses yet.</p>}</div>
+    <Button className="mt-4 h-11 w-full" onClick={() => o.setSheet({ k: "loc", view: "map", draft: { forNew: true }, ret: "acct" })}><RiAddLine className="size-5" />Add new address</Button>
+  </>;
+}
+
+export function AcctSheet() {
+  const o = useOrder(), s = o.sheet?.k === "acct" ? o.sheet : null, p = o.prof, u = o.user;
+  const titles = { home: "My account", profile: "Profile", addrs: "Addresses", loyal: "Loyalty" };
+  const close = () => { o.acctThen.current = null; o.setSheet(null); };
+  return <Sheet open={!!s && !!u} onClose={close} title={s ? titles[s.view] : ""} back={s && s.view !== "home" ? () => o.setSheet({ k: "acct", view: "home" }) : undefined}>
+    {s?.view === "home" && u && <>
+      <div className="mb-4 flex items-center gap-3"><span className="flex size-12 items-center justify-center rounded-full bg-blue-500 text-base font-semibold text-white">{o.inits()}</span>
+        <div><b className="block text-base font-semibold text-gray-900 dark:text-gray-50">{p?.nickname || o.fullName() || "Welcome"}</b><small className="text-sm text-gray-500 dark:text-gray-400">{p?.phone || (u.phone ? "+" + u.phone : "") || u.email || ""}</small></div></div>
+      <div className="divide-y divide-gray-100 dark:divide-gray-900">
+        <Row icon={<RiUser3Line />} title="Profile" sub="Name, birthday, email and phone" onClick={() => o.setSheet({ k: "acct", view: "profile" })} right={<RiArrowRightSLine className="size-5 text-gray-400" />} />
+        <Row icon={<RiMapPin2Line />} title="Addresses" sub={o.addrs.length ? o.addrs.length + " saved" : "Add a delivery address"} onClick={() => o.setSheet({ k: "acct", view: "addrs" })} right={<RiArrowRightSLine className="size-5 text-gray-400" />} />
+        <Row icon={<RiLogoutBoxRLine />} title="Sign out" onClick={o.signOut} right={<RiArrowRightSLine className="size-5 text-gray-400" />} />
+      </div></>}
+    {s?.view === "profile" && u && <Profile key={p?.id || ""} />}
+    {s?.view === "loyal" && <Loyalty />}
+    {s?.view === "addrs" && <Addrs />}
+  </Sheet>;
+}
+
+/** the account button's menu: Your orders, Favorites, Loyalty, Account */
+export function UMenu() {
+  const o = useOrder(), open = o.sheet?.k === "umenu";
+  const rows: [string, React.ReactNode, () => void][] = [["Your orders", <RiHistoryLine key="o" />, () => o.setSheet({ k: "orders" })], ["Favorites", <RiHeart3Line key="f" />, () => o.setSheet({ k: "favs" })],
+    ["Loyalty", <RiGift2Line key="l" />, () => o.openAcct("loyal")], ["Account", <RiUser3Line key="a" />, () => o.openAcct("home")]];
+  return <Sheet open={open} onClose={() => o.setSheet(null)} title={o.prof?.first_name ? "Hi " + o.prof.first_name : "Your account"}>
+    <div className="divide-y divide-gray-100 dark:divide-gray-900">{rows.map(([t, ic, f]) => <Row key={t} icon={ic} title={t} onClick={f} right={<RiArrowRightSLine className="size-5 text-gray-400" />} />)}</div>
+  </Sheet>;
+}
+
+export function FavsSheet({ Card }: { Card: (p: { p: Product }) => React.ReactNode }) {
+  const o = useOrder(), open = o.sheet?.k === "favs", vis = new Set(o.visibleIds());
+  const list = o.favs().map(id => o.m.products.find(p => p.id === id)).filter((p): p is Product => !!p && vis.has(p.id));
+  return <Sheet open={open} onClose={() => o.setSheet(null)} title="Favorites">
+    {list.length ? <div className="space-y-3">{list.map(p => <div key={p.id} className="relative"><Card p={p} />
+      <button type="button" className="absolute top-2 left-2 flex size-8 items-center justify-center rounded-full bg-white text-red-600 shadow ring-1 ring-gray-200 dark:bg-gray-950 dark:text-red-500 dark:ring-gray-800" onClick={() => { o.togFav(p.id); o.toast("Removed from favorites"); }} aria-label={`Remove ${p.name} from favorites`}><RiHeart3Fill className="size-4" /></button></div>)}</div>
+      : <div className="py-10 text-center"><RiHeart3Line className="mx-auto size-10 text-gray-300 dark:text-gray-700" /><b className="mt-3 block text-base font-semibold text-gray-900 dark:text-gray-50">No favorites yet</b><p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Tap the heart on any item to save it here.</p>
+        <Button className="mt-5" onClick={() => o.setSheet(null)}>Browse the menu</Button></div>}
+  </Sheet>;
+}
+
+const OSV: Record<string, "warning" | "default" | "success" | "error"> = { w: "warning", a: "default", c: "success", bad: "error" };
+export function OrdersSheet() {
+  const o = useOrder(), open = o.sheet?.k === "orders", [list, setList] = useState<PastOrder[] | null>(null);
+  useEffect(() => { if (!open) return; setList(null); o.myOrders().then(l => setList(l || lsGet<PastOrder[]>(o.OHK, []).filter(x => !o.user || !x.uid || x.uid === o.user.id))); }, [open]);    
+  return <Sheet open={open} onClose={() => o.setSheet(null)} title="Your orders">
+    {!list ? <p className="py-6 text-center text-sm text-gray-500 dark:text-gray-400">Loading your orders…</p>
+      : list.length ? <div className="space-y-3">{list.map((x, i) => { const st = OST[x.status || ""] || [x.status ? x.status[0].toUpperCase() + x.status.slice(1) : "Placed", "w"], d = new Date(x.created_at), its = x.items || [];
+        return <div key={x.id || i} className="rounded-xl border border-gray-200 p-4 dark:border-gray-800">
+          <div className="flex items-start justify-between gap-2"><div><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{o.m.branches.find(b => b.id === x.branch_id)?.name || o.m.brand.name}</b>
+            <small className="text-xs text-gray-500 dark:text-gray-400">{isNaN(+d) ? "" : dmy(d) + " · " + timeLbl(d)}{x.no ? " · #" + x.no : ""}</small></div><Badge variant={OSV[st[1]]}>{st[0]}</Badge></div>
+          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-gray-600 dark:text-gray-400">{its.slice(0, 4).map((it, k) => <span key={k}>{+it.qty || 1}× {it.name}</span>)}{its.length > 4 && <span>+{its.length - 4} more</span>}</div>
+          <div className="mt-3 flex items-center gap-2"><b className="flex-1 text-sm font-semibold tabular-nums">{o.usd(+(x.total || 0) || 0)}</b>
+            {x.id && <Button variant="secondary" className="h-8" onClick={() => o.trkOpen(x.id!)}><RiTimeLine className="size-4" />{["review", "pending", "active"].includes(x.status || "") ? "Track" : "Details"}</Button>}
+            <Button variant="secondary" className="h-8" onClick={() => o.reorder(x)}><RiAddLine className="size-4" />Reorder</Button></div></div>; })}</div>
+      : <div className="py-10 text-center"><RiFileList3Line className="mx-auto size-10 text-gray-300 dark:text-gray-700" /><b className="mt-3 block text-base font-semibold text-gray-900 dark:text-gray-50">No orders yet</b><p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Your orders will show here after you place one.</p>
+        <Button className="mt-5" onClick={() => o.setSheet(null)}>Browse the menu</Button></div>}
+  </Sheet>;
+}
