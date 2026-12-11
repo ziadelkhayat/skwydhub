@@ -5,7 +5,7 @@ export async function onRequest(ctx) {
   const isFile = /\.[a-z0-9]+$/i.test(url.pathname);
   const isDevPos = url.hostname === "dev.pos.skwydhub.com";   // test copy of the POS in a browser; the real POS is the Android app
   let page = null;
-  if (host.startsWith("order.") && !isFile) page = url.pathname.startsWith("/track/") ? "/track" : "/order";   // /track/<private link>: delivery tracking & rating                // "/" and "/thewok" both open order.html, which reads the address
+  if (host.startsWith("order.") && !isFile) page = url.pathname.startsWith("/track/") ? "/track" : "/order-app";   // /track/<private link>: delivery tracking & rating; "/" and "/thewok" both open order-app.html (React), which reads the address
   // admin.skwydhub.com: the React admin (the site's index.html opens it on this address)
   // dev.pos: the POS web app (Tremor, 16:10 tablet layout) from the tremor-all build; /pos-app/ still opens the older React Native web copy
   else if (isDevPos && !url.pathname.startsWith("/pos-app")) {
@@ -14,11 +14,11 @@ export async function onRequest(ctx) {
     const r = await fetch(new Request(src.toString(), ctx.request));
     return new Response(r.body, r);
   }
-  if (page && url.pathname !== page) {   // Cloudflare serves order.html at /order and hub.html at /hub; the address bar keeps the original path
+  if (page && url.pathname !== page) {   // Cloudflare serves order-app.html at /order-app and track.html at /track; the address bar keeps the original path
     const slug = decodeURIComponent(url.pathname.replace(/^\/+|\/+$/g, "").split("/")[0] || "").toLowerCase();
     url.pathname = page;
     const res = await ctx.env.ASSETS.fetch(new Request(url.toString(), ctx.request));
-    if (page === "/order" && slug && slug !== "order") { try { return await brandIcon(res, slug, url.searchParams.get("brand")); } catch (e) {} }
+    if (page === "/order-app" && slug && slug !== "order" && slug !== "order-app") { try { return await brandIcon(res, slug, url.searchParams.get("brand")); } catch (e) {} }
     return res;
   }
   return ctx.next();

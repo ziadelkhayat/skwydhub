@@ -40,13 +40,14 @@ export default function App() {
     applyTheme(m); return onSchemeChange(() => applyTheme(m));
   }, [load]);
   // the back office's live preview sends the settings being edited
+  const ready = load?.kind === "ok";
   useEffect(() => {
-    if (!PREVIEW) return;
+    if (!PREVIEW || !ready) return;   // asks for the settings once the menu is loaded
     const f = (e: MessageEvent) => { if (e.origin !== location.origin || e.data?.type !== "skwyd-web-cfg") return;
       setLoad(l => (l?.kind === "ok" ? { ...l, m: { ...l.m, cfg: (e.data.cfg || {}) as Cfg }, closed: l.closed === "off" ? undefined : l.closed } : l)); };
     addEventListener("message", f); parent.postMessage({ type: "skwyd-web-ready" }, location.origin);
     return () => removeEventListener("message", f);
-  }, []);
+  }, [ready]);
 
   if (!load) return <Splash />;
   if (load.kind === "pick") return <Message title="Order from your restaurant" text="Open the ordering link your restaurant shared with you, or scan the QR code on your table." />;

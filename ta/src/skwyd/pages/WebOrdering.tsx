@@ -5,7 +5,7 @@ import { Label } from "@/components/tremor/Label";
 import { ChoiceButton } from "../ui/Choice";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Web Ordering → Settings: each brand's ordering page (settings "online_<brand>" and the brand's web address), with the same
-// Storefront / Appearance / Checkout / Stores tabs and the live preview of order.html (the page listens for "skwyd-web-cfg" messages).
+// Storefront / Appearance / Checkout / Stores tabs and the live preview of the ordering page (order-app.html) (the page listens for "skwyd-web-cfg" messages).
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -171,7 +171,7 @@ export default function WebOrderingPage() {
           </>}
           {tab === "branches" && (!stores.length ? <EmptyState text="This brand has no stores yet. Add them under Manage → Stores." /> : stores.map(b => { const x = bc[b.id] || {}, z = zones.filter(zz => live(zz) && zz.branchId === b.id && zz.active !== false).length;
             const bv = (k: string, l: string, ph: string, type?: string) => <F l={l}><Input type={type} min={type === "number" ? 0 : undefined} placeholder={ph} value={x[k] ?? ""} onChange={e => { const t = e.target.value; bset(b.id, k, t === "" ? null : type === "number" ? +t : t); }} /></F>;
-            const qr = (n: number) => (br?.slug ? ORDER_HOST + br.slug + "?" : "../order.html?brand=" + encodeURIComponent(bid) + "&") + "branch=" + encodeURIComponent(b.id) + "&table=" + n;
+            const qr = (n: number) => (br?.slug ? ORDER_HOST + br.slug + "?" : "../order-app.html?brand=" + encodeURIComponent(bid) + "&") + "branch=" + encodeURIComponent(b.id) + "&table=" + n;
             return (
               <TCard key={b.id}>
                 <div className="mb-4 flex items-start justify-between gap-4">
@@ -193,7 +193,7 @@ export default function WebOrderingPage() {
         <TCard className="h-fit min-w-0 p-4 2xl:sticky 2xl:top-24">
           <div className="mb-3 flex items-center justify-between"><span className="text-sm font-medium text-gray-900 dark:text-gray-50">Live preview</span>
             <SegTabs value={dev} onChange={setDev} items={[["phone", "Phone"], ["tab", "Tablet"], ["desk", "Desktop"]]} /></div>
-          <Preview w={previewW} h={previewH}><iframe ref={frame} title="Ordering page preview" src={"../order.html?brand=" + encodeURIComponent(bid) + "&preview=1"} onLoad={send} className="size-full border-0" /></Preview>
+          <Preview w={previewW} h={previewH}><iframe ref={frame} title="Ordering page preview" src={"../order-app.html?brand=" + encodeURIComponent(bid) + "&preview=1"} onLoad={send} className="size-full border-0" /></Preview>
           <p className="mt-2 text-center text-xs text-gray-500">Changes show here before you save.</p>
         </TCard>
       </div>
