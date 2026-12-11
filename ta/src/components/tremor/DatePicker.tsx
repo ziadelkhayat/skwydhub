@@ -684,6 +684,8 @@ interface RangeProps extends PickerProps {
   defaultValue?: DateRange;
   value?: DateRange;
   onChange?: (dateRange: DateRange | undefined) => void;
+  /** Skwyd: show the "Range: …" line under the calendar (default true) */
+  showRange?: boolean;
 }
 
 const RangeDatePicker = ({
@@ -702,6 +704,7 @@ const RangeDatePicker = ({
   translations,
   align = 'center',
   className,
+  showRange = true,
   ...props
 }: RangeProps) => {
   const [open, setOpen] = React.useState(false);
@@ -977,9 +980,9 @@ const RangeDatePicker = ({
                   </div>
                 </div>
               )}
-              <p className="border-t border-gray-200 p-3 text-sm tabular-nums text-gray-500 dark:border-gray-800">
+              {showRange && <p className="border-t border-gray-200 p-3 text-sm tabular-nums text-gray-500 dark:border-gray-800">
                 {picking.current ? "Pick the last day" : <>{translations?.range ?? "Range"}: <span className="font-medium text-gray-900 dark:text-gray-50">{displayRange}</span></>}
-              </p>
+              </p>}
             </div>
           </div>
         </div>
@@ -1156,6 +1159,7 @@ type RangeDatePickerProps = {
   presets?: DateRangePreset[];
   defaultValue?: DateRange;
   value?: DateRange;
+  showRange?: boolean;
   onChange?: (dateRange: DateRange | undefined) => void;
 } & PickerProps;
 
