@@ -1,3 +1,4 @@
+import { Badge as TBadge } from "@/components/tremor/Badge";
 import { Card } from "@/components/tremor/Card";
 import { SegTabs } from "./SegTabs";
 import { Input as TInput } from "@/components/tremor/Input";
@@ -59,8 +60,8 @@ function ModWin({ o, links, done }: { o: PickIn; links: (Link & { opts: Opt[] })
         {links.map((l, gi) => { const mx = +(l.max || 0), full = mx > 0 && cnt(gi) >= mx, need = +(l.min || 0) > cnt(gi);
           return <section key={l.modifierId}>
             <div className="mb-3 flex flex-wrap items-center gap-2"><h4 className="text-base font-semibold text-gray-900 dark:text-gray-50">{o.groups?.[l.modifierId]?.name || "Options"}</h4>
-              <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", +(l.min || 0) ? (need ? "bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400" : "bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-400") : "bg-gray-100 text-gray-600 dark:bg-white/5 dark:text-gray-400")}>{rule(l)}</span>
-              {+(l.free || 0) > 0 && <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">{l.free} free</span>}
+              <TBadge variant={+(l.min || 0) ? (need ? "error" : "success") : "neutral"}>{rule(l)}</TBadge>
+              {+(l.free || 0) > 0 && <TBadge>{l.free} free</TBadge>}
               {mx > 1 && <span className="ms-auto text-xs text-gray-500">{cnt(gi)} / {mx}</span>}</div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{l.opts.map(x => { const n = sel[gi][x.id] || 0, on = n > 0, dis = !on && (x.oos || (full && mx !== 1));
               return <div key={x.id} role="button" tabIndex={dis ? -1 : 0} aria-pressed={on} aria-disabled={dis} onClick={() => !dis && tap(gi, x)} onKeyDown={e => { if ((e.key === "Enter" || e.key === " ") && !dis) { e.preventDefault(); tap(gi, x); } }}
@@ -68,7 +69,7 @@ function ModWin({ o, links, done }: { o: PickIn; links: (Link & { opts: Opt[] })
                   on ? "border-blue-500 bg-blue-50/60 ring-1 ring-blue-500 dark:bg-blue-500/10" : "border-gray-200 hover:border-blue-300 dark:border-gray-800", dis && "cursor-not-allowed opacity-45")}>
                 {on && <span className="absolute end-2 top-2 flex size-5 items-center justify-center rounded-full bg-blue-500 text-xs font-semibold text-white">{l.multi && mx !== 1 ? n : "✓"}</span>}
                 <b className="line-clamp-2 text-sm font-medium text-gray-900 dark:text-gray-50">{x.name}</b>
-                <span className="mt-0.5 text-xs text-gray-500">{x.oos ? <span className="text-amber-600">Out of stock</span> : +x.price ? "+" + o.money(+x.price) : "Free"}</span>
+                <span className="mt-0.5 text-xs text-gray-500">{x.oos ? <span className="text-yellow-600 dark:text-yellow-500">Out of stock</span> : +x.price ? "+" + o.money(+x.price) : "Free"}</span>
                 {l.multi && mx !== 1 && on && <span className="mt-2 flex items-center gap-2" onClick={e => e.stopPropagation()}>
                   <Button size="icon-xs" variant="outline" aria-label={"Less " + x.name} onClick={() => set(gi, x.id, n - 1)}><MinusIcon className="size-3.5" /></Button>
                   <span className="w-5 text-sm font-semibold text-gray-900 dark:text-gray-50">{n}</span>

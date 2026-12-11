@@ -1,3 +1,4 @@
+import { Callout } from "@/components/tremor/Callout";
 import { askYes } from "../ui/confirm";
 import { Card } from "@/components/tremor/Card";
 import { SelectNative } from "@/components/tremor/SelectNative";
@@ -285,7 +286,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
       <div className="fixed inset-0 z-10 flex bg-gray-50 dark:bg-gray-950">
         <aside className="flex h-full flex-col bg-white shadow-xs dark:bg-gray-950" style={{ width: CC_AREA.cartW }}>
           {/* a fixed height: the cart doesn't move when the order's details show or go */}
-          <div className="flex h-[58px] shrink-0 items-start gap-2 overflow-hidden px-4 pt-3 text-[16px]">
+          <div className="flex h-[58px] shrink-0 items-start gap-2 overflow-hidden px-4 pt-3 text-base">
             <button type="button" aria-label="Back to Call Center" onClick={onClose} className="-ms-1 -mt-1 flex size-9 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"><PIcon name="back" className="size-5" /></button>
             <PIcon name={(prevO ? prevO.type : type) === "delivery" ? "scooter" : "bag"} className="mt-0.5 size-6 shrink-0 text-blue-600 dark:text-blue-500" />
             <div className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">{/* the order type, with the order's status under it */}
@@ -294,9 +295,9 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               {prevO ? <><span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{prevO.type === "delivery" ? "Delivery" : prevO.type === "dinein" ? "In Store" : "Pickup"}</span></>
                 : typeLocked ? <span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{type === "delivery" ? "Delivery" : "Pickup"}</span>
                 : <Popover open={typeOpen} onOpenChange={setTypeOpen}>
-                  <PopoverTrigger asChild><button type="button" className="-my-2 flex h-11 items-center gap-1.5 rounded-lg px-2 text-[19px] font-semibold text-gray-900 hover:bg-gray-100 dark:text-gray-50 dark:hover:bg-gray-800">{type === "delivery" ? "Delivery" : "Pickup"}<PIcon name="down" className="size-5 text-gray-500" /></button></PopoverTrigger>
+                  <PopoverTrigger asChild><button type="button" className="-my-2 flex h-11 items-center gap-1.5 rounded-lg px-2 text-lg font-semibold text-gray-900 hover:bg-gray-100 dark:text-gray-50 dark:hover:bg-gray-800">{type === "delivery" ? "Delivery" : "Pickup"}<PIcon name="down" className="size-5 text-gray-500" /></button></PopoverTrigger>
                   <PopoverContent align="start" sideOffset={6} className="w-56 space-y-1 p-2">{([["pickup", "Pickup", "bag"], ["delivery", "Delivery", "scooter"]] as const).map(([k, t, ic]) => <button key={k} type="button" onClick={() => { setTypeOpen(false); setType(k); if (k === "delivery") setDlg("cust"); }}
-                    className={cn("flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left text-[17px] font-medium", k === type ? "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400" : "text-gray-900 hover:bg-gray-100 dark:text-gray-50 dark:hover:bg-gray-800")}>
+                    className={cn("flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left text-base font-medium", k === type ? "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400" : "text-gray-900 hover:bg-gray-100 dark:text-gray-50 dark:hover:bg-gray-800")}>
                     <PIcon name={ic} className="size-5" />{t}</button>)}</PopoverContent></Popover>}
             </div>
               {prevO ? <span className="flex items-center gap-2 ps-[3px] text-sm font-medium leading-4 text-gray-600 dark:text-gray-400"><span className="size-2 shrink-0 rounded-full bg-gray-400 ring-[3px] ring-gray-400/25" />Past order</span> : null}{/* a past order shown in the cart: said under the order type, like a status */}
@@ -316,7 +317,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
           </div>
           {/* the customer: their name and phone; a tap opens their details (phone, name, source, brand and store, address, history) */}
           <div className="flex h-[76px] shrink-0 items-center border-b border-gray-200 px-4 dark:border-gray-800">
-            <button type="button" onClick={() => setDlg("cust")} className="flex h-14 w-full items-center gap-3 rounded-lg bg-blue-50 px-4 text-left hover:bg-blue-100 dark:bg-blue-500/10">
+            <button type="button" onClick={() => setDlg("cust")} className={cn(buttonVariants({ variant: "secondary" }), "h-14 w-full justify-start gap-3 px-4 text-left")}>
               <PIcon name="user" className="size-6 shrink-0 text-gray-600 dark:text-gray-400" />
               {custShown.name || custShown.phone ? <span className="min-w-0 flex-1"><span className="block truncate text-base font-semibold text-blue-700 dark:text-blue-400">{custShown.name || custShown.phone}</span>{custShown.name && custShown.phone ? <span className="block truncate text-sm text-gray-500">{custShown.phone}</span> : null}</span>
                 : <span className="text-base text-gray-600 dark:text-gray-400">Add customer</span>}
@@ -371,7 +372,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
             {!prevO && cart.length && money2({ settings: s.settings } as any, calc.total) ? <div data-noroll className="flex justify-end text-gray-500">≈ {money2({ settings: s.settings } as any, calc.total)}</div> : null}{/* as on the POS: the total in the second currency */}
 
             <div className="pt-2">
-                <div className="flex gap-2.5 [&>button]:h-[60px] [&>button]:rounded-lg [&>button]:text-[16px]">
+                <div className="flex gap-2.5 [&>button]:h-[60px] [&>button]:rounded-lg [&>button]:text-base">
                   {/* a past order in the cart: clear it, or reorder it */}
                   {prevO && <><Button variant="secondary" aria-label="Clear cart" className="w-[60px] shrink-0 p-0 text-red-600 dark:text-red-500" onClick={() => setPrevO(null)}><PIcon name="trash" className="size-6" /></Button>
                     {!o && <Button className="flex-1 justify-between px-5 text-lg" onClick={async () => { const r = prevO; setPrevO(null); setHist(false); setDlg(""); await reorderPast(r); }}><span>Reorder</span><span className="tabular-nums">{money(+prevO.total || 0)}</span></Button>}</>}
@@ -403,14 +404,14 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               <SelectNative aria-label="Store" className="h-[calc(50%-4px)]" disabled={locked} value={branch} onChange={e => { setBranch(e.target.value); setCat(""); }}><option value="">Choose store…</option>{D.branches.map(b => <option key={b.id} value={b.id}>{b.name}{brOpenNow(b) ? "" : " · closed now"}</option>)}</SelectNative>
             </div></div>
           <div ref={menuBox} className="flex min-h-0 flex-1 flex-col">
-              {!branch || (D.brands.length && !brand) ? <p className="m-auto rounded-lg bg-blue-50 px-6 py-4 text-center text-[16px] font-medium text-blue-700 dark:bg-blue-500/10 dark:text-blue-400">Choose the brand and the store at the top right to see the menu</p> : ro ? <p className="m-auto text-center text-sm text-gray-500">This order can't be changed here.</p> : <>
+              {!branch || (D.brands.length && !brand) ? <Callout className="m-auto" title="Choose the brand and the store at the top right to see the menu" /> : ro ? <p className="m-auto text-center text-sm text-gray-500">This order can't be changed here.</p> : <>
               <div className="mb-2.5 flex gap-2.5"><TInput type="search" className="flex-1" placeholder="Search items" aria-label="Search items" value={q} onChange={e => setQ(e.target.value)} />
                 {q ? <Button variant="secondary" className="gap-1.5" onClick={() => setQ("")}><PIcon name="x" className="size-5" />Close</Button> : null}</div>
               {/* categories as tiles; a category opens its items with Back (search shows matching items from every category) */}
               {!q.trim() && !cat ? <TileGrid onSwipe={swipeCat}>{cats.map(c => { return (
                 <MenuTile key={c.id} img={c.imageUrl} name={c.name} sub="" muted bold onClick={() => setCat(c.id)} />); })}
                 {!cats.length && <p className="col-span-full py-10 text-center text-sm text-gray-500">No categories on this menu.</p>}</TileGrid> :
-              <TileGrid onSwipe={swipeCat}>{!q.trim() && cat && <button type="button" onClick={() => setCat("")} className="flex h-full min-h-0 snap-start flex-col items-center justify-center gap-1.5 rounded-lg bg-blue-50 text-[16px] font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400"><PIcon name="back" className="size-7" />Back</button>}
+              <TileGrid onSwipe={swipeCat}>{!q.trim() && cat && <button type="button" onClick={() => setCat("")} className="flex h-full min-h-0 snap-start flex-col items-center justify-center gap-1.5 rounded-lg bg-blue-50 text-base font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400"><PIcon name="back" className="size-7" />Back</button>}
                 {shown.map(p => { const oos = (p.outOfStockBranchIds || []).includes(branch), inCart = cart.filter(i => i.productId === p.id || i.id === p.id).reduce((t, i) => t + (+i.qty || 0), 0);
                   return <MenuTile key={p.id} img={p.imageUrl} name={p.name} n={inCart} disabled={oos} sub={oos ? "Out" : (p.variants || []).length ? "Choose" : money(D.price(p))} onClick={() => addProduct(p)} />; })}
                 {!shown.length && <p className="col-span-full py-10 text-center text-sm text-gray-500">No items here.</p>}</TileGrid>}
@@ -436,16 +437,16 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                 return <div className={cn("rounded-lg p-4", black ? "bg-red-50 dark:bg-red-500/10" : "bg-blue-50 dark:bg-blue-500/10")}>
                   <div className="flex items-center gap-3"><span className={cn("flex size-12 shrink-0 items-center justify-center rounded-full text-lg font-semibold text-white", black ? "bg-red-600" : "bg-blue-600")}>{((name || cust.name || "?").trim()[0] || "?").toUpperCase()}</span>
                     <div className="min-w-0"><p className="truncate text-lg font-semibold text-gray-900 dark:text-gray-50">{name || cust.name || "Customer"}</p>
-                      <p className={cn("text-[15px]", black ? "font-semibold text-red-700 dark:text-red-400" : "text-gray-600 dark:text-gray-400")}>{(black ? "Blacklisted · " : "") + (cust.created_at ? "Customer since " + new Date(cust.created_at).toLocaleDateString("en-GB").replace(/\//g, "-") : "Returning customer")}</p></div></div>
-                  {cust.notes ? <p className="mt-3 rounded-lg bg-white/70 px-3 py-2 text-[15px] text-gray-800 dark:bg-gray-950/50 dark:text-gray-200">{cust.notes}</p> : null}
+                      <p className={cn("text-sm", black ? "font-semibold text-red-700 dark:text-red-400" : "text-gray-600 dark:text-gray-400")}>{(black ? "Blacklisted · " : "") + (cust.created_at ? "Customer since " + new Date(cust.created_at).toLocaleDateString("en-GB").replace(/\//g, "-") : "Returning customer")}</p></div></div>
+                  {cust.notes ? <p className="mt-3 rounded-lg bg-white/70 px-3 py-2 text-sm text-gray-800 dark:bg-gray-950/50 dark:text-gray-200">{cust.notes}</p> : null}
                   {(cust.tags || []).length > 0 && <div className="mt-3 flex flex-wrap gap-1">{cust.tags.map((t: string) => <Badge key={t} variant="light" color="primary">{t}</Badge>)}</div>}
                   <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                     {[["Orders", String(done.length)], ["Spent", money(sp)], ["Average", done.length ? money(sp / done.length) : "—"]].map(([l, v]) => <div key={l} className="rounded-lg bg-white/70 py-2.5 dark:bg-gray-950/50"><p className="text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v}</p><p className="text-sm text-gray-500">{l}</p></div>)}</div>
-                  <div className="mt-3 flex items-center justify-between gap-3 rounded-lg bg-white/70 px-3 py-2.5 text-[15px] dark:bg-gray-950/50"><span className="text-gray-600 dark:text-gray-400">Loyalty</span><span className="text-right font-semibold text-gray-900 dark:text-gray-50">{(!loy || !loy.found ? "—" : !loy.on ? "Off" : "Active · " + (+loy.points || 0) + (loy.method === "punches" ? " punches" : " points") + (+loy.pending > 0 ? " (+" + (+loy.pending) + " pending)" : "") + ((loy.rewards || []).length ? " · " + loy.rewards.length + ((loy.rewards || []).length === 1 ? " reward" : " rewards") : ""))}</span></div>
+                  <div className="mt-3 flex items-center justify-between gap-3 rounded-lg bg-white/70 px-3 py-2.5 text-sm dark:bg-gray-950/50"><span className="text-gray-600 dark:text-gray-400">Loyalty</span><span className="text-right font-semibold text-gray-900 dark:text-gray-50">{(!loy || !loy.found ? "—" : !loy.on ? "Off" : "Active · " + (+loy.points || 0) + (loy.method === "punches" ? " punches" : " points") + (+loy.pending > 0 ? " (+" + (+loy.pending) + " pending)" : "") + ((loy.rewards || []).length ? " · " + loy.rewards.length + ((loy.rewards || []).length === 1 ? " reward" : " rewards") : ""))}</span></div>
                 </div>; })()}
               {/* past orders, as on the POS: tap one to see it in the cart, with Reorder and a bin to clear it */}
               {/* every past order of this customer: a button opens Orders History (tiles); a tap shows the order in the cart */}
-              {cust && histOf(past).length > 0 && <Button type="button" variant="secondary" className="h-12 w-full justify-between rounded-lg px-4 text-[16px]" onClick={() => setHist(true)}><span className="flex items-center gap-2"><PIcon name="list" className="size-5" />Orders History</span><span className="text-gray-500">{histOf(past).length}</span></Button>}
+              {cust && histOf(past).length > 0 && <Button type="button" variant="secondary" className="h-12 w-full justify-between rounded-lg px-4 text-base" onClick={() => setHist(true)}><span className="flex items-center gap-2"><PIcon name="list" className="size-5" />Orders History</span><span className="text-gray-500">{histOf(past).length}</span></Button>}
               {!cust && <p className="text-sm text-gray-500">Type the customer's phone to see their orders and details.</p>}
               </Card>
               {type === "delivery" && <Card className="col-span-2 space-y-3 p-4">
@@ -455,8 +456,8 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                 {!!(cust?.addresses || []).length && !(locked && o?.address) && <Popover open={addrOpen} onOpenChange={setAddrOpen}>
                   <PopoverTrigger asChild>
                     <button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-lg border border-gray-300 bg-white px-4 py-2 text-left dark:border-gray-800 dark:bg-gray-950">
-                      {addrIx == null ? <span className="flex flex-1 items-center gap-2 text-[16px] font-medium text-blue-600 dark:text-blue-500"><PIcon name="plus" className="size-5" />New address</span>
-                        : (() => { const x = addrSplit(cust.addresses[addrIx]?.address); return <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold text-gray-900 dark:text-gray-50">{x.label || "Address " + (addrIx + 1)}</span><span className="block truncate text-[14px] text-gray-500">{addrJoin({ ...x, label: "" })}</span></span>; })()}
+                      {addrIx == null ? <span className="flex flex-1 items-center gap-2 text-base font-medium text-blue-600 dark:text-blue-500"><PIcon name="plus" className="size-5" />New address</span>
+                        : (() => { const x = addrSplit(cust.addresses[addrIx]?.address); return <span className="min-w-0 flex-1"><span className="block text-base font-semibold text-gray-900 dark:text-gray-50">{x.label || "Address " + (addrIx + 1)}</span><span className="block truncate text-sm text-gray-500">{addrJoin({ ...x, label: "" })}</span></span>; })()}
                       <PIcon name="down" className="size-5 shrink-0 text-gray-500" />
                     </button>
                   </PopoverTrigger>
@@ -464,11 +465,11 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                     {cust.addresses.map((a: any, i: number) => { const x = addrSplit(a.address);
                       return <div key={i} className={cn("flex items-center gap-1.5 rounded-lg p-1", addrIx === i ? "bg-blue-50 dark:bg-blue-500/10" : "")}>
                         <button type="button" className="min-w-0 flex-1 rounded-lg px-2 py-1 text-left" onClick={() => { setAddrIx(i); setAddr(x); setAddrOpen(false); }}>
-                          <span className="block text-[16px] font-semibold text-gray-900 dark:text-gray-50">{x.label || "Address " + (i + 1)}</span>
-                          <span className="block truncate text-[14px] text-gray-500">{addrJoin({ ...x, label: "" })}</span></button>
+                          <span className="block text-base font-semibold text-gray-900 dark:text-gray-50">{x.label || "Address " + (i + 1)}</span>
+                          <span className="block truncate text-sm text-gray-500">{addrJoin({ ...x, label: "" })}</span></button>
                         {!ro && <Button type="button" variant="secondary" aria-label="Delete address" className="size-11 shrink-0 rounded-lg p-0 text-red-600 dark:text-red-500" onClick={() => { setAddrOpen(false); delAddr(i); }}><PIcon name="trash" className="size-5" /></Button>}
                       </div>; })}
-                    <button type="button" onClick={() => { setAddrIx(null); setAddr(addrSplit("")); setAddrOpen(false); }} className="flex h-12 w-full items-center gap-2 rounded-lg px-3 text-[16px] font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-500"><PIcon name="plus" className="size-5" />New address</button>
+                    <button type="button" onClick={() => { setAddrIx(null); setAddr(addrSplit("")); setAddrOpen(false); }} className="flex h-12 w-full items-center gap-2 rounded-lg px-3 text-base font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-500"><PIcon name="plus" className="size-5" />New address</button>
                   </PopoverContent>
                 </Popover>}
                 {/* the address lines: labels inside the boxes, required ones with a red star (and a red border while empty) */}
