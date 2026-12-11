@@ -1,7 +1,6 @@
 // Summary › General, built only from Tremor Raw. Every number appears once:
 // 1. (comparing) a callout with the net sales of both periods
-// 2. the report cards: Net Sales, Orders, Average Ticket, Net Payments, Returns, Discounts, each with its value, its change, a chart and View Report
-// 3. the figures that have no chart: active orders, declined, voids, taxes, delivery fees
+// 2. the report cards: Orders, Net Sales, Net Payments, Average Ticket, Charges, Discounts, Voids, Returns, each with its value, its change, a chart and View Report
 import { AreaChart } from "@/components/tremor/AreaChart";
 import { Badge } from "@/components/tremor/Badge";
 import { Callout } from "@/components/tremor/Callout";
@@ -31,21 +30,20 @@ function Change({ v, invert }: { v: number | null; invert?: boolean }) {
 const Info = ({ t, tip }: { t: string; tip: string }) => (
   <span className="flex items-center gap-1">{t}<Tooltip content={tip}><RiInformationLine className="size-4 shrink-0 text-gray-400" aria-label={tip} /></Tooltip></span>);
 
-export function SummaryGeneral({ D, P, cur, old, ch, series, perLabel, cmpLabel, rpt }: GeneralProps) {
+export function SummaryGeneral({ P, cur, old, ch, series, perLabel, cmpLabel, rpt }: GeneralProps) {
   const cmp = !!P && !!old;
 
   // the report cards: [title, index in cur, series key, format, report, explanation, lower is better]
   const cards: { t: string; j: number; k: string; f: (v: number) => string; r: string; tip: string; inv?: boolean }[] = [
-    { t: "Net Sales", j: 1, k: "net", f: money, r: "sales", tip: "Sales after discounts and returns, without tax" },
     { t: "Orders", j: 0, k: "n", f: fmtN, r: "sales", tip: "Closed orders" },
-    { t: "Average Ticket", j: 3, k: "avg", f: money, r: "sales", tip: "Net sales ÷ orders" },
+    { t: "Net Sales", j: 1, k: "net", f: money, r: "sales", tip: "Sales after discounts and returns, without tax" },
     { t: "Net Payments", j: 2, k: "pay", f: money, r: "payments", tip: "Money collected, tax included, returns taken off" },
-    { t: "Returns", j: 8, k: "ret", f: money, r: "voids", tip: "Money given back on returns", inv: true },
-    { t: "Discounts", j: 6, k: "disc", f: money, r: "sales", tip: "Discounts given on closed orders", inv: true }];
+    { t: "Average Ticket", j: 3, k: "avg", f: money, r: "sales", tip: "Net sales ÷ orders" },
+    { t: "Charges Amount", j: 10, k: "chg", f: money, r: "sales", tip: "Charges (service, delivery…) on closed orders" },
+    { t: "Discount Amount", j: 6, k: "disc", f: money, r: "sales", tip: "Discounts given on closed orders", inv: true },
+    { t: "Void Amount", j: 9, k: "void", f: money, r: "voids", tip: "Voided orders and voided items", inv: true },
+    { t: "Return Amount", j: 8, k: "ret", f: money, r: "voids", tip: "Money given back on returns", inv: true }];
 
-  const counts: [string, string, number, string, boolean?][] = [
-    ["Active orders", fmtN(cur[4]), 4, "Orders still open in this period"], ["Declined", fmtN(cur[5]), 5, "Web and call center orders the store declined", true],
-    ["Voids", money(cur[9]), 9, "Voided orders and items", true], ["Taxes", money(cur[7]), 7, "Tax collected, returns taken off"], ["Delivery fees", money(+D.deliveryFees || 0), -1, "Delivery fees on closed orders"]];
   const up = cmp ? ch(1) : null, empty = !cur[0] && !cur[1], big = Math.max(cur[1], old?.[1] || 0) || 1;
 
   return (
@@ -58,7 +56,7 @@ export function SummaryGeneral({ D, P, cur, old, ch, series, perLabel, cmpLabel,
             </div></Callout> : null}
 
       {/* the report cards: each number once, with its chart and its report (opens in a new window) */}
-      <dl className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+      <dl className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {cards.map(c => {
           const data = series(c.k, c.k === "avg").map(p => ({ date: p.label, [perLabel]: p.value, ...(cmp ? { [cmpLabel]: p.previousValue } : {}) }));
           return (
@@ -74,16 +72,6 @@ export function SummaryGeneral({ D, P, cur, old, ch, series, perLabel, cmpLabel,
             </Card>); })}
       </dl>
 
-      {/* the other figures of the period */}
-      <Card>
-        <dl className="grid grid-cols-2 gap-6 sm:grid-cols-5">
-          {counts.map(([t, v, j, tip, inv]) => (
-            <div key={t}>
-              <dt className="text-xs text-gray-500"><Info t={t} tip={tip} /></dt>
-              <dd className="mt-1 flex flex-wrap items-center gap-1.5"><span className="text-base font-semibold text-gray-900 dark:text-gray-50">{v}</span>{cmp && j >= 0 && <Change v={ch(j)} invert={inv} />}</dd>
-            </div>))}
-        </dl>
-      </Card>
     </div>
   );
 }
