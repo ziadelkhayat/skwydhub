@@ -2,8 +2,9 @@ import { SkwydLogo } from "@/components/shared/skwyd-logo";
 // Tremor dashboard template navigation: fixed sidebar on large screens, a top bar with a drawer on phones and tablets.
 import { useState } from "react";
 import { Link, useLocation } from "react-router";
-import { RiCloseLine, RiMenuLine } from "@remixicon/react";
-import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { RiMenuLine } from "@remixicon/react";
+import { Button } from "@/components/tremor/Button";
+import { Drawer, DrawerBody, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/tremor/Drawer";
 import { cx, focusRing } from "@/components/tremor/utils";
 import { useAccess } from "@/lib/access";
 import { LABELS, SECTIONS, type NavItem } from "./nav-data";
@@ -63,21 +64,13 @@ export function AppSidebar() {
       {/* top bar (below lg): the menu button and logo on the left, the account on the right; the menu opens from the left */}
       <div className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between gap-x-2 border-b border-gray-200 bg-white px-2 sm:px-4 lg:hidden dark:border-gray-800 dark:bg-gray-950">
         <div className="flex items-center gap-1">
-          <DialogPrimitive.Root open={mobile} onOpenChange={setMobile}>
-            <DialogPrimitive.Trigger aria-label="Open menu" className={cx("rounded-md p-2 text-gray-700 hover:bg-gray-100 dark:text-gray-300 hover:dark:bg-gray-400/10", focusRing)}>
-              <RiMenuLine className="size-6 sm:size-5" aria-hidden="true" />
-            </DialogPrimitive.Trigger>
-            <DialogPrimitive.Portal>
-              <DialogPrimitive.Overlay className="fixed inset-0 z-[100] bg-black/30 data-[state=open]:animate-dialogOverlayShow" />
-              <DialogPrimitive.Content aria-describedby={undefined} onOpenAutoFocus={e => e.preventDefault()} className="fixed inset-y-2 left-2 z-[101] flex w-[min(17rem,calc(100vw-1rem))] flex-col overflow-y-auto rounded-md border border-gray-200 bg-white p-4 shadow-lg data-[state=open]:animate-drawerSlideRightAndFade dark:border-gray-800 dark:bg-gray-950">
-                <div className="mb-4 flex items-center justify-between gap-2">
-                  <DialogPrimitive.Title><span className="sr-only">Skwyd Hub</span><SkwydLogo stacked markClass="h-11 w-9" wordClass="h-8 w-auto" /></DialogPrimitive.Title>
-                  <DialogPrimitive.Close aria-label="Close menu" className={cx("rounded-md p-1.5 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-900", focusRing)}><RiCloseLine className="size-5" /></DialogPrimitive.Close>
-                </div>
-                <NavList onGo={() => setMobile(false)} />
-              </DialogPrimitive.Content>
-            </DialogPrimitive.Portal>
-          </DialogPrimitive.Root>
+          <Drawer open={mobile} onOpenChange={setMobile}>
+            <DrawerTrigger asChild><Button variant="ghost" aria-label="Open menu" className="p-2"><RiMenuLine className="size-6 shrink-0 sm:size-5" aria-hidden="true" /></Button></DrawerTrigger>
+            <DrawerContent className="sm:max-w-lg">
+              <DrawerHeader><DrawerTitle><span className="sr-only">Skwyd Hub</span><SkwydLogo stacked markClass="h-11 w-9" wordClass="h-8 w-auto" /></DrawerTitle></DrawerHeader>
+              <DrawerBody><NavList onGo={() => setMobile(false)} /></DrawerBody>
+            </DrawerContent>
+          </Drawer>
           <Link to="/" aria-label="Skwyd Hub" className="px-1"><SkwydLogo markClass="h-8 w-7" wordClass="h-9 w-auto" /></Link>
         </div>
         <UserMenu compact />
