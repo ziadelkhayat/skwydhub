@@ -6,7 +6,7 @@ import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/Fil
 import { useCol, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { useEffect, useState } from "react";
-import { RangeInput } from "../ui/DateInput";
+import { RangeInput, bizToday, cutOf } from "../ui/DateInput";
 import { Label } from "@/components/tremor/Label";
 import { Switch } from "@/components/tremor/Switch";
 import { TabNavigationLink } from "@/components/tremor/TabNavigation";
@@ -18,10 +18,7 @@ import { useAuth } from "@/lib/auth";
 const iso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
 // the business day ends at the store's day start (or the company's day end), e.g. 04:00: sales before it count on the day before
-const cutOf = (v?: string) => { const m = /^(\d{1,2}):(\d{2})/.exec(v || ""); return m ? Math.min(719, (+m[1]) * 60 + (+m[2])) : 0; };
-const today = (cut = 0, tz?: string) => { const now = new Date(Date.now() - cut * 60000);
-  const p = tz ? new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(now) : iso(now);
-  return new Date(p + "T12:00:00"); };
+const today = bizToday;
 
 /** charges and voided amounts of a period, from its orders (the dashboard rpc has no charges, and voids only as a total):
  *  same rules as skwyd_dashboard: closed orders count at their close, voided orders at their creation, the business day starts at the cut */
@@ -131,9 +128,9 @@ export default function Dashboard() {
       <div className="sticky top-16 z-20 -mx-4 flex flex-wrap items-center gap-2 border-b border-gray-200 bg-white px-4 pb-4 pt-2 sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-10 lg:px-10 lg:pt-4 dark:border-gray-800 dark:bg-gray-950">
         {<FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setStore(st => selList(st).filter(id => inSel(v, stores.find((x: Row) => x.id === id)?.brandId)).join(",")); }} all="All brands" options={brands.map(b => ({ value: String(b.id), label: String(b.name) }))} />}
         <FilterSelect multiple title="Store" value={store} onChange={v => setStore(v)} all="All stores" options={myStores.map(b => ({ value: String(b.id), label: String(b.name) }))} />
-        {tab !== "stores" && <><div className="w-full sm:w-60"><RangeInput clearable={false} from={iso(per.start)} to={iso(endOf(per))} onChange={(a, b) => { if (a) { setPicked(true); setAt(toD(a)); setTo(toD(b || a)); setCmpAt(null); } }} /></div>
+        {tab !== "stores" && <><div className="w-full sm:w-60"><RangeInput clearable={false} today={today(cut, tz)} noFuture from={iso(per.start)} to={iso(endOf(per))} onChange={(a, b) => { if (a) { setPicked(true); setAt(toD(a)); setTo(toD(b || a)); setCmpAt(null); } }} /></div>
         {tab === "general" && <div className="flex items-center gap-2"><Switch id="cmp" checked={cmp} onCheckedChange={setCmp} /><Label htmlFor="cmp">Compare</Label></div>}
-        {cmp && tab === "general" && <div className="w-full sm:w-60"><RangeInput clearable={false} from={iso(cmpPer.start)} to={iso(endOf(cmpPer))} onChange={(a, b) => { if (a) setCmpAt({ from: toD(a), to: toD(b || a) }); }} /></div>}</>}
+        {cmp && tab === "general" && <div className="w-full sm:w-60"><RangeInput clearable={false} today={today(cut, tz)} noFuture from={iso(cmpPer.start)} to={iso(endOf(cmpPer))} onChange={(a, b) => { if (a) setCmpAt({ from: toD(a), to: toD(b || a) }); }} /></div>}</>}
       </div>
       {tab === "stores" ? <div className="mt-8"><StoresTab L={L} stores={myStores.filter((x: Row) => !store || inSel(store, x.id))} /></div>
         : tab === "inventory" ? <div className="mt-8"><InventoryTab locIds={locIds} from={iso(per.start)} to={iso(new Date(+per.start + (per.n - 1) * 86400000))} /></div>
