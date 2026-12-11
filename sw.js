@@ -14,5 +14,6 @@ self.addEventListener("fetch", e => {
     .catch(() => caches.match(e.request, { ignoreSearch: true })));
 });
 // order-status notifications from the web ordering page: tapping one opens (or focuses) the order tracker
-self.addEventListener("notificationclick", e => { e.notification.close(); const url = (e.notification.data && e.notification.data.url) || "order.html";
-  e.waitUntil(self.clients.matchAll({ type:"window", includeUncontrolled:true }).then(cs => { const c = cs.find(x => x.url.includes("order.html")); if(c){ c.navigate?.(url).catch(() => {}); return c.focus(); } return self.clients.openWindow(url); })); });
+self.addEventListener("notificationclick", e => { e.notification.close(); const url = (e.notification.data && e.notification.data.url) || "/";
+  const page = u => { try { return new URL(u, self.location.origin).pathname; } catch (x) { return ""; } };   // the same ordering page (its address), whatever its #track=…
+  e.waitUntil(self.clients.matchAll({ type:"window", includeUncontrolled:true }).then(cs => { const c = cs.find(x => page(x.url) === page(url)); if(c){ c.navigate?.(url).catch(() => {}); return c.focus(); } return self.clients.openWindow(url); })); });

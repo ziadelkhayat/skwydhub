@@ -1,4 +1,4 @@
-// The ordering rules, the same as order.html: opening hours, menu visibility, prices, options, taxes, promotions, delivery zones, time slots.
+// The ordering rules, the same as the old order.html: opening hours, menu visibility, prices, options, taxes, promotions, delivery zones, time slots.
 // Every function takes the loaded menu and the order as it stands (order type and store), and changes nothing.
 import type { Addr, Branch, CartLine, Category, Menu, Mode, ModOption, Option, Product, Promo, Prices } from "./types";
 

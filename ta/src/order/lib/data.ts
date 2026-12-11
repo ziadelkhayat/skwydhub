@@ -1,4 +1,4 @@
-// Loading the ordering page: which brand (its address or ?brand=), its Web Ordering settings and its web menu. The same queries as order.html.
+// Loading the ordering page: which brand (its address or ?brand=), its Web Ordering settings and its web menu. The same queries as the old order.html.
 import { sb } from "@/lib/supabase";
 import type { Brand, Branch, Category, Cfg, Menu, ModOption, Product, Promo, Pub, Tax, TaxGroup, Zone } from "./types";
 

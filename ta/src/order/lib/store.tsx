@@ -1,5 +1,5 @@
 // The ordering page's state: order type, where to (delivery address or store), the basket, the customer, which sheet is open, order tracking.
-// The same steps and rules as order.html; the screens read it with useOrder().
+// The same steps and rules as the old order.html; the screens read it with useOrder().
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { sb } from "@/lib/supabase";

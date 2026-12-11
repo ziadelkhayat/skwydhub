@@ -1,4 +1,4 @@
-// Online ordering (order.skwydhub.com): the shapes of what the page reads and keeps. Same tables and fields as order.html.
+// Online ordering (order.skwydhub.com): the shapes of what the page reads and keeps. Same tables and fields as the old order.html.
 
 export type Mode = "delivery" | "takeaway" | "dinein";
 export type Prices = Record<string, number | string | false | null | undefined>;

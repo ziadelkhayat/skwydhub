@@ -6,7 +6,7 @@ skwyd hub: back office, POS (Android APK) and multi-brand online ordering for re
 |---|---|
 | `index.html` | Back office: dashboard, menu, inventory, call center, devices, online ordering settings |
 | `apps/pos` | POS (React Native). The Android APK (`/skwydhub-pos.apk`) is built by the pos-rn workflow; a web copy for testing is at dev.pos.skwydhub.com |
-| `order.html` | Public online ordering (delivery, takeaway, dine-in via table QR: `order.html?brand=<id>&branch=<id>&table=<n>`) |
+| `ta/order-app.html` | Public online ordering (React; order.skwydhub.com/<brand address>; delivery, pickup, in-store via table QR: `?brand=<id>&branch=<id>&table=<n>`; old `order.html` links open it) |
 | `hub.html` | Skwyd Hub admin (admin.skwydhub.com): businesses, subscriptions, invoices |
 | `ta/signup.html` | Free-trial sign-up (React) |
 | `team.html` | SKWYD Team and SKWYD Driver apps (built into Android APKs) |

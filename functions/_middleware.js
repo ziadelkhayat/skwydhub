@@ -6,6 +6,7 @@ export async function onRequest(ctx) {
   const isDevPos = url.hostname === "dev.pos.skwydhub.com";   // test copy of the POS in a browser; the real POS is the Android app
   let page = null;
   if (host.startsWith("order.") && !isFile) page = url.pathname.startsWith("/track/") ? "/track" : "/order-app";   // /track/<private link>: delivery tracking & rating; "/" and "/thewok" both open order-app.html (React), which reads the address
+  else if (url.pathname === "/order.html") page = "/order-app";   // the old ordering page's address (printed table QR codes, shared links): opens the new page with the same ?brand=…&branch=…&table=…
   // admin.skwydhub.com: the React admin (the site's index.html opens it on this address)
   // dev.pos: the POS web app (Tremor, 16:10 tablet layout) from the tremor-all build; /pos-app/ still opens the older React Native web copy
   else if (isDevPos && !url.pathname.startsWith("/pos-app")) {
@@ -18,7 +19,7 @@ export async function onRequest(ctx) {
     const slug = decodeURIComponent(url.pathname.replace(/^\/+|\/+$/g, "").split("/")[0] || "").toLowerCase();
     url.pathname = page;
     const res = await ctx.env.ASSETS.fetch(new Request(url.toString(), ctx.request));
-    if (page === "/order-app" && slug && slug !== "order" && slug !== "order-app") { try { return await brandIcon(res, slug, url.searchParams.get("brand")); } catch (e) {} }
+    if (page === "/order-app" && slug && !["order", "order-app", "order.html"].includes(slug)) { try { return await brandIcon(res, slug, url.searchParams.get("brand")); } catch (e) {} }
     return res;
   }
   return ctx.next();
