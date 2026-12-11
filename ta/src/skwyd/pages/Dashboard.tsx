@@ -1,4 +1,4 @@
-import { TAB_SCROLL } from "../ui/Section";
+import { TabRow } from "../ui/Section";
 import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
 // Summary: the same live numbers as the current portal (rpc skwyd_dashboard), laid out like the Tremor dashboard template Overview.
 // Filters: brand, store, a business day / a week (Mon–Sun) / a month / custom dates, and comparing with another period of the same kind
@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { PeriodPicker } from "../ui/PeriodPicker";
 import { Label } from "@/components/tremor/Label";
 import { Switch } from "@/components/tremor/Switch";
-import { TabNavigation, TabNavigationLink } from "@/components/tremor/TabNavigation";
+import { TabNavigationLink } from "@/components/tremor/TabNavigation";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { SummaryGeneral } from "./SummaryGeneral";
 import { BrandsTab, CallCenterTab, InventoryTab, StoresTab, useStoreLive } from "./SummaryTabs";
@@ -91,9 +91,9 @@ export default function Dashboard() {
   return (
     <>
       <h1 className="mb-6 text-lg font-semibold break-words text-gray-900 sm:text-xl dark:text-gray-50">Welcome {staff?.name || "User"}</h1>
-      <TabNavigation className={TAB_SCROLL + " mb-4"}>
+      <TabRow className="mb-4">
         {TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => setSp(k === "general" ? {} : { tab: k })}>{l}</button></TabNavigationLink>)}
-      </TabNavigation>
+      </TabRow>
       <div className="sticky top-16 z-20 -mx-4 flex flex-wrap items-center gap-2 border-b border-gray-200 bg-white px-4 pb-4 pt-2 sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-10 lg:px-10 lg:pt-4 dark:border-gray-800 dark:bg-gray-950">
         {<FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setStore(st => selList(st).filter(id => inSel(v, stores.find((x: Row) => x.id === id)?.brandId)).join(",")); }} all="All brands" options={brands.map(b => ({ value: String(b.id), label: String(b.name) }))} />}
         <FilterSelect multiple title="Store" value={store} onChange={v => setStore(v)} all="All stores" options={myStores.map(b => ({ value: String(b.id), label: String(b.name) }))} />
