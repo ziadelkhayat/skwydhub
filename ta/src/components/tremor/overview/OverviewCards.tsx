@@ -3,6 +3,9 @@ import * as React from "react";
 import { Badge } from "@/components/ui/badge";
 import { ProgressBar } from "../ProgressBar";
 import { LineChart } from "../LineChart";
+import { CategoryBar } from "../CategoryBar";
+import { Card } from "../Card";
+import { getColorClassName, type AvailableChartColorsKeys } from "../lib/chartUtils";
 import { cx } from "../utils";
 
 export const changeBadge = (v: number | null | undefined) => {
@@ -33,8 +36,8 @@ export function ProgressBarCard({ title, change, value, valueDescription, data, 
   );
 }
 
-export type CategoryItem = { title: string; value: string; percentage: number; color: string };
-export const CAT_COLORS = ["bg-blue-600 dark:bg-blue-500", "bg-cyan-500 dark:bg-cyan-500", "bg-violet-500 dark:bg-violet-500", "bg-amber-500 dark:bg-amber-500", "bg-emerald-500 dark:bg-emerald-500", "bg-gray-400 dark:bg-gray-600"];
+export type CategoryItem = { title: string; value: string; percentage: number; color: AvailableChartColorsKeys };
+export const CAT_COLORS: AvailableChartColorsKeys[] = ["blue", "cyan", "violet", "amber", "emerald", "gray"];
 export function CategoryBarCard({ title, change, value, valueDescription, subtitle, data, footer }: { title: string; change?: number | null; value: string; valueDescription?: string; subtitle: string; data: CategoryItem[]; footer?: React.ReactNode }) {
   return (
     <div className="flex flex-col justify-between">
@@ -43,15 +46,12 @@ export function CategoryBarCard({ title, change, value, valueDescription, subtit
         <p className="mt-2 flex items-baseline gap-2"><span data-count className="text-xl text-gray-900 dark:text-gray-50">{value}</span>{valueDescription && <span className="text-sm text-gray-500">{valueDescription}</span>}</p>
         <div className="mt-4">
           <p className="text-sm font-medium text-gray-900 dark:text-gray-50">{subtitle}</p>
-          <div className="mt-2 flex items-center gap-0.5">
-            {!data.length && <div className="h-1.5 w-full rounded-full bg-gray-200 dark:bg-gray-800" />}
-            {data.map(item => <div key={item.title} className={cx(item.color, "h-1.5 rounded-full")} style={{ width: `${item.percentage}%` }} />)}
-          </div>
+          <CategoryBar className="mt-2" values={data.length ? data.map(item => item.percentage) : [100]} colors={data.length ? data.map(item => item.color) : ["gray"]} showLabels={false} />
         </div>
         <ul role="list" className="mt-5 space-y-2">
           {data.map(item => (
             <li key={item.title} className="flex items-center gap-2 text-xs">
-              <span className={cx(item.color, "size-2.5 rounded-sm")} aria-hidden="true" />
+              <span className={cx(getColorClassName(item.color, "bg"), "size-2.5 rounded-sm")} aria-hidden="true" />
               <span className="text-gray-900 dark:text-gray-50">{item.title}</span>
               <span className="text-gray-600 dark:text-gray-400">({item.value} / {item.percentage.toFixed(0)}%)</span>
             </li>
@@ -86,7 +86,7 @@ export function ReportCard({ title, value, change, previous, compare, href, data
   data: { label: string; value: number | null; previousValue?: number | null }[]; formatter: (v: number) => string;
 }) {
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-900 dark:bg-[#090E1A]">
+    <Card>
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2"><h3 className="text-sm font-semibold text-gray-900 dark:text-gray-50">{title}</h3>{compare && changeBadge(change)}</div>
         <a href={location.pathname + location.search + "#" + href} target="_blank" rel="noopener" className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-500">View Report</a>
@@ -97,6 +97,6 @@ export function ReportCard({ title, value, change, previous, compare, href, data
       </div>
       <LineChart className="mt-4 h-44" data={data} index="label" colors={["blue", "gray"]} showGridLines={false} showYAxis={false} showLegend={false} tickGap={24}
         categories={compare ? ["value", "previousValue"] : ["value"]} valueFormatter={v => formatter(v as number)} />
-    </div>
+    </Card>
   );
 }
