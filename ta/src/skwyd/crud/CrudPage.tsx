@@ -1,3 +1,4 @@
+import { Card } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { refClean, REF_MAX } from "@/lib/ref";
 import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
