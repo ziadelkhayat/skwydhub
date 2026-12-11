@@ -3,7 +3,7 @@ import { askYes } from "../ui/confirm";
 import { Card } from "@/components/tremor/Card";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Call Center order screen: customer (phone lookup, name, saved addresses), order type, source, brand and store, the call center menu
-// with its prices, modifiers (the shared modifier picker modpick.js, same as the portal and POS), cart, discount, charges, notes and totals
+// with its prices, modifiers (the POS item windows, same as the POS), cart, discount, charges, notes and totals
 // (taxes, charges and rounding as in the portal). Send / Save Draft / Accept / Decline / Cancel order behave as in the current portal.
 // Orders the store already accepted are changed through the current portal (the store approves every change there).
 import { Badge } from "@/components/ui/badge";
@@ -33,6 +33,7 @@ import { live, useS } from "../crud/CrudPage";
 import { F } from "../ui/kit";
 
 import { AREA, pickModsPos as pickMods, pickVariantPos as pickVariant } from "../ui/ModPickPos";   // the POS item windows
+import { lineKey, modLabel } from "@/pos/lib/pos";
 import { who } from "./em";
 import { extraSt, stCol } from "@/pos/ui/StatusDot";
 import { phoneCheck, phoneOk } from "@/lib/phone";
@@ -64,8 +65,7 @@ const brOpenNow = (b: any, t = new Date()) => { if (!b) return true;
   if (a && (a[0] == null || a[1] == null || a[0] === a[1])) return true; if (a && (a[1]! > a[0]! ? now >= a[0]! && now < a[1]! : now >= a[0]!)) return true; if (y && y[0] != null && y[1] != null && y[1] < y[0] && now < y[1]) return true; return false; };
 const brHours = (b: any, t = new Date()) => { const H = (b?.settings || {}).hours, d = H && H[["sun", "mon", "tue", "wed", "thu", "fri", "sat"][t.getDay()]]; if (d) return d.closed ? "closed today" : `${d.open}–${d.close}`; return b?.open && b?.close ? `${b.open}–${b.close}` : ""; };
 const ccLabel = (o: any) => o.ref || (o.no ? String(o.no) : o.invoiceNo ? String(o.invoiceNo).padStart(6, "0") : "Draft");
-let modsP: Promise<any> | null = null;
-const loadMods = () => (window as any).SkwydMods ? Promise.resolve((window as any).SkwydMods) : modsP ||= new Promise((res, rej) => { const s = document.createElement("script"); s.src = new URL("../modpick.js", location.href.split("#")[0]).href; s.onload = () => res((window as any).SkwydMods); s.onerror = () => { modsP = null; rej(new Error("The modifier picker couldn't load.")); }; document.head.appendChild(s); });
+const loadMods = async () => ({ key: lineKey, label: modLabel });   // the cart line key and the options text on tickets (the same as the POS)
 
 export default function CallCenterOrder({ order, onClose, init, onNav }: { order: any | null; onClose: () => void; init?: any; onNav: (to: string) => void }) {
   const menuBox = useRef<HTMLDivElement>(null);   // the menu's place, where windows open

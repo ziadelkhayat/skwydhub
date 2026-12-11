@@ -3,8 +3,8 @@
 # The POS, Team, Driver and Insights apps ship as Android apps (GitHub workflows pos-rn and team-rn); the POS web copy is at /pos-app/ for dev.pos.skwydhub.com.
 set -euo pipefail
 rm -rf web && mkdir -p web
-# files the back office loads (modpick.js: the Call Center's options picker; invoice-doc.js: printed invoices) and the ordering page's service worker (order notifications)
-cp modpick.js invoice-doc.js sw.js web/
+# files the back office loads (invoice-doc.js: printed invoices) and the ordering page's service worker (order notifications)
+cp invoice-doc.js sw.js web/
 cp skwyd-icon-32.png skwyd-icon-180.png skwyd-icon-512.png web/
 cp cloudflare/_redirects cloudflare/_headers web/
 echo "Built web/: $(ls web | tr '\n' ' ')"
