@@ -13,7 +13,7 @@ export function ReorderDialog({ title, note, items, onSave, onClose }: { title: 
       <DialogContent className="w-full p-0 sm:max-w-lg">
         <div className="p-6 sm:p-8">
           <DialogHeader className="gap-1 sm:gap-2">
-            <DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">{title}</DialogTitle>
+            <DialogTitle>{title}</DialogTitle>
             <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">{note || "Drag a row, or use the arrows. The POS shows them in this order."}</DialogDescription>
           </DialogHeader>
           <ul className="mt-6 max-h-[60vh] space-y-2 overflow-y-auto">

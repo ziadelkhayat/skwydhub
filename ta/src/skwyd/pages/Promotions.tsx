@@ -142,7 +142,7 @@ function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[];
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="h-[min(92dvh,860px)] content-start w-full overflow-y-auto p-6 sm:max-w-4xl sm:p-8">
-        <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">{ed ? "Edit" : "Create"} Promotion</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{ed ? "Edit" : "Create"} Promotion</DialogTitle></DialogHeader>
         <nav className="mt-4 flex items-center gap-3" aria-label="Steps">{stepBtn(1, "Offer")}<span className="text-gray-300">›</span>{stepBtn(2, "Schedule")}</nav>
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_280px]">
           <div className="grid grid-cols-1 content-start gap-x-6 gap-y-5 sm:grid-cols-2">

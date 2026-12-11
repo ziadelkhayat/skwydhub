@@ -158,7 +158,7 @@ function MyPw({ owner, email, onClose }: { owner: boolean; email: string; onClos
       const { error } = await sb.auth.updateUser({ password: a }); if (error) return setErr(error.message); toast("Password changed"); onClose(); }
     finally { setBusy(false); }
   }
-  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="w-full p-6 sm:max-w-md"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">Change Password</DialogTitle></DialogHeader>
+  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Change Password</DialogTitle></DialogHeader>
     <form className="mt-4 space-y-4" onSubmit={e => { e.preventDefault(); save(); }}>
       {!owner && <F l="Current Password" req><Input type="password" autoComplete="current-password" value={c0} onChange={e => setC0(e.target.value)} autoFocus /></F>}
       <F l="New Password" req><Input type="password" autoComplete="new-password" value={a} onChange={e => setA(e.target.value)} autoFocus={owner} /></F>

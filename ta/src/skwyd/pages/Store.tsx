@@ -132,7 +132,7 @@ function SectionDialog({ s, b, sc, onClose }: { s: S; b: string; sc: string | nu
   }
   async function del() { if (!(await askYes(rows.length ? `Delete the section ${sc} and its ${rows.length} tables?` : `Delete the section ${sc}?`, "Delete", true))) return;
     try { await tblSave(b, list.filter(t => (t.section || "") !== sc), secs.filter(x => x && x !== sc)); toast("Section deleted"); onClose(); } catch { setErr("Couldn't save."); } }
-  return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="w-full p-6 sm:max-w-xl"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{isNew ? "Add Section" : "Edit Section"}</DialogTitle></DialogHeader>
+  return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="sm:max-w-xl"><DialogHeader><DialogTitle>{isNew ? "Add Section" : "Edit Section"}</DialogTitle></DialogHeader>
     <div className="mt-4 space-y-4">
       <F l="Name" req={isNew || !!sc}><Input value={name} placeholder={sc === "" ? "No section" : "e.g. Family section, Terrace"} onChange={e => setName(e.target.value)} autoFocus /></F>
       {isNew ? <F l="Number of Tables" req><Input type="number" min="1" max="100" value={n} onChange={e => setN(e.target.value)} /></F> : <div>
@@ -189,7 +189,7 @@ export function StoreForm({ s, row, onClose }: { s: S; row: Row | null; onClose:
       toast(row ? "Store updated" : `${name} added`); onClose(); }
     catch { setErr("Couldn't save. You may not have edit access to this page."); } finally { setBusy(false); }
   }
-  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="w-full p-6 sm:max-w-3xl"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{row ? "Edit Store" : "Add Store"}</DialogTitle></DialogHeader>
+  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="sm:max-w-3xl"><DialogHeader><DialogTitle>{row ? "Edit Store" : "Add Store"}</DialogTitle></DialogHeader>
     <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
       <H t="General" />
       <F l="Brand" req><SelectNative value={v.brandId} onChange={e => set("brandId", e.target.value)}><option value="">Choose brand…</option>{brands.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectNative></F>

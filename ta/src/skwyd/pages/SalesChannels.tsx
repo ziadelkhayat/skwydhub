@@ -164,7 +164,7 @@ function ScDialog({ s, M, b, code, onClose, onSaved, onDeleted }: { s: S; M: M; 
   }
   async function del() { if (!(await askYes("Delete this sales channel? Its menu is no longer used.", "Delete", true))) return;
     if (await saveList(l => l.map(c => scCode(c) === code && !c.deleted ? { ...c, deleted: true } : c))) { toast("Sales channel deleted"); onClose(); onDeleted?.(); } }
-  return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="w-full p-6 sm:max-w-md"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{cur ? "Sales Channel" : "Create Sales Channel"}</DialogTitle></DialogHeader>
+  return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>{cur ? "Sales Channel" : "Create Sales Channel"}</DialogTitle></DialogHeader>
     <div className="mt-4 space-y-4">
       <F l="Type" help={cur ? undefined : "POS and Call Center exist once per store, Web Ordering once per brand. Add as many marketplaces (delivery apps…) as you need."}>
         <SelectNative disabled={!!cur} value={kind} onChange={e => { setKind(e.target.value); setTypes([]); }}>{!cur && <option value="">Choose…</option>}{(cur ? SC_KINDS.filter(k => k[0] === cur.kind) : avail).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
@@ -368,7 +368,7 @@ function CatDialog({ s, M, b, code, c, cats, onClose, onNew }: { s: S; M: M; b: 
     else { const mine = s.categories.filter(x => live(x) && x.channel === code); Object.assign(data, { channel: code, productIds: [], sort: Math.max(0, ...mine.map(x => +x.sort || 0)) + 10, ...(code !== "online" ? { inactiveBranchIds: ["only:" + b] } : {}) }); id = "cat_" + code + "_" + Date.now().toString(36); }
     setBusy(true); try { await put("categories", id, data); toast(c ? "Category saved" : "Category added"); if (!c) onNew(id); onClose(); } catch { setErr("Couldn't save. Only the owner or an admin can change the menu."); } finally { setBusy(false); }
   }
-  return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="w-full p-6 sm:max-w-lg"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{c ? "Edit Category" : "Add Category"}</DialogTitle></DialogHeader>
+  return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="sm:max-w-lg"><DialogHeader><DialogTitle>{c ? "Edit Category" : "Add Category"}</DialogTitle></DialogHeader>
     <div className="mt-4 space-y-4"><F l="Name" req><Input value={name} onChange={e => setName(e.target.value)} autoFocus /></F><F l="Name Localized"><Input dir="auto" value={nameAr} onChange={e => setNameAr(e.target.value)} /></F>
       {!hasSubs && <F l="Parent Category"><SelectNative value={par} onChange={e => setPar(e.target.value)}><option value="">None (main category)</option>{parents.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectNative></F>}
       {!par && <F l="Image"><ImageField value={img} onChange={setImg} /></F>}
@@ -385,7 +385,7 @@ function AddItems({ s, M, c, onClose }: { s: S; M: M; c: Row; onClose: () => voi
   const priceOf = (p: Row) => { const k = M.varKids(p); return k.length ? "From " + money(Math.min(...k.map(x => +x.price || 0))) : p.pricingMethod === "open" ? "Open price" : money(p.price); };
   async function save() { setBusy(true); const ids = [...(c.productIds || []).filter((x: string) => on.has(M.root(x))), ...add];
     try { await put("categories", c.id, { productIds: ids }); toast(`${add.length} item${add.length === 1 ? "" : "s"} added to ${c.name}`); onClose(); } catch { toast("Couldn't save.", "error"); } finally { setBusy(false); } }
-  return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="w-full p-6 sm:max-w-3xl"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">Items in {c.name}</DialogTitle></DialogHeader>
+  return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="sm:max-w-3xl"><DialogHeader><DialogTitle>Items in {c.name}</DialogTitle></DialogHeader>
     <TInput type="search" className="mt-3" placeholder="Search products" value={q} onChange={e => setQ(e.target.value)} autoFocus />
     <div className="mt-3 space-y-5">{!Object.keys(groups).length ? <p className="py-8 text-center text-sm text-gray-500">No products.</p> : Object.keys(groups).sort().map(g => { const ps = groups[g].sort(bySort), allOn = ps.every(p => on.has(p.id));
       return <div key={g}><div className="mb-2 flex items-center justify-between"><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{g}</b><Button type="button" variant="link" className="" onClick={() => setOn(o => { const n = new Set(o); ps.forEach(p => allOn ? n.delete(p.id) : n.add(p.id)); return n; })}>{allOn ? "Clear" : "Select all"}</Button></div>
@@ -402,7 +402,7 @@ function ScopeAsk({ s, M, b, code, onDone }: { s: S; M: M; b: string; code: stri
   const brs = s.branches.filter(x => live(x) && x.active !== false).map(x => ({ x, chs: [...new Map(M.scFor(x.id).map(c => [scCode(c), c.name])).entries()].filter(([c]) => !(x.id === b && c === code)) })).filter(g => g.chs.length);
   const tog = (bid: string, c: string, v: boolean) => setPick(o => { const n = { ...o, [bid]: new Set(o[bid] || []) }; if (v) n[bid].add(c); else n[bid].delete(c); return n; });
   const go = () => { const map: Record<string, string[]> = { [b]: [code] }; Object.entries(pick).forEach(([bid, set]) => set.forEach(c => (map[bid] ||= []).push(c))); onDone(map); };
-  return <Dialog open onOpenChange={v => !v && onDone(null)}><DialogContent className="w-full p-6 sm:max-w-xl"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">Where should this change apply?</DialogTitle></DialogHeader>
+  return <Dialog open onOpenChange={v => !v && onDone(null)}><DialogContent className="sm:max-w-xl"><DialogHeader><DialogTitle>Where should this change apply?</DialogTitle></DialogHeader>
     <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">This sales channel gets it. Tick any other channels that should get the same change.</p>
     <div className="mt-4 divide-y divide-gray-200 dark:divide-gray-800">{!brs.length ? <p className="py-3 text-sm text-gray-500">No other sales channels</p> : brs.map(({ x, chs }) =>
       <div key={x.id} className="flex flex-wrap items-center gap-x-5 gap-y-2 py-3"><b className="w-40 text-sm font-medium text-gray-900 dark:text-gray-50">{x.name}</b>{chs.map(([c, n]) =>

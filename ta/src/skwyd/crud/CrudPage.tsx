@@ -169,7 +169,7 @@ function SortDialog({ cfg, rows, onClose }: { cfg: CrudCfg; rows: Row[]; onClose
       <DialogContent className="w-full p-0 sm:max-w-lg">
         <div className="p-6 sm:p-8">
           <DialogHeader className="gap-1 sm:gap-2">
-            <DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">Sort {cfg.title}</DialogTitle>
+            <DialogTitle>Sort {cfg.title}</DialogTitle>
             <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">Drag a row, or use the arrows. The POS shows them in this order.</DialogDescription>
           </DialogHeader>
           <ul className="mt-6 max-h-[60vh] space-y-2 overflow-y-auto">
@@ -249,7 +249,7 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="flex min-h-full flex-col p-6 sm:p-8">
             <DialogHeader className="gap-1 sm:gap-2">
-              <DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">{row ? (row.name ? `Edit ${row.name}` : `Edit ${cfg.one}`) : `Add ${cfg.one}`}</DialogTitle>
+              <DialogTitle>{row ? (row.name ? `Edit ${row.name}` : `Edit ${cfg.one}`) : `Add ${cfg.one}`}</DialogTitle>
               {cfg.note && <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">{cfg.note}</DialogDescription>}
             </DialogHeader>
             <form className="mt-6 flex flex-1 flex-col" onSubmit={e => { e.preventDefault(); save(); }} noValidate><div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
@@ -341,7 +341,7 @@ function ImportDialog({ set, s, onClose }: { set: IoSet; s: S; onClose: () => vo
       <DialogContent className="w-full p-0 sm:max-w-xl">
         <div className="p-6 sm:p-8">
           <DialogHeader className="gap-1 sm:gap-2">
-            <DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">Import {set.name}</DialogTitle>
+            <DialogTitle>Import {set.name}</DialogTitle>
             <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">A CSV file with these columns: {set.head.join(", ")}. Rows that match an existing one (by SKU) change it; the others are added.</DialogDescription>
           </DialogHeader>
           <div className="mt-6 flex flex-wrap items-center gap-3">

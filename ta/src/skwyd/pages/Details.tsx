@@ -1,3 +1,4 @@
+import { Card } from "@/components/tremor/Card";
 import { XLink } from "@/components/shared/xlink";
 import { InfoList, PageHead } from "../ui/Record";
 import { Section } from "../ui/Section";
@@ -83,7 +84,7 @@ export function Nutrition({ col, rec }: { col: string; rec: Row }) {
   return <Sec title="Nutritional Values" act={<Button size="sm" variant="outline" onClick={start}>Edit</Button>}>
     {!NUTR.some(([k]) => has(k)) ? <None t="No nutritional values." /> : <div className="overflow-x-auto"><Table className="w-full"><TableHead><TableRow>{["Ingredient", "Value", "Unit"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
       {NUTR.filter(([k]) => has(k)).map(([k, l, u]) => <TableRow key={k} className={TR}><TableCell className={TD}>{l}</TableCell><TableCell className={TD}>{cur[k]}</TableCell><TableCell className={TD}>{u}</TableCell></TableRow>)}</TableBody></Table></div>}
-    {open && <Dialog open onOpenChange={x => !x && setOpen(false)}><DialogContent className="w-full p-6 sm:max-w-lg"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">Nutritional Values</DialogTitle></DialogHeader>
+    {open && <Dialog open onOpenChange={x => !x && setOpen(false)}><DialogContent className="sm:max-w-lg"><DialogHeader><DialogTitle>Nutritional Values</DialogTitle></DialogHeader>
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">{NUTR.map(([k, l, u]) => <F key={k} l={`${l} (${u})`}><Input type="number" min="0" step="any" value={v[k]} onChange={e => setV(o => ({ ...o, [k]: e.target.value }))} /></F>)}</div>
       <div className="mt-6 flex justify-end gap-3"><Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button><Button onClick={save}>Save</Button></div></DialogContent></Dialog>}
   </Sec>;
@@ -145,7 +146,7 @@ export function InvItemPage() {
       head: btns => <Head back="Products" backTo="/inv-items" title={it.name}>{btns}</Head>,
       after: <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">{([["Cost", it.cost ? `${cost5(it.cost)} / ${it.storageUnit || "unit"}` : "—"], ...((it.ingredients || []).length ? [["Total cost of production", `${cost5(ingCost)} / ${it.storageUnit || "unit"}`]] : []),
         ["Stock (all places)", stock === null ? "…" : `${n2(Object.values(stock).reduce((a, b) => a + b, 0))} ${it.storageUnit || ""}`], ["Used in", usedIn.length + (usedIn.length === 1 ? " item" : " items")]] as [string, string][]).slice(0, 3).map(([a, b]) =>
-        <div key={a} className="rounded-md bg-blue-50 px-4 py-3 dark:bg-blue-500/10"><p className="text-xs text-gray-500">{a}</p><p className="text-lg font-semibold text-gray-900 dark:text-gray-50">{b}</p></div>)}</div>,
+        <Card key={a}><p className="text-sm text-gray-500 dark:text-gray-500">{a}</p><p className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{b}</p></Card>)}</div>,
     }} />
     <div className="mt-6 space-y-6">
     <Tags s={s} type="inventory" id={it.id} />
@@ -174,7 +175,7 @@ function LevelsDialog({ s, it, loc, free, cur, all, onClose }: { s: S; it: Row; 
   const save = async () => { const r: any = {}; Object.entries(v).forEach(([k, n]) => { if (n.trim() !== "") r[k] = +n; });
     const o = { ...cur }; if (loc && loc !== b) delete o[loc]; if (Object.keys(r).length) o[b] = r; else delete o[b];
     const next = { ...all }; if (Object.keys(o).length) next[it.id] = o; else delete next[it.id]; await setDoc("inv_levels", { levels: next }, "Level saved"); onClose(); };
-  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="w-full p-6 sm:max-w-md"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{loc ? "Edit Inventory Level" : "Add Inventory Level"}</DialogTitle></DialogHeader>
+  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>{loc ? "Edit Inventory Level" : "Add Inventory Level"}</DialogTitle></DialogHeader>
     <div className="mt-4 grid grid-cols-1 gap-4">
       <F l="Brand" req><SelectNative value={g} onChange={e => { setG(e.target.value); setB(""); }}><option value="">Choose…</option>{brands.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}{whs.some(w => free(w.id) || w.id === loc) && <option value={WH}>Warehouses</option>}</SelectNative></F>
       <F l={g === WH ? "Warehouse" : "Store"} req><SelectNative value={b} disabled={!g} onChange={e => setB(e.target.value)}><option value="">Choose…</option>{opts.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</SelectNative></F>

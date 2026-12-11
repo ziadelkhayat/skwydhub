@@ -188,7 +188,7 @@ function CustImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
   return (
     <Dialog open onOpenChange={o => !o && !busy && onClose()}>
       <DialogContent className="w-full p-6 sm:max-w-xl sm:p-8">
-        <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">Import customers</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>Import customers</DialogTitle></DialogHeader>
         <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">A CSV file with these columns: {CUST_HEAD.join(", ")}. Only Phone is required. A phone that's already a customer updates that customer (only the columns in the file); new phones are added. Tags are separated by ";".</p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-50 dark:hover:bg-gray-900">
@@ -228,7 +228,7 @@ export function CustomerDialog({ c, onClose, onSaved }: { c: any; onClose: () =>
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="h-[min(88dvh,820px)] content-start w-full overflow-y-auto p-6 sm:max-w-2xl sm:p-8">
-        <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">{c?.id ? "Edit Customer" : "Add Customer"}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{c?.id ? "Edit Customer" : "Add Customer"}</DialogTitle></DialogHeader>
         <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }}>
           <Field className="col-span-full"><FieldLabel className="mb-1.5 block">Name <span className="text-red-500">*</span></FieldLabel><Input value={name} onChange={e => setName(e.target.value)} /></Field>
           {/* the country code and the number, each in its own box */}

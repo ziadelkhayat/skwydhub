@@ -54,7 +54,7 @@ function ModWin({ o, links, done }: { o: PickIn; links: (Link & { opts: Opt[] })
   };
   return <Dialog open={open} onOpenChange={v => !v && close(null)}>
     <DialogContent className="flex h-[min(90dvh,860px)] content-start w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
-      <DialogHeader className="border-b border-gray-200 px-6 py-4 dark:border-gray-800"><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{o.name}</DialogTitle></DialogHeader>
+      <DialogHeader className="border-b border-gray-200 px-6 py-4 dark:border-gray-800"><DialogTitle>{o.name}</DialogTitle></DialogHeader>
       <div className="custom-scrollbar min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-5">
         {links.map((l, gi) => { const mx = +(l.max || 0), full = mx > 0 && cnt(gi) >= mx, need = +(l.min || 0) > cnt(gi);
           return <section key={l.modifierId}>
@@ -97,7 +97,7 @@ export function pickVariant<V extends { name: string; price: number }>(o: { name
 function VarWin<V extends { name: string; price: number }>({ o, list, done }: { o: { name: string; setName: string; money: (n: number) => string }; list: V[]; done: (v: V | null) => void }) {
   const [open, setOpen] = useState(true), close = (v: V | null) => { setOpen(false); done(v); };
   return <Dialog open={open} onOpenChange={v => !v && close(null)}><DialogContent className="w-full p-0 sm:max-w-xl">
-    <DialogHeader className="border-b border-gray-200 px-6 py-4 dark:border-gray-800"><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{o.name}</DialogTitle></DialogHeader>
+    <DialogHeader className="border-b border-gray-200 px-6 py-4 dark:border-gray-800"><DialogTitle>{o.name}</DialogTitle></DialogHeader>
     <div className="px-6 py-5"><h4 className="mb-3 text-base font-semibold text-gray-900 dark:text-gray-50">{o.setName}</h4>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{list.map((v, i) => <Card key={i} asChild className="flex min-h-24 flex-col items-center justify-center p-3 text-center transition hover:border-blue-500"><button type="button" onClick={() => close(v)} >
         <b className="text-sm font-medium text-gray-900 dark:text-gray-50">{v.name}</b><span className="mt-0.5 text-xs text-gray-500">{o.money(+v.price || 0)}</span></button></Card>)}</div></div>
