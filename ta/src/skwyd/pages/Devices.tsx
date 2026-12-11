@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { ArrowLeftIcon, CopyIcon, GearIcon, PencilIcon, PlusIcon, RegenerateIcon } from "@/icons";
+import { ArrowLeftIcon, CopyIcon, GearIcon, PlusIcon, RegenerateIcon } from "@/icons";
 import { newId, put, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { fmtDateTime, openWin } from "@/lib/util";
@@ -89,7 +89,7 @@ export default function DevicesPage() {
 }
 
 function DevicePage({ d, s, bName, back }: { d: Row; s: S; bName: (id?: string) => string; back: () => void }) {
-  const [dlg, setDlg] = useState<"" | "edit" | "set" | "copy">("");
+  const [dlg, setDlg] = useState<"" | "set" | "copy">("");
   const st = d.settings || {}, onl = online(d);
   const last = ""; // last order time is read from the orders list in the portal; the device's lastSeen covers it here
   const brand = s.brands.find(b => b.id === s.branches.find(x => x.id === d.branchId)?.brandId)?.name;
@@ -126,14 +126,15 @@ function DevicePage({ d, s, bName, back }: { d: Row; s: S; bName: (id?: string) 
               <Button variant="outline" onClick={sync}><RegenerateIcon className="size-4.5" />Force Sync Data</Button>
               <Button variant="outline" onClick={() => setDlg("copy")}><CopyIcon className="size-4.5" />Copy Settings</Button>
               <Button variant="outline" onClick={() => setDlg("set")}><GearIcon className="size-4.5" />Device Settings</Button>
-              <Button className="col-span-2" onClick={() => setDlg("edit")}><PencilIcon className="size-4.5" />Edit Device</Button>
             </div>
           </div>
+          {/* the device opens on its edit fields (as an item does) */}
+          <EditDevice key={d.id} d={d} s={s} inline onClose={() => {}} onDeactivate={deactivate} />
           <Card title="Details">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7 2xl:gap-x-32">
-              <L l="Reference">{d.reference || "—"}</L><L l="Type">{devType(d.type)}</L><L l="Store">{bName(d.branchId) || "—"}</L>
+              <L l="Store">{bName(d.branchId) || "—"}</L>
               <L l="Brand">{brand || "—"}</L><L l="Status">{d.activatedAt ? <Badge variant="light" color="success">Used</Badge> : <Badge variant="light" color="light">Not Used</Badge>}</L>
-              <L l="Receives Online Orders">{st.master ? "Yes" : "No"}</L><L l="Activated">{fmtDateTime(d.activatedAt)}</L><L l="Last Online">{fmtDateTime(d.lastSeen)}</L>{last}
+              <L l="Activated">{fmtDateTime(d.activatedAt)}</L><L l="Last Online">{fmtDateTime(d.lastSeen)}</L>{last}
             </div>
           </Card>
           {d.activatedAt
@@ -141,7 +142,6 @@ function DevicePage({ d, s, bName, back }: { d: Row; s: S; bName: (id?: string) 
             : <DangerRow title="Delete Device" text="Removes this device from skwyd hub. Its past orders are kept." btn="Delete" onClick={del} />}
         </div>
       </Card>
-      {dlg === "edit" && <EditDevice d={d} s={s} onClose={() => setDlg("")} onDeactivate={deactivate} />}
       {dlg === "set" && <DeviceSettings d={d} onClose={() => setDlg("")} />}
       {dlg === "copy" && <CopySettings d={d} s={s} bName={bName} onClose={() => setDlg("")} />}
     </>
@@ -192,7 +192,8 @@ function CreateDevice({ s, onClose }: { s: S; onClose: () => void }) {
     </Modal>);
 }
 
-function EditDevice({ d, s, onClose, onDeactivate }: { d: Row; s: S; onClose: () => void; onDeactivate: () => void }) {
+// inline: the form shown on the device's page (Save under the fields; Deactivate stays in its own row below)
+function EditDevice({ d, s, onClose, onDeactivate, inline }: { d: Row; s: S; onClose: () => void; onDeactivate: () => void; inline?: boolean }) {
   const [name, setName] = useState(d.name || ""), [ref, setRef] = useState(d.reference || devRef(s.devices)), [type, setType] = useState(d.type || "cashier");
   const [master, setMaster] = useState(!!d.settings?.master), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   async function save() {
@@ -203,12 +204,10 @@ function EditDevice({ d, s, onClose, onDeactivate }: { d: Row; s: S; onClose: ()
     setBusy(true);
     try {
       if (m) for (const o of s.devices.filter(x => live(x) && x.id !== d.id && x.branchId === d.branchId && x.settings?.master)) await put("devices", o.id, { settings: { ...o.settings, master: false } }); // one per store
-      await put("devices", d.id, { name: name.trim(), reference, type, settings: { ...(d.settings || {}), master: m } }); toast("Device saved"); onClose();
+      await put("devices", d.id, { name: name.trim(), reference, type, settings: { ...(d.settings || {}), master: m } }); toast("Device saved"); if (!inline) onClose();
     } catch { setErr("Couldn't save. Only the owner or an admin can change devices."); } finally { setBusy(false); }
   }
-  return (
-    <Modal title="Edit Device" onClose={onClose} footer={<>{d.activatedAt && <Button variant="destructive" className="sm:me-auto" onClick={() => { onClose(); onDeactivate(); }}>Deactivate</Button>}
-      <Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></>}>
+  const body = <>
       <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
         <F l="Name" req><Input placeholder="e.g. Main cashier" value={name} onChange={e => setName(e.target.value)} /></F>
         <F l="Reference" req><div className="flex gap-3"><Input className="flex-1" value={ref} maxLength={20} onChange={e => setRef(refClean(e.target.value))} />
@@ -227,6 +226,12 @@ function EditDevice({ d, s, onClose, onDeactivate }: { d: Row; s: S; onClose: ()
           <em className="font-mono text-lg tracking-widest text-gray-800 not-italic dark:text-gray-50">{String(d.code).replace(/(\d{3})(?=\d)/, "$1 ")}</em></div>}
         {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
       </div>
+    </>;
+  if (inline) return <Card title="Device">{body}<div className="mt-6 flex justify-end"><Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></div></Card>;
+  return (
+    <Modal title="Edit Device" onClose={onClose} footer={<>{d.activatedAt && <Button variant="destructive" className="sm:me-auto" onClick={() => { onClose(); onDeactivate(); }}>Deactivate</Button>}
+      <Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></>}>
+      {body}
     </Modal>);
 }
 

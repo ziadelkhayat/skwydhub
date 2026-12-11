@@ -32,7 +32,7 @@ export default function CustomerPage() {
   const id = useSearchParams()[0].get("id") || "";   // an order opens in a new window
   const branches = useCol("branches") || [], zones = useCol("zones") || [], sets = useCol("settings") || [], bizDate = useBizDate();
   const [aed, setAed] = useState<{ ix: number | null; v: string; zoneId?: string } | null>(null);
-  const [c, setC] = useState<any>(undefined), [orders, setOrders] = useState<any[]>([]), [ha, setHa] = useState<any[]>([]), [edit, setEdit] = useState(false), [tick, setTick] = useState(0);
+  const [c, setC] = useState<any>(undefined), [orders, setOrders] = useState<any[]>([]), [ha, setHa] = useState<any[]>([]), [tick, setTick] = useState(0);
   useEffect(() => { let off = false;
     Promise.all([sb.from("customers").select("*").eq("id", id).maybeSingle(),
       sb.from("orders").select(ORDER_COLS).eq("customer_id", id).order("created_at", { ascending: false }).limit(500),
@@ -62,16 +62,15 @@ export default function CustomerPage() {
     ...(c.house_account || ha.length ? [["Account Balance", money(haBal)] as [string, string]] : [])];
 
   return <>
-    <Head back="Customers" backTo="/customers" title={c.name || tel(c.phone)}>
-      {c.blacklisted && <Badge variant="light" color="error">Blacklisted</Badge>}
-      <Button onClick={() => setEdit(true)}><PencilIcon className="size-5" />Edit Customer</Button></Head>
+    {/* the customer opens on their edit fields (as an item does); figures, addresses, tags and orders follow on the same page */}
+    <CustomerDialog key={c.id} c={c} onClose={() => {}} onSaved={() => setTick(t => t + 1)} inline={btns => <Head back="Customers" backTo="/customers" title={c.name || tel(c.phone)}>
+      {c.blacklisted && <Badge variant="light" color="error">Blacklisted</Badge>}{btns}</Head>} />
+    <div className="mt-6" />
 
     <Kpis items={stats as any} />
     <p className="-mt-4 mb-8 text-sm text-gray-500 dark:text-gray-500">Customer since {since ? fmtDate(since) : "—"}</p>
 
-    <Info rows={[["Name", c.name || "—"], ["Phone", c.phone ? <a className="text-blue-500" href={"tel:" + c.phone}>{tel(c.phone)}</a> : "—"], ["Email", c.email || "—"], ["Birth Date", c.birthday ? fmtDate(c.birthday + "T12:00:00") : "—"],
-      ["Gender", ({ male: "Male", female: "Female" } as any)[c.gender] || "—"], ["Loyalty", c.loyalty ? "Enabled" : "Disabled"], ["House Account", c.house_account ? "Enabled" : "Disabled"], ["Created", fmtDate(c.created_at)],
-      ...(c.notes ? [["Customer Notes", c.notes] as [string, string]] : [])]} />
+    <Info rows={[["Loyalty", c.loyalty ? "Enabled" : "Disabled"], ["House Account", c.house_account ? "Enabled" : "Disabled"], ["Created", fmtDate(c.created_at)]]} />
 
     <Sec title="Addresses" act={<Button size="sm" onClick={() => setAed({ ix: null, v: "" })}><PlusIcon className="size-4" />Add Address</Button>}>
       {!addrs.length && !used.length ? <None t="No addresses yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Address", "Delivery Zone", "Added", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
@@ -105,7 +104,6 @@ export default function CustomerPage() {
           <TableCell className={TD}><StatusDot label={extraSt(o) || ORD_ST[o.status] || o.status} /></TableCell><TableCell className={TD}>{money(o.total)}</TableCell></TableRow>)}
       </TableBody></Table></div>}
     </Sec>
-    {edit && <CustomerDialog c={c} onClose={() => setEdit(false)} onSaved={() => setTick(t => t + 1)} />}
   </>;
 }
 

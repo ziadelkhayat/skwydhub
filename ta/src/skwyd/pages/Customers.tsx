@@ -1,3 +1,4 @@
+import { Card } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { RiUploadCloud2Line } from "@remixicon/react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
@@ -208,7 +209,8 @@ function CustImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
     </Dialog>);
 }
 
-export function CustomerDialog({ c, onClose, onSaved }: { c: any; onClose: () => void; onSaved: () => void }) {
+// inline: the form laid out on the customer's page (head draws the page title with the Save button)
+export function CustomerDialog({ c, onClose, onSaved, inline }: { c: any; onClose: () => void; onSaved: () => void; inline?: (btns: React.ReactNode) => React.ReactNode }) {
   const sp = (() => { const p = String(c?.phone || ""); const cc = CCS.find(x => p.startsWith(x)) || "+961"; return { cc, num: p.startsWith(cc) ? p.slice(cc.length) : p }; })();
   const [name, setName] = useState(c?.name || ""), [cc, setCc] = useState(sp.cc), [num, setNum] = useState(sp.num), [email, setEmail] = useState(c?.email || "");
   const [bday, setBday] = useState(c?.birthday || ""), [gender, setGender] = useState(c?.gender || ""), [notes, setNotes] = useState(c?.notes || ""), [black, setBlack] = useState(!!c?.blacklisted);
@@ -222,14 +224,10 @@ export function CustomerDialog({ c, onClose, onSaved }: { c: any; onClose: () =>
     const res = c?.id ? await sb.from("customers").update(row).eq("id", c.id) : await sb.from("customers").insert(row);
     setBusy(false);
     if (res.error) return setErr(/duplicate|unique/i.test(res.error.message) ? "A customer with this phone already exists (check the Deleted tab)." : res.error.message);
-    toast(c?.id ? "Customer saved" : "Customer added"); onSaved(); onClose();
+    toast(c?.id ? "Customer saved" : "Customer added"); onSaved(); if (!inline) onClose();
   }
-  const sel = "w-full";
-  return (
-    <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full overflow-y-auto sm:max-w-2xl">
-        <DialogHeader><DialogTitle>{c?.id ? "Edit Customer" : "Add Customer"}</DialogTitle></DialogHeader>
-        <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }}>
+  const sel = "w-full", grid = "grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2", submit = (e: React.FormEvent) => { e.preventDefault(); save(); };
+  const fields = <>
           <Field className="col-span-full"><FieldLabel className="mb-1.5 block">Name <span className="text-red-500">*</span></FieldLabel><Input value={name} onChange={e => setName(e.target.value)} /></Field>
           {/* the country code and the number, each in its own box */}
           <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3">
@@ -241,7 +239,14 @@ export function CustomerDialog({ c, onClose, onSaved }: { c: any; onClose: () =>
           <Field className="col-span-full"><FieldLabel className="mb-1.5 block">Customer Notes</FieldLabel><Textarea rows={3} placeholder="Allergies, preferences, gate code…" value={notes} onChange={e => setNotes(e.target.value)} />
             <p className="mt-1.5 text-xs text-gray-500">Shown to the cashier and call center when this customer orders.</p></Field>
           <Field orientation="horizontal" className="col-span-full items-center gap-3"><Switch checked={black} onCheckedChange={v => setBlack(!!v)} /><FieldLabel className="text-sm font-normal text-gray-700 dark:text-gray-400">Blacklist</FieldLabel></Field>
-          {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
+          {err && <p className="col-span-full text-sm text-red-500">{err}</p>}</>;
+  if (inline) return <>{inline(<Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button>)}<Card asChild><form noValidate className={grid} onSubmit={submit}>{fields}</form></Card></>;
+  return (
+    <Dialog open onOpenChange={o => !o && onClose()}>
+      <DialogContent className="w-full overflow-y-auto sm:max-w-2xl">
+        <DialogHeader><DialogTitle>{c?.id ? "Edit Customer" : "Add Customer"}</DialogTitle></DialogHeader>
+        <form className={"mt-6 " + grid} onSubmit={submit}>
+          {fields}
           <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
         </form>

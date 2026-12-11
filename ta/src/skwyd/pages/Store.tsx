@@ -1,5 +1,6 @@
+import { Card } from "@/components/tremor/Card";
 import { XLink } from "@/components/shared/xlink";
-import { InfoList, Kpis, PageHead } from "../ui/Record";
+import { Kpis, PageHead } from "../ui/Record";
 import { Section } from "../ui/Section";
 import { Label } from "@/components/tremor/Label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -14,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeftIcon, PencilIcon, PlusIcon, TrashBinIcon } from "@/icons";
+import { ArrowLeftIcon, PlusIcon, TrashBinIcon } from "@/icons";
 import { newId, put, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { money } from "@/lib/util";
@@ -48,7 +49,7 @@ const Tbl = ({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) => !
 const Sec = ({ title, act, children }: { title: string; act?: React.ReactNode; children: React.ReactNode }) => <Section title={title} act={act}>{children}</Section>;
 export default function StorePage() {
   const s = useS(["branches", "brands", "tax_groups", "zones", "users", "devices", "charges", "payment_methods", "settings"]), [sp] = useSearchParams(), nav = useNavigate();
-  const [edit, setEdit] = useState(false), [sec, setSec] = useState<string | null | undefined>(undefined), [pays, setPays] = useState(false), [zonesDlg, setZonesDlg] = useState(false), [cnt, setCnt] = useState<{ orders: number | null; inv: number | null }>({ orders: null, inv: null }), [busy, setBusy] = useState(false);
+  const [sec, setSec] = useState<string | null | undefined>(undefined), [pays, setPays] = useState(false), [zonesDlg, setZonesDlg] = useState(false), [cnt, setCnt] = useState<{ orders: number | null; inv: number | null }>({ orders: null, inv: null }), [busy, setBusy] = useState(false);
   const id = sp.get("id") || "";
   const count = async () => { const safe = (q: any) => Promise.resolve(q).then((r: any) => r, (e: any) => ({ error: e }));
     const [o, ...inv] = await Promise.all([safe(sb.from("orders").select("id", { count: "exact", head: true }).eq("branch_id", id)), safe(sb.from("inventory_docs").select("id", { count: "exact", head: true }).or(`location_id.eq.${id},dest_id.eq.${id}`)),
@@ -58,7 +59,7 @@ export default function StorePage() {
   if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
   const b = s.branches.find(x => x.id === id);
   if (!b) return <><PageBreadcrumb pageTitle="Stores" /><EmptyState text="This store wasn't found."><Button variant="outline" onClick={() => nav("/branches")}>Stores</Button></EmptyState></>;
-  const st = b.settings || {}, mon = st.hours?.mon || {}, tg = s.tax_groups.find(g => g.id === st.taxGroup)?.name;
+  const st = b.settings || {};
   const zones = s.zones.filter(z => live(z) && z.branchId === b.id), users = s.users.filter(u => live(u) && !isAdminRow(u) && (!(u.branchIds || []).length || (u.branchIds || []).includes(b.id)));
   const devs = s.devices.filter(d => live(d) && d.branchId === b.id), chs = s.charges.filter(c => live(c) && (!(c.branchIds || []).length || c.branchIds.includes(b.id)));
   const { list: tl, secs } = tblOf(s, b.id), pms = s.payment_methods.filter(m => live(m) && m.active !== false), offPay: string[] = st.inactivePayments || [];
@@ -86,13 +87,11 @@ export default function StorePage() {
   const restore = async () => { const x = { ...st }; delete x.deletedAt; try { await put("branches", b.id, { active: true, deleted: false, settings: x }); toast("Store restored"); } catch { toast("Couldn't restore", "error"); } };
   return <>
     <PageBreadcrumb pageTitle="Stores" current={b.name} />
-    <PageHead back={<><Button variant="outline" size="sm" render={<Link to="/branches" />}><ArrowLeftIcon className="size-4" />Stores</Button></>} title={<>{b.name}</>} badges={<>{b.code && <Badge variant="light" color="light">{b.code}</Badge>}{deleted && <Badge variant="light" color="error">Deleted</Badge>}</>} actions={<>{deleted ? <Button onClick={restore}>Restore</Button> : <Button onClick={() => setEdit(true)}><PencilIcon className="size-5" />Edit Store</Button>}</>} />
+    {/* the store opens on its edit fields (as an item does); zones, users, sections and the rest follow on the same page */}
+    <StoreForm key={b.id} s={s} row={b} onClose={() => {}} inline={btns => <PageHead back={<><Button variant="outline" size="sm" render={<Link to="/branches" />}><ArrowLeftIcon className="size-4" />Stores</Button></>} title={<>{b.name}</>} badges={<>{b.code && <Badge variant="light" color="light">{b.code}</Badge>}{deleted && <Badge variant="light" color="error">Deleted</Badge>}</>} actions={<>{deleted ? <Button onClick={restore}>Restore</Button> : btns}</>} />} />
+    <div className="mt-6">
     <Kpis items={[["Delivery zones", zones.length], ["Employees", users.length], ["Devices", devs.length], ["Tables", tl.length], ["Charges", chs.length]] as any} />
-    <InfoList rows={[["Name", b.name], ["Name Localized", b.nameAr || "—"], ["Reference", b.code || "—"], ["Brand", s.brands.find(x => x.id === b.brandId)?.name || "—"],
-      ["Opening From", t12(mon.open || b.open)], ["Opening To", t12(mon.close || b.close)], ["Business day starts", t12(st.dayStart || "00:00")], ["Inventory End of Day", t12(st.invEnd || st.dayStart || "00:00")],
-      ["Tax Group", tg || "—"], ["Tax Registration Name", st.taxName || "—"], ["Tax Number", b.taxNumber || "—"], ["Phone", b.phone || "—"], ["Address", b.address || "—"],
-      ["Location", b.lat && b.lng ? <a className="text-blue-500 hover:underline" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps?q=${b.lat},${b.lng}`}>{b.lat}, {b.lng}</a> : "—"],
-      ["Receive Call Center, Web & API Orders", b.callCenter ? "Yes" : "No"], ["Automatic end of day", st.autoDayEnd === false ? "No" : "Yes"]] as [string, React.ReactNode][]} />
+    </div>
     <Sec title="Delivery Zones" act={<Button size="sm" variant="outline" onClick={() => setZonesDlg(true)}>Delivery Zones</Button>}><Tbl head={["Name", "Delivery charge", "Min. order"]} rows={zones.map(z => { const c = chOf(z); return [z.name, c ? `${c.name} · ${money(+c.value || 0)}` : "—", money(+z.minOrder || 0)]; })} /></Sec>
     <Sec title="Users"><Tbl head={["Name", "Email", "Phone"]} rows={users.map(u => [<XLink key="n" className="text-blue-500 hover:underline" to={"/employee?id=" + u.id}>{u.name}</XLink>, u.email || "—", u.phone || "—"])} /></Sec>
     <Sec title="Sections" act={<Button size="sm" variant="outline" onClick={() => setSec(null)}><PlusIcon className="size-4" />Add Section</Button>}>
@@ -106,7 +105,6 @@ export default function StorePage() {
     <Sec title="Delete Store Inventory Transactions"><p className="mb-4 text-sm text-gray-500">{cnt.inv === 0 ? "This store has no inventory transactions to delete." : `If you delete this store's inventory transactions (${cnt.inv ?? "…"} record${cnt.inv === 1 ? "" : "s"}: purchases, transfers, adjustments, production, counts and consumption), all the data will be permanently deleted.`}</p><Button variant="destructive" disabled={!cnt.inv || busy} onClick={() => wipe("inv")}>Delete Transactions</Button></Sec>
     {!deleted && <Sec title="Delete Store"><p className="mb-4 text-sm text-gray-500">If you delete this store, all of its data will be permanently deleted. A store can be deleted once it has no orders and no inventory transactions.</p><Button variant="destructive" onClick={delStore}>Delete</Button></Sec>}
 
-    {edit && <StoreForm s={s} row={b} onClose={() => setEdit(false)} />}
     {sec !== undefined && <SectionDialog s={s} b={b.id} sc={sec} onClose={() => setSec(undefined)} />}
     {pays && <PickDialog title="Inactive Payment Methods" opts={pms.map(m => [m.id, m.name])} value={offPay} onClose={() => setPays(false)} onSave={async ids => { await saveSt({ inactivePayments: ids }, "Payment methods saved"); setPays(false); }} />}
     {zonesDlg && <PickDialog title="Delivery Zones" opts={s.zones.filter(live).sort((a, z) => String(a.name).localeCompare(String(z.name))).map(z => [z.id, z.name, z.branchId && z.branchId !== b.id ? "now " + (s.branches.find(x => x.id === z.branchId)?.name || "") : ""])} value={zones.map(z => z.id)} onClose={() => setZonesDlg(false)}
@@ -159,7 +157,8 @@ function MapPick({ lat, lng, set }: { lat: string; lng: string; set: (a: string,
 
 /** the full store form (add or edit), the same fields and checks as the portal's branch form */
 const H = ({ t }: { t: string }) => <h4 className="col-span-full mt-2 border-b border-gray-200 pb-2 text-sm font-semibold text-gray-800 dark:border-gray-800 dark:text-gray-50">{t}</h4>;
-export function StoreForm({ s, row, onClose }: { s: S; row: Row | null; onClose: () => void }) {
+// inline: the form laid out as the store's page (head draws the page title with the Save button), as an item's page
+export function StoreForm({ s, row, onClose, inline }: { s: S; row: Row | null; onClose: () => void; inline?: (btns: React.ReactNode) => React.ReactNode }) {
   const st = row?.settings || {}, co: any = s.settings.find(x => x.id === "company") || {}, brands = s.brands.filter(live);
   const tagDoc: any = s.settings.find(x => x.id === "tags") || {}, tagList = (tagDoc.list || []).filter((t: any) => t.type === "branch" && !t.deleted);
   const nextCode = () => "B" + String(Math.max(0, ...s.branches.map(b => +((/^B(\d+)$/i.exec(b.code || "") || [])[1] ?? 0))) + 1).padStart(2, "0");
@@ -186,11 +185,10 @@ export function StoreForm({ s, row, onClose }: { s: S; row: Row | null; onClose:
     try { const id = row?.id || "br_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); if (!row) data.createdAt = new Date().toISOString();
       await put("branches", id, data);
       const on = JSON.parse(JSON.stringify(tagDoc.on || {})); (on.branch ||= {})[id] = v.tags; if (JSON.stringify(on) !== JSON.stringify(tagDoc.on || {})) await put("settings", "tags", { on });
-      toast(row ? "Store updated" : `${name} added`); onClose(); }
+      toast(row ? "Store updated" : `${name} added`); if (!inline) onClose(); }
     catch { setErr("Couldn't save. You may not have edit access to this page."); } finally { setBusy(false); }
   }
-  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="sm:max-w-3xl"><DialogHeader><DialogTitle>{row ? "Edit Store" : "Add Store"}</DialogTitle></DialogHeader>
-    <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+  const body = <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
       <H t="General" />
       <F l="Brand" req><SelectNative value={v.brandId} onChange={e => set("brandId", e.target.value)}><option value="">Choose brand…</option>{brands.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectNative></F>
       <F l="Store name" req><Input maxLength={60} placeholder="e.g. Hamra" value={v.name} onChange={e => set("name", e.target.value)} /></F>
@@ -222,6 +220,9 @@ export function StoreForm({ s, row, onClose }: { s: S; row: Row | null; onClose:
       <H t="Options" />
       <Label className="col-span-full flex cursor-pointer items-center gap-3 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={v.callCenter} onCheckedChange={(chk: boolean) => set("callCenter", chk)} />Receive Call Center, Web &amp; API Orders</Label>
       {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
-    </div>
+    </div>;
+  if (inline) return <>{inline(<Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button>)}<Card>{body}</Card></>;
+  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="sm:max-w-3xl"><DialogHeader><DialogTitle>{row ? "Edit Store" : "Add Store"}</DialogTitle></DialogHeader>
+    {body}
     <div className="mt-6 flex justify-end gap-3"><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></div></DialogContent></Dialog>;
 }

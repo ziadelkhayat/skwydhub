@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeftIcon, GearIcon, PencilIcon } from "@/icons";
+import { ArrowLeftIcon, GearIcon } from "@/icons";
 import { useAuth } from "@/lib/auth";
 import { put } from "@/lib/db";
 import { fmtDate } from "@/lib/util";
@@ -22,7 +22,6 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { EditDialog, live, useS } from "../crud/CrudPage";
 import { CRUD } from "../crud/configs";
 import { EmptyState } from "../ui/EmptyState";
-import { BOX } from "../ui/kit";
 import { toast } from "../ui/toast";
 import { APP_DEF, BRAND_DEF, BS_TABS, type Fld } from "./brandTabs";
 
@@ -33,7 +32,6 @@ const shrink = (file: File) => new Promise<string>((res, rej) => { const r = new
 
 export default function BrandPage() {
   const s = useS(["brands", "branches", "settings", "users", "payment_methods", "order_sources"]), [sp, setSp] = useSearchParams(), nav = useNavigate(), { staff } = useAuth();
-  const [edit, setEdit] = useState(false);
   if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
   const b = s.brands.find(x => x.id === sp.get("id"));
   if (!b) return <><PageBreadcrumb pageTitle="Brands" /><EmptyState text="This brand wasn't found."><Button variant="outline" onClick={() => nav("/brands")}>Brands</Button></EmptyState></>;
@@ -41,10 +39,12 @@ export default function BrandPage() {
   if (settingsOpen) return <Settings s={s} b={b} admin={!staff?.role || ["owner", "admin"].includes(staff.role)} back={() => { const n = new URLSearchParams(sp); n.delete("settings"); setSp(n); }} />;
   return <>
     <PageBreadcrumb pageTitle="Brands" current={b.name} />
-    <PageHead back={<><Button variant="outline" size="sm" render={<Link to="/brands" />}><ArrowLeftIcon className="size-4" />Brands</Button></>} title={<>{b.name}</>} actions={<><Button variant="outline" onClick={() => { const n = new URLSearchParams(sp); n.set("settings", "1"); setSp(n); scrollTo(0, 0); }}><GearIcon className="size-5" />Settings</Button><Button onClick={() => setEdit(true)}><PencilIcon className="size-5" />Edit Brand</Button></>} />
-    <div className={BOX + " grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 lg:grid-cols-4"}>{[["Name", b.name], ["Name Localized", b.nameAr || "—"], ["Stores", String(brs.length)], ["Created", fmtDate(b.createdAt)]].map(([l, v]) =>
-      <div key={l}><span className="block text-sm text-gray-500 dark:text-gray-400">{l}</span><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{v}</b></div>)}</div>
-    {edit && <EditDialog cfg={CRUD.brands} s={s} row={b} onClose={() => setEdit(false)} />}
+    {/* the brand opens on its edit fields (as an item does) */}
+    <EditDialog key={b.id} cfg={CRUD.brands} s={s} row={b} onClose={() => nav("/brands")} inline={{
+      head: btns => <PageHead back={<><Button variant="outline" size="sm" render={<Link to="/brands" />}><ArrowLeftIcon className="size-4" />Brands</Button></>} title={<>{b.name}</>} actions={<><Button variant="outline" onClick={() => { const n = new URLSearchParams(sp); n.set("settings", "1"); setSp(n); scrollTo(0, 0); }}><GearIcon className="size-5" />Settings</Button>{btns}</>} />,
+      after: <dl className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 border-t border-gray-200 pt-6 sm:grid-cols-2 dark:border-gray-800">{[["Stores", String(brs.length)], ["Created", fmtDate(b.createdAt)]].map(([l, v]) =>
+        <div key={l}><dt className="text-sm text-gray-500 dark:text-gray-500">{l}</dt><dd className="mt-1 text-sm font-medium text-gray-900 dark:text-gray-50">{v}</dd></div>)}</dl>,
+    }} />
   </>;
 }
 

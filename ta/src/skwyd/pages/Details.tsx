@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { ArrowLeftIcon, PencilIcon, PlusIcon, TrashBinIcon } from "@/icons";
+import { ArrowLeftIcon, PlusIcon, TrashBinIcon } from "@/icons";
 import { put, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { fmtDate, money } from "@/lib/util";
@@ -125,14 +125,15 @@ function SupLinks({ s, side, id }: { s: S; side: "item" | "sup"; id: string }) {
 }
 
 export function SupplierPage() {
-  const s = useS(["suppliers", "inv_items", "settings"]), id = useId(), [edit, setEdit] = useState(false);
+  const s = useS(["suppliers", "inv_items", "settings"]), id = useId(), nav = useNavigate();
   if (!s) return null; const sp = s.suppliers.find(x => x.id === id); if (!sp) return <Missing back="Suppliers" to="/suppliers" />;
   return <>
-    <Head back="Suppliers" backTo="/suppliers" title={sp.name}><Button onClick={() => setEdit(true)}><PencilIcon className="size-5" />Edit Supplier</Button></Head>
-    <Info rows={[["Name", sp.name], ["Contact Name", sp.contactName || "—"], ["Phone", sp.phone || "—"], ["Primary Email", sp.email || "—"], ["Supplier Code", sp.code || "—"], ["Address", sp.address || "—"], ["Notes", sp.notes || "—"]]} />
+    {/* the supplier opens on its edit fields (as an item does); Tags and Inventory Products follow on the same page */}
+    <EditDialog key={sp.id} cfg={CRUD.suppliers} s={s} row={sp} onClose={() => nav("/suppliers")} inline={{ head: btns => <Head back="Suppliers" backTo="/suppliers" title={sp.name}>{btns}</Head> }} />
+    <div className="mt-6 space-y-6">
     <Tags s={s} type="supplier" id={sp.id} />
     <SupLinks s={s} side="sup" id={sp.id} />
-    {edit && <EditDialog cfg={CRUD.suppliers} s={s} row={sp} onClose={() => setEdit(false)} />}
+    </div>
   </>;
 }
 
@@ -189,17 +190,19 @@ function LevelsDialog({ s, it, loc, free, cur, all, onClose }: { s: S; it: Row; 
 }
 
 export function WarehousePage() {
-  const s = useS(["warehouses", "brands"]), id = useId(), nav = useNavigate(), [edit, setEdit] = useState(false);
+  const s = useS(["warehouses", "brands"]), id = useId(), nav = useNavigate();
   if (!s) return null; const w = s.warehouses.find(x => x.id === id); if (!w) return <Missing back="Warehouses" to="/warehouses" />;
   return <>
-    <Head back="Warehouses" backTo="/warehouses" title={w.name}><Button onClick={() => setEdit(true)}><PencilIcon className="size-5" />Edit Warehouse</Button></Head>
-    <Info rows={[["Name", w.name], ["Brand", s.brands.find(b => b.id === w.brandId)?.name || "—"], ["Reference", w.reference || "—"], ["Address", w.address || "—"], ["Created", fmtDate(w.createdAt)]]} />
+    {/* the warehouse opens on its edit fields (as an item does) */}
+    <EditDialog key={w.id} cfg={CRUD.warehouses} s={s} row={w} onClose={() => nav("/warehouses")} inline={{ head: btns => <Head back="Warehouses" backTo="/warehouses" title={w.name}>{btns}</Head>,
+      after: <p className="mt-4 text-sm text-gray-500 dark:text-gray-500">Created {fmtDate(w.createdAt)}</p> }} />
+    <div className="mt-6 space-y-6">
     <Sec title="Delete Inventory"><p className="mb-4 text-sm text-gray-500">If you delete this warehouse inventory, all the data will be permanently deleted.</p>
       <Button variant="destructive" onClick={async () => { if (!(await askYes(`Delete all the inventory of ${w.name}? Its stock levels and counts are permanently deleted.`, "Delete", true))) return;
         const { error } = await sb.from("stock_counts").delete().eq("branch_id", w.id); if (error) toast("Couldn't delete the inventory: " + error.message, "error"); else toast("Inventory deleted"); }}>Delete Inventory</Button></Sec>
     {!w.deleted && <Sec title="Delete Warehouse"><p className="mb-4 text-sm text-gray-500">If you delete this warehouse, all of its data will be deleted.</p>
       <Button variant="destructive" onClick={async () => { if (!(await askYes(`Delete the warehouse ${w.name}?`, "Delete", true))) return; try { await put("warehouses", w.id, { deleted: true }); toast("Warehouse deleted"); nav("/warehouses"); } catch { toast("Couldn't delete the warehouse", "error"); } }}>Delete</Button></Sec>}
-    {edit && <EditDialog cfg={CRUD.warehouses} s={s} row={w} onClose={() => setEdit(false)} />}
+    </div>
   </>;
 }
 
