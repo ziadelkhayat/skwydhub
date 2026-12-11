@@ -1,3 +1,4 @@
+import { ProgressBar } from "@/components/tremor/ProgressBar";
 import { ProgressCircle } from "@/components/tremor/ProgressCircle";
 import { Searchbar } from "@/components/tremor/Searchbar";
 import { Label } from "@/components/tremor/Label";
@@ -240,7 +241,7 @@ function Editor({ s, a, step0, by, me, onDone }: { s: S; a: Row | null; step0: n
           </section>
         </div>
         <div className="flex flex-col gap-3 border-t border-gray-100 px-5 py-4 sm:flex-row sm:items-center sm:px-6 dark:border-gray-800">
-          <div className="flex flex-1 items-center gap-3 text-xs text-gray-500"><span>Storage</span><span className="h-2 w-32 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-800"><i className="block h-full bg-blue-500" style={{ width: Math.min(100, size / (500 * 10485.76)) + "%" }} /></span><span>{(size / 1048576).toFixed(1)} MB of 500 MB</span></div>
+          <div className="flex flex-1 items-center gap-3 text-xs text-gray-500"><span>Storage</span><ProgressBar className="w-32" value={Math.min(100, size / (500 * 10485.76))} /><span>{(size / 1048576).toFixed(1)} MB of 500 MB</span></div>
           <div className="flex flex-wrap gap-3">
             <Button variant="outline" onClick={async () => { if (await askYes("Leave without saving your changes?", "Leave")) onDone(); }}>Cancel</Button>
             <Button variant="outline" onClick={() => setDlg({ kind: "settings" })}><GearIcon className="size-4.5" />Settings</Button>
