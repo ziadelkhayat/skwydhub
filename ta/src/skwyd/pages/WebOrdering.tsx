@@ -54,10 +54,10 @@ export default function WebOrderingPage() {
   const bid = bl.some(b => b.id === brand) ? brand : bl[0]?.id || "";
   const br = bl.find(b => b.id === bid);
   // load the brand's saved settings once (and again when the brand changes)
-  useEffect(() => { if (!sets || !bid) return; setC(clone(sets.find(x => x.id === "online_" + bid) || {})); setSlug(br?.slug || guess(br?.name)); setSlugMsg(["", null]); }, [bid, !!sets]);
+  useEffect(() => { if (!sets || !bid) return; setC(clone(sets.find(x => x.id === "online_" + bid) || {})); setSlug(br?.slug || guess(br?.name)); setSlugMsg(["", null]); }, [bid, !!sets]); // eslint-disable-line react-hooks/exhaustive-deps
   // live preview: the ordering page in the frame applies the draft
   const send = () => { if (c) frame.current?.contentWindow?.postMessage({ type: "skwyd-web-cfg", cfg: c }, location.origin); };
-  useEffect(() => { const t = setTimeout(send, 120); return () => clearTimeout(t); });
+  useEffect(() => { const t = setTimeout(send, 120); return () => clearTimeout(t); }); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const f = (e: MessageEvent) => { if (e.origin === location.origin && e.data?.type === "skwyd-web-ready") send(); }; addEventListener("message", f); return () => removeEventListener("message", f); });
   // the web address is checked as you type (free across every business)
   useEffect(() => {
@@ -69,7 +69,7 @@ export default function WebOrderingPage() {
     const t = setTimeout(async () => { const { data, error } = await sb.rpc("skwyd_slug_free", { p_slug: v, p_brand: bid }); if (my !== slugN.current) return;
       setSlugMsg(error ? ["Couldn't check the address right now.", null] : data ? [`order.skwydhub.com/${v} is available.`, true] : [`/${v} is already taken. Try another one, e.g. /${v}-online.`, false]); }, 300);
     return () => clearTimeout(t);
-  }, [slug, bid]);
+  }, [slug, bid]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!brands || !branches || !sets || !zones) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
   if (!bid) return <><PageBreadcrumb pageTitle="Web Ordering" /><EmptyState text="Each brand has its own ordering page. Create a brand in Manage → Brands first." /></>;

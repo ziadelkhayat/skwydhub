@@ -1,7 +1,7 @@
 // Tasks (given by the manager, ticked when done) and Guides (knowledge base written in the back office) — team.html viewTasks / viewKb / openKb.
 import { useEffect, useState } from "react";
 import { Image, Linking, Pressable, ScrollView, TextInput, View } from "react-native";
-import { dmy, LS, rpc, sb } from "../lib/sb";
+import { dmy, LS, rpc, sb, ymd } from "../lib/sb";
 import { useTeam } from "../lib/team";
 import { C, F, R } from "../lib/theme";
 import { Icon } from "./Icon";
@@ -13,7 +13,7 @@ export function Tasks() {
   useEffect(() => { load(); }, []);
   const tick = async (t: any) => { const d = t.status !== "done"; setBusy(t.id);
     try { const r: any = await rpc("skwyd_team_task_done", { p_task: t.id, p_done: d }); if (r?.error) setNote(r.error); else { if (d) setNote("Task done"); await load(); } } catch { setNote("Couldn't save. Try again."); } setBusy(""); };
-  const today = new Date().toISOString().slice(0, 10), open = (l || []).filter(t => t.status !== "done"), done = (l || []).filter(t => t.status === "done");
+  const today = ymd(new Date()), open = (l || []).filter(t => t.status !== "done"), done = (l || []).filter(t => t.status === "done");
   const Row = ({ t }: { t: any }) => { const dn = t.status === "done", late = !dn && t.dueDay && String(t.dueDay).slice(0, 10) < today;
     return (
       <Pressable onPress={() => tick(t)} disabled={busy === t.id} style={{ flexDirection: "row", gap: 12, padding: 12, alignItems: "flex-start", opacity: busy === t.id ? 0.5 : 1 }}>

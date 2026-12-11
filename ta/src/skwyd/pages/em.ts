@@ -16,8 +16,9 @@ export const tMin = (t?: string) => { const m = /^(\d{1,2}):(\d{2})/.exec(t || "
 export const shHrs = (x: any) => { const a = tMin(x.startTime); let b = tMin(x.endTime); if (b <= a) b += 1440; return Math.max(0, (b - a - (+x.breakMin || 0)) / 60); };
 const shSpan = (x: any) => { const a = tMin(x.startTime); let b = tMin(x.endTime); if (b <= a) b += 1440; const d0 = +new Date(d10s(x.day) + "T00:00:00") / 60000; return [d0 + a, d0 + b]; };
 export const t5 = (t?: string) => String(t || "").slice(0, 5);
-export const shCost = (x: any, users: Row[]) => { const u = x.employeeId && users.find(e => e.id === x.employeeId); if (!u || u.payRate == null || u.payRate === "") return 0; const r = +u.payRate;
-  return u.payType === "hourly" ? r * shHrs(x) : u.payType === "daily" ? r : u.payType === "monthly" ? r / 26 : 0; };
+// a monthly salary is spread over the payroll's working days (Payroll → Settings, 26 by default)
+export const shCost = (x: any, users: Row[], workDays = 26) => { const u = x.employeeId && users.find(e => e.id === x.employeeId); if (!u || u.payRate == null || u.payRate === "") return 0; const r = +u.payRate;
+  return u.payType === "hourly" ? r * shHrs(x) : u.payType === "daily" ? r : u.payType === "monthly" ? r / (+workDays || 26) : 0; };
 export const overlaps = (x: any, y: any) => { const [a1, b1] = shSpan(x), [a2, b2] = shSpan(y); return a1 < b2 && a2 < b1; };
 // requests
 export const LEAVE_T: Record<string, string> = { annual: "Annual Leave", sick: "Sick Leave", unpaid: "Unpaid Leave", other: "Other" };
@@ -33,4 +34,4 @@ export const inStore = (sel: string, id: unknown) => !sel || sel.split(",").incl
 export const empStores = (u: Row | undefined, branches: Row[]) => { const ids = (u?.branchIds || []).filter((b: string) => b && b !== "-"); return ids.length ? ids : branches.map(b => b.id); };
 export const who = (staff: any) => staff?.name || staff?.email || "Back office";
 export const csv = (name: string, rows: any[][]) => { const q = (v: any) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(",")).join("\n")], { type: "text/csv" })); a.download = name; a.click(); };
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(",")).join("\n")], { type: "text/csv" })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };   // the file is handed over, then its memory freed

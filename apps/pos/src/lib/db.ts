@@ -42,6 +42,9 @@ const K = { key: "skwyd_devkey", topic: "skwyd_devtopic", device: "wokDevice", c
 
 export const isNet = (e: any) => !e || e.name === "AuthRetryableFetchError" || e.name === "AbortError" || e.status === 0 ||
   /failed to fetch|network|load failed|timeout|abort|offline/i.test(String(e.message || e));
+// worth trying again later, not the server refusing the write: no connection, a server error (5xx, 408, 429), no error code,
+// or a database connection / resources / timeout / serialization error (08, 53, 57, 40)
+export const isTransient = (e: any) => isNet(e) || !e.code || +e.status >= 500 || e.status === 408 || e.status === 429 || /^(08|53|57|40)/.test(String(e.code));
 
 export type DeviceKey = { key: string; topic: string; deviceId: string };
 
@@ -70,10 +73,10 @@ export function client(dk: DeviceKey): SupabaseClient {
   });
 }
 
+// one key at a time: a list too big to read (Android's CursorWindow limit) only loses that list, which then comes from the server
 export async function readCache(): Promise<Partial<Data>> {
-  const pairs = await AsyncStorage.multiGet(COLLECTIONS.map(K.cache));
   const out: Partial<Data> = {};
-  pairs.forEach(([k, v], i) => { if (v) try { out[COLLECTIONS[i]] = JSON.parse(v); } catch {} });
+  for (const c of COLLECTIONS) { try { const v = await AsyncStorage.getItem(K.cache(c)); if (v) out[c] = JSON.parse(v); } catch (e) { console.warn("cache", c, e); } }
   return out;
 }
 
@@ -92,7 +95,7 @@ export async function fetchAll(sb: SupabaseClient, col: Col): Promise<Row[]> {
 
 /** orders of a store from the server, newest first, for business days older than the tablet keeps (or all of them) */
 export async function fetchOrders(sb: SupabaseClient, branchId: string, from: string | null, to: string | null, offset = 0, n = 200): Promise<Row[]> {
-  let q: any = sb.from("orders").select(DEVCOLS.orders || "*").eq("branch_id", branchId);
+  let q: any = sb.from("orders").select("*").eq("branch_id", branchId);
   if (from) q = q.gte("created_at", new Date(+new Date(from + "T00:00:00") - 86400000).toISOString());
   if (to) q = q.lt("created_at", new Date(+new Date(to + "T00:00:00") + 2 * 86400000).toISOString());
   const { data, error } = await q.order("created_at", { ascending: false }).range(offset, offset + n - 1);
@@ -129,24 +132,34 @@ export function toRow(col: string, id: string | null, data: Record<string, any>)
   if (t === "orders" && row.no != null) row.no = +row.no;
   return row;
 }
-export type Op = { col: Col; op: "set" | "update"; id: string; data: Record<string, any>; tries?: number; lastError?: string };
+// deep: objects in the data are merged into what the server has when it's sent (a null value removes that key)
+export type Op = { col: Col; op: "set" | "update"; id: string; data: Record<string, any>; deep?: boolean; tries?: number; lastError?: string };
 const OUTBOX = "skwyd_outbox", FAILED = "skwyd_failed";
+// each list read on its own: a broken failed list never loses the waiting writes
+const readList = async (k: string): Promise<Op[]> => { try { const v = await AsyncStorage.getItem(k); const l = v ? JSON.parse(v) : []; return Array.isArray(l) ? l : []; } catch (e) { console.warn("outbox", k, e); return []; } };
 export async function readOutbox(): Promise<{ outbox: Op[]; failed: Op[] }> {
-  const [[, a], [, b]] = await AsyncStorage.multiGet([OUTBOX, FAILED]);
-  try { return { outbox: a ? JSON.parse(a) : [], failed: b ? JSON.parse(b) : [] }; } catch { return { outbox: [], failed: [] }; }
+  return { outbox: await readList(OUTBOX), failed: await readList(FAILED) };
 }
 export const saveOutbox = (outbox: Op[], failed: Op[]) => AsyncStorage.multiSet([[OUTBOX, JSON.stringify(outbox)], [FAILED, JSON.stringify(failed)]]).catch(() => {});
+const isObj = (v: any) => !!v && typeof v === "object" && !Array.isArray(v);
+export const deepMerge = (a: any, b: any): any => { const o: any = isObj(a) ? { ...a } : {};
+  for (const [k, v] of Object.entries(b || {})) { if (v === null) delete o[k]; else o[k] = isObj(v) ? deepMerge(o[k], v) : v; } return o; };
+// the server's error with its HTTP status, so a server error (5xx) is told apart from a refused write
+const fail = (r: { error: any; status?: number }) => { if (r.error) throw Object.assign(r.error, { status: r.error.status ?? r.status }); };
 export async function send(sb: SupabaseClient, op: Op) {
   const t = tableOf(op.col);
-  if (op.op === "set") { const { error } = await sb.from(t).upsert(toRow(op.col, op.id, op.data)); if (error) throw error; }
+  if (op.op === "set") fail(await sb.from(t).upsert(toRow(op.col, op.id, op.data)));
   else { const row: any = toRow(op.col, null, op.data); delete row.id;
-    if (t === "settings") { const cur = await sb.from(t).select("data").eq("id", op.id).maybeSingle(); if (cur.error) throw cur.error; row.data = { ...(cur.data?.data || {}), ...row.data }; }   // a settings document is merged, never replaced
-    const { error } = await sb.from(t).update(row).eq("id", op.id); if (error) throw error; }
+    // a settings document is merged, never replaced; with deep, the objects in it (or in a jsonb column) are merged key by key
+    const keys = Object.keys(row).filter(k => isObj(row[k]) && (op.deep || (t === "settings" && k === "data")));
+    if (keys.length) { const cur: any = await sb.from(t).select(keys.join(",")).eq("id", op.id).maybeSingle(); fail(cur);
+      keys.forEach(k => { row[k] = op.deep ? deepMerge(cur.data?.[k], row[k]) : { ...(cur.data?.[k] || {}), ...row[k] }; }); }
+    fail(await sb.from(t).update(row).eq("id", op.id)); }
 }
 // a change shows on screen at once: the list as the server sent it, with the writes still waiting laid over it
 export function applyOp(rows: Row[], op: Op): Row[] {
   const i = rows.findIndex(r => r.id === op.id), out = rows.slice();
   if (op.op === "set") { const r = { ...op.data, id: op.id } as Row; if (i < 0) out.unshift(r); else out[i] = r; }
-  else if (i >= 0) out[i] = { ...out[i], ...op.data, id: op.id };
+  else if (i >= 0) out[i] = op.deep ? { ...deepMerge(out[i], op.data), id: op.id } : { ...out[i], ...op.data, id: op.id };
   return out;
 }

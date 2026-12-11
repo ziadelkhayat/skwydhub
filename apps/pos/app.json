@@ -27,7 +27,7 @@
     "plugins": [
       "expo-router",
       "expo-font",
-      "expo-audio"
+      ["expo-audio", { "microphonePermission": false, "recordAudioAndroid": false }]
     ],
     "scheme": "skwydpos",
     "experiments": {

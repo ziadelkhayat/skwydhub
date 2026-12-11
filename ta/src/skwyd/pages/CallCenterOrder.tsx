@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Input as TInput } from "@/components/tremor/Input";
 import { chName, srcName } from "@/lib/channel";
 import { useAuth } from "@/lib/auth";
-import { newId, put, type Row } from "@/lib/db";
+import { newId, put, putTags, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { coSet, money } from "@/lib/util";
 import { cn } from "@/utils";
@@ -95,13 +95,13 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   useEffect(() => { startMotion(); }, []);   // touch motion as on the POS (pos/ui/motion.ts)
   const nPrev = useRef(cart.length); useEffect(() => { if (nPrev.current > 0 && !cart.length) { setNotes(""); setRNotes(""); } nPrev.current = cart.length; }, [cart.length]);
   const snap = useRef<any>(null), [snapV, setSnapV] = useState("");   // the details when the window opened: Save stays grey until something changes (and always once the order is sent or done)
-  useEffect(() => { if (dlg === "cust") { snap.current = { cc, num, name, source, brand, branch, addr, addrIx }; setSnapV(JSON.stringify(snap.current)); } else setShown({ name: name.trim(), phone, source, brand, branch }); }, [dlg]);
-  useEffect(() => { if (dlg !== "cust") setShown({ name: name.trim(), phone, source, brand, branch }); }, [name, phone, source, brand, branch]);
+  useEffect(() => { if (dlg === "cust") { snap.current = { cc, num, name, source, brand, branch, addr, addrIx }; setSnapV(JSON.stringify(snap.current)); } else setShown({ name: name.trim(), phone, source, brand, branch }); }, [dlg]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (dlg !== "cust") setShown({ name: name.trim(), phone, source, brand, branch }); }, [name, phone, source, brand, branch]);   // eslint-disable-line react-hooks/exhaustive-deps
   const custCancel = () => { const x = snap.current; if (x && !locked) { setCc(x.cc); setNum(x.num); setName(x.name); setSource(x.source); setBrand(x.brand); setBranch(x.branch); setAddr(x.addr); setAddrIx(x.addrIx); } setDlg(""); };
   // the customer: looked up by phone (the same number written with or without the country code or a leading 0)
   // the number cleared: the name goes with it (only when there was a number before, so a name typed first stays)
   const hadNum = useRef(phone.length >= 6);
-  useEffect(() => { const has = phone.length >= 6; if (hadNum.current && !has && !locked) setName(""); hadNum.current = has; }, [phone]);
+  useEffect(() => { const has = phone.length >= 6; if (hadNum.current && !has && !locked) setName(""); hadNum.current = has; }, [phone]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (phone.length < 6) { setCust(null); setPast([]); return; } let off = false;
     const t = setTimeout(async () => { const m = CCS.slice().sort((a, b) => b.length - a.length).find(c => phone.startsWith(c)), n = m ? phone.slice(m.length) : "", vars = [...new Set([phone, ...(m ? [n, "0" + n, m + " " + n] : [])])];
       const { data } = await sb.from("customers").select("id,name,phone,addresses,blacklisted,notes,tags,created_at").in("phone", vars).limit(1); if (off) return; const c = data?.[0] || null; setCust(c); setLoy(null);
@@ -109,7 +109,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
       if (!locked && c.name) setName(c.name);   // a saved customer: their saved name replaces what was typed
       sb.rpc("skwyd_loyalty_info", { p_customer: c.id }).then(({ data: l }: any) => { if (!off) setLoy(l || null); });   // loyalty status and points
       const { data: p } = await sb.from("orders").select("id,ref,no,invoice_no,channel,status,total,items,type,source,brand_id,branch_id,address,notes,receipt_notes,created_at").eq("customer_id", c.id).order("created_at", { ascending: false }).limit(100); if (!off) setPast(p || []); }, 300);
-    return () => { off = true; clearTimeout(t); }; }, [phone]);
+    return () => { off = true; clearTimeout(t); }; }, [phone]); // eslint-disable-line react-hooks/exhaustive-deps
   const S0 = s;
   const derived = useMemo(() => { if (!S0) return null; const s = S0;
     const set = (id: string) => (s.settings.find(x => x.id === id) as any) || {}, co = coSet();
@@ -119,12 +119,12 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
     const sources = (() => { const l = s.order_sources.filter(r => live(r) && String(r.name || "").toUpperCase() !== "POS" && !["WEB", "API", "WEBSITE"].includes(String(r.name || "").trim().toUpperCase())).sort(bySort).map(r => r.name); const out = l.length ? l : SOURCES_DEF; return o?.source && !out.includes(o.source) ? [o.source, ...out] : out; })();
     // the store's Call Center sales channel exists (it starts existing; once deleted it is gone until created again)
     const scl = (set("sales_channels").list || []).filter((c: any) => c.kind === "callcenter" && c.branchId === branch), ccOn = !branch || scl.some((c: any) => !c.deleted);   // the store needs an active Call Center channel
-    const chc = s.categories.filter(c => live(c) && c.channel === "callcenter" && catAt(c, branch)).sort(bySort), useCh = true;   // only the Call Center channel's own menu
+    const chc = s.categories.filter(c => live(c) && c.channel === "callcenter" && catAt(c, branch)).sort(bySort);   // only the Call Center channel's own menu
     const cats = !ccOn ? [] : chc.filter(c => !branch || !offAt(c.inactiveBranchIds, branch, "callcenter"));
     const varParent = (id: string) => s.products.find(x => live(x) && (x.variants || []).some((v: any) => v.productId === id));
     const chPos = (c: Row, p: Row) => { const ids = c.productIds || [], k = [p.id, ...(p.variants || []).map((v: any) => v.productId)].map((x: string) => ids.indexOf(x)).filter((i: number) => i >= 0); return k.length ? Math.min(...k) : -1; };
     const prods = ((brands.length && !brand) || !branch || !ccOn) ? [] : s.products.filter(p => live(p) && p.active !== false && !offAt(p.inactiveBranchIds, branch, "callcenter") && !typeOff(p.inactiveBranchIds, branch, "callcenter", type)
-      && (useCh ? chc.some(c => chPos(c, p) >= 0 || (varParent(p.id) && chPos(c, varParent(p.id)!) >= 0)) : !offAt(s.categories.find(c => c.id === p.categoryId)?.inactiveBranchIds, branch, "callcenter")));
+      && chc.some(c => chPos(c, p) >= 0 || (varParent(p.id) && chPos(c, varParent(p.id)!) >= 0)));
     const inCat = (c: Row, p: Row) => c.channel ? chPos(c, p) >= 0 : p.categoryId === c.id;
     const isKid = (p: Row) => !!varParent(p.id);
     const price = (p: Row) => { const cps = p.customPrices || {}, c = branch && (cps[branch + ":callcenter:" + type] ?? cps[branch + ":callcenter"] ?? cps[branch]); return c != null && c !== "" ? +c : +p.price || 0; };
@@ -141,7 +141,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
     return { brands, branches, sources, cats, prods, inCat, isKid, price, prodRates, chgRates, chList, zc, brandSet, co };
   }, [S0, brand, branch, type, cust, addr, o]);
   // a brand with one store taking call center orders: pick it; the brand's default source
-  useEffect(() => { if (!derived) return; const ds = (derived.brandSet(brand || derived.branches[0]?.brandId || "") as any).ccDefaultSource; if (ds && !source && derived.sources.includes(ds)) setSource(ds); }, [brand, derived?.branches.length]);
+  useEffect(() => { if (!derived) return; const ds = (derived.brandSet(brand || derived.branches[0]?.brandId || "") as any).ccDefaultSource; if (ds && !source && derived.sources.includes(ds)) setSource(ds); }, [brand, derived?.branches.length]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!s || !derived) return null;
   const D = derived, picked = D.chList.filter(c => chg ? chg.has(c.id) : c.id === D.zc?.id);
   const gross0 = cart.reduce((a, i) => a + lineNet(i), 0), discAmt = discType === "amt" ? Math.min(+disc || 0, gross0) : gross0 * (+disc || 0) / 100;
@@ -244,7 +244,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
     setBusy(true);
     const oid = o?.id || newId("ord");
     try { await put("orders", oid, data);
-      if (tags) { const td: any = s!.settings.find(x => x.id === "tags") || {}, on = JSON.parse(JSON.stringify(td.on || {})); if (tags.length) (on.order ||= {})[oid] = tags; else if (on.order) delete on.order[oid]; await put("settings", "tags", { on }); }
+      if (tags) await putTags("order", oid, tags);
       const bn = s!.branches.find(b => b.id === (o?.branchId || branch))?.name || "the store";
       note(o && o.status !== "draft" ? `Order ${ccLabel(o)} updated · ${bn} sees the changes` : status === "pending" ? `Order sent to ${bn}` : "Draft saved"); if (status === "pending" && !(o && o.status !== "draft")) saleTick(); onClose(); }
     catch { setErr("Couldn't save the order."); } finally { setBusy(false); }
@@ -408,11 +408,11 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                 {q ? <Button variant="secondary" className="gap-1.5" onClick={() => setQ("")}><PIcon name="x" className="size-5" />Close</Button> : null}</div>
               {/* categories as tiles; a category opens its items with Back (search shows matching items from every category) */}
               {!q.trim() && !cat ? <TileGrid onSwipe={swipeCat}>{cats.map(c => { return (
-                <MenuTile key={c.id} img={c.imageUrl} name={c.name} sub="" muted bold onClick={() => setCat(c.id)} />); })}
+                <MenuTile key={c.id} img={c.imageUrl} name={c.name} sub="" onClick={() => setCat(c.id)} />); })}
                 {!cats.length && <p className="col-span-full py-10 text-center text-sm text-gray-500">No categories on this menu.</p>}</TileGrid> :
               <TileGrid onSwipe={swipeCat}>{!q.trim() && cat && <button type="button" onClick={() => setCat("")} className="flex h-full min-h-0 snap-start flex-col items-center justify-center gap-1.5 rounded-lg bg-blue-50 text-base font-medium text-blue-500 hover:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-500"><PIcon name="back" className="size-7" />Back</button>}
-                {shown.map(p => { const oos = (p.outOfStockBranchIds || []).includes(branch), inCart = cart.filter(i => i.productId === p.id || i.id === p.id).reduce((t, i) => t + (+i.qty || 0), 0);
-                  return <MenuTile key={p.id} img={p.imageUrl} name={p.name} n={inCart} disabled={oos} sub={oos ? "Out" : (p.variants || []).length ? "Choose" : money(D.price(p))} onClick={() => addProduct(p)} />; })}
+                {shown.map(p => { const oos = (p.outOfStockBranchIds || []).includes(branch);
+                  return <MenuTile key={p.id} img={p.imageUrl} name={p.name} disabled={oos} sub={oos ? "Out" : (p.variants || []).length ? "Choose" : money(D.price(p))} onClick={() => addProduct(p)} />; })}
                 {!shown.length && <p className="col-span-full py-10 text-center text-sm text-gray-500">No items here.</p>}</TileGrid>}
             </>}
           </div>
@@ -504,7 +504,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
         {dlg === "chg" && <ChargesWin list={D.chList} cur={money} picked={picked.map(c => c.id)} open={open} area={CC_AREA}
           onDone={v => { if (v) { setChg(new Set(v.picked)); setOpen(v.open); } setDlg(""); }} />}
         {dlg === "tags" && (() => { const td: any = s.settings.find(x => x.id === "tags") || {}, l = (td.list || []).filter((t: any) => t.type === "order" && !t.deleted), cur = tags ?? (o ? ((td.on || {}).order || {})[o.id] || [] : []);
-          void l; return <TagsPop S={{ settings: s.settings } as any} init={cur} area={CC_AREA} onDone={async ids => { if (ids) { setTags(ids); if (ro && o) { const on = JSON.parse(JSON.stringify(td.on || {})); if (ids.length) (on.order ||= {})[o.id] = ids; else if (on.order) delete on.order[o.id]; try { await put("settings", "tags", { on }); note("Tags saved"); } catch { note("Couldn't save the tags.", "error"); } } } setDlg(""); }} />; })()}   {/* the POS tags window */}
+          void l; return <TagsPop S={{ settings: s.settings } as any} init={cur} area={CC_AREA} onDone={async ids => { if (ids) { setTags(ids); if (ro && o) { try { await putTags("order", o.id, ids); note("Tags saved"); } catch { note("Couldn't save the tags.", "error"); } } } setDlg(""); }} />; })()}   {/* the POS tags window */}
         {dlg === "notes" && <NotesPop keys={false} init={{ kitchen: notes, receipt: rnotes }} area={CC_AREA} onDone={v => { if (v) { setNotes(v.kitchen); setRNotes(v.receipt); } setDlg(""); }} />}
         {/* voiding an accepted order: sent to the store, which approves it on the POS (the order stays as it is until then) */}
         {dlg === "void" && <ReasonDlg title="Void order: reason" reasons={reasons} onClose={() => setDlg("")} onGo={async why => { setDlg(""); setBusy(true); const now = new Date().toISOString(), sa = (s.settings.find(x => x.id === "app") as any)?.stockAction;
@@ -550,7 +550,7 @@ function TileGrid({ children, onSwipe }: { children: React.ReactNode; onSwipe?: 
     onClickCapture={e => { if (swd.current) { e.stopPropagation(); e.preventDefault(); } }} className="pos-tiles custom-scrollbar grid min-h-0 flex-1 snap-y snap-mandatory content-start gap-3 overflow-y-auto" style={{ gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gridAutoRows: h + "px", touchAction: "pan-y" }}>{children}</div>;
 }
 // a menu tile as on the POS: the photo (or a bowl) on top, the name centred under it (3 lines at most), the price in blue
-function MenuTile({ img, name, sub, disabled, onClick }: { img?: string; name: string; sub: string; n?: number; bold?: boolean; disabled?: boolean; onClick: () => void; muted?: boolean }) {
+function MenuTile({ img, name, sub, disabled, onClick }: { img?: string; name: string; sub: string; disabled?: boolean; onClick: () => void }) {
   return <button type="button" disabled={disabled} onClick={onClick} aria-label={name + (sub ? ", " + sub : "")}
     className="flex h-full min-h-0 snap-start flex-col overflow-hidden rounded-lg bg-white text-center shadow-xs hover:bg-blue-50 disabled:opacity-50 dark:bg-gray-950 dark:ring-1 dark:ring-inset dark:ring-gray-800 dark:hover:bg-blue-500/10">
     <span className="flex min-h-0 w-full flex-1 items-center justify-center bg-gray-50 dark:bg-gray-900">{img ? <img src={img} alt="" className="size-full object-cover" /> : <PIcon name="bowl" className="size-7 text-gray-400" />}</span>
@@ -560,10 +560,13 @@ function MenuTile({ img, name, sub, disabled, onClick }: { img?: string; name: s
   </button>;
 }
 export function CallCenterOrderPage() {
-  const [sp] = useSearchParams(), id = sp.get("id") || "", nav = useNavigate(), [o, setO] = useState<any>(id ? undefined : null);
+  const [sp] = useSearchParams(), id = sp.get("id") || "", nav = useNavigate(), [o, setO] = useState<any>(id ? undefined : null), [err, setErr] = useState<[string, string] | null>(null);
+  // an order that can't be loaded shows why (never an empty new order in its place)
   useEffect(() => { if (!id) { setO(null); return; } let off = false;
-    sb.from("orders").select("*").eq("id", id).single().then(({ data }) => { if (!off) setO(data ? camel(data) : null); }); return () => { off = true; }; }, [id]);
-  const k = sp.toString(), init = useMemo(() => { if (!sp.get("held")) return null; try { const v = JSON.parse(sessionStorage.getItem("skwydCcInit") || "null"); sessionStorage.removeItem("skwydCcInit"); return v; } catch { return null; } }, [k]);
+    sb.from("orders").select("*").eq("id", id).maybeSingle().then(({ data, error }) => { if (off) return; if (error || !data) setErr([id, error ? "Couldn't load this order. Check your connection and try again." : "This order isn't there anymore."]); else setO(camel(data)); });
+    return () => { off = true; }; }, [id]);
+  const k = sp.toString(), init = useMemo(() => { if (!sp.get("held")) return null; try { const v = JSON.parse(sessionStorage.getItem("skwydCcInit") || "null"); sessionStorage.removeItem("skwydCcInit"); return v; } catch { return null; } }, [k]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (id && err?.[0] === id) return <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 p-6 text-center"><p className="text-sm text-gray-600 dark:text-gray-400">{err[1]}</p><Button variant="outline" onClick={() => nav("/call-center")}>Back to Call Center</Button></div>;
   if (o === undefined) return null;
   return <CallCenterOrder key={k || "new"} order={o} init={init} onNav={to => nav(to)} onClose={() => { if (window.history.length <= 1) window.close(); else nav("/call-center"); }} />;
 }

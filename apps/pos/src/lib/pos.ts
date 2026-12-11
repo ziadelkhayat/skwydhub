@@ -14,6 +14,8 @@ export const menuType = (t: OType) => (t === "takeaway" ? "pickup" : t);
 
 /* ---------- money ---------- */
 export const DEC = (S: Data) => { const d = coS(S).priceDecimals; return d === 0 || d === "0" ? 0 : +d || 2; };
+// money rounded to the currency's decimals (0, 2 or 3)
+export const rnd = (v: number, dec = 2) => +(+v || 0).toFixed(dec);
 const SYM = (S: Data) => String(coS(S).currencySymbol || "").trim() || coS(S).currency || "USD";
 const CURJ = (s: string, n: string) => (/[\p{L}.]$/u.test(s) ? s + " " + n : s + n);
 export const money = (S: Data, n: number) => CURJ(SYM(S), (+n || 0).toLocaleString("en-US", { minimumFractionDigits: DEC(S), maximumFractionDigits: DEC(S) }));
@@ -85,7 +87,7 @@ function taxParts(x: Ctx, items: Line[], disc: number) {
   let g = 0, t = 0, add = 0;
   items.forEach(i => { const l = lineNet(i), p = x.S.products.find(y => y.id === i.productId), r = rates(x, p?.taxGroup || x.branch?.settings?.taxGroup), base = l / (1 + r.inc); g += l; t += l - base + base * r.exc; add += base * r.exc; });
   if (g > 0 && disc > 0) { const k = 1 - Math.min(disc, g) / g; t *= k; add *= k; }
-  return { tax: +t.toFixed(2), added: +add.toFixed(2) };
+  const dec = DEC(x.S); return { tax: rnd(t, dec), added: rnd(add, dec) };
 }
 export type Charge = { id: string; name: string; type: string; value: number; amount: number; taxGroup?: string };
 // charges of this order type, brand and store (Manage → Charges); the cashier adds them
@@ -113,7 +115,7 @@ function promoAmt(x: Ctx, cart: Line[], p: any, sub: number) {
     const sets = Math.min(...per.map((u: number[]) => u.length)); return Math.max(0, sum(per.map((u: number[]) => sum(u.slice(0, sets)))) - sets * (+p.bundlePrice || 0)); }
   return 0; }
 export function promoBest(x: Ctx, cart: Line[], sub: number) { let best: { id: string; name: string; amount: number } | null = null; if (!cart.length) return null;
-  for (const p of promoList(x.S)) { if (!promoOn(x, p)) continue; const a = +Math.min(promoAmt(x, cart, p, sub), sub).toFixed(2); if (a > 0 && (!best || a > best.amount)) best = { id: p.id, name: p.name, amount: a }; }
+  for (const p of promoList(x.S)) { if (!promoOn(x, p)) continue; const a = rnd(Math.min(promoAmt(x, cart, p, sub), sub), DEC(x.S)); if (a > 0 && (!best || a > best.amount)) best = { id: p.id, name: p.name, amount: a }; }
   return best; }
 /* set discounts (Marketing → Discounts): store, order type, minimum order, items / categories / tags they're limited to */
 export const dsAll = (S: Data) => ((((S.settings.find(x => x.id === "discounts") || {}) as any).list || []) as any[]).filter(d => !d.deleted);
@@ -126,21 +128,22 @@ export function dsCalc(x: Ctx, cart: Line[], d: any, val?: number) {
   const base = cart.filter(ok).reduce((a, i) => a + lineNet(i), 0); if (!(base > 0)) return { amt: 0, why: lim ? "No matching items" : "Nothing to discount" };
   const v = d.open ? +(val || 0) : +d.amount || 0; if (d.open && !(v > 0)) return { amt: 0, why: "" };
   let amt = d.type === "fixed" ? Math.min(v, base) : base * v / 100; if (d.type !== "fixed" && d.maxDiscount != null) amt = Math.min(amt, +d.maxDiscount);
-  return { amt: +Math.min(amt, sub).toFixed(2), why: "" };
+  return { amt: rnd(Math.min(amt, sub), DEC(x.S)), why: "" };
 }
 export type Disc = { type: "pct" | "amt"; value: number; name?: string; setId?: string; setVal?: number } | null;
 export type Totals = { sub: number; disc: number; promo: { id: string; name: string; amount: number } | null; charges: Charge[]; chT: number; tax: number; total: number; rnd: number; net: number };
-export function totals(x: Ctx, cart: Line[], d: Disc = null, picked: string[] = [], open: Record<string, number> = {}, fee = 0): Totals {
-  const sub = cart.reduce((a, i) => a + lineNet(i), 0);
+// defs: the charges to use instead of today's list (an order's own charges, when it's worked out again)
+export function totals(x: Ctx, cart: Line[], d: Disc = null, picked: string[] = [], open: Record<string, number> = {}, fee = 0, defs?: any[]): Totals {
+  const sub = cart.reduce((a, i) => a + lineNet(i), 0), dec = DEC(x.S), r = (v: number) => rnd(v, dec);
   // a set discount follows the cart; a manual one is a % or an amount; with neither, the best promotion applies by itself
-  const ds = d?.setId ? dsAll(x.S).find(y => y.id === d.setId) : null, manual = !d ? 0 : ds ? dsCalc(x, cart, ds, d.setVal).amt : +(d.type === "amt" ? Math.min(d.value, sub) : sub * Math.min(d.value, 100) / 100).toFixed(2);
+  const ds = d?.setId ? dsAll(x.S).find(y => y.id === d.setId) : null, manual = !d ? 0 : ds ? dsCalc(x, cart, ds, d.setVal).amt : r(d.type === "amt" ? Math.min(d.value, sub) : sub * Math.min(d.value, 100) / 100);
   const promo = d ? null : promoBest(x, cart, sub), disc = promo ? promo.amount : manual;
-  const charges: Charge[] = chargeList(x).filter(c => picked.includes(c.id)).map(c => { const amount = +(c.type === "percent" ? (coS(x.S).chargesBeforeDisc !== false ? sub : sub - disc) * (+c.value || 0) / 100 : c.type === "open" ? +(open[c.id] || 0) : +c.value || 0).toFixed(2);
+  const charges: Charge[] = (defs || chargeList(x)).filter(c => picked.includes(c.id)).map(c => { const amount = r(c.type === "percent" ? (coS(x.S).chargesBeforeDisc !== false ? sub : sub - disc) * (+c.value || 0) / 100 : c.type === "open" ? +(open[c.id] || 0) : +c.value || 0);
     return { id: c.id, name: c.name, type: c.type, value: c.type === "open" ? amount : +c.value || 0, amount, ...(c.taxGroup ? { taxGroup: c.taxGroup } : {}) }; });
-  const chT = +charges.reduce((a, c) => a + c.amount, 0).toFixed(2), tp = taxParts(x, cart, disc);
-  charges.forEach(c => { const r = rates(x, c.taxGroup), base = c.amount / (1 + r.inc); tp.tax = +(tp.tax + (c.amount - base) + base * r.exc).toFixed(2); tp.added = +(tp.added + base * r.exc).toFixed(2); });
-  const raw = +(sub - disc + chT + fee + tp.added).toFixed(2), total = +rrApply(raw, DEC(x.S), coS(x.S).roundRules1).toFixed(2);
-  return { sub, disc, promo, charges, chT, tax: tp.tax, total, rnd: +(total - raw).toFixed(2), net: +(raw - tp.tax).toFixed(2) };
+  const chT = r(charges.reduce((a, c) => a + c.amount, 0)), tp = taxParts(x, cart, disc);
+  charges.forEach(c => { const rt = rates(x, c.taxGroup), base = c.amount / (1 + rt.inc); tp.tax = r(tp.tax + (c.amount - base) + base * rt.exc); tp.added = r(tp.added + base * rt.exc); });
+  const raw = r(sub - disc + chT + fee + tp.added), total = r(rrApply(raw, dec, coS(x.S).roundRules1));
+  return { sub, disc, promo, charges, chT, tax: tp.tax, total, rnd: r(total - raw), net: r(raw - tp.tax) };
 }
 
 /* ---------- cashiers ---------- */
@@ -215,7 +218,7 @@ export const newId = (p: string) => p + "_" + Date.now().toString(36) + Math.ran
 // what goes into the order: the type, the lines (without screen-only fields) and the totals
 export function orderFields(x: Ctx, cart: Line[], t: Totals, extra: { table?: string; customerName?: string; phone?: string; guests?: number; disc?: Disc; receiptNotes?: string; notes?: string } = {}) {
   return { type: x.otype === "takeaway" ? "pickup" : x.otype, table: x.otype === "dinein" ? extra.table || "" : "", customerName: (extra.customerName || "").trim(), phone: (extra.phone || "").trim(), address: "",
-    items: cart.map(({ saved, ...i }) => i), subtotal: +t.sub.toFixed(2), charges: t.charges, chargesTotal: t.chT, discountPct: extra.disc?.type === "pct" ? extra.disc.value : t.sub ? +(t.disc / t.sub * 100).toFixed(2) : 0, discountType: extra.disc?.type || "pct", discount: t.disc, promo: t.promo || null,
+    items: cart.map(({ saved, ...i }) => i), subtotal: rnd(t.sub, DEC(x.S)), charges: t.charges, chargesTotal: t.chT, discountPct: extra.disc?.type === "pct" ? extra.disc.value : t.sub ? +(t.disc / t.sub * 100).toFixed(2) : 0, discountType: extra.disc?.type || "pct", discount: t.disc, promo: t.promo || null,
     total: t.total, tax: t.tax, receiptNotes: (extra.receiptNotes || "").trim(), notes: (extra.notes || "").trim(), ...(x.otype === "dinein" && extra.guests ? { guests: extra.guests } : {}) };
 }
 
@@ -245,19 +248,22 @@ export const can = (S: Data, cashier: Row | null, perm: string) => !usePins(S) |
 export const retLeft = (o: Row, ix: number) => Math.max(0, +((o.items || [])[ix]?.qty || 0) - (o.returnedItems || []).filter((r: any) => r.ix === ix).reduce((s: number, r: any) => s + (+r.qty || 0), 0));
 export const fullyBack = (o: Row) => +o.refundTotal && +o.refundTotal >= +o.total - 0.001;
 export const vrReasons = (a: any) => [...new Set((String(a.voidReasons || "") + "\n" + String(a.returnReasons || "")).split("\n").map(s => s.trim()))].filter(Boolean);
-// the order after some items are voided: what's left, its discount (a % stays a %), charges and tax again
+// the order after some items are voided: what's left, worked out again the same way as the cart (totals): its discount
+// (a % stays a %, a promotion is picked again), its own charges, the delivery fee, tax and rounding
 export function afterVoid(x: Ctx, o: Row, qs: number[]) {
-  const items = (o.items || []).map((i: any, ix: number) => { const left = +i.qty - (qs[ix] || 0); if (left <= 0) return null; const k = { ...i, qty: left }; if (+i.disc) k.disc = +(i.disc * left / i.qty).toFixed(2); return k; }).filter(Boolean);
-  const sub = items.reduce((s: number, i: any) => s + lineNet(i), 0), d = o.discountType === "amt" ? Math.min(+o.discount || 0, sub) : +(sub * (+o.discountPct || 0) / 100).toFixed(2);
-  const charges = (o.charges || []).map((c: any) => ({ ...c, amount: +(c.type === "percent" ? (sub - d) * (+c.value || 0) / 100 : +c.amount || 0).toFixed(2) }));
-  const tp = taxParts(x, items, d), chT = +charges.reduce((s: number, c: any) => s + c.amount, 0).toFixed(2);
-  return { items, subtotal: +sub.toFixed(2), discount: d, discountPct: o.discountType === "amt" ? (sub ? +(d / sub * 100).toFixed(2) : 0) : (+o.discountPct || 0), tax: tp.tax, charges, chargesTotal: chT, total: +(sub - d + chT + tp.added).toFixed(2) };
+  const dec = DEC(x.S), y: Ctx = { ...x, otype: o.type === "pickup" || o.type === "takeaway" ? "takeaway" : o.type === "delivery" ? "delivery" : "dinein" };
+  const items = (o.items || []).map((i: any, ix: number) => { const left = +i.qty - (qs[ix] || 0); if (left <= 0) return null; const k = { ...i, qty: left }; if (+i.disc) k.disc = rnd(i.disc * left / i.qty, dec); return k; }).filter(Boolean) as Line[];
+  const d: Disc = o.promo ? null : +o.discount ? (o.discountType === "amt" ? { type: "amt", value: +o.discount } : { type: "pct", value: +o.discountPct || 0 }) : { type: "amt", value: 0 };   // no discount: none, not a promotion
+  const ch = o.charges || [], t = totals(y, items, d, ch.map((c: any) => c.id), Object.fromEntries(ch.filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount || 0])), +o.deliveryFee || 0,
+    ch.map((c: any) => (c.type === "percent" || c.value != null ? c : { ...c, value: +c.amount || 0 })));
+  return { items, subtotal: rnd(t.sub, dec), discount: t.disc, discountPct: o.discountType === "amt" || o.promo ? (t.sub ? +(t.disc / t.sub * 100).toFixed(2) : 0) : (+o.discountPct || 0), ...(o.promo ? { promo: t.promo } : {}),
+    tax: t.tax, charges: t.charges, chargesTotal: t.chT, total: t.total };
 }
 // the refund of the picked quantities: each item's price after the order discount, never more than what's left
-export function refundOf(o: Row, qs: number[]) {
+export function refundOf(o: Row, qs: number[], dec = 2) {
   const gross = (o.items || []).reduce((s: number, i: any) => s + lineNet(i), 0), share = gross ? (+o.total || 0) / gross : 1;
-  const left = +((+o.total || 0) - (+o.refundTotal || 0)).toFixed(2), all = (o.items || []).every((_: any, ix: number) => (qs[ix] || 0) >= retLeft(o, ix));
-  return all ? left : Math.min(left, +(o.items || []).reduce((s: number, i: any, ix: number) => s + lineNet(i) / (+i.qty || 1) * (qs[ix] || 0) * share, 0).toFixed(2));
+  const left = rnd((+o.total || 0) - (+o.refundTotal || 0), dec), all = (o.items || []).every((_: any, ix: number) => (qs[ix] || 0) >= retLeft(o, ix));
+  return all ? left : Math.min(left, rnd((o.items || []).reduce((s: number, i: any, ix: number) => s + lineNet(i) / (+i.qty || 1) * (qs[ix] || 0) * share, 0), dec));
 }
 
 /* ---------- the second currency at the till (Currency settings): what's due in it, and the change in it ---------- */

@@ -17,6 +17,13 @@ export default defineConfig([
       reactRefresh.configs.vite,
     ],
     languageOptions: { ecmaVersion: "latest", globals: globals.browser },
+    // Oxlint owns react/exhaustive-deps, so the `eslint-disable-line react-hooks/exhaustive-deps`
+    // comments in the code are read by Oxlint and would look unused to ESLint
+    linterOptions: { reportUnusedDisableDirectives: "off" },
+    rules: {
+      // Supabase rows are untyped JSON documents; `any` is the deliberate convention for them
+      "@typescript-eslint/no-explicit-any": "off",
+    },
   },
   // MUST be last: disables every rule already enabled in .oxlintrc.json
   ...oxlint.buildFromOxlintConfigFile("./.oxlintrc.json", {

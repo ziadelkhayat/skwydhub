@@ -27,11 +27,12 @@ const esc = (v: any) => String(v ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;",
 function compute(s: S, m: string, st: any) {
   const [y, mo] = m.split("-").map(Number), a = m + "-01", b = m + "-" + String(new Date(y, mo, 0).getDate()).padStart(2, "0");
   const doc: any = s.settings.find(x => x.id === "payroll_" + m) || {}, adj = doc.lines || {}, wd = +st.workDays || 26, otA = +st.otAfter || 8, otR = +st.otRate || 1.5;
-  const per: Record<string, { days: Record<string, number>; br: Record<string, number> }> = {};
-  (((s.settings.find(x => x.id === "timeclock") as any)?.log) || []).filter((x: any) => x?.in).forEach((x: any) => { const d = dayOf(x.in); if (d < a || d > b) return; const p = per[x.userId] ||= { days: {}, br: {} }; const h = tcHrs(x); p.days[d] = (p.days[d] || 0) + h; p.br[x.branchId || ""] = (p.br[x.branchId || ""] || 0) + h; });
+  // a clock-in with no clock-out isn't paid (it would count up to now): it is shown as a missing clock-out to fix on the Time Clock
+  const per: Record<string, { days: Record<string, number>; br: Record<string, number>; miss: number }> = {};
+  (((s.settings.find(x => x.id === "timeclock") as any)?.log) || []).filter((x: any) => x?.in).forEach((x: any) => { const d = dayOf(x.in); if (d < a || d > b) return; const p = per[x.userId] ||= { days: {}, br: {}, miss: 0 }; if (!x.out) { p.miss++; return; } const h = tcHrs(x); p.days[d] = (p.days[d] || 0) + h; p.br[x.branchId || ""] = (p.br[x.branchId || ""] || 0) + h; });
   const leaveIn = (id: string, type: string) => s.work_requests.filter(r => !r.deleted && r.status === "approved" && r.kind === "time_off" && r.employeeId === id && r.leaveType === type).reduce((n0, r) => { let n = 0; for (let d = d10s(r.fromDay); d <= d10s(r.toDay || r.fromDay); d = addDays(d, 1)) if (d >= a && d <= b) n++; return n0 + n; }, 0);
   return s.users.filter(u => live(u) && ((u.payRate != null && u.payRate !== "") || per[u.id])).sort((x, z) => String(x.name).localeCompare(String(z.name))).map(u => {
-    const p = per[u.id] || { days: {}, br: {} }, hrs = Object.values(p.days).reduce((q, v) => q + v, 0), ot = Object.values(p.days).reduce((q, v) => q + Math.max(0, v - otA), 0), days = Object.keys(p.days).length;
+    const p = per[u.id] || { days: {}, br: {}, miss: 0 }, hrs = Object.values(p.days).reduce((q, v) => q + v, 0), ot = Object.values(p.days).reduce((q, v) => q + Math.max(0, v - otA), 0), days = Object.keys(p.days).length;
     const r = +u.payRate || 0, t = u.payType || "", paidLeave = leaveIn(u.id, "annual") + leaveIn(u.id, "sick"), unpaid = leaveIn(u.id, "unpaid");
     const hourly = t === "hourly" ? r : t === "daily" ? r / otA : t === "monthly" ? r / wd / otA : 0;
     const base = t === "hourly" ? r * (hrs - ot) : t === "daily" ? r * days : t === "monthly" ? Math.max(0, r - unpaid * r / wd) : 0;
@@ -40,7 +41,7 @@ function compute(s: S, m: string, st: any) {
     // social security (registered employees) on pay up to the cap; income tax on what is left after it and the tax-free amount
     const ssBase = u.socialSecurity ? (+st.ssCap > 0 ? Math.min(gross, +st.ssCap) : gross) : 0, ssE = ssBase * (+st.ssEmp || 0) / 100, ssR = ssBase * (+st.ssEr || 0) / 100;
     const tax = Math.max(0, gross - ssE - (+st.taxFree || 0)) * (+st.taxRate || 0) / 100;
-    return { id: u.id, name: u.name, no: u.employeeNo || "", job: u.jobTitle || "", type: t, rate: r, days, hrs, ot, paidLeave, unpaid, base, otPay, leavePay, bonus, deduction, advance, note: j.note || "", gross, ssE, ssR, tax, cost: gross + ssR, net: gross - ssE - tax - deduction - advance, br: p.br };
+    return { id: u.id, name: u.name, no: u.employeeNo || "", job: u.jobTitle || "", type: t, rate: r, days, hrs, ot, paidLeave, unpaid, base, otPay, leavePay, bonus, deduction, advance, note: j.note || "", gross, ssE, ssR, tax, cost: gross + ssR, net: gross - ssE - tax - deduction - advance, br: p.br, miss: p.miss };
   });
 }
 
@@ -99,7 +100,7 @@ export default function PayrollPage() {
           {!lines.length ? <EmptyState text="Nobody to pay this month. Set each employee's pay on Edit Employee; hours come from clock-ins on the cashier app." />
             : <Table className="min-w-[1400px]"><TableHead><TableRow><TableHeaderCell className={TH}>Employee</TableHeaderCell><TableHeaderCell className={TH}>Pay</TableHeaderCell>{nums.map(h => <TableHeaderCell key={h} className={TH + " text-end"}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH} /></TableRow></TableHead>
               <TableBody>{lines.map(l => <TableRow key={l.id}>
-                <TableCell className={TD}><span className="font-medium text-gray-900 dark:text-gray-50">{l.name}</span>{l.no && <span className="ms-1 text-xs text-gray-400">{l.no}</span>}<span className="block text-xs text-gray-500">{l.job}</span></TableCell>
+                <TableCell className={TD}><span className="font-medium text-gray-900 dark:text-gray-50">{l.name}</span>{l.no && <span className="ms-1 text-xs text-gray-400">{l.no}</span>}<span className="block text-xs text-gray-500">{l.job}</span>{l.miss ? <span className="block text-xs text-red-500">{l.miss} missing clock-out{l.miss === 1 ? "" : "s"} (not paid)</span> : null}</TableCell>
                 <TableCell className={TD}>{l.type ? money(l.rate) + " " + (TY[l.type] || "").toLowerCase() : <span className="text-gray-400">No pay rate</span>}{l.unpaid ? <span className="block text-xs text-gray-500">{l.unpaid} unpaid day{l.unpaid === 1 ? "" : "s"}</span> : null}</TableCell>
                 <TableCell className={TD + " text-end"}>{l.days}</TableCell><TableCell className={TD + " text-end"}>{(+l.hrs).toFixed(1)}</TableCell><TableCell className={TD + " text-end"}>{l.ot ? (+l.ot).toFixed(1) : "—"}</TableCell><TableCell className={TD + " text-end"}>{money(l.base)}</TableCell>
                 <TableCell className={TD + " text-end"}>{l.otPay ? money(l.otPay) : "—"}</TableCell><TableCell className={TD + " text-end"}>{l.leavePay ? money(l.leavePay) : l.paidLeave ? l.paidLeave + "d" : "—"}</TableCell><TableCell className={TD + " text-end"}>{l.bonus ? money(l.bonus) : "—"}</TableCell>

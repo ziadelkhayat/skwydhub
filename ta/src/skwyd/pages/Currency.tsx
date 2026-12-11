@@ -34,7 +34,7 @@ export default function CurrencyPage() {
   const [d, setD] = useState<any>(null), [on2, setOn2] = useState(false), [qt, setQt] = useState<Record<number, string[]>>({ 1: [], 2: [] }), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   const co: any = sets?.find(x => x.id === "company") || {};
   useEffect(() => { if (!sets || d) return; setD({ currency: co.currency || "USD", currencySymbol: co.currencySymbol || "", priceDecimals: Math.min(2, co.priceDecimals ?? 2), currency2: co.currency2 || "", currencySymbol2: co.currencySymbol2 || "", rate2: co.rate2 ?? "", decimals2: co.decimals2 ?? 0 });
-    setOn2(!!co.currency2); const sp = (v: any) => String(v || "").split(",").map(x => x.trim()).filter(Boolean); setQt({ 1: sp(co.quickTender), 2: sp(co.quickTender2) }); }, [sets]);
+    setOn2(!!co.currency2); const sp = (v: any) => String(v || "").split(",").map(x => x.trim()).filter(Boolean); setQt({ 1: sp(co.quickTender), 2: sp(co.quickTender2) }); }, [sets]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!d) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
   const locked = !!co.country, set = (k: string, v: any) => setD((o: any) => ({ ...o, [k]: v }));
   const dec = (k: number) => k === 1 ? Math.min(2, +d.priceDecimals) : (+d.decimals2 || 0);

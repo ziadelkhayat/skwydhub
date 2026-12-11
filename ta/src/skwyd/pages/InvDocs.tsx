@@ -66,13 +66,18 @@ function costing(items: Row[]) {
   return { of, recipe };
 }
 
+// a new document keeps its page when its first save moves the address to ?id=…: BORN maps the new id to the key the page had
+// (NEW counts new documents, so the next "New" still opens a fresh page)
+const BORN: Record<string, string> = {}; let NEW = 0;
+const born = (route: string, id: string) => { BORN[id] = route + "new" + NEW++; };
+
 export default function InvDocsPage() {
   const { pathname } = useLocation(), route = pathname.replace(/^\//, ""), K = DOC_KINDS[route];
   const [sp] = useSearchParams(), id = sp.get("id");
   const s = useS(["inv_docs", "inv_items", "inv_categories", "suppliers", "warehouses", "branches", "brands", "settings"]);
   if (!K) return null;
   if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
-  if (id) return <DocPage key={route + id} route={route} K={K} s={s} id={id} view={sp.get("view") || ""} />;
+  if (id) return <DocPage key={id === "new" ? route + "new" + NEW : BORN[id] || route + id} route={route} K={K} s={s} id={id} view={sp.get("view") || ""} />;
   return <DocList key={route} route={route} K={K} s={s} />;
 }
 
@@ -145,7 +150,7 @@ function DocList({ route, K, s }: { route: string; K: K; s: S }) {
   const supName = (id: string) => s.suppliers.find(x => x.id === id)?.name || "—";
   const fmtD = (v?: string) => v ? dmy(v) : "—";
   type R = { d: Row; v?: string; cells: React.ReactNode[] };
-  let tabs: [string, string][], head: string[], rows: R[];
+  let tabs: [string, string][], head: string[] = [], rows: R[];
   if (K.kind === "production") {
     tabs = [["all", "All"], ["production", "Production"], ["consumption", "Consumption"], ["waste", "Waste"]]; head = ["Reference", "Destination", "Type", "Status", "Business Date", "Created"];
     const rf = (d: Row, p: string) => d.status === "draft" || !d.ref ? "—" : String(d.ref).replace(/^[A-Z]+-/, p + "-"), out: (R & { at: string; o: number })[] = [];
@@ -260,10 +265,10 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
   const [stock, setStock] = useState<Record<string, Record<string, number>> | null>(null), [recv, setRecv] = useState<any[] | null>(null);
   const [busy, setBusy] = useState(false), [err, setErr] = useState(""), [dlg, setDlg] = useState<any>(null);
   const loadStock = async () => { const { data, error } = await sb.rpc("skwyd_stock_all"); if (error) { toast("Couldn't load stock levels", "error"); setStock({}); return; } const m: any = {}; (data || []).forEach((r: any) => (m[r.location_id] ||= {})[r.item_id] = +r.qty); setStock(m); };
-  useEffect(() => { if (K.loc || K.kind === "cost") loadStock(); }, []);
+  useEffect(() => { if (K.loc || K.kind === "cost") loadStock(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // the saved row brings the server's reference and the consumption once submitted
   const saved = d?.id && s.inv_docs.find(x => x.id === d.id);
-  useEffect(() => { if (saved && d && !busy && ((saved.ref && !d.ref) || (Array.isArray(saved.consumed) && saved.consumed.length && !(d.consumed || []).length))) setD((o: any) => ({ ...o, ref: o.ref || saved.ref, consumed: saved.consumed?.length ? saved.consumed : o.consumed })); }, [saved?.ref, saved?.consumed?.length]);
+  useEffect(() => { if (saved && d && !busy && ((saved.ref && !d.ref) || (Array.isArray(saved.consumed) && saved.consumed.length && !(d.consumed || []).length))) setD((o: any) => ({ ...o, ref: o.ref || saved.ref, consumed: saved.consumed?.length ? saved.consumed : o.consumed })); }, [saved?.ref, saved?.consumed?.length]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!d) return <><PageBreadcrumb pageTitle={K.title} /><EmptyState text="This document isn't there anymore."><Button variant="outline" onClick={() => nav("/" + route)}>Back</Button></EmptyState></>;
   const ro = d.status !== "draft", loc = d.locationId, stockOf = (l: string, item: string) => stock?.[l]?.[item];
   const isRecv = !!K.flow && d.status === "pending" && K.kind !== "torder";
@@ -285,7 +290,8 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
       locationId: d.locationId || null, reason: d.reason || null, direction: d.direction || "deduct", businessDate: d.businessDate || null, items, notes: d.notes || null };
     if (K.flow) { data.supplierId = d.supplierId || null; data.destId = d.destId || null; }
     const did = d.id || newId("idoc"); if (!d.id) { data.status = "draft"; data.createdBy = by; }
-    try { await put("inv_docs", did, data); setD((o: any) => ({ ...o, ...data, id: did, items })); if (!d.id) nav(`/${route}?id=${did}`, { replace: true }); if (!silent) toast(K.kind === "sheet" ? "Count sheet saved" : "Draft saved"); return did; }
+    try { await put("inv_docs", did, data); setD((o: any) => ({ ...o, ...data, id: did, items }));
+      if (!d.id) { born(route, did); nav(`/${route}?id=${did}`, { replace: true }); } if (!silent) toast(K.kind === "sheet" ? "Count sheet saved" : "Draft saved"); return did; }
     catch (e: any) { setErr("Couldn't save: " + (e.message || e)); return null; }
   }
   async function submit() {

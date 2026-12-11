@@ -179,11 +179,6 @@ export function ChargesWin({ list, cur, picked, open, area, onDone }: { list: an
           {!list.length ? <p className="text-gray-500">No charges for this order type. Add them in the back office under Manage → Charges.</p> : <>
             <div ref={gridRef} className={cx(PICK_GRID, "relative")}>{list.map(c => <div key={c.id} data-tile={c.id}><Pick color={c.color} on={p.includes(c.id) || ask === c.id} onClick={() => tap(c)} title={<span className="flex items-center gap-2.5"><Icon name="dollar" className="size-6 text-blue-600 dark:text-blue-500" />{c.name}</span>} sub={amt(c)} /></div>)}</div></>}
         </div>
-        {ask ? <div className="w-[min(330px,40dvh)] shrink-0 space-y-2.5">
-          {/* the charge's name inside the amount box (left), as in Discount; no title above */}
-          
-          
-        </div> : null}
       </div>
     </Panel>);
 }

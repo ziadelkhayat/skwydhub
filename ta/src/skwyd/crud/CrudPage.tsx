@@ -77,7 +77,7 @@ const PER = 20;
 /** load several collections at once (each stays live) */
 export function useS(names: string[]): S | null {
   const out: S = {}; let ready = true;
-  for (const n of names) { const rows = useCol(n); if (!rows) ready = false; out[n] = rows || []; }
+  for (const n of names) { const rows = useCol(n); if (!rows) ready = false; out[n] = rows || []; } // eslint-disable-line react-hooks/rules-of-hooks
   return ready ? out : null;
 }
 

@@ -61,14 +61,13 @@ export function PDBoard({ x, onOpen, onClose, onNew, onDrivers }: { x: Ctx; onOp
   const { write } = useStore(), [pick, setPick] = useState<Row | null>(null);
   const dispatch = (o: Row) => { const now = new Date().toISOString(); write("orders", o.id, { dispatchedAt: now, updatedAt: now }); notify("Order " + ordRef(o) + " dispatched" + (o.driverName ? " with " + o.driverName : "")); };
   const mine = today(x).filter(o => ["pickup", "takeaway", "delivery"].includes(o.type)).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
-  const l = mine;
   const COLS: [string, string, (o: Row) => boolean][] = [["pending", "Pending", o => o.status === "pending" || o.editRequest?.status === "pending"],
     ["active", "Active", o => o.status === "active" && o.editRequest?.status !== "pending"],   // preparing or dispatched: the card says which
     ["declined", "Declined", o => o.status === "declined"], ["closed", "Done", o => o.status === "closed"]];
   return <Full><Head title="Pickup & Delivery" onClose={onClose}>
     {onDrivers ? <Btn height={44} label="Drivers" onPress={onDrivers} /> : null}{onNew ? <Btn kind="primary" height={44} label="+ New Order" onPress={onNew} /> : null}</Head>
     <ScrollView horizontal style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, padding: 12, gap: 10 }}>
-      {COLS.map(([k, t, f]) => { const col = l.filter(f); return <View key={k} style={{ flex: 1, minWidth: 190, backgroundColor: "#F9FAFB", borderRadius: 6, borderWidth: 1, borderColor: C.line, padding: 12 }}>
+      {COLS.map(([k, t, f]) => { const col = mine.filter(f); return <View key={k} style={{ flex: 1, minWidth: 190, backgroundColor: "#F9FAFB", borderRadius: 6, borderWidth: 1, borderColor: C.line, padding: 12 }}>
         {/* as on the call center board: the column name, its count (blue only for Active), "You don't have … orders" when empty */}
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 4, marginBottom: 12 }}><T w="s" size={14}>{t}</T>
           <View style={{ minWidth: 24, height: 22, borderRadius: 11, backgroundColor: col.length && k === "active" ? C.brand : "#E5E7EB", alignItems: "center", justifyContent: "center", paddingHorizontal: 8 }}><T w="m" size={12} color={col.length && k === "active" ? "#fff" : "#475467"}>{col.length}</T></View></View>

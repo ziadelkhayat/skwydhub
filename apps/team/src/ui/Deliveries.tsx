@@ -11,7 +11,8 @@ import { Icon } from "./Icon";
 import { Btn, Card, Pill, T } from "./kit";
 import { Sheet } from "./Sheet";
 
-const ORDER_HOST = "https://dev.order.skwydhub.com";   // the system runs as the development copy; "" prefix when the live system launches
+// the system runs as the development copy (the portal's Web Ordering links use dev.order too); a build can set EXPO_PUBLIC_ORDER_HOST once the live system launches
+const ORDER_HOST = (process.env.EXPO_PUBLIC_ORDER_HOST || "https://dev.order.skwydhub.com").replace(/\/+$/, "");
 const DS: Record<string, string> = { assigned: "New order", accepted: "Accepted", picked: "On the way", delivered: "Delivered" };
 const money = (n: any) => "$" + (+n || 0).toFixed(2);
 const addrShort = (a: any) => String(a || "").replace(/^\[[^\]]*\]\s*/, "");
@@ -25,12 +26,17 @@ const buzz = () => Vibration.vibrate([0, 300, 120, 300, 120, 300]);
 export function useDriver(on: boolean) {
   const { me } = useTeam(), [l, setL] = useState<any[] | null>(null), [alert, setAlert] = useState<{ kind: "new" | "changed" | "gone"; o: any; was?: any } | null>(null);
   const known = useRef<Set<string> | null>(null), sig = useRef<Map<string, { k: string; o: any }> | null>(null), watch = useRef<Location.LocationSubscription | null>(null), last = useRef(0);
+  const starting = useRef(false), alive = useRef(false), want = useRef(false);   // at most one location watch, and none left once the driver screen is gone
   const track = async (go: boolean) => {   // the customer follows the driver while an order is on its way
-    if (go && !watch.current) { const p = await Location.requestForegroundPermissionsAsync().catch(() => null); if (p?.status !== "granted" || watch.current) return;
-      watch.current = await Location.watchPositionAsync({ accuracy: Location.Accuracy.High, timeInterval: 20000, distanceInterval: 30 }, p => { if (Date.now() - last.current < 20000) return; last.current = Date.now(); rpc("skwyd_drv_location", { p_lat: p.coords.latitude, p_lng: p.coords.longitude }).catch(() => {}); }); }
+    want.current = go;
+    if (go && alive.current && !watch.current && !starting.current) { starting.current = true;
+      try { const p = await Location.requestForegroundPermissionsAsync().catch(() => null); if (p?.status !== "granted") return;
+        const w = await Location.watchPositionAsync({ accuracy: Location.Accuracy.High, timeInterval: 20000, distanceInterval: 30 }, p => { if (Date.now() - last.current < 20000) return; last.current = Date.now(); rpc("skwyd_drv_location", { p_lat: p.coords.latitude, p_lng: p.coords.longitude }).catch(() => {}); });
+        if (!alive.current || !want.current || watch.current) { w.remove(); return; }   // stopped (or no longer needed) while it was starting
+        watch.current = w; } catch {} finally { starting.current = false; } }
     if (!go && watch.current) { watch.current.remove(); watch.current = null; } };
   const poll = async () => {
-    if (!on || !me) return; let v: any[]; try { v = await rpc<any[]>("skwyd_drv_orders"); } catch { return; } setL(v);
+    if (!on || !me) return; let v: any[]; try { v = (await rpc<any[] | null>("skwyd_drv_orders")) || []; } catch { return; } setL(v);
     const fresh = v.filter(o => o.driverStatus === "assigned"), ids = new Set(fresh.map(o => o.id));
     if (known.current) { const n = fresh.filter(o => !known.current!.has(o.id)); if (n.length) { buzz(); setAlert({ kind: "new", o: n[0] }); } }
     known.current = ids;
@@ -43,7 +49,7 @@ export function useDriver(on: boolean) {
     sig.current = now;
     track(v.some(o => o.driverStatus === "picked" && o.status !== "closed"));
   };
-  useEffect(() => { if (!on) return; poll(); const t = setInterval(poll, 10000); return () => { clearInterval(t); track(false); }; }, [on, me?.id]);
+  useEffect(() => { if (!on) return; alive.current = true; poll(); const t = setInterval(poll, 10000); return () => { alive.current = false; clearInterval(t); track(false); }; }, [on, me?.id]);
   return { l, poll, alert, setAlert, dot: (l || []).some(o => o.driverStatus === "assigned") };
 }
 export type Drv = ReturnType<typeof useDriver>;

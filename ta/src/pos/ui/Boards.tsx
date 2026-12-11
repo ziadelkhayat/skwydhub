@@ -76,7 +76,7 @@ export function Tile({ o, onOpen, onDriver, onDispatch, badge, foot }: { o: Row;
   </Card>;
 }
 
-export function PDBoard({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void; onNew?: () => void; area?: { cartW: string } }) {   // area: in the menu's place (the cart stays on the left), like Orders
+export function PDBoard({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void; area?: { cartW: string } }) {   // area: in the menu's place (the cart stays on the left), like Orders
   const { S } = useStore(), x: Ctx = { ...x0, S };
   const l = today(x).filter(o => ["pickup", "takeaway", "delivery"].includes(o.type)).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   // the call center board's columns, without Drafts: Pending, Active (being prepared or on the way), Done, Declined
@@ -111,9 +111,12 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
   const [far, setFar] = useState<Row[]>([]), [more, setMore] = useState(false), [loading, setLoading] = useState(false);
   const keep = (() => { const d = toD(todayD); d.setDate(d.getDate() - 6); return isoD(d); })();
   const needFar = !rng || rng.from < keep;
-  const load = async (off: number) => { if (!sb || !needFar) return; setLoading(true);
-    try { const r = await fetchOrders(sb, x.device.branchId, rng?.from || null, rng?.to || null, off); setFar(p => off ? [...p, ...r] : r); setMore(r.length === 200); } catch { setMore(false); } finally { setLoading(false); } };
-  useEffect(() => { setFar([]); setMore(false); load(0); }, [rng?.from, rng?.to, !!sb]);
+  // only the newest request's answer is shown (a slower, older one that comes in later is dropped)
+  const req = useRef(0);
+  const load = async (off: number) => { const n = ++req.current; if (!sb || !needFar) { setLoading(false); return; } setLoading(true);
+    try { const r = await fetchOrders(sb, x.device.branchId, rng?.from || null, rng?.to || null, off); if (n !== req.current) return; setFar(p => off ? [...p, ...r] : r); setMore(r.length === 200); }
+    catch { if (n === req.current) setMore(false); } finally { if (n === req.current) setLoading(false); } };
+  useEffect(() => { setFar([]); setMore(false); load(0); }, [rng?.from, rng?.to, !!sb]); // eslint-disable-line react-hooks/exhaustive-deps
   const ids = new Set(mineAll.map(o => o.id)), pool = [...mineAll, ...far.filter(o => o.branchId === x.device.branchId && !o.deleted && !ids.has(o.id))];
   const inRng = (o: Row) => { if (!rng) return true; const d = bizDate(x, o.createdAt); return (d >= rng.from && d <= rng.to) || (rng.to >= todayD && ["pending", "active"].includes(o.status)); };
   const all = pool.filter(inRng).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));

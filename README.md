@@ -1,6 +1,6 @@
 # skwyd hub
 
-skwyd hub: back office, POS (Android APK) and multi-brand online ordering for restaurants, running on Supabase.
+skwyd hub: back office, POS, staff apps and multi-brand online ordering for restaurants, running on Supabase.
 
 | Where | What it is |
 |---|---|
@@ -10,12 +10,12 @@ skwyd hub: back office, POS (Android APK) and multi-brand online ordering for re
 | `ta/order-app.html` | Public online ordering (order.skwydhub.com/<brand address>; delivery, pickup, in-store via table QR: `?brand=<id>&branch=<id>&table=<n>`; old `order.html` links open it) |
 | `ta/track.html` | Delivery tracking and rating (order.skwydhub.com/track/…) |
 | `ta/signup.html` | Free-trial sign-up (/signup) |
-| `apps/pos` | POS (React Native). The Android APK (`/skwydhub-pos.apk`) is built by the pos-rn workflow; a web copy is at /pos-app/ |
-| `apps/team` | SKWYD Team and SKWYD Driver apps (React Native, Android APKs from the team-rn workflow) |
+| `apps/pos` | POS (React Native / Expo). The Android APK (`/skwydhub-pos.apk`) is built by the pos-rn workflow; a web copy is at /pos-app/ |
+| `apps/team` | SKWYD Team, SKWYD Driver and SKWYD Insights apps (React Native / Expo, Android APKs from the team-rn workflow) |
 | `functions/_middleware.js` | Cloudflare Pages: which page each address opens (order, admin, dev.pos) and the brand's icon on its ordering page |
 | `invoice-doc.js`, `sw.js` | Printed invoices (back office and admin) and the ordering page's service worker (order notifications) |
 
 Everything on the web is published by Cloudflare Pages (`scripts/build-web.sh`).
 
-Database: the live schema snapshot and every change since are in `supabase/` (applied as Supabase migrations).
+Database: `supabase/` has the live schema snapshot and every change since (applied as Supabase migrations), tests, and the WhatsApp code edge function.
 The Supabase key in `ta/src/lib/supabase.ts` is the public (publishable) key; data is protected by row-level security.

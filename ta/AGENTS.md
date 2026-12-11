@@ -58,3 +58,5 @@ Path alias: `@/*` → `src/*`.
 - Always add `dark:` styles for new surfaces, text, borders and states.
 - Icons: Remix Icon (`@remixicon/react`).
 - Ask before installing packages.
+- Don't add new providers or a second routing/navigation source of truth without an explicit requirement.
+- Promote code to `components/shared` or `components/ui` only when it is genuinely reused across routes.

@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/tremor/Switch";
 import { Table, TableBody, TableCell, TableRow } from "@/components/tremor/Table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Row } from "../lib/db";
 import { afterVoid, bizDate, isAdminUser, lineNet, live, money, openShift, payMethods, pinUser, refundOf, retLeft, userPerms, vrReasons, type Ctx } from "../lib/pos";
 import { appSet, printers, printJob, type Printer } from "../lib/print";
@@ -65,7 +65,9 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
     if (!online) return setErr("Voids and returns need the internet connection.");
     setAppr(true);
   };
+  const saving = useRef(false);   // the approval answers once: a second tap doesn't void or return twice
   const save = async (ok: Row) => {
+    if (saving.current) return; saving.current = true;
     const now = new Date().toISOString(), by = cashier?.name || device!.name, st = a.stockAction === "ask" || !a.stockAction ? stock : a.stockAction;
     const idx: number[] = [], chosen = (o.items || []).map((i: any, ix: number) => { const q = picked[ix] || 0; if (q > 0) idx.push(ix); return { ...i, qty: q, ...(+i.disc ? { disc: +(i.disc * q / i.qty).toFixed(2) } : {}) }; }).filter((i: any) => i.qty > 0);
     const full = (o.items || []).every((_: any, ix: number) => (picked[ix] || 0) >= max[ix]);
@@ -86,7 +88,7 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
     }
     // stock: a void before the sale used the food → waste takes it out; a return → back to stock puts it back
     const mv = kind === "void" ? (st === "waste" ? "waste" : null) : (st === "stock" ? "restock" : null);
-    if (mv && sb) { const r = await sb.rpc("skwyd_stock_items", { p_order: o.id, p_items: chosen, p_mode: mv }); if (r.error) console.warn("stock", r.error); }
+    if (mv && sb) { try { const r = await sb.rpc("skwyd_stock_items", { p_order: o.id, p_items: chosen, p_mode: mv }); if (r.error) console.warn("stock", r.error); } catch (e) { console.warn("stock", e); } }
     onDone(kind === "void" ? `Voided · approved by ${ok.name}` : `Refund ticket created · ${money(S, refundOf(o, picked))} · approved by ${ok.name}`);
   };
   if (appr) return <Approve title={kind === "void" ? "Approve void" : "Approve return"} perm={kind === "void" ? "pos_void" : "pos_return"} S={S} onDone={u => (u ? void save(u) : setAppr(false))} />;
@@ -154,7 +156,8 @@ const RP_L: Record<RP, string> = { shift: "This shift", device: "Today · this r
 const TYP: Record<string, string> = { dinein: "In Store", pickup: "Pickup", takeaway: "Pickup", delivery: "Delivery" };
 function reportText(x: Ctx, rp: RP, branchName: string) {
   const S = x.S, today = bizDate(x), dev = x.device, sh = openShift(x) || [...S.shifts].filter(s => s.deviceId === dev.id).sort((a, b) => String(b.openedAt).localeCompare(String(a.openedAt)))[0];
-  const inScope = (o: Row) => o.branchId === dev.branchId && (rp === "shift" ? !!sh && o.shiftId === sh.id : bizDate(x, o.createdAt) === today && (rp === "branch" || o.deviceId === dev.id));
+  // a sale counts on the business day it was closed (as End of Day counts it); anything else on the day it was made
+  const inScope = (o: Row) => o.branchId === dev.branchId && (rp === "shift" ? !!sh && o.shiftId === sh.id : bizDate(x, o.status === "closed" ? o.closedAt || o.createdAt : o.createdAt) === today && (rp === "branch" || o.deviceId === dev.id));
   const all = S.orders.filter(inScope), sales = all.filter(o => o.status === "closed"), refunds = all.filter(o => o.status === "refund");
   const voids = S.orders.filter(o => o.branchId === dev.branchId && o.status === "void" && (rp === "shift" ? !!sh && o.shiftId === sh.id : bizDate(x, o.voidedAt || o.updatedAt || o.createdAt) === today && (rp === "branch" || o.deviceId === dev.id)));
   const sum = (l: Row[], f: (o: Row) => any) => +l.reduce((s, o) => s + (+f(o) || 0), 0).toFixed(2);
@@ -177,7 +180,7 @@ function reportText(x: Ctx, rp: RP, branchName: string) {
 }
 export function ReportsDialog({ x, onClose, say }: { x: Ctx; onClose: () => void; say: (s: string) => void }) {
   const { branch, device } = useStore(), [rp, setRp] = useState<RP>("shift"), text = reportText(x, rp, branch?.name || "");
-  const print = async () => { const r = await printJob(x.S, device!, "receipt", () => text); if (r.bad.length || r.preview != null) say(r.bad.length ? r.bad[0] : "No printer in the browser"); };
+  const print = async () => { const r = await printJob(device!, "receipt", () => text); if (r.bad.length || r.preview != null) say(r.bad.length ? r.bad[0] : "No printer in the browser"); };
   return (
     <Sheet title="Reports" width={640} onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>Close</Button><Button onClick={print}>Print</Button></>}>
       <Tabs value={rp} onValueChange={v => setRp(v as RP)} className="mb-3"><TabsList variant="solid" className="w-full">{(Object.keys(RP_L) as RP[]).map(k => <TabsTrigger key={k} value={k} className="flex-1">{RP_L[k]}</TabsTrigger>)}</TabsList></Tabs>

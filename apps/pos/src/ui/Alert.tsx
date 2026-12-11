@@ -1,7 +1,7 @@
 // New orders and order edits from the web, API or call center: a banner over every screen (also the PIN screen),
 // and the new-order sound looping until every one of them is accepted or declined.
-import { useEffect, useRef } from "react";
-import { Pressable, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { View } from "react-native";
 import { useAudioPlayer } from "expo-audio";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { Data, Row } from "../lib/db";
@@ -21,16 +21,27 @@ let listener: ((o: Row) => void) | null = null, queued: Row | null = null;
 export const onAlertOpen = (f: (o: Row) => void) => { listener = f; if (queued) { const q = queued; queued = null; setTimeout(() => f(q), 0); } return () => { if (listener === f) listener = null; }; };
 const openIt = (o: Row) => { if (listener) listener(o); else queued = o; };
 
+// Functions → Sound On / Off: kept on the tablet and shared, so turning it off also stops a ring already playing
+let sound = true, loaded = false; const subs = new Set<(v: boolean) => void>();
+const tell = (v: boolean) => { sound = v; subs.forEach(f => f(v)); };
+export const setSound = (v: boolean) => { tell(v); AsyncStorage.setItem("skwyd_sound", v ? "on" : "off").catch(() => {}); };
+export function useSound() {
+  const [v, setV] = useState(sound);
+  useEffect(() => { subs.add(setV); setV(sound);
+    if (!loaded) { loaded = true; AsyncStorage.getItem("skwyd_sound").then(x => tell(x !== "off")).catch(() => {}); }
+    return () => { subs.delete(setV); }; }, []);
+  return v;
+}
+
 export function AlertBanner() {
   const { S, device, cashier } = useStore();
   const list = device ? waiting(S, device.branchId) : [], o = list[0];
   const auto = !!device?.settings?.autoAccept;
   const ring = list.filter(z => !(auto && z.channel !== "callcenter" && z.status === "pending")).length > 0;
-  const player = useAudioPlayer(require("../../assets/new-order.wav")), on = useRef(false);
-  useEffect(() => { let off = false;
-    (async () => { const mute = (await AsyncStorage.getItem("skwyd_sound")) === "off";
-      try { player.loop = true; if (ring && !mute && !on.current) { player.seekTo(0); player.play(); on.current = true; } else if ((!ring || mute) && on.current) { player.pause(); on.current = false; } } catch {} })();
-    return () => { off = true; void off; }; }, [ring]); // eslint-disable-line react-hooks/exhaustive-deps
+  const player = useAudioPlayer(require("../../assets/new-order.wav")), on = useRef(false), snd = useSound();
+  useEffect(() => {
+    try { player.loop = true; if (ring && snd && !on.current) { player.seekTo(0); player.play(); on.current = true; } else if ((!ring || !snd) && on.current) { player.pause(); on.current = false; } } catch {}
+  }, [ring, snd]); // eslint-disable-line react-hooks/exhaustive-deps
   const top = useSafeAreaInsets().top;
   if (!o || !ring) return null;
   const edit = o.editRequest?.status === "pending" && o.status !== "pending";

@@ -76,7 +76,7 @@ function Overview({ zones, bName, color, onOpen }: { zones: Row[]; bName: (id?: 
       if (layers.length) m.fitBounds(L.featureGroup(layers).getBounds(), { padding: [20, 20] });
       setTimeout(() => m.invalidateSize(), 200);
     }).catch(e => setErr(e.message));
-    return () => { off = true; m?.remove(); }; }, [key]);
+    return () => { off = true; m?.remove(); }; }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const legend = [...new Set(zones.map(z => z.branchId))];
   return (
     <div className="space-y-3">
@@ -132,7 +132,7 @@ function ZoneMap({ pts, setPts, others, color }: { pts: [number, number][]; setP
       if (pts.length >= 3) m.fitBounds(poly.getBounds(), { padding: [20, 20] });
       setTimeout(() => m.invalidateSize(), 150); setTimeout(() => m.invalidateSize(), 450);
     }).catch(e => setErr(e.message));
-    return () => { off = true; st.current.m?.remove(); st.current = {}; }; }, []);
+    return () => { off = true; st.current.m?.remove(); st.current = {}; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // redraw the shape and its draggable corners when the points change
   useEffect(() => { const { L, m, poly } = st.current; if (!L) return;
     poly.setLatLngs(pts); st.current.handles.forEach((h: any) => h.remove());

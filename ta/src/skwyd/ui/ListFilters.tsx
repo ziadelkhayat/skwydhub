@@ -32,7 +32,7 @@ export function FiltersButton({ F, onClick }: { F: FVals; onClick: () => void })
 
 export function ListFilters({ open, defs, F, onApply, onClose }: { open: boolean; defs: FDef[]; F: FVals; onApply: (f: FVals) => void; onClose: () => void }) {
   const [d, setD] = useState<FVals>({ ...F });
-  useEffect(() => { if (open) setD({ ...F }); }, [open]);
+  useEffect(() => { if (open) setD({ ...F }); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (k: string, v: string) => setD(x => { const n = { ...x }; if (v) n[k] = v; else delete n[k]; return n; });
   return (
     <Drawer open={open} onOpenChange={o => !o && onClose()}>

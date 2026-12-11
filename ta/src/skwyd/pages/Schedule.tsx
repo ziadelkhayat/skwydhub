@@ -43,7 +43,7 @@ export default function SchedulePage() {
     return () => { off = true; }; }, [br, first, nDays, brand]);
   if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
   if (!brs.length) return <><PageBreadcrumb pageTitle="Schedule" /><EmptyState text="No stores yet. Add a store first (Manage → Stores)." /></>;
-  const shifts = s.work_shifts.filter(x => !x.deleted), reqs = s.work_requests;
+  const shifts = s.work_shifts.filter(x => !x.deleted), reqs = s.work_requests, wd = +(s.settings.find(x => x.id === "payroll_settings") as any)?.workDays || 26;
   const week = shifts.filter(x => x.branchId === br && d10s(x.day) >= days[0] && d10s(x.day) <= last);
   const drafts = week.filter(x => !x.published);
   const emps = s.users.filter(u => live(u) && ((!(u.branchIds || []).length && !isAdminRow(u)) || (u.branchIds || []).includes(br) || week.some(x => x.employeeId === u.id))).sort((a, b) => String(a.name).localeCompare(String(b.name)));
@@ -53,8 +53,8 @@ export default function SchedulePage() {
   const addW = (uid: string, x: any, inAt: string) => { if (x.branchId && x.branchId !== br) return; const d = dayOf(inAt); if (d < days[0] || d > last) return; const k = uid + "|" + d;
     worked[k] = (worked[k] || 0) + tcHrs({ in: inAt, out: x.out }); if (x.late || x.unscheduled) wflag[k] = (wflag[k] ? wflag[k] + ", " : "") + (x.late ? `late ${+x.late}m` : "unscheduled"); };
   (tc.log || []).filter((x: any) => x?.in).forEach((x: any) => addW(x.userId, x, x.in)); Object.entries(tc.open || {}).forEach(([id, o]: any) => addW(id, o, o.at));
-  const t0 = today(), wHrs = week.reduce((a, x) => a + shHrs(x), 0), wCost = week.reduce((a, x) => a + shCost(x, s.users), 0), wSales = Object.values(sales).reduce((a, v) => a + v, 0);
-  const move = (n: number | "m") => { if (n === "m" || typeof n !== "number") return; setAt(addDays(at, n)); };
+  const t0 = today(), wHrs = week.reduce((a, x) => a + shHrs(x), 0), wCost = week.reduce((a, x) => a + shCost(x, s.users, wd), 0), wSales = Object.values(sales).reduce((a, v) => a + v, 0);
+  const move = (n: number) => setAt(addDays(at, n));
   const step = (dir: 1 | -1) => { if (view === "month") { const d = new Date(at.slice(0, 8) + "01T12:00:00"); d.setMonth(d.getMonth() + dir); setAt(isoOf(d)); } else move(dir * (view === "day" ? 1 : 7)); };
   const label = view === "day" ? new Date(at + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long" }) + " " + dmy(at) : view === "month" ? new Date(at + "T12:00:00").toLocaleDateString("en-GB", { month: "long", year: "numeric" }) : dmy(days[0]) + " – " + dmy(last);
   const isNow = days.includes(t0), nowLbl = view === "day" ? "Today" : view === "month" ? "This Month" : "This Week";
@@ -98,7 +98,7 @@ export default function SchedulePage() {
         {w ? <span className={cn("block text-xs", wflag[k] ? "text-red-500" : "text-emerald-600 dark:text-emerald-500")} title="Clocked in on the cashier app">✓ {w.toFixed(1)}h worked{wflag[k] ? " · " + wflag[k] : ""}</span> : null}
       </TableCell>);
   };
-  const row = (u: Row | null) => { const mine = week.filter(x => u ? x.employeeId === u.id : !x.employeeId), hrs = mine.reduce((a, x) => a + shHrs(x), 0), cost = mine.reduce((a, x) => a + shCost(x, s.users), 0);
+  const row = (u: Row | null) => { const mine = week.filter(x => u ? x.employeeId === u.id : !x.employeeId), hrs = mine.reduce((a, x) => a + shHrs(x), 0), cost = mine.reduce((a, x) => a + shCost(x, s.users, wd), 0);
     return (
       <TableRow key={u?.id || "open"} className="border-t border-gray-200 dark:border-gray-800">
         <TableCell className="sticky start-0 z-[1] w-52 min-w-52 bg-white px-4 py-2 dark:bg-gray-950">
@@ -131,7 +131,7 @@ export default function SchedulePage() {
       <div className="space-y-3">
         <div className="max-w-full overflow-x-auto custom-scrollbar">
           <Table className="w-full" style={{ minWidth: nDays > 7 ? 208 + nDays * 120 : nDays === 1 ? 0 : 1000 }}>
-            <TableHead><TableRow><TableHeaderCell className="sticky start-0 z-[1] bg-white px-4 py-3 text-start text-xs font-medium text-gray-500 dark:bg-gray-950">Employee</TableHeaderCell>{days.map(d => { const ds = week.filter(x => d10s(x.day) === d), hrs = ds.reduce((a, x) => a + shHrs(x), 0), cost = ds.reduce((a, x) => a + shCost(x, s.users), 0), sl = sales[d] || 0, dt = new Date(d + "T12:00:00");
+            <TableHead><TableRow><TableHeaderCell className="sticky start-0 z-[1] bg-white px-4 py-3 text-start text-xs font-medium text-gray-500 dark:bg-gray-950">Employee</TableHeaderCell>{days.map(d => { const ds = week.filter(x => d10s(x.day) === d), hrs = ds.reduce((a, x) => a + shHrs(x), 0), cost = ds.reduce((a, x) => a + shCost(x, s.users, wd), 0), sl = sales[d] || 0, dt = new Date(d + "T12:00:00");
               return <TableHeaderCell key={d} className={cn("border-s border-gray-100 px-2 py-3 text-start align-top text-xs font-medium dark:border-gray-800", d === t0 ? "text-blue-500" : "text-gray-500")}>
                 <b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{dt.toLocaleDateString("en-GB", { weekday: "short" })} {dmy(d).slice(0, 5)}</b>
                 <span className="mt-1 block font-normal">{hrs.toFixed(1)}h · {ds.length} shift{ds.length === 1 ? "" : "s"}</span><span className="block font-normal">Labor {money(cost)} · Sales {money(sl)}</span>
@@ -144,12 +144,12 @@ export default function SchedulePage() {
           <span className="flex items-center gap-2"><i className="inline-block h-3 w-3 rounded-sm ring-2 ring-red-500" />Overlaps another shift</span><span>Click a day to add · drag a shift to move it, hold Ctrl or Alt to copy it</span></div>
       </div>
       {!emps.length && <p className="mt-3 text-sm text-gray-500">No employees work at this store yet. Pick their stores on each employee's page (Employee Management → Employees).</p>}
-      {form && <ShiftForm s={s} br={br} f={form} clash={clash} onClose={() => setForm(null)} />}
+      {form && <ShiftForm s={s} br={br} f={form} onClose={() => setForm(null)} />}
     </>
   );
 }
 
-function ShiftForm({ s, br, f, onClose }: { s: S; br: string; f: { id?: string; emp?: string; day: string }; clash: (x: Row) => boolean; onClose: () => void }) {
+function ShiftForm({ s, br, f, onClose }: { s: S; br: string; f: { id?: string; emp?: string; day: string }; onClose: () => void }) {
   const x = f.id ? s.work_shifts.find(y => y.id === f.id) : null, shifts = s.work_shifts.filter(y => !y.deleted);
   const cur: any = x || { employeeId: f.emp || "", day: f.day, startTime: "09:00", endTime: "17:00", breakMin: 0, jobTitle: (f.emp && s.users.find(u => u.id === f.emp)?.jobTitle) || "" };
   const [v, setV] = useState({ emp: cur.employeeId || "", job: cur.jobTitle || "", a: t5(cur.startTime), b: t5(cur.endTime), brk: String(+cur.breakMin || 0), note: cur.note || "" });

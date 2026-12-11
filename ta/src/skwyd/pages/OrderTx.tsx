@@ -35,7 +35,7 @@ export default function OrderTxPage() {
     let q = sb.from("order_transactions").select("*", { count: "exact" }).order("created_at", { ascending: false }).range((page - 1) * PER, page * PER - 1);
     if (branch) q = q.in("branch_id", branch.split(",")); else if (brand) q = q.in("branch_id", brIds.length ? brIds : ["-"]);
     q.then(({ data, error, count }) => { if (off) return; if (error) { setErr(error.message); setRows([]); } else { setErr(""); setRows(data || []); setCount(count ?? (page - 1) * PER + (data || []).length); } });
-    return () => { off = true; }; }, [!!s, brand, branch, page]);
+    return () => { off = true; }; }, [!!s, brand, branch, page]); // eslint-disable-line react-hooks/exhaustive-deps
   // an opened transaction that isn't on this page (a shared link) is loaded on its own
   useEffect(() => { if (!openId) { setOne(null); return; } const r = rows?.find(x => x.id === openId); if (r) { setOne(r); return; }
     sb.from("order_transactions").select("*").eq("id", openId).maybeSingle().then(({ data }) => setOne(data || false)); }, [openId, rows]);

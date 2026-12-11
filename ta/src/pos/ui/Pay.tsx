@@ -15,21 +15,23 @@ import { touchUI } from "./Touch";
 const pad = (set: (f: (s: string) => string) => void) => (k: string) => set(s => k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 10 ? s : s === "0" ? k : s + k);
 const Stat = ({ l, v }: { l: string; v: string }) => <Card className="p-3"><p className="text-xs text-gray-500">{l}</p><p className="text-lg font-semibold text-gray-900 dark:text-gray-50">{v}</p></Card>;
 
-export type Paid = { method: string; type: string; methodId: string; tendered: number; change: number; tendered1?: number; tendered2?: number; currency2?: string; rate2?: number; decimals2?: number; haId?: string };
-export function PayDialog({ x, total, onDone, title, onSplit, phone }: { x: Ctx; total: number; onDone: (p: Paid | null) => void; title?: string; onSplit?: () => void; phone?: string }) {
+export type Paid = { method: string; type: string; methodId: string; tendered: number; change: number; tendered1?: number; tendered2?: number; currency2?: string; rate2?: number; decimals2?: number };
+// onHouse: charges the house account before the sale completes; an error message keeps the window open (nothing is saved)
+export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse }: { x: Ctx; total: number; onDone: (p: Paid | null) => void; title?: string; onSplit?: () => void; phone?: string; onHouse?: (customerId: string) => Promise<string | null> }) {
   const { sb } = useStore();
   // House Account: charged to the customer's account, paid later (the customer needs it enabled in the back office)
-  const pms = [...payMethods(x), ...(String(phone || "").replace(/\D/g, "").length >= 6 ? [{ id: "house", name: "House Account", type: "house" }] : [])], [pm, setPm] = useState<PayMethod>(pms[0]), [busy, setBusy] = useState(false), c2 = CUR2(x.S);
+  const pms = [...payMethods(x), ...(onHouse && String(phone || "").replace(/\D/g, "").length >= 6 ? [{ id: "house", name: "House Account", type: "house" }] : [])], [pm, setPm] = useState<PayMethod>(pms[0]), [busy, setBusy] = useState(false), c2 = CUR2(x.S);
   // cash can be given in the main currency, the second one, or both: one amount per currency, one pad for the one selected
   const [cur, setCur] = useState<1 | 2>(1), [v1, setV1] = useState(""), [v2, setV2] = useState(""), [touched, setTouched] = useState(false);
   const m = (n: number) => money(x.S, n), cash = pm.type === "cash";
+  const [haErr, setHaErr] = useState("");
   const [ha, setHa] = useState<{ id: string; name: string; balance: number; limit: number | null } | null | "none" | "err" | "load">(null);
   useEffect(() => { if (pm.type !== "house" || !sb) return; setHa("load"); (async () => {
     try { const ph = normPhone(String(phone)); const { data: l, error } = await sb.from("customers").select("id,name,house_account,house_limit").in("phone", phoneVariants(ph)).is("deleted_at", null).limit(1); if (error) throw error;
       const c = l?.[0]; if (!c || !c.house_account) return setHa("none");
       const { data: tx } = await sb.from("house_account_txns").select("kind,amount").eq("customer_id", c.id);
       setHa({ id: c.id, name: c.name, balance: +(tx || []).reduce((a: number, t: any) => a + (t.kind === "payment" ? +t.amount : -t.amount), 0).toFixed(2), limit: c.house_limit == null ? null : +c.house_limit });
-    } catch { setHa("err"); } })(); }, [pm.id]);
+    } catch { setHa("err"); } })(); }, [pm.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const haOk = pm.type !== "house" || (typeof ha === "object" && !!ha && !(ha.limit != null && ha.balance - total < -ha.limit - 0.001));
   const a1 = touched ? +v1 || 0 : (v2 ? 0 : total), a2 = c2 ? +v2 || 0 : 0, paid = a1 + (c2 && a2 ? a2 / c2.rate : 0);
   const short = cash && paid < total - 0.0005 && !(c2 && a2 && a2 >= due2(x.S, Math.max(0, total - a1)) - 1e-9), change = Math.max(0, paid - total);
@@ -38,18 +40,19 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone }: { x: Ctx;
   // Exact, then every quick amount set in the back office that covers what's due (a note smaller than the bill can't pay it)
   const dueNow = cur === 2 && c2 ? due2(x.S, total) : total;
   const quick = [dueNow, ...quickTender(x.S, cur === 2 && c2 ? 2 : 1).filter(q => q > dueNow + 1e-9)];
-  const done = () => { if (short) return; setBusy(true);
+  const done = async () => { if (short || busy) return; setBusy(true); setHaErr("");
+    if (pm.type === "house") { const err = ha && typeof ha === "object" && onHouse ? await onHouse(ha.id) : "Couldn't check the house account."; if (err) { setHaErr(err); setBusy(false); return; } }
     onDone({ method: pm.name, type: pm.type, methodId: pm.id, tendered: +(cash ? paid : total).toFixed(2), change: +(cash ? change : 0).toFixed(2),
-      ...(cash && c2 && a2 ? { tendered1: a1, tendered2: a2, currency2: c2.code, rate2: c2.rate, decimals2: c2.dec } : {}), ...(pm.type === "house" && ha && typeof ha === "object" ? { haId: ha.id } : {}) }); };
+      ...(cash && c2 && a2 ? { tendered1: a1, tendered2: a2, currency2: c2.code, rate2: c2.rate, decimals2: c2.dec } : {}) }); };
   const box = (which: 1 | 2) => { const on = cur === which, v = which === 1 ? (touched ? v1 : v2 ? "" : String(total)) : v2;
     return <Card key={which} asChild className={cx("flex-1 p-3 text-left", on && "border-blue-500 ring-1 ring-blue-500 dark:border-blue-500")}><button type="button" onClick={() => setCur(which)}>
       <span className="block text-xs text-gray-500">{which === 1 ? "Main currency" : c2!.code}</span><span className="block text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v === "" ? "0" : which === 1 ? m(+v) : c2!.code + " " + num2(+v, c2!.dec)}</span></button></Card>; };
   return (
-    <Sheet title={title || "Payment"} width={fixedPad ? 1100 : 860} onClose={() => onDone(null)} footer={<>
-      {onSplit ? <Button variant="secondary" className="h-11" onClick={onSplit}>Split Check</Button> : null}
+    <Sheet title={title || "Payment"} width={fixedPad ? 1100 : 860} onClose={() => { if (!busy) onDone(null); }} footer={<>
+      {onSplit ? <Button variant="secondary" className="h-11" disabled={busy} onClick={onSplit}>Split Check</Button> : null}
       <span className="flex-1" />
-      <Button variant="secondary" className="h-11" onClick={() => onDone(null)}>Cancel</Button>
-      <Button className="h-11 px-6" disabled={busy || short || !haOk} onClick={done}>Complete Sale</Button></>}>
+      <Button variant="secondary" className="h-11" disabled={busy} onClick={() => onDone(null)}>Cancel</Button>
+      <Button className="h-11 px-6" disabled={busy || short || !haOk} onClick={() => void done()}>Complete Sale</Button></>}>
       {/* on the tablet: three columns that all fit, the keypad fixed on the right (no bubble) */}
       <div className={cx("grid gap-6", fixedPad ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_min(300px,38dvh)] items-start" : "md:grid-cols-[1fr_320px]")}>
         <div className="space-y-4">
@@ -76,7 +79,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone }: { x: Ctx;
           </> : pm.type === "house" ? (ha === "load" || !ha ? <Callout title="Checking the house account…" variant="neutral" />
               : ha === "none" ? <Callout title="No house account" variant="error">Enable it for this customer in the back office (Customers).</Callout>
               : ha === "err" ? <Callout title="Couldn't check the house account" variant="error">The house account needs a connection.</Callout>
-              : <Callout title={`Charge to ${ha.name || "the customer"}'s house account`} variant={haOk ? "default" : "error"}>Balance {m(ha.balance)} → {m(ha.balance - total)}{ha.limit != null ? " · limit " + m(ha.limit) : ""}{!haOk ? ". Over the credit limit." : ""}</Callout>)
+              : <Callout title={`Charge to ${ha.name || "the customer"}'s house account`} variant={haOk ? "default" : "error"}>Balance {m(ha.balance)} → {m(ha.balance - total)}{ha.limit != null ? " · limit " + m(ha.limit) : ""}{!haOk ? ". Over the credit limit." : ""}{haErr ? <span className="mt-1 block font-medium text-red-600 dark:text-red-500">{haErr}</span> : null}</Callout>)
             : <Callout title="Take the payment on the card machine" variant="default">Then complete the sale.</Callout>}
         </div>
         {fixedPad ? <div className={cx(!cash && "invisible")}><NumPad onKey={key} dot /></div> : null}

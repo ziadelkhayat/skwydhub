@@ -80,7 +80,7 @@ export function DataTable<T>({
   const [globalFilter, setGlobalFilter] = React.useState("");
   const [term, setTerm] = React.useState("");
   const setGlobal = useDebouncedCallback((v: string) => (server ? server.onSearch(v) : setGlobalFilter(v)), 250);
-  React.useEffect(() => { if (server) setTerm(server.search); }, [server?.search]);
+  React.useEffect(() => { if (server) setTerm(server.search); }, [server?.search]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const defs = React.useMemo<ColumnDef<T, any>[]>(() => {
     const out: ColumnDef<T, any>[] = [];

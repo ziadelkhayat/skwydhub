@@ -98,11 +98,11 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area }: 
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingVertical: 14, backgroundColor: "#fff", borderTopWidth: 1, borderColor: C.line }}>
             <TextInput value={note} onChangeText={setNote} placeholder="Note for this item" placeholderTextColor={C.mut2} accessibilityLabel="Item note"
               style={{ flex: 1, height: 56, borderWidth: 1, borderColor: C.field, borderRadius: 6, paddingHorizontal: 16, fontFamily: F.r, fontSize: 14, color: C.ink, backgroundColor: "#fff" }} />
-            {true ? <View style={{ flexDirection: "row", alignItems: "center", height: 56, borderWidth: 1, borderColor: C.field, borderRadius: 6, backgroundColor: "#fff" }}>
+            <View style={{ flexDirection: "row", alignItems: "center", height: 56, borderWidth: 1, borderColor: C.field, borderRadius: 6, backgroundColor: "#fff" }}>
               <Pressable accessibilityLabel="One less" onPress={() => setQty(q => Math.max(1, q - 1))} style={{ width: 56, height: 54, alignItems: "center", justifyContent: "center" }}><Icon name="minus" size={22} color={C.brand} /></Pressable>
               <T w="s" size={16} style={{ minWidth: 34, textAlign: "center" }}>{qty}</T>
               <Pressable accessibilityLabel="One more" onPress={() => setQty(q => Math.min(99, q + 1))} style={{ width: 56, height: 54, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={22} color={C.brand} /></Pressable>
-            </View> : null}
+            </View>
             <Pressable accessibilityRole="button" onPress={ok} style={({ pressed }) => ({ height: 56, paddingHorizontal: 24, borderRadius: 6, backgroundColor: pressed ? C.brand800 : C.brand, alignItems: "center", justifyContent: "center" })}>
               <T w="s" size={16} color="#fff">{(edit ? "Save · " : "Add · ") + money(price() * qty)}</T></Pressable>
           </View>

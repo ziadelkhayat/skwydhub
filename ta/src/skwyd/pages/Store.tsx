@@ -16,7 +16,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeftIcon, PlusIcon, TrashBinIcon } from "@/icons";
-import { newId, put, type Row } from "@/lib/db";
+import { newId, put, putTags, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { money } from "@/lib/util";
 import { useEffect, useRef, useState } from "react";
@@ -55,7 +55,7 @@ export default function StorePage() {
     const [o, ...inv] = await Promise.all([safe(sb.from("orders").select("id", { count: "exact", head: true }).eq("branch_id", id)), safe(sb.from("inventory_docs").select("id", { count: "exact", head: true }).or(`location_id.eq.${id},dest_id.eq.${id}`)),
       safe(sb.from("order_transactions").select("id", { count: "exact", head: true }).eq("branch_id", id)), safe(sb.from("stock_counts").select("id", { count: "exact", head: true }).eq("branch_id", id))]);
     const c = { orders: o.error || o.count == null ? null : o.count, inv: inv.reduce((a: number, r: any) => a + (r.error ? 0 : r.count || 0), 0) }; setCnt(c); return c; };
-  useEffect(() => { if (id) count(); }, [id]);
+  useEffect(() => { if (id) count(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
   const b = s.branches.find(x => x.id === id);
   if (!b) return <><PageBreadcrumb pageTitle="Stores" /><EmptyState text="This store wasn't found."><Button variant="outline" onClick={() => nav("/branches")}>Stores</Button></EmptyState></>;
@@ -149,7 +149,7 @@ function MapPick({ lat, lng, set }: { lat: string; lng: string; set: (a: string,
   useEffect(() => { let m: any; loadLeaflet().then(L => { if (!el.current) return; m = baseMap(L, el.current); mp.current = m; const p = lat && lng ? [+lat, +lng] : null; m.setView(p || LB, p ? 16 : 11);
     const pin = (a: number, b: number) => { if (!mk.current) { mk.current = L.marker([a, b], { draggable: true }).addTo(m); mk.current.on("dragend", (e: any) => { const ll = e.target.getLatLng(); set(ll.lat.toFixed(6), ll.lng.toFixed(6)); }); } else mk.current.setLatLng([a, b]); };
     if (p) pin(p[0], p[1]); m.on("click", (e: any) => { pin(e.latlng.lat, e.latlng.lng); set(e.latlng.lat.toFixed(6), e.latlng.lng.toFixed(6)); }); setTimeout(() => m.invalidateSize(), 150); }).catch(e => setErr(e.message));
-    return () => { try { m?.remove(); } catch { /* gone */ } mk.current = null; }; }, []);
+    return () => { try { m?.remove(); } catch { /* gone */ } mk.current = null; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return <div>{err ? <p className="text-sm text-gray-500">{err}</p> : <div ref={el} className="h-56 w-full overflow-hidden rounded-lg border border-gray-200 dark:border-gray-800" />}
     <div className="mt-2 grid grid-cols-2 gap-3"><Input placeholder="Latitude" value={lat} onChange={e => set(e.target.value, lng)} /><Input placeholder="Longitude" value={lng} onChange={e => set(lat, e.target.value)} /></div>
     <p className="mt-1.5 text-xs text-gray-500">Tap the map to drop the pin, or paste the coordinates (e.g. 33.89 and 35.50).</p></div>;
@@ -184,7 +184,7 @@ export function StoreForm({ s, row, onClose, inline }: { s: S; row: Row | null; 
     setBusy(true);
     try { const id = row?.id || "br_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); if (!row) data.createdAt = new Date().toISOString();
       await put("branches", id, data);
-      const on = JSON.parse(JSON.stringify(tagDoc.on || {})); (on.branch ||= {})[id] = v.tags; if (JSON.stringify(on) !== JSON.stringify(tagDoc.on || {})) await put("settings", "tags", { on });
+      if (JSON.stringify(v.tags || []) !== JSON.stringify(((tagDoc.on || {}).branch || {})[id] || [])) await putTags("branch", id, v.tags || []);
       toast(row ? "Store updated" : `${name} added`); if (!inline) onClose(); }
     catch { setErr("Couldn't save. You may not have edit access to this page."); } finally { setBusy(false); }
   }

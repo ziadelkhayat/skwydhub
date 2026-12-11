@@ -85,10 +85,14 @@ function NewGroup({ chan, onBack, onOpen }: { chan: boolean; onBack: () => void;
   );
 }
 function Room({ g, onBack }: { g: G; onBack: () => void }) {
-  const { setNote } = useTeam(), [msgs, setMsgs] = useState<any[] | null>(null), [txt, setTxt] = useState(""), after = useRef<string | null>(null), sv = useRef<any>(null);
-  const pull = async () => { try { const n = await rpc<any[]>("skwyd_team_messages", { p_group: g.id, p_after: after.current });
-    if (n.length || !after.current) { setMsgs(m => { const all = after.current ? [...(m || []), ...n] : n; after.current = all.length ? all[all.length - 1].at : null; return all; });
-      const s = await LS.get<Record<string, string>>("skwyd_team_seen", {}); s[g.id] = after.current || new Date().toISOString(); LS.set("skwyd_team_seen", s); } } catch {} };
+  const { setNote } = useTeam(), [msgs, setMsgs] = useState<any[] | null>(null), [txt, setTxt] = useState(""), after = useRef<string | null>(null), sv = useRef<any>(null), busy = useRef(false), again = useRef(false);
+  // one check at a time (a call made meanwhile runs once it's done); a message already shown is never added twice
+  const pull = async (): Promise<void> => { if (busy.current) { again.current = true; return; } busy.current = true;
+    try { const n = (await rpc<any[] | null>("skwyd_team_messages", { p_group: g.id, p_after: after.current })) || [], first = !after.current;
+      if (n.length || first) { if (n.length) after.current = n[n.length - 1].at;
+        setMsgs(m => { if (first || !m) return n; const have = new Set(m.map(x => x.id)); return [...m, ...n.filter(x => x.id == null || !have.has(x.id))]; });
+        const s = await LS.get<Record<string, string>>("skwyd_team_seen", {}); s[g.id] = after.current || new Date().toISOString(); LS.set("skwyd_team_seen", s); } } catch {}
+    finally { busy.current = false; if (again.current) { again.current = false; pull(); } } };
   useEffect(() => { pull(); const t = setInterval(pull, 4000); return () => clearInterval(t); }, [g.id]);
   const send = async () => { const body = txt.trim(); if (!body) return; setTxt("");
     try { const r: any = await rpc("skwyd_team_send", { p_group: g.id, p_body: body }); if (r?.error) { setNote(r.error); setTxt(body); return; } pull(); } catch { setNote("Couldn't send the message."); setTxt(body); } };

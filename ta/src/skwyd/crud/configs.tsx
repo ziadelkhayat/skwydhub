@@ -28,6 +28,8 @@ const OT_OPTS: [string, string][] = [["dinein", "In Store"], ["pickup", "Pickup"
 const otOf = (r: Row) => [...new Set((r.orderTypes || []).map((t: string) => t === "fast" ? "dinein" : t))];
 const ref = { h: "Reference", cell: (r: Row) => r.reference || "—" };
 const sku = (col: string, pre: string) => (s: S) => { let n = 0; const re = new RegExp("^" + pre + "-?(\\d+)$", "i"); s[col].forEach(r => { const m = re.exec(r.sku || ""); if (m) n = Math.max(n, +m[1]); }); return pre + "-" + String(n + 1).padStart(4, "0"); };
+// the highest SUP-n supplier code in use (deleted suppliers count too, so a code is never given twice)
+const supMax = (s: S) => s.suppliers.reduce((mx, r) => { const m = /^SUP-?(\d+)$/i.exec(r.code || ""); return m ? Math.max(mx, +m[1]) : mx; }, 0);
 const taxGroupOpts = (s: S) => s.tax_groups.filter(live).map(g => [g.id, g.name] as [string, string]);
 const tgName = (s: S, id: string) => s.tax_groups.find(g => g.id === id)?.name || "—";
 
@@ -146,7 +148,7 @@ const INV_IO: IoSet[] = [
 const SUP_IO: IoSet[] = [
   { name: "suppliers", head: ["Name", "Code", "Contact Name", "Phone", "Email", "Address", "Notes"],
     exp: s => s.suppliers.filter(live).map(r => [r.name, r.code, r.contactName, r.phone, r.email, r.address, r.notes]),
-    imp: (recs, s) => { const seen = new Set<string>(); let max = 0; s.suppliers.forEach(r => { const m = /^SUP-?(\d+)$/i.exec(r.code || ""); if (m) max = Math.max(max, +m[1]); });
+    imp: (recs, s) => { const seen = new Set<string>(), max = supMax(s);
       return perRow(recs, (v, n) => {
         const old = v.code ? s.suppliers.find(r => live(r) && low(r.code) === low(v.code)) : s.suppliers.find(r => live(r) && low(r.name) === low(v.name)), isNew = !old, d: Record<string, any> = {};
         if (v.name) d.name = v.name; else if (isNew) return "Name is missing.";
@@ -295,9 +297,9 @@ export const CRUD: Record<string, CrudCfg> = {
   brands: {
     col: "brands", title: "Brands", one: "Brand", needs: ["branches"], tabs: allDel, detail: "/brand",
     filters: () => [fName, fCreated],
-    cols: [{ h: "Brand", cell: nameCell }, { h: "Stores", cell: (r, s) => s.branches.filter(b => b.brandId === r.id).length, num: true }],
+    cols: [{ h: "Brand", cell: nameCell }, { h: "Stores", cell: (r, s) => s.branches.filter(b => live(b) && b.brandId === r.id).length, num: true }],
     fields: [{ k: "name", l: "Brand Name", req: true }, { k: "nameAr", l: "Name Localized" }],
-    canDelete: (r, s) => { const n = s.branches.filter(b => b.brandId === r.id).length; return n ? `Delete this brand's ${n} store${n === 1 ? "" : "s"} first (Manage → Stores).` : ""; },
+    canDelete: (r, s) => { const n = s.branches.filter(b => live(b) && b.brandId === r.id).length; return n ? `Delete this brand's ${n} store${n === 1 ? "" : "s"} first (Manage → Stores).` : ""; },
   },
   branches: {
     col: "branches", title: "Stores", one: "Store", scope: { brand: r => [r.brandId] }, needs: ["brands", "tax_groups", "settings", "users", "zones"], detail: "/store", form: p => <StoreForm {...p} />,
@@ -390,7 +392,7 @@ export const CRUD: Record<string, CrudCfg> = {
     needs: ["settings"], filters: s => [fName, fRef("code", "Code"), fRef("contactName", "Contact Name"), fRef("phone", "Phone"), fRef("email", "Email"), fTag(s, "supplier"), fCreated],
     search: r => [r.name, r.code, r.contactName, r.phone, r.email].join(" "),
     cols: [{ h: "Name", cell: r => <B>{r.name}</B> }, { h: "Code", cell: r => r.code || "" }, { h: "Contact", cell: r => r.contactName || "—" }, { h: "Phone", cell: r => r.phone || "—" }, { h: "Email", cell: r => r.email || "—" }, created],
-    fields: [{ k: "name", l: "Name", req: true }, { k: "code", l: "Code", auto: s => "SUP-" + String(s.suppliers.length + 1).padStart(3, "0") }, { k: "contactName", l: "Contact Name" }, { k: "phone", l: "Phone" }, { k: "email", l: "Email" },
+    fields: [{ k: "name", l: "Name", req: true }, { k: "code", l: "Code", auto: s => "SUP-" + String(supMax(s) + 1).padStart(3, "0") }, { k: "contactName", l: "Contact Name" }, { k: "phone", l: "Phone" }, { k: "email", l: "Email" },
       { k: "address", l: "Address", full: true }, { k: "notes", l: "Notes", t: "textarea" }],
     unique: "name",
   },

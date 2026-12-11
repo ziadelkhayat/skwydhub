@@ -86,8 +86,8 @@ function AssignDialog({ s, ids, bName, cur, onClose, onDone }: { s: S; ids: stri
     else {
       if (!n.trim()) return setErr("Enter a name."); if (val === "" || +val < 0) return setErr("Enter the value.");
       if (s.charges.some(c => live(c) && String(c.name).toLowerCase() === n.trim().toLowerCase())) return setErr("A charge with this name already exists.");
-      id = newId("cha");
-      try { await put("charges", id, { name: n.trim(), nameAr: ar.trim(), type: "fixed", value: +val, orderTypes: ["delivery"], auto: false, brandIds: [], branchIds: [], active: true }); v = +val; } catch { return setErr("Couldn't create the charge."); }
+      id = newId("cha"); setBusy(true);
+      try { await put("charges", id, { name: n.trim(), nameAr: ar.trim(), type: "fixed", value: +val, orderTypes: ["delivery"], auto: false, brandIds: [], branchIds: [], active: true }); v = +val; } catch { setBusy(false); return setErr("Couldn't create the charge."); }
     }
     setBusy(true); const ok = await assign(s, ids, id, v); setBusy(false);
     if (ok) { toast(ids.length > 1 ? "Charge assigned to " + ids.length + " zones" : "Charge assigned"); onDone(); onClose(); }

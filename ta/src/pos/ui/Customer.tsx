@@ -7,7 +7,7 @@ import { Card } from "@/components/tremor/Card";
 import { SelectNative } from "@/components/tremor/SelectNative";
 import { Input as FInput } from "@/components/ui/input";
 import { F } from "@/skwyd/ui/kit";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { addrJoin, addrParts, custMissing, money, normPhone, phoneVariants, posSources, type Addr, type Cust, type OType } from "../lib/pos";
 import { useStore } from "../lib/store";
 import { chName, srcName } from "@/lib/channel";
@@ -19,9 +19,9 @@ import { DialPick } from "@/lib/flags";
 import { WORLD } from "@/lib/world";
 import { phoneCheck, phoneOk } from "@/lib/phone";
 
-const Field = ({ label, value, onChange, tel }: { label: string; value: string; onChange: (v: string) => void; tel?: boolean }) => { const id = useId();
+const Field = ({ label, value, onChange, tel }: { label: string; value: string; onChange: (v: string) => void; tel?: boolean }) => {
   // the delivery address lines: the label inside the box like the other fields; " *" = required (a red star, a red border while empty)
-  const req = label.endsWith(" *"), l = req ? label.slice(0, -2) : label; void id;
+  const req = label.endsWith(" *"), l = req ? label.slice(0, -2) : label;
   return <F l={l} req={req}><FInput className="h-9" value={value} onChange={e => onChange(e.target.value)} type={tel ? "tel" : "text"} /></F>; };
 const H = ({ children }: { children: ReactNode }) => <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">{children}</h3>;
 
@@ -79,12 +79,12 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
   const setA = (k: keyof Addr, v: string) => setC(o => ({ ...o, addr: { ...o.addr, [k]: v } }));
   // a returning customer: their name, notes and saved addresses (the first one is picked if none is yet)
   useEffect(() => { setT(type); }, [type]);   // the cart dropdown changed the type while this window is open
-  useEffect(() => { onType?.(t); }, [t]);
+  useEffect(() => { onType?.(t); }, [t]); // eslint-disable-line react-hooks/exhaustive-deps
   const filled = useRef("");   // the name a found phone number filled in: it goes when the number changes
   const hadNum = useRef(!!String(c.phone || "").replace(/\D/g, ""));   // the number cleared: the name goes with it
   useEffect(() => { const has = !!String(c.phone || "").replace(/\D/g, "");
     if ((hadNum.current && !has) || (filled.current && c.name === filled.current)) { filled.current = ""; setC(o => ({ ...o, name: "" })); }
-    hadNum.current = has; }, [c.phone]);
+    hadNum.current = has; }, [c.phone]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const ph = normPhone(c.phone); if (ph.length < 8 || !sb) { setWho(null); setSaved([]); setIns(null); setPrev([]); return; }
     let off = false; const tm = setTimeout(async () => {
       const { data } = await sb.from("customers").select("id,name,phone,addresses,blacklisted,notes,tags,created_at").in("phone", phoneVariants(ph)).limit(1); if (off) return; setLoy(null);

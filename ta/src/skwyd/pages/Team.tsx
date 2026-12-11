@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { DownloadIcon } from "@/icons";
 import { useAuth } from "@/lib/auth";
-import { put, type Row } from "@/lib/db";
+import { put, readSetting, type Row } from "@/lib/db";
 import { money } from "@/lib/util";
 import { useState } from "react";
 import { live, useS, type S } from "../crud/CrudPage";
@@ -35,16 +35,17 @@ const Flags = ({ x }: { x: any }) => <>{x.unscheduled && <Badge className="ms-1"
 export function TimeClockPage() {
   const s = useS(["settings", "users", "branches", "brands", "work_requests"]), { staff } = useAuth();
   const [tab, setTab] = useState("now"), [brand, setBrand] = useState(""), [branch, setBranch] = useState(""), [emp, setEmp] = useState("");
-  const [from, setFrom] = useState(monOf(today())), [to, setTo] = useState(today()), [edit, setEdit] = useState<number | null>(null);
+  const [from, setFrom] = useState(monOf(today())), [to, setTo] = useState(today()), [edit, setEdit] = useState<any>(null);
   if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
   const doc: any = s.settings.find(x => x.id === "timeclock") || {}, log: any[] = (doc.log || []);
   const byId = Object.fromEntries(s.users.map(u => [u.id, u])), bName = (id: string) => s.branches.find(b => b.id === id)?.name || "—";
-  const save = async (next: any) => { await put("settings", "timeclock", { open: { ...(doc.open || {}) }, log: [...log], ...next }); };
+  // the cashier apps write this document too: read it fresh right before writing, and find an entry by who and when it clocked in (not by its position)
+  const save = async (f: (open: any, log: any[]) => any) => { const c = await readSetting("timeclock"); await put("settings", "timeclock", f({ ...(c.open || {}) }, [...(c.log || [])])); };
+  const at = (l: any[], x: any) => { const i = l.findIndex(y => y && y.userId === x.userId && y.in === x.in); if (i < 0) throw new Error("gone"); return i; };
   const open = Object.entries(doc.open || {}).map(([userId, o]: any) => ({ userId, ...o })).filter(o => inStore(branch, o.branchId) && inBrand(s.branches, o.branchId, brand)).sort((a, b) => String(a.at).localeCompare(String(b.at)));
   const clockOut = async (o: any) => {
     const u = byId[o.userId]; if (!(await askYes(`Clock out ${u?.name || o.name || "this employee"} now?`, "Clock Out"))) return;
-    const op = { ...doc.open }; delete op[o.userId];
-    try { await save({ open: op, log: [...log, { userId: o.userId, name: u?.name || o.name, branchId: o.branchId, deviceId: o.deviceId, in: o.at, out: new Date().toISOString(), editedBy: who(staff) }].slice(-2000) }); toast("Clocked out"); }
+    try { await save((op, l) => { if (op[o.userId]?.at !== o.at) return { open: op }; delete op[o.userId]; return { open: op, log: [...l, { userId: o.userId, name: u?.name || o.name, branchId: o.branchId, deviceId: o.deviceId, in: o.at, out: new Date().toISOString(), editedBy: who(staff) }].slice(-2000) }; }); toast("Clocked out"); }
     catch { toast("Couldn't clock out. Check your connection.", "error"); }
   };
   const rows = log.map((x, i) => ({ ...x, i })).filter(x => x && x.in && (() => { const d = dayOf(x.in); return d >= from && d <= to; })() && inStore(branch, x.branchId) && inBrand(s.branches, x.branchId, brand) && inSel(emp, x.userId)).sort((a, b) => String(b.in).localeCompare(String(a.in)));
@@ -109,11 +110,11 @@ export function TimeClockPage() {
               return <TableRow key={x.i}><TableCell className={TD}><span className="font-medium text-gray-900 dark:text-gray-50">{f}</span><Flags x={x} />{x.editedBy && <span className="ms-1 text-xs text-gray-400" title={"Edited by " + x.editedBy}>edited</span>}</TableCell><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{l}</TableCell>
                 <TableCell className={TD}>{bName(x.branchId)}</TableCell><TableCell className={TD}>{u?.jobTitle || "—"}</TableCell><TableCell className={TD}>{dmy(dayOf(x.in))} {hm(x.in)}</TableCell><TableCell className={TD}>{x.out ? dmy(dayOf(x.out)) + " " + hm(x.out) : "—"}</TableCell>
                 <TableCell className={TD + " text-end"}>{h.toFixed(2)}</TableCell><TableCell className={TD + " text-end"}>{(h - o).toFixed(2)}</TableCell><TableCell className={TD + " text-end"}>{o ? o.toFixed(2) : "—"}</TableCell><TableCell className={TD + " text-end"}>—</TableCell>
-                <TableCell className={TD + " text-end"}><Button size="xs" variant="outline" onClick={() => setEdit(x.i)}>Edit</Button></TableCell></TableRow>; })}</TableBody></Table>}
+                <TableCell className={TD + " text-end"}><Button size="xs" variant="outline" onClick={() => setEdit(x)}>Edit</Button></TableCell></TableRow>; })}</TableBody></Table>}
         </div></div>}
-      {edit != null && log[edit] && <EditClock x={log[edit]} who={byId[log[edit].userId]?.name || log[edit].name} store={bName(log[edit].branchId)} onClose={() => setEdit(null)}
-        onSave={async (a, b) => { const l = [...log]; l[edit] = { ...l[edit], in: a, out: b, editedBy: who(staff) }; await save({ log: l }); }}
-        onDelete={async () => { const l = [...log]; l.splice(edit, 1); await save({ log: l }); }} />}
+      {edit && <EditClock x={edit} who={byId[edit.userId]?.name || edit.name} store={bName(edit.branchId)} onClose={() => setEdit(null)}
+        onSave={(a, b) => save((_, l) => { const i = at(l, edit); l[i] = { ...l[i], in: a, out: b, editedBy: who(staff) }; return { log: l }; })}
+        onDelete={() => save((_, l) => { l.splice(at(l, edit), 1); return { log: l }; })} />}
     </>
   );
 }
