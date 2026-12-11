@@ -372,10 +372,10 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
   function print() {
     const w = window.open("", "_blank", "width=820,height=900"); if (!w) return toast("Allow pop-ups to print", "error");
     const e = (x: any) => String(x ?? "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]!));
-    const rows = d.items.map((l: any) => { const it = itemOf(l.itemId) || {} as any; return `<TableRow><TableCell>${e(it.name)}</TableCell><TableCell>${e(it.sku)}</TableCell><TableCell>${e(storUnit(it))}</TableCell>${K.kind === "sheet" ? `<TableCell>____ ${e(ingUnit(it))}</TableCell>` : K.kind === "cost" ? `<TableCell>${e(l.cost)}</TableCell>` : `<TableCell>${e(l.qty)}</TableCell>`}</TableRow>`; }).join("");
+    const rows = d.items.map((l: any) => { const it = itemOf(l.itemId) || {} as any; return `<tr><td>${e(it.name)}</td><td>${e(it.sku)}</td><td>${e(storUnit(it))}</td>${K.kind === "sheet" ? `<td>____ ${e(ingUnit(it))}</td>` : K.kind === "cost" ? `<td>${e(l.cost)}</td>` : `<td>${e(l.qty)}</td>`}</tr>`; }).join("");
     w.document.write(`<!doctype html><title>${e(d.ref || d.name || K.title)}</title><style>body{font:13px/1.4 Inter,Arial,sans-serif;padding:24px;color:#1d2939}table{width:100%;border-collapse:collapse}th,td{border:1px solid #d0d5dd;padding:8px;text-align:left}th{background:#f2f4f7}</style>
       <h2>${e(K.title)} ${e(refOf(d))}${d.name ? " — " + e(d.name) : ""}</h2><p>${K.loc ? "Location: " + e(locName(d.locationId)) + " · " : ""}${d.reason && d.reason !== "po" && d.reason !== "count" ? "Reason: " + e(d.reason) + " · " : ""}${d.businessDate ? "Date: " + e(dmy(d.businessDate)) : ""}</p>
-      <Table><TableHead><TableRow><TableHeaderCell>Name</TableHeaderCell><TableHeaderCell>SKU</TableHeaderCell><TableHeaderCell>Unit</TableHeaderCell><TableHeaderCell>${K.kind === "sheet" || K.kind === "spot" ? "Counted" : K.kind === "cost" ? "New cost" : "Quantity"}</TableHeaderCell></TableRow></TableHead><TableBody>${rows}</TableBody></Table><script>window.onload=()=>window.print()<\/script>`);
+      <table><thead><tr><th>Name</th><th>SKU</th><th>Unit</th><th>${K.kind === "sheet" || K.kind === "spot" ? "Counted" : K.kind === "cost" ? "New cost" : "Quantity"}</th></tr></thead><tbody>${rows}</tbody></table><script>window.onload=()=>window.print()<\/script>`);
     w.document.close();
   }
 
