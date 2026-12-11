@@ -26,15 +26,17 @@ const today = (cut = 0, tz?: string) => { const now = new Date(Date.now() - cut 
 
 /** charges and voided amounts of a period, from its orders (the dashboard rpc has no charges, and voids only as a total):
  *  same rules as skwyd_dashboard: closed orders count at their close, voided orders at their creation, the business day starts at the cut */
+type OrdCV = { status: string; total: number | null; charges_total: number | null; voided_items: { qty?: number; price?: number; disc?: number }[] | null; closed_at: string | null; created_at: string };
+type Pt = { h?: number; d?: string; [k: string]: unknown };
 async function chargesVoids(start: Date, n: number, br: string[] | null, brand: string, tz: string, cut: number) {
   const first = iso(start), last = iso(new Date(+start + (n - 1) * 86400000));
   const a = new Date(+new Date(first + "T00:00:00Z") - 2 * 86400000).toISOString(), b = new Date(+new Date(last + "T00:00:00Z") + 3 * 86400000).toISOString();
   const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-  const rows: any[] = [];
+  const rows: OrdCV[] = [];
   for (let from = 0; ; from += 1000) {
     let q = sb.from("orders").select("status,total,charges_total,voided_items,closed_at,created_at").or(`and(created_at.gte.${a},created_at.lt.${b}),and(closed_at.gte.${a},closed_at.lt.${b})`).in("status", ["closed", "void", "refund", "pending", "active", "declined"]);
     if (br && br.length) q = q.in("branch_id", br); if (brand && !brand.includes(",")) q = q.eq("brand_id", brand);
-    const { data, error } = await q.range(from, from + 999); if (error) throw error; rows.push(...(data || [])); if (!data || data.length < 1000) break;
+    const { data, error } = await q.range(from, from + 999); if (error) throw error; rows.push(...((data || []) as OrdCV[])); if (!data || data.length < 1000) break;
   }
   const hours = new Map<number, { chg: number; void: number }>(), days = new Map<string, { chg: number; void: number }>(); let charges = 0;
   const add = (t: string, k: "chg" | "void", v: number) => { if (!v) return;
@@ -44,17 +46,17 @@ async function chargesVoids(start: Date, n: number, br: string[] | null, brand: 
     const H = hours.get(h) || { chg: 0, void: 0 }; H[k] += v; hours.set(h, H); const Dd = days.get(bd) || { chg: 0, void: 0 }; Dd[k] += v; days.set(bd, Dd);
     if (k === "chg") charges += v; };
   for (const o of rows) {
-    if (o.status === "closed") add(o.closed_at || o.created_at, "chg", +o.charges_total || 0);
-    if (o.status === "void") add(o.created_at, "void", +o.total || 0);
-    else if (Array.isArray(o.voided_items)) add(o.status === "closed" ? o.closed_at || o.created_at : o.created_at, "void", o.voided_items.reduce((s: number, v: any) => s + (+v.qty || 1) * (+v.price || 0) - (+v.disc || 0), 0));
+    if (o.status === "closed") add(o.closed_at || o.created_at, "chg", Number(o.charges_total) || 0);
+    if (o.status === "void") add(o.created_at, "void", Number(o.total) || 0);
+    else if (Array.isArray(o.voided_items)) add(o.status === "closed" ? o.closed_at || o.created_at : o.created_at, "void", o.voided_items.reduce((s: number, v) => s + (Number(v.qty) || 1) * (Number(v.price) || 0) - (Number(v.disc) || 0), 0));
   }
   return { charges, hours, days };
 }
 /** put the charges and voids into the rpc's numbers and its hour / day series */
-const withCV = (X: any, cv: Awaited<ReturnType<typeof chargesVoids>>) => {
-  const hours = [...(X.hours || [])], days = [...(X.days || [])];
-  cv.hours.forEach((v, h) => { const i = hours.findIndex((x: any) => +x.h === h); if (i < 0) hours.push({ h, ...v }); else hours[i] = { ...hours[i], ...v }; });
-  cv.days.forEach((v, d) => { const i = days.findIndex((x: any) => String(x.d).slice(0, 10) === d); if (i < 0) days.push({ d, ...v }); else days[i] = { ...days[i], ...v }; });
+const withCV = (X: Record<string, unknown>, cv: Awaited<ReturnType<typeof chargesVoids>>) => {
+  const hours: Pt[] = [...((X.hours as Pt[]) || [])], days: Pt[] = [...((X.days as Pt[]) || [])];
+  cv.hours.forEach((v, h) => { const i = hours.findIndex(x => Number(x.h) === h); if (i < 0) hours.push({ h, ...v }); else hours[i] = { ...hours[i], ...v }; });
+  cv.days.forEach((v, d) => { const i = days.findIndex(x => String(x.d).slice(0, 10) === d); if (i < 0) days.push({ d, ...v }); else days[i] = { ...days[i], ...v }; });
   return { ...X, charges: cv.charges, hours, days }; };
 
 export default function Dashboard() {
@@ -92,7 +94,7 @@ export default function Dashboard() {
   const key = JSON.stringify([iso(per.start), per.n, brand, store, cmp, iso(cmpPer.start), cmpPer.n, cut, tz]);
   useEffect(() => { let off = false; setD(null); setP(null); setErr("");
     const br = brIds;
-    const call = async (start: Date, n: number) => { const r: any = await sb.rpc("skwyd_dashboard", { p_day: iso(new Date(+start + (n - 1) * 86400000)), p_days: n, p_branches: br && br.length ? br : null, p_brand: brand && !brand.includes(",") ? brand : null, p_tz: tz, p_cut: cut });
+    const call = async (start: Date, n: number) => { const r = await sb.rpc("skwyd_dashboard", { p_day: iso(new Date(+start + (n - 1) * 86400000)), p_days: n, p_branches: br && br.length ? br : null, p_brand: brand && !brand.includes(",") ? brand : null, p_tz: tz, p_cut: cut });
       if (r.error) return r; try { return { data: withCV(r.data || {}, await chargesVoids(start, n, br, brand, tz, cut)) }; } catch { return { data: r.data || {} }; } };   // charges / void charts stay empty if the orders can't be read
     Promise.all([call(per.start, per.n), cmp ? call(cmpPer.start, cmpPer.n) : Promise.resolve(null)]).then(([a, b]: any[]) => { if (off) return; const e = a.error || b?.error; if (e) setErr(e.message); else { setD(a.data || {}); setP(b ? b.data || {} : null); } });
     return () => { off = true; }; }, [key]);
