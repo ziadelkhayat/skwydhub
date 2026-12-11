@@ -1,4 +1,3 @@
-import { ProgressBar } from "@/components/tremor/ProgressBar";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 import { ProgressBar } from "@/components/tremor/ProgressBar";
 import { SelectNative } from "@/components/tremor/SelectNative";
