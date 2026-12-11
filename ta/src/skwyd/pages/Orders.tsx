@@ -144,7 +144,7 @@ export default function OrdersPage() {
       <PageBreadcrumb pageTitle="Orders" />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         {/* the order tabs in the same look as the Dashboard tabs (General, Brands, Stores…) */}
-        <div className="min-w-0 max-w-full self-start"><TabNavigation className="no-scrollbar max-w-full self-start overflow-x-auto border-0">{ORD_TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => { setTab(k); setPage(1); }}>{l}</button></TabNavigationLink>)}</TabNavigation></div>
+        <div className="min-w-0 max-w-full self-start"><TabNavigation className="no-scrollbar max-w-full self-start overflow-x-auto overflow-y-hidden border-0 [&_span]:mb-0">{ORD_TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => { setTab(k); setPage(1); }}>{l}</button></TabNavigationLink>)}</TabNavigation></div>
         <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
             <FilterSelect multiple title="Brand" value={F.brand || ""} onChange={v => { setF({ ...F, brand: v, branch: selList(F.branch || "").filter(id => inSel(v, branches.find(b => b.id === id)?.brandId)).join(",") }); setPage(1); }} all="All Brands" options={brands.filter(b => !b.deleted).map(b => ({ value: String(b.id), label: String(b.name) }))} />
             <FilterSelect multiple title="Store" value={F.branch || ""} onChange={v => { setF({ ...F, branch: v }); setPage(1); }} all="All Stores" options={branches.filter(b => !b.deleted && inSel(F.brand || "", b.brandId)).map(b => ({ value: String(b.id), label: String(b.name) }))} />

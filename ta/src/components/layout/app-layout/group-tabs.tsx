@@ -1,4 +1,5 @@
 // The pages of the open menu group (Catalog, Inventory, Reports…) as Tremor line tabs on top of the page (links, same look as Tabs variant="line").
+import { TAB_SCROLL } from "@/skwyd/ui/Section";
 import { RiAddBoxLine, RiArchiveLine, RiArrowLeftRightLine, RiBankCardLine, RiBookLine, RiBox3Line, RiBriefcaseLine, RiBuilding2Line, RiCalculatorLine, RiCalendarScheduleLine, RiChat3Line, RiClipboardLine, RiCoinsLine, RiCoupon3Line, RiDeviceLine, RiDiscountPercentLine, RiExchangeDollarLine, RiFileList3Line, RiFileTextLine, RiFileTransferLine, RiFlowChart, RiFolderLine, RiFoldersLine, RiGift2Line, RiGitBranchLine, RiGovernmentLine, RiHandCoinLine, RiInboxLine, RiIncreaseDecreaseLine, RiLeafLine, RiLineChartLine, RiListCheck3, RiListUnordered, RiMapPin2Line, RiMedalLine, RiMegaphoneLine, RiMoneyDollarCircleLine, RiPieChartLine, RiPriceTag3Line, RiPriceTagLine, RiQuestionAnswerLine, RiReceiptLine, RiRestaurantLine, RiSearchEyeLine, RiSettings3Line, RiShapesLine, RiShieldUserLine, RiShoppingCart2Line, RiStackLine, RiStore2Line, RiTaskLine, RiTeamLine, RiTimeLine, RiToolsLine, RiTruckLine, RiUserAddLine, RiUserStarLine } from "@remixicon/react";
 import { Link, useLocation } from "react-router";
 import { useEffect, useRef } from "react";
@@ -25,7 +26,7 @@ export function GroupTabs() {
       {/* the open page's name as the page title, large, above the group's tabs (as on pages without tabs) */}
       {(() => { const on = subs.find(isOn); return on ? <h1 className="mb-4 text-lg font-semibold break-words text-gray-900 sm:text-xl dark:text-gray-50">{LABELS[on.key]}</h1> : null; })()}
       {/* Tremor's TabNavigation: one row of line tabs that scrolls sideways when it doesn't fit; icon and label spaced as in Tremor's example */}
-      <TabNavigation aria-label={LABELS[g.key]} className="no-scrollbar overflow-x-auto">
+      <TabNavigation aria-label={LABELS[g.key]} className={TAB_SCROLL}>
         {subs.map(x => <TabNavigationLink key={x.path} asChild active={isOn(x)} className="inline-flex gap-2"><Link to={x.path} aria-current={isOn(x) ? "page" : undefined}>{tab(x)}</Link></TabNavigationLink>)}
       </TabNavigation>
     </div>

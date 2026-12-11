@@ -13,7 +13,7 @@ import { useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { fmtDate, money } from "@/lib/util";
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { F, TD, TH, TR } from "../ui/kit";
 import { askYes } from "../ui/confirm";
 import { PickMany } from "../ui/PickMany";
@@ -29,7 +29,7 @@ const top = (m: Record<string, number>) => { let best = "", n = 0; for (const [k
 const num = (v: any) => v && typeof v === "object" ? +(v.amount ?? v.value ?? 0) || 0 : +v || 0;
 
 export default function CustomerPage() {
-  const id = useSearchParams()[0].get("id") || "";   // an order opens in a new window
+  const id = useSearchParams()[0].get("id") || "", nav = useNavigate();   // an order opens in a new window
   const branches = useCol("branches") || [], zones = useCol("zones") || [], sets = useCol("settings") || [], bizDate = useBizDate();
   const [aed, setAed] = useState<{ ix: number | null; v: string; zoneId?: string } | null>(null);
   const [c, setC] = useState<any>(undefined), [orders, setOrders] = useState<any[]>([]), [ha, setHa] = useState<any[]>([]), [tick, setTick] = useState(0);
@@ -64,7 +64,10 @@ export default function CustomerPage() {
   return <>
     {/* the customer opens on their edit fields (as an item does); figures, addresses, tags and orders follow on the same page */}
     <CustomerDialog key={c.id} c={c} onClose={() => {}} onSaved={() => setTick(t => t + 1)} inline={btns => <Head back="Customers" backTo="/customers" title={c.name || tel(c.phone)}>
-      {c.blacklisted && <Badge variant="light" color="error">Blacklisted</Badge>}{btns}</Head>} />
+      {c.blacklisted && <Badge variant="light" color="error">Blacklisted</Badge>}{c.deleted_at && <Badge variant="light" color="error">Deleted</Badge>}
+      {c.deleted_at ? <Button variant="outline" onClick={() => upd({ deleted_at: null }, "Customer restored")}>Restore</Button>
+        : <Button variant="outline" className="text-red-500" onClick={async () => { if (await askYes(`Delete ${c.name || "this customer"}? Their past orders are kept.`, "Delete", true) && await upd({ deleted_at: new Date().toISOString() }, "Customer deleted")) nav("/customers"); }}>Delete</Button>}
+      {btns}</Head>} />
     <div className="mt-6" />
 
     <Kpis items={stats as any} />

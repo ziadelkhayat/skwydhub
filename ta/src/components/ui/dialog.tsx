@@ -12,7 +12,7 @@ function DialogContent({ className, children, showCloseButton = true, fullScreen
     <T.DialogContent aria-describedby={undefined} data-slot="dialog-content"
       className={cx("grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300", fullScreen && "inset-0 h-dvh w-screen max-w-none translate-x-0 translate-y-0 rounded-none border-none sm:p-10", className)} {...props}>
       {children}
-      {showCloseButton && <DialogClose asChild><Button variant="ghost" aria-label="Close" className="absolute right-3 top-3 aspect-square p-1.5"><RiCloseLine className="size-5" aria-hidden="true" /></Button></DialogClose>}
+      {showCloseButton && <DialogClose asChild><Button variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose>}
     </T.DialogContent>
   );
 }

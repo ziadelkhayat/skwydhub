@@ -33,8 +33,8 @@ function NavList({ onGo, small }: { onGo?: () => void; small?: boolean }) {
   return (
     <nav aria-label="Main" className="flex flex-1 flex-col">
       {sections.map(sec => (
-        <div key={sec.label} className="mt-3 first:mt-0">
-          {small ? <div className="mx-auto mb-2 h-px w-6 bg-gray-200 dark:bg-gray-800" aria-hidden="true" /> : <div className="px-2 text-xs leading-6 font-medium text-gray-500">{sec.label}</div>}
+        <div key={sec.label} aria-label={sec.label} className={small ? "mt-3 first:mt-0" : "mt-0.5 first:mt-0"}>
+          {small && <div className="mx-auto mb-2 h-px w-6 bg-gray-200 dark:bg-gray-800" aria-hidden="true" />}
           <ul role="list" className="space-y-0.5">
             {sec.items.map(it => {
               const Icon = it.icon;

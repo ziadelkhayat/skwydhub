@@ -1,3 +1,4 @@
+import { TAB_SCROLL } from "../ui/Section";
 import { Card } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { RiUploadCloud2Line } from "@remixicon/react";
@@ -86,7 +87,7 @@ export default function CustomersPage() {
       <PageBreadcrumb pageTitle="Customers" />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         {/* the same tabs as the Dashboard (General · Brands · Stores…) */}
-        <div className="min-w-0 max-w-full self-start"><TabNavigation className="no-scrollbar max-w-full self-start overflow-x-auto">{TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => { setTab(k as any); setPage(1); }}>{l}</button></TabNavigationLink>)}</TabNavigation></div>
+        <div className="min-w-0 max-w-full self-start"><TabNavigation className={TAB_SCROLL + " self-start"}>{TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => { setTab(k as any); setPage(1); }}>{l}</button></TabNavigationLink>)}</TabNavigation></div>
         <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
             <div className="w-44"><DateInput placeholder="Updated after" value={F.updated || ""} onChange={v => { setF(f => { const n = { ...f }; if (v) n.updated = v; else delete n.updated; return n; }); setPage(1); }} /></div>
             <Button variant={nF ? "secondary" : "outline"} className="h-[30px] py-1" onClick={() => setFOpen(true)}><FilterIcon className="size-4" />Filters{nF ? <Badge variant="solid" color="primary" className="ms-1">{nF}</Badge> : null}</Button>
