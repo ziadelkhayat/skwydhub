@@ -28,7 +28,7 @@ import { ChargesWin, DiscWin, forItems, forOrder, ItemDiscWin, NotesPop, ReasonA
 import { HistoryGrid, histOf, PhoneField, splitPhone } from "@/pos/ui/Customer";
 import { useNavigate, useSearchParams } from "react-router";
 import { live, useS } from "../crud/CrudPage";
-import { F, SEL } from "../ui/kit";
+import { F } from "../ui/kit";
 
 import { AREA, pickModsPos as pickMods, pickVariantPos as pickVariant } from "../ui/ModPickPos";   // the POS item windows
 import { who } from "./em";
@@ -398,13 +398,13 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               <PIcon name={ic} className="size-7" />{t}</button>)}
             {/* the brand and the store, chosen here (top right, stacked in the last two columns) */}
             <div className="col-span-2 col-start-7 row-start-1 flex flex-col justify-between gap-2">
-              {D.brands.length > 0 ? <SelectNative aria-label="Brand" className="h-[calc(50%-4px)] rounded-[14px] text-[15px] font-medium" disabled={locked} value={brand} onChange={e => { setBrand(e.target.value); setBranch(""); setCat(""); }}><option value="">Choose brand…</option>{D.brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative> : <span />}
-              <SelectNative aria-label="Store" className="h-[calc(50%-4px)] rounded-[14px] text-[15px] font-medium" disabled={locked} value={branch} onChange={e => { setBranch(e.target.value); setCat(""); }}><option value="">Choose store…</option>{D.branches.map(b => <option key={b.id} value={b.id}>{b.name}{brOpenNow(b) ? "" : " · closed now"}</option>)}</SelectNative>
+              {D.brands.length > 0 ? <SelectNative aria-label="Brand" className="h-[calc(50%-4px)]" disabled={locked} value={brand} onChange={e => { setBrand(e.target.value); setBranch(""); setCat(""); }}><option value="">Choose brand…</option>{D.brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative> : <span />}
+              <SelectNative aria-label="Store" className="h-[calc(50%-4px)]" disabled={locked} value={branch} onChange={e => { setBranch(e.target.value); setCat(""); }}><option value="">Choose store…</option>{D.branches.map(b => <option key={b.id} value={b.id}>{b.name}{brOpenNow(b) ? "" : " · closed now"}</option>)}</SelectNative>
             </div></div>
           <div ref={menuBox} className="flex min-h-0 flex-1 flex-col">
               {!branch || (D.brands.length && !brand) ? <p className="m-auto rounded-2xl bg-blue-50 px-6 py-4 text-center text-[16px] font-medium text-blue-700 dark:bg-blue-500/10 dark:text-blue-400">Choose the brand and the store at the top right to see the menu</p> : ro ? <p className="m-auto text-center text-sm text-gray-500">This order can't be changed here.</p> : <>
-              <div className="mb-2.5 flex gap-2.5"><TInput type="search" className="flex-1" inputClassName="!h-[52px] !rounded-[14px] !text-[17px] portal:border-transparent portal:shadow-[0_1px_2px_rgb(16_24_40/0.06),0_4px_12px_rgb(16_24_40/0.05)]" placeholder="Search items" aria-label="Search items" value={q} onChange={e => setQ(e.target.value)} />
-                {q ? <Button variant="secondary" className="h-[52px] gap-1.5 rounded-[14px] px-5 text-[17px]" onClick={() => setQ("")}><PIcon name="x" className="size-5" />Close</Button> : null}</div>
+              <div className="mb-2.5 flex gap-2.5"><TInput type="search" className="flex-1" placeholder="Search items" aria-label="Search items" value={q} onChange={e => setQ(e.target.value)} />
+                {q ? <Button variant="secondary" className="gap-1.5" onClick={() => setQ("")}><PIcon name="x" className="size-5" />Close</Button> : null}</div>
               {/* categories as tiles; a category opens its items with Back (search shows matching items from every category) */}
               {!q.trim() && !cat ? <TileGrid onSwipe={swipeCat}>{cats.map(c => { return (
                 <MenuTile key={c.id} img={c.imageUrl} name={c.name} sub="" muted bold onClick={() => setCat(c.id)} />); })}
@@ -424,8 +424,8 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">Customer</h3>
               {/* the POS phone field: the country code (with the country) in its own dropdown, the number beside it */}
               <PhoneField value={num ? cc + num : ""} onChange={v => { const x = splitPhone(v); setCc(x.cc); setNum(x.n); }} disabled={locked} autoFocus={!o} />
-              <F l="Customer Name" req><Input className="h-9" disabled={locked} value={name} onChange={e => setName(e.target.value)} /></F>
-              <F l="Order Source" req><SelectNative className={SEL} disabled={ro || (!!o && !["callcenter", "pos"].includes(o.channel))} value={source} onChange={e => setSource(e.target.value)}><option value="">Choose…</option>{D.sources.map(x => <option key={x}>{x}</option>)}</SelectNative></F>
+              <F l="Customer Name" req><Input disabled={locked} value={name} onChange={e => setName(e.target.value)} /></F>
+              <F l="Order Source" req><SelectNative disabled={ro || (!!o && !["callcenter", "pos"].includes(o.channel))} value={source} onChange={e => setSource(e.target.value)}><option value="">Choose…</option>{D.sources.map(x => <option key={x}>{x}</option>)}</SelectNative></F>
               </Card>
               {/* what we know about the customer: their card and past orders */}
               <Card className="space-y-3 p-4">
@@ -472,7 +472,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                 </Popover>}
                 {/* the address lines: labels inside the boxes, required ones with a red star (and a red border while empty) */}
                 <div className="grid grid-cols-3 gap-2.5">{([["label", "Address type", 0], ["street", "Area / street", 1], ["building", "Building name / no.", 1], ["floor", "Floor / Apartment", 1], ["door", "Door / name on intercom", 0], ["extra", "Instructions", 0]] as const).map(([k, l, rq]) =>
-                  <F key={k} l={l} req={!!rq}><Input className="h-9" disabled={ro || (locked && !!o?.address)} value={addr[k]} onChange={e => { setAddr({ ...addr, [k]: e.target.value }); setAddrIx(null); }} /></F>)}</div>
+                  <F key={k} l={l} req={!!rq}><Input disabled={ro || (locked && !!o?.address)} value={addr[k]} onChange={e => { setAddr({ ...addr, [k]: e.target.value }); setAddrIx(null); }} /></F>)}</div>
                 {D.zc && <p className="text-xs text-gray-500">Delivery charge: {D.zc.name} ({money(+D.zc.value || 0)})</p>}
               </Card>}
         </div></Panel>}
@@ -522,10 +522,10 @@ function LineDlg({ it, onClose, onSave, onRemove }: { it: any; onClose: () => vo
   const [note, setNote] = useState(it.note || ""), q = +it.qty || 1, line = (+it.price || 0) * q;   // the quantity is changed in the cart (− n +), not here
   const same = q === (+it.qty || 1) && note.trim() === (it.note || "").trim();
   return <Panel area={CC_AREA} cartOpen icon="bowl" title={it.name} onClose={onClose}
-    action={<><Button variant="secondary" className="h-14 shrink-0 gap-2 rounded-[14px] px-5 text-[17px] !text-red-600 dark:!text-red-500" onClick={onRemove}><PIcon name="trash" className="size-5" />Remove item</Button>
+    action={<><Button variant="destructive" className="shrink-0 gap-2" onClick={onRemove}><PIcon name="trash" className="size-5" />Remove item</Button>
       <Main disabled={same} onClick={() => { const x: any = { ...it, qty: q, note: note.trim() }; if (!x.note) delete x.note; onSave(x); }}>Save · {money(line)}</Main></>}>
     <div className="flex items-center gap-3">
-      <Input value={note} onChange={e => setNote(e.target.value)} placeholder="Note for this item" aria-label="Item note" className="!h-14 min-w-0 flex-1 !rounded-[14px] px-4 !text-[18px]" autoFocus />
+      <Input value={note} onChange={e => setNote(e.target.value)} placeholder="Note for this item" aria-label="Item note" className="min-w-0 flex-1" autoFocus />
     </div>
   </Panel>;
 }
@@ -559,7 +559,6 @@ function MenuTile({ img, name, sub, disabled, onClick }: { img?: string; name: s
   </button>;
 }
 export function CallCenterOrderPage() {
-  useEffect(() => { document.documentElement.classList.add("cc"); return () => document.documentElement.classList.remove("cc"); }, []);   // Call Center look: typing fields in the POS size (index.css)
   const [sp] = useSearchParams(), id = sp.get("id") || "", nav = useNavigate(), [o, setO] = useState<any>(id ? undefined : null);
   useEffect(() => { if (!id) { setO(null); return; } let off = false;
     sb.from("orders").select("*").eq("id", id).single().then(({ data }) => { if (!off) setO(data ? camel(data) : null); }); return () => { off = true; }; }, [id]);

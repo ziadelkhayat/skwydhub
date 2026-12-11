@@ -23,7 +23,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { live, useS, type S } from "../crud/CrudPage";
 import { askText, askYes } from "../ui/confirm";
 import { EmptyState } from "../ui/EmptyState";
-import { F, SEL, TD, TH, TR } from "../ui/kit";
+import { F, TD, TH, TR } from "../ui/kit";
 import { baseMap, LB, loadLeaflet } from "../ui/leaflet";
 import { PickDialog } from "../ui/PickDialog";
 import { toast } from "../ui/toast";
@@ -36,7 +36,7 @@ const isAdminRow = (r: Row) => r.role === "owner" || r.role === "admin";
 const tblLbl = (n: any) => /^\d+$/.test(String(n).trim()) ? "Table " + String(n).trim() : String(n);
 const TimeSel = ({ v, set, maxH, label, dis }: { v: string; set: (x: string) => void; maxH?: number; label: string; dis?: boolean }) => {
   const l = times(maxH); if (v && !l.includes(v)) l.unshift(v);
-  return <SelectNative aria-label={label} className={SEL} disabled={dis} value={v} onChange={e => set(e.target.value)}>{l.map(t => <option key={t} value={t}>{t12(t)}</option>)}</SelectNative>; };
+  return <SelectNative aria-label={label} disabled={dis} value={v} onChange={e => set(e.target.value)}>{l.map(t => <option key={t} value={t}>{t12(t)}</option>)}</SelectNative>; };
 
 /* tables: settings "tables" { [storeId]: [{ id, name, section, seats }], [storeId + "__sections"]: [names] } */
 const tblOf = (s: S, b: string) => { const d: any = s.settings.find(x => x.id === "tables") || {}, list: any[] = (d[b] || []).slice(), secs: string[] = [...(d[b + "__sections"] || [])];
@@ -134,12 +134,12 @@ function SectionDialog({ s, b, sc, onClose }: { s: S; b: string; sc: string | nu
     try { await tblSave(b, list.filter(t => (t.section || "") !== sc), secs.filter(x => x && x !== sc)); toast("Section deleted"); onClose(); } catch { setErr("Couldn't save."); } }
   return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="w-full p-6 sm:max-w-xl"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{isNew ? "Add Section" : "Edit Section"}</DialogTitle></DialogHeader>
     <div className="mt-4 space-y-4">
-      <F l="Name" req={isNew || !!sc}><Input className="h-9" value={name} placeholder={sc === "" ? "No section" : "e.g. Family section, Terrace"} onChange={e => setName(e.target.value)} autoFocus /></F>
-      {isNew ? <F l="Number of Tables" req><Input className="h-9" type="number" min="1" max="100" value={n} onChange={e => setN(e.target.value)} /></F> : <div>
+      <F l="Name" req={isNew || !!sc}><Input value={name} placeholder={sc === "" ? "No section" : "e.g. Family section, Terrace"} onChange={e => setName(e.target.value)} autoFocus /></F>
+      {isNew ? <F l="Number of Tables" req><Input type="number" min="1" max="100" value={n} onChange={e => setN(e.target.value)} /></F> : <div>
         <div className="mb-2 flex items-center"><b className="text-sm font-medium text-gray-900 dark:text-gray-50">Tables</b><Button size="sm" variant="outline" className="ms-auto" onClick={() => setRows(r => [...r, { id: newId("tb"), name: String(nextNo([...list, ...r])), section: sc, seats: null }])}><PlusIcon className="size-4" />Add Table</Button></div>
         {!rows.length ? <p className="text-sm text-gray-500">No tables yet.</p> : <Table className="w-full"><TableHead><TableRow><TableHeaderCell className={TH}>Name</TableHeaderCell><TableHeaderCell className={TH}>Seats</TableHeaderCell><TableHeaderCell /></TableRow></TableHead><TableBody>{rows.map((r, i) => <TableRow key={r.id} className={TR}>
-          <TableCell className={TD}><Input className="h-9" aria-label="Table name" value={r.name} onChange={e => setRows(o => o.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} /></TableCell>
-          <TableCell className={TD}><Input className="h-9 w-24" type="number" min="0" aria-label="Seats" placeholder="—" value={r.seats ?? ""} onChange={e => setRows(o => o.map((x, j) => j === i ? { ...x, seats: e.target.value === "" ? null : Math.max(0, +e.target.value) } : x))} /></TableCell>
+          <TableCell className={TD}><Input aria-label="Table name" value={r.name} onChange={e => setRows(o => o.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} /></TableCell>
+          <TableCell className={TD}><Input className="w-24" type="number" min="0" aria-label="Seats" placeholder="—" value={r.seats ?? ""} onChange={e => setRows(o => o.map((x, j) => j === i ? { ...x, seats: e.target.value === "" ? null : Math.max(0, +e.target.value) } : x))} /></TableCell>
           <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label="Remove table" onClick={() => setRows(o => o.filter((_, j) => j !== i))}><TrashBinIcon className="size-5 text-red-500" /></Button></TableCell></TableRow>)}</TableBody></Table>}</div>}
       {err && <p className="text-sm text-red-500">{err}</p>}</div>
     <div className="mt-6 flex gap-3">{!isNew && sc && <Button variant="destructive" onClick={del}>Delete</Button>}<Button className="ms-auto" onClick={save}>Save</Button></div></DialogContent></Dialog>;
@@ -153,7 +153,7 @@ function MapPick({ lat, lng, set }: { lat: string; lng: string; set: (a: string,
     if (p) pin(p[0], p[1]); m.on("click", (e: any) => { pin(e.latlng.lat, e.latlng.lng); set(e.latlng.lat.toFixed(6), e.latlng.lng.toFixed(6)); }); setTimeout(() => m.invalidateSize(), 150); }).catch(e => setErr(e.message));
     return () => { try { m?.remove(); } catch { /* gone */ } mk.current = null; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return <div>{err ? <p className="text-sm text-gray-500">{err}</p> : <div ref={el} className="h-56 w-full overflow-hidden rounded-lg border border-gray-200 dark:border-gray-800" />}
-    <div className="mt-2 grid grid-cols-2 gap-3"><Input className="h-10" placeholder="Latitude" value={lat} onChange={e => set(e.target.value, lng)} /><Input className="h-10" placeholder="Longitude" value={lng} onChange={e => set(lat, e.target.value)} /></div>
+    <div className="mt-2 grid grid-cols-2 gap-3"><Input placeholder="Latitude" value={lat} onChange={e => set(e.target.value, lng)} /><Input placeholder="Longitude" value={lng} onChange={e => set(lat, e.target.value)} /></div>
     <p className="mt-1.5 text-xs text-gray-500">Tap the map to drop the pin, or paste the coordinates (e.g. 33.89 and 35.50).</p></div>;
 }
 
@@ -192,16 +192,16 @@ export function StoreForm({ s, row, onClose }: { s: S; row: Row | null; onClose:
   return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="w-full p-6 sm:max-w-3xl"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{row ? "Edit Store" : "Add Store"}</DialogTitle></DialogHeader>
     <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
       <H t="General" />
-      <F l="Brand" req><SelectNative className={SEL} value={v.brandId} onChange={e => set("brandId", e.target.value)}><option value="">Choose brand…</option>{brands.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectNative></F>
-      <F l="Store name" req><Input className="h-9" maxLength={60} placeholder="e.g. Hamra" value={v.name} onChange={e => set("name", e.target.value)} /></F>
-      <F l="Name Localized"><Input className="h-9" dir="auto" maxLength={60} value={v.nameAr} onChange={e => set("nameAr", e.target.value)} /></F>
-      <F l="Reference code" req><Input className="h-9" maxLength={20} placeholder="e.g. B01" value={v.code} onChange={e => set("code", e.target.value)} /></F>
-      <F l="Tax group" help="Used for items that have no tax group of their own."><SelectNative className={SEL} value={v.taxGroup} onChange={e => set("taxGroup", e.target.value)}><option value="">None</option>{s.tax_groups.filter(live).map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</SelectNative></F>
-      <F l="Store tax registration name"><Input className="h-9" maxLength={80} placeholder="Leave empty to use the company's" value={v.taxName} onChange={e => set("taxName", e.target.value)} /></F>
-      <F l="Store tax number"><Input className="h-9" maxLength={40} placeholder="Leave empty to use the company's" value={v.taxNumber} onChange={e => set("taxNumber", e.target.value)} /></F>
-      <F l="Phone"><Input className="h-9" maxLength={30} value={v.phone} onChange={e => set("phone", e.target.value)} /></F>
-      <F l="Address" full><Input className="h-9" maxLength={160} value={v.address} onChange={e => set("address", e.target.value)} /></F>
-      <F l="Area / city"><Input className="h-9" maxLength={60} placeholder="e.g. Beirut" value={v.city} onChange={e => set("city", e.target.value)} /></F>
+      <F l="Brand" req><SelectNative value={v.brandId} onChange={e => set("brandId", e.target.value)}><option value="">Choose brand…</option>{brands.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectNative></F>
+      <F l="Store name" req><Input maxLength={60} placeholder="e.g. Hamra" value={v.name} onChange={e => set("name", e.target.value)} /></F>
+      <F l="Name Localized"><Input dir="auto" maxLength={60} value={v.nameAr} onChange={e => set("nameAr", e.target.value)} /></F>
+      <F l="Reference code" req><Input maxLength={20} placeholder="e.g. B01" value={v.code} onChange={e => set("code", e.target.value)} /></F>
+      <F l="Tax group" help="Used for items that have no tax group of their own."><SelectNative value={v.taxGroup} onChange={e => set("taxGroup", e.target.value)}><option value="">None</option>{s.tax_groups.filter(live).map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</SelectNative></F>
+      <F l="Store tax registration name"><Input maxLength={80} placeholder="Leave empty to use the company's" value={v.taxName} onChange={e => set("taxName", e.target.value)} /></F>
+      <F l="Store tax number"><Input maxLength={40} placeholder="Leave empty to use the company's" value={v.taxNumber} onChange={e => set("taxNumber", e.target.value)} /></F>
+      <F l="Phone"><Input maxLength={30} value={v.phone} onChange={e => set("phone", e.target.value)} /></F>
+      <F l="Address" full><Input maxLength={160} value={v.address} onChange={e => set("address", e.target.value)} /></F>
+      <F l="Area / city"><Input maxLength={60} placeholder="e.g. Beirut" value={v.city} onChange={e => set("city", e.target.value)} /></F>
       <div className="col-span-full"><F l="Location"><MapPick lat={v.lat} lng={v.lng} set={(a, b) => setV(o => ({ ...o, lat: a, lng: b }))} /></F></div>
       <H t="Business day" />
       <F l="New business day starts at" help="Sales before this time count on the previous business day. Set it after your closing time, e.g. 03:00 if you close at 2 AM. Must be between 12:00 AM and 11:59 AM."><TimeSel label="Business day starts" maxH={12} v={v.dayStart} set={x => set("dayStart", x)} /></F>

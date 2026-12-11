@@ -7,7 +7,7 @@ const toDate = (v: string) => v ? new Date(v + "T12:00:00") : undefined;
 const iso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
 export function DateInput({ value, onChange, placeholder = "dd-mm-yyyy" }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
-  return <DatePicker value={toDate(value)} onChange={d => onChange(d ? iso(d) : "")} placeholder={placeholder} enableYearNavigation align="start" className="h-9 w-full py-1.5" />;
+  return <DatePicker value={toDate(value)} onChange={d => onChange(d ? iso(d) : "")} placeholder={placeholder} enableYearNavigation align="start" className="w-full" />;
 }
 
 const noon = (o = 0) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + o); return d; };
@@ -29,7 +29,7 @@ export function RangeInput({ from, to, onChange }: { from: string; to: string; o
   return (
     <div className="relative">
       <DateRangePicker value={from ? { from: toDate(from), to: toDate(to || from) } : undefined} onChange={r => r?.from ? onChange(iso(r.from), iso(r.to || r.from)) : onChange("", "")}
-        placeholder="Business Date" presets={datePresets()} enableYearNavigation align="start" className="h-9 w-full py-1.5" />
+        placeholder="Business Date" presets={datePresets()} enableYearNavigation align="start" className="w-full" />
       {from && <Button variant="ghost" aria-label="Clear dates" onClick={() => onChange("", "")} className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5"><RiCloseLine className="size-4" /></Button>}
     </div>
   );

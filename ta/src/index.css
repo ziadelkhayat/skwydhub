@@ -273,17 +273,17 @@ html.dark { color-scheme: dark; }
 :is(.dark .portal, .portal.dark) :where(.border-gray-100) { border-color: var(--color-gray-800); }
 .dark .animate-spin.border-gray-200 { border-color: var(--color-gray-800); border-top-color: var(--color-blue-500); }
 
-/* POS and Call Center: every typing field (text, search, phone, notes) in one size, 17px; the big amount boxes on the keypads keep theirs */
-:is(.pos, .cc) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), textarea):not([class*="text-4xl"]):not([class*="text-3xl"]):not([class*="text-5xl"]) { font-size: 17px !important; }
-/* POS and Call Center forms: lists and pickers in the same 17px as the typing fields, and every box with its label inside the same height,
+/* POS: every typing field (text, search, phone, notes) in one size, 17px; the big amount boxes on the keypads keep theirs */
+.pos :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), textarea):not([class*="text-4xl"]):not([class*="text-3xl"]):not([class*="text-5xl"]) { font-size: 17px !important; }
+/* POS forms: lists and pickers in the same 17px as the typing fields, and every box with its label inside the same height,
    the label clear of the value (Customer Details: Country code, Phone, Name, Order Source…) */
-:is(.pos, .cc) select, :is(.pos, .cc) [data-slot="field"] > button[aria-haspopup="dialog"], :is(.pos, .cc) [data-slot="field"] > button[role="combobox"] { font-size: 17px !important; }
-:is(.pos, .cc) [data-slot="field"]:has(> [data-slot="field-label"] + :is(select, button[aria-haspopup="dialog"], button[role="combobox"])) > :is(select, button[aria-haspopup="dialog"], button[role="combobox"]),
-:is(.pos, .cc) [data-slot="field"]:has(> [data-slot="field-label"] + div > input[data-slot="input"]) > div > input[data-slot="input"] {
+.pos select, .pos [data-slot="field"] > button[aria-haspopup="dialog"], .pos [data-slot="field"] > button[role="combobox"] { font-size: 17px !important; }
+.pos [data-slot="field"]:has(> [data-slot="field-label"] + :is(select, button[aria-haspopup="dialog"], button[role="combobox"])) > :is(select, button[aria-haspopup="dialog"], button[role="combobox"]),
+.pos [data-slot="field"]:has(> [data-slot="field-label"] + div > input[data-slot="input"]) > div > input[data-slot="input"] {
   min-height: 58px !important; padding-top: 25px !important; padding-bottom: 7px !important; line-height: 24px;
 }
-:is(.pos, .cc) [data-slot="field"]:has(> [data-slot="field-label"] + :is(textarea, select, button[aria-haspopup="dialog"], button[role="combobox"])) > [data-slot="field-label"],
-:is(.pos, .cc) [data-slot="field"]:has(> [data-slot="field-label"] + div > input[data-slot="input"]) > [data-slot="field-label"] {
+.pos [data-slot="field"]:has(> [data-slot="field-label"] + :is(textarea, select, button[aria-haspopup="dialog"], button[role="combobox"])) > [data-slot="field-label"],
+.pos [data-slot="field"]:has(> [data-slot="field-label"] + div > input[data-slot="input"]) > [data-slot="field-label"] {
   top: 8px !important; font-size: 12px !important; line-height: 15px !important;
 }
 

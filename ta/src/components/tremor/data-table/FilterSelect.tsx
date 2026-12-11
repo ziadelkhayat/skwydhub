@@ -5,6 +5,9 @@ import { RiAddLine, RiArrowDownSLine, RiCheckLine } from "@remixicon/react";
 import { Popover, PopoverContent, PopoverTrigger } from "../Popover";
 import { Checkbox } from "../Checkbox";
 import { Label } from "../Label";
+import { Badge } from "../Badge";
+import { Button } from "../Button";
+import { selectNativeStyles } from "../SelectNative";
 import { cx, focusRing } from "../utils";
 
 type Opt = { value: string; label: string };
@@ -86,12 +89,12 @@ export function MultiField({ label, options, value, onChange, placeholder = "Any
   const id = React.useId();
   return (
     <div className="space-y-1.5">
-      <p className="text-sm font-medium text-gray-900 dark:text-gray-50">{label}</p>
+      <Label className="font-medium">{label}</Label>
       <Popover>
         <PopoverTrigger asChild>
-          <button type="button" className={cx("flex h-9 w-full items-center gap-2 rounded-md border border-gray-300 bg-white px-3 text-left text-sm shadow-xs hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:hover:bg-gray-950/50", focusRing)}>
+          <button type="button" className={cx(selectNativeStyles(), "flex items-center gap-2 bg-none text-left")}>
             <span className={cx("flex-1 truncate", labels.length ? "text-gray-900 dark:text-gray-50" : "text-gray-400")}>{labels.length ? labels.join(", ") : placeholder}</span>
-            {labels.length > 1 && <span className="rounded bg-blue-50 px-1.5 text-xs font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-400">{labels.length}</span>}
+            {labels.length > 1 && <Badge>{labels.length}</Badge>}
             <RiArrowDownSLine className="size-4 shrink-0 text-gray-500" aria-hidden="true" />
           </button>
         </PopoverTrigger>
@@ -103,7 +106,7 @@ export function MultiField({ label, options, value, onChange, placeholder = "Any
               </label>
             ))}
           </div>
-          {sel.length > 0 && <button type="button" onClick={() => onChange("")} className="mt-1 w-full rounded border-t border-gray-200 px-2 pt-2 text-left text-xs font-medium text-blue-600 dark:border-gray-800">Clear</button>}
+          {sel.length > 0 && <Button variant="ghost" onClick={() => onChange("")} className="mt-1 w-full">Clear</Button>}
         </PopoverContent>
       </Popover>
     </div>

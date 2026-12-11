@@ -223,18 +223,18 @@ export function CustomerDialog({ c, onClose, onSaved }: { c: any; onClose: () =>
     if (res.error) return setErr(/duplicate|unique/i.test(res.error.message) ? "A customer with this phone already exists (check the Deleted tab)." : res.error.message);
     toast(c?.id ? "Customer saved" : "Customer added"); onSaved(); onClose();
   }
-  const sel = "h-9 w-full py-1.5";
+  const sel = "w-full";
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="h-[min(88dvh,820px)] content-start w-full overflow-y-auto p-6 sm:max-w-2xl sm:p-8">
         <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">{c?.id ? "Edit Customer" : "Add Customer"}</DialogTitle></DialogHeader>
         <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }}>
-          <Field className="col-span-full"><FieldLabel className="mb-1.5 block">Name <span className="text-red-500">*</span></FieldLabel><Input className="h-9" value={name} onChange={e => setName(e.target.value)} /></Field>
+          <Field className="col-span-full"><FieldLabel className="mb-1.5 block">Name <span className="text-red-500">*</span></FieldLabel><Input value={name} onChange={e => setName(e.target.value)} /></Field>
           {/* the country code and the number, each in its own box */}
           <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3">
             <Field><FieldLabel className="mb-1.5 block">Code</FieldLabel><FlagPick iso={isoOfDial(cc)}><SelectNative aria-label="Country code" className={sel} value={cc} onChange={e => setCc(e.target.value)}>{CCS.map(x => <option key={x}>{x}</option>)}</SelectNative></FlagPick></Field>
-            <Field><FieldLabel className="mb-1.5 block">Phone Number <span className="text-red-500">*</span></FieldLabel><Input className="h-9" type="tel" inputMode="tel" value={num} onChange={e => setNum(e.target.value)} /></Field></div>
-          <Field><FieldLabel className="mb-1.5 block">Email</FieldLabel><Input className="h-9" type="email" value={email} onChange={e => setEmail(e.target.value)} /></Field>
+            <Field><FieldLabel className="mb-1.5 block">Phone Number <span className="text-red-500">*</span></FieldLabel><Input type="tel" inputMode="tel" value={num} onChange={e => setNum(e.target.value)} /></Field></div>
+          <Field><FieldLabel className="mb-1.5 block">Email</FieldLabel><Input type="email" value={email} onChange={e => setEmail(e.target.value)} /></Field>
           <Field><FieldLabel className="mb-1.5 block">Birth Date</FieldLabel><DateInput value={bday || ""} onChange={setBday} /></Field>
           <Field><FieldLabel className="mb-1.5 block">Gender</FieldLabel><SelectNative className={sel} value={gender} onChange={e => setGender(e.target.value)}><option value="">None</option><option value="male">Male</option><option value="female">Female</option></SelectNative></Field>
           <Field className="col-span-full"><FieldLabel className="mb-1.5 block">Customer Notes</FieldLabel><Textarea rows={3} placeholder="Allergies, preferences, gate code…" value={notes} onChange={e => setNotes(e.target.value)} />

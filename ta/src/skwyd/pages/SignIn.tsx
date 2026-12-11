@@ -8,7 +8,6 @@ import { sb } from "@/lib/supabase";
 import { ls } from "@/lib/util";
 import ThemeToggler from "../ui/ThemeToggler";
 import { useState, type FormEvent } from "react";
-import { SEL } from "../ui/kit";
 import { FlagPick, isoOfDial } from "@/lib/flags";
 
 const CCS = ["+961", "+971", "+966", "+974", "+965", "+973", "+968", "+962", "+20", "+90", "+33", "+44", "+1"];
@@ -58,21 +57,21 @@ export default function SignInPage({ message }: { message: string }) {
             </div>
             <form onSubmit={submit} className="space-y-5" noValidate>
               <Field><FieldLabel className="mb-1.5 block">Account Number <span className="text-red-500">*</span></FieldLabel>
-                <Input className="h-9" inputMode="numeric" autoComplete="organization" value={acct} onChange={e => setAcct(e.target.value)} /></Field>
+                <Input inputMode="numeric" autoComplete="organization" value={acct} onChange={e => setAcct(e.target.value)} /></Field>
               {pw ? <>
                 <Field><FieldLabel className="mb-1.5 block">Email <span className="text-red-500">*</span></FieldLabel>
-                  <Input className="h-9" type="email" autoComplete="username" placeholder="info@gmail.com" value={email} onChange={e => setEmail(e.target.value)} /></Field>
+                  <Input type="email" autoComplete="username" placeholder="info@gmail.com" value={email} onChange={e => setEmail(e.target.value)} /></Field>
                 <Field><FieldLabel className="mb-1.5 block">Password <span className="text-red-500">*</span></FieldLabel>
-                  <Input className="h-9" type="password" autoComplete="current-password" placeholder="Enter your password" value={pass} onChange={e => setPass(e.target.value)} /></Field>
+                  <Input type="password" autoComplete="current-password" placeholder="Enter your password" value={pass} onChange={e => setPass(e.target.value)} /></Field>
               </> : <>
                 <Field><FieldLabel className="mb-1.5 block">Phone Number <span className="text-red-500">*</span></FieldLabel>
                   <div className="flex gap-3">
-                    <FlagPick iso={isoOfDial(cc)} className="w-32 shrink-0"><SelectNative aria-label="Country code" value={cc} onChange={e => { setCc(e.target.value); setSentTo(""); }} className={SEL + " w-full"}>{CCS.map(c => <option key={c}>{c}</option>)}</SelectNative></FlagPick>
-                    <Input className="h-9 flex-1" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="70 123 456" value={num} onChange={e => { setNum(e.target.value); setSentTo(""); }} />
+                    <FlagPick iso={isoOfDial(cc)} className="w-32 shrink-0"><SelectNative aria-label="Country code" value={cc} onChange={e => { setCc(e.target.value); setSentTo(""); }} className="w-full">{CCS.map(c => <option key={c}>{c}</option>)}</SelectNative></FlagPick>
+                    <Input className="flex-1" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="70 123 456" value={num} onChange={e => { setNum(e.target.value); setSentTo(""); }} />
                   </div></Field>
                 {sentTo && <Field><FieldLabel className="mb-1.5 block">Code Sent On WhatsApp <span className="text-red-500">*</span></FieldLabel>
-                  <Input className="h-9 text-center tracking-[.3em]" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6 digits" autoFocus value={code}
-                    onChange={e => { setCode(e.target.value); if (e.target.value.replace(/\D/g, "").length === 6) setTimeout(() => submit(), 0); }} /></Field>}
+                  <Input className="text-center" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6 digits" autoFocus value={code}
+ onChange={e => { setCode(e.target.value); if (e.target.value.replace(/\D/g, "").length === 6) setTimeout(() => submit(), 0); }} /></Field>}
               </>}
               {(err || note) && <p className={err ? "text-sm text-red-500" : "text-sm text-green-600"}>{err || note}</p>}
               <Button className="w-full" type="submit" disabled={busy}>{busy ? "…" : pw || sentTo ? "Sign In" : "Send Code On WhatsApp"}</Button>

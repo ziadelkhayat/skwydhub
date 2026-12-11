@@ -25,7 +25,7 @@ import { useRef, useState } from "react";
 import { live, useS, type S } from "../crud/CrudPage";
 import { askYes } from "../ui/confirm";
 import { EmptyState } from "../ui/EmptyState";
-import { F, SEL, TD, TH, TR } from "../ui/kit";
+import { F, TD, TH, TR } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast";
 import { dmy, who } from "./em";
@@ -124,7 +124,7 @@ function Detail({ s, a, uName, back, edit, assign }: { s: S; a: Row; uName: (id:
             <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="flex items-center gap-4 rounded-md border border-gray-200 p-4 dark:border-gray-800"><ProgressCircle value={pc(viewed)} radius={28} strokeWidth={6}><span className="text-sm font-semibold text-gray-900 dark:text-gray-50">{pc(viewed)}%</span></ProgressCircle><span><small className="block text-gray-500">{viewed}/{aud.length} viewers</small><b className="text-blue-500">{a.ack ? "Confirmed reading" : "Viewed this"}</b></span></div>
               <div className="flex items-center gap-4 rounded-md border border-gray-200 p-4 dark:border-gray-800"><ProgressCircle value={pc(vm)} radius={28} strokeWidth={6} variant="warning"><span className="text-sm font-semibold text-gray-900 dark:text-gray-50">{pc(vm)}%</span></ProgressCircle><span><small className="block text-gray-500">{vm}/{aud.length} viewers</small><b className="text-amber-600">Views this month</b></span></div></div>
-            <TInput type="search" className="mb-4  sm:w-60" inputClassName="h-9 py-1.5" placeholder="Search..." value={dq} onChange={e => setDq(e.target.value)} />
+            <TInput type="search" className="mb-4 sm:w-60" placeholder="Search..." value={dq} onChange={e => setDq(e.target.value)} />
             <div className="-mx-5 overflow-x-auto border-t border-gray-100 lg:-mx-6 dark:border-gray-800"><Table className="min-w-full"><TableHead className="border-b border-gray-200 dark:border-gray-800"><TableRow>{["Name", "Groups", "Last Viewed"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH + " text-end"}>Total Views</TableHeaderCell></TableRow></TableHead>
               <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">{aud.filter(u => !dq || String(u.name).toLowerCase().includes(dq.toLowerCase())).map(u => { const r = byU[u.id]; return <TableRow key={u.id}>
                 <TableCell className={TD}><span className="flex items-center gap-2"><Av n={u.name} />{u.name}</span></TableCell><TableCell className={TD}>{roleIds(u).map((id: string) => s.roles.find(x => x.id === id)?.name).filter(Boolean).join(", ") || "—"}</TableCell>
@@ -278,13 +278,13 @@ function ItemDialog({ d, E, folder, up, cats, onClose }: { d: any; E: Ed; folder
         <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-900 dark:text-gray-50">{title}</DialogTitle></DialogHeader>
         <form className="mt-6 space-y-5" onSubmit={e => { e.preventDefault(); save(); }}>
           {d.kind === "settings" ? <>
-            <F l="Category"><SelectNative className={SEL} value={cat} onChange={e => setCat(e.target.value)}>{cats.map(c => <option key={c}>{c}</option>)}<option value="__other">New category…</option></SelectNative></F>
-            {cat === "__other" && <F l="New Category" req><Input className="h-9" maxLength={40} placeholder="e.g. Cleaning" value={other} onChange={e => setOther(e.target.value)} /></F>}
+            <F l="Category"><SelectNative value={cat} onChange={e => setCat(e.target.value)}>{cats.map(c => <option key={c}>{c}</option>)}<option value="__other">New category…</option></SelectNative></F>
+            {cat === "__other" && <F l="New Category" req><Input maxLength={40} placeholder="e.g. Cleaning" value={other} onChange={e => setOther(e.target.value)} /></F>}
             <Label className="flex cursor-pointer items-center gap-3"><Switch checked={pin} onCheckedChange={v => setPin(!!v)} /><span className="text-sm text-gray-900 dark:text-gray-50">Pin to the top in the apps</span></Label>
             <Label className="flex cursor-pointer items-center gap-3"><Switch checked={ack} onCheckedChange={v => setAck(!!v)} /><span className="text-sm text-gray-900 dark:text-gray-50">Employees must confirm they read it</span></Label>
           </> : <>
-            <F l={d.kind === "link" ? "Title" : "Name"} req={d.kind === "folder" || d.kind === "name" || d.kind === "rename"}><Input className="h-9" autoFocus maxLength={160} placeholder={d.kind === "folder" ? "e.g. Opening" : d.kind === "link" ? "e.g. Training video" : d.kind === "name" ? "e.g. Kitchen Guide" : "e.g. Opening checklist"} value={name} onChange={e => setName(e.target.value)} /></F>
-            {d.kind === "link" && <F l="Link" req><Input className="h-9" placeholder="https://" value={url} onChange={e => setUrl(e.target.value)} /></F>}
+            <F l={d.kind === "link" ? "Title" : "Name"} req={d.kind === "folder" || d.kind === "name" || d.kind === "rename"}><Input autoFocus maxLength={160} placeholder={d.kind === "folder" ? "e.g. Opening" : d.kind === "link" ? "e.g. Training video" : d.kind === "name" ? "e.g. Kitchen Guide" : "e.g. Opening checklist"} value={name} onChange={e => setName(e.target.value)} /></F>
+            {d.kind === "link" && <F l="Link" req><Input placeholder="https://" value={url} onChange={e => setUrl(e.target.value)} /></F>}
             {d.kind === "text" && <F l="Text" req help="Use ## for a heading, - for a list item and **bold**."><Textarea rows={12} value={body} onChange={e => setBody(e.target.value)} /></F>}
           </>}
           {err && <p className="text-sm text-red-500">{err}</p>}

@@ -25,7 +25,7 @@ import { live, useS, type S } from "../crud/CrudPage";
 import { askYes } from "../ui/confirm";
 import { DateInput, RangeInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
-import { BOX, F, L, SEL, TD, TH, TR } from "../ui/kit";
+import { BOX, F, L, TD, TH, TR } from "../ui/kit";
 import { PickDialog } from "../ui/PickDialog";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast";
@@ -214,19 +214,19 @@ function NewDialog({ route, K, s, onClose }: { route: string; K: K; s: S; onClos
   const qa = (() => { const a: any = s.settings.find(x => x.id === "app") || {}; return a.qtyReasons == null ? QA_DEF : String(a.qtyReasons).split("\n").map((x: string) => x.trim()).filter((x: string) => x && !GONE.has(x)); })();
   // a store passes the brand; warehouses with no brand serve every brand; a warehouse only serves the stores of its brand
   const okLoc = (id: string, other: string) => (!v.brand || !locBrand(id) || locBrand(id) === v.brand) && id !== other && (!other || !locBrand(other) || !locBrand(id) || locBrand(other) === locBrand(id));
-  const sel = (k: string, l: string, opts: [string, string][], other = "") => <F l={l} req><SelectNative className={SEL} value={v[k]} onChange={e => set(k, e.target.value)}><option value="">Choose…</option>{opts.filter(([id]) => k === "sup" || okLoc(id, other)).map(([id, t]) => <option key={id} value={id}>{t}</option>)}</SelectNative></F>;
+  const sel = (k: string, l: string, opts: [string, string][], other = "") => <F l={l} req><SelectNative value={v[k]} onChange={e => set(k, e.target.value)}><option value="">Choose…</option>{opts.filter(([id]) => k === "sup" || okLoc(id, other)).map(([id, t]) => <option key={id} value={id}>{t}</option>)}</SelectNative></F>;
   const sups: [string, string][] = s.suppliers.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(x => [x.id, x.name]);
   const fields: React.ReactNode[] = [];
-  if (K.loc && !PUR) fields.push(<F key="b" l="Brand"><SelectNative className={SEL} value={v.brand} onChange={e => setV(p => ({ ...p, brand: e.target.value, loc: "", dest: "" }))}><option value="">All Brands</option>{bl.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>);
+  if (K.loc && !PUR) fields.push(<F key="b" l="Brand"><SelectNative value={v.brand} onChange={e => setV(p => ({ ...p, brand: e.target.value, loc: "", dest: "" }))}><option value="">All Brands</option>{bl.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>);
   if (K.kind === "purchase") fields.push(...(K.po ? [<div key="l">{sel("loc", "Destination", locs)}</div>, <div key="s">{sel("sup", "Supplier", sups)}</div>] : [<div key="s">{sel("sup", "Supplier", sups)}</div>, <div key="l">{sel("loc", "Destination", locs)}</div>]));
-  else if (K.kind === "transfer") fields.push(<F key="t" l="Type" req><SelectNative className={SEL} value={v.ttype} onChange={e => set("ttype", e.target.value)}><option value="">Transfer</option><option value="return">Transfer Return</option></SelectNative></F>,
+  else if (K.kind === "transfer") fields.push(<F key="t" l="Type" req><SelectNative value={v.ttype} onChange={e => set("ttype", e.target.value)}><option value="">Transfer</option><option value="return">Transfer Return</option></SelectNative></F>,
     <div key="l">{sel("loc", "Source", locs, v.dest)}</div>, <div key="d">{sel("dest", "Destination", locs, v.loc)}</div>, <F key="due" l="Receiving Due Date"><DateInput value={v.due} onChange={x => set("due", x)} /></F>);
   else if (K.kind === "torder") fields.push(<div key="d">{sel("dest", "Source", locs, v.loc)}</div>, <div key="l">{sel("loc", "Destination", locs, v.dest)}</div>);
-  else if (K.kind === "sheet") fields.push(<F key="n" l="Name" req><Input className="h-9" value={v.name} onChange={e => set("name", e.target.value)} /></F>);
+  else if (K.kind === "sheet") fields.push(<F key="n" l="Name" req><Input value={v.name} onChange={e => set("name", e.target.value)} /></F>);
   else if (K.loc) fields.push(<div key="l">{sel("loc", "Destination", locs)}</div>);
   if (K.po) fields.push(<F key="dd" l="Delivery Date"><DateInput value={v.del} onChange={x => set("del", x)} /></F>);
   if (K.po || (K.kind === "spot" && !K.count)) fields.push(<F key="no" l="Notes"><Textarea rows={3} value={v.notes} onChange={e => set("notes", e.target.value)} /></F>);
-  if (K.kind === "quantity") fields.push(<F key="r" l="Reason" req><SelectNative className={SEL} value={v.reason} onChange={e => set("reason", e.target.value)}><option value="">Choose…</option>{qa.map(r => <option key={r}>{r}</option>)}</SelectNative></F>);
+  if (K.kind === "quantity") fields.push(<F key="r" l="Reason" req><SelectNative value={v.reason} onChange={e => set("reason", e.target.value)}><option value="">Choose…</option>{qa.map(r => <option key={r}>{r}</option>)}</SelectNative></F>);
   function go() {
     const need = [K.kind === "purchase" && "sup", K.loc && "loc", (K.kind === "transfer" || K.kind === "torder") && "dest", K.kind === "sheet" && "name", K.kind === "quantity" && "reason"].filter(Boolean) as string[];
     if (need.some(k => !v[k].trim())) return setErr("Fill in every field marked *.");
@@ -481,7 +481,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
             <div className="flex items-center gap-2"><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">Items</h3><span className="text-sm text-gray-500">{d.items.length}</span></div>
             {!ro && <div className="flex flex-wrap gap-3">
               {K.kind !== "sheet" && d.items.length > 0 && <Button size="sm" variant="outline" onClick={() => setDlg({ kind: "all" })}>{K.kind === "purchase" ? "Edit Quantities & Cost" : K.kind === "cost" ? "Edit Costs" : "Edit Quantities"}</Button>}
-              {K.kind === "spot" && sheets.length > 0 && <SelectNative aria-label="Load a count sheet" className={SEL + " h-9 w-48"} value="" onChange={e => { const sh = sheets.find(x => x.id === e.target.value); if (sh) { const n = addItems((sh.items || []).map((l: any) => l.itemId)); toast(`${n} item${n === 1 ? "" : "s"} added from ${sh.name || "the count sheet"}`); } }}>
+              {K.kind === "spot" && sheets.length > 0 && <SelectNative aria-label="Load a count sheet" className="w-48" value="" onChange={e => { const sh = sheets.find(x => x.id === e.target.value); if (sh) { const n = addItems((sh.items || []).map((l: any) => l.itemId)); toast(`${n} item${n === 1 ? "" : "s"} added from ${sh.name || "the count sheet"}`); } }}>
                 <option value="">Load Count Sheet…</option>{sheets.map(x => <option key={x.id} value={x.id}>{x.name || x.ref}</option>)}</SelectNative>}
               {K.kind !== "sheet" && <Button size="sm" variant="outline" onClick={importCsv}><UploadIcon className="size-4" />Import Items</Button>}
               <Button size="sm" onClick={() => setDlg({ kind: "add" })}><PlusIcon className="size-4" />Add Items</Button></div>}
@@ -513,20 +513,20 @@ function HeadDialog({ d, K, s, locs, onClose, onSave }: { d: any; K: K; s: S; lo
   const [v, setV] = useState<any>({ name: d.name || "", supplierId: d.supplierId || "", locationId: d.locationId || "", destId: d.destId || "", reason: d.reason || "", direction: d.direction || "deduct", businessDate: d.businessDate || "", additionalCost: +d.additionalCost ? String(d.additionalCost) : "", notes: d.notes || "", del: d.deliveryAt ? String(d.deliveryAt).slice(0, 10) : "" });
   const set = (k: string, x: any) => setV((p: any) => ({ ...p, [k]: x })), [err, setErr] = useState("");
   const qa = (() => { const a: any = s.settings.find(x => x.id === "app") || {}; return a.qtyReasons == null ? QA_DEF : String(a.qtyReasons).split("\n").map((x: string) => x.trim()).filter(Boolean); })();
-  const selL = (k: string, l: string, opts: [string, string][]) => <F l={l} req><SelectNative className={SEL} value={v[k]} onChange={e => set(k, e.target.value)}><option value="">Choose…</option>{opts.map(([id, t]) => <option key={id} value={id}>{t}</option>)}</SelectNative></F>;
+  const selL = (k: string, l: string, opts: [string, string][]) => <F l={l} req><SelectNative value={v[k]} onChange={e => set(k, e.target.value)}><option value="">Choose…</option>{opts.map(([id, t]) => <option key={id} value={id}>{t}</option>)}</SelectNative></F>;
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="h-[min(88dvh,820px)] content-start w-full overflow-y-auto p-6 sm:max-w-2xl sm:p-8">
         <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-900 dark:text-gray-50">Edit {K.title}</DialogTitle></DialogHeader>
         <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
-          {K.kind === "sheet" && <F l="Name" req><Input className="h-9" placeholder="e.g. Store Count Sheet" value={v.name} onChange={e => set("name", e.target.value)} /></F>}
+          {K.kind === "sheet" && <F l="Name" req><Input placeholder="e.g. Store Count Sheet" value={v.name} onChange={e => set("name", e.target.value)} /></F>}
           {K.kind === "purchase" && selL("supplierId", "Supplier", s.suppliers.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(x => [x.id, x.name]))}
           {K.loc && selL("locationId", K.kind === "transfer" ? "Source" : "Destination", locs)}
           {(K.kind === "transfer" || K.kind === "torder") && selL("destId", K.kind === "torder" ? "Source" : "Destination", locs.filter(([x]) => x !== v.locationId))}
-          {K.kind === "quantity" && <><F l="Reason"><Input className="h-9" list="qaR" value={v.reason} onChange={e => set("reason", e.target.value)} /><datalist id="qaR">{qa.map(r => <option key={r} value={r} />)}</datalist></F>
-            <F l="Type"><SelectNative className={SEL} value={v.direction} onChange={e => set("direction", e.target.value)}><option value="deduct">Deduct from stock</option><option value="add">Add to stock</option></SelectNative></F></>}
+          {K.kind === "quantity" && <><F l="Reason"><Input list="qaR" value={v.reason} onChange={e => set("reason", e.target.value)} /><datalist id="qaR">{qa.map(r => <option key={r} value={r} />)}</datalist></F>
+            <F l="Type"><SelectNative value={v.direction} onChange={e => set("direction", e.target.value)}><option value="deduct">Deduct from stock</option><option value="add">Add to stock</option></SelectNative></F></>}
           {K.kind !== "sheet" && <F l="Business Date"><DateInput value={v.businessDate} onChange={x => set("businessDate", x)} /></F>}
-          {K.kind === "purchase" && <F l={`Additional Cost (${sym()})`}><Input className="h-9" type="number" min="0" step="any" value={v.additionalCost} onChange={e => set("additionalCost", e.target.value)} /></F>}
+          {K.kind === "purchase" && <F l={`Additional Cost (${sym()})`}><Input type="number" min="0" step="any" value={v.additionalCost} onChange={e => set("additionalCost", e.target.value)} /></F>}
           {K.po && <F l="Delivery Date"><DateInput value={v.del} onChange={x => set("del", x)} /></F>}
           <F l="Notes" full><Textarea rows={3} value={v.notes} onChange={e => set("notes", e.target.value)} /></F>
           {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
@@ -561,9 +561,9 @@ function QtyDialog({ K, rows, d, rv, itemOf, onClose, onSave, onDelete }: { K: K
           {rows.map((ix, k) => { const it: any = itemOf(d.items[ix].itemId) || {}, t = two(it), x = v[ix], setX = (p: any) => setV(o => ({ ...o, [ix]: { ...o[ix], ...p } }));
             return <div key={ix} className="rounded-md border border-gray-200 p-4 dark:border-gray-800"><b className="mb-3 block text-sm font-medium text-gray-900 dark:text-gray-50">{it.name || "Item"}{it.sku && <span className="ms-1 text-gray-400">({it.sku})</span>}</b>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {q && <F l={`Quantity (${storUnit(it)})`} req><Input className="h-9" autoFocus={k === 0} type="number" min="0" step="any" inputMode="decimal" value={x.s} onChange={e => setX({ s: e.target.value })} /></F>}
-                {q && t && <F l={`Quantity (${ingUnit(it)})`} help={`1 ${storUnit(it)} = ${n2(+it.factor || 1)} ${ingUnit(it)}`}><Input className="h-9" type="number" min="0" step="any" inputMode="decimal" value={x.i} onChange={e => setX({ i: e.target.value })} /></F>}
-                {c && <F l={K.kind === "cost" ? "New Cost" : "Cost"} req><Input className="h-9" type="number" min="0" step="any" inputMode="decimal" value={x.c} onChange={e => setX({ c: e.target.value })} /></F>}</div></div>; })}
+                {q && <F l={`Quantity (${storUnit(it)})`} req><Input autoFocus={k === 0} type="number" min="0" step="any" inputMode="decimal" value={x.s} onChange={e => setX({ s: e.target.value })} /></F>}
+                {q && t && <F l={`Quantity (${ingUnit(it)})`} help={`1 ${storUnit(it)} = ${n2(+it.factor || 1)} ${ingUnit(it)}`}><Input type="number" min="0" step="any" inputMode="decimal" value={x.i} onChange={e => setX({ i: e.target.value })} /></F>}
+                {c && <F l={K.kind === "cost" ? "New Cost" : "Cost"} req><Input type="number" min="0" step="any" inputMode="decimal" value={x.c} onChange={e => setX({ c: e.target.value })} /></F>}</div></div>; })}
           {err && <p className="text-sm text-red-500">{err}</p>}
           <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">{onDelete && <Button type="button" variant="destructive" className="sm:me-auto" onClick={onDelete}>Delete</Button>}
             <Button type="button" variant="outline" onClick={onClose}>Close</Button><Button type="submit">Save</Button></div>

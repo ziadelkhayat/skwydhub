@@ -21,7 +21,7 @@ import { EditDialog, live, useS, type S } from "../crud/CrudPage";
 import { CRUD } from "../crud/configs";
 import { askYes } from "../ui/confirm";
 import { EmptyState } from "../ui/EmptyState";
-import { F, SEL, TD, TH, TR } from "../ui/kit";
+import { F, TD, TH, TR } from "../ui/kit";
 import { PickDialog } from "../ui/PickDialog";
 import { toast } from "../ui/toast";
 
@@ -58,7 +58,7 @@ export function Ingredients({ s, col, rec }: { s: S; col: string; rec: Row }) {
   return <Sec title="Ingredients" act={<div className="flex gap-2"><PickMany label="Add ingredient" opts={opts.map(x => ({ id: x.id, name: x.name, sub: x.ingredientUnit || "" }))} onAdd={ids => save([...ings, ...ids.map(v => ({ itemId: v, qty: 1, net: 1, yield: 100 }))], ids.length > 1 ? `${ids.length} ingredients added` : "Ingredient added")} /></div>}>
     {!ings.length ? <None t="No ingredients yet." /> : <div className="overflow-x-auto"><Table className="w-full"><TableHead><TableRow>{["Product", "Quantity", "Unit", "Cost", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
       {ings.map((g, i) => { const it = item(g.itemId); return <TableRow key={g.itemId} className={TR}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{it?.name || "(deleted item)"}</TableCell>
-        <TableCell className={TD}><Input className="h-9 w-28" type="number" step="any" defaultValue={g.qty} onBlur={e => +e.target.value !== +g.qty && save(ings.map((x, j) => j === i ? { ...x, qty: +e.target.value || 0, net: +e.target.value || 0 } : x))} /></TableCell>
+        <TableCell className={TD}><Input className="w-28" type="number" step="any" defaultValue={g.qty} onBlur={e => +e.target.value !== +g.qty && save(ings.map((x, j) => j === i ? { ...x, qty: +e.target.value || 0, net: +e.target.value || 0 } : x))} /></TableCell>
         <TableCell className={TD}>{it?.ingredientUnit || "—"}</TableCell><TableCell className={TD}>{cost5(lineCost(g))}</TableCell>
         <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label="Remove" onClick={async () => { if (await askYes("Remove this ingredient?", "Remove", true)) save(ings.filter((_, j) => j !== i), "Ingredient removed"); }}><TrashBinIcon className="size-5 text-red-500" /></Button></TableCell></TableRow>; })}
       <TableRow><TableCell colSpan={3} className={TD + " text-end font-medium"}>Total</TableCell><TableCell className={TD + " font-semibold text-gray-900 dark:text-gray-50"}>{cost5(ings.reduce((a, g) => a + lineCost(g), 0))}</TableCell><TableCell /></TableRow></TableBody></Table></div>}
@@ -176,8 +176,8 @@ function LevelsDialog({ s, it, loc, free, cur, all, onClose }: { s: S; it: Row; 
     const next = { ...all }; if (Object.keys(o).length) next[it.id] = o; else delete next[it.id]; await setDoc("inv_levels", { levels: next }, "Level saved"); onClose(); };
   return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="w-full p-6 sm:max-w-md"><DialogHeader><DialogTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{loc ? "Edit Inventory Level" : "Add Inventory Level"}</DialogTitle></DialogHeader>
     <div className="mt-4 grid grid-cols-1 gap-4">
-      <F l="Brand" req><SelectNative className={SEL} value={g} onChange={e => { setG(e.target.value); setB(""); }}><option value="">Choose…</option>{brands.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}{whs.some(w => free(w.id) || w.id === loc) && <option value={WH}>Warehouses</option>}</SelectNative></F>
-      <F l={g === WH ? "Warehouse" : "Store"} req><SelectNative className={SEL} value={b} disabled={!g} onChange={e => setB(e.target.value)}><option value="">Choose…</option>{opts.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</SelectNative></F>
+      <F l="Brand" req><SelectNative value={g} onChange={e => { setG(e.target.value); setB(""); }}><option value="">Choose…</option>{brands.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}{whs.some(w => free(w.id) || w.id === loc) && <option value={WH}>Warehouses</option>}</SelectNative></F>
+      <F l={g === WH ? "Warehouse" : "Store"} req><SelectNative value={b} disabled={!g} onChange={e => setB(e.target.value)}><option value="">Choose…</option>{opts.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</SelectNative></F>
       {([["min", "Minimum Level"], ["par", "Par Level"], ["max", "Maximum Level"]] as const).map(([k, l]) => <F key={k} l={`${l} (${it.storageUnit || "storage unit"})`}><Input type="number" min="0" step="any" value={v[k]} onChange={e => setV(o => ({ ...o, [k]: e.target.value }))} /></F>)}
     </div>
     <div className="mt-6 flex justify-end gap-3"><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!b} onClick={save}>Save</Button></div></DialogContent></Dialog>;
@@ -208,8 +208,8 @@ export function ModifierPage() {
   const setLink = async (p: Row, d: Record<string, any>, msg = "Saved") => { try { await put("products", p.id, { modifiers: (p.modifiers || []).map((l: any) => l.modifierId === m.id ? { ...l, ...d } : l) }); toast(msg); } catch { toast("Couldn't save.", "error"); } };
   const rule = (l: any) => { const mn = +l.min || 0, mx = +l.max || 0; return mn && mx && mn === mx ? `Choose ${mn}` : mn && mx ? `Choose ${mn} to ${mx}` : mn ? `At least ${mn}` : mx ? `Up to ${mx}` : "Optional"; };
   const optCfg = { ...CRUD["modifier-options"], fields: CRUD["modifier-options"].fields.map(f => f.k === "modifierId" ? { ...f, def: m.id } : f) };
-  const Num = ({ p, k }: { p: Row; k: string }) => <Input key={p.id + k + (link(p)[k] ?? "")} className="h-9 w-20" type="number" min="0" defaultValue={link(p)[k] ?? 0} aria-label={k}
-    onBlur={e => { const v = Math.max(0, +e.target.value || 0); if (v !== +(link(p)[k] || 0)) setLink(p, { [k]: v }); }} />;
+  const Num = ({ p, k }: { p: Row; k: string }) => <Input key={p.id + k + (link(p)[k] ?? "")} className="w-20" type="number" min="0" defaultValue={link(p)[k] ?? 0} aria-label={k}
+ onBlur={e => { const v = Math.max(0, +e.target.value || 0); if (v !== +(link(p)[k] || 0)) setLink(p, { [k]: v }); }} />;
   return <>
     <Head back="Modifiers" backTo="/modifiers" title={m.name}><Button onClick={() => setEdit(true)}><PencilIcon className="size-5" />Edit Modifier</Button></Head>
     <Info rows={[["Name", <>{m.name}{m.deleted && <Badge className="ms-2" variant="light" color="error">Deleted</Badge>}</>], ["Name Localized", m.nameAr || "—"], ["Reference", m.reference || "—"],

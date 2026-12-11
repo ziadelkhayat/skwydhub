@@ -19,7 +19,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import { live, useS, type S } from "../crud/CrudPage";
 import { askYes } from "../ui/confirm";
 import { EmptyState } from "../ui/EmptyState";
-import { Card, F, L, SEL, TD, TH } from "../ui/kit";
+import { Card, F, L, TD, TH } from "../ui/kit";
 import { PickDialog, type PickOpt } from "../ui/PickDialog";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast";
@@ -134,21 +134,21 @@ function DiscountForm({ d, list, onClose, onSave, onDelete }: { d: any; list: an
     setBusy(true); const ok = await onSave(l, nid); setBusy(false);
     if (ok) { toast(d ? "Discount saved" : "Discount created"); onClose(); }
   }
-  const numIn = (k: string, l: string) => <F l={l}><Input className="h-9" type="number" min="0" step="any" value={v[k]} onChange={e => set(k, e.target.value)} /></F>;
+  const numIn = (k: string, l: string) => <F l={l}><Input type="number" min="0" step="any" value={v[k]} onChange={e => set(k, e.target.value)} /></F>;
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="h-[min(88dvh,820px)] content-start w-full overflow-y-auto p-6 sm:max-w-2xl sm:p-8">
         <DialogHeader><DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-gray-50">{d ? "Edit" : "Create"} Discount</DialogTitle></DialogHeader>
         <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }}>
           <div className="sm:col-span-2"><F l="Tile Color"><ColorField value={v.color} onChange={c => set("color", c)} /></F><p className="mt-1.5 text-xs text-gray-500">The tile's background in the POS and the Call Center.</p></div>
-          <F l="Name" req><Input className="h-9" autoFocus value={v.name} onChange={e => set("name", e.target.value)} /></F>
-          <F l="Name Localized"><Input className="h-9" dir="auto" value={v.nameAr} onChange={e => set("nameAr", e.target.value)} /></F>
-          <F l="Reference"><Input className="h-9" value={v.reference} maxLength={20} onChange={e => set("reference", refClean(e.target.value))} /></F>
-          <F l="Qualification" req><SelectNative className={SEL} value={v.qualification} onChange={e => set("qualification", e.target.value)}>{QUAL.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
-          <F l="Discount Type" req><SelectNative className={SEL} value={v.type} onChange={e => set("type", e.target.value)}><option value="fixed">Amount</option><option value="pct">Percentage</option></SelectNative></F>
+          <F l="Name" req><Input autoFocus value={v.name} onChange={e => set("name", e.target.value)} /></F>
+          <F l="Name Localized"><Input dir="auto" value={v.nameAr} onChange={e => set("nameAr", e.target.value)} /></F>
+          <F l="Reference"><Input value={v.reference} maxLength={20} onChange={e => set("reference", refClean(e.target.value))} /></F>
+          <F l="Qualification" req><SelectNative value={v.qualification} onChange={e => set("qualification", e.target.value)}>{QUAL.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
+          <F l="Discount Type" req><SelectNative value={v.type} onChange={e => set("type", e.target.value)}><option value="fixed">Amount</option><option value="pct">Percentage</option></SelectNative></F>
           <F l="Discount Value" req help={v.open ? "The cashier enters the " + (fx ? "amount" : "percentage") + " when applying it." : undefined}>
-            <SelectNative className={SEL} value={v.open ? "open" : "fixed"} onChange={e => set("open", e.target.value === "open")}><option value="fixed">Fixed</option><option value="open">Open</option></SelectNative></F>
-          {!v.open && <F l={`Discount Amount (${fx ? sym() : "%"})`} req><Input className="h-9" type="number" min="0" step="any" value={v.amount} onChange={e => set("amount", e.target.value)} /></F>}
+            <SelectNative value={v.open ? "open" : "fixed"} onChange={e => set("open", e.target.value === "open")}><option value="fixed">Fixed</option><option value="open">Open</option></SelectNative></F>
+          {!v.open && <F l={`Discount Amount (${fx ? sym() : "%"})`} req><Input type="number" min="0" step="any" value={v.amount} onChange={e => set("amount", e.target.value)} /></F>}
           {!fx && numIn("maxDiscount", `Maximum Discount (${sym()})`)}
           {numIn("minOrder", `Minimum Order Price (${sym()})`)}{numIn("minProduct", `Minimum Product Price (${sym()})`)}
           <F l="Applies On Order Types" req full><div className="flex flex-wrap gap-5 pt-1">{OT.map(([k, t]) => (
