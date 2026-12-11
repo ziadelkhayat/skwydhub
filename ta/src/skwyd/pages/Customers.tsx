@@ -1,3 +1,4 @@
+import { Callout } from "@/components/tremor/Callout";
 import { RiUploadCloud2Line } from "@remixicon/react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
 import { parseCsv } from "../crud/CrudPage";
@@ -196,8 +197,8 @@ function CustImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
         </div>
         {plan && <div className="mt-5 space-y-3 text-sm">
           <p className="text-gray-900 dark:text-gray-50"><b>{plan.nNew}</b> to add · <b>{n - plan.nNew}</b> to change{plan.errs.length ? <> · <b className="text-red-500">{plan.errs.length}</b> with problems (skipped)</> : null}</p>
-          {plan.errs.length > 0 && <ul className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
-            {plan.errs.slice(0, 100).map((e, i) => <li key={i}>{e}</li>)}{plan.errs.length > 100 && <li>…and {plan.errs.length - 100} more</li>}</ul>}
+          {plan.errs.length > 0 && <Callout variant="error" title={`${plan.errs.length} row${plan.errs.length > 1 ? "s" : ""} with problems`}><ul className="max-h-48 space-y-1">
+            {plan.errs.slice(0, 100).map((e, i) => <li key={i}>{e}</li>)}{plan.errs.length > 100 && <li>…and {plan.errs.length - 100} more</li>}</ul></Callout>}
         </div>}
         <div className="flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>

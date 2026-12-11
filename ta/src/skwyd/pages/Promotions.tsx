@@ -1,3 +1,5 @@
+import { Card as TCard } from "@/components/tremor/Card";
+import { Callout } from "@/components/tremor/Callout";
 import { DataTable } from "@/components/tremor/data-table/DataTable";
 import { Label } from "@/components/tremor/Label";
 import { ChoiceButton } from "../ui/Choice";
@@ -161,10 +163,10 @@ function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[];
             </>}
             {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
           </div>
-          <aside className="h-fit rounded-lg lg:sticky lg:top-0 border border-gray-200 p-4 dark:border-gray-800">
-            <p className="mb-3 text-xs font-medium tracking-wide text-gray-400 uppercase">Preview</p>
-            <div className="mb-3 rounded-md bg-blue-500 p-4 text-white"><span className="rounded-full bg-white/20 px-2 py-0.5 text-xs">{typeLbl(P.type)}</span>
-              <b className="mt-2 block text-base">{P.name || "Promotion name"}</b><p className="mt-1 text-sm text-white/80">{summary(P, s.products)}</p></div>
+          <TCard className="h-fit p-4 lg:sticky lg:top-0">
+            <h3 className="mb-3 text-sm font-medium text-gray-900 dark:text-gray-50">Preview</h3>
+            <Callout className="mb-3" title={P.name || "Promotion name"}><Badge>{typeLbl(P.type)}</Badge>
+              <p className="mt-2">{summary(P, s.products)}</p></Callout>
             <div className="divide-y divide-gray-200 dark:divide-gray-800">
               <KV k="Status"><Badge variant="light" color={st[1] as any}>{st[0]}</Badge></KV><KV k="Period">{period(P)}</KV>
               {(P.from || P.to) && <KV k="Hours">{(P.from || "00:00") + " – " + (P.to || "23:59")}</KV>}
@@ -172,7 +174,7 @@ function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[];
               <KV k="Order Types">{(P.orderTypes || []).map((k: string) => OT.find(x => x[0] === k)?.[1]).filter(Boolean).join(", ") || "—"}</KV>
               <KV k="Stores">{br.length ? join(br, 3) : "All stores"}</KV>
             </div>
-          </aside>
+          </TCard>
         </div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           {ed && <Button variant="destructive" className="sm:me-auto" onClick={async () => { if (await askYes("Delete this promotion?", "Delete", true) && await save(list.map(o => o.id === P.id ? { ...o, deleted: true } : o))) { toast("Promotion deleted"); onClose(); } }}>Delete</Button>}

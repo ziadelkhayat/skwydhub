@@ -1,3 +1,4 @@
+import { Callout } from "@/components/tremor/Callout";
 import { PageHead } from "../ui/Record";
 import { LineTabs, Section } from "../ui/Section";
 import { Label } from "@/components/tremor/Label";
@@ -91,7 +92,7 @@ function Settings({ s, b, admin, back }: { s: Record<string, any[]>; b: any; adm
     <PageBreadcrumb pageTitle="Brands" current={b.name + " · Settings"} />
     <PageHead back={<><Button variant="outline" size="sm" onClick={back}><ArrowLeftIcon className="size-4" />{b.name}</Button></>} title={<>{b.name} · Settings</>} />
     <LineTabs className="mb-8" value={tab} onChange={k => { setTab(k); setSeen(o => new Set(o).add(k)); }} items={tabs.map(([k, t]) => [k, t])} />
-    {!admin && <p className="mb-6 rounded-md bg-yellow-50 px-4 py-3 text-sm text-yellow-800 ring-1 ring-inset ring-yellow-600/30 dark:bg-yellow-400/10 dark:text-yellow-500">Only the owner or an admin can change settings.</p>}
+    {!admin && <Callout className="mb-6" variant="warning" title="Only the owner or an admin can change settings." />}
     <Section title={T[2]} desc={b.name}>
       <div className="[&>div:first-child]:pt-0 [&>div:last-child]:border-0 [&>div:last-child]:pb-0">{T[3].map(field)}</div>
       {err && <p className="mt-4 text-sm text-red-600">{err}</p>}

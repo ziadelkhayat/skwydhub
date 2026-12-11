@@ -1,3 +1,4 @@
+import { Callout } from "@/components/tremor/Callout";
 import { refClean, REF_MAX } from "@/lib/ref";
 import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
 import { ChoiceButton } from "../ui/Choice";
@@ -120,7 +121,7 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
   return (
     <>
       <PageBreadcrumb pageTitle={cfg.title} />
-      {uf && <div className="mb-4 flex items-center gap-3 rounded-md bg-blue-50 px-3 py-2 text-sm text-blue-800 ring-1 ring-inset ring-blue-500/30 dark:bg-blue-400/10 dark:text-blue-400">Filtered to one {cfg.urlFilter![0] === "mod" ? "modifier" : "category"}<Button variant="link" onClick={() => { sp.delete(cfg.urlFilter![0]); setSp(sp); }}>Show all</Button></div>}
+      {uf && <Callout className="mb-4" title={`Filtered to one ${cfg.urlFilter![0] === "mod" ? "modifier" : "category"}`}><Button variant="secondary" onClick={() => { sp.delete(cfg.urlFilter![0]); setSp(sp); }}>Show all</Button></Callout>}
       {cfg.note && <p className="mb-4 text-sm text-gray-500 dark:text-gray-500">{cfg.note}</p>}
       {!s ? <div className="p-10 text-center text-sm text-gray-500">Loading…</div> : (
         <DataTable<Row>
@@ -162,7 +163,6 @@ function SortDialog({ cfg, rows, onClose }: { cfg: CrudCfg; rows: Row[]; onClose
     try { for (let i = 0; i < l.length; i++) if (l[i].sort !== i) await put(cfg.col, l[i].id, { sort: i }); toast("Order saved"); onClose(); }
     catch (e: any) { toast(e?.message || "Couldn't save.", "error"); setBusy(false); }
   }
-  const arrow = "flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-30 dark:hover:bg-gray-800";
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="w-full p-0 sm:max-w-lg">
@@ -178,8 +178,8 @@ function SortDialog({ cfg, rows, onClose }: { cfg: CrudCfg; rows: Row[]; onClose
                 <span className="w-6 text-center text-sm text-gray-400">{i + 1}</span>
                 <span aria-hidden="true" className="text-gray-400">⋮⋮</span>
                 <span className="flex-1 truncate text-sm font-medium text-gray-900 dark:text-gray-50">{r.name}</span>
-                <button type="button" aria-label={`Move ${r.name} up`} className={arrow} disabled={i === 0} onClick={() => move(i, i - 1)}>↑</button>
-                <button type="button" aria-label={`Move ${r.name} down`} className={arrow} disabled={i === l.length - 1} onClick={() => move(i, i + 1)}>↓</button>
+                <Button variant="ghost" size="icon-sm" aria-label={`Move ${r.name} up`} disabled={i === 0} onClick={() => move(i, i - 1)}>↑</Button>
+                <Button variant="ghost" size="icon-sm" aria-label={`Move ${r.name} down`} disabled={i === l.length - 1} onClick={() => move(i, i + 1)}>↓</Button>
               </li>))}
           </ul>
           <div className="flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:justify-end">
@@ -351,8 +351,8 @@ function ImportDialog({ set, s, onClose }: { set: IoSet; s: S; onClose: () => vo
           </div>
           {plan && <div className="mt-5 space-y-3 text-sm">
             <p className="text-gray-900 dark:text-gray-50"><b>{nNew}</b> to add · <b>{nUpd}</b> to change{plan.errs.length ? <> · <b className="text-red-500">{plan.errs.length}</b> with problems (skipped)</> : null}</p>
-            {plan.errs.length > 0 && <ul className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
-              {plan.errs.slice(0, 100).map((e, i) => <li key={i}>{e}</li>)}{plan.errs.length > 100 && <li>…and {plan.errs.length - 100} more</li>}</ul>}
+            {plan.errs.length > 0 && <Callout variant="error" title={`${plan.errs.length} row${plan.errs.length > 1 ? "s" : ""} with problems`}><ul className="max-h-48 space-y-1">
+              {plan.errs.slice(0, 100).map((e, i) => <li key={i}>{e}</li>)}{plan.errs.length > 100 && <li>…and {plan.errs.length - 100} more</li>}</ul></Callout>}
           </div>}
           <div className="flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>

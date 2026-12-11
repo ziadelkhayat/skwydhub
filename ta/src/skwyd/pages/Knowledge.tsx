@@ -110,12 +110,12 @@ function Detail({ s, a, uName, back, edit, assign }: { s: S; a: Row; uName: (id:
         <div className="flex gap-3"><Button onClick={edit}><PencilIcon className="size-4.5" />Edit</Button><Button variant="outline" onClick={assign}><UserIcon className="size-4.5" />Edit Assignments</Button></div>
       </Card>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[260px_1fr]">
-        <aside className="h-fit rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-800 dark:bg-[#090E1A]">
+        <Card className="h-fit p-3">
           <button type="button" onClick={() => setNode("")} className={cn("mb-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm font-medium", !node ? "bg-blue-50 text-blue-600 dark:bg-blue-500/10" : "text-gray-700 hover:bg-gray-50 dark:text-gray-300")}><PieChartIcon className="size-5" />Overall Statistics</button>
           <button type="button" onClick={() => setNode("__root")} className={cn("flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm font-semibold", node === "__root" ? "bg-blue-50 text-blue-600 dark:bg-blue-500/10" : "text-gray-800 hover:bg-gray-50 dark:text-gray-50")}>{ICO.folder}{a.title}</button>
           {tree("", 1)}
-        </aside>
-        <section className="min-w-0 rounded-lg border border-gray-200 bg-white p-5 lg:p-6 dark:border-gray-800 dark:bg-[#090E1A]">
+        </Card>
+        <Card className="min-w-0">
           {node === "__root" || cur ? <><h4 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-gray-50">{ICO[cur?.kind || "folder"]}{cur ? cur.name || cur.url : a.title}</h4>
             <div className="space-y-3">{node === "__root" && a.body && <div className="rounded-md border border-gray-200 p-4 dark:border-gray-800"><Body t={a.body} /></div>}
               {(node === "__root" ? kids(items, "") : cur!.kind === "folder" ? kids(items, cur!.id) : [cur!]).map(x => <Prev key={x.id} x={x} />)}
@@ -130,7 +130,7 @@ function Detail({ s, a, uName, back, edit, assign }: { s: S; a: Row; uName: (id:
                 <TableCell className={TD}><span className="flex items-center gap-2"><Av n={u.name} />{u.name}</span></TableCell><TableCell className={TD}>{roleIds(u).map((id: string) => s.roles.find(x => x.id === id)?.name).filter(Boolean).join(", ") || "—"}</TableCell>
                 <TableCell className={TD}>{r ? dmy(r.lastViewedAt || r.readAt) : <span className="text-gray-400">Not yet</span>}</TableCell><TableCell className={TD + " text-end"}>{r ? (+r.views || 1) : 0}</TableCell></TableRow>; })}
                 {!aud.length && <TableRow><TableCell colSpan={4} className={TD}>No assigned employees yet.</TableCell></TableRow>}</TableBody></Table></div></>}
-        </section>
+        </Card>
       </div>
     </>
   );

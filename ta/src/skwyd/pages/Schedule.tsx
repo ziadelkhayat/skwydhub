@@ -1,3 +1,4 @@
+import { Card } from "@/components/tremor/Card";
 import { FilterSelect, inSel } from "@/components/tremor/data-table/FilterSelect";
 import { ChoiceButton } from "../ui/Choice";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
@@ -124,9 +125,9 @@ export default function SchedulePage() {
           <Button variant="outline" onClick={() => setForm({ emp: "", day: view === "day" ? at : days.includes(t0) ? t0 : days[0] })}><PlusIcon className="size-5" />Add Shift</Button>
           <Button disabled={!drafts.length} onClick={publish}>Publish{drafts.length ? ` (${drafts.length})` : ""}</Button></div>
       </div>
-      <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">{cards.map(([l, v, d]) => (
-        <div key={l} className="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-[#090E1A]"><span className="text-sm text-gray-500 dark:text-gray-400">{l}</span>
-          <h4 className="mt-2 text-2xl font-bold text-gray-900 dark:text-gray-50">{v}</h4><span className="text-xs text-gray-400">{d}</span></div>))}</div>
+      <dl className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">{cards.map(([l, v, d]) => (
+        <Card key={l}><dt className="text-sm font-medium text-gray-500 dark:text-gray-500">{l}</dt>
+          <dd className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</dd><p className="mt-1 text-xs text-gray-500">{d}</p></Card>))}</dl>
       <div className="space-y-3">
         <div className="max-w-full overflow-x-auto custom-scrollbar">
           <Table className="w-full" style={{ minWidth: nDays > 7 ? 208 + nDays * 120 : nDays === 1 ? 0 : 1000 }}>

@@ -1,3 +1,5 @@
+import { Card as TCard } from "@/components/tremor/Card";
+import { Callout } from "@/components/tremor/Callout";
 import { PageHead } from "../ui/Record";
 import { LineTabs } from "../ui/Section";
 import { Section } from "../ui/Section";
@@ -21,7 +23,7 @@ import { useEffect, useState } from "react";
 import { live, useS } from "../crud/CrudPage";
 import { pinHash } from "../crud/configs";
 import { EmptyState } from "../ui/EmptyState";
-import { BOX, F, TD, TH, TR } from "../ui/kit";
+import { F, TD, TH, TR } from "../ui/kit";
 import { toast } from "../ui/toast";
 import { FlagPick, isoOf, isoOfDial } from "@/lib/flags";
 
@@ -189,8 +191,8 @@ export function SubscriptionPage() {
   return <>
     <PageBreadcrumb pageTitle="Subscription" />
     {!s.complimentary && s.state === "grace" && <p className="mb-5 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-700 dark:bg-error-500/10 dark:text-error-400"><b>Payment overdue.</b> {+s.owed ? m(s.owed) + " is due. " : ""}Access locks in <b>{sDays(+s.daysLeft || 0)}</b>.</p>}
-    {!s.complimentary && s.state === "trial" && <p className="mb-5 rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">Free trial: <b>{sDays(+s.daysLeft || 0)} left</b>. Your plan starts after the trial ends.</p>}
-    <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-5">{cards.map(([l, v, n]) => <div key={l} className={BOX + " p-5"}><span className="text-sm text-gray-500 dark:text-gray-400">{l}</span><b className="mt-2 block text-xl font-semibold text-gray-900 dark:text-gray-50">{v}</b><span className="text-xs text-gray-500">{n}</span></div>)}</div>
+    {!s.complimentary && s.state === "trial" && <Callout className="mb-6" title={`Free trial: ${sDays(+s.daysLeft || 0)} left`}>Your plan starts after the trial ends.</Callout>}
+    <dl className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-5">{cards.map(([l, v, n]) => <TCard key={l}><dt className="text-sm font-medium text-gray-500 dark:text-gray-500">{l}</dt><dd className="mt-2 text-xl font-semibold text-gray-900 dark:text-gray-50">{v}</dd><p className="mt-1 text-xs text-gray-500">{n}</p></TCard>)}</dl>
     <Card title="General Information"><div className="grid grid-cols-1 gap-5 sm:grid-cols-3">{[["Account Package Type", pkg], ["Account Creation Date", co.createdAt ? sDate(co.createdAt) + " " + new Date(co.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "—"], ["Account Email", co.email || "—"]].map(([l, x]) =>
       <div key={l}><span className="block text-sm text-gray-500 dark:text-gray-400">{l}</span><b className="text-sm font-medium break-words text-gray-900 dark:text-gray-50">{x}</b></div>)}</div></Card>
     {mods.length > 0 && <Card title="Modules"><div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{mods.map((p: any) => { const on = s.complimentary || (s.modules || []).includes(p.id);

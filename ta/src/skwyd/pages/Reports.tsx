@@ -1,3 +1,5 @@
+import { Callout } from "@/components/tremor/Callout";
+import { Badge as TBadge } from "@/components/tremor/Badge";
 import { XLink } from "@/components/shared/xlink";
 import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
 import { Card } from "@/components/tremor/Card";
@@ -11,7 +13,6 @@ import { ArrowLeftIcon, BarChartIcon, DownloadIcon } from "@/icons";
 import { useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { money } from "@/lib/util";
-import { cn } from "@/utils";
 import { useEffect, useMemo, useState } from "react";
 import { AreaChart } from "@/components/tremor/AreaChart";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
@@ -57,9 +58,9 @@ export default function ReportsPage() {
   if (!r) return (
     <>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">{hub[1].map(([k, t, d]) => (
-        <XLink key={k} to={k.startsWith("#") ? k.slice(1) : `/${hubKey}?r=${k}`} className="group flex gap-4 rounded-lg border border-gray-200 bg-white p-5 transition hover:border-blue-300 hover:shadow-sm dark:border-gray-800 dark:bg-[#090E1A]">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-md bg-blue-50 text-blue-500 dark:bg-blue-500/15"><BarChartIcon className="size-6" /></span>
-          <span><b className="block font-semibold text-gray-800 group-hover:text-blue-500 dark:text-gray-50">{t}</b><span className="text-sm text-gray-500 dark:text-gray-400">{d}</span></span></XLink>))}</div>
+        <Card key={k} asChild className="group flex gap-4 hover:bg-gray-50 dark:hover:bg-gray-900/60"><XLink to={k.startsWith("#") ? k.slice(1) : `/${hubKey}?r=${k}`}>
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-md border border-gray-200 text-gray-700 dark:border-gray-800 dark:text-gray-300"><BarChartIcon className="size-5" aria-hidden="true" /></span>
+          <span><span className="block text-sm font-medium text-gray-900 dark:text-gray-50">{t}</span><span className="mt-1 block text-sm text-gray-500">{d}</span></span></XLink></Card>))}</div>
     </>);
   return <Report key={hubKey + r} hubKey={hubKey} rk={r} back={() => nav("/" + hubKey)} />;
 }
@@ -205,9 +206,9 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
   const P = useMemo(() => rk === "sales" && prev ? build(prev).T : null, [prev, dim, group]); // eslint-disable-line react-hooks/exhaustive-deps
   const name = RPT_HUB[hubKey][1].find(x => x[0] === rk)?.[1] || "Report", nDays = Math.round((+new Date(to + "T12:00:00") - +new Date(from + "T12:00:00")) / 864e5) + 1;
   const delta = (l: string) => { if (!P || !B?.T) return null; const k = ({ "Gross sales": "gross", "Net sales": "net", "Orders": "orders", "Average order": "avg", "Discounts": "disc" } as any)[l]; if (!k) return null;
-    const a = +B.T[k] || 0, b = +P[k] || 0; if (!b) return <span className="text-xs text-gray-400">{a ? "New this period" : "—"}</span>;
+    const a = +B.T[k] || 0, b = +P[k] || 0; if (!b) return a ? <TBadge variant="neutral">New</TBadge> : null;
     const pc = (a - b) / Math.abs(b) * 100, up = pc >= 0, good = k === "disc" ? !up : up;
-    return <span title={`Compared with the ${nDays} days before`} className={cn("text-xs font-medium", Math.abs(pc) < .05 ? "text-gray-400" : good ? "text-green-600" : "text-red-500")}>{Math.abs(pc) < .05 ? "— Same" : (up ? "▲ " : "▼ ") + Math.abs(pc).toFixed(1) + "%"}</span>; };
+    return <TBadge title={`Compared with the ${nDays} days before`} variant={Math.abs(pc) < .05 ? "neutral" : good ? "success" : "error"}>{Math.abs(pc) < .05 ? "0.0%" : (up ? "+" : "−") + Math.abs(pc).toFixed(1) + "%"}</TBadge>; };
   const strip = (v: any) => String(v ?? "");
   const exportCsv = () => B && csv(`skwyd-${B.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${from}-to-${to}.csv`, [B.head.map(h => h[0]), ...B.rows.map(r => r.map(strip)), ...(B.foot ? [B.foot.map(strip)] : [])]);
   const print = () => { if (!B) return; const w = window.open("", "_blank"); if (!w) return; const e = (x: any) => String(x ?? "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]!));
@@ -227,11 +228,11 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
         </div>
         <div className="flex gap-3">{loading && <span className="self-center text-sm text-gray-500">Loading…</span>}<Button variant="outline" disabled={!B} onClick={exportCsv}><DownloadIcon className="size-5" />Export</Button><Button variant="outline" disabled={!B} onClick={print}>Print</Button></div>
       </Card>
-      {err ? <p className="rounded-lg border border-red-500 bg-red-50 p-4 text-sm text-gray-700 dark:bg-red-500/10 dark:text-white/80">Couldn't load the report: {err}</p>
-        : !B ? <p className="rounded-lg border border-gray-200 bg-white p-6 text-center text-sm text-gray-500 dark:border-gray-800 dark:bg-[#090E1A]">Loading report…</p>
+      {err ? <Callout variant="error" title="Couldn't load the report">{err}</Callout>
+        : !B ? <Card className="text-center text-sm text-gray-500">Loading report…</Card>
         : <>
-          {B.kpis && B.rows.length > 0 && <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">{B.kpis.map(([l, v]) => <div key={l} className="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-[#090E1A]">
-            <span className="text-sm text-gray-500 dark:text-gray-400">{l}</span><h4 className="mt-2 text-2xl font-bold text-gray-900 dark:text-gray-50">{v}</h4>{delta(l)}</div>)}</div>}
+          {B.kpis && B.rows.length > 0 && <dl className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">{B.kpis.map(([l, v]) => <Card key={l}>
+            <div className="flex items-center justify-between gap-2"><dt className="text-sm font-medium text-gray-500 dark:text-gray-500">{l}</dt>{delta(l)}</div><dd className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</dd></Card>)}</dl>}
           {B.series && B.rows.length > 0 && <Card className="mb-6 p-6">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">Sales By Day</h3><p className="mt-1 text-sm text-gray-500">{B.series.labels[0]} – {B.series.labels[B.series.labels.length - 1]}{prev ? ` · compared with the ${nDays} days before` : ""}</p>
             <AreaChart className="mt-4 h-64" data={B.series!.labels.map((l: string, i: number) => ({ day: l, Sales: B.series!.values[i] }))} index="day" categories={["Sales"]} colors={["blue"]} valueFormatter={v => money(v)} showLegend={false} yAxisWidth={56} /></Card>}

@@ -1,3 +1,4 @@
+import { Callout } from "@/components/tremor/Callout";
 import { itemCls } from "@/components/layout/app-layout/sidebar";
 import { Label } from "@/components/tremor/Label";
 // Skwyd Hub admin (admin.skwydhub.com) in the portal's TailAdmin look: sign in with email and password (Skwyd Hub admins only),
@@ -72,9 +73,9 @@ function Shell() {
     </div>
     <main className="min-w-0 lg:pl-72"><div>
       <div className="mx-auto w-full max-w-(--breakpoint-2xl) p-4 sm:px-6 sm:pt-8 sm:pb-10 lg:px-10 lg:pt-2">
-      {view && <div className="mb-6 flex flex-wrap items-center gap-2 rounded-md bg-blue-50 px-3 py-2 text-sm text-blue-800 ring-1 ring-inset ring-blue-500/30 dark:bg-blue-400/10 dark:text-blue-400">Viewing <b>{view.name}</b> in the portal
-        <a className="font-semibold underline" href="https://dev.portal.skwydhub.com/" target="_blank" rel="noreferrer">Open</a>
-        <Button type="button" variant="link" className="font-semibold text-inherit underline dark:text-inherit" onClick={async () => { await rpc("slick_stop_view"); await reload(); }}>Stop Viewing</Button></div>}
+      {view && <Callout className="mb-6" title={`Viewing ${view.name} in the portal`}>
+        <div className="flex flex-wrap items-center gap-2"><Button variant="secondary" render={<a href="https://dev.portal.skwydhub.com/" target="_blank" rel="noreferrer" />}>Open</Button>
+        <Button type="button" variant="secondary" onClick={async () => { await rpc("slick_stop_view"); await reload(); }}>Stop Viewing</Button></div></Callout>}
       <Suspense fallback={<Spin />}><Routes>
         <Route index element={<Pages.dash />} /><Route path="/companies" element={<Pages.cos />} /><Route path="/company" element={<Pages.co />} />
         <Route path="/invoices" element={<Pages.inv />} /><Route path="/prices" element={<Pages.prices />} /><Route path="/settings" element={<Pages.settings />} />

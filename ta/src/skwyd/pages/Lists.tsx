@@ -1,3 +1,4 @@
+import { Callout } from "@/components/tremor/Callout";
 import { Section as TSection } from "../ui/Section";
 import { LineTabs } from "../ui/Section";
 import { Card } from "@/components/tremor/Card";
@@ -99,7 +100,7 @@ export function ReasonsPage() {
     <>
       <PageBreadcrumb pageTitle="Reasons" />
       <LineTabs className="mb-8" value={tab} onChange={setTab} items={[["general", "General"], ["deleted", "Deleted"]]} />
-      {!admin && <p className="mb-6 rounded-md border border-amber-500 bg-amber-50 p-4 text-sm text-gray-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-white/80">Only the owner or an admin can change reasons.</p>}
+      {!admin && <Callout className="mb-6" variant="warning" title="Only the owner or an admin can change reasons." />}
       <div>{secs.length ? secs : <p className="text-sm text-gray-500">No deleted reasons.</p>}</div>
       {f && <NameDialog title={(f.i == null ? "Create " : "Edit ") + RS_KINDS.find(x => x[0] === f.k)![1]} name={cur} nameAr={ar[cur]} onClose={() => setForm(null)}
         onSave={async (n, nAr) => {

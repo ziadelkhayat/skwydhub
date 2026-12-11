@@ -1,3 +1,4 @@
+import { Card as TCard } from "@/components/tremor/Card";
 import { LineTabs } from "../ui/Section";
 import { Section } from "../ui/Section";
 import { Label } from "@/components/tremor/Label";
@@ -117,7 +118,7 @@ export default function WebOrderingPage() {
                 <div className="flex items-center gap-2"><span className="hidden text-sm text-gray-500 sm:inline">{ORDER_HOST.replace(/^https:\/\//, "")}</span>
                   <Input className="flex-1" value={slug} autoComplete="off" spellCheck={false} maxLength={40} onChange={e => setSlug(e.target.value.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, ""))} />
                   {link && <><Button variant="outline" size="icon-lg" aria-label="Copy the link" onClick={() => navigator.clipboard?.writeText(link).then(() => toast("Link copied"))}><CopyIcon className="size-5" /></Button>
-                    <a href={link} target="_blank" rel="noopener" aria-label="Open the ordering page" className="inline-flex size-11 items-center justify-center rounded-[10px] border border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300"><ShareIcon className="size-5" /></a></>}</div>
+                    <Button variant="outline" size="icon" aria-label="Open the ordering page" render={<a href={link} target="_blank" rel="noopener" />}><ShareIcon className="size-5" /></Button></>}</div>
                 <p className={cn("mt-1.5 text-xs", slugMsg[1] === true ? "text-green-600" : slugMsg[1] === false ? "text-red-500" : "text-gray-500")}>{slugMsg[0]}</p></F>
             </Card>
             <Card title="Contact & social" note="Shown as buttons under the brand name.">
@@ -172,7 +173,7 @@ export default function WebOrderingPage() {
             const bv = (k: string, l: string, ph: string, type?: string) => <F l={l}><Input type={type} min={type === "number" ? 0 : undefined} placeholder={ph} value={x[k] ?? ""} onChange={e => { const t = e.target.value; bset(b.id, k, t === "" ? null : type === "number" ? +t : t); }} /></F>;
             const qr = (n: number) => (br?.slug ? ORDER_HOST + br.slug + "?" : "../order.html?brand=" + encodeURIComponent(bid) + "&") + "branch=" + encodeURIComponent(b.id) + "&table=" + n;
             return (
-              <div key={b.id} className={cn("rounded-lg border bg-white p-5 lg:p-6 dark:bg-[#090E1A]", x.paused ? "border-amber-300 dark:border-amber-500/40" : "border-gray-200 dark:border-gray-800")}>
+              <TCard key={b.id}>
                 <div className="mb-4 flex items-start justify-between gap-4">
                   <div><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{b.name}</h3>
                     <p className="text-sm text-gray-500 dark:text-gray-400">{b.open || b.close ? t12(b.open) + " – " + t12(b.close) : "Hours in Manage → Stores"} · {z} delivery zone{z === 1 ? "" : "s"}</p></div>
@@ -185,16 +186,16 @@ export default function WebOrderingPage() {
                   {bv("whatsapp", "Store WhatsApp", "+961 …", "tel")}{bv("address", "Address", "Street, area")}{bv("note", "Message to customers", "e.g. Parking available")}</div>
                 <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-start">
                   <div className="sm:w-36"><F l="Tables for QR"><Input type="number" min={0} value={x.tables ?? ""} onChange={e => bset(b.id, "tables", e.target.value === "" ? null : +e.target.value)} /></F></div>
-                  <div className="flex flex-1 flex-wrap gap-1.5 sm:pt-7">{x.tables ? Array.from({ length: Math.min(+x.tables, 40) }, (_, i) => <a key={i} href={qr(i + 1)} target="_blank" rel="noopener" className="rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-blue-500 hover:bg-blue-50 dark:bg-white/5">T{i + 1}</a>)
+                  <div className="flex flex-1 flex-wrap gap-1.5 sm:pt-7">{x.tables ? Array.from({ length: Math.min(+x.tables, 40) }, (_, i) => <a key={i} href={qr(i + 1)} target="_blank" rel="noopener" className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-500">T{i + 1}</a>)
                     : <span className="text-sm text-gray-500">Set the number of tables to get a QR link for each.</span>}</div></div>
-              </div>); }))}
+              </TCard>); }))}
         </div>
-        <aside className="h-fit min-w-0 rounded-lg border border-gray-200 bg-white p-4 2xl:sticky 2xl:top-24 dark:border-gray-800 dark:bg-[#090E1A]">
+        <TCard className="h-fit min-w-0 p-4 2xl:sticky 2xl:top-24">
           <div className="mb-3 flex items-center justify-between"><span className="text-sm font-medium text-gray-900 dark:text-gray-50">Live preview</span>
             <SegTabs value={dev} onChange={setDev} items={[["phone", "Phone"], ["tab", "Tablet"], ["desk", "Desktop"]]} /></div>
           <Preview w={previewW} h={previewH}><iframe ref={frame} title="Ordering page preview" src={"../order.html?brand=" + encodeURIComponent(bid) + "&preview=1"} onLoad={send} className="size-full border-0" /></Preview>
           <p className="mt-2 text-center text-xs text-gray-500">Changes show here before you save.</p>
-        </aside>
+        </TCard>
       </div>
     </>
   );

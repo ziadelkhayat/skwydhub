@@ -1,3 +1,4 @@
+import { Callout } from "@/components/tremor/Callout";
 import { refClean } from "@/lib/ref";
 import { DataTable } from "@/components/tremor/data-table/DataTable";
 import { Label } from "@/components/tremor/Label";
@@ -79,12 +80,12 @@ export function LoyaltyPage() {
         </div>
         {err && <p className="mt-4 text-sm text-red-500">{err}</p>}
         {c.enabled && <>
-          <div className="mt-6 space-y-2 rounded-md border border-blue-100 bg-blue-50/60 p-4 text-sm leading-6 text-gray-600 dark:border-blue-500/20 dark:bg-blue-500/5 dark:text-gray-400">
+          <Callout className="mt-6" title="How it works"><div className="space-y-2 leading-6">
             <p>{pt ? <>When your customer spends <B>{money(+c.minOrder || 0)}</B> or more on 1 order, a punch will be added to their account after <B>{(+c.delayMin || 0) + " minutes"}</B> from closing the order. They can get at most 1 punch per day.</>
               : <>When your customer spends <B>{money(+c.minOrder || 0)}</B> or more on 1 order, they will get <B>1 point</B> for each <B>{money(1)}</B> spent. The points are added after <B>{(+c.delayMin || 0) + " minutes"}</B> from closing the order.</>}</p>
             <p>Once the customer accumulates <B>{(+c.required || 0) + " " + unit(+c.required || 0)}</B> they can receive an order discount of <B>{amt ? money(+c.rewardValue || 0) : (+c.rewardValue || 0) + " %"}</B>
               {!amt && <> up to <B>{money(+c.maxDiscount || 0)}</B></>} within <B>{(+c.validityDays || 0) + " days"}</B> from the creation date.</p>
-          </div>
+          </div></Callout>
           <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
             <F l="Loyalty Method" req><SelectNative value={c.method} onChange={e => set("method", e.target.value)}><option value="points">Points</option><option value="punches">Punches</option></SelectNative></F>
             {num("minOrder", `Minimum Order Price (${sym()})`)}{num("delayMin", "Earning Delay (Minute)")}
@@ -168,7 +169,7 @@ function GiftCheck({ onClose }: { onClose: () => void }) {
     <FormDialog title="Check Balance" onClose={onClose} onSave={go} saveLbl="Check" busy={busy}>
       <F l="Gift Card Code" req full><Input autoFocus autoComplete="off" value={code} onChange={e => setCode(e.target.value)} /></F>
       {res && (res.found
-        ? <div className="col-span-full grid grid-cols-2 gap-4 rounded-md bg-gray-50 p-4 sm:grid-cols-3 dark:bg-[#090E1A]">
+        ? <div className="col-span-full grid grid-cols-2 gap-4 rounded-md bg-gray-50 p-4 sm:grid-cols-3 dark:bg-gray-900">
           <L l="Code"><span className="font-mono">{res.code}</span></L><L l="Gift Card">{res.name || "—"}</L><L l="Balance"><b>{money(+res.balance || 0)}</b></L>
           <L l="Initial Amount">{money(+res.initial || 0)}</L><L l="Sold On">{fmtDate(res.createdAt)}</L></div>
         : <p className="col-span-full text-sm text-gray-500">No gift card with this code.</p>)}
