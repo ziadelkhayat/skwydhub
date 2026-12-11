@@ -5,8 +5,8 @@ set -euo pipefail
 rm -rf web && mkdir -p web
 # the ordering page's dark theme: rebuilt from its own styles (the committed copy is used if python3 is missing)
 if command -v python3 >/dev/null 2>&1; then python3 scripts/gen-dark.py order.html theme-dark-order.css apple || true; fi
-# the old ordering page, the signup page, and the shared files they and the back office load
-cp order.html signup.html orderv3.js modpick.js ioskit.js ioskit.css theme-dark-order.css invoice-doc.js sw.js web/
+# the old ordering page and the shared files they and the back office load
+cp order.html orderv3.js modpick.js ioskit.js ioskit.css theme-dark-order.css invoice-doc.js sw.js web/
 cp skwyd-icon-32.png skwyd-icon-180.png skwyd-icon-512.png web/
 cp cloudflare/_redirects cloudflare/_headers web/
 echo "Built web/: $(ls web | tr '\n' ' ')"
