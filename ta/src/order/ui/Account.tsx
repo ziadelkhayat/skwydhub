@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/tremor/Dialog";
 import { Input } from "@/components/tremor/Input";
 import { SelectNative } from "@/components/tremor/SelectNative";
 import { sb } from "@/lib/supabase";
@@ -119,15 +120,26 @@ function Loyalty() {
 
 function Addrs() {
   const o = useOrder(), ic = (a: Addr) => (a.label === "Home" ? <RiHome4Line /> : a.label === "Work" ? <RiBuilding2Line /> : <RiMapPin2Line />);
-  const del = (a: Addr) => { if (!confirm(`Delete “${a.label || "this address"}”?`)) return; const list = o.addrs.filter(x => x.id !== a.id); o.saveAddrs(list); if (o.addr?.id === a.id) o.setAddr(null, list); };
+  const [ask, setAsk] = useState<Addr | null>(null);   // the address waiting for "Delete" in the confirm dialog
+  const del = (a: Addr) => { setAsk(null); const list = o.addrs.filter(x => x.id !== a.id); o.saveAddrs(list); if (o.addr?.id === a.id) o.setAddr(null, list); };
   const ib = "flex size-9 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-900 [&>svg]:size-5";
   return <>
     <div className="space-y-1.5">{o.addrs.length ? o.addrs.map(a => <div key={a.id} className="flex items-center rounded-lg border border-gray-200 pr-1 dark:border-gray-800">
       <Row className="flex-1" icon={ic(a)} title={a.label || "Address"} sub={addrLine(a)} />
       <button type="button" className={ib} onClick={() => o.setSheet({ k: "loc", view: "form", draft: { ...a, edit: true }, ret: "acct" })} aria-label={"Edit " + (a.label || "address")}><RiPencilLine /></button>
-      <button type="button" className={ib + " text-red-600 dark:text-red-500"} onClick={() => del(a)} aria-label={"Delete " + (a.label || "address")}><RiDeleteBinLine /></button></div>)
+      <button type="button" className={ib + " text-red-600 dark:text-red-500"} onClick={() => setAsk(a)} aria-label={"Delete " + (a.label || "address")}><RiDeleteBinLine /></button></div>)
       : <p className="text-sm text-gray-500 dark:text-gray-400">No saved addresses yet.</p>}</div>
     <Button className="mt-4 h-11 w-full" onClick={() => o.setSheet({ k: "loc", view: "map", draft: { forNew: true }, ret: "acct" })}><RiAddLine className="size-5" />Add new address</Button>
+    <Dialog open={!!ask} onOpenChange={v => !v && setAsk(null)}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader><DialogTitle>Delete this address?</DialogTitle>
+          <DialogDescription className="mt-1">“{ask?.label || "Address"}”{ask ? " · " + addrLine(ask) : ""} will be removed from your saved addresses.</DialogDescription></DialogHeader>
+        <DialogFooter className="mt-6 gap-2 sm:gap-0">
+          <DialogClose asChild><Button variant="secondary" className="w-full sm:w-fit">Cancel</Button></DialogClose>
+          <Button variant="destructive" className="w-full sm:w-fit" onClick={() => ask && del(ask)}>Delete</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </>;
 }
 

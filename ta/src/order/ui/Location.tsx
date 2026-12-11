@@ -93,7 +93,7 @@ function Main() {
 
   if (mode !== "delivery") {
     const list = m.branches.filter(b => modeOn(m, mode, b.id));
-    return <div className="space-y-1">{list.length ? list.map(b => { const x = bcfg(m, b.id), op = brOpenNow(b, mode), ok = (op || !!o.co.schedule) && !x.paused, hh = brHoursToday(b), on = branchId === b.id;
+    return <div className="space-y-1">{list.length ? list.map(b => { const x = bcfg(m, b.id), op = brOpenNow(b, mode, new Date(o.now)), ok = (op || !!o.co.schedule) && !x.paused, hh = brHoursToday(b), on = branchId === b.id;
       return <button key={b.id} type="button" disabled={!ok} onClick={() => o.pickBranch(b.id)} className={cx("flex w-full items-start gap-3 rounded-lg border px-3 py-3 text-left disabled:opacity-50", on ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10" : "border-transparent hover:bg-gray-50 dark:hover:bg-gray-900")}>
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400 [&>svg]:size-5">{MODE_ICON[mode]}</span>
         <span className="min-w-0 flex-1"><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{b.name}</b>

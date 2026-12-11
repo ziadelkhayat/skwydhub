@@ -8,7 +8,7 @@ const set = (v: unknown) => v != null && v !== "" && v !== false;
 export const typeKey = (mode: Mode) => (mode === "takeaway" ? "pickup" : mode);
 export const bcfg = (m: Menu, id?: string | null) => (id && m.cfg.branches?.[id]) || {};
 export const modeOn = (m: Menu, mode: Mode, b?: string) => m.cfg.modes?.[mode] !== false && (!b || bcfg(m, b)[mode] !== false);
-export const MODES: [Mode, string][] = [["delivery", "Delivery"], ["takeaway", "Pickup"], ["dinein", "Dine-in"]];
+export const MODES: [Mode, string][] = [["delivery", "Delivery"], ["takeaway", "Pickup"], ["dinein", "In-Store"]];
 export const modesOn = (m: Menu) => MODES.filter(([k]) => modeOn(m, k));
 
 // ---------- dates and times: dd-mm-yyyy, 12-hour ----------

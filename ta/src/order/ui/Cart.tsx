@@ -92,7 +92,7 @@ const AF: [keyof Addr, string, boolean, string?][] = [["label", "Address name", 
 
 function Details() {
   const o = useOrder(), { m, cart, at, mode, zoneId, curBranch, addr, addrs, user, prof, usd, co, tableNo } = o, t = totals(at, cart, zoneId), min = minOrder(at, zoneId, curBranch), low = !!min && t.sub < min;
-  const b = m.branches.find(x => x.id === curBranch), canNow = !b || brOpenNow(b, mode), sl = co.schedule && b ? slots(m, b, mode) : [], em = co.email || "off", pays = payList(m, mode);
+  const b = m.branches.find(x => x.id === curBranch), canNow = !b || brOpenNow(b, mode, new Date(o.now)), sl = co.schedule && b ? slots(m, b, mode) : [], em = co.email || "off", pays = payList(m, mode);
   const [when, setWhen] = useState<"now" | "later">(canNow ? "now" : "later"), [day, setDay] = useState(0), [time, setTime] = useState(() => String(sl[0]?.ts[0]?.getTime() || ""));
   const [name, setName] = useState(o.fullName()), [phone, setPhone] = useState(prof?.phone || ""), [email, setEmail] = useState(user?.email || ""), [note, setNote] = useState(""), [pay, setPay] = useState(pays[0][0]);
   const own = (a: Addr | null) => (a && !["gps", "pin"].includes(a.id) ? a : null);
@@ -142,7 +142,7 @@ function Details() {
     <form id="co" noValidate onSubmit={place}>
       <Steps n={2} />
       <div className="flex items-center justify-between rounded-lg bg-gray-50 px-3.5 py-3 dark:bg-gray-900">
-        <span className="text-sm text-gray-900 dark:text-gray-50">{n} item{n === 1 ? "" : "s"}<small className="block text-xs text-gray-500 dark:text-gray-400">{mode === "delivery" ? (zoneId ? "Delivery " + usd(t.fee) + " included" : "Delivery") : mode === "takeaway" ? "Pickup" : "Dine-in"}</small></span>
+        <span className="text-sm text-gray-900 dark:text-gray-50">{n} item{n === 1 ? "" : "s"}<small className="block text-xs text-gray-500 dark:text-gray-400">{mode === "delivery" ? (zoneId ? "Delivery " + usd(t.fee) + " included" : "Delivery") : mode === "takeaway" ? "Pickup" : "In-Store"}</small></span>
         <b className="text-base font-semibold tabular-nums">{usd(t.grand)}</b></div>
       {low && <p className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-400">Minimum order {mode === "delivery" ? "for this area " : ""}is {usd(min)}.</p>}
 

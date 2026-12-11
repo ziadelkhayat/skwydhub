@@ -33,6 +33,8 @@ function useOrderState(m: Menu) {   // m changes only in the back office's previ
   const setProf = (p: Profile | null) => { live.current.prof = p; setProfS(p); };
   const [sheet, setSheet] = useState<Sheet | null>(null), [item, setItem] = useState<ItemOpen | null>(null);
   const [toastMsg, setToastMsg] = useState<{ t: string; n: number } | null>(null);
+  const [now, setNow] = useState(() => Date.now());   // the clock, moved on every minute so open / closed shows right while the page stays open
+  useEffect(() => { const x = setInterval(() => setNow(Date.now()), 60000); return () => clearInterval(x); }, []);
   const goCart = useRef(false), authThen = useRef<(() => void) | null>(null), acctThen = useRef<(() => void) | null>(null);
 
   // where the order goes: the delivery zone the address is in, else the store picked
@@ -184,7 +186,7 @@ function useOrderState(m: Menu) {   // m changes only in the back office's previ
 
   return { m, at, mode, setMode, branchId, pickBranch, tableNo, setTableNo, setBranchId, zone, zoneId, curBranch, addr, addrs, setAddr, addrDone, saveAddrs, setAddrs,
     cart, setCart, q, setQ, view, setView, user, setUser, prof, setProf, loadProf, fullName, inits, openAuth, afterAuth, signOut, openAcct, authThen, acctThen, goCart,
-    favs, isFav, togFav, sheet, setSheet, item, setItem, openCart, lineCount, buzz, toast, toastMsg, usd, usd2, show, co,
+    favs, isFav, togFav, now, sheet, setSheet, item, setItem, openCart, lineCount, buzz, toast, toastMsg, usd, usd2, show, co,
     tk, trkOpen, trkClose, placed, reorder, myOrders, OHK, zoneList: () => zoneList(m), visibleIds: () => visible(at).map(p => p.id) };
 }
 

@@ -15,8 +15,8 @@ const pill = "inline-flex h-10 items-center gap-2 rounded-full border border-gra
 
 /** the open-now chip: the order's store, or any store when none is chosen */
 export function useOpen() {
-  const { m, mode, curBranch } = useOrder(), b = m.branches.find(x => x.id === curBranch);
-  const open = b ? brOpenNow(b, mode) && !bcfg(m, b.id).paused : m.branches.some(x => brOpenNow(x, mode) && !bcfg(m, x.id).paused);
+  const { m, mode, curBranch, now } = useOrder(), b = m.branches.find(x => x.id === curBranch), t = new Date(now);
+  const open = b ? brOpenNow(b, mode, t) && !bcfg(m, b.id).paused : m.branches.some(x => brOpenNow(x, mode, t) && !bcfg(m, x.id).paused);
   return { open, hrs: b ? brHoursToday(b) : "" };
 }
 
@@ -33,7 +33,7 @@ function LocCard({ onScan }: { onScan: () => void }) {
   if (qrBranch) {
     const qb = m.branches.find(x => x.id === qrBranch);
     out.push(<Card key="qr" className="flex items-center gap-3 p-3.5"><span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400 [&>svg]:size-5">{MODE_ICON.dinein}</span>
-      <span><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">Dine-in at {qb?.name || m.brand.name}{qrBranch && tableNo ? ` · Table ${tableNo}` : ""}</b><small className="block text-xs text-gray-500 dark:text-gray-400">Order from your table. We'll bring it to you.</small></span></Card>);
+      <span><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">In-Store at {qb?.name || m.brand.name}{qrBranch && tableNo ? ` · Table ${tableNo}` : ""}</b><small className="block text-xs text-gray-500 dark:text-gray-400">Order from your table. We'll bring it to you.</small></span></Card>);
     return <div className="space-y-2">{out}</div>;
   }
   if (mode === "delivery") {
@@ -47,7 +47,7 @@ function LocCard({ onScan }: { onScan: () => void }) {
     } else out.push(<Box key="s" icon={<RiMapPin2Line />} title="Set your delivery location" sub="So we can show the menu and delivery fee for your area" />);
   } else {
     const note = mode === "takeaway" ? "Ready for you to collect" : "Order from your table", ad = b?.settings?.address || bcfg(m, b?.id).address;
-    out.push(b ? <Box key="b" icon={MODE_ICON[mode]} title={`${mode === "takeaway" ? "Pick up from" : "Dine in at"} ${b.name}`} sub={note + (ad ? " · " + ad : "")} />
+    out.push(b ? <Box key="b" icon={MODE_ICON[mode]} title={`${mode === "takeaway" ? "Pick up from" : "In-Store at"} ${b.name}`} sub={note + (ad ? " · " + ad : "")} />
       : <Box key="b" icon={MODE_ICON[mode]} title={mode === "takeaway" ? "Choose a pickup store" : "Choose a store"} sub="Tap to see the stores near you" />);
   }
   if (mode === "dinein") out.push(tableNo
@@ -66,7 +66,7 @@ export function OpenBadge() {
 }
 
 export function Head({ onScan }: { onScan: () => void }) {
-  const o = useOrder(), { m, mode, user, prof, zone, curBranch } = o, t = m.cfg.theme || {}, hs = t.header || "cover", ms = modesOn(m), cur = ms.find(x => x[0] === mode) || ["dinein", "Dine-in"];
+  const o = useOrder(), { m, mode, user, prof, zone, curBranch } = o, t = m.cfg.theme || {}, hs = t.header || "cover", ms = modesOn(m), cur = ms.find(x => x[0] === mode) || ["dinein", "In-Store"];
   const s = m.cfg.social || {}, url = (v: string, base: string) => (/^https?:\/\//i.test(v) ? v : base + String(v).replace(/^@/, "")), wa = String(s.whatsapp || "").replace(/[^\d]/g, "");
   const b = m.branches.find(x => x.id === curBranch), cs = String(m.cfg.cuisines || "").split(/\s*[,·•|]\s*/).map(x => x.trim()).filter(Boolean);
   const tags = cs.length ? cs : String(m.cfg.tagline || "").split(/\s*[·•|]\s*/).filter(Boolean);
@@ -82,7 +82,7 @@ export function Head({ onScan }: { onScan: () => void }) {
   if (s.website) links.push(<a key="web" className={link} href={url(s.website, "https://")} target="_blank" rel="noopener"><RiGlobalLine />Website</a>);
 
   const typeBtn = qrBranch
-    ? <span className={pill}><span className="text-blue-600 dark:text-blue-400 [&>svg]:size-5">{MODE_ICON.dinein}</span>Dine-in</span>
+    ? <span className={pill}><span className="text-blue-600 dark:text-blue-400 [&>svg]:size-5">{MODE_ICON.dinein}</span>In-Store</span>
     : <button type="button" className={cx(pill, "hover:bg-white disabled:opacity-100 dark:hover:bg-gray-900")} disabled={ms.length < 2} onClick={() => o.setSheet({ k: "type" })}>
         <span className="text-blue-600 dark:text-blue-400 [&>svg]:size-5">{MODE_ICON[cur[0]]}</span>{cur[1]}{ms.length > 1 && <RiArrowDownSLine className="size-4 text-gray-500" aria-hidden="true" />}</button>;
   const acctBtn = user
