@@ -10,7 +10,7 @@ skwyd hub: back office, POS (Android APK) and multi-brand online ordering for re
 | `hub.html` | Skwyd Hub admin (admin.skwydhub.com): businesses, subscriptions, invoices |
 | `signup.html` | Free-trial sign-up |
 | `team.html` | SKWYD Team and SKWYD Driver apps (built into Android APKs) |
-| `track.html` | Delivery tracking and rating page (order.skwydhub.com/track/…) |
+| `ta/track.html` | Delivery tracking and rating page (React; order.skwydhub.com/track/…) |
 | `wokdb.js` | Supabase connection and staff login |
 
 The back office, admin and online ordering are on Cloudflare Pages (`scripts/build-web.sh`).
