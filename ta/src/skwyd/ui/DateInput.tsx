@@ -25,12 +25,12 @@ function datePresets() {
 }
 
 /** a business-date range (from – to), dd-mm-yyyy, empty = all dates */
-export function RangeInput({ from, to, onChange }: { from: string; to: string; onChange: (from: string, to: string) => void }) {
+export function RangeInput({ from, to, onChange, clearable = true }: { from: string; to: string; onChange: (from: string, to: string) => void; clearable?: boolean }) {
   return (
     <div className="relative">
       <DateRangePicker value={from ? { from: toDate(from), to: toDate(to || from) } : undefined} onChange={r => r?.from ? onChange(iso(r.from), iso(r.to || r.from)) : onChange("", "")}
         placeholder="Business Date" presets={datePresets()} enableYearNavigation showRange={false} align="start" className="w-full" />
-      {from && <Button variant="ghost" aria-label="Clear dates" onClick={() => onChange("", "")} className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5"><RiCloseLine className="size-4" /></Button>}
+      {from && clearable && <Button variant="ghost" aria-label="Clear dates" onClick={() => onChange("", "")} className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5"><RiCloseLine className="size-4" /></Button>}
     </div>
   );
 }

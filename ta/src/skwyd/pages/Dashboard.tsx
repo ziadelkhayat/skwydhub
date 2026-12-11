@@ -1,16 +1,15 @@
 import { TabRow } from "../ui/Section";
 import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
 // Summary: the same live numbers as the current portal (rpc skwyd_dashboard), laid out like the Tremor dashboard template Overview.
-// Filters: brand, store, a business day / a week (Mon–Sun) / a month / custom dates, and comparing with another period of the same kind
-// (the one before by default, or one picked by its date).
+// Filters: brand, store, business dates (from – to, with quick picks), and comparing with other dates
+// (the same number of days just before by default, or dates picked on the second calendar).
 import { useCol, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { useEffect, useState } from "react";
-import { PeriodPicker } from "../ui/PeriodPicker";
+import { RangeInput } from "../ui/DateInput";
 import { Label } from "@/components/tremor/Label";
 import { Switch } from "@/components/tremor/Switch";
 import { TabNavigationLink } from "@/components/tremor/TabNavigation";
-import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { SummaryGeneral } from "./SummaryGeneral";
 import { BrandsTab, CallCenterTab, InventoryTab, StoresTab, useStoreLive } from "./SummaryTabs";
 import { useSearchParams } from "react-router";
@@ -64,9 +63,9 @@ export default function Dashboard() {
   const tz = co.timeZone || "Asia/Beirut";
   const brands = (useCol("brands") || []).filter((x: Row) => !x.deleted), stores = (useCol("branches") || []).filter((x: Row) => x.active !== false && !x.settings?.deletedAt);
 
-  // Day / Week (Mon–Sun) / Month of one business date, "compared to" the period before, last year, or nothing
-  const [kind, setKind] = useState<"1" | "7" | "30">("1"), [at, setAt] = useState<Date>(() => today());
-  const [cmp, setCmp] = useState(false), [cmpAt, setCmpAt] = useState<Date | null>(null);
+  // business dates from – to, compared with the same number of days just before, or with dates picked on the second calendar
+  const [at, setAt] = useState<Date>(() => today()), [to, setTo] = useState<Date>(() => today());
+  const [cmp, setCmp] = useState(false), [cmpAt, setCmpAt] = useState<{ from: Date; to: Date } | null>(null);
   const [brand, setBrand] = useState(""), [store, setStore] = useState("");
   const [D, setD] = useState<any>(null), [P, setP] = useState<any>(null), [err, setErr] = useState("");
   const myStores = stores.filter((x: Row) => inSel(brand, x.brandId));
@@ -80,17 +79,16 @@ export default function Dashboard() {
     const top = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return top ? +top[0] : cutOf(co.dayEnd); })();
   // until the user picks a date, "today" is today's business day (before the day end it is still yesterday)
   const [picked, setPicked] = useState(false);
-  useEffect(() => { if (!picked) setAt(today(cut, tz)); }, [cut, tz, picked]);
+  useEffect(() => { if (!picked) { setAt(today(cut, tz)); setTo(today(cut, tz)); } }, [cut, tz, picked]);
   const L = useStoreLive(brIds, brand, tab === "brands" || tab === "stores" || tab === "callcenter");
   const whs = useCol("warehouses") || [];
   const locIds = store ? selList(store) : brand ? [...myStores.map((x: Row) => String(x.id)), ...whs.filter((w: Row) => !w.brandId || inSel(brand, w.brandId)).map((w: Row) => String(w.id))] : null;
-  const span = (k: string, d0: Date) => { const d = new Date(d0); d.setHours(12, 0, 0, 0);
-    if (k === "7") { d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return { start: d, n: 7 }; }
-    if (k === "30") { const a = new Date(d.getFullYear(), d.getMonth(), 1, 12); return { start: a, n: new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() }; }
-    return { start: d, n: 1 }; };
-  const per = span(kind, at);
-  // compared with: the period picked on the second calendar, or the one just before
-  const cmpPer = span(kind, cmpAt || new Date(+per.start - 86400000));
+  const noonOf = (d0: Date) => { const d = new Date(d0); d.setHours(12, 0, 0, 0); return d; };
+  const span = (a: Date, b: Date) => { const start = noonOf(+a <= +b ? a : b), end = noonOf(+a <= +b ? b : a); return { start, n: Math.round((+end - +start) / 86400000) + 1 }; };
+  const per = span(at, to);
+  // compared with: the dates picked on the second calendar, or the same number of days just before
+  const cmpPer = cmpAt ? span(cmpAt.from, cmpAt.to) : { start: new Date(+per.start - per.n * 86400000), n: per.n };
+  const toD = (v: string) => new Date(v + "T12:00:00"), endOf = (x: { start: Date; n: number }) => new Date(+x.start + (x.n - 1) * 86400000);
   const key = JSON.stringify([iso(per.start), per.n, brand, store, cmp, iso(cmpPer.start), cmpPer.n, cut, tz]);
   useEffect(() => { let off = false; setD(null); setP(null); setErr("");
     const br = brIds;
@@ -133,11 +131,9 @@ export default function Dashboard() {
       <div className="sticky top-16 z-20 -mx-4 flex flex-wrap items-center gap-2 border-b border-gray-200 bg-white px-4 pb-4 pt-2 sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-10 lg:px-10 lg:pt-4 dark:border-gray-800 dark:bg-gray-950">
         {<FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setStore(st => selList(st).filter(id => inSel(v, stores.find((x: Row) => x.id === id)?.brandId)).join(",")); }} all="All brands" options={brands.map(b => ({ value: String(b.id), label: String(b.name) }))} />}
         <FilterSelect multiple title="Store" value={store} onChange={v => setStore(v)} all="All stores" options={myStores.map(b => ({ value: String(b.id), label: String(b.name) }))} />
-        {tab !== "stores" && <><Tabs value={kind} onValueChange={v => { setKind(v as any); setCmpAt(null); }}>
-          <TabsList variant="solid">{([["1", "Day"], ["7", "Week"], ["30", "Month"]] as const).map(([v, l]) => <TabsTrigger key={v} value={v}>{l}</TabsTrigger>)}</TabsList></Tabs>
-        <PeriodPicker kind={kind} value={at} onChange={d => { setPicked(true); setAt(d); setCmpAt(null); }} max={today(cut, tz)} />
+        {tab !== "stores" && <><div className="w-full sm:w-60"><RangeInput clearable={false} from={iso(per.start)} to={iso(endOf(per))} onChange={(a, b) => { if (a) { setPicked(true); setAt(toD(a)); setTo(toD(b || a)); setCmpAt(null); } }} /></div>
         {tab === "general" && <div className="flex items-center gap-2"><Switch id="cmp" checked={cmp} onCheckedChange={setCmp} /><Label htmlFor="cmp">Compare</Label></div>}
-        {cmp && tab === "general" && <PeriodPicker kind={kind} value={cmpPer.start} onChange={d => setCmpAt(d)} max={today(cut, tz)} />}</>}
+        {cmp && tab === "general" && <div className="w-full sm:w-60"><RangeInput clearable={false} from={iso(cmpPer.start)} to={iso(endOf(cmpPer))} onChange={(a, b) => { if (a) setCmpAt({ from: toD(a), to: toD(b || a) }); }} /></div>}</>}
       </div>
       {tab === "stores" ? <div className="mt-8"><StoresTab L={L} stores={myStores.filter((x: Row) => !store || inSel(store, x.id))} /></div>
         : tab === "inventory" ? <div className="mt-8"><InventoryTab locIds={locIds} from={iso(per.start)} to={iso(new Date(+per.start + (per.n - 1) * 86400000))} /></div>
