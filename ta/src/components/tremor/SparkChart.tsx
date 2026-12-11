@@ -1,8 +1,9 @@
-// Tremor Spark Chart [v0.1.2]
+// Tremor Spark Chart [v1.0.0]
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+"use client"
 
-import React from 'react';
+import React from "react"
 import {
   Area,
   Bar,
@@ -13,31 +14,31 @@ import {
   ResponsiveContainer,
   XAxis,
   YAxis,
-} from 'recharts';
-import type { AxisDomain } from 'recharts/types/util/types';
+} from "recharts"
+import type { AxisDomain } from "recharts/types/util/types"
 
 import {
   AvailableChartColors,
   type AvailableChartColorsKeys,
   constructCategoryColors,
   getColorClassName,
-  getYAxisDomain,
-} from './lib/chartUtils';
-import { cx } from './utils';
+} from "./lib/chartUtils"
+import { cx } from "./utils"
+import { getYAxisDomain } from "./lib/chartUtils"
 
 //#region SparkAreaChart
 
 interface SparkAreaChartProps extends React.HTMLAttributes<HTMLDivElement> {
-  data: Record<string, any>[];
-  categories: string[];
-  index: string;
-  colors?: AvailableChartColorsKeys[];
-  autoMinValue?: boolean;
-  minValue?: number;
-  maxValue?: number;
-  connectNulls?: boolean;
-  type?: 'default' | 'stacked' | 'percent';
-  fill?: 'gradient' | 'solid' | 'none';
+  data: Record<string, any>[]
+  categories: string[]
+  index: string
+  colors?: AvailableChartColorsKeys[]
+  autoMinValue?: boolean
+  minValue?: number
+  maxValue?: number
+  connectNulls?: boolean
+  type?: "default" | "stacked" | "percent"
+  fill?: "gradient" | "solid" | "none"
 }
 
 const SparkAreaChart = React.forwardRef<HTMLDivElement, SparkAreaChartProps>(
@@ -51,39 +52,39 @@ const SparkAreaChart = React.forwardRef<HTMLDivElement, SparkAreaChartProps>(
       minValue,
       maxValue,
       connectNulls = false,
-      type = 'default',
+      type = "default",
       className,
-      fill = 'gradient',
+      fill = "gradient",
       ...other
-    } = props;
+    } = props
 
-    const categoryColors = constructCategoryColors(categories, colors);
-    const yAxisDomain = getYAxisDomain(autoMinValue, minValue, maxValue);
-    const stacked = type === 'stacked' || type === 'percent';
-    const areaId = React.useId();
+    const categoryColors = constructCategoryColors(categories, colors)
+    const yAxisDomain = getYAxisDomain(autoMinValue, minValue, maxValue)
+    const stacked = type === "stacked" || type === "percent"
+    const areaId = React.useId()
 
-    const getFillContent = (fillType: SparkAreaChartProps['fill']) => {
+    const getFillContent = (fillType: SparkAreaChartProps["fill"]) => {
       switch (fillType) {
-        case 'none':
-          return <stop stopColor="currentColor" stopOpacity={0} />;
-        case 'gradient':
+        case "none":
+          return <stop stopColor="currentColor" stopOpacity={0} />
+        case "gradient":
           return (
             <>
               <stop offset="5%" stopColor="currentColor" stopOpacity={0.4} />
               <stop offset="95%" stopColor="currentColor" stopOpacity={0} />
             </>
-          );
-        case 'solid':
-          return <stop stopColor="currentColor" stopOpacity={0.3} />;
+          )
+        case "solid":
+          return <stop stopColor="currentColor" stopOpacity={0.3} />
         default:
-          return <stop stopColor="currentColor" stopOpacity={0.3} />;
+          return <stop stopColor="currentColor" stopOpacity={0.3} />
       }
-    };
+    }
 
     return (
       <div
         ref={forwardedRef}
-        className={cx('h-12 w-28', className)}
+        className={cx("h-12 w-28", className)}
         tremor-id="tremor-raw"
         {...other}
       >
@@ -96,13 +97,13 @@ const SparkAreaChart = React.forwardRef<HTMLDivElement, SparkAreaChartProps>(
               right: 1,
               top: 1,
             }}
-            stackOffset={type === 'percent' ? 'expand' : undefined}
+            stackOffset={type === "percent" ? "expand" : undefined}
           >
             <XAxis hide dataKey={index} />
             <YAxis hide={true} domain={yAxisDomain as AxisDomain} />
 
             {categories.map((category) => {
-              const categoryId = `${areaId}-${category.replace(/[^a-zA-Z0-9]/g, '')}`;
+              const categoryId = `${areaId}-${category.replace(/[^a-zA-Z0-9]/g, "")}`
               return (
                 <React.Fragment key={category}>
                   <defs>
@@ -113,7 +114,7 @@ const SparkAreaChart = React.forwardRef<HTMLDivElement, SparkAreaChartProps>(
                           categoryColors.get(
                             category,
                           ) as AvailableChartColorsKeys,
-                          'text',
+                          "text",
                         ),
                       )}
                       id={categoryId}
@@ -131,7 +132,7 @@ const SparkAreaChart = React.forwardRef<HTMLDivElement, SparkAreaChartProps>(
                         categoryColors.get(
                           category,
                         ) as AvailableChartColorsKeys,
-                        'stroke',
+                        "stroke",
                       ),
                     )}
                     dot={false}
@@ -145,32 +146,32 @@ const SparkAreaChart = React.forwardRef<HTMLDivElement, SparkAreaChartProps>(
                     strokeLinecap="round"
                     isAnimationActive={false}
                     connectNulls={connectNulls}
-                    stackId={stacked ? 'stack' : undefined}
+                    stackId={stacked ? "stack" : undefined}
                     fill={`url(#${categoryId})`}
                   />
                 </React.Fragment>
-              );
+              )
             })}
           </RechartsAreaChart>
         </ResponsiveContainer>
       </div>
-    );
+    )
   },
-);
+)
 
-SparkAreaChart.displayName = 'SparkAreaChart';
+SparkAreaChart.displayName = "SparkAreaChart"
 
 //#region SparkLineChart
 
 interface SparkLineChartProps extends React.HTMLAttributes<HTMLDivElement> {
-  data: Record<string, any>[];
-  categories: string[];
-  index: string;
-  colors?: AvailableChartColorsKeys[];
-  autoMinValue?: boolean;
-  minValue?: number;
-  maxValue?: number;
-  connectNulls?: boolean;
+  data: Record<string, any>[]
+  categories: string[]
+  index: string
+  colors?: AvailableChartColorsKeys[]
+  autoMinValue?: boolean
+  minValue?: number
+  maxValue?: number
+  connectNulls?: boolean
 }
 
 const SparkLineChart = React.forwardRef<HTMLDivElement, SparkLineChartProps>(
@@ -186,15 +187,15 @@ const SparkLineChart = React.forwardRef<HTMLDivElement, SparkLineChartProps>(
       connectNulls = false,
       className,
       ...other
-    } = props;
+    } = props
 
-    const categoryColors = constructCategoryColors(categories, colors);
-    const yAxisDomain = getYAxisDomain(autoMinValue, minValue, maxValue);
+    const categoryColors = constructCategoryColors(categories, colors)
+    const yAxisDomain = getYAxisDomain(autoMinValue, minValue, maxValue)
 
     return (
       <div
         ref={forwardedRef}
-        className={cx('h-12 w-28', className)}
+        className={cx("h-12 w-28", className)}
         tremor-id="tremor-raw"
         {...other}
       >
@@ -215,7 +216,7 @@ const SparkLineChart = React.forwardRef<HTMLDivElement, SparkLineChartProps>(
                 className={cx(
                   getColorClassName(
                     categoryColors.get(category) as AvailableChartColorsKeys,
-                    'stroke',
+                    "stroke",
                   ),
                 )}
                 dot={false}
@@ -235,24 +236,24 @@ const SparkLineChart = React.forwardRef<HTMLDivElement, SparkLineChartProps>(
           </RechartsLineChart>
         </ResponsiveContainer>
       </div>
-    );
+    )
   },
-);
+)
 
-SparkLineChart.displayName = 'SparkLineChart';
+SparkLineChart.displayName = "SparkLineChart"
 
 //#region SparkBarChart
 
 interface BarChartProps extends React.HTMLAttributes<HTMLDivElement> {
-  data: Record<string, any>[];
-  index: string;
-  categories: string[];
-  colors?: AvailableChartColorsKeys[];
-  autoMinValue?: boolean;
-  minValue?: number;
-  maxValue?: number;
-  barCategoryGap?: string | number;
-  type?: 'default' | 'stacked' | 'percent';
+  data: Record<string, any>[]
+  index: string
+  categories: string[]
+  colors?: AvailableChartColorsKeys[]
+  autoMinValue?: boolean
+  minValue?: number
+  maxValue?: number
+  barCategoryGap?: string | number
+  type?: "default" | "stacked" | "percent"
 }
 
 const SparkBarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
@@ -266,20 +267,20 @@ const SparkBarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
       minValue,
       maxValue,
       barCategoryGap,
-      type = 'default',
+      type = "default",
       className,
       ...other
-    } = props;
+    } = props
 
-    const categoryColors = constructCategoryColors(categories, colors);
+    const categoryColors = constructCategoryColors(categories, colors)
 
-    const yAxisDomain = getYAxisDomain(autoMinValue, minValue, maxValue);
-    const stacked = type === 'stacked' || type === 'percent';
+    const yAxisDomain = getYAxisDomain(autoMinValue, minValue, maxValue)
+    const stacked = type === "stacked" || type === "percent"
 
     return (
       <div
         ref={forwardedRef}
-        className={cx('h-12 w-28', className)}
+        className={cx("h-12 w-28", className)}
         tremor-id="tremor-raw"
         {...other}
       >
@@ -292,7 +293,7 @@ const SparkBarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
               right: 1,
               top: 1,
             }}
-            stackOffset={type === 'percent' ? 'expand' : undefined}
+            stackOffset={type === "percent" ? "expand" : undefined}
             barCategoryGap={barCategoryGap}
           >
             <XAxis hide dataKey={index} />
@@ -303,14 +304,14 @@ const SparkBarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
                 className={cx(
                   getColorClassName(
                     categoryColors.get(category) as AvailableChartColorsKeys,
-                    'fill',
+                    "fill",
                   ),
                 )}
                 key={category}
                 name={category}
                 type="linear"
                 dataKey={category}
-                stackId={stacked ? 'stack' : undefined}
+                stackId={stacked ? "stack" : undefined}
                 isAnimationActive={false}
                 fill=""
               />
@@ -318,10 +319,10 @@ const SparkBarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
           </RechartsBarChart>
         </ResponsiveContainer>
       </div>
-    );
+    )
   },
-);
+)
 
-SparkBarChart.displayName = 'SparkBarChart';
+SparkBarChart.displayName = "SparkBarChart"
 
-export { SparkAreaChart, SparkBarChart, SparkLineChart };
+export { SparkAreaChart, SparkLineChart, SparkBarChart }

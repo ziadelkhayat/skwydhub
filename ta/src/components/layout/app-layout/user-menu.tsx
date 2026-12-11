@@ -26,9 +26,9 @@ export function UserMenu({ compact, top }: { compact?: boolean; top?: boolean })
             <DropdownMenuSubTrigger>Theme</DropdownMenuSubTrigger>
             <DropdownMenuSubContent>
               <DropdownMenuRadioGroup value={themeMode} onValueChange={v => setThemeMode(v as any)}>
-                <DropdownMenuRadioItem aria-label="Light" value="light" iconType="check"><RiSunLine className="size-4 shrink-0" aria-hidden="true" />Light</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem aria-label="Dark" value="dark" iconType="check"><RiMoonLine className="size-4 shrink-0" aria-hidden="true" />Dark</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem aria-label="System" value="auto" iconType="check"><RiComputerLine className="size-4 shrink-0" aria-hidden="true" />System</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem aria-label="Light" value="light"><RiSunLine className="size-4 shrink-0" aria-hidden="true" />Light</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem aria-label="Dark" value="dark"><RiMoonLine className="size-4 shrink-0" aria-hidden="true" />Dark</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem aria-label="System" value="auto"><RiComputerLine className="size-4 shrink-0" aria-hidden="true" />System</DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
             </DropdownMenuSubContent>
           </DropdownMenuSub>

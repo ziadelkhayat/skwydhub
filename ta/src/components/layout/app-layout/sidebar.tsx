@@ -1,8 +1,8 @@
-import { SkwydLogo, SkwydMark } from "@/components/shared/skwyd-logo";
+import { SkwydLogo } from "@/components/shared/skwyd-logo";
 // Tremor dashboard template navigation: fixed sidebar on large screens, a top bar with a drawer on phones and tablets.
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useLocation } from "react-router";
-import { RiArrowLeftDoubleLine, RiArrowRightDoubleLine, RiCloseLine, RiMenuLine } from "@remixicon/react";
+import { RiCloseLine, RiMenuLine } from "@remixicon/react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { cx, focusRing } from "@/components/tremor/utils";
 import { useAccess } from "@/lib/access";
@@ -20,30 +20,12 @@ function useSections() {
   })).filter(sec => sec.items.length > 0);
 }
 
-// Edge to edge: a faded blue menu down the left edge; the open page is a deeper faded blue block
+// as in Tremor's dashboard template: the open page in indigo, the others grey with a light hover
 export const itemCls = (on: boolean, small?: boolean) => cx(
-  on ? "font-medium text-blue-600 dark:text-blue-500" : "font-medium text-gray-700 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 hover:dark:bg-gray-900 hover:dark:text-gray-50",
-  "flex w-full items-center gap-x-2.5 rounded-md py-1.5 text-sm transition", small ? "justify-center px-0" : "px-2.5",
+  on ? "text-indigo-600 dark:text-indigo-400" : "text-gray-700 hover:text-gray-900 dark:text-gray-400 hover:dark:text-gray-50",
+  "flex items-center gap-x-2.5 rounded-md px-2 py-1.5 text-sm font-medium transition hover:bg-gray-100 hover:dark:bg-gray-900", small ? "justify-center" : "",
   focusRing,
 );
-/** the menu folded to icons (remembered on this device); the page beside it reads --sb-w */
-export function useSideSmall() {
-  const [small, setSmall] = useState(() => { try { return localStorage.getItem("skwydSideSmall") === "1"; } catch { return false; } });
-  useEffect(() => {
-    document.documentElement.style.setProperty("--sb-w", small ? "4.5rem" : "15rem");
-    try { localStorage.setItem("skwydSideSmall", small ? "1" : "0"); } catch { /* private mode */ }
-  }, [small]);
-  return [small, setSmall] as const;
-}
-/** the edge menu's frame: full height on the left, faded blue, a line on its right; the fold button at the bottom */
-export const EDGE = "flex grow flex-col gap-y-5 overflow-y-auto overflow-x-hidden border-r border-gray-200 bg-white px-3 py-4 dark:border-gray-800 dark:bg-gray-950";
-export function FoldButton({ small, onClick }: { small: boolean; onClick: () => void }) {
-  const I = small ? RiArrowRightDoubleLine : RiArrowLeftDoubleLine;
-  return <div className={cx("mt-auto flex pt-2", small ? "justify-center" : "justify-end")}>
-    <button type="button" onClick={onClick} aria-label={small ? "Open the menu" : "Fold the menu"} title={small ? "Open the menu" : "Fold the menu"}
-      className={cx("flex size-8 items-center justify-center rounded-md border border-gray-200 text-gray-500 hover:bg-gray-100 dark:border-gray-800 dark:text-gray-400 hover:dark:bg-gray-900", focusRing)}><I className="size-5" aria-hidden="true" /></button></div>;
-}
-
 function NavList({ onGo, small }: { onGo?: () => void; small?: boolean }) {
   const { pathname } = useLocation();
   const sections = useSections();
@@ -51,7 +33,7 @@ function NavList({ onGo, small }: { onGo?: () => void; small?: boolean }) {
     <nav aria-label="Main" className="flex flex-1 flex-col">
       {sections.map(sec => (
         <div key={sec.label} className="mt-3 first:mt-0">
-          {small ? <div className="mx-auto mb-2 h-px w-6 bg-gray-200 dark:bg-gray-800" aria-hidden="true" /> : <div className="px-2.5 pb-1 text-xs font-medium text-gray-500 dark:text-gray-500">{sec.label}</div>}
+          {small ? <div className="mx-auto mb-2 h-px w-6 bg-gray-200 dark:bg-gray-800" aria-hidden="true" /> : <div className="px-2 text-xs leading-6 font-medium text-gray-500">{sec.label}</div>}
           <ul role="list" className="space-y-0.5">
             {sec.items.map(it => {
               const Icon = it.icon;
@@ -67,17 +49,17 @@ function NavList({ onGo, small }: { onGo?: () => void; small?: boolean }) {
 }
 
 export function AppSidebar() {
-  const [mobile, setMobile] = useState(false), [small, setSmall] = useSideSmall();
+  const [mobile, setMobile] = useState(false);
   return (
     <>
-      {/* sidebar (lg+): edge to edge, folds to icons with the button at the bottom */}
-      <div className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-50 lg:flex lg:flex-col lg:transition-[width] lg:duration-200" style={{ width: "var(--sb-w, 15rem)" }}>
-        <aside className={EDGE}>
-          <Link to="/" aria-label="Skwyd Hub" className={cx("flex items-center justify-center pt-1", focusRing)}>{small ? <SkwydMark markClass="h-11 w-9" /> : <SkwydLogo stacked markClass="h-12 w-10" wordClass="h-9 w-auto" />}</Link>
-          <NavList small={small} />
-          <FoldButton small={small} onClick={() => setSmall(!small)} />
+      {/* sidebar (lg+), as in Tremor's dashboard template: a white menu with a line on its right, the user at the bottom */}
+      <nav className="hidden lg:fixed lg:inset-y-0 lg:z-50 lg:flex lg:w-72 lg:flex-col">
+        <aside className="flex grow flex-col gap-y-6 overflow-y-auto border-r border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-950">
+          <Link to="/" aria-label="Skwyd Hub" className={cx("flex items-center justify-center pt-1", focusRing)}><SkwydLogo stacked markClass="h-12 w-10" wordClass="h-9 w-auto" /></Link>
+          <NavList />
+          <div className="mt-auto"><UserMenu /></div>
         </aside>
-      </div>
+      </nav>
       {/* top bar (below lg): the menu button and logo on the left, the account on the right; the menu opens from the left */}
       <div className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between gap-x-2 border-b border-gray-200 bg-white px-2 sm:px-4 lg:hidden dark:border-gray-800 dark:bg-gray-950">
         <div className="flex items-center gap-1">

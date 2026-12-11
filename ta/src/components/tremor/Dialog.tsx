@@ -58,7 +58,7 @@ const DialogContent = React.forwardRef<
           ref={forwardedRef}
           className={cx(
             // base
-            "fixed left-1/2 top-1/2 z-50 w-[95vw] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-md border p-6 shadow-lg portal:rounded-[18px] portal:border-transparent dark:portal:border-gray-800",
+            "fixed left-1/2 top-1/2 z-50 w-[95vw] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-md border p-6 shadow-lg",
             // the POS: every window takes the whole screen, its content in a centred column
             "pos:!inset-0 pos:!h-full pos:!max-h-none pos:!w-full pos:!max-w-none pos:!translate-x-0 pos:!translate-y-0 pos:!rounded-none pos:!border-0 pos:!p-0 pos:!shadow-none pos:flex pos:flex-col",
             // border color

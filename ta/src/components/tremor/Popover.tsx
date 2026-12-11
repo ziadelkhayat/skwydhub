@@ -1,7 +1,7 @@
-// Tremor Raw Popover [v0.0.0]
+// Tremor Popover [v0.0.3]
 
+import React from "react"
 import * as PopoverPrimitives from "@radix-ui/react-popover"
-import * as React from "react"
 
 import { cx } from "./utils"
 
@@ -40,8 +40,9 @@ const PopoverClose = React.forwardRef<
 
 PopoverClose.displayName = "PopoverClose"
 
-interface ContentProps
-  extends React.ComponentPropsWithoutRef<typeof PopoverPrimitives.Content> {}
+type ContentProps = React.ComponentPropsWithoutRef<
+  typeof PopoverPrimitives.Content
+>
 
 const PopoverContent = React.forwardRef<
   React.ElementRef<typeof PopoverPrimitives.Content>,
@@ -54,7 +55,7 @@ const PopoverContent = React.forwardRef<
       side = "bottom",
       align = "center",
       collisionPadding,
-      avoidCollisions,
+      avoidCollisions = true,
       ...props
     }: ContentProps,
     forwardedRef,
@@ -67,7 +68,7 @@ const PopoverContent = React.forwardRef<
           side={side}
           align={align}
           collisionPadding={collisionPadding}
-          avoidCollisions
+          avoidCollisions={avoidCollisions}
           className={cx(
             // base
             "max-h-[var(--radix-popper-available-height)] min-w-60 overflow-hidden rounded-md border p-2.5 text-sm shadow-md",
@@ -80,10 +81,11 @@ const PopoverContent = React.forwardRef<
             // transition
             "will-change-[transform,opacity]",
             "data-[state=closed]:animate-hide",
-            "data-[state=open]:data-[side=bottom]:animate-slideDownAndFade data-[state=open]:data-[side=left]:animate-slideLeftAndFade data-[state=open]:data-[side=right]:animate-slideRightAndFade data-[state=open]:data-[side=top]:animate-slideUpAndFade",
+            "data-[state=open]:data-[side=bottom]:animate-slide-down-and-fade data-[state=open]:data-[side=left]:animate-slide-left-and-fade data-[state=open]:data-[side=right]:animate-slide-right-and-fade data-[state=open]:data-[side=top]:animate-slide-up-and-fade",
 
             className,
           )}
+          tremor-id="tremor-raw"
           // https://github.com/radix-ui/primitives/issues/1159
           onWheel={(event) => {
             event.stopPropagation()

@@ -1,9 +1,10 @@
-// Tremor ComboChart [v0.0.0]
+// Tremor ComboChart [v1.0.0]
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+"use client"
 
-import React from 'react';
-import { RiArrowLeftSLine, RiArrowRightSLine } from '@remixicon/react';
+import React from "react"
+import { RiArrowLeftSLine, RiArrowRightSLine } from "@remixicon/react"
 import {
   Bar,
   CartesianGrid,
@@ -16,43 +17,43 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-} from 'recharts';
-import type { AxisDomain } from 'recharts/types/util/types';
+} from "recharts"
+import type { AxisDomain } from "recharts/types/util/types"
 
+import { useOnWindowResize } from "./lib/useOnWindowResize"
 import {
   AvailableChartColors,
   type AvailableChartColorsKeys,
   constructCategoryColors,
   getColorClassName,
-  getYAxisDomain,
-  hasOnlyOneValueForKey,
-} from './lib/chartUtils';
-import { useOnWindowResize } from './lib/useOnWindowResize';
-import { cx } from './utils';
+} from "./lib/chartUtils"
+import { cx } from "./utils"
+import { getYAxisDomain } from "./lib/chartUtils"
+import { hasOnlyOneValueForKey } from "./lib/chartUtils"
 
 //#region Shape
 function deepEqual<T>(obj1: T, obj2: T): boolean {
-  if (obj1 === obj2) return true;
+  if (obj1 === obj2) return true
 
   if (
-    typeof obj1 !== 'object' ||
-    typeof obj2 !== 'object' ||
+    typeof obj1 !== "object" ||
+    typeof obj2 !== "object" ||
     obj1 === null ||
     obj2 === null
   ) {
-    return false;
+    return false
   }
 
-  const keys1 = Object.keys(obj1) as Array<keyof T>;
-  const keys2 = Object.keys(obj2) as Array<keyof T>;
+  const keys1 = Object.keys(obj1) as Array<keyof T>
+  const keys2 = Object.keys(obj2) as Array<keyof T>
 
-  if (keys1.length !== keys2.length) return false;
+  if (keys1.length !== keys2.length) return false
 
   for (const key of keys1) {
-    if (!keys2.includes(key) || !deepEqual(obj1[key], obj2[key])) return false;
+    if (!keys2.includes(key) || !deepEqual(obj1[key], obj2[key])) return false
   }
 
-  return true;
+  return true
 }
 
 const renderShape = (
@@ -60,12 +61,12 @@ const renderShape = (
   activeBar: any | undefined,
   activeLegend: string | undefined,
 ) => {
-  const { fillOpacity, name, payload, value, width, x } = props;
-  let { y, height } = props;
+  const { fillOpacity, name, payload, value, width, x } = props
+  let { y, height } = props
 
   if (height < 0) {
-    y += height;
-    height = Math.abs(height); // height must be a positive number
+    y += height
+    height = Math.abs(height) // height must be a positive number
   }
 
   return (
@@ -82,17 +83,17 @@ const renderShape = (
           : fillOpacity
       }
     />
-  );
-};
+  )
+}
 
 //#region Legend
 
 interface LegendItemProps {
-  name: string;
-  color: AvailableChartColorsKeys;
-  onClick?: (name: string, color: AvailableChartColorsKeys) => void;
-  activeLegend?: string;
-  chartType: 'bar' | 'line';
+  name: string
+  color: AvailableChartColorsKeys
+  onClick?: (name: string, color: AvailableChartColorsKeys) => void
+  activeLegend?: string
+  chartType: "bar" | "line"
 }
 
 const LegendItem = ({
@@ -102,126 +103,126 @@ const LegendItem = ({
   activeLegend,
   chartType,
 }: LegendItemProps) => {
-  const hasOnValueChange = !!onClick;
-  const colorClass = getColorClassName(color, 'bg');
+  const hasOnValueChange = !!onClick
+  const colorClass = getColorClassName(color, "bg")
 
   return (
     <li
       className={cx(
         // base
-        'group inline-flex flex-nowrap items-center gap-1.5 whitespace-nowrap rounded px-2 py-1 transition',
+        "group inline-flex flex-nowrap items-center gap-1.5 whitespace-nowrap rounded-sm px-2 py-1 transition",
         hasOnValueChange
-          ? 'cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800'
-          : 'cursor-default',
+          ? "cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800"
+          : "cursor-default",
       )}
       onClick={(e) => {
-        e.stopPropagation();
-        onClick?.(name, color);
+        e.stopPropagation()
+        onClick?.(name, color)
       }}
     >
       <span
         className={cx(
-          { 'size-2 rounded-sm': chartType === 'bar' },
+          { "size-2 rounded-xs": chartType === "bar" },
           {
-            'h-[3px] w-3.5 shrink-0 rounded-full': chartType === 'line',
+            "h-[3px] w-3.5 shrink-0 rounded-full": chartType === "line",
           },
-          'shrink-0',
+          "shrink-0",
           colorClass,
-          activeLegend && activeLegend !== name ? 'opacity-40' : 'opacity-100',
+          activeLegend && activeLegend !== name ? "opacity-40" : "opacity-100",
         )}
         aria-hidden={true}
       />
       <p
         className={cx(
           // base
-          'truncate whitespace-nowrap text-xs',
+          "truncate whitespace-nowrap text-xs",
           // text color
-          'text-gray-700 dark:text-gray-300',
+          "text-gray-700 dark:text-gray-300",
           hasOnValueChange &&
-            'group-hover:text-gray-900 dark:group-hover:text-gray-50',
-          activeLegend && activeLegend !== name ? 'opacity-40' : 'opacity-100',
+            "group-hover:text-gray-900 dark:group-hover:text-gray-50",
+          activeLegend && activeLegend !== name ? "opacity-40" : "opacity-100",
         )}
       >
         {name}
       </p>
     </li>
-  );
-};
+  )
+}
 
 interface ScrollButtonProps {
-  icon: React.ElementType;
-  onClick?: () => void;
-  disabled?: boolean;
+  icon: React.ElementType
+  onClick?: () => void
+  disabled?: boolean
 }
 
 const ScrollButton = ({ icon, onClick, disabled }: ScrollButtonProps) => {
-  const Icon = icon;
-  const [isPressed, setIsPressed] = React.useState(false);
-  const intervalRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const Icon = icon
+  const [isPressed, setIsPressed] = React.useState(false)
+  const intervalRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
 
   React.useEffect(() => {
     if (isPressed) {
       intervalRef.current = setInterval(() => {
-        onClick?.();
-      }, 300);
+        onClick?.()
+      }, 300)
     } else {
-      clearInterval(intervalRef.current as ReturnType<typeof setTimeout>);
+      clearInterval(intervalRef.current as ReturnType<typeof setTimeout>)
     }
-    return () => clearInterval(intervalRef.current as ReturnType<typeof setTimeout>);
-  }, [isPressed, onClick]);
+    return () => clearInterval(intervalRef.current as ReturnType<typeof setTimeout>)
+  }, [isPressed, onClick])
 
   React.useEffect(() => {
     if (disabled) {
-      clearInterval(intervalRef.current as ReturnType<typeof setTimeout>);
-      setIsPressed(false);
+      clearInterval(intervalRef.current as ReturnType<typeof setTimeout>)
+      setIsPressed(false)
     }
-  }, [disabled]);
+  }, [disabled])
 
   return (
     <button
       type="button"
       className={cx(
         // base
-        'group inline-flex size-5 items-center truncate rounded transition',
+        "group inline-flex size-5 items-center truncate rounded-sm transition",
         disabled
-          ? 'cursor-not-allowed text-gray-400 dark:text-gray-600'
-          : 'cursor-pointer text-gray-700 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-gray-50',
+          ? "cursor-not-allowed text-gray-400 dark:text-gray-600"
+          : "cursor-pointer text-gray-700 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-gray-50",
       )}
       disabled={disabled}
       onClick={(e) => {
-        e.stopPropagation();
-        onClick?.();
+        e.stopPropagation()
+        onClick?.()
       }}
       onMouseDown={(e) => {
-        e.stopPropagation();
-        setIsPressed(true);
+        e.stopPropagation()
+        setIsPressed(true)
       }}
       onMouseUp={(e) => {
-        e.stopPropagation();
-        setIsPressed(false);
+        e.stopPropagation()
+        setIsPressed(false)
       }}
     >
       <Icon className="size-full" aria-hidden="true" />
     </button>
-  );
-};
+  )
+}
 
 interface LegendProps extends React.OlHTMLAttributes<HTMLOListElement> {
-  categories: { name: string; chartType: 'bar' | 'line' }[];
-  barCategoryColors: Map<string, AvailableChartColorsKeys>;
-  lineCategoryColors: Map<string, AvailableChartColorsKeys>;
+  categories: { name: string; chartType: "bar" | "line" }[]
+  barCategoryColors: Map<string, AvailableChartColorsKeys>
+  lineCategoryColors: Map<string, AvailableChartColorsKeys>
   onClickLegendItem?: (
     category: string,
     color: AvailableChartColorsKeys,
-  ) => void;
-  activeLegend?: string;
-  enableLegendSlider?: boolean;
+  ) => void
+  activeLegend?: string
+  enableLegendSlider?: boolean
 }
 
 type HasScrollProps = {
-  left: boolean;
-  right: boolean;
-};
+  left: boolean
+  right: boolean
+}
 
 const Legend = React.forwardRef<HTMLOListElement, LegendProps>((props, ref) => {
   const {
@@ -233,109 +234,109 @@ const Legend = React.forwardRef<HTMLOListElement, LegendProps>((props, ref) => {
     enableLegendSlider = false,
     className,
     ...other
-  } = props;
-  const scrollableRef = React.useRef<HTMLInputElement>(null);
-  const [hasScroll, setHasScroll] = React.useState<HasScrollProps | null>(null);
-  const [isKeyDowned, setIsKeyDowned] = React.useState<string | null>(null);
-  const intervalRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  } = props
+  const scrollableRef = React.useRef<HTMLInputElement>(null)
+  const [hasScroll, setHasScroll] = React.useState<HasScrollProps | null>(null)
+  const [isKeyDowned, setIsKeyDowned] = React.useState<string | null>(null)
+  const intervalRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const checkScroll = React.useCallback(() => {
-    const scrollable = scrollableRef?.current;
-    if (!scrollable) return;
+    const scrollable = scrollableRef?.current
+    if (!scrollable) return
 
-    const hasLeftScroll = scrollable.scrollLeft > 0;
+    const hasLeftScroll = scrollable.scrollLeft > 0
     const hasRightScroll =
-      scrollable.scrollWidth - scrollable.clientWidth > scrollable.scrollLeft;
+      scrollable.scrollWidth - scrollable.clientWidth > scrollable.scrollLeft
 
-    setHasScroll({ left: hasLeftScroll, right: hasRightScroll });
-  }, [setHasScroll]);
+    setHasScroll({ left: hasLeftScroll, right: hasRightScroll })
+  }, [setHasScroll])
 
   const scrollToTest = React.useCallback(
-    (direction: 'left' | 'right') => {
-      const element = scrollableRef?.current;
-      const width = element?.clientWidth ?? 0;
+    (direction: "left" | "right") => {
+      const element = scrollableRef?.current
+      const width = element?.clientWidth ?? 0
 
       if (element && enableLegendSlider) {
         element.scrollTo({
           left:
-            direction === 'left'
+            direction === "left"
               ? element.scrollLeft - width
               : element.scrollLeft + width,
-          behavior: 'smooth',
-        });
+          behavior: "smooth",
+        })
         setTimeout(() => {
-          checkScroll();
-        }, 400);
+          checkScroll()
+        }, 400)
       }
     },
     [enableLegendSlider, checkScroll],
-  );
+  )
 
   React.useEffect(() => {
     const keyDownHandler = (key: string) => {
-      if (key === 'ArrowLeft') {
-        scrollToTest('left');
-      } else if (key === 'ArrowRight') {
-        scrollToTest('right');
+      if (key === "ArrowLeft") {
+        scrollToTest("left")
+      } else if (key === "ArrowRight") {
+        scrollToTest("right")
       }
-    };
-    if (isKeyDowned) {
-      keyDownHandler(isKeyDowned);
-      intervalRef.current = setInterval(() => {
-        keyDownHandler(isKeyDowned);
-      }, 300);
-    } else {
-      clearInterval(intervalRef.current as ReturnType<typeof setTimeout>);
     }
-    return () => clearInterval(intervalRef.current as ReturnType<typeof setTimeout>);
-  }, [isKeyDowned, scrollToTest]);
+    if (isKeyDowned) {
+      keyDownHandler(isKeyDowned)
+      intervalRef.current = setInterval(() => {
+        keyDownHandler(isKeyDowned)
+      }, 300)
+    } else {
+      clearInterval(intervalRef.current as ReturnType<typeof setTimeout>)
+    }
+    return () => clearInterval(intervalRef.current as ReturnType<typeof setTimeout>)
+  }, [isKeyDowned, scrollToTest])
 
   const keyDown = (e: KeyboardEvent) => {
-    e.stopPropagation();
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-      e.preventDefault();
-      setIsKeyDowned(e.key);
+    e.stopPropagation()
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault()
+      setIsKeyDowned(e.key)
     }
-  };
+  }
   const keyUp = (e: KeyboardEvent) => {
-    e.stopPropagation();
-    setIsKeyDowned(null);
-  };
+    e.stopPropagation()
+    setIsKeyDowned(null)
+  }
 
   React.useEffect(() => {
-    const scrollable = scrollableRef?.current;
+    const scrollable = scrollableRef?.current
     if (enableLegendSlider) {
-      checkScroll();
-      scrollable?.addEventListener('keydown', keyDown);
-      scrollable?.addEventListener('keyup', keyUp);
+      checkScroll()
+      scrollable?.addEventListener("keydown", keyDown)
+      scrollable?.addEventListener("keyup", keyUp)
     }
 
     return () => {
-      scrollable?.removeEventListener('keydown', keyDown);
-      scrollable?.removeEventListener('keyup', keyUp);
-    };
-  }, [checkScroll, enableLegendSlider]);
+      scrollable?.removeEventListener("keydown", keyDown)
+      scrollable?.removeEventListener("keyup", keyUp)
+    }
+  }, [checkScroll, enableLegendSlider])
 
   return (
     <ol
       ref={ref}
-      className={cx('relative overflow-hidden', className)}
+      className={cx("relative overflow-hidden", className)}
       {...other}
     >
       <div
         ref={scrollableRef}
         className={cx(
-          'flex h-full',
+          "flex h-full",
           enableLegendSlider
             ? hasScroll?.right || hasScroll?.left
-              ? 'snap-mandatory items-center overflow-auto pl-4 pr-12 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
-              : ''
-            : 'flex-wrap',
+              ? "snap-mandatory items-center overflow-auto pl-4 pr-12 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              : ""
+            : "flex-wrap",
         )}
       >
         {categories.map((category, index) => {
-          const barColor = barCategoryColors.get(category.name);
-          const lineColor = lineCategoryColors.get(category.name);
+          const barColor = barCategoryColors.get(category.name)
+          const lineColor = lineCategoryColors.get(category.name)
           return (
             <LegendItem
               key={`item-${index}`}
@@ -343,9 +344,9 @@ const Legend = React.forwardRef<HTMLOListElement, LegendProps>((props, ref) => {
               chartType={category.chartType}
               onClick={onClickLegendItem}
               activeLegend={activeLegend}
-              color={category.chartType === 'bar' ? barColor! : lineColor!}
+              color={category.chartType === "bar" ? barColor! : lineColor!}
             />
-          );
+          )
         })}
       </div>
       {enableLegendSlider && (hasScroll?.right || hasScroll?.left) ? (
@@ -353,24 +354,24 @@ const Legend = React.forwardRef<HTMLOListElement, LegendProps>((props, ref) => {
           <div
             className={cx(
               // base
-              'absolute bottom-0 right-0 top-0 flex h-full items-center justify-center pr-1',
+              "absolute bottom-0 right-0 top-0 flex h-full items-center justify-center pr-1",
               // background color
-              'bg-white dark:bg-gray-950',
+              "bg-white dark:bg-gray-950",
             )}
           >
             <ScrollButton
               icon={RiArrowLeftSLine}
               onClick={() => {
-                setIsKeyDowned(null);
-                scrollToTest('left');
+                setIsKeyDowned(null)
+                scrollToTest("left")
               }}
               disabled={!hasScroll?.left}
             />
             <ScrollButton
               icon={RiArrowRightSLine}
               onClick={() => {
-                setIsKeyDowned(null);
-                scrollToTest('right');
+                setIsKeyDowned(null)
+                scrollToTest("right")
               }}
               disabled={!hasScroll?.right}
             />
@@ -378,10 +379,10 @@ const Legend = React.forwardRef<HTMLOListElement, LegendProps>((props, ref) => {
         </>
       ) : null}
     </ol>
-  );
-});
+  )
+})
 
-Legend.displayName = 'Legend';
+Legend.displayName = "Legend"
 
 const ChartLegend = (
   { payload }: any,
@@ -391,45 +392,45 @@ const ChartLegend = (
   activeLegend: string | undefined,
   onClick?: (category: string, color: AvailableChartColorsKeys) => void,
   enableLegendSlider?: boolean,
-  legendPosition?: 'left' | 'center' | 'right',
+  legendPosition?: "left" | "center" | "right",
   barYAxisWidth?: number,
   lineYAxisWidth?: number,
 ) => {
-  const legendRef = React.useRef<HTMLDivElement>(null);
+  const legendRef = React.useRef<HTMLDivElement>(null)
 
   useOnWindowResize(() => {
     const calculateHeight = (height: number | undefined) =>
-      height ? Number(height) + 15 : 60;
-    setLegendHeight(calculateHeight(legendRef.current?.clientHeight));
-  });
+      height ? Number(height) + 15 : 60
+    setLegendHeight(calculateHeight(legendRef.current?.clientHeight))
+  })
 
-  const filteredPayload = payload.filter((item: any) => item.type !== 'none');
+  const filteredPayload = payload.filter((item: any) => item.type !== "none")
 
   const paddingLeft =
-    legendPosition === 'left' && barYAxisWidth ? barYAxisWidth - 8 : 0;
+    legendPosition === "left" && barYAxisWidth ? barYAxisWidth - 8 : 0
   const paddingRight =
-    (legendPosition === 'right' || legendPosition === undefined) &&
+    (legendPosition === "right" || legendPosition === undefined) &&
     lineYAxisWidth
       ? lineYAxisWidth - 8
-      : 52;
+      : 52
 
   return (
     <div
       style={{ paddingLeft: paddingLeft, paddingRight: paddingRight }}
       ref={legendRef}
       className={cx(
-        'flex items-center',
-        { 'justify-center': legendPosition === 'center' },
+        "flex items-center",
+        { "justify-center": legendPosition === "center" },
         {
-          'justify-start': legendPosition === 'left',
+          "justify-start": legendPosition === "left",
         },
-        { 'justify-end': legendPosition === 'right' },
+        { "justify-end": legendPosition === "right" },
       )}
     >
       <Legend
         categories={filteredPayload.map((entry: any) => ({
           name: entry.value,
-          chartType: entry.type === 'rect' ? 'bar' : entry.type,
+          chartType: entry.type === "rect" ? "bar" : entry.type,
         }))}
         barCategoryColors={barCategoryColors}
         lineCategoryColors={lineCategoryColors}
@@ -438,30 +439,30 @@ const ChartLegend = (
         enableLegendSlider={enableLegendSlider}
       />
     </div>
-  );
-};
+  )
+}
 
 //#region Tooltip
 
-type TooltipProps = Pick<ChartTooltipProps, 'active' | 'payload' | 'label'>;
+type TooltipProps = Pick<ChartTooltipProps, "active" | "payload" | "label">
 
 type PayloadItem = {
-  category: string;
-  value: number;
-  index: string;
-  barColor: AvailableChartColorsKeys;
-  lineColor: AvailableChartColorsKeys;
-  chartType: 'bar' | 'line';
-  type: string;
-  payload: any;
-};
+  category: string
+  value: number
+  index: string
+  barColor: AvailableChartColorsKeys
+  lineColor: AvailableChartColorsKeys
+  chartType: "bar" | "line"
+  type: string
+  payload: any
+}
 
 interface ChartTooltipProps {
-  active: boolean | undefined;
-  payload: PayloadItem[];
-  label: string;
-  barValueFormatter?: (value: number) => string;
-  lineValueFormatter?: (value: number) => string;
+  active: boolean | undefined
+  payload: PayloadItem[]
+  label: string
+  barValueFormatter?: (value: number) => string
+  lineValueFormatter?: (value: number) => string
 }
 
 const ChartTooltip = ({
@@ -472,31 +473,31 @@ const ChartTooltip = ({
   lineValueFormatter = (value: number): string => value.toString(),
 }: ChartTooltipProps) => {
   if (active && payload && payload.length) {
-    const filteredPayload = payload.filter((item: any) => item.type !== 'none');
+    const filteredPayload = payload.filter((item: any) => item.type !== "none")
     return (
       <div
         className={cx(
           // base
-          'rounded-md border text-sm shadow-md',
+          "rounded-md border text-sm shadow-md",
           // border color
-          'border-gray-200 dark:border-gray-800',
+          "border-gray-200 dark:border-gray-800",
           // background color
-          'bg-white dark:bg-gray-950',
+          "bg-white dark:bg-gray-950",
         )}
       >
-        <div className={cx('border-b border-inherit px-4 py-2')}>
+        <div className={cx("border-b border-inherit px-4 py-2")}>
           <p
             className={cx(
               // base
-              'font-medium',
+              "font-medium",
               // text color
-              'text-gray-900 dark:text-gray-50',
+              "text-gray-900 dark:text-gray-50",
             )}
           >
             {label}
           </p>
         </div>
-        <div className={cx('space-y-1 px-4 py-2')}>
+        <div className={cx("space-y-1 px-4 py-2")}>
           {filteredPayload.map(
             ({ value, category, barColor, lineColor, chartType }, index) => (
               <div
@@ -508,15 +509,15 @@ const ChartTooltip = ({
                     <span
                       aria-hidden="true"
                       className={cx(
-                        { 'size-2 rounded-sm': chartType === 'bar' },
+                        { "size-2 rounded-xs": chartType === "bar" },
                         {
-                          'h-[3px] w-3.5 shrink-0 rounded-full':
-                            chartType === 'line',
+                          "h-[3px] w-3.5 shrink-0 rounded-full":
+                            chartType === "line",
                         },
-                        'shrink-0',
+                        "shrink-0",
                         getColorClassName(
-                          chartType === 'bar' ? barColor : lineColor,
-                          'bg',
+                          chartType === "bar" ? barColor : lineColor,
+                          "bg",
                         ),
                       )}
                     />
@@ -524,9 +525,9 @@ const ChartTooltip = ({
                   <p
                     className={cx(
                       // base
-                      'whitespace-nowrap text-right',
+                      "whitespace-nowrap text-right",
                       // text color
-                      'text-gray-700 dark:text-gray-300',
+                      "text-gray-700 dark:text-gray-300",
                     )}
                   >
                     {category}
@@ -535,12 +536,12 @@ const ChartTooltip = ({
                 <p
                   className={cx(
                     // base
-                    'whitespace-nowrap text-right font-medium tabular-nums',
+                    "whitespace-nowrap text-right font-medium tabular-nums",
                     // text color
-                    'text-gray-900 dark:text-gray-50',
+                    "text-gray-900 dark:text-gray-50",
                   )}
                 >
-                  {chartType === 'bar'
+                  {chartType === "bar"
                     ? barValueFormatter(value)
                     : lineValueFormatter(value)}
                 </p>
@@ -549,60 +550,60 @@ const ChartTooltip = ({
           )}
         </div>
       </div>
-    );
+    )
   }
-  return null;
-};
+  return null
+}
 
 interface ActiveDot {
-  index?: number;
-  dataKey?: string;
+  index?: number
+  dataKey?: string
 }
 
 type BaseEventProps = {
-  eventType: 'category' | 'bar' | 'dot';
-  categoryClicked: string;
-  [key: string]: number | string;
-};
+  eventType: "category" | "bar" | "dot"
+  categoryClicked: string
+  [key: string]: number | string
+}
 
-type ComboChartEventProps = BaseEventProps | null | undefined;
+type ComboChartEventProps = BaseEventProps | null | undefined
 
 type ChartSeries = {
-  categories: string[];
-  colors?: AvailableChartColorsKeys[];
-  valueFormatter?: (value: number) => string;
-  showYAxis?: boolean;
-  yAxisWidth?: number;
-  allowDecimals?: boolean;
-  yAxisLabel?: string;
-  autoMinValue?: boolean;
-  minValue?: number;
-  maxValue?: number;
-};
+  categories: string[]
+  colors?: AvailableChartColorsKeys[]
+  valueFormatter?: (value: number) => string
+  showYAxis?: boolean
+  yAxisWidth?: number
+  allowDecimals?: boolean
+  yAxisLabel?: string
+  autoMinValue?: boolean
+  minValue?: number
+  maxValue?: number
+}
 
 interface ComboChartProps extends React.HTMLAttributes<HTMLDivElement> {
-  data: Record<string, any>[];
-  index: string;
-  startEndOnly?: boolean;
-  showXAxis?: boolean;
-  xAxisLabel?: string;
-  showGridLines?: boolean;
-  intervalType?: 'preserveStartEnd' | 'equidistantPreserveStart';
-  showLegend?: boolean;
-  showTooltip?: boolean;
-  onValueChange?: (value: ComboChartEventProps) => void;
-  enableLegendSlider?: boolean;
-  legendPosition?: 'left' | 'center' | 'right';
-  tickGap?: number;
-  enableBiaxial?: boolean;
-  tooltipCallback?: (tooltipCallbackContent: TooltipProps) => void;
-  customTooltip?: React.ComponentType<TooltipProps>;
+  data: Record<string, any>[]
+  index: string
+  startEndOnly?: boolean
+  showXAxis?: boolean
+  xAxisLabel?: string
+  showGridLines?: boolean
+  intervalType?: "preserveStartEnd" | "equidistantPreserveStart"
+  showLegend?: boolean
+  showTooltip?: boolean
+  onValueChange?: (value: ComboChartEventProps) => void
+  enableLegendSlider?: boolean
+  legendPosition?: "left" | "center" | "right"
+  tickGap?: number
+  enableBiaxial?: boolean
+  tooltipCallback?: (tooltipCallbackContent: TooltipProps) => void
+  customTooltip?: React.ComponentType<TooltipProps>
   barSeries: ChartSeries & {
-    type?: 'default' | 'stacked';
-  };
+    type?: "default" | "stacked"
+  }
   lineSeries?: ChartSeries & {
-    connectNulls?: boolean;
-  };
+    connectNulls?: boolean
+  }
 }
 
 const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
@@ -615,17 +616,17 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
       yAxisWidth: 56,
       yAxisLabel: undefined,
       allowDecimals: true,
-      type: 'default',
+      type: "default",
       autoMinValue: false,
       minValue: undefined,
       maxValue: undefined,
-    };
+    }
 
-    const defaultBarSeries = defaultSeries;
+    const defaultBarSeries = defaultSeries
     const defaultLineSeries = {
       ...defaultSeries,
       connectNulls: false,
-    };
+    }
 
     const {
       data = [],
@@ -633,10 +634,10 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
       startEndOnly = false,
       showXAxis = true,
       showGridLines = true,
-      intervalType = 'equidistantPreserveStart',
+      intervalType = "equidistantPreserveStart",
       showTooltip = true,
       showLegend = true,
-      legendPosition = 'right',
+      legendPosition = "right",
       enableLegendSlider = false,
       onValueChange,
       tickGap = 5,
@@ -650,11 +651,11 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
 
       className,
       ...other
-    } = props;
-    const mergedBarSeries = { ...defaultBarSeries, ...barSeries };
-    const mergedLineSeries = { ...defaultLineSeries, ...lineSeries };
+    } = props
+    const mergedBarSeries = { ...defaultBarSeries, ...barSeries }
+    const mergedLineSeries = { ...defaultLineSeries, ...lineSeries }
 
-    const CustomTooltip = customTooltip;
+    const CustomTooltip = customTooltip
 
     const paddingValue =
       (!showXAxis &&
@@ -666,67 +667,65 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
         enableBiaxial &&
         !mergedLineSeries.showYAxis)
         ? 0
-        : 20;
-    const [legendHeight, setLegendHeight] = React.useState(60);
+        : 20
+    const [legendHeight, setLegendHeight] = React.useState(60)
     const [activeDot, setActiveDot] = React.useState<ActiveDot | undefined>(
       undefined,
-    );
+    )
     const [activeLegend, setActiveLegend] = React.useState<string | undefined>(
       undefined,
-    );
+    )
 
-    const prevActiveRef = React.useRef<boolean | undefined>(undefined);
-    const prevLabelRef = React.useRef<string | undefined>(undefined);
+    const prevActiveRef = React.useRef<boolean | undefined>(undefined)
+    const prevLabelRef = React.useRef<string | undefined>(undefined)
 
     const barCategoryColors = constructCategoryColors(
       mergedBarSeries.categories,
       mergedBarSeries.colors ?? AvailableChartColors,
-    );
+    )
     const lineCategoryColors = constructCategoryColors(
       mergedLineSeries.categories,
       mergedLineSeries.colors ?? AvailableChartColors,
-    );
-    const [activeBar, setActiveBar] = React.useState<any | undefined>(
-      undefined,
-    );
+    )
+    const [activeBar, setActiveBar] = React.useState<any | undefined>(undefined)
     const barYAxisDomain = getYAxisDomain(
       mergedBarSeries.autoMinValue ?? false,
       mergedBarSeries.minValue,
       mergedBarSeries.maxValue,
-    );
+    )
     const lineYAxisDomain = getYAxisDomain(
       mergedLineSeries.autoMinValue ?? false,
       mergedLineSeries.minValue,
       mergedLineSeries.maxValue,
-    );
-    const hasOnValueChange = !!onValueChange;
-    const stacked = barSeries.type === 'stacked';
+    )
+    const hasOnValueChange = !!onValueChange
+    const stacked = barSeries.type === "stacked"
 
     function onBarClick(data: any, _: any, event: React.MouseEvent) {
-      event.stopPropagation();
-      if (!onValueChange) return;
+      event.stopPropagation()
+      if (!onValueChange) return
       if (deepEqual(activeBar, { ...data.payload, value: data.value })) {
-        setActiveLegend(undefined);
-        setActiveBar(undefined);
-        onValueChange?.(null);
+        setActiveLegend(undefined)
+        setActiveBar(undefined)
+        onValueChange?.(null)
       } else {
-        setActiveLegend(data.tooltipPayload?.[0]?.dataKey);
+        setActiveLegend(data.tooltipPayload?.[0]?.dataKey)
         setActiveBar({
           ...data.payload,
           value: data.value,
-        });
+        })
         onValueChange?.({
-          eventType: 'bar',
+          eventType: "bar",
           categoryClicked: data.tooltipPayload?.[0]?.dataKey,
           ...data.payload,
-        });
+        })
       }
     }
 
     function onDotClick(itemData: any, event: React.MouseEvent) {
-      event.stopPropagation();
+      event.stopPropagation()
 
-      if (!hasOnValueChange) return;
+      if (!hasOnValueChange) return
       if (
         (itemData.index === activeDot?.index &&
           itemData.dataKey === activeDot?.dataKey) ||
@@ -734,53 +733,54 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
           activeLegend &&
           activeLegend === itemData.dataKey)
       ) {
-        setActiveLegend(undefined);
-        setActiveDot(undefined);
-        onValueChange?.(null);
+        setActiveLegend(undefined)
+        setActiveDot(undefined)
+        onValueChange?.(null)
       } else {
-        setActiveLegend(itemData.dataKey);
+        setActiveBar(undefined)
+        setActiveLegend(itemData.dataKey)
         setActiveDot({
           index: itemData.index,
           dataKey: itemData.dataKey,
-        });
+        })
         onValueChange?.({
-          eventType: 'dot',
+          eventType: "dot",
           categoryClicked: itemData.dataKey,
           ...itemData.payload,
-        });
+        })
       }
     }
 
     function onCategoryClick(dataKey: string) {
-      if (!hasOnValueChange) return;
+      if (!hasOnValueChange) return
 
       if (dataKey === activeLegend && !activeBar && !activeDot) {
-        setActiveLegend(undefined);
-        onValueChange?.(null);
+        setActiveLegend(undefined)
+        onValueChange?.(null)
       } else if (
         activeBar &&
         activeBar.tooltipPayload?.[0]?.dataKey === dataKey
       ) {
-        setActiveLegend(dataKey);
+        setActiveLegend(dataKey)
         onValueChange?.({
-          eventType: 'category',
+          eventType: "category",
           categoryClicked: dataKey,
-        });
+        })
       } else {
-        setActiveLegend(dataKey);
-        setActiveBar(undefined);
-        setActiveDot(undefined);
+        setActiveLegend(dataKey)
+        setActiveBar(undefined)
+        setActiveDot(undefined)
         onValueChange?.({
-          eventType: 'category',
+          eventType: "category",
           categoryClicked: dataKey,
-        });
+        })
       }
     }
 
     return (
       <div
         ref={forwardedRef}
-        className={cx('h-80 w-full', className)}
+        className={cx("h-80 w-full", className)}
         tremor-id="tremor-raw"
         {...other}
       >
@@ -790,10 +790,10 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
             onClick={
               hasOnValueChange && (activeLegend || activeBar || activeDot)
                 ? () => {
-                    setActiveBar(undefined);
-                    setActiveDot(undefined);
-                    setActiveLegend(undefined);
-                    onValueChange?.(null);
+                    setActiveBar(undefined)
+                    setActiveDot(undefined)
+                    setActiveLegend(undefined)
+                    onValueChange?.(null)
                   }
                 : undefined
             }
@@ -806,7 +806,7 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
           >
             {showGridLines ? (
               <CartesianGrid
-                className={cx('stroke-gray-200 stroke-1 dark:stroke-gray-800')}
+                className={cx("stroke-gray-200 stroke-1 dark:stroke-gray-800")}
                 horizontal={true}
                 vertical={false}
               />
@@ -814,15 +814,15 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
             <XAxis
               hide={!showXAxis}
               tick={{
-                transform: 'translate(0, 6)',
+                transform: "translate(0, 6)",
               }}
               fill=""
               stroke=""
               className={cx(
                 // base
-                'mt-4 text-xs',
+                "mt-4 text-xs",
                 // text fill
-                'fill-gray-500 dark:fill-gray-500',
+                "fill-gray-500 dark:fill-gray-500",
               )}
               tickLine={false}
               axisLine={false}
@@ -832,7 +832,7 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
                 right: paddingValue,
               }}
               dataKey={index}
-              interval={startEndOnly ? 'preserveStartEnd' : intervalType}
+              interval={startEndOnly ? "preserveStartEnd" : intervalType}
               ticks={
                 startEndOnly
                   ? [data[0][index], data[data.length - 1][index]]
@@ -850,7 +850,7 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
               )}
             </XAxis>
             <YAxis
-              yAxisId={enableBiaxial ? 'left' : undefined}
+              yAxisId={enableBiaxial ? "left" : undefined}
               width={mergedBarSeries.yAxisWidth}
               hide={!mergedBarSeries.showYAxis}
               axisLine={false}
@@ -859,12 +859,12 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
               stroke=""
               className={cx(
                 // base
-                'text-xs',
+                "text-xs",
                 // text fill
-                'fill-gray-500 dark:fill-gray-500',
+                "fill-gray-500 dark:fill-gray-500",
               )}
               tick={{
-                transform: 'translate(-3, 0)',
+                transform: "translate(-3, 0)",
               }}
               type="number"
               domain={barYAxisDomain as AxisDomain}
@@ -874,7 +874,7 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
               {mergedBarSeries.yAxisLabel && (
                 <Label
                   position="insideLeft"
-                  style={{ textAnchor: 'middle' }}
+                  style={{ textAnchor: "middle" }}
                   angle={-90}
                   offset={-15}
                   className="fill-gray-800 text-sm font-medium dark:fill-gray-200"
@@ -896,12 +896,12 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
                 stroke=""
                 className={cx(
                   // base
-                  'text-xs',
+                  "text-xs",
                   // text fill
-                  'fill-gray-500 dark:fill-gray-500',
+                  "fill-gray-500 dark:fill-gray-500",
                 )}
                 tick={{
-                  transform: 'translate(3, 0)',
+                  transform: "translate(3, 0)",
                 }}
                 type="number"
                 domain={lineYAxisDomain as AxisDomain}
@@ -911,7 +911,7 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
                 {mergedLineSeries.yAxisLabel && (
                   <Label
                     position="insideRight"
-                    style={{ textAnchor: 'middle' }}
+                    style={{ textAnchor: "middle" }}
                     angle={-90}
                     offset={-15}
                     className="fill-gray-800 text-sm font-medium dark:fill-gray-200"
@@ -923,16 +923,16 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
             ) : null}
 
             <Tooltip
-              wrapperStyle={{ outline: 'none' }}
+              wrapperStyle={{ outline: "none" }}
               isAnimationActive={true}
               animationDuration={100}
-              cursor={{ stroke: '#d1d5db', strokeWidth: 1 }}
+              cursor={{ stroke: "#d1d5db", strokeWidth: 1 }}
               offset={20}
               position={{
                 y: 0,
               }}
               content={({ active, payload, label }) => {
-                const cleanPayload: TooltipProps['payload'] = payload
+                const cleanPayload: TooltipProps["payload"] = payload
                   ? payload.map((item: any) => ({
                       category: item.dataKey,
                       value: item.value,
@@ -944,21 +944,21 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
                         item.dataKey,
                       ) as AvailableChartColorsKeys,
                       chartType: barCategoryColors.get(item.dataKey)
-                        ? 'bar'
-                        : ('line' as PayloadItem['chartType']),
+                        ? "bar"
+                        : ("line" as PayloadItem["chartType"]),
                       type: item.type,
                       payload: item.payload,
                     }))
-                  : [];
+                  : []
 
                 if (
                   tooltipCallback &&
                   (active !== prevActiveRef.current ||
                     label !== prevLabelRef.current)
                 ) {
-                  tooltipCallback({ active, payload: cleanPayload, label });
-                  prevActiveRef.current = active;
-                  prevLabelRef.current = label;
+                  tooltipCallback({ active, payload: cleanPayload, label })
+                  prevActiveRef.current = active
+                  prevLabelRef.current = label
                 }
 
                 return showTooltip && active ? (
@@ -977,7 +977,7 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
                       lineValueFormatter={mergedLineSeries.valueFormatter}
                     />
                   )
-                ) : null;
+                ) : null
               }}
             />
             {showLegend ? (
@@ -1005,19 +1005,19 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
             ) : null}
             {mergedBarSeries.categories.map((category) => (
               <Bar
-                yAxisId={enableBiaxial ? 'left' : undefined}
+                yAxisId={enableBiaxial ? "left" : undefined}
                 className={cx(
                   getColorClassName(
                     barCategoryColors.get(category) as AvailableChartColorsKeys,
-                    'fill',
+                    "fill",
                   ),
-                  onValueChange ? 'cursor-pointer' : '',
+                  onValueChange ? "cursor-pointer" : "",
                 )}
                 key={category}
                 name={category}
                 type="linear"
                 dataKey={category}
-                stackId={stacked ? 'stack' : undefined}
+                stackId={stacked ? "stack" : undefined}
                 isAnimationActive={false}
                 fill=""
                 shape={(props: any) =>
@@ -1030,8 +1030,8 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
             {onValueChange
               ? mergedLineSeries.categories.map((category) => (
                   <Line
-                    yAxisId={enableBiaxial ? 'right' : undefined}
-                    className={cx('cursor-pointer')}
+                    yAxisId={enableBiaxial ? "right" : undefined}
+                    className={cx("cursor-pointer")}
                     strokeOpacity={0}
                     key={category}
                     name={category}
@@ -1044,24 +1044,24 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
                     strokeWidth={12}
                     connectNulls={mergedLineSeries.connectNulls}
                     onClick={(props: any, event) => {
-                      event.stopPropagation();
-                      const { name } = props;
-                      onCategoryClick(name);
+                      event.stopPropagation()
+                      const { name } = props
+                      onCategoryClick(name)
                     }}
                   />
                 ))
               : null}
             {mergedLineSeries.categories.map((category) => (
               <Line
-                yAxisId={enableBiaxial ? 'right' : undefined}
+                yAxisId={enableBiaxial ? "right" : undefined}
                 className={cx(
                   getColorClassName(
                     lineCategoryColors.get(
                       category,
                     ) as AvailableChartColorsKeys,
-                    'stroke',
+                    "stroke",
                   ),
-                  hasOnValueChange && 'cursor-pointer',
+                  hasOnValueChange && "cursor-pointer",
                 )}
                 strokeOpacity={
                   activeDot || (activeLegend && activeLegend !== category)
@@ -1077,17 +1077,17 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
                     strokeLinejoin,
                     strokeWidth,
                     dataKey,
-                  } = props;
+                  } = props
                   return (
                     <Dot
                       className={cx(
-                        'stroke-white dark:stroke-gray-950',
-                        onValueChange ? 'cursor-pointer' : '',
+                        "stroke-white dark:stroke-gray-950",
+                        onValueChange ? "cursor-pointer" : "",
                         getColorClassName(
                           lineCategoryColors.get(
                             dataKey,
                           ) as AvailableChartColorsKeys,
-                          'fill',
+                          "fill",
                         ),
                       )}
                       cx={cxCoord}
@@ -1100,7 +1100,7 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
                       strokeWidth={strokeWidth}
                       onClick={(_, event) => onDotClick(props, event)}
                     />
-                  );
+                  )
                 }}
                 dot={(props: any) => {
                   const {
@@ -1112,7 +1112,7 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
                     cy: cyCoord,
                     dataKey,
                     index,
-                  } = props;
+                  } = props
 
                   if (
                     (hasOnlyOneValueForKey(data, category) &&
@@ -1135,19 +1135,19 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
                         strokeLinejoin={strokeLinejoin}
                         strokeWidth={strokeWidth}
                         className={cx(
-                          'stroke-white dark:stroke-gray-950',
-                          onValueChange ? 'cursor-pointer' : '',
+                          "stroke-white dark:stroke-gray-950",
+                          onValueChange ? "cursor-pointer" : "",
                           getColorClassName(
                             lineCategoryColors.get(
                               dataKey,
                             ) as AvailableChartColorsKeys,
-                            'fill',
+                            "fill",
                           ),
                         )}
                       />
-                    );
+                    )
                   }
-                  return <React.Fragment key={index}></React.Fragment>;
+                  return <React.Fragment key={index}></React.Fragment>
                 }}
                 key={`${category}-line-id`}
                 name={category}
@@ -1160,19 +1160,19 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
                 isAnimationActive={false}
                 connectNulls={mergedLineSeries.connectNulls}
                 onClick={(props: any, event) => {
-                  event.stopPropagation();
-                  const { name } = props;
-                  onCategoryClick(name);
+                  event.stopPropagation()
+                  const { name } = props
+                  onCategoryClick(name)
                 }}
               />
             ))}
           </RechartsComposedChart>
         </ResponsiveContainer>
       </div>
-    );
+    )
   },
-);
+)
 
-ComboChart.displayName = 'ComboChart';
+ComboChart.displayName = "ComboChart"
 
-export { ComboChart, type ComboChartEventProps, type TooltipProps };
+export { ComboChart, type ComboChartEventProps, type TooltipProps }
