@@ -12,7 +12,8 @@ import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
 import { Children, Fragment, isValidElement, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { modRule, type ModData, type ModOpt } from "../lib/pos";
-import { AreaCtx, Keyboard, Main, Panel, touchUI } from "./Touch";
+import { Keyboard, Main, Panel } from "./Touch";
+import { AreaCtx, touchUI } from "./touch-lib";
 
 /** a Tremor dialog that answers once */
 export function Sheet({ title, onClose, width = 680, children, footer, back }: { title: string; onClose: () => void; width?: number; children: ReactNode; footer?: ReactNode; back?: string }) {
@@ -201,7 +202,7 @@ export function TileAsk({ grid, id, children, onKey, dot, footer, onClose, onEnt
     const tTop = g.offsetTop + el.offsetTop - g.scrollTop, below = tTop + el.offsetHeight + 10, h = (touch ? Math.round(w * 1.28) + 175 : 150), H = Math.min(host.clientHeight, (host.closest("[data-panel-body]") as HTMLElement | null)?.clientHeight || host.clientHeight);
     // under the tile when it fits; else above it; else as low as the window allows
     const up = below + h > H && tTop - 10 - h >= 0, top = up ? tTop - 10 - h : Math.max(0, Math.min(below, H - h));
-    setPos({ top, left, arrow: g.offsetLeft + cx - left, w, up, h }); }, [id, grid]);
+    setPos({ top, left, arrow: g.offsetLeft + cx - left, w, up, h }); }, [id, grid]);   // eslint-disable-line react-hooks/exhaustive-deps -- touch never changes on a page (POS app or Call Center)
   // Enter adds, Escape closes (any keyboard)
   useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === "Enter") { e.preventDefault(); enterRef.current?.(); } else if (e.key === "Escape") closeRef.current(); };
     window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, []);

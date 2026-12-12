@@ -8,9 +8,9 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { cx } from "@/components/tremor/utils";
 import { useEffect, useRef, useState } from "react";
 import { bizDate, chg2, CUR2, DEC, due2, expectedCash, money, money2, newId, normPhone, num2, openDay, openShift, payMethods, phoneVariants, quickTender, shiftSales, type Ctx, type PayMethod } from "../lib/pos";
-import { useStore } from "../lib/store";
+import { useStore } from "../lib/store-lib";
 import { NumPad, PadBubble, Sheet, Stepper } from "./Pickers";
-import { touchUI } from "./Touch";
+import { touchUI } from "./touch-lib";
 
 const pad = (set: (f: (s: string) => string) => void) => (k: string) => set(s => k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 10 ? s : s === "0" ? k : s + k);
 const Stat = ({ l, v }: { l: string; v: string }) => <Card className="p-3"><p className="text-xs text-gray-500">{l}</p><p className="text-lg font-semibold text-gray-900 dark:text-gray-50">{v}</p></Card>;
@@ -152,11 +152,6 @@ export function TillDialog({ x, onDone }: { x: Ctx; onDone: (msg?: string) => vo
 
 // End of day (pos.html openDayEnd / doDayEnd): one per store per business day, after every till is closed. Active orders carry on into the next day.
 const fmtDay = (d: string) => d.split("-").reverse().join("-");
-export function endDayBlock(x: Ctx) {
-  const shifts = x.S.shifts.filter(s => s.branchId === x.device.branchId && !s.closedAt);
-  if (shifts.length) return shifts.length === 1 ? "Till still open. Close it before ending the day" : shifts.length + " tills still open. Close them before ending the day";
-  return "";
-}
 export function EndDayDialog({ x, onDone }: { x: Ctx; onDone: (msg?: string) => void }) {
   const { write, cashier, device, branch } = useStore();
   const day = openDay(x), sales = x.S.orders.filter(o => o.branchId === x.device.branchId && (o.status === "closed" || o.status === "refund") && bizDate(x, o.status === "closed" ? o.closedAt || o.createdAt : o.createdAt) === day);

@@ -2,7 +2,7 @@
 // One screen decides what the tablet shows: activation, the PIN sign-in, or the register.
 import { Toaster } from "@/components/tremor/Toaster";
 import { pinsOn } from "../lib/pos";
-import { useStore } from "../lib/store";
+import { useStore } from "../lib/store-lib";
 import { Activate } from "./Activate";
 import { AlertBanner, AutoAccept } from "./Alert";
 import { Lock } from "./Lock";

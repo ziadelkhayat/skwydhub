@@ -25,8 +25,8 @@ import { toast } from "../ui/toast-lib";
 import { startMotion } from "@/pos/ui/motion";
 import { money2 } from "@/pos/lib/pos";
 import { closeItemWin } from "../ui/ModPickPos";
-import { forItems, forOrder } from "@/pos/ui/Pops";
-import { histOf, splitPhone } from "@/pos/ui/Customer";
+import { forItems, forOrder } from "@/pos/ui/pops-lib";
+import { histOf, splitPhone } from "@/pos/ui/customer-lib";
 import { ChargesWin, DiscWin, HistoryGrid, ItemDiscWin, NotesPop, PhoneField, ReasonAsk, TagsPop } from "./cc/cc-windows";
 import { useNavigate, useSearchParams } from "react-router";
 import { live, useS } from "../crud/crud-lib";
@@ -35,7 +35,7 @@ import { F } from "../ui/kit";
 import { AREA, pickModsPos as pickMods, pickVariantPos as pickVariant } from "../ui/ModPickPos";   // the item windows (pages/cc/cc-items.tsx)
 import { lineKey, modLabel } from "@/pos/lib/pos";
 import { who } from "./em";
-import { extraSt, stCol } from "@/pos/ui/StatusDot";
+import { extraSt, stCol } from "@/pos/ui/status-lib";
 import { phoneCheck, phoneOk } from "@/lib/phone";
 import { type Addr, addrJoin, addrSplit } from "./cc-addr";
 // a delivery order's status follows the driver: Preparing, Driver Assigned / Accepted / Declined, Dispatched, On the Way, Delivered

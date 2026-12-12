@@ -18,7 +18,8 @@ import { EmptyState } from "../ui/EmptyState";
 import { DataTable, type DTColumn } from "@/components/tremor/data-table/DataTable";
 import { downloadCsv } from "@/components/tremor/data-table/textOf";
 import { TabNavigationLink } from "@/components/tremor/TabNavigation";
-import { extraSt, StatusDot } from "@/pos/ui/StatusDot";
+import { StatusDot } from "@/pos/ui/StatusDot";
+import { extraSt } from "@/pos/ui/status-lib";
 import { ORD_ST, SGRP, TYPE_LBL, bizDateTxt, camel, chkNo, cutOf, ordRef, srcOf, tel, useBizDate, useOrderOpts } from "./orders-lib";
 
 const ORD_TABS: [string, string][] = [["all", "All"], ["today", "Today"], ["draft", "Draft"], ["pending", "Pending"], ["active", "Active"], ["dispatched", "Dispatched"], ["ahead", "Ahead"], ["online", "API"]];

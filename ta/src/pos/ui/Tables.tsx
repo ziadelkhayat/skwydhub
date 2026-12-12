@@ -10,12 +10,11 @@ import { useEffect, useState } from "react";
 import type { Row } from "../lib/db";
 import { money, orderFields, totals, type Ctx } from "../lib/pos";
 import { printerHas, printJob } from "../lib/print";
-import { useStore } from "../lib/store";
+import { useStore } from "../lib/store-lib";
 import { useHold } from "./hold";
 import { Chip, Main, Panel } from "./Touch";
+import { tblLbl, tblParts } from "./tables-lib";
 
-const tblParts = (n: any) => String(n || "").split("+").map(x => x.trim()).filter(Boolean);   // merged tables are saved as "3+4"
-export const tblLbl = (n: any) => { const l = tblParts(n); if (!l.length) return String(n || ""); return l.every(x => /^\d+$/.test(x)) ? (l.length > 1 ? "Tables " : "Table ") + l.join(" + ") : l.join(" + "); };
 
 // a table's colour shows how long it has been open
 const AGE = [{ l: "Free", c: "border-blue-100 bg-blue-50 dark:border-blue-500/20 dark:bg-blue-500/10", t: "text-emerald-600" }, { l: "Under 15 min", c: "border-emerald-400 bg-emerald-50 dark:bg-emerald-500/10", t: "text-emerald-700 dark:text-emerald-400" },

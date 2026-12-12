@@ -18,7 +18,7 @@ import { useRef, useState } from "react";
 import type { Row } from "../lib/db";
 import { afterVoid, bizDate, isAdminUser, lineNet, live, money, openShift, payMethods, pinUser, refundOf, retLeft, userPerms, vrReasons, type Ctx } from "../lib/pos";
 import { appSet, printers, printJob, type Printer } from "../lib/print";
-import { useStore } from "../lib/store";
+import { useStore } from "../lib/store-lib";
 import { Dots, Keypad } from "./Keypad";
 import { Sheet, Stepper } from "./Pickers";
 import { Main, Panel, Pick, Seg } from "./Touch";
