@@ -10,7 +10,7 @@ import { sb } from "@/lib/supabase";
 import { cx, focusRing } from "@/components/tremor/utils";
 import { RiBillLine, RiBuilding2Line, RiDashboardLine, RiMenuLine, RiMore2Fill, RiPriceTag3Line, RiSettings5Line } from "@remixicon/react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSubMenu, DropdownMenuSubMenuContent, DropdownMenuSubMenuTrigger, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/tremor/Drawer";
+import { Drawer, DrawerBody, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/tremor/Drawer";
 import { Suspense, lazy, useEffect, useState } from "react";
 import { NavLink, Route, Routes, useLocation } from "react-router";
 import { Toaster } from "../ui/toast";
@@ -67,9 +67,12 @@ function Shell() {
   return <div className="min-h-dvh bg-white dark:bg-gray-950">
     <nav className="hidden lg:fixed lg:inset-y-0 lg:z-50 lg:flex lg:w-72 lg:flex-col"><aside className="flex grow flex-col gap-y-6 overflow-y-auto border-r border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-950">{brand}{navOf()}<div className="mt-auto">{user()}</div></aside></nav>
     <div className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-gray-200 bg-white px-2 shadow-sm sm:px-4 lg:hidden dark:border-gray-800 dark:bg-gray-950">
-      {brand}
-      <Drawer open={open} onOpenChange={setOpen}><DrawerTrigger aria-label="Open menu" className={cx("rounded-md p-2 text-gray-700 hover:bg-gray-100 dark:text-gray-300", focusRing)}><RiMenuLine className="size-6" /></DrawerTrigger>
-        <DrawerContent className="sm:max-w-xs"><DrawerHeader><DrawerTitle>Skwyd Hub Admin</DrawerTitle></DrawerHeader>{navOf()}<div className="mt-auto">{user()}</div></DrawerContent></Drawer>
+      {/* as in the portal: the menu button on the left, and the menu opens from the left */}
+      <div className="flex items-center gap-1">
+        <Drawer open={open} onOpenChange={setOpen}><DrawerTrigger aria-label="Open menu" className={cx("rounded-md p-2 text-gray-700 hover:bg-gray-100 dark:text-gray-300", focusRing)}><RiMenuLine className="size-6" /></DrawerTrigger>
+          <DrawerContent side="left" aria-describedby={undefined}><DrawerHeader><DrawerTitle><span className="sr-only">Skwyd Hub Admin</span><SkwydLogo label="admin" markClass="h-8 w-7" wordClass="h-9 w-auto" /></DrawerTitle></DrawerHeader><DrawerBody className="flex flex-col">{navOf()}</DrawerBody><div className="mt-auto pt-4">{user()}</div></DrawerContent></Drawer>
+        <SkwydLogo label="admin" markClass="h-8 w-7" wordClass="h-9 w-auto" />
+      </div>
     </div>
     <main className="min-w-0 lg:pl-72"><div>
       <div className="mx-auto w-full max-w-(--breakpoint-2xl) p-4 sm:px-6 sm:pt-8 sm:pb-10 lg:px-10 lg:pt-2">
