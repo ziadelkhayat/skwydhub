@@ -60,7 +60,11 @@ export async function activate(code: string): Promise<{ error?: string }> {
   const anon = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await anon.rpc("skwyd_activate_device_key", { p_code: code });
   if (error) return { error: isNet(error) ? "No internet. Connect and try again." : error.message };
-  if (!data || data.error) return { error: data?.error === "plan" ? data.message || "Your plan doesn't include more devices." : "That code isn't right. Check it in Manage → Devices." };
+  if (!data || data.error) return { error:
+    data?.error === "plan" ? data.message || "Your plan doesn't include more devices."
+    : data?.error === "used" ? "That code was already used. Make a new device in Manage → Devices for this one."
+    : data?.error === "wait" ? "Too many wrong codes. Wait 10 minutes and try again."
+    : "That code isn't right. Check it in Manage → Devices." };
   await AsyncStorage.multiSet([[K.key, data.key], [K.topic, data.topic || ""], [K.device, data.id]]);
   return {};
 }

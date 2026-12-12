@@ -21,3 +21,5 @@ New changes: write them against the live definitions (`select pg_get_functiondef
 ## Tests
 
 See `tests/README.md`.
+
+`2026-12-12-activate-device-fix.sql`: fixes device activation (every code failed with "column reference who is ambiguous" since the 10 December security fixes). **Applied** on 12 December 2026 (migration `activate_device_key_fix`).
