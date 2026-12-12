@@ -14,6 +14,7 @@ type Store = {
   write: (col: Col, id: string, data: Record<string, any>, op?: "set" | "update", deep?: boolean) => void;
   // failed: writes the server refused 3 times, kept (and on screen) until Retry sends them again
   pending: number; failed: number; retry: () => void;
+  fresh: boolean;   // the orders and registers have come from the server since the app opened (not only the copy kept on the tablet)
 };
 const Ctx = createContext<Store>(null as any);
 export const useStore = () => useContext(Ctx);
@@ -21,15 +22,21 @@ export const useStore = () => useContext(Ctx);
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [phase, setPhase] = useState<Phase>("boot");
   const [base, setBase] = useState<Data>(emptyData);   // as the server (or the cache) has it
-  const [box, setBox] = useState<{ outbox: Op[]; failed: Op[] }>({ outbox: [], failed: [] });
+  // outbox: waiting to be sent; failed: refused by the server (kept, shown, sent again with Retry);
+  // sent: already sent, still shown until a reload that started after the send brings the server's copy (mark: when it was sent)
+  type Box = { outbox: Op[]; failed: Op[]; sent: { op: Op; mark: number }[] };
+  const [box, setBox] = useState<Box>({ outbox: [], failed: [], sent: [] });
   const boxRef = useRef(box); boxRef.current = box;
-  const S = useMemo(() => { if (!box.outbox.length && !box.failed.length) return base; const o: any = { ...base }; [...box.failed, ...box.outbox].forEach(op => { o[op.col] = applyOp(o[op.col] || [], op); }); return o as Data; }, [base, box]);
+  // laid over in the order they were made: a record's sent writes are older than its refused ones (later writes to it wait in failed)
+  const S = useMemo(() => { const ops = [...box.sent.map(z => z.op), ...box.failed, ...box.outbox]; if (!ops.length) return base;
+    const o: any = { ...base }; ops.forEach(op => { o[op.col] = applyOp(o[op.col] || [], op); }); return o as Data; }, [base, box]);
   const [online, setOnline] = useState(true);
   const [cashier, setCashier] = useState<Row | null>(null);
   const [dk, setDk] = useState<DeviceKey | null>(null);
   const [gen, setGen] = useState(0);
   const sb = useMemo(() => (dk ? client(dk) : null), [dk]);
   const timers = useRef<Record<string, any>>({});
+  const [fresh, setFresh] = useState<Record<string, boolean>>({});   // collections loaded from the server since the app opened
 
   // 1. the device key on this tablet decides: activate, or open the register
   // each step on its own: a cache that can't be read still opens the register (the server sends it again)
@@ -37,16 +44,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     let k: DeviceKey | null = null;
     try { k = await readDeviceKey(); } catch (e) { console.warn("device key", e); }
     if (!k) { setPhase("activate"); return; }
+    setFresh({});
     try { setBase({ ...emptyData(), ...(await readCache()) }); } catch (e) { console.warn("cache", e); }
-    try { const b = await readOutbox(); boxRef.current = b; setBox(b); } catch (e) { console.warn("outbox", e); }
+    try { const b = { ...(await readOutbox()), sent: [] }; boxRef.current = b; setBox(b); } catch (e) { console.warn("outbox", e); }
     setDk(k);
   })(); }, [gen]);
 
+  // every load and every send takes the next number: an answer older than the one shown is dropped, and a sent write stays on screen until a load started after it
+  const seq = useRef(0), shown = useRef<Record<string, number>>({});
   const load = (col: Col) => {
     if (!sb) return;
     clearTimeout(timers.current[col]);
     timers.current[col] = setTimeout(async () => {
-      try { const rows = await fetchAll(sb, col); setOnline(true); setBase(s => ({ ...s, [col]: rows })); }
+      const n = ++seq.current;
+      try { const rows = await fetchAll(sb, col); setOnline(true);
+        if (n < (shown.current[col] || 0)) return; shown.current[col] = n;
+        setBase(s => ({ ...s, [col]: rows })); setFresh(f => (f[col] ? f : { ...f, [col]: true }));
+        const nb = { ...boxRef.current, sent: boxRef.current.sent.filter(z => z.op.col !== col || z.mark > n) }; boxRef.current = nb; setBox(nb); }
       catch (e) { if (isNet(e)) setOnline(false); else console.warn("load", col, e); }
     }, 150);
   };
@@ -56,20 +70,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // A write the server refuses is tried 3 times, then set aside in "failed": still on screen, never thrown away, sent again with Retry.
   // Later writes to the same record wait with it in "failed", so they're sent in the same order.
   const busy = useRef(false);
-  const put = (nb: { outbox: Op[]; failed: Op[] }) => { boxRef.current = nb; setBox(nb); saveOutbox(nb.outbox, nb.failed); };
+  const put = (nb: Box) => { boxRef.current = nb; setBox(nb); saveOutbox(nb.outbox, nb.failed); };
   const flush = async () => {
     if (!sb || busy.current) return; busy.current = true;
     try {
       const touched = new Set<Col>();
       while (boxRef.current.outbox.length) {
         const op = boxRef.current.outbox[0], rest = () => boxRef.current.outbox.filter(o => o !== op);   // read again after the send: writes may have come in meanwhile
-        if (boxRef.current.failed.some(f => f.col === op.col && f.id === op.id)) { put({ outbox: rest(), failed: [...boxRef.current.failed, op] }); continue; }
-        try { await send(sb, op); touched.add(op.col); setOnline(true); put({ outbox: rest(), failed: boxRef.current.failed }); }
+        if (boxRef.current.failed.some(f => f.col === op.col && f.id === op.id)) { put({ ...boxRef.current, outbox: rest(), failed: [...boxRef.current.failed, op] }); continue; }
+        try { await send(sb, op); touched.add(op.col); setOnline(true); put({ ...boxRef.current, outbox: rest(), sent: [...boxRef.current.sent, { op, mark: ++seq.current }] }); }
         catch (e: any) {
           if (isNet(e)) { setOnline(false); break; }
           if (isTransient(e)) { console.warn("sync later", op, e); break; }
           const tries = (op.tries || 0) + 1, bad = { ...op, tries, lastError: e?.message || String(e) };
-          put(tries >= 3 ? { outbox: rest(), failed: [...boxRef.current.failed, bad] } : { outbox: boxRef.current.outbox.map(o => (o === op ? bad : o)), failed: boxRef.current.failed });
+          put(tries >= 3 ? { ...boxRef.current, outbox: rest(), failed: [...boxRef.current.failed, bad] } : { ...boxRef.current, outbox: boxRef.current.outbox.map(o => (o === op ? bad : o)) });
           console.warn("sync", op, e); if (tries < 3) break;
         }
       }
@@ -77,10 +91,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     } finally { busy.current = false; }
   };
   const write = (col: Col, id: string, data: Record<string, any>, op: "set" | "update" = "update", deep = false) => {
-    put({ outbox: [...boxRef.current.outbox, { col, op, id, data, ...(deep ? { deep } : {}) }], failed: boxRef.current.failed }); setTimeout(flush, 0);
+    put({ ...boxRef.current, outbox: [...boxRef.current.outbox, { col, op, id, data, ...(deep ? { deep } : {}) }] }); setTimeout(flush, 0);
   };
   // Retry: the set-aside writes go first again, in their order
-  const retry = () => { if (!boxRef.current.failed.length) return; put({ outbox: [...boxRef.current.failed.map(({ tries, lastError, ...op }) => op), ...boxRef.current.outbox], failed: [] }); setTimeout(flush, 0); };
+  const retry = () => { if (!boxRef.current.failed.length) return; put({ ...boxRef.current, outbox: [...boxRef.current.failed.map(({ tries, lastError, ...op }) => op), ...boxRef.current.outbox], failed: [] }); setTimeout(flush, 0); };
 
   // 2. a deactivated or deleted register goes back to the activation screen
   const check = async () => {
@@ -103,6 +117,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const device = dk ? S.devices.find(d => d.id === dk.deviceId) || null : null;
   const branch = device ? S.branches.find(b => b.id === device.branchId) || null : null;
-  const value: Store = { phase, S, device, branch, online, cashier, setCashier, sb, reload, restart: () => setGen(g => g + 1), write, pending: box.outbox.length, failed: box.failed.length, retry };
+  const value: Store = { phase, S, device, branch, online, cashier, setCashier, sb, reload, restart: () => setGen(g => g + 1), write, pending: box.outbox.length, failed: box.failed.length, retry, fresh: !!(fresh.orders && fresh.devices) };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

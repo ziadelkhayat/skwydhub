@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Image, Pressable, ScrollView, View } from "react-native";
 import { TextInput } from "./Keyboard";
 import { useScreen } from "../lib/screen";
-import { can, DEC, rnd, type Disc, addrJoin, custMissing, posSources, type Cust, allowedTypes, newId, nextOrderNo, openShift, orderFields, saleBlock, kidsOf, lineKey, lineNet, menu, modData, modLabel, money, money2, prodOos, prodPrice, tilePrice, totals, type Ctx, type Line, type OType } from "../lib/pos";
+import { can, DEC, rnd, type Disc, addrJoin, custMissing, posSources, type Cust, allowedTypes, newId, openShift, orderFields, saleBlock, kidsOf, lineKey, lineNet, menu, modData, modLabel, money, money2, prodOos, prodPrice, tilePrice, totals, type Ctx, type Line, type OType } from "../lib/pos";
 import { LineExtras, ModPicker, NumberAsk, VariantPicker, type LineEdit, type Picked } from "./Pickers";
 import { ChangeShown, PayDialog, type Paid } from "./Pay";
 import { TillDialog } from "./Till";
@@ -35,7 +35,7 @@ import { C, F, R, shadowXs } from "../lib/theme";
 import { DuoIcon, Icon, NAVY } from "./Icon";
 import { ChargesPop, DiscountPop, HeldPop, NotesPop, Popover } from "./Pops";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { onAlertOpen, pendingCount, setSound, useSound } from "./Alert";
+import { onAlertOpen, pendingCount, setSound, takeOrderNo, useSound } from "./Alert";
 import { Btn, Card, Pill, T } from "./kit";
 
 const TYPE_LBL: Record<OType, string> = { dinein: "In Store", takeaway: "Pickup", delivery: "Delivery" };
@@ -93,11 +93,8 @@ export function Register() {
       return [...c, { productId: p.id, name: p.name, price: pk.unitPrice, qty: pk.qty || 1, ...(pk.options.length ? { options: pk.options } : {}), ...(pk.note ? { note: pk.note } : {}), ...(pk.options.length || pk.note ? { mods: modLabel(pk.mods, pk.note) } : {}) }];
     });
   };
-  // the store's next call number; the last one is kept on the tablet so the sequence carries on offline.
-  // One at a time: each waits for the one before to be stored, so two orders never get the same number
-  const noQ = useRef<Promise<unknown>>(Promise.resolve());
-  const takeNo = (): Promise<string> => { const p = noQ.current.then(async () => { const k = "skwydNo_" + device!.branchId; let last = null; try { last = JSON.parse((await AsyncStorage.getItem(k)) || "null"); } catch {}
-    const r = nextOrderNo(x, last); await AsyncStorage.setItem(k, JSON.stringify({ since: r.since, n: r.n })).catch(() => {}); return r.no; }); noQ.current = p.catch(() => {}); return p; };
+  // the store's next call number, one at a time (shared with auto accept, Alert.tsx), so two orders never get the same number
+  const takeNo = () => takeOrderNo(x);
   const reset = () => { setOtype(types[0] || "dinein"); setCart([]); setTable(""); setQ(""); setEo(null); setCust({ name: "", phone: "", source: "", addr: {} }); setDisc(null); setPicked([]); setOpenCh({}); setNotes({ receipt: "", kitchen: "" }); setTags(null); setGuests(0); };
   // an order from Orders: its lines (already sent ones marked), type and table
   const openOrder = (o: Row) => { setDlg(null); setEo(o); setNotes({ receipt: o.receiptNotes || "", kitchen: o.notes || "" }); setPicked((o.charges || []).map((c: any) => c.id)); setOpenCh(Object.fromEntries((o.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount])));
@@ -119,15 +116,16 @@ export function Register() {
   // the call center asked to change an open order: approve (the change goes to the kitchen) or reject with a reason
   const erPending = (o: Row | null) => !!(o && o.editRequest && o.editRequest.status === "pending");
   const erDecide = async (yes: boolean) => { const o = live_eo!, er = o.editRequest, now = new Date().toISOString(), by = who();
-    if (yes && o.status !== "active") { write("orders", o.id, { editRequest: { ...er, status: "rejected", reason: "Order already closed", decidedAt: now, decidedBy: by } }); say("This order is not editable"); return reset(); }
+    if (yes && !["active", "pending"].includes(o.status)) { write("orders", o.id, { editRequest: { ...er, status: "rejected", reason: "Order already closed", decidedAt: now, decidedBy: by } }); say("This order is not editable"); return reset(); }
     if (!yes) { const reason = await ask<string | null>(done => <ReasonAsk title="Reject order edit: reason" reasons={lines(appSetOf().editRejectReasons, "Order already prepared\nItem not available\nAlready out for delivery")} onDone={done} />); if (!reason) return;
       write("orders", o.id, { editRequest: { ...er, status: "rejected", reason, decidedAt: now, decidedBy: by } }); say("Order edit rejected"); return reset(); }
     const d = er.data || {}, sm = er.summary || {};
     write("orders", o.id, { ...d, ...(sm.voidAll ? { approvedBy: by } : {}), updatedAt: now, editRequest: { ...er, status: "approved", decidedAt: now, decidedBy: by } });
     const kitchen = (its: any[]) => printJob(S, device!, "kitchen", pr => { const l = its.filter(i => printerHas(S, pr, i)); return l.length ? kitchenText({ ...o, ...d, items: l }, S, branch?.brandId) : null; });
     const rs = [];   // the tickets one after the other; a printer that failed is shown
-    if (sm.voidAll) rs.push(await kitchen((o.items || []).map((i: any) => ({ ...i, name: "VOID " + i.name }))));
-    else { if ((sm.added || []).length) rs.push(await kitchen(sm.added)); if ((sm.voided || []).length) rs.push(await kitchen(sm.voided.map((i: any) => ({ ...i, name: "VOID " + i.name })))); }
+    // kitchen tickets only for an order already accepted (a pending one hasn't gone to the kitchen yet)
+    if (o.status === "active") { if (sm.voidAll) rs.push(await kitchen((o.items || []).map((i: any) => ({ ...i, name: "VOID " + i.name }))));
+      else { if ((sm.added || []).length) rs.push(await kitchen(sm.added)); if ((sm.voided || []).length) rs.push(await kitchen(sm.voided.map((i: any) => ({ ...i, name: "VOID " + i.name })))); } }
     reset(); say(sm.voidAll ? "Order voided" : "Order edit approved");
     const bad = [...new Set(rs.flatMap(r => r.bad))]; if (bad.length) printFailed(bad); };
   // the checks before an order is saved or paid (pos.html saleBlock, openShift, orderInfoOk)
@@ -158,9 +156,14 @@ export function Register() {
   };
   const pay = async () => {
     if (busy.current || !cart.length || !ready(true)) return;
-    const p = await ask<Paid | null | "split">(done => <PayDialog x={x} total={t.total} phone={live_eo?.phone || cust.phone} onDone={done} onSplit={() => done("split")} />);
+    const oid = live_eo ? live_eo.id : newId("pos"); let no: string = live_eo?.no || "", charged = false;
+    // House Account: the charge is made before the sale is saved; if it fails the payment window stays open with the error and nothing is saved
+    const house = async (haId: string) => { if (!sb) return "The house account needs a connection.";
+      no ||= await takeNo(); const { error } = await sb.from("house_account_txns").insert({ customer_id: haId, kind: "charge", amount: rnd(t.total, DEC(S)), method: "House Account", order_id: oid, order_ref: String(no), branch_id: device!.branchId, created_by: who() });
+      if (error) return "The house account charge failed: " + error.message; charged = true; return null; };
+    const p = await ask<Paid | null | "split">(done => <PayDialog x={x} total={t.total} phone={live_eo?.phone || cust.phone} onHouse={house} onDone={done} onSplit={() => done("split")} />);
     if (!p) return;
-    if (busy.current) return say("Still saving the last sale. Try again.");
+    if (busy.current && !charged) return say("Still saving the last sale. Try again.");   // a charged house account is always saved
     const now = new Date().toISOString(), total = t.total, dec = DEC(S);
     // split check (pos.html): every part is its own sale with its own number from the server, linked by payment.split; each carries its share of the items
     if (p === "split") {
@@ -181,9 +184,8 @@ export function Register() {
       }
       if (busy.current) return say("Still saving the last sale. Try again.");
       busy.current = true; const all = paid.length === parts.length;
-      let no = "";
       try {
-        const f0 = fields(), grp = newId("spl"), T = total || 1; no = live_eo?.no || await takeNo();
+        const f0 = fields(), grp = newId("spl"), T = total || 1; no ||= await takeNo();
         const share = (amount: number) => { const f = amount / T, sc = (v: any) => rnd((+v || 0) * f, dec);
           return { ...f0, items: f0.items.map((it: any) => ({ ...it, qty: +((+it.qty || 1) * f).toFixed(3), ...(+it.disc ? { disc: sc(it.disc) } : {}) })), subtotal: sc(f0.subtotal), discount: sc(f0.discount),
             charges: (f0.charges || []).map((c: any) => ({ ...c, amount: sc(c.amount) })), chargesTotal: sc(f0.chargesTotal), tax: sc(f0.tax), total: rnd(amount, dec) }; };
@@ -203,11 +205,9 @@ export function Register() {
       return;
     }
     busy.current = true;
-    const { haId, ...pp } = p, payment = { ...pp, ...(t.rnd ? { rounding: t.rnd } : {}) }, oid = live_eo ? live_eo.id : newId("pos");
+    const payment = { ...p, ...(t.rnd ? { rounding: t.rnd } : {}) };
     try {
-      const no = live_eo?.no || await takeNo();
-      if (haId && sb) { const { error } = await sb.from("house_account_txns").insert({ customer_id: haId, kind: "charge", amount: rnd(total, dec), method: "House Account", order_id: oid, order_ref: String(no), branch_id: device!.branchId, created_by: who() });
-        if (error) say("Sale saved, but the house account charge failed: " + error.message); }
+      no ||= await takeNo();
       if (live_eo) write("orders", live_eo.id, { ...fields(), ...(live_eo.no ? {} : { no }), shiftId: openShift(x)?.id || null, handledBy: who(), status: "closed", updatedAt: now, closedAt: now, payment });   // billing an open order: it keeps its number and channel
       else write("orders", oid, { ...base(no), ...fields(), status: "closed", createdAt: now, updatedAt: now, closedAt: now, payment }, "set");
       saveTags(oid);
@@ -245,7 +245,7 @@ export function Register() {
       if (live_eo.status === "closed" && fullyBack(live_eo)) return say("Nothing left to return on this order");
       if (!["active", "pending", "closed"].includes(live_eo.status)) return say("This order can't be voided");
       return setDlg(<VoidReturnDialog x={x} o={live_eo} onDone={m => { setDlg(null); if (m) { say(m); reset(); } }} />); }
-    if (ro && a !== "Print") return say("This order is done");
+    if (ro && a !== "Print" && a !== "Tags") return say("This order is done");   // a done order still takes tags (saved at once) and prints
     if (a === "Discount") { const p = can(S, cashier, "pos_disc_pct") || can(S, cashier, "pos_discount"), am = can(S, cashier, "pos_disc_amount") || can(S, cashier, "pos_discount");
       if (!p && !am) return say("Your role doesn't allow discounts."); return setPop({ k: a, ax }); }
     if (a === "Charges") { if (!can(S, cashier, "pos_charges")) return say("Your role doesn't allow charges."); return setPop({ k: a, ax }); }
@@ -278,23 +278,9 @@ export function Register() {
   // Pickup & Delivery: today's pickup and delivery orders, a new one, and the drivers
   const pdBoard = () => setDlg(<PDBoard x={x} onOpen={openFrom} onClose={() => setDlg(null)} onNew={() => { setDlg(null); reset(); askCust(types.find(k => k !== "dinein") || "takeaway"); }}
     onDrivers={() => setDlg(<DriversDialog x={x} onOpen={openFrom} onClose={() => pdBoard()} />)} />);
-  // new web and call center orders: a banner to open them (pos.html incoming, Alert.tsx); the master register can accept web orders by itself (Device settings: Auto accept)
+  // new web and call center orders: a banner to open them (pos.html incoming, Alert.tsx); auto accept runs there too (AutoAccept), also under the PIN screen
   const sound = useSound();
   useEffect(() => onAlertOpen(o => { if (unsaved()) return say("Save, hold or clear the current order first"); openOrder(o); }), [cart, live_eo?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const first = useRef(true), auto = useRef(new Set<string>());
-  useEffect(() => {
-    const pend = S.orders.filter(o => o.branchId === device!.branchId && o.channel !== "pos" && o.status === "pending");
-    if (first.current) { first.current = false; return; }   // not on the cached list the register opens with: wait for the server's
-    const master = (() => { const m = S.devices.filter(d => !d.deleted && d.branchId === device!.branchId && d.settings?.master); return !m.length || m.some(d => d.id === device!.id); })();
-    if (device!.settings?.autoAccept && master) {
-      const todo = pend.filter(o => o.channel !== "callcenter" && !auto.current.has(o.id) && !(o.scheduledAt && +new Date(o.scheduledAt) - Date.now() > 3600000));   // a scheduled order waits until an hour before its time
-      todo.forEach(o => auto.current.add(o.id));
-      (async () => { for (const o of todo) {   // one after the other: each takes the next call number
-        const no = o.no ? null : await takeNo(), now = new Date().toISOString();
-        write("orders", o.id, { status: "active", updatedAt: now, ...(o.acceptedAt ? {} : { acceptedAt: now }), handledBy: who() + " (auto)", ...(no ? { no, deviceId: device!.id } : {}) });
-        say("New web order accepted automatically"); } })();
-    }
-  }, [S.orders]);
   // logged out after a few idle minutes (Device settings: lock minutes, else the brand's logout minutes)
   const lastTouch = useRef(Date.now());
   useEffect(() => { const mins = +(device!.settings?.lockMinutes ?? appSetOf().logoutMinutes ?? 10); if (!(mins > 0) || !usePins(S)) return;

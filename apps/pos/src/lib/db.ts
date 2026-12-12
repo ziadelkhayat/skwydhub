@@ -148,8 +148,11 @@ export function toRow(col: string, id: string | null, data: Record<string, any>)
 // deep: objects in the data are merged into what the server has when it's sent (a null value removes that key)
 export type Op = { col: Col; op: "set" | "update"; id: string; data: Record<string, any>; deep?: boolean; tries?: number; lastError?: string };
 const OUTBOX = "skwyd_outbox", FAILED = "skwyd_failed";
-// each list read on its own: a broken failed list never loses the waiting writes
-const readList = async (k: string): Promise<Op[]> => { try { const v = await AsyncStorage.getItem(k); const l = v ? JSON.parse(v) : []; return Array.isArray(l) ? l : []; } catch (e) { console.warn("outbox", k, e); return []; } };
+// each list read on its own: a broken failed list never loses the waiting writes. One that can't be parsed is kept as it was
+// under a backup key first (the next save would overwrite it), so no sale is lost for good
+const readList = async (k: string): Promise<Op[]> => { let v: string | null = null;
+  try { v = await AsyncStorage.getItem(k); if (!v) return []; const l = JSON.parse(v); if (Array.isArray(l)) return l; } catch (e) { console.warn("outbox", k, e); }
+  if (v) { await AsyncStorage.setItem(k + "_bad_" + Date.now(), v).catch(() => {}); console.warn("outbox unreadable, kept under a backup key", k); } return []; };
 export async function readOutbox(): Promise<{ outbox: Op[]; failed: Op[] }> {
   return { outbox: await readList(OUTBOX), failed: await readList(FAILED) };
 }

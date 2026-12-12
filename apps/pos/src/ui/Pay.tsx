@@ -1,5 +1,5 @@
 // Take the payment: the amount due, the payment methods (Manage → Payment Methods), cash received with quick amounts
-// and the change, then Complete Sale. Split checks and house accounts come next.
+// and the change, then Complete Sale.
 import { useEffect, useState } from "react";
 import { normPhone, phoneVariants } from "../lib/pos";
 import { useStore } from "../lib/store";
@@ -10,15 +10,16 @@ import { Icon } from "./Icon";
 import { Btn, Pad, T } from "./kit";
 import { Sheet } from "./Pickers";
 
-export type Paid = { method: string; type: string; methodId: string; tendered: number; change: number; tendered1?: number; tendered2?: number; currency2?: string; rate2?: number; decimals2?: number; haId?: string };
-export function PayDialog({ x, total, onDone, title, onSplit, phone }: { x: Ctx; total: number; onDone: (p: Paid | null) => void; title?: string; onSplit?: () => void; phone?: string }) {
+export type Paid = { method: string; type: string; methodId: string; tendered: number; change: number; tendered1?: number; tendered2?: number; currency2?: string; rate2?: number; decimals2?: number };
+// onHouse: charges the house account before the sale completes; an error message keeps the window open (nothing is saved)
+export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse }: { x: Ctx; total: number; onDone: (p: Paid | null) => void; title?: string; onSplit?: () => void; phone?: string; onHouse?: (customerId: string) => Promise<string | null> }) {
   const { sb } = useStore();
   // House Account: charged to the customer's account, paid later (the customer needs it enabled in the back office)
-  const pms = [...payMethods(x), ...(String(phone || "").replace(/\D/g, "").length >= 6 ? [{ id: "house", name: "House Account", type: "house" }] : [])], [pm, setPm] = useState<PayMethod>(pms[0]), [busy, setBusy] = useState(false), c2 = CUR2(x.S);
+  const pms = [...payMethods(x), ...(onHouse && String(phone || "").replace(/\D/g, "").length >= 6 ? [{ id: "house", name: "House Account", type: "house" }] : [])], [pm, setPm] = useState<PayMethod>(pms[0]), [busy, setBusy] = useState(false), c2 = CUR2(x.S);
   // cash can be given in the main currency, the second one, or both: one amount per currency, one pad for the one selected
   const [cur, setCur] = useState<1 | 2>(1), [v1, setV1] = useState(""), [v2, setV2] = useState(""), [touched, setTouched] = useState(false);
   const m = (n: number) => money(x.S, n), cash = pm.type === "cash";
-  const [ha, setHa] = useState<{ id: string; name: string; balance: number; limit: number | null } | null | "none" | "err" | "load">(null);
+  const [ha, setHa] = useState<{ id: string; name: string; balance: number; limit: number | null } | null | "none" | "err" | "load">(null), [haErr, setHaErr] = useState("");
   useEffect(() => { if (pm.type !== "house" || !sb) return; setHa("load"); (async () => {
     try { const ph = normPhone(String(phone)); const { data: l, error } = await sb.from("customers").select("id,name,house_account,house_limit").in("phone", phoneVariants(ph)).is("deleted_at", null).limit(1); if (error) throw error;
       const c = l?.[0]; if (!c || !c.house_account) return setHa("none");
@@ -34,17 +35,18 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone }: { x: Ctx;
   const dec = DEC(x.S), decs = cur === 2 && c2 ? c2.dec : dec;   // the "." key only for a currency with decimals
   const key = (k: string) => { setTouched(true); (cur === 1 ? setV1 : setV2)(s => k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 10 ? s : s === "0" ? k : s + k); };
   const quick = cur === 2 && c2 ? [due2(x.S, total), ...quickTender(x.S, 2)] : [total, ...quickTender(x.S, 1)];
-  const done = () => { if (short) return; setBusy(true);
+  const done = async () => { if (short || busy) return; setBusy(true); setHaErr("");
+    if (pm.type === "house") { const err = ha && typeof ha === "object" && onHouse ? await onHouse(ha.id) : "Couldn't check the house account."; if (err) { setHaErr(err); setBusy(false); return; } }
     onDone({ method: pm.name, type: pm.type, methodId: pm.id, tendered: rnd(cash ? paid : total, dec), change: rnd(cash ? change : 0, dec),
-      ...(cash && c2 && a2 ? { tendered1: a1, tendered2: a2, currency2: c2.code, rate2: c2.rate, decimals2: c2.dec } : {}), ...(pm.type === "house" && ha && typeof ha === "object" ? { haId: ha.id } : {}) }); };
+      ...(cash && c2 && a2 ? { tendered1: a1, tendered2: a2, currency2: c2.code, rate2: c2.rate, decimals2: c2.dec } : {}) }); };
   const box = (which: 1 | 2) => { const on = cur === which, v = which === 1 ? (touched ? v1 : v2 ? "" : String(total)) : v2;
     return <Pressable onPress={() => setCur(which)} style={{ flex: 1, height: 56, borderRadius: R.sm, borderWidth: on ? 2 : 1, borderColor: on ? C.brand : C.field, paddingHorizontal: 12, justifyContent: "center" }}>
       <T size={12} color={C.mut}>{which === 1 ? "Main currency" : c2!.code}</T><T w="s" size={20}>{v === "" ? "0" : which === 1 ? m(+v) : c2!.code + " " + num2(+v, c2!.dec)}</T></Pressable>; };
   return (
-    <Sheet title={title || "Payment"} width={820} onClose={() => onDone(null)} footer={<>
-      {onSplit ? <Btn label="Split Check" height={52} onPress={onSplit} /> : null}
+    <Sheet title={title || "Payment"} width={820} onClose={() => { if (!busy) onDone(null); }} footer={<>
+      {onSplit ? <Btn label="Split Check" height={52} disabled={busy} onPress={onSplit} /> : null}
       <View style={{ flex: 1 }} />
-      <Btn label="Cancel" height={52} onPress={() => onDone(null)} />
+      <Btn label="Cancel" height={52} disabled={busy} onPress={() => onDone(null)} />
       <Btn kind="primary" height={52} label="Complete Sale" disabled={busy || short || !haOk} onPress={done} />
     </>}>
       <View style={{ flexDirection: "row", gap: 24 }}>
@@ -73,7 +75,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone }: { x: Ctx;
           </> : <View style={{ flex: 1, minHeight: 240, alignItems: "center", justifyContent: "center", gap: 6, borderRadius: R.md, backgroundColor: C.bg }}>
             {pm.type === "house" ? (ha === "load" || !ha ? <T color={C.mut}>Checking the house account…</T> : ha === "none" ? <><T w="s" color={C.bad}>No house account</T><T color={C.mut}>Enable it for this customer in the back office (Customers)</T></>
               : ha === "err" ? <><T w="s" color={C.bad}>Couldn't check the house account</T><T color={C.mut}>House account needs a connection</T></>
-              : <><T w="s">Charge to {ha.name || "the customer"}'s house account</T><T color={C.mut}>Balance {m(ha.balance)} → {m(ha.balance - total)}{ha.limit != null ? " · limit " + m(ha.limit) : ""}</T>{!haOk ? <T w="s" color={C.bad}>Over the credit limit</T> : null}</>)
+              : <><T w="s">Charge to {ha.name || "the customer"}'s house account</T><T color={C.mut}>Balance {m(ha.balance)} → {m(ha.balance - total)}{ha.limit != null ? " · limit " + m(ha.limit) : ""}</T>{!haOk ? <T w="s" color={C.bad}>Over the credit limit</T> : null}{haErr ? <T w="s" color={C.bad} style={{ textAlign: "center" }}>{haErr}</T> : null}</>)
               : <><T w="s">Take the payment on the card machine</T><T color={C.mut}>then complete the sale</T></>}</View>}
         </View>
       </View>
