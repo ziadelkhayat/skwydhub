@@ -4,10 +4,11 @@ import { RiCheckLine, RiDeleteBinLine, RiRestaurantLine } from "@remixicon/react
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
-import { cx } from "@/components/tremor/utils";
+import { cx, focusRing } from "@/components/tremor/utils";
 import { useState } from "react";
 import { modRule, type ModData, type ModOpt } from "@/pos/lib/pos";
 import { Panel, type Area } from "./cc-ui";
+import { rowKeys } from "@/lib/row-keys";
 
 export type Picked = { options: { id: string; modifierId: string; name: string; price: number }[]; unitPrice: number; mods: string; note: string; qty?: number };
 // edit: a cart line being changed (its options start picked, the button says Save)
@@ -43,7 +44,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
   };
   // the first required group still short of picks: Add stays greyed and names it
   const missing = links.findIndex((l, gi) => cnt(gi) < +(l.min || 0)), missName = missing >= 0 ? data.groups[links[missing].modifierId]?.name || "Options" : "";
-  const RB = "flex size-7 shrink-0 items-center justify-center rounded-full text-base font-semibold leading-none";   // a round button inside the tile's stepper
+  const RB = cx("flex size-7 shrink-0 items-center justify-center rounded-full text-base font-semibold leading-none", focusRing);   // a round button inside the tile's stepper
   const groups = links.map((l, gi) => { const mx = +(l.max || 0), need = +(l.min || 0), short = cnt(gi) < need, rep = l.multi && mx !== 1;
     return (
     <section key={l.modifierId} className="mb-6">
@@ -65,10 +66,10 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
               {rep ? (
                 // several of the same: + alone at 0; bin · 1 · + at one; − · n · + above
                 <span className={cx("absolute bottom-2 right-2 flex items-center gap-0.5 rounded-full p-0.5", n ? "bg-blue-500" : "")}>
-                  {n ? <span role="button" tabIndex={0} aria-label={n === 1 ? "Remove " + o.name : "One less " + o.name} onClick={e => { e.stopPropagation(); tap(gi, o, -1); }}
+                  {n ? <span role="button" {...rowKeys(() => tap(gi, o, -1))} aria-label={n === 1 ? "Remove " + o.name : "One less " + o.name} onClick={e => { e.stopPropagation(); tap(gi, o, -1); }}
                     className={cx(RB, n === 1 ? "bg-red-50 text-red-600 dark:bg-red-400/10 dark:text-red-400" : "bg-white text-blue-600 dark:bg-gray-950 dark:text-blue-400")}>{n === 1 ? <RiDeleteBinLine className="size-3.5" aria-hidden="true" /> : "−"}</span> : null}
                   {n ? <span className="min-w-6 text-center text-sm font-semibold tabular-nums text-white">{n}</span> : null}
-                  <span role="button" tabIndex={0} aria-label={"One more " + o.name} onClick={e => { e.stopPropagation(); if (!full) tap(gi, o, 1); }}
+                  <span role="button" {...rowKeys(() => { if (!full) tap(gi, o, 1); })} aria-label={"One more " + o.name} onClick={e => { e.stopPropagation(); if (!full) tap(gi, o, 1); }}
                     className={cx(RB, n ? "bg-white text-blue-600 dark:bg-gray-950 dark:text-blue-400" : "bg-blue-500 text-white", full && "opacity-40")}>+</span>
                 </span>)
                 : n ? <span className="absolute bottom-2 right-2 flex size-6 items-center justify-center rounded-full bg-blue-500 text-white"><RiCheckLine className="size-4" aria-hidden="true" /></span>
