@@ -1,3 +1,4 @@
+import { RiAddLine, RiArrowLeftSLine, RiArrowRightSLine } from "@remixicon/react";
 import { Card } from "@/components/tremor/Card";
 import { FilterSelect, inSel } from "@/components/tremor/data-table/FilterSelect";
 import { ChoiceButton } from "../ui/Choice";
@@ -9,7 +10,6 @@ import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from "@/icons";
 import { put, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { money } from "@/lib/util";
@@ -103,7 +103,7 @@ export default function SchedulePage() {
     return (
       <TableRow key={u?.id || "open"} className="border-t border-gray-200 dark:border-gray-800">
         <TableCell className="sticky start-0 z-[1] w-52 min-w-52 bg-white px-4 py-2 dark:bg-gray-950">
-          <div className="flex items-center gap-3"><span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold", u ? "bg-blue-50 text-blue-500 dark:bg-blue-500/15" : "bg-gray-100 text-gray-500 dark:bg-gray-900")}>{u ? ini(u.name) : <PlusIcon className="size-4" />}</span>
+          <div className="flex items-center gap-3"><span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold", u ? "bg-blue-50 text-blue-500 dark:bg-blue-500/15" : "bg-gray-100 text-gray-500 dark:bg-gray-900")}>{u ? ini(u.name) : <RiAddLine className="size-4" />}</span>
             <div className="min-w-0"><b className="block truncate text-sm font-medium text-gray-900 dark:text-gray-50">{u ? u.name : "Open Shifts"}</b><span className="block truncate text-xs text-gray-500">{u ? u.jobTitle || "—" : "Not given to anyone yet"}</span>
               <span className="block text-xs text-gray-400">{hrs ? hrs.toFixed(1) + "h" : "0h"}{cost ? " · " + money(cost) : ""}</span></div></div></TableCell>
         {days.map(d => cell(u ? u.id : "", d))}</TableRow>); };
@@ -117,13 +117,13 @@ export default function SchedulePage() {
           {<FilterSelect multiple title="Brand" value={brand} onChange={v => setBrand(v)} all="All Brands" options={s.brands.filter(b => live(b) && b.active !== false).map(b => ({ value: String(b.id), label: String(b.name) }))} />}
           <FilterSelect title="Store" value={br} onChange={v => setBr(v)} required options={brs.map(b => ({ value: String(b.id), label: String(b.name) }))} />
           <SegTabs value={view} onChange={setView} items={[["day", "Day"], ["week", "Week"], ["month", "Month"]]} />
-          <div className="flex items-center gap-2"><Button variant="outline" size="icon-lg" aria-label="Previous" onClick={() => step(-1)}><ChevronLeftIcon className="size-5" /></Button>
+          <div className="flex items-center gap-2"><Button variant="outline" size="icon-lg" aria-label="Previous" onClick={() => step(-1)}><RiArrowLeftSLine className="size-5" /></Button>
             <span className="min-w-44 text-center text-sm font-medium text-gray-900 dark:text-gray-50">{label}</span>
-            <Button variant="outline" size="icon-lg" aria-label="Next" onClick={() => step(1)}><ChevronRightIcon className="size-5" /></Button>
+            <Button variant="outline" size="icon-lg" aria-label="Next" onClick={() => step(1)}><RiArrowRightSLine className="size-5" /></Button>
             {!isNow && <Button variant="outline" onClick={() => setAt(today())}>{nowLbl}</Button>}</div>
         </div>
         <div className="flex flex-wrap gap-3">{view === "week" && <Button variant="outline" onClick={copyLast}>Copy Last Week</Button>}
-          <Button variant="outline" onClick={() => setForm({ emp: "", day: view === "day" ? at : days.includes(t0) ? t0 : days[0] })}><PlusIcon className="size-5" />Add Shift</Button>
+          <Button variant="outline" onClick={() => setForm({ emp: "", day: view === "day" ? at : days.includes(t0) ? t0 : days[0] })}><RiAddLine className="size-5" />Add Shift</Button>
           <Button disabled={!drafts.length} onClick={publish}>Publish{drafts.length ? ` (${drafts.length})` : ""}</Button></div>
       </div>
       <dl className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">{cards.map(([l, v, d]) => (

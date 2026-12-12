@@ -1,3 +1,4 @@
+import { RiAddLine, RiSearchLine } from "@remixicon/react";
 import { Callout } from "@/components/tremor/Callout";
 import { refClean } from "@/lib/ref";
 import { DataTable } from "@/components/tremor/data-table/DataTable";
@@ -12,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { PlusIcon, SearchIcon } from "@/icons";
 import { newId, put, useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { fmtDate, money, sym } from "@/lib/util";
@@ -123,7 +123,7 @@ export function GiftCardsPage() {
           { id: "Price", title: "Price", num: true, cell: g => <>{g.pricing === "open" ? "—" : money(+g.price || 0)}</> },
         ]}
         toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["deleted", "Deleted"]]} />}
-        actions={<><Button className="h-[30px] py-1" variant="outline" onClick={() => setCheck(true)}><SearchIcon className="size-4" />Check Balance</Button><Button className="h-[30px] py-1" onClick={() => setForm(null)}><PlusIcon className="size-4" />Create Gift Card</Button></>}
+        actions={<><Button className="h-[30px] py-1" variant="outline" onClick={() => setCheck(true)}><RiSearchLine className="size-4" />Check Balance</Button><Button className="h-[30px] py-1" onClick={() => setForm(null)}><RiAddLine className="size-4" />Create Gift Card</Button></>}
         onRowClick={del ? undefined : g => { setForm(g); }}
         rowActions={[...(del ? [{ label: "Restore", onSelect: (g: any) => (async () => { if (await save(list.map(x => x.id === g.id ? { ...x, deleted: false } : x))) toast("Gift card restored"); })() }] : []), ...(del ? [] : [{ label: "Open", onSelect: (g: any) => { setForm(g); } }])]}
         empty={<EmptyState text={del ? "No deleted gift cards" : "Create Gift Cards which customers can buy and later use to pay for their orders. The gift card is sold as an item and the amount of selling will not be reflected in the sales reports."} />}
@@ -206,7 +206,7 @@ export function CouponsPage() {
           { id: "Status", title: "Status", cell: c => { const st = status(c); return <><Badge variant="light" color={color(st) as any}>{st}</Badge></>; } },
         ]}
         toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["deleted", "Deleted"]]} />}
-        actions={<><Button className="h-[30px] py-1" variant="outline" onClick={() => setForm({ c: null, bulk: true })}>Bulk Create</Button><Button className="h-[30px] py-1" onClick={() => setForm({ c: null, bulk: false })}><PlusIcon className="size-4" />Create Coupon</Button></>}
+        actions={<><Button className="h-[30px] py-1" variant="outline" onClick={() => setForm({ c: null, bulk: true })}>Bulk Create</Button><Button className="h-[30px] py-1" onClick={() => setForm({ c: null, bulk: false })}><RiAddLine className="size-4" />Create Coupon</Button></>}
         onRowClick={del ? undefined : c => { setForm({ c, bulk: false }); }}
         rowActions={[...(del ? [{ label: "Restore", onSelect: (c: any) => (async () => { if (await save(list.map(x => x.id === c.id ? { ...x, deleted: false } : x))) toast("Coupon restored"); })() }] : []), ...(del ? [] : [{ label: "Open", onSelect: (c: any) => { setForm({ c, bulk: false }); } }])]}
         empty={<EmptyState text={del ? "No deleted coupons" : "Create coupons that your customers can use to get discounts on orders."} />}

@@ -1,5 +1,6 @@
 // A Filters button and side panel for list pages (Devices, Stores…): text boxes, dropdowns with tick boxes and a date.
 // The panel keeps its own draft; "Show results" applies it. Brand, Store and type tabs stay on the page beside it.
+import { RiFilter3Line } from "@remixicon/react";
 import { useState } from "react";
 import { Drawer, DrawerBody, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/tremor/Drawer";
 import { MultiField } from "@/components/tremor/data-table/FilterSelect";
@@ -7,7 +8,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { FilterIcon } from "@/icons";
 
 /** one filter: text (contains), multi (any of the picked values) or date (on or after) */
 export type FDef<R = any> = { k: string; l: string; t?: "text" | "multi" | "date"; opts?: [string, string][]; get: (r: R) => unknown; ph?: string };
@@ -16,7 +16,7 @@ export type FVals = Record<string, string>;
 const countF = (F: FVals) => Object.values(F).filter(v => String(v || "").trim()).length;
 export function FiltersButton({ F, onClick }: { F: FVals; onClick: () => void }) {
   const n = countF(F);
-  return <Button variant={n ? "secondary" : "outline"} className="h-[30px] py-1" onClick={onClick}><FilterIcon className="size-4" />Filters{n ? <Badge variant="solid" color="primary" className="ms-1">{n}</Badge> : null}</Button>;
+  return <Button variant={n ? "secondary" : "outline"} className="h-[30px] py-1" onClick={onClick}><RiFilter3Line className="size-4" />Filters{n ? <Badge variant="solid" color="primary" className="ms-1">{n}</Badge> : null}</Button>;
 }
 
 export function ListFilters({ open, defs, F, onApply, onClose }: { open: boolean; defs: FDef[]; F: FVals; onApply: (f: FVals) => void; onClose: () => void }) {

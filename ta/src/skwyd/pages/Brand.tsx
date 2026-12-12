@@ -1,3 +1,4 @@
+import { RiArrowLeftLine, RiSettings5Line } from "@remixicon/react";
 import { Callout } from "@/components/tremor/Callout";
 import { PageHead } from "../ui/Record";
 import { LineTabs, Section } from "../ui/Section";
@@ -13,7 +14,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeftIcon, GearIcon } from "@/icons";
 import { useAuth } from "@/lib/auth-context";
 import { put } from "@/lib/db";
 import { fmtDate } from "@/lib/util";
@@ -42,7 +42,7 @@ export default function BrandPage() {
     <PageBreadcrumb pageTitle="Brands" current={b.name} />
     {/* the brand opens on its edit fields (as an item does) */}
     <EditDialog key={b.id} cfg={CRUD.brands} s={s} row={b} onClose={() => nav("/brands")} inline={{
-      head: btns => <PageHead back={<><Button variant="outline" size="sm" render={<Link to="/brands" />}><ArrowLeftIcon className="size-4" />Brands</Button></>} title={<>{b.name}</>} actions={<><Button variant="outline" onClick={() => { const n = new URLSearchParams(sp); n.set("settings", "1"); setSp(n); scrollTo(0, 0); }}><GearIcon className="size-5" />Settings</Button>{btns}</>} />,
+      head: btns => <PageHead back={<><Button variant="outline" size="sm" render={<Link to="/brands" />}><RiArrowLeftLine className="size-4" />Brands</Button></>} title={<>{b.name}</>} actions={<><Button variant="outline" onClick={() => { const n = new URLSearchParams(sp); n.set("settings", "1"); setSp(n); scrollTo(0, 0); }}><RiSettings5Line className="size-5" />Settings</Button>{btns}</>} />,
       after: <dl className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 border-t border-gray-200 pt-6 sm:grid-cols-2 dark:border-gray-800">{[["Stores", String(brs.length)], ["Created", fmtDate(b.createdAt)]].map(([l, v]) =>
         <div key={l}><dt className="text-sm text-gray-500 dark:text-gray-500">{l}</dt><dd className="mt-1 text-sm font-medium text-gray-900 dark:text-gray-50">{v}</dd></div>)}</dl>,
     }} />
@@ -91,7 +91,7 @@ function Settings({ s, b, admin, back }: { s: Record<string, any[]>; b: any; adm
   };
   return <>
     <PageBreadcrumb pageTitle="Brands" current={b.name + " · Settings"} />
-    <PageHead back={<><Button variant="outline" size="sm" onClick={back}><ArrowLeftIcon className="size-4" />{b.name}</Button></>} title={<>{b.name} · Settings</>} />
+    <PageHead back={<><Button variant="outline" size="sm" onClick={back}><RiArrowLeftLine className="size-4" />{b.name}</Button></>} title={<>{b.name} · Settings</>} />
     <LineTabs className="mb-8" value={tab} onChange={k => { setTab(k); setSeen(o => new Set(o).add(k)); }} items={tabs.map(([k, t]) => [k, t])} />
     {!admin && <Callout className="mb-6" variant="warning" title="Only the owner or an admin can change settings." />}
     <Section title={T[2]} desc={b.name}>

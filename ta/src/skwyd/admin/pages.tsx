@@ -1,3 +1,4 @@
+import { RiAddLine, RiArrowLeftLine, RiDeleteBinLine } from "@remixicon/react";
 import { Card } from "@/components/tremor/Card";
 import { Searchbar } from "@/components/tremor/Searchbar";
 import { Label } from "@/components/tremor/Label";
@@ -14,7 +15,6 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeftIcon, PlusIcon, TrashBinIcon } from "@/icons";
 import { createClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -69,7 +69,7 @@ export function Companies() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
         <div className="flex flex-wrap items-center gap-3"><SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["active", "Active"], ["trial", "Trial"], ["grace", "Grace Period"], ["locked", "Locked"], ["free", "Free"]]} />
-          <span className="flex-1" /><Button onClick={() => setNw(true)}><PlusIcon className="size-5" />New Business</Button></div>
+          <span className="flex-1" /><Button onClick={() => setNw(true)}><RiAddLine className="size-5" />New Business</Button></div>
         <div className="flex flex-wrap items-center gap-3"><Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search name, account, email, phone" value={q} onChange={e => setQ(e.target.value)} />
           <span className="text-sm text-gray-500">{rows.length} of {cs.length}</span></div>
       </div>
@@ -157,7 +157,7 @@ export function CompanyPage() {
     try { await rpc("slick_pa_view_as", { p_company: c.id }); if (w) w.location.href = "https://dev.portal.skwydhub.com/"; await reload(); } catch (e: any) { w?.close(); toast(e.message, "error"); } };
   return <>
     <PageBreadcrumb pageTitle="Companies" current={c.name} />
-    <div className="mb-6 flex flex-wrap items-center gap-3"><Button variant="outline" render={<Link to="/companies" />}><ArrowLeftIcon className="size-5" />Companies</Button>
+    <div className="mb-6 flex flex-wrap items-center gap-3"><Button variant="outline" render={<Link to="/companies" />}><RiArrowLeftLine className="size-5" />Companies</Button>
       <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{c.name}</h2><State c={c} /><span className="flex-1" /><Button onClick={viewAs}>Open Summary</Button></div>
     <div className={BOX + " mb-6 grid grid-cols-2 gap-x-6 gap-y-5 p-5 lg:grid-cols-4"}>{([["Account Number", c.account_no || "—"], [s.status === "trial" ? "Trial Ends" : "Paid Until", dmy(s.status === "trial" ? s.trial_ends_at : s.paid_until)], ["Locks On", x.complimentary ? "Never" : dmy(x.lockAt)],
       ["POS Devices In Use", `${x.posUsed ?? 0} of ${x.complimentary ? "∞" : s.pos_devices ?? 0}`], ["Warehouses In Use", `${x.warehousesUsed ?? 0} of ${x.complimentary ? "∞" : s.warehouses ?? 1}`], ["Stores", String(x.branches ?? 0)], ["Next Invoice", money(c.quote?.total, cur)], ["Owed", Number(x.owed) ? money(x.owed, cur) : "—"]] as [string, string][]).map(([l, v]) =>
@@ -213,7 +213,7 @@ const InvState = ({ i }: { i: any }) => { const nowT = useNow(), over = i.status
 function Invoices1({ c, inv, onChange }: { c: any; inv: any[] | null; onChange: () => Promise<void> }) {
   const { data } = useAdmin(), [pay, setPay] = useState<any>(null), [nw, setNw] = useState(false);
   return <div className="space-y-3">
-    <div className="flex items-center gap-3 border-b border-gray-200 px-5 py-4 dark:border-gray-800"><h3 className="flex-1 text-base font-medium text-gray-900 dark:text-gray-50">Invoices</h3><Button size="sm" disabled={!!c.sub?.complimentary} onClick={() => setNw(true)}><PlusIcon className="size-4" />Create Invoice</Button></div>
+    <div className="flex items-center gap-3 border-b border-gray-200 px-5 py-4 dark:border-gray-800"><h3 className="flex-1 text-base font-medium text-gray-900 dark:text-gray-50">Invoices</h3><Button size="sm" disabled={!!c.sub?.complimentary} onClick={() => setNw(true)}><RiAddLine className="size-4" />Create Invoice</Button></div>
     {inv === null ? <Empty t="Loading…" /> : !inv.length ? <Empty t="No invoices yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Number", "Period", "Total", "Status", "Due", "Paid", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
       <TableBody>{inv.map(i => <TableRow key={i.id}><TableCell className={TD}><b className="font-medium text-gray-900 dark:text-gray-50">{i.number}</b></TableCell>
         <TableCell className={TD}>{dmy(i.period_start)} → {dmy(i.period_end)}<span className="block text-xs text-gray-500">{(i.lines || []).map((l: any) => l.name + " × " + l.qty).join(" · ")}</span></TableCell>
@@ -244,8 +244,8 @@ function NewInvoice({ c, onClose, onDone }: { c: any; onClose: () => void; onDon
     <div className="mt-4"><span className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">One-Off Charges</span>
       <div className="space-y-2">{lines.map((l, k) => <div key={k} className="flex gap-2"><Input className="flex-1" placeholder="Setup fee" value={l.name} onChange={e => setLines(o => o.map((x, j) => j === k ? { ...x, name: e.target.value } : x))} />
         <Input className="w-32" type="number" step="0.01" placeholder="0.00" value={l.amount} onChange={e => setLines(o => o.map((x, j) => j === k ? { ...x, amount: e.target.value } : x))} />
-        <Button variant="outline" size="icon" aria-label="Remove line" onClick={() => setLines(o => o.filter((_, j) => j !== k))}><TrashBinIcon className="size-4" /></Button></div>)}</div>
-      <Button size="sm" variant="outline" className="mt-2" onClick={() => setLines(o => [...o, { name: "", amount: "" }])}><PlusIcon className="size-4" />Add Charge</Button></div>
+        <Button variant="outline" size="icon" aria-label="Remove line" onClick={() => setLines(o => o.filter((_, j) => j !== k))}><RiDeleteBinLine className="size-4" /></Button></div>)}</div>
+      <Button size="sm" variant="outline" className="mt-2" onClick={() => setLines(o => [...o, { name: "", amount: "" }])}><RiAddLine className="size-4" />Add Charge</Button></div>
     <div className="mt-4 grid grid-cols-3 gap-3"><F l="Due In (Days)"><Input type="number" min="0" value={due} onChange={e => setDue(e.target.value)} /></F><div className="col-span-2"><F l="Note On The Invoice"><Input placeholder="Includes setup and training" value={notes} onChange={e => setNotes(e.target.value)} /></F></div></div>
     <div className="mt-6 flex justify-end gap-3"><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={busy} onClick={async () => {
       const extra = lines.map(l => ({ name: l.name.trim(), amount: +l.amount || 0 })).filter(x => x.name || x.amount); if (extra.some(x => !x.name || !x.amount)) return toast("Each one-off charge needs a name and an amount.", "error");

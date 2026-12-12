@@ -1,3 +1,4 @@
+import { RiAddLine, RiArrowLeftLine, RiFileCopyLine, RiRefreshLine, RiSettings5Line } from "@remixicon/react";
 import { refClean } from "@/lib/ref";
 import { BrandStoreFilters } from "../ui/BrandStore";
 import { inBS, useBrandStore } from "../ui/brand-store";
@@ -15,7 +16,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { ArrowLeftIcon, CopyIcon, GearIcon, PlusIcon, RegenerateIcon } from "@/icons";
 import { newId, put, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { fmtDateTime, openWin } from "@/lib/util";
@@ -80,7 +80,7 @@ export default function DevicesPage() {
           { id: "Store", title: "Store", cell: d => <>{bName(d.branchId) || "—"}</> },
         ]}
         toolbar={<><SegTabs value={tab} onChange={setTab} items={[["all", "All"], ...DEV_TYPES]} /><BrandStoreFilters brands={s.brands} stores={s.branches} {...bs} /><FiltersButton F={F} onClick={() => setFOpen(true)} /></>}
-        actions={<><Button className="h-[30px] py-1" onClick={() => setCreate(true)}><PlusIcon className="size-4" />Create Device</Button></>}
+        actions={<><Button className="h-[30px] py-1" onClick={() => setCreate(true)}><RiAddLine className="size-4" />Create Device</Button></>}
         onRowClick={d => { openWin("/devices?id=" + d.id); }}
         rowActions={[...([{ label: "Open", onSelect: (d: any) => { openWin("/devices?id=" + d.id); } }])]}
         empty={<EmptyState text={all.length ? "No devices of this type." : "No devices yet"} />}
@@ -116,7 +116,7 @@ function DevicePage({ d, s, bName, back }: { d: Row; s: S; bName: (id?: string) 
         <div className="space-y-6">
           <div className="flex flex-col gap-5 rounded-lg border border-gray-200 p-5 lg:p-6 xl:flex-row xl:items-center xl:justify-between dark:border-gray-800">
             <div className="flex items-center gap-4">
-              <Button variant="outline" size="icon" className="shrink-0" aria-label="Back" onClick={back}><ArrowLeftIcon className="size-5" /></Button>
+              <Button variant="outline" size="icon" className="shrink-0" aria-label="Back" onClick={back}><RiArrowLeftLine className="size-5" /></Button>
               <div>
                 <h4 className="mb-1 text-lg font-semibold text-gray-900 dark:text-gray-50">{d.name}</h4>
                 <p className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400"><span className={"size-2 rounded-full " + (onl ? "bg-emerald-500" : "bg-gray-300 dark:bg-gray-600")} />
@@ -126,9 +126,9 @@ function DevicePage({ d, s, bName, back }: { d: Row; s: S; bName: (id?: string) 
             <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
               <span title={d.activatedAt ? "Activation code (already used: deactivate the device to get a new one)" : "Activation code (enter it on the tablet to activate)"}
                 className={"col-span-2 rounded-lg border px-3 py-2 text-center font-mono text-base tracking-[0.3em] " + (d.activatedAt ? "border-gray-200 text-gray-400 line-through dark:border-gray-800" : "border-blue-200 bg-blue-50 text-blue-500 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-500")}>{d.code || "——————"}</span>
-              <Button variant="outline" onClick={sync}><RegenerateIcon className="size-4.5" />Force Sync Data</Button>
-              <Button variant="outline" onClick={() => setDlg("copy")}><CopyIcon className="size-4.5" />Copy Settings</Button>
-              <Button variant="outline" onClick={() => setDlg("set")}><GearIcon className="size-4.5" />Device Settings</Button>
+              <Button variant="outline" onClick={sync}><RiRefreshLine className="size-4.5" />Force Sync Data</Button>
+              <Button variant="outline" onClick={() => setDlg("copy")}><RiFileCopyLine className="size-4.5" />Copy Settings</Button>
+              <Button variant="outline" onClick={() => setDlg("set")}><RiSettings5Line className="size-4.5" />Device Settings</Button>
             </div>
           </div>
           {/* the device opens on its edit fields (as an item does) */}
@@ -214,7 +214,7 @@ function EditDevice({ d, s, onClose, onDeactivate, inline }: { d: Row; s: S; onC
       <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
         <F l="Name" req><Input placeholder="e.g. Main cashier" value={name} onChange={e => setName(e.target.value)} /></F>
         <F l="Reference" req><div className="flex gap-3"><Input className="flex-1" value={ref} maxLength={20} onChange={e => setRef(refClean(e.target.value))} />
-          <Button variant="outline" size="icon-lg" aria-label="Generate a reference" onClick={() => setRef(devRef(s.devices.filter(x => x.id !== d.id)))}><RegenerateIcon className="size-5" /></Button></div></F>
+          <Button variant="outline" size="icon-lg" aria-label="Generate a reference" onClick={() => setRef(devRef(s.devices.filter(x => x.id !== d.id)))}><RiRefreshLine className="size-5" /></Button></div></F>
         <F l="Type" full>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Type">{DEV_TYPES.map(([k, t]) => (
             <ChoiceButton on={type === k} key={k} role="radio" aria-checked={type === k} onClick={() => setType(k)}

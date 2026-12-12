@@ -1,3 +1,4 @@
+import { RiAddLine, RiArrowLeftLine, RiDeleteBinLine } from "@remixicon/react";
 import { Card } from "@/components/tremor/Card";
 import { XLink } from "@/components/shared/xlink";
 import { InfoList, PageHead } from "../ui/Record";
@@ -12,7 +13,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { ArrowLeftIcon, PlusIcon, TrashBinIcon } from "@/icons";
 import { put, putTags, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { fmtDate, money } from "@/lib/util";
@@ -32,7 +32,7 @@ const cost5 = (v: any) => money(+v || 0);
 const DEF_ALLERGENS = ["Celery", "Cereals containing gluten", "Crustaceans", "Eggs", "Fish", "Lupin", "Milk", "Molluscs", "Mustard", "Tree nuts", "Peanuts", "Sesame", "Soy", "Sulphites"];
 export const Head = ({ back, backTo, title, children }: { back: string; backTo: string; title: string; children?: React.ReactNode }) => <>
   <PageBreadcrumb pageTitle={back} current={title} />
-  <PageHead back={<Button variant="outline" size="sm" render={<Link to={backTo} />}><ArrowLeftIcon className="size-4" />{back}</Button>} title={title} actions={children} /></>;
+  <PageHead back={<Button variant="outline" size="sm" render={<Link to={backTo} />}><RiArrowLeftLine className="size-4" />{back}</Button>} title={title} actions={children} /></>;
 export const Info = ({ rows }: { rows: [string, React.ReactNode][] }) => <InfoList rows={rows} />;
 export const Sec = ({ title, act, children }: { title: React.ReactNode; act?: React.ReactNode; children: React.ReactNode }) => <Section title={title} act={act}>{children}</Section>;
 export const None = ({ t }: { t: string }) => <p className="text-sm text-gray-500 dark:text-gray-400">{t}</p>;
@@ -62,7 +62,7 @@ export function Ingredients({ s, col, rec }: { s: S; col: string; rec: Row }) {
       {ings.map((g, i) => { const it = item(g.itemId); return <TableRow key={g.itemId} className={TR}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{it?.name || "(deleted item)"}</TableCell>
         <TableCell className={TD}><Input className="w-28" type="number" step="any" defaultValue={g.qty} onBlur={e => +e.target.value !== +g.qty && save(ings.map((x, j) => j === i ? { ...x, qty: +e.target.value || 0, net: +e.target.value || 0 } : x))} /></TableCell>
         <TableCell className={TD}>{it?.ingredientUnit || "—"}</TableCell><TableCell className={TD}>{cost5(lineCost(g))}</TableCell>
-        <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label="Remove" onClick={async () => { if (await askYes("Remove this ingredient?", "Remove", true)) void save(ings.filter((_, j) => j !== i), "Ingredient removed"); }}><TrashBinIcon className="size-5 text-red-500" /></Button></TableCell></TableRow>; })}
+        <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label="Remove" onClick={async () => { if (await askYes("Remove this ingredient?", "Remove", true)) void save(ings.filter((_, j) => j !== i), "Ingredient removed"); }}><RiDeleteBinLine className="size-5 text-red-500" /></Button></TableCell></TableRow>; })}
       <TableRow><TableCell colSpan={3} className={TD + " text-end font-medium"}>Total</TableCell><TableCell className={TD + " font-semibold text-gray-900 dark:text-gray-50"}>{cost5(ings.reduce((a, g) => a + lineCost(g), 0))}</TableCell><TableCell /></TableRow></TableBody></Table></div>}
   </Sec>;
 }
@@ -121,7 +121,7 @@ function SupLinks({ s, side, id }: { s: S; side: "item" | "sup"; id: string }) {
     {!links.length ? <None t={side === "item" ? "Link this product to the suppliers you purchase from." : "Link this supplier to the inventory products you purchase from them."} /> :
       <Table><TableBody>{links.map(l => { const it = s.inv_items.find(x => x.id === l.itemId), sp = s.suppliers.find(x => x.id === l.supplierId); return <TableRow key={l.supplierId + l.itemId} className={TR}>
         <TableCell className={TD}>{side === "item" ? <XLink className="text-blue-500 hover:underline" to={"/supplier?id=" + l.supplierId}>{sp?.name || "—"}</XLink> : <><XLink className="text-blue-500 hover:underline" to={"/inv-item?id=" + l.itemId}>{it?.name || "—"}</XLink> <span className="text-xs text-gray-500">{it?.sku || ""}</span></>}</TableCell>
-        <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label="Remove" onClick={async () => { if (await askYes("Remove this supplier link?", "Remove", true)) void setDoc("supplier_items", { links: all.filter((x: any) => !(x.supplierId === l.supplierId && x.itemId === l.itemId)) }, "Link removed"); }}><TrashBinIcon className="size-5 text-red-500" /></Button></TableCell></TableRow>; })}</TableBody></Table>}
+        <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label="Remove" onClick={async () => { if (await askYes("Remove this supplier link?", "Remove", true)) void setDoc("supplier_items", { links: all.filter((x: any) => !(x.supplierId === l.supplierId && x.itemId === l.itemId)) }, "Link removed"); }}><RiDeleteBinLine className="size-5 text-red-500" /></Button></TableCell></TableRow>; })}</TableBody></Table>}
   </Sec>;
 }
 
@@ -158,10 +158,10 @@ export function InvItemPage() {
     <Tags s={s} type="inventory" id={it.id} />
     <Ingredients s={s} col="inv_items" rec={it} />
     <SupLinks s={s} side="item" id={it.id} />
-    <Sec title="Inventory Levels" act={<Button size="sm" variant="outline" disabled={lvb.length >= locs.length} onClick={() => setLv("")}><PlusIcon className="size-4" />Add</Button>}>
+    <Sec title="Inventory Levels" act={<Button size="sm" variant="outline" disabled={lvb.length >= locs.length} onClick={() => setLv("")}><RiAddLine className="size-4" />Add</Button>}>
       {!lvb.length ? <None t="Add the minimum, par and maximum level of this product for a store or warehouse." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Store / Warehouse", "Minimum Level", "Par Level", "Maximum Level", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
         {lvb.map(([b, v]) => <TableRow key={b} className={TR + " cursor-pointer"} onClick={() => setLv(b)}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{locs.find(x => x[0] === b)?.[1]}<span className="block text-xs font-normal text-gray-500">{s.brands.find(x => x.id === s.branches.find(y => y.id === b)?.brandId)?.name || (s.warehouses.some(w => w.id === b) ? "Warehouse" : "")}</span></TableCell><TableCell className={TD}>{v.min ?? "—"}</TableCell><TableCell className={TD}>{v.par ?? "—"}</TableCell><TableCell className={TD}>{v.max ?? "—"}</TableCell>
-          <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label="Remove" onClick={async e => { e.stopPropagation(); if (!(await askYes("Remove the levels for this store or warehouse?", "Remove", true))) return; const o = { ...mine }; delete o[b]; const next = { ...levels }; if (Object.keys(o).length) next[it.id] = o; else delete next[it.id]; void setDoc("inv_levels", { levels: next }, "Level removed"); }}><TrashBinIcon className="size-5 text-red-500" /></Button></TableCell></TableRow>)}</TableBody></Table></div>}</Sec>
+          <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label="Remove" onClick={async e => { e.stopPropagation(); if (!(await askYes("Remove the levels for this store or warehouse?", "Remove", true))) return; const o = { ...mine }; delete o[b]; const next = { ...levels }; if (Object.keys(o).length) next[it.id] = o; else delete next[it.id]; void setDoc("inv_levels", { levels: next }, "Level removed"); }}><RiDeleteBinLine className="size-5 text-red-500" /></Button></TableCell></TableRow>)}</TableBody></Table></div>}</Sec>
     <Sec title="Stock">{stock === null ? <None t="Loading…" /> : !Object.keys(stock).length ? <None t="Not counted anywhere yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow><TableHeaderCell className={TH}>Store / Warehouse</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Quantity</TableHeaderCell></TableRow></TableHead><TableBody>
       {locs.filter(([k]) => stock[k] !== undefined).map(([k, n]) => <TableRow key={k} className={TR}><TableCell className={TD}>{n}</TableCell><TableCell className={TD + " text-end"}>{n2(stock[k])} {it.storageUnit || ""}</TableCell></TableRow>)}</TableBody></Table></div>}</Sec>
     {usedIn.length > 0 && <Sec title="Used In Items"><div className="flex flex-wrap gap-2">{usedIn.map(p => <XLink key={p.id} to={"/item?id=" + p.id}><Badge variant="light" color="primary">{p.name}</Badge></XLink>)}</div></Sec>}
@@ -227,7 +227,7 @@ export function ModifierPage() {
         <Card key={a}><p className="text-sm text-gray-500 dark:text-gray-500">{a}</p><p className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{b}</p></Card>)}</div>,
     }} />
     <div className="mt-6 space-y-6">
-    <Sec title="Options" act={<Button size="sm" onClick={() => setNewOpt(true)}><PlusIcon className="size-4" />Add Option</Button>}>
+    <Sec title="Options" act={<Button size="sm" onClick={() => setNewOpt(true)}><RiAddLine className="size-4" />Add Option</Button>}>
       {!opts.length ? <None t="No options yet. Add the choices of this modifier, like Spicy or Extra Cheese." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Name", "SKU", "Price", "Tax Group"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
         {opts.map(o => <TableRow key={o.id} className={TR}><TableCell className={TD}><XLink className="font-medium text-blue-500 hover:underline" to={"/option?id=" + o.id}>{o.name}</XLink></TableCell><TableCell className={TD}>{o.sku || "—"}</TableCell>
           <TableCell className={TD}>{+o.price ? money(o.price) : "Free"}</TableCell><TableCell className={TD}>{s.tax_groups.find(g => g.id === o.taxGroup)?.name || "—"}</TableCell></TableRow>)}</TableBody></Table></div>}
@@ -237,7 +237,7 @@ export function ModifierPage() {
       {!items.length ? <None t="Not linked to any item yet. Add the items that ask for this modifier." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Item", "Rule", "Minimum", "Maximum", "Free", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
         {items.map(p => <TableRow key={p.id} className={TR}><TableCell className={TD}><XLink className="font-medium text-blue-500 hover:underline" to={"/item?id=" + p.id}>{p.name}</XLink></TableCell><TableCell className={TD}>{rule(link(p))}</TableCell>
           <TableCell className={TD}><Num p={p} k="min" /></TableCell><TableCell className={TD}><Num p={p} k="max" /></TableCell><TableCell className={TD}><Num p={p} k="free" /></TableCell>
-          <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label={"Unlink " + p.name} onClick={async () => { if (await askYes(`Remove ${m.name} from ${p.name}?`, "Remove", true)) { try { await put("products", p.id, { modifiers: (p.modifiers || []).filter((l: any) => l.modifierId !== m.id) }); toast("Removed"); } catch { toast("Couldn't save.", "error"); } } }}><TrashBinIcon className="size-4 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>)}</TableBody></Table></div>}
+          <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label={"Unlink " + p.name} onClick={async () => { if (await askYes(`Remove ${m.name} from ${p.name}?`, "Remove", true)) { try { await put("products", p.id, { modifiers: (p.modifiers || []).filter((l: any) => l.modifierId !== m.id) }); toast("Removed"); } catch { toast("Couldn't save.", "error"); } } }}><RiDeleteBinLine className="size-4 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>)}</TableBody></Table></div>}
     </Sec>
     </div>
     {newOpt && <EditDialog cfg={optCfg} s={s} row={null} onClose={() => setNewOpt(false)} />}

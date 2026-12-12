@@ -1,3 +1,4 @@
+import { RiAddLine } from "@remixicon/react";
 import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
 import { Searchbar } from "@/components/tremor/Searchbar";
 import { Label } from "@/components/tremor/Label";
@@ -11,7 +12,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Input as TInput } from "@/components/tremor/Input";
 import { Textarea } from "@/components/ui/textarea";
-import { PlusIcon } from "@/icons";
 import { useAuth } from "@/lib/auth-context";
 import { put, type Row } from "@/lib/db";
 import { useState } from "react";
@@ -49,7 +49,7 @@ export default function TasksPage() {
             <Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} />
             <FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setBr(""); }} all="All Brands" options={s.brands.filter(b => !b.deleted).map(b => ({ value: String(b.id), label: String(b.name) }))} />
             <FilterSelect multiple title="Store" value={br} onChange={v => setBr(v)} all="All Stores" options={stores.map(b => ({ value: String(b.id), label: String(b.name) }))} />
-            <Button onClick={() => setForm(null)}><PlusIcon className="size-5" />New Task</Button></div>
+            <Button onClick={() => setForm(null)}><RiAddLine className="size-5" />New Task</Button></div>
         </div>
         <div className="relative overflow-x-auto">
           {!rows.length ? <EmptyState text={all.length ? "Nothing here." : "No tasks yet. Employees see their tasks in the Employee App and tick them when done."} />

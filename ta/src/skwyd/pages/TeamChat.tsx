@@ -1,3 +1,4 @@
+import { RiAddLine, RiArrowLeftLine, RiDownload2Line } from "@remixicon/react";
 import { Card } from "@/components/tremor/Card";
 import { Label } from "@/components/tremor/Label";
 import { ChoiceButton } from "../ui/Choice";
@@ -10,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Input as TInput } from "@/components/tremor/Input";
-import { ArrowLeftIcon, DownloadIcon, PlusIcon } from "@/icons";
 import { useAuth } from "@/lib/auth-context";
 import { put, type Row } from "@/lib/db";
 import { cn } from "@/utils";
@@ -61,21 +61,21 @@ export function TeamChatPage() {
     <div className={BOX + " grid h-[calc(100dvh-220px)] min-h-[480px] grid-cols-1 overflow-hidden md:grid-cols-[320px_1fr]"}>
       <aside className={cn("flex min-h-0 flex-col border-gray-200 md:border-e dark:border-gray-800", g && "hidden md:flex")}>
         {adding ? <>
-          <div className="flex items-center gap-2 border-b border-gray-200 p-4 dark:border-gray-800"><Button size="icon-sm" variant="ghost" aria-label="Back" onClick={() => setAdding(false)}><ArrowLeftIcon className="size-5" /></Button><b className="text-gray-900 dark:text-gray-50">Add new</b></div>
+          <div className="flex items-center gap-2 border-b border-gray-200 p-4 dark:border-gray-800"><Button size="icon-sm" variant="ghost" aria-label="Back" onClick={() => setAdding(false)}><RiArrowLeftLine className="size-5" /></Button><b className="text-gray-900 dark:text-gray-50">Add new</b></div>
           <div className="p-3"><TInput type="search" autoFocus placeholder="Search name or number" value={aq} onChange={e => setAq(e.target.value)} /></div>
           <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto">
-            {[["group", "New Group"], ["channel", "New Channel"]].map(([k, t]) => <button key={k} type="button" onClick={() => { setAdding(false); setDlg({ kind: k }); }} className="flex w-full items-center gap-3 px-4 py-3 text-start text-sm font-medium text-gray-800 hover:bg-gray-50 dark:text-gray-50 dark:hover:bg-gray-900"><span className="flex size-10 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800"><PlusIcon className="size-5" /></span>{t}</button>)}
+            {[["group", "New Group"], ["channel", "New Channel"]].map(([k, t]) => <button key={k} type="button" onClick={() => { setAdding(false); setDlg({ kind: k }); }} className="flex w-full items-center gap-3 px-4 py-3 text-start text-sm font-medium text-gray-800 hover:bg-gray-50 dark:text-gray-50 dark:hover:bg-gray-900"><span className="flex size-10 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800"><RiAddLine className="size-5" /></span>{t}</button>)}
             <p className="px-4 pt-3 pb-1 text-xs font-medium text-gray-500 uppercase">Contacts</p>
             {!emps.length ? <p className="px-4 py-6 text-center text-sm text-gray-500">{aq ? "Nothing matches." : "No employees yet."}</p> : emps.map(u => <button key={u.id} type="button" onClick={() => dm(u)} className="flex w-full items-center gap-3 px-4 py-2.5 text-start hover:bg-gray-50 dark:hover:bg-gray-900"><Av n={u.name} /><span><b className="block text-sm font-medium text-gray-900 dark:text-gray-50">{u.name}</b><span className="text-xs text-gray-500 uppercase">{roleOf(u)}</span></span></button>)}</div></>
         : <>
-          <div className="flex items-center gap-2 border-b border-gray-200 p-4 dark:border-gray-800"><Button size="sm" onClick={() => { setAdding(true); setAq(""); }}><PlusIcon className="size-4" />Add New</Button></div>
+          <div className="flex items-center gap-2 border-b border-gray-200 p-4 dark:border-gray-800"><Button size="sm" onClick={() => { setAdding(true); setAq(""); }}><RiAddLine className="size-4" />Add New</Button></div>
           <div className="space-y-3 p-3"><TInput type="search" placeholder="Search" value={q} onChange={e => setQ(e.target.value)} />
             <div className="flex flex-wrap gap-2">{[["", "All"], ["group", "Group"], ["channel", "Channel"], ["direct", "Private"]].map(([k, t]) => <ChoiceButton on={kind === k} key={k} onClick={() => setKind(k)} className="text-xs">{t}</ChoiceButton>)}</div></div>
           <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto">{!gs.length ? <p className="px-4 py-10 text-center text-sm text-gray-500">{qq ? "Nothing matches." : kind === "direct" ? "No private chats yet." : "No conversations yet."}</p> : gs.map(x => <Item key={x.id} x={x} />)}</div></>}
       </aside>
       <section className={cn("flex min-h-0 flex-col", !g && "hidden md:flex")}>
         {!g ? <div className="m-auto max-w-sm px-6 text-center"><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">Start Chatting</h3><p className="mt-1 text-sm text-gray-500">Message the team in groups and channels. Employees answer in the SKWYD apps.</p><Button className="mt-4" onClick={() => { setAdding(true); setAq(""); }}>Start Chatting</Button></div> : <>
-          <header className="flex items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-800"><Button size="icon-sm" variant="ghost" className="md:hidden" aria-label="Back" onClick={() => setSel("")}><ArrowLeftIcon className="size-5" /></Button><Av n={name(g)} />
+          <header className="flex items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-800"><Button size="icon-sm" variant="ghost" className="md:hidden" aria-label="Back" onClick={() => setSel("")}><RiArrowLeftLine className="size-5" /></Button><Av n={name(g)} />
             <div className="min-w-0 flex-1"><b className="block truncate text-sm font-medium text-gray-900 dark:text-gray-50">{name(g)}</b><span className="block truncate text-xs text-gray-500">{direct(g) ? "Private chat between two employees · read only" : `${sub} · ${members(g).length} members`}</span></div>
             {!direct(g) && <Button size="sm" variant="outline" onClick={() => setDlg({ g, kind: g.kind })}>{g.kind === "channel" ? "Edit Channel" : "Edit Group"}</Button>}</header>
           <div ref={box} className="custom-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-gray-50 p-4 dark:bg-gray-900">{!msgs.length ? <p className="m-auto text-sm text-gray-500">{direct(g) ? "No messages yet." : "No messages yet. Say hello!"}</p> : msgs.map(m => { const me = direct(g) ? m.senderId === (g.memberIds || [])[0] : m.fromOffice;
@@ -128,6 +128,6 @@ export function ApplicationsPage() {
     <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">Install an app over the old one after an update: the sign-in and data stay.</p>
     <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">{APPS.map(([k, n, d, on, url]) => <Card key={k} className="flex flex-col">
       <b className="text-base font-semibold text-gray-900 dark:text-gray-50">{n}</b><span className="text-xs text-gray-500">{on}</span><p className="mt-3 flex-1 text-sm text-gray-600 dark:text-gray-400">{d}</p>
-      <div className="mt-4 flex flex-wrap gap-2">{!url ? <Badge variant="light" color="light">Coming soon</Badge> : <><Button render={<a href={url} download />}><DownloadIcon className="size-5" />Download APK</Button><Button variant="outline" onClick={() => copy(url)}>Copy Link</Button></>}</div></Card>)}</div>
+      <div className="mt-4 flex flex-wrap gap-2">{!url ? <Badge variant="light" color="light">Coming soon</Badge> : <><Button render={<a href={url} download />}><RiDownload2Line className="size-5" />Download APK</Button><Button variant="outline" onClick={() => copy(url)}>Copy Link</Button></>}</div></Card>)}</div>
   </>;
 }

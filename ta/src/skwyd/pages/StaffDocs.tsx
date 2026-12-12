@@ -1,3 +1,4 @@
+import { RiAddLine, RiSettings5Line } from "@remixicon/react";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 import { ProgressBar } from "@/components/tremor/ProgressBar";
 import { SelectNative } from "@/components/tremor/SelectNative";
@@ -9,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { GearIcon, PlusIcon } from "@/icons";
 import { put, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { useRef, useState } from "react";
@@ -47,7 +47,7 @@ export default function StaffDocsPage() {
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
           <SegTabs value={tab} onChange={setTab} items={[["expiring", `Expiring & Expired (${alert.length})`], ["all", "All Documents"], ["compliance", "Compliance"], ["onboarding", "Onboarding"]]} />
-          <div className="flex gap-3"><Button variant="outline" onClick={() => setSetOpen(true)}><GearIcon className="size-5" />Settings</Button><Button onClick={() => setForm(null)}><PlusIcon className="size-5" />Add Document</Button></div>
+          <div className="flex gap-3"><Button variant="outline" onClick={() => setSetOpen(true)}><RiSettings5Line className="size-5" />Settings</Button><Button onClick={() => setForm(null)}><RiAddLine className="size-5" />Add Document</Button></div>
         </div>
         <div className="relative overflow-x-auto">
           {tab === "compliance" ? (!emps.length ? <EmptyState text="No employees yet." /> : <Table className="min-w-full"><TableHead><TableRow><TableHeaderCell className={TH}>Employee</TableHeaderCell>{st.required.map((t: string) => <TableHeaderCell key={t} className={TH}>{t}</TableHeaderCell>)}<TableHeaderCell className={TH + " text-end"}>Complete</TableHeaderCell></TableRow></TableHead>

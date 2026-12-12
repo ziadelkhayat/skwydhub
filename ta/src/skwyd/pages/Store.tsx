@@ -1,3 +1,4 @@
+import { RiAddLine, RiArrowLeftLine, RiDeleteBinLine } from "@remixicon/react";
 import { Card } from "@/components/tremor/Card";
 import { XLink } from "@/components/shared/xlink";
 import { Kpis, PageHead } from "../ui/Record";
@@ -15,7 +16,6 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeftIcon, PlusIcon, TrashBinIcon } from "@/icons";
 import { newId, put, putTags, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { money, isoNow } from "@/lib/util";
@@ -91,13 +91,13 @@ export default function StorePage() {
   return <>
     <PageBreadcrumb pageTitle="Stores" current={b.name} />
     {/* the store opens on its edit fields (as an item does); zones, users, sections and the rest follow on the same page */}
-    <StoreForm key={b.id} s={s} row={b} onClose={() => {}} inline={btns => <PageHead back={<><Button variant="outline" size="sm" render={<Link to="/branches" />}><ArrowLeftIcon className="size-4" />Stores</Button></>} title={<>{b.name}</>} badges={<>{b.code && <Badge variant="light" color="light">{b.code}</Badge>}{deleted && <Badge variant="light" color="error">Deleted</Badge>}</>} actions={<>{deleted ? <Button onClick={restore}>Restore</Button> : btns}</>} />} />
+    <StoreForm key={b.id} s={s} row={b} onClose={() => {}} inline={btns => <PageHead back={<><Button variant="outline" size="sm" render={<Link to="/branches" />}><RiArrowLeftLine className="size-4" />Stores</Button></>} title={<>{b.name}</>} badges={<>{b.code && <Badge variant="light" color="light">{b.code}</Badge>}{deleted && <Badge variant="light" color="error">Deleted</Badge>}</>} actions={<>{deleted ? <Button onClick={restore}>Restore</Button> : btns}</>} />} />
     <div className="mt-6">
     <Kpis items={[["Delivery zones", zones.length], ["Employees", users.length], ["Devices", devs.length], ["Tables", tl.length], ["Charges", chs.length]] as any} />
     </div>
     <Sec title="Delivery Zones" act={<Button size="sm" variant="outline" onClick={() => setZonesDlg(true)}>Delivery Zones</Button>}><Tbl head={["Name", "Delivery charge", "Min. order"]} rows={zones.map(z => { const c = chOf(z); return [z.name, c ? `${c.name} · ${money(+c.value || 0)}` : "—", money(+z.minOrder || 0)]; })} /></Sec>
     <Sec title="Users"><Tbl head={["Name", "Email", "Phone"]} rows={users.map(u => [<XLink key="n" className="text-blue-500 hover:underline" to={"/employee?id=" + u.id}>{u.name}</XLink>, u.email || "—", u.phone || "—"])} /></Sec>
-    <Sec title="Sections" act={<Button size="sm" variant="outline" onClick={() => setSec(null)}><PlusIcon className="size-4" />Add Section</Button>}>
+    <Sec title="Sections" act={<Button size="sm" variant="outline" onClick={() => setSec(null)}><RiAddLine className="size-4" />Add Section</Button>}>
       {!secs.length ? <p className="text-sm text-gray-500">No data to display</p> : <div className="overflow-x-auto"><Table><TableHead><TableRow><TableHeaderCell className={TH}>Name</TableHeaderCell><TableHeaderCell className={TH}>Tables</TableHeaderCell><TableHeaderCell className={TH}>Table names</TableHeaderCell></TableRow></TableHead><TableBody>
         {secs.map(sc => { const l = tl.filter(t => (t.section || "") === sc); return <TableRow key={sc || "_"} className={TR + " cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900"} onClick={() => setSec(sc)}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{sc || "No section"}</TableCell><TableCell className={TD}>{l.length}</TableCell><TableCell className={TD}>{l.map(t => tblLbl(t.name)).join(", ") || "—"}</TableCell></TableRow>; })}</TableBody></Table></div>}</Sec>
     <Sec title="Assigned Devices"><Tbl head={["Name", "Reference", "Type"]} rows={devs.map(d => [d.name, d.reference || "—", String(d.type || "").toUpperCase()])} /></Sec>
@@ -137,11 +137,11 @@ function SectionDialog({ s, b, sc, onClose }: { s: S; b: string; sc: string | nu
     <div className="mt-4 space-y-4">
       <F l="Name" req={isNew || !!sc}><Input value={name} placeholder={sc === "" ? "No section" : "e.g. Family section, Terrace"} onChange={e => setName(e.target.value)} autoFocus /></F>
       {isNew ? <F l="Number of Tables" req><Input type="number" min="1" max="100" value={n} onChange={e => setN(e.target.value)} /></F> : <div>
-        <div className="mb-2 flex items-center"><b className="text-sm font-medium text-gray-900 dark:text-gray-50">Tables</b><Button size="sm" variant="outline" className="ms-auto" onClick={() => setRows(r => [...r, { id: newId("tb"), name: String(nextNo([...list, ...r])), section: sc, seats: null }])}><PlusIcon className="size-4" />Add Table</Button></div>
+        <div className="mb-2 flex items-center"><b className="text-sm font-medium text-gray-900 dark:text-gray-50">Tables</b><Button size="sm" variant="outline" className="ms-auto" onClick={() => setRows(r => [...r, { id: newId("tb"), name: String(nextNo([...list, ...r])), section: sc, seats: null }])}><RiAddLine className="size-4" />Add Table</Button></div>
         {!rows.length ? <p className="text-sm text-gray-500">No tables yet.</p> : <Table><TableHead><TableRow><TableHeaderCell className={TH}>Name</TableHeaderCell><TableHeaderCell className={TH}>Seats</TableHeaderCell><TableHeaderCell /></TableRow></TableHead><TableBody>{rows.map((r, i) => <TableRow key={r.id} className={TR}>
           <TableCell className={TD}><Input aria-label="Table name" value={r.name} onChange={e => setRows(o => o.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} /></TableCell>
           <TableCell className={TD}><Input className="w-24" type="number" min="0" aria-label="Seats" placeholder="—" value={r.seats ?? ""} onChange={e => setRows(o => o.map((x, j) => j === i ? { ...x, seats: e.target.value === "" ? null : Math.max(0, +e.target.value) } : x))} /></TableCell>
-          <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label="Remove table" onClick={() => setRows(o => o.filter((_, j) => j !== i))}><TrashBinIcon className="size-5 text-red-500" /></Button></TableCell></TableRow>)}</TableBody></Table>}</div>}
+          <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label="Remove table" onClick={() => setRows(o => o.filter((_, j) => j !== i))}><RiDeleteBinLine className="size-5 text-red-500" /></Button></TableCell></TableRow>)}</TableBody></Table>}</div>}
       {err && <p className="text-sm text-red-500">{err}</p>}</div>
     <div className="mt-6 flex gap-3">{!isNew && sc && <Button variant="destructive" onClick={del}>Delete</Button>}<Button className="ms-auto" onClick={save}>Save</Button></div></DialogContent></Dialog>;
 }

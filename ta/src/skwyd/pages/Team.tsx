@@ -1,3 +1,4 @@
+import { RiDownload2Line } from "@remixicon/react";
 import { FilterSelect, inSel } from "@/components/tremor/data-table/FilterSelect";
 import { Table, TableBody, TableCell, TableFoot, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 import { SelectNative } from "@/components/tremor/SelectNative";
@@ -8,7 +9,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { DownloadIcon } from "@/icons";
 import { useAuth } from "@/lib/auth-context";
 import { put, readSetting, type Row } from "@/lib/db";
 import { money, isoNow } from "@/lib/util";
@@ -79,7 +79,7 @@ export function TimeClockPage() {
             {tab === "sheet" && <>
               <FilterSelect multiple title="Employee" value={emp} onChange={v => setEmp(v)} all="All Employees" options={emps.map(u => ({ value: String(u.id), label: String(u.name) }))} />
               <div className="sm:w-60"><RangeInput from={from} to={to} onChange={(a, b) => { setFrom(a || monOf(today())); setTo(b || today()); }} /></div>
-              <Button variant="outline" onClick={exportCsv}><DownloadIcon className="size-5" />Export CSV</Button></>}
+              <Button variant="outline" onClick={exportCsv}><RiDownload2Line className="size-5" />Export CSV</Button></>}
           </div>
         </div>
         <div className="relative overflow-x-auto">

@@ -1,3 +1,4 @@
+import { RiAddLine, RiDeleteBinLine } from "@remixicon/react";
 import { Card as TCard } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { Label } from "@/components/tremor/Label";
@@ -8,7 +9,6 @@ import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { PlusIcon, TrashBinIcon } from "@/icons";
 import { useAuth } from "@/lib/auth-context";
 import { put, useCol } from "@/lib/db";
 import { cn } from "@/utils";
@@ -114,7 +114,7 @@ function QuickTender({ code, list, set, admin }: { code: string; list: string[];
         <div key={i} className="flex items-center gap-1"><span className="w-4 text-xs text-gray-400">{i + 1}</span>
           <Input className="flex-1" inputMode="decimal" disabled={!admin} aria-label={"Amount " + (i + 1)} value={v} onChange={e => set(list.map((x, j) => j === i ? e.target.value : x))} />
           {admin && <Button type="button" aria-label="Remove amount" onClick={() => set(list.filter((_, j) => j !== i))} variant="ghost" size="icon-xs" className="text-gray-400 hover:text-red-600">×</Button>}</div>))}</div>
-      {admin && <Button className="mt-3" size="sm" variant="outline" disabled={list.length >= 6} onClick={() => set([...list, ""])}><PlusIcon className="size-4" />Add Amount</Button>}
+      {admin && <Button className="mt-3" size="sm" variant="outline" disabled={list.length >= 6} onClick={() => set([...list, ""])}><RiAddLine className="size-4" />Add Amount</Button>}
     </div>);
 }
 
@@ -138,9 +138,9 @@ function Rounding({ k, code, dec, saved, admin }: { k: number; code: string; dec
         <div key={i} className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">From<Input className="w-16" type="number" min={0} max={9} disabled={!admin} value={r.from} onChange={e => setL(l.map((x, j) => j === i ? { ...x, from: e.target.value } : x))} />
           to<Input className="w-16" type="number" min={0} max={9} disabled={!admin} value={r.to} onChange={e => setL(l.map((x, j) => j === i ? { ...x, to: e.target.value } : x))} />
           <Label className="ms-2 flex items-center gap-2">Round up<Switch disabled={!admin} checked={!!r.up} onCheckedChange={v => setL(l.map((x, j) => j === i ? { ...x, up: !!v } : x))} /></Label>
-          {admin && <Button type="button" aria-label="Delete" onClick={() => setL(l.filter((_, j) => j !== i))} variant="ghost" size="icon-xs" className="ms-auto text-gray-400 hover:text-red-600"><TrashBinIcon className="size-4.5" /></Button>}</div>))}</div>
+          {admin && <Button type="button" aria-label="Delete" onClick={() => setL(l.filter((_, j) => j !== i))} variant="ghost" size="icon-xs" className="ms-auto text-gray-400 hover:text-red-600"><RiDeleteBinLine className="size-4.5" /></Button>}</div>))}</div>
       {err && <p className="mt-2 text-sm text-red-500">{err}</p>}
-      {admin && <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => { const last = l[l.length - 1]; setL([...l, { from: last ? Math.min(9, +last.to + 1) : 0, to: 9, up: !!last }]); }}><PlusIcon className="size-4" />Add Rule</Button>
+      {admin && <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => { const last = l[l.length - 1]; setL([...l, { from: last ? Math.min(9, +last.to + 1) : 0, to: 9, up: !!last }]); }}><RiAddLine className="size-4" />Add Rule</Button>
         {l.length > 0 && <Button size="sm" variant="ghost" onClick={() => setL([])}>Clear All</Button>}<Button size="sm" className="ms-auto" onClick={save}>Save Rules</Button></div>}
       <p className="mt-3 text-xs text-gray-500">The deciding digit is the last digit of the amount at this currency's {dec} decimal place{dec === 1 ? "" : "s"}. Round down sets it to 0; round up sets it to 0 and adds one to the digit before it. For example {ex}: the deciding digit is 7.</p>
     </div>);

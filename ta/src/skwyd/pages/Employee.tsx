@@ -1,3 +1,4 @@
+import { RiArrowLeftLine } from "@remixicon/react";
 import { PageHead } from "../ui/Record";
 import { Section } from "../ui/Section";
 import { Label } from "@/components/tremor/Label";
@@ -10,7 +11,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { ArrowLeftIcon } from "@/icons";
 import { useAuth } from "@/lib/auth-context";
 import { put, type Row } from "@/lib/db";
 import { sb, SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
@@ -57,7 +57,7 @@ export default function EmployeePage() {
       <PageBreadcrumb pageTitle="Employees" current={u.name} />
       {/* the employee opens on their edit fields (as an item does); access, documents and the rest follow on the same page */}
       <EditDialog key={u.id} cfg={CRUD.users} s={s} row={u} onClose={() => nav("/users")} inline={{
-        head: btns => <PageHead back={<><Button variant="outline" size="sm" render={<Link to="/users" />}><ArrowLeftIcon className="size-4" />Employees</Button></>} title={<>{u.name}</>} badges={<>{u.deleted && <Badge variant="light" color="error">Deleted</Badge>}</>} actions={<>{canPw && <Button variant="outline" onClick={() => setPw(true)}>{u.userId ? "Change Password" : "Create Password"}</Button>}{btns}</>} />,
+        head: btns => <PageHead back={<><Button variant="outline" size="sm" render={<Link to="/users" />}><RiArrowLeftLine className="size-4" />Employees</Button></>} title={<>{u.name}</>} badges={<>{u.deleted && <Badge variant="light" color="error">Deleted</Badge>}</>} actions={<>{canPw && <Button variant="outline" onClick={() => setPw(true)}>{u.userId ? "Change Password" : "Create Password"}</Button>}{btns}</>} />,
         after: <dl className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 border-t border-gray-200 pt-6 sm:grid-cols-2 lg:grid-cols-4 dark:border-gray-800">
           <Info l="Console Access" v={u.email ? (u.userId ? "Yes" : "Not created yet") : "No"} /><Info l="App Access (PIN)" v={u.pinHash ? "Yes" : "No"} /><Info l="Created" v={fmtDateTime(u.createdAt)} /><Info l="Now" v={open ? `Clocked in since ${hm(open.at)}` : "Not clocked in"} /></dl>,
       }} />

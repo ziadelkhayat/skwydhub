@@ -1,3 +1,4 @@
+import { RiAddLine, RiBox3Line, RiMoneyDollarCircleLine, RiPriceTag3Line, RiStarLine, RiTruckLine } from "@remixicon/react";
 import { Card as TCard } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { DataTable } from "@/components/tremor/data-table/DataTable";
@@ -14,7 +15,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Input as TInput } from "@/components/tremor/Input";
 import { Switch } from "@/components/ui/switch";
-import { BoxIcon, DollarIcon, PlusIcon, TagIcon, TruckDeliveryIcon, StarIcon } from "@/icons";
 import { newId, put, type Row } from "@/lib/db";
 import { fmtDate, money, sym } from "@/lib/util";
 import { useState } from "react";
@@ -27,8 +27,8 @@ import { F } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
 
-const TYPES: [string, string, React.ReactNode][] = [["freedel", "Free Delivery", <TruckDeliveryIcon key="freedel" className="size-6" />], ["disc", "Discount", <DollarIcon key="disc" className="size-6" />], ["bxgy", "Buy X Get Y", <StarIcon key="bxgy" className="size-6" />],
-  ["freeitem", "Free Item", <StarIcon key="freeitem" className="size-6" />], ["itemdisc", "Items Discount", <TagIcon key="itemdisc" className="size-6" />], ["bundle", "Meal Bundle", <BoxIcon key="bundle" className="size-6" />]];
+const TYPES: [string, string, React.ReactNode][] = [["freedel", "Free Delivery", <RiTruckLine key="freedel" className="size-6" />], ["disc", "Discount", <RiMoneyDollarCircleLine key="disc" className="size-6" />], ["bxgy", "Buy X Get Y", <RiStarLine key="bxgy" className="size-6" />],
+  ["freeitem", "Free Item", <RiStarLine key="freeitem" className="size-6" />], ["itemdisc", "Items Discount", <RiPriceTag3Line key="itemdisc" className="size-6" />], ["bundle", "Meal Bundle", <RiBox3Line key="bundle" className="size-6" />]];
 const OT: [string, string][] = [["dinein", "In Store"], ["pickup", "Pick Up"], ["delivery", "Delivery"]];
 const DAYS: [string, string][] = [["1", "Mon"], ["2", "Tue"], ["3", "Wed"], ["4", "Thu"], ["5", "Fri"], ["6", "Sat"], ["0", "Sun"]];
 const typeLbl = (k: string) => (TYPES.find(x => x[0] === k) || TYPES[1])[1];
@@ -73,7 +73,7 @@ export default function PromotionsPage() {
           { id: "Status", title: "Status", cell: p => { const st = status(p); return <><Badge variant="light" color={st[1] as any}>{st[0]}</Badge></>; } },
         ]}
         toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["active", "Active"], ["inactive", "Inactive"], ["deleted", "Deleted"]]} />}
-        actions={<><Button className="h-[30px] py-1" onClick={() => setForm(null)}><PlusIcon className="size-4" />Create Promotion</Button></>}
+        actions={<><Button className="h-[30px] py-1" onClick={() => setForm(null)}><RiAddLine className="size-4" />Create Promotion</Button></>}
         onRowClick={tab === "deleted" ? undefined : p => { setForm(p); }}
         rowActions={[...(tab === "deleted" ? [{ label: "Restore", onSelect: (p: any) => (async () => { if (await askYes("Restore this promotion?", "Restore") && await save(list.map(x => x.id === p.id ? { ...x, deleted: false } : x))) toast("Promotion restored"); })() }] : []), ...(tab === "deleted" ? [] : [{ label: "Open", onSelect: (p: any) => { setForm(p); } }])]}
         empty={<EmptyState text={tab === "deleted" ? "No deleted promotions" : q ? "No promotions match." : "No promotions yet"} />}

@@ -1,3 +1,4 @@
+import { RiDeleteBinLine, RiPencilLine } from "@remixicon/react";
 import { Card } from "@/components/tremor/Card";
 import { refClean } from "@/lib/ref";
 import { XLink } from "@/components/shared/xlink";
@@ -8,7 +9,6 @@ import { PickMany } from "../ui/PickMany";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { PencilIcon, TrashBinIcon } from "@/icons";
 import { newId, put, type Row } from "@/lib/db";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -60,8 +60,8 @@ export default function ItemPage() {
     {par ? <Sec title="Variants">{noteVar}</Sec> : <>
     {!par && kids.length > 0 && <Sec title={"Variants · " + vset(p)}><div className="overflow-x-auto"><Table><TableHead><TableRow>{["Name", "Item", "SKU", "Price", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
       {kids.map(({ v, k }: any) => <TableRow key={k.id} className={TR}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{v.name}</TableCell><TableCell className={TD}><XLink className="text-blue-500 hover:underline" to={"/item?id=" + k.id}>{k.name}</XLink></TableCell><TableCell className={TD}>{k.sku || "—"}</TableCell><TableCell className={TD}>{money(k.price)}</TableCell>
-        <TableCell className={TD + " text-end whitespace-nowrap"}><Button size="icon-sm" variant="ghost" aria-label={"Edit " + v.name} onClick={() => setEditV({ v, k })}><PencilIcon className="size-5" /></Button>
-          <Button size="icon-sm" variant="ghost" aria-label={"Remove " + v.name} onClick={() => removeV(v, k)}><TrashBinIcon className="size-5 text-red-500" /></Button></TableCell></TableRow>)}</TableBody></Table></div></Sec>}
+        <TableCell className={TD + " text-end whitespace-nowrap"}><Button size="icon-sm" variant="ghost" aria-label={"Edit " + v.name} onClick={() => setEditV({ v, k })}><RiPencilLine className="size-5" /></Button>
+          <Button size="icon-sm" variant="ghost" aria-label={"Remove " + v.name} onClick={() => removeV(v, k)}><RiDeleteBinLine className="size-5 text-red-500" /></Button></TableCell></TableRow>)}</TableBody></Table></div></Sec>}
     {!par && !kids.length && <Sec title="Variants" act={<Button size="sm" variant="outline" onClick={() => setAddV(true)}>Add Variants</Button>}><None t="No variants. Add variants (e.g. Small, Medium, Large) to sell this item in several versions, each with its own price, modifiers and ingredients." /></Sec>}
     </>}
     {kids.length ? <Sec title="Modifiers, Ingredients and Allergens">{noteVar}</Sec> : <>
@@ -71,7 +71,7 @@ export default function ItemPage() {
           return <TableRow key={l.modifierId} className={TR}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{s.modifiers.find(m => m.id === l.modifierId)?.name || "(deleted modifier)"}</TableCell>
             <TableCell className={TD}>{s.modifier_options.filter(o => live(o) && o.modifierId === l.modifierId).length}</TableCell>
             {["min", "max", "free"].map(k => <TableCell key={k} className={TD}><Input className="w-20" type="number" aria-label={k} defaultValue={l[k] ?? 0} onBlur={e => +e.target.value !== +(l[k] ?? 0) && upd(k, e.target.value)} /></TableCell>)}
-            <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label="Remove" onClick={async () => { if (await askYes(`Remove ${s.modifiers.find(m => m.id === l.modifierId)?.name || "this modifier"} from ${p.name}?`, "Remove", true)) void save({ modifiers: links.filter((_, j) => j !== i) }, "Modifier removed"); }}><TrashBinIcon className="size-5 text-red-500" /></Button></TableCell></TableRow>; })}
+            <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label="Remove" onClick={async () => { if (await askYes(`Remove ${s.modifiers.find(m => m.id === l.modifierId)?.name || "this modifier"} from ${p.name}?`, "Remove", true)) void save({ modifiers: links.filter((_, j) => j !== i) }, "Modifier removed"); }}><RiDeleteBinLine className="size-5 text-red-500" /></Button></TableCell></TableRow>; })}
       </TableBody></Table></div>}
     </Sec>
     <Ingredients s={s} col="products" rec={p as Row} />

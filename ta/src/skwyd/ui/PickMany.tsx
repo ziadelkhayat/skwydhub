@@ -1,10 +1,10 @@
+import { RiArrowDownSLine } from "@remixicon/react";
 import { Label } from "@/components/tremor/Label";
 import { Input as TInput } from "@/components/tremor/Input";
 import { Checkbox } from "@/components/ui/checkbox";
 // An "Add …" box with search inside and ticks for several at once (Add Ingredient, Add Modifier).
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { ChevronDownIcon } from "@/icons";
 import { cn } from "@/utils";
 import { useState } from "react";
 import { SEL_LOOK } from "./kit-lib";
@@ -18,7 +18,7 @@ export function PickMany({ label, opts, onAdd, className }: { label: string; opt
   return (
     <Popover open={open} onOpenChange={set}>
       <PopoverTrigger aria-label={label} className={cn(SEL_LOOK, "flex w-48 items-center justify-between gap-2 bg-none text-start sm:w-56", className)}>
-        <span className="truncate text-gray-500 dark:text-gray-400">{label}…</span><ChevronDownIcon className="size-4 shrink-0 text-gray-500" />
+        <span className="truncate text-gray-500 dark:text-gray-400">{label}…</span><RiArrowDownSLine className="size-4 shrink-0 text-gray-500" />
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-0">
         <div className="border-b border-gray-200 p-2 dark:border-gray-800">

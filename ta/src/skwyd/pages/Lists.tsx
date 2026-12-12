@@ -1,3 +1,4 @@
+import { RiAddLine } from "@remixicon/react";
 import { Callout } from "@/components/tremor/Callout";
 import { Section as TSection } from "../ui/Section";
 import { LineTabs } from "../ui/Section";
@@ -9,7 +10,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { PlusIcon } from "@/icons";
 import { useAuth } from "@/lib/auth-context";
 import { put, useCol } from "@/lib/db";
 import { useState } from "react";
@@ -28,7 +28,7 @@ function Section({ title, items, empty, onNew, onOpen, onMove, action }: { title
     const keys = items.map(i => i.key).filter(k => k !== drag); keys.splice(keys.indexOf(target) + (items.findIndex(i => i.key === drag) < items.findIndex(i => i.key === target) ? 1 : 0), 0, drag); onMove(keys);
   };
   return (
-    <TSection title={title} act={onNew && <Button size="sm" variant="outline" onClick={onNew}><PlusIcon className="size-4" />Create</Button>}>
+    <TSection title={title} act={onNew && <Button size="sm" variant="outline" onClick={onNew}><RiAddLine className="size-4" />Create</Button>}>
       <ul className="-m-6 divide-y divide-gray-200 dark:divide-gray-800">
         {!items.length ? <li className="px-5 py-4 text-sm text-gray-500 sm:px-6 dark:text-gray-400">{empty}</li> : items.map(it => (
           <li key={it.key} draggable={!!onMove} onDragStart={() => setDrag(it.key)} onDragEnd={() => { setDrag(null); setOver(null); }}

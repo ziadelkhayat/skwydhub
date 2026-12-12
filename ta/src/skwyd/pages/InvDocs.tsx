@@ -1,3 +1,4 @@
+import { RiAddLine, RiArrowDownSLine, RiArrowLeftLine, RiDownload2Line, RiUpload2Line } from "@remixicon/react";
 import { Callout } from "@/components/tremor/Callout";
 import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
 import { Searchbar } from "@/components/tremor/Searchbar";
@@ -13,7 +14,6 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeftIcon, ChevronDownIcon, DownloadIcon, PlusIcon, UploadIcon } from "@/icons";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown";
 import { useAuth } from "@/lib/auth-context";
 import { newId, put, refresh, type Row } from "@/lib/db";
@@ -193,9 +193,9 @@ function DocList({ route, K, s }: { route: string; K: K; s: S }) {
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
           {tabs.length ? <SegTabs value={tab} onChange={setTab} items={tabs} /> : <span />}
           <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center"><Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} />
-            <DropdownMenu><DropdownMenuTrigger render={<Button variant="outline" />}><DownloadIcon className="size-5" />Export<ChevronDownIcon className="size-4" /></DropdownMenuTrigger>
+            <DropdownMenu><DropdownMenuTrigger render={<Button variant="outline" />}><RiDownload2Line className="size-5" />Export<RiArrowDownSLine className="size-4" /></DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-60 p-2"><DropdownMenuItem onClick={() => setEx("docs")}>Export {K.plural}</DropdownMenuItem>{K.kind !== "sheet" && <DropdownMenuItem onClick={() => setEx("items")}>Export {K.plural} Items</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu>
-            <Button onClick={() => K.kind === "cost" ? nav(`/${route}?id=new`) : setNw(true)}><PlusIcon className="size-5" />New {K.title}</Button></div>
+            <Button onClick={() => K.kind === "cost" ? nav(`/${route}?id=new`) : setNw(true)}><RiAddLine className="size-5" />New {K.title}</Button></div>
         </div>
         {docFltFields(K).some(x => x[2] !== "text") && <div className="flex flex-wrap items-center gap-2"><DocFilters K={K} s={s} f={f} setF={setF} />
           {Object.keys(f).length > 0 && <Button variant="ghost" onClick={() => setF({})} className="h-[30px] py-1 text-gray-500">Clear filters</Button>}</div>}
@@ -466,7 +466,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
     <>
       <PageBreadcrumb pageTitle={title} />
       <Card className="mb-6 flex flex-col gap-4 p-5 lg:flex-row lg:items-center">
-        <div className="flex flex-1 items-center gap-3"><Button variant="outline" size="icon" aria-label="Back" onClick={() => nav("/" + route)}><ArrowLeftIcon className="size-5" /></Button>
+        <div className="flex flex-1 items-center gap-3"><Button variant="outline" size="icon" aria-label="Back" onClick={() => nav("/" + route)}><RiArrowLeftLine className="size-5" /></Button>
           <div><span className="block text-xs text-gray-500">Inventory · {K.title}</span><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{title}</h3></div>{K.kind !== "sheet" && <St d={d} />}</div>
         {(d.items.length > 0 || d.id) && <div className="flex flex-wrap gap-3">
           {d.id && <Button variant="outline" onClick={print}>Print</Button>}
@@ -493,8 +493,8 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
               {K.kind !== "sheet" && d.items.length > 0 && <Button size="sm" variant="outline" onClick={() => setDlg({ kind: "all" })}>{K.kind === "purchase" ? "Edit Quantities & Cost" : K.kind === "cost" ? "Edit Costs" : "Edit Quantities"}</Button>}
               {K.kind === "spot" && sheets.length > 0 && <SelectNative aria-label="Load a count sheet" className="w-48" value="" onChange={e => { const sh = sheets.find(x => x.id === e.target.value); if (sh) { const n = addItems((sh.items || []).map((l: any) => l.itemId)); toast(`${n} item${n === 1 ? "" : "s"} added from ${sh.name || "the count sheet"}`); } }}>
                 <option value="">Load Count Sheet…</option>{sheets.map(x => <option key={x.id} value={x.id}>{x.name || x.ref}</option>)}</SelectNative>}
-              {K.kind !== "sheet" && <Button size="sm" variant="outline" onClick={importCsv}><UploadIcon className="size-4" />Import Items</Button>}
-              <Button size="sm" onClick={() => setDlg({ kind: "add" })}><PlusIcon className="size-4" />Add Items</Button></div>}
+              {K.kind !== "sheet" && <Button size="sm" variant="outline" onClick={importCsv}><RiUpload2Line className="size-4" />Import Items</Button>}
+              <Button size="sm" onClick={() => setDlg({ kind: "add" })}><RiAddLine className="size-4" />Add Items</Button></div>}
           </div>
           <div className="relative overflow-x-auto">
             {!d.items.length ? <EmptyState text="No items yet. Add items above." />

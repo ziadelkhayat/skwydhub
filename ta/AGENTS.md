@@ -38,7 +38,6 @@ src/
 │   └── admin/           # Skwyd Hub admin site
 ├── pos/                 # POS web app (Tremor Raw look at touch sizes: big buttons, tiles, keypads; keep `pos:` classes and the motion.ts animation hooks)
 ├── contexts/            # ThemeProvider / useTheme
-├── icons/               # Remix icons re-exported under their older names
 └── utils/               # cn (= Tremor cx), getInitials
 ```
 

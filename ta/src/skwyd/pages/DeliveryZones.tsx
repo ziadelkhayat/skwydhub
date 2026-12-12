@@ -1,3 +1,4 @@
+import { RiAddLine } from "@remixicon/react";
 import { BrandStoreFilters } from "../ui/BrandStore";
 import { inBS, useBrandStore } from "../ui/brand-store";
 import { Label } from "@/components/tremor/Label";
@@ -12,7 +13,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Input as TInput } from "@/components/tremor/Input";
 import { Switch } from "@/components/ui/switch";
-import { PlusIcon } from "@/icons";
 import { newId, put, softDelete, type Row } from "@/lib/db";
 import { money, sym } from "@/lib/util";
 import { useEffect, useRef, useState } from "react";
@@ -46,7 +46,7 @@ export default function DeliveryZonesPage() {
           <div className="flex flex-wrap items-center gap-2"><SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["deleted", "Deleted"]]} /><BrandStoreFilters brands={s.brands} stores={s.branches} {...bs} /></div>
           <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center xl:w-auto">
             <TInput type="search" className="flex-1 sm:w-64 sm:flex-initial" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} />
-            <Button onClick={() => setEdit(null)}><PlusIcon className="size-5" />Add Delivery Zone</Button>
+            <Button onClick={() => setEdit(null)}><RiAddLine className="size-5" />Add Delivery Zone</Button>
           </div>
         </div>
         <div className="max-w-full overflow-x-auto border-t border-gray-200 dark:border-gray-800">

@@ -1,3 +1,4 @@
+import { RiArrowLeftSLine, RiArrowRightSLine, RiDownload2Line, RiSettings5Line } from "@remixicon/react";
 import { Callout } from "@/components/tremor/Callout";
 import { Card } from "@/components/tremor/Card";
 import { Table, TableBody, TableCell, TableFoot, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
@@ -7,7 +8,6 @@ import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon, GearIcon } from "@/icons";
 import { useAuth } from "@/lib/auth-context";
 import { put, type Row } from "@/lib/db";
 import { coSet, money, isoNow } from "@/lib/util";
@@ -86,9 +86,9 @@ export default function PayrollPage() {
       <PageBreadcrumb pageTitle="Payroll" />
       <div className="mb-6 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"><StoreFilter s={s} brand={brand} setBrand={setBrand} branch={branch} setBranch={setBranch} />
-          <div className="flex items-center gap-2"><Button variant="outline" size="icon-lg" aria-label="Previous month" onClick={() => step(-1)}><ChevronLeftIcon className="size-5" /></Button>
-            <b className="min-w-40 text-center text-sm font-semibold text-gray-900 dark:text-gray-50">{ml}</b><Button variant="outline" size="icon-lg" aria-label="Next month" onClick={() => step(1)}><ChevronRightIcon className="size-5" /></Button></div></div>
-        <div className="flex flex-wrap gap-3"><Button variant="outline" onClick={() => setSetOpen(true)}><GearIcon className="size-5" />Settings</Button><Button variant="outline" onClick={exportCsv}><DownloadIcon className="size-5" />Export CSV</Button>
+          <div className="flex items-center gap-2"><Button variant="outline" size="icon-lg" aria-label="Previous month" onClick={() => step(-1)}><RiArrowLeftSLine className="size-5" /></Button>
+            <b className="min-w-40 text-center text-sm font-semibold text-gray-900 dark:text-gray-50">{ml}</b><Button variant="outline" size="icon-lg" aria-label="Next month" onClick={() => step(1)}><RiArrowRightSLine className="size-5" /></Button></div></div>
+        <div className="flex flex-wrap gap-3"><Button variant="outline" onClick={() => setSetOpen(true)}><RiSettings5Line className="size-5" />Settings</Button><Button variant="outline" onClick={exportCsv}><RiDownload2Line className="size-5" />Export CSV</Button>
           {closed ? <Button variant="outline" onClick={async () => { if (!(await askYes("Reopen this month? Its figures are worked out again from the timesheets.", "Reopen"))) return; try { await saveDoc({ status: "draft", snapshot: null }); toast("Month reopened"); } catch { toast("Couldn't reopen.", "error"); } }}>Reopen Month</Button>
             : <Button disabled={!lines.length} onClick={close}>Close Month</Button>}</div>
       </div>

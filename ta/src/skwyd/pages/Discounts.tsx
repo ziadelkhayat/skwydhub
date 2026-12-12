@@ -1,3 +1,4 @@
+import { RiAddLine, RiArrowLeftLine } from "@remixicon/react";
 import { refClean } from "@/lib/ref";
 import { DataTable } from "@/components/tremor/data-table/DataTable";
 import { Label } from "@/components/tremor/Label";
@@ -11,7 +12,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { ArrowLeftIcon, PlusIcon } from "@/icons";
 import { newId, put } from "@/lib/db";
 import { money, sym, openWin } from "@/lib/util";
 import { useState } from "react";
@@ -69,7 +69,7 @@ export default function DiscountsPage() {
           { id: "color", title: "Tile Color", value: d => d.color || "", cell: d => <Swatch value={d.color} /> },
         ]}
         toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["deleted", "Deleted"]]} />}
-        actions={<>{!del && <Button variant="secondary" className="h-[30px] py-1" onClick={() => setSorting(true)}>Sort</Button>}<Button className="h-[30px] py-1" onClick={() => setForm(null)}><PlusIcon className="size-4" />Create Discount</Button></>}
+        actions={<>{!del && <Button variant="secondary" className="h-[30px] py-1" onClick={() => setSorting(true)}>Sort</Button>}<Button className="h-[30px] py-1" onClick={() => setForm(null)}><RiAddLine className="size-4" />Create Discount</Button></>}
         onRowClick={del ? undefined : d => openWin("/discounts?id=" + d.id)}
         rowActions={del ? [{ label: "Restore", onSelect: async d => { if (await patch(d.id, { deleted: false })) toast("Discount restored"); } }]
           : [{ label: "Open", onSelect: d => openWin("/discounts?id=" + d.id) }, { label: "Edit", onSelect: d => setForm(d) }, { label: "Delete", danger: true, onSelect: async d => { if (await askYes("Delete " + d.name + "?", "Delete", true) && await patch(d.id, { deleted: true })) toast("Discount deleted"); } }]}
@@ -89,7 +89,7 @@ function DiscountPage({ d, s, back, patch, form }: { d: any; s: S; back: () => v
       <PageBreadcrumb pageTitle={d.name} />
       <div className="space-y-6">
         {form(btns => <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" size="icon" className="shrink-0" aria-label="Back" onClick={back}><ArrowLeftIcon className="size-5" /></Button>
+          <Button variant="outline" size="icon" className="shrink-0" aria-label="Back" onClick={back}><RiArrowLeftLine className="size-5" /></Button>
           <h4 className="flex-1 text-lg font-semibold text-gray-900 dark:text-gray-50">{d.name}</h4><div className="flex flex-wrap gap-3">{btns}</div></div>)}
         {SECS.map(sec => {
           const all = sec.opts(s), ids: string[] = d[sec.k] || [], rows = ids.map(i => all.find(o => o[0] === i)).filter(Boolean) as PickOpt[];
