@@ -16,7 +16,7 @@ New changes: write them against the live definitions (`select pg_get_functiondef
 
 `2026-12-12-act-fails-key.sql`: gives `skwyd_act_fails` a primary key. **Applied** on 12 December 2026 (migration `act_fails_primary_key`).
 
-`2026-12-12-order-promo-invoice-ref.sql`: adds `orders.promo` and `orders.invoice_ref` and stops online customers from setting them. **Not applied yet**, and not part of the snapshot: apply it before the POS app changes that send these columns go out.
+`2026-12-12-order-promo-invoice-ref.sql`: adds `orders.promo` and `orders.invoice_ref` and stops online customers from setting them. **Applied** on 12 December 2026 (migration `order_promo_invoice_ref`), after the snapshot was taken: apply it on top of `schema-live-2026-12-12.sql` when rebuilding.
 
 ## Tests
 
