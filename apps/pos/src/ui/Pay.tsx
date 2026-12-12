@@ -27,14 +27,16 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse }: 
       let bal = 0;
       for (let from = 0; ; from += 1000) { const { data: tx, error: e2 } = await sb.from("house_account_txns").select("kind,amount").eq("customer_id", c.id).order("id").range(from, from + 999); if (e2) throw e2;
         (tx || []).forEach((t: any) => { bal += t.kind === "payment" ? +t.amount : -t.amount; }); if (!tx || tx.length < 1000) break; }
-      setHa({ id: c.id, name: c.name, balance: +bal.toFixed(2), limit: c.house_limit == null ? null : +c.house_limit });
+      setHa({ id: c.id, name: c.name, balance: rnd(bal, DEC(x.S)), limit: c.house_limit == null ? null : +c.house_limit });
     } catch { setHa("err"); } })(); }, [pm.id]);
   const haOk = pm.type !== "house" || (typeof ha === "object" && !!ha && !(ha.limit != null && ha.balance - total < -ha.limit - 0.001));
   const a1 = touched ? +v1 || 0 : (v2 ? 0 : total), a2 = c2 ? +v2 || 0 : 0, paid = a1 + (c2 && a2 ? a2 / c2.rate : 0);
   const short = cash && paid < total - 0.0005 && !(c2 && a2 && a2 >= due2(x.S, Math.max(0, total - a1)) - 1e-9), change = Math.max(0, paid - total);
   const dec = DEC(x.S), decs = cur === 2 && c2 ? c2.dec : dec;   // the "." key only for a currency with decimals
   const key = (k: string) => { setTouched(true); (cur === 1 ? setV1 : setV2)(s => k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 10 ? s : s === "0" ? k : s + k); };
-  const quick = cur === 2 && c2 ? [due2(x.S, total), ...quickTender(x.S, 2)] : [total, ...quickTender(x.S, 1)];
+  // Exact, then every quick amount set in the back office that covers what's due (a note smaller than the bill can't pay it)
+  const dueNow = cur === 2 && c2 ? due2(x.S, total) : total;
+  const quick = [dueNow, ...quickTender(x.S, cur === 2 && c2 ? 2 : 1).filter(q => q > dueNow + 1e-9)];
   const done = async () => { if (short || busy) return; setBusy(true); setHaErr("");
     if (pm.type === "house") { const err = ha && typeof ha === "object" && onHouse ? await onHouse(ha.id) : "Couldn't check the house account."; if (err) { setHaErr(err); setBusy(false); return; } }
     onDone({ method: pm.name, type: pm.type, methodId: pm.id, tendered: rnd(cash ? paid : total, dec), change: rnd(cash ? change : 0, dec),
@@ -66,7 +68,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse }: 
             <T color={C.mut} size={14}>Cash received</T>
             <View style={{ flexDirection: "row", gap: 8 }}>{box(1)}{c2 ? box(2) : null}</View>
             {c2 ? <T size={13} color={C.mut}>Due {cur === 2 ? c2.code + " " + num2(due2(x.S, total), c2.dec) + " ≈ " + m(total) : m(total) + " ≈ " + money2(x.S, total)}</T> : null}
-            <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>{[...new Set(quick)].slice(0, 4).map((q, i) => <Btn key={q} height={40} style={{ flexGrow: 1, paddingHorizontal: 6 }} label={i === 0 ? "Exact" : cur === 2 ? num2(q, c2!.dec) : m(q)} textStyle={{ fontSize: 13 }}
+            <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>{[...new Set(quick)].map((q, i) => <Btn key={q} height={40} style={{ flexGrow: 1, paddingHorizontal: 6 }} label={i === 0 ? "Exact" : cur === 2 ? num2(q, c2!.dec) : m(q)} textStyle={{ fontSize: 13 }}
               onPress={() => { setTouched(true); if (cur === 2) { setV2(String(q)); if (i === 0) setV1(""); } else { setV1(String(q)); if (i === 0) setV2(""); } }} />)}</View>
             <View style={{ alignItems: "center", gap: 6 }}><Pad onKey={key} size={60} />{decs > 0 ? <Btn kind="ghost" label="." height={36} onPress={() => key(".")} /> : null}</View>
             <View style={{ flexDirection: "row", justifyContent: "space-between", paddingTop: 4 }}><T w="m">{short ? "Remaining" : "Change"}</T>

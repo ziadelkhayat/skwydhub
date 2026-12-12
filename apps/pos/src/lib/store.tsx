@@ -3,7 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
-import { applyOp, client, COLLECTIONS, deviceOk, emptyData, fetchAll, forgetDevice, isNet, isTransient, listen, readCache, readDeviceKey, readOutbox, saveOutbox, send, tableOf, type Col, type Data, type DeviceKey, type Op, type Row } from "./db";
+import { applyOp, cacheRows, client, COLLECTIONS, deviceOk, emptyData, fetchAll, forgetDevice, isNet, isTransient, listen, readCache, readDeviceKey, readOutbox, saveOutbox, send, tableOf, type Col, type Data, type DeviceKey, type Op, type Row } from "./db";
 
 type Phase = "boot" | "activate" | "ready";
 type Store = {
@@ -11,7 +11,7 @@ type Store = {
   cashier: Row | null; setCashier: (u: Row | null) => void;
   sb: SupabaseClient | null; reload: () => void; restart: () => void;
   // a change made on the register: on screen at once, sent to the server in order (now, or when back online)
-  write: (col: Col, id: string, data: Record<string, any>, op?: "set" | "update", deep?: boolean) => void;
+  write: (col: Col, id: string, data: Record<string, any>, op?: "set" | "update" | "delete", deep?: boolean) => void;
   // failed: writes the server refused 3 times, kept (and on screen) until Retry sends them again
   pending: number; failed: number; retry: () => void;
   fresh: boolean;   // the orders and registers have come from the server since the app opened (not only the copy kept on the tablet)
@@ -45,7 +45,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     try { k = await readDeviceKey(); } catch (e) { console.warn("device key", e); }
     if (!k) { setPhase("activate"); return; }
     setFresh({});
-    try { setBase({ ...emptyData(), ...(await readCache()) }); } catch (e) { console.warn("cache", e); }
+    try { setBase({ ...emptyData(), ...(await readCache()) }); } catch (e) { console.warn("cache", e); setBase(emptyData()); }
     try { const b = { ...(await readOutbox()), sent: [] }; boxRef.current = b; setBox(b); } catch (e) { console.warn("outbox", e); }
     setDk(k);
   })(); }, [gen]);
@@ -59,7 +59,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const n = ++seq.current;
       try { const rows = await fetchAll(sb, col); setOnline(true);
         if (n < (shown.current[col] || 0)) return; shown.current[col] = n;
-        setBase(s => ({ ...s, [col]: rows })); setFresh(f => (f[col] ? f : { ...f, [col]: true }));
+        setBase(s => ({ ...s, [col]: rows })); cacheRows(col, rows); setFresh(f => (f[col] ? f : { ...f, [col]: true }));
         const nb = { ...boxRef.current, sent: boxRef.current.sent.filter(z => z.op.col !== col || z.mark > n) }; boxRef.current = nb; setBox(nb); }
       catch (e) { if (isNet(e)) setOnline(false); else console.warn("load", col, e); }
     }, 150);
@@ -90,11 +90,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       touched.forEach(load);
     } finally { busy.current = false; }
   };
-  const write = (col: Col, id: string, data: Record<string, any>, op: "set" | "update" = "update", deep = false) => {
+  const write = (col: Col, id: string, data: Record<string, any>, op: "set" | "update" | "delete" = "update", deep = false) => {
     put({ ...boxRef.current, outbox: [...boxRef.current.outbox, { col, op, id, data, ...(deep ? { deep } : {}) }] }); setTimeout(flush, 0);
   };
-  // Retry: the set-aside writes go first again, in their order
-  const retry = () => { if (!boxRef.current.failed.length) return; put({ ...boxRef.current, outbox: [...boxRef.current.failed.map(({ tries, lastError, ...op }) => op), ...boxRef.current.outbox], failed: [] }); setTimeout(flush, 0); };
+  // Retry: the set-aside writes go first again, in their order (they are older than the ones waiting), counted from zero again
+  // (not while a write is on its way: the line would change under it)
+  const retry = () => { if (busy.current) { setTimeout(retry, 300); return; } const b = boxRef.current; put({ ...b, outbox: [...b.failed, ...b.outbox].map(({ tries: _t, lastError: _e, ...op }) => op), failed: [] }); setTimeout(flush, 0); };
 
   // 2. a deactivated or deleted register goes back to the activation screen
   const check = async () => {

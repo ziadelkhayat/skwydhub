@@ -173,7 +173,7 @@ export function NumberAsk({ title, initial = "", money, onDone }: { title: strin
   );
 }
 
-// long press on a cart line: its note (printed on the kitchen ticket) and its discount, as a % (follows the quantity) or an amount
+// a cart line's note (printed on the kitchen ticket); the discount part is no longer opened by the register (a long press opens the item discount window, Pops.tsx ItemDiscWin)
 // area: the cart's place on the register (option G): the cart column turns into the line editor and the menu stays as it is; without it, a window
 export type LineEdit = { note: string; disc?: number; discPct?: number; qty?: number; remove?: boolean };
 // part: "note" shows only the item note, "disc" only the item discount (an item without modifiers: tap = note, long press = discount)
@@ -182,7 +182,9 @@ export function LineExtras({ name, unit, qty, note, disc, discPct, money, canPct
   const [n, setN] = useState(note || ""), [kind, setKind] = useState<"pct" | "amt">(disc && !discPct && canAmt ? "amt" : canPct ? "pct" : "amt"), [v, setV] = useState(discPct ? String(discPct) : disc ? String(disc) : "");
   const [q, setQ] = useState(qty), kbH = useKbHeight();
   const full = unit * (area ? q : qty), x = Math.max(0, +v.replace(",", ".") || 0), d = kind === "pct" ? full * Math.min(100, x) / 100 : Math.min(x, full), allowed = kind === "pct" ? canPct : canAmt;
-  const save = () => { if (x > 0 && !allowed) return; const base: LineEdit = { note: n.trim(), ...(area && q !== qty ? { qty: q } : {}) };
+  const save = () => { const base: LineEdit = { note: n.trim(), ...(area && q !== qty ? { qty: q } : {}) };
+    if (part === "note") return onDone(base);   // the note alone: the line's discounts stay as they are
+    if (x > 0 && !allowed) return;
     onDone(x > 0 ? (kind === "pct" ? { ...base, discPct: Math.min(100, x), disc: +d.toFixed(2) } : { ...base, disc: +d.toFixed(2) }) : base); };
   if (area) {
     const key = (k: string) => setV(s => k === "b" ? s.slice(0, -1) : k === "c" ? "" : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 7 ? s : s === "0" ? k : s + k);

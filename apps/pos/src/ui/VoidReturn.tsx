@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { TextInput } from "./Keyboard";
-import { afterVoid, DEC, isAdminUser, live, money, openShift, pinUser, refundOf, retLeft, rnd, userPerms, vrReasons, type Ctx } from "../lib/pos";
+import { afterVoid, DEC, isAdminUser, live, money, openShift, payMethods, pinUser, refundOf, retLeft, rnd, userPerms, vrReasons, type Ctx } from "../lib/pos";
 import type { Row } from "../lib/db";
 import { appSet } from "../lib/print";
 import { useStore } from "../lib/store";
@@ -38,11 +38,15 @@ export function VoidReturnDialog({ x, o, onDone }: { x: Ctx; o: Row; onDone: (ms
   const [mode, setMode] = useState<"all" | "items">("all"), [qs, setQs] = useState<number[]>(max.map(() => 0));
   const [reason, setReason] = useState(""), [other, setOther] = useState(""), [stock, setStock] = useState<"stock" | "waste">(a.stockAction === "waste" ? "waste" : "stock"), [err, setErr] = useState(""), [appr, setAppr] = useState(false);
   const picked = mode === "all" ? max : qs, why = reason === "_other" ? other.trim() : reason, dec = DEC(S);
+  // a return: how the money goes back (the order's own payment method to start with)
+  const pms = payMethods(x), [pm, setPm] = useState(() => (pms.find(m => m.id === o.payment?.methodId) || pms.find(m => m.name === o.payment?.method) || pms.find(m => m.type === (o.payment?.type || "cash")) || pms[0])?.id || "");
+  const pmRow = pms.find(m => m.id === pm);
   const done = useRef(false), [saving, setSaving] = useState(false);   // saved once, even if the PIN is typed again
   const go = () => {
     if (a.reasonRequired !== false && !why) return setErr("Pick a reason.");
     if (!picked.some(q => q > 0)) return setErr("Pick at least one item.");
     if (kind === "return" && !openShift(x)) return setErr("Open the till first: the refund is paid from this register.");
+    if (kind === "return" && !pmRow) return setErr("Pick how the money goes back.");
     if (!online) return setErr("Voids and returns need the internet connection.");
     setAppr(true);
   };
@@ -62,7 +66,7 @@ export function VoidReturnDialog({ x, o, onDone }: { x: Ctx; o: Row; onDone: (ms
       write("orders", "ref_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), { channel: o.channel, source: o.source, type: o.type, status: "refund", refundOf: o.id, brandId: o.brandId || branch?.brandId || null, branchId: device!.branchId, deviceId: device!.id,
         shiftId: openShift(x)?.id || null, agent: by, customerName: o.customerName || "", phone: o.phone || "", items: ret.map(({ ix, refund: _r, returnedAt, returnedBy, approvedBy, reason: _w, stock: _s, ...it }: any) => it),
         subtotal: -rnd(rgross, dec), discount: -rdisc, total: -refund, tax: -rnd((+o.tax || 0) * (o.total ? refund / o.total : 0), dec),
-        payment: { method: o.payment?.method || "Cash", type: o.payment?.type || "cash", methodId: o.payment?.methodId || null, tendered: -refund, change: 0 },
+        payment: { method: pmRow?.name || o.payment?.method || "Cash", type: pmRow?.type || o.payment?.type || "cash", methodId: pmRow?.id || o.payment?.methodId || null, tendered: -refund, change: 0 },
         returnReason: why, stockAction: st, approvedBy: ok.name, returnedBy: by, invoiceRef: o.invoiceNo || null, createdAt: now, updatedAt: now }, "set");
       write("orders", o.id, { updatedAt: now, returnedItems: [...(o.returnedItems || []), ...ret], refundTotal: rnd((+o.refundTotal || 0) + refund, dec) });
     }
@@ -93,6 +97,10 @@ export function VoidReturnDialog({ x, o, onDone }: { x: Ctx; o: Row; onDone: (ms
             </View>))}
             {kind === "return" ? <View style={{ flexDirection: "row", justifyContent: "space-between", paddingTop: 6 }}><T w="m">Refund</T><T w="b">{money(S, refundOf(o, qs, dec))}</T></View> : null}
           </View>}
+        {kind === "return" ? <View style={{ gap: 6 }}><T size={13} color={C.ink2}>Refund by *</T>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{pms.map(m => (
+            <Pressable key={m.id} accessibilityRole="radio" accessibilityState={{ checked: pm === m.id }} onPress={() => { setPm(m.id); setErr(""); }} style={{ paddingHorizontal: 14, height: 40, justifyContent: "center", borderRadius: R.sm, borderWidth: pm === m.id ? 2 : 1, borderColor: pm === m.id ? C.brand : C.line, backgroundColor: pm === m.id ? C.brand50 : "#fff" }}>
+              <T w="m" size={14}>{m.name}</T></Pressable>))}</View></View> : null}
         <View style={{ gap: 6 }}><T size={13} color={C.ink2}>Reason{a.reasonRequired !== false ? " *" : ""}</T>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{[...reasons, "_other"].map(r => (
             <Pressable key={r} onPress={() => setReason(r)} style={{ paddingHorizontal: 14, height: 40, justifyContent: "center", borderRadius: R.sm, borderWidth: reason === r ? 2 : 1, borderColor: reason === r ? C.brand : C.line, backgroundColor: reason === r ? C.brand50 : "#fff" }}>
