@@ -35,6 +35,7 @@ export function receiptText(S: Data, branch: Row | null, o: Row) {
   if (o.status === "refund") L.push(ctr("*** REFUND ***"));
   L.push(a.showOrderNo === false ? typ : row("Order " + (o.no || "—"), typ));
   if (o.ref) L.push("Ref " + o.ref); if (a.rcptInvoice && o.invoiceNo) L.push("Check " + inv(o.invoiceNo));
+  if (o.status === "refund" && o.invoiceRef) L.push("Refund of check " + inv(o.invoiceRef));
   if (a.rcptSource && o.source) L.push("Source: " + o.source); if (o.type === "dinein" && +o.guests) L.push("Guests: " + o.guests);
   if (a.rcptCustomer && (o.customerName || o.phone)) L.push([o.customerName, o.type === "pickup" && a.phoneOnPickup === false ? "" : o.phone].filter(Boolean).join(" · "));
   L.push(when(o.createdAt), "-".repeat(W));
