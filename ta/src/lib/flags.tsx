@@ -12,7 +12,8 @@ import { isoOf, isoOfDial } from "./flags-lib";
 function Flag({ iso, className }: { iso: string; className?: string }) {
   if (!iso) return null;
   const k = iso.toLowerCase();
-  return <img src={`https://flagcdn.com/w40/${k}.png`} srcSet={`https://flagcdn.com/w80/${k}.png 2x`} alt="" width={20} height={15} loading="lazy"
+  const dir = import.meta.env.BASE_URL + "flags/";   // bundled with the apps (public/flags), no outside site
+  return <img src={`${dir}w40/${k}.png`} srcSet={`${dir}w80/${k}.png 2x`} alt="" width={20} height={15} loading="lazy"
     onError={e => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
     className={"inline-block h-[15px] w-5 shrink-0 rounded-[2px] object-cover ring-1 ring-black/10 " + (className || "")} />;
 }
