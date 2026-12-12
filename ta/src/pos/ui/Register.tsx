@@ -12,7 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Pop
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Row } from "../lib/db";
 import kv from "../lib/kv";
-import { rd, DEC, dsAll, addrJoin, addrParts, allowedTypes, retLeft, can, chg2, CUR2, custMissing, fullyBack, kidsOf, lineKey, lineNet, menu, modData, modLabel, money, money2, newId, num2, openShift, orderFields, posSources, prodOos, prodPrice, saleBlock, tilePrice, totals, pinsOn, type Ctx, type Cust, type Disc, type Line, type OType, lineDiscs, dsHere } from "../lib/pos";
+import { rd, DEC, dsAll, addrJoin, addrParts, allowedTypes, retLeft, can, chg2, CUR2, custMissing, fullyBack, kidsOf, lineKey, lineNet, menu, modData, modLabel, money, money2, newId, num2, openShift, orderFields, posSources, prodOos, prodPrice, saleBlock, tilePrice, totals, pinsOn, type Ctx, type Cust, type Disc, type Line, type OType, lineDiscs } from "../lib/pos";
 import { appSet, kitchenText, printerHas, printJob, receiptText } from "../lib/print";
 import { useStore } from "../lib/store-lib";
 import { onAlertOpen, pendingCount, takeOrderNo } from "./alert-lib";
@@ -400,7 +400,7 @@ export function Register() {
   const BTN: Record<string, RemixiconComponentType> = { Print: RiPrinterLine, Kitchen: RiRestaurant2Line, Hold: RiPauseCircleLine, Retrieve: RiArrowGoBackLine, Discount: RiPercentLine, Charges: RiMoneyDollarCircleLine, Notes: RiStickyNoteLine, Tags: RiPriceTag3Line, Void: RiForbidLine, Return: RiArrowGoBackLine };
   const allowPct = can(S, cashier, "pos_disc_pct") || can(S, cashier, "pos_discount"), allowAmt = can(S, cashier, "pos_disc_amount") || can(S, cashier, "pos_discount");
   // Discount shows only when it can be used: the role allows it, a discount is set for this store and order type, and there are items (or one is already on)
-  const canDisc = (allowPct || allowAmt) && (cart.length > 0 || !!disc) && dsHere(x).some((d: any) => d.type !== "fixed" ? allowPct : allowAmt);
+  const canDisc = (allowPct || allowAmt) && (cart.length > 0 || !!disc);   // a custom % / amount is always there for a role that allows it, as on the Android POS
   const acts0: string[] = !live_eo ? (!cart.length ? [...(heldN ? ["Retrieve"] : []), "Discount", "Charges", "Notes", "Tags"]
       : [...(noTable ? [] : ["Print", "Kitchen"]), "Hold", ...(heldN ? ["Retrieve"] : []), "Discount", "Charges", "Notes", "Tags"])
     : ["active", "pending"].includes(st) ? ["Print", ...(unsent ? ["Kitchen"] : []), "Void", "Discount", "Charges", "Notes", "Tags"]

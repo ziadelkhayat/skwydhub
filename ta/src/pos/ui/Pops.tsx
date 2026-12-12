@@ -24,6 +24,10 @@ const same = (a: string[], b: string[]) => a.length === b.length && a.every(x =>
 // The windows of the register's top buttons open over the menu (the cart stays in view): big tiles, a big keypad, one main button at the top right.
 
 // Discount: the whole order (saved discounts or a % / amount), or one item: tap a cart line while this is open to discount that item
+// a custom discount, as on the Android POS: the cashier types a % or an amount (the role decides which), as a tile before the saved ones.
+// free: not a saved discount, so it is kept as a plain % / amount (no setId) and named "Discount"
+const FREE = (pct: boolean, amt: boolean) => [...(pct ? [{ id: "_free_pct", name: "Custom %", type: "pct", open: true, free: true }] : []), ...(amt ? [{ id: "_free_amt", name: "Custom amount", type: "fixed", open: true, free: true }] : [])];
+const freeOf = (type: "pct" | "amt") => (type === "pct" ? "_free_pct" : "_free_amt");
 type DiscLine = { idx: number; name: string; qty: number; price: number; disc?: number; discPct?: number; discs?: LineDisc[] };
 type LineDiscRes = { idx: number; disc?: number; discPct?: number; discs?: LineDisc[] };
 export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, area, onDone, lines, onLineDone }: { x: Ctx; cart: Line[]; cur: (n: number) => string; sym: string; allowPct: boolean; allowAmt: boolean; init: Disc; area: { cartW: string };
@@ -32,16 +36,20 @@ export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, area,
   const sub = cart.reduce((a, l) => a + (+l.price || 0) * (+l.qty || 0) - (+(l.disc ?? 0) || 0), 0);
   // some items picked: their discounts (Remove takes them off); every item picked = the whole order
   // items picked (even all of them): an item discount, with how many of each to discount; none picked = the whole order
-  if (lines.length) return <ItemDiscWin lines={lines} sets={all.filter(forItems)} cur={cur} area={area} onClose={() => onDone(undefined)} onLineDone={onLineDone} />;
+  if (lines.length) return <ItemDiscWin lines={lines} sets={[...FREE(allowPct, allowAmt), ...all.filter(forItems)]} cur={cur} area={area} onClose={() => onDone(undefined)} onLineDone={onLineDone} />;
   // the whole order: the shared window (saved discounts or an open one)
-  return <DiscWin sym={sym} cur={cur} sub={sub} allowPct={allowPct} allowAmt={allowAmt} area={area} sets={sets}
-    init={init && !init.setId && !init.list?.length ? { type: init.type, value: init.value } : null} initList={init?.list?.length ? init.list.filter(o => o.setId).map(o => ({ id: o.setId!, val: o.setVal })) : init?.setId ? [{ id: init.setId, val: init.setVal }] : []}
-    saveOf={(dd, t, val) => dd ? dsCalc(x, cart, dd, val).amt : !(val > 0) ? 0 : t === "pct" ? sub * Math.min(100, val) / 100 : Math.min(sub, val)}
+  // what the order has now: saved ones by their id, a custom % / amount as its tile with the value typed
+  const back = (o: { type: "pct" | "amt"; value: number; setId?: string; setVal?: number }) => (o.setId ? { id: o.setId, val: o.setVal } : { id: freeOf(o.type), val: o.value });
+  return <DiscWin sym={sym} cur={cur} sub={sub} allowPct={allowPct} allowAmt={allowAmt} area={area} sets={[...FREE(allowPct, allowAmt), ...sets]}
+    init={null} initList={init?.list?.length ? init.list.map(back) : init && (init.setId || +init.value > 0) ? [back(init)] : []}
+    saveOf={(dd, t, val) => dd && !dd.free ? dsCalc(x, cart, dd, val).amt : !(val > 0) ? 0 : t === "pct" ? sub * Math.min(100, val) / 100 : Math.min(sub, val)}
     offOf={dd => { if (dd.open || !cart.length) return ""; const c = dsCalc(x, cart, dd, 0); return c.amt > 0 ? "" : c.why || "Not for this order"; }}
     onDone={r => { if (r === undefined) return onDone(undefined); if (r === null || !r.list?.length) return onDone(null);
       // one discount as before; several: a list, each on the original order amount, added up
-      const one = (z: { set: any; value: number }) => ({ type: "amt" as const, value: 0, name: z.set.name, setId: z.set.id, ...(z.set.open ? { setVal: z.value } : {}) });
-      onDone(r.list.length === 1 ? one(r.list[0]) : { type: "amt", value: 0, name: r.list.map(z => z.set.name).join(" + "), list: r.list.map(one) }); }} />;
+      const one = (z: { set: any; value: number }) => z.set.free ? { type: z.set.type === "fixed" ? "amt" as const : "pct" as const, value: z.value, name: "Discount" }
+        : { type: "amt" as const, value: 0, name: z.set.name, setId: z.set.id, ...(z.set.open ? { setVal: z.value } : {}) };
+      const only = r.list.length === 1 ? r.list[0] : null;
+      onDone(only?.set.free ? { type: only.set.type === "fixed" ? "amt" : "pct", value: only.value } : only ? one(only) : { type: "amt", value: 0, name: r.list.map(z => z.set.free ? "Discount" : z.set.name).join(" + "), list: r.list.map(one) }); }} />;
 }
 
 // Discount on picked items (POS and Call Center): the picked items with their totals, and the saved discounts set for items ("Item" or "Order & Item") as tiles;
@@ -57,8 +65,10 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
   // each picked item: its discounts so far (a picked one replaces the same one) plus the new ones
   const res: LineDiscRes[] | null = picked.length ? lines.map(e => { const n = nOf(e), f = e.price * n, ids = picked.map(z => z.set.id);
     const add: LineDisc[] = picked.map(({ set, value }) => { const pct = set.type !== "fixed"; let d = pct ? f * Math.min(100, value) / 100 : Math.min(value, f); const capped = pct && set.maxDiscount != null && d > +set.maxDiscount; if (capped) d = +set.maxDiscount;
-      return pct && n === e.qty && !capped ? { name: set.name, setId: set.id, pct: Math.min(100, value) } : { name: set.name, setId: set.id, amt: +d.toFixed(2), ...(pct ? { rate: Math.min(100, value) } : {}) }; });
-    const discs = [...have(e).filter(d => !d.setId || !ids.includes(d.setId)), ...add], F = e.price * e.qty;
+      const who = set.free ? { name: "Discount" } : { name: set.name, setId: set.id };   // a custom one is not a saved discount: no link
+      return pct && n === e.qty && !capped ? { ...who, pct: Math.min(100, value) } : { ...who, amt: +d.toFixed(2), ...(pct ? { rate: Math.min(100, value) } : {}) }; });
+    const custom = picked.some(z => z.set.free);   // a new custom discount replaces the item's earlier one
+    const discs = [...have(e).filter(d => (d.setId ? !ids.includes(d.setId) : !custom)), ...add], F = e.price * e.qty;
     const disc = +Math.min(F, discs.reduce((a, d) => a + (d.pct ? F * d.pct / 100 : +(d.amt || 0)), 0)).toFixed(2);
     return { idx: e.idx, disc, discs }; }) : null;
   const off = res ? res.reduce((a, r) => a + (r.disc || 0), 0) : 0;
