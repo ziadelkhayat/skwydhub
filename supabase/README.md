@@ -12,6 +12,8 @@ New changes: write them against the live definitions (`select pg_get_functiondef
 
 `2026-12-12-search-path.sql`: pins the search path of `skwyd_price_val` and `skwyd_promo_units`. **Applied** on 12 December 2026 (migration `search_path_price_helpers`).
 
+`2026-12-12-merge-policies.sql`: one access rule per table and action (who can see or change what is unchanged). **Applied** on 12 December 2026 (migration `merge_permissive_policies`).
+
 ## Tests
 
 See `tests/README.md`.
