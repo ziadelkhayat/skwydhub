@@ -16,6 +16,7 @@ import { Pager } from "../ui/Pager";
 import { toast } from "../ui/toast-lib";
 import { csv } from "./em";
 import { StoreFilter } from "./Team";
+import { rowKeys, rowRing } from "@/lib/row-keys";
 
 const PER = 50;
 const n2 = (v: any) => (+v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
@@ -83,7 +84,7 @@ export default function OrderTxPage() {
       </div>
       {err ? <EmptyState text={"Couldn't load the transactions: " + err} /> : rows === null ? <p className="p-10 text-center text-sm text-gray-500">Loading…</p> : !rows.length ? <EmptyState text="No transactions yet" /> :
         <div className="overflow-x-auto"><Table className="w-full min-w-[760px]"><TableHead><TableRow>{["Reference", "Store", "Order Reference", "Type", "Business Date", "Created"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
-          {rows.map(r => <TableRow key={r.id} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900" onClick={() => open(r.id)}>
+          {rows.map(r => <TableRow key={r.id} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900 " + rowRing} onClick={() => open(r.id)} {...rowKeys(() => open(r.id))}>
             <TableCell className="font-medium text-gray-900 dark:text-gray-50">{r.ref}</TableCell><TableCell>{bName(r.branch_id)}</TableCell><TableCell>{r.order_no || "—"}</TableCell>
             <TableCell><Badge variant={r.kind === "return" ? "warning" : "default"}>{kindName(r.kind)}</Badge></TableCell><TableCell>{bd(r)}</TableCell><TableCell>{fmtDateTime(r.created_at)}</TableCell></TableRow>)}</TableBody></Table></div>}
       <div className="flex flex-col items-center justify-between gap-3 border-t border-gray-200 px-4 py-3 sm:flex-row dark:border-gray-800">

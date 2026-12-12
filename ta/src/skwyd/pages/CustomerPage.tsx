@@ -24,6 +24,7 @@ import { Head, Info, None, Sec } from "./Details";
 import { bizDateTxt, camel, chkNo, ORD_ST, ordRef, srcOf, tel, TYPE_LBL, useBizDate } from "./orders-lib";
 import { StatusDot } from "@/pos/ui/StatusDot";
 import { extraSt } from "@/pos/ui/status-lib";
+import { rowKeys, rowRing } from "@/lib/row-keys";
 
 const ORDER_COLS = "id,ref,no,invoice_no,return_no,created_at,done_at,closed_at,branch_id,channel,type,table_no,source,payment,status,total,discount,items,address";
 const top = (m: Record<string, number>) => { let best = "", n = 0; for (const [k, v] of Object.entries(m)) if (v > n) { best = k; n = v; } return best; };
@@ -102,7 +103,7 @@ export default function CustomerPage() {
 
     <Sec title={`Orders (${orders.length})`}>
       {!orders.length ? <None t="No orders yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Reference", "Check Number", "Order", "Business Date", "Store", "Order Type", "Order Source", "Payment Type", "Status", "Total"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
-        {orders.map(o => <TableRow key={o.id} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900" onClick={() => openWin("/order?id=" + o.id)}>
+        {orders.map(o => <TableRow key={o.id} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900 " + rowRing} onClick={() => openWin("/order?id=" + o.id)} {...rowKeys(() => openWin("/order?id=" + o.id))}>
           <TableCell className="font-medium text-gray-900 dark:text-gray-50">{ordRef(o)}</TableCell><TableCell>{chkNo(o)}</TableCell><TableCell>{o.no || "—"}</TableCell><TableCell>{bizDateTxt(bizDate(o))}</TableCell>
           <TableCell>{bName(o.branchId)}</TableCell><TableCell>{TYPE_LBL[o.type] || o.type || "—"}</TableCell><TableCell>{srcOf(o) || "—"}</TableCell><TableCell>{o.payment?.method || "—"}</TableCell>
           <TableCell><StatusDot label={extraSt(o) || ORD_ST[o.status] || o.status} /></TableCell><TableCell>{money(o.total)}</TableCell></TableRow>)}

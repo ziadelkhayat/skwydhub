@@ -21,6 +21,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { F } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
+import { rowKeys, rowRing } from "@/lib/row-keys";
 
 // only fixed-amount charges that apply to delivery orders alone can be a delivery charge
 const dcCharges = (s: S) => s.charges.filter(c => live(c) && c.active !== false && (c.type || "fixed") === "fixed" && (c.orderTypes || []).length && c.orderTypes.every((t: string) => t === "delivery")).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
@@ -68,7 +69,7 @@ export default function DeliveryChargesPage() {
               <TableHeaderCell className="w-12"><Checkbox aria-label="Select all" checked={allOn} onCheckedChange={c => setSel(c ? new Set(list.map(z => z.id)) : new Set())} /></TableHeaderCell>
               <TableHeaderCell>From (Store)</TableHeaderCell><TableHeaderCell>To (Delivery Zone)</TableHeaderCell><TableHeaderCell>Charge</TableHeaderCell></TableRow></TableHead>
               <TableBody>{list.map(z => { const c = chargeOf(z); return (
-                <TableRow key={z.id} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900" onClick={() => setForm([z.id])}>
+                <TableRow key={z.id} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing} onClick={() => setForm([z.id])} {...rowKeys(() => setForm([z.id]))}>
                   <TableCell onClick={e => e.stopPropagation()}><Checkbox aria-label={"Select " + z.name} checked={sel.has(z.id)} onCheckedChange={v => { const n = new Set(sel); if (v) n.add(z.id); else n.delete(z.id); setSel(n); }} /></TableCell>
                   <TableCell>{bName(z.branchId)}</TableCell><TableCell className="font-medium text-gray-900 dark:text-gray-50">{z.name}</TableCell>
                   <TableCell>{c ? <>{c.name} <span className="text-gray-400">{money(+c.value || 0)}</span></> : "—"}</TableCell></TableRow>); })}</TableBody></Table>}

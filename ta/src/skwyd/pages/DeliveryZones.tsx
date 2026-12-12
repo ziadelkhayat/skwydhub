@@ -24,6 +24,7 @@ import { F } from "../ui/kit";
 import { baseMap, loadLeaflet, ZCOL } from "../ui/leaflet";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
+import { rowKeys, rowRing } from "@/lib/row-keys";
 
 const drawn = (z: Row) => Array.isArray(z.polygon) && z.polygon.length >= 3;
 
@@ -54,7 +55,7 @@ export default function DeliveryZonesPage() {
             : <Table className="min-w-full"><TableHead><TableRow>
               {["Zone", "Store", "Delivery Charge"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}<TableHeaderCell className="text-end">Min. Order</TableHeaderCell>{["Est. Time", "Map Area", "Status"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}{del && <TableHeaderCell />}</TableRow></TableHead>
               <TableBody>{rows.map(z => { const c = chargeOf(z); return (
-                <TableRow key={z.id} className={del ? "" : "group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"} onClick={() => !del && setEdit(z)}>
+                <TableRow key={z.id} className={del ? "" : "group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing} onClick={() => !del && setEdit(z)} {...rowKeys(!del && (() => setEdit(z)))}>
                   <TableCell><span className="flex items-center gap-2 font-medium text-gray-900 dark:text-gray-50"><span className="size-2.5 rounded-full" style={{ background: color(z.branchId) }} />{z.name}</span></TableCell>
                   <TableCell>{bName(z.branchId) || "—"}</TableCell><TableCell>{c ? <>{c.name} <span className="text-gray-400">{money(+c.value || 0)}</span></> : "—"}</TableCell>
                   <TableCell className="text-end">{z.minOrder != null && z.minOrder !== "" ? money(z.minOrder) : "—"}</TableCell><TableCell>{z.eta ? z.eta + " min" : "—"}</TableCell>

@@ -26,6 +26,7 @@ import { toast } from "../ui/toast-lib";
 import { d10s, dmy, today, who } from "./em";
 import { Checkbox } from "@/components/tremor/Checkbox";
 import { isoNow } from "@/lib/util";
+import { rowKeys, rowRing } from "@/lib/row-keys";
 
 export default function TasksPage() {
   const s = useS(["tasks", "users", "branches", "brands"]), { staff } = useAuth();
@@ -54,7 +55,7 @@ export default function TasksPage() {
         <div className="relative overflow-x-auto">
           {!rows.length ? <EmptyState text={all.length ? "Nothing here." : "No tasks yet. Employees see their tasks in the Employee App and tick them when done."} />
             : <Table className="min-w-full"><TableHead><TableRow>{["Task", "Given To", "Due", "Status"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}<TableHeaderCell /></TableRow></TableHead>
-              <TableBody>{rows.map(t => <TableRow key={t.id} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900" onClick={() => setForm(t)}>
+              <TableBody>{rows.map(t => <TableRow key={t.id} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing} onClick={() => setForm(t)} {...rowKeys(() => setForm(t))}>
                 <TableCell className="whitespace-normal"><span className="block font-medium text-gray-900 dark:text-gray-50">{t.title}</span>{t.notes && <span className="text-xs text-gray-500">{String(t.notes).slice(0, 90)}</span>}</TableCell>
                 <TableCell className="whitespace-normal">{whoOf(t)}</TableCell><TableCell>{t.dueDay ? <span className={late(t) ? "font-semibold text-red-500" : ""}>{dmy(t.dueDay)}</span> : "—"}</TableCell>
                 <TableCell>{t.status === "done" ? <><Badge variant="success">Done</Badge><span className="block text-xs text-gray-500">{t.doneBy || ""}{t.doneAt ? " · " + dmy(t.doneAt) : ""}</span></> : late(t) ? <Badge variant="error">Late</Badge> : <Badge variant="warning">Open</Badge>}</TableCell>
