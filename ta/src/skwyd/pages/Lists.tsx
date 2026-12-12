@@ -10,12 +10,12 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { PlusIcon } from "@/icons";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/lib/auth-context";
 import { put, useCol } from "@/lib/db";
 import { useState } from "react";
-import { askYes } from "../ui/confirm";
+import { askYes } from "../ui/confirm-lib";
 import { F } from "../ui/kit";
-import { toast } from "../ui/toast";
+import { toast } from "../ui/toast-lib";
 import { ColorField, Swatch } from "../ui/ColorField";
 
 type Item = { key: string; name: string; nameAr?: string; color?: string | null };

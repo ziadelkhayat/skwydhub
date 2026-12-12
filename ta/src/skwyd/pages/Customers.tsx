@@ -3,7 +3,7 @@ import { Card } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { RiUploadCloud2Line } from "@remixicon/react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
-import { parseCsv } from "../crud/CrudPage";
+import { parseCsv } from "../crud/crud-lib";
 import { DataTable, type DTColumn } from "@/components/tremor/data-table/DataTable";
 import { downloadCsv } from "@/components/tremor/data-table/textOf";
 import { SelectNative } from "@/components/tremor/SelectNative";
@@ -24,8 +24,9 @@ import { fmtDate, openWin } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { DateInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
-import { toast } from "../ui/toast";
-import { FlagPick, isoOfDial } from "@/lib/flags";
+import { toast } from "../ui/toast-lib";
+import { FlagPick } from "@/lib/flags";
+import { isoOfDial } from "@/lib/flags-lib";
 import { phoneCheck } from "@/lib/phone";
 import { TabNavigationLink } from "@/components/tremor/TabNavigation";
 
@@ -35,14 +36,14 @@ const ago = (t?: string) => { if (!t) return "—"; const d = Math.floor((Date.n
 const tel = (p: string) => String(p || "").replace(/^\+961(\d{1,2})(\d{3})(\d{3})$/, "+961 $1 $2 $3");
 const CF_LBL: Record<string, string> = { name: "Name", phone: "Phone", email: "Email", tag: "Tag", orders: "Has orders", black: "Blacklisted", loyalty: "Loyalty", house: "House account" };
 const YN: Record<string, string> = { yes: "Yes", no: "No" };
+const H = ({ t }: { t: string }) => <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">{t}</h3>;
 // Customers Filters: a Tremor side panel (the Updated after date sits outside it)
 function CustFilters({ open, F, onApply, onClose }: { open: boolean; F: Record<string, string>; onApply: (f: Record<string, string>) => void; onClose: () => void }) {
-  const [d, setD] = useState<Record<string, string>>({ ...F });
-  useEffect(() => { if (open) setD({ ...F }); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [d, setD] = useState<Record<string, string>>({ ...F }), [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) { setWasOpen(open); if (open) setD({ ...F }); }   // opening the panel starts from the filters in use
   const set = (k: string, v: string) => setD(x => { const n = { ...x }; if (v) n[k] = v; else delete n[k]; return n; });
   const yn = (k: string) => <MultiField key={k} label={CF_LBL[k]} value={d[k] || ""} onChange={v => set(k, v)} options={Object.entries(YN).map(([value, label]) => ({ value, label }))} />;
   const txt = (k: string, ph?: string) => <Field key={k}><FieldLabel>{CF_LBL[k]}</FieldLabel><Input placeholder={ph || ""} value={d[k] || ""} onChange={e => set(k, e.target.value)} /></Field>;
-  const H = ({ t }: { t: string }) => <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">{t}</h3>;
   return (
     <Drawer open={open} onOpenChange={o => !o && onClose()}>
       <DrawerContent className="sm:max-w-md">
@@ -68,7 +69,9 @@ export default function CustomersPage() {
   const [F, setF] = useState<Record<string, string>>({}), [fOpen, setFOpen] = useState(false);
   const chips = Object.entries(F).filter(([k, v]) => k !== "updated" && String(v || "").trim()).map(([k, v]) => ({ k, l: CF_LBL[k] || k, v: v.split(",").map(x => YN[x] || x).join(", ") }));
   const nF = chips.length;
-  useEffect(() => { let off = false; setLoading(true);
+  const listKey = JSON.stringify([tab, q, page, tick, F]), [listSeen, setListSeen] = useState<string | null>(null);
+  if (listKey !== listSeen) { setListSeen(listKey); setLoading(true); }
+  useEffect(() => { let off = false;
     const t = setTimeout(async () => {
       const { data, error } = await sb.rpc("skwyd_customers", { p_q: q.trim(), p_filter: tab, p_sort: "last", p_limit: PER, p_offset: (page - 1) * PER, p_f: Object.fromEntries(Object.entries(F).filter(([k, v]) => !(["orders", "black", "loyalty", "house"].includes(k) && v.includes(","))) ) });
       if (off) return; setLoading(false);

@@ -18,16 +18,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeftIcon, PlusIcon, TrashBinIcon } from "@/icons";
 import { newId, put, putTags, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
-import { money } from "@/lib/util";
+import { money, isoNow } from "@/lib/util";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { live, useS, type S } from "../crud/CrudPage";
-import { askText, askYes } from "../ui/confirm";
+import { type S } from "../crud/CrudPage";
+import { live, useS } from "../crud/crud-lib";
+import { askText, askYes } from "../ui/confirm-lib";
 import { EmptyState } from "../ui/EmptyState";
 import { F, TD, TH, TR } from "../ui/kit";
 import { baseMap, LB, loadLeaflet } from "../ui/leaflet";
 import { PickDialog } from "../ui/PickDialog";
-import { toast } from "../ui/toast";
+import { toast } from "../ui/toast-lib";
 
 const DAYS: [string, string][] = [["mon", "Monday"], ["tue", "Tuesday"], ["wed", "Wednesday"], ["thu", "Thursday"], ["fri", "Friday"], ["sat", "Saturday"], ["sun", "Sunday"]];
 const TYPE_LBL: Record<string, string> = { dinein: "In Store", fast: "In Store", pickup: "Pickup", takeaway: "Pickup", delivery: "Delivery" };
@@ -47,14 +48,16 @@ const nextNo = (l: any[]) => l.reduce((m, t) => Math.max(m, /^\d+$/.test(String(
 
 const Tbl = ({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) => !rows.length ? <p className="text-sm text-gray-500">No data to display</p> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{head.map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>{rows.map((r, i) => <TableRow key={i} className={TR}>{r.map((c, j) => <TableCell key={j} className={TD}>{c}</TableCell>)}</TableRow>)}</TableBody></Table></div>;
 const Sec = ({ title, act, children }: { title: string; act?: React.ReactNode; children: React.ReactNode }) => <Section title={title} act={act}>{children}</Section>;
+// a new store's id: br_ + the time + 4 random letters
+const newBranchId = () => "br_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 export default function StorePage() {
   const s = useS(["branches", "brands", "tax_groups", "zones", "users", "devices", "charges", "payment_methods", "settings"]), [sp] = useSearchParams(), nav = useNavigate();
   const [sec, setSec] = useState<string | null | undefined>(undefined), [pays, setPays] = useState(false), [zonesDlg, setZonesDlg] = useState(false), [cnt, setCnt] = useState<{ orders: number | null; inv: number | null }>({ orders: null, inv: null }), [busy, setBusy] = useState(false);
   const id = sp.get("id") || "";
-  const count = async () => { const safe = (q: any) => Promise.resolve(q).then((r: any) => r, (e: any) => ({ error: e }));
-    const [o, ...inv] = await Promise.all([safe(sb.from("orders").select("id", { count: "exact", head: true }).eq("branch_id", id)), safe(sb.from("inventory_docs").select("id", { count: "exact", head: true }).or(`location_id.eq.${id},dest_id.eq.${id}`)),
-      safe(sb.from("order_transactions").select("id", { count: "exact", head: true }).eq("branch_id", id)), safe(sb.from("stock_counts").select("id", { count: "exact", head: true }).eq("branch_id", id))]);
-    const c = { orders: o.error || o.count == null ? null : o.count, inv: inv.reduce((a: number, r: any) => a + (r.error ? 0 : r.count || 0), 0) }; setCnt(c); return c; };
+  const count = () => { const safe = (q: any) => Promise.resolve(q).then((r: any) => r, (e: any) => ({ error: e }));
+    return Promise.all([safe(sb.from("orders").select("id", { count: "exact", head: true }).eq("branch_id", id)), safe(sb.from("inventory_docs").select("id", { count: "exact", head: true }).or(`location_id.eq.${id},dest_id.eq.${id}`)),
+      safe(sb.from("order_transactions").select("id", { count: "exact", head: true }).eq("branch_id", id)), safe(sb.from("stock_counts").select("id", { count: "exact", head: true }).eq("branch_id", id))]).then(([o, ...inv]: any[]) => {
+    const c = { orders: o.error || o.count == null ? null : o.count, inv: inv.reduce((a: number, r: any) => a + (r.error ? 0 : r.count || 0), 0) }; setCnt(c); return c; }); };
   useEffect(() => { if (id) void count(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
   const b = s.branches.find(x => x.id === id);
@@ -65,7 +68,7 @@ export default function StorePage() {
   const { list: tl, secs } = tblOf(s, b.id), pms = s.payment_methods.filter(m => live(m) && m.active !== false), offPay: string[] = st.inactivePayments || [];
   const dch: any = (s.settings.find(x => x.id === "dcharges") as any)?.map || {}, chOf = (z: Row) => s.charges.find(c => c.id === dch[z.id] && live(c));
   const deleted = b.active === false || b.deleted;
-  const saveSt = async (patch: any, msg: string) => { try { await put("branches", b.id, { settings: { ...st, ...patch }, updatedAt: new Date().toISOString() }); toast(msg); } catch { toast("Couldn't save. You may not have edit access.", "error"); } };
+  const saveSt = async (patch: any, msg: string) => { try { await put("branches", b.id, { settings: { ...st, ...patch }, updatedAt: isoNow() }); toast(msg); } catch { toast("Couldn't save. You may not have edit access.", "error"); } };
   async function wipe(kind: "orders" | "inv") {
     const c = await count(), what = kind === "orders" ? `all ${c.orders} orders` : `all ${c.inv} inventory transactions`;
     const typed = await askText(`This permanently deletes ${what} of ${b!.name}. It can't be undone.${kind === "orders" ? "\n\nReference numbers keep counting. This store's check numbers start again at 100001 and returns at RET-100001." : ""}\n\nType the store name to confirm.`, "Delete", true, b!.name);
@@ -82,7 +85,7 @@ export default function StorePage() {
     const c = await count(); if (c.orders == null) return toast("Couldn't check this store's data. Try again.", "error");
     if (c.orders || c.inv) return toast(`Delete this store's ${c.orders ? `${c.orders} order${c.orders === 1 ? "" : "s"}` : ""}${c.orders && c.inv ? " and " : ""}${c.inv ? `${c.inv} inventory transaction${c.inv === 1 ? "" : "s"}` : ""} first.`, "error");
     if (!(await askYes(`This moves ${b!.name} to Deleted. You can restore it from there.`, "Delete", true))) return;
-    try { await put("branches", b!.id, { active: false, settings: { ...st, deletedAt: new Date().toISOString() } }); toast("Store deleted"); void nav("/branches"); } catch { toast("Couldn't delete the store", "error"); }
+    try { await put("branches", b!.id, { active: false, settings: { ...st, deletedAt: isoNow() } }); toast("Store deleted"); void nav("/branches"); } catch { toast("Couldn't delete the store", "error"); }
   }
   const restore = async () => { const x = { ...st }; delete x.deletedAt; try { await put("branches", b.id, { active: true, deleted: false, settings: x }); toast("Store restored"); } catch { toast("Couldn't restore", "error"); } };
   return <>
@@ -180,9 +183,9 @@ export function StoreForm({ s, row, onClose, inline }: { s: S; row: Row | null; 
     const mon = hours.mon || {};
     const data: any = { name, code, brandId: v.brandId, address: v.address.trim(), city: v.city.trim(), phone: v.phone.trim(), nameAr: v.nameAr.trim(), taxNumber: v.taxNumber.trim(), lat: v.lat ? +v.lat : null, lng: v.lng ? +v.lng : null,
       settings: { ...st, hours, orderTypes: null, receiptHeader: v.receiptHeader.trim(), receiptFooter: v.receiptFooter.trim(), dayStart: v.dayStart, autoDayEnd: v.autoDayEnd, taxName: v.taxName.trim(), invEnd: v.invEnd || "", taxGroup: v.taxGroup || null },
-      open: mon.closed ? o0 : mon.open || o0, close: mon.closed ? c0 : mon.close || c0, active: true, callCenter: v.callCenter, production: false, updatedAt: new Date().toISOString() };
+      open: mon.closed ? o0 : mon.open || o0, close: mon.closed ? c0 : mon.close || c0, active: true, callCenter: v.callCenter, production: false, updatedAt: isoNow() };
     setBusy(true);
-    try { const id = row?.id || "br_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); if (!row) data.createdAt = new Date().toISOString();
+    try { const id = row?.id || newBranchId(); if (!row) data.createdAt = isoNow();
       await put("branches", id, data);
       if (JSON.stringify(v.tags || []) !== JSON.stringify(((tagDoc.on || {}).branch || {})[id] || [])) await putTags("branch", id, v.tags || []);
       toast(row ? "Store updated" : `${name} added`); if (!inline) onClose(); }

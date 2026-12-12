@@ -3,7 +3,7 @@ import { PageHead } from "../ui/Record";
 import { LineTabs, Section } from "../ui/Section";
 import { Label } from "@/components/tremor/Label";
 import { ChoiceButton } from "../ui/Choice";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // A brand's page (Manage → Brands → a brand): its details and Edit Brand, and Settings with the portal's tabs (Receipt, Call Center,
@@ -14,15 +14,16 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeftIcon, GearIcon } from "@/icons";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/lib/auth-context";
 import { put } from "@/lib/db";
 import { fmtDate } from "@/lib/util";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { EditDialog, live, useS } from "../crud/CrudPage";
+import { EditDialog } from "../crud/CrudPage";
+import { live, useS } from "../crud/crud-lib";
 import { CRUD } from "../crud/configs";
 import { EmptyState } from "../ui/EmptyState";
-import { toast } from "../ui/toast";
+import { toast } from "../ui/toast-lib";
 import { APP_DEF, BRAND_DEF, BS_TABS, type Fld } from "./brandTabs";
 
 const SOURCES_DEF = ["Phone", "Toters", "NokNok", "Talabat", "WhatsApp", "Walk-in"];

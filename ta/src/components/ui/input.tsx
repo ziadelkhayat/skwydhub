@@ -1,7 +1,7 @@
 // Tremor Raw Input. Layout classes (width, margin, flex, grid) go on Tremor's wrapper, the rest on the input itself.
 import * as React from "react";
 import { Input as TremorInput } from "@/components/tremor/Input";
-import { useField } from "@/components/ui/field";
+import { useField } from "@/components/ui/field-context";
 
 const OUTER = /^(?:[a-z0-9-]+:)*(?:w-|min-w-|max-w-|flex-|grow|shrink|basis-|m[trblxyse]?-|-m[trblxyse]?-|col-|row-|self-|justify-self|order-|hidden$|block$|inline-block$|sm:w-|md:w-|lg:w-)/;
 

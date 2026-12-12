@@ -8,24 +8,21 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Button } from "@/components/ui/button";
 import { ArrowLeftIcon, DownloadIcon, RegenerateIcon } from "@/icons";
-import { type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { fmtDateTime, money } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { live, useS, type S } from "../crud/CrudPage";
+import { type S } from "../crud/CrudPage";
+import { live, useS } from "../crud/crud-lib";
 import { RangeInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
 import { TD, TH } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { addDays, csv, today } from "./em";
+import { moveType, unitCost } from "./inv-lib";
 
 const n2 = (v: any) => (+v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
 const fx = (v: any) => (+v || 0).toLocaleString("en-US", { maximumFractionDigits: 5 });
-export const unitCost = (items: Row[]) => { const of = (id: string) => items.find(i => i.id === id);
-  const unit = (it: any, d = 0): number => !it ? 0 : (+it.cost || ((it.ingredients || []).length && d < 4 ? rec(it.ingredients, d + 1) : 0));
-  const rec = (l: any[], d = 0): number => (l || []).reduce((s, x) => { const a = x?.action === "remove" ? "remove" : x?.action === "replace" ? "replace" : "add"; const it = of(a === "replace" ? x.withId : x.itemId); return s + (a === "remove" || !it ? 0 : (+x.qty || 0) / (+it.factor || 1) * unit(it, d)); }, 0);
-  return unit; };
 function locsOf(s: S, brand: string) {
   const locBrand = (id: string) => s.branches.find(b => b.id === id)?.brandId || s.warehouses.find(w => w.id === id)?.brandId || "";
   const has = (id: string) => !brand || !locBrand(id) || inSel(brand, locBrand(id));
@@ -41,7 +38,9 @@ const BrandSel = ({ s, v, set }: { s: S; v: string; set: (x: string) => void }) 
 export function InvLevelsPage() {
   const s = useS(["inv_items", "inv_categories", "branches", "warehouses", "brands"]), nav = useNavigate();
   const [brand, setBrand] = useState(""), [loc0, setLoc] = useState(""), [cat, setCat] = useState(""), [q, setQ] = useState(""), [low, setLow] = useState("all"), [stock, setStock] = useState<Record<string, Record<string, number>> | null>(null), [tick, setTick] = useState(0);
-  useEffect(() => { setStock(null); sb.rpc("skwyd_stock_all").then(({ data }) => { const m: any = {}; (data || []).forEach((r: any) => (m[r.location_id] ||= {})[r.item_id] = +r.qty); setStock(m); }); }, [tick]);
+  const stockKey = JSON.stringify(tick), [stockSeen, setStockSeen] = useState<string | null>(null);
+  if (stockKey !== stockSeen) { setStockSeen(stockKey); setStock(null); }
+  useEffect(() => { void sb.rpc("skwyd_stock_all").then(({ data }) => { const m: any = {}; (data || []).forEach((r: any) => (m[r.location_id] ||= {})[r.item_id] = +r.qty); setStock(m); }); }, [tick]);
   if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
   const { locs } = locsOf(s, brand), loc = locs.some(([id]) => id === loc0) ? loc0 : locs[0]?.[0] || "", uc = unitCost(s.inv_items), qq = q.trim().toLowerCase();
   const catNames = (() => { const m = s.inv_categories.filter(live).map(c => c.name); s.inv_items.forEach(i => { if (i.category && !m.includes(i.category)) m.push(i.category); }); return m.sort((a, b) => a.localeCompare(b)); })();
@@ -72,14 +71,13 @@ export function InvLevelsPage() {
     </>);
 }
 
-// a movement's kind, read from its note and reference
-export const moveType = (r: any) => { const n = (r.note || "") + " " + (r.batch || "");
-  if (/Consumption from order/i.test(n)) return "Sale"; if (/voided|Return/i.test(n)) return "Return"; if (/Waste/i.test(n)) return "Waste"; if (/Purchase/i.test(n)) return "Purchase"; if (/Transfer/i.test(n)) return "Transfer"; if (/production/i.test(n)) return "Production"; if (/adjust/i.test(n)) return "Adjustment"; return "Count"; };
 export function InvHistoryPage() {
   const s = useS(["inv_items", "branches", "warehouses", "brands"]), nav = useNavigate();
   const [from, setFrom] = useState(addDays(today(), -6)), [to, setTo] = useState(today()), [brand, setBrand] = useState(""), [loc, setLoc] = useState(""), [item, setItem] = useState(""), [type, setType] = useState("");
   const [rows, setRows] = useState<any[] | null>(null), [err, setErr] = useState("");
-  useEffect(() => { let off = false; setRows(null); setErr("");
+  const histKey = JSON.stringify([from, to, loc, item]), [histSeen, setHistSeen] = useState<string | null>(null);
+  if (histKey !== histSeen) { setHistSeen(histKey); setRows(null); setErr(""); }
+  useEffect(() => { let off = false;
     sb.rpc("skwyd_inv_history", { p_from: from + "T00:00:00", p_to: to + "T23:59:59.999", p_loc: loc || null, p_item: item || null }).then(({ data, error }) => { if (off) return;
       if (error) { setErr(/skwyd_inv_history/.test(error.message || "") ? "Inventory history needs a database update first." : "Couldn't load the history: " + error.message); setRows([]); } else setRows(data || []); });
     return () => { off = true; }; }, [from, to, loc, item]);

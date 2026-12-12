@@ -3,7 +3,8 @@ import { ScrollToTop } from "@/components/shared/scroll-to-top";
 import React, { Suspense } from "react";
 import { Outlet, useLocation } from "react-router";
 import { GroupTabs } from "./group-tabs";
-import { Blocked, SubBar, useAccess } from "@/lib/access";
+import { Blocked, SubBar } from "@/lib/access";
+import { useAccess } from "@/lib/access-lib";
 import { GlobalSearch } from "./global-search";
 
 export default function AppLayout({

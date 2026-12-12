@@ -15,21 +15,22 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeftIcon, ChevronDownIcon, DownloadIcon, PlusIcon, UploadIcon } from "@/icons";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/lib/auth-context";
 import { newId, put, refresh, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
-import { fmtDateTime, money, sym, openWin } from "@/lib/util";
+import { fmtDateTime, money, sym, openWin, isoNow, textCmp } from "@/lib/util";
 import { cn } from "@/utils";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import { live, useS, type S } from "../crud/CrudPage";
-import { askYes } from "../ui/confirm";
+import { type S } from "../crud/CrudPage";
+import { live, useS } from "../crud/crud-lib";
+import { askYes } from "../ui/confirm-lib";
 import { DateInput, RangeInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
 import { BOX, F, L, TD, TH, TR } from "../ui/kit";
 import { PickDialog } from "../ui/PickDialog";
 import { SegTabs } from "../ui/SegTabs";
-import { toast } from "../ui/toast";
+import { toast } from "../ui/toast-lib";
 import { addDays, csv, dmy, today, who } from "./em";
 
 type K = { kind: string; title: string; plural: string; intro: string; loc?: 1; flow?: 1; po?: 1; count?: 1 };
@@ -114,7 +115,7 @@ function DocFilters({ K, s, f, setF }: { K: K; s: S; f: Record<string, string>; 
   const { locBrand } = locBOf(s), set = (k: string, v: string) => { const n = { ...f, [k]: v };
     if (k === "brand") ["loc", "dest"].forEach(x => { if (n[x]) n[x] = selList(n[x]).filter(id => !v || !locBrand(id) || inSel(v, locBrand(id))).join(","); });
     setF(Object.fromEntries(Object.entries(n).filter(([, x]) => x))); };
-  const docs = s.inv_docs.filter(d => docOf(K)(d) && live(d)), people = (k: string) => [...new Set(docs.map(d => d[k]).filter(Boolean))].sort().map(x => [x, x] as [string, string]);
+  const docs = s.inv_docs.filter(d => docOf(K)(d) && live(d)), people = (k: string) => [...new Set(docs.map(d => d[k]).filter(Boolean))].sort(textCmp).map(x => [x, x] as [string, string]);
   const st: [string, string][] = K.flow ? [["draft", "Draft"], ["pending", "Pending"], ["closed", "Closed"], ["rejected", "Declined"]] : [["draft", "Draft"], ["closed", "Closed"]];
   const has = (id: string) => !f.brand || !locBrand(id) || inSel(f.brand, locBrand(id));
   const locs: [string, string][] = [...s.branches.filter(b => live(b) && b.active !== false && (!f.brand || inSel(f.brand, b.brandId))).map(b => [b.id, b.name] as [string, string]), ...s.warehouses.filter(w => live(w) && has(w.id)).map(w => [w.id, w.name] as [string, string])];
@@ -259,16 +260,18 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
     if (id !== "new") { const x = s.inv_docs.find(y => y.id === id); return x ? JSON.parse(JSON.stringify({ ...x, items: Array.isArray(x.items) ? x.items : [] })) : null; }
     const pre = (() => { try { const p = JSON.parse(sessionStorage.getItem("skwyd-newdoc") || "{}"); return p.route === route ? p : {}; } catch { return {}; } })(); sessionStorage.removeItem("skwyd-newdoc");
     const { route: _r, ...rest } = pre; const clean = Object.fromEntries(Object.entries(rest).filter(([, x]) => x !== undefined));
-    return { id: null, kind: K.kind, status: "draft", items: [], businessDate: today(), direction: "deduct", reason: K.kind === "quantity" ? "Waste" : K.po ? "po" : K.count ? "count" : "", locationId: "", name: "", notes: "", createdBy: by, createdAt: new Date().toISOString(),
+    return { id: null, kind: K.kind, status: "draft", items: [], businessDate: today(), direction: "deduct", reason: K.kind === "quantity" ? "Waste" : K.po ? "po" : K.count ? "count" : "", locationId: "", name: "", notes: "", createdBy: by, createdAt: isoNow(),
       destId: K.kind === "torder" ? s.warehouses.filter(live)[0]?.id || "" : undefined, ...clean, ...(K.kind === "transfer" && pre.reason === "" ? { reason: "" } : {}) };
   });
   const [stock, setStock] = useState<Record<string, Record<string, number>> | null>(null), [recv, setRecv] = useState<any[] | null>(null);
   const [busy, setBusy] = useState(false), [err, setErr] = useState(""), [dlg, setDlg] = useState<any>(null);
-  const loadStock = async () => { const { data, error } = await sb.rpc("skwyd_stock_all"); if (error) { toast("Couldn't load stock levels", "error"); setStock({}); return; } const m: any = {}; (data || []).forEach((r: any) => (m[r.location_id] ||= {})[r.item_id] = +r.qty); setStock(m); };
+  const loadStock = () => sb.rpc("skwyd_stock_all").then(({ data, error }: any) => { if (error) { toast("Couldn't load stock levels", "error"); setStock({}); return; } const m: any = {}; (data || []).forEach((r: any) => (m[r.location_id] ||= {})[r.item_id] = +r.qty); setStock(m); });
   useEffect(() => { if (K.loc || K.kind === "cost") void loadStock(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // the saved row brings the server's reference and the consumption once submitted
   const saved = d?.id && s.inv_docs.find(x => x.id === d.id);
-  useEffect(() => { if (saved && d && !busy && ((saved.ref && !d.ref) || (Array.isArray(saved.consumed) && saved.consumed.length && !(d.consumed || []).length))) setD((o: any) => ({ ...o, ref: o.ref || saved.ref, consumed: saved.consumed?.length ? saved.consumed : o.consumed })); }, [saved?.ref, saved?.consumed?.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (checked when the saved reference or consumption changes, as the effect did)
+  const savedKey = saved ? saved.ref + "|" + (saved.consumed?.length ?? "") : "", [seenSaved, setSeenSaved] = useState<string | null>(null);
+  if (savedKey !== seenSaved) { setSeenSaved(savedKey); if (saved && d && !busy && ((saved.ref && !d.ref) || (Array.isArray(saved.consumed) && saved.consumed.length && !(d.consumed || []).length))) setD((o: any) => ({ ...o, ref: o.ref || saved.ref, consumed: saved.consumed?.length ? saved.consumed : o.consumed })); }
   if (!d) return <><PageBreadcrumb pageTitle={K.title} /><EmptyState text="This document isn't there anymore."><Button variant="outline" onClick={() => nav("/" + route)}>Back</Button></EmptyState></>;
   const ro = d.status !== "draft", loc = d.locationId, stockOf = (l: string, item: string) => stock?.[l]?.[item];
   const isRecv = !!K.flow && d.status === "pending" && K.kind !== "torder";
@@ -303,7 +306,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
     const did = await saveDoc(true); if (!did) return;
     setBusy(true); setErr("");
     if (K.count) { // an inventory count: the counted quantities become the stock levels there
-      const now = new Date().toISOString();
+      const now = isoNow();
       const { error } = await sb.from("stock_counts").insert(d.items.map((l: any) => ({ branch_id: d.locationId, item_id: l.itemId, qty: +l.qty, counted_at: now, counted_by: by, batch: did, note: d.ref || null })));
       if (error) { setBusy(false); return setErr("Couldn't submit: " + error.message); }
       try { await put("inv_docs", did, { status: "closed", submittedAt: now, submittedBy: by }); } catch { /* the list refreshes */ }
@@ -312,7 +315,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
     }
     const { data, error } = await sb.rpc("skwyd_close_inv_doc", { p_id: did, p_by: by }); setBusy(false);
     if (error) return setErr("Couldn't submit: " + error.message + (/permission|policy/i.test(error.message) ? " (only owners and admins can change item costs)" : ""));
-    up({ status: "closed", submittedAt: new Date().toISOString(), submittedBy: by, ref: (data as any)?.ref || d.ref }); toast(`${(data as any)?.ref || "Document"} submitted`); refresh("inv_docs"); refresh("inv_items"); void loadStock();
+    up({ status: "closed", submittedAt: isoNow(), submittedBy: by, ref: (data as any)?.ref || d.ref }); toast(`${(data as any)?.ref || "Document"} submitted`); refresh("inv_docs"); refresh("inv_items"); void loadStock();
   }
   async function flow(action: string) {
     setErr("");
@@ -325,7 +328,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
       let r = await sb.rpc("skwyd_doc_action", { p_id: did, p_action: "submit", p_by: by, p_lines: null });
       if (!r.error) r = await sb.rpc("skwyd_doc_action", { p_id: did, p_action: "receive", p_by: by, p_lines: lines });
       setBusy(false); if (r.error) return setErr("Couldn't receive: " + r.error.message);
-      up({ status: "closed", items: lines, submittedAt: new Date().toISOString(), submittedBy: by, receivedAt: new Date().toISOString(), receivedBy: by }); setRecv(null); toast("Items received"); refresh("inv_docs"); refresh("inv_items"); return loadStock();
+      up({ status: "closed", items: lines, submittedAt: isoNow(), submittedBy: by, receivedAt: isoNow(), receivedBy: by }); setRecv(null); toast("Items received"); refresh("inv_docs"); refresh("inv_items"); return loadStock();
     }
     if (action === "submit") {
       if (!d.locationId || (K.kind === "purchase" && !d.supplierId) || (K.kind !== "purchase" && !d.destId)) return setErr(K.kind === "purchase" ? "Choose the supplier and where it's delivered." : "Choose where it comes from and where it goes.");
@@ -337,7 +340,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
     if (action === "fulfil" && !(await askYes("Are you sure you want to accept this?", "Accept"))) return;
     if (action === "approve") { // purchase order approved: a purchasing draft with the same supplier, place and items
       if (!(await askYes("Are you sure you want to approve this?", "Approve"))) return;
-      setBusy(true); const pid = newId("idoc"), now = new Date().toISOString();
+      setBusy(true); const pid = newId("idoc"), now = isoNow();
       try { await put("inv_docs", pid, { kind: "purchase", status: "draft", locationId: d.locationId, supplierId: d.supplierId || null, businessDate: today(), direction: "deduct", reason: null, notes: null, linkedId: d.id, createdBy: by,
           items: d.items.map((l: any) => ({ itemId: l.itemId, qty: +l.qty || 0, cost: l.cost ?? (+(itemOf(l.itemId)?.cost) || 0) })) });
         await put("inv_docs", d.id, { status: "closed", linkedId: pid, receivedBy: by, receivedAt: now }); up({ status: "closed", linkedId: pid, receivedBy: by, receivedAt: now }); toast("Approved. The purchasing is created as a draft."); }
@@ -350,7 +353,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
     setBusy(true);
     const { data, error } = await sb.rpc("skwyd_doc_action", { p_id: d.id, p_action: action, p_by: by, p_lines: lines }); setBusy(false);
     if (error) return setErr("Couldn't do that: " + error.message);
-    const now = new Date().toISOString();
+    const now = isoNow();
     if (action === "submit") { up({ status: "pending", submittedAt: now, submittedBy: by }); toast(K.kind === "transfer" ? "Transfer sent" : "Submitted"); }
     if (action === "receive") { up({ status: "closed", items: lines, receivedAt: now, receivedBy: by }); setRecv(null); toast("Received"); }
     if (action === "reject") { up({ status: "rejected" }); toast("Declined"); }

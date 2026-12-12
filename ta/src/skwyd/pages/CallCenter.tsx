@@ -2,7 +2,8 @@ import { Badge as TBadge } from "@/components/tremor/Badge";
 import { Card } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { BrandStoreFilters } from "../ui/BrandStore";
-import { FilterPanel, matchF, countF, useOrderOpts } from "./Orders";
+import { FilterPanel } from "./Orders";
+import { matchF, countF, useOrderOpts } from "./orders-lib";
 import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
 import { Ln, Tile as PosTile } from "@/pos/ui/Boards";
 // Call Center board: the business day's call center and web orders in columns (Drafts, Pending, Active, Done,
@@ -12,15 +13,16 @@ import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CallIcon, FilterIcon } from "@/icons";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/lib/auth-context";
 import { useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { coSet } from "@/lib/util";
-import { toast } from "../ui/toast";
+import { toast } from "../ui/toast-lib";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { live } from "../crud/CrudPage";
+import { live } from "../crud/crud-lib";
 import { DateInput } from "../ui/DateInput";
+import { useNow } from "@/lib/now";
 
 const COLS: [string, string, string][] = [["draft", "Drafts", "Orders saved as a draft and not sent to the store yet"], ["pending", "Pending", "Orders that are not yet accepted by the store"], ["active", "Active", "Orders the store accepted: being prepared, or on the way with a driver"],
   ["closed", "Done", "Orders that are completed"], ["declined", "Declined", "Orders that have been declined from the store or the call center"]];
@@ -32,7 +34,7 @@ const isoDay = (d: Date) => new Date(+d - d.getTimezoneOffset() * 60000).toISOSt
 export default function CallCenterPage() {
   const nav = useNavigate();   // New Order opens in this window
   const branches = useCol("branches") || [], brands = useCol("brands") || [], sets = useCol("settings") || [], users = useCol("users") || [], roles = useCol("roles") || [], closes = useCol("day_closes") || [];
-  const { staff } = useAuth();
+  const { staff } = useAuth(), nowT = useNow();
   const [F0, setF] = useState<{ brand: string; branch: string; date: string; user: string }>({ brand: "", branch: "", date: "", user: "" });
   const [rows, setRows] = useState<any[]>([]), [tick, setTick] = useState(0);
   const [PF, setPF] = useState<Record<string, string>>({}), [fOpen, setFOpen] = useState(false), opts = useOrderOpts(), nF = countF(PF, true);
@@ -40,7 +42,7 @@ export default function CallCenterPage() {
   const cut = (bid?: string) => cutOf(branches.find(b => b.id === bid)?.settings?.dayStart || (sets.find(x => x.id === "company") as any)?.dayEnd);
   const bizDate = (t: any, bid?: string) => { const ms = +new Date(t); let d = isoDay(new Date(ms - cut(bid) * 60000));
     for (let i = 0; i < 3 && bid; i++) { const c = closes.find(x => x.branchId === bid && String(x.businessDate).slice(0, 10) === d); if (c && +new Date(c.closedAt) <= ms) { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + 1); d = isoDay(x); } else break; } return d; };
-  const day = F0.date || bizDate(new Date(), F0.branch || undefined);
+  const day = F0.date || bizDate(new Date(nowT), F0.branch || undefined);
   useEffect(() => { let off = false;
     void (async () => { const a = new Date(day + "T00:00:00"); a.setDate(a.getDate() - 1); const b = new Date(day + "T00:00:00"); b.setDate(b.getDate() + 2);
       // call center, web and API orders, plus the pickup and delivery orders the stores take on the POS
@@ -53,12 +55,12 @@ export default function CallCenterPage() {
   const route = (bid: string) => (sets.find(x => x.id === "brand_" + bid) as any)?.webOrderRoute || coSet().webOrderRoute || "branch";
   const ccWeb = (o: any) => o.channel === "callcenter" || (o.channel === "pos" && ["pickup", "delivery"].includes(o.type)) || o.status === "review" || route(o.brandId) === "callcenter";
   const byUser = (o: any, n: string) => o.agent === n || o.agent === String(n).split(/\s+/)[0];
-  const list = rows.filter(o => ccWeb(o) && (!F0.brand || inSel(F0.brand, o.brandId)) && bizDate(o.createdAt, o.branchId) === (F0.date || bizDate(new Date(), o.branchId)) && (!F0.branch || inSel(F0.branch, o.branchId)) && (!F0.user || selList(F0.user).some(u => byUser(o, u))) && matchF(o, PF));
+  const list = rows.filter(o => ccWeb(o) && (!F0.brand || inSel(F0.brand, o.brandId)) && bizDate(o.createdAt, o.branchId) === (F0.date || bizDate(new Date(nowT), o.branchId)) && (!F0.branch || inSel(F0.branch, o.branchId)) && (!F0.user || selList(F0.user).some(u => byUser(o, u))) && matchF(o, PF));
   const colOf = (k: string) => list.filter(o => k === "void" ? ["void", "returned", "refund"].includes(o.status) : k === "active" ? o.status === "active" : k === "pending" ? ["pending", "review"].includes(o.status) : o.status === k);
   // the store answered a change sent from the call center (edit or void of an accepted order): a message here until it is closed;
   // nothing changes on the order when the store rejects it
   const [seen, setSeen] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("skwyd_er_seen") || "[]"); } catch { return []; } });
-  const answers = rows.filter(o => { const er = o.editRequest; return er && ["approved", "rejected"].includes(er.status) && !seen.includes(er.id) && (!er.decidedAt || Date.now() - +new Date(er.decidedAt) < 12 * 3600000); });
+  const answers = rows.filter(o => { const er = o.editRequest; return er && ["approved", "rejected"].includes(er.status) && !seen.includes(er.id) && (!er.decidedAt || nowT - +new Date(er.decidedAt) < 12 * 3600000); });
   const dismiss = (id: string) => { const v = [...seen, id].slice(-300); setSeen(v); try { localStorage.setItem("skwyd_er_seen", JSON.stringify(v)); } catch { /* */ } };
   const bName = (id: string) => branches.find(b => b.id === id)?.name, brName = (id: string) => brands.find(b => b.id === id)?.name;
   const toasted = useRef<Set<string>>(new Set());
@@ -79,7 +81,7 @@ export default function CallCenterPage() {
         <span />
         <div className="flex flex-wrap items-center gap-2">
           <BrandStoreFilters brands={brands} stores={branches} brand={F0.brand} setBrand={v => setF(f => ({ ...f, brand: v }))} store={F0.branch} setStore={v => setF(f => ({ ...f, branch: v }))} />
-          <div className="w-44"><DateInput value={F0.date || bizDate(new Date())} onChange={x => setF(f => ({ ...f, date: x && x !== bizDate(new Date()) ? x : "" }))} /></div>
+          <div className="w-44"><DateInput value={F0.date || bizDate(new Date(nowT))} onChange={x => setF(f => ({ ...f, date: x && x !== bizDate(new Date(nowT)) ? x : "" }))} /></div>
           <FilterSelect multiple title="User" value={F0.user} onChange={v => setF(f => ({ ...f, user: v }))} options={agents.map(n => ({ value: n, label: n }))} />
           <Button variant={nF ? "secondary" : "outline"} className="h-[30px] py-1" onClick={() => setFOpen(true)}><FilterIcon className="size-4" />Filters{nF ? <Badge variant="solid" color="primary" className="ms-1">{nF}</Badge> : null}</Button>
           <Button onClick={() => nav("/call-center-order")}><CallIcon className="size-5" />New Order</Button></div>

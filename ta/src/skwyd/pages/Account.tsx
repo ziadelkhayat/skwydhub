@@ -14,18 +14,20 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/lib/auth-context";
 import { put, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { DIALS, WORLD } from "@/lib/world";
 import { cn } from "@/utils";
 import { useEffect, useState } from "react";
-import { live, useS } from "../crud/CrudPage";
+import { live, useS } from "../crud/crud-lib";
 import { pinHash } from "../crud/configs";
 import { EmptyState } from "../ui/EmptyState";
 import { F, TD, TH, TR } from "../ui/kit";
-import { toast } from "../ui/toast";
-import { FlagPick, isoOf, isoOfDial } from "@/lib/flags";
+import { toast } from "../ui/toast-lib";
+import { FlagPick } from "@/lib/flags";
+import { isoOf, isoOfDial } from "@/lib/flags-lib";
+import { useNow } from "@/lib/now";
 
 const ROLE_LBL: Record<string, string> = { owner: "Account Owner", admin: "Admin", agent: "Staff", cashier: "Cashier" };
 const isAdminRow = (r: Row) => r.role === "owner" || r.role === "admin";
@@ -174,6 +176,7 @@ let invP: Promise<any> | null = null;
 const loadInv = () => (window as any).skwydInvoice ? Promise.resolve((window as any).skwydInvoice) : invP ||= new Promise((res, rej) => { const el = document.createElement("script"); el.src = new URL("../invoice-doc.js", location.href.split("#")[0]).href; el.onload = () => res((window as any).skwydInvoice); el.onerror = () => { invP = null; rej(new Error()); }; document.head.appendChild(el); });
 
 export function SubscriptionPage() {
+  const nowT = useNow();
   const [sub, setSub] = useState<any>(undefined);
   useEffect(() => { sb.rpc("slick_my_subscription").then(({ data, error }) => setSub(error ? null : data || null)); }, []);
   if (sub === undefined) return <><PageBreadcrumb pageTitle="Subscription" /><p className="p-6 text-sm text-gray-500">Loading your plan…</p></>;
@@ -204,7 +207,7 @@ export function SubscriptionPage() {
     <h3 className="mb-3 text-base font-medium text-gray-900 dark:text-gray-50">Invoices</h3>
     <div className="space-y-3">{!(s.invoices || []).length ? <EmptyState text="No invoices yet." /> : <div className="overflow-x-auto"><Table className="w-full min-w-[760px]"><TableHead><TableRow>{["Invoice", "Period", "Due", "Total", "Status", "Paid", ""].map(h => <TableHeaderCell key={h} className={TH + (h === "Total" ? " text-end" : "")}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
       {s.invoices.map((i: any) => <TableRow key={i.id} className={TR}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{i.number}</TableCell><TableCell className={TD}>{sDate(i.periodStart)} – {sDate(i.periodEnd)}</TableCell><TableCell className={TD}>{sDate(i.dueAt)}</TableCell><TableCell className={TD + " text-end"}>{m(i.total, i.currency)}</TableCell>
-        <TableCell className={TD}>{i.status === "paid" ? <Badge variant="light" color="success">Paid</Badge> : new Date(i.dueAt) < new Date() ? <Badge variant="light" color="error">Overdue</Badge> : <Badge variant="light" color="warning">Open</Badge>}</TableCell>
+        <TableCell className={TD}>{i.status === "paid" ? <Badge variant="light" color="success">Paid</Badge> : new Date(i.dueAt) < new Date(nowT) ? <Badge variant="light" color="error">Overdue</Badge> : <Badge variant="light" color="warning">Open</Badge>}</TableCell>
         <TableCell className={TD}>{i.paidAt ? sDate(i.paidAt) + (i.method ? " · " + i.method[0].toUpperCase() + i.method.slice(1) : "") : "—"}</TableCell><TableCell className={TD + " text-end"}><Button size="xs" variant="outline" onClick={() => showInv(i)}>View</Button></TableCell></TableRow>)}</TableBody></Table></div>}</div>
     <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">To pay an invoice, add POS devices or modules, or change your billing, contact {contact.length ? contact.reduce((a: any[], x, i) => i ? [...a, " · ", x] : [x], []) : "Skwyd Hub support"}. Card payments here are coming soon.</p>
   </>;

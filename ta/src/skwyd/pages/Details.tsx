@@ -18,13 +18,14 @@ import { sb } from "@/lib/supabase";
 import { fmtDate, money } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { EditDialog, live, useS, type S } from "../crud/CrudPage";
+import { EditDialog, type S } from "../crud/CrudPage";
+import { live, useS } from "../crud/crud-lib";
 import { CRUD } from "../crud/configs";
-import { askYes } from "../ui/confirm";
+import { askYes } from "../ui/confirm-lib";
 import { EmptyState } from "../ui/EmptyState";
 import { F, TD, TH, TR } from "../ui/kit";
 import { PickDialog } from "../ui/PickDialog";
-import { toast } from "../ui/toast";
+import { toast } from "../ui/toast-lib";
 
 const n2 = (v: any) => (+v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
 const cost5 = (v: any) => money(+v || 0);

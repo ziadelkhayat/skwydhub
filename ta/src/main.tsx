@@ -5,14 +5,14 @@ import { createRoot } from "react-dom/client";
 import { HashRouter } from "react-router";
 import { AuthProvider } from "@/lib/auth";
 import App from "./App.tsx";
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
+import { AdminApp } from "./admin-lazy";
 // admin.skwydhub.com (and dev.admin) opens the Skwyd Hub admin instead of a business's back office
 // ?admin=1 opens the admin on any address (e.g. a test copy of the site), ?admin=0 goes back to the portal
 (() => { const p = new URLSearchParams(location.search).get("admin"); try { if (p === "1") localStorage.setItem("skwydAdmin", "1"); else if (p === "0") localStorage.removeItem("skwydAdmin"); } catch { /* private mode */ } })();
 const ADMIN = /^(dev\.)?admin\./.test(location.hostname) || localStorage.getItem("skwydAdmin") === "1";
 // the admin site gets its own home-screen icon (skwyd admin)
 if (ADMIN) document.getElementById("touchIcon")?.setAttribute("href", "/admin-icon-180.png");
-const AdminApp = lazy(() => import("./skwyd/admin/AdminApp"));
 import "./index.css";
 
 // addresses from the previous portal keep working: /orders, /items/prd_x, #orders… open the same page here (#/orders, #/item?id=prd_x)

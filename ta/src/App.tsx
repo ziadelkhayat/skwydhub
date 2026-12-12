@@ -1,5 +1,5 @@
 import AppLayout from "@/components/layout/app-layout";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/lib/auth-context";
 import { ConfirmHost } from "@/skwyd/ui/confirm";
 import SignInPage from "@/skwyd/pages/SignIn";
 import { Toaster } from "@/skwyd/ui/toast";
@@ -80,7 +80,8 @@ const CombosPage = L(() => import("@/skwyd/pages/Lists").then(m => ({ default: m
 const DOC_ROUTES = ["quantity-adjustments", "cost-adjustments", "inventory-count", "spot-check", "po", "purchase-orders", "transfer-orders", "transfers", "production", "count-sheets"];
 const RPT_ROUTES = ["sales-reports", "inventory-reports", "business-reports", "employee-reports", "analysis-reports"];
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
-import { Blocked, Locked, useAccess, useSub } from "@/lib/access";
+import { Blocked, Locked } from "@/lib/access";
+import { useAccess, useSub } from "@/lib/access-lib";
 
 // Skwyd Hub back office on the TailAdmin template. Addresses with no page show NotMoved (Kitchen Flows: Coming next, as in the portal).
 export default function App() {

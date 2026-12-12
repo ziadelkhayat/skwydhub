@@ -1,34 +1,28 @@
 // The top of the page: cover, order type and account buttons, where the order goes (address or store), the brand card, contact links, banner.
-import { RiArrowDownSLine, RiArrowRightSLine, RiChat3Line, RiEBike2Line, RiErrorWarningLine, RiFacebookCircleLine, RiGlobalLine, RiInstagramLine, RiMapPin2Line, RiMegaphoneLine,
-  RiPhoneLine, RiQrScan2Line, RiRestaurant2Line, RiShoppingBag3Line, RiTiktokLine, RiTimeLine } from "@remixicon/react";
+import { RiArrowDownSLine, RiArrowRightSLine, RiChat3Line, RiErrorWarningLine, RiFacebookCircleLine, RiGlobalLine, RiInstagramLine, RiMapPin2Line, RiMegaphoneLine, RiPhoneLine, RiQrScan2Line, RiTiktokLine, RiTimeLine } from "@remixicon/react";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/tremor/Badge";
 import { Card } from "@/components/tremor/Card";
 import { cx } from "@/components/tremor/utils";
 import { qrBranch } from "../lib/data";
-import { addrLine, bcfg, brHoursToday, brOpenNow, modeOn, modesOn } from "../lib/logic";
+import { addrLine, bcfg, modeOn, modesOn } from "../lib/logic";
 import { useOrder } from "../lib/store";
-import type { Mode } from "../lib/types";
+import { MODE_ICON, useOpen } from "./head-lib";
 
-export const MODE_ICON: Record<Mode, ReactNode> = { delivery: <RiEBike2Line />, takeaway: <RiShoppingBag3Line />, dinein: <RiRestaurant2Line /> };
 const pill = "inline-flex h-10 items-center gap-2 rounded-full border border-gray-200 bg-white/95 px-3.5 text-sm font-semibold text-gray-900 shadow-xs backdrop-blur dark:border-gray-800 dark:bg-gray-950/90 dark:text-gray-50";
 
-/** the open-now chip: the order's store, or any store when none is chosen */
-export function useOpen() {
-  const { m, mode, curBranch, now } = useOrder(), b = m.branches.find(x => x.id === curBranch), t = new Date(now);
-  const open = b ? brOpenNow(b, mode, t) && !bcfg(m, b.id).paused : m.branches.some(x => brOpenNow(x, mode, t) && !bcfg(m, x.id).paused);
-  return { open, hrs: b ? brHoursToday(b) : "" };
+function LocBox({ icon, title, sub, onClick }: { icon: ReactNode; title: ReactNode; sub: ReactNode; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 rounded-xl border border-gray-200 bg-white px-3.5 py-3 text-left shadow-xs hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:hover:bg-gray-900">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400 [&>svg]:size-5">{icon}</span>
+      <span className="min-w-0 flex-1"><b className="block truncate text-sm font-semibold text-gray-900 dark:text-gray-50">{title}</b><small className="mt-0.5 block truncate text-xs text-gray-500 dark:text-gray-400">{sub}</small></span><RiArrowRightSLine className="size-5 shrink-0 text-gray-400" aria-hidden="true" />
+    </button>
+  );
 }
 
 function LocCard({ onScan }: { onScan: () => void }) {
   const o = useOrder(), { m, mode, addr, zone, branchId, tableNo, usd } = o, b = m.branches.find(x => x.id === branchId);
-  const open = () => o.setSheet({ k: "loc", view: "main" }), chev = <RiArrowRightSLine className="size-5 shrink-0 text-gray-400" aria-hidden="true" />;
-  const Box = ({ icon, title, sub }: { icon: ReactNode; title: ReactNode; sub: ReactNode }) => (
-    <button type="button" onClick={open} className="flex w-full items-center gap-3 rounded-xl border border-gray-200 bg-white px-3.5 py-3 text-left shadow-xs hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:hover:bg-gray-900">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400 [&>svg]:size-5">{icon}</span>
-      <span className="min-w-0 flex-1"><b className="block truncate text-sm font-semibold text-gray-900 dark:text-gray-50">{title}</b><small className="mt-0.5 block truncate text-xs text-gray-500 dark:text-gray-400">{sub}</small></span>{chev}
-    </button>
-  );
+  const open = () => o.setSheet({ k: "loc", view: "main" });
   const out: ReactNode[] = [];
   if (qrBranch) {
     const qb = m.branches.find(x => x.id === qrBranch);
@@ -38,17 +32,17 @@ function LocCard({ onScan }: { onScan: () => void }) {
   }
   if (mode === "delivery") {
     if (addr && zone) { const zb = m.branches.find(x => x.id === zone.branch_id);
-      out.push(<Box key="z" icon={<RiMapPin2Line />} title={`Delivered from ${zb?.name || ""}`} sub={(zone.eta ? `About ${zone.eta} min · ` : "") + (+(zone.fee || 0) ? usd(zone.fee) + " delivery" : "Free delivery")} />); }
+      out.push(<LocBox onClick={open} key="z" icon={<RiMapPin2Line />} title={`Delivered from ${zb?.name || ""}`} sub={(zone.eta ? `About ${zone.eta} min · ` : "") + (+(zone.fee || 0) ? usd(zone.fee) + " delivery" : "Free delivery")} />); }
     else if (addr) {
-      out.push(<Box key="a" icon={<RiMapPin2Line />} title={addr.label || "Pinned location"} sub={addrLine(addr) || "Pinned location"} />);
+      out.push(<LocBox onClick={open} key="a" icon={<RiMapPin2Line />} title={addr.label || "Pinned location"} sub={addrLine(addr) || "Pinned location"} />);
       out.push(<div key="w" className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-400">
         <RiErrorWarningLine className="mt-0.5 size-4 shrink-0" aria-hidden="true" /><span className="flex-1"><b className="font-semibold">Not delivering here.</b> We don't deliver to {addr.label || "this location"} yet.{modeOn(m, "takeaway") ? " You can order for pickup instead." : ""}</span>
         <button type="button" onClick={open} className="font-semibold underline underline-offset-2">Change</button></div>);
-    } else out.push(<Box key="s" icon={<RiMapPin2Line />} title="Set your delivery location" sub="So we can show the menu and delivery fee for your area" />);
+    } else out.push(<LocBox onClick={open} key="s" icon={<RiMapPin2Line />} title="Set your delivery location" sub="So we can show the menu and delivery fee for your area" />);
   } else {
     const note = mode === "takeaway" ? "Ready for you to collect" : "Order from your table", ad = b?.settings?.address || bcfg(m, b?.id).address;
-    out.push(b ? <Box key="b" icon={MODE_ICON[mode]} title={`${mode === "takeaway" ? "Pick up from" : "In-Store at"} ${b.name}`} sub={note + (ad ? " · " + ad : "")} />
-      : <Box key="b" icon={MODE_ICON[mode]} title={mode === "takeaway" ? "Choose a pickup store" : "Choose a store"} sub="Tap to see the stores near you" />);
+    out.push(b ? <LocBox onClick={open} key="b" icon={MODE_ICON[mode]} title={`${mode === "takeaway" ? "Pick up from" : "In-Store at"} ${b.name}`} sub={note + (ad ? " · " + ad : "")} />
+      : <LocBox onClick={open} key="b" icon={MODE_ICON[mode]} title={mode === "takeaway" ? "Choose a pickup store" : "Choose a store"} sub="Tap to see the stores near you" />);
   }
   if (mode === "dinein") out.push(tableNo
     ? <Card key="t" className="flex items-center gap-3 p-3.5"><span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400 [&>svg]:size-5">{MODE_ICON.dinein}</span>

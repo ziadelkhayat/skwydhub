@@ -1,1 +1,2 @@
-export { ThemeProvider, useTheme } from "./theme-context";
+export { ThemeProvider } from "./theme-context";
+export { useTheme } from "./theme-lib";

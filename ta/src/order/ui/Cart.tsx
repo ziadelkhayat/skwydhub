@@ -13,6 +13,7 @@ import { useOrder } from "../lib/store";
 import type { Addr, CartLine } from "../lib/types";
 import { Err, Field, PhoneField, Sec } from "./Fields";
 import { Sheet } from "./Sheet";
+import { isoNow, nowMs } from "@/lib/util";
 
 const stepBtn = "flex size-8 items-center justify-center rounded-full text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-900 [&>svg]:size-4";
 function Qty({ q, onChange, name }: { q: number; onChange: (d: 1 | -1) => void; name: string }) {
@@ -130,12 +131,12 @@ function Details() {
     if (error) { console.error(error); setBusy(false); return setErr("We couldn't place your order. Please try again or call us."); }
     if (mode === "delivery" && addr) {   // keep the delivery address for next time
       const ow = own(addr), v = (k: keyof typeof af) => String(af[k] || "").trim();
-      const sa: Addr = { id: ow ? ow.id : "a" + Date.now().toString(36), label: v("label") || (ow ? ow.label : "Address"), street: v("street"), building: v("building"), floor: v("floor"), door: v("door"), extra: v("extra"), lat: addr.lat, lng: addr.lng };
+      const sa: Addr = { id: ow ? ow.id : "a" + nowMs().toString(36), label: v("label") || (ow ? ow.label : "Address"), street: v("street"), building: v("building"), floor: v("floor"), door: v("door"), extra: v("extra"), lat: addr.lat, lng: addr.lng };
       const list = ow ? addrs.map(x => (x.id === sa.id ? sa : x)) : [sa, ...addrs]; void o.saveAddrs(list); o.setAddr(sa, list);
     }
     const wa = String(bcfg(m, bid).whatsapp || m.cfg.social?.whatsapp || "").replace(/[^\d]/g, "");
     const waText = encodeURIComponent(`Hi ${m.brand.name}! I just placed an order on your website.\n${cart.map(i => `${i.qty} × ${i.name}`).join("\n")}\nTotal: ${usd(t.grand)}\nName: ${row.customer_name}`);
-    o.placed({ id: "_new", status: "pending", type, branch_id: bid, created_at: new Date().toISOString(), items: JSON.parse(JSON.stringify(cart)), total: row.total, scheduled_at: row.scheduled_at }, co.whatsapp && wa ? `https://wa.me/${wa}?text=${waText}` : "");
+    o.placed({ id: "_new", status: "pending", type, branch_id: bid, created_at: isoNow(), items: JSON.parse(JSON.stringify(cart)), total: row.total, scheduled_at: row.scheduled_at }, co.whatsapp && wa ? `https://wa.me/${wa}?text=${waText}` : "");
   }
 
   return (

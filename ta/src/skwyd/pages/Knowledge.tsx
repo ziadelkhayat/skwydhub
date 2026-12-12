@@ -17,18 +17,20 @@ import { Input as TInput } from "@/components/tremor/Input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ArchiveIcon, ArrowLeftIcon, FileIcon, FolderIcon, GearIcon, LinkIcon, PencilIcon, PieChartIcon, PlusIcon, TextIcon, TrashBinIcon, UserIcon } from "@/icons";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/lib/auth-context";
 import { put, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { cn } from "@/utils";
 import { useRef, useState } from "react";
-import { live, useS, type S } from "../crud/CrudPage";
-import { askYes } from "../ui/confirm";
+import { type S } from "../crud/CrudPage";
+import { live, useS } from "../crud/crud-lib";
+import { askYes } from "../ui/confirm-lib";
 import { EmptyState } from "../ui/EmptyState";
 import { F, TD, TH, TR } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
-import { toast } from "../ui/toast";
+import { toast } from "../ui/toast-lib";
 import { dmy, who } from "./em";
+import { useNow } from "@/lib/now";
 
 type Item = { id: string; kind: string; parent: string; name?: string; url?: string; body?: string; path?: string; type?: string; size?: number };
 const CATS = ["Policies", "Guides", "Recipes", "Training", "Safety", "Other"];
@@ -91,8 +93,8 @@ export default function KnowledgePage() {
 }
 
 function Detail({ s, a, uName, back, edit, assign }: { s: S; a: Row; uName: (id: string) => string; back: () => void; edit: () => void; assign: () => void }) {
-  const [node, setNode] = useState(""), [dq, setDq] = useState("");
-  const items = itemsOf(a), aud = audience(s, a), rd = s.kb_reads.filter(r => r.articleId === a.id), byU = Object.fromEntries(rd.map(r => [r.staffId, r])), mon = new Date().toISOString().slice(0, 7);
+  const [node, setNode] = useState(""), [dq, setDq] = useState(""), nowT = useNow();
+  const items = itemsOf(a), aud = audience(s, a), rd = s.kb_reads.filter(r => r.articleId === a.id), byU = Object.fromEntries(rd.map(r => [r.staffId, r])), mon = new Date(nowT).toISOString().slice(0, 7);
   const viewed = aud.filter(u => byU[u.id]).length, vm = aud.filter(u => String(byU[u.id]?.lastViewedAt || byU[u.id]?.readAt || "").slice(0, 7) === mon).length, pc = (n: number) => aud.length ? Math.round(n * 100 / aud.length) : 0;
   const tree = (p: string, d: number): React.ReactNode => kids(items, p).filter(x => x.kind === "folder").map(f => <div key={f.id}>
     <button type="button" onClick={() => setNode(f.id)} style={{ paddingInlineStart: 14 + d * 18 }} className={cn("flex w-full items-center gap-2 rounded-lg py-2 pe-3 text-start text-sm", node === f.id ? "bg-blue-50 text-blue-500 dark:bg-blue-500/10" : "text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-900")}>{ICO.folder}{f.name}</button>{tree(f.id, d + 1)}</div>);

@@ -16,7 +16,7 @@ import { money } from "@/lib/util";
 import { useEffect, useMemo, useState } from "react";
 import { AreaChart } from "@/components/tremor/AreaChart";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import { live } from "../crud/CrudPage";
+import { live } from "../crud/crud-lib";
 import { RangeInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
 import { TD, TH } from "../ui/kit";
@@ -91,7 +91,9 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
       const { data, error } = await q; if (error) throw error; out.push(...data); if (data.length < 1000) break; }
     return out.map(camel);
   }
-  useEffect(() => { if (!ready) return; let off = false; setLoading(true); setErr(""); setRows(null);
+  const loadKey = JSON.stringify([rk, from, to, branch, brand, ready]), [loadSeen, setLoadSeen] = useState<string | null>(null);
+  if (loadKey !== loadSeen) { setLoadSeen(loadKey); if (ready) { setLoading(true); setErr(""); setRows(null); } }
+  useEffect(() => { if (!ready) return; let off = false;
     void (async () => { try {
       const OSEL = "id,no,invoice_no,return_no,status,type,source,channel,branch_id,customer_name,phone,items,discount,tax,total,charges_total,payment,agent,handled_by,guests,voided_items,returned_items,refund_total,void_reason,voided_by,return_reason,returned_by,created_at,accepted_at,done_at,refund_of,driver_id,driver_name,driver_status,driver_assigned_at,picked_at,delivered_at,rating_driver,rating_order,closed_at";
       let r: any[] = [], p: any[] | null = null;

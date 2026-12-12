@@ -1,6 +1,6 @@
 // The ordering page's state: order type, where to (delivery address or store), the basket, the customer, which sheet is open, order tracking.
 // The same steps and rules as the old order.html; the screens read it with useOrder().
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { sb } from "@/lib/supabase";
 import { PREVIEW, lsGet, lsSet, qrBranch, qrTable } from "./data";
@@ -17,7 +17,7 @@ export type Sheet =
   | { k: "cust"; pid: string };
 export interface ItemOpen { p: Product; edit?: number }
 
-function useOrderState(m: Menu) {   // m changes only in the back office's preview (the settings being edited)
+export function useOrderState(m: Menu) {   // m changes only in the back office's preview (the settings being edited)
   const m0 = m;
   const AK = "skwyd_addr_" + m.brand.id;
   const [mode, setModeS] = useState<Mode>(() => (qrBranch ? "dinein" : modeOn(m0, "delivery") ? "delivery" : modeOn(m0, "takeaway") ? "takeaway" : "dinein"));
@@ -79,6 +79,7 @@ function useOrderState(m: Menu) {   // m changes only in the back office's previ
     void sb.auth.getSession().then(({ data }) => { const u = data?.session?.user || null; setUser(u); if (u) void loadProf(u); });
     const { data } = sb.auth.onAuthStateChange((ev, s) => { if (s?.user) setUser(s.user); if (ev === "SIGNED_OUT") { setUser(null); setProf(null); } });
     return () => data.subscription.unsubscribe();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens
   }, []);    
   async function saveAddrs(list: Addr[]) {
     setAddrs(list); const { user: u, prof: pf } = live.current; if (!u || !pf) return;   // addresses are only saved to a signed-in account
@@ -160,6 +161,7 @@ function useOrderState(m: Menu) {   // m changes only in the back office's previ
     clearTimeout(timer.current); if (list.some(o => tkLive(o) && +new Date(o.created_at) > day) || tkRef.current.id) timer.current = window.setTimeout(trkPoll, document.hidden ? 30000 : 10000);
   }
   useEffect(() => { const h = location.hash.match(/^#track=(.+)$/); if (h) setTimeout(() => trkOpen(decodeURIComponent(h[1])), 300); else setTimeout(trkPoll, 800);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens
     const v = () => { if (!document.hidden && live.current.user) void trkPoll(); }; document.addEventListener("visibilitychange", v); return () => { document.removeEventListener("visibilitychange", v); clearTimeout(timer.current); }; }, [user?.id]);    
   function trkOpen(id: string) { setSheet(null); setTk(t => { const n = { ...t, id }; tkRef.current = n; return n; }); if (id !== "_new" && location.hash !== "#track=" + id) history.replaceState(null, "", "#track=" + id); setTimeout(trkPoll, 0); }
   function trkClose() { setTk(t => { const n = { ...t, id: null }; tkRef.current = n; return n; }); if (/^#track=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); }
@@ -192,6 +194,5 @@ function useOrderState(m: Menu) {   // m changes only in the back office's previ
 }
 
 export type Order = ReturnType<typeof useOrderState>;
-const Ctx = createContext<Order | null>(null);
-export function OrderProvider({ m, children }: { m: Menu; children: ReactNode }) { const s = useOrderState(m); return <Ctx.Provider value={s}>{children}</Ctx.Provider>; }
+export const Ctx = createContext<Order | null>(null);
 export const useOrder = () => useContext(Ctx)!;

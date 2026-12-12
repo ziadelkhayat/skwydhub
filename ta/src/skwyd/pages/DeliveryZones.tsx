@@ -1,4 +1,5 @@
-import { BrandStoreFilters, inBS, useBrandStore } from "../ui/BrandStore";
+import { BrandStoreFilters } from "../ui/BrandStore";
+import { inBS, useBrandStore } from "../ui/brand-store";
 import { Label } from "@/components/tremor/Label";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 import { SelectNative } from "@/components/tremor/SelectNative";
@@ -15,13 +16,14 @@ import { PlusIcon } from "@/icons";
 import { newId, put, softDelete, type Row } from "@/lib/db";
 import { money, sym } from "@/lib/util";
 import { useEffect, useRef, useState } from "react";
-import { live, useS, type S } from "../crud/CrudPage";
-import { askYes } from "../ui/confirm";
+import { type S } from "../crud/CrudPage";
+import { live, useS } from "../crud/crud-lib";
+import { askYes } from "../ui/confirm-lib";
 import { EmptyState } from "../ui/EmptyState";
 import { BOX, F, TD, TH, TR } from "../ui/kit";
 import { baseMap, loadLeaflet, ZCOL } from "../ui/leaflet";
 import { SegTabs } from "../ui/SegTabs";
-import { toast } from "../ui/toast";
+import { toast } from "../ui/toast-lib";
 
 const drawn = (z: Row) => Array.isArray(z.polygon) && z.polygon.length >= 3;
 
@@ -68,7 +70,7 @@ export default function DeliveryZonesPage() {
 
 function Overview({ zones, bName, color, onOpen }: { zones: Row[]; bName: (id?: string) => string; color: (id?: string) => string; onOpen: (z: Row) => void }) {
   const el = useRef<HTMLDivElement>(null), [err, setErr] = useState(""), key = zones.map(z => z.id + JSON.stringify(z.polygon) + z.active).join();
-  const cb = useRef(onOpen); cb.current = onOpen;
+  const cb = useRef(onOpen); useEffect(() => { cb.current = onOpen; });
   useEffect(() => { let m: any, off = false;
     loadLeaflet().then(L => { if (off || !el.current) return; m = baseMap(L, el.current);
       const layers = zones.map(z => L.polygon(z.polygon, { color: color(z.branchId), weight: 2, fillOpacity: z.active === false ? .03 : .18, dashArray: z.active === false ? "4" : null })
@@ -139,6 +141,7 @@ function ZoneMap({ pts, setPts, others, color }: { pts: [number, number][]; setP
     st.current.handles = pts.map((p, i) => L.marker(p, { draggable: true, icon: L.divIcon({ className: "", html: '<span style="display:block;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid #3b82f6"></span>', iconSize: [12, 12] }) }).addTo(m)
       .on("drag", (e: any) => { const ll = e.target.getLatLng(), n = pts.slice(); n[i] = [ll.lat, ll.lng]; poly.setLatLngs(n); })
       .on("dragend", (e: any) => { const ll = e.target.getLatLng(); setPts(p => p.map((x, j) => j === i ? [ll.lat, ll.lng] : x)); }));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- setPts is the parent's state setter and never changes
   }, [pts, err]);
   return err ? <p className="text-sm text-gray-500">{err}</p> : <div ref={el} className="relative z-0 h-80 overflow-hidden rounded-md border border-gray-200 isolate dark:border-gray-800" />;
 }

@@ -1,20 +1,18 @@
 import { XLink } from "@/components/shared/xlink";
 // The lists ported from the current portal's CRUD config (index.html): same tabs, columns, fields and rules.
 import { Swatch } from "../ui/ColorField";
-import { lazy } from "react";
 // the full store form loads with the store page, not with every list
-const StoreForm = lazy(() => import("../pages/Store").then(m => ({ default: m.StoreForm })));
 import { Badge } from "@/components/ui/badge";
 import { fmtDate, money } from "@/lib/util";
 import { newId, put, type Row } from "@/lib/db";
-import { live, type CrudCfg, type IoOp, type IoSet, type S } from "./CrudPage";
+import { type CrudCfg, type IoOp, type IoSet, type S } from "./CrudPage";
+import { live } from "./crud-lib";
 import { PERMS } from "./perms";
 import { sb } from "@/lib/supabase";
+import { B, Note, OnOff, StoreForm } from "./cfg-ui";
 
 const del = (r: Row) => !!r.deleted;
 const allDel: CrudCfg["tabs"] = [["all", "All", live], ["deleted", "Deleted", del]];
-const B = ({ children }: { children: React.ReactNode }) => <span className="font-medium text-gray-900 dark:text-gray-50">{children}</span>;
-const Note = ({ children }: { children: React.ReactNode }) => <span className="text-gray-500 dark:text-gray-400">{children}</span>;
 const nameCell = (r: Row) => <><B>{r.name}</B>{r.nameAr ? <span className="ms-1.5 text-xs text-gray-500">{r.nameAr}</span> : null}</>;
 const created = { h: "Created", cell: (r: Row) => fmtDate(r.createdAt) };
 /* filter panel pieces used by many lists */
@@ -200,10 +198,9 @@ const OPTION_IO: IoSet[] = [
 const bySort = (a: Row, b: Row) => (a.sort ?? 999) - (b.sort ?? 999) || String(a.name).localeCompare(String(b.name));
 const TYPE_LBL: Record<string, string> = { dinein: "In Store", fast: "In Store", pickup: "Pickup", delivery: "Delivery" };
 const PM_TYPES: [string, string][] = [["cash", "Cash"], ["card", "Card"], ["other", "Other"]];
-const SYS_SRC = (n: string) => /^(web|api)$/i.test(String(n || "").trim());
+const sysSrc = (n: string) => /^(web|api)$/i.test(String(n || "").trim());
 const isAdminRow = (r: Row) => !!r && (r.role === "owner" || r.role === "admin");
 export async function pinHash(id: string, pin: string) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("slick:" + id + ":" + pin)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
-const OnOff = ({ on }: { on: boolean }) => <Badge variant="light" color={on ? "success" : "gray"}>{on ? "Active" : "Inactive"}</Badge>;
 
 export const CRUD: Record<string, CrudCfg> = {
   categories: {
@@ -361,8 +358,8 @@ export const CRUD: Record<string, CrudCfg> = {
   "order-sources": {
     col: "order_sources", title: "Order Sources", one: "Order Source",
     filters: () => [fName, fRef(), fCreated],
-    tabs: [["all", "All", r => live(r) && !SYS_SRC(r.name)], ["deleted", "Deleted", r => del(r) && !SYS_SRC(r.name)]],
-    prep: data => SYS_SRC(data.name) ? `"${data.name}" is set automatically on web and API orders. Choose another name.` : "",
+    tabs: [["all", "All", r => live(r) && !sysSrc(r.name)], ["deleted", "Deleted", r => del(r) && !sysSrc(r.name)]],
+    prep: data => sysSrc(data.name) ? `"${data.name}" is set automatically on web and API orders. Choose another name.` : "",
     sort: bySort, sortable: true, noSearch: true, search: r => r.name + " " + (r.reference || ""),
     cols: [{ h: "Name", cell: nameCell }, ref],
     fields: [{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name Localized" }, { k: "reference", l: "Reference" }],

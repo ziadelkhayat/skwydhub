@@ -2,10 +2,7 @@
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Card as TremorCard } from "@/components/tremor/Card";
 import { Section } from "./Section";
-import { selectNativeStyles } from "@/components/tremor/SelectNative";
 
-/** Tremor SelectNative look for things that aren't a <SelectNative> (e.g. a popover trigger) */
-export const SEL_LOOK = selectNativeStyles();
 /** Tremor Table: TableHeaderCell / TableCell / TableRow (a little more compact) */
 // Tremor Table cells keep Tremor's own styles: these stay empty so `className={TH + " text-end"}` still works
 export const TH = "";

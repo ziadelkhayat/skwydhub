@@ -13,9 +13,9 @@ import { useCol, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { fmtDateTime, money, openWin } from "@/lib/util";
 import { useEffect, useState } from "react";
-import { live } from "../crud/CrudPage";
+import { live } from "../crud/crud-lib";
 import { EmptyState } from "../ui/EmptyState";
-import { moveType, unitCost } from "./InvReports";
+import { moveType, unitCost } from "./inv-lib";
 
 const n0 = (v: number) => Math.round(+v || 0).toLocaleString();
 const dt = (v: any) => (v ? fmtDateTime(v) : "—");
@@ -48,14 +48,6 @@ function StatTable({ title, cols, rows, empty, onRow }: { title: string; cols: [
   );
 }
 
-/** live numbers per store (skwyd_store_live), refreshed every minute */
-export function useStoreLive(br: string[] | null, brand: string, on: boolean) {
-  const [L, setL] = useState<any[] | null>(null), key = JSON.stringify([br, brand, on]);
-  useEffect(() => { if (!on) return; let off = false;
-    const load = () => sb.rpc("skwyd_store_live", { p_branches: br && br.length ? br : null, p_brand: brand && !brand.includes(",") ? brand : null }).then(({ data }) => { if (!off) setL(data || []); });
-    void load(); const t = setInterval(load, 60000); return () => { off = true; clearInterval(t); }; }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  return L;
-}
 
 const sum = (l: any[], k: string) => l.reduce((x, y) => x + (+y[k] || 0), 0);
 
@@ -114,7 +106,9 @@ export function InventoryTab({ locIds, from, to }: { locIds: string[] | null; fr
   const docs = (useCol("inv_docs") || []).filter(live), items = useCol("inv_items") || [], stores = useCol("branches") || [], whs = useCol("warehouses") || [];
   const [stock, setStock] = useState<any[] | null>(null), [hist, setHist] = useState<any[] | null>(null);
   useEffect(() => { void sb.rpc("skwyd_stock_all").then(({ data }) => setStock(data || [])); }, []);
-  useEffect(() => { setHist(null); void sb.rpc("skwyd_inv_history", { p_from: from + "T00:00:00", p_to: to + "T23:59:59.999", p_loc: null, p_item: null }).then(({ data }) => setHist(data || [])); }, [from, to]);
+  const histKey = JSON.stringify([from, to]), [histSeen, setHistSeen] = useState<string | null>(null);
+  if (histKey !== histSeen) { setHistSeen(histKey); setHist(null); }
+  useEffect(() => { void sb.rpc("skwyd_inv_history", { p_from: from + "T00:00:00", p_to: to + "T23:59:59.999", p_loc: null, p_item: null }).then(({ data }) => setHist(data || [])); }, [from, to]);
   const has = (id?: string) => !locIds || (!!id && locIds.includes(id)), locName = (id?: string) => stores.find(s => s.id === id)?.name || whs.find(w => w.id === id)?.name || "—";
   const inPer = (d: Row) => { const t = String(d.receivedAt || d.submittedAt || d.createdAt || "").slice(0, 10); return t >= from && t <= to; };
   const mine = docs.filter(d => has(d.locationId) || has(d.destId)), uc = unitCost(items), itemOf = (id: string) => items.find(i => i.id === id);

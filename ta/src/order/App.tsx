@@ -4,7 +4,7 @@ import { RiStore2Line } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 import { PREVIEW, loadMenu, type Load } from "./lib/data";
 import { applyTheme, onSchemeChange } from "./lib/theme";
-import { OrderProvider } from "./lib/store";
+import { OrderProvider } from "./lib/provider";
 import type { Cfg } from "./lib/types";
 import { Page } from "./ui/Page";
 

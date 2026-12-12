@@ -18,13 +18,14 @@ import { BoxIcon, DollarIcon, PlusIcon, TagIcon, TruckDeliveryIcon, StarIcon } f
 import { newId, put, type Row } from "@/lib/db";
 import { fmtDate, money, sym } from "@/lib/util";
 import { useState } from "react";
-import { live, useS, type S } from "../crud/CrudPage";
-import { askYes } from "../ui/confirm";
+import { type S } from "../crud/CrudPage";
+import { live, useS } from "../crud/crud-lib";
+import { askYes } from "../ui/confirm-lib";
 import { DateInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
 import { F } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
-import { toast } from "../ui/toast";
+import { toast } from "../ui/toast-lib";
 
 const TYPES: [string, string, React.ReactNode][] = [["freedel", "Free Delivery", <TruckDeliveryIcon key="freedel" className="size-6" />], ["disc", "Discount", <DollarIcon key="disc" className="size-6" />], ["bxgy", "Buy X Get Y", <StarIcon key="bxgy" className="size-6" />],
   ["freeitem", "Free Item", <StarIcon key="freeitem" className="size-6" />], ["itemdisc", "Items Discount", <TagIcon key="itemdisc" className="size-6" />], ["bundle", "Meal Bundle", <BoxIcon key="bundle" className="size-6" />]];

@@ -1,4 +1,4 @@
-import { openWin } from "@/lib/util";
+import { openWin, isoNow } from "@/lib/util";
 import { Kpis } from "../ui/Record";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 import { SelectNative } from "@/components/tremor/SelectNative";
@@ -15,13 +15,13 @@ import { fmtDate, money } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { F, TD, TH, TR } from "../ui/kit";
-import { askYes } from "../ui/confirm";
+import { askYes } from "../ui/confirm-lib";
 import { PickMany } from "../ui/PickMany";
-import { toast } from "../ui/toast";
-import { addrJoin, addrSplit, type Addr } from "./CallCenterOrder";
+import { toast } from "../ui/toast-lib";
+import { addrJoin, addrSplit, type Addr } from "./cc-addr";
 import { CustomerDialog } from "./Customers";
 import { Head, Info, None, Sec } from "./Details";
-import { bizDateTxt, camel, chkNo, ORD_ST, ordRef, srcOf, tel, TYPE_LBL, useBizDate } from "./Orders";
+import { bizDateTxt, camel, chkNo, ORD_ST, ordRef, srcOf, tel, TYPE_LBL, useBizDate } from "./orders-lib";
 import { extraSt, StatusDot } from "@/pos/ui/StatusDot";
 
 const ORDER_COLS = "id,ref,no,invoice_no,return_no,created_at,done_at,closed_at,branch_id,channel,type,table_no,source,payment,status,total,discount,items,address";
@@ -53,7 +53,7 @@ export default function CustomerPage() {
   const addrs: any[] = c.addresses || [], key = (v: any) => String(v || "").trim().replace(/^\[.*?\]\s*/, "").toLowerCase().replace(/[:·,]/g, " ").replace(/\s+/g, " ").trim();
   const seen = new Set(addrs.map(a => key(a.address))), used: string[] = [];
   orders.forEach(o => { const v = String(o.address || "").trim(), k = key(v); if (v && !seen.has(k)) { seen.add(k); used.push(v); } });
-  const upd = async (d: Record<string, any>, msg: string) => { const { error } = await sb.from("customers").update({ ...d, updated_at: new Date().toISOString() }).eq("id", c.id); if (error) { toast("Couldn't save.", "error"); return false; } toast(msg); setTick(t => t + 1); return true; };
+  const upd = async (d: Record<string, any>, msg: string) => { const { error } = await sb.from("customers").update({ ...d, updated_at: isoNow() }).eq("id", c.id); if (error) { toast("Couldn't save.", "error"); return false; } toast(msg); setTick(t => t + 1); return true; };
   const saveAddr = (v: string) => upd({ addresses: [...addrs, { address: v, createdAt: new Date().toISOString() }] }, "Address saved");
   const tagList: string[] = (((sets.find(x => x.id === "tags") as any)?.list || []) as any[]).filter(t => t.type === "customer" && !t.deleted).map(t => t.name), myTags: string[] = c.tags || [];
 

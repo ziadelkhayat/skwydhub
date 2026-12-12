@@ -16,13 +16,14 @@ import { newId, put } from "@/lib/db";
 import { money, sym, openWin } from "@/lib/util";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { live, useS, type S } from "../crud/CrudPage";
-import { askYes } from "../ui/confirm";
+import { type S } from "../crud/CrudPage";
+import { live, useS } from "../crud/crud-lib";
+import { askYes } from "../ui/confirm-lib";
 import { EmptyState } from "../ui/EmptyState";
 import { Card, F, TD, TH } from "../ui/kit";
 import { PickDialog, type PickOpt } from "../ui/PickDialog";
 import { SegTabs } from "../ui/SegTabs";
-import { toast } from "../ui/toast";
+import { toast } from "../ui/toast-lib";
 import { ReorderDialog } from "../ui/ReorderDialog";
 import { ColorField, Swatch } from "../ui/ColorField";
 

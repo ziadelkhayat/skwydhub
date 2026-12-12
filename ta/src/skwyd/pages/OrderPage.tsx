@@ -13,7 +13,7 @@ import { TD, TR } from "../ui/kit";
 import { Head, Info, None, Sec } from "./Details";
 // the order's items table: Tremor Table cells as they come
 const ITH = "", ITD = "", ITR = "";
-import { CHL, chkNo, ORD_ST, ordRef, srcOf, tel, TYPE_LBL, camel, useBizDate, bizDateTxt } from "./Orders";
+import { CHL, chkNo, ORD_ST, ordRef, srcOf, tel, TYPE_LBL, camel, useBizDate, bizDateTxt } from "./orders-lib";
 import { extraSt, StatusDot } from "@/pos/ui/StatusDot";
 
 const tm = (t?: string) => t ? fmtDate(t) + " " + new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "—";
@@ -23,7 +23,9 @@ export default function OrderPage() {
   const id = useSearchParams()[0].get("id") || "";
   const branches = useCol("branches") || [], brands = useCol("brands") || [], users = useCol("users") || [], bizDate = useBizDate();
   const [o, setO] = useState<any>(undefined), [rel, setRel] = useState<any[]>([]);
-  useEffect(() => { let off = false; setO(undefined); setRel([]);
+  const [idSeen, setIdSeen] = useState<string | null>(null);
+  if (id !== idSeen) { setIdSeen(id); setO(undefined); setRel([]); }   // another order: start empty
+  useEffect(() => { let off = false;
     void (async () => {
       const { data } = await sb.from("orders").select("*").eq("id", id).maybeSingle(); if (off) return;
       const x = data ? camel(data) : null; setO(x); if (!x) return;

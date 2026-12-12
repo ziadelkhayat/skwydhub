@@ -17,13 +17,13 @@ import { newId, put, useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { fmtDate, money, sym } from "@/lib/util";
 import { useEffect, useState } from "react";
-import { live } from "../crud/CrudPage";
-import { askYes } from "../ui/confirm";
+import { live } from "../crud/crud-lib";
+import { askYes } from "../ui/confirm-lib";
 import { DateInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
 import { F, L } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
-import { toast } from "../ui/toast";
+import { toast } from "../ui/toast-lib";
 
 const doc = (sets: any[] | null, id: string): any => (sets || []).find(x => x.id === id) || {};
 const saveDoc = async (id: string, data: any, what: string) => { try { await put("settings", id, data); return true; } catch { toast(`Couldn't save. Only the owner or an admin can change ${what}.`, "error"); return false; } };
@@ -52,7 +52,7 @@ const B = ({ children }: { children: React.ReactNode }) => <b className="font-se
 export function LoyaltyPage() {
   const sets = useCol("settings");
   const [c, setC] = useState<Record<string, any> | null>(null), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
-  useEffect(() => { if (sets && !c) { const d = doc(sets, "loyalty"), o = { ...LY_DEF }; Object.keys(LY_DEF).forEach(k => { if (d[k] !== undefined && d[k] !== null) o[k] = d[k]; }); setC(o); } }, [sets, c]);
+  if (sets && !c) { const d = doc(sets, "loyalty"), o = { ...LY_DEF }; Object.keys(LY_DEF).forEach(k => { if (d[k] !== undefined && d[k] !== null) o[k] = d[k]; }); setC(o); }   // the saved loyalty settings, once they load
   if (!c) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
   const set = (k: string, v: any) => setC(p => ({ ...p!, [k]: v })), pt = c.method === "punches", amt = c.rewardType === "amount";
   const unit = (n: number) => pt ? (n == 1 ? "punch" : "punches") : (n == 1 ? "point" : "points");

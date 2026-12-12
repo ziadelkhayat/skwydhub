@@ -8,7 +8,8 @@ import { sb } from "@/lib/supabase";
 import { ls } from "@/lib/util";
 import ThemeToggler from "../ui/ThemeToggler";
 import { useState, type FormEvent } from "react";
-import { FlagPick, isoOfDial } from "@/lib/flags";
+import { FlagPick } from "@/lib/flags";
+import { isoOfDial } from "@/lib/flags-lib";
 
 const CCS = ["+961", "+971", "+966", "+974", "+965", "+973", "+968", "+962", "+20", "+90", "+33", "+44", "+1"];
 

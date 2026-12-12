@@ -12,18 +12,20 @@ import { Input } from "@/components/ui/input";
 import { Input as TInput } from "@/components/tremor/Input";
 import { Textarea } from "@/components/ui/textarea";
 import { PlusIcon } from "@/icons";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/lib/auth-context";
 import { put, type Row } from "@/lib/db";
 import { useState } from "react";
-import { live, useS, type S } from "../crud/CrudPage";
-import { askYes } from "../ui/confirm";
+import { type S } from "../crud/CrudPage";
+import { live, useS } from "../crud/crud-lib";
+import { askYes } from "../ui/confirm-lib";
 import { DateInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
 import { F, TD, TH, TR } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
-import { toast } from "../ui/toast";
+import { toast } from "../ui/toast-lib";
 import { d10s, dmy, today, who } from "./em";
 import { Checkbox } from "@/components/ui/checkbox";
+import { isoNow } from "@/lib/util";
 
 export default function TasksPage() {
   const s = useS(["tasks", "users", "branches", "brands"]), { staff } = useAuth();
@@ -36,7 +38,7 @@ export default function TasksPage() {
   const qq = q.trim().toLowerCase();
   const rows = all.filter(t => (tab === "all" || (tab === "done") === (t.status === "done")) && (!brand || !t.branchId || stores.some(b => b.id === t.branchId)) && (!br || selList(br).includes(t.branchId) || (t.assigneeIds || []).some((id: string) => (s.users.find(u => u.id === id)?.branchIds || []).includes(br))) && (!qq || (t.title + " " + (t.notes || "")).toLowerCase().includes(qq)))
     .sort((a, b) => (+(a.status === "done") - +(b.status === "done")) || String(a.dueDay || "9999").localeCompare(String(b.dueDay || "9999")) || String(b.createdAt).localeCompare(String(a.createdAt)));
-  const toggle = async (t: Row) => { const done = t.status !== "done"; try { await put("tasks", t.id, { status: done ? "done" : "open", doneAt: done ? new Date().toISOString() : null, doneBy: done ? who(staff) : null }); } catch { toast("Couldn't save.", "error"); } };
+  const toggle = async (t: Row) => { const done = t.status !== "done"; try { await put("tasks", t.id, { status: done ? "done" : "open", doneAt: done ? isoNow() : null, doneBy: done ? who(staff) : null }); } catch { toast("Couldn't save.", "error"); } };
   return (
     <>
       <PageBreadcrumb pageTitle="Tasks" />

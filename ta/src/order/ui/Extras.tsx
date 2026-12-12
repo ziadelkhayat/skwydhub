@@ -2,8 +2,7 @@
 import { RiArrowUpSLine, RiCloseLine, RiShareLine } from "@remixicon/react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/tremor/Button";
-import { PREVIEW, lsGet, lsSet, params, qrBranch, qrTable } from "../lib/data";
-import { oos, visible } from "../lib/logic";
+import { PREVIEW, lsGet, lsSet, qrBranch, qrTable } from "../lib/data";
 import { useOrder } from "../lib/store";
 import { accOf, appIcon } from "../lib/theme";
 
@@ -46,6 +45,7 @@ export function QrScan({ onClose }: { onClose: () => void }) {
       raf = requestAnimationFrame(tick);
     })();
     return () => stop.current();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the camera starts once; the code found is handled with what is on screen then
   }, []);    
   return <div className="fixed inset-0 z-[60] bg-black" role="dialog" aria-label="Scan table QR code">
     <video ref={v} playsInline muted autoPlay className="size-full object-cover" />
@@ -73,6 +73,7 @@ export function InstallBar() {
     const link = (rel: string) => { let l = document.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`); if (!l) { l = document.createElement("link"); l.rel = rel; document.head.appendChild(l); } return l; };
     link("manifest").href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(mf)); link("apple-touch-icon").href = appIcon(m, 180);
     document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute("content", mf.short_name);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the app manifest is made again only when the menu changes
   }, [m]);    
   useEffect(() => {
     if (STANDALONE || PREVIEW) return;
@@ -83,6 +84,7 @@ export function InstallBar() {
     addEventListener("beforeinstallprompt", bip); addEventListener("appinstalled", inst);
     const x = iOS && /safari/i.test(navigator.userAgent) && !/crios|fxios|edgios/i.test(navigator.userAgent) ? setTimeout(() => show("ios"), 4000) : 0;
     return () => { removeEventListener("beforeinstallprompt", bip); removeEventListener("appinstalled", inst); clearTimeout(x); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- set up once, when the page opens
   }, []);    
   if (!kind) return null;
   const later = () => { setKind(""); lsSet(IK, Date.now() + 7 * 864e5); };   // ask again in a week
@@ -103,11 +105,4 @@ export function ToTop({ raised }: { raised: boolean }) {
   if (!on) return null;
   return <button type="button" onClick={() => scrollTo({ top: 0, behavior: "smooth" })} aria-label="Back to top"
     className={"fixed right-4 z-30 flex size-11 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-900 shadow-md hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50 dark:hover:bg-gray-900 " + (raised ? "bottom-24" : "bottom-6")}><RiArrowUpSLine className="size-6" /></button>;
-}
-
-/** a shared item link (?item=…) opens that item once the menu is ready */
-export function useSharedItem() {
-  const o = useOrder();
-  useEffect(() => { const id = params.get("item"); if (!id) return; const p = o.m.products.find(x => x.id === id);
-    if (p && visible(o.at).some(x => x.id === id) && !oos(o.at, p)) setTimeout(() => o.setItem({ p }), 300); }, []);    
 }

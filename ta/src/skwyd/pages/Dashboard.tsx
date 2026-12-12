@@ -6,14 +6,16 @@ import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/Fil
 import { useCol, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { useEffect, useState } from "react";
-import { RangeInput, bizToday, cutOf } from "../ui/DateInput";
+import { RangeInput } from "../ui/DateInput";
+import { bizToday, cutOf } from "../ui/date-lib";
 import { Label } from "@/components/tremor/Label";
 import { Switch } from "@/components/tremor/Switch";
 import { TabNavigationLink } from "@/components/tremor/TabNavigation";
 import { SummaryGeneral } from "./SummaryGeneral";
-import { BrandsTab, CallCenterTab, InventoryTab, StoresTab, useStoreLive } from "./SummaryTabs";
+import { BrandsTab, CallCenterTab, InventoryTab, StoresTab } from "./SummaryTabs";
+import { useStoreLive } from "./store-live";
 import { useSearchParams } from "react-router";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/lib/auth-context";
 
 const iso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
@@ -76,7 +78,8 @@ export default function Dashboard() {
     const top = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return top ? +top[0] : cutOf(co.dayEnd); })();
   // until the user picks a date, "today" is today's business day (before the day end it is still yesterday)
   const [picked, setPicked] = useState(false);
-  useEffect(() => { if (!picked) { setAt(today(cut, tz)); setTo(today(cut, tz)); } }, [cut, tz, picked]);
+  const dayKey = JSON.stringify([cut, tz, picked]), [daySeen, setDaySeen] = useState<string | null>(null);
+  if (dayKey !== daySeen) { setDaySeen(dayKey); if (!picked) { setAt(today(cut, tz)); setTo(today(cut, tz)); } }
   const L = useStoreLive(brIds, brand, tab === "brands" || tab === "stores" || tab === "callcenter");
   const whs = useCol("warehouses") || [];
   const locIds = store ? selList(store) : brand ? [...myStores.map((x: Row) => String(x.id)), ...whs.filter((w: Row) => !w.brandId || inSel(brand, w.brandId)).map((w: Row) => String(w.id))] : null;
@@ -87,7 +90,9 @@ export default function Dashboard() {
   const cmpPer = cmpAt ? span(cmpAt.from, cmpAt.to) : { start: new Date(+per.start - per.n * 86400000), n: per.n };
   const toD = (v: string) => new Date(v + "T12:00:00"), endOf = (x: { start: Date; n: number }) => new Date(+x.start + (x.n - 1) * 86400000);
   const key = JSON.stringify([iso(per.start), per.n, brand, store, cmp, iso(cmpPer.start), cmpPer.n, cut, tz]);
-  useEffect(() => { let off = false; setD(null); setP(null); setErr("");
+  const [keySeen, setKeySeen] = useState<string | null>(null);
+  if (key !== keySeen) { setKeySeen(key); setD(null); setP(null); setErr(""); }
+  useEffect(() => { let off = false;
     const br = brIds;
     const call = async (start: Date, n: number) => { const r = await sb.rpc("skwyd_dashboard", { p_day: iso(new Date(+start + (n - 1) * 86400000)), p_days: n, p_branches: br && br.length ? br : null, p_brand: brand && !brand.includes(",") ? brand : null, p_tz: tz, p_cut: cut });
       if (r.error) return r; try { return { data: withCV(r.data || {}, await chargesVoids(start, n, br, brand, tz, cut)) }; } catch { return { data: r.data || {} }; } };   // charges / void charts stay empty if the orders can't be read

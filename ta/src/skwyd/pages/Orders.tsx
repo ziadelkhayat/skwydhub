@@ -20,44 +20,17 @@ import { DataTable, type DTColumn } from "@/components/tremor/data-table/DataTab
 import { downloadCsv } from "@/components/tremor/data-table/textOf";
 import { TabNavigationLink } from "@/components/tremor/TabNavigation";
 import { extraSt, StatusDot } from "@/pos/ui/StatusDot";
+import { ORD_ST, SGRP, TYPE_LBL, bizDateTxt, camel, chkNo, cutOf, ordRef, srcOf, tel, useBizDate, useOrderOpts } from "./orders-lib";
 
 const ORD_TABS: [string, string][] = [["all", "All"], ["today", "Today"], ["draft", "Draft"], ["pending", "Pending"], ["active", "Active"], ["dispatched", "Dispatched"], ["ahead", "Ahead"], ["online", "API"]];
-export const ORD_ST: Record<string, string> = { review: "Call Center Review", draft: "Draft", pending: "Pending", active: "Active", closed: "Done", declined: "Declined", void: "Void", returned: "Returned", refund: "Refund", merged: "Merged" };
-export const TYPE_LBL: Record<string, string> = { dinein: "In Store", pickup: "Pickup", takeaway: "Pickup", delivery: "Delivery", fast: "In Store", other: "Other" };
-export const CHL: Record<string, string> = { pos: "POS", callcenter: "Call Center", online: "Web Ordering", web: "Web Ordering", marketplace: "Marketplace" };
 const chlOf = (o: any) => chName(o);   // no channel saved = a POS order; a marketplace order shows the aggregator's name
 const PER = 50;
 // delivery status of a delivery order (driver app / POS dispatch); other order types show —
 const DLV: Record<string, [string, any]> = { delivered: ["Delivered", "success"], picked: ["On the Way", "primary"], accepted: ["Driver Accepted", "primary"], assigned: ["Driver Assigned", "warning"], declined: ["Driver Declined", "error"], dispatched: ["Dispatched", "primary"], preparing: ["Preparing", "gray"] };
 const dlvOf = (o: any) => o.type !== "delivery" || ["void", "declined", "draft"].includes(o.status) ? "" : o.deliveredAt || o.driverStatus === "delivered" || o.status === "closed" ? "delivered" : o.driverStatus && DLV[o.driverStatus] ? o.driverStatus : o.dispatchedAt ? "dispatched" : "preparing";
-const cutOf = (v?: string) => { const m = /^(\d{1,2}):(\d{2})/.exec(v || ""); return m ? Math.min(719, (+m[1]) * 60 + (+m[2])) : 0; };
-const isoDay = (d: Date) => new Date(+d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-// business date = the store's business day when the order was closed (paid) — an order opened on the 28th and closed on the 3rd belongs to the 3rd;
-// a return counts on the day it was made; orders not closed (open, draft, declined, void) have no business date yet (—).
-// A store's day starts at its day start (or the company's day end); a store that ended its day early starts the next one then.
-export function useBizDate() {
-  const branches = useCol("branches") || [], sets = useCol("settings") || [], closes = useCol("day_closes") || [];
-  return (o: any) => { if (o.status !== "closed" && o.status !== "refund") return "";
-    const t = o.status === "closed" ? o.closedAt || o.createdAt : o.createdAt, bid = o.branchId, ms = +new Date(t);
-    const cut = cutOf(branches.find(b => b.id === bid)?.settings?.dayStart || (sets.find(x => x.id === "company") as any)?.dayEnd);
-    let d = isoDay(new Date(ms - cut * 60000));
-    for (let i = 0; i < 3 && bid; i++) { const c = closes.find(x => x.branchId === bid && String(x.businessDate).slice(0, 10) === d); if (c && +new Date(c.closedAt) <= ms) { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + 1); d = isoDay(x); } else break; }
-    return d; };
-}
-export const bizDateTxt = (d: string) => d ? fmtDate(d + "T12:00:00") : "—";
-export const camel = (r: any) => { const o: any = {}; for (const [k, v] of Object.entries(r)) o[k.replace(/_([a-z])/g, (_, c) => c.toUpperCase())] = v; if (o.tableNo != null) o.table = o.tableNo; return o; };
-const invNo = (n: any) => n ? String(n).padStart(6, "0") : "";
-// every order, return included, has its own reference; a return gets a check number and an order number in sequence like a done order (older returns kept RET-)
-export const ordRef = (o: any) => o.status === "draft" && !o.no ? "Draft" : o.ref || (o.status === "refund" ? retNo(o) : o.no ? String(o.no) : o.invoiceNo ? invNo(o.invoiceNo) : "—");
-const retNo = (o: any) => "RET-" + String(o.returnNo || "…").padStart(6, "0");
-export const chkNo = (o: any) => o.invoiceNo ? invNo(o.invoiceNo) : o.status === "refund" ? retNo(o) : "—";
 // today's business day: it starts at the day start (e.g. 05:00), so at 1 AM it is still yesterday's
 const today = (cut = 0) => { const d = new Date(Date.now() - cut * 60000); d.setHours(0, cut, 0, 0); const e = new Date(d); e.setDate(e.getDate() + 1); return [d, e]; };
-// web ordering and the marketplace are sales channels; their orders always come from the API
-export const srcOf = (o: any) => ["online", "web", "marketplace", "api"].includes(o.channel) || /^(web|website)$/i.test(o.source || "") ? "API" : o.source && o.source.toUpperCase() !== "POS" ? o.source : "";
-export const tel = (p: string) => String(p || "").replace(/^\+961(\d{1,2})(\d{3})(\d{3})$/, "+961 $1 $2 $3");
 
-const SGRP: Record<string, string[]> = { draft: ["draft"], pending: ["pending", "review"], open: ["active"], closed: ["closed"], declined: ["declined"], voids: ["void"], returns: ["refund", "returned"], merged: ["merged"] };
 // orders whose business date is in [a, b): a closed order by when it was closed, any other by when it was opened
 const bizIn = (q: any, a: Date, b: Date) => { const A = a.toISOString(), B = b.toISOString(); return q.or(`and(status.eq.closed,closed_at.gte.${A},closed_at.lt.${B}),and(status.neq.closed,created_at.gte.${A},created_at.lt.${B})`); };
 function applyF(q: any, F: Record<string, string>, cut = 0) {
@@ -99,8 +72,11 @@ export default function OrdersPage() {
   ];
   const nF = chips.length;
 
+  // a new search, tab, page, filter or live change shows the loading state again (set while rendering, not in the effect)
+  const qKey = JSON.stringify([tab, q, page, tick, F, cut]), [seenKey, setSeenKey] = useState(qKey);
+  if (qKey !== seenKey) { setSeenKey(qKey); setLoading(true); setErr(""); }
   useEffect(() => {
-    let off = false; setLoading(true); setErr("");
+    let off = false;
     const t = setTimeout(async () => {
       const cols = "id,ref,no,invoice_no,return_no,refund_of,channel,source,type,status,branch_id,brand_id,customer_name,phone,table_no,total,payment,agent,handled_by,created_at,done_at,closed_at,dispatched_at,driver_status,driver_name,delivered_at";
       let qq: any = sb.from("orders").select(cols, { count: "exact" });
@@ -178,44 +154,14 @@ export default function OrdersPage() {
   );
 }
 
-// every Orders filter, its label and its choices (Orders and Call Center use the same list)
-export function useOrderOpts() {
-  const devices = useCol("devices") || [], sources = useCol("order_sources") || [], pms = useCol("payment_methods") || [];
-  // every filter, its label and its choices (the side panel and the chips use the same list)
-  return {
-    status: ["Status", [["pending", "Pending"], ["open", "Active"], ["declined", "Declined"], ["closed", "Done"], ["returns", "Returned"], ["voids", "Void"], ["merged", "Merged"], ["draft", "Draft"]]],
-    type: ["Order type", [["dinein", "In Store"], ["pickup", "Pick Up"], ["delivery", "Delivery"]]],
-    ahead: ["Ahead", [["yes", "Yes"], ["no", "No"]]],
-    source: ["Source", sources.filter(x => !x.deleted).map(x => [String(x.name), String(x.name)])],
-    channel: ["Sales channel", Object.entries(CHL).filter(([k]) => k !== "web")],
-    pay: ["Payment type", [...new Set([...pms.filter(x => !x.deleted).map(x => String(x.name)), "Cash", "Card", "Other"])].map(x => [x, x])],
-    device: ["Device", devices.filter(x => !x.deleted).map(x => [String(x.id), String(x.name)])],
-  } as Record<string, [string, [string, string][]]>;
-}
-const SGRP_ST = SGRP;
-// the same filters, checked on orders already loaded (Call Center board)
-export function matchF(o: any, F: Record<string, string>) {
-  const has = (v: any, t?: string) => !String(t || "").trim() || String(v || "").toLowerCase().includes(String(t).trim().toLowerCase());
-  const L = (k: string) => (F[k] ? F[k].split(",") : []), inL = (k: string, v: any) => !F[k] || L(k).includes(String(v ?? ""));
-  if (!inL("source", o.source) || !inL("channel", o.channel) || !inL("device", o.deviceId)) return false;
-  if (F.type && !L("type").includes(o.type === "takeaway" ? "pickup" : o.type)) return false;
-  if (F.pay && !L("pay").some(p => p.toLowerCase() === String(o.payment?.method || "").toLowerCase())) return false;
-  if (L("ahead").length === 1 && (F.ahead === "yes") !== !!o.scheduledAt) return false;
-  if (F.status && !L("status").some(x => (SGRP_ST[x] || []).includes(o.status))) return false;
-  if (String(F.num || "").trim() && String(o.no) !== String(F.num).trim()) return false;
-  return has(o.ref, F.ref) && (has(o.customerName, F.cust) || has(o.phone, F.cust)) && has(o.receiptNotes, F.rnotes) && has(o.notes, F.knotes);
-}
-/** how many of the panel's filters are set (Brand and Store sit outside the panel) */
-export const countF = (F: Record<string, string>, noDate?: boolean) => Object.keys(F).filter(k => String(F[k] || "").trim() && !["brand", "branch", "to", ...(noDate ? ["from"] : [])].includes(k)).length;
-
 // Brand, Store and dates sit outside the panel: Clear all and Reset all keep them
 const keepOut = (f: Record<string, string>) => Object.fromEntries(Object.entries(f).filter(([k]) => ["brand", "branch", "from", "to"].includes(k)));
 const H = ({ t }: { t: string }) => <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">{t}</h3>;
 // Filters: a Tremor side panel with every filter, grouped (When, Where, Order, Source and payment, Find); "Show orders" applies them.
 export function FilterPanel({ open, F, opts, onApply, onClose, noDate }: { open: boolean; noDate?: boolean; F: Record<string, string>; opts: Record<string, [string, [string, string][]]>;
   onApply: (f: Record<string, string>) => void; onClose: () => void }) {
-  const [d, setD] = useState<Record<string, string>>({ ...F });
-  useEffect(() => { if (open) setD({ ...F }); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [d, setD] = useState<Record<string, string>>({ ...F }), [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) { setWasOpen(open); if (open) setD({ ...F }); }   // opening the panel starts from the filters in use
   const set = (k: string, v: string) => setD(x => { const n = { ...x }; if (v) n[k] = v; else delete n[k]; return n; });
   const chooser = (k: string) => { const [l, o] = opts[k]; if (!o.length) return null;
     return <MultiField key={k} label={l} value={d[k] || ""} onChange={v => set(k, v)} options={o.map(([value, label]) => ({ value, label }))} />; };

@@ -6,9 +6,10 @@ import { RiMenuLine } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 import { Drawer, DrawerBody, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/tremor/Drawer";
 import { cx, focusRing } from "@/components/tremor/utils";
-import { useAccess } from "@/lib/access";
+import { useAccess } from "@/lib/access-lib";
 import { LABELS, SECTIONS, type NavItem } from "./nav-data";
 import { UserMenu } from "./user-menu";
+import { itemCls } from "./sidebar-lib";
 
 const isOn = (pathname: string, path?: string) => !!path && (path === "/" ? pathname === "/" : pathname === path || pathname.startsWith(path + "/"));
 const groupOn = (pathname: string, it: NavItem) => it.subItems?.some(s => isOn(pathname, s.path)) ?? false;
@@ -21,12 +22,6 @@ function useSections() {
   })).filter(sec => sec.items.length > 0);
 }
 
-// as in Tremor's dashboard template: the open page in blue (the same blue as the active tab), the others grey with a light hover
-export const itemCls = (on: boolean, small?: boolean) => cx(
-  on ? "text-blue-500 dark:text-blue-500" : "text-gray-700 hover:text-gray-900 dark:text-gray-400 hover:dark:text-gray-50",
-  "flex items-center gap-x-2.5 rounded-md px-2 py-1.5 text-sm font-medium transition hover:bg-gray-100 hover:dark:bg-gray-900", small ? "justify-center" : "",
-  focusRing,
-);
 function NavList({ onGo, small }: { onGo?: () => void; small?: boolean }) {
   const { pathname } = useLocation();
   const sections = useSections();
