@@ -5,8 +5,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } fro
 import { SelectNative } from "@/components/tremor/SelectNative";
 // A customer's page, as in the current portal: insights (orders, spent, average, favourite item and store,
 // first and last order, customer since), details, addresses (saved and from orders), tags, house account, and every order.
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/tremor/Badge";
+import { Button } from "@/components/tremor/Button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useCol } from "@/lib/db";
@@ -64,9 +64,9 @@ export default function CustomerPage() {
   return <>
     {/* the customer opens on their edit fields (as an item does); figures, addresses, tags and orders follow on the same page */}
     <CustomerDialog key={c.id} c={c} onClose={() => {}} onSaved={() => setTick(t => t + 1)} inline={btns => <Head back="Customers" backTo="/customers" title={c.name || tel(c.phone)}>
-      {c.blacklisted && <Badge variant="light" color="error">Blacklisted</Badge>}{c.deleted_at && <Badge variant="light" color="error">Deleted</Badge>}
-      {c.deleted_at ? <Button variant="outline" onClick={() => upd({ deleted_at: null }, "Customer restored")}>Restore</Button>
-        : <Button variant="outline" className="text-red-500" onClick={async () => { if (await askYes(`Delete ${c.name || "this customer"}? Their past orders are kept.`, "Delete", true) && await upd({ deleted_at: new Date().toISOString() }, "Customer deleted")) void nav("/customers"); }}>Delete</Button>}
+      {c.blacklisted && <Badge variant="error">Blacklisted</Badge>}{c.deleted_at && <Badge variant="error">Deleted</Badge>}
+      {c.deleted_at ? <Button type="button" variant="secondary" onClick={() => upd({ deleted_at: null }, "Customer restored")}>Restore</Button>
+        : <Button type="button" variant="secondary" className="text-red-500" onClick={async () => { if (await askYes(`Delete ${c.name || "this customer"}? Their past orders are kept.`, "Delete", true) && await upd({ deleted_at: new Date().toISOString() }, "Customer deleted")) void nav("/customers"); }}>Delete</Button>}
       {btns}</Head>} />
     <div className="mt-6" />
 
@@ -75,13 +75,13 @@ export default function CustomerPage() {
 
     <Info rows={[["Loyalty", c.loyalty ? "Enabled" : "Disabled"], ["House Account", c.house_account ? "Enabled" : "Disabled"], ["Created", fmtDate(c.created_at)]]} />
 
-    <Sec title="Addresses" act={<Button size="sm" onClick={() => setAed({ ix: null, v: "" })}><RiAddLine className="size-4" />Add Address</Button>}>
+    <Sec title="Addresses" act={<Button type="button" onClick={() => setAed({ ix: null, v: "" })} className="gap-1.5 px-2.5 py-1.5"><RiAddLine className="size-4" />Add Address</Button>}>
       {!addrs.length && !used.length ? <None t="No addresses yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Address", "Delivery Zone", "Added", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
         {addrs.map((a, i) => <TableRow key={"s" + i} className={TR}><TableCell className={TD + " whitespace-normal text-gray-900 dark:text-gray-50"}>{a.address}</TableCell><TableCell className={TD}>{zones.find(z => z.id === a.zoneId)?.name || "—"}</TableCell><TableCell className={TD}>{a.createdAt ? fmtDate(a.createdAt) : "—"}</TableCell>
-          <TableCell className={TD + " text-end whitespace-nowrap"}><Button size="icon-sm" variant="ghost" aria-label="Edit address" onClick={() => setAed({ ix: i, v: a.address, zoneId: a.zoneId })}><RiPencilLine className="size-4" /></Button>
-            <Button size="icon-sm" variant="ghost" aria-label="Delete address" onClick={async () => { if (await askYes("Delete this address?", "Delete", true)) void upd({ addresses: addrs.filter((_, j) => j !== i) }, "Address deleted"); }}><RiDeleteBinLine className="size-4 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>)}
-        {used.map((v, i) => <TableRow key={"u" + i} className={TR}><TableCell className={TD + " whitespace-normal"}>{v} <Badge variant="light" color="light">From orders</Badge></TableCell><TableCell className={TD}>—</TableCell><TableCell className={TD}>—</TableCell>
-          <TableCell className={TD + " text-end whitespace-nowrap"}><Button size="icon-sm" variant="ghost" aria-label="Edit and save address" onClick={() => setAed({ ix: null, v })}><RiPencilLine className="size-4" /></Button><Button size="sm" variant="outline" onClick={() => saveAddr(v)}>Save</Button></TableCell></TableRow>)}
+          <TableCell className={TD + " text-end whitespace-nowrap"}><Button type="button" variant="ghost" aria-label="Edit address" onClick={() => setAed({ ix: i, v: a.address, zoneId: a.zoneId })} className="aspect-square p-1.5"><RiPencilLine className="size-4" /></Button>
+            <Button type="button" variant="ghost" aria-label="Delete address" onClick={async () => { if (await askYes("Delete this address?", "Delete", true)) void upd({ addresses: addrs.filter((_, j) => j !== i) }, "Address deleted"); }} className="aspect-square p-1.5"><RiDeleteBinLine className="size-4 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>)}
+        {used.map((v, i) => <TableRow key={"u" + i} className={TR}><TableCell className={TD + " whitespace-normal"}>{v} <Badge variant="neutral">From orders</Badge></TableCell><TableCell className={TD}>—</TableCell><TableCell className={TD}>—</TableCell>
+          <TableCell className={TD + " text-end whitespace-nowrap"}><Button type="button" variant="ghost" aria-label="Edit and save address" onClick={() => setAed({ ix: null, v })} className="aspect-square p-1.5"><RiPencilLine className="size-4" /></Button><Button type="button" variant="secondary" onClick={() => saveAddr(v)} className="gap-1.5 px-2.5 py-1.5">Save</Button></TableCell></TableRow>)}
       </TableBody></Table></div>}
     </Sec>
     {aed && <AddrDialog init={aed} zones={zones.filter((z: any) => !z.deleted && z.active !== false)} onClose={() => setAed(null)}
@@ -89,8 +89,8 @@ export default function CustomerPage() {
         if (await upd({ addresses: l }, aed.ix == null ? "Address added" : "Address saved")) setAed(null); }} />}
 
     <Sec title="Tags" act={<PickMany label="Add tag" opts={tagList.filter(t => !myTags.includes(t)).map(t => ({ id: t, name: t }))} onAdd={ids => upd({ tags: [...myTags, ...ids] }, ids.length > 1 ? "Tags added" : "Tag added")} />}>
-      {!myTags.length ? <None t={tagList.length ? "No tags." : "No tags. Customer tags are created in Manage → Tags."} /> : <div className="flex flex-wrap gap-2">{myTags.map(t => <Badge key={t} variant="light" color="primary" className="gap-1.5">{t}
-        <Button type="button" aria-label={"Remove tag " + t} variant="ghost" size="icon-xs" className="text-gray-400 hover:text-red-600" onClick={() => upd({ tags: myTags.filter(x => x !== t) }, "Tag removed")}>×</Button></Badge>)}</div>}
+      {!myTags.length ? <None t={tagList.length ? "No tags." : "No tags. Customer tags are created in Manage → Tags."} /> : <div className="flex flex-wrap gap-2">{myTags.map(t => <Badge key={t} className="gap-1.5">{t}
+        <Button variant="ghost" type="button" aria-label={"Remove tag " + t} className="aspect-square p-1 text-gray-400 hover:text-red-600" onClick={() => upd({ tags: myTags.filter(x => x !== t) }, "Tag removed")}>×</Button></Badge>)}</div>}
     </Sec>
 
     {(c.house_account || ha.length > 0) && <Sec title="House Account">
@@ -118,6 +118,6 @@ function AddrDialog({ init, zones, onClose, onSave }: { init: { ix: number | nul
     <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">{L.map(([k, l, req]) => <div key={k} className={k === "street" || k === "extra" ? "sm:col-span-2" : ""}><F l={l} req={req}><Input value={a[k]} onChange={e => setA({ ...a, [k]: e.target.value })} /></F></div>)}
       {zones.length > 0 && <div className="sm:col-span-2"><F l="Delivery Zone"><SelectNative value={z} onChange={e => setZ(e.target.value)}><option value="">None</option>{zones.map((x: any) => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectNative></F></div>}</div>
     {err && <p className="mt-3 text-sm text-red-500">{err}</p>}
-    <div className="mt-6 flex justify-end gap-3"><Button variant="outline" onClick={onClose}>Cancel</Button><Button onClick={() => { if (!a.street.trim() || !a.building.trim() || !a.floor.trim()) return setErr("Fill the area / street, building and floor."); onSave(addrJoin(a), z); }}>Save</Button></div>
+    <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="button" onClick={() => { if (!a.street.trim() || !a.building.trim() || !a.floor.trim()) return setErr("Fill the area / street, building and floor."); onSave(addrJoin(a), z); }}>Save</Button></div>
   </DialogContent></Dialog>;
 }

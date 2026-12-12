@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableFoot, TableHead, TableHeaderCell, Tab
 // Employee Management → Payroll: a month's pay from clock-ins, overtime and leave, plus bonuses, deductions, social security and tax;
 // close / reopen the month, payslips, CSV, cost by store. Same formulas and settings documents as the current portal.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/tremor/Button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth-context";
@@ -86,11 +86,11 @@ export default function PayrollPage() {
       <PageBreadcrumb pageTitle="Payroll" />
       <div className="mb-6 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"><StoreFilter s={s} brand={brand} setBrand={setBrand} branch={branch} setBranch={setBranch} />
-          <div className="flex items-center gap-2"><Button variant="outline" size="icon-lg" aria-label="Previous month" onClick={() => step(-1)}><RiArrowLeftSLine className="size-5" /></Button>
-            <b className="min-w-40 text-center text-sm font-semibold text-gray-900 dark:text-gray-50">{ml}</b><Button variant="outline" size="icon-lg" aria-label="Next month" onClick={() => step(1)}><RiArrowRightSLine className="size-5" /></Button></div></div>
-        <div className="flex flex-wrap gap-3"><Button variant="outline" onClick={() => setSetOpen(true)}><RiSettings5Line className="size-5" />Settings</Button><Button variant="outline" onClick={exportCsv}><RiDownload2Line className="size-5" />Export CSV</Button>
-          {closed ? <Button variant="outline" onClick={async () => { if (!(await askYes("Reopen this month? Its figures are worked out again from the timesheets.", "Reopen"))) return; try { await saveDoc({ status: "draft", snapshot: null }); toast("Month reopened"); } catch { toast("Couldn't reopen.", "error"); } }}>Reopen Month</Button>
-            : <Button disabled={!lines.length} onClick={close}>Close Month</Button>}</div>
+          <div className="flex items-center gap-2"><Button type="button" variant="secondary" aria-label="Previous month" onClick={() => step(-1)} className="aspect-square p-2.5"><RiArrowLeftSLine className="size-5" /></Button>
+            <b className="min-w-40 text-center text-sm font-semibold text-gray-900 dark:text-gray-50">{ml}</b><Button type="button" variant="secondary" aria-label="Next month" onClick={() => step(1)} className="aspect-square p-2.5"><RiArrowRightSLine className="size-5" /></Button></div></div>
+        <div className="flex flex-wrap gap-3"><Button type="button" variant="secondary" onClick={() => setSetOpen(true)} className="gap-2"><RiSettings5Line className="size-5" />Settings</Button><Button type="button" variant="secondary" onClick={exportCsv} className="gap-2"><RiDownload2Line className="size-5" />Export CSV</Button>
+          {closed ? <Button type="button" variant="secondary" onClick={async () => { if (!(await askYes("Reopen this month? Its figures are worked out again from the timesheets.", "Reopen"))) return; try { await saveDoc({ status: "draft", snapshot: null }); toast("Month reopened"); } catch { toast("Couldn't reopen.", "error"); } }}>Reopen Month</Button>
+            : <Button type="button" disabled={!lines.length} onClick={close}>Close Month</Button>}</div>
       </div>
       {closed && <Callout className="mb-6" variant="success" title={`Closed by ${doc.closedBy || "—"} on ${dmy(doc.closedAt)}`}>The figures are frozen; Reopen Month to change them.</Callout>}
       <dl className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">{kpis.map(([l, v]) => <Card key={l}>
@@ -107,7 +107,7 @@ export default function PayrollPage() {
                 <TableCell className={TD + " text-end"}>{l.otPay ? money(l.otPay) : "—"}</TableCell><TableCell className={TD + " text-end"}>{l.leavePay ? money(l.leavePay) : l.paidLeave ? l.paidLeave + "d" : "—"}</TableCell><TableCell className={TD + " text-end"}>{l.bonus ? money(l.bonus) : "—"}</TableCell>
                 <TableCell className={TD + " text-end"}>{money(l.gross)}</TableCell><TableCell className={TD + " text-end"}>{neg(l.ssE)}</TableCell><TableCell className={TD + " text-end"}>{neg(l.tax)}</TableCell><TableCell className={TD + " text-end"}>{neg(l.deduction)}</TableCell><TableCell className={TD + " text-end"}>{neg(l.advance)}</TableCell>
                 <TableCell className={TD + " text-end font-semibold text-gray-900 dark:text-gray-50"}>{money(l.net)}</TableCell>
-                <TableCell className={TD + " text-end"}><div className="flex justify-end gap-2">{!closed && <Button size="xs" variant="outline" onClick={() => setAdj(s.users.find(u => u.id === l.id) || null)}>Adjust</Button>}<Button size="xs" variant="outline" onClick={() => payslip(l, m)}>Payslip</Button></div></TableCell></TableRow>)}</TableBody>
+                <TableCell className={TD + " text-end"}><div className="flex justify-end gap-2">{!closed && <Button type="button" variant="secondary" onClick={() => setAdj(s.users.find(u => u.id === l.id) || null)} className="gap-1.5 px-2 py-1 text-xs">Adjust</Button>}<Button type="button" variant="secondary" onClick={() => payslip(l, m)} className="gap-1.5 px-2 py-1 text-xs">Payslip</Button></div></TableCell></TableRow>)}</TableBody>
               <TableFoot><TableRow><TableCell className={TD + " font-semibold text-gray-900 dark:text-gray-50"}>Total</TableCell><TableCell /><TableCell /><TableCell className={TD + " text-end"}>{tot("hrs").toFixed(1)}</TableCell><TableCell className={TD + " text-end"}>{tot("ot").toFixed(1)}</TableCell>
                 {["base", "otPay", "leavePay", "bonus", "gross"].map(k => <TableCell key={k} className={TD + " text-end"}>{money(tot(k))}</TableCell>)}{["ssE", "tax", "deduction", "advance"].map(k => <TableCell key={k} className={TD + " text-end"}>{neg(tot(k))}</TableCell>)}
                 <TableCell className={TD + " text-end font-semibold text-gray-900 dark:text-gray-50"}>{money(tot("net"))}</TableCell><TableCell /></TableRow></TableFoot></Table>}
@@ -139,8 +139,8 @@ function AdjustDialog({ u, j, onClose, onSave }: { u: Row; j: any; onClose: () =
         <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
           <F l="Bonus"><Input type="number" min="0" step="any" value={v.b} onChange={e => set("b", e.target.value)} /></F><F l="Deductions"><Input type="number" min="0" step="any" value={v.d} onChange={e => set("d", e.target.value)} /></F>
           <F l="Advance Paid"><Input type="number" min="0" step="any" value={v.a} onChange={e => set("a", e.target.value)} /></F><F l="Note"><Input placeholder="Shown on the payslip" value={v.n} onChange={e => set("n", e.target.value)} /></F></div>
-        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={async () => { try { await onSave({ bonus: n(v.b), deduction: n(v.d), advance: n(v.a), note: v.n.trim() }); toast("Saved"); onClose(); } catch { toast("Couldn't save. Check your connection.", "error"); } }}>Save</Button></div>
+        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="button" onClick={async () => { try { await onSave({ bonus: n(v.b), deduction: n(v.d), advance: n(v.a), note: v.n.trim() }); toast("Saved"); onClose(); } catch { toast("Couldn't save. Check your connection.", "error"); } }}>Save</Button></div>
       </DialogContent>
     </Dialog>);
 }
@@ -161,8 +161,8 @@ function PaySettings({ st, onClose }: { st: any; onClose: () => void }) {
           {num("taxRate", "Tax Rate (%)", "0")}{num("taxFree", "Tax-Free Amount A Month", "0")}
           <p className="col-span-full text-xs text-gray-500">Rates change by law; check them with your accountant. Leave at 0 to turn a deduction off.</p>
         </div>
-        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={async () => { try { await put("settings", "payroll_settings", { otAfter: +v.otAfter || 8, otRate: +v.otRate || 1.5, workDays: +v.workDays || 26, ssEmp: +v.ssEmp || 0, ssEr: +v.ssEr || 0, ssCap: +v.ssCap || 0, taxRate: +v.taxRate || 0, taxFree: +v.taxFree || 0 }); toast("Payroll settings saved"); onClose(); } catch { toast("Couldn't save.", "error"); } }}>Save</Button></div>
+        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="button" onClick={async () => { try { await put("settings", "payroll_settings", { otAfter: +v.otAfter || 8, otRate: +v.otRate || 1.5, workDays: +v.workDays || 26, ssEmp: +v.ssEmp || 0, ssEr: +v.ssEr || 0, ssCap: +v.ssCap || 0, taxRate: +v.taxRate || 0, taxFree: +v.taxFree || 0 }); toast("Payroll settings saved"); onClose(); } catch { toast("Couldn't save.", "error"); } }}>Save</Button></div>
       </DialogContent>
     </Dialog>);
 }

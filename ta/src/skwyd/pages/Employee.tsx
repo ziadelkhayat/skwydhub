@@ -7,8 +7,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } fro
 // An employee's page (Employees → a row): details, employment, documents, onboarding checklist (ticks save the date), the last clock-ins,
 // roles and stores, with Edit Employee, Create / Change Password, Roles and Stores, the same as the current portal.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/tremor/Badge";
+import { Button } from "@/components/tremor/Button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth-context";
@@ -39,11 +39,11 @@ export default function EmployeePage() {
   const [pw, setPw] = useState(false), [dlg, setDlg] = useState<"" | "roles" | "stores">(""), [doc, setDoc] = useState<Row | null | undefined>(undefined);
   if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
   const u = s.users.find(x => x.id === sp.get("id"));
-  if (!u) return <><PageBreadcrumb pageTitle="Employees" /><EmptyState text="This employee wasn't found."><Button variant="outline" onClick={() => nav("/users")}>Employees</Button></EmptyState></>;
+  if (!u) return <><PageBreadcrumb pageTitle="Employees" /><EmptyState text="This employee wasn't found."><Button type="button" variant="secondary" onClick={() => nav("/users")}>Employees</Button></EmptyState></>;
   const st = { ...DEF, ...((s.settings.find(x => x.id === "staff_docs_settings") as any) || {}) }, tc: any = s.settings.find(x => x.id === "timeclock") || {};
   const docs = s.staff_docs.filter(d => !d.deleted && d.employeeId === u.id).sort((a, b) => String(a.expiresOn || "9999").localeCompare(String(b.expiresOn || "9999")));
   const state = (d: Row) => { if (!d.expiresOn) return "ok"; const e = d10s(d.expiresOn), t = today(); return e < t ? "expired" : e <= addDays(t, +st.remindDays || 30) ? "soon" : "ok"; };
-  const tag = (d: Row) => { const x = state(d), e = d.expiresOn ? dmy(d.expiresOn) : ""; return x === "expired" ? <Badge variant="light" color="error">Expired {e}</Badge> : x === "soon" ? <Badge variant="light" color="warning">Expires {e}</Badge> : e ? <Badge variant="light" color="success">Valid to {e}</Badge> : <span className="text-gray-400">No expiry</span>; };
+  const tag = (d: Row) => { const x = state(d), e = d.expiresOn ? dmy(d.expiresOn) : ""; return x === "expired" ? <Badge variant="error">Expired {e}</Badge> : x === "soon" ? <Badge variant="warning">Expires {e}</Badge> : e ? <Badge variant="success">Valid to {e}</Badge> : <span className="text-gray-400">No expiry</span>; };
   const miss = st.required.filter((t: string) => !docs.some(d => d.docType === t && state(d) !== "expired"));
   const view = async (d: Row) => { const w = window.open("", "_blank"); try { const { data, error } = await sb.storage.from("staff-docs").createSignedUrl(d.filePath, 300); if (error) throw error; if (w) w.location.assign(data.signedUrl); else location.assign(data.signedUrl); } catch { w?.close(); toast("Couldn't open the file.", "error"); } };
   const ob = u.onboarding || {}, ck: string[] = st.checklist || [], obN = ck.filter(i => ob[i]).length;
@@ -57,25 +57,25 @@ export default function EmployeePage() {
       <PageBreadcrumb pageTitle="Employees" current={u.name} />
       {/* the employee opens on their edit fields (as an item does); access, documents and the rest follow on the same page */}
       <EditDialog key={u.id} cfg={CRUD.users} s={s} row={u} onClose={() => nav("/users")} inline={{
-        head: btns => <PageHead back={<><Button variant="outline" size="sm" render={<Link to="/users" />}><RiArrowLeftLine className="size-4" />Employees</Button></>} title={<>{u.name}</>} badges={<>{u.deleted && <Badge variant="light" color="error">Deleted</Badge>}</>} actions={<>{canPw && <Button variant="outline" onClick={() => setPw(true)}>{u.userId ? "Change Password" : "Create Password"}</Button>}{btns}</>} />,
+        head: btns => <PageHead back={<><Button asChild variant="secondary" className="gap-1.5 px-2.5 py-1.5"><Link to="/users"><RiArrowLeftLine className="size-4" />Employees</Link></Button></>} title={<>{u.name}</>} badges={<>{u.deleted && <Badge variant="error">Deleted</Badge>}</>} actions={<>{canPw && <Button type="button" variant="secondary" onClick={() => setPw(true)}>{u.userId ? "Change Password" : "Create Password"}</Button>}{btns}</>} />,
         after: <dl className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 border-t border-gray-200 pt-6 sm:grid-cols-2 lg:grid-cols-4 dark:border-gray-800">
           <Info l="Console Access" v={u.email ? (u.userId ? "Yes" : "Not created yet") : "No"} /><Info l="App Access (PIN)" v={u.pinHash ? "Yes" : "No"} /><Info l="Created" v={fmtDateTime(u.createdAt)} /><Info l="Now" v={open ? `Clocked in since ${hm(open.at)}` : "Not clocked in"} /></dl>,
       }} />
       <div className="mt-6 space-y-6">
-      <Sec title="Documents" act={<Button size="sm" variant="outline" onClick={() => setDoc(null)}>Add Document</Button>}>
+      <Sec title="Documents" act={<Button type="button" variant="secondary" onClick={() => setDoc(null)} className="gap-1.5 px-2.5 py-1.5">Add Document</Button>}>
         {miss.length > 0 && <p className="mb-3 text-sm text-red-500">Missing: {miss.join(", ")}</p>}
         {!docs.length ? <None t="No documents yet" /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Document", "Number", "Status", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
           {docs.map(d => <TableRow key={d.id} className={TR}><TableCell className={TD}>{d.docType}</TableCell><TableCell className={TD}>{d.number || "—"}</TableCell><TableCell className={TD}>{tag(d)}</TableCell>
-            <TableCell className={TD + " text-end whitespace-nowrap"}>{d.filePath && <Button size="xs" variant="outline" className="me-2" onClick={() => view(d)}>View</Button>}<Button size="xs" variant="outline" onClick={() => setDoc(d)}>Edit</Button></TableCell></TableRow>)}</TableBody></Table></div>}</Sec>
+            <TableCell className={TD + " text-end whitespace-nowrap"}>{d.filePath && <Button type="button" variant="secondary" className="gap-1.5 px-2 py-1 text-xs me-2" onClick={() => view(d)}>View</Button>}<Button type="button" variant="secondary" onClick={() => setDoc(d)} className="gap-1.5 px-2 py-1 text-xs">Edit</Button></TableCell></TableRow>)}</TableBody></Table></div>}</Sec>
       <Sec title={<>Onboarding <span className="ms-1 text-sm font-normal text-gray-500">{obN}/{ck.length}</span></>}>
         {!ck.length ? <None t="No checklist yet (Documents → Settings)" /> : <div className="grid gap-3">{ck.map(i => <Label key={i} className="flex cursor-pointer items-center gap-3 text-sm text-gray-700 dark:text-gray-300">
           <Checkbox checked={!!ob[i]} onCheckedChange={(chk: boolean) => tick(i, chk)} />{i}{ob[i] && <span className="text-xs text-gray-500">{dmy(isoLocal(ob[i]))}</span>}</Label>)}</div>}</Sec>
-      <Sec title="Attendance" act={<Button size="sm" variant="outline" render={<Link to="/time-clock" />}>Time Clock</Button>}>
+      <Sec title="Attendance" act={<Button asChild variant="secondary" className="gap-1.5 px-2.5 py-1.5"><Link to="/time-clock">Time Clock</Link></Button>}>
         {!clock.length ? <None t="No clock-ins yet. Employees clock in and out on the cashier app with their PIN." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Date", "Store", "Clock In", "Clock Out", "Hours"].map(h => <TableHeaderCell key={h} className={TH + (h === "Hours" ? " text-end" : "")}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
           {clock.map((x: any, i: number) => <TableRow key={i} className={TR}><TableCell className={TD}>{dmy(isoLocal(x.in))}</TableCell><TableCell className={TD}>{bName(x.branchId)}</TableCell><TableCell className={TD}>{hm(x.in)}</TableCell><TableCell className={TD}>{hm(x.out)}</TableCell><TableCell className={TD + " text-end"}>{tcHrs(x).toFixed(2)}</TableCell></TableRow>)}</TableBody></Table></div>}</Sec>
-      <Sec title="Roles" act={<Button size="sm" variant="outline" onClick={() => setDlg("roles")}>Roles</Button>}>
-        {!rs.length ? <None t="No roles" /> : <div className="flex flex-wrap gap-2">{rs.map(r => <Badge key={r.id} variant="light" color="primary">{r.name}</Badge>)}</div>}</Sec>
-      <Sec title="Stores" act={<Button size="sm" variant="outline" onClick={() => setDlg("stores")}>Stores</Button>}>
+      <Sec title="Roles" act={<Button type="button" variant="secondary" onClick={() => setDlg("roles")} className="gap-1.5 px-2.5 py-1.5">Roles</Button>}>
+        {!rs.length ? <None t="No roles" /> : <div className="flex flex-wrap gap-2">{rs.map(r => <Badge key={r.id}>{r.name}</Badge>)}</div>}</Sec>
+      <Sec title="Stores" act={<Button type="button" variant="secondary" onClick={() => setDlg("stores")} className="gap-1.5 px-2.5 py-1.5">Stores</Button>}>
         {!picked ? <None t="Applied on all existing and new stores" /> : !brs.length ? <None t="No stores yet" /> : <div className="overflow-x-auto"><Table><TableHead><TableRow><TableHeaderCell className={TH}>Name</TableHeaderCell><TableHeaderCell className={TH}>Reference</TableHeaderCell></TableRow></TableHead><TableBody>
           {brs.map(b => <TableRow key={b.id} className={TR}><TableCell className={TD}>{b.name}</TableCell><TableCell className={TD}>{b.code || "—"}</TableCell></TableRow>)}</TableBody></Table></div>}</Sec>
       </div>
@@ -117,6 +117,6 @@ function PwDialog({ u, onClose }: { u: Row; onClose: () => void }) {
       <F l={has ? "New Password" : "Password"} req><Input type="password" autoComplete="new-password" placeholder="At least 8 characters" value={p1} onChange={e => setP1(e.target.value)} autoFocus /></F>
       <F l={has ? "Confirm New Password" : "Confirm Password"} req><Input type="password" autoComplete="new-password" value={p2} onChange={e => setP2(e.target.value)} /></F>
       {err && <p className="text-sm text-red-500">{err}</p>}
-      <div className="flex justify-end gap-3"><Button type="button" variant="outline" onClick={onClose}>Close</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div></form>
+      <div className="flex justify-end gap-3"><Button variant="secondary" type="button" onClick={onClose}>Close</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div></form>
   </DialogContent></Dialog>;
 }

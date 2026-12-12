@@ -9,8 +9,8 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // Inventory Product (units, cost, tags, ingredients, suppliers, levels per location, stock), Warehouse (details, delete its inventory, delete it).
 import { PickMany } from "../ui/PickMany";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/tremor/Badge";
+import { Button } from "@/components/tremor/Button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { put, putTags, type Row } from "@/lib/db";
@@ -32,11 +32,11 @@ const cost5 = (v: any) => money(+v || 0);
 const DEF_ALLERGENS = ["Celery", "Cereals containing gluten", "Crustaceans", "Eggs", "Fish", "Lupin", "Milk", "Molluscs", "Mustard", "Tree nuts", "Peanuts", "Sesame", "Soy", "Sulphites"];
 export const Head = ({ back, backTo, title, children }: { back: string; backTo: string; title: string; children?: React.ReactNode }) => <>
   <PageBreadcrumb pageTitle={back} current={title} />
-  <PageHead back={<Button variant="outline" size="sm" render={<Link to={backTo} />}><RiArrowLeftLine className="size-4" />{back}</Button>} title={title} actions={children} /></>;
+  <PageHead back={<Button asChild variant="secondary" className="gap-1.5 px-2.5 py-1.5"><Link to={backTo}><RiArrowLeftLine className="size-4" />{back}</Link></Button>} title={title} actions={children} /></>;
 export const Info = ({ rows }: { rows: [string, React.ReactNode][] }) => <InfoList rows={rows} />;
 export const Sec = ({ title, act, children }: { title: React.ReactNode; act?: React.ReactNode; children: React.ReactNode }) => <Section title={title} act={act}>{children}</Section>;
 export const None = ({ t }: { t: string }) => <p className="text-sm text-gray-500 dark:text-gray-400">{t}</p>;
-export const Missing = ({ back, to }: { back: string; to: string }) => { const nav = useNavigate(); return <><PageBreadcrumb pageTitle={back} /><EmptyState text="This record wasn't found."><Button variant="outline" onClick={() => nav(to)}>{back}</Button></EmptyState></>; };
+export const Missing = ({ back, to }: { back: string; to: string }) => { const nav = useNavigate(); return <><PageBreadcrumb pageTitle={back} /><EmptyState text="This record wasn't found."><Button type="button" variant="secondary" onClick={() => nav(to)}>{back}</Button></EmptyState></>; };
 const useId = () => useSearchParams()[0].get("id") || "";
 const setDoc = async (id: string, data: any, msg: string) => { try { await put("settings", id, data); toast(msg); } catch { toast("Couldn't save", "error"); } };
 
@@ -44,8 +44,8 @@ const setDoc = async (id: string, data: any, msg: string) => { try { await put("
 export function Tags({ s, type, id }: { s: S; type: string; id: string }) {
   const [open, setOpen] = useState(false), doc: any = s.settings.find(x => x.id === "tags") || {}, list = (doc.list || []).filter((t: any) => t.type === type && !t.deleted);
   const mine: string[] = (((doc.on || {})[type] || {})[id] || []).filter((t: string) => list.some((x: any) => x.id === t));
-  return <Sec title="Tags" act={<Button size="sm" variant="outline" onClick={() => setOpen(true)}>Add</Button>}>
-    {!mine.length ? <None t="You don't have tags" /> : <div className="flex flex-wrap gap-2">{mine.map(t => <Badge key={t} variant="light" color="primary">{list.find((x: any) => x.id === t)?.name}</Badge>)}</div>}
+  return <Sec title="Tags" act={<Button type="button" variant="secondary" onClick={() => setOpen(true)} className="gap-1.5 px-2.5 py-1.5">Add</Button>}>
+    {!mine.length ? <None t="You don't have tags" /> : <div className="flex flex-wrap gap-2">{mine.map(t => <Badge key={t}>{list.find((x: any) => x.id === t)?.name}</Badge>)}</div>}
     {open && <PickDialog title="Tags" opts={list.map((t: any) => [t.id, t.name])} value={mine} onClose={() => setOpen(false)}
       onSave={async ids => { try { await putTags(type, id, ids); toast("Tags saved"); setOpen(false); } catch { toast("Couldn't save", "error"); return false; } }} />}
     {!list.length && <p className="mt-2 text-xs text-gray-500">Tags are created in Manage → Tags.</p>}
@@ -62,14 +62,14 @@ export function Ingredients({ s, col, rec }: { s: S; col: string; rec: Row }) {
       {ings.map((g, i) => { const it = item(g.itemId); return <TableRow key={g.itemId} className={TR}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{it?.name || "(deleted item)"}</TableCell>
         <TableCell className={TD}><Input className="w-28" type="number" step="any" defaultValue={g.qty} onBlur={e => +e.target.value !== +g.qty && save(ings.map((x, j) => j === i ? { ...x, qty: +e.target.value || 0, net: +e.target.value || 0 } : x))} /></TableCell>
         <TableCell className={TD}>{it?.ingredientUnit || "—"}</TableCell><TableCell className={TD}>{cost5(lineCost(g))}</TableCell>
-        <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label="Remove" onClick={async () => { if (await askYes("Remove this ingredient?", "Remove", true)) void save(ings.filter((_, j) => j !== i), "Ingredient removed"); }}><RiDeleteBinLine className="size-5 text-red-500" /></Button></TableCell></TableRow>; })}
+        <TableCell className={TD + " text-end"}><Button type="button" variant="ghost" aria-label="Remove" onClick={async () => { if (await askYes("Remove this ingredient?", "Remove", true)) void save(ings.filter((_, j) => j !== i), "Ingredient removed"); }} className="aspect-square p-1.5"><RiDeleteBinLine className="size-5 text-red-500" /></Button></TableCell></TableRow>; })}
       <TableRow><TableCell colSpan={3} className={TD + " text-end font-medium"}>Total</TableCell><TableCell className={TD + " font-semibold text-gray-900 dark:text-gray-50"}>{cost5(ings.reduce((a, g) => a + lineCost(g), 0))}</TableCell><TableCell /></TableRow></TableBody></Table></div>}
   </Sec>;
 }
 export function Allergens({ s, col, rec }: { s: S; col: string; rec: Row }) {
   const [open, setOpen] = useState(false), doc: any = s.settings.find(x => x.id === "allergens") || {}, list: string[] = Array.isArray(doc.list) ? doc.list : DEF_ALLERGENS, mine: string[] = rec.allergens || [];
-  return <Sec title="Allergens" act={<Button size="sm" variant="outline" onClick={() => setOpen(true)}>Edit</Button>}>
-    {!mine.length ? <None t="No allergens." /> : <div className="flex flex-wrap gap-2">{mine.map(a => <Badge key={a} variant="light" color="warning">{a}</Badge>)}</div>}
+  return <Sec title="Allergens" act={<Button type="button" variant="secondary" onClick={() => setOpen(true)} className="gap-1.5 px-2.5 py-1.5">Edit</Button>}>
+    {!mine.length ? <None t="No allergens." /> : <div className="flex flex-wrap gap-2">{mine.map(a => <Badge variant="warning" key={a}>{a}</Badge>)}</div>}
     {open && <PickDialog title="Allergens" opts={list.map(a => [a, a])} value={mine} onClose={() => setOpen(false)} onSave={async v => { try { await put(col, rec.id, { allergens: v }); toast("Allergens saved"); setOpen(false); } catch { toast("Couldn't save", "error"); return false; } }} />}
   </Sec>;
 }
@@ -82,12 +82,12 @@ export function Nutrition({ col, rec }: { col: string; rec: Row }) {
   const start = () => { setV(Object.fromEntries(NUTR.map(([k]) => [k, has(k) ? String(cur[k]) : ""]))); setOpen(true); };
   const save = async () => { const o: any = {}; Object.entries(v).forEach(([k, n]) => { if (n.trim() !== "") o[k] = +n; });
     try { await put(col, rec.id, { nutrition: o }); toast("Nutritional values saved"); setOpen(false); } catch { toast("Couldn't save", "error"); } };
-  return <Sec title="Nutritional Values" act={<Button size="sm" variant="outline" onClick={start}>Edit</Button>}>
+  return <Sec title="Nutritional Values" act={<Button type="button" variant="secondary" onClick={start} className="gap-1.5 px-2.5 py-1.5">Edit</Button>}>
     {!NUTR.some(([k]) => has(k)) ? <None t="No nutritional values." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Ingredient", "Value", "Unit"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
       {NUTR.filter(([k]) => has(k)).map(([k, l, u]) => <TableRow key={k} className={TR}><TableCell className={TD}>{l}</TableCell><TableCell className={TD}>{cur[k]}</TableCell><TableCell className={TD}>{u}</TableCell></TableRow>)}</TableBody></Table></div>}
     {open && <Dialog open onOpenChange={x => !x && setOpen(false)}><DialogContent className="sm:max-w-lg"><DialogHeader><DialogTitle>Nutritional Values</DialogTitle></DialogHeader>
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">{NUTR.map(([k, l, u]) => <F key={k} l={`${l} (${u})`}><Input type="number" min="0" step="any" value={v[k]} onChange={e => setV(o => ({ ...o, [k]: e.target.value }))} /></F>)}</div>
-      <div className="mt-6 flex justify-end gap-3"><Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button><Button onClick={save}>Save</Button></div></DialogContent></Dialog>}
+      <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={() => setOpen(false)}>Cancel</Button><Button type="button" onClick={save}>Save</Button></div></DialogContent></Dialog>}
   </Sec>;
 }
 
@@ -121,7 +121,7 @@ function SupLinks({ s, side, id }: { s: S; side: "item" | "sup"; id: string }) {
     {!links.length ? <None t={side === "item" ? "Link this product to the suppliers you purchase from." : "Link this supplier to the inventory products you purchase from them."} /> :
       <Table><TableBody>{links.map(l => { const it = s.inv_items.find(x => x.id === l.itemId), sp = s.suppliers.find(x => x.id === l.supplierId); return <TableRow key={l.supplierId + l.itemId} className={TR}>
         <TableCell className={TD}>{side === "item" ? <XLink className="text-blue-500 hover:underline" to={"/supplier?id=" + l.supplierId}>{sp?.name || "—"}</XLink> : <><XLink className="text-blue-500 hover:underline" to={"/inv-item?id=" + l.itemId}>{it?.name || "—"}</XLink> <span className="text-xs text-gray-500">{it?.sku || ""}</span></>}</TableCell>
-        <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label="Remove" onClick={async () => { if (await askYes("Remove this supplier link?", "Remove", true)) void setDoc("supplier_items", { links: all.filter((x: any) => !(x.supplierId === l.supplierId && x.itemId === l.itemId)) }, "Link removed"); }}><RiDeleteBinLine className="size-5 text-red-500" /></Button></TableCell></TableRow>; })}</TableBody></Table>}
+        <TableCell className={TD + " text-end"}><Button type="button" variant="ghost" aria-label="Remove" onClick={async () => { if (await askYes("Remove this supplier link?", "Remove", true)) void setDoc("supplier_items", { links: all.filter((x: any) => !(x.supplierId === l.supplierId && x.itemId === l.itemId)) }, "Link removed"); }} className="aspect-square p-1.5"><RiDeleteBinLine className="size-5 text-red-500" /></Button></TableCell></TableRow>; })}</TableBody></Table>}
   </Sec>;
 }
 
@@ -158,13 +158,13 @@ export function InvItemPage() {
     <Tags s={s} type="inventory" id={it.id} />
     <Ingredients s={s} col="inv_items" rec={it} />
     <SupLinks s={s} side="item" id={it.id} />
-    <Sec title="Inventory Levels" act={<Button size="sm" variant="outline" disabled={lvb.length >= locs.length} onClick={() => setLv("")}><RiAddLine className="size-4" />Add</Button>}>
+    <Sec title="Inventory Levels" act={<Button type="button" variant="secondary" disabled={lvb.length >= locs.length} onClick={() => setLv("")} className="gap-1.5 px-2.5 py-1.5"><RiAddLine className="size-4" />Add</Button>}>
       {!lvb.length ? <None t="Add the minimum, par and maximum level of this product for a store or warehouse." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Store / Warehouse", "Minimum Level", "Par Level", "Maximum Level", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
         {lvb.map(([b, v]) => <TableRow key={b} className={TR + " cursor-pointer"} onClick={() => setLv(b)}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{locs.find(x => x[0] === b)?.[1]}<span className="block text-xs font-normal text-gray-500">{s.brands.find(x => x.id === s.branches.find(y => y.id === b)?.brandId)?.name || (s.warehouses.some(w => w.id === b) ? "Warehouse" : "")}</span></TableCell><TableCell className={TD}>{v.min ?? "—"}</TableCell><TableCell className={TD}>{v.par ?? "—"}</TableCell><TableCell className={TD}>{v.max ?? "—"}</TableCell>
-          <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label="Remove" onClick={async e => { e.stopPropagation(); if (!(await askYes("Remove the levels for this store or warehouse?", "Remove", true))) return; const o = { ...mine }; delete o[b]; const next = { ...levels }; if (Object.keys(o).length) next[it.id] = o; else delete next[it.id]; void setDoc("inv_levels", { levels: next }, "Level removed"); }}><RiDeleteBinLine className="size-5 text-red-500" /></Button></TableCell></TableRow>)}</TableBody></Table></div>}</Sec>
+          <TableCell className={TD + " text-end"}><Button type="button" variant="ghost" aria-label="Remove" onClick={async e => { e.stopPropagation(); if (!(await askYes("Remove the levels for this store or warehouse?", "Remove", true))) return; const o = { ...mine }; delete o[b]; const next = { ...levels }; if (Object.keys(o).length) next[it.id] = o; else delete next[it.id]; void setDoc("inv_levels", { levels: next }, "Level removed"); }} className="aspect-square p-1.5"><RiDeleteBinLine className="size-5 text-red-500" /></Button></TableCell></TableRow>)}</TableBody></Table></div>}</Sec>
     <Sec title="Stock">{stock === null ? <None t="Loading…" /> : !Object.keys(stock).length ? <None t="Not counted anywhere yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow><TableHeaderCell className={TH}>Store / Warehouse</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Quantity</TableHeaderCell></TableRow></TableHead><TableBody>
       {locs.filter(([k]) => stock[k] !== undefined).map(([k, n]) => <TableRow key={k} className={TR}><TableCell className={TD}>{n}</TableCell><TableCell className={TD + " text-end"}>{n2(stock[k])} {it.storageUnit || ""}</TableCell></TableRow>)}</TableBody></Table></div>}</Sec>
-    {usedIn.length > 0 && <Sec title="Used In Items"><div className="flex flex-wrap gap-2">{usedIn.map(p => <XLink key={p.id} to={"/item?id=" + p.id}><Badge variant="light" color="primary">{p.name}</Badge></XLink>)}</div></Sec>}
+    {usedIn.length > 0 && <Sec title="Used In Items"><div className="flex flex-wrap gap-2">{usedIn.map(p => <XLink key={p.id} to={"/item?id=" + p.id}><Badge>{p.name}</Badge></XLink>)}</div></Sec>}
     </div>
     {lv !== null && <LevelsDialog s={s} it={it} loc={lv} free={k => k === lv || !mine[k]} cur={mine} all={levels} onClose={() => setLv(null)} />}
   </>;
@@ -187,7 +187,7 @@ function LevelsDialog({ s, it, loc, free, cur, all, onClose }: { s: S; it: Row; 
       <F l={g === WH ? "Warehouse" : "Store"} req><SelectNative value={b} disabled={!g} onChange={e => setB(e.target.value)}><option value="">Choose…</option>{opts.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</SelectNative></F>
       {([["min", "Minimum Level"], ["par", "Par Level"], ["max", "Maximum Level"]] as const).map(([k, l]) => <F key={k} l={`${l} (${it.storageUnit || "storage unit"})`}><Input type="number" min="0" step="any" value={v[k]} onChange={e => setV(o => ({ ...o, [k]: e.target.value }))} /></F>)}
     </div>
-    <div className="mt-6 flex justify-end gap-3"><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!b} onClick={save}>Save</Button></div></DialogContent></Dialog>;
+    <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="button" disabled={!b} onClick={save}>Save</Button></div></DialogContent></Dialog>;
 }
 
 export function WarehousePage() {
@@ -199,10 +199,10 @@ export function WarehousePage() {
       after: <p className="mt-4 text-sm text-gray-500 dark:text-gray-500">Created {fmtDate(w.createdAt)}</p> }} />
     <div className="mt-6 space-y-6">
     <Sec title="Delete Inventory"><p className="mb-4 text-sm text-gray-500">If you delete this warehouse inventory, all the data will be permanently deleted.</p>
-      <Button variant="destructive" onClick={async () => { if (!(await askYes(`Delete all the inventory of ${w.name}? Its stock levels and counts are permanently deleted.`, "Delete", true))) return;
+      <Button type="button" variant="destructive" onClick={async () => { if (!(await askYes(`Delete all the inventory of ${w.name}? Its stock levels and counts are permanently deleted.`, "Delete", true))) return;
         const { error } = await sb.from("stock_counts").delete().eq("branch_id", w.id); if (error) toast("Couldn't delete the inventory: " + error.message, "error"); else toast("Inventory deleted"); }}>Delete Inventory</Button></Sec>
     {!w.deleted && <Sec title="Delete Warehouse"><p className="mb-4 text-sm text-gray-500">If you delete this warehouse, all of its data will be deleted.</p>
-      <Button variant="destructive" onClick={async () => { if (!(await askYes(`Delete the warehouse ${w.name}?`, "Delete", true))) return; try { await put("warehouses", w.id, { deleted: true }); toast("Warehouse deleted"); void nav("/warehouses"); } catch { toast("Couldn't delete the warehouse", "error"); } }}>Delete</Button></Sec>}
+      <Button type="button" variant="destructive" onClick={async () => { if (!(await askYes(`Delete the warehouse ${w.name}?`, "Delete", true))) return; try { await put("warehouses", w.id, { deleted: true }); toast("Warehouse deleted"); void nav("/warehouses"); } catch { toast("Couldn't delete the warehouse", "error"); } }}>Delete</Button></Sec>}
     </div>
   </>;
 }
@@ -222,12 +222,12 @@ export function ModifierPage() {
   return <>
     {/* the modifier opens on its edit fields (as an item does); Options and Linked Items follow on the same page */}
     <EditDialog key={m.id} cfg={CRUD.modifiers} s={s} row={m} onClose={() => nav("/modifiers")} inline={{
-      head: btns => <Head back="Modifiers" backTo="/modifiers" title={m.name}>{m.deleted && <Badge variant="light" color="error">Deleted</Badge>}{btns}</Head>,
+      head: btns => <Head back="Modifiers" backTo="/modifiers" title={m.name}>{m.deleted && <Badge variant="error">Deleted</Badge>}{btns}</Head>,
       after: <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">{([["Options", String(opts.length)], ["Linked Items", String(items.length)], ["Free Options", opts.filter(o => !+o.price).length + " of " + opts.length]] as [string, string][]).map(([a, b]) =>
         <Card key={a}><p className="text-sm text-gray-500 dark:text-gray-500">{a}</p><p className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{b}</p></Card>)}</div>,
     }} />
     <div className="mt-6 space-y-6">
-    <Sec title="Options" act={<Button size="sm" onClick={() => setNewOpt(true)}><RiAddLine className="size-4" />Add Option</Button>}>
+    <Sec title="Options" act={<Button type="button" onClick={() => setNewOpt(true)} className="gap-1.5 px-2.5 py-1.5"><RiAddLine className="size-4" />Add Option</Button>}>
       {!opts.length ? <None t="No options yet. Add the choices of this modifier, like Spicy or Extra Cheese." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Name", "SKU", "Price", "Tax Group"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
         {opts.map(o => <TableRow key={o.id} className={TR}><TableCell className={TD}><XLink className="font-medium text-blue-500 hover:underline" to={"/option?id=" + o.id}>{o.name}</XLink></TableCell><TableCell className={TD}>{o.sku || "—"}</TableCell>
           <TableCell className={TD}>{+o.price ? money(o.price) : "Free"}</TableCell><TableCell className={TD}>{s.tax_groups.find(g => g.id === o.taxGroup)?.name || "—"}</TableCell></TableRow>)}</TableBody></Table></div>}
@@ -237,7 +237,7 @@ export function ModifierPage() {
       {!items.length ? <None t="Not linked to any item yet. Add the items that ask for this modifier." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Item", "Rule", "Minimum", "Maximum", "Free", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
         {items.map(p => <TableRow key={p.id} className={TR}><TableCell className={TD}><XLink className="font-medium text-blue-500 hover:underline" to={"/item?id=" + p.id}>{p.name}</XLink></TableCell><TableCell className={TD}>{rule(link(p))}</TableCell>
           <TableCell className={TD}><Num p={p} k="min" /></TableCell><TableCell className={TD}><Num p={p} k="max" /></TableCell><TableCell className={TD}><Num p={p} k="free" /></TableCell>
-          <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label={"Unlink " + p.name} onClick={async () => { if (await askYes(`Remove ${m.name} from ${p.name}?`, "Remove", true)) { try { await put("products", p.id, { modifiers: (p.modifiers || []).filter((l: any) => l.modifierId !== m.id) }); toast("Removed"); } catch { toast("Couldn't save.", "error"); } } }}><RiDeleteBinLine className="size-4 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>)}</TableBody></Table></div>}
+          <TableCell className={TD + " text-end"}><Button type="button" variant="ghost" aria-label={"Unlink " + p.name} onClick={async () => { if (await askYes(`Remove ${m.name} from ${p.name}?`, "Remove", true)) { try { await put("products", p.id, { modifiers: (p.modifiers || []).filter((l: any) => l.modifierId !== m.id) }); toast("Removed"); } catch { toast("Couldn't save.", "error"); } } }} className="aspect-square p-1.5"><RiDeleteBinLine className="size-4 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>)}</TableBody></Table></div>}
     </Sec>
     </div>
     {newOpt && <EditDialog cfg={optCfg} s={s} row={null} onClose={() => setNewOpt(false)} />}

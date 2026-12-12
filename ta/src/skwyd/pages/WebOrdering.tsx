@@ -8,8 +8,8 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // Web Ordering → Settings: each brand's ordering page (settings "online_<brand>" and the brand's web address), with the same
 // Storefront / Appearance / Checkout / Stores tabs and the live preview of the ordering page (order-app.html) (the page listens for "skwyd-web-cfg" messages).
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/tremor/Badge";
+import { Button } from "@/components/tremor/Button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { put, useCol } from "@/lib/db";
@@ -108,20 +108,20 @@ export default function WebOrderingPage() {
       <PageBreadcrumb pageTitle="Web Ordering" />
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-gray-500 dark:text-gray-400">Each brand has its own ordering page named after the brand, with its own look, checkout and store settings.</p>
-        <Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button>
+        <Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button>
       </div>
       {bl.length > 1 && <LineTabs className="mb-6" value={bid} onChange={b => { setBrand(b); setC(null); }} items={bl.map(b => [b.id, b.name + ((sets.find(x => x.id === "online_" + b.id) as any)?.enabled ? " · Live" : "")])} />}
       <div className="grid grid-cols-1 gap-6 2xl:grid-cols-[1fr_440px]">
         <div className="min-w-0 space-y-6">
           <LineTabs value={tab} onChange={setTab} items={[["store", "Storefront"], ["look", "Appearance"], ["checkout", "Checkout"], ["branches", "Stores"]]} />
           {tab === "store" && <>
-            <Card title={br?.name || ""} right={<Badge variant="light" color={c.enabled ? "success" : "light"}>{c.enabled ? "Live" : "Off"}</Badge>}>
+            <Card title={br?.name || ""} right={<Badge variant={c.enabled ? "success" : "neutral"}>{c.enabled ? "Live" : "Off"}</Badge>}>
               <Tg on={!!c.enabled} set={v => up("enabled", v)} l="Accept web orders" note="Turn off to show a “closed” page." />
               <F l="Web Address" req>
                 <div className="flex items-center gap-2"><span className="hidden text-sm text-gray-500 sm:inline">{ORDER_HOST.replace(/^https:\/\//, "")}</span>
                   <Input className="flex-1" value={slug} autoComplete="off" spellCheck={false} maxLength={40} onChange={e => setSlug(e.target.value.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, ""))} />
-                  {link && <><Button variant="outline" size="icon-lg" aria-label="Copy the link" onClick={() => navigator.clipboard?.writeText(link).then(() => toast("Link copied"))}><RiFileCopyLine className="size-5" /></Button>
-                    <Button variant="outline" size="icon" aria-label="Open the ordering page" render={<a href={link} target="_blank" rel="noopener" />}><RiShareLine className="size-5" /></Button></>}</div>
+                  {link && <><Button type="button" variant="secondary" aria-label="Copy the link" onClick={() => navigator.clipboard?.writeText(link).then(() => toast("Link copied"))} className="aspect-square p-2.5"><RiFileCopyLine className="size-5" /></Button>
+                    <Button asChild variant="secondary" aria-label="Open the ordering page" className="aspect-square p-2"><a href={link} target="_blank" rel="noopener"><RiShareLine className="size-5" /></a></Button></>}</div>
                 <p className={cn("mt-1.5 text-xs", slugMsg[1] === true ? "text-emerald-600 dark:text-emerald-500" : slugMsg[1] === false ? "text-red-500" : "text-gray-500")}>{slugMsg[0]}</p></F>
             </Card>
             <Card title="Contact & social" note="Shown as buttons under the brand name.">

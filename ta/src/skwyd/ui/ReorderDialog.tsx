@@ -1,6 +1,6 @@
 // Sort window: drag a row or use the arrows, then Save (gets the ids in the new order).
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/tremor/Button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/utils";
 
@@ -23,13 +23,13 @@ export function ReorderDialog({ title, note, items, onSave, onClose }: { title: 
                 <span className="w-6 text-center text-sm text-gray-400">{i + 1}</span>
                 <span aria-hidden="true" className="text-gray-400">⋮⋮</span>
                 <span className="flex-1 truncate text-sm font-medium text-gray-900 dark:text-gray-50">{r.name}</span>
-                <Button variant="ghost" size="icon-sm" aria-label={`Move ${r.name} up`} disabled={i === 0} onClick={() => move(i, i - 1)}>↑</Button>
-                <Button variant="ghost" size="icon-sm" aria-label={`Move ${r.name} down`} disabled={i === l.length - 1} onClick={() => move(i, i + 1)}>↓</Button>
+                <Button type="button" variant="ghost" aria-label={`Move ${r.name} up`} disabled={i === 0} onClick={() => move(i, i - 1)} className="aspect-square p-1.5">↑</Button>
+                <Button type="button" variant="ghost" aria-label={`Move ${r.name} down`} disabled={i === l.length - 1} onClick={() => move(i, i + 1)} className="aspect-square p-1.5">↓</Button>
               </li>))}
           </ul>
           {!l.length && <p className="mt-6 text-sm text-gray-500">Nothing to sort yet.</p>}
           <div className="flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:justify-end">
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+            <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
             <Button type="button" disabled={busy || !l.length} onClick={save}>{busy ? "Saving…" : "Save"}</Button>
           </div>
         </div>

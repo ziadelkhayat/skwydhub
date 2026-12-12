@@ -7,7 +7,7 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // Marketing → Discounts: list (All / Deleted, search), discount page (details + the five "applies on" sections) and the create / edit form,
 // same rules as the current portal. Discounts live in the "discounts" settings document.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/tremor/Button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -69,7 +69,7 @@ export default function DiscountsPage() {
           { id: "color", title: "Tile Color", value: d => d.color || "", cell: d => <Swatch value={d.color} /> },
         ]}
         toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["deleted", "Deleted"]]} />}
-        actions={<>{!del && <Button variant="secondary" className="h-[30px] py-1" onClick={() => setSorting(true)}>Sort</Button>}<Button className="h-[30px] py-1" onClick={() => setForm(null)}><RiAddLine className="size-4" />Create Discount</Button></>}
+        actions={<>{!del && <Button type="button" variant="secondary" className="h-[30px] py-1" onClick={() => setSorting(true)}>Sort</Button>}<Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setForm(null)}><RiAddLine className="size-4" />Create Discount</Button></>}
         onRowClick={del ? undefined : d => openWin("/discounts?id=" + d.id)}
         rowActions={del ? [{ label: "Restore", onSelect: async d => { if (await patch(d.id, { deleted: false })) toast("Discount restored"); } }]
           : [{ label: "Open", onSelect: d => openWin("/discounts?id=" + d.id) }, { label: "Edit", onSelect: d => setForm(d) }, { label: "Delete", danger: true, onSelect: async d => { if (await askYes("Delete " + d.name + "?", "Delete", true) && await patch(d.id, { deleted: true })) toast("Discount deleted"); } }]}
@@ -89,12 +89,12 @@ function DiscountPage({ d, s, back, patch, form }: { d: any; s: S; back: () => v
       <PageBreadcrumb pageTitle={d.name} />
       <div className="space-y-6">
         {form(btns => <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" size="icon" className="shrink-0" aria-label="Back" onClick={back}><RiArrowLeftLine className="size-5" /></Button>
+          <Button type="button" variant="secondary" className="aspect-square p-2 shrink-0" aria-label="Back" onClick={back}><RiArrowLeftLine className="size-5" /></Button>
           <h4 className="flex-1 text-lg font-semibold text-gray-900 dark:text-gray-50">{d.name}</h4><div className="flex flex-wrap gap-3">{btns}</div></div>)}
         {SECS.map(sec => {
           const all = sec.opts(s), ids: string[] = d[sec.k] || [], rows = ids.map(i => all.find(o => o[0] === i)).filter(Boolean) as PickOpt[];
           return (
-            <Card key={sec.k} title={sec.title} action={<Button size="sm" variant="outline" onClick={() => setPick(sec)}>{rows.length && sec.btn.startsWith("Add") ? sec.btn.replace("Add", "Edit") : sec.btn}</Button>}>
+            <Card key={sec.k} title={sec.title} action={<Button type="button" variant="secondary" onClick={() => setPick(sec)} className="gap-1.5 px-2.5 py-1.5">{rows.length && sec.btn.startsWith("Add") ? sec.btn.replace("Add", "Edit") : sec.btn}</Button>}>
               {!rows.length ? <p className="text-sm text-gray-500 dark:text-gray-400">{sec.hint}</p>
                 : <div className="-mx-5 -mb-5 overflow-x-auto border-t border-gray-100 lg:-mx-6 lg:-mb-6 dark:border-gray-800"><Table className="min-w-full"><TableHead><TableRow>{sec.head.map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
                   <TableBody>{rows.map(r => <TableRow key={r[0]}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{r[1]}</TableCell>{sec.head.length > 1 && <TableCell className={TD}>{r[2] || "—"}</TableCell>}</TableRow>)}</TableBody></Table></div>}
@@ -127,7 +127,7 @@ function DiscountForm({ d, list, onClose, onSave, onDelete, inline }: { d: any; 
     if (ok) { toast(d ? "Discount saved" : "Discount created"); if (!inline) onClose(); }
   }
   const numIn = (k: string, l: string) => <F l={l}><Input type="number" min="0" step="any" value={v[k]} onChange={e => set(k, e.target.value)} /></F>;
-  const delBtn = d && <Button type="button" variant="destructive" className="sm:me-auto" onClick={async () => { if (await askYes("Delete this discount?", "Delete", true)) onDelete(); }}>Delete</Button>;
+  const delBtn = d && <Button variant="destructive" type="button" className="sm:me-auto" onClick={async () => { if (await askYes("Delete this discount?", "Delete", true)) onDelete(); }}>Delete</Button>;
   const fields = <>
           <div className="sm:col-span-2"><F l="Tile Color"><ColorField value={v.color} onChange={c => set("color", c)} /></F><p className="mt-1.5 text-xs text-gray-500">The tile's background in the POS and the Call Center.</p></div>
           <F l="Name" req><Input autoFocus={!inline} value={v.name} onChange={e => set("name", e.target.value)} /></F>
@@ -157,7 +157,7 @@ function DiscountForm({ d, list, onClose, onSave, onDelete, inline }: { d: any; 
           {fields}
           <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
             {delBtn}
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
+            <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
         </form>
       </DialogContent>
     </Dialog>);

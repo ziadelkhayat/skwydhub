@@ -3,7 +3,7 @@ import { itemCls } from "@/components/layout/app-layout/sidebar-lib";
 import { Label } from "@/components/tremor/Label";
 // Skwyd Hub admin (admin.skwydhub.com) in the portal's TailAdmin look: sign in with email and password (Skwyd Hub admins only),
 // then Dashboard, Companies (each company's plan, owner and invoices), Invoices, Price List and Settings. Replaces the old hub.html admin.
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/tremor/Button";
 import { Input } from "@/components/ui/input";
 import { useTheme } from "@/contexts";
 import { sb } from "@/lib/supabase";
@@ -49,7 +49,7 @@ function SignIn({ msg, onIn }: { msg: string; onIn: () => void }) {
         <div><Label htmlFor="ae" className="mb-1.5 block text-sm font-medium text-gray-900 dark:text-gray-50">Email <span className="text-red-500">*</span></Label><Input id="ae" type="email" autoComplete="username" required value={em} onChange={e => setEm(e.target.value)} /></div>
         <div><Label htmlFor="ap" className="mb-1.5 block text-sm font-medium text-gray-900 dark:text-gray-50">Password <span className="text-red-500">*</span></Label><Input id="ap" type="password" autoComplete="current-password" required value={pw} onChange={e => setPw(e.target.value)} /></div>
         {err && <p className="text-sm text-red-500">{err}</p>}
-        <Button className="h-9 w-full" disabled={busy}>{busy ? "Signing in…" : "Sign In"}</Button>
+        <Button type="button" className="h-9 w-full" disabled={busy}>{busy ? "Signing in…" : "Sign In"}</Button>
       </div></form></div>;
 }
 
@@ -74,8 +74,8 @@ function Shell() {
     <main className="min-w-0 lg:pl-72"><div>
       <div className="mx-auto w-full max-w-(--breakpoint-2xl) p-4 sm:px-6 sm:pt-8 sm:pb-10 lg:px-10 lg:pt-2">
       {view && <Callout className="mb-6" title={`Viewing ${view.name} in the portal`}>
-        <div className="flex flex-wrap items-center gap-2"><Button variant="secondary" render={<a href="https://dev.portal.skwydhub.com/" target="_blank" rel="noreferrer" />}>Open</Button>
-        <Button type="button" variant="secondary" onClick={async () => { await rpc("slick_stop_view"); await reload(); }}>Stop Viewing</Button></div></Callout>}
+        <div className="flex flex-wrap items-center gap-2"><Button asChild variant="secondary" className="gap-2"><a href="https://dev.portal.skwydhub.com/" target="_blank" rel="noreferrer">Open</a></Button>
+        <Button variant="secondary" type="button" onClick={async () => { await rpc("slick_stop_view"); await reload(); }}>Stop Viewing</Button></div></Callout>}
       <Suspense fallback={<Spin />}><Routes>
         <Route index element={<Pages.dash />} /><Route path="/companies" element={<Pages.cos />} /><Route path="/company" element={<Pages.co />} />
         <Route path="/invoices" element={<Pages.inv />} /><Route path="/prices" element={<Pages.prices />} /><Route path="/settings" element={<Pages.settings />} />

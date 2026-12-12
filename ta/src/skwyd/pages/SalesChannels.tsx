@@ -11,8 +11,8 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // Copy From another channel, drag to sort. Every switch asks which other channels and stores get the same change, then saves straight away.
 // Same keys and rules as the current portal (inactiveBranchIds "store", "store:channel", "store:channel:type"; customPrices; modifier link opts).
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/tremor/Badge";
+import { Button } from "@/components/tremor/Button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown";
 import { Input } from "@/components/ui/input";
@@ -131,7 +131,7 @@ function Tree({ s, M, open }: { s: S; M: M; open: (b: string, c: string) => void
     <button type="button" onClick={() => tog(b.id)} className="flex w-full items-center gap-3 px-5 py-3 ps-10 text-start text-sm hover:bg-gray-50 dark:hover:bg-gray-900"><Chev on={on} /><b className="font-medium text-gray-900 dark:text-gray-50">{b.name}</b><span className="text-gray-500">{cs.length} channel{cs.length === 1 ? "" : "s"}</span></button>
     {on && <div className="pb-2">{cs.map(c => <button key={c.id} type="button" onClick={() => open(b.id, scCode(c))} className="flex w-full border-t border-gray-100 dark:border-gray-800 items-center gap-3 px-5 py-2.5 ps-16 text-start text-sm hover:bg-gray-50 dark:hover:bg-gray-900">
       <span className="min-w-0 flex-1"><b className="block font-medium text-gray-900 dark:text-gray-50">{c.name}</b><span className="text-xs text-gray-500">{(SC_KINDS.find(k => k[0] === c.kind) || SC_KINDS[3])[1]} · {[...new Set((c.types || []).map(t => t === "fast" ? "dinein" : t))].map(t => (OTYPES.find(x => x[0] === t) || [t, t])[1]).join(", ")}</span></span><span className="text-gray-400">›</span></button>)}
-      <div className="py-1.5 ps-14"><Button variant="ghost" onClick={() => setDlg(b.id)} className="gap-2 text-blue-500 dark:text-blue-500"><RiAddLine className="size-4" />Create Sales Channel</Button></div></div>}</div>; };
+      <div className="py-1.5 ps-14"><Button type="button" variant="ghost" onClick={() => setDlg(b.id)} className="gap-2 gap-2 text-blue-500 dark:text-blue-500"><RiAddLine className="size-4" />Create Sales Channel</Button></div></div>}</div>; };
   const loose = list.filter(b => !b.brandId || !brands.some(x => x.id === b.brandId));
   return <>
     <PageBreadcrumb pageTitle="Sales Channels" />
@@ -174,12 +174,12 @@ function ScDialog({ s, M, b, code, onClose, onSaved, onDeleted }: { s: S; M: M; 
         <Label key={t} className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={types.includes(t)} onCheckedChange={(chk: boolean) => setTypes(o => chk ? [...o, t] : o.filter(x => x !== t))} />{tl}</Label>)}</div>}</F>
       {err && <p className="text-sm text-red-500">{err}</p>}
     </div>
-    <div className="mt-6 flex gap-3">{cur && <Button variant="destructive" onClick={del}>Delete</Button>}<Button className="ms-auto" disabled={busy} onClick={save}>Save</Button></div></DialogContent></Dialog>;
+    <div className="mt-6 flex gap-3">{cur && <Button type="button" variant="destructive" onClick={del}>Delete</Button>}<Button type="button" className="ms-auto" disabled={busy} onClick={save}>Save</Button></div></DialogContent></Dialog>;
 }
 
 /* ---------- one channel's menu ---------- */
 const CB = ({ on, set, label }: { on: boolean; set: (v: boolean) => void; label: string }) => <Checkbox aria-label={label} className="shrink-0" checked={on} onCheckedChange={(chk: boolean) => set(chk)} onClick={e => e.stopPropagation()} />;
-const Acts = ({ items }: { items: [string, () => void, boolean?][] }) => <DropdownMenu><DropdownMenuTrigger render={<Button size="sm" variant="outline" />}>Actions<RiArrowDownSLine className="size-4" /></DropdownMenuTrigger>
+const Acts = ({ items }: { items: [string, () => void, boolean?][] }) => <DropdownMenu><DropdownMenuTrigger render={<Button type="button" variant="secondary" className="gap-1.5 px-2.5 py-1.5" />}>Actions<RiArrowDownSLine className="size-4" /></DropdownMenuTrigger>
   <DropdownMenuContent align="start" className="w-44 p-2">{items.map(([t, f, d]) => <DropdownMenuItem key={t} className={d ? "text-red-600 dark:text-red-500" : ""} onClick={f}>{t}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>;
 function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch; back: () => void; go: (b: string, c: string) => void }) {
   const code = scCode(ch), br = s.branches.find(x => x.id === b), types = OTYPES.filter(([t]) => M.chTypes(b, code).includes(t));
@@ -267,16 +267,16 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
 
   return <>
     <PageBreadcrumb pageTitle="Sales Channels" current={ch.name + (br ? " · " + br.name : "")} />
-    <PageHead back={<><Button variant="outline" size="sm" onClick={back}><RiArrowLeftLine className="size-4" />Sales Channels</Button></>} title={<>{ch.name}</>} badges={<><span className="text-sm text-gray-500">{ch.kind === "online" ? (s.brands.find(x => x.id === ch.brandId)?.name || "") + " / all stores" : [s.brands.find(x => x.id === br?.brandId)?.name, br?.name].filter(Boolean).join(" / ")}</span>
-      {busy && <Badge variant="light" color="warning">{busy}</Badge>}</>} actions={<>
-        {others.length > 0 && <DropdownMenu><DropdownMenuTrigger render={<Button variant="outline" />}>Copy From<RiArrowDownSLine className="size-4" /></DropdownMenuTrigger>
+    <PageHead back={<><Button type="button" variant="secondary" onClick={back} className="gap-1.5 px-2.5 py-1.5"><RiArrowLeftLine className="size-4" />Sales Channels</Button></>} title={<>{ch.name}</>} badges={<><span className="text-sm text-gray-500">{ch.kind === "online" ? (s.brands.find(x => x.id === ch.brandId)?.name || "") + " / all stores" : [s.brands.find(x => x.id === br?.brandId)?.name, br?.name].filter(Boolean).join(" / ")}</span>
+      {busy && <Badge variant="warning">{busy}</Badge>}</>} actions={<>
+        {others.length > 0 && <DropdownMenu><DropdownMenuTrigger render={<Button type="button" variant="secondary" className="gap-2" />}>Copy From<RiArrowDownSLine className="size-4" /></DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52 p-2">{others.map(c => <DropdownMenuItem key={c.id} onClick={() => copyFrom(scCode(c))}>{c.name}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>}
-        <Button variant="outline" onClick={() => setScEdit(true)}>Settings</Button></>} />
+        <Button type="button" variant="secondary" onClick={() => setScEdit(true)}>Settings</Button></>} />
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
       {/* categories */}
       <aside className={BOX + " flex min-h-0 flex-col self-start overflow-hidden"}>
         <div className="flex items-center gap-2 border-b border-gray-200 px-4 py-3 dark:border-gray-800"><b className="font-medium whitespace-nowrap text-gray-900 dark:text-gray-50">Categories</b><span className="text-xs whitespace-nowrap text-gray-500">{nCatOn} of {nCatTop.length}</span>
-          <Button size="sm" className="ms-auto" onClick={() => setEdit(null)}><RiAddLine className="size-4" />Add Category</Button></div>
+          <Button type="button" className="gap-1.5 px-2.5 py-1.5 ms-auto" onClick={() => setEdit(null)}><RiAddLine className="size-4" />Add Category</Button></div>
         {cats.length > 0 && <div className="space-y-2 border-b border-gray-200 px-4 py-3 dark:border-gray-800">
           <TInput type="search" placeholder="Search categories" value={cq} onChange={e => setCq(e.target.value)} />
           <div className="flex items-center gap-2"><Label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400"><CB label="Select all categories" on={!!vis.length && vis.every(x => csel.has(x.c.id))} set={v => setCsel(v ? new Set(vis.map(x => x.c.id)) : new Set())} />{csel.size ? <b>{csel.size} Selected</b> : "Select All"}</Label>
@@ -293,16 +293,16 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
               {!sub && <span className="size-8 shrink-0 overflow-hidden rounded-md bg-gray-100 dark:bg-gray-800">{c.imageUrl && <img src={c.imageUrl} alt="" className="size-full object-cover" />}</span>}
               <span className="min-w-0 flex-1"><b className="block truncate font-medium text-gray-900 dark:text-gray-50">{c.name}</b>{!sub && nSub > 0 && <span className="text-xs text-gray-500">{nSub} sub-categor{nSub === 1 ? "y" : "ies"}</span>}</span>
               {!sub && nSub > 0 && <button type="button" aria-label={cex.has(c.id) ? "Hide sub-categories" : "Show sub-categories"} onClick={e => { e.stopPropagation(); setCex(o => { const n = new Set(o); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; }); }}><RiArrowDownSLine className={cn("size-4 text-gray-400", !(cq || cex.has(c.id)) && "-rotate-90 rtl:rotate-90")} /></button>}
-              <span onClick={e => e.stopPropagation()}><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon-xs" aria-label="Category actions">⋯</Button></DropdownMenuTrigger>
+              <span onClick={e => e.stopPropagation()}><DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" aria-label="Category actions" className="aspect-square p-1">⋯</Button></DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-36 p-2"><DropdownMenuItem onClick={() => setEdit(c)}>Edit</DropdownMenuItem><DropdownMenuItem className="text-red-600 dark:text-red-500" onClick={() => delCats([c.id])}>Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu></span>
             </div>); })}</div>
       </aside>
       {/* the chosen category's items */}
       <section className={BOX + " min-w-0 self-start overflow-hidden"}>
-        {!cur ? <div className="px-6 py-14 text-center"><b className="block text-gray-900 dark:text-gray-50">Start the {ch.name} menu</b><p className="mt-1 text-sm text-gray-500">Add a category on the left, then add products to it.</p><Button className="mt-4" onClick={() => setEdit(null)}><RiAddLine className="size-4" />Add Category</Button></div> : <>
+        {!cur ? <div className="px-6 py-14 text-center"><b className="block text-gray-900 dark:text-gray-50">Start the {ch.name} menu</b><p className="mt-1 text-sm text-gray-500">Add a category on the left, then add products to it.</p><Button type="button" className="gap-2 mt-4" onClick={() => setEdit(null)}><RiAddLine className="size-4" />Add Category</Button></div> : <>
           <div className="flex flex-wrap items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-800"><b className="font-medium text-gray-900 dark:text-gray-50">{(p => p ? p.name + " › " : "")(cats.find(x => x.id === catPar(cur)))}{cur.name}</b><span className="text-xs text-gray-500">{inCur.filter(p => st(p).on).length} of {inCur.length}</span>
-            <Button size="sm" className="ms-auto" onClick={() => setAdding(true)}><RiAddLine className="size-4" />Add Products</Button></div>
-          {!inCur.length ? <div className="px-6 py-14 text-center"><b className="block text-gray-900 dark:text-gray-50">No products in {cur.name}</b><p className="mt-1 text-sm text-gray-500">Pick the products this category shows on the {ch.name} menu.</p><Button className="mt-4" onClick={() => setAdding(true)}><RiAddLine className="size-4" />Add Products</Button></div> : <>
+            <Button type="button" className="gap-1.5 px-2.5 py-1.5 ms-auto" onClick={() => setAdding(true)}><RiAddLine className="size-4" />Add Products</Button></div>
+          {!inCur.length ? <div className="px-6 py-14 text-center"><b className="block text-gray-900 dark:text-gray-50">No products in {cur.name}</b><p className="mt-1 text-sm text-gray-500">Pick the products this category shows on the {ch.name} menu.</p><Button type="button" className="gap-2 mt-4" onClick={() => setAdding(true)}><RiAddLine className="size-4" />Add Products</Button></div> : <>
             <div className="flex flex-wrap items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-800">
               <Label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400"><CB label="Select all items" on={!!rows.length && rows.every(p => isel.has(p.id))} set={v => setIsel(v ? new Set(rows.map(p => p.id)) : new Set())} />{isel.size ? <b>{isel.size} Selected</b> : "Select All"}</Label>
               <Acts items={[["Activate", () => isel.size ? setTypesOf([...isel].flatMap(id => { const p = M.prod(id); return p ? [p.id, ...M.varKids(p).map(k => k.id)] : []; }), true).then(() => setIsel(new Set())) : toast("Select items first")],
@@ -317,11 +317,11 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
                   <TableCell><div className="flex items-center gap-2">{par ? <span className="ps-10" /> : <><CB label={"Select " + nm} on={isel.has(r.id)} set={v => setIsel(o => { const n = new Set(o); if (v) n.add(r.id); else n.delete(r.id); return n; })} />{!qq && <span className="cursor-grab text-gray-400 select-none" aria-hidden>⋮⋮</span>}</>}
                     <span onClick={e => e.stopPropagation()}><Switch size="sm" checked={x.on} aria-label={nm + " on the " + ch.name + " menu"} onCheckedChange={v => setTypesOf([r.id], v)} /></span></div></TableCell>
                   <TableCell className="min-w-48"><div className="flex items-center gap-3">{par ? <span className="text-gray-400">↳</span> : <span className="size-9 shrink-0 overflow-hidden rounded-md bg-gray-100 dark:bg-gray-800">{r.imageUrl && <img src={r.imageUrl} alt="" className="size-full object-cover" />}</span>}
-                    <span><b className="block font-medium text-gray-900 dark:text-gray-50">{nm}{!x.stock && <Badge variant="light" color="error" size="sm" className="ms-2">Sold out</Badge>}
-                      {!par && M.links(r).length > 0 && <Button variant="secondary" onClick={e => { e.stopPropagation(); setItem(r.id); }} className="ms-2 px-2 py-0.5 text-xs">{M.links(r).length} modifier{M.links(r).length === 1 ? "" : "s"} ›</Button>}</b><span className="text-xs text-gray-500">{vk.length ? `${vk.length} variants below` : money(base) + " · " + (Object.values(x.tprices).some(Boolean) ? "order type prices" : types.every(([t]) => x.types[t]) ? "all types" : types.filter(([t]) => x.types[t]).map(([, tl]) => tl).join(", ") || "off")}</span></span></div></TableCell>
+                    <span><b className="block font-medium text-gray-900 dark:text-gray-50">{nm}{!x.stock && <Badge variant="error" className="ms-2">Sold out</Badge>}
+                      {!par && M.links(r).length > 0 && <Button type="button" variant="secondary" onClick={e => { e.stopPropagation(); setItem(r.id); }} className="ms-2 px-2 py-0.5 text-xs">{M.links(r).length} modifier{M.links(r).length === 1 ? "" : "s"} ›</Button>}</b><span className="text-xs text-gray-500">{vk.length ? `${vk.length} variants below` : money(base) + " · " + (Object.values(x.tprices).some(Boolean) ? "order type prices" : types.every(([t]) => x.types[t]) ? "all types" : types.filter(([t]) => x.types[t]).map(([, tl]) => tl).join(", ") || "off")}</span></span></div></TableCell>
                   {types.map(([t, tl]) => <TableCell key={t} className="px-3 py-2.5" onClick={e => e.stopPropagation()}>{!vk.length && <div className="flex items-center gap-2"><Switch size="sm" checked={x.types[t]} aria-label={`${nm} as ${tl}`} onCheckedChange={v => change({ [r.id]: { ["t_" + t]: v } })} />
                     <PriceIn v={x.tprices[t]} ph={base} dis={!x.types[t]} label={`${nm} ${tl} price`} onSet={v => change({ [r.id]: { ["tp_" + t]: v } })} /></div>}</TableCell>)}
-                  <TableCell className="text-end" onClick={e => e.stopPropagation()}><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon-xs" aria-label="Product actions">⋯</Button></DropdownMenuTrigger>
+                  <TableCell className="text-end" onClick={e => e.stopPropagation()}><DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" aria-label="Product actions" className="aspect-square p-1">⋯</Button></DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-48 p-2">
                       <DropdownMenuItem onClick={() => change({ [r.id]: { stock: !x.stock } })}>{x.stock ? `Sold out at ${br?.name || "this store"}` : "Back in stock"}</DropdownMenuItem>
                       {Object.values(x.tprices).some(Boolean) && <DropdownMenuItem onClick={() => change({ [r.id]: Object.fromEntries(types.map(([t]) => ["tp_" + t, ""])) })}>Same price for all</DropdownMenuItem>}
@@ -338,7 +338,7 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
         {!ls.length ? <p className="text-sm text-gray-500">This item has no modifiers.</p> : <div className="overflow-x-auto"><Table className="w-full min-w-[560px] text-sm"><TableBody>{ls.map((l: any) => { const os = M.modOptions(l.modifierId), gt = grpTypes(l), gOn = types.some(([t]) => gt[t]);
           return [<TableRow key={l.modifierId} className={cn("border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-900", !gOn && "opacity-60")}><TableCell><div className="flex flex-wrap items-center gap-2">
             <Switch size="sm" checked={gOn} aria-label={M.modName(l.modifierId) + " on this menu"} onCheckedChange={v => change({ ["mg:" + r.id + "|" + l.modifierId]: Object.fromEntries(types.map(([t]) => ["to_" + t, v])) })} />
-            <b className="font-medium text-gray-900 dark:text-gray-50">{M.modName(l.modifierId)}</b><Badge variant="light" color="light">{rule(l)}</Badge>{+l.free > 0 && <Badge variant="light" color="light">{l.free} free</Badge>}<span className="text-xs text-gray-500">{os.filter(o => optSt(r, o).on).length}/{os.length} on</span></div></TableCell>
+            <b className="font-medium text-gray-900 dark:text-gray-50">{M.modName(l.modifierId)}</b><Badge variant="neutral">{rule(l)}</Badge>{+l.free > 0 && <Badge variant="neutral">{l.free} free</Badge>}<span className="text-xs text-gray-500">{os.filter(o => optSt(r, o).on).length}/{os.length} on</span></div></TableCell>
             {types.map(([t, tl]) => <TableCell key={t} className="px-3 py-2.5"><Label className="flex items-center gap-2 text-xs text-gray-500"><Switch size="sm" checked={gt[t]} aria-label={`${M.modName(l.modifierId)} for ${tl}`} onCheckedChange={v => change({ ["mg:" + r.id + "|" + l.modifierId]: { ["to_" + t]: v } })} />{tl}</Label></TableCell>)}</TableRow>,
             ...os.map(o => { const x = optSt(r, o), ob = +o.price || 0; return <TableRow key={o.id} className={cn("border-b border-gray-200 dark:border-gray-800", !x.on && "opacity-60")}>
               <TableCell><div className="flex items-center gap-3 ps-4"><Switch size="sm" checked={x.on} aria-label={o.name} onCheckedChange={v => change({ ["mo:" + r.id + "|" + o.id]: { on: v, ...Object.fromEntries(types.map(([t]) => ["to_" + t, v])) } })} />
@@ -374,7 +374,7 @@ function CatDialog({ s, M, b, code, c, cats, onClose, onNew }: { s: S; M: M; b: 
       {!hasSubs && <F l="Parent Category"><SelectNative value={par} onChange={e => setPar(e.target.value)}><option value="">None (main category)</option>{parents.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectNative></F>}
       {!par && <F l="Image"><ImageField value={img} onChange={setImg} /></F>}
       {err && <p className="text-sm text-red-500">{err}</p>}</div>
-    <div className="mt-6 flex justify-end gap-3"><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={busy} onClick={save}>Save</Button></div></DialogContent></Dialog>;
+    <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="button" disabled={busy} onClick={save}>Save</Button></div></DialogContent></Dialog>;
 }
 
 /* ---------- pick the items of a channel category: ticked = in it ---------- */
@@ -389,12 +389,12 @@ function AddItems({ s, M, c, onClose }: { s: S; M: M; c: Row; onClose: () => voi
   return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="sm:max-w-3xl"><DialogHeader><DialogTitle>Items in {c.name}</DialogTitle></DialogHeader>
     <TInput type="search" className="mt-3" placeholder="Search products" value={q} onChange={e => setQ(e.target.value)} autoFocus />
     <div className="mt-3 space-y-5">{!Object.keys(groups).length ? <p className="py-8 text-center text-sm text-gray-500">No products.</p> : Object.keys(groups).sort().map(g => { const ps = groups[g].sort(bySort), allOn = ps.every(p => on.has(p.id));
-      return <div key={g}><div className="mb-2 flex items-center justify-between"><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{g}</b><Button type="button" variant="link" className="" onClick={() => setOn(o => { const n = new Set(o); ps.forEach(p => allOn ? n.delete(p.id) : n.add(p.id)); return n; })}>{allOn ? "Clear" : "Select all"}</Button></div>
+      return <div key={g}><div className="mb-2 flex items-center justify-between"><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{g}</b><Button variant="ghost" type="button" className="border-0 p-0 font-normal text-blue-500 shadow-none hover:bg-transparent hover:underline dark:text-blue-500" onClick={() => setOn(o => { const n = new Set(o); ps.forEach(p => allOn ? n.delete(p.id) : n.add(p.id)); return n; })}>{allOn ? "Clear" : "Select all"}</Button></div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{ps.map(p => <Label key={p.id} className={cn("flex cursor-pointer items-center gap-3 rounded-lg border p-2 text-sm", on.has(p.id) ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10" : "border-gray-200 dark:border-gray-800")}>
           <Checkbox checked={on.has(p.id)} onCheckedChange={(chk: boolean) => setOn(o => { const n = new Set(o); if (chk) n.add(p.id); else n.delete(p.id); return n; })} />
           <span className="size-9 shrink-0 overflow-hidden rounded-md bg-gray-100 dark:bg-gray-800">{p.imageUrl && <img src={p.imageUrl} alt="" loading="lazy" className="size-full object-cover" />}</span>
           <span className="min-w-0"><b className="block truncate font-medium text-gray-900 dark:text-gray-50">{p.name}</b><span className="text-xs text-gray-500">{priceOf(p)}</span></span></Label>)}</div></div>; })}</div>
-    <div className="mt-4 flex items-center gap-3"><span className="text-sm text-gray-500">{on.size} in this category{add.length ? ` · ${add.length} to add` : ""}{rm.length ? ` · ${rm.length} to remove` : ""}</span><Button className="ms-auto" disabled={busy || !(add.length || rm.length)} onClick={save}>Save</Button></div></DialogContent></Dialog>;
+    <div className="mt-4 flex items-center gap-3"><span className="text-sm text-gray-500">{on.size} in this category{add.length ? ` · ${add.length} to add` : ""}{rm.length ? ` · ${rm.length} to remove` : ""}</span><Button type="button" className="ms-auto" disabled={busy || !(add.length || rm.length)} onClick={save}>Save</Button></div></DialogContent></Dialog>;
 }
 
 /* ---------- where a switch applies: this channel always; tick other channels of this store or other stores ---------- */
@@ -408,5 +408,5 @@ function ScopeAsk({ s, M, b, code, onDone }: { s: S; M: M; b: string; code: stri
     <div className="mt-4 divide-y divide-gray-200 dark:divide-gray-800">{!brs.length ? <p className="py-3 text-sm text-gray-500">No other sales channels</p> : brs.map(({ x, chs }) =>
       <div key={x.id} className="flex flex-wrap items-center gap-x-5 gap-y-2 py-3"><b className="w-40 text-sm font-medium text-gray-900 dark:text-gray-50">{x.name}</b>{chs.map(([c, n]) =>
         <Label key={c} className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={!!pick[x.id]?.has(c)} onCheckedChange={(chk: boolean) => tog(x.id, c, chk)} />{n}</Label>)}</div>)}</div>
-    <div className="mt-5 flex justify-end gap-3"><Button variant="outline" onClick={() => onDone(null)}>Cancel</Button><Button onClick={go} autoFocus>Save</Button></div></DialogContent></Dialog>;
+    <div className="mt-5 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={() => onDone(null)}>Cancel</Button><Button type="button" onClick={go} autoFocus>Save</Button></div></DialogContent></Dialog>;
 }

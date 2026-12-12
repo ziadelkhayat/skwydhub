@@ -7,7 +7,7 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // Employee Management → Schedule: shifts per store by day / week / month (draft → publish), open shifts, labor cost vs sales,
 // time off and clock-ins shown in the grid, drag a shift to move it (Ctrl / Alt copies). Same rules as the current portal.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/tremor/Button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { put, type Row } from "@/lib/db";
@@ -117,14 +117,14 @@ export default function SchedulePage() {
           {<FilterSelect multiple title="Brand" value={brand} onChange={v => setBrand(v)} all="All Brands" options={s.brands.filter(b => live(b) && b.active !== false).map(b => ({ value: String(b.id), label: String(b.name) }))} />}
           <FilterSelect title="Store" value={br} onChange={v => setBr(v)} required options={brs.map(b => ({ value: String(b.id), label: String(b.name) }))} />
           <SegTabs value={view} onChange={setView} items={[["day", "Day"], ["week", "Week"], ["month", "Month"]]} />
-          <div className="flex items-center gap-2"><Button variant="outline" size="icon-lg" aria-label="Previous" onClick={() => step(-1)}><RiArrowLeftSLine className="size-5" /></Button>
+          <div className="flex items-center gap-2"><Button type="button" variant="secondary" aria-label="Previous" onClick={() => step(-1)} className="aspect-square p-2.5"><RiArrowLeftSLine className="size-5" /></Button>
             <span className="min-w-44 text-center text-sm font-medium text-gray-900 dark:text-gray-50">{label}</span>
-            <Button variant="outline" size="icon-lg" aria-label="Next" onClick={() => step(1)}><RiArrowRightSLine className="size-5" /></Button>
-            {!isNow && <Button variant="outline" onClick={() => setAt(today())}>{nowLbl}</Button>}</div>
+            <Button type="button" variant="secondary" aria-label="Next" onClick={() => step(1)} className="aspect-square p-2.5"><RiArrowRightSLine className="size-5" /></Button>
+            {!isNow && <Button type="button" variant="secondary" onClick={() => setAt(today())}>{nowLbl}</Button>}</div>
         </div>
-        <div className="flex flex-wrap gap-3">{view === "week" && <Button variant="outline" onClick={copyLast}>Copy Last Week</Button>}
-          <Button variant="outline" onClick={() => setForm({ emp: "", day: view === "day" ? at : days.includes(t0) ? t0 : days[0] })}><RiAddLine className="size-5" />Add Shift</Button>
-          <Button disabled={!drafts.length} onClick={publish}>Publish{drafts.length ? ` (${drafts.length})` : ""}</Button></div>
+        <div className="flex flex-wrap gap-3">{view === "week" && <Button type="button" variant="secondary" onClick={copyLast}>Copy Last Week</Button>}
+          <Button type="button" variant="secondary" onClick={() => setForm({ emp: "", day: view === "day" ? at : days.includes(t0) ? t0 : days[0] })} className="gap-2"><RiAddLine className="size-5" />Add Shift</Button>
+          <Button type="button" disabled={!drafts.length} onClick={publish}>Publish{drafts.length ? ` (${drafts.length})` : ""}</Button></div>
       </div>
       <dl className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">{cards.map(([l, v, d]) => (
         <Card key={l}><dt className="text-sm font-medium text-gray-500 dark:text-gray-500">{l}</dt>
@@ -195,8 +195,8 @@ function ShiftForm({ s, br, f, onClose }: { s: S; br: string; f: { id?: string; 
           <F l="Note" full><Input placeholder="Shown to the employee" value={v.note} onChange={e => set("note", e.target.value)} /></F>
           {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
           <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
-            {x && <Button type="button" variant="destructive" className="sm:me-auto" onClick={async () => { if (!(await askYes("Delete this shift?", "Delete", true))) return; try { await put("work_shifts", x.id, { deleted: true }); toast("Shift deleted"); onClose(); } catch { toast("Couldn't delete.", "error"); } }}>Delete</Button>}
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
+            {x && <Button variant="destructive" type="button" className="sm:me-auto" onClick={async () => { if (!(await askYes("Delete this shift?", "Delete", true))) return; try { await put("work_shifts", x.id, { deleted: true }); toast("Shift deleted"); onClose(); } catch { toast("Couldn't delete.", "error"); } }}>Delete</Button>}
+            <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
         </form>
       </DialogContent>
     </Dialog>);

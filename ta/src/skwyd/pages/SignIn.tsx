@@ -1,7 +1,7 @@
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Sign in (TailAdmin sign-in page): account number + phone number + a code on WhatsApp; email and password stays as a fallback for the owner.
 import { SkwydLogo } from "@/components/shared/skwyd-logo";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/tremor/Button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { sb } from "@/lib/supabase";
@@ -77,7 +77,7 @@ export default function SignInPage({ message }: { message: string }) {
               {(err || note) && <p className={err ? "text-sm text-red-500" : "text-sm text-emerald-600 dark:text-emerald-500"}>{err || note}</p>}
               <Button className="w-full" type="submit" disabled={busy}>{busy ? "…" : pw || sentTo ? "Sign In" : "Send Code On WhatsApp"}</Button>
             </form>
-            <Button type="button" variant="link" className="mt-6 justify-start" onClick={() => { setPw(!pw); setErr(""); setNote(""); }}>
+            <Button variant="ghost" type="button" className="border-0 p-0 font-normal text-blue-500 shadow-none hover:bg-transparent hover:underline dark:text-blue-500 mt-6 justify-start" onClick={() => { setPw(!pw); setErr(""); setNote(""); }}>
               {pw ? "Sign in with your phone number instead" : "Sign in with email and password instead"}</Button>
       </div>
       <div className="fixed right-6 bottom-6 z-50 hidden sm:block"><ThemeToggler /></div>

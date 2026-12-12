@@ -9,8 +9,8 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // Cost Adjustment and Count Sheets. Same documents (inventory_docs), steps, rules and database calls (skwyd_close_inv_doc, skwyd_doc_action,
 // stock_counts) as the current portal, in TailAdmin layout. Route: /<kind route>, a document: /<kind route>?id=… (?id=new for a new draft).
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/tremor/Badge";
+import { Button } from "@/components/tremor/Button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -52,7 +52,7 @@ const n2 = (v: any) => (+v || 0).toLocaleString("en-US", { minimumFractionDigits
 const fmtCost = (n: number) => money(n).replace(/(\.\d{2})$/, "$1");
 const refOf = (d?: Row) => !d || !d.ref ? d?.ref || "" : d.kind === "purchase" ? String(d.ref).replace(/^P[OR]-/, d.reason === "po" ? "PO-" : "PR-") : String(d.ref);
 const stTxt = (d: Row) => d.status === "closed" ? "Closed" : d.status === "pending" ? "Pending" : d.status === "rejected" ? "Declined" : "Draft";
-const St = ({ d }: { d: Row }) => <Badge variant="light" color={d.status === "closed" ? "success" : d.status === "pending" ? "warning" : d.status === "rejected" ? "error" : "light"}>{stTxt(d)}</Badge>;
+const St = ({ d }: { d: Row }) => <Badge variant={d.status === "closed" ? "success" : d.status === "pending" ? "warning" : d.status === "rejected" ? "error" : "neutral"}>{stTxt(d)}</Badge>;
 const nameUnit = (it: any) => { const m = /\(([^()]*)\)\s*$/.exec(it?.name || ""), u = m && /^\s*[\d.,]*\s*([a-zA-Z]+)\s*$/.exec(m[1]); return u ? u[1] : ""; };
 const storUnit = (it: any) => it?.storageUnit || nameUnit(it) || "unit";
 const ingUnit = (it: any) => it?.ingredientUnit || it?.storageUnit || nameUnit(it) || "unit";
@@ -141,7 +141,7 @@ function DocExportDialog({ route, K, s, lvl, onClose }: { route: string; K: K; s
     <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">Please ensure that the selected date range is within 31 days for exporting.</p>
     <div className="mt-4"><F l="Business Date" req><RangeInput from={from} to={to} onChange={(a, b) => { setFrom(a); setTo(b); }} /></F></div>
     {err && <p className="mt-3 text-sm text-red-500">{err}</p>}
-    <div className="mt-6 flex justify-end gap-3"><Button variant="outline" onClick={onClose}>Close</Button><Button onClick={go}>Export</Button></div></DialogContent></Dialog>;
+    <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose}>Close</Button><Button type="button" onClick={go}>Export</Button></div></DialogContent></Dialog>;
 }
 function DocList({ route, K, s }: { route: string; K: K; s: S }) {
   const nav = useNavigate(), { locName } = useLoc(s);
@@ -193,12 +193,12 @@ function DocList({ route, K, s }: { route: string; K: K; s: S }) {
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
           {tabs.length ? <SegTabs value={tab} onChange={setTab} items={tabs} /> : <span />}
           <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center"><Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} />
-            <DropdownMenu><DropdownMenuTrigger render={<Button variant="outline" />}><RiDownload2Line className="size-5" />Export<RiArrowDownSLine className="size-4" /></DropdownMenuTrigger>
+            <DropdownMenu><DropdownMenuTrigger render={<Button type="button" variant="secondary" className="gap-2" />}><RiDownload2Line className="size-5" />Export<RiArrowDownSLine className="size-4" /></DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-60 p-2"><DropdownMenuItem onClick={() => setEx("docs")}>Export {K.plural}</DropdownMenuItem>{K.kind !== "sheet" && <DropdownMenuItem onClick={() => setEx("items")}>Export {K.plural} Items</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu>
-            <Button onClick={() => K.kind === "cost" ? nav(`/${route}?id=new`) : setNw(true)}><RiAddLine className="size-5" />New {K.title}</Button></div>
+            <Button type="button" onClick={() => K.kind === "cost" ? nav(`/${route}?id=new`) : setNw(true)} className="gap-2"><RiAddLine className="size-5" />New {K.title}</Button></div>
         </div>
         {docFltFields(K).some(x => x[2] !== "text") && <div className="flex flex-wrap items-center gap-2"><DocFilters K={K} s={s} f={f} setF={setF} />
-          {Object.keys(f).length > 0 && <Button variant="ghost" onClick={() => setF({})} className="h-[30px] py-1 text-gray-500">Clear filters</Button>}</div>}
+          {Object.keys(f).length > 0 && <Button type="button" variant="ghost" onClick={() => setF({})} className="h-[30px] py-1 text-gray-500">Clear filters</Button>}</div>}
         <div className="relative overflow-x-auto">
           {!rows.length ? <EmptyState text={all0.length ? "Nothing matches." : `No ${K.plural.toLowerCase()} yet.`} />
             : <Table className="min-w-full"><TableHead><TableRow>{head.map(h => <TableHeaderCell key={h} className={TH + (h === "Total" ? " text-end" : "")}>{h}</TableHeaderCell>)}</TableRow></TableHead>
@@ -247,7 +247,7 @@ function NewDialog({ route, K, s, onClose }: { route: string; K: K; s: S; onClos
       <DialogContent className="w-full sm:max-w-md">
         <DialogHeader><DialogTitle>New {PUR ? "Purchase" : K.title}</DialogTitle></DialogHeader>
         <div className="mt-6 space-y-5">{fields}{err && <p className="text-sm text-red-500">{err}</p>}</div>
-        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button variant="outline" onClick={onClose}>Close</Button><Button onClick={go}>Save</Button></div>
+        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button type="button" variant="secondary" onClick={onClose}>Close</Button><Button type="button" onClick={go}>Save</Button></div>
       </DialogContent>
     </Dialog>);
 }
@@ -272,7 +272,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
   // (checked when the saved reference or consumption changes, as the effect did)
   const savedKey = saved ? saved.ref + "|" + (saved.consumed?.length ?? "") : "", [seenSaved, setSeenSaved] = useState<string | null>(null);
   if (savedKey !== seenSaved) { setSeenSaved(savedKey); if (saved && d && !busy && ((saved.ref && !d.ref) || (Array.isArray(saved.consumed) && saved.consumed.length && !(d.consumed || []).length))) setD((o: any) => ({ ...o, ref: o.ref || saved.ref, consumed: saved.consumed?.length ? saved.consumed : o.consumed })); }
-  if (!d) return <><PageBreadcrumb pageTitle={K.title} /><EmptyState text="This document isn't there anymore."><Button variant="outline" onClick={() => nav("/" + route)}>Back</Button></EmptyState></>;
+  if (!d) return <><PageBreadcrumb pageTitle={K.title} /><EmptyState text="This document isn't there anymore."><Button type="button" variant="secondary" onClick={() => nav("/" + route)}>Back</Button></EmptyState></>;
   const ro = d.status !== "draft", loc = d.locationId, stockOf = (l: string, item: string) => stock?.[l]?.[item];
   const isRecv = !!K.flow && d.status === "pending" && K.kind !== "torder";
   const rv = recv || (isRecv ? d.items.map((l: any) => ({ qty: l.qty ?? "", cost: l.cost ?? itemOf(l.itemId)?.cost ?? "" })) : null);
@@ -393,12 +393,12 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
   const title = (() => { const r = refOf(d), px = ({ pc: "PC", pw: "PW" } as any)[pv] || (K.kind === "production" ? "PRD" : ""); return r ? (px ? r.replace(/^[A-Z]+-/, px + "-") : r) : pv === "pc" ? "Consumption From Production" : pv === "pw" ? "Waste From Production" : "New " + K.title.toLowerCase(); })();
   const prodCost = () => ro && (d.consumed || []).length ? d.consumed.reduce((t: number, c: any) => t + (+c.qty || 0) * (+c.cost || 0), 0) : d.items.reduce((t: number, l: any) => t + (+l.qty || 0) * (ro && l.cost != null ? +l.cost : C.recipe(itemOf(l.itemId)?.ingredients)), 0);
   const B = busy;
-  const flowBtns = !K.flow ? null : d.status === "draft" ? (K.kind === "purchase" && !K.po ? <Button disabled={B || !d.items.length} onClick={() => flow("recvnow")}>{B ? "Working…" : "Receive Items"}</Button> : <Button disabled={B || !d.items.length} onClick={() => flow("submit")}>{B ? "Working…" : K.kind === "transfer" ? "Send Items" : "Submit For Review"}</Button>)
-    : d.status !== "pending" ? null : K.po ? <><Button variant="destructive" disabled={B} onClick={() => flow("reject")}>Decline</Button><Button disabled={B} onClick={() => flow("approve")}>{B ? "Working…" : "Approve"}</Button></>
-    : K.kind === "torder" ? <><Button variant="destructive" disabled={B} onClick={() => flow("reject")}>Decline</Button><Button disabled={B} onClick={() => flow("fulfil")}>Accept</Button></>
-    : <>{K.kind === "purchase" && <Button variant="destructive" disabled={B} onClick={() => flow("reject")}>Decline</Button>}<Button disabled={B} onClick={() => flow("receive")}>{B ? "Working…" : "Receive Items"}</Button></>;
+  const flowBtns = !K.flow ? null : d.status === "draft" ? (K.kind === "purchase" && !K.po ? <Button type="button" disabled={B || !d.items.length} onClick={() => flow("recvnow")}>{B ? "Working…" : "Receive Items"}</Button> : <Button type="button" disabled={B || !d.items.length} onClick={() => flow("submit")}>{B ? "Working…" : K.kind === "transfer" ? "Send Items" : "Submit For Review"}</Button>)
+    : d.status !== "pending" ? null : K.po ? <><Button type="button" variant="destructive" disabled={B} onClick={() => flow("reject")}>Decline</Button><Button type="button" disabled={B} onClick={() => flow("approve")}>{B ? "Working…" : "Approve"}</Button></>
+    : K.kind === "torder" ? <><Button type="button" variant="destructive" disabled={B} onClick={() => flow("reject")}>Decline</Button><Button type="button" disabled={B} onClick={() => flow("fulfil")}>Accept</Button></>
+    : <>{K.kind === "purchase" && <Button type="button" variant="destructive" disabled={B} onClick={() => flow("reject")}>Decline</Button>}<Button type="button" disabled={B} onClick={() => flow("receive")}>{B ? "Working…" : "Receive Items"}</Button></>;
   // the document's summary
-  const lnk = (r: string, lid: string) => <Button type="button" variant="link" className="" onClick={() => openWin(`/${r}?id=${lid}`)}>{refOf(s.inv_docs.find(x => x.id === lid)) || "Open"}</Button>;
+  const lnk = (r: string, lid: string) => <Button variant="ghost" type="button" className="border-0 p-0 font-normal text-blue-500 shadow-none hover:bg-transparent hover:underline dark:text-blue-500" onClick={() => openWin(`/${r}?id=${lid}`)}>{refOf(s.inv_docs.find(x => x.id === lid)) || "Open"}</Button>;
   const info: [string, React.ReactNode][] = K.flow ? [
     ...(K.kind === "purchase" ? [["Supplier", supName(d.supplierId)]] as any : []),
     ...(K.kind === "torder" ? [["Source", locName(d.destId)], ["Destination", locName(d.locationId)]] : [[K.kind === "purchase" ? "Destination" : "Source", locName(d.locationId)], ...(K.kind !== "purchase" ? [["Destination", locName(d.destId)]] : [])]),
@@ -434,7 +434,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
       if (K.kind === "purchase" && draft) return [...src, money(+(l.cost ?? it.cost ?? 0)), qv(l.qty, it), money((+l.qty || 0) * (+(l.cost ?? it.cost ?? 0)))];
       return [...src, qv(l.qty, it), ...(isRecv ? [qv(rv![ix].qty, it)] : d.status === "closed" && K.kind !== "torder" ? [n2(l.qty)] : []), ...(K.kind === "purchase" ? [money(+c || 0), money((+q || 0) * (+c || 0))] : [])]; }
     if (K.kind === "quantity") { const cost = ro && l.cost != null ? +l.cost : +it.cost || 0, q = +l.qty || 0; return [...(ro ? [] : [sCell(loc, l.itemId)]), qv(l.qty, it), ...(ro ? [] : [stock === null ? "…" : n2(Math.max(0, (cur || 0) + (d.direction === "add" ? q : -q)))]), cost ? money(cost) : "—", cost ? money(cost * q) : "—"]; }
-    if (K.kind === "production") { const uc = ro && l.cost != null ? +l.cost : C.recipe(it.ingredients); return [<>{!ro && !(it.ingredients || []).length && <Badge className="me-2" variant="light" color="error">No ingredients</Badge>}{qv(l.qty, it)}</>, fmtCost(uc), fmtCost(uc * (+l.qty || 0))]; }
+    if (K.kind === "production") { const uc = ro && l.cost != null ? +l.cost : C.recipe(it.ingredients); return [<>{!ro && !(it.ingredients || []).length && <Badge variant="error" className="me-2">No ingredients</Badge>}{qv(l.qty, it)}</>, fmtCost(uc), fmtCost(uc * (+l.qty || 0))]; }
     if (K.kind === "cost") return [ro ? (l.old != null ? money(l.old) : "—") : (+it.cost ? money(it.cost) : "—"), l.cost === "" || l.cost == null ? <span key="c" className="text-gray-400">—</span> : money(l.cost)];
     if (K.count && ro) { const sys = l.sys, c = +l.qty || 0, v = sys == null ? null : c - +sys, uc = l.cost != null ? +l.cost : +it.cost || 0;
       return [n2(c), sys == null ? "—" : n2(sys), <span key="v" className={v != null && v < 0 ? "font-semibold text-red-500" : ""}>{v == null ? "—" : (v > 0 ? "+" : "") + n2(v)}</span>, v == null || !+sys ? "—" : (v > 0 ? "+" : "") + (v / +sys * 100).toFixed(1) + "%", v == null || !uc ? "—" : money(v * uc)]; }
@@ -466,14 +466,14 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
     <>
       <PageBreadcrumb pageTitle={title} />
       <Card className="mb-6 flex flex-col gap-4 p-5 lg:flex-row lg:items-center">
-        <div className="flex flex-1 items-center gap-3"><Button variant="outline" size="icon" aria-label="Back" onClick={() => nav("/" + route)}><RiArrowLeftLine className="size-5" /></Button>
+        <div className="flex flex-1 items-center gap-3"><Button type="button" variant="secondary" aria-label="Back" onClick={() => nav("/" + route)} className="aspect-square p-2"><RiArrowLeftLine className="size-5" /></Button>
           <div><span className="block text-xs text-gray-500">Inventory · {K.title}</span><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{title}</h3></div>{K.kind !== "sheet" && <St d={d} />}</div>
         {(d.items.length > 0 || d.id) && <div className="flex flex-wrap gap-3">
-          {d.id && <Button variant="outline" onClick={print}>Print</Button>}
-          {d.id && !ro && <Button variant="outline" className="text-red-500" onClick={del}>Delete Permanently</Button>}
-          {!ro && K.kind !== "cost" && <Button variant="outline" onClick={() => setDlg({ kind: "head" })}>Edit</Button>}
-          {!ro && <Button variant={K.kind === "sheet" ? "default" : "outline"} disabled={B} onClick={() => saveDoc()}>{K.kind === "sheet" ? "Save" : "Save Draft"}</Button>}
-          {!ro && K.kind !== "sheet" && !K.flow && <Button disabled={B || !d.items.length} onClick={submit}>{B ? "Working…" : K.count || K.kind === "spot" ? "Submit Count" : K.kind === "production" ? "Produce Items" : "Submit"}</Button>}
+          {d.id && <Button type="button" variant="secondary" onClick={print}>Print</Button>}
+          {d.id && !ro && <Button type="button" variant="secondary" className="text-red-500" onClick={del}>Delete Permanently</Button>}
+          {!ro && K.kind !== "cost" && <Button type="button" variant="secondary" onClick={() => setDlg({ kind: "head" })}>Edit</Button>}
+          {!ro && <Button type="button" variant={K.kind === "sheet" ? "primary" : "secondary"} disabled={B} onClick={() => saveDoc()}>{K.kind === "sheet" ? "Save" : "Save Draft"}</Button>}
+          {!ro && K.kind !== "sheet" && !K.flow && <Button type="button" disabled={B || !d.items.length} onClick={submit}>{B ? "Working…" : K.count || K.kind === "spot" ? "Submit Count" : K.kind === "production" ? "Produce Items" : "Submit"}</Button>}
           {flowBtns}</div>}
       </Card>
       {err && <Callout className="mb-6" variant="error" title={err} />}
@@ -490,11 +490,11 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
           <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div className="flex items-center gap-2"><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">Items</h3><span className="text-sm text-gray-500">{d.items.length}</span></div>
             {!ro && <div className="flex flex-wrap gap-3">
-              {K.kind !== "sheet" && d.items.length > 0 && <Button size="sm" variant="outline" onClick={() => setDlg({ kind: "all" })}>{K.kind === "purchase" ? "Edit Quantities & Cost" : K.kind === "cost" ? "Edit Costs" : "Edit Quantities"}</Button>}
+              {K.kind !== "sheet" && d.items.length > 0 && <Button type="button" variant="secondary" onClick={() => setDlg({ kind: "all" })} className="gap-1.5 px-2.5 py-1.5">{K.kind === "purchase" ? "Edit Quantities & Cost" : K.kind === "cost" ? "Edit Costs" : "Edit Quantities"}</Button>}
               {K.kind === "spot" && sheets.length > 0 && <SelectNative aria-label="Load a count sheet" className="w-48" value="" onChange={e => { const sh = sheets.find(x => x.id === e.target.value); if (sh) { const n = addItems((sh.items || []).map((l: any) => l.itemId)); toast(`${n} item${n === 1 ? "" : "s"} added from ${sh.name || "the count sheet"}`); } }}>
                 <option value="">Load Count Sheet…</option>{sheets.map(x => <option key={x.id} value={x.id}>{x.name || x.ref}</option>)}</SelectNative>}
-              {K.kind !== "sheet" && <Button size="sm" variant="outline" onClick={importCsv}><RiUpload2Line className="size-4" />Import Items</Button>}
-              <Button size="sm" onClick={() => setDlg({ kind: "add" })}><RiAddLine className="size-4" />Add Items</Button></div>}
+              {K.kind !== "sheet" && <Button type="button" variant="secondary" onClick={importCsv} className="gap-1.5 px-2.5 py-1.5"><RiUpload2Line className="size-4" />Import Items</Button>}
+              <Button type="button" onClick={() => setDlg({ kind: "add" })} className="gap-1.5 px-2.5 py-1.5"><RiAddLine className="size-4" />Add Items</Button></div>}
           </div>
           <div className="relative overflow-x-auto">
             {!d.items.length ? <EmptyState text="No items yet. Add items above." />
@@ -503,7 +503,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
                   <TableRow key={l.itemId + ix} onClick={() => openRow(ix)} className={editable && K.kind !== "sheet" ? TR : ""}>
                     <TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{it.name}</TableCell><TableCell className={TD}>{it.sku || ""}</TableCell>
                     {cells(l, ix).map((c, j) => <TableCell key={j} className={TD + (K.kind === "sheet" ? "" : " text-end")}>{c}</TableCell>)}
-                    {!ro && <TableCell className={TD + " text-end"}><Button type="button" aria-label={"Remove " + it.name} onClick={e => { e.stopPropagation(); up({ items: d.items.filter((_: any, j: number) => j !== ix) }); }} variant="ghost" size="icon-xs" className="text-gray-400 hover:text-red-600">×</Button></TableCell>}</TableRow>); })}</TableBody>
+                    {!ro && <TableCell className={TD + " text-end"}><Button variant="ghost" type="button" aria-label={"Remove " + it.name} onClick={e => { e.stopPropagation(); up({ items: d.items.filter((_: any, j: number) => j !== ix) }); }} className="aspect-square p-1 text-gray-400 hover:text-red-600">×</Button></TableCell>}</TableRow>); })}</TableBody>
                 {total != null && <TableFoot><TableRow><TableCell className={TD + " font-semibold text-gray-900 dark:text-gray-50"} colSpan={head.length - 1}>Total</TableCell><TableCell className={TD + " text-end font-semibold text-gray-900 dark:text-gray-50"}>{money(total)}</TableCell>{!ro && <TableCell />}</TableRow></TableFoot>}</Table>}
           </div>
         </div>
@@ -541,8 +541,8 @@ function HeadDialog({ d, K, s, locs, onClose, onSave }: { d: any; K: K; s: S; lo
           <F l="Notes" full><Textarea rows={3} value={v.notes} onChange={e => set("notes", e.target.value)} /></F>
           {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
         </div>
-        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button variant="outline" onClick={onClose}>Close</Button>
-          <Button onClick={() => { if (K.kind === "sheet" && !v.name.trim()) return setErr("Give the count sheet a name."); if (v.destId && v.destId === v.locationId) return setErr("Source and destination must be different.");
+        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button type="button" variant="secondary" onClick={onClose}>Close</Button>
+          <Button type="button" onClick={() => { if (K.kind === "sheet" && !v.name.trim()) return setErr("Give the count sheet a name."); if (v.destId && v.destId === v.locationId) return setErr("Source and destination must be different.");
             const { del, ...p } = v; onSave({ ...p, name: p.name.trim(), reason: K.kind === "quantity" ? p.reason.trim() : d.reason, notes: p.notes.trim(), additionalCost: +p.additionalCost || 0, ...(K.po ? { deliveryAt: del ? new Date(del + "T00:00:00").toISOString() : null } : {}) }); }}>Save</Button></div>
       </DialogContent>
     </Dialog>);
@@ -575,8 +575,8 @@ function QtyDialog({ K, rows, d, rv, itemOf, onClose, onSave, onDelete }: { K: K
                 {q && t && <F l={`Quantity (${ingUnit(it)})`} help={`1 ${storUnit(it)} = ${n2(+it.factor || 1)} ${ingUnit(it)}`}><Input type="number" min="0" step="any" inputMode="decimal" value={x.i} onChange={e => setX({ i: e.target.value })} /></F>}
                 {c && <F l={K.kind === "cost" ? "New Cost" : "Cost"} req><Input type="number" min="0" step="any" inputMode="decimal" value={x.c} onChange={e => setX({ c: e.target.value })} /></F>}</div></div>; })}
           {err && <p className="text-sm text-red-500">{err}</p>}
-          <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">{onDelete && <Button type="button" variant="destructive" className="sm:me-auto" onClick={onDelete}>Delete</Button>}
-            <Button type="button" variant="outline" onClick={onClose}>Close</Button><Button type="submit">Save</Button></div>
+          <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">{onDelete && <Button variant="destructive" type="button" className="sm:me-auto" onClick={onDelete}>Delete</Button>}
+            <Button variant="secondary" type="button" onClick={onClose}>Close</Button><Button type="submit">Save</Button></div>
         </form>
       </DialogContent>
     </Dialog>);

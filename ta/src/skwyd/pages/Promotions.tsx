@@ -8,8 +8,8 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // Marketing → Promotions: list (All / Active / Inactive / Deleted, search) and the two-step form (Offer, then Schedule) with a live preview,
 // same types, rules and "promotions" settings document as the current portal.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/tremor/Badge";
+import { Button } from "@/components/tremor/Button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -47,7 +47,7 @@ function summary(p: any, prods: Row[]) {
 }
 function status(p: any): [string, string] {
   const t = new Date().toLocaleDateString("en-CA");
-  if (p.deleted) return ["Deleted", "error"]; if (p.active === false) return ["Inactive", "light"];
+  if (p.deleted) return ["Deleted", "error"]; if (p.active === false) return ["Inactive", "neutral"];
   if (p.start && p.start > t) return ["Scheduled", "warning"]; if (p.end && p.end < t) return ["Expired", "error"]; return ["Active", "success"];
 }
 const period = (p: any) => p.start || p.end ? (p.start ? fmtDate(p.start + "T00:00") : "Now") + " – " + (p.end ? fmtDate(p.end + "T00:00") : "No end") : "Always";
@@ -70,10 +70,10 @@ export default function PromotionsPage() {
           { id: "Type", title: "Type", cell: p => <>{typeLbl(p.type)}</> },
           { id: "Offer", title: "Offer", cell: p => <>{summary(p, s.products)}</> },
           { id: "Period", title: "Period", cell: p => <>{period(p)}</> },
-          { id: "Status", title: "Status", cell: p => { const st = status(p); return <><Badge variant="light" color={st[1] as any}>{st[0]}</Badge></>; } },
+          { id: "Status", title: "Status", cell: p => { const st = status(p); return <><Badge variant={st[1] as any}>{st[0]}</Badge></>; } },
         ]}
         toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["active", "Active"], ["inactive", "Inactive"], ["deleted", "Deleted"]]} />}
-        actions={<><Button className="h-[30px] py-1" onClick={() => setForm(null)}><RiAddLine className="size-4" />Create Promotion</Button></>}
+        actions={<><Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setForm(null)}><RiAddLine className="size-4" />Create Promotion</Button></>}
         onRowClick={tab === "deleted" ? undefined : p => { setForm(p); }}
         rowActions={[...(tab === "deleted" ? [{ label: "Restore", onSelect: (p: any) => (async () => { if (await askYes("Restore this promotion?", "Restore") && await save(list.map(x => x.id === p.id ? { ...x, deleted: false } : x))) toast("Promotion restored"); })() }] : []), ...(tab === "deleted" ? [] : [{ label: "Open", onSelect: (p: any) => { setForm(p); } }])]}
         empty={<EmptyState text={tab === "deleted" ? "No deleted promotions" : q ? "No promotions match." : "No promotions yet"} />}
@@ -169,7 +169,7 @@ function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[];
             <Callout className="mb-3" title={P.name || "Promotion name"}><Badge>{typeLbl(P.type)}</Badge>
               <p className="mt-2">{summary(P, s.products)}</p></Callout>
             <div className="divide-y divide-gray-200 dark:divide-gray-800">
-              <KV k="Status"><Badge variant="light" color={st[1] as any}>{st[0]}</Badge></KV><KV k="Period">{period(P)}</KV>
+              <KV k="Status"><Badge variant={st[1] as any}>{st[0]}</Badge></KV><KV k="Period">{period(P)}</KV>
               {(P.from || P.to) && <KV k="Hours">{(P.from || "00:00") + " – " + (P.to || "23:59")}</KV>}
               <KV k="Days">{dy.length && dy.length < 7 ? dy.join(", ") : "Every day"}</KV>
               <KV k="Order Types">{(P.orderTypes || []).map((k: string) => OT.find(x => x[0] === k)?.[1]).filter(Boolean).join(", ") || "—"}</KV>
@@ -178,9 +178,9 @@ function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[];
           </TCard>
         </div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          {ed && <Button variant="destructive" className="sm:me-auto" onClick={async () => { if (await askYes("Delete this promotion?", "Delete", true) && await save(list.map(o => o.id === P.id ? { ...o, deleted: true } : o))) { toast("Promotion deleted"); onClose(); } }}>Delete</Button>}
-          {step === 2 ? <Button variant="outline" onClick={() => setStep(1)}>Back</Button> : <Button variant="outline" onClick={onClose}>Cancel</Button>}
-          <Button disabled={busy} onClick={next}>{step === 1 ? "Continue" : busy ? "Saving…" : "Save"}</Button>
+          {ed && <Button type="button" variant="destructive" className="sm:me-auto" onClick={async () => { if (await askYes("Delete this promotion?", "Delete", true) && await save(list.map(o => o.id === P.id ? { ...o, deleted: true } : o))) { toast("Promotion deleted"); onClose(); } }}>Delete</Button>}
+          {step === 2 ? <Button type="button" variant="secondary" onClick={() => setStep(1)}>Back</Button> : <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>}
+          <Button type="button" disabled={busy} onClick={next}>{step === 1 ? "Continue" : busy ? "Saving…" : "Save"}</Button>
         </div>
       </DialogContent>
     </Dialog>);

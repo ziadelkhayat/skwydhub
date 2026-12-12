@@ -2,7 +2,7 @@ import { XLink } from "@/components/shared/xlink";
 // The lists ported from the current portal's CRUD config (index.html): same tabs, columns, fields and rules.
 import { Swatch } from "../ui/ColorField";
 // the full store form loads with the store page, not with every list
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/components/tremor/Badge";
 import { fmtDate, money } from "@/lib/util";
 import { newId, put, type Row } from "@/lib/db";
 import { type CrudCfg, type IoOp, type IoSet, type S } from "./CrudPage";
@@ -231,7 +231,7 @@ export const CRUD: Record<string, CrudCfg> = {
     tabs: allDel,
     search: (r, s) => r.name + " " + (r.sku || "") + " " + (s.categories.find(c => c.id === r.categoryId)?.name || ""),
     cols: [
-      { h: "Name", cell: r => <span className="flex items-center gap-3">{r.imageUrl ? <img src={r.imageUrl} alt="" className="size-10 rounded-lg object-cover" /> : <span className="size-10 rounded-lg bg-gray-100 dark:bg-gray-900" />}<B>{r.name}</B>{(r.variants || []).filter((v: any) => v.productId).length ? <Badge variant="light" color="primary">{(r.variants || []).filter((v: any) => v.productId).length} variants</Badge> : null}</span> },
+      { h: "Name", cell: r => <span className="flex items-center gap-3">{r.imageUrl ? <img src={r.imageUrl} alt="" className="size-10 rounded-lg object-cover" /> : <span className="size-10 rounded-lg bg-gray-100 dark:bg-gray-900" />}<B>{r.name}</B>{(r.variants || []).filter((v: any) => v.productId).length ? <Badge>{(r.variants || []).filter((v: any) => v.productId).length} variants</Badge> : null}</span> },
       { h: "SKU", cell: r => r.sku || "" },
       { h: "Category", cell: (r, s) => s.categories.find(c => c.id === r.categoryId)?.name || "—" },
       { h: "Price", cell: r => r.pricingMethod === "open" ? "Open" : money(r.price) },
@@ -282,7 +282,7 @@ export const CRUD: Record<string, CrudCfg> = {
     col: "variant_sets", title: "Variants", one: "Variant", needs: ["products"], tabs: allDel,
     filters: () => [fName, { k: "opt", l: "Option", get: r => (r.options || []).join(" ") }, fCreated],
     search: r => r.name + " " + (r.options || []).join(" "),
-    cols: [{ h: "Name", cell: nameCell }, { h: "Options", cell: r => <span className="flex flex-wrap gap-1.5">{(r.options || []).map((o: string) => <Badge key={o} variant="light" color="gray">{o}</Badge>)}</span> },
+    cols: [{ h: "Name", cell: nameCell }, { h: "Options", cell: r => <span className="flex flex-wrap gap-1.5">{(r.options || []).map((o: string) => <Badge variant="neutral" key={o}>{o}</Badge>)}</span> },
       { h: "Products", cell: (r, s) => s.products.filter(p => live(p) && p.variantSetId === r.id).length, num: true }],
     fields: [{ k: "name", l: "Name", req: true, ph: "e.g. Size" }, { k: "nameAr", l: "Name Localized" },
       { k: "options", l: "Options", t: "items", req: true, note: "Add each option one by one (Small, then Medium, then Large). Then open a product and choose this variant: each option becomes its own product with its own price." }],
@@ -410,8 +410,8 @@ export const CRUD: Record<string, CrudCfg> = {
     search: r => r.name + " " + (r.email || "") + " " + (r.phone || "") + " " + (r.employeeNo || "") + " " + (r.jobTitle || ""),
     cols: [{ h: "Name", cell: r => <><B>{r.name}</B>{r.employeeNo ? <span className="ms-1.5 text-xs text-gray-500">{r.employeeNo}</span> : null}</> },
       { h: "Job Title", cell: r => r.jobTitle || "—" },
-      { h: "Console Access", cell: r => r.email ? <Badge variant="light" color={r.userId ? "success" : "gray"}>{r.userId ? "Active" : "Invited"}</Badge> : <Badge variant="light" color="gray">Inactive</Badge> },
-      { h: "App Access", cell: r => <Badge variant="light" color={r.pinHash ? "success" : "gray"}>{r.pinHash ? "Active" : "Inactive"}</Badge> },
+      { h: "Console Access", cell: r => r.email ? <Badge variant={r.userId ? "success" : "neutral"}>{r.userId ? "Active" : "Invited"}</Badge> : <Badge variant="neutral">Inactive</Badge> },
+      { h: "App Access", cell: r => <Badge variant={r.pinHash ? "success" : "neutral"}>{r.pinHash ? "Active" : "Inactive"}</Badge> },
       { h: "Roles", cell: (r, s) => (r.roleIds?.length ? r.roleIds : r.roleId ? [r.roleId] : []).map((id: string) => s.roles.find(x => x.id === id)?.name || "—").join(", ") || "—" }],
     fields: [{ k: "@a", l: "Account", t: "head" }, { k: "name", l: "Name", req: true, ph: "The employee's full name." },
       { k: "language", l: "Language", t: "select", opts: () => [["en", "English"], ["ar", "Arabic"]], def: "en" },
@@ -446,7 +446,7 @@ export const CRUD: Record<string, CrudCfg> = {
     col: "roles", title: "Roles", one: "Role", needs: ["users"], tabs: [["all", "All", live]], noSearch: true,
     filters: s => [fName, { k: "emp", l: "Employees", t: "multi", opts: s.users.filter(u => live(u) && !isAdminRow(u)).map(u => [u.id, u.name]), get: r => s.users.filter(u => live(u) && (u.roleIds?.length ? u.roleIds : u.roleId ? [u.roleId] : []).includes(r.id)).map(u => u.id) }],
     cols: [{ h: "Name", cell: r => <><B>{r.name}</B>{r.description ? <span className="block text-xs text-gray-500">{r.description}</span> : null}</> },
-      { h: "Back Office", cell: r => { const n = (r.permissions || []).filter((p: string) => p.startsWith("bo_")).length; return n ? (r.permissions.includes("bo_manage") ? <Badge variant="light" color="success">Full admin</Badge> : n + " areas") : <Note>No access</Note>; } },
+      { h: "Back Office", cell: r => { const n = (r.permissions || []).filter((p: string) => p.startsWith("bo_")).length; return n ? (r.permissions.includes("bo_manage") ? <Badge variant="success">Full admin</Badge> : n + " areas") : <Note>No access</Note>; } },
       { h: "POS", cell: r => { const n = (r.permissions || []).filter((p: string) => p.startsWith("pos_")).length; return n ? n + " permissions" : <Note>No access</Note>; } },
       { h: "Employees", cell: (r, s) => s.users.filter(u => live(u) && ((u.roleIds || []).includes(r.id) || u.roleId === r.id)).length, num: true }],
     fields: [{ k: "name", l: "Name", req: true, ph: "The name of the role in the organization." }, { k: "nameAr", l: "Name Localized", ph: "The localized name in a 2nd language" },

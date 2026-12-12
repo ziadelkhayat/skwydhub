@@ -9,7 +9,7 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 import { Suspense } from "react";
 import { openWin } from "@/lib/util";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/tremor/Button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -117,7 +117,7 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
   return (
     <>
       <PageBreadcrumb pageTitle={cfg.title} />
-      {uf && <Callout className="mb-4" title={`Filtered to one ${cfg.urlFilter![0] === "mod" ? "modifier" : "category"}`}><Button variant="secondary" onClick={() => { sp.delete(cfg.urlFilter![0]); setSp(sp); }}>Show all</Button></Callout>}
+      {uf && <Callout className="mb-4" title={`Filtered to one ${cfg.urlFilter![0] === "mod" ? "modifier" : "category"}`}><Button type="button" variant="secondary" onClick={() => { sp.delete(cfg.urlFilter![0]); setSp(sp); }}>Show all</Button></Callout>}
       {cfg.note && <p className="mb-4 text-sm text-gray-500 dark:text-gray-500">{cfg.note}</p>}
       {!s ? <div className="p-10 text-center text-sm text-gray-500">Loading…</div> : (
         <DataTable<Row>
@@ -130,7 +130,7 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
           toolbar={cfg.tabs.length > 1 || cfg.scope || cfg.filters ? <>{cfg.tabs.length > 1 && <SegTabs value={tab} onChange={v => setTab(v)} items={cfg.tabs.map(t => [t[0], t[1]])} />}
             {cfg.scope && <FilterSelect multiple title="Brand" value={fb} onChange={v => { setFb(v); setFs(x => selList(x).filter(id => inSel(v, s.branches.find(b => b.id === id)?.brandId)).join(",")); }} options={s.brands.filter(live).map(b => ({ value: String(b.id), label: String(b.name) }))} />}
             {cfg.scope?.store && <FilterSelect multiple title="Store" value={fs} onChange={setFs} options={s.branches.filter(b => live(b) && b.active !== false && inSel(fb, b.brandId)).map(b => ({ value: String(b.id), label: String(b.name) }))} />}{cfg.filters && <FiltersButton F={F} onClick={() => setFOpen(true)} />}</> : undefined}
-          actions={<>{cfg.io && s && <IoMenu sets={cfg.io} s={s} title={cfg.title} onImport={setImp} />}{cfg.sortable && <Button variant="secondary" onClick={() => setSorting(true)} className="h-[30px] py-1">Sort</Button>}<Button onClick={() => setEdit(null)} className="h-[30px] py-1"><RiAddLine className="size-4" />{cfg.addLbl || "Add " + cfg.one}</Button></>}
+          actions={<>{cfg.io && s && <IoMenu sets={cfg.io} s={s} title={cfg.title} onImport={setImp} />}{cfg.sortable && <Button type="button" variant="secondary" onClick={() => setSorting(true)} className="h-[30px] py-1">Sort</Button>}<Button type="button" onClick={() => setEdit(null)} className="gap-2 h-[30px] py-1"><RiAddLine className="size-4" />{cfg.addLbl || "Add " + cfg.one}</Button></>}
           onRowClick={open}
           rowActions={[
             { label: cfg.detail ? "Open" : "Edit", onSelect: open },
@@ -174,12 +174,12 @@ function SortDialog({ cfg, rows, onClose }: { cfg: CrudCfg; rows: Row[]; onClose
                 <span className="w-6 text-center text-sm text-gray-400">{i + 1}</span>
                 <span aria-hidden="true" className="text-gray-400">⋮⋮</span>
                 <span className="flex-1 truncate text-sm font-medium text-gray-900 dark:text-gray-50">{r.name}</span>
-                <Button variant="ghost" size="icon-sm" aria-label={`Move ${r.name} up`} disabled={i === 0} onClick={() => move(i, i - 1)}>↑</Button>
-                <Button variant="ghost" size="icon-sm" aria-label={`Move ${r.name} down`} disabled={i === l.length - 1} onClick={() => move(i, i + 1)}>↓</Button>
+                <Button type="button" variant="ghost" aria-label={`Move ${r.name} up`} disabled={i === 0} onClick={() => move(i, i - 1)} className="aspect-square p-1.5">↑</Button>
+                <Button type="button" variant="ghost" aria-label={`Move ${r.name} down`} disabled={i === l.length - 1} onClick={() => move(i, i + 1)} className="aspect-square p-1.5">↓</Button>
               </li>))}
           </ul>
           <div className="flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:justify-end">
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+            <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
             <Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button>
           </div>
         </div>
@@ -224,8 +224,8 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
 
   if (inline) return <>
     {inline.head(<>{row && (row.deleted
-      ? <Button type="button" variant="outline" disabled={busy} onClick={() => del(false)}>Restore</Button>
-      : <Button type="button" variant="outline" className="text-red-500" disabled={busy} onClick={() => del(true)}>Delete</Button>)}
+      ? <Button variant="secondary" type="button" disabled={busy} onClick={() => del(false)}>Restore</Button>
+      : <Button variant="secondary" type="button" className="text-red-500" disabled={busy} onClick={() => del(true)}>Delete</Button>)}
       <Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></>)}
     {inline.tabs}
     {inline.pane ? <div className="space-y-6">{inline.pane}</div> : null}
@@ -254,9 +254,9 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
               {err && <p className="col-span-full text-sm text-red-500">{err}</p>}</div>
               <div className="mt-auto flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:justify-end">
                 {row && (row.deleted
-                  ? <Button type="button" variant="outline" className="sm:me-auto" disabled={busy} onClick={() => del(false)}>Restore</Button>
-                  : <Button type="button" variant="outline" className="text-red-500 sm:me-auto" disabled={busy} onClick={() => del(true)}>Delete</Button>)}
-                <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+                  ? <Button variant="secondary" type="button" className="sm:me-auto" disabled={busy} onClick={() => del(false)}>Restore</Button>
+                  : <Button variant="secondary" type="button" className="text-red-500 sm:me-auto" disabled={busy} onClick={() => del(true)}>Delete</Button>)}
+                <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
                 <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button>
               </div>
             </form>
@@ -294,7 +294,7 @@ function IoMenu({ sets, s, title, onImport }: { sets: IoSet[]; s: S; title: stri
   const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild><Button variant="secondary" className="h-[30px] py-1"><RiUploadCloud2Line className="size-4" aria-hidden="true" />Import / Export</Button></DropdownMenuTrigger>
+      <DropdownMenuTrigger asChild><Button type="button" variant="secondary" className="gap-2 h-[30px] py-1"><RiUploadCloud2Line className="size-4" aria-hidden="true" />Import / Export</Button></DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56">
         {sets.map(x => <DropdownMenuItem key={"i" + x.name} onSelect={() => onImport(x)}>Import {x.name}</DropdownMenuItem>)}
         <DropdownMenuSeparator />
@@ -333,7 +333,7 @@ function ImportDialog({ set, s, onClose }: { set: IoSet; s: S; onClose: () => vo
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-50 dark:hover:bg-gray-900">
               <RiUploadCloud2Line className="size-4" aria-hidden="true" />{file || "Choose a CSV file"}
               <input type="file" accept=".csv,text/csv" className="sr-only" onChange={e => pick(e.target.files?.[0])} /></label>
-            <Button type="button" variant="ghost" onClick={() => downloadCsv(set.name + " template", set.head, [])}>Download template</Button>
+            <Button variant="ghost" type="button" onClick={() => downloadCsv(set.name + " template", set.head, [])}>Download template</Button>
           </div>
           {plan && <div className="mt-5 space-y-3 text-sm">
             <p className="text-gray-900 dark:text-gray-50"><b>{nNew}</b> to add · <b>{nUpd}</b> to change{plan.errs.length ? <> · <b className="text-red-500">{plan.errs.length}</b> with problems (skipped)</> : null}</p>
@@ -341,7 +341,7 @@ function ImportDialog({ set, s, onClose }: { set: IoSet; s: S; onClose: () => vo
               {plan.errs.slice(0, 100).map((e, i) => <li key={i}>{e}</li>)}{plan.errs.length > 100 && <li>…and {plan.errs.length - 100} more</li>}</ul></Callout>}
           </div>}
           <div className="flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:justify-end">
-            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
+            <Button variant="secondary" type="button" disabled={busy} onClick={onClose}>Cancel</Button>
             <Button type="button" disabled={busy || !plan?.ops.length} onClick={run}>{busy ? `Importing ${done}/${plan?.ops.length}…` : `Import ${plan?.ops.length || ""} rows`}</Button>
           </div>
         </div>
@@ -382,7 +382,7 @@ function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) =
         <Input className="flex-1" type="tel" inputMode="tel" placeholder={f.ph || "70 123 456"} value={num} onChange={e => set(mk(cc, e.target.value))} /></div>{note}</Field>); }
   if (f.t === "pin") return (<Field className={cn(full && "col-span-full")}>{label}
     <div className="flex gap-3"><Input className="flex-1" inputMode="numeric" maxLength={5} placeholder={f.ph || "5 digits"} value={v || ""} onChange={e => set(e.target.value.replace(/\D/g, "").slice(0, 5))} />
-      <Button type="button" variant="outline" className="h-9" onClick={() => set(String(Math.floor(10000 + Math.random() * 90000)))}>Generate</Button></div>{note}</Field>);
+      <Button variant="secondary" type="button" className="h-9" onClick={() => set(String(Math.floor(10000 + Math.random() * 90000)))}>Generate</Button></div>{note}</Field>);
   if (f.t === "date") return (<Field className={cn(full && "col-span-full")}>{label}<DateInput value={v || ""} onChange={set} />{note}</Field>);
   if (f.t === "textarea") return (<Field className="col-span-full">{label}<Textarea rows={4} value={v || ""} placeholder={f.ph} onChange={e => set(e.target.value)} />{note}</Field>);
   if (f.t === "color") return (<Field className="col-span-full">{label}<ColorField value={v || ""} onChange={set} />{note}</Field>);

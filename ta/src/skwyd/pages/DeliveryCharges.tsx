@@ -6,7 +6,7 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // Web Ordering → Delivery Charges: which charge each store adds when it delivers to a zone (settings "dcharges": { map: { zoneId: chargeId } }).
 // Assigning also sets the zone's delivery fee to the charge, so web ordering and the POS show the same amount (same as the current portal).
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/tremor/Button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -59,10 +59,10 @@ export default function DeliveryChargesPage() {
         </div>
         {picked.length > 0 && <div className="flex flex-wrap items-center gap-3 border-t border-gray-100 bg-blue-50/50 px-5 py-3 sm:px-6 dark:border-gray-800 dark:bg-blue-500/5">
           <b className="text-sm text-gray-900 dark:text-gray-50">{picked.length} Selected</b>
-          <Button size="sm" onClick={() => setForm(picked)}>Assign Charge</Button>
-          <Button size="sm" variant="outline" onClick={async () => { if (await askYes(`Unassign the charge from ${picked.length} zone${picked.length > 1 ? "s" : ""}?`, "Unassign") && await assign(s, picked, "")) { setSel(new Set()); toast("Charge unassigned"); } }}>Unassign Charge</Button></div>}
+          <Button type="button" onClick={() => setForm(picked)} className="gap-1.5 px-2.5 py-1.5">Assign Charge</Button>
+          <Button type="button" variant="secondary" onClick={async () => { if (await askYes(`Unassign the charge from ${picked.length} zone${picked.length > 1 ? "s" : ""}?`, "Unassign") && await assign(s, picked, "")) { setSel(new Set()); toast("Charge unassigned"); } }} className="gap-1.5 px-2.5 py-1.5">Unassign Charge</Button></div>}
         <div className="relative overflow-x-auto">
-          {!list.length ? <EmptyState text={all.length ? "Nothing matches." : "No delivery zones yet. Add delivery zones to the stores first."}>{!all.length && <XLink to="/delivery-zones"><Button variant="outline">Delivery Zones</Button></XLink>}</EmptyState>
+          {!list.length ? <EmptyState text={all.length ? "Nothing matches." : "No delivery zones yet. Add delivery zones to the stores first."}>{!all.length && <XLink to="/delivery-zones"><Button type="button" variant="secondary">Delivery Zones</Button></XLink>}</EmptyState>
             : <Table className="min-w-full"><TableHead><TableRow>
               <TableHeaderCell className={TH + " w-12"}><Checkbox aria-label="Select all" checked={allOn} onCheckedChange={c => setSel(c ? new Set(list.map(z => z.id)) : new Set())} /></TableHeaderCell>
               <TableHeaderCell className={TH}>From (Store)</TableHeaderCell><TableHeaderCell className={TH}>To (Delivery Zone)</TableHeaderCell><TableHeaderCell className={TH}>Charge</TableHeaderCell></TableRow></TableHead>
@@ -108,8 +108,8 @@ function AssignDialog({ s, ids, bName, cur, onClose, onDone }: { s: S; ids: stri
           {err && <p className="text-sm text-red-500">{err}</p>}
         </div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          {cur && <Button variant="outline" className="sm:me-auto" onClick={async () => { if (await assign(s, ids, "")) { toast("Charge unassigned"); onClose(); } }}>Unassign</Button>}
-          <Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={busy} onClick={go}>{busy ? "Saving…" : "Save"}</Button>
+          {cur && <Button type="button" variant="secondary" className="sm:me-auto" onClick={async () => { if (await assign(s, ids, "")) { toast("Charge unassigned"); onClose(); } }}>Unassign</Button>}
+          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="button" disabled={busy} onClick={go}>{busy ? "Saving…" : "Save"}</Button>
         </div>
       </DialogContent>
     </Dialog>);

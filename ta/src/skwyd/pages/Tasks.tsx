@@ -6,8 +6,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } fro
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Employee Management → Tasks: tasks given to employees (or everyone at a store), done in the Employee App. Same table and rules as the current portal.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/tremor/Badge";
+import { Button } from "@/components/tremor/Button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Input as TInput } from "@/components/tremor/Input";
@@ -49,7 +49,7 @@ export default function TasksPage() {
             <Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} />
             <FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setBr(""); }} all="All Brands" options={s.brands.filter(b => !b.deleted).map(b => ({ value: String(b.id), label: String(b.name) }))} />
             <FilterSelect multiple title="Store" value={br} onChange={v => setBr(v)} all="All Stores" options={stores.map(b => ({ value: String(b.id), label: String(b.name) }))} />
-            <Button onClick={() => setForm(null)}><RiAddLine className="size-5" />New Task</Button></div>
+            <Button type="button" onClick={() => setForm(null)} className="gap-2"><RiAddLine className="size-5" />New Task</Button></div>
         </div>
         <div className="relative overflow-x-auto">
           {!rows.length ? <EmptyState text={all.length ? "Nothing here." : "No tasks yet. Employees see their tasks in the Employee App and tick them when done."} />
@@ -57,8 +57,8 @@ export default function TasksPage() {
               <TableBody>{rows.map(t => <TableRow key={t.id} className={TR} onClick={() => setForm(t)}>
                 <TableCell className={TD + " whitespace-normal"}><span className="block font-medium text-gray-900 dark:text-gray-50">{t.title}</span>{t.notes && <span className="text-xs text-gray-500">{String(t.notes).slice(0, 90)}</span>}</TableCell>
                 <TableCell className={TD + " whitespace-normal"}>{whoOf(t)}</TableCell><TableCell className={TD}>{t.dueDay ? <span className={late(t) ? "font-semibold text-red-500" : ""}>{dmy(t.dueDay)}</span> : "—"}</TableCell>
-                <TableCell className={TD}>{t.status === "done" ? <><Badge variant="light" color="success">Done</Badge><span className="block text-xs text-gray-500">{t.doneBy || ""}{t.doneAt ? " · " + dmy(t.doneAt) : ""}</span></> : late(t) ? <Badge variant="light" color="error">Late</Badge> : <Badge variant="light" color="warning">Open</Badge>}</TableCell>
-                <TableCell className={TD + " text-end"}><Button size="sm" variant="outline" onClick={e => { e.stopPropagation(); void toggle(t); }}>{t.status === "done" ? "Reopen" : "Mark Done"}</Button></TableCell></TableRow>)}</TableBody></Table>}
+                <TableCell className={TD}>{t.status === "done" ? <><Badge variant="success">Done</Badge><span className="block text-xs text-gray-500">{t.doneBy || ""}{t.doneAt ? " · " + dmy(t.doneAt) : ""}</span></> : late(t) ? <Badge variant="error">Late</Badge> : <Badge variant="warning">Open</Badge>}</TableCell>
+                <TableCell className={TD + " text-end"}><Button type="button" variant="secondary" onClick={e => { e.stopPropagation(); void toggle(t); }} className="gap-1.5 px-2.5 py-1.5">{t.status === "done" ? "Reopen" : "Mark Done"}</Button></TableCell></TableRow>)}</TableBody></Table>}
         </div>
       </div>
       {form !== undefined && <TaskForm t={form} s={s} by={who(staff)} onClose={() => setForm(undefined)} />}
@@ -92,8 +92,8 @@ function TaskForm({ t, s, by, onClose }: { t: Row | null; s: S; by: string; onCl
                 <Checkbox checked={on.includes(u.id)} onCheckedChange={c => setOn(c ? [...on, u.id] : on.filter(x => x !== u.id))} />{u.name}{u.jobTitle && <span className="text-gray-400">{u.jobTitle}</span>}</Label>)}</div></div></F>
           {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
           <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
-            {t && <Button type="button" variant="destructive" className="sm:me-auto" onClick={async () => { if (!(await askYes(`Delete the task ${t.title}?`, "Delete", true))) return; try { await put("tasks", t.id, { deleted: true }); toast("Task deleted"); onClose(); } catch { toast("Couldn't delete the task.", "error"); } }}>Delete</Button>}
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
+            {t && <Button variant="destructive" type="button" className="sm:me-auto" onClick={async () => { if (!(await askYes(`Delete the task ${t.title}?`, "Delete", true))) return; try { await put("tasks", t.id, { deleted: true }); toast("Task deleted"); onClose(); } catch { toast("Couldn't delete the task.", "error"); } }}>Delete</Button>}
+            <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
         </form>
       </DialogContent>
     </Dialog>);

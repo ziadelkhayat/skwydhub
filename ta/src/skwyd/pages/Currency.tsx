@@ -6,7 +6,7 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // Manage → Currency: main currency (locked after setup), symbol, decimals; optional secondary currency with its rate; quick tender amounts and
 // rounding rules per currency. Same fields and rules as the current portal; everything is kept in the "company" settings document.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/tremor/Button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/lib/auth-context";
@@ -73,7 +73,7 @@ export default function CurrencyPage() {
       <div className="space-y-6">
         <TCard>
           <div className="mb-5 flex items-center justify-between gap-4"><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">Main Currency</h3>
-            {admin && <Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button>}</div>
+            {admin && <Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button>}</div>
           <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-3">
             <F l="Main currency" req help={locked ? "Set when the business was created. It can't be changed." : undefined}>
               <SelectNative disabled={!admin || locked} value={d.currency} onChange={e => setD((o: any) => ({ ...o, currency: e.target.value, currencySymbol: "", currency2: o.currency2 === e.target.value ? "" : o.currency2 }))}>{CURRENCIES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
@@ -86,7 +86,7 @@ export default function CurrencyPage() {
         </TCard>
         <TCard>
           <div className="mb-5 flex items-center justify-between gap-4"><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">Secondary Currency</h3>
-            {admin && (on2 ? <div className="flex gap-3"><Button variant="outline" onClick={off2}>Deactivate</Button><Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></div> : <Button onClick={() => setOn2(true)}>Activate</Button>)}</div>
+            {admin && (on2 ? <div className="flex gap-3"><Button type="button" variant="secondary" onClick={off2}>Deactivate</Button><Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></div> : <Button type="button" onClick={() => setOn2(true)}>Activate</Button>)}</div>
           {!on2 ? <p className="text-sm text-gray-500 dark:text-gray-400">The secondary currency is off: the POS and web ordering show prices and totals in the main currency only. Activate it to add one.</p> : <>
             <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
               <F l="Secondary currency" req><SelectNative disabled={!admin} value={d.currency2} onChange={e => setD((o: any) => ({ ...o, currency2: e.target.value, currencySymbol2: "" }))}><option value="">Choose…</option>{CURRENCIES.filter(([k]) => k !== d.currency).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
@@ -113,8 +113,8 @@ function QuickTender({ code, list, set, admin }: { code: string; list: string[];
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{list.map((v, i) => (
         <div key={i} className="flex items-center gap-1"><span className="w-4 text-xs text-gray-400">{i + 1}</span>
           <Input className="flex-1" inputMode="decimal" disabled={!admin} aria-label={"Amount " + (i + 1)} value={v} onChange={e => set(list.map((x, j) => j === i ? e.target.value : x))} />
-          {admin && <Button type="button" aria-label="Remove amount" onClick={() => set(list.filter((_, j) => j !== i))} variant="ghost" size="icon-xs" className="text-gray-400 hover:text-red-600">×</Button>}</div>))}</div>
-      {admin && <Button className="mt-3" size="sm" variant="outline" disabled={list.length >= 6} onClick={() => set([...list, ""])}><RiAddLine className="size-4" />Add Amount</Button>}
+          {admin && <Button variant="ghost" type="button" aria-label="Remove amount" onClick={() => set(list.filter((_, j) => j !== i))} className="aspect-square p-1 text-gray-400 hover:text-red-600">×</Button>}</div>))}</div>
+      {admin && <Button type="button" variant="secondary" className="gap-1.5 px-2.5 py-1.5 mt-3" disabled={list.length >= 6} onClick={() => set([...list, ""])}><RiAddLine className="size-4" />Add Amount</Button>}
     </div>);
 }
 
@@ -138,10 +138,10 @@ function Rounding({ k, code, dec, saved, admin }: { k: number; code: string; dec
         <div key={i} className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">From<Input className="w-16" type="number" min={0} max={9} disabled={!admin} value={r.from} onChange={e => setL(l.map((x, j) => j === i ? { ...x, from: e.target.value } : x))} />
           to<Input className="w-16" type="number" min={0} max={9} disabled={!admin} value={r.to} onChange={e => setL(l.map((x, j) => j === i ? { ...x, to: e.target.value } : x))} />
           <Label className="ms-2 flex items-center gap-2">Round up<Switch disabled={!admin} checked={!!r.up} onCheckedChange={v => setL(l.map((x, j) => j === i ? { ...x, up: !!v } : x))} /></Label>
-          {admin && <Button type="button" aria-label="Delete" onClick={() => setL(l.filter((_, j) => j !== i))} variant="ghost" size="icon-xs" className="ms-auto text-gray-400 hover:text-red-600"><RiDeleteBinLine className="size-4.5" /></Button>}</div>))}</div>
+          {admin && <Button variant="ghost" type="button" aria-label="Delete" onClick={() => setL(l.filter((_, j) => j !== i))} className="aspect-square p-1 ms-auto text-gray-400 hover:text-red-600"><RiDeleteBinLine className="size-4.5" /></Button>}</div>))}</div>
       {err && <p className="mt-2 text-sm text-red-500">{err}</p>}
-      {admin && <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => { const last = l[l.length - 1]; setL([...l, { from: last ? Math.min(9, +last.to + 1) : 0, to: 9, up: !!last }]); }}><RiAddLine className="size-4" />Add Rule</Button>
-        {l.length > 0 && <Button size="sm" variant="ghost" onClick={() => setL([])}>Clear All</Button>}<Button size="sm" className="ms-auto" onClick={save}>Save Rules</Button></div>}
+      {admin && <div className="mt-3 flex flex-wrap gap-2"><Button type="button" variant="secondary" onClick={() => { const last = l[l.length - 1]; setL([...l, { from: last ? Math.min(9, +last.to + 1) : 0, to: 9, up: !!last }]); }} className="gap-1.5 px-2.5 py-1.5"><RiAddLine className="size-4" />Add Rule</Button>
+        {l.length > 0 && <Button type="button" variant="ghost" onClick={() => setL([])} className="gap-1.5 px-2.5 py-1.5">Clear All</Button>}<Button type="button" className="gap-1.5 px-2.5 py-1.5 ms-auto" onClick={save}>Save Rules</Button></div>}
       <p className="mt-3 text-xs text-gray-500">The deciding digit is the last digit of the amount at this currency's {dec} decimal place{dec === 1 ? "" : "s"}. Round down sets it to 0; round up sets it to 0 and adds one to the digit before it. For example {ex}: the deciding digit is 7.</p>
     </div>);
 }

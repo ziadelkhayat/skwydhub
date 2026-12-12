@@ -1,7 +1,7 @@
 import { Label } from "@/components/tremor/Label";
 import { Input } from "@/components/tremor/Input";
 // A searchable checklist in a TailAdmin dialog (pick stores, categories, items, tags…), with Select All
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/tremor/Button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useState } from "react";
@@ -17,7 +17,7 @@ export function PickDialog({ title, opts, value, onSave, onClose }: { title: str
         <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
         <div className="mt-5 flex gap-3">
           <Input type="search" className="flex-1" placeholder="Search" value={q} onChange={e => setQ(e.target.value)} />
-          <Button variant="outline" className="h-9" onClick={toggleAll}>Select All</Button>
+          <Button type="button" variant="secondary" className="h-9" onClick={toggleAll}>Select All</Button>
         </div>
         <div className="mt-4 max-h-[50dvh] space-y-0.5 overflow-y-auto rounded-md border border-gray-200 p-2 dark:border-gray-800">
           {!vis.length ? <p className="p-3 text-sm text-gray-500">Nothing to choose yet.</p> : vis.map(([id, t, s]) => (
@@ -27,8 +27,8 @@ export function PickDialog({ title, opts, value, onSave, onClose }: { title: str
         </div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
           <span className="text-sm text-gray-500 sm:me-auto">{sel.size} selected</span>
-          <Button variant="outline" onClick={onClose}>Close</Button>
-          <Button disabled={busy} onClick={async () => { setBusy(true); const r = await onSave([...sel]); setBusy(false); if (r !== false) onClose(); }}>Save</Button>
+          <Button type="button" variant="secondary" onClick={onClose}>Close</Button>
+          <Button type="button" disabled={busy} onClick={async () => { setBusy(true); const r = await onSave([...sel]); setBusy(false); if (r !== false) onClose(); }}>Save</Button>
         </div>
       </DialogContent>
     </Dialog>);

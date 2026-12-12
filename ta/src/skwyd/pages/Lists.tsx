@@ -6,8 +6,8 @@ import { Card } from "@/components/tremor/Card";
 // Manage → Reasons and Manage → Tags: lists kept in settings documents ("app" and "tags"), same sections, rules and
 // General / Deleted tabs as the current portal. Rows can be dragged to change their order.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/tremor/Badge";
+import { Button } from "@/components/tremor/Button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth-context";
@@ -28,7 +28,7 @@ function Section({ title, items, empty, onNew, onOpen, onMove, action }: { title
     const keys = items.map(i => i.key).filter(k => k !== drag); keys.splice(keys.indexOf(target) + (items.findIndex(i => i.key === drag) < items.findIndex(i => i.key === target) ? 1 : 0), 0, drag); onMove(keys);
   };
   return (
-    <TSection title={title} act={onNew && <Button size="sm" variant="outline" onClick={onNew}><RiAddLine className="size-4" />Create</Button>}>
+    <TSection title={title} act={onNew && <Button type="button" variant="secondary" onClick={onNew} className="gap-1.5 px-2.5 py-1.5"><RiAddLine className="size-4" />Create</Button>}>
       <ul className="-m-6 divide-y divide-gray-200 dark:divide-gray-800">
         {!items.length ? <li className="px-5 py-4 text-sm text-gray-500 sm:px-6 dark:text-gray-400">{empty}</li> : items.map(it => (
           <li key={it.key} draggable={!!onMove} onDragStart={() => setDrag(it.key)} onDragEnd={() => { setDrag(null); setOver(null); }}
@@ -57,9 +57,9 @@ function NameDialog({ title, name, nameAr, onSave, onDelete, onClose, readOnly, 
           <F l="Name Localized"><Input dir="auto" disabled={readOnly} value={ar} onChange={e => setAr(e.target.value)} /></F>
           {err && <p className="text-sm text-red-500">{err}</p>}
           <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
-            {onDelete && <Button type="button" variant="destructive" className="sm:me-auto" onClick={async () => { if (await askYes("Are you sure you want to delete this?", "Delete", true) && await onDelete()) onClose(); }}>Delete</Button>}
-            {onRestore && <Button type="button" variant="outline" className="sm:me-auto" onClick={() => { onRestore(); onClose(); }}>Restore</Button>}
-            <Button type="button" variant="outline" onClick={onClose}>{readOnly ? "Close" : "Cancel"}</Button>
+            {onDelete && <Button variant="destructive" type="button" className="sm:me-auto" onClick={async () => { if (await askYes("Are you sure you want to delete this?", "Delete", true) && await onDelete()) onClose(); }}>Delete</Button>}
+            {onRestore && <Button variant="secondary" type="button" className="sm:me-auto" onClick={() => { onRestore(); onClose(); }}>Restore</Button>}
+            <Button variant="secondary" type="button" onClick={onClose}>{readOnly ? "Close" : "Cancel"}</Button>
             {!readOnly && <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button>}
           </div>
         </form>
@@ -93,7 +93,7 @@ export function ReasonsPage() {
       onNew={admin && !del ? () => setForm({ k, i: null }) : undefined}
       onOpen={admin && !del ? it => setForm({ k, i: +it.key }) : undefined}
       onMove={admin && !del ? keys => save(k, keys.map(i => l[+i])).then(ok => ok && toast("Order saved")) : undefined}
-      action={del && admin ? it => <Button size="xs" variant="outline" onClick={async e => { e.stopPropagation(); const n = it.name; if (await save(k, [...get(k).filter(x => x !== n), n], l.filter((_, j) => j !== +it.key))) toast("Reason restored"); }}>Restore</Button> : undefined} />;
+      action={del && admin ? it => <Button type="button" variant="secondary" onClick={async e => { e.stopPropagation(); const n = it.name; if (await save(k, [...get(k).filter(x => x !== n), n], l.filter((_, j) => j !== +it.key))) toast("Reason restored"); }} className="gap-1.5 px-2 py-1 text-xs">Restore</Button> : undefined} />;
   }).filter(Boolean);
   const f = form, fl = f ? get(f.k) : [], cur = f && f.i != null ? fl[f.i] : "";
   return (
@@ -133,7 +133,7 @@ export function TagsPage() {
     return <Section key={k} title={t + " Tag"} empty={help} items={l.map(x => ({ key: x.id, name: x.name, nameAr: x.nameAr, ...(k === "order" ? { color: x.color || null } : {}) }))}
       onNew={del ? undefined : () => setForm({ type: k })} onOpen={it => setForm({ type: k, t: all.find(x => x.id === it.key) })}
       onMove={del ? undefined : keys => { const pos = new Map(keys.map((id, i) => [id, i])); void save(all.map(x => x.type === k && pos.has(x.id) ? { ...x, sort: pos.get(x.id) } : x)).then(ok => ok && toast("Order saved")); }}
-      action={del ? () => <Badge variant="light" color="error">Deleted</Badge> : undefined} />;
+      action={del ? () => <Badge variant="error">Deleted</Badge> : undefined} />;
   }).filter(Boolean);
   const f = form, tl = f ? TAG_TYPES.find(x => x[0] === f.type)![1] : "";
   return (

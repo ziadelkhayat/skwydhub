@@ -1,6 +1,6 @@
 // askYes("…") → a Tremor Dialog with Cancel / Confirm (instead of the browser's confirm()); resolves true or false.
 // askText("…") → the same with a Tremor Input (instead of the browser's prompt()); resolves the text, or null when cancelled.
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/tremor/Button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useState, useSyncExternalStore } from "react";
@@ -19,8 +19,8 @@ function Ask({ q }: { q: NonNullable<Q> }) {
           </DialogHeader>
           {q.input ? <Input autoFocus value={v} onChange={e => setV(e.target.value)} placeholder={q.input.placeholder} aria-label={q.input.placeholder || "Answer"} /> : null}
           <DialogFooter className="mt-2">
-            <Button variant="outline" className="w-full sm:w-fit" onClick={() => q.done(null)}>Cancel</Button>
-            <Button type="submit" variant={q.danger ? "destructive" : "default"} className="w-full sm:w-fit">{q.ok}</Button>
+            <Button type="button" variant="secondary" className="w-full sm:w-fit" onClick={() => q.done(null)}>Cancel</Button>
+            <Button variant={q.danger ? "destructive" : "primary"} type="submit" className="w-full sm:w-fit">{q.ok}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

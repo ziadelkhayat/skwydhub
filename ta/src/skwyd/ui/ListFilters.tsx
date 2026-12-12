@@ -4,8 +4,8 @@ import { RiFilter3Line } from "@remixicon/react";
 import { useState } from "react";
 import { Drawer, DrawerBody, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/tremor/Drawer";
 import { MultiField } from "@/components/tremor/data-table/FilterSelect";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/tremor/Badge";
+import { Button } from "@/components/tremor/Button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
@@ -16,7 +16,7 @@ export type FVals = Record<string, string>;
 const countF = (F: FVals) => Object.values(F).filter(v => String(v || "").trim()).length;
 export function FiltersButton({ F, onClick }: { F: FVals; onClick: () => void }) {
   const n = countF(F);
-  return <Button variant={n ? "secondary" : "outline"} className="h-[30px] py-1" onClick={onClick}><RiFilter3Line className="size-4" />Filters{n ? <Badge variant="solid" color="primary" className="ms-1">{n}</Badge> : null}</Button>;
+  return <Button type="button" variant="secondary" className="gap-2 h-[30px] py-1" onClick={onClick}><RiFilter3Line className="size-4" />Filters{n ? <Badge className="ms-1">{n}</Badge> : null}</Button>;
 }
 
 export function ListFilters({ open, defs, F, onApply, onClose }: { open: boolean; defs: FDef[]; F: FVals; onApply: (f: FVals) => void; onClose: () => void }) {
@@ -33,8 +33,8 @@ export function ListFilters({ open, defs, F, onApply, onClose }: { open: boolean
             : <Field key={f.k}><FieldLabel>{f.l}</FieldLabel><Input type={f.t === "date" ? "date" : "text"} placeholder={f.ph || ""} value={d[f.k] || ""} onChange={e => set(f.k, e.target.value)} /></Field>)}
         </DrawerBody>
         <DrawerFooter className="-mx-6 -mb-2 gap-2 border-t border-gray-200 px-6 pt-4 dark:border-gray-800">
-          <Button variant="ghost" className="sm:me-auto" onClick={() => setD({})}>Reset all</Button>
-          <Button variant="outline" onClick={onClose}>Cancel</Button><Button onClick={() => onApply(d)}>Show results</Button>
+          <Button type="button" variant="ghost" className="sm:me-auto" onClick={() => setD({})}>Reset all</Button>
+          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="button" onClick={() => onApply(d)}>Show results</Button>
         </DrawerFooter>
       </DrawerContent>
     </Drawer>

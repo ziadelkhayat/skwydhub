@@ -1,14 +1,14 @@
 import { RiMoonLine, RiSunLine } from "@remixicon/react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/tremor/Button";
 import { useTheme } from "@/contexts";
 
 export default function ThemeToggler() {
   const { toggleTheme } = useTheme();
 
   return (
-    <Button onClick={toggleTheme} className="size-14 rounded-full">
-      <RiMoonLine className="block dark:hidden" />
-      <RiSunLine className="hidden dark:block" />
+    <Button type="button" onClick={toggleTheme} className="gap-2 size-14 rounded-full">
+      <RiMoonLine className="size-4 shrink-0 block dark:hidden" />
+      <RiSunLine className="size-4 shrink-0 hidden dark:block" />
     </Button>
   );
 }

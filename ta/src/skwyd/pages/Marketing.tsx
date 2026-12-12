@@ -8,8 +8,8 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // Marketing → Loyalty, Gift Cards and Coupons: same settings documents ("loyalty", "gift_cards", "coupons"), fields, rules and
 // database calls (skwyd_gift_info, skwyd_coupon_counts) as the current portal, in TailAdmin layout.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/tremor/Badge";
+import { Button } from "@/components/tremor/Button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -38,8 +38,8 @@ function FormDialog({ title, onClose, onSave, onDelete, saveLbl = "Save", busy, 
           {children}
           {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
           <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
-            {onDelete && <Button type="button" variant="destructive" className="sm:me-auto" onClick={onDelete}>Delete</Button>}
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : saveLbl}</Button></div>
+            {onDelete && <Button variant="destructive" type="button" className="sm:me-auto" onClick={onDelete}>Delete</Button>}
+            <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : saveLbl}</Button></div>
         </form>
       </DialogContent>
     </Dialog>);
@@ -76,7 +76,7 @@ export function LoyaltyPage() {
       <Card className="p-5 lg:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <Label className="flex cursor-pointer items-center gap-3"><Switch checked={!!c.enabled} onCheckedChange={v => set("enabled", !!v)} /><span className="text-base font-semibold text-gray-900 dark:text-gray-50">Enable Loyalty</span></Label>
-          <Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Save Changes"}</Button>
+          <Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save Changes"}</Button>
         </div>
         {err && <p className="mt-4 text-sm text-red-500">{err}</p>}
         {c.enabled && <>
@@ -123,7 +123,7 @@ export function GiftCardsPage() {
           { id: "Price", title: "Price", num: true, cell: g => <>{g.pricing === "open" ? "—" : money(+g.price || 0)}</> },
         ]}
         toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["deleted", "Deleted"]]} />}
-        actions={<><Button className="h-[30px] py-1" variant="outline" onClick={() => setCheck(true)}><RiSearchLine className="size-4" />Check Balance</Button><Button className="h-[30px] py-1" onClick={() => setForm(null)}><RiAddLine className="size-4" />Create Gift Card</Button></>}
+        actions={<><Button type="button" variant="secondary" className="gap-2 h-[30px] py-1" onClick={() => setCheck(true)}><RiSearchLine className="size-4" />Check Balance</Button><Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setForm(null)}><RiAddLine className="size-4" />Create Gift Card</Button></>}
         onRowClick={del ? undefined : g => { setForm(g); }}
         rowActions={[...(del ? [{ label: "Restore", onSelect: (g: any) => (async () => { if (await save(list.map(x => x.id === g.id ? { ...x, deleted: false } : x))) toast("Gift card restored"); })() }] : []), ...(del ? [] : [{ label: "Open", onSelect: (g: any) => { setForm(g); } }])]}
         empty={<EmptyState text={del ? "No deleted gift cards" : "Create Gift Cards which customers can buy and later use to pay for their orders. The gift card is sold as an item and the amount of selling will not be reflected in the sales reports."} />}
@@ -153,7 +153,7 @@ function GiftForm({ g, list, cats, save, onClose }: { g: any; list: any[]; cats:
       <F l="Name" req><Input autoFocus value={v.name} onChange={e => set("name", e.target.value)} /></F>
       <F l="Name Localized"><Input dir="auto" value={v.nameAr} onChange={e => set("nameAr", e.target.value)} /></F>
       <F l="Category" req><SelectNative value={v.categoryId} onChange={e => set("categoryId", e.target.value)}><option value="">Choose…</option>{cats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</SelectNative></F>
-      <F l="SKU" req><div className="flex gap-3"><Input className="flex-1" value={v.sku} maxLength={20} onChange={e => set("sku", refClean(e.target.value))} /><Button type="button" variant="outline" className="h-9" onClick={() => set("sku", nextSku())}>Generate</Button></div></F>
+      <F l="SKU" req><div className="flex gap-3"><Input className="flex-1" value={v.sku} maxLength={20} onChange={e => set("sku", refClean(e.target.value))} /><Button variant="secondary" type="button" className="h-9" onClick={() => set("sku", nextSku())}>Generate</Button></div></F>
       <F l="Pricing Method" req><SelectNative value={v.pricing} onChange={e => set("pricing", e.target.value)}><option value="fixed">Fixed Price</option><option value="open">Open Price</option></SelectNative></F>
       {v.pricing === "fixed" && <F l={`Price (${sym()})`} req><Input type="number" min="0" step="any" value={v.price} onChange={e => set("price", e.target.value)} /></F>}
     </FormDialog>);
@@ -188,7 +188,7 @@ export function CouponsPage() {
   const list: any[] = doc(sets, "coupons").list || [], discs: any[] = doc(sets, "discounts").list || [], del = tab === "deleted";
   const save = (l: any[]) => saveDoc("coupons", { list: l }, "coupons");
   const status = (c: any) => c.active === false ? "Inactive" : c.end && c.end < today() ? "Expired" : c.start && c.start > today() ? "Scheduled" : c.maxUses && (counts?.[c.id] || 0) >= c.maxUses ? "Used Up" : "Active";
-  const color = (s: string) => s === "Active" ? "success" : s === "Expired" || s === "Used Up" ? "error" : s === "Scheduled" ? "warning" : "light";
+  const color = (s: string) => s === "Active" ? "success" : s === "Expired" || s === "Used Up" ? "error" : s === "Scheduled" ? "warning" : "neutral";
   const rows = list.filter(c => !!c.deleted === del).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
   return (
     <>
@@ -203,10 +203,10 @@ export function CouponsPage() {
           { id: "Uses", title: "Uses", num: true, cell: c => <>{counts ? (counts[c.id] || 0) : "…"} / {c.maxUses ?? "—"}</> },
           { id: "Start Date", title: "Start Date", cell: c => <>{fmtDate(c.start)}</> },
           { id: "End Date", title: "End Date", cell: c => <>{fmtDate(c.end)}</> },
-          { id: "Status", title: "Status", cell: c => { const st = status(c); return <><Badge variant="light" color={color(st) as any}>{st}</Badge></>; } },
+          { id: "Status", title: "Status", cell: c => { const st = status(c); return <><Badge variant={color(st) as any}>{st}</Badge></>; } },
         ]}
         toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["deleted", "Deleted"]]} />}
-        actions={<><Button className="h-[30px] py-1" variant="outline" onClick={() => setForm({ c: null, bulk: true })}>Bulk Create</Button><Button className="h-[30px] py-1" onClick={() => setForm({ c: null, bulk: false })}><RiAddLine className="size-4" />Create Coupon</Button></>}
+        actions={<><Button type="button" variant="secondary" className="h-[30px] py-1" onClick={() => setForm({ c: null, bulk: true })}>Bulk Create</Button><Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setForm({ c: null, bulk: false })}><RiAddLine className="size-4" />Create Coupon</Button></>}
         onRowClick={del ? undefined : c => { setForm({ c, bulk: false }); }}
         rowActions={[...(del ? [{ label: "Restore", onSelect: (c: any) => (async () => { if (await save(list.map(x => x.id === c.id ? { ...x, deleted: false } : x))) toast("Coupon restored"); })() }] : []), ...(del ? [] : [{ label: "Open", onSelect: (c: any) => { setForm({ c, bulk: false }); } }])]}
         empty={<EmptyState text={del ? "No deleted coupons" : "Create coupons that your customers can use to get discounts on orders."} />}
@@ -241,7 +241,7 @@ function CouponForm({ c, bulk, list, discs, save, onClose }: { c: any; bulk: boo
       <F l="Name" req help="The name of the coupon, used for reporting."><Input autoFocus value={v.name} onChange={e => set("name", e.target.value)} /></F>
       <F l="Coupon Type" req help="Whether the coupon applies on an order level or an item level"><SelectNative value={v.type} onChange={e => setV(p => ({ ...p, type: e.target.value, discountId: "" }))}><option value="product">Item</option><option value="order">Order</option></SelectNative></F>
       {!bulk && <F l="Code" req help="Customers use this code. Only numbers or letters."><div className="flex gap-3"><Input className="flex-1 uppercase" value={v.code} onChange={e => set("code", e.target.value)} />
-        <Button type="button" variant="outline" className="h-9" onClick={() => set("code", cpCode())}>Generate</Button></div></F>}
+        <Button variant="secondary" type="button" className="h-9" onClick={() => set("code", cpCode())}>Generate</Button></div></F>}
       <F l="Discount" req help="A discount from Marketing → Discounts that matches the coupon type"><SelectNative value={v.discountId} onChange={e => set("discountId", e.target.value)}><option value="">Choose…</option>{opts.map(d => <option key={d.id} value={d.id}>{d.name} ({dsAmt(d)})</option>)}</SelectNative></F>
       <F l="Maximum Uses" req help="How many times this coupon can be used."><Input type="number" min="1" step="1" value={v.maxUses} onChange={e => set("maxUses", e.target.value)} /></F>
       <F l="Start Date" req><DateInput value={v.start} onChange={x => set("start", x)} /></F>

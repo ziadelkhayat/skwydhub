@@ -3,7 +3,7 @@ import { Label } from "@/components/tremor/Label";
 import { Input as TInput } from "@/components/tremor/Input";
 import { Checkbox } from "@/components/ui/checkbox";
 // An "Add …" box with search inside and ticks for several at once (Add Ingredient, Add Modifier).
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/tremor/Button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/utils";
 import { useState } from "react";
@@ -34,8 +34,8 @@ export function PickMany({ label, opts, onAdd, className }: { label: string; opt
         </div>
         <div className="flex items-center gap-2 border-t border-gray-200 p-2 dark:border-gray-800">
           <span className="flex-1 ps-1 text-sm text-gray-500">{on.length ? `${on.length} selected` : "Tick one or more"}</span>
-          <Button size="sm" variant="outline" onClick={() => set(false)}>Cancel</Button>
-          <Button size="sm" disabled={!on.length} onClick={add}>Add{on.length ? ` (${on.length})` : ""}</Button>
+          <Button type="button" variant="secondary" onClick={() => set(false)} className="gap-1.5 px-2.5 py-1.5">Cancel</Button>
+          <Button type="button" disabled={!on.length} onClick={add} className="gap-1.5 px-2.5 py-1.5">Add{on.length ? ` (${on.length})` : ""}</Button>
         </div>
       </PopoverContent>
     </Popover>
