@@ -44,11 +44,10 @@ export function FnPage({ title, who, groups, onClose, area }: { title: string; w
   // opens in the menu's place like Discount: the cart stays on the left
   return <Panel area={area} title={title} action={<div className="flex shrink-0 gap-6 text-right">{who.map(([a, b], i) => <div key={i}><p className="text-sm font-semibold text-gray-900 dark:text-gray-50">{a}</p><p className="text-xs text-gray-500">{b}</p></div>)}</div>} onClose={onClose} className="space-y-4">{groups.map((g, i) => <section key={i}>
       {g.title ? <h2 className="mb-2 ps-1 text-sm font-semibold uppercase tracking-wide text-gray-500">{g.title}</h2> : null}
-      <div className="grid grid-cols-3 gap-3">{g.items.map(it => <button key={it.label} type="button" onClick={it.onClick}
-        className={it.bad ? "flex h-[84px] items-center gap-4 rounded-lg px-4 text-left bg-red-50 text-base font-medium ring-1 ring-inset ring-red-100 active:bg-red-100 dark:bg-red-500/10 dark:ring-red-500/20"   /* the light violet of the other tiles (Sign Out in light red) */
-          : "flex h-[84px] items-center gap-4 rounded-lg px-4 text-left text-base font-medium border border-gray-300 bg-white text-gray-900 shadow-xs active:bg-gray-100 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50 dark:active:bg-gray-900"}>
+      <div className="grid grid-cols-3 gap-3">{g.items.map(it => <Button key={it.label} type="button" variant="secondary" onClick={it.onClick}
+        className={cx("h-[84px] justify-start gap-4 rounded-lg px-4 text-left text-base", it.bad && "border-red-100 bg-red-50 hover:bg-red-100 dark:border-red-500/20 dark:bg-red-500/10 hover:dark:bg-red-500/20")}>   {/* Sign Out in light red */}
         <span className={it.bad ? "flex size-14 shrink-0 items-center justify-center rounded-lg bg-white text-red-600 dark:bg-red-500/15" : "flex size-12 shrink-0 items-center justify-center rounded-md bg-blue-50 text-blue-500 dark:bg-blue-500/10"}><Icon name={it.icon} className="size-7" /></span>
-        <span className={it.bad ? "text-red-600 dark:text-red-500" : ""}>{it.label}</span></button>)}</div></section>)}</Panel>;
+        <span className={it.bad ? "text-red-600 dark:text-red-500" : ""}>{it.label}</span></Button>)}</div></section>)}</Panel>;
 }
 
 const TYPE_IC: Record<string, string> = { dinein: "table", pickup: "bag", takeaway: "bag", delivery: "scooter" };

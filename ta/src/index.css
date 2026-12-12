@@ -6,10 +6,6 @@ layer(base);
 @plugin "@tailwindcss/forms";
 
 @custom-variant dark (&:is(.dark *));
-/* the portal look: only pos.html has class="portal" (the back office and admin use Tremor's stock look) */
-@custom-variant portal (&:where(.portal, .portal *));
-/* the POS: windows open full screen */
-@custom-variant pos (&:where(.pos, .pos *));
 /* the POS runs on touch tablets with no mouse: hover looks never apply there (only press / touch motion); everywhere else hover works as usual */
 @custom-variant hover {
   @media (hover: hover) {
@@ -17,7 +13,6 @@ layer(base);
   }
 }
 
-/* the POS fields and pickers look like the Call Center's: the portal's boxes with the label inside (no bigger POS sizes) */
 
 @theme {
   /* Tremor Raw (current release) animation names */
@@ -30,8 +25,8 @@ layer(base);
   --animate-drawer-slide-left-and-fade: drawerSlideLeftAndFade 150ms cubic-bezier(0.16, 1, 0.3, 1);
   --animate-drawer-slide-right-and-fade: drawerSlideRightAndFade 150ms ease-in;
 
-  /* Tremor: Inter on Tailwind's default theme */
-  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Tremor: Inter on Tailwind's default theme (Tajawal for Arabic) */
+  --font-sans: Inter, Tajawal, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
   /* Tremor Raw animations (tailwind.config keyframes moved to v4 @theme) */
   --animate-hide: hide 150ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -158,32 +153,9 @@ layer(base);
 }
 
 
-/* ───────────── Skwyd look: Ocean (#185FA5), font Inter ─────────────
-   Under .portal: only the POS page (pos.html) has it; the back office, admin and Call Center use Tremor's stock look.
-   Tremor's blue becomes ocean blue everywhere (buttons, links, charts, focus rings). */
-.portal {
-  --font-sans: Inter, Tajawal, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --color-blue-50: #f2f7fc;
-  --color-blue-100: #e6f1fb;
-  --color-blue-200: #b5d4f4;
-  --color-blue-300: #85b7eb;
-  --color-blue-400: #378add;
-  --color-blue-500: #2369b3;
-  --color-blue-600: #185fa5;
-  --color-blue-700: #135290;
-  --color-blue-800: #0c447c;
-  --color-blue-900: #042c53;
-  --color-blue-950: #021a33;
-  --portal-canvas: #f2f7fc;   /* light: white tiles on a pale blue page */
-}
-.portal.dark, .dark .portal { --portal-canvas: #070d17; }   /* dark: deep navy-black page */
-.portal body { font-family: var(--font-sans); }
 /* the POS: toasts sit bottom right, above the bottom bar, so they never cover a window's Save / Apply / Complete Sale */
-.portal.pos [role="region"] > ol { top: auto; bottom: 76px; }
+.pos [role="region"] > ol { top: auto; bottom: 76px; }
 
-/* lines between rows: the very light ones (gray-100) are a step darker in the portal so every list shows its rows */
-.portal :where(.divide-gray-100) > :not(:last-child) { border-color: var(--color-gray-200); }
-.portal :where(.border-gray-100) { border-color: var(--color-gray-200); }
 
 /* ───────────── Dark mode: the browser's own parts follow the theme ─────────────
    Dropdown lists of select boxes, date and time pickers, scrollbars and autofilled fields are drawn by the browser;
@@ -196,9 +168,7 @@ html.dark { color-scheme: dark; }
   -webkit-text-fill-color: var(--color-gray-50); caret-color: var(--color-gray-50);
   -webkit-box-shadow: 0 0 0 1000px var(--color-gray-950) inset; transition: background-color 9999s;
 }
-/* row lines and loading spinners that only had a light colour */
-:is(.dark .portal, .portal.dark) :where(.divide-gray-100, .divide-gray-200) > :not(:last-child),
-:is(.dark .portal, .portal.dark) :where(.border-gray-100) { border-color: var(--color-gray-800); }
+/* loading spinners that only had a light colour */
 .dark .animate-spin.border-gray-200 { border-color: var(--color-gray-800); border-top-color: var(--color-blue-500); }
 
 /* POS: every typing field (text, search, phone, notes) in one size, 17px; the big amount boxes on the keypads keep theirs */

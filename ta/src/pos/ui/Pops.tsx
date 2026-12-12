@@ -94,9 +94,9 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
             <span className="min-w-8 text-base font-semibold text-blue-700 dark:text-blue-400">{e.qty}×</span>
             <span className="min-w-0 flex-1"><span className="block truncate text-base font-medium text-gray-900 dark:text-gray-50">{e.name}</span>
               {many(e) ? <span className="mt-2 flex items-center gap-2 whitespace-nowrap">{/* how many to discount: big touch buttons */}
-                <button type="button" aria-label="Fewer" disabled={nOf(e) <= 1} onClick={() => setNq(m => ({ ...m, [e.idx]: nOf(e) - 1 }))} className={STEP_BTN}><Icon name="minus" className="size-6" /></button>
+                <Button type="button" variant="secondary" aria-label="Fewer" disabled={nOf(e) <= 1} onClick={() => setNq(m => ({ ...m, [e.idx]: nOf(e) - 1 }))} className={STEP_BTN}><Icon name="minus" className="size-6" /></Button>
                 <b className="min-w-10 text-center text-xl tabular-nums text-gray-900 dark:text-gray-50">{nOf(e)}</b>
-                <button type="button" aria-label="More" disabled={nOf(e) >= e.qty} onClick={() => setNq(m => ({ ...m, [e.idx]: nOf(e) + 1 }))} className={STEP_BTN}><Icon name="plus" className="size-6" /></button></span> : null}
+                <Button type="button" variant="secondary" aria-label="More" disabled={nOf(e) >= e.qty} onClick={() => setNq(m => ({ ...m, [e.idx]: nOf(e) + 1 }))} className={STEP_BTN}><Icon name="plus" className="size-6" /></Button></span> : null}
               {/* as in the cart: each discount on its own line with its amount under the price, then the item's total */}
               {now.map((d, k) => <span key={k} className="-me-[5.75rem] flex justify-between gap-2 text-sm text-emerald-600"><span className="truncate">{d.name}{d.pct || d.rate ? ` (${d.pct || d.rate}%)` : ""}</span><span className="shrink-0 tabular-nums">−{cur(d.pct ? f * d.pct / 100 : +(d.amt || 0))}</span></span>)}
               {now.length ? <span className="-me-[5.75rem] flex justify-between gap-2 pt-0.5 text-sm font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span className="tabular-nums">{cur(Math.max(0, f - (r ? +(r.disc || 0) : +(e.disc || 0))))}</span></span> : null}</span>
@@ -193,7 +193,7 @@ export function NotesPop({ init, area, onDone, keys = true }: { init: { receipt:
       <Seg value={which} onChange={setWhich} items={[["kitchen", <><Icon name="chef" className="size-5" />Kitchen note</>], ["receipt", <><Icon name="note" className="size-5" />Receipt note</>]]} />
       <div className="relative">
         <Textarea autoCapitalize="sentences" value={t} inputMode={keys ? "none" : undefined} autoFocus={!keys} onFocus={() => setKb(keys)} onClick={() => setKb(keys)} onChange={e => setN(m => ({ ...m, [which]: e.target.value }))} placeholder="Type the note" aria-label={which === "kitchen" ? "Kitchen note" : "Receipt note"} className="min-h-24 !text-base" />
-        {t ? <button type="button" onClick={() => setN(m => ({ ...m, [which]: "" }))} className="absolute right-2 top-2 rounded-lg px-3 py-2 text-sm font-medium text-red-600">Clear</button> : null}
+        {t ? <Button type="button" variant="ghost" onClick={() => setN(m => ({ ...m, [which]: "" }))} className="absolute right-2 top-2 rounded-lg text-red-600 dark:text-red-500">Clear</Button> : null}
       </div>
       {kb ? <Keyboard value={t} onKey={k => (k === "\n" ? setKb(false) : key(k))} /> : null}
     </Panel>);
@@ -218,7 +218,7 @@ export function HeldPop({ held, cur, label, onPick, onDelete, onClose, onHold, d
     <Panel area={area} title={onHold ? "Hold order" : "Orders on hold"} onClose={onClose}
       action={onHold ? <Main onClick={() => onHold(name.trim())}>Hold</Main> : null}>
       <div className="flex h-full gap-6">
-        {onHold ? <div className="min-w-0 flex-1 space-y-4"><F l="Name this order"><FInput value={name} onChange={e => setName(e.target.value)} placeholder="Optional: table, name, phone…" inputClassName="h-9" /></F>
+        {onHold ? <div className="min-w-0 flex-1 space-y-4"><F l="Name this order"><FInput value={name} onChange={e => setName(e.target.value)} placeholder="Optional: table, name, phone…" inputClassName="h-12 text-base" /></F>
           <div className="flex flex-wrap gap-2.5">{[...new Set([defName, "Counter", "Phone order", "Waiting", "Kitchen"].filter(Boolean) as string[])].map(q => <Chip key={q} on={name === q} onClick={() => setName(name === q ? "" : q)}>{q}</Chip>)}</div></div> : null}
         <div className={onHold ? "w-[440px] shrink-0" : "min-w-0 flex-1"}>{onHold ? <Label>On hold ({held.length})</Label> : null}
           {!held.length ? <p className="text-gray-500">No orders on hold on this register.</p> : list}</div>
@@ -256,6 +256,6 @@ export function ReasonAsk({ title, reasons, ok = "Save", onDone }: { title: stri
       <RadioCardGroup value={r} onValueChange={setR} className="grid-cols-2">
         {reasons.map(z => <RadioCardItem key={z} value={z} className="py-3 text-sm font-medium">{z === "_other" ? "Other…" : z}</RadioCardItem>)}
       </RadioCardGroup>
-      {r === "_other" ? <div className="mt-3"><F l="Other reason" req><FInput autoFocus value={other} onChange={e => setOther(e.target.value)} inputClassName="h-9" /></F></div> : null}
+      {r === "_other" ? <div className="mt-3"><F l="Other reason" req><FInput autoFocus value={other} onChange={e => setOther(e.target.value)} inputClassName="h-12 text-base" /></F></div> : null}
     </Sheet>);
 }

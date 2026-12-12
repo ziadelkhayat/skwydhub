@@ -3,6 +3,7 @@
 // the bottom bar: Functions, Orders, Tables, Pickup & Delivery, New. Same rules as the Android POS it replaces.
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
+import { Card } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { Input } from "@/components/tremor/Input";
 import { cx } from "@/components/tremor/utils";
@@ -403,23 +404,23 @@ export function Register() {
           <div className="flex h-9 min-w-0 max-w-full flex-nowrap items-center gap-1.5">{/* row 1, fixed height: the type, then the table on the same line */}
             {/* the order type: a dropdown on a new order (Pickup / Delivery open the customer window) */}
             {!live_eo && types.length > 1 ? <Popover open={typeOpen} onOpenChange={setTypeOpen}>
-              <PopoverTrigger asChild><button type="button" className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-lg font-semibold text-gray-900 active:bg-gray-100 dark:text-gray-50">{TYPE_LBL[otype] || otype}<Icon name="down" className="size-5 text-gray-500" /></button></PopoverTrigger>
-              <PopoverContent align="start" sideOffset={6} className="w-56 space-y-1 p-2">{types.map(k => <button key={k} type="button" onClick={() => { setTypeOpen(false); if (k === otype) return; if (k === "dinein" && custWas.current === null) switchType("dinein"); else askCust(k); }}
-                className={cx("flex h-12 w-full items-center gap-3 rounded-md px-3 text-left text-base font-medium", k === otype ? "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400" : "text-gray-900 active:bg-gray-100 dark:text-gray-50")}>
-                <Icon name={k === "delivery" ? "scooter" : k === "dinein" ? "store" : "bag"} className="size-5" />{TYPE_LBL[k]}</button>)}</PopoverContent></Popover>
+              <PopoverTrigger asChild><Button type="button" variant="ghost" className="h-9 shrink-0 gap-1.5 px-2 text-lg font-semibold">{TYPE_LBL[otype] || otype}<Icon name="down" className="size-5 text-gray-500" /></Button></PopoverTrigger>
+              <PopoverContent align="start" sideOffset={6} className="w-56 space-y-1 p-2">{types.map(k => <Button key={k} type="button" variant="ghost" onClick={() => { setTypeOpen(false); if (k === otype) return; if (k === "dinein" && custWas.current === null) switchType("dinein"); else askCust(k); }}
+                className={cx("h-12 w-full justify-start gap-3 px-3 text-base", k === otype && "bg-blue-50 text-blue-700 hover:bg-blue-50 dark:bg-blue-500/10 dark:text-blue-400 hover:dark:bg-blue-500/10")}>
+                <Icon name={k === "delivery" ? "scooter" : k === "dinein" ? "store" : "bag"} className="size-5" />{TYPE_LBL[k]}</Button>)}</PopoverContent></Popover>
                 : <span className="shrink-0 whitespace-nowrap px-2 text-lg font-semibold text-gray-900 dark:text-gray-50">{TYPE_LBL[otype] || otype}</span>}
             {/* the table: tap to change it, ✕ to take the order off the table */}
             {otype === "dinein" && table ? <span className="flex h-9 min-w-0 items-center rounded-md">
-              <button type="button" disabled={!!live_eo} onClick={tablesPage} className="flex h-9 min-w-0 flex-col justify-center whitespace-nowrap rounded-s-md pe-1 text-left text-base font-semibold leading-[18px] text-gray-900 dark:text-gray-50" aria-label="Change table"><span className="truncate">{/* the table, the guests under it */}{(() => { const m = live_eo ? [...new Set(S.orders.filter(z => z.mergedInto === live_eo.id).flatMap(z => String(z.table || "").split("+")).map(v => v.trim()).filter(v => v && !String(table).split("+").map(w => w.trim()).includes(v)))] : [];   // tables merged into this order: Table 1+2 (Merged)
-                return m.length ? "Table " + [table, ...m].join("+") + " (Merged)" : tblLbl(table); })()}</span>{guests ? <span className="truncate text-xs font-normal leading-[14px] text-gray-500">{guests} {guests === 1 ? "guest" : "guests"}</span> : null}</button>
-              {!ro && !live_eo ? <button type="button" aria-label="Remove table" className="flex size-9 shrink-0 items-center justify-center rounded-e-md text-red-600 active:bg-red-50" onClick={() => { setTable(""); setGuests(0); }}><Icon name="x" className="size-5" /></button> : <span className="w-3" />}</span> : null}
+              <Button type="button" variant="ghost" disabled={!!live_eo} onClick={tablesPage} className="h-9 min-w-0 flex-col items-start rounded-e-none py-0 pe-1 ps-2 text-left text-base font-semibold leading-[18px] disabled:text-gray-900 dark:disabled:text-gray-50" aria-label="Change table"><span className="truncate">{/* the table, the guests under it */}{(() => { const m = live_eo ? [...new Set(S.orders.filter(z => z.mergedInto === live_eo.id).flatMap(z => String(z.table || "").split("+")).map(v => v.trim()).filter(v => v && !String(table).split("+").map(w => w.trim()).includes(v)))] : [];   // tables merged into this order: Table 1+2 (Merged)
+                return m.length ? "Table " + [table, ...m].join("+") + " (Merged)" : tblLbl(table); })()}</span>{guests ? <span className="truncate text-xs font-normal leading-[14px] text-gray-500">{guests} {guests === 1 ? "guest" : "guests"}</span> : null}</Button>
+              {!ro && !live_eo ? <Button type="button" variant="ghost" aria-label="Remove table" className="size-9 shrink-0 rounded-s-none p-0 text-red-600 hover:bg-red-50 dark:text-red-500 hover:dark:bg-red-500/10" onClick={() => { setTable(""); setGuests(0); }}><Icon name="x" className="size-5" /></Button> : <span className="w-3" />}</span> : null}
           </div>
           {!live_eo && preview && pvO ? <span className="flex h-5 items-center gap-2 ps-2.5 text-xs font-medium leading-4 text-gray-600 dark:text-gray-400"><span className="size-2 shrink-0 rounded-full bg-gray-400 ring-[3px] ring-gray-400/25" />Past order</span> : null}{/* a past order shown in the cart: said under the order type, like a status */}
           {live_eo && (extraSt(live_eo) || dlvSt(live_eo) || STL[st]) ? <span className="flex h-5 items-center gap-2 ps-2.5 text-xs font-medium leading-4 text-gray-600 dark:text-gray-400">{/* lined up under the order type, the dot's halo not clipped */}<span className={cx("size-2 shrink-0 rounded-full ring-[3px]", stCol(extraSt(live_eo) || dlvSt(live_eo)?.[0] || STL[st][0]))} />{extraSt(live_eo) || dlvSt(live_eo)?.[0] || STL[st][0]}</span> : null}
           </div>
           {!online || pending ? <Badge variant="warning">{!online ? (pending ? `Offline · ${pending}` : "Offline") : `Syncing ${pending}`}</Badge> : null}
           {/* writes the server refused: kept on the tablet and still shown; Retry sends them again */}
-          {failed ? <button type="button" onClick={retry} className="shrink-0"><Badge variant="error">{failed} not synced · Retry</Badge></button> : null}
+          {failed ? <Button type="button" variant="ghost" onClick={retry} className="shrink-0 p-0 hover:bg-transparent hover:dark:bg-transparent"><Badge variant="error">{failed} not synced · Retry</Badge></Button> : null}
           {/* reference (order number), and the check number under it once there is one; a declined order has no number */}
           {/* every order (a new one too): the sales channel, and the order source under it */}
           {(() => { const so = live_eo || (preview && pvO) || { channel: "pos", source: cust.source }; return <div className="me-3 text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{chName(so)}</p><p className="text-xs text-gray-500">{srcName(so) || "-"}</p></div>; })()}
@@ -465,9 +466,9 @@ export function Register() {
                 {l.note ? <span className="block text-xs italic text-gray-500">Note: {l.note}</span> : null}
               </button>
               {step ? <div className="flex shrink-0 items-center gap-2" onClick={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()}>
-                <button type="button" aria-label={l.qty <= 1 ? "Remove " + l.name : "One less"} onClick={() => qty(i, l.qty <= 1 ? -left : -1)} className={cx(STEP_BTN, "size-12", l.qty <= 1 && "!bg-red-50 !text-red-600 !ring-red-200/70 dark:!bg-red-500/10 dark:!ring-red-500/30")}>{l.qty <= 1 ? <Icon name="trash" className="size-6" /> : <Icon name="minus" className="size-6" />}</button>
+                <Button type="button" variant="secondary" aria-label={l.qty <= 1 ? "Remove " + l.name : "One less"} onClick={() => qty(i, l.qty <= 1 ? -left : -1)} className={cx(STEP_BTN, l.qty <= 1 && "bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-500 hover:dark:bg-red-500/20")}>{l.qty <= 1 ? <Icon name="trash" className="size-6" /> : <Icon name="minus" className="size-6" />}</Button>
                 <span className="min-w-10 text-center text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{l.qty}</span>
-                <button type="button" aria-label="One more" onClick={() => qty(i, 1)} className={cx(STEP_BTN, "size-12")}><Icon name="plus" className="size-6" /></button></div> : null}
+                <Button type="button" variant="secondary" aria-label="One more" onClick={() => qty(i, 1)} className={STEP_BTN}><Icon name="plus" className="size-6" /></Button></div> : null}
               <span className={cx("w-20 text-right text-base font-semibold tabular-nums",  gone ? "text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(S, +(l.disc || 0) && !gone ? (+l.price || 0) * (+l.qty || 0) : lineNet(l))}</span>
               {/* the item's discounts, each on its own line across the row (name left, amount right), then the item's total */}
               {(() => { const f = (+l.price || 0) * (+l.qty || 0);
@@ -584,20 +585,19 @@ export function Register() {
 const Sum = ({ l, r }: { l: string; r: string }) => <div className="flex justify-between"><span>{l}</span><span className="tabular-nums">{r}</span></div>;
 // a button of the bottom bar: the icon over its label, 68px high
 const NavB = ({ icon, label, onClick, n, pre, glow }: { icon: string; label: string; onClick: () => void; n?: number; pre?: () => void; glow?: boolean }) => (
-  <button type="button" data-glow={glow || undefined} onClick={() => { pre?.(); onClick(); }} className="relative flex h-full flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-md px-2 text-sm font-medium text-gray-700 active:bg-gray-100 dark:text-gray-300 dark:active:bg-gray-900">
+  <Button type="button" variant="ghost" data-glow={glow || undefined} onClick={() => { pre?.(); onClick(); }} className="h-full flex-auto gap-2 px-2 text-gray-700 dark:text-gray-300">
     {icon === "mascot" ? <span className="shrink-0 [--sk-mark:#D23C24] dark:[--sk-mark:#FF7F66]"><SkwydMark markClass="h-7 w-[22px]" sw={7.2} /></span> : <Icon name={icon} className="size-6 shrink-0 text-blue-600 dark:text-blue-500" />}{label}
-    {n ? <span className="absolute right-3 top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-xs font-bold text-white dark:border-gray-950">{n}</span> : null}</button>);
+    {n ? <span className="absolute right-3 top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-xs font-bold text-white dark:border-gray-950">{n}</span> : null}</Button>);
 
 // a menu tile: a Tremor card with the photo across its top (cropped to fit), the name on up to 3 lines and the price in blue
 function Tile({ name, img, sub, oos, snap, onClick }: { name: string; img?: string; sub?: string; oos?: boolean; snap?: boolean; onClick: () => void }) {
   return (
-    <button type="button" disabled={oos} onClick={onClick} aria-label={name + (sub ? ", " + sub : "")}
-      className={cx("flex h-full flex-col overflow-hidden rounded-lg text-center disabled:opacity-50 border border-gray-200 bg-white shadow-xs active:bg-gray-50 dark:border-gray-900 dark:bg-[#090E1A] dark:active:bg-gray-900", snap && "snap-start")}>
+    <Card asChild className={cx("flex h-full flex-col overflow-hidden p-0 text-center active:bg-gray-50 disabled:opacity-50 dark:active:bg-gray-900", snap && "snap-start")}><button type="button" disabled={oos} onClick={onClick} aria-label={name + (sub ? ", " + sub : "")}>
       <span className="flex min-h-0 w-full flex-1 items-center justify-center bg-gray-50 dark:bg-gray-900">{img ? <img src={img} alt="" className="size-full object-cover" /> : <Icon name="bowl" className="size-7 text-gray-400" />}</span>
       <span className={cx("flex shrink-0 flex-col justify-between px-2 pb-2 pt-1.5", sub ? "h-[88px]" : "h-[68px]")}>
         <span className="line-clamp-3 text-sm font-medium leading-[18px] text-gray-900 dark:text-gray-50">{name}</span>
         {sub ? <span className={cx("truncate text-sm font-semibold", oos ? "text-red-600" : "text-blue-600 dark:text-blue-500")}>{oos ? "Out of stock" : sub}</span> : null}</span>
-    </button>);
+    </button></Card>);
 }
 // a line's options, the same ones counted together: [{ name, n, price }]
 const optRows = (opts: { name: string; price?: number }[]) => { const r: { name: string; n: number; price: number }[] = [];

@@ -10,16 +10,15 @@ export function Keypad({ onKey, disabled, round }: { onKey: (k: string) => void;
   if (round) return (
     <div className="grid w-[min(330px,40dvh)] grid-cols-3 gap-2.5">{/* square keys; sign-in and activation use this same pad, shrinking on a short screen so neither scrolls;, the same size as the keypads in the windows (Discount…) */}
       {keys.map(k => { const fn = k === "c" || k === "b"; return (
-        <button key={k} type="button" disabled={disabled} onClick={() => onKey(k)} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k}
-          className={cx("flex aspect-square w-full items-center justify-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-50",
-            fn ? "text-base font-medium text-gray-700 active:bg-gray-100 dark:text-gray-300 dark:active:bg-gray-900" : "text-2xl font-medium border border-gray-300 bg-white text-gray-900 shadow-xs active:bg-gray-100 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50 dark:active:bg-gray-900")}>
+        <Button key={k} type="button" variant={fn ? "ghost" : "secondary"} disabled={disabled} onClick={() => onKey(k)} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k}
+          className={cx("aspect-square h-auto w-full rounded-lg p-0", fn ? "text-base font-medium text-gray-700 dark:text-gray-300" : "text-2xl font-medium")}>
           {k === "b" ? <Icon name="del" className="size-7" /> : k === "c" ? "Clear" : k}
-        </button>); })}
+        </Button>); })}
     </div>);
   return (
     <div className="grid w-[min(330px,40dvh)] grid-cols-3 gap-2.5">
       {keys.map(k => (
-        <Button key={k} variant={k === "c" || k === "b" ? "ghost" : "secondary"} disabled={disabled} onClick={() => onKey(k)} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k}
+        <Button key={k} type="button" variant={k === "c" || k === "b" ? "ghost" : "secondary"} disabled={disabled} onClick={() => onKey(k)} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k}
           className="aspect-square h-auto w-full rounded-lg text-2xl font-semibold">
           {k === "b" ? <Icon name="del" className="size-6" /> : k === "c" ? <span className="text-base font-medium">Clear</span> : k}
         </Button>))}

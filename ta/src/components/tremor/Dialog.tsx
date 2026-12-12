@@ -59,8 +59,6 @@ const DialogContent = React.forwardRef<
           className={cx(
             // base
             "fixed left-1/2 top-1/2 z-50 w-[95vw] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-md border p-6 shadow-lg",
-            // the POS: every window takes the whole screen, its content in a centred column
-            "pos:!inset-0 pos:!h-full pos:!max-h-none pos:!w-full pos:!max-w-none pos:!translate-x-0 pos:!translate-y-0 pos:!rounded-none pos:!border-0 pos:!p-0 pos:!shadow-none pos:flex pos:flex-col",
             // border color
             "border-gray-200 dark:border-gray-900",
             // background color
@@ -71,7 +69,9 @@ const DialogContent = React.forwardRef<
             className,
           )}
           {...props}
-        ><div className="contents pos:mx-auto pos:flex pos:w-full pos:max-w-[max(var(--pos-w,56rem),26rem)] pos:flex-1 pos:flex-col pos:px-8 pos:py-8">{children}</div></DialogPrimitives.Content>
+        >
+          {children}
+        </DialogPrimitives.Content>
       </DialogOverlay>
     </DialogPortal>
   )
@@ -96,7 +96,7 @@ const DialogTitle = React.forwardRef<
     ref={forwardedRef}
     className={cx(
       // base
-      "text-lg font-semibold pos:text-2xl",
+      "text-lg font-semibold",
       // text color
       "text-gray-900 dark:text-gray-50",
       className,
@@ -129,7 +129,7 @@ const DialogFooter = ({
   return (
     <div
       className={cx(
-        "flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 pos:mt-auto pos:gap-3 pos:space-x-0 pos:pt-6 pos:[&>button]:h-14 pos:[&>button]:min-w-36 pos:[&>button]:rounded-md pos:[&>button]:px-7 pos:[&>button]:text-base",
+        "flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2",
         className,
       )}
       {...props}

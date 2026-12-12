@@ -29,7 +29,7 @@ export function Sheet({ title, onClose, width = 680, children, footer, back }: {
     </Panel>);
   return (
     <Dialog open onOpenChange={o => { if (!o) onClose(); }}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto" style={{ maxWidth: width, ["--pos-w" as any]: width + 64 + "px" }}>
+      <DialogContent className="max-h-[92dvh] overflow-y-auto" style={{ maxWidth: width }}>
         <DialogHeader><DialogTitle className="truncate">{title}</DialogTitle></DialogHeader>
         <div className="mt-4">{children}</div>
         {footer ? <DialogFooter className="mt-6 items-center gap-2">{footer}</DialogFooter> : null}
@@ -54,12 +54,12 @@ function NoteQtyBar({ note, setNote, qty, setQty, minQty = 1, noQty }: { note: s
 
 /** a − n + stepper from Tremor buttons */
 // − and + everywhere (POS and Call Center): big touch boxes in the system's light blue, outlined so they stand out
-export const STEP_BTN = "flex size-12 shrink-0 items-center justify-center rounded-md text-2xl font-medium leading-none disabled:opacity-50 border border-gray-300 bg-white text-gray-900 shadow-xs active:bg-gray-100 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50 dark:active:bg-gray-900";
+export const STEP_BTN = "size-12 shrink-0 p-0 text-2xl leading-none";   // on a Tremor secondary Button
 export const Stepper = ({ n, onLess, onMore, lessOff }: { n: number; onLess: () => void; onMore: () => void; lessOff?: boolean }) => (
   <div className="flex items-center gap-2">
-    <button type="button" aria-label="One less" disabled={lessOff} onClick={onLess} className={STEP_BTN}><Icon name="minus" className="size-6" /></button>
+    <Button type="button" variant="secondary" aria-label="One less" disabled={lessOff} onClick={onLess} className={STEP_BTN}><Icon name="minus" className="size-6" /></Button>
     <span className="min-w-10 text-center text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{n}</span>
-    <button type="button" aria-label="One more" onClick={onMore} className={STEP_BTN}><Icon name="plus" className="size-6" /></button>
+    <Button type="button" variant="secondary" aria-label="One more" onClick={onMore} className={STEP_BTN}><Icon name="plus" className="size-6" /></Button>
   </div>);
 
 export type Picked = { options: { id: string; modifierId: string; name: string; price: number }[]; unitPrice: number; mods: string; note: string; qty?: number };
@@ -168,9 +168,9 @@ export function VariantPicker({ name, setName, list, money, onDone }: { name: st
 export function NumPad({ onKey, dot }: { onKey: (k: string) => void; dot?: boolean }) {
   const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", dot ? "." : "c", "0", "b"];
   // finger-sized square keys, soft tinted; the same pad everywhere (POS and Call Center), as wide as its column so it lines up with the buttons under it
-  return <div className="mx-auto grid w-full max-w-[min(330px,40dvh)] grid-cols-3 gap-2.5">{/* shrinks with a short screen so the window never scrolls */}{keys.map(k => <button type="button" key={k} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k} onClick={() => onKey(k)}
-    className={cx("flex aspect-square items-center justify-center rounded-lg text-2xl font-semibold", k === "c" || k === "b" ? "text-gray-700 active:bg-gray-100 dark:text-gray-300 dark:active:bg-gray-900" : "border border-gray-300 bg-white text-gray-900 shadow-xs active:bg-gray-100 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50 dark:active:bg-gray-900")}>
-    {k === "b" ? <Icon name="del" className="size-7" /> : k === "c" ? <span className="text-base font-medium">Clear</span> : k}</button>)}</div>;
+  return <div className="mx-auto grid w-full max-w-[min(330px,40dvh)] grid-cols-3 gap-2.5">{/* shrinks with a short screen so the window never scrolls */}{keys.map(k => <Button type="button" key={k} variant={k === "c" || k === "b" ? "ghost" : "secondary"} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k} onClick={() => onKey(k)}
+    className={cx("aspect-square h-auto w-full rounded-lg p-0 text-2xl font-semibold", (k === "c" || k === "b") && "text-gray-700 dark:text-gray-300")}>
+    {k === "b" ? <Icon name="del" className="size-7" /> : k === "c" ? <span className="text-base font-medium">Clear</span> : k}</Button>)}</div>;
 }
 
 // a number box with its keypad in a bubble just under it (not a keypad fixed on the screen):
