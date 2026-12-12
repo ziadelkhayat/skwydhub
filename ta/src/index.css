@@ -6,7 +6,7 @@ layer(base);
 @plugin "@tailwindcss/forms";
 
 @custom-variant dark (&:is(.dark *));
-/* the portal and admin look (index.html has class="portal"; the POS page doesn't) */
+/* the portal look: only pos.html has class="portal" (the back office and admin use Tremor's stock look) */
 @custom-variant portal (&:where(.portal, .portal *));
 /* the POS: windows open full screen */
 @custom-variant pos (&:where(.pos, .pos *));
@@ -158,11 +158,11 @@ layer(base);
 }
 
 
-/* ───────────── Skwyd look: Ocean (#185FA5), font Figtree ─────────────
-   Under .portal (the back office, admin, Call Center and the POS page).
+/* ───────────── Skwyd look: Ocean (#185FA5), font Inter ─────────────
+   Under .portal: only the POS page (pos.html) has it; the back office, admin and Call Center use Tremor's stock look.
    Tremor's blue becomes ocean blue everywhere (buttons, links, charts, focus rings). */
 .portal {
-  --font-sans: Figtree, Tajawal, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: Inter, Tajawal, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --color-blue-50: #f2f7fc;
   --color-blue-100: #e6f1fb;
   --color-blue-200: #b5d4f4;
@@ -178,10 +178,8 @@ layer(base);
 }
 .portal.dark, .dark .portal { --portal-canvas: #070d17; }   /* dark: deep navy-black page */
 .portal body { font-family: var(--font-sans); }
-/* the POS page: Inter, Tremor Raw's font (Tajawal for Arabic) */
 /* the POS: toasts sit bottom right, above the bottom bar, so they never cover a window's Save / Apply / Complete Sale */
 .portal.pos [role="region"] > ol { top: auto; bottom: 76px; }
-.portal.pos { --font-sans: Inter, Tajawal, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
 
 /* Inputs: the label sits inside the box (Inputs 3). A form row whose label is followed by a text box, a text area or a list:
    the label is laid over the top of the box and the value goes under it; help and error text stay below the box. */
