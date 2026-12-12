@@ -8,16 +8,16 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon, GearIcon } from "@/icons";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/lib/auth-context";
 import { put, type Row } from "@/lib/db";
-import { coSet, money } from "@/lib/util";
+import { coSet, money, isoNow } from "@/lib/util";
 import { useState } from "react";
 import { type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
-import { askYes } from "../ui/confirm";
+import { askYes } from "../ui/confirm-lib";
 import { EmptyState } from "../ui/EmptyState";
 import { BOX, F, TD, TH } from "../ui/kit";
-import { toast } from "../ui/toast";
+import { toast } from "../ui/toast-lib";
 import { addDays, csv, d10s, dayOf, dmy, inBrand, tcHrs, today, who } from "./em";
 import { StoreFilter } from "./Team";
 
@@ -75,7 +75,7 @@ export default function PayrollPage() {
   async function close() {
     const l = compute(s!, m, st); if (!l.length) return;
     if (!(await askYes(`Close ${ml}? The pay of ${l.length} employee${l.length === 1 ? "" : "s"} (net ${money(l.reduce((a, x) => a + x.net, 0))}) is frozen so later timesheet edits don't change it.`, "Close Month"))) return;
-    try { await saveDoc({ status: "closed", snapshot: l, closedAt: new Date().toISOString(), closedBy: who(staff) }); toast("Month closed"); } catch { toast("Couldn't close the month.", "error"); }
+    try { await saveDoc({ status: "closed", snapshot: l, closedAt: isoNow(), closedBy: who(staff) }); toast("Month closed"); } catch { toast("Couldn't close the month.", "error"); }
   }
   const exportCsv = () => csv(`payroll-${m}.csv`, [["Employee", "Employee Number", "Job Title", "Pay Type", "Rate", "Days", "Hours", "Overtime Hours", "Base", "Overtime Pay", "Paid Leave", "Bonus", "Gross", "Social Security (Employee)", "Income Tax", "Deductions", "Advance", "Net", "Social Security (Employer)", "Employer Cost", "Note"],
     ...lines.map(l => [l.name, l.no, l.job, l.type, l.rate, l.days, (+l.hrs).toFixed(2), (+l.ot).toFixed(2), (+l.base).toFixed(2), (+l.otPay).toFixed(2), (+l.leavePay).toFixed(2), l.bonus, (+l.gross).toFixed(2), (+(l.ssE || 0)).toFixed(2), (+(l.tax || 0)).toFixed(2), l.deduction, l.advance, (+l.net).toFixed(2), (+(l.ssR || 0)).toFixed(2), (+(l.cost || l.gross)).toFixed(2), l.note])]);

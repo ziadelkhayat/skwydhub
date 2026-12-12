@@ -9,18 +9,18 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { DownloadIcon } from "@/icons";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/lib/auth-context";
 import { put, readSetting, type Row } from "@/lib/db";
-import { money } from "@/lib/util";
+import { money, isoNow } from "@/lib/util";
 import { useState } from "react";
 import { type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
-import { askYes } from "../ui/confirm";
+import { askYes } from "../ui/confirm-lib";
 import { RangeInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
 import { BOX, F, TD, TH } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
-import { toast } from "../ui/toast";
+import { toast } from "../ui/toast-lib";
 import { addDays, csv, d10s, dayOf, dmy, empStores, hm, inBrand, inStore, LEAVE_T, monOf, overlaps, rqDays, rqUsed, t5, tcHrs, today, who } from "./em";
 
 export function StoreFilter({ s, brand, setBrand, branch, setBranch }: { s: S; brand: string; setBrand: (v: string) => void; branch: string; setBranch: (v: string) => void }) {
@@ -143,7 +143,7 @@ function EditClock({ x, who: name, store, onClose, onSave, onDelete }: { x: any;
 /* ---------------- Requests ---------------- */
 export function RequestsPage() {
   const s = useS(["work_requests", "work_shifts", "users", "branches", "brands"]), { staff } = useAuth();
-  const [tab, setTab] = useState("all"), [brand, setBrand] = useState(""), [branch, setBranch] = useState(""), [year, setYear] = useState(new Date().getFullYear()), [dec, setDec] = useState<Row | null>(null);
+  const [tab, setTab] = useState("all"), [brand, setBrand] = useState(""), [branch, setBranch] = useState(""), [year, setYear] = useState(() => new Date().getFullYear()), [thisYear] = useState(() => new Date().getFullYear()), [dec, setDec] = useState<Row | null>(null);
   if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
   const reqs = s.work_requests.filter(r => !r.deleted), byId = Object.fromEntries(s.users.map(u => [u.id, u]));
   const userIn = (u?: Row) => !brand && !branch ? true : empStores(u, s.branches).some((id: string) => inStore(branch, id) && inBrand(s.branches, id, brand));
@@ -163,7 +163,7 @@ export function RequestsPage() {
       else { const a = d10s(r.fromDay), b = d10s(r.toDay || r.fromDay), sh = s!.work_shifts.filter(x => !x.deleted && x.employeeId === r.employeeId && d10s(x.day) >= a && d10s(x.day) <= b);
         if (sh.length && await askYes(`${byId[r.employeeId]?.name || "They"} ha${sh.length === 1 ? "s a shift" : "ve " + sh.length + " shifts"} on these days. Make ${sh.length === 1 ? "it an open shift" : "them open shifts"} so someone else can take ${sh.length === 1 ? "it" : "them"}?`, "Yes"))
           for (const x of sh) await put("work_shifts", x.id, { employeeId: null, published: false }); }
-      await put("work_requests", r.id, { status: "approved", decidedBy: who(staff), decidedAt: new Date().toISOString(), decisionNote: null }); toast("Request approved");
+      await put("work_requests", r.id, { status: "approved", decidedBy: who(staff), decidedAt: isoNow(), decisionNote: null }); toast("Request approved");
     } catch { toast("Couldn't approve. Check your connection.", "error"); }
   }
   const emps = s.users.filter(u => live(u) && userIn(u)).sort((a, b) => String(a.name).localeCompare(String(b.name)));
@@ -175,7 +175,7 @@ export function RequestsPage() {
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
           <SegTabs value={tab} onChange={setTab} items={[["all", "All Requests"], ["pending", "Pending" + (n("pending") ? ` (${n("pending")})` : "")], ["declined", "Declined"], ["approved", "Approved"], ["balances", "Leave Balances"]]} />
           <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center"><StoreFilter s={s} brand={brand} setBrand={setBrand} branch={branch} setBranch={setBranch} />
-            {tab === "balances" && <SelectNative aria-label="Year" className="sm:w-28" value={year} onChange={e => setYear(+e.target.value)}>{[0, 1, 2].map(i => new Date().getFullYear() - i).map(y => <option key={y}>{y}</option>)}</SelectNative>}</div>
+            {tab === "balances" && <SelectNative aria-label="Year" className="sm:w-28" value={year} onChange={e => setYear(+e.target.value)}>{[0, 1, 2].map(i => thisYear - i).map(y => <option key={y}>{y}</option>)}</SelectNative>}</div>
         </div>
         <div className="relative overflow-x-auto">
           {tab === "balances" ? (!emps.length ? <EmptyState text="No employees yet." /> : <Table className="min-w-full"><TableHead><TableRow><TableHeaderCell className={TH}>Employee</TableHeaderCell><TableHeaderCell className={TH}>Job Title</TableHeaderCell>
@@ -196,7 +196,7 @@ export function RequestsPage() {
         </div>
         {tab === "balances" && <p className="border-t border-gray-100 px-5 py-3 text-xs text-gray-500 sm:px-6 dark:border-gray-800">Set each employee's Annual Leave Days on Edit Employee. Approved requests count on the year they start.</p>}
       </div>
-      {dec && <DeclineDialog r={dec} name={byId[dec.employeeId]?.name || ""} onClose={() => setDec(null)} onGo={async why => { await put("work_requests", dec.id, { status: "declined", decidedBy: who(staff), decidedAt: new Date().toISOString(), decisionNote: why || null }); toast("Request declined"); }} />}
+      {dec && <DeclineDialog r={dec} name={byId[dec.employeeId]?.name || ""} onClose={() => setDec(null)} onGo={async why => { await put("work_requests", dec.id, { status: "declined", decidedBy: who(staff), decidedAt: isoNow(), decisionNote: why || null }); toast("Request declined"); }} />}
     </>
   );
 }

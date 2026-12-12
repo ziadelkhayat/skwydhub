@@ -1,4 +1,4 @@
-import { inBS, useBrandStore } from "../ui/BrandStore";
+import { inBS, useBrandStore } from "../ui/brand-store";
 import { inSel } from "@/components/tremor/data-table/FilterSelect";
 import { PageHead } from "../ui/Record";
 import { Label } from "@/components/tremor/Label";
@@ -20,17 +20,17 @@ import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/t
 import { Switch } from "@/components/ui/switch";
 import { ArrowLeftIcon, ChevronDownIcon, PlusIcon } from "@/icons";
 import { put, remove, type Row } from "@/lib/db";
-import { money } from "@/lib/util";
+import { money, nowMs } from "@/lib/util";
 import { cn } from "@/utils";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
-import { askYes } from "../ui/confirm";
+import { askYes } from "../ui/confirm-lib";
 import { EmptyState } from "../ui/EmptyState";
 import { ImageField } from "../ui/ImageField";
 import { BOX, F } from "../ui/kit";
-import { toast } from "../ui/toast";
+import { toast } from "../ui/toast-lib";
 
 type Ch = { id: string; kind: string; code?: string; name: string; branchId?: string; brandId?: string; types?: string[]; deleted?: boolean; virtual?: boolean; [k: string]: any };
 const SC_KINDS: [string, string, string[]][] = [["pos", "POS", ["dinein", "pickup", "delivery"]], ["callcenter", "Call Center", ["pickup", "delivery"]], ["online", "Web Ordering", ["dinein", "pickup", "delivery"]], ["integration", "Marketplace", ["pickup", "delivery"]]];
@@ -252,7 +252,7 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
       for (const c of cats) { const ia = c.inactiveBranchIds || [];
         if (ia.includes("only:" + b) && ia.filter((k: string) => String(k).startsWith("only:")).length === 1) await remove("categories", c.id);
         else await put("categories", c.id, { inactiveBranchIds: [...ia.filter((k: string) => k !== "only:" + b), "x:" + b] }); }
-      const srcCats = M.chCats(src, b), nid: Record<string, string> = {}, stamp = Date.now().toString(36); srcCats.forEach((c, k) => nid[c.id] = "cat_" + code + "_" + stamp + k);
+      const srcCats = M.chCats(src, b), nid: Record<string, string> = {}, stamp = nowMs().toString(36); srcCats.forEach((c, k) => nid[c.id] = "cat_" + code + "_" + stamp + k);
       for (const c of [...srcCats.filter(x => !catPar(x)), ...srcCats.filter(x => catPar(x))]) await put("categories", nid[c.id], { name: c.name, nameAr: c.nameAr || null, brandId: c.brandId || null, imageUrl: catPar(c) ? null : c.imageUrl || null, sort: c.sort, channel: code, productIds: [...(c.productIds || [])], reference: catPar(c) && nid[catPar(c)] ? "sub:" + nid[catPar(c)] : null,
         inactiveBranchIds: [...(c.inactiveBranchIds || []).filter((x: string) => !/^(only|x):/.test(x)).map((x: string) => x.endsWith(":" + src) ? x.slice(0, -src.length) + code : x), ...(code === "online" ? [] : ["only:" + b])] });
       toast(n ? `Copied ${srcCh.name} · ${n} item${n === 1 ? "" : "s"} changed` : "Copied " + srcCh.name);

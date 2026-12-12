@@ -18,13 +18,15 @@ import { ArrowLeftIcon, PlusIcon, TrashBinIcon } from "@/icons";
 import { createClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { askYes } from "../ui/confirm";
+import { askYes } from "../ui/confirm-lib";
 import { DateInput } from "../ui/DateInput";
 import { BOX, F, TD, TH, TR } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
-import { toast } from "../ui/toast";
+import { toast } from "../ui/toast-lib";
 import { CATEGORIES, COUNTRIES, CURRENCIES, dmy, endOf, fullPhone, initials, isoDay, MODULES, money, rpc, showInvoice, splitPhone, STATE_COLOR, STATE_LABEL, useAdmin } from "./data";
-import { FlagPick, isoOf } from "@/lib/flags";
+import { FlagPick } from "@/lib/flags";
+import { isoOf } from "@/lib/flags-lib";
+import { useNow } from "@/lib/now";
 
 const H = ({ t, sub, children }: { t: string; sub?: string; children?: React.ReactNode }) => <div className="mb-6 flex flex-wrap items-end gap-3"><div className="flex-1"><h2 className="text-xl font-semibold text-gray-900 dark:text-gray-50">{t}</h2>{sub && <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{sub}</p>}</div>{children}</div>;
 const Kpi = ({ l, v }: { l: string; v: React.ReactNode }) => <Card><span className="text-sm text-gray-500 dark:text-gray-400">{l}</span><b className="mt-2 block text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</b></Card>;
@@ -39,7 +41,7 @@ const List = ({ title, rows, cell }: { title: string; rows: any[]; cell: (c: any
     <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-semibold text-blue-500 dark:bg-blue-500/15">{initials(c.name)}</span>
     <span className="min-w-0 flex-1"><b className="block truncate text-sm font-medium text-gray-900 dark:text-gray-50">{c.name}</b><span className="text-xs text-gray-500">{c.account_no}</span></span>{cell(c)}</button>) : <Empty t="Nothing yet." />}</div>;
 export function AdminDashboard() {
-  const { data } = useAdmin(), cs = data.companies || [], cur = data.settings?.currency || "USD", now = new Date(), hr = now.getHours();
+  const { data } = useAdmin(), cs = data.companies || [], cur = data.settings?.currency || "USD", nowT = useNow(), now = new Date(nowT), hr = now.getHours();
   const count = (st: string) => cs.filter(c => !c.sub?.complimentary && c.sub?.state === st).length;
   const ending = cs.filter(c => !c.sub?.complimentary && ["trial", "grace"].includes(c.sub?.state) && c.sub?.daysLeft != null).sort((a, b) => a.sub.daysLeft - b.sub.daysLeft).slice(0, 6);
   const newest = cs.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 6);
@@ -206,7 +208,7 @@ function PlanForm({ c, onSaved }: { c: any; onSaved: () => Promise<void> }) {
       <div className="mt-5 flex justify-end"><Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></div></div>
   </>;
 }
-const InvState = ({ i }: { i: any }) => { const over = i.status === "open" && new Date(i.due_at) < new Date();
+const InvState = ({ i }: { i: any }) => { const nowT = useNow(), over = i.status === "open" && new Date(i.due_at) < new Date(nowT);
   return <Badge variant="light" color={over ? "error" : i.status === "paid" ? "success" : i.status === "open" ? "warning" : "light"}>{over ? "Overdue" : String(i.status || "").replace(/^./, (m: string) => m.toUpperCase())}</Badge>; };
 function Invoices1({ c, inv, onChange }: { c: any; inv: any[] | null; onChange: () => Promise<void> }) {
   const { data } = useAdmin(), [pay, setPay] = useState<any>(null), [nw, setNw] = useState(false);
@@ -253,9 +255,10 @@ function NewInvoice({ c, onClose, onDone }: { c: any; onClose: () => void; onDon
 
 /* ---------- every invoice ---------- */
 export function Invoices() {
+  const nowT = useNow();
   const { data } = useAdmin(), cur = data.settings?.currency || "USD", nav = useNavigate(), [all, setAll] = useState<any[] | null>(null), [err, setErr] = useState(""), [tab, setTab] = useState("all"), [q, setQ] = useState(""), [pay, setPay] = useState<any>(null), [tick, setTick] = useState(0);
   useEffect(() => { rpc<any[]>("slick_pa_all_invoices").then(x => setAll(Array.isArray(x) ? x : [])).catch(e => setErr(e.message)); }, [tick]);
-  const now = new Date(), over = (i: any) => i.status === "open" && new Date(i.due_at) < now, sum = (l: any[]) => l.reduce((a, i) => a + Number(i.total || 0), 0), l = all || [];
+  const now = new Date(nowT), over = (i: any) => i.status === "open" && new Date(i.due_at) < now, sum = (l: any[]) => l.reduce((a, i) => a + Number(i.total || 0), 0), l = all || [];
   const month = l.filter(i => i.status === "paid" && new Date(i.paid_at).getMonth() === now.getMonth() && new Date(i.paid_at).getFullYear() === now.getFullYear());
   const s = q.trim().toLowerCase(), rows = l.filter(i => (tab === "all" || (tab === "overdue" ? over(i) : i.status === tab)) && (!s || [i.number, i.company, i.accountNo].some(v => String(v || "").toLowerCase().includes(s))));
   return <>
