@@ -61,9 +61,9 @@ export function AppSidebar() {
         <div className="flex items-center gap-1">
           <Drawer open={mobile} onOpenChange={setMobile}>
             <DrawerTrigger asChild><Button variant="ghost" aria-label="Open menu" className="p-2"><RiMenuLine className="size-6 shrink-0 sm:size-5" aria-hidden="true" /></Button></DrawerTrigger>
-            <DrawerContent className="sm:max-w-lg">
-              <DrawerHeader><DrawerTitle><span className="sr-only">Skwyd Hub</span><SkwydLogo stacked markClass="h-11 w-9" wordClass="h-8 w-auto" /></DrawerTitle></DrawerHeader>
-              <DrawerBody><NavList onGo={() => setMobile(false)} /></DrawerBody>
+            <DrawerContent side="left" aria-describedby={undefined}>
+              <DrawerHeader><DrawerTitle><span className="sr-only">Skwyd Hub</span><SkwydLogo markClass="h-8 w-7" wordClass="h-9 w-auto" /></DrawerTitle></DrawerHeader>
+              <DrawerBody className="flex flex-col"><NavList onGo={() => setMobile(false)} /></DrawerBody>
             </DrawerContent>
           </Drawer>
           <Link to="/" aria-label="Skwyd Hub" className="px-1"><SkwydLogo markClass="h-8 w-7" wordClass="h-9 w-auto" /></Link>
