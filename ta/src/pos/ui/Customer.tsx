@@ -11,14 +11,14 @@ import { Input as FInput } from "@/components/tremor/Input";
 import { F } from "@/skwyd/ui/kit";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { addrJoin, addrParts, custMissing, money, normPhone, phoneVariants, posSources, type Addr, type Cust, type OType } from "../lib/pos";
-import { useStore } from "../lib/store";
+import { useStore } from "../lib/store-lib";
 import { chName, srcName } from "@/lib/channel";
 import { notify } from "./notify";
 import { Sheet } from "./Pickers";
 import { Main, Panel } from "./Touch";
 import { DialPick } from "@/lib/flags";
-import { WORLD } from "@/lib/world";
 import { phoneCheck, phoneOk } from "@/lib/phone";
+import { CC, HG, histOf, splitPhone } from "./customer-lib";
 
 const Field = ({ label, value, onChange, tel }: { label: string; value: string; onChange: (v: string) => void; tel?: boolean }) => {
   // the delivery address lines: the label inside the box like the other fields; " *" = required (a red star, a red border while empty)
@@ -27,9 +27,6 @@ const Field = ({ label, value, onChange, tel }: { label: string; value: string; 
 const H = ({ children }: { children: ReactNode }) => <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">{children}</h3>;
 
 const fmtD = (t: string) => { const d = new Date(t); return `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`; };
-// country codes for the phone (Lebanon first); the phone is saved with its code, e.g. +96171123456
-const CC: [string, string][] = [["+961", "Lebanon"], ["+971", "UAE"], ["+966", "Saudi Arabia"], ["+965", "Kuwait"], ["+974", "Qatar"], ["+973", "Bahrain"], ["+968", "Oman"], ["+962", "Jordan"], ["+20", "Egypt"], ["+963", "Syria"], ["+964", "Iraq"], ["+90", "Türkiye"], ["+33", "France"], ["+44", "UK"], ["+49", "Germany"], ["+1", "US / Canada"], ["+61", "Australia"]];
-export const splitPhone = (p: string) => { const v = String(p || "").replace(/\s/g, ""); const k = [...new Set([...CC.map(c => c[0]), ...WORLD.map(r => r[1]).filter(Boolean)])].sort((a, b) => b.length - a.length).find(c => v.startsWith(c)); return k ? { cc: k, n: v.slice(k.length) } : { cc: "+961", n: v.replace(/^\+/, "") }; };
 // the phone: the country code (with the country name) and the number in two boxes, labels inside (also used by the Call Center)
 export function PhoneField({ value, onChange, disabled, autoFocus }: { value: string; onChange: (v: string) => void; disabled?: boolean; autoFocus?: boolean }) {
   const [cc, setCc] = useState(splitPhone(value).cc), n = splitPhone(value).n;
@@ -47,9 +44,6 @@ const HS: Record<string, [string, string]> = { active: ["Active", "bg-blue-50 te
   returned: ["Returned", "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400"], refund: ["Returned", "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400"],
   declined: ["Declined", "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400"], void: ["Void", "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400"],
   merged: ["Merged", "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"], draft: ["Draft", "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"] };
-// only finished orders, in this order: Done, Void, Returned, Declined (active, pending, merged and drafts are left out)
-const HG: [string, string[]][] = [["Done", ["closed"]], ["Void", ["void"]], ["Returned", ["returned", "refund"]], ["Declined", ["declined"]]];
-export const histOf = (l: any[]) => l.filter(o => HG.some(g => g[1].includes(o.status)));
 export function HistoryGrid({ list, money, onPick, on, top }: { list: any[]; money: (n: number) => string; onPick?: (o: any) => void; on?: string; top?: (o: any) => [string, string] }) {   // top: the store and the brand (the Call Center): a column with the brand large and the store under it
   const groups: [string, any[]][] = HG.map(([g, sts]) => [g, list.filter(o => sts.includes(o.status))]);
   return <div className="space-y-5">{groups.filter(g => g[1].length).map(([g, l]) => <section key={g}>
@@ -102,13 +96,13 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
       setIns({ n: done.length, spent: done.reduce((a: number, o: any) => a + (+o.total || 0), 0), last: (os || [])[0]?.created_at || "", fav: Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k), voids: (os || []).filter((o: any) => ["void", "declined"].includes(o.status)).length }); setPrev(os || []);   // every past order, any type or status
       filled.current = d.name || ""; setC(o => ({ ...o, name: d.name || o.name,   // a saved customer: their saved name replaces what was typed
         addr: addrJoin(o.addr) || !sv.length ? o.addr : addrParts(sv[0]) }));
-    }, 400); return () => { off = true; clearTimeout(tm); }; }, [c.phone, sb]);
+    }, 400); return () => { off = true; clearTimeout(tm); }; }, [c.phone, sb]);   // eslint-disable-line react-hooks/exhaustive-deps -- the typed address is read only when the phone changes
   // the customer's saved addresses changed (edit / delete): saved on the customer at once
   const saveAddrs = async (list: any[], msg: string) => { if (!sb || !custId) return; const { error } = await sb.from("customers").update({ addresses: list }).eq("id", custId);
     if (error) return notify("Couldn't save the address: " + error.message); setRaw(list); setSaved(list.map(a => a.address)); void msg; };
   const src = posSources(S), del = t === "delivery";
   const go = () => { const m = t === "dinein" ? (c.phone ? phoneCheck(normPhone(c.phone) || c.phone) : "") : custMissing(t, c, src.length > 0); if (m) return setErr(m);
-    if (editIdx >= 0 && addrJoin(c.addr) !== saved[editIdx]) saveAddrs(raw.map((r, j) => (j === editIdx ? { ...r, address: addrJoin(c.addr) } : r)), "Address saved");
+    if (editIdx >= 0 && addrJoin(c.addr) !== saved[editIdx]) void saveAddrs(raw.map((r, j) => (j === editIdx ? { ...r, address: addrJoin(c.addr) } : r)), "Address saved");
     onDone({ type: t, cust: { ...c, phone: normPhone(c.phone) || c.phone } }); };
   if (goRef) goRef.current = go;   // Reorder in the cart saves like Save
   // the bin in the cart while a past order shows: Pickup / Delivery goes back to what it was before the tap
@@ -166,7 +160,7 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
                     <span className="block text-base font-semibold text-gray-900 dark:text-gray-50">{p.label || "Address " + (i + 1)}</span>
                     <span className="block w-full truncate text-sm text-gray-500">{addrJoin({ ...p, label: "" } as Addr)}</span></Button>
                   <Button variant="secondary" aria-label={sureDel === i ? "Tap again to delete this address" : "Delete address"} className={cx("h-12 rounded-md text-red-600 dark:text-red-500", sureDel === i ? "px-4 text-base font-semibold" : "w-12 p-0")}
-                    onClick={() => { if (sureDel === i) { setSureDel(-1); saveAddrs(raw.filter((_, j) => j !== i), "Address deleted"); } else { setSureDel(i); setTimeout(() => setSureDel(-1), 3000); } }}>{sureDel === i ? "Delete?" : <RiDeleteBinLine className="size-5" aria-hidden="true" />}</Button>
+                    onClick={() => { if (sureDel === i) { setSureDel(-1); void saveAddrs(raw.filter((_, j) => j !== i), "Address deleted"); } else { setSureDel(i); setTimeout(() => setSureDel(-1), 3000); } }}>{sureDel === i ? "Delete?" : <RiDeleteBinLine className="size-5" aria-hidden="true" />}</Button>
                 </div>; })}
               <Button type="button" variant="ghost" onClick={() => { setNewAddr(true); setEditIdx(-1); set("addr", {}); setAddrOpen(false); }} className="h-12 w-full justify-start gap-2 px-3 text-base text-blue-600 hover:bg-blue-50 dark:text-blue-500 hover:dark:bg-blue-500/10"><RiAddLine className="size-5" aria-hidden="true" />New address</Button>
             </PopoverContent>

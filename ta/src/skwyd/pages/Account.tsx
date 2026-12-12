@@ -112,7 +112,7 @@ function Business({ s }: { s: Record<string, Row[]> }) {
     timeZone: c.timeZone || "Asia/Beirut", gmapsKey: c.gmapsKey || "", chargesBeforeDisc: c.chargesBeforeDisc !== false, localization: c.localization !== false });
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false), set = (k: string, x: any) => setV(o => ({ ...o, [k]: x }));
   const ph = ccSplit(c.ownerPhone || ""), subs = BIZ_CATS[v.bizCategory] || [], countries = (() => { const l = WORLD.map(r => r[0]); if (!l.includes(v.country)) l.unshift(v.country); return l; })();
-  const curs = [...new Set([v.currency, ...WORLD.map(r => r[2]), "USD", "LBP"])].filter(Boolean).sort();
+  const curs = [...new Set([v.currency, ...WORLD.map(r => r[2]), "USD", "LBP"])].filter(Boolean).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0));
   async function save() {
     setErr(""); const name = c.name || v.name.trim(); if (!name) return setErr("Business name is required.");
     const data: any = { name, taxNumber: v.taxNumber.trim(), taxName: v.taxName.trim(), bizCategory: c.name ? c.bizCategory || v.bizCategory : v.bizCategory, bizSubcategory: c.name ? c.bizSubcategory || v.bizSubcategory : (v.bizSubcategory || subs[0] || ""), ownerEmail: null,

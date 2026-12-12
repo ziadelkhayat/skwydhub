@@ -7,8 +7,8 @@ export function applyF<R>(rows: R[], defs: FDef<R>[], F: FVals) {
   if (!on.length) return rows;
   return rows.filter(r => on.every(d => {
     const v = String(F[d.k]).trim(), x = d.get(r);
-    if (d.t === "multi") { const sel = selList(v), xs = Array.isArray(x) ? x.map(String) : [String(x ?? "")]; return xs.some(y => sel.includes(y)); }
-    if (d.t === "date") return !!x && String(x).slice(0, 10) >= v;
-    return String(x ?? "").toLowerCase().includes(v.toLowerCase());
+    if (d.t === "multi") { const sel = selList(v), xs = Array.isArray(x) ? x.map(String) : [String((x as string | number | boolean | null | undefined) ?? "")]; return xs.some(y => sel.includes(y)); }
+    if (d.t === "date") return !!x && String(x as string | number | boolean | null | undefined).slice(0, 10) >= v;
+    return String((x as string | number | boolean | null | undefined) ?? "").toLowerCase().includes(v.toLowerCase());
   }));
 }

@@ -68,8 +68,11 @@ DrawerOverlay.displayName = "DrawerOverlay"
 
 const DrawerContent = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitives.Content>,
-  React.ComponentPropsWithoutRef<typeof DrawerPrimitives.Content>
->(({ className, ...props }, forwardedRef) => {
+  React.ComponentPropsWithoutRef<typeof DrawerPrimitives.Content> & {
+    // local change: which edge the drawer opens from (Tremor's default is the right)
+    side?: "left" | "right"
+  }
+>(({ className, side = "right", ...props }, forwardedRef) => {
   return (
     <DrawerPortal>
       <DrawerOverlay>
@@ -77,13 +80,18 @@ const DrawerContent = React.forwardRef<
           ref={forwardedRef}
           className={cx(
             // base
-            "fixed inset-y-2 z-50 mx-auto flex w-[95vw] flex-1 flex-col overflow-y-auto rounded-md border p-4 shadow-lg focus:outline-hidden max-sm:inset-x-2 sm:inset-y-2 sm:right-2 sm:max-w-lg sm:p-6",
+            "fixed inset-y-2 z-50 flex flex-1 flex-col overflow-y-auto rounded-md border p-4 shadow-lg focus:outline-hidden",
+            side === "left"
+              ? "left-2 w-[calc(100vw-1rem)] max-w-72"
+              : "mx-auto w-[95vw] max-sm:inset-x-2 sm:inset-y-2 sm:right-2 sm:max-w-lg sm:p-6",
             // border color
             "border-gray-200 dark:border-gray-900",
             // background color
             "bg-white dark:bg-[#090E1A]",
             // transition
-            "data-[state=closed]:animate-drawer-slide-right-and-fade data-[state=open]:animate-drawer-slide-left-and-fade",
+            side === "left"
+              ? "data-[state=closed]:animate-drawer-slide-out-left data-[state=open]:animate-drawer-slide-in-left"
+              : "data-[state=closed]:animate-drawer-slide-right-and-fade data-[state=open]:animate-drawer-slide-left-and-fade",
             focusRing,
             className,
           )}

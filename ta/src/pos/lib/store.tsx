@@ -1,22 +1,10 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // The register's state: the device key, every collection (cached first, then from the server), live reloads,
 // and who is signed in with their PIN.
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { applyOp, cacheRows, client, COLLECTIONS, deviceOk, emptyData, fetchAll, forgetDevice, isNet, listen, readCache, readDeviceKey, readOutbox, saveOutbox, send, tableOf, transient, type Col, type Data, type DeviceKey, type Op, type Row } from "./db";
+import { Ctx, type Phase, type Store } from "./store-lib";
 
-type Phase = "boot" | "activate" | "ready";
-type Store = {
-  phase: Phase; S: Data; device: Row | null; branch: Row | null; online: boolean;
-  cashier: Row | null; setCashier: (u: Row | null) => void;
-  sb: SupabaseClient | null; reload: () => void; restart: () => void;
-  // a change made on the register: on screen at once, sent to the server in order (now, or when back online)
-  write: (col: Col, id: string, data: Record<string, any>, op?: "set" | "update" | "delete") => void;
-  pending: number; failed: number;
-  retry: () => void;   // the writes the server refused are sent again
-};
-const Ctx = createContext<Store>(null as any);
-export const useStore = () => useContext(Ctx);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [phase, setPhase] = useState<Phase>("boot");
@@ -36,7 +24,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const timers = useRef<Record<string, any>>({});
 
   // 1. the device key on this tablet decides: activate, or open the register
-  useEffect(() => { (async () => {
+  useEffect(() => { void (async () => {
     const k = await readDeviceKey();
     if (!k) { setPhase("activate"); return; }
     setBase({ ...emptyData(), ...(await readCache()) }); setBox({ ...(await readOutbox()), sent: [] });
@@ -57,7 +45,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       catch (e) { if (isNet(e)) setOnline(false); else console.warn("load", col, e); }
     }, 150);
   };
-  const reload = () => { COLLECTIONS.forEach(load); flush(); };
+  const reload = () => { COLLECTIONS.forEach(load); void flush(); };
 
   // send the waiting writes in order. No connection or a busy server (5xx, 429): stop and try again later.
   // A refused write is tried 3 times, then set aside in failed (still shown, Retry sends it again); a new order or shift is never set aside:
@@ -102,14 +90,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // 3. load everything, then listen to the database's bell; poll as a safety net and when the app comes back
   useEffect(() => {
     if (!sb || !dk) return;
-    setPhase("ready"); reload(); check();
+    setPhase("ready"); reload(); void check();
     let liveOk = false;
     const off = listen(sb, dk.topic, t => COLLECTIONS.forEach(c => { if (!t || tableOf(c) === t) load(c); }), ok => { if (ok && !liveOk) reload(); liveOk = ok; });
-    const poll = setInterval(() => { if (!liveOk) reload(); else if (boxRef.current.outbox.length) flush(); }, 10000);
+    const poll = setInterval(() => { if (!liveOk) reload(); else if (boxRef.current.outbox.length) void flush(); }, 10000);
     const quiet = setInterval(reload, 120000), watch = setInterval(check, 20000);
-    const vis = () => { if (document.visibilityState === "visible") { reload(); check(); } }; document.addEventListener("visibilitychange", vis);
+    const vis = () => { if (document.visibilityState === "visible") { reload(); void check(); } }; document.addEventListener("visibilitychange", vis);
     return () => { off(); clearInterval(poll); clearInterval(quiet); clearInterval(watch); document.removeEventListener("visibilitychange", vis); };
-  }, [sb]);
+  }, [sb]);   // eslint-disable-line react-hooks/exhaustive-deps -- set up once per register key (sb follows dk); the listener and timers must not restart on every render
 
   const device = dk ? S.devices.find(d => d.id === dk.deviceId) || null : null;
   const branch = device ? S.branches.find(b => b.id === device.branchId) || null : null;

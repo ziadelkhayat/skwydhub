@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableRow } from "@/components/tremor/Table
 import { useState } from "react";
 import type { Row } from "../lib/db";
 import { bizDate, isAdminUser, live, money, userPerms, type Ctx } from "../lib/pos";
-import { useStore } from "../lib/store";
+import { useStore } from "../lib/store-lib";
 import { Full, Head } from "./Boards";
 import { Sheet } from "./Pickers";
 import { StatusDot } from "./StatusDot";
