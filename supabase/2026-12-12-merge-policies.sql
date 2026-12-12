@@ -4,7 +4,8 @@
 -- Rules that were only for signed-out (anon) or signed-in (authenticated) users keep that limit with CURRENT_USER
 -- (only those roles themselves get such rules: authenticator and supabase_realtime_admin don't inherit them).
 -- Generated from the live rules on 12 December 2026; restrictive rules are not touched.
--- NOT APPLIED YET: to be tested (before/after visibility check, rolled back) and then applied as migration merge_permissive_policies.
+-- Applied on 12 December 2026 as migration merge_permissive_policies, after a rolled-back test showed the same rows
+-- visible to signed-out users, an owner and a stranger before and after (154 permissive rules, none doubled).
 
 begin;
 
