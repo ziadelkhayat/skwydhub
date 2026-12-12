@@ -21,6 +21,8 @@ const DEVCOLS: Record<string, string> = {
   products: "id,name,name_ar,sku,category_id,price,tax_group,description,image_url,channels,branch_ids,active,deleted,created_at,brand_id,pricing_method,selling_method,calories,custom_prices,inactive_branch_ids,out_of_stock_branch_ids,modifiers,sort,variant_set_id,variants",
   modifiers: "id,name,name_ar,deleted,sort",
   modifier_options: "id,modifier_id,name,name_ar,price,custom_prices,inactive_branch_ids,out_of_stock_branch_ids,sort,active,deleted",
+  // staff: what the register uses (no pay or personal details); PIN hashes come from skwyd_pins()
+  staff_users: "id,name,phone,employee_no,job_title,role,role_id,role_ids,branch_ids,active,deleted,language,display_localized,user_id,created_at,has_pin",
 };
 
 export function fromRow(col: string, r: any): Row {
@@ -92,6 +94,13 @@ export async function fetchAll(sb: SupabaseClient, col: Col): Promise<Row[]> {
   else q = q.limit(5000);
   const { data, error } = await q;
   if (error) throw error;
+  if (t === "staff_users") {
+    // without the hashes nobody could sign in: keep the tablet's copy until they can be read
+    const pins = await sb.rpc("skwyd_pins");
+    if (pins.error) throw pins.error;
+    const h = new Map((pins.data as any[]).map(p => [p.id, p.pin_hash]));
+    for (const r of data as any[]) r.pin_hash = h.get(r.id) ?? null;
+  }
   const rows = (data as any[]).map(r => fromRow(col, r));
   AsyncStorage.setItem(K.cache(col), JSON.stringify(rows)).catch(() => {});
   return rows;
