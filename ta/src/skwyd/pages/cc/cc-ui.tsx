@@ -6,7 +6,7 @@ import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { cx } from "@/components/tremor/utils";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { createElement, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
 export type Area = { cartW: string; top?: number; bottom?: number; bg?: string };
 
@@ -16,7 +16,7 @@ const titleIcon = (title: ReactNode, icon?: RemixiconComponentType) => icon || (
 
 /** a window over the menu (the cart stays in view on the left): Close (or Back), the title and the window's buttons at the top right */
 export function Panel({ area, title, sub, onClose, action, children, className, cartOpen, back, icon }: { area: Area; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: RemixiconComponentType }) {
-  const Ic = titleIcon(title, icon);
+  const ic = titleIcon(title, icon);
   return (
     <>
       {/* the cart stays visible; a tap on it closes the window and also does what was under it (a cart line…): one tap, not two */}
@@ -30,7 +30,7 @@ export function Panel({ area, title, sub, onClose, action, children, className, 
           <header className="flex shrink-0 items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-900">
             {back ? <Button variant="secondary" className="shrink-0 gap-1.5" onClick={onClose}><RiArrowLeftLine className="size-4" aria-hidden="true" />{back}</Button>
               : <Button variant="secondary" aria-label="Close" className="shrink-0 p-2" onClick={onClose}><RiCloseLine className="size-5" aria-hidden="true" /></Button>}
-            {Ic ? <Ic className="size-5 shrink-0 text-blue-500" aria-hidden="true" /> : null}
+            {ic ? createElement(ic, { className: "size-5 shrink-0 text-blue-500", "aria-hidden": true }) : null}
             <div className="min-w-0 flex-1"><p className="truncate text-lg font-semibold text-gray-900 dark:text-gray-50">{title}</p>{sub ? <p className="truncate text-sm text-gray-500">{sub}</p> : null}</div>
             {action}
           </header>
