@@ -24,7 +24,7 @@ export function Sheet({ title, onClose, width = 680, children, footer, back }: {
     const t = (c.props as any).children; return !(typeof t === "string" && /^(Cancel|Close)$/.test(t.trim())); }) : [];
   if (area) return (
     <Panel area={area} title={title} onClose={onClose} back={back} className="flex flex-col"
-      action={acts.length ? <div className="flex shrink-0 items-center gap-3 [&>button]:h-14 [&>button]:min-w-36 [&>button]:rounded-[14px] [&>button]:px-7 [&>button]:text-[17px]">{acts}</div> : undefined}>
+      action={acts.length ? <div className="flex shrink-0 items-center gap-3 [&>button]:h-14 [&>button]:min-w-36 [&>button]:rounded-md [&>button]:px-7 [&>button]:text-base">{acts}</div> : undefined}>
       <div className="mx-auto w-full" style={{ maxWidth: Math.max(width, 420) }}>{children}</div>
     </Panel>);
   return (
@@ -44,8 +44,8 @@ function NoteQtyBar({ note, setNote, qty, setQty, minQty = 1, noQty }: { note: s
   return (
     <div className="shrink-0 border-b border-gray-100 px-5 py-3.5 dark:border-gray-800">
       <div className="flex items-center gap-3">
-        <Input value={note} inputMode="none" readOnly={false} onFocus={() => setKb(true)} onClick={() => setKb(true)} onChange={e => setNote(() => e.target.value)} placeholder="Note for this item" aria-label="Item note" className="flex-1 [&_input]:!min-h-14 [&_input]:!h-14 [&_input]:!rounded-[14px] [&_input]:!text-[18px]" />
-        {kb ? <Button variant="secondary" className="h-14 rounded-[14px] px-5 text-[17px]" onClick={() => setKb(false)}>Done</Button> : null}
+        <Input value={note} inputMode="none" readOnly={false} onFocus={() => setKb(true)} onClick={() => setKb(true)} onChange={e => setNote(() => e.target.value)} placeholder="Note for this item" aria-label="Item note" className="flex-1 [&_input]:!min-h-14 [&_input]:!h-14 [&_input]:!rounded-md [&_input]:!text-base" />
+        {kb ? <Button variant="secondary" className="h-14 rounded-md px-5 text-base" onClick={() => setKb(false)}>Done</Button> : null}
         {noQty ? null : <Stepper n={qty} onLess={() => setQty(q => Math.max(minQty, q - 1))} onMore={() => setQty(q => Math.min(999, q + 1))} lessOff={qty <= minQty} />}
       </div>
       {kb ? <><Keyboard value={note} onKey={k => setNote(m => k === "\b" ? m.slice(0, -1) : k === "\n" ? m : (m + k).slice(0, 200))} /></> : null}
@@ -53,12 +53,12 @@ function NoteQtyBar({ note, setNote, qty, setQty, minQty = 1, noQty }: { note: s
 }
 
 /** a − n + stepper from Tremor buttons */
-// − and + everywhere (POS and Call Center): big touch boxes in the system's light violet, outlined so they stand out
-export const STEP_BTN = "flex size-14 shrink-0 items-center justify-center rounded-[14px] bg-blue-50 text-[28px] font-semibold leading-none text-blue-700 ring-1 ring-inset ring-blue-200/70 active:bg-blue-100 disabled:opacity-40 dark:bg-blue-500/10 dark:text-blue-400 dark:ring-blue-500/30";
+// − and + everywhere (POS and Call Center): big touch boxes in the system's light blue, outlined so they stand out
+export const STEP_BTN = "flex size-12 shrink-0 items-center justify-center rounded-md text-2xl font-medium leading-none disabled:opacity-50 border border-gray-300 bg-white text-gray-900 shadow-xs active:bg-gray-100 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50 dark:active:bg-gray-900";
 export const Stepper = ({ n, onLess, onMore, lessOff }: { n: number; onLess: () => void; onMore: () => void; lessOff?: boolean }) => (
   <div className="flex items-center gap-2">
     <button type="button" aria-label="One less" disabled={lessOff} onClick={onLess} className={STEP_BTN}>−</button>
-    <span className="min-w-10 text-center text-[22px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{n}</span>
+    <span className="min-w-10 text-center text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{n}</span>
     <button type="button" aria-label="One more" onClick={onMore} className={STEP_BTN}>+</button>
   </div>);
 
@@ -97,7 +97,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
   };
   // the first required group still short of picks: Add stays greyed and names it
   const missing = links.findIndex((l, gi) => cnt(gi) < +(l.min || 0)), missName = missing >= 0 ? data.groups[links[missing].modifierId]?.name || "Options" : "";
-  const RB = "flex size-10 shrink-0 items-center justify-center rounded-full text-[24px] font-semibold leading-none";   // a round touch button inside the tile's stepper
+  const RB = "flex size-10 shrink-0 items-center justify-center rounded-full text-2xl font-semibold leading-none";   // a round touch button inside the tile's stepper
   const groups = links.map((l, gi) => { const mx = +(l.max || 0), need = +(l.min || 0), short = cnt(gi) < need, rep = l.multi && mx !== 1;
     return (
     <section key={l.modifierId} className="mb-6">
@@ -111,18 +111,18 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
       <div className="grid auto-rows-[112px] grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">{/* every option tile the same size */}
         {l.opts.map(o => { const n = sel[gi][o.id] || 0, full = !!mx && mx > 1 && cnt(gi) >= mx, dis = o.oos || (full && !n);
           return (
-            <Card key={o.id} asChild className={cx("relative flex h-full flex-col items-start justify-start gap-0.5 overflow-hidden rounded-2xl px-3.5 py-3 text-left !border-0 shadow-none",
-              n ? "!bg-blue-100 ring-[2.5px] ring-inset ring-blue-600 dark:!bg-blue-500/25 dark:ring-blue-500"
-                : cx("!bg-blue-50 ring-inset dark:!bg-blue-500/10", short && !o.oos ? "ring-[1.5px] ring-red-300 dark:ring-red-500/50" : "ring-[1.5px] ring-blue-100 dark:ring-blue-500/20"), dis && "opacity-45")}>
+            <Card key={o.id} asChild className={cx("relative flex h-full flex-col items-start justify-start gap-0.5 overflow-hidden rounded-lg px-3.5 py-3 text-left !border-0 shadow-none",
+              n ? "!border !border-blue-500 !bg-blue-50 ring-2 ring-blue-200 dark:!bg-blue-500/10 dark:ring-blue-700/30"
+                : cx("!border !bg-white dark:!bg-[#090E1A]", short && !o.oos ? "!border-red-300 dark:!border-red-500/50" : "!border-gray-200 dark:!border-gray-800"), dis && "opacity-45")}>
               <button type="button" disabled={dis} onClick={() => tap(gi, o)} aria-label={o.name + (n ? ", " + n + " picked" : "")}>
-                <span className="line-clamp-2 text-[16px] font-medium leading-snug text-gray-900 dark:text-gray-50">{o.name}</span>
-                <span className={cx("text-[14px]", o.oos ? "text-amber-600" : "text-blue-700 dark:text-blue-400")}>{o.oos ? "Out of stock" : o.price ? "+" + money(o.price) : "Free"}</span>
+                <span className="line-clamp-2 text-base font-medium leading-snug text-gray-900 dark:text-gray-50">{o.name}</span>
+                <span className={cx("text-sm", o.oos ? "text-amber-600" : "text-blue-700 dark:text-blue-400")}>{o.oos ? "Out of stock" : o.price ? "+" + money(o.price) : "Free"}</span>
                 {rep ? (
                   // several of the same: + alone at 0; bin · 1 · + at one; − · n · + above (bottom right, big for fingers)
                   <span className={cx("absolute bottom-2 right-2 flex items-center gap-0.5 rounded-full p-0.5", n ? "bg-blue-600" : "")}>
                     {n ? <span role="button" tabIndex={0} aria-label={n === 1 ? "Remove " + o.name : "One less " + o.name} onClick={e => { e.stopPropagation(); tap(gi, o, -1); }}
                       className={cx(RB, n === 1 ? "bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400" : "bg-white text-blue-700 dark:bg-gray-950 dark:text-blue-400")}>{n === 1 ? <Icon name="trash" className="size-[18px]" /> : "−"}</span> : null}
-                    {n ? <span className="min-w-7 text-center text-[17px] font-semibold tabular-nums text-white">{n}</span> : null}
+                    {n ? <span className="min-w-7 text-center text-base font-semibold tabular-nums text-white">{n}</span> : null}
                     <span role="button" tabIndex={0} aria-label={"One more " + o.name} onClick={e => { e.stopPropagation(); if (!full) tap(gi, o, 1); }}
                       className={cx(RB, n ? "bg-white text-blue-700 dark:bg-gray-950 dark:text-blue-400" : "bg-blue-600 text-white", full && "opacity-40")}>+</span>
                   </span>)
@@ -135,9 +135,9 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
   if (area) return (
     // the options open in the menu's place, in the same rounded window as Discount; the cart stays in view
     <Panel area={area} icon="bowl" title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
-      action={<>{onRemove ? <Button variant="secondary" className="h-14 shrink-0 gap-2 rounded-[14px] px-5 text-[17px] !text-red-600 dark:!text-red-500" onClick={onRemove}><Icon name="trash" className="size-5" />Remove item</Button> : null}
-        <Button className="h-14 shrink-0 rounded-[14px] px-7 text-[17px]" disabled={same || missing >= 0} onClick={ok}>{(missing >= 0 ? "Pick " + missName + " · " : edit ? "Save · " : "Add · ") + money(price() * qty)}</Button></>}>
-      {err ? <p className="px-5 pt-3 text-[15px] text-red-600 dark:text-red-500">{err}</p> : null}
+      action={<>{onRemove ? <Button variant="secondary" className="h-14 shrink-0 gap-2 rounded-md px-5 text-base !text-red-600 dark:!text-red-500" onClick={onRemove}><Icon name="trash" className="size-5" />Remove item</Button> : null}
+        <Button className="h-14 shrink-0 rounded-md px-7 text-base" disabled={same || missing >= 0} onClick={ok}>{(missing >= 0 ? "Pick " + missName + " · " : edit ? "Save · " : "Add · ") + money(price() * qty)}</Button></>}>
+      {err ? <p className="px-5 pt-3 text-sm text-red-600 dark:text-red-500">{err}</p> : null}
       <div className="min-h-0 flex-1 overflow-y-auto p-5">{groups}</div>
     </Panel>);
   return (
@@ -156,9 +156,9 @@ export function VariantPicker({ name, setName, list, money, onDone }: { name: st
     <Sheet title={name} onClose={() => onDone(null)} width={620}>
       <div className="mb-3 flex items-center gap-2"><h3 className="font-semibold text-gray-900 dark:text-gray-50">{setName || "Choose a variant"}</h3><Badge variant="neutral">Choose 1</Badge></div>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-        {list.map(v => <Card key={v.id} asChild className={cx("flex h-28 flex-col justify-between rounded-2xl p-5 text-left hover:bg-gray-50 dark:hover:bg-gray-900", v.oos && "opacity-45")}>
+        {list.map(v => <Card key={v.id} asChild className={cx("flex h-28 flex-col justify-between rounded-lg p-5 text-left hover:bg-gray-50 dark:hover:bg-gray-900", v.oos && "opacity-45")}>
           <button type="button" disabled={v.oos} onClick={() => onDone(v.id)}>
-            <span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{v.name}</span><span className={cx("text-[17px] font-medium", v.oos ? "text-amber-600" : "text-blue-600 dark:text-blue-500")}>{v.oos ? "Out of stock" : money(v.price)}</span>
+            <span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{v.name}</span><span className={cx("text-base font-medium", v.oos ? "text-amber-600" : "text-blue-600 dark:text-blue-500")}>{v.oos ? "Out of stock" : money(v.price)}</span>
           </button></Card>)}
       </div>
     </Sheet>);
@@ -169,7 +169,7 @@ export function NumPad({ onKey, dot }: { onKey: (k: string) => void; dot?: boole
   const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", dot ? "." : "c", "0", "b"];
   // finger-sized square keys, soft tinted; the same pad everywhere (POS and Call Center), as wide as its column so it lines up with the buttons under it
   return <div className="mx-auto grid w-full max-w-[min(330px,40dvh)] grid-cols-3 gap-2.5">{/* shrinks with a short screen so the window never scrolls */}{keys.map(k => <button type="button" key={k} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k} onClick={() => onKey(k)}
-    className={cx("flex aspect-square items-center justify-center rounded-2xl text-[28px] font-semibold", k === "c" || k === "b" ? "text-gray-700 active:bg-gray-100 dark:text-gray-300 dark:active:bg-gray-900" : "bg-blue-50 text-blue-700 active:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400 dark:ring-1 dark:ring-inset dark:ring-blue-500/30")}>
+    className={cx("flex aspect-square items-center justify-center rounded-lg text-2xl font-semibold", k === "c" || k === "b" ? "text-gray-700 active:bg-gray-100 dark:text-gray-300 dark:active:bg-gray-900" : "border border-gray-300 bg-white text-gray-900 shadow-xs active:bg-gray-100 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50 dark:active:bg-gray-900")}>
     {k === "b" ? <Icon name="del" className="size-7" /> : k === "c" ? <span className="text-base font-medium">Clear</span> : k}</button>)}</div>;
 }
 
@@ -215,7 +215,7 @@ export function TileAsk({ grid, id, children, onKey, dot, footer, onClose, onEnt
     document.addEventListener("pointerdown", h); return () => document.removeEventListener("pointerdown", h); }, [onClose]);
   if (!pos) return null;
   return (
-    <div ref={me} className="absolute z-50 rounded-[20px] border border-gray-200 bg-white p-3 shadow-[0_12px_32px_rgb(16_24_40/0.18)] dark:border-gray-800 dark:bg-gray-950" style={{ top: pos.top, left: pos.left, width: pos.w, minHeight: pos.up ? pos.h : undefined }}>
+    <div ref={me} className="absolute z-50 rounded-lg border border-gray-200 bg-white p-3 shadow-xl shadow-black/[2.5%] dark:border-gray-800 dark:bg-gray-950" style={{ top: pos.top, left: pos.left, width: pos.w, minHeight: pos.up ? pos.h : undefined }}>
       <span aria-hidden className={cx("absolute size-3.5 rotate-45 border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950", pos.up ? "-bottom-[7px] border-b border-r" : "-top-[7px] border-l border-t")} style={{ left: pos.arrow - 7 }} />
       <div className="space-y-2.5">{children}{touch ? <NumPad onKey={onKey} dot={dot} /> : null}{footer}</div>
     </div>);
@@ -230,14 +230,14 @@ export function NumberAsk({ title, initial = "", money, onDone, back }: { title:
   if (area) return (
     <Panel area={area} title={title} onClose={() => onDone(null)} back={back} action={<Main disabled={!ok} onClick={() => onDone(+v)}>Save</Main>}>
       <div className="w-[330px] space-y-2.5">
-        <PadBubble onKey={key} dot={!!money}><div className="flex h-20 items-center justify-end rounded-2xl border-2 border-blue-600 px-5 text-4xl font-semibold tabular-nums text-gray-900 dark:border-blue-500 dark:text-gray-50">{v === "" ? (money ? money(0) : "0") : money && !v.endsWith(".") ? money(+v) : v}</div></PadBubble>
+        <PadBubble onKey={key} dot={!!money}><div className="flex h-20 items-center justify-end rounded-lg border-2 border-blue-600 px-5 text-4xl font-semibold tabular-nums text-gray-900 dark:border-blue-500 dark:text-gray-50">{v === "" ? (money ? money(0) : "0") : money && !v.endsWith(".") ? money(+v) : v}</div></PadBubble>
       </div>
     </Panel>);
   return (
     <Sheet title={title} back={back} onClose={() => onDone(null)} width={380} footer={<>
       <Button variant="secondary" className="flex-1" onClick={() => onDone(null)}>Cancel</Button>
       <Button className="flex-1" disabled={v === "" || isNaN(+v)} onClick={() => onDone(+v)}>OK</Button></>}>
-      <PadBubble onKey={key} dot={!!money}><div className="mb-4 flex h-20 items-center justify-center rounded-2xl border-2 border-blue-500 text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v === "" ? " " : money && !v.endsWith(".") ? money(+v) : v}</div></PadBubble>
+      <PadBubble onKey={key} dot={!!money}><div className="mb-4 flex h-20 items-center justify-center rounded-lg border-2 border-blue-500 text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v === "" ? " " : money && !v.endsWith(".") ? money(+v) : v}</div></PadBubble>
     </Sheet>);
 }
 
@@ -261,8 +261,8 @@ export function LineExtras({ name, unit, qty, note, disc, discPct, money, canPct
   if (area) return (
     // in the menu's place like Discount: the quantity, the item's note on the keyboard, and Remove
     <Panel area={area} icon="bowl" title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
-      action={<>{!part && !minQty ? <Button variant="secondary" className="h-14 shrink-0 gap-2 rounded-[14px] px-5 text-[17px] !text-red-600 dark:!text-red-500" onClick={() => onDone({ note: n.trim(), remove: true })}><Icon name="trash" className="size-5" />Remove item</Button> : null}
-        <Button className="h-14 shrink-0 rounded-[14px] px-7 text-[17px]" disabled={q === qty && n.trim() === (note || "").trim() && (noDisc || part === "note" || (+v || 0) === (discPct || disc || 0))} onClick={save}>Save · {money(full - d)}</Button></>}>
+      action={<>{!part && !minQty ? <Button variant="secondary" className="h-14 shrink-0 gap-2 rounded-md px-5 text-base !text-red-600 dark:!text-red-500" onClick={() => onDone({ note: n.trim(), remove: true })}><Icon name="trash" className="size-5" />Remove item</Button> : null}
+        <Button className="h-14 shrink-0 rounded-md px-7 text-base" disabled={q === qty && n.trim() === (note || "").trim() && (noDisc || part === "note" || (+v || 0) === (discPct || disc || 0))} onClick={save}>Save · {money(full - d)}</Button></>}>
       {part !== "disc" ? <NoteQtyBar note={n} setNote={f => setN(f)} qty={q} setQty={f => setQ(f)} minQty={Math.max(1, minQty)} noQty /> : null}
       {part === "note" || noDisc ? null : <div className="space-y-3 p-5">{discount}</div>}
     </Panel>);
