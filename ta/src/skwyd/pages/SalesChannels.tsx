@@ -31,6 +31,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { ImageField } from "../ui/ImageField";
 import { F } from "../ui/kit";
 import { toast } from "../ui/toast-lib";
+import { rowKeys, rowRing } from "@/lib/row-keys";
 
 type Ch = { id: string; kind: string; code?: string; name: string; branchId?: string; brandId?: string; types?: string[]; deleted?: boolean; virtual?: boolean; [k: string]: any };
 const SC_KINDS: [string, string, string[]][] = [["pos", "POS", ["dinein", "pickup", "delivery"]], ["callcenter", "Call Center", ["pickup", "delivery"]], ["online", "Web Ordering", ["dinein", "pickup", "delivery"]], ["integration", "Marketplace", ["pickup", "delivery"]]];
@@ -286,7 +287,8 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
           : !vis.length ? <p className="px-4 py-6 text-center text-sm text-gray-500">No categories match.</p>
           : vis.map(({ c, sub }) => { const on = catOn(c), nSub = cats.filter(x => catPar(x) === c.id).length; return (
             <div key={c.id} {...dnd("c:" + c.id)} onClick={() => { setCat(c.id); setIsel(new Set()); if (!sub && nSub) setCex(o => new Set(o).add(c.id)); }}
-              className={cx("flex cursor-pointer items-center gap-2.5 border-b border-gray-100 px-4 py-2.5 text-sm dark:border-gray-800", sub && "ps-10", c.id === cat ? "bg-blue-50 dark:bg-blue-500/10" : "hover:bg-gray-50 dark:hover:bg-gray-900", !on && "opacity-60", drag?.k === "c:" + c.id && "opacity-40")}>
+              {...rowKeys(() => { setCat(c.id); setIsel(new Set()); if (!sub && nSub) setCex(o => new Set(o).add(c.id)); })}
+              className={cx("flex cursor-pointer items-center gap-2.5 border-b border-gray-100 px-4 py-2.5 text-sm dark:border-gray-800", rowRing, sub && "ps-10", c.id === cat ? "bg-blue-50 dark:bg-blue-500/10" : "hover:bg-gray-50 dark:hover:bg-gray-900", !on && "opacity-60", drag?.k === "c:" + c.id && "opacity-40")}>
               <CB label={"Select " + c.name} on={csel.has(c.id)} set={v => setCsel(o => { const n = new Set(o); if (v) n.add(c.id); else n.delete(c.id); return n; })} />
               {!cq && <span className="cursor-grab text-gray-400 select-none" aria-hidden>⋮⋮</span>}
               <span onClick={e => e.stopPropagation()}><Switch size="small" checked={on} aria-label={"Show " + c.name} onCheckedChange={v => change({ ["cat:" + c.id]: { on: v } })} /></span>

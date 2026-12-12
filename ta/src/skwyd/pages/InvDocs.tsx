@@ -32,6 +32,7 @@ import { PickDialog } from "../ui/PickDialog";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
 import { addDays, csv, dmy, today, who } from "./em";
+import { rowKeys, rowRing } from "@/lib/row-keys";
 
 type K = { kind: string; title: string; plural: string; intro: string; loc?: 1; flow?: 1; po?: 1; count?: 1 };
 const DOC_KINDS: Record<string, K> = {
@@ -202,7 +203,7 @@ function DocList({ route, K, s }: { route: string; K: K; s: S }) {
         <div className="relative overflow-x-auto">
           {!rows.length ? <EmptyState text={all0.length ? "Nothing matches." : `No ${K.plural.toLowerCase()} yet.`} />
             : <Table className="min-w-full"><TableHead><TableRow>{head.map(h => <TableHeaderCell key={h} className={(h === "Total" ? " text-end" : "")}>{h}</TableHeaderCell>)}</TableRow></TableHead>
-              <TableBody>{rows.map((r, i) => <TableRow key={r.d.id + (r.v || "") + i} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900" onClick={() => openWin(`/${route}?id=${r.d.id}${r.v ? "&view=" + r.v : ""}`)}>
+              <TableBody>{rows.map((r, i) => <TableRow key={r.d.id + (r.v || "") + i} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing} onClick={() => openWin(`/${route}?id=${r.d.id}${r.v ? "&view=" + r.v : ""}`)} {...rowKeys(() => openWin(`/${route}?id=${r.d.id}${r.v ? "&view=" + r.v : ""}`))}>
                 {r.cells.map((c, j) => <TableCell key={j} className={(head[j] === "Total" ? " text-end" : "")}>{c}</TableCell>)}</TableRow>)}</TableBody></Table>}
         </div>
       </div>
@@ -500,7 +501,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
             {!d.items.length ? <EmptyState text="No items yet. Add items above." />
               : <Table className="min-w-full"><TableHead><TableRow>{head.map((h, i) => <TableHeaderCell key={h} className={(i > 1 && !/UOM/.test(h) ? " text-end" : "")}>{h}</TableHeaderCell>)}{!ro && <TableHeaderCell />}</TableRow></TableHead>
                 <TableBody>{d.items.map((l: any, ix: number) => { const it = itemOf(l.itemId) || { name: "(deleted item)", sku: "" } as any; return (
-                  <TableRow key={l.itemId + ix} onClick={() => openRow(ix)} className={editable && K.kind !== "sheet" ? "group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900" : ""}>
+                  <TableRow key={l.itemId + ix} onClick={() => openRow(ix)} {...rowKeys(editable && K.kind !== "sheet" && (() => openRow(ix)))} className={editable && K.kind !== "sheet" ? "group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing : ""}>
                     <TableCell className="font-medium text-gray-900 dark:text-gray-50">{it.name}</TableCell><TableCell>{it.sku || ""}</TableCell>
                     {cells(l, ix).map((c, j) => <TableCell key={j} className={(K.kind === "sheet" ? "" : " text-end")}>{c}</TableCell>)}
                     {!ro && <TableCell className="text-end"><Button variant="ghost" type="button" aria-label={"Remove " + it.name} onClick={e => { e.stopPropagation(); up({ items: d.items.filter((_: any, j: number) => j !== ix) }); }} className="aspect-square p-1 text-gray-400 hover:text-red-600">×</Button></TableCell>}</TableRow>); })}</TableBody>

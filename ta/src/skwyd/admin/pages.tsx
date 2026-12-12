@@ -27,6 +27,7 @@ import { CATEGORIES, COUNTRIES, CURRENCIES, dmy, endOf, fullPhone, initials, iso
 import { FlagPick } from "@/lib/flags";
 import { isoOf } from "@/lib/flags-lib";
 import { useNow } from "@/lib/now";
+import { rowKeys, rowRing } from "@/lib/row-keys";
 
 const H = ({ t, sub, children }: { t: string; sub?: string; children?: React.ReactNode }) => <div className="mb-6 flex flex-wrap items-end gap-3"><div className="flex-1"><h2 className="text-xl font-semibold text-gray-900 dark:text-gray-50">{t}</h2>{sub && <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{sub}</p>}</div>{children}</div>;
 const Kpi = ({ l, v }: { l: string; v: React.ReactNode }) => <Card><span className="text-sm text-gray-500 dark:text-gray-400">{l}</span><b className="mt-2 block text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</b></Card>;
@@ -74,7 +75,7 @@ export function Companies() {
           <span className="text-sm text-gray-500">{rows.length} of {cs.length}</span></div>
       </div>
       <div className="relative overflow-x-auto">{rows.length ? <Table><TableHead><TableRow>{["Company", "Account Number", "Owner", "Status", "Ends In", "POS Devices", "Price", "Owed", "Orders (30 Days)", "Joined"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead>
-        <TableBody>{rows.map(c => { const x = c.sub || {}; return <TableRow key={c.id} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900" onClick={() => openWin("/company?id=" + c.id)}>
+        <TableBody>{rows.map(c => { const x = c.sub || {}; return <TableRow key={c.id} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing} onClick={() => openWin("/company?id=" + c.id)} {...rowKeys(() => openWin("/company?id=" + c.id))}>
           <TableCell><b className="block font-medium text-gray-900 dark:text-gray-50">{c.name}</b><span className="text-xs text-gray-500">{c.subcategory || c.category || ""}</span></TableCell><TableCell>{c.account_no || "—"}</TableCell>
           <TableCell>{c.contact_name || "—"}<span className="block text-xs text-gray-500">{[c.email, c.phone].filter(Boolean).join(" · ")}</span></TableCell><TableCell><State c={c} /></TableCell>
           <TableCell>{x.complimentary ? "—" : x.daysLeft != null ? x.daysLeft + (x.daysLeft === 1 ? " Day" : " Days") : "—"}</TableCell><TableCell>{x.posUsed ?? 0} / {x.complimentary ? "∞" : x.posDevices ?? 0}</TableCell>
