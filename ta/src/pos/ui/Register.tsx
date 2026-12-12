@@ -306,7 +306,10 @@ export function Register() {
     else if (r.none) say("No printer prints these items"); else done(r.n > 1 ? `Sent to ${r.n} printers` : "Printed");
   };
   // Pickup & Delivery: today's pickup and delivery orders, a new one, and the drivers
-  const pdBoard = () => setDlg(<PDBoard x={x} area={area} onOpen={openFrom} onClose={() => setDlg(null)} />);
+  const pdBoard = () => setDlg(<PDBoard x={x} area={area} onOpen={openFrom} onClose={() => setDlg(null)}
+    onDriver={o => setDlg(<DriverPick x={x} o={o} onDone={m => { pdBoard(); if (m) done(m); }} />)}
+    onNew={() => { if (unsaved()) return say("Save, hold or clear the current order first"); setDlg(null); reset(); void askCust(types.find(k => k !== "dinein") || "takeaway"); }}
+    {...(types.includes("delivery") ? { onDrivers: () => setDlg(<DriversDialog x={x} area={area} onOpen={openFrom} onClose={() => pdBoard()} />) } : {})} />);
   const swipe = useRef<{ x: number; y: number } | null>(null), swiped = useRef(false);   // swiping the menu sideways changes category
   const pdBoardRef = useRef(pdBoard); pdBoardRef.current = pdBoard;   // the banner opens the latest one
   // Tables; a free table asks its guests (Back returns to Tables)

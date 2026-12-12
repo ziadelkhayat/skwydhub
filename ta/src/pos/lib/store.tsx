@@ -14,7 +14,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   type Box = { outbox: Op[]; failed: Op[]; sent: { op: Op; mark: number }[] };
   const [box, setBox] = useState<Box>({ outbox: [], failed: [], sent: [] });
   const boxRef = useRef(box); boxRef.current = box;
-  const S = useMemo(() => { const ops = [...box.failed, ...box.sent.map(s => s.op), ...box.outbox]; if (!ops.length) return base;
+  const S = useMemo(() => { const ops = [...box.sent.map(s => s.op), ...box.failed, ...box.outbox];   // oldest first: a record's sent writes are older than its refused ones if (!ops.length) return base;
     const o: any = { ...base }; ops.forEach(op => { o[op.col] = applyOp(o[op.col] || [], op); }); return o as Data; }, [base, box]);
   const [online, setOnline] = useState(true);
   const [cashier, setCashier] = useState<Row | null>(null);

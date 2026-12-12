@@ -8,6 +8,7 @@ import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
 import { DateRangePicker } from "@/components/tremor/DatePicker";
 import { Input } from "@/components/tremor/Input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { cx } from "@/components/tremor/utils";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { fetchOrders, type Row } from "../lib/db";
@@ -19,6 +20,7 @@ import { titleIcon, type TIcon } from "./touch-lib";
 import { StatusDot } from "./StatusDot";
 import { extraSt, stCol } from "./status-lib";
 import { ordRef } from "./boards-lib";
+import { note } from "./notify";
 
 const TYPE: Record<string, string> = { dinein: "In Store", pickup: "Pickup", takeaway: "Pickup", delivery: "Delivery" };
 const tm = (t: any) => t ? new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "—";
@@ -77,8 +79,10 @@ export function Tile({ o, onOpen, onDriver, onDispatch, badge, foot }: { o: Row;
   </Card>;
 }
 
-export function PDBoard({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void; area?: { cartW: string } }) {   // area: in the menu's place (the cart stays on the left), like Orders
-  const { S } = useStore(), x: Ctx = { ...x0, S };
+// as on the Android POS: a delivery being prepared has Assign Driver and Dispatch on its tile; Drivers and + New Order at the top
+export function PDBoard({ x: x0, onOpen, onClose, area, onDriver, onNew, onDrivers }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void; area?: { cartW: string }; onDriver?: (o: Row) => void; onNew?: () => void; onDrivers?: () => void }) {   // area: in the menu's place (the cart stays on the left), like Orders
+  const { S, write } = useStore(), x: Ctx = { ...x0, S };
+  const dispatch = (o: Row) => { const now = new Date().toISOString(); write("orders", o.id, { dispatchedAt: now, updatedAt: now }); note("Order " + ordRef(o) + " dispatched" + (o.driverName ? " with " + o.driverName : "")); };
   const l = today(x).filter(o => ["pickup", "takeaway", "delivery"].includes(o.type)).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   // the call center board's columns, without Drafts: Pending, Active (being prepared or on the way), Done, Declined
   const COLS: [string, string, (o: Row) => boolean][] = [["pending", "Pending", o => o.status === "pending" || o.editRequest?.status === "pending"],
@@ -87,13 +91,16 @@ export function PDBoard({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (o: 
       {COLS.map(([k, t, f]) => { const col = l.filter(f); return <section key={k} className="flex min-h-0 flex-col">   {/* no grey column box: the order tiles sit straight under the heading */}
         <div className="mb-3 flex items-center justify-between px-1"><h2 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{t}</h2><Badge variant={col.length && k === "active" ? "default" : "neutral"}>{col.length}</Badge></div>
         <div className="flex-1 space-y-3 overflow-y-auto overflow-x-hidden">
-          {col.length ? col.map(o => <Tile key={o.id} o={o} onOpen={() => onOpen(o)} />)
+          {col.length ? col.map(o => { const d = !!onDriver && o.type === "delivery" && o.status === "active" && !o.dispatchedAt;
+            return <Tile key={o.id} o={o} onOpen={() => onOpen(o)} onDriver={d ? () => onDriver!(o) : undefined} onDispatch={d ? () => dispatch(o) : undefined} />; })
             : <p className="py-6 text-center text-xs text-gray-500">You don't have {t.toLowerCase()} orders</p>}
         </div></section>; })}
     </div>;
   // on the register: a window in the menu's place, framed like Tables and the other windows
-  return area ? <Panel area={area} onClose={onClose} title="Pickup & Delivery" className="flex flex-col overflow-hidden p-0">{cols}</Panel>
-    : <Full><Head title="Pickup & Delivery" onClose={onClose}></Head>{cols}</Full>;
+  const top = <>{onDrivers ? <Button variant="secondary" className="h-14 rounded-md px-5 text-base" onClick={onDrivers}>Drivers</Button> : null}
+    {onNew ? <Button className="h-14 rounded-md px-5 text-base" onClick={onNew}>+ New Order</Button> : null}</>;
+  return area ? <Panel area={area} onClose={onClose} title="Pickup & Delivery" action={<div className="flex shrink-0 items-center gap-2">{top}</div>} className="flex flex-col overflow-hidden p-0">{cols}</Panel>
+    : <Full><Head title="Pickup & Delivery" onClose={onClose}>{top}</Head>{cols}</Full>;
 }
 
 const isoD = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -123,14 +130,34 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
   const all = pool.filter(inRng).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   // the same tabs as the back office Orders page
   const sched = (o: any) => !!o.scheduledAt && ["draft", "pending", "active"].includes(o.status);
-  const TABS: [string, string, (o: Row) => boolean][] = [["all", "ALL", () => true], ["active", "ACTIVE", o => o.status === "active"], ["pending", "PENDING", o => o.status === "pending" || o.editRequest?.status === "pending"], ["ahead", "AHEAD", sched]];
+  // as on the Android POS: All, Today, Draft, Pending, Active, Dispatched, Ahead, API
+  const API = ["online", "web", "marketplace", "api"];
+  const TABS: [string, string, (o: Row) => boolean][] = [["all", "ALL", () => true], ["today", "TODAY", o => bizDate(x, o.createdAt) === todayD], ["draft", "DRAFT", o => o.status === "draft"],
+    ["pending", "PENDING", o => o.status === "pending" || o.editRequest?.status === "pending"], ["active", "ACTIVE", o => o.status === "active"], ["dispatched", "DISPATCHED", o => o.status === "active" && !!o.dispatchedAt],
+    ["ahead", "AHEAD", sched], ["api", "API", o => API.includes(o.channel)]];
   const [tab, setTab] = useState(() => mineAll.some(o => o.status === "pending" || o.editRequest?.status === "pending") ? "pending" : "all"), [q, setQ] = useState(""), s = q.trim().toLowerCase();
-  const list = all.filter(TABS.find(t => t[0] === tab)![2]).filter(o => !s || [ordRef(o), o.ref, o.customerName, o.phone, o.table, o.invoiceNo].some(v => String(v || "").toLowerCase().includes(s)));
+  // Filters: order type and channel (any ticked one matches; none ticked = all)
+  const TYP: [string, string, (o: Row) => boolean][] = [["dinein", "In Store", o => o.type === "dinein"], ["pickup", "Pickup", o => o.type === "pickup" || o.type === "takeaway"], ["delivery", "Delivery", o => o.type === "delivery"]];
+  const CHN: [string, string, (o: Row) => boolean][] = [["pos", "POS", o => !o.channel || o.channel === "pos"], ["callcenter", "Call Center", o => o.channel === "callcenter"], ["api", "API", o => API.includes(o.channel)]];
+  const [types, setTypes] = useState<string[]>([]), [chans, setChans] = useState<string[]>([]), [fOpen, setFOpen] = useState(false), nOn = types.length + chans.length;
+  const fPass = (o: Row) => (!types.length || TYP.some(t => types.includes(t[0]) && t[2](o))) && (!chans.length || CHN.some(c => chans.includes(c[0]) && c[2](o)));
+  const list = all.filter(TABS.find(t => t[0] === tab)![2]).filter(fPass).filter(o => !s || [ordRef(o), o.ref, o.customerName, o.phone, o.table, o.invoiceNo].some(v => String(v || "").toLowerCase().includes(s)));
   const [srch, setSrch] = useState(false);
-  const n = (k: string) => all.filter(TABS.find(z => z[0] === k)![2]).length;
+  const n = (k: string) => all.filter(fPass).filter(TABS.find(z => z[0] === k)![2]).length;
+  // one day picked: ‹ › step to the day before / after (not past today)
+  const one = !!rng && rng.from === rng.to, step = (d: number) => { if (!rng) return; const v = toD(rng.from); v.setDate(v.getDate() + d); const z = isoD(v); if (z <= todayD) setRng({ from: z, to: z }); };
+  const tick = (set: (f: (v: string[]) => string[]) => void, k: string) => set(v => (v.includes(k) ? v.filter(y => y !== k) : [...v, k]));
   const dates = <>
+      <Popover open={fOpen} onOpenChange={setFOpen}><PopoverTrigger asChild><Button variant={nOn ? "primary" : "secondary"} className="h-14 rounded-md px-5 text-base">Filters{nOn ? " · " + nOn : ""}</Button></PopoverTrigger>
+        <PopoverContent align="end" sideOffset={6} className="w-80 space-y-4 p-4">
+          {([["Order type", TYP, types, setTypes], ["Channel", CHN, chans, setChans]] as const).map(([h, opts, l, set]) => <div key={h} className="space-y-2"><p className="text-sm font-semibold text-gray-900 dark:text-gray-50">{h}</p>
+            <div className="flex flex-wrap gap-2">{opts.map(([k, t]) => <Chip key={k} on={l.includes(k)} onClick={() => tick(set, k)}>{t}</Chip>)}</div></div>)}
+          {nOn ? <Button variant="ghost" className="w-full" onClick={() => { setTypes([]); setChans([]); }}>Clear filters</Button> : null}
+        </PopoverContent></Popover>
+      {one ? <Button variant="secondary" aria-label="Day before" className="h-14 w-14 rounded-md p-0 text-xl" onClick={() => step(-1)}>‹</Button> : null}
       <DateRangePicker className="w-64 [&>button]:h-14 [&>button]:rounded-md [&>button]:text-base" placeholder="All dates" toDate={new Date()} value={rng ? { from: toD(rng.from), to: toD(rng.to) } : undefined}
         onChange={r => setRng(r?.from ? { from: isoD(r.from), to: isoD(r.to || r.from) } : null)} />
+      {one ? <Button variant="secondary" aria-label="Day after" disabled={rng!.to >= todayD} className="h-14 w-14 rounded-md p-0 text-xl" onClick={() => step(1)}>›</Button> : null}
       {rng ? <Button variant="ghost" onClick={() => setRng(null)}>All dates</Button> : null}</>;
   const body = <>
     {/* the status buttons, or the search in their place */}
