@@ -18,7 +18,7 @@ import { F, TD, TH, TR } from "../ui/kit";
 import { askYes } from "../ui/confirm";
 import { PickMany } from "../ui/PickMany";
 import { toast } from "../ui/toast";
-import { addrJoin, addrSplit, type Addr } from "./CallCenterOrder";
+import { addrJoin, addrSplit, type Addr } from "./cc-addr";
 import { CustomerDialog } from "./Customers";
 import { Head, Info, None, Sec } from "./Details";
 import { bizDateTxt, camel, chkNo, ORD_ST, ordRef, srcOf, tel, TYPE_LBL, useBizDate } from "./orders-lib";

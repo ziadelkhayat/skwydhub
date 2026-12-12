@@ -24,3 +24,7 @@ export const samePage = (path: string) => familyOf(path.startsWith("/") ? path :
 /** go to a page: in this window when it belongs to the page that is open, otherwise in a new window (the page you are on stays open) */
 export const openWin = (path: string) => { const p = path.startsWith("/") ? path : "/" + path;
   if (samePage(p)) location.hash = p; else window.open(location.pathname + location.search + "#" + p, "_blank", "noopener"); };
+/** the time now as an ISO string, for records being saved (in handlers, never while rendering) */
+export const isoNow = () => new Date().toISOString();
+/** the order Array.prototype.sort() uses without a compare function (by the values' text) */
+export const textCmp = (a: unknown, b: unknown) => { const x = String(a), y = String(b); return x < y ? -1 : x > y ? 1 : 0; };

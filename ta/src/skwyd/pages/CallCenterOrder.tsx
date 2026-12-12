@@ -14,7 +14,7 @@ import { chName, srcName } from "@/lib/channel";
 import { useAuth } from "@/lib/auth";
 import { newId, put, putTags, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
-import { coSet, money } from "@/lib/util";
+import { coSet, money, isoNow } from "@/lib/util";
 import { cn } from "@/utils";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
@@ -29,7 +29,7 @@ import { STEP_BTN } from "@/pos/ui/Pickers";
 import { ChargesWin, DiscWin, forItems, forOrder, ItemDiscWin, NotesPop, ReasonAsk, TagsPop } from "@/pos/ui/Pops";
 import { HistoryGrid, histOf, PhoneField, splitPhone } from "@/pos/ui/Customer";
 import { useNavigate, useSearchParams } from "react-router";
-import { live, useS } from "../crud/CrudPage";
+import { live, useS } from "../crud/crud-lib";
 import { F } from "../ui/kit";
 
 import { AREA, pickModsPos as pickMods, pickVariantPos as pickVariant } from "../ui/ModPickPos";   // the POS item windows
@@ -37,18 +37,13 @@ import { lineKey, modLabel } from "@/pos/lib/pos";
 import { who } from "./em";
 import { extraSt, stCol } from "@/pos/ui/StatusDot";
 import { phoneCheck, phoneOk } from "@/lib/phone";
+import { type Addr, addrJoin, addrSplit } from "./cc-addr";
 // a delivery order's status follows the driver: Preparing, Driver Assigned / Accepted / Declined, Dispatched, On the Way, Delivered
 const DLV_ST: Record<string, [string, string]> = { delivered: ["Delivered", "bg-emerald-500"], picked: ["On the Way", "bg-blue-500"], accepted: ["Driver Accepted", "bg-blue-500"], assigned: ["Driver Assigned", "bg-amber-500"], declined: ["Driver Declined", "bg-red-500"], dispatched: ["Dispatched", "bg-blue-500"], preparing: ["Preparing", "bg-blue-500"] };
 const dlvSt = (o: any): [string, string] | null => !o || o.type !== "delivery" || !["active", "closed"].includes(o.status) ? null : DLV_ST[o.deliveredAt || o.driverStatus === "delivered" || o.status === "closed" ? "delivered" : o.driverStatus && DLV_ST[o.driverStatus] ? o.driverStatus : o.dispatchedAt ? "dispatched" : "preparing"];
 
 const CCS = ["+961", "+971", "+966", "+974", "+965", "+973", "+968", "+962", "+20", "+90", "+33", "+44", "+1"];
 const SOURCES_DEF = ["Phone", "Toters", "NokNok", "Talabat", "WhatsApp", "Walk-in"];
-const ADDR_K = ["label", "street", "building", "floor", "door", "extra"] as const;
-export type Addr = Record<(typeof ADDR_K)[number], string>;
-export const addrJoin = (a: Addr) => { const c = (v: string) => String(v || "").replace(/\s*·\s*/g, ", ").trim();
-  return [c(a.label) ? "[" + c(a.label).replace(/[[\]]/g, "") + "]" : "", [c(a.street), c(a.building) && "Bldg: " + c(a.building), c(a.floor) && "Floor: " + c(a.floor), c(a.door) && "Door: " + c(a.door), c(a.extra) && "Info: " + c(a.extra)].filter(Boolean).join(" · ")].filter(Boolean).join(" "); };
-export const addrSplit = (v?: string): Addr => { const a: Addr = { label: "", street: "", building: "", floor: "", door: "", extra: "" }; let s = String(v || "").trim(); const m = /^\[(.*?)\]\s*/.exec(s); if (m) { a.label = m[1]; s = s.slice(m[0].length); }
-  s.split(" · ").filter(Boolean).forEach(p => { const k = /^(Bldg|Floor|Door|Info):\s*(.*)$/.exec(p); if (k) (a as any)[({ Bldg: "building", Floor: "floor", Door: "door", Info: "extra" } as any)[k[1]]] = k[2]; else a.street = a.street ? a.street + ", " + p : p; }); return a; };
 // a line discount in % follows the quantity; an amount stays as entered (never more than the line)
 // several item discounts: each on the item's original total, added up; a % follows the quantity
 const reDisc = (x: any) => x.discs?.length ? { ...x, disc: +Math.min((+x.price || 0) * (+x.qty || 1), x.discs.reduce((a: number, d: any) => a + (d.pct ? (+x.price || 0) * (+x.qty || 1) * Math.min(100, d.pct) / 100 : +(d.amt || 0)), 0)).toFixed(2) } : x.discPct ? { ...x, disc: +((+x.price || 0) * (+x.qty || 1) * Math.min(100, +x.discPct) / 100).toFixed(2) } : x;
@@ -67,7 +62,9 @@ const brHours = (b: any, t = new Date()) => { const H = (b?.settings || {}).hour
 const ccLabel = (o: any) => o.ref || (o.no ? String(o.no) : o.invoiceNo ? String(o.invoiceNo).padStart(6, "0") : "Draft");
 const loadMods = async () => ({ key: lineKey, label: modLabel });   // the cart line key and the options text on tickets (the same as the POS)
 
-export default function CallCenterOrder({ order, onClose, init, onNav }: { order: any | null; onClose: () => void; init?: any; onNav: (to: string) => void }) {
+// the menu swiping to the next or previous category: the same slide as on the POS
+const flashSwipe = (d: 1 | -1) => { const h = document.documentElement; h.dataset.posSwipe = d > 0 ? "next" : "prev"; setTimeout(() => { delete h.dataset.posSwipe; }, 600); };
+export default function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose: () => void; init?: any; onNav: (to: string) => void }) {
   const menuBox = useRef<HTMLDivElement>(null);   // the menu's place, where windows open
   useEffect(() => { const h = document.documentElement; h.classList.add("pos-motion"); return () => h.classList.remove("pos-motion"); }, []);   // the POS motion here too
   const s = useS(["products", "categories", "modifiers", "modifier_options", "branches", "brands", "taxes", "tax_groups", "charges", "settings", "order_sources", "zones", "variant_sets"]);
@@ -83,26 +80,29 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const [chg, setChg] = useState<Set<string> | null>(o1 ? new Set((o1.charges || []).map((c: any) => c.id)) : null), [open, setOpen] = useState<Record<string, number>>(() => Object.fromEntries((o1?.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount || 0])));
   const [notes, setNotes] = useState(o?.notes || h0?.notes || ""), [rnotes, setRNotes] = useState(o?.receiptNotes || h0?.receiptNotes || ""), [cust, setCust] = useState<any>(null), [past, setPast] = useState<any[]>([]), [addrIx, setAddrIx] = useState<number | null>(null), [addrOpen, setAddrOpen] = useState(false), [prevO, setPrevO] = useState<any>(null), [hist, setHist] = useState(false), [loy, setLoy] = useState<any>(null);   // prevO: a past order shown in the cart (as on the POS): Reorder or clear
   const [sureClear, setSureClear] = useState(false);   // the bin clears the cart on the second tap
-  const [err, setErr] = useState(""), [busy, setBusy] = useState(false), [dlg, setDlg] = useState<"" | "cust" | "disc" | "chg" | "notes" | "reason" | "tags" | "void" | "cancel">(!order && !init ? "cust" : ""), [tags, setTags] = useState<string[] | null>(h0?.tags || null), sig0r = useRef<string | null>(null), [line, setLine] = useState<number | null>(null), [typeOpen, setTypeOpen] = useState(false);
+  const [err, setErr] = useState(""), [busy, setBusy] = useState(false), [dlg, setDlg] = useState<"" | "cust" | "disc" | "chg" | "notes" | "reason" | "tags" | "void" | "cancel">(!order && !init ? "cust" : ""), [tags, setTags] = useState<string[] | null>(h0?.tags || null), [sig0, setSig0] = useState<string | null>(null), [line, setLine] = useState<number | null>(null), [typeOpen, setTypeOpen] = useState(false);
   useEffect(() => { if (err) notify(err); }, [err]);   // as on the POS: a bubble at the tapped button, else a pill at the top
   const phone = num.trim() ? (num.trim().startsWith("+") ? num.replace(/[^0-9+]/g, "") : cc + num.replace(/\D/g, "").replace(/^0+/, "")) : "";
   // Customer Details: the cart shows the customer and source only once Save is pressed; X puts back what was there before the window opened
-  const [custShown, setShown] = useState(() => ({ name: name.trim(), phone, source, brand, branch }));
   const [discSel, setDiscSel] = useState<number[]>([]), [lineBar, setLineBar] = useState<number | null>(null), [lineOn, setLineOn] = useState<number | null>(null);   // lineOn: the line whose options are open (shown selected)   // bar: the cart line showing its buttons   // with Discount open, tapping cart lines picks them for an item discount (as on the POS)
-  useEffect(() => { if (dlg !== "disc") setDiscSel([]); }, [dlg]);
-  useEffect(() => { setLineBar(null); }, [cart.length]);   // lines added or removed: the buttons close
-  // the last item removed from the cart: the order's kitchen and receipt notes go too
+  // lines added or removed: the buttons close; the last item removed from the cart: the order's kitchen and receipt notes go too
+  const [nPrev, setNPrev] = useState(cart.length);
+  if (cart.length !== nPrev) { setNPrev(cart.length); setLineBar(null); if (nPrev > 0 && !cart.length) { setNotes(""); setRNotes(""); } }
   useEffect(() => { startMotion(); }, []);   // touch motion as on the POS (pos/ui/motion.ts)
-  const nPrev = useRef(cart.length); useEffect(() => { if (nPrev.current > 0 && !cart.length) { setNotes(""); setRNotes(""); } nPrev.current = cart.length; }, [cart.length]);
-  const snap = useRef<any>(null), [snapV, setSnapV] = useState("");   // the details when the window opened: Save stays grey until something changes (and always once the order is sent or done)
-  useEffect(() => { if (dlg === "cust") { snap.current = { cc, num, name, source, brand, branch, addr, addrIx }; setSnapV(JSON.stringify(snap.current)); } else setShown({ name: name.trim(), phone, source, brand, branch }); }, [dlg]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (dlg !== "cust") setShown({ name: name.trim(), phone, source, brand, branch }); }, [name, phone, source, brand, branch]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const custCancel = () => { const x = snap.current; if (x && !locked) { setCc(x.cc); setNum(x.num); setName(x.name); setSource(x.source); setBrand(x.brand); setBranch(x.branch); setAddr(x.addr); setAddrIx(x.addrIx); } setDlg(""); };
+  // the details when the window opened: Save stays grey until something changes (and always once the order is sent or done)
+  // the cart shows the customer as they were when Customer Details opened, until it is closed
+  const shownNow = { name: name.trim(), phone, source, brand, branch };
+  const [snap, setSnap] = useState<any>(null), [shownAtOpen, setShownAtOpen] = useState(shownNow), [seenDlg, setSeenDlg] = useState<typeof dlg | null>(null);
+  if (dlg !== seenDlg) { setSeenDlg(dlg); if (dlg !== "disc") setDiscSel([]); if (dlg === "cust") { setSnap({ cc, num, name, source, brand, branch, addr, addrIx }); setShownAtOpen(shownNow); } }
+  const snapV = snap ? JSON.stringify(snap) : "", custShown = dlg === "cust" ? shownAtOpen : shownNow;
+  const custCancel = () => { const x = snap; if (x && !locked) { setCc(x.cc); setNum(x.num); setName(x.name); setSource(x.source); setBrand(x.brand); setBranch(x.branch); setAddr(x.addr); setAddrIx(x.addrIx); } setDlg(""); };
   // the customer: looked up by phone (the same number written with or without the country code or a leading 0)
   // the number cleared: the name goes with it (only when there was a number before, so a name typed first stays)
   const hadNum = useRef(phone.length >= 6);
   useEffect(() => { const has = phone.length >= 6; if (hadNum.current && !has && !locked) setName(""); hadNum.current = has; }, [phone]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (phone.length < 6) { setCust(null); setPast([]); return; } let off = false;
+  const [seenPhone, setSeenPhone] = useState<string | null>(null);
+  if (phone !== seenPhone) { setSeenPhone(phone); if (phone.length < 6) { setCust(null); setPast([]); } }
+  useEffect(() => { if (phone.length < 6) return; let off = false;
     const t = setTimeout(async () => { const m = CCS.slice().sort((a, b) => b.length - a.length).find(c => phone.startsWith(c)), n = m ? phone.slice(m.length) : "", vars = [...new Set([phone, ...(m ? [n, "0" + n, m + " " + n] : [])])];
       const { data } = await sb.from("customers").select("id,name,phone,addresses,blacklisted,notes,tags,created_at").in("phone", vars).limit(1); if (off) return; const c = data?.[0] || null; setCust(c); setLoy(null);
       if (!c) { setPast([]); return; }
@@ -141,7 +141,8 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
     return { brands, branches, sources, cats, prods, inCat, isKid, price, prodRates, chgRates, chList, zc, brandSet, co };
   }, [S0, brand, branch, type, cust, addr, o]);
   // a brand with one store taking call center orders: pick it; the brand's default source
-  useEffect(() => { if (!derived) return; const ds = (derived.brandSet(brand || derived.branches[0]?.brandId || "") as any).ccDefaultSource; if (ds && !source && derived.sources.includes(ds)) setSource(ds); }, [brand, derived?.branches.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dsKey = brand + "|" + (derived ? derived.branches.length : ""), [seenDs, setSeenDs] = useState<string | null>(null);
+  if (dsKey !== seenDs) { setSeenDs(dsKey); if (derived) { const ds = (derived.brandSet(brand || derived.branches[0]?.brandId || "") as any).ccDefaultSource; if (ds && !source && derived.sources.includes(ds)) setSource(ds); } }
   if (!s || !derived) return null;
   const D = derived, picked = D.chList.filter(c => chg ? chg.has(c.id) : c.id === D.zc?.id);
   const gross0 = cart.reduce((a, i) => a + lineNet(i), 0), discAmt = discType === "amt" ? Math.min(+disc || 0, gross0) : gross0 * (+disc || 0) / 100;
@@ -149,8 +150,8 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const calc = (() => { let gross = 0, tax = 0, add = 0;
     cart.forEach(i => { const l = lineNet(i), r = D.prodRates(i.productId), base = l / (1 + r.inc); gross += l; tax += (l - base) + base * r.exc; add += base * r.exc; });
     const d = Math.min(+discAmt || 0, gross); if (gross > 0 && d > 0) { tax *= 1 - d / gross; add *= 1 - d / gross; }
-    const ch = picked.map(c => { const b = D.co.chargesBeforeDisc !== false ? gross : gross - d, amount = +(c.type === "percent" ? b * (+c.value || 0) / 100 : c.type === "open" ? +(open[c.id] ?? c.value ?? 0) || 0 : +c.value || 0).toFixed(2), r = D.chgRates(c), base = amount / (1 + r.inc); tax += (amount - base) + base * r.exc; add += base * r.exc;
-      return { id: c.id, name: c.name, type: c.type, value: c.type === "open" ? amount : +c.value || 0, amount, ...(c.taxGroup ? { taxGroup: c.taxGroup } : {}) }; }), chT = ch.reduce((a, c) => a + c.amount, 0);
+    const ch: any[] = []; for (const c of picked) { const b = D.co.chargesBeforeDisc !== false ? gross : gross - d, amount = +(c.type === "percent" ? b * (+c.value || 0) / 100 : c.type === "open" ? +(open[c.id] ?? c.value ?? 0) || 0 : +c.value || 0).toFixed(2), r = D.chgRates(c), base = amount / (1 + r.inc); tax += (amount - base) + base * r.exc; add += base * r.exc;
+      ch.push({ id: c.id, name: c.name, type: c.type, value: c.type === "open" ? amount : +c.value || 0, amount, ...(c.taxGroup ? { taxGroup: c.taxGroup } : {}) }); } const chT = ch.reduce((a, c) => a + c.amount, 0);
     const raw = +(gross - d + chT + add).toFixed(2), total = +rrApply(raw, Math.min(2, D.co.priceDecimals ?? 2), D.co.roundRules1).toFixed(2);
     return { gross: +gross.toFixed(2), disc: d, charges: ch, chargesTotal: +chT.toFixed(2), tax: +tax.toFixed(2), total, rounding: +(total - raw).toFixed(2) }; })();
   const delMiss = type === "delivery" ? ([["street", "area / street"], ["building", "building"], ["floor", "floor"]] as const).filter(([k]) => !addr[k]) : [];
@@ -218,7 +219,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
     // an order the store already accepted: the change waits at the store to be approved; the order stays as it is until then
     // an order sent to the store (pending) or accepted by it (active): the change waits at the store to be approved or declined; the order stays as it is until then
     if (o && ["active", "pending"].includes(o.status)) {
-      const key = (i: any) => (i.productId || i.name) + "|" + JSON.stringify(i.options || i.mods || "") + "|" + (i.note || ""), now = new Date().toISOString();
+      const key = (i: any) => (i.productId || i.name) + "|" + JSON.stringify(i.options || i.mods || "") + "|" + (i.note || ""), now = isoNow();
       const orig = (o.items || []).filter((i: any) => !i.voided), pool = orig.map((i: any) => ({ k: key(i), q: +i.qty || 0 })), added: any[] = [], voided: any[] = [];
       cart.forEach((i: any) => { let need = +i.qty || 0; pool.forEach((x: any) => { if (x.k === key(i) && x.q > 0 && need > 0) { const t = Math.min(x.q, need); x.q -= t; need -= t; } }); if (need > 0) { const { saved: _saved, ...rest } = i; added.push({ ...rest, qty: need }); } });
       const left = cart.map((i: any) => ({ k: key(i), q: +i.qty || 0 }));
@@ -250,7 +251,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
     catch { setErr("Couldn't save the order."); } finally { setBusy(false); }
   }
   const sig = JSON.stringify([type, source, cart, discType, disc, chg ? [...chg].sort() : null, open, notes, rnotes, tags, addrJoin(addr)]);
-  if (sig0r.current == null) sig0r.current = sig; const changed = sig !== sig0r.current;
+  if (sig0 == null) setSig0(sig); const changed = sig0 != null && sig !== sig0;
   const reorderOf = (r: any) => { const x = { phone: r.phone ?? phone, customerName: r.customerName ?? r.customer_name ?? name, type: r.type, source: r.source, brandId: r.brandId ?? r.brand_id, branchId: r.branchId ?? r.branch_id, address: r.address,
       items: (r.items || []).map(({ saved: _saved, ...i }: any) => i), notes: r.notes, receiptNotes: r.receiptNotes ?? r.receipt_notes };
     try { sessionStorage.setItem("skwydCcInit", JSON.stringify(x)); } catch { /* */ } onNav("/call-center-order?held=re&t=" + Date.now()); };
@@ -263,11 +264,11 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   async function setStatus(st: string, why?: string) {
     setBusy(true);
     try { if (st === "pending") await save("keep" as any, { status: "pending", agent: by });
-      else { await put("orders", o.id, { status: st, voidReason: why, doneAt: new Date().toISOString(), handledBy: by }); note("Order " + (o.status === "review" ? "declined" : "cancelled")); onClose(); } }
+      else { await put("orders", o.id, { status: st, voidReason: why, doneAt: isoNow(), handledBy: by }); note("Order " + (o.status === "review" ? "declined" : "cancelled")); onClose(); } }
     catch { setErr("Couldn't update the order."); } finally { setBusy(false); }
   }
   const cats = D.cats.filter(c => D.prods.some(p => D.inCat(c, p)));
-  const swipeCat = (d: 1 | -1) => { if (q.trim() || !cats.length) return; { const h = document.documentElement; h.dataset.posSwipe = d > 0 ? "next" : "prev"; setTimeout(() => { delete h.dataset.posSwipe; }, 600); } const n = cats.length, i = cats.findIndex(c => c.id === cat); setCat(cats[i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n].id); };
+  const swipeCat = (d: 1 | -1) => { if (q.trim() || !cats.length) return; flashSwipe(d); const n = cats.length, i = cats.findIndex(c => c.id === cat); setCat(cats[i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n].id); };
   const shown = D.prods.filter(p => !D.isKid(p) && (q.trim() ? p.name.toLowerCase().includes(q.trim().toLowerCase()) : !cat || D.inCat(D.cats.find(c => c.id === cat)!, p)));
   const reasons = (() => { const a: any = s.settings.find(x => x.id === "app") || {}; return a.cancelReasons == null ? ["Customer cancelled", "Duplicate order", "Wrong order details"] : String(a.cancelReasons).split("\n").map((x: string) => x.trim()).filter(Boolean); })();
   // Save in Customer Details stays greyed until every required field is filled (and the delivery address for a delivery)
@@ -562,7 +563,9 @@ function MenuTile({ img, name, sub, disabled, onClick }: { img?: string; name: s
 export function CallCenterOrderPage() {
   const [sp] = useSearchParams(), id = sp.get("id") || "", nav = useNavigate(), [o, setO] = useState<any>(id ? undefined : null), [err, setErr] = useState<[string, string] | null>(null);
   // an order that can't be loaded shows why (never an empty new order in its place)
-  useEffect(() => { if (!id) { setO(null); return; } let off = false;
+  const [seenId, setSeenId] = useState(id);
+  if (id !== seenId) { setSeenId(id); if (!id) setO(null); }   // no order in the address: a new one
+  useEffect(() => { if (!id) return; let off = false;
     sb.from("orders").select("*").eq("id", id).maybeSingle().then(({ data, error }) => { if (off) return; if (error || !data) setErr([id, error ? "Couldn't load this order. Check your connection and try again." : "This order isn't there anymore."]); else setO(camel(data)); });
     return () => { off = true; }; }, [id]);
   const k = sp.toString(), init = useMemo(() => { if (!sp.get("held")) return null; try { const v = JSON.parse(sessionStorage.getItem("skwydCcInit") || "null"); sessionStorage.removeItem("skwydCcInit"); return v; } catch { return null; } }, [k]); // eslint-disable-line react-hooks/exhaustive-deps
