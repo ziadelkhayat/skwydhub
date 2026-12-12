@@ -52,4 +52,9 @@ const VAR = { driver: { name: "SKWYD Driver", slug: "skwyd-driver", scheme: "skw
 const IC = "./assets/" + ({ driver: "driver", insights: "manager" }[app] || "employee") + "/";
 const icons = { icon: IC + "icon.png", web: { ...base.web, favicon: IC + "favicon.png" } };
 const adaptive = { ...base.android.adaptiveIcon, foregroundImage: IC + "android-icon-foreground.png", backgroundImage: IC + "android-icon-background.png", monochromeImage: IC + "android-icon-monochrome.png" };
-module.exports = { expo: { ...base, ...icons, ...(VAR ? { name: VAR.name, slug: VAR.slug, scheme: VAR.scheme } : {}), android: { ...base.android, adaptiveIcon: adaptive, ...(VAR ? { package: VAR.package } : {}) }, extra: { ...(base.extra || {}), app } } };
+// only the Driver app shares location in the background (while an order is on its way); Team and Insights never ask for it
+const plugins = app !== "driver" ? base.plugins : base.plugins.map(p => Array.isArray(p) && p[0] === "expo-location" ? ["expo-location", { ...p[1],
+  locationWhenInUsePermission: "SKWYD Driver shares your location with the customer while an order is on its way, and checks you are at the store when you clock in or out.",
+  locationAlwaysAndWhenInUsePermission: "SKWYD Driver shares your location with the customer while an order is on its way, also when the app is closed.",
+  isAndroidBackgroundLocationEnabled: true, isAndroidForegroundServiceEnabled: true }] : p);
+module.exports = { expo: { ...base, ...icons, plugins, ...(VAR ? { name: VAR.name, slug: VAR.slug, scheme: VAR.scheme } : {}), android: { ...base.android, adaptiveIcon: adaptive, ...(VAR ? { package: VAR.package } : {}) }, extra: { ...(base.extra || {}), app } } };
