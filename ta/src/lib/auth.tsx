@@ -43,7 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoading(false);
   }
   useEffect(() => {
-    load();
+    void load();
     // never call Supabase inside this callback (it waits for the auth lock the callback holds, and the page hangs on the spinner): run after it
     // the same login seen again (another tab, the web ordering preview, a token refresh) changes nothing: only a different person or signing out reloads
     // once a business was shown, signing out or another person signing in reloads the page so nothing of the previous business stays in memory

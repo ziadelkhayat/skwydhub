@@ -55,7 +55,7 @@ export default function StorePage() {
     const [o, ...inv] = await Promise.all([safe(sb.from("orders").select("id", { count: "exact", head: true }).eq("branch_id", id)), safe(sb.from("inventory_docs").select("id", { count: "exact", head: true }).or(`location_id.eq.${id},dest_id.eq.${id}`)),
       safe(sb.from("order_transactions").select("id", { count: "exact", head: true }).eq("branch_id", id)), safe(sb.from("stock_counts").select("id", { count: "exact", head: true }).eq("branch_id", id))]);
     const c = { orders: o.error || o.count == null ? null : o.count, inv: inv.reduce((a: number, r: any) => a + (r.error ? 0 : r.count || 0), 0) }; setCnt(c); return c; };
-  useEffect(() => { if (id) count(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (id) void count(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
   const b = s.branches.find(x => x.id === id);
   if (!b) return <><PageBreadcrumb pageTitle="Stores" /><EmptyState text="This store wasn't found."><Button variant="outline" onClick={() => nav("/branches")}>Stores</Button></EmptyState></>;
@@ -82,7 +82,7 @@ export default function StorePage() {
     const c = await count(); if (c.orders == null) return toast("Couldn't check this store's data. Try again.", "error");
     if (c.orders || c.inv) return toast(`Delete this store's ${c.orders ? `${c.orders} order${c.orders === 1 ? "" : "s"}` : ""}${c.orders && c.inv ? " and " : ""}${c.inv ? `${c.inv} inventory transaction${c.inv === 1 ? "" : "s"}` : ""} first.`, "error");
     if (!(await askYes(`This moves ${b!.name} to Deleted. You can restore it from there.`, "Delete", true))) return;
-    try { await put("branches", b!.id, { active: false, settings: { ...st, deletedAt: new Date().toISOString() } }); toast("Store deleted"); nav("/branches"); } catch { toast("Couldn't delete the store", "error"); }
+    try { await put("branches", b!.id, { active: false, settings: { ...st, deletedAt: new Date().toISOString() } }); toast("Store deleted"); void nav("/branches"); } catch { toast("Couldn't delete the store", "error"); }
   }
   const restore = async () => { const x = { ...st }; delete x.deletedAt; try { await put("branches", b.id, { active: true, deleted: false, settings: x }); toast("Store restored"); } catch { toast("Couldn't restore", "error"); } };
   return <>

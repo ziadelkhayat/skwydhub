@@ -88,7 +88,7 @@ function Main() {
   const pickRes = async (r: Res) => { if (r.place && r.lat == null) { try { const pl = r.place.toPlace(); await pl.fetchFields({ fields: ["location"] }); r.lat = pl.location.lat(); r.lng = pl.location.lng(); } catch (e) { console.warn(e); return; } }
     toMap({ lat: r.lat, lng: r.lng, street: r.name }); };
   const newAddr = () => (user ? toMap({ forNew: true }) : o.openAuth("Sign in to save an address.", () => toMap({ forNew: true })));
-  const del = (id: string) => { const list = addrs.filter(x => x.id !== id); o.saveAddrs(list); if (addr?.id === id) o.setAddr(null, list); setMenu(""); };
+  const del = (id: string) => { const list = addrs.filter(x => x.id !== id); void o.saveAddrs(list); if (addr?.id === id) o.setAddr(null, list); setMenu(""); };
   const AI = (a: Addr) => (a.label === "Home" ? <RiHome4Line /> : a.label === "Work" ? <RiBuilding2Line /> : <RiMapPin2Line />);
 
   if (mode !== "delivery") {
@@ -149,7 +149,7 @@ function Form({ s }: { s: Extract<S, { k: "loc" }> }) {
     const a: Addr = { id: d.edit && d.id ? d.id : "a" + Date.now().toString(36), label: kind === "Other" ? f.name.trim() || "Other" : kind, street: f.street.trim(), building: f.building.trim(), floor: f.floor.trim(), door: f.door.trim(), extra: f.extra.trim(), lat: d.lat as number, lng: d.lng as number };
     if (d.lat == null) return setErr("Pin the address on the map first.");
     if (!a.street || !a.building || !a.floor) return setErr("Fill in the street, building and floor.");
-    const list = d.edit ? o.addrs.map(x => (x.id === a.id ? a : x)) : [a, ...o.addrs]; o.saveAddrs(list);
+    const list = d.edit ? o.addrs.map(x => (x.id === a.id ? a : x)) : [a, ...o.addrs]; void o.saveAddrs(list);
     if (s.ret === "checkout") { o.goCart.current = false; o.setAddr(a, list); return o.setSheet({ k: "checkout" }); }
     if (s.ret) { if (o.addr?.id === a.id) o.setAddr(a, list); return o.setSheet({ k: "acct", view: "addrs" }); }
     o.addrDone(a, list);

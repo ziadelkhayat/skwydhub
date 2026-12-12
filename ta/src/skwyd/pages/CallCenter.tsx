@@ -42,13 +42,13 @@ export default function CallCenterPage() {
     for (let i = 0; i < 3 && bid; i++) { const c = closes.find(x => x.branchId === bid && String(x.businessDate).slice(0, 10) === d); if (c && +new Date(c.closedAt) <= ms) { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + 1); d = isoDay(x); } else break; } return d; };
   const day = F0.date || bizDate(new Date(), F0.branch || undefined);
   useEffect(() => { let off = false;
-    (async () => { const a = new Date(day + "T00:00:00"); a.setDate(a.getDate() - 1); const b = new Date(day + "T00:00:00"); b.setDate(b.getDate() + 2);
+    void (async () => { const a = new Date(day + "T00:00:00"); a.setDate(a.getDate() - 1); const b = new Date(day + "T00:00:00"); b.setDate(b.getDate() + 2);
       // call center, web and API orders, plus the pickup and delivery orders the stores take on the POS
       const { data } = await sb.from("orders").select("id,ref,no,invoice_no,status,channel,source,type,branch_id,brand_id,customer_name,phone,total,agent,payment,scheduled_at,device_id,receipt_notes,notes,driver_name,dispatched_at,void_reason,created_at,updated_at,edit_request,return_no")
         .or("channel.neq.pos,type.in.(pickup,delivery)").gte("created_at", a.toISOString()).lt("created_at", b.toISOString()).order("created_at", { ascending: false }).limit(2000);
       if (!off) setRows((data || []).map(camel)); })();
     return () => { off = true; }; }, [day, tick]);
-  useEffect(() => { const ch = sb.channel("cc-orders-" + Math.random().toString(36).slice(2, 7)).on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => setTick(t => t + 1)).subscribe(); return () => { sb.removeChannel(ch); }; }, []);
+  useEffect(() => { const ch = sb.channel("cc-orders-" + Math.random().toString(36).slice(2, 7)).on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => setTick(t => t + 1)).subscribe(); return () => { void sb.removeChannel(ch); }; }, []);
   // web & API orders show here only for brands whose call center accepts them; otherwise they go straight to the store
   const route = (bid: string) => (sets.find(x => x.id === "brand_" + bid) as any)?.webOrderRoute || coSet().webOrderRoute || "branch";
   const ccWeb = (o: any) => o.channel === "callcenter" || (o.channel === "pos" && ["pickup", "delivery"].includes(o.type)) || o.status === "review" || route(o.brandId) === "callcenter";

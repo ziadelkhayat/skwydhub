@@ -61,7 +61,7 @@ export function Ingredients({ s, col, rec }: { s: S; col: string; rec: Row }) {
       {ings.map((g, i) => { const it = item(g.itemId); return <TableRow key={g.itemId} className={TR}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{it?.name || "(deleted item)"}</TableCell>
         <TableCell className={TD}><Input className="w-28" type="number" step="any" defaultValue={g.qty} onBlur={e => +e.target.value !== +g.qty && save(ings.map((x, j) => j === i ? { ...x, qty: +e.target.value || 0, net: +e.target.value || 0 } : x))} /></TableCell>
         <TableCell className={TD}>{it?.ingredientUnit || "—"}</TableCell><TableCell className={TD}>{cost5(lineCost(g))}</TableCell>
-        <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label="Remove" onClick={async () => { if (await askYes("Remove this ingredient?", "Remove", true)) save(ings.filter((_, j) => j !== i), "Ingredient removed"); }}><TrashBinIcon className="size-5 text-red-500" /></Button></TableCell></TableRow>; })}
+        <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label="Remove" onClick={async () => { if (await askYes("Remove this ingredient?", "Remove", true)) void save(ings.filter((_, j) => j !== i), "Ingredient removed"); }}><TrashBinIcon className="size-5 text-red-500" /></Button></TableCell></TableRow>; })}
       <TableRow><TableCell colSpan={3} className={TD + " text-end font-medium"}>Total</TableCell><TableCell className={TD + " font-semibold text-gray-900 dark:text-gray-50"}>{cost5(ings.reduce((a, g) => a + lineCost(g), 0))}</TableCell><TableCell /></TableRow></TableBody></Table></div>}
   </Sec>;
 }
@@ -116,11 +116,11 @@ function SupLinks({ s, side, id }: { s: S; side: "item" | "sup"; id: string }) {
   const opts: [string, string][] = side === "item" ? s.suppliers.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(x => [x.id, x.name]) : s.inv_items.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(x => [x.id, x.name + (x.sku ? " · " + x.sku : "")]);
   const all = doc.links || [];
   return <Sec title={side === "item" ? "Suppliers" : "Inventory Products"} act={<PickMany label={side === "item" ? "Add supplier" : "Add product"} opts={opts.filter(([v]) => !links.some(l => (side === "item" ? l.supplierId : l.itemId) === v)).map(([v, t]) => ({ id: v, name: t }))}
-    onAdd={ids => { const add = ids.map(v => side === "item" ? { supplierId: v, itemId: id } : { supplierId: id, itemId: v }); setDoc("supplier_items", { links: [...all.filter((x: any) => !add.some(a => a.supplierId === x.supplierId && a.itemId === x.itemId)), ...add] }, ids.length > 1 ? `${ids.length} linked` : "Linked"); }} />}>
+    onAdd={ids => { const add = ids.map(v => side === "item" ? { supplierId: v, itemId: id } : { supplierId: id, itemId: v }); void setDoc("supplier_items", { links: [...all.filter((x: any) => !add.some(a => a.supplierId === x.supplierId && a.itemId === x.itemId)), ...add] }, ids.length > 1 ? `${ids.length} linked` : "Linked"); }} />}>
     {!links.length ? <None t={side === "item" ? "Link this product to the suppliers you purchase from." : "Link this supplier to the inventory products you purchase from them."} /> :
       <Table><TableBody>{links.map(l => { const it = s.inv_items.find(x => x.id === l.itemId), sp = s.suppliers.find(x => x.id === l.supplierId); return <TableRow key={l.supplierId + l.itemId} className={TR}>
         <TableCell className={TD}>{side === "item" ? <XLink className="text-blue-500 hover:underline" to={"/supplier?id=" + l.supplierId}>{sp?.name || "—"}</XLink> : <><XLink className="text-blue-500 hover:underline" to={"/inv-item?id=" + l.itemId}>{it?.name || "—"}</XLink> <span className="text-xs text-gray-500">{it?.sku || ""}</span></>}</TableCell>
-        <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label="Remove" onClick={async () => { if (await askYes("Remove this supplier link?", "Remove", true)) setDoc("supplier_items", { links: all.filter((x: any) => !(x.supplierId === l.supplierId && x.itemId === l.itemId)) }, "Link removed"); }}><TrashBinIcon className="size-5 text-red-500" /></Button></TableCell></TableRow>; })}</TableBody></Table>}
+        <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label="Remove" onClick={async () => { if (await askYes("Remove this supplier link?", "Remove", true)) void setDoc("supplier_items", { links: all.filter((x: any) => !(x.supplierId === l.supplierId && x.itemId === l.itemId)) }, "Link removed"); }}><TrashBinIcon className="size-5 text-red-500" /></Button></TableCell></TableRow>; })}</TableBody></Table>}
   </Sec>;
 }
 
@@ -201,7 +201,7 @@ export function WarehousePage() {
       <Button variant="destructive" onClick={async () => { if (!(await askYes(`Delete all the inventory of ${w.name}? Its stock levels and counts are permanently deleted.`, "Delete", true))) return;
         const { error } = await sb.from("stock_counts").delete().eq("branch_id", w.id); if (error) toast("Couldn't delete the inventory: " + error.message, "error"); else toast("Inventory deleted"); }}>Delete Inventory</Button></Sec>
     {!w.deleted && <Sec title="Delete Warehouse"><p className="mb-4 text-sm text-gray-500">If you delete this warehouse, all of its data will be deleted.</p>
-      <Button variant="destructive" onClick={async () => { if (!(await askYes(`Delete the warehouse ${w.name}?`, "Delete", true))) return; try { await put("warehouses", w.id, { deleted: true }); toast("Warehouse deleted"); nav("/warehouses"); } catch { toast("Couldn't delete the warehouse", "error"); } }}>Delete</Button></Sec>}
+      <Button variant="destructive" onClick={async () => { if (!(await askYes(`Delete the warehouse ${w.name}?`, "Delete", true))) return; try { await put("warehouses", w.id, { deleted: true }); toast("Warehouse deleted"); void nav("/warehouses"); } catch { toast("Couldn't delete the warehouse", "error"); } }}>Delete</Button></Sec>}
     </div>
   </>;
 }
@@ -217,7 +217,7 @@ export function ModifierPage() {
   const rule = (l: any) => { const mn = +l.min || 0, mx = +l.max || 0; return mn && mx && mn === mx ? `Choose ${mn}` : mn && mx ? `Choose ${mn} to ${mx}` : mn ? `At least ${mn}` : mx ? `Up to ${mx}` : "Optional"; };
   const optCfg = { ...CRUD["modifier-options"], fields: CRUD["modifier-options"].fields.map(f => f.k === "modifierId" ? { ...f, def: m.id } : f) };
   const Num = ({ p, k }: { p: Row; k: string }) => <Input key={p.id + k + (link(p)[k] ?? "")} className="w-20" type="number" min="0" defaultValue={link(p)[k] ?? 0} aria-label={k}
- onBlur={e => { const v = Math.max(0, +e.target.value || 0); if (v !== +(link(p)[k] || 0)) setLink(p, { [k]: v }); }} />;
+ onBlur={e => { const v = Math.max(0, +e.target.value || 0); if (v !== +(link(p)[k] || 0)) void setLink(p, { [k]: v }); }} />;
   return <>
     {/* the modifier opens on its edit fields (as an item does); Options and Linked Items follow on the same page */}
     <EditDialog key={m.id} cfg={CRUD.modifiers} s={s} row={m} onClose={() => nav("/modifiers")} inline={{

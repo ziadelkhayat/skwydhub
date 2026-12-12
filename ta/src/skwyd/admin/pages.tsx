@@ -99,7 +99,7 @@ function NewBusiness({ onClose }: { onClose: () => void }) {
       // the owner's login, with a separate client so the admin stays signed in
       const tmp = createClient("https://akrezmxgtorkuwxxctyk.supabase.co", "sb_publishable_tL62keD2HdovsMpI8XAkWg_TPdjaUVh", { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "skwyd-hub-new-owner" } });
       const su = await tmp.auth.signUp({ email: v.email.trim(), password: v.password, options: { emailRedirectTo: "https://dev.portal.skwydhub.com/", data: { name } } });
-      await reload(); onClose(); nav("/company?id=" + r.id);
+      await reload(); onClose(); void nav("/company?id=" + r.id);
       if (su.error) toast("The business was created, but the owner's login wasn't: " + su.error.message, "error");
       else if (su.data?.user && !(su.data.user.identities || []).length) toast("This email already has a Skwyd Hub login: the owner signs in with their existing password.");
       else toast("Business created");

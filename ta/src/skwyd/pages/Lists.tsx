@@ -51,7 +51,7 @@ function NameDialog({ title, name, nameAr, onSave, onDelete, onClose, readOnly, 
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="w-full sm:max-w-lg">
         <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
-        <form className="mt-6 space-y-5" onSubmit={e => { e.preventDefault(); if (!readOnly) go(); }}>
+        <form className="mt-6 space-y-5" onSubmit={e => { e.preventDefault(); if (!readOnly) void go(); }}>
           {image !== undefined && image !== false && !readOnly ? <div><F l="Tile Color"><ColorField value={img} onChange={setImg} /></F><p className="mt-1.5 text-xs text-gray-500">The tile's background in the POS and the Call Center.</p></div> : null}
           <F l="Name" req={!readOnly}><Input autoFocus disabled={readOnly} value={n} onChange={e => setN(e.target.value)} /></F>
           <F l="Name Localized"><Input dir="auto" disabled={readOnly} value={ar} onChange={e => setAr(e.target.value)} /></F>
@@ -132,7 +132,7 @@ export function TagsPage() {
     const l = list(k); if (del && !l.length) return null;
     return <Section key={k} title={t + " Tag"} empty={help} items={l.map(x => ({ key: x.id, name: x.name, nameAr: x.nameAr, ...(k === "order" ? { color: x.color || null } : {}) }))}
       onNew={del ? undefined : () => setForm({ type: k })} onOpen={it => setForm({ type: k, t: all.find(x => x.id === it.key) })}
-      onMove={del ? undefined : keys => { const pos = new Map(keys.map((id, i) => [id, i])); save(all.map(x => x.type === k && pos.has(x.id) ? { ...x, sort: pos.get(x.id) } : x)).then(ok => ok && toast("Order saved")); }}
+      onMove={del ? undefined : keys => { const pos = new Map(keys.map((id, i) => [id, i])); void save(all.map(x => x.type === k && pos.has(x.id) ? { ...x, sort: pos.get(x.id) } : x)).then(ok => ok && toast("Order saved")); }}
       action={del ? () => <Badge variant="light" color="error">Deleted</Badge> : undefined} />;
   }).filter(Boolean);
   const f = form, tl = f ? TAG_TYPES.find(x => x[0] === f.type)![1] : "";

@@ -48,11 +48,11 @@ export default function DiscountsPage() {
   const saveList = async (l: any[]) => { try { await put("settings", "discounts", { list: l }); return true; } catch { toast("Couldn't save. Only the owner or an admin can change discounts.", "error"); return false; } };
   const patch = (did: string, p: any) => saveList(list.map(d => d.id === did ? { ...d, ...p } : d));
   const open = id && list.find(d => d.id === id);
-  const dlg = form !== undefined && <DiscountForm d={form} list={list} onClose={() => setForm(undefined)} onSave={async (l, nid) => { const ok = await saveList(l); if (ok && nid) nav("/discounts?id=" + nid); return ok; }}
-    onDelete={async () => { if (await patch(form.id, { deleted: true })) { toast("Discount deleted"); setForm(undefined); nav("/discounts"); } }} />;
+  const dlg = form !== undefined && <DiscountForm d={form} list={list} onClose={() => setForm(undefined)} onSave={async (l, nid) => { const ok = await saveList(l); if (ok && nid) void nav("/discounts?id=" + nid); return ok; }}
+    onDelete={async () => { if (await patch(form.id, { deleted: true })) { toast("Discount deleted"); setForm(undefined); void nav("/discounts"); } }} />;
   // a discount opens on its edit fields (as an item does)
   if (open) return <DiscountPage d={open} s={s} back={() => nav("/discounts")} patch={p => patch(open.id, p)} form={head => <DiscountForm key={open.id} d={open} list={list} inline={head} onClose={() => {}} onSave={saveList}
-    onDelete={async () => { if (await patch(open.id, { deleted: true })) { toast("Discount deleted"); nav("/discounts"); } }} />} />;
+    onDelete={async () => { if (await patch(open.id, { deleted: true })) { toast("Discount deleted"); void nav("/discounts"); } }} />} />;
   const del = tab === "deleted";
   const rows = list.filter(d => !!d.deleted === del);   // in the saved order (Sort), which the POS uses too
   return (
@@ -146,7 +146,7 @@ function DiscountForm({ d, list, onClose, onSave, onDelete, inline }: { d: any; 
             <span><span className="block text-sm font-medium text-gray-900 dark:text-gray-50">Taxable</span>
               <span className="text-xs text-gray-500 dark:text-gray-400">On: the customer still pays the full tax of the order before the discount. Off: the tax is reduced with the discount.</span></span></Label>
           {err && <p className="col-span-full text-sm text-red-500">{err}</p>}</>;
-  const grid = "grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2", submit = (e: React.FormEvent) => { e.preventDefault(); save(); };
+  const grid = "grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2", submit = (e: React.FormEvent) => { e.preventDefault(); void save(); };
   if (inline) return <Card><form noValidate onSubmit={submit}>{inline(<>{delBtn}<Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></>)}<div className={"mt-6 " + grid}>{fields}</div></form></Card>;
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>

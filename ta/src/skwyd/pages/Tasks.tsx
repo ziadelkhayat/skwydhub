@@ -56,7 +56,7 @@ export default function TasksPage() {
                 <TableCell className={TD + " whitespace-normal"}><span className="block font-medium text-gray-900 dark:text-gray-50">{t.title}</span>{t.notes && <span className="text-xs text-gray-500">{String(t.notes).slice(0, 90)}</span>}</TableCell>
                 <TableCell className={TD + " whitespace-normal"}>{whoOf(t)}</TableCell><TableCell className={TD}>{t.dueDay ? <span className={late(t) ? "font-semibold text-red-500" : ""}>{dmy(t.dueDay)}</span> : "—"}</TableCell>
                 <TableCell className={TD}>{t.status === "done" ? <><Badge variant="light" color="success">Done</Badge><span className="block text-xs text-gray-500">{t.doneBy || ""}{t.doneAt ? " · " + dmy(t.doneAt) : ""}</span></> : late(t) ? <Badge variant="light" color="error">Late</Badge> : <Badge variant="light" color="warning">Open</Badge>}</TableCell>
-                <TableCell className={TD + " text-end"}><Button size="sm" variant="outline" onClick={e => { e.stopPropagation(); toggle(t); }}>{t.status === "done" ? "Reopen" : "Mark Done"}</Button></TableCell></TableRow>)}</TableBody></Table>}
+                <TableCell className={TD + " text-end"}><Button size="sm" variant="outline" onClick={e => { e.stopPropagation(); void toggle(t); }}>{t.status === "done" ? "Reopen" : "Mark Done"}</Button></TableCell></TableRow>)}</TableBody></Table>}
         </div>
       </div>
       {form !== undefined && <TaskForm t={form} s={s} by={who(staff)} onClose={() => setForm(undefined)} />}
@@ -79,7 +79,7 @@ function TaskForm({ t, s, by, onClose }: { t: Row | null; s: S; by: string; onCl
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="w-full overflow-y-auto sm:max-w-2xl">
         <DialogHeader><DialogTitle>{t ? "Edit Task" : "New Task"}</DialogTitle></DialogHeader>
-        <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }}>
+        <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); void save(); }}>
           <F l="Task" req full><Input autoFocus maxLength={200} placeholder="e.g. Clean the fryer" value={v.title} onChange={e => set("title", e.target.value)} /></F>
           <F l="Notes" full><Textarea rows={3} value={v.notes} onChange={e => set("notes", e.target.value)} /></F>
           <F l="Store"><SelectNative value={v.br} onChange={e => set("br", e.target.value)}><option value="">All Stores</option>{s.branches.filter(b => live(b) && b.active !== false).map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>

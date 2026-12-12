@@ -38,7 +38,7 @@ export default function SchedulePage() {
   const days = [...Array(nDays)].map((_, i) => addDays(first, i)), last = days[days.length - 1];
   // sales per day of this store, for labor %
   useEffect(() => { if (!br) return; let off = false;
-    (async () => { const { data, error } = await sb.from("orders").select("total,status,created_at,brand_id").eq("branch_id", br).in("status", ["closed", "returned"]).gte("created_at", new Date(first + "T00:00:00").toISOString()).lt("created_at", new Date(addDays(first, nDays) + "T00:00:00").toISOString()).limit(10000);
+    void (async () => { const { data, error } = await sb.from("orders").select("total,status,created_at,brand_id").eq("branch_id", br).in("status", ["closed", "returned"]).gte("created_at", new Date(first + "T00:00:00").toISOString()).lt("created_at", new Date(addDays(first, nDays) + "T00:00:00").toISOString()).limit(10000);
       if (off || error) return; const m: Record<string, number> = {}; (data || []).filter((o: any) => !brand || inSel(brand, o.brand_id)).forEach((o: any) => { const d = isoOf(new Date(o.created_at)); m[d] = (m[d] || 0) + (+o.total || 0); }); setSales(m); })();
     return () => { off = true; }; }, [br, first, nDays, brand]);
   if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
@@ -178,7 +178,7 @@ function ShiftForm({ s, br, f, onClose }: { s: S; br: string; f: { id?: string; 
         <DialogHeader><DialogTitle>{x ? "Edit Shift" : "Add Shift"}</DialogTitle></DialogHeader>
         <div className="mt-5 flex flex-wrap gap-2">{pre.map(p => <ChoiceButton on={v.a + "-" + v.b === p} key={p} onClick={() => { const [a, b] = p.split("-"); setV(o => ({ ...o, a, b })); }}
           className="h-9">{p.replace("-", " – ")}</ChoiceButton>)}</div>
-        <form className="mt-5 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }}>
+        <form className="mt-5 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); void save(); }}>
           <F l="Employee"><SelectNative value={v.emp} onChange={e => { const u = s.users.find(y => y.id === e.target.value); setV(o => ({ ...o, emp: e.target.value, job: o.job || u?.jobTitle || "" })); }}>
             <option value="">Open Shift (anyone)</option>{s.users.filter(live).sort((a, b) => String(a.name).localeCompare(String(b.name))).map(u => <option key={u.id} value={u.id}>{u.name}{u.jobTitle ? " · " + u.jobTitle : ""}</option>)}</SelectNative></F>
           <F l="Job Title"><Input list="shJobDl" placeholder="e.g. Cashier" value={v.job} onChange={e => set("job", e.target.value)} /><datalist id="shJobDl">{jobs.map(j => <option key={j} value={j} />)}</datalist></F>

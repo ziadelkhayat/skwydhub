@@ -466,7 +466,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                         <button type="button" className="min-w-0 flex-1 rounded-lg px-2 py-1 text-left" onClick={() => { setAddrIx(i); setAddr(x); setAddrOpen(false); }}>
                           <span className="block text-base font-semibold text-gray-900 dark:text-gray-50">{x.label || "Address " + (i + 1)}</span>
                           <span className="block truncate text-sm text-gray-500">{addrJoin({ ...x, label: "" })}</span></button>
-                        {!ro && <Button type="button" variant="secondary" aria-label="Delete address" className="size-11 shrink-0 rounded-lg p-0 text-red-600 dark:text-red-500" onClick={() => { setAddrOpen(false); delAddr(i); }}><PIcon name="trash" className="size-5" /></Button>}
+                        {!ro && <Button type="button" variant="secondary" aria-label="Delete address" className="size-11 shrink-0 rounded-lg p-0 text-red-600 dark:text-red-500" onClick={() => { setAddrOpen(false); void delAddr(i); }}><PIcon name="trash" className="size-5" /></Button>}
                       </div>; })}
                     <button type="button" onClick={() => { setAddrIx(null); setAddr(addrSplit("")); setAddrOpen(false); }} className="flex h-12 w-full items-center gap-2 rounded-lg px-3 text-base font-medium text-blue-500 hover:bg-blue-50 dark:text-blue-500"><PIcon name="plus" className="size-5" />New address</button>
                   </PopoverContent>
@@ -514,7 +514,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
         {dlg === "cancel" && <ReasonDlg title="Cancel order: reason" reasons={reasons} onClose={() => setDlg("")} onGo={async why => { setDlg(""); setBusy(true); const now = new Date().toISOString();
           try { await put("orders", o.id, { editRequest: { id: newId("er"), status: "pending", at: now, by, data: { status: "declined", voidReason: why, doneAt: now, handledBy: by }, summary: { voidAll: true, cancel: true, reason: why } } });
             note(`Cancellation sent to ${s.branches.find(b => b.id === o.branchId)?.name || "the store"} for approval`); onClose(); } catch { setErr("Couldn't send the cancellation."); } finally { setBusy(false); } }} />}
-        {dlg === "reason" && <ReasonDlg title={o?.status === "review" ? "Decline order: reason" : "Cancel order: reason"} reasons={reasons} onClose={() => setDlg("")} onGo={why => { setDlg(""); setStatus("declined", why); }} />}
+        {dlg === "reason" && <ReasonDlg title={o?.status === "review" ? "Decline order: reason" : "Cancel order: reason"} reasons={reasons} onClose={() => setDlg("")} onGo={why => { setDlg(""); void setStatus("declined", why); }} />}
     </>);
 }
 // one cart line: its note (printed on the kitchen ticket) and its discount
@@ -568,7 +568,7 @@ export function CallCenterOrderPage() {
   const k = sp.toString(), init = useMemo(() => { if (!sp.get("held")) return null; try { const v = JSON.parse(sessionStorage.getItem("skwydCcInit") || "null"); sessionStorage.removeItem("skwydCcInit"); return v; } catch { return null; } }, [k]); // eslint-disable-line react-hooks/exhaustive-deps
   if (id && err?.[0] === id) return <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 p-6 text-center"><p className="text-sm text-gray-600 dark:text-gray-400">{err[1]}</p><Button variant="outline" onClick={() => nav("/call-center")}>Back to Call Center</Button></div>;
   if (o === undefined) return null;
-  return <CallCenterOrder key={k || "new"} order={o} init={init} onNav={to => nav(to)} onClose={() => { if (window.history.length <= 1) window.close(); else nav("/call-center"); }} />;
+  return <CallCenterOrder key={k || "new"} order={o} init={init} onNav={to => nav(to)} onClose={() => { if (window.history.length <= 1) window.close(); else void nav("/call-center"); }} />;
 }
 
 // keeps CC_AREA on the menu's place as the window resizes (layout px, so it matches the windows' own position)

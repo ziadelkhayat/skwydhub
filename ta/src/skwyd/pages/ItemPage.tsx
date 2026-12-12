@@ -70,7 +70,7 @@ export default function ItemPage() {
           return <TableRow key={l.modifierId} className={TR}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{s.modifiers.find(m => m.id === l.modifierId)?.name || "(deleted modifier)"}</TableCell>
             <TableCell className={TD}>{s.modifier_options.filter(o => live(o) && o.modifierId === l.modifierId).length}</TableCell>
             {["min", "max", "free"].map(k => <TableCell key={k} className={TD}><Input className="w-20" type="number" aria-label={k} defaultValue={l[k] ?? 0} onBlur={e => +e.target.value !== +(l[k] ?? 0) && upd(k, e.target.value)} /></TableCell>)}
-            <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label="Remove" onClick={async () => { if (await askYes(`Remove ${s.modifiers.find(m => m.id === l.modifierId)?.name || "this modifier"} from ${p.name}?`, "Remove", true)) save({ modifiers: links.filter((_, j) => j !== i) }, "Modifier removed"); }}><TrashBinIcon className="size-5 text-red-500" /></Button></TableCell></TableRow>; })}
+            <TableCell className={TD + " text-end"}><Button size="icon-sm" variant="ghost" aria-label="Remove" onClick={async () => { if (await askYes(`Remove ${s.modifiers.find(m => m.id === l.modifierId)?.name || "this modifier"} from ${p.name}?`, "Remove", true)) void save({ modifiers: links.filter((_, j) => j !== i) }, "Modifier removed"); }}><TrashBinIcon className="size-5 text-red-500" /></Button></TableCell></TableRow>; })}
       </TableBody></Table></div>}
     </Sec>
     <Ingredients s={s} col="products" rec={p as Row} />
@@ -145,7 +145,7 @@ function EditVariant({ p, v, k, s, onClose }: { p: Row; v: any; k: Row; s: S; on
     <Dialog open onOpenChange={o => !o && !busy && onClose()}>
       <DialogContent className="w-full sm:max-w-lg">
         <DialogHeader><DialogTitle>Edit Variant</DialogTitle></DialogHeader>
-        <form className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }}>
+        <form className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); void save(); }}>
           <Field><FieldLabel>Option</FieldLabel><Input value={opt} onChange={e => setOpt(e.target.value)} /></Field>
           <Field><FieldLabel>Price</FieldLabel><Input type="number" min="0" step="any" value={price} onChange={e => setPrice(e.target.value)} /></Field>
           <Field className="sm:col-span-2"><FieldLabel>Item name</FieldLabel><Input value={name} onChange={e => setName(e.target.value)} /></Field>

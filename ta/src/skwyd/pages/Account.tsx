@@ -159,7 +159,7 @@ function MyPw({ owner, email, onClose }: { owner: boolean; email: string; onClos
     finally { setBusy(false); }
   }
   return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Change Password</DialogTitle></DialogHeader>
-    <form className="mt-4 space-y-4" onSubmit={e => { e.preventDefault(); save(); }}>
+    <form className="mt-4 space-y-4" onSubmit={e => { e.preventDefault(); void save(); }}>
       {!owner && <F l="Current Password" req><Input type="password" autoComplete="current-password" value={c0} onChange={e => setC0(e.target.value)} autoFocus /></F>}
       <F l="New Password" req><Input type="password" autoComplete="new-password" value={a} onChange={e => setA(e.target.value)} autoFocus={owner} /></F>
       <F l="Confirm New Password" req><Input type="password" autoComplete="new-password" value={b} onChange={e => setB(e.target.value)} /></F>

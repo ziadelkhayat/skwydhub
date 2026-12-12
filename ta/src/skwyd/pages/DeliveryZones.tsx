@@ -101,7 +101,7 @@ function ZoneForm({ z, s, color, onClose }: { z: Row | null; s: S; color: (id?: 
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="w-full overflow-y-auto sm:max-w-4xl">
         <DialogHeader><DialogTitle>{z ? "Edit" : "Add"} Delivery Zone</DialogTitle></DialogHeader>
-        <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }}>
+        <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); void save(); }}>
           <F l="Zone / area name" req><Input autoFocus value={v.name} onChange={e => set("name", e.target.value)} /></F>
           <F l="Delivering store" req><SelectNative value={v.branchId} onChange={e => set("branchId", e.target.value)}><option value="">Choose…</option>{s.branches.filter(b => live(b) && b.active !== false).map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>
           <F l={`Minimum order (${sym()})`}><Input type="number" min="0" step="any" value={v.minOrder} onChange={e => set("minOrder", e.target.value)} /></F>

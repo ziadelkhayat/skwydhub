@@ -239,7 +239,7 @@ function NewDialog({ route, K, s, onClose }: { route: string; K: K; s: S; onClos
     if (v.dest && v.dest === v.loc) return setErr("Source and destination must be different.");
     sessionStorage.setItem("skwyd-newdoc", JSON.stringify({ route, supplierId: v.sup || undefined, locationId: v.loc || undefined, destId: v.dest || undefined, name: v.name.trim() || undefined, reason: K.kind === "transfer" ? v.ttype : v.reason || undefined,
       notes: v.notes.trim() || undefined, deliveryAt: K.po && v.del ? new Date(v.del + "T00:00:00").toISOString() : K.kind === "transfer" && v.due ? v.due + "T12:00:00" : undefined }));
-    onClose(); nav(`/${route}?id=new`);
+    onClose(); void nav(`/${route}?id=new`);
   }
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
@@ -265,7 +265,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
   const [stock, setStock] = useState<Record<string, Record<string, number>> | null>(null), [recv, setRecv] = useState<any[] | null>(null);
   const [busy, setBusy] = useState(false), [err, setErr] = useState(""), [dlg, setDlg] = useState<any>(null);
   const loadStock = async () => { const { data, error } = await sb.rpc("skwyd_stock_all"); if (error) { toast("Couldn't load stock levels", "error"); setStock({}); return; } const m: any = {}; (data || []).forEach((r: any) => (m[r.location_id] ||= {})[r.item_id] = +r.qty); setStock(m); };
-  useEffect(() => { if (K.loc || K.kind === "cost") loadStock(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (K.loc || K.kind === "cost") void loadStock(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // the saved row brings the server's reference and the consumption once submitted
   const saved = d?.id && s.inv_docs.find(x => x.id === d.id);
   useEffect(() => { if (saved && d && !busy && ((saved.ref && !d.ref) || (Array.isArray(saved.consumed) && saved.consumed.length && !(d.consumed || []).length))) setD((o: any) => ({ ...o, ref: o.ref || saved.ref, consumed: saved.consumed?.length ? saved.consumed : o.consumed })); }, [saved?.ref, saved?.consumed?.length]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -291,7 +291,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
     if (K.flow) { data.supplierId = d.supplierId || null; data.destId = d.destId || null; }
     const did = d.id || newId("idoc"); if (!d.id) { data.status = "draft"; data.createdBy = by; }
     try { await put("inv_docs", did, data); setD((o: any) => ({ ...o, ...data, id: did, items }));
-      if (!d.id) { born(route, did); nav(`/${route}?id=${did}`, { replace: true }); } if (!silent) toast(K.kind === "sheet" ? "Count sheet saved" : "Draft saved"); return did; }
+      if (!d.id) { born(route, did); void nav(`/${route}?id=${did}`, { replace: true }); } if (!silent) toast(K.kind === "sheet" ? "Count sheet saved" : "Draft saved"); return did; }
     catch (e: any) { setErr("Couldn't save: " + (e.message || e)); return null; }
   }
   async function submit() {
@@ -308,11 +308,11 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
       if (error) { setBusy(false); return setErr("Couldn't submit: " + error.message); }
       try { await put("inv_docs", did, { status: "closed", submittedAt: now, submittedBy: by }); } catch { /* the list refreshes */ }
       let ref = d.ref; try { const { data: r } = await sb.from("inventory_docs").select("ref").eq("id", did).single(); if ((r as any)?.ref) ref = (r as any).ref; } catch { /* keep */ }
-      setBusy(false); up({ status: "closed", submittedAt: now, submittedBy: by, ref }); toast(`${ref || "Inventory count"} submitted`); loadStock(); return;
+      setBusy(false); up({ status: "closed", submittedAt: now, submittedBy: by, ref }); toast(`${ref || "Inventory count"} submitted`); void loadStock(); return;
     }
     const { data, error } = await sb.rpc("skwyd_close_inv_doc", { p_id: did, p_by: by }); setBusy(false);
     if (error) return setErr("Couldn't submit: " + error.message + (/permission|policy/i.test(error.message) ? " (only owners and admins can change item costs)" : ""));
-    up({ status: "closed", submittedAt: new Date().toISOString(), submittedBy: by, ref: (data as any)?.ref || d.ref }); toast(`${(data as any)?.ref || "Document"} submitted`); refresh("inv_docs"); refresh("inv_items"); loadStock();
+    up({ status: "closed", submittedAt: new Date().toISOString(), submittedBy: by, ref: (data as any)?.ref || d.ref }); toast(`${(data as any)?.ref || "Document"} submitted`); refresh("inv_docs"); refresh("inv_items"); void loadStock();
   }
   async function flow(action: string) {
     setErr("");
@@ -355,9 +355,9 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
     if (action === "receive") { up({ status: "closed", items: lines, receivedAt: now, receivedBy: by }); setRecv(null); toast("Received"); }
     if (action === "reject") { up({ status: "rejected" }); toast("Declined"); }
     if (action === "fulfil") { up({ status: "closed", linkedId: (data as any)?.transfer, receivedBy: by, receivedAt: now }); toast("Transfer created as a draft. Check it and press Send."); try { await put("inv_docs", d.id, { linkedId: (data as any)?.transfer }); } catch { /* shown on reload */ } }
-    refresh("inv_docs"); refresh("inv_items"); loadStock();
+    refresh("inv_docs"); refresh("inv_items"); void loadStock();
   }
-  async function del() { if (!d.id || !(await askYes(`Delete ${d.ref || "this draft"}?`, "Delete", true))) return; try { await put("inv_docs", d.id, { deleted: true }); toast("Deleted"); nav("/" + route); } catch { toast("Couldn't delete", "error"); } }
+  async function del() { if (!d.id || !(await askYes(`Delete ${d.ref || "this draft"}?`, "Delete", true))) return; try { await put("inv_docs", d.id, { deleted: true }); toast("Deleted"); void nav("/" + route); } catch { toast("Couldn't delete", "error"); } }
   function addItems(ids: string[]) { const have = new Set(d.items.map((l: any) => l.itemId)), add: any[] = [];
     ids.forEach(i => { const it = itemOf(i); if (!have.has(i) && it && (K.kind !== "production" || (it.ingredients || []).length)) { add.push({ itemId: i, qty: K.kind === "sheet" ? 0 : "", cost: K.kind === "cost" ? (it.cost ?? "") : undefined }); have.add(i); } });
     up({ items: [...d.items, ...add] }); return add.length; }
