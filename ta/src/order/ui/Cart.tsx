@@ -62,10 +62,10 @@ export function BasketSheet() {
         <Button className="h-11 w-full justify-between px-4" disabled={low} onClick={() => o.openCart("details")}><span>Continue</span>{btnTotal(o, t.grand)}</Button></div>}>
       <Steps n={1} />
       <ul className="divide-y divide-gray-200 dark:divide-gray-800">{cart.map((i, ix) => (
-        <li key={ix}><div role="button" tabIndex={0} onClick={() => edit(ix)} onKeyDown={e => { if (e.key === "Enter") edit(ix); }} aria-label={"Edit " + i.name} className="flex cursor-pointer items-start gap-3 py-3">
+        <li key={ix}><div className="flex items-start gap-3 py-3"><Button type="button" variant="ghost" onClick={() => edit(ix)} aria-label={"Edit " + i.name} className="flex min-w-0 flex-1 cursor-pointer items-start justify-start gap-3 h-auto whitespace-normal rounded-none border-0 p-0 text-left text-[length:inherit] font-normal text-inherit shadow-none transition-none hover:bg-transparent dark:text-inherit dark:hover:bg-transparent">
           <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-gray-100 text-xs font-semibold tabular-nums text-gray-700 dark:bg-gray-900 dark:text-gray-300">{i.qty}</span>
           <div className="min-w-0 flex-1"><b className="block text-sm font-medium text-gray-900 dark:text-gray-50">{i.name}</b><ModList i={i} />
-            <span className="mt-1 block text-sm font-semibold text-gray-900 tabular-nums dark:text-gray-50">{usd(i.price * i.qty)}{show.cur2 === true && usd2(i.price * i.qty) && <small className="ml-2 text-xs font-normal text-gray-500">{usd2(i.price * i.qty)}</small>}</span></div>
+            <span className="mt-1 block text-sm font-semibold text-gray-900 tabular-nums dark:text-gray-50">{usd(i.price * i.qty)}{show.cur2 === true && usd2(i.price * i.qty) && <small className="ml-2 text-xs font-normal text-gray-500">{usd2(i.price * i.qty)}</small>}</span></div></Button>
           <Qty q={i.qty} name={i.name} onChange={d => step(ix, d)} /></div></li>))}</ul>
       <Totals />
       {low && <p className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-400">Minimum order {mode === "delivery" ? "for this area " : ""}is {usd(min)}.</p>}
