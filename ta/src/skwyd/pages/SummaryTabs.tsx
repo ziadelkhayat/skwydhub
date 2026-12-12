@@ -13,7 +13,7 @@ import { useCol, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { fmtDateTime, money, openWin } from "@/lib/util";
 import { useEffect, useState } from "react";
-import { live } from "../crud/CrudPage";
+import { live } from "../crud/crud-lib";
 import { EmptyState } from "../ui/EmptyState";
 import { moveType, unitCost } from "./InvReports";
 

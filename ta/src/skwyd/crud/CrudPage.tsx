@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { PlusIcon } from "@/icons";
-import { put, softDelete, newId, useCol, type Row } from "@/lib/db";
+import { put, softDelete, newId, type Row } from "@/lib/db";
 import { cn } from "@/utils";
 import { useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
@@ -34,11 +34,13 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Pop
 import { Checkbox } from "@/components/tremor/Checkbox";
 import { RiArrowDownSLine } from "@remixicon/react";
 import { SEL_LOOK } from "../ui/kit";
-import { FiltersButton, ListFilters, applyF, type FDef, type FVals } from "../ui/ListFilters";
+import { FiltersButton, ListFilters, type FDef, type FVals } from "../ui/ListFilters";
+import { applyF } from "../ui/filters-lib";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
 import { RiUploadCloud2Line } from "@remixicon/react";
 import { FlagPick, isoOfDial } from "@/lib/flags";
 import { phoneCheck } from "@/lib/phone";
+import { live, parseCsv, useS } from "./crud-lib";
 
 // a Reference or SKU field: letters, numbers, dashes and underscores only (max 20)
 const isRef = (f: { k: string; l: string; t?: string }) => !f.t && (/^(Reference|SKU)$/.test(f.l) || ["reference", "sku"].includes(f.k));
@@ -71,15 +73,8 @@ export type CrudCfg = {
   saved?: (old: Row | null, data: Record<string, any>) => Promise<void> | void;   // after saving (e.g. update the employee app login)   // e.g. ["cat", "categoryId"]: /products?cat=… shows one category
 };
 
-export const live = (r: Row) => !r.deleted;
 const PER = 20;
 
-/** load several collections at once (each stays live) */
-export function useS(names: string[]): S | null {
-  const out: S = {}; let ready = true;
-  for (const n of names) { const rows = useCol(n); if (!rows) ready = false; out[n] = rows || []; } // eslint-disable-line react-hooks/rules-of-hooks
-  return ready ? out : null;
-}
 
 export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
   const s = useS([cfg.col, ...(cfg.needs || []), ...(cfg.scope ? ["brands", "branches"] : [])]);
@@ -294,16 +289,6 @@ function MultiDrop({ label, opts, cur, set, ph }: { label: ReactNode; opts: Opt[
     </Popover>);
 }
 
-/** CSV text to rows (quotes, commas and new lines inside quotes) */
-export function parseCsv(t: string): string[][] {
-  const out: string[][] = []; let row: string[] = [], cur = "", q = false; t = t.replace(/^\uFEFF/, "");
-  for (let i = 0; i < t.length; i++) { const c = t[i];
-    if (q) { if (c === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
-    else if (c === '"') q = true; else if (c === ",") { row.push(cur); cur = ""; }
-    else if (c === "\n" || c === "\r") { if (c === "\r" && t[i + 1] === "\n") i++; row.push(cur); cur = ""; if (row.some(x => x.trim())) out.push(row); row = []; }
-    else cur += c; }
-  row.push(cur); if (row.some(x => x.trim())) out.push(row); return out;
-}
 
 function IoMenu({ sets, s, title, onImport }: { sets: IoSet[]; s: S; title: string; onImport: (x: IoSet) => void }) {
   const cap = (x: string) => x[0].toUpperCase() + x.slice(1);

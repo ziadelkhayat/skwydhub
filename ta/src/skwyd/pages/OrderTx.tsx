@@ -10,7 +10,7 @@ import { sb } from "@/lib/supabase";
 import { fmtDateTime, money } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
-import { live, useS } from "../crud/CrudPage";
+import { live, useS } from "../crud/crud-lib";
 import { EmptyState } from "../ui/EmptyState";
 import { TD, TH, TR } from "../ui/kit";
 import { Pager } from "../ui/Pager";

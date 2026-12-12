@@ -18,7 +18,8 @@ import { BoxIcon, DollarIcon, PlusIcon, TagIcon, TruckDeliveryIcon, StarIcon } f
 import { newId, put, type Row } from "@/lib/db";
 import { fmtDate, money, sym } from "@/lib/util";
 import { useState } from "react";
-import { live, useS, type S } from "../crud/CrudPage";
+import { type S } from "../crud/CrudPage";
+import { live, useS } from "../crud/crud-lib";
 import { askYes } from "../ui/confirm";
 import { DateInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";

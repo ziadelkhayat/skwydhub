@@ -20,13 +20,15 @@ import { sb } from "@/lib/supabase";
 import { fmtDateTime, openWin } from "@/lib/util";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { live, useS, type S } from "../crud/CrudPage";
+import { type S } from "../crud/CrudPage";
+import { live, useS } from "../crud/crud-lib";
 import { askYes } from "../ui/confirm";
 import { EmptyState } from "../ui/EmptyState";
 import { Card, F, L } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast";
-import { FiltersButton, ListFilters, applyF, type FDef, type FVals } from "../ui/ListFilters";
+import { FiltersButton, ListFilters, type FDef, type FVals } from "../ui/ListFilters";
+import { applyF } from "../ui/filters-lib";
 
 const DEV_TYPES: [string, string][] = [["cashier", "POS"], ["kds", "KDS"], ["notifier", "Notifier"], ["display", "Display"], ["sub_cashier", "Sub POS"]];
 const TYPE_NOTE: Record<string, string> = { cashier: "Cashier register", sub_cashier: "Second register", kds: "Kitchen screen", notifier: "Order alerts", display: "Customer screen" };

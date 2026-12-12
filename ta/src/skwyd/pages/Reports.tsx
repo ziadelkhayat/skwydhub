@@ -16,7 +16,7 @@ import { money } from "@/lib/util";
 import { useEffect, useMemo, useState } from "react";
 import { AreaChart } from "@/components/tremor/AreaChart";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import { live } from "../crud/CrudPage";
+import { live } from "../crud/crud-lib";
 import { RangeInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
 import { TD, TH } from "../ui/kit";

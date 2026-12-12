@@ -17,7 +17,7 @@ import { sb } from "@/lib/supabase";
 import { coSet, sym } from "@/lib/util";
 import { cn } from "@/utils";
 import { useEffect, useRef, useState } from "react";
-import { live } from "../crud/CrudPage";
+import { live } from "../crud/crud-lib";
 import { EmptyState } from "../ui/EmptyState";
 import { F } from "../ui/kit";
 import { ImageField } from "../ui/ImageField";

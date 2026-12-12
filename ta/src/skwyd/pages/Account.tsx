@@ -20,7 +20,7 @@ import { sb } from "@/lib/supabase";
 import { DIALS, WORLD } from "@/lib/world";
 import { cn } from "@/utils";
 import { useEffect, useState } from "react";
-import { live, useS } from "../crud/CrudPage";
+import { live, useS } from "../crud/crud-lib";
 import { pinHash } from "../crud/configs";
 import { EmptyState } from "../ui/EmptyState";
 import { F, TD, TH, TR } from "../ui/kit";

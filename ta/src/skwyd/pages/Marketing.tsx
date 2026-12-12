@@ -17,7 +17,7 @@ import { newId, put, useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { fmtDate, money, sym } from "@/lib/util";
 import { useEffect, useState } from "react";
-import { live } from "../crud/CrudPage";
+import { live } from "../crud/crud-lib";
 import { askYes } from "../ui/confirm";
 import { DateInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";

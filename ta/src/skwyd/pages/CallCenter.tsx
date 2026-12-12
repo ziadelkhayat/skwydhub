@@ -20,7 +20,7 @@ import { coSet } from "@/lib/util";
 import { toast } from "../ui/toast";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { live } from "../crud/CrudPage";
+import { live } from "../crud/crud-lib";
 import { DateInput } from "../ui/DateInput";
 
 const COLS: [string, string, string][] = [["draft", "Drafts", "Orders saved as a draft and not sent to the store yet"], ["pending", "Pending", "Orders that are not yet accepted by the store"], ["active", "Active", "Orders the store accepted: being prepared, or on the way with a driver"],

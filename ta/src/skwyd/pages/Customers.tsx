@@ -3,7 +3,7 @@ import { Card } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { RiUploadCloud2Line } from "@remixicon/react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
-import { parseCsv } from "../crud/CrudPage";
+import { parseCsv } from "../crud/crud-lib";
 import { DataTable, type DTColumn } from "@/components/tremor/data-table/DataTable";
 import { downloadCsv } from "@/components/tremor/data-table/textOf";
 import { SelectNative } from "@/components/tremor/SelectNative";
