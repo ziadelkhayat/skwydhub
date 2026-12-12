@@ -57,9 +57,9 @@ function NoteQtyBar({ note, setNote, qty, setQty, minQty = 1, noQty }: { note: s
 export const STEP_BTN = "flex size-12 shrink-0 items-center justify-center rounded-md text-2xl font-medium leading-none disabled:opacity-50 border border-gray-300 bg-white text-gray-900 shadow-xs active:bg-gray-100 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50 dark:active:bg-gray-900";
 export const Stepper = ({ n, onLess, onMore, lessOff }: { n: number; onLess: () => void; onMore: () => void; lessOff?: boolean }) => (
   <div className="flex items-center gap-2">
-    <button type="button" aria-label="One less" disabled={lessOff} onClick={onLess} className={STEP_BTN}>−</button>
+    <button type="button" aria-label="One less" disabled={lessOff} onClick={onLess} className={STEP_BTN}><Icon name="minus" className="size-6" /></button>
     <span className="min-w-10 text-center text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{n}</span>
-    <button type="button" aria-label="One more" onClick={onMore} className={STEP_BTN}>+</button>
+    <button type="button" aria-label="One more" onClick={onMore} className={STEP_BTN}><Icon name="plus" className="size-6" /></button>
   </div>);
 
 export type Picked = { options: { id: string; modifierId: string; name: string; price: number }[]; unitPrice: number; mods: string; note: string; qty?: number };
@@ -121,10 +121,10 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
                   // several of the same: + alone at 0; bin · 1 · + at one; − · n · + above (bottom right, big for fingers)
                   <span className={cx("absolute bottom-2 right-2 flex items-center gap-0.5 rounded-full p-0.5", n ? "bg-blue-600" : "")}>
                     {n ? <span role="button" tabIndex={0} aria-label={n === 1 ? "Remove " + o.name : "One less " + o.name} onClick={e => { e.stopPropagation(); tap(gi, o, -1); }}
-                      className={cx(RB, n === 1 ? "bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400" : "bg-white text-blue-700 dark:bg-gray-950 dark:text-blue-400")}>{n === 1 ? <Icon name="trash" className="size-[18px]" /> : "−"}</span> : null}
+                      className={cx(RB, n === 1 ? "bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400" : "bg-white text-blue-700 dark:bg-gray-950 dark:text-blue-400")}>{n === 1 ? <Icon name="trash" className="size-[18px]" /> : <Icon name="minus" className="size-[18px]" />}</span> : null}
                     {n ? <span className="min-w-7 text-center text-base font-semibold tabular-nums text-white">{n}</span> : null}
                     <span role="button" tabIndex={0} aria-label={"One more " + o.name} onClick={e => { e.stopPropagation(); if (!full) tap(gi, o, 1); }}
-                      className={cx(RB, n ? "bg-white text-blue-700 dark:bg-gray-950 dark:text-blue-400" : "bg-blue-600 text-white", full && "opacity-40")}>+</span>
+                      className={cx(RB, n ? "bg-white text-blue-700 dark:bg-gray-950 dark:text-blue-400" : "bg-blue-600 text-white", full && "opacity-40")}><Icon name="plus" className="size-[18px]" /></span>
                   </span>)
                   : n ? <span className="absolute bottom-2.5 right-2.5 flex size-8 items-center justify-center rounded-full bg-blue-600 text-white"><Icon name="check" className="size-4" /></span>
                   : <span className="absolute bottom-3 right-3 size-6 rounded-full ring-2 ring-inset ring-blue-200 dark:ring-blue-500/40" aria-hidden />}

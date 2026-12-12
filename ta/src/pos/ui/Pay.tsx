@@ -61,7 +61,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse }: 
             {pms.map(z => { const on = z.id === pm.id; return (
               <Card key={z.id} asChild className={cx("flex h-14 items-center gap-3 px-4 text-left", on ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500 dark:border-blue-500 dark:bg-blue-500/10" : "hover:bg-gray-50 dark:hover:bg-gray-900")}>
                 <button type="button" role="radio" aria-checked={on} onClick={() => { setPm(z); setV1(""); setV2(""); setTouched(false); }}>
-                  <Icon name={z.type === "cash" ? "till" : z.type === "card" ? "card" : z.type === "house" ? "user" : "more"} className={cx("size-5", on ? "text-blue-600 dark:text-blue-500" : "text-gray-400")} />
+                  <Icon name={z.type === "cash" ? "cash" : z.type === "card" ? "card" : z.type === "house" ? "user" : "more"} className={cx("size-5", on ? "text-blue-600 dark:text-blue-500" : "text-gray-400")} />
                   <span className={cx("font-medium", on ? "text-blue-700 dark:text-blue-400" : "text-gray-900 dark:text-gray-50")}>{z.name}</span></button></Card>); })}
           </div>
         </div>
