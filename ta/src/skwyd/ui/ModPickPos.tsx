@@ -1,8 +1,7 @@
-// The call center's item windows, the same as the POS: the POS modifier window (note and quantity on top, big option tiles, Add · price)
-// and the POS variant window, opened in the menu's place with the cart in view on the left. answers { options, unitPrice, mods, note }.
+// The call center's item windows (its own Tremor copies of the POS ones, in pages/cc/cc-items.tsx): the modifier window (option tiles, Add · price)
+// and the variant window, opened in the menu's place with the cart in view on the left. answers { options, unitPrice, mods, note }.
 import { createRoot } from "react-dom/client";
-import { ModPicker, VariantPicker } from "@/pos/ui/Pickers";
-import { AreaCtx } from "@/pos/ui/Touch";
+import { ModPicker, VariantPicker } from "../pages/cc/cc-items";
 
 type Opt = { id: string; modifierId: string; name: string; price: number; oos?: boolean };
 type Link = { modifierId: string; min?: number; max?: number; free?: number; multi?: boolean; defaults?: string[] };
@@ -22,7 +21,7 @@ function host<T>(render: (done: (v: T | null) => void) => React.ReactNode) {
   return new Promise<T | null>(resolve => { const el = document.createElement("div"); document.body.appendChild(el); const root = createRoot(el);
     let over = false;
     const done = (v: T | null) => { if (over) return; over = true; if (closeOpen === shut) closeOpen = null; resolve(v); setTimeout(() => { root.unmount(); el.remove(); }, 0); }, shut = () => done(null);
-    closeOpen = shut; root.render(<AreaCtx.Provider value={AREA}>{render(done)}</AreaCtx.Provider>); });
+    closeOpen = shut; root.render(render(done)); });
 }
 
 export function pickModsPos(o: PickIn): Promise<(PickOut & { qty?: number; remove?: boolean }) | null> {
@@ -39,6 +38,6 @@ export function pickModsPos(o: PickIn): Promise<(PickOut & { qty?: number; remov
 
 export function pickVariantPos<V extends { name: string; price: number; id?: string }>(o: { name: string; setName: string; variants: V[]; money: (n: number) => string }): Promise<V | null> {
   const list = (o.variants || []).filter(v => v && v.name); if (list.length < 2) return Promise.resolve(list[0] || null);
-  return host<V>(done => <VariantPicker name={o.name} setName={o.setName} money={o.money} list={list.map((v, i) => ({ name: v.name, price: +v.price || 0, id: String(v.id ?? i) }))}
+  return host<V>(done => <VariantPicker name={o.name} setName={o.setName} money={o.money} list={list.map((v, i) => ({ name: v.name, price: +v.price || 0, id: String(v.id ?? i) }))} area={AREA}
     onDone={id => done(id == null ? null : list.find((v, i) => String(v.id ?? i) === id) || null)} />);
 }

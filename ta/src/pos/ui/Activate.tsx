@@ -1,5 +1,5 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
-// A new tablet (look A): the violet panel on the left, the 6 code circles and the keypad on the white right side. Type the code from Manage → Devices.
+// A new tablet (look A): the blue panel on the left, the 6 code circles and the keypad on the white right side. Type the code from Manage → Devices.
 import { cx } from "@/components/tremor/utils";
 import { useState } from "react";
 import { activate } from "../lib/db";
@@ -20,8 +20,8 @@ export function Activate({ onDone }: { onDone: () => void }) {
       <p className="max-w-xs text-center text-sm text-gray-500">Type the 6-digit code shown for this device in Manage → Devices.</p>
       <div className="flex gap-3">
         {Array.from({ length: 6 }, (_, i) => (
-          <div key={i} className={cx("flex size-14 items-center justify-center rounded-full bg-blue-50 text-2xl font-semibold text-[#185FA5] dark:bg-gray-900 dark:text-white",
-            i === code.length && !busy ? "border-2 border-[#185fa5] dark:border-white" : "border border-violet-200 dark:border-gray-700")}>{code[i] || ""}</div>))}
+          <div key={i} className={cx("flex size-14 items-center justify-center rounded-md bg-white text-2xl font-semibold text-gray-900 shadow-xs dark:bg-gray-950 dark:text-gray-50",
+            i === code.length && !busy ? "border-2 border-blue-600 dark:border-white" : "border border-blue-200 dark:border-gray-700")}>{code[i] || ""}</div>))}
       </div>
       <p className="min-h-5 max-w-sm text-center text-sm text-red-600 dark:text-red-400">{busy ? "" : err}</p>
       {busy ? <p className="text-sm text-gray-500">Activating…</p> : <Keypad onKey={press} round />}

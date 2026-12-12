@@ -129,7 +129,7 @@ const DialogFooter = ({
   return (
     <div
       className={cx(
-        "flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 pos:mt-auto pos:gap-3 pos:space-x-0 pos:pt-6 pos:[&>button]:h-14 pos:[&>button]:min-w-36 pos:[&>button]:rounded-[14px] pos:[&>button]:px-7 pos:[&>button]:text-[17px]",
+        "flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 pos:mt-auto pos:gap-3 pos:space-x-0 pos:pt-6 pos:[&>button]:h-14 pos:[&>button]:min-w-36 pos:[&>button]:rounded-md pos:[&>button]:px-7 pos:[&>button]:text-base",
         className,
       )}
       {...props}

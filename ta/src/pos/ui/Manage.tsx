@@ -99,8 +99,8 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
   const head = <span className="flex min-w-0 items-center gap-2">{kind === "void" ? "Void" : "Return"} · <span className="truncate text-blue-700 dark:text-blue-400">{what}</span></span>;
   const body = (
     <>
-      <div className="space-y-5 text-[16px]">
-        {err && area ? <p className="rounded-xl bg-red-50 px-4 py-3 font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">{err}</p> : null}
+      <div className="space-y-5 text-base">
+        {err && area ? <Callout title={err} variant="error" /> : null}
         {sel ? null
           : <Seg value={mode} onChange={setMode} items={[["all", "Whole order"], ["items", "Choose items"]]} />}
         {mode === "all" ? sel ? (kind === "return" ? <p className="text-lg text-gray-700 dark:text-gray-300">Refund {money(S, refundOf(o, max))}</p> : null) : <p className="text-sm text-gray-700 dark:text-gray-300">{kind === "void" ? "The whole order will be voided and removed from sales." : `The whole order will be returned and ${money(S, refundOf(o, max))} refunded.`}</p> :
@@ -110,11 +110,11 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
             {kind === "return" ? <div className="flex justify-between pt-3"><span className="font-medium text-gray-900 dark:text-gray-50">Refund</span><span className="font-bold text-gray-900 dark:text-gray-50">{money(S, refundOf(o, qs))}</span></div> : null}</div>}
         {refundBy}
         <div className="space-y-2"><Label>Reason{a.reasonRequired !== false ? " *" : ""}</Label>
-          <RadioCardGroup value={reason} onValueChange={setReason} className="grid-cols-3">{reasons.map(r => <RadioCardItem key={r} value={r} className="py-4 text-[16px] font-medium">{r === "_other" ? "Other…" : r}</RadioCardItem>)}</RadioCardGroup>
+          <RadioCardGroup value={reason} onValueChange={setReason} className="grid-cols-3">{reasons.map(r => <RadioCardItem key={r} value={r} className="py-4 text-base font-medium">{r === "_other" ? "Other…" : r}</RadioCardItem>)}</RadioCardGroup>
           {reason === "_other" ? <F l="Other reason" req><FInput className="h-9" autoFocus value={other} onChange={e => setOther(e.target.value)} /></F> : null}
         </div>
         {a.stockAction === "ask" || !a.stockAction ? <RadioCardGroup value={stock} onValueChange={v => setStock(v as any)} className="grid-cols-2">
-          <RadioCardItem value="stock" className="py-4 text-[16px] font-medium">Return to stock</RadioCardItem><RadioCardItem value="waste" className="py-4 text-[16px] font-medium">Waste</RadioCardItem></RadioCardGroup>
+          <RadioCardItem value="stock" className="py-4 text-base font-medium">Return to stock</RadioCardItem><RadioCardItem value="waste" className="py-4 text-base font-medium">Waste</RadioCardItem></RadioCardGroup>
           : <p className="text-sm text-gray-500">Items go {a.stockAction === "waste" ? "to waste" : "back to stock"}.</p>}
       </div>
     </>);
@@ -124,21 +124,21 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
   const regBody = (
     <div className="flex h-full flex-row-reverse gap-6">
       <div className="flex min-w-0 flex-1 flex-col">
-        {err ? <p className="mb-3 rounded-xl bg-red-50 px-4 py-3 font-medium text-red-700 dark:bg-red-500/10 dark:text-red-400">{err}</p> : null}
+        {err ? <Callout className="mb-3" title={err} variant="error" /> : null}
         <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">{mode === "all" ? null : shown.map(ix => { const i = o.items[ix];
-          return <div key={ix} className="flex items-center gap-3 rounded-2xl bg-gray-50 px-4 py-3 dark:bg-gray-900">
-            <span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-medium text-gray-900 dark:text-gray-50">{i.name}</span>{i.mods ? <span className="block truncate text-sm text-gray-500">{i.mods}</span> : null}</span>
+          return <div key={ix} className="flex items-center gap-3 rounded-lg bg-gray-50 px-4 py-3 dark:bg-gray-900">
+            <span className="min-w-0 flex-1"><span className="block truncate text-base font-medium text-gray-900 dark:text-gray-50">{i.name}</span>{i.mods ? <span className="block truncate text-sm text-gray-500">{i.mods}</span> : null}</span>
             {mode === "items" ? <Stepper n={qs[ix]} lessOff={qs[ix] <= 1} onLess={() => setQs(q => q.map((v, j) => (j === ix ? Math.max(1, v - 1) : v)))} onMore={() => setQs(q => q.map((v, j) => (j === ix ? Math.min(max[ix], v + 1) : v)))} /> : null}
-            <span className="w-20 text-right text-[17px] font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(S, lineAmt(ix, picked[ix]))}</span>
+            <span className="w-20 text-right text-base font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(S, lineAmt(ix, picked[ix]))}</span>
           </div>; })}</div>
-        <div className="mt-3 flex items-center justify-between rounded-2xl bg-red-50 px-5 py-4 text-lg dark:bg-red-500/10"><span className="text-gray-700 dark:text-gray-300">{kind === "return" ? "Return" : "Void"}</span>
+        <div className="mt-3 flex items-center justify-between rounded-lg bg-red-50 px-5 py-4 text-lg dark:bg-red-500/10"><span className="text-gray-700 dark:text-gray-300">{kind === "return" ? "Return" : "Void"}</span>
           <b className="tabular-nums text-red-700 dark:text-red-400">{money(S, amt)}</b></div>
       </div>
       <div className="flex min-h-0 w-[min(330px,40dvh)] shrink-0 flex-col gap-3">
         {a.stockAction === "ask" || !a.stockAction ? <Seg value={stock} onChange={setStock} items={[["stock", "To stock"], ["waste", "Waste"]]} /> : <p className="text-sm text-gray-500">Items go {a.stockAction === "waste" ? "to waste" : "back to stock"}.</p>}
         {refundBy}
         {/* the reasons as tiles, one under the other; the list scrolls when there are many */}
-        <p className="text-[15px] font-semibold text-gray-900 dark:text-gray-50">Reason{a.reasonRequired !== false ? <span className="text-red-600"> *</span> : null}</p>
+        <p className="text-sm font-semibold text-gray-900 dark:text-gray-50">Reason{a.reasonRequired !== false ? <span className="text-red-600"> *</span> : null}</p>
         <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pe-1" role="radiogroup" aria-label="Reason">
           {reasons.map(r => <Pick key={r} on={reason === r} onClick={() => setReason(r)} title={r === "_other" ? "Other…" : r} className="!h-[60px] !py-2" />)}
         </div>
@@ -184,7 +184,7 @@ export function ReportsDialog({ x, onClose, say }: { x: Ctx; onClose: () => void
   return (
     <Sheet title="Reports" width={640} onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>Close</Button><Button onClick={print}>Print</Button></>}>
       <Tabs value={rp} onValueChange={v => setRp(v as RP)} className="mb-3"><TabsList variant="solid" className="w-full">{(Object.keys(RP_L) as RP[]).map(k => <TabsTrigger key={k} value={k} className="flex-1">{RP_L[k]}</TabsTrigger>)}</TabsList></Tabs>
-      <div className="flex max-h-[60dvh] justify-center overflow-y-auto rounded-md bg-gray-50 p-4 dark:bg-gray-900"><pre className="font-mono text-[13px] leading-[18px] text-gray-900 dark:text-gray-50">{text}</pre></div>
+      <div className="flex max-h-[60dvh] justify-center overflow-y-auto rounded-md bg-gray-50 p-4 dark:bg-gray-900"><pre className="font-mono text-xs leading-[18px] text-gray-900 dark:text-gray-50">{text}</pre></div>
     </Sheet>);
 }
 
