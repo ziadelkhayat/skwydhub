@@ -14,6 +14,8 @@ New changes: write them against the live definitions (`select pg_get_functiondef
 
 `2026-12-12-merge-policies.sql`: one access rule per table and action (who can see or change what is unchanged). **Applied** on 12 December 2026 (migration `merge_permissive_policies`).
 
+`2026-12-12-act-fails-key.sql`: gives `skwyd_act_fails` a primary key. **Applied** on 12 December 2026 (migration `act_fails_primary_key`).
+
 ## Tests
 
 See `tests/README.md`.
