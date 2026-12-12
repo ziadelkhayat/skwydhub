@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Image, Pressable, ScrollView, View } from "react-native";
 import { TextInput } from "./Keyboard";
 import { useScreen } from "../lib/screen";
-import { can, DEC, rnd, type Disc, addrJoin, custMissing, posSources, type Cust, allowedTypes, newId, openShift, orderFields, saleBlock, kidsOf, lineKey, lineNet, menu, modData, modLabel, money, money2, prodOos, prodPrice, tilePrice, totals, type Ctx, type Line, type OType, lineDiscs, dsAll, dsHere } from "../lib/pos";
+import { can, DEC, rnd, type Disc, addrJoin, addrParts, retLeft, custMissing, posSources, type Cust, allowedTypes, newId, openShift, orderFields, saleBlock, kidsOf, lineKey, lineNet, menu, modData, modLabel, money, money2, prodOos, prodPrice, tilePrice, totals, type Ctx, type Line, type OType, lineDiscs, dsAll, dsHere } from "../lib/pos";
 import { LineExtras, ModPicker, NumberAsk, VariantPicker, type LineEdit, type Picked } from "./Pickers";
 import { ChangeShown, PayDialog, type Paid } from "./Pay";
 import { TillDialog } from "./Till";
@@ -25,7 +25,7 @@ import { CustomerDialog } from "./Customer";
 import { appSet, kitchenText, printJob, printerHas, receiptText } from "../lib/print";
 import { usePins } from "../lib/pos";
 import { Sheet } from "./Pickers";
-import { Bubble, notify, touched } from "./Bubble";
+import { Bubble, note, notify, touched } from "./Bubble";
 import { extraSt, OrdersList, PDBoard } from "./Boards";
 import { DriverPick } from "./Drivers";
 import { ReasonAsk, type Held } from "./Extras";
@@ -60,10 +60,16 @@ export function Register() {
   // the cart takes a third of the screen; the menu the rest. The 8 top buttons are squares filling the menu's width
   const insTop = useSafeAreaInsets().top, CART_W = Math.round(W * 0.33), menuW = W - CART_W, ab = Math.floor((menuW - PADX * 2 - AG * 7) / 8);
   const modArea = { left: CART_W, top: insTop, width: menuW, cover: CART_W };   // the modifier options open in the menu's place (option W)
+  const panelArea = { left: CART_W, top: insTop };   // windows in the menu's place with the cart in view (customer, void / return), as the web POS
   const [grid, setGrid] = useState({ w: 0, h: 0 }), fit = fitTiles(grid.w, grid.h);
-  const [pop, setPop] = useState<null | { k: string; ax: number }>(null), [page, setPage] = useState(0);
+  const [pop, setPop0] = useState<null | { k: string; ax: number }>(null), [page, setPage] = useState(0);
+  // Void / Return (as the web POS): a window in the menu's place; a tap on a cart item picks it (all of it) or takes it off; none picked = the whole check
+  const [vr, setVr] = useState(false), [vrSel, setVrSel] = useState<number[]>([]);
+  const setPop = (v: null | { k: string; ax: number }) => { setPop0(v); if (v) { setVr(false); setVrSel([]); } };   // another top window replaces Void / Return
+  const closePop = () => { setPop0(null); setVr(false); setVrSel([]); };
   // messages: a bubble pointing at the button just pressed (Bubble.tsx)
   const say = (s: string) => notify(s);
+  const done = (s?: string) => { if (s) note(s); };   // what was done, confirmed in green (as the web POS); problems in say()
 
   // a window over the sale (variant, modifiers, open price) that answers once
   const [dlg, setDlg] = useState<ReactNode>(null);
@@ -72,6 +78,7 @@ export function Register() {
 
   // as in pos.html addProduct: variant first, then open price, then modifiers and the item note; the same item again joins its line
   const add = async (p: any): Promise<void> => {
+    if (preview) unpreview();   // a past order shown in the cart: adding an item clears it and starts the new order
     if (ro) reset();   // a done order shown in the cart: adding an item clears it and starts a new order
     else if (live_eo?.status === "pending") return say("Accept the order first");
     if (prodOos(x, p)) return say(p.name + " is out of stock");
@@ -99,7 +106,8 @@ export function Register() {
   const takeNo = () => takeOrderNo(x);
   const reset = () => { setOtype(types[0] || "dinein"); setCart([]); setTable(""); setQ(""); setEo(null); setCust({ name: "", phone: "", source: "", addr: {} }); setDisc(null); setPicked([]); setOpenCh({}); setNotes({ receipt: "", kitchen: "" }); setTags(null); setGuests(0); };
   // an order from Orders: its lines (already sent ones marked), type and table; saved discounts (one or several) reopen as they were picked
-  const openOrder = (o: Row) => { setDlg(null); setEo(o); setNotes({ receipt: o.receiptNotes || "", kitchen: o.notes || "" }); setPicked((o.charges || []).map((c: any) => c.id)); setOpenCh(Object.fromEntries((o.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount])));
+  // keep: the Orders list stays open while the order shows in the cart
+  const openOrder = (o: Row, keep = false) => { if (!keep) setDlg(null); setEo(o); setNotes({ receipt: o.receiptNotes || "", kitchen: o.notes || "" }); setPicked((o.charges || []).map((c: any) => c.id)); setOpenCh(Object.fromEntries((o.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount])));
     setGuests(+o.guests || 0); setDisc(+o.discount ? ((o.discounts || []).length ? (o.discounts.length === 1 ? { ...o.discounts[0] } : { type: "amt", value: 0, name: o.discountName || "", list: o.discounts }) : o.discountType === "amt" ? { type: "amt", value: +o.discount } : { type: "pct", value: +o.discountPct || 0 }) : null); setCart((o.items || []).map((i: any) => ({ ...i, saved: +i.qty || 1 }))); setTable(String(o.table || "")); setOtype(o.type === "pickup" ? "takeaway" : o.type === "delivery" ? "delivery" : "dinein"); };
   // an open order changed without new items (discount, charges, notes, table, guests or tags): Save shows, as for new items.
   // What the cashier set is compared with how it was when the order was opened (or saved and kept open)
@@ -109,25 +117,41 @@ export function Register() {
   const edited = () => !!live_eo && !ro && inputs() !== openedAs.current;
   // opening another order from a list: lines not saved yet would be lost, so they're saved, held or cleared first
   const unsaved = () => cart.some(l => l.qty > (l.saved || 0));
-  const openFrom = (o: Row) => { if (unsaved()) { setDlg(null); return say("Save, hold or clear the current order first"); } openOrder(o); };
+  const openFrom = (o: Row, keep = false) => { if (unsaved()) { if (!keep) setDlg(null); return say("Save, hold or clear the current order first"); } openOrder(o, keep); };
   // an existing order keeps its customer, address, source and channel
   const fields = () => { const f: any = orderFields(x, cart, t, { table, guests, customerName: cust.name, phone: cust.phone, disc, receiptNotes: notes.receipt, notes: notes.kitchen });
     if (otype !== "dinein") { f.address = otype === "delivery" ? addrJoin(cust.addr) : ""; if (cust.source) f.source = cust.source; }
     if (live_eo) { delete f.customerName; delete f.phone; delete f.address; delete f.source; } return f; };
-  const askCust = async (tp: OType) => { const r = await ask<{ type: OType; cust: Cust } | null>(done => <CustomerDialog type={tp} types={types} init={cust} onDone={done} />); if (r) { setCust(r.cust); switchType(r.type); } };
+  // a past order tapped in the customer window shows its items in the cart (only that order's); Reorder at the bottom takes the customer
+  // window's choices (Pickup / Delivery, customer) and keeps the items; the bin, or leaving the window, puts the cart back as it was
+  const [pvO, setPvO] = useState<Row | null>(null);   // the past order shown in the cart (its number shows in the header)
+  const [preview, setPreview] = useState(false), before = useRef<Line[] | null>(null), goRef = useRef<(() => void) | null>(null), undoRef = useRef<(() => void) | null>(null);
+  const reorder = (items: any[], src?: any) => { if (ro) { reset(); before.current = []; }   // a done order shown in the cart: cleared, the past order goes in its place
+    const ok = (items || []).filter((i: any) => { const p = S.products.find((q: any) => q.id === i.productId); return p && !p.deleted && !prodOos(x, p); });
+    if (!ok.length) return say("These items aren't on the menu now");
+    if (before.current === null) before.current = cart;
+    setCart([...before.current, ...ok.map((i: any): Line => ({ productId: i.productId, name: i.name, price: +i.price || 0, qty: +i.qty || 1, ...(i.options?.length ? { options: i.options } : {}), ...(i.note ? { note: i.note } : {}), ...(i.mods ? { mods: i.mods } : {}) }))]);
+    setPvO(src ? { ...src, invoiceNo: src.invoiceNo ?? src.invoice_no, createdAt: src.createdAt ?? src.created_at } : null); setPreview(true); if (ok.length < items.length) say("Some items aren't on the menu now"); };
+  const unpreview = () => { if (before.current !== null) setCart(before.current); before.current = null; setPreview(false); setPvO(null); undoRef.current?.(); };
+  // a saved order's customer: their details, address and history, to look at only
+  const viewCust = () => { const o = live_eo!; setDlg(<CustomerDialog view type={o.type === "pickup" ? "takeaway" : (o.type as OType)} types={types} init={{ name: o.customerName || "", phone: o.phone || "", source: o.source || "", addr: addrParts(o.address || "") }} area={panelArea} onDone={() => setDlg(null)} />); };
+  // the cart shows the type picked in the customer window at once; leaving the window puts the old type back
+  const custWas = useRef<OType | null>(null);   // the type before the customer window opened
+  const askCust = async (tp: OType) => { if (custWas.current === null) custWas.current = otype; const r = await ask<{ type: OType; cust: Cust } | null>(done => <CustomerDialog type={tp} types={types} init={cust} area={panelArea} onDone={done} onReorder={reorder} goRef={goRef} undoRef={undoRef} onType={switchType} />);
+    const was = custWas.current || otype; custWas.current = null; goRef.current = null; undoRef.current = null; if (r) { before.current = null; setPreview(false); setPvO(null); setCust(r.cust); switchType(r.type); } else { unpreview(); switchType(was); } };
   const who = () => cashier?.name || device!.name;
   // incoming orders are received only with the till open
   const accept = async () => { if (!openShift(x)) { say("Open the till before receiving orders"); tillDlg(); return; } const o = live_eo!, now = new Date().toISOString();
-    write("orders", o.id, { status: "active", updatedAt: now, acceptedAt: o.acceptedAt || now, handledBy: who(), ...(o.no ? {} : { no: await takeNo(), deviceId: device!.id }) }); say("Order accepted"); reset(); };
+    write("orders", o.id, { status: "active", updatedAt: now, acceptedAt: o.acceptedAt || now, handledBy: who(), ...(o.no ? {} : { no: await takeNo(), deviceId: device!.id }) }); done("Order accepted"); reset(); };
   const lines = (v: any, def: string) => String(v ?? def).split("\n").map(r => r.trim()).filter(Boolean);
   const decline = async () => { const reason = await ask<string | null>(done => <ReasonAsk title="Decline order: reason" ok="Decline" reasons={lines(appSetOf().rejectReasons, "Item not available\nStore too busy\nOrder already prepared")} onDone={done} />); if (!reason) return;
-    const now = new Date().toISOString(); write("orders", live_eo!.id, { status: "declined", updatedAt: now, doneAt: now, voidReason: reason, handledBy: who() }); say("Order declined"); reset(); };
+    const now = new Date().toISOString(); write("orders", live_eo!.id, { status: "declined", updatedAt: now, doneAt: now, voidReason: reason, handledBy: who() }); done("Order declined"); reset(); };
   // the call center asked to change an open order: approve (the change goes to the kitchen) or decline with a reason
   const erPending = (o: Row | null) => !!(o && o.editRequest && o.editRequest.status === "pending");
   const erDecide = async (yes: boolean) => { const o = live_eo!, er = o.editRequest, now = new Date().toISOString(), by = who();
     if (yes && !["active", "pending"].includes(o.status)) { write("orders", o.id, { editRequest: { ...er, status: "rejected", reason: "Order already closed", decidedAt: now, decidedBy: by } }); say("This order is not editable"); return reset(); }
     if (!yes) { const reason = await ask<string | null>(done => <ReasonAsk title="Decline order edit: reason" reasons={lines(appSetOf().editRejectReasons, "Order already prepared\nItem not available\nAlready out for delivery")} onDone={done} />); if (!reason) return;
-      write("orders", o.id, { editRequest: { ...er, status: "rejected", reason, decidedAt: now, decidedBy: by } }); say("Order edit declined"); return reset(); }
+      write("orders", o.id, { editRequest: { ...er, status: "rejected", reason, decidedAt: now, decidedBy: by } }); done("Order edit declined"); return reset(); }
     const d = er.data || {}, sm = er.summary || {};
     write("orders", o.id, { ...d, ...(sm.voidAll ? { approvedBy: by } : {}), updatedAt: now, editRequest: { ...er, status: "approved", decidedAt: now, decidedBy: by } });
     const kitchen = (its: any[]) => printJob(S, device!, "kitchen", pr => { const l = its.filter(i => printerHas(S, pr, i)); return l.length ? kitchenText({ ...o, ...d, items: l }, S, branch?.brandId) : null; });
@@ -135,7 +159,7 @@ export function Register() {
     // kitchen tickets only for an order already accepted (a pending one hasn't gone to the kitchen yet)
     if (o.status === "active") { if (sm.voidAll) rs.push(await kitchen((o.items || []).map((i: any) => ({ ...i, name: "VOID " + i.name }))));
       else { if ((sm.added || []).length) rs.push(await kitchen(sm.added)); if ((sm.voided || []).length) rs.push(await kitchen(sm.voided.map((i: any) => ({ ...i, name: "VOID " + i.name })))); } }
-    reset(); say(sm.cancel ? "Order cancelled" : sm.voidAll ? "Order voided" : "Order edit approved");
+    reset(); done(sm.cancel ? "Order cancelled" : sm.voidAll ? "Order voided" : "Order edit approved");
     const bad = [...new Set(rs.flatMap(r => r.bad))]; if (bad.length) printFailed(bad); };
   // the checks before an order is saved or paid (pos.html saleBlock, openShift, orderInfoOk)
   const ready = (paying: boolean) => {
@@ -154,13 +178,13 @@ export function Register() {
     busy.current = true;
     try {
       if (live_eo) { const upd = { ...fields(), updatedAt: new Date().toISOString() }, o = { ...live_eo, ...upd }; write("orders", live_eo.id, upd); saveTags(live_eo.id);
-        if (keep) { openOrder(o); say("Sent to the kitchen · order " + ordRef(live_eo)); return o; }
-        say("Saved · order " + ordRef(live_eo)); reset(); return o; }
+        if (keep) { openOrder(o); done("Sent to the kitchen · order " + ordRef(live_eo)); return o; }
+        done("Saved · order " + ordRef(live_eo)); reset(); return o; }
       if (otype === "dinein" && !table.trim()) { say("Pick a table to save this order, or take the payment"); return null; }
       const no = await takeNo(), now = new Date().toISOString();
       const nid = newId("pos"), row = { ...base(no), ...fields(), status: "active", createdAt: now, updatedAt: now }; write("orders", nid, row, "set"); saveTags(nid);
-      if (keep) { openOrder({ id: nid, ...row } as Row); say(`Order #${no} sent to the kitchen`); return { id: nid, ...row } as Row; }
-      reset(); say(`Order #${no} saved`); return { id: nid, ...row } as Row;
+      if (keep) { openOrder({ id: nid, ...row } as Row); done(`Order #${no} sent to the kitchen`); return { id: nid, ...row } as Row; }
+      reset(); done(`Order #${no} saved`); return { id: nid, ...row } as Row;
     } finally { busy.current = false; }
   };
   const pay = async () => {
@@ -208,8 +232,8 @@ export function Register() {
         reset();
       } finally { busy.current = false; }
       const last = paid[paid.length - 1];
-      if (!all) say(`${paid.length} of ${parts.length} parts paid · the rest is open as order #${no}`);
-      else if (last.type === "cash") await ask<void>(done => <ChangeShown amount={last.change} title={`Sale complete · ${parts.length} checks`} money={cur} onClose={() => done()} />); else say(`Sale complete · ${money(S, total)} · ${parts.length} checks`);
+      if (!all) note(`${paid.length} of ${parts.length} parts paid · the rest is open as order #${no}`);
+      else if (last.type === "cash") await ask<void>(done => <ChangeShown amount={last.change} title={`Sale complete · ${parts.length} checks`} money={cur} onClose={() => done()} />); else note(`Sale complete · ${money(S, total)} · ${parts.length} checks`);
       if (device!.settings?.lockAfterSale && usePins(S)) setCashier(null);
       return;
     }
@@ -223,7 +247,7 @@ export function Register() {
       reset();
     } finally { busy.current = false; }
     if (p.type === "cash") await ask<void>(done => <ChangeShown amount={p.change} title={"Sale complete · " + money(S, total)} money={cur} second={CUR2(S) ? CUR2(S)!.code + " " + num2(chg2(S, p.change), CUR2(S)!.dec) : ""} onClose={() => done()} />);
-    else say("Sale complete · " + money(S, total));
+    else note("Sale complete · " + money(S, total));
     if (device!.settings?.lockAfterSale && usePins(S)) setTimeout(() => setCashier(null), p.type === "cash" ? 0 : 1500);   // Device settings: log out after each sale
   };
 
@@ -234,7 +258,7 @@ export function Register() {
   const hold = async (name = "") => { if (!cart.length || live_eo) return say(live_eo ? "Save the open order instead" : "Nothing to hold");
     const l = await heldList(), n = Math.max(0, ...l.map(h => h.n)) + 1;
     await AsyncStorage.setItem(HK, JSON.stringify([...l, { id: newId("h"), n, at: new Date().toISOString(), total: t.total, data: { cart, otype, table, cust, disc, picked, openCh, notes, ...(name ? { name } : {}) } }]));
-    reset(); say("Order held as H" + n); };
+    reset(); done("Order held as H" + n); };
   const [held, setHeld] = useState<Held[]>([]);
   const [tagInit, setTagInit] = useState<string[]>([]);
   const tagsDone = (r: string[] | null) => { setPop(null); if (r) { setTags(r); if (live_eo && ro) saveTags(live_eo.id, r); } };
@@ -253,7 +277,7 @@ export function Register() {
       if (a === "Return" && live_eo.status !== "closed") return say("Only done orders can be returned");
       if (live_eo.status === "closed" && fullyBack(live_eo)) return say("Nothing left to return on this order");
       if (!["active", "pending", "closed"].includes(live_eo.status)) return say("This order can't be voided");
-      return setDlg(<VoidReturnDialog x={x} o={live_eo} onDone={m => { setDlg(null); if (m) { say(m); reset(); } }} />); }
+      setDlg(null); setPop(null); setVrSel([]); return setVr(true); }   // it opens in the menu's place; items are picked by tapping them in the cart
     if (ro && a !== "Print" && a !== "Tags") return;   // a done order still takes tags (saved at once) and prints; anything else: nothing happens (no message)
     if (a === "Discount") { const p = can(S, cashier, "pos_disc_pct") || can(S, cashier, "pos_discount"), am = can(S, cashier, "pos_disc_amount") || can(S, cashier, "pos_discount");
       if (!p && !am) return say("Your role doesn't allow discounts."); if (!cart.length && !disc) return say("Add items to the cart first."); return setPop({ k: a, ax }); }
@@ -282,13 +306,18 @@ export function Register() {
     const r = await printJob(S, device!, kind, pr => { if (kind === "receipt") return receiptText(S, branch, o); const its = items.filter((i: any) => printerHas(S, pr, i)); return its.length ? kitchenText({ ...o, items: its }, S, branch?.brandId) : null; });
     if (r.preview != null) return setDlg(<Sheet title={kind === "receipt" ? "Receipt (preview)" : "Kitchen ticket (preview)"} width={420} onClose={() => setDlg(null)}><T style={{ fontFamily: "monospace", fontSize: 13 }}>{r.preview}</T></Sheet>);
     if (r.bad.length) return printFailed(r.bad);
-    say(r.none ? "No printer prints these items" : r.n > 1 ? `Sent to ${r.n} printers` : "Printed");
+    if (r.none) say("No printer prints these items"); else done(r.n > 1 ? `Sent to ${r.n} printers` : "Printed");
   };
   // Pickup & Delivery: today's pickup and delivery orders, a new one, and the drivers
   const pdBoard = () => setDlg(<PDBoard x={x} onOpen={openFrom} onClose={() => setDlg(null)}
     onNew={() => { if (unsaved()) return say("Save, hold or clear the current order first"); setDlg(null); reset(); askCust(types.find(k => k !== "dinein") || "takeaway"); }}
     {...(types.includes("delivery") ? { onDrivers: () => setDlg(<DriversDialog x={x} onOpen={openFrom} onClose={() => pdBoard()} />) } : {})} />);
   const pdRef = useRef(pdBoard); pdRef.current = pdBoard;   // the banner opens the latest one
+  // Orders (as the web POS): in the menu's place above the bottom bar, the cart in view; a tapped order shows in the cart and the list stays open.
+  // A touch on the cart closes it (the touch still does what was under it)
+  const openFromRef = useRef(openFrom); openFromRef.current = openFrom;
+  const ordersEl = useRef<ReactNode>(null);
+  const ordersPage = () => { const el = <OrdersList x={x} area={{ left: CART_W, top: insTop, bottom: 16 + 56 + GAP }} onOpen={o => openFromRef.current(o, true)} onClose={() => setDlg(null)} />; ordersEl.current = el; setDlg(el); };
   // Tables; a free table asks its guests first (Cancel returns to Tables); an open order with unsaved items stays
   const tablesPage = () => setDlg(<TablesDialog x={x} onClose={() => setDlg(null)} onOpen={openFrom} onFree={async n => { setDlg(null); if (live_eo && unsaved()) return say("Save, hold or clear the current order first");
     const g = await ask<number | null>(done => <NumberAsk title={"Guests at " + tblLbl(n)} onDone={done} />); if (g == null) return tablesPage();
@@ -304,7 +333,7 @@ export function Register() {
   // the order's tags are kept in settings "tags": on.order[orderId] = [tagIds]. Only this order's key is written, merged into the
   // document as the server has it when it's sent (deep; null removes it), so tags saved meanwhile on other orders or registers stay
   const saveTags = (oid: string, ids: string[] | null = tags) => { if (ids == null) return; write("settings", "tags", { on: { order: { [oid]: ids.length ? ids : null } } }, "update", true); };
-  const tillDlg = () => setDlg(<TillDialog x={x} onDone={m => { setDlg(null); if (m) say(m); }} />);
+  const tillDlg = () => setDlg(<TillDialog x={x} onDone={m => { setDlg(null); done(m); }} />);
 
   const qty = (i: number, d: number) => { const l = cart[i];
     if (ro || live_eo?.status === "pending") return live_eo?.status === "pending" ? say("Accept the order first") : undefined;   // a done order: no message
@@ -316,19 +345,14 @@ export function Register() {
   const editLine = async (i: number) => { const l = cart[i], p = S.products.find(z => z.id === l.productId); if (!p) return;
     if (ro || live_eo?.status === "pending") return live_eo?.status === "pending" ? say("Accept the order first") : undefined;   // a done order: no message
     if (l.saved) return say("This item was sent to the kitchen. Void it to change it.");
-    const md = modData(x, p); if (!md.links.length) return lineExtras(i, "note");   // no modifiers: a tap edits the item's note
+    const md = modData(x, p); if (!md.links.length) return lineExtras(i);   // no modifiers: a tap edits the item's note
     const base = p.pricingMethod === "open" ? +(l.price - (l.options || []).reduce((a: number, o: any) => a + (+o.price || 0), 0)).toFixed(2) : prodPrice(x, p);
     const r = await ask<Picked | null>(done => <ModPicker name={l.name} basePrice={base} data={md} money={cur} area={modArea} edit={{ options: l.options || [], note: l.note, qty: l.qty }} onDone={done} />); if (!r) return;
     setCart(c => c.map((y, j) => { if (j !== i) return y; const z: Line = { ...y, price: r.unitPrice, mods: modLabel(r.mods, r.note), ...(r.qty ? { qty: r.qty } : {}) }; if (r.options.length) z.options = r.options; else delete z.options; if (r.note) z.note = r.note; else delete z.note; if (!z.mods) delete z.mods; return reDisc(z); })); };
-  // a long press: the line's discount; a tap on an item without modifiers: its note
-  const lineExtras = async (i: number, part?: "note" | "disc") => { const l = cart[i]; if (ro || live_eo?.status === "pending") return live_eo?.status === "pending" ? say("Accept the order first") : undefined;   // a done order: no message
-    const canPct = can(S, cashier, "pos_disc_pct") || can(S, cashier, "pos_discount"), canAmt = can(S, cashier, "pos_disc_amount") || can(S, cashier, "pos_discount");
-    // option G: the cart column turns into this line's editor (quantity, remove, note, discount); an item already sent keeps at least what was sent
-    const r = await ask<LineEdit | null>(done => <LineExtras name={l.name} unit={l.price} qty={l.qty} note={l.note} disc={l.disc} discPct={l.discPct} money={cur} canPct={canPct} canAmt={canAmt} area={{ top: insTop, width: CART_W }} minQty={l.saved || 0} part={part} onDone={done} />); if (!r) return;
-    if (r.remove) return setCart(c => c.filter((_, j) => j !== i));
+  // a tap on an item without modifiers (or its Note button): the item's note; the cart column turns into the note editor
+  const lineExtras = async (i: number) => { const l = cart[i]; if (ro || live_eo?.status === "pending") return live_eo?.status === "pending" ? say("Accept the order first") : undefined;   // a done order: no message
+    const r = await ask<LineEdit | null>(done => <LineExtras name={l.name} unit={l.price} note={l.note} money={cur} area={{ top: insTop, width: CART_W }} onDone={done} />); if (!r) return;
     setCart(c => c.map((y, j) => { if (j !== i) return y; const z: Line = { ...y };
-      // the discount changes only when the window had it (a note alone keeps the line's discounts as they are)
-      if ("disc" in r || "discPct" in r) { delete z.disc; delete z.discPct; if (!(y.discs?.length && r.disc === y.disc && !r.discPct)) delete z.discs; if (r.disc) z.disc = r.disc; if (r.discPct) z.discPct = r.discPct; } if (r.qty) z.qty = r.qty;
       if (r.note) z.note = r.note; else delete z.note; z.mods = modLabel((y.options || []).length ? optRows(y.options!).map(o => (o.n > 1 ? o.n + "× " : "") + o.name).join(", ") : "", r.note); if (!z.mods) delete z.mods; return reDisc(z); })); };
   // a long press on a cart line: the item discount window (as the web POS's line Discount): custom % / amount and the saved item discounts, several add up
   const discLine = async (i: number) => { const l = cart[i]; if (!l) return; if (ro || live_eo?.status === "pending") return say(live_eo?.status === "pending" ? "Accept the order first" : "This order is done");
@@ -342,10 +366,12 @@ export function Register() {
   const tapLine = (i: number) => { if (ro || live_eo?.status === "pending") return live_eo?.status === "pending" ? say("Accept the order first") : undefined;   // a done order: no message
     const l = cart[i]; if (l?.saved && !canDisc()) return editLine(i);   // a sent line without a discount to give: says it was sent
     setLineBar(b => (b === i ? null : i)); };
+  const pickVr = (i: number) => { const o = live_eo; if (!o || i >= (o.items || []).length) return; const mx = o.status === "closed" ? retLeft(o, i) : +o.items[i].qty || 0; if (!mx) return;   // nothing left to return on this item: it just doesn't get picked (no message)
+    setVrSel(q => { const n = [...q]; n[i] = n[i] ? 0 : mx; return n; }); };
   const lineActs = (i: number) => { const l = cart[i]; if (!l) return []; const a: { label: string; onPress: () => void }[] = [];
     const p = S.products.find(z => z.id === l.productId), md = p ? modData(x, p) : null;
     if (canDisc()) a.push({ label: "Discount", onPress: () => discLine(i) });
-    if (!l.saved) a.push({ label: "Note", onPress: () => lineExtras(i, "note") });
+    if (!l.saved) a.push({ label: "Note", onPress: () => lineExtras(i) });
     if (!l.saved && md && md.links.length) a.push({ label: "Edit", onPress: () => editLine(i) });
     return a; };
   const switchType = (k: OType) => { setOtype(k); const y = { ...x, otype: k }; setCart(c => c.map(l => { const p = S.products.find(z => z.id === l.productId); return p && p.pricingMethod !== "open" ? reDisc({ ...l, price: +(prodPrice(y, p) + (l.options || []).reduce((a: number, o: any) => a + (+o.price || 0), 0)).toFixed(2) }) : l; })); };
@@ -377,9 +403,9 @@ export function Register() {
   return (
     <View style={{ flex: 1, flexDirection: "row", backgroundColor: MENU_BG, paddingTop: insTop }} onTouchStart={(e: any) => { lastTouch.current = Date.now(); touched(e); }} onPointerDown={(e: any) => { lastTouch.current = Date.now(); touched(e); }}>
       {/* ---------- cart: the full height on the left ---------- */}
-      <View style={{ width: CART_W, backgroundColor: "#fff", borderRightWidth: 1, borderColor: C.line }}>
+      <View style={{ width: CART_W, backgroundColor: "#fff", borderRightWidth: 1, borderColor: C.line }} onTouchStart={() => { if (dlg && dlg === ordersEl.current) setDlg(null); }}>
         <View style={{ flexDirection: "row", alignItems: "flex-start", paddingHorizontal: 16, paddingTop: 12, gap: 8 }}>
-          {stShown ? <Pill text={stShown[0]} tone={stShown[1]} /> : null}
+          {stShown ? <Pill text={stShown[0]} tone={stShown[1]} /> : !live_eo && preview && pvO ? <Pill text="Past order" tone="gray" /> : null}
           <Icon name={otype === "delivery" ? "scooter" : otype === "dinein" ? "store" : "bag"} size={20} color={C.brand600} />
           <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
             <T w="s" size={16}>{TYPE_LBL[otype] || otype}</T>
@@ -388,13 +414,14 @@ export function Register() {
               {!live_eo ? <Pressable accessibilityLabel="Remove table" hitSlop={8} onPress={() => { setTable(""); setGuests(0); }}><Icon name="x" size={15} color={C.bad} /></Pressable> : null}</Pressable> : null}
           </View>
           {!online || pending ? <Pill text={!online ? (pending ? `Offline · ${pending}` : "Offline") : `Syncing ${pending}`} tone="warn" /> : null}
-          {failed ? <Pressable accessibilityRole="button" accessibilityLabel={`${failed} changes not synced. Retry`} onPress={() => { retry(); say("Sending again…"); }}><Pill text={`${failed} not synced · Retry`} tone="bad" /></Pressable> : null}
-          <View style={{ alignItems: "flex-end" }}><T size={11} color={C.mut}>Order</T><T w="s" size={15}>{live_eo?.no || "New"}</T></View>
-          {live_eo?.ref ? <View style={{ alignItems: "flex-end", marginLeft: 8 }}><T size={11} color={C.mut}>Reference</T><T w="s" size={15}>{live_eo.ref}</T></View> : null}
+          {failed ? <Pressable accessibilityRole="button" accessibilityLabel={`${failed} changes not synced. Retry`} onPress={() => { retry(); note("Sending again…"); }}><Pill text={`${failed} not synced · Retry`} tone="bad" /></Pressable> : null}
+          {(() => { const ho = live_eo || (preview ? pvO : null); return <>   {/* a past order shown in the cart: its number and reference, as an opened order's */}
+            <View style={{ alignItems: "flex-end" }}><T size={11} color={C.mut}>Order</T><T w="s" size={15}>{ho ? (ho.status === "declined" || !ho.no ? "-" : ho.no) : "New"}</T></View>
+            {ho?.ref ? <View style={{ alignItems: "flex-end", marginLeft: 8 }}><T size={11} color={C.mut}>Reference</T><T w="s" size={15}>{ho.ref}</T></View> : null}</>; })()}
         </View>
         <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, borderBottomWidth: 1, borderColor: C.line }}>
           {/* no "Add table" box: the table is picked from Tables below; once set it shows next to the order type */}
-          <Pressable accessibilityRole="button" disabled={!!live_eo} onPress={() => askCust(otype)} style={box}>
+          <Pressable accessibilityRole="button" disabled={!!live_eo && !(c.name || c.phone)} onPress={() => (live_eo ? viewCust() : askCust(otype))} style={box}>
             <Icon name="user" size={18} color={C.ink2} />
             <View style={{ flex: 1, minWidth: 0 }}>{c.name || c.phone ? <><T w="s" size={14} numberOfLines={1}>{c.name || c.phone}</T>{c.name && c.phone ? <T size={11.5} color={C.mut} numberOfLines={1}>{c.phone}</T> : null}</> : <T size={14} color={C.mut}>Add customer</T>}</View>
             {/* ✕ takes the customer off the order; a pickup or delivery order becomes In Store */}
@@ -417,10 +444,12 @@ export function Register() {
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
           {!cart.length ? null
             : cart.map((l, i) => { const sent = !!l.saved && l.qty <= (l.saved || 0), tag = live_eo ? (st === "void" ? ["Void", C.bad] : st === "returned" || st === "refund" ? ["Returned", C.bad] : sent && ["active", "pending"].includes(st) ? ["Sent", C.ok] : null) : null;
-              // swipe an unsent line left to delete it; − stops at 1
-              return <SwipeRow key={i} enabled={!ro && !sent} onDelete={() => qty(i, -(l.qty - (l.saved || 0)))} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 11, borderBottomWidth: 1, borderColor: C.line2, backgroundColor: live_eo && !l.saved && !ro ? C.brand50 : "#fff" }}>
-                {ro || sent ? <T size={14} color={C.mut} style={{ minWidth: 26 }}>{l.qty}×</T> : null}
-                <Pressable accessibilityRole="button" accessibilityLabel={l.name} onPress={() => tapLine(i)} onLongPress={() => discLine(i)} delayLongPress={450} style={{ flex: 1, minWidth: 0 }}>
+              // swipe an unsent line left to delete it; − stops at 1. A past order shown (preview): its lines can't be changed.
+              // Void / Return open: a tap picks the item (shown selected) or takes it off
+              const step = !ro && !sent && !preview && !vr, on = vr && !!vrSel[i];
+              return <SwipeRow key={i} enabled={!ro && !sent && !preview} onDelete={() => qty(i, -(l.qty - (l.saved || 0)))} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: on ? 14 : 16, paddingVertical: on ? 9 : 11, borderBottomWidth: on ? 2 : 1, borderColor: on ? C.brand500 : C.line2, ...(on ? { borderWidth: 2 } : {}), backgroundColor: on ? C.brand50 : live_eo && !l.saved && !ro ? C.brand50 : "#fff" }}>
+                {step ? null : <T size={14} color={C.mut} style={{ minWidth: 26 }}>{l.qty}×</T>}
+                <Pressable accessibilityRole="button" accessibilityLabel={l.name} accessibilityState={vr ? { selected: on } : undefined} onPress={() => (preview ? undefined : vr ? pickVr(i) : tapLine(i))} onLongPress={preview || vr ? undefined : () => discLine(i)} delayLongPress={450} style={{ flex: 1, minWidth: 0 }}>
                   <T w="m" size={14.5} numberOfLines={2}>{l.name}{tag ? <T w="s" size={11} color={tag[1] as string}>{"  " + tag[0]}</T> : null}</T>
                   {/* the modifiers one under the other, pushed in under the name, each with its price on the right */}
                   {(l.options || []).length ? optRows(l.options!).map((o, k) => <View key={k} style={{ flexDirection: "row", gap: 8, paddingLeft: 12 }}>
@@ -432,13 +461,13 @@ export function Register() {
                       <View style={{ flexDirection: "row", gap: 8 }}><T w="s" size={13} style={{ flex: 1 }}>Total</T><T w="s" size={13}>{money(S, lineNet(l))}</T></View></> : null; })()}
                   {/* the item's note is the last line under the item */}
                   {l.note ? <T size={12.5} color={C.mut} style={{ fontStyle: "italic" }}>Note: {l.note}</T> : null}</Pressable>
-                {ro || sent ? null : <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: C.field, borderRadius: R.sm }}>
+                {!step ? null : <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: C.field, borderRadius: R.sm }}>
                   <Pressable accessibilityRole="button" accessibilityLabel={"Less " + l.name} accessibilityState={{ disabled: l.qty - (l.saved || 0) <= 1 }} disabled={l.qty - (l.saved || 0) <= 1} onPress={() => qty(i, -1)} style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}><Icon name="minus" size={17} color={l.qty - (l.saved || 0) <= 1 ? C.mut2 : C.ink2} /></Pressable>
                   <T w="s" style={{ minWidth: 24, textAlign: "center" }}>{l.qty - (l.saved || 0)}</T>
                   <Pressable accessibilityRole="button" accessibilityLabel={"More " + l.name} onPress={() => qty(i, 1)} style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={17} color={C.ink2} /></Pressable></View>}
                 <T w="m" size={14.5} style={{ width: 72, textAlign: "right" }}>{money(S, +(l.disc || 0) ? (+l.price || 0) * (+l.qty || 0) : lineNet(l))}</T>
                 {/* the line's buttons, over it: each one opens its window; ✕ closes them */}
-                {lineBar === i && !ro ? (() => { const acts = lineActs(i); return acts.length ? <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, backgroundColor: "#fff" }}>
+                {lineBar === i && !ro && !preview && !vr ? (() => { const acts = lineActs(i); return acts.length ? <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, backgroundColor: "#fff" }}>
                   {acts.map(a => <Btn key={a.label} height={46} style={{ flex: 1 }} label={a.label} onPress={() => { setLineBar(null); a.onPress(); }} />)}
                   <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setLineBar(null)} style={{ width: 46, height: 46, alignItems: "center", justifyContent: "center" }}><Icon name="x" size={20} color={C.ink2} /></Pressable></View> : null; })() : null}
               </SwipeRow>; })}
@@ -466,6 +495,11 @@ export function Register() {
               {st === "closed" ? ["Paid", live_eo!.payment?.method || live_eo!.payment?.type].filter(Boolean).join(" · ") : st === "void" ? ["Voided", live_eo!.voidReason, live_eo!.handledBy ? "by " + live_eo!.handledBy : ""].filter(Boolean).join(" · ")
                 : st === "merged" ? "Merged into " + (S.orders.find(y => y.id === live_eo!.mergedInto)?.ref || "another order") : [st === "declined" ? "Declined" : "Returned", live_eo!.voidReason].filter(Boolean).join(" · ")}</T>
             <T w="s" size={17} color={st === "closed" ? C.ok : st === "void" || st === "merged" ? C.ink2 : C.bad800} style={st === "void" || st === "declined" || st === "merged" ? { textDecorationLine: "line-through" } : undefined}>{(st === "closed" || st === "void" || st === "declined" || st === "merged" ? "" : "−") + money(S, t.total)}</T></View>
+          : preview ? <>{/* a past order shown from the customer window: the bin puts the cart back; Reorder saves the customer window and keeps the items */}
+            <Pressable accessibilityRole="button" accessibilityLabel="Clear cart" onPress={unpreview} style={({ pressed }) => ({ width: 56, height: 56, borderRadius: R.sm, borderWidth: 1, borderColor: C.field, backgroundColor: pressed ? C.badBg : "#fff", alignItems: "center", justifyContent: "center" })}><Icon name="trash" size={22} color={C.bad} /></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => goRef.current?.()}
+              style={({ pressed }) => ({ flex: 1, height: 56, borderRadius: R.sm, backgroundColor: pressed ? C.brand500 : C.brand600, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18 })}>
+              <T w="s" size={17} color="#fff">Reorder</T><T w="s" size={17} color="#fff">{money(S, t.total)}</T></Pressable></>
           : (() => { // an open order with changes: Save; a delivery is paid (TOTAL) once it's dispatched: until then its driver and Dispatch
             const dirty = !!live_eo && (unsent || edited()), payOk = dirty || !(live_eo && otype === "delivery" && !live_eo.dispatchedAt);
             return <>
@@ -516,8 +550,8 @@ export function Register() {
         {pages > 1 ? <View style={{ flexDirection: "row", justifyContent: "center", gap: 6, marginTop: -6 }}>{Array.from({ length: pages }, (_, i) => <View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: i === page ? C.brand600 : C.line }} />)}</View> : null}
         <View style={{ flexDirection: "row", height: 56, marginBottom: 16, backgroundColor: "#fff", borderRadius: R.sm, borderWidth: 1, borderColor: C.line, justifyContent: "space-evenly", alignItems: "center" }}>{/* one white box, black text */}
           {([["grid", "Functions"], ["list", "Orders"], ["table", "Tables"], ["scooter", "Pickup & Delivery"], ["plus", "New"]] as const).map(([ic, l]) => (
-            <Pressable key={l} accessibilityRole="button" onPress={() => (l === "New" ? (setDlg(null), setCat(""), reset()) : l === "Orders" ? setDlg(<OrdersList x={x} onOpen={openFrom} onClose={() => setDlg(null)} />) : l === "Functions" ? setMore(v => !v)   // New: every window closes, back to the menu
-                : l === "Tables" ? tablesPage() : pdBoard())}
+            <Pressable key={l} accessibilityRole="button" onPress={() => { closePop(); if (l === "New") { setDlg(null); setCat(""); reset(); } else if (l === "Orders") ordersPage(); else if (l === "Functions") setMore(v => !v);   // New: every window closes, back to the menu
+                else if (l === "Tables") tablesPage(); else pdBoard(); }}
               style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 46, paddingHorizontal: 10, borderRadius: R.sm, backgroundColor: pressed ? C.brand50 : "transparent" })}>
               <DuoIcon name={ic} size={22} /><T w="m" size={14.5} color={C.ink} numberOfLines={1}>{l}</T>
               {l === "Pickup & Delivery" && pdN ? <View style={{ position: "absolute", top: -2, right: -8, minWidth: 22, height: 22, borderRadius: 11, backgroundColor: C.bad, borderWidth: 2, borderColor: "#fff", alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}><T w="b" size={11} color="#fff">{pdN}</T></View> : null}
@@ -538,7 +572,7 @@ export function Register() {
           <Card style={{ position: "absolute", left: CART_W + PADX, bottom: 80, width: 280, padding: 6, borderRadius: R.lg, shadowColor: "#000000", shadowOpacity: 0.14, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 8 }}>
             <View style={{ paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderColor: C.line2, marginBottom: 4 }}><T w="s" size={15}>{cashier?.name || device!.name}</T><T size={12.5} color={C.mut}>{[branch?.name, device!.name].filter(Boolean).join(" · ")}</T></View>
             <FnItem icon="till" label={openShift(x) ? "Close Till" : "Open Till"} onPress={() => { setMore(false); if (!can(S, cashier, "pos_shift")) return say("Your role doesn't allow opening or closing the till."); tillDlg(); }} />
-            <FnItem icon="dayend" label="End of Day" onPress={() => { setMore(false); if (!can(S, cashier, "pos_endday")) return say("Your role doesn't allow ending the day."); const b = endDayBlock(x); if (b) return say(b); setDlg(<EndDayDialog x={x} onDone={m => { setDlg(null); if (m) say(m); }} />); }} />
+            <FnItem icon="dayend" label="End of Day" onPress={() => { setMore(false); if (!can(S, cashier, "pos_endday")) return say("Your role doesn't allow ending the day."); const b = endDayBlock(x); if (b) return say(b); setDlg(<EndDayDialog x={x} onDone={m => { setDlg(null); done(m); }} />); }} />
             {types.includes("delivery") ? <FnItem icon="scooter" label="Drivers" onPress={() => { setMore(false); setDlg(<DriversDialog x={x} onOpen={openFrom} onClose={() => setDlg(null)} />); }} /> : null}
             <FnItem icon="chart" label="Reports" onPress={() => { setMore(false); if (!can(S, cashier, "pos_reports") && !can(S, cashier, "pos_endday")) return say("Your role doesn't allow POS reports."); setDlg(<ReportsDialog x={x} say={say} onClose={() => setDlg(null)} />); }} />
             <FnItem icon="device" label="Printers & Devices" onPress={() => { setMore(false); if (!can(S, cashier, "pos_settings")) return say("Your role doesn't allow device settings."); setDlg(<PrintersDialog x={x} onClose={() => setDlg(null)} />); }} />
@@ -548,6 +582,7 @@ export function Register() {
             <FnItem icon="logout" label="Sign Out" onPress={() => { setMore(false); reset(); setCashier(null); }} />
           </Card>
         </Pressable>)}
+      {vr && live_eo ? <VoidReturnDialog x={x} o={live_eo} area={panelArea} sel={vrSel} setSel={f => setVrSel(q => f(q))} onDone={msg => { setVr(false); setVrSel([]); if (msg) { done(msg); reset(); } }} /> : null}
       {dlg}
       <Bubble />
     </View>

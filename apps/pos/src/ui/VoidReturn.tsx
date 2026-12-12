@@ -1,14 +1,15 @@
 // Void an open order (or some of its items) or return a done one (or some items): the reason, where the food goes,
 // then a manager's PIN. A return is a new refund ticket today, so an ended day never changes. Needs the connection (stock is moved on the server).
 import { useRef, useState } from "react";
-import { Pressable, View } from "react-native";
-import { TextInput } from "./Keyboard";
+import { Pressable, ScrollView, View } from "react-native";
+import { TextInput, useKbHeight } from "./Keyboard";
 import { afterVoid, DEC, isAdminUser, live, money, openShift, payMethods, pinUser, refundOf, retLeft, rnd, userPerms, vrReasons, type Ctx } from "../lib/pos";
 import type { Row } from "../lib/db";
 import { appSet } from "../lib/print";
 import { useStore } from "../lib/store";
 import { C, F, R } from "../lib/theme";
 import { Btn, Dots, Pad, T } from "./kit";
+import { Icon } from "./Icon";
 import { Sheet } from "./Pickers";
 
 // a manager whose role allows this, or an owner/admin, types their PIN
@@ -31,11 +32,14 @@ export function Approve({ title, perm, S, onDone }: { title: string; perm: strin
   );
 }
 
-export function VoidReturnDialog({ x, o, onDone }: { x: Ctx; o: Row; onDone: (msg?: string) => void }) {
+// on the register (area and sel given, as the web POS): it opens in the menu's place and the cart stays in view; the whole check by default,
+// tapping items in the cart picks them (their quantities are changed here)
+export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; o: Row; onDone: (msg?: string) => void; area?: { left: number; top: number }; sel?: number[]; setSel?: (f: (q: number[]) => number[]) => void }) {
   const { S, write, sb, cashier, device, branch, online } = useStore();
   const kind: "void" | "return" = o.status === "closed" ? "return" : "void", a = appSet(S, branch?.brandId), reasons = vrReasons(a);
   const max: number[] = (o.items || []).map((i: any, ix: number) => (kind === "return" ? retLeft(o, ix) : +i.qty));
-  const [mode, setMode] = useState<"all" | "items">("all"), [qs, setQs] = useState<number[]>(max.map(() => 0));
+  const [mode0, setMode] = useState<"all" | "items">("all"), [qs0, setQs0] = useState<number[]>(max.map(() => 0)), kbH = useKbHeight();
+  const qs = sel ? max.map((_, i) => Math.min(max[i], sel[i] || 0)) : qs0, setQs = setSel || setQs0, mode = sel ? (qs.some(q => q > 0) ? "items" : "all") : mode0;
   const [reason, setReason] = useState(""), [other, setOther] = useState(""), [stock, setStock] = useState<"stock" | "waste">(a.stockAction === "waste" ? "waste" : "stock"), [err, setErr] = useState(""), [appr, setAppr] = useState(false);
   const picked = mode === "all" ? max : qs, why = reason === "_other" ? other.trim() : reason, dec = DEC(S);
   // a return: how the money goes back (the order's own payment method to start with)
@@ -77,6 +81,56 @@ export function VoidReturnDialog({ x, o, onDone }: { x: Ctx; o: Row; onDone: (ms
   };
   if (saving) return <Sheet title={kind === "void" ? "Voiding…" : "Returning…"} width={400} onClose={() => {}}><T color={C.mut} style={{ textAlign: "center", paddingVertical: 20 }}>Saving…</T></Sheet>;
   if (appr) return <Approve title={kind === "void" ? "Approve void" : "Approve return"} perm={kind === "void" ? "pos_void" : "pos_return"} S={S} onDone={u => (u ? save(u) : setAppr(false))} />;
+  const reasonTile = (r: string, big?: boolean) => <Pressable key={r} accessibilityRole="radio" accessibilityState={{ checked: reason === r }} onPress={() => { setReason(r); setErr(""); }} style={{ paddingHorizontal: 14, height: big ? 56 : 40, justifyContent: "center", borderRadius: R.sm, borderWidth: reason === r ? 2 : 1, borderColor: reason === r ? C.brand : C.line, backgroundColor: reason === r ? C.brand50 : "#fff" }}>
+    <T w="m" size={big ? 15 : 14}>{r === "_other" ? "Other…" : r}</T></Pressable>;
+  const refundBy = kind === "return" ? <View style={{ gap: 6 }}><T size={13} color={C.ink2}>Refund by *</T>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{pms.map(m => (
+      <Pressable key={m.id} accessibilityRole="radio" accessibilityState={{ checked: pm === m.id }} onPress={() => { setPm(m.id); setErr(""); }} style={{ paddingHorizontal: 14, height: 40, justifyContent: "center", borderRadius: R.sm, borderWidth: pm === m.id ? 2 : 1, borderColor: pm === m.id ? C.brand : C.line, backgroundColor: pm === m.id ? C.brand50 : "#fff" }}>
+        <T w="m" size={14}>{m.name}</T></Pressable>))}</View></View> : null;
+  const otherIn = reason === "_other" ? <TextInput value={other} onChangeText={setOther} autoFocus={!!area} placeholder="Write the reason" accessibilityLabel="Reason" style={{ height: 44, borderWidth: 1, borderColor: C.field, borderRadius: R.sm, paddingHorizontal: 12, fontFamily: F.r, fontSize: 15 }} /> : null;
+  const stockPick = (l: [string, string]) => a.stockAction === "ask" || !a.stockAction ? <View style={{ flexDirection: "row", gap: 8 }}>
+    <Btn kind={stock === "stock" ? "soft" : "outline"} height={44} style={{ flex: 1 }} label={l[0]} onPress={() => setStock("stock")} />
+    <Btn kind={stock === "waste" ? "soft" : "outline"} height={44} style={{ flex: 1 }} label={l[1]} onPress={() => setStock("waste")} />
+  </View> : <T color={C.mut}>Items go {a.stockAction === "waste" ? "to waste" : "back to stock"}.</T>;
+  if (area) {
+    // the title says what goes: the whole order, or each picked item with its quantity; the picked items (or none: the whole check) with their amounts, then the total
+    const pickedIx = qs.map((q, i) => (q > 0 ? i : -1)).filter(i => i >= 0);
+    const what = mode === "all" ? "Whole order" : pickedIx.length === 1 ? o.items[pickedIx[0]].name : pickedIx.length + " items";
+    const lineAmt = (ix: number, q: number) => { const i = o.items[ix]; return (+i.price || 0) * q - (+i.disc || 0) * (q / (+i.qty || 1)); };
+    const shown = mode === "all" ? max.map((m, i) => (m > 0 ? i : -1)).filter(i => i >= 0) : pickedIx;
+    const amt = kind === "return" ? refundOf(o, picked, dec) : shown.reduce((a2, ix) => a2 + lineAmt(ix, picked[ix]), 0);
+    return (
+      <View style={{ position: "absolute", left: area.left, top: area.top, right: 0, bottom: kbH, backgroundColor: "#fff", zIndex: 30 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingVertical: 12, borderBottomWidth: 1, borderColor: C.line }}>
+          <Pressable accessibilityLabel="Close" onPress={() => onDone()} style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 6, borderWidth: 1, borderColor: C.line, backgroundColor: pressed ? C.bg2 : "#fff", alignItems: "center", justifyContent: "center" })}><Icon name="x" size={22} /></Pressable>
+          <T w="s" size={18} numberOfLines={1} style={{ flex: 1 }}>{kind === "void" ? "Void" : "Return"} · <T w="s" size={18} color={C.brand}>{what}</T></T>
+          <Btn kind="danger" height={48} style={{ minWidth: 130 }} label={kind === "void" ? "Void" : "Return"} onPress={go} />
+        </View>
+        <View style={{ flex: 1, flexDirection: "row", gap: 18, padding: 18 }}>
+          <ScrollView style={{ width: 330, flexGrow: 0 }} contentContainerStyle={{ gap: 12 }} keyboardShouldPersistTaps="handled">
+            {stockPick(["To stock", "Waste"])}
+            {refundBy}
+            <T w="s" size={14}>Reason{a.reasonRequired !== false ? <T w="s" size={14} color={C.bad}> *</T> : null}</T>
+            <View style={{ gap: 8 }}>{[...reasons, "_other"].map(r => reasonTile(r, true))}</View>
+            {otherIn}
+          </ScrollView>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            {err ? <View style={{ marginBottom: 10, padding: 12, borderRadius: R.sm, backgroundColor: C.badBg }}><T w="m" size={14} color={C.bad800}>{err}</T></View> : null}
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 8 }}>{mode === "all" ? null : shown.map(ix => { const i = o.items[ix];
+              return <View key={ix} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 10, borderRadius: R.sm, backgroundColor: "#F9FAFB" }}>
+                <View style={{ flex: 1, minWidth: 0 }}><T w="m" size={15} numberOfLines={1}>{i.name}</T>{i.mods ? <T size={13} color={C.mut} numberOfLines={1}>{i.mods}</T> : null}</View>
+                <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: C.field, borderRadius: R.sm, backgroundColor: "#fff" }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={"Less " + i.name} disabled={qs[ix] <= 1} onPress={() => setQs(q => q.map((v, j) => (j === ix ? Math.max(1, v - 1) : v)))} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Icon name="minus" size={18} color={qs[ix] <= 1 ? C.mut2 : C.ink2} /></Pressable>
+                  <T w="s" style={{ minWidth: 28, textAlign: "center" }}>{qs[ix]}</T>
+                  <Pressable accessibilityRole="button" accessibilityLabel={"More " + i.name} disabled={qs[ix] >= max[ix]} onPress={() => setQs(q => q.map((v, j) => (j === ix ? Math.min(max[ix], v + 1) : v)))} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={18} color={qs[ix] >= max[ix] ? C.mut2 : C.ink2} /></Pressable></View>
+                <T w="s" size={15} style={{ width: 80, textAlign: "right" }}>{money(S, lineAmt(ix, picked[ix]))}</T>
+              </View>; })}</ScrollView>
+            <View style={{ marginTop: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18, paddingVertical: 14, borderRadius: R.sm, backgroundColor: C.badBg }}>
+              <T size={17} color={C.ink2}>{kind === "return" ? "Return" : "Void"}</T><T w="b" size={17} color={C.bad800}>{money(S, amt)}</T></View>
+          </View>
+        </View>
+      </View>);
+  }
   return (
     <Sheet title={(kind === "void" ? "Void " : "Return ") + (mode === "items" ? "items" : "order")} width={640} onClose={() => onDone()} footer={<>
       <T size={13} color={C.bad} style={{ flex: 1 }}>{err}</T>
@@ -97,20 +151,12 @@ export function VoidReturnDialog({ x, o, onDone }: { x: Ctx; o: Row; onDone: (ms
             </View>))}
             {kind === "return" ? <View style={{ flexDirection: "row", justifyContent: "space-between", paddingTop: 6 }}><T w="m">Refund</T><T w="b">{money(S, refundOf(o, qs, dec))}</T></View> : null}
           </View>}
-        {kind === "return" ? <View style={{ gap: 6 }}><T size={13} color={C.ink2}>Refund by *</T>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{pms.map(m => (
-            <Pressable key={m.id} accessibilityRole="radio" accessibilityState={{ checked: pm === m.id }} onPress={() => { setPm(m.id); setErr(""); }} style={{ paddingHorizontal: 14, height: 40, justifyContent: "center", borderRadius: R.sm, borderWidth: pm === m.id ? 2 : 1, borderColor: pm === m.id ? C.brand : C.line, backgroundColor: pm === m.id ? C.brand50 : "#fff" }}>
-              <T w="m" size={14}>{m.name}</T></Pressable>))}</View></View> : null}
+        {refundBy}
         <View style={{ gap: 6 }}><T size={13} color={C.ink2}>Reason{a.reasonRequired !== false ? " *" : ""}</T>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{[...reasons, "_other"].map(r => (
-            <Pressable key={r} onPress={() => setReason(r)} style={{ paddingHorizontal: 14, height: 40, justifyContent: "center", borderRadius: R.sm, borderWidth: reason === r ? 2 : 1, borderColor: reason === r ? C.brand : C.line, backgroundColor: reason === r ? C.brand50 : "#fff" }}>
-              <T w="m" size={14}>{r === "_other" ? "Other…" : r}</T></Pressable>))}</View>
-          {reason === "_other" ? <TextInput value={other} onChangeText={setOther} placeholder="Write the reason" accessibilityLabel="Reason" style={{ height: 44, borderWidth: 1, borderColor: C.field, borderRadius: R.sm, paddingHorizontal: 12, fontFamily: F.r, fontSize: 15 }} /> : null}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{[...reasons, "_other"].map(r => reasonTile(r))}</View>
+          {otherIn}
         </View>
-        {a.stockAction === "ask" || !a.stockAction ? <View style={{ flexDirection: "row", gap: 8 }}>
-          <Btn kind={stock === "stock" ? "soft" : "outline"} height={44} style={{ flex: 1 }} label="Return to stock" onPress={() => setStock("stock")} />
-          <Btn kind={stock === "waste" ? "soft" : "outline"} height={44} style={{ flex: 1 }} label="Waste" onPress={() => setStock("waste")} />
-        </View> : <T color={C.mut}>Items go {a.stockAction === "waste" ? "to waste" : "back to stock"}.</T>}
+        {stockPick(["Return to stock", "Waste"])}
       </View>
     </Sheet>
   );

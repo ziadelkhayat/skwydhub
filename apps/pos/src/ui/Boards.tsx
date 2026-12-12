@@ -14,7 +14,7 @@ import { Icon } from "./Icon";
 import { Btn, Pill, T } from "./kit";
 import { ordRef } from "./Orders";
 import { DriverPick } from "./Drivers";
-import { notify } from "./Bubble";
+import { note } from "./Bubble";
 
 const TYPE: Record<string, string> = { dinein: "In Store", pickup: "Pickup", takeaway: "Pickup", delivery: "Delivery" };
 // the sales channel and the order source, as everywhere: POS, Call Center, Web Ordering or the marketplace's own name; Web Ordering and marketplace orders come from API
@@ -73,7 +73,7 @@ function Tile({ o, onOpen, onDriver, onDispatch }: { o: Row; onOpen: () => void;
 // a delivery being prepared has Assign Driver and Dispatch on its tile; Drivers and + New Order at the top
 export function PDBoard({ x: x0, onOpen, onClose, onNew, onDrivers }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void; onNew?: () => void; onDrivers?: () => void }) {
   const { write, S } = useStore(), x: Ctx = { ...x0, S }, [pick, setPick] = useState<Row | null>(null);   // the live data: a new order or a dispatch shows at once
-  const dispatch = (o: Row) => { const now = new Date().toISOString(); write("orders", o.id, { dispatchedAt: now, updatedAt: now }); notify("Order " + ordRef(o) + " dispatched" + (o.driverName ? " with " + o.driverName : "")); };
+  const dispatch = (o: Row) => { const now = new Date().toISOString(); write("orders", o.id, { dispatchedAt: now, updatedAt: now }); note("Order " + ordRef(o) + " dispatched" + (o.driverName ? " with " + o.driverName : "")); };
   const mine = today(x).filter(o => ["pickup", "takeaway", "delivery"].includes(o.type)).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   // the call center board's columns, without Drafts: Pending, Active (being prepared or on the way), Done, Declined
   const COLS: [string, string, (o: Row) => boolean][] = [["pending", "Pending", o => o.status === "pending" || o.editRequest?.status === "pending"],
@@ -89,12 +89,13 @@ export function PDBoard({ x: x0, onOpen, onClose, onNew, onDrivers }: { x: Ctx; 
           {col.length ? col.map(o => { const d = o.type === "delivery" && o.status === "active" && !o.dispatchedAt;
             return <Tile key={o.id} o={o} onOpen={() => onOpen(o)} onDriver={d ? () => setPick(o) : undefined} onDispatch={d ? () => dispatch(o) : undefined} />; }) : <T size={12} color={C.mut2} style={{ textAlign: "center", paddingVertical: 24 }}>You don't have {t.toLowerCase()} orders</T>}
         </ScrollView></View>; })}
-    </ScrollView>{pick ? <DriverPick x={x} o={pick} onDone={m => { setPick(null); if (m) notify(m); }} /> : null}</Full>;
+    </ScrollView>{pick ? <DriverPick x={x} o={pick} onDone={m => { setPick(null); if (m) note(m); }} /> : null}</Full>;
 }
 
 // the table, and "(Merged)" when another table's order was merged into it: Table 1+2 (Merged)
 const tblOf = (y: Row, l: Row[] = []) => { const p = [...new Set([...String(y.table || "").split("+"), ...l.filter(z => z.mergedInto === y.id).flatMap(z => String(z.table || "").split("+"))].map(s => s.trim()).filter(Boolean))]; return "Table " + (p.join("+") || y.table) + (p.length > 1 ? " (Merged)" : ""); };
-export function OrdersList({ x: x0, onOpen, onClose }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void }) {
+// area: on the register (as the web POS) it opens in the menu's place, the cart stays in view; an order tapped shows in the cart and the list stays open
+export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void; area?: { left: number; top: number; bottom: number } }) {
   const { S: liveS, reload, sb } = useStore(), x: Ctx = { ...x0, S: liveS };   // the live data: a saved or paid order shows at once
   const mineAll = x.S.orders.filter(o => o.branchId === x.device.branchId && !o.deleted), todayD = bizDate(x);
   // every order by default; the date filter picks one business day or a from–to range. The tablet keeps the last week, older orders come from the server 200 at a time
@@ -136,7 +137,7 @@ export function OrdersList({ x: x0, onOpen, onClose }: { x: Ctx; onOpen: (o: Row
   const one = !!rng && rng.from === rng.to;
   const navBtn = (lbl: string, d: number, off: boolean) => <Pressable accessibilityRole="button" accessibilityLabel={d < 0 ? "Day before" : "Day after"} disabled={off} onPress={() => shift(d)}
     style={({ pressed }) => ({ width: 44, height: 44, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? C.bg : "#fff" })}><T w="s" size={20} color={off ? C.mut2 : C.ink2}>{lbl}</T></Pressable>;
-  return <Full><Head title="Orders" onClose={onClose} />
+  const body = <><Head title="Orders" onClose={onClose} />
     {pick ? <DateFilter rng={rng} today={todayD} count={d => mineAll.filter(o => bizDate(x, o.createdAt) === d).length} onPick={r => { setRng(r); setPick(false); }} onClose={() => setPick(false)} /> : null}
     <View style={{ flex: 1, margin: 14, backgroundColor: "#fff", borderRadius: R.lg, borderWidth: 1, borderColor: C.line, overflow: "hidden" }}>
       {/* the search with Filters and the date beside it */}
@@ -172,7 +173,8 @@ export function OrdersList({ x: x0, onOpen, onClose }: { x: Ctx; onOpen: (o: Row
         {more ? <View style={{ alignItems: "center", padding: 16 }}><Btn height={44} label={loading ? "Loading…" : "Load older orders"} disabled={loading} onPress={() => load(far.length)} /></View> : null}</ScrollView>
     </View>
     {fOpen ? <FilterPanel typ={TYP} chn={CHN} init={{ types, chans }} count={(ty, ch) => all.filter(TABS.find(t => t[0] === tab)![2]).filter(o => fPass(o, ty, ch)).length}
-      onApply={r => { setTypes(r.types); setChans(r.chans); setFOpen(false); }} onClose={() => setFOpen(false)} /> : null}</Full>;
+      onApply={r => { setTypes(r.types); setChans(r.chans); setFOpen(false); }} onClose={() => setFOpen(false)} /> : null}</>;
+  return area ? <View style={{ position: "absolute", left: area.left, top: area.top, right: 0, bottom: area.bottom, backgroundColor: C.bg, zIndex: 20 }}>{body}</View> : <Full>{body}</Full>;
 }
 
 // the Filters side panel: order type and channel; Clear filters · Show N orders

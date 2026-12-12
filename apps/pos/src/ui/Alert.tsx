@@ -10,7 +10,7 @@ import { useStore } from "../lib/store";
 import { C, R } from "../lib/theme";
 import { Icon } from "./Icon";
 import { Btn, T } from "./kit";
-import { notify } from "./Bubble";
+import { note } from "./Bubble";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export const waiting = (S: Data, branchId: string) => S.orders.filter(o => o.branchId === branchId && !o.deleted && ((o.channel !== "pos" && o.status === "pending") || o.editRequest?.status === "pending"))
@@ -40,7 +40,7 @@ export function AutoAccept() {
     busy.current = true;
     (async () => { try { for (const o of l) { seen.current.add(o.id); const now = new Date().toISOString();
         write("orders", o.id, { status: "active", updatedAt: now, ...(o.acceptedAt ? {} : { acceptedAt: now }), handledBy: (cashier?.name || device.name) + " (auto)", ...(o.no ? {} : { no: await takeOrderNo(ctxOf(S, device)), deviceId: device.id }) });
-        notify("New web order accepted automatically"); } }   // shown on the register (the PIN screen draws no message)
+        note("New " + (o.channel === "web" || o.channel === "online" ? "web" : "API") + " order accepted automatically"); } }   // shown on the register (the PIN screen draws no message)
       finally { busy.current = false; setTick(n => n + 1); } })();   // orders that came in meanwhile are looked at again
   }, [S, device, tick, fresh]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
