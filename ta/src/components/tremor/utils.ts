@@ -24,7 +24,7 @@ export const focusInput = [
 
 export const focusRing = [
   // base
-  "outline outline-offset-2 outline-0 focus-visible:outline-2",
+  "outline outline-offset-2 outline-0 focus-visible:outline-2 focus-visible:outline-solid",   // outline-solid: tailwind-merge v3 reads "outline" as a width and drops it, which left Checkbox and Switch (outline-hidden) with no visible ring
   // outline color
   "outline-blue-500 dark:outline-blue-500",
 ]
