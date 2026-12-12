@@ -5,6 +5,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/tremor/Button";
+import { Card } from "@/components/tremor/Card";
 import { Input } from "@/components/tremor/Input";
 import { cx } from "@/components/tremor/utils";
 import { addrLine, bcfg, brHoursToday, brOpenNow, modeOn, modesOn, zoneAt } from "../lib/logic";
@@ -69,7 +70,7 @@ function PinMap({ start, zoom, onMove, gpsTo }: { start: [number, number] | null
     <div className="relative h-[52dvh] overflow-hidden rounded-xl border border-gray-200 sm:h-96 dark:border-gray-800">
       <div ref={el} className="size-full" />
       <RiMapPin2Fill className={cx("pointer-events-none absolute top-1/2 left-1/2 z-[500] size-10 -translate-x-1/2 -translate-y-full text-blue-600 drop-shadow transition-transform", up && "-translate-y-[120%]")} aria-hidden="true" />
-      <button type="button" onClick={() => gps(() => {}, (a, b) => gpsTo.current?.(a, b))} aria-label="My location" className="absolute right-3 bottom-3 z-[500] flex size-10 items-center justify-center rounded-full bg-white text-gray-900 shadow-md hover:bg-gray-50 dark:bg-gray-950 dark:text-gray-50"><RiCrosshair2Line className="size-5" /></button>
+      <Button variant="secondary" type="button" onClick={() => gps(() => {}, (a, b) => gpsTo.current?.(a, b))} aria-label="My location" className="absolute right-3 bottom-3 z-[500] size-10 rounded-full border-0 p-0 shadow-md dark:hover:bg-gray-950"><RiCrosshair2Line className="size-5" /></Button>
     </div>
   );
 }
@@ -91,17 +92,18 @@ function Main() {
     toMap({ lat: r.lat, lng: r.lng, street: r.name }); };
   const newAddr = () => (user ? toMap({ forNew: true }) : o.openAuth("Sign in to save an address.", () => toMap({ forNew: true })));
   const del = (id: string) => { const list = addrs.filter(x => x.id !== id); void o.saveAddrs(list); if (addr?.id === id) o.setAddr(null, list); setMenu(""); };
+  const menuItem = "block w-full rounded-none border-0 px-3 py-2 text-left text-sm font-normal hover:bg-gray-50 dark:hover:bg-gray-900";
   const AI = (a: Addr) => (a.label === "Home" ? <RiHome4Line /> : a.label === "Work" ? <RiBuilding2Line /> : <RiMapPin2Line />);
 
   if (mode !== "delivery") {
     const list = m.branches.filter(b => modeOn(m, mode, b.id));
     return <div className="space-y-1">{list.length ? list.map(b => { const x = bcfg(m, b.id), op = brOpenNow(b, mode, new Date(o.now)), ok = (op || !!o.co.schedule) && !x.paused, hh = brHoursToday(b), on = branchId === b.id;
-      return <button key={b.id} type="button" disabled={!ok} onClick={() => o.pickBranch(b.id)} className={cx("flex w-full items-start gap-3 rounded-lg border px-3 py-3 text-left disabled:opacity-50", on ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10" : "border-transparent hover:bg-gray-50 dark:hover:bg-gray-900")}>
+      return <Card asChild key={b.id} className={cx("flex w-full items-start gap-3 px-3 py-3 shadow-none disabled:opacity-50", on ? "border-blue-500 bg-blue-50 dark:border-blue-500 dark:bg-blue-500/10" : "border-transparent bg-transparent hover:bg-gray-50 dark:border-transparent dark:bg-transparent dark:hover:bg-gray-900")}><button type="button" disabled={!ok} onClick={() => o.pickBranch(b.id)}>
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400 [&>svg]:size-5">{MODE_ICON[mode]}</span>
         <span className="min-w-0 flex-1"><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{b.name}</b>
           <small className="block text-xs text-gray-500 dark:text-gray-400">{x.paused ? "Not taking orders now" : <>{op ? <em className="font-medium text-emerald-600 not-italic dark:text-emerald-500">Open</em> : "Closed now"}{hh ? " · " + hh : ""}</>}{mode === "takeaway" && x.prep ? " · ready in ~" + x.prep + " min" : ""}</small>
           {x.address && <small className="block text-xs text-gray-500 dark:text-gray-400">{x.address}</small>}</span>
-        {on && <RiCheckLine className="size-5 shrink-0 text-blue-600 dark:text-blue-400" />}</button>; }) : <p className="text-sm text-gray-500 dark:text-gray-400">No store takes these orders right now.</p>}</div>;
+        {on && <RiCheckLine className="size-5 shrink-0 text-blue-600 dark:text-blue-400" />}</button></Card>; }) : <p className="text-sm text-gray-500 dark:text-gray-400">No store takes these orders right now.</p>}</div>;
   }
   return (
     <div>
@@ -109,7 +111,7 @@ function Main() {
       <Input type="search" placeholder="Search for an address" autoComplete="off" value={q} onChange={e => search(e.target.value)} aria-label="Search for an address" />
       {res && <div className="mt-2 space-y-0.5">{res.length ? res.map((r, i) => <Row key={i} icon={<RiMapPin2Line />} title={r.name} sub={r.sub} onClick={() => pickRes(r)} />)
         : <p className="px-1 py-1.5 text-sm text-gray-500 dark:text-gray-400">No places found. Try another name, or choose on the map.</p>}</div>}
-      <div className="mt-3 divide-y divide-gray-100 dark:divide-gray-900">
+      <div className="mt-3 [&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-gray-100 dark:[&>*:not(:last-child)]:border-gray-900">
         <Row icon={<RiNavigationLine />} title="Use current location" sub={gmsg} onClick={() => gps(setGmsg, (lat, lng) => o.addrDone({ id: "gps", label: "Current location", lat, lng }))} />
         <Row icon={<RiMapPin2Line />} title="Deliver somewhere else" sub="Choose location on map" onClick={newAddr} />
         <Row icon={<RiAddLine />} title="Add new address" sub="Save a new delivery address" onClick={newAddr} />
@@ -117,10 +119,10 @@ function Main() {
       {user && addrs.length > 0 && <><Sec>Saved addresses</Sec><div className="space-y-1.5">{addrs.map(a => { const z = zoneAt(m, a.lat, a.lng), on = addr?.id === a.id;
         return <div key={a.id} className={cx("relative flex items-center rounded-lg border", on ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10" : "border-gray-200 dark:border-gray-800")}>
           <Row className="flex-1" icon={AI(a)} title={a.label || "Address"} sub={<>{addrLine(a)}{!z && <span className="block text-red-600 dark:text-red-500">Outside our delivery areas</span>}</>} onClick={() => o.addrDone(a)} />
-          <button type="button" onClick={() => setMenu(menu === a.id ? "" : a.id)} aria-label="More" className="mr-1 flex size-9 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-900"><RiMore2Fill className="size-5" /></button>
+          <Button variant="ghost" type="button" onClick={() => setMenu(menu === a.id ? "" : a.id)} aria-label="More" className="mr-1 size-9 border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-500 dark:hover:bg-gray-900"><RiMore2Fill className="size-5" /></Button>
           {menu === a.id && <div className="absolute top-full right-1 z-10 mt-1 w-32 overflow-hidden rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-800 dark:bg-gray-950">
-            <button type="button" className="block w-full px-3 py-2 text-left text-sm hover:bg-gray-50 dark:hover:bg-gray-900" onClick={() => o.setSheet({ k: "loc", view: "form", draft: { ...a, edit: true }, ret: "" })}>Edit</button>
-            <button type="button" className="block w-full px-3 py-2 text-left text-sm text-red-600 hover:bg-gray-50 dark:text-red-500 dark:hover:bg-gray-900" onClick={() => del(a.id)}>Delete</button></div>}
+            <Button variant="ghost" type="button" className={menuItem} onClick={() => o.setSheet({ k: "loc", view: "form", draft: { ...a, edit: true }, ret: "" })}>Edit</Button>
+            <Button variant="ghost" type="button" className={cx(menuItem, "text-red-600 dark:text-red-500")} onClick={() => del(a.id)}>Delete</Button></div>}
         </div>; })}</div></>}
     </div>
   );
@@ -161,8 +163,8 @@ function Form({ s }: { s: Extract<S, { k: "loc" }> }) {
     <Row className="rounded-lg border border-gray-200 dark:border-gray-800" icon={<RiMapPin2Line />} title={d.lat != null ? (z ? "Pinned · we deliver here" : "Pinned · outside our delivery areas") : "No pin yet"} sub="Tap to move the pin"
       onClick={() => o.setSheet({ ...s, view: "map", draft: { ...d, back: true } })} />
     <Sec>Label</Sec>
-    <div className="grid grid-cols-3 gap-2">{kinds.map(([k, ic]) => <button key={k} type="button" onClick={() => setKind(k)} aria-pressed={kind === k}
-      className={cx("flex h-10 items-center justify-center gap-1.5 rounded-lg border text-sm font-medium [&>svg]:size-4", kind === k ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400" : "border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-900")}>{ic}{k}</button>)}</div>
+    <div className="grid grid-cols-3 gap-2">{kinds.map(([k, ic]) => <Button key={k} variant="secondary" type="button" onClick={() => setKind(k)} aria-pressed={kind === k}
+      className={cx("flex h-10 gap-1.5 rounded-lg py-0 shadow-none [&>svg]:size-4", kind === k ? "border-blue-500 bg-blue-50 text-blue-700 hover:bg-blue-50 dark:border-blue-500 dark:bg-blue-500/10 dark:text-blue-400 dark:hover:bg-blue-500/10" : "border-gray-300 bg-transparent text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-transparent dark:text-gray-300 dark:hover:bg-gray-900")}>{ic}{k}</Button>)}</div>
     <div className="mt-4 grid grid-cols-2 gap-3">
       {kind === "Other" && inp("name", "lName", "Name", "e.g. Mom's house", "col-span-2")}
       {inp("street", "lStreet", "Area / street *", undefined, "col-span-2")}
@@ -192,9 +194,9 @@ export function LocSheet() {
 export function TypeSheet() {
   const o = useOrder(), open = o.sheet?.k === "type";
   return <Sheet open={open} onClose={() => o.setSheet(null)} title="Order type">
-    <div className="space-y-1.5">{modesOn(o.m).map(([k, t]: [Mode, string]) => <button key={k} type="button" onClick={() => o.setMode(k)}
-      className={cx("flex w-full items-center gap-3 rounded-lg border px-3 py-3 text-left", o.mode === k ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10" : "border-gray-200 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900")}>
+    <div className="space-y-1.5">{modesOn(o.m).map(([k, t]: [Mode, string]) => <Card asChild key={k}
+      className={cx("flex w-full items-center gap-3 px-3 py-3 shadow-none", o.mode === k ? "border-blue-500 bg-blue-50 dark:border-blue-500 dark:bg-blue-500/10" : "border-gray-200 bg-transparent hover:bg-gray-50 dark:border-gray-800 dark:bg-transparent dark:hover:bg-gray-900")}><button type="button" onClick={() => o.setMode(k)}>
       <span className="flex size-10 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400 [&>svg]:size-5">{MODE_ICON[k]}</span>
-      <b className="flex-1 text-sm font-semibold text-gray-900 dark:text-gray-50">{t}</b>{o.mode === k && <RiCheckLine className="size-5 text-blue-600 dark:text-blue-400" />}</button>)}</div>
+      <b className="flex-1 text-sm font-semibold text-gray-900 dark:text-gray-50">{t}</b>{o.mode === k && <RiCheckLine className="size-5 text-blue-600 dark:text-blue-400" />}</button></Card>)}</div>
   </Sheet>;
 }

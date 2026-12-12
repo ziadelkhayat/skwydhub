@@ -1,6 +1,7 @@
 // The menu: search, list / grid, category bar that follows the scroll, offers, and the items with quick add.
 import { RiAddLine, RiDeleteBinLine, RiImageLine, RiLayoutGridLine, RiListUnordered, RiPriceTag3Line, RiSubtractLine } from "@remixicon/react";
 import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/tremor/Button";
 import { Input } from "@/components/tremor/Input";
 import { cx } from "@/components/tremor/utils";
 import { hasMods, kidsOf, oos, priceOf, promoLine, promoOn, sections } from "../lib/logic";
@@ -8,7 +9,7 @@ import { useOrder } from "../lib/store";
 import type { Product } from "../lib/types";
 import { nowMs } from "@/lib/util";
 
-const qaBtn = "flex size-8 items-center justify-center rounded-full [&>svg]:size-4";
+const qaBtn = "size-8 rounded-full border-0 p-0 [&>svg]:size-4";
 
 /** quick add: "+" adds straight to the basket (items with options open their page); once added it becomes − qty + */
 export function QuickAdd({ p }: { p: Product }) {
@@ -24,10 +25,10 @@ export function QuickAdd({ p }: { p: Product }) {
   const stop = (f: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); f(); };
   return n
     ? <span className="flex items-center gap-1 rounded-full bg-white p-0.5 shadow-md ring-1 ring-gray-200 dark:bg-gray-950 dark:ring-gray-800" onClick={e => e.stopPropagation()}>
-        <button type="button" className={cx(qaBtn, "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-900")} onClick={stop(() => go(false))} aria-label={`${n > 1 ? "One less" : "Remove"} ${p.name}`}>{n > 1 ? <RiSubtractLine /> : <RiDeleteBinLine />}</button>
+        <Button variant="ghost" type="button" className={cx(qaBtn, "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-900")} onClick={stop(() => go(false))} aria-label={`${n > 1 ? "One less" : "Remove"} ${p.name}`}>{n > 1 ? <RiSubtractLine /> : <RiDeleteBinLine />}</Button>
         <b key={n} className="animate-pop min-w-4 text-center text-sm font-semibold tabular-nums text-gray-900 dark:text-gray-50">{n}</b>
-        <button type="button" className={cx(qaBtn, "bg-blue-500 text-white hover:bg-blue-600")} onClick={stop(() => go(true))} aria-label={`One more ${p.name}`}><RiAddLine /></button></span>
-    : <button type="button" className={cx(qaBtn, "size-9 bg-white text-blue-600 shadow-md ring-1 ring-gray-200 hover:bg-gray-50 dark:bg-gray-950 dark:text-blue-400 dark:ring-gray-800 dark:hover:bg-gray-900 [&>svg]:size-5")} onClick={stop(() => go(true))} aria-label={`Add ${p.name}`}><RiAddLine /></button>;
+        <Button type="button" className={cx(qaBtn, "shadow-none")} onClick={stop(() => go(true))} aria-label={`One more ${p.name}`}><RiAddLine /></Button></span>
+    : <Button variant="secondary" type="button" className={cx(qaBtn, "size-9 bg-white text-blue-600 shadow-md ring-1 ring-gray-200 hover:bg-gray-50 dark:bg-gray-950 dark:text-blue-400 dark:ring-gray-800 dark:hover:bg-gray-900 [&>svg]:size-5")} onClick={stop(() => go(true))} aria-label={`Add ${p.name}`}><RiAddLine /></Button>;
 }
 
 export function ItemCard({ p, grid }: { p: Product; grid: boolean }) {
@@ -76,7 +77,7 @@ export function Menu() {
   useEffect(() => { const b = bar.current?.querySelector<HTMLElement>(`[data-cat="${CSS.escape(cur)}"]`); b?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); }, [cur]);
   const go = (id: string) => { const el = document.getElementById("c_" + id); if (!el) return; setCur(id); lock.current = nowMs() + 1200;
     el.style.scrollMarginTop = (tools.current?.offsetHeight || 0) + 8 + "px"; el.scrollIntoView({ behavior: "smooth", block: "start" }); };
-  const vb = (on: boolean) => cx("relative flex size-8 items-center justify-center rounded-md after:absolute after:-inset-1 after:content-[''] [&>svg]:size-4", on ? "bg-blue-500 text-white" : "text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-900");
+  const vb = (on: boolean) => cx("size-8 border-0 p-0 after:absolute after:-inset-1 after:content-[''] [&>svg]:size-4", on ? "bg-blue-500 text-white hover:bg-blue-500 dark:text-white dark:hover:bg-blue-500" : "text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-900");
 
   return (
     <div className="mx-auto max-w-2xl px-4">
@@ -84,12 +85,12 @@ export function Menu() {
         {show.search !== false && <Input type="search" placeholder="Search the menu" value={q} onChange={e => o.setQ(e.target.value)} autoComplete="off" aria-label="Search the menu" />}
         <div className="mt-2 flex items-center gap-2">
           <nav ref={bar} className="no-bar flex min-w-0 flex-1 gap-1.5 overflow-x-auto" aria-label="Menu categories">
-            {secs.map(s => <button key={s.c.id} type="button" data-cat={s.c.id} onClick={() => go(s.c.id)}
-              className={cx("h-9 shrink-0 rounded-full px-3.5 text-sm font-medium whitespace-nowrap transition", cur === s.c.id ? "bg-blue-500 text-white" : "bg-white text-gray-700 ring-1 ring-gray-200 hover:bg-gray-100 dark:bg-gray-950 dark:text-gray-300 dark:ring-gray-800 dark:hover:bg-gray-900")}>{s.c.name}</button>)}
+            {secs.map(s => <Button key={s.c.id} variant={cur === s.c.id ? "primary" : "secondary"} type="button" data-cat={s.c.id} onClick={() => go(s.c.id)}
+              className={cx("h-9 shrink-0 rounded-full border-0 px-3.5 py-0 shadow-none", cur === s.c.id ? "hover:bg-blue-500 dark:hover:bg-blue-500" : "bg-white text-gray-700 ring-1 ring-gray-200 hover:bg-gray-100 dark:bg-gray-950 dark:text-gray-300 dark:ring-gray-800 dark:hover:bg-gray-900")}>{s.c.name}</Button>)}
           </nav>
           <div className="flex shrink-0 gap-0.5 rounded-lg bg-white p-0.5 ring-1 ring-gray-200 dark:bg-gray-950 dark:ring-gray-800" role="group" aria-label="Show items as">
-            <button type="button" className={vb(!grid)} onClick={() => o.setView("list")} aria-label="List" aria-pressed={!grid}><RiListUnordered /></button>
-            <button type="button" className={vb(grid)} onClick={() => o.setView("grid")} aria-label="Grid" aria-pressed={grid}><RiLayoutGridLine /></button>
+            <Button variant="ghost" type="button" className={vb(!grid)} onClick={() => o.setView("list")} aria-label="List" aria-pressed={!grid}><RiListUnordered /></Button>
+            <Button variant="ghost" type="button" className={vb(grid)} onClick={() => o.setView("grid")} aria-label="Grid" aria-pressed={grid}><RiLayoutGridLine /></Button>
           </div>
         </div>
       </div>
