@@ -22,9 +22,9 @@ New changes: write them against the live definitions (`select pg_get_functiondef
 
 `2026-12-12-staff-pins-lock.sql` (step 2): stops anyone reading `staff_users.pin_hash` directly. **Apply only once every tablet runs the new POS app** (older apps read staff with `*` and would stop loading staff). After it, a new column on `staff_users` must also be granted with `grant select (<column>) on public.staff_users to anon, authenticated`.
 
-`2026-12-13-inventory-lock.sql`: stock and inventory document status change only through the server (`skwyd_close_inv_doc` / `skwyd_doc_action`, now run with the owner's rights and checking the business). Staff other than owners and admins edit drafts only and can't write stock rows directly; inventory counts and purchase order approval moved into those functions. **Not applied yet. Deploy the portal that uses the new count and approve paths first.**
+`2026-12-13-inventory-lock.sql`: stock and inventory document status change only through the server (`skwyd_close_inv_doc` / `skwyd_doc_action`, now run with the owner's rights and checking the business). Staff other than owners and admins edit drafts only and can't write stock rows directly; inventory counts and purchase order approval moved into those functions. **Applied** on 12 December 2026 (migration `inventory_lock`), after the portal with the new count and approve paths went live.
 
-`2026-12-13-payroll-private.sql`: the `payroll_*` settings rows (monthly payroll, payroll settings) are readable by owners and admins only. **Not applied yet.** Needs no app change.
+`2026-12-13-payroll-private.sql`: the `payroll_*` settings rows (monthly payroll, payroll settings) are readable by owners and admins only. **Applied** on 12 December 2026 (migration `payroll_private`).
 
 ## Tests
 
