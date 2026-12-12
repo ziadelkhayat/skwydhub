@@ -305,17 +305,10 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
     if (!(await askYes("Are you sure you want to submit this?", "Submit"))) return;
     const did = await saveDoc(true); if (!did) return;
     setBusy(true); setErr("");
-    if (K.count) { // an inventory count: the counted quantities become the stock levels there
-      const now = isoNow();
-      const { error } = await sb.from("stock_counts").insert(d.items.map((l: any) => ({ branch_id: d.locationId, item_id: l.itemId, qty: +l.qty, counted_at: now, counted_by: by, batch: did, note: d.ref || null })));
-      if (error) { setBusy(false); return setErr("Couldn't submit: " + error.message); }
-      try { await put("inv_docs", did, { status: "closed", submittedAt: now, submittedBy: by }); } catch { /* the list refreshes */ }
-      let ref = d.ref; try { const { data: r } = await sb.from("inventory_docs").select("ref").eq("id", did).single(); if ((r as any)?.ref) ref = (r as any).ref; } catch { /* keep */ }
-      setBusy(false); up({ status: "closed", submittedAt: now, submittedBy: by, ref }); toast(`${ref || "Inventory count"} submitted`); void loadStock(); return;
-    }
     const { data, error } = await sb.rpc("skwyd_close_inv_doc", { p_id: did, p_by: by }); setBusy(false);
-    if (error) return setErr("Couldn't submit: " + error.message + (/permission|policy/i.test(error.message) ? " (only owners and admins can change item costs)" : ""));
-    up({ status: "closed", submittedAt: isoNow(), submittedBy: by, ref: (data as any)?.ref || d.ref }); toast(`${(data as any)?.ref || "Document"} submitted`); refresh("inv_docs"); refresh("inv_items"); void loadStock();
+    // an inventory count closes on the server too: the counted quantities become the stock levels there, at the server's time
+    if (error) return setErr("Couldn't submit: " + error.message);
+    up({ status: "closed", submittedAt: isoNow(), submittedBy: by, ref: (data as any)?.ref || d.ref }); toast(`${(data as any)?.ref || (K.count ? "Inventory count" : "Document")} submitted`); refresh("inv_docs"); refresh("inv_items"); void loadStock();
   }
   async function flow(action: string) {
     setErr("");
@@ -338,15 +331,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
     }
     if (action === "reject" && !(await askYes("Are you sure you want to decline this?", "Decline", true))) return;
     if (action === "fulfil" && !(await askYes("Are you sure you want to accept this?", "Accept"))) return;
-    if (action === "approve") { // purchase order approved: a purchasing draft with the same supplier, place and items
-      if (!(await askYes("Are you sure you want to approve this?", "Approve"))) return;
-      setBusy(true); const pid = newId("idoc"), now = isoNow();
-      try { await put("inv_docs", pid, { kind: "purchase", status: "draft", locationId: d.locationId, supplierId: d.supplierId || null, businessDate: today(), direction: "deduct", reason: null, notes: null, linkedId: d.id, createdBy: by,
-          items: d.items.map((l: any) => ({ itemId: l.itemId, qty: +l.qty || 0, cost: l.cost ?? (+(itemOf(l.itemId)?.cost) || 0) })) });
-        await put("inv_docs", d.id, { status: "closed", linkedId: pid, receivedBy: by, receivedAt: now }); up({ status: "closed", linkedId: pid, receivedBy: by, receivedAt: now }); toast("Approved. The purchasing is created as a draft."); }
-      catch (e: any) { setErr("Couldn't approve: " + (e.message || e)); }
-      return setBusy(false);
-    }
+    if (action === "approve" && !(await askYes("Are you sure you want to approve this?", "Approve"))) return;   // a purchasing draft with the same supplier, place and items
     let lines: any = null;
     if (action === "receive") { lines = d.items.map((l: any, ix: number) => ({ itemId: l.itemId, qty: +rv![ix].qty || 0, ...(K.kind === "purchase" ? { cost: +rv![ix].cost || 0 } : {}), ordered: +l.qty || 0 }));
       if (!(await askYes("Are you sure you want to receive these items?", "Receive"))) return; }
@@ -357,7 +342,8 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
     if (action === "submit") { up({ status: "pending", submittedAt: now, submittedBy: by }); toast(K.kind === "transfer" ? "Transfer sent" : "Submitted"); }
     if (action === "receive") { up({ status: "closed", items: lines, receivedAt: now, receivedBy: by }); setRecv(null); toast("Received"); }
     if (action === "reject") { up({ status: "rejected" }); toast("Declined"); }
-    if (action === "fulfil") { up({ status: "closed", linkedId: (data as any)?.transfer, receivedBy: by, receivedAt: now }); toast("Transfer created as a draft. Check it and press Send."); try { await put("inv_docs", d.id, { linkedId: (data as any)?.transfer }); } catch { /* shown on reload */ } }
+    if (action === "approve") { up({ status: "closed", linkedId: (data as any)?.purchase, receivedBy: by, receivedAt: now }); toast("Approved. The purchasing is created as a draft."); }
+    if (action === "fulfil") { up({ status: "closed", linkedId: (data as any)?.transfer, receivedBy: by, receivedAt: now }); toast("Transfer created as a draft. Check it and press Send."); }
     refresh("inv_docs"); refresh("inv_items"); void loadStock();
   }
   async function del() { if (!d.id || !(await askYes(`Delete ${d.ref || "this draft"}?`, "Delete", true))) return; try { await put("inv_docs", d.id, { deleted: true }); toast("Deleted"); void nav("/" + route); } catch { toast("Couldn't delete", "error"); } }
