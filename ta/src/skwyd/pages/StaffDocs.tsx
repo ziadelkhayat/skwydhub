@@ -96,7 +96,7 @@ export function DocForm({ d, s, types, emp, onClose }: { d: Row | null; s: S; ty
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="w-full overflow-y-auto sm:max-w-2xl">
         <DialogHeader><DialogTitle>{d ? "Edit Document" : "Add Document"}</DialogTitle></DialogHeader>
-        <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save(); }}>
+        <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); void save(); }}>
           <F l="Employee" req><SelectNative disabled={!!d} value={v.emp} onChange={e => set("emp", e.target.value)}><option value="">Choose…</option>{s.users.filter(live).sort((a, b) => String(a.name).localeCompare(String(b.name))).map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</SelectNative></F>
           <F l="Document" req><Input list="sdTypes" placeholder="e.g. Health Certificate" value={v.type} onChange={e => set("type", e.target.value)} /><datalist id="sdTypes">{types.map(t => <option key={t} value={t} />)}</datalist></F>
           <F l="Number"><Input value={v.no} onChange={e => set("no", e.target.value)} /></F>

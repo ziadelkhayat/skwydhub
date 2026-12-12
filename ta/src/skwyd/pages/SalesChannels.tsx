@@ -230,7 +230,7 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
       const i = ids.indexOf(from), j = ids.indexOf(to); if (i < 0 || j < 0) return; ids.splice(i, 1); ids.splice(ids.indexOf(to) + (i < j ? 1 : 0), 0, from); return saveCatOrder(ids); }
     if (d.k.startsWith("p:") && k.startsWith("p:") && d.cat === cat2 && cur) { const ids = inCur.map(p => p.id), from = d.k.slice(2), to = k.slice(2), i = ids.indexOf(from), j = ids.indexOf(to); if (i < 0 || j < 0) return;
       ids.splice(i, 1); ids.splice(ids.indexOf(to) + (i < j ? 1 : 0), 0, from); return saveItemOrder(cur, ids); } };
-  const dnd = (k: string, cat2?: string) => ({ draggable: !cq && !qq, onDragStart: () => setDrag({ k, cat: cat2 }), onDragEnd: () => setDrag(null), onDragOver: (e: React.DragEvent) => { if (drag && drag.k[0] === k[0]) e.preventDefault(); }, onDrop: (e: React.DragEvent) => { e.preventDefault(); dropOn(k, cat2); } });
+  const dnd = (k: string, cat2?: string) => ({ draggable: !cq && !qq, onDragStart: () => setDrag({ k, cat: cat2 }), onDragEnd: () => setDrag(null), onDragOver: (e: React.DragEvent) => { if (drag && drag.k[0] === k[0]) e.preventDefault(); }, onDrop: (e: React.DragEvent) => { e.preventDefault(); void dropOn(k, cat2); } });
 
   async function delCats(ids0: string[]) { const ids = [...new Set([...ids0, ...ids0.flatMap(M.subIds)])], nSub = ids.length - ids0.length;
     if (!(await askYes(`Delete ${ids0.length} categor${ids0.length === 1 ? "y" : "ies"}${nSub ? ` and ${nSub} sub-categor${nSub === 1 ? "y" : "ies"} inside` : ""} from the ${ch.name} menu?`, "Delete", true))) return;
@@ -342,7 +342,7 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
             ...os.map(o => { const x = optSt(r, o), ob = +o.price || 0; return <TableRow key={o.id} className={cn("border-b border-gray-200 dark:border-gray-800", !x.on && "opacity-60")}>
               <TableCell><div className="flex items-center gap-3 ps-4"><Switch size="sm" checked={x.on} aria-label={o.name} onCheckedChange={v => change({ ["mo:" + r.id + "|" + o.id]: { on: v, ...Object.fromEntries(types.map(([t]) => ["to_" + t, v])) } })} />
                 <span><b className="block font-medium text-gray-900 dark:text-gray-50">{o.name}</b><span className="text-xs text-gray-500">{ob ? money(ob) : "Free"}</span></span></div></TableCell>
-              {types.map(([t, tl]) => <TableCell key={t}><div className="flex items-center gap-2"><Switch size="sm" checked={x.types[t]} aria-label={`${o.name} for ${tl}`} onCheckedChange={v => { const on2 = types.some(([y]) => y === t ? v : x.types[y]); change({ ["mo:" + r.id + "|" + o.id]: { ["to_" + t]: v, on: on2 } }); }} />
+              {types.map(([t, tl]) => <TableCell key={t}><div className="flex items-center gap-2"><Switch size="sm" checked={x.types[t]} aria-label={`${o.name} for ${tl}`} onCheckedChange={v => { const on2 = types.some(([y]) => y === t ? v : x.types[y]); void change({ ["mo:" + r.id + "|" + o.id]: { ["to_" + t]: v, on: on2 } }); }} />
                 <PriceIn v={x.tprices[t]} ph={ob} dis={!x.types[t]} label={`${o.name} ${tl} price`} onSet={v => change({ ["mo:" + r.id + "|" + o.id]: { ["tp_" + t]: v } })} /></div></TableCell>)}</TableRow>; })]; })}</TableBody></Table></div>}
       </DrawerContent></Drawer>; })()}
 

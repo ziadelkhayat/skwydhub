@@ -34,7 +34,7 @@ export default function CustomerPage() {
   const [aed, setAed] = useState<{ ix: number | null; v: string; zoneId?: string } | null>(null);
   const [c, setC] = useState<any>(undefined), [orders, setOrders] = useState<any[]>([]), [ha, setHa] = useState<any[]>([]), [tick, setTick] = useState(0);
   useEffect(() => { let off = false;
-    Promise.all([sb.from("customers").select("*").eq("id", id).maybeSingle(),
+    void Promise.all([sb.from("customers").select("*").eq("id", id).maybeSingle(),
       sb.from("orders").select(ORDER_COLS).eq("customer_id", id).order("created_at", { ascending: false }).limit(500),
       sb.from("house_account_txns").select("*").eq("customer_id", id).order("created_at", { ascending: false }).limit(500)])
       .then(([a, b, h]) => { if (off) return; setC(a.data || null); setOrders((b.data || []).map(camel)); setHa(h.error ? [] : h.data || []); });
@@ -66,7 +66,7 @@ export default function CustomerPage() {
     <CustomerDialog key={c.id} c={c} onClose={() => {}} onSaved={() => setTick(t => t + 1)} inline={btns => <Head back="Customers" backTo="/customers" title={c.name || tel(c.phone)}>
       {c.blacklisted && <Badge variant="light" color="error">Blacklisted</Badge>}{c.deleted_at && <Badge variant="light" color="error">Deleted</Badge>}
       {c.deleted_at ? <Button variant="outline" onClick={() => upd({ deleted_at: null }, "Customer restored")}>Restore</Button>
-        : <Button variant="outline" className="text-red-500" onClick={async () => { if (await askYes(`Delete ${c.name || "this customer"}? Their past orders are kept.`, "Delete", true) && await upd({ deleted_at: new Date().toISOString() }, "Customer deleted")) nav("/customers"); }}>Delete</Button>}
+        : <Button variant="outline" className="text-red-500" onClick={async () => { if (await askYes(`Delete ${c.name || "this customer"}? Their past orders are kept.`, "Delete", true) && await upd({ deleted_at: new Date().toISOString() }, "Customer deleted")) void nav("/customers"); }}>Delete</Button>}
       {btns}</Head>} />
     <div className="mt-6" />
 
@@ -79,7 +79,7 @@ export default function CustomerPage() {
       {!addrs.length && !used.length ? <None t="No addresses yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Address", "Delivery Zone", "Added", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
         {addrs.map((a, i) => <TableRow key={"s" + i} className={TR}><TableCell className={TD + " whitespace-normal text-gray-900 dark:text-gray-50"}>{a.address}</TableCell><TableCell className={TD}>{zones.find(z => z.id === a.zoneId)?.name || "—"}</TableCell><TableCell className={TD}>{a.createdAt ? fmtDate(a.createdAt) : "—"}</TableCell>
           <TableCell className={TD + " text-end whitespace-nowrap"}><Button size="icon-sm" variant="ghost" aria-label="Edit address" onClick={() => setAed({ ix: i, v: a.address, zoneId: a.zoneId })}><PencilIcon className="size-4" /></Button>
-            <Button size="icon-sm" variant="ghost" aria-label="Delete address" onClick={async () => { if (await askYes("Delete this address?", "Delete", true)) upd({ addresses: addrs.filter((_, j) => j !== i) }, "Address deleted"); }}><TrashBinIcon className="size-4 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>)}
+            <Button size="icon-sm" variant="ghost" aria-label="Delete address" onClick={async () => { if (await askYes("Delete this address?", "Delete", true)) void upd({ addresses: addrs.filter((_, j) => j !== i) }, "Address deleted"); }}><TrashBinIcon className="size-4 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>)}
         {used.map((v, i) => <TableRow key={"u" + i} className={TR}><TableCell className={TD + " whitespace-normal"}>{v} <Badge variant="light" color="light">From orders</Badge></TableCell><TableCell className={TD}>—</TableCell><TableCell className={TD}>—</TableCell>
           <TableCell className={TD + " text-end whitespace-nowrap"}><Button size="icon-sm" variant="ghost" aria-label="Edit and save address" onClick={() => setAed({ ix: null, v })}><PencilIcon className="size-4" /></Button><Button size="sm" variant="outline" onClick={() => saveAddr(v)}>Save</Button></TableCell></TableRow>)}
       </TableBody></Table></div>}

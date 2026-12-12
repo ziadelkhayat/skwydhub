@@ -92,7 +92,7 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
     return out.map(camel);
   }
   useEffect(() => { if (!ready) return; let off = false; setLoading(true); setErr(""); setRows(null);
-    (async () => { try {
+    void (async () => { try {
       const OSEL = "id,no,invoice_no,return_no,status,type,source,channel,branch_id,customer_name,phone,items,discount,tax,total,charges_total,payment,agent,handled_by,guests,voided_items,returned_items,refund_total,void_reason,voided_by,return_reason,returned_by,created_at,accepted_at,done_at,refund_of,driver_id,driver_name,driver_status,driver_assigned_at,picked_at,delivered_at,rating_driver,rating_order,closed_at";
       let r: any[] = [], p: any[] | null = null;
       if (["sales", "payments", "taxes", "voids", "menu", "trend", "speed", "employees", "drivers"].includes(rk)) {

@@ -27,7 +27,7 @@ export function QrScan({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     let raf = 0, stream: MediaStream | null = null, dead = false;
     stop.current = () => { dead = true; cancelAnimationFrame(raf); stream?.getTracks().forEach(t => t.stop()); };
-    (async () => {
+    void (async () => {
       if (!navigator.mediaDevices?.getUserMedia) return setMsg("This browser can't open the camera. Use your phone's camera app to scan the code.");
       try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false }); } catch { return setMsg("Camera access was blocked. Allow camera access for this site and try again."); }
       if (dead || !v.current) { stream.getTracks().forEach(t => t.stop()); return; }

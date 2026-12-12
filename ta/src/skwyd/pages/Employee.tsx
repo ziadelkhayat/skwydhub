@@ -93,7 +93,7 @@ const isoLocal = (t: string) => { const d = new Date(t); return new Date(+d - d.
 function PwDialog({ u, onClose }: { u: Row; onClose: () => void }) {
   const has = !!u.userId, [p1, setP1] = useState(""), [p2, setP2] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   async function save() {
-    setErr(""); if (!has && !u.email) return setErr("Add the employee's email first."); if (p1.length < 8) return setErr("The password needs at least 8 characters."); if (p1 !== p2) return setErr("The passwords don't match.");
+    setErr(""); if (!has && !u.email) return setErr("Add the employee's email first."); if (p1.length < 8 || !/[a-z]/i.test(p1) || !/\d/.test(p1)) return setErr("The password needs at least 8 characters, with letters and numbers."); if (p1 !== p2) return setErr("The passwords don't match.");
     setBusy(true);
     try {
       if (!has) { const tmp = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "skwyd-staff-signup" } });
@@ -111,7 +111,7 @@ function PwDialog({ u, onClose }: { u: Row; onClose: () => void }) {
   }
   return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>{has ? "Change Password" : "Create Password"}</DialogTitle></DialogHeader>
     {!has && <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{u.email ? `${u.email} signs in to the back office with this password.` : "Add the employee's email first (Edit Employee): they sign in to the back office with their email and this password."}</p>}
-    <form className="mt-4 space-y-4" onSubmit={e => { e.preventDefault(); save(); }}>
+    <form className="mt-4 space-y-4" onSubmit={e => { e.preventDefault(); void save(); }}>
       <F l={has ? "New Password" : "Password"} req><Input type="password" autoComplete="new-password" placeholder="At least 8 characters" value={p1} onChange={e => setP1(e.target.value)} autoFocus /></F>
       <F l={has ? "Confirm New Password" : "Confirm Password"} req><Input type="password" autoComplete="new-password" value={p2} onChange={e => setP2(e.target.value)} /></F>
       {err && <p className="text-sm text-red-500">{err}</p>}

@@ -32,9 +32,9 @@ export default function AdminApp() {
     let ok = false; try { ok = await rpc<boolean>("slick_is_platform_admin"); } catch { /* not an admin */ }
     if (!ok) { await sb.auth.signOut(); setMsg("This account isn't a Skwyd Hub admin."); return setPhase("out"); }
     setMe({ email: session.user.email || "" }); try { await load(); setPhase("in"); } catch (e: any) { setMsg(e.message); setPhase("out"); } };
-  useEffect(() => { document.title = "skwyd admin"; boot(); }, []);
+  useEffect(() => { document.title = "skwyd admin"; void boot(); }, []);
   if (phase === "boot") return <Spin />;
-  if (phase === "out" || !data) return <SignIn msg={msg} onIn={() => { setMsg(""); setPhase("boot"); boot(); }} />;
+  if (phase === "out" || !data) return <SignIn msg={msg} onIn={() => { setMsg(""); setPhase("boot"); void boot(); }} />;
   const ctx: Admin = { data, view, me, reload: load, signOut: async () => { await sb.auth.signOut(); setData(null); setPhase("out"); } };
   return <AdminCtx.Provider value={ctx}><Shell /><Toaster /><ConfirmHost /></AdminCtx.Provider>;
 }

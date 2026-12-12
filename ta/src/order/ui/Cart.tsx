@@ -131,7 +131,7 @@ function Details() {
     if (mode === "delivery" && addr) {   // keep the delivery address for next time
       const ow = own(addr), v = (k: keyof typeof af) => String(af[k] || "").trim();
       const sa: Addr = { id: ow ? ow.id : "a" + Date.now().toString(36), label: v("label") || (ow ? ow.label : "Address"), street: v("street"), building: v("building"), floor: v("floor"), door: v("door"), extra: v("extra"), lat: addr.lat, lng: addr.lng };
-      const list = ow ? addrs.map(x => (x.id === sa.id ? sa : x)) : [sa, ...addrs]; o.saveAddrs(list); o.setAddr(sa, list);
+      const list = ow ? addrs.map(x => (x.id === sa.id ? sa : x)) : [sa, ...addrs]; void o.saveAddrs(list); o.setAddr(sa, list);
     }
     const wa = String(bcfg(m, bid).whatsapp || m.cfg.social?.whatsapp || "").replace(/[^\d]/g, "");
     const waText = encodeURIComponent(`Hi ${m.brand.name}! I just placed an order on your website.\n${cart.map(i => `${i.qty} × ${i.name}`).join("\n")}\nTotal: ${usd(t.grand)}\nName: ${row.customer_name}`);

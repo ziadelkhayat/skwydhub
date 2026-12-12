@@ -52,7 +52,7 @@ export function GlobalSearch() {
   }, [qq, kind]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const f = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); }; document.addEventListener("mousedown", f); return () => document.removeEventListener("mousedown", f); }, []);
   const hits: Hit[] = kind === "menu" ? [...menu, ...opts].slice(0, 8) : kind === "inventory" ? inv : kind === "employees" ? emp : kind === "stores" ? st : kind === "suppliers" ? sup : remote || [];
-  const go = (h?: Hit) => { if (!h) return; setOpen(false); setQ(""); nav(h.to); };
+  const go = (h?: Hit) => { if (!h) return; setOpen(false); setQ(""); void nav(h.to); };
   if (!kinds.length) return null;
   return (
     <div ref={box} className="relative w-full max-w-md">

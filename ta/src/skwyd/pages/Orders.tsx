@@ -117,7 +117,7 @@ export default function OrdersPage() {
 
   useEffect(() => {   // live: new and changed orders show up by themselves
     const ch = sb.channel("v2-orders-list-" + Math.random().toString(36).slice(2, 7)).on("postgres_changes" as any, { event: "*", schema: "public", table: "orders" }, () => setTick(t => t + 1)).subscribe();
-    return () => { sb.removeChannel(ch); };
+    return () => { void sb.removeChannel(ch); };
   }, []);
 
   const sub = "block text-xs text-gray-500 dark:text-gray-400";

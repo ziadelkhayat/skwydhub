@@ -15,7 +15,7 @@ import { Link } from "react-router";
 let SUB: any = undefined; const subs = new Set<() => void>(); let started = false;
 async function loadSub() { try { const r = await sb.rpc("slick_my_subscription"); SUB = r.error ? null : r.data || null; } catch { SUB = null; } subs.forEach(f => f()); }
 export function useSub() {
-  return useSyncExternalStore(f => { subs.add(f); if (!started) { started = true; loadSub(); setInterval(() => { if (!document.hidden) loadSub(); }, 600000); } return () => { subs.delete(f); }; }, () => SUB, () => SUB);
+  return useSyncExternalStore(f => { subs.add(f); if (!started) { started = true; void loadSub(); setInterval(() => { if (!document.hidden) void loadSub(); }, 600000); } return () => { subs.delete(f); }; }, () => SUB, () => SUB);
 }
 const subMoney = (n: any, c = "USD") => c + " " + (+n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;

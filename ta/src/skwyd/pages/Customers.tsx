@@ -227,7 +227,7 @@ export function CustomerDialog({ c, onClose, onSaved, inline }: { c: any; onClos
     if (res.error) return setErr(/duplicate|unique/i.test(res.error.message) ? "A customer with this phone already exists (check the Deleted tab)." : res.error.message);
     toast(c?.id ? "Customer saved" : "Customer added"); onSaved(); if (!inline) onClose();
   }
-  const sel = "w-full", grid = "grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2", submit = (e: React.FormEvent) => { e.preventDefault(); save(); };
+  const sel = "w-full", grid = "grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2", submit = (e: React.FormEvent) => { e.preventDefault(); void save(); };
   const fields = <>
           <Field className="col-span-full"><FieldLabel className="mb-1.5 block">Name <span className="text-red-500">*</span></FieldLabel><Input value={name} onChange={e => setName(e.target.value)} /></Field>
           {/* the country code and the number, each in its own box */}

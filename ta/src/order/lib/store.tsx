@@ -76,7 +76,7 @@ function useOrderState(m: Menu) {   // m changes only in the back office's previ
     return p;
   }
   useEffect(() => {
-    sb.auth.getSession().then(({ data }) => { const u = data?.session?.user || null; setUser(u); if (u) loadProf(u); });
+    void sb.auth.getSession().then(({ data }) => { const u = data?.session?.user || null; setUser(u); if (u) void loadProf(u); });
     const { data } = sb.auth.onAuthStateChange((ev, s) => { if (s?.user) setUser(s.user); if (ev === "SIGNED_OUT") { setUser(null); setProf(null); } });
     return () => data.subscription.unsubscribe();
   }, []);    
@@ -160,7 +160,7 @@ function useOrderState(m: Menu) {   // m changes only in the back office's previ
     clearTimeout(timer.current); if (list.some(o => tkLive(o) && +new Date(o.created_at) > day) || tkRef.current.id) timer.current = window.setTimeout(trkPoll, document.hidden ? 30000 : 10000);
   }
   useEffect(() => { const h = location.hash.match(/^#track=(.+)$/); if (h) setTimeout(() => trkOpen(decodeURIComponent(h[1])), 300); else setTimeout(trkPoll, 800);
-    const v = () => { if (!document.hidden && live.current.user) trkPoll(); }; document.addEventListener("visibilitychange", v); return () => { document.removeEventListener("visibilitychange", v); clearTimeout(timer.current); }; }, [user?.id]);    
+    const v = () => { if (!document.hidden && live.current.user) void trkPoll(); }; document.addEventListener("visibilitychange", v); return () => { document.removeEventListener("visibilitychange", v); clearTimeout(timer.current); }; }, [user?.id]);    
   function trkOpen(id: string) { setSheet(null); setTk(t => { const n = { ...t, id }; tkRef.current = n; return n; }); if (id !== "_new" && location.hash !== "#track=" + id) history.replaceState(null, "", "#track=" + id); setTimeout(trkPoll, 0); }
   function trkClose() { setTk(t => { const n = { ...t, id: null }; tkRef.current = n; return n; }); if (/^#track=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); }
   /** right after an order is placed: the status page from what was sent, then the real order once the server has it */
@@ -169,7 +169,7 @@ function useOrderState(m: Menu) {   // m changes only in the back office's previ
     const h = lsGet<PastOrder[]>(OHK, []); h.unshift({ ...o, id: undefined, uid: live.current.user?.id }); lsSet(OHK, h.slice(0, 30));
     setSheet(null); setCart([]);
     setTimeout(async () => { const list = (await tkFetch()).filter(x => x.id !== "_new"), x = list.find(y => Math.abs((+(y.total || 0) || 0) - (+(o.total || 0) || 0)) < 0.01 && Date.now() - +new Date(y.created_at) < 6e5);
-      if (x?.id) { seen.current[x.id] = x.status || ""; } trkPoll(); }, 600);
+      if (x?.id) { seen.current[x.id] = x.status || ""; } void trkPoll(); }, 600);
     if ("Notification" in window && Notification.permission === "default") setTimeout(() => Notification.requestPermission().catch(() => {}), 1200);
   }
   /** Reorder: the same items back in the basket (those still on the menu here) */

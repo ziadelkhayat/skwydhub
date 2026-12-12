@@ -24,7 +24,7 @@ export default function OrderPage() {
   const branches = useCol("branches") || [], brands = useCol("brands") || [], users = useCol("users") || [], bizDate = useBizDate();
   const [o, setO] = useState<any>(undefined), [rel, setRel] = useState<any[]>([]);
   useEffect(() => { let off = false; setO(undefined); setRel([]);
-    (async () => {
+    void (async () => {
       const { data } = await sb.from("orders").select("*").eq("id", id).maybeSingle(); if (off) return;
       const x = data ? camel(data) : null; setO(x); if (!x) return;
       // its returns, or the order it returns

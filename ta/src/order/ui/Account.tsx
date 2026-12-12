@@ -107,7 +107,7 @@ function Profile() {
 
 function Loyalty() {
   const o = useOrder(), [pts, setPts] = useState<number | null | undefined>(undefined);
-  useEffect(() => { (async () => { let r = await sb.rpc("skwyd_my_points", { p_brand: o.m.brand.id }); if (r.error) r = await sb.rpc("skwyd_my_points");   // this business's points (the brand argument needs the 2026-12-10 database update)
+  useEffect(() => { void (async () => { let r = await sb.rpc("skwyd_my_points", { p_brand: o.m.brand.id }); if (r.error) r = await sb.rpc("skwyd_my_points");   // this business's points (the brand argument needs the 2026-12-10 database update)
     setPts(r.error ? null : Math.max(0, Math.floor(+(r.data as number) || 0))); })(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const how: [string, string][] = [["Order online", "Sign in and place your order from this page."], ["Earn points", `You earn 1 point for every ${o.m.pub.currency || "USD"} 1 you spend on completed orders.`], ["Enjoy rewards", "Your points add up with every order."]];
   return <>
@@ -122,7 +122,7 @@ function Loyalty() {
 function Addrs() {
   const o = useOrder(), ic = (a: Addr) => (a.label === "Home" ? <RiHome4Line /> : a.label === "Work" ? <RiBuilding2Line /> : <RiMapPin2Line />);
   const [ask, setAsk] = useState<Addr | null>(null);   // the address waiting for "Delete" in the confirm dialog
-  const del = (a: Addr) => { setAsk(null); const list = o.addrs.filter(x => x.id !== a.id); o.saveAddrs(list); if (o.addr?.id === a.id) o.setAddr(null, list); };
+  const del = (a: Addr) => { setAsk(null); const list = o.addrs.filter(x => x.id !== a.id); void o.saveAddrs(list); if (o.addr?.id === a.id) o.setAddr(null, list); };
   const ib = "flex size-9 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-900 [&>svg]:size-5";
   return <>
     <div className="space-y-1.5">{o.addrs.length ? o.addrs.map(a => <div key={a.id} className="flex items-center rounded-lg border border-gray-200 pr-1 dark:border-gray-800">
@@ -187,7 +187,7 @@ export function FavsSheet({ Card }: { Card: (p: { p: Product }) => React.ReactNo
 const OSV: Record<string, "warning" | "default" | "success" | "error"> = { w: "warning", a: "default", c: "success", bad: "error" };
 export function OrdersSheet() {
   const o = useOrder(), open = o.sheet?.k === "orders", [list, setList] = useState<PastOrder[] | null>(null);
-  useEffect(() => { if (!open) return; setList(null); o.myOrders().then(l => setList(l || lsGet<PastOrder[]>(o.OHK, []).filter(x => !o.user || !x.uid || x.uid === o.user.id))); }, [open]);    
+  useEffect(() => { if (!open) return; setList(null); void o.myOrders().then(l => setList(l || lsGet<PastOrder[]>(o.OHK, []).filter(x => !o.user || !x.uid || x.uid === o.user.id))); }, [open]);    
   return <Sheet open={open} onClose={() => o.setSheet(null)} title="Your orders">
     {!list ? <p className="py-6 text-center text-sm text-gray-500 dark:text-gray-400">Loading your orders…</p>
       : list.length ? <div className="space-y-3">{list.map((x, i) => { const st = OST[x.status || ""] || [x.status ? x.status[0].toUpperCase() + x.status.slice(1) : "Placed", "w"], d = new Date(x.created_at), its = x.items || [];

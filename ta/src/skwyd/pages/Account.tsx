@@ -152,14 +152,14 @@ function Business({ s }: { s: Record<string, Row[]> }) {
 function MyPw({ owner, email, onClose }: { owner: boolean; email: string; onClose: () => void }) {
   const [c0, setC0] = useState(""), [a, setA] = useState(""), [b, setB] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   async function save() {
-    setErr(""); if (!owner && !c0) return setErr("Enter your current password."); if (a.length < 8) return setErr("Use at least 8 characters."); if (a !== b) return setErr("The two new passwords don't match.");
+    setErr(""); if (!owner && !c0) return setErr("Enter your current password."); if (a.length < 8 || !/[a-z]/i.test(a) || !/\d/.test(a)) return setErr("Use at least 8 characters, with letters and numbers."); if (a !== b) return setErr("The two new passwords don't match.");
     setBusy(true);
     try { if (!owner) { const { error } = await sb.auth.signInWithPassword({ email, password: c0 }); if (error) return setErr("The current password is wrong."); }
       const { error } = await sb.auth.updateUser({ password: a }); if (error) return setErr(error.message); toast("Password changed"); onClose(); }
     finally { setBusy(false); }
   }
   return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Change Password</DialogTitle></DialogHeader>
-    <form className="mt-4 space-y-4" onSubmit={e => { e.preventDefault(); save(); }}>
+    <form className="mt-4 space-y-4" onSubmit={e => { e.preventDefault(); void save(); }}>
       {!owner && <F l="Current Password" req><Input type="password" autoComplete="current-password" value={c0} onChange={e => setC0(e.target.value)} autoFocus /></F>}
       <F l="New Password" req><Input type="password" autoComplete="new-password" value={a} onChange={e => setA(e.target.value)} autoFocus={owner} /></F>
       <F l="Confirm New Password" req><Input type="password" autoComplete="new-password" value={b} onChange={e => setB(e.target.value)} /></F>
