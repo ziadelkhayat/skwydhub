@@ -13,16 +13,16 @@ import { autoTakes, ctxOf, openIt, takeOrderNo, waiting } from "./alert-lib";
 
 // always mounted (also under the PIN screen); the orders are taken one after the other, each with its own number
 export function AutoAccept() {
-  const { S, device, cashier, write } = useStore(), seen = useRef(new Set<string>()), busy = useRef(false), [tick, setTick] = useState(0);
+  const { S, device, cashier, write, fresh } = useStore(), seen = useRef(new Set<string>()), busy = useRef(false), [tick, setTick] = useState(0);
   useEffect(() => { const h = setInterval(() => setTick(n => n + 1), 60000); return () => clearInterval(h); }, []);   // a scheduled order's hour comes
   useEffect(() => {
-    if (!device || busy.current) return;
+    if (!device || !fresh || busy.current) return;   // not on the copy kept on the tablet: another register may have taken these orders meanwhile
     const l = S.orders.filter(o => o.branchId === device.branchId && !o.deleted && !seen.current.has(o.id) && autoTakes(S, device, o)); if (!l.length) return;
     busy.current = true;
     void (async () => { try { for (const o of l) { seen.current.add(o.id); const now = new Date().toISOString();
         write("orders", o.id, { status: "active", updatedAt: now, ...(o.acceptedAt ? {} : { acceptedAt: now }), handledBy: (cashier?.name || device.name) + " (auto)", ...(o.no ? {} : { no: await takeOrderNo(ctxOf(S, device)), deviceId: device.id }) }); } }
       finally { busy.current = false; setTick(n => n + 1); } })();   // orders that came in meanwhile are looked at again
-  }, [S, device, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [S, device, tick, fresh]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
 

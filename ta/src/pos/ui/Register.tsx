@@ -12,7 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Pop
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Row } from "../lib/db";
 import kv from "../lib/kv";
-import { dsAll, addrJoin, addrParts, allowedTypes, retLeft, can, chg2, CUR2, custMissing, fullyBack, kidsOf, lineKey, lineNet, menu, modData, modLabel, money, money2, newId, num2, openShift, orderFields, posSources, prodOos, prodPrice, saleBlock, tilePrice, totals, pinsOn, type Ctx, type Cust, type Disc, type Line, type OType, lineDiscs, dsHere } from "../lib/pos";
+import { rd, DEC, dsAll, addrJoin, addrParts, allowedTypes, retLeft, can, chg2, CUR2, custMissing, fullyBack, kidsOf, lineKey, lineNet, menu, modData, modLabel, money, money2, newId, num2, openShift, orderFields, posSources, prodOos, prodPrice, saleBlock, tilePrice, totals, pinsOn, type Ctx, type Cust, type Disc, type Line, type OType, lineDiscs, dsHere } from "../lib/pos";
 import { appSet, kitchenText, printerHas, printJob, receiptText } from "../lib/print";
 import { useStore } from "../lib/store-lib";
 import { onAlertOpen, pendingCount, takeOrderNo } from "./alert-lib";
@@ -80,7 +80,8 @@ export function Register() {
   useEffect(() => { startMotion(); }, []);   // touch motion: fly to cart, number springs, totals that roll (pos/ui/motion.ts)
   const clrT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);   // Clear cart: hold to clear
   const nPrev = useRef(0); useEffect(() => { if (nPrev.current > 0 && !cart.length && !eo) setNotes({ receipt: "", kitchen: "" }); nPrev.current = cart.length; }, [cart.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  // confirmations (saved, printed, cart cleared…) don't pop up: the screen already shows the change; only problems are told
+  // confirmations (saved, printed, cart cleared…) don't pop up: the screen already shows the change; only problems are told.
+  // Except what a window finished that the screen doesn't show: the till, the end of day, a void or return (done(), below)
 
   // a window over the sale (variant, modifiers, open price…) that answers once
   const [dlg, setDlg] = useState<ReactNode>(null);
@@ -116,6 +117,9 @@ export function Register() {
   const takeNo = () => takeOrderNo(x);   // the store's next call number (Alert.tsx: one at a time, kept on the tablet)
   const reset = () => { setOtype(types[0] || "dinein"); setCart([]); setTable(""); setQ(""); setEo(null); setCust(CART0); setDisc(null); setPicked([]); setOpenCh({}); setNotes({ receipt: "", kitchen: "" }); setTags(null); setGuests(0); };
   // an order from Orders: its lines (already sent ones marked), type and table
+  // opening another order (Orders, Tables, Pickup & Delivery, Drivers) never throws away items not yet saved
+  const unsaved = () => cart.some(l => l.qty > (l.saved || 0));
+  const openFrom = (o: Row, keep = false) => { if (unsaved()) { if (!keep) setDlg(null); return say("Save, hold or clear the current order first"); } openOrder(o, keep); };
   const openOrder = (o: Row, keep = false) => { if (!keep) setDlg(null);   // keep: the Orders page stays open while the order shows in the cart
     setEo(o); setNotes({ receipt: o.receiptNotes || "", kitchen: o.notes || "" }); setPicked((o.charges || []).map((c: any) => c.id)); setOpenCh(Object.fromEntries((o.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount])));
     // a saved discount (or several) comes back as it was picked: one is kept as a list of one, so it still follows the cart
@@ -172,11 +176,15 @@ export function Register() {
     return true;
   };
   const base = (no: string) => ({ no, channel: "pos", source: "", brandId: branch?.brandId || null, branchId: device!.branchId, deviceId: device!.id, shiftId: openShift(x)?.id || null, agent: cashier?.name || device!.name });
-  // the order's tags are kept in settings "tags": on.order[orderId] = [tagIds]
-  const saveTags = (oid: string, ids: string[] | null = tags) => { if (ids == null) return; const d = tagDoc(S), on = JSON.parse(JSON.stringify(d.on || {})); const mm = (on.order ||= {}); if (ids.length) mm[oid] = ids; else delete mm[oid]; write("settings", "tags", { list: d.list || [], on }); };
+  // the order's tags are kept in settings "tags": on.order[orderId] = [tagIds]. Only this order's key is written, merged into the
+  // document as the server has it when it's sent (deep; null removes it), so tags saved meanwhile on other orders or registers stay
+  const saveTags = (oid: string, ids: string[] | null = tags) => { if (ids == null) return; write("settings", "tags", { on: { order: { [oid]: ids.length ? ids : null } } }, "update", true); };
   // Save: the order goes to the kitchen open (active), billed later from Orders. keep: Kitchen saves it but leaves it in the cart;
   // print: Kitchen's ticket, printed once the order passed the checks and is saved, with the number it was saved with
-  const saveOrder = async (keep = false, print = false) => {
+  // saving: a second tap on Save or Kitchen while the order is being saved does nothing (no second order, no second ticket)
+  const saving = useRef(false);
+  const saveOrder = async (keep = false, print = false) => { if (saving.current || paying.current) return; saving.current = true; try { await saveOrder1(keep, print); } finally { saving.current = false; } };
+  const saveOrder1 = async (keep: boolean, print: boolean) => {
     if (!cart.length || !ready(false)) return;
     if (live_eo) { const upd = { ...fields(), updatedAt: new Date().toISOString() }; write("orders", live_eo.id, upd); saveTags(live_eo.id);
       if (keep) openOrder({ ...live_eo, ...upd }); else reset(); if (print) await doPrint("kitchen"); return; }
@@ -188,36 +196,47 @@ export function Register() {
   };
   // a second tap on TOTAL while a payment is being taken does nothing
   const paying = useRef(false);
-  const pay = async () => { if (paying.current) return; paying.current = true; try { await pay1(); } finally { paying.current = false; } };
+  const pay = async () => { if (paying.current || saving.current) return; paying.current = true; try { await pay1(); } finally { paying.current = false; } };
   const pay1 = async () => {
     if (!cart.length || !ready(true)) return;
     const oid = live_eo ? live_eo.id : newId("pos"); let no: string = live_eo?.no || "";
     // House Account: the charge is made before the sale is completed; if it fails the payment window stays open and nothing is saved
     const house = async (haId: string) => { if (!sb) return "The house account needs a connection.";
-      no ||= await takeNo(); const { error } = await sb.from("house_account_txns").insert({ customer_id: haId, kind: "charge", amount: +t.total.toFixed(2), method: "House Account", order_id: oid, order_ref: String(no), branch_id: device!.branchId, created_by: who() });
+      no ||= await takeNo(); const { error } = await sb.from("house_account_txns").insert({ customer_id: haId, kind: "charge", amount: rd(t.total, DEC(S)), method: "House Account", order_id: oid, order_ref: String(no), branch_id: device!.branchId, created_by: who() });
       return error ? "The house account charge failed: " + error.message : null; };
     const p = await ask<Paid | null | "split">(done => <PayDialog x={x} total={t.total} phone={live_eo?.phone || cust.phone} onHouse={house} onDone={done} onSplit={() => done("split")} />);
     if (!p) return;
-    const now = new Date().toISOString(), total = t.total;
+    const now = new Date().toISOString(), total = t.total, dec = DEC(S);
     // split check: every part is its own sale, linked by payment.split; each carries its share of the items
     if (p === "split") {
       const parts = await ask<number[] | null>(done => <SplitDialog x={x} total={total} cur={cur} onDone={done} />); if (!parts) return;
       const paid: Paid[] = [];
       for (let i = 0; i < parts.length; i++) {
         const r = await ask<Paid | null>(done => <PayDialog x={x} total={parts[i]} title={`Part ${i + 1} of ${parts.length}`} onDone={done} />);
-        if (!r) return say(i ? `Parts 1–${i} were not saved: pay all parts to complete the split` : "Split cancelled");
+        if (!r) {
+          if (!i) return say("Split cancelled");
+          // parts already paid are never thrown away: pay this part after all, or save the paid parts and keep the rest as an open order
+          const stop = await ask<boolean>(done => <Sheet title={`Part ${i + 1} not paid`} width={460} onClose={() => done(false)} footer={<><Button variant="secondary" onClick={() => done(false)}>Pay this part</Button><Button onClick={() => done(true)}>Save paid parts</Button></>}>
+            <p className="text-base text-gray-700 dark:text-gray-300">{i === 1 ? "Part 1 is" : `Parts 1–${i} are`} paid. Save {i === 1 ? "it" : "them"} and keep the rest ({money(S, parts.slice(i).reduce((a, b) => a + b, 0))}) as an open order?</p></Sheet>);
+          if (stop) break; i--; continue;
+        }
         paid.push(r);
         if (r.type === "cash" && i < parts.length - 1) await ask<void>(done => <ChangeShown amount={r.change} title={`Part ${i + 1} paid`} money={cur} onClose={() => done()} />);
       }
-      const f0 = fields(), grp = newId("spl"), T = total || 1; no ||= await takeNo();
-      parts.forEach((amount, i) => { const f = amount / T, sc = (v: any) => +((+v || 0) * f).toFixed(2);
-        const po = { ...f0, items: f0.items.map((it: any) => ({ ...it, qty: +((+it.qty || 1) * f).toFixed(3), ...(+it.disc ? { disc: sc(it.disc) } : {}) })), subtotal: sc(f0.subtotal), discount: sc(f0.discount),
-          charges: (f0.charges || []).map((c: any) => ({ ...c, amount: sc(c.amount) })), chargesTotal: sc(f0.chargesTotal), tax: sc(f0.tax), total: +amount.toFixed(2),
-          status: "closed", updatedAt: now, closedAt: now, payment: { ...paid[i], split: { part: i + 1, of: parts.length, group: grp } } };
-        if (i === 0 && live_eo) write("orders", live_eo.id, { ...po, no, shiftId: openShift(x)?.id || null, handledBy: who() });
+      const f0 = fields(), grp = newId("spl"), T = total || 1, all = paid.length === parts.length; no ||= await takeNo();
+      const share = (amount: number) => { const f = amount / T, sc = (v: any) => rd((+v || 0) * f, dec);
+        return { ...f0, items: f0.items.map((it: any) => ({ ...it, qty: +((+it.qty || 1) * f).toFixed(3), ...(+it.disc ? { disc: sc(it.disc) } : {}) })), subtotal: sc(f0.subtotal), discount: sc(f0.discount),
+          charges: (f0.charges || []).map((c: any) => ({ ...c, amount: sc(c.amount) })), chargesTotal: sc(f0.chargesTotal), tax: sc(f0.tax), total: rd(amount, dec) }; };
+      paid.forEach((pd, i) => { const po = { ...share(parts[i]), status: "closed", updatedAt: now, closedAt: now, payment: { ...pd, split: { part: i + 1, of: parts.length, group: grp } } };
+        if (i === 0 && live_eo && all) write("orders", live_eo.id, { ...po, no, shiftId: openShift(x)?.id || null, handledBy: who() });
         else write("orders", newId("pos") + "_" + (i + 1), { ...base(no), ...po, createdAt: live_eo?.createdAt || now }, "set"); });
+      // not all paid: what's left stays open with the same number (the order itself when it was saved), to be paid later from Orders
+      if (!all) { const rest = { ...share(total - parts.slice(0, paid.length).reduce((a, b) => a + b, 0)), updatedAt: now };
+        if (live_eo) { write("orders", live_eo.id, { ...rest, ...(live_eo.no ? {} : { no }) }); saveTags(live_eo.id); }
+        else { const rid = newId("pos"); write("orders", rid, { ...base(no), ...rest, status: "active", createdAt: now }, "set"); saveTags(rid); } }
       reset();
       const last = paid[paid.length - 1];
+      if (!all) { note(`${paid.length} of ${parts.length} parts paid · the rest is open as order #${no}`); return; }
       saleTick();
       if (last.type === "cash") await ask<void>(done => <ChangeShown amount={last.change} title={`Sale complete · ${parts.length} checks`} money={cur} onClose={() => done()} />);
       if (device!.settings?.lockAfterSale && pinsOn(S)) setCashier(null);
@@ -274,18 +293,18 @@ export function Register() {
   const doPrint = async (kind: "receipt" | "kitchen", no?: string) => {   // no: a new order's number, taken just before
     if (!cart.length && !live_eo) return say("Nothing to print");
     if (kind === "receipt" && !can(S, cashier, live_eo?.status === "closed" ? "pos_reprint" : "pos_print_check")) return say("Your role doesn't allow printing this.");
-    const now = new Date().toISOString(), o: any = live_eo && ro ? live_eo : { ...(live_eo || { no: "", createdAt: now }), ...(no ? { no } : {}), ...fields(), ...(live_eo ? { customerName: live_eo.customerName, phone: live_eo.phone } : {}) };
+    const now = new Date().toISOString(), o: any = live_eo && ro ? live_eo : { ...(live_eo || { no: "", createdAt: now }), ...(no ? { no } : {}), ...fields(), ...(live_eo ? { customerName: live_eo.customerName, phone: live_eo.phone } : {}), rounding: t.rnd };
     const items = kind === "kitchen" && live_eo && !ro ? cart.filter(l => l.qty > (l.saved || 0)).map(({ saved, uid: _u, ...l }) => ({ ...l, qty: +(l.qty - (saved || 0)).toFixed(3) })) : o.items;
     const r = await printJob(device!, kind, pr => { if (kind === "receipt") return receiptText(S, branch, o); const its = items.filter((i: any) => printerHas(S, pr, i)); return its.length ? kitchenText({ ...o, items: its }, S, branch?.brandId) : null; });
     if (r.preview != null) return setDlg(<Sheet title={kind === "receipt" ? "Receipt (preview)" : "Kitchen ticket (preview)"} width={440} onClose={() => setDlg(null)}><pre className="whitespace-pre-wrap font-mono text-xs text-gray-900 dark:text-gray-50">{r.preview}</pre></Sheet>);
     if (r.bad.length) setDlg(<Sheet title="Printing failed" width={460} onClose={() => setDlg(null)}><p className="whitespace-pre-line text-sm text-red-600 dark:text-red-500">{r.bad.join("\n")}</p></Sheet>);
   };
   // Pickup & Delivery: today's pickup and delivery orders, a new one, and the drivers
-  const pdBoard = () => setDlg(<PDBoard x={x} area={area} onOpen={openOrder} onClose={() => setDlg(null)} />);
+  const pdBoard = () => setDlg(<PDBoard x={x} area={area} onOpen={openFrom} onClose={() => setDlg(null)} />);
   const swipe = useRef<{ x: number; y: number } | null>(null), swiped = useRef(false);   // swiping the menu sideways changes category
   const pdBoardRef = useRef(pdBoard); pdBoardRef.current = pdBoard;   // the banner opens the latest one
   // Tables; a free table asks its guests (Back returns to Tables)
-  const tablesPage = () => setDlg(<TablesDialog x={x} area={area} onClose={() => setDlg(null)} onOpen={openOrder} onFree={async n => { setDlg(null);
+  const tablesPage = () => setDlg(<TablesDialog x={x} area={area} onClose={() => setDlg(null)} onOpen={openFrom} onFree={async n => { setDlg(null); if (live_eo && unsaved()) return say("Save, hold or clear the current order first");
     const g = await ask<number | null>(done => <NumberAsk title={"Guests at " + tblLbl(n)} back="Back" onDone={done} />); if (g == null) return tablesPage();
     if (live_eo) reset(); setTable(n); if (otype !== "dinein") switchType("dinein"); setGuests(Math.max(0, Math.round(g))); }} />);
   // Functions: a full page of big tiles in groups (Shift, Orders, Device)
@@ -299,7 +318,7 @@ export function Register() {
     const reports = () => { if (!can(S, cashier, "pos_reports") && !can(S, cashier, "pos_endday")) return say("Your role doesn't allow POS reports."); setDlg(<ReportsDialog x={x} say={say} onClose={() => setDlg(null)} />); };
     const printers = () => { if (!can(S, cashier, "pos_settings")) return say("Your role doesn't allow device settings."); setDlg(<PrintersDialog x={x} onClose={() => setDlg(null)} />); };
     setDlg(<FnPage area={area} title="Home" who={[[(S.brands || []).find((b: any) => b.id === branch?.brandId)?.name || "Brand", branch?.name || "—"], ["Device", device!.name], ["User", cashier?.name || "—"], ["Till", openShift(x) ? "Open" : "Closed"]]} onClose={close} groups={[
-      { title: "Shift", items: [{ icon: RiSafe2Line, label: openShift(x) ? "Close Till" : "Open Till", onClick: go(till) }, { icon: RiMoonLine, label: "End of Day", onClick: go(endDay) }, ...(types.includes("delivery") ? [{ icon: RiEBike2Line, label: "Drivers", onClick: go(() => setDlg(<DriversDialog x={x} area={area} onOpen={openOrder} onClose={fnPage} />)) }] : [])] },
+      { title: "Shift", items: [{ icon: RiSafe2Line, label: openShift(x) ? "Close Till" : "Open Till", onClick: go(till) }, { icon: RiMoonLine, label: "End of Day", onClick: go(endDay) }, ...(types.includes("delivery") ? [{ icon: RiEBike2Line, label: "Drivers", onClick: go(() => setDlg(<DriversDialog x={x} area={area} onOpen={openFrom} onClose={fnPage} />)) }] : [])] },
       { title: "Device", items: [{ icon: RiBarChartBoxLine, label: "Reports", onClick: go(reports) }, { icon: RiComputerLine, label: "Printers & Devices", onClick: go(printers) },
         { icon: sound ? RiVolumeUpLine : RiVolumeMuteLine, label: sound ? "Sound On" : "Sound Off", onClick: () => { const v = !sound; setSound(v); void kv.setItem("skwyd_sound", v ? "on" : "off"); setTimeout(() => fnRef.current()); }   /* Home stays open, its tile shows the new setting */ },
         { icon: RiRefreshLine, label: "Sync Now", onClick: () => { reload(); close(); say(online ? "Syncing…" : "No connection"); } },
@@ -564,7 +583,7 @@ export function Register() {
         </div>
         <nav ref={navRef} data-bottom-bar className="relative mb-4 box-border flex overflow-hidden h-[60px] shrink-0 gap-1.5 rounded-lg border border-gray-200 bg-white p-1 shadow-xs dark:border-gray-900 dark:bg-[#090E1A]">
           <NavB pre={closePop} icon={RiHome5Line} label="Home" onClick={fnPage} />
-          <NavB pre={closePop} icon={RiFileListLine} label="Orders" onClick={() => setDlg(<OrdersList x={x} area={area} onOpen={o => openOrder(o, true)} onClose={() => setDlg(null)} />)} />
+          <NavB pre={closePop} icon={RiFileListLine} label="Orders" onClick={() => setDlg(<OrdersList x={x} area={area} onOpen={o => openFrom(o, true)} onClose={() => setDlg(null)} />)} />
           <NavB pre={closePop} icon={RiTableLine} label="Tables" onClick={tablesPage} />
           <NavB pre={closePop} icon={RiRouteLine} label="Pickup & Delivery" onClick={pdBoard} n={pdN} glow={!!pdN} />
           <NavB pre={closePop} icon={RiAddLine} label="New" onClick={() => { setDlg(null); setFromFn(false); setKb(false); setCat(""); reset(); }} />{/* New: every page closes, back to the menu */}

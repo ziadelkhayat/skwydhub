@@ -45,8 +45,12 @@ export function receiptText(S: Data, branch: Row | null, o: Row) {
   L.push("-".repeat(W));
   if (+o.discount) L.push(row(o.promo?.name ? String(o.promo.name).slice(0, 22) : o.discountType === "amt" ? "Discount" : "Discount " + o.discountPct + "%", "-" + (+o.discount).toFixed(dec)));
   (o.charges || []).filter((c: any) => +c.amount).forEach((c: any) => L.push(row(c.name, (+c.amount).toFixed(dec))));
-  if (a.showSubtotal !== false) L.push(row("Subtotal", net.toFixed(dec)));
+  // Subtotal + Delivery + Tax + Rounding = TOTAL
+  const fee = +o.deliveryFee || 0, rnd = +(o.payment?.rounding ?? o.rounding) || 0;
+  if (a.showSubtotal !== false) L.push(row("Subtotal", (net - fee - rnd).toFixed(dec)));
+  if (fee) L.push(row("Delivery", fee.toFixed(dec)));
   if (a.rcptTax) L.push(row("Tax", (+o.tax || 0).toFixed(dec)));
+  if (rnd) L.push(row("Rounding", rnd.toFixed(dec)));
   L.push(row("TOTAL " + sym, (+o.total || 0).toFixed(dec)));
   const t2 = money2(S, +o.total || 0); if (t2) L.push(row("", "= " + t2));
   if (o.payment) { const p = o.payment; L.push(row((o.status === "refund" ? "Refunded (" : "Paid (") + p.method + ")", Math.abs(+p.tendered || 0).toFixed(dec))); if (+p.change) L.push(row("Change", (+p.change).toFixed(dec))); }

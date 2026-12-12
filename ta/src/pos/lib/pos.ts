@@ -25,7 +25,7 @@ export const rrApply = (v: number, dec: number, rules?: any[]) => {
   const f = Math.pow(10, dec), x = Math.round(Math.abs(+v || 0) * f), dg = x % 10, r = dg && rules?.length ? rules.find(r => dg >= +r.from && dg <= +r.to) : null;
   return (Math.sign(+v || 0) * (r ? (r.up ? x - dg + 10 : x - dg) : x)) / f;
 };
-const rd = (n: number, dec: number) => +(+n || 0).toFixed(dec);   // money rounded to the currency's decimals
+export const rd = (n: number, dec: number) => +(+n || 0).toFixed(dec);   // money rounded to the currency's decimals
 export const money2 = (S: Data, n: number) => {
   const c = coS(S); if (!c.currency2 || !+c.rate2) return "";
   const d = +c.decimals2 || 0;
@@ -273,10 +273,10 @@ export function afterVoid(x0: Ctx, o: Row, qs: number[]) {
   return { items, subtotal: rd(t.sub, dec), discount: t.disc, discountPct: o.discountType === "amt" || ds.length ? (t.sub ? +(t.disc / t.sub * 100).toFixed(2) : 0) : (+o.discountPct || 0), tax: t.tax, charges: t.charges, chargesTotal: t.chT, total: t.total };
 }
 // the refund of the picked quantities: each item's price after the order discount, never more than what's left
-export function refundOf(o: Row, qs: number[]) {
+export function refundOf(o: Row, qs: number[], dec = 2) {
   const gross = (o.items || []).reduce((s: number, i: any) => s + lineNet(i), 0), share = gross ? (+o.total || 0) / gross : 1;
-  const left = +((+o.total || 0) - (+o.refundTotal || 0)).toFixed(2), all = (o.items || []).every((_: any, ix: number) => (qs[ix] || 0) >= retLeft(o, ix));
-  return all ? left : Math.min(left, +(o.items || []).reduce((s: number, i: any, ix: number) => s + lineNet(i) / (+i.qty || 1) * (qs[ix] || 0) * share, 0).toFixed(2));
+  const left = rd((+o.total || 0) - (+o.refundTotal || 0), dec), all = (o.items || []).every((_: any, ix: number) => (qs[ix] || 0) >= retLeft(o, ix));
+  return all ? left : Math.min(left, rd((o.items || []).reduce((s: number, i: any, ix: number) => s + lineNet(i) / (+i.qty || 1) * (qs[ix] || 0) * share, 0), dec));
 }
 
 /* ---------- the second currency at the till (Currency settings): what's due in it, and the change in it ---------- */

@@ -238,7 +238,8 @@ export function TagsPop({ S, init, area, onDone }: { S: Data; init: string[]; ar
 }
 
 // a reason picked from a list (Manage → Reasons), or written
-export function ReasonAsk({ title, reasons, ok = "Save", onDone }: { title: string; reasons: string[]; ok?: string; onDone: (r: string | null) => void }) {
+export function ReasonAsk({ title, reasons: listed, ok = "Save", onDone }: { title: string; reasons: string[]; ok?: string; onDone: (r: string | null) => void }) {
+  const reasons = [...listed.filter(z => z !== "_other"), "_other"];   // Other… is always there: a reason not on the list can be typed
   const [r, setR] = useState(""), [other, setOther] = useState(""), why = r === "_other" ? other.trim() : r, area = useContext(AreaCtx);
   // on the register: the window over the menu like Tags (✕ to close, Save at the top right), the reasons as tiles; Other… is typed on the keyboard
   if (area) return (
