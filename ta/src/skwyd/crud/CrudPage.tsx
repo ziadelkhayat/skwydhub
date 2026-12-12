@@ -32,7 +32,6 @@ import { toast } from "../ui/toast-lib";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { Checkbox } from "@/components/tremor/Checkbox";
 import { RiAddLine, RiArrowDownSLine, RiCloseLine } from "@remixicon/react";
-import { SEL_LOOK } from "../ui/kit-lib";
 import { FiltersButton, ListFilters, type FDef, type FVals } from "../ui/ListFilters";
 import { applyF } from "../ui/filters-lib";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
@@ -108,9 +107,9 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
   const deletedTab = /deleted/i.test(cfg.tabs.find(t => t[0] === tab)?.[1] || "");
   const columns = useMemo<DTColumn<Row>[]>(() => !s ? [] : cfg.cols.map((c, i) => ({ id: c.h, title: c.h, num: c.num, value: r => sortValue(c.cell(r, s)),
     cell: r => { if (i || !cfg.kids) return c.cell(r, s); const n = r.__kid ? 0 : cfg.kids(r, s).length, on = openK.has(r.id);
-      return <span className="flex items-center gap-1">{n ? <button type="button" aria-label={(on ? "Hide" : "Show") + " variants of " + r.name} aria-expanded={on}
+      return <span className="flex items-center gap-1">{n ? <Button type="button" variant="ghost" aria-label={(on ? "Hide" : "Show") + " variants of " + r.name} aria-expanded={on}
         onClick={e => { e.stopPropagation(); setOpenK(x => { const y = new Set(x); if (on) y.delete(r.id); else y.add(r.id); return y; }); }}
-        className="flex size-7 shrink-0 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"><RiArrowDownSLine className={cx("size-5 transition-transform", !on && "-rotate-90")} aria-hidden="true" /></button>
+        className="flex size-7 shrink-0 items-center justify-center rounded-md border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-500 dark:hover:bg-gray-800"><RiArrowDownSLine className={cx("size-5 transition-transform", !on && "-rotate-90")} aria-hidden="true" /></Button>
         : <span className={cx("shrink-0", r.__kid ? "w-12 ps-4 text-gray-400" : "w-7")} aria-hidden="true">{r.__kid ? "↳" : ""}</span>}{c.cell(r, s)}</span>; } })), [s, cfg, openK]);
 
   // Tremor dashboard template "Details" page: title, then the data table (filter bar, sortable columns, row menu, pagination)
@@ -273,10 +272,10 @@ function MultiDrop({ label, opts, cur, set, ph }: { label: ReactNode; opts: Opt[
   return (
     <Popover>{label}
       <PopoverTrigger asChild>
-        <button type="button" className={cx(SEL_LOOK, "flex w-full items-center justify-between gap-2 text-left")}>
+        <Button type="button" variant="secondary" className="flex w-full cursor-pointer items-center justify-between gap-2 py-2 pl-3 pr-7 text-left font-normal text-base sm:text-sm hover:bg-gray-50 dark:hover:bg-gray-950/50">
           <span className={cx("truncate", !picked.length && "text-gray-400 dark:text-gray-500")}>{!picked.length ? ph || "Choose..." : all && opts.length > 1 ? "All" : picked.join(", ")}</span>
           <RiArrowDownSLine className="size-4 shrink-0 text-gray-500" aria-hidden="true" />
-        </button>
+        </Button>
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={6} className="w-[var(--radix-popover-trigger-width)] p-2">
         <div className="max-h-64 overflow-y-auto">

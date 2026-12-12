@@ -1,13 +1,13 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // New orders and order edits from the web, API or call center: a Tremor banner over every screen (also the PIN screen),
 // and the new-order sound looping until every one of them is accepted or declined.
+import { RiNotification3Line } from "@remixicon/react";
 import { Card } from "@/components/tremor/Card";
 import { useEffect, useRef, useState } from "react";
 import type { Data, Row } from "../lib/db";
 import kv from "../lib/kv";
 import { money, nextOrderNo, openShift, type Ctx } from "../lib/pos";
 import { useStore } from "../lib/store";
-import { Icon } from "./Icon";
 
 const waiting = (S: Data, branchId: string) => S.orders.filter(o => o.branchId === branchId && !o.deleted && ((o.channel !== "pos" && o.status === "pending") || o.editRequest?.status === "pending"))
   .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
@@ -67,7 +67,7 @@ export function AlertBanner() {
     <div className="pointer-events-none fixed inset-x-0 top-3 z-[60] flex justify-center">
       {/* the whole banner is the button: a tap opens Pickup & Delivery */}
       <Card asChild className="pointer-events-auto flex w-[660px] max-w-[94%] items-center gap-4 border-amber-300 p-4 text-left shadow-lg dark:border-amber-700"><button type="button" onClick={() => openIt(o)}>
-        <span className="flex size-11 items-center justify-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400"><Icon name="bell" className="size-6" /></span>
+        <span className="flex size-11 items-center justify-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400"><RiNotification3Line className="size-6" aria-hidden="true" /></span>
         <div className="min-w-0 flex-1">
           <p className="font-semibold text-gray-900 dark:text-gray-50">{what} · {o.type === "delivery" ? "Delivery" : "Pickup"}{list.length > 1 ? `  (+${list.length - 1} more)` : ""}</p>
           <p className="truncate text-sm text-gray-500">{[o.customerName, (o.items || []).length + " items", money(S, o.total)].filter(Boolean).join(" · ")}</p>

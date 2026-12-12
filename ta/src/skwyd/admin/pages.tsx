@@ -37,9 +37,9 @@ const mrrOf = (cs: any[]) => cs.filter(c => !c.sub?.complimentary && c.sub?.stat
 /* ---------- dashboard: the business at a glance ---------- */
 const List = ({ title, rows, cell }: { title: string; rows: any[]; cell: (c: any) => React.ReactNode }) => <div className="space-y-3">
   <h3 className="border-b border-gray-200 px-6 py-4 text-base font-medium text-gray-800 dark:border-gray-800 dark:text-gray-50">{title}</h3>
-  {rows.length ? rows.map(c => <button key={c.id} type="button" onClick={() => openWin("/company?id=" + c.id)} className="flex w-full items-center gap-3 px-6 py-3 text-start hover:bg-gray-50 dark:hover:bg-gray-900">
+  {rows.length ? rows.map(c => <Button key={c.id} type="button" variant="ghost" onClick={() => openWin("/company?id=" + c.id)} className="h-auto justify-start whitespace-normal rounded-none border-0 font-normal flex w-full items-center gap-3 px-6 py-3 text-start text-base hover:bg-gray-50 dark:hover:bg-gray-900">
     <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-semibold text-blue-500 dark:bg-blue-500/15">{initials(c.name)}</span>
-    <span className="min-w-0 flex-1"><b className="block truncate text-sm font-medium text-gray-900 dark:text-gray-50">{c.name}</b><span className="text-xs text-gray-500">{c.account_no}</span></span>{cell(c)}</button>) : <Empty t="Nothing yet." />}</div>;
+    <span className="min-w-0 flex-1"><b className="block truncate text-sm font-medium text-gray-900 dark:text-gray-50">{c.name}</b><span className="text-xs text-gray-500">{c.account_no}</span></span>{cell(c)}</Button>) : <Empty t="Nothing yet." />}</div>;
 export function AdminDashboard() {
   const { data } = useAdmin(), cs = data.companies || [], cur = data.settings?.currency || "USD", nowT = useNow(), now = new Date(nowT), hr = now.getHours();
   const count = (st: string) => cs.filter(c => !c.sub?.complimentary && c.sub?.state === st).length;

@@ -1,6 +1,7 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // Tables (pos.html openTables): the store's tables by section (Manage → Store → Sections & Tables), free or occupied
 // with the open order's amount and time. A free table starts an In Store order on it; an occupied one opens its order. Hold one to move it.
+import { RiUserLine } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 import { Callout } from "@/components/tremor/Callout";
 import { Card } from "@/components/tremor/Card";
@@ -11,7 +12,6 @@ import { money, orderFields, totals, type Ctx } from "../lib/pos";
 import { printerHas, printJob } from "../lib/print";
 import { useStore } from "../lib/store";
 import { useHold } from "./hold";
-import { Icon } from "./Icon";
 import { Chip, Main, Panel } from "./Touch";
 
 const tblParts = (n: any) => String(n || "").split("+").map(x => x.trim()).filter(Boolean);   // merged tables are saved as "3+4"
@@ -85,7 +85,7 @@ export function TablesDialog({ x: x0, onFree, onOpen, onClose, area }: { x: Ctx;
             return <Card key={t.name} asChild className={cx("flex h-[140px] select-none flex-col justify-between rounded-lg border-[2.5px] p-4 text-left", age.c, on && "ring-4 ring-blue-500")}>
               <button type="button" aria-label={tblLbl(t.name) + (busy ? ", occupied" : ", free")} {...press(() => tap(t.name), () => hold(t.name))}>
                 <span className="flex items-center justify-between"><span className="text-xl font-semibold text-gray-900 dark:text-gray-50">{tblLbl(t.name)}</span>
-                  {busy && +(own[0] || os[0]).guests ? <span className="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-400"><Icon name="user" className="size-3.5" />{+(own[0] || os[0]).guests}</span> : null}</span>
+                  {busy && +(own[0] || os[0]).guests ? <span className="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-400"><RiUserLine className="size-3.5" aria-hidden="true" />{+(own[0] || os[0]).guests}</span> : null}</span>
                 {!busy ? <span className={cx("text-sm font-medium", age.t)}>Free</span> : merged ? <span>
                   <span className="block text-xl font-semibold text-gray-900 dark:text-gray-50">{money(x.S, os.reduce((a, o) => a + (+o.total || 0), 0))}</span>
                   <span className={cx("block text-sm font-semibold", age.t)}>Merged with {tblLbl(tblParts(os[0].table)[0])}</span>

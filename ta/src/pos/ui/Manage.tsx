@@ -1,5 +1,6 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // Manager approval (PIN), Void / Return, Reports and Devices (printers), from Tremor.
+import { RiArrowGoBackLine, RiForbidLine } from "@remixicon/react";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Callout } from "@/components/tremor/Callout";
@@ -146,7 +147,7 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
       </div>
     </div>);
   return area
-    ? <Panel area={area} icon={kind === "return" ? "ret" : "void"} cartOpen={!!sel} className={sel ? "flex flex-col" : undefined} title={sel ? head : title} onClose={() => onDone()} action={<Main variant="destructive" onClick={go}>{kind === "void" ? "Void" : "Return"}</Main>}>{sel ? regBody : body}</Panel>
+    ? <Panel area={area} icon={kind === "return" ? RiArrowGoBackLine : RiForbidLine} cartOpen={!!sel} className={sel ? "flex flex-col" : undefined} title={sel ? head : title} onClose={() => onDone()} action={<Main variant="destructive" onClick={go}>{kind === "void" ? "Void" : "Return"}</Main>}>{sel ? regBody : body}</Panel>
     : <Sheet title={title} width={660} onClose={() => onDone()} footer={<><span className="flex-1 text-sm text-red-600 dark:text-red-500">{err}</span><Button variant="secondary" onClick={() => onDone()}>Cancel</Button><Button variant="destructive" onClick={go}>{kind === "void" ? "Void" : "Return"}</Button></>}>{body}</Sheet>;
 }
 

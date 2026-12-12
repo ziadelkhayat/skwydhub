@@ -7,7 +7,6 @@ import { Button } from "@/components/tremor/Button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { cx } from "@/components/tremor/utils";
 import { useState } from "react";
-import { SEL_LOOK } from "./kit-lib";
 
 export function PickMany({ label, opts, onAdd, className }: { label: string; opts: { id: string; name: string; sub?: string }[]; onAdd: (ids: string[]) => void; className?: string }) {
   const [open, setOpen] = useState(false), [q, setQ] = useState(""), [on, setOn] = useState<string[]>([]);
@@ -17,9 +16,9 @@ export function PickMany({ label, opts, onAdd, className }: { label: string; opt
   const add = () => { if (on.length) onAdd(on); set(false); };
   return (
     <Popover open={open} onOpenChange={set}>
-      <PopoverTrigger aria-label={label} className={cx(SEL_LOOK, "flex w-48 items-center justify-between gap-2 bg-none text-start sm:w-56", className)}>
+      <PopoverTrigger asChild><Button type="button" variant="secondary" aria-label={label} className={cx("w-48 justify-between gap-2 px-3 text-start font-normal sm:w-56", className)}>
         <span className="truncate text-gray-500 dark:text-gray-400">{label}…</span><RiArrowDownSLine className="size-4 shrink-0 text-gray-500" />
-      </PopoverTrigger>
+      </Button></PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-0">
         <div className="border-b border-gray-200 p-2 dark:border-gray-800">
           <TInput type="search" autoFocus value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && list.length === 1 && !on.length) { onAdd([list[0].id]); set(false); } }}

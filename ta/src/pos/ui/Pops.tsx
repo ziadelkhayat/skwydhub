@@ -1,6 +1,7 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // What opens under a top button of the register (inside a Tremor Popover): Discount, Charges, Notes, Held orders (Retrieve) and Tags;
 // and the reason picker (decline, reject an edit). Built from Tremor: buttons, checkboxes, tabs, inputs, a textarea, badges.
+import { RiAddLine, RiDeleteBinLine, RiMoneyDollarCircleLine, RiPercentLine, RiPriceTag3Line, RiRestaurant2Line, RiStickyNoteLine, RiSubtractLine } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 import { Input as FInput } from "@/components/tremor/Input";
 import { F } from "@/skwyd/ui/kit";
@@ -10,7 +11,6 @@ import { cx } from "@/components/tremor/utils";
 import { useCallback, useContext, useRef, useState } from "react";
 import type { Data } from "../lib/db";
 import { chargeList, dsCalc, dsHere, type Ctx, type Disc, type Line, type LineDisc } from "../lib/pos";
-import { Icon } from "./Icon";
 import { Sheet, STEP_BTN, TileAsk } from "./Pickers";
 import { AreaCtx, Chip, Keyboard, Label, Main, Panel, Pick, Seg, PICK_GRID } from "./Touch";
 import { StatusDot } from "./StatusDot";
@@ -70,7 +70,7 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
   // a typed amount can't be more than the picked item, a % not more than 100
   const cap = lines.length ? Math.min(...lines.map(e => e.price * nOf(e))) : 0, vOk = +v > 0 && (pct ? +v <= 100 : +v <= cap + 1e-9), vTip = +v > 0 && !vOk ? (pct ? "Up to 100%" : "Not more than " + cur(cap)) : "";
   return (
-    <Panel area={area} cartOpen icon="pct" title={<span className="flex min-w-0 items-center gap-2">Discount · <span className="truncate text-blue-700 dark:text-blue-400">{one ? one.name : lines.length + " items"}</span></span>} onClose={onClose}
+    <Panel area={area} cartOpen icon={RiPercentLine} title={<span className="flex min-w-0 items-center gap-2">Discount · <span className="truncate text-blue-700 dark:text-blue-400">{one ? one.name : lines.length + " items"}</span></span>} onClose={onClose}
       action={<>{lines.some(l => l.disc) ? <Main variant="secondary" className="!text-red-600 dark:!text-red-500" onClick={() => onLineDone(lines.map(l => ({ idx: l.idx })))}>Remove</Main> : null}
         <Main disabled={!res || !(off > 0)} onClick={() => res && onLineDone(res)}>Apply</Main></>}>
       <div className="flex h-full gap-6">
@@ -83,7 +83,7 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
           <div ref={gridRef} className={cx(PICK_GRID, "relative min-h-0 flex-1 overflow-y-auto")}>
             {sets.map(x => { const z = picked.find(y => y.set.id === x.id), on = !!z || ask?.id === x.id, isP = x.type !== "fixed", big = !isP && !x.open && +x.amount > cap + 1e-9;   // an amount more than the item: greyed
               return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={big && !z} onClick={() => tap(x)}
-                title={<span className="flex items-center gap-2.5"><Icon name={isP ? "pct" : "dollar"} className="size-6 shrink-0 text-blue-600 dark:text-blue-500" /><span className="truncate">{x.name}</span></span>}
+                title={<span className="flex items-center gap-2.5">{isP ? <RiPercentLine className="size-6 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" /> : <RiMoneyDollarCircleLine className="size-6 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" />}<span className="truncate">{x.name}</span></span>}
                 sub={<span className="tabular-nums">{x.open ? (z ? (isP ? z.value + "%" : cur(z.value)) : isP ? "Open %" : "Open amount") : isP ? (+x.amount || 0) + "%" : cur(+x.amount || 0)}</span>} /></div>; })}
           </div>}
         </div>
@@ -94,9 +94,9 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
             <span className="min-w-8 text-base font-semibold text-blue-700 dark:text-blue-400">{e.qty}×</span>
             <span className="min-w-0 flex-1"><span className="block truncate text-base font-medium text-gray-900 dark:text-gray-50">{e.name}</span>
               {many(e) ? <span className="mt-2 flex items-center gap-2 whitespace-nowrap">{/* how many to discount: big touch buttons */}
-                <Button type="button" variant="secondary" aria-label="Fewer" disabled={nOf(e) <= 1} onClick={() => setNq(m => ({ ...m, [e.idx]: nOf(e) - 1 }))} className={STEP_BTN}><Icon name="minus" className="size-6" /></Button>
+                <Button type="button" variant="secondary" aria-label="Fewer" disabled={nOf(e) <= 1} onClick={() => setNq(m => ({ ...m, [e.idx]: nOf(e) - 1 }))} className={STEP_BTN}><RiSubtractLine className="size-6" aria-hidden="true" /></Button>
                 <b className="min-w-10 text-center text-xl tabular-nums text-gray-900 dark:text-gray-50">{nOf(e)}</b>
-                <Button type="button" variant="secondary" aria-label="More" disabled={nOf(e) >= e.qty} onClick={() => setNq(m => ({ ...m, [e.idx]: nOf(e) + 1 }))} className={STEP_BTN}><Icon name="plus" className="size-6" /></Button></span> : null}
+                <Button type="button" variant="secondary" aria-label="More" disabled={nOf(e) >= e.qty} onClick={() => setNq(m => ({ ...m, [e.idx]: nOf(e) + 1 }))} className={STEP_BTN}><RiAddLine className="size-6" aria-hidden="true" /></Button></span> : null}
               {/* as in the cart: each discount on its own line with its amount under the price, then the item's total */}
               {now.map((d, k) => <span key={k} className="-me-[5.75rem] flex justify-between gap-2 text-sm text-emerald-600"><span className="truncate">{d.name}{d.pct || d.rate ? ` (${d.pct || d.rate}%)` : ""}</span><span className="shrink-0 tabular-nums">−{cur(d.pct ? f * d.pct / 100 : +(d.amt || 0))}</span></span>)}
               {now.length ? <span className="-me-[5.75rem] flex justify-between gap-2 pt-0.5 text-sm font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span className="tabular-nums">{cur(Math.max(0, f - (r ? +(r.disc || 0) : +(e.disc || 0))))}</span></span> : null}</span>
@@ -134,7 +134,7 @@ export function DiscWin({ sym, cur, sub, init, initSet, initList, sets: all = []
   // a typed amount can't be more than the order, a % not more than 100
   const vOk = +v > 0 && (pct ? +v <= 100 : +v <= sub + 1e-9), vTip = +v > 0 && !vOk ? (pct ? "Up to 100%" : "Not more than " + cur(sub)) : "";
   return (
-    <Panel area={area} cartOpen icon="pct" title={<span className="flex items-center gap-2">Discount · <span className="text-blue-700 dark:text-blue-400">Whole order</span></span>} onClose={() => onDone(undefined)}
+    <Panel area={area} cartOpen icon={RiPercentLine} title={<span className="flex items-center gap-2">Discount · <span className="text-blue-700 dark:text-blue-400">Whole order</span></span>} onClose={() => onDone(undefined)}
       action={<>{was ? <Main variant="secondary" className="!text-red-600 dark:!text-red-500" onClick={() => onDone(null)}>Remove</Main> : null}
         <Main disabled={!ok} onClick={() => onDone({ type: "amt", value: save, list: picked })}>Apply</Main></>}>
       <div className="flex h-full gap-6">
@@ -146,7 +146,7 @@ export function DiscWin({ sym, cur, sub, init, initSet, initList, sets: all = []
           <div ref={gridRef} className={cx(PICK_GRID, "relative min-h-0 flex-1 overflow-y-auto")}>
             {sets.map(x => { const why = (offOf ? offOf(x) : "") || (x.type === "fixed" && !x.open && +x.amount > sub + 1e-9 ? "More than the order" : ""), z = picked.find(y => y.set.id === x.id), on = !!z || ask?.id === x.id, isP = x.type !== "fixed";
               return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={!!why && !z} onClick={() => tap(x)}
-                title={<span className="flex items-center gap-2.5"><Icon name={isP ? "pct" : "dollar"} className="size-6 shrink-0 text-blue-600 dark:text-blue-500" /><span className="truncate">{x.name}</span></span>}
+                title={<span className="flex items-center gap-2.5">{isP ? <RiPercentLine className="size-6 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" /> : <RiMoneyDollarCircleLine className="size-6 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" />}<span className="truncate">{x.name}</span></span>}
                 sub={<span className="tabular-nums">{x.open ? (z ? (isP ? z.value + "%" : cur(z.value)) : isP ? "Open %" : "Open amount") : isP ? (+x.amount || 0) + "%" : cur(+x.amount || 0)}</span>} /></div>; })}
           </div>
         </div>
@@ -177,7 +177,7 @@ export function ChargesWin({ list, cur, picked, open, area, onDone }: { list: an
         <div className="min-w-0 flex-1 relative">
           {ask ? <TileAsk key={ask} grid={gridRef} id={ask} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot onEnter={() => { if (+v > 0) {  setO(m => ({ ...m, [ask]: +v })); setP(l => [...new Set([...l, ask])]); setAsk(null); setV("");  } }} footer={<Main className="w-full" disabled={!(+v > 0)} onClick={() => {  setO(m => ({ ...m, [ask]: +v })); setP(l => [...new Set([...l, ask])]); setAsk(null); setV("");  }}>Add</Main>}><div className="flex h-20 items-center justify-between gap-3 rounded-lg border-2 border-blue-600 px-5 dark:border-blue-500"><span className="min-w-0 truncate text-sm text-gray-500">{list.find(c => c.id === ask)?.name}</span><span className="text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v || "0"}</span></div></TileAsk> : null}
           {!list.length ? <p className="text-gray-500">No charges for this order type. Add them in the back office under Manage → Charges.</p> : <>
-            <div ref={gridRef} className={cx(PICK_GRID, "relative")}>{list.map(c => <div key={c.id} data-tile={c.id}><Pick color={c.color} on={p.includes(c.id) || ask === c.id} onClick={() => tap(c)} title={<span className="flex items-center gap-2.5"><Icon name="dollar" className="size-6 text-blue-600 dark:text-blue-500" />{c.name}</span>} sub={amt(c)} /></div>)}</div></>}
+            <div ref={gridRef} className={cx(PICK_GRID, "relative")}>{list.map(c => <div key={c.id} data-tile={c.id}><Pick color={c.color} on={p.includes(c.id) || ask === c.id} onClick={() => tap(c)} title={<span className="flex items-center gap-2.5"><RiMoneyDollarCircleLine className="size-6 text-blue-600 dark:text-blue-500" aria-hidden="true" />{c.name}</span>} sub={amt(c)} /></div>)}</div></>}
         </div>
       </div>
     </Panel>);
@@ -190,7 +190,7 @@ export function NotesPop({ init, area, onDone, keys = true }: { init: { receipt:
   return (
     <Panel area={area} title="Notes" onClose={() => onDone(null)}
       action={<Main disabled={n.kitchen.trim() === (init.kitchen || "").trim() && n.receipt.trim() === (init.receipt || "").trim()} onClick={() => onDone({ kitchen: n.kitchen.trim(), receipt: n.receipt.trim() })}>Save</Main>} className="flex flex-col gap-4">
-      <Seg value={which} onChange={setWhich} items={[["kitchen", <><Icon name="chef" className="size-5" />Kitchen note</>], ["receipt", <><Icon name="note" className="size-5" />Receipt note</>]]} />
+      <Seg value={which} onChange={setWhich} items={[["kitchen", <><RiRestaurant2Line className="size-5" aria-hidden="true" />Kitchen note</>], ["receipt", <><RiStickyNoteLine className="size-5" aria-hidden="true" />Receipt note</>]]} />
       <div className="relative">
         <Textarea autoCapitalize="sentences" value={t} inputMode={keys ? "none" : undefined} autoFocus={!keys} onFocus={() => setKb(keys)} onClick={() => setKb(keys)} onChange={e => setN(m => ({ ...m, [which]: e.target.value }))} placeholder="Type the note" aria-label={which === "kitchen" ? "Kitchen note" : "Receipt note"} className="min-h-24 !text-base" />
         {t ? <Button type="button" variant="ghost" onClick={() => setN(m => ({ ...m, [which]: "" }))} className="absolute right-2 top-2 rounded-lg text-red-600 dark:text-red-500">Clear</Button> : null}
@@ -212,7 +212,7 @@ export function HeldPop({ held, cur, label, onPick, onDelete, onClose, onHold, d
         <span className="block truncate text-sm text-gray-500">{n} {n === 1 ? "item" : "items"} · {cur(h.total)} · {tm(h.at)}</span><StatusDot label="Held" className="mt-1" /></span>
       <span className={cx("text-sm font-semibold", m >= 30 ? "text-red-600" : m >= 15 ? "text-amber-600" : "text-gray-500")}>{m} min</span>
       {sure === h.id ? <Main variant="destructive" onClick={() => { setSure(""); onDelete(h); }}>Delete</Main>
-        : <Button variant="secondary" aria-label={"Delete H" + h.n} className="size-14 rounded-md p-0" onClick={() => setSure(h.id)}><Icon name="trash" className="size-5 text-red-600" /></Button>}
+        : <Button variant="secondary" aria-label={"Delete H" + h.n} className="size-14 rounded-md p-0" onClick={() => setSure(h.id)}><RiDeleteBinLine className="size-5 text-red-600" aria-hidden="true" /></Button>}
       <Main onClick={() => onPick(h)}>Resume</Main></div>; })}</div>;
   return (
     <Panel area={area} title={onHold ? "Hold order" : "Orders on hold"} onClose={onClose}
@@ -235,7 +235,7 @@ export function TagsPop({ S, init, area, onDone }: { S: Data; init: string[]; ar
     <Panel area={area} title="Tags" onClose={() => onDone(null)} action={<Main disabled={same(sel, init)} onClick={() => onDone(sel)}>Save</Main>}>
       {!l.length ? <p className="text-gray-500">No order tags yet. Add them in the back office under Manage → Tags.</p> :
         <div className={PICK_GRID}>{l.map(t => { const on = sel.includes(t.id);
-          return <Pick key={t.id} color={t.color} on={on} onClick={() => setSel(v => (on ? v.filter(y => y !== t.id) : [...v, t.id]))} title={<span className="flex items-center gap-2.5"><Icon name="tag" className="size-6 text-blue-600 dark:text-blue-500" />{t.name}</span>} />; })}</div>}
+          return <Pick key={t.id} color={t.color} on={on} onClick={() => setSel(v => (on ? v.filter(y => y !== t.id) : [...v, t.id]))} title={<span className="flex items-center gap-2.5"><RiPriceTag3Line className="size-6 text-blue-600 dark:text-blue-500" aria-hidden="true" />{t.name}</span>} />; })}</div>}
     </Panel>);
 }
 

@@ -1,11 +1,9 @@
-import { cx } from "@/components/tremor/utils";
 import { RiArrowLeftLine, RiSettings5Line } from "@remixicon/react";
 import { Callout } from "@/components/tremor/Callout";
 import { PageHead } from "../ui/Record";
 import { LineTabs, Section } from "../ui/Section";
 import { Label } from "@/components/tremor/Label";
 import { ChoiceButton } from "../ui/Choice";
-import { buttonVariants } from "@/components/tremor/Button";
 import { Checkbox } from "@/components/tremor/Checkbox";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // A brand's page (Manage → Brands → a brand): its details and Edit Brand, and Settings with the portal's tabs (Receipt, Call Center,
@@ -85,7 +83,7 @@ function Settings({ s, b, admin, back }: { s: Record<string, any[]>; b: any; adm
     else if (f.t === "select") ctl = <SelectNative disabled={!admin} value={String(v[f.k] || "")} onChange={e => set(f.k, e.target.value)}>{(f.o(b) as [string, string][]).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative>;
     else if (f.t === "area") ctl = <Textarea rows={3} disabled={!admin} value={v[f.k] || ""} onChange={e => set(f.k, e.target.value)} />;
     else if (f.t === "img") ctl = <div className="flex flex-wrap items-center gap-3">{v[f.k] ? <img src={v[f.k]} alt="" className="h-16 max-w-40 rounded-lg border border-gray-200 object-contain dark:border-gray-800" /> : <span className="text-sm text-gray-500">No image</span>}
-      {admin && <><Label className={cx(buttonVariants({ variant: "secondary" }), "cursor-pointer gap-2")}>Choose photo<input type="file" accept="image/*" hidden onChange={async e => { const fl = e.target.files?.[0]; if (fl) { try { set(f.k, await shrink(fl)); } catch { toast("Couldn't read the picture.", "error"); } } }} /></Label>
+      {admin && <><Button asChild variant="secondary" className="cursor-pointer gap-2"><Label>Choose photo<input type="file" accept="image/*" hidden onChange={async e => { const fl = e.target.files?.[0]; if (fl) { try { set(f.k, await shrink(fl)); } catch { toast("Couldn't read the picture.", "error"); } } }} /></Label></Button>
         {v[f.k] && <Button type="button" variant="secondary" onClick={() => set(f.k, "")} className="gap-1.5 px-2.5 py-1.5">Remove</Button>}</>}</div>;
     else ctl = <Input type={f.t === "num" ? "number" : "text"} min={f.t === "num" ? 0 : undefined} disabled={!admin} placeholder={f.ph || ""} value={v[f.k] ?? ""} onChange={e => set(f.k, f.t === "num" ? (e.target.value === "" ? null : +e.target.value) : e.target.value)} />;
     return <div key={f.k} className="border-b border-gray-100 py-4 dark:border-gray-800">{lab}{help}{ctl}</div>;

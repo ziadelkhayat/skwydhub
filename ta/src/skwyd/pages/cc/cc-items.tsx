@@ -1,11 +1,12 @@
 // The Call Center's item windows, drawn with Tremor Raw: an item's options (modifiers) and its variants, opened in the menu's place with the cart in view.
 // Same rules as the POS item windows (pos/ui/Pickers.tsx, which the POS keeps): min/max per modifier, free options, repeatable options.
+import { RiCheckLine, RiDeleteBinLine, RiRestaurantLine } from "@remixicon/react";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
+import { Card } from "@/components/tremor/Card";
 import { cx } from "@/components/tremor/utils";
 import { useState } from "react";
 import { modRule, type ModData, type ModOpt } from "@/pos/lib/pos";
-import { CcIcon } from "./cc-icons";
 import { Panel, type Area } from "./cc-ui";
 
 export type Picked = { options: { id: string; modifierId: string; name: string; price: number }[]; unitPrice: number; mods: string; note: string; qty?: number };
@@ -56,29 +57,28 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
       <div className="grid auto-rows-[88px] grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{/* every option tile the same size */}
         {l.opts.map(o => { const n = sel[gi][o.id] || 0, full = !!mx && mx > 1 && cnt(gi) >= mx, dis = o.oos || (full && !n);
           return (
-            <button key={o.id} type="button" disabled={dis} onClick={() => tap(gi, o)} aria-label={o.name + (n ? ", " + n + " picked" : "")}
-              className={cx("relative flex h-full flex-col items-start justify-start gap-0.5 overflow-hidden rounded-md border px-3.5 py-2.5 text-left shadow-xs transition disabled:cursor-not-allowed disabled:opacity-50",
+            <Card key={o.id} asChild className={cx("flex h-full flex-col items-start justify-start gap-0.5 overflow-hidden rounded-md px-3.5 py-2.5 transition disabled:cursor-not-allowed disabled:opacity-50",
                 n ? "border-blue-500 bg-blue-50 ring-2 ring-blue-200 dark:border-blue-500 dark:bg-blue-500/10 dark:ring-blue-700/30"
-                  : cx("bg-white hover:bg-gray-50 dark:bg-[#090E1A] dark:hover:bg-gray-900", short && !o.oos ? "border-red-300 dark:border-red-500/50" : "border-gray-200 dark:border-gray-800"))}>
+                  : cx("hover:bg-gray-50 dark:hover:bg-gray-900", short && !o.oos ? "border-red-300 dark:border-red-500/50" : "border-gray-200 dark:border-gray-800"))}><button type="button" disabled={dis} onClick={() => tap(gi, o)} aria-label={o.name + (n ? ", " + n + " picked" : "")}>
               <span className="line-clamp-2 text-sm font-medium leading-snug text-gray-900 dark:text-gray-50">{o.name}</span>
               <span className={cx("text-xs", o.oos ? "text-amber-600 dark:text-amber-500" : "text-blue-500")}>{o.oos ? "Out of stock" : o.price ? "+" + money(o.price) : "Free"}</span>
               {rep ? (
                 // several of the same: + alone at 0; bin · 1 · + at one; − · n · + above
                 <span className={cx("absolute bottom-2 right-2 flex items-center gap-0.5 rounded-full p-0.5", n ? "bg-blue-500" : "")}>
                   {n ? <span role="button" tabIndex={0} aria-label={n === 1 ? "Remove " + o.name : "One less " + o.name} onClick={e => { e.stopPropagation(); tap(gi, o, -1); }}
-                    className={cx(RB, n === 1 ? "bg-red-50 text-red-600 dark:bg-red-400/10 dark:text-red-400" : "bg-white text-blue-600 dark:bg-gray-950 dark:text-blue-400")}>{n === 1 ? <CcIcon name="trash" className="size-3.5" /> : "−"}</span> : null}
+                    className={cx(RB, n === 1 ? "bg-red-50 text-red-600 dark:bg-red-400/10 dark:text-red-400" : "bg-white text-blue-600 dark:bg-gray-950 dark:text-blue-400")}>{n === 1 ? <RiDeleteBinLine className="size-3.5" aria-hidden="true" /> : "−"}</span> : null}
                   {n ? <span className="min-w-6 text-center text-sm font-semibold tabular-nums text-white">{n}</span> : null}
                   <span role="button" tabIndex={0} aria-label={"One more " + o.name} onClick={e => { e.stopPropagation(); if (!full) tap(gi, o, 1); }}
                     className={cx(RB, n ? "bg-white text-blue-600 dark:bg-gray-950 dark:text-blue-400" : "bg-blue-500 text-white", full && "opacity-40")}>+</span>
                 </span>)
-                : n ? <span className="absolute bottom-2 right-2 flex size-6 items-center justify-center rounded-full bg-blue-500 text-white"><CcIcon name="check" className="size-4" /></span>
+                : n ? <span className="absolute bottom-2 right-2 flex size-6 items-center justify-center rounded-full bg-blue-500 text-white"><RiCheckLine className="size-4" aria-hidden="true" /></span>
                 : <span className="absolute bottom-2.5 right-2.5 size-5 rounded-full border border-gray-300 dark:border-gray-700" aria-hidden />}
-            </button>); })}
+            </button></Card>); })}
       </div>
     </section>); });
   return (
-    <Panel area={area} icon="bowl" title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
-      action={<>{onRemove ? <Button variant="secondary" className="shrink-0 gap-2 text-red-600 dark:text-red-500" onClick={onRemove}><CcIcon name="trash" className="size-4" />Remove item</Button> : null}
+    <Panel area={area} icon={RiRestaurantLine} title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
+      action={<>{onRemove ? <Button variant="secondary" className="shrink-0 gap-2 text-red-600 dark:text-red-500" onClick={onRemove}><RiDeleteBinLine className="size-4" aria-hidden="true" />Remove item</Button> : null}
         <Button className="shrink-0" disabled={same || missing >= 0} onClick={ok}>{(missing >= 0 ? "Pick " + missName + " · " : edit ? "Save · " : "Add · ") + money(price() * qty)}</Button></>}>
       {err ? <p className="px-6 pt-3 text-sm text-red-600 dark:text-red-500">{err}</p> : null}
       <div className="min-h-0 flex-1 overflow-y-auto p-6">{groups}</div>
@@ -92,10 +92,9 @@ export function VariantPicker({ name, setName, list, money, area, onDone }: { na
       <div className="mx-auto w-full max-w-[620px]">
         <div className="mb-3 flex items-center gap-2"><h3 className="text-sm font-semibold text-gray-900 dark:text-gray-50">{setName || "Choose a variant"}</h3><Badge variant="neutral">Choose 1</Badge></div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {list.map(v => <button key={v.id} type="button" disabled={v.oos} onClick={() => onDone(v.id)}
-            className="flex h-24 flex-col justify-between rounded-md border border-gray-200 bg-white p-4 text-left shadow-xs transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-800 dark:bg-[#090E1A] dark:hover:bg-gray-900">
+          {list.map(v => <Card key={v.id} asChild className="flex h-24 flex-col justify-between rounded-md border-gray-200 p-4 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-800 dark:hover:bg-gray-900"><button type="button" disabled={v.oos} onClick={() => onDone(v.id)}>
             <span className="text-sm font-semibold text-gray-900 dark:text-gray-50">{v.name}</span><span className={cx("text-sm font-medium", v.oos ? "text-amber-600 dark:text-amber-500" : "text-blue-500")}>{v.oos ? "Out of stock" : money(v.price)}</span>
-          </button>)}
+          </button></Card>)}
         </div>
       </div>
     </Panel>);

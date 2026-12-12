@@ -138,8 +138,8 @@ function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[];
     if (ok) { toast(ed ? "Promotion saved" : "Promotion created"); onClose(); }
   }
   const st = status({ ...P, deleted: false }), dy = (P.days || []).map((k: string) => DAYS.find(x => x[0] === k)?.[1]).filter(Boolean), br = (P.branchIds || []).map((id: string) => s.branches.find(b => b.id === id)?.name).filter(Boolean);
-  const stepBtn = (n: number, t: string) => <button type="button" onClick={() => n === 1 ? setStep(1) : next()} className={"flex items-center gap-2 text-sm font-medium " + (step === n ? "text-blue-500" : "text-gray-500 dark:text-gray-400")}>
-    <i className={"flex size-6 items-center justify-center rounded-full text-xs not-italic " + (step === n ? "bg-blue-500 text-white" : "bg-gray-100 dark:bg-gray-900")}>{n}</i>{t}</button>;
+  const stepBtn = (n: number, t: string) => <Button type="button" variant="ghost" onClick={() => n === 1 ? setStep(1) : next()} className={"flex items-center gap-2 rounded-none border-0 p-0 text-sm font-medium hover:bg-transparent dark:hover:bg-transparent " + (step === n ? "text-blue-500 dark:text-blue-500" : "text-gray-500 dark:text-gray-400")}>
+    <i className={"flex size-6 items-center justify-center rounded-full text-xs not-italic " + (step === n ? "bg-blue-500 text-white" : "bg-gray-100 dark:bg-gray-900")}>{n}</i>{t}</Button>;
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full overflow-y-auto sm:max-w-4xl" aria-describedby={undefined}>

@@ -1,6 +1,7 @@
 // The Call Center's windows over the menu, drawn with Tremor Raw: Discount (whole order, or the items tapped in the cart), Charges, Notes, Tags,
 // a reason (void, cancel, decline), the customer's phone and their Orders History. They work exactly as the POS windows (pos/ui/Pops.tsx,
 // pos/ui/Customer.tsx), which the POS keeps; the rules they share (which discounts apply, the order tags, the phone's country code) come from there.
+import { RiMoneyDollarCircleLine, RiPercentLine, RiPriceTag3Line, RiRestaurant2Line, RiStickyNoteLine, type RemixiconComponentType } from "@remixicon/react";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
@@ -16,14 +17,13 @@ import { useCallback, useRef, useState } from "react";
 import type { LineDisc } from "@/pos/lib/pos";
 import { orderTags } from "@/pos/ui/Pops";
 import { splitPhone } from "@/pos/ui/Customer";
-import { CcIcon } from "./cc-icons";
 import { AskBox, Main, Panel, Pick, PICK_GRID, Seg, TileAsk, type Area } from "./cc-ui";
 
 const typed = (k: string, s: string) => k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 8 ? s : s === "0" ? k : s + k;
 // nothing changed: the main button stays greyed out
 const same = (a: string[], b: string[]) => a.length === b.length && a.every(x => b.includes(x));
-const TileTitle = ({ icon, children }: { icon: string; children: React.ReactNode }) =>
-  <span className="flex items-center gap-2"><CcIcon name={icon} className="size-4 shrink-0 text-blue-500" /><span className="truncate">{children}</span></span>;
+const TileTitle = ({ icon: Ic, children }: { icon: RemixiconComponentType; children: React.ReactNode }) =>
+  <span className="flex items-center gap-2"><Ic className="size-4 shrink-0 text-blue-500" aria-hidden="true" /><span className="truncate">{children}</span></span>;
 
 // Discount on the items tapped in the cart: several saved discounts can be picked, each on the item's original total, added up (never more than the item)
 type DiscLine = { idx: number; name: string; qty: number; price: number; disc?: number; discPct?: number; discs?: LineDisc[] };
@@ -52,7 +52,7 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
   const cap = lines.length ? Math.min(...lines.map(e => e.price * nOf(e))) : 0, vOk = +v > 0 && (pct ? +v <= 100 : +v <= cap + 1e-9), vTip = +v > 0 && !vOk ? (pct ? "Up to 100%" : "Not more than " + cur(cap)) : "";
   const addAsk = () => { setPicked(l => [...l, { set: ask, value: +v }]); setAsk(null); setV(""); };
   return (
-    <Panel area={area} cartOpen icon="pct" title={<span className="flex min-w-0 items-center gap-2">Discount · <span className="truncate text-blue-500">{one ? one.name : lines.length + " items"}</span></span>} onClose={onClose}
+    <Panel area={area} cartOpen icon={RiPercentLine} title={<span className="flex min-w-0 items-center gap-2">Discount · <span className="truncate text-blue-500">{one ? one.name : lines.length + " items"}</span></span>} onClose={onClose}
       action={<>{lines.some(l => l.disc) ? <Main variant="secondary" className="text-red-600 dark:text-red-500" onClick={() => onLineDone(lines.map(l => ({ idx: l.idx })))}>Remove</Main> : null}
         <Main disabled={!res || !(off > 0)} onClick={() => res && onLineDone(res)}>Apply</Main></>}>
       <div className="flex h-full gap-6">
@@ -63,7 +63,7 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
           {!sets.length ? <p className="text-sm text-gray-500">No discounts for items. Set a discount's Qualification to Item or Order &amp; Item in the back office under Marketing → Discounts.</p> :
           <div ref={gridRef} className={cx(PICK_GRID, "relative min-h-0 flex-1 overflow-y-auto")}>
             {sets.map(x => { const z = picked.find(y => y.set.id === x.id), on = !!z || ask?.id === x.id, isP = x.type !== "fixed", big = !isP && !x.open && +x.amount > cap + 1e-9;   // an amount more than the item: greyed
-              return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={big && !z} onClick={() => tap(x)} title={<TileTitle icon={isP ? "pct" : "dollar"}>{x.name}</TileTitle>}
+              return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={big && !z} onClick={() => tap(x)} title={<TileTitle icon={isP ? RiPercentLine : RiMoneyDollarCircleLine}>{x.name}</TileTitle>}
                 sub={<span className="tabular-nums">{x.open ? (z ? (isP ? z.value + "%" : cur(z.value)) : isP ? "Open %" : "Open amount") : isP ? (+x.amount || 0) + "%" : cur(+x.amount || 0)}</span>} /></div>; })}
           </div>}
         </div>
@@ -111,7 +111,7 @@ export function DiscWin({ sym, cur, sub, init, initSet, initList, sets: all = []
   const vOk = +v > 0 && (pct ? +v <= 100 : +v <= sub + 1e-9), vTip = +v > 0 && !vOk ? (pct ? "Up to 100%" : "Not more than " + cur(sub)) : "";
   const addAsk = () => { setPicked(l => [...l, { set: ask, value: +v }]); setAsk(null); setV(""); };
   return (
-    <Panel area={area} cartOpen icon="pct" title={<span className="flex items-center gap-2">Discount · <span className="text-blue-500">Whole order</span></span>} onClose={() => onDone(undefined)}
+    <Panel area={area} cartOpen icon={RiPercentLine} title={<span className="flex items-center gap-2">Discount · <span className="text-blue-500">Whole order</span></span>} onClose={() => onDone(undefined)}
       action={<>{was ? <Main variant="secondary" className="text-red-600 dark:text-red-500" onClick={() => onDone(null)}>Remove</Main> : null}
         <Main disabled={!ok} onClick={() => onDone({ type: "amt", value: save, list: picked })}>Apply</Main></>}>
       <div className="flex h-full gap-6">
@@ -121,7 +121,7 @@ export function DiscWin({ sym, cur, sub, init, initSet, initList, sets: all = []
             <AskBox label={ask.name}>{pct ? (v || "0") + "%" : sym + (v || "0")}</AskBox></TileAsk> : null}
           <div ref={gridRef} className={cx(PICK_GRID, "relative min-h-0 flex-1 overflow-y-auto")}>
             {sets.map(x => { const why = (offOf ? offOf(x) : "") || (x.type === "fixed" && !x.open && +x.amount > sub + 1e-9 ? "More than the order" : ""), z = picked.find(y => y.set.id === x.id), on = !!z || ask?.id === x.id, isP = x.type !== "fixed";
-              return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={!!why && !z} onClick={() => tap(x)} title={<TileTitle icon={isP ? "pct" : "dollar"}>{x.name}</TileTitle>}
+              return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={!!why && !z} onClick={() => tap(x)} title={<TileTitle icon={isP ? RiPercentLine : RiMoneyDollarCircleLine}>{x.name}</TileTitle>}
                 sub={<span className="tabular-nums">{x.open ? (z ? (isP ? z.value + "%" : cur(z.value)) : isP ? "Open %" : "Open amount") : isP ? (+x.amount || 0) + "%" : cur(+x.amount || 0)}</span>} /></div>; })}
           </div>
         </div>
@@ -149,7 +149,7 @@ export function ChargesWin({ list, cur, picked, open, area, onDone }: { list: an
         {ask ? <TileAsk key={ask} grid={gridRef} id={ask} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot onEnter={() => { if (+v > 0) addAsk(ask); }} footer={<Button className="w-full" disabled={!(+v > 0)} onClick={() => addAsk(ask)}>Add</Button>}>
           <AskBox label={list.find(c => c.id === ask)?.name}>{v || "0"}</AskBox></TileAsk> : null}
         {!list.length ? <p className="text-sm text-gray-500">No charges for this order type. Add them in the back office under Manage → Charges.</p> :
-          <div ref={gridRef} className={cx(PICK_GRID, "relative")}>{list.map(c => <div key={c.id} data-tile={c.id}><Pick color={c.color} on={p.includes(c.id) || ask === c.id} onClick={() => tap(c)} title={<TileTitle icon="dollar">{c.name}</TileTitle>} sub={amt(c)} /></div>)}</div>}
+          <div ref={gridRef} className={cx(PICK_GRID, "relative")}>{list.map(c => <div key={c.id} data-tile={c.id}><Pick color={c.color} on={p.includes(c.id) || ask === c.id} onClick={() => tap(c)} title={<TileTitle icon={RiMoneyDollarCircleLine}>{c.name}</TileTitle>} sub={amt(c)} /></div>)}</div>}
       </div>
     </Panel>);
 }
@@ -160,7 +160,7 @@ export function NotesPop({ init, area, onDone }: { init: { receipt: string; kitc
   return (
     <Panel area={area} title="Notes" onClose={() => onDone(null)}
       action={<Main disabled={n.kitchen.trim() === (init.kitchen || "").trim() && n.receipt.trim() === (init.receipt || "").trim()} onClick={() => onDone({ kitchen: n.kitchen.trim(), receipt: n.receipt.trim() })}>Save</Main>} className="flex flex-col gap-4">
-      <Seg value={which} onChange={setWhich} items={[["kitchen", <><CcIcon name="chef" className="size-4" />Kitchen note</>], ["receipt", <><CcIcon name="note" className="size-4" />Receipt note</>]]} />
+      <Seg value={which} onChange={setWhich} items={[["kitchen", <><RiRestaurant2Line className="size-4" aria-hidden="true" />Kitchen note</>], ["receipt", <><RiStickyNoteLine className="size-4" aria-hidden="true" />Receipt note</>]]} />
       <div className="relative">
         <Textarea autoCapitalize="sentences" value={t} autoFocus onChange={e => setN(m => ({ ...m, [which]: e.target.value }))} placeholder="Type the note" aria-label={which === "kitchen" ? "Kitchen note" : "Receipt note"} className="min-h-24" />
         {t ? <Button variant="ghost" onClick={() => setN(m => ({ ...m, [which]: "" }))} className="absolute right-1.5 top-1.5 px-2 py-1 text-red-600 dark:text-red-500">Clear</Button> : null}
@@ -175,7 +175,7 @@ export function TagsPop({ S, init, area, onDone }: { S: { settings: any[] }; ini
     <Panel area={area} title="Tags" onClose={() => onDone(null)} action={<Main disabled={same(sel, init)} onClick={() => onDone(sel)}>Save</Main>}>
       {!l.length ? <p className="text-sm text-gray-500">No order tags yet. Add them in the back office under Manage → Tags.</p> :
         <div className={PICK_GRID}>{l.map(t => { const on = sel.includes(t.id);
-          return <Pick key={t.id} color={t.color} on={on} onClick={() => setSel(v => (on ? v.filter(y => y !== t.id) : [...v, t.id]))} title={<TileTitle icon="tag">{t.name}</TileTitle>} />; })}</div>}
+          return <Pick key={t.id} color={t.color} on={on} onClick={() => setSel(v => (on ? v.filter(y => y !== t.id) : [...v, t.id]))} title={<TileTitle icon={RiPriceTag3Line}>{t.name}</TileTitle>} />; })}</div>}
     </Panel>);
 }
 

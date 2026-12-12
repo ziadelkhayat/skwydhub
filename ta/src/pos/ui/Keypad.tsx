@@ -1,8 +1,8 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // The number pad of the activation and PIN screens: Tremor buttons in a 3 × 4 grid, and the dots / boxes above it.
+import { RiDeleteBack2Line } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 import { cx } from "@/components/tremor/utils";
-import { Icon } from "./Icon";
 
 export function Keypad({ onKey, disabled, round }: { onKey: (k: string) => void; disabled?: boolean; round?: boolean }) {
   const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "c", "0", "b"];
@@ -12,7 +12,7 @@ export function Keypad({ onKey, disabled, round }: { onKey: (k: string) => void;
       {keys.map(k => { const fn = k === "c" || k === "b"; return (
         <Button key={k} type="button" variant={fn ? "ghost" : "secondary"} disabled={disabled} onClick={() => onKey(k)} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k}
           className={cx("aspect-square h-auto w-full rounded-lg p-0", fn ? "text-base font-medium text-gray-700 dark:text-gray-300" : "text-2xl font-medium")}>
-          {k === "b" ? <Icon name="del" className="size-7" /> : k === "c" ? "Clear" : k}
+          {k === "b" ? <RiDeleteBack2Line className="size-7" aria-hidden="true" /> : k === "c" ? "Clear" : k}
         </Button>); })}
     </div>);
   return (
@@ -20,7 +20,7 @@ export function Keypad({ onKey, disabled, round }: { onKey: (k: string) => void;
       {keys.map(k => (
         <Button key={k} type="button" variant={k === "c" || k === "b" ? "ghost" : "secondary"} disabled={disabled} onClick={() => onKey(k)} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k}
           className="aspect-square h-auto w-full rounded-lg text-2xl font-semibold">
-          {k === "b" ? <Icon name="del" className="size-6" /> : k === "c" ? <span className="text-base font-medium">Clear</span> : k}
+          {k === "b" ? <RiDeleteBack2Line className="size-6" aria-hidden="true" /> : k === "c" ? <span className="text-base font-medium">Clear</span> : k}
         </Button>))}
     </div>
   );

@@ -1,4 +1,4 @@
-import { RiFilter3Line, RiPhoneLine } from "@remixicon/react";
+import { RiFilter3Line, RiPhoneLine, RiStore2Line } from "@remixicon/react";
 import { Badge as TBadge } from "@/components/tremor/Badge";
 import { Card } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
@@ -106,6 +106,6 @@ function Tile({ o, bName, brName, onOpen }: { o: any; tm?: (t: string) => string
   const tone = disp || o.status === "active" ? "default" : o.status === "closed" ? "success" : ["pending", "review"].includes(o.status) ? "warning" : o.status === "draft" ? "neutral" : "error";
   return <PosTile o={o} onOpen={onOpen} badge={{ label: disp ? "Dispatched" + (o.driverName ? " · " + o.driverName : "") : SUB[o.status] || o.status, tone }} foot={<>
     {o.status === "declined" && o.voidReason ? <p className="text-sm text-red-500">Reason: {o.voidReason}</p> : null}
-    {br || st ? <Ln ic="store" l="Brand and store" v={br || st || ""} sub={br && st ? st : undefined} /> : null}
+    {br || st ? <Ln ic={RiStore2Line} l="Brand and store" v={br || st || ""} sub={br && st ? st : undefined} /> : null}
     {o.editRequest && o.status === "active" ? <p className="text-sm text-gray-500">{o.editRequest.status === "pending" ? "Order edit: waiting for the store" : o.editRequest.status === "approved" ? "Order edit approved" : "Order edit rejected" + (o.editRequest.reason ? ": " + o.editRequest.reason : "")}</p> : null}</>} />;
 }
