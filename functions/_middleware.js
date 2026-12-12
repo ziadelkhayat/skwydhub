@@ -1,4 +1,4 @@
-// order.skwydhub.com opens online ordering (/track/<link>: delivery tracking), dev.pos.skwydhub.com the POS web app (pos.html from the tremor-all build), admin.skwydhub.com the Skwyd Hub admin (React, ta/src/skwyd/admin), portal.skwydhub.com the back office (React).
+// order.skwydhub.com opens online ordering (/track/<link>: delivery tracking), dev.pos.skwydhub.com the POS web app (pos.html), admin.skwydhub.com the Skwyd Hub admin (React, ta/src/skwyd/admin), portal.skwydhub.com the back office (React).
 // Each business's ordering page has its own address: order.skwydhub.com/<brand address> (set in Web Ordering).
 export async function onRequest(ctx) {
   const url = new URL(ctx.request.url), host = url.hostname.replace(/^dev\./, "");   // dev.order / dev.admin / dev.portal work like the plain names
@@ -8,13 +8,8 @@ export async function onRequest(ctx) {
   if (host.startsWith("order.") && !isFile) page = url.pathname.startsWith("/track/") ? "/track" : "/order-app";   // /track/<private link>: delivery tracking & rating; "/" and "/thewok" both open order-app.html (React), which reads the address
   else if (url.pathname === "/order.html") page = "/order-app";   // the old ordering page's address (printed table QR codes, shared links): opens the new page with the same ?brand=…&branch=…&table=…
   // admin.skwydhub.com: the React admin (the site's index.html opens it on this address)
-  // dev.pos: the POS web app (Tremor, 16:10 tablet layout) from the tremor-all build; /pos-app/ still opens the older React Native web copy
-  else if (isDevPos && !url.pathname.startsWith("/pos-app")) {
-    const src = new URL(url.pathname === "/" ? "/pos.html" : url.pathname, "https://tremor-all.skwydhub.pages.dev");
-    src.search = url.search;
-    const r = await fetch(new Request(src.toString(), ctx.request));
-    return new Response(r.body, r);
-  }
+  // dev.pos: the POS web app (Tremor, 16:10 tablet layout) from this same build; /pos-app/ still opens the older React Native web copy
+  else if (isDevPos && !isFile && !url.pathname.startsWith("/pos-app")) page = "/pos";
   if (page && url.pathname !== page) {   // Cloudflare serves order-app.html at /order-app and track.html at /track; the address bar keeps the original path
     let slug = "";
     try { slug = decodeURIComponent(url.pathname.replace(/^\/+|\/+$/g, "").split("/")[0] || "").toLowerCase(); } catch (e) {}   // a broken %-escape in the address: open the page without a brand icon

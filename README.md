@@ -6,7 +6,7 @@ skwyd hub: back office, POS, staff apps and multi-brand online ordering for rest
 |---|---|
 | `ta/` | The website (React, Vite, Tailwind, Tremor Raw); read `ta/AGENTS.md` first |
 | `ta/index.html` | Back office (portal.skwydhub.com): dashboard, menu, inventory, call center, devices, online ordering settings. On admin.skwydhub.com it opens the Skwyd Hub admin (`ta/src/skwyd/admin`): businesses, subscriptions, invoices |
-| `ta/pos.html` | POS web app (Tremor); dev.pos.skwydhub.com opens it from the tremor-all build |
+| `ta/pos.html` | POS web app (Tremor); dev.pos.skwydhub.com opens it (a test copy in a browser; the real POS is the Android app) |
 | `ta/order-app.html` | Public online ordering (order.skwydhub.com/<brand address>; delivery, pickup, in-store via table QR: `?brand=<id>&branch=<id>&table=<n>`; old `order.html` links open it) |
 | `ta/track.html` | Delivery tracking and rating (order.skwydhub.com/track/…) |
 | `ta/signup.html` | Free-trial sign-up (/signup) |
