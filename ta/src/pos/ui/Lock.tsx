@@ -1,6 +1,7 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // The PIN sign-in (look A): the blue panel with the store and clock on the left, the PIN dots, keypad and Sync Users on the white right side.
 // Users of this store (and owners/admins) sign in with their 4–5 digit PIN.
+import { Button } from "@/components/tremor/Button";
 import { cx } from "@/components/tremor/utils";
 import { Icon } from "./Icon";
 import { useState } from "react";
@@ -28,9 +29,9 @@ export function Lock() {
       <div key={errN} className={errN && err ? "pos-nudge" : ""}><Dots n={pin.length} navy /></div>
       <p className="min-h-5" aria-live="polite"><span className="sr-only">{err}</span></p>{/* a wrong PIN: the dots shake (no red text) */}
       <Keypad onKey={press} round />
-      <button type="button" disabled={syncing} onClick={() => { setSyncing(true); reload(); setTimeout(() => setSyncing(false), 1500); }}
-        className="mt-1 inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium text-blue-600 outline-none hover:bg-blue-600/5 focus-visible:ring-2 focus-visible:ring-blue-600/50 dark:text-blue-300 dark:hover:bg-white/10">
-        <Icon name="sync" className={cx("size-4", syncing && "animate-spin")} />{syncing ? "Syncing…" : "Sync Users"}</button>
+      <Button variant="light" disabled={syncing} onClick={() => { setSyncing(true); reload(); setTimeout(() => setSyncing(false), 1500); }}
+        className="mt-1 h-12 gap-1.5 px-4 text-base">
+        <Icon name="sync" className={cx("size-4", syncing && "animate-spin")} />{syncing ? "Syncing…" : "Sync Users"}</Button>
     </SplitShell>
   );
 }
