@@ -22,7 +22,7 @@ import { CustomerDialog } from "./Customer";
 import { SkwydMark } from "@/components/shared/skwyd-logo";
 import { DriverPick, DriversDialog } from "./Drivers";
 import { PrintersDialog, ReportsDialog, VoidReturnDialog } from "./Manage";
-import { banner, bar, notify, saleTick } from "./notify";
+import { banner, bar, note, notify, saleTick } from "./notify";
 import { startMotion } from "./motion";
 import { ChangeShown, EndDayDialog, PayDialog, SplitDialog, TillDialog, type Paid } from "./Pay";
 import { endDayBlock } from "./pay-lib";
@@ -72,6 +72,7 @@ export function Register() {
   const [kb, setKb] = useState(false), [vrSel, setVrSel] = useState<number[]>([]);
   const [typeOpen, setTypeOpen] = useState(false), [pop, setPop] = useState<string | null>(null), [discLines, setDiscLines] = useState<number[]>([]), [lineBar, setLineBar] = useState<number | null>(null), [lineOn, setLineOn] = useState<number | null>(null);   // lineOn: the line whose Note or Edit is open (shown selected)   // bar: the cart line showing its buttons
   const say = (s: string) => notify(s);
+  const done = (s?: string) => { if (s) note(s); };   // what a window finished, as the Android POS shows it ("Till closed · drawer balanced")
   const fnRef = useRef<() => void>(() => {});   // the latest Home page opener (it reads the current settings)
   const closePop = () => { setPop(null); setVrSel([]); setDiscLines([]); };
   useEffect(() => { setLineBar(null); }, [cart.length]);   // lines added or removed: the buttons close
@@ -163,7 +164,7 @@ export function Register() {
       else { if ((sm.added || []).length) await kitchen(sm.added); if ((sm.voided || []).length) void kitchen(sm.voided.map((i: any) => ({ ...i, name: "VOID " + i.name }))); } }
     reset(); };
   // the checks before an order is saved or paid
-  const tillDlg = () => setDlg(<TillDialog x={x} onDone={() => setDlg(null)} />);
+  const tillDlg = () => setDlg(<TillDialog x={x} onDone={m => { setDlg(null); done(m); }} />);
   const ready = (paying: boolean) => {
     const blk = saleBlock(x); if (blk) { say(blk); return false; }
     if (!openShift(x)) { say(paying ? "Open the till before taking payments" : "Open till"); tillDlg(); return false; }
@@ -294,7 +295,7 @@ export function Register() {
       title={<span className="flex items-center gap-2.5"><Ic className="size-6 text-blue-600 dark:text-blue-500" aria-hidden="true" />{l}</span>} />)}</div></Panel>);
   const fnPage = () => { setFromFn(false); const close = () => setDlg(null), go = (f: () => void) => () => { setFromFn(true); f(); };
     const till = () => { if (!can(S, cashier, "pos_shift")) return say("Your role doesn't allow opening or closing the till."); tillDlg(); };
-    const endDay = () => { if (!can(S, cashier, "pos_endday")) return say("Your role doesn't allow ending the day."); const b = endDayBlock(x); if (b) return say(b); setDlg(<EndDayDialog x={x} onDone={() => setDlg(null)} />); };
+    const endDay = () => { if (!can(S, cashier, "pos_endday")) return say("Your role doesn't allow ending the day."); const b = endDayBlock(x); if (b) return say(b); setDlg(<EndDayDialog x={x} onDone={m => { setDlg(null); done(m); }} />); };
     const reports = () => { if (!can(S, cashier, "pos_reports") && !can(S, cashier, "pos_endday")) return say("Your role doesn't allow POS reports."); setDlg(<ReportsDialog x={x} say={say} onClose={() => setDlg(null)} />); };
     const printers = () => { if (!can(S, cashier, "pos_settings")) return say("Your role doesn't allow device settings."); setDlg(<PrintersDialog x={x} onClose={() => setDlg(null)} />); };
     setDlg(<FnPage area={area} title="Home" who={[[(S.brands || []).find((b: any) => b.id === branch?.brandId)?.name || "Brand", branch?.name || "—"], ["Device", device!.name], ["User", cashier?.name || "—"], ["Till", openShift(x) ? "Open" : "Closed"]]} onClose={close} groups={[
@@ -572,7 +573,7 @@ export function Register() {
       {pop === "Tags" ? <TagsPop S={S} init={tagInit} area={area} onDone={tagsDone} />
         : pop === "Retrieve" || pop === "Hold" ? <HeldPop held={held} cur={cur} label={heldLabel} area={area} onPick={retrieve} onDelete={delHeld} onClose={() => setPop(null)}
           {...(pop === "Hold" ? { onHold: (nm: string) => hold(nm), defName: table ? tblLbl(table) : cust.name || "" } : {})} />
-        : pop === "VR" && live_eo ? <VoidReturnDialog x={x} o={live_eo} area={area} sel={vrSel} setSel={f => setVrSel(q => f(q))} onDone={msg => { setPop(null); setVrSel([]); if (msg) reset(); }} />
+        : pop === "VR" && live_eo ? <VoidReturnDialog x={x} o={live_eo} area={area} sel={vrSel} setSel={f => setVrSel(q => f(q))} onDone={msg => { setPop(null); setVrSel([]); if (msg) { done(msg); reset(); } }} />
         : pop === "Discount" ? <DiscountPop x={x} cart={cart} cur={cur} sym={sym} allowPct={allowPct} allowAmt={allowAmt} init={disc} area={area}
           lines={discLines.filter(i => cart[i]).map(i => ({ idx: i, name: cart[i].name, qty: cart[i].qty, price: cart[i].price, disc: cart[i].disc, discPct: cart[i].discPct, discs: cart[i].discs }))}
           onLineDone={rs => { setCart(c => c.map((y, j) => { const r = rs.find(z => z.idx === j); if (!r) return y; const z: Line = { ...y }; delete z.disc; delete z.discPct; delete z.discs; if (r.discs?.length) z.discs = r.discs; if (r.disc) z.disc = r.disc; if (r.discPct) z.discPct = r.discPct; return reDisc(z); }));
