@@ -220,11 +220,11 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
     if (o && ["active", "pending"].includes(o.status)) {
       const key = (i: any) => (i.productId || i.name) + "|" + JSON.stringify(i.options || i.mods || "") + "|" + (i.note || ""), now = new Date().toISOString();
       const orig = (o.items || []).filter((i: any) => !i.voided), pool = orig.map((i: any) => ({ k: key(i), q: +i.qty || 0 })), added: any[] = [], voided: any[] = [];
-      cart.forEach((i: any) => { let need = +i.qty || 0; pool.forEach((x: any) => { if (x.k === key(i) && x.q > 0 && need > 0) { const t = Math.min(x.q, need); x.q -= t; need -= t; } }); if (need > 0) { const { saved, ...rest } = i; added.push({ ...rest, qty: need }); } });
+      cart.forEach((i: any) => { let need = +i.qty || 0; pool.forEach((x: any) => { if (x.k === key(i) && x.q > 0 && need > 0) { const t = Math.min(x.q, need); x.q -= t; need -= t; } }); if (need > 0) { const { saved: _saved, ...rest } = i; added.push({ ...rest, qty: need }); } });
       const left = cart.map((i: any) => ({ k: key(i), q: +i.qty || 0 }));
-      orig.forEach((i: any) => { const m = left.find(x => x.k === key(i) && x.q > 0), keep = m ? Math.min(m.q, +i.qty || 0) : 0; if (m) m.q -= keep; if (keep < (+i.qty || 0)) { const { saved, ...rest } = i; voided.push({ ...rest, qty: (+i.qty || 0) - keep, voidedAt: now, voidedBy: by }); } });
+      orig.forEach((i: any) => { const m = left.find(x => x.k === key(i) && x.q > 0), keep = m ? Math.min(m.q, +i.qty || 0) : 0; if (m) m.q -= keep; if (keep < (+i.qty || 0)) { const { saved: _saved, ...rest } = i; voided.push({ ...rest, qty: (+i.qty || 0) - keep, voidedAt: now, voidedBy: by }); } });
       if (!cart.length) return setErr("To remove every item, cancel the order instead.");
-      const ed = { ...data, items: cart.map(({ saved, ...i }: any) => i), ...(voided.length && o.status === "active" ? { voidedItems: [...(o.voidedItems || []), ...voided] } : {}) };
+      const ed = { ...data, items: cart.map(({ saved: _saved, ...i }: any) => i), ...(voided.length && o.status === "active" ? { voidedItems: [...(o.voidedItems || []), ...voided] } : {}) };
       // the other changes, listed for the store: discount, item discounts, charges, notes, order type, address
       const lineDisc = (l: any[]) => l.filter((i: any) => !i.voided).reduce((a: number, i: any) => a + (+i.disc || 0), 0), changes: string[] = [];
       if (Math.abs((+ed.discount || 0) - (+o.discount || 0)) > 0.001) changes.push(+ed.discount > 0 ? "Discount: −" + money(+ed.discount) : "Discount removed");
@@ -252,7 +252,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const sig = JSON.stringify([type, source, cart, discType, disc, chg ? [...chg].sort() : null, open, notes, rnotes, tags, addrJoin(addr)]);
   if (sig0r.current == null) sig0r.current = sig; const changed = sig !== sig0r.current;
   const reorderOf = (r: any) => { const x = { phone: r.phone ?? phone, customerName: r.customerName ?? r.customer_name ?? name, type: r.type, source: r.source, brandId: r.brandId ?? r.brand_id, branchId: r.branchId ?? r.branch_id, address: r.address,
-      items: (r.items || []).map(({ saved, ...i }: any) => i), notes: r.notes, receiptNotes: r.receiptNotes ?? r.receipt_notes };
+      items: (r.items || []).map(({ saved: _saved, ...i }: any) => i), notes: r.notes, receiptNotes: r.receiptNotes ?? r.receipt_notes };
     try { sessionStorage.setItem("skwydCcInit", JSON.stringify(x)); } catch { /* */ } onNav("/call-center-order?held=re&t=" + Date.now()); };
   // a past order of this customer, put into a new order (the current cart is replaced, so ask first when it has items)
   const reorderPast = async (r: any) => { if (cart.length && !await askYes("Replace the items in this order with order " + (r.ref || r.no || "") + "?")) return; reorderOf({ ...r, phone, customerName: name.trim() || cust?.name }); };

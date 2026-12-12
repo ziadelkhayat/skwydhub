@@ -26,8 +26,8 @@ import { F } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast";
 
-const TYPES: [string, string, React.ReactNode][] = [["freedel", "Free Delivery", <TruckDeliveryIcon className="size-6" />], ["disc", "Discount", <DollarIcon className="size-6" />], ["bxgy", "Buy X Get Y", <StarIcon className="size-6" />],
-  ["freeitem", "Free Item", <StarIcon className="size-6" />], ["itemdisc", "Items Discount", <TagIcon className="size-6" />], ["bundle", "Meal Bundle", <BoxIcon className="size-6" />]];
+const TYPES: [string, string, React.ReactNode][] = [["freedel", "Free Delivery", <TruckDeliveryIcon key="freedel" className="size-6" />], ["disc", "Discount", <DollarIcon key="disc" className="size-6" />], ["bxgy", "Buy X Get Y", <StarIcon key="bxgy" className="size-6" />],
+  ["freeitem", "Free Item", <StarIcon key="freeitem" className="size-6" />], ["itemdisc", "Items Discount", <TagIcon key="itemdisc" className="size-6" />], ["bundle", "Meal Bundle", <BoxIcon key="bundle" className="size-6" />]];
 const OT: [string, string][] = [["dinein", "In Store"], ["pickup", "Pick Up"], ["delivery", "Delivery"]];
 const DAYS: [string, string][] = [["1", "Mon"], ["2", "Tue"], ["3", "Wed"], ["4", "Thu"], ["5", "Fri"], ["6", "Sat"], ["0", "Sun"]];
 const typeLbl = (k: string) => (TYPES.find(x => x[0] === k) || TYPES[1])[1];

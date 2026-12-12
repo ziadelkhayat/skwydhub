@@ -15,7 +15,7 @@ function badgeVariants({ color = "primary", size = "default" }: { variant?: Vari
 
 export interface BadgeProps extends Omit<React.ComponentProps<"span">, "color"> { variant?: Variant; color?: Color; size?: Size; render?: React.ReactElement }
 
-function Badge({ className, variant = "light", color = "primary", size = "default", ...props }: BadgeProps) {
+function Badge({ className, variant: _variant = "light", color = "primary", size = "default", ...props }: BadgeProps) {
   return withRender("span", { "data-slot": "badge", className: cx(badgeVariants({ color, size }), className), ...props });
 }
 
