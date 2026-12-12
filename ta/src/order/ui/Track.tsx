@@ -8,7 +8,7 @@ import { cx } from "@/components/tremor/utils";
 import { bcfg, dmy, timeLbl, tkLive, tkStep, tkSteps, tkTitle } from "../lib/logic";
 import { useOrder } from "../lib/store";
 import type { Mode } from "../lib/types";
-import { MODE_ICON } from "./Head";
+import { MODE_ICON } from "./head-lib";
 
 const modeOf = (t?: string): Mode => (t === "pickup" ? "takeaway" : t === "dinein" ? "dinein" : "delivery");
 
@@ -61,7 +61,7 @@ export function TrackPage() {
 
 /** a live order from the last day: the bar above the menu that opens its status */
 export function TrackPill() {
-  const o = useOrder(), day = Date.now() - 864e5, x = o.tk.list.find(y => tkLive(y) && +new Date(y.created_at) > day);
+  const o = useOrder(), day = o.now - 864e5, x = o.tk.list.find(y => tkLive(y) && +new Date(y.created_at) > day);
   if (!x?.id) return null;
   return <button type="button" onClick={() => o.trkOpen(x.id!)} className="flex w-full items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-3 text-left dark:border-blue-500/30 dark:bg-blue-500/10">
     <span className="relative flex size-2.5"><span className="absolute inline-flex size-full animate-ping rounded-full bg-blue-500 opacity-60" /><span className="relative inline-flex size-2.5 rounded-full bg-blue-500" /></span>

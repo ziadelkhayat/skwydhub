@@ -132,11 +132,13 @@ export function ItemPage() {
   const o = useOrder(), it = o.item;
   const close = () => o.setItem(null);
   // the phone's back button closes the item page
+  const isOpen = !!it;
   useEffect(() => {
     if (!it) return; try { history.pushState({ skwydItem: 1 }, ""); } catch { /* no history */ }
     const pop = () => o.setItem(null); addEventListener("popstate", pop);
     return () => { removeEventListener("popstate", pop); if (history.state?.skwydItem) try { history.back(); } catch { /* no history */ } };
-  }, [!!it]);    
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the item page opens or closes
+  }, [isOpen]);    
   return (
     <D.Root open={!!it} onOpenChange={v => { if (!v) close(); }}>
       <D.Portal>

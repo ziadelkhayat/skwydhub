@@ -28,3 +28,7 @@ export const openWin = (path: string) => { const p = path.startsWith("/") ? path
 export const isoNow = () => new Date().toISOString();
 /** the order Array.prototype.sort() uses without a compare function (by the values' text) */
 export const textCmp = (a: unknown, b: unknown) => { const x = String(a), y = String(b); return x < y ? -1 : x > y ? 1 : 0; };
+/** the time now in milliseconds, for handlers (never while rendering) */
+export const nowMs = () => Date.now();
+/** set a ref reached through an object (the order state hands its refs to the screens) */
+export const setRef = <T,>(r: { current: T }, v: T) => { r.current = v; };

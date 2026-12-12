@@ -14,6 +14,7 @@ import { useOrder } from "../lib/store";
 import type { Addr, PastOrder, Product } from "../lib/types";
 import { Err, Field, PhoneField } from "./Fields";
 import { Row, Sheet } from "./Sheet";
+import { setRef } from "@/lib/util";
 
 const phE164 = (v: string) => "+" + String(v || "").replace(/\D/g, "");
 const otpErr = (m: string) => (/rate|seconds/i.test(m) ? "Please wait a minute, then try again." : /provider|unsupported|disabled/i.test(m) ? "Sign in by phone isn't available right now. Please try again later." : /expired|invalid/i.test(m) ? "That code is wrong or expired. Send a new one." : m);
@@ -24,7 +25,7 @@ const Ok = ({ children }: { children: React.ReactNode }) => (children ? <p role=
 // birthday: Day · Month · Year pickers; kept as YYYY-MM-DD
 const BD_M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 function Birthday({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const [y0, m0, d0] = String(value || "").slice(0, 10).split("-"), [d, setD] = useState(d0 || ""), [m, setM] = useState(m0 || ""), [y, setY] = useState(y0 || ""), Y = new Date().getFullYear();
+  const [y0, m0, d0] = String(value || "").slice(0, 10).split("-"), [d, setD] = useState(d0 || ""), [m, setM] = useState(m0 || ""), [y, setY] = useState(y0 || ""), [Y] = useState(() => new Date().getFullYear());
   const set = (dd: string, mm: string, yy: string) => { setD(dd); setM(mm); setY(yy); onChange(dd && mm && yy ? `${yy}-${mm}-${dd}` : ""); };
   return <div className="grid grid-cols-3 gap-2">
     <SelectNative aria-label="Day" value={d} onChange={e => set(e.target.value, m, y)}><option value="">Day</option>{Array.from({ length: 31 }, (_, i) => <option key={i} value={String(i + 1).padStart(2, "0")}>{i + 1}</option>)}</SelectNative>
@@ -56,7 +57,7 @@ export function AuthSheet() {
     if (r.error) return setErr("We couldn't save your details. Please try again.");
     return o.afterAuth(uid);
   }
-  const close = () => { o.authThen.current = null; o.setSheet(null); };
+  const close = () => { setRef(o.authThen, null); o.setSheet(null); };
   const title = view === "code" ? "Enter the code" : view === "up" ? "Complete your account" : "Sign in or sign up";
   return <Sheet open={!!s} onClose={close} title={title} back={view === "code" ? () => go("in") : undefined}>
     <form noValidate onSubmit={submit}>
@@ -89,7 +90,7 @@ function Profile() {
     setBusy(true); const r = await sb.from("web_customers").update({ ...m, email: em || null, updated_at: new Date().toISOString() }).eq("id", u.id).select().single(); setBusy(false);
     if (r.error) return setErr("We couldn't save your profile. Please try again.");
     o.setProf({ ...p, ...(r.data as object), addresses: o.addrs }); setOk("Saved.");
-    const t = o.acctThen.current; if (t) { o.acctThen.current = null; setTimeout(t, 400); }
+    const t = o.acctThen.current; if (t) { setRef(o.acctThen, null); setTimeout(t, 400); }
   }
   return <form noValidate onSubmit={save}>
     {s?.msg && <Info>{s.msg}</Info>}
@@ -147,7 +148,7 @@ function Addrs() {
 export function AcctSheet() {
   const o = useOrder(), s = o.sheet?.k === "acct" ? o.sheet : null, p = o.prof, u = o.user;
   const titles = { home: "My account", profile: "Profile", addrs: "Addresses", loyal: "Loyalty" };
-  const close = () => { o.acctThen.current = null; o.setSheet(null); };
+  const close = () => { setRef(o.acctThen, null); o.setSheet(null); };
   return <Sheet open={!!s && !!u} onClose={close} title={s ? titles[s.view] : ""} back={s && s.view !== "home" ? () => o.setSheet({ k: "acct", view: "home" }) : undefined}>
     {s?.view === "home" && u && <>
       <div className="mb-4 flex items-center gap-3"><span className="flex size-12 items-center justify-center rounded-full bg-blue-500 text-base font-semibold text-white">{o.inits()}</span>
@@ -187,7 +188,10 @@ export function FavsSheet({ Card }: { Card: (p: { p: Product }) => React.ReactNo
 const OSV: Record<string, "warning" | "default" | "success" | "error"> = { w: "warning", a: "default", c: "success", bad: "error" };
 export function OrdersSheet() {
   const o = useOrder(), open = o.sheet?.k === "orders", [list, setList] = useState<PastOrder[] | null>(null);
-  useEffect(() => { if (!open) return; setList(null); void o.myOrders().then(l => setList(l || lsGet<PastOrder[]>(o.OHK, []).filter(x => !o.user || !x.uid || x.uid === o.user.id))); }, [open]);    
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) { setWasOpen(open); if (open) setList(null); }   // opening the sheet loads the list afresh
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- loads when the sheet opens, not on every change
+  useEffect(() => { if (!open) return; void o.myOrders().then(l => setList(l || lsGet<PastOrder[]>(o.OHK, []).filter(x => !o.user || !x.uid || x.uid === o.user.id))); }, [open]);    
   return <Sheet open={open} onClose={() => o.setSheet(null)} title="Your orders">
     {!list ? <p className="py-6 text-center text-sm text-gray-500 dark:text-gray-400">Loading your orders…</p>
       : list.length ? <div className="space-y-3">{list.map((x, i) => { const st = OST[x.status || ""] || [x.status ? x.status[0].toUpperCase() + x.status.slice(1) : "Placed", "w"], d = new Date(x.created_at), its = x.items || [];

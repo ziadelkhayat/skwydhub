@@ -6,6 +6,7 @@ import { cx } from "@/components/tremor/utils";
 import { hasMods, kidsOf, oos, priceOf, promoLine, promoOn, sections } from "../lib/logic";
 import { useOrder } from "../lib/store";
 import type { Product } from "../lib/types";
+import { nowMs } from "@/lib/util";
 
 const qaBtn = "flex size-8 items-center justify-center rounded-full [&>svg]:size-4";
 
@@ -73,7 +74,7 @@ export function Menu() {
     spy(); addEventListener("scroll", spy, { passive: true }); return () => removeEventListener("scroll", spy);
   });
   useEffect(() => { const b = bar.current?.querySelector<HTMLElement>(`[data-cat="${CSS.escape(cur)}"]`); b?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); }, [cur]);
-  const go = (id: string) => { const el = document.getElementById("c_" + id); if (!el) return; setCur(id); lock.current = Date.now() + 1200;
+  const go = (id: string) => { const el = document.getElementById("c_" + id); if (!el) return; setCur(id); lock.current = nowMs() + 1200;
     el.style.scrollMarginTop = (tools.current?.offsetHeight || 0) + 8 + "px"; el.scrollIntoView({ behavior: "smooth", block: "start" }); };
   const vb = (on: boolean) => cx("relative flex size-8 items-center justify-center rounded-md after:absolute after:-inset-1 after:content-[''] [&>svg]:size-4", on ? "bg-blue-500 text-white" : "text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-900");
 

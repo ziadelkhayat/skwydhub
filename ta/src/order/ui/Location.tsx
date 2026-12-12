@@ -10,9 +10,10 @@ import { cx } from "@/components/tremor/utils";
 import { addrLine, bcfg, brHoursToday, brOpenNow, modeOn, modesOn, zoneAt } from "../lib/logic";
 import { useOrder, type Draft, type Sheet as S } from "../lib/store";
 import type { Addr, Mode } from "../lib/types";
-import { MODE_ICON } from "./Head";
+import { MODE_ICON } from "./head-lib";
 import { Err, Field, Sec } from "./Fields";
 import { Row, Sheet } from "./Sheet";
+import { setRef } from "@/lib/util";
 
 // ---------- Google Maps, only when the brand saved a key (Web Ordering settings) ----------
 interface GLatLng { lat(): number; lng(): number }
@@ -62,6 +63,7 @@ function PinMap({ start, zoom, onMove, gpsTo }: { start: [number, number] | null
       gpsTo.current = (a, b) => { map.setCenter({ lat: a, lng: b }); map.setZoom(17); }; off = () => g.event.clearInstanceListeners(map); }).catch(leaflet);
     else leaflet();
     return () => { dead = true; off(); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the map is made once; later moves come through the refs
   }, []);    
   return (
     <div className="relative h-[52dvh] overflow-hidden rounded-xl border border-gray-200 sm:h-96 dark:border-gray-800">
@@ -150,7 +152,7 @@ function Form({ s }: { s: Extract<S, { k: "loc" }> }) {
     if (d.lat == null) return setErr("Pin the address on the map first.");
     if (!a.street || !a.building || !a.floor) return setErr("Fill in the street, building and floor.");
     const list = d.edit ? o.addrs.map(x => (x.id === a.id ? a : x)) : [a, ...o.addrs]; void o.saveAddrs(list);
-    if (s.ret === "checkout") { o.goCart.current = false; o.setAddr(a, list); return o.setSheet({ k: "checkout" }); }
+    if (s.ret === "checkout") { setRef(o.goCart, false); o.setAddr(a, list); return o.setSheet({ k: "checkout" }); }
     if (s.ret) { if (o.addr?.id === a.id) o.setAddr(a, list); return o.setSheet({ k: "acct", view: "addrs" }); }
     o.addrDone(a, list);
   };
@@ -175,7 +177,7 @@ function Form({ s }: { s: Extract<S, { k: "loc" }> }) {
 
 export function LocSheet() {
   const o = useOrder(), s = o.sheet?.k === "loc" ? o.sheet : null, mode = o.mode;
-  const close = () => { o.acctThen.current = null; o.setSheet(null); };
+  const close = () => { setRef(o.acctThen, null); o.setSheet(null); };
   const back = !s || s.view === "main" ? undefined : () => {
     if (s.ret && !(s.view === "map" && s.draft?.back)) return s.ret === "checkout" ? o.openCart("details") : o.setSheet({ k: "acct", view: "addrs" });
     o.setSheet({ ...s, view: s.view === "map" && (s.draft?.edit || s.draft?.forNew) && s.draft?.back ? "form" : "main", ret: s.view === "map" && s.draft?.back ? s.ret : "" });
