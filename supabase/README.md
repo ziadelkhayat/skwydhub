@@ -10,6 +10,8 @@ New changes: write them against the live definitions (`select pg_get_functiondef
 
 `2026-12-10-security-fixes.sql`: logins and passwords, device activation, web customers, recipes/costs, voids, server-side pricing of online orders, house accounts, devices, loyalty points. **Applied** to the live database on 10 December 2026 (migration `security_fixes_2026_12_10`); nothing is waiting to be applied.
 
+`2026-12-12-search-path.sql`: pins the search path of `skwyd_price_val` and `skwyd_promo_units`. **Applied** on 12 December 2026 (migration `search_path_price_helpers`).
+
 ## Tests
 
 See `tests/README.md`.
