@@ -6,3 +6,8 @@ export const ISO: Record<string, string> = {"Afghanistan":"AF","Albania":"AL","A
 export const DIAL_MAIN: Record<string, string> = { "+1": "US", "+7": "RU", "+44": "GB", "+61": "AU", "+39": "IT", "+47": "NO", "+212": "MA", "+262": "RE", "+290": "SH", "+358": "FI", "+590": "GP", "+599": "CW" };
 export const isoOf = (country?: string | null) => ISO[String(country || "")] || "";
 export const isoOfDial = (dial?: string | null) => { const d = String(dial || "").trim(); if (!d) return ""; return DIAL_MAIN[d] || isoOf(WORLD.find(r => r[1] === d)?.[0]); };
+// a stored phone (+96170123456) → its country code and the rest, matching the longest code any country uses (so +4915… is +49, not +961);
+// a phone with no code (or none known) gets the fallback
+const DIALS = [...new Set(WORLD.map(r => r[1]).filter(d => /^\+\d+$/.test(d)))].sort((a, b) => b.length - a.length);
+export const splitDial = (phone?: string | null, fallback = "+961") => { const p = String(phone || "").trim(); const cc = p.startsWith("+") ? DIALS.find(d => p.startsWith(d)) : undefined;
+  return cc ? { cc, num: p.slice(cc.length) } : { cc: fallback, num: p.replace(/^\+/, "") }; };

@@ -69,6 +69,17 @@ export default function OrderPage() {
       </TableBody></Table></div>}
     </Sec>
 
+    {/* items taken off the order after it was sent (voided at the POS or by a Call Center edit) and items returned, with who, why and when */}
+    {([["Voided Items", o.voidedItems, "voidedBy", "voidedAt"], ["Returned Items", o.returnedItems, "returnedBy", "returnedAt"]] as const).map(([title, list, byK, atK]) => (list || []).length > 0 && <Sec key={title} title={title}>
+      <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Item", "Quantity", title === "Returned Items" ? "Refund" : "Value", "Reason", "Stock", "By", "Approved By", "Time"].map((h, i) => <TableHeaderCell key={h} className={i === 1 || i === 2 ? "text-end" : ""}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
+        {(list as any[]).map((it, i) => <TableRow key={i}>
+          <TableCell><span className="font-medium text-gray-900 dark:text-gray-50">{it.name}</span>{it.mods && <span className="block text-xs text-gray-500 dark:text-gray-400">{String(it.mods)}</span>}</TableCell>
+          <TableCell className="text-end">{q2(it.qty)}</TableCell>
+          <TableCell className="whitespace-nowrap text-end">{money(it.refund ?? ((+it.price || 0) * (+it.qty || 0) - (+it.disc || 0)))}</TableCell>
+          <TableCell>{it.reason || "—"}</TableCell><TableCell>{it.stock === "waste" ? "Wasted" : it.stock === "stock" ? "Back to stock" : "—"}</TableCell>
+          <TableCell>{it[byK] || "—"}</TableCell><TableCell>{it.approvedBy || "—"}</TableCell><TableCell className="whitespace-nowrap">{it[atK] ? tm(it[atK]) : "—"}</TableCell></TableRow>)}
+      </TableBody></Table></div></Sec>)}
+
     {(pay.method || (pay.split || []).length > 0) && <Sec title="Payment">
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div><span className="block text-sm text-gray-500">Method</span><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{pay.method || "—"}</b></div>

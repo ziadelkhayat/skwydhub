@@ -15,6 +15,7 @@ import { sb } from "@/lib/supabase";
 import { fmtDate, money, openWin } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { EmptyState } from "../ui/EmptyState";
+import { toast } from "../ui/toast-lib";
 import { DataTable, type DTColumn } from "@/components/tremor/data-table/DataTable";
 import { downloadCsv } from "@/components/tremor/data-table/textOf";
 import { TabNavigationLink } from "@/components/tremor/TabNavigation";
@@ -57,13 +58,16 @@ function tabQ(q: any, tab: string, cut = 0) {
   return q;
 }
 
+const LIST_COLS = "id,ref,no,invoice_no,return_no,refund_of,channel,source,type,status,branch_id,brand_id,customer_name,phone,table_no,total,payment,agent,handled_by,created_at,done_at,closed_at,dispatched_at,driver_status,driver_name,delivered_at";
+const EXPORT_MAX = 20000;
+
 export default function OrdersPage() {
   const branches = useCol("branches") || [], brands = useCol("brands") || [], bizDate = useBizDate(), sets = useCol("settings") || [];
   const cut = cutOf((sets.find(x => x.id === "company") as any)?.dayEnd);   // the company's day start, for the date filter and the Today tab
   const [tab, setTab] = useState("all"), [q, setQ] = useState(""), [page, setPage] = useState(1);
   const [rows, setRows] = useState<any[]>([]), [count, setCount] = useState(0), [loading, setLoading] = useState(true), [err, setErr] = useState("");
  
-  const [tick, setTick] = useState(0);
+  const [tick, setTick] = useState(0), [exporting, setExporting] = useState(false);
   const [F, setF] = useState<Record<string, string>>({}), [fOpen, setFOpen] = useState(false);
   const opts = useOrderOpts();
   const chips: { k: string; l: string; v: string; keys: string[] }[] = [
@@ -72,24 +76,39 @@ export default function OrdersPage() {
   ];
   const nF = chips.length;
 
+  // the orders in the open tab with the search and filters applied, newest first (the list shows one page of it, Export all of it)
+  const listQ = (count = false) => {
+    let qq: any = sb.from("orders").select(LIST_COLS, count ? { count: "exact" } : undefined);
+    const s = q.trim().replace(/[,()*%\\]/g, " ").trim();
+    if (s) qq = /^\d+$/.test(s) ? qq.or(`no.eq.${s},invoice_no.eq.${s},phone.ilike.*${s}*,ref.ilike.*${s}`) : qq.or(`ref.ilike.*${s}*,customer_name.ilike.*${s}*,phone.ilike.*${s}*,agent.ilike.*${s}*,source.ilike.*${s}*`);
+    return tabQ(applyF(qq, F, cut), tab, cut).order("created_at", { ascending: false }).order("id");
+  };
+  async function exportAll() {
+    setExporting(true);
+    try {
+      const all: any[] = [];
+      for (let from = 0; from < EXPORT_MAX; from += 1000) {
+        const r = await listQ().range(from, from + 999); if (r.error) throw r.error;
+        all.push(...r.data.map(camel)); if (r.data.length < 1000) break;
+      }
+      downloadCsv("Orders", cols.map(c => c.title), all.slice(0, EXPORT_MAX).map(o => cols.map(c => String(c.value?.(o) ?? ""))));
+      if (all.length >= EXPORT_MAX) toast(`Export stops at ${EXPORT_MAX.toLocaleString("en-US")} orders. Pick a shorter date range to get the rest.`, "error");
+    } catch (e: any) { toast("Couldn't export: " + (e?.message || e), "error"); }
+    setExporting(false);
+  }
+
   // a new search, tab, page, filter or live change shows the loading state again (set while rendering, not in the effect)
   const qKey = JSON.stringify([tab, q, page, tick, F, cut]), [seenKey, setSeenKey] = useState(qKey);
   if (qKey !== seenKey) { setSeenKey(qKey); setLoading(true); setErr(""); }
   useEffect(() => {
     let off = false;
     const t = setTimeout(async () => {
-      const cols = "id,ref,no,invoice_no,return_no,refund_of,channel,source,type,status,branch_id,brand_id,customer_name,phone,table_no,total,payment,agent,handled_by,created_at,done_at,closed_at,dispatched_at,driver_status,driver_name,delivered_at";
-      let qq: any = sb.from("orders").select(cols, { count: "exact" });
-      const s = q.trim().replace(/[,()*%\\]/g, " ").trim();
-      if (s) qq = /^\d+$/.test(s) ? qq.or(`no.eq.${s},invoice_no.eq.${s},phone.ilike.*${s}*,ref.ilike.*${s}`) : qq.or(`ref.ilike.*${s}*,customer_name.ilike.*${s}*,phone.ilike.*${s}*,agent.ilike.*${s}*,source.ilike.*${s}*`);
-      qq = applyF(qq, F, cut);
-      qq = tabQ(qq, tab, cut).order("created_at", { ascending: false }).range((page - 1) * PER, page * PER - 1);
-      const res = await qq; if (off) return;
+      const res = await listQ(true).range((page - 1) * PER, page * PER - 1); if (off) return;
       if (res.error) setErr(res.error.message); else { setRows(res.data.map(camel)); setCount(res.count || 0); }
       setLoading(false);
     }, q ? 250 : 0);
     return () => { off = true; clearTimeout(t); };
-  }, [tab, q, page, tick, F, cut]);
+  }, [tab, q, page, tick, F, cut]); // eslint-disable-line react-hooks/exhaustive-deps -- listQ is rebuilt from these each render
 
   useEffect(() => {   // live: new and changed orders show up by themselves
     const ch = sb.channel("v2-orders-list-" + Math.random().toString(36).slice(2, 7)).on("postgres_changes" as any, { event: "*", schema: "public", table: "orders" }, () => setTick(t => t + 1)).subscribe();
@@ -127,7 +146,7 @@ export default function OrdersPage() {
             <FilterSelect multiple title="Store" value={F.branch || ""} onChange={v => { setF({ ...F, branch: v }); setPage(1); }} all="All Stores" options={branches.filter(b => !b.deleted && inSel(F.brand || "", b.brandId)).map(b => ({ value: String(b.id), label: String(b.name) }))} />
             <div className="w-60"><RangeInput from={F.from || ""} to={F.to || ""} onChange={(a, b) => { setF(x => { const n = { ...x }; if (a) { n.from = a; n.to = b || a; } else { delete n.from; delete n.to; } return n; }); setPage(1); }} /></div>
             <Button type="button" variant="secondary" className="gap-2 h-[30px] py-1" onClick={() => setFOpen(true)}><RiFilter3Line className="size-4" />Filters{nF ? <Badge className="ms-1">{nF}</Badge> : null}</Button>
-        <Button type="button" variant="secondary" className="gap-2 gap-x-2 px-2 py-1.5 text-xs" onClick={() => downloadCsv("Orders", cols.map(c => c.title), rows.map(o => cols.map(c => String(c.value?.(o) ?? ""))))}><RiDownloadLine className="size-4 shrink-0" aria-hidden="true" />Export</Button></div>
+        <Button type="button" variant="secondary" className="gap-2 gap-x-2 px-2 py-1.5 text-xs" disabled={exporting || !count} onClick={() => void exportAll()}><RiDownloadLine className="size-4 shrink-0" aria-hidden="true" />{exporting ? "Exporting…" : "Export"}</Button></div>
       </div>
       {/* the filters in use, each removable; all of them are set in the Filters side panel */}
       {chips.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-1.5">
