@@ -1,8 +1,10 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // The sale screen, from Tremor: the cart on the left (a third of the screen), the menu on the right (action buttons, search, 6×3 tiles),
 // the bottom bar: Functions, Orders, Tables, Pickup & Delivery, New. Same rules as the Android POS it replaces.
+import { RiAddLine, RiArrowDownSLine, RiArrowGoBackLine, RiArrowLeftLine, RiBarChartBoxLine, RiCloseLine, RiComputerLine, RiDeleteBinLine, RiEBike2Line, RiFileListLine, RiForbidLine, RiHome5Line, RiLogoutBoxRLine, RiMoneyDollarCircleLine, RiMoonLine, RiPauseCircleLine, RiPercentLine, RiPriceTag3Line, RiPrinterLine, RiRefreshLine, RiRestaurant2Line, RiRestaurantLine, RiRouteLine, RiSafe2Line, RiShoppingBagLine, RiStickyNoteLine, RiStore2Line, RiSubtractLine, RiSunLine, RiTableLine, RiUserLine, RiVolumeMuteLine, RiVolumeUpLine, type RemixiconComponentType } from "@remixicon/react";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
+import { Card } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { Input } from "@/components/tremor/Input";
 import { cx } from "@/components/tremor/utils";
@@ -19,7 +21,6 @@ import { chName, srcName } from "@/lib/channel";
 import { CustomerDialog } from "./Customer";
 import { SkwydMark } from "@/components/shared/skwyd-logo";
 import { DriverPick, DriversDialog } from "./Drivers";
-import { Icon } from "./Icon";
 import { PrintersDialog, ReportsDialog, VoidReturnDialog } from "./Manage";
 import { banner, bar, notify, saleTick } from "./notify";
 import { startMotion } from "./motion";
@@ -284,21 +285,21 @@ export function Register() {
     if (live_eo) reset(); setTable(n); if (otype !== "dinein") switchType("dinein"); setGuests(Math.max(0, Math.round(g))); }} />);
   // Functions: a full page of big tiles in groups (Shift, Orders, Device)
   // the theme: Light, Dark, or System (the tablet's own setting); kept on this device
-  const themePage = () => setDlg(<Panel area={area} icon="sun" title="Theme" onClose={fnPage}><div className={PICK_GRID}>
-    {([["light", "Light", "sun"], ["dark", "Dark", "dayend"], ["system", "System", "device"]] as const).map(([k, l, ic]) => <Pick key={k} on={getTheme() === k} onClick={() => { setTheme(k); themePage(); }}
-      title={<span className="flex items-center gap-2.5"><Icon name={ic} className="size-6 text-blue-600 dark:text-blue-500" />{l}</span>} />)}</div></Panel>);
+  const themePage = () => setDlg(<Panel area={area} icon={RiSunLine} title="Theme" onClose={fnPage}><div className={PICK_GRID}>
+    {([["light", "Light", RiSunLine], ["dark", "Dark", RiMoonLine], ["system", "System", RiComputerLine]] as const).map(([k, l, Ic]) => <Pick key={k} on={getTheme() === k} onClick={() => { setTheme(k); themePage(); }}
+      title={<span className="flex items-center gap-2.5"><Ic className="size-6 text-blue-600 dark:text-blue-500" aria-hidden="true" />{l}</span>} />)}</div></Panel>);
   const fnPage = () => { setFromFn(false); const close = () => setDlg(null), go = (f: () => void) => () => { setFromFn(true); f(); };
     const till = () => { if (!can(S, cashier, "pos_shift")) return say("Your role doesn't allow opening or closing the till."); tillDlg(); };
     const endDay = () => { if (!can(S, cashier, "pos_endday")) return say("Your role doesn't allow ending the day."); const b = endDayBlock(x); if (b) return say(b); setDlg(<EndDayDialog x={x} onDone={() => setDlg(null)} />); };
     const reports = () => { if (!can(S, cashier, "pos_reports") && !can(S, cashier, "pos_endday")) return say("Your role doesn't allow POS reports."); setDlg(<ReportsDialog x={x} say={say} onClose={() => setDlg(null)} />); };
     const printers = () => { if (!can(S, cashier, "pos_settings")) return say("Your role doesn't allow device settings."); setDlg(<PrintersDialog x={x} onClose={() => setDlg(null)} />); };
     setDlg(<FnPage area={area} title="Home" who={[[(S.brands || []).find((b: any) => b.id === branch?.brandId)?.name || "Brand", branch?.name || "—"], ["Device", device!.name], ["User", cashier?.name || "—"], ["Till", openShift(x) ? "Open" : "Closed"]]} onClose={close} groups={[
-      { title: "Shift", items: [{ icon: "till", label: openShift(x) ? "Close Till" : "Open Till", onClick: go(till) }, { icon: "dayend", label: "End of Day", onClick: go(endDay) }, ...(types.includes("delivery") ? [{ icon: "scooter", label: "Drivers", onClick: go(() => setDlg(<DriversDialog x={x} area={area} onOpen={openOrder} onClose={fnPage} />)) }] : [])] },
-      { title: "Device", items: [{ icon: "chart", label: "Reports", onClick: go(reports) }, { icon: "device", label: "Printers & Devices", onClick: go(printers) },
-        { icon: sound ? "sound" : "mute", label: sound ? "Sound On" : "Sound Off", onClick: () => { const v = !sound; setSound(v); kv.setItem("skwyd_sound", v ? "on" : "off"); setTimeout(() => fnRef.current()); }   /* Home stays open, its tile shows the new setting */ },
-        { icon: "sync", label: "Sync Now", onClick: () => { reload(); close(); say(online ? "Syncing…" : "No connection"); } },
-        { icon: getTheme() === "dark" ? "dayend" : getTheme() === "system" ? "device" : "sun", label: "Theme · " + ({ light: "Light", dark: "Dark", system: "System" } as const)[getTheme()], onClick: go(themePage) }] },
-      { title: "", items: [{ icon: "logout", label: "Sign Out", bad: true, onClick: () => { close(); reset(); setCashier(null); } }] },
+      { title: "Shift", items: [{ icon: RiSafe2Line, label: openShift(x) ? "Close Till" : "Open Till", onClick: go(till) }, { icon: RiMoonLine, label: "End of Day", onClick: go(endDay) }, ...(types.includes("delivery") ? [{ icon: RiEBike2Line, label: "Drivers", onClick: go(() => setDlg(<DriversDialog x={x} area={area} onOpen={openOrder} onClose={fnPage} />)) }] : [])] },
+      { title: "Device", items: [{ icon: RiBarChartBoxLine, label: "Reports", onClick: go(reports) }, { icon: RiComputerLine, label: "Printers & Devices", onClick: go(printers) },
+        { icon: sound ? RiVolumeUpLine : RiVolumeMuteLine, label: sound ? "Sound On" : "Sound Off", onClick: () => { const v = !sound; setSound(v); kv.setItem("skwyd_sound", v ? "on" : "off"); setTimeout(() => fnRef.current()); }   /* Home stays open, its tile shows the new setting */ },
+        { icon: RiRefreshLine, label: "Sync Now", onClick: () => { reload(); close(); say(online ? "Syncing…" : "No connection"); } },
+        { icon: getTheme() === "dark" ? RiMoonLine : getTheme() === "system" ? RiComputerLine : RiSunLine, label: "Theme · " + ({ light: "Light", dark: "Dark", system: "System" } as const)[getTheme()], onClick: go(themePage) }] },
+      { title: "", items: [{ icon: RiLogoutBoxRLine, label: "Sign Out", bad: true, onClick: () => { close(); reset(); setCashier(null); } }] },
     ]} />); };
   // Functions → Sound On / Off (kept on the tablet)
   const [sound, setSound] = useState(true);
@@ -366,7 +367,7 @@ export function Register() {
 
   // the top buttons follow the order: new, saved (open), done, or returned / voided
   const st = live_eo?.status, unsent = cart.some(l => l.qty > (l.saved || 0)), noTable = otype === "dinein" && !table.trim();
-  const BTN: Record<string, string> = { Print: "print", Kitchen: "chef", Hold: "pause", Retrieve: "ret", Discount: "pct", Charges: "dollar", Notes: "note", Tags: "tag", Void: "void", Return: "ret" };
+  const BTN: Record<string, RemixiconComponentType> = { Print: RiPrinterLine, Kitchen: RiRestaurant2Line, Hold: RiPauseCircleLine, Retrieve: RiArrowGoBackLine, Discount: RiPercentLine, Charges: RiMoneyDollarCircleLine, Notes: RiStickyNoteLine, Tags: RiPriceTag3Line, Void: RiForbidLine, Return: RiArrowGoBackLine };
   const allowPct = can(S, cashier, "pos_disc_pct") || can(S, cashier, "pos_discount"), allowAmt = can(S, cashier, "pos_disc_amount") || can(S, cashier, "pos_discount");
   // Discount shows only when it can be used: the role allows it, a discount is set for this store and order type, and there are items (or one is already on)
   const canDisc = (allowPct || allowAmt) && (cart.length > 0 || !!disc) && dsHere(x).some((d: any) => d.type !== "fixed" ? allowPct : allowAmt);
@@ -398,28 +399,28 @@ export function Register() {
       <aside className="relative z-[1] flex h-full flex-col border-r border-gray-200 bg-white dark:border-gray-900 dark:bg-[#090E1A]" style={{ width: CART_W }}>
         {/* a fixed height: the cart doesn't move when the order's details show or go */}
         <div className="flex h-[64px] shrink-0 items-start gap-2 overflow-hidden px-4 pt-2 text-base">
-          <Icon name={otype === "delivery" ? "scooter" : otype === "dinein" ? "store" : "bag"} className="mt-1.5 size-6 shrink-0 text-blue-600 dark:text-blue-500" />
+          {(() => { const TI = otype === "delivery" ? RiEBike2Line : otype === "dinein" ? RiStore2Line : RiShoppingBagLine; return <TI className="mt-1.5 size-6 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" />; })()}
           <div className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">{/* the order type (and the table), with the order's status under it */}
           <div className="flex h-9 min-w-0 max-w-full flex-nowrap items-center gap-1.5">{/* row 1, fixed height: the type, then the table on the same line */}
             {/* the order type: a dropdown on a new order (Pickup / Delivery open the customer window) */}
             {!live_eo && types.length > 1 ? <Popover open={typeOpen} onOpenChange={setTypeOpen}>
-              <PopoverTrigger asChild><button type="button" className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-lg font-semibold text-gray-900 active:bg-gray-100 dark:text-gray-50">{TYPE_LBL[otype] || otype}<Icon name="down" className="size-5 text-gray-500" /></button></PopoverTrigger>
-              <PopoverContent align="start" sideOffset={6} className="w-56 space-y-1 p-2">{types.map(k => <button key={k} type="button" onClick={() => { setTypeOpen(false); if (k === otype) return; if (k === "dinein" && custWas.current === null) switchType("dinein"); else askCust(k); }}
-                className={cx("flex h-12 w-full items-center gap-3 rounded-md px-3 text-left text-base font-medium", k === otype ? "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400" : "text-gray-900 active:bg-gray-100 dark:text-gray-50")}>
-                <Icon name={k === "delivery" ? "scooter" : k === "dinein" ? "store" : "bag"} className="size-5" />{TYPE_LBL[k]}</button>)}</PopoverContent></Popover>
+              <PopoverTrigger asChild><Button type="button" variant="ghost" className="h-9 shrink-0 gap-1.5 px-2 text-lg font-semibold">{TYPE_LBL[otype] || otype}<RiArrowDownSLine className="size-5 text-gray-500" aria-hidden="true" /></Button></PopoverTrigger>
+              <PopoverContent align="start" sideOffset={6} className="w-56 space-y-1 p-2">{types.map(k => <Button key={k} type="button" variant="ghost" onClick={() => { setTypeOpen(false); if (k === otype) return; if (k === "dinein" && custWas.current === null) switchType("dinein"); else askCust(k); }}
+                className={cx("h-12 w-full justify-start gap-3 px-3 text-base", k === otype && "bg-blue-50 text-blue-700 hover:bg-blue-50 dark:bg-blue-500/10 dark:text-blue-400 hover:dark:bg-blue-500/10")}>
+                {(() => { const TI = k === "delivery" ? RiEBike2Line : k === "dinein" ? RiStore2Line : RiShoppingBagLine; return <TI className="size-5" aria-hidden="true" />; })()}{TYPE_LBL[k]}</Button>)}</PopoverContent></Popover>
                 : <span className="shrink-0 whitespace-nowrap px-2 text-lg font-semibold text-gray-900 dark:text-gray-50">{TYPE_LBL[otype] || otype}</span>}
             {/* the table: tap to change it, ✕ to take the order off the table */}
             {otype === "dinein" && table ? <span className="flex h-9 min-w-0 items-center rounded-md">
-              <button type="button" disabled={!!live_eo} onClick={tablesPage} className="flex h-9 min-w-0 flex-col justify-center whitespace-nowrap rounded-s-md pe-1 text-left text-base font-semibold leading-[18px] text-gray-900 dark:text-gray-50" aria-label="Change table"><span className="truncate">{/* the table, the guests under it */}{(() => { const m = live_eo ? [...new Set(S.orders.filter(z => z.mergedInto === live_eo.id).flatMap(z => String(z.table || "").split("+")).map(v => v.trim()).filter(v => v && !String(table).split("+").map(w => w.trim()).includes(v)))] : [];   // tables merged into this order: Table 1+2 (Merged)
-                return m.length ? "Table " + [table, ...m].join("+") + " (Merged)" : tblLbl(table); })()}</span>{guests ? <span className="truncate text-xs font-normal leading-[14px] text-gray-500">{guests} {guests === 1 ? "guest" : "guests"}</span> : null}</button>
-              {!ro && !live_eo ? <button type="button" aria-label="Remove table" className="flex size-9 shrink-0 items-center justify-center rounded-e-md text-red-600 active:bg-red-50" onClick={() => { setTable(""); setGuests(0); }}><Icon name="x" className="size-5" /></button> : <span className="w-3" />}</span> : null}
+              <Button type="button" variant="ghost" disabled={!!live_eo} onClick={tablesPage} className="h-9 min-w-0 flex-col items-start rounded-e-none py-0 pe-1 ps-2 text-left text-base font-semibold leading-[18px] disabled:text-gray-900 dark:disabled:text-gray-50" aria-label="Change table"><span className="truncate">{/* the table, the guests under it */}{(() => { const m = live_eo ? [...new Set(S.orders.filter(z => z.mergedInto === live_eo.id).flatMap(z => String(z.table || "").split("+")).map(v => v.trim()).filter(v => v && !String(table).split("+").map(w => w.trim()).includes(v)))] : [];   // tables merged into this order: Table 1+2 (Merged)
+                return m.length ? "Table " + [table, ...m].join("+") + " (Merged)" : tblLbl(table); })()}</span>{guests ? <span className="truncate text-xs font-normal leading-[14px] text-gray-500">{guests} {guests === 1 ? "guest" : "guests"}</span> : null}</Button>
+              {!ro && !live_eo ? <Button type="button" variant="ghost" aria-label="Remove table" className="size-9 shrink-0 rounded-s-none p-0 text-red-600 hover:bg-red-50 dark:text-red-500 hover:dark:bg-red-500/10" onClick={() => { setTable(""); setGuests(0); }}><RiCloseLine className="size-5" aria-hidden="true" /></Button> : <span className="w-3" />}</span> : null}
           </div>
           {!live_eo && preview && pvO ? <span className="flex h-5 items-center gap-2 ps-2.5 text-xs font-medium leading-4 text-gray-600 dark:text-gray-400"><span className="size-2 shrink-0 rounded-full bg-gray-400 ring-[3px] ring-gray-400/25" />Past order</span> : null}{/* a past order shown in the cart: said under the order type, like a status */}
           {live_eo && (extraSt(live_eo) || dlvSt(live_eo) || STL[st]) ? <span className="flex h-5 items-center gap-2 ps-2.5 text-xs font-medium leading-4 text-gray-600 dark:text-gray-400">{/* lined up under the order type, the dot's halo not clipped */}<span className={cx("size-2 shrink-0 rounded-full ring-[3px]", stCol(extraSt(live_eo) || dlvSt(live_eo)?.[0] || STL[st][0]))} />{extraSt(live_eo) || dlvSt(live_eo)?.[0] || STL[st][0]}</span> : null}
           </div>
           {!online || pending ? <Badge variant="warning">{!online ? (pending ? `Offline · ${pending}` : "Offline") : `Syncing ${pending}`}</Badge> : null}
           {/* writes the server refused: kept on the tablet and still shown; Retry sends them again */}
-          {failed ? <button type="button" onClick={retry} className="shrink-0"><Badge variant="error">{failed} not synced · Retry</Badge></button> : null}
+          {failed ? <Button type="button" variant="ghost" onClick={retry} className="shrink-0 p-0 hover:bg-transparent hover:dark:bg-transparent"><Badge variant="error">{failed} not synced · Retry</Badge></Button> : null}
           {/* reference (order number), and the check number under it once there is one; a declined order has no number */}
           {/* every order (a new one too): the sales channel, and the order source under it */}
           {(() => { const so = live_eo || (preview && pvO) || { channel: "pos", source: cust.source }; return <div className="me-3 text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{chName(so)}</p><p className="text-xs text-gray-500">{srcName(so) || "-"}</p></div>; })()}
@@ -428,17 +429,17 @@ export function Register() {
         </div>
         <div className="flex h-[76px] shrink-0 items-center gap-2 border-b border-gray-200 px-4 dark:border-gray-800">
           <Button variant="secondary" disabled={!!live_eo && !(c.name || c.phone)} onClick={() => (live_eo ? viewCust() : askCust(otype))} className="h-14 flex-1 justify-start gap-2.5 rounded-md px-4 text-left">
-            <Icon name="user" className="size-5 shrink-0 text-gray-600 dark:text-gray-400" />
+            <RiUserLine className="size-5 shrink-0 text-gray-600 dark:text-gray-400" aria-hidden="true" />
             <span className="min-w-0 flex-1">{c.name || c.phone ? <><span className="block truncate text-base font-semibold">{c.name || c.phone}</span>{c.name && c.phone ? <span className="block truncate text-xs font-normal text-gray-500">{c.phone}</span> : null}</> : <span className="text-base font-normal text-gray-500">Add customer</span>}</span>
           </Button>
           {/* ✕ takes the customer off the order; a pickup or delivery order becomes In Store */}
-          {(cust.name || cust.phone) && !live_eo ? <Button variant="secondary" aria-label="Remove customer" className="size-14 shrink-0 rounded-md p-0" onClick={() => { setCust(CART0); if (otype !== "dinein") switchType("dinein"); }}><Icon name="x" className="size-6 text-red-600" /></Button> : null}
+          {(cust.name || cust.phone) && !live_eo ? <Button variant="secondary" aria-label="Remove customer" className="size-14 shrink-0 rounded-md p-0" onClick={() => { setCust(CART0); if (otype !== "dinein") switchType("dinein"); }}><RiCloseLine className="size-6 text-red-600" aria-hidden="true" /></Button> : null}
         </div>
         {/* the order's tags and notes, at the top of the cart under the customer */}
         {tg.length || notes.kitchen || notes.receipt ? <div className="space-y-1.5 border-b border-gray-100 px-4 py-2 dark:border-gray-900">
-          {tg.length ? <div className="flex flex-wrap gap-1.5">{tg.map(n => <Badge key={n} className="gap-1"><Icon name="tag" className="size-3" />{n}</Badge>)}</div> : null}
-          {notes.kitchen ? <p className="flex gap-1.5 text-xs text-gray-700 dark:text-gray-300"><Icon name="chef" className="size-3.5 shrink-0 text-gray-400" /><span className="line-clamp-2">{notes.kitchen}</span></p> : null}
-          {notes.receipt ? <p className="flex gap-1.5 text-xs text-gray-700 dark:text-gray-300"><Icon name="note" className="size-3.5 shrink-0 text-gray-400" /><span className="line-clamp-2">{notes.receipt}</span></p> : null}
+          {tg.length ? <div className="flex flex-wrap gap-1.5">{tg.map(n => <Badge key={n} className="gap-1"><RiPriceTag3Line className="size-3" aria-hidden="true" />{n}</Badge>)}</div> : null}
+          {notes.kitchen ? <p className="flex gap-1.5 text-xs text-gray-700 dark:text-gray-300"><RiRestaurant2Line className="size-3.5 shrink-0 text-gray-400" aria-hidden="true" /><span className="line-clamp-2">{notes.kitchen}</span></p> : null}
+          {notes.receipt ? <p className="flex gap-1.5 text-xs text-gray-700 dark:text-gray-300"><RiStickyNoteLine className="size-3.5 shrink-0 text-gray-400" aria-hidden="true" /><span className="line-clamp-2">{notes.receipt}</span></p> : null}
         </div> : null}
         {erPending(live_eo) ? <Callout className="mx-4 mt-2" variant="warning" title="The call center asked to change this order">
           {(() => { const sm = live_eo!.editRequest?.summary || {}; return sm.voidAll ? <p>{sm.cancel ? "Cancel the order" : "Void whole order"}{sm.reason ? ": " + sm.reason : ""}</p> : <>{(sm.added || []).map((i: any, k: number) => <p key={"a" + k}>+ {i.qty} × {i.name}</p>)}{(sm.voided || []).map((i: any, k: number) => <p key={"v" + k}>Void {i.qty} × {i.name}</p>)}{(sm.changes || []).map((c: string, k: number) => <p key={"c" + k}>{c}</p>)}</>; })()}
@@ -465,9 +466,9 @@ export function Register() {
                 {l.note ? <span className="block text-xs italic text-gray-500">Note: {l.note}</span> : null}
               </button>
               {step ? <div className="flex shrink-0 items-center gap-2" onClick={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()}>
-                <button type="button" aria-label={l.qty <= 1 ? "Remove " + l.name : "One less"} onClick={() => qty(i, l.qty <= 1 ? -left : -1)} className={cx(STEP_BTN, "size-12", l.qty <= 1 && "!bg-red-50 !text-red-600 !ring-red-200/70 dark:!bg-red-500/10 dark:!ring-red-500/30")}>{l.qty <= 1 ? <Icon name="trash" className="size-6" /> : <Icon name="minus" className="size-6" />}</button>
+                <Button type="button" variant="secondary" aria-label={l.qty <= 1 ? "Remove " + l.name : "One less"} onClick={() => qty(i, l.qty <= 1 ? -left : -1)} className={cx(STEP_BTN, l.qty <= 1 && "bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-500 hover:dark:bg-red-500/20")}>{l.qty <= 1 ? <RiDeleteBinLine className="size-6" aria-hidden="true" /> : <RiSubtractLine className="size-6" aria-hidden="true" />}</Button>
                 <span className="min-w-10 text-center text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{l.qty}</span>
-                <button type="button" aria-label="One more" onClick={() => qty(i, 1)} className={cx(STEP_BTN, "size-12")}><Icon name="plus" className="size-6" /></button></div> : null}
+                <Button type="button" variant="secondary" aria-label="One more" onClick={() => qty(i, 1)} className={STEP_BTN}><RiAddLine className="size-6" aria-hidden="true" /></Button></div> : null}
               <span className={cx("w-20 text-right text-base font-semibold tabular-nums",  gone ? "text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(S, +(l.disc || 0) && !gone ? (+l.price || 0) * (+l.qty || 0) : lineNet(l))}</span>
               {/* the item's discounts, each on its own line across the row (name left, amount right), then the item's total */}
               {(() => { const f = (+l.price || 0) * (+l.qty || 0);
@@ -502,7 +503,7 @@ export function Register() {
               <span className="truncate text-sm font-medium">{st === "closed" ? ["Paid", live_eo!.payment?.method || live_eo!.payment?.type].filter(Boolean).join(" · ") : st === "void" ? ["Voided", live_eo!.voidReason, live_eo!.handledBy ? "by " + live_eo!.handledBy : ""].filter(Boolean).join(" · ") : st === "merged" ? "Merged into " + (S.orders.find(y => y.id === live_eo!.mergedInto)?.ref || "another order") : [st === "declined" ? "Declined" : "Returned", live_eo!.voidReason].filter(Boolean).join(" · ")}</span>
               <span className={cx("text-lg font-semibold tabular-nums", (st === "void" || st === "declined" || st === "merged") && "line-through")}>{(st === "closed" || st === "void" || st === "declined" || st === "merged" ? "" : "−") + money(S, t.total)}</span></div>
           : preview ? <>
-            <Button variant="secondary" aria-label="Clear cart" className="h-[60px] w-[60px] shrink-0 rounded-lg p-0 text-red-600 dark:text-red-500" onClick={unpreview}><Icon name="trash" className="size-6 text-red-600 dark:text-red-500" /></Button>
+            <Button variant="secondary" aria-label="Clear cart" className="h-[60px] w-[60px] shrink-0 rounded-lg p-0 text-red-600 dark:text-red-500" onClick={unpreview}><RiDeleteBinLine className="size-6 text-red-600 dark:text-red-500" aria-hidden="true" /></Button>
             <Button className="h-[60px] flex-1 justify-between rounded-lg px-6 text-lg" onClick={() => goRef.current?.()}><span>Reorder</span><span className="tabular-nums">{money(S, t.total)}</span></Button>
           </> : <>
             {/* Save: keeps the order open and starts a new one (an In Store order needs a table); Kitchen saves too but leaves the order in the cart */}
@@ -510,7 +511,7 @@ export function Register() {
             {!live_eo && cart.length ? <Button variant="secondary" aria-label="Hold to clear the cart" className="pos-hold h-[60px] w-[60px] shrink-0 rounded-lg p-0 text-red-600 dark:text-red-500"
               onClick={() => say("Hold to clear the cart")}   // a quick tap only says how
               onPointerDown={() => { clearTimeout(clrT.current); clrT.current = setTimeout(reset, 700); }}
-              onPointerUp={() => clearTimeout(clrT.current)} onPointerLeave={() => clearTimeout(clrT.current)} onPointerCancel={() => clearTimeout(clrT.current)}><Icon name="trash" className="size-6 text-red-600 dark:text-red-500" /></Button> : null}
+              onPointerUp={() => clearTimeout(clrT.current)} onPointerLeave={() => clearTimeout(clrT.current)} onPointerCancel={() => clearTimeout(clrT.current)}><RiDeleteBinLine className="size-6 text-red-600 dark:text-red-500" aria-hidden="true" /></Button> : null}
             {/* an open order with new items: only Save; a delivery is paid (TOTAL) once it's dispatched */}
             {(() => { const dirty = !!live_eo && cart.some(l => l.qty > (l.saved || 0)), payOk = dirty || !(live_eo && otype === "delivery" && !live_eo.dispatchedAt);
               return <>
@@ -530,13 +531,13 @@ export function Register() {
         {/* the top buttons and, beside them, the category buttons; search opens in their place */}
         <div className="grid grid-cols-9 gap-2.5">{/* the top buttons that can be pressed now; the others are hidden */}
           {acts.filter(actOn).map(a => <Button key={a} variant="secondary" className={cx("relative aspect-square w-full flex-col gap-1.5 rounded-lg p-0 text-sm", pop === a && "border-blue-500 bg-blue-50 text-blue-700 ring-2 ring-blue-200 dark:bg-blue-500/10 dark:text-blue-400 dark:ring-blue-700/30")} disabled={!actOn(a)} onClick={() => { setDlg(null); setFromFn(false); action(a); }}>{/* the page that was open closes; the pressed one opens */}
-            <Icon name={BTN[a]} className={cx("size-7", pop === a ? "" : "text-blue-600 dark:text-blue-500")} />{a}
+            {(() => { const BI = BTN[a]; return <BI aria-hidden="true" className={cx("size-7", pop === a ? "" : "text-blue-600 dark:text-blue-500")} />; })()}{a}
             {a === "Retrieve" && heldN ? <span className="absolute -right-1.5 -top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-xs font-bold dark:border-gray-900">{heldN}</span> : null}</Button>)}
         </div>
         {/* search: a tap opens the keyboard under it; Close hides it */}
         <div ref={winTop} className="flex gap-2.5">
           <Input type="search" inputMode="none" value={q} onFocus={() => setKb(true)} onClick={() => setKb(true)} onChange={e => setQ(e.target.value)} placeholder="Search items" aria-label="Search items" className="flex-1" inputClassName="!h-[52px] !text-base" />
-          {kb || q ? <Button variant="secondary" className="h-[52px] gap-1.5 rounded-md px-5 text-base" onClick={() => { setKb(false); setQ(""); }}><Icon name="x" className="size-5" />Close</Button> : null}
+          {kb || q ? <Button variant="secondary" className="h-[52px] gap-1.5 rounded-md px-5 text-base" onClick={() => { setKb(false); setQ(""); }}><RiCloseLine className="size-5" aria-hidden="true" />Close</Button> : null}
         </div>
         {kb ? <Keyboard onKey={k => setQ(v => k === "\b" ? v.slice(0, -1) : k === "\n" ? v : v + k)} /> : null}
         <div ref={gridRef} className="min-h-0 flex-1 snap-y snap-mandatory overflow-y-auto" style={{ touchAction: "pan-y" }}
@@ -551,17 +552,17 @@ export function Register() {
           {q.trim() && !items.length ? <p className="p-5 text-gray-500">No items match.</p> : null}
           <div className="pos-tiles grid" style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))`, gap: TG, gridAutoRows: tileH }}>{/* tiles slide in when the category changes */}
             {tiles.map((it: any, k: number) => it.back
-              ? <Button key="back" variant="secondary" className="h-full snap-start flex-col gap-1.5 rounded-md text-base" onClick={() => setCat(m.parentOf(top))}><Icon name="back" className="size-7" />Back</Button>
+              ? <Button key="back" variant="secondary" className="h-full snap-start flex-col gap-1.5 rounded-md text-base" onClick={() => setCat(m.parentOf(top))}><RiArrowLeftLine className="size-7" aria-hidden="true" />Back</Button>
               : it.sub ? <Tile key={it.sub.id} name={it.sub.name} img={it.sub.imageUrl} snap={k % (COLS * rows) < COLS} onClick={() => { setQ(""); setCat(it.sub.id); }} />
               : <Tile key={it.id + k} name={it.name} img={it.imageUrl} oos={prodOos(x, it)} snap={k % (COLS * rows) < COLS} sub={it.pricingMethod === "open" ? "Open price" : (kidsOf(x, it).length ? "From " : "") + money(S, tilePrice(x, it))} onClick={() => add(it)} />)}
           </div>
         </div>
         <nav ref={navRef} data-bottom-bar className="relative mb-4 box-border flex overflow-hidden h-[60px] shrink-0 gap-1.5 rounded-lg border border-gray-200 bg-white p-1 shadow-xs dark:border-gray-900 dark:bg-[#090E1A]">
-          <NavB pre={closePop} icon="home" label="Home" onClick={fnPage} />
-          <NavB pre={closePop} icon="list" label="Orders" onClick={() => setDlg(<OrdersList x={x} area={area} onOpen={o => openOrder(o, true)} onClose={() => setDlg(null)} />)} />
-          <NavB pre={closePop} icon="table" label="Tables" onClick={tablesPage} />
-          <NavB pre={closePop} icon="pd" label="Pickup & Delivery" onClick={pdBoard} n={pdN} glow={!!pdN} />
-          <NavB pre={closePop} icon="plus" label="New" onClick={() => { setDlg(null); setFromFn(false); setKb(false); setCat(""); reset(); }} />{/* New: every page closes, back to the menu */}
+          <NavB pre={closePop} icon={RiHome5Line} label="Home" onClick={fnPage} />
+          <NavB pre={closePop} icon={RiFileListLine} label="Orders" onClick={() => setDlg(<OrdersList x={x} area={area} onOpen={o => openOrder(o, true)} onClose={() => setDlg(null)} />)} />
+          <NavB pre={closePop} icon={RiTableLine} label="Tables" onClick={tablesPage} />
+          <NavB pre={closePop} icon={RiRouteLine} label="Pickup & Delivery" onClick={pdBoard} n={pdN} glow={!!pdN} />
+          <NavB pre={closePop} icon={RiAddLine} label="New" onClick={() => { setDlg(null); setFromFn(false); setKb(false); setCat(""); reset(); }} />{/* New: every page closes, back to the menu */}
         </nav>
       </main>
       {pop === "Tags" ? <TagsPop S={S} init={tagInit} area={area} onDone={tagsDone} />
@@ -583,21 +584,20 @@ export function Register() {
 
 const Sum = ({ l, r }: { l: string; r: string }) => <div className="flex justify-between"><span>{l}</span><span className="tabular-nums">{r}</span></div>;
 // a button of the bottom bar: the icon over its label, 68px high
-const NavB = ({ icon, label, onClick, n, pre, glow }: { icon: string; label: string; onClick: () => void; n?: number; pre?: () => void; glow?: boolean }) => (
-  <button type="button" data-glow={glow || undefined} onClick={() => { pre?.(); onClick(); }} className="relative flex h-full flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-md px-2 text-sm font-medium text-gray-700 active:bg-gray-100 dark:text-gray-300 dark:active:bg-gray-900">
-    {icon === "mascot" ? <span className="shrink-0 [--sk-mark:#D23C24] dark:[--sk-mark:#FF7F66]"><SkwydMark markClass="h-7 w-[22px]" sw={7.2} /></span> : <Icon name={icon} className="size-6 shrink-0 text-blue-600 dark:text-blue-500" />}{label}
-    {n ? <span className="absolute right-3 top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-xs font-bold text-white dark:border-gray-950">{n}</span> : null}</button>);
+const NavB = ({ icon: Ic, label, onClick, n, pre, glow }: { icon: RemixiconComponentType | "mascot"; label: string; onClick: () => void; n?: number; pre?: () => void; glow?: boolean }) => (
+  <Button type="button" variant="ghost" data-glow={glow || undefined} onClick={() => { pre?.(); onClick(); }} className="h-full flex-auto gap-2 px-2 text-gray-700 dark:text-gray-300">
+    {Ic === "mascot" ? <span className="shrink-0 [--sk-mark:#D23C24] dark:[--sk-mark:#FF7F66]"><SkwydMark markClass="h-7 w-[22px]" sw={7.2} /></span> : <Ic className="size-6 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" />}{label}
+    {n ? <span className="absolute right-3 top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-xs font-bold text-white dark:border-gray-950">{n}</span> : null}</Button>);
 
 // a menu tile: a Tremor card with the photo across its top (cropped to fit), the name on up to 3 lines and the price in blue
 function Tile({ name, img, sub, oos, snap, onClick }: { name: string; img?: string; sub?: string; oos?: boolean; snap?: boolean; onClick: () => void }) {
   return (
-    <button type="button" disabled={oos} onClick={onClick} aria-label={name + (sub ? ", " + sub : "")}
-      className={cx("flex h-full flex-col overflow-hidden rounded-lg text-center disabled:opacity-50 border border-gray-200 bg-white shadow-xs active:bg-gray-50 dark:border-gray-900 dark:bg-[#090E1A] dark:active:bg-gray-900", snap && "snap-start")}>
-      <span className="flex min-h-0 w-full flex-1 items-center justify-center bg-gray-50 dark:bg-gray-900">{img ? <img src={img} alt="" className="size-full object-cover" /> : <Icon name="bowl" className="size-7 text-gray-400" />}</span>
+    <Card asChild className={cx("flex h-full flex-col overflow-hidden p-0 text-center active:bg-gray-50 disabled:opacity-50 dark:active:bg-gray-900", snap && "snap-start")}><button type="button" disabled={oos} onClick={onClick} aria-label={name + (sub ? ", " + sub : "")}>
+      <span className="flex min-h-0 w-full flex-1 items-center justify-center bg-gray-50 dark:bg-gray-900">{img ? <img src={img} alt="" className="size-full object-cover" /> : <RiRestaurantLine className="size-7 text-gray-400" aria-hidden="true" />}</span>
       <span className={cx("flex shrink-0 flex-col justify-between px-2 pb-2 pt-1.5", sub ? "h-[88px]" : "h-[68px]")}>
         <span className="line-clamp-3 text-sm font-medium leading-[18px] text-gray-900 dark:text-gray-50">{name}</span>
         {sub ? <span className={cx("truncate text-sm font-semibold", oos ? "text-red-600" : "text-blue-600 dark:text-blue-500")}>{oos ? "Out of stock" : sub}</span> : null}</span>
-    </button>);
+    </button></Card>);
 }
 // a line's options, the same ones counted together: [{ name, n, price }]
 const optRows = (opts: { name: string; price?: number }[]) => { const r: { name: string; n: number; price: number }[] = [];

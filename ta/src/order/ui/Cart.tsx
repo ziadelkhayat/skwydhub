@@ -2,7 +2,9 @@
 import { RiAddLine, RiCalendarLine, RiCheckLine, RiDeleteBinLine, RiFlashlightLine, RiMoneyDollarCircleLine, RiBankCardLine, RiShoppingCart2Line, RiSubtractLine, RiImageLine, RiMapPin2Line } from "@remixicon/react";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/tremor/Button";
+import { Card } from "@/components/tremor/Card";
 import { Input } from "@/components/tremor/Input";
+import { RadioCardGroup, RadioCardItem } from "@/components/tremor/RadioCardGroup";
 import { SelectNative } from "@/components/tremor/SelectNative";
 import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
@@ -15,12 +17,12 @@ import { Err, Field, PhoneField, Sec } from "./Fields";
 import { Sheet } from "./Sheet";
 import { isoNow, nowMs } from "@/lib/util";
 
-const stepBtn = "flex size-8 items-center justify-center rounded-full text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-900 [&>svg]:size-4";
+const stepBtn = "size-8 rounded-full border-0 p-0 text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-900 [&>svg]:size-4";
 function Qty({ q, onChange, name }: { q: number; onChange: (d: 1 | -1) => void; name: string }) {
   return <span className="flex items-center gap-0.5 rounded-full bg-gray-100 p-0.5 dark:bg-gray-900">
-    <button type="button" className={stepBtn} onClick={e => { e.stopPropagation(); onChange(-1); }} aria-label={`${q > 1 ? "One less" : "Remove"} ${name}`}>{q > 1 ? <RiSubtractLine /> : <RiDeleteBinLine />}</button>
+    <Button variant="ghost" type="button" className={stepBtn} onClick={e => { e.stopPropagation(); onChange(-1); }} aria-label={`${q > 1 ? "One less" : "Remove"} ${name}`}>{q > 1 ? <RiSubtractLine /> : <RiDeleteBinLine />}</Button>
     <b className="w-5 text-center text-sm font-semibold tabular-nums">{q}</b>
-    <button type="button" className={stepBtn} onClick={e => { e.stopPropagation(); onChange(1); }} aria-label={`One more ${name}`}><RiAddLine /></button></span>;
+    <Button variant="ghost" type="button" className={stepBtn} onClick={e => { e.stopPropagation(); onChange(1); }} aria-label={`One more ${name}`}><RiAddLine /></Button></span>;
 }
 export const ModList = ({ i }: { i: CartLine }) => { const l = modLines(i); return l.length ? <ul className="mt-0.5 space-y-0.5 text-xs text-gray-500 dark:text-gray-400">{l.map((x, k) => <li key={k} className={x.startsWith("Note: ") ? "italic" : ""}>{x}</li>)}</ul> : null; };
 const Steps = ({ n }: { n: 1 | 2 }) => (
@@ -102,8 +104,10 @@ function Details() {
   if (afFor !== addr?.id) { setAfFor(addr?.id); setAf(fromAddr(addr)); }
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false), n = cart.reduce((a, i) => a + i.qty, 0);
   const PI = { Cash: <RiMoneyDollarCircleLine />, Card: <RiBankCardLine /> } as Record<string, ReactNode>;
-  const radio = (on: boolean, dis?: boolean) => cx("flex flex-1 items-center gap-3 rounded-lg border px-3 py-2.5 text-left text-sm [&>svg]:size-5 [&>svg]:shrink-0", dis ? "cursor-not-allowed opacity-50" : "cursor-pointer",
-    on ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500 dark:bg-blue-500/10" : "border-gray-300 bg-white hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:hover:bg-gray-900");
+  const radio = (on: boolean, dis?: boolean) => cx("flex flex-1 items-center gap-3 rounded-lg border px-3 py-2.5 text-left text-sm shadow-none [&>svg]:size-5 [&>svg]:shrink-0", dis ? "cursor-not-allowed opacity-50" : "cursor-pointer",
+    on ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500 dark:border-blue-500 dark:bg-blue-500/10" : "border-gray-300 bg-white hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:hover:bg-gray-900");
+  const radioItem = "flex flex-1 cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm shadow-none [&>svg]:size-5 [&>svg]:shrink-0 data-[state=unchecked]:hover:bg-gray-50 dark:data-[state=unchecked]:hover:bg-gray-900"
+    + " data-[state=checked]:bg-blue-50 data-[state=checked]:ring-1 data-[state=checked]:ring-blue-500 dark:data-[state=checked]:bg-blue-500/10 data-disabled:cursor-not-allowed data-disabled:opacity-50";
 
   async function place(e: React.FormEvent) {
     e.preventDefault(); setErr("");
@@ -148,10 +152,10 @@ function Details() {
       {low && <p className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-400">Minimum order {mode === "delivery" ? "for this area " : ""}is {usd(min)}.</p>}
 
       {co.schedule && b && <><Sec>When</Sec>
-        <div className="flex gap-2">
-          <label className={radio(when === "now", !canNow)}><input type="radio" name="when" className="sr-only" checked={when === "now"} disabled={!canNow} onChange={() => setWhen("now")} /><RiFlashlightLine /><span>As soon as possible{!canNow && <small className="block text-xs text-gray-500">Closed now</small>}</span></label>
-          <label className={radio(when === "later", !sl.length)}><input type="radio" name="when" className="sr-only" checked={when === "later"} disabled={!sl.length} onChange={() => setWhen("later")} /><RiCalendarLine /><span>Schedule<small className="block text-xs text-gray-500">{sl.length ? "Pick a time" : "No times available"}</small></span></label>
-        </div>
+        <RadioCardGroup name="when" value={when} onValueChange={v => setWhen(v as "now" | "later")} className="flex gap-2">
+          <RadioCardItem value="now" disabled={!canNow} className={radioItem}><RiFlashlightLine /><span>As soon as possible{!canNow && <small className="block text-xs text-gray-500">Closed now</small>}</span></RadioCardItem>
+          <RadioCardItem value="later" disabled={!sl.length} className={radioItem}><RiCalendarLine /><span>Schedule<small className="block text-xs text-gray-500">{sl.length ? "Pick a time" : "No times available"}</small></span></RadioCardItem>
+        </RadioCardGroup>
         {when === "later" && <div className="mt-3 grid grid-cols-2 gap-3">
           <Field id="sDay" label="Day"><SelectNative id="sDay" value={day} onChange={e => { const d = +e.target.value; setDay(d); setTime(String(sl[d]?.ts[0]?.getTime() || "")); }}>{sl.map((s, i) => <option key={i} value={i}>{dayLbl(s.day)}</option>)}</SelectNative></Field>
           <Field id="sTime" label="Time"><SelectNative id="sTime" value={time} onChange={e => setTime(e.target.value)}>{(sl[day]?.ts || []).map(x => <option key={x.getTime()} value={x.getTime()}>{timeLbl(x)}</option>)}</SelectNative></Field></div>}</>}
@@ -165,17 +169,17 @@ function Details() {
 
       {mode === "delivery" && <><Sec>Address details</Sec>
         {user && <div className="mb-3 space-y-2">{addrs.map(a => { const inZ = !!zoneAt(m, a.lat, a.lng), on = addr?.id === a.id;
-          return <button key={a.id} type="button" disabled={!inZ} onClick={() => { if (a.id !== addr?.id) { o.goCart.current = false; o.setAddr(a); } }} className={cx(radio(on, !inZ), "w-full")}>
+          return <Card asChild key={a.id} className={cx(radio(on, !inZ), "w-full")}><button type="button" disabled={!inZ} onClick={() => { if (a.id !== addr?.id) { o.goCart.current = false; o.setAddr(a); } }}>
             <span className={cx("size-4 shrink-0 rounded-full border", on ? "border-[5px] border-blue-500" : "border-gray-300 dark:border-gray-700")} />
-            <span className="min-w-0"><b className="block font-medium">{a.label || "Address"}</b><small className="block truncate text-xs text-gray-500 dark:text-gray-400">{[a.street, a.building].filter(Boolean).join(", ") || "Pinned location"}{inZ ? "" : " · Outside the delivery area"}</small></span></button>; })}
-          <button type="button" onClick={() => o.setSheet({ k: "loc", view: "map", draft: { forNew: true }, ret: "checkout" })} className={cx(radio(false), "w-full border-dashed")}><RiMapPin2Line className="text-blue-600 dark:text-blue-400" /><b className="font-medium">Add new address</b></button></div>}
+            <span className="min-w-0"><b className="block font-medium">{a.label || "Address"}</b><small className="block truncate text-xs text-gray-500 dark:text-gray-400">{[a.street, a.building].filter(Boolean).join(", ") || "Pinned location"}{inZ ? "" : " · Outside the delivery area"}</small></span></button></Card>; })}
+          <Card asChild className={cx(radio(false), "w-full border-dashed")}><button type="button" onClick={() => o.setSheet({ k: "loc", view: "map", draft: { forNew: true }, ret: "checkout" })}><RiMapPin2Line className="text-blue-600 dark:text-blue-400" /><b className="font-medium">Add new address</b></button></Card></div>}
         <div className="grid grid-cols-2 gap-3">{AF.map(([k, l, req, ph]) => <Field key={k} id={"cA_" + k} label={l} className={k === "building" || k === "floor" ? "" : "col-span-2"}>
           <Input id={"cA_" + k} required={req} placeholder={ph} autoComplete={k === "street" ? "street-address" : undefined} value={String(af[k as keyof typeof af] || "")} onChange={e => setAf({ ...af, [k]: e.target.value })} /></Field>)}</div></>}
 
       {co.notes !== false && <Field id="cNote" label="Notes for the kitchen" className="mt-3"><Textarea id="cNote" rows={2} placeholder="e.g. extra spicy" value={note} onChange={e => setNote(e.target.value)} /></Field>}
 
       <Sec>Payment</Sec>
-      <div className="flex flex-col gap-2 sm:flex-row">{pays.map(([tt, s, ic]) => <label key={tt} className={radio(pay === tt)}><input type="radio" name="pay" className="sr-only" checked={pay === tt} onChange={() => setPay(tt)} />{PI[ic === "card" ? "Card" : "Cash"]}<span>{tt}{s && <small className="block text-xs text-gray-500 dark:text-gray-400">{s}</small>}</span></label>)}</div>
+      <RadioCardGroup name="pay" value={pay} onValueChange={setPay} className="flex flex-col gap-2 sm:flex-row">{pays.map(([tt, s, ic]) => <RadioCardItem key={tt} value={tt} className={radioItem}>{PI[ic === "card" ? "Card" : "Cash"]}<span>{tt}{s && <small className="block text-xs text-gray-500 dark:text-gray-400">{s}</small>}</span></RadioCardItem>)}</RadioCardGroup>
       {co.terms && <p className="mt-4 text-xs text-gray-500 dark:text-gray-400">{co.terms}</p>}
       <Err>{err}</Err>
       <PlaceBtn busy={busy} low={low} total={t.grand} />

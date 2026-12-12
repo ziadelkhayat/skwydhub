@@ -2,6 +2,7 @@
 import { RiArrowDownSLine, RiArrowRightSLine, RiChat3Line, RiErrorWarningLine, RiFacebookCircleLine, RiGlobalLine, RiInstagramLine, RiMapPin2Line, RiMegaphoneLine, RiPhoneLine, RiQrScan2Line, RiTiktokLine, RiTimeLine } from "@remixicon/react";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/tremor/Badge";
+import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
 import { cx } from "@/components/tremor/utils";
 import { qrBranch } from "../lib/data";
@@ -10,13 +11,15 @@ import { useOrder } from "../lib/store";
 import { MODE_ICON, useOpen } from "./head-lib";
 
 const pill = "inline-flex h-10 items-center gap-2 rounded-full border border-gray-200 bg-white/95 px-3.5 text-sm font-semibold text-gray-900 shadow-xs backdrop-blur dark:border-gray-800 dark:bg-gray-950/90 dark:text-gray-50";
+// the same pill drawn by Tremor's Button (secondary), kept looking like the pill when it can't be pressed
+const pillBtn = cx(pill, "py-0 disabled:text-gray-900 disabled:shadow-xs dark:disabled:text-gray-50");
 
 function LocBox({ icon, title, sub, onClick }: { icon: ReactNode; title: ReactNode; sub: ReactNode; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 rounded-xl border border-gray-200 bg-white px-3.5 py-3 text-left shadow-xs hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:hover:bg-gray-900">
+    <Card asChild className="flex w-full items-center gap-3 rounded-xl px-3.5 py-3 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:hover:bg-gray-900"><button type="button" onClick={onClick}>
       <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400 [&>svg]:size-5">{icon}</span>
       <span className="min-w-0 flex-1"><b className="block truncate text-sm font-semibold text-gray-900 dark:text-gray-50">{title}</b><small className="mt-0.5 block truncate text-xs text-gray-500 dark:text-gray-400">{sub}</small></span><RiArrowRightSLine className="size-5 shrink-0 text-gray-400" aria-hidden="true" />
-    </button>
+    </button></Card>
   );
 }
 
@@ -37,7 +40,7 @@ function LocCard({ onScan }: { onScan: () => void }) {
       out.push(<LocBox onClick={open} key="a" icon={<RiMapPin2Line />} title={addr.label || "Pinned location"} sub={addrLine(addr) || "Pinned location"} />);
       out.push(<div key="w" className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-400">
         <RiErrorWarningLine className="mt-0.5 size-4 shrink-0" aria-hidden="true" /><span className="flex-1"><b className="font-semibold">Not delivering here.</b> We don't deliver to {addr.label || "this location"} yet.{modeOn(m, "takeaway") ? " You can order for pickup instead." : ""}</span>
-        <button type="button" onClick={open} className="font-semibold underline underline-offset-2">Change</button></div>);
+        <Button variant="ghost" type="button" onClick={open} className="h-auto border-0 p-0 font-semibold text-inherit underline underline-offset-2 hover:bg-transparent dark:text-inherit dark:hover:bg-transparent">Change</Button></div>);
     } else out.push(<LocBox onClick={open} key="s" icon={<RiMapPin2Line />} title="Set your delivery location" sub="So we can show the menu and delivery fee for your area" />);
   } else {
     const note = mode === "takeaway" ? "Ready for you to collect" : "Order from your table", ad = b?.settings?.address || bcfg(m, b?.id).address;
@@ -47,10 +50,10 @@ function LocCard({ onScan }: { onScan: () => void }) {
   if (mode === "dinein") out.push(tableNo
     ? <Card key="t" className="flex items-center gap-3 p-3.5"><span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400 [&>svg]:size-5">{MODE_ICON.dinein}</span>
         <span className="min-w-0 flex-1"><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">Table {tableNo}{branchId ? ` · ${b?.name || ""}` : ""}</b><small className="block text-xs text-gray-500 dark:text-gray-400">We'll bring your order to your table.</small></span>
-        <button type="button" onClick={onScan} className="text-sm font-semibold text-blue-600 dark:text-blue-400">Rescan</button></Card>
-    : <button key="t" type="button" onClick={onScan} className="flex w-full items-center gap-3 rounded-xl border border-dashed border-gray-300 bg-white px-3.5 py-3 text-left hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-950 dark:hover:bg-gray-900">
+        <Button variant="ghost" type="button" onClick={onScan} className="h-auto border-0 p-0 text-sm font-semibold text-blue-600 hover:bg-transparent dark:text-blue-400 dark:hover:bg-transparent">Rescan</Button></Card>
+    : <Card asChild key="t" className="flex w-full items-center gap-3 rounded-xl border-dashed border-gray-300 px-3.5 py-3 shadow-none hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-950 dark:hover:bg-gray-900"><button type="button" onClick={onScan}>
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400"><RiQrScan2Line className="size-5" /></span>
-        <b className="text-sm font-semibold text-gray-900 dark:text-gray-50">Scan table QR code</b></button>);
+        <b className="text-sm font-semibold text-gray-900 dark:text-gray-50">Scan table QR code</b></button></Card>);
   return <div className="space-y-2">{out}</div>;
 }
 
@@ -77,12 +80,12 @@ export function Head({ onScan }: { onScan: () => void }) {
 
   const typeBtn = qrBranch
     ? <span className={pill}><span className="text-blue-600 dark:text-blue-400 [&>svg]:size-5">{MODE_ICON.dinein}</span>In-Store</span>
-    : <button type="button" className={cx(pill, "hover:bg-white disabled:opacity-100 dark:hover:bg-gray-900")} disabled={ms.length < 2} onClick={() => o.setSheet({ k: "type" })}>
-        <span className="text-blue-600 dark:text-blue-400 [&>svg]:size-5">{MODE_ICON[cur[0]]}</span>{cur[1]}{ms.length > 1 && <RiArrowDownSLine className="size-4 text-gray-500" aria-hidden="true" />}</button>;
+    : <Button variant="secondary" type="button" className={cx(pillBtn, "hover:bg-white disabled:opacity-100 dark:hover:bg-gray-900")} disabled={ms.length < 2} onClick={() => o.setSheet({ k: "type" })}>
+        <span className="text-blue-600 dark:text-blue-400 [&>svg]:size-5">{MODE_ICON[cur[0]]}</span>{cur[1]}{ms.length > 1 && <RiArrowDownSLine className="size-4 text-gray-500" aria-hidden="true" />}</Button>;
   const acctBtn = user
-    ? <button type="button" className={cx(pill, "pl-1.5 hover:bg-white dark:hover:bg-gray-900")} onClick={() => o.setSheet({ k: "umenu" })} aria-label="Your account">
-        <span className="flex size-7 items-center justify-center rounded-full bg-blue-500 text-xs font-semibold text-white">{o.inits()}</span><span className="max-w-28 truncate">{prof?.first_name || "Account"}</span></button>
-    : <button type="button" className={cx(pill, "hover:bg-white dark:hover:bg-gray-900")} onClick={() => o.openAuth()}>Log in / Sign up</button>;
+    ? <Button variant="secondary" type="button" className={cx(pillBtn, "pl-1.5 hover:bg-white dark:hover:bg-gray-900")} onClick={() => o.setSheet({ k: "umenu" })} aria-label="Your account">
+        <span className="flex size-7 items-center justify-center rounded-full bg-blue-500 text-xs font-semibold text-white">{o.inits()}</span><span className="max-w-28 truncate">{prof?.first_name || "Account"}</span></Button>
+    : <Button variant="secondary" type="button" className={cx(pillBtn, "hover:bg-white dark:hover:bg-gray-900")} onClick={() => o.openAuth()}>Log in / Sign up</Button>;
   const cover = hs === "cover" && t.cover;
 
   return (

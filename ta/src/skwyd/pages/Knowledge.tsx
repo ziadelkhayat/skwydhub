@@ -1,3 +1,6 @@
+import { cx } from "@/components/tremor/utils";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
+import { RiAddLine, RiArchive2Line, RiArrowLeftLine, RiCloseLine, RiDeleteBinLine, RiFileTextLine, RiFolder3Line, RiLinkM, RiPencilLine, RiPieChart2Line, RiSettings5Line, RiText, RiUserLine } from "@remixicon/react";
 import { ProgressCircle } from "@/components/tremor/ProgressCircle";
 import { ProgressBar } from "@/components/tremor/ProgressBar";
 import { Searchbar } from "@/components/tremor/Searchbar";
@@ -8,25 +11,22 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // Employee Management → Knowledge Base: folders of texts, links and files (private "kb" bucket), assigned to roles, stores or employees,
 // read in the SKWYD apps; read statistics; the editor and the three assignment steps. Same data and rules as the current portal.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/tremor/Badge";
+import { Button } from "@/components/tremor/Button";
+import { Checkbox } from "@/components/tremor/Checkbox";
+import { Input } from "@/components/tremor/Input";
 import { Input as TInput } from "@/components/tremor/Input";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
-import { ArchiveIcon, ArrowLeftIcon, FileIcon, FolderIcon, GearIcon, LinkIcon, PencilIcon, PieChartIcon, PlusIcon, TextIcon, TrashBinIcon, UserIcon } from "@/icons";
+import { Switch } from "@/components/tremor/Switch";
+import { Textarea } from "@/components/tremor/Textarea";
 import { useAuth } from "@/lib/auth-context";
 import { put, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
-import { cn } from "@/utils";
 import { useRef, useState } from "react";
 import { type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
 import { askYes } from "../ui/confirm-lib";
 import { EmptyState } from "../ui/EmptyState";
-import { F, TD, TH, TR } from "../ui/kit";
+import { F } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
 import { dmy, who } from "./em";
@@ -38,10 +38,10 @@ const isAdminRow = (r: Row) => r.role === "owner" || r.role === "admin";
 const roleIds = (u: Row) => (u?.roleIds || []).length ? u.roleIds : (u?.roleId ? [u.roleId] : []);
 const itemsOf = (a?: Row | null): Item[] => (a?.files || []).map((f: any, i: number) => ({ ...f, id: f.id || "f" + i, kind: f.kind || "file", parent: f.parent || "" }));
 const kids = (items: Item[], p: string) => items.filter(x => x.parent === p).sort((a, b) => +(a.kind !== "folder") - +(b.kind !== "folder"));
-const ICO: Record<string, React.ReactNode> = { folder: <FolderIcon className="size-5 text-amber-500" />, text: <TextIcon className="size-5 text-blue-500" />, link: <LinkIcon className="size-5 text-emerald-600 dark:text-emerald-500" />, file: <FileIcon className="size-5 text-pink-500" /> };
+const ICO: Record<string, React.ReactNode> = { folder: <RiFolder3Line className="size-5 text-amber-500" />, text: <RiText className="size-5 text-blue-500" />, link: <RiLinkM className="size-5 text-emerald-600 dark:text-emerald-500" />, file: <RiFileTextLine className="size-5 text-pink-500" /> };
 const COLS = ["#f59e0b", "#3b82f6", "#e11d48", "#7c3aed", "#0ea5e9", "#ec4899", "#16a34a", "#ea580c"];
 const Av = ({ n }: { n?: string }) => <span title={n} className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white ring-2 ring-white dark:ring-gray-900" style={{ background: COLS[[...String(n || "")].reduce((a, c) => a + c.charCodeAt(0), 0) % 8] }}>{String(n || "?").trim().split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase()}</span>;
-const St = ({ a }: { a: Row }) => a.archived ? <Badge variant="light" color="light">Archived</Badge> : a.status === "draft" ? <Badge variant="light" color="warning">Draft</Badge> : <Badge variant="light" color="success">Published</Badge>;
+const St = ({ a }: { a: Row }) => a.archived ? <Badge variant="neutral">Archived</Badge> : a.status === "draft" ? <Badge variant="warning">Draft</Badge> : <Badge variant="success">Published</Badge>;
 // who it is given to: picked employees, or employees with one of the roles at one of the stores (nothing picked = everyone)
 const audience = (s: S, a: Record<string, any>) => { const rs = a.roleIds || [], bs = a.branchIds || [], es = a.employeeIds || [], byGroup = !es.length || rs.length || bs.length;
   return s.users.filter(u => live(u) && u.active !== false && !isAdminRow(u) && (es.includes(u.id) || (byGroup && (!rs.length || roleIds(u).some((r: string) => rs.includes(r))) && (!bs.length || !(u.branchIds || []).length || (u.branchIds || []).some((b: string) => bs.includes(b)))))); };
@@ -72,19 +72,19 @@ export default function KnowledgePage() {
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
           <SegTabs value={tab} onChange={setTab} items={[["active", `Active (${act.length})`], ["archived", `Archived (${arc.length})`]]} />
           <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center"><Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} />
-            <Button onClick={() => setEd({ a: null, step: 0 })}><PlusIcon className="size-5" />Add New</Button></div>
+            <Button type="button" onClick={() => setEd({ a: null, step: 0 })} className="gap-2"><RiAddLine className="size-5" />Add New</Button></div>
         </div>
         <div className="relative overflow-x-auto">
           {!rows.length ? <EmptyState text={tab === "archived" ? "Nothing archived." : all.length ? "Nothing matches." : "No knowledge base yet. Press Add New to make your first one."} />
-            : <Table className="min-w-full"><TableHead><TableRow><TableHeaderCell className={TH}>Name</TableHeaderCell><TableHeaderCell className={TH}>Status</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Views</TableHeaderCell>{["Assign To", "Created By", "Administrated By", "Date Created"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH} /></TableRow></TableHead>
+            : <Table className="min-w-full"><TableHead><TableRow><TableHeaderCell>Name</TableHeaderCell><TableHeaderCell>Status</TableHeaderCell><TableHeaderCell className="text-end">Views</TableHeaderCell>{["Assign To", "Created By", "Administrated By", "Date Created"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}<TableHeaderCell /></TableRow></TableHead>
               <TableBody>{rows.map(a => { const n = audience(s, a).length; return (
-                <TableRow key={a.id} className={TR} onClick={() => setOpen(a.id)}>
-                  <TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{a.title}</TableCell><TableCell className={TD}><St a={a} /></TableCell><TableCell className={TD + " text-end"}>{views(a.id)}</TableCell>
-                  <TableCell className={TD}><Badge variant="light" color="primary">{n} employee{n === 1 ? "" : "s"}</Badge></TableCell><TableCell className={TD}><span className="flex items-center gap-2"><Av n={a.createdBy} />{a.createdBy || "—"}</span></TableCell>
-                  <TableCell className={TD}><span className="flex -space-x-2">{(a.adminIds || []).map((id: string) => <Av key={id} n={uName(id)} />)}{!(a.adminIds || []).length && "—"}</span></TableCell><TableCell className={TD}>{dmy(a.createdAt)}</TableCell>
-                  <TableCell className={TD + " text-end"} onClick={e => e.stopPropagation()}><div className="flex justify-end gap-1">
-                    <Button size="icon-sm" variant="ghost" title={a.archived ? "Restore" : "Archive"} onClick={async () => { try { await put("kb_articles", a.id, { archived: !a.archived }); toast(a.archived ? "Restored" : "Archived · the apps no longer show it"); } catch { toast("Couldn't save.", "error"); } }}><ArchiveIcon className="size-4.5" /></Button>
-                    <Button size="icon-sm" variant="ghost" title="Delete" onClick={async () => { if (!(await askYes(`Delete ${a.title}? Employees will no longer see it.`, "Delete", true))) return; try { await put("kb_articles", a.id, { deleted: true }); toast("Deleted"); } catch { toast("Couldn't delete.", "error"); } }}><TrashBinIcon className="size-4.5" /></Button></div></TableCell>
+                <TableRow key={a.id} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900" onClick={() => setOpen(a.id)}>
+                  <TableCell className="font-medium text-gray-900 dark:text-gray-50">{a.title}</TableCell><TableCell><St a={a} /></TableCell><TableCell className="text-end">{views(a.id)}</TableCell>
+                  <TableCell><Badge>{n} employee{n === 1 ? "" : "s"}</Badge></TableCell><TableCell><span className="flex items-center gap-2"><Av n={a.createdBy} />{a.createdBy || "—"}</span></TableCell>
+                  <TableCell><span className="flex -space-x-2">{(a.adminIds || []).map((id: string) => <Av key={id} n={uName(id)} />)}{!(a.adminIds || []).length && "—"}</span></TableCell><TableCell>{dmy(a.createdAt)}</TableCell>
+                  <TableCell className="text-end" onClick={e => e.stopPropagation()}><div className="flex justify-end gap-1">
+                    <Button type="button" variant="ghost" title={a.archived ? "Restore" : "Archive"} onClick={async () => { try { await put("kb_articles", a.id, { archived: !a.archived }); toast(a.archived ? "Restored" : "Archived · the apps no longer show it"); } catch { toast("Couldn't save.", "error"); } }} className="aspect-square p-1.5"><RiArchive2Line className="size-4.5" /></Button>
+                    <Button type="button" variant="ghost" title="Delete" onClick={async () => { if (!(await askYes(`Delete ${a.title}? Employees will no longer see it.`, "Delete", true))) return; try { await put("kb_articles", a.id, { deleted: true }); toast("Deleted"); } catch { toast("Couldn't delete.", "error"); } }} className="aspect-square p-1.5"><RiDeleteBinLine className="size-4.5" /></Button></div></TableCell>
                 </TableRow>); })}</TableBody></Table>}
         </div>
       </div>
@@ -97,7 +97,7 @@ function Detail({ s, a, uName, back, edit, assign }: { s: S; a: Row; uName: (id:
   const items = itemsOf(a), aud = audience(s, a), rd = s.kb_reads.filter(r => r.articleId === a.id), byU = Object.fromEntries(rd.map(r => [r.staffId, r])), mon = new Date(nowT).toISOString().slice(0, 7);
   const viewed = aud.filter(u => byU[u.id]).length, vm = aud.filter(u => String(byU[u.id]?.lastViewedAt || byU[u.id]?.readAt || "").slice(0, 7) === mon).length, pc = (n: number) => aud.length ? Math.round(n * 100 / aud.length) : 0;
   const tree = (p: string, d: number): React.ReactNode => kids(items, p).filter(x => x.kind === "folder").map(f => <div key={f.id}>
-    <button type="button" onClick={() => setNode(f.id)} style={{ paddingInlineStart: 14 + d * 18 }} className={cn("flex w-full items-center gap-2 rounded-lg py-2 pe-3 text-start text-sm", node === f.id ? "bg-blue-50 text-blue-500 dark:bg-blue-500/10" : "text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-900")}>{ICO.folder}{f.name}</button>{tree(f.id, d + 1)}</div>);
+    <Button type="button" variant="ghost" onClick={() => setNode(f.id)} style={{ paddingInlineStart: 14 + d * 18 }} className={cx("h-auto justify-start whitespace-normal border-0 font-normal flex w-full items-center gap-2 rounded-lg py-2 pe-3 text-start text-sm", node === f.id ? "bg-blue-50 text-blue-500 hover:bg-blue-50 dark:bg-blue-500/10 dark:text-blue-500 dark:hover:bg-blue-500/10" : "text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-900")}>{ICO.folder}{f.name}</Button>{tree(f.id, d + 1)}</div>);
   const Prev = ({ x }: { x: Item }) => x.kind === "folder" ? <Card asChild className="flex w-full items-center gap-3 p-4 text-start transition hover:border-blue-500"><button type="button" onClick={() => setNode(x.id)} >{ICO.folder}<b className="font-medium text-gray-900 dark:text-gray-50">{x.name}</b><span className="ms-auto text-xs text-gray-500">{kids(items, x.id).length} items</span></button></Card>
     : x.kind === "text" ? <div className="rounded-md border border-gray-200 p-4 dark:border-gray-800"><div className="mb-2 flex items-center gap-2">{ICO.text}<b className="font-medium text-gray-900 dark:text-gray-50">{x.name || "Text"}</b></div><Body t={x.body} /></div>
     : x.kind === "link" ? <a href={/^https?:\/\//i.test(x.url || "") ? x.url : "https://" + (x.url || "")} target="_blank" rel="noopener" className="flex items-center gap-3 rounded-md border border-gray-200 p-4 hover:border-blue-300 dark:border-gray-800">{ICO.link}<b className="font-medium text-gray-900 dark:text-gray-50">{x.name || x.url}</b><span className="ms-auto truncate text-xs text-gray-500">{x.url}</span></a>
@@ -107,14 +107,14 @@ function Detail({ s, a, uName, back, edit, assign }: { s: S; a: Row; uName: (id:
     <>
       <PageBreadcrumb pageTitle={a.title} />
       <Card className="mb-6 flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-        <div className="flex flex-1 items-center gap-3"><Button variant="outline" size="icon" aria-label="Back" onClick={back}><ArrowLeftIcon className="size-5" /></Button><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{a.title}</h3><St a={a} /></div>
+        <div className="flex flex-1 items-center gap-3"><Button type="button" variant="secondary" aria-label="Back" onClick={back} className="aspect-square p-2"><RiArrowLeftLine className="size-5" /></Button><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{a.title}</h3><St a={a} /></div>
         <span className="flex -space-x-2">{(a.adminIds || []).map((id: string) => <Av key={id} n={uName(id)} />)}</span>
-        <div className="flex gap-3"><Button onClick={edit}><PencilIcon className="size-4.5" />Edit</Button><Button variant="outline" onClick={assign}><UserIcon className="size-4.5" />Edit Assignments</Button></div>
+        <div className="flex gap-3"><Button type="button" onClick={edit} className="gap-2"><RiPencilLine className="size-4.5" />Edit</Button><Button type="button" variant="secondary" onClick={assign} className="gap-2"><RiUserLine className="size-4.5" />Edit Assignments</Button></div>
       </Card>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[260px_1fr]">
         <Card className="h-fit p-3">
-          <button type="button" onClick={() => setNode("")} className={cn("mb-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm font-medium", !node ? "bg-blue-50 text-blue-500 dark:bg-blue-500/10" : "text-gray-700 hover:bg-gray-50 dark:text-gray-300")}><PieChartIcon className="size-5" />Overall Statistics</button>
-          <button type="button" onClick={() => setNode("__root")} className={cn("flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm font-semibold", node === "__root" ? "bg-blue-50 text-blue-500 dark:bg-blue-500/10" : "text-gray-800 hover:bg-gray-50 dark:text-gray-50")}>{ICO.folder}{a.title}</button>
+          <Button type="button" variant="ghost" onClick={() => setNode("")} className={cx("h-auto justify-start whitespace-normal border-0 mb-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm font-medium", !node ? "bg-blue-50 text-blue-500 hover:bg-blue-50 dark:bg-blue-500/10 dark:text-blue-500 dark:hover:bg-blue-500/10" : "text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-transparent")}><RiPieChart2Line className="size-5" />Overall Statistics</Button>
+          <Button type="button" variant="ghost" onClick={() => setNode("__root")} className={cx("h-auto justify-start whitespace-normal border-0 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm font-semibold", node === "__root" ? "bg-blue-50 text-blue-500 hover:bg-blue-50 dark:bg-blue-500/10 dark:text-blue-500 dark:hover:bg-blue-500/10" : "text-gray-800 hover:bg-gray-50 dark:text-gray-50 dark:hover:bg-transparent")}>{ICO.folder}{a.title}</Button>
           {tree("", 1)}
         </Card>
         <Card className="min-w-0">
@@ -122,16 +122,16 @@ function Detail({ s, a, uName, back, edit, assign }: { s: S; a: Row; uName: (id:
             <div className="space-y-3">{node === "__root" && a.body && <div className="rounded-md border border-gray-200 p-4 dark:border-gray-800"><Body t={a.body} /></div>}
               {(node === "__root" ? kids(items, "") : cur!.kind === "folder" ? kids(items, cur!.id) : [cur!]).map(x => <Prev key={x.id} x={x} />)}
               {(node === "__root" ? !kids(items, "").length && !a.body : cur!.kind === "folder" && !kids(items, cur!.id).length) && <p className="py-10 text-center text-sm text-gray-500">This folder is empty</p>}</div></>
-          : <><h4 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-gray-50"><PieChartIcon className="size-5" />Overall Statistics</h4>
+          : <><h4 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-gray-50"><RiPieChart2Line className="size-5" />Overall Statistics</h4>
             <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="flex items-center gap-4 rounded-md border border-gray-200 p-4 dark:border-gray-800"><ProgressCircle value={pc(viewed)} radius={28} strokeWidth={6}><span className="text-sm font-semibold text-gray-900 dark:text-gray-50">{pc(viewed)}%</span></ProgressCircle><span><small className="block text-gray-500">{viewed}/{aud.length} viewers</small><b className="text-blue-500">{a.ack ? "Confirmed reading" : "Viewed this"}</b></span></div>
               <div className="flex items-center gap-4 rounded-md border border-gray-200 p-4 dark:border-gray-800"><ProgressCircle value={pc(vm)} radius={28} strokeWidth={6} variant="warning"><span className="text-sm font-semibold text-gray-900 dark:text-gray-50">{pc(vm)}%</span></ProgressCircle><span><small className="block text-gray-500">{vm}/{aud.length} viewers</small><b className="text-amber-600">Views this month</b></span></div></div>
             <TInput type="search" className="mb-4 sm:w-60" placeholder="Search..." value={dq} onChange={e => setDq(e.target.value)} />
-            <div className="-mx-5 overflow-x-auto border-t border-gray-100 lg:-mx-6 dark:border-gray-800"><Table className="min-w-full"><TableHead><TableRow>{["Name", "Groups", "Last Viewed"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH + " text-end"}>Total Views</TableHeaderCell></TableRow></TableHead>
+            <div className="-mx-5 overflow-x-auto border-t border-gray-100 lg:-mx-6 dark:border-gray-800"><Table className="min-w-full"><TableHead><TableRow>{["Name", "Groups", "Last Viewed"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}<TableHeaderCell className="text-end">Total Views</TableHeaderCell></TableRow></TableHead>
               <TableBody>{aud.filter(u => !dq || String(u.name).toLowerCase().includes(dq.toLowerCase())).map(u => { const r = byU[u.id]; return <TableRow key={u.id}>
-                <TableCell className={TD}><span className="flex items-center gap-2"><Av n={u.name} />{u.name}</span></TableCell><TableCell className={TD}>{roleIds(u).map((id: string) => s.roles.find(x => x.id === id)?.name).filter(Boolean).join(", ") || "—"}</TableCell>
-                <TableCell className={TD}>{r ? dmy(r.lastViewedAt || r.readAt) : <span className="text-gray-400">Not yet</span>}</TableCell><TableCell className={TD + " text-end"}>{r ? (+r.views || 1) : 0}</TableCell></TableRow>; })}
-                {!aud.length && <TableRow><TableCell colSpan={4} className={TD}>No assigned employees yet.</TableCell></TableRow>}</TableBody></Table></div></>}
+                <TableCell><span className="flex items-center gap-2"><Av n={u.name} />{u.name}</span></TableCell><TableCell>{roleIds(u).map((id: string) => s.roles.find(x => x.id === id)?.name).filter(Boolean).join(", ") || "—"}</TableCell>
+                <TableCell>{r ? dmy(r.lastViewedAt || r.readAt) : <span className="text-gray-400">Not yet</span>}</TableCell><TableCell className="text-end">{r ? (+r.views || 1) : 0}</TableCell></TableRow>; })}
+                {!aud.length && <TableRow><TableCell colSpan={4}>No assigned employees yet.</TableCell></TableRow>}</TableBody></Table></div></>}
         </Card>
       </div>
     </>
@@ -163,8 +163,8 @@ function Editor({ s, a, step0, by, me, onDone }: { s: S; a: Row | null; step0: n
   const rm = async (it: Item) => { const gone = new Set([it.id]); let more = true; while (more) { more = false; E.items.forEach(x => { if (gone.has(x.parent) && !gone.has(x.id)) { gone.add(x.id); more = true; } }); }
     if (await askYes(it.kind === "folder" ? `Delete the folder ${it.name} and everything in it?` : `Delete ${it.name || "this item"}?`, "Delete", true)) up({ items: E.items.filter(x => !gone.has(x.id)) }); };
   const tree = (p: string, d: number): React.ReactNode => kids(E.items, p).filter(x => x.kind === "folder").map(f => <div key={f.id}>
-    <div onClick={() => setFolder(f.id)} style={{ paddingInlineStart: 14 + d * 18 }} className={cn("group flex cursor-pointer items-center gap-2 rounded-lg py-2 pe-2 text-sm", folder === f.id ? "bg-blue-50 text-blue-500 dark:bg-blue-500/10" : "text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-900")}>
-      {ICO.folder}<span className="flex-1 truncate">{f.name}</span><Button variant="ghost" title="Rename" aria-label="Rename" onClick={e => { e.stopPropagation(); setDlg({ kind: "folder", it: f }); }} className="p-1 opacity-0 group-hover:opacity-100"><PencilIcon className="size-4" /></Button></div>{tree(f.id, d + 1)}</div>);
+    <div onClick={() => setFolder(f.id)} style={{ paddingInlineStart: 14 + d * 18 }} className={cx("group flex cursor-pointer items-center gap-2 rounded-lg py-2 pe-2 text-sm", folder === f.id ? "bg-blue-50 text-blue-500 dark:bg-blue-500/10" : "text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-900")}>
+      {ICO.folder}<span className="flex-1 truncate">{f.name}</span><Button type="button" variant="ghost" title="Rename" aria-label="Rename" onClick={e => { e.stopPropagation(); setDlg({ kind: "folder", it: f }); }} className="gap-2 p-1 opacity-0 group-hover:opacity-100"><RiPencilLine className="size-4" /></Button></div>{tree(f.id, d + 1)}</div>);
   const crumbs: Item[] = []; for (let f = E.items.find(x => x.id === folder); f; f = E.items.find(x => x.id === f!.parent)) crumbs.unshift(f);
   const list = q.trim() ? E.items.filter(x => ((x.name || "") + " " + (x.url || "") + " " + (x.body || "")).toLowerCase().includes(q.trim().toLowerCase())) : kids(E.items, folder);
   const size = E.items.reduce((t, x) => t + (+(x.size || 0)), 0);
@@ -179,8 +179,8 @@ function Editor({ s, a, step0, by, me, onDone }: { s: S; a: Row | null; step0: n
     return (
       <>
         <PageBreadcrumb pageTitle={STEPS[step - 1]} />
-        <div className="mb-6 flex items-center justify-center gap-3">{STEPS.map((t, i) => <div key={t} className="flex items-center gap-3">{i > 0 && <i className={cn("h-px w-10", step > i ? "bg-blue-500" : "bg-gray-300")} />}
-          <span className={cn("flex size-8 items-center justify-center rounded-full text-sm font-semibold", step > i + 1 ? "bg-blue-500 text-white" : step === i + 1 ? "border-2 border-blue-500 text-blue-500" : "bg-gray-100 text-gray-400 dark:bg-gray-900")}>{step > i + 1 ? "✓" : "0" + (i + 1)}</span><small className="hidden text-sm text-gray-600 sm:inline dark:text-gray-400">{t}</small></div>)}</div>
+        <div className="mb-6 flex items-center justify-center gap-3">{STEPS.map((t, i) => <div key={t} className="flex items-center gap-3">{i > 0 && <i className={cx("h-px w-10", step > i ? "bg-blue-500" : "bg-gray-300")} />}
+          <span className={cx("flex size-8 items-center justify-center rounded-full text-sm font-semibold", step > i + 1 ? "bg-blue-500 text-white" : step === i + 1 ? "border-2 border-blue-500 text-blue-500" : "bg-gray-100 text-gray-400 dark:bg-gray-900")}>{step > i + 1 ? "✓" : "0" + (i + 1)}</span><small className="hidden text-sm text-gray-600 sm:inline dark:text-gray-400">{t}</small></div>)}</div>
         <div className="space-y-3">
           {step === 3 ? <div className="grid grid-cols-1 gap-6 p-5 lg:grid-cols-2 lg:p-6">
             <div className="rounded-md border border-gray-200 p-5 dark:border-gray-800"><b className="text-gray-900 dark:text-gray-50">Assigned Employees · {aud.length}</b>
@@ -193,20 +193,20 @@ function Editor({ s, a, step0, by, me, onDone }: { s: S; a: Row | null; step0: n
               {adm ? <span /> : <SegTabs value={mode} onChange={v => up({ mode: v })} items={[["groups", "Select By Groups"], ["users", "Select By Users"]]} />}
               <Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search..." value={aq} onChange={e => setAq(e.target.value)} /></div>
             <div className="relative overflow-x-auto">
-              {mode === "groups" ? <><Table className="min-w-full"><TableHead><TableRow><TableHeaderCell className={TH}>Name</TableHeaderCell><TableHeaderCell className={TH}>Group</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Members</TableHeaderCell></TableRow></TableHead>
+              {mode === "groups" ? <><Table className="min-w-full"><TableHead><TableRow><TableHeaderCell>Name</TableHeaderCell><TableHeaderCell>Group</TableHeaderCell><TableHeaderCell className="text-end">Members</TableHeaderCell></TableRow></TableHead>
                 <TableBody>{[...s.roles.filter(r => live(r) && (!qq || String(r.name).toLowerCase().includes(qq))).map(r => ["r", r] as const), ...s.branches.filter(b => live(b) && b.active !== false && (!qq || String(b.name).toLowerCase().includes(qq))).map(b => ["b", b] as const)].map(([k, x]) => {
                   const arr = k === "r" ? E.roleIds : E.branchIds, mem = emps.filter(u => k === "r" ? roleIds(u).includes(x.id) : (u.branchIds || []).includes(x.id)).length;
-                  return <TableRow key={k + x.id}><TableCell className={TD}><Label className="flex cursor-pointer items-center gap-3 font-medium text-gray-900 dark:text-gray-50"><Checkbox checked={arr.includes(x.id)} onCheckedChange={c => up(k === "r" ? { roleIds: tog(arr, x.id, !!c) } : { branchIds: tog(arr, x.id, !!c) })} />{x.name}</Label></TableCell>
-                    <TableCell className={TD}>{k === "r" ? "Role" : "Store"}</TableCell><TableCell className={TD + " text-end"}>{mem} employees</TableCell></TableRow>; })}</TableBody></Table>
+                  return <TableRow key={k + x.id}><TableCell><Label className="flex cursor-pointer items-center gap-3 font-medium text-gray-900 dark:text-gray-50"><Checkbox checked={arr.includes(x.id)} onCheckedChange={c => up(k === "r" ? { roleIds: tog(arr, x.id, !!c) } : { branchIds: tog(arr, x.id, !!c) })} />{x.name}</Label></TableCell>
+                    <TableCell>{k === "r" ? "Role" : "Store"}</TableCell><TableCell className="text-end">{mem} employees</TableCell></TableRow>; })}</TableBody></Table>
                 <p className="border-t border-gray-100 px-5 py-3 text-xs text-gray-500 sm:px-6 dark:border-gray-800">Pick nothing to give it to everyone. Roles and stores together: employees with one of the roles at one of the stores.</p></>
-              : <Table className="min-w-full"><TableHead><TableRow><TableHeaderCell className={TH + " w-12"}><Checkbox checked={users.length > 0 && users.every(u => sel.includes(u.id))} onCheckedChange={c => setSel(c ? [...new Set([...sel, ...users.map(u => u.id)])] : sel.filter(id => !users.some(u => u.id === id)))} /></TableHeaderCell>{["Name", "Store", "Job"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
-                <TableBody>{users.map(u => <TableRow key={u.id}><TableCell className={TD}><Checkbox checked={sel.includes(u.id)} onCheckedChange={c => setSel(tog(sel, u.id, !!c))} /></TableCell>
-                  <TableCell className={TD}><span className="flex items-center gap-2"><Av n={u.name} />{u.name}</span></TableCell><TableCell className={TD}>{brN(u)}</TableCell><TableCell className={TD}>{u.jobTitle ? <Badge variant="light" color="primary">{u.jobTitle}</Badge> : "—"}</TableCell></TableRow>)}
-                  {!users.length && <TableRow><TableCell colSpan={4} className={TD}>Nobody matches.</TableCell></TableRow>}</TableBody></Table>}
+              : <Table className="min-w-full"><TableHead><TableRow><TableHeaderCell className="w-12"><Checkbox checked={users.length > 0 && users.every(u => sel.includes(u.id))} onCheckedChange={c => setSel(c ? [...new Set([...sel, ...users.map(u => u.id)])] : sel.filter(id => !users.some(u => u.id === id)))} /></TableHeaderCell>{["Name", "Store", "Job"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead>
+                <TableBody>{users.map(u => <TableRow key={u.id}><TableCell><Checkbox checked={sel.includes(u.id)} onCheckedChange={c => setSel(tog(sel, u.id, !!c))} /></TableCell>
+                  <TableCell><span className="flex items-center gap-2"><Av n={u.name} />{u.name}</span></TableCell><TableCell>{brN(u)}</TableCell><TableCell>{u.jobTitle ? <Badge>{u.jobTitle}</Badge> : "—"}</TableCell></TableRow>)}
+                  {!users.length && <TableRow><TableCell colSpan={4}>Nobody matches.</TableCell></TableRow>}</TableBody></Table>}
             </div></>}
           <div className="flex justify-between gap-3 border-t border-gray-100 px-5 py-4 sm:px-6 dark:border-gray-800">
-            <Button variant="outline" onClick={() => step === 1 && step0 === 1 ? onDone() : (setStep(step - 1), setAq(""))}>{step === 1 && step0 === 1 ? "Cancel" : "Back"}</Button>
-            <Button disabled={busy} onClick={async () => { if (step < 3) { setStep(step + 1); setAq(""); return; } setBusy(true); try { const id = await persist("published"); toast(step0 === 1 ? "Assignments saved" : "Knowledge base published"); onDone(id); } catch { toast("Couldn't save. Check your connection.", "error"); } setBusy(false); }}>{step === 3 ? "Publish" : "Next"}</Button>
+            <Button type="button" variant="secondary" onClick={() => step === 1 && step0 === 1 ? onDone() : (setStep(step - 1), setAq(""))}>{step === 1 && step0 === 1 ? "Cancel" : "Back"}</Button>
+            <Button type="button" disabled={busy} onClick={async () => { if (step < 3) { setStep(step + 1); setAq(""); return; } setBusy(true); try { const id = await persist("published"); toast(step0 === 1 ? "Assignments saved" : "Knowledge base published"); onDone(id); } catch { toast("Couldn't save. Check your connection.", "error"); } setBusy(false); }}>{step === 3 ? "Publish" : "Next"}</Button>
           </div>
         </div>
       </>);
@@ -218,26 +218,26 @@ function Editor({ s, a, step0, by, me, onDone }: { s: S; a: Row | null; step0: n
         <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr]">
           <aside className="border-b border-gray-100 p-3 lg:border-e lg:border-b-0 dark:border-gray-800">
             <p className="px-3 pb-2 text-xs font-medium text-gray-500">Folders</p>
-            <div onClick={() => setFolder("")} className={cn("group flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold", !folder ? "bg-blue-50 text-blue-500 dark:bg-blue-500/10" : "text-gray-800 hover:bg-gray-50 dark:text-gray-50")}>
-              {ICO.folder}<span className="flex-1 truncate">{E.title || "Untitled"}</span><button type="button" title="Rename" onClick={e => { e.stopPropagation(); setDlg({ kind: "name" }); }}><PencilIcon className="size-4" /></button></div>
+            <div onClick={() => setFolder("")} className={cx("group flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold", !folder ? "bg-blue-50 text-blue-500 dark:bg-blue-500/10" : "text-gray-800 hover:bg-gray-50 dark:text-gray-50")}>
+              {ICO.folder}<span className="flex-1 truncate">{E.title || "Untitled"}</span><Button type="button" variant="ghost" title="Rename" onClick={e => { e.stopPropagation(); setDlg({ kind: "name" }); }} className="rounded-none border-0 p-0 text-inherit hover:bg-transparent dark:text-inherit dark:hover:bg-transparent"><RiPencilLine className="size-4" /></Button></div>
             {tree("", 1)}
-            <Button variant="outline" className="mt-3 w-full" onClick={() => setDlg({ kind: "folder" })}><PlusIcon className="size-4.5" />Add Folder</Button>
+            <Button type="button" variant="secondary" className="gap-2 mt-3 w-full" onClick={() => setDlg({ kind: "folder" })}><RiAddLine className="size-4.5" />Add Folder</Button>
           </aside>
           <section className="min-w-0 p-5 lg:p-6">
-            <div className="mb-4 flex flex-wrap items-center gap-1 text-sm"><Button variant="light" className="px-1.5 py-0.5 font-semibold" onClick={() => setFolder("")}>{E.title || "Untitled"}</Button>
-              {crumbs.map(c => <span key={c.id} className="flex items-center gap-1 text-gray-500"><span>›</span><Button variant="light" className="px-1.5 py-0.5 font-normal" onClick={() => setFolder(c.id)}>{c.name}</Button></span>)}</div>
+            <div className="mb-4 flex flex-wrap items-center gap-1 text-sm"><Button type="button" variant="light" className="px-1.5 py-0.5 font-semibold" onClick={() => setFolder("")}>{E.title || "Untitled"}</Button>
+              {crumbs.map(c => <span key={c.id} className="flex items-center gap-1 text-gray-500"><span>›</span><Button type="button" variant="light" className="px-1.5 py-0.5 font-normal" onClick={() => setFolder(c.id)}>{c.name}</Button></span>)}</div>
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex flex-wrap gap-2">{[["text", "Add Text"], ["link", "Add Link"], ["file", "Add Files"], ["folder", "Add Folder"]].map(([k, t]) => <Button key={k} size="sm" variant="outline" onClick={() => k === "file" ? fileIn.current?.click() : setDlg({ kind: k })}>{ICO[k]}{t}</Button>)}</div>
+              <div className="flex flex-wrap gap-2">{[["text", "Add Text"], ["link", "Add Link"], ["file", "Add Files"], ["folder", "Add Folder"]].map(([k, t]) => <Button type="button" variant="secondary" key={k} onClick={() => k === "file" ? fileIn.current?.click() : setDlg({ kind: k })} className="gap-1.5 px-2.5 py-1.5">{ICO[k]}{t}</Button>)}</div>
               <Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} /></div>
             <input ref={fileIn} type="file" multiple hidden accept="image/*,application/pdf,video/mp4,.doc,.docx,.xls,.xlsx,.ppt,.pptx" onChange={e => { void upload(e.target.files); e.target.value = ""; }} />
             <div className="divide-y divide-gray-100 rounded-md border border-gray-200 dark:divide-gray-800 dark:border-gray-800">
               {!folder && E.body && <div className="flex items-center gap-3 px-4 py-3">{ICO.text}<b className="text-sm font-medium text-gray-900 dark:text-gray-50">Text (from the old article)</b><span className="flex-1 truncate text-xs text-gray-500">{E.body.slice(0, 80)}</span>
-                <Button size="icon-sm" variant="ghost" onClick={() => setDlg({ kind: "text", it: "__body" })}><PencilIcon className="size-4" /></Button></div>}
-              {list.map(x => <div key={x.id} onClick={() => x.kind === "folder" && setFolder(x.id)} className={cn("flex items-center gap-3 px-4 py-3", x.kind === "folder" && "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900")}>
+                <Button type="button" variant="ghost" onClick={() => setDlg({ kind: "text", it: "__body" })} className="aspect-square p-1.5"><RiPencilLine className="size-4" /></Button></div>}
+              {list.map(x => <div key={x.id} onClick={() => x.kind === "folder" && setFolder(x.id)} className={cx("flex items-center gap-3 px-4 py-3", x.kind === "folder" && "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900")}>
                 {ICO[x.kind]}<b className="text-sm font-medium text-gray-900 dark:text-gray-50">{x.name || x.url || "Text"}</b>
                 <span className="flex-1 truncate text-xs text-gray-500">{x.kind === "folder" ? kids(E.items, x.id).length + " items" : x.kind === "link" ? x.url : x.kind === "text" ? String(x.body || "").slice(0, 80) : x.size ? (x.size / 1048576).toFixed(1) + " MB" : ""}</span>
-                {x.kind !== "folder" && <Button size="icon-sm" variant="ghost" title="Edit" onClick={e => { e.stopPropagation(); setDlg({ kind: x.kind === "file" ? "rename" : x.kind, it: x }); }}><PencilIcon className="size-4" /></Button>}
-                <Button size="icon-sm" variant="ghost" title="Delete" onClick={e => { e.stopPropagation(); void rm(x); }}><TrashBinIcon className="size-4" /></Button></div>)}
+                {x.kind !== "folder" && <Button type="button" variant="ghost" title="Edit" onClick={e => { e.stopPropagation(); setDlg({ kind: x.kind === "file" ? "rename" : x.kind, it: x }); }} className="aspect-square p-1.5"><RiPencilLine className="size-4" /></Button>}
+                <Button type="button" variant="ghost" title="Delete" onClick={e => { e.stopPropagation(); void rm(x); }} className="aspect-square p-1.5"><RiDeleteBinLine className="size-4" /></Button></div>)}
               {!list.length && !(!folder && E.body) && <p className="px-4 py-12 text-center text-sm text-gray-500">{q ? "Nothing matches." : "This folder is empty"}</p>}
             </div>
           </section>
@@ -245,10 +245,10 @@ function Editor({ s, a, step0, by, me, onDone }: { s: S; a: Row | null; step0: n
         <div className="flex flex-col gap-3 border-t border-gray-100 px-5 py-4 sm:flex-row sm:items-center sm:px-6 dark:border-gray-800">
           <div className="flex flex-1 items-center gap-3 text-xs text-gray-500"><span>Storage</span><ProgressBar className="w-32" value={Math.min(100, size / (500 * 10485.76))} /><span>{(size / 1048576).toFixed(1)} MB of 500 MB</span></div>
           <div className="flex flex-wrap gap-3">
-            <Button variant="outline" onClick={async () => { if (await askYes("Leave without saving your changes?", "Leave")) onDone(); }}>Cancel</Button>
-            <Button variant="outline" onClick={() => setDlg({ kind: "settings" })}><GearIcon className="size-4.5" />Settings</Button>
-            <Button variant="outline" onClick={async () => { try { const id = await persist("draft"); if (!id) return; toast("Saved as draft"); onDone(id); } catch { toast("Couldn't save. Check your connection.", "error"); } }}>Save as Draft</Button>
-            <Button onClick={() => { if (!E.title) return setDlg({ kind: "name" }); if (!E.body && !E.items.some(x => x.kind !== "folder")) return toast("Add a text, link or file first.", "error"); setStep(1); }}>Save</Button>
+            <Button type="button" variant="secondary" onClick={async () => { if (await askYes("Leave without saving your changes?", "Leave")) onDone(); }}>Cancel</Button>
+            <Button type="button" variant="secondary" onClick={() => setDlg({ kind: "settings" })} className="gap-2"><RiSettings5Line className="size-4.5" />Settings</Button>
+            <Button type="button" variant="secondary" onClick={async () => { try { const id = await persist("draft"); if (!id) return; toast("Saved as draft"); onDone(id); } catch { toast("Couldn't save. Check your connection.", "error"); } }}>Save as Draft</Button>
+            <Button type="button" onClick={() => { if (!E.title) return setDlg({ kind: "name" }); if (!E.body && !E.items.some(x => x.kind !== "folder")) return toast("Add a text, link or file first.", "error"); setStep(1); }}>Save</Button>
           </div>
         </div>
       </div>
@@ -276,8 +276,8 @@ function ItemDialog({ d, E, folder, up, cats, onClose }: { d: any; E: Ed; folder
   }
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className={cn("w-full overflow-y-auto", d.kind === "text" ? "sm:max-w-2xl" : "sm:max-w-md")}>
-        <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
+      <DialogContent className={cx("grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300", cx("w-full overflow-y-auto", d.kind === "text" ? "sm:max-w-2xl" : "sm:max-w-md"))} aria-describedby={undefined}>
+        <DialogHeader className="pr-8"><DialogTitle>{title}</DialogTitle></DialogHeader>
         <form className="mt-6 space-y-5" onSubmit={e => { e.preventDefault(); save(); }}>
           {d.kind === "settings" ? <>
             <F l="Category"><SelectNative value={cat} onChange={e => setCat(e.target.value)}>{cats.map(c => <option key={c}>{c}</option>)}<option value="__other">New category…</option></SelectNative></F>
@@ -290,8 +290,8 @@ function ItemDialog({ d, E, folder, up, cats, onClose }: { d: any; E: Ed; folder
             {d.kind === "text" && <F l="Text" req help="Use ## for a heading, - for a list item and **bold**."><Textarea rows={12} value={body} onChange={e => setBody(e.target.value)} /></F>}
           </>}
           {err && <p className="text-sm text-red-500">{err}</p>}
-          <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end"><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit">Save</Button></div>
+          <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end"><Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit">Save</Button></div>
         </form>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }

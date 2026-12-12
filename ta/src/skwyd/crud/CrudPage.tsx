@@ -1,3 +1,6 @@
+import { cx } from "@/components/tremor/utils";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
+import { Label } from "@/components/tremor/Label";
 import { Card } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { refClean, REF_MAX } from "@/lib/ref";
@@ -9,16 +12,12 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 import { Suspense } from "react";
 import { openWin } from "@/lib/util";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
-import { PlusIcon } from "@/icons";
+import { Button } from "@/components/tremor/Button";
+import { Input } from "@/components/tremor/Input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/tremor/Select";
+import { Switch } from "@/components/tremor/Switch";
+import { Textarea } from "@/components/tremor/Textarea";
 import { put, softDelete, newId, type Row } from "@/lib/db";
-import { cn } from "@/utils";
 import { useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { ImageField } from "../ui/ImageField";
@@ -32,8 +31,7 @@ import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { Checkbox } from "@/components/tremor/Checkbox";
-import { RiArrowDownSLine } from "@remixicon/react";
-import { SEL_LOOK } from "../ui/kit-lib";
+import { RiAddLine, RiArrowDownSLine, RiCloseLine } from "@remixicon/react";
 import { FiltersButton, ListFilters, type FDef, type FVals } from "../ui/ListFilters";
 import { applyF } from "../ui/filters-lib";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
@@ -109,16 +107,16 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
   const deletedTab = /deleted/i.test(cfg.tabs.find(t => t[0] === tab)?.[1] || "");
   const columns = useMemo<DTColumn<Row>[]>(() => !s ? [] : cfg.cols.map((c, i) => ({ id: c.h, title: c.h, num: c.num, value: r => sortValue(c.cell(r, s)),
     cell: r => { if (i || !cfg.kids) return c.cell(r, s); const n = r.__kid ? 0 : cfg.kids(r, s).length, on = openK.has(r.id);
-      return <span className="flex items-center gap-1">{n ? <button type="button" aria-label={(on ? "Hide" : "Show") + " variants of " + r.name} aria-expanded={on}
+      return <span className="flex items-center gap-1">{n ? <Button type="button" variant="ghost" aria-label={(on ? "Hide" : "Show") + " variants of " + r.name} aria-expanded={on}
         onClick={e => { e.stopPropagation(); setOpenK(x => { const y = new Set(x); if (on) y.delete(r.id); else y.add(r.id); return y; }); }}
-        className="flex size-7 shrink-0 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"><RiArrowDownSLine className={cn("size-5 transition-transform", !on && "-rotate-90")} aria-hidden="true" /></button>
-        : <span className={cn("shrink-0", r.__kid ? "w-12 ps-4 text-gray-400" : "w-7")} aria-hidden="true">{r.__kid ? "↳" : ""}</span>}{c.cell(r, s)}</span>; } })), [s, cfg, openK]);
+        className="flex size-7 shrink-0 items-center justify-center rounded-md border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-500 dark:hover:bg-gray-800"><RiArrowDownSLine className={cx("size-5 transition-transform", !on && "-rotate-90")} aria-hidden="true" /></Button>
+        : <span className={cx("shrink-0", r.__kid ? "w-12 ps-4 text-gray-400" : "w-7")} aria-hidden="true">{r.__kid ? "↳" : ""}</span>}{c.cell(r, s)}</span>; } })), [s, cfg, openK]);
 
   // Tremor dashboard template "Details" page: title, then the data table (filter bar, sortable columns, row menu, pagination)
   return (
     <>
       <PageBreadcrumb pageTitle={cfg.title} />
-      {uf && <Callout className="mb-4" title={`Filtered to one ${cfg.urlFilter![0] === "mod" ? "modifier" : "category"}`}><Button variant="secondary" onClick={() => { sp.delete(cfg.urlFilter![0]); setSp(sp); }}>Show all</Button></Callout>}
+      {uf && <Callout className="mb-4" title={`Filtered to one ${cfg.urlFilter![0] === "mod" ? "modifier" : "category"}`}><Button type="button" variant="secondary" onClick={() => { sp.delete(cfg.urlFilter![0]); setSp(sp); }}>Show all</Button></Callout>}
       {cfg.note && <p className="mb-4 text-sm text-gray-500 dark:text-gray-500">{cfg.note}</p>}
       {!s ? <div className="p-10 text-center text-sm text-gray-500">Loading…</div> : (
         <DataTable<Row>
@@ -131,7 +129,7 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
           toolbar={cfg.tabs.length > 1 || cfg.scope || cfg.filters ? <>{cfg.tabs.length > 1 && <SegTabs value={tab} onChange={v => setTab(v)} items={cfg.tabs.map(t => [t[0], t[1]])} />}
             {cfg.scope && <FilterSelect multiple title="Brand" value={fb} onChange={v => { setFb(v); setFs(x => selList(x).filter(id => inSel(v, s.branches.find(b => b.id === id)?.brandId)).join(",")); }} options={s.brands.filter(live).map(b => ({ value: String(b.id), label: String(b.name) }))} />}
             {cfg.scope?.store && <FilterSelect multiple title="Store" value={fs} onChange={setFs} options={s.branches.filter(b => live(b) && b.active !== false && inSel(fb, b.brandId)).map(b => ({ value: String(b.id), label: String(b.name) }))} />}{cfg.filters && <FiltersButton F={F} onClick={() => setFOpen(true)} />}</> : undefined}
-          actions={<>{cfg.io && s && <IoMenu sets={cfg.io} s={s} title={cfg.title} onImport={setImp} />}{cfg.sortable && <Button variant="secondary" onClick={() => setSorting(true)} className="h-[30px] py-1">Sort</Button>}<Button onClick={() => setEdit(null)} className="h-[30px] py-1"><PlusIcon className="size-4" />{cfg.addLbl || "Add " + cfg.one}</Button></>}
+          actions={<>{cfg.io && s && <IoMenu sets={cfg.io} s={s} title={cfg.title} onImport={setImp} />}{cfg.sortable && <Button type="button" variant="secondary" onClick={() => setSorting(true)} className="h-[30px] py-1">Sort</Button>}<Button type="button" onClick={() => setEdit(null)} className="gap-2 h-[30px] py-1"><RiAddLine className="size-4" />{cfg.addLbl || "Add " + cfg.one}</Button></>}
           onRowClick={open}
           rowActions={[
             { label: cfg.detail ? "Open" : "Edit", onSelect: open },
@@ -162,29 +160,29 @@ function SortDialog({ cfg, rows, onClose }: { cfg: CrudCfg; rows: Row[]; onClose
   }
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full p-0 sm:max-w-lg">
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full p-0 sm:max-w-lg" aria-describedby={undefined}>
         <div className="p-6 sm:p-8">
-          <DialogHeader className="gap-1 sm:gap-2">
+          <DialogHeader className="pr-8 gap-1 sm:gap-2">
             <DialogTitle>Sort {cfg.title}</DialogTitle>
             <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">Drag a row, or use the arrows. The POS shows them in this order.</DialogDescription>
           </DialogHeader>
           <ul className="mt-6 max-h-[60vh] space-y-2 overflow-y-auto">
             {l.map((r, i) => (
               <li key={r.id} draggable onDragStart={() => setDrag(i)} onDragOver={e => { e.preventDefault(); if (drag !== null && drag !== i) { move(drag, i); setDrag(i); } }} onDragEnd={() => setDrag(null)}
-                className={cn("flex cursor-grab items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2 dark:border-gray-800 dark:bg-gray-950", drag === i && "opacity-50")}>
+                className={cx("flex cursor-grab items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2 dark:border-gray-800 dark:bg-gray-950", drag === i && "opacity-50")}>
                 <span className="w-6 text-center text-sm text-gray-400">{i + 1}</span>
                 <span aria-hidden="true" className="text-gray-400">⋮⋮</span>
                 <span className="flex-1 truncate text-sm font-medium text-gray-900 dark:text-gray-50">{r.name}</span>
-                <Button variant="ghost" size="icon-sm" aria-label={`Move ${r.name} up`} disabled={i === 0} onClick={() => move(i, i - 1)}>↑</Button>
-                <Button variant="ghost" size="icon-sm" aria-label={`Move ${r.name} down`} disabled={i === l.length - 1} onClick={() => move(i, i + 1)}>↓</Button>
+                <Button type="button" variant="ghost" aria-label={`Move ${r.name} up`} disabled={i === 0} onClick={() => move(i, i - 1)} className="aspect-square p-1.5">↑</Button>
+                <Button type="button" variant="ghost" aria-label={`Move ${r.name} down`} disabled={i === l.length - 1} onClick={() => move(i, i + 1)} className="aspect-square p-1.5">↓</Button>
               </li>))}
           </ul>
           <div className="flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:justify-end">
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+            <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
             <Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button>
           </div>
         </div>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>
   );
 }
@@ -225,8 +223,8 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
 
   if (inline) return <>
     {inline.head(<>{row && (row.deleted
-      ? <Button type="button" variant="outline" disabled={busy} onClick={() => del(false)}>Restore</Button>
-      : <Button type="button" variant="outline" className="text-red-500" disabled={busy} onClick={() => del(true)}>Delete</Button>)}
+      ? <Button variant="secondary" type="button" disabled={busy} onClick={() => del(false)}>Restore</Button>
+      : <Button variant="secondary" type="button" className="text-red-500" disabled={busy} onClick={() => del(true)}>Delete</Button>)}
       <Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></>)}
     {inline.tabs}
     {inline.pane ? <div className="space-y-6">{inline.pane}</div> : null}
@@ -241,10 +239,10 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       {/* a fixed size: the window doesn't grow or shrink as fields show and hide; Save stays at the bottom */}
-      <DialogContent className="flex max-h-[min(88dvh,820px)] w-full flex-col p-0 sm:max-w-2xl">
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 flex max-h-[min(88dvh,820px)] w-full flex-col p-0 sm:max-w-2xl" aria-describedby={undefined}>
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="flex min-h-full flex-col p-6 sm:p-8">
-            <DialogHeader className="gap-1 sm:gap-2">
+            <DialogHeader className="pr-8 gap-1 sm:gap-2">
               <DialogTitle>{row ? (row.name ? `Edit ${row.name}` : `Edit ${cfg.one}`) : `Add ${cfg.one}`}</DialogTitle>
               {cfg.note && <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">{cfg.note}</DialogDescription>}
             </DialogHeader>
@@ -255,15 +253,15 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
               {err && <p className="col-span-full text-sm text-red-500">{err}</p>}</div>
               <div className="mt-auto flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:justify-end">
                 {row && (row.deleted
-                  ? <Button type="button" variant="outline" className="sm:me-auto" disabled={busy} onClick={() => del(false)}>Restore</Button>
-                  : <Button type="button" variant="outline" className="text-red-500 sm:me-auto" disabled={busy} onClick={() => del(true)}>Delete</Button>)}
-                <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+                  ? <Button variant="secondary" type="button" className="sm:me-auto" disabled={busy} onClick={() => del(false)}>Restore</Button>
+                  : <Button variant="secondary" type="button" className="text-red-500 sm:me-auto" disabled={busy} onClick={() => del(true)}>Delete</Button>)}
+                <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
                 <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button>
               </div>
             </form>
           </div>
         </div>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>
   );
 }
@@ -274,12 +272,12 @@ function MultiDrop({ label, opts, cur, set, ph }: { label: ReactNode; opts: Opt[
   return (
     <Popover>{label}
       <PopoverTrigger asChild>
-        <button type="button" className={cn(SEL_LOOK, "flex w-full items-center justify-between gap-2 text-left")}>
-          <span className={cn("truncate", !picked.length && "text-gray-400 dark:text-gray-500")}>{!picked.length ? ph || "Choose..." : all && opts.length > 1 ? "All" : picked.join(", ")}</span>
+        <Button type="button" variant="secondary" className="flex w-full cursor-pointer items-center justify-between gap-2 py-2 pl-3 pr-7 text-left font-normal text-base sm:text-sm hover:bg-gray-50 dark:hover:bg-gray-950/50">
+          <span className={cx("truncate", !picked.length && "text-gray-400 dark:text-gray-500")}>{!picked.length ? ph || "Choose..." : all && opts.length > 1 ? "All" : picked.join(", ")}</span>
           <RiArrowDownSLine className="size-4 shrink-0 text-gray-500" aria-hidden="true" />
-        </button>
+        </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" sideOffset={6} className="z-[110] w-[var(--radix-popover-trigger-width)] p-2">
+      <PopoverContent align="start" sideOffset={6} className="w-[var(--radix-popover-trigger-width)] p-2">
         <div className="max-h-64 overflow-y-auto">
           {opts.length > 1 && <label className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm font-medium text-gray-900 hover:bg-gray-100 dark:text-gray-50 hover:dark:bg-gray-900">
             <Checkbox checked={all} onCheckedChange={c => set(c ? opts.map(o => o[0]) : [])} />All</label>}
@@ -295,7 +293,7 @@ function IoMenu({ sets, s, title, onImport }: { sets: IoSet[]; s: S; title: stri
   const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild><Button variant="secondary" className="h-[30px] py-1"><RiUploadCloud2Line className="size-4" aria-hidden="true" />Import / Export</Button></DropdownMenuTrigger>
+      <DropdownMenuTrigger asChild><Button type="button" variant="secondary" className="gap-2 h-[30px] py-1"><RiUploadCloud2Line className="size-4" aria-hidden="true" />Import / Export</Button></DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56">
         {sets.map(x => <DropdownMenuItem key={"i" + x.name} onSelect={() => onImport(x)}>Import {x.name}</DropdownMenuItem>)}
         <DropdownMenuSeparator />
@@ -324,9 +322,9 @@ function ImportDialog({ set, s, onClose }: { set: IoSet; s: S; onClose: () => vo
   const nNew = plan?.ops.filter(o => !o.id).length || 0, nUpd = (plan?.ops.length || 0) - nNew;
   return (
     <Dialog open onOpenChange={o => !o && !busy && onClose()}>
-      <DialogContent className="w-full p-0 sm:max-w-xl">
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full p-0 sm:max-w-xl" aria-describedby={undefined}>
         <div className="p-6 sm:p-8">
-          <DialogHeader className="gap-1 sm:gap-2">
+          <DialogHeader className="pr-8 gap-1 sm:gap-2">
             <DialogTitle>Import {set.name}</DialogTitle>
             <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">A CSV file with these columns: {set.head.join(", ")}. Rows that match an existing one (by SKU) change it; the others are added.</DialogDescription>
           </DialogHeader>
@@ -334,7 +332,7 @@ function ImportDialog({ set, s, onClose }: { set: IoSet; s: S; onClose: () => vo
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-50 dark:hover:bg-gray-900">
               <RiUploadCloud2Line className="size-4" aria-hidden="true" />{file || "Choose a CSV file"}
               <input type="file" accept=".csv,text/csv" className="sr-only" onChange={e => pick(e.target.files?.[0])} /></label>
-            <Button type="button" variant="ghost" onClick={() => downloadCsv(set.name + " template", set.head, [])}>Download template</Button>
+            <Button variant="ghost" type="button" onClick={() => downloadCsv(set.name + " template", set.head, [])}>Download template</Button>
           </div>
           {plan && <div className="mt-5 space-y-3 text-sm">
             <p className="text-gray-900 dark:text-gray-50"><b>{nNew}</b> to add · <b>{nUpd}</b> to change{plan.errs.length ? <> · <b className="text-red-500">{plan.errs.length}</b> with problems (skipped)</> : null}</p>
@@ -342,53 +340,54 @@ function ImportDialog({ set, s, onClose }: { set: IoSet; s: S; onClose: () => vo
               {plan.errs.slice(0, 100).map((e, i) => <li key={i}>{e}</li>)}{plan.errs.length > 100 && <li>…and {plan.errs.length - 100} more</li>}</ul></Callout>}
           </div>}
           <div className="flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:justify-end">
-            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
+            <Button variant="secondary" type="button" disabled={busy} onClick={onClose}>Cancel</Button>
             <Button type="button" disabled={busy || !plan?.ops.length} onClick={run}>{busy ? `Importing ${done}/${plan?.ops.length}…` : `Import ${plan?.ops.length || ""} rows`}</Button>
           </div>
         </div>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 
 function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) => void; s: S; locked: boolean }) {
   const full = f.full || f.t === "textarea" || (f.t === "multi" && !f.drop) || f.t === "items" || f.t === "image";
-  const label = <FieldLabel className="mb-1.5 block">{f.l}{f.req && <span data-req className="text-red-500"> *</span>}</FieldLabel>;
+  const id = "cp-" + f.k, bad = !!f.req && (v == null || v === "");   // a required field still empty shows Tremor's error state
+  const label = <Label htmlFor={id} className="mb-1.5 block font-medium">{f.l}{f.req && <span className="text-red-500"> *</span>}</Label>;
   const note = f.note && <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">{f.note}</p>;
   if (f.t === "chk") return (
-    <Field orientation="horizontal" className={cn("items-center gap-3", full && "col-span-full")}>
-      <Switch checked={!!v} onCheckedChange={c => set(!!c)} disabled={locked} />
-      <FieldLabel className="cursor-pointer text-sm font-normal text-gray-700 dark:text-gray-400">{f.l}</FieldLabel>
-    </Field>);
+    <div className={cx("flex w-full flex-row items-center gap-3", full && "col-span-full")}>
+      <Switch id={id} checked={!!v} onCheckedChange={c => set(!!c)} disabled={locked} />
+      <Label htmlFor={id} className="cursor-pointer text-sm font-normal text-gray-700 dark:text-gray-400">{f.l}</Label>
+    </div>);
   if (f.t === "select") { const opts: Opt[] = [...(f.req ? [] : [["__none", "None"] as Opt]), ...(f.opts ? f.opts(s) : [])];   // an optional choice can be cleared with None
-    return (<Field className={cn(full && "col-span-full")}>{label}
-      <Select value={v || (f.req ? null : "__none")} onValueChange={x => set(x === "__none" ? "" : x ?? "")} disabled={locked} items={opts.map(([value, l]) => ({ value, label: l }))}>
-        <SelectTrigger className="w-full"><SelectValue placeholder={f.ph || "Choose..."} /></SelectTrigger>
+    return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>{label}
+      <Select value={v || (f.req ? "" : "__none")} onValueChange={x => set(x === "__none" ? "" : x)} disabled={locked}>
+        <SelectTrigger id={id} hasError={bad} className="w-full"><SelectValue placeholder={f.ph || "Choose..."} /></SelectTrigger>
         <SelectContent>{opts.map(([value, l]) => <SelectItem key={value} value={value}>{l}</SelectItem>)}</SelectContent>
-      </Select>{note}</Field>); }
+      </Select>{note}</div>); }
   if (f.t === "multi" && f.drop) { const cur: string[] = Array.isArray(v) ? v : [];
-    return (<Field className={cn(full && "col-span-full")}><MultiDrop label={label} opts={(f.opts ? f.opts(s) : []).filter(o => !o[0].startsWith("@"))} cur={cur} set={set} ph={f.ph} />{note}</Field>); }
+    return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}><MultiDrop label={label} opts={(f.opts ? f.opts(s) : []).filter(o => !o[0].startsWith("@"))} cur={cur} set={set} ph={f.ph} />{note}</div>); }
   if (f.t === "multi") { const opts = f.opts ? f.opts(s) : [], cur: string[] = Array.isArray(v) ? v : [];
-    return (<Field className="col-span-full">{label}
+    return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}
       <div className="flex flex-wrap gap-2">{opts.map(([value, l]) => { if (value.startsWith("@")) return <h5 key={value} className="mt-3 w-full text-xs font-medium tracking-wide text-gray-500 uppercase dark:text-gray-400">{value.slice(1)}</h5>; const on = cur.includes(value);
         return <ChoiceButton on={on} key={value} onClick={() => set(on ? cur.filter(x => x !== value) : [...cur, value])}
-          >{l}</ChoiceButton>; })}</div>{note}</Field>); }
+          >{l}</ChoiceButton>; })}</div>{note}</div>); }
   if (f.t === "items") { const cur: string[] = Array.isArray(v) ? v : [];
-    return (<Field className="col-span-full">{label}
+    return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}
       <div className="flex flex-col gap-2">{[...cur, ""].map((x, i) => (
-        <Input key={i} value={x} placeholder={i === cur.length ? "Add an option" : ""} onChange={e => { const n = [...cur]; if (i === cur.length) n.push(e.target.value); else n[i] = e.target.value; set(n.filter((y, j) => y !== "" || j < n.length - 1)); }} />))}</div>{note}</Field>); }
+        <Input key={i} value={x} placeholder={i === cur.length ? "Add an option" : ""} onChange={e => { const n = [...cur]; if (i === cur.length) n.push(e.target.value); else n[i] = e.target.value; set(n.filter((y, j) => y !== "" || j < n.length - 1)); }} />))}</div>{note}</div>); }
   if (f.t === "phone") { const CCS = ["+961", "+971", "+966", "+974", "+965", "+973", "+968", "+962", "+20", "+90", "+33", "+44", "+1"]; const str = String(v || ""); const cc = CCS.find(x => str.startsWith(x)) || "+961"; const num = str.startsWith(cc) ? str.slice(cc.length) : str;
     const mk = (c: string, n: string) => { const d = n.replace(/\D/g, "").replace(/^0+/, ""); return d ? c + d : ""; };
-    return (<Field className={cn(full && "col-span-full")}>{label}
+    return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>{label}
       <div className="flex gap-3"><FlagPick iso={isoOfDial(cc)} className="w-32 shrink-0"><SelectNative aria-label="Country code" value={cc} onChange={e => set(mk(e.target.value, num))} className="w-full">{CCS.map(c => <option key={c}>{c}</option>)}</SelectNative></FlagPick>
-        <Input className="flex-1" type="tel" inputMode="tel" placeholder={f.ph || "70 123 456"} value={num} onChange={e => set(mk(cc, e.target.value))} /></div>{note}</Field>); }
-  if (f.t === "pin") return (<Field className={cn(full && "col-span-full")}>{label}
-    <div className="flex gap-3"><Input className="flex-1" inputMode="numeric" maxLength={5} placeholder={f.ph || "5 digits"} value={v || ""} onChange={e => set(e.target.value.replace(/\D/g, "").slice(0, 5))} />
-      <Button type="button" variant="outline" className="h-9" onClick={() => set(String(Math.floor(10000 + Math.random() * 90000)))}>Generate</Button></div>{note}</Field>);
-  if (f.t === "date") return (<Field className={cn(full && "col-span-full")}>{label}<DateInput value={v || ""} onChange={set} />{note}</Field>);
-  if (f.t === "textarea") return (<Field className="col-span-full">{label}<Textarea rows={4} value={v || ""} placeholder={f.ph} onChange={e => set(e.target.value)} />{note}</Field>);
-  if (f.t === "color") return (<Field className="col-span-full">{label}<ColorField value={v || ""} onChange={set} />{note}</Field>);
-  if (f.t === "image") return (<Field className="col-span-full">{label}
-    <ImageField value={v || ""} onChange={set} />{note}</Field>);
-  return (<Field className={cn(full && "col-span-full")}>{label}
-    <Input type={f.t === "number" ? "number" : "text"} inputMode={f.t === "number" ? "decimal" : undefined} value={v ?? ""} placeholder={f.ph || (f.req ? "Required" : "Optional")} disabled={locked} maxLength={isRef(f) ? REF_MAX : undefined} onChange={e => set(isRef(f) ? refClean(e.target.value) : e.target.value)} />{note}</Field>);
+        <Input id={id} hasError={bad} type="tel" inputMode="tel" placeholder={f.ph || "70 123 456"} value={num} onChange={e => set(mk(cc, e.target.value))} className="flex-1" /></div>{note}</div>); }
+  if (f.t === "pin") return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>{label}
+    <div className="flex gap-3"><Input id={id} hasError={bad} inputMode="numeric" maxLength={5} placeholder={f.ph || "5 digits"} value={v || ""} onChange={e => set(e.target.value.replace(/\D/g, "").slice(0, 5))} className="flex-1" />
+      <Button variant="secondary" type="button" className="h-9" onClick={() => set(String(Math.floor(10000 + Math.random() * 90000)))}>Generate</Button></div>{note}</div>);
+  if (f.t === "date") return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>{label}<DateInput value={v || ""} onChange={set} />{note}</div>);
+  if (f.t === "textarea") return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}<Textarea id={id} hasError={bad} rows={4} value={v || ""} placeholder={f.ph} onChange={e => set(e.target.value)} />{note}</div>);
+  if (f.t === "color") return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}<ColorField value={v || ""} onChange={set} />{note}</div>);
+  if (f.t === "image") return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}
+    <ImageField value={v || ""} onChange={set} />{note}</div>);
+  return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>{label}
+    <Input id={id} hasError={bad} type={f.t === "number" ? "number" : "text"} inputMode={f.t === "number" ? "decimal" : undefined} value={v ?? ""} placeholder={f.ph || (f.req ? "Required" : "Optional")} disabled={locked} maxLength={isRef(f) ? REF_MAX : undefined} onChange={e => set(isRef(f) ? refClean(e.target.value) : e.target.value)} />{note}</div>);
 }

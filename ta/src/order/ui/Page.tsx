@@ -1,6 +1,7 @@
 // The ordering page: header, menu, the basket bar, and every window (item, basket, details, location, account, tracking).
 import { RiShoppingBag3Line } from "@remixicon/react";
 import { useState } from "react";
+import { Button } from "@/components/tremor/Button";
 import { sub } from "../lib/logic";
 import { useOrder } from "../lib/store";
 import { AcctSheet, AuthSheet, FavsSheet, OrdersSheet, UMenu } from "./Account";
@@ -17,11 +18,11 @@ function Bar() {
   const o = useOrder(), n = o.cart.reduce((a, i) => a + i.qty, 0), t = sub(o.cart), t2 = o.show.cur2 === true ? o.usd2(t) : "";
   if (!n) return null;
   return <div className="fixed inset-x-0 bottom-0 z-30 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-    <button type="button" onClick={() => o.openCart()} className="mx-auto flex h-14 w-full max-w-2xl items-center gap-3 rounded-xl bg-blue-500 px-4 text-white shadow-lg hover:bg-blue-600">
+    <Button type="button" onClick={() => o.openCart()} className="mx-auto flex h-14 w-full max-w-2xl justify-start gap-3 rounded-xl px-4 py-0 text-base font-normal shadow-lg">
       <span key={n} className="animate-pop flex size-7 items-center justify-center rounded-md bg-white/20 text-sm font-semibold tabular-nums">{n}</span>
       <span className="flex-1 text-left text-base font-semibold">View basket</span>
       <span className="flex flex-col items-end leading-tight font-semibold tabular-nums">{o.usd(t)}{t2 && <small className="text-xs font-normal opacity-80">{t2}</small>}</span>
-    </button></div>;
+    </Button></div>;
 }
 
 function Toast() {

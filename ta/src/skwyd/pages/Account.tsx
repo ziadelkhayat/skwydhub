@@ -1,3 +1,5 @@
+import { RiCloseLine } from "@remixicon/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
 import { Card as TCard } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { PageHead } from "../ui/Record";
@@ -5,25 +7,24 @@ import { LineTabs } from "../ui/Section";
 import { Section } from "../ui/Section";
 import { Label } from "@/components/tremor/Label";
 import { Card as TremorCard } from "@/components/tremor/Card";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@/components/tremor/Checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Account (My Profile and Business Details), Subscription and Marketplace: same fields, rules and data as the current portal.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/tremor/Badge";
+import { Button } from "@/components/tremor/Button";
+import { Input } from "@/components/tremor/Input";
 import { useAuth } from "@/lib/auth-context";
 import { put, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { DIALS, WORLD } from "@/lib/world";
-import { cn } from "@/utils";
+import { cx } from "@/components/tremor/utils";
 import { useEffect, useState } from "react";
 import { live, useS } from "../crud/crud-lib";
 import { pinHash } from "../crud/configs";
 import { EmptyState } from "../ui/EmptyState";
-import { F, TD, TH, TR } from "../ui/kit";
+import { F } from "../ui/kit";
 import { toast } from "../ui/toast-lib";
 import { FlagPick } from "@/lib/flags";
 import { isoOf, isoOfDial } from "@/lib/flags-lib";
@@ -38,7 +39,7 @@ const fullPhone = (v: string, cc: string) => { let d = String(v || "").replace(/
 const Card = ({ title, children, className }: { title?: string; children: React.ReactNode; className?: string }) => title == null ? <TremorCard className={className}>{children}</TremorCard> : <Section title={title} className={className}>{children}</Section>;
 const PhoneIn = ({ cc, num, setCc, setNum, dis }: { cc: string; num: string; setCc: (v: string) => void; setNum: (v: string) => void; dis?: boolean }) => (
   <div className="flex gap-2"><FlagPick iso={isoOfDial(cc)} className="w-44 shrink-0"><SelectNative aria-label="Country code" className="w-full" disabled={dis} value={cc} onChange={e => setCc(e.target.value)}>{DIALS.map(([d, n]) => <option key={n} value={d}>{n} ({d})</option>)}</SelectNative></FlagPick>
-    <Input className="flex-1" type="tel" inputMode="tel" disabled={dis} value={num} onChange={e => setNum(e.target.value)} placeholder="71123456" /></div>);
+    <Input type="tel" inputMode="tel" disabled={dis} value={num} onChange={e => setNum(e.target.value)} placeholder="71123456" className="flex-1" /></div>);
 
 export function AccountPage() {
   const s = useS(["users", "settings", "brands"]), { staff, reload } = useAuth(), [tab, setTab] = useState("profile"), [pw, setPw] = useState(false);
@@ -46,8 +47,8 @@ export function AccountPage() {
   const owner = staff?.role === "owner";
   return <>
     <PageBreadcrumb pageTitle="Account" />
-    <PageHead back={<></>} title={<>{staff?.name || "Account"}</>} badges={<><Badge variant="light" color="primary">{owner ? "Account Owner" : ROLE_LBL[staff?.role || ""] || staff?.role || "User"}</Badge>
-      <Button variant="outline" className="ms-auto" onClick={() => setPw(true)}>Change Password</Button></>} />
+    <PageHead back={<></>} title={<>{staff?.name || "Account"}</>} badges={<><Badge>{owner ? "Account Owner" : ROLE_LBL[staff?.role || ""] || staff?.role || "User"}</Badge>
+      <Button type="button" variant="secondary" className="ms-auto" onClick={() => setPw(true)}>Change Password</Button></>} />
     <LineTabs className="mb-8" value={tab} onChange={setTab} items={[["profile", "My Profile"], ["business", "Business Details"]]} />
     {tab === "profile" ? <Profile s={s} reload={reload} /> : <Business s={s} />}
     {pw && <MyPw owner={owner} email={staff?.email || ""} onClose={() => setPw(false)} />}
@@ -85,13 +86,13 @@ function Profile({ s, reload }: { s: Record<string, Row[]>; reload: () => Promis
       <F l="Name" req><Input value={name} onChange={e => setName(e.target.value)} /></F>
       <F l="Phone Number" req><PhoneIn cc={cc} num={num} setCc={setCc} setNum={setNum} /></F>
       <F l="Email"><Input value={staff?.email || ""} disabled /></F>
-      {adm ? <F l="Login Pin" req><div className="flex gap-2"><Input className="flex-1" inputMode="numeric" maxLength={5} autoComplete="off" placeholder="5 digits" value={pin} onFocus={() => pin === "•••••" && setPin("")} onChange={e => setPin(e.target.value.replace(/\D/g, ""))} />
-        <Button variant="outline" className="h-9" onClick={() => setPin(String(Math.floor(10000 + Math.random() * 90000)))}>Generate</Button></div>{pinErr && <p className="mt-1.5 text-sm text-red-500">{pinErr}</p>}</F> : <span />}
+      {adm ? <F l="Login Pin" req><div className="flex gap-2"><Input inputMode="numeric" maxLength={5} autoComplete="off" placeholder="5 digits" value={pin} onFocus={() => pin === "•••••" && setPin("")} onChange={e => setPin(e.target.value.replace(/\D/g, ""))} className="flex-1" />
+        <Button type="button" variant="secondary" className="h-9" onClick={() => setPin(String(Math.floor(10000 + Math.random() * 90000)))}>Generate</Button></div>{pinErr && <p className="mt-1.5 text-sm text-red-500">{pinErr}</p>}</F> : <span />}
       <F l="Language" req><SelectNative value={lang} onChange={e => setLang(e.target.value)}><option value="en">English</option><option value="ar">Arabic</option></SelectNative></F>
     </div>
-    <Label className="mt-5 flex cursor-pointer items-center gap-3 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={locN} onCheckedChange={(chk: boolean) => setLocN(chk)} />Display Localized Names</Label>
+    <Label className="mt-5 flex cursor-pointer items-center gap-3 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={locN} onCheckedChange={(chk) => setLocN(chk === true)} />Display Localized Names</Label>
     {err && <p className="mt-4 text-sm text-red-500">{err}</p>}
-    <div className="mt-6 flex justify-end"><Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></div>
+    <div className="mt-6 flex justify-end"><Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></div>
   </Card>;
 }
 
@@ -123,7 +124,7 @@ function Business({ s }: { s: Record<string, Row[]> }) {
       for (const b of s.brands.filter(live)) { const id = "online_" + b.id; if (s.settings.some(x => x.id === id)) await put("settings", id, { gmapsKey: data.gmapsKey }).catch(() => {}); }
       toast("Business saved"); } catch { setErr("Couldn't save. Only the owner or an admin can change this."); } finally { setBusy(false); }
   }
-  const dis = !admin, sv = admin && <div className="mt-6 flex justify-end"><Button disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></div>;
+  const dis = !admin, sv = admin && <div className="mt-6 flex justify-end"><Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></div>;
   return <>
     {!admin && <Callout className="mb-6" variant="warning" title="View only">Only the owner or an admin can change business details.</Callout>}
     <Card title="General"><div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -145,7 +146,7 @@ function Business({ s }: { s: Record<string, Row[]> }) {
       <F l="Google Maps API Key" help="Optional. With a key, location search uses Google Places; without one it uses OpenStreetMap. Restrict the key to your website in Google Cloud."><Input disabled={dis} autoComplete="off" spellCheck={false} placeholder="Optional · AIza…" value={v.gmapsKey} onChange={e => set("gmapsKey", e.target.value)} /></F>
     </div>
     <div className="mt-5 space-y-3">{([["chargesBeforeDisc", "Apply charges on the order's subtotal without tax exclusive discounts", "On: percentage charges are worked out on the order before any discount. Off: on the order after discounts."], ["localization", "Enable Localization", "Shows the Name Localized fields everywhere, so menus, receipts and apps can show a second language."]] as const).map(([k, l, n]) =>
-      <Label key={k} className="flex cursor-pointer items-start gap-3 text-sm text-gray-700 dark:text-gray-300"><Checkbox className="mt-0.5" disabled={dis} checked={!!v[k]} onCheckedChange={(chk: boolean) => set(k, chk)} /><span>{l}<span className="block text-xs text-gray-500">{n}</span></span></Label>)}</div>
+      <Label key={k} className="flex cursor-pointer items-start gap-3 text-sm text-gray-700 dark:text-gray-300"><Checkbox className="mt-0.5" disabled={dis} checked={!!v[k]} onCheckedChange={(chk) => set(k, chk)} /><span>{l}<span className="block text-xs text-gray-500">{n}</span></span></Label>)}</div>
     {err && <p className="mt-4 text-sm text-red-500">{err}</p>}{sv}</Card>
   </>;
 }
@@ -160,13 +161,13 @@ function MyPw({ owner, email, onClose }: { owner: boolean; email: string; onClos
       const { error } = await sb.auth.updateUser({ password: a }); if (error) return setErr(error.message); toast("Password changed"); onClose(); }
     finally { setBusy(false); }
   }
-  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Change Password</DialogTitle></DialogHeader>
+  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 sm:max-w-md" aria-describedby={undefined}><DialogHeader className="pr-8"><DialogTitle>Change Password</DialogTitle></DialogHeader>
     <form className="mt-4 space-y-4" onSubmit={e => { e.preventDefault(); void save(); }}>
       {!owner && <F l="Current Password" req><Input type="password" autoComplete="current-password" value={c0} onChange={e => setC0(e.target.value)} autoFocus /></F>}
       <F l="New Password" req><Input type="password" autoComplete="new-password" value={a} onChange={e => setA(e.target.value)} autoFocus={owner} /></F>
       <F l="Confirm New Password" req><Input type="password" autoComplete="new-password" value={b} onChange={e => setB(e.target.value)} /></F>
       {err && <p className="text-sm text-red-500">{err}</p>}
-      <div className="flex justify-end gap-3"><Button type="button" variant="outline" onClick={onClose}>Close</Button><Button type="submit" disabled={busy}>Save</Button></div></form></DialogContent></Dialog>;
+      <div className="flex justify-end gap-3"><Button variant="secondary" type="button" onClick={onClose}>Close</Button><Button type="submit" disabled={busy}>Save</Button></div></form><DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }
 
 /* ---------- Subscription: the Skwyd Hub plan (rpc slick_my_subscription), modules, plan lines and invoices ---------- */
@@ -199,16 +200,16 @@ export function SubscriptionPage() {
     <Card title="General Information"><div className="grid grid-cols-1 gap-5 sm:grid-cols-3">{[["Account Package Type", pkg], ["Account Creation Date", co.createdAt ? sDate(co.createdAt) + " " + new Date(co.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "—"], ["Account Email", co.email || "—"]].map(([l, x]) =>
       <div key={l}><span className="block text-sm text-gray-500 dark:text-gray-400">{l}</span><b className="text-sm font-medium break-words text-gray-900 dark:text-gray-50">{x}</b></div>)}</div></Card>
     {mods.length > 0 && <Card title="Modules"><div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{mods.map((p: any) => { const on = s.complimentary || (s.modules || []).includes(p.id);
-      return <div key={p.id} className={cn("flex items-center justify-between rounded-lg border border-gray-200 px-4 py-3 text-sm dark:border-gray-800", !on && "opacity-60")}><span className="text-gray-900 dark:text-gray-50">{p.name}</span><Badge variant="light" color={on ? "success" : "light"}>{on ? "Included" : "Not Included"}</Badge></div>; })}</div></Card>}
-    {!s.complimentary && q && <Card title={`Your Plan · Billed ${q.cycle === "yearly" ? "Yearly" : "Monthly"}`}><div className="overflow-x-auto"><Table><TableHead><TableRow><TableHeaderCell className={TH}>Item</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Quantity</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Price</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Amount</TableHeaderCell></TableRow></TableHead><TableBody>
-      {(q.lines || []).map((l: any, i: number) => <TableRow key={i} className={TR}><TableCell className={TD}>{l.name}</TableCell><TableCell className={TD + " text-end"}>{(+l.qty || 0).toLocaleString("en-US")}</TableCell><TableCell className={TD + " text-end"}>{m(l.price, q.currency)}<span className="text-xs text-gray-500">{unit(l)}</span></TableCell><TableCell className={TD + " text-end"}>{m(l.amount, q.currency)}</TableCell></TableRow>)}
-      {+q.discount > 0 && <><TableRow><TableCell colSpan={3} className={TD + " text-end"}>Subtotal</TableCell><TableCell className={TD + " text-end"}>{m(q.subtotal, q.currency)}</TableCell></TableRow><TableRow><TableCell colSpan={3} className={TD + " text-end"}>Discount</TableCell><TableCell className={TD + " text-end"}>−{m(q.discount, q.currency)}</TableCell></TableRow></>}
-      <TableRow><TableCell colSpan={3} className={TD + " text-end font-semibold text-gray-900 dark:text-gray-50"}>Total per {q.cycle === "yearly" ? "year" : "month"}</TableCell><TableCell className={TD + " text-end font-semibold text-gray-900 dark:text-gray-50"}>{m(q.total, q.currency)}</TableCell></TableRow></TableBody></Table></div></Card>}
+      return <div key={p.id} className={cx("flex items-center justify-between rounded-lg border border-gray-200 px-4 py-3 text-sm dark:border-gray-800", !on && "opacity-60")}><span className="text-gray-900 dark:text-gray-50">{p.name}</span><Badge variant={on ? "success" : "neutral"}>{on ? "Included" : "Not Included"}</Badge></div>; })}</div></Card>}
+    {!s.complimentary && q && <Card title={`Your Plan · Billed ${q.cycle === "yearly" ? "Yearly" : "Monthly"}`}><div className="overflow-x-auto"><Table><TableHead><TableRow><TableHeaderCell>Item</TableHeaderCell><TableHeaderCell className="text-end">Quantity</TableHeaderCell><TableHeaderCell className="text-end">Price</TableHeaderCell><TableHeaderCell className="text-end">Amount</TableHeaderCell></TableRow></TableHead><TableBody>
+      {(q.lines || []).map((l: any, i: number) => <TableRow key={i} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell>{l.name}</TableCell><TableCell className="text-end">{(+l.qty || 0).toLocaleString("en-US")}</TableCell><TableCell className="text-end">{m(l.price, q.currency)}<span className="text-xs text-gray-500">{unit(l)}</span></TableCell><TableCell className="text-end">{m(l.amount, q.currency)}</TableCell></TableRow>)}
+      {+q.discount > 0 && <><TableRow><TableCell colSpan={3} className="text-end">Subtotal</TableCell><TableCell className="text-end">{m(q.subtotal, q.currency)}</TableCell></TableRow><TableRow><TableCell colSpan={3} className="text-end">Discount</TableCell><TableCell className="text-end">−{m(q.discount, q.currency)}</TableCell></TableRow></>}
+      <TableRow><TableCell colSpan={3} className="text-end font-semibold text-gray-900 dark:text-gray-50">Total per {q.cycle === "yearly" ? "year" : "month"}</TableCell><TableCell className="text-end font-semibold text-gray-900 dark:text-gray-50">{m(q.total, q.currency)}</TableCell></TableRow></TableBody></Table></div></Card>}
     <h3 className="mb-3 text-base font-medium text-gray-900 dark:text-gray-50">Invoices</h3>
-    <div className="space-y-3">{!(s.invoices || []).length ? <EmptyState text="No invoices yet." /> : <div className="overflow-x-auto"><Table className="w-full min-w-[760px]"><TableHead><TableRow>{["Invoice", "Period", "Due", "Total", "Status", "Paid", ""].map(h => <TableHeaderCell key={h} className={TH + (h === "Total" ? " text-end" : "")}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
-      {s.invoices.map((i: any) => <TableRow key={i.id} className={TR}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{i.number}</TableCell><TableCell className={TD}>{sDate(i.periodStart)} – {sDate(i.periodEnd)}</TableCell><TableCell className={TD}>{sDate(i.dueAt)}</TableCell><TableCell className={TD + " text-end"}>{m(i.total, i.currency)}</TableCell>
-        <TableCell className={TD}>{i.status === "paid" ? <Badge variant="light" color="success">Paid</Badge> : new Date(i.dueAt) < new Date(nowT) ? <Badge variant="light" color="error">Overdue</Badge> : <Badge variant="light" color="warning">Open</Badge>}</TableCell>
-        <TableCell className={TD}>{i.paidAt ? sDate(i.paidAt) + (i.method ? " · " + i.method[0].toUpperCase() + i.method.slice(1) : "") : "—"}</TableCell><TableCell className={TD + " text-end"}><Button size="xs" variant="outline" onClick={() => showInv(i)}>View</Button></TableCell></TableRow>)}</TableBody></Table></div>}</div>
+    <div className="space-y-3">{!(s.invoices || []).length ? <EmptyState text="No invoices yet." /> : <div className="overflow-x-auto"><Table className="w-full min-w-[760px]"><TableHead><TableRow>{["Invoice", "Period", "Due", "Total", "Status", "Paid", ""].map(h => <TableHeaderCell key={h} className={(h === "Total" ? " text-end" : "")}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
+      {s.invoices.map((i: any) => <TableRow key={i.id} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell className="font-medium text-gray-900 dark:text-gray-50">{i.number}</TableCell><TableCell>{sDate(i.periodStart)} – {sDate(i.periodEnd)}</TableCell><TableCell>{sDate(i.dueAt)}</TableCell><TableCell className="text-end">{m(i.total, i.currency)}</TableCell>
+        <TableCell>{i.status === "paid" ? <Badge variant="success">Paid</Badge> : new Date(i.dueAt) < new Date(nowT) ? <Badge variant="error">Overdue</Badge> : <Badge variant="warning">Open</Badge>}</TableCell>
+        <TableCell>{i.paidAt ? sDate(i.paidAt) + (i.method ? " · " + i.method[0].toUpperCase() + i.method.slice(1) : "") : "—"}</TableCell><TableCell className="text-end"><Button type="button" variant="secondary" onClick={() => showInv(i)} className="gap-1.5 px-2 py-1 text-xs">View</Button></TableCell></TableRow>)}</TableBody></Table></div>}</div>
     <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">To pay an invoice, add POS devices or modules, or change your billing, contact {contact.length ? contact.reduce((a: any[], x, i) => i ? [...a, " · ", x] : [x], []) : "Skwyd Hub support"}. Card payments here are coming soon.</p>
   </>;
 }

@@ -1,4 +1,3 @@
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/contexts";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -37,11 +36,9 @@ createRoot(document.getElementById("root")!).render(
       <ThemeProvider>
         {/* the outer Suspense catches any lazy page loaded outside a page's own loader */}
         <Suspense fallback={null}>
-          <TooltipProvider>
-            {ADMIN ? <AdminApp /> : <AuthProvider>
-              <App />
-            </AuthProvider>}
-          </TooltipProvider>
+          {ADMIN ? <AdminApp /> : <AuthProvider>
+            <App />
+          </AuthProvider>}
         </Suspense>
       </ThemeProvider>
     </HashRouter>

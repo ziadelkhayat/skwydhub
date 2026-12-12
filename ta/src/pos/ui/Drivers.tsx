@@ -1,5 +1,6 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // Delivery: pick the driver (they accept in the Driver app; only drivers clocked in at this store), and Drivers · Today with the cash each one still owes (Receive Cash).
+import { RiUserLine } from "@remixicon/react";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
@@ -10,7 +11,6 @@ import { bizDate, isAdminUser, live, money, userPerms, type Ctx } from "../lib/p
 import { useStore } from "../lib/store";
 import { Full, Head } from "./Boards";
 import { Sheet } from "./Pickers";
-import { Icon } from "./Icon";
 import { StatusDot } from "./StatusDot";
 import { Pick } from "./Touch";
 
@@ -33,7 +33,7 @@ export function DriverPick({ x: x0, o, onDone }: { x: Ctx; o: Row; onDone: (msg?
     <Sheet title="Driver" width={640} onClose={() => onDone()} footer={o.driverId ? <Button variant="secondary" onClick={() => set(null)}>Remove Driver</Button> : undefined}>
       {!l.length ? <p className="text-sm text-gray-500">No employees at this store yet. Add drivers in the back office: Employee Management → Employees, with the job title Driver.</p> :
         <div className="grid grid-cols-3 gap-3">{l.map(u => { const on = o.driverId === u.id, ok = clockedIn(x, u);   // the same tiles as the other windows
-          return <Pick key={u.id} on={on} disabled={!ok} onClick={() => set(u)} title={<span className="flex items-center gap-2.5"><Icon name="user" className="size-6 text-blue-600 dark:text-blue-500" /><span className="truncate">{u.name}</span></span>}
+          return <Pick key={u.id} on={on} disabled={!ok} onClick={() => set(u)} title={<span className="flex items-center gap-2.5"><RiUserLine className="size-6 text-blue-600 dark:text-blue-500" aria-hidden="true" /><span className="truncate">{u.name}</span></span>}
             sub={<StatusDot label={ok ? "Clocked in" : "Not clocked in"} />} />; })}</div>}
     </Sheet>);
 }

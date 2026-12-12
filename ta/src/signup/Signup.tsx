@@ -102,7 +102,7 @@ function Sent({ email }: { email: string }) {
   const again = async () => { const r = await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: redirect() } }); if (r.error) toast(r.error.message); else toast("Sent again.", true); };
   return <Shell title="Check Your Email" lead="One last step">
     <p className="text-center text-sm/6 text-gray-600 dark:text-gray-400">We sent a link to <b className="font-semibold text-gray-900 dark:text-gray-50">{email}</b>. Open it to confirm your email, and you'll get your account number right here.</p>
-    <p className="mt-5 text-center text-sm text-gray-500 dark:text-gray-400">Didn't get it? Check spam, or <button type="button" onClick={again} className="font-medium text-blue-600 hover:underline dark:text-blue-500">send it again</button>.</p>
+    <p className="mt-5 text-center text-sm text-gray-500 dark:text-gray-400">Didn't get it? Check spam, or <Button type="button" variant="ghost" onClick={again} className="inline rounded-none border-0 p-0 align-baseline font-medium text-blue-600 shadow-none hover:bg-transparent hover:underline dark:text-blue-500 dark:hover:bg-transparent">send it again</Button>.</p>
   </Shell>;
 }
 

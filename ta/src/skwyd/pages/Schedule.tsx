@@ -1,3 +1,5 @@
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
+import { RiAddLine, RiArrowLeftSLine, RiArrowRightSLine, RiCloseLine } from "@remixicon/react";
 import { Card } from "@/components/tremor/Card";
 import { FilterSelect, inSel } from "@/components/tremor/data-table/FilterSelect";
 import { ChoiceButton } from "../ui/Choice";
@@ -6,14 +8,12 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // Employee Management → Schedule: shifts per store by day / week / month (draft → publish), open shifts, labor cost vs sales,
 // time off and clock-ins shown in the grid, drag a shift to move it (Ctrl / Alt copies). Same rules as the current portal.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from "@/icons";
+import { Button } from "@/components/tremor/Button";
+import { Input } from "@/components/tremor/Input";
 import { put, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { money } from "@/lib/util";
-import { cn } from "@/utils";
+import { cx } from "@/components/tremor/utils";
 import { useEffect, useState } from "react";
 import { type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
@@ -87,23 +87,23 @@ export default function SchedulePage() {
     return (
       <TableCell key={d} onClick={() => setForm({ emp: empId, day: d })} onDragOver={e => { if (!e.dataTransfer.types.includes("text/shift")) return; e.preventDefault(); e.dataTransfer.dropEffect = e.ctrlKey || e.altKey ? "copy" : "move"; setOver(k); }}
         onDragLeave={() => setOver(o => o === k ? "" : o)} onDrop={e => drop(e, empId, d)}
-        className={cn("h-16 cursor-pointer border-s border-gray-100 p-1.5 align-top transition-colors hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900", over === k && "bg-blue-50 dark:bg-blue-500/10", d === t0 && "bg-blue-50/30")}
+        className={cx("h-16 cursor-pointer border-s border-gray-100 p-1.5 align-top transition-colors hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900", over === k && "bg-blue-50 dark:bg-blue-500/10", d === t0 && "bg-blue-50/30")}
         style={off ? { background: "repeating-linear-gradient(135deg,rgba(70,95,255,.10) 0 8px,transparent 8px 16px)" } : undefined}>
         {off && <span className="mb-1 block text-xs font-semibold text-gray-600 dark:text-gray-300">{LEAVE_T[off.leaveType] || "Time Off"}</span>}
         {list.map(x => { const c = clash(x); return (
           <span key={x.id} draggable onDragStart={e => { e.stopPropagation(); e.dataTransfer.setData("text/shift", x.id); e.dataTransfer.effectAllowed = "copyMove"; }} onClick={e => { e.stopPropagation(); setForm({ id: x.id, day: d10s(x.day) }); }}
             title={(x.published ? "Published" : "Draft · not published yet") + (c ? " · overlaps another shift" : "") + (x.note ? " · " + x.note : "")}
-            className={cn("mb-1 block cursor-grab rounded-lg border-s-3 px-2 py-1 text-xs select-none", x.published ? "border-blue-500 bg-blue-50 text-blue-500 dark:bg-blue-500/15 dark:text-blue-500" : "border-dashed border-gray-400 bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-300", c && "ring-2 ring-red-500")}>
+            className={cx("mb-1 block cursor-grab rounded-lg border-s-3 px-2 py-1 text-xs select-none", x.published ? "border-blue-500 bg-blue-50 text-blue-500 dark:bg-blue-500/15 dark:text-blue-500" : "border-dashed border-gray-400 bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-300", c && "ring-2 ring-red-500")}>
             <b className="font-semibold">{t5(x.startTime)} – {t5(x.endTime)}</b><span className="block text-xs opacity-75">{x.jobTitle || ""}{x.breakMin ? ` · ${+x.breakMin}m break` : ""}{x.published ? "" : " · Draft"}</span></span>); })}
         {!w && empId && d < t0 && list.some(x => x.published) && <span className="block text-xs text-red-500" title="Published shift with no clock-in">✗ No clock-in</span>}
-        {w ? <span className={cn("block text-xs", wflag[k] ? "text-red-500" : "text-emerald-600 dark:text-emerald-500")} title="Clocked in on the cashier app">✓ {w.toFixed(1)}h worked{wflag[k] ? " · " + wflag[k] : ""}</span> : null}
+        {w ? <span className={cx("block text-xs", wflag[k] ? "text-red-500" : "text-emerald-600 dark:text-emerald-500")} title="Clocked in on the cashier app">✓ {w.toFixed(1)}h worked{wflag[k] ? " · " + wflag[k] : ""}</span> : null}
       </TableCell>);
   };
   const row = (u: Row | null) => { const mine = week.filter(x => u ? x.employeeId === u.id : !x.employeeId), hrs = mine.reduce((a, x) => a + shHrs(x), 0), cost = mine.reduce((a, x) => a + shCost(x, s.users, wd), 0);
     return (
       <TableRow key={u?.id || "open"} className="border-t border-gray-200 dark:border-gray-800">
         <TableCell className="sticky start-0 z-[1] w-52 min-w-52 bg-white px-4 py-2 dark:bg-gray-950">
-          <div className="flex items-center gap-3"><span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold", u ? "bg-blue-50 text-blue-500 dark:bg-blue-500/15" : "bg-gray-100 text-gray-500 dark:bg-gray-900")}>{u ? ini(u.name) : <PlusIcon className="size-4" />}</span>
+          <div className="flex items-center gap-3"><span className={cx("flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold", u ? "bg-blue-50 text-blue-500 dark:bg-blue-500/15" : "bg-gray-100 text-gray-500 dark:bg-gray-900")}>{u ? ini(u.name) : <RiAddLine className="size-4" />}</span>
             <div className="min-w-0"><b className="block truncate text-sm font-medium text-gray-900 dark:text-gray-50">{u ? u.name : "Open Shifts"}</b><span className="block truncate text-xs text-gray-500">{u ? u.jobTitle || "—" : "Not given to anyone yet"}</span>
               <span className="block text-xs text-gray-400">{hrs ? hrs.toFixed(1) + "h" : "0h"}{cost ? " · " + money(cost) : ""}</span></div></div></TableCell>
         {days.map(d => cell(u ? u.id : "", d))}</TableRow>); };
@@ -117,14 +117,14 @@ export default function SchedulePage() {
           {<FilterSelect multiple title="Brand" value={brand} onChange={v => setBrand(v)} all="All Brands" options={s.brands.filter(b => live(b) && b.active !== false).map(b => ({ value: String(b.id), label: String(b.name) }))} />}
           <FilterSelect title="Store" value={br} onChange={v => setBr(v)} required options={brs.map(b => ({ value: String(b.id), label: String(b.name) }))} />
           <SegTabs value={view} onChange={setView} items={[["day", "Day"], ["week", "Week"], ["month", "Month"]]} />
-          <div className="flex items-center gap-2"><Button variant="outline" size="icon-lg" aria-label="Previous" onClick={() => step(-1)}><ChevronLeftIcon className="size-5" /></Button>
+          <div className="flex items-center gap-2"><Button type="button" variant="secondary" aria-label="Previous" onClick={() => step(-1)} className="aspect-square p-2.5"><RiArrowLeftSLine className="size-5" /></Button>
             <span className="min-w-44 text-center text-sm font-medium text-gray-900 dark:text-gray-50">{label}</span>
-            <Button variant="outline" size="icon-lg" aria-label="Next" onClick={() => step(1)}><ChevronRightIcon className="size-5" /></Button>
-            {!isNow && <Button variant="outline" onClick={() => setAt(today())}>{nowLbl}</Button>}</div>
+            <Button type="button" variant="secondary" aria-label="Next" onClick={() => step(1)} className="aspect-square p-2.5"><RiArrowRightSLine className="size-5" /></Button>
+            {!isNow && <Button type="button" variant="secondary" onClick={() => setAt(today())}>{nowLbl}</Button>}</div>
         </div>
-        <div className="flex flex-wrap gap-3">{view === "week" && <Button variant="outline" onClick={copyLast}>Copy Last Week</Button>}
-          <Button variant="outline" onClick={() => setForm({ emp: "", day: view === "day" ? at : days.includes(t0) ? t0 : days[0] })}><PlusIcon className="size-5" />Add Shift</Button>
-          <Button disabled={!drafts.length} onClick={publish}>Publish{drafts.length ? ` (${drafts.length})` : ""}</Button></div>
+        <div className="flex flex-wrap gap-3">{view === "week" && <Button type="button" variant="secondary" onClick={copyLast}>Copy Last Week</Button>}
+          <Button type="button" variant="secondary" onClick={() => setForm({ emp: "", day: view === "day" ? at : days.includes(t0) ? t0 : days[0] })} className="gap-2"><RiAddLine className="size-5" />Add Shift</Button>
+          <Button type="button" disabled={!drafts.length} onClick={publish}>Publish{drafts.length ? ` (${drafts.length})` : ""}</Button></div>
       </div>
       <dl className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">{cards.map(([l, v, d]) => (
         <Card key={l}><dt className="text-sm font-medium text-gray-500 dark:text-gray-500">{l}</dt>
@@ -133,7 +133,7 @@ export default function SchedulePage() {
         <div className="max-w-full overflow-x-auto custom-scrollbar">
           <Table className="w-full" style={{ minWidth: nDays > 7 ? 208 + nDays * 120 : nDays === 1 ? 0 : 1000 }}>
             <TableHead><TableRow><TableHeaderCell className="sticky start-0 z-[1] bg-white px-4 py-3 text-start text-xs font-medium text-gray-500 dark:bg-gray-950">Employee</TableHeaderCell>{days.map(d => { const ds = week.filter(x => d10s(x.day) === d), hrs = ds.reduce((a, x) => a + shHrs(x), 0), cost = ds.reduce((a, x) => a + shCost(x, s.users, wd), 0), sl = sales[d] || 0, dt = new Date(d + "T12:00:00");
-              return <TableHeaderCell key={d} className={cn("border-s border-gray-100 px-2 py-3 text-start align-top text-xs font-medium dark:border-gray-800", d === t0 ? "text-blue-500" : "text-gray-500")}>
+              return <TableHeaderCell key={d} className={cx("border-s border-gray-100 px-2 py-3 text-start align-top text-xs font-medium dark:border-gray-800", d === t0 ? "text-blue-500" : "text-gray-500")}>
                 <b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{dt.toLocaleDateString("en-GB", { weekday: "short" })} {dmy(d).slice(0, 5)}</b>
                 <span className="mt-1 block font-normal">{hrs.toFixed(1)}h · {ds.length} shift{ds.length === 1 ? "" : "s"}</span><span className="block font-normal">Labor {money(cost)} · Sales {money(sl)}</span>
                 <span className="block font-normal">Labor % {sl ? (cost / sl * 100).toFixed(1) + "%" : "—"}</span></TableHeaderCell>; })}</TableRow></TableHead>
@@ -175,8 +175,8 @@ function ShiftForm({ s, br, f, onClose }: { s: S; br: string; f: { id?: string; 
   }
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full overflow-y-auto sm:max-w-2xl">
-        <DialogHeader><DialogTitle>{x ? "Edit Shift" : "Add Shift"}</DialogTitle></DialogHeader>
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full overflow-y-auto sm:max-w-2xl" aria-describedby={undefined}>
+        <DialogHeader className="pr-8"><DialogTitle>{x ? "Edit Shift" : "Add Shift"}</DialogTitle></DialogHeader>
         <div className="mt-5 flex flex-wrap gap-2">{pre.map(p => <ChoiceButton on={v.a + "-" + v.b === p} key={p} onClick={() => { const [a, b] = p.split("-"); setV(o => ({ ...o, a, b })); }}
           className="h-9">{p.replace("-", " – ")}</ChoiceButton>)}</div>
         <form className="mt-5 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); void save(); }}>
@@ -195,9 +195,9 @@ function ShiftForm({ s, br, f, onClose }: { s: S; br: string; f: { id?: string; 
           <F l="Note" full><Input placeholder="Shown to the employee" value={v.note} onChange={e => set("note", e.target.value)} /></F>
           {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
           <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
-            {x && <Button type="button" variant="destructive" className="sm:me-auto" onClick={async () => { if (!(await askYes("Delete this shift?", "Delete", true))) return; try { await put("work_shifts", x.id, { deleted: true }); toast("Shift deleted"); onClose(); } catch { toast("Couldn't delete.", "error"); } }}>Delete</Button>}
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
+            {x && <Button variant="destructive" type="button" className="sm:me-auto" onClick={async () => { if (!(await askYes("Delete this shift?", "Delete", true))) return; try { await put("work_shifts", x.id, { deleted: true }); toast("Shift deleted"); onClose(); } catch { toast("Couldn't delete.", "error"); } }}>Delete</Button>}
+            <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
         </form>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }

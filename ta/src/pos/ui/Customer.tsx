@@ -1,18 +1,18 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // Customer Details: laid out like the Call Center — an Order box (source) and a Customer box (phone, name, what we know, past orders, delivery address).
+import { RiAddLine, RiArrowDownSLine, RiArrowLeftLine, RiDeleteBinLine, RiFileListLine } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { cx } from "@/components/tremor/utils";
 import { Callout } from "@/components/tremor/Callout";
 import { Card } from "@/components/tremor/Card";
 import { SelectNative } from "@/components/tremor/SelectNative";
-import { Input as FInput } from "@/components/ui/input";
+import { Input as FInput } from "@/components/tremor/Input";
 import { F } from "@/skwyd/ui/kit";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { addrJoin, addrParts, custMissing, money, normPhone, phoneVariants, posSources, type Addr, type Cust, type OType } from "../lib/pos";
 import { useStore } from "../lib/store";
 import { chName, srcName } from "@/lib/channel";
-import { Icon } from "./Icon";
 import { notify } from "./notify";
 import { Sheet } from "./Pickers";
 import { Main, Panel } from "./Touch";
@@ -23,7 +23,7 @@ import { phoneCheck, phoneOk } from "@/lib/phone";
 const Field = ({ label, value, onChange, tel }: { label: string; value: string; onChange: (v: string) => void; tel?: boolean }) => {
   // the delivery address lines: the label inside the box like the other fields; " *" = required (a red star, a red border while empty)
   const req = label.endsWith(" *"), l = req ? label.slice(0, -2) : label;
-  return <F l={l} req={req}><FInput className="h-9" value={value} onChange={e => onChange(e.target.value)} type={tel ? "tel" : "text"} /></F>; };
+  return <F l={l} req={req}><FInput value={value} onChange={e => onChange(e.target.value)} type={tel ? "tel" : "text"} inputClassName="h-12 text-base" /></F>; };
 const H = ({ children }: { children: ReactNode }) => <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">{children}</h3>;
 
 const fmtD = (t: string) => { const d = new Date(t); return `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`; };
@@ -36,8 +36,8 @@ export function PhoneField({ value, onChange, disabled, autoFocus }: { value: st
   const local = (v: string) => { const d = v.replace(/[^\d+]/g, ""); if (d.startsWith("+")) return onChange(d); onChange(d ? cc + d.replace(/^0+/, "") : ""); };
   return (
     <div className="flex gap-2">
-      <div className="w-52 shrink-0"><F l="Country code"><DialPick top={CC} disabled={disabled} value={cc} onChange={k => { setCc(k); if (n) onChange(k + n.replace(/^0+/, "")); }} /></F></div>
-      <div className="min-w-0 flex-1"><F l="Customer Phone" req><FInput id="cust-phone" className="h-9" type="tel" inputMode="tel" disabled={disabled} autoFocus={autoFocus} value={n} onChange={e => local(e.target.value)} aria-invalid={!!n && !phoneOk(value) ? true : undefined} /></F></div></div>);
+      <div className="w-52 shrink-0"><F l="Country code"><DialPick top={CC} disabled={disabled} className="h-12 text-base" value={cc} onChange={k => { setCc(k); if (n) onChange(k + n.replace(/^0+/, "")); }} /></F></div>
+      <div className="min-w-0 flex-1"><F l="Customer Phone" req><FInput id="cust-phone" type="tel" inputMode="tel" disabled={disabled} autoFocus={autoFocus} value={n} onChange={e => local(e.target.value)} aria-invalid={!!n && !phoneOk(value) ? true : undefined} inputClassName="h-12 text-base" hasError={!!n && !phoneOk(value) ? true : undefined} /></F></div></div>);
 }
 
 // Orders History: every past order of the customer, grouped by status, in tiles (the cart header's font sizes):
@@ -55,7 +55,7 @@ export function HistoryGrid({ list, money, onPick, on, top }: { list: any[]; mon
   return <div className="space-y-5">{groups.filter(g => g[1].length).map(([g, l]) => <section key={g}>
     <h3 className="mb-2 text-base font-semibold text-gray-900 dark:text-gray-50">{g} <span className="font-normal text-gray-500">({l.length})</span></h3>
     <div className="grid grid-cols-2 gap-3">{l.map(o => { const st = HS[o.status] || [o.status, "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"], bad = ["void", "declined", "merged"].includes(o.status), d = new Date(o.created_at || o.createdAt), tp = o.type === "delivery" ? "Delivery" : o.type === "pickup" ? "Pickup" : o.type === "dinein" ? "In Store" : o.type;
-      return <button type="button" key={o.id} disabled={!onPick} onClick={() => onPick?.(o)} className={cx("block w-full rounded-lg border bg-white p-4 text-left shadow-xs active:bg-gray-50 dark:bg-[#090E1A] dark:active:bg-gray-900", on === o.id ? "border-blue-500" : "border-gray-200 dark:border-gray-800")}>
+      return <Card asChild key={o.id} className={cx("block p-4 active:bg-gray-50 dark:active:bg-gray-900", on === o.id ? "border-blue-500" : "border-gray-200 dark:border-gray-800")}><button type="button" disabled={!onPick} onClick={() => onPick?.(o)}>
         <span className={cx("grid items-start gap-x-4", top ? "grid-cols-[minmax(0,1fr)_auto_auto_auto]" : "grid-cols-[minmax(0,1fr)_auto_auto]")}>
           <span className="min-w-0"><span className="block truncate font-semibold text-gray-900 dark:text-gray-50">{tp}</span>
             <span className="block truncate text-xs text-gray-500">{d.toLocaleDateString("en-GB").replace(/\//g, "-")} · {d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span></span>
@@ -67,7 +67,7 @@ export function HistoryGrid({ list, money, onPick, on, top }: { list: any[]; mon
         </span>
         <span className="mt-3 flex items-center justify-between gap-2"><span className={cx("rounded-md px-2 py-0.5 text-xs font-medium", st[1])}>{st[0]}</span>
           <span className={cx("text-base font-semibold tabular-nums", bad ? "text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(+o.total || 0)}</span></span>
-      </button>; })}</div></section>)}</div>;
+      </button></Card>; })}</div></section>)}</div>;
 }
 
 export function CustomerDialog({ type, types, init, onDone, area, back, onReorder, goRef, undoRef, onType, view }: { type: OType; types: OType[]; init: Cust; onDone: (r: { type: OType; cust: Cust } | null) => void; area?: { cartW: string }; back?: string; onReorder?: (items: any[], src?: any) => void; goRef?: { current: (() => void) | null }; undoRef?: { current: (() => void) | null }; onType?: (t: OType) => void; view?: boolean }) {
@@ -123,15 +123,15 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
     <>
       {/* Orders History: every past order in tiles, full screen over the menu (the cart stays in view), with Back */}
       {hist ? (area ? <Panel area={area} cartOpen back="Back" title="Orders History" onClose={() => setHist(false)}>{histGrid}</Panel>
-        : <div className="fixed inset-0 z-50 flex flex-col bg-gray-50 dark:bg-gray-950"><header className="flex items-center gap-3 border-b border-gray-200 bg-white px-4 py-3 dark:border-gray-800 dark:bg-gray-950"><Button variant="secondary" className="h-12 rounded-md px-5" onClick={() => setHist(false)}><Icon name="back" className="size-5" />Back</Button><p className="text-2xl font-semibold text-gray-900 dark:text-gray-50">Orders History</p></header><div className="flex-1 overflow-y-auto p-4">{histGrid}</div></div>) : null}
+        : <div className="fixed inset-0 z-50 flex flex-col bg-gray-50 dark:bg-gray-950"><header className="flex items-center gap-3 border-b border-gray-200 bg-white px-4 py-3 dark:border-gray-800 dark:bg-gray-950"><Button variant="secondary" className="h-12 rounded-md px-5" onClick={() => setHist(false)}><RiArrowLeftLine className="size-5" aria-hidden="true" />Back</Button><p className="text-2xl font-semibold text-gray-900 dark:text-gray-50">Orders History</p></header><div className="flex-1 overflow-y-auto p-4">{histGrid}</div></div>) : null}
       {err && area ? <Callout className="mb-4" title={err} variant="error" /> : null}
       <div className="grid grid-cols-2 gap-4">
         {/* the order and who it is for: source, the customer's phone and name, the delivery address */}
         <Card className="space-y-3 p-4">
           <H>Customer</H>
           <PhoneField value={c.phone} onChange={v => set("phone", v)} />
-          <F l="Customer Name" req><FInput className="h-9" value={c.name} onChange={e => set("name", e.target.value)} /></F>
-          {src.length > 0 && t !== "dinein" && <F l="Order Source" req><SelectNative className="h-9 py-1.5" value={c.source || ""} onChange={e => set("source", e.target.value)}><option value="">Choose…</option>{src.map(x => <option key={x} value={x}>{x}</option>)}</SelectNative></F>}
+          <F l="Customer Name" req><FInput value={c.name} onChange={e => set("name", e.target.value)} inputClassName="h-12 text-base" /></F>
+          {src.length > 0 && t !== "dinein" && <F l="Order Source" req><SelectNative className="h-12 text-base" value={c.source || ""} onChange={e => set("source", e.target.value)}><option value="">Choose…</option>{src.map(x => <option key={x} value={x}>{x}</option>)}</SelectNative></F>}
         </Card>
         {/* what we know about the customer: their card and previous orders */}
         <Card className="space-y-3 p-4">
@@ -147,28 +147,28 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
             {!who.isNew ? <div className="mt-3 flex items-center justify-between gap-3 rounded-md bg-white/70 px-3 py-2.5 text-sm dark:bg-gray-950/50"><span className="text-gray-600 dark:text-gray-400">Loyalty</span><span className="text-right font-semibold text-gray-900 dark:text-gray-50">{(!loy || !loy.found ? "—" : !loy.on ? "Off" : "Active · " + (+loy.points || 0) + (loy.method === "punches" ? " punches" : " points") + (+loy.pending > 0 ? " (+" + (+loy.pending) + " pending)" : "") + ((loy.rewards || []).length ? " · " + loy.rewards.length + ((loy.rewards || []).length === 1 ? " reward" : " rewards") : ""))}</span></div> : null}
           </div> : null}
           {/* every past order of this customer: a button opens Orders History (tiles); a tap shows the order in the cart */}
-          {histOf(prev).length > 0 && who && !who.isNew ? <Button variant="secondary" className="h-12 w-full justify-between rounded-md px-4 text-base" onClick={() => setHist(true)}><span className="flex items-center gap-2"><Icon name="list" className="size-5" />Orders History</span><span className="text-gray-500">{histOf(prev).length}</span></Button> : null}
+          {histOf(prev).length > 0 && who && !who.isNew ? <Button variant="secondary" className="h-12 w-full justify-between rounded-md px-4 text-base" onClick={() => setHist(true)}><span className="flex items-center gap-2"><RiFileListLine className="size-5" aria-hidden="true" />Orders History</span><span className="text-gray-500">{histOf(prev).length}</span></Button> : null}
         </Card>
         {del ? <Card className="col-span-2 space-y-3 p-4">
           <H>Delivery Address<span className="text-red-600"> *</span></H>
             {saved.length ? <Popover open={addrOpen} onOpenChange={setAddrOpen}>
             <PopoverTrigger asChild>
-              <button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-md border border-gray-300 bg-white px-4 py-2 text-left dark:border-gray-800 dark:bg-gray-950">
-                {newAddr && editIdx < 0 ? <span className="flex flex-1 items-center gap-2 text-base font-medium text-blue-600 dark:text-blue-500"><Icon name="plus" className="size-5" />New address</span>
+              <Button type="button" variant="secondary" className="min-h-14 w-full justify-start gap-3 px-4 py-2 text-left font-normal">
+                {newAddr && editIdx < 0 ? <span className="flex flex-1 items-center gap-2 text-base font-medium text-blue-600 dark:text-blue-500"><RiAddLine className="size-5" aria-hidden="true" />New address</span>
                   : (() => { const i = editIdx >= 0 ? editIdx : +addrVal, p = addrParts(saved[i] || ""); return <span className="min-w-0 flex-1"><span className="block text-base font-semibold text-gray-900 dark:text-gray-50">{p.label || "Address " + (i + 1)}</span><span className="block truncate text-sm text-gray-500">{addrJoin({ ...p, label: "" } as Addr)}</span></span>; })()}
-                <Icon name="down" className="size-5 shrink-0 text-gray-500" />
-              </button>
+                <RiArrowDownSLine className="size-5 shrink-0 text-gray-500" aria-hidden="true" />
+              </Button>
             </PopoverTrigger>
             <PopoverContent align="start" sideOffset={6} className="w-[var(--radix-popover-trigger-width)] space-y-1.5 p-2">
               {saved.map((a, i) => { const p = addrParts(a), on = editIdx === i || (!newAddr && addrVal === String(i));
                 return <div key={i} className={cx("flex items-center gap-1.5 rounded-md p-1", on ? "bg-blue-50 dark:bg-blue-500/10" : "")}>
-                  <button type="button" className="min-w-0 flex-1 rounded-lg px-2 py-1 text-left" onClick={() => { setNewAddr(true); setEditIdx(i); set("addr", addrParts(saved[i])); setAddrOpen(false); }}>
+                  <Button type="button" variant="ghost" className="h-auto min-w-0 flex-1 flex-col items-start rounded-lg px-2 py-1 text-left font-normal" onClick={() => { setNewAddr(true); setEditIdx(i); set("addr", addrParts(saved[i])); setAddrOpen(false); }}>
                     <span className="block text-base font-semibold text-gray-900 dark:text-gray-50">{p.label || "Address " + (i + 1)}</span>
-                    <span className="block truncate text-sm text-gray-500">{addrJoin({ ...p, label: "" } as Addr)}</span></button>
+                    <span className="block w-full truncate text-sm text-gray-500">{addrJoin({ ...p, label: "" } as Addr)}</span></Button>
                   <Button variant="secondary" aria-label={sureDel === i ? "Tap again to delete this address" : "Delete address"} className={cx("h-12 rounded-md text-red-600 dark:text-red-500", sureDel === i ? "px-4 text-base font-semibold" : "w-12 p-0")}
-                    onClick={() => { if (sureDel === i) { setSureDel(-1); saveAddrs(raw.filter((_, j) => j !== i), "Address deleted"); } else { setSureDel(i); setTimeout(() => setSureDel(-1), 3000); } }}>{sureDel === i ? "Delete?" : <Icon name="trash" className="size-5" />}</Button>
+                    onClick={() => { if (sureDel === i) { setSureDel(-1); saveAddrs(raw.filter((_, j) => j !== i), "Address deleted"); } else { setSureDel(i); setTimeout(() => setSureDel(-1), 3000); } }}>{sureDel === i ? "Delete?" : <RiDeleteBinLine className="size-5" aria-hidden="true" />}</Button>
                 </div>; })}
-              <button type="button" onClick={() => { setNewAddr(true); setEditIdx(-1); set("addr", {}); setAddrOpen(false); }} className="flex h-12 w-full items-center gap-2 rounded-md px-3 text-base font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-500"><Icon name="plus" className="size-5" />New address</button>
+              <Button type="button" variant="ghost" onClick={() => { setNewAddr(true); setEditIdx(-1); set("addr", {}); setAddrOpen(false); }} className="h-12 w-full justify-start gap-2 px-3 text-base text-blue-600 hover:bg-blue-50 dark:text-blue-500 hover:dark:bg-blue-500/10"><RiAddLine className="size-5" aria-hidden="true" />New address</Button>
             </PopoverContent>
           </Popover> : null}
             {newAddr || !saved.length ? <div className="grid grid-cols-3 gap-2.5">{/* three across: two rows, so the window fits without scrolling */}

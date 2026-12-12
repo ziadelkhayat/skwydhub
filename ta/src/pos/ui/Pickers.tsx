@@ -1,6 +1,7 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // The windows the register opens over the sale, from Tremor: modifiers, variants, a number (open price, table…), a cart line's note / discount.
 // Same rules as modpick.js: min/max per modifier, free options, repeatable options, a note on the item.
+import { RiAddLine, RiCheckLine, RiDeleteBack2Line, RiDeleteBinLine, RiRestaurantLine, RiSubtractLine } from "@remixicon/react";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
@@ -11,7 +12,6 @@ import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
 import { Children, Fragment, isValidElement, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { modRule, type ModData, type ModOpt } from "../lib/pos";
-import { Icon } from "./Icon";
 import { AreaCtx, Keyboard, Main, Panel, touchUI } from "./Touch";
 
 /** a Tremor dialog that answers once */
@@ -29,7 +29,7 @@ export function Sheet({ title, onClose, width = 680, children, footer, back }: {
     </Panel>);
   return (
     <Dialog open onOpenChange={o => { if (!o) onClose(); }}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto" style={{ maxWidth: width, ["--pos-w" as any]: width + 64 + "px" }}>
+      <DialogContent className="max-h-[92dvh] overflow-y-auto" style={{ maxWidth: width }}>
         <DialogHeader><DialogTitle className="truncate">{title}</DialogTitle></DialogHeader>
         <div className="mt-4">{children}</div>
         {footer ? <DialogFooter className="mt-6 items-center gap-2">{footer}</DialogFooter> : null}
@@ -54,12 +54,12 @@ function NoteQtyBar({ note, setNote, qty, setQty, minQty = 1, noQty }: { note: s
 
 /** a − n + stepper from Tremor buttons */
 // − and + everywhere (POS and Call Center): big touch boxes in the system's light blue, outlined so they stand out
-export const STEP_BTN = "flex size-12 shrink-0 items-center justify-center rounded-md text-2xl font-medium leading-none disabled:opacity-50 border border-gray-300 bg-white text-gray-900 shadow-xs active:bg-gray-100 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50 dark:active:bg-gray-900";
+export const STEP_BTN = "size-12 shrink-0 p-0 text-2xl leading-none";   // on a Tremor secondary Button
 export const Stepper = ({ n, onLess, onMore, lessOff }: { n: number; onLess: () => void; onMore: () => void; lessOff?: boolean }) => (
   <div className="flex items-center gap-2">
-    <button type="button" aria-label="One less" disabled={lessOff} onClick={onLess} className={STEP_BTN}><Icon name="minus" className="size-6" /></button>
+    <Button type="button" variant="secondary" aria-label="One less" disabled={lessOff} onClick={onLess} className={STEP_BTN}><RiSubtractLine className="size-6" aria-hidden="true" /></Button>
     <span className="min-w-10 text-center text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{n}</span>
-    <button type="button" aria-label="One more" onClick={onMore} className={STEP_BTN}><Icon name="plus" className="size-6" /></button>
+    <Button type="button" variant="secondary" aria-label="One more" onClick={onMore} className={STEP_BTN}><RiAddLine className="size-6" aria-hidden="true" /></Button>
   </div>);
 
 export type Picked = { options: { id: string; modifierId: string; name: string; price: number }[]; unitPrice: number; mods: string; note: string; qty?: number };
@@ -121,12 +121,12 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
                   // several of the same: + alone at 0; bin · 1 · + at one; − · n · + above (bottom right, big for fingers)
                   <span className={cx("absolute bottom-2 right-2 flex items-center gap-0.5 rounded-full p-0.5", n ? "bg-blue-600" : "")}>
                     {n ? <span role="button" tabIndex={0} aria-label={n === 1 ? "Remove " + o.name : "One less " + o.name} onClick={e => { e.stopPropagation(); tap(gi, o, -1); }}
-                      className={cx(RB, n === 1 ? "bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400" : "bg-white text-blue-700 dark:bg-gray-950 dark:text-blue-400")}>{n === 1 ? <Icon name="trash" className="size-[18px]" /> : <Icon name="minus" className="size-[18px]" />}</span> : null}
+                      className={cx(RB, n === 1 ? "bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400" : "bg-white text-blue-700 dark:bg-gray-950 dark:text-blue-400")}>{n === 1 ? <RiDeleteBinLine className="size-[18px]" aria-hidden="true" /> : <RiSubtractLine className="size-[18px]" aria-hidden="true" />}</span> : null}
                     {n ? <span className="min-w-7 text-center text-base font-semibold tabular-nums text-white">{n}</span> : null}
                     <span role="button" tabIndex={0} aria-label={"One more " + o.name} onClick={e => { e.stopPropagation(); if (!full) tap(gi, o, 1); }}
-                      className={cx(RB, n ? "bg-white text-blue-700 dark:bg-gray-950 dark:text-blue-400" : "bg-blue-600 text-white", full && "opacity-40")}><Icon name="plus" className="size-[18px]" /></span>
+                      className={cx(RB, n ? "bg-white text-blue-700 dark:bg-gray-950 dark:text-blue-400" : "bg-blue-600 text-white", full && "opacity-40")}><RiAddLine className="size-[18px]" aria-hidden="true" /></span>
                   </span>)
-                  : n ? <span className="absolute bottom-2.5 right-2.5 flex size-8 items-center justify-center rounded-full bg-blue-600 text-white"><Icon name="check" className="size-4" /></span>
+                  : n ? <span className="absolute bottom-2.5 right-2.5 flex size-8 items-center justify-center rounded-full bg-blue-600 text-white"><RiCheckLine className="size-4" aria-hidden="true" /></span>
                   : <span className="absolute bottom-3 right-3 size-6 rounded-full ring-2 ring-inset ring-blue-200 dark:ring-blue-500/40" aria-hidden />}
               </button>
             </Card>); })}
@@ -134,8 +134,8 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
     </section>); });
   if (area) return (
     // the options open in the menu's place, in the same rounded window as Discount; the cart stays in view
-    <Panel area={area} icon="bowl" title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
-      action={<>{onRemove ? <Button variant="secondary" className="h-14 shrink-0 gap-2 rounded-md px-5 text-base !text-red-600 dark:!text-red-500" onClick={onRemove}><Icon name="trash" className="size-5" />Remove item</Button> : null}
+    <Panel area={area} icon={RiRestaurantLine} title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
+      action={<>{onRemove ? <Button variant="secondary" className="h-14 shrink-0 gap-2 rounded-md px-5 text-base !text-red-600 dark:!text-red-500" onClick={onRemove}><RiDeleteBinLine className="size-5" aria-hidden="true" />Remove item</Button> : null}
         <Button className="h-14 shrink-0 rounded-md px-7 text-base" disabled={same || missing >= 0} onClick={ok}>{(missing >= 0 ? "Pick " + missName + " · " : edit ? "Save · " : "Add · ") + money(price() * qty)}</Button></>}>
       {err ? <p className="px-5 pt-3 text-sm text-red-600 dark:text-red-500">{err}</p> : null}
       <div className="min-h-0 flex-1 overflow-y-auto p-5">{groups}</div>
@@ -168,9 +168,9 @@ export function VariantPicker({ name, setName, list, money, onDone }: { name: st
 export function NumPad({ onKey, dot }: { onKey: (k: string) => void; dot?: boolean }) {
   const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", dot ? "." : "c", "0", "b"];
   // finger-sized square keys, soft tinted; the same pad everywhere (POS and Call Center), as wide as its column so it lines up with the buttons under it
-  return <div className="mx-auto grid w-full max-w-[min(330px,40dvh)] grid-cols-3 gap-2.5">{/* shrinks with a short screen so the window never scrolls */}{keys.map(k => <button type="button" key={k} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k} onClick={() => onKey(k)}
-    className={cx("flex aspect-square items-center justify-center rounded-lg text-2xl font-semibold", k === "c" || k === "b" ? "text-gray-700 active:bg-gray-100 dark:text-gray-300 dark:active:bg-gray-900" : "border border-gray-300 bg-white text-gray-900 shadow-xs active:bg-gray-100 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50 dark:active:bg-gray-900")}>
-    {k === "b" ? <Icon name="del" className="size-7" /> : k === "c" ? <span className="text-base font-medium">Clear</span> : k}</button>)}</div>;
+  return <div className="mx-auto grid w-full max-w-[min(330px,40dvh)] grid-cols-3 gap-2.5">{/* shrinks with a short screen so the window never scrolls */}{keys.map(k => <Button type="button" key={k} variant={k === "c" || k === "b" ? "ghost" : "secondary"} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k} onClick={() => onKey(k)}
+    className={cx("aspect-square h-auto w-full rounded-lg p-0 text-2xl font-semibold", (k === "c" || k === "b") && "text-gray-700 dark:text-gray-300")}>
+    {k === "b" ? <RiDeleteBack2Line className="size-7" aria-hidden="true" /> : k === "c" ? <span className="text-base font-medium">Clear</span> : k}</Button>)}</div>;
 }
 
 // a number box with its keypad in a bubble just under it (not a keypad fixed on the screen):
@@ -260,8 +260,8 @@ export function LineExtras({ name, unit, qty, note, disc, discPct, money, canPct
     <PadBubble key={kind} onKey={key} dot={kind === "amt"}><div className="flex h-12 items-center justify-between rounded-md border border-gray-300 px-3 dark:border-gray-800"><span className="text-sm text-gray-500">Item discount</span><span className="text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v || "0"}{kind === "pct" ? " %" : ""}</span></div></PadBubble></>;
   if (area) return (
     // in the menu's place like Discount: the quantity, the item's note on the keyboard, and Remove
-    <Panel area={area} icon="bowl" title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
-      action={<>{!part && !minQty ? <Button variant="secondary" className="h-14 shrink-0 gap-2 rounded-md px-5 text-base !text-red-600 dark:!text-red-500" onClick={() => onDone({ note: n.trim(), remove: true })}><Icon name="trash" className="size-5" />Remove item</Button> : null}
+    <Panel area={area} icon={RiRestaurantLine} title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
+      action={<>{!part && !minQty ? <Button variant="secondary" className="h-14 shrink-0 gap-2 rounded-md px-5 text-base !text-red-600 dark:!text-red-500" onClick={() => onDone({ note: n.trim(), remove: true })}><RiDeleteBinLine className="size-5" aria-hidden="true" />Remove item</Button> : null}
         <Button className="h-14 shrink-0 rounded-md px-7 text-base" disabled={q === qty && n.trim() === (note || "").trim() && (noDisc || part === "note" || (+v || 0) === (discPct || disc || 0))} onClick={save}>Save · {money(full - d)}</Button></>}>
       {part !== "disc" ? <NoteQtyBar note={n} setNote={f => setN(f)} qty={q} setQty={f => setQ(f)} minQty={Math.max(1, minQty)} noQty /> : null}
       {part === "note" || noDisc ? null : <div className="space-y-3 p-5">{discount}</div>}

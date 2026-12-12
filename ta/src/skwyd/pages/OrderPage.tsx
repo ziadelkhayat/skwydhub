@@ -2,14 +2,13 @@ import { XLink } from "@/components/shared/xlink";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 // An order opened from Orders, Call Center or a customer: its own page, laid out like the other detail pages
 // (back button, details tiles, then customer, items with totals, payment, and links to its return or original order).
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/tremor/Badge";
+import { Button } from "@/components/tremor/Button";
 import { useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { fmtDate, money, openWin } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
-import { TD, TR } from "../ui/kit";
 import { Head, Info, None, Sec } from "./Details";
 // the order's items table: Tremor Table cells as they come
 const ITH = "", ITD = "", ITR = "";
@@ -50,7 +49,7 @@ export default function OrderPage() {
       ["Payment Type", pay.method || "—"], ["Created By", who(o.agent)], ...(o.handledBy ? [["Handled By", who(o.handledBy)] as [string, string]] : []),
       ...(ret && o.returnReason ? [["Return Reason", o.returnReason] as [string, string]] : []), ...(o.voidReason ? [["Void Reason", o.voidReason] as [string, string]] : [])]} />
 
-    {(o.customerName || o.phone || o.address) && <Sec title="Customer" act={o.customerId ? <Button size="sm" variant="outline" onClick={() => openWin("/customer?id=" + o.customerId)}>Open Customer</Button> : undefined}>
+    {(o.customerName || o.phone || o.address) && <Sec title="Customer" act={o.customerId ? <Button type="button" variant="secondary" onClick={() => openWin("/customer?id=" + o.customerId)} className="gap-1.5 px-2.5 py-1.5">Open Customer</Button> : undefined}>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div><span className="block text-sm text-gray-500">Name</span><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{o.customerName || "—"}</b></div>
         <div><span className="block text-sm text-gray-500">Phone</span>{o.phone ? <a className="text-sm font-medium text-blue-500" href={"tel:" + o.phone}>{tel(o.phone)}</a> : "—"}</div>
@@ -60,7 +59,7 @@ export default function OrderPage() {
     <Sec title="Items">
       {!items.length ? <None t="No items." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow><TableHeaderCell className={ITH}>Item</TableHeaderCell><TableHeaderCell className={ITH + " text-end"}>Quantity</TableHeaderCell><TableHeaderCell className={ITH + " text-end"}>Price</TableHeaderCell><TableHeaderCell className={ITH + " text-end"}>Total</TableHeaderCell></TableRow></TableHead><TableBody>
         {items.map((it, i) => <TableRow key={i} className={ITR + (it.voided ? " opacity-60" : "")}>
-          <TableCell className={ITD}><span className={"font-medium text-gray-900 dark:text-gray-50" + (it.voided ? " line-through" : "")}>{it.name}</span>{it.voided && <Badge className="ms-2" variant="light" color="error">Void</Badge>}
+          <TableCell className={ITD}><span className={"font-medium text-gray-900 dark:text-gray-50" + (it.voided ? " line-through" : "")}>{it.name}</span>{it.voided && <Badge variant="error" className="ms-2">Void</Badge>}
             {it.mods && <span className="block text-xs text-gray-500">{String(it.mods)}</span>}{it.note && <span className="block text-xs text-gray-500">Note: {it.note}</span>}</TableCell>
           <TableCell className={ITD + " text-end"}>{q2(it.qty)}</TableCell><TableCell className={ITD + " text-end"}>{money(it.price)}</TableCell><TableCell className={ITD + " text-end"}>{money((+it.price || 0) * (+it.qty || 0) - (+it.disc || 0))}</TableCell></TableRow>)}
         {([["Subtotal", o.subtotal], ["Discount", -(+o.discount || 0)], ...charges.map(c => [c.name, c.amount]), ["Delivery Fee", o.deliveryFee], ["Tax", o.tax]] as [string, any][])
@@ -79,8 +78,8 @@ export default function OrderPage() {
     {o.notes && <Sec title="Notes"><p className="text-sm whitespace-pre-line text-gray-700 dark:text-gray-300">{o.notes}</p></Sec>}
 
     {rel.length > 0 && <Sec title={ret ? "Original Order" : "Returns"}>
-      <Table><TableBody>{rel.map(r => <TableRow key={r.id} className={TR}>
-        <TableCell className={TD}><XLink className="font-medium text-blue-500 hover:underline" to={"/order?id=" + r.id}>{ordRef(r)}</XLink></TableCell><TableCell className={TD}>Check {chkNo(r)}</TableCell>
-        <TableCell className={TD}>{fmtDate(r.createdAt)}</TableCell><TableCell className={TD + " text-end"}>{money(r.total)}</TableCell></TableRow>)}</TableBody></Table></Sec>}
+      <Table><TableBody>{rel.map(r => <TableRow key={r.id} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900">
+        <TableCell><XLink className="font-medium text-blue-500 hover:underline" to={"/order?id=" + r.id}>{ordRef(r)}</XLink></TableCell><TableCell>Check {chkNo(r)}</TableCell>
+        <TableCell>{fmtDate(r.createdAt)}</TableCell><TableCell className="text-end">{money(r.total)}</TableCell></TableRow>)}</TableBody></Table></Sec>}
   </>;
 }

@@ -1,5 +1,6 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // Payment, split check, open / close till and end of day, from Tremor: dialogs, radio cards, tabs, buttons, a keypad.
+import { RiBankCardLine, RiCashLine, RiMoreLine, RiUserLine } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 import { Callout } from "@/components/tremor/Callout";
 import { Card } from "@/components/tremor/Card";
@@ -8,7 +9,6 @@ import { cx } from "@/components/tremor/utils";
 import { useEffect, useRef, useState } from "react";
 import { bizDate, chg2, CUR2, DEC, due2, expectedCash, money, money2, newId, normPhone, num2, openDay, openShift, payMethods, phoneVariants, quickTender, shiftSales, type Ctx, type PayMethod } from "../lib/pos";
 import { useStore } from "../lib/store";
-import { Icon } from "./Icon";
 import { NumPad, PadBubble, Sheet, Stepper } from "./Pickers";
 import { touchUI } from "./Touch";
 
@@ -61,7 +61,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse }: 
             {pms.map(z => { const on = z.id === pm.id; return (
               <Card key={z.id} asChild className={cx("flex h-14 items-center gap-3 px-4 text-left", on ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500 dark:border-blue-500 dark:bg-blue-500/10" : "hover:bg-gray-50 dark:hover:bg-gray-900")}>
                 <button type="button" role="radio" aria-checked={on} onClick={() => { setPm(z); setV1(""); setV2(""); setTouched(false); }}>
-                  <Icon name={z.type === "cash" ? "cash" : z.type === "card" ? "card" : z.type === "house" ? "user" : "more"} className={cx("size-5", on ? "text-blue-600 dark:text-blue-500" : "text-gray-400")} />
+                  {(() => { const PI = z.type === "cash" ? RiCashLine : z.type === "card" ? RiBankCardLine : z.type === "house" ? RiUserLine : RiMoreLine; return <PI aria-hidden="true" className={cx("size-5", on ? "text-blue-600 dark:text-blue-500" : "text-gray-400")} />; })()}
                   <span className={cx("font-medium", on ? "text-blue-700 dark:text-blue-400" : "text-gray-900 dark:text-gray-50")}>{z.name}</span></button></Card>); })}
           </div>
         </div>

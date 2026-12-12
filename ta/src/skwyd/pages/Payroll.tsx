@@ -1,13 +1,13 @@
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
+import { RiArrowLeftSLine, RiArrowRightSLine, RiCloseLine, RiDownload2Line, RiSettings5Line } from "@remixicon/react";
 import { Callout } from "@/components/tremor/Callout";
 import { Card } from "@/components/tremor/Card";
 import { Table, TableBody, TableCell, TableFoot, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 // Employee Management → Payroll: a month's pay from clock-ins, overtime and leave, plus bonuses, deductions, social security and tax;
 // close / reopen the month, payslips, CSV, cost by store. Same formulas and settings documents as the current portal.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon, GearIcon } from "@/icons";
+import { Button } from "@/components/tremor/Button";
+import { Input } from "@/components/tremor/Input";
 import { useAuth } from "@/lib/auth-context";
 import { put, type Row } from "@/lib/db";
 import { coSet, money, isoNow } from "@/lib/util";
@@ -16,7 +16,7 @@ import { type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
 import { askYes } from "../ui/confirm-lib";
 import { EmptyState } from "../ui/EmptyState";
-import { BOX, F, TD, TH } from "../ui/kit";
+import { F } from "../ui/kit";
 import { toast } from "../ui/toast-lib";
 import { addDays, csv, d10s, dayOf, dmy, inBrand, tcHrs, today, who } from "./em";
 import { StoreFilter } from "./Team";
@@ -86,11 +86,11 @@ export default function PayrollPage() {
       <PageBreadcrumb pageTitle="Payroll" />
       <div className="mb-6 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"><StoreFilter s={s} brand={brand} setBrand={setBrand} branch={branch} setBranch={setBranch} />
-          <div className="flex items-center gap-2"><Button variant="outline" size="icon-lg" aria-label="Previous month" onClick={() => step(-1)}><ChevronLeftIcon className="size-5" /></Button>
-            <b className="min-w-40 text-center text-sm font-semibold text-gray-900 dark:text-gray-50">{ml}</b><Button variant="outline" size="icon-lg" aria-label="Next month" onClick={() => step(1)}><ChevronRightIcon className="size-5" /></Button></div></div>
-        <div className="flex flex-wrap gap-3"><Button variant="outline" onClick={() => setSetOpen(true)}><GearIcon className="size-5" />Settings</Button><Button variant="outline" onClick={exportCsv}><DownloadIcon className="size-5" />Export CSV</Button>
-          {closed ? <Button variant="outline" onClick={async () => { if (!(await askYes("Reopen this month? Its figures are worked out again from the timesheets.", "Reopen"))) return; try { await saveDoc({ status: "draft", snapshot: null }); toast("Month reopened"); } catch { toast("Couldn't reopen.", "error"); } }}>Reopen Month</Button>
-            : <Button disabled={!lines.length} onClick={close}>Close Month</Button>}</div>
+          <div className="flex items-center gap-2"><Button type="button" variant="secondary" aria-label="Previous month" onClick={() => step(-1)} className="aspect-square p-2.5"><RiArrowLeftSLine className="size-5" /></Button>
+            <b className="min-w-40 text-center text-sm font-semibold text-gray-900 dark:text-gray-50">{ml}</b><Button type="button" variant="secondary" aria-label="Next month" onClick={() => step(1)} className="aspect-square p-2.5"><RiArrowRightSLine className="size-5" /></Button></div></div>
+        <div className="flex flex-wrap gap-3"><Button type="button" variant="secondary" onClick={() => setSetOpen(true)} className="gap-2"><RiSettings5Line className="size-5" />Settings</Button><Button type="button" variant="secondary" onClick={exportCsv} className="gap-2"><RiDownload2Line className="size-5" />Export CSV</Button>
+          {closed ? <Button type="button" variant="secondary" onClick={async () => { if (!(await askYes("Reopen this month? Its figures are worked out again from the timesheets.", "Reopen"))) return; try { await saveDoc({ status: "draft", snapshot: null }); toast("Month reopened"); } catch { toast("Couldn't reopen.", "error"); } }}>Reopen Month</Button>
+            : <Button type="button" disabled={!lines.length} onClick={close}>Close Month</Button>}</div>
       </div>
       {closed && <Callout className="mb-6" variant="success" title={`Closed by ${doc.closedBy || "—"} on ${dmy(doc.closedAt)}`}>The figures are frozen; Reopen Month to change them.</Callout>}
       <dl className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">{kpis.map(([l, v]) => <Card key={l}>
@@ -99,28 +99,28 @@ export default function PayrollPage() {
         <h3 className="font-semibold text-gray-900 dark:text-gray-50">Employees</h3>
         <div className="relative overflow-x-auto">
           {!lines.length ? <EmptyState text="Nobody to pay this month. Set each employee's pay on Edit Employee; hours come from clock-ins on the cashier app." />
-            : <Table className="min-w-[1400px]"><TableHead><TableRow><TableHeaderCell className={TH}>Employee</TableHeaderCell><TableHeaderCell className={TH}>Pay</TableHeaderCell>{nums.map(h => <TableHeaderCell key={h} className={TH + " text-end"}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH} /></TableRow></TableHead>
+            : <Table className="min-w-[1400px]"><TableHead><TableRow><TableHeaderCell>Employee</TableHeaderCell><TableHeaderCell>Pay</TableHeaderCell>{nums.map(h => <TableHeaderCell key={h} className="text-end">{h}</TableHeaderCell>)}<TableHeaderCell /></TableRow></TableHead>
               <TableBody>{lines.map(l => <TableRow key={l.id}>
-                <TableCell className={TD}><span className="font-medium text-gray-900 dark:text-gray-50">{l.name}</span>{l.no && <span className="ms-1 text-xs text-gray-400">{l.no}</span>}<span className="block text-xs text-gray-500">{l.job}</span>{l.miss ? <span className="block text-xs text-red-500">{l.miss} missing clock-out{l.miss === 1 ? "" : "s"} (not paid)</span> : null}</TableCell>
-                <TableCell className={TD}>{l.type ? money(l.rate) + " " + (TY[l.type] || "").toLowerCase() : <span className="text-gray-400">No pay rate</span>}{l.unpaid ? <span className="block text-xs text-gray-500">{l.unpaid} unpaid day{l.unpaid === 1 ? "" : "s"}</span> : null}</TableCell>
-                <TableCell className={TD + " text-end"}>{l.days}</TableCell><TableCell className={TD + " text-end"}>{(+l.hrs).toFixed(1)}</TableCell><TableCell className={TD + " text-end"}>{l.ot ? (+l.ot).toFixed(1) : "—"}</TableCell><TableCell className={TD + " text-end"}>{money(l.base)}</TableCell>
-                <TableCell className={TD + " text-end"}>{l.otPay ? money(l.otPay) : "—"}</TableCell><TableCell className={TD + " text-end"}>{l.leavePay ? money(l.leavePay) : l.paidLeave ? l.paidLeave + "d" : "—"}</TableCell><TableCell className={TD + " text-end"}>{l.bonus ? money(l.bonus) : "—"}</TableCell>
-                <TableCell className={TD + " text-end"}>{money(l.gross)}</TableCell><TableCell className={TD + " text-end"}>{neg(l.ssE)}</TableCell><TableCell className={TD + " text-end"}>{neg(l.tax)}</TableCell><TableCell className={TD + " text-end"}>{neg(l.deduction)}</TableCell><TableCell className={TD + " text-end"}>{neg(l.advance)}</TableCell>
-                <TableCell className={TD + " text-end font-semibold text-gray-900 dark:text-gray-50"}>{money(l.net)}</TableCell>
-                <TableCell className={TD + " text-end"}><div className="flex justify-end gap-2">{!closed && <Button size="xs" variant="outline" onClick={() => setAdj(s.users.find(u => u.id === l.id) || null)}>Adjust</Button>}<Button size="xs" variant="outline" onClick={() => payslip(l, m)}>Payslip</Button></div></TableCell></TableRow>)}</TableBody>
-              <TableFoot><TableRow><TableCell className={TD + " font-semibold text-gray-900 dark:text-gray-50"}>Total</TableCell><TableCell /><TableCell /><TableCell className={TD + " text-end"}>{tot("hrs").toFixed(1)}</TableCell><TableCell className={TD + " text-end"}>{tot("ot").toFixed(1)}</TableCell>
-                {["base", "otPay", "leavePay", "bonus", "gross"].map(k => <TableCell key={k} className={TD + " text-end"}>{money(tot(k))}</TableCell>)}{["ssE", "tax", "deduction", "advance"].map(k => <TableCell key={k} className={TD + " text-end"}>{neg(tot(k))}</TableCell>)}
-                <TableCell className={TD + " text-end font-semibold text-gray-900 dark:text-gray-50"}>{money(tot("net"))}</TableCell><TableCell /></TableRow></TableFoot></Table>}
+                <TableCell><span className="font-medium text-gray-900 dark:text-gray-50">{l.name}</span>{l.no && <span className="ms-1 text-xs text-gray-400">{l.no}</span>}<span className="block text-xs text-gray-500">{l.job}</span>{l.miss ? <span className="block text-xs text-red-500">{l.miss} missing clock-out{l.miss === 1 ? "" : "s"} (not paid)</span> : null}</TableCell>
+                <TableCell>{l.type ? money(l.rate) + " " + (TY[l.type] || "").toLowerCase() : <span className="text-gray-400">No pay rate</span>}{l.unpaid ? <span className="block text-xs text-gray-500">{l.unpaid} unpaid day{l.unpaid === 1 ? "" : "s"}</span> : null}</TableCell>
+                <TableCell className="text-end">{l.days}</TableCell><TableCell className="text-end">{(+l.hrs).toFixed(1)}</TableCell><TableCell className="text-end">{l.ot ? (+l.ot).toFixed(1) : "—"}</TableCell><TableCell className="text-end">{money(l.base)}</TableCell>
+                <TableCell className="text-end">{l.otPay ? money(l.otPay) : "—"}</TableCell><TableCell className="text-end">{l.leavePay ? money(l.leavePay) : l.paidLeave ? l.paidLeave + "d" : "—"}</TableCell><TableCell className="text-end">{l.bonus ? money(l.bonus) : "—"}</TableCell>
+                <TableCell className="text-end">{money(l.gross)}</TableCell><TableCell className="text-end">{neg(l.ssE)}</TableCell><TableCell className="text-end">{neg(l.tax)}</TableCell><TableCell className="text-end">{neg(l.deduction)}</TableCell><TableCell className="text-end">{neg(l.advance)}</TableCell>
+                <TableCell className="text-end font-semibold text-gray-900 dark:text-gray-50">{money(l.net)}</TableCell>
+                <TableCell className="text-end"><div className="flex justify-end gap-2">{!closed && <Button type="button" variant="secondary" onClick={() => setAdj(s.users.find(u => u.id === l.id) || null)} className="gap-1.5 px-2 py-1 text-xs">Adjust</Button>}<Button type="button" variant="secondary" onClick={() => payslip(l, m)} className="gap-1.5 px-2 py-1 text-xs">Payslip</Button></div></TableCell></TableRow>)}</TableBody>
+              <TableFoot><TableRow><TableCell className="font-semibold text-gray-900 dark:text-gray-50">Total</TableCell><TableCell /><TableCell /><TableCell className="text-end">{tot("hrs").toFixed(1)}</TableCell><TableCell className="text-end">{tot("ot").toFixed(1)}</TableCell>
+                {["base", "otPay", "leavePay", "bonus", "gross"].map(k => <TableCell key={k} className="text-end">{money(tot(k))}</TableCell>)}{["ssE", "tax", "deduction", "advance"].map(k => <TableCell key={k} className="text-end">{neg(tot(k))}</TableCell>)}
+                <TableCell className="text-end font-semibold text-gray-900 dark:text-gray-50">{money(tot("net"))}</TableCell><TableCell /></TableRow></TableFoot></Table>}
         </div>
         <p className="border-t border-gray-100 px-5 py-3 text-xs text-gray-500 sm:px-6 dark:border-gray-800">Hourly: rate × regular hours. Daily: rate × days worked. Monthly: salary less unpaid leave days (salary ÷ {+st.workDays || 26}). Overtime is hours over {+st.otAfter || 8} a day at {+st.otRate || 1.5}× the hourly equivalent. Paid leave (annual and sick) is paid at {+st.otAfter || 8} hours a day for hourly and daily staff.{" "}
           {+st.ssEmp || +st.taxRate ? `Social security: ${+st.ssEmp || 0}% employee, ${+st.ssEr || 0}% employer${+st.ssCap ? ` on pay up to ${money(st.ssCap)}` : ""}, for employees marked as registered. Tax: ${+st.taxRate || 0}% above ${money(st.taxFree)}.` : "Social security and tax are off: set their rates in Settings."}</p>
       </div>
-      <div className={BOX + " mt-6"}>
+      <div className="relative w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xs dark:border-gray-900 dark:bg-[#090E1A] mt-6">
         <h3 className="px-5 py-4 text-lg font-semibold text-gray-800 sm:px-6 dark:text-gray-50">Cost By Store</h3>
-        <div className="max-w-full overflow-x-auto border-t border-gray-200 dark:border-gray-800"><Table className="min-w-full"><TableHead><TableRow><TableHeaderCell className={TH}>Store</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Gross Pay</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Share</TableHeaderCell></TableRow></TableHead>
-          <TableBody>{Object.entries(byBr).sort((x, z) => z[1] - x[1]).map(([b, v]) => <TableRow key={b}><TableCell className={TD}>{b ? s.branches.find(x => x.id === b)?.name || "—" : <span className="text-gray-400">No clock-ins (salary only)</span>}</TableCell>
-            <TableCell className={TD + " text-end"}>{money(v)}</TableCell><TableCell className={TD + " text-end"}>{tot("gross") ? (v / tot("gross") * 100).toFixed(1) + "%" : "—"}</TableCell></TableRow>)}
-            {!Object.keys(byBr).length && <TableRow><TableCell className={TD} colSpan={3}>—</TableCell></TableRow>}</TableBody></Table></div>
+        <div className="max-w-full overflow-x-auto border-t border-gray-200 dark:border-gray-800"><Table className="min-w-full"><TableHead><TableRow><TableHeaderCell>Store</TableHeaderCell><TableHeaderCell className="text-end">Gross Pay</TableHeaderCell><TableHeaderCell className="text-end">Share</TableHeaderCell></TableRow></TableHead>
+          <TableBody>{Object.entries(byBr).sort((x, z) => z[1] - x[1]).map(([b, v]) => <TableRow key={b}><TableCell>{b ? s.branches.find(x => x.id === b)?.name || "—" : <span className="text-gray-400">No clock-ins (salary only)</span>}</TableCell>
+            <TableCell className="text-end">{money(v)}</TableCell><TableCell className="text-end">{tot("gross") ? (v / tot("gross") * 100).toFixed(1) + "%" : "—"}</TableCell></TableRow>)}
+            {!Object.keys(byBr).length && <TableRow><TableCell colSpan={3}>—</TableCell></TableRow>}</TableBody></Table></div>
         <p className="border-t border-gray-100 px-5 py-3 text-xs text-gray-500 sm:px-6 dark:border-gray-800">Each employee's gross pay is split across stores by the hours they clocked at each.</p>
       </div>
       {adj && <AdjustDialog u={adj} j={(doc?.lines || {})[adj.id] || {}} onClose={() => setAdj(null)} onSave={async j => { await saveDoc({ lines: { ...(doc?.lines || {}), [adj.id]: j } }); }} />}
@@ -134,14 +134,14 @@ function AdjustDialog({ u, j, onClose, onSave }: { u: Row; j: any; onClose: () =
   const n = (x: any) => x === "" ? 0 : Math.max(0, +x || 0);
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full sm:max-w-lg">
-        <DialogHeader><DialogTitle>Adjust · {u.name}</DialogTitle></DialogHeader>
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full sm:max-w-lg" aria-describedby={undefined}>
+        <DialogHeader className="pr-8"><DialogTitle>Adjust · {u.name}</DialogTitle></DialogHeader>
         <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
           <F l="Bonus"><Input type="number" min="0" step="any" value={v.b} onChange={e => set("b", e.target.value)} /></F><F l="Deductions"><Input type="number" min="0" step="any" value={v.d} onChange={e => set("d", e.target.value)} /></F>
           <F l="Advance Paid"><Input type="number" min="0" step="any" value={v.a} onChange={e => set("a", e.target.value)} /></F><F l="Note"><Input placeholder="Shown on the payslip" value={v.n} onChange={e => set("n", e.target.value)} /></F></div>
-        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={async () => { try { await onSave({ bonus: n(v.b), deduction: n(v.d), advance: n(v.a), note: v.n.trim() }); toast("Saved"); onClose(); } catch { toast("Couldn't save. Check your connection.", "error"); } }}>Save</Button></div>
-      </DialogContent>
+        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="button" onClick={async () => { try { await onSave({ bonus: n(v.b), deduction: n(v.d), advance: n(v.a), note: v.n.trim() }); toast("Saved"); onClose(); } catch { toast("Couldn't save. Check your connection.", "error"); } }}>Save</Button></div>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 function PaySettings({ st, onClose }: { st: any; onClose: () => void }) {
@@ -149,8 +149,8 @@ function PaySettings({ st, onClose }: { st: any; onClose: () => void }) {
   const num = (k: string, l: string, ph?: string) => <F l={l}><Input type="number" min="0" step="any" placeholder={ph} value={v[k] ?? ""} onChange={e => set(k, e.target.value)} /></F>;
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full overflow-y-auto sm:max-w-2xl">
-        <DialogHeader><DialogTitle>Payroll Settings</DialogTitle></DialogHeader>
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full overflow-y-auto sm:max-w-2xl" aria-describedby={undefined}>
+        <DialogHeader className="pr-8"><DialogTitle>Payroll Settings</DialogTitle></DialogHeader>
         <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
           {num("otAfter", "Overtime After (Hours A Day)", "8")}{num("otRate", "Overtime Rate (×)", "1.5")}
           <F l="Working Days A Month" help="Used to turn a monthly salary into a day's pay (unpaid leave) and an hour's pay (overtime)."><Input type="number" min="1" max="31" placeholder="26" value={v.workDays ?? ""} onChange={e => set("workDays", e.target.value)} /></F><div />
@@ -161,8 +161,8 @@ function PaySettings({ st, onClose }: { st: any; onClose: () => void }) {
           {num("taxRate", "Tax Rate (%)", "0")}{num("taxFree", "Tax-Free Amount A Month", "0")}
           <p className="col-span-full text-xs text-gray-500">Rates change by law; check them with your accountant. Leave at 0 to turn a deduction off.</p>
         </div>
-        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={async () => { try { await put("settings", "payroll_settings", { otAfter: +v.otAfter || 8, otRate: +v.otRate || 1.5, workDays: +v.workDays || 26, ssEmp: +v.ssEmp || 0, ssEr: +v.ssEr || 0, ssCap: +v.ssCap || 0, taxRate: +v.taxRate || 0, taxFree: +v.taxFree || 0 }); toast("Payroll settings saved"); onClose(); } catch { toast("Couldn't save.", "error"); } }}>Save</Button></div>
-      </DialogContent>
+        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="button" onClick={async () => { try { await put("settings", "payroll_settings", { otAfter: +v.otAfter || 8, otRate: +v.otRate || 1.5, workDays: +v.workDays || 26, ssEmp: +v.ssEmp || 0, ssEr: +v.ssEr || 0, ssCap: +v.ssCap || 0, taxRate: +v.taxRate || 0, taxFree: +v.taxFree || 0 }); toast("Payroll settings saved"); onClose(); } catch { toast("Couldn't save.", "error"); } }}>Save</Button></div>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }

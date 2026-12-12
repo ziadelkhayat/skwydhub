@@ -2,12 +2,14 @@
 // Touch pieces for the 16:10 tablet: everything a finger presses is at least 52px.
 // Panel: a window over the menu (the cart stays in view on the left) with a big ✕, the title and one main button.
 // Chip: a big choice button (categories, filters, quick notes). Pick: a big tile that toggles, with a tick when on.
+import { RiArrowLeftLine, RiBankCardLine, RiBarChartBoxLine, RiCheckLine, RiCloseLine, RiComputerLine, RiDeleteBack2Line, RiDeleteBinLine, RiFileListLine, RiForbidLine, RiHome5Line, RiMoneyDollarCircleLine, RiMoonLine, RiPauseCircleLine, RiPercentLine, RiPriceTag3Line, RiPrinterLine, RiRouteLine, RiSafe2Line, RiSteering2Line, RiStickyNoteLine, RiTableLine, RiUserLine, RiVolumeUpLine, type RemixiconComponentType } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
+import { Card } from "@/components/tremor/Card";
+import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { cx } from "@/components/tremor/utils";
 import { SkwydMark } from "@/components/shared/skwyd-logo";
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Icon } from "./Icon";
 
 /** the register's menu area: every window opened from the register (Sheet) shows there, the cart stays on the left */
 export const AreaCtx = createContext<{ cartW: string; top?: number; bottom?: number; bg?: string } | null>(null);
@@ -16,17 +18,18 @@ export const pageBg = (el: HTMLElement | null) => { for (let e = el; e; e = e.pa
 // a page opened from Functions: its ✕ becomes Back, to Functions
 export const FnBack = createContext<(() => void) | null>(null);
 // every page title carries an icon: given, or picked from the title's first word(s)
-const T_ICON: [RegExp, string][] = [[/^Orders on hold|^Hold|^Retrieve/, "pause"], [/^Orders/, "list"], [/^Tables?|^Change table|^Move|^Merge/, "table"], [/^Pickup & Delivery/, "pd"], [/^Driver/, "driver"], [/^Functions|^Home/, "home"], [/^Customer/, "user"],
-  [/^Charges/, "dollar"], [/^Notes/, "note"], [/^Tags/, "tag"], [/^Reports/, "chart"], [/^(Open|Close) Till/, "till"], [/^End (of )?day/i, "dayend"], [/^(Add |Edit )?Devices?|^Printers?/, "device"], [/^Sound/, "sound"], [/^Guests/, "user"],
-  [/^Discount/, "pct"], [/^Void|^Return|^Approve/, "void"], [/^Split|^Payment|^Sale complete|^Price/, "card"], [/^Receipt/, "print"]];
-export const titleIcon = (title: ReactNode, icon?: string) => icon || (typeof title === "string" ? T_ICON.find(([r]) => r.test(title))?.[1] : undefined);
-export function TitleIcon({ name }: { name?: string }) {
-  if (!name) return null;
-  return name === "mascot" ? <span className="shrink-0 [--sk-mark:#D23C24] dark:[--sk-mark:#FF7F66]"><SkwydMark markClass="h-10 w-8" sw={7.2} /></span>
-    : <Icon name={name} className="size-6 shrink-0 text-blue-500" />;
+const T_ICON: [RegExp, RemixiconComponentType][] = [[/^Orders on hold|^Hold|^Retrieve/, RiPauseCircleLine], [/^Orders/, RiFileListLine], [/^Tables?|^Change table|^Move|^Merge/, RiTableLine], [/^Pickup & Delivery/, RiRouteLine], [/^Driver/, RiSteering2Line], [/^Functions|^Home/, RiHome5Line], [/^Customer/, RiUserLine],
+  [/^Charges/, RiMoneyDollarCircleLine], [/^Notes/, RiStickyNoteLine], [/^Tags/, RiPriceTag3Line], [/^Reports/, RiBarChartBoxLine], [/^(Open|Close) Till/, RiSafe2Line], [/^End (of )?day/i, RiMoonLine], [/^(Add |Edit )?Devices?|^Printers?/, RiComputerLine], [/^Sound/, RiVolumeUpLine], [/^Guests/, RiUserLine],
+  [/^Discount/, RiPercentLine], [/^Void|^Return|^Approve/, RiForbidLine], [/^Split|^Payment|^Sale complete|^Price/, RiBankCardLine], [/^Receipt/, RiPrinterLine]];
+export type TIcon = RemixiconComponentType | "mascot";
+export const titleIcon = (title: ReactNode, icon?: TIcon): TIcon | undefined => icon || (typeof title === "string" ? T_ICON.find(([r]) => r.test(title))?.[1] : undefined);
+export function TitleIcon({ name: N }: { name?: TIcon }) {
+  if (!N) return null;
+  return N === "mascot" ? <span className="shrink-0 [--sk-mark:#D23C24] dark:[--sk-mark:#FF7F66]"><SkwydMark markClass="h-10 w-8" sw={7.2} /></span>
+    : <N className="size-6 shrink-0 text-blue-500" aria-hidden="true" />;
 }
 
-export function Panel({ area, title, sub, onClose: close0, action, children, className, cartOpen, back: back0, icon }: { area: { cartW: string; top?: number; bottom?: number; bg?: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: string }) {
+export function Panel({ area, title, sub, onClose: close0, action, children, className, cartOpen, back: back0, icon }: { area: { cartW: string; top?: number; bottom?: number; bg?: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: TIcon }) {
   const fb = useContext(FnBack), back = back0 || (fb ? "Back" : undefined), onClose = !back0 && fb ? fb : close0;
   return (
     <>
@@ -38,15 +41,15 @@ export function Panel({ area, title, sub, onClose: close0, action, children, cla
         requestAnimationFrame(() => { const el = document.elementFromPoint(px, py) as HTMLElement | null, b = el?.closest("button, [role=button], a") as HTMLElement | null; if (b && b.getAttribute("aria-label") !== "Close") b.click(); }); }} />}
       {/* on the register: only the menu's place, so the top buttons and the bottom bar stay in view */}
       <div className={cx("fixed right-0 z-30 flex", area.top ? "px-4" : "inset-y-0 bg-gray-50 p-4 dark:bg-gray-950")} style={area.top ? { left: area.cartW, top: 0, paddingTop: area.top, bottom: area.bottom, background: area.bg } : { left: area.cartW }}>
-        <section role="dialog" aria-label={typeof title === "string" ? title : "Window"} className="pos-win-in flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xs dark:border-gray-900 dark:bg-[#090E1A]">
+        <Card asChild className="pos-win-in flex min-w-0 flex-1 flex-col overflow-hidden p-0"><section role="dialog" aria-label={typeof title === "string" ? title : "Window"}>
           <header className="flex shrink-0 items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-900">
-            {back ? <Button variant="secondary" className="h-12 shrink-0 gap-1.5 px-4 text-base" onClick={onClose}><Icon name="back" className="size-5" />{back}</Button>
-              : <Button variant="secondary" aria-label="Close" className="size-12 shrink-0 p-0" onClick={onClose}><Icon name="x" className="size-6" /></Button>}
+            {back ? <Button variant="secondary" className="h-12 shrink-0 gap-1.5 px-4 text-base" onClick={onClose}><RiArrowLeftLine className="size-5" aria-hidden="true" />{back}</Button>
+              : <Button variant="secondary" aria-label="Close" className="size-12 shrink-0 p-0" onClick={onClose}><RiCloseLine className="size-6" aria-hidden="true" /></Button>}
             <TitleIcon name={titleIcon(title, icon)} /><div className="min-w-0 flex-1"><p className="truncate text-xl font-semibold text-gray-900 dark:text-gray-50">{title}</p>{sub ? <p className="truncate text-sm text-gray-500">{sub}</p> : null}</div>
             {action}
           </header>
           <div data-panel-body className={cx("min-h-0 flex-1 overflow-y-auto p-6", className)}>{children}</div>
-        </section>
+        </section></Card>
       </div>
     </>);
 }
@@ -56,9 +59,8 @@ export const Main = ({ children, onClick, disabled, variant = "primary", classNa
   <Button variant={variant} disabled={disabled} onClick={onClick} className={cx("h-12 shrink-0 gap-2 px-6 text-base", className)}>{children}</Button>;
 
 export const Chip = ({ on, onClick, children, className, n }: { on?: boolean; onClick: () => void; children: ReactNode; className?: string; n?: number }) =>
-  <button type="button" onClick={onClick} aria-pressed={!!on} className={cx("flex h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-md border px-4 text-base font-medium shadow-xs",
-    on ? "border-transparent bg-blue-500 text-white dark:bg-blue-500" : "border-gray-300 bg-white text-gray-900 active:bg-gray-100 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50 dark:active:bg-gray-900", className)}>   {/* Tremor's primary when picked, secondary when not */}
-    {children}{n != null ? <span className={cx("text-sm", on ? "text-blue-100" : "text-gray-500")}>{n}</span> : null}</button>;
+  <Button type="button" variant={on ? "primary" : "secondary"} onClick={onClick} aria-pressed={!!on} className={cx("h-12 shrink-0 gap-2 px-4 text-base", className)}>   {/* Tremor's primary when picked, secondary when not */}
+    {children}{n != null ? <span className={cx("text-sm", on ? "text-blue-100" : "text-gray-500")}>{n}</span> : null}</Button>;
 
 // every choice tile (discounts, charges, tags, reasons, theme…) the same fixed size: columns of one width, rows of one height,
 // so a tile never grows, shrinks or moves when it's picked or when a keypad opens beside the list
@@ -67,21 +69,20 @@ export function Pick({ on, onClick, title, sub, disabled, right, className, colo
   // color: the tile's colour (chosen on the discount, charge or tag in the back office), shown as a light faint tint with a soft outline in that colour
   const c = color && /^#[0-9a-f]{6}$/i.test(color) ? color : "";
   return (
-    <button type="button" disabled={disabled} onClick={onClick} aria-pressed={on} style={c ? { background: c + (on ? "38" : "1f"), boxShadow: `inset 0 0 0 ${on ? 2 : 1}px ${c}${on ? "" : "55"}` } : undefined}
-      className={cx("relative flex h-[88px] w-full flex-col items-start justify-center gap-1 overflow-hidden rounded-md px-4 py-3 text-left shadow-xs disabled:opacity-50",
-        c ? "" : on ? "border border-blue-500 bg-blue-50 ring-2 ring-blue-200 dark:border-blue-500 dark:bg-blue-500/10 dark:ring-blue-700/30" : "border border-gray-200 bg-white active:bg-gray-50 dark:border-gray-800 dark:bg-[#090E1A] dark:active:bg-gray-900", className)}>
+    <Card asChild style={c ? { background: c + (on ? "38" : "1f"), boxShadow: `inset 0 0 0 ${on ? 2 : 1}px ${c}${on ? "" : "55"}` } : undefined}
+      className={cx("flex h-[88px] flex-col items-start justify-center gap-1 overflow-hidden rounded-md px-4 py-3 disabled:opacity-50",
+        c ? "border-0" : on ? "border-blue-500 bg-blue-50 ring-2 ring-blue-200 dark:border-blue-500 dark:bg-blue-500/10 dark:ring-blue-700/30" : "active:bg-gray-50 dark:active:bg-gray-900", className)}><button type="button" disabled={disabled} onClick={onClick} aria-pressed={on}>
       <span className="line-clamp-2 pe-9 text-base font-semibold leading-snug [&_svg]:shrink-0 [&_.truncate]:line-clamp-2 [&_.truncate]:min-w-0 [&_.truncate]:whitespace-normal [&_.truncate]:break-words text-gray-900 dark:text-gray-50">{title}</span>{/* a long name goes on two lines, never cut off */}
       {sub ? <span className="pe-9 text-sm text-gray-500 dark:text-gray-400">{sub}</span> : null}
       {right ? <span className="absolute bottom-3 right-4">{right}</span> : null}
-      {on ? <span className={cx("absolute right-3 top-3 flex size-7 items-center justify-center rounded-full text-white", !c && "bg-blue-500")} style={c ? { background: c } : undefined}><Icon name="check" className="size-4" /></span> : null}
-    </button>);
+      {on ? <span className={cx("absolute right-3 top-3 flex size-7 items-center justify-center rounded-full text-white", !c && "bg-blue-500")} style={c ? { background: c } : undefined}><RiCheckLine className="size-4" aria-hidden="true" /></span> : null}
+    </button></Card>);
 }
 
 /** a big two- or three-way switch (%, Amount; Pickup, Delivery) */
 export const Seg = <T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: [T, ReactNode][] }) => (
-  <div className="flex rounded-md bg-gray-100 p-1 dark:bg-gray-900">{items.map(([k, l]) =>
-    <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)} className={cx("flex h-12 flex-1 items-center justify-center gap-2 rounded px-4 text-base font-medium",
-      value === k ? "bg-white text-gray-900 shadow-sm dark:bg-gray-950 dark:text-gray-50" : "text-gray-500 dark:text-gray-400")}>{l}</button>)}</div>);   {/* Tremor's solid tabs */}
+  <Tabs value={value} onValueChange={v => onChange(v as T)}><TabsList variant="solid" className="flex w-full">{items.map(([k, l]) =>   /* Tremor's solid tabs */
+    <TabsTrigger key={k} value={k} className="h-12 flex-1 gap-2 px-4 text-base">{l}</TabsTrigger>)}</TabsList></Tabs>);
 
 /** the section label inside a window */
 export const Label = ({ children }: { children: ReactNode }) => <p className="mb-3 text-sm font-medium text-gray-500">{children}</p>;
@@ -97,16 +98,16 @@ export function Keyboard({ onKey, value }: { onKey: (k: string) => void; value?:
   if (!touchUI()) return null;   // the Call Center types on the computer's keyboard
   const rows = ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"];
   const K = ({ k, label, wide, dark }: { k: string; label?: ReactNode; wide?: string; dark?: boolean }) =>
-    <button type="button" onPointerDown={e => e.preventDefault()} onClick={() => { onKey(k); if (k.length === 1) { setUp(false); setOff(false); } }} aria-label={k === "\b" ? "Delete" : k === " " ? "Space" : k === "\n" ? "New line" : k}
-      className={cx("flex h-14 items-center justify-center rounded-md text-xl font-medium shadow-xs", wide || "flex-1", k === "\n" ? "bg-blue-500 text-white active:bg-blue-600" : dark ? "border border-gray-300 bg-gray-100 text-gray-700 active:bg-gray-200 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:active:bg-gray-800" : "border border-gray-300 bg-white text-gray-900 active:bg-gray-100 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50 dark:active:bg-gray-900")}>{label ?? k}</button>;
+    <Button type="button" variant={k === "\n" ? "primary" : "secondary"} onPointerDown={e => e.preventDefault()} onClick={() => { onKey(k); if (k.length === 1) { setUp(false); setOff(false); } }} aria-label={k === "\b" ? "Delete" : k === " " ? "Space" : k === "\n" ? "New line" : k}
+      className={cx("h-14 px-0 text-xl", wide || "flex-1", k !== "\n" && dark && "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-300 hover:dark:bg-gray-800")}>{label ?? k}</Button>;
   // drawn over the screen from the bottom, full width, like a tablet keyboard: the page and its tiles don't move
   return createPortal(
     <div className="pos-kb fixed inset-x-0 bottom-0 z-[70] border-t border-gray-200 bg-gray-50 px-3 pb-3 pt-2.5 shadow-lg dark:border-gray-900 dark:bg-gray-950" onPointerDown={e => e.preventDefault()}>
     <div className="mx-auto max-w-[1200px] space-y-2">
       {rows.map((r, i) => <div key={r} className={cx("flex gap-2", i === 2 && "px-6")}>
-        {i === 3 ? <button type="button" onClick={() => { if (up) { setUp(false); setOff(true); } else { setUp(true); setOff(false); } }} aria-pressed={up} aria-label="Shift" className={cx("flex h-14 w-20 items-center justify-center rounded-md text-xl shadow-xs", up ? "bg-blue-500 text-white" : "border border-gray-300 bg-gray-100 text-gray-700 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300")}>⇧</button> : null}
+        {i === 3 ? <Button type="button" variant={up ? "primary" : "secondary"} onClick={() => { if (up) { setUp(false); setOff(true); } else { setUp(true); setOff(false); } }} aria-pressed={up} aria-label="Shift" className={cx("h-14 w-20 px-0 text-xl font-normal", !up && "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-300 hover:dark:bg-gray-800")}>⇧</Button> : null}
         {r.split("").map(c => { const ch = up ? c.toUpperCase() : c; return <K key={c} k={ch} />; })}
-        {i === 3 ? <K k={"\b"} label={<Icon name="del" className="size-6" />} wide="w-20" dark /> : null}</div>)}
+        {i === 3 ? <K k={"\b"} label={<RiDeleteBack2Line className="size-6" aria-hidden="true" />} wide="w-20" dark /> : null}</div>)}
       <div className="flex gap-2"><K k="," dark wide="w-20" /><K k="-" dark wide="w-20" /><K k=" " label="space" /><K k="." dark wide="w-20" /><K k={"\n"} label="return" dark wide="w-28" /></div>
     </div></div>, document.body);
 }
@@ -125,8 +126,8 @@ export function SwipeRow({ enabled, onDelete, onTap, onPlus, actions, menu: menu
       {dx > 0 ? <div className="absolute inset-y-0 left-0 flex items-center bg-emerald-500 ps-5 text-base font-semibold text-white" style={{ width: dx }}>{dx >= PLUS ? "+1" : ""}</div> : null}
       {menu && actions ? <div className="pos-win-in absolute inset-0 z-10 flex items-center gap-2 bg-white px-3 dark:bg-gray-950" onClick={e => e.stopPropagation()}>
         {actions.map(a => <Button key={a.label} variant={a.danger ? "destructive" : "secondary"} onClick={() => { setMenu(false); a.onClick(); }} className="h-12 flex-1 text-base">{a.label}</Button>)}
-        <Button variant="ghost" aria-label="Close" onClick={() => setMenu(false)} className="size-12 shrink-0 p-0"><Icon name="x" className="size-6" /></Button></div> : null}
-      {dx < 0 ? <button type="button" onClick={() => { open.current = false; setDx(0); onDelete(); }} className="absolute inset-y-0 right-0 flex items-center justify-center gap-1.5 bg-red-600 text-base font-semibold text-white" style={{ width: Math.max(SW, -dx) }}><Icon name="trash" className="size-5" />{-dx >= FAR ? "Remove" : "Delete"}</button> : null}
+        <Button variant="ghost" aria-label="Close" onClick={() => setMenu(false)} className="size-12 shrink-0 p-0"><RiCloseLine className="size-6" aria-hidden="true" /></Button></div> : null}
+      {dx < 0 ? <Button type="button" variant="destructive" onClick={() => { open.current = false; setDx(0); onDelete(); }} className="absolute inset-y-0 right-0 h-auto gap-1.5 rounded-none border-0 text-base font-semibold" style={{ width: Math.max(SW, -dx) }}><RiDeleteBinLine className="size-5" aria-hidden="true" />{-dx >= FAR ? "Remove" : "Delete"}</Button> : null}
       <div className={cx(className, "cursor-pointer")} onClick={onTap} style={{ transform: `translateX(${dx}px)`, touchAction: "pan-y" }}
         onPointerDown={e => { if (!enabled) return; st.current = { x: e.clientX, y: e.clientY, base: open.current ? -SW : 0, on: false };
           held.current = false; clearTimeout(hold.current); if (actions?.length && !open.current) hold.current = setTimeout(() => { held.current = true; st.current = null; setMenu(true); }, 500); }}

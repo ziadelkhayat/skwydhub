@@ -1,14 +1,14 @@
-import { Button } from "@/components/ui/button";
+import { RiMoonLine, RiSunLine } from "@remixicon/react";
+import { Button } from "@/components/tremor/Button";
 import { useTheme } from "@/contexts";
-import { MoonIcon, SunIcon } from "@/icons";
 
 export default function ThemeToggler() {
   const { toggleTheme } = useTheme();
 
   return (
-    <Button onClick={toggleTheme} className="size-14 rounded-full">
-      <MoonIcon className="block dark:hidden" />
-      <SunIcon className="hidden dark:block" />
+    <Button type="button" onClick={toggleTheme} className="gap-2 size-14 rounded-full">
+      <RiMoonLine className="size-4 shrink-0 block dark:hidden" />
+      <RiSunLine className="size-4 shrink-0 hidden dark:block" />
     </Button>
   );
 }

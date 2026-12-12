@@ -26,7 +26,7 @@ export const CURRENCIES: [string, string][] = (() => { let codes = [...new Set(W
 export const CATEGORIES: [string, string[]][] = [["F&B", ["Food QSR", "Casual Dining", "Fine Dining", "Cafe", "Bakery & Pastry", "Cloud Kitchen", "Bar & Lounge", "Catering", "Food Truck"]], ["Retail", ["Grocery", "Butcher", "Supermarket", "Other retail"]], ["Services", ["Salon & Spa", "Laundry", "Other services"]]];
 export const MODULES: [string, string][] = [["inventory", "Inventory"], ["marketing", "Marketing"], ["online_ordering", "Online Ordering"], ["marketplace", "Marketplace"], ["call_center", "Call Center"]];
 export const STATE_LABEL: Record<string, string> = { trial: "Trial", active: "Active", grace: "Grace Period", locked: "Locked", none: "No Plan" };
-export const STATE_COLOR: Record<string, "primary" | "success" | "warning" | "error" | "light"> = { trial: "primary", active: "success", grace: "warning", locked: "error", none: "light" };
+export const STATE_COLOR: Record<string, "default" | "success" | "warning" | "error" | "neutral"> = { trial: "default", active: "success", grace: "warning", locked: "error", none: "neutral" };
 const dialOf = (n: string) => (COUNTRIES.find(c => c[0] === n) || ["", ""])[1];
 // "+96170123456" → Lebanon, "70123456" (the longest matching dialing code)
 export const splitPhone = (v: any) => { const d = String(v || "").replace(/[^\d+]/g, ""); if (!d.startsWith("+")) return { country: "Lebanon", num: d };

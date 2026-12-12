@@ -1,9 +1,10 @@
+import { RiCloseLine } from "@remixicon/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
 import { Label } from "@/components/tremor/Label";
 import { Input } from "@/components/tremor/Input";
 // A searchable checklist in a TailAdmin dialog (pick stores, categories, items, tags…), with Select All
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/tremor/Button";
+import { Checkbox } from "@/components/tremor/Checkbox";
 import { useState } from "react";
 
 export type PickOpt = [id: string, name: string, sub?: string];
@@ -13,11 +14,11 @@ export function PickDialog({ title, opts, value, onSave, onClose }: { title: str
   const toggleAll = () => { const on = vis.some(o => !sel.has(o[0])); const n = new Set(sel); vis.forEach(o => on ? n.add(o[0]) : n.delete(o[0])); setSel(n); };
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full sm:max-w-lg">
-        <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full sm:max-w-lg" aria-describedby={undefined}>
+        <DialogHeader className="pr-8"><DialogTitle>{title}</DialogTitle></DialogHeader>
         <div className="mt-5 flex gap-3">
           <Input type="search" className="flex-1" placeholder="Search" value={q} onChange={e => setQ(e.target.value)} />
-          <Button variant="outline" className="h-9" onClick={toggleAll}>Select All</Button>
+          <Button type="button" variant="secondary" className="h-9" onClick={toggleAll}>Select All</Button>
         </div>
         <div className="mt-4 max-h-[50dvh] space-y-0.5 overflow-y-auto rounded-md border border-gray-200 p-2 dark:border-gray-800">
           {!vis.length ? <p className="p-3 text-sm text-gray-500">Nothing to choose yet.</p> : vis.map(([id, t, s]) => (
@@ -27,9 +28,9 @@ export function PickDialog({ title, opts, value, onSave, onClose }: { title: str
         </div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
           <span className="text-sm text-gray-500 sm:me-auto">{sel.size} selected</span>
-          <Button variant="outline" onClick={onClose}>Close</Button>
-          <Button disabled={busy} onClick={async () => { setBusy(true); const r = await onSave([...sel]); setBusy(false); if (r !== false) onClose(); }}>Save</Button>
+          <Button type="button" variant="secondary" onClick={onClose}>Close</Button>
+          <Button type="button" disabled={busy} onClick={async () => { setBusy(true); const r = await onSave([...sel]); setBusy(false); if (r !== false) onClose(); }}>Save</Button>
         </div>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }

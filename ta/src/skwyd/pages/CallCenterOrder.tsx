@@ -1,4 +1,5 @@
 import { Callout } from "@/components/tremor/Callout";
+import { RiAddLine, RiArrowDownSLine, RiArrowLeftLine, RiCloseLine, RiDeleteBinLine, RiEBike2Line, RiFileListLine, RiForbidLine, RiMoneyDollarCircleLine, RiPercentLine, RiPriceTag3Line, RiRestaurantLine, RiShoppingBagLine, RiStickyNoteLine, RiUserLine, type RemixiconComponentType } from "@remixicon/react";
 import { askYes } from "../ui/confirm-lib";
 import { Card } from "@/components/tremor/Card";
 import { SelectNative } from "@/components/tremor/SelectNative";
@@ -6,20 +7,18 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // with its prices, modifiers (the POS item windows, same as the POS), cart, discount, charges, notes and totals
 // (taxes, charges and rounding as in the portal). Send / Save Draft / Accept / Decline / Cancel order behave as in the current portal.
 // Orders the store already accepted are changed through the current portal (the store approves every change there).
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/tremor/Badge";
+import { Button } from "@/components/tremor/Button";
+import { Input } from "@/components/tremor/Input";
 import { Input as TInput } from "@/components/tremor/Input";
 import { chName, srcName } from "@/lib/channel";
 import { useAuth } from "@/lib/auth-context";
 import { newId, put, putTags, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { coSet, money, isoNow } from "@/lib/util";
-import { cn } from "@/utils";
+import { cx } from "@/components/tremor/utils";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
-import { buttonVariants } from "@/components/tremor/Button";
-import { CcIcon } from "./cc/cc-icons";
 import { Main, Panel, SwipeRow } from "./cc/cc-ui";
 import { pageBg } from "./cc/cc-lib";
 import { toast } from "../ui/toast-lib";
@@ -288,21 +287,21 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
         <aside className="flex h-full flex-col bg-white shadow-xs dark:bg-gray-950" style={{ width: CC_AREA.cartW }}>
           {/* a fixed height: the cart doesn't move when the order's details show or go */}
           <div className="flex h-[58px] shrink-0 items-start gap-2 overflow-hidden px-4 pt-3 text-base">
-            <button type="button" aria-label="Back to Call Center" onClick={onClose} className={cn(buttonVariants({ variant: "ghost" }), "-ms-1.5 -mt-1 shrink-0 p-2 text-gray-500")}><CcIcon name="back" className="size-5" /></button>
-            <CcIcon name={(prevO ? prevO.type : type) === "delivery" ? "scooter" : "bag"} className="mt-0.5 size-5 shrink-0 text-blue-500" />
+            <Button type="button" variant="ghost" aria-label="Back to Call Center" onClick={onClose} className="-ms-1.5 -mt-1 shrink-0 p-2 text-gray-500"><RiArrowLeftLine className="size-5" aria-hidden="true" /></Button>
+            {(prevO ? prevO.type : type) === "delivery" ? <RiEBike2Line className="mt-0.5 size-5 shrink-0 text-blue-500" aria-hidden="true" /> : <RiShoppingBagLine className="mt-0.5 size-5 shrink-0 text-blue-500" aria-hidden="true" />}
             <div className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">{/* the order type, with the order's status under it */}
             <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5">
               {/* the order type: Pickup or Delivery */}
               {prevO ? <><span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{prevO.type === "delivery" ? "Delivery" : prevO.type === "dinein" ? "In Store" : "Pickup"}</span></>
                 : typeLocked ? <span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{type === "delivery" ? "Delivery" : "Pickup"}</span>
                 : <Popover open={typeOpen} onOpenChange={setTypeOpen}>
-                  <PopoverTrigger asChild><button type="button" className="-my-1.5 flex h-9 items-center gap-1 rounded-md px-2 text-lg font-semibold text-gray-900 hover:bg-gray-100 dark:text-gray-50 dark:hover:bg-gray-800">{type === "delivery" ? "Delivery" : "Pickup"}<CcIcon name="down" className="size-4 text-gray-500" /></button></PopoverTrigger>
-                  <PopoverContent align="start" sideOffset={6} className="w-48 space-y-0.5 p-1">{([["pickup", "Pickup", "bag"], ["delivery", "Delivery", "scooter"]] as const).map(([k, t, ic]) => <button key={k} type="button" onClick={() => { setTypeOpen(false); setType(k); if (k === "delivery") setDlg("cust"); }}
-                    className={cn("flex h-9 w-full items-center gap-2 rounded px-2.5 text-left text-sm font-medium", k === type ? "bg-blue-50 text-blue-500 dark:bg-blue-400/10" : "text-gray-900 hover:bg-gray-100 dark:text-gray-50 dark:hover:bg-gray-900")}>
-                    <CcIcon name={ic} className="size-4" />{t}</button>)}</PopoverContent></Popover>}
+                  <PopoverTrigger asChild><Button type="button" variant="ghost" className="-my-1.5 h-9 gap-1 px-2 text-lg font-semibold">{type === "delivery" ? "Delivery" : "Pickup"}<RiArrowDownSLine className="size-4 text-gray-500" aria-hidden="true" /></Button></PopoverTrigger>
+                  <PopoverContent align="start" sideOffset={6} className="w-48 space-y-0.5 p-1">{([["pickup", "Pickup", RiShoppingBagLine], ["delivery", "Delivery", RiEBike2Line]] as const).map(([k, t, Ic]) => <Button key={k} type="button" variant="ghost" onClick={() => { setTypeOpen(false); setType(k); if (k === "delivery") setDlg("cust"); }}
+                    className={cx("h-9 w-full justify-start gap-2 px-2.5", k === type && "bg-blue-50 text-blue-500 hover:bg-blue-50 dark:bg-blue-400/10 dark:text-blue-500 hover:dark:bg-blue-400/10")}>
+                    <Ic className="size-4" aria-hidden="true" />{t}</Button>)}</PopoverContent></Popover>}
             </div>
               {prevO ? <span className="flex items-center gap-2 ps-[3px] text-sm font-medium leading-4 text-gray-600 dark:text-gray-400"><span className="size-2 shrink-0 rounded-full bg-gray-400 ring-[3px] ring-gray-400/25" />Past order</span> : null}{/* a past order shown in the cart: said under the order type, like a status */}
-              {o && !prevO ? <span className="flex items-center gap-2 ps-[3px] text-sm font-medium leading-4 text-gray-600 dark:text-gray-400"><span className={cn("size-2 shrink-0 rounded-full ring-[3px]", stCol(extraSt(o) || dlvSt(o)?.[0] || stLabel))} />{extraSt(o) || dlvSt(o)?.[0] || stLabel}</span> : null}
+              {o && !prevO ? <span className="flex items-center gap-2 ps-[3px] text-sm font-medium leading-4 text-gray-600 dark:text-gray-400"><span className={cx("size-2 shrink-0 rounded-full ring-[3px]", stCol(extraSt(o) || dlvSt(o)?.[0] || stLabel))} />{extraSt(o) || dlvSt(o)?.[0] || stLabel}</span> : null}
             </div>
             {/* as on the POS: the sales channel with the order source, then the reference (number) with the check; a past order shown in the cart shows its own */}
             {/* the brand with the store under it (the order's own, or what Customer Details saved) */}
@@ -318,11 +317,11 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
           </div>
           {/* the customer: their name and phone; a tap opens their details (phone, name, source, brand and store, address, history) */}
           <div className="flex h-[68px] shrink-0 items-center border-b border-gray-200 px-4 dark:border-gray-800">
-            <button type="button" onClick={() => setDlg("cust")} className={cn(buttonVariants({ variant: "secondary" }), "h-12 w-full justify-start gap-3 px-3 text-left")}>
-              <CcIcon name="user" className="size-5 shrink-0 text-gray-500" />
+            <Button type="button" variant="secondary" onClick={() => setDlg("cust")} className="h-12 w-full justify-start gap-3 px-3 text-left">
+              <RiUserLine className="size-5 shrink-0 text-gray-500" aria-hidden="true" />
               {custShown.name || custShown.phone ? <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-blue-500">{custShown.name || custShown.phone}</span>{custShown.name && custShown.phone ? <span className="block truncate text-xs text-gray-500">{custShown.phone}</span> : null}</span>
                 : <span className="text-sm text-gray-500">Add customer</span>}
-            </button>
+            </Button>
           </div>
           {/* the cart: tap an item for its options, note and discount; − and + change the quantity */}
           <div data-cart className="min-h-0 flex-1 overflow-y-auto">{prevO ? <>
@@ -339,18 +338,18 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                 ...(ccCanDisc ? [{ label: "Discount", onClick: () => { setLine(null); closeItemWin(); setDiscSel([ix]); setDlg("disc"); } }] : []),
                 { label: "Note", onClick: () => { closeItemWin(); setDlg(""); setLine(ix); } },
                 ...(modSetup(s!.products.find(x => x.id === i.productId) as any) ? [{ label: "Edit", onClick: async () => { setLine(null); setDlg(""); setLineOn(ix); try { await editLine(ix); } finally { setLineOn(null); } } }] : [])]}
-              className={cn("flex min-h-[64px] flex-wrap items-center gap-x-3 gap-y-1.5 bg-white dark:bg-gray-950 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900",
+              className={cx("flex min-h-[64px] flex-wrap items-center gap-x-3 gap-y-1.5 bg-white dark:bg-gray-950 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900",
                 /* the selected item (its Discount, Note or Edit open): light blue */ (lineOn === ix || line === ix || (dlg === "disc" && discSel.includes(ix))) && "!bg-blue-50 dark:!bg-blue-400/10")}>
-              <button type="button" disabled={ro} onClick={() => { if (dlg === "disc") setDlg(""); setLineBar(b => (b === ix ? null : ix)); }} className={cn("-my-2.5 -ms-4 flex min-w-0 flex-1 flex-col justify-center self-stretch py-2.5 ps-4 text-start hover:bg-gray-50 dark:hover:bg-gray-900", (lineOn === ix || line === ix || (dlg === "disc" && discSel.includes(ix))) && "hover:!bg-transparent")}>
+              <button type="button" disabled={ro} onClick={() => { if (dlg === "disc") setDlg(""); setLineBar(b => (b === ix ? null : ix)); }} className={cx("-my-2.5 -ms-4 flex min-w-0 flex-1 flex-col justify-center self-stretch py-2.5 ps-4 text-start hover:bg-gray-50 dark:hover:bg-gray-900", (lineOn === ix || line === ix || (dlg === "disc" && discSel.includes(ix))) && "hover:!bg-transparent")}>
                 <span className="line-clamp-2 text-base font-medium text-gray-900 dark:text-gray-50">{i.name}</span>
                 {(i.options || []).length ? <span className="block truncate text-sm text-gray-500">{(i.options as any[]).map((x: any) => x.name).join(", ")}</span> : i.mods && !i.note ? <span className="block truncate text-sm text-gray-500">{i.mods}</span> : null}
                                 {i.note ? <span className="block truncate text-sm italic text-gray-500">{i.note}</span> : null}
               </button>
               {!ro ? <div className="flex shrink-0 items-center gap-2">{/* spaced like every − n + */}
-                <button type="button" aria-label={+i.qty <= 1 ? "Remove " + i.name : "Less"} onClick={() => setCart(c => +i.qty <= 1 ? c.filter((_, j) => j !== ix) : c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty - 1 }) : x))}
-                  className={cn(buttonVariants({ variant: "secondary" }), "size-8 p-0 text-base", +i.qty <= 1 && "text-red-600 dark:text-red-500")}>{+i.qty <= 1 ? <CcIcon name="trash" className="size-4" /> : "−"}</button>
+                <Button type="button" variant="secondary" aria-label={+i.qty <= 1 ? "Remove " + i.name : "Less"} onClick={() => setCart(c => +i.qty <= 1 ? c.filter((_, j) => j !== ix) : c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty - 1 }) : x))}
+                  className={cx("size-8 p-0 text-base", +i.qty <= 1 && "text-red-600 dark:text-red-500")}>{+i.qty <= 1 ? <RiDeleteBinLine className="size-4" aria-hidden="true" /> : "−"}</Button>
                 <span className="min-w-7 text-center text-base font-semibold tabular-nums text-gray-900 dark:text-gray-50">{i.qty}</span>
-                <button type="button" aria-label="More" onClick={() => setCart(c => c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty + 1 }) : x))} className={cn(buttonVariants({ variant: "secondary" }), "size-8 p-0 text-base")}>+</button>
+                <Button type="button" variant="secondary" aria-label="More" onClick={() => setCart(c => c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty + 1 }) : x))} className="size-8 p-0 text-base">+</Button>
               </div> : <span className="text-sm font-semibold text-gray-500">{i.qty}</span>}
               <span className="w-20 shrink-0 text-right text-base font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money((+i.discs?.length || +i.disc > 0) ? (+i.price || 0) * (+i.qty || 1) : lineNet(i))}</span>
               {/* as on the POS: the item's discounts across the row (name left, amount right), then the item's total */}
@@ -375,18 +374,18 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
             <div className="pt-2">
                 <div className="flex gap-2 [&>button]:h-10">
                   {/* a past order in the cart: clear it, or reorder it */}
-                  {prevO && <><Button variant="secondary" aria-label="Clear cart" className="w-10 shrink-0 p-0 text-red-600 dark:text-red-500" onClick={() => setPrevO(null)}><CcIcon name="trash" className="size-5" /></Button>
-                    {!o && <Button className="flex-1 justify-between px-4" onClick={async () => { const r = prevO; setPrevO(null); setHist(false); setDlg(""); await reorderPast(r); }}><span>Reorder</span><span className="tabular-nums">{money(+prevO.total || 0)}</span></Button>}</>}
-                  {!prevO && (!o || o.status === "draft") && <>{cart.length ? <button type="button" aria-label={sureClear ? "Tap again to clear the cart" : "Clear cart"} onClick={() => { if (!sureClear) { setSureClear(true); setTimeout(() => setSureClear(false), 3000); return; } setCart([]); setSureClear(false); }}
-                      className={cn(buttonVariants({ variant: sureClear ? "destructive" : "secondary" }), "shrink-0", sureClear ? "w-24" : "w-10 p-0 text-red-600 dark:text-red-500")}>{sureClear ? "Clear?" : <CcIcon name="trash" className="size-5" />}</button> : null}
-                    <Button variant="outline" className="flex-1" disabled={busy} onClick={() => save("draft")}>Save Draft</Button>
-                    <Button className="flex-[2] justify-between px-4" disabled={busy || !cart.length || !sendReady} onClick={() => save("pending")}><span>{busy ? "Sending…" : "Send Order"}</span><span key={calc.total} className="pos-pulse tabular-nums">{money(calc.total)}</span></Button></>}
-                  {!prevO && o?.status === "draft" && <Button variant="destructive" disabled={busy} onClick={async () => { try { const { error } = await sb.from("orders").delete().eq("id", o.id).eq("status", "draft"); if (error) throw error; toast("Draft cancelled"); onClose(); } catch { toast("Couldn't cancel the draft.", "error"); } }}>Cancel Draft</Button>}
-                  {!prevO && o?.status === "review" && <><Button variant="destructive" disabled={busy} onClick={() => setDlg("reason")}>Decline</Button><Button className="flex-1" disabled={busy} onClick={() => setStatus("pending")}>Accept</Button></>}
+                  {prevO && <><Button type="button" variant="secondary" aria-label="Clear cart" className="gap-2 w-10 shrink-0 p-0 text-red-600 dark:text-red-500" onClick={() => setPrevO(null)}><RiDeleteBinLine className="size-5" aria-hidden="true" /></Button>
+                    {!o && <Button type="button" className="gap-2 flex-1 justify-between px-4" onClick={async () => { const r = prevO; setPrevO(null); setHist(false); setDlg(""); await reorderPast(r); }}><span>Reorder</span><span className="tabular-nums">{money(+prevO.total || 0)}</span></Button>}</>}
+                  {!prevO && (!o || o.status === "draft") && <>{cart.length ? <Button type="button" variant={sureClear ? "destructive" : "secondary"} aria-label={sureClear ? "Tap again to clear the cart" : "Clear cart"} onClick={() => { if (!sureClear) { setSureClear(true); setTimeout(() => setSureClear(false), 3000); return; } setCart([]); setSureClear(false); }}
+                      className={cx("shrink-0", sureClear ? "w-24" : "w-10 p-0 text-red-600 dark:text-red-500")}>{sureClear ? "Clear?" : <RiDeleteBinLine className="size-5" aria-hidden="true" />}</Button> : null}
+                    <Button type="button" variant="secondary" className="flex-1" disabled={busy} onClick={() => save("draft")}>Save Draft</Button>
+                    <Button type="button" className="gap-2 flex-[2] justify-between px-4" disabled={busy || !cart.length || !sendReady} onClick={() => save("pending")}><span>{busy ? "Sending…" : "Send Order"}</span><span key={calc.total} className="pos-pulse tabular-nums">{money(calc.total)}</span></Button></>}
+                  {!prevO && o?.status === "draft" && <Button type="button" variant="destructive" disabled={busy} onClick={async () => { try { const { error } = await sb.from("orders").delete().eq("id", o.id).eq("status", "draft"); if (error) throw error; toast("Draft cancelled"); onClose(); } catch { toast("Couldn't cancel the draft.", "error"); } }}>Cancel Draft</Button>}
+                  {!prevO && o?.status === "review" && <><Button type="button" variant="destructive" disabled={busy} onClick={() => setDlg("reason")}>Decline</Button><Button type="button" className="flex-1" disabled={busy} onClick={() => setStatus("pending")}>Accept</Button></>}
                   {!prevO && o?.status === "active" && (erWait ? <p className="w-full text-sm text-amber-600">The last change is waiting for the store to approve it.</p>
-                    : <Button className="flex-1" disabled={busy || !changed} onClick={() => save("keep" as any)}>{busy ? "Sending…" : "Send Changes"}</Button>)}
+                    : <Button type="button" className="flex-1" disabled={busy || !changed} onClick={() => save("keep" as any)}>{busy ? "Sending…" : "Send Changes"}</Button>)}
                   {!prevO && o?.status === "pending" && (erWait ? <p className="w-full text-sm text-amber-600">The last change is waiting for the store to approve it.</p>
-                    : <Button className="flex-1" disabled={busy || !changed} onClick={() => save("keep" as any)}>{busy ? "Sending…" : "Send Changes"}</Button>)}
+                    : <Button type="button" className="flex-1" disabled={busy || !changed} onClick={() => save("keep" as any)}>{busy ? "Sending…" : "Send Changes"}</Button>)}
                 </div>
             </div>
           </div>
@@ -395,10 +394,10 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
           {/* the top buttons: square, 8 across, as on the POS */}
           {/* as on the POS (same colour and order): Void when accepted / Cancel when sent, then Discount, Charges, Notes, Tags; a done order (or one waiting for the store): Tags only */}
           {/* every top button always shows in the same place: Void (Cancel on a pending order), Discount, Charges, Notes, Tags; the ones that can't be used now are greyed out */}
-          <div className="flex items-center gap-2">{([[o?.status === "pending" ? "cancel" : "void", o?.status === "pending" ? "Cancel" : "Void", "void", false, !ro && ["active", "pending"].includes(o?.status)],
-              ["disc", "Discount", "pct", disc > 0, !ro && ccCanDisc], ["chg", "Charges", "dollar", !!chg?.size, !ro && cart.length > 0], ["notes", "Notes", "note", !!(notes || rnotes), !ro && cart.length > 0], ["tags", "Tags", "tag", !!tags?.length, true]] as [typeof dlg, string, string, boolean, boolean][]).filter(z => z[4]).map(([k, t, ic, on, can]) =>   // only the buttons that can be pressed now show
-            <button key={k} type="button" disabled={busy || !can} onClick={() => { if (k === "disc" && !cart.length && !disc) { setErr("Add items to the cart first."); return; } setLine(null); closeItemWin(); setLineBar(null); if (k === "disc") setDiscSel([]); setDlg(k); }} className={cn(buttonVariants({ variant: "secondary" }), "gap-1.5", on && can && "border-blue-500 text-blue-600 ring-2 ring-blue-200 dark:border-blue-500 dark:text-blue-400 dark:ring-blue-700/30")}>
-              <CcIcon name={ic} className="size-4" />{t}</button>)}
+          <div className="flex items-center gap-2">{([[o?.status === "pending" ? "cancel" : "void", o?.status === "pending" ? "Cancel" : "Void", RiForbidLine, false, !ro && ["active", "pending"].includes(o?.status)],
+              ["disc", "Discount", RiPercentLine, disc > 0, !ro && ccCanDisc], ["chg", "Charges", RiMoneyDollarCircleLine, !!chg?.size, !ro && cart.length > 0], ["notes", "Notes", RiStickyNoteLine, !!(notes || rnotes), !ro && cart.length > 0], ["tags", "Tags", RiPriceTag3Line, !!tags?.length, true]] as [typeof dlg, string, RemixiconComponentType, boolean, boolean][]).filter(z => z[4]).map(([k, t, Ic, on, can]) =>   // only the buttons that can be pressed now show
+            <Button key={k} type="button" variant="secondary" disabled={busy || !can} onClick={() => { if (k === "disc" && !cart.length && !disc) { setErr("Add items to the cart first."); return; } setLine(null); closeItemWin(); setLineBar(null); if (k === "disc") setDiscSel([]); setDlg(k); }} className={cx("gap-1.5", on && can && "border-blue-500 text-blue-600 ring-2 ring-blue-200 dark:border-blue-500 dark:text-blue-400 dark:ring-blue-700/30")}>
+              <Ic className="size-4" aria-hidden="true" />{t}</Button>)}
             {/* the brand and the store, chosen here (top right, stacked in the last two columns) */}
             <div className="ms-auto flex w-[min(28rem,45%)] gap-2">
               {D.brands.length > 0 ? <SelectNative aria-label="Brand" className="min-w-0 flex-1" disabled={locked} value={brand} onChange={e => { setBrand(e.target.value); setBranch(""); setCat(""); }}><option value="">Choose brand…</option>{D.brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative> : <span />}
@@ -407,12 +406,12 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
           <div ref={menuBox} className="flex min-h-0 flex-1 flex-col">
               {!branch || (D.brands.length && !brand) ? <Callout className="m-auto" title="Choose the brand and the store at the top right to see the menu" /> : ro ? <p className="m-auto text-center text-sm text-gray-500">This order can't be changed here.</p> : <>
               <div className="mb-2.5 flex gap-2.5"><TInput type="search" className="flex-1" placeholder="Search items" aria-label="Search items" value={q} onChange={e => setQ(e.target.value)} />
-                {q ? <Button variant="secondary" className="gap-1.5" onClick={() => setQ("")}><CcIcon name="x" className="size-4" />Close</Button> : null}</div>
+                {q ? <Button type="button" variant="secondary" className="gap-1.5" onClick={() => setQ("")}><RiCloseLine className="size-4" aria-hidden="true" />Close</Button> : null}</div>
               {/* categories as tiles; a category opens its items with Back (search shows matching items from every category) */}
               {!q.trim() && !cat ? <TileGrid onSwipe={swipeCat}>{cats.map(c => { return (
                 <MenuTile key={c.id} img={c.imageUrl} name={c.name} sub="" onClick={() => setCat(c.id)} />); })}
                 {!cats.length && <p className="col-span-full py-10 text-center text-sm text-gray-500">No categories on this menu.</p>}</TileGrid> :
-              <TileGrid onSwipe={swipeCat}>{!q.trim() && cat && <button type="button" onClick={() => setCat("")} className="flex h-full min-h-0 snap-start flex-col items-center justify-center gap-1.5 rounded-md border border-gray-200 bg-white text-sm font-medium text-blue-500 shadow-xs hover:bg-gray-50 dark:border-gray-900 dark:bg-[#090E1A] dark:hover:bg-gray-900"><CcIcon name="back" className="size-6" />Back</button>}
+              <TileGrid onSwipe={swipeCat}>{!q.trim() && cat && <Card asChild className="flex h-full min-h-0 snap-start flex-col items-center justify-center gap-1.5 rounded-md p-0 text-sm font-medium text-blue-500 hover:bg-gray-50 dark:text-blue-500 dark:hover:bg-gray-900"><button type="button" onClick={() => setCat("")}><RiArrowLeftLine className="size-6" aria-hidden="true" />Back</button></Card>}
                 {shown.map(p => { const oos = (p.outOfStockBranchIds || []).includes(branch);
                   return <MenuTile key={p.id} img={p.imageUrl} name={p.name} disabled={oos} sub={oos ? "Out" : (p.variants || []).length ? "Choose" : money(D.price(p))} onClick={() => addProduct(p)} />; })}
                 {!shown.length && <p className="col-span-full py-10 text-center text-sm text-gray-500">No items here.</p>}</TileGrid>}
@@ -420,7 +419,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
           </div>
         </main>
       </div>
-      {dlg === "cust" && <Panel area={CC_AREA} cartOpen icon="user" title="Customer Details" onClose={custCancel} action={<Main disabled={!custOk || locked || !snapV || JSON.stringify({ cc, num, name, source, brand, branch, addr, addrIx }) === snapV} onClick={() => setDlg("")}>Save</Main>}>
+      {dlg === "cust" && <Panel area={CC_AREA} cartOpen icon={RiUserLine} title="Customer Details" onClose={custCancel} action={<Main disabled={!custOk || locked || !snapV || JSON.stringify({ cc, num, name, source, brand, branch, addr, addrIx }) === snapV} onClick={() => setDlg("")}>Save</Main>}>
         <div className="grid grid-cols-2 gap-4">
               {/* the customer's phone and name, then the order source, brand and store; the delivery address is under both boxes */}
               <Card className="space-y-3 p-4">
@@ -438,16 +437,16 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                 return <Card className="p-4">
                   <div className="flex items-center gap-3"><span className="flex size-12 shrink-0 items-center justify-center rounded-full border border-gray-300 bg-white text-sm text-gray-700 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300">{((name || cust.name || "?").trim()[0] || "?").toUpperCase()}</span>
                     <div className="min-w-0"><p className="truncate text-lg font-semibold text-gray-900 dark:text-gray-50">{name || cust.name || "Customer"}</p>
-                      <p className={cn("text-sm", black ? "font-semibold text-red-700 dark:text-red-400" : "text-gray-600 dark:text-gray-400")}>{(black ? "Blacklisted · " : "") + (cust.created_at ? "Customer since " + new Date(cust.created_at).toLocaleDateString("en-GB").replace(/\//g, "-") : "Returning customer")}</p></div></div>
+                      <p className={cx("text-sm", black ? "font-semibold text-red-700 dark:text-red-400" : "text-gray-600 dark:text-gray-400")}>{(black ? "Blacklisted · " : "") + (cust.created_at ? "Customer since " + new Date(cust.created_at).toLocaleDateString("en-GB").replace(/\//g, "-") : "Returning customer")}</p></div></div>
                   {cust.notes ? <p className="mt-3 rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700 dark:bg-gray-900 dark:text-gray-300">{cust.notes}</p> : null}
-                  {(cust.tags || []).length > 0 && <div className="mt-3 flex flex-wrap gap-1">{cust.tags.map((t: string) => <Badge key={t} variant="light" color="primary">{t}</Badge>)}</div>}
+                  {(cust.tags || []).length > 0 && <div className="mt-3 flex flex-wrap gap-1">{cust.tags.map((t: string) => <Badge key={t}>{t}</Badge>)}</div>}
                   <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                     {[["Orders", String(done.length)], ["Spent", money(sp)], ["Average", done.length ? money(sp / done.length) : "—"]].map(([l, v]) => <div key={l} className="rounded-md bg-gray-50 py-2.5 dark:bg-gray-900"><p className="text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v}</p><p className="text-sm text-gray-500">{l}</p></div>)}</div>
                   <div className="mt-3 flex items-center justify-between gap-3 rounded-md bg-gray-50 px-3 py-2.5 text-sm dark:bg-gray-900"><span className="text-gray-600 dark:text-gray-400">Loyalty</span><span className="text-right font-semibold text-gray-900 dark:text-gray-50">{(!loy || !loy.found ? "—" : !loy.on ? "Off" : "Active · " + (+loy.points || 0) + (loy.method === "punches" ? " punches" : " points") + (+loy.pending > 0 ? " (+" + (+loy.pending) + " pending)" : "") + ((loy.rewards || []).length ? " · " + loy.rewards.length + ((loy.rewards || []).length === 1 ? " reward" : " rewards") : ""))}</span></div>
                 </Card>; })()}
               {/* past orders, as on the POS: tap one to see it in the cart, with Reorder and a bin to clear it */}
               {/* every past order of this customer: a button opens Orders History (tiles); a tap shows the order in the cart */}
-              {cust && histOf(past).length > 0 && <Button type="button" variant="secondary" className="w-full justify-between" onClick={() => setHist(true)}><span className="flex items-center gap-2"><CcIcon name="list" className="size-4" />Orders History</span><span className="text-gray-500">{histOf(past).length}</span></Button>}
+              {cust && histOf(past).length > 0 && <Button variant="secondary" type="button" className="gap-2 w-full justify-between" onClick={() => setHist(true)}><span className="flex items-center gap-2"><RiFileListLine className="size-4" aria-hidden="true" />Orders History</span><span className="text-gray-500">{histOf(past).length}</span></Button>}
               {!cust && <p className="text-sm text-gray-500">Type the customer's phone to see their orders and details.</p>}
               </Card>
               {type === "delivery" && <Card className="col-span-2 space-y-3 p-4">
@@ -456,21 +455,21 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                 {/* the customer's saved addresses in a dropdown, as on the POS: tap one to use it, the bin deletes it, or a new address */}
                 {!!(cust?.addresses || []).length && !(locked && o?.address) && <Popover open={addrOpen} onOpenChange={setAddrOpen}>
                   <PopoverTrigger asChild>
-                    <button type="button" className="flex min-h-12 w-full items-center gap-3 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-left shadow-xs dark:border-gray-800 dark:bg-gray-950">
-                      {addrIx == null ? <span className="flex flex-1 items-center gap-2 text-sm font-medium text-blue-500"><CcIcon name="plus" className="size-4" />New address</span>
+                    <Button type="button" variant="secondary" className="min-h-12 w-full justify-start gap-3 px-3 py-1.5 text-left font-normal">
+                      {addrIx == null ? <span className="flex flex-1 items-center gap-2 text-sm font-medium text-blue-500"><RiAddLine className="size-4" aria-hidden="true" />New address</span>
                         : (() => { const x = addrSplit(cust.addresses[addrIx]?.address); return <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{x.label || "Address " + (addrIx + 1)}</span><span className="block truncate text-xs text-gray-500">{addrJoin({ ...x, label: "" })}</span></span>; })()}
-                      <CcIcon name="down" className="size-4 shrink-0 text-gray-500" />
-                    </button>
+                      <RiArrowDownSLine className="size-4 shrink-0 text-gray-500" aria-hidden="true" />
+                    </Button>
                   </PopoverTrigger>
                   <PopoverContent align="start" sideOffset={6} className="w-[var(--radix-popover-trigger-width)] space-y-0.5 p-1">
                     {cust.addresses.map((a: any, i: number) => { const x = addrSplit(a.address);
-                      return <div key={i} className={cn("flex items-center gap-1.5 rounded p-1", addrIx === i ? "bg-blue-50 dark:bg-blue-400/10" : "")}>
-                        <button type="button" className="min-w-0 flex-1 rounded px-2 py-1 text-left" onClick={() => { setAddrIx(i); setAddr(x); setAddrOpen(false); }}>
+                      return <div key={i} className={cx("flex items-center gap-1.5 rounded p-1", addrIx === i ? "bg-blue-50 dark:bg-blue-400/10" : "")}>
+                        <Button type="button" variant="ghost" className="h-auto min-w-0 flex-1 flex-col items-start rounded px-2 py-1 text-left font-normal" onClick={() => { setAddrIx(i); setAddr(x); setAddrOpen(false); }}>
                           <span className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{x.label || "Address " + (i + 1)}</span>
-                          <span className="block truncate text-xs text-gray-500">{addrJoin({ ...x, label: "" })}</span></button>
-                        {!ro && <Button type="button" variant="secondary" aria-label="Delete address" className="shrink-0 p-2 text-red-600 dark:text-red-500" onClick={() => { setAddrOpen(false); void delAddr(i); }}><CcIcon name="trash" className="size-4" /></Button>}
+                          <span className="block w-full truncate text-xs text-gray-500">{addrJoin({ ...x, label: "" })}</span></Button>
+                        {!ro && <Button variant="secondary" type="button" aria-label="Delete address" className="gap-2 shrink-0 p-2 text-red-600 dark:text-red-500" onClick={() => { setAddrOpen(false); void delAddr(i); }}><RiDeleteBinLine className="size-4" aria-hidden="true" /></Button>}
                       </div>; })}
-                    <button type="button" onClick={() => { setAddrIx(null); setAddr(addrSplit("")); setAddrOpen(false); }} className="flex h-9 w-full items-center gap-2 rounded px-2.5 text-sm font-medium text-blue-500 hover:bg-gray-100 dark:hover:bg-gray-900"><CcIcon name="plus" className="size-4" />New address</button>
+                    <Button type="button" variant="ghost" onClick={() => { setAddrIx(null); setAddr(addrSplit("")); setAddrOpen(false); }} className="h-9 w-full justify-start gap-2 px-2.5 text-blue-500 dark:text-blue-500"><RiAddLine className="size-4" aria-hidden="true" />New address</Button>
                   </PopoverContent>
                 </Popover>}
                 {/* the address lines: labels inside the boxes, required ones with a red star (and a red border while empty) */}
@@ -480,7 +479,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               </Card>}
         </div></Panel>}
       {/* Orders History: every past order of the customer in tiles, full screen over the menu (the cart stays in view), with Back; a tap shows the order in the cart */}
-      {hist && <Panel area={CC_AREA} cartOpen back="Back" icon="list" title="Orders History" onClose={() => setHist(false)}>
+      {hist && <Panel area={CC_AREA} cartOpen back="Back" icon={RiFileListLine} title="Orders History" onClose={() => setHist(false)}>
         <HistoryGrid list={past} money={money} onPick={r => setPrevO(r)} on={prevO?.id} top={r => [s!.branches.find(b => b.id === r.branch_id)?.name || "", s!.brands.find(b => b.id === r.brand_id)?.name || ""]} /></Panel>}
         {line != null && cart[line] && <LineDlg it={cart[line]} onClose={() => setLine(null)} onRemove={() => { setCart(c => c.filter((_, j) => j !== line)); setLine(null); }} onSave={x => { setCart(c => c.map((y, j) => j === line ? reDisc(x) : y)); setLine(null); }} />}
         {/* the POS windows over the menu (the cart stays in view): Discount, Charges, Notes */}
@@ -524,11 +523,11 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
 function LineDlg({ it, onClose, onSave, onRemove }: { it: any; onClose: () => void; onSave: (x: any) => void; onRemove: () => void }) {
   const [note, setNote] = useState(it.note || ""), q = +it.qty || 1, line = (+it.price || 0) * q;   // the quantity is changed in the cart (− n +), not here
   const same = q === (+it.qty || 1) && note.trim() === (it.note || "").trim();
-  return <Panel area={CC_AREA} cartOpen icon="bowl" title={it.name} onClose={onClose}
-    action={<><Button variant="destructive" className="shrink-0 gap-2" onClick={onRemove}><CcIcon name="trash" className="size-4" />Remove item</Button>
+  return <Panel area={CC_AREA} cartOpen icon={RiRestaurantLine} title={it.name} onClose={onClose}
+    action={<><Button type="button" variant="destructive" className="shrink-0 gap-2" onClick={onRemove}><RiDeleteBinLine className="size-4" aria-hidden="true" />Remove item</Button>
       <Main disabled={same} onClick={() => { const x: any = { ...it, qty: q, note: note.trim() }; if (!x.note) delete x.note; onSave(x); }}>Save · {money(line)}</Main></>}>
     <div className="flex items-center gap-3">
-      <Input value={note} onChange={e => setNote(e.target.value)} placeholder="Note for this item" aria-label="Item note" className="min-w-0 flex-1" autoFocus />
+      <Input value={note} onChange={e => setNote(e.target.value)} placeholder="Note for this item" aria-label="Item note" autoFocus className="min-w-0 flex-1" />
     </div>
   </Panel>;
 }
@@ -553,13 +552,12 @@ function TileGrid({ children, onSwipe }: { children: React.ReactNode; onSwipe?: 
 }
 // a menu tile as on the POS: the photo (or a bowl) on top, the name centred under it (3 lines at most), the price in blue
 function MenuTile({ img, name, sub, disabled, onClick }: { img?: string; name: string; sub: string; disabled?: boolean; onClick: () => void }) {
-  return <button type="button" disabled={disabled} onClick={onClick} aria-label={name + (sub ? ", " + sub : "")}
-    className="flex h-full min-h-0 snap-start flex-col overflow-hidden rounded-md border border-gray-200 bg-white text-center shadow-xs transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-900 dark:bg-[#090E1A] dark:hover:bg-gray-900">
-    <span className="flex min-h-0 w-full flex-1 items-center justify-center bg-gray-50 dark:bg-gray-900">{img ? <img src={img} alt="" className="size-full object-cover" /> : <CcIcon name="bowl" className="size-6 text-gray-400" />}</span>
-    <span className={cn("flex shrink-0 flex-col justify-between px-2 pb-2 pt-1.5", sub ? "h-[88px]" : "h-[68px]")}>
+  return <Card asChild className="flex h-full min-h-0 snap-start flex-col overflow-hidden rounded-md p-0 text-center transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-gray-900"><button type="button" disabled={disabled} onClick={onClick} aria-label={name + (sub ? ", " + sub : "")}>
+    <span className="flex min-h-0 w-full flex-1 items-center justify-center bg-gray-50 dark:bg-gray-900">{img ? <img src={img} alt="" className="size-full object-cover" /> : <RiRestaurantLine className="size-6 text-gray-400" aria-hidden="true" />}</span>
+    <span className={cx("flex shrink-0 flex-col justify-between px-2 pb-2 pt-1.5", sub ? "h-[88px]" : "h-[68px]")}>
       <span className="line-clamp-3 text-sm font-medium leading-[18px] text-gray-900 dark:text-gray-50">{name}</span>
-      {sub ? <span className={cn("truncate text-sm font-semibold", sub === "Out" ? "text-red-600" : "text-blue-500 dark:text-blue-500")}>{sub === "Out" ? "Out of stock" : sub}</span> : null}</span>
-  </button>;
+      {sub ? <span className={cx("truncate text-sm font-semibold", sub === "Out" ? "text-red-600" : "text-blue-500 dark:text-blue-500")}>{sub === "Out" ? "Out of stock" : sub}</span> : null}</span>
+  </button></Card>;
 }
 export function CallCenterOrderPage() {
   const [sp] = useSearchParams(), id = sp.get("id") || "", nav = useNavigate(), [o, setO] = useState<any>(id ? undefined : null), [err, setErr] = useState<[string, string] | null>(null);
@@ -570,7 +568,7 @@ export function CallCenterOrderPage() {
     sb.from("orders").select("*").eq("id", id).maybeSingle().then(({ data, error }) => { if (off) return; if (error || !data) setErr([id, error ? "Couldn't load this order. Check your connection and try again." : "This order isn't there anymore."]); else setO(camel(data)); });
     return () => { off = true; }; }, [id]);
   const k = sp.toString(), init = useMemo(() => { if (!sp.get("held")) return null; try { const v = JSON.parse(sessionStorage.getItem("skwydCcInit") || "null"); sessionStorage.removeItem("skwydCcInit"); return v; } catch { return null; } }, [k]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (id && err?.[0] === id) return <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 p-6 text-center"><p className="text-sm text-gray-600 dark:text-gray-400">{err[1]}</p><Button variant="outline" onClick={() => nav("/call-center")}>Back to Call Center</Button></div>;
+  if (id && err?.[0] === id) return <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 p-6 text-center"><p className="text-sm text-gray-600 dark:text-gray-400">{err[1]}</p><Button type="button" variant="secondary" onClick={() => nav("/call-center")}>Back to Call Center</Button></div>;
   if (o === undefined) return null;
   return <CallCenterOrder key={k || "new"} order={o} init={init} onNav={to => nav(to)} onClose={() => { if (window.history.length <= 1) window.close(); else void nav("/call-center"); }} />;
 }

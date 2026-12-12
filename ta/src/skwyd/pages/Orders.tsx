@@ -1,15 +1,14 @@
 import { TabRow } from "../ui/Section";
-import { RiDownloadLine } from "@remixicon/react";
+import { Label } from "@/components/tremor/Label";
+import { RiDownloadLine, RiFilter3Line } from "@remixicon/react";
 import { chName } from "@/lib/channel";
 import { FilterSelect, MultiField, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
 // Orders: the same tabs, search, columns and order panel as the current portal (index.html viewOrders / ordQuery), in TailAdmin layout.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
-import { Badge } from "@/components/ui/badge";
-import { FilterIcon } from "@/icons";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/tremor/Badge";
+import { Button } from "@/components/tremor/Button";
 import { Drawer, DrawerBody, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/tremor/Drawer";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/tremor/Input";
 import { RangeInput } from "../ui/DateInput";
 import { useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
@@ -126,14 +125,14 @@ export default function OrdersPage() {
             <FilterSelect multiple title="Brand" value={F.brand || ""} onChange={v => { setF({ ...F, brand: v, branch: selList(F.branch || "").filter(id => inSel(v, branches.find(b => b.id === id)?.brandId)).join(",") }); setPage(1); }} all="All Brands" options={brands.filter(b => !b.deleted).map(b => ({ value: String(b.id), label: String(b.name) }))} />
             <FilterSelect multiple title="Store" value={F.branch || ""} onChange={v => { setF({ ...F, branch: v }); setPage(1); }} all="All Stores" options={branches.filter(b => !b.deleted && inSel(F.brand || "", b.brandId)).map(b => ({ value: String(b.id), label: String(b.name) }))} />
             <div className="w-60"><RangeInput from={F.from || ""} to={F.to || ""} onChange={(a, b) => { setF(x => { const n = { ...x }; if (a) { n.from = a; n.to = b || a; } else { delete n.from; delete n.to; } return n; }); setPage(1); }} /></div>
-            <Button variant={nF ? "secondary" : "outline"} className="h-[30px] py-1" onClick={() => setFOpen(true)}><FilterIcon className="size-4" />Filters{nF ? <Badge variant="solid" color="primary" className="ms-1">{nF}</Badge> : null}</Button>
-        <Button variant="secondary" className="gap-x-2 px-2 py-1.5 text-xs" onClick={() => downloadCsv("Orders", cols.map(c => c.title), rows.map(o => cols.map(c => String(c.value?.(o) ?? ""))))}><RiDownloadLine className="size-4 shrink-0" aria-hidden="true" />Export</Button></div>
+            <Button type="button" variant="secondary" className="gap-2 h-[30px] py-1" onClick={() => setFOpen(true)}><RiFilter3Line className="size-4" />Filters{nF ? <Badge className="ms-1">{nF}</Badge> : null}</Button>
+        <Button type="button" variant="secondary" className="gap-2 gap-x-2 px-2 py-1.5 text-xs" onClick={() => downloadCsv("Orders", cols.map(c => c.title), rows.map(o => cols.map(c => String(c.value?.(o) ?? ""))))}><RiDownloadLine className="size-4 shrink-0" aria-hidden="true" />Export</Button></div>
       </div>
       {/* the filters in use, each removable; all of them are set in the Filters side panel */}
       {chips.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-1.5">
         {chips.map(c => <span key={c.k} className="flex items-center gap-1 rounded-md bg-gray-100 py-1 ps-2.5 pe-1 text-xs text-gray-700 dark:bg-gray-900 dark:text-gray-300">{c.l}: <b className="font-semibold">{c.v}</b>
-          <button type="button" aria-label={"Remove " + c.l + " filter"} className="rounded px-1 text-gray-500 hover:bg-gray-200 hover:text-gray-900 dark:hover:bg-gray-800" onClick={() => { setF(f => { const n = { ...f }; c.keys.forEach(k => delete n[k]); return n; }); setPage(1); }}>×</button></span>)}
-        <Button variant="ghost" className="h-7 px-2 text-xs" onClick={() => { setF(f => keepOut(f)); setPage(1); }}>Clear all</Button>
+          <Button type="button" variant="ghost" aria-label={"Remove " + c.l + " filter"} className="rounded border-0 px-1 py-0 text-xs font-normal text-gray-500 hover:bg-gray-200 hover:text-gray-900 dark:text-gray-500 dark:hover:bg-gray-800" onClick={() => { setF(f => { const n = { ...f }; c.keys.forEach(k => delete n[k]); return n; }); setPage(1); }}>×</Button></span>)}
+        <Button type="button" variant="ghost" className="h-7 px-2 text-xs" onClick={() => { setF(f => keepOut(f)); setPage(1); }}>Clear all</Button>
       </div>}
       {err ? <p className="py-6 text-sm text-red-600">Couldn't load orders: {err}</p> : (
         <DataTable<any>
@@ -165,7 +164,7 @@ export function FilterPanel({ open, F, opts, onApply, onClose, noDate }: { open:
   const set = (k: string, v: string) => setD(x => { const n = { ...x }; if (v) n[k] = v; else delete n[k]; return n; });
   const chooser = (k: string) => { const [l, o] = opts[k]; if (!o.length) return null;
     return <MultiField key={k} label={l} value={d[k] || ""} onChange={v => set(k, v)} options={o.map(([value, label]) => ({ value, label }))} />; };
-  const txt = (k: string, l: string, ph?: string) => <Field key={k}><FieldLabel>{l}</FieldLabel><Input placeholder={ph || ""} value={d[k] || ""} onChange={e => set(k, e.target.value)} /></Field>;
+  const txt = (k: string, l: string, ph?: string) => <div key={k} className="flex w-full flex-col gap-1.5"><Label htmlFor={"or-" + k} className="font-medium">{l}</Label><Input id={"or-" + k} placeholder={ph || ""} value={d[k] || ""} onChange={e => set(k, e.target.value)} /></div>;
   return (
     <Drawer open={open} onOpenChange={o => !o && onClose()}>
       <DrawerContent className="sm:max-w-md">
@@ -179,8 +178,8 @@ export function FilterPanel({ open, F, opts, onApply, onClose, noDate }: { open:
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{txt("ref", "Reference", "e.g. 100045")}{txt("num", "Number", "Order number")}{txt("cust", "Customer", "Name or phone")}{txt("rnotes", "Receipt notes")}{txt("knotes", "Kitchen notes")}</div></section>
         </DrawerBody>
         <DrawerFooter className="-mx-6 -mb-2 gap-2 border-t border-gray-200 px-6 pt-4 dark:border-gray-800">
-          <Button variant="ghost" className="sm:me-auto" onClick={() => setD(x => keepOut(x))}>Reset all</Button>
-          <Button variant="outline" onClick={onClose}>Cancel</Button><Button onClick={() => onApply(d)}>Show orders</Button>
+          <Button type="button" variant="ghost" className="sm:me-auto" onClick={() => setD(x => keepOut(x))}>Reset all</Button>
+          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="button" onClick={() => onApply(d)}>Show orders</Button>
         </DrawerFooter>
       </DrawerContent>
     </Drawer>

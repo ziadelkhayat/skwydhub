@@ -52,8 +52,8 @@ function Stars({ label, v, set }: { label: string; v: number; set: (n: number) =
   return <div className="text-center">
     <p className="mt-2 text-sm font-semibold text-gray-900 dark:text-gray-50">{label}</p>
     <div className="mt-2 mb-4 flex justify-center gap-2" role="radiogroup" aria-label={label}>
-      {[1, 2, 3, 4, 5].map(n => <button key={n} type="button" role="radio" aria-checked={v === n} aria-label={n + " stars"} onClick={() => set(n)}
-        className={cx("rounded-md p-0.5 outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500", n <= v ? "text-amber-400" : "text-gray-300 dark:text-gray-700")}><RiStarFill className="size-9" /></button>)}
+      {[1, 2, 3, 4, 5].map(n => <Button key={n} variant="ghost" type="button" role="radio" aria-checked={v === n} aria-label={n + " stars"} onClick={() => set(n)}
+        className={cx("border-0 p-0.5 hover:bg-transparent dark:hover:bg-transparent", n <= v ? "text-amber-400 dark:text-amber-400" : "text-gray-300 dark:text-gray-700")}><RiStarFill className="size-9" /></Button>)}
     </div>
   </div>;
 }
@@ -72,8 +72,8 @@ function Rate({ o, done }: { o: O; done: () => void }) {
     <Stars label={"Your driver" + (o.driver ? ", " + o.driver : "")} v={d} set={setD} />
     <Stars label="Your order" v={r} set={setR} />
     <div className="mb-3 flex flex-wrap gap-2">{TAGS.map(t => { const on = tags.includes(t);
-      return <button key={t} type="button" aria-pressed={on} onClick={() => setTags(x => (on ? x.filter(y => y !== t) : [...x, t]))}
-        className={cx("rounded-full border px-3 py-1.5 text-sm", on ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400" : "border-gray-200 text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-900")}>{t}</button>; })}</div>
+      return <Button key={t} variant="secondary" type="button" aria-pressed={on} onClick={() => setTags(x => (on ? x.filter(y => y !== t) : [...x, t]))}
+        className={cx("rounded-full px-3 py-1.5 font-normal shadow-none", on ? "border-blue-500 bg-blue-50 text-blue-700 hover:bg-blue-50 dark:border-blue-500 dark:bg-blue-500/15 dark:text-blue-400 dark:hover:bg-blue-500/15" : "border-gray-200 bg-transparent text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-transparent dark:text-gray-300 dark:hover:bg-gray-900")}>{t}</Button>; })}</div>
     <Textarea value={note} onChange={e => setNote(e.target.value)} placeholder="Suggestions (optional)" maxLength={900} aria-label="Suggestions" className="min-h-21" />
     {err && <p className="mt-2 text-center text-sm text-red-600 dark:text-red-500">{err}</p>}
     <Button className="mt-3 h-11 w-full" disabled={!(d && r)} isLoading={busy} loadingText="Sending…" onClick={send}>Send Rating</Button>

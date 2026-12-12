@@ -19,6 +19,8 @@ import { setRef } from "@/lib/util";
 const phE164 = (v: string) => "+" + String(v || "").replace(/\D/g, "");
 const otpErr = (m: string) => (/rate|seconds/i.test(m) ? "Please wait a minute, then try again." : /provider|unsupported|disabled/i.test(m) ? "Sign in by phone isn't available right now. Please try again later." : /expired|invalid/i.test(m) ? "That code is wrong or expired. Send a new one." : m);
 const okEmail = (e: string) => !e || /^\S+@\S+\.\S+$/.test(e);
+// a line between the rows (divide-y can't reach Tremor Buttons, whose own border class wins over it)
+const rowList = "[&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-gray-100 dark:[&>*:not(:last-child)]:border-gray-900";
 const Info = ({ children }: { children: React.ReactNode }) => <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">{children}</p>;
 const Ok = ({ children }: { children: React.ReactNode }) => (children ? <p role="status" className="mt-3 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">{children}</p> : null);
 
@@ -73,8 +75,8 @@ export function AuthSheet() {
           <Field id="aEmail" label="Email (optional)"><Input id="aEmail" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></Field></div></>}
       <Err>{err}</Err><Ok>{note}</Ok>
       <Button type="submit" className="mt-4 h-11 w-full" disabled={!!busy}>{busy || (view === "in" ? "Send code on WhatsApp" : view === "code" ? "Continue" : "Save")}</Button>
-      {view === "code" && <p className="mt-3 text-center text-sm text-gray-500 dark:text-gray-400">Didn't get it? <button type="button" className="font-semibold text-blue-600 dark:text-blue-400"
-        onClick={async () => { const x = await send(); setErr(x ? otpErr(x.message) : ""); setNote(x ? "" : "We sent a new code."); }}>Send again</button></p>}
+      {view === "code" && <p className="mt-3 text-center text-sm text-gray-500 dark:text-gray-400">Didn't get it? <Button variant="ghost" type="button" className="h-auto border-0 p-0 align-baseline font-semibold text-blue-600 hover:bg-transparent dark:text-blue-400 dark:hover:bg-transparent"
+        onClick={async () => { const x = await send(); setErr(x ? otpErr(x.message) : ""); setNote(x ? "" : "We sent a new code."); }}>Send again</Button></p>}
     </form>
   </Sheet>;
 }
@@ -124,12 +126,12 @@ function Addrs() {
   const o = useOrder(), ic = (a: Addr) => (a.label === "Home" ? <RiHome4Line /> : a.label === "Work" ? <RiBuilding2Line /> : <RiMapPin2Line />);
   const [ask, setAsk] = useState<Addr | null>(null);   // the address waiting for "Delete" in the confirm dialog
   const del = (a: Addr) => { setAsk(null); const list = o.addrs.filter(x => x.id !== a.id); void o.saveAddrs(list); if (o.addr?.id === a.id) o.setAddr(null, list); };
-  const ib = "flex size-9 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-900 [&>svg]:size-5";
+  const ib = "size-9 border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-900 [&>svg]:size-5";
   return <>
     <div className="space-y-1.5">{o.addrs.length ? o.addrs.map(a => <div key={a.id} className="flex items-center rounded-lg border border-gray-200 pr-1 dark:border-gray-800">
       <Row className="flex-1" icon={ic(a)} title={a.label || "Address"} sub={addrLine(a)} />
-      <button type="button" className={ib} onClick={() => o.setSheet({ k: "loc", view: "form", draft: { ...a, edit: true }, ret: "acct" })} aria-label={"Edit " + (a.label || "address")}><RiPencilLine /></button>
-      <button type="button" className={ib + " text-red-600 dark:text-red-500"} onClick={() => setAsk(a)} aria-label={"Delete " + (a.label || "address")}><RiDeleteBinLine /></button></div>)
+      <Button variant="ghost" type="button" className={ib} onClick={() => o.setSheet({ k: "loc", view: "form", draft: { ...a, edit: true }, ret: "acct" })} aria-label={"Edit " + (a.label || "address")}><RiPencilLine /></Button>
+      <Button variant="ghost" type="button" className={ib + " text-red-600 dark:text-red-500"} onClick={() => setAsk(a)} aria-label={"Delete " + (a.label || "address")}><RiDeleteBinLine /></Button></div>)
       : <p className="text-sm text-gray-500 dark:text-gray-400">No saved addresses yet.</p>}</div>
     <Button className="mt-4 h-11 w-full" onClick={() => o.setSheet({ k: "loc", view: "map", draft: { forNew: true }, ret: "acct" })}><RiAddLine className="size-5" />Add new address</Button>
     <Dialog open={!!ask} onOpenChange={v => !v && setAsk(null)}>
@@ -153,7 +155,7 @@ export function AcctSheet() {
     {s?.view === "home" && u && <>
       <div className="mb-4 flex items-center gap-3"><span className="flex size-12 items-center justify-center rounded-full bg-blue-500 text-base font-semibold text-white">{o.inits()}</span>
         <div><b className="block text-base font-semibold text-gray-900 dark:text-gray-50">{p?.nickname || o.fullName() || "Welcome"}</b><small className="text-sm text-gray-500 dark:text-gray-400">{p?.phone || (u.phone ? "+" + u.phone : "") || u.email || ""}</small></div></div>
-      <div className="divide-y divide-gray-100 dark:divide-gray-900">
+      <div className={rowList}>
         <Row icon={<RiUser3Line />} title="Profile" sub="Name, birthday, email and phone" onClick={() => o.setSheet({ k: "acct", view: "profile" })} right={<RiArrowRightSLine className="size-5 text-gray-400" />} />
         <Row icon={<RiMapPin2Line />} title="Addresses" sub={o.addrs.length ? o.addrs.length + " saved" : "Add a delivery address"} onClick={() => o.setSheet({ k: "acct", view: "addrs" })} right={<RiArrowRightSLine className="size-5 text-gray-400" />} />
         <Row icon={<RiLogoutBoxRLine />} title="Sign out" onClick={o.signOut} right={<RiArrowRightSLine className="size-5 text-gray-400" />} />
@@ -170,7 +172,7 @@ export function UMenu() {
   const rows: [string, React.ReactNode, () => void][] = [["Your orders", <RiHistoryLine key="o" />, () => o.setSheet({ k: "orders" })], ["Favorites", <RiHeart3Line key="f" />, () => o.setSheet({ k: "favs" })],
     ["Loyalty", <RiGift2Line key="l" />, () => o.openAcct("loyal")], ["Account", <RiUser3Line key="a" />, () => o.openAcct("home")]];
   return <Sheet open={open} onClose={() => o.setSheet(null)} title={o.prof?.first_name ? "Hi " + o.prof.first_name : "Your account"}>
-    <div className="divide-y divide-gray-100 dark:divide-gray-900">{rows.map(([t, ic, f]) => <Row key={t} icon={ic} title={t} onClick={f} right={<RiArrowRightSLine className="size-5 text-gray-400" />} />)}</div>
+    <div className={rowList}>{rows.map(([t, ic, f]) => <Row key={t} icon={ic} title={t} onClick={f} right={<RiArrowRightSLine className="size-5 text-gray-400" />} />)}</div>
   </Sheet>;
 }
 
@@ -179,7 +181,7 @@ export function FavsSheet({ Card }: { Card: (p: { p: Product }) => React.ReactNo
   const list = o.favs().map(id => o.m.products.find(p => p.id === id)).filter((p): p is Product => !!p && vis.has(p.id));
   return <Sheet open={open} onClose={() => o.setSheet(null)} title="Favorites">
     {list.length ? <div className="space-y-3">{list.map(p => <div key={p.id} className="relative"><Card p={p} />
-      <button type="button" className="absolute top-2 left-2 flex size-8 items-center justify-center rounded-full bg-white text-red-600 shadow ring-1 ring-gray-200 dark:bg-gray-950 dark:text-red-500 dark:ring-gray-800" onClick={() => { o.togFav(p.id); o.toast("Removed from favorites"); }} aria-label={`Remove ${p.name} from favorites`}><RiHeart3Fill className="size-4" /></button></div>)}</div>
+      <Button variant="ghost" type="button" className="absolute top-2 left-2 size-8 rounded-full border-0 bg-white p-0 text-red-600 shadow ring-1 ring-gray-200 hover:bg-white dark:bg-gray-950 dark:text-red-500 dark:ring-gray-800 dark:hover:bg-gray-950" onClick={() => { o.togFav(p.id); o.toast("Removed from favorites"); }} aria-label={`Remove ${p.name} from favorites`}><RiHeart3Fill className="size-4" /></Button></div>)}</div>
       : <div className="py-10 text-center"><RiHeart3Line className="mx-auto size-10 text-gray-300 dark:text-gray-700" /><b className="mt-3 block text-base font-semibold text-gray-900 dark:text-gray-50">No favorites yet</b><p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Tap the heart on any item to save it here.</p>
         <Button className="mt-5" onClick={() => o.setSheet(null)}>Browse the menu</Button></div>}
   </Sheet>;

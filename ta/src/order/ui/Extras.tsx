@@ -50,7 +50,7 @@ export function QrScan({ onClose }: { onClose: () => void }) {
   return <div className="fixed inset-0 z-[60] bg-black" role="dialog" aria-label="Scan table QR code">
     <video ref={v} playsInline muted autoPlay className="size-full object-cover" />
     <div className="pointer-events-none absolute top-1/2 left-1/2 size-60 -translate-x-1/2 -translate-y-1/2 rounded-2xl border-2 border-white/90 shadow-[0_0_0_100vmax_rgb(0_0_0/0.45)]" />
-    <button type="button" onClick={onClose} aria-label="Close" className="absolute top-4 right-4 flex size-10 items-center justify-center rounded-full bg-white/90 text-gray-900"><RiCloseLine className="size-6" /></button>
+    <Button variant="ghost" type="button" onClick={onClose} aria-label="Close" className="absolute top-4 right-4 size-10 rounded-full border-0 bg-white/90 p-0 text-gray-900 hover:bg-white/90 dark:text-gray-900 dark:hover:bg-white/90"><RiCloseLine className="size-6" /></Button>
     <p className="absolute inset-x-6 bottom-12 text-center text-sm font-medium text-white">{msg ? <span className="rounded-md bg-red-600/90 px-3 py-1.5">{msg}</span> : "Point your camera at the QR code on your table"}</p>
   </div>;
 }
@@ -94,7 +94,7 @@ export function InstallBar() {
     <div className="min-w-0 flex-1"><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{m.brand.name} app</b>
       <small className="text-xs text-gray-500 dark:text-gray-400">{kind === "ios" ? <>Tap <RiShareLine className="inline size-3.5 align-[-2px]" /> Share, then “Add to Home Screen”</> : "Install it to order faster"}</small></div>
     {kind === "prompt" && <Button className="h-8" onClick={install}>Install</Button>}
-    <button type="button" onClick={later} aria-label="Not now" className="flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-900"><RiCloseLine className="size-5" /></button>
+    <Button variant="ghost" type="button" onClick={later} aria-label="Not now" className="size-8 border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-500 dark:hover:bg-gray-900"><RiCloseLine className="size-5" /></Button>
   </div>;
 }
 
@@ -103,6 +103,6 @@ export function ToTop({ raised }: { raised: boolean }) {
   const [on, setOn] = useState(false);
   useEffect(() => { let q = 0; const f = () => { if (!q) q = requestAnimationFrame(() => { q = 0; setOn(scrollY > 700); }); }; addEventListener("scroll", f, { passive: true }); return () => removeEventListener("scroll", f); }, []);
   if (!on) return null;
-  return <button type="button" onClick={() => scrollTo({ top: 0, behavior: "smooth" })} aria-label="Back to top"
-    className={"fixed right-4 z-30 flex size-11 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-900 shadow-md hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50 dark:hover:bg-gray-900 " + (raised ? "bottom-24" : "bottom-6")}><RiArrowUpSLine className="size-6" /></button>;
+  return <Button variant="secondary" type="button" onClick={() => scrollTo({ top: 0, behavior: "smooth" })} aria-label="Back to top"
+    className={"fixed right-4 z-30 size-11 rounded-full border-gray-200 p-0 shadow-md dark:hover:bg-gray-900 " + (raised ? "bottom-24" : "bottom-6")}><RiArrowUpSLine className="size-6" /></Button>;
 }

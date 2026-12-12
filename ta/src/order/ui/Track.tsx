@@ -1,9 +1,9 @@
 // Order status: a full page that follows the order live (the store's steps, the driver, the live map), and the "track your order" bar on the menu.
-import * as D from "@radix-ui/react-dialog";
 import { RiArrowRightSLine, RiCheckLine, RiCloseCircleLine, RiCloseLine, RiMegaphoneLine, RiPhoneLine, RiTimeLine, RiWhatsappLine } from "@remixicon/react";
 import { useState } from "react";
 import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
+import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/tremor/Dialog";
 import { cx } from "@/components/tremor/utils";
 import { bcfg, dmy, timeLbl, tkLive, tkStep, tkSteps, tkTitle } from "../lib/logic";
 import { useOrder } from "../lib/store";
@@ -32,13 +32,13 @@ function Body() {
     {!bad && <ol className="relative ml-3 border-l border-gray-200 dark:border-gray-800">{steps.map((s, i) => <li key={i} className="mb-4 ml-5 last:mb-0">
       <span className={cx("absolute -left-3 flex size-6 items-center justify-center rounded-full ring-4 ring-white dark:ring-gray-950", i <= st ? "bg-blue-500 text-white" : "bg-gray-200 dark:bg-gray-800")}>{i <= st && <RiCheckLine className="size-3.5" />}</span>
       <b className={cx("block text-sm font-semibold", i <= st ? "text-gray-900 dark:text-gray-50" : "text-gray-500 dark:text-gray-400")}>{s[0]}</b>{i === st && st < 3 && <small className="text-xs text-gray-500 dark:text-gray-400">{s[1]}</small>}</li>)}</ol>}
-    {tkLive(x) && np !== "granted" && np !== "unsupported" && <button type="button" onClick={ask} className="flex w-full items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3.5 text-left dark:border-blue-500/30 dark:bg-blue-500/10">
-      <RiMegaphoneLine className="size-5 shrink-0 text-blue-600 dark:text-blue-400" /><span><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">Turn on notifications</b><small className="text-xs text-gray-600 dark:text-gray-400">We'll let you know as soon as your order status changes</small></span></button>}
+    {tkLive(x) && np !== "granted" && np !== "unsupported" && <Card asChild className="flex w-full items-center gap-3 rounded-xl border-blue-200 bg-blue-50 p-3.5 text-left shadow-none dark:border-blue-500/30 dark:bg-blue-500/10"><button type="button" onClick={ask}>
+      <RiMegaphoneLine className="size-5 shrink-0 text-blue-600 dark:text-blue-400" /><span><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">Turn on notifications</b><small className="text-xs text-gray-600 dark:text-gray-400">We'll let you know as soon as your order status changes</small></span></button></Card>}
     {tkLive(x) && np === "granted" && <p className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-500"><RiCheckLine className="size-4" />Notifications are on for this order</p>}
     <Card className="p-4">
       <div className="flex items-center gap-3"><span className="flex size-10 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400 [&>svg]:size-5">{MODE_ICON[modeOf(x.type)]}</span>
         <div className="min-w-0 flex-1"><b className="block text-sm font-semibold">{br?.name || m.brand.name}</b><small className="text-xs text-gray-500 dark:text-gray-400">{x.type === "delivery" ? "Delivery" : x.type === "pickup" ? "Pickup" : "In-Store"} · {isNaN(+d) ? "" : dmy(d) + " · " + timeLbl(d)}</small></div>
-        {ph && <a href={"tel:" + ph} aria-label="Call the restaurant" className="flex size-10 items-center justify-center rounded-full bg-gray-100 text-gray-900 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-50"><RiPhoneLine className="size-5" /></a>}</div>
+        {ph && <Button asChild variant="light" className="size-10 rounded-full p-0 bg-gray-100 text-gray-900 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-50 dark:hover:bg-gray-900"><a href={"tel:" + ph} aria-label="Call the restaurant"><RiPhoneLine className="size-5" /></a></Button>}</div>
       <ul className="mt-3 space-y-1.5 border-t border-gray-200 pt-3 text-sm dark:border-gray-800">{its.map((it, k) => <li key={k} className="flex gap-2"><span className="text-gray-500 tabular-nums">{+it.qty || 1}×</span><b className="flex-1 font-medium">{it.name}</b><span className="tabular-nums">{usd((+it.price || 0) * (+it.qty || 1))}</span></li>)}</ul>
       <div className="mt-3 flex justify-between border-t border-gray-200 pt-3 text-sm font-semibold dark:border-gray-800"><span>Total</span><span className="tabular-nums">{usd(+(x.total || 0) || 0)}</span></div>
     </Card>
@@ -49,22 +49,22 @@ function Body() {
 
 export function TrackPage() {
   const o = useOrder(), open = !!o.tk.id;
-  return <D.Root open={open} onOpenChange={v => { if (!v) o.trkClose(); }}>
-    <D.Portal><D.Content aria-describedby={undefined} className="fixed inset-0 z-50 flex flex-col bg-gray-50 focus:outline-none data-[state=open]:animate-slide-up-and-fade dark:bg-gray-950">
+  return <Dialog open={open} onOpenChange={v => { if (!v) o.trkClose(); }}>
+    <DialogContent aria-describedby={undefined} className="inset-0 flex w-full max-w-none translate-x-0 translate-y-0 flex-col overflow-visible rounded-none border-0 bg-gray-50 p-0 shadow-none focus-visible:outline-0 data-[state=open]:animate-slide-up-and-fade! dark:bg-gray-950">
       <div className="flex shrink-0 items-center gap-2 border-b border-gray-200 bg-white px-3 py-2.5 dark:border-gray-800 dark:bg-gray-950">
-        <D.Close aria-label="Close" className="flex size-9 items-center justify-center rounded-md hover:bg-gray-100 dark:hover:bg-gray-900"><RiCloseLine className="size-5" /></D.Close>
-        <D.Title className="flex-1 text-center text-base font-semibold">Track order</D.Title><span className="size-9" /></div>
+        <DialogClose asChild><Button variant="ghost" aria-label="Close" className="size-9 border-0 p-0 hover:bg-gray-100 dark:hover:bg-gray-900"><RiCloseLine className="size-5" /></Button></DialogClose>
+        <DialogTitle className="flex-1 text-center text-base font-semibold">Track order</DialogTitle><span className="size-9" /></div>
       <div className="min-h-0 flex-1 overflow-y-auto"><div className="mx-auto max-w-lg px-4 py-6">{open && <Body />}</div></div>
-    </D.Content></D.Portal>
-  </D.Root>;
+    </DialogContent>
+  </Dialog>;
 }
 
 /** a live order from the last day: the bar above the menu that opens its status */
 export function TrackPill() {
   const o = useOrder(), day = o.now - 864e5, x = o.tk.list.find(y => tkLive(y) && +new Date(y.created_at) > day);
   if (!x?.id) return null;
-  return <button type="button" onClick={() => o.trkOpen(x.id!)} className="flex w-full items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-3 text-left dark:border-blue-500/30 dark:bg-blue-500/10">
+  return <Card asChild className="flex w-full items-center gap-3 rounded-xl border-blue-200 bg-blue-50 px-3.5 py-3 text-left shadow-none dark:border-blue-500/30 dark:bg-blue-500/10"><button type="button" onClick={() => o.trkOpen(x.id!)}>
     <span className="relative flex size-2.5"><span className="absolute inline-flex size-full animate-ping rounded-full bg-blue-500 opacity-60" /><span className="relative inline-flex size-2.5 rounded-full bg-blue-500" /></span>
     <span className="min-w-0 flex-1"><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{tkTitle(x)}</b><small className="text-xs text-gray-600 dark:text-gray-400">{x.no ? "Order " + x.no + " · " : ""}Tap to track your order</small></span>
-    <RiArrowRightSLine className="size-5 text-gray-400" /></button>;
+    <RiArrowRightSLine className="size-5 text-gray-400" /></button></Card>;
 }

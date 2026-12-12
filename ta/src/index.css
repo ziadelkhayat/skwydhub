@@ -6,10 +6,6 @@ layer(base);
 @plugin "@tailwindcss/forms";
 
 @custom-variant dark (&:is(.dark *));
-/* the portal and admin look (index.html has class="portal"; the POS page doesn't) */
-@custom-variant portal (&:where(.portal, .portal *));
-/* the POS: windows open full screen */
-@custom-variant pos (&:where(.pos, .pos *));
 /* the POS runs on touch tablets with no mouse: hover looks never apply there (only press / touch motion); everywhere else hover works as usual */
 @custom-variant hover {
   @media (hover: hover) {
@@ -17,7 +13,6 @@ layer(base);
   }
 }
 
-/* the POS fields and pickers look like the Call Center's: the portal's boxes with the label inside (no bigger POS sizes) */
 
 @theme {
   /* Tremor Raw (current release) animation names */
@@ -30,8 +25,8 @@ layer(base);
   --animate-drawer-slide-left-and-fade: drawerSlideLeftAndFade 150ms cubic-bezier(0.16, 1, 0.3, 1);
   --animate-drawer-slide-right-and-fade: drawerSlideRightAndFade 150ms ease-in;
 
-  /* Tremor: Inter on Tailwind's default theme */
-  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Tremor: Inter on Tailwind's default theme (Tajawal for Arabic) */
+  --font-sans: Inter, Tajawal, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
   /* Tremor Raw animations (tailwind.config keyframes moved to v4 @theme) */
   --animate-hide: hide 150ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -158,98 +153,9 @@ layer(base);
 }
 
 
-/* ───────────── Skwyd look: Ocean (#185FA5), font Figtree ─────────────
-   Under .portal (the back office, admin, Call Center and the POS page).
-   Tremor's blue becomes ocean blue everywhere (buttons, links, charts, focus rings). */
-.portal {
-  --font-sans: Figtree, Tajawal, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --color-blue-50: #f2f7fc;
-  --color-blue-100: #e6f1fb;
-  --color-blue-200: #b5d4f4;
-  --color-blue-300: #85b7eb;
-  --color-blue-400: #378add;
-  --color-blue-500: #2369b3;
-  --color-blue-600: #185fa5;
-  --color-blue-700: #135290;
-  --color-blue-800: #0c447c;
-  --color-blue-900: #042c53;
-  --color-blue-950: #021a33;
-  --portal-canvas: #f2f7fc;   /* light: white tiles on a pale blue page */
-}
-.portal.dark, .dark .portal { --portal-canvas: #070d17; }   /* dark: deep navy-black page */
-.portal body { font-family: var(--font-sans); }
-/* the POS page: Inter, Tremor Raw's font (Tajawal for Arabic) */
 /* the POS: toasts sit bottom right, above the bottom bar, so they never cover a window's Save / Apply / Complete Sale */
-.portal.pos [role="region"] > ol { top: auto; bottom: 76px; }
-.portal.pos { --font-sans: Inter, Tajawal, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+.pos [role="region"] > ol { top: auto; bottom: 76px; }
 
-/* Inputs: the label sits inside the box (Inputs 3). A form row whose label is followed by a text box, a text area or a list:
-   the label is laid over the top of the box and the value goes under it; help and error text stay below the box. */
-.portal [data-slot="field"]:has(> [data-slot="field-label"] + div > input[data-slot="input"]:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"])),
-.portal [data-slot="field"]:has(> [data-slot="field-label"] + textarea),
-.portal [data-slot="field"]:has(> [data-slot="field-label"] + button[role="combobox"]),
-.portal [data-slot="field"]:has(> [data-slot="field-label"] + button[aria-haspopup="dialog"]),
-.portal [data-slot="field"]:has(> [data-slot="field-label"] + select) {
-  position: relative;
-  gap: 0;
-}
-.portal [data-slot="field"]:has(> [data-slot="field-label"] + div > input[data-slot="input"]:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"])) > [data-slot="field-label"],
-.portal [data-slot="field"]:has(> [data-slot="field-label"] + textarea) > [data-slot="field-label"],
-.portal [data-slot="field"]:has(> [data-slot="field-label"] + button[role="combobox"]) > [data-slot="field-label"],
-.portal [data-slot="field"]:has(> [data-slot="field-label"] + button[aria-haspopup="dialog"]) > [data-slot="field-label"],
-.portal [data-slot="field"]:has(> [data-slot="field-label"] + select) > [data-slot="field-label"] {
-  position: absolute; top: 7px; inset-inline-start: 13px; inset-inline-end: 36px; z-index: 1;
-  margin: 0 !important; pointer-events: none;
-  font-size: 11px; line-height: 14px; font-weight: 500; color: var(--color-gray-500);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.portal [data-slot="field"]:has(> [data-slot="field-label"] + div > input[data-slot="input"]) > div > input[data-slot="input"]:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]),
-.portal [data-slot="field"]:has(> [data-slot="field-label"] + textarea) > textarea,
-.portal [data-slot="field"]:has(> [data-slot="field-label"] + button[role="combobox"]) > button[role="combobox"],
-.portal [data-slot="field"]:has(> [data-slot="field-label"] + button[aria-haspopup="dialog"]) > button[aria-haspopup="dialog"],
-.portal [data-slot="field"]:has(> [data-slot="field-label"] + select) > select {
-  height: auto; min-height: 48px; padding-top: 22px; padding-bottom: 6px; border-radius: 10px;
-}
-.portal [data-slot="field"]:has(> [data-slot="field-label"] + textarea) > textarea { padding-top: 24px; }
-
-/* fields made of several controls (phone with its country code, a date picker, a PIN with Generate…): the whole row becomes one box with the label inside,
-   and the controls in it lose their own lines. Lists of choices, switches, check boxes and pictures keep their own look. */
-.portal [data-slot="field"]:has(> [data-slot="field-label"] + div > :nth-child(2)):has(> [data-slot="field-label"] + div :is(input[data-slot="input"], button[role="combobox"], button[aria-haspopup="dialog"], select)):not(:has(> [data-slot="field-label"] + div > input)):not(:has(> div [aria-pressed], > div [role="radio"], > div [role="switch"], > div [role="checkbox"], > div img, > div textarea)) {
-  position: relative; gap: 0; min-height: 48px; padding: 20px 6px 3px; box-sizing: border-box;
-  border: 1px solid var(--color-gray-300); border-radius: 10px; background: #fff;
-}
-:is(.dark .portal, .portal.dark) [data-slot="field"]:has(> [data-slot="field-label"] + div > :nth-child(2)):has(> [data-slot="field-label"] + div :is(input[data-slot="input"], button[role="combobox"], button[aria-haspopup="dialog"], select)):not(:has(> [data-slot="field-label"] + div > input)):not(:has(> div [aria-pressed], > div [role="radio"], > div [role="switch"], > div [role="checkbox"], > div img, > div textarea)) {
-  border-color: var(--color-gray-800); background: var(--color-gray-950);
-}
-.portal [data-slot="field"]:has(> [data-slot="field-label"] + div > :nth-child(2)):has(> [data-slot="field-label"] + div :is(input[data-slot="input"], button[role="combobox"], button[aria-haspopup="dialog"], select)):not(:has(> [data-slot="field-label"] + div > input)):not(:has(> div [aria-pressed], > div [role="radio"], > div [role="switch"], > div [role="checkbox"], > div img, > div textarea)):focus-within {
-  border-color: var(--color-blue-500); box-shadow: 0 0 0 2px var(--color-blue-200);
-}
-.portal [data-slot="field"]:has(> [data-slot="field-label"] + div > :nth-child(2)):has(> [data-slot="field-label"] + div :is(input[data-slot="input"], button[role="combobox"], button[aria-haspopup="dialog"], select)):not(:has(> [data-slot="field-label"] + div > input)):not(:has(> div [aria-pressed], > div [role="radio"], > div [role="switch"], > div [role="checkbox"], > div img, > div textarea)) > [data-slot="field-label"] {
-  position: absolute; top: 7px; inset-inline-start: 13px; z-index: 1; margin: 0 !important; pointer-events: none;
-  font-size: 11px; line-height: 14px; font-weight: 500; color: var(--color-gray-500);
-}
-.portal [data-slot="field"]:has(> [data-slot="field-label"] + div > :nth-child(2)):has(> [data-slot="field-label"] + div :is(input[data-slot="input"], button[role="combobox"], button[aria-haspopup="dialog"], select)):not(:has(> [data-slot="field-label"] + div > input)):not(:has(> div [aria-pressed], > div [role="radio"], > div [role="switch"], > div [role="checkbox"], > div img, > div textarea)) :is(input[data-slot="input"], button[role="combobox"], button[aria-haspopup="dialog"], select) {
-  border-color: transparent !important; box-shadow: none !important; background: transparent; outline: none;
-  min-height: 0; height: 24px; padding-top: 0; padding-bottom: 0; padding-inline: 7px;
-}
-
-:is(.dark .portal, .portal.dark) [data-slot="field"]:has(> [data-slot="field-label"] + div > :nth-child(2)):has(> [data-slot="field-label"] + div :is(input[data-slot="input"], button[role="combobox"], button[aria-haspopup="dialog"], select)):not(:has(> [data-slot="field-label"] + div > input)):not(:has(> div [aria-pressed], > div [role="radio"], > div [role="switch"], > div [role="checkbox"], > div img, > div textarea)):focus-within { box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-blue-500) 35%, transparent); }
-
-/* a Generate (or similar) button inside one of those boxes: small, beside the value, in the box's colours */
-.portal [data-slot="field"]:has(> [data-slot="field-label"] + div > :nth-child(2)):has(> [data-slot="field-label"] + div :is(input[data-slot="input"], button[role="combobox"], button[aria-haspopup="dialog"], select)):not(:has(> [data-slot="field-label"] + div > input)):not(:has(> div [aria-pressed], > div [role="radio"], > div [role="switch"], > div [role="checkbox"], > div img, > div textarea)) > div > button:last-child:not([role="combobox"]):not([aria-haspopup]) {
-  height: 28px !important; min-height: 0; padding: 0 12px !important; align-self: center; margin-top: -2px;
-  font-size: 12.5px; font-weight: 600; border-radius: 8px; border-color: transparent !important; box-shadow: none !important;
-  background: var(--color-blue-50) !important; color: var(--color-blue-600) !important;
-}
-:is(.dark .portal, .portal.dark) [data-slot="field"]:has(> [data-slot="field-label"] + div > :nth-child(2)):has(> [data-slot="field-label"] + div :is(input[data-slot="input"], button[role="combobox"], button[aria-haspopup="dialog"], select)):not(:has(> [data-slot="field-label"] + div > input)):not(:has(> div [aria-pressed], > div [role="radio"], > div [role="switch"], > div [role="checkbox"], > div img, > div textarea)) > div > button:last-child:not([role="combobox"]):not([aria-haspopup]) {
-  background: color-mix(in oklab, var(--color-blue-500) 18%, transparent) !important; color: var(--color-blue-300) !important;
-}
-.portal [data-slot="field"]:has(> [data-slot="field-label"] + div > :nth-child(2)):has(> [data-slot="field-label"] + div :is(input[data-slot="input"], button[role="combobox"], button[aria-haspopup="dialog"], select)):not(:has(> [data-slot="field-label"] + div > input)):not(:has(> div [aria-pressed], > div [role="radio"], > div [role="switch"], > div [role="checkbox"], > div img, > div textarea)) > div > button:last-child:not([role="combobox"]):not([aria-haspopup]):hover { background: var(--color-blue-100) !important; }
-:is(.dark .portal, .portal.dark) [data-slot="field"]:has(> [data-slot="field-label"] + div > :nth-child(2)):has(> [data-slot="field-label"] + div :is(input[data-slot="input"], button[role="combobox"], button[aria-haspopup="dialog"], select)):not(:has(> [data-slot="field-label"] + div > input)):not(:has(> div [aria-pressed], > div [role="radio"], > div [role="switch"], > div [role="checkbox"], > div img, > div textarea)) > div > button:last-child:not([role="combobox"]):not([aria-haspopup]):hover { background: color-mix(in oklab, var(--color-blue-500) 28%, transparent) !important; }
-
-/* lines between rows: the very light ones (gray-100) are a step darker in the portal so every list shows its rows */
-.portal :where(.divide-gray-100) > :not(:last-child) { border-color: var(--color-gray-200); }
-.portal :where(.border-gray-100) { border-color: var(--color-gray-200); }
 
 /* ───────────── Dark mode: the browser's own parts follow the theme ─────────────
    Dropdown lists of select boxes, date and time pickers, scrollbars and autofilled fields are drawn by the browser;
@@ -262,31 +168,13 @@ html.dark { color-scheme: dark; }
   -webkit-text-fill-color: var(--color-gray-50); caret-color: var(--color-gray-50);
   -webkit-box-shadow: 0 0 0 1000px var(--color-gray-950) inset; transition: background-color 9999s;
 }
-/* row lines and loading spinners that only had a light colour */
-:is(.dark .portal, .portal.dark) :where(.divide-gray-100, .divide-gray-200) > :not(:last-child),
-:is(.dark .portal, .portal.dark) :where(.border-gray-100) { border-color: var(--color-gray-800); }
+/* loading spinners that only had a light colour */
 .dark .animate-spin.border-gray-200 { border-color: var(--color-gray-800); border-top-color: var(--color-blue-500); }
 
 /* POS: every typing field (text, search, phone, notes) in one size, 17px; the big amount boxes on the keypads keep theirs */
 .pos :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), textarea):not([class*="text-4xl"]):not([class*="text-3xl"]):not([class*="text-5xl"]) { font-size: 17px !important; }
-/* POS forms: lists and pickers in the same 17px as the typing fields, and every box with its label inside the same height,
-   the label clear of the value (Customer Details: Country code, Phone, Name, Order Source…) */
-.pos select, .pos [data-slot="field"] > button[aria-haspopup="dialog"], .pos [data-slot="field"] > button[role="combobox"] { font-size: 17px !important; }
-.pos [data-slot="field"]:has(> [data-slot="field-label"] + :is(select, button[aria-haspopup="dialog"], button[role="combobox"])) > :is(select, button[aria-haspopup="dialog"], button[role="combobox"]),
-.pos [data-slot="field"]:has(> [data-slot="field-label"] + div > input[data-slot="input"]) > div > input[data-slot="input"] {
-  min-height: 58px !important; padding-top: 25px !important; padding-bottom: 7px !important; line-height: 24px;
-}
-.pos [data-slot="field"]:has(> [data-slot="field-label"] + :is(textarea, select, button[aria-haspopup="dialog"], button[role="combobox"])) > [data-slot="field-label"],
-.pos [data-slot="field"]:has(> [data-slot="field-label"] + div > input[data-slot="input"]) > [data-slot="field-label"] {
-  top: 8px !important; font-size: 12px !important; line-height: 15px !important;
-}
-
-/* required fields (label with a red *) still empty: a red border, everywhere in the system (portal, admin, POS, Call Center) */
-[data-slot="field"]:has(> [data-slot="field-label"] [data-req]) :is(input[data-slot="input"]:placeholder-shown, textarea:placeholder-shown, select:has(option:checked[value=""]), select:has(option:checked:empty), button[role="combobox"][data-placeholder]) {
-  border-color: var(--color-red-400) !important; border-width: 1.5px;
-}
-/* a required box with a value that isn't complete yet (a phone number short of digits): red until it is */
-[data-slot="field"] input[data-slot="input"][aria-invalid="true"] { border-color: var(--color-red-400) !important; border-width: 1.5px; }
+/* POS: lists in the same 17px as the typing fields */
+.pos select { font-size: 17px; }
 
 /* POS motion (asked for): a wrong input shakes for a moment */
 @keyframes pos-nudge { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }

@@ -1,20 +1,21 @@
 // The Call Center's own window pieces, drawn with Tremor Raw (the POS keeps its touch versions in pos/ui/Touch.tsx and pos/ui/Pickers.tsx).
 // They behave exactly as the POS ones: the window opens in the menu's place with the cart in view (a tap on the cart closes it and does what
 // was under the tap), a cart line swipes left to delete and right for one more, a press and hold (or a tap) shows its buttons.
+import { RiArrowLeftLine, RiCheckLine, RiCloseLine, RiDeleteBinLine, RiFileListLine, RiForbidLine, RiMoneyDollarCircleLine, RiPercentLine, RiPriceTag3Line, RiStickyNoteLine, RiUserLine, type RemixiconComponentType } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
+import { Card } from "@/components/tremor/Card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { cx } from "@/components/tremor/utils";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { CcIcon } from "./cc-icons";
+import { createElement, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
 export type Area = { cartW: string; top?: number; bottom?: number; bg?: string };
 
 // every window's title carries an icon: given, or picked from the title's first word
-const T_ICON: [RegExp, string][] = [[/^Customer/, "user"], [/^Charges/, "dollar"], [/^Notes/, "note"], [/^Tags/, "tag"], [/^Discount/, "pct"], [/^Void|^Cancel|^Decline/, "void"], [/^Orders/, "list"]];
-const titleIcon = (title: ReactNode, icon?: string) => icon || (typeof title === "string" ? T_ICON.find(([r]) => r.test(title))?.[1] : undefined);
+const T_ICON: [RegExp, RemixiconComponentType][] = [[/^Customer/, RiUserLine], [/^Charges/, RiMoneyDollarCircleLine], [/^Notes/, RiStickyNoteLine], [/^Tags/, RiPriceTag3Line], [/^Discount/, RiPercentLine], [/^Void|^Cancel|^Decline/, RiForbidLine], [/^Orders/, RiFileListLine]];
+const titleIcon = (title: ReactNode, icon?: RemixiconComponentType) => icon || (typeof title === "string" ? T_ICON.find(([r]) => r.test(title))?.[1] : undefined);
 
 /** a window over the menu (the cart stays in view on the left): Close (or Back), the title and the window's buttons at the top right */
-export function Panel({ area, title, sub, onClose, action, children, className, cartOpen, back, icon }: { area: Area; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: string }) {
+export function Panel({ area, title, sub, onClose, action, children, className, cartOpen, back, icon }: { area: Area; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: RemixiconComponentType }) {
   const ic = titleIcon(title, icon);
   return (
     <>
@@ -25,16 +26,16 @@ export function Panel({ area, title, sub, onClose, action, children, className, 
         requestAnimationFrame(() => { const el = document.elementFromPoint(px, py) as HTMLElement | null, b = el?.closest("button, [role=button], a") as HTMLElement | null; if (b && b.getAttribute("aria-label") !== "Close") b.click(); }); }} />}
       {/* only the menu's place: the top buttons and the cart stay in view */}
       <div className={cx("fixed right-0 z-30 flex", area.top ? "px-4" : "inset-y-0 bg-gray-50 p-4 dark:bg-gray-950")} style={area.top ? { left: area.cartW, top: 0, paddingTop: area.top, bottom: area.bottom, background: area.bg } : { left: area.cartW }}>
-        <section role="dialog" aria-label={typeof title === "string" ? title : "Window"} className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xs dark:border-gray-900 dark:bg-[#090E1A]">
+        <Card asChild className="flex min-w-0 flex-1 flex-col overflow-hidden p-0"><section role="dialog" aria-label={typeof title === "string" ? title : "Window"}>
           <header className="flex shrink-0 items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-900">
-            {back ? <Button variant="secondary" className="shrink-0 gap-1.5" onClick={onClose}><CcIcon name="back" className="size-4" />{back}</Button>
-              : <Button variant="secondary" aria-label="Close" className="shrink-0 p-2" onClick={onClose}><CcIcon name="x" className="size-5" /></Button>}
-            {ic ? <CcIcon name={ic} className="size-5 shrink-0 text-blue-500" /> : null}
+            {back ? <Button variant="secondary" className="shrink-0 gap-1.5" onClick={onClose}><RiArrowLeftLine className="size-4" aria-hidden="true" />{back}</Button>
+              : <Button variant="secondary" aria-label="Close" className="shrink-0 p-2" onClick={onClose}><RiCloseLine className="size-5" aria-hidden="true" /></Button>}
+            {ic ? createElement(ic, { className: "size-5 shrink-0 text-blue-500", "aria-hidden": true }) : null}
             <div className="min-w-0 flex-1"><p className="truncate text-lg font-semibold text-gray-900 dark:text-gray-50">{title}</p>{sub ? <p className="truncate text-sm text-gray-500">{sub}</p> : null}</div>
             {action}
           </header>
           <div data-panel-body className={cx("min-h-0 flex-1 overflow-y-auto p-6", className)}>{children}</div>
-        </section>
+        </section></Card>
       </div>
     </>);
 }
@@ -49,13 +50,13 @@ export function Pick({ on, onClick, title, sub, disabled, className, color }: { 
   // color: the tile's colour (chosen on the discount, charge or tag in the back office), a faint tint with an outline in that colour
   const c = color && /^#[0-9a-f]{6}$/i.test(color) ? color : "";
   return (
-    <button type="button" disabled={disabled} onClick={onClick} aria-pressed={on} style={c ? { background: c + (on ? "38" : "1f"), boxShadow: `inset 0 0 0 ${on ? 2 : 1}px ${c}${on ? "" : "55"}` } : undefined}
-      className={cx("relative flex h-full w-full flex-col items-start justify-center gap-0.5 overflow-hidden rounded-md px-4 py-2.5 text-left shadow-xs transition disabled:cursor-not-allowed disabled:opacity-50",
-        c ? "" : on ? "border border-blue-500 bg-blue-50 ring-2 ring-blue-200 dark:border-blue-500 dark:bg-blue-500/10 dark:ring-blue-700/30" : "border border-gray-200 bg-white hover:bg-gray-50 dark:border-gray-800 dark:bg-[#090E1A] dark:hover:bg-gray-900", className)}>
+    <Card asChild style={c ? { background: c + (on ? "38" : "1f"), boxShadow: `inset 0 0 0 ${on ? 2 : 1}px ${c}${on ? "" : "55"}` } : undefined}
+      className={cx("flex h-full flex-col items-start justify-center gap-0.5 overflow-hidden rounded-md px-4 py-2.5 transition disabled:cursor-not-allowed disabled:opacity-50",
+        c ? "border-0" : on ? "border-blue-500 bg-blue-50 ring-2 ring-blue-200 dark:border-blue-500 dark:bg-blue-500/10 dark:ring-blue-700/30" : "border-gray-200 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900", className)}><button type="button" disabled={disabled} onClick={onClick} aria-pressed={on}>
       <span className="line-clamp-2 pe-7 text-sm font-semibold leading-snug text-gray-900 dark:text-gray-50 [&_svg]:shrink-0 [&_.truncate]:line-clamp-2 [&_.truncate]:min-w-0 [&_.truncate]:whitespace-normal [&_.truncate]:break-words">{title}</span>{/* a long name goes on two lines, never cut off */}
       {sub ? <span className="pe-7 text-xs text-gray-500 dark:text-gray-400">{sub}</span> : null}
-      {on ? <span className={cx("absolute right-2.5 top-2.5 flex size-5 items-center justify-center rounded-full text-white", !c && "bg-blue-500")} style={c ? { background: c } : undefined}><CcIcon name="check" className="size-3.5" /></span> : null}
-    </button>);
+      {on ? <span className={cx("absolute right-2.5 top-2.5 flex size-5 items-center justify-center rounded-full text-white", !c && "bg-blue-500")} style={c ? { background: c } : undefined}><RiCheckLine className="size-3.5" aria-hidden="true" /></span> : null}
+    </button></Card>);
 }
 
 /** a two-way switch (Kitchen note, Receipt note): Tremor tabs */
@@ -115,8 +116,8 @@ export function SwipeRow({ enabled, onDelete, onTap, onPlus, actions, menu: menu
       {dx > 0 ? <div className="absolute inset-y-0 left-0 flex items-center bg-emerald-500 ps-4 text-sm font-semibold text-white" style={{ width: dx }}>{dx >= PLUS ? "+1" : ""}</div> : null}
       {menu && actions ? <div className="absolute inset-0 z-10 flex items-center gap-2 bg-white px-3 dark:bg-gray-950" onClick={e => e.stopPropagation()}>
         {actions.map(a => <Button key={a.label} variant={a.danger ? "destructive" : "secondary"} onClick={() => { setMenu(false); a.onClick(); }} className="flex-1">{a.label}</Button>)}
-        <Button variant="ghost" aria-label="Close" onClick={() => setMenu(false)} className="shrink-0 p-2"><CcIcon name="x" className="size-5" /></Button></div> : null}
-      {dx < 0 ? <button type="button" onClick={() => { open.current = false; setDx(0); remove(); }} className="absolute inset-y-0 right-0 flex items-center justify-center gap-1.5 bg-red-600 text-sm font-semibold text-white" style={{ width: Math.max(SW, -dx) }}><CcIcon name="trash" className="size-4" />{-dx >= FAR ? "Remove" : "Delete"}</button> : null}
+        <Button variant="ghost" aria-label="Close" onClick={() => setMenu(false)} className="shrink-0 p-2"><RiCloseLine className="size-5" aria-hidden="true" /></Button></div> : null}
+      {dx < 0 ? <Button type="button" variant="destructive" onClick={() => { open.current = false; setDx(0); remove(); }} className="absolute inset-y-0 right-0 h-auto gap-1.5 rounded-none border-0 font-semibold" style={{ width: Math.max(SW, -dx) }}><RiDeleteBinLine className="size-4" aria-hidden="true" />{-dx >= FAR ? "Remove" : "Delete"}</Button> : null}
       <div className={cx(className, "cursor-pointer")} onClick={onTap} style={{ transform: `translateX(${dx}px)`, touchAction: "pan-y" }}
         onPointerDown={e => { if (!enabled) return; st.current = { x: e.clientX, y: e.clientY, base: open.current ? -SW : 0, on: false };
           held.current = false; clearTimeout(hold.current); if (actions?.length && !open.current) hold.current = setTimeout(() => { held.current = true; st.current = null; setMenu(true); }, 500); }}

@@ -1,9 +1,9 @@
 // The item page: photo, description, price, variants and option groups, special instructions, quantity, then add to (or update in) the basket.
-import * as D from "@radix-ui/react-dialog";
 import { RiAddLine, RiCheckLine, RiCloseLine, RiDeleteBinLine, RiHeart3Fill, RiHeart3Line, RiShareLine, RiSubtractLine } from "@remixicon/react";
 import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
+import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/tremor/Dialog";
 import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
 import { kidsOf, lineKey, modData, itRule, priceOf, rnd, type Link } from "../lib/logic";
@@ -15,7 +15,7 @@ const NUTL: [string, string, string][] = [["calories", "Calories", "kcal"], ["fa
 type Sel = Map<string, number>[];
 const cnt = (m: Map<string, number>) => [...m.values()].reduce((a, n) => a + n, 0);
 const units = (l: Link, m: Map<string, number>) => l.list.flatMap(x => Array(m.get(x.id) || 0).fill(x) as Option[]);
-const roundBtn = "flex size-9 items-center justify-center rounded-full text-gray-700 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-300 dark:hover:bg-gray-900 [&>svg]:size-5";
+const roundBtn = "size-9 rounded-full border-0 p-0 text-gray-700 hover:bg-gray-100 disabled:text-gray-700 disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-300 dark:hover:bg-gray-900 dark:disabled:text-gray-300 [&>svg]:size-5";
 
 /** share an item: the phone's share sheet, or the link is copied; the link opens straight on this item */
 async function shareItem(p: Product, brand: string, toast: (t: string) => void) {
@@ -28,7 +28,7 @@ const Group = ({ id, title, rule, req, done, bad, nudge, children }: { id: strin
   <div id={id} key={bad ? "b" + nudge : "g"} className={cx("mt-5 scroll-mt-4", bad && "pos-nudge")}>
       <div className="flex items-end justify-between gap-2 px-1"><div><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{title}</b><small className="text-xs text-gray-500 dark:text-gray-400">{rule}</small></div>
         {req && (done ? <Badge variant="success"><RiCheckLine className="size-3.5" aria-label="Done" /></Badge> : <Badge variant={bad ? "error" : "neutral"}>Required</Badge>)}</div>
-      <div className={cx("mt-2 divide-y divide-gray-200 overflow-hidden rounded-xl border bg-white dark:divide-gray-800 dark:bg-gray-950", bad ? "border-red-500 dark:border-red-500" : "border-gray-200 dark:border-gray-800")}>{children}</div>
+      <div className={cx("mt-2 overflow-hidden rounded-xl border bg-white dark:bg-gray-950 [&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-gray-200 dark:[&>*:not(:last-child)]:border-gray-800", bad ? "border-red-500 dark:border-red-500" : "border-gray-200 dark:border-gray-800")}>{children}</div>
     </div>
 );
 const Mark = ({ on, round }: { on: boolean; round?: boolean }) => <span className={cx("flex size-5 shrink-0 items-center justify-center border", round ? "rounded-full" : "rounded", on ? "border-blue-500 bg-blue-500 text-white" : "border-gray-300 dark:border-gray-700")}>{on && <RiCheckLine className="size-3.5" />}</span>;
@@ -78,8 +78,8 @@ function Body({ it, close }: { it: ItemOpen; close: () => void }) {
     if (!o.user) { close(); return o.openAuth("Sign in to save your favorites.", () => { o.setSheet(null); if (!o.isFav(p.id)) o.togFav(p.id); o.setItem({ p }); }); }
     const on = o.togFav(p.id); o.toast(on ? "Added to favorites" : "Removed from favorites");
   };
-  const hdBtn = "flex size-10 items-center justify-center rounded-full bg-white/90 text-gray-900 shadow-sm backdrop-blur hover:bg-white dark:bg-gray-950/80 dark:text-gray-50 [&>svg]:size-5";
-  const optRow = "flex w-full items-center gap-3 px-3.5 py-3 text-left text-sm text-gray-900 hover:bg-gray-50 disabled:opacity-50 dark:text-gray-50 dark:hover:bg-gray-900";
+  const hdBtn = "size-10 rounded-full border-0 bg-white/90 p-0 text-gray-900 shadow-sm backdrop-blur hover:bg-white dark:bg-gray-950/80 dark:text-gray-50 dark:hover:bg-gray-950/80 [&>svg]:size-5";
+  const optRow = "flex w-full items-center justify-start gap-3 rounded-none border-0 px-3.5 py-3 text-left text-sm font-normal whitespace-normal text-gray-900 hover:bg-gray-50 disabled:text-gray-900 disabled:opacity-50 dark:text-gray-50 dark:hover:bg-gray-900 dark:disabled:text-gray-50";
 
   return (
     <>
@@ -87,13 +87,13 @@ function Body({ it, close }: { it: ItemOpen; close: () => void }) {
         <div className="relative">
           {p.image_url ? <img src={p.image_url} alt="" className="aspect-[4/3] w-full object-cover sm:aspect-[16/9]" /> : <div className="h-16" />}
           <div className="absolute inset-x-0 top-0 flex items-center gap-2 p-3">
-            <D.Close className={hdBtn} aria-label="Close"><RiCloseLine /></D.Close><span className="flex-1" />
-            <button type="button" className={hdBtn} onClick={() => shareItem(p, o.m.brand.name, o.toast)} aria-label={"Share " + p.name}><RiShareLine /></button>
-            <button type="button" className={cx(hdBtn, fav && "text-red-600 dark:text-red-500")} onClick={favBtn} aria-label={fav ? "Remove from favorites" : "Add to favorites"} aria-pressed={fav}>{fav ? <RiHeart3Fill /> : <RiHeart3Line />}</button>
+            <DialogClose asChild><Button variant="ghost" className={hdBtn} aria-label="Close"><RiCloseLine /></Button></DialogClose><span className="flex-1" />
+            <Button variant="ghost" type="button" className={hdBtn} onClick={() => shareItem(p, o.m.brand.name, o.toast)} aria-label={"Share " + p.name}><RiShareLine /></Button>
+            <Button variant="ghost" type="button" className={cx(hdBtn, fav && "text-red-600 dark:text-red-500")} onClick={favBtn} aria-label={fav ? "Remove from favorites" : "Add to favorites"} aria-pressed={fav}>{fav ? <RiHeart3Fill /> : <RiHeart3Line />}</Button>
           </div>
         </div>
         <div className="px-4 pt-4 pb-6">
-          <D.Title className="text-xl font-semibold text-gray-900 dark:text-gray-50">{p.name}</D.Title>
+          <DialogTitle className="text-xl font-semibold text-gray-900 dark:text-gray-50">{p.name}</DialogTitle>
           {p.description && <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{p.description}</p>}
           <div className="mt-2 flex flex-wrap items-baseline gap-x-2"><span className="text-base font-semibold text-blue-600 dark:text-blue-400">{shown}</span>{shown2 && <span className="text-xs text-gray-500 dark:text-gray-400">{shown2}</span>}
             {src.nutrition?.calories != null && src.nutrition.calories !== "" && <span className="text-xs text-gray-500 dark:text-gray-400">{src.nutrition.calories} kcal</span>}</div>
@@ -102,15 +102,15 @@ function Body({ it, close }: { it: ItemOpen; close: () => void }) {
             <table className="w-full text-sm"><tbody className="divide-y divide-gray-200 dark:divide-gray-800">{nut.map(([k, l, u]) => <tr key={k}><td className="px-3 py-1.5 text-gray-600 dark:text-gray-400">{l}</td><td className="px-3 py-1.5 text-right font-medium text-gray-900 tabular-nums dark:text-gray-50">{src.nutrition![k]} {u}</td></tr>)}</tbody></table></details>}
 
           {kids.length > 1 && <Group id="ig-v" title={(p.variants || []).find(v => v.group)?.group || "Choose one"} rule="Choose 1" req done={!!kid} bad={err === -2} nudge={nudge}>
-            {kids.map(k => <button key={k.p.id} type="button" className={optRow} onClick={() => { setKid(k.p); setSel(initSel(k.p)); setErr(-1); }}><Mark on={kid === k.p} round /><span className="flex-1">{k.name}</span><span className="text-gray-500 dark:text-gray-400">{usd(priceOf(at, k.p))}</span></button>)}
+            {kids.map(k => <Button key={k.p.id} variant="ghost" type="button" className={optRow} onClick={() => { setKid(k.p); setSel(initSel(k.p)); setErr(-1); }}><Mark on={kid === k.p} round /><span className="flex-1">{k.name}</span><span className="text-gray-500 dark:text-gray-400">{usd(priceOf(at, k.p))}</span></Button>)}
           </Group>}
           {links.map((l, gi) => { const s = sel[gi] || new Map<string, number>(), one = l.max === 1, full = l.max > 0 && cnt(s) >= l.max;
             return <Group key={l.modifierId} id={"ig-" + gi} title={o.m.mgroups[l.modifierId]?.name || "Options"} rule={itRule(l) + (l.free ? ` · ${l.free} free` : "")} req={!!l.min} done={!!l.min && cnt(s) >= l.min} bad={err === gi} nudge={nudge}>
               {l.list.map(x => { const n = s.get(x.id) || 0, on = n > 0;
                 if (l.multi && !one) return <div key={x.id} className="flex items-center gap-3 px-3.5 py-2 text-sm"><span className="flex-1 text-gray-900 dark:text-gray-50">{x.name}</span>{x.price ? <span className="text-gray-500 dark:text-gray-400">+{usd(x.price)}</span> : null}
-                  <span className="flex items-center gap-1"><button type="button" className={roundBtn} disabled={!on} onClick={() => pick(gi, x.id, -1)} aria-label={"Less " + x.name}><RiSubtractLine /></button><b className="w-5 text-center tabular-nums">{n}</b>
-                    <button type="button" className={roundBtn} disabled={full} onClick={() => pick(gi, x.id, 1)} aria-label={"More " + x.name}><RiAddLine /></button></span></div>;
-                return <button key={x.id} type="button" className={optRow} disabled={!on && full && !one} onClick={() => pick(gi, x.id, "t")} aria-pressed={on}><Mark on={on} round={one} /><span className="flex-1">{x.name}</span>{x.price ? <span className="text-gray-500 dark:text-gray-400">+{usd(x.price)}</span> : null}</button>; })}
+                  <span className="flex items-center gap-1"><Button variant="ghost" type="button" className={roundBtn} disabled={!on} onClick={() => pick(gi, x.id, -1)} aria-label={"Less " + x.name}><RiSubtractLine /></Button><b className="w-5 text-center tabular-nums">{n}</b>
+                    <Button variant="ghost" type="button" className={roundBtn} disabled={full} onClick={() => pick(gi, x.id, 1)} aria-label={"More " + x.name}><RiAddLine /></Button></span></div>;
+                return <Button key={x.id} variant="ghost" type="button" className={optRow} disabled={!on && full && !one} onClick={() => pick(gi, x.id, "t")} aria-pressed={on}><Mark on={on} round={one} /><span className="flex-1">{x.name}</span>{x.price ? <span className="text-gray-500 dark:text-gray-400">+{usd(x.price)}</span> : null}</Button>; })}
             </Group>; })}
           {co.notes !== false && <div className="mt-5"><label htmlFor="ipNote" className="px-1 text-sm font-semibold text-gray-900 dark:text-gray-50">Special instructions</label>
             <Textarea id="ipNote" rows={2} className="mt-2" placeholder="Tell Us Here" value={note} onChange={e => setNote(e.target.value)} /></div>}
@@ -118,9 +118,9 @@ function Body({ it, close }: { it: ItemOpen; close: () => void }) {
       </div>
       <div className="flex shrink-0 items-center gap-3 border-t border-gray-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-gray-800 dark:bg-gray-950">
         <span className="flex items-center gap-1 rounded-full bg-gray-100 p-0.5 dark:bg-gray-900">
-          <button type="button" className={roundBtn} disabled={qty <= (editing ? 0 : 1)} onClick={() => setQty(qty - 1)} aria-label="Less">{editing && qty === 1 ? <RiDeleteBinLine /> : <RiSubtractLine />}</button>
+          <Button variant="ghost" type="button" className={roundBtn} disabled={qty <= (editing ? 0 : 1)} onClick={() => setQty(qty - 1)} aria-label="Less">{editing && qty === 1 ? <RiDeleteBinLine /> : <RiSubtractLine />}</Button>
           <b className="w-6 text-center text-sm font-semibold tabular-nums">{qty}</b>
-          <button type="button" className={roundBtn} onClick={() => setQty(qty + 1)} aria-label="More"><RiAddLine /></button></span>
+          <Button variant="ghost" type="button" className={roundBtn} onClick={() => setQty(qty + 1)} aria-label="More"><RiAddLine /></Button></span>
         {editing && qty === 0 ? <Button variant="destructive" className="h-11 flex-1" onClick={add}>Remove from cart</Button>
           : <Button variant={same ? "secondary" : "primary"} className="h-11 flex-1 justify-between gap-3 px-4" onClick={add}><span>{same ? "In cart" : editing ? "Update item" : `Add ${qty} to basket`}</span><span className="tabular-nums">{usd(unit() * qty)}</span></Button>}
       </div>
@@ -140,14 +140,12 @@ export function ItemPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the item page opens or closes
   }, [isOpen]);    
   return (
-    <D.Root open={!!it} onOpenChange={v => { if (!v) close(); }}>
-      <D.Portal>
-        <D.Overlay className="fixed inset-0 z-50 bg-black/40 data-[state=open]:animate-dialog-overlay-show dark:bg-black/60" />
-        <D.Content aria-describedby={undefined} onOpenAutoFocus={e => e.preventDefault()}
-          className="fixed inset-0 z-50 flex flex-col bg-gray-50 focus:outline-none data-[state=open]:animate-slide-up-and-fade sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[90dvh] sm:w-[min(36rem,calc(100vw-2rem))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:overflow-hidden sm:rounded-xl sm:border sm:border-gray-200 sm:shadow-lg sm:data-[state=open]:animate-dialog-content-show dark:bg-gray-950 sm:dark:border-gray-800">
-          {it && <Body key={it.p.id + ":" + (it.edit ?? "")} it={it} close={close} />}
-        </D.Content>
-      </D.Portal>
-    </D.Root>
+    <Dialog open={!!it} onOpenChange={v => { if (!v) close(); }}>
+      <DialogContent aria-describedby={undefined} onOpenAutoFocus={e => e.preventDefault()}
+        className={cx("inset-0 flex w-full max-w-none translate-x-0 translate-y-0 flex-col overflow-visible rounded-none border-0 bg-gray-50 p-0 shadow-none focus-visible:outline-0 data-[state=open]:animate-slide-up-and-fade! dark:border-gray-800 dark:bg-gray-950",
+          "sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[90dvh] sm:w-[min(36rem,calc(100vw-2rem))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:overflow-hidden sm:rounded-xl sm:border sm:border-gray-200 sm:shadow-lg sm:data-[state=open]:animate-dialog-content-show!")}>
+        {it && <Body key={it.p.id + ":" + (it.edit ?? "")} it={it} close={close} />}
+      </DialogContent>
+    </Dialog>
   );
 }

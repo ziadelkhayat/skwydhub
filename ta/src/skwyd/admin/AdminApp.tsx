@@ -3,13 +3,13 @@ import { itemCls } from "@/components/layout/app-layout/sidebar-lib";
 import { Label } from "@/components/tremor/Label";
 // Skwyd Hub admin (admin.skwydhub.com) in the portal's TailAdmin look: sign in with email and password (Skwyd Hub admins only),
 // then Dashboard, Companies (each company's plan, owner and invoices), Invoices, Price List and Settings. Replaces the old hub.html admin.
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/components/tremor/Button";
+import { Input } from "@/components/tremor/Input";
 import { useTheme } from "@/contexts";
 import { sb } from "@/lib/supabase";
 import { cx, focusRing } from "@/components/tremor/utils";
 import { RiBillLine, RiBuilding2Line, RiDashboardLine, RiMenuLine, RiMore2Fill, RiPriceTag3Line, RiSettings5Line } from "@remixicon/react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSubMenu, DropdownMenuSubMenuContent, DropdownMenuSubMenuTrigger, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/tremor/Drawer";
 import { Suspense, lazy, useEffect, useState } from "react";
 import { NavLink, Route, Routes, useLocation } from "react-router";
@@ -49,7 +49,7 @@ function SignIn({ msg, onIn }: { msg: string; onIn: () => void }) {
         <div><Label htmlFor="ae" className="mb-1.5 block text-sm font-medium text-gray-900 dark:text-gray-50">Email <span className="text-red-500">*</span></Label><Input id="ae" type="email" autoComplete="username" required value={em} onChange={e => setEm(e.target.value)} /></div>
         <div><Label htmlFor="ap" className="mb-1.5 block text-sm font-medium text-gray-900 dark:text-gray-50">Password <span className="text-red-500">*</span></Label><Input id="ap" type="password" autoComplete="current-password" required value={pw} onChange={e => setPw(e.target.value)} /></div>
         {err && <p className="text-sm text-red-500">{err}</p>}
-        <Button className="h-9 w-full" disabled={busy}>{busy ? "Signing in…" : "Sign In"}</Button>
+        <Button type="button" className="h-9 w-full" disabled={busy}>{busy ? "Signing in…" : "Sign In"}</Button>
       </div></form></div>;
 }
 
@@ -60,7 +60,7 @@ function Shell() {
   // the same layout as the portal (Tremor's dashboard template): a white menu with the user at the bottom
   const navOf = (sm?: boolean) => <nav aria-label="Main" className="flex flex-1 flex-col"><ul role="list" className="space-y-0.5">{NAV.map(([to, t, I]) => <li key={to}><NavLink to={to} end={to === "/"} className={({ isActive }) => itemCls(isActive || (to === "/companies" && pathname === "/company"), sm)} title={sm ? t : undefined} aria-label={sm ? t : undefined}><I className={sm ? "size-5 shrink-0" : "size-4 shrink-0"} aria-hidden="true" />{sm ? null : t}</NavLink></li>)}</ul></nav>;
   const brand = <div className="flex justify-center px-2 pt-1"><SkwydLogo stacked label="admin" markClass="h-12 w-10" wordClass="h-9 w-auto" /></div>;
-  const user = (top?: boolean) => <DropdownMenu><DropdownMenuTrigger aria-label="User settings" className={cx("group flex items-center rounded-md text-sm font-medium text-gray-900 hover:bg-gray-100 data-[state=open]:bg-gray-100 dark:text-gray-50 hover:dark:bg-gray-400/10 data-[state=open]:dark:bg-gray-400/10", top ? "gap-3 p-1.5 pr-2" : "w-full justify-between p-2", focusRing)}>
+  const user = (top?: boolean) => <DropdownMenu><DropdownMenuTrigger aria-label="User settings" className={cx("outline-none", cx("group flex items-center rounded-md text-sm font-medium text-gray-900 hover:bg-gray-100 data-[state=open]:bg-gray-100 dark:text-gray-50 hover:dark:bg-gray-400/10 data-[state=open]:dark:bg-gray-400/10", top ? "gap-3 p-1.5 pr-2" : "w-full justify-between p-2", focusRing))}>
       <span className="flex min-w-0 items-center gap-3"><span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-gray-300 bg-white text-xs text-gray-700 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300" aria-hidden="true">{initials(me.email)}</span><span className="truncate">{me.email}</span></span>
       <RiMore2Fill className="size-4 shrink-0 text-gray-500" aria-hidden="true" /></DropdownMenuTrigger>
     <DropdownMenuContent align="end" className="sm:!min-w-[calc(var(--radix-dropdown-menu-trigger-width))]"><ThemeItems /><DropdownMenuSeparator /><DropdownMenuItem onSelect={signOut}>Sign out</DropdownMenuItem></DropdownMenuContent></DropdownMenu>;
@@ -74,8 +74,8 @@ function Shell() {
     <main className="min-w-0 lg:pl-72"><div>
       <div className="mx-auto w-full max-w-(--breakpoint-2xl) p-4 sm:px-6 sm:pt-8 sm:pb-10 lg:px-10 lg:pt-2">
       {view && <Callout className="mb-6" title={`Viewing ${view.name} in the portal`}>
-        <div className="flex flex-wrap items-center gap-2"><Button variant="secondary" render={<a href="https://dev.portal.skwydhub.com/" target="_blank" rel="noreferrer" />}>Open</Button>
-        <Button type="button" variant="secondary" onClick={async () => { await rpc("slick_stop_view"); await reload(); }}>Stop Viewing</Button></div></Callout>}
+        <div className="flex flex-wrap items-center gap-2"><Button asChild variant="secondary" className="gap-2"><a href="https://dev.portal.skwydhub.com/" target="_blank" rel="noreferrer">Open</a></Button>
+        <Button variant="secondary" type="button" onClick={async () => { await rpc("slick_stop_view"); await reload(); }}>Stop Viewing</Button></div></Callout>}
       <Suspense fallback={<Spin />}><Routes>
         <Route index element={<Pages.dash />} /><Route path="/companies" element={<Pages.cos />} /><Route path="/company" element={<Pages.co />} />
         <Route path="/invoices" element={<Pages.inv />} /><Route path="/prices" element={<Pages.prices />} /><Route path="/settings" element={<Pages.settings />} />
@@ -85,7 +85,7 @@ function Shell() {
 
 function ThemeItems() {
   const { themeMode, setThemeMode } = useTheme();
-  return <DropdownMenuSub><DropdownMenuSubTrigger>Theme</DropdownMenuSubTrigger><DropdownMenuSubContent><DropdownMenuRadioGroup value={themeMode} onValueChange={v => setThemeMode(v as any)}>
+  return <DropdownMenuSubMenu><DropdownMenuSubMenuTrigger>Theme</DropdownMenuSubMenuTrigger><DropdownMenuSubMenuContent><DropdownMenuRadioGroup value={themeMode} onValueChange={v => setThemeMode(v as any)}>
     <DropdownMenuRadioItem value="light">Light</DropdownMenuRadioItem><DropdownMenuRadioItem value="dark">Dark</DropdownMenuRadioItem><DropdownMenuRadioItem value="auto">System</DropdownMenuRadioItem>
-  </DropdownMenuRadioGroup></DropdownMenuSubContent></DropdownMenuSub>;
+  </DropdownMenuRadioGroup></DropdownMenuSubMenuContent></DropdownMenuSubMenu>;
 }

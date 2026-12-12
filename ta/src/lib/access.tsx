@@ -4,7 +4,7 @@
 // - the subscription banner (free trial, payment overdue, invoice ready), the lock screen once it ends, and the Skwyd Hub admin "viewing as" bar
 import { Callout } from "@/components/tremor/Callout";
 import { Card } from "@/components/tremor/Card";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/tremor/Button";
 import { useAuth } from "@/lib/auth-context";
 import { sb } from "@/lib/supabase";
 import { useEffect, useState } from "react";
@@ -26,7 +26,7 @@ export function SubBar() {
   const va = staff?.viewAs;
   if (va) return <Callout className="mb-4" variant="warning" title="Skwyd Hub admin view"><div className="flex flex-wrap items-center gap-3">
     <span>You're viewing <b>{va.name}</b> (account {va.accountNo || ""}) as Skwyd Hub admin. Changes you make here are saved to this business.</span>
-    <Button size="sm" variant="secondary" className="ms-auto" disabled={stopping} onClick={async () => { setStopping(true); await sb.rpc("slick_stop_view"); location.reload(); }}>Exit</Button></div></Callout>;
+    <Button type="button" variant="secondary" className="gap-1.5 px-2.5 py-1.5 ms-auto" disabled={stopping} onClick={async () => { setStopping(true); await sb.rpc("slick_stop_view"); location.reload(); }}>Exit</Button></div></Callout>;
   if (!sub || sub.complimentary || sub.state === "locked" || location.hash.startsWith("#/subscription")) return null;
   const cur = sub.billing?.currency || sub.quote?.currency || "USD", go = canOpen("/subscription");
   let warn = false, text: React.ReactNode = null, btn = "View Plan", title = "";
@@ -35,7 +35,7 @@ export function SubBar() {
   else if (sub.state === "active" && +sub.openInvoices && +sub.daysLeft <= 7) { title = "Invoice ready"; text = <>Your invoice of <b>{subMoney(sub.owed, cur)}</b> is ready. The plan renews in {days(+sub.daysLeft || 0)}.</>; }
   if (!text) return null;
   return <Callout className="mb-4" variant={warn ? "error" : "default"} title={title}><div className="flex flex-wrap items-center gap-3">
-    <span>{text}</span>{go && <Button size="sm" variant="secondary" className="ms-auto" render={<Link to="/subscription" />}>{btn}</Button>}</div></Callout>;
+    <span>{text}</span>{go && <Button asChild variant="secondary" className="gap-1.5 px-2.5 py-1.5 ms-auto"><Link to="/subscription">{btn}</Link></Button>}</div></Callout>;
 }
 
 /* ---------- a page the user may not open, or a module that isn't in the plan ---------- */
@@ -45,7 +45,7 @@ export function Blocked({ path }: { path: string }) {
   return <Card className="px-6 py-16 text-center">
     <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{plan ? `${MOD_NAME[m || ""] || "This module"} isn't in your plan` : "You don't have access to this page"}</h3>
     <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{plan ? "Add it to your Skwyd Hub subscription to use it." : "Ask the owner to give your role this permission (Employee Management → Roles)."}</p>
-    {plan && canOpen("/subscription") && <Button className="mt-5" render={<Link to="/subscription" />}>View Plan</Button>}</Card>;
+    {plan && canOpen("/subscription") && <Button asChild className="gap-2 mt-5"><Link to="/subscription">View Plan</Link></Button>}</Card>;
 }
 
 /* ---------- the lock screen once the subscription has ended (a Skwyd Hub admin viewing the business still gets in) ---------- */
@@ -59,6 +59,6 @@ export function Locked() {
     <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">To renew, contact {[b.supportPhone, b.supportEmail].filter(Boolean).join(" · ") || "Skwyd Hub support"}{sub?.company?.accountNo ? <> with your account number <b>{sub.company.accountNo}</b></> : null}.</p>
     {+sub?.owed > 0 && <div className="mt-5 flex items-center justify-between rounded-md bg-gray-50 px-4 py-3 dark:bg-gray-900"><span className="text-sm font-medium text-gray-700 dark:text-gray-300">Amount Due</span><b className="text-lg text-gray-900 dark:text-gray-50">{subMoney(sub.owed, cur)}</b></div>}
     {open.length > 0 && <ul className="mt-4 space-y-1 text-start text-sm text-gray-600 dark:text-gray-400">{open.map((i: any) => <li key={i.id}>{i.number} · {subMoney(i.total, i.currency)}</li>)}</ul>}
-    <div className="mt-6 flex justify-center gap-3"><Button variant="outline" onClick={() => location.reload()}>Check Again</Button><Button variant="outline" onClick={signOut}>Sign Out</Button></div>
+    <div className="mt-6 flex justify-center gap-3"><Button type="button" variant="secondary" onClick={() => location.reload()}>Check Again</Button><Button type="button" variant="secondary" onClick={signOut}>Sign Out</Button></div>
   </Card></div>;
 }
