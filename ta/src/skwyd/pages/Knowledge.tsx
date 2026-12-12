@@ -21,7 +21,6 @@ import { Textarea } from "@/components/tremor/Textarea";
 import { useAuth } from "@/lib/auth-context";
 import { put, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
-import { cn } from "@/utils";
 import { useRef, useState } from "react";
 import { type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
@@ -98,7 +97,7 @@ function Detail({ s, a, uName, back, edit, assign }: { s: S; a: Row; uName: (id:
   const items = itemsOf(a), aud = audience(s, a), rd = s.kb_reads.filter(r => r.articleId === a.id), byU = Object.fromEntries(rd.map(r => [r.staffId, r])), mon = new Date(nowT).toISOString().slice(0, 7);
   const viewed = aud.filter(u => byU[u.id]).length, vm = aud.filter(u => String(byU[u.id]?.lastViewedAt || byU[u.id]?.readAt || "").slice(0, 7) === mon).length, pc = (n: number) => aud.length ? Math.round(n * 100 / aud.length) : 0;
   const tree = (p: string, d: number): React.ReactNode => kids(items, p).filter(x => x.kind === "folder").map(f => <div key={f.id}>
-    <button type="button" onClick={() => setNode(f.id)} style={{ paddingInlineStart: 14 + d * 18 }} className={cn("flex w-full items-center gap-2 rounded-lg py-2 pe-3 text-start text-sm", node === f.id ? "bg-blue-50 text-blue-500 dark:bg-blue-500/10" : "text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-900")}>{ICO.folder}{f.name}</button>{tree(f.id, d + 1)}</div>);
+    <button type="button" onClick={() => setNode(f.id)} style={{ paddingInlineStart: 14 + d * 18 }} className={cx("flex w-full items-center gap-2 rounded-lg py-2 pe-3 text-start text-sm", node === f.id ? "bg-blue-50 text-blue-500 dark:bg-blue-500/10" : "text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-900")}>{ICO.folder}{f.name}</button>{tree(f.id, d + 1)}</div>);
   const Prev = ({ x }: { x: Item }) => x.kind === "folder" ? <Card asChild className="flex w-full items-center gap-3 p-4 text-start transition hover:border-blue-500"><button type="button" onClick={() => setNode(x.id)} >{ICO.folder}<b className="font-medium text-gray-900 dark:text-gray-50">{x.name}</b><span className="ms-auto text-xs text-gray-500">{kids(items, x.id).length} items</span></button></Card>
     : x.kind === "text" ? <div className="rounded-md border border-gray-200 p-4 dark:border-gray-800"><div className="mb-2 flex items-center gap-2">{ICO.text}<b className="font-medium text-gray-900 dark:text-gray-50">{x.name || "Text"}</b></div><Body t={x.body} /></div>
     : x.kind === "link" ? <a href={/^https?:\/\//i.test(x.url || "") ? x.url : "https://" + (x.url || "")} target="_blank" rel="noopener" className="flex items-center gap-3 rounded-md border border-gray-200 p-4 hover:border-blue-300 dark:border-gray-800">{ICO.link}<b className="font-medium text-gray-900 dark:text-gray-50">{x.name || x.url}</b><span className="ms-auto truncate text-xs text-gray-500">{x.url}</span></a>
@@ -114,8 +113,8 @@ function Detail({ s, a, uName, back, edit, assign }: { s: S; a: Row; uName: (id:
       </Card>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[260px_1fr]">
         <Card className="h-fit p-3">
-          <button type="button" onClick={() => setNode("")} className={cn("mb-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm font-medium", !node ? "bg-blue-50 text-blue-500 dark:bg-blue-500/10" : "text-gray-700 hover:bg-gray-50 dark:text-gray-300")}><RiPieChart2Line className="size-5" />Overall Statistics</button>
-          <button type="button" onClick={() => setNode("__root")} className={cn("flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm font-semibold", node === "__root" ? "bg-blue-50 text-blue-500 dark:bg-blue-500/10" : "text-gray-800 hover:bg-gray-50 dark:text-gray-50")}>{ICO.folder}{a.title}</button>
+          <button type="button" onClick={() => setNode("")} className={cx("mb-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm font-medium", !node ? "bg-blue-50 text-blue-500 dark:bg-blue-500/10" : "text-gray-700 hover:bg-gray-50 dark:text-gray-300")}><RiPieChart2Line className="size-5" />Overall Statistics</button>
+          <button type="button" onClick={() => setNode("__root")} className={cx("flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm font-semibold", node === "__root" ? "bg-blue-50 text-blue-500 dark:bg-blue-500/10" : "text-gray-800 hover:bg-gray-50 dark:text-gray-50")}>{ICO.folder}{a.title}</button>
           {tree("", 1)}
         </Card>
         <Card className="min-w-0">
@@ -164,7 +163,7 @@ function Editor({ s, a, step0, by, me, onDone }: { s: S; a: Row | null; step0: n
   const rm = async (it: Item) => { const gone = new Set([it.id]); let more = true; while (more) { more = false; E.items.forEach(x => { if (gone.has(x.parent) && !gone.has(x.id)) { gone.add(x.id); more = true; } }); }
     if (await askYes(it.kind === "folder" ? `Delete the folder ${it.name} and everything in it?` : `Delete ${it.name || "this item"}?`, "Delete", true)) up({ items: E.items.filter(x => !gone.has(x.id)) }); };
   const tree = (p: string, d: number): React.ReactNode => kids(E.items, p).filter(x => x.kind === "folder").map(f => <div key={f.id}>
-    <div onClick={() => setFolder(f.id)} style={{ paddingInlineStart: 14 + d * 18 }} className={cn("group flex cursor-pointer items-center gap-2 rounded-lg py-2 pe-2 text-sm", folder === f.id ? "bg-blue-50 text-blue-500 dark:bg-blue-500/10" : "text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-900")}>
+    <div onClick={() => setFolder(f.id)} style={{ paddingInlineStart: 14 + d * 18 }} className={cx("group flex cursor-pointer items-center gap-2 rounded-lg py-2 pe-2 text-sm", folder === f.id ? "bg-blue-50 text-blue-500 dark:bg-blue-500/10" : "text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-900")}>
       {ICO.folder}<span className="flex-1 truncate">{f.name}</span><Button type="button" variant="ghost" title="Rename" aria-label="Rename" onClick={e => { e.stopPropagation(); setDlg({ kind: "folder", it: f }); }} className="gap-2 p-1 opacity-0 group-hover:opacity-100"><RiPencilLine className="size-4" /></Button></div>{tree(f.id, d + 1)}</div>);
   const crumbs: Item[] = []; for (let f = E.items.find(x => x.id === folder); f; f = E.items.find(x => x.id === f!.parent)) crumbs.unshift(f);
   const list = q.trim() ? E.items.filter(x => ((x.name || "") + " " + (x.url || "") + " " + (x.body || "")).toLowerCase().includes(q.trim().toLowerCase())) : kids(E.items, folder);
@@ -180,8 +179,8 @@ function Editor({ s, a, step0, by, me, onDone }: { s: S; a: Row | null; step0: n
     return (
       <>
         <PageBreadcrumb pageTitle={STEPS[step - 1]} />
-        <div className="mb-6 flex items-center justify-center gap-3">{STEPS.map((t, i) => <div key={t} className="flex items-center gap-3">{i > 0 && <i className={cn("h-px w-10", step > i ? "bg-blue-500" : "bg-gray-300")} />}
-          <span className={cn("flex size-8 items-center justify-center rounded-full text-sm font-semibold", step > i + 1 ? "bg-blue-500 text-white" : step === i + 1 ? "border-2 border-blue-500 text-blue-500" : "bg-gray-100 text-gray-400 dark:bg-gray-900")}>{step > i + 1 ? "✓" : "0" + (i + 1)}</span><small className="hidden text-sm text-gray-600 sm:inline dark:text-gray-400">{t}</small></div>)}</div>
+        <div className="mb-6 flex items-center justify-center gap-3">{STEPS.map((t, i) => <div key={t} className="flex items-center gap-3">{i > 0 && <i className={cx("h-px w-10", step > i ? "bg-blue-500" : "bg-gray-300")} />}
+          <span className={cx("flex size-8 items-center justify-center rounded-full text-sm font-semibold", step > i + 1 ? "bg-blue-500 text-white" : step === i + 1 ? "border-2 border-blue-500 text-blue-500" : "bg-gray-100 text-gray-400 dark:bg-gray-900")}>{step > i + 1 ? "✓" : "0" + (i + 1)}</span><small className="hidden text-sm text-gray-600 sm:inline dark:text-gray-400">{t}</small></div>)}</div>
         <div className="space-y-3">
           {step === 3 ? <div className="grid grid-cols-1 gap-6 p-5 lg:grid-cols-2 lg:p-6">
             <div className="rounded-md border border-gray-200 p-5 dark:border-gray-800"><b className="text-gray-900 dark:text-gray-50">Assigned Employees · {aud.length}</b>
@@ -219,7 +218,7 @@ function Editor({ s, a, step0, by, me, onDone }: { s: S; a: Row | null; step0: n
         <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr]">
           <aside className="border-b border-gray-100 p-3 lg:border-e lg:border-b-0 dark:border-gray-800">
             <p className="px-3 pb-2 text-xs font-medium text-gray-500">Folders</p>
-            <div onClick={() => setFolder("")} className={cn("group flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold", !folder ? "bg-blue-50 text-blue-500 dark:bg-blue-500/10" : "text-gray-800 hover:bg-gray-50 dark:text-gray-50")}>
+            <div onClick={() => setFolder("")} className={cx("group flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold", !folder ? "bg-blue-50 text-blue-500 dark:bg-blue-500/10" : "text-gray-800 hover:bg-gray-50 dark:text-gray-50")}>
               {ICO.folder}<span className="flex-1 truncate">{E.title || "Untitled"}</span><button type="button" title="Rename" onClick={e => { e.stopPropagation(); setDlg({ kind: "name" }); }}><RiPencilLine className="size-4" /></button></div>
             {tree("", 1)}
             <Button type="button" variant="secondary" className="gap-2 mt-3 w-full" onClick={() => setDlg({ kind: "folder" })}><RiAddLine className="size-4.5" />Add Folder</Button>
@@ -234,7 +233,7 @@ function Editor({ s, a, step0, by, me, onDone }: { s: S; a: Row | null; step0: n
             <div className="divide-y divide-gray-100 rounded-md border border-gray-200 dark:divide-gray-800 dark:border-gray-800">
               {!folder && E.body && <div className="flex items-center gap-3 px-4 py-3">{ICO.text}<b className="text-sm font-medium text-gray-900 dark:text-gray-50">Text (from the old article)</b><span className="flex-1 truncate text-xs text-gray-500">{E.body.slice(0, 80)}</span>
                 <Button type="button" variant="ghost" onClick={() => setDlg({ kind: "text", it: "__body" })} className="aspect-square p-1.5"><RiPencilLine className="size-4" /></Button></div>}
-              {list.map(x => <div key={x.id} onClick={() => x.kind === "folder" && setFolder(x.id)} className={cn("flex items-center gap-3 px-4 py-3", x.kind === "folder" && "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900")}>
+              {list.map(x => <div key={x.id} onClick={() => x.kind === "folder" && setFolder(x.id)} className={cx("flex items-center gap-3 px-4 py-3", x.kind === "folder" && "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900")}>
                 {ICO[x.kind]}<b className="text-sm font-medium text-gray-900 dark:text-gray-50">{x.name || x.url || "Text"}</b>
                 <span className="flex-1 truncate text-xs text-gray-500">{x.kind === "folder" ? kids(E.items, x.id).length + " items" : x.kind === "link" ? x.url : x.kind === "text" ? String(x.body || "").slice(0, 80) : x.size ? (x.size / 1048576).toFixed(1) + " MB" : ""}</span>
                 {x.kind !== "folder" && <Button type="button" variant="ghost" title="Edit" onClick={e => { e.stopPropagation(); setDlg({ kind: x.kind === "file" ? "rename" : x.kind, it: x }); }} className="aspect-square p-1.5"><RiPencilLine className="size-4" /></Button>}
@@ -277,7 +276,7 @@ function ItemDialog({ d, E, folder, up, cats, onClose }: { d: any; E: Ed; folder
   }
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className={cx("grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300", cn("w-full overflow-y-auto", d.kind === "text" ? "sm:max-w-2xl" : "sm:max-w-md"))} aria-describedby={undefined}>
+      <DialogContent className={cx("grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300", cx("w-full overflow-y-auto", d.kind === "text" ? "sm:max-w-2xl" : "sm:max-w-md"))} aria-describedby={undefined}>
         <DialogHeader className="pr-8"><DialogTitle>{title}</DialogTitle></DialogHeader>
         <form className="mt-6 space-y-5" onSubmit={e => { e.preventDefault(); save(); }}>
           {d.kind === "settings" ? <>

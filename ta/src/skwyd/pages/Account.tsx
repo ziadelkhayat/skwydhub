@@ -19,7 +19,7 @@ import { useAuth } from "@/lib/auth-context";
 import { put, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { DIALS, WORLD } from "@/lib/world";
-import { cn } from "@/utils";
+import { cx } from "@/components/tremor/utils";
 import { useEffect, useState } from "react";
 import { live, useS } from "../crud/crud-lib";
 import { pinHash } from "../crud/configs";
@@ -200,7 +200,7 @@ export function SubscriptionPage() {
     <Card title="General Information"><div className="grid grid-cols-1 gap-5 sm:grid-cols-3">{[["Account Package Type", pkg], ["Account Creation Date", co.createdAt ? sDate(co.createdAt) + " " + new Date(co.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "—"], ["Account Email", co.email || "—"]].map(([l, x]) =>
       <div key={l}><span className="block text-sm text-gray-500 dark:text-gray-400">{l}</span><b className="text-sm font-medium break-words text-gray-900 dark:text-gray-50">{x}</b></div>)}</div></Card>
     {mods.length > 0 && <Card title="Modules"><div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{mods.map((p: any) => { const on = s.complimentary || (s.modules || []).includes(p.id);
-      return <div key={p.id} className={cn("flex items-center justify-between rounded-lg border border-gray-200 px-4 py-3 text-sm dark:border-gray-800", !on && "opacity-60")}><span className="text-gray-900 dark:text-gray-50">{p.name}</span><Badge variant={on ? "success" : "neutral"}>{on ? "Included" : "Not Included"}</Badge></div>; })}</div></Card>}
+      return <div key={p.id} className={cx("flex items-center justify-between rounded-lg border border-gray-200 px-4 py-3 text-sm dark:border-gray-800", !on && "opacity-60")}><span className="text-gray-900 dark:text-gray-50">{p.name}</span><Badge variant={on ? "success" : "neutral"}>{on ? "Included" : "Not Included"}</Badge></div>; })}</div></Card>}
     {!s.complimentary && q && <Card title={`Your Plan · Billed ${q.cycle === "yearly" ? "Yearly" : "Monthly"}`}><div className="overflow-x-auto"><Table><TableHead><TableRow><TableHeaderCell>Item</TableHeaderCell><TableHeaderCell className="text-end">Quantity</TableHeaderCell><TableHeaderCell className="text-end">Price</TableHeaderCell><TableHeaderCell className="text-end">Amount</TableHeaderCell></TableRow></TableHead><TableBody>
       {(q.lines || []).map((l: any, i: number) => <TableRow key={i} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell>{l.name}</TableCell><TableCell className="text-end">{(+l.qty || 0).toLocaleString("en-US")}</TableCell><TableCell className="text-end">{m(l.price, q.currency)}<span className="text-xs text-gray-500">{unit(l)}</span></TableCell><TableCell className="text-end">{m(l.amount, q.currency)}</TableCell></TableRow>)}
       {+q.discount > 0 && <><TableRow><TableCell colSpan={3} className="text-end">Subtotal</TableCell><TableCell className="text-end">{m(q.subtotal, q.currency)}</TableCell></TableRow><TableRow><TableCell colSpan={3} className="text-end">Discount</TableCell><TableCell className="text-end">−{m(q.discount, q.currency)}</TableCell></TableRow></>}

@@ -13,7 +13,7 @@ import { Input } from "@/components/tremor/Input";
 import { Input as TInput } from "@/components/tremor/Input";
 import { useAuth } from "@/lib/auth-context";
 import { put, type Row } from "@/lib/db";
-import { cn } from "@/utils";
+import { cx } from "@/components/tremor/utils";
 import { useEffect, useRef, useState } from "react";
 import { type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
@@ -52,14 +52,14 @@ export function TeamChatPage() {
     const id = nid("cg"); try { await put("chat_groups", id, { name: u.name, kind: "group", memberIds: [u.id], roleIds: [], branchIds: [], createdBy: by, deleted: false }); setSel(id); setAdding(false); setKind(""); } catch { toast("Couldn't start the chat", "error"); } }
   const emps = s.users.filter(u => live(u) && u.active !== false && !isAdminRow(u) && (!aq.trim() || (String(u.name || "") + " " + String(u.phone || "")).toLowerCase().includes(aq.trim().toLowerCase()))).sort((a, b) => String(a.name).localeCompare(String(b.name)));
   const roleOf = (u: Row) => roleIds(u).map(id => s.roles.find(r => r.id === id)?.name).filter(Boolean)[0] || u.jobTitle || "";
-  const Item = ({ x }: { x: Row }) => { const l = last(x); return <button type="button" onClick={() => setSel(x.id)} className={cn("flex w-full items-center gap-3 px-4 py-3 text-start", x.id === sel ? "bg-blue-50 dark:bg-blue-500/10" : "hover:bg-gray-50 dark:hover:bg-gray-900")}>
+  const Item = ({ x }: { x: Row }) => { const l = last(x); return <button type="button" onClick={() => setSel(x.id)} className={cx("flex w-full items-center gap-3 px-4 py-3 text-start", x.id === sel ? "bg-blue-50 dark:bg-blue-500/10" : "hover:bg-gray-50 dark:hover:bg-gray-900")}>
     <Av n={name(x)} /><span className="min-w-0 flex-1"><b className="flex items-center gap-1.5 text-sm font-medium text-gray-900 dark:text-gray-50"><span className="truncate">{name(x)}</span>{direct(x) ? <Badge variant="neutral">Private</Badge> : x.kind === "channel" ? <Badge variant="neutral">Channel</Badge> : null}</b>
       <span className="block truncate text-xs text-gray-500">{l ? (l.fromOffice ? "You: " : (l.senderName || "") + ": ") + l.body : members(x).length + " members"}</span></span>{l && <span className="shrink-0 text-xs text-gray-400">{tm(l.createdAt)}</span>}</button>; };
   const sub = g && !direct(g) ? [...(g.branchIds || []).map((id: string) => s.branches.find(b => b.id === id)?.name).filter(Boolean).map((n: string) => "Store: " + n), ...(g.roleIds || []).map((id: string) => s.roles.find(r => r.id === id)?.name).filter(Boolean).map((n: string) => "Role: " + n), ...(g.memberIds || []).map((id: string) => byId[id]?.name || "—")].join(", ") || "No members" : "";
   return <>
     <PageBreadcrumb pageTitle="Chats" />
     <div className="relative w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xs dark:border-gray-900 dark:bg-[#090E1A] grid h-[calc(100dvh-220px)] min-h-[480px] grid-cols-1 overflow-hidden md:grid-cols-[320px_1fr]">
-      <aside className={cn("flex min-h-0 flex-col border-gray-200 md:border-e dark:border-gray-800", g && "hidden md:flex")}>
+      <aside className={cx("flex min-h-0 flex-col border-gray-200 md:border-e dark:border-gray-800", g && "hidden md:flex")}>
         {adding ? <>
           <div className="flex items-center gap-2 border-b border-gray-200 p-4 dark:border-gray-800"><Button type="button" variant="ghost" aria-label="Back" onClick={() => setAdding(false)} className="aspect-square p-1.5"><RiArrowLeftLine className="size-5" /></Button><b className="text-gray-900 dark:text-gray-50">Add new</b></div>
           <div className="p-3"><TInput type="search" autoFocus placeholder="Search name or number" value={aq} onChange={e => setAq(e.target.value)} /></div>
@@ -73,13 +73,13 @@ export function TeamChatPage() {
             <div className="flex flex-wrap gap-2">{[["", "All"], ["group", "Group"], ["channel", "Channel"], ["direct", "Private"]].map(([k, t]) => <ChoiceButton on={kind === k} key={k} onClick={() => setKind(k)} className="text-xs">{t}</ChoiceButton>)}</div></div>
           <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto">{!gs.length ? <p className="px-4 py-10 text-center text-sm text-gray-500">{qq ? "Nothing matches." : kind === "direct" ? "No private chats yet." : "No conversations yet."}</p> : gs.map(x => <Item key={x.id} x={x} />)}</div></>}
       </aside>
-      <section className={cn("flex min-h-0 flex-col", !g && "hidden md:flex")}>
+      <section className={cx("flex min-h-0 flex-col", !g && "hidden md:flex")}>
         {!g ? <div className="m-auto max-w-sm px-6 text-center"><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">Start Chatting</h3><p className="mt-1 text-sm text-gray-500">Message the team in groups and channels. Employees answer in the SKWYD apps.</p><Button type="button" className="mt-4" onClick={() => { setAdding(true); setAq(""); }}>Start Chatting</Button></div> : <>
           <header className="flex items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-800"><Button type="button" variant="ghost" className="aspect-square p-1.5 md:hidden" aria-label="Back" onClick={() => setSel("")}><RiArrowLeftLine className="size-5" /></Button><Av n={name(g)} />
             <div className="min-w-0 flex-1"><b className="block truncate text-sm font-medium text-gray-900 dark:text-gray-50">{name(g)}</b><span className="block truncate text-xs text-gray-500">{direct(g) ? "Private chat between two employees · read only" : `${sub} · ${members(g).length} members`}</span></div>
             {!direct(g) && <Button type="button" variant="secondary" onClick={() => setDlg({ g, kind: g.kind })} className="gap-1.5 px-2.5 py-1.5">{g.kind === "channel" ? "Edit Channel" : "Edit Group"}</Button>}</header>
           <div ref={box} className="custom-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-gray-50 p-4 dark:bg-gray-900">{!msgs.length ? <p className="m-auto text-sm text-gray-500">{direct(g) ? "No messages yet." : "No messages yet. Say hello!"}</p> : msgs.map(m => { const me = direct(g) ? m.senderId === (g.memberIds || [])[0] : m.fromOffice;
-            return <div key={m.id} className={cn("flex max-w-[75%] flex-col", me ? "self-end items-end" : "self-start items-start")}><span className={cn("rounded-lg px-3.5 py-2 text-sm whitespace-pre-wrap", me ? "rounded-br-sm bg-blue-500 text-white" : "rounded-bl-sm bg-white text-gray-800 shadow-xs dark:bg-gray-800 dark:text-gray-50")}>
+            return <div key={m.id} className={cx("flex max-w-[75%] flex-col", me ? "self-end items-end" : "self-start items-start")}><span className={cx("rounded-lg px-3.5 py-2 text-sm whitespace-pre-wrap", me ? "rounded-br-sm bg-blue-500 text-white" : "rounded-bl-sm bg-white text-gray-800 shadow-xs dark:bg-gray-800 dark:text-gray-50")}>
               {(!me || direct(g)) && <b className="block text-xs font-semibold opacity-80">{m.senderName || "—"}</b>}{m.body}</span><small className="mt-0.5 text-xs text-gray-400">{me && !direct(g) && m.senderName ? m.senderName + " · " : ""}{tm(m.createdAt)}</small></div>; })}</div>
           {!direct(g) && <form onSubmit={send} className="flex gap-2 border-t border-gray-200 p-3 dark:border-gray-800"><Input placeholder="Write a message…" autoComplete="off" maxLength={2000} value={draft} onChange={e => setDraft(e.target.value)} className="flex-1" /><Button type="submit">Send</Button></form>}</>}
       </section>

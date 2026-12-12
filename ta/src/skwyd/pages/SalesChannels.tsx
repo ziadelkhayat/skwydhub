@@ -21,7 +21,7 @@ import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/t
 import { Switch } from "@/components/tremor/Switch";
 import { put, remove, type Row } from "@/lib/db";
 import { money, nowMs } from "@/lib/util";
-import { cn } from "@/utils";
+import { cx } from "@/components/tremor/utils";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { type S } from "../crud/CrudPage";
@@ -126,7 +126,7 @@ function Tree({ s, M, open }: { s: S; M: M; open: (b: string, c: string) => void
   const [ex, setEx] = useState<Set<string>>(new Set()), [dlg, setDlg] = useState<string | null>(null), F = useBrandStore();
   const list = s.branches.filter(b => live(b) && b.active !== false && inBS(s.branches, F.brand, F.store, b.id)), brands = s.brands.filter(b => live(b) && (!F.brand || inSel(F.brand, b.id)));
   const tog = (k: string) => setEx(o => { const n = new Set(o); if (n.has(k)) { n.delete(k); if (k.startsWith("b:")) list.filter(b => b.brandId === k.slice(2)).forEach(b => n.delete(b.id)); } else n.add(k); return n; });
-  const Chev = ({ on }: { on: boolean }) => <RiArrowDownSLine className={cn("size-4 text-gray-400 transition-transform", !on && "-rotate-90 rtl:rotate-90")} />;
+  const Chev = ({ on }: { on: boolean }) => <RiArrowDownSLine className={cx("size-4 text-gray-400 transition-transform", !on && "-rotate-90 rtl:rotate-90")} />;
   const brRow = (b: Row) => { const cs = M.scFor(b.id), on = ex.has(b.id); return <div key={b.id} className="border-t border-gray-200 dark:border-gray-800">
     <button type="button" onClick={() => tog(b.id)} className="flex w-full items-center gap-3 px-5 py-3 ps-10 text-start text-sm hover:bg-gray-50 dark:hover:bg-gray-900"><Chev on={on} /><b className="font-medium text-gray-900 dark:text-gray-50">{b.name}</b><span className="text-gray-500">{cs.length} channel{cs.length === 1 ? "" : "s"}</span></button>
     {on && <div className="pb-2">{cs.map(c => <button key={c.id} type="button" onClick={() => open(b.id, scCode(c))} className="flex w-full border-t border-gray-100 dark:border-gray-800 items-center gap-3 px-5 py-2.5 ps-16 text-start text-sm hover:bg-gray-50 dark:hover:bg-gray-900">
@@ -263,7 +263,7 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
   const nCatTop = rowsOf("").filter(x => !x.sub).map(x => x.c), nCatOn = nCatTop.filter(catOn).length;
   const vis = rowsOf(cq.trim().toLowerCase()).filter(({ c, sub }) => !sub || cq || cex.has(catPar(c)));
   const PriceIn = ({ v, ph, dis, onSet, label }: { v: string; ph: number; dis?: boolean; onSet: (v: string) => void; label: string }) =>
-    <Input key={v} aria-label={label} inputMode="decimal" defaultValue={v} placeholder={String(ph)} disabled={dis} inputClassName={cn("w-24 text-end", v !== "" && "border-blue-500 dark:border-blue-700")} onBlur={e => { const x = e.target.value.trim(); if (x !== v) onSet(x); }} onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />;
+    <Input key={v} aria-label={label} inputMode="decimal" defaultValue={v} placeholder={String(ph)} disabled={dis} inputClassName={cx("w-24 text-end", v !== "" && "border-blue-500 dark:border-blue-700")} onBlur={e => { const x = e.target.value.trim(); if (x !== v) onSet(x); }} onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />;
 
   return <>
     <PageBreadcrumb pageTitle="Sales Channels" current={ch.name + (br ? " · " + br.name : "")} />
@@ -286,13 +286,13 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
           : !vis.length ? <p className="px-4 py-6 text-center text-sm text-gray-500">No categories match.</p>
           : vis.map(({ c, sub }) => { const on = catOn(c), nSub = cats.filter(x => catPar(x) === c.id).length; return (
             <div key={c.id} {...dnd("c:" + c.id)} onClick={() => { setCat(c.id); setIsel(new Set()); if (!sub && nSub) setCex(o => new Set(o).add(c.id)); }}
-              className={cn("flex cursor-pointer items-center gap-2.5 border-b border-gray-100 px-4 py-2.5 text-sm dark:border-gray-800", sub && "ps-10", c.id === cat ? "bg-blue-50 dark:bg-blue-500/10" : "hover:bg-gray-50 dark:hover:bg-gray-900", !on && "opacity-60", drag?.k === "c:" + c.id && "opacity-40")}>
+              className={cx("flex cursor-pointer items-center gap-2.5 border-b border-gray-100 px-4 py-2.5 text-sm dark:border-gray-800", sub && "ps-10", c.id === cat ? "bg-blue-50 dark:bg-blue-500/10" : "hover:bg-gray-50 dark:hover:bg-gray-900", !on && "opacity-60", drag?.k === "c:" + c.id && "opacity-40")}>
               <CB label={"Select " + c.name} on={csel.has(c.id)} set={v => setCsel(o => { const n = new Set(o); if (v) n.add(c.id); else n.delete(c.id); return n; })} />
               {!cq && <span className="cursor-grab text-gray-400 select-none" aria-hidden>⋮⋮</span>}
               <span onClick={e => e.stopPropagation()}><Switch size="small" checked={on} aria-label={"Show " + c.name} onCheckedChange={v => change({ ["cat:" + c.id]: { on: v } })} /></span>
               {!sub && <span className="size-8 shrink-0 overflow-hidden rounded-md bg-gray-100 dark:bg-gray-800">{c.imageUrl && <img src={c.imageUrl} alt="" className="size-full object-cover" />}</span>}
               <span className="min-w-0 flex-1"><b className="block truncate font-medium text-gray-900 dark:text-gray-50">{c.name}</b>{!sub && nSub > 0 && <span className="text-xs text-gray-500">{nSub} sub-categor{nSub === 1 ? "y" : "ies"}</span>}</span>
-              {!sub && nSub > 0 && <button type="button" aria-label={cex.has(c.id) ? "Hide sub-categories" : "Show sub-categories"} onClick={e => { e.stopPropagation(); setCex(o => { const n = new Set(o); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; }); }}><RiArrowDownSLine className={cn("size-4 text-gray-400", !(cq || cex.has(c.id)) && "-rotate-90 rtl:rotate-90")} /></button>}
+              {!sub && nSub > 0 && <button type="button" aria-label={cex.has(c.id) ? "Hide sub-categories" : "Show sub-categories"} onClick={e => { e.stopPropagation(); setCex(o => { const n = new Set(o); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; }); }}><RiArrowDownSLine className={cx("size-4 text-gray-400", !(cq || cex.has(c.id)) && "-rotate-90 rtl:rotate-90")} /></button>}
               <span onClick={e => e.stopPropagation()}><DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" aria-label="Category actions" className="aspect-square p-1">⋯</Button></DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-36 p-2"><DropdownMenuItem onClick={() => setEdit(c)}>Edit</DropdownMenuItem><DropdownMenuItem className="text-red-600 dark:text-red-500" onClick={() => delCats([c.id])}>Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu></span>
             </div>); })}</div>
@@ -313,7 +313,7 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
             <div className="overflow-x-auto"><Table className="min-w-[640px]"><TableHead><TableRow><TableHeaderCell className="w-24" /><TableHeaderCell>Product</TableHeaderCell>{types.map(([t, tl]) => <TableHeaderCell key={t}>{tl}</TableHeaderCell>)}<TableHeaderCell /></TableRow></TableHead>
               <TableBody>{!rows.length ? <TableRow><TableCell colSpan={types.length + 3} className="px-4 py-8 text-center text-gray-500">No products match.</TableCell></TableRow> : rows.flatMap(r => [r, ...M.varKids(r).map(k => Object.assign(Object.create(null), k, { __par: r }))]).map((r: any) => {
                 const par = r.__par as Row | undefined, x = st(r), vk = par ? [] : M.varKids(r), nm = par ? ((par.variants || []).find((v: any) => v.productId === r.id)?.name || r.name) : r.name, base = x.price !== "" ? +x.price : x.fallback;
-                return <TableRow key={r.id} {...(par ? {} : dnd("p:" + r.id, cur.id))} className={cn("hover:bg-gray-50 dark:hover:bg-gray-900", !x.on && "opacity-60")}>
+                return <TableRow key={r.id} {...(par ? {} : dnd("p:" + r.id, cur.id))} className={cx("hover:bg-gray-50 dark:hover:bg-gray-900", !x.on && "opacity-60")}>
                   <TableCell><div className="flex items-center gap-2">{par ? <span className="ps-10" /> : <><CB label={"Select " + nm} on={isel.has(r.id)} set={v => setIsel(o => { const n = new Set(o); if (v) n.add(r.id); else n.delete(r.id); return n; })} />{!qq && <span className="cursor-grab text-gray-400 select-none" aria-hidden>⋮⋮</span>}</>}
                     <span onClick={e => e.stopPropagation()}><Switch size="small" checked={x.on} aria-label={nm + " on the " + ch.name + " menu"} onCheckedChange={v => setTypesOf([r.id], v)} /></span></div></TableCell>
                   <TableCell className="min-w-48"><div className="flex items-center gap-3">{par ? <span className="text-gray-400">↳</span> : <span className="size-9 shrink-0 overflow-hidden rounded-md bg-gray-100 dark:bg-gray-800">{r.imageUrl && <img src={r.imageUrl} alt="" className="size-full object-cover" />}</span>}
@@ -336,11 +336,11 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
       return <Drawer open onOpenChange={v => !v && setItem("")}><DrawerContent className="w-full overflow-y-auto sm:max-w-3xl">
         <DrawerHeader className="p-0"><DrawerTitle className="text-lg font-semibold text-gray-900 dark:text-gray-50">{r.name}</DrawerTitle><span className="text-sm text-gray-500">{[s.brands.find(x => x.id === br?.brandId)?.name, br?.name, ch.name].filter(Boolean).join(" / ")}</span></DrawerHeader>
         {!ls.length ? <p className="text-sm text-gray-500">This item has no modifiers.</p> : <div className="overflow-x-auto"><Table className="w-full min-w-[560px] text-sm"><TableBody>{ls.map((l: any) => { const os = M.modOptions(l.modifierId), gt = grpTypes(l), gOn = types.some(([t]) => gt[t]);
-          return [<TableRow key={l.modifierId} className={cn("border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-900", !gOn && "opacity-60")}><TableCell><div className="flex flex-wrap items-center gap-2">
+          return [<TableRow key={l.modifierId} className={cx("border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-900", !gOn && "opacity-60")}><TableCell><div className="flex flex-wrap items-center gap-2">
             <Switch size="small" checked={gOn} aria-label={M.modName(l.modifierId) + " on this menu"} onCheckedChange={v => change({ ["mg:" + r.id + "|" + l.modifierId]: Object.fromEntries(types.map(([t]) => ["to_" + t, v])) })} />
             <b className="font-medium text-gray-900 dark:text-gray-50">{M.modName(l.modifierId)}</b><Badge variant="neutral">{rule(l)}</Badge>{+l.free > 0 && <Badge variant="neutral">{l.free} free</Badge>}<span className="text-xs text-gray-500">{os.filter(o => optSt(r, o).on).length}/{os.length} on</span></div></TableCell>
             {types.map(([t, tl]) => <TableCell key={t} className="px-3 py-2.5"><Label className="flex items-center gap-2 text-xs text-gray-500"><Switch size="small" checked={gt[t]} aria-label={`${M.modName(l.modifierId)} for ${tl}`} onCheckedChange={v => change({ ["mg:" + r.id + "|" + l.modifierId]: { ["to_" + t]: v } })} />{tl}</Label></TableCell>)}</TableRow>,
-            ...os.map(o => { const x = optSt(r, o), ob = +o.price || 0; return <TableRow key={o.id} className={cn("border-b border-gray-200 dark:border-gray-800", !x.on && "opacity-60")}>
+            ...os.map(o => { const x = optSt(r, o), ob = +o.price || 0; return <TableRow key={o.id} className={cx("border-b border-gray-200 dark:border-gray-800", !x.on && "opacity-60")}>
               <TableCell><div className="flex items-center gap-3 ps-4"><Switch size="small" checked={x.on} aria-label={o.name} onCheckedChange={v => change({ ["mo:" + r.id + "|" + o.id]: { on: v, ...Object.fromEntries(types.map(([t]) => ["to_" + t, v])) } })} />
                 <span><b className="block font-medium text-gray-900 dark:text-gray-50">{o.name}</b><span className="text-xs text-gray-500">{ob ? money(ob) : "Free"}</span></span></div></TableCell>
               {types.map(([t, tl]) => <TableCell key={t}><div className="flex items-center gap-2"><Switch size="small" checked={x.types[t]} aria-label={`${o.name} for ${tl}`} onCheckedChange={v => { const on2 = types.some(([y]) => y === t ? v : x.types[y]); void change({ ["mo:" + r.id + "|" + o.id]: { ["to_" + t]: v, on: on2 } }); }} />
@@ -390,7 +390,7 @@ function AddItems({ s, M, c, onClose }: { s: S; M: M; c: Row; onClose: () => voi
     <TInput type="search" className="mt-3" placeholder="Search products" value={q} onChange={e => setQ(e.target.value)} autoFocus />
     <div className="mt-3 space-y-5">{!Object.keys(groups).length ? <p className="py-8 text-center text-sm text-gray-500">No products.</p> : Object.keys(groups).sort().map(g => { const ps = groups[g].sort(bySort), allOn = ps.every(p => on.has(p.id));
       return <div key={g}><div className="mb-2 flex items-center justify-between"><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{g}</b><Button variant="ghost" type="button" className="border-0 p-0 font-normal text-blue-500 shadow-none hover:bg-transparent hover:underline dark:text-blue-500" onClick={() => setOn(o => { const n = new Set(o); ps.forEach(p => allOn ? n.delete(p.id) : n.add(p.id)); return n; })}>{allOn ? "Clear" : "Select all"}</Button></div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{ps.map(p => <Label key={p.id} className={cn("flex cursor-pointer items-center gap-3 rounded-lg border p-2 text-sm", on.has(p.id) ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10" : "border-gray-200 dark:border-gray-800")}>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{ps.map(p => <Label key={p.id} className={cx("flex cursor-pointer items-center gap-3 rounded-lg border p-2 text-sm", on.has(p.id) ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10" : "border-gray-200 dark:border-gray-800")}>
           <Checkbox checked={on.has(p.id)} onCheckedChange={(chk) => setOn(o => { const n = new Set(o); if (chk) n.add(p.id); else n.delete(p.id); return n; })} />
           <span className="size-9 shrink-0 overflow-hidden rounded-md bg-gray-100 dark:bg-gray-800">{p.imageUrl && <img src={p.imageUrl} alt="" loading="lazy" className="size-full object-cover" />}</span>
           <span className="min-w-0"><b className="block truncate font-medium text-gray-900 dark:text-gray-50">{p.name}</b><span className="text-xs text-gray-500">{priceOf(p)}</span></span></Label>)}</div></div>; })}</div>

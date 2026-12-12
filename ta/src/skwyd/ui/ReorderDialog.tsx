@@ -3,7 +3,7 @@ import { RiCloseLine } from "@remixicon/react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
 import { useState } from "react";
 import { Button } from "@/components/tremor/Button";
-import { cn } from "@/utils";
+import { cx } from "@/components/tremor/utils";
 
 export function ReorderDialog({ title, note, items, onSave, onClose }: { title: string; note?: string; items: { id: string; name: string }[]; onSave: (ids: string[]) => Promise<boolean | void>; onClose: () => void }) {
   const [l, setL] = useState(items), [busy, setBusy] = useState(false), [drag, setDrag] = useState<number | null>(null);
@@ -20,7 +20,7 @@ export function ReorderDialog({ title, note, items, onSave, onClose }: { title: 
           <ul className="mt-6 max-h-[60vh] space-y-2 overflow-y-auto">
             {l.map((r, i) => (
               <li key={r.id} draggable onDragStart={() => setDrag(i)} onDragOver={e => { e.preventDefault(); if (drag !== null && drag !== i) { move(drag, i); setDrag(i); } }} onDragEnd={() => setDrag(null)}
-                className={cn("flex cursor-grab items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2 dark:border-gray-800 dark:bg-gray-950", drag === i && "opacity-50")}>
+                className={cx("flex cursor-grab items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2 dark:border-gray-800 dark:bg-gray-950", drag === i && "opacity-50")}>
                 <span className="w-6 text-center text-sm text-gray-400">{i + 1}</span>
                 <span aria-hidden="true" className="text-gray-400">⋮⋮</span>
                 <span className="flex-1 truncate text-sm font-medium text-gray-900 dark:text-gray-50">{r.name}</span>

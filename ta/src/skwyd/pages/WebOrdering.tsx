@@ -15,7 +15,7 @@ import { Switch } from "@/components/tremor/Switch";
 import { put, useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { coSet, sym } from "@/lib/util";
-import { cn } from "@/utils";
+import { cx } from "@/components/tremor/utils";
 import { useEffect, useRef, useState } from "react";
 import { live } from "../crud/crud-lib";
 import { EmptyState } from "../ui/EmptyState";
@@ -42,7 +42,7 @@ function Radios({ value, set, opts }: { value: string; set: (v: string) => void;
   return <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{opts.map(([v, t, s]) => (
     <ChoiceButton on={value === v} key={v} onClick={() => set(v)} aria-pressed={value === v}
       className="p-3 text-start">
-      <b className={cn("block font-medium", value === v ? "text-blue-500 dark:text-blue-500" : "text-gray-900 dark:text-gray-50")}>{t}</b>{s && <span className="text-xs text-gray-500">{s}</span>}</ChoiceButton>))}</div>;
+      <b className={cx("block font-medium", value === v ? "text-blue-500 dark:text-blue-500" : "text-gray-900 dark:text-gray-50")}>{t}</b>{s && <span className="text-xs text-gray-500">{s}</span>}</ChoiceButton>))}</div>;
 }
 
 // what the web address box says straight away: the current address, a rule it breaks, or "Checking…" while the server is asked
@@ -122,7 +122,7 @@ export default function WebOrderingPage() {
                   <Input value={slug} autoComplete="off" spellCheck={false} maxLength={40} onChange={e => setSlug(e.target.value.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, ""))} className="flex-1" />
                   {link && <><Button type="button" variant="secondary" aria-label="Copy the link" onClick={() => navigator.clipboard?.writeText(link).then(() => toast("Link copied"))} className="aspect-square p-2.5"><RiFileCopyLine className="size-5" /></Button>
                     <Button asChild variant="secondary" aria-label="Open the ordering page" className="aspect-square p-2"><a href={link} target="_blank" rel="noopener"><RiShareLine className="size-5" /></a></Button></>}</div>
-                <p className={cn("mt-1.5 text-xs", slugMsg[1] === true ? "text-emerald-600 dark:text-emerald-500" : slugMsg[1] === false ? "text-red-500" : "text-gray-500")}>{slugMsg[0]}</p></F>
+                <p className={cx("mt-1.5 text-xs", slugMsg[1] === true ? "text-emerald-600 dark:text-emerald-500" : slugMsg[1] === false ? "text-red-500" : "text-gray-500")}>{slugMsg[0]}</p></F>
             </Card>
             <Card title="Contact & social" note="Shown as buttons under the brand name.">
               <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">{inp("social.phone", "Phone", "+961 …", "tel")}{inp("social.whatsapp", "WhatsApp number", "+961 …", "tel")}
@@ -141,7 +141,7 @@ export default function WebOrderingPage() {
             <Card title="Theme" note="Pick a preset, then fine-tune the color.">
               <div className="flex flex-wrap gap-2">{PRE.map(([n, a, b]) => { const on = a.toLowerCase() === acc.toLowerCase() && (th.bg || "light") === b; return (
                 <ChoiceButton on={on} key={n} onClick={() => { up("theme", { ...th, accent: a, bg: b }); }} className="flex items-center gap-2">
-                  <span className={cn("size-4 rounded-full ring-2", b === "dark" ? "ring-gray-800" : b === "warm" ? "ring-amber-100" : "ring-gray-100")} style={{ background: a }} /><span className="text-gray-700 dark:text-gray-300">{n}</span></ChoiceButton>); })}</div>
+                  <span className={cx("size-4 rounded-full ring-2", b === "dark" ? "ring-gray-800" : b === "warm" ? "ring-amber-100" : "ring-gray-100")} style={{ background: a }} /><span className="text-gray-700 dark:text-gray-300">{n}</span></ChoiceButton>); })}</div>
               <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <F l="Brand color"><div className="flex gap-3"><input type="color" aria-label="Brand color" value={/^#[\da-f]{6}$/i.test(acc) ? acc : "#007AFF"} onChange={e => up("theme.accent", e.target.value)} className="h-9 w-14 cursor-pointer rounded-md border border-gray-300 bg-white p-1 shadow-xs dark:border-gray-800 dark:bg-gray-950" />
                   <Input maxLength={7} spellCheck={false} value={acc} onChange={e => up("theme.accent", e.target.value)} className="flex-1" /></div></F></div>

@@ -5,7 +5,7 @@ import { Checkbox } from "@/components/tremor/Checkbox";
 // An "Add …" box with search inside and ticks for several at once (Add Ingredient, Add Modifier).
 import { Button } from "@/components/tremor/Button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
-import { cn } from "@/utils";
+import { cx } from "@/components/tremor/utils";
 import { useState } from "react";
 import { SEL_LOOK } from "./kit-lib";
 
@@ -17,7 +17,7 @@ export function PickMany({ label, opts, onAdd, className }: { label: string; opt
   const add = () => { if (on.length) onAdd(on); set(false); };
   return (
     <Popover open={open} onOpenChange={set}>
-      <PopoverTrigger aria-label={label} className={cn(SEL_LOOK, "flex w-48 items-center justify-between gap-2 bg-none text-start sm:w-56", className)}>
+      <PopoverTrigger aria-label={label} className={cx(SEL_LOOK, "flex w-48 items-center justify-between gap-2 bg-none text-start sm:w-56", className)}>
         <span className="truncate text-gray-500 dark:text-gray-400">{label}…</span><RiArrowDownSLine className="size-4 shrink-0 text-gray-500" />
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-0">
@@ -27,7 +27,7 @@ export function PickMany({ label, opts, onAdd, className }: { label: string; opt
         </div>
         <div className="custom-scrollbar max-h-72 overflow-y-auto p-1">
           {list.length ? list.map(o => { const sel = on.includes(o.id); return (
-            <Label key={o.id} className={cn("flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-900", sel && "bg-blue-50 dark:bg-blue-500/10")}>
+            <Label key={o.id} className={cx("flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-900", sel && "bg-blue-50 dark:bg-blue-500/10")}>
               <Checkbox checked={sel} onCheckedChange={() => tick(o.id)} />
               <span className="flex-1 text-gray-900 dark:text-gray-50">{o.name}{o.sub ? <span className="text-gray-500"> ({o.sub})</span> : null}</span>
             </Label>); }) : <p className="px-3 py-6 text-center text-sm text-gray-500">{opts.length ? "Nothing matches." : "Nothing left to add."}</p>}

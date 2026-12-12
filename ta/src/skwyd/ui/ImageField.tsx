@@ -2,7 +2,7 @@
 import { RiCameraLine } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 import { sb } from "@/lib/supabase";
-import { cn } from "@/utils";
+import { cx } from "@/components/tremor/utils";
 import { useRef, useState } from "react";
 
 async function uploadImage(file: File, max = 800) {
@@ -21,7 +21,7 @@ export function ImageField({ value, onChange, wide, hint = "JPG or PNG. It's res
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
       <button type="button" onClick={() => inp.current?.click()} onDragOver={e => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={e => { e.preventDefault(); setDrag(false); void take(e.dataTransfer.files?.[0]); }}
-        className={cn("flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-dashed bg-gray-50 text-gray-400 transition-colors dark:bg-gray-900", wide ? "h-24 w-full sm:w-56" : "size-24",
+        className={cx("flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-dashed bg-gray-50 text-gray-400 transition-colors dark:bg-gray-900", wide ? "h-24 w-full sm:w-56" : "size-24",
           drag ? "border-blue-500 bg-blue-50" : "border-gray-300 hover:border-blue-500 dark:border-gray-700")} aria-label="Choose photo">
         {value ? <img src={value} alt="" className="size-full object-cover" /> : <RiCameraLine className="size-7" />}</button>
       <div className="space-y-2">

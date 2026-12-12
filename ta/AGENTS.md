@@ -2,7 +2,7 @@
 
 Skwyd Hub back office, Skwyd Hub admin site and the POS web app: React 19 · Vite 8 · TypeScript ~6 · Tailwind CSS v4 · React Router 8 (HashRouter) · **Tremor Raw** (Radix UI + tailwind-variants + Remix Icons) · Recharts 2 · TanStack Table 8. Data from Supabase.
 
-**UI rule: use Tremor Raw with its default look.** Components live in `src/components/tremor/` (Tremor Raw, plus `data-table/` from the Tremor dashboard template). `src/components/ui/*` are thin wrappers over them that keep older prop names. `Dialog.tsx` and `DatePicker.tsx` are kept at an older Tremor version on purpose: the POS full-screen windows (`pos:` variants) and the date picker depend on them.
+**UI rule: use Tremor Raw with its default look.** Components live in `src/components/tremor/` (Tremor Raw, plus `data-table/` from the Tremor dashboard template). Pages import them directly; there are no wrapper components. `DatePicker.tsx` keeps local changes on purpose (a picked day or range applies at once, no Apply/Cancel; `showRange`).
 
 ## Commands
 
@@ -20,25 +20,23 @@ There is no test suite. **Run `npm run build` and `npm run lint` after every cha
 
 ```text
 index.html               # back office + admin entry (src/main.tsx)
-pos.html                 # POS web app entry (src/pos/main.tsx), <html class="portal pos">
+pos.html                 # POS web app entry (src/pos/main.tsx), <html class="pos">
 src/
 ├── main.tsx             # admin.* host or ?admin=1 → skwyd/admin/AdminApp, else AuthProvider → App
 ├── App.tsx              # THE route registry (sign-in gate, AppLayout routes, full-screen Call Center order)
-├── index.css            # all Tailwind v4 config: Tremor theme tokens/animations, POS styles under .pos / .portal
+├── index.css            # all Tailwind v4 config: Tremor theme tokens/animations, POS touch rules and motion under .pos
 ├── components/
 │   ├── tremor/          # Tremor Raw components, utils.ts (cx, focusRing, focusInput, hasErrorInput), lib/ (chartUtils, useToast)
-│   ├── ui/              # thin wrappers (button, badge, dialog, field, input, select, …)
 │   ├── layout/app-layout/  # sidebar (Tremor dashboard template), nav-data.tsx (menu), group-tabs (page title + TabNavigation), global search
 │   └── shared/          # skwyd-logo (keep as is), page-breadcrumb (page title on pages outside a menu group), scroll-to-top, xlink
 ├── lib/                 # supabase client, auth, db (useCol/put/softDelete), access (permissions, plan, subscription bar), helpers
 ├── skwyd/
 │   ├── pages/           # back-office pages
 │   ├── crud/            # CrudPage + configs: the generic list/edit pages (one config per route)
-│   ├── ui/              # shared page pieces: kit (F, Card, BOX, TR…), Section, PeriodPicker, DateInput, PickMany, confirm, toast…
+│   ├── ui/              # shared page pieces: kit (F form row, L, titled Card — built from Tremor Label/Card), Section, PeriodPicker, DateInput, PickMany, confirm, toast…
 │   └── admin/           # Skwyd Hub admin site
-├── pos/                 # POS web app (Tremor Raw look at touch sizes: big buttons, tiles, keypads; keep `pos:` classes and the motion.ts animation hooks)
-├── contexts/            # ThemeProvider / useTheme
-└── utils/               # cn (= Tremor cx), getInitials
+├── pos/                 # POS web app (Tremor Raw look at touch sizes: big buttons, tiles, keypads; keep the motion.ts animation hooks)
+└── contexts/            # ThemeProvider / useTheme
 ```
 
 Path alias: `@/*` → `src/*`.
@@ -55,7 +53,8 @@ Path alias: `@/*` → `src/*`.
 - Tailwind v4 config lives only in `src/index.css`. No `tailwind.config.*`, CSS Modules or CSS-in-JS.
 - Colours: Tailwind `blue-*` / `gray-*` as Tremor uses them (red/emerald/amber for status). There are no `brand-*`, `warning-*`, `error-*` or `success-*` colours.
 - Always add `dark:` styles for new surfaces, text, borders and states.
-- Icons: Remix Icon (`@remixicon/react`).
+- Icons: Remix Icon (`@remixicon/react`), imported directly.
+- Components: import Tremor Raw from `@/components/tremor/*` directly (Button, Badge, Input, Dialog, …) and `cx` from `@/components/tremor/utils`. No wrapper components or hand-made buttons/inputs; the POS uses the same Tremor parts with touch-size classes.
 - Ask before installing packages.
 - Don't add new providers or a second routing/navigation source of truth without an explicit requirement.
 - Promote code to `components/shared` or `components/ui` only when it is genuinely reused across routes.
