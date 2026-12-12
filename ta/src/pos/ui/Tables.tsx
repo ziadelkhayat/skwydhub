@@ -18,9 +18,9 @@ const tblParts = (n: any) => String(n || "").split("+").map(x => x.trim()).filte
 export const tblLbl = (n: any) => { const l = tblParts(n); if (!l.length) return String(n || ""); return l.every(x => /^\d+$/.test(x)) ? (l.length > 1 ? "Tables " : "Table ") + l.join(" + ") : l.join(" + "); };
 
 // a table's colour shows how long it has been open
-const AGE = [{ l: "Free", c: "border-blue-100 portal:border-blue-100 bg-blue-50 dark:border-blue-500/20 dark:bg-blue-500/10", t: "text-emerald-600" }, { l: "Under 15 min", c: "border-emerald-400 portal:border-emerald-400 bg-emerald-50 dark:bg-emerald-500/10", t: "text-emerald-700 dark:text-emerald-400" },
-  { l: "15 – 30 min", c: "border-amber-400 portal:border-amber-400 bg-amber-50 dark:bg-amber-500/10", t: "text-amber-700 dark:text-amber-400" }, { l: "30 min – 1 hour", c: "border-orange-500 portal:border-orange-500 bg-orange-50 dark:bg-orange-500/10", t: "text-orange-700 dark:text-orange-400" },
-  { l: "Over 1 hour", c: "border-red-500 portal:border-red-500 bg-red-50 dark:bg-red-500/10", t: "text-red-700 dark:text-red-400" }], MERGED = { l: "Merged", c: "border-violet-500 portal:border-violet-500 bg-violet-50 dark:bg-violet-500/10", t: "text-violet-700 dark:text-violet-400" };
+const AGE = [{ l: "Free", c: "border-blue-100 bg-blue-50 dark:border-blue-500/20 dark:bg-blue-500/10", t: "text-emerald-600" }, { l: "Under 15 min", c: "border-emerald-400 bg-emerald-50 dark:bg-emerald-500/10", t: "text-emerald-700 dark:text-emerald-400" },
+  { l: "15 – 30 min", c: "border-amber-400 bg-amber-50 dark:bg-amber-500/10", t: "text-amber-700 dark:text-amber-400" }, { l: "30 min – 1 hour", c: "border-orange-500 bg-orange-50 dark:bg-orange-500/10", t: "text-orange-700 dark:text-orange-400" },
+  { l: "Over 1 hour", c: "border-red-500 bg-red-50 dark:bg-red-500/10", t: "text-red-700 dark:text-red-400" }], MERGED = { l: "Merged", c: "border-violet-500 bg-violet-50 dark:bg-violet-500/10", t: "text-violet-700 dark:text-violet-400" };
 export function TablesDialog({ x: x0, onFree, onOpen, onClose, area }: { x: Ctx; onFree: (name: string) => void; onOpen: (o: Row) => void; onClose: () => void; area: { cartW: string } }) {
   // the live data (the window was opened with a snapshot): a move or merge shows at once
   const { write, S } = useStore(), x: Ctx = { ...x0, S }, [tm, setTm] = useState<{ mode: "move" | "merge"; from?: string } | null>(null), [msg, setMsg] = useState(""), [confirm, setConfirm] = useState<string | null>(null);
@@ -70,9 +70,9 @@ export function TablesDialog({ x: x0, onFree, onOpen, onClose, area }: { x: Ctx;
       action={<>
         <Main variant={tm?.mode === "move" ? "primary" : "secondary"} disabled={tm?.mode !== "move" && !busyN} onClick={() => { setMsg(""); setConfirm(null); setTm(tm?.mode === "move" ? null : { mode: "move" }); }}>{tm?.mode === "move" ? "Cancel" : "Change table"}</Main>
         <Main variant={tm?.mode === "merge" ? "primary" : "secondary"} disabled={tm?.mode !== "merge" && open.length < 2} onClick={() => { setMsg(""); setConfirm(null); setTm(tm?.mode === "merge" ? null : { mode: "merge" }); }}>{tm?.mode === "merge" ? "Cancel" : "Merge"}</Main></>}>
-      {msg || confirm ? <Callout className="mx-4 mt-3 text-[16px]" variant={confirm ? "default" : "neutral"} title={confirm ? (tm!.mode === "move" ? `Move ${tblLbl(tm!.from)} to ${tblLbl(confirm)}?` : `Merge ${tblLbl(tm!.from)} into ${tblLbl(confirm)}?`) : msg}>
+      {msg || confirm ? <Callout className="mx-4 mt-3 text-base" variant={confirm ? "default" : "neutral"} title={confirm ? (tm!.mode === "move" ? `Move ${tblLbl(tm!.from)} to ${tblLbl(confirm)}?` : `Merge ${tblLbl(tm!.from)} into ${tblLbl(confirm)}?`) : msg}>
         {confirm ? <>{tm!.mode === "merge" ? <p>Its items move to {tblLbl(confirm)} and {tblLbl(tm!.from)} becomes free.</p> : null}
-          <div className="mt-3 flex gap-2.5 [&>button]:h-14 [&>button]:rounded-[14px] [&>button]:px-7 [&>button]:text-[17px]"><Button variant="secondary" onClick={() => setConfirm(null)}>Cancel</Button><Button onClick={() => run(confirm)}>{tm!.mode === "move" ? "Move" : "Merge"}</Button></div></> : null}</Callout> : null}
+          <div className="mt-3 flex gap-2.5 [&>button]:h-14 [&>button]:rounded-md [&>button]:px-7 [&>button]:text-base"><Button variant="secondary" onClick={() => setConfirm(null)}>Cancel</Button><Button onClick={() => run(confirm)}>{tm!.mode === "move" ? "Move" : "Merge"}</Button></div></> : null}</Callout> : null}
       <div className="flex min-h-0 flex-1 flex-col p-4">
         {secs.length > 1 ? <div className="mb-4 flex gap-2.5 overflow-x-auto [scrollbar-width:none]">{["", ...secs].map(k => { const l = all.filter(t => !k || (t.section || "") === k);
           return <Chip key={k || "all"} on={sec === k} onClick={() => setSec(k)}>{`${k || "All"} ${l.filter(t => orders(t.name).length).length}/${l.length}`}</Chip>; })}</div> : null}
@@ -82,11 +82,11 @@ export function TablesDialog({ x: x0, onFree, onOpen, onClose, area }: { x: Ctx;
           <div className="grid flex-1 grid-cols-4 content-start gap-3.5 overflow-y-auto pb-3">{shown.map(t => { const os = orders(t.name), own = os.filter(o => tblParts(o.table)[0] === t.name), m = os[0] ? mins(os[0].createdAt) : 0;
             const busy = os.length > 0, merged = busy && !own.length, on = tm?.from === t.name;
             const age = !busy ? AGE[0] : merged ? MERGED : AGE[m < 15 ? 1 : m < 30 ? 2 : m < 60 ? 3 : 4];
-            return <Card key={t.name} asChild className={cx("flex h-[140px] select-none flex-col justify-between rounded-[18px] border-[2.5px] p-4 text-left", age.c, on && "ring-4 ring-blue-500")}>
+            return <Card key={t.name} asChild className={cx("flex h-[140px] select-none flex-col justify-between rounded-lg border-[2.5px] p-4 text-left", age.c, on && "ring-4 ring-blue-500")}>
               <button type="button" aria-label={tblLbl(t.name) + (busy ? ", occupied" : ", free")} {...press(() => tap(t.name), () => hold(t.name))}>
                 <span className="flex items-center justify-between"><span className="text-xl font-semibold text-gray-900 dark:text-gray-50">{tblLbl(t.name)}</span>
                   {busy && +(own[0] || os[0]).guests ? <span className="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-400"><Icon name="user" className="size-3.5" />{+(own[0] || os[0]).guests}</span> : null}</span>
-                {!busy ? <span className={cx("text-[15px] font-medium", age.t)}>Free</span> : merged ? <span>
+                {!busy ? <span className={cx("text-sm font-medium", age.t)}>Free</span> : merged ? <span>
                   <span className="block text-xl font-semibold text-gray-900 dark:text-gray-50">{money(x.S, os.reduce((a, o) => a + (+o.total || 0), 0))}</span>
                   <span className={cx("block text-sm font-semibold", age.t)}>Merged with {tblLbl(tblParts(os[0].table)[0])}</span>
                   <span className="block text-xs text-gray-600 dark:text-gray-400">#{os[0].no || "—"} · {dur(m)}</span></span> : <span>

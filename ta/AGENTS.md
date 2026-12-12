@@ -36,7 +36,7 @@ src/
 │   ├── crud/            # CrudPage + configs: the generic list/edit pages (one config per route)
 │   ├── ui/              # shared page pieces: kit (F, Card, BOX, TR…), Section, PeriodPicker, DateInput, PickMany, confirm, toast…
 │   └── admin/           # Skwyd Hub admin site
-├── pos/                 # POS web app (own look; don't restyle it from back-office work, keep `pos:` classes)
+├── pos/                 # POS web app (Tremor Raw look at touch sizes: big buttons, tiles, keypads; keep `pos:` classes and the motion.ts animation hooks)
 ├── contexts/            # ThemeProvider / useTheme
 ├── icons/               # Remix icons re-exported under their older names
 └── utils/               # cn (= Tremor cx), getInitials

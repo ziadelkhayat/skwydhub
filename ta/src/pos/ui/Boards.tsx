@@ -31,36 +31,36 @@ const today = (x: Ctx) => { const d = bizDate(x); return x.S.orders.filter(o => 
 // the header of a full screen: back, title, and the screen's own buttons
 // the header of a full screen (touch size): a big back button, the title, and the screen's own buttons
 export function Head({ title, onClose, children, back = "", icon }: { title: string; onClose: () => void; children?: ReactNode; back?: string; icon?: string }) {
-  return <header className="flex h-[84px] shrink-0 items-center gap-3 bg-white px-4 shadow-[0_1px_2px_rgb(16_24_40/0.06),0_4px_12px_rgb(16_24_40/0.05)] dark:bg-gray-950 [&>button]:h-14 [&>button]:rounded-[14px] [&>button]:px-5 [&>button]:text-[17px]">
+  return <header className="flex h-[84px] shrink-0 items-center gap-3 border-b border-gray-200 bg-white px-4 dark:border-gray-900 dark:bg-[#090E1A] [&>button]:h-14 [&>button]:rounded-md [&>button]:px-5 [&>button]:text-base">
     {back ? <Button variant="secondary" className="gap-1.5" onClick={onClose}><Icon name="back" className="size-5" />{back}</Button>
       : <Button variant="secondary" aria-label="Close" className="w-14 !px-0" onClick={onClose}><Icon name="x" className="size-8" /></Button>}
     <span className="ps-1"><TitleIcon name={titleIcon(title, icon)} /></span><h1 className="flex-1 truncate text-2xl font-semibold text-gray-900 dark:text-gray-50">{title}</h1>{children}</header>;
 }
-export const Full = ({ children }: { children: ReactNode }) => <div className="fixed inset-0 z-20 flex flex-col bg-gray-50 portal:bg-[var(--portal-canvas)] dark:bg-gray-950 dark:portal:bg-gray-950">{children}</div>;
+export const Full = ({ children }: { children: ReactNode }) => <div className="fixed inset-0 z-20 flex flex-col bg-gray-50 dark:bg-gray-950">{children}</div>;
 
 // Functions: a page of big tiles in groups
 type FnItem = { icon: string; label: string; onClick: () => void; bad?: boolean };
 export function FnPage({ title, who, groups, onClose, area }: { title: string; who: [string, string][]; groups: { title: string; items: FnItem[] }[]; onClose: () => void; area: { cartW: string } }) {
   // opens in the menu's place like Discount: the cart stays on the left
-  return <Panel area={area} title={title} action={<div className="flex shrink-0 gap-6 text-right">{who.map(([a, b], i) => <div key={i}><p className="text-[15px] font-semibold text-gray-900 dark:text-gray-50">{a}</p><p className="text-[13px] text-gray-500">{b}</p></div>)}</div>} onClose={onClose} className="space-y-4">{groups.map((g, i) => <section key={i}>
+  return <Panel area={area} title={title} action={<div className="flex shrink-0 gap-6 text-right">{who.map(([a, b], i) => <div key={i}><p className="text-sm font-semibold text-gray-900 dark:text-gray-50">{a}</p><p className="text-xs text-gray-500">{b}</p></div>)}</div>} onClose={onClose} className="space-y-4">{groups.map((g, i) => <section key={i}>
       {g.title ? <h2 className="mb-2 ps-1 text-sm font-semibold uppercase tracking-wide text-gray-500">{g.title}</h2> : null}
       <div className="grid grid-cols-3 gap-3">{g.items.map(it => <button key={it.label} type="button" onClick={it.onClick}
-        className={it.bad ? "flex h-[84px] items-center gap-4 rounded-[18px] px-4 text-left bg-red-50 text-[17px] font-medium ring-[1.5px] ring-inset ring-red-100 active:bg-red-100 dark:bg-red-500/10 dark:ring-red-500/20"   /* the light violet of the other tiles (Sign Out in light red) */
-          : "flex h-[84px] items-center gap-4 rounded-[18px] px-4 text-left bg-blue-50 text-[17px] font-medium text-gray-900 ring-[1.5px] ring-inset ring-blue-100 active:bg-blue-100 dark:bg-blue-500/10 dark:text-gray-50 dark:ring-blue-500/20"}>
-        <span className={it.bad ? "flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white text-red-600 dark:bg-red-500/15" : "flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white text-blue-700 dark:bg-blue-500/15 dark:text-blue-400"}><Icon name={it.icon} className="size-7" /></span>
+        className={it.bad ? "flex h-[84px] items-center gap-4 rounded-lg px-4 text-left bg-red-50 text-base font-medium ring-1 ring-inset ring-red-100 active:bg-red-100 dark:bg-red-500/10 dark:ring-red-500/20"   /* the light violet of the other tiles (Sign Out in light red) */
+          : "flex h-[84px] items-center gap-4 rounded-lg px-4 text-left text-base font-medium border border-gray-300 bg-white text-gray-900 shadow-xs active:bg-gray-100 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50 dark:active:bg-gray-900"}>
+        <span className={it.bad ? "flex size-14 shrink-0 items-center justify-center rounded-lg bg-white text-red-600 dark:bg-red-500/15" : "flex size-12 shrink-0 items-center justify-center rounded-md bg-blue-50 text-blue-500 dark:bg-blue-500/10"}><Icon name={it.icon} className="size-7" /></span>
         <span className={it.bad ? "text-red-600 dark:text-red-500" : ""}>{it.label}</span></button>)}</div></section>)}</Panel>;
 }
 
 const TYPE_IC: Record<string, string> = { dinein: "table", pickup: "bag", takeaway: "bag", delivery: "scooter" };
 export const Ln = ({ ic, l, v, sub }: { ic: string; l: string; v: string; sub?: string }) => <div className="flex gap-2.5" aria-label={l}>
-  <Icon name={ic} className="mt-0.5 size-5 shrink-0 text-gray-400" /><div className="min-w-0"><p className="truncate text-[15px] text-gray-900 dark:text-gray-50">{v}</p>{sub ? <p className="truncate text-sm text-gray-500">{sub}</p> : null}</div></div>;
+  <Icon name={ic} className="mt-0.5 size-5 shrink-0 text-gray-400" /><div className="min-w-0"><p className="truncate text-sm text-gray-900 dark:text-gray-50">{v}</p>{sub ? <p className="truncate text-sm text-gray-500">{sub}</p> : null}</div></div>;
 // the delivery status: Pending, Preparing, Dispatched, Delivered (Done for pickup)
 const delSt = (o: Row) => o.status === "pending" || o.editRequest?.status === "pending" ? "Pending" : o.status === "active" ? (o.dispatchedAt ? "Dispatched" : "Preparing") : o.status === "closed" ? (o.type === "delivery" ? "Delivered" : "Done") : "";
 // badge: another status label (the call center's); foot: more lines at the end (the call center adds the brand and store)
 export function Tile({ o, onOpen, onDriver, onDispatch, badge, foot }: { o: Row; onOpen: () => void; onDriver?: () => void; onDispatch?: () => void; badge?: { label: string; tone: Tone }; foot?: ReactNode }) {
   const st = badge || stOf(o), src = srcName(o), ch = chName(o), mod = o.updatedAt && o.updatedAt !== o.createdAt && tm(o.updatedAt) !== tm(o.createdAt) ? "Modified " + tm(o.updatedAt) : undefined;
   const who = ["pos", "callcenter"].includes(o.channel || "pos") && o.agent ? String(o.agent).replace(/\s*\(auto\)\s*$/i, "") : "";
-  return <Card data-flip={o.id} data-created={o.createdAt || undefined} data-live={["pending", "active"].includes(o.status) ? "1" : "0"} className="min-w-0 space-y-2.5 overflow-hidden break-words rounded-2xl !border-0 !bg-blue-50 p-4 shadow-none ring-1 ring-blue-100 dark:!bg-blue-500/10 dark:ring-blue-500/20">
+  return <Card data-flip={o.id} data-created={o.createdAt || undefined} data-live={["pending", "active"].includes(o.status) ? "1" : "0"} className="min-w-0 space-y-2.5 overflow-hidden break-words rounded-lg p-4">
     <button type="button" onClick={onOpen} className="block w-full space-y-2 text-left" aria-label={"Order " + (o.ref || ordRef(o))}>
       <div className="flex flex-col items-start gap-1"><span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{o.ref || ordRef(o)}<span className="ms-1 text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({o.status === "declined" || !o.no ? "-" : o.no})</span></span><StatusDot label={o.editRequest?.status !== "pending" && extraSt(o) || (!badge && delSt(o) ? delSt(o) : st.label)} /></div>
       <Ln ic={TYPE_IC[o.type] || "bag"} l="Order type" v={TYPE[o.type] || o.type} />
@@ -72,7 +72,7 @@ export function Tile({ o, onOpen, onDriver, onDispatch, badge, foot }: { o: Row;
       {foot}
     </button>
     {/* a delivery being prepared: pick its driver, then dispatch it */}
-    {onDriver ? <div className="space-y-2 pt-1"><Button variant="secondary" className="h-14 w-full truncate rounded-[14px] text-[16px]" onClick={onDriver}>{o.driverName ? "Driver: " + o.driverName : "Assign Driver"}</Button><Button className="h-14 w-full rounded-[14px] text-[16px]" onClick={onDispatch}>Dispatch</Button></div> : null}
+    {onDriver ? <div className="space-y-2 pt-1"><Button variant="secondary" className="h-14 w-full truncate rounded-md text-base" onClick={onDriver}>{o.driverName ? "Driver: " + o.driverName : "Assign Driver"}</Button><Button className="h-14 w-full rounded-md text-base" onClick={onDispatch}>Dispatch</Button></div> : null}
   </Card>;
 }
 
@@ -128,48 +128,48 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
   const [srch, setSrch] = useState(false);
   const n = (k: string) => all.filter(TABS.find(z => z[0] === k)![2]).length;
   const dates = <>
-      <DateRangePicker className="w-64 [&>button]:h-14 [&>button]:rounded-[14px] [&>button]:text-[16px]" placeholder="All dates" toDate={new Date()} value={rng ? { from: toD(rng.from), to: toD(rng.to) } : undefined}
+      <DateRangePicker className="w-64 [&>button]:h-14 [&>button]:rounded-md [&>button]:text-base" placeholder="All dates" toDate={new Date()} value={rng ? { from: toD(rng.from), to: toD(rng.to) } : undefined}
         onChange={r => setRng(r?.from ? { from: isoD(r.from), to: isoD(r.to || r.from) } : null)} />
       {rng ? <Button variant="ghost" onClick={() => setRng(null)}>All dates</Button> : null}</>;
   const body = <>
     {/* the status buttons, or the search in their place */}
     <div className="flex shrink-0 gap-2.5 px-4 pt-4">
-      {srch ? <><Input type="search" autoFocus inputMode="none" value={q} onChange={e => setQ(e.target.value)} placeholder="Search reference, number, check, customer, table" aria-label="Search orders" className="flex-1 [&>input]:h-[52px] [&>input]:text-[17px]" />
+      {srch ? <><Input type="search" autoFocus inputMode="none" value={q} onChange={e => setQ(e.target.value)} placeholder="Search reference, number, check, customer, table" aria-label="Search orders" className="flex-1 [&>input]:h-[52px] [&>input]:text-base" />
         <Chip onClick={() => { setQ(""); setSrch(false); }}><Icon name="x" className="size-5" />Close</Chip></>
       : <><Chip onClick={() => setSrch(true)} className="w-[52px] justify-center px-0"><span className="sr-only">Search orders</span><Icon name="search" className="size-6" /></Chip>
-        <div className="relative flex min-w-0 flex-1 gap-1.5">{/* the violet highlight slides to the picked tab */}
-          <div aria-hidden className="pointer-events-none absolute inset-0 flex gap-1.5">{TABS.map(([k]) => <span key={k} className="flex-1 rounded-[14px] bg-blue-50 dark:bg-blue-500/10" />)}</div>
-          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 rounded-[14px] bg-blue-600 shadow-[0_2px_8px_rgb(24_95_165/0.3)] transition-transform duration-[250ms] ease-[cubic-bezier(.3,.9,.3,1)]"
+        <div className="relative flex min-w-0 flex-1 gap-1.5">{/* the white highlight slides to the picked tab */}
+          <div aria-hidden className="pointer-events-none absolute inset-0 flex gap-1.5">{TABS.map(([k]) => <span key={k} className="flex-1 rounded-md bg-gray-100 dark:bg-gray-900" />)}</div>
+          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 rounded-md border border-gray-300 bg-white shadow-xs dark:border-gray-700 dark:bg-gray-950 transition-transform duration-[250ms] ease-[cubic-bezier(.3,.9,.3,1)]"
             style={{ width: `calc((100% - ${(TABS.length - 1) * 6}px) / ${TABS.length})`, transform: `translateX(calc(${Math.max(0, TABS.findIndex(z => z[0] === tab))} * (100% + 6px)))` }} />
-          {TABS.map(([k, t]) => <Chip key={k} on={tab === k} n={n(k) || undefined} onClick={() => setTab(k)} className="relative h-[52px] min-w-0 flex-1 justify-center gap-1 !bg-transparent px-1 text-[15px] !shadow-none">{t}</Chip>)}</div></>}
+          {TABS.map(([k, t]) => <Chip key={k} on={tab === k} n={n(k) || undefined} onClick={() => setTab(k)} className={cx("relative h-[52px] min-w-0 flex-1 justify-center gap-1 !border-transparent !bg-transparent px-1 text-sm !shadow-none [&>span]:!text-gray-500", tab === k ? "!text-gray-900 dark:!text-gray-50" : "!text-gray-600 dark:!text-gray-400")}>{t}</Chip>)}</div></>}
     </div>
     {srch ? <Keyboard onKey={k => setQ(v => k === "\b" ? v.slice(0, -1) : k === "\n" ? v : v + k)} /> : null}
     <div className="flex min-h-0 flex-1 gap-4 p-4">
       {/* the orders as a table; a tap on a row opens the order in the cart */}
-      <div className="min-h-0 flex-1 overflow-auto rounded-2xl bg-white shadow-[0_1px_2px_rgb(16_24_40/0.05),0_4px_12px_rgb(16_24_40/0.05)] dark:bg-gray-900"
+      <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-gray-200 bg-white shadow-xs dark:border-gray-900 dark:bg-[#090E1A]"
         {...(() => { const start = (y: number, el: HTMLElement) => { pullY.current = el.scrollTop <= 0 ? y : null; }, move = (y: number) => { if (pullY.current == null) return; const d = y - pullY.current; setPull(d > 0 ? Math.min(70, d * 0.5) : 0); },
           end = () => { const go = pull >= 45; pullY.current = null; setPull(0); if (go) { setBusyPull(true); reload(); if (needFar) void load(0); setTimeout(() => setBusyPull(false), 900); } };
           // touch events keep coming while the list scrolls (pointer events stop), the mouse for the web test
           return { onTouchStart: (e: React.TouchEvent<HTMLDivElement>) => start(e.touches[0].clientY, e.currentTarget), onTouchMove: (e: React.TouchEvent) => move(e.touches[0].clientY), onTouchEnd: end, onTouchCancel: end,
             onMouseDown: (e: React.MouseEvent<HTMLDivElement>) => start(e.clientY, e.currentTarget), onMouseMove: (e: React.MouseEvent) => { if (e.buttons) move(e.clientY); }, onMouseUp: end, onMouseLeave: () => { if (pullY.current != null) end(); } }; })()}>
-        {pull || busyPull ? <div className="flex items-center justify-center gap-2 overflow-hidden text-[14px] text-gray-500 transition-[height] duration-150" style={{ height: busyPull ? 40 : pull }}>
+        {pull || busyPull ? <div className="flex items-center justify-center gap-2 overflow-hidden text-sm text-gray-500 transition-[height] duration-150" style={{ height: busyPull ? 40 : pull }}>
           <span className="inline-flex" style={{ transform: busyPull ? undefined : `rotate(${pull * 4}deg)` }}><Icon name="sync" className={cx("size-5", busyPull && "animate-spin")} /></span>{busyPull ? "Refreshing…" : pull >= 45 ? "Release to refresh" : "Pull to refresh"}</div> : null}
-        {list.length ? <table className="w-full table-fixed border-separate border-spacing-0 text-[15px]">{/* fixed column widths: nothing shifts while the orders load */}
+        {list.length ? <table className="w-full table-fixed border-separate border-spacing-0 text-sm">{/* fixed column widths: nothing shifts while the orders load */}
           <colgroup><col className="w-[18%]" /><col className="w-[21%]" /><col className="w-[18%]" /><col className="w-[25%]" /><col className="w-[18%]" /></colgroup>
-          <tbody>{list.map(y => { const st = ordSt(y), td = "border-b border-gray-100 px-4 py-3 align-top dark:border-gray-800", top = "block truncate font-semibold text-gray-900 dark:text-gray-50", sub = "block truncate text-[13px] text-gray-500";
+          <tbody>{list.map(y => { const st = ordSt(y), td = "border-b border-gray-100 px-4 py-3 align-top dark:border-gray-800", top = "block truncate font-semibold text-gray-900 dark:text-gray-50", sub = "block truncate text-xs text-gray-500";
             return <tr key={y.id} onClick={() => onOpen(y)} aria-label={"Open order " + ordRef(y)} className="cursor-pointer active:bg-blue-50 dark:active:bg-blue-500/10">
               <td className={td}><span className={top}>{y.ref || "—"}</span><span className={sub}>{"Check " + (y.invoiceNo ? String(y.invoiceNo).padStart(6, "0") : "-")}</span></td>
               <td className={td}><span className={top}>{TYPE[y.type] || y.type}<span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300"> ({y.status === "declined" || !y.no ? "-" : y.no})</span></span><span className={sub}>{tm(y.createdAt)}</span></td>
               <td className={td}><span className={top}>{chName(y)}</span><span className={sub}>{srcName(y) || "—"}</span></td>
               <td className={td}><span className={top}>{y.customerName || (y.table ? tblOf(y, pool) : "—")}</span><span className={sub}>{y.phone || "—"}</span></td>
-              <td className={cx(td, "text-right")}><span className="inline-flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-50"><span key={st.label} className={cx("pos-dot size-2.5 rounded-full ring-[3px]", stCol(st.label))} />{st.label}</span><span className="block text-[14px] font-medium tabular-nums text-gray-700 dark:text-gray-300">{money(x.S, y.total)}</span></td>
+              <td className={cx(td, "text-right")}><span className="inline-flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-50"><span key={st.label} className={cx("pos-dot size-2.5 rounded-full ring-[3px]", stCol(st.label))} />{st.label}</span><span className="block text-sm font-medium tabular-nums text-gray-700 dark:text-gray-300">{money(x.S, y.total)}</span></td>
             </tr>; })}</tbody></table>
           : loading ? <div className="space-y-3 p-4" aria-label="Loading orders">{[0, 1, 2, 3, 4].map(i => <div key={i} className="flex gap-4"><span className="pos-shimmer h-5 w-1/5 rounded-md" /><span className="pos-shimmer h-5 flex-1 rounded-md" /><span className="pos-shimmer h-5 w-1/6 rounded-md" /></div>)}</div>
           : <p className="py-10 text-center text-gray-500">{!all.length ? "No orders for these dates." : "No orders here."}</p>}
-        {more ? <div className="col-span-full flex justify-center p-2"><Button variant="secondary" className="h-14 rounded-[14px] px-6 text-[17px]" isLoading={loading} loadingText="Loading…" onClick={() => load(far.length)}>Load older orders</Button></div> : null}
+        {more ? <div className="col-span-full flex justify-center p-2"><Button variant="secondary" className="h-14 rounded-md px-6 text-base" isLoading={loading} loadingText="Loading…" onClick={() => load(far.length)}>Load older orders</Button></div> : null}
       </div>
     </div></>;
   // on the register: a window in the menu's place, framed like Tables and the other windows
-  return area ? <Panel area={area} onClose={onClose} title="Orders" action={<div className="flex shrink-0 items-center gap-2 [&>button]:h-14 [&>button]:rounded-[14px]">{dates}</div>} className="flex flex-col overflow-hidden p-0">{body}</Panel>
+  return area ? <Panel area={area} onClose={onClose} title="Orders" action={<div className="flex shrink-0 items-center gap-2 [&>button]:h-14 [&>button]:rounded-md">{dates}</div>} className="flex flex-col overflow-hidden p-0">{body}</Panel>
     : <Full><Head title="Orders" back="" onClose={onClose}>{dates}</Head>{body}</Full>;
 }

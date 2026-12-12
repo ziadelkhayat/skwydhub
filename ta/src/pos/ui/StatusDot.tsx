@@ -12,6 +12,6 @@ export const stCol = (label: string) => COL[String(label || "").split(" · ")[0]
 export const extraSt = (o: any): string => !o ? "" : ["draft", "pending", "active"].includes(o.status) && o.scheduledAt && +new Date(o.scheduledAt) > Date.now() ? "Scheduled"
   : "";   // a done order with returns stays Done: the return is its own check
 export function StatusDot({ label, className }: { label: string; className?: string }) {
-  return <span className={"inline-flex items-center gap-2 whitespace-nowrap text-[13px] font-semibold text-gray-700 dark:text-gray-200 " + (className || "")}>
+  return <span className={"inline-flex items-center gap-2 whitespace-nowrap text-xs font-semibold text-gray-700 dark:text-gray-200 " + (className || "")}>
     <span key={label} className={"pos-dot size-2 shrink-0 rounded-full ring-[3px] " + stCol(label)} />{label}</span>;
 }
