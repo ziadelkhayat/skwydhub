@@ -2,6 +2,7 @@ import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, us
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { View } from "react-native";
+import "../lib/driveTask";   // the Driver app's background location task must be defined when the app's code loads
 import { TeamProvider } from "../lib/team";
 import { InsightsApp } from "../ui/Insights";
 import { C } from "../lib/theme";
