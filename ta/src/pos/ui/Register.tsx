@@ -117,6 +117,12 @@ export function Register() {
   const takeNo = () => takeOrderNo(x);   // the store's next call number (Alert.tsx: one at a time, kept on the tablet)
   const reset = () => { setOtype(types[0] || "dinein"); setCart([]); setTable(""); setQ(""); setEo(null); setCust(CART0); setDisc(null); setPicked([]); setOpenCh({}); setNotes({ receipt: "", kitchen: "" }); setTags(null); setGuests(0); };
   // an order from Orders: its lines (already sent ones marked), type and table
+  // an open order changed without new items (discount, charges, notes, table, guests or tags): Save shows, as for new items.
+  // What the cashier set is compared with how it was when the order was opened (or saved and kept open)
+  const inputs = () => JSON.stringify([disc, [...picked].sort(), openCh, notes, table, guests, tags && [...tags].sort()]);
+  const openedAs = useRef("");
+  useEffect(() => { openedAs.current = inputs(); }, [eo]); // eslint-disable-line react-hooks/exhaustive-deps -- once per opened order, after its state is set
+  const edited = () => !!live_eo && !ro && inputs() !== openedAs.current;
   // opening another order (Orders, Tables, Pickup & Delivery, Drivers) never throws away items not yet saved
   const unsaved = () => cart.some(l => l.qty > (l.saved || 0));
   const openFrom = (o: Row, keep = false) => { if (unsaved()) { if (!keep) setDlg(null); return say("Save, hold or clear the current order first"); } openOrder(o, keep); };
@@ -320,7 +326,7 @@ export function Register() {
     setDlg(<FnPage area={area} title="Home" who={[[(S.brands || []).find((b: any) => b.id === branch?.brandId)?.name || "Brand", branch?.name || "—"], ["Device", device!.name], ["User", cashier?.name || "—"], ["Till", openShift(x) ? "Open" : "Closed"]]} onClose={close} groups={[
       { title: "Shift", items: [{ icon: RiSafe2Line, label: openShift(x) ? "Close Till" : "Open Till", onClick: go(till) }, { icon: RiMoonLine, label: "End of Day", onClick: go(endDay) }, ...(types.includes("delivery") ? [{ icon: RiEBike2Line, label: "Drivers", onClick: go(() => setDlg(<DriversDialog x={x} area={area} onOpen={openFrom} onClose={fnPage} />)) }] : [])] },
       { title: "Device", items: [{ icon: RiBarChartBoxLine, label: "Reports", onClick: go(reports) }, { icon: RiComputerLine, label: "Printers & Devices", onClick: go(printers) },
-        { icon: sound ? RiVolumeUpLine : RiVolumeMuteLine, label: sound ? "Sound On" : "Sound Off", onClick: () => { const v = !sound; setSound(v); void kv.setItem("skwyd_sound", v ? "on" : "off"); setTimeout(() => fnRef.current()); }   /* Home stays open, its tile shows the new setting */ },
+        { icon: sound ? RiVolumeUpLine : RiVolumeMuteLine, label: sound ? "Sound On" : "Sound Off", onClick: () => { const v = !sound; setSound(v); void kv.setItem("skwyd_sound", v ? "on" : "off").then(() => window.dispatchEvent(new Event("skwyd-sound")));   /* a ring already playing stops or starts at once */ setTimeout(() => fnRef.current()); }   /* Home stays open, its tile shows the new setting */ },
         { icon: RiRefreshLine, label: "Sync Now", onClick: () => { reload(); close(); say(online ? "Syncing…" : "No connection"); } },
         { icon: getTheme() === "dark" ? RiMoonLine : getTheme() === "system" ? RiComputerLine : RiSunLine, label: "Theme · " + ({ light: "Light", dark: "Dark", system: "System" } as const)[getTheme()], onClick: go(themePage) }] },
       { title: "", items: [{ icon: RiLogoutBoxRLine, label: "Sign Out", bad: true, onClick: () => { close(); reset(); setCashier(null); } }] },
@@ -537,7 +543,7 @@ export function Register() {
               onPointerDown={() => { clearTimeout(clrT.current); clrT.current = setTimeout(reset, 700); }}
               onPointerUp={() => clearTimeout(clrT.current)} onPointerLeave={() => clearTimeout(clrT.current)} onPointerCancel={() => clearTimeout(clrT.current)}><RiDeleteBinLine className="size-6 text-red-600 dark:text-red-500" aria-hidden="true" /></Button> : null}
             {/* an open order with new items: only Save; a delivery is paid (TOTAL) once it's dispatched */}
-            {(() => { const dirty = !!live_eo && cart.some(l => l.qty > (l.saved || 0)), payOk = dirty || !(live_eo && otype === "delivery" && !live_eo.dispatchedAt);
+            {(() => { const dirty = !!live_eo && (cart.some(l => l.qty > (l.saved || 0)) || edited()), payOk = dirty || !(live_eo && otype === "delivery" && !live_eo.dispatchedAt);
               return <>
                 {live_eo ? (dirty ? <Button variant="secondary" className="h-[60px] flex-1 rounded-lg text-base" onClick={() => saveOrder()}>Save</Button>
                   : !payOk ? <>{/* a delivery not dispatched yet: pick its driver, then send it out */}

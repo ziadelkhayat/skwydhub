@@ -32,13 +32,19 @@ export function AlertBanner() {
   const list = device ? waiting(S, device.branchId) : [], o = list[0];
   // the sound rings for every order the register won't accept by itself (auto accept off, not the master, till closed, scheduled for later…)
   const ring = !!device && list.some(z => !autoTakes(S, device, z));
-  const audio = useRef<HTMLAudioElement | null>(null);
+  const audio = useRef<HTMLAudioElement | null>(null), ringRef = useRef(ring); ringRef.current = ring;
+  // looked at again when Sound On / Off is changed (a ring already playing stops at once), and on a tap while it should ring but the
+  // browser hasn't let it play yet (it waits for a first tap)
+  const [bump, setBump] = useState(0);
+  useEffect(() => { const h = () => setBump(n => n + 1), tap = () => { if (ringRef.current && audio.current?.paused) h(); };
+    window.addEventListener("skwyd-sound", h); document.addEventListener("pointerdown", tap, { passive: true });
+    return () => { window.removeEventListener("skwyd-sound", h); document.removeEventListener("pointerdown", tap); }; }, []);
   useEffect(() => { void (async () => {
     const mute = (await kv.getItem("skwyd_sound")) === "off";
     if (!audio.current) { audio.current = new Audio(import.meta.env.BASE_URL + "pos-files/new-order.wav"); audio.current.loop = true; }
     const a = audio.current;
     try { if (ring && !mute) { if (a.paused) { a.currentTime = 0; await a.play(); } } else a.pause(); } catch { /* the browser waits for a first tap before it plays sound */ }
-  })(); }, [ring]);
+  })(); }, [ring, bump]);
   useEffect(() => () => audio.current?.pause(), []);
   if (!o || !ring) return null;
   const edit = o.editRequest?.status === "pending";

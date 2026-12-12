@@ -25,10 +25,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [fresh, setFresh] = useState<Record<string, boolean>>({});   // collections loaded from the server since the app opened
 
   // 1. the device key on this tablet decides: activate, or open the register
+  // each step on its own: storage that can't be read never leaves "Loading the register…" up (the server sends the data again)
   useEffect(() => { void (async () => {
-    const k = await readDeviceKey();
+    let k: DeviceKey | null = null;
+    try { k = await readDeviceKey(); } catch (e) { console.warn("device key", e); }
     if (!k) { setPhase("activate"); return; }
-    setFresh({}); setBase({ ...emptyData(), ...(await readCache()) }); setBox({ ...(await readOutbox()), sent: [] });
+    setFresh({});
+    try { setBase({ ...emptyData(), ...(await readCache()) }); } catch (e) { console.warn("cache", e); setBase(emptyData()); }
+    try { const b = { ...(await readOutbox()), sent: [] }; boxRef.current = b; setBox(b); } catch (e) { console.warn("outbox", e); }
     setDk(k);
   })(); }, [gen]);
 
