@@ -182,7 +182,7 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
     if (rk === "menu") { const l = agg("product", ""), Q = sum(l, x => x.qty) || 1;
       return { title: "Menu Engineering", head: [["Item"], ["Category"], ["Quantity Sold", "", 1], ["Popularity %", "", 1], ["Net Sales", "", 1], ["Average Price", "", 1]],
         rows: l.filter(x => x.qty > 0).map(x => { const p = products.find(y => y.name === x.a); return [x.a, p ? cats.find(c => c.id === p.categoryId)?.name || "—" : "—", fmt(x.qty, "n"), (x.qty / Q * 100).toFixed(2) + " %", money(x.net), money(x.qty ? x.net / x.qty : 0)]; }) }; }
-    if (rk === "trend") { const days = [...new Set(R.filter(isSale).map(day))].sort(), brs = [...new Set(R.map(o => bName(o.branchId)))].sort();
+    if (rk === "trend") { const days = [...new Set(R.filter(isSale).map(day))].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)), brs = [...new Set(R.map(o => bName(o.branchId)))].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0));
       const v = (b: string, d: string) => R.filter(o => (isSale(o) || o.status === "refund") && bName(o.branchId) === b && day(o) === d).reduce((a, o) => a + (+o.total || 0) - (+o.tax || 0), 0);
       return { title: "Stores Trend", head: [["Business Date"], ...brs.map(b => [b, "", 1] as any), ["Total", "", 1]], rows: days.map(d => [dmy(d), ...brs.map(b => money(v(b, d))), money(brs.reduce((a, b) => a + v(b, d), 0))]) }; }
     if (rk === "speed") { const m = new Map<string, any>(); R.filter(isSale).forEach(o => { const k = bName(o.branchId); const x = m.get(k) || { b: k, n: 0, acc: 0, na: 0, done: 0, nd: 0 }; x.n++;

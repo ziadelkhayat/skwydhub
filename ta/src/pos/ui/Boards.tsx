@@ -12,13 +12,15 @@ import { cx } from "@/components/tremor/utils";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { fetchOrders, type Row } from "../lib/db";
 import { bizDate, money, type Ctx } from "../lib/pos";
-import { useStore } from "../lib/store";
+import { useStore } from "../lib/store-lib";
 import { chName, srcName } from "@/lib/channel";
-import { Chip, Keyboard, Panel, TitleIcon, titleIcon, type TIcon } from "./Touch";
-import { extraSt, StatusDot, stCol } from "./StatusDot";
+import { Chip, Keyboard, Panel, TitleIcon } from "./Touch";
+import { titleIcon, type TIcon } from "./touch-lib";
+import { StatusDot } from "./StatusDot";
+import { extraSt, stCol } from "./status-lib";
+import { ordRef } from "./boards-lib";
 
 const TYPE: Record<string, string> = { dinein: "In Store", pickup: "Pickup", takeaway: "Pickup", delivery: "Delivery" };
-export const ordRef = (o: Row) => (o.no ? "#" + o.no : o.ref || "—").replace(/^#/, "");
 const tm = (t: any) => t ? new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "—";
 type Tone = "default" | "neutral" | "success" | "error" | "warning";
 const stOf = (o: Row): { label: string; tone: Tone } => o.editRequest?.status === "pending" ? { label: "Edit request", tone: "warning" } : extraSt(o) ? { label: extraSt(o), tone: "neutral" } : o.status === "pending" ? { label: "Pending", tone: "warning" }
@@ -115,7 +117,7 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
   const load = async (off: number) => { const n = ++req.current; if (!sb || !needFar) { setLoading(false); return; } setLoading(true);
     try { const r = await fetchOrders(sb, x.device.branchId, rng?.from || null, rng?.to || null, off); if (n !== req.current) return; setFar(p => off ? [...p, ...r] : r); setMore(r.length === 200); }
     catch { if (n === req.current) setMore(false); } finally { if (n === req.current) setLoading(false); } };
-  useEffect(() => { setFar([]); setMore(false); load(0); }, [rng?.from, rng?.to, !!sb]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setFar([]); setMore(false); void load(0); }, [rng?.from, rng?.to, !!sb]); // eslint-disable-line react-hooks/exhaustive-deps
   const ids = new Set(mineAll.map(o => o.id)), pool = [...mineAll, ...far.filter(o => o.branchId === x.device.branchId && !o.deleted && !ids.has(o.id))];
   const inRng = (o: Row) => { if (!rng) return true; const d = bizDate(x, o.createdAt); return (d >= rng.from && d <= rng.to) || (rng.to >= todayD && ["pending", "active"].includes(o.status)); };
   const all = pool.filter(inRng).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));

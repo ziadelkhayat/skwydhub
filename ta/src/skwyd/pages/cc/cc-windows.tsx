@@ -15,8 +15,8 @@ import { phoneOk } from "@/lib/phone";
 import { F } from "@/skwyd/ui/kit";
 import { useCallback, useRef, useState } from "react";
 import type { LineDisc } from "@/pos/lib/pos";
-import { orderTags } from "@/pos/ui/Pops";
-import { splitPhone } from "@/pos/ui/Customer";
+import { orderTags } from "@/pos/ui/pops-lib";
+import { splitPhone } from "@/pos/ui/customer-lib";
 import { AskBox, Main, Panel, Pick, PICK_GRID, Seg, TileAsk, type Area } from "./cc-ui";
 
 const typed = (k: string, s: string) => k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 8 ? s : s === "0" ? k : s + k;

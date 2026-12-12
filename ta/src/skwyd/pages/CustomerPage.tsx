@@ -22,7 +22,8 @@ import { addrJoin, addrSplit, type Addr } from "./cc-addr";
 import { CustomerDialog } from "./Customers";
 import { Head, Info, None, Sec } from "./Details";
 import { bizDateTxt, camel, chkNo, ORD_ST, ordRef, srcOf, tel, TYPE_LBL, useBizDate } from "./orders-lib";
-import { extraSt, StatusDot } from "@/pos/ui/StatusDot";
+import { StatusDot } from "@/pos/ui/StatusDot";
+import { extraSt } from "@/pos/ui/status-lib";
 
 const ORDER_COLS = "id,ref,no,invoice_no,return_no,created_at,done_at,closed_at,branch_id,channel,type,table_no,source,payment,status,total,discount,items,address";
 const top = (m: Record<string, number>) => { let best = "", n = 0; for (const [k, v] of Object.entries(m)) if (v > n) { best = k; n = v; } return best; };

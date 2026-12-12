@@ -29,7 +29,7 @@ export const rqOffOn = (reqs: Row[], empId: string, day: string) => reqs.find(r 
 /** brand: "" (all) or one or more brand ids joined by commas */
 export const inBrand = (branches: Row[], branchId: string, brand: string) => !brand || brand.split(",").includes(String(branches.find(b => b.id === branchId)?.brandId));
 /** store filter: "" (all) or ids joined by commas */
-export const inStore = (sel: string, id: unknown) => !sel || sel.split(",").includes(String(id ?? ""));
+export const inStore = (sel: string, id: unknown) => !sel || sel.split(",").includes(String((id as string | number | boolean | null | undefined) ?? ""));
 /** the stores an employee works at (none set = every store) */
 export const empStores = (u: Row | undefined, branches: Row[]) => { const ids = (u?.branchIds || []).filter((b: string) => b && b !== "-"); return ids.length ? ids : branches.map(b => b.id); };
 export const who = (staff: any) => staff?.name || staff?.email || "Back office";

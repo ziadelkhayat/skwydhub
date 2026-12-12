@@ -6,7 +6,7 @@ import { Button } from "@/components/tremor/Button";
 import { cx } from "@/components/tremor/utils";
 import { useState } from "react";
 import { pinUser, posUsers } from "../lib/pos";
-import { useStore } from "../lib/store";
+import { useStore } from "../lib/store-lib";
 import { Dots, Keypad } from "./Keypad";
 import { SplitShell } from "./SplitShell";
 

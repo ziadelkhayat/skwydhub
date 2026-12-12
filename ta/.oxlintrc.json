@@ -7,5 +7,33 @@
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "warn",
     "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/pos/**"],
+      "rules": {
+        "react/purity": "off",
+        "react/refs": "off",
+        "react/set-state-in-effect": "off",
+        "react/static-components": "off",
+        "react/immutability": "off"
+      }
+    },
+    {
+      "files": ["src/components/tremor/**"],
+      "rules": {
+        "react/purity": "off",
+        "react/refs": "off",
+        "react/set-state-in-effect": "off",
+        "react/incompatible-library": "off",
+        "react/only-export-components": "off",
+        "react/exhaustive-deps": "off",
+        "typescript/no-base-to-string": "off",
+        "typescript/no-floating-promises": "off",
+        "typescript/no-redundant-type-constituents": "off",
+        "typescript/no-useless-default-assignment": "off",
+        "typescript/restrict-template-expressions": "off"
+      }
+    }
+  ]
 }

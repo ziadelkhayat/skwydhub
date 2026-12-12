@@ -32,7 +32,7 @@ const taxGroupOpts = (s: S) => s.tax_groups.filter(live).map(g => [g.id, g.name]
 const tgName = (s: S, id: string) => s.tax_groups.find(g => g.id === id)?.name || "—";
 
 /* ---------- Import / Export (CSV) for items and modifier options ---------- */
-const low = (x: unknown) => String(x ?? "").trim().toLowerCase();
+const low = (x: unknown) => String((x as string | number | boolean | null | undefined) ?? "").trim().toLowerCase();
 const yes = (v: string) => !/^(no|false|0|inactive|n)$/i.test(v.trim());
 /** one plan entry per CSV row (row numbers count the header as row 1) */
 function perRow(recs: Record<string, string>[], f: (v: Record<string, string>, nNew: number) => IoOp | string): { ops: IoOp[]; errs: string[] } {
@@ -104,7 +104,7 @@ const EMP_IO: IoSet[] = [
       (u.branchIds || []).map((id: string) => s.branches.find(b => b.id === id)?.name).filter(Boolean).join("; ")]),
     imp: (recs, s) => { const seen = new Set<string>(), mails = new Set<string>();
       const ph = (v: string) => { const t = v.trim(); if (!t) return ""; if (t.startsWith("+")) return "+" + t.slice(1).replace(/\D/g, ""); const d = t.replace(/\D/g, ""); if (d.startsWith("00")) return "+" + d.slice(2); if (d.startsWith("961") && d.length >= 10) return "+" + d; return "+961" + d.replace(/^0+/, ""); };
-      const dig = (v: unknown) => String(v || "").replace(/\D/g, ""), dt = (v: string) => { const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(v) || /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(v); return !m ? null : m[1].length === 4 ? `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}` : `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`; };
+      const dig = (v: unknown) => String((v as string | number | boolean | null | undefined) || "").replace(/\D/g, ""), dt = (v: string) => { const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(v) || /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(v); return !m ? null : m[1].length === 4 ? `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}` : `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`; };
       const list = (v: string, all: Row[], what: string): string[] | string => { const out: string[] = []; for (const n of v.split(/[;|]/).map(x => x.trim()).filter(Boolean)) { const r = all.find(x => live(x) && low(x.name) === low(n)); if (!r) return `${what} "${n}" not found.`; out.push(r.id); } return out; };
       return perRow(recs, v => {
         const phone = v.phone ? ph(v.phone) : "", old = phone ? s.users.find(u => live(u) && dig(u.phone) === dig(phone)) : v["employee number"] ? s.users.find(u => live(u) && low(u.employeeNo) === low(v["employee number"])) : undefined;
