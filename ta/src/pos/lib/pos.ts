@@ -267,10 +267,11 @@ export const vrReasons = (a: any) => [...new Set((String(a.voidReasons || "") + 
 export function afterVoid(x0: Ctx, o: Row, qs: number[]) {
   const x: Ctx = { ...x0, otype: o.type === "pickup" || o.type === "takeaway" ? "takeaway" : o.type === "delivery" ? "delivery" : "dinein" }, dec = DEC(x.S);
   const items = (o.items || []).map((i: any, ix: number) => { const left = +i.qty - (qs[ix] || 0); if (left <= 0) return null; const k = { ...i, qty: left }; if (+i.disc) k.disc = rd(i.disc * left / i.qty, dec); return k; }).filter(Boolean) as Line[];
-  const ds = o.discounts || [], d: Disc = !+o.discount ? { type: "amt", value: 0 }   // no discount: none (a promotion isn't added afterwards)
+  // a promotion is worked out again on what's left (it may no longer fit, or be worth less), as on the Android POS
+  const ds = o.discounts || [], d: Disc = o.promo ? null : !+o.discount ? { type: "amt", value: 0 }   // no discount: none (a promotion isn't added afterwards)
     : ds.length ? (ds.length === 1 ? { ...ds[0] } : { type: "amt", value: 0, name: o.discountName || "", list: ds }) : o.discountType === "amt" ? { type: "amt", value: +o.discount } : { type: "pct", value: +o.discountPct || 0 };
   const ch = o.charges || [], t = totals(x, items, d, ch.map((c: any) => c.id), Object.fromEntries(ch.filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount || 0])), +o.deliveryFee || 0, ch);   // the order's own charges, even if changed or deleted since
-  return { items, subtotal: rd(t.sub, dec), discount: t.disc, discountPct: o.discountType === "amt" || ds.length ? (t.sub ? +(t.disc / t.sub * 100).toFixed(2) : 0) : (+o.discountPct || 0), tax: t.tax, charges: t.charges, chargesTotal: t.chT, total: t.total };
+  return { items, subtotal: rd(t.sub, dec), discount: t.disc, discountPct: o.discountType === "amt" || ds.length || o.promo ? (t.sub ? +(t.disc / t.sub * 100).toFixed(2) : 0) : (+o.discountPct || 0), ...(o.promo ? { promo: t.promo } : {}), tax: t.tax, charges: t.charges, chargesTotal: t.chT, total: t.total };
 }
 // the refund of the picked quantities: each item's price after the order discount, never more than what's left
 export function refundOf(o: Row, qs: number[], dec = 2) {

@@ -45,7 +45,9 @@ const K = { key: "skwyd_devkey", topic: "skwyd_devtopic", device: "wokDevice", c
 export const isNet = (e: any) => !e || e.name === "AuthRetryableFetchError" || e.name === "AbortError" || e.status === 0 ||
   /failed to fetch|network|load failed|timeout|abort|offline/i.test(String(e.message || e));
 // worth trying again later: no connection, the server busy or down (5xx, 429, 408), or no HTTP status at all; other 4xx are refusals
-export const transient = (e: any) => isNet(e) || e.status == null || e.status >= 500 || e.status === 429 || e.status === 408;
+// worth trying again later, not the server refusing the write (as on the Android POS): no connection, a server error (5xx, 408, 429), no error code,
+// or a database connection / resources / timeout / serialization error (08, 53, 57, 40)
+export const transient = (e: any) => isNet(e) || e.status == null || !e.code || e.status >= 500 || e.status === 429 || e.status === 408 || /^(08|53|57|40)/.test(String(e.code));
 
 export type DeviceKey = { key: string; topic: string; deviceId: string };
 

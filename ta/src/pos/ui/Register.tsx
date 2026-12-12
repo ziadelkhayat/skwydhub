@@ -108,8 +108,8 @@ export function Register() {
     if (md.links.length) { r = await ask<Picked | null>(done => <ModPicker name={p.name} basePrice={price} data={md} money={cur} area={area} onDone={done} />); if (!r) return; }
     const pk = r;
     setCart(c => {
-      // the same item joins a plain line only; a line with a note, options or a discount stays as it is and the item gets its own line
-      const k = lineKey(p.id, pk.options), i = pk.note || pk.options.length ? -1 : c.findIndex(l => !l.note && !l.saved && !(l.options || []).length && !(+(l.disc || 0) > 0) && !l.discPct && !(l.discs || []).length && lineKey(l.productId, l.options) === k && l.price === pk.unitPrice);
+      // the same item (same options, same price) joins its line, as on the Android POS; a line with a note or a discount, or already sent, stays as it is
+      const k = lineKey(p.id, pk.options), i = pk.note ? -1 : c.findIndex(l => !l.note && !l.saved && !(+(l.disc || 0) > 0) && !l.discPct && !(l.discs || []).length && lineKey(l.productId, l.options) === k && l.price === pk.unitPrice);
       if (i >= 0) return c.map((l, j) => (j === i ? { ...l, qty: l.qty + (pk.qty || 1) } : l));
       return [...c, { productId: p.id, name: p.name, price: pk.unitPrice, qty: pk.qty || 1, ...(pk.options.length ? { options: pk.options } : {}), ...(pk.note ? { note: pk.note } : {}), ...(pk.options.length || pk.note ? { mods: modLabel(pk.mods, pk.note) } : {}) }];
     });
@@ -170,9 +170,12 @@ export function Register() {
     write("orders", o.id, { ...d, ...(sm.voidAll ? { approvedBy: by } : {}), updatedAt: now, editRequest: { ...er, status: "approved", decidedAt: now, decidedBy: by } });
     const kitchen = (its: any[]) => printJob(device!, "kitchen", pr => { const l = its.filter(i => printerHas(S, pr, i)); return l.length ? kitchenText({ ...o, ...d, items: l }, S, branch?.brandId) : null; });
     // kitchen tickets only for an order already accepted (a pending one hasn't gone to the kitchen yet)
-    if (o.status === "active") { if (sm.voidAll) void kitchen((o.items || []).map((i: any) => ({ ...i, name: "VOID " + i.name })));
-      else { if ((sm.added || []).length) await kitchen(sm.added); if ((sm.voided || []).length) void kitchen(sm.voided.map((i: any) => ({ ...i, name: "VOID " + i.name }))); } }
-    done(sm.cancel ? "Order cancelled" : sm.voidAll ? "Order voided" : "Order edit approved"); reset(); };
+    // a ticket that didn't print stays on screen (as on the Android POS)
+    const rs: { bad: string[] }[] = [];
+    if (o.status === "active") { if (sm.voidAll) rs.push(await kitchen((o.items || []).map((i: any) => ({ ...i, name: "VOID " + i.name }))));
+      else { if ((sm.added || []).length) rs.push(await kitchen(sm.added)); if ((sm.voided || []).length) rs.push(await kitchen(sm.voided.map((i: any) => ({ ...i, name: "VOID " + i.name })))); } }
+    done(sm.cancel ? "Order cancelled" : sm.voidAll ? "Order voided" : "Order edit approved"); reset();
+    const bad = [...new Set(rs.flatMap(r => r.bad))]; if (bad.length) setDlg(<Sheet title="Printing failed" width={460} onClose={() => setDlg(null)}><p className="whitespace-pre-line text-sm text-red-600 dark:text-red-500">{bad.join("\n")}</p></Sheet>); };
   // the checks before an order is saved or paid
   const tillDlg = () => setDlg(<TillDialog x={x} onDone={m => { setDlg(null); done(m); }} />);
   const ready = (paying: boolean) => {
@@ -387,7 +390,7 @@ export function Register() {
       if ("disc" in r || "discPct" in r) { delete z.disc; delete z.discPct; if (!(y.discs?.length && r.disc === y.disc && !r.discPct)) delete z.discs;   /* several discounts stay unless the discount itself was changed here */ if (r.disc) z.disc = r.disc; if (r.discPct) z.discPct = r.discPct; }
       if (r.qty) z.qty = r.qty;
       if (r.note) z.note = r.note; else delete z.note; z.mods = modLabel((y.options || []).length ? optRows(y.options!).map(o => (o.n > 1 ? o.n + "× " : "") + o.name).join(", ") : "", r.note); if (!z.mods) delete z.mods; return reDisc(z); })); };
-  const switchType = (k: OType) => { setOtype(k); const y = { ...x, otype: k }; setCart(c => c.map(l => { const p = S.products.find(z => z.id === l.productId); return p && p.pricingMethod !== "open" ? { ...l, price: +(prodPrice(y, p) + (l.options || []).reduce((a: number, o: any) => a + (+o.price || 0), 0)).toFixed(2) } : l; })); };
+  const switchType = (k: OType) => { setOtype(k); const y = { ...x, otype: k }; setCart(c => c.map(l => { const p = S.products.find(z => z.id === l.productId); return p && p.pricingMethod !== "open" ? reDisc({ ...l, price: +(prodPrice(y, p) + (l.options || []).reduce((a: number, o: any) => a + (+o.price || 0), 0)).toFixed(2) }) : l; })); };   // the new price: a % line discount follows it
 
   // the categories as tiles; a tile opens its sub-categories and items, the Back tile goes up
   const items = q.trim() ? m.search(q) : top ? [...m.subsOf(top).map(c => ({ sub: c })), ...m.itemsOf(top)] : m.tops.map(c => ({ sub: c }));
