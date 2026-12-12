@@ -13,7 +13,7 @@ import { TD, TR } from "../ui/kit";
 import { Head, Info, None, Sec } from "./Details";
 // the order's items table: Tremor Table cells as they come
 const ITH = "", ITD = "", ITR = "";
-import { CHL, chkNo, ORD_ST, ordRef, srcOf, tel, TYPE_LBL, camel, useBizDate, bizDateTxt } from "./Orders";
+import { CHL, chkNo, ORD_ST, ordRef, srcOf, tel, TYPE_LBL, camel, useBizDate, bizDateTxt } from "./orders-lib";
 import { extraSt, StatusDot } from "@/pos/ui/StatusDot";
 
 const tm = (t?: string) => t ? fmtDate(t) + " " + new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "—";

@@ -21,7 +21,7 @@ import { toast } from "../ui/toast";
 import { addrJoin, addrSplit, type Addr } from "./CallCenterOrder";
 import { CustomerDialog } from "./Customers";
 import { Head, Info, None, Sec } from "./Details";
-import { bizDateTxt, camel, chkNo, ORD_ST, ordRef, srcOf, tel, TYPE_LBL, useBizDate } from "./Orders";
+import { bizDateTxt, camel, chkNo, ORD_ST, ordRef, srcOf, tel, TYPE_LBL, useBizDate } from "./orders-lib";
 import { extraSt, StatusDot } from "@/pos/ui/StatusDot";
 
 const ORDER_COLS = "id,ref,no,invoice_no,return_no,created_at,done_at,closed_at,branch_id,channel,type,table_no,source,payment,status,total,discount,items,address";

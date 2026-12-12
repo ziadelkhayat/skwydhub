@@ -2,7 +2,8 @@ import { Badge as TBadge } from "@/components/tremor/Badge";
 import { Card } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { BrandStoreFilters } from "../ui/BrandStore";
-import { FilterPanel, matchF, countF, useOrderOpts } from "./Orders";
+import { FilterPanel } from "./Orders";
+import { matchF, countF, useOrderOpts } from "./orders-lib";
 import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
 import { Ln, Tile as PosTile } from "@/pos/ui/Boards";
 // Call Center board: the business day's call center and web orders in columns (Drafts, Pending, Active, Done,
