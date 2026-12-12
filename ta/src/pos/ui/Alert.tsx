@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import kv from "../lib/kv";
 import { money } from "../lib/pos";
 import { useStore } from "../lib/store-lib";
+import { note } from "./notify";
 import { autoTakes, ctxOf, openIt, takeOrderNo, waiting } from "./alert-lib";
 
 
@@ -20,7 +21,7 @@ export function AutoAccept() {
     const l = S.orders.filter(o => o.branchId === device.branchId && !o.deleted && !seen.current.has(o.id) && autoTakes(S, device, o)); if (!l.length) return;
     busy.current = true;
     void (async () => { try { for (const o of l) { seen.current.add(o.id); const now = new Date().toISOString();
-        write("orders", o.id, { status: "active", updatedAt: now, ...(o.acceptedAt ? {} : { acceptedAt: now }), handledBy: (cashier?.name || device.name) + " (auto)", ...(o.no ? {} : { no: await takeOrderNo(ctxOf(S, device)), deviceId: device.id }) }); } }
+        write("orders", o.id, { status: "active", updatedAt: now, ...(o.acceptedAt ? {} : { acceptedAt: now }), handledBy: (cashier?.name || device.name) + " (auto)", ...(o.no ? {} : { no: await takeOrderNo(ctxOf(S, device)), deviceId: device.id }) }); note("New " + (o.channel === "web" || o.channel === "online" ? "web" : "API") + " order accepted automatically"); } }
       finally { busy.current = false; setTick(n => n + 1); } })();   // orders that came in meanwhile are looked at again
   }, [S, device, tick, fresh]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;

@@ -84,10 +84,11 @@ const cp1252 = (t: string) => Array.from(t.replace(/[\u00a0\u2007\u2009\u202f]/g
 export const escpos = (text: string, copies = 1) => { const one = [0x1b, 0x40, 0x1b, 0x74, 16, ...cp1252(text.replace(/\r/g, "") + "\n\n\n\n"), 0x1d, 0x56, 0x42, 0x00]; const all: number[] = []; for (let k = 0; k < Math.max(1, copies); k++) all.push(...one); return b64(all); };
 
 // send a job to every printer of its kind; returns the problems (empty = printed) or, with no native printer, the text to show
-export async function printJob(device: Row, kind: "receipt" | "kitchen", make: (pr: Printer) => string | null): Promise<{ bad: string[]; preview?: string; n: number }> {
+export async function printJob(device: Row, kind: "receipt" | "kitchen", make: (pr: Printer) => string | null): Promise<{ bad: string[]; preview?: string; n: number; none?: boolean }> {
   const list = printers(device).filter(x => x.on !== false && (x.kind === kind || (kind === "receipt" && x.kind === "order")));
   if (!list.length) return { bad: ["No printer available. Add one in the back office: Manage → Devices → this device → Printers."], n: 0 };
   const jobs = list.map(pr => [pr, make(pr)] as const).filter(([, t]) => t);
+  if (!jobs.length) return { bad: [], n: 0, none: true };   // no printer takes any of these items (kitchen printers limited to other categories)
   if (!RawPrinter) return { bad: [], preview: jobs.map(([, t]) => t).join("\n\n"), n: 0 };
   const bad: string[] = [];
   for (const [pr, t] of jobs) {
