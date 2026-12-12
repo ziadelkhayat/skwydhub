@@ -18,6 +18,10 @@ New changes: write them against the live definitions (`select pg_get_functiondef
 
 `2026-12-12-order-promo-invoice-ref.sql`: adds `orders.promo` and `orders.invoice_ref` and stops online customers from setting them. **Applied** on 12 December 2026 (migration `order_promo_invoice_ref`), after the snapshot was taken: apply it on top of `schema-live-2026-12-12.sql` when rebuilding.
 
+`2026-12-12-staff-pins.sql` (step 1): `staff_users.has_pin`, and `skwyd_pins()` gives PIN hashes only to owners, admins and activated POS tablets of the same business. The apps read staff rows without `pin_hash` and get hashes from it. **Not applied yet**: apply before the app changes that call `skwyd_pins()` go out.
+
+`2026-12-12-staff-pins-lock.sql` (step 2): stops anyone reading `staff_users.pin_hash` directly. **Apply only once every tablet runs the new POS app** (older apps read staff with `*` and would stop loading staff). After it, a new column on `staff_users` must also be granted with `grant select (<column>) on public.staff_users to anon, authenticated`.
+
 ## Tests
 
 See `tests/README.md`.

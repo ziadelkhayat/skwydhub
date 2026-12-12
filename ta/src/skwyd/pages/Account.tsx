@@ -60,7 +60,7 @@ function Profile({ s, reload }: { s: Record<string, Row[]>; reload: () => Promis
   const me = s.users.find(u => live(u) && uid && u.userId === uid), adminRow = s.users.find(u => live(u) && isAdminRow(u) && uid && u.userId === uid);
   const ph = ccSplit(me?.phone || "");
   const [name, setName] = useState(staff?.name || ""), [cc, setCc] = useState(ph.cc), [num, setNum] = useState(ph.num), [lang, setLang] = useState(me?.language || ls.get("skwydLang") || "en");
-  const savedPin = ls.get("skwyd_mypin_" + uid), [pin, setPin] = useState(adminRow?.pinHash ? (savedPin || "•••••") : ""), [locN, setLocN] = useState(me ? !!me.displayLocalized : ls.get("skwydLocN") === "1");
+  const savedPin = ls.get("skwyd_mypin_" + uid), [pin, setPin] = useState(adminRow?.hasPin ? (savedPin || "•••••") : ""), [locN, setLocN] = useState(me ? !!me.displayLocalized : ls.get("skwydLocN") === "1");
   const [err, setErr] = useState(""), [pinErr, setPinErr] = useState(""), [busy, setBusy] = useState(false);
   async function savePin(p: string) {
     if (!/^\d{5}$/.test(p)) { setPinErr("The PIN must be exactly 5 digits."); return false; }
