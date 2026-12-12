@@ -93,7 +93,7 @@ const isoLocal = (t: string) => { const d = new Date(t); return new Date(+d - d.
 function PwDialog({ u, onClose }: { u: Row; onClose: () => void }) {
   const has = !!u.userId, [p1, setP1] = useState(""), [p2, setP2] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   async function save() {
-    setErr(""); if (!has && !u.email) return setErr("Add the employee's email first."); if (p1.length < 8) return setErr("The password needs at least 8 characters."); if (p1 !== p2) return setErr("The passwords don't match.");
+    setErr(""); if (!has && !u.email) return setErr("Add the employee's email first."); if (p1.length < 8 || !/[a-z]/i.test(p1) || !/\d/.test(p1)) return setErr("The password needs at least 8 characters, with letters and numbers."); if (p1 !== p2) return setErr("The passwords don't match.");
     setBusy(true);
     try {
       if (!has) { const tmp = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "skwyd-staff-signup" } });

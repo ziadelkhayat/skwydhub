@@ -152,7 +152,7 @@ function Business({ s }: { s: Record<string, Row[]> }) {
 function MyPw({ owner, email, onClose }: { owner: boolean; email: string; onClose: () => void }) {
   const [c0, setC0] = useState(""), [a, setA] = useState(""), [b, setB] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   async function save() {
-    setErr(""); if (!owner && !c0) return setErr("Enter your current password."); if (a.length < 8) return setErr("Use at least 8 characters."); if (a !== b) return setErr("The two new passwords don't match.");
+    setErr(""); if (!owner && !c0) return setErr("Enter your current password."); if (a.length < 8 || !/[a-z]/i.test(a) || !/\d/.test(a)) return setErr("Use at least 8 characters, with letters and numbers."); if (a !== b) return setErr("The two new passwords don't match.");
     setBusy(true);
     try { if (!owner) { const { error } = await sb.auth.signInWithPassword({ email, password: c0 }); if (error) return setErr("The current password is wrong."); }
       const { error } = await sb.auth.updateUser({ password: a }); if (error) return setErr(error.message); toast("Password changed"); onClose(); }

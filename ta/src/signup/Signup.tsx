@@ -58,7 +58,7 @@ function Form({ first, onDone, onSent }: { first: string; onDone: () => void; on
     if (bad) { toast(bad[1] + " is required."); document.getElementById(bad[0])?.focus(); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.em.trim())) { toast("Enter a valid email."); document.getElementById("em")?.focus(); return; }
     if (!tc) return toast("Accept the terms and conditions to continue.");
-    if (v.pw.length < 6) return toast("The password needs at least 6 characters.");
+    if (v.pw.length < 8 || !/[a-z]/i.test(v.pw) || !/\d/.test(v.pw)) { toast("The password needs at least 8 characters, with letters and numbers."); document.getElementById("pw")?.focus(); return; }   // the same rule as the Supabase password setting
     setBusy(true);
     const email = v.em.trim(), fn = v.fn.trim(), ln = v.ln.trim();
     const { data, error } = await sb.auth.signUp({ email, password: v.pw, options: { emailRedirectTo: redirect(),
@@ -79,7 +79,7 @@ function Form({ first, onDone, onSent }: { first: string; onDone: () => void; on
         <F id="ph" l="Phone Number" full><div className="flex gap-2"><div className="w-40 shrink-0 sm:w-48"><DialPick value={dial} onChange={setDial} className="max-sm:h-[2.625rem] max-sm:text-base" /></div>
           <Input id="ph" className="min-w-0 flex-1" type="tel" inputMode="tel" autoComplete="tel-national" value={v.ph} onChange={e => set("ph", e.target.value)} /></div></F>
         <F id="em" l="Email" full><Input id="em" type="email" autoComplete="email" value={v.em} onChange={e => set("em", e.target.value)} /></F>
-        <F id="pw" l="Password" full><Input id="pw" type="password" autoComplete="new-password" value={v.pw} onChange={e => set("pw", e.target.value)} /></F>
+        <F id="pw" l="Password" full><Input id="pw" type="password" autoComplete="new-password" placeholder="At least 8 characters, letters and numbers" value={v.pw} onChange={e => set("pw", e.target.value)} /></F>
         <F id="co" l="Business Name" full><Input id="co" autoComplete="organization" value={v.co} onChange={e => set("co", e.target.value)} /></F>
         <F id="cg" l="Business Category"><SelectNative id="cg" value={v.cg} onChange={e => { set("cg", e.target.value); set("sc", ""); }}>
           <option value="">Choose…</option>{CATEGORIES.map(([c]) => <option key={c}>{c}</option>)}</SelectNative></F>
