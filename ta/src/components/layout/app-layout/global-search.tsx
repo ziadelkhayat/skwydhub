@@ -12,7 +12,7 @@ type Hit = { id: string; label: string; sub?: string; to: string };
 const KINDS: [string, string, string][] = [
   ["menu", "Menu", "/products"], ["customers", "Customers", "/customers"], ["orders", "Orders", "/orders"], ["inventory", "Inventory", "/inv-items"],
   ["employees", "Employees", "/users"], ["stores", "Stores", "/branches"], ["suppliers", "Suppliers", "/suppliers"]];
-const low = (x: unknown) => String(x ?? "").toLowerCase();
+const low = (x: unknown) => String((x as string | number | boolean | null | undefined) ?? "").toLowerCase();   // fields hold text or numbers
 const has = (q: string, ...v: unknown[]) => v.some(x => low(x).includes(q));
 const live = (r: Row) => !r.deleted;
 

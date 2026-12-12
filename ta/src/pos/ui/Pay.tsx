@@ -26,7 +26,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse }: 
   const m = (n: number) => money(x.S, n), cash = pm.type === "cash";
   const [haErr, setHaErr] = useState("");
   const [ha, setHa] = useState<{ id: string; name: string; balance: number; limit: number | null } | null | "none" | "err" | "load">(null);
-  useEffect(() => { if (pm.type !== "house" || !sb) return; setHa("load"); (async () => {
+  useEffect(() => { if (pm.type !== "house" || !sb) return; setHa("load"); void (async () => {
     try { const ph = normPhone(String(phone)); const { data: l, error } = await sb.from("customers").select("id,name,house_account,house_limit").in("phone", phoneVariants(ph)).is("deleted_at", null).limit(1); if (error) throw error;
       const c = l?.[0]; if (!c || !c.house_account) return setHa("none");
       const { data: tx } = await sb.from("house_account_txns").select("kind,amount").eq("customer_id", c.id);

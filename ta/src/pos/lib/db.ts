@@ -111,7 +111,7 @@ export function listen(sb: SupabaseClient, topic: string, onChange: (table?: str
   const ch = sb.channel(topic || "skwyd-none", { config: { broadcast: { self: false } } })
     .on("broadcast", { event: "chg" }, (m: any) => onChange(m?.payload?.t))
     .subscribe((st: string) => onState(st === "SUBSCRIBED"));
-  return () => { sb.removeChannel(ch); };
+  return () => { void sb.removeChannel(ch); };
 }
 
 /* ---------- writes: an outbox on the tablet, sent in order when there is a connection (wokdb.js offline layer) ---------- */

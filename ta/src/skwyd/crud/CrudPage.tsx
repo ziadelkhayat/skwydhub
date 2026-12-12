@@ -297,7 +297,7 @@ function IoMenu({ sets, s, title, onImport }: { sets: IoSet[]; s: S; title: stri
       <DropdownMenuContent align="end" className="min-w-56">
         {sets.map(x => <DropdownMenuItem key={"i" + x.name} onSelect={() => onImport(x)}>Import {x.name}</DropdownMenuItem>)}
         <DropdownMenuSeparator />
-        {sets.map(x => <DropdownMenuItem key={"e" + x.name} onSelect={() => downloadCsv(title === cap(x.name) ? title : cap(x.name), x.head, x.exp(s).map(r => r.map(v => v == null ? "" : String(v))))}>Export {x.name}</DropdownMenuItem>)}
+        {sets.map(x => <DropdownMenuItem key={"e" + x.name} onSelect={() => downloadCsv(title === cap(x.name) ? title : cap(x.name), x.head, x.exp(s).map(r => r.map(v => v == null ? "" : String(v as string | number | boolean | null | undefined))))}>Export {x.name}</DropdownMenuItem>)}
       </DropdownMenuContent>
     </DropdownMenu>);
 }

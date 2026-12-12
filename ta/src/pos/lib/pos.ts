@@ -185,7 +185,7 @@ export function modData(x: Ctx, p: Row): ModData {
 }
 export const modRule = (l: ModLink) => { const mn = +(l.min || 0), mx = +(l.max || 0); if (mn && mx && mn === mx) return `Choose ${mn}`; if (mn && mx) return `Choose ${mn} to ${mx}`; if (mn) return `Choose at least ${mn}`; if (mx) return `Up to ${mx}`; return "Optional"; };
 // the same options on a line mean the same item, so the cart merges them
-export const lineKey = (productId: string, options?: any[]) => productId + "|" + (options || []).map(o => o.id).sort().join(",");
+export const lineKey = (productId: string, options?: any[]) => productId + "|" + (options || []).map(o => o.id).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)).join(",");
 // the text shown on tickets and receipts: the options, then the cashier's note
 export const modLabel = (mods: string, note?: string) => [mods, note ? "Note: " + note : ""].filter(Boolean).join(" · ");
 
@@ -240,7 +240,7 @@ export function orderFields(x: Ctx, cart: Line[], t: Totals, extra: { table?: st
 export type Addr = { label?: string; street?: string; building?: string; floor?: string; door?: string; extra?: string };
 export type Cust = { name: string; phone: string; source: string; addr: Addr };
 export const addrJoin = (a: Addr) => { const c = (v?: string) => String(v || "").replace(/\s*·\s*/g, ", ").trim();
-  return [c(a.label) ? "[" + c(a.label).replace(/[\[\]]/g, "") + "]" : "", [c(a.street), c(a.building) && "Bldg: " + c(a.building), c(a.floor) && "Floor: " + c(a.floor), c(a.door) && "Door: " + c(a.door), c(a.extra) && "Info: " + c(a.extra)].filter(Boolean).join(" · ")].filter(Boolean).join(" "); };
+  return [c(a.label) ? "[" + c(a.label).replace(/[[\]]/g, "") + "]" : "", [c(a.street), c(a.building) && "Bldg: " + c(a.building), c(a.floor) && "Floor: " + c(a.floor), c(a.door) && "Door: " + c(a.door), c(a.extra) && "Info: " + c(a.extra)].filter(Boolean).join(" · ")].filter(Boolean).join(" "); };
 export const addrParts = (v: string): Addr => { const a: any = { label: "", street: "", building: "", floor: "", door: "", extra: "" }; let s = String(v || "").trim(); const m = /^\[(.*?)\]\s*/.exec(s); if (m) { a.label = m[1]; s = s.slice(m[0].length); }
   s.split(" · ").filter(Boolean).forEach(p => { const k = /^(Bldg|Floor|Door|Info):\s*(.*)$/.exec(p); if (k) a[({ Bldg: "building", Floor: "floor", Door: "door", Info: "extra" } as any)[k[1]]] = k[2]; else a.street = a.street ? a.street + ", " + p : p; }); return a; };
 export const normPhone = (p: string, cc = "+961") => { let d = String(p || "").replace(/[^\d+]/g, ""); if (!d) return ""; if (d.startsWith("00")) d = "+" + d.slice(2); if (d.startsWith("+")) return d.replace(/(?!^)\+/g, ""); const n = d.replace(/\+/g, "").replace(/^0+/, ""); return n.length < 6 ? "" : cc + n; };

@@ -53,7 +53,7 @@ export function AlertBanner() {
   // the sound rings for every order the register won't accept by itself (auto accept off, not the master, till closed, scheduled for later…)
   const ring = !!device && list.some(z => !autoTakes(S, device, z));
   const audio = useRef<HTMLAudioElement | null>(null);
-  useEffect(() => { (async () => {
+  useEffect(() => { void (async () => {
     const mute = (await kv.getItem("skwyd_sound")) === "off";
     if (!audio.current) { audio.current = new Audio(import.meta.env.BASE_URL + "pos-files/new-order.wav"); audio.current.loop = true; }
     const a = audio.current;

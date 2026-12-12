@@ -36,7 +36,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const timers = useRef<Record<string, any>>({});
 
   // 1. the device key on this tablet decides: activate, or open the register
-  useEffect(() => { (async () => {
+  useEffect(() => { void (async () => {
     const k = await readDeviceKey();
     if (!k) { setPhase("activate"); return; }
     setBase({ ...emptyData(), ...(await readCache()) }); setBox({ ...(await readOutbox()), sent: [] });
@@ -57,7 +57,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       catch (e) { if (isNet(e)) setOnline(false); else console.warn("load", col, e); }
     }, 150);
   };
-  const reload = () => { COLLECTIONS.forEach(load); flush(); };
+  const reload = () => { COLLECTIONS.forEach(load); void flush(); };
 
   // send the waiting writes in order. No connection or a busy server (5xx, 429): stop and try again later.
   // A refused write is tried 3 times, then set aside in failed (still shown, Retry sends it again); a new order or shift is never set aside:
@@ -102,12 +102,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // 3. load everything, then listen to the database's bell; poll as a safety net and when the app comes back
   useEffect(() => {
     if (!sb || !dk) return;
-    setPhase("ready"); reload(); check();
+    setPhase("ready"); reload(); void check();
     let liveOk = false;
     const off = listen(sb, dk.topic, t => COLLECTIONS.forEach(c => { if (!t || tableOf(c) === t) load(c); }), ok => { if (ok && !liveOk) reload(); liveOk = ok; });
-    const poll = setInterval(() => { if (!liveOk) reload(); else if (boxRef.current.outbox.length) flush(); }, 10000);
+    const poll = setInterval(() => { if (!liveOk) reload(); else if (boxRef.current.outbox.length) void flush(); }, 10000);
     const quiet = setInterval(reload, 120000), watch = setInterval(check, 20000);
-    const vis = () => { if (document.visibilityState === "visible") { reload(); check(); } }; document.addEventListener("visibilitychange", vis);
+    const vis = () => { if (document.visibilityState === "visible") { reload(); void check(); } }; document.addEventListener("visibilitychange", vis);
     return () => { off(); clearInterval(poll); clearInterval(quiet); clearInterval(watch); document.removeEventListener("visibilitychange", vis); };
   }, [sb]);
 
