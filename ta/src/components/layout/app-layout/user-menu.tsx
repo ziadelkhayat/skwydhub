@@ -3,8 +3,8 @@ import { useNavigate } from "react-router";
 import { RiArrowRightUpLine, RiComputerLine, RiMoonLine, RiMore2Fill, RiSettings5Line, RiSunLine } from "@remixicon/react";
 import { cx, focusRing } from "@/components/tremor/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown";
-import { useTheme } from "@/contexts/theme-context";
-import { useAuth } from "@/lib/auth";
+import { useTheme } from "@/contexts/theme-lib";
+import { useAuth } from "@/lib/auth-context";
 
 export function UserMenu({ compact, top }: { compact?: boolean; top?: boolean }) {
   const { staff, signOut } = useAuth();

@@ -1,7 +1,7 @@
 // Tremor Raw Checkbox (Radix).
 import * as React from "react";
 import { Checkbox as TremorCheckbox } from "@/components/tremor/Checkbox";
-import { useField } from "@/components/ui/field";
+import { useField } from "@/components/ui/field-context";
 
 type Props = Omit<React.ComponentProps<typeof TremorCheckbox>, "onCheckedChange" | "checked"> & { checked?: boolean | "indeterminate"; indeterminate?: boolean; onCheckedChange?: (checked: boolean) => void };
 

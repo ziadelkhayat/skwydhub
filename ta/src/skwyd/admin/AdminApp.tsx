@@ -1,5 +1,5 @@
 import { Callout } from "@/components/tremor/Callout";
-import { itemCls } from "@/components/layout/app-layout/sidebar";
+import { itemCls } from "@/components/layout/app-layout/sidebar-lib";
 import { Label } from "@/components/tremor/Label";
 // Skwyd Hub admin (admin.skwydhub.com) in the portal's TailAdmin look: sign in with email and password (Skwyd Hub admins only),
 // then Dashboard, Companies (each company's plan, owner and invoices), Invoices, Price List and Settings. Replaces the old hub.html admin.
@@ -27,11 +27,10 @@ const Spin = () => <div className="flex min-h-[50vh] items-center justify-center
 export default function AdminApp() {
   const [phase, setPhase] = useState<"boot" | "in" | "out">("boot"), [msg, setMsg] = useState(""), [data, setData] = useState<Overview | null>(null), [view, setView] = useState<any>(null), [me, setMe] = useState({ email: "" });
   const load = async () => { setData(await rpc<Overview>("slick_pa_overview")); try { setView(await rpc("slick_my_view")); } catch { setView(null); } };
-  const boot = async () => {
-    const { data: { session } } = await sb.auth.getSession(); if (!session) return setPhase("out");
+  const boot = () => sb.auth.getSession().then(async ({ data: { session } }) => { if (!session) return setPhase("out");
     let ok = false; try { ok = await rpc<boolean>("slick_is_platform_admin"); } catch { /* not an admin */ }
     if (!ok) { await sb.auth.signOut(); setMsg("This account isn't a Skwyd Hub admin."); return setPhase("out"); }
-    setMe({ email: session.user.email || "" }); try { await load(); setPhase("in"); } catch (e: any) { setMsg(e.message); setPhase("out"); } };
+    setMe({ email: session.user.email || "" }); try { await load(); setPhase("in"); } catch (e: any) { setMsg(e.message); setPhase("out"); } });
   useEffect(() => { document.title = "skwyd admin"; void boot(); }, []);
   if (phase === "boot") return <Spin />;
   if (phase === "out" || !data) return <SignIn msg={msg} onIn={() => { setMsg(""); setPhase("boot"); void boot(); }} />;
@@ -56,7 +55,8 @@ function SignIn({ msg, onIn }: { msg: string; onIn: () => void }) {
 
 function Shell() {
   const { me, view, reload, signOut } = useAdmin(), { pathname } = useLocation(), [open, setOpen] = useState(false);
-  useEffect(() => setOpen(false), [pathname]);
+  const [pathSeen, setPathSeen] = useState(pathname);
+  if (pathname !== pathSeen) { setPathSeen(pathname); setOpen(false); }   // another page: the menu closes
   // the same layout as the portal (Tremor's dashboard template): a white menu with the user at the bottom
   const navOf = (sm?: boolean) => <nav aria-label="Main" className="flex flex-1 flex-col"><ul role="list" className="space-y-0.5">{NAV.map(([to, t, I]) => <li key={to}><NavLink to={to} end={to === "/"} className={({ isActive }) => itemCls(isActive || (to === "/companies" && pathname === "/company"), sm)} title={sm ? t : undefined} aria-label={sm ? t : undefined}><I className={sm ? "size-5 shrink-0" : "size-4 shrink-0"} aria-hidden="true" />{sm ? null : t}</NavLink></li>)}</ul></nav>;
   const brand = <div className="flex justify-center px-2 pt-1"><SkwydLogo stacked label="admin" markClass="h-12 w-10" wordClass="h-9 w-auto" /></div>;

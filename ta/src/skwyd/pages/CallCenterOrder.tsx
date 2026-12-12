@@ -1,5 +1,5 @@
 import { Callout } from "@/components/tremor/Callout";
-import { askYes } from "../ui/confirm";
+import { askYes } from "../ui/confirm-lib";
 import { Card } from "@/components/tremor/Card";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Call Center order screen: customer (phone lookup, name, saved addresses), order type, source, brand and store, the call center menu
@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Input as TInput } from "@/components/tremor/Input";
 import { chName, srcName } from "@/lib/channel";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/lib/auth-context";
 import { newId, put, putTags, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { coSet, money, isoNow } from "@/lib/util";

@@ -15,16 +15,15 @@ import { sb } from "@/lib/supabase";
 import { useRef, useState } from "react";
 import { type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
-import { askYes } from "../ui/confirm";
+import { askYes } from "../ui/confirm-lib";
 import { DateInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
 import { F, TD, TH } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
-import { toast } from "../ui/toast";
+import { toast } from "../ui/toast-lib";
 import { addDays, d10s, dmy, today } from "./em";
+import { DEF, DOC_TYPES } from "./staff-docs-lib";
 
-export const DOC_TYPES = ["ID Card", "Passport", "Employment Contract", "Health Certificate", "Work Permit", "Residence Permit", "Driving License", "Criminal Record", "CV", "Bank Details"];
-export const DEF = { required: ["ID Card", "Employment Contract", "Health Certificate"], remindDays: 30, checklist: ["Signed the employment contract", "Received the uniform", "Food safety training", "POS training (PIN and register)", "Shown the kitchen and hygiene rules", "Added to the team group chat"] };
 const isAdminRow = (r: Row) => r.role === "owner" || r.role === "admin";
 let CO: string | null = null;
 const company = async () => { if (CO) return CO; const r = await sb.rpc("skwyd_company"); if (r.error || !r.data) throw r.error || new Error("no company"); return CO = r.data as string; };
@@ -40,7 +39,7 @@ export default function StaffDocsPage() {
   const emps = s.users.filter(u => live(u) && !isAdminRow(u)).sort((a, b) => String(a.name).localeCompare(String(b.name))), byId = Object.fromEntries(s.users.map(u => [u.id, u]));
   const alert = docs.filter(d => state(d) !== "ok"), rows = tab === "expiring" ? alert : docs;
   const missing = (u: Row) => st.required.filter((t: string) => !docs.some(d => d.employeeId === u.id && d.docType === t && state(d) !== "expired"));
-  const view = async (d: Row) => { const w = window.open("", "_blank"); try { const { data, error } = await sb.storage.from("staff-docs").createSignedUrl(d.filePath, 300); if (error) throw error; if (w) w.location = data.signedUrl; else location.href = data.signedUrl; } catch { w?.close(); toast("Couldn't open the file.", "error"); } };
+  const view = async (d: Row) => { const w = window.open("", "_blank"); try { const { data, error } = await sb.storage.from("staff-docs").createSignedUrl(d.filePath, 300); if (error) throw error; if (w) w.location.assign(data.signedUrl); else location.assign(data.signedUrl); } catch { w?.close(); toast("Couldn't open the file.", "error"); } };
   const Emp = ({ u }: { u?: Row }) => <><span className="block font-medium text-gray-900 dark:text-gray-50">{u?.name || "—"}</span><span className="text-xs text-gray-500">{u?.jobTitle || ""}</span></>;
   return (
     <>

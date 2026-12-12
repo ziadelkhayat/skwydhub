@@ -20,8 +20,8 @@ import { EditDialog, type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
 import { CRUD } from "../crud/configs";
 import { TD, TH, TR } from "../ui/kit";
-import { toast } from "../ui/toast";
-import { askYes } from "../ui/confirm";
+import { toast } from "../ui/toast-lib";
+import { askYes } from "../ui/confirm-lib";
 import { Allergens, Head, Ingredients, Missing, None, Nutrition, Sec, Tags } from "./Details";
 
 export default function ItemPage() {

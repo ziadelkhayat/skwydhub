@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Searchbar } from "@/components/tremor/Searchbar";
 import { SelectNative } from "@/components/tremor/SelectNative";
-import { useAccess } from "@/lib/access";
+import { useAccess } from "@/lib/access-lib";
 import { useCol, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { cx } from "@/components/tremor/utils";
@@ -36,8 +36,10 @@ export function GlobalSearch() {
   const st = useLocal("branches", kind === "stores", qq, r => ({ id: r.id, label: r.name, sub: r.code || "", to: "/store?id=" + r.id }));
   const sup = useLocal("suppliers", kind === "suppliers", qq, r => ({ id: r.id, label: r.name, sub: r.code || r.phone || "", to: "/supplier?id=" + r.id }));
   // customers and orders are searched on the server (there can be many)
+  const [qSeen, setQSeen] = useState<string | null>(null);
+  if (qq + "|" + kind !== qSeen) { setQSeen(qq + "|" + kind); setRemote(null); }   // a new search starts empty
   useEffect(() => {
-    setRemote(null); if (!qq || (kind !== "customers" && kind !== "orders")) return;
+    if (!qq || (kind !== "customers" && kind !== "orders")) return;
     let off = false; const t = setTimeout(async () => {
       const like = "%" + q.trim().replace(/[%,()]/g, "") + "%", num = /^\d+$/.test(q.trim());
       if (kind === "customers") {

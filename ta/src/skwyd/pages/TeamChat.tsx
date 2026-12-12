@@ -11,15 +11,15 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Input as TInput } from "@/components/tremor/Input";
 import { ArrowLeftIcon, DownloadIcon, PlusIcon } from "@/icons";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/lib/auth-context";
 import { put, type Row } from "@/lib/db";
 import { cn } from "@/utils";
 import { useEffect, useRef, useState } from "react";
 import { type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
-import { askYes } from "../ui/confirm";
+import { askYes } from "../ui/confirm-lib";
 import { BOX, F } from "../ui/kit";
-import { toast } from "../ui/toast";
+import { toast } from "../ui/toast-lib";
 import { who } from "./em";
 
 const isAdminRow = (r: Row) => r.role === "owner" || r.role === "admin";

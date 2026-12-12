@@ -1,11 +1,10 @@
 // A form row: Tremor Label tied to the control inside (Field gives the id, Input/Checkbox pick it up).
 import * as React from "react";
-import { createContext, useContext, useId, useMemo } from "react";
+import { useId, useMemo } from "react";
 import { Label } from "@/components/tremor/Label";
 import { cx } from "@/components/tremor/utils";
+import { FieldContext, useField } from "./field-context";
 
-const FieldContext = createContext<{ id: string } | undefined>(undefined);
-export const useField = () => useContext(FieldContext);
 
 function Field({ className, orientation = "vertical", controlId, children, ...props }: React.ComponentProps<"div"> & { orientation?: "vertical" | "horizontal"; controlId?: string }) {
   const gen = useId(), id = controlId ?? gen, value = useMemo(() => ({ id }), [id]);

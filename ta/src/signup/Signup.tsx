@@ -9,7 +9,8 @@ import { Label } from "@/components/tremor/Label";
 import { SelectNative } from "@/components/tremor/SelectNative";
 import { Toaster } from "@/components/tremor/Toaster";
 import { toast as tToast } from "@/components/tremor/lib/useToast";
-import { DialPick, FlagPick, isoOf } from "@/lib/flags";
+import { DialPick, FlagPick } from "@/lib/flags";
+import { isoOf } from "@/lib/flags-lib";
 import { sb } from "@/lib/supabase";
 import { WORLD } from "@/lib/world";
 

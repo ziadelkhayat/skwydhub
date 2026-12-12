@@ -14,7 +14,7 @@ import { live, useS } from "../crud/crud-lib";
 import { EmptyState } from "../ui/EmptyState";
 import { TD, TH, TR } from "../ui/kit";
 import { Pager } from "../ui/Pager";
-import { toast } from "../ui/toast";
+import { toast } from "../ui/toast-lib";
 import { csv } from "./em";
 import { StoreFilter } from "./Team";
 
@@ -31,13 +31,17 @@ export default function OrderTxPage() {
   const [brand, setBrand] = useState(""), [branch, setBranch] = useState(""), [page, setPage] = useState(1);
   const [rows, setRows] = useState<any[] | null>(null), [count, setCount] = useState(0), [err, setErr] = useState(""), [one, setOne] = useState<any>(null);
   const brIds = s ? s.branches.filter(b => live(b) && (!brand || brand.split(",").includes(b.brandId))).map(b => b.id) : [];
-  useEffect(() => { if (!s) return; let off = false; setRows(null);
+  const listKey = JSON.stringify([!!s, brand, branch, page]), [listSeen, setListSeen] = useState<string | null>(null);
+  if (listKey !== listSeen) { setListSeen(listKey); if (s) setRows(null); }
+  useEffect(() => { if (!s) return; let off = false;
     let q = sb.from("order_transactions").select("*", { count: "exact" }).order("created_at", { ascending: false }).range((page - 1) * PER, page * PER - 1);
     if (branch) q = q.in("branch_id", branch.split(",")); else if (brand) q = q.in("branch_id", brIds.length ? brIds : ["-"]);
     q.then(({ data, error, count }) => { if (off) return; if (error) { setErr(error.message); setRows([]); } else { setErr(""); setRows(data || []); setCount(count ?? (page - 1) * PER + (data || []).length); } });
     return () => { off = true; }; }, [!!s, brand, branch, page]); // eslint-disable-line react-hooks/exhaustive-deps
   // an opened transaction that isn't on this page (a shared link) is loaded on its own
-  useEffect(() => { if (!openId) { setOne(null); return; } const r = rows?.find(x => x.id === openId); if (r) { setOne(r); return; }
+  const [oneSeen, setOneSeen] = useState<[string | null, any[] | null] | null>(null);
+  if (!oneSeen || oneSeen[0] !== openId || oneSeen[1] !== rows) { setOneSeen([openId, rows]); if (!openId) setOne(null); else { const r = rows?.find(x => x.id === openId); if (r) setOne(r); } }
+  useEffect(() => { if (!openId || rows?.find(x => x.id === openId)) return;
     sb.from("order_transactions").select("*").eq("id", openId).maybeSingle().then(({ data }) => setOne(data || false)); }, [openId, rows]);
   if (!s) return null;
   const bName = (id: string) => s.branches.find(b => b.id === id)?.name || "—";

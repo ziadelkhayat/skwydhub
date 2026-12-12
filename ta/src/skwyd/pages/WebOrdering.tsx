@@ -22,7 +22,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { F } from "../ui/kit";
 import { ImageField } from "../ui/ImageField";
 import { SegTabs } from "../ui/SegTabs";
-import { toast } from "../ui/toast";
+import { toast } from "../ui/toast-lib";
 
 const ENVP = "dev."; // same as the portal: links stay on the dev addresses until the live system launches
 const ORDER_HOST = "https://" + ENVP + "order.skwydhub.com/";
@@ -45,6 +45,9 @@ function Radios({ value, set, opts }: { value: string; set: (v: string) => void;
       <b className={cn("block font-medium", value === v ? "text-blue-500 dark:text-blue-500" : "text-gray-900 dark:text-gray-50")}>{t}</b>{s && <span className="text-xs text-gray-500">{s}</span>}</ChoiceButton>))}</div>;
 }
 
+// what the web address box says straight away: the current address, a rule it breaks, or "Checking…" while the server is asked
+const slugSays = (v: string, cur?: string): [string, boolean | null] => v && v === cur ? [`${ENVP}order.skwydhub.com/${v} is your current address.`, true]
+  : !SLUG_OK.test(v) ? ["Use 3 to 40 letters, numbers or dashes (no spaces).", false] : RESERVED.has(v) ? [`/${v} is not available. Choose another one.`, false] : ["Checking…", null];
 export default function WebOrderingPage() {
   const brands = useCol("brands"), branches = useCol("branches"), sets = useCol("settings"), zones = useCol("zones");
   const [brand, setBrand] = useState(""), [tab, setTab] = useState("store"), [dev, setDev] = useState("phone");
@@ -54,18 +57,18 @@ export default function WebOrderingPage() {
   const bid = bl.some(b => b.id === brand) ? brand : bl[0]?.id || "";
   const br = bl.find(b => b.id === bid);
   // load the brand's saved settings once (and again when the brand changes)
-  useEffect(() => { if (!sets || !bid) return; setC(clone(sets.find(x => x.id === "online_" + bid) || {})); setSlug(br?.slug || guess(br?.name)); setSlugMsg(["", null]); }, [bid, !!sets]); // eslint-disable-line react-hooks/exhaustive-deps
+  const brandKey = JSON.stringify([bid, !!sets]), [brandSeen, setBrandSeen] = useState<string | null>(null);
+  if (brandKey !== brandSeen) { setBrandSeen(brandKey); if (sets && bid) { setC(clone(sets.find(x => x.id === "online_" + bid) || {})); setSlug(br?.slug || guess(br?.name)); setSlugMsg(["", null]); } }
   // live preview: the ordering page in the frame applies the draft
   const send = () => { if (c) frame.current?.contentWindow?.postMessage({ type: "skwyd-web-cfg", cfg: c }, location.origin); };
   useEffect(() => { const t = setTimeout(send, 120); return () => clearTimeout(t); }); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const f = (e: MessageEvent) => { if (e.origin === location.origin && e.data?.type === "skwyd-web-ready") send(); }; addEventListener("message", f); return () => removeEventListener("message", f); });
   // the web address is checked as you type (free across every business)
+  const slugKey = JSON.stringify([slug, bid]), [slugSeen, setSlugSeen] = useState<string | null>(null);
+  if (slugKey !== slugSeen) { setSlugSeen(slugKey); if (bid) setSlugMsg(slugSays(slug.trim().toLowerCase(), br?.slug)); }
   useEffect(() => {
-    const v = slug.trim().toLowerCase(); if (!bid) return;
-    if (v && v === br?.slug) return setSlugMsg([`${ENVP}order.skwydhub.com/${v} is your current address.`, true]);
-    if (!SLUG_OK.test(v)) return setSlugMsg(["Use 3 to 40 letters, numbers or dashes (no spaces).", false]);
-    if (RESERVED.has(v)) return setSlugMsg([`/${v} is not available. Choose another one.`, false]);
-    setSlugMsg(["Checking…", null]); const my = ++slugN.current;
+    const v = slug.trim().toLowerCase(); if (!bid || slugSays(v, br?.slug)[0] !== "Checking…") return;
+    const my = ++slugN.current;
     const t = setTimeout(async () => { const { data, error } = await sb.rpc("skwyd_slug_free", { p_slug: v, p_brand: bid }); if (my !== slugN.current) return;
       setSlugMsg(error ? ["Couldn't check the address right now.", null] : data ? [`order.skwydhub.com/${v} is available.`, true] : [`/${v} is already taken. Try another one, e.g. /${v}-online.`, false]); }, 300);
     return () => clearTimeout(t);

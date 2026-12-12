@@ -9,13 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { PlusIcon, TrashBinIcon } from "@/icons";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/lib/auth-context";
 import { put, useCol } from "@/lib/db";
 import { cn } from "@/utils";
-import { useEffect, useState } from "react";
-import { askYes } from "../ui/confirm";
+import { useState } from "react";
+import { askYes } from "../ui/confirm-lib";
 import { F } from "../ui/kit";
-import { toast } from "../ui/toast";
+import { toast } from "../ui/toast-lib";
 
 const CUR_SYMS: Record<string, string[]> = { USD: ["$", "US$"], LBP: ["ل.ل", "L.L."], EUR: ["€"], AED: ["د.إ", "Dhs"], SAR: ["ر.س", "SR"], QAR: ["ر.ق", "QR"], KWD: ["د.ك", "KD"], BHD: ["د.ب", "BD"], OMR: ["ر.ع.", "RO"], JOD: ["د.أ", "JD"], SYP: ["ل.س", "£S"], IQD: ["ع.د", "ID"], EGP: ["ج.م", "E£"], TRY: ["₺", "TL"], GBP: ["£"], CAD: ["$", "C$", "CA$"], AUD: ["$", "A$", "AU$"], BRL: ["R$"], XOF: ["CFA", "F CFA"], NGN: ["₦"], CDF: ["FC"], INR: ["₹", "Rs"], PHP: ["₱"], LKR: ["Rs", "රු"], BDT: ["৳", "Tk"], ETB: ["Br"] };
 const BASE: [string, string][] = [["USD", "US Dollar (USD)"], ["LBP", "Lebanese Pound (LBP)"], ["EUR", "Euro (EUR)"], ["AED", "UAE Dirham (AED)"], ["SAR", "Saudi Riyal (SAR)"], ["QAR", "Qatari Riyal (QAR)"], ["KWD", "Kuwaiti Dinar (KWD)"], ["BHD", "Bahraini Dinar (BHD)"], ["OMR", "Omani Rial (OMR)"], ["JOD", "Jordanian Dinar (JOD)"], ["SYP", "Syrian Pound (SYP)"], ["IQD", "Iraqi Dinar (IQD)"], ["EGP", "Egyptian Pound (EGP)"], ["TRY", "Turkish Lira (TRY)"], ["GBP", "British Pound (GBP)"], ["CAD", "Canadian Dollar (CAD)"], ["AUD", "Australian Dollar (AUD)"], ["BRL", "Brazilian Real (BRL)"], ["XOF", "West African CFA Franc (XOF)"], ["NGN", "Nigerian Naira (NGN)"], ["CDF", "Congolese Franc (CDF)"], ["INR", "Indian Rupee (INR)"], ["PHP", "Philippine Peso (PHP)"], ["LKR", "Sri Lankan Rupee (LKR)"], ["BDT", "Bangladeshi Taka (BDT)"], ["ETB", "Ethiopian Birr (ETB)"]];
@@ -33,8 +33,9 @@ export default function CurrencyPage() {
   const admin = !staff?.role || staff.role === "owner" || staff.role === "admin";
   const [d, setD] = useState<any>(null), [on2, setOn2] = useState(false), [qt, setQt] = useState<Record<number, string[]>>({ 1: [], 2: [] }), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   const co: any = sets?.find(x => x.id === "company") || {};
-  useEffect(() => { if (!sets || d) return; setD({ currency: co.currency || "USD", currencySymbol: co.currencySymbol || "", priceDecimals: Math.min(2, co.priceDecimals ?? 2), currency2: co.currency2 || "", currencySymbol2: co.currencySymbol2 || "", rate2: co.rate2 ?? "", decimals2: co.decimals2 ?? 0 });
-    setOn2(!!co.currency2); const sp = (v: any) => String(v || "").split(",").map(x => x.trim()).filter(Boolean); setQt({ 1: sp(co.quickTender), 2: sp(co.quickTender2) }); }, [sets]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [setsSeen, setSetsSeen] = useState<any>(null);
+  if (sets !== setsSeen) { setSetsSeen(sets); if (sets && !d) { setD({ currency: co.currency || "USD", currencySymbol: co.currencySymbol || "", priceDecimals: Math.min(2, co.priceDecimals ?? 2), currency2: co.currency2 || "", currencySymbol2: co.currencySymbol2 || "", rate2: co.rate2 ?? "", decimals2: co.decimals2 ?? 0 });
+    setOn2(!!co.currency2); const sp = (v: any) => String(v || "").split(",").map(x => x.trim()).filter(Boolean); setQt({ 1: sp(co.quickTender), 2: sp(co.quickTender2) }); } }   // the saved settings, once they load
   if (!d) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
   const locked = !!co.country, set = (k: string, v: any) => setD((o: any) => ({ ...o, [k]: v }));
   const dec = (k: number) => k === 1 ? Math.min(2, +d.priceDecimals) : (+d.decimals2 || 0);
