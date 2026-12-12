@@ -1,20 +1,22 @@
 # Database
 
-`schema-live-2026-11-09.sql` is a snapshot of the live database on 9 November 2026; the dated files are the changes applied since, as Supabase migrations.
+`schema-live-2026-12-12.sql` is the baseline: a snapshot of the live database (schema `public`) on 12 December 2026, rebuilt from the database catalogs. It already includes every dated file here, up to and including the 2026-12-12 ones, and everything the live database has that no file creates (the `skwyd_*` functions and triggers, the `slick_rt` / `slick_act_fails` views, grants, policies, the realtime publication). It loads on a plain Postgres after `tests/supabase-stubs.sql`, and its tables, columns, functions, triggers, policies, indexes, constraints and grants were checked to match the live database one for one.
 
-**These files can't rebuild the live database on their own.** The live database also has objects no file here creates (most `skwyd_*` functions and triggers, `taxes.order_types`, …), and the files from 14 November were applied in a different order from their names (`2026-11-14-subscriptions.sql` first). Before relying on a replay, take a fresh schema dump as the new baseline (Supabase dashboard → Database → Backups, or `supabase db dump --schema public`).
+The dated files are history only (the old 9 November snapshot is in git history); don't replay them on top of the new snapshot. New changes are dated files applied on top of `schema-live-2026-12-12.sql`.
 
 New changes: write them against the live definitions (`select pg_get_functiondef('public.<name>(<args>)'::regprocedure)`), make them safe to run twice (`create or replace`, `drop … if exists`, `if not exists`), and wrap them in `begin; … commit;`.
 
 ## Latest change
 
-`2026-12-10-security-fixes.sql`: logins and passwords, device activation, web customers, recipes/costs, voids, server-side pricing of online orders, house accounts, devices, loyalty points. **Applied** to the live database on 10 December 2026 (migration `security_fixes_2026_12_10`); nothing is waiting to be applied.
+`2026-12-10-security-fixes.sql`: logins and passwords, device activation, web customers, recipes/costs, voids, server-side pricing of online orders, house accounts, devices, loyalty points. **Applied** to the live database on 10 December 2026 (migration `security_fixes_2026_12_10`).
 
 `2026-12-12-search-path.sql`: pins the search path of `skwyd_price_val` and `skwyd_promo_units`. **Applied** on 12 December 2026 (migration `search_path_price_helpers`).
 
 `2026-12-12-merge-policies.sql`: one access rule per table and action (who can see or change what is unchanged). **Applied** on 12 December 2026 (migration `merge_permissive_policies`).
 
 `2026-12-12-act-fails-key.sql`: gives `skwyd_act_fails` a primary key. **Applied** on 12 December 2026 (migration `act_fails_primary_key`).
+
+`2026-12-12-order-promo-invoice-ref.sql`: adds `orders.promo` and `orders.invoice_ref` and stops online customers from setting them. **Not applied yet**, and not part of the snapshot: apply it before the POS app changes that send these columns go out.
 
 ## Tests
 
