@@ -11,3 +11,5 @@ psql -d live -f supabase/tests/multi-company-tests.sql
 ```
 
 The snapshot already includes the multi-company change (`2026-11-10-multi-company.sql`), so the tests run directly on it; `seed.sql` creates the first company (`co_eatout`) that the change used to create.
+
+PIN hashes (`2026-12-12-staff-pins.sql`): after the steps above, apply the migration and run `psql -d live -f supabase/tests/staff-pins-tests.sql`; every line should end in "ok".
