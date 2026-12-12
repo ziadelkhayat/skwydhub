@@ -1,4 +1,5 @@
-import { RiAddLine, RiSettings5Line } from "@remixicon/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
+import { RiAddLine, RiCloseLine, RiSettings5Line } from "@remixicon/react";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 import { ProgressBar } from "@/components/tremor/ProgressBar";
 import { SelectNative } from "@/components/tremor/SelectNative";
@@ -7,9 +8,8 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/tremor/Input";
+import { Textarea } from "@/components/tremor/Textarea";
 import { put, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { useRef, useState } from "react";
@@ -18,7 +18,7 @@ import { live, useS } from "../crud/crud-lib";
 import { askYes } from "../ui/confirm-lib";
 import { DateInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
-import { F, TD, TH } from "../ui/kit";
+import { F } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
 import { addDays, d10s, dmy, today } from "./em";
@@ -50,20 +50,20 @@ export default function StaffDocsPage() {
           <div className="flex gap-3"><Button type="button" variant="secondary" onClick={() => setSetOpen(true)} className="gap-2"><RiSettings5Line className="size-5" />Settings</Button><Button type="button" onClick={() => setForm(null)} className="gap-2"><RiAddLine className="size-5" />Add Document</Button></div>
         </div>
         <div className="relative overflow-x-auto">
-          {tab === "compliance" ? (!emps.length ? <EmptyState text="No employees yet." /> : <Table className="min-w-full"><TableHead><TableRow><TableHeaderCell className={TH}>Employee</TableHeaderCell>{st.required.map((t: string) => <TableHeaderCell key={t} className={TH}>{t}</TableHeaderCell>)}<TableHeaderCell className={TH + " text-end"}>Complete</TableHeaderCell></TableRow></TableHead>
-            <TableBody>{emps.map(u => { const miss = missing(u); return <TableRow key={u.id}><TableCell className={TD}><Emp u={u} /></TableCell>
-              {st.required.map((t: string) => { const d = docs.filter(x => x.employeeId === u.id && x.docType === t).sort((a, b) => String(b.expiresOn || "9999").localeCompare(String(a.expiresOn || "9999")))[0]; return <TableCell key={t} className={TD}>{d ? tag(d) : <Badge variant="error">Missing</Badge>}</TableCell>; })}
-              <TableCell className={TD + " text-end font-semibold text-gray-900 dark:text-gray-50"}>{st.required.length ? Math.round((st.required.length - miss.length) / st.required.length * 100) : 100}%</TableCell></TableRow>; })}</TableBody></Table>)
-          : tab === "onboarding" ? (!emps.length ? <EmptyState text="No employees yet." /> : <Table className="min-w-full"><TableHead><TableRow>{["Employee", "Hire Date", "Progress", "Next Step"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
+          {tab === "compliance" ? (!emps.length ? <EmptyState text="No employees yet." /> : <Table className="min-w-full"><TableHead><TableRow><TableHeaderCell>Employee</TableHeaderCell>{st.required.map((t: string) => <TableHeaderCell key={t}>{t}</TableHeaderCell>)}<TableHeaderCell className="text-end">Complete</TableHeaderCell></TableRow></TableHead>
+            <TableBody>{emps.map(u => { const miss = missing(u); return <TableRow key={u.id}><TableCell><Emp u={u} /></TableCell>
+              {st.required.map((t: string) => { const d = docs.filter(x => x.employeeId === u.id && x.docType === t).sort((a, b) => String(b.expiresOn || "9999").localeCompare(String(a.expiresOn || "9999")))[0]; return <TableCell key={t}>{d ? tag(d) : <Badge variant="error">Missing</Badge>}</TableCell>; })}
+              <TableCell className="text-end font-semibold text-gray-900 dark:text-gray-50">{st.required.length ? Math.round((st.required.length - miss.length) / st.required.length * 100) : 100}%</TableCell></TableRow>; })}</TableBody></Table>)
+          : tab === "onboarding" ? (!emps.length ? <EmptyState text="No employees yet." /> : <Table className="min-w-full"><TableHead><TableRow>{["Employee", "Hire Date", "Progress", "Next Step"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead>
             <TableBody>{emps.map(u => { const o = u.onboarding || {}, n = st.checklist.length, d = st.checklist.filter((i: string) => o[i]).length, next = st.checklist.find((i: string) => !o[i]);
-              return <TableRow key={u.id}><TableCell className={TD}><Emp u={u} /></TableCell><TableCell className={TD}>{u.hireDate ? dmy(u.hireDate) : "—"}</TableCell>
-                <TableCell className={TD}><div className="flex items-center gap-3"><ProgressBar className="w-40" variant={d === n ? "success" : "default"} value={n ? d / n * 100 : 100} /><span>{d}/{n}</span></div></TableCell>
-                <TableCell className={TD}>{next || <Badge variant="success">Done</Badge>}</TableCell></TableRow>; })}</TableBody></Table>)
+              return <TableRow key={u.id}><TableCell><Emp u={u} /></TableCell><TableCell>{u.hireDate ? dmy(u.hireDate) : "—"}</TableCell>
+                <TableCell><div className="flex items-center gap-3"><ProgressBar className="w-40" variant={d === n ? "success" : "default"} value={n ? d / n * 100 : 100} /><span>{d}/{n}</span></div></TableCell>
+                <TableCell>{next || <Badge variant="success">Done</Badge>}</TableCell></TableRow>; })}</TableBody></Table>)
           : !rows.length ? <EmptyState text={tab === "expiring" ? `Nothing expiring in the next ${+st.remindDays || 30} days.` : "No documents yet. Add IDs, contracts and health certificates with their expiry dates."} />
-          : <Table className="min-w-full"><TableHead><TableRow>{["Employee", "Document", "Number", "Issued", "Status", "File"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH} /></TableRow></TableHead>
-            <TableBody>{rows.map(d => <TableRow key={d.id}><TableCell className={TD}><Emp u={byId[d.employeeId]} /></TableCell>
-              <TableCell className={TD}>{d.docType}{d.note && <span className="block text-xs text-gray-500">{d.note}</span>}</TableCell><TableCell className={TD}>{d.number || "—"}</TableCell><TableCell className={TD}>{d.issuedOn ? dmy(d.issuedOn) : "—"}</TableCell><TableCell className={TD}>{tag(d)}</TableCell>
-              <TableCell className={TD}>{d.filePath ? <Button type="button" variant="secondary" onClick={() => view(d)} className="gap-1.5 px-2 py-1 text-xs">View</Button> : "—"}</TableCell><TableCell className={TD + " text-end"}><Button type="button" variant="secondary" onClick={() => setForm(d)} className="gap-1.5 px-2 py-1 text-xs">Edit</Button></TableCell></TableRow>)}</TableBody></Table>}
+          : <Table className="min-w-full"><TableHead><TableRow>{["Employee", "Document", "Number", "Issued", "Status", "File"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}<TableHeaderCell /></TableRow></TableHead>
+            <TableBody>{rows.map(d => <TableRow key={d.id}><TableCell><Emp u={byId[d.employeeId]} /></TableCell>
+              <TableCell>{d.docType}{d.note && <span className="block text-xs text-gray-500">{d.note}</span>}</TableCell><TableCell>{d.number || "—"}</TableCell><TableCell>{d.issuedOn ? dmy(d.issuedOn) : "—"}</TableCell><TableCell>{tag(d)}</TableCell>
+              <TableCell>{d.filePath ? <Button type="button" variant="secondary" onClick={() => view(d)} className="gap-1.5 px-2 py-1 text-xs">View</Button> : "—"}</TableCell><TableCell className="text-end"><Button type="button" variant="secondary" onClick={() => setForm(d)} className="gap-1.5 px-2 py-1 text-xs">Edit</Button></TableCell></TableRow>)}</TableBody></Table>}
         </div>
         {(tab === "compliance" || tab === "onboarding") && <p className="border-t border-gray-100 px-5 py-3 text-xs text-gray-500 sm:px-6 dark:border-gray-800">{tab === "compliance" ? "Required documents are set in Settings. A document counts while it hasn't expired." : "Tick the steps on each employee's page. Edit the checklist in Settings."}</p>}
       </div>
@@ -94,8 +94,8 @@ export function DocForm({ d, s, types, emp, onClose }: { d: Row | null; s: S; ty
   }
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full overflow-y-auto sm:max-w-2xl">
-        <DialogHeader><DialogTitle>{d ? "Edit Document" : "Add Document"}</DialogTitle></DialogHeader>
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full overflow-y-auto sm:max-w-2xl" aria-describedby={undefined}>
+        <DialogHeader className="pr-8"><DialogTitle>{d ? "Edit Document" : "Add Document"}</DialogTitle></DialogHeader>
         <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); void save(); }}>
           <F l="Employee" req><SelectNative disabled={!!d} value={v.emp} onChange={e => set("emp", e.target.value)}><option value="">Choose…</option>{s.users.filter(live).sort((a, b) => String(a.name).localeCompare(String(b.name))).map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</SelectNative></F>
           <F l="Document" req><Input list="sdTypes" placeholder="e.g. Health Certificate" value={v.type} onChange={e => set("type", e.target.value)} /><datalist id="sdTypes">{types.map(t => <option key={t} value={t} />)}</datalist></F>
@@ -114,7 +114,7 @@ export function DocForm({ d, s, types, emp, onClose }: { d: Row | null; s: S; ty
               try { if (d.filePath) await sb.storage.from("staff-docs").remove([d.filePath]); await put("staff_docs", d.id, { deleted: true, filePath: null }); toast("Document deleted"); onClose(); } catch { toast("Couldn't delete.", "error"); } }}>Delete</Button>}
             <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
         </form>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 
@@ -123,8 +123,8 @@ function SettingsDialog({ st, onClose }: { st: any; onClose: () => void }) {
   const lines = (v: string) => [...new Set(v.split("\n").map(x => x.trim()).filter(Boolean))];
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full overflow-y-auto sm:max-w-xl">
-        <DialogHeader><DialogTitle>Documents & Onboarding Settings</DialogTitle></DialogHeader>
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full overflow-y-auto sm:max-w-xl" aria-describedby={undefined}>
+        <DialogHeader className="pr-8"><DialogTitle>Documents & Onboarding Settings</DialogTitle></DialogHeader>
         <div className="mt-6 space-y-5">
           <F l="Required Documents (one per line)"><Textarea rows={4} value={req} onChange={e => setReq(e.target.value)} /></F>
           <F l="Warn Before Expiry (Days)"><Input type="number" min="1" value={days} onChange={e => setDays(e.target.value)} /></F>
@@ -132,6 +132,6 @@ function SettingsDialog({ st, onClose }: { st: any; onClose: () => void }) {
         </div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
           <Button type="button" onClick={async () => { try { await put("settings", "staff_docs_settings", { required: lines(req), remindDays: +days || 30, checklist: lines(ck) }); toast("Settings saved"); onClose(); } catch { toast("Couldn't save.", "error"); } }}>Save</Button></div>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }

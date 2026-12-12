@@ -1,4 +1,5 @@
-import { RiAddLine, RiArrowLeftLine } from "@remixicon/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
+import { RiAddLine, RiArrowLeftLine, RiCloseLine } from "@remixicon/react";
 import { refClean } from "@/lib/ref";
 import { DataTable } from "@/components/tremor/data-table/DataTable";
 import { Label } from "@/components/tremor/Label";
@@ -8,10 +9,9 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // same rules as the current portal. Discounts live in the "discounts" settings document.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Button } from "@/components/tremor/Button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/tremor/Checkbox";
+import { Input } from "@/components/tremor/Input";
+import { Switch } from "@/components/tremor/Switch";
 import { newId, put } from "@/lib/db";
 import { money, sym, openWin } from "@/lib/util";
 import { useState } from "react";
@@ -20,7 +20,7 @@ import { type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
 import { askYes } from "../ui/confirm-lib";
 import { EmptyState } from "../ui/EmptyState";
-import { Card, F, TD, TH } from "../ui/kit";
+import { Card, F } from "../ui/kit";
 import { PickDialog, type PickOpt } from "../ui/PickDialog";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
@@ -96,8 +96,8 @@ function DiscountPage({ d, s, back, patch, form }: { d: any; s: S; back: () => v
           return (
             <Card key={sec.k} title={sec.title} action={<Button type="button" variant="secondary" onClick={() => setPick(sec)} className="gap-1.5 px-2.5 py-1.5">{rows.length && sec.btn.startsWith("Add") ? sec.btn.replace("Add", "Edit") : sec.btn}</Button>}>
               {!rows.length ? <p className="text-sm text-gray-500 dark:text-gray-400">{sec.hint}</p>
-                : <div className="-mx-5 -mb-5 overflow-x-auto border-t border-gray-100 lg:-mx-6 lg:-mb-6 dark:border-gray-800"><Table className="min-w-full"><TableHead><TableRow>{sec.head.map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
-                  <TableBody>{rows.map(r => <TableRow key={r[0]}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{r[1]}</TableCell>{sec.head.length > 1 && <TableCell className={TD}>{r[2] || "—"}</TableCell>}</TableRow>)}</TableBody></Table></div>}
+                : <div className="-mx-5 -mb-5 overflow-x-auto border-t border-gray-100 lg:-mx-6 lg:-mb-6 dark:border-gray-800"><Table className="min-w-full"><TableHead><TableRow>{sec.head.map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead>
+                  <TableBody>{rows.map(r => <TableRow key={r[0]}><TableCell className="font-medium text-gray-900 dark:text-gray-50">{r[1]}</TableCell>{sec.head.length > 1 && <TableCell>{r[2] || "—"}</TableCell>}</TableRow>)}</TableBody></Table></div>}
             </Card>);
         })}
       </div>
@@ -151,14 +151,14 @@ function DiscountForm({ d, list, onClose, onSave, onDelete, inline }: { d: any; 
   if (inline) return <Card><form noValidate onSubmit={submit}>{inline(<>{delBtn}<Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></>)}<div className={"mt-6 " + grid}>{fields}</div></form></Card>;
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full overflow-y-auto sm:max-w-2xl">
-        <DialogHeader><DialogTitle>{d ? "Edit" : "Create"} Discount</DialogTitle></DialogHeader>
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full overflow-y-auto sm:max-w-2xl" aria-describedby={undefined}>
+        <DialogHeader className="pr-8"><DialogTitle>{d ? "Edit" : "Create"} Discount</DialogTitle></DialogHeader>
         <form className={"mt-6 " + grid} onSubmit={submit}>
           {fields}
           <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
             {delBtn}
             <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
         </form>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }

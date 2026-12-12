@@ -1,9 +1,10 @@
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Sign in (TailAdmin sign-in page): account number + phone number + a code on WhatsApp; email and password stays as a fallback for the owner.
+import { F } from "@/skwyd/ui/kit";
+import { Label } from "@/components/tremor/Label";
 import { SkwydLogo } from "@/components/shared/skwyd-logo";
 import { Button } from "@/components/tremor/Button";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/tremor/Input";
 import { sb } from "@/lib/supabase";
 import { ls } from "@/lib/util";
 import ThemeToggler from "../ui/ThemeToggler";
@@ -57,22 +58,17 @@ export default function SignInPage({ message }: { message: string }) {
               <p className="mt-1 text-sm text-gray-500 dark:text-gray-500">Sign in to the back office with your account number.</p>
             </div>
             <form onSubmit={submit} className="space-y-5" noValidate>
-              <Field><FieldLabel className="mb-1.5 block">Account Number <span className="text-red-500">*</span></FieldLabel>
-                <Input inputMode="numeric" autoComplete="organization" value={acct} onChange={e => setAcct(e.target.value)} /></Field>
+              <F l="Account Number" req><Input inputMode="numeric" autoComplete="organization" value={acct} onChange={e => setAcct(e.target.value)} /></F>
               {pw ? <>
-                <Field><FieldLabel className="mb-1.5 block">Email <span className="text-red-500">*</span></FieldLabel>
-                  <Input type="email" autoComplete="username" placeholder="info@gmail.com" value={email} onChange={e => setEmail(e.target.value)} /></Field>
-                <Field><FieldLabel className="mb-1.5 block">Password <span className="text-red-500">*</span></FieldLabel>
-                  <Input type="password" autoComplete="current-password" placeholder="Enter your password" value={pass} onChange={e => setPass(e.target.value)} /></Field>
+                <F l="Email" req><Input type="email" autoComplete="username" placeholder="info@gmail.com" value={email} onChange={e => setEmail(e.target.value)} /></F>
+                <F l="Password" req><Input type="password" autoComplete="current-password" placeholder="Enter your password" value={pass} onChange={e => setPass(e.target.value)} /></F>
               </> : <>
-                <Field><FieldLabel className="mb-1.5 block">Phone Number <span className="text-red-500">*</span></FieldLabel>
+                <div className="flex w-full flex-col gap-1.5"><Label htmlFor="si-1" className="font-medium mb-1.5 block">Phone Number <span className="text-red-500">*</span></Label>
                   <div className="flex gap-3">
                     <FlagPick iso={isoOfDial(cc)} className="w-32 shrink-0"><SelectNative aria-label="Country code" value={cc} onChange={e => { setCc(e.target.value); setSentTo(""); }} className="w-full">{CCS.map(c => <option key={c}>{c}</option>)}</SelectNative></FlagPick>
-                    <Input className="flex-1" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="70 123 456" value={num} onChange={e => { setNum(e.target.value); setSentTo(""); }} />
-                  </div></Field>
-                {sentTo && <Field><FieldLabel className="mb-1.5 block">Code Sent On WhatsApp <span className="text-red-500">*</span></FieldLabel>
-                  <Input className="text-center" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6 digits" autoFocus value={code}
- onChange={e => { setCode(e.target.value); if (e.target.value.replace(/\D/g, "").length === 6) setTimeout(() => submit(), 0); }} /></Field>}
+                    <Input id="si-1" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="70 123 456" value={num} onChange={e => { setNum(e.target.value); setSentTo(""); }} className="flex-1" />
+                  </div></div>
+                {sentTo && <F l="Code Sent On WhatsApp" req><Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6 digits" autoFocus value={code} onChange={e => { setCode(e.target.value); if (e.target.value.replace(/\D/g, "").length === 6) setTimeout(() => submit(), 0); }} inputClassName="text-center" /></F>}
               </>}
               {(err || note) && <p className={err ? "text-sm text-red-500" : "text-sm text-emerald-600 dark:text-emerald-500"}>{err || note}</p>}
               <Button className="w-full" type="submit" disabled={busy}>{busy ? "…" : pw || sentTo ? "Sign In" : "Send Code On WhatsApp"}</Button>

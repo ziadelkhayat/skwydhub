@@ -1,4 +1,5 @@
-import { RiAddLine, RiSearchLine } from "@remixicon/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
+import { RiAddLine, RiCloseLine, RiSearchLine } from "@remixicon/react";
 import { Callout } from "@/components/tremor/Callout";
 import { refClean } from "@/lib/ref";
 import { DataTable } from "@/components/tremor/data-table/DataTable";
@@ -10,9 +11,8 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/tremor/Input";
+import { Switch } from "@/components/tremor/Switch";
 import { newId, put, useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { fmtDate, money, sym } from "@/lib/util";
@@ -32,8 +32,8 @@ const today = () => new Date().toLocaleDateString("en-CA");
 function FormDialog({ title, onClose, onSave, onDelete, saveLbl = "Save", busy, err, children }: { title: string; onClose: () => void; onSave: () => void; onDelete?: () => void; saveLbl?: string; busy?: boolean; err?: string; children: React.ReactNode }) {
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full overflow-y-auto sm:max-w-2xl">
-        <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full overflow-y-auto sm:max-w-2xl" aria-describedby={undefined}>
+        <DialogHeader className="pr-8"><DialogTitle>{title}</DialogTitle></DialogHeader>
         <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); onSave(); }}>
           {children}
           {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
@@ -41,7 +41,7 @@ function FormDialog({ title, onClose, onSave, onDelete, saveLbl = "Save", busy, 
             {onDelete && <Button variant="destructive" type="button" className="sm:me-auto" onClick={onDelete}>Delete</Button>}
             <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : saveLbl}</Button></div>
         </form>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 
@@ -153,7 +153,7 @@ function GiftForm({ g, list, cats, save, onClose }: { g: any; list: any[]; cats:
       <F l="Name" req><Input autoFocus value={v.name} onChange={e => set("name", e.target.value)} /></F>
       <F l="Name Localized"><Input dir="auto" value={v.nameAr} onChange={e => set("nameAr", e.target.value)} /></F>
       <F l="Category" req><SelectNative value={v.categoryId} onChange={e => set("categoryId", e.target.value)}><option value="">Choose…</option>{cats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</SelectNative></F>
-      <F l="SKU" req><div className="flex gap-3"><Input className="flex-1" value={v.sku} maxLength={20} onChange={e => set("sku", refClean(e.target.value))} /><Button variant="secondary" type="button" className="h-9" onClick={() => set("sku", nextSku())}>Generate</Button></div></F>
+      <F l="SKU" req><div className="flex gap-3"><Input value={v.sku} maxLength={20} onChange={e => set("sku", refClean(e.target.value))} className="flex-1" /><Button variant="secondary" type="button" className="h-9" onClick={() => set("sku", nextSku())}>Generate</Button></div></F>
       <F l="Pricing Method" req><SelectNative value={v.pricing} onChange={e => set("pricing", e.target.value)}><option value="fixed">Fixed Price</option><option value="open">Open Price</option></SelectNative></F>
       {v.pricing === "fixed" && <F l={`Price (${sym()})`} req><Input type="number" min="0" step="any" value={v.price} onChange={e => set("price", e.target.value)} /></F>}
     </FormDialog>);
@@ -240,7 +240,7 @@ function CouponForm({ c, bulk, list, discs, save, onClose }: { c: any; bulk: boo
       {bulk && <F l="Number Of Coupons" req help="Number of Coupons to be created."><Input type="number" min="1" max="500" step="1" value={v.n} onChange={e => set("n", e.target.value)} /></F>}
       <F l="Name" req help="The name of the coupon, used for reporting."><Input autoFocus value={v.name} onChange={e => set("name", e.target.value)} /></F>
       <F l="Coupon Type" req help="Whether the coupon applies on an order level or an item level"><SelectNative value={v.type} onChange={e => setV(p => ({ ...p, type: e.target.value, discountId: "" }))}><option value="product">Item</option><option value="order">Order</option></SelectNative></F>
-      {!bulk && <F l="Code" req help="Customers use this code. Only numbers or letters."><div className="flex gap-3"><Input className="flex-1 uppercase" value={v.code} onChange={e => set("code", e.target.value)} />
+      {!bulk && <F l="Code" req help="Customers use this code. Only numbers or letters."><div className="flex gap-3"><Input value={v.code} onChange={e => set("code", e.target.value)} className="flex-1" inputClassName="uppercase" />
         <Button variant="secondary" type="button" className="h-9" onClick={() => set("code", cpCode())}>Generate</Button></div></F>}
       <F l="Discount" req help="A discount from Marketing → Discounts that matches the coupon type"><SelectNative value={v.discountId} onChange={e => set("discountId", e.target.value)}><option value="">Choose…</option>{opts.map(d => <option key={d.id} value={d.id}>{d.name} ({dsAmt(d)})</option>)}</SelectNative></F>
       <F l="Maximum Uses" req help="How many times this coupon can be used."><Input type="number" min="1" step="1" value={v.maxUses} onChange={e => set("maxUses", e.target.value)} /></F>

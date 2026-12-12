@@ -1,15 +1,15 @@
-import { RiAddLine, RiArrowLeftLine, RiDownload2Line } from "@remixicon/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
+import { RiAddLine, RiArrowLeftLine, RiCloseLine, RiDownload2Line } from "@remixicon/react";
 import { Card } from "@/components/tremor/Card";
 import { Label } from "@/components/tremor/Label";
 import { ChoiceButton } from "../ui/Choice";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@/components/tremor/Checkbox";
 // Employee Management → Chats (groups, channels and private chats with employees, answered in the SKWYD apps) and Manage → Applications
 // (every SKWYD app with its download link). Same data (chat_groups, chat_messages) and rules as the current portal.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/tremor/Input";
 import { Input as TInput } from "@/components/tremor/Input";
 import { useAuth } from "@/lib/auth-context";
 import { put, type Row } from "@/lib/db";
@@ -18,7 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import { type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
 import { askYes } from "../ui/confirm-lib";
-import { BOX, F } from "../ui/kit";
+import { F } from "../ui/kit";
 import { toast } from "../ui/toast-lib";
 import { who } from "./em";
 
@@ -58,7 +58,7 @@ export function TeamChatPage() {
   const sub = g && !direct(g) ? [...(g.branchIds || []).map((id: string) => s.branches.find(b => b.id === id)?.name).filter(Boolean).map((n: string) => "Store: " + n), ...(g.roleIds || []).map((id: string) => s.roles.find(r => r.id === id)?.name).filter(Boolean).map((n: string) => "Role: " + n), ...(g.memberIds || []).map((id: string) => byId[id]?.name || "—")].join(", ") || "No members" : "";
   return <>
     <PageBreadcrumb pageTitle="Chats" />
-    <div className={BOX + " grid h-[calc(100dvh-220px)] min-h-[480px] grid-cols-1 overflow-hidden md:grid-cols-[320px_1fr]"}>
+    <div className="relative w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xs dark:border-gray-900 dark:bg-[#090E1A] grid h-[calc(100dvh-220px)] min-h-[480px] grid-cols-1 overflow-hidden md:grid-cols-[320px_1fr]">
       <aside className={cn("flex min-h-0 flex-col border-gray-200 md:border-e dark:border-gray-800", g && "hidden md:flex")}>
         {adding ? <>
           <div className="flex items-center gap-2 border-b border-gray-200 p-4 dark:border-gray-800"><Button type="button" variant="ghost" aria-label="Back" onClick={() => setAdding(false)} className="aspect-square p-1.5"><RiArrowLeftLine className="size-5" /></Button><b className="text-gray-900 dark:text-gray-50">Add new</b></div>
@@ -81,7 +81,7 @@ export function TeamChatPage() {
           <div ref={box} className="custom-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-gray-50 p-4 dark:bg-gray-900">{!msgs.length ? <p className="m-auto text-sm text-gray-500">{direct(g) ? "No messages yet." : "No messages yet. Say hello!"}</p> : msgs.map(m => { const me = direct(g) ? m.senderId === (g.memberIds || [])[0] : m.fromOffice;
             return <div key={m.id} className={cn("flex max-w-[75%] flex-col", me ? "self-end items-end" : "self-start items-start")}><span className={cn("rounded-lg px-3.5 py-2 text-sm whitespace-pre-wrap", me ? "rounded-br-sm bg-blue-500 text-white" : "rounded-bl-sm bg-white text-gray-800 shadow-xs dark:bg-gray-800 dark:text-gray-50")}>
               {(!me || direct(g)) && <b className="block text-xs font-semibold opacity-80">{m.senderName || "—"}</b>}{m.body}</span><small className="mt-0.5 text-xs text-gray-400">{me && !direct(g) && m.senderName ? m.senderName + " · " : ""}{tm(m.createdAt)}</small></div>; })}</div>
-          {!direct(g) && <form onSubmit={send} className="flex gap-2 border-t border-gray-200 p-3 dark:border-gray-800"><Input className="flex-1" placeholder="Write a message…" autoComplete="off" maxLength={2000} value={draft} onChange={e => setDraft(e.target.value)} /><Button type="submit">Send</Button></form>}</>}
+          {!direct(g) && <form onSubmit={send} className="flex gap-2 border-t border-gray-200 p-3 dark:border-gray-800"><Input placeholder="Write a message…" autoComplete="off" maxLength={2000} value={draft} onChange={e => setDraft(e.target.value)} className="flex-1" /><Button type="submit">Send</Button></form>}</>}
       </section>
     </div>
     {dlg && <GroupDialog s={s} g={dlg.g} kind={dlg.kind} by={by} onClose={() => setDlg(null)} onSaved={id => setSel(id)} onDeleted={() => setSel("")} />}
@@ -90,7 +90,7 @@ export function TeamChatPage() {
 
 const tog = (l: string[], set: (x: string[]) => void, id: string, v: boolean) => set(v ? [...l, id] : l.filter(x => x !== id));
 const Pick = ({ items, on, set }: { items: [string, string, string?][]; on: string[]; set: (x: string[]) => void }) => <div className="custom-scrollbar max-h-40 space-y-2 overflow-y-auto rounded-lg border border-gray-200 p-3 dark:border-gray-800">{!items.length ? <p className="text-sm text-gray-500">None yet</p> : items.map(([id, t, n]) =>
-  <Label key={id} className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={on.includes(id)} onCheckedChange={(chk: boolean) => tog(on, set, id, chk)} />{t}{n && <span className="text-xs text-gray-500">{n}</span>}</Label>)}</div>;
+  <Label key={id} className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={on.includes(id)} onCheckedChange={(chk) => tog(on, set, id, chk === true)} />{t}{n && <span className="text-xs text-gray-500">{n}</span>}</Label>)}</div>;
 function GroupDialog({ s, g, kind, by, onClose, onSaved, onDeleted }: { s: S; g?: Row; kind: string; by: string; onClose: () => void; onSaved: (id: string) => void; onDeleted: () => void }) {
   const chan = g ? g.kind === "channel" : kind === "channel", T = chan ? "Channel" : "Group";
   const emps = s.users.filter(u => live(u) && u.active !== false && !isAdminRow(u)).sort((a, b) => String(a.name).localeCompare(String(b.name))), roles = s.roles.filter(live).sort((a, b) => String(a.name).localeCompare(String(b.name)));
@@ -102,16 +102,16 @@ function GroupDialog({ s, g, kind, by, onClose, onSaved, onDeleted }: { s: S; g?
       toast(g ? T + " saved" : T + " created"); onSaved(id); onClose(); } catch { setErr(`Couldn't save the ${T.toLowerCase()}.`); } }
   async function del() { if (!(await askYes(`Delete the ${T.toLowerCase()} ${g!.name}? Its messages are removed for everyone.`, "Delete", true))) return;
     try { await put("chat_groups", g!.id, { deleted: true }); toast(T + " deleted"); onDeleted(); onClose(); } catch { setErr(`Couldn't delete the ${T.toLowerCase()}.`); } }
-  return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="sm:max-w-lg"><DialogHeader><DialogTitle>{g ? "Edit " + T : "New " + T}</DialogTitle></DialogHeader>
+  return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 sm:max-w-lg" aria-describedby={undefined}><DialogHeader className="pr-8"><DialogTitle>{g ? "Edit " + T : "New " + T}</DialogTitle></DialogHeader>
     <div className="mt-4 space-y-4">
       {chan && <p className="text-sm text-gray-500">Only the back office and the channel's creator can post. Members read the announcements in the app.</p>}
       <F l={T + " Name"} req><Input placeholder="e.g. Mar Mikhael Kitchen" value={nm} onChange={e => setNm(e.target.value)} autoFocus /></F>
       <F l="Stores (everyone working there)"><Pick items={stores.map(b => [b.id, b.name])} on={bs} set={setBs} /></F>
       <F l="Roles (everyone with the role, now and later)"><Pick items={roles.map(r => [r.id, r.name])} on={rs} set={setRs} /></F>
-      <F l="Employees"><div className="mb-2 flex gap-2"><Input className="flex-1" placeholder="Search employees" value={q} onChange={e => setQ(e.target.value)} /><Button type="button" variant="secondary" onClick={() => setMem([...new Set([...mem, ...vis.map(u => u.id)])])}>All</Button><Button type="button" variant="secondary" onClick={() => setMem([])}>None</Button></div>
+      <F l="Employees"><div className="mb-2 flex gap-2"><Input placeholder="Search employees" value={q} onChange={e => setQ(e.target.value)} className="flex-1" /><Button type="button" variant="secondary" onClick={() => setMem([...new Set([...mem, ...vis.map(u => u.id)])])}>All</Button><Button type="button" variant="secondary" onClick={() => setMem([])}>None</Button></div>
         <Pick items={vis.map(u => [u.id, u.name, [u.jobTitle, u.username ? "" : "no app login"].filter(Boolean).join(" · ")])} on={mem} set={setMem} /></F>
       {err && <p className="text-sm text-red-500">{err}</p>}</div>
-    <div className="mt-6 flex gap-3">{g && <Button type="button" variant="destructive" onClick={del}>Delete</Button>}<Button type="button" variant="secondary" className="ms-auto" onClick={onClose}>Cancel</Button><Button type="button" onClick={save}>Save</Button></div></DialogContent></Dialog>;
+    <div className="mt-6 flex gap-3">{g && <Button type="button" variant="destructive" onClick={del}>Delete</Button>}<Button type="button" variant="secondary" className="ms-auto" onClick={onClose}>Cancel</Button><Button type="button" onClick={save}>Save</Button></div><DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }
 
 /* ---------- Manage → Applications ---------- */

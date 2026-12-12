@@ -7,8 +7,8 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // rounding rules per currency. Same fields and rules as the current portal; everything is kept in the "company" settings document.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Button } from "@/components/tremor/Button";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/tremor/Input";
+import { Switch } from "@/components/tremor/Switch";
 import { useAuth } from "@/lib/auth-context";
 import { put, useCol } from "@/lib/db";
 import { cn } from "@/utils";
@@ -112,7 +112,7 @@ function QuickTender({ code, list, set, admin }: { code: string; list: string[];
         <b className="text-sm font-medium text-gray-900 dark:text-gray-50">Quick Tender · {curName(code)}</b><span className="ms-auto text-xs text-gray-500">{list.length} amount{list.length === 1 ? "" : "s"}</span></div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{list.map((v, i) => (
         <div key={i} className="flex items-center gap-1"><span className="w-4 text-xs text-gray-400">{i + 1}</span>
-          <Input className="flex-1" inputMode="decimal" disabled={!admin} aria-label={"Amount " + (i + 1)} value={v} onChange={e => set(list.map((x, j) => j === i ? e.target.value : x))} />
+          <Input inputMode="decimal" disabled={!admin} aria-label={"Amount " + (i + 1)} value={v} onChange={e => set(list.map((x, j) => j === i ? e.target.value : x))} className="flex-1" />
           {admin && <Button variant="ghost" type="button" aria-label="Remove amount" onClick={() => set(list.filter((_, j) => j !== i))} className="aspect-square p-1 text-gray-400 hover:text-red-600">×</Button>}</div>))}</div>
       {admin && <Button type="button" variant="secondary" className="gap-1.5 px-2.5 py-1.5 mt-3" disabled={list.length >= 6} onClick={() => set([...list, ""])}><RiAddLine className="size-4" />Add Amount</Button>}
     </div>);
@@ -135,8 +135,8 @@ function Rounding({ k, code, dec, saved, admin }: { k: number; code: string; dec
         <b className="text-sm font-medium text-gray-900 dark:text-gray-50">Rounding · {curName(code)}</b><span className="ms-auto text-xs text-gray-500">{l.length} rule{l.length === 1 ? "" : "s"}</span></div>
       <div className="mb-3 flex gap-1">{Array.from({ length: 10 }, (_, d) => { const x = dig(d); return <span key={d} className={cn("flex size-7 items-center justify-center rounded-md text-xs font-medium", x === "up" ? "bg-emerald-50 text-emerald-900 ring-1 ring-inset ring-emerald-600/30 dark:bg-emerald-400/10 dark:text-emerald-400 dark:ring-emerald-400/20" : x === "down" ? "bg-red-50 text-red-900 ring-1 ring-inset ring-red-600/20 dark:bg-red-400/10 dark:text-red-400 dark:ring-red-400/20" : "bg-gray-100 text-gray-500 dark:bg-gray-900")}>{d}</span>; })}</div>
       <div className="space-y-2">{!l.length ? <p className="text-sm text-gray-500">No rules: totals are not rounded.</p> : l.map((r, i) => (
-        <div key={i} className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">From<Input className="w-16" type="number" min={0} max={9} disabled={!admin} value={r.from} onChange={e => setL(l.map((x, j) => j === i ? { ...x, from: e.target.value } : x))} />
-          to<Input className="w-16" type="number" min={0} max={9} disabled={!admin} value={r.to} onChange={e => setL(l.map((x, j) => j === i ? { ...x, to: e.target.value } : x))} />
+        <div key={i} className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">From<Input type="number" min={0} max={9} disabled={!admin} value={r.from} onChange={e => setL(l.map((x, j) => j === i ? { ...x, from: e.target.value } : x))} className="w-16" />
+          to<Input type="number" min={0} max={9} disabled={!admin} value={r.to} onChange={e => setL(l.map((x, j) => j === i ? { ...x, to: e.target.value } : x))} className="w-16" />
           <Label className="ms-2 flex items-center gap-2">Round up<Switch disabled={!admin} checked={!!r.up} onCheckedChange={v => setL(l.map((x, j) => j === i ? { ...x, up: !!v } : x))} /></Label>
           {admin && <Button variant="ghost" type="button" aria-label="Delete" onClick={() => setL(l.filter((_, j) => j !== i))} className="aspect-square p-1 ms-auto text-gray-400 hover:text-red-600"><RiDeleteBinLine className="size-4.5" /></Button>}</div>))}</div>
       {err && <p className="mt-2 text-sm text-red-500">{err}</p>}

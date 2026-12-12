@@ -9,7 +9,6 @@ import { sb } from "@/lib/supabase";
 import { fmtDate, money, openWin } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
-import { TD, TR } from "../ui/kit";
 import { Head, Info, None, Sec } from "./Details";
 // the order's items table: Tremor Table cells as they come
 const ITH = "", ITD = "", ITR = "";
@@ -79,8 +78,8 @@ export default function OrderPage() {
     {o.notes && <Sec title="Notes"><p className="text-sm whitespace-pre-line text-gray-700 dark:text-gray-300">{o.notes}</p></Sec>}
 
     {rel.length > 0 && <Sec title={ret ? "Original Order" : "Returns"}>
-      <Table><TableBody>{rel.map(r => <TableRow key={r.id} className={TR}>
-        <TableCell className={TD}><XLink className="font-medium text-blue-500 hover:underline" to={"/order?id=" + r.id}>{ordRef(r)}</XLink></TableCell><TableCell className={TD}>Check {chkNo(r)}</TableCell>
-        <TableCell className={TD}>{fmtDate(r.createdAt)}</TableCell><TableCell className={TD + " text-end"}>{money(r.total)}</TableCell></TableRow>)}</TableBody></Table></Sec>}
+      <Table><TableBody>{rel.map(r => <TableRow key={r.id} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900">
+        <TableCell><XLink className="font-medium text-blue-500 hover:underline" to={"/order?id=" + r.id}>{ordRef(r)}</XLink></TableCell><TableCell>Check {chkNo(r)}</TableCell>
+        <TableCell>{fmtDate(r.createdAt)}</TableCell><TableCell className="text-end">{money(r.total)}</TableCell></TableRow>)}</TableBody></Table></Sec>}
   </>;
 }

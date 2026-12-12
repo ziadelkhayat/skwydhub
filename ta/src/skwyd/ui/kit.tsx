@@ -1,19 +1,42 @@
-// Shared bits for the Skwyd pages, in Tremor Raw styles: card, label/value pair, field wrapper, select style, table cell styles
-import { Field, FieldLabel } from "@/components/ui/field";
+// Shared bits for the Skwyd pages, built only from Tremor Raw parts: a card (or titled settings section),
+// a label/value pair and a form row (Tremor Label over one field).
+import { Children, cloneElement, isValidElement, useId, type ReactElement, type ReactNode } from "react";
 import { Card as TremorCard } from "@/components/tremor/Card";
+import { Input } from "@/components/tremor/Input";
+import { Label } from "@/components/tremor/Label";
+import { SelectNative } from "@/components/tremor/SelectNative";
+import { SelectTrigger } from "@/components/tremor/Select";
+import { Textarea } from "@/components/tremor/Textarea";
+import { cx } from "@/components/tremor/utils";
 import { Section } from "./Section";
 
-/** Tremor Table: TableHeaderCell / TableCell / TableRow (a little more compact) */
-// Tremor Table cells keep Tremor's own styles: these stay empty so `className={TH + " text-end"}` still works
-export const TH = "";
-export const TD = "";
-export const TR = "group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900";
-/** Tremor Card's own look (no padding) for lists and tables */
-export const BOX = "relative w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xs dark:border-gray-900 dark:bg-[#090E1A]";
 /** Tremor Card; with a title it is a template settings section (title on the left, the card on the right) */
-export const Card = ({ title, action, desc, children, className }: { title?: string; action?: React.ReactNode; desc?: React.ReactNode; children: React.ReactNode; className?: string }) =>
+export const Card = ({ title, action, desc, children, className }: { title?: string; action?: ReactNode; desc?: ReactNode; children: ReactNode; className?: string }) =>
   title == null ? <TremorCard className={className}>{children}</TremorCard> : <Section title={title} desc={desc} act={action} className={className}>{children}</Section>;
-export const L = ({ l, children }: { l: string; children: React.ReactNode }) => <div><p className="mb-1 text-sm text-gray-500 dark:text-gray-500">{l}</p><div className="text-sm font-medium text-gray-900 dark:text-gray-50">{children}</div></div>;
-export const F = ({ l, req, help, full, children }: { l: string; req?: boolean; help?: string; full?: boolean; children: React.ReactNode }) => (
-  <Field className={full ? "col-span-full" : ""}><FieldLabel className="mb-1.5 block">{l}{req && <span data-req className="text-red-500"> *</span>}</FieldLabel>{children}
-    {help && <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-500">{help}</p>}</Field>);
+
+export const L = ({ l, children }: { l: string; children: ReactNode }) => <div><p className="mb-1 text-sm text-gray-500 dark:text-gray-500">{l}</p><div className="text-sm font-medium text-gray-900 dark:text-gray-50">{children}</div></div>;
+
+// the Tremor fields that show Tremor's error state (hasError)
+const HAS_ERROR = new Set<unknown>([Input, Textarea, SelectNative, SelectTrigger]);
+const empty = (v: unknown) => v == null || v === "";
+
+/** A form row: Tremor Label tied to its field. A required field that is still empty shows Tremor's error state. */
+export function F({ l, req, help, full, children }: { l: string; req?: boolean; help?: string; full?: boolean; children: ReactNode }) {
+  const gen = useId();
+  let kid = children, id: string | undefined;
+  if (isValidElement(children)) {
+    const el = children as ReactElement<any>, p = el.props;
+    id = p.id ?? gen;
+    const bad = req && empty(p.value);
+    const isTrigger = (c: ReactNode) => isValidElement(c) && c.type === SelectTrigger;
+    if (HAS_ERROR.has(el.type)) kid = cloneElement(el, { id, ...(bad ? { hasError: true } : {}) });
+    else if (Children.toArray(p.children).some(isTrigger))   // a Tremor Select: the label and the error go to its trigger
+      kid = cloneElement(el, {}, Children.map(p.children, (c: ReactNode) => isTrigger(c) ? cloneElement(c as ReactElement<any>, { id, ...(bad ? { hasError: true } : {}) }) : c));
+    else id = undefined;
+  }
+  return (
+    <div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>
+      <Label htmlFor={id} className="mb-1.5 block font-medium">{l}{req && <span className="text-red-500"> *</span>}</Label>{kid}
+      {help && <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-500">{help}</p>}
+    </div>);
+}

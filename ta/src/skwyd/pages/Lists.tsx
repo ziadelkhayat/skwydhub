@@ -1,4 +1,5 @@
-import { RiAddLine } from "@remixicon/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
+import { RiAddLine, RiCloseLine } from "@remixicon/react";
 import { Callout } from "@/components/tremor/Callout";
 import { Section as TSection } from "../ui/Section";
 import { LineTabs } from "../ui/Section";
@@ -8,8 +9,7 @@ import { Card } from "@/components/tremor/Card";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/tremor/Input";
 import { useAuth } from "@/lib/auth-context";
 import { put, useCol } from "@/lib/db";
 import { useState } from "react";
@@ -49,8 +49,8 @@ function NameDialog({ title, name, nameAr, onSave, onDelete, onClose, readOnly, 
   const go = async () => { if (!n.trim()) return setErr("Enter a name."); setBusy(true); const e = await onSave!(n.trim(), ar.trim(), img); setBusy(false); if (e) setErr(e); else onClose(); };
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full sm:max-w-lg">
-        <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full sm:max-w-lg" aria-describedby={undefined}>
+        <DialogHeader className="pr-8"><DialogTitle>{title}</DialogTitle></DialogHeader>
         <form className="mt-6 space-y-5" onSubmit={e => { e.preventDefault(); if (!readOnly) void go(); }}>
           {image !== undefined && image !== false && !readOnly ? <div><F l="Tile Color"><ColorField value={img} onChange={setImg} /></F><p className="mt-1.5 text-xs text-gray-500">The tile's background in the POS and the Call Center.</p></div> : null}
           <F l="Name" req={!readOnly}><Input autoFocus disabled={readOnly} value={n} onChange={e => setN(e.target.value)} /></F>
@@ -63,7 +63,7 @@ function NameDialog({ title, name, nameAr, onSave, onDelete, onClose, readOnly, 
             {!readOnly && <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button>}
           </div>
         </form>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 

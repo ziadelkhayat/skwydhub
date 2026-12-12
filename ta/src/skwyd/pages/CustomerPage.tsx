@@ -1,4 +1,5 @@
-import { RiAddLine, RiDeleteBinLine, RiPencilLine } from "@remixicon/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
+import { RiAddLine, RiCloseLine, RiDeleteBinLine, RiPencilLine } from "@remixicon/react";
 import { openWin, isoNow } from "@/lib/util";
 import { Kpis } from "../ui/Record";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
@@ -7,14 +8,13 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // first and last order, customer since), details, addresses (saved and from orders), tags, house account, and every order.
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/tremor/Input";
 import { useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { fmtDate, money } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { F, TD, TH, TR } from "../ui/kit";
+import { F } from "../ui/kit";
 import { askYes } from "../ui/confirm-lib";
 import { PickMany } from "../ui/PickMany";
 import { toast } from "../ui/toast-lib";
@@ -76,12 +76,12 @@ export default function CustomerPage() {
     <Info rows={[["Loyalty", c.loyalty ? "Enabled" : "Disabled"], ["House Account", c.house_account ? "Enabled" : "Disabled"], ["Created", fmtDate(c.created_at)]]} />
 
     <Sec title="Addresses" act={<Button type="button" onClick={() => setAed({ ix: null, v: "" })} className="gap-1.5 px-2.5 py-1.5"><RiAddLine className="size-4" />Add Address</Button>}>
-      {!addrs.length && !used.length ? <None t="No addresses yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Address", "Delivery Zone", "Added", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
-        {addrs.map((a, i) => <TableRow key={"s" + i} className={TR}><TableCell className={TD + " whitespace-normal text-gray-900 dark:text-gray-50"}>{a.address}</TableCell><TableCell className={TD}>{zones.find(z => z.id === a.zoneId)?.name || "—"}</TableCell><TableCell className={TD}>{a.createdAt ? fmtDate(a.createdAt) : "—"}</TableCell>
-          <TableCell className={TD + " text-end whitespace-nowrap"}><Button type="button" variant="ghost" aria-label="Edit address" onClick={() => setAed({ ix: i, v: a.address, zoneId: a.zoneId })} className="aspect-square p-1.5"><RiPencilLine className="size-4" /></Button>
+      {!addrs.length && !used.length ? <None t="No addresses yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Address", "Delivery Zone", "Added", ""].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
+        {addrs.map((a, i) => <TableRow key={"s" + i} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell className="whitespace-normal text-gray-900 dark:text-gray-50">{a.address}</TableCell><TableCell>{zones.find(z => z.id === a.zoneId)?.name || "—"}</TableCell><TableCell>{a.createdAt ? fmtDate(a.createdAt) : "—"}</TableCell>
+          <TableCell className="text-end whitespace-nowrap"><Button type="button" variant="ghost" aria-label="Edit address" onClick={() => setAed({ ix: i, v: a.address, zoneId: a.zoneId })} className="aspect-square p-1.5"><RiPencilLine className="size-4" /></Button>
             <Button type="button" variant="ghost" aria-label="Delete address" onClick={async () => { if (await askYes("Delete this address?", "Delete", true)) void upd({ addresses: addrs.filter((_, j) => j !== i) }, "Address deleted"); }} className="aspect-square p-1.5"><RiDeleteBinLine className="size-4 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>)}
-        {used.map((v, i) => <TableRow key={"u" + i} className={TR}><TableCell className={TD + " whitespace-normal"}>{v} <Badge variant="neutral">From orders</Badge></TableCell><TableCell className={TD}>—</TableCell><TableCell className={TD}>—</TableCell>
-          <TableCell className={TD + " text-end whitespace-nowrap"}><Button type="button" variant="ghost" aria-label="Edit and save address" onClick={() => setAed({ ix: null, v })} className="aspect-square p-1.5"><RiPencilLine className="size-4" /></Button><Button type="button" variant="secondary" onClick={() => saveAddr(v)} className="gap-1.5 px-2.5 py-1.5">Save</Button></TableCell></TableRow>)}
+        {used.map((v, i) => <TableRow key={"u" + i} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell className="whitespace-normal">{v} <Badge variant="neutral">From orders</Badge></TableCell><TableCell>—</TableCell><TableCell>—</TableCell>
+          <TableCell className="text-end whitespace-nowrap"><Button type="button" variant="ghost" aria-label="Edit and save address" onClick={() => setAed({ ix: null, v })} className="aspect-square p-1.5"><RiPencilLine className="size-4" /></Button><Button type="button" variant="secondary" onClick={() => saveAddr(v)} className="gap-1.5 px-2.5 py-1.5">Save</Button></TableCell></TableRow>)}
       </TableBody></Table></div>}
     </Sec>
     {aed && <AddrDialog init={aed} zones={zones.filter((z: any) => !z.deleted && z.active !== false)} onClose={() => setAed(null)}
@@ -94,17 +94,17 @@ export default function CustomerPage() {
     </Sec>
 
     {(c.house_account || ha.length > 0) && <Sec title="House Account">
-      {!ha.length ? <None t="No charges or payments yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Date", "Type", "Payment Type", "Reference", "Store", "Amount"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
-        {ha.map(t => <TableRow key={t.id} className={TR}><TableCell className={TD}>{fmtDate(t.created_at)}</TableCell><TableCell className={TD}>{t.kind === "payment" ? "Payment" : "Order"}</TableCell><TableCell className={TD}>{t.method || "—"}</TableCell><TableCell className={TD}>{t.order_ref || t.note || "—"}</TableCell><TableCell className={TD}>{t.branch_id ? bName(t.branch_id) : "—"}</TableCell><TableCell className={TD}>{money(t.amount)}</TableCell></TableRow>)}
+      {!ha.length ? <None t="No charges or payments yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Date", "Type", "Payment Type", "Reference", "Store", "Amount"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
+        {ha.map(t => <TableRow key={t.id} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell>{fmtDate(t.created_at)}</TableCell><TableCell>{t.kind === "payment" ? "Payment" : "Order"}</TableCell><TableCell>{t.method || "—"}</TableCell><TableCell>{t.order_ref || t.note || "—"}</TableCell><TableCell>{t.branch_id ? bName(t.branch_id) : "—"}</TableCell><TableCell>{money(t.amount)}</TableCell></TableRow>)}
       </TableBody></Table></div>}
     </Sec>}
 
     <Sec title={`Orders (${orders.length})`}>
-      {!orders.length ? <None t="No orders yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Reference", "Check Number", "Order", "Business Date", "Store", "Order Type", "Order Source", "Payment Type", "Status", "Total"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
-        {orders.map(o => <TableRow key={o.id} className={TR + " cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900"} onClick={() => openWin("/order?id=" + o.id)}>
-          <TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{ordRef(o)}</TableCell><TableCell className={TD}>{chkNo(o)}</TableCell><TableCell className={TD}>{o.no || "—"}</TableCell><TableCell className={TD}>{bizDateTxt(bizDate(o))}</TableCell>
-          <TableCell className={TD}>{bName(o.branchId)}</TableCell><TableCell className={TD}>{TYPE_LBL[o.type] || o.type || "—"}</TableCell><TableCell className={TD}>{srcOf(o) || "—"}</TableCell><TableCell className={TD}>{o.payment?.method || "—"}</TableCell>
-          <TableCell className={TD}><StatusDot label={extraSt(o) || ORD_ST[o.status] || o.status} /></TableCell><TableCell className={TD}>{money(o.total)}</TableCell></TableRow>)}
+      {!orders.length ? <None t="No orders yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Reference", "Check Number", "Order", "Business Date", "Store", "Order Type", "Order Source", "Payment Type", "Status", "Total"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
+        {orders.map(o => <TableRow key={o.id} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900" onClick={() => openWin("/order?id=" + o.id)}>
+          <TableCell className="font-medium text-gray-900 dark:text-gray-50">{ordRef(o)}</TableCell><TableCell>{chkNo(o)}</TableCell><TableCell>{o.no || "—"}</TableCell><TableCell>{bizDateTxt(bizDate(o))}</TableCell>
+          <TableCell>{bName(o.branchId)}</TableCell><TableCell>{TYPE_LBL[o.type] || o.type || "—"}</TableCell><TableCell>{srcOf(o) || "—"}</TableCell><TableCell>{o.payment?.method || "—"}</TableCell>
+          <TableCell><StatusDot label={extraSt(o) || ORD_ST[o.status] || o.status} /></TableCell><TableCell>{money(o.total)}</TableCell></TableRow>)}
       </TableBody></Table></div>}
     </Sec>
   </>;
@@ -114,10 +114,10 @@ export default function CustomerPage() {
 function AddrDialog({ init, zones, onClose, onSave }: { init: { ix: number | null; v: string; zoneId?: string }; zones: any[]; onClose: () => void; onSave: (v: string, zoneId: string) => void }) {
   const [a, setA] = useState<Addr>(addrSplit(init.v)), [z, setZ] = useState(init.zoneId || ""), [err, setErr] = useState("");
   const L: [keyof Addr, string, boolean][] = [["label", "Address Type (Home, Work…)", false], ["street", "Area / Street", true], ["building", "Building Name / No.", true], ["floor", "Floor / Apartment No.", true], ["door", "Door Details / Name on Intercom", false], ["extra", "Instructions", false]];
-  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="sm:max-w-lg"><DialogHeader><DialogTitle>{init.ix == null ? "Add Address" : "Edit Address"}</DialogTitle></DialogHeader>
+  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 sm:max-w-lg" aria-describedby={undefined}><DialogHeader className="pr-8"><DialogTitle>{init.ix == null ? "Add Address" : "Edit Address"}</DialogTitle></DialogHeader>
     <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">{L.map(([k, l, req]) => <div key={k} className={k === "street" || k === "extra" ? "sm:col-span-2" : ""}><F l={l} req={req}><Input value={a[k]} onChange={e => setA({ ...a, [k]: e.target.value })} /></F></div>)}
       {zones.length > 0 && <div className="sm:col-span-2"><F l="Delivery Zone"><SelectNative value={z} onChange={e => setZ(e.target.value)}><option value="">None</option>{zones.map((x: any) => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectNative></F></div>}</div>
     {err && <p className="mt-3 text-sm text-red-500">{err}</p>}
     <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="button" onClick={() => { if (!a.street.trim() || !a.building.trim() || !a.floor.trim()) return setErr("Fill the area / street, building and floor."); onSave(addrJoin(a), z); }}>Save</Button></div>
-  </DialogContent></Dialog>;
+  <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }

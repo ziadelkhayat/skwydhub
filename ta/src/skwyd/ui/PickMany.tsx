@@ -1,10 +1,10 @@
 import { RiArrowDownSLine } from "@remixicon/react";
 import { Label } from "@/components/tremor/Label";
 import { Input as TInput } from "@/components/tremor/Input";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@/components/tremor/Checkbox";
 // An "Add …" box with search inside and ticks for several at once (Add Ingredient, Add Modifier).
 import { Button } from "@/components/tremor/Button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { cn } from "@/utils";
 import { useState } from "react";
 import { SEL_LOOK } from "./kit-lib";

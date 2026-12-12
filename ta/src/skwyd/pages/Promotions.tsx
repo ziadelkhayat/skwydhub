@@ -1,4 +1,5 @@
-import { RiAddLine, RiBox3Line, RiMoneyDollarCircleLine, RiPriceTag3Line, RiStarLine, RiTruckLine } from "@remixicon/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
+import { RiAddLine, RiBox3Line, RiCloseLine, RiMoneyDollarCircleLine, RiPriceTag3Line, RiStarLine, RiTruckLine } from "@remixicon/react";
 import { Card as TCard } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { DataTable } from "@/components/tremor/data-table/DataTable";
@@ -10,11 +11,10 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/tremor/Checkbox";
+import { Input } from "@/components/tremor/Input";
 import { Input as TInput } from "@/components/tremor/Input";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@/components/tremor/Switch";
 import { newId, put, type Row } from "@/lib/db";
 import { fmtDate, money, sym } from "@/lib/util";
 import { useState } from "react";
@@ -142,8 +142,8 @@ function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[];
     <i className={"flex size-6 items-center justify-center rounded-full text-xs not-italic " + (step === n ? "bg-blue-500 text-white" : "bg-gray-100 dark:bg-gray-900")}>{n}</i>{t}</button>;
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full overflow-y-auto sm:max-w-4xl">
-        <DialogHeader><DialogTitle>{ed ? "Edit" : "Create"} Promotion</DialogTitle></DialogHeader>
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full overflow-y-auto sm:max-w-4xl" aria-describedby={undefined}>
+        <DialogHeader className="pr-8"><DialogTitle>{ed ? "Edit" : "Create"} Promotion</DialogTitle></DialogHeader>
         <nav className="mt-4 flex items-center gap-3" aria-label="Steps">{stepBtn(1, "Offer")}<span className="text-gray-300">›</span>{stepBtn(2, "Schedule")}</nav>
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_280px]">
           <div className="grid grid-cols-1 content-start gap-x-6 gap-y-5 sm:grid-cols-2">
@@ -182,6 +182,6 @@ function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[];
           {step === 2 ? <Button type="button" variant="secondary" onClick={() => setStep(1)}>Back</Button> : <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>}
           <Button type="button" disabled={busy} onClick={next}>{step === 1 ? "Continue" : busy ? "Saving…" : "Save"}</Button>
         </div>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }

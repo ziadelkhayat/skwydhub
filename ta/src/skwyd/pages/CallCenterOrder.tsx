@@ -8,7 +8,7 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // Orders the store already accepted are changed through the current portal (the store approves every change there).
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/tremor/Input";
 import { Input as TInput } from "@/components/tremor/Input";
 import { chName, srcName } from "@/lib/channel";
 import { useAuth } from "@/lib/auth-context";
@@ -407,7 +407,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
           <div ref={menuBox} className="flex min-h-0 flex-1 flex-col">
               {!branch || (D.brands.length && !brand) ? <Callout className="m-auto" title="Choose the brand and the store at the top right to see the menu" /> : ro ? <p className="m-auto text-center text-sm text-gray-500">This order can't be changed here.</p> : <>
               <div className="mb-2.5 flex gap-2.5"><TInput type="search" className="flex-1" placeholder="Search items" aria-label="Search items" value={q} onChange={e => setQ(e.target.value)} />
-                {q ? <Button type="button" variant="secondary" className="gap-2 gap-1.5" onClick={() => setQ("")}><CcIcon name="x" className="size-4" />Close</Button> : null}</div>
+                {q ? <Button type="button" variant="secondary" className="gap-1.5" onClick={() => setQ("")}><CcIcon name="x" className="size-4" />Close</Button> : null}</div>
               {/* categories as tiles; a category opens its items with Back (search shows matching items from every category) */}
               {!q.trim() && !cat ? <TileGrid onSwipe={swipeCat}>{cats.map(c => { return (
                 <MenuTile key={c.id} img={c.imageUrl} name={c.name} sub="" onClick={() => setCat(c.id)} />); })}
@@ -525,10 +525,10 @@ function LineDlg({ it, onClose, onSave, onRemove }: { it: any; onClose: () => vo
   const [note, setNote] = useState(it.note || ""), q = +it.qty || 1, line = (+it.price || 0) * q;   // the quantity is changed in the cart (− n +), not here
   const same = q === (+it.qty || 1) && note.trim() === (it.note || "").trim();
   return <Panel area={CC_AREA} cartOpen icon="bowl" title={it.name} onClose={onClose}
-    action={<><Button type="button" variant="destructive" className="gap-2 shrink-0 gap-2" onClick={onRemove}><CcIcon name="trash" className="size-4" />Remove item</Button>
+    action={<><Button type="button" variant="destructive" className="shrink-0 gap-2" onClick={onRemove}><CcIcon name="trash" className="size-4" />Remove item</Button>
       <Main disabled={same} onClick={() => { const x: any = { ...it, qty: q, note: note.trim() }; if (!x.note) delete x.note; onSave(x); }}>Save · {money(line)}</Main></>}>
     <div className="flex items-center gap-3">
-      <Input value={note} onChange={e => setNote(e.target.value)} placeholder="Note for this item" aria-label="Item note" className="min-w-0 flex-1" autoFocus />
+      <Input value={note} onChange={e => setNote(e.target.value)} placeholder="Note for this item" aria-label="Item note" autoFocus className="min-w-0 flex-1" />
     </div>
   </Panel>;
 }

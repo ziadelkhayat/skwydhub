@@ -1,7 +1,8 @@
 // Sort window: drag a row or use the arrows, then Save (gets the ids in the new order).
+import { RiCloseLine } from "@remixicon/react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
 import { useState } from "react";
 import { Button } from "@/components/tremor/Button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/utils";
 
 export function ReorderDialog({ title, note, items, onSave, onClose }: { title: string; note?: string; items: { id: string; name: string }[]; onSave: (ids: string[]) => Promise<boolean | void>; onClose: () => void }) {
@@ -10,9 +11,9 @@ export function ReorderDialog({ title, note, items, onSave, onClose }: { title: 
   const save = async () => { setBusy(true); const ok = await onSave(l.map(x => x.id)); setBusy(false); if (ok !== false) onClose(); };
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full p-0 sm:max-w-lg">
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full p-0 sm:max-w-lg" aria-describedby={undefined}>
         <div className="p-6 sm:p-8">
-          <DialogHeader className="gap-1 sm:gap-2">
+          <DialogHeader className="pr-8 gap-1 sm:gap-2">
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">{note || "Drag a row, or use the arrows. The POS shows them in this order."}</DialogDescription>
           </DialogHeader>
@@ -33,7 +34,7 @@ export function ReorderDialog({ title, note, items, onSave, onClose }: { title: 
             <Button type="button" disabled={busy || !l.length} onClick={save}>{busy ? "Saving…" : "Save"}</Button>
           </div>
         </div>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>
   );
 }

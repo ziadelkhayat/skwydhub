@@ -1,4 +1,5 @@
-import { RiAddLine, RiArrowDownSLine, RiArrowLeftLine, RiDownload2Line, RiUpload2Line } from "@remixicon/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
+import { RiAddLine, RiArrowDownSLine, RiArrowLeftLine, RiCloseLine, RiDownload2Line, RiUpload2Line } from "@remixicon/react";
 import { Callout } from "@/components/tremor/Callout";
 import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
 import { Searchbar } from "@/components/tremor/Searchbar";
@@ -11,10 +12,9 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown";
+import { Input } from "@/components/tremor/Input";
+import { Textarea } from "@/components/tremor/Textarea";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
 import { useAuth } from "@/lib/auth-context";
 import { newId, put, refresh, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
@@ -27,7 +27,7 @@ import { live, useS } from "../crud/crud-lib";
 import { askYes } from "../ui/confirm-lib";
 import { DateInput, RangeInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
-import { BOX, F, L, TD, TH, TR } from "../ui/kit";
+import { F, L } from "../ui/kit";
 import { PickDialog } from "../ui/PickDialog";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
@@ -137,11 +137,11 @@ function DocExportDialog({ route, K, s, lvl, onClose }: { route: string; K: K; s
       docs.forEach(d => (d.items || []).forEach((l: any) => { const it: any = s.inv_items.find(i => i.id === l.itemId) || {}; out.push([refOf(d), d.name, locName(d.locationId), d.reason, d.direction, stTxt(d), d.businessDate ? dmy(d.businessDate) : "", it.name, it.sku, l.qty, l.cost, fmtDateTime(d.createdAt)]); }));
       csv(route + "-items.csv", out); }
     onClose(); };
-  return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Export {lvl === "items" ? K.plural + " Items" : K.plural}</DialogTitle></DialogHeader>
+  return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 sm:max-w-md" aria-describedby={undefined}><DialogHeader className="pr-8"><DialogTitle>Export {lvl === "items" ? K.plural + " Items" : K.plural}</DialogTitle></DialogHeader>
     <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">Please ensure that the selected date range is within 31 days for exporting.</p>
     <div className="mt-4"><F l="Business Date" req><RangeInput from={from} to={to} onChange={(a, b) => { setFrom(a); setTo(b); }} /></F></div>
     {err && <p className="mt-3 text-sm text-red-500">{err}</p>}
-    <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose}>Close</Button><Button type="button" onClick={go}>Export</Button></div></DialogContent></Dialog>;
+    <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose}>Close</Button><Button type="button" onClick={go}>Export</Button></div><DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }
 function DocList({ route, K, s }: { route: string; K: K; s: S }) {
   const nav = useNavigate(), { locName } = useLoc(s);
@@ -193,7 +193,7 @@ function DocList({ route, K, s }: { route: string; K: K; s: S }) {
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
           {tabs.length ? <SegTabs value={tab} onChange={setTab} items={tabs} /> : <span />}
           <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center"><Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} />
-            <DropdownMenu><DropdownMenuTrigger render={<Button type="button" variant="secondary" className="gap-2" />}><RiDownload2Line className="size-5" />Export<RiArrowDownSLine className="size-4" /></DropdownMenuTrigger>
+            <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="secondary" className="gap-2"><RiDownload2Line className="size-5" />Export<RiArrowDownSLine className="size-4" /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-60 p-2"><DropdownMenuItem onClick={() => setEx("docs")}>Export {K.plural}</DropdownMenuItem>{K.kind !== "sheet" && <DropdownMenuItem onClick={() => setEx("items")}>Export {K.plural} Items</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu>
             <Button type="button" onClick={() => K.kind === "cost" ? nav(`/${route}?id=new`) : setNw(true)} className="gap-2"><RiAddLine className="size-5" />New {K.title}</Button></div>
         </div>
@@ -201,9 +201,9 @@ function DocList({ route, K, s }: { route: string; K: K; s: S }) {
           {Object.keys(f).length > 0 && <Button type="button" variant="ghost" onClick={() => setF({})} className="h-[30px] py-1 text-gray-500">Clear filters</Button>}</div>}
         <div className="relative overflow-x-auto">
           {!rows.length ? <EmptyState text={all0.length ? "Nothing matches." : `No ${K.plural.toLowerCase()} yet.`} />
-            : <Table className="min-w-full"><TableHead><TableRow>{head.map(h => <TableHeaderCell key={h} className={TH + (h === "Total" ? " text-end" : "")}>{h}</TableHeaderCell>)}</TableRow></TableHead>
-              <TableBody>{rows.map((r, i) => <TableRow key={r.d.id + (r.v || "") + i} className={TR} onClick={() => openWin(`/${route}?id=${r.d.id}${r.v ? "&view=" + r.v : ""}`)}>
-                {r.cells.map((c, j) => <TableCell key={j} className={TD + (head[j] === "Total" ? " text-end" : "")}>{c}</TableCell>)}</TableRow>)}</TableBody></Table>}
+            : <Table className="min-w-full"><TableHead><TableRow>{head.map(h => <TableHeaderCell key={h} className={(h === "Total" ? " text-end" : "")}>{h}</TableHeaderCell>)}</TableRow></TableHead>
+              <TableBody>{rows.map((r, i) => <TableRow key={r.d.id + (r.v || "") + i} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900" onClick={() => openWin(`/${route}?id=${r.d.id}${r.v ? "&view=" + r.v : ""}`)}>
+                {r.cells.map((c, j) => <TableCell key={j} className={(head[j] === "Total" ? " text-end" : "")}>{c}</TableCell>)}</TableRow>)}</TableBody></Table>}
         </div>
       </div>
       {nw && <NewDialog route={route} K={K} s={s} onClose={() => setNw(false)} />}
@@ -244,11 +244,11 @@ function NewDialog({ route, K, s, onClose }: { route: string; K: K; s: S; onClos
   }
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full sm:max-w-md">
-        <DialogHeader><DialogTitle>New {PUR ? "Purchase" : K.title}</DialogTitle></DialogHeader>
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full sm:max-w-md" aria-describedby={undefined}>
+        <DialogHeader className="pr-8"><DialogTitle>New {PUR ? "Purchase" : K.title}</DialogTitle></DialogHeader>
         <div className="mt-6 space-y-5">{fields}{err && <p className="text-sm text-red-500">{err}</p>}</div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button type="button" variant="secondary" onClick={onClose}>Close</Button><Button type="button" onClick={go}>Save</Button></div>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 
@@ -450,14 +450,14 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
     const m: Record<string, number> = {}; d.items.forEach((l: any) => (itemOf(l.itemId)?.ingredients || []).forEach((g: any) => { const sub = itemOf(g.itemId); if (sub) m[sub.id] = (m[sub.id] || 0) + (+g.qty || 0) * (+l.qty || 0) / (+sub.factor || 1); }));
     return Object.entries(m).map(([i, q]) => ({ itemId: i, qty: q, cost: +(itemOf(i)?.cost || 0) })); })();
   const Usage = ({ page }: { page?: boolean }) => (
-    <div className={BOX + (page ? "" : " mt-6")}>
+    <div className={"relative w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xs dark:border-gray-900 dark:bg-[#090E1A]" + (page ? "" : " mt-6")}>
       <div className="flex items-center gap-2 px-5 py-4 sm:px-6"><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{page ? "Items" : ro ? "Consumption From Production" : "Ingredients That Will Be Used"}</h3><span className="text-sm text-gray-500">{page ? usage.length : ro ? "Taken out of stock when this was submitted." : "Updates as you type quantities."}</span></div>
       {!usage.length ? <p className="border-t border-gray-100 px-6 py-5 text-sm text-gray-500 dark:border-gray-800">{ro ? "Nothing was consumed." : "Enter quantities, and make sure each produced item has ingredients (open it under Inventory → Items)."}</p>
-        : <div className="max-w-full overflow-x-auto border-t border-gray-200 dark:border-gray-800"><Table className="min-w-full"><TableHead><TableRow><TableHeaderCell className={TH}>Name</TableHeaderCell><TableHeaderCell className={TH}>SKU</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Quantity</TableHeaderCell>{!ro && <TableHeaderCell className={TH + " text-end"}>In Stock</TableHeaderCell>}<TableHeaderCell className={TH + " text-end"}>Unit Cost</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Total Cost</TableHeaderCell></TableRow></TableHead>
+        : <div className="max-w-full overflow-x-auto border-t border-gray-200 dark:border-gray-800"><Table className="min-w-full"><TableHead><TableRow><TableHeaderCell>Name</TableHeaderCell><TableHeaderCell>SKU</TableHeaderCell><TableHeaderCell className="text-end">Quantity</TableHeaderCell>{!ro && <TableHeaderCell className="text-end">In Stock</TableHeaderCell>}<TableHeaderCell className="text-end">Unit Cost</TableHeaderCell><TableHeaderCell className="text-end">Total Cost</TableHeaderCell></TableRow></TableHead>
           <TableBody>{usage.sort((a: any, b: any) => (itemOf(a.itemId)?.name || "").localeCompare(itemOf(b.itemId)?.name || "")).map((x: any) => { const it = itemOf(x.itemId) || {} as any, cur = stockOf(loc, x.itemId), short = !ro && cur !== undefined && cur < x.qty;
-            return <TableRow key={x.itemId}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{it.name || "(deleted item)"}</TableCell><TableCell className={TD}>{it.sku || ""}</TableCell><TableCell className={TD + " text-end"}>{n2(x.qty)} {it.storageUnit || ""}</TableCell>
-              {!ro && <TableCell className={TD + " text-end" + (short ? " font-semibold text-red-500" : "")}>{cur === undefined ? <span className="text-gray-400">Not counted</span> : n2(cur)}</TableCell>}<TableCell className={TD + " text-end"}>{fmtCost(x.cost)}</TableCell><TableCell className={TD + " text-end"}>{fmtCost(x.qty * x.cost)}</TableCell></TableRow>; })}</TableBody>
-          <TableFoot><TableRow><TableCell className={TD + " font-semibold text-gray-900 dark:text-gray-50"} colSpan={ro ? 4 : 5}>Total</TableCell><TableCell className={TD + " text-end font-semibold text-gray-900 dark:text-gray-50"}>{fmtCost(usage.reduce((t: number, x: any) => t + x.qty * x.cost, 0))}</TableCell></TableRow></TableFoot></Table></div>}
+            return <TableRow key={x.itemId}><TableCell className="font-medium text-gray-900 dark:text-gray-50">{it.name || "(deleted item)"}</TableCell><TableCell>{it.sku || ""}</TableCell><TableCell className="text-end">{n2(x.qty)} {it.storageUnit || ""}</TableCell>
+              {!ro && <TableCell className={"text-end" + (short ? " font-semibold text-red-500" : "")}>{cur === undefined ? <span className="text-gray-400">Not counted</span> : n2(cur)}</TableCell>}<TableCell className="text-end">{fmtCost(x.cost)}</TableCell><TableCell className="text-end">{fmtCost(x.qty * x.cost)}</TableCell></TableRow>; })}</TableBody>
+          <TableFoot><TableRow><TableCell className="font-semibold text-gray-900 dark:text-gray-50" colSpan={ro ? 4 : 5}>Total</TableCell><TableCell className="text-end font-semibold text-gray-900 dark:text-gray-50">{fmtCost(usage.reduce((t: number, x: any) => t + x.qty * x.cost, 0))}</TableCell></TableRow></TableFoot></Table></div>}
     </div>);
   const avail = s.inv_items.filter(i => live(i) && !d.items.some((l: any) => l.itemId === i.id) && (K.kind !== "production" || (i.ingredients || []).length)).sort((a, b) => a.name.localeCompare(b.name));
   const sheets = s.inv_docs.filter(x => x.kind === "sheet" && live(x) && x.id !== d.id);
@@ -483,8 +483,8 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
       <Card className="mb-6 grid grid-cols-2 gap-4 p-5 sm:grid-cols-3 lg:grid-cols-4 lg:p-6">{info.map(([l, v]) => <L key={l} l={l}>{v}</L>)}</Card>
       {pv === "pc" ? Usage({ page: true }) : pv === "pw" ? <div className="space-y-3"><h3 className="font-semibold text-gray-900 dark:text-gray-50">Items</h3>
         {(() => { const w = d.items.filter((l: any) => +l.waste > 0); return !w.length ? <p className="border-t border-gray-100 px-6 py-5 text-sm text-gray-500 dark:border-gray-800">Nothing was wasted.</p>
-          : <Table className="min-w-full border-t border-gray-200 dark:border-gray-800"><TableHead><TableRow><TableHeaderCell className={TH}>Name</TableHeaderCell><TableHeaderCell className={TH}>SKU</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Deducted Quantity</TableHeaderCell></TableRow></TableHead>
-            <TableBody>{w.map((l: any) => { const it = itemOf(l.itemId) || {} as any; return <TableRow key={l.itemId}><TableCell className={TD}>{it.name || "(deleted item)"}</TableCell><TableCell className={TD}>{it.sku || ""}</TableCell><TableCell className={TD + " text-end"}>{n2(+l.waste)} {storUnit(it)}</TableCell></TableRow>; })}</TableBody></Table>; })()}</div>
+          : <Table className="min-w-full border-t border-gray-200 dark:border-gray-800"><TableHead><TableRow><TableHeaderCell>Name</TableHeaderCell><TableHeaderCell>SKU</TableHeaderCell><TableHeaderCell className="text-end">Deducted Quantity</TableHeaderCell></TableRow></TableHead>
+            <TableBody>{w.map((l: any) => { const it = itemOf(l.itemId) || {} as any; return <TableRow key={l.itemId}><TableCell>{it.name || "(deleted item)"}</TableCell><TableCell>{it.sku || ""}</TableCell><TableCell className="text-end">{n2(+l.waste)} {storUnit(it)}</TableCell></TableRow>; })}</TableBody></Table>; })()}</div>
       : <>
         <div className="space-y-3">
           <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
@@ -498,13 +498,13 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
           </div>
           <div className="relative overflow-x-auto">
             {!d.items.length ? <EmptyState text="No items yet. Add items above." />
-              : <Table className="min-w-full"><TableHead><TableRow>{head.map((h, i) => <TableHeaderCell key={h} className={TH + (i > 1 && !/UOM/.test(h) ? " text-end" : "")}>{h}</TableHeaderCell>)}{!ro && <TableHeaderCell className={TH} />}</TableRow></TableHead>
+              : <Table className="min-w-full"><TableHead><TableRow>{head.map((h, i) => <TableHeaderCell key={h} className={(i > 1 && !/UOM/.test(h) ? " text-end" : "")}>{h}</TableHeaderCell>)}{!ro && <TableHeaderCell />}</TableRow></TableHead>
                 <TableBody>{d.items.map((l: any, ix: number) => { const it = itemOf(l.itemId) || { name: "(deleted item)", sku: "" } as any; return (
-                  <TableRow key={l.itemId + ix} onClick={() => openRow(ix)} className={editable && K.kind !== "sheet" ? TR : ""}>
-                    <TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{it.name}</TableCell><TableCell className={TD}>{it.sku || ""}</TableCell>
-                    {cells(l, ix).map((c, j) => <TableCell key={j} className={TD + (K.kind === "sheet" ? "" : " text-end")}>{c}</TableCell>)}
-                    {!ro && <TableCell className={TD + " text-end"}><Button variant="ghost" type="button" aria-label={"Remove " + it.name} onClick={e => { e.stopPropagation(); up({ items: d.items.filter((_: any, j: number) => j !== ix) }); }} className="aspect-square p-1 text-gray-400 hover:text-red-600">×</Button></TableCell>}</TableRow>); })}</TableBody>
-                {total != null && <TableFoot><TableRow><TableCell className={TD + " font-semibold text-gray-900 dark:text-gray-50"} colSpan={head.length - 1}>Total</TableCell><TableCell className={TD + " text-end font-semibold text-gray-900 dark:text-gray-50"}>{money(total)}</TableCell>{!ro && <TableCell />}</TableRow></TableFoot>}</Table>}
+                  <TableRow key={l.itemId + ix} onClick={() => openRow(ix)} className={editable && K.kind !== "sheet" ? "group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900" : ""}>
+                    <TableCell className="font-medium text-gray-900 dark:text-gray-50">{it.name}</TableCell><TableCell>{it.sku || ""}</TableCell>
+                    {cells(l, ix).map((c, j) => <TableCell key={j} className={(K.kind === "sheet" ? "" : " text-end")}>{c}</TableCell>)}
+                    {!ro && <TableCell className="text-end"><Button variant="ghost" type="button" aria-label={"Remove " + it.name} onClick={e => { e.stopPropagation(); up({ items: d.items.filter((_: any, j: number) => j !== ix) }); }} className="aspect-square p-1 text-gray-400 hover:text-red-600">×</Button></TableCell>}</TableRow>); })}</TableBody>
+                {total != null && <TableFoot><TableRow><TableCell className="font-semibold text-gray-900 dark:text-gray-50" colSpan={head.length - 1}>Total</TableCell><TableCell className="text-end font-semibold text-gray-900 dark:text-gray-50">{money(total)}</TableCell>{!ro && <TableCell />}</TableRow></TableFoot>}</Table>}
           </div>
         </div>
         {K.kind === "production" && d.items.length > 0 && !ro && Usage({})}
@@ -526,8 +526,8 @@ function HeadDialog({ d, K, s, locs, onClose, onSave }: { d: any; K: K; s: S; lo
   const selL = (k: string, l: string, opts: [string, string][]) => <F l={l} req><SelectNative value={v[k]} onChange={e => set(k, e.target.value)}><option value="">Choose…</option>{opts.map(([id, t]) => <option key={id} value={id}>{t}</option>)}</SelectNative></F>;
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full overflow-y-auto sm:max-w-2xl">
-        <DialogHeader><DialogTitle>Edit {K.title}</DialogTitle></DialogHeader>
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full overflow-y-auto sm:max-w-2xl" aria-describedby={undefined}>
+        <DialogHeader className="pr-8"><DialogTitle>Edit {K.title}</DialogTitle></DialogHeader>
         <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
           {K.kind === "sheet" && <F l="Name" req><Input placeholder="e.g. Store Count Sheet" value={v.name} onChange={e => set("name", e.target.value)} /></F>}
           {K.kind === "purchase" && selL("supplierId", "Supplier", s.suppliers.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(x => [x.id, x.name]))}
@@ -544,7 +544,7 @@ function HeadDialog({ d, K, s, locs, onClose, onSave }: { d: any; K: K; s: S; lo
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button type="button" variant="secondary" onClick={onClose}>Close</Button>
           <Button type="button" onClick={() => { if (K.kind === "sheet" && !v.name.trim()) return setErr("Give the count sheet a name."); if (v.destId && v.destId === v.locationId) return setErr("Source and destination must be different.");
             const { del, ...p } = v; onSave({ ...p, name: p.name.trim(), reason: K.kind === "quantity" ? p.reason.trim() : d.reason, notes: p.notes.trim(), additionalCost: +p.additionalCost || 0, ...(K.po ? { deliveryAt: del ? new Date(del + "T00:00:00").toISOString() : null } : {}) }); }}>Save</Button></div>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 
@@ -565,8 +565,8 @@ function QtyDialog({ K, rows, d, rv, itemOf, onClose, onSave, onDelete }: { K: K
   }
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full overflow-y-auto sm:max-w-lg">
-        <DialogHeader><DialogTitle>{K.kind === "cost" ? "Update Items Costs" : "Update Items Quantities"}</DialogTitle></DialogHeader>
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full overflow-y-auto sm:max-w-lg" aria-describedby={undefined}>
+        <DialogHeader className="pr-8"><DialogTitle>{K.kind === "cost" ? "Update Items Costs" : "Update Items Quantities"}</DialogTitle></DialogHeader>
         <form className="mt-5 space-y-4" onSubmit={e => { e.preventDefault(); save(); }}>
           {rows.map((ix, k) => { const it: any = itemOf(d.items[ix].itemId) || {}, t = two(it), x = v[ix], setX = (p: any) => setV(o => ({ ...o, [ix]: { ...o[ix], ...p } }));
             return <div key={ix} className="rounded-md border border-gray-200 p-4 dark:border-gray-800"><b className="mb-3 block text-sm font-medium text-gray-900 dark:text-gray-50">{it.name || "Item"}{it.sku && <span className="ms-1 text-gray-400">({it.sku})</span>}</b>
@@ -578,6 +578,6 @@ function QtyDialog({ K, rows, d, rv, itemOf, onClose, onSave, onDelete }: { K: K
           <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">{onDelete && <Button variant="destructive" type="button" className="sm:me-auto" onClick={onDelete}>Delete</Button>}
             <Button variant="secondary" type="button" onClick={onClose}>Close</Button><Button type="submit">Save</Button></div>
         </form>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }

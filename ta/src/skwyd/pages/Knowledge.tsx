@@ -1,4 +1,6 @@
-import { RiAddLine, RiArchive2Line, RiArrowLeftLine, RiDeleteBinLine, RiFileTextLine, RiFolder3Line, RiLinkM, RiPencilLine, RiPieChart2Line, RiSettings5Line, RiText, RiUserLine } from "@remixicon/react";
+import { cx } from "@/components/tremor/utils";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
+import { RiAddLine, RiArchive2Line, RiArrowLeftLine, RiCloseLine, RiDeleteBinLine, RiFileTextLine, RiFolder3Line, RiLinkM, RiPencilLine, RiPieChart2Line, RiSettings5Line, RiText, RiUserLine } from "@remixicon/react";
 import { ProgressCircle } from "@/components/tremor/ProgressCircle";
 import { ProgressBar } from "@/components/tremor/ProgressBar";
 import { Searchbar } from "@/components/tremor/Searchbar";
@@ -11,12 +13,11 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/tremor/Checkbox";
+import { Input } from "@/components/tremor/Input";
 import { Input as TInput } from "@/components/tremor/Input";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/tremor/Switch";
+import { Textarea } from "@/components/tremor/Textarea";
 import { useAuth } from "@/lib/auth-context";
 import { put, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
@@ -26,7 +27,7 @@ import { type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
 import { askYes } from "../ui/confirm-lib";
 import { EmptyState } from "../ui/EmptyState";
-import { F, TD, TH, TR } from "../ui/kit";
+import { F } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
 import { dmy, who } from "./em";
@@ -76,13 +77,13 @@ export default function KnowledgePage() {
         </div>
         <div className="relative overflow-x-auto">
           {!rows.length ? <EmptyState text={tab === "archived" ? "Nothing archived." : all.length ? "Nothing matches." : "No knowledge base yet. Press Add New to make your first one."} />
-            : <Table className="min-w-full"><TableHead><TableRow><TableHeaderCell className={TH}>Name</TableHeaderCell><TableHeaderCell className={TH}>Status</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Views</TableHeaderCell>{["Assign To", "Created By", "Administrated By", "Date Created"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH} /></TableRow></TableHead>
+            : <Table className="min-w-full"><TableHead><TableRow><TableHeaderCell>Name</TableHeaderCell><TableHeaderCell>Status</TableHeaderCell><TableHeaderCell className="text-end">Views</TableHeaderCell>{["Assign To", "Created By", "Administrated By", "Date Created"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}<TableHeaderCell /></TableRow></TableHead>
               <TableBody>{rows.map(a => { const n = audience(s, a).length; return (
-                <TableRow key={a.id} className={TR} onClick={() => setOpen(a.id)}>
-                  <TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{a.title}</TableCell><TableCell className={TD}><St a={a} /></TableCell><TableCell className={TD + " text-end"}>{views(a.id)}</TableCell>
-                  <TableCell className={TD}><Badge>{n} employee{n === 1 ? "" : "s"}</Badge></TableCell><TableCell className={TD}><span className="flex items-center gap-2"><Av n={a.createdBy} />{a.createdBy || "—"}</span></TableCell>
-                  <TableCell className={TD}><span className="flex -space-x-2">{(a.adminIds || []).map((id: string) => <Av key={id} n={uName(id)} />)}{!(a.adminIds || []).length && "—"}</span></TableCell><TableCell className={TD}>{dmy(a.createdAt)}</TableCell>
-                  <TableCell className={TD + " text-end"} onClick={e => e.stopPropagation()}><div className="flex justify-end gap-1">
+                <TableRow key={a.id} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900" onClick={() => setOpen(a.id)}>
+                  <TableCell className="font-medium text-gray-900 dark:text-gray-50">{a.title}</TableCell><TableCell><St a={a} /></TableCell><TableCell className="text-end">{views(a.id)}</TableCell>
+                  <TableCell><Badge>{n} employee{n === 1 ? "" : "s"}</Badge></TableCell><TableCell><span className="flex items-center gap-2"><Av n={a.createdBy} />{a.createdBy || "—"}</span></TableCell>
+                  <TableCell><span className="flex -space-x-2">{(a.adminIds || []).map((id: string) => <Av key={id} n={uName(id)} />)}{!(a.adminIds || []).length && "—"}</span></TableCell><TableCell>{dmy(a.createdAt)}</TableCell>
+                  <TableCell className="text-end" onClick={e => e.stopPropagation()}><div className="flex justify-end gap-1">
                     <Button type="button" variant="ghost" title={a.archived ? "Restore" : "Archive"} onClick={async () => { try { await put("kb_articles", a.id, { archived: !a.archived }); toast(a.archived ? "Restored" : "Archived · the apps no longer show it"); } catch { toast("Couldn't save.", "error"); } }} className="aspect-square p-1.5"><RiArchive2Line className="size-4.5" /></Button>
                     <Button type="button" variant="ghost" title="Delete" onClick={async () => { if (!(await askYes(`Delete ${a.title}? Employees will no longer see it.`, "Delete", true))) return; try { await put("kb_articles", a.id, { deleted: true }); toast("Deleted"); } catch { toast("Couldn't delete.", "error"); } }} className="aspect-square p-1.5"><RiDeleteBinLine className="size-4.5" /></Button></div></TableCell>
                 </TableRow>); })}</TableBody></Table>}
@@ -127,11 +128,11 @@ function Detail({ s, a, uName, back, edit, assign }: { s: S; a: Row; uName: (id:
               <div className="flex items-center gap-4 rounded-md border border-gray-200 p-4 dark:border-gray-800"><ProgressCircle value={pc(viewed)} radius={28} strokeWidth={6}><span className="text-sm font-semibold text-gray-900 dark:text-gray-50">{pc(viewed)}%</span></ProgressCircle><span><small className="block text-gray-500">{viewed}/{aud.length} viewers</small><b className="text-blue-500">{a.ack ? "Confirmed reading" : "Viewed this"}</b></span></div>
               <div className="flex items-center gap-4 rounded-md border border-gray-200 p-4 dark:border-gray-800"><ProgressCircle value={pc(vm)} radius={28} strokeWidth={6} variant="warning"><span className="text-sm font-semibold text-gray-900 dark:text-gray-50">{pc(vm)}%</span></ProgressCircle><span><small className="block text-gray-500">{vm}/{aud.length} viewers</small><b className="text-amber-600">Views this month</b></span></div></div>
             <TInput type="search" className="mb-4 sm:w-60" placeholder="Search..." value={dq} onChange={e => setDq(e.target.value)} />
-            <div className="-mx-5 overflow-x-auto border-t border-gray-100 lg:-mx-6 dark:border-gray-800"><Table className="min-w-full"><TableHead><TableRow>{["Name", "Groups", "Last Viewed"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH + " text-end"}>Total Views</TableHeaderCell></TableRow></TableHead>
+            <div className="-mx-5 overflow-x-auto border-t border-gray-100 lg:-mx-6 dark:border-gray-800"><Table className="min-w-full"><TableHead><TableRow>{["Name", "Groups", "Last Viewed"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}<TableHeaderCell className="text-end">Total Views</TableHeaderCell></TableRow></TableHead>
               <TableBody>{aud.filter(u => !dq || String(u.name).toLowerCase().includes(dq.toLowerCase())).map(u => { const r = byU[u.id]; return <TableRow key={u.id}>
-                <TableCell className={TD}><span className="flex items-center gap-2"><Av n={u.name} />{u.name}</span></TableCell><TableCell className={TD}>{roleIds(u).map((id: string) => s.roles.find(x => x.id === id)?.name).filter(Boolean).join(", ") || "—"}</TableCell>
-                <TableCell className={TD}>{r ? dmy(r.lastViewedAt || r.readAt) : <span className="text-gray-400">Not yet</span>}</TableCell><TableCell className={TD + " text-end"}>{r ? (+r.views || 1) : 0}</TableCell></TableRow>; })}
-                {!aud.length && <TableRow><TableCell colSpan={4} className={TD}>No assigned employees yet.</TableCell></TableRow>}</TableBody></Table></div></>}
+                <TableCell><span className="flex items-center gap-2"><Av n={u.name} />{u.name}</span></TableCell><TableCell>{roleIds(u).map((id: string) => s.roles.find(x => x.id === id)?.name).filter(Boolean).join(", ") || "—"}</TableCell>
+                <TableCell>{r ? dmy(r.lastViewedAt || r.readAt) : <span className="text-gray-400">Not yet</span>}</TableCell><TableCell className="text-end">{r ? (+r.views || 1) : 0}</TableCell></TableRow>; })}
+                {!aud.length && <TableRow><TableCell colSpan={4}>No assigned employees yet.</TableCell></TableRow>}</TableBody></Table></div></>}
         </Card>
       </div>
     </>
@@ -193,16 +194,16 @@ function Editor({ s, a, step0, by, me, onDone }: { s: S; a: Row | null; step0: n
               {adm ? <span /> : <SegTabs value={mode} onChange={v => up({ mode: v })} items={[["groups", "Select By Groups"], ["users", "Select By Users"]]} />}
               <Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search..." value={aq} onChange={e => setAq(e.target.value)} /></div>
             <div className="relative overflow-x-auto">
-              {mode === "groups" ? <><Table className="min-w-full"><TableHead><TableRow><TableHeaderCell className={TH}>Name</TableHeaderCell><TableHeaderCell className={TH}>Group</TableHeaderCell><TableHeaderCell className={TH + " text-end"}>Members</TableHeaderCell></TableRow></TableHead>
+              {mode === "groups" ? <><Table className="min-w-full"><TableHead><TableRow><TableHeaderCell>Name</TableHeaderCell><TableHeaderCell>Group</TableHeaderCell><TableHeaderCell className="text-end">Members</TableHeaderCell></TableRow></TableHead>
                 <TableBody>{[...s.roles.filter(r => live(r) && (!qq || String(r.name).toLowerCase().includes(qq))).map(r => ["r", r] as const), ...s.branches.filter(b => live(b) && b.active !== false && (!qq || String(b.name).toLowerCase().includes(qq))).map(b => ["b", b] as const)].map(([k, x]) => {
                   const arr = k === "r" ? E.roleIds : E.branchIds, mem = emps.filter(u => k === "r" ? roleIds(u).includes(x.id) : (u.branchIds || []).includes(x.id)).length;
-                  return <TableRow key={k + x.id}><TableCell className={TD}><Label className="flex cursor-pointer items-center gap-3 font-medium text-gray-900 dark:text-gray-50"><Checkbox checked={arr.includes(x.id)} onCheckedChange={c => up(k === "r" ? { roleIds: tog(arr, x.id, !!c) } : { branchIds: tog(arr, x.id, !!c) })} />{x.name}</Label></TableCell>
-                    <TableCell className={TD}>{k === "r" ? "Role" : "Store"}</TableCell><TableCell className={TD + " text-end"}>{mem} employees</TableCell></TableRow>; })}</TableBody></Table>
+                  return <TableRow key={k + x.id}><TableCell><Label className="flex cursor-pointer items-center gap-3 font-medium text-gray-900 dark:text-gray-50"><Checkbox checked={arr.includes(x.id)} onCheckedChange={c => up(k === "r" ? { roleIds: tog(arr, x.id, !!c) } : { branchIds: tog(arr, x.id, !!c) })} />{x.name}</Label></TableCell>
+                    <TableCell>{k === "r" ? "Role" : "Store"}</TableCell><TableCell className="text-end">{mem} employees</TableCell></TableRow>; })}</TableBody></Table>
                 <p className="border-t border-gray-100 px-5 py-3 text-xs text-gray-500 sm:px-6 dark:border-gray-800">Pick nothing to give it to everyone. Roles and stores together: employees with one of the roles at one of the stores.</p></>
-              : <Table className="min-w-full"><TableHead><TableRow><TableHeaderCell className={TH + " w-12"}><Checkbox checked={users.length > 0 && users.every(u => sel.includes(u.id))} onCheckedChange={c => setSel(c ? [...new Set([...sel, ...users.map(u => u.id)])] : sel.filter(id => !users.some(u => u.id === id)))} /></TableHeaderCell>{["Name", "Store", "Job"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead>
-                <TableBody>{users.map(u => <TableRow key={u.id}><TableCell className={TD}><Checkbox checked={sel.includes(u.id)} onCheckedChange={c => setSel(tog(sel, u.id, !!c))} /></TableCell>
-                  <TableCell className={TD}><span className="flex items-center gap-2"><Av n={u.name} />{u.name}</span></TableCell><TableCell className={TD}>{brN(u)}</TableCell><TableCell className={TD}>{u.jobTitle ? <Badge>{u.jobTitle}</Badge> : "—"}</TableCell></TableRow>)}
-                  {!users.length && <TableRow><TableCell colSpan={4} className={TD}>Nobody matches.</TableCell></TableRow>}</TableBody></Table>}
+              : <Table className="min-w-full"><TableHead><TableRow><TableHeaderCell className="w-12"><Checkbox checked={users.length > 0 && users.every(u => sel.includes(u.id))} onCheckedChange={c => setSel(c ? [...new Set([...sel, ...users.map(u => u.id)])] : sel.filter(id => !users.some(u => u.id === id)))} /></TableHeaderCell>{["Name", "Store", "Job"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead>
+                <TableBody>{users.map(u => <TableRow key={u.id}><TableCell><Checkbox checked={sel.includes(u.id)} onCheckedChange={c => setSel(tog(sel, u.id, !!c))} /></TableCell>
+                  <TableCell><span className="flex items-center gap-2"><Av n={u.name} />{u.name}</span></TableCell><TableCell>{brN(u)}</TableCell><TableCell>{u.jobTitle ? <Badge>{u.jobTitle}</Badge> : "—"}</TableCell></TableRow>)}
+                  {!users.length && <TableRow><TableCell colSpan={4}>Nobody matches.</TableCell></TableRow>}</TableBody></Table>}
             </div></>}
           <div className="flex justify-between gap-3 border-t border-gray-100 px-5 py-4 sm:px-6 dark:border-gray-800">
             <Button type="button" variant="secondary" onClick={() => step === 1 && step0 === 1 ? onDone() : (setStep(step - 1), setAq(""))}>{step === 1 && step0 === 1 ? "Cancel" : "Back"}</Button>
@@ -276,8 +277,8 @@ function ItemDialog({ d, E, folder, up, cats, onClose }: { d: any; E: Ed; folder
   }
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className={cn("w-full overflow-y-auto", d.kind === "text" ? "sm:max-w-2xl" : "sm:max-w-md")}>
-        <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
+      <DialogContent className={cx("grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300", cn("w-full overflow-y-auto", d.kind === "text" ? "sm:max-w-2xl" : "sm:max-w-md"))} aria-describedby={undefined}>
+        <DialogHeader className="pr-8"><DialogTitle>{title}</DialogTitle></DialogHeader>
         <form className="mt-6 space-y-5" onSubmit={e => { e.preventDefault(); save(); }}>
           {d.kind === "settings" ? <>
             <F l="Category"><SelectNative value={cat} onChange={e => setCat(e.target.value)}>{cats.map(c => <option key={c}>{c}</option>)}<option value="__other">New category…</option></SelectNative></F>
@@ -292,6 +293,6 @@ function ItemDialog({ d, E, folder, up, cats, onClose }: { d: any; E: Ed; folder
           {err && <p className="text-sm text-red-500">{err}</p>}
           <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end"><Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit">Save</Button></div>
         </form>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }

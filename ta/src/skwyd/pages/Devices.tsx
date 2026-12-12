@@ -1,4 +1,6 @@
-import { RiAddLine, RiArrowLeftLine, RiFileCopyLine, RiRefreshLine, RiSettings5Line } from "@remixicon/react";
+import { cx } from "@/components/tremor/utils";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
+import { RiAddLine, RiArrowLeftLine, RiCloseLine, RiFileCopyLine, RiRefreshLine, RiSettings5Line } from "@remixicon/react";
 import { refClean } from "@/lib/ref";
 import { BrandStoreFilters } from "../ui/BrandStore";
 import { inBS, useBrandStore } from "../ui/brand-store";
@@ -11,11 +13,9 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/tremor/Checkbox";
+import { Input } from "@/components/tremor/Input";
+import { Switch } from "@/components/tremor/Switch";
 import { newId, put, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { fmtDateTime, openWin } from "@/lib/util";
@@ -160,11 +160,11 @@ const DangerRow = ({ title, text, btn, onClick }: { title: string; text: string;
 function Modal({ title, wide, onClose, footer, children }: { title: string; wide?: boolean; onClose: () => void; footer: React.ReactNode; children: React.ReactNode }) {
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className={"w-full overflow-y-auto " + (wide ? "sm:max-w-3xl" : "sm:max-w-2xl")}>
-        <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
+      <DialogContent className={cx("grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300", "w-full overflow-y-auto " + (wide ? "sm:max-w-3xl" : "sm:max-w-2xl"))} aria-describedby={undefined}>
+        <DialogHeader className="pr-8"><DialogTitle>{title}</DialogTitle></DialogHeader>
         {children}
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">{footer}</div>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 
@@ -187,7 +187,7 @@ function CreateDevice({ s, onClose }: { s: S; onClose: () => void }) {
       <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
         <F l="Type" req full help="Choose the type of device."><SelectNative value={type} onChange={e => setType(e.target.value)}>{DEV_TYPES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
         <F l="Name" req full><Input autoFocus placeholder="e.g. Main Cashier, 2nd Floor Cashier" value={name} onChange={e => setName(e.target.value)} /></F>
-        <F l="Reference" req full><div className="flex gap-3"><Input className="flex-1" value={ref} maxLength={20} onChange={e => setRef(refClean(e.target.value))} /><Button type="button" variant="secondary" className="h-9" onClick={() => setRef(devRef(s.devices))}>Generate</Button></div></F>
+        <F l="Reference" req full><div className="flex gap-3"><Input value={ref} maxLength={20} onChange={e => setRef(refClean(e.target.value))} className="flex-1" /><Button type="button" variant="secondary" className="h-9" onClick={() => setRef(devRef(s.devices))}>Generate</Button></div></F>
         <F l="Brand" req><SelectNative value={brand} onChange={e => { setBrand(e.target.value); setBranch(""); }}><option value="">Choose…</option>{brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>
         <F l="Store" req><SelectNative value={branch} onChange={e => setBranch(e.target.value)}><option value="">{brand ? "Choose…" : "Pick the brand first"}</option>{stores.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>
         {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
@@ -213,17 +213,17 @@ function EditDevice({ d, s, onClose, onDeactivate, inline }: { d: Row; s: S; onC
   const body = <>
       <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
         <F l="Name" req><Input placeholder="e.g. Main cashier" value={name} onChange={e => setName(e.target.value)} /></F>
-        <F l="Reference" req><div className="flex gap-3"><Input className="flex-1" value={ref} maxLength={20} onChange={e => setRef(refClean(e.target.value))} />
+        <F l="Reference" req><div className="flex gap-3"><Input value={ref} maxLength={20} onChange={e => setRef(refClean(e.target.value))} className="flex-1" />
           <Button type="button" variant="secondary" aria-label="Generate a reference" onClick={() => setRef(devRef(s.devices.filter(x => x.id !== d.id)))} className="aspect-square p-2.5"><RiRefreshLine className="size-5" /></Button></div></F>
         <F l="Type" full>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Type">{DEV_TYPES.map(([k, t]) => (
             <ChoiceButton on={type === k} key={k} role="radio" aria-checked={type === k} onClick={() => setType(k)}
               className="p-3 text-start">
               <b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{t}</b><span className="text-xs text-gray-500 dark:text-gray-400">{TYPE_NOTE[k]}</span></ChoiceButton>))}</div></F>
-        <Field orientation="horizontal" className="col-span-full items-start gap-3 rounded-md border border-gray-200 p-4 dark:border-gray-800">
+        <div className="flex w-full flex-row items-start gap-3 col-span-full rounded-md border border-gray-200 p-4 dark:border-gray-800">
           <Switch checked={master} onCheckedChange={v => setMaster(!!v)} />
-          <div><FieldLabel className="text-sm font-medium text-gray-900 dark:text-gray-50">Receives online orders</FieldLabel>
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Web and call center orders ring on this device. Only one cashier per store; it also ends the day.</p></div></Field>
+          <div><Label className="text-sm font-medium text-gray-900 dark:text-gray-50">Receives online orders</Label>
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Web and call center orders ring on this device. Only one cashier per store; it also ends the day.</p></div></div>
         {d.code && <div className="col-span-full flex items-center justify-between gap-4 rounded-md bg-gray-50 p-4 dark:bg-gray-900">
           <div><b className="block text-sm font-medium text-gray-900 dark:text-gray-50">Activation code</b><span className="text-xs text-gray-500 dark:text-gray-400">{d.activatedAt ? "Already used · deactivate the device to get a new one" : "Type it on a new tablet to connect it"}</span></div>
           <em className="font-mono text-lg tracking-widest text-gray-800 not-italic dark:text-gray-50">{String(d.code).replace(/(\d{3})(?=\d)/, "$1 ")}</em></div>}
@@ -248,8 +248,8 @@ function DeviceSettings({ d, onClose }: { d: Row; onClose: () => void }) {
   const set = (k: string, x: any) => setV(p => ({ ...p, [k]: x }));
   const txt = (k: string, l: string, help?: string, type = "text", ph?: string) => <F l={l} help={help}><Input type={type} placeholder={ph} value={v[k]} onChange={e => set(k, e.target.value)} /></F>;
   const tg = (k: string, l: string, help: string) => (
-    <Field orientation="horizontal" className="col-span-full items-start gap-3"><Switch checked={!!v[k]} onCheckedChange={x => set(k, !!x)} />
-      <div><FieldLabel className="text-sm font-medium text-gray-900 dark:text-gray-50">{l}</FieldLabel><p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{help}</p></div></Field>);
+    <div className="flex w-full flex-row items-start gap-3 col-span-full"><Switch checked={!!v[k]} onCheckedChange={x => set(k, !!x)} />
+      <div><Label className="text-sm font-medium text-gray-900 dark:text-gray-50">{l}</Label><p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{help}</p></div></div>);
   async function save() {
     const orderTypes = OT3.map(x => x[0]).filter(k => !off.includes(k));
     if (!orderTypes.length) return setErr("At least one order type must stay enabled.");

@@ -1,19 +1,20 @@
+import { cx } from "@/components/tremor/utils";
 import { RiArrowLeftLine, RiSettings5Line } from "@remixicon/react";
 import { Callout } from "@/components/tremor/Callout";
 import { PageHead } from "../ui/Record";
 import { LineTabs, Section } from "../ui/Section";
 import { Label } from "@/components/tremor/Label";
 import { ChoiceButton } from "../ui/Choice";
-import { buttonVariants } from "@/components/ui/button-variants";
-import { Checkbox } from "@/components/ui/checkbox";
+import { buttonVariants } from "@/components/tremor/Button";
+import { Checkbox } from "@/components/tremor/Checkbox";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // A brand's page (Manage → Brands → a brand): its details and Edit Brand, and Settings with the portal's tabs (Receipt, Call Center,
 // Cashier App, Display App, Kitchen, Inventory Transactions) saved to settings "brand_<id>", with the same defaults and checks.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Button } from "@/components/tremor/Button";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/tremor/Input";
+import { Switch } from "@/components/tremor/Switch";
+import { Textarea } from "@/components/tremor/Textarea";
 import { useAuth } from "@/lib/auth-context";
 import { put } from "@/lib/db";
 import { fmtDate } from "@/lib/util";
@@ -73,18 +74,18 @@ function Settings({ s, b, admin, back }: { s: Record<string, any[]>; b: any; adm
     if (f.show && !f.show(v)) return null;
     const lab = <Label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">{curL(f.l)}{f.req ? <span data-req className="text-red-500"> *</span> : null}</Label>;
     const help = f.n ? <p className="mb-2 text-xs text-gray-500 dark:text-gray-400" dangerouslySetInnerHTML={{ __html: f.n }} /> : null;
-    if (f.t === "chk") return <div key={f.k} className="flex items-start gap-3 border-b border-gray-100 py-4 dark:border-gray-800"><Switch size="sm" className="mt-0.5" disabled={!admin} checked={!!v[f.k]} onCheckedChange={x => set(f.k, x)} aria-label={f.l} /><div><b className="block text-sm font-medium text-gray-900 dark:text-gray-50">{curL(f.l)}</b>{help}</div></div>;
+    if (f.t === "chk") return <div key={f.k} className="flex items-start gap-3 border-b border-gray-100 py-4 dark:border-gray-800"><Switch size="small" className="mt-0.5" disabled={!admin} checked={!!v[f.k]} onCheckedChange={x => set(f.k, x)} aria-label={f.l} /><div><b className="block text-sm font-medium text-gray-900 dark:text-gray-50">{curL(f.l)}</b>{help}</div></div>;
     let ctl: React.ReactNode;
     if (f.t === "info") ctl = <p className="text-sm text-gray-900 dark:text-gray-50">{f.v!()}</p>;
     else if (f.t === "radio") ctl = <div className="flex flex-wrap gap-2">{(f.o as [string, string][]).map(([k, t]) => <ChoiceButton on={String(v[f.k]) === k} key={k} disabled={!admin} onClick={() => set(f.k, k)}
       >{t}</ChoiceButton>)}</div>;
     else if (f.t === "multi") { const o: [string, string][] = f.o(b), cur: string[] = v[f.k] || [];
-      ctl = <>{o.length ? <div className="flex flex-wrap gap-x-5 gap-y-2">{o.map(([k, t]) => <Label key={k} className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox disabled={!admin} checked={cur.includes(k)} onCheckedChange={(chk: boolean) => set(f.k, chk ? [...cur, k] : cur.filter(x => x !== k))} />{t}</Label>)}</div> : <p className="text-sm text-gray-500">Nothing to pick yet.</p>}
+      ctl = <>{o.length ? <div className="flex flex-wrap gap-x-5 gap-y-2">{o.map(([k, t]) => <Label key={k} className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox disabled={!admin} checked={cur.includes(k)} onCheckedChange={(chk) => set(f.k, chk ? [...cur, k] : cur.filter(x => x !== k))} />{t}</Label>)}</div> : <p className="text-sm text-gray-500">Nothing to pick yet.</p>}
         {f.none && <p className="mt-2 text-xs text-gray-500">Nothing ticked: {f.none}.</p>}</>; }
     else if (f.t === "select") ctl = <SelectNative disabled={!admin} value={String(v[f.k] || "")} onChange={e => set(f.k, e.target.value)}>{(f.o(b) as [string, string][]).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative>;
     else if (f.t === "area") ctl = <Textarea rows={3} disabled={!admin} value={v[f.k] || ""} onChange={e => set(f.k, e.target.value)} />;
     else if (f.t === "img") ctl = <div className="flex flex-wrap items-center gap-3">{v[f.k] ? <img src={v[f.k]} alt="" className="h-16 max-w-40 rounded-lg border border-gray-200 object-contain dark:border-gray-800" /> : <span className="text-sm text-gray-500">No image</span>}
-      {admin && <><Label className={buttonVariants({ variant: "outline", className: "cursor-pointer" })}>Choose photo<input type="file" accept="image/*" hidden onChange={async e => { const fl = e.target.files?.[0]; if (fl) { try { set(f.k, await shrink(fl)); } catch { toast("Couldn't read the picture.", "error"); } } }} /></Label>
+      {admin && <><Label className={cx(buttonVariants({ variant: "secondary" }), "cursor-pointer gap-2")}>Choose photo<input type="file" accept="image/*" hidden onChange={async e => { const fl = e.target.files?.[0]; if (fl) { try { set(f.k, await shrink(fl)); } catch { toast("Couldn't read the picture.", "error"); } } }} /></Label>
         {v[f.k] && <Button type="button" variant="secondary" onClick={() => set(f.k, "")} className="gap-1.5 px-2.5 py-1.5">Remove</Button>}</>}</div>;
     else ctl = <Input type={f.t === "num" ? "number" : "text"} min={f.t === "num" ? 0 : undefined} disabled={!admin} placeholder={f.ph || ""} value={v[f.k] ?? ""} onChange={e => set(f.k, f.t === "num" ? (e.target.value === "" ? null : +e.target.value) : e.target.value)} />;
     return <div key={f.k} className="border-b border-gray-100 py-4 dark:border-gray-800">{lab}{help}{ctl}</div>;

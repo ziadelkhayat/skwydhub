@@ -1,3 +1,6 @@
+import { cx } from "@/components/tremor/utils";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
+import { Label } from "@/components/tremor/Label";
 import { Card } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { refClean, REF_MAX } from "@/lib/ref";
@@ -10,12 +13,10 @@ import { Suspense } from "react";
 import { openWin } from "@/lib/util";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Button } from "@/components/tremor/Button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/tremor/Input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/tremor/Select";
+import { Switch } from "@/components/tremor/Switch";
+import { Textarea } from "@/components/tremor/Textarea";
 import { put, softDelete, newId, type Row } from "@/lib/db";
 import { cn } from "@/utils";
 import { useMemo, useState, type ReactNode } from "react";
@@ -31,7 +32,7 @@ import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { Checkbox } from "@/components/tremor/Checkbox";
-import { RiAddLine, RiArrowDownSLine } from "@remixicon/react";
+import { RiAddLine, RiArrowDownSLine, RiCloseLine } from "@remixicon/react";
 import { SEL_LOOK } from "../ui/kit-lib";
 import { FiltersButton, ListFilters, type FDef, type FVals } from "../ui/ListFilters";
 import { applyF } from "../ui/filters-lib";
@@ -161,9 +162,9 @@ function SortDialog({ cfg, rows, onClose }: { cfg: CrudCfg; rows: Row[]; onClose
   }
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full p-0 sm:max-w-lg">
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full p-0 sm:max-w-lg" aria-describedby={undefined}>
         <div className="p-6 sm:p-8">
-          <DialogHeader className="gap-1 sm:gap-2">
+          <DialogHeader className="pr-8 gap-1 sm:gap-2">
             <DialogTitle>Sort {cfg.title}</DialogTitle>
             <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">Drag a row, or use the arrows. The POS shows them in this order.</DialogDescription>
           </DialogHeader>
@@ -183,7 +184,7 @@ function SortDialog({ cfg, rows, onClose }: { cfg: CrudCfg; rows: Row[]; onClose
             <Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button>
           </div>
         </div>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>
   );
 }
@@ -240,10 +241,10 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       {/* a fixed size: the window doesn't grow or shrink as fields show and hide; Save stays at the bottom */}
-      <DialogContent className="flex max-h-[min(88dvh,820px)] w-full flex-col p-0 sm:max-w-2xl">
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 flex max-h-[min(88dvh,820px)] w-full flex-col p-0 sm:max-w-2xl" aria-describedby={undefined}>
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="flex min-h-full flex-col p-6 sm:p-8">
-            <DialogHeader className="gap-1 sm:gap-2">
+            <DialogHeader className="pr-8 gap-1 sm:gap-2">
               <DialogTitle>{row ? (row.name ? `Edit ${row.name}` : `Edit ${cfg.one}`) : `Add ${cfg.one}`}</DialogTitle>
               {cfg.note && <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">{cfg.note}</DialogDescription>}
             </DialogHeader>
@@ -262,7 +263,7 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
             </form>
           </div>
         </div>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>
   );
 }
@@ -278,7 +279,7 @@ function MultiDrop({ label, opts, cur, set, ph }: { label: ReactNode; opts: Opt[
           <RiArrowDownSLine className="size-4 shrink-0 text-gray-500" aria-hidden="true" />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" sideOffset={6} className="z-[110] w-[var(--radix-popover-trigger-width)] p-2">
+      <PopoverContent align="start" sideOffset={6} className="w-[var(--radix-popover-trigger-width)] p-2">
         <div className="max-h-64 overflow-y-auto">
           {opts.length > 1 && <label className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm font-medium text-gray-900 hover:bg-gray-100 dark:text-gray-50 hover:dark:bg-gray-900">
             <Checkbox checked={all} onCheckedChange={c => set(c ? opts.map(o => o[0]) : [])} />All</label>}
@@ -323,9 +324,9 @@ function ImportDialog({ set, s, onClose }: { set: IoSet; s: S; onClose: () => vo
   const nNew = plan?.ops.filter(o => !o.id).length || 0, nUpd = (plan?.ops.length || 0) - nNew;
   return (
     <Dialog open onOpenChange={o => !o && !busy && onClose()}>
-      <DialogContent className="w-full p-0 sm:max-w-xl">
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full p-0 sm:max-w-xl" aria-describedby={undefined}>
         <div className="p-6 sm:p-8">
-          <DialogHeader className="gap-1 sm:gap-2">
+          <DialogHeader className="pr-8 gap-1 sm:gap-2">
             <DialogTitle>Import {set.name}</DialogTitle>
             <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">A CSV file with these columns: {set.head.join(", ")}. Rows that match an existing one (by SKU) change it; the others are added.</DialogDescription>
           </DialogHeader>
@@ -345,49 +346,50 @@ function ImportDialog({ set, s, onClose }: { set: IoSet; s: S; onClose: () => vo
             <Button type="button" disabled={busy || !plan?.ops.length} onClick={run}>{busy ? `Importing ${done}/${plan?.ops.length}…` : `Import ${plan?.ops.length || ""} rows`}</Button>
           </div>
         </div>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 
 function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) => void; s: S; locked: boolean }) {
   const full = f.full || f.t === "textarea" || (f.t === "multi" && !f.drop) || f.t === "items" || f.t === "image";
-  const label = <FieldLabel className="mb-1.5 block">{f.l}{f.req && <span data-req className="text-red-500"> *</span>}</FieldLabel>;
+  const id = "cp-" + f.k, bad = !!f.req && (v == null || v === "");   // a required field still empty shows Tremor's error state
+  const label = <Label htmlFor={id} className="mb-1.5 block font-medium">{f.l}{f.req && <span className="text-red-500"> *</span>}</Label>;
   const note = f.note && <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">{f.note}</p>;
   if (f.t === "chk") return (
-    <Field orientation="horizontal" className={cn("items-center gap-3", full && "col-span-full")}>
-      <Switch checked={!!v} onCheckedChange={c => set(!!c)} disabled={locked} />
-      <FieldLabel className="cursor-pointer text-sm font-normal text-gray-700 dark:text-gray-400">{f.l}</FieldLabel>
-    </Field>);
+    <div className={cx("flex w-full flex-row items-center gap-3", full && "col-span-full")}>
+      <Switch id={id} checked={!!v} onCheckedChange={c => set(!!c)} disabled={locked} />
+      <Label htmlFor={id} className="cursor-pointer text-sm font-normal text-gray-700 dark:text-gray-400">{f.l}</Label>
+    </div>);
   if (f.t === "select") { const opts: Opt[] = [...(f.req ? [] : [["__none", "None"] as Opt]), ...(f.opts ? f.opts(s) : [])];   // an optional choice can be cleared with None
-    return (<Field className={cn(full && "col-span-full")}>{label}
-      <Select value={v || (f.req ? null : "__none")} onValueChange={x => set(x === "__none" ? "" : x ?? "")} disabled={locked} items={opts.map(([value, l]) => ({ value, label: l }))}>
-        <SelectTrigger className="w-full"><SelectValue placeholder={f.ph || "Choose..."} /></SelectTrigger>
+    return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>{label}
+      <Select value={v || (f.req ? "" : "__none")} onValueChange={x => set(x === "__none" ? "" : x)} disabled={locked}>
+        <SelectTrigger id={id} hasError={bad} className="w-full"><SelectValue placeholder={f.ph || "Choose..."} /></SelectTrigger>
         <SelectContent>{opts.map(([value, l]) => <SelectItem key={value} value={value}>{l}</SelectItem>)}</SelectContent>
-      </Select>{note}</Field>); }
+      </Select>{note}</div>); }
   if (f.t === "multi" && f.drop) { const cur: string[] = Array.isArray(v) ? v : [];
-    return (<Field className={cn(full && "col-span-full")}><MultiDrop label={label} opts={(f.opts ? f.opts(s) : []).filter(o => !o[0].startsWith("@"))} cur={cur} set={set} ph={f.ph} />{note}</Field>); }
+    return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}><MultiDrop label={label} opts={(f.opts ? f.opts(s) : []).filter(o => !o[0].startsWith("@"))} cur={cur} set={set} ph={f.ph} />{note}</div>); }
   if (f.t === "multi") { const opts = f.opts ? f.opts(s) : [], cur: string[] = Array.isArray(v) ? v : [];
-    return (<Field className="col-span-full">{label}
+    return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}
       <div className="flex flex-wrap gap-2">{opts.map(([value, l]) => { if (value.startsWith("@")) return <h5 key={value} className="mt-3 w-full text-xs font-medium tracking-wide text-gray-500 uppercase dark:text-gray-400">{value.slice(1)}</h5>; const on = cur.includes(value);
         return <ChoiceButton on={on} key={value} onClick={() => set(on ? cur.filter(x => x !== value) : [...cur, value])}
-          >{l}</ChoiceButton>; })}</div>{note}</Field>); }
+          >{l}</ChoiceButton>; })}</div>{note}</div>); }
   if (f.t === "items") { const cur: string[] = Array.isArray(v) ? v : [];
-    return (<Field className="col-span-full">{label}
+    return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}
       <div className="flex flex-col gap-2">{[...cur, ""].map((x, i) => (
-        <Input key={i} value={x} placeholder={i === cur.length ? "Add an option" : ""} onChange={e => { const n = [...cur]; if (i === cur.length) n.push(e.target.value); else n[i] = e.target.value; set(n.filter((y, j) => y !== "" || j < n.length - 1)); }} />))}</div>{note}</Field>); }
+        <Input key={i} value={x} placeholder={i === cur.length ? "Add an option" : ""} onChange={e => { const n = [...cur]; if (i === cur.length) n.push(e.target.value); else n[i] = e.target.value; set(n.filter((y, j) => y !== "" || j < n.length - 1)); }} />))}</div>{note}</div>); }
   if (f.t === "phone") { const CCS = ["+961", "+971", "+966", "+974", "+965", "+973", "+968", "+962", "+20", "+90", "+33", "+44", "+1"]; const str = String(v || ""); const cc = CCS.find(x => str.startsWith(x)) || "+961"; const num = str.startsWith(cc) ? str.slice(cc.length) : str;
     const mk = (c: string, n: string) => { const d = n.replace(/\D/g, "").replace(/^0+/, ""); return d ? c + d : ""; };
-    return (<Field className={cn(full && "col-span-full")}>{label}
+    return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>{label}
       <div className="flex gap-3"><FlagPick iso={isoOfDial(cc)} className="w-32 shrink-0"><SelectNative aria-label="Country code" value={cc} onChange={e => set(mk(e.target.value, num))} className="w-full">{CCS.map(c => <option key={c}>{c}</option>)}</SelectNative></FlagPick>
-        <Input className="flex-1" type="tel" inputMode="tel" placeholder={f.ph || "70 123 456"} value={num} onChange={e => set(mk(cc, e.target.value))} /></div>{note}</Field>); }
-  if (f.t === "pin") return (<Field className={cn(full && "col-span-full")}>{label}
-    <div className="flex gap-3"><Input className="flex-1" inputMode="numeric" maxLength={5} placeholder={f.ph || "5 digits"} value={v || ""} onChange={e => set(e.target.value.replace(/\D/g, "").slice(0, 5))} />
-      <Button variant="secondary" type="button" className="h-9" onClick={() => set(String(Math.floor(10000 + Math.random() * 90000)))}>Generate</Button></div>{note}</Field>);
-  if (f.t === "date") return (<Field className={cn(full && "col-span-full")}>{label}<DateInput value={v || ""} onChange={set} />{note}</Field>);
-  if (f.t === "textarea") return (<Field className="col-span-full">{label}<Textarea rows={4} value={v || ""} placeholder={f.ph} onChange={e => set(e.target.value)} />{note}</Field>);
-  if (f.t === "color") return (<Field className="col-span-full">{label}<ColorField value={v || ""} onChange={set} />{note}</Field>);
-  if (f.t === "image") return (<Field className="col-span-full">{label}
-    <ImageField value={v || ""} onChange={set} />{note}</Field>);
-  return (<Field className={cn(full && "col-span-full")}>{label}
-    <Input type={f.t === "number" ? "number" : "text"} inputMode={f.t === "number" ? "decimal" : undefined} value={v ?? ""} placeholder={f.ph || (f.req ? "Required" : "Optional")} disabled={locked} maxLength={isRef(f) ? REF_MAX : undefined} onChange={e => set(isRef(f) ? refClean(e.target.value) : e.target.value)} />{note}</Field>);
+        <Input id={id} hasError={bad} type="tel" inputMode="tel" placeholder={f.ph || "70 123 456"} value={num} onChange={e => set(mk(cc, e.target.value))} className="flex-1" /></div>{note}</div>); }
+  if (f.t === "pin") return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>{label}
+    <div className="flex gap-3"><Input id={id} hasError={bad} inputMode="numeric" maxLength={5} placeholder={f.ph || "5 digits"} value={v || ""} onChange={e => set(e.target.value.replace(/\D/g, "").slice(0, 5))} className="flex-1" />
+      <Button variant="secondary" type="button" className="h-9" onClick={() => set(String(Math.floor(10000 + Math.random() * 90000)))}>Generate</Button></div>{note}</div>);
+  if (f.t === "date") return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>{label}<DateInput value={v || ""} onChange={set} />{note}</div>);
+  if (f.t === "textarea") return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}<Textarea id={id} hasError={bad} rows={4} value={v || ""} placeholder={f.ph} onChange={e => set(e.target.value)} />{note}</div>);
+  if (f.t === "color") return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}<ColorField value={v || ""} onChange={set} />{note}</div>);
+  if (f.t === "image") return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}
+    <ImageField value={v || ""} onChange={set} />{note}</div>);
+  return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>{label}
+    <Input id={id} hasError={bad} type={f.t === "number" ? "number" : "text"} inputMode={f.t === "number" ? "decimal" : undefined} value={v ?? ""} placeholder={f.ph || (f.req ? "Required" : "Optional")} disabled={locked} maxLength={isRef(f) ? REF_MAX : undefined} onChange={e => set(isRef(f) ? refClean(e.target.value) : e.target.value)} />{note}</div>);
 }

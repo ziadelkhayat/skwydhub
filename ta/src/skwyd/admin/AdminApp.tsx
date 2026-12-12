@@ -4,12 +4,12 @@ import { Label } from "@/components/tremor/Label";
 // Skwyd Hub admin (admin.skwydhub.com) in the portal's TailAdmin look: sign in with email and password (Skwyd Hub admins only),
 // then Dashboard, Companies (each company's plan, owner and invoices), Invoices, Price List and Settings. Replaces the old hub.html admin.
 import { Button } from "@/components/tremor/Button";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/tremor/Input";
 import { useTheme } from "@/contexts";
 import { sb } from "@/lib/supabase";
 import { cx, focusRing } from "@/components/tremor/utils";
 import { RiBillLine, RiBuilding2Line, RiDashboardLine, RiMenuLine, RiMore2Fill, RiPriceTag3Line, RiSettings5Line } from "@remixicon/react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSubMenu, DropdownMenuSubMenuContent, DropdownMenuSubMenuTrigger, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/tremor/Drawer";
 import { Suspense, lazy, useEffect, useState } from "react";
 import { NavLink, Route, Routes, useLocation } from "react-router";
@@ -60,7 +60,7 @@ function Shell() {
   // the same layout as the portal (Tremor's dashboard template): a white menu with the user at the bottom
   const navOf = (sm?: boolean) => <nav aria-label="Main" className="flex flex-1 flex-col"><ul role="list" className="space-y-0.5">{NAV.map(([to, t, I]) => <li key={to}><NavLink to={to} end={to === "/"} className={({ isActive }) => itemCls(isActive || (to === "/companies" && pathname === "/company"), sm)} title={sm ? t : undefined} aria-label={sm ? t : undefined}><I className={sm ? "size-5 shrink-0" : "size-4 shrink-0"} aria-hidden="true" />{sm ? null : t}</NavLink></li>)}</ul></nav>;
   const brand = <div className="flex justify-center px-2 pt-1"><SkwydLogo stacked label="admin" markClass="h-12 w-10" wordClass="h-9 w-auto" /></div>;
-  const user = (top?: boolean) => <DropdownMenu><DropdownMenuTrigger aria-label="User settings" className={cx("group flex items-center rounded-md text-sm font-medium text-gray-900 hover:bg-gray-100 data-[state=open]:bg-gray-100 dark:text-gray-50 hover:dark:bg-gray-400/10 data-[state=open]:dark:bg-gray-400/10", top ? "gap-3 p-1.5 pr-2" : "w-full justify-between p-2", focusRing)}>
+  const user = (top?: boolean) => <DropdownMenu><DropdownMenuTrigger aria-label="User settings" className={cx("outline-none", cx("group flex items-center rounded-md text-sm font-medium text-gray-900 hover:bg-gray-100 data-[state=open]:bg-gray-100 dark:text-gray-50 hover:dark:bg-gray-400/10 data-[state=open]:dark:bg-gray-400/10", top ? "gap-3 p-1.5 pr-2" : "w-full justify-between p-2", focusRing))}>
       <span className="flex min-w-0 items-center gap-3"><span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-gray-300 bg-white text-xs text-gray-700 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300" aria-hidden="true">{initials(me.email)}</span><span className="truncate">{me.email}</span></span>
       <RiMore2Fill className="size-4 shrink-0 text-gray-500" aria-hidden="true" /></DropdownMenuTrigger>
     <DropdownMenuContent align="end" className="sm:!min-w-[calc(var(--radix-dropdown-menu-trigger-width))]"><ThemeItems /><DropdownMenuSeparator /><DropdownMenuItem onSelect={signOut}>Sign out</DropdownMenuItem></DropdownMenuContent></DropdownMenu>;
@@ -85,7 +85,7 @@ function Shell() {
 
 function ThemeItems() {
   const { themeMode, setThemeMode } = useTheme();
-  return <DropdownMenuSub><DropdownMenuSubTrigger>Theme</DropdownMenuSubTrigger><DropdownMenuSubContent><DropdownMenuRadioGroup value={themeMode} onValueChange={v => setThemeMode(v as any)}>
+  return <DropdownMenuSubMenu><DropdownMenuSubMenuTrigger>Theme</DropdownMenuSubMenuTrigger><DropdownMenuSubMenuContent><DropdownMenuRadioGroup value={themeMode} onValueChange={v => setThemeMode(v as any)}>
     <DropdownMenuRadioItem value="light">Light</DropdownMenuRadioItem><DropdownMenuRadioItem value="dark">Dark</DropdownMenuRadioItem><DropdownMenuRadioItem value="auto">System</DropdownMenuRadioItem>
-  </DropdownMenuRadioGroup></DropdownMenuSubContent></DropdownMenuSub>;
+  </DropdownMenuRadioGroup></DropdownMenuSubMenuContent></DropdownMenuSubMenu>;
 }

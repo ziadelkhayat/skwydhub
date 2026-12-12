@@ -1,7 +1,10 @@
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
+import { F } from "@/skwyd/ui/kit";
+import { Label } from "@/components/tremor/Label";
 import { TabRow } from "../ui/Section";
 import { Card } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
-import { RiAddLine, RiFilter3Line, RiUploadCloud2Line } from "@remixicon/react";
+import { RiAddLine, RiCloseLine, RiFilter3Line, RiUploadCloud2Line } from "@remixicon/react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
 import { parseCsv } from "../crud/crud-lib";
 import { DataTable, type DTColumn } from "@/components/tremor/data-table/DataTable";
@@ -11,11 +14,9 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/tremor/Input";
+import { Switch } from "@/components/tremor/Switch";
+import { Textarea } from "@/components/tremor/Textarea";
 import { Drawer, DrawerBody, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/tremor/Drawer";
 import { MultiField } from "@/components/tremor/data-table/FilterSelect";
 import { sb } from "@/lib/supabase";
@@ -42,7 +43,7 @@ function CustFilters({ open, F, onApply, onClose }: { open: boolean; F: Record<s
   if (open !== wasOpen) { setWasOpen(open); if (open) setD({ ...F }); }   // opening the panel starts from the filters in use
   const set = (k: string, v: string) => setD(x => { const n = { ...x }; if (v) n[k] = v; else delete n[k]; return n; });
   const yn = (k: string) => <MultiField key={k} label={CF_LBL[k]} value={d[k] || ""} onChange={v => set(k, v)} options={Object.entries(YN).map(([value, label]) => ({ value, label }))} />;
-  const txt = (k: string, ph?: string) => <Field key={k}><FieldLabel>{CF_LBL[k]}</FieldLabel><Input placeholder={ph || ""} value={d[k] || ""} onChange={e => set(k, e.target.value)} /></Field>;
+  const txt = (k: string, ph?: string) => <div key={k} className="flex w-full flex-col gap-1.5"><Label htmlFor={"cu-" + k} className="font-medium">{CF_LBL[k]}</Label><Input id={"cu-" + k} placeholder={ph || ""} value={d[k] || ""} onChange={e => set(k, e.target.value)} /></div>;
   return (
     <Drawer open={open} onOpenChange={o => !o && onClose()}>
       <DrawerContent className="sm:max-w-md">
@@ -191,8 +192,8 @@ function CustImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
   const n = plan?.rows.length || 0;
   return (
     <Dialog open onOpenChange={o => !o && !busy && onClose()}>
-      <DialogContent className="w-full sm:max-w-xl">
-        <DialogHeader><DialogTitle>Import customers</DialogTitle></DialogHeader>
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full sm:max-w-xl" aria-describedby={undefined}>
+        <DialogHeader className="pr-8"><DialogTitle>Import customers</DialogTitle></DialogHeader>
         <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">A CSV file with these columns: {CUST_HEAD.join(", ")}. Only Phone is required. A phone that's already a customer updates that customer (only the columns in the file); new phones are added. Tags are separated by ";".</p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-50 dark:hover:bg-gray-900">
@@ -208,7 +209,7 @@ function CustImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
           <Button variant="secondary" type="button" disabled={busy} onClick={onClose}>Cancel</Button>
           <Button type="button" disabled={busy || !n} onClick={run}>{busy ? `Importing ${done}/${n}…` : `Import ${n || ""} customers`}</Button>
         </div>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 
@@ -231,29 +232,29 @@ export function CustomerDialog({ c, onClose, onSaved, inline }: { c: any; onClos
   }
   const sel = "w-full", grid = "grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2", submit = (e: React.FormEvent) => { e.preventDefault(); void save(); };
   const fields = <>
-          <Field className="col-span-full"><FieldLabel className="mb-1.5 block">Name <span className="text-red-500">*</span></FieldLabel><Input value={name} onChange={e => setName(e.target.value)} /></Field>
+          <F l="Name" req full><Input value={name} onChange={e => setName(e.target.value)} /></F>
           {/* the country code and the number, each in its own box */}
           <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3">
-            <Field><FieldLabel className="mb-1.5 block">Code</FieldLabel><FlagPick iso={isoOfDial(cc)}><SelectNative aria-label="Country code" className={sel} value={cc} onChange={e => setCc(e.target.value)}>{CCS.map(x => <option key={x}>{x}</option>)}</SelectNative></FlagPick></Field>
-            <Field><FieldLabel className="mb-1.5 block">Phone Number <span className="text-red-500">*</span></FieldLabel><Input type="tel" inputMode="tel" value={num} onChange={e => setNum(e.target.value)} /></Field></div>
-          <Field><FieldLabel className="mb-1.5 block">Email</FieldLabel><Input type="email" value={email} onChange={e => setEmail(e.target.value)} /></Field>
-          <Field><FieldLabel className="mb-1.5 block">Birth Date</FieldLabel><DateInput value={bday || ""} onChange={setBday} /></Field>
-          <Field><FieldLabel className="mb-1.5 block">Gender</FieldLabel><SelectNative className={sel} value={gender} onChange={e => setGender(e.target.value)}><option value="">None</option><option value="male">Male</option><option value="female">Female</option></SelectNative></Field>
-          <Field className="col-span-full"><FieldLabel className="mb-1.5 block">Customer Notes</FieldLabel><Textarea rows={3} placeholder="Allergies, preferences, gate code…" value={notes} onChange={e => setNotes(e.target.value)} />
-            <p className="mt-1.5 text-xs text-gray-500">Shown to the cashier and call center when this customer orders.</p></Field>
-          <Field orientation="horizontal" className="col-span-full items-center gap-3"><Switch checked={black} onCheckedChange={v => setBlack(!!v)} /><FieldLabel className="text-sm font-normal text-gray-700 dark:text-gray-400">Blacklist</FieldLabel></Field>
+            <div className="flex w-full flex-col gap-1.5"><Label className="font-medium mb-1.5 block">Code</Label><FlagPick iso={isoOfDial(cc)}><SelectNative aria-label="Country code" className={sel} value={cc} onChange={e => setCc(e.target.value)}>{CCS.map(x => <option key={x}>{x}</option>)}</SelectNative></FlagPick></div>
+            <F l="Phone Number" req><Input type="tel" inputMode="tel" value={num} onChange={e => setNum(e.target.value)} /></F></div>
+          <F l="Email"><Input type="email" value={email} onChange={e => setEmail(e.target.value)} /></F>
+          <F l="Birth Date"><DateInput value={bday || ""} onChange={setBday} /></F>
+          <div className="flex w-full flex-col gap-1.5"><Label className="font-medium mb-1.5 block">Gender</Label><SelectNative className={sel} value={gender} onChange={e => setGender(e.target.value)}><option value="">None</option><option value="male">Male</option><option value="female">Female</option></SelectNative></div>
+          <div className="flex w-full flex-col gap-1.5 col-span-full"><Label htmlFor="cu-2" className="font-medium mb-1.5 block">Customer Notes</Label><Textarea id="cu-2" rows={3} placeholder="Allergies, preferences, gate code…" value={notes} onChange={e => setNotes(e.target.value)} />
+            <p className="mt-1.5 text-xs text-gray-500">Shown to the cashier and call center when this customer orders.</p></div>
+          <div className="flex w-full flex-row items-center gap-3 col-span-full"><Switch checked={black} onCheckedChange={v => setBlack(!!v)} /><Label className="text-sm font-normal text-gray-700 dark:text-gray-400">Blacklist</Label></div>
           {err && <p className="col-span-full text-sm text-red-500">{err}</p>}</>;
   if (inline) return <>{inline(<Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button>)}<Card asChild><form noValidate className={grid} onSubmit={submit}>{fields}</form></Card></>;
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full overflow-y-auto sm:max-w-2xl">
-        <DialogHeader><DialogTitle>{c?.id ? "Edit Customer" : "Add Customer"}</DialogTitle></DialogHeader>
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full overflow-y-auto sm:max-w-2xl" aria-describedby={undefined}>
+        <DialogHeader className="pr-8"><DialogTitle>{c?.id ? "Edit Customer" : "Add Customer"}</DialogTitle></DialogHeader>
         <form className={"mt-6 " + grid} onSubmit={submit}>
           {fields}
           <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
             <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
         </form>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>
   );
 }

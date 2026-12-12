@@ -1,3 +1,5 @@
+import { RiCloseLine } from "@remixicon/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
 import { XLink } from "@/components/shared/xlink";
 import { FilterSelect, inSel } from "@/components/tremor/data-table/FilterSelect";
 import { Searchbar } from "@/components/tremor/Searchbar";
@@ -7,9 +9,8 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // Assigning also sets the zone's delivery fee to the charge, so web ordering and the POS show the same amount (same as the current portal).
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Button } from "@/components/tremor/Button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/tremor/Checkbox";
+import { Input } from "@/components/tremor/Input";
 import { newId, put, type Row } from "@/lib/db";
 import { money, sym } from "@/lib/util";
 import { useState } from "react";
@@ -17,7 +18,7 @@ import { type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
 import { askYes } from "../ui/confirm-lib";
 import { EmptyState } from "../ui/EmptyState";
-import { F, TD, TH, TR } from "../ui/kit";
+import { F } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
 
@@ -64,13 +65,13 @@ export default function DeliveryChargesPage() {
         <div className="relative overflow-x-auto">
           {!list.length ? <EmptyState text={all.length ? "Nothing matches." : "No delivery zones yet. Add delivery zones to the stores first."}>{!all.length && <XLink to="/delivery-zones"><Button type="button" variant="secondary">Delivery Zones</Button></XLink>}</EmptyState>
             : <Table className="min-w-full"><TableHead><TableRow>
-              <TableHeaderCell className={TH + " w-12"}><Checkbox aria-label="Select all" checked={allOn} onCheckedChange={c => setSel(c ? new Set(list.map(z => z.id)) : new Set())} /></TableHeaderCell>
-              <TableHeaderCell className={TH}>From (Store)</TableHeaderCell><TableHeaderCell className={TH}>To (Delivery Zone)</TableHeaderCell><TableHeaderCell className={TH}>Charge</TableHeaderCell></TableRow></TableHead>
+              <TableHeaderCell className="w-12"><Checkbox aria-label="Select all" checked={allOn} onCheckedChange={c => setSel(c ? new Set(list.map(z => z.id)) : new Set())} /></TableHeaderCell>
+              <TableHeaderCell>From (Store)</TableHeaderCell><TableHeaderCell>To (Delivery Zone)</TableHeaderCell><TableHeaderCell>Charge</TableHeaderCell></TableRow></TableHead>
               <TableBody>{list.map(z => { const c = chargeOf(z); return (
-                <TableRow key={z.id} className={TR} onClick={() => setForm([z.id])}>
-                  <TableCell className={TD} onClick={e => e.stopPropagation()}><Checkbox aria-label={"Select " + z.name} checked={sel.has(z.id)} onCheckedChange={v => { const n = new Set(sel); if (v) n.add(z.id); else n.delete(z.id); setSel(n); }} /></TableCell>
-                  <TableCell className={TD}>{bName(z.branchId)}</TableCell><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{z.name}</TableCell>
-                  <TableCell className={TD}>{c ? <>{c.name} <span className="text-gray-400">{money(+c.value || 0)}</span></> : "—"}</TableCell></TableRow>); })}</TableBody></Table>}
+                <TableRow key={z.id} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900" onClick={() => setForm([z.id])}>
+                  <TableCell onClick={e => e.stopPropagation()}><Checkbox aria-label={"Select " + z.name} checked={sel.has(z.id)} onCheckedChange={v => { const n = new Set(sel); if (v) n.add(z.id); else n.delete(z.id); setSel(n); }} /></TableCell>
+                  <TableCell>{bName(z.branchId)}</TableCell><TableCell className="font-medium text-gray-900 dark:text-gray-50">{z.name}</TableCell>
+                  <TableCell>{c ? <>{c.name} <span className="text-gray-400">{money(+c.value || 0)}</span></> : "—"}</TableCell></TableRow>); })}</TableBody></Table>}
         </div>
       </div>
       {form && <AssignDialog s={s} ids={form} bName={bName} cur={form.length === 1 ? chargeOf(s.zones.find(z => z.id === form[0])!) : null} onClose={() => setForm(null)} onDone={() => setSel(new Set())} />}
@@ -95,8 +96,8 @@ function AssignDialog({ s, ids, bName, cur, onClose, onDone }: { s: S; ids: stri
   }
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full sm:max-w-lg">
-        <DialogHeader><DialogTitle>{one ? "Assign Delivery Charge" : `Assign Charge to ${ids.length} Zones`}</DialogTitle></DialogHeader>
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full sm:max-w-lg" aria-describedby={undefined}>
+        <DialogHeader className="pr-8"><DialogTitle>{one ? "Assign Delivery Charge" : `Assign Charge to ${ids.length} Zones`}</DialogTitle></DialogHeader>
         {one && <p className="mt-2 text-sm text-gray-500">{bName(one.branchId)} → {one.name}</p>}
         <SegTabs className="mt-5" value={mode} onChange={setMode} items={[["pick", "Existing Charge"], ["new", "New Charge"]]} />
         <div className="mt-5 space-y-5">
@@ -111,6 +112,6 @@ function AssignDialog({ s, ids, bName, cur, onClose, onDone }: { s: S; ids: stri
           {cur && <Button type="button" variant="secondary" className="sm:me-auto" onClick={async () => { if (await assign(s, ids, "")) { toast("Charge unassigned"); onClose(); } }}>Unassign</Button>}
           <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="button" disabled={busy} onClick={go}>{busy ? "Saving…" : "Save"}</Button>
         </div>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }

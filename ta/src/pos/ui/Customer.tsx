@@ -6,7 +6,7 @@ import { cx } from "@/components/tremor/utils";
 import { Callout } from "@/components/tremor/Callout";
 import { Card } from "@/components/tremor/Card";
 import { SelectNative } from "@/components/tremor/SelectNative";
-import { Input as FInput } from "@/components/ui/input";
+import { Input as FInput } from "@/components/tremor/Input";
 import { F } from "@/skwyd/ui/kit";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { addrJoin, addrParts, custMissing, money, normPhone, phoneVariants, posSources, type Addr, type Cust, type OType } from "../lib/pos";
@@ -23,7 +23,7 @@ import { phoneCheck, phoneOk } from "@/lib/phone";
 const Field = ({ label, value, onChange, tel }: { label: string; value: string; onChange: (v: string) => void; tel?: boolean }) => {
   // the delivery address lines: the label inside the box like the other fields; " *" = required (a red star, a red border while empty)
   const req = label.endsWith(" *"), l = req ? label.slice(0, -2) : label;
-  return <F l={l} req={req}><FInput className="h-9" value={value} onChange={e => onChange(e.target.value)} type={tel ? "tel" : "text"} /></F>; };
+  return <F l={l} req={req}><FInput value={value} onChange={e => onChange(e.target.value)} type={tel ? "tel" : "text"} inputClassName="h-9" /></F>; };
 const H = ({ children }: { children: ReactNode }) => <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">{children}</h3>;
 
 const fmtD = (t: string) => { const d = new Date(t); return `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`; };
@@ -37,7 +37,7 @@ export function PhoneField({ value, onChange, disabled, autoFocus }: { value: st
   return (
     <div className="flex gap-2">
       <div className="w-52 shrink-0"><F l="Country code"><DialPick top={CC} disabled={disabled} value={cc} onChange={k => { setCc(k); if (n) onChange(k + n.replace(/^0+/, "")); }} /></F></div>
-      <div className="min-w-0 flex-1"><F l="Customer Phone" req><FInput id="cust-phone" className="h-9" type="tel" inputMode="tel" disabled={disabled} autoFocus={autoFocus} value={n} onChange={e => local(e.target.value)} aria-invalid={!!n && !phoneOk(value) ? true : undefined} /></F></div></div>);
+      <div className="min-w-0 flex-1"><F l="Customer Phone" req><FInput id="cust-phone" type="tel" inputMode="tel" disabled={disabled} autoFocus={autoFocus} value={n} onChange={e => local(e.target.value)} aria-invalid={!!n && !phoneOk(value) ? true : undefined} inputClassName="h-9" hasError={!!n && !phoneOk(value) ? true : undefined} /></F></div></div>);
 }
 
 // Orders History: every past order of the customer, grouped by status, in tiles (the cart header's font sizes):
@@ -130,7 +130,7 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
         <Card className="space-y-3 p-4">
           <H>Customer</H>
           <PhoneField value={c.phone} onChange={v => set("phone", v)} />
-          <F l="Customer Name" req><FInput className="h-9" value={c.name} onChange={e => set("name", e.target.value)} /></F>
+          <F l="Customer Name" req><FInput value={c.name} onChange={e => set("name", e.target.value)} inputClassName="h-9" /></F>
           {src.length > 0 && t !== "dinein" && <F l="Order Source" req><SelectNative className="h-9 py-1.5" value={c.source || ""} onChange={e => set("source", e.target.value)}><option value="">Choose…</option>{src.map(x => <option key={x} value={x}>{x}</option>)}</SelectNative></F>}
         </Card>
         {/* what we know about the customer: their card and previous orders */}

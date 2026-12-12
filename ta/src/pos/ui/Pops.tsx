@@ -2,7 +2,7 @@
 // What opens under a top button of the register (inside a Tremor Popover): Discount, Charges, Notes, Held orders (Retrieve) and Tags;
 // and the reason picker (decline, reject an edit). Built from Tremor: buttons, checkboxes, tabs, inputs, a textarea, badges.
 import { Button } from "@/components/tremor/Button";
-import { Input as FInput } from "@/components/ui/input";
+import { Input as FInput } from "@/components/tremor/Input";
 import { F } from "@/skwyd/ui/kit";
 import { RadioCardGroup, RadioCardItem } from "@/components/tremor/RadioCardGroup";
 import { Textarea } from "@/components/tremor/Textarea";
@@ -218,7 +218,7 @@ export function HeldPop({ held, cur, label, onPick, onDelete, onClose, onHold, d
     <Panel area={area} title={onHold ? "Hold order" : "Orders on hold"} onClose={onClose}
       action={onHold ? <Main onClick={() => onHold(name.trim())}>Hold</Main> : null}>
       <div className="flex h-full gap-6">
-        {onHold ? <div className="min-w-0 flex-1 space-y-4"><F l="Name this order"><FInput className="h-9" value={name} onChange={e => setName(e.target.value)} placeholder="Optional: table, name, phone…" /></F>
+        {onHold ? <div className="min-w-0 flex-1 space-y-4"><F l="Name this order"><FInput value={name} onChange={e => setName(e.target.value)} placeholder="Optional: table, name, phone…" inputClassName="h-9" /></F>
           <div className="flex flex-wrap gap-2.5">{[...new Set([defName, "Counter", "Phone order", "Waiting", "Kitchen"].filter(Boolean) as string[])].map(q => <Chip key={q} on={name === q} onClick={() => setName(name === q ? "" : q)}>{q}</Chip>)}</div></div> : null}
         <div className={onHold ? "w-[440px] shrink-0" : "min-w-0 flex-1"}>{onHold ? <Label>On hold ({held.length})</Label> : null}
           {!held.length ? <p className="text-gray-500">No orders on hold on this register.</p> : list}</div>
@@ -247,7 +247,7 @@ export function ReasonAsk({ title, reasons, ok = "Save", onDone }: { title: stri
     <Panel area={area} title={title} onClose={() => onDone(null)} action={<Main disabled={!why} onClick={() => onDone(why)}>{ok === "OK" ? "Save" : ok}</Main>} className="flex flex-col gap-4">
       <div className={PICK_GRID}>{reasons.map(z => <Pick key={z} on={r === z} onClick={() => setR(z)} title={z === "_other" ? "Other…" : z} />)}</div>
       {r === "_other" ? <>
-        <FInput className="h-14 text-lg" inputMode="none" autoFocus placeholder="Type the reason" value={other} onChange={e => setOther(e.target.value)} />
+        <FInput inputMode="none" autoFocus placeholder="Type the reason" value={other} onChange={e => setOther(e.target.value)} inputClassName="h-14 text-lg" />
         <Keyboard value={other} onKey={k => k === "\n" ? undefined : setOther(v => k === "\b" ? v.slice(0, -1) : (v + k).slice(0, 200))} />
       </> : null}
     </Panel>);
@@ -256,6 +256,6 @@ export function ReasonAsk({ title, reasons, ok = "Save", onDone }: { title: stri
       <RadioCardGroup value={r} onValueChange={setR} className="grid-cols-2">
         {reasons.map(z => <RadioCardItem key={z} value={z} className="py-3 text-sm font-medium">{z === "_other" ? "Other…" : z}</RadioCardItem>)}
       </RadioCardGroup>
-      {r === "_other" ? <div className="mt-3"><F l="Other reason" req><FInput className="h-9" autoFocus value={other} onChange={e => setOther(e.target.value)} /></F></div> : null}
+      {r === "_other" ? <div className="mt-3"><F l="Other reason" req><FInput autoFocus value={other} onChange={e => setOther(e.target.value)} inputClassName="h-9" /></F></div> : null}
     </Sheet>);
 }

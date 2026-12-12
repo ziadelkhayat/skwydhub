@@ -19,7 +19,6 @@ import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { live } from "../crud/crud-lib";
 import { RangeInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
-import { TD, TH } from "../ui/kit";
 import { csv, dmy, isoOf, today } from "./em";
 
 const RPT_HUB: Record<string, [string, [string, string, string][]]> = {
@@ -241,9 +240,9 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
           <div className="space-y-3">
             <div className="custom-scrollbar max-w-full overflow-x-auto">
               {!B.rows.length ? <EmptyState text="No data to display" />
-                : <Table className="min-w-full"><TableHead><TableRow>{B.head.map(([l, tip, num]) => <TableHeaderCell key={l} title={tip || undefined} className={TH + (num ? " text-end" : "")}>{l}{tip ? <span className="ms-1 text-gray-400">ⓘ</span> : null}</TableHeaderCell>)}</TableRow></TableHead>
-                  <TableBody>{B.rows.map((r, i) => <TableRow key={i}>{r.map((c, j) => <TableCell key={j} className={TD + (B.head[j]?.[2] ? " text-end" : j === 0 ? " font-medium text-gray-900 dark:text-gray-50" : "")}>{c}</TableCell>)}</TableRow>)}</TableBody>
-                  {B.foot && <TableFoot><TableRow>{B.foot.map((c, j) => <TableCell key={j} className={TD + " font-semibold text-gray-900 dark:text-gray-50" + (B.head[j]?.[2] ? " text-end" : "")}>{c}</TableCell>)}</TableRow></TableFoot>}</Table>}
+                : <Table className="min-w-full"><TableHead><TableRow>{B.head.map(([l, tip, num]) => <TableHeaderCell key={l} title={tip || undefined} className={(num ? " text-end" : "")}>{l}{tip ? <span className="ms-1 text-gray-400">ⓘ</span> : null}</TableHeaderCell>)}</TableRow></TableHead>
+                  <TableBody>{B.rows.map((r, i) => <TableRow key={i}>{r.map((c, j) => <TableCell key={j} className={(B.head[j]?.[2] ? " text-end" : j === 0 ? " font-medium text-gray-900 dark:text-gray-50" : "")}>{c}</TableCell>)}</TableRow>)}</TableBody>
+                  {B.foot && <TableFoot><TableRow>{B.foot.map((c, j) => <TableCell key={j} className={"font-semibold text-gray-900 dark:text-gray-50" + (B.head[j]?.[2] ? " text-end" : "")}>{c}</TableCell>)}</TableRow></TableFoot>}</Table>}
             </div>
           </div>
         </>}

@@ -7,7 +7,7 @@ import { Card } from "@/components/tremor/Card";
 import { Input as TInput } from "@/components/tremor/Input";
 import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
-import { Input as FInput } from "@/components/ui/input";
+import { Input as FInput } from "@/components/tremor/Input";
 import { chName, srcName } from "@/lib/channel";
 import { DialPick } from "@/lib/flags";
 import { phoneOk } from "@/lib/phone";
@@ -197,7 +197,7 @@ export function PhoneField({ value, onChange, disabled, autoFocus }: { value: st
   return (
     <div className="flex gap-2">
       <div className="w-52 shrink-0"><F l="Country code"><DialPick top={CC} disabled={disabled} value={cc} onChange={k => { setCc(k); if (n) onChange(k + n.replace(/^0+/, "")); }} /></F></div>
-      <div className="min-w-0 flex-1"><F l="Customer Phone" req><FInput id="cust-phone" className="h-9" type="tel" inputMode="tel" disabled={disabled} autoFocus={autoFocus} value={n} onChange={e => local(e.target.value)} aria-invalid={!!n && !phoneOk(value) ? true : undefined} /></F></div></div>);
+      <div className="min-w-0 flex-1"><F l="Customer Phone" req><FInput id="cust-phone" type="tel" inputMode="tel" disabled={disabled} autoFocus={autoFocus} value={n} onChange={e => local(e.target.value)} aria-invalid={!!n && !phoneOk(value) ? true : undefined} inputClassName="h-9" hasError={!!n && !phoneOk(value) ? true : undefined} /></F></div></div>);
 }
 
 // Orders History: the customer's finished orders grouped by status, in cards: order type with the date and time, the brand with the store,

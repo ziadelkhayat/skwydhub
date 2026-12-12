@@ -1,13 +1,13 @@
 // A Filters button and side panel for list pages (Devices, Stores…): text boxes, dropdowns with tick boxes and a date.
 // The panel keeps its own draft; "Show results" applies it. Brand, Store and type tabs stay on the page beside it.
+import { Label } from "@/components/tremor/Label";
 import { RiFilter3Line } from "@remixicon/react";
 import { useState } from "react";
 import { Drawer, DrawerBody, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/tremor/Drawer";
 import { MultiField } from "@/components/tremor/data-table/FilterSelect";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/tremor/Input";
 
 /** one filter: text (contains), multi (any of the picked values) or date (on or after) */
 export type FDef<R = any> = { k: string; l: string; t?: "text" | "multi" | "date"; opts?: [string, string][]; get: (r: R) => unknown; ph?: string };
@@ -30,7 +30,7 @@ export function ListFilters({ open, defs, F, onApply, onClose }: { open: boolean
         <DrawerBody className="-mx-6 space-y-5 overflow-y-auto px-6">
           {defs.map(f => f.t === "multi"
             ? (f.opts || []).length ? <MultiField key={f.k} label={f.l} value={d[f.k] || ""} onChange={v => set(f.k, v)} options={(f.opts || []).map(([value, label]) => ({ value, label }))} /> : null
-            : <Field key={f.k}><FieldLabel>{f.l}</FieldLabel><Input type={f.t === "date" ? "date" : "text"} placeholder={f.ph || ""} value={d[f.k] || ""} onChange={e => set(f.k, e.target.value)} /></Field>)}
+            : <div key={f.k} className="flex w-full flex-col gap-1.5"><Label htmlFor={"lf-" + f.k} className="font-medium">{f.l}</Label><Input id={"lf-" + f.k} type={f.t === "date" ? "date" : "text"} placeholder={f.ph || ""} value={d[f.k] || ""} onChange={e => set(f.k, e.target.value)} /></div>)}
         </DrawerBody>
         <DrawerFooter className="-mx-6 -mb-2 gap-2 border-t border-gray-200 px-6 pt-4 dark:border-gray-800">
           <Button type="button" variant="ghost" className="sm:me-auto" onClick={() => setD({})}>Reset all</Button>

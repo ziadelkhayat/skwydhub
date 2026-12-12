@@ -1,4 +1,6 @@
-import { RiDeleteBinLine, RiPencilLine } from "@remixicon/react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
+import { Label } from "@/components/tremor/Label";
+import { RiCloseLine, RiDeleteBinLine, RiPencilLine } from "@remixicon/react";
 import { Card } from "@/components/tremor/Card";
 import { refClean } from "@/lib/ref";
 import { XLink } from "@/components/shared/xlink";
@@ -8,10 +10,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } fro
 import { PickMany } from "../ui/PickMany";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/tremor/Input";
 import { newId, put, type Row } from "@/lib/db";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
 import { SelectNative } from "@/components/tremor/SelectNative";
 import { money } from "@/lib/util";
 import { useState } from "react";
@@ -19,7 +19,6 @@ import { useNavigate, useSearchParams } from "react-router";
 import { EditDialog, type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
 import { CRUD } from "../crud/configs";
-import { TD, TH, TR } from "../ui/kit";
 import { toast } from "../ui/toast-lib";
 import { askYes } from "../ui/confirm-lib";
 import { Allergens, Head, Ingredients, Missing, None, Nutrition, Sec, Tags } from "./Details";
@@ -58,20 +57,20 @@ export default function ItemPage() {
     <div className="mt-6 space-y-6">
     <Tags s={s} type="product" id={p.id} />
     {par ? <Sec title="Variants">{noteVar}</Sec> : <>
-    {!par && kids.length > 0 && <Sec title={"Variants · " + vset(p)}><div className="overflow-x-auto"><Table><TableHead><TableRow>{["Name", "Item", "SKU", "Price", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
-      {kids.map(({ v, k }: any) => <TableRow key={k.id} className={TR}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{v.name}</TableCell><TableCell className={TD}><XLink className="text-blue-500 hover:underline" to={"/item?id=" + k.id}>{k.name}</XLink></TableCell><TableCell className={TD}>{k.sku || "—"}</TableCell><TableCell className={TD}>{money(k.price)}</TableCell>
-        <TableCell className={TD + " text-end whitespace-nowrap"}><Button type="button" variant="ghost" aria-label={"Edit " + v.name} onClick={() => setEditV({ v, k })} className="aspect-square p-1.5"><RiPencilLine className="size-5" /></Button>
+    {!par && kids.length > 0 && <Sec title={"Variants · " + vset(p)}><div className="overflow-x-auto"><Table><TableHead><TableRow>{["Name", "Item", "SKU", "Price", ""].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
+      {kids.map(({ v, k }: any) => <TableRow key={k.id} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell className="font-medium text-gray-900 dark:text-gray-50">{v.name}</TableCell><TableCell><XLink className="text-blue-500 hover:underline" to={"/item?id=" + k.id}>{k.name}</XLink></TableCell><TableCell>{k.sku || "—"}</TableCell><TableCell>{money(k.price)}</TableCell>
+        <TableCell className="text-end whitespace-nowrap"><Button type="button" variant="ghost" aria-label={"Edit " + v.name} onClick={() => setEditV({ v, k })} className="aspect-square p-1.5"><RiPencilLine className="size-5" /></Button>
           <Button type="button" variant="ghost" aria-label={"Remove " + v.name} onClick={() => removeV(v, k)} className="aspect-square p-1.5"><RiDeleteBinLine className="size-5 text-red-500" /></Button></TableCell></TableRow>)}</TableBody></Table></div></Sec>}
     {!par && !kids.length && <Sec title="Variants" act={<Button type="button" variant="secondary" onClick={() => setAddV(true)} className="gap-1.5 px-2.5 py-1.5">Add Variants</Button>}><None t="No variants. Add variants (e.g. Small, Medium, Large) to sell this item in several versions, each with its own price, modifiers and ingredients." /></Sec>}
     </>}
     {kids.length ? <Sec title="Modifiers, Ingredients and Allergens">{noteVar}</Sec> : <>
     <Sec title="Modifiers" act={<div className="flex gap-2"><PickMany label="Add modifier" opts={mods.map(m => ({ id: m.id, name: m.name }))} onAdd={ids => save({ modifiers: [...links, ...ids.map(v => ({ modifierId: v, min: 1, max: 1, free: 0 }))] }, ids.length > 1 ? `${ids.length} modifiers added` : "Modifier added")} /></div>}>
-      {!links.length ? <None t="No modifiers on this item." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Modifier", "Options", "Minimum", "Maximum", "Free", ""].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
+      {!links.length ? <None t="No modifiers on this item." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Modifier", "Options", "Minimum", "Maximum", "Free", ""].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
         {links.map((l, i) => { const upd = (k: string, v: any) => save({ modifiers: links.map((x, j) => j === i ? { ...x, [k]: Math.max(0, parseInt(v) || 0) } : x) });
-          return <TableRow key={l.modifierId} className={TR}><TableCell className={TD + " font-medium text-gray-900 dark:text-gray-50"}>{s.modifiers.find(m => m.id === l.modifierId)?.name || "(deleted modifier)"}</TableCell>
-            <TableCell className={TD}>{s.modifier_options.filter(o => live(o) && o.modifierId === l.modifierId).length}</TableCell>
-            {["min", "max", "free"].map(k => <TableCell key={k} className={TD}><Input className="w-20" type="number" aria-label={k} defaultValue={l[k] ?? 0} onBlur={e => +e.target.value !== +(l[k] ?? 0) && upd(k, e.target.value)} /></TableCell>)}
-            <TableCell className={TD + " text-end"}><Button type="button" variant="ghost" aria-label="Remove" onClick={async () => { if (await askYes(`Remove ${s.modifiers.find(m => m.id === l.modifierId)?.name || "this modifier"} from ${p.name}?`, "Remove", true)) void save({ modifiers: links.filter((_, j) => j !== i) }, "Modifier removed"); }} className="aspect-square p-1.5"><RiDeleteBinLine className="size-5 text-red-500" /></Button></TableCell></TableRow>; })}
+          return <TableRow key={l.modifierId} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell className="font-medium text-gray-900 dark:text-gray-50">{s.modifiers.find(m => m.id === l.modifierId)?.name || "(deleted modifier)"}</TableCell>
+            <TableCell>{s.modifier_options.filter(o => live(o) && o.modifierId === l.modifierId).length}</TableCell>
+            {["min", "max", "free"].map(k => <TableCell key={k}><Input type="number" aria-label={k} defaultValue={l[k] ?? 0} onBlur={e => +e.target.value !== +(l[k] ?? 0) && upd(k, e.target.value)} className="w-20" /></TableCell>)}
+            <TableCell className="text-end"><Button type="button" variant="ghost" aria-label="Remove" onClick={async () => { if (await askYes(`Remove ${s.modifiers.find(m => m.id === l.modifierId)?.name || "this modifier"} from ${p.name}?`, "Remove", true)) void save({ modifiers: links.filter((_, j) => j !== i) }, "Modifier removed"); }} className="aspect-square p-1.5"><RiDeleteBinLine className="size-5 text-red-500" /></Button></TableCell></TableRow>; })}
       </TableBody></Table></div>}
     </Sec>
     <Ingredients s={s} col="products" rec={p as Row} />
@@ -107,14 +106,14 @@ function AddVariants({ p, s, onClose }: { p: Row; s: S; onClose: () => void }) {
   }
   return (
     <Dialog open onOpenChange={o => !o && !busy && onClose()}>
-      <DialogContent className="w-full p-0 sm:max-w-xl">
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full p-0 sm:max-w-xl" aria-describedby={undefined}>
         <div className="p-6 sm:p-8">
-          <DialogHeader className="gap-1 sm:gap-2">
+          <DialogHeader className="pr-8 gap-1 sm:gap-2">
             <DialogTitle>Add Variants</DialogTitle>
             <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">Each option becomes its own item with its own price. {p.name}'s modifiers and ingredients move to the variants; {p.name} keeps none.</DialogDescription>
           </DialogHeader>
           {!sets.length ? <p className="mt-6 text-sm text-gray-500">No variant sets yet. Create one in Catalog → Variants (e.g. Size: Small, Medium, Large).</p> : <div className="mt-6 space-y-4">
-            <Field><FieldLabel>Variant set</FieldLabel><SelectNative value={vs} onChange={e => setVs(e.target.value)}>{sets.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectNative></Field>
+            <div className="flex w-full flex-col gap-1.5"><Label className="font-medium">Variant set</Label><SelectNative value={vs} onChange={e => setVs(e.target.value)}>{sets.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectNative></div>
             <div className="space-y-2">{opts.map(o => <div key={o} className="grid grid-cols-[6rem_1fr_7rem] items-center gap-3">
               <span className="text-sm font-medium text-gray-900 dark:text-gray-50">{o}</span>
               <Input aria-label={o + " name"} value={val(o).name} onChange={e => setV(o, "name", e.target.value)} />
@@ -126,7 +125,7 @@ function AddVariants({ p, s, onClose }: { p: Row; s: S; onClose: () => void }) {
             <Button type="button" disabled={busy || !set} onClick={save}>{busy ? "Saving…" : `Add ${opts.length || ""} variants`}</Button>
           </div>
         </div>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 
@@ -144,17 +143,17 @@ function EditVariant({ p, v, k, s, onClose }: { p: Row; v: any; k: Row; s: S; on
   }
   return (
     <Dialog open onOpenChange={o => !o && !busy && onClose()}>
-      <DialogContent className="w-full sm:max-w-lg">
-        <DialogHeader><DialogTitle>Edit Variant</DialogTitle></DialogHeader>
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full sm:max-w-lg" aria-describedby={undefined}>
+        <DialogHeader className="pr-8"><DialogTitle>Edit Variant</DialogTitle></DialogHeader>
         <form className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); void save(); }}>
-          <Field><FieldLabel>Option</FieldLabel><Input value={opt} onChange={e => setOpt(e.target.value)} /></Field>
-          <Field><FieldLabel>Price</FieldLabel><Input type="number" min="0" step="any" value={price} onChange={e => setPrice(e.target.value)} /></Field>
-          <Field className="sm:col-span-2"><FieldLabel>Item name</FieldLabel><Input value={name} onChange={e => setName(e.target.value)} /></Field>
-          <Field className="sm:col-span-2"><FieldLabel>SKU</FieldLabel><Input value={sku} maxLength={20} onChange={e => setSku(refClean(e.target.value))} /></Field>
+          <div className="flex w-full flex-col gap-1.5"><Label htmlFor="ip-4" className="font-medium">Option</Label><Input id="ip-4" value={opt} onChange={e => setOpt(e.target.value)} /></div>
+          <div className="flex w-full flex-col gap-1.5"><Label htmlFor="ip-3" className="font-medium">Price</Label><Input id="ip-3" type="number" min="0" step="any" value={price} onChange={e => setPrice(e.target.value)} /></div>
+          <div className="flex w-full flex-col gap-1.5 sm:col-span-2"><Label htmlFor="ip-2" className="font-medium">Item name</Label><Input id="ip-2" value={name} onChange={e => setName(e.target.value)} /></div>
+          <div className="flex w-full flex-col gap-1.5 sm:col-span-2"><Label htmlFor="ip-1" className="font-medium">SKU</Label><Input id="ip-1" value={sku} maxLength={20} onChange={e => setSku(refClean(e.target.value))} /></div>
           {err && <p className="text-sm text-red-500 sm:col-span-2">{err}</p>}
           <div className="flex flex-col-reverse gap-3 pt-2 sm:col-span-2 sm:flex-row sm:justify-end">
             <Button variant="secondary" type="button" disabled={busy} onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
         </form>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }

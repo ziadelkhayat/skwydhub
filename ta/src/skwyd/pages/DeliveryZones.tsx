@@ -1,4 +1,5 @@
-import { RiAddLine } from "@remixicon/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
+import { RiAddLine, RiCloseLine } from "@remixicon/react";
 import { BrandStoreFilters } from "../ui/BrandStore";
 import { inBS, useBrandStore } from "../ui/brand-store";
 import { Label } from "@/components/tremor/Label";
@@ -9,10 +10,9 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/tremor/Input";
 import { Input as TInput } from "@/components/tremor/Input";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@/components/tremor/Switch";
 import { newId, put, softDelete, type Row } from "@/lib/db";
 import { money, sym } from "@/lib/util";
 import { useEffect, useRef, useState } from "react";
@@ -20,7 +20,7 @@ import { type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
 import { askYes } from "../ui/confirm-lib";
 import { EmptyState } from "../ui/EmptyState";
-import { BOX, F, TD, TH, TR } from "../ui/kit";
+import { F } from "../ui/kit";
 import { baseMap, loadLeaflet, ZCOL } from "../ui/leaflet";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
@@ -41,7 +41,7 @@ export default function DeliveryZonesPage() {
     <>
       <PageBreadcrumb pageTitle="Delivery Zones" />
       <Overview zones={s.zones.filter(z => live(z) && drawn(z) && inBS(s.branches, bs.brand, bs.store, z.branchId))} bName={bName} color={color} onOpen={z => setEdit(z)} />
-      <div className={BOX + " mt-6"}>
+      <div className="relative w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xs dark:border-gray-900 dark:bg-[#090E1A] mt-6">
         <div className="flex flex-col gap-4 px-5 py-4 sm:px-6 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex flex-wrap items-center gap-2"><SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["deleted", "Deleted"]]} /><BrandStoreFilters brands={s.brands} stores={s.branches} {...bs} /></div>
           <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center xl:w-auto">
@@ -52,15 +52,15 @@ export default function DeliveryZonesPage() {
         <div className="max-w-full overflow-x-auto border-t border-gray-200 dark:border-gray-800">
           {!rows.length ? <EmptyState text={del ? "No deleted zones" : q ? "No zones match." : "No delivery zones yet"} />
             : <Table className="min-w-full"><TableHead><TableRow>
-              {["Zone", "Store", "Delivery Charge"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}<TableHeaderCell className={TH + " text-end"}>Min. Order</TableHeaderCell>{["Est. Time", "Map Area", "Status"].map(h => <TableHeaderCell key={h} className={TH}>{h}</TableHeaderCell>)}{del && <TableHeaderCell className={TH} />}</TableRow></TableHead>
+              {["Zone", "Store", "Delivery Charge"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}<TableHeaderCell className="text-end">Min. Order</TableHeaderCell>{["Est. Time", "Map Area", "Status"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}{del && <TableHeaderCell />}</TableRow></TableHead>
               <TableBody>{rows.map(z => { const c = chargeOf(z); return (
-                <TableRow key={z.id} className={del ? "" : TR} onClick={() => !del && setEdit(z)}>
-                  <TableCell className={TD}><span className="flex items-center gap-2 font-medium text-gray-900 dark:text-gray-50"><span className="size-2.5 rounded-full" style={{ background: color(z.branchId) }} />{z.name}</span></TableCell>
-                  <TableCell className={TD}>{bName(z.branchId) || "—"}</TableCell><TableCell className={TD}>{c ? <>{c.name} <span className="text-gray-400">{money(+c.value || 0)}</span></> : "—"}</TableCell>
-                  <TableCell className={TD + " text-end"}>{z.minOrder != null && z.minOrder !== "" ? money(z.minOrder) : "—"}</TableCell><TableCell className={TD}>{z.eta ? z.eta + " min" : "—"}</TableCell>
-                  <TableCell className={TD}>{drawn(z) ? <Badge variant="success">Drawn · {z.polygon.length} points</Badge> : <Badge variant="neutral">Not drawn</Badge>}</TableCell>
-                  <TableCell className={TD}>{z.active === false ? <Badge variant="neutral">Off</Badge> : <Badge variant="success">On</Badge>}</TableCell>
-                  {del && <TableCell className={TD + " text-end"}><Button type="button" variant="secondary" onClick={async () => { await softDelete("zones", z.id, false); toast("Zone restored"); }} className="gap-1.5 px-2 py-1 text-xs">Restore</Button></TableCell>}</TableRow>); })}</TableBody></Table>}
+                <TableRow key={z.id} className={del ? "" : "group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"} onClick={() => !del && setEdit(z)}>
+                  <TableCell><span className="flex items-center gap-2 font-medium text-gray-900 dark:text-gray-50"><span className="size-2.5 rounded-full" style={{ background: color(z.branchId) }} />{z.name}</span></TableCell>
+                  <TableCell>{bName(z.branchId) || "—"}</TableCell><TableCell>{c ? <>{c.name} <span className="text-gray-400">{money(+c.value || 0)}</span></> : "—"}</TableCell>
+                  <TableCell className="text-end">{z.minOrder != null && z.minOrder !== "" ? money(z.minOrder) : "—"}</TableCell><TableCell>{z.eta ? z.eta + " min" : "—"}</TableCell>
+                  <TableCell>{drawn(z) ? <Badge variant="success">Drawn · {z.polygon.length} points</Badge> : <Badge variant="neutral">Not drawn</Badge>}</TableCell>
+                  <TableCell>{z.active === false ? <Badge variant="neutral">Off</Badge> : <Badge variant="success">On</Badge>}</TableCell>
+                  {del && <TableCell className="text-end"><Button type="button" variant="secondary" onClick={async () => { await softDelete("zones", z.id, false); toast("Zone restored"); }} className="gap-1.5 px-2 py-1 text-xs">Restore</Button></TableCell>}</TableRow>); })}</TableBody></Table>}
         </div>
       </div>
       {edit !== undefined && <ZoneForm z={edit} s={s} color={color} onClose={() => setEdit(undefined)} />}
@@ -101,8 +101,8 @@ function ZoneForm({ z, s, color, onClose }: { z: Row | null; s: S; color: (id?: 
   }
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="w-full overflow-y-auto sm:max-w-4xl">
-        <DialogHeader><DialogTitle>{z ? "Edit" : "Add"} Delivery Zone</DialogTitle></DialogHeader>
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full overflow-y-auto sm:max-w-4xl" aria-describedby={undefined}>
+        <DialogHeader className="pr-8"><DialogTitle>{z ? "Edit" : "Add"} Delivery Zone</DialogTitle></DialogHeader>
         <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); void save(); }}>
           <F l="Zone / area name" req><Input autoFocus value={v.name} onChange={e => set("name", e.target.value)} /></F>
           <F l="Delivering store" req><SelectNative value={v.branchId} onChange={e => set("branchId", e.target.value)}><option value="">Choose…</option>{s.branches.filter(b => live(b) && b.active !== false).map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>
@@ -119,7 +119,7 @@ function ZoneForm({ z, s, color, onClose }: { z: Row | null; s: S; color: (id?: 
             {z && <Button variant="destructive" type="button" className="sm:me-auto" onClick={async () => { if (await askYes("Delete this zone?", "Delete", true)) { await softDelete("zones", z.id); toast("Zone deleted"); onClose(); } }}>Delete</Button>}
             <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
         </form>
-      </DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 
