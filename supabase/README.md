@@ -6,9 +6,9 @@
 
 New changes: write them against the live definitions (`select pg_get_functiondef('public.<name>(<args>)'::regprocedure)`), make them safe to run twice (`create or replace`, `drop … if exists`, `if not exists`), and wrap them in `begin; … commit;`.
 
-## Latest change to apply
+## Latest change
 
-`2026-12-10-security-fixes.sql`: logins and passwords, device activation, web customers, recipes/costs, voids, server-side pricing of online orders, house accounts, devices, loyalty points. Apply it in the SQL editor (or as a migration). The website works before and after it; apply it soon after the website update is published.
+`2026-12-10-security-fixes.sql`: logins and passwords, device activation, web customers, recipes/costs, voids, server-side pricing of online orders, house accounts, devices, loyalty points. **Applied** to the live database on 10 December 2026 (migration `security_fixes_2026_12_10`); nothing is waiting to be applied.
 
 ## Tests
 
