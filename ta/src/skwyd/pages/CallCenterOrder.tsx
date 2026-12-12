@@ -22,7 +22,6 @@ import { buttonVariants } from "@/components/tremor/Button";
 import { CcIcon } from "./cc/cc-icons";
 import { Main, Panel, SwipeRow } from "./cc/cc-ui";
 import { pageBg } from "./cc/cc-lib";
-import { saleTick } from "@/pos/ui/notify";
 import { toast } from "../ui/toast-lib";
 import { startMotion } from "@/pos/ui/motion";
 import { money2 } from "@/pos/lib/pos";
@@ -249,7 +248,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
     try { await put("orders", oid, data);
       if (tags) await putTags("order", oid, tags);
       const bn = s!.branches.find(b => b.id === (o?.branchId || branch))?.name || "the store";
-      toast(o && o.status !== "draft" ? `Order ${ccLabel(o)} updated · ${bn} sees the changes` : status === "pending" ? `Order sent to ${bn}` : "Draft saved"); if (status === "pending" && !(o && o.status !== "draft")) saleTick(); onClose(); }
+      toast(o && o.status !== "draft" ? `Order ${ccLabel(o)} updated · ${bn} sees the changes` : status === "pending" ? `Order sent to ${bn}` : "Draft saved"); onClose(); }
     catch { setErr("Couldn't save the order."); } finally { setBusy(false); }
   }
   const sig = JSON.stringify([type, source, cart, discType, disc, chg ? [...chg].sort() : null, open, notes, rnotes, tags, addrJoin(addr)]);
