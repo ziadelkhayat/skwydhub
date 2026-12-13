@@ -16,13 +16,17 @@ Third-party code and its licenses: `THIRD_PARTY_NOTICES.md` and `LICENSES/` (kee
 | `npm run lint:fix` | Oxlint fixes, then ESLint fixes        |
 | `npm run format`   | Prettier across the repo               |
 
-There is no test suite. **Run `npm run build` and `npm run lint` after every change.** The lint has pre-existing `no-explicit-any` errors; don't add new ones.
+There is no test suite. **Run `npm run build` and `npm run lint` after every change.** The lint is clean (`no-explicit-any` is off on purpose for Supabase rows); keep it clean.
 
 ## Where things live
 
 ```text
 index.html               # back office + admin entry (src/main.tsx)
 pos.html                 # POS web app entry (src/pos/main.tsx), <html class="pos">
+order-app.html           # online ordering entry (src/order/main.tsx)
+track.html               # delivery tracking entry (src/track/main.tsx)
+signup.html              # free-trial sign-up entry (src/signup/main.tsx)
+public/                  # copied to the site root: icons, flags/ (country flags, see flags/README.md), pos-files/ (POS icon, new-order sound)
 src/
 ├── main.tsx             # admin.* host or ?admin=1 → skwyd/admin/AdminApp, else AuthProvider → App
 ├── App.tsx              # THE route registry (sign-in gate, AppLayout routes, full-screen Call Center order)
@@ -35,8 +39,11 @@ src/
 ├── skwyd/
 │   ├── pages/           # back-office pages
 │   ├── crud/            # CrudPage + configs: the generic list/edit pages (one config per route)
-│   ├── ui/              # shared page pieces: kit (F form row, L, titled Card — built from Tremor Label/Card), Section, PeriodPicker, DateInput, PickMany, confirm, toast…
+│   ├── ui/              # shared page pieces: kit (F form row, L, titled Card — built from Tremor Label/Card), Section, DateInput, PickMany, confirm, toast…
 │   └── admin/           # Skwyd Hub admin site
+├── order/               # online ordering (order-app.html): lib/ data, cart, theme; ui/ pages
+├── track/               # delivery tracking and rating (track.html)
+├── signup/              # free-trial sign-up (signup.html)
 ├── pos/                 # POS web app (Tremor Raw look at touch sizes: big buttons, tiles, keypads; keep the motion.ts animation hooks)
 └── contexts/            # ThemeProvider / useTheme
 ```
@@ -45,7 +52,7 @@ Path alias: `@/*` → `src/*`.
 
 ## Pages and routes
 
-- `src/App.tsx` is the only source of routes. Adding a back-office page: build it under `skwyd/pages`, register it in `App.tsx`, add it to the menu in `components/layout/app-layout/nav-data.tsx` (label in `LABELS`) and to the permission/module table `G` in `lib/access.tsx`.
+- `src/App.tsx` is the only source of routes. Adding a back-office page: build it under `skwyd/pages`, register it in `App.tsx`, add it to the menu in `components/layout/app-layout/nav-data.tsx` (label in `LABELS`) and to the permission/module table `G` in `lib/access-lib.ts`.
 - Page title: the open menu item's name is shown above the group's tabs by `group-tabs.tsx`; other pages show it with `PageBreadcrumb`.
 - Layout follows Tremor's dashboard template and Blocks: KPI cards (`Card` with `dl/dt/dd`, `Badge` deltas), charts in Cards, tables in Cards, settings as sectioned forms (`skwyd/ui/Section`).
 
@@ -59,4 +66,4 @@ Path alias: `@/*` → `src/*`.
 - Components: import Tremor Raw from `@/components/tremor/*` directly (Button, Badge, Input, Dialog, …) and `cx` from `@/components/tremor/utils`. No wrapper components or hand-made buttons/inputs; the POS uses the same Tremor parts with touch-size classes.
 - Ask before installing packages.
 - Don't add new providers or a second routing/navigation source of truth without an explicit requirement.
-- Promote code to `components/shared` or `components/ui` only when it is genuinely reused across routes.
+- Promote code to `components/shared` only when it is genuinely reused across routes.

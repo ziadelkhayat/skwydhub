@@ -16,6 +16,8 @@ export function TeamProvider({ children, driver = false }: { children: ReactNode
   const qRef = useRef<Punch[]>([]), syncing = useRef(false);
   const setNote = (s: string) => { setNote0(s); setTimeout(() => setNote0(n => (n === s ? "" : n)), 3200); };
   const setQ = (q: Punch[]) => { qRef.current = q; setQueue(q); LS.set("skwyd_team_q", q); };
+  // what this phone keeps of the signed-in employee; gone on sign-out, so the next person never sees it offline
+  const forget = () => LS.del("skwyd_team_me", "skwyd_team_tasks", "skwyd_team_kb", "skwyd_team_seen");
   const refresh = async () => { const m = await rpc<Me>("skwyd_team_me"); if (m) { setMe(m); LS.set("skwyd_team_me", m); } };
   // saved punches go in order when the connection is back; one the server refuses is dropped with a message
   const sync = async () => {
@@ -32,12 +34,12 @@ export function TeamProvider({ children, driver = false }: { children: ReactNode
   const boot = async () => {
     setQ(await LS.get<Punch[]>("skwyd_team_q", []));
     const { data: { session } } = await sb.auth.getSession(); if (!session) return setPhase("login");
-    try { const m = await rpc<Me>("skwyd_team_me"); if (!m) { await sb.auth.signOut(); setNote("This login isn't active. Ask your manager."); return setPhase("login"); } setMe(m); LS.set("skwyd_team_me", m); setPhase("ready"); sync(); }
+    try { const m = await rpc<Me>("skwyd_team_me"); if (!m) { await sb.auth.signOut(); forget(); setNote("This login isn't active. Ask your manager."); return setPhase("login"); } setMe(m); LS.set("skwyd_team_me", m); setPhase("ready"); sync(); }
     catch { const m = await LS.get<Me | null>("skwyd_team_me", null); if (m) { setMe(m); setPhase("ready"); } else setPhase("offline"); }   // offline: the copy saved on this phone
   };
   useEffect(() => { boot(); const t = setInterval(sync, 30000), s = AppState.addEventListener("change", v => { if (v === "active") sync(); }); return () => { clearInterval(t); s.remove(); }; }, []);
   const value: Team = { phase, me, queue, note, setNote, refresh, driver, boot,
     addPunch: p => { setQ([...qRef.current, p]); setTimeout(sync, 0); },
-    signOut: async () => { if (qRef.current.length) return setNote("Connect to the internet first: some punches haven't synced yet."); await sb.auth.signOut(); setMe(null); setPhase("login"); } };
+    signOut: async () => { if (qRef.current.length) return setNote("Connect to the internet first: some punches haven't synced yet."); await sb.auth.signOut(); forget(); setMe(null); setPhase("login"); } };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

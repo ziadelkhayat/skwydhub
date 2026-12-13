@@ -1,5 +1,5 @@
 // Schedule (my shifts by week, ask to swap one), Requests (leave balance, time off, other) and My Hours (team.html viewSched / viewReqs / viewHrs).
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { addD, dmy, hm, mon, rpc, t5, ymd } from "../lib/sb";
 import { useTeam } from "../lib/team";
@@ -17,7 +17,9 @@ const Week = ({ a, set }: { a: Date; set: (d: Date) => void }) => (
 
 export function Schedule() {
   const { setNote } = useTeam(), [a, setA] = useState(mon(new Date())), [shifts, setShifts] = useState<any[] | null>(null), [reqs, setReqs] = useState<any[]>([]), [swap, setSwap] = useState<any>(null);
-  const load = () => { setShifts(null); rpc<any[]>("skwyd_team_shifts", { p_from: ymd(a), p_to: ymd(addD(a, 6)) }).then(setShifts).catch(() => setShifts([])); rpc<any[]>("skwyd_team_requests").then(setReqs).catch(() => {}); };
+  const wk = useRef(a); wk.current = a;   // an older week's answer that comes late doesn't replace the week on screen
+  const load = () => { setShifts(null); const w = a;
+    rpc<any[]>("skwyd_team_shifts", { p_from: ymd(a), p_to: ymd(addD(a, 6)) }).then(v => wk.current === w && setShifts(v)).catch(() => wk.current === w && setShifts([])); rpc<any[]>("skwyd_team_requests").then(setReqs).catch(() => {}); };
   useEffect(load, [a]);
   const pend = new Set(reqs.filter(r => r.kind === "swap" && r.status === "pending").map(r => r.shiftId)), today = ymd(new Date());
   return (
@@ -73,7 +75,7 @@ export function Requests() {
       <View style={{ flexDirection: "row", gap: 8 }}>{([["all", "All"], ["pending", "Pending"], ["done", "Answered"]] as const).map(([k, t]) => <Btn key={k} kind={tab === k ? "primary" : "outline"} height={40} style={{ flex: 1 }} label={t} onPress={() => setTab(k)} />)}</View>
       <Card style={{ padding: 6 }}>{reqs === null ? <T color={C.mut} style={{ padding: 16 }}>Loading…</T> : !l.length ? <T color={C.mut} style={{ padding: 16, textAlign: "center" }}>No requests</T> : l.map(r => (
         <View key={r.id} style={{ flexDirection: "row", gap: 10, padding: 12, borderBottomWidth: 1, borderColor: C.line2 }}>
-          <View style={{ flex: 1, gap: 2 }}><T w="s">{r.kind === "leave" ? LEAVE[r.leaveType] || "Time Off" : r.kind === "swap" ? "Shift Swap" : "Request"}</T>
+          <View style={{ flex: 1, gap: 2 }}><T w="s">{r.kind === "leave" || r.kind === "time_off" ? LEAVE[r.leaveType] || "Time Off" : r.kind === "swap" ? "Shift Swap" : "Request"}</T>
             <T size={13} color={C.mut}>{r.kind === "swap" ? `${dmy(r.from)} · with ${r.swapWith || "—"}` : r.from ? dmy(r.from) + (r.to && r.to !== r.from ? " → " + dmy(r.to) : "") : "Sent " + dmy(r.createdAt)}</T>
             {r.note ? <T size={13} color={C.mut}>{r.note}</T> : null}{r.decisionNote ? <T size={13}><T w="s">Manager:</T> {r.decisionNote}</T> : null}</View>
           <Pill text={ST[r.status] || r.status} tone={r.status === "approved" ? "ok" : r.status === "declined" ? "bad" : "warn"} />
@@ -107,9 +109,9 @@ function NewRequest({ onDone }: { onDone: (msg?: string) => void }) {
 
 export function Hours({ onBack }: { onBack: () => void }) {
   const { me, queue } = useTeam(), [a, setA] = useState(mon(new Date())), [l, setL] = useState<any[] | null>(null);
-  useEffect(() => { setL(null); rpc<any[]>("skwyd_team_timesheet", { p_from: ymd(a), p_to: ymd(addD(a, 6)) }).then(setL).catch(() => setL([])); }, [a]);
+  useEffect(() => { let on = true; setL(null); rpc<any[]>("skwyd_team_timesheet", { p_from: ymd(a), p_to: ymd(addD(a, 6)) }).then(v => on && setL(v)).catch(() => on && setL([])); return () => { on = false; }; }, [a]);
   let on: any = me?.open || null; queue.forEach(p => { on = p.in ? { at: p.at, branchId: p.branchId } : null; });
-  const o = on && new Date(on.at) >= a && new Date(on.at) <= addD(a, 7) ? { in: on.at, out: null, branch: me!.branches.find(b => b.id === on.branchId)?.name, late: on.late } : null;
+  const od = on ? ymd(new Date(on.at)) : "", o = on && od >= ymd(a) && od <= ymd(addD(a, 6)) ? { in: on.at, out: null, branch: me!.branches.find(b => b.id === on.branchId)?.name, late: on.late } : null;
   const all = [...(o ? [o] : []), ...(l || [])], hrs = (x: any) => Math.max(0, ((x.out ? +new Date(x.out) : Date.now()) - +new Date(x.in)) / 3600000), tot = all.reduce((s, x) => s + hrs(x), 0);
   const days: Record<string, number> = {}; all.forEach(x => { const d = ymd(new Date(x.in)); days[d] = (days[d] || 0) + hrs(x); }); const ot = Object.values(days).reduce((s, v) => s + Math.max(0, v - 8), 0);
   return (

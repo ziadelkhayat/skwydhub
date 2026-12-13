@@ -91,7 +91,7 @@ function AddVariants({ p, s, onClose }: { p: Row; s: S; onClose: () => void }) {
   const setV = (o: string, k: "name" | "price", v: string) => setRows(x => ({ ...x, [vs + "|" + o]: { ...val(o), [k]: v } }));
   async function save() {
     if (!set) return setErr("Choose a variant set (Catalog → Variants).");
-    for (const o of opts) { const v = val(o); if (!v.name.trim()) return setErr(`Name the ${o} variant.`); if (v.price === "" || isNaN(+v.price)) return setErr(`Enter the ${o} price.`); }
+    for (const o of opts) { const v = val(o); if (!v.name.trim()) return setErr(`Name the ${o} variant.`); if (v.price === "" || isNaN(+v.price)) return setErr(`Enter the ${o} price.`); if (+v.price < 0) return setErr(`The ${o} price can't be below 0.`); }
     setErr(""); setBusy(true);
     try {
       let n = 0; s.products.forEach(r => { const m = /^PR-?(\d+)$/i.exec(r.sku || ""); if (m) n = Math.max(n, +m[1]); });
@@ -133,7 +133,7 @@ function AddVariants({ p, s, onClose }: { p: Row; s: S; onClose: () => void }) {
 function EditVariant({ p, v, k, s, onClose }: { p: Row; v: any; k: Row; s: S; onClose: () => void }) {
   const [opt, setOpt] = useState(v.name || ""), [name, setName] = useState(k.name || ""), [sku, setSku] = useState(k.sku || ""), [price, setPrice] = useState(String(k.price ?? "")), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   async function save() {
-    if (!opt.trim() || !name.trim()) return setErr("Option and item name are required."); if (price === "" || isNaN(+price)) return setErr("Enter the price.");
+    if (!opt.trim() || !name.trim()) return setErr("Option and item name are required."); if (price === "" || isNaN(+price)) return setErr("Enter the price."); if (+price < 0) return setErr("The price can't be below 0.");
     if (sku.trim() && s.products.some(x => live(x) && x.id !== k.id && String(x.sku || "").toLowerCase() === sku.trim().toLowerCase())) return setErr("Another item has this SKU.");
     if ((p.variants || []).some((x: any) => x.productId !== k.id && String(x.name).toLowerCase() === opt.trim().toLowerCase())) return setErr("Another variant of this item has this option name.");
     setBusy(true);

@@ -15,7 +15,8 @@ export async function onRequest(ctx) {
     try { slug = decodeURIComponent(url.pathname.replace(/^\/+|\/+$/g, "").split("/")[0] || "").toLowerCase(); } catch (e) {}   // a broken %-escape in the address: open the page without a brand icon
     url.pathname = page;
     const res = await ctx.env.ASSETS.fetch(new Request(url.toString(), ctx.request));
-    if (page === "/order-app" && slug && !["order", "order-app", "order.html"].includes(slug)) { try { return await brandIcon(res, slug, url.searchParams.get("brand")); } catch (e) {} }   // the icon is a nicety: if it can't be looked up, the page opens as is
+    const brandId = url.searchParams.get("brand"), own = slug && !["order", "order-app", "order.html"].includes(slug);   // the brand's address, or ?brand=<id> (table QR codes, old order.html links)
+    if (page === "/order-app" && (own || brandId)) { try { return await brandIcon(res, own ? slug : "", brandId); } catch (e) {} }   // the icon is a nicety: if it can't be looked up, the page opens as is
     return res;
   }
   return ctx.next();

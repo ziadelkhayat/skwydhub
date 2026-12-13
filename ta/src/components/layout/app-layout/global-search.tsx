@@ -1,13 +1,14 @@
-import { Popover, PopoverAnchor, PopoverContent } from "@/components/tremor/Popover";
 // Search across the back office from the top bar: pick what to search (Menu, Customers, Orders, Inventory…), type, open the result.
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/tremor/Button";
+import { Popover, PopoverAnchor, PopoverContent } from "@/components/tremor/Popover";
 import { Searchbar } from "@/components/tremor/Searchbar";
 import { SelectNative } from "@/components/tremor/SelectNative";
 import { useAccess } from "@/lib/access-lib";
 import { useCol, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
+import { fmtDate } from "@/lib/util";
 import { cx } from "@/components/tremor/utils";
 
 type Hit = { id: string; label: string; sub?: string; to: string };
@@ -50,7 +51,7 @@ export function GlobalSearch() {
       } else {
         const f = num ? `ref.eq.${q.trim()},invoice_no.eq.${q.trim()},phone.ilike.${like}` : `customer_name.ilike.${like},phone.ilike.${like},ref.ilike.${like}`;
         const { data } = await sb.from("orders").select("id,ref,invoice_no,customer_name,total,created_at").or(f).order("created_at", { ascending: false }).limit(8);
-        if (!off) setRemote((data || []).map((o: any) => ({ id: o.id, label: "Order " + (o.ref || o.invoice_no || ""), sub: [o.customer_name, new Date(o.created_at).toLocaleDateString()].filter(Boolean).join(" · "), to: "/order?id=" + o.id })));
+        if (!off) setRemote((data || []).map((o: any) => ({ id: o.id, label: "Order " + (o.ref || o.invoice_no || ""), sub: [o.customer_name, fmtDate(o.created_at)].filter(Boolean).join(" · "), to: "/order?id=" + o.id })));
       } }, 250);
     return () => { off = true; clearTimeout(t); };
   }, [qq, kind]); // eslint-disable-line react-hooks/exhaustive-deps

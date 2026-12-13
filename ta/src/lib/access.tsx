@@ -11,14 +11,12 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useAccess, useSub } from "./access-lib";
 
-/* ---------- subscription (rpc slick_my_subscription), loaded once and every 10 minutes ---------- */
+/* ---------- the subscription (rpc skwyd_my_subscription, loaded by useSub in access-lib.ts) ---------- */
 const subMoney = (n: any, c = "USD") => c + " " + (+n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
 
-/* ---------- which permission and which paid module each address belongs to ---------- */
-// the order reports open at /<hub>?r=… and other report pages: a report hub key is its own route
+// the paid modules' names (which module each address belongs to is in access-lib.ts)
 const MOD_NAME: Record<string, string> = { inventory: "Inventory", marketing: "Marketing", online_ordering: "Online Ordering", marketplace: "Marketplace", call_center: "Call Center" };
-
 
 /* ---------- the bar above every page ---------- */
 export function SubBar() {
@@ -26,7 +24,7 @@ export function SubBar() {
   const va = staff?.viewAs;
   if (va) return <Callout className="mb-4" variant="warning" title="Skwyd Hub admin view"><div className="flex flex-wrap items-center gap-3">
     <span>You're viewing <b>{va.name}</b> (account {va.accountNo || ""}) as Skwyd Hub admin. Changes you make here are saved to this business.</span>
-    <Button type="button" variant="secondary" className="gap-1.5 px-2.5 py-1.5 ms-auto" disabled={stopping} onClick={async () => { setStopping(true); await sb.rpc("slick_stop_view"); location.reload(); }}>Exit</Button></div></Callout>;
+    <Button type="button" variant="secondary" className="gap-1.5 px-2.5 py-1.5 ms-auto" disabled={stopping} onClick={async () => { setStopping(true); await sb.rpc("skwyd_stop_view"); location.reload(); }}>Exit</Button></div></Callout>;
   if (!sub || sub.complimentary || sub.state === "locked" || location.hash.startsWith("#/subscription")) return null;
   const cur = sub.billing?.currency || sub.quote?.currency || "USD", go = canOpen("/subscription");
   let warn = false, text: React.ReactNode = null, btn = "View Plan", title = "";

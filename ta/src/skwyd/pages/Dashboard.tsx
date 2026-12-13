@@ -7,7 +7,7 @@ import { useCol, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { useEffect, useState } from "react";
 import { RangeInput } from "../ui/DateInput";
-import { bizToday, cutOf } from "../ui/date-lib";
+import { bizToday, cutOf, tzOf } from "../ui/date-lib";
 import { Label } from "@/components/tremor/Label";
 import { Switch } from "@/components/tremor/Switch";
 import { TabNavigationLink } from "@/components/tremor/TabNavigation";
@@ -19,8 +19,6 @@ import { useAuth } from "@/lib/auth-context";
 
 const iso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
-// the business day ends at the store's day start (or the company's day end), e.g. 04:00: sales before it count on the day before
-const today = bizToday;
 
 /** charges and voided amounts of a period, from its orders (the dashboard rpc has no charges, and voids only as a total):
  *  same rules as skwyd_dashboard: closed orders count at their close, voided orders at their creation, the business day starts at the cut */
@@ -59,11 +57,11 @@ const withCV = (X: Record<string, unknown>, cv: Awaited<ReturnType<typeof charge
 
 export default function Dashboard() {
   const sets = useCol("settings") || [], co = (sets.find((x: Row) => x.id === "company") || {}) as any;
-  const tz = co.timeZone || "Asia/Beirut";
+  const tz = tzOf(co);   // a missing or unknown zone falls back to the default instead of breaking the dates
   const brands = (useCol("brands") || []).filter((x: Row) => !x.deleted), stores = (useCol("branches") || []).filter((x: Row) => x.active !== false && !x.settings?.deletedAt);
 
   // business dates from – to, compared with the same number of days just before, or with dates picked on the second calendar
-  const [at, setAt] = useState<Date>(() => today()), [to, setTo] = useState<Date>(() => today());
+  const [at, setAt] = useState<Date>(() => bizToday()), [to, setTo] = useState<Date>(() => bizToday());
   const [cmp, setCmp] = useState(false), [cmpAt, setCmpAt] = useState<{ from: Date; to: Date } | null>(null);
   const [brand, setBrand] = useState(""), [store, setStore] = useState("");
   const [D, setD] = useState<any>(null), [P, setP] = useState<any>(null), [err, setErr] = useState("");
@@ -79,7 +77,7 @@ export default function Dashboard() {
   // until the user picks a date, "today" is today's business day (before the day end it is still yesterday)
   const [picked, setPicked] = useState(false);
   const dayKey = JSON.stringify([cut, tz, picked]), [daySeen, setDaySeen] = useState<string | null>(null);
-  if (dayKey !== daySeen) { setDaySeen(dayKey); if (!picked) { setAt(today(cut, tz)); setTo(today(cut, tz)); } }
+  if (dayKey !== daySeen) { setDaySeen(dayKey); if (!picked) { setAt(bizToday(cut, tz)); setTo(bizToday(cut, tz)); } }
   const L = useStoreLive(brIds, brand, tab === "brands" || tab === "stores" || tab === "callcenter");
   const whs = useCol("warehouses") || [];
   const locIds = store ? selList(store) : brand ? [...myStores.map((x: Row) => String(x.id)), ...whs.filter((w: Row) => !w.brandId || inSel(brand, w.brandId)).map((w: Row) => String(w.id))] : null;
@@ -120,7 +118,7 @@ export default function Dashboard() {
       const v = (r: any) => !r ? 0 : k === "avg" ? (+r.n ? +r.net / +r.n : 0) : +r[k] || 0;
       return { label: fmtD(d), value: v(x), previousValue: pm ? v(y) : null }; }); };
   // the report cards; "View Report" opens the matching report, already filtered to this period, brand and store, in a new window
-  const rpt = (r: string) => { const q = new URLSearchParams({ r, from: iso(per.start), to: iso(new Date(+per.start + (per.n - 1) * 86400000)), group: per.n === 1 ? "hour" : "day" });
+  const rpt = (r: string) => { const q = new URLSearchParams({ r, from: iso(per.start), to: iso(endOf(per)), group: per.n === 1 ? "hour" : "day" });
     if (brand) q.set("brand", brand); if (store) q.set("store", store); return "/" + (r === "voids" ? "business-reports" : "sales-reports") + "?" + q; };
 
   // sticky filter bar, a report card per number (value + chart + View Report), then the breakdowns
@@ -131,21 +129,21 @@ export default function Dashboard() {
         {TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => setSp(k === "general" ? {} : { tab: k })}>{l}</button></TabNavigationLink>)}
       </TabRow>
       <div className="sticky top-16 z-20 -mx-4 flex flex-wrap items-center gap-2 border-b border-gray-200 bg-white px-4 pb-4 pt-2 sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-10 lg:px-10 lg:pt-4 dark:border-gray-800 dark:bg-gray-950">
-        {<FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setStore(st => selList(st).filter(id => inSel(v, stores.find((x: Row) => x.id === id)?.brandId)).join(",")); }} all="All brands" options={brands.map(b => ({ value: String(b.id), label: String(b.name) }))} />}
+        <FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setStore(st => selList(st).filter(id => inSel(v, stores.find((x: Row) => x.id === id)?.brandId)).join(",")); }} all="All brands" options={brands.map(b => ({ value: String(b.id), label: String(b.name) }))} />
         <FilterSelect multiple title="Store" value={store} onChange={v => setStore(v)} all="All stores" options={myStores.map(b => ({ value: String(b.id), label: String(b.name) }))} />
-        {tab !== "stores" && <><div className="w-full sm:w-60"><RangeInput clearable={false} today={today(cut, tz)} noFuture from={iso(per.start)} to={iso(endOf(per))} onChange={(a, b) => { if (a) { setPicked(true); setAt(toD(a)); setTo(toD(b || a)); setCmpAt(null); } }} /></div>
+        {tab !== "stores" && <><div className="w-full sm:w-60"><RangeInput clearable={false} today={bizToday(cut, tz)} noFuture from={iso(per.start)} to={iso(endOf(per))} onChange={(a, b) => { if (a) { setPicked(true); setAt(toD(a)); setTo(toD(b || a)); setCmpAt(null); } }} /></div>
         {tab === "general" && <div className="flex items-center gap-2"><Switch id="cmp" checked={cmp} onCheckedChange={setCmp} /><Label htmlFor="cmp">Compare</Label></div>}
-        {cmp && tab === "general" && <div className="w-full sm:w-60"><RangeInput clearable={false} today={today(cut, tz)} noFuture from={iso(cmpPer.start)} to={iso(endOf(cmpPer))} onChange={(a, b) => { if (a) setCmpAt({ from: toD(a), to: toD(b || a) }); }} /></div>}</>}
+        {cmp && tab === "general" && <div className="w-full sm:w-60"><RangeInput clearable={false} today={bizToday(cut, tz)} noFuture from={iso(cmpPer.start)} to={iso(endOf(cmpPer))} onChange={(a, b) => { if (a) setCmpAt({ from: toD(a), to: toD(b || a) }); }} /></div>}</>}
       </div>
       {tab === "stores" ? <div className="mt-8"><StoresTab L={L} stores={myStores.filter((x: Row) => !store || inSel(store, x.id))} /></div>
-        : tab === "inventory" ? <div className="mt-8"><InventoryTab locIds={locIds} from={iso(per.start)} to={iso(new Date(+per.start + (per.n - 1) * 86400000))} /></div>
+        : tab === "inventory" ? <div className="mt-8"><InventoryTab locIds={locIds} from={iso(per.start)} to={iso(endOf(per))} /></div>
         : err ? <p className="mt-8 text-sm text-red-600">Couldn't load the summary: {err}</p>
         : !D ? <p className="mt-8 text-sm text-gray-500 dark:text-gray-400">Loading live numbers…</p>
         : tab === "brands" ? <div className="mt-8"><BrandsTab D={D} L={L} stores={stores} brands={brands} brand={brand} /></div>
         : tab === "callcenter" ? <div className="mt-8"><CallCenterTab D={D} L={L} stores={stores} /></div>
         : <div className="mt-8"><SummaryGeneral D={D} P={P} cur={cur} old={old} ch={ch} series={series} byHour={per.n === 1} stores={stores} rpt={rpt}
-            perLabel={per.n === 1 ? fmtD(per.start) : fmtD(per.start) + " – " + fmtD(new Date(+per.start + (per.n - 1) * 86400000))}
-            cmpLabel={per.n === 1 ? fmtD(cmpPer.start) : fmtD(cmpPer.start) + " – " + fmtD(new Date(+cmpPer.start + (cmpPer.n - 1) * 86400000))} /></div>}
+            perLabel={per.n === 1 ? fmtD(per.start) : fmtD(per.start) + " – " + fmtD(endOf(per))}
+            cmpLabel={per.n === 1 ? fmtD(cmpPer.start) : fmtD(cmpPer.start) + " – " + fmtD(endOf(cmpPer))} /></div>}
     </>
   );
 }

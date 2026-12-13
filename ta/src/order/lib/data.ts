@@ -16,7 +16,9 @@ export type Load =
 /** the brand's address: order.skwydhub.com/<address>, or ?brand=<id> / ?b=<address> */
 function wanted() {
   const id = params.get("brand");
-  const path = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, "").split("/")[0] || "").toLowerCase().replace(/\.html$/, "");
+  let path = location.pathname.replace(/^\/+|\/+$/g, "").split("/")[0] || "";
+  try { path = decodeURIComponent(path); } catch { /* a broken %-escape: the address as typed */ }
+  path = path.toLowerCase().replace(/\.html$/, "");
   const slug = (params.get("b") || (path && !["order", "order-app"].includes(path) ? path : "")).toLowerCase();
   return { id, slug };
 }
