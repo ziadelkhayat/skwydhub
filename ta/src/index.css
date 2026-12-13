@@ -6,7 +6,7 @@ layer(base);
 @plugin "@tailwindcss/forms";
 
 @custom-variant dark (&:is(.dark *));
-/* the POS runs on touch tablets with no mouse: hover looks never apply there (only press / touch motion); everywhere else hover works as usual */
+/* the POS runs on touch tablets with no mouse: hover looks never apply there; everywhere else hover works as usual */
 @custom-variant hover {
   @media (hover: hover) {
     &:where(:not(.pos *, .pos)):hover { @slot; }
@@ -183,9 +183,6 @@ html.dark { color-scheme: dark; }
 /* POS motion (asked for): a wrong input shakes for a moment */
 @keyframes pos-nudge { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
 .pos-nudge { animation: pos-nudge 0.38s ease-out; }
-/* 1 tap: buttons and tiles shrink a little while pressed */
-:is(.pos, .pos-motion) button:not(:disabled), :is(.pos, .pos-motion) [role="button"] { transition: transform 80ms ease-out; }
-:is(.pos, .pos-motion) button:not(:disabled):active, :is(.pos, .pos-motion) [role="button"]:active { transform: scale(0.96); }
 /* 2 a new cart line flashes violet; 3 windows fade in; 4 TOTAL pulses when it changes; 5 Pickup & Delivery pulses while orders wait; 6 the sale-done tick */
 @keyframes pos-row-in { from { background: var(--color-blue-100); } to { background: transparent; } }
 .pos-row-in { animation: pos-row-in 0.7s ease-out; }
@@ -223,9 +220,7 @@ html.dark { color-scheme: dark; }
 @keyframes pos-shimmer { 0% { background-position: -300px 0; } 100% { background-position: 300px 0; } }
 .pos-shimmer { display: block; background: linear-gradient(90deg, var(--color-gray-100) 0, var(--color-gray-200) 50%, var(--color-gray-100) 100%); background-size: 600px 100%; animation: pos-shimmer 1.2s linear infinite; }
 .dark .pos-shimmer { background-image: linear-gradient(90deg, var(--color-gray-900) 0, var(--color-gray-800) 50%, var(--color-gray-900) 100%); }
-:is(.pos, .pos-motion) :is([aria-label="Delete"], [aria-label="Clear"], button[aria-label="0"], button[aria-label="1"], button[aria-label="2"], button[aria-label="3"], button[aria-label="4"], button[aria-label="5"], button[aria-label="6"], button[aria-label="7"], button[aria-label="8"], button[aria-label="9"], button[aria-label="."]) { transition: transform 80ms ease-out, background-color 250ms; }
-:is(.pos, .pos-motion) :is(button[aria-label="0"], button[aria-label="1"], button[aria-label="2"], button[aria-label="3"], button[aria-label="4"], button[aria-label="5"], button[aria-label="6"], button[aria-label="7"], button[aria-label="8"], button[aria-label="9"], button[aria-label="."]):active { background-color: var(--color-blue-200); transition: transform 80ms ease-out; }
-/* touch screens: no grey flash from the browser on tap (the press shrink and key flash show instead) */
+/* touch screens: no grey flash from the browser on tap (as Tremor: a press changes nothing) */
 :is(.pos, .pos-motion) * { -webkit-tap-highlight-color: transparent; }
 /* touch motion (pos/ui/motion.ts): a tapped item's picture flies to the cart, numbers spring, the cart tucks into Hold */
 .pos-fly { position: fixed; z-index: 130; pointer-events: none; border-radius: 16px; overflow: hidden; background: var(--color-blue-100); box-shadow: 0 8px 24px rgb(16 24 40 / 0.18); }
