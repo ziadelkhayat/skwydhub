@@ -156,9 +156,9 @@ export function AcctSheet() {
       <div className="mb-4 flex items-center gap-3"><span className="flex size-12 items-center justify-center rounded-full bg-blue-500 text-base font-semibold text-white">{o.inits()}</span>
         <div><b className="block text-base font-semibold text-gray-900 dark:text-gray-50">{p?.nickname || o.fullName() || "Welcome"}</b><small className="text-sm text-gray-500 dark:text-gray-400">{p?.phone || (u.phone ? "+" + u.phone : "") || u.email || ""}</small></div></div>
       <div className={rowList}>
-        <Row icon={<RiUser3Line />} title="Profile" sub="Name, birthday, email and phone" onClick={() => o.setSheet({ k: "acct", view: "profile" })} right={<RiArrowRightSLine className="size-5 text-gray-400" />} />
-        <Row icon={<RiMapPin2Line />} title="Addresses" sub={o.addrs.length ? o.addrs.length + " saved" : "Add a delivery address"} onClick={() => o.setSheet({ k: "acct", view: "addrs" })} right={<RiArrowRightSLine className="size-5 text-gray-400" />} />
-        <Row icon={<RiLogoutBoxRLine />} title="Sign out" onClick={o.signOut} right={<RiArrowRightSLine className="size-5 text-gray-400" />} />
+        <Row icon={<RiUser3Line />} title="Profile" sub="Name, birthday, email and phone" onClick={() => o.setSheet({ k: "acct", view: "profile" })} right={<RiArrowRightSLine className="size-5 text-gray-500 dark:text-gray-400" />} />
+        <Row icon={<RiMapPin2Line />} title="Addresses" sub={o.addrs.length ? o.addrs.length + " saved" : "Add a delivery address"} onClick={() => o.setSheet({ k: "acct", view: "addrs" })} right={<RiArrowRightSLine className="size-5 text-gray-500 dark:text-gray-400" />} />
+        <Row icon={<RiLogoutBoxRLine />} title="Sign out" onClick={o.signOut} right={<RiArrowRightSLine className="size-5 text-gray-500 dark:text-gray-400" />} />
       </div></>}
     {s?.view === "profile" && u && <Profile key={p?.id || ""} />}
     {s?.view === "loyal" && <Loyalty />}
@@ -172,7 +172,7 @@ export function UMenu() {
   const rows: [string, React.ReactNode, () => void][] = [["Your orders", <RiHistoryLine key="o" />, () => o.setSheet({ k: "orders" })], ["Favorites", <RiHeart3Line key="f" />, () => o.setSheet({ k: "favs" })],
     ["Loyalty", <RiGift2Line key="l" />, () => o.openAcct("loyal")], ["Account", <RiUser3Line key="a" />, () => o.openAcct("home")]];
   return <Sheet open={open} onClose={() => o.setSheet(null)} title={o.prof?.first_name ? "Hi " + o.prof.first_name : "Your account"}>
-    <div className={rowList}>{rows.map(([t, ic, f]) => <Row key={t} icon={ic} title={t} onClick={f} right={<RiArrowRightSLine className="size-5 text-gray-400" />} />)}</div>
+    <div className={rowList}>{rows.map(([t, ic, f]) => <Row key={t} icon={ic} title={t} onClick={f} right={<RiArrowRightSLine className="size-5 text-gray-500 dark:text-gray-400" />} />)}</div>
   </Sheet>;
 }
 

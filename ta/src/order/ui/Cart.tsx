@@ -65,7 +65,7 @@ export function BasketSheet() {
         <li key={ix}><div className="flex items-start gap-3 py-3"><Button type="button" variant="ghost" onClick={() => edit(ix)} aria-label={"Edit " + i.name} className="flex min-w-0 flex-1 cursor-pointer items-start justify-start gap-3 h-auto whitespace-normal rounded-none border-0 p-0 text-left text-[length:inherit] font-normal text-inherit shadow-none transition-none hover:bg-transparent dark:text-inherit dark:hover:bg-transparent">
           <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-gray-100 text-xs font-semibold tabular-nums text-gray-700 dark:bg-gray-900 dark:text-gray-300">{i.qty}</span>
           <div className="min-w-0 flex-1"><b className="block text-sm font-medium text-gray-900 dark:text-gray-50">{i.name}</b><ModList i={i} />
-            <span className="mt-1 block text-sm font-semibold text-gray-900 tabular-nums dark:text-gray-50">{usd(i.price * i.qty)}{show.cur2 === true && usd2(i.price * i.qty) && <small className="ml-2 text-xs font-normal text-gray-500">{usd2(i.price * i.qty)}</small>}</span></div></Button>
+            <span className="mt-1 block text-sm font-semibold text-gray-900 tabular-nums dark:text-gray-50">{usd(i.price * i.qty)}{show.cur2 === true && usd2(i.price * i.qty) && <small className="ml-2 text-xs font-normal text-gray-500 dark:text-gray-400">{usd2(i.price * i.qty)}</small>}</span></div></Button>
           <Qty q={i.qty} name={i.name} onChange={d => step(ix, d)} /></div></li>))}</ul>
       <Totals />
       {low && <p className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-400">Minimum order {mode === "delivery" ? "for this area " : ""}is {usd(min)}.</p>}
@@ -109,7 +109,7 @@ function Details() {
   const PI = { Cash: <RiMoneyDollarCircleLine />, Card: <RiBankCardLine /> } as Record<string, ReactNode>;
   const radio = (on: boolean, dis?: boolean) => cx("flex flex-1 items-center gap-3 rounded-lg border px-3 py-2.5 text-left text-sm shadow-none [&>svg]:size-5 [&>svg]:shrink-0", dis ? "cursor-not-allowed opacity-50" : "cursor-pointer",
     on ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500 dark:border-blue-500 dark:bg-blue-500/10" : "border-gray-300 bg-white hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:hover:bg-gray-900");
-  const radioItem = cx("flex flex-1 cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm shadow-none [&>svg]:size-5 [&>svg]:shrink-0 data-[state=unchecked]:hover:bg-gray-50 dark:data-[state=unchecked]:hover:bg-gray-900", focusRing)   // focusRing: the picked card's ring hides Tremor's focus ring, and Tab always lands on the picked card
+  const radioItem = cx("flex flex-1 cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm shadow-none [&>svg]:size-5 [&>svg]:shrink-0 [&_small]:text-gray-600 dark:[&_small]:text-gray-400 data-[state=unchecked]:hover:bg-gray-50 dark:data-[state=unchecked]:hover:bg-gray-900", focusRing)   // focusRing: the picked card's ring hides Tremor's focus ring, and Tab always lands on the picked card
     + " data-[state=checked]:bg-blue-50 data-[state=checked]:ring-1 data-[state=checked]:ring-blue-500 dark:data-[state=checked]:bg-blue-500/10 data-disabled:cursor-not-allowed data-disabled:opacity-50";
 
   async function place(e: React.FormEvent) {
@@ -156,8 +156,8 @@ function Details() {
 
       {co.schedule && b && <><Sec>When</Sec>
         <RadioCardGroup name="when" value={when} onValueChange={v => setWhen(v as "now" | "later")} className="flex gap-2">
-          <RadioCardItem value="now" disabled={!canNow} className={radioItem}><RiFlashlightLine /><span>As soon as possible{!canNow && <small className="block text-xs text-gray-500">Closed now</small>}</span></RadioCardItem>
-          <RadioCardItem value="later" disabled={!sl.length} className={radioItem}><RiCalendarLine /><span>Schedule<small className="block text-xs text-gray-500">{sl.length ? "Pick a time" : "No times available"}</small></span></RadioCardItem>
+          <RadioCardItem value="now" disabled={!canNow} className={radioItem}><RiFlashlightLine /><span>As soon as possible{!canNow && <small className="block text-xs text-gray-500 dark:text-gray-400">Closed now</small>}</span></RadioCardItem>
+          <RadioCardItem value="later" disabled={!sl.length} className={radioItem}><RiCalendarLine /><span>Schedule<small className="block text-xs text-gray-500 dark:text-gray-400">{sl.length ? "Pick a time" : "No times available"}</small></span></RadioCardItem>
         </RadioCardGroup>
         {when === "later" && <div className="mt-3 grid grid-cols-2 gap-3">
           <Field id="sDay" label="Day"><SelectNative id="sDay" value={day} onChange={e => { const d = +e.target.value; setDay(d); setTime(String(sl[d]?.ts[0]?.getTime() || "")); }}>{sl.map((s, i) => <option key={i} value={i}>{dayLbl(s.day)}</option>)}</SelectNative></Field>
