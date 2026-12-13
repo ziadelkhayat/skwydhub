@@ -104,7 +104,8 @@ export function Register() {
   };
   // the store's next call number, one at a time (shared with auto accept, Alert.tsx), so two orders never get the same number
   const takeNo = () => takeOrderNo(x);
-  const reset = () => { setOtype(types[0] || "dinein"); setCart([]); setTable(""); setQ(""); setEo(null); setCust({ name: "", phone: "", source: "", addr: {} }); setDisc(null); setPicked([]); setOpenCh({}); setNotes({ receipt: "", kitchen: "" }); setTags(null); setGuests(0); };
+  const reset = () => { setOtype(types[0] || "dinein"); setCart([]); setTable(""); setQ(""); setEo(null); setCust({ name: "", phone: "", source: "", addr: {} }); setDisc(null); setPicked([]); setOpenCh({}); setNotes({ receipt: "", kitchen: "" }); setTags(null); setGuests(0);
+    before.current = null; setPreview(false); setPvO(null); custWas.current = null; };   // a past order shown from the customer window is dropped too
   // an order from Orders: its lines (already sent ones marked), type and table; saved discounts (one or several) reopen as they were picked
   // keep: the Orders list stays open while the order shows in the cart
   const openOrder = (o: Row, keep = false) => { if (!keep) setDlg(null); setEo(o); setNotes({ receipt: o.receiptNotes || "", kitchen: o.notes || "" }); setPicked((o.charges || []).map((c: any) => c.id)); setOpenCh(Object.fromEntries((o.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount])));
@@ -137,8 +138,14 @@ export function Register() {
   const viewCust = () => { const o = live_eo!; setDlg(<CustomerDialog view type={o.type === "pickup" ? "takeaway" : (o.type as OType)} types={types} init={{ name: o.customerName || "", phone: o.phone || "", source: o.source || "", addr: addrParts(o.address || "") }} area={panelArea} onDone={() => setDlg(null)} />); };
   // the cart shows the type picked in the customer window at once; leaving the window puts the old type back
   const custWas = useRef<OType | null>(null);   // the type before the customer window opened
-  const askCust = async (tp: OType) => { if (custWas.current === null) custWas.current = otype; const r = await ask<{ type: OType; cust: Cust } | null>(done => <CustomerDialog type={tp} types={types} init={cust} area={panelArea} onDone={done} onReorder={reorder} goRef={goRef} undoRef={undoRef} onType={switchType} />);
-    const was = custWas.current || otype; custWas.current = null; goRef.current = null; undoRef.current = null; if (r) { before.current = null; setPreview(false); setPvO(null); setCust(r.cust); switchType(r.type); } else { unpreview(); switchType(was); } };
+  // live: the newest reorder / type switch, for the customer window and for after it answers (the cart may change while it is open)
+  const live = useRef({ reorder, switchType: (k: OType) => switchType(k), unpreview }); live.current = { reorder, switchType: (k: OType) => switchType(k), unpreview };
+  const custEl = useRef<ReactNode>(null);   // the customer window while it is open
+  const askCust = async (tp: OType) => { if (custWas.current === null) custWas.current = otype;
+    const r = await new Promise<{ type: OType; cust: Cust } | null>(res => { const el = <CustomerDialog type={tp} types={types} init={cust} area={panelArea} onDone={v => { custEl.current = null; setDlg(null); res(v); }} onReorder={(a, b) => live.current.reorder(a, b)} goRef={goRef} undoRef={undoRef} onType={k => live.current.switchType(k)} />; custEl.current = el; setDlg(el); });
+    const was = custWas.current || otype; custWas.current = null; goRef.current = null; undoRef.current = null; if (r) { before.current = null; setPreview(false); setPvO(null); setCust(r.cust); live.current.switchType(r.type); } else { live.current.unpreview(); live.current.switchType(was); } };
+  // the customer window closed another way (New, another page): it never answers, so what it left is cleared here
+  useEffect(() => { if (custEl.current && dlg !== custEl.current) { custEl.current = null; if (before.current !== null) setCart(before.current); before.current = null; setPreview(false); setPvO(null); custWas.current = null; goRef.current = null; undoRef.current = null; } }, [dlg]); // eslint-disable-line react-hooks/exhaustive-deps
   const who = () => cashier?.name || device!.name;
   // incoming orders are received only with the till open
   const accept = async () => { if (!openShift(x)) { say("Open the till before receiving orders"); tillDlg(); return; } const o = live_eo!, now = new Date().toISOString();
