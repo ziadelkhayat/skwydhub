@@ -19,8 +19,9 @@ export function driverList(x: Ctx) {
 export const clockedIn = (x: Ctx, u: Row) => { const c = ((x.S.settings.find(y => y.id === "timeclock") || {}) as any).open?.[u.id]; return !!c && (!c.branchId || c.branchId === x.device.branchId); };
 const owes = (o: Row) => o.type === "delivery" && o.driverId && o.status === "closed" && (o.payment?.type || o.payment?.method) === "cash" && !o.driverSettledAt;
 
-export function DriverPick({ x, o, onDone }: { x: Ctx; o: Row; onDone: (msg?: string) => void }) {
-  const { write } = useStore(), l = [...driverList(x)].sort((a, b) => +clockedIn(x, b) - +clockedIn(x, a));
+// the live data (the window was opened with a snapshot): who's clocked in and the order's driver show as they change
+export function DriverPick({ x: x0, o: o0, onDone }: { x: Ctx; o: Row; onDone: (msg?: string) => void }) {
+  const { write, S } = useStore(), x: Ctx = { ...x0, S }, o = S.orders.find(z => z.id === o0.id) || o0, l = [...driverList(x)].sort((a, b) => +clockedIn(x, b) - +clockedIn(x, a));
   const set = (u: Row | null) => { const now = new Date().toISOString();
     write("orders", o.id, { driverId: u ? u.id : null, driverName: u ? u.name : null, driverStatus: u ? "assigned" : null, driverAssignedAt: u ? now : null, driverAcceptedAt: null, updatedAt: now });
     onDone(u ? `Sent to ${u.name} · waiting for them to accept` : "Driver removed"); };
@@ -35,8 +36,8 @@ export function DriverPick({ x, o, onDone }: { x: Ctx; o: Row; onDone: (msg?: st
   );
 }
 
-export function DriversDialog({ x, onOpen, onClose }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void }) {
-  const { write, cashier, device } = useStore(), [ask, setAsk] = useState<string | null>(null);
+export function DriversDialog({ x: x0, onOpen, onClose }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void }) {
+  const { write, cashier, device, S } = useStore(), x: Ctx = { ...x0, S }, [ask, setAsk] = useState<string | null>(null);
   const day = bizDate(x), mine = x.S.orders.filter(o => o.branchId === x.device.branchId && o.type === "delivery" && bizDate(x, o.createdAt) === day && !["void", "declined"].includes(o.status));
   const by: Record<string, { name: string; l: Row[] }> = {}; mine.filter(o => o.driverId).forEach(o => { (by[o.driverId] ||= { name: o.driverName, l: [] }).l.push(o); });
   driverList(x).forEach(u => { if (!by[u.id]) by[u.id] = { name: u.name, l: [] }; });
@@ -50,7 +51,7 @@ export function DriversDialog({ x, onOpen, onClose }: { x: Ctx; onOpen: (o: Row)
       <T w="m" style={{ width: 90, textAlign: "right" }}>{money(x.S, o.total)}</T></Pressable>);
   return (
     // full screen, like Orders and Pickup & Delivery: the day's numbers, then a card per driver
-    <Full><Head title="Drivers · Today" back="Pickup & Delivery" onClose={onClose} />
+    <Full><Head title="Drivers · Today" back="Back" onClose={onClose} />
       <View style={{ flexDirection: "row", gap: 12, paddingHorizontal: 18, paddingTop: 14 }}>
         {[["Delivery orders", String(mine.length)], ["Total", money(x.S, tot(mine))], ["Without a driver", String(none.length)], ["Drivers", String(Object.keys(by).length)]].map(([l, v]) => <View key={l} style={{ flex: 1, padding: 14, borderRadius: R.md, backgroundColor: "#fff", borderWidth: 1, borderColor: C.line }}><T size={13} color={C.mut}>{l}</T><T w="s" size={20}>{v}</T></View>)}
       </View>
@@ -63,7 +64,7 @@ export function DriversDialog({ x, onOpen, onClose }: { x: Ctx; onOpen: (o: Row)
                 {owe.length ? (ask === id ? <><T size={13}>Receive {money(x.S, amt)}?</T><Btn height={36} label="No" onPress={() => setAsk(null)} /><Btn kind="primary" height={36} label="Receive" onPress={() => receive(id)} /></>
                   : <Btn kind="soft" height={36} label={"Receive Cash · " + money(x.S, amt)} onPress={() => setAsk(id)} />) : null}
               </View>
-              {d.l.map(line)}
+              {d.l.length ? d.l.map(line) : <T size={13} color={C.mut} style={{ paddingVertical: 10 }}>No orders yet.</T>}
             </View>); })}
         {none.length ? <View style={{ width: "49%", backgroundColor: "#fff", borderWidth: 1, borderColor: C.warn || C.line, borderRadius: R.md, padding: 14 }}><T w="s">Waiting for a driver</T>{none.map(line)}</View> : null}
       </ScrollView>
