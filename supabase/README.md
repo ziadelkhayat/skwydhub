@@ -22,7 +22,7 @@ New changes: write them against the live definitions (`select pg_get_functiondef
 
 `2026-12-13-staff-private.sql` (step 1): `skwyd_can_staff()` (owner, admin, or an agent whose role has the staff permission) and `skwyd_staff_private()`, which gives employees' pay and personal details (pay, birth date, emergency contact, notes, hire date, contract, leave, onboarding) only to them. The back office reads staff rows without those and gets them from it. **Applied** on 13 December 2026 (migrations `staff_private`, `staff_private_no_anon`).
 
-`2026-12-13-device-codes.sql` (step 1): `skwyd_device_codes()` gives device activation codes only to owners and admins. The back office reads devices without `code` / `key_hash` and gets codes from it; the POS apps never read them. **Not applied yet**: apply before the back office change that calls it goes out.
+`2026-12-13-device-codes.sql` (step 1): `skwyd_device_codes()` gives device activation codes only to owners and admins. The back office reads devices without `code` / `key_hash` and gets codes from it; the POS apps never read them. **Applied** on 13 December 2026 (migration `device_codes`).
 
 `2026-12-13-tablet-lock.sql` (step 2, for the PIN, staff details and device code changes): stops anyone reading `pin_hash` and employees' pay and personal details straight from `staff_users`, and `code` / `key_hash` straight from `devices`. **Apply only once every tablet runs a POS app built after 13 December 2026** (with the device change; older apps read staff and devices with `*` and would stop loading them). After it, a new column on `staff_users` or `devices` must also be granted with `grant select (<column>) on public.<table> to anon, authenticated`.
 
