@@ -17,7 +17,7 @@ import { fetchOrders, type Row } from "../lib/db";
 import { bizDate, money, type Ctx } from "../lib/pos";
 import { useStore } from "../lib/store-lib";
 import { chName, srcName } from "@/lib/channel";
-import { Chip, Keyboard, Panel } from "./Touch";
+import { Keyboard, Panel } from "./Touch";
 import { StatusDot } from "./StatusDot";
 import { extraSt, stCol } from "./status-lib";
 import { ordRef } from "./boards-lib";
@@ -142,7 +142,7 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
       <Popover open={fOpen} onOpenChange={setFOpen}><PopoverTrigger asChild><Button variant={nOn ? "primary" : "secondary"} className="h-14 rounded-md px-5 text-base">Filters{nOn ? " · " + nOn : ""}</Button></PopoverTrigger>
         <PopoverContent align="end" sideOffset={6} className="w-80 space-y-4 p-4">
           {([["Order type", TYP, types, setTypes], ["Channel", CHN, chans, setChans]] as const).map(([h, opts, l, set]) => <div key={h} className="space-y-2"><p className="text-sm font-semibold text-gray-900 dark:text-gray-50">{h}</p>
-            <div className="flex flex-wrap gap-2">{opts.map(([k, t]) => <Chip key={k} on={l.includes(k)} onClick={() => tick(set, k)}>{t}</Chip>)}</div></div>)}
+            <div className="flex flex-wrap gap-2">{opts.map(([k, t]) => <Button key={k} variant={l.includes(k) ? "primary" : "secondary"} aria-pressed={l.includes(k)} onClick={() => tick(set, k)} className="h-12 shrink-0 gap-2 px-4 text-base">{t}</Button>)}</div></div>)}
           {nOn ? <Button variant="ghost" className="w-full" onClick={() => { setTypes([]); setChans([]); }}>Clear filters</Button> : null}
         </PopoverContent></Popover>
       {one ? <Button variant="secondary" aria-label="Day before" className="h-14 w-14 rounded-md p-0 text-xl" onClick={() => step(-1)}>‹</Button> : null}
@@ -154,8 +154,8 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
     {/* the status buttons, or the search in their place */}
     <div className="flex shrink-0 gap-2.5 px-4 pt-4">
       {srch ? <><Input type="search" autoFocus inputMode="none" value={q} onChange={e => setQ(e.target.value)} placeholder="Search reference, number, check, customer, table" aria-label="Search orders" className="flex-1 [&>input]:h-[52px] [&>input]:text-base" />
-        <Chip onClick={() => { setQ(""); setSrch(false); }}><RiCloseLine className="size-5" aria-hidden="true" />Close</Chip></>
-      : <><Chip onClick={() => setSrch(true)} className="w-[52px] justify-center px-0"><span className="sr-only">Search orders</span><RiSearchLine className="size-6" aria-hidden="true" /></Chip>
+        <Button variant="secondary" onClick={() => { setQ(""); setSrch(false); }} className="h-12 shrink-0 gap-2 px-4 text-base"><RiCloseLine className="size-5" aria-hidden="true" />Close</Button></>
+      : <><Button variant="secondary" onClick={() => setSrch(true)} className="h-12 shrink-0 gap-2 px-4 text-base w-[52px] justify-center px-0"><span className="sr-only">Search orders</span><RiSearchLine className="size-6" aria-hidden="true" /></Button>
         <Tabs value={tab} onValueChange={setTab} className="min-w-0 flex-1"><TabsList variant="solid" className="h-[52px] w-full">
           {TABS.map(([k, t]) => <TabsTrigger key={k} value={k} className="h-full min-w-0 flex-1 gap-1.5">{t}{n(k) ? <span className="text-gray-500 tabular-nums">{n(k)}</span> : null}</TabsTrigger>)}</TabsList></Tabs></>}
     </div>

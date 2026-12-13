@@ -13,9 +13,8 @@ import { Textarea } from "@/components/tremor/Textarea";
 import { cx, focusRing } from "@/components/tremor/utils";
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { modRule, type ModData, type ModOpt } from "../lib/pos";
-import { Keyboard, Main, Panel } from "./Touch";
+import { Keyboard, Panel } from "./Touch";
 import { AreaCtx, touchUI } from "./touch-lib";
-import { rowKeys } from "@/lib/row-keys";
 
 /** a Tremor dialog that answers once */
 export function Sheet({ title, onClose, width = 680, children, footer, back }: { title: string; onClose: () => void; width?: number; children: ReactNode; footer?: ReactNode; back?: string }) {
@@ -96,7 +95,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
   };
   // the first required group still short of picks: Add stays greyed and names it
   const missing = links.findIndex((l, gi) => cnt(gi) < +(l.min || 0)), missName = missing >= 0 ? data.groups[links[missing].modifierId]?.name || "Options" : "";
-  const RB = cx("flex size-10 shrink-0 items-center justify-center rounded-full text-2xl font-semibold leading-none", focusRing);   // a round touch button inside the tile's stepper
+  const RB = "size-10 shrink-0 rounded-full border-0 p-0";   // a round Tremor Button in the tile's stepper
   const groups = links.map((l, gi) => { const mx = +(l.max || 0), need = +(l.min || 0), short = cnt(gi) < need, rep = l.multi && mx !== 1;
     return (
     <section key={l.modifierId} className="mb-6">
@@ -110,24 +109,25 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
       <div className="grid auto-rows-[112px] grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">{/* every option tile the same size */}
         {l.opts.map(o => { const n = sel[gi][o.id] || 0, full = !!mx && mx > 1 && cnt(gi) >= mx, dis = o.oos || (full && !n);
           return (
-            <Card key={o.id} asChild className={cx("relative flex h-full flex-col items-start justify-start gap-0.5 overflow-hidden rounded-lg px-3.5 py-3 text-left",
+            // the tile is a Card holding its own button (the name and price) and, beside it, the − / + Tremor Buttons (a button can't sit inside another)
+            <Card key={o.id} className={cx("relative h-full overflow-hidden rounded-lg p-0",
               n ? "border-blue-500 bg-blue-50 ring-2 ring-blue-200 dark:border-blue-500 dark:bg-blue-500/10 dark:ring-blue-700/30"
                 : short && !o.oos && "border-red-300 dark:border-red-500/50", dis && "opacity-45")}>
-              <button type="button" disabled={dis} onClick={() => tap(gi, o)} aria-label={o.name + (n ? ", " + n + " picked" : "")}>
+              <button type="button" disabled={dis} onClick={() => tap(gi, o)} aria-label={o.name + (n ? ", " + n + " picked" : "")}
+                className={cx("flex size-full flex-col items-start justify-start gap-0.5 rounded-lg px-3.5 py-3 text-left", focusRing)}>
                 <span className="line-clamp-2 text-base font-medium leading-snug text-gray-900 dark:text-gray-50">{o.name}</span>
                 <span className={cx("text-sm", o.oos ? "text-amber-600" : "text-blue-700 dark:text-blue-400")}>{o.oos ? "Out of stock" : o.price ? "+" + money(o.price) : "Free"}</span>
-                {rep ? (
-                  // several of the same: + alone at 0; bin · 1 · + at one; − · n · + above (bottom right, big for fingers)
-                  <span className={cx("absolute bottom-2 right-2 flex items-center gap-0.5 rounded-full p-0.5", n ? "bg-blue-600" : "")}>
-                    {n ? <span role="button" {...rowKeys(() => tap(gi, o, -1))} aria-label={n === 1 ? "Remove " + o.name : "One less " + o.name} onClick={e => { e.stopPropagation(); tap(gi, o, -1); }}
-                      className={cx(RB, n === 1 ? "bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400" : "bg-white text-blue-700 dark:bg-gray-950 dark:text-blue-400")}>{n === 1 ? <RiDeleteBinLine className="size-[18px]" aria-hidden="true" /> : <RiSubtractLine className="size-[18px]" aria-hidden="true" />}</span> : null}
-                    {n ? <span className="min-w-7 text-center text-base font-semibold tabular-nums text-white">{n}</span> : null}
-                    <span role="button" {...rowKeys(() => { if (!full) tap(gi, o, 1); })} aria-label={"One more " + o.name} onClick={e => { e.stopPropagation(); if (!full) tap(gi, o, 1); }}
-                      className={cx(RB, n ? "bg-white text-blue-700 dark:bg-gray-950 dark:text-blue-400" : "bg-blue-600 text-white", full && "opacity-40")}><RiAddLine className="size-[18px]" aria-hidden="true" /></span>
-                  </span>)
-                  : n ? <span className="absolute bottom-2.5 right-2.5 flex size-8 items-center justify-center rounded-full bg-blue-600 text-white"><RiCheckLine className="size-4" aria-hidden="true" /></span>
+                {rep ? null : n ? <span className="absolute bottom-2.5 right-2.5 flex size-8 items-center justify-center rounded-full bg-blue-600 text-white"><RiCheckLine className="size-4" aria-hidden="true" /></span>
                   : <span className="absolute bottom-3 right-3 size-6 rounded-full ring-2 ring-inset ring-blue-200 dark:ring-blue-500/40" aria-hidden />}
               </button>
+              {rep ? (
+                // several of the same: + alone at 0; bin · 1 · + at one; − · n · + above (bottom right, big for fingers)
+                <span className={cx("absolute bottom-2 right-2 flex items-center gap-0.5 rounded-full p-0.5", n ? "bg-blue-600" : "")}>
+                  {n ? <Button variant={n === 1 ? "destructive" : "secondary"} disabled={dis} aria-label={n === 1 ? "Remove " + o.name : "One less " + o.name} onClick={() => tap(gi, o, -1)} className={RB}>
+                    {n === 1 ? <RiDeleteBinLine className="size-[18px]" aria-hidden="true" /> : <RiSubtractLine className="size-[18px]" aria-hidden="true" />}</Button> : null}
+                  {n ? <span className="min-w-7 text-center text-base font-semibold tabular-nums text-white">{n}</span> : null}
+                  <Button variant={n ? "secondary" : "primary"} disabled={dis || full} aria-label={"One more " + o.name} onClick={() => tap(gi, o, 1)} className={RB}><RiAddLine className="size-[18px]" aria-hidden="true" /></Button>
+                </span>) : null}
             </Card>); })}
       </div>
     </section>); });
@@ -216,7 +216,7 @@ export function TileAsk({ grid, id, children, onKey, dot, footer, onClose, onEnt
   return (
     <Popover open onOpenChange={o => { if (!o) onClose(); }}>
       <PopoverAnchor virtualRef={{ current: tile }} />
-      <PopoverContent data-keys side="right" align="start" collisionPadding={8} className="z-50 w-72 space-y-2.5 p-3"
+      <PopoverContent data-keys aria-label={(tile.innerText || "").split("\n")[0].trim() || "Amount"} side="right" align="start" collisionPadding={8} className="z-50 w-72 space-y-2.5 p-3"
         onOpenAutoFocus={e => e.preventDefault()} onCloseAutoFocus={e => e.preventDefault()}
         onPointerDownOutside={e => { if ((e.target as Element | null)?.closest?.("[data-tile]")) e.preventDefault(); }}>
         {children}{touch ? <NumPad onKey={onKey} dot={dot} /> : null}{footer}
@@ -231,7 +231,7 @@ export function NumberAsk({ title, initial = "", money, onDone, back }: { title:
   const area = useContext(AreaCtx), ok = v !== "" && !isNaN(+v);
   // on the register: the Discount window's layout (the number and the keypad on the left), Save at the top right
   if (area) return (
-    <Panel area={area} title={title} onClose={() => onDone(null)} back={back} action={<Main disabled={!ok} onClick={() => onDone(+v)}>Save</Main>}>
+    <Panel area={area} title={title} onClose={() => onDone(null)} back={back} action={<Button disabled={!ok} onClick={() => onDone(+v)} className="h-12 shrink-0 gap-2 px-6 text-base">Save</Button>}>
       <div className="w-[330px] space-y-2.5">
         <PadBubble onKey={key} dot={!!money}><div className="flex h-20 items-center justify-end rounded-lg border-2 border-blue-600 px-5 text-4xl font-semibold tabular-nums text-gray-900 dark:border-blue-500 dark:text-gray-50">{v === "" ? (money ? money(0) : "0") : money && !v.endsWith(".") ? money(+v) : v}</div></PadBubble>
       </div>
