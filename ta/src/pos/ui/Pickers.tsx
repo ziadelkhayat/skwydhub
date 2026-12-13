@@ -110,7 +110,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
       <div className="grid auto-rows-[112px] grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">{/* every option tile the same size */}
         {l.opts.map(o => { const n = sel[gi][o.id] || 0, full = !!mx && mx > 1 && cnt(gi) >= mx, dis = o.oos || (full && !n);
           return (
-            <Card key={o.id} asChild className={cx("relative flex h-full flex-col items-start justify-start gap-0.5 overflow-hidden rounded-lg px-3.5 py-3 text-left",
+            <Card key={o.id} asChild className={cx("relative flex h-full flex-col items-start justify-start gap-0.5 overflow-hidden rounded-lg px-3.5 py-3 text-left active:bg-gray-50 dark:border-gray-800 dark:active:bg-gray-900",
               n ? "border-blue-500 bg-blue-50 ring-2 ring-blue-200 dark:border-blue-500 dark:bg-blue-500/10 dark:ring-blue-700/30"
                 : short && !o.oos && "border-red-300 dark:border-red-500/50", dis && "opacity-45")}>
               <button type="button" disabled={dis} onClick={() => tap(gi, o)} aria-label={o.name + (n ? ", " + n + " picked" : "")}>
@@ -160,9 +160,9 @@ export function VariantPicker({ name, setName, list, money, onDone }: { name: st
     <Sheet title={name} onClose={() => onDone(null)} width={620}>
       <div className="mb-3 flex items-center gap-2"><h3 className="font-semibold text-gray-900 dark:text-gray-50">{setName || "Choose a variant"}</h3><Badge variant="neutral">Choose 1</Badge></div>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-        {list.map(v => <Card key={v.id} asChild className={cx("flex h-28 flex-col justify-between rounded-lg p-5 text-left hover:bg-gray-50 dark:hover:bg-gray-900", v.oos && "opacity-45")}>
+        {list.map(v => <Card key={v.id} asChild className={cx("flex h-28 flex-col justify-between rounded-lg p-5 text-left hover:bg-gray-50 active:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900 dark:active:bg-gray-900", v.oos && "opacity-45")}>
           <button type="button" disabled={v.oos} onClick={() => onDone(v.id)}>
-            <span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{v.name}</span><span className={cx("text-base font-medium", v.oos ? "text-amber-600" : "text-blue-600 dark:text-blue-500")}>{v.oos ? "Out of stock" : money(v.price)}</span>
+            <span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{v.name}</span><span className={cx("text-base font-medium tabular-nums", v.oos ? "text-amber-600 dark:text-amber-500" : "text-blue-600 dark:text-blue-500")}>{v.oos ? "Out of stock" : money(v.price)}</span>
           </button></Card>)}
       </div>
     </Sheet>);
