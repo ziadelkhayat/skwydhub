@@ -1,5 +1,5 @@
 import { SelectNative } from "@/components/tremor/SelectNative";
-// Sign in (TailAdmin sign-in page): account number + phone number + a code on WhatsApp; email and password stays as a fallback for the owner.
+// Sign in (Tremor sign-in page): account number + phone number + a code on WhatsApp; email and password stays as a fallback for the owner.
 import { F } from "@/skwyd/ui/kit";
 import { Label } from "@/components/tremor/Label";
 import { SkwydLogo } from "@/components/shared/skwyd-logo";

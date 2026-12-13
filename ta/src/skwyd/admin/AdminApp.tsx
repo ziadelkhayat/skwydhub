@@ -1,7 +1,7 @@
 import { Callout } from "@/components/tremor/Callout";
 import { itemCls } from "@/components/layout/app-layout/sidebar-lib";
 import { Label } from "@/components/tremor/Label";
-// Skwyd Hub admin (admin.skwydhub.com) in the portal's TailAdmin look: sign in with email and password (Skwyd Hub admins only),
+// Skwyd Hub admin (admin.skwydhub.com) in the Tremor Raw look: sign in with email and password (Skwyd Hub admins only),
 // then Dashboard, Companies (each company's plan, owner and invoices), Invoices, Price List and Settings. Replaces the old hub.html admin.
 import { Button } from "@/components/tremor/Button";
 import { Input } from "@/components/tremor/Input";

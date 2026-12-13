@@ -2,7 +2,7 @@ import { RiCloseLine } from "@remixicon/react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
 import { Label } from "@/components/tremor/Label";
 import { Input } from "@/components/tremor/Input";
-// A searchable checklist in a TailAdmin dialog (pick stores, categories, items, tags…), with Select All
+// A searchable checklist in a Tremor dialog (pick stores, categories, items, tags…), with Select All
 import { Button } from "@/components/tremor/Button";
 import { Checkbox } from "@/components/tremor/Checkbox";
 import { useState } from "react";

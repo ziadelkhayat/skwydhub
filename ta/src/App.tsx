@@ -83,7 +83,7 @@ import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import { Blocked, Locked } from "@/lib/access";
 import { useAccess, useSub } from "@/lib/access-lib";
 
-// Skwyd Hub back office on the TailAdmin template. Addresses with no page show NotMoved (Kitchen Flows: Coming next, as in the portal).
+// Skwyd Hub back office on Tremor Raw (the project started from the TailAdmin template). Addresses with no page show NotMoved (Kitchen Flows: Coming next, as in the portal).
 export default function App() {
   const { staff, loading, message } = useAuth();
   if (loading) return <div className="flex min-h-screen items-center justify-center bg-white dark:bg-gray-900"><span className="size-10 animate-spin rounded-full border-4 border-gray-200 border-t-blue-500" /></div>;
