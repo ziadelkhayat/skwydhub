@@ -6,6 +6,7 @@ import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
 import { Drawer, DrawerBody, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/tremor/Drawer";
 import { menuDrawer } from "@/pos/ui/touch-lib";
+import { Popover, PopoverAnchor, PopoverContent } from "@/components/tremor/Popover";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { cx } from "@/components/tremor/utils";
 import { createElement, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
@@ -59,36 +60,32 @@ export const Seg = <T extends string>({ value, onChange, items }: { value: T; on
     <TabsList variant="solid" className="w-full">{items.map(([k, l]) => <TabsTrigger key={k} value={k} className="flex flex-1 items-center justify-center gap-2">{l}</TabsTrigger>)}</TabsList>
   </Tabs>);
 
-// an open discount's or charge's value: a small bubble right under the tile that was tapped (its box and Add), pointing at the tile.
+// an open discount's or charge's value: a Tremor Popover at the tile that was tapped (its box and Add).
 // The value is typed on the computer's keyboard (digits, ".", Backspace, Delete); Enter adds, Escape closes.
-// grid: the tiles' grid (each tile in a wrapper with data-tile={id}); the bubble is placed in the grid's parent, which is "relative"
+// grid: the tiles' grid (each tile in a wrapper with data-tile={id})
 export function TileAsk({ grid, id, children, onKey, dot, footer, onClose, onEnter }: { grid: RefObject<HTMLDivElement | null>; id: string; children: ReactNode; onKey: (k: string) => void; dot?: boolean; footer?: ReactNode; onClose: () => void; onEnter?: () => void }) {
-  const [pos, setPos] = useState<{ top: number; left: number; arrow: number; w: number; up: boolean; h: number } | null>(null), keyRef = useRef(onKey), enterRef = useRef(onEnter), closeRef = useRef(onClose), me = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => { keyRef.current = onKey; enterRef.current = onEnter; closeRef.current = onClose; });
-  useLayoutEffect(() => { const g = grid.current, el = g?.querySelector(`[data-tile="${id}"]`) as HTMLElement | null, host = g?.parentElement; if (!g || !el || !host) return;
-    const w = Math.min(290, host.clientWidth), cx0 = el.offsetLeft + el.offsetWidth / 2, left = Math.max(0, Math.min(host.clientWidth - w, g.offsetLeft + cx0 - w / 2));
-    const tTop = g.offsetTop + el.offsetTop - g.scrollTop, below = tTop + el.offsetHeight + 10, h = 150, H = Math.min(host.clientHeight, (host.closest("[data-panel-body]") as HTMLElement | null)?.clientHeight || host.clientHeight);
-    // under the tile when it fits; else above it; else as low as the window allows
-    const up = below + h > H && tTop - 10 - h >= 0, top = up ? tTop - 10 - h : Math.max(0, Math.min(below, H - h));
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the bubble's place is measured on the page once the tile is drawn
-    setPos({ top, left, arrow: g.offsetLeft + cx0 - left, w, up, h }); }, [id, grid]);
-  // Enter adds, Escape closes
-  useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === "Enter") { e.preventDefault(); enterRef.current?.(); } else if (e.key === "Escape") closeRef.current(); };
+  const [tile, setTile] = useState<HTMLElement | null>(null), keyRef = useRef(onKey), enterRef = useRef(onEnter);
+  useLayoutEffect(() => { keyRef.current = onKey; enterRef.current = onEnter; });
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- the tapped tile is found on the page once it is drawn
+  useLayoutEffect(() => { setTile(grid.current?.querySelector<HTMLElement>(`[data-tile="${id}"]`) ?? null); }, [id, grid]);
+  // Enter adds (Escape closes: the Popover does it)
+  useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === "Enter") { e.preventDefault(); enterRef.current?.(); } };
     window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, []);
-  // typed on the computer's keyboard
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if (t?.closest("input, textarea, select, [contenteditable]") || e.ctrlKey || e.metaKey || e.altKey) return;
+  // typed on a computer's keyboard
+  useEffect(() => { const h = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if (t?.closest("input, textarea, select, [contenteditable]") || e.ctrlKey || e.metaKey || e.altKey) return;
       const k = /^[0-9]$/.test(e.key) ? e.key : e.key === "." || e.key === "," ? (dot ? "." : "") : e.key === "Backspace" ? "b" : e.key === "Delete" ? "c" : ""; if (k) { e.preventDefault(); keyRef.current(k); } };
     window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, [dot]);
-  // a tap outside the bubble (and not on a tile) closes it
-  useEffect(() => { const h = (e: PointerEvent) => { const t = e.target as HTMLElement; if (me.current?.contains(t) || t.closest?.("[data-tile]")) return; onClose(); };
-    document.addEventListener("pointerdown", h); return () => document.removeEventListener("pointerdown", h); }, [onClose]);
-  if (!pos) return null;
+  if (!tile) return null;
+  // a Tremor Popover at the tile (under it, or above when there's no room); a tap outside closes it, a tap on another tile switches to that one
   return (
-    <div ref={me} data-keys className="absolute z-50 rounded-md border border-gray-200 bg-white p-3 shadow-xl shadow-black/[2.5%] dark:border-gray-800 dark:bg-gray-950" style={{ top: pos.top, left: pos.left, width: pos.w, minHeight: pos.up ? pos.h : undefined }}>
-      <span aria-hidden className={cx("absolute size-3 rotate-45 border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950", pos.up ? "-bottom-[6.5px] border-b border-r" : "-top-[6.5px] border-l border-t")} style={{ left: pos.arrow - 6 }} />
-      <div className="space-y-2.5">{children}{footer}</div>
-    </div>);
+    <Popover open onOpenChange={o => { if (!o) onClose(); }}>
+      <PopoverAnchor virtualRef={{ current: tile }} />
+      <PopoverContent data-keys collisionPadding={8} className="z-50 w-72 space-y-2.5 p-3"
+        onOpenAutoFocus={e => e.preventDefault()} onCloseAutoFocus={e => e.preventDefault()}
+        onPointerDownOutside={e => { if ((e.target as Element | null)?.closest?.("[data-tile]")) e.preventDefault(); }}>
+        {children}{footer}
+      </PopoverContent>
+    </Popover>);
 }
 /** the value being typed in a TileAsk bubble */
 export const AskBox = ({ label, children }: { label: ReactNode; children: ReactNode }) =>
