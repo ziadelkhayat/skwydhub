@@ -1,5 +1,5 @@
 // One window for the ordering page: slides up from the bottom on a phone, a centred dialog on a wider screen. Tremor's Drawer, laid out as a bottom sheet.
-import { RiArrowLeftLine, RiCloseLine } from "@remixicon/react";
+import { RiArrowLeftSLine, RiCloseLine } from "@remixicon/react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/tremor/Button";
 import { Drawer, DrawerClose, DrawerContent, DrawerTitle } from "@/components/tremor/Drawer";
@@ -23,7 +23,7 @@ export function Sheet({ open, onClose, title, back, footer, children, wide, body
         )}>
         <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-gray-300 sm:hidden dark:bg-gray-700" aria-hidden="true" />
         <div className="flex shrink-0 items-center gap-2 border-b border-gray-200 px-3 py-2.5 dark:border-gray-800">
-          {back ? <Button variant="ghost" type="button" onClick={back} aria-label="Back" className={iconBtn}><RiArrowLeftLine className="size-5" /></Button> : <span className="size-9" />}
+          {back ? <Button variant="ghost" type="button" onClick={back} aria-label="Back" className={iconBtn}><RiArrowLeftSLine className="size-5" /></Button> : <span className="size-9" />}
           <DrawerTitle className="flex-1 truncate text-center text-base font-semibold text-gray-900 dark:text-gray-50">{title}</DrawerTitle>
           <DrawerClose asChild><Button variant="ghost" aria-label="Close" className={iconBtn}><RiCloseLine className="size-5" /></Button></DrawerClose>
         </div>

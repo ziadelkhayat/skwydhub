@@ -285,7 +285,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
           {/* a fixed height: the cart doesn't move when the order's details show or go */}
           <div className="flex h-[58px] shrink-0 items-start gap-2 overflow-hidden px-4 pt-3 text-base">
             <Button type="button" variant="ghost" aria-label="Back to Call Center" onClick={onClose} className="-ms-1.5 -mt-1 shrink-0 p-2 text-gray-500 dark:text-gray-400"><RiArrowLeftSLine className="size-5" aria-hidden="true" /></Button>
-            {(prevO ? prevO.type : type) === "delivery" ? <RiEBike2Line className="mt-0.5 size-5 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" /> : <RiShoppingBagLine className="mt-0.5 size-5 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" />}
+            {(prevO ? prevO.type : type) === "delivery" ? <RiEBike2Line className="mt-0.5 size-5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /> : <RiShoppingBagLine className="mt-0.5 size-5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />}
             <div className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">{/* the order type, with the order's status under it */}
             <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5">
               {/* the order type: Pickup or Delivery */}

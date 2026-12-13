@@ -330,7 +330,7 @@ export function Register() {
   // the theme: Light, Dark, or System (the tablet's own setting); kept on this device
   const themePage = () => setDlg(<Panel area={area} icon={RiSunLine} title="Theme" onClose={fnPage}><RadioCardGroup aria-label="Theme" value={getTheme()} onValueChange={k => { setTheme(k as "light" | "dark" | "system"); themePage(); }} className={PICK_GRID}>
     {([["light", "Light", RiSunLine], ["dark", "Dark", RiMoonLine], ["system", "System", RiComputerLine]] as const).map(([k, l, Ic]) => <RadioCardItem key={k} value={k} className="flex h-full items-center gap-3 px-4 py-0"><RadioCardIndicator />
-      <Ic className="size-6 text-blue-600 dark:text-blue-500" aria-hidden="true" /><span className="text-base font-semibold text-gray-900 dark:text-gray-50">{l}</span></RadioCardItem>)}</RadioCardGroup></Panel>);
+      <Ic className="size-6 text-gray-500 dark:text-gray-400" aria-hidden="true" /><span className="text-base font-semibold text-gray-900 dark:text-gray-50">{l}</span></RadioCardItem>)}</RadioCardGroup></Panel>);
   const fnPage = () => { setFromFn(false); const close = () => setDlg(null), go = (f: () => void) => () => { setFromFn(true); f(); };
     const till = () => { if (!can(S, cashier, "pos_shift")) return say("Your role doesn't allow opening or closing the till."); tillDlg(); };
     const endDay = () => { if (!can(S, cashier, "pos_endday")) return say("Your role doesn't allow ending the day."); const b = endDayBlock(x); if (b) return say(b); setDlg(<EndDayDialog x={x} onDone={m => { setDlg(null); done(m); }} />); };
@@ -442,7 +442,7 @@ export function Register() {
       <aside className="relative z-[1] flex h-full flex-col border-r border-gray-200 bg-white dark:border-gray-900 dark:bg-[#090E1A]" style={{ width: CART_W }}>
         {/* a fixed height: the cart doesn't move when the order's details show or go */}
         <div className="flex h-[64px] shrink-0 items-start gap-2 overflow-hidden px-4 pt-2 text-base">
-          {(() => { const TI = otype === "delivery" ? RiEBike2Line : otype === "dinein" ? RiStore2Line : RiShoppingBagLine; return <TI className="mt-1.5 size-6 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" />; })()}
+          {(() => { const TI = otype === "delivery" ? RiEBike2Line : otype === "dinein" ? RiStore2Line : RiShoppingBagLine; return <TI className="mt-1.5 size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />; })()}
           <div className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">{/* the order type (and the table), with the order's status under it */}
           <div className="flex h-9 min-w-0 max-w-full flex-nowrap items-center gap-1.5">{/* row 1, fixed height: the type, then the table on the same line */}
             {/* the order type: a dropdown on a new order (Pickup / Delivery open the customer window) */}
@@ -472,7 +472,7 @@ export function Register() {
         </div>
         <div className="flex h-[76px] shrink-0 items-center gap-2 border-b border-gray-200 px-4 dark:border-gray-800">
           <Button variant="secondary" disabled={!!live_eo && !(c.name || c.phone)} onClick={() => (live_eo ? viewCust() : askCust(otype))} className="h-14 flex-1 justify-start gap-2.5 rounded-md px-4 text-left">
-            <RiUserLine className="size-5 shrink-0 text-gray-600 dark:text-gray-400" aria-hidden="true" />
+            <RiUserLine className="size-5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />
             <span className="min-w-0 flex-1">{c.name || c.phone ? <><span className="block truncate text-base font-semibold">{c.name || c.phone}</span>{c.name && c.phone ? <span className="block truncate text-xs font-normal text-gray-500 dark:text-gray-400">{c.phone}</span> : null}</> : <span className="text-base font-normal text-gray-500 dark:text-gray-400">Add customer</span>}</span>
           </Button>
           {/* ✕ takes the customer off the order; a pickup or delivery order becomes In Store */}
@@ -625,7 +625,7 @@ const Sum = ({ l, r }: { l: string; r: string }) => <div className="flex justify
 // a button of the bottom bar: the icon over its label, 68px high
 const NavB = ({ icon: Ic, label, onClick, n, pre }: { icon: RemixiconComponentType | "mascot"; label: string; onClick: () => void; n?: number; pre?: () => void }) => (
   <Button type="button" variant="ghost" onClick={() => { pre?.(); onClick(); }} className="h-full flex-auto gap-2 px-2 text-gray-700 dark:text-gray-300">
-    {Ic === "mascot" ? <span className="shrink-0 [--sk-mark:#D23C24] dark:[--sk-mark:#FF7F66]"><SkwydMark markClass="h-7 w-[22px]" sw={7.2} /></span> : <Ic className="size-6 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" />}{label}
+    {Ic === "mascot" ? <span className="shrink-0 [--sk-mark:#D23C24] dark:[--sk-mark:#FF7F66]"><SkwydMark markClass="h-7 w-[22px]" sw={7.2} /></span> : <Ic className="size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />}{label}
     {n ? <span className="absolute right-3 top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-xs font-bold text-white dark:border-gray-950">{n}</span> : null}</Button>);
 
 // a menu tile: a Tremor card with the photo across its top (cropped to fit), the name on up to 3 lines and the price in blue;
