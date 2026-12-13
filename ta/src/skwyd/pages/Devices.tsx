@@ -40,7 +40,7 @@ const newCode = () => String(Math.floor(100000 + Math.random() * 900000));
 const online = (d: Row) => !!d.lastSeen && Date.now() - +new Date(d.lastSeen) < 6 * 60000;
 const OT3: [string, string][] = [["dinein", "In Store"], ["takeaway", "Pickup"], ["delivery", "Delivery"]];
 
-/** a device that is deactivated or deleted leaves no till open (same as the portal's closeDeviceTill) */
+/** a device that is deactivated or deleted leaves no till open: closed as not counted (counted cash and difference left empty, shown as "Not counted"), never as a balanced drawer */
 async function closeDeviceTill(deviceId: string) {
   try {
     const { data: open } = await sb.from("shifts").select("id,opening_cash").eq("device_id", deviceId).is("closed_at", null);
@@ -50,7 +50,7 @@ async function closeDeviceTill(deviceId: string) {
       const cash = l.filter(isCash).reduce((a, o) => a + (+o.total || 0), 0);
       const owed = l.filter(o => isCash(o) && o.type === "delivery" && o.driver_id && o.status === "closed" && !o.driver_settled_at).reduce((a, o) => a + (+o.total || 0), 0);
       const expected = +((+sh.opening_cash || 0) + cash - owed).toFixed(2);
-      await sb.from("shifts").update({ closed_at: new Date().toISOString(), orders: l.filter(o => o.status === "closed").length, sales: +l.reduce((a, o) => a + (+o.total || 0), 0).toFixed(2), expected_cash: expected, counted_cash: expected, difference: 0 }).eq("id", sh.id).is("closed_at", null);
+      await sb.from("shifts").update({ closed_at: new Date().toISOString(), orders: l.filter(o => o.status === "closed").length, sales: +l.reduce((a, o) => a + (+o.total || 0), 0).toFixed(2), expected_cash: expected, counted_cash: null, difference: null }).eq("id", sh.id).is("closed_at", null);
     }
   } catch (e) { console.error("close device till", e); }
 }
@@ -103,12 +103,14 @@ function DevicePage({ d, s, bName, back }: { d: Row; s: S; bName: (id?: string) 
   };
   const deactivate = async () => {
     if (!(await askYes("Deactivate this device? The tablet signs out and gets a new activation code.", "Deactivate", true))) return;
-    const code = newCode(); await closeDeviceTill(d.id);
-    try { await put("devices", d.id, { code, activatedAt: null }); toast("Device deactivated · new activation code " + code); } catch { toast("Couldn't deactivate. Only the owner or an admin can change devices.", "error"); }
+    const code = newCode();   // the till is closed only once the device change went through
+    try { await put("devices", d.id, { code, activatedAt: null }); } catch { return toast("Couldn't deactivate. You need Manage Settings to change devices.", "error"); }
+    await closeDeviceTill(d.id); toast("Device deactivated · new activation code " + code);
   };
   const del = async () => {
     if (!(await askYes("Delete this device? Its past orders are kept.", "Delete", true))) return;
-    await closeDeviceTill(d.id); await put("devices", d.id, { deleted: true }); toast("Device deleted"); back();
+    try { await put("devices", d.id, { deleted: true }); } catch { return toast("Couldn't delete. You need Manage Settings to change devices.", "error"); }
+    await closeDeviceTill(d.id); toast("Device deleted"); back();
   };
   return (
     <>

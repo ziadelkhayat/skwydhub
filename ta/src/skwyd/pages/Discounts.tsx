@@ -47,13 +47,17 @@ export default function DiscountsPage() {
   if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const list: any[] = (s.settings.find(x => x.id === "discounts") as any)?.list || [];
   const saveList = async (l: any[]) => { try { await put("settings", "discounts", { list: l }); return true; } catch { toast("Couldn't save. Only the owner or an admin can change discounts.", "error"); return false; } };
+  const cps: any[] = (s.settings.find(x => x.id === "coupons") as any)?.list || [];
+  // a discount a coupon still points at can't be deleted: the coupon would stop working at the POS and online
+  const inUse = (did: string) => { const u = cps.filter(c => !c.deleted && c.discountId === did); if (!u.length) return false;
+    toast(`Can't delete. ${u.length} coupon${u.length > 1 ? "s use" : " uses"} this discount (${u.map(c => c.name || c.code).join(", ")}). Change or delete ${u.length > 1 ? "those coupons" : "that coupon"} first.`, "error"); return true; };
   const patch = (did: string, p: any) => saveList(list.map(d => d.id === did ? { ...d, ...p } : d));
   const open = id && list.find(d => d.id === id);
   const dlg = form !== undefined && <DiscountForm d={form} list={list} onClose={() => setForm(undefined)} onSave={async (l, nid) => { const ok = await saveList(l); if (ok && nid) void nav("/discounts?id=" + nid); return ok; }}
-    onDelete={async () => { if (await patch(form.id, { deleted: true })) { toast("Discount deleted"); setForm(undefined); void nav("/discounts"); } }} />;
+    onDelete={async () => { if (!inUse(form.id) && await patch(form.id, { deleted: true })) { toast("Discount deleted"); setForm(undefined); void nav("/discounts"); } }} />;
   // a discount opens on its edit fields (as an item does)
   if (open) return <DiscountPage d={open} s={s} back={() => nav("/discounts")} patch={p => patch(open.id, p)} form={head => <DiscountForm key={open.id} d={open} list={list} inline={head} onClose={() => {}} onSave={saveList}
-    onDelete={async () => { if (await patch(open.id, { deleted: true })) { toast("Discount deleted"); void nav("/discounts"); } }} />} />;
+    onDelete={async () => { if (!inUse(open.id) && await patch(open.id, { deleted: true })) { toast("Discount deleted"); void nav("/discounts"); } }} />} />;
   const del = tab === "deleted";
   const rows = list.filter(d => !!d.deleted === del);   // in the saved order (Sort), which the POS uses too
   return (
@@ -72,7 +76,7 @@ export default function DiscountsPage() {
         actions={<>{!del && <Button type="button" variant="secondary" className="h-[30px] py-1" onClick={() => setSorting(true)}>Sort</Button>}<Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setForm(null)}><RiAddLine className="size-4" />Create Discount</Button></>}
         onRowClick={del ? undefined : d => openWin("/discounts?id=" + d.id)}
         rowActions={del ? [{ label: "Restore", onSelect: async d => { if (await patch(d.id, { deleted: false })) toast("Discount restored"); } }]
-          : [{ label: "Open", onSelect: d => openWin("/discounts?id=" + d.id) }, { label: "Edit", onSelect: d => setForm(d) }, { label: "Delete", danger: true, onSelect: async d => { if (await askYes("Delete " + d.name + "?", "Delete", true) && await patch(d.id, { deleted: true })) toast("Discount deleted"); } }]}
+          : [{ label: "Open", onSelect: d => openWin("/discounts?id=" + d.id) }, { label: "Edit", onSelect: d => setForm(d) }, { label: "Delete", danger: true, onSelect: async d => { if (!inUse(d.id) && await askYes("Delete " + d.name + "?", "Delete", true) && await patch(d.id, { deleted: true })) toast("Discount deleted"); } }]}
         empty={<EmptyState text={del ? "No deleted discounts" : "No discounts yet"} />}
       />
       {dlg}

@@ -35,3 +35,5 @@ Roles (`2026-12-13-role-permissions.sql`): apply it and run `role-permissions-te
 Saves in one step (`2026-12-13-save-in-one-step.sql`): apply it after the roles change and run `save-in-one-step-tests.sql` (rolled back); every line should end in "ok". A two-session check (the team app holding the time clock while a manager clocks someone out) kept both changes; the old read-then-write way lost the clock-in.
 
 Team leave and driver payments (`2026-12-13-team-leave-delivery.sql`): after seed.sql, apply it and run `team-leave-delivery-tests.sql`; every line should end in "ok".
+
+Stock transfers (`2026-12-13-transfer-receive.sql`): run `transfer-receive-tests.sql` after it (rolled back); every line should end in "ok" (18). With the old function, receiving 12 of 10 sent was allowed.
