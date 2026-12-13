@@ -7,7 +7,7 @@ import { Card } from "@/components/tremor/Card";
 import { RadioCardGroup, RadioCardIndicator, RadioCardItem } from "@/components/tremor/RadioCardGroup";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { cx } from "@/components/tremor/utils";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { bizDate, chg2, CUR2, DEC, due2, rd, expectedCash, money, money2, newId, normPhone, num2, openDay, openShift, payMethods, phoneVariants, quickTender, shiftSales, type Ctx, type PayMethod } from "../lib/pos";
 import { useStore } from "../lib/store-lib";
 import { NumPad, PadBubble, Sheet, Stepper } from "./Pickers";
@@ -76,7 +76,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse }: 
             <div className="grid grid-cols-2 gap-2">{[...new Set(quick)].map((q, i) => <Button key={q} variant="secondary" className="h-12 rounded-md text-base"
               onClick={() => { setTouched(true); if (cur === 2) { setV2(String(q)); if (i === 0) setV1(""); } else { setV1(String(q)); if (i === 0) setV2(""); } }}>{i === 0 ? "Exact" : cur === 2 ? num2(q, c2!.dec) : m(q)}</Button>)}</div>
             <div className="flex items-start justify-between border-t border-gray-200 pt-3 dark:border-gray-800"><span className="font-medium text-gray-900 dark:text-gray-50">{short ? "Remaining" : "Change"}</span>
-              <div className="text-right"><p className={cx("text-xl font-bold tabular-nums", short ? "text-red-600 dark:text-red-500" : change ? "text-emerald-600 dark:text-emerald-500" : "text-gray-900 dark:text-gray-50")}><CountUp v={short ? total - paid : change} f={m} /></p>
+              <div className="text-right"><p className={cx("text-xl font-bold tabular-nums", short ? "text-red-600 dark:text-red-500" : change ? "text-emerald-600 dark:text-emerald-500" : "text-gray-900 dark:text-gray-50")}>{m(short ? total - paid : change)}</p>
                 {c2 ? <p className="text-xs text-gray-500 dark:text-gray-400">= {c2.code} {num2(short ? due2(x.S, total - paid) : chg2(x.S, change), c2.dec)}</p> : null}</div></div>
           </> : pm.type === "house" ? (ha === "load" || !ha ? <Callout title="Checking the house account…" variant="neutral" />
               : ha === "none" ? <Callout title="No house account" variant="error">Enable it for this customer in the back office (Customers).</Callout>
@@ -92,7 +92,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse }: 
 export function ChangeShown({ amount, title, money: m, second, onClose }: { amount: number; title: string; money: (n: number) => string; second?: string; onClose: () => void }) {
   return (
     <Sheet title={title} width={420} onClose={onClose} footer={<Button className="h-12 w-full text-base" onClick={onClose}>New Order</Button>}>
-      <div className="flex flex-col items-center gap-1 py-4"><p className="text-sm text-gray-500 dark:text-gray-400">Change</p><p className="text-5xl font-bold tabular-nums text-emerald-600"><CountUp v={amount} f={m} from0 /></p>{second ? <p className="text-lg text-gray-500 dark:text-gray-400">= {second}</p> : null}</div>
+      <div className="flex flex-col items-center gap-1 py-4"><p className="text-sm text-gray-500 dark:text-gray-400">Change</p><p className="text-5xl font-bold tabular-nums text-emerald-600">{m(amount)}</p>{second ? <p className="text-lg text-gray-500 dark:text-gray-400">= {second}</p> : null}</div>
     </Sheet>);
 }
 
@@ -174,10 +174,3 @@ export function EndDayDialog({ x, onDone }: { x: Ctx; onDone: (msg?: string) => 
     </Sheet>);
 }
 
-// a money figure that changes by sliding: the new amount slides in (the old one is not shown) (up when it grows, down when it drops); from0: it slides in when shown
-function CountUp({ v, f, from0 }: { v: number; f: (n: number) => string; from0?: boolean }) {
-  const last = useRef(v), [o, setO] = useState<{ a: number; k: number } | null>(null), [k0] = useState(() => (from0 ? 1 : 0));
-  useEffect(() => { if (last.current === v) return; const a = last.current; last.current = v; setO({ a, k: Date.now() }); const t = setTimeout(() => setO(null), 380); return () => clearTimeout(t); }, [v]);
-  const up = o ? v > o.a : true;
-  return <span className="inline-grid"><span key={"n" + (o?.k || k0)} className={o || k0 ? (up ? "pos-in-up" : "pos-in-dn") : ""} style={{ gridArea: "1/1" }}>{f(v)}</span></span>;
-}
