@@ -58,13 +58,13 @@ export function BasketSheet() {
   const step = (ix: number, d: 1 | -1) => o.setCart(c => c.flatMap((x, i) => (i !== ix ? [x] : x.qty + d < 1 ? [] : [{ ...x, qty: x.qty + d }])));
   const edit = (ix: number) => { const it = cart[ix], par = o.m.products.find(p => (p.variants || []).some(v => v.productId === it.productId)) || o.m.products.find(p => p.id === it.productId); if (!par) return; o.setSheet(null); o.setItem({ p: par, edit: ix }); };
   if (open && !cart.length) return (
-    <Sheet open onClose={() => o.setSheet(null)} title="Your basket" footer={<Button className="h-11 w-full" onClick={() => o.setSheet(null)}><RiAddLine className="size-5" />Add items</Button>}>
+    <Sheet open onClose={() => o.setSheet(null)} title="Your basket" footer={<Button className="gap-1.5 h-11 w-full" onClick={() => o.setSheet(null)}><RiAddLine className="size-5" />Add items</Button>}>
       <div className="py-10 text-center"><RiShoppingCart2Line className="mx-auto size-10 text-gray-300 dark:text-gray-700" /><b className="mt-3 block text-base font-semibold text-gray-900 dark:text-gray-50">Your basket is empty</b><p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Add items from the menu to start your order.</p></div>
     </Sheet>
   );
   return (
     <Sheet open={open} onClose={() => o.setSheet(null)} title="Your basket"
-      footer={<div className="space-y-2"><Button variant="secondary" className="h-11 w-full" onClick={() => o.setSheet(null)}><RiAddLine className="size-5" />Add more items</Button>
+      footer={<div className="space-y-2"><Button variant="secondary" className="gap-1.5 h-11 w-full" onClick={() => o.setSheet(null)}><RiAddLine className="size-5" />Add more items</Button>
         <Button className="h-11 w-full justify-between px-4" disabled={low} onClick={() => o.openCart("details")}><span>Continue</span>{btnTotal(o, t.grand)}</Button></div>}>
       <Steps n={1} />
       <ul className="divide-y divide-gray-200 dark:divide-gray-800">{cart.map((i, ix) => (
@@ -181,7 +181,7 @@ function Details() {
               return <RadioCardItem key={a.id} value={a.id} disabled={!inZ} className={cx(radioItem, "w-full")}><RadioCardIndicator />
                 <span className="min-w-0"><b className="block font-medium text-gray-900 dark:text-gray-50">{a.label || "Address"}</b><small className="block truncate text-xs text-gray-500 dark:text-gray-400">{[a.street, a.building].filter(Boolean).join(", ") || "Pinned location"}{inZ ? "" : " · Outside the delivery area"}</small></span></RadioCardItem>; })}
           </RadioCardGroup>}
-          <Button variant="secondary" type="button" className="h-11 w-full border-dashed" onClick={() => o.setSheet({ k: "loc", view: "map", draft: { forNew: true }, ret: "checkout" })}><RiMapPin2Line className="size-5 text-blue-600 dark:text-blue-400" />Add new address</Button></div>}
+          <Button variant="secondary" type="button" className="gap-1.5 h-11 w-full border-dashed" onClick={() => o.setSheet({ k: "loc", view: "map", draft: { forNew: true }, ret: "checkout" })}><RiMapPin2Line className="size-5 text-blue-600 dark:text-blue-400" />Add new address</Button></div>}
         <div className="grid grid-cols-2 gap-3">{AF.map(([k, l, req, ph]) => <Field key={k} id={"cA_" + k} label={l} className={k === "building" || k === "floor" ? "" : "col-span-2"}>
           <Input id={"cA_" + k} required={req} placeholder={ph} autoComplete={k === "street" ? "street-address" : undefined} value={String(af[k as keyof typeof af] || "")} onChange={e => setAf({ ...af, [k]: e.target.value })} /></Field>)}</div></>}
 

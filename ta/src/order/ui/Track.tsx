@@ -48,7 +48,7 @@ function Body() {
       <ul className="mt-3 space-y-1.5 border-t border-gray-200 pt-3 text-sm dark:border-gray-800">{its.map((it, k) => <li key={k} className="flex gap-2"><span className="text-gray-500 tabular-nums">{+it.qty || 1}×</span><b className="flex-1 font-medium">{it.name}</b><span className="tabular-nums">{usd((+it.price || 0) * (+it.qty || 1))}</span></li>)}</ul>
       <div className="mt-3 flex justify-between border-t border-gray-200 pt-3 text-sm font-semibold dark:border-gray-800"><span>Total</span><span className="tabular-nums">{usd(+(x.total || 0) || 0)}</span></div>
     </Card>
-    {tk.wa && (x.id === "_new" || x.id === tk.placed) && <Button asChild variant="secondary" className="h-11 w-full"><a href={tk.wa} target="_blank" rel="noopener"><RiWhatsappLine className="size-5" />Send it on WhatsApp</a></Button>}
+    {tk.wa && (x.id === "_new" || x.id === tk.placed) && <Button asChild variant="secondary" className="gap-1.5 h-11 w-full"><a href={tk.wa} target="_blank" rel="noopener"><RiWhatsappLine className="size-5" />Send it on WhatsApp</a></Button>}
     <Button variant="secondary" className="h-11 w-full" onClick={o.trkClose}>Back to the menu</Button>
   </div>;
 }

@@ -135,7 +135,7 @@ function Addrs() {
       <Button variant="ghost" type="button" className={ib} onClick={() => o.setSheet({ k: "loc", view: "form", draft: { ...a, edit: true }, ret: "acct" })} aria-label={"Edit " + (a.label || "address")}><RiPencilLine /></Button>
       <Button variant="ghost" type="button" className={ib + " text-red-600 dark:text-red-500"} onClick={() => setAsk(a)} aria-label={"Delete " + (a.label || "address")}><RiDeleteBinLine /></Button></div>)
       : <p className="text-sm text-gray-500 dark:text-gray-400">No saved addresses yet.</p>}</div>
-    <Button className="mt-4 h-11 w-full" onClick={() => o.setSheet({ k: "loc", view: "map", draft: { forNew: true }, ret: "acct" })}><RiAddLine className="size-5" />Add new address</Button>
+    <Button className="gap-1.5 mt-4 h-11 w-full" onClick={() => o.setSheet({ k: "loc", view: "map", draft: { forNew: true }, ret: "acct" })}><RiAddLine className="size-5" />Add new address</Button>
     <Dialog open={!!ask} onOpenChange={v => !v && setAsk(null)}>
       <DialogContent className="max-w-sm">
         <DialogHeader><DialogTitle>Delete this address?</DialogTitle>
@@ -204,8 +204,8 @@ export function OrdersSheet() {
             <small className="text-xs text-gray-500 dark:text-gray-400">{isNaN(+d) ? "" : dmy(d) + " · " + timeLbl(d)}{x.no ? " · #" + x.no : ""}</small></div><Badge variant={OSV[st[1]]}>{st[0]}</Badge></div>
           <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-gray-600 dark:text-gray-400">{its.slice(0, 4).map((it, k) => <span key={k}>{+it.qty || 1}× {it.name}</span>)}{its.length > 4 && <span>+{its.length - 4} more</span>}</div>
           <div className="mt-3 flex items-center gap-2"><b className="flex-1 text-sm font-semibold tabular-nums">{o.usd(+(x.total || 0) || 0)}</b>
-            {x.id && <Button variant="secondary" className="h-8" onClick={() => o.trkOpen(x.id!)}><RiTimeLine className="size-4" />{["review", "pending", "active"].includes(x.status || "") ? "Track" : "Details"}</Button>}
-            <Button variant="secondary" className="h-8" onClick={() => o.reorder(x)}><RiAddLine className="size-4" />Reorder</Button></div></Card>; })}</div>
+            {x.id && <Button variant="secondary" className="gap-1.5 h-8" onClick={() => o.trkOpen(x.id!)}><RiTimeLine className="size-4" />{["review", "pending", "active"].includes(x.status || "") ? "Track" : "Details"}</Button>}
+            <Button variant="secondary" className="gap-1.5 h-8" onClick={() => o.reorder(x)}><RiAddLine className="size-4" />Reorder</Button></div></Card>; })}</div>
       : <div className="py-10 text-center"><RiFileList3Line className="mx-auto size-10 text-gray-300 dark:text-gray-700" /><b className="mt-3 block text-base font-semibold text-gray-900 dark:text-gray-50">No orders yet</b><p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Your orders will show here after you place one.</p>
         <Button className="mt-5" onClick={() => o.setSheet(null)}>Browse the menu</Button></div>}
   </Sheet>;
