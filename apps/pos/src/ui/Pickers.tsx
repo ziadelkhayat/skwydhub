@@ -6,7 +6,7 @@ import { OnScreenKeyboard, TextInput, useKbHeight } from "./Keyboard";
 import { modRule, type ModData, type ModOpt } from "../lib/pos";
 import { C, F, R } from "../lib/theme";
 import { Icon } from "./Icon";
-import { Btn, Pad, T } from "./kit";
+import { Btn, Pad, T, tileSurface } from "./kit";
 import { Bubble, touched } from "./Bubble";
 
 export function Sheet({ title, onClose, width = 680, children, footer }: { title: string; onClose: () => void; width?: number; children: React.ReactNode; footer?: React.ReactNode }) {
@@ -84,7 +84,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area }: 
                   {l.opts.map(o => { const n = sel[gi][o.id] || 0, mx = +(l.max || 0), full = mx > 1 && cnt(gi) >= mx && !n, dis = o.oos || full, rep = l.multi && mx !== 1;
                     return (
                       <Pressable key={o.id} accessibilityRole="button" accessibilityLabel={o.name + (n ? ", " + n + " picked" : "")} disabled={dis && !n} onPress={() => tap(gi, o)}
-                        style={({ pressed }) => ({ width: tw, minHeight: 64, borderRadius: 6, borderWidth: n ? 2 : 1, borderColor: n ? C.brand500 : C.line, backgroundColor: n ? C.brand50 : pressed ? C.bg2 : "#fff", paddingHorizontal: 14, paddingVertical: 10, justifyContent: "center", opacity: dis && !n ? 0.45 : 1 })}>
+                        style={({ pressed }) => ({ ...tileSurface(pressed, !!n), width: tw, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10, justifyContent: "center", opacity: dis && !n ? 0.45 : 1 })}>
                         <T w="m" size={14} numberOfLines={2} style={{ paddingRight: n ? 26 : 0 }}>{o.name}</T>
                         <T size={12.5} color={o.oos ? C.warn : C.mut}>{o.oos ? "Out of stock" : o.price ? "+" + money(o.price) : "Free"}</T>
                         {n ? <View style={{ position: "absolute", top: rep ? -10 : 8, right: rep ? -10 : 10, minWidth: rep ? 30 : 24, height: rep ? 30 : 24, borderRadius: 15, backgroundColor: C.brand600, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 }}>
@@ -127,7 +127,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area }: 
             {l.opts.map(o => { const n = sel[gi][o.id] || 0, mx = +(l.max || 0), full = mx > 1 && cnt(gi) >= mx && !n, dis = o.oos || full;
               return (
                 <Pressable key={o.id} accessibilityRole="button" accessibilityLabel={o.name + (n ? ", " + n + " picked" : "")} disabled={dis && !n} onPress={() => tap(gi, o)}
-                  style={{ width: 140, height: 96, borderRadius: R.md, borderWidth: n ? 2 : 1, borderColor: n ? C.brand : C.line, backgroundColor: n ? C.brand50 : "#fff", padding: 10, justifyContent: "space-between", opacity: dis && !n ? 0.45 : 1 }}>
+                  style={({ pressed }) => ({ ...tileSurface(pressed, !!n), width: 140, height: 96, padding: 10, justifyContent: "space-between", opacity: dis && !n ? 0.45 : 1 })}>
                   <T w={n ? "s" : "m"} size={14} numberOfLines={2} color={n ? C.brand600 : C.ink} style={{ paddingRight: n ? 22 : 0 }}>{o.name}</T>
                   <T size={12} color={o.oos ? C.warn : C.mut}>{o.oos ? "Out of stock" : o.price ? "+" + money(o.price) : ""}</T>
                   {n ? <View style={{ position: "absolute", top: 6, right: 6, minWidth: 22, height: 22, borderRadius: 11, backgroundColor: C.brand, alignItems: "center", justifyContent: "center", paddingHorizontal: 5 }}><T w="s" size={12} color="#fff">{l.multi && mx !== 1 ? n : "✓"}</T></View> : null}
@@ -148,8 +148,8 @@ export function VariantPicker({ name, setName, list, money, onDone }: { name: st
       <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8, marginBottom: 10 }}><T w="s" size={15}>{setName || "Choose a variant"}</T><T size={12} color={C.mut}>Choose 1</T></View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
         {list.map(v => <Pressable key={v.id} accessibilityRole="button" disabled={v.oos} onPress={() => onDone(v.id)}
-          style={({ pressed }) => ({ width: 170, height: 96, borderRadius: R.md, borderWidth: 1, borderColor: C.line, backgroundColor: pressed ? C.brand50 : "#fff", padding: 14, justifyContent: "space-between", opacity: v.oos ? 0.45 : 1 })}>
-          <T w="s" size={15}>{v.name}</T><T w="m" size={14} color={v.oos ? C.warn : C.brand}>{v.oos ? "Out of stock" : money(v.price)}</T></Pressable>)}
+          style={({ pressed }) => ({ ...tileSurface(pressed), width: 170, height: 96, padding: 14, justifyContent: "space-between", opacity: v.oos ? 0.45 : 1 })}>
+          <T w="s" size={15}>{v.name}</T><T w="m" size={14} color={v.oos ? C.warn : C.brand} style={{ fontVariant: ["tabular-nums"] }}>{v.oos ? "Out of stock" : money(v.price)}</T></Pressable>)}
       </View>
     </Sheet>
   );
