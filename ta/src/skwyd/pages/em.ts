@@ -31,8 +31,7 @@ export const offOf = (settings: Row[]) => offDays(settings.find(x => x.id === "p
 export const rqDays = (r: any, off: number[] = []) => { if (!r.fromDay) return 0; let n = 0; for (let d = d10s(r.fromDay), e = d10s(r.toDay || r.fromDay), k = 0; d <= e && k < 400; d = addDays(d, 1), k++) if (!off.includes(dowOf(d))) n++; return n; };
 export const rqUsed = (reqs: Row[], empId: string, type: string, year: number | string, off: number[] = []) => reqs.filter(r => !r.deleted && r.status === "approved" && r.kind === "time_off" && r.employeeId === empId && r.leaveType === type && d10s(r.fromDay).slice(0, 4) === String(year)).reduce((s, r) => s + rqDays(r, off), 0);
 export const rqOffOn = (reqs: Row[], empId: string, day: string) => reqs.find(r => !r.deleted && r.status === "approved" && r.kind === "time_off" && r.employeeId === empId && d10s(r.fromDay) <= day && day <= d10s(r.toDay || r.fromDay));
-/** a store passes when no brand is chosen or it belongs to the chosen brand */
-/** brand: "" (all) or one or more brand ids joined by commas */
+/** a store passes when no brand is chosen (brand "") or it belongs to one of the chosen brands (ids joined by commas) */
 export const inBrand = (branches: Row[], branchId: string, brand: string) => !brand || brand.split(",").includes(String(branches.find(b => b.id === branchId)?.brandId));
 /** store filter: "" (all) or ids joined by commas */
 export const inStore = (sel: string, id: unknown) => !sel || sel.split(",").includes(String((id as string | number | boolean | null | undefined) ?? ""));

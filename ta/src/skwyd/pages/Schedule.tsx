@@ -24,7 +24,7 @@ import { F } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
 import { addDays, d10s, dayOf, dmy, isoOf, LEAVE_T, monOf, overlaps, rqOffOn, shCost, shHrs, t5, tcHrs, tMin, today } from "./em";
-import { tzOf } from "../ui/date-lib";
+import { dayStart, tzOf } from "../ui/date-lib";
 
 const isAdminRow = (r: Row) => r.role === "owner" || r.role === "admin";
 const ini = (n: string) => String(n || "?").trim().split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
@@ -41,9 +41,9 @@ export default function SchedulePage() {
   const days = [...Array(nDays)].map((_, i) => addDays(first, i)), last = days[days.length - 1];
   // sales per day of this store, for labor %
   useEffect(() => { if (!br) return; let off = false;
-    void (async () => { const { data, error } = await sb.from("orders").select("total,status,created_at,brand_id").eq("branch_id", br).in("status", ["closed", "returned"]).gte("created_at", new Date(first + "T00:00:00").toISOString()).lt("created_at", new Date(addDays(first, nDays) + "T00:00:00").toISOString()).limit(10000);
-      if (off || error) return; const m: Record<string, number> = {}; (data || []).filter((o: any) => !brand || inSel(brand, o.brand_id)).forEach((o: any) => { const d = isoOf(new Date(o.created_at)); m[d] = (m[d] || 0) + (+o.total || 0); }); setSales(m); })();
-    return () => { off = true; }; }, [br, first, nDays, brand]);
+    void (async () => { const { data, error } = await sb.from("orders").select("total,status,created_at,brand_id").eq("branch_id", br).in("status", ["closed", "returned"]).gte("created_at", dayStart(first, tz).toISOString()).lt("created_at", dayStart(addDays(first, nDays), tz).toISOString()).limit(10000);
+      if (off || error) return; const m: Record<string, number> = {}; (data || []).filter((o: any) => !brand || inSel(brand, o.brand_id)).forEach((o: any) => { const d = dayOf(o.created_at, tz); m[d] = (m[d] || 0) + (+o.total || 0); }); setSales(m); })();
+    return () => { off = true; }; }, [br, first, nDays, brand, tz]);   // days in the business's time zone
   if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   if (!brs.length) return <><PageBreadcrumb pageTitle="Schedule" /><EmptyState text="No stores yet. Add a store first (Manage → Stores)." /></>;
   const shifts = s.work_shifts.filter(x => !x.deleted), reqs = s.work_requests, wd = +(s.settings.find(x => x.id === "payroll_settings") as any)?.workDays || 26;
@@ -116,7 +116,7 @@ export default function SchedulePage() {
       <PageBreadcrumb pageTitle="Schedule" />
       <div className="mb-6 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          {<FilterSelect multiple title="Brand" value={brand} onChange={v => setBrand(v)} all="All Brands" options={s.brands.filter(b => live(b) && b.active !== false).map(b => ({ value: String(b.id), label: String(b.name) }))} />}
+          <FilterSelect multiple title="Brand" value={brand} onChange={v => setBrand(v)} all="All Brands" options={s.brands.filter(b => live(b) && b.active !== false).map(b => ({ value: String(b.id), label: String(b.name) }))} />
           <FilterSelect title="Store" value={br} onChange={v => setBr(v)} required options={brs.map(b => ({ value: String(b.id), label: String(b.name) }))} />
           <SegTabs value={view} onChange={setView} items={[["day", "Day"], ["week", "Week"], ["month", "Month"]]} />
           <div className="flex items-center gap-2"><Button type="button" variant="secondary" aria-label="Previous" onClick={() => step(-1)} className="aspect-square p-2.5"><RiArrowLeftSLine className="size-5" /></Button>
