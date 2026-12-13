@@ -1,5 +1,5 @@
--- The staff lock (2026-12-13-staff-lock.sql). Run after staff-pins-tests.sql and staff-private-tests.sql with the lock applied.
--- The two "FAIL ... read" lines must not appear: each should be "ERROR: permission denied for table staff_users"; every other line ends in "ok".
+-- The staff lock (2026-12-13-tablet-lock.sql). Run after staff-pins-tests.sql and staff-private-tests.sql with the lock applied.
+-- The three "FAIL ... read" lines must not appear: each should be "ERROR: permission denied for table ..."; every other line ends in "ok".
 \pset tuples_only on
 \set ON_ERROR_STOP 0
 begin; set local role authenticated; set local test.uid = '00000000-0000-0000-0000-0000000000e2';
@@ -21,4 +21,15 @@ rollback;
 begin; set local role authenticated; set local test.uid = '00000000-0000-0000-0000-00000000000a';
 update staff_users set pay_rate = 650, pin_hash = 'h2' where id = 'usr_cc';
 select 'owner can still change pay and PIN: ' || case when (select pay_rate from skwyd_staff_private() where id = 'usr_cc') = 650 then 'ok' else 'FAIL' end;
+rollback;
+-- devices (the same lock)
+begin; set local role authenticated; set local test.uid = '00000000-0000-0000-0000-0000000000e2';
+select 'FAIL agent read activation codes ' || count(code) from devices;
+rollback;
+begin; set local role authenticated; set local test.uid = '00000000-0000-0000-0000-0000000000f3';
+select 'tablet reads the POS device columns: ' || case when count(*) > 0 then 'ok' else 'FAIL' end from (select id,name,type,branch_id,activated_at,last_seen,deleted,created_at,updated_at,reference,settings,auth_uid,company_id,uid from devices) x;
+rollback;
+begin; set local role authenticated; set local test.uid = '00000000-0000-0000-0000-00000000000a';
+update devices set code = '111222', activated_at = null where id = 'dev_new';
+select 'owner can still reset a code: ' || case when (select code from skwyd_device_codes() where id = 'dev_new') = '111222' then 'ok' else 'FAIL' end;
 rollback;

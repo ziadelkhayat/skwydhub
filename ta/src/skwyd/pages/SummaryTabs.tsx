@@ -10,12 +10,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRoot, Tab
 import { Tracker } from "@/components/tremor/Tracker";
 import { getColorClassName, type AvailableChartColorsKeys } from "@/components/tremor/lib/chartUtils";
 import { useCol, type Row } from "@/lib/db";
-import { sb } from "@/lib/supabase";
 import { fmtDateTime, money, openWin } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { live } from "../crud/crud-lib";
 import { EmptyState } from "../ui/EmptyState";
-import { moveType, unitCost } from "./inv-lib";
+import { moveType, rpcAll, stockAll, unitCost } from "./inv-lib";
+import { addDay, dayStart, tzOf } from "../ui/date-lib";
 import { rowKeys, rowRing } from "@/lib/row-keys";
 
 const n0 = (v: number) => Math.round(+v || 0).toLocaleString();
@@ -106,10 +106,10 @@ const KIND: Record<string, string> = { po: "Purchase Order", "purchase-orders": 
 export function InventoryTab({ locIds, from, to }: { locIds: string[] | null; from: string; to: string }) {
   const docs = (useCol("inv_docs") || []).filter(live), items = useCol("inv_items") || [], stores = useCol("branches") || [], whs = useCol("warehouses") || [];
   const [stock, setStock] = useState<any[] | null>(null), [hist, setHist] = useState<any[] | null>(null);
-  useEffect(() => { void sb.rpc("skwyd_stock_all").then(({ data }) => setStock(data || [])); }, []);
-  const histKey = JSON.stringify([from, to]), [histSeen, setHistSeen] = useState<string | null>(null);
+  useEffect(() => { void stockAll().then(({ data }) => setStock(data || [])); }, []);
+  const tz = tzOf((useCol("settings") || []).find((x: Row) => x.id === "company")), histKey = JSON.stringify([from, to, tz]), [histSeen, setHistSeen] = useState<string | null>(null);
   if (histKey !== histSeen) { setHistSeen(histKey); setHist(null); }
-  useEffect(() => { void sb.rpc("skwyd_inv_history", { p_from: from + "T00:00:00", p_to: to + "T23:59:59.999", p_loc: null, p_item: null }).then(({ data }) => setHist(data || [])); }, [from, to]);
+  useEffect(() => { void rpcAll("skwyd_inv_history", { p_from: dayStart(from, tz).toISOString(), p_to: new Date(+dayStart(addDay(to, 1), tz) - 1).toISOString(), p_loc: null, p_item: null }).then(({ data }) => setHist(data)); }, [from, to, tz]);
   const has = (id?: string) => !locIds || (!!id && locIds.includes(id)), locName = (id?: string) => stores.find(s => s.id === id)?.name || whs.find(w => w.id === id)?.name || "—";
   const inPer = (d: Row) => { const t = String(d.receivedAt || d.submittedAt || d.createdAt || "").slice(0, 10); return t >= from && t <= to; };
   const mine = docs.filter(d => has(d.locationId) || has(d.destId)), uc = unitCost(items), itemOf = (id: string) => items.find(i => i.id === id);
