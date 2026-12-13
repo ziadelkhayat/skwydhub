@@ -15,8 +15,9 @@ import { useEffect, useState } from "react";
 import { live } from "../crud/crud-lib";
 import { EmptyState } from "../ui/EmptyState";
 import { levelOf, levelState, levelsDoc, moveType, rpcAll, stockAll, unitCost } from "./inv-lib";
-import { addDay, dayStart, tzOf } from "../ui/date-lib";
+import { addDay, bizDateOf, dayStart, tzOf } from "../ui/date-lib";
 import { rowKeys, rowRing } from "@/lib/row-keys";
+import { toast } from "../ui/toast-lib";
 
 const n0 = (v: number) => Math.round(+v || 0).toLocaleString();
 const dt = (v: any) => (v ? fmtDateTime(v) : "—");
@@ -92,12 +93,11 @@ export function StoresTab({ L, stores }: { L: any[] | null; stores: Row[] }) {
     </div>
     <StatTable title="Stores Statistics" empty="No stores yet."
       cols={[["Store"], ["Active Orders", true], ["Active Orders Amount", true], ["Occupied Tables", true], ["Offline Cashiers", true], ["Open Tills", true], ["Last Sync"], ["Last Order"]]}
-      rows={rows.map(({ x, s }) => [<>{s!.name}{s!.reference ? <span className="ms-1 text-gray-500 dark:text-gray-400">({s!.reference})</span> : null}</>, n0(x.active), money(x.amount), n0(x.tables), `${n0(x.offline)}/${n0(x.cashiers)}`, n0(x.tills), dt(x.sync), dt(x.last)])}
+      rows={rows.map(({ x, s }) => [<>{s!.name}{s!.code ? <span className="ms-1 text-gray-500 dark:text-gray-400">({s!.code})</span> : null}</>, n0(x.active), money(x.amount), n0(x.tables), `${n0(x.offline)}/${n0(x.cashiers)}`, n0(x.tills), dt(x.sync), dt(x.last)])}
       onRow={i => openWin("/store?id=" + rows[i].s!.id)} />
   </>);
 }
 
-// the inventory document page of a document
 const docRoute = (d: Row) => d.kind === "purchase" ? (d.reason === "po" ? "po" : "purchase-orders") : d.kind === "torder" ? "transfer-orders" : d.kind === "transfer" ? "transfers"
   : d.kind === "quantity" ? "quantity-adjustments" : d.kind === "cost" ? "cost-adjustments" : d.kind === "spot" ? (d.reason === "count" ? "inventory-count" : "spot-check") : d.kind === "production" ? "production" : "";
 const KIND: Record<string, string> = { po: "Purchase Order", "purchase-orders": "Purchasing", "transfer-orders": "Transfer Order", transfers: "Transfer", "quantity-adjustments": "Quantity Adjustment", "cost-adjustments": "Cost Adjustment", "inventory-count": "Inventory Count", "spot-check": "Spot Check", production: "Production" };
@@ -106,17 +106,20 @@ const KIND: Record<string, string> = { po: "Purchase Order", "purchase-orders": 
 export function InventoryTab({ locIds, from, to }: { locIds: string[] | null; from: string; to: string }) {
   const docs = (useCol("inv_docs") || []).filter(live), items = useCol("inv_items") || [], stores = useCol("branches") || [], whs = useCol("warehouses") || [];
   const [stock, setStock] = useState<any[] | null>(null), [hist, setHist] = useState<any[] | null>(null);
-  useEffect(() => { void stockAll().then(({ data }) => setStock(data || [])); }, []);
+  useEffect(() => { void stockAll().then(({ data, error }) => { if (error) toast("Couldn't load stock levels: " + error.message, "error"); setStock(data || []); }); }, []);
   const sets = useCol("settings") || [], tz = tzOf(sets.find((x: Row) => x.id === "company")), histKey = JSON.stringify([from, to, tz]), [histSeen, setHistSeen] = useState<string | null>(null);
   if (histKey !== histSeen) { setHistSeen(histKey); setHist(null); }
   useEffect(() => { void rpcAll("skwyd_inv_history", { p_from: dayStart(from, tz).toISOString(), p_to: new Date(+dayStart(addDay(to, 1), tz) - 1).toISOString(), p_loc: null, p_item: null }).then(({ data }) => setHist(data)); }, [from, to, tz]);
   const has = (id?: string) => !locIds || (!!id && locIds.includes(id)), locName = (id?: string) => stores.find(s => s.id === id)?.name || whs.find(w => w.id === id)?.name || "—";
-  const inPer = (d: Row) => { const t = String(d.receivedAt || d.submittedAt || d.createdAt || "").slice(0, 10); return t >= from && t <= to; };
+  const inPer = (d: Row) => { const t = d.receivedAt || d.submittedAt || d.createdAt; if (!t) return false; const day = bizDateOf(t, tz); return day >= from && day <= to; };
   const mine = docs.filter(d => has(d.locationId) || has(d.destId)), uc = unitCost(items), itemOf = (id: string) => items.find(i => i.id === id);
   const pending = mine.filter(d => d.status === "pending" && docRoute(d)).sort((a, b) => String(b.submittedAt || b.createdAt).localeCompare(String(a.submittedAt || a.createdAt)));
   // every item with a minimum at a place in view, under it there (an item never counted there counts as 0)
   const levels = levelsDoc(sets), qtyAt = (loc: string, id: string) => { const r = (stock || []).find(x => x.location_id === loc && x.item_id === id); return r ? +r.qty : undefined; };
-  const low = !stock ? [] : Object.entries(levels).flatMap(([id, per]) => Object.keys(per).filter(loc => has(loc)).map(loc => ({ loc, it: itemOf(id), lv: levelOf(levels, id, loc), q: qtyAt(loc, id) })))
+  // (places with a level of their own, and places holding stock of an item with its own older minimum for every place)
+  const pairs = new Map<string, [string, string]>(); Object.entries(levels).forEach(([id, per]) => Object.keys(per).forEach(loc => pairs.set(id + "|" + loc, [id, loc])));
+  (stock || []).forEach(r => { if (itemOf(r.item_id)?.minLevel != null && !levels[r.item_id]?.[r.location_id]) pairs.set(r.item_id + "|" + r.location_id, [r.item_id, r.location_id]); });
+  const low = !stock ? [] : [...pairs.values()].filter(([, loc]) => has(loc)).map(([id, loc]) => ({ loc, it: itemOf(id), lv: levelOf(levels, id, loc, itemOf(id)), q: qtyAt(loc, id) }))
     .filter(x => x.it && live(x.it) && ["out", "low"].includes(levelState(x.q, x.lv)));
   const top = (type: string) => { const m = new Map<string, number>(); (hist || []).filter(r => has(r.branch_id) && moveType(r) === type).forEach(r => m.set(r.item_id, (m.get(r.item_id) || 0) + Math.abs(+r.delta || 0) * (+uc(itemOf(r.item_id)) || 0)));
     return [...m.entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id, v]) => ({ name: String(itemOf(id)?.name || "—"), value: v })); };

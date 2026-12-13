@@ -23,7 +23,7 @@ export function Section({ title, desc, act, children, card = true, className }: 
 
 /** a tab row that scrolls sideways on small screens: the grey line is drawn inside the row (not as a border) and the tabs sit on it,
  *  so the active tab's underline covers it as in Tremor and the row has nothing to scroll up and down */
-export const TAB_SCROLL = "no-scrollbar max-w-full overflow-x-auto overflow-y-hidden border-b-0 shadow-[inset_0_-1px_0_0] shadow-gray-200 dark:shadow-gray-800 [&_span]:mb-0";
+const TAB_SCROLL = "no-scrollbar max-w-full overflow-x-auto overflow-y-hidden border-b-0 shadow-[inset_0_-1px_0_0] shadow-gray-200 dark:shadow-gray-800 [&_span]:mb-0";
 /** Tremor's TabNavigation in a row that scrolls sideways: the chosen tab is kept in view when it changes or the row is drawn again
  *  (picking "Deleted" at the end of the row no longer jumps the row back to its start) */
 export function TabRow({ className, children, ...p }: React.ComponentProps<typeof TabNavigation>) {

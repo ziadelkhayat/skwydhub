@@ -9,25 +9,27 @@ import { sb } from "@/lib/supabase";
 import { fmtDate, money, openWin } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
+import { bizDateOf, tzOf } from "../ui/date-lib";
+import { dmy } from "./em";
 import { Head, Info, None, Sec } from "./Details";
-// the order's items table: Tremor Table cells as they come
-const ITH = "", ITD = "", ITR = "";
 import { CHL, chkNo, ORD_ST, ordRef, srcOf, tel, TYPE_LBL, camel, useBizDate, bizDateTxt } from "./orders-lib";
 import { StatusDot } from "@/pos/ui/StatusDot";
 import { extraSt } from "@/pos/ui/status-lib";
 
-const tm = (t?: string) => t ? fmtDate(t) + " " + new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "—";
+// a time in the business's time zone, like the business date beside it
+const tmIn = (tz: string) => (t?: string) => t && !isNaN(+new Date(t)) ? dmy(bizDateOf(t, tz)) + " " + new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz }) : "—";
 const q2 = (n: any) => (+n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function OrderPage() {
   const id = useSearchParams()[0].get("id") || "";
-  const branches = useCol("branches") || [], brands = useCol("brands") || [], users = useCol("users") || [], bizDate = useBizDate();
-  const [o, setO] = useState<any>(undefined), [rel, setRel] = useState<any[]>([]);
+  const branches = useCol("branches") || [], brands = useCol("brands") || [], users = useCol("users") || [], bizDate = useBizDate(), tm = tmIn(tzOf((useCol("settings") || []).find(x => x.id === "company")));
+  const [o, setO] = useState<any>(undefined), [rel, setRel] = useState<any[]>([]), [err, setErr] = useState("");
   const [idSeen, setIdSeen] = useState<string | null>(null);
-  if (id !== idSeen) { setIdSeen(id); setO(undefined); setRel([]); }   // another order: start empty
+  if (id !== idSeen) { setIdSeen(id); setO(undefined); setRel([]); setErr(""); }   // another order: start empty
   useEffect(() => { let off = false;
     void (async () => {
-      const { data } = await sb.from("orders").select("*").eq("id", id).maybeSingle(); if (off) return;
+      const { data, error } = await sb.from("orders").select("*").eq("id", id).maybeSingle(); if (off) return;
+      if (error) { setO(null); setErr(error.message); return; }
       const x = data ? camel(data) : null; setO(x); if (!x) return;
       // its returns, or the order it returns
       const r = x.refundOf ? await sb.from("orders").select("id,ref,no,invoice_no,return_no,status,total,created_at").eq("id", x.refundOf)
@@ -37,7 +39,7 @@ export default function OrderPage() {
     return () => { off = true; }; }, [id]);
   const back = <Head back="Orders" backTo="/orders" title={o ? ordRef(o) : "Order"} />;
   if (o === undefined) return <>{back}<None t="Loading the order…" /></>;
-  if (!o) return <>{back}<None t="This order wasn't found." /></>;
+  if (!o) return <>{back}<None t={err ? "Couldn't load the order: " + err : "This order wasn't found."} /></>;
   const items: any[] = o.items || [], pay = o.payment || {}, ret = o.status === "refund";
   const who = (v?: string) => users.find(u => u.id === v || u.userId === v)?.name || v || "—";
   const charges: any[] = (o.charges || []).filter((c: any) => +c.amount);
@@ -58,14 +60,14 @@ export default function OrderPage() {
       </div></Sec>}
 
     <Sec title="Items">
-      {!items.length ? <None t="No items." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow><TableHeaderCell className={ITH}>Item</TableHeaderCell><TableHeaderCell className={ITH + " text-end"}>Quantity</TableHeaderCell><TableHeaderCell className={ITH + " text-end"}>Price</TableHeaderCell><TableHeaderCell className={ITH + " text-end"}>Total</TableHeaderCell></TableRow></TableHead><TableBody>
-        {items.map((it, i) => <TableRow key={i} className={ITR + (it.voided ? " opacity-60" : "")}>
-          <TableCell className={ITD}><span className={"font-medium text-gray-900 dark:text-gray-50" + (it.voided ? " line-through" : "")}>{it.name}</span>{it.voided && <Badge variant="error" className="ms-2">Void</Badge>}
+      {!items.length ? <None t="No items." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow><TableHeaderCell>Item</TableHeaderCell><TableHeaderCell className="text-end">Quantity</TableHeaderCell><TableHeaderCell className="text-end">Price</TableHeaderCell><TableHeaderCell className="text-end">Total</TableHeaderCell></TableRow></TableHead><TableBody>
+        {items.map((it, i) => <TableRow key={i} className={it.voided ? "opacity-60" : undefined}>
+          <TableCell><span className={"font-medium text-gray-900 dark:text-gray-50" + (it.voided ? " line-through" : "")}>{it.name}</span>{it.voided && <Badge variant="error" className="ms-2">Void</Badge>}
             {it.mods && <span className="block text-xs text-gray-500 dark:text-gray-400">{String(it.mods)}</span>}{it.note && <span className="block text-xs text-gray-500 dark:text-gray-400">Note: {it.note}</span>}</TableCell>
-          <TableCell className={ITD + " text-end"}>{q2(it.qty)}</TableCell><TableCell className={ITD + " text-end"}>{money(it.price)}</TableCell><TableCell className={ITD + " text-end"}>{money((+it.price || 0) * (+it.qty || 0) - (+it.disc || 0))}</TableCell></TableRow>)}
+          <TableCell className="text-end">{q2(it.qty)}</TableCell><TableCell className="text-end">{money(it.price)}</TableCell><TableCell className="text-end">{money((+it.price || 0) * (+it.qty || 0) - (+it.disc || 0))}</TableCell></TableRow>)}
         {([["Subtotal", o.subtotal], ["Discount", -(+o.discount || 0)], ...charges.map(c => [c.name, c.amount]), ["Delivery Fee", o.deliveryFee], ["Tax", o.tax]] as [string, any][])
-          .filter(([, v]) => v != null && +v !== 0).map(([l, v]) => <TableRow key={l}><TableCell colSpan={3} className={ITD + " text-end text-gray-500 dark:text-gray-400"}>{l}</TableCell><TableCell className={ITD + " text-end"}>{money(v)}</TableCell></TableRow>)}
-        <TableRow><TableCell colSpan={3} className={ITD + " text-end font-semibold text-gray-900 dark:text-gray-50"}>Total</TableCell><TableCell className={ITD + " text-end font-semibold text-gray-900 dark:text-gray-50"}>{money(o.total)}</TableCell></TableRow>
+          .filter(([, v]) => v != null && +v !== 0).map(([l, v]) => <TableRow key={l}><TableCell colSpan={3} className="text-end text-gray-500 dark:text-gray-400">{l}</TableCell><TableCell className="text-end">{money(v)}</TableCell></TableRow>)}
+        <TableRow><TableCell colSpan={3} className="text-end font-semibold text-gray-900 dark:text-gray-50">Total</TableCell><TableCell className="text-end font-semibold text-gray-900 dark:text-gray-50">{money(o.total)}</TableCell></TableRow>
       </TableBody></Table></div>}
     </Sec>
 

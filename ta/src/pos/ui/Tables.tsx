@@ -8,13 +8,12 @@ import { Card } from "@/components/tremor/Card";
 import { cx } from "@/components/tremor/utils";
 import { useEffect, useState } from "react";
 import type { Row } from "../lib/db";
-import { money, orderFields, totals, type Ctx } from "../lib/pos";
+import { money, orderCharges, orderDisc, orderFields, totals, type Ctx } from "../lib/pos";
 import { printerHas, printJob } from "../lib/print";
 import { useStore } from "../lib/store-lib";
 import { useHold } from "./hold";
 import { Panel } from "./Touch";
 import { tblLbl, tblParts } from "./tables-lib";
-
 
 // a table's colour shows how long it has been open
 const AGE = [{ l: "Free", c: "border-blue-100 bg-blue-50 dark:border-blue-500/20 dark:bg-blue-500/10", t: "text-emerald-600" }, { l: "Under 15 min", c: "border-emerald-400 bg-emerald-50 dark:bg-emerald-500/10", t: "text-emerald-700 dark:text-emerald-400" },
@@ -44,9 +43,10 @@ export function TablesDialog({ x: x0, onFree, onOpen, onClose, area }: { x: Ctx;
   const run = (k: string) => { const from = tm!.from!, now = new Date().toISOString();
     if (tm!.mode === "move") orders(from).forEach(o => write("orders", o.id, { table: tblParts(o.table).map(y => (y === from ? k : y)).join("+"), updatedAt: now }));
     else { const dst = orders(k)[0], srcs = orders(from).filter(o => o.id !== dst.id), items = [...(dst.items || []), ...srcs.flatMap(o => o.items || [])];
-      const y: Ctx = { ...x, otype: "dinein" }, t = totals(y, items, +dst.discount ? (dst.discountType === "amt" ? { type: "amt", value: +dst.discount } : { type: "pct", value: +dst.discountPct || 0 }) : null, (dst.charges || []).map((c: any) => c.id), Object.fromEntries((dst.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount])));
+      // worked out again with the order's own discount (as it was picked: an amount stays an amount, saved ones follow the items) and its own charges
+      const y: Ctx = { ...x, otype: "dinein" }, d = orderDisc(dst), t = totals(y, items, d, (dst.charges || []).map((c: any) => c.id), Object.fromEntries((dst.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount])), 0, orderCharges(dst));
       // the merged table becomes free: the order keeps only its own table
-      const f: any = orderFields(y, items, t, { table: String(dst.table || k), guests: [dst, ...srcs].reduce((a, o) => a + (+o.guests || 0), 0), receiptNotes: dst.receiptNotes, notes: dst.notes }); delete f.customerName; delete f.phone; delete f.address;
+      const f: any = orderFields(y, items, t, { table: String(dst.table || k), guests: [dst, ...srcs].reduce((a, o) => a + (+o.guests || 0), 0), disc: d, receiptNotes: dst.receiptNotes, notes: dst.notes }); delete f.customerName; delete f.phone; delete f.address;
       write("orders", dst.id, { ...f, updatedAt: now });
       // the other order is kept as "Merged" (its reference and number stay, $0, out of sales and reports) and points to this one; it never gets a check number
       srcs.forEach(o => write("orders", o.id, { status: "merged", mergedInto: dst.id, mergedAt: now, total: 0, subtotal: 0, tax: 0, chargesTotal: 0, updatedAt: now }));

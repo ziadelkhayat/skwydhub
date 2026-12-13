@@ -27,7 +27,7 @@ export default function SignInPage({ message }: { message: string }) {
     const a = acct.replace(/\s+/g, "");
     try { const { data: co } = await sb.from("settings").select("data").eq("id", "company").maybeSingle();
       const want = String((co as any)?.data?.accountNo || "").replace(/\s+/g, "");
-      if (want && want !== a && !(await sb.rpc("slick_is_platform_admin")).data) { await sb.auth.signOut(); setErr("Wrong account number."); return; } } catch { /* the database rules check it too */ }
+      if (want && want !== a && !(await sb.rpc("skwyd_is_platform_admin")).data) { await sb.auth.signOut(); setErr("Wrong account number."); return; } } catch { /* the database rules check it too */ }
     ls.set("skwyd_acct", a);
   }
   async function submit(e?: FormEvent) {

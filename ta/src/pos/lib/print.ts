@@ -43,7 +43,7 @@ export function receiptText(S: Data, branch: Row | null, o: Row) {
   const names = (i: any) => { const ar = S.products.find(p => p.id === i.productId)?.nameAr; return a.printLang === "localized" ? [ar || i.name] : a.printLang === "both" && ar && ar !== i.name ? [i.name, ar] : [i.name]; };
   (o.items || []).forEach((i: any) => { if (i.voided) return; names(i).forEach((nm, k) => L.push(k ? cut("     " + nm, W) : row(i.qty + " x " + nm, lineNet(i).toFixed(dec)))); modLines(i, a.hideFreeMods).forEach(m => L.push(cut("   - " + m, W))); if (+i.disc) L.push("  discount -" + (+i.disc).toFixed(dec)); });
   L.push("-".repeat(W));
-  if (+o.discount) L.push(row(o.promo?.name ? String(o.promo.name).slice(0, 22) : o.discountType === "amt" ? "Discount" : "Discount " + o.discountPct + "%", "-" + (+o.discount).toFixed(dec)));
+  if (+o.discount) L.push(row(o.promo?.name ? cut(String(o.promo.name), 22) : o.discountType === "amt" ? "Discount" : "Discount " + o.discountPct + "%", "-" + (+o.discount).toFixed(dec)));
   (o.charges || []).filter((c: any) => +c.amount).forEach((c: any) => L.push(row(c.name, (+c.amount).toFixed(dec))));
   // Subtotal + Delivery + Tax + Rounding = TOTAL
   const fee = +o.deliveryFee || 0, rnd = +(o.payment?.rounding ?? o.rounding) || 0;

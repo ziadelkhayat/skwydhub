@@ -36,7 +36,10 @@ export function costing(items: Row[]) {
 export type Lvl = { min?: number; par?: number; max?: number };
 export const levelsDoc = (settings: Row[]): Record<string, Record<string, Lvl>> => ((settings.find(x => x.id === "inv_levels") as any)?.levels) || {};
 const num = (v: unknown) => v === "" || v == null || isNaN(+(v as number)) ? undefined : +(v as number);
-export const levelOf = (levels: Record<string, Record<string, Lvl>>, itemId: string, loc: string): Lvl => { const l = levels[itemId]?.[loc] || {}; return { min: num(l.min), par: num(l.par), max: num(l.max) }; };
+/** an item's levels at a place; a place with none set uses the item's own (older, for every place) */
+export const levelOf = (levels: Record<string, Record<string, Lvl>>, itemId: string, loc: string, item?: Record<string, any> | null): Lvl => {
+  const l = levels[itemId]?.[loc]; if (l) return { min: num(l.min), par: num(l.par), max: num(l.max) };
+  return { min: num(item?.minLevel), par: num(item?.parLevel), max: num(item?.maxLevel) }; };
 /** out: none left; low: under the minimum; par: under par (time to reorder); over: above the maximum; ok; none: no levels set */
 export const levelState = (qty: number | undefined, lv: Lvl): "out" | "low" | "par" | "over" | "ok" | "none" => {
   if (lv.min == null && lv.par == null && lv.max == null) return "none";

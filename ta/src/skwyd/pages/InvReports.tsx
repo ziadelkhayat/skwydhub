@@ -45,7 +45,7 @@ export function InvLevelsPage() {
   const [brand, setBrand] = useState(""), [loc0, setLoc] = useState(sp.get("loc") || ""), [cat, setCat] = useState(""), [q, setQ] = useState(""), [low, setLow] = useState(sp.get("low") ? "low" : "all"), [stock, setStock] = useState<Record<string, Record<string, number>> | null>(null), [tick, setTick] = useState(0), [busy, setBusy] = useState(false);
   const stockKey = JSON.stringify(tick), [stockSeen, setStockSeen] = useState<string | null>(null);
   if (stockKey !== stockSeen) { setStockSeen(stockKey); setStock(null); }
-  useEffect(() => { void stockAll().then(({ data }) => { const m: any = {}; (data || []).forEach((r: any) => (m[r.location_id] ||= {})[r.item_id] = +r.qty); setStock(m); }); }, [tick]);
+  useEffect(() => { void stockAll().then(({ data, error }) => { if (error) toast("Couldn't load stock levels: " + error.message, "error"); const m: any = {}; (data || []).forEach((r: any) => (m[r.location_id] ||= {})[r.item_id] = +r.qty); setStock(m); }); }, [tick]);
   if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const { locs } = locsOf(s, brand), loc = locs.some(([id]) => id === loc0) ? loc0 : locs[0]?.[0] || "", uc = unitCost(s.inv_items), qq = q.trim().toLowerCase();
   const levels = levelsDoc(s.settings), links = supLinks(s.settings);
@@ -53,9 +53,9 @@ export function InvLevelsPage() {
   const TAB: Record<string, string[]> = { low: ["out", "low"], par: ["out", "low", "par"], over: ["over"] };
   const rows = s.inv_items.filter(live).filter(i => inSel(cat, i.category) && (!qq || (i.name + " " + (i.sku || "") + " " + (i.barcode || "")).toLowerCase().includes(qq)))
     .sort((a, b) => (a.sku || "").localeCompare(b.sku || "", undefined, { numeric: true }) || a.name.localeCompare(b.name))
-    .map(it => { const qn = loc ? stock?.[loc]?.[it.id] : undefined, cost = +uc(it) || 0, lv = levelOf(levels, it.id, loc), st = levelState(qn, lv); return { it, qn, cost, value: (+(qn ?? 0) || 0) * cost, lv, st, need: ["out", "low", "par"].includes(st) ? toOrder(qn, lv) : 0 }; })
+    .map(it => { const qn = loc ? stock?.[loc]?.[it.id] : undefined, cost = +uc(it) || 0, lv = levelOf(levels, it.id, loc, it), st = levelState(qn, lv); return { it, qn, cost, value: (+(qn ?? 0) || 0) * cost, lv, st, need: ["out", "low", "par"].includes(st) ? toOrder(qn, lv) : 0 }; })
     .filter(r => low === "all" || TAB[low].includes(r.st));
-  const cnt = (k: string) => stock ? s.inv_items.filter(live).filter(it => TAB[k].includes(levelState(stock[loc]?.[it.id], levelOf(levels, it.id, loc)))).length : 0;
+  const cnt = (k: string) => stock ? s.inv_items.filter(live).filter(it => TAB[k].includes(levelState(stock[loc]?.[it.id], levelOf(levels, it.id, loc, it)))).length : 0;
   const lv = (v?: number) => v == null ? "—" : fx(v);
   // one purchase order draft per supplier for what's under par here, in whole packs when the supplier sells in packs
   async function makePo() {

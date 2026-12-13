@@ -10,6 +10,15 @@
   Cache-Control: no-cache
 /*.html
   Cache-Control: no-cache
+# Cloudflare serves pos.html, order-app.html, track.html and signup.html at these addresses (no .html)
+/pos
+  Cache-Control: no-cache
+/order-app
+  Cache-Control: no-cache
+/track
+  Cache-Control: no-cache
+/signup
+  Cache-Control: no-cache
 /pos-app/
   Cache-Control: no-cache
 /pos-app/index.html

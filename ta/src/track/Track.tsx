@@ -25,6 +25,7 @@ const t12 = (t?: string | null) => (t && !isNaN(+new Date(t)) ? new Date(t).toLo
 const TAGS = ["Fast delivery", "Friendly driver", "Food was hot", "Well packed", "Late delivery", "Missing item", "Food was cold"];
 const STEPS = ["Order received", "Preparing", "On its way", "Delivered"];
 const TITLES = ["Order received", "Preparing your order", "On its way", "Delivered"];
+const BAD = ["void", "voided", "declined", "returned", "refund"];   // cancelled, declined or refunded: no more steps
 const step = (o: O) => (o.deliveredAt || o.driverStatus === "delivered" ? 3 : o.driverStatus === "picked" ? 2 : o.status === "active" ? 1 : 0);
 
 const Note = ({ children }: { children: ReactNode }) => <Card className="mb-3 text-center text-sm text-gray-500 dark:text-gray-400">{children}</Card>;
@@ -93,7 +94,7 @@ export default function Track() {
       if (dead) return;
       if (!x || x.code) { have.current = false; setO(null); setMsg("We couldn't find this order."); return; }
       have.current = true; setO(x); clearTimeout(timer);
-      if (!x.rated && !(x.deliveredAt && x.canRate) && x.status !== "void" && x.status !== "declined") timer = window.setTimeout(load, x.driverStatus === "picked" ? 10000 : 30000);
+      if (!x.rated && !(x.deliveredAt && x.canRate) && !BAD.includes(x.status || "")) timer = window.setTimeout(load, x.driverStatus === "picked" ? 10000 : 30000);
     };
     void load();
     const vis = () => { if (!document.hidden) void load(); };
@@ -104,7 +105,7 @@ export default function Track() {
   const wrap = (c: ReactNode) => (embed ? <>{c}</> : <main className="mx-auto max-w-xl px-4 pt-5 pb-[calc(1.75rem+env(safe-area-inset-bottom))]">{c}</main>);
   if (!o) return embed ? null : wrap(<Note>{msg}</Note>);
 
-  const s = step(o), bad = o.status === "void" || o.status === "declined";
+  const s = step(o), bad = BAD.includes(o.status || "");
   if (embed) {
     if (s !== 2) return null;
     return o.driverLat != null ? <LiveMap o={o} /> : <p className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">Waiting for the driver's location…</p>;
@@ -113,7 +114,7 @@ export default function Track() {
     <Card className="mb-3 text-center">
       <span className={cx("mx-auto mb-3 flex size-18 items-center justify-center rounded-full", s === 3 ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400" : "bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400")}>
         {s === 3 ? <RiCheckLine className="size-9" /> : <RiEBike2Line className="size-9" />}</span>
-      <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-50">{bad ? "Order cancelled" : TITLES[s]}</h1>
+      <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-50">{bad ? (o.status === "declined" ? "Order declined" : "Order cancelled") : TITLES[s]}</h1>
       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{o.brand || ""}{o.no ? " · Order #" + o.no : ""}</p>
       {o.driver && s >= 1 && s < 3 && <p className="mt-3 flex items-center justify-center gap-2 text-sm text-gray-600 dark:text-gray-400"><RiEBike2Line className="size-5 shrink-0" aria-hidden="true" />
         <span>Your driver <b className="font-semibold text-gray-900 dark:text-gray-50">{o.driver}</b>{s === 2 && o.pickedAt ? " · left at " + t12(o.pickedAt) : ""}</span></p>}

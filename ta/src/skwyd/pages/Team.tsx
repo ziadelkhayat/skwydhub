@@ -30,7 +30,7 @@ import { dayStart, tzOf } from "../ui/date-lib";
 export function StoreFilter({ s, brand, setBrand, branch, setBranch }: { s: S; brand: string; setBrand: (v: string) => void; branch: string; setBranch: (v: string) => void }) {
   const bl = s.brands.filter(b => live(b) && b.active !== false);
   return <>
-    {<FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setBranch(branch.split(",").filter(id => id && inBrand(s.branches, id, v)).join(",")); }} all="All Brands" options={bl.map(b => ({ value: String(b.id), label: String(b.name) }))} />}
+    <FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setBranch(branch.split(",").filter(id => id && inBrand(s.branches, id, v)).join(",")); }} all="All Brands" options={bl.map(b => ({ value: String(b.id), label: String(b.name) }))} />
     <FilterSelect multiple title="Store" value={branch} onChange={v => setBranch(v)} all="All Stores" options={s.branches.filter(b => live(b) && b.active !== false && inBrand(s.branches, b.id, brand)).map(b => ({ value: String(b.id), label: String(b.name) }))} />
   </>;
 }
@@ -233,11 +233,11 @@ export function RequestsPage() {
         </div>
         {tab === "balances" && <p className="border-t border-gray-100 px-5 py-3 text-xs text-gray-500 dark:text-gray-400 sm:px-6 dark:border-gray-800">Set each employee's Annual Leave Days on Edit Employee. Approved requests count on the year they start.</p>}
       </div>
-      {dec && <DeclineDialog r={dec} name={byId[dec.employeeId]?.name || ""} onClose={() => setDec(null)} onGo={async why => { await put("work_requests", dec.id, { status: "declined", decidedBy: who(staff), decidedAt: isoNow(), decisionNote: why || null }); toast("Request declined"); }} />}
+      {dec && <DeclineDialog name={byId[dec.employeeId]?.name || ""} onClose={() => setDec(null)} onGo={async why => { await put("work_requests", dec.id, { status: "declined", decidedBy: who(staff), decidedAt: isoNow(), decisionNote: why || null }); toast("Request declined"); }} />}
     </>
   );
 }
-function DeclineDialog({ name, onClose, onGo }: { r: Row; name: string; onClose: () => void; onGo: (why: string) => Promise<void> }) {
+function DeclineDialog({ name, onClose, onGo }: { name: string; onClose: () => void; onGo: (why: string) => Promise<void> }) {
   const [why, setWhy] = useState("");
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>

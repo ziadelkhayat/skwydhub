@@ -9,8 +9,6 @@ import { useStore } from "../lib/store-lib";
 import { note } from "./notify";
 import { autoTakes, ctxOf, openIt, takeOrderNo, waiting } from "./alert-lib";
 
-
-
 // always mounted (also under the PIN screen); the orders are taken one after the other, each with its own number
 export function AutoAccept() {
   const { S, device, cashier, write, fresh } = useStore(), seen = useRef(new Set<string>()), busy = useRef(false), [tick, setTick] = useState(0);
@@ -25,7 +23,6 @@ export function AutoAccept() {
   }, [S, device, tick, fresh]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
-
 
 export function AlertBanner() {
   const { S, device, cashier } = useStore();
@@ -46,7 +43,7 @@ export function AlertBanner() {
     try { if (ring && !mute) { if (a.paused) { a.currentTime = 0; await a.play(); } } else a.pause(); } catch { /* the browser waits for a first tap before it plays sound */ }
   })(); }, [ring, bump]);
   useEffect(() => () => audio.current?.pause(), []);
-  const edit = o?.editRequest?.status === "pending";
+  const edit = o?.editRequest?.status === "pending" && o.status !== "pending";
   const what = !o ? "" : (edit ? "Order edit" : "New " + (o.channel === "callcenter" ? "call center" : o.channel === "web" || o.channel === "online" ? "web" : "API") + " order") + " · " + (o.type === "delivery" ? "Delivery" : "Pickup") + (list.length > 1 ? ` (+${list.length - 1} more)` : "");
   const desc = !o ? "" : [o.customerName, (o.items || []).length + " items", money(S, o.total)].filter(Boolean).join(" · ") + (!cashier ? " · Sign in to accept" : "");
   // a Tremor Toast that stays until the orders are taken: Open opens Pickup & Delivery. The Toaster shows one toast at a time, so after another

@@ -201,6 +201,7 @@ const TYPE_LBL: Record<string, string> = { dinein: "In Store", fast: "In Store",
 const PM_TYPES: [string, string][] = [["cash", "Cash"], ["card", "Card"], ["other", "Other"]];
 const sysSrc = (n: string) => /^(web|api)$/i.test(String(n || "").trim());
 const isAdminRow = (r: Row) => !!r && (r.role === "owner" || r.role === "admin");
+// "slick:" is the salt every saved PIN hash was made with: changing it would make every saved PIN stop working
 export async function pinHash(id: string, pin: string) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("slick:" + id + ":" + pin)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 
 export const CRUD: Record<string, CrudCfg> = {

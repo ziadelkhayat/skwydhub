@@ -34,7 +34,7 @@ export function DriverPick({ x: x0, o, onDone }: { x: Ctx; o: Row; onDone: (msg?
     <Sheet title="Driver" width={640} onClose={() => onDone()} footer={o.driverId ? <Button variant="secondary" onClick={() => set(null)}>Remove Driver</Button> : undefined}>
       {!l.length ? <p className="text-sm text-gray-500 dark:text-gray-400">No employees at this store yet. Add drivers in the back office: Employee Management → Employees, with the job title Driver.</p> :
         <RadioCardGroup aria-label="Driver" value={o.driverId || ""} onValueChange={id => { const u = l.find(z => z.id === id); if (u) set(u); }} className="grid-cols-3 gap-3">{l.map(u => { const ok = clockedIn(x, u);   // Tremor radio cards: one driver
-          return <RadioCardItem key={u.id} value={u.id} disabled={!ok} className="flex h-[88px] items-center gap-3 px-4 py-0"><RadioCardIndicator /><span className="min-w-0 space-y-1"><span className="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-50"><RiUserLine className="size-5 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" /><span className="truncate">{u.name}</span></span>
+          return <RadioCardItem key={u.id} value={u.id} disabled={!ok} className="flex h-[88px] items-center gap-3 px-4 py-0"><RadioCardIndicator /><span className="min-w-0 space-y-1"><span className="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-50"><RiUserLine className="size-5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /><span className="truncate">{u.name}</span></span>
             <StatusDot label={ok ? "Clocked in" : "Not clocked in"} /></span></RadioCardItem>; })}</RadioCardGroup>}
     </Sheet>);
 }
@@ -46,7 +46,9 @@ export function DriversDialog({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen
   const by: Record<string, { name: string; l: Row[] }> = {}; mine.filter(o => o.driverId).forEach(o => { (by[o.driverId] ||= { name: o.driverName, l: [] }).l.push(o); });
   driverList(x).forEach(u => { if (!by[u.id]) by[u.id] = { name: u.name, l: [] }; });
   const none = mine.filter(o => !o.driverId && o.status !== "closed"), tot = (l: Row[]) => l.reduce((s, o) => s + (+o.total || 0), 0);
-  const receive = (id: string) => { const l = x.S.orders.filter(o => o.driverId === id && o.branchId === x.device.branchId && owes(o)), now = new Date().toISOString();
+  // the cash a driver still owes at this store (today's and any earlier day's): what Receive Cash shows is what it settles
+  const owed = (id: string) => x.S.orders.filter(o => o.driverId === id && o.branchId === x.device.branchId && owes(o));
+  const receive = (id: string) => { const l = owed(id), now = new Date().toISOString();
     l.forEach(o => write("orders", o.id, { driverSettledAt: now, driverSettledBy: cashier?.name || device!.name, updatedAt: now })); setAsk(null); };
   const lines = (l: Row[]) => !l.length ? <p className="py-3 text-sm text-gray-500 dark:text-gray-400">No orders yet.</p> : <Table><TableBody>{l.map(o =>
     <TableRow key={o.id} className={"cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900 " + rowRing} onClick={() => onOpen(o)} {...rowKeys(() => onOpen(o))}>
@@ -60,7 +62,7 @@ export function DriversDialog({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen
           <Card key={l} className="p-4"><p className="text-sm text-gray-500 dark:text-gray-400">{l}</p><p className="text-xl font-semibold text-gray-900 dark:text-gray-50">{v}</p></Card>)}
       </div>
       <div className="grid grid-cols-2 content-start gap-3">
-        {Object.entries(by).sort((a, b) => b[1].l.length - a[1].l.length || String(a[1].name).localeCompare(b[1].name)).map(([id, d]) => { const owe = d.l.filter(owes), amt = tot(owe);
+        {Object.entries(by).sort((a, b) => b[1].l.length - a[1].l.length || String(a[1].name).localeCompare(b[1].name)).map(([id, d]) => { const owe = owed(id), amt = tot(owe);
           return <Card key={id} className="p-4">
             <div className="flex items-center gap-2">
               <p className="flex-1 truncate font-semibold text-gray-900 dark:text-gray-50">{d.name} <span className="text-sm font-normal text-gray-500 dark:text-gray-400">· {d.l.length} order{d.l.length === 1 ? "" : "s"} · {money(x.S, tot(d.l))}</span></p>
