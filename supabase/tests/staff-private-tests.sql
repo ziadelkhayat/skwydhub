@@ -1,4 +1,4 @@
--- Who sees employees' pay and personal details (2026-12-13-staff-private.sql), and the lock (2026-12-13-staff-lock.sql).
+-- Who sees employees' pay and personal details (2026-12-13-staff-private.sql), and the lock (2026-12-13-tablet-lock.sql).
 -- Run after seed.sql and staff-pins-tests.sql with both migrations applied; every line should end in "ok".
 \set ON_ERROR_STOP 1
 \pset tuples_only on

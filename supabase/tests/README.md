@@ -14,7 +14,7 @@ The snapshot already includes the multi-company change (`2026-11-10-multi-compan
 
 PIN hashes (`2026-12-12-staff-pins.sql`): after the steps above, apply the migration and run `psql -d live -f supabase/tests/staff-pins-tests.sql`; every line should end in "ok".
 
-Pay and personal details (`2026-12-13-staff-private.sql`): apply it after the PIN migration, run `staff-pins-tests.sql`, then `staff-private-tests.sql` (every line "ok"). The lock (`2026-12-13-staff-lock.sql`): apply it, then run `staff-lock-tests.sql` (see the note at its top).
+Pay and personal details (`2026-12-13-staff-private.sql`): apply it after the PIN migration, run `staff-pins-tests.sql`, then `staff-private-tests.sql`; apply `2026-12-13-device-codes.sql` and run `device-codes-tests.sql` (every line "ok"). The lock (`2026-12-13-tablet-lock.sql`): apply it, then run `staff-lock-tests.sql` (see the note at its top).
 
 Inventory lock and payroll privacy (`2026-12-13-inventory-lock.sql`, `2026-12-13-payroll-private.sql`): after the steps above, apply both and run `inventory-lock-tests.sql`, then `payroll-private-tests.sql`; every line should end in "ok".
 

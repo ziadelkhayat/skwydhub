@@ -4,7 +4,7 @@
 --   * staff_users.has_pin tells the back office who has a PIN without the hash
 --   * skwyd_pins() gives the hashes of the caller's business to owners, admins and activated tablets only
 -- The apps now read staff rows without pin_hash and get the hashes from skwyd_pins().
--- Step 2 (2026-12-13-staff-lock.sql) stops reading pin_hash directly; apply it once every tablet runs the new app.
+-- Step 2 (2026-12-13-tablet-lock.sql) stops reading pin_hash directly; apply it once every tablet runs the new app.
 -- Safe to run again.
 
 begin;

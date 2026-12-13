@@ -4,7 +4,7 @@
 --   * skwyd_can_staff(): owner, admin, or an agent with bo_staff / bo_manage (the back office's own rule)
 --   * skwyd_staff_private(): those details for the caller's business, to those people only
 -- The back office now reads staff rows without them and gets them from skwyd_staff_private().
--- Step 2 (2026-12-13-staff-lock.sql) stops reading them (and pin_hash) directly; apply it once every tablet runs the new
+-- Step 2 (2026-12-13-tablet-lock.sql) stops reading them (and pin_hash) directly; apply it once every tablet runs the new
 -- POS app. Safe to run again.
 
 begin;
