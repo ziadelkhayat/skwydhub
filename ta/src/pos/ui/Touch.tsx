@@ -20,21 +20,24 @@ export function TitleIcon({ name: N }: { name?: TIcon }) {
     : <N className="size-6 shrink-0 text-blue-500" aria-hidden="true" />;
 }
 
-export function Panel({ area, title, sub, onClose: close0, action, children, className, cartOpen, back: back0, icon }: { area: { cartW: string; top?: number; bottom?: number; bg?: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: TIcon }) {
+export function Panel({ area, title, sub, onClose: close0, action, head, children, className, cartOpen, back: back0, icon }: { area: { cartW: string; top?: number; bottom?: number; bg?: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; head?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: TIcon }) {
   const fb = useContext(FnBack), back = back0 || (fb ? "Back" : undefined), onClose = !back0 && fb ? fb : close0;
   const d = menuDrawer(area, cartOpen, onClose);
+  // one page replacing another (the old one is still on screen while this one is first drawn): the frame stays put and only the content fades in, no flash of the menu
+  const [swap] = useState(() => typeof document !== "undefined" && !!document.querySelector("[data-menu-drawer]"));
   // focus moves in, Tab stays inside, focus goes back when it closes (Escape: the Drawer). The Drawer's content is drawn a render later, so the hook gets it once it is there
   const [winEl, setWinEl] = useState<HTMLDivElement | null>(null), win = useMemo(() => ({ current: winEl }), [winEl]); useWinKeys(win, onClose);
   // a Tremor Drawer over the menu's place, no overlay: the cart stays in view (menuDrawer: a tap on it closes the window and still does what it touched)
   return (
     <Drawer {...d.root}>
-      <DrawerContent {...d.content} ref={setWinEl} data-win tabIndex={-1} aria-describedby={undefined}>
+      <DrawerContent {...d.content} ref={setWinEl} data-win {...(swap ? { "data-swap": "" } : {})} tabIndex={-1} aria-describedby={undefined}>
         <div className="flex items-start justify-between gap-x-4 border-b border-gray-200 pb-4 dark:border-gray-900">
           <div className="mt-1 flex min-w-0 flex-col gap-y-1">
             {back ? <Button variant="ghost" className="-ms-3 h-12 w-fit gap-1.5 px-3 text-base" onClick={onClose}><RiArrowLeftLine className="size-5" aria-hidden="true" />{back}</Button> : null}
             <DrawerTitle className="flex items-center gap-2 text-xl"><TitleIcon name={titleIcon(title, icon)} /><span className="truncate">{title}</span></DrawerTitle>
             {sub ? <DrawerDescription className="truncate text-sm">{sub}</DrawerDescription> : null}
           </div>
+          {head ? <div className="ms-auto flex shrink-0 items-center gap-2">{head}</div> : null}{/* head: controls beside the title (e.g. the Orders page's dates) */}
           <DrawerClose asChild><Button variant="ghost" aria-label="Close" className="size-12 shrink-0 p-0"><RiCloseLine className="size-6" aria-hidden="true" /></Button></DrawerClose>
         </div>
         <DrawerBody data-panel-body className={cx("min-h-0 overflow-y-auto", className)}>{children}</DrawerBody>

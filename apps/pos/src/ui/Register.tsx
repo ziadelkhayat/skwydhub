@@ -133,7 +133,10 @@ export function Register() {
   const edited = () => !!live_eo && !ro && inputs() !== openedAs.current;
   // opening another order from a list: lines not saved yet would be lost, so they're saved, held or cleared first
   const unsaved = () => cart.some(l => l.qty > (l.saved || 0));
-  const openFrom = (o: Row, keep = false) => { if (unsaved()) { if (!keep) setDlg(null); return say("Save, hold or clear the current order first"); } openOrder(o, keep); };
+  // items in the cart that aren't saved: asked first (over the open window); Clear and Open drops them and opens the order (Orders stays open), as the web POS
+  const [sure, setSure] = useState<{ text: string; ok: string; go: () => void } | null>(null);   // "Are you sure?" over whatever is open (web POS: askYes)
+  const openFrom = (o: Row, keep = false) => { if (!unsaved()) return openOrder(o, keep);
+    setSure({ text: "The cart has items that aren't saved. Clear the cart and open order " + ordRef(o) + "?", ok: "Clear and Open", go: () => { reset(); openOrder(o, keep); } }); };
   // an existing order keeps its customer, address, source and channel
   const fields = () => { const f: any = orderFields(x, cart, t, { table, guests, customerName: cust.name, phone: cust.phone, disc, receiptNotes: notes.receipt, notes: notes.kitchen });
     if (otype !== "dinein") { f.address = otype === "delivery" ? addrJoin(cust.addr) : ""; if (cust.source) f.source = cust.source; }
@@ -530,6 +533,9 @@ export function Register() {
             const dirty = !!live_eo && (unsent || edited()), payOk = dirty || !(live_eo && otype === "delivery" && !live_eo.dispatchedAt);
             return <>
             {/* Save: keeps the order open and starts a new one (an In-Store order needs a table); Kitchen saves too but leaves the order in the cart */}
+            {/* Clear: a tap asks first, then empties a new order's cart (as the web POS) */}
+            {!live_eo && cart.length ? <Pressable accessibilityRole="button" accessibilityLabel="Clear cart" onPress={() => setSure({ text: "Clear the cart? Its items are removed.", ok: "Clear", go: reset })}
+              style={({ pressed }) => ({ width: 56, height: 56, borderRadius: R.sm, borderWidth: 1, borderColor: C.field, backgroundColor: pressed ? C.badBg : C.surface, alignItems: "center", justifyContent: "center" })}><Icon name="trash" size={22} color={C.bad} /></Pressable> : null}
             {live_eo ? (dirty ? <Btn height={56} style={{ flex: 1 }} label="Save" onPress={() => saveOrder()} />
               : !payOk ? <>
                 <Btn height={56} style={{ flex: 1 }} label={live_eo.driverName ? "Driver: " + live_eo.driverName : "Assign Driver"} onPress={() => setDlg(<DriverPick x={x} o={live_eo} onDone={() => setDlg(null)} />)} />
@@ -611,6 +617,11 @@ export function Register() {
         </Pressable>)}
       {vr && live_eo ? <VoidReturnDialog x={x} o={live_eo} area={panelArea} sel={vrSel} setSel={f => setVrSel(q => f(q))} onDone={msg => { setVr(false); setVrSel([]); if (msg) { done(msg); reset(); } }} /> : null}
       {dlgShown}
+      {sure ? <Sheet title="Are you sure?" width={480} onClose={() => setSure(null)} footer={<><View style={{ flex: 1 }} />
+        <Btn label="Cancel" height={48} onPress={() => setSure(null)} />
+        <Btn kind="danger" height={48} label={sure.ok} onPress={() => { const g = sure.go; setSure(null); g(); }} /></>}>
+        <T size={15} color={C.ink2}>{sure.text}</T>
+      </Sheet> : null}
       <Bubble />
     </View>
   );

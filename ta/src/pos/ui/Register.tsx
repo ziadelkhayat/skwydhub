@@ -37,6 +37,7 @@ import { AreaCtx, FnBack, pageBg } from "./touch-lib";
 import { getTheme, setTheme } from "../lib/theme";
 import { extraSt, stCol } from "./status-lib";
 import { ordRef } from "./boards-lib";
+import { askYes } from "@/skwyd/ui/confirm-lib";
 // a delivery order's status follows the driver: Preparing, Driver Assigned / Accepted / Declined, Dispatched, On the Way, Delivered
 const DLV_ST: Record<string, [string, string]> = { delivered: ["Delivered", "bg-emerald-500"], picked: ["On the Way", "bg-blue-600"], accepted: ["Driver Accepted", "bg-blue-600"], assigned: ["Driver Assigned", "bg-amber-500"], declined: ["Driver Declined", "bg-red-500"], dispatched: ["Dispatched", "bg-blue-600"], preparing: ["Preparing", "bg-blue-600"] };
 const dlvSt = (o: any): [string, string] | null => !o || o.type !== "delivery" || !["active", "closed"].includes(o.status) ? null : DLV_ST[o.deliveredAt || o.driverStatus === "delivered" || o.status === "closed" ? "delivered" : o.driverStatus && DLV_ST[o.driverStatus] ? o.driverStatus : o.dispatchedAt ? "dispatched" : "preparing"];
@@ -80,7 +81,6 @@ export function Register() {
   useEffect(() => { setLineBar(null); }, [cart.length]);   // lines added or removed: the buttons close
   // the last item removed from a new order: its kitchen and receipt notes go too
   useEffect(() => { startMotion(); }, []);   // touch motion: fly to cart, number springs, totals that roll (pos/ui/motion.ts)
-  const clrT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);   // Clear cart: hold to clear
   const nPrev = useRef(0); useEffect(() => { if (nPrev.current > 0 && !cart.length && !eo) setNotes({ receipt: "", kitchen: "" }); nPrev.current = cart.length; }, [cart.length]); // eslint-disable-line react-hooks/exhaustive-deps
   // what was done is confirmed in a short green message, as on the Android POS (saved, sent to the kitchen, printed, sale complete…); problems in say()
 
@@ -127,7 +127,8 @@ export function Register() {
   const edited = () => !!live_eo && !ro && inputs() !== openedAs.current;
   // opening another order (Orders, Tables, Pickup & Delivery, Drivers) never throws away items not yet saved
   const unsaved = () => cart.some(l => l.qty > (l.saved || 0));
-  const openFrom = (o: Row, keep = false) => { if (unsaved()) { if (!keep) setDlg(null); return say("Save, hold or clear the current order first"); } openOrder(o, keep); };
+  // items in the cart that aren't saved: asked first; Clear and Open drops them and opens the order (the Orders page stays open)
+  const openFrom = async (o: Row, keep = false) => { if (unsaved()) { if (!(await askYes("The cart has items that aren't saved. Clear the cart and open order " + ordRef(o) + "?", "Clear and Open", true))) return; reset(); } openOrder(o, keep); };
   const openOrder = (o: Row, keep = false) => { if (!keep) setDlg(null);   // keep: the Orders page stays open while the order shows in the cart
     setEo(o); setNotes({ receipt: o.receiptNotes || "", kitchen: o.notes || "" }); setPicked((o.charges || []).map((c: any) => c.id)); setOpenCh(Object.fromEntries((o.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount])));
     // a saved discount (or several) comes back as it was picked: one is kept as a list of one, so it still follows the cart
@@ -553,11 +554,9 @@ export function Register() {
             <Button className="h-[60px] flex-1 justify-between rounded-lg px-6 text-lg" onClick={() => goRef.current?.()}><span>Reorder</span><span className="tabular-nums">{money(S, t.total)}</span></Button>
           </> : <>
             {/* Save: keeps the order open and starts a new one (an In Store order needs a table); Kitchen saves too but leaves the order in the cart */}
-            {/* Clear: press and hold empties a new order's cart */}
-            {!live_eo && cart.length ? <Button variant="secondary" aria-label="Hold to clear the cart" className="pos-hold h-[60px] w-[60px] shrink-0 rounded-lg p-0 text-red-600 dark:text-red-500"
-              onClick={() => say("Hold to clear the cart")}   // a quick tap only says how
-              onPointerDown={() => { clearTimeout(clrT.current); clrT.current = setTimeout(reset, 700); }}
-              onPointerUp={() => clearTimeout(clrT.current)} onPointerLeave={() => clearTimeout(clrT.current)} onPointerCancel={() => clearTimeout(clrT.current)}><RiDeleteBinLine className="size-6 text-red-600 dark:text-red-500" aria-hidden="true" /></Button> : null}
+            {/* Clear: a tap asks first, then empties a new order's cart */}
+            {!live_eo && cart.length ? <Button variant="secondary" aria-label="Clear cart" className="h-[60px] w-[60px] shrink-0 rounded-lg p-0 text-red-600 dark:text-red-500"
+              onClick={async () => { if (await askYes("Clear the cart? Its items are removed.", "Clear", true)) reset(); }}><RiDeleteBinLine className="size-6 text-red-600 dark:text-red-500" aria-hidden="true" /></Button> : null}
             {/* an open order with new items: only Save; a delivery is paid (TOTAL) once it's dispatched */}
             {(() => { const dirty = !!live_eo && (cart.some(l => l.qty > (l.saved || 0)) || edited()), payOk = dirty || !(live_eo && otype === "delivery" && !live_eo.dispatchedAt);
               return <>

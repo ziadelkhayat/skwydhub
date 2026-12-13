@@ -195,6 +195,10 @@ html.dark { color-scheme: dark; }
 .pos-win-in { animation: pos-win-in 0.3s cubic-bezier(0.32, 0.72, 0, 1); }   /* windows rise into the menu box with a soft settle */
 /* every window over the menu (a Tremor Drawer) enters the same way, instead of the Drawer's side slide */
 .pos [data-menu-drawer][data-state="open"] { animation: pos-win-in 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
+/* a page replacing another: the frame doesn't move or fade (the menu never shows through); only the new content fades in */
+@keyframes pos-swap-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.pos [data-menu-drawer][data-swap][data-state="open"] { animation: none; }
+.pos [data-menu-drawer][data-swap] > :not(:first-child), .pos [data-menu-drawer][data-swap] [data-panel-body] { animation: pos-swap-in 0.18s ease-out; }
 @keyframes pos-pulse { 0% { transform: scale(1); } 40% { transform: scale(1.1); } 100% { transform: scale(1); } }
 .pos-pulse { display: inline-block; animation: pos-pulse 0.3s ease-out; }
 @keyframes pos-glow { 0%, 100% { opacity: 0; transform: scale(0.97); } 50% { opacity: 1; transform: scale(1.03); } }

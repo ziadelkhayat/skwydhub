@@ -118,35 +118,36 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
       {/* Orders History: every past order in tiles, full screen over the menu (the cart stays in view), with Back */}
       {hist && area ? <Panel area={area} cartOpen back="Back" title="Orders History" onClose={() => setHist(false)}>{histGrid}</Panel> : null}
       {err && area ? <Callout className="mb-4" title={err} variant="error" /> : null}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 gap-3">{/* compact: the whole window fits without scrolling */}
         {/* the order and who it is for: source, the customer's phone and name, the delivery address */}
-        <Card className="space-y-3 p-4">
+        <Card className="space-y-2.5 p-3.5">
           <H>Customer</H>
           <PhoneField value={c.phone} onChange={v => set("phone", v)} />
+          <div className="grid grid-cols-2 gap-2">{/* the name and the source on one row */}
           <F l="Customer Name" req><FInput value={c.name} onChange={e => set("name", e.target.value)} inputClassName="h-12 text-base" /></F>
-          {src.length > 0 && t !== "dinein" && <F l="Order Source" req><SelectNative className="h-12 text-base" value={c.source || ""} onChange={e => set("source", e.target.value)}><option value="">Choose…</option>{src.map(x => <option key={x} value={x}>{x}</option>)}</SelectNative></F>}
+          {src.length > 0 && t !== "dinein" && <F l="Order Source" req><SelectNative className="h-12 text-base" value={c.source || ""} onChange={e => set("source", e.target.value)}><option value="">Choose…</option>{src.map(x => <option key={x} value={x}>{x}</option>)}</SelectNative></F>}</div>
         </Card>
         {/* what we know about the customer: their card and previous orders */}
-        <Card className="space-y-3 p-4">
+        <Card className="space-y-2.5 p-3.5">
           <H>Insights</H>
           {!who ? <p className="text-sm text-gray-500">Type the customer's phone to see their orders and details.</p> : null}
-          {who ? <div className={cx("rounded-lg p-4", who.black ? "bg-red-50 dark:bg-red-500/10" : who.isNew ? "bg-gray-50 dark:bg-gray-900" : "bg-blue-50 dark:bg-blue-500/10")}>
-            <div className="flex items-center gap-3"><span className={cx("flex size-12 shrink-0 items-center justify-center rounded-full text-lg font-semibold text-white", who.black ? "bg-red-600" : "bg-blue-600")}>{((c.name || who.name || "?").trim()[0] || "?").toUpperCase()}</span>
+          {who ? <div className={cx("rounded-lg p-3", who.black ? "bg-red-50 dark:bg-red-500/10" : who.isNew ? "bg-gray-50 dark:bg-gray-900" : "bg-blue-50 dark:bg-blue-500/10")}>
+            <div className="flex items-center gap-3"><span className={cx("flex size-10 shrink-0 items-center justify-center rounded-full text-base font-semibold text-white", who.black ? "bg-red-600" : "bg-blue-600")}>{((c.name || who.name || "?").trim()[0] || "?").toUpperCase()}</span>
               <div className="min-w-0"><p className="truncate text-lg font-semibold text-gray-900 dark:text-gray-50">{who.isNew ? "New customer" : c.name || who.name || "Customer"}</p>
                 <p className={cx("text-sm", who.black ? "font-semibold text-red-700 dark:text-red-400" : "text-gray-600 dark:text-gray-400")}>{who.isNew ? "New customer · enter their name" + (del ? " and address" : "") : (who.black ? "Blacklisted · " : "") + (who.since ? "Customer since " + fmtD(who.since) : "Returning customer")}</p></div></div>
-            {who.notes ? <p className="mt-3 rounded-md bg-white/70 px-3 py-2 text-sm text-gray-800 dark:bg-gray-950/50 dark:text-gray-200">{who.notes}</p> : null}
-            {ins && !who.isNew ? <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-              {[["Orders", String(ins.n)], ["Spent", money(S, ins.spent)], ["Average", ins.n ? money(S, ins.spent / ins.n) : "—"]].map(([l, v]) => <div key={l} className="rounded-md bg-white/70 py-2.5 dark:bg-gray-950/50"><p className="text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v}</p><p className="text-sm text-gray-500">{l}</p></div>)}</div> : null}
-            {!who.isNew ? <div className="mt-3 flex items-center justify-between gap-3 rounded-md bg-white/70 px-3 py-2.5 text-sm dark:bg-gray-950/50"><span className="text-gray-600 dark:text-gray-400">Loyalty</span><span className="text-right font-semibold text-gray-900 dark:text-gray-50">{(!loy || !loy.found ? "—" : !loy.on ? "Off" : "Active · " + (+loy.points || 0) + (loy.method === "punches" ? " punches" : " points") + (+loy.pending > 0 ? " (+" + (+loy.pending) + " pending)" : "") + ((loy.rewards || []).length ? " · " + loy.rewards.length + ((loy.rewards || []).length === 1 ? " reward" : " rewards") : ""))}</span></div> : null}
+            {who.notes ? <p className="mt-2 rounded-md bg-white/70 px-3 py-2 text-sm text-gray-800 dark:bg-gray-950/50 dark:text-gray-200">{who.notes}</p> : null}
+            {ins && !who.isNew ? <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+              {[["Orders", String(ins.n)], ["Spent", money(S, ins.spent)], ["Average", ins.n ? money(S, ins.spent / ins.n) : "—"]].map(([l, v]) => <div key={l} className="rounded-md bg-white/70 py-1.5 dark:bg-gray-950/50"><p className="text-base font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v}</p><p className="text-sm text-gray-500">{l}</p></div>)}</div> : null}
+            {!who.isNew ? <div className="mt-2 flex items-center justify-between gap-3 rounded-md bg-white/70 px-3 py-2 text-sm dark:bg-gray-950/50"><span className="text-gray-600 dark:text-gray-400">Loyalty</span><span className="text-right font-semibold text-gray-900 dark:text-gray-50">{(!loy || !loy.found ? "—" : !loy.on ? "Off" : "Active · " + (+loy.points || 0) + (loy.method === "punches" ? " punches" : " points") + (+loy.pending > 0 ? " (+" + (+loy.pending) + " pending)" : "") + ((loy.rewards || []).length ? " · " + loy.rewards.length + ((loy.rewards || []).length === 1 ? " reward" : " rewards") : ""))}</span></div> : null}
           </div> : null}
           {/* every past order of this customer: a button opens Orders History (tiles); a tap shows the order in the cart */}
           {histOf(prev).length > 0 && who && !who.isNew ? <Button variant="secondary" className="h-12 w-full justify-between rounded-md px-4 text-base" onClick={() => setHist(true)}><span className="flex items-center gap-2"><RiFileListLine className="size-5" aria-hidden="true" />Orders History</span><span className="text-gray-500">{histOf(prev).length}</span></Button> : null}
         </Card>
-        {del ? <Card className="col-span-2 space-y-3 p-4">
+        {del ? <Card className="col-span-2 space-y-2.5 p-3.5">
           <H>Delivery Address<span className="text-red-600"> *</span></H>
             {saved.length ? <Popover open={addrOpen} onOpenChange={setAddrOpen}>
             <PopoverTrigger asChild>
-              <Button type="button" variant="secondary" className="min-h-14 w-full justify-start gap-3 px-4 py-2 text-left font-normal">
+              <Button type="button" variant="secondary" className="min-h-12 w-full justify-start gap-3 px-4 py-1.5 text-left font-normal">
                 {newAddr && editIdx < 0 ? <span className="flex flex-1 items-center gap-2 text-base font-medium text-blue-600 dark:text-blue-500"><RiAddLine className="size-5" aria-hidden="true" />New address</span>
                   : (() => { const i = editIdx >= 0 ? editIdx : +addrVal, p = addrParts(saved[i] || ""); return <span className="min-w-0 flex-1"><span className="block text-base font-semibold text-gray-900 dark:text-gray-50">{p.label || "Address " + (i + 1)}</span><span className="block truncate text-sm text-gray-500">{addrJoin({ ...p, label: "" } as Addr)}</span></span>; })()}
                 <RiArrowDownSLine className="size-5 shrink-0 text-gray-500" aria-hidden="true" />
@@ -164,7 +165,7 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
               <Button type="button" variant="ghost" onClick={() => { setNewAddr(true); setEditIdx(-1); set("addr", {}); setAddrOpen(false); }} className="h-12 w-full justify-start gap-2 px-3 text-base text-blue-600 hover:bg-blue-50 dark:text-blue-500 hover:dark:bg-blue-500/10"><RiAddLine className="size-5" aria-hidden="true" />New address</Button>
             </PopoverContent>
           </Popover> : null}
-            {newAddr || !saved.length ? <div className="grid grid-cols-3 gap-2.5">{/* three across: two rows, so the window fits without scrolling */}
+            {newAddr || !saved.length ? <div className="grid grid-cols-3 gap-x-2.5 gap-y-2">{/* three across: two rows, so the window fits without scrolling */}
             <Field label="Address type" value={c.addr.label || ""} onChange={v => setA("label", v)} />
             <Field label="Area / street *" value={c.addr.street || ""} onChange={v => setA("street", v)} />
             <Field label="Building name / no. *" value={c.addr.building || ""} onChange={v => setA("building", v)} />

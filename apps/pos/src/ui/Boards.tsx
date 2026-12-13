@@ -1,6 +1,6 @@
 // Full screens on the register (inside the 16:10 frame on the web):
 // - Pickup & Delivery: columns of order tiles as on the call center board (Pending, Active, Done, Declined)
-// - Orders: every order as a list with status tabs, Filters (type, channel), a search and a date filter; a row opens the order in the cart
+// - Orders: every order as a list with status tabs, a search and a date filter (in the header); a row opens the order in the cart
 import { useEffect, useRef, useState } from "react";
 import { fetchOrders } from "../lib/db";
 import { useStore } from "../lib/store";
@@ -117,36 +117,19 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
   const ids = new Set(mineAll.map(o => o.id)), pool = [...mineAll, ...far.filter(o => o.branchId === x.device.branchId && !o.deleted && !ids.has(o.id))];
   const inRng = (o: Row) => { if (!rng) return true; const d = bizDate(x, o.createdAt); return (d >= rng.from && d <= rng.to) || (rng.to >= todayD && ["pending", "active"].includes(o.status)); };
   const all = pool.filter(inRng).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
-  // the same tabs as the back office Orders page: All, Today, Draft, Pending, Active, Dispatched, Ahead, API
-  const API = ["online", "web", "marketplace", "api"], sched = (o: any) => !!o.scheduledAt && ["draft", "pending", "active"].includes(o.status);
-  const TABS: [string, string, (o: Row) => boolean][] = [["all", "ALL", () => true], ["today", "TODAY", o => bizDate(x, o.createdAt) === todayD], ["draft", "DRAFT", o => o.status === "draft"],
-    ["pending", "PENDING", o => o.status === "pending" || o.editRequest?.status === "pending"], ["active", "ACTIVE", o => o.status === "active"], ["dispatched", "DISPATCHED", o => o.status === "active" && !!o.dispatchedAt],
-    ["ahead", "AHEAD", sched], ["api", "API", o => API.includes(o.channel)]];
+  // the owner's tabs: All, Pending, Active and Done (paid)
+  const TABS: [string, string, (o: Row) => boolean][] = [["all", "ALL", () => true], ["pending", "PENDING", o => o.status === "pending" || o.editRequest?.status === "pending"],
+    ["active", "ACTIVE", o => o.status === "active"], ["done", "DONE", o => o.status === "closed"]];
   // orders waiting to be accepted come first
   const [tab, setTab] = useState(() => mineAll.some(o => o.status === "pending" || o.editRequest?.status === "pending") ? "pending" : "all"), [q, setQ] = useState(""), s = q.trim().toLowerCase();
-  // Filters: order type and channel (any ticked one matches; none ticked = all)
-  const [types, setTypes] = useState<string[]>([]), [chans, setChans] = useState<string[]>([]), [fOpen, setFOpen] = useState(false);
-  const TYP: [string, string, (o: Row) => boolean][] = [["dinein", "In Store", o => o.type === "dinein"], ["pickup", "Pickup", o => o.type === "pickup" || o.type === "takeaway"], ["delivery", "Delivery", o => o.type === "delivery"]];
-  const CHN: [string, string, (o: Row) => boolean][] = [["pos", "POS", o => !o.channel || o.channel === "pos"], ["callcenter", "Call Center", o => o.channel === "callcenter"], ["api", "API", o => API.includes(o.channel)]];
-  const fPass = (o: Row, ty = types, ch = chans) => (!ty.length || TYP.some(t => ty.includes(t[0]) && t[2](o))) && (!ch.length || CHN.some(c => ch.includes(c[0]) && c[2](o)));
-  const nOn = types.length + chans.length;
-  const list = all.filter(TABS.find(t => t[0] === tab)![2]).filter(o => fPass(o)).filter(o => !s || [ordRef(o), o.ref, o.customerName, o.phone, o.table, o.invoiceNo].some(v => String(v || "").toLowerCase().includes(s)));
-  const n = (k: string) => all.filter(o => fPass(o)).filter(TABS.find(z => z[0] === k)![2]).length;
+  const list = all.filter(TABS.find(t => t[0] === tab)![2]).filter(o => !s || [ordRef(o), o.ref, o.customerName, o.phone, o.table, o.invoiceNo].some(v => String(v || "").toLowerCase().includes(s)));
+  const n = (k: string) => all.filter(TABS.find(z => z[0] === k)![2]).length;
   // the whole screen is the list; tapping an order opens it in the cart
   const COLS: [string, number, "left" | "right"][] = [["Reference", 1, "left"], ["Type", 1.15, "left"], ["Channel", 1, "left"], ["Customer / Table", 1.4, "left"], ["Status", 1, "right"]];
   const one = !!rng && rng.from === rng.to;
   const navBtn = (lbl: string, d: number, off: boolean) => <Pressable accessibilityRole="button" accessibilityLabel={d < 0 ? "Day before" : "Day after"} disabled={off} onPress={() => shift(d)}
     style={({ pressed }) => ({ width: 44, height: 44, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? C.bg : C.surface })}><T w="s" size={20} color={off ? C.mut2 : C.ink2}>{lbl}</T></Pressable>;
-  const body = <><Head title="Orders" onClose={onClose} />
-    {pick ? <DateFilter rng={rng} today={todayD} count={d => mineAll.filter(o => bizDate(x, o.createdAt) === d).length} onPick={r => { setRng(r); setPick(false); }} onClose={() => setPick(false)} /> : null}
-    <View style={{ flex: 1, margin: 14, backgroundColor: C.card, borderRadius: R.lg, borderWidth: 1, borderColor: C.line, overflow: "hidden" }}>
-      {/* the search with Filters and the date beside it */}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingTop: 14 }}>
-        <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, height: 46, paddingHorizontal: 12, borderRadius: R.sm, borderWidth: 1, borderColor: C.field }}>
-          <Icon name="search" size={18} color={C.mut} /><TextInput value={q} onChangeText={setQ} placeholder="Search reference, number, check, customer, table" placeholderTextColor={C.mut2} accessibilityLabel="Search orders" style={{ flex: 1, fontFamily: F.r, fontSize: 15, color: C.ink, height: 44 }} /></View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Filters" onPress={() => setFOpen(true)}
-          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 46, paddingHorizontal: 16, borderRadius: R.sm, borderWidth: 1, borderColor: nOn ? C.brand : C.field, backgroundColor: pressed || nOn ? C.brand50 : C.surface })}>
-          <Icon name="filter" size={18} color={nOn ? C.brand : C.ink2} /><T w="s" size={15} color={nOn ? C.brand : C.ink}>Filters{nOn ? " · " + nOn : ""}</T></Pressable>
+  const body = <><Head title="Orders" onClose={onClose}>
         {/* the date: ‹ the day › in one box; the day opens the calendar */}
         <View style={{ flexDirection: "row", alignItems: "center", height: 46, borderRadius: R.sm, borderWidth: 1, borderColor: C.field, overflow: "hidden" }}>
           {one ? navBtn("‹", -1, false) : null}
@@ -154,6 +137,13 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
             <Icon name="cal" size={18} color={C.brand600} /><T w="m" size={15}>{dayLbl}</T></Pressable>
           {one ? navBtn("›", 1, rng!.to >= todayD) : null}</View>
         {rng ? <Btn kind="ghost" height={46} label="All dates" onPress={() => setRng(null)} /> : null}
+    </Head>
+    {pick ? <DateFilter rng={rng} today={todayD} count={d => mineAll.filter(o => bizDate(x, o.createdAt) === d).length} onPick={r => { setRng(r); setPick(false); }} onClose={() => setPick(false)} /> : null}
+    <View style={{ flex: 1, margin: 14, backgroundColor: C.card, borderRadius: R.lg, borderWidth: 1, borderColor: C.line, overflow: "hidden" }}>
+      {/* the search */}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingTop: 14 }}>
+        <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, height: 46, paddingHorizontal: 12, borderRadius: R.sm, borderWidth: 1, borderColor: C.field }}>
+          <Icon name="search" size={18} color={C.mut} /><TextInput value={q} onChangeText={setQ} placeholder="Search reference, number, check, customer, table" placeholderTextColor={C.mut2} accessibilityLabel="Search orders" style={{ flex: 1, fontFamily: F.r, fontSize: 15, color: C.ink, height: 44 }} /></View>
       </View>
       {/* the status tabs, each with its count */}
       <View style={{ flexDirection: "row", gap: 6, paddingHorizontal: 14, paddingVertical: 12 }}>{TABS.map(([k, t]) => { const on = tab === k, c = n(k);
@@ -172,40 +162,8 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
         : <T color={C.mut} style={{ textAlign: "center", padding: 40 }}>{loading ? "Loading orders…" : !all.length ? "No orders for these dates." : "No orders here."}</T>}
         {more ? <View style={{ alignItems: "center", padding: 16 }}><Btn height={44} label={loading ? "Loading…" : "Load older orders"} disabled={loading} onPress={() => load(far.length)} /></View> : null}</ScrollView>
     </View>
-    {fOpen ? <FilterPanel typ={TYP} chn={CHN} init={{ types, chans }} count={(ty, ch) => all.filter(TABS.find(t => t[0] === tab)![2]).filter(o => fPass(o, ty, ch)).length}
-      onApply={r => { setTypes(r.types); setChans(r.chans); setFOpen(false); }} onClose={() => setFOpen(false)} /> : null}</>;
+</>;
   return area ? <View style={{ position: "absolute", left: area.left, top: area.top, right: 0, bottom: area.bottom, backgroundColor: C.bg, zIndex: 20 }}>{body}</View> : <Full>{body}</Full>;
-}
-
-// the Filters side panel: order type and channel; Clear filters · Show N orders
-type F3 = [string, string, (o: Row) => boolean][];
-function FilterPanel({ typ, chn, init, count, onApply, onClose }: { typ: F3; chn: F3; init: { types: string[]; chans: string[] };
-  count: (ty: string[], ch: string[]) => number; onApply: (r: { types: string[]; chans: string[] }) => void; onClose: () => void }) {
-  const [ty, setTy] = useState(init.types), [ch, setCh] = useState(init.chans), n = count(ty, ch);
-  const tog = (l: string[], k: string) => (l.includes(k) ? l.filter(y => y !== k) : [...l, k]);
-  const Chip = ({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) =>
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress} style={{ height: 42, paddingHorizontal: 14, borderRadius: R.sm, borderWidth: on ? 2 : 1, borderColor: on ? C.brand500 : C.field, backgroundColor: on ? C.brand50 : C.surface, flexDirection: "row", alignItems: "center", gap: 6 }}>
-      <T w="m" size={14} color={on ? C.brand : C.ink}>{label}</T></Pressable>;
-  const Sec = ({ t, children }: { t: string; children: React.ReactNode }) => <View style={{ paddingHorizontal: 18, paddingVertical: 14, gap: 10, borderBottomWidth: 1, borderColor: C.line2 }}>
-    <T w="s" size={14}>{t}</T><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{children}</View></View>;
-  return (
-    <Pressable accessibilityLabel="Close filters" onPress={onClose} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: C.scrim2, zIndex: 30 }}>
-      <Pressable onPress={() => {}} style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: 440, backgroundColor: C.card, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 30, elevation: 20 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 18, height: 68, borderBottomWidth: 1, borderColor: C.line }}>
-          <T w="s" size={19} style={{ flex: 1 }}>Filters</T>
-          <Pressable accessibilityLabel="Close" onPress={onClose} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: R.sm, borderWidth: 1, borderColor: C.line, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? C.bg : C.surface })}><Icon name="x" size={20} /></Pressable>
-        </View>
-        <ScrollView style={{ flex: 1 }}>
-          <Sec t="Order type">{typ.map(([k, l]) => <Chip key={k} on={ty.includes(k)} label={l} onPress={() => setTy(v => tog(v, k))} />)}</Sec>
-          <Sec t="Channel">{chn.map(([k, l]) => <Chip key={k} on={ch.includes(k)} label={l} onPress={() => setCh(v => tog(v, k))} />)}</Sec>
-        </ScrollView>
-        <View style={{ flexDirection: "row", gap: 10, padding: 16, borderTopWidth: 1, borderColor: C.line }}>
-          <Btn height={52} style={{ flex: 1 }} label="Clear filters" disabled={!ty.length && !ch.length} onPress={() => { setTy([]); setCh([]); }} />
-          <Btn kind="primary" height={52} style={{ flex: 2 }} label={"Show " + n + (n === 1 ? " order" : " orders")} onPress={() => onApply({ types: ty, chans: ch })} />
-        </View>
-      </Pressable>
-    </Pressable>
-  );
 }
 
 // the date filter: all dates, one business day, or a from–to range on a month calendar; days with orders on the tablet show their count
