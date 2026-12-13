@@ -34,7 +34,8 @@ export function menuDrawer(area: { cartW: string; bottom?: number }, cartOpen: b
     content: {
       overlay: false as const, "data-menu-drawer": "",
       // over the menu's place (and its top buttons); the bottom bar stays in view
-      className: "w-auto max-w-none sm:max-w-none",
+      // the window itself takes focus when it opens: no ring around the whole window (the buttons inside show theirs)
+      className: "w-auto max-w-none sm:max-w-none focus-visible:outline-0",
       style: { left: `calc(${area.cartW} + 0.5rem)`, right: "0.5rem", top: "0.5rem", bottom: area.bottom != null ? area.bottom : "0.5rem" },
       onPointerDownOutside: (e: CustomEvent<{ originalEvent: PointerEvent }>) => { if (cartOpen || !inCart(e.detail.originalEvent.clientX)) e.preventDefault(); },
       onFocusOutside: (e: Event) => e.preventDefault(),

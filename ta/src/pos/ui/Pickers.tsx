@@ -216,7 +216,7 @@ export function TileAsk({ grid, id, children, onKey, dot, footer, onClose, onEnt
   return (
     <Popover open onOpenChange={o => { if (!o) onClose(); }}>
       <PopoverAnchor virtualRef={{ current: tile }} />
-      <PopoverContent data-keys side="right" align="start" collisionPadding={8} className="z-50 w-72 space-y-2.5 p-3"
+      <PopoverContent data-keys aria-label={(tile.innerText || "").split("\n")[0].trim() || "Amount"} side="right" align="start" collisionPadding={8} className="z-50 w-72 space-y-2.5 p-3"
         onOpenAutoFocus={e => e.preventDefault()} onCloseAutoFocus={e => e.preventDefault()}
         onPointerDownOutside={e => { if ((e.target as Element | null)?.closest?.("[data-tile]")) e.preventDefault(); }}>
         {children}{touch ? <NumPad onKey={onKey} dot={dot} /> : null}{footer}
