@@ -24,15 +24,15 @@ export function Lock() {
   const devName = (device as any)?.name as string | undefined;
   const { height } = useWindowDimensions(), key = Math.min(92, Math.floor(height * 0.105));
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: "#F2F7FC" }} contentContainerStyle={{ flexGrow: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 20 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: C.lockBg }} contentContainerStyle={{ flexGrow: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 20 }}>
       <SkwydLogo label="pos" />
       <T w="s" size={21} style={{ marginTop: 4 }}>Enter Your PIN</T>
       <Dots n={pin.length} navy />
       <T size={14} color={C.bad} style={{ minHeight: 18 }}>{err}</T>
       <Pad onKey={press} size={key} round />
       <Pressable accessibilityRole="button" onPress={() => { setSyncing(true); reload(); setTimeout(() => setSyncing(false), 1500); }}
-        style={({ pressed }) => ({ height: 44, paddingHorizontal: 16, borderRadius: 6, backgroundColor: pressed ? "rgba(36,64,154,0.08)" : "transparent", alignItems: "center", justifyContent: "center" })}>
-        <T w="m" size={15} color="#185FA5">{syncing ? "Syncing…" : "↻  Sync Users"}</T></Pressable>
+        style={({ pressed }) => ({ height: 44, paddingHorizontal: 16, borderRadius: 6, backgroundColor: pressed ? C.navyOn : "transparent", alignItems: "center", justifyContent: "center" })}>
+        <T w="m" size={15} color={C.navy}>{syncing ? "Syncing…" : "↻  Sync Users"}</T></Pressable>
       <T size={13} color={C.mut}>{[brand?.name, branch?.name, devName].filter(Boolean).join(" · ")}{acct ? "  ·  Account " + acct : ""}</T>
     </ScrollView>
   );

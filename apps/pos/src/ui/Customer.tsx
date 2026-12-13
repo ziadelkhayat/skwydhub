@@ -41,14 +41,14 @@ function PhoneField({ value, onChange }: { value: string; onChange: (v: string) 
       <T size={13} color={C.ink2}>Phone number *</T>
       <View style={{ flexDirection: "row", gap: 8 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={"Country code " + cc} onPress={() => setOpen(o => !o)}
-          style={({ pressed }) => ({ height: 46, minWidth: 92, paddingHorizontal: 12, borderRadius: R.sm, borderWidth: 1, borderColor: open ? C.brand : C.field, backgroundColor: pressed ? C.brand50 : "#fff", flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6 })}>
+          style={({ pressed }) => ({ height: 46, minWidth: 92, paddingHorizontal: 12, borderRadius: R.sm, borderWidth: 1, borderColor: open ? C.brand : C.field, backgroundColor: pressed ? C.brand50 : C.surface, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6 })}>
           <T w="m" size={16}>{cc}</T><T size={12} color={C.mut}>▼</T></Pressable>
         <TextInput value={n} onChangeText={local} keyboardType="phone-pad" accessibilityLabel="Phone number" placeholder="71 123 456" placeholderTextColor={C.mut2}
           style={{ flex: 1, height: 46, borderWidth: 1, borderColor: C.field, borderRadius: R.sm, paddingHorizontal: 12, fontFamily: F.r, fontSize: 16, color: C.ink }} />
       </View>
       {open ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingTop: 4 }}>{CC.map(([k, name]) => (
         <Pressable key={k} accessibilityRole="button" onPress={() => { setCc(k); setOpen(false); if (n) onChange(k + n.replace(/^0+/, "")); }}
-          style={({ pressed }) => ({ height: 38, paddingHorizontal: 10, borderRadius: R.sm, borderWidth: k === cc ? 2 : 1, borderColor: k === cc ? C.brand : C.line, backgroundColor: pressed || k === cc ? C.brand50 : "#fff", flexDirection: "row", alignItems: "center", gap: 6 })}>
+          style={({ pressed }) => ({ height: 38, paddingHorizontal: 10, borderRadius: R.sm, borderWidth: k === cc ? 2 : 1, borderColor: k === cc ? C.brand : C.line, backgroundColor: pressed || k === cc ? C.brand50 : C.surface, flexDirection: "row", alignItems: "center", gap: 6 })}>
           <T w="s" size={14}>{k}</T><T size={13} color={C.mut}>{name}</T></Pressable>))}</View> : null}
     </View>);
 }
@@ -66,7 +66,7 @@ function HistoryGrid({ list, cur, onPick, on }: { list: any[]; cur: (n: number) 
     <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10 }}>{l.map(o => { const st = HS[o.status] || [o.status, "gray"], bad = ["void", "declined", "merged"].includes(o.status), d = new Date(o.created_at || o.createdAt), tp = o.type === "delivery" ? "Delivery" : o.type === "pickup" ? "Pickup" : o.type === "dinein" ? "In Store" : o.type;
       const inv = o.invoice_no || o.invoiceNo;
       return <Pressable key={o.id} accessibilityRole="button" disabled={!onPick} onPress={() => onPick?.(o)}
-        style={({ pressed }) => ({ width: "49%", padding: 14, gap: 12, borderRadius: R.md, borderWidth: on === o.id ? 2 : 1, borderColor: on === o.id ? C.brand500 : C.line, backgroundColor: pressed ? C.bg2 : "#fff" })}>
+        style={({ pressed }) => ({ width: "49%", padding: 14, gap: 12, borderRadius: R.md, borderWidth: on === o.id ? 2 : 1, borderColor: on === o.id ? C.brand500 : C.line, backgroundColor: pressed ? C.bg2 : C.surface })}>
         <View style={{ flexDirection: "row", gap: 12, alignItems: "flex-start" }}>
           <View style={{ flex: 1, minWidth: 0 }}><T w="s" size={14.5} numberOfLines={1}>{tp}</T><T size={12} color={C.mut} numberOfLines={1}>{d.toLocaleDateString("en-GB").replace(/\//g, "-")} · {d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</T></View>
           <View style={{ alignItems: "flex-end" }}><T w="s" size={14.5}>{chName(o)}</T><T size={12} color={C.mut}>{srcName(o) || "-"}</T></View>
@@ -136,31 +136,31 @@ export function CustomerDialog({ type, types, init, onDone, area, onReorder, goR
       <View style={[{ gap: 14 }, view ? { opacity: 0.6 } : null]} pointerEvents={view ? "none" : "auto"}>{/* view: the fields can't be changed */}
       {t !== "dinein" && <View style={{ flexDirection: "row", borderWidth: 1, borderColor: C.field, borderRadius: R.sm, overflow: "hidden" }}>
         {types.filter(k => k !== "dinein").map(k => <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: t === k }} onPress={() => setT(k)}
-          style={{ flex: 1, height: 46, alignItems: "center", justifyContent: "center", backgroundColor: t === k ? C.brand : "#fff" }}><T w="m" size={15} color={t === k ? "#fff" : C.ink}>{k === "delivery" ? "Delivery" : "Pickup"}</T></Pressable>)}
+          style={{ flex: 1, height: 46, alignItems: "center", justifyContent: "center", backgroundColor: t === k ? C.brand : C.surface }}><T w="m" size={15} color={t === k ? "#fff" : C.ink}>{k === "delivery" ? "Delivery" : "Pickup"}</T></Pressable>)}
       </View>}
       {src.length > 0 && t !== "dinein" && <View style={{ gap: 6 }}><T size={13} color={C.ink2}>Order source *</T>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{src.map(s => { const on = c.source === s; return <Pressable key={s} accessibilityRole="button" onPress={() => set("source", s)}
-          style={{ height: 42, paddingHorizontal: 16, borderRadius: R.sm, borderWidth: on ? 2 : 1, borderColor: on ? C.brand500 : C.field, backgroundColor: on ? C.brand50 : "#fff", justifyContent: "center" }}><T w="m" size={14} color={on ? C.brand : C.ink}>{s}</T></Pressable>; })}</View></View>}
+          style={{ height: 42, paddingHorizontal: 16, borderRadius: R.sm, borderWidth: on ? 2 : 1, borderColor: on ? C.brand500 : C.field, backgroundColor: on ? C.brand50 : C.surface, justifyContent: "center" }}><T w="m" size={14} color={on ? C.brand : C.ink}>{s}</T></Pressable>; })}</View></View>}
       <PhoneField value={c.phone} onChange={v => set("phone", v)} />
       <Field label="Customer name *" value={c.name} onChange={v => set("name", v)} />
       </View>
       {/* what we know about the customer: their card, their orders, what they spend, their loyalty, and Orders History */}
       {!who ? <T size={13} color={C.mut}>Type the customer's phone to see their orders and details.</T> : null}
-      {who ? <View style={{ gap: 10, padding: 12, borderRadius: R.sm, borderWidth: 1, borderColor: who.black ? "#FECACA" : who.isNew ? C.line : "#A7F3D0", backgroundColor: who.black ? C.badBg : who.isNew ? C.line2 : C.okBg }}>
+      {who ? <View style={{ gap: 10, padding: 12, borderRadius: R.sm, borderWidth: 1, borderColor: who.black ? C.badLine : who.isNew ? C.line : C.okLine, backgroundColor: who.black ? C.badBg : who.isNew ? C.line2 : C.okBg }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <View style={{ width: 44, height: 44, borderRadius: R.sm, backgroundColor: who.black ? C.bad : who.isNew ? C.mut2 : "#059669", alignItems: "center", justifyContent: "center" }}><T w="s" size={16} color="#fff">{ini(c.name || who.name)}</T></View>
+          <View style={{ width: 44, height: 44, borderRadius: R.sm, backgroundColor: who.black ? C.bad : who.isNew ? C.mut2 : C.okFill, alignItems: "center", justifyContent: "center" }}><T w="s" size={16} color="#fff">{ini(c.name || who.name)}</T></View>
           <View style={{ flex: 1 }}><T w="s" size={15} numberOfLines={1}>{who.isNew ? "New customer" : c.name || who.name}</T>
             <T size={13} color={who.black ? C.bad : C.mut} numberOfLines={2}>{who.isNew ? "Enter their name" + (del ? " and address" : "") : (who.black ? "Blacklisted · " : "") + (who.since ? "Customer since " + fmtD(who.since) : "Returning customer")}</T></View>
         </View>
-        {who.notes ? <View style={{ paddingHorizontal: 10, paddingVertical: 8, borderRadius: R.sm, backgroundColor: "rgba(255,255,255,0.7)" }}><T size={13}>{who.notes}</T></View> : null}
+        {who.notes ? <View style={{ paddingHorizontal: 10, paddingVertical: 8, borderRadius: R.sm, backgroundColor: C.glass }}><T size={13}>{who.notes}</T></View> : null}
         {ins && !who.isNew ? <View style={{ flexDirection: "row", gap: 8 }}>{[["Orders", String(ins.n)], ["Spent", money(S, ins.spent)], ["Average", ins.n ? money(S, ins.spent / ins.n) : "—"]].map(([l, v]) =>
-          <View key={l} style={{ flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: R.sm, backgroundColor: "rgba(255,255,255,0.7)" }}><T w="s" size={16} numberOfLines={1}>{v}</T><T size={12.5} color={C.mut}>{l}</T></View>)}</View> : null}
-        {!who.isNew ? <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, paddingHorizontal: 10, paddingVertical: 8, borderRadius: R.sm, backgroundColor: "rgba(255,255,255,0.7)" }}>
+          <View key={l} style={{ flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: R.sm, backgroundColor: C.glass }}><T w="s" size={16} numberOfLines={1}>{v}</T><T size={12.5} color={C.mut}>{l}</T></View>)}</View> : null}
+        {!who.isNew ? <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, paddingHorizontal: 10, paddingVertical: 8, borderRadius: R.sm, backgroundColor: C.glass }}>
           <T size={13} color={C.ink2}>Loyalty</T><T w="s" size={13} style={{ flex: 1, textAlign: "right" }}>{!loy || !loy.found ? "—" : !loy.on ? "Off" : "Active · " + (+loy.points || 0) + (loy.method === "punches" ? " punches" : " points") + (+loy.pending > 0 ? " (+" + (+loy.pending) + " pending)" : "") + ((loy.rewards || []).length ? " · " + loy.rewards.length + (loy.rewards.length === 1 ? " reward" : " rewards") : "")}</T></View> : null}
       </View> : null}
       {/* every past order of this customer: a button opens Orders History (tiles); a tap shows the order in the cart */}
       {histOf(prev).length > 0 && who && !who.isNew ? <Pressable accessibilityRole="button" onPress={() => setHist(true)}
-        style={({ pressed }) => ({ height: 48, paddingHorizontal: 14, borderRadius: R.sm, borderWidth: 1, borderColor: C.field, backgroundColor: pressed ? C.bg2 : "#fff", flexDirection: "row", alignItems: "center", gap: 8 })}>
+        style={({ pressed }) => ({ height: 48, paddingHorizontal: 14, borderRadius: R.sm, borderWidth: 1, borderColor: C.field, backgroundColor: pressed ? C.bg2 : C.surface, flexDirection: "row", alignItems: "center", gap: 8 })}>
         <Icon name="list" size={18} color={C.ink2} /><T w="m" size={15} style={{ flex: 1 }}>Orders History</T><T size={14} color={C.mut}>{histOf(prev).length}</T></Pressable> : null}
     </View>);
   const right = del ? (
@@ -170,16 +170,16 @@ export function CustomerDialog({ type, types, init, onDone, area, onReorder, goR
       {saved.map((a, i) => { const p = addrParts(a), on = editIdx === i, body = addrJoin({ ...p, label: "" } as Addr); return (
         <View key={i} style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
           <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => { setNewAddr(true); setEditIdx(i); set("addr", p); }}
-            style={{ flex: 1, flexDirection: "row", gap: 12, alignItems: "center", padding: 12, borderRadius: R.sm, borderWidth: on ? 2 : 1, borderColor: on ? C.brand500 : C.line, backgroundColor: on ? C.brand50 : "#fff" }}>
-            <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: on ? 7 : 1.5, borderColor: on ? C.brand600 : C.field, backgroundColor: "#fff" }} />
+            style={{ flex: 1, flexDirection: "row", gap: 12, alignItems: "center", padding: 12, borderRadius: R.sm, borderWidth: on ? 2 : 1, borderColor: on ? C.brand500 : C.line, backgroundColor: on ? C.brand50 : C.surface }}>
+            <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: on ? 7 : 1.5, borderColor: on ? C.brand600 : C.field, backgroundColor: C.surface }} />
             <View style={{ flex: 1 }}><T w="s" size={15}>{p.label || "Address " + (i + 1)}</T><T size={13.5} color={C.ink2} numberOfLines={2}>{body}</T></View></Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={sureDel === i ? "Tap again to delete this address" : "Delete address"}
             onPress={() => { if (sureDel === i) { setSureDel(-1); if (editIdx === i) setEditIdx(-1); else if (editIdx > i) setEditIdx(editIdx - 1); saveAddrs(raw.filter((_, j) => j !== i)); } else { setSureDel(i); setTimeout(() => setSureDel(-1), 3000); } }}
-            style={({ pressed }) => ({ height: 48, minWidth: 48, paddingHorizontal: sureDel === i ? 14 : 0, borderRadius: R.sm, borderWidth: 1, borderColor: C.line, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? C.badBg : "#fff" })}>
+            style={({ pressed }) => ({ height: 48, minWidth: 48, paddingHorizontal: sureDel === i ? 14 : 0, borderRadius: R.sm, borderWidth: 1, borderColor: C.line, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? C.badBg : C.surface })}>
             {sureDel === i ? <T w="s" size={14} color={C.bad}>Delete?</T> : <Icon name="trash" size={18} color={C.bad} />}</Pressable>
         </View>); })}
       <Pressable accessibilityRole="button" onPress={() => { setNewAddr(true); setEditIdx(-1); set("addr", {}); }}
-        style={{ height: 46, paddingHorizontal: 14, borderRadius: R.sm, borderWidth: newAddr && editIdx < 0 ? 2 : 1, borderColor: newAddr && editIdx < 0 ? C.brand500 : C.line, backgroundColor: newAddr && editIdx < 0 ? C.brand50 : "#fff", flexDirection: "row", alignItems: "center", gap: 8 }}>
+        style={{ height: 46, paddingHorizontal: 14, borderRadius: R.sm, borderWidth: newAddr && editIdx < 0 ? 2 : 1, borderColor: newAddr && editIdx < 0 ? C.brand500 : C.line, backgroundColor: newAddr && editIdx < 0 ? C.brand50 : C.surface, flexDirection: "row", alignItems: "center", gap: 8 }}>
         <Icon name="plus" size={16} color={C.brand} /><T w="m" size={14.5} color={C.brand}>New address</T></Pressable>
       {newAddr || !saved.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10 }}>
         <Field half label="Address type" value={c.addr.label || ""} onChange={v => setA("label", v)} />
@@ -193,10 +193,10 @@ export function CustomerDialog({ type, types, init, onDone, area, onReorder, goR
   const histGrid = <HistoryGrid list={prev} cur={n => money(S, n)} onPick={onReorder ? pickPast : undefined} on={pk} />;
   // on the register: in the menu's place (the cart stays in view); Orders History opens over it with Back
   if (area) return (
-    <View style={{ position: "absolute", left: area.left, top: area.top, right: 0, bottom: kbH, backgroundColor: "#fff", zIndex: 30 }}>
+    <View style={{ position: "absolute", left: area.left, top: area.top, right: 0, bottom: kbH, backgroundColor: C.card, zIndex: 30 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingVertical: 12, borderBottomWidth: 1, borderColor: C.line }}>
         {hist ? <Btn height={46} label="‹ Back" onPress={() => setHist(false)} />
-          : <Pressable accessibilityLabel="Close" onPress={() => onDone(null)} style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 6, borderWidth: 1, borderColor: C.line, backgroundColor: pressed ? C.bg2 : "#fff", alignItems: "center", justifyContent: "center" })}><Icon name="x" size={22} /></Pressable>}
+          : <Pressable accessibilityLabel="Close" onPress={() => onDone(null)} style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 6, borderWidth: 1, borderColor: C.line, backgroundColor: pressed ? C.bg2 : C.surface, alignItems: "center", justifyContent: "center" })}><Icon name="x" size={22} /></Pressable>}
         <T w="s" size={18} style={{ flex: 1 }} numberOfLines={1}>{hist ? "Orders History" : "Customer Details"}</T>
         {hist || view ? null : <Btn kind="primary" height={48} style={{ minWidth: 130 }} label="Save" disabled={need} onPress={go} />}
       </View>

@@ -73,7 +73,7 @@ export function TablesDialog({ x: x0, onFree, onOpen, onClose, area }: { x: Ctx;
         {confirm ? <>{tm!.mode === "merge" ? <p>Its items move to {tblLbl(confirm)} and {tblLbl(tm!.from)} becomes free.</p> : null}
           <div className="mt-3 flex gap-2.5 [&>button]:h-14 [&>button]:rounded-md [&>button]:px-7 [&>button]:text-base"><Button variant="secondary" onClick={() => setConfirm(null)}>Cancel</Button><Button onClick={() => run(confirm)}>{tm!.mode === "move" ? "Move" : "Merge"}</Button></div></> : null}</Callout> : null}
       <div className="flex min-h-0 flex-1 flex-col p-4">
-        {secs.length > 1 ? <div className="mb-4 flex gap-2.5 overflow-x-auto [scrollbar-width:none]">{["", ...secs].map(k => { const l = all.filter(t => !k || (t.section || "") === k);
+        {secs.length > 1 ? <div className="mb-4 flex flex-wrap gap-2.5">{["", ...secs].map(k => { const l = all.filter(t => !k || (t.section || "") === k);
           return <Button key={k || "all"} variant={sec === k ? "primary" : "secondary"} aria-pressed={sec === k} onClick={() => setSec(k)} className="h-12 shrink-0 gap-2 px-4 text-base">{`${k || "All"} ${l.filter(t => orders(t.name).length).length}/${l.length}`}</Button>; })}</div> : null}
         {/* the colours: how long a table has been occupied */}
         <div className="mb-3 flex flex-wrap items-center gap-4">{[...AGE, MERGED].map(a => <span key={a.l} className="flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400"><span className={cx("size-4 rounded border-2", a.c)} />{a.l}</span>)}</div>

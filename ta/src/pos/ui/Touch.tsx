@@ -20,9 +20,10 @@ export function TitleIcon({ name: N }: { name?: TIcon }) {
     : <N className="size-6 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" />;
 }
 
-export function Panel({ area, title, sub, onClose: close0, action, children, className, cartOpen, back: back0, icon }: { area: { cartW: string; top?: number; bottom?: number; bg?: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: TIcon }) {
+export function Panel({ area, title, sub, onClose: close0, action, head, children, className, cartOpen, back: back0, icon }: { area: { cartW: string; top?: number; bottom?: number; bg?: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; head?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: TIcon }) {
   const fb = useContext(FnBack), back = back0 || (fb ? "Back" : undefined), onClose = !back0 && fb ? fb : close0;
   const d = menuDrawer(area, cartOpen, onClose);
+  // one page replacing another (the old one is still on screen while this one is first drawn): the frame stays put and only the content fades in, no flash of the menu
   // focus moves in, Tab stays inside, focus goes back when it closes (Escape: the Drawer). The Drawer's content is drawn a render later, so the hook gets it once it is there
   const [winEl, setWinEl] = useState<HTMLDivElement | null>(null), win = useMemo(() => ({ current: winEl }), [winEl]); useWinKeys(win, onClose);
   // a Tremor Drawer over the menu's place, no overlay: the cart stays in view (menuDrawer: a tap on it closes the window and still does what it touched)
@@ -35,6 +36,7 @@ export function Panel({ area, title, sub, onClose: close0, action, children, cla
             <DrawerTitle className="flex items-center gap-2 text-xl"><TitleIcon name={titleIcon(title, icon)} /><span className="truncate">{title}</span></DrawerTitle>
             {sub ? <DrawerDescription className="truncate text-sm">{sub}</DrawerDescription> : null}
           </div>
+          {head ? <div className="ms-auto flex shrink-0 items-center gap-2">{head}</div> : null}{/* head: controls beside the title (e.g. the Orders page's dates) */}
           <DrawerClose asChild><Button variant="ghost" aria-label="Close" className="size-12 shrink-0 p-0"><RiCloseLine className="size-6" aria-hidden="true" /></Button></DrawerClose>
         </div>
         <DrawerBody data-panel-body className={cx("min-h-0 overflow-y-auto", className)}>{children}</DrawerBody>

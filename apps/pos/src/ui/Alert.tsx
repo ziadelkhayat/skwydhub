@@ -7,7 +7,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { Data, Row } from "../lib/db";
 import { money, nextOrderNo, openShift, type Ctx } from "../lib/pos";
 import { useStore } from "../lib/store";
-import { C, R } from "../lib/theme";
+import { C, R, useThemeTick } from "../lib/theme";
 import { Icon } from "./Icon";
 import { Btn, T } from "./kit";
 import { note } from "./Bubble";
@@ -73,19 +73,20 @@ export function AlertBanner() {
     try { player.loop = true; if (ring && snd && !on.current) { player.seekTo(0); player.play(); on.current = true; } else if ((!ring || !snd) && on.current) { player.pause(); on.current = false; } } catch {}
   }, [ring, snd]); // eslint-disable-line react-hooks/exhaustive-deps
   const top = useSafeAreaInsets().top;
+  useThemeTick();
   if (!o || !ring) return null;
   const edit = o.editRequest?.status === "pending" && o.status !== "pending";
   const what = edit ? "Order edit" : "New " + (o.channel === "callcenter" ? "call center" : o.channel === "web" || o.channel === "online" ? "web" : "API") + " order";
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", top: top + 8, left: 0, right: 0, alignItems: "center", zIndex: 60 }}>
-      <View style={{ width: 660, maxWidth: "94%", flexDirection: "row", alignItems: "center", gap: 14, padding: 14, backgroundColor: "#fff", borderRadius: 6, borderWidth: 1, borderColor: "#FDE68A",
+      <View style={{ width: 660, maxWidth: "94%", flexDirection: "row", alignItems: "center", gap: 14, padding: 14, backgroundColor: C.card, borderRadius: 6, borderWidth: 1, borderColor: C.amberLine,
         shadowColor: "#000000", shadowOpacity: 0.22, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 14 }}>
-        <View style={{ width: 46, height: 46, borderRadius: R.lg, backgroundColor: "#FEF3C7", alignItems: "center", justifyContent: "center" }}><Icon name="bell" size={24} color="#B45309" /></View>
+        <View style={{ width: 46, height: 46, borderRadius: R.lg, backgroundColor: C.amberBg, alignItems: "center", justifyContent: "center" }}><Icon name="bell" size={24} color={C.amber} /></View>
         <View style={{ flex: 1 }}>
           <T w="s" size={16}>{what} · {o.type === "delivery" ? "Delivery" : "Pickup"}{list.length > 1 ? `  (+${list.length - 1} more)` : ""}</T>
           <T size={13} color={C.mut} numberOfLines={1}>{[o.customerName, (o.items || []).length + " items", money(S, o.total)].filter(Boolean).join(" · ")}</T>
         </View>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="sound" size={18} color="#B45309" /><T w="s" size={12.5} color="#B45309">Ringing</T></View>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="sound" size={18} color={C.amber} /><T w="s" size={12.5} color={C.amber}>Ringing</T></View>
         <Btn kind="primary" height={42} label={cashier ? "Open" : "Sign In to Accept"} onPress={() => openIt(o)} />
       </View>
     </View>
