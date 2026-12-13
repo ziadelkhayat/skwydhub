@@ -606,7 +606,7 @@ export function Register() {
           <NavB pre={closePop} icon={RiHome5Line} label="Home" onClick={fnPage} />
           <NavB pre={closePop} icon={RiFileListLine} label="Orders" onClick={() => setDlg(<OrdersList x={x} area={area} onOpen={o => openFrom(o, true)} onClose={() => setDlg(null)} />)} />
           <NavB pre={closePop} icon={RiTableLine} label="Tables" onClick={tablesPage} />
-          <NavB pre={closePop} icon={RiRouteLine} label="Pickup & Delivery" onClick={pdBoard} n={pdN} glow={!!pdN} />
+          <NavB pre={closePop} icon={RiRouteLine} label="Pickup & Delivery" onClick={pdBoard} n={pdN} />
           <NavB pre={closePop} icon={RiAddLine} label="New" onClick={() => { setDlg(null); setFromFn(false); setKb(false); setCat(""); reset(); }} />{/* New: every page closes, back to the menu */}
         </nav>
       </main>
@@ -629,8 +629,8 @@ export function Register() {
 
 const Sum = ({ l, r }: { l: string; r: string }) => <div className="flex justify-between"><span>{l}</span><span className="tabular-nums">{r}</span></div>;
 // a button of the bottom bar: the icon over its label, 68px high
-const NavB = ({ icon: Ic, label, onClick, n, pre, glow }: { icon: RemixiconComponentType | "mascot"; label: string; onClick: () => void; n?: number; pre?: () => void; glow?: boolean }) => (
-  <Button type="button" variant="ghost" data-glow={glow || undefined} onClick={() => { pre?.(); onClick(); }} className="h-full flex-auto gap-2 px-2 text-gray-700 dark:text-gray-300">
+const NavB = ({ icon: Ic, label, onClick, n, pre }: { icon: RemixiconComponentType | "mascot"; label: string; onClick: () => void; n?: number; pre?: () => void }) => (
+  <Button type="button" variant="ghost" onClick={() => { pre?.(); onClick(); }} className="h-full flex-auto gap-2 px-2 text-gray-700 dark:text-gray-300">
     {Ic === "mascot" ? <span className="shrink-0 [--sk-mark:#D23C24] dark:[--sk-mark:#FF7F66]"><SkwydMark markClass="h-7 w-[22px]" sw={7.2} /></span> : <Ic className="size-6 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" />}{label}
     {n ? <span className="absolute right-3 top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-xs font-bold text-white dark:border-gray-950">{n}</span> : null}</Button>);
 
