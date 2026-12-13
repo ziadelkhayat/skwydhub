@@ -2,7 +2,8 @@
 // Charges (a tick per charge) and Notes (Kitchen Note or Receipt Note). A tap outside closes them.
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
-import { chargeList, dsCalc, dsHere, type Ctx, type Disc, type Line, type LineDisc } from "../lib/pos";
+import { TextInput } from "./Keyboard";
+import { chargeList, DEC, dsCalc, dsHere, type Ctx, type Disc, type Line, type LineDisc } from "../lib/pos";
 import { Sheet } from "./Pickers";
 import { C, R } from "../lib/theme";
 import type { Held } from "./Extras";
@@ -78,7 +79,7 @@ export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, onDon
   const [start] = useState(() => initList.map(z => ({ set: sets.find(d => d.id === z.id), value: +(z.val || 0) })).filter(z => z.set) as Pk[]);
   const { picked, ask, setAsk, v, setV, tap, add } = usePick(start);
   const offOne = (z: Pk) => { const val = z.set.open ? z.value : +z.set.amount || 0; return !z.set.free ? dsCalc(x, cart, z.set, val).amt : !(val > 0) ? 0 : z.set.type !== "fixed" ? sub * Math.min(100, val) / 100 : Math.min(sub, val); };
-  const save = +Math.min(sub > 0 ? sub : Infinity, picked.reduce((a, z) => a + offOne(z), 0)).toFixed(2);
+  const save = +Math.min(sub > 0 ? sub : Infinity, picked.reduce((a, z) => a + offOne(z), 0)).toFixed(DEC(x.S));
   const changed = JSON.stringify(picked.map(z => [z.set.id, z.value])) !== JSON.stringify(start.map(z => [z.set.id, z.value]));
   const ok = picked.length > 0 && changed && save > 0, was = start.length > 0;   // the cart needs items first
   // a saved one that doesn't fit the order (minimum, items) or an amount more than the order is greyed out
@@ -113,7 +114,7 @@ export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, onDon
 
 // Discount on picked items (a cart line's long press): the custom tiles and the saved discounts set for items ("Item" or "Order & Item");
 // several add up, each on the item's original total (never more than the item); how many of a line get it (2× Fries: discount 1); Remove takes them off
-export function ItemDiscWin({ lines, cur, sym, sets = [], onClose, onLineDone }: { lines: DiscLine[]; cur: (n: number) => string; sym: string; sets?: any[]; onClose: () => void; onLineDone: (r: LineDiscRes[]) => void }) {
+export function ItemDiscWin({ lines, cur, sym, dec = 2, sets = [], onClose, onLineDone }: { lines: DiscLine[]; cur: (n: number) => string; sym: string; dec?: number; sets?: any[]; onClose: () => void; onLineDone: (r: LineDiscRes[]) => void }) {
   const one = lines.length === 1 ? lines[0] : null, full = lines.reduce((a, l) => a + l.price * l.qty, 0);
   const { picked, ask, setAsk, v, setV, tap, add } = usePick([]);
   const [nq, setNq] = useState<Record<number, number>>({}), many = (e: DiscLine) => e.qty > 1 && Number.isInteger(e.qty), nOf = (e: DiscLine) => many(e) ? Math.min(e.qty, Math.max(1, nq[e.idx] ?? 1)) : e.qty;
@@ -122,9 +123,9 @@ export function ItemDiscWin({ lines, cur, sym, sets = [], onClose, onLineDone }:
   const res: LineDiscRes[] | null = picked.length ? lines.map(e => { const n = nOf(e), f = e.price * n, ids = picked.map(z => z.set.id);
     const add: LineDisc[] = picked.map(({ set, value }) => { const pct = set.type !== "fixed"; let d = pct ? f * Math.min(100, value) / 100 : Math.min(value, f); const capped = pct && set.maxDiscount != null && d > +set.maxDiscount; if (capped) d = +set.maxDiscount;
       const who = set.free ? { name: "Discount" } : { name: set.name, setId: set.id };   // a custom one is not a saved discount: no link
-      return pct && n === e.qty && !capped ? { ...who, pct: Math.min(100, value) } : { ...who, amt: +d.toFixed(2), ...(pct ? { rate: Math.min(100, value) } : {}) }; });
+      return pct && n === e.qty && !capped ? { ...who, pct: Math.min(100, value) } : { ...who, amt: +d.toFixed(dec), ...(pct ? { rate: Math.min(100, value) } : {}) }; });
     const custom = picked.some(z => z.set.free), discs = [...have(e).filter(d => (d.setId ? !ids.includes(d.setId) : !custom)), ...add], F = e.price * e.qty;
-    const disc = +Math.min(F, discs.reduce((a, d) => a + (d.pct ? F * d.pct / 100 : +(d.amt || 0)), 0)).toFixed(2);
+    const disc = +Math.min(F, discs.reduce((a, d) => a + (d.pct ? F * d.pct / 100 : +(d.amt || 0)), 0)).toFixed(dec);
     return { idx: e.idx, disc, discs }; }) : null;
   const off = res ? res.reduce((a, r) => a + (r.disc || 0), 0) : 0;
   // a typed amount can't be more than the picked item, a % not more than 100; a saved amount more than the item is greyed out

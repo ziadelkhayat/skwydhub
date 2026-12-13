@@ -288,9 +288,10 @@ function ImportDialog({ set, s, onClose }: { set: IoSet; s: S; onClose: () => vo
   const [plan, setPlan] = useState<{ ops: IoOp[]; errs: string[] } | null>(null), [busy, setBusy] = useState(false), [done, setDone] = useState(0), [file, setFile] = useState("");
   async function pick(f?: File) {
     if (!f) return; setFile(f.name);
-    const rows = parseCsv(await f.text()); if (rows.length < 2) return setPlan({ ops: [], errs: ["The file has no rows under the header."] });
-    const head = rows[0].map(h => h.trim().toLowerCase());
-    setPlan(set.imp(rows.slice(1).map(r => Object.fromEntries(head.map((h, j) => [h, String(r[j] ?? "").trim()]))), s));
+    try { const rows = parseCsv(await f.text()); if (rows.length < 2) return setPlan({ ops: [], errs: ["The file has no rows under the header."] });
+      const head = rows[0].map(h => h.trim().toLowerCase());
+      setPlan(set.imp(rows.slice(1).map(r => Object.fromEntries(head.map((h, j) => [h, String(r[j] ?? "").trim()]))), s)); }
+    catch (e: any) { setPlan({ ops: [], errs: ["Couldn't read the file: " + (e?.message || "it may not be a CSV file.")] }); }
   }
   async function run() {
     if (!plan) return; setBusy(true); const cache: Record<string, string> = {}; let k = 0;
