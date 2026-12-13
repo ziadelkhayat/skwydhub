@@ -1,6 +1,7 @@
 // The item page: photo, description, price, variants and option groups, special instructions, quantity, then add to (or update in) the basket.
 import { RiAddLine, RiCheckLine, RiCloseLine, RiDeleteBinLine, RiHeart3Fill, RiHeart3Line, RiShareLine, RiSubtractLine } from "@remixicon/react";
 import { useEffect, useRef, useState } from "react";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/tremor/Accordion";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Checkbox } from "@/components/tremor/Checkbox";
@@ -116,8 +117,9 @@ function Body({ it, close }: { it: ItemOpen; close: () => void }) {
           <div className="mt-2 flex flex-wrap items-baseline gap-x-2"><span className="text-base font-semibold text-blue-600 dark:text-blue-400">{shown}</span>{shown2 && <span className="text-xs text-gray-500 dark:text-gray-400">{shown2}</span>}
             {src.nutrition?.calories != null && src.nutrition.calories !== "" && <span className="text-xs text-gray-500 dark:text-gray-400">{src.nutrition.calories} kcal</span>}</div>
           {(src.allergens || []).length > 0 && <div className="mt-3 flex flex-wrap items-center gap-1.5"><b className="text-xs font-semibold text-gray-700 dark:text-gray-300">Contains</b>{(src.allergens || []).map(a => <Badge key={a} variant="warning">{a}</Badge>)}</div>}
-          {nut.length > 0 && <details className="mt-3 rounded-lg border border-gray-200 bg-white text-sm dark:border-gray-800 dark:bg-gray-950"><summary className="cursor-pointer px-3 py-2 font-medium text-gray-900 dark:text-gray-50">Nutritional values</summary>
-            <TableRoot className="border-t border-gray-200 dark:border-gray-800"><Table><TableBody>{nut.map(([k, l, u]) => <TableRow key={k}><TableCell className="py-1.5">{l}</TableCell><TableCell className="py-1.5 text-right font-medium text-gray-900 tabular-nums dark:text-gray-50">{src.nutrition![k]} {u}</TableCell></TableRow>)}</TableBody></Table></TableRoot></details>}
+          {nut.length > 0 && <Accordion type="single" collapsible className="mt-3 rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
+            <AccordionItem value="nut" className="border-b-0"><AccordionTrigger className="px-3">Nutritional values</AccordionTrigger>
+              <AccordionContent className="pb-0"><TableRoot className="border-t border-gray-200 dark:border-gray-800"><Table><TableBody>{nut.map(([k, l, u]) => <TableRow key={k}><TableCell className="py-1.5">{l}</TableCell><TableCell className="py-1.5 text-right font-medium text-gray-900 tabular-nums dark:text-gray-50">{src.nutrition![k]} {u}</TableCell></TableRow>)}</TableBody></Table></TableRoot></AccordionContent></AccordionItem></Accordion>}
 
           {kids.length > 1 && <Group id="ig-v" title={(p.variants || []).find(v => v.group)?.group || "Choose one"} rule="Choose 1" req done={!!kid} bad={err === -2} nudge={nudge}
             one value={kid?.id} onPick={id => { const k = kids.find(x => x.p.id === id); if (!k) return; setKid(k.p); setSel(initSel(k.p)); setErr(-1); }}>
