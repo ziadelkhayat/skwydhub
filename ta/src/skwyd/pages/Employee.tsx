@@ -51,7 +51,8 @@ export default function EmployeePage() {
   const open = (tc.open || {})[u.id], clock = (tc.log || []).filter((x: any) => x.userId === u.id).sort((a: any, b: any) => String(b.in).localeCompare(String(a.in))).slice(0, 10);
   const bName = (id: string) => s.branches.find(b => b.id === id)?.name || "—";
   const rs = s.roles.filter(r => roleIds(u).includes(r.id)), picked = (u.branchIds || []).length, brs = picked ? s.branches.filter(b => u.branchIds.includes(b.id)) : s.branches.filter(b => live(b) && b.active !== false);
-  const canPw = !u.userId || staff?.role === "owner";
+  // roles and sign-ins: only the owner or an admin (the database refuses anyone else, so nobody gives themselves more access)
+  const admin = !staff?.role || ["owner", "admin"].includes(staff.role), canPw = admin && (!u.userId || staff?.role === "owner");
   return (
     <>
       <PageBreadcrumb pageTitle="Employees" current={u.name} />
@@ -73,7 +74,7 @@ export default function EmployeePage() {
       <Sec title="Attendance" act={<Button asChild variant="secondary" className="gap-1.5 px-2.5 py-1.5"><Link to="/time-clock">Time Clock</Link></Button>}>
         {!clock.length ? <None t="No clock-ins yet. Employees clock in and out on the cashier app with their PIN." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Date", "Store", "Clock In", "Clock Out", "Hours"].map(h => <TableHeaderCell key={h} className={(h === "Hours" ? " text-end" : "")}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
           {clock.map((x: any, i: number) => <TableRow key={i} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell>{dmy(isoLocal(x.in))}</TableCell><TableCell>{bName(x.branchId)}</TableCell><TableCell>{hm(x.in)}</TableCell><TableCell>{hm(x.out)}</TableCell><TableCell className="text-end">{tcHrs(x).toFixed(2)}</TableCell></TableRow>)}</TableBody></Table></div>}</Sec>
-      <Sec title="Roles" act={<Button type="button" variant="secondary" onClick={() => setDlg("roles")} className="gap-1.5 px-2.5 py-1.5">Roles</Button>}>
+      <Sec title="Roles" act={admin ? <Button type="button" variant="secondary" onClick={() => setDlg("roles")} className="gap-1.5 px-2.5 py-1.5">Roles</Button> : undefined}>
         {!rs.length ? <None t="No roles" /> : <div className="flex flex-wrap gap-2">{rs.map(r => <Badge key={r.id}>{r.name}</Badge>)}</div>}</Sec>
       <Sec title="Stores" act={<Button type="button" variant="secondary" onClick={() => setDlg("stores")} className="gap-1.5 px-2.5 py-1.5">Stores</Button>}>
         {!picked ? <None t="Applied on all existing and new stores" /> : !brs.length ? <None t="No stores yet" /> : <div className="overflow-x-auto"><Table><TableHead><TableRow><TableHeaderCell>Name</TableHeaderCell><TableHeaderCell>Reference</TableHeaderCell></TableRow></TableHead><TableBody>
