@@ -38,4 +38,8 @@ Team leave and driver payments (`2026-12-13-team-leave-delivery.sql`): after see
 
 Stock transfers (`2026-12-13-transfer-receive.sql`): run `transfer-receive-tests.sql` after it (rolled back); every line should end in "ok" (18). With the old function, receiving 12 of 10 sent was allowed.
 
+Missed punches (`2026-12-13-timeclock-add.sql`): run `timeclock-add-tests.sql` after seed.sql, the roles change, save-in-one-step and it (rolled back); every line should end in "ok" (14).
+
+Special days (`2026-12-13-special-hours.sql`): run `special-hours-tests.sql` after it (rolled back); every line should end in "ok" (13). Compared with the old function over a week at 15-minute steps (normal, overnight and closed days), without special days the answers were the same.
+
 Rename to skwyd_ (`2026-12-13-skwyd-names.sql`): run `skwyd-names-tests.sql` after it; every line should end in "ok". On the live project it also checks that the monthly invoice job calls `skwyd_sub_auto_invoice`.

@@ -41,6 +41,7 @@ import { FlagPick } from "@/lib/flags";
 import { isoOfDial, splitDial } from "@/lib/flags-lib";
 import { phoneCheck } from "@/lib/phone";
 import { live, parseCsv, useS } from "./crud-lib";
+import { BulkEditDialog } from "./BulkEdit";
 
 // a Reference or SKU field: letters, numbers, dashes and underscores only (max 20)
 const isRef = (f: { k: string; l: string; t?: string }) => !f.t && (/^(Reference|SKU)$/.test(f.l) || ["reference", "sku"].includes(f.k));
@@ -67,6 +68,7 @@ export type CrudCfg = {
   cols: CCol[]; fields: CField[]; unique?: string; note?: string; sortable?: boolean; noSearch?: boolean;
   prep?: (data: Record<string, any>, id: string | null, s: S) => Promise<string | void> | string | void;
   canDelete?: (r: Row, s: S) => string;
+  bulkEdit?: boolean;   // the list's bulk bar has Edit: price, category, tax group, active for many rows at once
   delNote?: (r: Row, s: S) => string;   // a warning added to "Delete …?" (e.g. what else changes)
   filters?: (s: S) => FDef<Row>[];   // a Filters button with a side panel
   detail?: string;   // open rows on their own page (path?id=)
@@ -84,6 +86,7 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
   const [fb, setFb] = useState(""), [fs, setFs] = useState("");
   const [tab, setTab] = useState(cfg.tabs[0][0]);
   const [edit, setEdit] = useState<Row | null | undefined>(undefined);   // undefined = closed, null = new
+  const [bulk, setBulk] = useState<Row[] | null>(null);
   const [sorting, setSorting] = useState(false);
   const [F, setF] = useState<FVals>({}), [fOpen, setFOpen] = useState(false), [imp, setImp] = useState<IoSet | null>(null), [openK, setOpenK] = useState<Set<string>>(new Set());
   const [sp, setSp] = useSearchParams();
@@ -140,7 +143,7 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
             { label: cfg.detail ? "Open" : "Edit", onSelect: open },
             ...(deletedTab ? [{ label: "Restore", onSelect: (r: Row) => del([r], false) }] : [{ label: "Delete", danger: true, onSelect: (r: Row) => del([r], true) }]),
           ]}
-          bulk={deletedTab ? [{ label: "Restore", action: (rows: Row[]) => del(rows, false) }] : [{ label: "Delete", action: (rows: Row[]) => del(rows, true) }]}
+          bulk={deletedTab ? [{ label: "Restore", action: (rows: Row[]) => del(rows, false) }] : [...(cfg.bulkEdit ? [{ label: "Edit", action: (rows: Row[]) => setBulk(rows) }] : []), { label: "Delete", action: (rows: Row[]) => del(rows, true) }]}
           onExport={cfg.io ? undefined : rows => downloadCsv(cfg.title, cfg.cols.map(c => c.h), rows.map(r => cfg.cols.map(c => textOf(c.cell(r, s)))))}
           empty={<EmptyState text={tab === cfg.tabs[0][0] ? `No ${cfg.title.toLowerCase()} yet.` : "Nothing here."} />}
           pageSize={PER}
@@ -149,6 +152,7 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
       {imp && s && <ImportDialog set={imp} s={s} onClose={() => setImp(null)} />}
       {cfg.filters && s && <ListFilters open={fOpen} defs={cfg.filters(s)} F={F} onApply={f => { setF(f); setFOpen(false); }} onClose={() => setFOpen(false)} />}
       {sorting && s && <SortDialog cfg={cfg} rows={s[cfg.col].filter(cfg.tabs[0][2]).sort(cfg.sort || ((a, b) => String(a.name || "").localeCompare(String(b.name || ""))))} onClose={() => setSorting(false)} />}
+      {bulk && s && <BulkEditDialog col={cfg.col} rows={bulk} s={s} onClose={() => setBulk(null)} />}
       {edit !== undefined && s && (cfg.form ? <Suspense fallback={null}>{cfg.form({ s, row: edit, onClose: () => setEdit(undefined) })}</Suspense> : <EditDialog cfg={cfg} s={s} row={edit} onClose={() => setEdit(undefined)} />)}
     </>
   );

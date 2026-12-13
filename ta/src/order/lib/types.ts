@@ -1,13 +1,15 @@
 // Online ordering (order.skwydhub.com): the shapes of what the page reads and keeps. Same tables and fields as the old order.html.
 
+import type { DayHours, SpecialDay } from "@/lib/hours";
+export type { DayHours, SpecialDay };
+
 export type Mode = "delivery" | "takeaway" | "dinein";
 export type Prices = Record<string, number | string | false | null | undefined>;
 
 export interface Brand { id: string; name: string; slug?: string | null }
-export interface DayHours { open?: string; close?: string; closed?: boolean }
 export interface Branch {
   id: string; name: string; open_time?: string | null; close_time?: string | null; open?: string; close?: string; active?: boolean | null;
-  settings?: { hours?: Record<string, DayHours>; webOff?: boolean; pauseDelivery?: boolean; address?: string; phone?: string } | null;
+  settings?: { hours?: Record<string, DayHours>; special?: SpecialDay[]; webOff?: boolean; pauseDelivery?: boolean; address?: string; phone?: string } | null;
 }
 export interface ModLink { modifierId: string; min?: number | string; max?: number | string; free?: number | string; multi?: boolean; excluded?: string[]; offTypes?: string[];
   opts?: Record<string, { off?: string[]; price?: Prices }> }
