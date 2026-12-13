@@ -591,12 +591,11 @@ export function Register() {
           onPointerUp={e => { const s0 = swipe.current; swipe.current = null; if (!s0 || q.trim() || !m.tops.length) return; const dx = e.clientX - s0.x, dy = e.clientY - s0.y;
             if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return;   // a sideways swipe: the next or previous category
             swiped.current = true; setTimeout(() => { swiped.current = false; }, 350);
-            const i = m.tops.findIndex((c: any) => c.id === top), n = m.tops.length, j = i < 0 ? (dx < 0 ? 0 : n - 1) : (i + (dx < 0 ? 1 : -1) + n) % n; setCat(m.tops[j].id); gridRef.current?.scrollTo({ top: 0 });
-            const h = document.documentElement; h.dataset.posSwipe = dx < 0 ? "next" : "prev"; setTimeout(() => { delete h.dataset.posSwipe; }, 600); }}
+            const i = m.tops.findIndex((c: any) => c.id === top), n = m.tops.length, j = i < 0 ? (dx < 0 ? 0 : n - 1) : (i + (dx < 0 ? 1 : -1) + n) % n; setCat(m.tops[j].id); gridRef.current?.scrollTo({ top: 0 }); }}
           onClickCapture={e => { if (swiped.current) { e.stopPropagation(); e.preventDefault(); } }}>
           {!m.tops.length ? <p className="p-5 text-gray-500">No POS menu at this store.</p> : null}
           {q.trim() && !items.length ? <p className="p-5 text-gray-500">No items match.</p> : null}
-          <div className="pos-tiles grid" style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))`, gap: TG, gridAutoRows: tileH }}>{/* tiles slide in when the category changes */}
+          <div className="grid" style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))`, gap: TG, gridAutoRows: tileH }}>
             {tiles.map((it: any, k: number) => it.back
               ? <Button key="back" variant="secondary" className="h-full snap-start flex-col gap-1.5 rounded-lg text-base font-medium text-gray-700 active:bg-gray-50 dark:text-gray-300 dark:active:bg-gray-900" onClick={() => setCat(m.parentOf(top))}><RiArrowLeftLine className="size-7" aria-hidden="true" />Back</Button>
               : it.sub ? <Tile key={it.sub.id} name={it.sub.name} img={it.sub.imageUrl} snap={k % (COLS * rows) < COLS} onClick={() => { setQ(""); setCat(it.sub.id); }} />

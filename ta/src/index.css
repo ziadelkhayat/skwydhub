@@ -189,26 +189,7 @@ html.dark { color-scheme: dark; }
 @keyframes pos-glow { 0%, 100% { opacity: 0; transform: scale(0.97); } 50% { opacity: 1; transform: scale(1.03); } }
 :is(.pos, .pos-motion) [data-glow] { position: relative; }
 :is(.pos, .pos-motion) [data-glow]::after { content: ""; position: absolute; inset: -3px; border-radius: 16px; border: 3px solid color-mix(in oklab, var(--color-blue-500) 55%, transparent); pointer-events: none; animation: pos-glow 1.4s ease-in-out infinite; will-change: opacity, transform; }   /* opacity and scale only: no repaint every frame */
-/* menu tiles slide in when the category changes (a little after each other); a status dot pulses when it changes; loading rows shimmer; keypad keys flash */
-@keyframes pos-tile-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-:is(.pos, .pos-motion) .pos-tiles > * { animation: pos-tile-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-:is(.pos, .pos-motion) .pos-tiles > :nth-child(2) { animation-delay: 25ms; }
-:is(.pos, .pos-motion) .pos-tiles > :nth-child(3) { animation-delay: 50ms; }
-:is(.pos, .pos-motion) .pos-tiles > :nth-child(4) { animation-delay: 75ms; }
-:is(.pos, .pos-motion) .pos-tiles > :nth-child(5) { animation-delay: 100ms; }
-:is(.pos, .pos-motion) .pos-tiles > :nth-child(6) { animation-delay: 125ms; }
-:is(.pos, .pos-motion) .pos-tiles > :nth-child(7) { animation-delay: 150ms; }
-:is(.pos, .pos-motion) .pos-tiles > :nth-child(8) { animation-delay: 175ms; }
-:is(.pos, .pos-motion) .pos-tiles > :nth-child(9) { animation-delay: 200ms; }
-:is(.pos, .pos-motion) .pos-tiles > :nth-child(10) { animation-delay: 225ms; }
-:is(.pos, .pos-motion) .pos-tiles > :nth-child(11) { animation-delay: 250ms; }
-:is(.pos, .pos-motion) .pos-tiles > :nth-child(12) { animation-delay: 275ms; }
-:is(.pos, .pos-motion) .pos-tiles > :nth-child(13) { animation-delay: 300ms; }
-:is(.pos, .pos-motion) .pos-tiles > :nth-child(14) { animation-delay: 325ms; }
-:is(.pos, .pos-motion) .pos-tiles > :nth-child(15) { animation-delay: 350ms; }
-:is(.pos, .pos-motion) .pos-tiles > :nth-child(16) { animation-delay: 375ms; }
-:is(.pos, .pos-motion) .pos-tiles > :nth-child(17) { animation-delay: 400ms; }
-:is(.pos, .pos-motion) .pos-tiles > :nth-child(18) { animation-delay: 425ms; }
+/* a status dot pulses when it changes; loading rows shimmer */
 @keyframes pos-dot { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.8); } }
 :is(.pos, .pos-motion) .pos-dot { animation: pos-dot 0.6s ease-out 2; }
 @keyframes pos-shimmer { 0% { background-position: -300px 0; } 100% { background-position: 300px 0; } }
@@ -228,10 +209,6 @@ html.dark { color-scheme: dark; }
 .pos-hold::after { content: ""; position: absolute; inset: 0; background: rgb(220 38 38 / 0.18); transform: scaleX(0); transform-origin: left; pointer-events: none; }
 .pos-hold:active::after { transform: scaleX(1); transition: transform 0.7s linear; }
 /* a swipe to the next or previous category: its tiles slide in from that side */
-@keyframes pos-tile-next { from { opacity: 0; transform: translateX(48px); } to { opacity: 1; transform: none; } }
-@keyframes pos-tile-prev { from { opacity: 0; transform: translateX(-48px); } to { opacity: 1; transform: none; } }
-html[data-pos-swipe="next"] .pos-tiles > * { animation-name: pos-tile-next !important; }
-html[data-pos-swipe="prev"] .pos-tiles > * { animation-name: pos-tile-prev !important; }
 /* PIN dots pop as each digit is typed */
 .pos-dotfill { animation: pos-bump 0.28s cubic-bezier(0.34, 1.5, 0.5, 1); }
 /* open orders waiting long: amber after 15 minutes, red after 25 */

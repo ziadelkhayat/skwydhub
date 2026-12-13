@@ -63,7 +63,6 @@ const ccLabel = (o: any) => o.ref || (o.no ? String(o.no) : o.invoiceNo ? String
 const loadMods = async () => ({ key: lineKey, label: modLabel });   // the cart line key and the options text on tickets (the same as the POS)
 
 // the menu swiping to the next or previous category: the same slide as on the POS
-const flashSwipe = (d: 1 | -1) => { const h = document.documentElement; h.dataset.posSwipe = d > 0 ? "next" : "prev"; setTimeout(() => { delete h.dataset.posSwipe; }, 600); };
 export default function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose: () => void; init?: any; onNav: (to: string) => void }) {
   const menuBox = useRef<HTMLDivElement>(null);   // the menu's place, where windows open
   useEffect(() => { const h = document.documentElement; h.classList.add("pos-motion"); return () => h.classList.remove("pos-motion"); }, []);   // the POS motion here too
@@ -268,7 +267,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
     catch { setErr("Couldn't update the order."); } finally { setBusy(false); }
   }
   const cats = D.cats.filter(c => D.prods.some(p => D.inCat(c, p)));
-  const swipeCat = (d: 1 | -1) => { if (q.trim() || !cats.length) return; flashSwipe(d); const n = cats.length, i = cats.findIndex(c => c.id === cat); setCat(cats[i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n].id); };
+  const swipeCat = (d: 1 | -1) => { if (q.trim() || !cats.length) return; const n = cats.length, i = cats.findIndex(c => c.id === cat); setCat(cats[i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n].id); };
   const shown = D.prods.filter(p => !D.isKid(p) && (q.trim() ? p.name.toLowerCase().includes(q.trim().toLowerCase()) : !cat || D.inCat(D.cats.find(c => c.id === cat)!, p)));
   const reasons = (() => { const a: any = s.settings.find(x => x.id === "app") || {}; return a.cancelReasons == null ? ["Customer cancelled", "Duplicate order", "Wrong order details"] : String(a.cancelReasons).split("\n").map((x: string) => x.trim()).filter(Boolean); })();
   // Save in Customer Details stays greyed until every required field is filled (and the delivery address for a delivery)
@@ -548,7 +547,7 @@ function TileGrid({ children, onSwipe }: { children: React.ReactNode; onSwipe?: 
   useEffect(() => { const el = ref.current; if (!el) return; const ro = new ResizeObserver(() => { const v = Math.max(140, Math.floor((el.clientHeight - 2 * 12) / 3)); setH(o => (o === v ? o : v)); }); ro.observe(el); return () => ro.disconnect(); }, []);
   return <div ref={ref} onPointerDown={e => { sw.current = { x: e.clientX, y: e.clientY }; }}
     onPointerUp={e => { const a = sw.current; sw.current = null; if (!a || !onSwipe) return; const dx = e.clientX - a.x, dy = e.clientY - a.y; if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return; swd.current = true; setTimeout(() => { swd.current = false; }, 350); onSwipe(dx < 0 ? 1 : -1); }}
-    onClickCapture={e => { if (swd.current) { e.stopPropagation(); e.preventDefault(); } }} className="pos-tiles custom-scrollbar grid min-h-0 flex-1 snap-y snap-mandatory content-start gap-3 overflow-y-auto" style={{ gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gridAutoRows: h + "px", touchAction: "pan-y" }}>{children}</div>;
+    onClickCapture={e => { if (swd.current) { e.stopPropagation(); e.preventDefault(); } }} className="custom-scrollbar grid min-h-0 flex-1 snap-y snap-mandatory content-start gap-3 overflow-y-auto" style={{ gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gridAutoRows: h + "px", touchAction: "pan-y" }}>{children}</div>;
 }
 // a menu tile as on the POS: the photo (or a bowl) on top, the name centred under it (3 lines at most), the price in blue
 function MenuTile({ img, name, sub, disabled, onClick }: { img?: string; name: string; sub: string; disabled?: boolean; onClick: () => void }) {
