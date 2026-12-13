@@ -52,6 +52,8 @@ New changes: write them against the live definitions (`select pg_get_functiondef
 
 `2026-12-13-clock-store-words.sql`: the team app's clock-in messages (`skwyd_team_clock`, `skwyd_team_punch`) say "store" and "Manage → Stores" instead of "branch" and "Manage → Branches". Nothing else changes; the existing time clock tests still pass. **Applied** on 13 December 2026 (migration `clock_store_words`).
 
+`2026-12-13-skwyd-names.sql` (step 1): everything named `slick_` now has a `skwyd_` name. Each `slick_` function left gets a `skwyd_` copy with the same access, the functions and triggers that called `slick_` names call the `skwyd_` ones, the monthly invoice job runs `skwyd_sub_auto_invoice`, and `slick_rt_pkey` is `skwyd_rt_pkey`. The apps call only `skwyd_` names and send the POS device key as `x-skwyd-device`; the old `slick_` functions and the `x-slick-device` header still work for installed apps until step 2 drops them. The PIN salt `slick:` stays: every saved PIN hash was made with it. **Applied** on 13 December 2026 (migration `skwyd_names`); tests in `tests/skwyd-names-tests.sql`.
+
 ## Tests
 
 See `tests/README.md`.
