@@ -15,7 +15,7 @@ const inputStyles = tv({
     // text color
     "text-gray-900 dark:text-gray-50",
     // placeholder color
-    "placeholder-gray-400 dark:placeholder-gray-500",
+    "placeholder-gray-600 dark:placeholder-gray-400",
     // background color
     "bg-gray-100 dark:bg-gray-950",
     // disabled

@@ -59,7 +59,7 @@ export default function DevicesPage() {
   const [sp] = useSearchParams(), nav = useNavigate(), id = sp.get("id");
   const [tab, setTab] = useState("all"), [create, setCreate] = useState(false), bs = useBrandStore();
   const [F, setF] = useState<FVals>({}), [fOpen, setFOpen] = useState(false);
-  if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
+  if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const bName = (id?: string) => s.branches.find(b => b.id === id)?.name || "";
   const open = id && s.devices.find(d => d.id === id && live(d));
   if (open) return <DevicePage d={open} s={s} bName={bName} back={() => nav("/devices")} />;
@@ -190,7 +190,7 @@ function CreateDevice({ s, onClose }: { s: S; onClose: () => void }) {
         <F l="Reference" req full><div className="flex gap-3"><Input aria-label="Reference" value={ref} maxLength={20} onChange={e => setRef(refClean(e.target.value))} className="flex-1" /><Button type="button" variant="secondary" className="h-9" onClick={() => setRef(devRef(s.devices))}>Generate</Button></div></F>
         <F l="Brand" req><SelectNative value={brand} onChange={e => { setBrand(e.target.value); setBranch(""); }}><option value="">Choose…</option>{brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>
         <F l="Store" req><SelectNative value={branch} onChange={e => setBranch(e.target.value)}><option value="">{brand ? "Choose…" : "Pick the brand first"}</option>{stores.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>
-        {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
+        {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}
       </div>
     </Modal>);
 }
@@ -227,7 +227,7 @@ function EditDevice({ d, s, onClose, onDeactivate, inline }: { d: Row; s: S; onC
         {d.code && <div className="col-span-full flex items-center justify-between gap-4 rounded-md bg-gray-50 p-4 dark:bg-gray-900">
           <div><b className="block text-sm font-medium text-gray-900 dark:text-gray-50">Activation code</b><span className="text-xs text-gray-500 dark:text-gray-400">{d.activatedAt ? "Already used · deactivate the device to get a new one" : "Type it on a new tablet to connect it"}</span></div>
           <em className="font-mono text-lg tracking-widest text-gray-800 not-italic dark:text-gray-50">{String(d.code).replace(/(\d{3})(?=\d)/, "$1 ")}</em></div>}
-        {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
+        {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}
       </div>
     </>;
   if (inline) return <Card title="Device">{body}<div className="mt-6 flex justify-end"><Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></div></Card>;
@@ -285,7 +285,7 @@ function DeviceSettings({ d, onClose }: { d: Row; onClose: () => void }) {
         {tg("printDrawer", "Print Drawer Operations", "Print a receipt after each cash in / cash out.")}
         {tg("cashDrawer", "Cash drawer connected", "The drawer opens for cash payments.")}
         {tg("lockAfterSale", "Lock after every sale", "The next cashier enters their PIN.")}
-        {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
+        {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}
       </div>
     </Modal>);
 }
@@ -306,10 +306,10 @@ function CopySettings({ d, s, bName, onClose }: { d: Row; s: S; bName: (id?: str
     <Modal title="Copy Settings" onClose={onClose} footer={<><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="button" disabled={busy} onClick={go}>{busy ? "Copying…" : "Copy"}</Button></>}>
       <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">Copy the device settings of {d.name} to these {devType(d.type)} devices. Their current settings are replaced.</p>
       <div className="mt-5 max-h-72 space-y-1 overflow-y-auto rounded-md border border-gray-200 p-2 dark:border-gray-800">
-        {!list.length ? <p className="p-3 text-sm text-gray-500">No other {devType(d.type)} devices</p> : list.map(x => (
+        {!list.length ? <p className="p-3 text-sm text-gray-500 dark:text-gray-400">No other {devType(d.type)} devices</p> : list.map(x => (
           <Label key={x.id} className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-900">
             <Checkbox checked={pick.includes(x.id)} onCheckedChange={c => setPick(p => c ? [...p, x.id] : p.filter(y => y !== x.id))} />{x.name}{x.branchId ? <span className="text-gray-500 dark:text-gray-400"> · {bName(x.branchId)}</span> : null}</Label>))}
       </div>
-      {err && <p className="mt-3 text-sm text-red-500">{err}</p>}
+      {err && <p className="mt-3 text-sm text-red-600 dark:text-red-500">{err}</p>}
     </Modal>);
 }

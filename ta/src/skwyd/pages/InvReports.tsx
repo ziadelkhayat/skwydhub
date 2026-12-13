@@ -40,7 +40,7 @@ export function InvLevelsPage() {
   const stockKey = JSON.stringify(tick), [stockSeen, setStockSeen] = useState<string | null>(null);
   if (stockKey !== stockSeen) { setStockSeen(stockKey); setStock(null); }
   useEffect(() => { void stockAll().then(({ data }) => { const m: any = {}; (data || []).forEach((r: any) => (m[r.location_id] ||= {})[r.item_id] = +r.qty); setStock(m); }); }, [tick]);
-  if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
+  if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const { locs } = locsOf(s, brand), loc = locs.some(([id]) => id === loc0) ? loc0 : locs[0]?.[0] || "", uc = unitCost(s.inv_items), qq = q.trim().toLowerCase();
   const catNames = (() => { const m = s.inv_categories.filter(live).map(c => c.name); s.inv_items.forEach(i => { if (i.category && !m.includes(i.category)) m.push(i.category); }); return m.sort((a, b) => a.localeCompare(b)); })();
   const rows = s.inv_items.filter(live).filter(i => inSel(cat, i.category) && (!qq || (i.name + " " + (i.sku || "") + " " + (i.barcode || "")).toLowerCase().includes(qq)))
@@ -64,7 +64,7 @@ export function InvLevelsPage() {
           {!locs.length ? <EmptyState text="Add a store or a warehouse first." /> : !stock ? <EmptyState text="Loading stock…" /> : !rows.length ? <EmptyState text={low === "low" ? "Nothing is at a low level." : "No items."} />
             : <Table className="min-w-full"><TableHead><TableRow>{["Name", "SKU", "Barcode", "Storage Unit"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}{["Quantity", "Cost Per Unit", "Total Cost"].map(h => <TableHeaderCell key={h} className="text-end">{h}</TableHeaderCell>)}</TableRow></TableHead>
               <TableBody>{rows.map(r => <TableRow key={r.it.id}><TableCell className="font-medium text-gray-900 dark:text-gray-50">{r.it.name}</TableCell><TableCell>{r.it.sku || "—"}</TableCell><TableCell>{r.it.barcode || "—"}</TableCell><TableCell>{r.it.storageUnit || "—"}</TableCell>
-                <TableCell className={"text-end" + (r.st === "low" || r.st === "out" ? " font-semibold text-red-500" : "")}>{r.qn === undefined ? "0" : fx(r.qn)}</TableCell><TableCell className="text-end">{money(r.cost)}</TableCell><TableCell className="text-end">{money(r.value)}</TableCell></TableRow>)}</TableBody></Table>}
+                <TableCell className={"text-end" + (r.st === "low" || r.st === "out" ? " font-semibold text-red-600 dark:text-red-500" : "")}>{r.qn === undefined ? "0" : fx(r.qn)}</TableCell><TableCell className="text-end">{money(r.cost)}</TableCell><TableCell className="text-end">{money(r.value)}</TableCell></TableRow>)}</TableBody></Table>}
         </div>
       </div>
     </>);
@@ -81,7 +81,7 @@ export function InvHistoryPage() {
     void rpcAll("skwyd_inv_history", { p_from: dayStart(from, tz).toISOString(), p_to: new Date(+dayStart(addDay(to, 1), tz) - 1).toISOString(), p_loc: loc || null, p_item: item || null }).then(({ data, error }) => { if (off) return;
       if (error) { setErr(/skwyd_inv_history/.test(error.message || "") ? "Inventory history needs a database update first." : "Couldn't load the history: " + error.message); setRows([]); } else setRows(data || []); });
     return () => { off = true; }; }, [from, to, loc, item, tz]);
-  if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
+  if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const { locs, name, has } = locsOf(s, brand), itemOf = (id: string) => s.inv_items.find(i => i.id === id);
   const list = (rows || []).filter(r => inSel(type, moveType(r)) && has(r.branch_id));
   return (
@@ -101,7 +101,7 @@ export function InvHistoryPage() {
             : <Table className="min-w-full"><TableHead><TableRow>{["Date", "Location", "Item", "Type"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}<TableHeaderCell className="text-end">Change</TableHeaderCell><TableHeaderCell className="text-end">Quantity After</TableHeaderCell>{["Reference", "Note", "By"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead>
               <TableBody>{list.map((r, i) => { const it = itemOf(r.item_id) || {} as any, d = +r.delta || 0; return <TableRow key={i}>
                 <TableCell>{dtz(r.counted_at)}</TableCell><TableCell>{name(r.branch_id)}</TableCell><TableCell className="font-medium text-gray-900 dark:text-gray-50">{it.name || "(deleted item)"}</TableCell><TableCell>{moveType(r)}</TableCell>
-                <TableCell className={"text-end font-semibold " + (d < 0 ? "text-red-500" : d > 0 ? "text-emerald-600 dark:text-emerald-500" : "")}>{d > 0 ? "+" : ""}{n2(d)} {it.storageUnit || ""}</TableCell><TableCell className="text-end">{n2(r.qty)}</TableCell><TableCell className="font-mono text-xs">{r.batch || ""}</TableCell><TableCell>{r.note || ""}</TableCell><TableCell>{r.counted_by || ""}</TableCell></TableRow>; })}</TableBody></Table>}
+                <TableCell className={"text-end font-semibold " + (d < 0 ? "text-red-600 dark:text-red-500" : d > 0 ? "text-emerald-600 dark:text-emerald-500" : "")}>{d > 0 ? "+" : ""}{n2(d)} {it.storageUnit || ""}</TableCell><TableCell className="text-end">{n2(r.qty)}</TableCell><TableCell className="font-mono text-xs">{r.batch || ""}</TableCell><TableCell>{r.note || ""}</TableCell><TableCell>{r.counted_by || ""}</TableCell></TableRow>; })}</TableBody></Table>}
         </div>
       </div>
     </>);
@@ -111,7 +111,7 @@ export function PurchasingReportPage() {
   const s = useS(["inv_docs", "inv_items", "suppliers", "branches", "warehouses", "brands", "settings"]), nav = useNavigate();
   const tz = tzOf(s?.settings.find(x => x.id === "company"));   // which day a delivery counts on: the business's time zone
   const [from, setFrom] = useState(addDays(today(tz), -29)), [to, setTo] = useState(today(tz)), [brand, setBrand] = useState(""), [loc, setLoc] = useState("");
-  if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
+  if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const { locs, has } = locsOf(s, brand), itemOf = (id: string) => s.inv_items.find(i => i.id === id);
   const docs = s.inv_docs.filter(d => live(d) && d.kind === "purchase" && d.status === "closed" && (!loc || d.locationId === loc) && (!brand || (d.brandId ? inSel(brand, d.brandId) : has(d.locationId))))
     .filter(d => { const t = d.receivedAt || d.submittedAt || d.createdAt, day = t ? bizDateOf(t, tz) : ""; return day >= from && day <= to; });
@@ -123,7 +123,7 @@ export function PurchasingReportPage() {
         <Button type="button" variant="secondary" onClick={() => csv("purchasing.csv", [["Item", "Supplier", "Quantity", "Unit", "Average cost", "Total cost"], ...rows.map(r => { const it = itemOf(r.itemId) || {} as any; return [it.name, sup(r.sup), r.qty, it.storageUnit, r.qty ? +(r.total / r.qty).toFixed(5) : 0, +r.total.toFixed(5)]; })])} className="gap-2"><RiDownload2Line className="size-5" />Export</Button></Head>
       <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">What was received from suppliers (closed purchasing), with quantities and cost.</p>
       <dl className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">{[["Purchases received", String(docs.length)], ["Total cost", money(total)], ["Items", String(new Set(rows.map(r => r.itemId)).size)], ["Suppliers", String(new Set(docs.map(d => d.supplierId)).size)]].map(([l, v]) =>
-        <Card key={l}><dt className="text-sm font-medium text-gray-500 dark:text-gray-500">{l}</dt><dd className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</dd></Card>)}</dl>
+        <Card key={l}><dt className="text-sm font-medium text-gray-500 dark:text-gray-400">{l}</dt><dd className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</dd></Card>)}</dl>
       <div className="space-y-3">
         <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:flex-wrap sm:px-6"><div className="sm:w-60"><RangeInput from={from} to={to} onChange={(a, b) => { if (a) { setFrom(a); setTo(b || a); } }} /></div>
           <BrandSel s={s} v={brand} set={x => { setBrand(x); setLoc(""); }} /><FilterSelect title="Location" value={loc} onChange={v => setLoc(v)} all="All locations" options={locs.map(([id, n]) => ({ value: String(id), label: String(n) }))} /></div>

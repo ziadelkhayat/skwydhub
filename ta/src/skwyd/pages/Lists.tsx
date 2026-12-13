@@ -52,10 +52,10 @@ function NameDialog({ title, name, nameAr, onSave, onDelete, onClose, readOnly, 
       <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full sm:max-w-lg" aria-describedby={undefined}>
         <DialogHeader className="pr-8"><DialogTitle>{title}</DialogTitle></DialogHeader>
         <form className="mt-6 space-y-5" onSubmit={e => { e.preventDefault(); if (!readOnly) void go(); }}>
-          {image !== undefined && image !== false && !readOnly ? <div><F l="Tile Color"><ColorField value={img} onChange={setImg} /></F><p className="mt-1.5 text-xs text-gray-500">The tile's background in the POS and the Call Center.</p></div> : null}
+          {image !== undefined && image !== false && !readOnly ? <div><F l="Tile Color"><ColorField value={img} onChange={setImg} /></F><p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">The tile's background in the POS and the Call Center.</p></div> : null}
           <F l="Name" req={!readOnly}><Input autoFocus disabled={readOnly} value={n} onChange={e => setN(e.target.value)} /></F>
           <F l="Name Localized"><Input dir="auto" disabled={readOnly} value={ar} onChange={e => setAr(e.target.value)} /></F>
-          {err && <p className="text-sm text-red-500">{err}</p>}
+          {err && <p className="text-sm text-red-600 dark:text-red-500">{err}</p>}
           <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
             {onDelete && <Button variant="destructive" type="button" className="sm:me-auto" onClick={async () => { if (await askYes("Are you sure you want to delete this?", "Delete", true) && await onDelete()) onClose(); }}>Delete</Button>}
             {onRestore && <Button variant="secondary" type="button" className="sm:me-auto" onClick={() => { onRestore(); onClose(); }}>Restore</Button>}
@@ -76,7 +76,7 @@ const split = (v: any) => String(v || "").split("\n").map(x => x.trim()).filter(
 export function ReasonsPage() {
   const sets = useCol("settings"), { staff } = useAuth();
   const [tab, setTab] = useState("general"), [form, setForm] = useState<{ k: string; i: number | null } | null>(null);
-  if (!sets) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
+  if (!sets) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const a: any = { voidReasons: "", ...(sets.find(x => x.id === "app") || {}) }, ar: Record<string, string> = a.reasonsAr || {};
   const admin = !staff?.role || staff.role === "owner" || staff.role === "admin", del = tab === "deleted";
   const get = (k: string): string[] => k === "vr" ? [...new Set([...split(a.voidReasons), ...split(a.returnReasons)])].filter(x => !RS_GONE.has(x))
@@ -101,7 +101,7 @@ export function ReasonsPage() {
       <PageBreadcrumb pageTitle="Reasons" />
       <LineTabs className="mb-8" value={tab} onChange={setTab} items={[["general", "General"], ["deleted", "Deleted"]]} />
       {!admin && <Callout className="mb-6" variant="warning" title="Only the owner or an admin can change reasons." />}
-      <div>{secs.length ? secs : <p className="text-sm text-gray-500">No deleted reasons.</p>}</div>
+      <div>{secs.length ? secs : <p className="text-sm text-gray-500 dark:text-gray-400">No deleted reasons.</p>}</div>
       {f && <NameDialog title={(f.i == null ? "Create " : "Edit ") + RS_KINDS.find(x => x[0] === f.k)![1]} name={cur} nameAr={ar[cur]} onClose={() => setForm(null)}
         onSave={async (n, nAr) => {
           if (fl.some((x, j) => j !== f.i && x.toLowerCase() === n.toLowerCase())) return "That reason is already on the list.";
@@ -124,7 +124,7 @@ const TAG_TYPES: [string, string, string][] = [
 export function TagsPage() {
   const sets = useCol("settings");
   const [tab, setTab] = useState("general"), [form, setForm] = useState<{ type: string; t?: any } | null>(null);
-  if (!sets) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
+  if (!sets) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const doc: any = sets.find(x => x.id === "tags") || {}, all: any[] = doc.list || [], del = tab === "deleted";
   const list = (type: string) => all.filter(t => t.type === type && !!t.deleted === del).sort((a, b) => (a.sort ?? 9999) - (b.sort ?? 9999) || a.name.localeCompare(b.name));
   const save = async (l: any[]) => { try { await put("settings", "tags", { list: l }); return true; } catch { toast("Couldn't save. Only the owner or an admin can change tags.", "error"); return false; } };
@@ -140,7 +140,7 @@ export function TagsPage() {
     <>
       <PageBreadcrumb pageTitle="Tags" />
       <LineTabs className="mb-8" value={tab} onChange={setTab} items={[["general", "General"], ["deleted", "Deleted"]]} />
-      <div>{secs.length ? secs : <p className="text-sm text-gray-500">No deleted tags.</p>}</div>
+      <div>{secs.length ? secs : <p className="text-sm text-gray-500 dark:text-gray-400">No deleted tags.</p>}</div>
       {f && (f.t?.deleted
         ? <NameDialog title={f.t.name} name={f.t.name} nameAr={f.t.nameAr} readOnly onClose={() => setForm(null)}
             onRestore={async () => { if (await save(all.map(x => x.id === f.t.id ? { ...x, deleted: false } : x))) toast("Tag restored"); }} />
@@ -163,7 +163,7 @@ const DEF_ALLERGENS = ["Celery", "Cereals containing gluten", "Crustaceans", "Eg
 export function AllergensPage() {
   const sets = useCol("settings"), prods = useCol("products"), opts = useCol("modifier_options");
   const [form, setForm] = useState<{ a?: string } | null>(null);
-  if (!sets || !prods || !opts) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
+  if (!sets || !prods || !opts) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const doc: any = sets.find(x => x.id === "allergens") || {}, list: string[] = Array.isArray(doc.list) ? doc.list : DEF_ALLERGENS, ar: Record<string, string> = { ...(doc.ar || {}) };
   const used = (a: string) => prods.filter(p => !p.deleted && (p.allergens || []).includes(a)).length + opts.filter(o => !o.deleted && (o.allergens || []).includes(a)).length;
   const save = async (l: string[], m: Record<string, string> = ar) => { const a2 = { ...m }; Object.keys(a2).forEach(k => { if (!l.includes(k) || !a2[k]) delete a2[k]; });
@@ -177,7 +177,7 @@ export function AllergensPage() {
       <div><Section title="Allergens" empty="Add the allergens your items can contain. They show on the item page and to customers."
         items={list.map(x => ({ key: x, name: x, nameAr: ar[x] }))} onNew={() => setForm({})} onOpen={it => setForm({ a: it.key })}
         onMove={keys => save(keys).then(ok => ok && toast("Order saved"))}
-        action={it => { const n = used(it.key); return <span className="text-xs text-gray-500">{n} item{n === 1 ? "" : "s"}</span>; }} /></div>
+        action={it => { const n = used(it.key); return <span className="text-xs text-gray-500 dark:text-gray-400">{n} item{n === 1 ? "" : "s"}</span>; }} /></div>
       {form && <NameDialog title={a ?? "Create Allergen"} name={a || ""} nameAr={a ? ar[a] || "" : ""} onClose={() => setForm(null)}
         onSave={async (n, nar) => {
           if ((a == null || n !== a) && list.some(x => x.toLowerCase() === n.toLowerCase())) return "This allergen already exists.";

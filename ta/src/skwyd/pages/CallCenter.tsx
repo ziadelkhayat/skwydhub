@@ -94,7 +94,7 @@ export default function CallCenterPage() {
           <Card key={k} className="min-w-0 overflow-x-hidden p-3" title={desc}>
             <div className="mb-3 flex items-center justify-between px-1"><h3 className="text-sm font-medium text-gray-900 dark:text-gray-50">{t}</h3>
               <TBadge variant={col.length && k === "active" ? "default" : "neutral"}>{col.length}</TBadge></div>
-            <div className="space-y-3">{!col.length ? <p className="px-1 py-6 text-center text-sm text-gray-500">You don't have {k === "draft" ? "drafts" : t.toLowerCase() + " orders"}</p> : col.map(o => <Tile key={o.id} o={o} tm={tm} bName={bName} brName={brName} onOpen={() => nav("/call-center-order?id=" + o.id)} />)}</div>
+            <div className="space-y-3">{!col.length ? <p className="px-1 py-6 text-center text-sm text-gray-500 dark:text-gray-400">You don't have {k === "draft" ? "drafts" : t.toLowerCase() + " orders"}</p> : col.map(o => <Tile key={o.id} o={o} tm={tm} bName={bName} brName={brName} onOpen={() => nav("/call-center-order?id=" + o.id)} />)}</div>
           </Card>); })}
       </div>
     </>
@@ -107,7 +107,7 @@ function Tile({ o, bName, brName, onOpen }: { o: any; tm?: (t: string) => string
   const disp = o.status === "active" && o.dispatchedAt, br = brName(o.brandId), st = bName(o.branchId);
   const tone = disp || o.status === "active" ? "default" : o.status === "closed" ? "success" : ["pending", "review"].includes(o.status) ? "warning" : o.status === "draft" ? "neutral" : "error";
   return <PosTile o={o} onOpen={onOpen} badge={{ label: disp ? "Dispatched" + (o.driverName ? " · " + o.driverName : "") : SUB[o.status] || o.status, tone }} foot={<>
-    {o.status === "declined" && o.voidReason ? <p className="text-sm text-red-500">Reason: {o.voidReason}</p> : null}
+    {o.status === "declined" && o.voidReason ? <p className="text-sm text-red-600 dark:text-red-500">Reason: {o.voidReason}</p> : null}
     {br || st ? <Ln ic={RiStore2Line} l="Brand and store" v={br || st || ""} sub={br && st ? st : undefined} /> : null}
-    {o.editRequest && o.status === "active" ? <p className="text-sm text-gray-500">{o.editRequest.status === "pending" ? "Order edit: waiting for the store" : o.editRequest.status === "approved" ? "Order edit approved" : "Order edit rejected" + (o.editRequest.reason ? ": " + o.editRequest.reason : "")}</p> : null}</>} />;
+    {o.editRequest && o.status === "active" ? <p className="text-sm text-gray-500 dark:text-gray-400">{o.editRequest.status === "pending" ? "Order edit: waiting for the store" : o.editRequest.status === "approved" ? "Order edit approved" : "Order edit rejected" + (o.editRequest.reason ? ": " + o.editRequest.reason : "")}</p> : null}</>} />;
 }

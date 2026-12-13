@@ -104,7 +104,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
         {/* Required (red) / Optional (grey); a group that takes several shows how many are picked */}
         <Badge variant={need ? "error" : "neutral"}>{need ? "Required" : "Optional"} · {modRule(l).toLowerCase()}</Badge>
         {mx > 1 || (l.multi && !mx) ? <Badge variant="default">{cnt(gi)}{mx ? " of " + mx : " picked"}</Badge> : null}
-        {+(l.free || 0) ? <span className="text-sm text-gray-500">{l.free} free</span> : null}
+        {+(l.free || 0) ? <span className="text-sm text-gray-500 dark:text-gray-400">{l.free} free</span> : null}
       </div>
       <div className="grid auto-rows-[112px] grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">{/* every option tile the same size */}
         {l.opts.map(o => { const n = sel[gi][o.id] || 0, full = !!mx && mx > 1 && cnt(gi) >= mx, dis = o.oos || (full && !n);
@@ -257,10 +257,10 @@ export function LineExtras({ name, unit, qty, note, disc, discPct, money, canPct
   const save = () => { if (withDisc && x > 0 && !allowed) return; const base: LineEdit = { note: n.trim(), ...(area && q !== qty ? { qty: q } : {}) };
     onDone(!withDisc ? base : x > 0 ? (kind === "pct" ? { ...base, discPct: Math.min(100, x), disc: +d.toFixed(2) } : { ...base, disc: +d.toFixed(2) }) : { ...base, disc: 0 }); };
   const key = (k: string) => setV(s => k === "b" ? s.slice(0, -1) : k === "c" ? "" : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 7 ? s : s === "0" ? k : s + k);
-  const discount = !canPct && !canAmt ? <p className="text-sm text-gray-500">Your role doesn't allow discounts.</p> : <>
+  const discount = !canPct && !canAmt ? <p className="text-sm text-gray-500 dark:text-gray-400">Your role doesn't allow discounts.</p> : <>
     <Tabs value={kind} onValueChange={k => { setKind(k as any); setV(""); }}>
       <TabsList variant="solid" className="w-full">{canPct && <TabsTrigger value="pct" className="flex-1">%</TabsTrigger>}{canAmt && <TabsTrigger value="amt" className="flex-1">Amount</TabsTrigger>}</TabsList></Tabs>
-    <PadBubble key={kind} onKey={key} dot={kind === "amt"}><div className="flex h-12 items-center justify-between rounded-md border border-gray-300 px-3 dark:border-gray-800"><span className="text-sm text-gray-500">Item discount</span><span className="text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v || "0"}{kind === "pct" ? " %" : ""}</span></div></PadBubble></>;
+    <PadBubble key={kind} onKey={key} dot={kind === "amt"}><div className="flex h-12 items-center justify-between rounded-md border border-gray-300 px-3 dark:border-gray-800"><span className="text-sm text-gray-500 dark:text-gray-400">Item discount</span><span className="text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v || "0"}{kind === "pct" ? " %" : ""}</span></div></PadBubble></>;
   if (area) return (
     // in the menu's place like Discount: the quantity, the item's note on the keyboard, and Remove
     <Panel area={area} icon={RiRestaurantLine} title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
@@ -276,7 +276,7 @@ export function LineExtras({ name, unit, qty, note, disc, discPct, money, canPct
         <Textarea value={n} onChange={e => setN(e.target.value)} placeholder="No onions, extra spicy…" aria-label="Item note" />
         <h3 className="pt-2 font-semibold text-gray-900 dark:text-gray-50">Item discount</h3>
         {discount}
-        <p className="text-sm text-gray-500">{d > 0 ? `${money(full)} − ${money(d)} = ${money(full - d)}` : `Line total ${money(full)}`}</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">{d > 0 ? `${money(full)} − ${money(d)} = ${money(full - d)}` : `Line total ${money(full)}`}</p>
       </div>
     </Sheet>);
 }

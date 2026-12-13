@@ -44,7 +44,7 @@ export default function SchedulePage() {
     void (async () => { const { data, error } = await sb.from("orders").select("total,status,created_at,brand_id").eq("branch_id", br).in("status", ["closed", "returned"]).gte("created_at", new Date(first + "T00:00:00").toISOString()).lt("created_at", new Date(addDays(first, nDays) + "T00:00:00").toISOString()).limit(10000);
       if (off || error) return; const m: Record<string, number> = {}; (data || []).filter((o: any) => !brand || inSel(brand, o.brand_id)).forEach((o: any) => { const d = isoOf(new Date(o.created_at)); m[d] = (m[d] || 0) + (+o.total || 0); }); setSales(m); })();
     return () => { off = true; }; }, [br, first, nDays, brand]);
-  if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
+  if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   if (!brs.length) return <><PageBreadcrumb pageTitle="Schedule" /><EmptyState text="No stores yet. Add a store first (Manage → Stores)." /></>;
   const shifts = s.work_shifts.filter(x => !x.deleted), reqs = s.work_requests, wd = +(s.settings.find(x => x.id === "payroll_settings") as any)?.workDays || 26;
   const week = shifts.filter(x => x.branchId === br && d10s(x.day) >= days[0] && d10s(x.day) <= last);
@@ -97,8 +97,8 @@ export default function SchedulePage() {
             title={(x.published ? "Published" : "Draft · not published yet") + (c ? " · overlaps another shift" : "") + (x.note ? " · " + x.note : "")}
             className={cx("mb-1 block cursor-grab rounded-lg border-s-3 px-2 py-1 text-xs select-none", x.published ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300" : "border-dashed border-gray-400 bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-300", c && "ring-2 ring-red-500")}>
             <b className="font-semibold">{t5(x.startTime)} – {t5(x.endTime)}</b><span className="block text-xs">{x.jobTitle || ""}{x.breakMin ? ` · ${+x.breakMin}m break` : ""}{x.published ? "" : " · Draft"}</span></span>); })}
-        {!w && empId && d < t0 && list.some(x => x.published) && <span className="block text-xs text-red-500" title="Published shift with no clock-in">✗ No clock-in</span>}
-        {w ? <span className={cx("block text-xs", wflag[k] ? "text-red-500" : "text-emerald-600 dark:text-emerald-500")} title="Clocked in on the cashier app">✓ {w.toFixed(1)}h worked{wflag[k] ? " · " + wflag[k] : ""}</span> : null}
+        {!w && empId && d < t0 && list.some(x => x.published) && <span className="block text-xs text-red-600 dark:text-red-500" title="Published shift with no clock-in">✗ No clock-in</span>}
+        {w ? <span className={cx("block text-xs", wflag[k] ? "text-red-600 dark:text-red-500" : "text-emerald-600 dark:text-emerald-500")} title="Clocked in on the cashier app">✓ {w.toFixed(1)}h worked{wflag[k] ? " · " + wflag[k] : ""}</span> : null}
       </TableCell>);
   };
   const row = (u: Row | null) => { const mine = week.filter(x => u ? x.employeeId === u.id : !x.employeeId), hrs = mine.reduce((a, x) => a + shHrs(x), 0), cost = mine.reduce((a, x) => a + shCost(x, s.users, wd), 0);
@@ -106,7 +106,7 @@ export default function SchedulePage() {
       <TableRow key={u?.id || "open"} className="border-t border-gray-200 dark:border-gray-800">
         <TableCell className="sticky start-0 z-[1] w-52 min-w-52 bg-white px-4 py-2 dark:bg-gray-950">
           <div className="flex items-center gap-3"><span className={cx("flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold", u ? "bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400" : "bg-gray-100 text-gray-600 dark:bg-gray-900 dark:text-gray-400")}>{u ? ini(u.name) : <RiAddLine className="size-4"  aria-hidden="true" />}</span>
-            <div className="min-w-0"><b className="block truncate text-sm font-medium text-gray-900 dark:text-gray-50">{u ? u.name : "Open Shifts"}</b><span className="block truncate text-xs text-gray-500">{u ? u.jobTitle || "—" : "Not given to anyone yet"}</span>
+            <div className="min-w-0"><b className="block truncate text-sm font-medium text-gray-900 dark:text-gray-50">{u ? u.name : "Open Shifts"}</b><span className="block truncate text-xs text-gray-500 dark:text-gray-400">{u ? u.jobTitle || "—" : "Not given to anyone yet"}</span>
               <span className="block text-xs text-gray-500 dark:text-gray-400">{hrs ? hrs.toFixed(1) + "h" : "0h"}{cost ? " · " + money(cost) : ""}</span></div></div></TableCell>
         {days.map(d => cell(u ? u.id : "", d))}</TableRow>); };
   const cards: [string, string, string][] = [["Scheduled Hours", wHrs.toFixed(1) + "h", `${week.length} shift${week.length === 1 ? "" : "s"}`], ["Labor Cost", money(wCost), "From pay rates"], ["Sales", money(wSales), view === "day" ? "This day" : view === "month" ? "This month" : "This week"],
@@ -129,24 +129,24 @@ export default function SchedulePage() {
           <Button type="button" disabled={!drafts.length} onClick={publish}>Publish{drafts.length ? ` (${drafts.length})` : ""}</Button></div>
       </div>
       <dl className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">{cards.map(([l, v, d]) => (
-        <Card key={l}><dt className="text-sm font-medium text-gray-500 dark:text-gray-500">{l}</dt>
-          <dd className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</dd><p className="mt-1 text-xs text-gray-500">{d}</p></Card>))}</dl>
+        <Card key={l}><dt className="text-sm font-medium text-gray-500 dark:text-gray-400">{l}</dt>
+          <dd className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</dd><p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{d}</p></Card>))}</dl>
       <div className="space-y-3">
         <div className="max-w-full overflow-x-auto custom-scrollbar">
           <Table className="w-full" style={{ minWidth: nDays > 7 ? 208 + nDays * 120 : nDays === 1 ? 0 : 1000 }}>
-            <TableHead><TableRow><TableHeaderCell className="sticky start-0 z-[1] bg-white px-4 py-3 text-start text-xs font-medium text-gray-500 dark:bg-gray-950">Employee</TableHeaderCell>{days.map(d => { const ds = week.filter(x => d10s(x.day) === d), hrs = ds.reduce((a, x) => a + shHrs(x), 0), cost = ds.reduce((a, x) => a + shCost(x, s.users, wd), 0), sl = sales[d] || 0, dt = new Date(d + "T12:00:00");
-              return <TableHeaderCell key={d} className={cx("border-s border-gray-100 px-2 py-3 text-start align-top text-xs font-medium dark:border-gray-800", d === t0 ? "text-blue-500" : "text-gray-500")}>
+            <TableHead><TableRow><TableHeaderCell className="sticky start-0 z-[1] bg-white px-4 py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400 dark:bg-gray-950">Employee</TableHeaderCell>{days.map(d => { const ds = week.filter(x => d10s(x.day) === d), hrs = ds.reduce((a, x) => a + shHrs(x), 0), cost = ds.reduce((a, x) => a + shCost(x, s.users, wd), 0), sl = sales[d] || 0, dt = new Date(d + "T12:00:00");
+              return <TableHeaderCell key={d} className={cx("border-s border-gray-100 px-2 py-3 text-start align-top text-xs font-medium dark:border-gray-800", d === t0 ? "text-blue-600 dark:text-blue-500" : "text-gray-500 dark:text-gray-400")}>
                 <b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{dt.toLocaleDateString("en-GB", { weekday: "short" })} {dmy(d).slice(0, 5)}</b>
                 <span className="mt-1 block font-normal">{hrs.toFixed(1)}h · {ds.length} shift{ds.length === 1 ? "" : "s"}</span><span className="block font-normal">Labor {money(cost)} · Sales {money(sl)}</span>
                 <span className="block font-normal">Labor % {sl ? (cost / sl * 100).toFixed(1) + "%" : "—"}</span></TableHeaderCell>; })}</TableRow></TableHead>
             <TableBody>{row(null)}{emps.map(u => row(u))}</TableBody>
           </Table>
         </div>
-        <div className="flex flex-wrap gap-x-5 gap-y-2 border-t border-gray-100 px-5 py-3 text-xs text-gray-500 dark:border-gray-800">
+        <div className="flex flex-wrap gap-x-5 gap-y-2 border-t border-gray-100 px-5 py-3 text-xs text-gray-500 dark:text-gray-400 dark:border-gray-800">
           <span className="flex items-center gap-2"><i className="inline-block h-3 w-3 rounded-sm border-s-3 border-blue-500 bg-blue-50" />Published</span><span className="flex items-center gap-2"><i className="inline-block h-3 w-3 rounded-sm border-s-3 border-dashed border-gray-400 bg-gray-100" />Draft (not published yet)</span>
           <span className="flex items-center gap-2"><i className="inline-block h-3 w-3 rounded-sm ring-2 ring-red-500" />Overlaps another shift</span><span>Click a day to add · drag a shift to move it, hold Ctrl or Alt to copy it</span></div>
       </div>
-      {!emps.length && <p className="mt-3 text-sm text-gray-500">No employees work at this store yet. Pick their stores on each employee's page (Employee Management → Employees).</p>}
+      {!emps.length && <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">No employees work at this store yet. Pick their stores on each employee's page (Employee Management → Employees).</p>}
       {form && <ShiftForm s={s} br={br} f={form} onClose={() => setForm(null)} />}
     </>
   );
@@ -195,7 +195,7 @@ function ShiftForm({ s, br, f, onClose }: { s: S; br: string; f: { id?: string; 
                 className="h-10">
                 {new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short" })} {dmy(d).slice(0, 5)}</ChoiceButton>; })}</div>}</F>
           <F l="Note" full><Input placeholder="Shown to the employee" value={v.note} onChange={e => set("note", e.target.value)} /></F>
-          {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
+          {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}
           <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
             {x && <Button variant="destructive" type="button" className="sm:me-auto" onClick={async () => { if (!(await askYes("Delete this shift?", "Delete", true))) return; try { await put("work_shifts", x.id, { deleted: true }); toast("Shift deleted"); onClose(); } catch { toast("Couldn't delete.", "error"); } }}>Delete</Button>}
             <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>

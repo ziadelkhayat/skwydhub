@@ -47,17 +47,17 @@ const HS: Record<string, [string, string]> = { active: ["Active", "bg-blue-50 te
 export function HistoryGrid({ list, money, onPick, on, top }: { list: any[]; money: (n: number) => string; onPick?: (o: any) => void; on?: string; top?: (o: any) => [string, string] }) {   // top: the store and the brand (the Call Center): a column with the brand large and the store under it
   const groups: [string, any[]][] = HG.map(([g, sts]) => [g, list.filter(o => sts.includes(o.status))]);
   return <div className="space-y-5">{groups.filter(g => g[1].length).map(([g, l]) => <section key={g}>
-    <h3 className="mb-2 text-base font-semibold text-gray-900 dark:text-gray-50">{g} <span className="font-normal text-gray-500">({l.length})</span></h3>
+    <h3 className="mb-2 text-base font-semibold text-gray-900 dark:text-gray-50">{g} <span className="font-normal text-gray-500 dark:text-gray-400">({l.length})</span></h3>
     <div className="grid grid-cols-2 gap-3">{l.map(o => { const st = HS[o.status] || [o.status, "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"], bad = ["void", "declined", "merged"].includes(o.status), d = new Date(o.created_at || o.createdAt), tp = o.type === "delivery" ? "Delivery" : o.type === "pickup" ? "Pickup" : o.type === "dinein" ? "In Store" : o.type;
       return <Card asChild key={o.id} className={cx("block p-4 active:bg-gray-50 dark:active:bg-gray-900", on === o.id ? "border-blue-500" : "border-gray-200 dark:border-gray-800")}><button type="button" disabled={!onPick} onClick={() => onPick?.(o)}>
         <span className={cx("grid items-start gap-x-4", top ? "grid-cols-[minmax(0,1fr)_auto_auto_auto]" : "grid-cols-[minmax(0,1fr)_auto_auto]")}>
           <span className="min-w-0"><span className="block truncate font-semibold text-gray-900 dark:text-gray-50">{tp}</span>
-            <span className="block truncate text-xs text-gray-500">{d.toLocaleDateString("en-GB").replace(/\//g, "-")} · {d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span></span>
+            <span className="block truncate text-xs text-gray-500 dark:text-gray-400">{d.toLocaleDateString("en-GB").replace(/\//g, "-")} · {d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span></span>
           {/* the brand (large) with the store under it */}
-          {top ? <span className="min-w-0 max-w-40 text-right"><span className="block truncate font-semibold text-gray-900 dark:text-gray-50">{top(o)[1] || "—"}</span><span className="block truncate text-xs text-gray-500">{top(o)[0] || "-"}</span></span> : null}
-          <span className="text-right"><span className="block font-semibold text-gray-900 dark:text-gray-50">{chName(o)}</span><span className="block text-xs text-gray-500">{srcName(o) || "-"}</span></span>
+          {top ? <span className="min-w-0 max-w-40 text-right"><span className="block truncate font-semibold text-gray-900 dark:text-gray-50">{top(o)[1] || "—"}</span><span className="block truncate text-xs text-gray-500 dark:text-gray-400">{top(o)[0] || "-"}</span></span> : null}
+          <span className="text-right"><span className="block font-semibold text-gray-900 dark:text-gray-50">{chName(o)}</span><span className="block text-xs text-gray-500 dark:text-gray-400">{srcName(o) || "-"}</span></span>
           <span className="text-right"><span className="block whitespace-nowrap font-semibold text-gray-900 dark:text-gray-50">{o.ref || "—"} <span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({o.status === "declined" || !o.no ? "-" : o.no})</span></span>
-            <span className="block whitespace-nowrap text-xs text-gray-500">Check {o.invoice_no || o.invoiceNo ? String(o.invoice_no || o.invoiceNo).padStart(6, "0") : "-"}</span></span>
+            <span className="block whitespace-nowrap text-xs text-gray-500 dark:text-gray-400">Check {o.invoice_no || o.invoiceNo ? String(o.invoice_no || o.invoiceNo).padStart(6, "0") : "-"}</span></span>
         </span>
         <span className="mt-3 flex items-center justify-between gap-2"><span className={cx("rounded-md px-2 py-0.5 text-xs font-medium", st[1])}>{st[0]}</span>
           <span className={cx("text-base font-semibold tabular-nums", bad ? "text-gray-500 dark:text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(+o.total || 0)}</span></span>
@@ -129,18 +129,18 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
         {/* what we know about the customer: their card and previous orders */}
         <Card className="space-y-3 p-4">
           <H>Insights</H>
-          {!who ? <p className="text-sm text-gray-500">Type the customer's phone to see their orders and details.</p> : null}
+          {!who ? <p className="text-sm text-gray-500 dark:text-gray-400">Type the customer's phone to see their orders and details.</p> : null}
           {who ? <div className={cx("rounded-lg p-4", who.black ? "bg-red-50 dark:bg-red-500/10" : who.isNew ? "bg-gray-50 dark:bg-gray-900" : "bg-blue-50 dark:bg-blue-500/10")}>
             <div className="flex items-center gap-3"><span className={cx("flex size-12 shrink-0 items-center justify-center rounded-full text-lg font-semibold text-white", who.black ? "bg-red-600" : "bg-blue-600")}>{((c.name || who.name || "?").trim()[0] || "?").toUpperCase()}</span>
               <div className="min-w-0"><p className="truncate text-lg font-semibold text-gray-900 dark:text-gray-50">{who.isNew ? "New customer" : c.name || who.name || "Customer"}</p>
                 <p className={cx("text-sm", who.black ? "font-semibold text-red-700 dark:text-red-400" : "text-gray-600 dark:text-gray-400")}>{who.isNew ? "New customer · enter their name" + (del ? " and address" : "") : (who.black ? "Blacklisted · " : "") + (who.since ? "Customer since " + fmtD(who.since) : "Returning customer")}</p></div></div>
             {who.notes ? <p className="mt-3 rounded-md bg-white/70 px-3 py-2 text-sm text-gray-800 dark:bg-gray-950/50 dark:text-gray-200">{who.notes}</p> : null}
             {ins && !who.isNew ? <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-              {[["Orders", String(ins.n)], ["Spent", money(S, ins.spent)], ["Average", ins.n ? money(S, ins.spent / ins.n) : "—"]].map(([l, v]) => <div key={l} className="rounded-md bg-white/70 py-2.5 dark:bg-gray-950/50"><p className="text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v}</p><p className="text-sm text-gray-500">{l}</p></div>)}</div> : null}
+              {[["Orders", String(ins.n)], ["Spent", money(S, ins.spent)], ["Average", ins.n ? money(S, ins.spent / ins.n) : "—"]].map(([l, v]) => <div key={l} className="rounded-md bg-white/70 py-2.5 dark:bg-gray-950/50"><p className="text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v}</p><p className="text-sm text-gray-500 dark:text-gray-400">{l}</p></div>)}</div> : null}
             {!who.isNew ? <div className="mt-3 flex items-center justify-between gap-3 rounded-md bg-white/70 px-3 py-2.5 text-sm dark:bg-gray-950/50"><span className="text-gray-600 dark:text-gray-400">Loyalty</span><span className="text-right font-semibold text-gray-900 dark:text-gray-50">{(!loy || !loy.found ? "—" : !loy.on ? "Off" : "Active · " + (+loy.points || 0) + (loy.method === "punches" ? " punches" : " points") + (+loy.pending > 0 ? " (+" + (+loy.pending) + " pending)" : "") + ((loy.rewards || []).length ? " · " + loy.rewards.length + ((loy.rewards || []).length === 1 ? " reward" : " rewards") : ""))}</span></div> : null}
           </div> : null}
           {/* every past order of this customer: a button opens Orders History (tiles); a tap shows the order in the cart */}
-          {histOf(prev).length > 0 && who && !who.isNew ? <Button variant="secondary" className="h-12 w-full justify-between rounded-md px-4 text-base" onClick={() => setHist(true)}><span className="flex items-center gap-2"><RiFileListLine className="size-5" aria-hidden="true" />Orders History</span><span className="text-gray-500">{histOf(prev).length}</span></Button> : null}
+          {histOf(prev).length > 0 && who && !who.isNew ? <Button variant="secondary" className="h-12 w-full justify-between rounded-md px-4 text-base" onClick={() => setHist(true)}><span className="flex items-center gap-2"><RiFileListLine className="size-5" aria-hidden="true" />Orders History</span><span className="text-gray-500 dark:text-gray-400">{histOf(prev).length}</span></Button> : null}
         </Card>
         {del ? <Card className="col-span-2 space-y-3 p-4">
           <H>Delivery Address<span className="text-red-600"> *</span></H>
@@ -148,8 +148,8 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
             <PopoverTrigger asChild>
               <Button type="button" variant="secondary" className="min-h-14 w-full justify-start gap-3 px-4 py-2 text-left font-normal">
                 {newAddr && editIdx < 0 ? <span className="flex flex-1 items-center gap-2 text-base font-medium text-blue-600 dark:text-blue-500"><RiAddLine className="size-5" aria-hidden="true" />New address</span>
-                  : (() => { const i = editIdx >= 0 ? editIdx : +addrVal, p = addrParts(saved[i] || ""); return <span className="min-w-0 flex-1"><span className="block text-base font-semibold text-gray-900 dark:text-gray-50">{p.label || "Address " + (i + 1)}</span><span className="block truncate text-sm text-gray-500">{addrJoin({ ...p, label: "" } as Addr)}</span></span>; })()}
-                <RiArrowDownSLine className="size-5 shrink-0 text-gray-500" aria-hidden="true" />
+                  : (() => { const i = editIdx >= 0 ? editIdx : +addrVal, p = addrParts(saved[i] || ""); return <span className="min-w-0 flex-1"><span className="block text-base font-semibold text-gray-900 dark:text-gray-50">{p.label || "Address " + (i + 1)}</span><span className="block truncate text-sm text-gray-500 dark:text-gray-400">{addrJoin({ ...p, label: "" } as Addr)}</span></span>; })()}
+                <RiArrowDownSLine className="size-5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />
               </Button>
             </PopoverTrigger>
             <PopoverContent align="start" sideOffset={6} className="w-[var(--radix-popover-trigger-width)] space-y-1.5 p-2">
@@ -157,7 +157,7 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
                 return <div key={i} className={cx("flex items-center gap-1.5 rounded-md p-1", on ? "bg-blue-50 dark:bg-blue-500/10" : "")}>
                   <Button type="button" variant="ghost" className="h-auto min-w-0 flex-1 flex-col items-start rounded-lg px-2 py-1 text-left font-normal" onClick={() => { setNewAddr(true); setEditIdx(i); set("addr", addrParts(saved[i])); setAddrOpen(false); }}>
                     <span className="block text-base font-semibold text-gray-900 dark:text-gray-50">{p.label || "Address " + (i + 1)}</span>
-                    <span className="block w-full truncate text-sm text-gray-500">{addrJoin({ ...p, label: "" } as Addr)}</span></Button>
+                    <span className="block w-full truncate text-sm text-gray-500 dark:text-gray-400">{addrJoin({ ...p, label: "" } as Addr)}</span></Button>
                   <Button variant="secondary" aria-label={sureDel === i ? "Tap again to delete this address" : "Delete address"} className={cx("h-12 rounded-md text-red-600 dark:text-red-500", sureDel === i ? "px-4 text-base font-semibold" : "w-12 p-0")}
                     onClick={() => { if (sureDel === i) { setSureDel(-1); void saveAddrs(raw.filter((_, j) => j !== i), "Address deleted"); } else { setSureDel(i); setTimeout(() => setSureDel(-1), 3000); } }}>{sureDel === i ? "Delete?" : <RiDeleteBinLine className="size-5" aria-hidden="true" />}</Button>
                 </div>; })}

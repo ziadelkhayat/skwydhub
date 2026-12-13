@@ -72,7 +72,7 @@ export default function OrderTxPage() {
       <div className="space-y-3"><h3 className="border-b border-gray-200 px-5 py-4 text-base font-medium text-gray-800 dark:border-gray-800 dark:text-gray-50">Items</h3>
         <div className="overflow-x-auto"><Table><TableHead><TableRow><TableHeaderCell>Name</TableHeaderCell><TableHeaderCell className="text-end">Quantity</TableHeaderCell></TableRow></TableHead><TableBody>
           {(r.items || []).map((x: any, i: number) => { const it = item(x.itemId); return <TableRow key={i} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell>{it?.name || "(deleted item)"}</TableCell><TableCell className="text-end">{n2(x.qty)} {it?.storageUnit || ""}</TableCell></TableRow>; })}
-          {!(r.items || []).length && <TableRow><TableCell colSpan={2} className="text-center text-gray-500">No items.</TableCell></TableRow>}</TableBody></Table></div></div>
+          {!(r.items || []).length && <TableRow><TableCell colSpan={2} className="text-center text-gray-500 dark:text-gray-400">No items.</TableCell></TableRow>}</TableBody></Table></div></div>
     </>;
   }
 
@@ -95,13 +95,13 @@ export default function OrderTxPage() {
         <StoreFilter s={s as any} brand={brand} setBrand={v => { setBrand(v); setPage(1); }} branch={branch} setBranch={v => { setBranch(v); setPage(1); }} />
         <Button type="button" variant="secondary" className="gap-2 sm:ms-auto" disabled={!rows?.length || exporting} onClick={() => void exportAll()}><RiDownload2Line className="size-5" />{exporting ? "Exporting…" : "Export"}</Button>
       </div>
-      {err ? <EmptyState text={"Couldn't load the transactions: " + err} /> : rows === null ? <p className="p-10 text-center text-sm text-gray-500">Loading…</p> : !rows.length ? <EmptyState text="No transactions yet" /> :
+      {err ? <EmptyState text={"Couldn't load the transactions: " + err} /> : rows === null ? <p className="p-10 text-center text-sm text-gray-500 dark:text-gray-400">Loading…</p> : !rows.length ? <EmptyState text="No transactions yet" /> :
         <div className="overflow-x-auto"><Table className="w-full min-w-[760px]"><TableHead><TableRow>{["Reference", "Store", "Order Reference", "Type", "Business Date", "Created"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
           {rows.map(r => <TableRow key={r.id} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900 " + rowRing} onClick={() => open(r.id)} {...rowKeys(() => open(r.id))}>
             <TableCell className="font-medium text-gray-900 dark:text-gray-50">{r.ref}</TableCell><TableCell>{bName(r.branch_id)}</TableCell><TableCell>{r.order_no || "—"}</TableCell>
             <TableCell><Badge variant={r.kind === "return" ? "warning" : "default"}>{kindName(r.kind)}</Badge></TableCell><TableCell>{bd(r)}</TableCell><TableCell>{fmtDateTime(r.created_at)}</TableCell></TableRow>)}</TableBody></Table></div>}
       <div className="flex flex-col items-center justify-between gap-3 border-t border-gray-200 px-4 py-3 sm:flex-row dark:border-gray-800">
-        <span className="text-sm text-gray-500">{count} transaction{count === 1 ? "" : "s"}</span>{pages > 1 && <Pager currentPage={page} totalPages={pages} onPageChange={setPage} />}</div>
+        <span className="text-sm text-gray-500 dark:text-gray-400">{count} transaction{count === 1 ? "" : "s"}</span>{pages > 1 && <Pager currentPage={page} totalPages={pages} onPageChange={setPage} />}</div>
     </div>
   </>;
 }

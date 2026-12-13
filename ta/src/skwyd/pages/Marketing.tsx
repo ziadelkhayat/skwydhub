@@ -36,7 +36,7 @@ function FormDialog({ title, onClose, onSave, onDelete, saveLbl = "Save", busy, 
         <DialogHeader className="pr-8"><DialogTitle>{title}</DialogTitle></DialogHeader>
         <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); onSave(); }}>
           {children}
-          {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
+          {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}
           <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
             {onDelete && <Button variant="destructive" type="button" className="sm:me-auto" onClick={onDelete}>Delete</Button>}
             <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : saveLbl}</Button></div>
@@ -53,7 +53,7 @@ export function LoyaltyPage() {
   const sets = useCol("settings");
   const [c, setC] = useState<Record<string, any> | null>(null), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   if (sets && !c) { const d = doc(sets, "loyalty"), o = { ...LY_DEF }; Object.keys(LY_DEF).forEach(k => { if (d[k] !== undefined && d[k] !== null) o[k] = d[k]; }); setC(o); }   // the saved loyalty settings, once they load
-  if (!c) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
+  if (!c) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const set = (k: string, v: any) => setC(p => ({ ...p!, [k]: v })), pt = c.method === "punches", amt = c.rewardType === "amount";
   const unit = (n: number) => pt ? (n == 1 ? "punch" : "punches") : (n == 1 ? "point" : "points");
   async function save() {
@@ -78,7 +78,7 @@ export function LoyaltyPage() {
           <Label className="flex cursor-pointer items-center gap-3"><Switch checked={!!c.enabled} onCheckedChange={v => set("enabled", !!v)} /><span className="text-base font-semibold text-gray-900 dark:text-gray-50">Enable Loyalty</span></Label>
           <Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save Changes"}</Button>
         </div>
-        {err && <p className="mt-4 text-sm text-red-500">{err}</p>}
+        {err && <p className="mt-4 text-sm text-red-600 dark:text-red-500">{err}</p>}
         {c.enabled && <>
           <Callout className="mt-6" title="How it works"><div className="space-y-2 leading-6">
             <p>{pt ? <>When your customer spends <B>{money(+c.minOrder || 0)}</B> or more on 1 order, a punch will be added to their account after <B>{(+c.delayMin || 0) + " minutes"}</B> from closing the order. They can get at most 1 punch per day.</>
@@ -105,7 +105,7 @@ export function LoyaltyPage() {
 export function GiftCardsPage() {
   const sets = useCol("settings"), cats = useCol("categories");
   const [tab, setTab] = useState("all"), [form, setForm] = useState<any>(undefined), [check, setCheck] = useState(false);
-  if (!sets || !cats) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
+  if (!sets || !cats) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const list: any[] = doc(sets, "gift_cards").list || [], del = tab === "deleted";
   const save = (l: any[]) => saveDoc("gift_cards", { list: l }, "gift cards");
   const catOpts = cats.filter(c => live(c) && !c.channel).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
@@ -116,7 +116,7 @@ export function GiftCardsPage() {
       <DataTable<any>
         data={rows} getRowId={(r: any) => r.id} key={tab}
         columns={[
-          { id: "Name", title: "Name", cell: g => <><span className="font-medium text-gray-900 dark:text-gray-50">{g.name}</span>{g.nameAr && <span className="ms-2 text-gray-500" dir="auto">{g.nameAr}</span>}</> },
+          { id: "Name", title: "Name", cell: g => <><span className="font-medium text-gray-900 dark:text-gray-50">{g.name}</span>{g.nameAr && <span className="ms-2 text-gray-500 dark:text-gray-400" dir="auto">{g.nameAr}</span>}</> },
           { id: "SKU", title: "SKU", cell: g => <><span className="font-mono">{g.sku || "—"}</span></> },
           { id: "Category", title: "Category", cell: g => <>{cats.find(c => c.id === g.categoryId)?.name || "—"}</> },
           { id: "Pricing Method", title: "Pricing Method", cell: g => <>{g.pricing === "open" ? "Open Price" : "Fixed Price"}</> },
@@ -172,7 +172,7 @@ function GiftCheck({ onClose }: { onClose: () => void }) {
         ? <div className="col-span-full grid grid-cols-2 gap-4 rounded-md bg-gray-50 p-4 sm:grid-cols-3 dark:bg-gray-900">
           <L l="Code"><span className="font-mono">{res.code}</span></L><L l="Gift Card">{res.name || "—"}</L><L l="Balance"><b>{money(+res.balance || 0)}</b></L>
           <L l="Initial Amount">{money(+res.initial || 0)}</L><L l="Sold On">{fmtDate(res.createdAt)}</L></div>
-        : <p className="col-span-full text-sm text-gray-500">No gift card with this code.</p>)}
+        : <p className="col-span-full text-sm text-gray-500 dark:text-gray-400">No gift card with this code.</p>)}
     </FormDialog>);
 }
 
@@ -184,7 +184,7 @@ export function CouponsPage() {
   const sets = useCol("settings");
   const [tab, setTab] = useState("all"), [form, setForm] = useState<{ c: any; bulk: boolean } | null>(null), [counts, setCounts] = useState<Record<string, number> | null>(null);
   useEffect(() => { sb.rpc("skwyd_coupon_counts").then(r => { if (!r.error) setCounts((r.data as any) || {}); }); }, []);
-  if (!sets) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
+  if (!sets) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const list: any[] = doc(sets, "coupons").list || [], discs: any[] = doc(sets, "discounts").list || [], del = tab === "deleted";
   const save = (l: any[]) => saveDoc("coupons", { list: l }, "coupons");
   const status = (c: any) => c.active === false ? "Inactive" : c.end && c.end < today() ? "Expired" : c.start && c.start > today() ? "Scheduled" : c.maxUses && (counts?.[c.id] || 0) >= c.maxUses ? "Used Up" : "Active";

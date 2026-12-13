@@ -9,7 +9,7 @@ export function ColorField({ value, onChange }: { value?: string | null; onChang
   return (
     <div className="flex flex-wrap items-center gap-2.5">
       <Button type="button" variant="secondary" onClick={() => onChange("")} aria-pressed={!cur} aria-label="No colour"
-        className={cx("flex size-9 items-center justify-center rounded-full border-2 border-dashed border-gray-300 bg-transparent p-0 text-xs font-normal text-gray-500 shadow-none hover:bg-transparent dark:border-gray-700 dark:bg-transparent dark:text-gray-500 dark:hover:bg-transparent", !cur && "ring-2 ring-blue-500 ring-offset-2 dark:ring-offset-gray-950")}>—</Button>
+        className={cx("flex size-9 items-center justify-center rounded-full border-2 border-dashed border-gray-300 bg-transparent p-0 text-xs font-normal text-gray-500 shadow-none hover:bg-transparent dark:border-gray-700 dark:bg-transparent dark:text-gray-400 dark:hover:bg-transparent", !cur && "ring-2 ring-blue-500 ring-offset-2 dark:ring-offset-gray-950")}>—</Button>
       {TILE_COLORS.map(c => <Button key={c} type="button" variant="secondary" onClick={() => onChange(c)} aria-pressed={cur === c} aria-label={"Colour " + c}
         className={cx("size-9 rounded-full border-0 p-0", cur === c && "ring-2 ring-blue-500 ring-offset-2 dark:ring-offset-gray-950")} style={{ background: c + "1f", boxShadow: `inset 0 0 0 2px ${c}55` }} />)}
     </div>);

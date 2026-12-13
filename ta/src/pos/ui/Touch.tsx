@@ -17,7 +17,7 @@ import { FnBack, menuDrawer, type TIcon, titleIcon, touchUI } from "./touch-lib"
 export function TitleIcon({ name: N }: { name?: TIcon }) {
   if (!N) return null;
   return N === "mascot" ? <span className="shrink-0 [--sk-mark:#D23C24] dark:[--sk-mark:#FF7F66]"><SkwydMark markClass="h-10 w-8" sw={7.2} /></span>
-    : <N className="size-6 shrink-0 text-blue-500" aria-hidden="true" />;
+    : <N className="size-6 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" />;
 }
 
 export function Panel({ area, title, sub, onClose: close0, action, children, className, cartOpen, back: back0, icon }: { area: { cartW: string; top?: number; bottom?: number; bg?: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: TIcon }) {
@@ -67,7 +67,7 @@ export const Seg = <T extends string>({ value, onChange, items }: { value: T; on
     <TabsTrigger key={k} value={k} className="h-12 flex-1 gap-2 px-4 text-base">{l}</TabsTrigger>)}</TabsList></Tabs>);
 
 /** the section label inside a window */
-export const Label = ({ children }: { children: ReactNode }) => <p className="mb-3 text-sm font-medium text-gray-500">{children}</p>;
+export const Label = ({ children }: { children: ReactNode }) => <p className="mb-3 text-sm font-medium text-gray-500 dark:text-gray-400">{children}</p>;
 
 /** the POS app (a touch tablet) vs. the Call Center in the portal (a computer with its own keyboard): no on-screen keyboards or keypads there */
 // value: the text being typed: capitals like a phone, a capital at the start, after ". ", "! ", "? " and after a new line

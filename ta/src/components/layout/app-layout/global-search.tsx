@@ -66,10 +66,10 @@ export function GlobalSearch() {
           className="min-w-0 flex-1" aria-label="Search" />
       </div>
       {open && qq && <div className="absolute inset-x-0 top-full z-50 mt-1.5 overflow-hidden rounded-md border border-gray-200 bg-white p-1 text-gray-900 shadow-xl shadow-black/[2.5%] dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50">
-        {!hits.length ? <p className="px-3 py-2.5 text-sm text-gray-500">{(kind === "customers" || kind === "orders") && remote === null ? "Searching…" : "No matches."}</p>
+        {!hits.length ? <p className="px-3 py-2.5 text-sm text-gray-500 dark:text-gray-400">{(kind === "customers" || kind === "orders") && remote === null ? "Searching…" : "No matches."}</p>
           : hits.map((h, i) => <button key={h.id} type="button" onMouseEnter={() => setAct(i)} onClick={() => go(h)}
             className={cx("flex w-full items-center justify-between gap-3 rounded-sm py-2 pl-2 pr-1 text-start text-sm", i === act ? "bg-gray-100 dark:bg-gray-900" : "")}>
-            <span className="truncate font-medium text-gray-900 dark:text-gray-50">{h.label}</span>{h.sub && <span className="shrink-0 truncate text-xs text-gray-500">{h.sub}</span>}</button>)}
+            <span className="truncate font-medium text-gray-900 dark:text-gray-50">{h.label}</span>{h.sub && <span className="shrink-0 truncate text-xs text-gray-500 dark:text-gray-400">{h.sub}</span>}</button>)}
       </div>}
     </div>
   );

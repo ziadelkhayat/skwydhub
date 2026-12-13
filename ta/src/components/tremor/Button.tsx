@@ -25,9 +25,10 @@ const buttonVariants = tv({
         // text color
         "text-white dark:text-white",
         // background color
-        "bg-blue-500 dark:bg-blue-500",
+        // one shade darker than Tremor's blue so white text is readable; the ordering page keeps its exact brand colour
+        "bg-blue-600 in-[.order-app]:bg-blue-500",
         // hover color
-        "hover:bg-blue-600 dark:hover:bg-blue-600",
+        "hover:bg-blue-700 in-[.order-app]:hover:bg-blue-600",
         // disabled
         "disabled:bg-blue-300 disabled:text-white",
         "dark:disabled:bg-blue-800 dark:disabled:text-blue-400",

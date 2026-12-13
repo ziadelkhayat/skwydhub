@@ -46,9 +46,9 @@ function SignIn({ msg, onIn }: { msg: string; onIn: () => void }) {
       <div className="mb-6"><div className="mb-6"><SkwydLogo label="admin" /></div>
         <h1 className="text-lg font-semibold text-gray-900 dark:text-gray-50">Skwyd Hub Admin</h1><p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Sign in with your admin email and password.</p></div>
       <div className="space-y-4">
-        <div><Label htmlFor="ae" className="mb-1.5 block text-sm font-medium text-gray-900 dark:text-gray-50">Email <span className="text-red-500">*</span></Label><Input id="ae" type="email" autoComplete="username" required value={em} onChange={e => setEm(e.target.value)} /></div>
-        <div><Label htmlFor="ap" className="mb-1.5 block text-sm font-medium text-gray-900 dark:text-gray-50">Password <span className="text-red-500">*</span></Label><Input id="ap" type="password" autoComplete="current-password" required value={pw} onChange={e => setPw(e.target.value)} /></div>
-        {err && <p className="text-sm text-red-500">{err}</p>}
+        <div><Label htmlFor="ae" className="mb-1.5 block text-sm font-medium text-gray-900 dark:text-gray-50">Email <span className="text-red-600 dark:text-red-500">*</span></Label><Input id="ae" type="email" autoComplete="username" required value={em} onChange={e => setEm(e.target.value)} /></div>
+        <div><Label htmlFor="ap" className="mb-1.5 block text-sm font-medium text-gray-900 dark:text-gray-50">Password <span className="text-red-600 dark:text-red-500">*</span></Label><Input id="ap" type="password" autoComplete="current-password" required value={pw} onChange={e => setPw(e.target.value)} /></div>
+        {err && <p className="text-sm text-red-600 dark:text-red-500">{err}</p>}
         <Button type="button" className="h-9 w-full" disabled={busy}>{busy ? "Signing in…" : "Sign In"}</Button>
       </div></form></div>;
 }
@@ -62,7 +62,7 @@ function Shell() {
   const brand = <div className="flex justify-center px-2 pt-1"><SkwydLogo stacked label="admin" markClass="h-12 w-10" wordClass="h-9 w-auto" /></div>;
   const user = (top?: boolean) => <DropdownMenu><DropdownMenuTrigger aria-label="User settings" className={cx("outline-none", cx("group flex items-center rounded-md text-sm font-medium text-gray-900 hover:bg-gray-100 data-[state=open]:bg-gray-100 dark:text-gray-50 hover:dark:bg-gray-400/10 data-[state=open]:dark:bg-gray-400/10", top ? "gap-3 p-1.5 pr-2" : "w-full justify-between p-2", focusRing))}>
       <span className="flex min-w-0 items-center gap-3"><span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-gray-300 bg-white text-xs text-gray-700 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300" aria-hidden="true">{initials(me.email)}</span><span className="truncate">{me.email}</span></span>
-      <RiMore2Fill className="size-4 shrink-0 text-gray-500" aria-hidden="true" /></DropdownMenuTrigger>
+      <RiMore2Fill className="size-4 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /></DropdownMenuTrigger>
     <DropdownMenuContent align="end" className="sm:!min-w-[calc(var(--radix-dropdown-menu-trigger-width))]"><ThemeItems /><DropdownMenuSeparator /><DropdownMenuItem onSelect={signOut}>Sign out</DropdownMenuItem></DropdownMenuContent></DropdownMenu>;
   return <div className="min-h-dvh bg-white dark:bg-gray-950">
     <nav className="hidden lg:fixed lg:inset-y-0 lg:z-50 lg:flex lg:w-72 lg:flex-col"><aside className="flex grow flex-col gap-y-6 overflow-y-auto border-r border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-950">{brand}{navOf()}<div className="mt-auto">{user()}</div></aside></nav>

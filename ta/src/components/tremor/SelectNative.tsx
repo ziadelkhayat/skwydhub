@@ -18,7 +18,7 @@ const selectNativeStyles = tv({
     // text color
     "text-gray-900 dark:text-gray-50",
     // placeholder color
-    "placeholder-gray-400 dark:placeholder-gray-500",
+    "placeholder-gray-500 dark:placeholder-gray-400",
     // hover
     "hover:bg-gray-50 dark:hover:bg-gray-950/50",
     // disabled

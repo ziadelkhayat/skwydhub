@@ -31,7 +31,7 @@ const selectTriggerStyles = [
     // text color
     "text-gray-900 dark:text-gray-50",
     // placeholder
-    "data-placeholder:text-gray-500 dark:data-placeholder:text-gray-500",
+    "data-placeholder:text-gray-500 dark:data-placeholder:text-gray-400",
     // background color
     "bg-white dark:bg-gray-950",
     // hover
@@ -187,7 +187,7 @@ const SelectGroupLabel = React.forwardRef<
       // base
       "px-3 py-2 text-xs font-medium tracking-wide",
       // text color
-      "text-gray-500 dark:text-gray-500",
+      "text-gray-500 dark:text-gray-400",
       className,
     )}
     {...props}

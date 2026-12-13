@@ -42,6 +42,6 @@ export function DialPick({ value, onChange, top = [], disabled, className, short
         return <Button key={r.dial + r.name} type="button" variant="ghost" onClick={() => { setName(r.name); onChange(r.dial); setOpen(false); }}
           className={cx("w-full justify-start gap-2.5 rounded-none px-3 py-2 text-left font-normal", on && "bg-blue-50 font-medium text-blue-700 dark:bg-blue-500/10 dark:text-blue-400")}>
           <Flag iso={r.iso} /><span className="w-12 shrink-0 tabular-nums">{r.dial}</span><span className="min-w-0 truncate">{r.name}</span></Button>; })}
-        {!shown.length ? <p className="px-3 py-3 text-sm text-gray-500">No country found</p> : null}</div>
+        {!shown.length ? <p className="px-3 py-3 text-sm text-gray-500 dark:text-gray-400">No country found</p> : null}</div>
     </PopoverContent></Popover>;
 }

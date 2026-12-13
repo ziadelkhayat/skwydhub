@@ -28,7 +28,7 @@ export function ReorderDialog({ title, note, items, onSave, onClose }: { title: 
                 <Button type="button" variant="ghost" aria-label={`Move ${r.name} down`} disabled={i === l.length - 1} onClick={() => move(i, i + 1)} className="aspect-square p-1.5">↓</Button>
               </li>))}
           </ul>
-          {!l.length && <p className="mt-6 text-sm text-gray-500">Nothing to sort yet.</p>}
+          {!l.length && <p className="mt-6 text-sm text-gray-500 dark:text-gray-400">Nothing to sort yet.</p>}
           <div className="flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:justify-end">
             <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
             <Button type="button" disabled={busy || !l.length} onClick={save}>{busy ? "Saving…" : "Save"}</Button>

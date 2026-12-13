@@ -31,7 +31,7 @@ import { rowKeys, rowRing } from "@/lib/row-keys";
 export default function TasksPage() {
   const s = useS(["tasks", "users", "branches", "brands"]), { staff } = useAuth();
   const [tab, setTab] = useState("open"), [br, setBr] = useState(""), [brand, setBrand] = useState(""), [q, setQ] = useState(""), [form, setForm] = useState<Row | null | undefined>(undefined);
-  if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
+  if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const all = s.tasks.filter(t => !t.deleted), stores = s.branches.filter(b => live(b) && b.active !== false && inSel(brand, b.brandId));
   const n = (k: string) => all.filter(t => k === "all" || (k === "done") === (t.status === "done")).length;
   const whoOf = (t: Row) => (t.assigneeIds || []).length ? t.assigneeIds.map((id: string) => s.users.find(u => u.id === id)?.name || "—").join(", ") : t.branchId ? "Everyone at " + (s.branches.find(b => b.id === t.branchId)?.name || "") : "Everyone";
@@ -56,9 +56,9 @@ export default function TasksPage() {
           {!rows.length ? <EmptyState text={all.length ? "Nothing here." : "No tasks yet. Employees see their tasks in the Employee App and tick them when done."} />
             : <Table className="min-w-full"><TableHead><TableRow>{["Task", "Given To", "Due", "Status"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}<TableHeaderCell /></TableRow></TableHead>
               <TableBody>{rows.map(t => <TableRow key={t.id} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing} onClick={() => setForm(t)} {...rowKeys(() => setForm(t))}>
-                <TableCell className="whitespace-normal"><span className="block font-medium text-gray-900 dark:text-gray-50">{t.title}</span>{t.notes && <span className="text-xs text-gray-500">{String(t.notes).slice(0, 90)}</span>}</TableCell>
-                <TableCell className="whitespace-normal">{whoOf(t)}</TableCell><TableCell>{t.dueDay ? <span className={late(t) ? "font-semibold text-red-500" : ""}>{dmy(t.dueDay)}</span> : "—"}</TableCell>
-                <TableCell>{t.status === "done" ? <><Badge variant="success">Done</Badge><span className="block text-xs text-gray-500">{t.doneBy || ""}{t.doneAt ? " · " + dmy(t.doneAt) : ""}</span></> : late(t) ? <Badge variant="error">Late</Badge> : <Badge variant="warning">Open</Badge>}</TableCell>
+                <TableCell className="whitespace-normal"><span className="block font-medium text-gray-900 dark:text-gray-50">{t.title}</span>{t.notes && <span className="text-xs text-gray-500 dark:text-gray-400">{String(t.notes).slice(0, 90)}</span>}</TableCell>
+                <TableCell className="whitespace-normal">{whoOf(t)}</TableCell><TableCell>{t.dueDay ? <span className={late(t) ? "font-semibold text-red-600 dark:text-red-500" : ""}>{dmy(t.dueDay)}</span> : "—"}</TableCell>
+                <TableCell>{t.status === "done" ? <><Badge variant="success">Done</Badge><span className="block text-xs text-gray-500 dark:text-gray-400">{t.doneBy || ""}{t.doneAt ? " · " + dmy(t.doneAt) : ""}</span></> : late(t) ? <Badge variant="error">Late</Badge> : <Badge variant="warning">Open</Badge>}</TableCell>
                 <TableCell className="text-end"><Button type="button" variant="secondary" onClick={e => { e.stopPropagation(); void toggle(t); }} className="gap-1.5 px-2.5 py-1.5">{t.status === "done" ? "Reopen" : "Mark Done"}</Button></TableCell></TableRow>)}</TableBody></Table>}
         </div>
       </div>
@@ -91,7 +91,7 @@ function TaskForm({ t, s, by, onClose }: { t: Row | null; s: S; by: string; onCl
             <div className="rounded-md border border-gray-300 shadow-sm dark:border-gray-800"><div className="border-b border-gray-200 p-1.5 dark:border-gray-800"><TInput type="search" placeholder="Search employees" value={q} onChange={e => setQ(e.target.value)} /></div>
               <div className="max-h-48 overflow-y-auto p-1.5">{emps.filter(u => !q || String(u.name).toLowerCase().includes(q.toLowerCase())).map(u => <Label key={u.id} className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-900">
                 <Checkbox checked={on.includes(u.id)} onCheckedChange={c => setOn(c ? [...on, u.id] : on.filter(x => x !== u.id))} />{u.name}{u.jobTitle && <span className="text-gray-500 dark:text-gray-400">{u.jobTitle}</span>}</Label>)}</div></div></F>
-          {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
+          {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}
           <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
             {t && <Button variant="destructive" type="button" className="sm:me-auto" onClick={async () => { if (!(await askYes(`Delete the task ${t.title}?`, "Delete", true))) return; try { await put("tasks", t.id, { deleted: true }); toast("Task deleted"); onClose(); } catch { toast("Couldn't delete the task.", "error"); } }}>Delete</Button>}
             <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>

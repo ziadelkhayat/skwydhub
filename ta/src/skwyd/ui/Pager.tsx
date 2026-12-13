@@ -15,7 +15,7 @@ export function Pager({ currentPage = 1, totalPages = 1, onPageChange, className
   ];
   return (
     <div className={cx("flex items-center justify-between px-4 py-3", className)}>
-      <p className="text-sm tabular-nums text-gray-500">
+      <p className="text-sm tabular-nums text-gray-500 dark:text-gray-400">
         Page <span className="font-medium text-gray-900 dark:text-gray-50">{currentPage}</span> of <span className="font-medium text-gray-900 dark:text-gray-50">{totalPages}</span>
       </p>
       <div className="flex items-center gap-x-1.5">

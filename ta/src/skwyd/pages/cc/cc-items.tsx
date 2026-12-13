@@ -53,7 +53,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
         {/* Required (red) / Optional (grey); a group that takes several shows how many are picked */}
         <Badge variant={need ? "error" : "neutral"}>{need ? "Required" : "Optional"} · {modRule(l).toLowerCase()}</Badge>
         {mx > 1 || (l.multi && !mx) ? <Badge variant="default">{cnt(gi)}{mx ? " of " + mx : " picked"}</Badge> : null}
-        {+(l.free || 0) ? <span className="text-sm text-gray-500">{l.free} free</span> : null}
+        {+(l.free || 0) ? <span className="text-sm text-gray-500 dark:text-gray-400">{l.free} free</span> : null}
       </div>
       <div className="grid auto-rows-[88px] grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{/* every option tile the same size */}
         {l.opts.map(o => { const n = sel[gi][o.id] || 0, full = !!mx && mx > 1 && cnt(gi) >= mx, dis = o.oos || (full && !n);
@@ -62,7 +62,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
                 n ? "border-blue-500 bg-blue-50 ring-2 ring-blue-200 dark:border-blue-500 dark:bg-blue-500/10 dark:ring-blue-700/30"
                   : cx("hover:bg-gray-50 dark:hover:bg-gray-900", short && !o.oos ? "border-red-300 dark:border-red-500/50" : "border-gray-200 dark:border-gray-800"))}><button type="button" disabled={dis} onClick={() => tap(gi, o)} aria-label={o.name + (n ? ", " + n + " picked" : "")}>
               <span className="line-clamp-2 text-sm font-medium leading-snug text-gray-900 dark:text-gray-50">{o.name}</span>
-              <span className={cx("text-xs", o.oos ? "text-amber-600 dark:text-amber-500" : "text-blue-500")}>{o.oos ? "Out of stock" : o.price ? "+" + money(o.price) : "Free"}</span>
+              <span className={cx("text-xs", o.oos ? "text-amber-600 dark:text-amber-500" : "text-blue-600 dark:text-blue-500")}>{o.oos ? "Out of stock" : o.price ? "+" + money(o.price) : "Free"}</span>
               {rep ? (
                 // several of the same: + alone at 0; bin · 1 · + at one; − · n · + above
                 <span className={cx("absolute bottom-2 right-2 flex items-center gap-0.5 rounded-full p-0.5", n ? "bg-blue-500" : "")}>
@@ -70,7 +70,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
                     className={cx(RB, n === 1 ? "bg-red-50 text-red-600 dark:bg-red-400/10 dark:text-red-400" : "bg-white text-blue-600 dark:bg-gray-950 dark:text-blue-400")}>{n === 1 ? <RiDeleteBinLine className="size-3.5" aria-hidden="true" /> : "−"}</span> : null}
                   {n ? <span className="min-w-6 text-center text-sm font-semibold tabular-nums text-white">{n}</span> : null}
                   <span role="button" {...rowKeys(() => { if (!full) tap(gi, o, 1); })} aria-label={"One more " + o.name} onClick={e => { e.stopPropagation(); if (!full) tap(gi, o, 1); }}
-                    className={cx(RB, n ? "bg-white text-blue-600 dark:bg-gray-950 dark:text-blue-400" : "bg-blue-500 text-white", full && "opacity-40")}>+</span>
+                    className={cx(RB, n ? "bg-white text-blue-600 dark:bg-gray-950 dark:text-blue-400" : "bg-blue-600 text-white", full && "opacity-40")}>+</span>
                 </span>)
                 : n ? <span className="absolute bottom-2 right-2 flex size-6 items-center justify-center rounded-full bg-blue-500 text-white"><RiCheckLine className="size-4" aria-hidden="true" /></span>
                 : <span className="absolute bottom-2.5 right-2.5 size-5 rounded-full border border-gray-300 dark:border-gray-700" aria-hidden />}
@@ -94,7 +94,7 @@ export function VariantPicker({ name, setName, list, money, area, onDone }: { na
         <div className="mb-3 flex items-center gap-2"><h3 className="text-sm font-semibold text-gray-900 dark:text-gray-50">{setName || "Choose a variant"}</h3><Badge variant="neutral">Choose 1</Badge></div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {list.map(v => <Card key={v.id} asChild className="flex h-24 flex-col justify-between rounded-md border-gray-200 p-4 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-800 dark:hover:bg-gray-900"><button type="button" disabled={v.oos} onClick={() => onDone(v.id)}>
-            <span className="text-sm font-semibold text-gray-900 dark:text-gray-50">{v.name}</span><span className={cx("text-sm font-medium", v.oos ? "text-amber-600 dark:text-amber-500" : "text-blue-500")}>{v.oos ? "Out of stock" : money(v.price)}</span>
+            <span className="text-sm font-semibold text-gray-900 dark:text-gray-50">{v.name}</span><span className={cx("text-sm font-medium", v.oos ? "text-amber-600 dark:text-amber-500" : "text-blue-600 dark:text-blue-500")}>{v.oos ? "Out of stock" : money(v.price)}</span>
           </button></Card>)}
         </div>
       </div>

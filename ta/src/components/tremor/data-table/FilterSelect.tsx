@@ -33,11 +33,11 @@ function FilterOne({ title, options, value, onChange, all, required }: { title: 
           </span>
           <span className={cur ? "" : "w-full text-left sm:w-fit"}>{title}</span>
           {cur && <><span className="h-4 w-px bg-gray-300 dark:bg-gray-700" aria-hidden="true" /><span className="max-w-40 truncate font-semibold text-blue-600 dark:text-blue-500">{cur.label}</span></>}
-          <RiArrowDownSLine className="size-5 shrink-0 text-gray-500 sm:size-4" aria-hidden="true" />
+          <RiArrowDownSLine className="size-5 shrink-0 text-gray-500 dark:text-gray-400 sm:size-4" aria-hidden="true" />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={7} className="z-[110] w-56 p-2">
-        <Label className="block px-2 pb-1 pt-1 text-xs font-medium text-gray-500">Filter by {title}</Label>
+        <Label className="block px-2 pb-1 pt-1 text-xs font-medium text-gray-500 dark:text-gray-400">Filter by {title}</Label>
         <ul role="listbox" className="max-h-64 overflow-y-auto">
           {(required ? options : [{ value: "", label: all || "All" }, ...options]).map(o => (
             <li key={o.value || "_all"}>
@@ -65,7 +65,7 @@ export function FilterMulti({ title, options, value, onChange }: { title: string
           </span>
           <span>{title}</span>
           {labels.length > 0 && <><span className="h-4 w-px bg-gray-300 dark:bg-gray-700" aria-hidden="true" /><span className="max-w-40 truncate font-semibold text-blue-600 dark:text-blue-500">{labels.length < 3 ? labels.join(", ") : labels[0] + " and " + (labels.length - 1) + " more"}</span></>}
-          <RiArrowDownSLine className="size-5 shrink-0 text-gray-500 sm:size-4" aria-hidden="true" />
+          <RiArrowDownSLine className="size-5 shrink-0 text-gray-500 dark:text-gray-400 sm:size-4" aria-hidden="true" />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={7} className="z-[110] w-56">
@@ -95,7 +95,7 @@ export function MultiField({ label, options, value, onChange, placeholder = "Any
           <button type="button" className={cx(selectNativeStyles(), "flex items-center gap-2 bg-none text-left")}>
             <span className={cx("flex-1 truncate", labels.length ? "text-gray-900 dark:text-gray-50" : "text-gray-500 dark:text-gray-400")}>{labels.length ? labels.join(", ") : placeholder}</span>
             {labels.length > 1 && <Badge>{labels.length}</Badge>}
-            <RiArrowDownSLine className="size-4 shrink-0 text-gray-500" aria-hidden="true" />
+            <RiArrowDownSLine className="size-4 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />
           </button>
         </PopoverTrigger>
         <PopoverContent align="start" sideOffset={6} className="z-[110] w-[var(--radix-popover-trigger-width)] min-w-48 p-2">

@@ -39,7 +39,7 @@ async function assign(s: S, ids: string[], chargeId: string, value?: number) {
 export default function DeliveryChargesPage() {
   const s = useS(["zones", "branches", "charges", "settings", "brands"]);
   const [q, setQ] = useState(""), [br, setBr] = useState(""), [brand, setBrand] = useState(""), [sel, setSel] = useState<Set<string>>(new Set()), [form, setForm] = useState<string[] | null>(null);
-  if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
+  if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const bName = (id?: string) => s.branches.find(b => b.id === id)?.name || "";
   const dmap: Record<string, string> = (s.settings.find(x => x.id === "dcharges") as any)?.map || {};
   const chargeOf = (z: Row) => { const id = dmap[z.id]; return id ? s.charges.find(c => c.id === id && live(c)) : null; };
@@ -99,7 +99,7 @@ function AssignDialog({ s, ids, bName, cur, onClose, onDone }: { s: S; ids: stri
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full sm:max-w-lg" aria-describedby={undefined}>
         <DialogHeader className="pr-8"><DialogTitle>{one ? "Assign Delivery Charge" : `Assign Charge to ${ids.length} Zones`}</DialogTitle></DialogHeader>
-        {one && <p className="mt-2 text-sm text-gray-500">{bName(one.branchId)} → {one.name}</p>}
+        {one && <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{bName(one.branchId)} → {one.name}</p>}
         <SegTabs className="mt-5" value={mode} onChange={setMode} items={[["pick", "Existing Charge"], ["new", "New Charge"]]} />
         <div className="mt-5 space-y-5">
           {mode === "pick" ? <F l="Charge" req help={chs.length ? undefined : "Only fixed charges for delivery orders can be delivery charges. Create one with New Charge."}>
@@ -107,7 +107,7 @@ function AssignDialog({ s, ids, bName, cur, onClose, onDone }: { s: S; ids: stri
             : <><F l="Name" req><Input autoFocus placeholder="e.g. Delivery Charge Zone 1" value={n} onChange={e => setN(e.target.value)} /></F>
               <F l="Name Localized"><Input dir="auto" value={ar} onChange={e => setAr(e.target.value)} /></F>
               <F l={`Value (${sym()})`} req><Input type="number" min="0" step="any" inputMode="decimal" value={val} onChange={e => setVal(e.target.value)} /></F></>}
-          {err && <p className="text-sm text-red-500">{err}</p>}
+          {err && <p className="text-sm text-red-600 dark:text-red-500">{err}</p>}
         </div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           {cur && <Button type="button" variant="secondary" className="sm:me-auto" onClick={async () => { if (await assign(s, ids, "")) { toast("Charge unassigned"); onClose(); } }}>Unassign</Button>}

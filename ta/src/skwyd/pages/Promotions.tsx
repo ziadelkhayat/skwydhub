@@ -55,7 +55,7 @@ const period = (p: any) => p.start || p.end ? (p.start ? fmtDate(p.start + "T00:
 export default function PromotionsPage() {
   const s = useS(["settings", "products", "categories", "branches"]);
   const [tab, setTab] = useState("all"), [q] = useState(""), [form, setForm] = useState<any>(undefined);
-  if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
+  if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const list: any[] = (s.settings.find(x => x.id === "promotions") as any)?.list || [];
   const save = async (l: any[]) => { try { await put("settings", "promotions", { list: l }); return true; } catch { toast("Couldn't save. Only the owner or an admin can change promotions.", "error"); return false; } };
   const qq = q.trim().toLowerCase();
@@ -66,7 +66,7 @@ export default function PromotionsPage() {
       <DataTable<any>
         data={rows} getRowId={(r: any) => r.id} key={tab}
         columns={[
-          { id: "Name", title: "Name", cell: p => <><span className="font-medium text-gray-900 dark:text-gray-50">{p.name}</span>{p.nameAr && <span className="ms-2 text-gray-500" dir="auto">{p.nameAr}</span>}</> },
+          { id: "Name", title: "Name", cell: p => <><span className="font-medium text-gray-900 dark:text-gray-50">{p.name}</span>{p.nameAr && <span className="ms-2 text-gray-500 dark:text-gray-400" dir="auto">{p.nameAr}</span>}</> },
           { id: "Type", title: "Type", cell: p => <>{typeLbl(p.type)}</> },
           { id: "Offer", title: "Offer", cell: p => <>{summary(p, s.products)}</> },
           { id: "Period", title: "Period", cell: p => <>{period(p)}</> },
@@ -88,10 +88,10 @@ function CheckList({ opts, value, onChange, empty }: { opts: [string, string][];
   return (
     <div className="rounded-md border border-gray-300 shadow-sm dark:border-gray-800">
       {opts.length > 8 && <div className="border-b border-gray-200 p-1.5 dark:border-gray-800"><TInput type="search" placeholder="Search" value={q} onChange={e => setQ(e.target.value)} /></div>}
-      <div className="max-h-44 overflow-y-auto p-1.5">{!opts.length ? <p className="p-2 text-sm text-gray-500">{empty}</p> : vis.map(([id, t]) => (
+      <div className="max-h-44 overflow-y-auto p-1.5">{!opts.length ? <p className="p-2 text-sm text-gray-500 dark:text-gray-400">{empty}</p> : vis.map(([id, t]) => (
         <Label key={id} className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-900">
           <Checkbox checked={value.includes(id)} onCheckedChange={c => onChange(c ? [...value, id] : value.filter(x => x !== id))} />{t}</Label>))}</div>
-      {value.length > 0 && <p className="border-t border-gray-200 px-3 py-1.5 text-xs text-gray-500 dark:border-gray-800">{value.length} selected</p>}
+      {value.length > 0 && <p className="border-t border-gray-200 px-3 py-1.5 text-xs text-gray-500 dark:text-gray-400 dark:border-gray-800">{value.length} selected</p>}
     </div>);
 }
 const Chips = ({ opts, value, onChange }: { opts: [string, string][]; value: string[]; onChange: (v: string[]) => void }) => (
@@ -138,8 +138,8 @@ function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[];
     if (ok) { toast(ed ? "Promotion saved" : "Promotion created"); onClose(); }
   }
   const st = status({ ...P, deleted: false }), dy = (P.days || []).map((k: string) => DAYS.find(x => x[0] === k)?.[1]).filter(Boolean), br = (P.branchIds || []).map((id: string) => s.branches.find(b => b.id === id)?.name).filter(Boolean);
-  const stepBtn = (n: number, t: string) => <Button type="button" variant="ghost" onClick={() => n === 1 ? setStep(1) : next()} className={"flex items-center gap-2 rounded-none border-0 p-0 text-sm font-medium hover:bg-transparent dark:hover:bg-transparent " + (step === n ? "text-blue-500 dark:text-blue-500" : "text-gray-500 dark:text-gray-400")}>
-    <i className={"flex size-6 items-center justify-center rounded-full text-xs not-italic " + (step === n ? "bg-blue-500 text-white" : "bg-gray-100 dark:bg-gray-900")}>{n}</i>{t}</Button>;
+  const stepBtn = (n: number, t: string) => <Button type="button" variant="ghost" onClick={() => n === 1 ? setStep(1) : next()} className={"flex items-center gap-2 rounded-none border-0 p-0 text-sm font-medium hover:bg-transparent dark:hover:bg-transparent " + (step === n ? "text-blue-600 dark:text-blue-500" : "text-gray-500 dark:text-gray-400")}>
+    <i className={"flex size-6 items-center justify-center rounded-full text-xs not-italic " + (step === n ? "bg-blue-600 text-white" : "bg-gray-100 dark:bg-gray-900")}>{n}</i>{t}</Button>;
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full overflow-y-auto sm:max-w-4xl" aria-describedby={undefined}>
@@ -162,7 +162,7 @@ function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[];
               <F l="Applies On Stores" full help="None chosen: all stores."><CheckList opts={stores} value={P.branchIds || []} onChange={v => set("branchIds", v)} empty="No stores yet" /></F>
               <Label className="col-span-full flex cursor-pointer items-center gap-3"><Switch checked={P.active !== false} onCheckedChange={v => set("active", !!v)} /><span className="text-sm font-medium text-gray-900 dark:text-gray-50">Active</span></Label>
             </>}
-            {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
+            {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}
           </div>
           <TCard className="h-fit p-4 lg:sticky lg:top-0">
             <h3 className="mb-3 text-sm font-medium text-gray-900 dark:text-gray-50">Preview</h3>
