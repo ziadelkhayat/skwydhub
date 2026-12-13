@@ -1,6 +1,6 @@
 // Shared helpers for Employee Management (same rules as the current portal)
 import type { Row } from "@/lib/db";
-import { wall } from "../ui/date-lib";
+import { dowOf, wall } from "../ui/date-lib";
 
 export const d10s = (x: any) => String(x || "").slice(0, 10);
 export const dmy = (iso: string) => { const [y, m, d] = d10s(iso).split("-"); return y ? `${d}-${m}-${y}` : "—"; };
@@ -24,8 +24,12 @@ export const shCost = (x: any, users: Row[], workDays = 26) => { const u = x.emp
 export const overlaps = (x: any, y: any) => { const [a1, b1] = shSpan(x), [a2, b2] = shSpan(y); return a1 < b2 && a2 < b1; };
 // requests
 export const LEAVE_T: Record<string, string> = { annual: "Annual Leave", sick: "Sick Leave", unpaid: "Unpaid Leave", other: "Other" };
-export const rqDays = (r: any) => r.fromDay ? Math.max(1, Math.round((+new Date(d10s(r.toDay || r.fromDay) + "T12:00:00") - +new Date(d10s(r.fromDay) + "T12:00:00")) / 86400000) + 1) : 0;
-export const rqUsed = (reqs: Row[], empId: string, type: string, year: number | string) => reqs.filter(r => !r.deleted && r.status === "approved" && r.kind === "time_off" && r.employeeId === empId && r.leaveType === type && d10s(r.fromDay).slice(0, 4) === String(year)).reduce((s, r) => s + rqDays(r), 0);
+/** the business's weekly days off (Payroll → Settings; 0 = Sunday, the default): leave isn't counted on them */
+export const offDays = (st: any): number[] => Array.isArray(st?.weekOff) ? st.weekOff.map(Number).filter((d: number) => d >= 0 && d <= 6) : [0];
+export const offOf = (settings: Row[]) => offDays(settings.find(x => x.id === "payroll_settings"));
+/** the leave days a request takes, not counting the weekly days off */
+export const rqDays = (r: any, off: number[] = []) => { if (!r.fromDay) return 0; let n = 0; for (let d = d10s(r.fromDay), e = d10s(r.toDay || r.fromDay), k = 0; d <= e && k < 400; d = addDays(d, 1), k++) if (!off.includes(dowOf(d))) n++; return n; };
+export const rqUsed = (reqs: Row[], empId: string, type: string, year: number | string, off: number[] = []) => reqs.filter(r => !r.deleted && r.status === "approved" && r.kind === "time_off" && r.employeeId === empId && r.leaveType === type && d10s(r.fromDay).slice(0, 4) === String(year)).reduce((s, r) => s + rqDays(r, off), 0);
 export const rqOffOn = (reqs: Row[], empId: string, day: string) => reqs.find(r => !r.deleted && r.status === "approved" && r.kind === "time_off" && r.employeeId === empId && d10s(r.fromDay) <= day && day <= d10s(r.toDay || r.fromDay));
 /** a store passes when no brand is chosen or it belongs to the chosen brand */
 /** brand: "" (all) or one or more brand ids joined by commas */

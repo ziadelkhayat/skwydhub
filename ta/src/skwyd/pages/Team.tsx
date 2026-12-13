@@ -21,7 +21,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { F } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
-import { addDays, csv, d10s, dayOf, dmy, empStores, hm, inBrand, inStore, LEAVE_T, monOf, overlaps, rqDays, rqUsed, t5, tcHrs, today, who } from "./em";
+import { addDays, csv, d10s, dayOf, dmy, empStores, hm, inBrand, inStore, LEAVE_T, monOf, overlaps, offOf, rqDays, rqUsed, t5, tcHrs, today, who } from "./em";
 import { tzOf } from "../ui/date-lib";
 
 /** punches are kept 400 days (13 months), as the database keeps them, so every pay period can still be worked out (2026-12-13) */
@@ -147,16 +147,16 @@ function EditClock({ x, who: name, store, onClose, onSave, onDelete }: { x: any;
 
 /* ---------------- Requests ---------------- */
 export function RequestsPage() {
-  const s = useS(["work_requests", "work_shifts", "users", "branches", "brands"]), { staff } = useAuth();
+  const s = useS(["work_requests", "work_shifts", "users", "branches", "brands", "settings"]), { staff } = useAuth();
   const [tab, setTab] = useState("all"), [brand, setBrand] = useState(""), [branch, setBranch] = useState(""), [year, setYear] = useState(() => new Date().getFullYear()), [thisYear] = useState(() => new Date().getFullYear()), [dec, setDec] = useState<Row | null>(null);
   if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
-  const reqs = s.work_requests.filter(r => !r.deleted), byId = Object.fromEntries(s.users.map(u => [u.id, u]));
+  const reqs = s.work_requests.filter(r => !r.deleted), byId = Object.fromEntries(s.users.map(u => [u.id, u])), off = offOf(s.settings);   // weekly days off aren't counted as leave
   const userIn = (u?: Row) => !brand && !branch ? true : empStores(u, s.branches).some((id: string) => inStore(branch, id) && inBrand(s.branches, id, brand));
   const rqIn = (r: Row) => { if (r.kind === "swap") { const sh = s.work_shifts.find(x => x.id === r.shiftId); if (sh?.branchId) return inStore(branch, sh.branchId) && inBrand(s.branches, sh.branchId, brand); } return userIn(byId[r.employeeId]); };
   const all = reqs.filter(rqIn).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))), n = (k: string) => all.filter(r => r.status === k).length;
   const what = (r: Row) => { if (r.kind === "swap") { const sh = s.work_shifts.find(x => x.id === r.shiftId), w = byId[r.swapWith];
       return <>Swap Shift{sh ? ` · ${dmy(sh.day)} ${t5(sh.startTime)} – ${t5(sh.endTime)}` : ""}{w && <> with <b className="font-medium text-gray-900 dark:text-gray-50">{w.name}</b></>}</>; }
-    const a = d10s(r.fromDay), b = d10s(r.toDay || r.fromDay); return <>{LEAVE_T[r.leaveType] || "Time Off"} · {dmy(a)}{b !== a ? " – " + dmy(b) : ""} <span className="text-gray-400">({rqDays(r)} day{rqDays(r) === 1 ? "" : "s"})</span></>; };
+    const a = d10s(r.fromDay), b = d10s(r.toDay || r.fromDay); return <>{LEAVE_T[r.leaveType] || "Time Off"} · {dmy(a)}{b !== a ? " – " + dmy(b) : ""} <span className="text-gray-400">({rqDays(r, off)} day{rqDays(r, off) === 1 ? "" : "s"})</span></>; };
   const st = (r: Row) => r.status === "approved" ? <Badge variant="success">Approved</Badge> : r.status === "declined" ? <Badge variant="error">Declined</Badge> : r.status === "cancelled" ? <Badge variant="neutral">Cancelled</Badge> : <Badge variant="warning">Pending</Badge>;
   // approving time off: their shifts on those days can become open shifts; approving a swap gives the shift to the colleague
   async function approve(r: Row) {
@@ -185,14 +185,14 @@ export function RequestsPage() {
         <div className="relative overflow-x-auto">
           {tab === "balances" ? (!emps.length ? <EmptyState text="No employees yet." /> : <Table className="min-w-full"><TableHead><TableRow><TableHeaderCell>Employee</TableHeaderCell><TableHeaderCell>Job Title</TableHeaderCell>
             {["Annual Leave Days", "Annual Used", "Annual Left", "Sick Days", "Unpaid Days"].map(h => <TableHeaderCell key={h} className="text-end">{h}</TableHeaderCell>)}</TableRow></TableHead>
-            <TableBody>{emps.map(u => { const al = u.leaveDays == null || u.leaveDays === "" ? null : +u.leaveDays, used = rqUsed(reqs, u.id, "annual", year);
+            <TableBody>{emps.map(u => { const al = u.leaveDays == null || u.leaveDays === "" ? null : +u.leaveDays, used = rqUsed(reqs, u.id, "annual", year, off);
               return <TableRow key={u.id}><TableCell className="font-medium text-gray-900 dark:text-gray-50">{u.name}</TableCell><TableCell>{u.jobTitle || "—"}</TableCell><TableCell className="text-end">{al ?? "—"}</TableCell><TableCell className="text-end">{used || "—"}</TableCell>
-                <TableCell className="text-end">{al == null ? "—" : <b className={al - used < 0 ? "text-red-500" : "text-gray-900 dark:text-gray-50"}>{al - used}</b>}</TableCell><TableCell className="text-end">{rqUsed(reqs, u.id, "sick", year) || "—"}</TableCell><TableCell className="text-end">{rqUsed(reqs, u.id, "unpaid", year) || "—"}</TableCell></TableRow>; })}</TableBody></Table>)
+                <TableCell className="text-end">{al == null ? "—" : <b className={al - used < 0 ? "text-red-500" : "text-gray-900 dark:text-gray-50"}>{al - used}</b>}</TableCell><TableCell className="text-end">{rqUsed(reqs, u.id, "sick", year, off) || "—"}</TableCell><TableCell className="text-end">{rqUsed(reqs, u.id, "unpaid", year, off) || "—"}</TableCell></TableRow>; })}</TableBody></Table>)
           : !rows.length ? <EmptyState text={tab === "pending" || tab === "all" ? "No requests yet. Staff ask for time off or a shift swap through the app." : "Nothing here yet."} />
           : <Table className="min-w-full"><TableHead><TableRow>{["Employee", "Request", "Note", "Asked", "Status"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}<TableHeaderCell /></TableRow></TableHead>
             <TableBody>{rows.map(r => { const u = byId[r.employeeId], al = u && u.leaveDays != null && u.leaveDays !== "" ? +u.leaveDays : null;
               return <TableRow key={r.id}><TableCell><span className="block font-medium text-gray-900 dark:text-gray-50">{u?.name || "—"}</span><span className="text-xs text-gray-500">{u?.jobTitle || ""}</span></TableCell>
-                <TableCell>{what(r)}{r.kind === "time_off" && r.leaveType === "annual" && al != null && <span className="block text-xs text-gray-500">Annual left: {al - rqUsed(reqs, r.employeeId, "annual", d10s(r.fromDay).slice(0, 4))}</span>}</TableCell>
+                <TableCell>{what(r)}{r.kind === "time_off" && r.leaveType === "annual" && al != null && <span className="block text-xs text-gray-500">Annual left: {al - rqUsed(reqs, r.employeeId, "annual", d10s(r.fromDay).slice(0, 4), off)}</span>}</TableCell>
                 <TableCell className="whitespace-normal">{r.note || "—"}{r.decisionNote && <span className="block text-xs text-gray-500">Reply: {r.decisionNote}</span>}</TableCell><TableCell>{dmy(r.createdAt)}</TableCell>
                 <TableCell>{st(r)}{r.decidedBy && <span className="block text-xs text-gray-500">{r.decidedBy}</span>}</TableCell>
                 <TableCell className="text-end"><div className="flex justify-end gap-2">{r.status === "pending" ? <><Button type="button" onClick={() => approve(r)} className="gap-1.5 px-2.5 py-1.5">Approve</Button><Button type="button" variant="secondary" onClick={() => setDec(r)} className="gap-1.5 px-2.5 py-1.5">Decline</Button></>
