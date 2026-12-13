@@ -14,7 +14,7 @@ import { Section } from "./Section";
 export const Card = ({ title, action, desc, children, className }: { title?: string; action?: ReactNode; desc?: ReactNode; children: ReactNode; className?: string }) =>
   title == null ? <TremorCard className={className}>{children}</TremorCard> : <Section title={title} desc={desc} act={action} className={className}>{children}</Section>;
 
-export const L = ({ l, children }: { l: string; children: ReactNode }) => <div><p className="mb-1 text-sm text-gray-500 dark:text-gray-500">{l}</p><div className="text-sm font-medium text-gray-900 dark:text-gray-50">{children}</div></div>;
+export const L = ({ l, children }: { l: string; children: ReactNode }) => <div><p className="mb-1 text-sm text-gray-500 dark:text-gray-400">{l}</p><div className="text-sm font-medium text-gray-900 dark:text-gray-50">{children}</div></div>;
 
 // the Tremor fields that show Tremor's error state (hasError)
 const HAS_ERROR = new Set<unknown>([Input, Textarea, SelectNative, SelectTrigger]);
@@ -36,7 +36,7 @@ export function F({ l, req, help, full, children }: { l: string; req?: boolean; 
   }
   return (
     <div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>
-      <Label htmlFor={id} className="mb-1.5 block font-medium">{l}{req && <span className="text-red-500"> *</span>}</Label>{kid}
-      {help && <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-500">{help}</p>}
+      <Label htmlFor={id} className="mb-1.5 block font-medium">{l}{req && <span className="text-red-600 dark:text-red-500"> *</span>}</Label>{kid}
+      {help && <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">{help}</p>}
     </div>);
 }

@@ -14,7 +14,7 @@ import { B, Note, OnOff, StoreForm } from "./cfg-ui";
 
 const del = (r: Row) => !!r.deleted;
 const allDel: CrudCfg["tabs"] = [["all", "All", live], ["deleted", "Deleted", del]];
-const nameCell = (r: Row) => <><B>{r.name}</B>{r.nameAr ? <span className="ms-1.5 text-xs text-gray-500">{r.nameAr}</span> : null}</>;
+const nameCell = (r: Row) => <><B>{r.name}</B>{r.nameAr ? <span className="ms-1.5 text-xs text-gray-500 dark:text-gray-400">{r.nameAr}</span> : null}</>;
 const created = { h: "Created", cell: (r: Row) => fmtDate(r.createdAt) };
 /* filter panel pieces used by many lists */
 const fName = { k: "name", l: "Name", get: (r: Row) => r.name + " " + (r.nameAr || "") };
@@ -212,7 +212,7 @@ export const CRUD: Record<string, CrudCfg> = {
     tabs: [["all", "All", r => live(r) && !r.channel], ["deleted", "Deleted", r => del(r) && !r.channel]],
     search: r => r.name + " " + (r.reference || ""),
     cols: [{ h: "Name", cell: r => <B>{r.name}</B> }, ref,
-      { h: "Products", cell: (r, s) => <XLink className="text-blue-500 hover:underline" to={"/products?cat=" + r.id} onClick={e => e.stopPropagation()}>Products ({s.products.filter(p => live(p) && p.categoryId === r.id).length})</XLink> }, created],
+      { h: "Products", cell: (r, s) => <XLink className="text-blue-600 dark:text-blue-500 hover:underline" to={"/products?cat=" + r.id} onClick={e => e.stopPropagation()}>Products ({s.products.filter(p => live(p) && p.categoryId === r.id).length})</XLink> }, created],
     fields: [{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name Localized" }, { k: "reference", l: "Reference" }],
   },
   products: {
@@ -260,7 +260,7 @@ export const CRUD: Record<string, CrudCfg> = {
     filters: () => [{ k: "name", l: "Name", get: r => r.name + " " + (r.nameAr || "") }, { k: "ref", l: "Reference", get: r => r.reference }, { k: "created", l: "Created After", t: "date", get: r => r.createdAt }],
     search: r => r.name + " " + (r.reference || ""),
     cols: [{ h: "Name", cell: nameCell }, ref,
-      { h: "Options", cell: (r, s) => <XLink className="text-blue-500 hover:underline" to={"/modifiers?view=options&mod=" + r.id} onClick={e => e.stopPropagation()}>Options ({s.modifier_options.filter(o => live(o) && o.modifierId === r.id).length})</XLink> },
+      { h: "Options", cell: (r, s) => <XLink className="text-blue-600 dark:text-blue-500 hover:underline" to={"/modifiers?view=options&mod=" + r.id} onClick={e => e.stopPropagation()}>Options ({s.modifier_options.filter(o => live(o) && o.modifierId === r.id).length})</XLink> },
       { h: "Linked Products", cell: (r, s) => `Products (${s.products.filter(p => live(p) && (p.modifiers || []).some((l: any) => l.modifierId === r.id)).length})` }, created],
     fields: [{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name Localized" }, { k: "reference", l: "Reference" }],
     unique: "name",
@@ -315,7 +315,7 @@ export const CRUD: Record<string, CrudCfg> = {
         { k: "zone", l: "Delivery Zone", t: "multi", opts: s.zones.filter(live).map(z => [z.id, z.name]), get: r => s.zones.filter(z => z.branchId === r.id).map(z => z.id) },
         { k: "created", l: "Created After", t: "date", get: r => r.createdAt }]; },
     tabs: [["all", "All", r => live(r) && r.active !== false], ["deleted", "Deleted", r => !!r.deleted || r.active === false]],
-    cols: [{ h: "Name", cell: (r, s) => <><B>{r.name}</B>{s.brands.filter(live).length > 1 ? <span className="ms-1.5 text-xs text-gray-500">{s.brands.find(b => b.id === r.brandId)?.name}</span> : null}</> },
+    cols: [{ h: "Name", cell: (r, s) => <><B>{r.name}</B>{s.brands.filter(live).length > 1 ? <span className="ms-1.5 text-xs text-gray-500 dark:text-gray-400">{s.brands.find(b => b.id === r.brandId)?.name}</span> : null}</> },
       { h: "Reference", cell: r => r.code || "—" }, { h: "Tax Group", cell: (r, s) => s.tax_groups.find(g => g.id === r.settings?.taxGroup)?.name || "—" },
       { h: "Active", cell: r => <OnOff on={r.active !== false} /> }, created],
     fields: [{ k: "brandId", l: "Brand", t: "select", req: true, opts: s => s.brands.filter(live).map(b => [b.id, b.name]), auto: s => { const l = s.brands.filter(live); return l.length === 1 ? l[0].id : ""; } },
@@ -376,7 +376,7 @@ export const CRUD: Record<string, CrudCfg> = {
     col: "inv_categories", title: "Inventory Categories", one: "Category", needs: ["inv_items"], tabs: allDel, io: INVCAT_IO,
     filters: () => [fName, fRef(), fCreated],
     search: r => r.name + " " + (r.reference || ""),
-    cols: [{ h: "Name", cell: nameCell }, ref, { h: "Products", cell: (r, s) => <XLink className="text-blue-500 hover:underline" to={"/inv-items?icat=" + encodeURIComponent(r.name)} onClick={e => e.stopPropagation()}>Products ({s.inv_items.filter(i => live(i) && i.category === r.name).length})</XLink> }, created],
+    cols: [{ h: "Name", cell: nameCell }, ref, { h: "Products", cell: (r, s) => <XLink className="text-blue-600 dark:text-blue-500 hover:underline" to={"/inv-items?icat=" + encodeURIComponent(r.name)} onClick={e => e.stopPropagation()}>Products ({s.inv_items.filter(i => live(i) && i.category === r.name).length})</XLink> }, created],
     fields: [{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name Localized" }, { k: "reference", l: "Reference" }],
     unique: "name",
   },
@@ -415,7 +415,7 @@ export const CRUD: Record<string, CrudCfg> = {
         { k: "created", l: "Created After", t: "date", get: r => r.createdAt }]; },
     tabs: [["all", "All", r => live(r) && !isAdminRow(r)], ["deleted", "Deleted", r => del(r) && !isAdminRow(r)]],
     search: r => r.name + " " + (r.email || "") + " " + (r.phone || "") + " " + (r.employeeNo || "") + " " + (r.jobTitle || ""),
-    cols: [{ h: "Name", cell: r => <><B>{r.name}</B>{r.employeeNo ? <span className="ms-1.5 text-xs text-gray-500">{r.employeeNo}</span> : null}</> },
+    cols: [{ h: "Name", cell: r => <><B>{r.name}</B>{r.employeeNo ? <span className="ms-1.5 text-xs text-gray-500 dark:text-gray-400">{r.employeeNo}</span> : null}</> },
       { h: "Job Title", cell: r => r.jobTitle || "—" },
       { h: "Console Access", cell: r => r.email ? <Badge variant={r.userId ? "success" : "neutral"}>{r.userId ? "Active" : "Invited"}</Badge> : <Badge variant="neutral">Inactive</Badge> },
       { h: "App Access", cell: r => <Badge variant={r.hasPin ? "success" : "neutral"}>{r.hasPin ? "Active" : "Inactive"}</Badge> },
@@ -452,7 +452,7 @@ export const CRUD: Record<string, CrudCfg> = {
   roles: {
     col: "roles", title: "Roles", one: "Role", needs: ["users"], tabs: [["all", "All", live]], noSearch: true,
     filters: s => [fName, { k: "emp", l: "Employees", t: "multi", opts: s.users.filter(u => live(u) && !isAdminRow(u)).map(u => [u.id, u.name]), get: r => s.users.filter(u => live(u) && (u.roleIds?.length ? u.roleIds : u.roleId ? [u.roleId] : []).includes(r.id)).map(u => u.id) }],
-    cols: [{ h: "Name", cell: r => <><B>{r.name}</B>{r.description ? <span className="block text-xs text-gray-500">{r.description}</span> : null}</> },
+    cols: [{ h: "Name", cell: r => <><B>{r.name}</B>{r.description ? <span className="block text-xs text-gray-500 dark:text-gray-400">{r.description}</span> : null}</> },
       { h: "Back Office", cell: r => { const n = (r.permissions || []).filter((p: string) => p.startsWith("bo_")).length; return n ? (r.permissions.includes("bo_manage") ? <Badge variant="success">Full admin</Badge> : n + " areas") : <Note>No access</Note>; } },
       { h: "POS", cell: r => { const n = (r.permissions || []).filter((p: string) => p.startsWith("pos_")).length; return n ? n + " permissions" : <Note>No access</Note>; } },
       { h: "Employees", cell: (r, s) => s.users.filter(u => live(u) && ((u.roleIds || []).includes(r.id) || u.roleId === r.id)).length, num: true }],

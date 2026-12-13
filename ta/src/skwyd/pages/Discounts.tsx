@@ -44,7 +44,7 @@ export default function DiscountsPage() {
   const s = useS(["settings", "branches", "categories", "products"]);
   const [sp] = useSearchParams(), nav = useNavigate(), id = sp.get("id");
   const [tab, setTab] = useState("all"), [form, setForm] = useState<any>(undefined), [sorting, setSorting] = useState(false);
-  if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
+  if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const list: any[] = (s.settings.find(x => x.id === "discounts") as any)?.list || [];
   const saveList = async (l: any[]) => { try { await put("settings", "discounts", { list: l }); return true; } catch { toast("Couldn't save. Only the owner or an admin can change discounts.", "error"); return false; } };
   const cps: any[] = (s.settings.find(x => x.id === "coupons") as any)?.list || [];
@@ -66,7 +66,7 @@ export default function DiscountsPage() {
       <DataTable<any>
         key={tab} data={rows} getRowId={d => d.id}
         columns={[
-          { id: "name", title: "Name", value: d => d.name, hideable: false, cell: d => <><span className="font-medium text-gray-900 dark:text-gray-50">{d.name}</span>{d.nameAr && <span className="ms-2 text-gray-500" dir="auto">{d.nameAr}</span>}</> },
+          { id: "name", title: "Name", value: d => d.name, hideable: false, cell: d => <><span className="font-medium text-gray-900 dark:text-gray-50">{d.name}</span>{d.nameAr && <span className="ms-2 text-gray-500 dark:text-gray-400" dir="auto">{d.nameAr}</span>}</> },
           { id: "ref", title: "Reference", value: d => d.reference || "", cell: d => d.reference || "—" },
           { id: "qual", title: "Qualification", value: d => (QUAL.find(x => x[0] === d.qualification) || QUAL[0])[1] },
           { id: "amt", title: "Discount", num: true, value: d => amtLbl(d) },
@@ -133,7 +133,7 @@ function DiscountForm({ d, list, onClose, onSave, onDelete, inline }: { d: any; 
   const numIn = (k: string, l: string) => <F l={l}><Input type="number" min="0" step="any" value={v[k]} onChange={e => set(k, e.target.value)} /></F>;
   const delBtn = d && <Button variant="destructive" type="button" className="sm:me-auto" onClick={async () => { if (await askYes("Delete this discount?", "Delete", true)) onDelete(); }}>Delete</Button>;
   const fields = <>
-          <div className="sm:col-span-2"><F l="Tile Color"><ColorField value={v.color} onChange={c => set("color", c)} /></F><p className="mt-1.5 text-xs text-gray-500">The tile's background in the POS and the Call Center.</p></div>
+          <div className="sm:col-span-2"><F l="Tile Color"><ColorField value={v.color} onChange={c => set("color", c)} /></F><p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">The tile's background in the POS and the Call Center.</p></div>
           <F l="Name" req><Input autoFocus={!inline} value={v.name} onChange={e => set("name", e.target.value)} /></F>
           <F l="Name Localized"><Input dir="auto" value={v.nameAr} onChange={e => set("nameAr", e.target.value)} /></F>
           <F l="Reference"><Input value={v.reference} maxLength={20} onChange={e => set("reference", refClean(e.target.value))} /></F>
@@ -150,7 +150,7 @@ function DiscountForm({ d, list, onClose, onSave, onDelete, inline }: { d: any; 
           <Label className="col-span-full flex cursor-pointer items-start gap-3"><Switch checked={v.taxable} onCheckedChange={c => set("taxable", !!c)} />
             <span><span className="block text-sm font-medium text-gray-900 dark:text-gray-50">Taxable</span>
               <span className="text-xs text-gray-500 dark:text-gray-400">On: the customer still pays the full tax of the order before the discount. Off: the tax is reduced with the discount.</span></span></Label>
-          {err && <p className="col-span-full text-sm text-red-500">{err}</p>}</>;
+          {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}</>;
   const grid = "grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2", submit = (e: React.FormEvent) => { e.preventDefault(); void save(); };
   if (inline) return <Card><form noValidate onSubmit={submit}>{inline(<>{delBtn}<Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></>)}<div className={"mt-6 " + grid}>{fields}</div></form></Card>;
   return (

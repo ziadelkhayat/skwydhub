@@ -31,16 +31,16 @@ const company = async () => { if (CO) return CO; const r = await sb.rpc("skwyd_c
 export default function StaffDocsPage() {
   const s = useS(["staff_docs", "users", "settings"]);
   const [tab, setTab] = useState("expiring"), [form, setForm] = useState<Row | null | undefined>(undefined), [setOpen, setSetOpen] = useState(false);
-  if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
+  if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const st = { ...DEF, ...((s.settings.find(x => x.id === "staff_docs_settings") as any) || {}) };
   const docs = s.staff_docs.filter(d => !d.deleted).sort((a, b) => String(a.expiresOn || "9999").localeCompare(String(b.expiresOn || "9999")));
   const state = (d: Row) => { if (!d.expiresOn) return "ok"; const e = d10s(d.expiresOn), t = today(); return e < t ? "expired" : e <= addDays(t, +st.remindDays || 30) ? "soon" : "ok"; };
-  const tag = (d: Row) => { const x = state(d), e = d.expiresOn ? dmy(d.expiresOn) : ""; return x === "expired" ? <Badge variant="error">Expired {e}</Badge> : x === "soon" ? <Badge variant="warning">Expires {e}</Badge> : e ? <Badge variant="success">Valid to {e}</Badge> : <span className="text-gray-400">No expiry</span>; };
+  const tag = (d: Row) => { const x = state(d), e = d.expiresOn ? dmy(d.expiresOn) : ""; return x === "expired" ? <Badge variant="error">Expired {e}</Badge> : x === "soon" ? <Badge variant="warning">Expires {e}</Badge> : e ? <Badge variant="success">Valid to {e}</Badge> : <span className="text-gray-500 dark:text-gray-400">No expiry</span>; };
   const emps = s.users.filter(u => live(u) && !isAdminRow(u)).sort((a, b) => String(a.name).localeCompare(String(b.name))), byId = Object.fromEntries(s.users.map(u => [u.id, u]));
   const alert = docs.filter(d => state(d) !== "ok"), rows = tab === "expiring" ? alert : docs;
   const missing = (u: Row) => st.required.filter((t: string) => !docs.some(d => d.employeeId === u.id && d.docType === t && state(d) !== "expired"));
   const view = async (d: Row) => { const w = window.open("", "_blank"); try { const { data, error } = await sb.storage.from("staff-docs").createSignedUrl(d.filePath, 300); if (error) throw error; if (w) w.location.assign(data.signedUrl); else location.assign(data.signedUrl); } catch { w?.close(); toast("Couldn't open the file.", "error"); } };
-  const Emp = ({ u }: { u?: Row }) => <><span className="block font-medium text-gray-900 dark:text-gray-50">{u?.name || "—"}</span><span className="text-xs text-gray-500">{u?.jobTitle || ""}</span></>;
+  const Emp = ({ u }: { u?: Row }) => <><span className="block font-medium text-gray-900 dark:text-gray-50">{u?.name || "—"}</span><span className="text-xs text-gray-500 dark:text-gray-400">{u?.jobTitle || ""}</span></>;
   return (
     <>
       <PageBreadcrumb pageTitle="Documents" />
@@ -62,10 +62,10 @@ export default function StaffDocsPage() {
           : !rows.length ? <EmptyState text={tab === "expiring" ? `Nothing expiring in the next ${+st.remindDays || 30} days.` : "No documents yet. Add IDs, contracts and health certificates with their expiry dates."} />
           : <Table className="min-w-full"><TableHead><TableRow>{["Employee", "Document", "Number", "Issued", "Status", "File"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}<TableHeaderCell /></TableRow></TableHead>
             <TableBody>{rows.map(d => <TableRow key={d.id}><TableCell><Emp u={byId[d.employeeId]} /></TableCell>
-              <TableCell>{d.docType}{d.note && <span className="block text-xs text-gray-500">{d.note}</span>}</TableCell><TableCell>{d.number || "—"}</TableCell><TableCell>{d.issuedOn ? dmy(d.issuedOn) : "—"}</TableCell><TableCell>{tag(d)}</TableCell>
+              <TableCell>{d.docType}{d.note && <span className="block text-xs text-gray-500 dark:text-gray-400">{d.note}</span>}</TableCell><TableCell>{d.number || "—"}</TableCell><TableCell>{d.issuedOn ? dmy(d.issuedOn) : "—"}</TableCell><TableCell>{tag(d)}</TableCell>
               <TableCell>{d.filePath ? <Button type="button" variant="secondary" onClick={() => view(d)} className="gap-1.5 px-2 py-1 text-xs">View</Button> : "—"}</TableCell><TableCell className="text-end"><Button type="button" variant="secondary" onClick={() => setForm(d)} className="gap-1.5 px-2 py-1 text-xs">Edit</Button></TableCell></TableRow>)}</TableBody></Table>}
         </div>
-        {(tab === "compliance" || tab === "onboarding") && <p className="border-t border-gray-100 px-5 py-3 text-xs text-gray-500 sm:px-6 dark:border-gray-800">{tab === "compliance" ? "Required documents are set in Settings. A document counts while it hasn't expired." : "Tick the steps on each employee's page. Edit the checklist in Settings."}</p>}
+        {(tab === "compliance" || tab === "onboarding") && <p className="border-t border-gray-100 px-5 py-3 text-xs text-gray-500 dark:text-gray-400 sm:px-6 dark:border-gray-800">{tab === "compliance" ? "Required documents are set in Settings. A document counts while it hasn't expired." : "Tick the steps on each employee's page. Edit the checklist in Settings."}</p>}
       </div>
       {form !== undefined && <DocForm d={form} s={s} types={[...new Set([...st.required, ...DOC_TYPES])]} onClose={() => setForm(undefined)} />}
       {setOpen && <SettingsDialog st={st} onClose={() => setSetOpen(false)} />}
@@ -108,7 +108,7 @@ export function DocForm({ d, s, types, emp, onClose }: { d: Row | null; s: S; ty
               <span className="truncate">{file ? file.name : d?.fileName ? "Current file: " + d.fileName : "Drop a file here or browse"}</span><Button variant="secondary" type="button" className="gap-1.5 px-2.5 py-1.5">{file || d?.fileName ? "Replace" : "Browse"}</Button></div>
             <input ref={inp} type="file" hidden accept="image/*,application/pdf" onChange={e => setFile(e.target.files?.[0] || null)} /></F>
           <F l="Note" full><Input value={v.note} onChange={e => set("note", e.target.value)} /></F>
-          {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
+          {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}
           <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
             {d && <Button variant="destructive" type="button" className="sm:me-auto" onClick={async () => { if (!(await askYes("Delete this document and its file?", "Delete", true))) return;
               try { if (d.filePath) await sb.storage.from("staff-docs").remove([d.filePath]); await put("staff_docs", d.id, { deleted: true, filePath: null }); toast("Document deleted"); onClose(); } catch { toast("Couldn't delete.", "error"); } }}>Delete</Button>}

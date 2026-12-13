@@ -12,7 +12,7 @@ export function Section({ title, desc, act, children, card = true, className }: 
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="scroll-mt-10 font-semibold text-gray-900 dark:text-gray-50">{title}</h2>
-          {desc && <p className="mt-1 text-sm leading-6 text-gray-500">{desc}</p>}
+          {desc && <p className="mt-1 text-sm leading-6 text-gray-500 dark:text-gray-400">{desc}</p>}
         </div>
         {act && <div className="flex flex-wrap gap-2">{act}</div>}
       </div>

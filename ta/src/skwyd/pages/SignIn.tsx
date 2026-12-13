@@ -55,7 +55,7 @@ export default function SignInPage({ message }: { message: string }) {
             <div className="mb-6"><SkwydLogo /></div>
             <div className="mb-6">
               <h1 className="text-lg font-semibold text-gray-900 dark:text-gray-50">Sign in to Skwyd Hub</h1>
-              <p className="mt-1 text-sm text-gray-500 dark:text-gray-500">Sign in to the back office with your account number.</p>
+              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Sign in to the back office with your account number.</p>
             </div>
             <form onSubmit={submit} className="space-y-5" noValidate>
               <F l="Account Number" req><Input inputMode="numeric" autoComplete="organization" value={acct} onChange={e => setAcct(e.target.value)} /></F>
@@ -63,17 +63,17 @@ export default function SignInPage({ message }: { message: string }) {
                 <F l="Email" req><Input type="email" autoComplete="username" placeholder="info@gmail.com" value={email} onChange={e => setEmail(e.target.value)} /></F>
                 <F l="Password" req><Input type="password" autoComplete="current-password" placeholder="Enter your password" value={pass} onChange={e => setPass(e.target.value)} /></F>
               </> : <>
-                <div className="flex w-full flex-col gap-1.5"><Label htmlFor="si-1" className="font-medium mb-1.5 block">Phone Number <span className="text-red-500">*</span></Label>
+                <div className="flex w-full flex-col gap-1.5"><Label htmlFor="si-1" className="font-medium mb-1.5 block">Phone Number <span className="text-red-600 dark:text-red-500">*</span></Label>
                   <div className="flex gap-3">
                     <FlagPick iso={isoOfDial(cc)} className="w-32 shrink-0"><SelectNative aria-label="Country code" value={cc} onChange={e => { setCc(e.target.value); setSentTo(""); }} className="w-full">{CCS.map(c => <option key={c}>{c}</option>)}</SelectNative></FlagPick>
                     <Input id="si-1" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="70 123 456" value={num} onChange={e => { setNum(e.target.value); setSentTo(""); }} className="flex-1" />
                   </div></div>
                 {sentTo && <F l="Code Sent On WhatsApp" req><Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6 digits" autoFocus value={code} onChange={e => { setCode(e.target.value); if (e.target.value.replace(/\D/g, "").length === 6) setTimeout(() => submit(), 0); }} inputClassName="text-center" /></F>}
               </>}
-              {(err || note) && <p className={err ? "text-sm text-red-500" : "text-sm text-emerald-600 dark:text-emerald-500"}>{err || note}</p>}
+              {(err || note) && <p className={err ? "text-sm text-red-600 dark:text-red-500" : "text-sm text-emerald-600 dark:text-emerald-500"}>{err || note}</p>}
               <Button className="w-full" type="submit" disabled={busy}>{busy ? "…" : pw || sentTo ? "Sign In" : "Send Code On WhatsApp"}</Button>
             </form>
-            <Button variant="ghost" type="button" className="border-0 p-0 font-normal text-blue-500 shadow-none hover:bg-transparent hover:underline dark:text-blue-500 mt-6 justify-start" onClick={() => { setPw(!pw); setErr(""); setNote(""); }}>
+            <Button variant="ghost" type="button" className="border-0 p-0 font-normal text-blue-600 shadow-none hover:bg-transparent hover:underline dark:text-blue-500 mt-6 justify-start" onClick={() => { setPw(!pw); setErr(""); setNote(""); }}>
               {pw ? "Sign in with your phone number instead" : "Sign in with email and password instead"}</Button>
       </div>
       <div className="fixed right-6 bottom-6 z-50 hidden sm:block"><ThemeToggler /></div>

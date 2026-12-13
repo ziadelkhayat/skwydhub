@@ -36,7 +36,7 @@ function Approve({ title, perm, S, onDone }: { title: string; perm: string; S: a
   return (
     <Sheet title={title} width={400} onClose={() => onDone(null)}>
       <div className="flex flex-col items-center gap-4">
-        <p className="text-center text-sm text-gray-500">A manager whose role allows this, or an admin, types their PIN.</p>
+        <p className="text-center text-sm text-gray-500 dark:text-gray-400">A manager whose role allows this, or an admin, types their PIN.</p>
         <Dots n={pin.length} /><p className="min-h-5 text-sm text-red-600 dark:text-red-500">{err}</p><Keypad onKey={press} />
       </div>
     </Sheet>);
@@ -116,7 +116,7 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
         </div>
         {a.stockAction === "ask" || !a.stockAction ? <RadioCardGroup value={stock} onValueChange={v => setStock(v as any)} className="grid-cols-2">
           <RadioCardItem value="stock" className="py-4 text-base font-medium">Return to stock</RadioCardItem><RadioCardItem value="waste" className="py-4 text-base font-medium">Waste</RadioCardItem></RadioCardGroup>
-          : <p className="text-sm text-gray-500">Items go {a.stockAction === "waste" ? "to waste" : "back to stock"}.</p>}
+          : <p className="text-sm text-gray-500 dark:text-gray-400">Items go {a.stockAction === "waste" ? "to waste" : "back to stock"}.</p>}
       </div>
     </>);
   const lineAmt = (ix: number, q: number) => { const i = o.items[ix]; return (+i.price || 0) * q - (+i.disc || 0) * (q / (+i.qty || 1)); };
@@ -128,7 +128,7 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
         {err ? <Callout className="mb-3" title={err} variant="error" /> : null}
         <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">{mode === "all" ? null : shown.map(ix => { const i = o.items[ix];
           return <div key={ix} className="flex items-center gap-3 rounded-lg bg-gray-50 px-4 py-3 dark:bg-gray-900">
-            <span className="min-w-0 flex-1"><span className="block truncate text-base font-medium text-gray-900 dark:text-gray-50">{i.name}</span>{i.mods ? <span className="block truncate text-sm text-gray-500">{i.mods}</span> : null}</span>
+            <span className="min-w-0 flex-1"><span className="block truncate text-base font-medium text-gray-900 dark:text-gray-50">{i.name}</span>{i.mods ? <span className="block truncate text-sm text-gray-500 dark:text-gray-400">{i.mods}</span> : null}</span>
             {mode === "items" ? <Stepper n={qs[ix]} lessOff={qs[ix] <= 1} onLess={() => setQs(q => q.map((v, j) => (j === ix ? Math.max(1, v - 1) : v)))} onMore={() => setQs(q => q.map((v, j) => (j === ix ? Math.min(max[ix], v + 1) : v)))} /> : null}
             <span className="w-20 text-right text-base font-semibold tabular-nums text-gray-900 dark:text-gray-50">{money(S, lineAmt(ix, picked[ix]))}</span>
           </div>; })}</div>
@@ -136,7 +136,7 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
           <b className="tabular-nums text-red-700 dark:text-red-400">{money(S, amt)}</b></div>
       </div>
       <div className="flex min-h-0 w-[min(330px,40dvh)] shrink-0 flex-col gap-3">
-        {a.stockAction === "ask" || !a.stockAction ? <Seg value={stock} onChange={setStock} items={[["stock", "To stock"], ["waste", "Waste"]]} /> : <p className="text-sm text-gray-500">Items go {a.stockAction === "waste" ? "to waste" : "back to stock"}.</p>}
+        {a.stockAction === "ask" || !a.stockAction ? <Seg value={stock} onChange={setStock} items={[["stock", "To stock"], ["waste", "Waste"]]} /> : <p className="text-sm text-gray-500 dark:text-gray-400">Items go {a.stockAction === "waste" ? "to waste" : "back to stock"}.</p>}
         {refundBy}
         {/* the reasons as tiles, one under the other; the list scrolls when there are many */}
         <p className="text-sm font-semibold text-gray-900 dark:text-gray-50">Reason{a.reasonRequired !== false ? <span className="text-red-600"> *</span> : null}</p>
@@ -222,10 +222,10 @@ export function PrintersDialog({ x, onClose }: { x: Ctx; onClose: () => void }) 
   }
   return (
     <Sheet title="Devices" width={720} onClose={onClose} footer={<Button onClick={() => setEd({ id: "pr_" + Date.now().toString(36), name: "", kind: "receipt", conn: "network", ip: "", copies: 1, on: true, cats: [] })}>Add Device</Button>}>
-      {!list.length ? <p className="py-6 text-center text-sm text-gray-500">No devices yet</p> :
+      {!list.length ? <p className="py-6 text-center text-sm text-gray-500 dark:text-gray-400">No devices yet</p> :
         <div className="space-y-2">{list.map(p => (
           <Card key={p.id} asChild className={"flex items-center gap-3 p-3 text-left hover:bg-gray-50 dark:hover:bg-gray-900 " + (p.on === false ? "opacity-55" : "")}>
             <button type="button" onClick={() => setEd({ ...p })}><Badge>{KIND.find(k => k[0] === p.kind)?.[1] || p.kind}</Badge><span className="flex-1 font-semibold text-gray-900 dark:text-gray-50">{p.name}</span>
-              <span className="text-sm text-gray-500">{CONN.find(c => c[0] === p.conn)?.[1] || p.conn}{p.ip ? " · " + p.ip : ""}{(p.copies || 1) > 1 ? " · " + p.copies + " copies" : ""}</span></button></Card>))}</div>}
+              <span className="text-sm text-gray-500 dark:text-gray-400">{CONN.find(c => c[0] === p.conn)?.[1] || p.conn}{p.ip ? " · " + p.ip : ""}{(p.copies || 1) > 1 ? " · " + p.copies + " copies" : ""}</span></button></Card>))}</div>}
     </Sheet>);
 }
