@@ -2,7 +2,7 @@
 // Windows on the register (Tremor Drawers in the menu's place), from Tremor:
 // - Pickup & Delivery: columns of order cards as on the call center board (Pending, Active, Declined, Done)
 // - Orders: every order as a Tremor table with tabs, a search and a date range picker; a row opens the order in the cart
-import { RiCloseLine, RiComputerLine, RiCustomerService2Line, RiEBike2Line, RiRefreshLine, RiSearchLine, RiShoppingBagLine, RiSteering2Line, RiTableLine, RiTimeLine, RiUserLine, type RemixiconComponentType } from "@remixicon/react";
+import { RiCloseLine, RiComputerLine, RiCustomerService2Line, RiEBike2Line, RiLoader2Fill, RiRefreshLine, RiSearchLine, RiShoppingBagLine, RiSteering2Line, RiTableLine, RiTimeLine, RiUserLine, type RemixiconComponentType } from "@remixicon/react";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
@@ -54,7 +54,7 @@ const delSt = (o: Row) => o.status === "pending" || o.editRequest?.status === "p
 export function Tile({ o, onOpen, onDriver, onDispatch, badge, foot }: { o: Row; onOpen: () => void; onDriver?: () => void; onDispatch?: () => void; badge?: { label: string; tone: Tone }; foot?: ReactNode }) {
   const st = badge || stOf(o), src = srcName(o), ch = chName(o), mod = o.updatedAt && o.updatedAt !== o.createdAt && tm(o.updatedAt) !== tm(o.createdAt) ? "Modified " + tm(o.updatedAt) : undefined;
   const who = ["pos", "callcenter"].includes(o.channel || "pos") && o.agent ? String(o.agent).replace(/\s*\(auto\)\s*$/i, "") : "";
-  return <Card data-flip={o.id} data-created={o.createdAt || undefined} data-live={["pending", "active"].includes(o.status) ? "1" : "0"} className="min-w-0 space-y-2.5 overflow-hidden break-words rounded-lg p-4">
+  return <Card className="min-w-0 space-y-2.5 overflow-hidden break-words rounded-lg p-4">
     <Button type="button" variant="ghost" onClick={onOpen} className="block w-full space-y-2 h-auto whitespace-normal rounded-none border-0 p-0 text-left text-[length:inherit] font-normal text-inherit shadow-none transition-none hover:bg-transparent dark:text-inherit dark:hover:bg-transparent" aria-label={"Order " + (o.ref || ordRef(o))}>
       <div className="flex flex-col items-start gap-1"><span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{o.ref || ordRef(o)}<span className="ms-1 text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({o.status === "declined" || !o.no ? "-" : o.no})</span></span><StatusDot label={o.editRequest?.status !== "pending" && extraSt(o) || (!badge && delSt(o) ? delSt(o) : st.label)} /></div>
       <Ln ic={TYPE_IC[o.type] || RiShoppingBagLine} l="Order type" v={TYPE[o.type] || o.type} />
@@ -151,8 +151,8 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
           // touch events keep coming while the list scrolls (pointer events stop), the mouse for the web test
           return { onTouchStart: (e: React.TouchEvent<HTMLDivElement>) => start(e.touches[0].clientY, e.currentTarget), onTouchMove: (e: React.TouchEvent) => move(e.touches[0].clientY), onTouchEnd: end, onTouchCancel: end,
             onMouseDown: (e: React.MouseEvent<HTMLDivElement>) => start(e.clientY, e.currentTarget), onMouseMove: (e: React.MouseEvent) => { if (e.buttons) move(e.clientY); }, onMouseUp: end, onMouseLeave: () => { if (pullY.current != null) end(); } }; })()}>
-        {pull || busyPull ? <div className="flex items-center justify-center gap-2 overflow-hidden text-sm text-gray-500 transition-[height] duration-150" style={{ height: busyPull ? 40 : pull }}>
-          <span className="inline-flex" style={{ transform: busyPull ? undefined : `rotate(${pull * 4}deg)` }}><RiRefreshLine aria-hidden="true" className={cx("size-5", busyPull && "animate-spin")} /></span>{busyPull ? "Refreshing…" : pull >= 45 ? "Release to refresh" : "Pull to refresh"}</div> : null}
+        {pull || busyPull ? <div className="flex items-center justify-center gap-2 overflow-hidden text-sm text-gray-500" style={{ height: busyPull ? 40 : pull }}>
+          <RiRefreshLine aria-hidden="true" className={cx("size-5", busyPull && "animate-spin")} />{busyPull ? "Refreshing…" : pull >= 45 ? "Release to refresh" : "Pull to refresh"}</div> : null}
         {list.length ? <Table className="table-fixed">{/* fixed column widths: nothing shifts while the orders load */}
           <colgroup><col className="w-[18%]" /><col className="w-[21%]" /><col className="w-[18%]" /><col className="w-[25%]" /><col className="w-[18%]" /></colgroup>
           <TableHead><TableRow>{["Order", "Type", "Channel", "Customer"].map(h => <TableHeaderCell key={h} className="sticky top-0 z-10 bg-white dark:bg-[#090E1A]">{h}</TableHeaderCell>)}
@@ -163,9 +163,9 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
               <TableCell className="align-top"><span className={top}>{TYPE[y.type] || y.type}<span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300"> ({y.status === "declined" || !y.no ? "-" : y.no})</span></span><span className={sub}>{tm(y.createdAt)}</span></TableCell>
               <TableCell className="align-top"><span className={top}>{chName(y)}</span><span className={sub}>{srcName(y) || "—"}</span></TableCell>
               <TableCell className="align-top"><span className={top}>{y.customerName || (y.table ? tblOf(y, pool) : "—")}</span><span className={sub}>{y.phone || "—"}</span></TableCell>
-              <TableCell className="align-top text-right"><span className="inline-flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-50"><span key={st.label} className={cx("pos-dot size-2.5 rounded-full ring-[3px]", stCol(st.label))} />{st.label}</span><span className="block text-sm font-medium tabular-nums text-gray-700 dark:text-gray-300">{money(x.S, y.total)}</span></TableCell>
+              <TableCell className="align-top text-right"><span className="inline-flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-50"><span className={cx("size-2.5 rounded-full ring-[3px]", stCol(st.label))} />{st.label}</span><span className="block text-sm font-medium tabular-nums text-gray-700 dark:text-gray-300">{money(x.S, y.total)}</span></TableCell>
             </TableRow>; })}</TableBody></Table>
-          : loading ? <div className="space-y-3 p-4" aria-label="Loading orders">{[0, 1, 2, 3, 4].map(i => <div key={i} className="flex gap-4"><span className="pos-shimmer h-5 w-1/5 rounded-md" /><span className="pos-shimmer h-5 flex-1 rounded-md" /><span className="pos-shimmer h-5 w-1/6 rounded-md" /></div>)}</div>
+          : loading ? <div className="flex items-center justify-center gap-2 p-10 text-sm text-gray-500 dark:text-gray-500" role="status"><RiLoader2Fill className="size-4 shrink-0 animate-spin" aria-hidden="true" />Loading…</div>
           : <p className="py-10 text-center text-gray-500">{!all.length ? "No orders for these dates." : "No orders here."}</p>}
         {more ? <div className="col-span-full flex justify-center p-2"><Button variant="secondary" className="h-14 rounded-md px-6 text-base" isLoading={loading} loadingText="Loading…" onClick={() => load(far.length)}>Load older orders</Button></div> : null}
       </div>

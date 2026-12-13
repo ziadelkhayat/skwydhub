@@ -22,7 +22,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Pop
 import { Panel, SwipeRow } from "./cc/cc-ui";
 import { pageBg } from "./cc/cc-lib";
 import { toast } from "../ui/toast-lib";
-import { startMotion } from "@/pos/ui/motion";
 import { money2 } from "@/pos/lib/pos";
 import { closeItemWin } from "../ui/ModPickPos";
 import { forItems, forOrder } from "@/pos/ui/pops-lib";
@@ -63,7 +62,6 @@ const ccLabel = (o: any) => o.ref || (o.no ? String(o.no) : o.invoiceNo ? String
 const loadMods = async () => ({ key: lineKey, label: modLabel });   // the cart line key and the options text on tickets (the same as the POS)
 
 // the menu swiping to the next or previous category: the same slide as on the POS
-const flashSwipe = (d: 1 | -1) => { const h = document.documentElement; h.dataset.posSwipe = d > 0 ? "next" : "prev"; setTimeout(() => { delete h.dataset.posSwipe; }, 600); };
 export default function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose: () => void; init?: any; onNav: (to: string) => void }) {
   const menuBox = useRef<HTMLDivElement>(null);   // the menu's place, where windows open
   useEffect(() => { const h = document.documentElement; h.classList.add("pos-motion"); return () => h.classList.remove("pos-motion"); }, []);   // the POS motion here too
@@ -88,7 +86,6 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   // lines added or removed: the buttons close; the last item removed from the cart: the order's kitchen and receipt notes go too
   const [nPrev, setNPrev] = useState(cart.length);
   if (cart.length !== nPrev) { setNPrev(cart.length); setLineBar(null); if (nPrev > 0 && !cart.length) { setNotes(""); setRNotes(""); } }
-  useEffect(() => { startMotion(); }, []);   // touch motion as on the POS (pos/ui/motion.ts)
   // the details when the window opened: Save stays grey until something changes (and always once the order is sent or done)
   // the cart shows the customer as they were when Customer Details opened, until it is closed
   const shownNow = { name: name.trim(), phone, source, brand, branch };
@@ -268,7 +265,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
     catch { setErr("Couldn't update the order."); } finally { setBusy(false); }
   }
   const cats = D.cats.filter(c => D.prods.some(p => D.inCat(c, p)));
-  const swipeCat = (d: 1 | -1) => { if (q.trim() || !cats.length) return; flashSwipe(d); const n = cats.length, i = cats.findIndex(c => c.id === cat); setCat(cats[i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n].id); };
+  const swipeCat = (d: 1 | -1) => { if (q.trim() || !cats.length) return; const n = cats.length, i = cats.findIndex(c => c.id === cat); setCat(cats[i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n].id); };
   const shown = D.prods.filter(p => !D.isKid(p) && (q.trim() ? p.name.toLowerCase().includes(q.trim().toLowerCase()) : !cat || D.inCat(D.cats.find(c => c.id === cat)!, p)));
   const reasons = (() => { const a: any = s.settings.find(x => x.id === "app") || {}; return a.cancelReasons == null ? ["Customer cancelled", "Duplicate order", "Wrong order details"] : String(a.cancelReasons).split("\n").map((x: string) => x.trim()).filter(Boolean); })();
   // Save in Customer Details stays greyed until every required field is filled (and the delivery address for a delivery)
@@ -359,7 +356,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                 return <div className="basis-full space-y-0.5 ps-1">{rows.map(([n, a], k) => <div key={k} className="flex justify-between gap-2 text-sm text-emerald-600"><span className="truncate">{n}</span><span className="shrink-0 tabular-nums">−{money(a)}</span></div>)}
                   <div className="flex justify-between gap-2 text-sm font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span className="tabular-nums">{money(lineNet(i))}</span></div></div>; })()}
             </SwipeRow>))}</div>
-          <div data-roll className="space-y-1 border-t border-gray-200 px-4 pt-3 pb-4 text-sm dark:border-gray-800">
+          <div className="space-y-1 border-t border-gray-200 px-4 pt-3 pb-4 text-sm dark:border-gray-800">
             {prevO ? <div className="flex justify-between text-base font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span className="tabular-nums">{money(+prevO.total || 0)}</span></div> : <div className="flex justify-between text-gray-500"><span>Subtotal</span><span>{money(calc.gross)}</span></div>}
             {/* several order discounts: each on its own line with its amount */}
             {!prevO && calc.disc > 0 && discPicks.length > 1 && (() => { const l = ((((s.settings.find(x => x.id === "discounts") || {}) as any).list || []) as any[]); let left = calc.disc;
@@ -379,7 +376,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                   {!prevO && (!o || o.status === "draft") && <>{cart.length ? <Button type="button" variant={sureClear ? "destructive" : "secondary"} aria-label={sureClear ? "Tap again to clear the cart" : "Clear cart"} onClick={() => { if (!sureClear) { setSureClear(true); setTimeout(() => setSureClear(false), 3000); return; } setCart([]); setSureClear(false); }}
                       className={cx("shrink-0", sureClear ? "w-24" : "w-10 p-0 text-red-600 dark:text-red-500")}>{sureClear ? "Clear?" : <RiDeleteBinLine className="size-5" aria-hidden="true" />}</Button> : null}
                     <Button type="button" variant="secondary" className="flex-1" disabled={busy} onClick={() => save("draft")}>Save Draft</Button>
-                    <Button type="button" className="gap-2 flex-[2] justify-between px-4" disabled={busy || !cart.length || !sendReady} onClick={() => save("pending")}><span>{busy ? "Sending…" : "Send Order"}</span><span key={calc.total} className="pos-pulse tabular-nums">{money(calc.total)}</span></Button></>}
+                    <Button type="button" className="gap-2 flex-[2] justify-between px-4" disabled={busy || !cart.length || !sendReady} onClick={() => save("pending")}><span>{busy ? "Sending…" : "Send Order"}</span><span className="tabular-nums">{money(calc.total)}</span></Button></>}
                   {!prevO && o?.status === "draft" && <Button type="button" variant="destructive" disabled={busy} onClick={async () => { try { const { error } = await sb.from("orders").delete().eq("id", o.id).eq("status", "draft"); if (error) throw error; toast("Draft cancelled"); onClose(); } catch { toast("Couldn't cancel the draft.", "error"); } }}>Cancel Draft</Button>}
                   {!prevO && o?.status === "review" && <><Button type="button" variant="destructive" disabled={busy} onClick={() => setDlg("reason")}>Decline</Button><Button type="button" className="flex-1" disabled={busy} onClick={() => setStatus("pending")}>Accept</Button></>}
                   {!prevO && o?.status === "active" && (erWait ? <p className="w-full text-sm text-amber-600">The last change is waiting for the store to approve it.</p>
@@ -548,7 +545,7 @@ function TileGrid({ children, onSwipe }: { children: React.ReactNode; onSwipe?: 
   useEffect(() => { const el = ref.current; if (!el) return; const ro = new ResizeObserver(() => { const v = Math.max(140, Math.floor((el.clientHeight - 2 * 12) / 3)); setH(o => (o === v ? o : v)); }); ro.observe(el); return () => ro.disconnect(); }, []);
   return <div ref={ref} onPointerDown={e => { sw.current = { x: e.clientX, y: e.clientY }; }}
     onPointerUp={e => { const a = sw.current; sw.current = null; if (!a || !onSwipe) return; const dx = e.clientX - a.x, dy = e.clientY - a.y; if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return; swd.current = true; setTimeout(() => { swd.current = false; }, 350); onSwipe(dx < 0 ? 1 : -1); }}
-    onClickCapture={e => { if (swd.current) { e.stopPropagation(); e.preventDefault(); } }} className="pos-tiles custom-scrollbar grid min-h-0 flex-1 snap-y snap-mandatory content-start gap-3 overflow-y-auto" style={{ gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gridAutoRows: h + "px", touchAction: "pan-y" }}>{children}</div>;
+    onClickCapture={e => { if (swd.current) { e.stopPropagation(); e.preventDefault(); } }} className="custom-scrollbar grid min-h-0 flex-1 snap-y snap-mandatory content-start gap-3 overflow-y-auto" style={{ gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gridAutoRows: h + "px", touchAction: "pan-y" }}>{children}</div>;
 }
 // a menu tile as on the POS: the photo (or a bowl) on top, the name centred under it (3 lines at most), the price in blue
 function MenuTile({ img, name, sub, disabled, onClick }: { img?: string; name: string; sub: string; disabled?: boolean; onClick: () => void }) {

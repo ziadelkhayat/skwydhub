@@ -23,6 +23,8 @@ const DEVCOLS: Record<string, string> = {
   modifier_options: "id,modifier_id,name,name_ar,price,custom_prices,inactive_branch_ids,out_of_stock_branch_ids,sort,active,deleted",
   // staff: what the register uses (no pay or personal details); PIN hashes come from skwyd_pins()
   staff_users: "id,name,phone,employee_no,job_title,role,role_id,role_ids,branch_ids,active,deleted,language,display_localized,user_id,created_at,has_pin",
+  // devices without activation codes or key hashes (the register needs neither)
+  devices: "id,name,type,branch_id,activated_at,last_seen,deleted,created_at,updated_at,reference,settings,auth_uid,company_id,uid",
 };
 
 export function fromRow(col: string, r: any): Row {

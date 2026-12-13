@@ -69,6 +69,8 @@ function fromRow(col: string, r: any): Row {
 
 // staff rows without PIN hashes or pay and personal details: owners and admins get the hashes from skwyd_pins() (to stop
 // two people sharing a PIN); owners, admins and agents with the staff permission get the details from skwyd_staff_private()
+// devices without activation codes or key hashes: owners and admins get the codes from skwyd_device_codes()
+const DEVICE_COLS = "id,name,type,branch_id,activated_at,last_seen,deleted,created_at,updated_at,reference,settings,auth_uid,company_id,uid";
 const STAFF_COLS = "id,name,email,phone,employee_no,role_id,branch_ids,has_pin,active,user_id,deleted,created_at,role_ids,language,display_localized,role,company_id,uid,job_title,username,app_uid";
 
 // the database hands out at most 1000 rows per request: read page after page until a short one (at most `cap` rows)
@@ -76,7 +78,7 @@ async function fetchAll(col: string): Promise<Row[]> {
   const t = tableOf(col), out: any[] = [];
   let cap = 5000;
   for (let at = 0; at < cap; at += 1000) {
-    let q: any = sb.from(t).select(t === "staff_users" ? STAFF_COLS : "*");
+    let q: any = sb.from(t).select(t === "staff_users" ? STAFF_COLS : t === "devices" ? DEVICE_COLS : "*");
     if (t === "orders") { cap = 1000; q = q.gte("created_at", new Date(Date.now() - 3 * 86400000).toISOString()).order("created_at", { ascending: false }); }
     else if (t === "staff_requests") q = q.gte("created_at", new Date(Date.now() - 400 * 86400000).toISOString()).order("id");
     else if (t === "chat_messages") { cap = 3000; q = q.gte("created_at", new Date(Date.now() - 60 * 86400000).toISOString()).order("created_at", { ascending: false }).order("id"); }
@@ -96,6 +98,11 @@ async function fetchAll(col: string): Promise<Row[]> {
     const priv = await sb.rpc("skwyd_staff_private"); if (priv.error) throw priv.error;
     const pm = new Map(((priv.data as any[]) || []).map(p => [p.id, p]));
     for (const r of out) { const p = pm.get(r.id); if (p) Object.assign(r, p); }
+  }
+  if (t === "devices") {
+    const codes = await sb.rpc("skwyd_device_codes");   // empty for anyone but owners and admins; on an error the codes just don't show
+    const cm = new Map(((codes.data as any[]) || []).map(c => [c.id, c.code]));
+    for (const r of out) r.code = cm.get(r.id) ?? null;
   }
   return out.map(r => fromRow(col, r));
 }
