@@ -23,6 +23,9 @@ import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
 import { addDays, csv, d10s, dayOf, dmy, empStores, hm, inBrand, inStore, LEAVE_T, monOf, overlaps, rqDays, rqUsed, t5, tcHrs, today, who } from "./em";
 
+/** punches are kept 400 days (13 months), as the database keeps them, so every pay period can still be worked out (2026-12-13) */
+const keepPunch = (x: any) => !(typeof x?.in === "string" && /^\d{4}-\d{2}-\d{2}/.test(x.in) && x.in.slice(0, 10) < new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10));
+
 export function StoreFilter({ s, brand, setBrand, branch, setBranch }: { s: S; brand: string; setBrand: (v: string) => void; branch: string; setBranch: (v: string) => void }) {
   const bl = s.brands.filter(b => live(b) && b.active !== false);
   return <>
@@ -46,7 +49,7 @@ export function TimeClockPage() {
   const open = Object.entries(doc.open || {}).map(([userId, o]: any) => ({ userId, ...o })).filter(o => inStore(branch, o.branchId) && inBrand(s.branches, o.branchId, brand)).sort((a, b) => String(a.at).localeCompare(String(b.at)));
   const clockOut = async (o: any) => {
     const u = byId[o.userId]; if (!(await askYes(`Clock out ${u?.name || o.name || "this employee"} now?`, "Clock Out"))) return;
-    try { await save((op, l) => { if (op[o.userId]?.at !== o.at) return { open: op }; delete op[o.userId]; return { open: op, log: [...l, { userId: o.userId, name: u?.name || o.name, branchId: o.branchId, deviceId: o.deviceId, in: o.at, out: new Date().toISOString(), editedBy: who(staff) }].slice(-2000) }; }); toast("Clocked out"); }
+    try { await save((op, l) => { if (op[o.userId]?.at !== o.at) return { open: op }; delete op[o.userId]; return { open: op, log: [...l, { userId: o.userId, name: u?.name || o.name, branchId: o.branchId, deviceId: o.deviceId, in: o.at, out: new Date().toISOString(), editedBy: who(staff) }].filter(keepPunch) }; }); toast("Clocked out"); }
     catch { toast("Couldn't clock out. Check your connection.", "error"); }
   };
   const rows = log.map((x, i) => ({ ...x, i })).filter(x => x && x.in && (() => { const d = dayOf(x.in); return d >= from && d <= to; })() && inStore(branch, x.branchId) && inBrand(s.branches, x.branchId, brand) && inSel(emp, x.userId)).sort((a, b) => String(b.in).localeCompare(String(a.in)));

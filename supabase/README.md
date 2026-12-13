@@ -34,6 +34,8 @@ New changes: write them against the live definitions (`select pg_get_functiondef
 
 `2026-12-13-online-order-rules.sql`: online orders placed by visitors and online customers must follow the ordering page's rules, not only its prices: Web Ordering on with a Web Ordering sales channel, a store of that brand that's active, not paused and taking that order type, open now (business time zone) or a scheduled time when it's open, items and choices that are shown and not sold out at that store, choice limits, a delivery zone of that store, and the minimum order. Adds `skwyd_store_open(store, time, time zone)`. Staff, the POS, the call center and server integrations are unaffected. **Applied** on 13 December 2026 (migration `online_order_rules`).
 
+`2026-12-13-timeclock-keep.sql`: the time clock keeps every punch from the last 400 days (13 months) instead of only the newest 2,000, which a business with 30 staff passes in about a month (older punches were deleted and payroll could come out short). Changes only the trimming line of `skwyd_team_clock` and `skwyd_team_punch`; the portal's Time Clock page keeps the same 400 days. **Not applied yet.**
+
 ## Tests
 
 See `tests/README.md`.

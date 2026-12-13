@@ -21,3 +21,5 @@ Inventory lock and payroll privacy (`2026-12-13-inventory-lock.sql`, `2026-12-13
 Online ordering menu (`2026-12-13-public-menu.sql`, `2026-12-13-public-menu-lock.sql`): after the inventory lock tests (they create the test cashier), apply both and run `public-menu-tests.sql`; every line should end in "ok". With step 1 only, the three "visitor reads … directly" lines show what step 2 closes.
 
 Online order rules (`2026-12-13-online-order-rules.sql`): after the steps above, apply it and run `online-order-rules-tests.sql` (changes nothing; all rolled back); every line should end in "ok". Without it, the rule cases come back "placed".
+
+Time clock (`2026-12-13-timeclock-keep.sql`): apply it and run `timeclock-keep-tests.sql` (rolled back); every line should end in "ok". Without it, punches from the last 7 months are lost once there are more than 2,000.
