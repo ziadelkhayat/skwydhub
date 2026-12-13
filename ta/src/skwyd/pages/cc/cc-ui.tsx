@@ -1,7 +1,7 @@
 // The Call Center's own window pieces, drawn with Tremor Raw (the POS keeps its touch versions in pos/ui/Touch.tsx and pos/ui/Pickers.tsx).
 // They behave exactly as the POS ones: the window (a Tremor Drawer) opens in the menu's place with the cart in view (a tap on the cart closes it and does what
 // was under the tap), a cart line swipes left to delete and right for one more, a press and hold (or a tap) shows its buttons.
-import { RiArrowLeftLine, RiCheckLine, RiCloseLine, RiDeleteBinLine, RiFileListLine, RiForbidLine, RiMoneyDollarCircleLine, RiPercentLine, RiPriceTag3Line, RiStickyNoteLine, RiUserLine, type RemixiconComponentType } from "@remixicon/react";
+import { RiArrowLeftSLine, RiCheckLine, RiCloseLine, RiDeleteBinLine, RiFileListLine, RiForbidLine, RiMoneyDollarCircleLine, RiPercentLine, RiPriceTag3Line, RiStickyNoteLine, RiUserLine, type RemixiconComponentType } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
 import { Drawer, DrawerBody, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/tremor/Drawer";
@@ -28,7 +28,7 @@ export function Panel({ area, title, sub, onClose, action, children, className, 
     <Drawer {...d.root}>
       <DrawerContent {...d.content} ref={setWinEl} data-win tabIndex={-1} aria-describedby={undefined}>
         <DrawerHeader className="min-w-0">
-          {back ? <Button variant="ghost" className="-ms-2 w-fit gap-1.5 px-2" onClick={onClose}><RiArrowLeftLine className="size-4" aria-hidden="true" />{back}</Button> : null}
+          {back ? <Button variant="ghost" className="-ms-2 w-fit gap-1.5 px-2" onClick={onClose}><RiArrowLeftSLine className="size-4" aria-hidden="true" />{back}</Button> : null}
           <DrawerTitle className="flex items-center gap-2">{ic ? createElement(ic, { className: "size-5 shrink-0 text-blue-600 dark:text-blue-500", "aria-hidden": true }) : null}<span className="truncate">{title}</span></DrawerTitle>
           {sub ? <DrawerDescription className="truncate text-sm">{sub}</DrawerDescription> : null}
         </DrawerHeader>

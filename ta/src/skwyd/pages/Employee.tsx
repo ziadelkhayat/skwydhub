@@ -1,5 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { RiArrowLeftLine, RiCloseLine } from "@remixicon/react";
+import { RiArrowLeftSLine, RiCloseLine } from "@remixicon/react";
 import { PageHead } from "../ui/Record";
 import { Section } from "../ui/Section";
 import { Label } from "@/components/tremor/Label";
@@ -51,13 +51,14 @@ export default function EmployeePage() {
   const open = (tc.open || {})[u.id], clock = (tc.log || []).filter((x: any) => x.userId === u.id).sort((a: any, b: any) => String(b.in).localeCompare(String(a.in))).slice(0, 10);
   const bName = (id: string) => s.branches.find(b => b.id === id)?.name || "—";
   const rs = s.roles.filter(r => roleIds(u).includes(r.id)), picked = (u.branchIds || []).length, brs = picked ? s.branches.filter(b => u.branchIds.includes(b.id)) : s.branches.filter(b => live(b) && b.active !== false);
-  const canPw = !u.userId || staff?.role === "owner";
+  // roles and sign-ins: only the owner or an admin (the database refuses anyone else, so nobody gives themselves more access)
+  const admin = !staff?.role || ["owner", "admin"].includes(staff.role), canPw = admin && (!u.userId || staff?.role === "owner");
   return (
     <>
       <PageBreadcrumb pageTitle="Employees" current={u.name} />
       {/* the employee opens on their edit fields (as an item does); access, documents and the rest follow on the same page */}
       <EditDialog key={u.id} cfg={CRUD.users} s={s} row={u} onClose={() => nav("/users")} inline={{
-        head: btns => <PageHead back={<><Button asChild variant="secondary" className="gap-1.5 px-2.5 py-1.5"><Link to="/users"><RiArrowLeftLine className="size-4" />Employees</Link></Button></>} title={<>{u.name}</>} badges={<>{u.deleted && <Badge variant="error">Deleted</Badge>}</>} actions={<>{canPw && <Button type="button" variant="secondary" onClick={() => setPw(true)}>{u.userId ? "Change Password" : "Create Password"}</Button>}{btns}</>} />,
+        head: btns => <PageHead back={<><Button asChild variant="secondary" className="gap-1.5 px-2.5 py-1.5"><Link to="/users"><RiArrowLeftSLine className="size-4" />Employees</Link></Button></>} title={<>{u.name}</>} badges={<>{u.deleted && <Badge variant="error">Deleted</Badge>}</>} actions={<>{canPw && <Button type="button" variant="secondary" onClick={() => setPw(true)}>{u.userId ? "Change Password" : "Create Password"}</Button>}{btns}</>} />,
         after: <dl className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 border-t border-gray-200 pt-6 sm:grid-cols-2 lg:grid-cols-4 dark:border-gray-800">
           <Info l="Console Access" v={u.email ? (u.userId ? "Yes" : "Not created yet") : "No"} /><Info l="App Access (PIN)" v={u.hasPin ? "Yes" : "No"} /><Info l="Created" v={fmtDateTime(u.createdAt)} /><Info l="Now" v={open ? `Clocked in since ${hm(open.at)}` : "Not clocked in"} /></dl>,
       }} />
@@ -73,7 +74,7 @@ export default function EmployeePage() {
       <Sec title="Attendance" act={<Button asChild variant="secondary" className="gap-1.5 px-2.5 py-1.5"><Link to="/time-clock">Time Clock</Link></Button>}>
         {!clock.length ? <None t="No clock-ins yet. Employees clock in and out on the cashier app with their PIN." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Date", "Store", "Clock In", "Clock Out", "Hours"].map(h => <TableHeaderCell key={h} className={(h === "Hours" ? " text-end" : "")}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
           {clock.map((x: any, i: number) => <TableRow key={i} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell>{dmy(isoLocal(x.in))}</TableCell><TableCell>{bName(x.branchId)}</TableCell><TableCell>{hm(x.in)}</TableCell><TableCell>{hm(x.out)}</TableCell><TableCell className="text-end">{tcHrs(x).toFixed(2)}</TableCell></TableRow>)}</TableBody></Table></div>}</Sec>
-      <Sec title="Roles" act={<Button type="button" variant="secondary" onClick={() => setDlg("roles")} className="gap-1.5 px-2.5 py-1.5">Roles</Button>}>
+      <Sec title="Roles" act={admin ? <Button type="button" variant="secondary" onClick={() => setDlg("roles")} className="gap-1.5 px-2.5 py-1.5">Roles</Button> : undefined}>
         {!rs.length ? <None t="No roles" /> : <div className="flex flex-wrap gap-2">{rs.map(r => <Badge key={r.id}>{r.name}</Badge>)}</div>}</Sec>
       <Sec title="Stores" act={<Button type="button" variant="secondary" onClick={() => setDlg("stores")} className="gap-1.5 px-2.5 py-1.5">Stores</Button>}>
         {!picked ? <None t="Applied on all existing and new stores" /> : !brs.length ? <None t="No stores yet" /> : <div className="overflow-x-auto"><Table><TableHead><TableRow><TableHeaderCell>Name</TableHeaderCell><TableHeaderCell>Reference</TableHeaderCell></TableRow></TableHead><TableBody>

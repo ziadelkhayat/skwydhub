@@ -1,4 +1,4 @@
-import { RiArrowLeftLine, RiDownload2Line } from "@remixicon/react";
+import { RiArrowLeftSLine, RiDownload2Line } from "@remixicon/react";
 import { InfoList, PageHead } from "../ui/Record";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 // Order Transactions: what each completed sale took out of stock (Consumption From Order) and what voided sales put back (Return From Order).
@@ -66,7 +66,7 @@ export default function OrderTxPage() {
         <table><thead><tr><th>Name</th><th>Quantity</th></tr></thead><tbody>${(r.items || []).map((x: any) => { const it = item(x.itemId); return `<tr><td>${e(it?.name || "(deleted item)")}</td><td>${n2(x.qty)} ${e(it?.storageUnit || "")}</td></tr>`; }).join("")}</tbody></table><script>window.onload=()=>window.print()</script>`); w.document.close(); };
     return <>
       <PageBreadcrumb pageTitle="Order Transactions" current={r.ref} />
-      <PageHead back={<><Button type="button" variant="secondary" onClick={() => open(null)} className="gap-1.5 px-2.5 py-1.5"><RiArrowLeftLine className="size-4" />Order Transactions</Button></>} title={<>{ret ? "Return" : "Consumption"} from order ({r.ref})</>} badges={<><Badge variant="success">Closed</Badge>
+      <PageHead back={<><Button type="button" variant="secondary" onClick={() => open(null)} className="gap-1.5 px-2.5 py-1.5"><RiArrowLeftSLine className="size-4" />Order Transactions</Button></>} title={<>{ret ? "Return" : "Consumption"} from order ({r.ref})</>} badges={<><Badge variant="success">Closed</Badge>
         <Button type="button" variant="secondary" className="ms-auto" onClick={print}>Print</Button></>} />
       <InfoList rows={[["Store", bName(r.branch_id)], ["Business Date", bd(r)], ["Submitted At", fmtDateTime(r.created_at)], ["Order Reference", r.order_no ? String(r.order_no) : "—"], ["Type", kindName(r.kind)], ["Total Cost", money(r.total_cost)]] as [string, React.ReactNode][]} />
       <div className="space-y-3"><h3 className="border-b border-gray-200 px-5 py-4 text-base font-medium text-gray-800 dark:border-gray-800 dark:text-gray-50">Items</h3>

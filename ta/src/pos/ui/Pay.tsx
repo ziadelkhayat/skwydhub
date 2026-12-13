@@ -1,6 +1,6 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // Payment, split check, open / close till and end of day, from Tremor: dialogs, radio cards, tabs, buttons, a keypad.
-import { RiBankCardLine, RiCashLine, RiMoreLine, RiUserLine } from "@remixicon/react";
+import { RiBankCardLine, RiCashLine, RiMoreFill, RiUserLine } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 import { Callout } from "@/components/tremor/Callout";
 import { Card } from "@/components/tremor/Card";
@@ -62,7 +62,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse }: 
         <div className="space-y-3">
           <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-800 dark:bg-gray-900/50"><p className="text-sm font-medium text-gray-500 dark:text-gray-400">Amount due</p><p className="mt-0.5 text-4xl font-bold tabular-nums text-gray-900 dark:text-gray-50">{m(total)}</p>{money2(x.S, total) ? <p className="text-sm text-gray-500 dark:text-gray-400">≈ {money2(x.S, total)}</p> : null}</div>
           <RadioCardGroup aria-label="Payment method" value={pm.id} onValueChange={id => { const z = pms.find(y => y.id === id); if (z) { setPm(z); setV1(""); setV2(""); setTouched(false); } }}>
-            {pms.map(z => { const PI = z.type === "cash" ? RiCashLine : z.type === "card" ? RiBankCardLine : z.type === "house" ? RiUserLine : RiMoreLine; return (
+            {pms.map(z => { const PI = z.type === "cash" ? RiCashLine : z.type === "card" ? RiBankCardLine : z.type === "house" ? RiUserLine : RiMoreFill; return (
               <RadioCardItem key={z.id} value={z.id} className="flex h-14 items-center gap-3 rounded-lg px-4 py-0 active:bg-gray-50 dark:active:bg-gray-900 data-[state=checked]:bg-blue-50 data-[state=checked]:ring-2 data-[state=checked]:ring-blue-200 dark:data-[state=checked]:bg-blue-500/10 dark:data-[state=checked]:ring-blue-700/30">
                 <RadioCardIndicator /><PI aria-hidden="true" className="size-5 text-gray-500 group-data-[state=checked]:text-blue-600 dark:text-gray-400 dark:group-data-[state=checked]:text-blue-500" /><span className="font-medium text-gray-900 dark:text-gray-50">{z.name}</span></RadioCardItem>); })}
           </RadioCardGroup>

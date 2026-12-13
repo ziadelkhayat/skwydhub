@@ -1,4 +1,4 @@
-import { RiArrowLeftLine, RiSettings5Line } from "@remixicon/react";
+import { RiArrowLeftSLine, RiSettings5Line } from "@remixicon/react";
 import { Callout } from "@/components/tremor/Callout";
 import { PageHead } from "../ui/Record";
 import { LineTabs, Section } from "../ui/Section";
@@ -41,7 +41,7 @@ export default function BrandPage() {
     <PageBreadcrumb pageTitle="Brands" current={b.name} />
     {/* the brand opens on its edit fields (as an item does) */}
     <EditDialog key={b.id} cfg={CRUD.brands} s={s} row={b} onClose={() => nav("/brands")} inline={{
-      head: btns => <PageHead back={<><Button asChild variant="secondary" className="gap-1.5 px-2.5 py-1.5"><Link to="/brands"><RiArrowLeftLine className="size-4" />Brands</Link></Button></>} title={<>{b.name}</>} actions={<><Button type="button" variant="secondary" onClick={() => { const n = new URLSearchParams(sp); n.set("settings", "1"); setSp(n); scrollTo(0, 0); }} className="gap-2"><RiSettings5Line className="size-5" />Settings</Button>{btns}</>} />,
+      head: btns => <PageHead back={<><Button asChild variant="secondary" className="gap-1.5 px-2.5 py-1.5"><Link to="/brands"><RiArrowLeftSLine className="size-4" />Brands</Link></Button></>} title={<>{b.name}</>} actions={<><Button type="button" variant="secondary" onClick={() => { const n = new URLSearchParams(sp); n.set("settings", "1"); setSp(n); scrollTo(0, 0); }} className="gap-2"><RiSettings5Line className="size-5" />Settings</Button>{btns}</>} />,
       after: <dl className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 border-t border-gray-200 pt-6 sm:grid-cols-2 dark:border-gray-800">{[["Stores", String(brs.length)], ["Created", fmtDate(b.createdAt)]].map(([l, v]) =>
         <div key={l}><dt className="text-sm text-gray-500 dark:text-gray-400">{l}</dt><dd className="mt-1 text-sm font-medium text-gray-900 dark:text-gray-50">{v}</dd></div>)}</dl>,
     }} />
@@ -90,7 +90,7 @@ function Settings({ s, b, admin, back }: { s: Record<string, any[]>; b: any; adm
   };
   return <>
     <PageBreadcrumb pageTitle="Brands" current={b.name + " · Settings"} />
-    <PageHead back={<><Button type="button" variant="secondary" onClick={back} className="gap-1.5 px-2.5 py-1.5"><RiArrowLeftLine className="size-4" />{b.name}</Button></>} title={<>{b.name} · Settings</>} />
+    <PageHead back={<><Button type="button" variant="secondary" onClick={back} className="gap-1.5 px-2.5 py-1.5"><RiArrowLeftSLine className="size-4" />{b.name}</Button></>} title={<>{b.name} · Settings</>} />
     <LineTabs className="mb-8" value={tab} onChange={k => { setTab(k); setSeen(o => new Set(o).add(k)); }} items={tabs.map(([k, t]) => [k, t])} />
     {!admin && <Callout className="mb-6" variant="warning" title="Only the owner or an admin can change settings." />}
     <Section title={T[2]} desc={b.name}>

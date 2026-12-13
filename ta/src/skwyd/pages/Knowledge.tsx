@@ -1,6 +1,6 @@
 import { cx } from "@/components/tremor/utils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { RiAddLine, RiArchive2Line, RiArrowLeftLine, RiCloseLine, RiDeleteBinLine, RiFileTextLine, RiFolder3Line, RiLinkM, RiPencilLine, RiPieChart2Line, RiSettings5Line, RiText, RiUserLine } from "@remixicon/react";
+import { RiAddLine, RiArchive2Line, RiArrowLeftSLine, RiCloseLine, RiDeleteBinLine, RiFileTextLine, RiFolder3Line, RiLinkM, RiPencilLine, RiPieChart2Line, RiSettings5Line, RiText, RiUserLine } from "@remixicon/react";
 import { ProgressCircle } from "@/components/tremor/ProgressCircle";
 import { ProgressBar } from "@/components/tremor/ProgressBar";
 import { Searchbar } from "@/components/tremor/Searchbar";
@@ -108,7 +108,7 @@ function Detail({ s, a, uName, back, edit, assign }: { s: S; a: Row; uName: (id:
     <>
       <PageBreadcrumb pageTitle={a.title} />
       <Card className="mb-6 flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-        <div className="flex flex-1 items-center gap-3"><Button type="button" variant="secondary" aria-label="Back" onClick={back} className="aspect-square p-2"><RiArrowLeftLine className="size-5" /></Button><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{a.title}</h3><St a={a} /></div>
+        <div className="flex flex-1 items-center gap-3"><Button type="button" variant="secondary" aria-label="Back" onClick={back} className="aspect-square p-2"><RiArrowLeftSLine className="size-5" /></Button><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{a.title}</h3><St a={a} /></div>
         <span className="flex -space-x-2">{(a.adminIds || []).map((id: string) => <Av key={id} n={uName(id)} />)}</span>
         <div className="flex gap-3"><Button type="button" onClick={edit} className="gap-2"><RiPencilLine className="size-4.5" />Edit</Button><Button type="button" variant="secondary" onClick={assign} className="gap-2"><RiUserLine className="size-4.5" />Edit Assignments</Button></div>
       </Card>
