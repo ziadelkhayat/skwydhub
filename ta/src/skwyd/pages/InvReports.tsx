@@ -8,7 +8,6 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // (purchases received by item and supplier). Same data, filters and exports as the current portal.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Button } from "@/components/tremor/Button";
-import { sb } from "@/lib/supabase";
 import { money } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
@@ -19,7 +18,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { SegTabs } from "../ui/SegTabs";
 import { addDays, csv, dmy, hm, today } from "./em";
 import { addDay, bizDateOf, dayStart, tzOf } from "../ui/date-lib";
-import { moveType, unitCost } from "./inv-lib";
+import { moveType, rpcAll, stockAll, unitCost } from "./inv-lib";
 
 const n2 = (v: any) => (+v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
 const fx = (v: any) => (+v || 0).toLocaleString("en-US", { maximumFractionDigits: 5 });
@@ -40,7 +39,7 @@ export function InvLevelsPage() {
   const [brand, setBrand] = useState(""), [loc0, setLoc] = useState(""), [cat, setCat] = useState(""), [q, setQ] = useState(""), [low, setLow] = useState("all"), [stock, setStock] = useState<Record<string, Record<string, number>> | null>(null), [tick, setTick] = useState(0);
   const stockKey = JSON.stringify(tick), [stockSeen, setStockSeen] = useState<string | null>(null);
   if (stockKey !== stockSeen) { setStockSeen(stockKey); setStock(null); }
-  useEffect(() => { void sb.rpc("skwyd_stock_all").then(({ data }) => { const m: any = {}; (data || []).forEach((r: any) => (m[r.location_id] ||= {})[r.item_id] = +r.qty); setStock(m); }); }, [tick]);
+  useEffect(() => { void stockAll().then(({ data }) => { const m: any = {}; (data || []).forEach((r: any) => (m[r.location_id] ||= {})[r.item_id] = +r.qty); setStock(m); }); }, [tick]);
   if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
   const { locs } = locsOf(s, brand), loc = locs.some(([id]) => id === loc0) ? loc0 : locs[0]?.[0] || "", uc = unitCost(s.inv_items), qq = q.trim().toLowerCase();
   const catNames = (() => { const m = s.inv_categories.filter(live).map(c => c.name); s.inv_items.forEach(i => { if (i.category && !m.includes(i.category)) m.push(i.category); }); return m.sort((a, b) => a.localeCompare(b)); })();
@@ -79,7 +78,7 @@ export function InvHistoryPage() {
   const histKey = JSON.stringify([from, to, loc, item, tz]), [histSeen, setHistSeen] = useState<string | null>(null);
   if (histKey !== histSeen) { setHistSeen(histKey); setRows(null); setErr(""); }
   useEffect(() => { let off = false;
-    sb.rpc("skwyd_inv_history", { p_from: dayStart(from, tz).toISOString(), p_to: new Date(+dayStart(addDay(to, 1), tz) - 1).toISOString(), p_loc: loc || null, p_item: item || null }).then(({ data, error }) => { if (off) return;
+    void rpcAll("skwyd_inv_history", { p_from: dayStart(from, tz).toISOString(), p_to: new Date(+dayStart(addDay(to, 1), tz) - 1).toISOString(), p_loc: loc || null, p_item: item || null }).then(({ data, error }) => { if (off) return;
       if (error) { setErr(/skwyd_inv_history/.test(error.message || "") ? "Inventory history needs a database update first." : "Couldn't load the history: " + error.message); setRows([]); } else setRows(data || []); });
     return () => { off = true; }; }, [from, to, loc, item, tz]);
   if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;

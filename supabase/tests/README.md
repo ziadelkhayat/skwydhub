@@ -25,3 +25,5 @@ Online order rules (`2026-12-13-online-order-rules.sql`): after the steps above,
 Time clock (`2026-12-13-timeclock-keep.sql`): apply it and run `timeclock-keep-tests.sql` (rolled back); every line should end in "ok". Without it, punches from the last 7 months are lost once there are more than 2,000.
 
 Online sign-in and order limit (`2026-12-13-online-order-signin.sql`): apply it after the online order rules and run `online-order-rules-tests.sql` (rolled back); every line should end in "ok". It now places its orders as a signed-in customer and also checks that a visitor without an account is refused and that a 4th order within 10 minutes is refused. `multi-company-tests.sql` places its web orders as a signed-in customer too.
+
+Inventory history (`2026-12-13-inventory-history-all.sql`): apply it and run `inventory-history-tests.sql` (rolled back); every line should end in "ok". Without it, a day with 3,200 changes returns only 3,000.
