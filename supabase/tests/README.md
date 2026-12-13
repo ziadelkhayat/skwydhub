@@ -35,3 +35,7 @@ Roles (`2026-12-13-role-permissions.sql`): apply it and run `role-permissions-te
 Saves in one step (`2026-12-13-save-in-one-step.sql`): apply it after the roles change and run `save-in-one-step-tests.sql` (rolled back); every line should end in "ok". A two-session check (the team app holding the time clock while a manager clocks someone out) kept both changes; the old read-then-write way lost the clock-in.
 
 Stock transfers (`2026-12-13-transfer-receive.sql`): run `transfer-receive-tests.sql` after it (rolled back); every line should end in "ok" (18). With the old function, receiving 12 of 10 sent was allowed.
+
+Missed punches (`2026-12-13-timeclock-add.sql`): run `timeclock-add-tests.sql` after seed.sql, the roles change, save-in-one-step and it (rolled back); every line should end in "ok" (14).
+
+Special days (`2026-12-13-special-hours.sql`): run `special-hours-tests.sql` after it (rolled back); every line should end in "ok" (13). Compared with the old function over a week at 15-minute steps (normal, overnight and closed days), without special days the answers were the same.

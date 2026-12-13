@@ -52,6 +52,10 @@ New changes: write them against the live definitions (`select pg_get_functiondef
 
 `2026-12-13-clock-store-words.sql`: the team app's clock-in messages (`skwyd_team_clock`, `skwyd_team_punch`) say "store" and "Manage → Stores" instead of "branch" and "Manage → Branches". Nothing else changes; the existing time clock tests still pass. **Applied** on 13 December 2026 (migration `clock_store_words`).
 
+`2026-12-13-timeclock-add.sql`: managers can add a missed punch by hand (Team → Timesheet → Add Punch). `skwyd_tc_edit` takes a store (`p_branch`) and a new `'add'` action: the employee and store must be the company's, clock-out after clock-in, not in the future, at most 24 hours, within the last 400 days, and not overlapping the employee's other punches or an open clock-in. The entry is marked `source: 'manual'` with who added it. Needs `bo_staff`, as edits do. Apply it before the portal that uses it. **Not applied.**
+
+`2026-12-13-special-hours.sql`: holidays and special days. A store's `settings.special` lists dates that are closed or keep their own hours; `skwyd_store_open` (the check on online orders) reads them before the weekly hours, with overnight hours running past midnight. Without special days it gives the same answer as before. **Not applied.**
+
 ## Tests
 
 See `tests/README.md`.
