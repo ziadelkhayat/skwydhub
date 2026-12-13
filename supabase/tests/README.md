@@ -1,12 +1,21 @@
 # Database tests
 
-Runs the live schema on a plain local Postgres (with small stand-ins for Supabase's `auth` and roles), adds sample data, applies a migration and checks that companies can't see or change each other's data.
+Loads the live schema snapshot on a plain local Postgres (with small stand-ins for Supabase's `auth` and roles), adds sample data and checks that companies can't see or change each other's data.
 
 ```
 createdb live
 psql -d live -f supabase/tests/supabase-stubs.sql
-PGOPTIONS='-c check_function_bodies=off' psql -d live -f supabase/schema-live-2026-11-09.sql
-psql -d live -f supabase/tests/seed.sql
-psql -d live -f supabase/2026-11-10-multi-company.sql
+psql -v ON_ERROR_STOP=1 -d live -f supabase/schema-live-2026-12-12.sql
+psql -v ON_ERROR_STOP=1 -d live -f supabase/tests/seed.sql
 psql -d live -f supabase/tests/multi-company-tests.sql
 ```
+
+The snapshot already includes the multi-company change (`2026-11-10-multi-company.sql`), so the tests run directly on it; `seed.sql` creates the first company (`co_eatout`) that the change used to create.
+
+PIN hashes (`2026-12-12-staff-pins.sql`): after the steps above, apply the migration and run `psql -d live -f supabase/tests/staff-pins-tests.sql`; every line should end in "ok".
+
+Pay and personal details (`2026-12-13-staff-private.sql`): apply it after the PIN migration, run `staff-pins-tests.sql`, then `staff-private-tests.sql` (every line "ok"). The lock (`2026-12-13-staff-lock.sql`): apply it, then run `staff-lock-tests.sql` (see the note at its top).
+
+Inventory lock and payroll privacy (`2026-12-13-inventory-lock.sql`, `2026-12-13-payroll-private.sql`): after the steps above, apply both and run `inventory-lock-tests.sql`, then `payroll-private-tests.sql`; every line should end in "ok".
+
+Online ordering menu (`2026-12-13-public-menu.sql`, `2026-12-13-public-menu-lock.sql`): after the inventory lock tests (they create the test cashier), apply both and run `public-menu-tests.sql`; every line should end in "ok". With step 1 only, the three "visitor reads … directly" lines show what step 2 closes.

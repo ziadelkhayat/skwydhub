@@ -67,12 +67,16 @@ function fromRow(col: string, r: any): Row {
   return o;
 }
 
+// staff rows without PIN hashes or pay and personal details: owners and admins get the hashes from skwyd_pins() (to stop
+// two people sharing a PIN); owners, admins and agents with the staff permission get the details from skwyd_staff_private()
+const STAFF_COLS = "id,name,email,phone,employee_no,role_id,branch_ids,has_pin,active,user_id,deleted,created_at,role_ids,language,display_localized,role,company_id,uid,job_title,username,app_uid";
+
 // the database hands out at most 1000 rows per request: read page after page until a short one (at most `cap` rows)
 async function fetchAll(col: string): Promise<Row[]> {
   const t = tableOf(col), out: any[] = [];
   let cap = 5000;
   for (let at = 0; at < cap; at += 1000) {
-    let q: any = sb.from(t).select("*");
+    let q: any = sb.from(t).select(t === "staff_users" ? STAFF_COLS : "*");
     if (t === "orders") { cap = 1000; q = q.gte("created_at", new Date(Date.now() - 3 * 86400000).toISOString()).order("created_at", { ascending: false }); }
     else if (t === "staff_requests") q = q.gte("created_at", new Date(Date.now() - 400 * 86400000).toISOString()).order("id");
     else if (t === "chat_messages") { cap = 3000; q = q.gte("created_at", new Date(Date.now() - 60 * 86400000).toISOString()).order("created_at", { ascending: false }).order("id"); }
@@ -83,6 +87,15 @@ async function fetchAll(col: string): Promise<Row[]> {
     if (error) throw error;
     out.push(...data);
     if (data.length < 1000) break;
+  }
+  if (t === "staff_users") {
+    const pins = await sb.rpc("skwyd_pins");   // empty for agents; on an error the PIN clash check just has less to go on
+    const h = new Map(((pins.data as any[]) || []).map(p => [p.id, p.pin_hash]));
+    for (const r of out) if (h.has(r.id)) r.pin_hash = h.get(r.id);
+    // empty for people who may not see them; an error (no connection) fails the load rather than show pay as blank
+    const priv = await sb.rpc("skwyd_staff_private"); if (priv.error) throw priv.error;
+    const pm = new Map(((priv.data as any[]) || []).map(p => [p.id, p]));
+    for (const r of out) { const p = pm.get(r.id); if (p) Object.assign(r, p); }
   }
   return out.map(r => fromRow(col, r));
 }

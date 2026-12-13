@@ -10,6 +10,7 @@ import { C, R } from "../lib/theme";
 import { Icon } from "./Icon";
 import { Btn, Card, Pill, T } from "./kit";
 import { Sheet } from "./Sheet";
+import { startDrive, stopDrive } from "../lib/driveTask";
 
 // the system runs as the development copy (the portal's Web Ordering links use dev.order too); a build can set EXPO_PUBLIC_ORDER_HOST once the live system launches
 const ORDER_HOST = (process.env.EXPO_PUBLIC_ORDER_HOST || "https://dev.order.skwydhub.com").replace(/\/+$/, "");
@@ -29,12 +30,15 @@ export function useDriver(on: boolean) {
   const starting = useRef(false), alive = useRef(false), want = useRef(false);   // at most one location watch, and none left once the driver screen is gone
   const track = async (go: boolean) => {   // the customer follows the driver while an order is on its way
     want.current = go;
-    if (go && alive.current && !watch.current && !starting.current) { starting.current = true;
+    if (go && alive.current && !watch.current && !starting.current) {   // (re)started each poll if the background sharing stopped
+      starting.current = true;
       try { const p = await Location.requestForegroundPermissionsAsync().catch(() => null); if (p?.status !== "granted") return;
+        if (await startDrive()) return;   // shared in the background, also with the app closed
         const w = await Location.watchPositionAsync({ accuracy: Location.Accuracy.High, timeInterval: 20000, distanceInterval: 30 }, p => { if (Date.now() - last.current < 20000) return; last.current = Date.now(); rpc("skwyd_drv_location", { p_lat: p.coords.latitude, p_lng: p.coords.longitude }).catch(() => {}); });
         if (!alive.current || !want.current || watch.current) { w.remove(); return; }   // stopped (or no longer needed) while it was starting
         watch.current = w; } catch {} finally { starting.current = false; } }
-    if (!go && watch.current) { watch.current.remove(); watch.current = null; } };
+    if (!go && watch.current) { watch.current.remove(); watch.current = null; }
+    if (!go) stopDrive(); };
   const poll = async () => {
     if (!on || !me) return; let v: any[]; try { v = (await rpc<any[] | null>("skwyd_drv_orders")) || []; } catch { return; } setL(v);
     const fresh = v.filter(o => o.driverStatus === "assigned"), ids = new Set(fresh.map(o => o.id));

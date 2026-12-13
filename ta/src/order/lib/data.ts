@@ -22,49 +22,33 @@ function wanted() {
 
 export async function loadMenu(): Promise<Load> {
   const w = wanted();
-  const pPub = sb.rpc("skwyd_public_settings").then(r => r, () => ({ error: true, data: null }));   // asked at the same time as the brands
-  const bl = await sb.from("brands").select("id,name,slug").not("deleted", "is", true).order("name");
-  if (bl.error) return { kind: "error" };
-  const brands = (bl.data || []) as Brand[];
-  const brandId = w.id || (w.slug ? brands.find(b => String(b.slug || "").toLowerCase() === w.slug)?.id || "-" : "");
-  if (!brandId) return { kind: "pick" };
-  const brand = brands.find(b => b.id === brandId);
-  if (!brand) return { kind: "gone" };
+  if (!w.id && !w.slug) return { kind: "pick" };
+  // One call returns only this brand's menu: visitors cannot read other businesses' tables
+  const r = await sb.rpc("skwyd_public_menu", { p_brand: w.id || null, p_slug: w.id ? null : w.slug });
+  if (r.error) return { kind: "error" };
+  if (!r.data) return { kind: "gone" };
+  const d = r.data as {
+    brand: Brand; pub?: Partial<Pub> | null; promos?: Promo[] | null; webChannel?: { on?: boolean } | null; cfg?: Cfg | null;
+    branches?: Branch[]; categories?: Category[]; products?: Product[]; zones?: Zone[];
+    modifiers?: { id: string; name: string; sort?: number }[]; options?: ModOption[]; taxes?: Tax[]; taxGroups?: TaxGroup[];
+  };
+  const brand = d.brand;
 
-  const pr0 = await pPub; const pd = (!pr0.error && pr0.data ? pr0.data : {}) as Partial<Pub>;
+  const pd = d.pub || {};   // this brand's currency and decimals
   const pub: Pub = { decimals: 2, currency: "USD", ...pd, ...(pd.decimals == null ? { decimals: 2 } : {}) };
   pub.symbol = String(pub.symbol || "").trim(); pub.symbol2 = String(pub.symbol2 || "").trim();
-  let promos: Promo[] = [];
-  await sb.rpc("skwyd_public_promotions", { p_brand: brandId }).then(r => { if (!r.error && Array.isArray(r.data)) promos = (r.data as Promo[]).filter(p => p && !p.deleted && p.active !== false); }, () => {});   // Marketing → Promotions
+  const promos = (Array.isArray(d.promos) ? d.promos : []).filter(p => p && !p.deleted && p.active !== false);   // Marketing → Promotions
+  const webOff = !!d.webChannel && d.webChannel.on === false;   // the brand needs an active Web Ordering sales channel
 
-  const [st, br, ca, pr0b, zo, mg, tx, tg, mo] = await Promise.all([
-    sb.from("settings").select("data").eq("id", "online_" + brandId).maybeSingle(),
-    sb.from("branches").select("id,name,open_time,close_time,settings,active").eq("brand_id", brandId),
-    sb.from("categories").select("id,name,sort,inactive_branch_ids,deleted,channel,product_ids,image_url,reference").order("sort").order("name"),
-    sb.from("products").select("id,deleted,name,price,description,category_id,active,channels,branch_ids,pricing_method,custom_prices,inactive_branch_ids,out_of_stock_branch_ids,modifiers,sort,image_url,tax_group,variants,nutrition,allergens").order("sort").order("name"),
-    sb.from("delivery_zones").select("id,name,branch_id,fee,min_order,eta,polygon,active,deleted").order("name"),
-    sb.from("modifiers").select("id,name,sort,deleted"),
-    sb.from("taxes").select("*"), sb.from("tax_groups").select("id,tax_ids,deleted"),
-    sb.from("modifier_options").select("id,modifier_id,name,price,custom_prices,inactive_branch_ids,out_of_stock_branch_ids,sort,active,deleted"),
-  ]);
-  let pr: { data: unknown; error: unknown } = pr0b;
-  if (pr.error) {   // nutrition and allergens not readable yet: show the menu without them
-    const r2 = await sb.from("products").select("id,deleted,name,price,description,category_id,active,channels,branch_ids,pricing_method,custom_prices,inactive_branch_ids,out_of_stock_branch_ids,modifiers,sort,image_url,tax_group,variants").order("sort").order("name");
-    if (!r2.error) pr = { data: r2.data, error: null };
-  }
-  const wc = await sb.rpc("skwyd_web_channel", { p_brand: brandId }).then(r => r, () => ({ error: true, data: null }));
-  const webOff = !wc.error && !!wc.data && (wc.data as { on?: boolean }).on === false;   // the brand needs an active Web Ordering sales channel
-  if ([st, br, ca, pr, zo].some(r => r.error)) return { kind: "error" };
-
-  const cfg = ((st.data as { data?: Cfg } | null)?.data || {}) as Cfg;
-  const branches = ((br.data || []) as Branch[]).filter(b => b.active !== false);
-  const cats = ((ca.data || []) as Category[]).filter(c => !c.deleted && c.channel === "online");   // the Web Ordering channel's own menu, never the general one
-  const products = ((pr.data || []) as Product[]).filter(p => !p.deleted && p.active !== false);
-  const zones = ((zo.data || []) as Zone[]).filter(z => !z.deleted && z.active !== false && branches.some(b => b.id === z.branch_id));
-  const mgroups: Menu["mgroups"] = {}; ((mg.data || []) as { id: string; name: string; sort?: number; deleted?: boolean }[]).forEach(x => { if (!x.deleted) mgroups[x.id] = { name: x.name, sort: x.sort }; });
-  const taxDef: Menu["taxDef"] = {}; ((tx?.data || []) as Tax[]).filter(t => !t.deleted).forEach(t => { taxDef[t.id] = { rate: (+(t.rate || 0) || 0) / 100, inc: t.inclusive !== false, ot: t.order_types || [] }; });
-  const m: Menu = { brand, cfg, pub, promos, branches, cats, products, zones, mgroups, mopts: ((mo.data || []) as ModOption[]).filter(o => !o.deleted && o.active !== false),
-    taxDef, taxGroups: ((tg?.data || []) as TaxGroup[]).filter(g => !g.deleted), webOff };
+  const cfg = (d.cfg || {}) as Cfg;
+  const branches = (d.branches || []).filter(b => b.active !== false);
+  const cats = (d.categories || []).filter(c => !c.deleted && c.channel === "online");   // the Web Ordering channel's own menu, never the general one
+  const products = (d.products || []).filter(p => !p.deleted && p.active !== false);
+  const zones = (d.zones || []).filter(z => !z.deleted && z.active !== false && branches.some(b => b.id === z.branch_id));
+  const mgroups: Menu["mgroups"] = {}; (d.modifiers || []).forEach(x => { mgroups[x.id] = { name: x.name, sort: x.sort }; });
+  const taxDef: Menu["taxDef"] = {}; (d.taxes || []).filter(t => !t.deleted).forEach(t => { taxDef[t.id] = { rate: (+(t.rate || 0) || 0) / 100, inc: t.inclusive !== false, ot: t.order_types || [] }; });
+  const m: Menu = { brand, cfg, pub, promos, branches, cats, products, zones, mgroups, mopts: (d.options || []).filter(o => !o.deleted && o.active !== false),
+    taxDef, taxGroups: (d.taxGroups || []).filter(g => !g.deleted), webOff };
   if (webOff || !cats.length) return { kind: "ok", m, closed: "channel" };
   if (!cfg.enabled && !PREVIEW) return { kind: "ok", m, closed: "off" };
   return { kind: "ok", m };

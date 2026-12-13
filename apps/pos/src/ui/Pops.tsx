@@ -1,9 +1,10 @@
-// Dropdowns that open right under a top button on the register: Discount (saved discounts + a % / amount pad),
+// Dropdowns that open right under a top button on the register: Discount (custom % / amount and saved discounts, as tiles),
 // Charges (a tick per charge) and Notes (Kitchen Note or Receipt Note). A tap outside closes them.
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { TextInput } from "./Keyboard";
-import { chargeList, dsCalc, dsHere, type Ctx, type Disc, type Line } from "../lib/pos";
+import { chargeList, dsCalc, dsHere, type Ctx, type Disc, type Line, type LineDisc } from "../lib/pos";
+import { Sheet } from "./Pickers";
 import { C, F, R } from "../lib/theme";
 import type { Held } from "./Extras";
 import { Icon } from "./Icon";
@@ -24,44 +25,142 @@ export function Popover({ ax, top, width, maxX, onClose, children }: { ax: numbe
 
 const Row = ({ onPress, disabled, children }: { onPress?: () => void; disabled?: boolean; children: React.ReactNode }) =>
   <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, paddingVertical: 10, borderRadius: R.sm, backgroundColor: pressed ? C.brand50 : "transparent", opacity: disabled ? 0.45 : 1 })}>{children}</Pressable>;
-const Sec = ({ t }: { t: string }) => <T w="s" size={12} color={C.mut} style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4, letterSpacing: 0.4 }}>{t.toUpperCase()}</T>;
-const Tick = ({ on }: { on: boolean }) => <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: on ? 0 : 1.5, borderColor: C.field, backgroundColor: on ? C.brand600 : "#fff", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={14} color="#fff" sw={2.4} /> : null}</View>;
-const Seg = ({ items, value, onChange }: { items: [string, string][]; value: string; onChange: (k: string) => void }) =>
-  <View style={{ flexDirection: "row", borderWidth: 1, borderColor: C.field, borderRadius: R.sm, overflow: "hidden" }}>{items.map(([k, l], i) =>
-    <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: value === k }} onPress={() => onChange(k)} style={{ flex: 1, height: 40, alignItems: "center", justifyContent: "center", backgroundColor: value === k ? C.brand600 : "#fff", borderLeftWidth: i ? 1 : 0, borderColor: C.field }}>
-      <T w="m" size={14} color={value === k ? "#fff" : C.ink2}>{l}</T></Pressable>)}</View>;
-const typed = (k: string, s: string) => k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 8 ? s : s === "0" ? k : s + k;
+const typed = (k: string, s: string) => k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 8 ? s : s === "0" ? k : s + k;
 
-// Discount: the saved discounts on the left (one tap applies; greyed out when the order doesn't qualify), a % / amount pad on the right
+/* ---------- Discount (same as the web POS's DiscWin / ItemDiscWin): tiles, several can be picked and add up ---------- */
+// qualification of a saved discount (Marketing → Discounts): "product" = items only, "both" = order and items, anything else = the order
+export const forItems = (d: any) => d.qualification === "product" || d.qualification === "both";
+export const forOrder = (d: any) => d.qualification !== "product";
+// a custom discount: the cashier types a % or an amount (the role decides which), as a tile before the saved ones;
+// free: not a saved discount, so it is kept as a plain % / amount (no setId) and named "Discount"
+export const FREE = (pct: boolean, amt: boolean) => [...(pct ? [{ id: "_free_pct", name: "Custom %", type: "pct", open: true, free: true }] : []), ...(amt ? [{ id: "_free_amt", name: "Custom amount", type: "fixed", open: true, free: true }] : [])];
+const freeOf = (type: "pct" | "amt") => (type === "pct" ? "_free_pct" : "_free_amt");
+type Pk = { set: any; value: number };
+export type DiscLine = { idx: number; name: string; qty: number; price: number; disc?: number; discPct?: number; discs?: LineDisc[] };
+export type LineDiscRes = { idx: number; disc?: number; discPct?: number; discs?: LineDisc[] };
+
+// one tile per discount: its name with a % or $ icon, and its value (an open one: what was typed, or "Open %" / "Open amount")
+function Tiles({ sets, picked, ask, cur, off, onTap }: { sets: any[]; picked: Pk[]; ask: any; cur: (n: number) => string; off: (d: any, z?: Pk) => boolean; onTap: (d: any) => void }) {
+  return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{sets.map(d => { const z = picked.find(y => y.set.id === d.id), on = !!z || ask?.id === d.id, isP = d.type !== "fixed", dis = off(d, z);
+    return <Pressable key={d.id} accessibilityRole="button" accessibilityState={{ selected: on, disabled: dis }} disabled={dis} onPress={() => onTap(d)}
+      style={({ pressed }) => ({ width: "48.5%", minHeight: 64, paddingHorizontal: 12, paddingVertical: 10, borderRadius: R.md, borderWidth: on ? 2 : 1, borderColor: on ? C.brand600 : C.line, backgroundColor: on || pressed ? C.brand50 : "#fff", opacity: dis ? 0.45 : 1, gap: 2 })}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Icon name={isP ? "pct" : "dollar"} size={18} color={C.brand600} /><T w="s" size={14.5} color={on ? C.brand800 : C.ink} numberOfLines={1} style={{ flex: 1 }}>{d.name}</T></View>
+      <T size={13} color={C.mut} numberOfLines={1}>{d.open ? (z ? (isP ? z.value + "%" : cur(z.value)) : isP ? "Open %" : "Open amount") : isP ? (+d.amount || 0) + "%" : cur(+d.amount || 0)}</T>
+    </Pressable>; })}</View>;
+}
+// an open discount's value on a keypad; Add is greyed until it fits (a % up to 100, an amount up to the most it can take)
+function AskPad({ ask, v, setV, sym, ok, tip, onBack, onAdd }: { ask: any; v: string; setV: (f: (s: string) => string) => void; sym: string; ok: boolean; tip: string; onBack: () => void; onAdd: () => void }) {
+  const pct = ask.type !== "fixed";
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={{ flexDirection: "row", alignItems: "center" }}><T w="s" size={15} style={{ flex: 1 }} numberOfLines={1}>{ask.name}</T><Pressable onPress={onBack} hitSlop={8}><T color={C.mut}>‹ Back</T></Pressable></View>
+      <View style={{ height: 52, borderRadius: R.sm, borderWidth: 2, borderColor: C.brand600, paddingHorizontal: 12, alignItems: "flex-end", justifyContent: "center" }}><T w="s" size={24}>{pct ? (v || "0") + "%" : sym + (v || "0")}</T></View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "b"].map(k =>
+        <Pressable key={k} accessibilityRole="button" accessibilityLabel={k === "b" ? "Delete" : k} onPress={() => setV(s => typed(k, s))} onLongPress={() => k === "b" && setV(() => "")}
+          style={({ pressed }) => ({ width: "31.5%", height: 48, borderRadius: R.sm, borderWidth: 1, borderColor: C.line, backgroundColor: pressed ? C.brand50 : "#F9FAFB", alignItems: "center", justifyContent: "center" })}>
+          <T w="m" size={18}>{k === "b" ? "⌫" : k}</T></Pressable>)}</View>
+      {tip ? <T size={13} w="m" color={C.bad} style={{ textAlign: "center" }}>{tip}</T> : null}
+      <Btn kind="primary" height={46} label="Add" disabled={!ok} onPress={onAdd} />
+    </View>);
+}
+// picking: a tap adds a tile (an open one asks its value first), a second tap takes it off
+const usePick = (start: Pk[]) => {
+  const [picked, setPicked] = useState(start), [ask, setAsk] = useState<any>(null), [v, setV] = useState("");
+  const tap = (d: any) => { if (picked.some(z => z.set.id === d.id)) { setPicked(l => l.filter(z => z.set.id !== d.id)); if (ask?.id === d.id) setAsk(null); return; }
+    if (d.open) { setAsk(d); setV(""); return; }
+    setAsk(null); setPicked(l => [...l, { set: d, value: +d.amount || 0 }]); };
+  const add = () => { setPicked(l => [...l, { set: ask, value: +v }]); setAsk(null); setV(""); };
+  return { picked, ask, setAsk, v, setV, tap, add };
+};
+
+// Discount on the whole order: the custom % / amount tiles and the saved order discounts; several add up, each on the original order amount (never more than the order)
 export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, onDone }: { x: Ctx; cart: Line[]; cur: (n: number) => string; sym: string; allowPct: boolean; allowAmt: boolean; init: Disc; onDone: (d: Disc | undefined) => void }) {
-  const sets = dsHere(x), [openSet, setOpenSet] = useState<any>(null);
-  const [type, setType] = useState<"pct" | "amt">(init?.type === "amt" && !init.setId ? "amt" : allowPct ? "pct" : "amt"), [v, setV] = useState(init && !init.setId && init.value ? String(init.value) : "");
-  const sub = cart.reduce((a, l) => a + (+l.price || 0) * (+l.qty || 0) - (+(l.disc ?? 0) || 0), 0), pct = openSet ? openSet.type !== "fixed" : type === "pct";
-  const save = !(+v > 0) ? 0 : pct ? sub * Math.min(100, +v) / 100 : Math.min(sub, +v);
+  // the role decides % and amount ones
+  const sets = [...FREE(allowPct, allowAmt), ...dsHere(x).filter(forOrder)].filter(d => d.type !== "fixed" ? allowPct : allowAmt);
+  const sub = cart.reduce((a, l) => a + (+l.price || 0) * (+l.qty || 0) - (+(l.disc ?? 0) || 0), 0);
+  // what the order has now: saved ones by their id, a custom % / amount as its tile with the value typed
+  const back = (o: { type: "pct" | "amt"; value: number; setId?: string; setVal?: number }) => (o.setId ? { id: o.setId, val: o.setVal } : { id: freeOf(o.type), val: o.value });
+  const initList = init?.list?.length ? init.list.map(back) : init && (init.setId || +init.value > 0) ? [back(init)] : [];
+  const [start] = useState(() => initList.map(z => ({ set: sets.find(d => d.id === z.id), value: +(z.val || 0) })).filter(z => z.set) as Pk[]);
+  const { picked, ask, setAsk, v, setV, tap, add } = usePick(start);
+  const offOne = (z: Pk) => { const val = z.set.open ? z.value : +z.set.amount || 0; return !z.set.free ? dsCalc(x, cart, z.set, val).amt : !(val > 0) ? 0 : z.set.type !== "fixed" ? sub * Math.min(100, val) / 100 : Math.min(sub, val); };
+  const save = +Math.min(sub > 0 ? sub : Infinity, picked.reduce((a, z) => a + offOne(z), 0)).toFixed(2);
+  const changed = JSON.stringify(picked.map(z => [z.set.id, z.value])) !== JSON.stringify(start.map(z => [z.set.id, z.value]));
+  const ok = picked.length > 0 && changed && save > 0, was = start.length > 0;   // the cart needs items first
+  // a saved one that doesn't fit the order (minimum, items) or an amount more than the order is greyed out
+  const off = (d: any, z?: Pk) => { if (z) return false; if (d.type === "fixed" && !d.open && +d.amount > sub + 1e-9) return true; if (d.open || !cart.length) return false; return !(dsCalc(x, cart, d, 0).amt > 0); };
+  const pct = !!ask && ask.type !== "fixed", vOk = +v > 0 && (pct ? +v <= 100 : +v <= sub + 1e-9), vTip = +v > 0 && !vOk ? (pct ? "Up to 100%" : "Not more than " + cur(sub)) : "";
+  const apply = () => { // one discount as before; several: a list, each on the original order amount, added up
+    const one = (z: Pk) => z.set.free ? { type: z.set.type === "fixed" ? "amt" as const : "pct" as const, value: z.value, name: "Discount" }
+      : { type: "amt" as const, value: 0, name: z.set.name, setId: z.set.id, ...(z.set.open ? { setVal: z.value } : {}) };
+    const only = picked.length === 1 ? picked[0] : null;
+    onDone(only?.set.free ? { type: only.set.type === "fixed" ? "amt" : "pct", value: only.value } : only ? one(only) : { type: "amt", value: 0, name: picked.map(z => z.set.free ? "Discount" : z.set.name).join(" + "), list: picked.map(one) }); };
   return (
     <View style={{ flexDirection: "row", gap: 6 }}>
-      <ScrollView style={{ flex: 1, maxHeight: 420 }}>
-        <Sec t="Saved" />
-        {!sets.length ? <T size={13} color={C.mut} style={{ padding: 12 }}>No saved discounts. Add them in the back office.</T> : null}
-        {sets.map(d => { const c = dsCalc(x, cart, d, 0), on = openSet?.id === d.id || init?.setId === d.id, off = !d.open && !(c.amt > 0);
-          return <Row key={d.id} disabled={off} onPress={() => { if (d.open) { setOpenSet(d); setV(""); } else onDone({ type: "amt", value: 0, name: d.name, setId: d.id }); }}>
-            <View style={{ flex: 1 }}><T w={on ? "s" : "m"} size={14.5} color={on ? C.brand800 : C.ink} numberOfLines={1}>{d.name}</T><T size={12.5} color={C.mut} numberOfLines={1}>{d.open ? (d.type === "fixed" ? "You type the amount" : "You type the %") : c.why || ""}</T></View>
-            {!d.open && c.amt > 0 ? <T w="s" size={13.5} color={C.ok}>−{cur(c.amt)}</T> : null}</Row>; })}
-        {init ? <Row onPress={() => onDone(null)}><Icon name="x" size={18} color={C.bad} /><T w="m" color={C.bad}>Remove Discount</T></Row> : null}
+      <ScrollView style={{ flex: 1, maxHeight: 440 }} contentContainerStyle={{ padding: 6 }} keyboardShouldPersistTaps="handled">
+        {ask ? <AskPad ask={ask} v={v} setV={setV} sym={sym} ok={vOk} tip={vTip} onBack={() => setAsk(null)} onAdd={() => vOk && add()} />
+          : !sets.length ? <T size={13} color={C.mut} style={{ padding: 6 }}>No discounts. Add them in the back office under Marketing → Discounts.</T>
+          : <Tiles sets={sets} picked={picked} ask={ask} cur={cur} off={off} onTap={tap} />}
       </ScrollView>
       <View style={{ width: 1, backgroundColor: C.line2 }} />
-      <View style={{ width: 244, padding: 8, gap: 8 }}>
-        {openSet ? <T w="s" size={14}>{openSet.name}</T> : allowPct && allowAmt ? <Seg items={[["pct", "%"], ["amt", "Amount"]]} value={type} onChange={k => setType(k as any)} /> : null}
-        <View style={{ height: 48, borderRadius: R.sm, borderWidth: 1, borderColor: C.field, paddingHorizontal: 12, alignItems: "flex-end", justifyContent: "center" }}><T size={20}>{v === "" ? " " : pct ? v + " %" : sym + " " + v}</T></View>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "b"].map(k =>
-          <Pressable key={k} accessibilityRole="button" accessibilityLabel={k === "b" ? "Delete" : k} onPress={() => setV(s => typed(k, s))} onLongPress={() => k === "b" && setV("")}
-            style={({ pressed }) => ({ width: 72, height: 46, borderRadius: R.sm, borderWidth: 1, borderColor: C.line, backgroundColor: pressed ? C.brand50 : "#F9FAFB", alignItems: "center", justifyContent: "center" })}>
-            <T w="m" size={17}>{k === "b" ? "⌫" : k}</T></Pressable>)}</View>
-        <Btn kind="primary" height={44} label={save > 0 ? "Apply · new total " + cur(sub - save) : "Apply"} disabled={!(+v > 0) || (pct && +v > 100)}
-          onPress={() => onDone(openSet ? { type: "amt", value: 0, name: openSet.name, setId: openSet.id, setVal: +v } : { type, value: +v })} />
+      {/* what each picked one takes off, the new total, Remove and Apply */}
+      <View style={{ width: 200, padding: 6, gap: 8 }}>
+        <T w="s" size={14} color={C.mut}>Whole order</T>
+        <ScrollView style={{ maxHeight: 250 }}>{picked.map(z => <View key={z.set.id} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8, borderRadius: R.sm, backgroundColor: C.bg2, marginBottom: 6 }}>
+          <T w="m" size={14} style={{ flex: 1 }} numberOfLines={1}>{z.set.name}</T><T size={14} color={C.ok}>−{cur(offOne(z))}</T></View>)}</ScrollView>
+        <View style={{ flex: 1 }} />
+        {save > 0 ? <View style={{ padding: 10, borderRadius: R.sm, backgroundColor: C.okBg }}><T size={13} color={C.ink2}>New total</T><T w="s" size={16}>{cur(sub - save)} <T size={13} color={C.ok}>(−{cur(save)})</T></T></View> : null}
+        {was ? <Btn height={44} label="Remove" textStyle={{ color: C.bad }} onPress={() => onDone(null)} /> : null}
+        <Btn kind="primary" height={44} label="Apply" disabled={!ok} onPress={apply} />
       </View>
     </View>
   );
+}
+
+// Discount on picked items (a cart line's long press): the custom tiles and the saved discounts set for items ("Item" or "Order & Item");
+// several add up, each on the item's original total (never more than the item); how many of a line get it (2× Fries: discount 1); Remove takes them off
+export function ItemDiscWin({ lines, cur, sym, sets = [], onClose, onLineDone }: { lines: DiscLine[]; cur: (n: number) => string; sym: string; sets?: any[]; onClose: () => void; onLineDone: (r: LineDiscRes[]) => void }) {
+  const one = lines.length === 1 ? lines[0] : null, full = lines.reduce((a, l) => a + l.price * l.qty, 0);
+  const { picked, ask, setAsk, v, setV, tap, add } = usePick([]);
+  const [nq, setNq] = useState<Record<number, number>>({}), many = (e: DiscLine) => e.qty > 1 && Number.isInteger(e.qty), nOf = (e: DiscLine) => many(e) ? Math.min(e.qty, Math.max(1, nq[e.idx] ?? 1)) : e.qty;
+  const have = (e: DiscLine): LineDisc[] => e.discs?.length ? e.discs : e.disc ? [{ name: "Discount", ...(e.discPct ? { pct: e.discPct } : { amt: e.disc }) }] : [];
+  // each picked item: its discounts so far (a picked one replaces the same one; a new custom one replaces the earlier custom one) plus the new ones
+  const res: LineDiscRes[] | null = picked.length ? lines.map(e => { const n = nOf(e), f = e.price * n, ids = picked.map(z => z.set.id);
+    const add: LineDisc[] = picked.map(({ set, value }) => { const pct = set.type !== "fixed"; let d = pct ? f * Math.min(100, value) / 100 : Math.min(value, f); const capped = pct && set.maxDiscount != null && d > +set.maxDiscount; if (capped) d = +set.maxDiscount;
+      const who = set.free ? { name: "Discount" } : { name: set.name, setId: set.id };   // a custom one is not a saved discount: no link
+      return pct && n === e.qty && !capped ? { ...who, pct: Math.min(100, value) } : { ...who, amt: +d.toFixed(2), ...(pct ? { rate: Math.min(100, value) } : {}) }; });
+    const custom = picked.some(z => z.set.free), discs = [...have(e).filter(d => (d.setId ? !ids.includes(d.setId) : !custom)), ...add], F = e.price * e.qty;
+    const disc = +Math.min(F, discs.reduce((a, d) => a + (d.pct ? F * d.pct / 100 : +(d.amt || 0)), 0)).toFixed(2);
+    return { idx: e.idx, disc, discs }; }) : null;
+  const off = res ? res.reduce((a, r) => a + (r.disc || 0), 0) : 0;
+  // a typed amount can't be more than the picked item, a % not more than 100; a saved amount more than the item is greyed out
+  const cap = lines.length ? Math.min(...lines.map(e => e.price * nOf(e))) : 0, pct = !!ask && ask.type !== "fixed";
+  const vOk = +v > 0 && (pct ? +v <= 100 : +v <= cap + 1e-9), vTip = +v > 0 && !vOk ? (pct ? "Up to 100%" : "Not more than " + cur(cap)) : "";
+  const step = (e: DiscLine, d: number) => <Pressable accessibilityLabel={d < 0 ? "Fewer" : "More"} disabled={d < 0 ? nOf(e) <= 1 : nOf(e) >= e.qty} onPress={() => setNq(m => ({ ...m, [e.idx]: nOf(e) + d }))}
+    style={{ width: 44, height: 40, alignItems: "center", justifyContent: "center", opacity: (d < 0 ? nOf(e) <= 1 : nOf(e) >= e.qty) ? 0.35 : 1 }}><Icon name={d < 0 ? "minus" : "plus"} size={20} color={C.brand} /></Pressable>;
+  return (
+    <Sheet title={"Discount · " + (one ? one.name : lines.length + " items")} width={820} onClose={onClose} footer={<>
+      <View style={{ flex: 1 }}><T size={13} color={C.mut}>{one ? "Item total" : "Items total"}</T><T w="s" size={17}>{off > 0 ? cur(full - off) : cur(full - lines.reduce((a, l) => a + (+(l.disc || 0)), 0))}</T></View>
+      {lines.some(l => l.disc) ? <Btn height={48} label="Remove" textStyle={{ color: C.bad }} onPress={() => onLineDone(lines.map(l => ({ idx: l.idx })))} /> : null}
+      <Btn height={48} label="Cancel" onPress={onClose} />
+      <Btn kind="primary" height={48} label="Apply" disabled={!res || !(off > 0)} onPress={() => res && onLineDone(res)} /></>}>
+      <View style={{ flexDirection: "row", gap: 16 }}>
+        <View style={{ flex: 1 }}>
+          {ask ? <AskPad ask={ask} v={v} setV={setV} sym={sym} ok={vOk} tip={vTip} onBack={() => setAsk(null)} onAdd={() => vOk && add()} />
+            : !sets.length ? <T color={C.mut}>No discounts for items. Set a discount's Qualification to Item or Order & Item in the back office under Marketing → Discounts.</T>
+            : <Tiles sets={sets} picked={picked} ask={ask} cur={cur} off={(d, z) => !z && d.type === "fixed" && !d.open && +d.amount > cap + 1e-9} onTap={tap} />}
+        </View>
+        {/* the picked items: how many of each, each discount on its own line, then the item's total */}
+        <View style={{ width: 290, gap: 8 }}>{lines.map(e => { const f = e.price * e.qty, r = res?.find(z => z.idx === e.idx), now = r?.discs || have(e);
+          return <View key={e.idx} style={{ padding: 12, borderRadius: R.sm, backgroundColor: C.bg2, gap: 4 }}>
+            <View style={{ flexDirection: "row", gap: 8 }}><T w="s" color={C.brand}>{e.qty}×</T><T w="m" style={{ flex: 1 }} numberOfLines={1}>{e.name}</T><T w="s">{cur(f)}</T></View>
+            {many(e) ? <View style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", borderWidth: 1, borderColor: C.field, borderRadius: R.sm, backgroundColor: "#fff" }}>
+              {step(e, -1)}<T w="s" size={17} style={{ minWidth: 34, textAlign: "center" }}>{nOf(e)}</T>{step(e, 1)}</View> : null}
+            {now.map((d, k) => <View key={k} style={{ flexDirection: "row", gap: 8 }}><T size={13} color={C.ok} style={{ flex: 1 }} numberOfLines={1}>{d.name}{d.pct || d.rate ? ` (${d.pct || d.rate}%)` : ""}</T><T size={13} color={C.ok}>−{cur(d.pct ? f * d.pct / 100 : +(d.amt || 0))}</T></View>)}
+            {now.length ? <View style={{ flexDirection: "row" }}><T w="s" size={14} style={{ flex: 1 }}>Total</T><T w="s" size={14}>{cur(Math.max(0, f - (r ? +(r.disc || 0) : +(e.disc || 0))))}</T></View> : null}
+          </View>; })}</View>
+      </View>
+    </Sheet>);
 }
 
 // Charges: a tick per charge with its amount; an open charge asks its amount first

@@ -1,4 +1,5 @@
 -- pretend this is today's live data (one company, The Wok)
+insert into companies(id,name) values ('co_eatout','Eat Out') on conflict (id) do nothing;  -- the company the multi-company change created for the existing data
 insert into auth.users(id,email) values ('00000000-0000-0000-0000-00000000000a','ziad.khayat91@gmail.com');
 insert into brands(id,name) values ('brd_thewok','The Wok');
 insert into branches(id,name,brand_id,code) values ('br_hamra','Hamra','brd_thewok','HAM');

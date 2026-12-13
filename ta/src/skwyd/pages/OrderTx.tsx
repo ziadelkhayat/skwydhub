@@ -18,7 +18,7 @@ import { csv } from "./em";
 import { StoreFilter } from "./Team";
 import { rowKeys, rowRing } from "@/lib/row-keys";
 
-const PER = 50;
+const PER = 50, EXPORT_MAX = 20000;
 const n2 = (v: any) => (+v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
 const cutOf = (v?: string) => { const m = /^(\d{1,2}):(\d{2})/.exec(v || ""); return m ? Math.min(719, (+m[1]) * 60 + (+m[2])) : 0; };
 const isoDay = (d: Date) => new Date(+d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -33,10 +33,12 @@ export default function OrderTxPage() {
   const brIds = s ? s.branches.filter(b => live(b) && (!brand || brand.split(",").includes(b.brandId))).map(b => b.id) : [];
   const listKey = JSON.stringify([!!s, brand, branch, page]), [listSeen, setListSeen] = useState<string | null>(null);
   if (listKey !== listSeen) { setListSeen(listKey); if (s) setRows(null); }
+  // the transactions for the chosen stores, newest first (the list shows one page, Export all of them)
+  const txQ = (count = false) => { let q = sb.from("order_transactions").select("*", count ? { count: "exact" } : undefined).order("created_at", { ascending: false }).order("id");
+    if (branch) q = q.in("branch_id", branch.split(",")); else if (brand) q = q.in("branch_id", brIds.length ? brIds : ["-"]); return q; };
+  const [exporting, setExporting] = useState(false);
   useEffect(() => { if (!s) return; let off = false;
-    let q = sb.from("order_transactions").select("*", { count: "exact" }).order("created_at", { ascending: false }).range((page - 1) * PER, page * PER - 1);
-    if (branch) q = q.in("branch_id", branch.split(",")); else if (brand) q = q.in("branch_id", brIds.length ? brIds : ["-"]);
-    q.then(({ data, error, count }) => { if (off) return; if (error) { setErr(error.message); setRows([]); } else { setErr(""); setRows(data || []); setCount(count ?? (page - 1) * PER + (data || []).length); } });
+    txQ(true).range((page - 1) * PER, page * PER - 1).then(({ data, error, count }) => { if (off) return; if (error) { setErr(error.message); setRows([]); } else { setErr(""); setRows(data || []); setCount(count ?? (page - 1) * PER + (data || []).length); } });
     return () => { off = true; }; }, [!!s, brand, branch, page]); // eslint-disable-line react-hooks/exhaustive-deps
   // an opened transaction that isn't on this page (a shared link) is loaded on its own
   const [oneSeen, setOneSeen] = useState<[string | null, any[] | null] | null>(null);
@@ -73,6 +75,16 @@ export default function OrderTxPage() {
     </>;
   }
 
+  async function exportAll() {
+    setExporting(true);
+    try {
+      const all: any[] = [];
+      for (let from = 0; from < EXPORT_MAX; from += 1000) { const r = await txQ().range(from, from + 999); if (r.error) throw r.error; all.push(...r.data); if (r.data.length < 1000) break; }
+      csv("order-transactions.csv", [["Reference", "Store", "Order Reference", "Type", "Business Date", "Created"], ...all.slice(0, EXPORT_MAX).map(r => [r.ref, bName(r.branch_id), r.order_no || "", kindName(r.kind), bd(r), fmtDateTime(r.created_at)])]);
+      if (all.length >= EXPORT_MAX) toast(`Export stops at ${EXPORT_MAX.toLocaleString("en-US")} transactions. Pick one store to get the rest.`, "error");
+    } catch (e: any) { toast("Couldn't export: " + (e?.message || e), "error"); }
+    setExporting(false);
+  }
   const pages = Math.max(1, Math.ceil(count / PER));
   return <>
     <PageBreadcrumb pageTitle="Order Transactions" />
@@ -80,7 +92,7 @@ export default function OrderTxPage() {
     <div className="space-y-3">
       <div className="flex flex-col gap-3 border-b border-gray-200 p-4 sm:flex-row sm:items-center dark:border-gray-800">
         <StoreFilter s={s as any} brand={brand} setBrand={v => { setBrand(v); setPage(1); }} branch={branch} setBranch={v => { setBranch(v); setPage(1); }} />
-        <Button type="button" variant="secondary" className="gap-2 sm:ms-auto" disabled={!rows?.length} onClick={() => csv("order-transactions.csv", [["Reference", "Store", "Order Reference", "Type", "Business Date", "Created"], ...(rows || []).map(r => [r.ref, bName(r.branch_id), r.order_no || "", kindName(r.kind), bd(r), fmtDateTime(r.created_at)])])}><RiDownload2Line className="size-5" />Export</Button>
+        <Button type="button" variant="secondary" className="gap-2 sm:ms-auto" disabled={!rows?.length || exporting} onClick={() => void exportAll()}><RiDownload2Line className="size-5" />{exporting ? "Exporting…" : "Export"}</Button>
       </div>
       {err ? <EmptyState text={"Couldn't load the transactions: " + err} /> : rows === null ? <p className="p-10 text-center text-sm text-gray-500">Loading…</p> : !rows.length ? <EmptyState text="No transactions yet" /> :
         <div className="overflow-x-auto"><Table className="w-full min-w-[760px]"><TableHead><TableRow>{["Reference", "Store", "Order Reference", "Type", "Business Date", "Created"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>

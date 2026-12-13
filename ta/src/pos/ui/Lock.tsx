@@ -27,7 +27,7 @@ export function Lock() {
     <SplitShell store={[brand?.name, branch?.name].filter(Boolean).join(" · ")} foot={[(device as any)?.name, acct ? "Account " + acct : ""].filter(Boolean).join(" · ")}>
       <h1 className="text-2xl font-semibold">Enter Your PIN</h1>
       <div key={errN} className={errN && err ? "pos-nudge" : ""}><Dots n={pin.length} navy /></div>
-      <p className="min-h-5" aria-live="polite"><span className="sr-only">{err}</span></p>{/* a wrong PIN: the dots shake (no red text) */}
+      <p className="min-h-5 text-sm text-red-600 dark:text-red-500" aria-live="polite">{err}</p>{/* a wrong PIN: the dots shake and it says so, as on the Android POS */}
       <Keypad onKey={press} round />
       <Button variant="light" disabled={syncing} onClick={() => { setSyncing(true); reload(); setTimeout(() => setSyncing(false), 1500); }}
         className="mt-1 h-12 gap-1.5 px-4 text-base">

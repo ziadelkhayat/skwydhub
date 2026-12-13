@@ -35,6 +35,7 @@ export function receiptText(S: Data, branch: Row | null, o: Row) {
   if (o.status === "refund") L.push(ctr("*** REFUND ***"));
   L.push(a.showOrderNo === false ? typ : row("Order " + (o.no || "—"), typ));
   if (o.ref) L.push("Ref " + o.ref); if (a.rcptInvoice && o.invoiceNo) L.push("Check " + inv(o.invoiceNo));
+  if (o.status === "refund" && o.invoiceRef) L.push("Refund of check " + inv(o.invoiceRef));
   if (a.rcptSource && o.source) L.push("Source: " + o.source); if (o.type === "dinein" && +o.guests) L.push("Guests: " + o.guests);
   if (a.rcptCustomer && (o.customerName || o.phone)) L.push([o.customerName, o.type === "pickup" && a.phoneOnPickup === false ? "" : o.phone].filter(Boolean).join(" · "));
   L.push(when(o.createdAt), "-".repeat(W));
@@ -44,8 +45,12 @@ export function receiptText(S: Data, branch: Row | null, o: Row) {
   L.push("-".repeat(W));
   if (+o.discount) L.push(row(o.promo?.name ? String(o.promo.name).slice(0, 22) : o.discountType === "amt" ? "Discount" : "Discount " + o.discountPct + "%", "-" + (+o.discount).toFixed(dec)));
   (o.charges || []).filter((c: any) => +c.amount).forEach((c: any) => L.push(row(c.name, (+c.amount).toFixed(dec))));
-  if (a.showSubtotal !== false) L.push(row("Subtotal", net.toFixed(dec)));
+  // Subtotal + Delivery + Tax + Rounding = TOTAL
+  const fee = +o.deliveryFee || 0, rnd = +(o.payment?.rounding ?? o.rounding) || 0;
+  if (a.showSubtotal !== false) L.push(row("Subtotal", (net - fee - rnd).toFixed(dec)));
+  if (fee) L.push(row("Delivery", fee.toFixed(dec)));
   if (a.rcptTax) L.push(row("Tax", (+o.tax || 0).toFixed(dec)));
+  if (rnd) L.push(row("Rounding", rnd.toFixed(dec)));
   L.push(row("TOTAL " + sym, (+o.total || 0).toFixed(dec)));
   const t2 = money2(S, +o.total || 0); if (t2) L.push(row("", "= " + t2));
   if (o.payment) { const p = o.payment; L.push(row((o.status === "refund" ? "Refunded (" : "Paid (") + p.method + ")", Math.abs(+p.tendered || 0).toFixed(dec))); if (+p.change) L.push(row("Change", (+p.change).toFixed(dec))); }
@@ -72,17 +77,45 @@ export function printerHas(S: Data, pr: Printer, it: any) {
 const b64 = (bytes: number[]) => { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.slice(i, i + 0x8000)); return btoa(s); };
 // receipt printers don't read UTF-8: the text goes out in the Windows-1252 code page (selected with ESC t 16), one byte a character.
 // The spaces times are written with become plain spaces, × an x, dashes a hyphen; anything else outside the page prints as "?".
-// (Arabic needs a printer with an Arabic code page and font, or the ticket sent as a picture: not done here.)
+// A line with letters the page doesn't have (Arabic, …) is drawn as a picture in the browser and printed as that (ESC/POS raster).
 const HI = "€?‚ƒ„…†‡ˆ‰Š‹Œ?Ž??‘’“”•–—˜™š›œ?žŸ";   // Windows-1252 0x80–0x9F ("?" = unused)
-const cp1252 = (t: string) => Array.from(t.replace(/[\u00a0\u2007\u2009\u202f]/g, " ").replace(/×/g, "x").replace(/[\u2010-\u2015\u2212]/g, "-")).map(c => {
+const norm = (t: string) => Array.from(t.replace(/[\u00a0\u2007\u2009\u202f]/g, " ").replace(/×/g, "x").replace(/[\u2010-\u2015\u2212]/g, "-"));
+const cp1252 = (t: string) => norm(t).map(c => {
   const n = c.codePointAt(0)!, k = HI.indexOf(c); return n < 0x80 || (n >= 0xa0 && n <= 0xff) ? n : k >= 0 ? 0x80 + k : 0x3f; });
-export const escpos = (text: string, copies = 1) => { const one = [0x1b, 0x40, 0x1b, 0x74, 16, ...cp1252(text.replace(/\r/g, "") + "\n\n\n\n"), 0x1d, 0x56, 0x42, 0x00]; const all: number[] = []; for (let k = 0; k < Math.max(1, copies); k++) all.push(...one); return b64(all); };
+const fits = (t: string) => { const ch = norm(t); return cp1252(t).every((b, i) => b !== 0x3f || ch[i] === "?"); };   // every letter is on the code page
+const DOTS = W * 12;   // the printer's font is 12 dots wide: a picture line is as wide as the text lines
+// one line as a picture, keeping the receipt's layout: its leading spaces, a centred line centred, an amount after 2+ spaces at the right edge
+function raster(line: string): number[] | null {
+  const cw = DOTS / W, px = cw * 2, h = Math.ceil(px * 1.3) + 4;
+  const cv = document.createElement("canvas"); cv.width = DOTS; cv.height = h;
+  const c = cv.getContext("2d"); if (!c) return null;
+  c.fillStyle = "#fff"; c.fillRect(0, 0, DOTS, h); c.fillStyle = "#000"; c.textBaseline = "alphabetic"; c.font = `${px}px sans-serif`;
+  const y = Math.round(px + 2), body = line.trimEnd(), lead = body.length - body.trimStart().length;
+  const put = (t: string, x: number, end: number) => { const w = c.measureText(t).width, k = w > end - x && w > 0 ? Math.max(0.6, (end - x) / w) : 1;
+    c.save(); c.beginPath(); c.rect(x, 0, end - x, h); c.clip(); c.translate(x, 0); c.scale(k, 1); c.fillText(t, 0, y); c.restore(); };
+  const m = body.match(/^(.*\S)\s{2,}(\S+)$/);
+  if (m) { const rw = c.measureText(m[2]).width; c.fillText(m[2], DOTS - rw, y); put(m[1].trimStart(), lead * cw, DOTS - rw - cw); }
+  else { const t = body.trim(), centred = lead > 0 && Math.abs(lead - Math.floor((W - Array.from(t).length) / 2)) <= 1;
+    put(t, Math.min(centred ? Math.max(0, (DOTS - c.measureText(t).width) / 2) : lead * cw, DOTS - cw), DOTS); }
+  const wb = DOTS / 8, px8 = c.getImageData(0, 0, DOTS, h).data, out = [0x1d, 0x76, 0x30, 0, wb & 0xff, wb >> 8, h & 0xff, h >> 8];
+  for (let r = 0; r < h; r++) for (let b = 0; b < wb; b++) { let v = 0;
+    for (let k = 0; k < 8; k++) { const i = (r * DOTS + b * 8 + k) * 4; if (px8[i] * 0.299 + px8[i + 1] * 0.587 + px8[i + 2] * 0.114 < 128) v |= 0x80 >> k; }
+    out.push(v); }
+  return out;
+}
+export function escpos(text: string, copies = 1) {
+  const body: number[] = [];
+  for (const ln of text.replace(/\r/g, "").split("\n")) { let pic: number[] | null = null; if (!fits(ln)) try { pic = raster(ln); } catch { /* printed as text */ } if (pic) body.push(...pic); else body.push(...cp1252(ln), 0x0a); }
+  const one = [0x1b, 0x40, 0x1b, 0x74, 16, ...body, 0x0a, 0x0a, 0x0a, 0x0a, 0x1d, 0x56, 0x42, 0x00];
+  const all: number[] = []; for (let k = 0; k < Math.max(1, copies); k++) all.push(...one); return b64(all);
+}
 
 // send a job to every printer of its kind; returns the problems (empty = printed) or, with no native printer, the text to show
-export async function printJob(device: Row, kind: "receipt" | "kitchen", make: (pr: Printer) => string | null): Promise<{ bad: string[]; preview?: string; n: number }> {
+export async function printJob(device: Row, kind: "receipt" | "kitchen", make: (pr: Printer) => string | null): Promise<{ bad: string[]; preview?: string; n: number; none?: boolean }> {
   const list = printers(device).filter(x => x.on !== false && (x.kind === kind || (kind === "receipt" && x.kind === "order")));
   if (!list.length) return { bad: ["No printer available. Add one in the back office: Manage → Devices → this device → Printers."], n: 0 };
   const jobs = list.map(pr => [pr, make(pr)] as const).filter(([, t]) => t);
+  if (!jobs.length) return { bad: [], n: 0, none: true };   // no printer takes any of these items (kitchen printers limited to other categories)
   if (!RawPrinter) return { bad: [], preview: jobs.map(([, t]) => t).join("\n\n"), n: 0 };
   const bad: string[] = [];
   for (const [pr, t] of jobs) {

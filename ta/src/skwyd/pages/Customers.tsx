@@ -26,7 +26,7 @@ import { DateInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
 import { toast } from "../ui/toast-lib";
 import { FlagPick } from "@/lib/flags";
-import { isoOfDial } from "@/lib/flags-lib";
+import { isoOfDial, splitDial } from "@/lib/flags-lib";
 import { phoneCheck } from "@/lib/phone";
 import { TabNavigationLink } from "@/components/tremor/TabNavigation";
 
@@ -215,7 +215,7 @@ function CustImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
 
 // inline: the form laid out on the customer's page (head draws the page title with the Save button)
 export function CustomerDialog({ c, onClose, onSaved, inline }: { c: any; onClose: () => void; onSaved: () => void; inline?: (btns: React.ReactNode) => React.ReactNode }) {
-  const sp = (() => { const p = String(c?.phone || ""); const cc = CCS.find(x => p.startsWith(x)) || "+961"; return { cc, num: p.startsWith(cc) ? p.slice(cc.length) : p }; })();
+  const sp = splitDial(c?.phone);
   const [name, setName] = useState(c?.name || ""), [cc, setCc] = useState(sp.cc), [num, setNum] = useState(sp.num), [email, setEmail] = useState(c?.email || "");
   const [bday, setBday] = useState(c?.birthday || ""), [gender, setGender] = useState(c?.gender || ""), [notes, setNotes] = useState(c?.notes || ""), [black, setBlack] = useState(!!c?.blacklisted);
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false);
@@ -235,7 +235,7 @@ export function CustomerDialog({ c, onClose, onSaved, inline }: { c: any; onClos
           <F l="Name" req full><Input value={name} onChange={e => setName(e.target.value)} /></F>
           {/* the country code and the number, each in its own box */}
           <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3">
-            <div className="flex w-full flex-col gap-1.5"><Label className="font-medium mb-1.5 block">Code</Label><FlagPick iso={isoOfDial(cc)}><SelectNative aria-label="Country code" className={sel} value={cc} onChange={e => setCc(e.target.value)}>{CCS.map(x => <option key={x}>{x}</option>)}</SelectNative></FlagPick></div>
+            <div className="flex w-full flex-col gap-1.5"><Label className="font-medium mb-1.5 block">Code</Label><FlagPick iso={isoOfDial(cc)}><SelectNative aria-label="Country code" className={sel} value={cc} onChange={e => setCc(e.target.value)}>{(CCS.includes(cc) ? CCS : [cc, ...CCS]).map(x => <option key={x}>{x}</option>)}</SelectNative></FlagPick></div>
             <F l="Phone Number" req><Input type="tel" inputMode="tel" value={num} onChange={e => setNum(e.target.value)} /></F></div>
           <F l="Email"><Input type="email" value={email} onChange={e => setEmail(e.target.value)} /></F>
           <F l="Birth Date"><DateInput value={bday || ""} onChange={setBday} /></F>
