@@ -7,6 +7,7 @@ import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { cx } from "@/components/tremor/utils";
+import { useWinKeys } from "@/lib/win-keys";
 import { SkwydMark } from "@/components/shared/skwyd-logo";
 import { useContext, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -20,6 +21,7 @@ export function TitleIcon({ name: N }: { name?: TIcon }) {
 
 export function Panel({ area, title, sub, onClose: close0, action, children, className, cartOpen, back: back0, icon }: { area: { cartW: string; top?: number; bottom?: number; bg?: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: TIcon }) {
   const fb = useContext(FnBack), back = back0 || (fb ? "Back" : undefined), onClose = !back0 && fb ? fb : close0;
+  const win = useRef<HTMLElement>(null); useWinKeys(win, onClose);
   return (
     <>
       {/* the cart stays visible; a tap on it closes the window */}
@@ -30,7 +32,7 @@ export function Panel({ area, title, sub, onClose: close0, action, children, cla
         requestAnimationFrame(() => { const el = document.elementFromPoint(px, py) as HTMLElement | null, b = el?.closest("button, [role=button], a") as HTMLElement | null; if (b && b.getAttribute("aria-label") !== "Close") b.click(); }); }} />}
       {/* on the register: only the menu's place, so the top buttons and the bottom bar stay in view */}
       <div className={cx("fixed right-0 z-30 flex", area.top ? "px-4" : "inset-y-0 bg-gray-50 p-4 dark:bg-gray-950")} style={area.top ? { left: area.cartW, top: 0, paddingTop: area.top, bottom: area.bottom, background: area.bg } : { left: area.cartW }}>
-        <Card asChild className="pos-win-in flex min-w-0 flex-1 flex-col overflow-hidden p-0"><section role="dialog" aria-label={typeof title === "string" ? title : "Window"}>
+        <Card asChild className="pos-win-in flex min-w-0 flex-1 flex-col overflow-hidden p-0 outline-none"><section ref={win} data-win tabIndex={-1} role="dialog" aria-label={typeof title === "string" ? title : "Window"}>
           <header className="flex shrink-0 items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-900">
             {back ? <Button variant="secondary" className="h-12 shrink-0 gap-1.5 px-4 text-base" onClick={onClose}><RiArrowLeftLine className="size-5" aria-hidden="true" />{back}</Button>
               : <Button variant="secondary" aria-label="Close" className="size-12 shrink-0 p-0" onClick={onClose}><RiCloseLine className="size-6" aria-hidden="true" /></Button>}

@@ -205,7 +205,7 @@ export function TileAsk({ grid, id, children, onKey, dot, footer, onClose, onEnt
     const up = below + h > H && tTop - 10 - h >= 0, top = up ? tTop - 10 - h : Math.max(0, Math.min(below, H - h));
     setPos({ top, left, arrow: g.offsetLeft + cx - left, w, up, h }); }, [id, grid]);   // eslint-disable-line react-hooks/exhaustive-deps -- touch never changes on a page (POS app or Call Center)
   // Enter adds, Escape closes (any keyboard)
-  useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === "Enter") { e.preventDefault(); enterRef.current?.(); } else if (e.key === "Escape") closeRef.current(); };
+  useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === "Enter") { e.preventDefault(); enterRef.current?.(); } else if (e.key === "Escape") { e.preventDefault(); closeRef.current(); } };
     window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, []);
   // the Call Center (a computer): typed on its keyboard, no keypad
   useEffect(() => { if (touch) return;
