@@ -160,9 +160,9 @@ export function CompanyPage() {
     <PageBreadcrumb pageTitle="Companies" current={c.name} />
     <div className="mb-6 flex flex-wrap items-center gap-3"><Button asChild variant="secondary" className="gap-2"><Link to="/companies"><RiArrowLeftLine className="size-5" />Companies</Link></Button>
       <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{c.name}</h2><State c={c} /><span className="flex-1" /><Button type="button" onClick={viewAs}>Open Summary</Button></div>
-    <div className="relative w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xs dark:border-gray-900 dark:bg-[#090E1A] mb-6 grid grid-cols-2 gap-x-6 gap-y-5 p-5 lg:grid-cols-4">{([["Account Number", c.account_no || "—"], [s.status === "trial" ? "Trial Ends" : "Paid Until", dmy(s.status === "trial" ? s.trial_ends_at : s.paid_until)], ["Locks On", x.complimentary ? "Never" : dmy(x.lockAt)],
+    <Card className="overflow-hidden mb-6 grid grid-cols-2 gap-x-6 gap-y-5 p-5 lg:grid-cols-4">{([["Account Number", c.account_no || "—"], [s.status === "trial" ? "Trial Ends" : "Paid Until", dmy(s.status === "trial" ? s.trial_ends_at : s.paid_until)], ["Locks On", x.complimentary ? "Never" : dmy(x.lockAt)],
       ["POS Devices In Use", `${x.posUsed ?? 0} of ${x.complimentary ? "∞" : s.pos_devices ?? 0}`], ["Warehouses In Use", `${x.warehousesUsed ?? 0} of ${x.complimentary ? "∞" : s.warehouses ?? 1}`], ["Stores", String(x.branches ?? 0)], ["Next Invoice", money(c.quote?.total, cur)], ["Owed", Number(x.owed) ? money(x.owed, cur) : "—"]] as [string, string][]).map(([l, v]) =>
-      <div key={l}><p className="mb-1 text-xs text-gray-500 dark:text-gray-400">{l}</p><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{v}</b></div>)}</div>
+      <div key={l}><p className="mb-1 text-xs text-gray-500 dark:text-gray-400">{l}</p><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{v}</b></div>)}</Card>
     <PlanForm key={c.id + tick} c={c} onSaved={refresh} />
     <Invoices1 c={c} inv={inv} onChange={refresh} />
   </>;
@@ -179,7 +179,7 @@ function PlanForm({ c, onSaved }: { c: any; onSaved: () => Promise<void> }) {
       company: { name: v.name.trim(), contactName: (v.firstName.trim() + " " + v.lastName.trim()).trim(), firstName: v.firstName.trim(), lastName: v.lastName.trim(), email: v.email.trim(), phone: fullPhone(v.dial, v.phone), category: v.category, subcategory: v.subcategory, country: v.country, currency: v.currency } } });
       toast("Saved"); await onSaved(); } catch (e: any) { toast(e.message, "error"); } setBusy(false); };
   return <>
-    <div className="relative w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xs dark:border-gray-900 dark:bg-[#090E1A] mb-6 p-5"><h3 className="mb-4 text-base font-medium text-gray-900 dark:text-gray-50">Business & Owner</h3>
+    <Card className="overflow-hidden mb-6 p-5"><h3 className="mb-4 text-base font-medium text-gray-900 dark:text-gray-50">Business & Owner</h3>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <F l="Business Name"><Input value={v.name} onChange={e => set("name", e.target.value)} /></F>
         <F l="Owner First Name"><Input value={v.firstName} onChange={e => set("firstName", e.target.value)} /></F>
@@ -190,8 +190,8 @@ function PlanForm({ c, onSaved }: { c: any; onSaved: () => Promise<void> }) {
         <F l="Currency"><SelectNative value={v.currency} onChange={e => set("currency", e.target.value)}>{CURRENCIES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
         <F l="Business Category"><SelectNative value={v.category} onChange={e => setV(o => ({ ...o, category: e.target.value, subcategory: "" }))}><option value="">None</option>{CATEGORIES.map(([k]) => <option key={k}>{k}</option>)}</SelectNative></F>
         <F l="Business Subcategory"><SelectNative disabled={!v.category} value={v.subcategory} onChange={e => set("subcategory", e.target.value)}><option value="">None</option>{subs.map(x => <option key={x}>{x}</option>)}</SelectNative></F>
-      </div></div>
-    <div className="relative w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xs dark:border-gray-900 dark:bg-[#090E1A] mb-6 p-5"><h3 className="mb-4 text-base font-medium text-gray-900 dark:text-gray-50">Subscription</h3>
+      </div></Card>
+    <Card className="overflow-hidden mb-6 p-5"><h3 className="mb-4 text-base font-medium text-gray-900 dark:text-gray-50">Subscription</h3>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <F l="Status"><SelectNative value={v.status} onChange={e => set("status", e.target.value)}><option value="trial">Trial</option><option value="active">Active</option><option value="cancelled">Cancelled</option></SelectNative></F>
         <F l="Billing"><SelectNative value={v.cycle} onChange={e => set("cycle", e.target.value)}><option value="monthly">Monthly</option><option value="yearly">Yearly</option></SelectNative></F>
@@ -206,7 +206,7 @@ function PlanForm({ c, onSaved }: { c: any; onSaved: () => Promise<void> }) {
         <Label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={v.complimentary} onCheckedChange={(chk) => set("complimentary", chk)} />Free (Never Billed)</Label>
         <div className="sm:col-span-2 xl:col-span-4"><F l="Notes"><Textarea rows={2} value={v.notes} onChange={e => set("notes", e.target.value)} /></F></div>
       </div>
-      <div className="mt-5 flex justify-end"><Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></div></div>
+      <div className="mt-5 flex justify-end"><Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></div></Card>
   </>;
 }
 const InvState = ({ i }: { i: any }) => { const nowT = useNow(), over = i.status === "open" && new Date(i.due_at) < new Date(nowT);
@@ -311,15 +311,15 @@ export function AdminSettings() {
   const set = (k: string, x: any) => setV(o => ({ ...o, [k]: x }));
   return <>
     <PageBreadcrumb pageTitle="Settings" />
-    <div className="relative w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xs dark:border-gray-900 dark:bg-[#090E1A] mb-6 p-5"><h3 className="mb-1 text-base font-medium text-gray-900 dark:text-gray-50">Trials & Payments</h3>
+    <Card className="overflow-hidden mb-6 p-5"><h3 className="mb-1 text-base font-medium text-gray-900 dark:text-gray-50">Trials & Payments</h3>
       <p className="mb-4 text-sm text-gray-500">After the trial or the paid period ends, the company has the grace period to pay. Then its back office, POS and online ordering lock until an invoice is paid. Its data is kept.</p>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3"><F l="Free Trial (Days)"><Input type="number" min="0" value={v.trialDays} onChange={e => set("trialDays", e.target.value)} /></F>
         <F l="Grace Period (Days)"><Input type="number" min="0" value={v.graceDays} onChange={e => set("graceDays", e.target.value)} /></F>
         <F l="Currency"><SelectNative value={v.currency} onChange={e => set("currency", e.target.value)}>{["USD", "EUR", "LBP"].map(x => <option key={x}>{x}</option>)}</SelectNative></F>
         <F l="Support Phone"><Input value={v.supportPhone} onChange={e => set("supportPhone", e.target.value)} /></F>
         <F l="Support Email"><Input type="email" value={v.supportEmail} onChange={e => set("supportEmail", e.target.value)} /></F></div>
-      <p className="mt-3 text-xs text-gray-500">Restaurants see the support phone and email on their Subscription page and lock screen.</p></div>
-    <div className="relative w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xs dark:border-gray-900 dark:bg-[#090E1A] mb-6 p-5"><h3 className="mb-1 text-base font-medium text-gray-900 dark:text-gray-50">Invoices</h3>
+      <p className="mt-3 text-xs text-gray-500">Restaurants see the support phone and email on their Subscription page and lock screen.</p></Card>
+    <Card className="overflow-hidden mb-6 p-5"><h3 className="mb-1 text-base font-medium text-gray-900 dark:text-gray-50">Invoices</h3>
       <p className="mb-4 text-sm text-gray-500">Every morning, each business whose trial or paid period ends within these days gets its next invoice, due the day the period ends.</p>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2"><F l="Billing Name"><Input placeholder="Skwyd Hub S.A.R.L" value={v.billingName} onChange={e => set("billingName", e.target.value)} /></F>
         <F l="Tax Number"><Input value={v.billingTaxNo} onChange={e => set("billingTaxNo", e.target.value)} /></F>
@@ -327,7 +327,7 @@ export function AdminSettings() {
         <div className="sm:col-span-2"><F l="How To Pay"><Textarea rows={3} placeholder="Bank transfer to … · IBAN … · or Whish to …" value={v.paymentInstructions} onChange={e => set("paymentInstructions", e.target.value)} /></F></div>
         <div className="sm:col-span-2"><F l="Invoice Footer"><Input placeholder="Thank you for running your business on skwyd hub." value={v.invoiceFooter} onChange={e => set("invoiceFooter", e.target.value)} /></F></div>
         <F l="Create Invoices Automatically"><SelectNative value={v.autoInvoice ? "1" : "0"} onChange={e => set("autoInvoice", e.target.value === "1")}><option value="1">Yes</option><option value="0">No</option></SelectNative></F>
-        <F l="Days Before The Period Ends"><Input type="number" min="0" max="60" value={v.invoiceDaysBefore} onChange={e => set("invoiceDaysBefore", e.target.value)} /></F></div></div>
+        <F l="Days Before The Period Ends"><Input type="number" min="0" max="60" value={v.invoiceDaysBefore} onChange={e => set("invoiceDaysBefore", e.target.value)} /></F></div></Card>
     <div className="flex justify-end"><Button type="button" disabled={busy} onClick={async () => { setBusy(true);
       try { await rpc("slick_pa_save_settings", { p: { trialDays: +v.trialDays || 0, graceDays: +v.graceDays || 0, currency: v.currency, supportPhone: v.supportPhone.trim(), supportEmail: v.supportEmail.trim(), billingName: v.billingName.trim(), billingTaxNo: v.billingTaxNo.trim(), billingAddress: v.billingAddress.trim(),
         paymentInstructions: v.paymentInstructions.trim(), invoiceFooter: v.invoiceFooter.trim(), autoInvoice: v.autoInvoice, invoiceDaysBefore: Math.max(0, +v.invoiceDaysBefore || 0) } }); toast("Saved"); await reload(); } catch (e: any) { toast(e.message, "error"); } setBusy(false); }}>{busy ? "Saving…" : "Save"}</Button></div>

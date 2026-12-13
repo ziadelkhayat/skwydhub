@@ -1,3 +1,4 @@
+import { Badge } from "@/components/tremor/Badge";
 // Order status: a full page that follows the order live (the store's steps, the driver, the live map), and the "track your order" bar on the menu.
 import { RiArrowRightSLine, RiCheckLine, RiCloseCircleLine, RiCloseLine, RiMegaphoneLine, RiPhoneLine, RiTimeLine, RiWhatsappLine } from "@remixicon/react";
 import { useState } from "react";
@@ -25,7 +26,7 @@ function Body() {
       <h2 className="mt-3 text-xl font-semibold text-gray-900 dark:text-gray-50">{tkTitle(x)}</h2>
       {x.type === "delivery" && x.driver_name && x.driver_status !== "declined" && st >= 1 && st < 3 && <p className="mt-1 text-sm text-gray-700 dark:text-gray-300">Your driver: <b className="font-semibold">{x.driver_name}</b></p>}
       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{bad ? "Sorry, the restaurant couldn't take this order. Please contact them for details." : steps[st][1]}</p>
-      {x.no && <span className="mt-2 inline-block rounded-md bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700 dark:bg-gray-900 dark:text-gray-300">Order #{x.no}</span>}
+      {x.no && <Badge variant="neutral" className="mt-2">Order #{x.no}</Badge>}
     </div>
     {x.type === "delivery" && x.track && x.picked_at && !x.delivered_at && tkLive(x) && <Card className="p-0"><b className="block px-4 pt-3 text-sm font-semibold">Live location</b>
       <iframe src={`/track/${encodeURIComponent(x.track)}?embed=1`} title="Where your order is" loading="lazy" className="mt-2 h-64 w-full rounded-b-lg border-0" /></Card>}

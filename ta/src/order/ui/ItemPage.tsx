@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableRow } from "@/components/tremor/Table";
 // The item page: photo, description, price, variants and option groups, special instructions, quantity, then add to (or update in) the basket.
 import { RiAddLine, RiCheckLine, RiCloseLine, RiDeleteBinLine, RiHeart3Fill, RiHeart3Line, RiShareLine, RiSubtractLine } from "@remixicon/react";
 import { useEffect, useRef, useState } from "react";
@@ -99,7 +100,7 @@ function Body({ it, close }: { it: ItemOpen; close: () => void }) {
             {src.nutrition?.calories != null && src.nutrition.calories !== "" && <span className="text-xs text-gray-500 dark:text-gray-400">{src.nutrition.calories} kcal</span>}</div>
           {(src.allergens || []).length > 0 && <div className="mt-3 flex flex-wrap items-center gap-1.5"><b className="text-xs font-semibold text-gray-700 dark:text-gray-300">Contains</b>{(src.allergens || []).map(a => <Badge key={a} variant="warning">{a}</Badge>)}</div>}
           {nut.length > 0 && <details className="mt-3 rounded-lg border border-gray-200 text-sm dark:border-gray-800"><summary className="cursor-pointer px-3 py-2 font-medium text-gray-900 dark:text-gray-50">Nutritional values</summary>
-            <table className="w-full text-sm"><tbody className="divide-y divide-gray-200 dark:divide-gray-800">{nut.map(([k, l, u]) => <tr key={k}><td className="px-3 py-1.5 text-gray-600 dark:text-gray-400">{l}</td><td className="px-3 py-1.5 text-right font-medium text-gray-900 tabular-nums dark:text-gray-50">{src.nutrition![k]} {u}</td></tr>)}</tbody></table></details>}
+            <Table><TableBody>{nut.map(([k, l, u]) => <TableRow key={k}><TableCell className="px-3 py-1.5">{l}</TableCell><TableCell className="px-3 py-1.5 text-right font-medium text-gray-900 tabular-nums dark:text-gray-50">{src.nutrition![k]} {u}</TableCell></TableRow>)}</TableBody></Table></details>}
 
           {kids.length > 1 && <Group id="ig-v" title={(p.variants || []).find(v => v.group)?.group || "Choose one"} rule="Choose 1" req done={!!kid} bad={err === -2} nudge={nudge}>
             {kids.map(k => <Button key={k.p.id} variant="ghost" type="button" className={optRow} onClick={() => { setKid(k.p); setSel(initSel(k.p)); setErr(-1); }}><Mark on={kid === k.p} round /><span className="flex-1">{k.name}</span><span className="text-gray-500 dark:text-gray-400">{usd(priceOf(at, k.p))}</span></Button>)}

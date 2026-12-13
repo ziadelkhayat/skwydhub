@@ -1,3 +1,4 @@
+import { Card } from "@/components/tremor/Card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
 import { RiAddLine, RiArrowDownSLine, RiArrowLeftLine, RiCloseLine } from "@remixicon/react";
 import { inBS, useBrandStore } from "../ui/brand-store";
@@ -136,13 +137,13 @@ function Tree({ s, M, open }: { s: S; M: M; open: (b: string, c: string) => void
   const loose = list.filter(b => !b.brandId || !brands.some(x => x.id === b.brandId));
   return <>
     <PageBreadcrumb pageTitle="Sales Channels" />
-    <div className="relative w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xs dark:border-gray-900 dark:bg-[#090E1A] divide-y divide-gray-100 overflow-hidden dark:divide-gray-800">
+    <Card className="overflow-hidden divide-y divide-gray-100 dark:divide-gray-800 p-0">
       {!list.length ? <EmptyState text="No active stores." /> : <>
         {brands.map(bd => { const bs = list.filter(b => b.brandId === bd.id), on = ex.has("b:" + bd.id); return <div key={bd.id}>
           <Button type="button" variant="ghost" onClick={() => tog("b:" + bd.id)} className="h-auto justify-start whitespace-normal rounded-none border-0 font-normal flex w-full items-center gap-3 px-5 py-4 text-start text-base hover:bg-gray-50 dark:hover:bg-gray-900"><Chev on={on} /><b className="font-semibold text-gray-900 dark:text-gray-50">{bd.name}</b><span className="text-sm text-gray-500">{bs.length} store{bs.length === 1 ? "" : "s"}</span></Button>
           {on && (bs.length ? bs.map(brRow) : <p className="px-5 pb-3 ps-10 text-sm text-gray-500">No stores in this brand.</p>)}</div>; })}
         {loose.map(brRow)}</>}
-    </div>
+    </Card>
     {dlg && <ScDialog s={s} M={M} b={dlg} code="" onClose={() => setDlg(null)} onSaved={c => open(dlg, c)} />}
   </>;
 }

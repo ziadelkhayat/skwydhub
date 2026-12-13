@@ -1,3 +1,4 @@
+import { Card } from "@/components/tremor/Card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
 import { RiCloseLine, RiDownload2Line } from "@remixicon/react";
 import { FilterSelect, inSel } from "@/components/tremor/data-table/FilterSelect";
@@ -103,7 +104,7 @@ export function TimeClockPage() {
         </div>
         {tab === "sheet" && <p className="border-t border-gray-100 px-5 py-3 text-xs text-gray-500 sm:px-6 dark:border-gray-800">Overtime counts hours over 8 in a day. Late means clocking in more than 5 minutes after the published shift starts; Unscheduled means no published shift. Estimated pay uses each employee's hourly or daily rate (Edit Employee → Pay).</p>}
       </div>
-      {tab === "sheet" && <div className="relative w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xs dark:border-gray-900 dark:bg-[#090E1A] mt-6">
+      {tab === "sheet" && <Card className="overflow-hidden mt-6 p-0">
         <h3 className="px-5 py-4 text-lg font-semibold text-gray-800 sm:px-6 dark:text-gray-50">Entries</h3>
         <div className="max-w-full overflow-x-auto border-t border-gray-200 dark:border-gray-800">
           {!items.length ? <EmptyState text="No clock-ins in this period." /> : <Table className="min-w-full"><TableHead><TableRow>
@@ -117,7 +118,7 @@ export function TimeClockPage() {
                 <TableCell>{bName(x.branchId)}</TableCell><TableCell>{u?.jobTitle || "—"}</TableCell><TableCell>{dmy(dayOf(x.in, tz))} {hm(x.in, tz)}</TableCell><TableCell>{x.out ? dmy(dayOf(x.out, tz)) + " " + hm(x.out, tz) : "—"}</TableCell>
                 <TableCell className="text-end">{h.toFixed(2)}</TableCell><TableCell className="text-end">{(h - o).toFixed(2)}</TableCell><TableCell className="text-end">{o ? o.toFixed(2) : "—"}</TableCell><TableCell className="text-end">—</TableCell>
                 <TableCell className="text-end"><Button type="button" variant="secondary" onClick={() => setEdit(x)} className="gap-1.5 px-2 py-1 text-xs">Edit</Button></TableCell></TableRow>; })}</TableBody></Table>}
-        </div></div>}
+        </div></Card>}
       {edit && <EditClock x={edit} who={byId[edit.userId]?.name || edit.name} store={bName(edit.branchId)} onClose={() => setEdit(null)}
         onSave={(a, b) => save((_, l) => { const i = at(l, edit); l[i] = { ...l[i], in: a, out: b, editedBy: who(staff) }; return { log: l }; })}
         onDelete={() => save((_, l) => { l.splice(at(l, edit), 1); return { log: l }; })} />}

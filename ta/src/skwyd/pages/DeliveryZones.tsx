@@ -1,3 +1,4 @@
+import { Card } from "@/components/tremor/Card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
 import { RiAddLine, RiCloseLine } from "@remixicon/react";
 import { BrandStoreFilters } from "../ui/BrandStore";
@@ -42,7 +43,7 @@ export default function DeliveryZonesPage() {
     <>
       <PageBreadcrumb pageTitle="Delivery Zones" />
       <Overview zones={s.zones.filter(z => live(z) && drawn(z) && inBS(s.branches, bs.brand, bs.store, z.branchId))} bName={bName} color={color} onOpen={z => setEdit(z)} />
-      <div className="relative w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xs dark:border-gray-900 dark:bg-[#090E1A] mt-6">
+      <Card className="overflow-hidden mt-6 p-0">
         <div className="flex flex-col gap-4 px-5 py-4 sm:px-6 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex flex-wrap items-center gap-2"><SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["deleted", "Deleted"]]} /><BrandStoreFilters brands={s.brands} stores={s.branches} {...bs} /></div>
           <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center xl:w-auto">
@@ -63,7 +64,7 @@ export default function DeliveryZonesPage() {
                   <TableCell>{z.active === false ? <Badge variant="neutral">Off</Badge> : <Badge variant="success">On</Badge>}</TableCell>
                   {del && <TableCell className="text-end"><Button type="button" variant="secondary" onClick={async () => { await softDelete("zones", z.id, false); toast("Zone restored"); }} className="gap-1.5 px-2 py-1 text-xs">Restore</Button></TableCell>}</TableRow>); })}</TableBody></Table>}
         </div>
-      </div>
+      </Card>
       {edit !== undefined && <ZoneForm z={edit} s={s} color={color} onClose={() => setEdit(undefined)} />}
     </>
   );
