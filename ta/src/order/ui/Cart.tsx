@@ -2,8 +2,10 @@
 import { RiAddLine, RiCalendarLine, RiCheckLine, RiDeleteBinLine, RiFlashlightLine, RiMoneyDollarCircleLine, RiBankCardLine, RiShoppingCart2Line, RiSubtractLine, RiImageLine, RiMapPin2Line } from "@remixicon/react";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/tremor/Button";
+import { Card } from "@/components/tremor/Card";
 import { Divider } from "@/components/tremor/Divider";
 import { Input } from "@/components/tremor/Input";
+import { ProgressBar } from "@/components/tremor/ProgressBar";
 import { RadioCardGroup, RadioCardIndicator, RadioCardItem } from "@/components/tremor/RadioCardGroup";
 import { SelectNative } from "@/components/tremor/SelectNative";
 import { Textarea } from "@/components/tremor/Textarea";
@@ -25,11 +27,14 @@ function Qty({ q, onChange, name }: { q: number; onChange: (d: 1 | -1) => void; 
     <Button variant="ghost" type="button" className={stepBtn} onClick={e => { e.stopPropagation(); onChange(1); }} aria-label={`One more ${name}`}><RiAddLine /></Button></span>;
 }
 export const ModList = ({ i }: { i: CartLine }) => { const l = modLines(i); return l.length ? <ul className="mt-0.5 space-y-0.5 text-xs text-gray-500 dark:text-gray-400">{l.map((x, k) => <li key={k} className={x.startsWith("Note: ") ? "italic" : ""}>{x}</li>)}</ul> : null; };
+/** Basket → Your details: the two checkout steps on a Tremor ProgressBar */
 const Steps = ({ n }: { n: 1 | 2 }) => (
-  <div className="mb-4 flex items-center gap-2 text-sm font-medium text-gray-900 dark:text-gray-50">
-    <span className="flex size-6 items-center justify-center rounded-full bg-blue-500 text-xs text-white">{n === 2 ? <RiCheckLine className="size-3.5" aria-hidden="true" /> : 1}</span>Basket
-    <span className="h-px flex-1 bg-gray-200 dark:bg-gray-800" />
-    <span className={cx("flex size-6 items-center justify-center rounded-full text-xs", n === 2 ? "bg-blue-500 text-white" : "bg-gray-200 text-gray-600 dark:bg-gray-800 dark:text-gray-400")}>2</span><span className={n === 2 ? "" : "text-gray-500 dark:text-gray-400"}>Your details</span>
+  <div className="mb-4">
+    <div className="mb-2 flex justify-between text-sm font-medium">
+      <span className="inline-flex items-center gap-1 text-gray-900 dark:text-gray-50">{n === 2 && <RiCheckLine className="size-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />}1. Basket</span>
+      <span className={n === 2 ? "text-gray-900 dark:text-gray-50" : "text-gray-500 dark:text-gray-400"}>2. Your details</span>
+    </div>
+    <ProgressBar value={n} max={2} showAnimation aria-label={`Step ${n} of 2: ${n === 1 ? "Basket" : "Your details"}`} />
   </div>
 );
 const Line = ({ l, r, strong, accent }: { l: ReactNode; r: ReactNode; strong?: boolean; accent?: boolean }) =>
@@ -148,9 +153,9 @@ function Details() {
   return (
     <form id="co" noValidate onSubmit={place}>
       <Steps n={2} />
-      <div className="flex items-center justify-between rounded-lg bg-gray-50 px-3.5 py-3 dark:bg-gray-900">
+      <Card className="flex items-center justify-between px-3.5 py-3">
         <span className="text-sm text-gray-900 dark:text-gray-50">{n} item{n === 1 ? "" : "s"}<small className="block text-xs text-gray-500 dark:text-gray-400">{mode === "delivery" ? (zoneId ? "Delivery " + usd(t.fee) + " included" : "Delivery") : mode === "takeaway" ? "Pickup" : "In-Store"}</small></span>
-        <b className="text-base font-semibold tabular-nums">{usd(t.grand)}</b></div>
+        <b className="text-base font-semibold tabular-nums">{usd(t.grand)}</b></Card>
       {low && <Note variant="warning">{`Minimum order ${mode === "delivery" ? "for this area " : ""}is ${usd(min)}.`}</Note>}
 
       {co.schedule && b && <><Sec>When</Sec>

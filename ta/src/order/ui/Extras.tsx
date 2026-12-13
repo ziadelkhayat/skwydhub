@@ -2,6 +2,7 @@
 import { RiArrowUpSLine, RiCloseLine, RiShareLine } from "@remixicon/react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/tremor/Button";
+import { Callout } from "@/components/tremor/Callout";
 import { Card } from "@/components/tremor/Card";
 import { PREVIEW, lsGet, lsSet, qrBranch, qrTable } from "../lib/data";
 import { useOrder } from "../lib/store";
@@ -52,7 +53,8 @@ export function QrScan({ onClose }: { onClose: () => void }) {
     <video ref={v} playsInline muted autoPlay className="size-full object-cover" />
     <div className="pointer-events-none absolute top-1/2 left-1/2 size-60 -translate-x-1/2 -translate-y-1/2 rounded-2xl border-2 border-white/90 shadow-[0_0_0_100vmax_rgb(0_0_0/0.45)]" />
     <Button variant="ghost" type="button" onClick={onClose} aria-label="Close" className="absolute top-4 right-4 size-10 rounded-full border-0 bg-white/90 p-0 text-gray-900 hover:bg-white/90 dark:text-gray-900 dark:hover:bg-white/90"><RiCloseLine className="size-6" /></Button>
-    <p className="absolute inset-x-6 bottom-12 text-center text-sm font-medium text-white">{msg ? <span className="rounded-md bg-red-600/90 px-3 py-1.5">{msg}</span> : "Point your camera at the QR code on your table"}</p>
+    <div className="absolute inset-x-6 bottom-12 mx-auto max-w-sm" aria-live="polite">{msg ? <Callout role="alert" variant="error" title={msg} className="px-3 py-2.5 dark:bg-red-950" />
+      : <p className="text-center text-sm font-medium text-white">Point your camera at the QR code on your table</p>}</div>
   </div>;
 }
 

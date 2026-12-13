@@ -115,10 +115,11 @@ function Loyalty() {
     setPts(r.error ? null : Math.max(0, Math.floor(+(r.data as number) || 0))); })(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const how: [string, string][] = [["Order online", "Sign in and place your order from this page."], ["Earn points", `You earn 1 point for every ${o.m.pub.currency || "USD"} 1 you spend on completed orders.`], ["Enjoy rewards", "Your points add up with every order."]];
   return <>
-    <div className="flex items-center justify-between rounded-xl bg-blue-500 p-5 text-white">
-      <div><small className="text-sm opacity-90">Your points</small><b className="block text-3xl font-semibold tabular-nums">{pts === undefined ? "…" : pts === null ? "—" : pts.toLocaleString("en-US")}</b></div><RiStarLine className="size-10 opacity-80" /></div>
+    <Card className="flex items-center justify-between p-5">
+      <dl><dt className="text-sm font-medium text-gray-500 dark:text-gray-400">Your points</dt><dd className="mt-1 text-3xl font-semibold text-gray-900 tabular-nums dark:text-gray-50">{pts === undefined ? "…" : pts === null ? "—" : pts.toLocaleString("en-US")}</dd></dl>
+      <span className="flex size-12 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400"><RiStarLine className="size-6" aria-hidden="true" /></span></Card>
     <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">Points are added to your account when your order is completed.</p>
-    <ol className="mt-5 space-y-4">{how.map(([t, d], i) => <li key={t} className="flex gap-3"><span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-400">{i + 1}</span>
+    <ol className="mt-5 space-y-4">{how.map(([t, d], i) => <li key={t} className="flex gap-3"><Badge className="size-7 shrink-0 justify-center rounded-full p-0 text-sm font-semibold">{i + 1}</Badge>
       <span><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{t}</b><small className="text-sm text-gray-500 dark:text-gray-400">{d}</small></span></li>)}</ol>
   </>;
 }

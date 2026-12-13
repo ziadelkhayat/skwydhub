@@ -1,6 +1,6 @@
 // Where the order goes. Delivery: search an address, use the phone's location, pin it on the map (OpenStreetMap, or Google Maps with the brand's key), saved addresses.
 // Pickup and dine-in: the list of stores. Also the order type picker.
-import { RiAddLine, RiBuilding2Line, RiCheckLine, RiCrosshair2Line, RiHome4Line, RiMapPin2Fill, RiMapPin2Line, RiMore2Fill, RiNavigationLine } from "@remixicon/react";
+import { RiAddLine, RiBuilding2Line, RiCheckLine, RiCrosshair2Line, RiErrorWarningLine, RiHome4Line, RiMapPin2Fill, RiMapPin2Line, RiMore2Fill, RiNavigationLine } from "@remixicon/react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -142,7 +142,9 @@ function MapView({ s }: { s: Extract<S, { k: "loc" }> }) {
     o.addrDone({ id: "pin", label: "Pinned location", lat: pt[0], lng: pt[1], street: d.street || "" }); };
   return <>
     <PinMap start={start} zoom={d.lat != null ? 17 : 16} onMove={(a, b) => setPt([a, b])} gpsTo={gpsTo} />
-    <p className={cx("mt-3 text-sm font-medium", z ? "text-emerald-700 dark:text-emerald-500" : "text-red-600 dark:text-red-500")}>{pt ? (z ? `✓ Delivered by ${zb?.name || o.m.brand.name} · ${o.usd(z.fee)}${z.eta ? " · about " + z.eta + " min" : ""}` : "We don't deliver to this spot yet") : " "}</p>
+    <div aria-live="polite" className="mt-3 min-h-11">{pt && (z
+      ? <Callout variant="success" icon={RiCheckLine} title={`Delivered by ${zb?.name || o.m.brand.name} · ${o.usd(z.fee)}${z.eta ? " · about " + z.eta + " min" : ""}`} className="px-3 py-2.5" />
+      : <Callout variant="error" icon={RiErrorWarningLine} title="We don't deliver to this spot yet" className="px-3 py-2.5" />)}</div>
     <Button className="mt-3 h-11 w-full" onClick={confirm} disabled={!pt}>Confirm location</Button>
   </>;
 }
