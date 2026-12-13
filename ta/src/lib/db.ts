@@ -37,7 +37,6 @@ const COLS_TXT: Record<string, string> = {
     orders: "id brand_id no channel source type status branch_id device_id shift_id zone_id customer_name phone address lat lng table_no notes items subtotal discount_pct discount delivery_fee tax invoice_no total payment agent handled_by accepted_at done_at void_reason voided_at voided_by created_at charges charges_total receipt_notes guests voided_items returned_items refund_total stock_action return_reason returned_at returned_by approved_by refund_of return_no discount_type updated_at closed_at scheduled_at edit_request driver_id driver_name dispatched_at dispatched_by driver_status driver_assigned_at driver_accepted_at picked_at pickup_photo delivered_at track_token driver_lat driver_lng driver_loc_at rating_driver rating_order rating_note rated_at driver_settled_at driver_settled_by discounts discount_name",
     charges: "id name name_ar type value order_types auto tax_group brand_ids branch_ids active sort deleted created_at image_url color",
     variant_sets: "id name name_ar options deleted created_at",
-
 };
 const COLS: Record<string, Set<string>> = Object.fromEntries(Object.entries(COLS_TXT).map(([k, v]) => [k, new Set(v.split(" "))]));
 const RENAME: Record<string, string> = { open: "open_time", close: "close_time", table: "table_no" };
@@ -154,11 +153,6 @@ export async function put(col: string, id: string | null, data: Record<string, a
     : await sb.from(t).insert({ ...row, id: id || newId(col.slice(0, 3)) });
   if (res.error) throw res.error;
   refresh(col);
-}
-/** A settings document as it is on the server now (not the cached copy): read it right before changing a list inside it, so someone else's change isn't lost. */
-export async function readSetting(id: string): Promise<Record<string, any>> {
-  const r = await sb.from("settings").select("data").eq("id", id).maybeSingle(); if (r.error) throw r.error;
-  return (r.data as any)?.data || {};
 }
 /** Set one entry deep inside a settings document (e.g. ["lines", employeeId] of a payroll month), or remove it with null: in one step in the database. */
 export async function putSetting(id: string, path: string[], value: unknown) {

@@ -8,5 +8,5 @@ import { useOrder } from "../lib/store";
 export function useSharedItem() {
   const o = useOrder();
   useEffect(() => { const id = params.get("item"); if (!id) return; const p = o.m.products.find(x => x.id === id);
-    if (p && visible(o.at).some(x => x.id === id) && !oos(o.at, p)) setTimeout(() => o.setItem({ p }), 300); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, when the page opens    
+    if (p && visible(o.at).some(x => x.id === id) && !oos(o.at, p)) setTimeout(() => o.setItem({ p }), 300); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, when the page opens
 }
