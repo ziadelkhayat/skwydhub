@@ -1,4 +1,4 @@
-// Skwyd Hub admin (admin.skwydhub.com): the data every page shares, from rpc slick_pa_overview, and small helpers
+// Skwyd Hub admin (admin.skwydhub.com): the data every page shares, from rpc skwyd_pa_overview, and small helpers
 // (the same lists and rules as hub.html: countries with dialing code and currency, business categories, modules, plan states).
 import { sb } from "@/lib/supabase";
 import { WORLD } from "@/lib/world";

@@ -168,6 +168,7 @@ export function totals(x: Ctx, cart: Line[], d: Disc = null, picked: string[] = 
 export const pinsOn = (S: Data) => S.users.some(u => live(u) && u.pinHash);
 export const isAdminUser = (u?: Row | null) => !!u && (u.role === "owner" || u.role === "admin");
 export const posUsers = (S: Data, branchId: string) => S.users.filter(u => live(u) && u.active !== false && u.pinHash && (isAdminUser(u) || !(u.branchIds || []).length || u.branchIds.includes(branchId)));
+// "slick:" is the salt every saved PIN hash was made with: changing it would make every saved PIN stop working
 const pinHash = async (id: string, pin: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("slick:" + id + ":" + pin)))].map(b => b.toString(16).padStart(2, "0")).join("");
 export async function pinUser(list: Row[], pin: string) { for (const u of list) if ((await pinHash(u.id, pin)) === u.pinHash) return u; return null; }
 export const userPerms = (S: Data, u?: Row | null) => { const ids = (u?.roleIds || []).length ? u!.roleIds : [u?.roleId]; return S.roles.filter(r => ids.includes(r.id) && !r.deleted).flatMap(r => r.permissions || []); };
