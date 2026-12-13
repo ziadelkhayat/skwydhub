@@ -7,10 +7,11 @@ import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/tremor/Dialog";
 import { Input } from "@/components/tremor/Input";
+import { Popover, PopoverAnchor, PopoverContent } from "@/components/tremor/Popover";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { Textarea } from "@/components/tremor/Textarea";
 import { cx, focusRing } from "@/components/tremor/utils";
-import { Children, Fragment, isValidElement, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { modRule, type ModData, type ModOpt } from "../lib/pos";
 import { Keyboard, Main, Panel } from "./Touch";
 import { AreaCtx, touchUI } from "./touch-lib";
@@ -18,15 +19,10 @@ import { rowKeys } from "@/lib/row-keys";
 
 /** a Tremor dialog that answers once */
 export function Sheet({ title, onClose, width = 680, children, footer, back }: { title: string; onClose: () => void; width?: number; children: ReactNode; footer?: ReactNode; back?: string }) {
-  // on the register: in the menu's place, in the same rounded window as Discount
   const area = useContext(AreaCtx);
-  // on the register: the window's buttons go to the top right like every page (Save, Print, Add…); Cancel and Close go, the ✕ / Back already closes
-  const acts = footer ? Children.toArray(isValidElement(footer) && footer.type === Fragment ? (footer.props as any).children : footer).filter(c => {
-    if (!isValidElement(c)) return false; if (c.type === "span") return false;
-    const t = (c.props as any).children; return !(typeof t === "string" && /^(Cancel|Close)$/.test(t.trim())); }) : [];
+  // on the register: in the menu's place (a Tremor Drawer, the cart in view), its buttons in the Drawer's footer
   if (area) return (
-    <Panel area={area} title={title} onClose={onClose} back={back} className="flex flex-col"
-      action={acts.length ? <div className="flex shrink-0 items-center gap-3 [&>button]:h-14 [&>button]:min-w-36 [&>button]:rounded-md [&>button]:px-7 [&>button]:text-base">{acts}</div> : undefined}>
+    <Panel area={area} title={title} onClose={onClose} back={back} className="flex flex-col" action={footer}>
       <div className="mx-auto w-full" style={{ maxWidth: Math.max(width, 420) }}>{children}</div>
     </Panel>);
   return (
@@ -46,7 +42,7 @@ function NoteQtyBar({ note, setNote, qty, setQty, minQty = 1, noQty }: { note: s
   return (
     <div className="shrink-0 border-b border-gray-100 px-5 py-3.5 dark:border-gray-800">
       <div className="flex items-center gap-3">
-        <Input value={note} inputMode="none" readOnly={false} onFocus={() => setKb(true)} onClick={() => setKb(true)} onChange={e => setNote(() => e.target.value)} placeholder="Note for this item" aria-label="Item note" className="flex-1 [&_input]:!min-h-14 [&_input]:!h-14 [&_input]:!rounded-md [&_input]:!text-base" />
+        <Input value={note} inputMode="none" readOnly={false} onFocus={() => setKb(true)} onClick={() => setKb(true)} onChange={e => setNote(() => e.target.value)} placeholder="Note for this item" aria-label="Item note" className="flex-1" inputClassName="h-14 min-h-14 rounded-md text-base" />
         {kb ? <Button variant="secondary" className="h-14 rounded-md px-5 text-base" onClick={() => setKb(false)}>Done</Button> : null}
         {noQty ? null : <Stepper n={qty} onLess={() => setQty(q => Math.max(minQty, q - 1))} onMore={() => setQty(q => Math.min(999, q + 1))} lessOff={qty <= minQty} />}
       </div>
@@ -114,9 +110,9 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
       <div className="grid auto-rows-[112px] grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">{/* every option tile the same size */}
         {l.opts.map(o => { const n = sel[gi][o.id] || 0, full = !!mx && mx > 1 && cnt(gi) >= mx, dis = o.oos || (full && !n);
           return (
-            <Card key={o.id} asChild className={cx("relative flex h-full flex-col items-start justify-start gap-0.5 overflow-hidden rounded-lg px-3.5 py-3 text-left !border-0 shadow-none",
-              n ? "!border !border-blue-500 !bg-blue-50 ring-2 ring-blue-200 dark:!bg-blue-500/10 dark:ring-blue-700/30"
-                : cx("!border !bg-white dark:!bg-[#090E1A]", short && !o.oos ? "!border-red-300 dark:!border-red-500/50" : "!border-gray-200 dark:!border-gray-800"), dis && "opacity-45")}>
+            <Card key={o.id} asChild className={cx("relative flex h-full flex-col items-start justify-start gap-0.5 overflow-hidden rounded-lg px-3.5 py-3 text-left",
+              n ? "border-blue-500 bg-blue-50 ring-2 ring-blue-200 dark:border-blue-500 dark:bg-blue-500/10 dark:ring-blue-700/30"
+                : short && !o.oos && "border-red-300 dark:border-red-500/50", dis && "opacity-45")}>
               <button type="button" disabled={dis} onClick={() => tap(gi, o)} aria-label={o.name + (n ? ", " + n + " picked" : "")}>
                 <span className="line-clamp-2 text-base font-medium leading-snug text-gray-900 dark:text-gray-50">{o.name}</span>
                 <span className={cx("text-sm", o.oos ? "text-amber-600" : "text-blue-700 dark:text-blue-400")}>{o.oos ? "Out of stock" : o.price ? "+" + money(o.price) : "Free"}</span>
@@ -138,7 +134,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
   if (area) return (
     // the options open in the menu's place, in the same rounded window as Discount; the cart stays in view
     <Panel area={area} icon={RiRestaurantLine} title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
-      action={<>{onRemove ? <Button variant="secondary" className="h-14 shrink-0 gap-2 rounded-md px-5 text-base !text-red-600 dark:!text-red-500" onClick={onRemove}><RiDeleteBinLine className="size-5" aria-hidden="true" />Remove item</Button> : null}
+      action={<>{onRemove ? <Button variant="destructive" className="h-14 shrink-0 gap-2 rounded-md px-5 text-base" onClick={onRemove}><RiDeleteBinLine className="size-5" aria-hidden="true" />Remove item</Button> : null}
         <Button className="h-14 shrink-0 rounded-md px-7 text-base" disabled={same || missing >= 0} onClick={ok}>{(missing >= 0 ? "Pick " + missName + " · " : edit ? "Save · " : "Add · ") + money(price() * qty)}</Button></>}>
       {err ? <p className="px-5 pt-3 text-sm text-red-600 dark:text-red-500">{err}</p> : null}
       <div className="min-h-0 flex-1 overflow-y-auto p-5">{groups}</div>
@@ -192,7 +188,7 @@ export function PadBubble({ children, onKey, dot, className, footer }: { childre
       const k = /^[0-9]$/.test(e.key) ? e.key : e.key === "." || e.key === "," ? (dot ? "." : "") : e.key === "Backspace" ? "b" : e.key === "Delete" || e.key === "Escape" ? "c" : "";
       if (k) { e.preventDefault(); keyRef.current(k); } };
     window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, [touch, dot]);
-  if (!touch) return <div className={className}>{children}{footer ? <div className="mt-2.5">{footer}</div> : null}</div>;
+  if (!touch) return <div data-keys className={className}>{children}{footer ? <div className="mt-2.5">{footer}</div> : null}</div>;
   // the tablet: the keypad fixed right under the box, always shown (no bubble)
   return (
     <div className={cx("w-full max-w-[min(330px,40dvh)] space-y-3", className)}>
@@ -200,33 +196,32 @@ export function PadBubble({ children, onKey, dot, className, footer }: { childre
     </div>);
 }
 
-// an open discount's or charge's value: a bubble right under the tile that was tapped (its box, the keypad, Cancel / Add), pointing at the tile.
-// grid: the tiles' grid (each tile in a wrapper with data-tile={id}); the bubble is placed in the grid's parent, which is "relative"
+// an open discount's or charge's value: a Tremor Popover at the tile that was tapped (its box, the keypad, Cancel / Add).
+// grid: the tiles' grid (each tile in a wrapper with data-tile={id})
 export function TileAsk({ grid, id, children, onKey, dot, footer, onClose, onEnter }: { grid: RefObject<HTMLDivElement | null>; id: string; children: ReactNode; onKey: (k: string) => void; dot?: boolean; footer?: ReactNode; onClose: () => void; onEnter?: () => void }) {
-  const [pos, setPos] = useState<{ top: number; left: number; arrow: number; w: number; up: boolean; h: number } | null>(null), keyRef = useRef(onKey), enterRef = useRef(onEnter), closeRef = useRef(onClose), me = useRef<HTMLDivElement>(null), touch = touchUI(); keyRef.current = onKey; enterRef.current = onEnter; closeRef.current = onClose;
-  useLayoutEffect(() => { const g = grid.current, el = g?.querySelector(`[data-tile="${id}"]`) as HTMLElement | null, host = g?.parentElement; if (!g || !el || !host) return;
-    const w = Math.min(290, host.clientWidth), cx = el.offsetLeft + el.offsetWidth / 2, left = Math.max(0, Math.min(host.clientWidth - w, g.offsetLeft + cx - w / 2));
-    const tTop = g.offsetTop + el.offsetTop - g.scrollTop, below = tTop + el.offsetHeight + 10, h = (touch ? Math.round(w * 1.28) + 175 : 150), H = Math.min(host.clientHeight, (host.closest("[data-panel-body]") as HTMLElement | null)?.clientHeight || host.clientHeight);
-    // under the tile when it fits; else above it; else as low as the window allows
-    const up = below + h > H && tTop - 10 - h >= 0, top = up ? tTop - 10 - h : Math.max(0, Math.min(below, H - h));
-    setPos({ top, left, arrow: g.offsetLeft + cx - left, w, up, h }); }, [id, grid]);   // eslint-disable-line react-hooks/exhaustive-deps -- touch never changes on a page (POS app or Call Center)
-  // Enter adds, Escape closes (any keyboard)
-  useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === "Enter") { e.preventDefault(); enterRef.current?.(); } else if (e.key === "Escape") { e.preventDefault(); closeRef.current(); } };
+  const [tile, setTile] = useState<HTMLElement | null>(null), keyRef = useRef(onKey), enterRef = useRef(onEnter), touch = touchUI();
+  useLayoutEffect(() => { keyRef.current = onKey; enterRef.current = onEnter; });
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- the tapped tile is found on the page once it is drawn
+  useLayoutEffect(() => { setTile(grid.current?.querySelector<HTMLElement>(`[data-tile="${id}"]`) ?? null); }, [id, grid]);
+  // Enter adds (Escape closes: the Popover does it)
+  useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === "Enter") { e.preventDefault(); enterRef.current?.(); } };
     window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, []);
-  // the Call Center (a computer): typed on its keyboard, no keypad
+  // typed on a computer's keyboard
   useEffect(() => { if (touch) return;
     const h = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if (t?.closest("input, textarea, select, [contenteditable]") || e.ctrlKey || e.metaKey || e.altKey) return;
       const k = /^[0-9]$/.test(e.key) ? e.key : e.key === "." || e.key === "," ? (dot ? "." : "") : e.key === "Backspace" ? "b" : e.key === "Delete" ? "c" : ""; if (k) { e.preventDefault(); keyRef.current(k); } };
     window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, [touch, dot]);
-  // a tap outside the bubble (and not on a tile) closes it
-  useEffect(() => { const h = (e: PointerEvent) => { const t = e.target as HTMLElement; if (me.current?.contains(t) || t.closest?.("[data-tile]")) return; onClose(); };
-    document.addEventListener("pointerdown", h); return () => document.removeEventListener("pointerdown", h); }, [onClose]);
-  if (!pos) return null;
+  if (!tile) return null;
+  // a Tremor Popover at the tile (under it, or above when there's no room); a tap outside closes it, a tap on another tile switches to that one
   return (
-    <div ref={me} className="absolute z-50 rounded-lg border border-gray-200 bg-white p-3 shadow-xl shadow-black/[2.5%] dark:border-gray-800 dark:bg-gray-950" style={{ top: pos.top, left: pos.left, width: pos.w, minHeight: pos.up ? pos.h : undefined }}>
-      <span aria-hidden className={cx("absolute size-3.5 rotate-45 border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950", pos.up ? "-bottom-[7px] border-b border-r" : "-top-[7px] border-l border-t")} style={{ left: pos.arrow - 7 }} />
-      <div className="space-y-2.5">{children}{touch ? <NumPad onKey={onKey} dot={dot} /> : null}{footer}</div>
-    </div>);
+    <Popover open onOpenChange={o => { if (!o) onClose(); }}>
+      <PopoverAnchor virtualRef={{ current: tile }} />
+      <PopoverContent data-keys side="right" align="start" collisionPadding={8} className="z-50 w-72 space-y-2.5 p-3"
+        onOpenAutoFocus={e => e.preventDefault()} onCloseAutoFocus={e => e.preventDefault()}
+        onPointerDownOutside={e => { if ((e.target as Element | null)?.closest?.("[data-tile]")) e.preventDefault(); }}>
+        {children}{touch ? <NumPad onKey={onKey} dot={dot} /> : null}{footer}
+      </PopoverContent>
+    </Popover>);
 }
 
 // a number typed on the pad: open price, table, guests, opening cash…
@@ -269,7 +264,7 @@ export function LineExtras({ name, unit, qty, note, disc, discPct, money, canPct
   if (area) return (
     // in the menu's place like Discount: the quantity, the item's note on the keyboard, and Remove
     <Panel area={area} icon={RiRestaurantLine} title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
-      action={<>{!part && !minQty ? <Button variant="secondary" className="h-14 shrink-0 gap-2 rounded-md px-5 text-base !text-red-600 dark:!text-red-500" onClick={() => onDone({ note: n.trim(), remove: true })}><RiDeleteBinLine className="size-5" aria-hidden="true" />Remove item</Button> : null}
+      action={<>{!part && !minQty ? <Button variant="destructive" className="h-14 shrink-0 gap-2 rounded-md px-5 text-base" onClick={() => onDone({ note: n.trim(), remove: true })}><RiDeleteBinLine className="size-5" aria-hidden="true" />Remove item</Button> : null}
         <Button className="h-14 shrink-0 rounded-md px-7 text-base" disabled={q === qty && n.trim() === (note || "").trim() && (noDisc || part === "note" || (+v || 0) === (discPct || disc || 0))} onClick={save}>Save · {money(full - d)}</Button></>}>
       {part !== "disc" ? <NoteQtyBar note={n} setNote={f => setN(f)} qty={q} setQty={f => setQ(f)} minQty={Math.max(1, minQty)} noQty /> : null}
       {part === "note" || noDisc ? null : <div className="space-y-3 p-5">{discount}</div>}

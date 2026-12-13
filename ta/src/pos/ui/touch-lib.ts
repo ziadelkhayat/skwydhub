@@ -22,3 +22,27 @@ export type TIcon = RemixiconComponentType | "mascot";
 export const titleIcon = (title: ReactNode, icon?: TIcon): TIcon | undefined => icon || (typeof title === "string" ? T_ICON.find(([r]) => r.test(title))?.[1] : undefined);
 
 export const touchUI = () => typeof document !== "undefined" && document.documentElement.classList.contains("pos");
+
+/** a window over the menu as a Tremor Drawer with no overlay (Panel in Touch.tsx and the Call Center's cc-ui.tsx): the cart stays in view on the left.
+ *  A tap on the cart closes the window, and the same tap still does what it touched (a cart line, TOTAL…): one tap, not two.
+ *  cartOpen: the window works with the cart (Discount picks its lines, Customer), so a tap there doesn't close it.
+ *  Taps anywhere else outside (a toast, the bottom bar) leave it open, as before. */
+export function menuDrawer(area: { cartW: string; bottom?: number }, cartOpen: boolean | undefined, onClose: () => void) {
+  const inCart = (x: number) => { const all = document.querySelectorAll("[data-menu-drawer]"), r = all[all.length - 1]?.getBoundingClientRect(); return !!r && x < r.left; };
+  return {
+    root: { open: true, modal: false, onOpenChange: (o: boolean) => { if (!o) onClose(); } },
+    content: {
+      overlay: false as const, "data-menu-drawer": "",
+      // over the menu's place (and its top buttons); the bottom bar stays in view
+      className: "w-auto max-w-none sm:max-w-none",
+      style: { left: `calc(${area.cartW} + 0.5rem)`, right: "0.5rem", top: "0.5rem", bottom: area.bottom != null ? area.bottom : "0.5rem" },
+      onPointerDownOutside: (e: CustomEvent<{ originalEvent: PointerEvent }>) => { if (cartOpen || !inCart(e.detail.originalEvent.clientX)) e.preventDefault(); },
+      onFocusOutside: (e: Event) => e.preventDefault(),
+      // no focus ring on the first button when a window opens by touch (a box with autoFocus still gets the focus)
+      onOpenAutoFocus: (e: Event) => e.preventDefault(),
+      // Escape closes the window, unless a box that takes typed keys is open in it (a number bubble: there Escape clears or closes that)
+      onEscapeKeyDown: (e: KeyboardEvent) => { if (document.querySelector("[data-menu-drawer] [data-keys]")) e.preventDefault(); },
+      onCloseAutoFocus: (e: Event) => e.preventDefault(),
+    },
+  };
+}
