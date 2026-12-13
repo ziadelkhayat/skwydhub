@@ -529,7 +529,7 @@ export function Register() {
         </div>
         {/* an empty cart: a quiet placeholder (CSS only, shown while the list above has no rows) */}
         <div aria-hidden="true" className="hidden min-h-0 flex-1 items-center justify-center p-4 peer-empty:flex"><span className="flex size-full items-center justify-center rounded-lg border border-dashed border-gray-200 dark:border-gray-800"><span className="flex size-14 items-center justify-center rounded-full bg-gray-50 text-gray-400 dark:bg-gray-900 dark:text-gray-600"><RiShoppingBasket2Line className="size-7" /></span></span></div>
-        <div data-roll className="space-y-1 border-t border-gray-200 px-4 py-2.5 text-sm text-gray-500 dark:border-gray-800">
+        <div className="space-y-1 border-t border-gray-200 px-4 py-2.5 text-sm text-gray-500 dark:border-gray-800">
           {t.discs ? t.discs.map((z, k) => <Sum key={"d" + k} l={z.name + (z.pct ? ` (${z.pct}%)` : "")} r={"−" + money(S, z.amount)} />) : t.disc ? <Sum l={t.promo ? t.promo.name : (() => { if (!disc) return "Discount"; const st = disc.setId ? dsAll(S).find(d => d.id === disc.setId) : null, isP = st ? st.type !== "fixed" : disc.type === "pct", v = st ? (st.open ? +(disc.setVal || 0) : +st.amount || 0) : +disc.value || 0;   // "Discount" and its % or amount
             return (st?.name || disc.name || "Discount") + (isP ? ` (${v}%)` : ""); })()} r={"−" + money(S, t.disc)} /> : null}
           {t.charges.map(ch => <Sum key={ch.id} l={ch.name} r={money(S, ch.amount)} />)}
@@ -566,7 +566,7 @@ export function Register() {
                     <Button variant="secondary" className="h-[60px] min-w-0 flex-1 truncate rounded-lg text-base" onClick={() => setDlg(<DriverPick x={x} o={live_eo} onDone={() => setDlg(null)} />)}>{live_eo.driverName ? "Driver: " + live_eo.driverName : "Assign Driver"}</Button>
                     <Button className="h-[60px] flex-1 rounded-lg text-base" onClick={() => { const now = new Date().toISOString(); write("orders", live_eo.id, { dispatchedAt: now, updatedAt: now }); }}>Dispatch</Button></> : null)
                   : !noTable ? <Button variant="secondary" className="h-[60px] flex-1 rounded-lg text-base" disabled={!cart.length} onClick={() => saveOrder()}>Save</Button> : null}
-                {payOk ? <Button className="h-[60px] flex-[2] justify-between rounded-lg px-6 text-lg shadow-xs" disabled={!cart.length} onClick={pay}><span>TOTAL</span><span key={t.total} className="pos-pulse tabular-nums">{money(S, t.total)}</span></Button> : null}
+                {payOk ? <Button className="h-[60px] flex-[2] justify-between rounded-lg px-6 text-lg shadow-xs" disabled={!cart.length} onClick={pay}><span>TOTAL</span><span className="tabular-nums">{money(S, t.total)}</span></Button> : null}
               </>; })()}
           </>}
         </div>

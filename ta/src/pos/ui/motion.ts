@@ -1,12 +1,10 @@
 // Touch motion for the POS and the Call Center (tablets: no hover, only taps, swipes and holds).
 // Everything here watches the page and adds short animations; nothing changes what the screens do.
-//  - quantities in the cart spring when they change; totals (data-roll) slide to their new amount (the old one slides out)
 //  - Hold: the cart tucks away into the Hold button
 //  - order cards (data-flip) glide to their new column; open orders that wait long pulse amber, then red (data-created, data-live)
 // All of it is skipped when the tablet's Reduce Motion is on.
 
 const RM = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const MONEY = /(\d[\d,]*(?:\.\d+)?)/;   // the whole number, with or without thousands commas (900000 read as 900 made LBP amounts roll from the wrong value)
 const pop = (el: Element | null | undefined, cls = "pos-bump") => { if (!el) return; el.classList.remove(cls); void (el as HTMLElement).offsetWidth; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), 450); };
 
 let started = false;
@@ -28,41 +26,11 @@ export function startMotion() {
       { duration: 460, easing: "cubic-bezier(.5,0,.75,0)" }).onfinish = () => { c.remove(); pop(btn); };
   }
 
-  /* ---- numbers that roll to their new value (totals) ---- */
-  const mine = new WeakMap<Text, { v: string; to: number }>();
-  // a money amount that changed: the new amount slides in (from below when it grows, from above when it drops); the old one is not shown
-  function roll(node: Text, from: number, to: number, was: string) {
-    const el = node.parentElement; if (RM() || from === to || !el || !was) return;
-    el.animate([{ transform: `translateY(${to > from ? 70 : -70}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 340, easing: "cubic-bezier(.2,.8,.2,1)" });
-  }
-  const num = (s: string | null) => { const m = String(s || "").match(MONEY); return m ? parseFloat(m[1].replace(/,/g, "")) : null; };
-
-  /* ---- watch the page ---- */
-  const seen = new WeakMap<Text, string>(); let queued = false;
-  new MutationObserver(ms => {
-    for (const m of ms) {
-      const el = (m.target.nodeType === 3 ? m.target.parentElement : m.target) as HTMLElement | null; if (!el?.closest) continue;
-      const cart = el.closest("[data-cart]");
-      if (cart) {
-        // a changed quantity springs
-        if (m.type === "characterData" || m.type === "childList") {
-          const t = (el.textContent || "").trim();
-          if (/^\d+×?$/.test(t)) pop(el);
-        }
-      }
-      const rollBox = el.closest("[data-roll]");
-      if (rollBox && m.type === "characterData") {   // the ≈ LBP amount slides like the others (the text itself is never changed, so it stays exact)
-        const node = m.target as Text, st = mine.get(node);
-        if (st && node.nodeValue === st.v) continue;   // our own step
-        const prev = seen.get(node) ?? (m.oldValue || ""), a = num(prev), b = num(node.nodeValue);
-        if (a != null && b != null && a >= 0 && b >= 0 && a !== b) roll(node, a, b, prev);
-      }
-    }
-    // remember what every total shows now, and glide moved cards: once per frame, not on every change (that was the lag)
-    if (!queued) { queued = true; requestAnimationFrame(() => { queued = false;
-      document.querySelectorAll("[data-roll] *").forEach(e => e.childNodes.forEach(n => { if (n.nodeType === 3) { const st = mine.get(n as Text); seen.set(n as Text, st ? (st.to + "") : (n.nodeValue || "")); } }));
-      if (document.querySelector("[data-flip]") || rects.size) flip(); }); }
-  }).observe(document.body, { childList: true, subtree: true, characterData: true, characterDataOldValue: true });
+  /* ---- watch the page: order cards that moved glide (once per frame, not on every change) ---- */
+  let queued = false;
+  new MutationObserver(() => {
+    if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; if (document.querySelector("[data-flip]") || rects.size) flip(); }); }
+  }).observe(document.body, { childList: true, subtree: true });
 
   /* ---- order cards glide to their new place ---- */
   let rects = new Map<string, DOMRect>();
