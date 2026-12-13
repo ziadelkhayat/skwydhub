@@ -193,8 +193,6 @@ html.dark { color-scheme: dark; }
 .dark .pos-row-in { animation-name: pos-row-in-dark; }   /* the same flash, toned for dark */
 @keyframes pos-win-in { from { opacity: 0; transform: translateY(22px) scale(0.985); } to { opacity: 1; transform: none; } }
 .pos-win-in { animation: pos-win-in 0.3s cubic-bezier(0.32, 0.72, 0, 1); }   /* windows rise into the menu box with a soft settle */
-/* every window over the menu (a Tremor Drawer) enters the same way, instead of the Drawer's side slide */
-.pos [data-menu-drawer][data-state="open"] { animation: pos-win-in 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
 @keyframes pos-pulse { 0% { transform: scale(1); } 40% { transform: scale(1.1); } 100% { transform: scale(1); } }
 .pos-pulse { display: inline-block; animation: pos-pulse 0.3s ease-out; }
 @keyframes pos-glow { 0%, 100% { opacity: 0; transform: scale(0.97); } 50% { opacity: 1; transform: scale(1.03); } }
