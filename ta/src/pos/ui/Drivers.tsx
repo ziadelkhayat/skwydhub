@@ -3,6 +3,7 @@
 import { RiUserLine } from "@remixicon/react";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
+import { RadioCardGroup, RadioCardIndicator, RadioCardItem } from "@/components/tremor/RadioCardGroup";
 import { Card } from "@/components/tremor/Card";
 import { Table, TableBody, TableCell, TableRow } from "@/components/tremor/Table";
 import { useState } from "react";
@@ -11,7 +12,7 @@ import { bizDate, isAdminUser, live, money, userPerms, type Ctx } from "../lib/p
 import { useStore } from "../lib/store-lib";
 import { Sheet } from "./Pickers";
 import { StatusDot } from "./StatusDot";
-import { Panel, Pick } from "./Touch";
+import { Panel } from "./Touch";
 import { rowKeys, rowRing } from "@/lib/row-keys";
 
 const DRV_ST: Record<string, string> = { assigned: "waiting for the driver", accepted: "accepted", declined: "declined", picked: "on the way", delivered: "delivered" };
@@ -32,9 +33,9 @@ export function DriverPick({ x: x0, o, onDone }: { x: Ctx; o: Row; onDone: (msg?
   return (
     <Sheet title="Driver" width={640} onClose={() => onDone()} footer={o.driverId ? <Button variant="secondary" onClick={() => set(null)}>Remove Driver</Button> : undefined}>
       {!l.length ? <p className="text-sm text-gray-500">No employees at this store yet. Add drivers in the back office: Employee Management → Employees, with the job title Driver.</p> :
-        <div className="grid grid-cols-3 gap-3">{l.map(u => { const on = o.driverId === u.id, ok = clockedIn(x, u);   // the same tiles as the other windows
-          return <Pick key={u.id} on={on} disabled={!ok} onClick={() => set(u)} title={<span className="flex items-center gap-2.5"><RiUserLine className="size-6 text-blue-600 dark:text-blue-500" aria-hidden="true" /><span className="truncate">{u.name}</span></span>}
-            sub={<StatusDot label={ok ? "Clocked in" : "Not clocked in"} />} />; })}</div>}
+        <RadioCardGroup aria-label="Driver" value={o.driverId || ""} onValueChange={id => { const u = l.find(z => z.id === id); if (u) set(u); }} className="grid-cols-3 gap-3">{l.map(u => { const ok = clockedIn(x, u);   // Tremor radio cards: one driver
+          return <RadioCardItem key={u.id} value={u.id} disabled={!ok} className="flex h-[88px] items-center gap-3 px-4 py-0"><RadioCardIndicator /><span className="min-w-0 space-y-1"><span className="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-50"><RiUserLine className="size-5 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" /><span className="truncate">{u.name}</span></span>
+            <StatusDot label={ok ? "Clocked in" : "Not clocked in"} /></span></RadioCardItem>; })}</RadioCardGroup>}
     </Sheet>);
 }
 

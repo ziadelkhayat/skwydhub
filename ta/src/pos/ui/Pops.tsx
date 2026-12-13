@@ -5,7 +5,7 @@ import { RiAddLine, RiDeleteBinLine, RiMoneyDollarCircleLine, RiPercentLine, RiP
 import { Button } from "@/components/tremor/Button";
 import { Input as FInput } from "@/components/tremor/Input";
 import { F } from "@/skwyd/ui/kit";
-import { RadioCardGroup, RadioCardItem } from "@/components/tremor/RadioCardGroup";
+import { RadioCardGroup, RadioCardIndicator, RadioCardItem } from "@/components/tremor/RadioCardGroup";
 import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
 import { useCallback, useContext, useRef, useState } from "react";
@@ -254,7 +254,8 @@ export function ReasonAsk({ title, reasons: listed, ok = "Save", onDone }: { tit
   // on the register: the window over the menu like Tags (✕ to close, Save at the top right), the reasons as tiles; Other… is typed on the keyboard
   if (area) return (
     <Panel area={area} title={title} onClose={() => onDone(null)} action={<Button disabled={!why} onClick={() => onDone(why)} className="h-12 shrink-0 gap-2 px-6 text-base">{ok === "OK" ? "Save" : ok}</Button>} className="flex flex-col gap-4">
-      <div className={PICK_GRID}>{reasons.map(z => <Pick key={z} on={r === z} onClick={() => setR(z)} title={z === "_other" ? "Other…" : z} />)}</div>
+      <RadioCardGroup aria-label={title} value={r} onValueChange={setR} className={PICK_GRID}>{reasons.map(z =>
+        <RadioCardItem key={z} value={z} className="flex h-full items-center gap-3 px-4 py-0"><RadioCardIndicator /><span className="line-clamp-2 text-base font-semibold text-gray-900 dark:text-gray-50">{z === "_other" ? "Other…" : z}</span></RadioCardItem>)}</RadioCardGroup>
       {r === "_other" ? <>
         <FInput inputMode="none" autoFocus placeholder="Type the reason" value={other} onChange={e => setOther(e.target.value)} inputClassName="h-14 text-lg" />
         <Keyboard value={other} onKey={k => k === "\n" ? undefined : setOther(v => k === "\b" ? v.slice(0, -1) : (v + k).slice(0, 200))} />

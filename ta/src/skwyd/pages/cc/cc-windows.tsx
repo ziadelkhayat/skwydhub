@@ -4,6 +4,7 @@
 import { RiMoneyDollarCircleLine, RiPercentLine, RiPriceTag3Line, RiRestaurant2Line, RiStickyNoteLine, type RemixiconComponentType } from "@remixicon/react";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
+import { RadioCardGroup, RadioCardIndicator, RadioCardItem } from "@/components/tremor/RadioCardGroup";
 import { Card } from "@/components/tremor/Card";
 import { Input as TInput } from "@/components/tremor/Input";
 import { Textarea } from "@/components/tremor/Textarea";
@@ -184,7 +185,8 @@ export function ReasonAsk({ title, reasons, ok = "Save", area, onDone }: { title
   const [r, setR] = useState(""), [other, setOther] = useState(""), why = r === "_other" ? other.trim() : r;
   return (
     <Panel area={area} title={title} onClose={() => onDone(null)} action={<Button disabled={!why} onClick={() => onDone(why)} className="shrink-0 gap-2">{ok === "OK" ? "Save" : ok}</Button>} className="flex flex-col gap-4">
-      <div className={PICK_GRID}>{reasons.map(z => <Pick key={z} on={r === z} onClick={() => setR(z)} title={z === "_other" ? "Other…" : z} />)}</div>
+      <RadioCardGroup aria-label={title} value={r} onValueChange={setR} className={PICK_GRID}>{reasons.map(z =>
+        <RadioCardItem key={z} value={z} className="flex h-full items-center gap-3 px-4 py-0"><RadioCardIndicator /><span className="line-clamp-2 font-medium text-gray-900 dark:text-gray-50">{z === "_other" ? "Other…" : z}</span></RadioCardItem>)}</RadioCardGroup>
       {r === "_other" ? <TInput className="max-w-md" autoFocus placeholder="Type the reason" value={other} onChange={e => setOther(e.target.value)} /> : null}
     </Panel>);
 }
