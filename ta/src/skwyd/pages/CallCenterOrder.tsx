@@ -212,8 +212,8 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
     if (sent && delMiss.length) return setErr("Delivery address needs the " + delMiss.map(x => x[1]).join(", ").replace(/, ([^,]*)$/, " and $1") + ".");
     const dq = { discount: calc.disc, discountType: discType, discountPct: discType === "pct" ? +disc || 0 : (calc.gross ? +(calc.disc / calc.gross * 100).toFixed(2) : 0) };
     const data: any = locked
-      ? { source, type, notes: notes.trim(), receiptNotes: rnotes.trim(), items: cart, ...dq, subtotal: calc.gross, charges: calc.charges, chargesTotal: calc.chargesTotal, total: calc.total, ...(type === "delivery" && !o.address ? { address: addrJoin(addr) } : {}) }
-      : { brandId: brand, phone, customerName: name.trim(), source, type, address: type === "delivery" ? addrJoin(addr) : "", branchId: branch, notes: notes.trim(), receiptNotes: rnotes.trim(), items: cart, ...dq, subtotal: calc.gross, charges: calc.charges, chargesTotal: calc.chargesTotal, total: calc.total, status };
+      ? { source, type, notes: notes.trim(), receiptNotes: rnotes.trim(), items: cart, ...dq, subtotal: calc.gross, charges: calc.charges, chargesTotal: calc.chargesTotal, tax: calc.tax, total: calc.total, ...(type === "delivery" && !o.address ? { address: addrJoin(addr) } : {}) }
+      : { brandId: brand, phone, customerName: name.trim(), source, type, address: type === "delivery" ? addrJoin(addr) : "", branchId: branch, notes: notes.trim(), receiptNotes: rnotes.trim(), items: cart, ...dq, subtotal: calc.gross, charges: calc.charges, chargesTotal: calc.chargesTotal, tax: calc.tax, total: calc.total, status };
     if (!o) { data.agent = by; data.channel = "callcenter"; }
     if (extra) Object.assign(data, extra);
     // an order the store already accepted: the change waits at the store to be approved; the order stays as it is until then

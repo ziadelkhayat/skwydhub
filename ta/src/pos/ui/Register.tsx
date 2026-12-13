@@ -498,7 +498,7 @@ export function Register() {
             return <SwipeRow key={l.uid || i} enabled={!ro && !sent && !preview} onDelete={() => dropLine(l.uid)} onPlus={() => qty(i, 1)} onTap={() => preview ? undefined : pop === "VR" ? pickVr(i) : l.saved && !canDisc ? editLine(i) : tapLine(i)} menu={lineBar === i} onMenu={v => setLineBar(v ? i : null)} actions={preview || ro ? undefined : lineActs(i)} className={cx("flex min-h-[72px] flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900", /* the selected item: light blue with a blue outline, as a picked tile */ lineOn === i || (pop === "Discount" && discLines.includes(i)) || (pop === "VR" && vrSel[i]) ? "!bg-blue-50 ring-2 ring-inset ring-blue-500 dark:!bg-blue-500/10" : live_eo && !l.saved && !ro ? "bg-blue-50 dark:bg-blue-500/10" : "bg-white dark:bg-[#090E1A]")}>
               {/* the quantity before the item (3×); tap the item to change it */}
               {step ? null : <span className={cx("min-w-9 text-base font-semibold tabular-nums", gone ? "text-gray-400 line-through" : "text-blue-700 dark:text-blue-400")}>{l.qty}×</span>}
-              <button type="button" aria-label={l.name} className="min-w-0 flex-1 text-left">
+              <Button type="button" variant="ghost" aria-label={l.name} className="block min-w-0 flex-1 h-auto whitespace-normal rounded-none border-0 p-0 text-left text-[length:inherit] font-normal text-inherit shadow-none transition-none hover:bg-transparent dark:text-inherit dark:hover:bg-transparent">
                 <span className="line-clamp-2 text-base font-medium text-gray-900 dark:text-gray-50"><span className={gone ? "text-gray-400 line-through" : ""}>{l.name}</span>{tag ? <Tag t={tag} /> : null}</span>
                 
                 {/* the modifiers one under the other, each with its price on the right */}
@@ -507,7 +507,7 @@ export function Register() {
                 
                 {/* the item's note is the last line under the item */}
                 {l.note ? <span className="block text-xs italic text-gray-500">Note: {l.note}</span> : null}
-              </button>
+              </Button>
               {step ? <div className="flex shrink-0 items-center gap-2" onClick={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()}>
                 <Button type="button" variant="secondary" aria-label={l.qty <= 1 ? "Remove " + l.name : "One less"} onClick={() => qty(i, l.qty <= 1 ? -left : -1)} className={cx(STEP_BTN, l.qty <= 1 && "bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-500 hover:dark:bg-red-500/20")}>{l.qty <= 1 ? <RiDeleteBinLine className="size-6" aria-hidden="true" /> : <RiSubtractLine className="size-6" aria-hidden="true" />}</Button>
                 <span className="min-w-10 text-center text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{l.qty}</span>

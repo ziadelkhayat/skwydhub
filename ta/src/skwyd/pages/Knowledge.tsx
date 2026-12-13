@@ -31,6 +31,7 @@ import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
 import { dmy, who } from "./em";
 import { useNow } from "@/lib/now";
+import { rowKeys, rowRing } from "@/lib/row-keys";
 
 type Item = { id: string; kind: string; parent: string; name?: string; url?: string; body?: string; path?: string; type?: string; size?: number };
 const CATS = ["Policies", "Guides", "Recipes", "Training", "Safety", "Other"];
@@ -78,7 +79,7 @@ export default function KnowledgePage() {
           {!rows.length ? <EmptyState text={tab === "archived" ? "Nothing archived." : all.length ? "Nothing matches." : "No knowledge base yet. Press Add New to make your first one."} />
             : <Table className="min-w-full"><TableHead><TableRow><TableHeaderCell>Name</TableHeaderCell><TableHeaderCell>Status</TableHeaderCell><TableHeaderCell className="text-end">Views</TableHeaderCell>{["Assign To", "Created By", "Administrated By", "Date Created"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}<TableHeaderCell /></TableRow></TableHead>
               <TableBody>{rows.map(a => { const n = audience(s, a).length; return (
-                <TableRow key={a.id} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900" onClick={() => setOpen(a.id)}>
+                <TableRow key={a.id} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing} onClick={() => setOpen(a.id)} {...rowKeys(() => setOpen(a.id))}>
                   <TableCell className="font-medium text-gray-900 dark:text-gray-50">{a.title}</TableCell><TableCell><St a={a} /></TableCell><TableCell className="text-end">{views(a.id)}</TableCell>
                   <TableCell><Badge>{n} employee{n === 1 ? "" : "s"}</Badge></TableCell><TableCell><span className="flex items-center gap-2"><Av n={a.createdBy} />{a.createdBy || "—"}</span></TableCell>
                   <TableCell><span className="flex -space-x-2">{(a.adminIds || []).map((id: string) => <Av key={id} n={uName(id)} />)}{!(a.adminIds || []).length && "—"}</span></TableCell><TableCell>{dmy(a.createdAt)}</TableCell>
@@ -163,8 +164,8 @@ function Editor({ s, a, step0, by, me, onDone }: { s: S; a: Row | null; step0: n
   const rm = async (it: Item) => { const gone = new Set([it.id]); let more = true; while (more) { more = false; E.items.forEach(x => { if (gone.has(x.parent) && !gone.has(x.id)) { gone.add(x.id); more = true; } }); }
     if (await askYes(it.kind === "folder" ? `Delete the folder ${it.name} and everything in it?` : `Delete ${it.name || "this item"}?`, "Delete", true)) up({ items: E.items.filter(x => !gone.has(x.id)) }); };
   const tree = (p: string, d: number): React.ReactNode => kids(E.items, p).filter(x => x.kind === "folder").map(f => <div key={f.id}>
-    <div onClick={() => setFolder(f.id)} style={{ paddingInlineStart: 14 + d * 18 }} className={cx("group flex cursor-pointer items-center gap-2 rounded-lg py-2 pe-2 text-sm", folder === f.id ? "bg-blue-50 text-blue-500 dark:bg-blue-500/10" : "text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-900")}>
-      {ICO.folder}<span className="flex-1 truncate">{f.name}</span><Button type="button" variant="ghost" title="Rename" aria-label="Rename" onClick={e => { e.stopPropagation(); setDlg({ kind: "folder", it: f }); }} className="gap-2 p-1 opacity-0 group-hover:opacity-100"><RiPencilLine className="size-4" /></Button></div>{tree(f.id, d + 1)}</div>);
+    <div onClick={() => setFolder(f.id)} {...rowKeys(() => setFolder(f.id))} style={{ paddingInlineStart: 14 + d * 18 }} className={cx("group flex cursor-pointer items-center gap-2 rounded-lg py-2 pe-2 text-sm", rowRing, folder === f.id ? "bg-blue-50 text-blue-500 dark:bg-blue-500/10" : "text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-900")}>
+      {ICO.folder}<span className="flex-1 truncate">{f.name}</span><Button type="button" variant="ghost" title="Rename" aria-label="Rename" onClick={e => { e.stopPropagation(); setDlg({ kind: "folder", it: f }); }} className="gap-2 p-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"><RiPencilLine className="size-4" /></Button></div>{tree(f.id, d + 1)}</div>);
   const crumbs: Item[] = []; for (let f = E.items.find(x => x.id === folder); f; f = E.items.find(x => x.id === f!.parent)) crumbs.unshift(f);
   const list = q.trim() ? E.items.filter(x => ((x.name || "") + " " + (x.url || "") + " " + (x.body || "")).toLowerCase().includes(q.trim().toLowerCase())) : kids(E.items, folder);
   const size = E.items.reduce((t, x) => t + (+(x.size || 0)), 0);
@@ -218,7 +219,7 @@ function Editor({ s, a, step0, by, me, onDone }: { s: S; a: Row | null; step0: n
         <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr]">
           <aside className="border-b border-gray-100 p-3 lg:border-e lg:border-b-0 dark:border-gray-800">
             <p className="px-3 pb-2 text-xs font-medium text-gray-500">Folders</p>
-            <div onClick={() => setFolder("")} className={cx("group flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold", !folder ? "bg-blue-50 text-blue-500 dark:bg-blue-500/10" : "text-gray-800 hover:bg-gray-50 dark:text-gray-50")}>
+            <div onClick={() => setFolder("")} {...rowKeys(() => setFolder(""))} className={cx("group flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold", rowRing, !folder ? "bg-blue-50 text-blue-500 dark:bg-blue-500/10" : "text-gray-800 hover:bg-gray-50 dark:text-gray-50")}>
               {ICO.folder}<span className="flex-1 truncate">{E.title || "Untitled"}</span><Button type="button" variant="ghost" title="Rename" onClick={e => { e.stopPropagation(); setDlg({ kind: "name" }); }} className="rounded-none border-0 p-0 text-inherit hover:bg-transparent dark:text-inherit dark:hover:bg-transparent"><RiPencilLine className="size-4" /></Button></div>
             {tree("", 1)}
             <Button type="button" variant="secondary" className="gap-2 mt-3 w-full" onClick={() => setDlg({ kind: "folder" })}><RiAddLine className="size-4.5" />Add Folder</Button>
@@ -233,7 +234,7 @@ function Editor({ s, a, step0, by, me, onDone }: { s: S; a: Row | null; step0: n
             <div className="divide-y divide-gray-100 rounded-md border border-gray-200 dark:divide-gray-800 dark:border-gray-800">
               {!folder && E.body && <div className="flex items-center gap-3 px-4 py-3">{ICO.text}<b className="text-sm font-medium text-gray-900 dark:text-gray-50">Text (from the old article)</b><span className="flex-1 truncate text-xs text-gray-500">{E.body.slice(0, 80)}</span>
                 <Button type="button" variant="ghost" onClick={() => setDlg({ kind: "text", it: "__body" })} className="aspect-square p-1.5"><RiPencilLine className="size-4" /></Button></div>}
-              {list.map(x => <div key={x.id} onClick={() => x.kind === "folder" && setFolder(x.id)} className={cx("flex items-center gap-3 px-4 py-3", x.kind === "folder" && "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900")}>
+              {list.map(x => <div key={x.id} onClick={() => x.kind === "folder" && setFolder(x.id)} {...rowKeys(x.kind === "folder" && (() => setFolder(x.id)))} className={cx("flex items-center gap-3 px-4 py-3", x.kind === "folder" && cx("cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900", rowRing))}>
                 {ICO[x.kind]}<b className="text-sm font-medium text-gray-900 dark:text-gray-50">{x.name || x.url || "Text"}</b>
                 <span className="flex-1 truncate text-xs text-gray-500">{x.kind === "folder" ? kids(E.items, x.id).length + " items" : x.kind === "link" ? x.url : x.kind === "text" ? String(x.body || "").slice(0, 80) : x.size ? (x.size / 1048576).toFixed(1) + " MB" : ""}</span>
                 {x.kind !== "folder" && <Button type="button" variant="ghost" title="Edit" onClick={e => { e.stopPropagation(); setDlg({ kind: x.kind === "file" ? "rename" : x.kind, it: x }); }} className="aspect-square p-1.5"><RiPencilLine className="size-4" /></Button>}

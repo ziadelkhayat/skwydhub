@@ -22,6 +22,7 @@ import { DataTableColumnHeader } from "./DataTableColumnHeader";
 import { FilterMulti, FilterSelect } from "./FilterSelect";
 import { DataTablePagination } from "./DataTablePagination";
 import { sortValue, textOf } from "./textOf";
+import { rowKeys, rowRing } from "@/lib/row-keys";
 
 export type DTColumn<T> = {
   id: string;
@@ -184,7 +185,8 @@ export function DataTable<T>({
             {table.getRowModel().rows.length ? table.getRowModel().rows.map(row => (
               <TableRow key={row.id}
                 onClick={() => (onRowClick ? onRowClick(row.original) : bulk?.length ? row.toggleSelected(!row.getIsSelected()) : undefined)}
-                className={cx("group select-none hover:bg-gray-50 hover:dark:bg-gray-900", onRowClick && "cursor-pointer")}>
+                {...rowKeys(onRowClick && (() => onRowClick(row.original)))}
+                className={cx("group select-none hover:bg-gray-50 hover:dark:bg-gray-900", onRowClick && cx("cursor-pointer", rowRing))}>
                 {row.getVisibleCells().map((cell, i) => (
                   <TableCell key={cell.id}
                     className={cx(row.getIsSelected() ? "bg-gray-50 dark:bg-gray-900" : "", "relative whitespace-nowrap py-2 text-gray-600 dark:text-gray-400", cell.column.columnDef.meta?.className)}>

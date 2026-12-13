@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import { live } from "../crud/crud-lib";
 import { EmptyState } from "../ui/EmptyState";
 import { moveType, unitCost } from "./inv-lib";
+import { rowKeys, rowRing } from "@/lib/row-keys";
 
 const n0 = (v: number) => Math.round(+v || 0).toLocaleString();
 const dt = (v: any) => (v ? fmtDateTime(v) : "—");
@@ -39,7 +40,7 @@ function StatTable({ title, cols, rows, empty, onRow }: { title: string; cols: [
           <Table>
             <TableHead><TableRow>{cols.map(([c, num]) => <TableHeaderCell key={c} className={num ? "text-right" : ""}>{c}</TableHeaderCell>)}</TableRow></TableHead>
             <TableBody>
-              {rows.map((r, i) => <TableRow key={i} className={onRow ? "cursor-pointer hover:bg-gray-50 hover:dark:bg-gray-900" : ""} onClick={onRow ? () => onRow(i) : undefined}>
+              {rows.map((r, i) => <TableRow key={i} className={onRow ? "cursor-pointer hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing : ""} onClick={onRow ? () => onRow(i) : undefined} {...rowKeys(onRow && (() => onRow(i)))}>
                 {r.map((c, j) => <TableCell key={j} className={(cols[j]?.[1] ? "text-right tabular-nums" : "") + (j === 0 ? " font-medium text-gray-900 dark:text-gray-50" : "")}>{c}</TableCell>)}</TableRow>)}
             </TableBody>
           </Table>

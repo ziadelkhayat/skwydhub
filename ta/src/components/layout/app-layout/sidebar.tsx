@@ -45,7 +45,10 @@ function NavList({ onGo, small }: { onGo?: () => void; small?: boolean }) {
 }
 
 export function AppSidebar() {
-  const [mobile, setMobile] = useState(false);
+  // the phone menu stays open only on the page it was opened on, so going anywhere (a menu item or the account menu) closes it
+  const { pathname } = useLocation();
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const mobile = openOn === pathname, setMobile = (o: boolean) => setOpenOn(o ? pathname : null);
   return (
     <>
       {/* sidebar (lg+), as in Tremor's dashboard template: a white menu with a line on its right, the user at the bottom */}
@@ -64,6 +67,7 @@ export function AppSidebar() {
             <DrawerContent side="left" aria-describedby={undefined}>
               <DrawerHeader><DrawerTitle><span className="sr-only">Skwyd Hub</span><SkwydLogo markClass="h-8 w-7" wordClass="h-9 w-auto" /></DrawerTitle></DrawerHeader>
               <DrawerBody className="flex flex-col"><NavList onGo={() => setMobile(false)} /></DrawerBody>
+              <div className="mt-auto pt-4"><UserMenu /></div>
             </DrawerContent>
           </Drawer>
           <Link to="/" aria-label="Skwyd Hub" className="px-1"><SkwydLogo markClass="h-8 w-7" wordClass="h-9 w-auto" /></Link>

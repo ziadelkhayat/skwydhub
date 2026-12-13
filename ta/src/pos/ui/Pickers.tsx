@@ -9,11 +9,12 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/tremor/Input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { Textarea } from "@/components/tremor/Textarea";
-import { cx } from "@/components/tremor/utils";
+import { cx, focusRing } from "@/components/tremor/utils";
 import { Children, Fragment, isValidElement, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { modRule, type ModData, type ModOpt } from "../lib/pos";
 import { Keyboard, Main, Panel } from "./Touch";
 import { AreaCtx, touchUI } from "./touch-lib";
+import { rowKeys } from "@/lib/row-keys";
 
 /** a Tremor dialog that answers once */
 export function Sheet({ title, onClose, width = 680, children, footer, back }: { title: string; onClose: () => void; width?: number; children: ReactNode; footer?: ReactNode; back?: string }) {
@@ -99,7 +100,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
   };
   // the first required group still short of picks: Add stays greyed and names it
   const missing = links.findIndex((l, gi) => cnt(gi) < +(l.min || 0)), missName = missing >= 0 ? data.groups[links[missing].modifierId]?.name || "Options" : "";
-  const RB = "flex size-10 shrink-0 items-center justify-center rounded-full text-2xl font-semibold leading-none";   // a round touch button inside the tile's stepper
+  const RB = cx("flex size-10 shrink-0 items-center justify-center rounded-full text-2xl font-semibold leading-none", focusRing);   // a round touch button inside the tile's stepper
   const groups = links.map((l, gi) => { const mx = +(l.max || 0), need = +(l.min || 0), short = cnt(gi) < need, rep = l.multi && mx !== 1;
     return (
     <section key={l.modifierId} className="mb-6">
@@ -122,10 +123,10 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
                 {rep ? (
                   // several of the same: + alone at 0; bin · 1 · + at one; − · n · + above (bottom right, big for fingers)
                   <span className={cx("absolute bottom-2 right-2 flex items-center gap-0.5 rounded-full p-0.5", n ? "bg-blue-600" : "")}>
-                    {n ? <span role="button" tabIndex={0} aria-label={n === 1 ? "Remove " + o.name : "One less " + o.name} onClick={e => { e.stopPropagation(); tap(gi, o, -1); }}
+                    {n ? <span role="button" {...rowKeys(() => tap(gi, o, -1))} aria-label={n === 1 ? "Remove " + o.name : "One less " + o.name} onClick={e => { e.stopPropagation(); tap(gi, o, -1); }}
                       className={cx(RB, n === 1 ? "bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400" : "bg-white text-blue-700 dark:bg-gray-950 dark:text-blue-400")}>{n === 1 ? <RiDeleteBinLine className="size-[18px]" aria-hidden="true" /> : <RiSubtractLine className="size-[18px]" aria-hidden="true" />}</span> : null}
                     {n ? <span className="min-w-7 text-center text-base font-semibold tabular-nums text-white">{n}</span> : null}
-                    <span role="button" tabIndex={0} aria-label={"One more " + o.name} onClick={e => { e.stopPropagation(); if (!full) tap(gi, o, 1); }}
+                    <span role="button" {...rowKeys(() => { if (!full) tap(gi, o, 1); })} aria-label={"One more " + o.name} onClick={e => { e.stopPropagation(); if (!full) tap(gi, o, 1); }}
                       className={cx(RB, n ? "bg-white text-blue-700 dark:bg-gray-950 dark:text-blue-400" : "bg-blue-600 text-white", full && "opacity-40")}><RiAddLine className="size-[18px]" aria-hidden="true" /></span>
                   </span>)
                   : n ? <span className="absolute bottom-2.5 right-2.5 flex size-8 items-center justify-center rounded-full bg-blue-600 text-white"><RiCheckLine className="size-4" aria-hidden="true" /></span>
