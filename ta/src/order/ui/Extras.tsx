@@ -2,6 +2,7 @@
 import { RiArrowUpSLine, RiCloseLine, RiShareLine } from "@remixicon/react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/tremor/Button";
+import { Callout } from "@/components/tremor/Callout";
 import { Card } from "@/components/tremor/Card";
 import { PREVIEW, lsGet, lsSet, qrBranch, qrTable } from "../lib/data";
 import { useOrder } from "../lib/store";
@@ -47,12 +48,13 @@ export function QrScan({ onClose }: { onClose: () => void }) {
     })();
     return () => stop.current();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the camera starts once; the code found is handled with what is on screen then
-  }, []);    
+  }, []);
   return <div className="fixed inset-0 z-[60] bg-black" role="dialog" aria-label="Scan table QR code">
     <video ref={v} playsInline muted autoPlay className="size-full object-cover" />
     <div className="pointer-events-none absolute top-1/2 left-1/2 size-60 -translate-x-1/2 -translate-y-1/2 rounded-2xl border-2 border-white/90 shadow-[0_0_0_100vmax_rgb(0_0_0/0.45)]" />
     <Button variant="ghost" type="button" onClick={onClose} aria-label="Close" className="absolute top-4 right-4 size-10 rounded-full border-0 bg-white/90 p-0 text-gray-900 hover:bg-white/90 dark:text-gray-900 dark:hover:bg-white/90"><RiCloseLine className="size-6" /></Button>
-    <p className="absolute inset-x-6 bottom-12 text-center text-sm font-medium text-white">{msg ? <span className="rounded-md bg-red-600/90 px-3 py-1.5">{msg}</span> : "Point your camera at the QR code on your table"}</p>
+    <div className="absolute inset-x-6 bottom-12 mx-auto max-w-sm" aria-live="polite">{msg ? <Callout role="alert" variant="error" title={msg} className="px-3 py-2.5 dark:bg-red-950" />
+      : <p className="text-center text-sm font-medium text-white">Point your camera at the QR code on your table</p>}</div>
   </div>;
 }
 
@@ -75,7 +77,7 @@ export function InstallBar() {
     link("manifest").href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(mf)); link("apple-touch-icon").href = appIcon(m, 180);
     document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute("content", mf.short_name);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the app manifest is made again only when the menu changes
-  }, [m]);    
+  }, [m]);
   useEffect(() => {
     if (STANDALONE || PREVIEW) return;
     if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -86,23 +88,23 @@ export function InstallBar() {
     const x = iOS && /safari/i.test(navigator.userAgent) && !/crios|fxios|edgios/i.test(navigator.userAgent) ? setTimeout(() => show("ios"), 4000) : 0;
     return () => { removeEventListener("beforeinstallprompt", bip); removeEventListener("appinstalled", inst); clearTimeout(x); };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- set up once, when the page opens
-  }, []);    
+  }, []);
   if (!kind) return null;
   const later = () => { setKind(""); lsSet(IK, Date.now() + 7 * 864e5); };   // ask again in a week
   const install = async () => { const e = evt.current; if (!e) return; e.prompt(); const r = await e.userChoice.catch(() => null); evt.current = null; setKind(""); if (r?.outcome !== "accepted") lsSet(IK, Date.now() + 7 * 864e5); };
-  return <Card role="region" aria-label="Install the app" className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-40 mx-auto flex w-auto max-w-md items-center gap-3 rounded-xl p-3 shadow-lg">
+  return <Card role="dialog" aria-label="Install the app" className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-40 mx-auto flex max-w-md items-center gap-3 rounded-xl p-3 shadow-lg">
     {t.logo ? <img src={t.logo} alt="" className="size-11 rounded-lg object-cover" /> : <span className="flex size-11 items-center justify-center rounded-lg bg-blue-500 text-lg font-semibold text-white">{(m.brand.name.trim()[0] || "·").toUpperCase()}</span>}
     <div className="min-w-0 flex-1"><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{m.brand.name} app</b>
       <small className="text-xs text-gray-500 dark:text-gray-400">{kind === "ios" ? <>Tap <RiShareLine className="inline size-3.5 align-[-2px]" /> Share, then “Add to Home Screen”</> : "Install it to order faster"}</small></div>
     {kind === "prompt" && <Button className="h-8" onClick={install}>Install</Button>}
-    <Button variant="ghost" type="button" onClick={later} aria-label="Not now" className="size-8 border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-500 dark:hover:bg-gray-900"><RiCloseLine className="size-5" /></Button>
+    <Button variant="ghost" type="button" onClick={later} aria-label="Not now" className="size-8 border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-900"><RiCloseLine className="size-5" /></Button>
   </Card>;
 }
 
 /** back to top: shows once the customer has scrolled down the menu */
 export function ToTop({ raised }: { raised: boolean }) {
   const [on, setOn] = useState(false);
-  useEffect(() => { let q = 0; const f = () => { if (!q) q = requestAnimationFrame(() => { q = 0; setOn(scrollY > 700); }); }; addEventListener("scroll", f, { passive: true }); return () => removeEventListener("scroll", f); }, []);
+  useEffect(() => { let q = 0; const f = () => { if (!q) q = requestAnimationFrame(() => { q = 0; setOn(scrollY > 700); }); }; addEventListener("scroll", f, { passive: true }); return () => { removeEventListener("scroll", f); cancelAnimationFrame(q); }; }, []);
   if (!on) return null;
   return <Button variant="secondary" type="button" onClick={() => scrollTo({ top: 0, behavior: "smooth" })} aria-label="Back to top"
     className={"fixed right-4 z-30 size-11 rounded-full border-gray-200 p-0 shadow-md dark:hover:bg-gray-900 " + (raised ? "bottom-24" : "bottom-6")}><RiArrowUpSLine className="size-6" /></Button>;

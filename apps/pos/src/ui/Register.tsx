@@ -5,28 +5,24 @@
 import { cloneElement, isValidElement, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Image, Pressable, ScrollView, View, type TextStyle } from "react-native";
 import { useScreen } from "../lib/screen";
-import { can, DEC, rnd, type Disc, addrJoin, addrParts, retLeft, custMissing, posSources, type Cust, allowedTypes, newId, openShift, orderFields, saleBlock, kidsOf, lineKey, lineNet, menu, modData, modLabel, money, money2, prodOos, prodPrice, tilePrice, totals, type Ctx, type Line, type OType, lineDiscs, dsAll, dsHere } from "../lib/pos";
-import { LineExtras, ModPicker, NumberAsk, VariantPicker, type LineEdit, type Picked } from "./Pickers";
+import { can, DEC, rnd, orderDisc, pinsOn, chg2, CUR2, fullyBack, num2, type Disc, addrJoin, addrParts, retLeft, custMissing, posSources, type Cust, allowedTypes, newId, openShift, orderFields, saleBlock, kidsOf, lineKey, lineNet, menu, modData, modLabel, money, money2, prodOos, prodPrice, tilePrice, totals, type Ctx, type Line, type OType, lineDiscs, dsAll, dsHere } from "../lib/pos";
+import { LineExtras, ModPicker, NumberAsk, Sheet, VariantPicker, type LineEdit, type Picked } from "./Pickers";
 import { ChangeShown, PayDialog, type Paid } from "./Pay";
 import { TillDialog } from "./Till";
 import { EndDayDialog, endDayBlock } from "./EndDay";
 import { SwipeRow } from "./SwipeRow";
 import { VoidReturnDialog } from "./VoidReturn";
 import { TablesDialog, tblLbl } from "./Tables";
-import { DriversDialog } from "./Drivers";
+import { DriverPick, DriversDialog } from "./Drivers";
 import { SplitDialog } from "./Split";
 import { TagsPop, orderTags, tagDoc } from "./Tags";
 import { PrintersDialog } from "./Printers";
 import { ReportsDialog } from "./Reports";
-import { chg2, CUR2, fullyBack, num2 } from "../lib/pos";
 import { ordRef } from "./Orders";
 import { CustomerDialog } from "./Customer";
 import { appSet, kitchenText, printJob, printerHas, receiptText } from "../lib/print";
-import { usePins } from "../lib/pos";
-import { Sheet } from "./Pickers";
 import { Bubble, note, notify, touched } from "./Bubble";
 import { extraSt, OrdersList, PDBoard } from "./Boards";
-import { DriverPick } from "./Drivers";
 import { ReasonAsk, type Held } from "./Extras";
 import type { Row } from "../lib/db";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -120,10 +116,10 @@ export function Register() {
   const takeNo = () => takeOrderNo(x);
   const reset = () => { setOtype(types[0] || "dinein"); setCart([]); setTable(""); setQ(""); setEo(null); setCust({ name: "", phone: "", source: "", addr: {} }); setDisc(null); setPicked([]); setOpenCh({}); setNotes({ receipt: "", kitchen: "" }); setTags(null); setGuests(0);
     before.current = null; setPreview(false); setPvO(null); custWas.current = null; };   // a past order shown from the customer window is dropped too
-  // an order from Orders: its lines (already sent ones marked), type and table; saved discounts (one or several) reopen as they were picked
+  // an order from Orders: its lines (already sent ones marked), type and table; saved discounts (one or several) reopen as they were picked, a promotion is worked out again
   // keep: the Orders list stays open while the order shows in the cart
   const openOrder = (o: Row, keep = false) => { if (!keep) setDlg(null); setEo(o); setNotes({ receipt: o.receiptNotes || "", kitchen: o.notes || "" }); setPicked((o.charges || []).map((c: any) => c.id)); setOpenCh(Object.fromEntries((o.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount])));
-    setGuests(+o.guests || 0); setDisc(+o.discount ? ((o.discounts || []).length ? (o.discounts.length === 1 ? { ...o.discounts[0] } : { type: "amt", value: 0, name: o.discountName || "", list: o.discounts }) : o.discountType === "amt" ? { type: "amt", value: +o.discount } : { type: "pct", value: +o.discountPct || 0 }) : null); setCart((o.items || []).map((i: any) => ({ ...i, saved: +i.qty || 1 }))); setTable(String(o.table || "")); setOtype(o.type === "pickup" ? "takeaway" : o.type === "delivery" ? "delivery" : "dinein"); };
+    setGuests(+o.guests || 0); setDisc(orderDisc(o)); setCart((o.items || []).map((i: any) => ({ ...i, saved: +i.qty || 1 }))); setTable(String(o.table || "")); setOtype(o.type === "pickup" ? "takeaway" : o.type === "delivery" ? "delivery" : "dinein"); };
   // an open order changed without new items (discount, charges, notes, table, guests or tags): Save shows, as for new items.
   // What the cashier set is compared with how it was when the order was opened (or saved and kept open)
   const inputs = () => JSON.stringify([disc, [...picked].sort(), openCh, notes, table, guests, tags && [...tags].sort()]);
@@ -178,7 +174,7 @@ export function Register() {
       write("orders", o.id, { editRequest: { ...er, status: "rejected", reason, decidedAt: now, decidedBy: by } }); done("Order edit declined"); return reset(); }
     const d = er.data || {}, sm = er.summary || {};
     write("orders", o.id, { ...d, ...(sm.voidAll ? { approvedBy: by } : {}), updatedAt: now, editRequest: { ...er, status: "approved", decidedAt: now, decidedBy: by } });
-    const kitchen = (its: any[]) => printJob(S, device!, "kitchen", pr => { const l = its.filter(i => printerHas(S, pr, i)); return l.length ? kitchenText({ ...o, ...d, items: l }, S, branch?.brandId) : null; });
+    const kitchen = (its: any[]) => printJob(device!, "kitchen", pr => { const l = its.filter(i => printerHas(S, pr, i)); return l.length ? kitchenText({ ...o, ...d, items: l }, S, branch?.brandId) : null; });
     const rs = [];   // the tickets one after the other; a printer that failed is shown
     // kitchen tickets only for an order already accepted (a pending one hasn't gone to the kitchen yet)
     if (o.status === "active") { if (sm.voidAll) rs.push(await kitchen((o.items || []).map((i: any) => ({ ...i, name: "VOID " + i.name }))));
@@ -258,7 +254,7 @@ export function Register() {
       const last = paid[paid.length - 1];
       if (!all) note(`${paid.length} of ${parts.length} parts paid · the rest is open as order #${no}`);
       else if (last.type === "cash") await ask<void>(done => <ChangeShown amount={last.change} title={`Sale complete · ${parts.length} checks`} money={cur} onClose={() => done()} />); else note(`Sale complete · ${money(S, total)} · ${parts.length} checks`);
-      if (device!.settings?.lockAfterSale && usePins(S)) setCashier(null);
+      if (device!.settings?.lockAfterSale && pinsOn(S)) setCashier(null);
       return;
     }
     busy.current = true;
@@ -272,7 +268,7 @@ export function Register() {
     } finally { busy.current = false; }
     if (p.type === "cash") await ask<void>(done => <ChangeShown amount={p.change} title={"Sale complete · " + money(S, total)} money={cur} second={CUR2(S) ? CUR2(S)!.code + " " + num2(chg2(S, p.change), CUR2(S)!.dec) : ""} onClose={() => done()} />);
     else note("Sale complete · " + money(S, total));
-    if (device!.settings?.lockAfterSale && usePins(S)) setTimeout(() => setCashier(null), p.type === "cash" ? 0 : 1500);   // Device settings: log out after each sale
+    if (device!.settings?.lockAfterSale && pinsOn(S)) setTimeout(() => setCashier(null), p.type === "cash" ? 0 : 1500);   // Device settings: log out after each sale
   };
 
   // Hold: the cart is put aside on this register (H1, H2…) and retrieved later
@@ -281,7 +277,7 @@ export function Register() {
   // held at once, named by its table or customer (no naming window)
   const hold = async (name = "") => { if (!cart.length || live_eo) return say(live_eo ? "Save the open order instead" : "Nothing to hold");
     const l = await heldList(), n = Math.max(0, ...l.map(h => h.n)) + 1;
-    await AsyncStorage.setItem(HK, JSON.stringify([...l, { id: newId("h"), n, at: new Date().toISOString(), total: t.total, data: { cart, otype, table, cust, disc, picked, openCh, notes, ...(name ? { name } : {}) } }]));
+    await AsyncStorage.setItem(HK, JSON.stringify([...l, { id: newId("h"), n, at: new Date().toISOString(), total: t.total, data: { cart, otype, table, cust, disc, picked, openCh, notes, guests, tags, ...(name ? { name } : {}) } }]));
     reset(); done("Order held as H" + n); };
   const [held, setHeld] = useState<Held[]>([]);
   const [tagInit, setTagInit] = useState<string[]>([]);
@@ -290,7 +286,7 @@ export function Register() {
   const delHeld = async (h: Held) => { const l = (await heldList()).filter(y => y.id !== h.id); await AsyncStorage.setItem(HK, JSON.stringify(l)); setHeld(l); setHeldN(l.length); if (!l.length) setPop(null); };
   const retrieve = async (h: Held) => { setPop(null); const l = await heldList();
     if (cart.length) return say("Finish or hold the current order first");
-    const d = h.data; setCart(d.cart); setOtype(d.otype); setTable(d.table); setCust(d.cust); setDisc(d.disc); setPicked(d.picked); setOpenCh(d.openCh); setNotes(d.notes);
+    const d = h.data; setCart(d.cart); setOtype(d.otype); setTable(d.table); setCust(d.cust); setDisc(d.disc); setPicked(d.picked); setOpenCh(d.openCh); setNotes(d.notes); setGuests(+d.guests || 0); setTags(d.tags ?? null);   // an order held by an older version has no guests or tags
     await AsyncStorage.setItem(HK, JSON.stringify(l.filter(y => y.id !== h.id))); setHeldN(l.length - 1); };
   const [heldN, setHeldN] = useState(0);
   useEffect(() => { heldList().then(l => setHeldN(l.length)); }, [cart.length, dlg]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -315,7 +311,6 @@ export function Register() {
     if (a === "Tags") { setTagInit(tags ?? (live_eo ? tagDoc(S).on?.order?.[live_eo.id] || [] : [])); return setPop({ k: a, ax }); }
     if (a === "Hold") return hold(table ? tblLbl(table) : cust.name || "");
     if (a === "Retrieve") { if (cart.length) return say("Finish or hold the current order first"); setHeld(await heldList()); return setPop({ k: a, ax }); }
-    say(a + " comes in the next step.");
   };
   // Print: the bill of this order (or its receipt when done)
   const doPrint = async (kind: "receipt" | "kitchen") => {
@@ -327,7 +322,7 @@ export function Register() {
   const printFailed = (bad: string[]) => setDlg(<Live>{() => <Sheet title="Printing failed" width={460} onClose={() => setDlg(null)}><T color={C.bad} style={{ lineHeight: 22 }}>{bad.join("\n")}</T></Sheet>}</Live>);
   // the receipt of o, or the kitchen ticket of these items of o; a problem stays on screen until closed
   const printOut = async (kind: "receipt" | "kitchen", o: any, items: any[]) => {
-    const r = await printJob(S, device!, kind, pr => { if (kind === "receipt") return receiptText(S, branch, o); const its = items.filter((i: any) => printerHas(S, pr, i)); return its.length ? kitchenText({ ...o, items: its }, S, branch?.brandId) : null; });
+    const r = await printJob(device!, kind, pr => { if (kind === "receipt") return receiptText(S, branch, o); const its = items.filter((i: any) => printerHas(S, pr, i)); return its.length ? kitchenText({ ...o, items: its }, S, branch?.brandId) : null; });
     if (r.preview != null) return setDlg(<Live>{() => <Sheet title={kind === "receipt" ? "Receipt (preview)" : "Kitchen ticket (preview)"} width={420} onClose={() => setDlg(null)}>
       {/* the preview stays black on white, as the paper (in the dark theme too) */}
       <View style={isDark() ? { backgroundColor: "#fff", padding: 12, borderRadius: R.sm } : undefined}><T color="#111827" style={{ fontFamily: "monospace", fontSize: 13 }}>{r.preview}</T></View></Sheet>}</Live>);
@@ -353,7 +348,7 @@ export function Register() {
   useEffect(() => onAlertOpen(() => pdRef.current()), []);   // a tap on the new-order banner opens Pickup & Delivery, where the order waits
   // logged out after a few idle minutes (Device settings: lock minutes, else the brand's logout minutes)
   const lastTouch = useRef(Date.now());
-  useEffect(() => { const mins = +(device!.settings?.lockMinutes ?? appSetOf().logoutMinutes ?? 10); if (!(mins > 0) || !usePins(S)) return;
+  useEffect(() => { const mins = +(device!.settings?.lockMinutes ?? appSetOf().logoutMinutes ?? 10); if (!(mins > 0) || !pinsOn(S)) return;
     const t = setInterval(() => { if (Date.now() - lastTouch.current > mins * 60000 && !cart.length) setCashier(null); }, 15000); return () => clearInterval(t); }, [cart.length, S.users]);
   const appSetOf = () => appSet(S, branch?.brandId);
   // the order's tags are kept in settings "tags": on.order[orderId] = [tagIds]. Only this order's key is written, merged into the
@@ -366,13 +361,13 @@ export function Register() {
     if (d < 0 && l?.saved && l.qty - 1 < l.saved) return action("Void");   // an item already sent is voided, with a manager's approval
     setQty(i, d); };
   const setQty = (i: number, d: number) => setCart(c => c.flatMap((l, j) => (j !== i ? [l] : l.qty + d <= 0 ? [] : [reDisc({ ...l, qty: +(l.qty + d).toFixed(3) })])));
-  const reDisc = (l: Line): Line => l.discs?.length ? { ...l, disc: lineDiscs(l) } : l.discPct ? { ...l, disc: +(l.price * l.qty * Math.min(100, l.discPct) / 100).toFixed(2) } : l.disc ? { ...l, disc: Math.min(l.disc, +(l.price * l.qty).toFixed(2)) } : l;
+  const reDisc = (l: Line): Line => { const dec = DEC(S); return l.discs?.length ? { ...l, disc: lineDiscs(l, dec) } : l.discPct ? { ...l, disc: rnd(l.price * l.qty * Math.min(100, l.discPct) / 100, dec) } : l.disc ? { ...l, disc: Math.min(l.disc, rnd(l.price * l.qty, dec)) } : l; };
   // a tap on a cart line: an item with modifiers opens its window again to change them
   const editLine = async (i: number) => { const l = cart[i], p = S.products.find(z => z.id === l.productId); if (!p) return;
     if (ro || live_eo?.status === "pending") return live_eo?.status === "pending" ? say("Accept the order first") : undefined;   // a done order: no message
     if (l.saved) return say("This item was sent to the kitchen. Void it to change it.");
     const md = modData(x, p); if (!md.links.length) return lineExtras(i);   // no modifiers: a tap edits the item's note
-    const base = p.pricingMethod === "open" ? +(l.price - (l.options || []).reduce((a: number, o: any) => a + (+o.price || 0), 0)).toFixed(2) : prodPrice(x, p);
+    const base = p.pricingMethod === "open" ? rnd(l.price - (l.options || []).reduce((a: number, o: any) => a + (+o.price || 0), 0), DEC(S)) : prodPrice(x, p);
     const r = await ask<Picked | null>(done => <ModPicker name={l.name} basePrice={base} data={md} money={cur} area={modArea} edit={{ options: l.options || [], note: l.note, qty: l.qty }} onDone={done} />); if (!r) return;
     setCart(c => c.map((y, j) => { if (j !== i) return y; const z: Line = { ...y, price: r.unitPrice, mods: modLabel(r.mods, r.note), ...(r.qty ? { qty: r.qty } : {}) }; if (r.options.length) z.options = r.options; else delete z.options; if (r.note) z.note = r.note; else delete z.note; if (!z.mods) delete z.mods; return reDisc(z); })); };
   // a tap on an item without modifiers (or its Note button): the item's note; the cart column turns into the note editor
@@ -400,7 +395,7 @@ export function Register() {
     if (!l.saved) a.push({ label: "Note", onPress: () => lineExtras(i) });
     if (!l.saved && md && md.links.length) a.push({ label: "Edit", onPress: () => editLine(i) });
     return a; };
-  const switchType = (k: OType) => { setOtype(k); const y = { ...x, otype: k }; setCart(c => c.map(l => { const p = S.products.find(z => z.id === l.productId); return p && p.pricingMethod !== "open" ? reDisc({ ...l, price: +(prodPrice(y, p) + (l.options || []).reduce((a: number, o: any) => a + (+o.price || 0), 0)).toFixed(2) }) : l; })); };
+  const switchType = (k: OType) => { setOtype(k); const y = { ...x, otype: k }; setCart(c => c.map(l => { const p = S.products.find(z => z.id === l.productId); return p && p.pricingMethod !== "open" ? reDisc({ ...l, price: rnd(prodPrice(y, p) + (l.options || []).reduce((a: number, o: any) => a + (+o.price || 0), 0), DEC(S)) }) : l; })); };
 
   const items = q.trim() ? m.search(q) : top ? [...m.subsOf(top).map(c => ({ sub: c })), ...m.itemsOf(top)] : m.tops.map(c => ({ sub: c }));
   const tiles: any[] = [...(top && !q.trim() ? [{ back: true }] : []), ...items], per = fit.cols * fit.rows, pages = Math.max(1, Math.ceil(tiles.length / Math.max(1, per)));

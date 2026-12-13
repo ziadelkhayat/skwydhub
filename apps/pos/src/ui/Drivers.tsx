@@ -42,7 +42,9 @@ export function DriversDialog({ x: x0, onOpen, onClose }: { x: Ctx; onOpen: (o: 
   const by: Record<string, { name: string; l: Row[] }> = {}; mine.filter(o => o.driverId).forEach(o => { (by[o.driverId] ||= { name: o.driverName, l: [] }).l.push(o); });
   driverList(x).forEach(u => { if (!by[u.id]) by[u.id] = { name: u.name, l: [] }; });
   const none = mine.filter(o => !o.driverId && o.status !== "closed"), tot = (l: Row[]) => l.reduce((s, o) => s + (+o.total || 0), 0);
-  const receive = (id: string) => { const l = x.S.orders.filter(o => o.driverId === id && o.branchId === x.device.branchId && owes(o)), now = new Date().toISOString();
+  // the cash a driver still owes at this store (today's and any earlier day's): what Receive Cash shows is what it settles
+  const owed = (id: string) => x.S.orders.filter(o => o.driverId === id && o.branchId === x.device.branchId && owes(o));
+  const receive = (id: string) => { const l = owed(id), now = new Date().toISOString();
     l.forEach(o => write("orders", o.id, { driverSettledAt: now, driverSettledBy: cashier?.name || device!.name, updatedAt: now })); setAsk(null); };
   const line = (o: Row) => (
     <Pressable key={o.id} onPress={() => onOpen(o)} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderColor: C.line2 }}>
@@ -56,7 +58,7 @@ export function DriversDialog({ x: x0, onOpen, onClose }: { x: Ctx; onOpen: (o: 
         {[["Delivery orders", String(mine.length)], ["Total", money(x.S, tot(mine))], ["Without a driver", String(none.length)], ["Drivers", String(Object.keys(by).length)]].map(([l, v]) => <Card key={l} style={{ flex: 1, padding: 14 }}><T size={13} color={C.mut}>{l}</T><T w="s" size={20}>{v}</T></Card>)}
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-        {Object.entries(by).sort((a, b) => b[1].l.length - a[1].l.length || String(a[1].name).localeCompare(b[1].name)).map(([id, d]) => { const owe = d.l.filter(owes), amt = tot(owe);
+        {Object.entries(by).sort((a, b) => b[1].l.length - a[1].l.length || String(a[1].name).localeCompare(b[1].name)).map(([id, d]) => { const owe = owed(id), amt = tot(owe);
           return (
             <Card key={id} style={{ width: "49%", padding: 14 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>

@@ -29,7 +29,7 @@ export function Panel({ area, title, sub, onClose, action, children, className, 
       <DrawerContent {...d.content} ref={setWinEl} data-win tabIndex={-1} aria-describedby={undefined}>
         <DrawerHeader className="min-w-0">
           {back ? <Button variant="ghost" className="-ms-2 w-fit gap-1.5 px-2" onClick={onClose}><RiArrowLeftSLine className="size-4" aria-hidden="true" />{back}</Button> : null}
-          <DrawerTitle className="flex items-center gap-2">{ic ? createElement(ic, { className: "size-5 shrink-0 text-blue-600 dark:text-blue-500", "aria-hidden": true }) : null}<span className="truncate">{title}</span></DrawerTitle>
+          <DrawerTitle className="flex items-center gap-2">{ic ? createElement(ic, { className: "size-5 shrink-0 text-gray-500 dark:text-gray-400", "aria-hidden": true }) : null}<span className="truncate">{title}</span></DrawerTitle>
           {sub ? <DrawerDescription className="truncate text-sm">{sub}</DrawerDescription> : null}
         </DrawerHeader>
         <DrawerBody data-panel-body className={cx("min-h-0 overflow-y-auto", className)}>{children}</DrawerBody>

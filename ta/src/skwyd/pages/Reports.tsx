@@ -19,13 +19,15 @@ import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { live } from "../crud/crud-lib";
 import { RangeInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
-import { addDay, bizDateOf, dayStart, hourOf, todayOf, tzOf } from "../ui/date-lib";
-import { csv, dmy, isoOf } from "./em";
+import { addDay, bizDateOf, cutOf, dayStart, dowOf, hourOf, todayOf, tzOf } from "../ui/date-lib";
+import { csv, dmy } from "./em";
+import { costing } from "./inv-lib";
+import { TYPE_LBL as TYPE, bizDayAt, camel, invNo, srcOf } from "./orders-lib";
 
 const RPT_HUB: Record<string, [string, [string, string, string][]]> = {
-  "sales-reports": ["Sales Reports", [["sales", "Sales Reports", "Sales by store, item, category, order type, order source, cashier and time"], ["payments", "Payment Reports", "Payments by method, with returns taken off"]]],
+  "sales-reports": ["Sales Reports", [["sales", "Sales Reports", "Sales by store, item, category, order type, order source, cashier and time"], ["payments", "Payment Reports", "Payments by method, with returns taken off"], ["mix", "Product Mix & Profit", "Quantity, sales, cost and profit of each item"], ["discounts", "Discounts", "Every discount and promotion given, how often and how much"]]],
   "inventory-reports": ["Inventory Reports", [["#/inv-levels", "Inventory Levels", "Stock on hand at each store"], ["#/inv-history", "Inventory History", "Every stock movement"], ["#/purchase-orders", "Purchase Orders", "Purchasing documents"], ["#/transfers", "Transfers", "Transfers between stores and warehouses"], ["#/purchasing", "Purchasing", "Purchases received by item and supplier"]]],
-  "business-reports": ["Business Reports", [["taxes", "Taxes", "Tax collected per store and day"], ["days", "Business Days", "Every ended business day"], ["shifts", "Shifts", "Opened and closed shifts with cash count"], ["voids", "Voids & Returns", "Voided orders and items, and returns"]]],
+  "business-reports": ["Business Reports", [["zreport", "End Of Day (Z Report)", "One store's day: sales, discounts, returns, taxes, payments, order types and cash"], ["taxes", "Taxes", "Tax collected per store and day"], ["days", "Business Days", "Every ended business day"], ["shifts", "Shifts", "Opened and closed shifts with cash count"], ["voids", "Voids & Returns", "Voided orders and items, and returns"]]],
   "employee-reports": ["Employee Reports", [["employees", "Employee Sales", "Sales, orders and average order per employee"], ["drivers", "Driver Deliveries", "Deliveries, totals, cash collected, delivery time and ratings per driver"]]],
   "analysis-reports": ["Analysis Reports", [["menu", "Menu Engineering", "Items by quantity sold and net sales"], ["trend", "Stores Trend", "Net sales of each store, day by day"], ["speed", "Speed Of Service", "Minutes from placing to accepting and to done"]]],
 };
@@ -38,16 +40,11 @@ const COLS: [string, string, string, string][] = [
   ["qty", "Net Quantity", "Sold quantities - returned quantities", "n"], ["ret", "Return Amount", "Returned items + charges + taxes", "m"], ["retQty", "Return Quantity", "Quantities of returned items", "n"],
   ["void", "Void Amount", "Prices of voided items", "m"], ["voidQty", "Void Quantity", "Quantities of voided items", "n"], ["charges", "Charges", "Charges on orders in the period", "m"]];
 const DOW = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const TYPE: Record<string, string> = { dinein: "In Store", pickup: "Pickup", takeaway: "Pickup", delivery: "Delivery", fast: "In Store", other: "Other" };
 const CH: Record<string, string> = { pos: "POS", callcenter: "Call Center", online: "Web Ordering" };
 const cap = (s: string) => s ? s[0].toUpperCase() + s.slice(1) : "";
-const camel = (r: any) => { const o: any = {}; for (const [k, v] of Object.entries(r)) o[k.replace(/_([a-z])/g, (_, c) => c.toUpperCase())] = v; return o; };
 const lineNet = (i: any) => Math.max(0, (+i.price || 0) * (+i.qty || 1) - (+i.disc || 0));
 const isSale = (o: any) => o.status === "closed" || o.status === "returned";
-const srcOf = (o: any) => ["online", "web", "marketplace", "api"].includes(o.channel) || /^(web|website)$/i.test(o.source || "") ? "API" : o.source && o.source.toUpperCase() !== "POS" ? o.source : "";   // web ordering and marketplace orders come from the API
-const cutOf = (v?: string) => { const m = /^(\d{1,2}):(\d{2})/.exec(v || ""); return m ? Math.min(719, (+m[1]) * 60 + (+m[2])) : 0; };
 const fmt = (v: any, t: string) => t === "m" ? money(v) : t === "p" ? (+v || 0).toFixed(2) + " %" : (+v || 0).toLocaleString("en-US", { maximumFractionDigits: 3 });
-const invNo = (n: any) => n ? String(n).padStart(6, "0") : "";
 /** a moment as dd-mm-yyyy and 12-hour time, in the business's time zone */
 const dtmIn = (tz: string) => (d?: string) => d ? dmy(bizDateOf(d, tz)) + " " + new Date(d).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz }) : "—";
 
@@ -67,6 +64,7 @@ export default function ReportsPage() {
 }
 
 function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => void }) {
+  const invItems = useCol("inv_items") || [], modOpts = useCol("modifier_options") || [];
   const branches = useCol("branches") || [], brands = useCol("brands") || [], sets = useCol("settings") || [], products = useCol("products") || [], cats = useCol("categories") || [], devices = useCol("devices") || [], closes = useCol("day_closes") || [];
   const [sp] = useSearchParams();
   // dates and hours are the business's (Account → Time Zone), whatever the device's clock says
@@ -79,12 +77,11 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
   // the business day of each store (its day start, or the company's day end), as in the portal
   const cut = (bid?: string) => { if (bid) return cutOf(branches.find(b => b.id === bid)?.settings?.dayStart || (sets.find(x => x.id === "company") as any)?.dayEnd);
     const c: Record<number, number> = {}; branches.filter(b => live(b) && b.active !== false).forEach(b => { const x = cut(b.id); c[x] = (c[x] || 0) + 1; }); const top = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return top ? +top[0] : cutOf((sets.find(x => x.id === "company") as any)?.dayEnd); };
-  const bizDate = (t: any, bid?: string) => { const ms = +new Date(t); let d = bizDateOf(ms, tz, cut(bid));
-    for (let i = 0; i < 3 && bid; i++) { const c = closes.find(x => x.branchId === bid && String(x.businessDate).slice(0, 10) === d); if (c && +new Date(c.closedAt) <= ms) { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + 1); d = isoOf(x); } else break; } return d; };
+  const bizDate = (t: any, bid?: string) => { const ms = +new Date(t); return bizDayAt(ms, bid, tz, cut(bid), closes); };
   // a sale counts on the business day it was closed, so an order still open when the day was ended goes into the next day
   const saleAt = (o: any) => o.status === "closed" ? (o.closedAt || o.createdAt) : o.createdAt;
   const inDays = (l: any[], a: string, b: string) => l.filter(o => { const x = bizDate(saleAt(o), o.branchId); return x >= a && x <= b; });
-  const daysBack = (a: string, n: number) => { const x = new Date(a + "T12:00:00"); x.setDate(x.getDate() - n); return isoOf(x); };
+  const daysBack = (a: string, n: number) => addDay(a, -n);
   const ready = branches.length > 0 || brands.length > 0;
   async function fetchAll(table: string, sel: string, col: string, f: string, t: string) {
     const c = cut(branch && !branch.includes(",") ? branch : undefined), t0 = dayStart(f, tz, c), t1 = dayStart(addDay(t, 1), tz, c);
@@ -100,27 +97,29 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
     void (async () => { try {
       const OSEL = "id,no,invoice_no,return_no,status,type,source,channel,branch_id,customer_name,phone,items,discount,tax,total,charges_total,payment,agent,handled_by,guests,voided_items,returned_items,refund_total,void_reason,voided_by,return_reason,returned_by,created_at,accepted_at,done_at,refund_of,driver_id,driver_name,driver_status,driver_assigned_at,picked_at,delivered_at,rating_driver,rating_order,closed_at";
       let r: any[] = [], p: any[] | null = null;
-      if (["sales", "payments", "taxes", "voids", "menu", "trend", "speed", "employees", "drivers"].includes(rk)) {
+      if (["sales", "payments", "taxes", "voids", "menu", "trend", "speed", "employees", "drivers", "mix", "discounts", "zreport"].includes(rk)) {
         // a closed order counts on the business date it was closed, however many days after it was opened: fetch by opened time and by closed time
         const ordersIn = async (a: string, b: string) => { const m = new Map<string, any>(); for (const o of [...await fetchAll("orders", OSEL, "created_at", daysBack(a, 3), b), ...await fetchAll("orders", OSEL, "closed_at", daysBack(a, 1), b)]) m.set(o.id, o); return inDays([...m.values()], a, b); };
         r = await ordersIn(from, to);
         // the same length of time just before, so the totals can say how they compare
-        if (rk === "sales") { try { const len = Math.round((+new Date(to + "T12:00:00") - +new Date(from + "T12:00:00")) / 864e5) + 1, d = (a: string, n: number) => { const x = new Date(a + "T12:00:00"); x.setDate(x.getDate() + n); return isoOf(x); };
+        if (rk === "sales") { try { const len = Math.round((+new Date(to + "T12:00:00") - +new Date(from + "T12:00:00")) / 864e5) + 1, d = addDay;
           p = await ordersIn(d(from, -len), d(from, -1)); } catch { p = null; } } }
+      if (rk === "zreport") { const sh = (await fetchAll("shifts", "*", "opened_at", from, to)).map(camel); r = [...r, ...sh.map((x: any) => ({ ...x, __shift: true }))]; }
       else if (rk === "days") r = await fetchAll("day_closes", "*", "closed_at", from, to);
       else if (rk === "shifts") r = await fetchAll("shifts", "*", "opened_at", from, to);
       if (!off) { setRows(r); setPrev(p); }
     } catch (e: any) { if (!off) setErr(e.message || "Couldn't load the report"); } finally { if (!off) setLoading(false); } })();
     return () => { off = true; }; }, [rk, from, to, branch, brand, ready, tz]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const build = (R: any[]): Built => {
+  const build = (all: any[]): Built => {
+    const R = all.filter(o => !o.__shift), SH = all.filter(o => o.__shift);   // the Z report also brings the shifts of those days
     const day = (o: any) => bizDate(saleAt(o), o.branchId);
     const catOf = (i: any) => { const p = products.find(x => x.id === i.productId); return (p && cats.find(c => c.id === p.categoryId)?.name) || "Uncategorized"; };
     const cashierOf = (o: any) => o.handledBy || o.agent || "—", payOf = (o: any) => o.payment?.method || "—";
     const key = (o: any, k: string, line: any) => { const d = day(o);
       switch (k) { case "branch": return bName(o.branchId); case "type": return TYPE[o.type] || cap(o.type || "—"); case "source": return srcOf(o) || "—"; case "channel": return o.channel ? chName(o.channel) : "—";
         case "cashier": return cashierOf(o); case "payment": return payOf(o); case "customer": return o.customerName || o.phone || "Walk-in"; case "product": return line ? line.name || "—" : "—"; case "category": return line ? catOf(line) : "—";
-        case "day": return d; case "week": { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return "Week of " + isoOf(x); } case "month": return d.slice(0, 7);
+        case "day": return d; case "week": return "Week of " + addDay(d, -((dowOf(d) + 6) % 7)); case "month": return d.slice(0, 7);
         case "hour": return String(hourOf(saleAt(o), tz)).padStart(2, "0") + ":00"; case "dow": return DOW[new Date(d + "T12:00:00").getDay()]; default: return ""; } };
     // one order → one or more slices (one per item line for item / category reports)
     const slices = (o: any, byLine: boolean) => {
@@ -146,7 +145,9 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
       const ord = ["day", "week", "month", "hour"].includes(dm) ? (x: any, y: any) => x.a.localeCompare(y.a) || x.b.localeCompare(y.b) : dm === "dow" ? (x: any, y: any) => DOW.indexOf(x.a) - DOW.indexOf(y.a) : (x: any, y: any) => y.net - x.net || x.b.localeCompare(y.b);
       list.sort(ord);
       const h12 = (v: string) => /^\d\d:00$/.test(v) ? ((+v.slice(0, 2) % 12) || 12) + " " + (+v.slice(0, 2) < 12 ? "AM" : "PM") : v;
-      if (dm === "hour" || gr === "hour") list.forEach(x => { if (dm === "hour") x.a = h12(x.a); if (gr === "hour") x.b = h12(x.b); });
+      // shown as dd-mm-yyyy (and mm-yyyy for a month) once sorted on the yyyy-mm-dd keys
+      const dt = (k: string, v: string) => k === "day" ? dmy(v) : k === "week" ? v.replace(/\d{4}-\d\d-\d\d$/, m => dmy(m)) : k === "month" && /^\d{4}-\d\d$/.test(v) ? v.slice(5) + "-" + v.slice(0, 4) : k === "hour" ? h12(v) : v;
+      list.forEach(x => { x.a = dt(dm, x.a); if (gr) x.b = dt(gr, x.b); });
       return list; };
     const sum = (l: any[], f: (x: any) => number) => l.reduce((a, x) => a + f(x), 0);
     if (rk === "sales") {
@@ -156,7 +157,7 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
       const T: any = list.reduce((x, r) => { for (const c of cols) x[c[0]] = (x[c[0]] || 0) + (+r[c[0]] || 0); return x; }, {});
       T.avg = T.orders ? T.net / T.orders : 0; T.avgGuest = T.guests ? T.net / T.guests : 0; T.grossPct = list.length ? 100 : 0; T.netPct = list.length ? 100 : 0;
       const byDay: Record<string, number> = {}; R.filter(isSale).forEach(o => { const d = day(o); byDay[d] = (byDay[d] || 0) + (+o.total || 0); });
-      const days: string[] = []; for (let d = from; d <= to && days.length < 92; d = (() => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + 1); return isoOf(x); })()) days.push(d);
+      const days: string[] = []; for (let d = from; d <= to && days.length < 92; d = addDay(d, 1)) days.push(d);
       return { title: DIMS.find(d => d[0] === dim)?.[1] || "Sales", head: [[dl], ...(dim === "branch" ? [["Store Reference"]] : []) as any, ...(group ? [[gl]] : []), ...cols.map(c => [c[1], c[2], 1] as any)],
         rows: list.map(r => [r.a, ...(dim === "branch" ? [ref(r.a)] : []), ...(group ? [r.b] : []), ...cols.map(c => fmt(r[c[0]], c[3]))]),
         foot: ["Total", ...(dim === "branch" ? [""] : []), ...(group ? [""] : []), ...cols.map(c => fmt(T[c[0]], c[3]))],
@@ -176,13 +177,75 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
         foot: ["Total", "", "", "", sum(l, x => +x.orders || 0), money(sum(l, x => +x.sales || 0))] }; }
     if (rk === "shifts") { const l = R.slice().sort((a, b) => String(b.openedAt).localeCompare(String(a.openedAt)));
       return { title: "Shifts", head: [["Store"], ["Device"], ["Cashier"], ["Opened At"], ["Closed At"], ["Orders", "", 1], ["Sales", "", 1], ["Opening Cash", "", 1], ["Expected Cash", "", 1], ["Counted Cash", "", 1], ["Difference", "", 1]],
-        rows: l.map(x => [bName(x.branchId), devices.find(d => d.id === x.deviceId)?.name || "—", x.cashier || "—", dtm(x.openedAt), x.closedAt ? dtm(x.closedAt) : "Open", +x.orders || 0, money(+x.sales || 0), money(+x.openingCash || 0), x.closedAt ? money(+x.expectedCash || 0) : "—", x.closedAt ? money(+x.countedCash || 0) : "—", x.closedAt ? money(+x.difference || 0) : "—"]) }; }
+        rows: l.map(x => [bName(x.branchId), devices.find(d => d.id === x.deviceId)?.name || "—", x.cashier || "—", dtm(x.openedAt), x.closedAt ? dtm(x.closedAt) : "Open", +x.orders || 0, money(+x.sales || 0), money(+x.openingCash || 0), x.closedAt ? money(+x.expectedCash || 0) : "—", x.closedAt ? (x.countedCash == null ? "Not counted" : money(+x.countedCash)) : "—", x.closedAt ? (x.difference == null ? "Not counted" : money(+x.difference)) : "—"]) }; }
     if (rk === "voids") { const l: any[][] = [];
       R.forEach(o => { const ref = o.status === "refund" && !o.invoiceNo ? "RET-" + String(o.returnNo || "").padStart(6, "0") : o.invoiceNo ? invNo(o.invoiceNo) : String(o.no || "—");
         if (o.status === "void") (o.items || []).forEach((i: any) => l.push([dtm(o.createdAt), bName(o.branchId), ref, "Void order", i.name, +i.qty || 1, money((+i.price || 0) * (+i.qty || 1)), o.voidReason || "—", o.voidedBy || "—"]));
         (o.voidedItems || []).forEach((i: any) => l.push([dtm(i.voidedAt || o.createdAt), bName(o.branchId), ref, "Void item", i.name, +i.qty || 1, money((+i.price || 0) * (+i.qty || 1)), i.reason || "—", i.voidedBy || "—"]));
         if (o.status === "refund") (o.items || []).forEach((i: any) => l.push([dtm(o.createdAt), bName(o.branchId), ref, "Return", i.name, +i.qty || 1, money(lineNet(i)), o.returnReason || "—", o.returnedBy || o.agent || "—"])); });
       return { title: "Voids & Returns", head: [["Time"], ["Store"], ["Reference"], ["Kind"], ["Item"], ["Quantity", "", 1], ["Amount", "", 1], ["Reason"], ["By"]], rows: l }; }
+    if (rk === "mix") {
+      // cost of what was sold, at today's costs: fixed cost, or the recipe (ingredients); chosen modifier options add theirs
+      const C = costing(invItems), unitCost = (r: any) => !r ? 0 : r.costingMethod === "fixed" ? +r.cost || 0 : C.recipe(r.ingredients || []);
+      const m = new Map<string, any>();
+      R.filter(o => isSale(o) || o.status === "refund").forEach(o => (o.items || []).forEach((i: any) => {
+        const sign = o.status === "refund" ? -1 : 1, q = (+i.qty || 1) * sign, p = products.find(y => y.id === i.productId);
+        const uc = unitCost(p) + (i.options || []).reduce((a: number, op: any) => a + unitCost(modOpts.find(y => y.id === op.id)), 0);
+        const k = i.productId || i.name, x = m.get(k) || { n: p?.name || i.name || "—", cat: p ? cats.find(c => c.id === p.categoryId)?.name || "—" : "—", qty: 0, net: 0, cost: 0, noCost: !p || !(uc > 0) };
+        x.qty += q; x.net += lineNet(i) * sign; x.cost += uc * q; m.set(k, x); }));
+      const l = [...m.values()].filter(x => x.qty || x.net).sort((a, b) => b.net - a.net), N = sum(l, x => x.net) || 1, Pr = sum(l, x => x.net - x.cost);
+      const pct = (a: number, b: number) => b ? (a / b * 100).toFixed(1) + " %" : "—";
+      return { title: "Product Mix & Profit", head: [["Item"], ["Category"], ["Quantity Sold", "", 1], ["Net Sales", "Item prices less item discounts (order discounts not spread)", 1], ["Sales Mix %", "", 1], ["Unit Cost", "Today's cost", 1], ["Total Cost", "", 1], ["Profit", "Net Sales - Total Cost", 1], ["Margin %", "Profit / Net Sales", 1]],
+        rows: l.map(x => [x.n, x.cat, fmt(x.qty, "n"), money(x.net), (x.net / N * 100).toFixed(2) + " %", x.noCost ? "No cost" : money(x.qty ? x.cost / x.qty : 0), money(x.cost), money(x.net - x.cost), pct(x.net - x.cost, x.net)]),
+        foot: ["Total", "", fmt(sum(l, x => x.qty), "n"), money(sum(l, x => x.net)), l.length ? "100.00 %" : "", "", money(sum(l, x => x.cost)), money(Pr), pct(Pr, sum(l, x => x.net))],
+        kpis: [["Net sales", money(sum(l, x => x.net))], ["Cost of sales", money(sum(l, x => x.cost))], ["Profit", money(Pr)], ["Margin", pct(Pr, sum(l, x => x.net))], ["Items without a cost", String(l.filter(x => x.noCost).length)]] }; }
+    if (rk === "discounts") {
+      // order discounts (saved discounts, manual ones, promotions) and item discounts, by name
+      const m = new Map<string, any>(), add = (kind: string, name: string, amt: number, oid: string, br: string) => { if (!(amt > 0)) return; const k = kind + "\u0001" + name;
+        const x = m.get(k) || { kind, name, amt: 0, orders: new Set<string>(), br: new Set<string>() }; x.amt += amt; x.orders.add(oid); x.br.add(br); m.set(k, x); };
+      let G = 0;
+      R.filter(isSale).forEach(o => { const items = o.items || [], br = bName(o.branchId), sub = items.reduce((a: number, i: any) => a + lineNet(i), 0); G += items.reduce((a: number, i: any) => a + (+i.price || 0) * (+i.qty || 1), 0);
+        items.forEach((i: any) => { const f = (+i.price || 0) * (+i.qty || 1), ds = i.discs || [];
+          if (ds.length) { let left = +i.disc || ds.reduce((a: number, d: any) => a + (d.pct ? f * d.pct / 100 : +d.amt || 0), 0);
+            ds.forEach((d: any) => { const a = Math.min(left, d.pct ? f * d.pct / 100 : +d.amt || 0); left -= a; add("Item discount", d.name || "Item discount", a, o.id, br); }); }
+          else add("Item discount", "Item discount", +i.disc || 0, o.id, br); });
+        const od = +o.discount || 0; if (!(od > 0)) return;
+        if (o.promo) return add("Promotion", o.promo.name || "Promotion", od, o.id, br);
+        const list: any[] = Array.isArray(o.discounts) ? o.discounts : [];
+        if (!list.length) return add("Order discount", o.discountType === "amt" ? "Manual amount" : `Manual ${+o.discountPct || 0}%`, od, o.id, br);
+        // several on one order: each its own size (an amount, or a % of the items), the last ones taking what's left
+        let left = od; list.forEach((d: any, ix: number) => { const a = ix === list.length - 1 ? left : Math.min(left, d.type === "amt" ? +d.value || 0 : sub * (+d.value || 0) / 100); left -= a; add("Order discount", d.name || "Discount", a, o.id, br); }); });
+      const l = [...m.values()].sort((a, b) => b.amt - a.amt), T = sum(l, x => x.amt), n = R.filter(isSale).length;
+      return { title: "Discounts", head: [["Discount"], ["Kind"], ["Stores"], ["Times Used", "Orders it was given on", 1], ["Amount", "", 1], ["Share Of Discounts", "", 1], ["% Of Gross Sales", "Amount / item prices before discounts", 1]],
+        rows: l.map(x => [x.name, x.kind, [...x.br].join(", "), x.orders.size, money(x.amt), T ? (x.amt / T * 100).toFixed(1) + " %" : "—", G ? (x.amt / G * 100).toFixed(2) + " %" : "—"]),
+        foot: ["Total", "", "", sum(l, x => x.orders.size), money(T), l.length ? "100.0 %" : "", G ? (T / G * 100).toFixed(2) + " %" : "—"],
+        kpis: [["Discounts given", money(T)], ["Orders with a discount", String(new Set(l.flatMap(x => [...x.orders])).size)], ["Of all orders", n ? (new Set(l.flatMap(x => [...x.orders])).size / n * 100).toFixed(1) + " %" : "—"], ["Of gross sales", G ? (T / G * 100).toFixed(2) + " %" : "—"]] }; }
+    if (rk === "zreport") {
+      // one column per store (and a total): the classic end-of-day summary for the dates picked
+      const O = R, S = SH, brs = [...new Set([...O, ...S].map(o => o.branchId))].sort((a, b) => bName(a).localeCompare(bName(b)));
+      const per = new Map<string, any>(agg("branch", "").map(x => [x.a, x])), cols = [...brs.map(b => bName(b)), ...(brs.length > 1 ? ["Total"] : [])];
+      const of = (b: string) => b === "Total" ? [...per.values()].reduce((a, x) => { for (const k of Object.keys(x)) if (typeof x[k] === "number") a[k] = (a[k] || 0) + x[k]; return a; }, {} as any) : per.get(b) || {};
+      const inB = (b: string, o: any) => b === "Total" || bName(o.branchId) === b;
+      const line = (label: string, f: (b: string) => string | number) => [label, ...cols.map(f)];
+      const head = (label: string) => [label.toUpperCase(), ...cols.map(() => "")];
+      const pays = [...new Set(O.filter(o => isSale(o) || o.status === "refund").map(payOf))].sort((a, b) => String(a).localeCompare(String(b))), types = [...new Set(O.filter(isSale).map(o => TYPE[o.type] || cap(o.type || "—")))].sort((a, b) => a.localeCompare(b));
+      const payAmt = (b: string, p: string) => O.filter(o => (isSale(o) || o.status === "refund") && payOf(o) === p && inB(b, o)).reduce((a, o) => a + (+o.total || 0), 0);
+      const typ = (b: string, t: string) => O.filter(o => isSale(o) && (TYPE[o.type] || cap(o.type || "—")) === t && inB(b, o));
+      const sh = (b: string) => S.filter(x => inB(b, x)), shSum = (b: string, k: string) => sh(b).filter(x => x.closedAt && x[k] != null).reduce((a, x) => a + (+x[k] || 0), 0);
+      const rows: (string | number)[][] = [
+        head("Sales"), line("Orders", b => of(b).orders || 0), line("Guests", b => of(b).guests || 0), line("Gross Sales", b => money(of(b).gross || 0)), line("Discounts", b => money(-(of(b).disc || 0))),
+        line("Returns", b => money(-(of(b).ret || 0))), line("Net Sales", b => money(of(b).net || 0)), line("Taxes", b => money(of(b).tax || 0)), line("Charges", b => money(of(b).charges || 0)),
+        line("Net Sales With Tax", b => money(of(b).netTax || 0)), line("Average Order", b => money(of(b).avg || 0)),
+        head("Voids"), line("Voided Items", b => fmt(of(b).voidQty || 0, "n")), line("Void Amount", b => money(of(b).void || 0)), line("Returned Items", b => fmt(of(b).retQty || 0, "n")),
+        head("Payments"), ...pays.map(p => line(p, b => money(payAmt(b, p)))), line("Total Payments", b => money(pays.reduce((a, p) => a + payAmt(b, p), 0))),
+        head("Order Types"), ...types.map(ty => line(ty, b => { const l = typ(b, ty); return l.length + " · " + money(l.reduce((a, o) => a + (+o.total || 0), 0)); })),
+        head("Cash Drawer"), line("Shifts", b => sh(b).length + (sh(b).some(x => !x.closedAt) ? " (" + sh(b).filter(x => !x.closedAt).length + " open)" : "")),
+        line("Opening Cash", b => money(sh(b).reduce((a, x) => a + (+x.openingCash || 0), 0))), line("Expected Cash", b => money(shSum(b, "expectedCash"))),
+        line("Counted Cash", b => sh(b).some(x => x.closedAt && x.countedCash == null) ? money(shSum(b, "countedCash")) + " (some not counted)" : money(shSum(b, "countedCash"))),
+        line("Difference", b => money(shSum(b, "difference")))];
+      const ends = closes.filter(c => brs.includes(c.branchId) && String(c.businessDate).slice(0, 10) >= from && String(c.businessDate).slice(0, 10) <= to);
+      if (from === to) rows.push(head("Day"), line("Day Ended", b => { const c = ends.find(x => b !== "Total" && bName(x.branchId) === b); return c ? dtm(c.closedAt) + (c.closedBy ? " · " + c.closedBy : "") : b === "Total" ? "" : "Not ended"; }));
+      return { title: "End Of Day (Z Report)" + (from === to ? " · " + dmy(from) : " · " + dmy(from) + " – " + dmy(to)), head: [[""], ...cols.map(c => [c, "", 1] as [string, string, number])], rows: O.length || S.length ? rows : [] }; }
     if (rk === "menu") { const l = agg("product", ""), Q = sum(l, x => x.qty) || 1;
       return { title: "Menu Engineering", head: [["Item"], ["Category"], ["Quantity Sold", "", 1], ["Popularity %", "", 1], ["Net Sales", "", 1], ["Average Price", "", 1]],
         rows: l.filter(x => x.qty > 0).map(x => { const p = products.find(y => y.name === x.a); return [x.a, p ? cats.find(c => c.id === p.categoryId)?.name || "—" : "—", fmt(x.qty, "n"), (x.qty / Q * 100).toFixed(2) + " %", money(x.net), money(x.qty ? x.net / x.qty : 0)]; }) }; }
@@ -207,7 +270,7 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
         foot: ["Total", sum(l, x => x.n), money(sum(l, x => x.tot)), money(sum(l, x => x.cash)), avg(sum(l, x => x.mins), sum(l, x => x.nm)), avg(sum(l, x => x.rd), sum(l, x => x.nrd)), avg(sum(l, x => x.ro), sum(l, x => x.nro)), sum(l, x => x.nrd)] }; }
     return { title: "Report", head: [], rows: [] };
   };
-  const B = useMemo(() => rows ? build(rows) : null, [rows, dim, group, branches, closes, products]); // eslint-disable-line react-hooks/exhaustive-deps
+  const B = useMemo(() => rows ? build(rows) : null, [rows, dim, group, branches, closes, products, invItems, modOpts]); // eslint-disable-line react-hooks/exhaustive-deps
   const P = useMemo(() => rk === "sales" && prev ? build(prev).T : null, [prev, dim, group]); // eslint-disable-line react-hooks/exhaustive-deps
   const name = RPT_HUB[hubKey][1].find(x => x[0] === rk)?.[1] || "Report", nDays = Math.round((+new Date(to + "T12:00:00") - +new Date(from + "T12:00:00")) / 864e5) + 1;
   const delta = (l: string) => { if (!P || !B?.T) return null; const k = ({ "Gross sales": "gross", "Net sales": "net", "Orders": "orders", "Average order": "avg", "Discounts": "disc" } as any)[l]; if (!k) return null;
@@ -217,7 +280,7 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
   const strip = (v: any) => String(v ?? "");
   const exportCsv = () => B && csv(`skwyd-${B.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${from}-to-${to}.csv`, [B.head.map(h => h[0]), ...B.rows.map(r => r.map(strip)), ...(B.foot ? [B.foot.map(strip)] : [])]);
   const print = () => { if (!B) return; const w = window.open("", "_blank"); if (!w) return; const e = (x: any) => String(x ?? "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]!));
-    w.document.write(`<!doctype html><title>${e(B.title)}</title><style>body{font:12px Inter,system-ui,sans-serif;margin:24px;color:#1d2939}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #eaecf0;padding:6px 8px;text-align:left}.n{text-align:right}h2{margin:0 0 4px}</style><h2>${e(B.title)}</h2><p>${dmy(from)} – ${dmy(to)} · ${e(branch ? branches.find(b => b.id === branch)?.name : brand ? (brands.find(b => b.id === brand)?.name || "") + " · All Stores" : "All Stores")}</p>
+    w.document.write(`<!doctype html><title>${e(B.title)}</title><style>body{font:12px Inter,system-ui,sans-serif;margin:24px;color:#1d2939}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #eaecf0;padding:6px 8px;text-align:left}.n{text-align:right}h2{margin:0 0 4px}</style><h2>${e(B.title)}</h2><p>${dmy(from)} – ${dmy(to)} · ${e(branch ? selList(branch).map(id => branches.find(b => b.id === id)?.name || "").filter(Boolean).join(", ") : brand ? selList(brand).map(id => brands.find(b => b.id === id)?.name || "").filter(Boolean).join(", ") + " · All Stores" : "All Stores")}</p>
       <table><thead><tr>${B.head.map(h => `<th class="${h[2] ? "n" : ""}">${e(h[0])}</th>`).join("")}</tr></thead><tbody>${B.rows.map(r => `<tr>${r.map((c, i) => `<td class="${B.head[i]?.[2] ? "n" : ""}">${e(c)}</td>`).join("")}</tr>`).join("")}${B.foot && B.rows.length ? `<tr>${B.foot.map((c, i) => `<td class="${B.head[i]?.[2] ? "n" : ""}"><b>${e(c)}</b></td>`).join("")}</tr>` : ""}</tbody></table><script>print()</script>`); w.document.close(); };
   return (
     <>
@@ -227,7 +290,7 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
           <Button type="button" variant="secondary" className="aspect-square p-2.5 self-start" aria-label="Back" onClick={back}><RiArrowLeftSLine className="size-5" /></Button>
           {rk === "sales" && <SelectNative aria-label="Report" className="sm:w-52" value={dim} onChange={e => { setDim(e.target.value); if (group === e.target.value) setGroup(""); }}>{DIMS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</SelectNative>}
           {rk === "sales" && <SelectNative aria-label="Group By" className="sm:w-44" value={group} onChange={e => setGroup(e.target.value)}>{GROUPS.filter(g => g[0] !== dim).map(([v, t]) => <option key={v} value={v}>Group By: {t}</option>)}</SelectNative>}
-          {<FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setBranch(selList(branch).filter(id => inSel(v, branches.find(b => b.id === id)?.brandId)).join(",")); }} all="All Brands" options={brands.filter(live).map(b => ({ value: String(b.id), label: String(b.name) }))} />}
+          <FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setBranch(selList(branch).filter(id => inSel(v, branches.find(b => b.id === id)?.brandId)).join(",")); }} all="All Brands" options={brands.filter(live).map(b => ({ value: String(b.id), label: String(b.name) }))} />
           <FilterSelect multiple title="Store" value={branch} onChange={v => setBranch(v)} all="All Stores" options={branches.filter(b => live(b) && b.active !== false && inSel(brand, b.brandId)).map(b => ({ value: String(b.id), label: String(b.name) }))} />
           <div className="sm:w-60"><RangeInput from={from} to={to} onChange={(a, b) => { if (a) { setFrom(a); setTo(b || a); } }} /></div>
         </div>

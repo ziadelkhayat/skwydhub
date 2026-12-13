@@ -9,7 +9,7 @@ import { cx } from "@/components/tremor/utils";
 export function ReorderDialog({ title, note, items, onSave, onClose }: { title: string; note?: string; items: { id: string; name: string }[]; onSave: (ids: string[]) => Promise<boolean | void>; onClose: () => void }) {
   const [l, setL] = useState(items), [busy, setBusy] = useState(false), [drag, setDrag] = useState<number | null>(null);
   const move = (from: number, to: number) => setL(x => { if (to < 0 || to >= x.length || from === to) return x; const n = [...x]; const [r] = n.splice(from, 1); n.splice(to, 0, r); return n; });
-  const save = async () => { setBusy(true); const ok = await onSave(l.map(x => x.id)); setBusy(false); if (ok !== false) onClose(); };
+  const save = async () => { setBusy(true); let ok: boolean | void; try { ok = await onSave(l.map(x => x.id)); } finally { setBusy(false); } if (ok !== false) onClose(); };
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full p-0 sm:max-w-lg" aria-describedby={undefined}>

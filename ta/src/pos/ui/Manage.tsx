@@ -161,12 +161,12 @@ function reportText(x: Ctx, rp: RP, branchName: string) {
   const inScope = (o: Row) => o.branchId === dev.branchId && (rp === "shift" ? !!sh && o.shiftId === sh.id : bizDate(x, o.status === "closed" ? o.closedAt || o.createdAt : o.createdAt) === today && (rp === "branch" || o.deviceId === dev.id));
   const all = S.orders.filter(inScope), sales = all.filter(o => o.status === "closed"), refunds = all.filter(o => o.status === "refund");
   const voids = S.orders.filter(o => o.branchId === dev.branchId && o.status === "void" && (rp === "shift" ? !!sh && o.shiftId === sh.id : bizDate(x, o.voidedAt || o.updatedAt || o.createdAt) === today && (rp === "branch" || o.deviceId === dev.id)));
-  const sum = (l: Row[], f: (o: Row) => any) => +l.reduce((s, o) => s + (+f(o) || 0), 0).toFixed(2);
+  const dec = DEC(S), sum = (l: Row[], f: (o: Row) => any) => +l.reduce((s, o) => s + (+f(o) || 0), 0).toFixed(dec);   // money in the currency's decimals
   const grp = (l: any[], key: (o: any) => string, val: (o: any) => number, cnt: (o: any) => number = () => 1) => { const m = new Map<string, { n: number; v: number }>(); l.forEach(o => { const k = key(o) || "—", c = m.get(k) || { n: 0, v: 0 }; c.n += cnt(o); c.v += +val(o) || 0; m.set(k, c); }); return [...m.entries()].sort((a, b) => b[1].v - a[1].v); };
   const items = sales.flatMap(o => o.items || []), catOf = (i: any) => S.categories.find(c => c.id === S.products.find(p => p.id === i.productId)?.categoryId)?.name || "Other";
   const gross = sum(sales, o => o.total), ref = -sum(refunds, o => o.total), W = 32;
   const row = (a: string, b: string, n?: number) => { const mid = n != null ? String(n).padStart(4) + " " : ""; return (a.slice(0, W - b.length - mid.length - 1)).padEnd(W - b.length - mid.length) + mid + b; };
-  const ctr = (t: string) => t.slice(0, W).padStart((W + Math.min(W, t.length)) / 2), m = (n: number) => n.toFixed(2);
+  const ctr = (t: string) => t.slice(0, W).padStart((W + Math.min(W, t.length)) / 2), m = (n: number) => n.toFixed(dec);
   const sec = (h: string, rows: [string, { n: number; v: number }][]) => ["", h.toUpperCase(), "-".repeat(W), ...(rows.length ? rows.map(([k, c]) => row(k, m(c.v), c.n)) : ["Nothing yet"])];
   const dt = (d: Date | string) => { const z = new Date(d); return z.toLocaleDateString("en-GB").replace(/\//g, "-") + " " + z.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); };
   const head = rp === "shift" ? (sh ? `Shift ${dt(sh.openedAt)}${sh.cashier ? " · " + sh.cashier : ""}${sh.closedAt ? " · closed" : " · open"}` : "The till hasn't been opened on this register yet.") : "Business date " + today.split("-").reverse().join("-");

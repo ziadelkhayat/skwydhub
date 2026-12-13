@@ -13,5 +13,3 @@ export function PageBreadcrumb({ pageTitle, current }: BreadcrumbProps) {
   if (groupOf(pathname)) return null;   // pages of a menu group: the group's tabs on top stand in for the title
   return <h1 className="mb-6 text-lg font-semibold break-words text-gray-900 sm:text-xl dark:text-gray-50">{pageTitle}</h1>;
 }
-
-export default PageBreadcrumb;

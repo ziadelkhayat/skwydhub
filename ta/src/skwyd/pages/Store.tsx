@@ -100,7 +100,7 @@ export default function StorePage() {
     <Sec title="Users"><Tbl head={["Name", "Email", "Phone"]} rows={users.map(u => [<XLink key="n" className="text-blue-600 dark:text-blue-500 hover:underline" to={"/employee?id=" + u.id}>{u.name}</XLink>, u.email || "—", u.phone || "—"])} /></Sec>
     <Sec title="Sections" act={<Button type="button" variant="secondary" onClick={() => setSec(null)} className="gap-1.5 px-2.5 py-1.5"><RiAddLine className="size-4" />Add Section</Button>}>
       {!secs.length ? <p className="text-sm text-gray-500 dark:text-gray-400">No data to display</p> : <div className="overflow-x-auto"><Table><TableHead><TableRow><TableHeaderCell>Name</TableHeaderCell><TableHeaderCell>Tables</TableHeaderCell><TableHeaderCell>Table names</TableHeaderCell></TableRow></TableHead><TableBody>
-        {secs.map(sc => { const l = tl.filter(t => (t.section || "") === sc); return <TableRow key={sc || "_"} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900 " + rowRing} onClick={() => setSec(sc)} {...rowKeys(() => setSec(sc))}><TableCell className="font-medium text-gray-900 dark:text-gray-50">{sc || "No section"}</TableCell><TableCell>{l.length}</TableCell><TableCell>{l.map(t => tblLbl(t.name)).join(", ") || "—"}</TableCell></TableRow>; })}</TableBody></Table></div>}</Sec>
+        {secs.map(sc => { const l = tl.filter(t => (t.section || "") === sc); return <TableRow key={sc || "_"} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing} onClick={() => setSec(sc)} {...rowKeys(() => setSec(sc))}><TableCell className="font-medium text-gray-900 dark:text-gray-50">{sc || "No section"}</TableCell><TableCell>{l.length}</TableCell><TableCell>{l.map(t => tblLbl(t.name)).join(", ") || "—"}</TableCell></TableRow>; })}</TableBody></Table></div>}</Sec>
     <Sec title="Assigned Devices"><Tbl head={["Name", "Reference", "Type"]} rows={devs.map(d => [d.name, d.reference || "—", String(d.type || "").toUpperCase()])} /></Sec>
     <Sec title="Assigned Charges"><Tbl head={["Name", "Value", "Applies On"]} rows={chs.map(c => [c.name, c.type === "percent" ? (+c.value || 0) + "%" : money(+c.value || 0), (c.orderTypes || []).length ? [...new Set((c.orderTypes as string[]).map(t => TYPE_LBL[t] || t))].join(", ") : "All order types"])} /></Sec>
     <Sec title="Inactive Payment Methods" act={<Button type="button" variant="secondary" onClick={() => setPays(true)} className="gap-1.5 px-2.5 py-1.5">Payment Methods</Button>}>
@@ -172,6 +172,10 @@ export function StoreForm({ s, row, onClose, inline }: { s: S; row: Row | null; 
     autoDayEnd: st.autoDayEnd !== false, receiptHeader: st.receiptHeader || "", receiptFooter: st.receiptFooter || "", callCenter: row ? !!row.callCenter : true,
     tags: row ? ((tagDoc.on || {}).branch || {})[row.id] || [] : [] });
   const [hours, setHours] = useState<Record<string, any>>(() => Object.fromEntries(DAYS.map(([k]) => [k, { open: o0, close: c0, closed: false, ...(st.hours?.[k] || {}) }])));
+  // holidays and special days: on such a date they replace the weekly hours (the ordering page, the call center and the order check read them)
+  const [special, setSpecial] = useState<{ date: string; name: string; closed: boolean; open: string; close: string }[]>(() => (Array.isArray(st.special) ? st.special : [])
+    .map((x: any) => ({ date: String(x?.date || ""), name: String(x?.name || ""), closed: !!x?.closed, open: x?.open || o0, close: x?.close || c0 })));
+  const setSp = (i: number, x: Partial<(typeof special)[number]>) => setSpecial(l => l.map((y, j) => (j === i ? { ...y, ...x } : y)));
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false), set = (k: string, x: any) => setV(o => ({ ...o, [k]: x }));
   async function save() {
     setErr(""); const name = v.name.trim(), code = v.code.trim().toUpperCase();
@@ -181,9 +185,12 @@ export function StoreForm({ s, row, onClose, inline }: { s: S; row: Row | null; 
     if (s.branches.some(b => b.id !== row?.id && String(b.code || "").toUpperCase() === code)) return setErr("That reference code is already used.");
     if ((v.lat && isNaN(+v.lat)) || (v.lng && isNaN(+v.lng))) return setErr("Location must be numbers, e.g. 33.89 and 35.50.");
     if (+String(v.dayStart).split(":")[0] >= 12) return setErr("The business day must start between 12:00 AM and 11:59 AM.");
+    if (special.some(x => !/^\d{4}-\d{2}-\d{2}$/.test(x.date))) return setErr("Choose a date for each special day.");
+    if (new Set(special.map(x => x.date)).size < special.length) return setErr("Two special days have the same date.");
+    const spec = [...special].sort((a, b) => a.date.localeCompare(b.date)).map(x => ({ date: x.date, ...(x.name.trim() ? { name: x.name.trim() } : {}), ...(x.closed ? { closed: true } : { open: x.open, close: x.close }) }));
     const mon = hours.mon || {};
     const data: any = { name, code, brandId: v.brandId, address: v.address.trim(), city: v.city.trim(), phone: v.phone.trim(), nameAr: v.nameAr.trim(), taxNumber: v.taxNumber.trim(), lat: v.lat ? +v.lat : null, lng: v.lng ? +v.lng : null,
-      settings: { ...st, hours, orderTypes: null, receiptHeader: v.receiptHeader.trim(), receiptFooter: v.receiptFooter.trim(), dayStart: v.dayStart, autoDayEnd: v.autoDayEnd, taxName: v.taxName.trim(), invEnd: v.invEnd || "", taxGroup: v.taxGroup || null },
+      settings: { ...st, hours, special: spec.length ? spec : null, orderTypes: null, receiptHeader: v.receiptHeader.trim(), receiptFooter: v.receiptFooter.trim(), dayStart: v.dayStart, autoDayEnd: v.autoDayEnd, taxName: v.taxName.trim(), invEnd: v.invEnd || "", taxGroup: v.taxGroup || null },
       open: mon.closed ? o0 : mon.open || o0, close: mon.closed ? c0 : mon.close || c0, active: true, callCenter: v.callCenter, production: false, updatedAt: isoNow() };
     setBusy(true);
     try { const id = row?.id || newBranchId(); if (!row) data.createdAt = isoNow();
@@ -216,6 +223,18 @@ export function StoreForm({ s, row, onClose, inline }: { s: S; row: Row | null; 
         <div className="w-36"><TimeSel label={t + " closes"} dis={d.closed} v={d.close} set={x => setHours(o => ({ ...o, [k]: { ...o[k], close: x } }))} /></div>
         <Label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={!!d.closed} onCheckedChange={(chk) => setHours(o => ({ ...o, [k]: { ...o[k], closed: chk } }))} />Closed</Label>
         {i === 0 && <Button variant="ghost" type="button" className="border-0 p-0 font-normal text-blue-600 shadow-none hover:bg-transparent hover:underline dark:text-blue-500 sm:ms-auto" onClick={() => setHours(o => Object.fromEntries(DAYS.map(([x]) => [x, { ...o.mon }])))}>Apply to all days</Button>}</div>; })}</div>
+      <H t="Holidays & special days" />
+      <div className="col-span-full space-y-2">
+        <p className="text-xs text-gray-500 dark:text-gray-400">On these dates the store is closed or keeps these hours instead of its weekly hours, for web and call center orders. Hours past midnight run into the next day.</p>
+        {special.map((x, i) => <div key={i} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+          <div className="w-40"><Input type="date" aria-label="Date" value={x.date} onChange={e => setSp(i, { date: e.target.value })} /></div>
+          <div className="w-40"><Input maxLength={40} aria-label="Name" placeholder="e.g. Christmas" value={x.name} onChange={e => setSp(i, { name: e.target.value })} /></div>
+          <div className="w-32"><TimeSel label="Opens" dis={x.closed} v={x.open} set={y => setSp(i, { open: y })} /></div><span className="text-sm text-gray-500 dark:text-gray-400">to</span>
+          <div className="w-32"><TimeSel label="Closes" dis={x.closed} v={x.close} set={y => setSp(i, { close: y })} /></div>
+          <Label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={x.closed} onCheckedChange={chk => setSp(i, { closed: !!chk })} />Closed</Label>
+          <Button variant="ghost" type="button" aria-label="Remove special day" className="size-8 p-0 sm:ms-auto" onClick={() => setSpecial(l => l.filter((_, j) => j !== i))}><RiDeleteBinLine className="size-4 shrink-0" aria-hidden="true" /></Button></div>)}
+        <Button variant="secondary" type="button" className="gap-1" onClick={() => setSpecial(l => [...l, { date: "", name: "", closed: true, open: o0, close: c0 }])}><RiAddLine className="-ml-1 size-4 shrink-0" aria-hidden="true" />Add Special Day</Button>
+      </div>
       <H t="Tags" />
       <div className="col-span-full">{!tagList.length ? <p className="text-sm text-gray-500 dark:text-gray-400">Store tags are created in Manage → Tags.</p> : <div className="flex flex-wrap gap-x-5 gap-y-2">{tagList.map((t: any) => <Label key={t.id} className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={v.tags.includes(t.id)} onCheckedChange={(chk) => set("tags", chk ? [...v.tags, t.id] : v.tags.filter((x: string) => x !== t.id))} />{t.name}</Label>)}</div>}</div>
       <H t="Receipt" />

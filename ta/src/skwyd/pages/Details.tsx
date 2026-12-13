@@ -16,7 +16,7 @@ import { Input } from "@/components/tremor/Input";
 import { put, putTags, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { stockAll } from "./inv-lib";
-import { fmtDate, money } from "@/lib/util";
+import { fmtDate, money, sym } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { EditDialog, type S } from "../crud/CrudPage";
@@ -62,7 +62,8 @@ export function Ingredients({ s, col, rec }: { s: S; col: string; rec: Row }) {
   return <Sec title="Ingredients" act={<div className="flex gap-2"><PickMany label="Add ingredient" opts={opts.map(x => ({ id: x.id, name: x.name, sub: x.ingredientUnit || "" }))} onAdd={ids => save([...ings, ...ids.map(v => ({ itemId: v, qty: 1, net: 1, yield: 100 }))], ids.length > 1 ? `${ids.length} ingredients added` : "Ingredient added")} /></div>}>
     {!ings.length ? <None t="No ingredients yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Product", "Quantity", "Unit", "Cost", ""].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
       {ings.map((g, i) => { const it = item(g.itemId); return <TableRow key={g.itemId} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell className="font-medium text-gray-900 dark:text-gray-50">{it?.name || "(deleted item)"}</TableCell>
-        <TableCell><Input aria-label={"Quantity of " + (it?.name || "ingredient")} type="number" step="any" defaultValue={g.qty} onBlur={e => +e.target.value !== +g.qty && save(ings.map((x, j) => j === i ? { ...x, qty: +e.target.value || 0, net: +e.target.value || 0 } : x))} className="w-28" /></TableCell>
+        <TableCell><Input aria-label={"Quantity of " + (it?.name || "ingredient")} type="number" min="0" step="any" defaultValue={g.qty} onBlur={e => { if (+e.target.value < 0) { e.target.value = String(g.qty ?? 0); return toast("A quantity can't be below 0.", "error"); }
+          if (+e.target.value !== +g.qty) void save(ings.map((x, j) => j === i ? { ...x, qty: +e.target.value || 0, net: +e.target.value || 0 } : x)); }} className="w-28" /></TableCell>
         <TableCell>{it?.ingredientUnit || "—"}</TableCell><TableCell>{cost5(lineCost(g))}</TableCell>
         <TableCell className="text-end"><Button type="button" variant="ghost" aria-label="Remove" onClick={async () => { if (await askYes("Remove this ingredient?", "Remove", true)) void save(ings.filter((_, j) => j !== i), "Ingredient removed"); }} className="aspect-square p-1.5"><RiDeleteBinLine className="size-5 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>; })}
       <TableRow><TableCell colSpan={3} className="text-end font-medium">Total</TableCell><TableCell className="font-semibold text-gray-900 dark:text-gray-50">{cost5(ings.reduce((a, g) => a + lineCost(g), 0))}</TableCell><TableCell /></TableRow></TableBody></Table></div>}
@@ -117,14 +118,34 @@ export function OptionPage() {
 function SupLinks({ s, side, id }: { s: S; side: "item" | "sup"; id: string }) {
   const doc: any = s.settings.find(x => x.id === "supplier_items") || {}, links: any[] = (doc.links || []).filter((l: any) => side === "item" ? l.itemId === id : l.supplierId === id); 
   const opts: [string, string][] = side === "item" ? s.suppliers.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(x => [x.id, x.name]) : s.inv_items.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(x => [x.id, x.name + (x.sku ? " · " + x.sku : "")]);
-  const all = doc.links || [];
+  const all = doc.links || [], [pk, setPk] = useState<any>(null);
   return <Sec title={side === "item" ? "Suppliers" : "Inventory Products"} act={<PickMany label={side === "item" ? "Add supplier" : "Add product"} opts={opts.filter(([v]) => !links.some(l => (side === "item" ? l.supplierId : l.itemId) === v)).map(([v, t]) => ({ id: v, name: t }))}
     onAdd={ids => { const add = ids.map(v => side === "item" ? { supplierId: v, itemId: id } : { supplierId: id, itemId: v }); void setDoc("supplier_items", { links: [...all.filter((x: any) => !add.some(a => a.supplierId === x.supplierId && a.itemId === x.itemId)), ...add] }, ids.length > 1 ? `${ids.length} linked` : "Linked"); }} />}>
     {!links.length ? <None t={side === "item" ? "Link this product to the suppliers you purchase from." : "Link this supplier to the inventory products you purchase from them."} /> :
-      <Table><TableBody>{links.map(l => { const it = s.inv_items.find(x => x.id === l.itemId), sp = s.suppliers.find(x => x.id === l.supplierId); return <TableRow key={l.supplierId + l.itemId} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900">
+      <Table><TableBody>{links.map(l => { const it = s.inv_items.find(x => x.id === l.itemId), sp = s.suppliers.find(x => x.id === l.supplierId); return <TableRow key={l.supplierId + l.itemId} onClick={() => setPk(l)} title="Set the pack this supplier sells it in" className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900">
         <TableCell>{side === "item" ? <XLink className="text-blue-600 dark:text-blue-500 hover:underline" to={"/supplier?id=" + l.supplierId}>{sp?.name || "—"}</XLink> : <><XLink className="text-blue-600 dark:text-blue-500 hover:underline" to={"/inv-item?id=" + l.itemId}>{it?.name || "—"}</XLink> <span className="text-xs text-gray-500 dark:text-gray-400">{it?.sku || ""}</span></>}</TableCell>
-        <TableCell className="text-end"><Button type="button" variant="ghost" aria-label="Remove" onClick={async () => { if (await askYes("Remove this supplier link?", "Remove", true)) void setDoc("supplier_items", { links: all.filter((x: any) => !(x.supplierId === l.supplierId && x.itemId === l.itemId)) }, "Link removed"); }} className="aspect-square p-1.5"><RiDeleteBinLine className="size-5 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>; })}</TableBody></Table>}
+        <TableCell className="text-gray-600 dark:text-gray-400">{+l.packSize > 0 ? `${l.packName || "Pack"} of ${+l.packSize} ${it?.storageUnit || "unit"}${l.packCost != null ? " · " + money(+l.packCost) : ""}` : <span className="text-gray-400 dark:text-gray-600">No pack size</span>}</TableCell>
+        <TableCell className="text-end"><Button type="button" variant="ghost" aria-label="Remove" onClick={async e => { e.stopPropagation(); if (await askYes("Remove this supplier link?", "Remove", true)) void setDoc("supplier_items", { links: all.filter((x: any) => !(x.supplierId === l.supplierId && x.itemId === l.itemId)) }, "Link removed"); }} className="aspect-square p-1.5"><RiDeleteBinLine className="size-5 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>; })}</TableBody></Table>}
+    {pk && <PackDialog l={pk} unit={s.inv_items.find(x => x.id === pk.itemId)?.storageUnit || "unit"} onClose={() => setPk(null)}
+      onSave={async p => { await setDoc("supplier_items", { links: all.map((x: any) => x.supplierId === pk.supplierId && x.itemId === pk.itemId ? { supplierId: x.supplierId, itemId: x.itemId, ...p } : x) }, "Pack saved"); setPk(null); }} />}
   </Sec>;
+}
+
+/* the pack a supplier sells a product in (a box of 12 kg at 30.00): purchase orders can then be entered and rounded in packs */
+function PackDialog({ l, unit, onClose, onSave }: { l: any; unit: string; onClose: () => void; onSave: (p: any) => Promise<void> }) {
+  const [v, setV] = useState({ n: l.packName || "", z: l.packSize != null ? String(l.packSize) : "", c: l.packCost != null ? String(l.packCost) : "" }), [err, setErr] = useState("");
+  const save = () => { if (v.z.trim() === "" && v.c.trim() === "") return void onSave({});
+    if (!(+v.z > 0)) return setErr(`Enter how many ${unit} are in one pack.`); if (v.c.trim() !== "" && (isNaN(+v.c) || +v.c < 0)) return setErr("The pack price can't be below 0.");
+    void onSave({ packName: v.n.trim() || "Pack", packSize: +v.z, ...(v.c.trim() !== "" ? { packCost: +v.c } : {}) }); };
+  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="grid gap-4 text-sm text-gray-700 dark:text-gray-300 sm:max-w-md" aria-describedby={undefined}><DialogHeader className="pr-8"><DialogTitle>Supplier Pack</DialogTitle></DialogHeader>
+    <p className="text-gray-500 dark:text-gray-400">How this supplier sells it. Purchase orders then show the packs and round up to whole packs. Leave all empty to buy it by the {unit}.</p>
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <F l="Pack Name"><Input value={v.n} placeholder="Box" onChange={e => setV(o => ({ ...o, n: e.target.value }))} /></F>
+      <F l={`${unit} Per Pack`}><Input type="number" min="0" step="any" value={v.z} onChange={e => setV(o => ({ ...o, z: e.target.value }))} /></F>
+      <F l={`Pack Price (${sym()})`}><Input type="number" min="0" step="any" value={v.c} onChange={e => setV(o => ({ ...o, c: e.target.value }))} /></F></div>
+    {err && <p className="text-red-600 dark:text-red-500">{err}</p>}
+    <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button variant="secondary" type="button" onClick={onClose}>Close</Button><Button type="button" onClick={save}>Save</Button></div>
+    <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }
 
 export function SupplierPage() {
@@ -202,7 +223,7 @@ export function WarehousePage() {
     <div className="mt-6 space-y-6">
     <Sec title="Delete Inventory"><p className="mb-4 text-sm text-gray-500 dark:text-gray-400">If you delete this warehouse inventory, all the data will be permanently deleted.</p>
       <Button type="button" variant="destructive" onClick={async () => { if (!(await askYes(`Delete all the inventory of ${w.name}? Its stock levels and counts are permanently deleted.`, "Delete", true))) return;
-        const { error } = await sb.from("stock_counts").delete().eq("branch_id", w.id); if (error) toast("Couldn't delete the inventory: " + error.message, "error"); else toast("Inventory deleted"); }}>Delete Inventory</Button></Sec>
+        const { error, count } = await sb.from("stock_counts").delete({ count: "exact" }).eq("branch_id", w.id); if (error) toast("Couldn't delete the inventory: " + error.message, "error"); else if (!count) toast("Nothing was deleted: there is no stock here, or only owners and admins can delete inventory.", "error"); else toast("Inventory deleted"); }}>Delete Inventory</Button></Sec>
     {!w.deleted && <Sec title="Delete Warehouse"><p className="mb-4 text-sm text-gray-500 dark:text-gray-400">If you delete this warehouse, all of its data will be deleted.</p>
       <Button type="button" variant="destructive" onClick={async () => { if (!(await askYes(`Delete the warehouse ${w.name}?`, "Delete", true))) return; try { await put("warehouses", w.id, { deleted: true }); toast("Warehouse deleted"); void nav("/warehouses"); } catch { toast("Couldn't delete the warehouse", "error"); } }}>Delete</Button></Sec>}
     </div>

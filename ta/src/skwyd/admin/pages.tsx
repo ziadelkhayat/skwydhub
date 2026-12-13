@@ -1,3 +1,5 @@
+// The admin's pages (same rules and RPCs as hub.html): Dashboard, Companies, a company's page (business, owner, plan, invoices),
+// Invoices of every business, Price List and Settings.
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
 import { RiAddLine, RiArrowLeftSLine, RiCloseLine, RiDeleteBinLine } from "@remixicon/react";
 import { Card } from "@/components/tremor/Card";
@@ -7,10 +9,9 @@ import { Toggle } from "@/components/tremor/Toggle";
 import { Checkbox } from "@/components/tremor/Checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 import { SelectNative } from "@/components/tremor/SelectNative";
-// The admin's pages (same rules and RPCs as hub.html): Dashboard, Companies, a company's page (business, owner, plan, invoices),
-// Invoices of every business, Price List and Settings.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { openWin } from "@/lib/util";
+import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Input } from "@/components/tremor/Input";
@@ -97,10 +98,10 @@ function NewBusiness({ onClose }: { onClose: () => void }) {
     setBusy(true); setErr("");
     try {
       const name = (v.firstName.trim() + " " + v.lastName.trim()).trim();
-      const r: any = await rpc("slick_pa_create_company", { p: { name: v.name.trim(), country: v.country, contactName: name, firstName: v.firstName.trim(), lastName: v.lastName.trim(), phone: fullPhone(v.dial, v.phone), currency: v.currency, category: v.category, subcategory: v.subcategory, email: v.email.trim(),
+      const r: any = await rpc("skwyd_pa_create_company", { p: { name: v.name.trim(), country: v.country, contactName: name, firstName: v.firstName.trim(), lastName: v.lastName.trim(), phone: fullPhone(v.dial, v.phone), currency: v.currency, category: v.category, subcategory: v.subcategory, email: v.email.trim(),
         status: v.status, cycle: v.cycle, posDevices: +v.posDevices || 0, warehouses: +v.warehouses || 0, complimentary: v.complimentary, paidUntil: endOf(v.paidUntil), modules: v.modules } });
       // the owner's login, with a separate client so the admin stays signed in
-      const tmp = createClient("https://akrezmxgtorkuwxxctyk.supabase.co", "sb_publishable_tL62keD2HdovsMpI8XAkWg_TPdjaUVh", { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "skwyd-hub-new-owner" } });
+      const tmp = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "skwyd-hub-new-owner" } });
       const su = await tmp.auth.signUp({ email: v.email.trim(), password: v.password, options: { emailRedirectTo: "https://dev.portal.skwydhub.com/", data: { name } } });
       await reload(); onClose(); void nav("/company?id=" + r.id);
       if (su.error) toast("The business was created, but the owner's login wasn't: " + su.error.message, "error");
@@ -150,12 +151,12 @@ const Mods = ({ value, set }: { value: string[]; set: (v: string[]) => void }) =
 /* ---------- one company: summary, business & owner, plan, invoices ---------- */
 export function CompanyPage() {
   const { data, reload } = useAdmin(), id = useSearchParams()[0].get("id") || "", c = (data.companies || []).find(x => x.id === id), [inv, setInv] = useState<any[] | null>(null), [tick, setTick] = useState(0);
-  useEffect(() => { if (id) rpc<any[]>("slick_pa_invoices", { p_company: id }).then(setInv).catch(() => setInv([])); }, [id, tick]);
+  useEffect(() => { if (id) rpc<any[]>("skwyd_pa_invoices", { p_company: id }).then(setInv).catch(() => setInv([])); }, [id, tick]);
   if (!c) return <><PageBreadcrumb pageTitle="Companies" /><div className="space-y-3"><Empty t="This company wasn't found." /></div></>;
   const s = c.subscription || {}, x = c.sub || {}, cur = data.settings?.currency || "USD";
   const refresh = async () => { await reload(); setTick(t => t + 1); };
   const viewAs = async () => { const w = window.open("about:blank", "_blank");
-    try { await rpc("slick_pa_view_as", { p_company: c.id }); if (w) w.location.href = "https://dev.portal.skwydhub.com/"; await reload(); } catch (e: any) { w?.close(); toast(e.message, "error"); } };
+    try { await rpc("skwyd_pa_view_as", { p_company: c.id }); if (w) w.location.href = "https://dev.portal.skwydhub.com/"; await reload(); } catch (e: any) { w?.close(); toast(e.message, "error"); } };
   return <>
     <PageBreadcrumb pageTitle="Companies" current={c.name} />
     <div className="mb-6 flex flex-wrap items-center gap-3"><Button asChild variant="secondary" className="gap-2"><Link to="/companies"><RiArrowLeftSLine className="size-5" />Companies</Link></Button>
@@ -174,7 +175,7 @@ function PlanForm({ c, onSaved }: { c: any; onSaved: () => Promise<void> }) {
     modules: s.modules || [], locked: !!s.locked, complimentary: !!s.complimentary, notes: s.notes || "" });
   const [busy, setBusy] = useState(false), set = (k: string, x: any) => setV(o => ({ ...o, [k]: x })), subs = (CATEGORIES.find(x => x[0] === v.category) || ["", []])[1];
   const save = async () => { setBusy(true);
-    try { await rpc("slick_pa_update_subscription", { p_company: c.id, p: { status: v.status, cycle: v.cycle, posDevices: +v.posDevices || 0, warehouses: +v.warehouses || 0, discountPct: +v.discountPct || 0, trialEndsAt: endOf(v.trialEndsAt), paidUntil: endOf(v.paidUntil),
+    try { await rpc("skwyd_pa_update_subscription", { p_company: c.id, p: { status: v.status, cycle: v.cycle, posDevices: +v.posDevices || 0, warehouses: +v.warehouses || 0, discountPct: +v.discountPct || 0, trialEndsAt: endOf(v.trialEndsAt), paidUntil: endOf(v.paidUntil),
       graceDays: v.graceDays === "" ? null : +v.graceDays, modules: v.modules, locked: v.locked, complimentary: v.complimentary, notes: v.notes,
       company: { name: v.name.trim(), contactName: (v.firstName.trim() + " " + v.lastName.trim()).trim(), firstName: v.firstName.trim(), lastName: v.lastName.trim(), email: v.email.trim(), phone: fullPhone(v.dial, v.phone), category: v.category, subcategory: v.subcategory, country: v.country, currency: v.currency } } });
       toast("Saved"); await onSaved(); } catch (e: any) { toast(e.message, "error"); } setBusy(false); };
@@ -222,7 +223,7 @@ function Invoices1({ c, inv, onChange }: { c: any; inv: any[] | null; onChange: 
         <TableCell>{i.paid_at ? <>{dmy(i.paid_at)}<span className="block text-xs text-gray-500 dark:text-gray-400">{[i.method, i.reference].filter(Boolean).join(" · ")}</span></> : "—"}</TableCell>
         <TableCell className="text-end"><div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={() => showInvoice(i, data.settings, c).catch(e => toast(e.message, "error"))} className="gap-1.5 px-2.5 py-1.5">View</Button>
           {i.status === "open" && <><Button type="button" variant="secondary" onClick={() => setPay(i)} className="gap-1.5 px-2.5 py-1.5">Mark Paid</Button><Button type="button" variant="secondary" className="gap-1.5 px-2.5 py-1.5 text-red-600 dark:text-red-500" onClick={async () => { if (!(await askYes("Void this invoice? It will no longer be owed.", "Void", true))) return;
-            try { await rpc("slick_pa_void_invoice", { p_invoice: i.id }); toast("Invoice voided"); await onChange(); } catch (e: any) { toast(e.message, "error"); } }}>Void</Button></>}</div></TableCell></TableRow>)}</TableBody></Table></div>}
+            try { await rpc("skwyd_pa_void_invoice", { p_invoice: i.id }); toast("Invoice voided"); await onChange(); } catch (e: any) { toast(e.message, "error"); } }}>Void</Button></>}</div></TableCell></TableRow>)}</TableBody></Table></div>}
     {pay && <PayDialog i={pay} onClose={() => setPay(null)} onDone={async () => { setPay(null); await onChange(); }} />}
     {nw && <NewInvoice c={c} onClose={() => setNw(false)} onDone={async (x: any) => { setNw(false); await onChange(); if (x) showInvoice(x, data.settings, c).catch(() => {}); }} />}
   </div>;
@@ -234,7 +235,7 @@ function PayDialog({ i, onClose, onDone }: { i: any; onClose: () => void; onDone
     <div className="mt-4 space-y-4"><F l="Method" req><SelectNative value={m} onChange={e => setM(e.target.value)}><option value="">Choose…</option>{["Bank Transfer", "Whish", "OMT", "Cash", "Card", "Other"].map(x => <option key={x}>{x}</option>)}</SelectNative></F>
       <F l="Reference"><Input placeholder="Transfer or receipt number" value={ref} onChange={e => setRef(e.target.value)} /></F></div>
     <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="button" disabled={!m || busy} onClick={async () => { setBusy(true);
-      try { await rpc("slick_pa_mark_paid", { p_invoice: i.id, p_method: m, p_reference: ref.trim() || null }); toast("Marked as paid"); await onDone(); } catch (e: any) { toast(e.message, "error"); setBusy(false); } }}>Mark Paid</Button></div>
+      try { await rpc("skwyd_pa_mark_paid", { p_invoice: i.id, p_method: m, p_reference: ref.trim() || null }); toast("Marked as paid"); await onDone(); } catch (e: any) { toast(e.message, "error"); setBusy(false); } }}>Mark Paid</Button></div>
   <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }
 function NewInvoice({ c, onClose, onDone }: { c: any; onClose: () => void; onDone: (inv: any) => Promise<void> }) {
@@ -250,7 +251,7 @@ function NewInvoice({ c, onClose, onDone }: { c: any; onClose: () => void; onDon
     <div className="mt-4 grid grid-cols-3 gap-3"><F l="Due In (Days)"><Input type="number" min="0" value={due} onChange={e => setDue(e.target.value)} /></F><div className="col-span-2"><F l="Note On The Invoice"><Input placeholder="Includes setup and training" value={notes} onChange={e => setNotes(e.target.value)} /></F></div></div>
     <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="button" disabled={busy} onClick={async () => {
       const extra = lines.map(l => ({ name: l.name.trim(), amount: +l.amount || 0 })).filter(x => x.name || x.amount); if (extra.some(x => !x.name || !x.amount)) return toast("Each one-off charge needs a name and an amount.", "error");
-      setBusy(true); try { const x = await rpc("slick_pa_create_invoice", { p_company: c.id, p_due_days: +due || 0, p_extra: extra, p_notes: notes.trim() || null }); toast("Invoice created"); await onDone(x); } catch (e: any) { toast(e.message, "error"); setBusy(false); } }}>Create Invoice</Button></div>
+      setBusy(true); try { const x = await rpc("skwyd_pa_create_invoice", { p_company: c.id, p_due_days: +due || 0, p_extra: extra, p_notes: notes.trim() || null }); toast("Invoice created"); await onDone(x); } catch (e: any) { toast(e.message, "error"); setBusy(false); } }}>Create Invoice</Button></div>
   <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }
 
@@ -258,7 +259,7 @@ function NewInvoice({ c, onClose, onDone }: { c: any; onClose: () => void; onDon
 export function Invoices() {
   const nowT = useNow();
   const { data } = useAdmin(), cur = data.settings?.currency || "USD", nav = useNavigate(), [all, setAll] = useState<any[] | null>(null), [err, setErr] = useState(""), [tab, setTab] = useState("all"), [q, setQ] = useState(""), [pay, setPay] = useState<any>(null), [tick, setTick] = useState(0);
-  useEffect(() => { rpc<any[]>("slick_pa_all_invoices").then(x => setAll(Array.isArray(x) ? x : [])).catch(e => setErr(e.message)); }, [tick]);
+  useEffect(() => { rpc<any[]>("skwyd_pa_all_invoices").then(x => setAll(Array.isArray(x) ? x : [])).catch(e => setErr(e.message)); }, [tick]);
   const now = new Date(nowT), over = (i: any) => i.status === "open" && new Date(i.due_at) < now, sum = (l: any[]) => l.reduce((a, i) => a + Number(i.total || 0), 0), l = all || [];
   const month = l.filter(i => i.status === "paid" && new Date(i.paid_at).getMonth() === now.getMonth() && new Date(i.paid_at).getFullYear() === now.getFullYear());
   const s = q.trim().toLowerCase(), rows = l.filter(i => (tab === "all" || (tab === "overdue" ? over(i) : i.status === tab)) && (!s || [i.number, i.company, i.accountNo].some(v => String(v || "").toLowerCase().includes(s))));
@@ -299,7 +300,7 @@ export function Prices() {
           <TableCell><Checkbox aria-label={p.name + " always included"} checked={!!p.required} onCheckedChange={(chk) => set(k, "required", chk)} /></TableCell>
           <TableCell><Checkbox aria-label={p.name + " offered"} checked={!!p.active} onCheckedChange={(chk) => set(k, "active", chk)} /></TableCell></TableRow>)}</TableBody></Table></div>
       <div className="flex justify-end border-t border-gray-100 px-6 py-4 dark:border-gray-800"><Button type="button" disabled={busy} onClick={async () => { setBusy(true);
-        try { await rpc("slick_pa_save_products", { p: ps.map((p, i) => ({ id: p.id, name: String(p.name).trim(), unit: p.unit, monthly: +p.monthly || 0, yearly: +p.yearly || 0, required: !!p.required, active: !!p.active, sort: i + 1 })) }); toast("Saved"); await reload(); } catch (e: any) { toast(e.message, "error"); } setBusy(false); }}>{busy ? "Saving…" : "Save"}</Button></div>
+        try { await rpc("skwyd_pa_save_products", { p: ps.map((p, i) => ({ id: p.id, name: String(p.name).trim(), unit: p.unit, monthly: +p.monthly || 0, yearly: +p.yearly || 0, required: !!p.required, active: !!p.active, sort: i + 1 })) }); toast("Saved"); await reload(); } catch (e: any) { toast(e.message, "error"); } setBusy(false); }}>{busy ? "Saving…" : "Save"}</Button></div>
     </div></>;
 }
 
@@ -329,7 +330,7 @@ export function AdminSettings() {
         <F l="Create Invoices Automatically"><SelectNative value={v.autoInvoice ? "1" : "0"} onChange={e => set("autoInvoice", e.target.value === "1")}><option value="1">Yes</option><option value="0">No</option></SelectNative></F>
         <F l="Days Before The Period Ends"><Input type="number" min="0" max="60" value={v.invoiceDaysBefore} onChange={e => set("invoiceDaysBefore", e.target.value)} /></F></div></Card>
     <div className="flex justify-end"><Button type="button" disabled={busy} onClick={async () => { setBusy(true);
-      try { await rpc("slick_pa_save_settings", { p: { trialDays: +v.trialDays || 0, graceDays: +v.graceDays || 0, currency: v.currency, supportPhone: v.supportPhone.trim(), supportEmail: v.supportEmail.trim(), billingName: v.billingName.trim(), billingTaxNo: v.billingTaxNo.trim(), billingAddress: v.billingAddress.trim(),
+      try { await rpc("skwyd_pa_save_settings", { p: { trialDays: +v.trialDays || 0, graceDays: +v.graceDays || 0, currency: v.currency, supportPhone: v.supportPhone.trim(), supportEmail: v.supportEmail.trim(), billingName: v.billingName.trim(), billingTaxNo: v.billingTaxNo.trim(), billingAddress: v.billingAddress.trim(),
         paymentInstructions: v.paymentInstructions.trim(), invoiceFooter: v.invoiceFooter.trim(), autoInvoice: v.autoInvoice, invoiceDaysBefore: Math.max(0, +v.invoiceDaysBefore || 0) } }); toast("Saved"); await reload(); } catch (e: any) { toast(e.message, "error"); } setBusy(false); }}>{busy ? "Saving…" : "Save"}</Button></div>
   </>;
 }

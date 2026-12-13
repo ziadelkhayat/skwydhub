@@ -22,6 +22,7 @@ import { type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
 import { askYes } from "../ui/confirm-lib";
 import { DateInput } from "../ui/DateInput";
+import { todayOf, tzOf } from "../ui/date-lib";
 import { EmptyState } from "../ui/EmptyState";
 import { F } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
@@ -45,8 +46,9 @@ function summary(p: any, prods: Row[]) {
   if (p.type === "bundle") return (join(names(p.bundleIds), 3).replace(/, /g, " + ") || "Bundle") + " for " + money(+p.bundlePrice || 0);
   return "";
 }
-function status(p: any): [string, string] {
-  const t = new Date().toLocaleDateString("en-CA");
+// today in the business's time zone (not the browser's), so a promotion starts and ends on the store's day
+const todayIn = (s: S) => todayOf(tzOf(s.settings.find(x => x.id === "company") || {}));
+function status(p: any, t: string): [string, string] {
   if (p.deleted) return ["Deleted", "error"]; if (p.active === false) return ["Inactive", "neutral"];
   if (p.start && p.start > t) return ["Scheduled", "warning"]; if (p.end && p.end < t) return ["Expired", "error"]; return ["Active", "success"];
 }
@@ -59,7 +61,8 @@ export default function PromotionsPage() {
   const list: any[] = (s.settings.find(x => x.id === "promotions") as any)?.list || [];
   const save = async (l: any[]) => { try { await put("settings", "promotions", { list: l }); return true; } catch { toast("Couldn't save. Only the owner or an admin can change promotions.", "error"); return false; } };
   const qq = q.trim().toLowerCase();
-  const rows = list.filter(p => (tab === "deleted" ? !!p.deleted : !p.deleted && (tab === "all" || (tab === "active") === (p.active !== false))) && (!qq || (p.name + " " + (p.nameAr || "")).toLowerCase().includes(qq))).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  const day = todayIn(s), tabOf = (p: any) => ({ Active: "active", Scheduled: "scheduled", Expired: "expired", Inactive: "inactive" } as Record<string, string>)[status(p, day)[0]];
+  const rows = list.filter(p => (tab === "deleted" ? !!p.deleted : !p.deleted && (tab === "all" || tabOf(p) === tab)) && (!qq || (p.name + " " + (p.nameAr || "")).toLowerCase().includes(qq))).sort((a, b) => String(a.name).localeCompare(String(b.name)));
   return (
     <>
       <PageBreadcrumb pageTitle="Promotions" />
@@ -70,9 +73,9 @@ export default function PromotionsPage() {
           { id: "Type", title: "Type", cell: p => <>{typeLbl(p.type)}</> },
           { id: "Offer", title: "Offer", cell: p => <>{summary(p, s.products)}</> },
           { id: "Period", title: "Period", cell: p => <>{period(p)}</> },
-          { id: "Status", title: "Status", cell: p => { const st = status(p); return <><Badge variant={st[1] as any}>{st[0]}</Badge></>; } },
+          { id: "Status", title: "Status", cell: p => { const st = status(p, day); return <><Badge variant={st[1] as any}>{st[0]}</Badge></>; } },
         ]}
-        toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["active", "Active"], ["inactive", "Inactive"], ["deleted", "Deleted"]]} />}
+        toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["active", "Active"], ["scheduled", "Scheduled"], ["expired", "Expired"], ["inactive", "Inactive"], ["deleted", "Deleted"]]} />}
         actions={<><Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setForm(null)}><RiAddLine className="size-4" />Create Promotion</Button></>}
         onRowClick={tab === "deleted" ? undefined : p => { setForm(p); }}
         rowActions={[...(tab === "deleted" ? [{ label: "Restore", onSelect: (p: any) => (async () => { if (await askYes("Restore this promotion?", "Restore") && await save(list.map(x => x.id === p.id ? { ...x, deleted: false } : x))) toast("Promotion restored"); })() }] : []), ...(tab === "deleted" ? [] : [{ label: "Open", onSelect: (p: any) => { setForm(p); } }])]}
@@ -137,7 +140,7 @@ function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[];
     setBusy(true); const ok = await save(ed ? list.map(o => o.id === P.id ? { ...o, ...data } : o) : [...list, { ...data, id: newId("prm"), createdAt: new Date().toISOString() }]); setBusy(false);
     if (ok) { toast(ed ? "Promotion saved" : "Promotion created"); onClose(); }
   }
-  const st = status({ ...P, deleted: false }), dy = (P.days || []).map((k: string) => DAYS.find(x => x[0] === k)?.[1]).filter(Boolean), br = (P.branchIds || []).map((id: string) => s.branches.find(b => b.id === id)?.name).filter(Boolean);
+  const st = status({ ...P, deleted: false }, todayIn(s)), dy = (P.days || []).map((k: string) => DAYS.find(x => x[0] === k)?.[1]).filter(Boolean), br = (P.branchIds || []).map((id: string) => s.branches.find(b => b.id === id)?.name).filter(Boolean);
   const stepBtn = (n: number, t: string) => <Button type="button" variant="ghost" onClick={() => n === 1 ? setStep(1) : next()} className={"flex items-center gap-2 rounded-none border-0 p-0 text-sm font-medium hover:bg-transparent dark:hover:bg-transparent " + (step === n ? "text-blue-600 dark:text-blue-500" : "text-gray-500 dark:text-gray-400")}>
     <i className={"flex size-6 items-center justify-center rounded-full text-xs not-italic " + (step === n ? "bg-blue-600 text-white" : "bg-gray-100 dark:bg-gray-900")}>{n}</i>{t}</Button>;
   return (
