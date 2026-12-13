@@ -24,7 +24,7 @@ const typed = (k: string, s: string) => k === "c" ? "" : k === "b" ? s.slice(0, 
 // nothing changed: the main button stays greyed out
 const same = (a: string[], b: string[]) => a.length === b.length && a.every(x => b.includes(x));
 const TileTitle = ({ icon: Ic, children }: { icon: RemixiconComponentType; children: React.ReactNode }) =>
-  <span className="flex items-center gap-2"><Ic className="size-4 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" /><span className="truncate">{children}</span></span>;
+  <span className="flex items-center gap-2"><Ic className="size-4 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /><span className="truncate">{children}</span></span>;
 
 // Discount on the items tapped in the cart: several saved discounts can be picked, each on the item's original total, added up (never more than the item)
 type DiscLine = { idx: number; name: string; qty: number; price: number; disc?: number; discPct?: number; discs?: LineDisc[] };

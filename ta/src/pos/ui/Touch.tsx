@@ -2,7 +2,7 @@
 // Touch pieces for the 16:10 tablet: everything a finger presses is at least 52px.
 // Panel: a window over the menu (a Tremor Drawer; the cart stays in view on the left) with its title, a big ✕ and its buttons at the bottom.
 // Pick: a big tile that toggles, with a tick when on. Buttons are plain Tremor Buttons with touch sizes (h-12, text-base).
-import { RiArrowLeftSLine, RiCheckLine, RiCloseLine, RiDeleteBack2Line, RiDeleteBinLine } from "@remixicon/react";
+import { RiArrowLeftSLine, RiArrowUpLine, RiCheckLine, RiCloseLine, RiDeleteBack2Line, RiDeleteBinLine } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
 import { Drawer, DrawerBody, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerTitle } from "@/components/tremor/Drawer";
@@ -17,7 +17,7 @@ import { FnBack, menuDrawer, type TIcon, titleIcon, touchUI } from "./touch-lib"
 export function TitleIcon({ name: N }: { name?: TIcon }) {
   if (!N) return null;
   return N === "mascot" ? <span className="shrink-0 [--sk-mark:#D23C24] dark:[--sk-mark:#FF7F66]"><SkwydMark markClass="h-10 w-8" sw={7.2} /></span>
-    : <N className="size-6 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" />;
+    : <N className="size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />;
 }
 
 export function Panel({ area, title, sub, onClose: close0, action, head, children, className, cartOpen, back: back0, icon }: { area: { cartW: string; top?: number; bottom?: number; bg?: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; head?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: TIcon }) {
@@ -87,7 +87,7 @@ export function Keyboard({ onKey, value }: { onKey: (k: string) => void; value?:
     <div className="pos-kb fixed inset-x-0 bottom-0 z-[70] border-t border-gray-200 bg-gray-50 px-3 pb-3 pt-2.5 shadow-lg dark:border-gray-900 dark:bg-gray-950" onPointerDown={e => e.preventDefault()}>
     <div className="mx-auto max-w-[1200px] space-y-2">
       {rows.map((r, i) => <div key={r} className={cx("flex gap-2", i === 2 && "px-6")}>
-        {i === 3 ? <Button type="button" variant={up ? "primary" : "secondary"} onClick={() => { if (up) { setUp(false); setOff(true); } else { setUp(true); setOff(false); } }} aria-pressed={up} aria-label="Shift" className={cx("h-14 w-20 px-0 text-xl font-normal", !up && "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-300 hover:dark:bg-gray-800")}>⇧</Button> : null}
+        {i === 3 ? <Button type="button" variant={up ? "primary" : "secondary"} onClick={() => { if (up) { setUp(false); setOff(true); } else { setUp(true); setOff(false); } }} aria-pressed={up} aria-label="Shift" className={cx("h-14 w-20 px-0", !up && "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-300 hover:dark:bg-gray-800")}><RiArrowUpLine className="size-6" aria-hidden="true" /></Button> : null}
         {r.split("").map(c => { const ch = up ? c.toUpperCase() : c; return <K key={c} k={ch} />; })}
         {i === 3 ? <K k={"\b"} label={<RiDeleteBack2Line className="size-6" aria-hidden="true" />} wide="w-20" dark /> : null}</div>)}
       <div className="flex gap-2"><K k="," dark wide="w-20" /><K k="-" dark wide="w-20" /><K k=" " label="space" /><K k="." dark wide="w-20" /><K k={"\n"} label="return" dark wide="w-28" /></div>
