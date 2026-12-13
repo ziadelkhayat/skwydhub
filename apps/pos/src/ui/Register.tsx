@@ -30,7 +30,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useStore } from "../lib/store";
 import { C, F, R, getTheme, isDark, setTheme, shadowXs, themeVersion, type PosTheme } from "../lib/theme";
 import { DuoIcon, Icon } from "./Icon";
-import { ChargesPop, DiscountPop, HeldPop, NotesPop, Popover, ItemDiscWin, FREE, forItems, type LineDiscRes } from "./Pops";
+import { ChargesPop, DiscountPop, HeldPop, NotesPop, Popover, ItemDiscWin, FREE, forItems, type CouponCheck, type LineDiscRes } from "./Pops";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { onAlertOpen, pendingCount, setSound, takeOrderNo, useSound } from "./Alert";
 import { Btn, Card, Pill, T, tileSurface } from "./kit";
@@ -376,10 +376,15 @@ export function Register() {
     const r = await ask<LineEdit | null>(done => <LineExtras name={l.name} unit={l.price} note={l.note} money={cur} area={{ top: insTop, width: CART_W }} onDone={done} />); if (!r) return;
     setCart(c => c.map((y, j) => { if (j !== i) return y; const z: Line = { ...y };
       if (r.note) z.note = r.note; else delete z.note; z.mods = modLabel((y.options || []).length ? optRows(y.options!).map(o => (o.n > 1 ? o.n + "× " : "") + o.name).join(", ") : "", r.note); if (!z.mods) delete z.mods; return reDisc(z); })); };
+  // a coupon code, checked by the server for this order's customer (a coupon with a limit per customer needs one); offline it can't be checked
+  const couponCheck: CouponCheck = async code => { if (!sb) throw new Error("offline");
+    const { data, error } = await sb.rpc("skwyd_coupon_check", { p_code: code, p_phone: (live_eo?.phone || cust.phone || "").trim() || null });
+    if (error) { if (/fetch|network|timeout|abort|offline/i.test(error.message)) throw error; return { ok: false, msg: "Couldn't check the coupon: " + error.message }; }
+    return data as any; };
   // a long press on a cart line: the item discount window (as the web POS's line Discount): custom % / amount and the saved item discounts, several add up
   const discLine = async (i: number) => { const l = cart[i]; if (!l) return; if (ro || live_eo?.status === "pending") return say(live_eo?.status === "pending" ? "Accept the order first" : "This order is done");
     if (!allowPct && !allowAmt) return say("Your role doesn't allow discounts.");
-    const rs = await ask<LineDiscRes[] | null>(done => <ItemDiscWin lines={[{ idx: i, name: l.name, qty: l.qty, price: l.price, disc: l.disc, discPct: l.discPct, discs: l.discs }]} sets={[...FREE(allowPct, allowAmt), ...dsHere(x).filter(forItems)]} cur={cur} sym={sym} dec={DEC(S)} onClose={() => done(null)} onLineDone={done} />); if (!rs) return;
+    const rs = await ask<LineDiscRes[] | null>(done => <ItemDiscWin lines={[{ idx: i, name: l.name, qty: l.qty, price: l.price, disc: l.disc, discPct: l.discPct, discs: l.discs }]} sets={[...FREE(allowPct, allowAmt), ...dsHere(x).filter(forItems)]} coupon={couponCheck} cur={cur} sym={sym} dec={DEC(S)} onClose={() => done(null)} onLineDone={done} />); if (!rs) return;
     setCart(c => c.map((y, j) => { const r = rs.find(z => z.idx === j); if (!r) return y; const z: Line = { ...y }; delete z.disc; delete z.discPct; delete z.discs; if (r.discs?.length) z.discs = r.discs; if (r.disc) z.disc = r.disc; if (r.discPct) z.discPct = r.discPct; return reDisc(z); })); };
   // a tap on a cart line shows its buttons over it: Discount, Note, and Edit for an item with options (a long press still opens its discount)
   const [lineBar, setLineBar] = useState<number | null>(null);
@@ -589,7 +594,7 @@ export function Register() {
       {pop ? <Popover ax={pop.ax} top={insTop + 12 + ab} width={pop.k === "Discount" ? 540 : pop.k === "Retrieve" ? 580 : pop.k === "Tags" || pop.k === "Charges" ? 400 : 370} maxX={W} onClose={() => setPop(null)}>
         {pop.k === "Tags" ? <TagsPop S={S} init={tagInit} maxH={H - (insTop + 12 + ab + 8) - 140} onDone={tagsDone} />
           : pop.k === "Retrieve" ? <HeldPop held={held} cur={cur} label={heldLabel} maxH={H - (insTop + 12 + ab + 8) - 80} onPick={retrieve} onDelete={delHeld} onClose={() => setPop(null)} />
-          : pop.k === "Discount" ? <DiscountPop x={x} cart={cart} cur={cur} sym={sym} allowPct={allowPct} allowAmt={allowAmt} init={disc} onDone={d => { setPop(null); if (d !== undefined) setDisc(d); }} />
+          : pop.k === "Discount" ? <DiscountPop x={x} cart={cart} cur={cur} sym={sym} allowPct={allowPct} allowAmt={allowAmt} init={disc} coupon={couponCheck} onDone={d => { setPop(null); if (d !== undefined) setDisc(d); }} />
           : pop.k === "Charges" ? <ChargesPop x={x} cur={cur} picked={picked} open={openCh} onDone={r => { setPop(null); if (r) { setPicked(r.picked); setOpenCh(r.open); } }} />
           : <NotesPop init={notes} onDone={r => { setPop(null); if (r) setNotes(r); }} />}
       </Popover> : null}
