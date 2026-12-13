@@ -23,7 +23,7 @@ function Message({ title, text, retry }: { title: string; text?: string; retry?:
   return (
     <div className="flex min-h-dvh items-center justify-center p-6">
       <div className="max-w-sm text-center">
-        <RiStore2Line className="mx-auto size-10 text-gray-400 dark:text-gray-600" aria-hidden="true" />
+        <RiStore2Line className="mx-auto size-10 text-gray-500 dark:text-gray-400" aria-hidden="true" />
         <h1 className="mt-4 text-lg font-semibold text-gray-900 dark:text-gray-50">{title}</h1>
         {text && <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{text}</p>}
         {retry && <Button variant="secondary" className="mt-6" onClick={() => location.reload()}>Try again</Button>}

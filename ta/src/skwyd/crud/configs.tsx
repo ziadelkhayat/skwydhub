@@ -45,11 +45,11 @@ const nextSku = (s: S, col: string, pre: string, n: number) => { const b = sku(c
 const findTg = (s: S, v: string) => s.tax_groups.find(g => live(g) && low(g.name) === low(v));
 /** shared money / tax / cost columns of an item or a modifier option */
 function readSale(v: Record<string, string>, s: S, d: Record<string, any>, isNew: boolean): string | void {
-  if (v.price) { if (isNaN(+v.price)) return `Price "${v.price}" isn't a number.`; d.price = +v.price; }
+  if (v.price) { if (isNaN(+v.price) || +v.price < 0) return `Price "${v.price}" isn't a number of 0 or more.`; d.price = +v.price; }
   if (v["tax group"]) { const g = findTg(s, v["tax group"]); if (!g) return `Tax group "${v["tax group"]}" not found.`; d.taxGroup = g.id; }
   else if (isNew) d.taxGroup = s.tax_groups.some(g => g.id === "tg_vat") ? "tg_vat" : "";
   if (v["costing method"]) d.costingMethod = /fix/i.test(v["costing method"]) ? "fixed" : "ingredients"; else if (isNew) d.costingMethod = "ingredients";
-  if (v.cost) { if (isNaN(+v.cost)) return `Cost "${v.cost}" isn't a number.`; d.cost = +v.cost; }
+  if (v.cost) { if (isNaN(+v.cost) || +v.cost < 0) return `Cost "${v.cost}" isn't a number of 0 or more.`; d.cost = +v.cost; }
   if (v.active) d.active = yes(v.active); else if (isNew) d.active = true;
 }
 /** ingredients file: one row per ingredient; every item in the file gets exactly the ingredients listed for it */
@@ -118,7 +118,7 @@ const EMP_IO: IoSet[] = [
         for (const [k, f] of [["hire date", "hireDate"], ["birth date", "birthDate"]]) if (v[k]) { const x = dt(v[k]); if (!x) return `${k[0].toUpperCase() + k.slice(1)} "${v[k]}" isn't a date (use 2026-01-31 or 31/01/2026).`; d[f] = x; }
         if (v["employment type"]) d.employmentType = /part/i.test(v["employment type"]) ? "part" : /temp/i.test(v["employment type"]) ? "temp" : /intern/i.test(v["employment type"]) ? "intern" : "full"; else if (isNew) d.employmentType = "full";
         if (v["pay type"]) d.payType = /hour/i.test(v["pay type"]) ? "hourly" : /da/i.test(v["pay type"]) ? "daily" : "monthly"; else if (isNew) d.payType = "monthly";
-        for (const [k, f] of [["pay rate", "payRate"], ["leave days", "leaveDays"]]) if (v[k]) { if (isNaN(+v[k])) return `${k[0].toUpperCase() + k.slice(1)} "${v[k]}" isn't a number.`; d[f] = +v[k]; }
+        for (const [k, f] of [["pay rate", "payRate"], ["leave days", "leaveDays"]]) if (v[k]) { if (isNaN(+v[k]) || +v[k] < 0) return `${k[0].toUpperCase() + k.slice(1)} "${v[k]}" isn't a number of 0 or more.`; d[f] = +v[k]; }
         if (v.roles) { const l = list(v.roles, s.roles, "Role"); if (typeof l === "string") return l; d.roleIds = l; d.roleId = l[0] || null; } else if (isNew) { d.roleIds = []; d.roleId = null; }
         if (v.stores) { const l = list(v.stores, s.branches, "Store"); if (typeof l === "string") return l; d.branchIds = l.length ? l : ["-"]; } else if (isNew) d.branchIds = ["-"];
         if (isNew) { d.active = true; d.language = "en"; }
@@ -139,7 +139,7 @@ const INV_IO: IoSet[] = [
       if (v["ingredient unit"]) d.ingredientUnit = v["ingredient unit"]; else if (isNew) return "Ingredient unit is missing.";
       if (v["storage to ingredient"]) { if (!(+v["storage to ingredient"] > 0)) return `Storage to ingredient "${v["storage to ingredient"]}" isn't a number above 0.`; d.factor = +v["storage to ingredient"]; } else if (isNew) return "Storage to ingredient is missing.";
       if (v["costing method"]) d.costingMethod = /fix/i.test(v["costing method"]) ? "fixed" : "transactions"; else if (isNew) d.costingMethod = "transactions";
-      if (v.cost) { if (isNaN(+v.cost)) return `Cost "${v.cost}" isn't a number.`; d.cost = +v.cost; } else if (isNew && d.costingMethod === "fixed") return "Cost is missing (fixed costing).";
+      if (v.cost) { if (isNaN(+v.cost) || +v.cost < 0) return `Cost "${v.cost}" isn't a number of 0 or more.`; d.cost = +v.cost; } else if (isNew && d.costingMethod === "fixed") return "Cost is missing (fixed costing).";
       if (v.barcode) d.barcode = v.barcode;
       if (isNew) d.sku = v.sku || nextSku(s, "inv_items", "IN", n);
       return { name: d.name || old!.name, col: "inv_items", id: old?.id, data: d };
@@ -194,7 +194,7 @@ const OPTION_IO: IoSet[] = [
     }),
     // a modifier named in the file that doesn't exist yet is created once
     before: async (d, cache) => { const m = /^new:(.*)$/.exec(String(d.modifierId || "")); if (!m) return; const k = low(m[1]);
-      if (!cache[k]) { cache[k] = newId("mod"); await put("modifiers", cache[k], { name: m[1].trim(), deleted: false }); } d.modifierId = cache[k]; } },
+      if (!cache[k]) { cache[k] = newId("mod"); await put("modifiers", cache[k], { name: m[1].trim(), deleted: false }); } d.modifierId = cache[k]; }, beforeCol: "modifiers" },
   ingSet("options ingredients", "modifier_options", "option", s => s.modifier_options.filter(live))];
 const bySort = (a: Row, b: Row) => (a.sort ?? 999) - (b.sort ?? 999) || String(a.name).localeCompare(String(b.name));
 const TYPE_LBL: Record<string, string> = { dinein: "In Store", fast: "In Store", pickup: "Pickup", delivery: "Delivery" };
@@ -245,10 +245,10 @@ export const CRUD: Record<string, CrudCfg> = {
       { k: "categoryId", l: "Category", t: "select", req: true, opts: s => s.categories.filter(c => live(c) && !c.channel).sort(bySort).map(c => [c.id, c.name]) },
       { k: "sku", l: "SKU", auto: sku("products", "PR") },
       { k: "pricingMethod", l: "Pricing Method", t: "select", opts: () => [["fixed", "Fixed Price"], ["open", "Open Price"]], def: "fixed" },
-      { k: "price", l: "Price (USD)", t: "number", req: true, when: { k: "pricingMethod", is: "fixed" } },
+      { k: "price", l: "Price", cur: true, t: "number", req: true, when: { k: "pricingMethod", is: "fixed" } },
       { k: "taxGroup", l: "Tax Group", t: "select", opts: taxGroupOpts, def: "tg_vat" },
       { k: "costingMethod", l: "Costing Method", t: "select", opts: () => [["ingredients", "From Ingredients"], ["fixed", "Fixed Cost"]], def: "ingredients" },
-      { k: "cost", l: "Fixed Cost (USD)", t: "number", req: true, when: { k: "costingMethod", is: "fixed" } },
+      { k: "cost", l: "Fixed Cost", cur: true, t: "number", req: true, when: { k: "costingMethod", is: "fixed" } },
       { k: "sellingMethod", l: "Selling Method", t: "select", opts: () => [["unit", "Unit"], ["weight", "Weight"]], def: "unit" },
       { k: "barcode", l: "Barcode" }, { k: "prepTime", l: "Preparation Time (Minute)", t: "number" },
       { k: "description", l: "Description", t: "textarea" }, { k: "descriptionAr", l: "Description Localized", t: "textarea" }],
@@ -280,10 +280,10 @@ export const CRUD: Record<string, CrudCfg> = {
       { h: "Price", cell: r => +r.price ? money(r.price) : <Note>Free</Note> }, { h: "Tax Group", cell: (r, s) => tgName(s, r.taxGroup) }],
     fields: [{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name Localized" },
       { k: "modifierId", l: "Modifier", t: "select", req: true, opts: s => s.modifiers.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(m => [m.id, m.name]) },
-      { k: "sku", l: "SKU", auto: sku("modifier_options", "MD") }, { k: "price", l: "Price (USD)", t: "number", def: 0 },
+      { k: "sku", l: "SKU", auto: sku("modifier_options", "MD") }, { k: "price", l: "Price", cur: true, t: "number", def: 0 },
       { k: "taxGroup", l: "Tax Group", t: "select", opts: taxGroupOpts, def: "tg_vat" },
       { k: "costingMethod", l: "Costing Method", t: "select", opts: () => [["ingredients", "From Ingredients"], ["fixed", "Fixed Cost"]], def: "ingredients" },
-      { k: "cost", l: "Fixed Cost (USD)", t: "number", req: true, when: { k: "costingMethod", is: "fixed" } }],
+      { k: "cost", l: "Fixed Cost", cur: true, t: "number", req: true, when: { k: "costingMethod", is: "fixed" } }],
   },
   variants: {
     col: "variant_sets", title: "Variants", one: "Variant", needs: ["products"], tabs: allDel,
@@ -430,7 +430,7 @@ export const CRUD: Record<string, CrudCfg> = {
       { k: "hireDate", l: "Hire Date", t: "date" }, { k: "birthDate", l: "Date Of Birth", t: "date" },
       { k: "employmentType", l: "Employment Type", t: "select", req: true, opts: () => [["full", "Full Time"], ["part", "Part Time"], ["temp", "Temporary"], ["intern", "Intern"]] },
       { k: "payType", l: "Pay Type", t: "select", req: true, opts: () => [["monthly", "Monthly Salary"], ["hourly", "Hourly Rate"], ["daily", "Daily Rate"]] },
-      { k: "payRate", l: "Pay Rate (USD)", t: "number", ph: "Per month, hour or day" }, { k: "leaveDays", l: "Annual Leave Days", t: "number", ph: "e.g. 15 a year" },
+      { k: "payRate", l: "Pay Rate", cur: true, t: "number", ph: "Per month, hour or day" }, { k: "leaveDays", l: "Annual Leave Days", t: "number", ph: "e.g. 15 a year" },
       { k: "socialSecurity", l: "Registered for social security (payroll deducts it)", t: "chk", def: false },
       { k: "@c", l: "Emergency Contact", t: "head" }, { k: "emergencyName", l: "Contact Name" }, { k: "emergencyPhone", l: "Contact Phone", t: "phone" },
       { k: "notes", l: "Notes", t: "textarea" }],

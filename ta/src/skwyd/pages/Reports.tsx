@@ -146,7 +146,9 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
       const ord = ["day", "week", "month", "hour"].includes(dm) ? (x: any, y: any) => x.a.localeCompare(y.a) || x.b.localeCompare(y.b) : dm === "dow" ? (x: any, y: any) => DOW.indexOf(x.a) - DOW.indexOf(y.a) : (x: any, y: any) => y.net - x.net || x.b.localeCompare(y.b);
       list.sort(ord);
       const h12 = (v: string) => /^\d\d:00$/.test(v) ? ((+v.slice(0, 2) % 12) || 12) + " " + (+v.slice(0, 2) < 12 ? "AM" : "PM") : v;
-      if (dm === "hour" || gr === "hour") list.forEach(x => { if (dm === "hour") x.a = h12(x.a); if (gr === "hour") x.b = h12(x.b); });
+      // shown as dd-mm-yyyy (and mm-yyyy for a month) once sorted on the yyyy-mm-dd keys
+      const dt = (k: string, v: string) => k === "day" ? dmy(v) : k === "week" ? v.replace(/\d{4}-\d\d-\d\d$/, m => dmy(m)) : k === "month" && /^\d{4}-\d\d$/.test(v) ? v.slice(5) + "-" + v.slice(0, 4) : k === "hour" ? h12(v) : v;
+      list.forEach(x => { x.a = dt(dm, x.a); if (gr) x.b = dt(gr, x.b); });
       return list; };
     const sum = (l: any[], f: (x: any) => number) => l.reduce((a, x) => a + f(x), 0);
     if (rk === "sales") {
