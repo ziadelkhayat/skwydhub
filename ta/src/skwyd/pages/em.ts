@@ -18,6 +18,8 @@ export const tMin = (t?: string) => { const m = /^(\d{1,2}):(\d{2})/.exec(t || "
 export const shHrs = (x: any) => { const a = tMin(x.startTime); let b = tMin(x.endTime); if (b <= a) b += 1440; return Math.max(0, (b - a - (+x.breakMin || 0)) / 60); };
 const shSpan = (x: any) => { const a = tMin(x.startTime); let b = tMin(x.endTime); if (b <= a) b += 1440; const d0 = +new Date(d10s(x.day) + "T00:00:00") / 60000; return [d0 + a, d0 + b]; };
 export const t5 = (t?: string) => String(t || "").slice(0, 5);
+/** "17:30" as "5:30 PM" (shift times shown on screen) */
+export const t12 = (t?: string) => { const [h, m] = String(t || "").split(":").map(Number); return isNaN(h) ? "" : `${(h % 12) || 12}:${String(m || 0).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 // a monthly salary is spread over the payroll's working days (Payroll → Settings, 26 by default)
 export const shCost = (x: any, users: Row[], workDays = 26) => { const u = x.employeeId && users.find(e => e.id === x.employeeId); if (!u || u.payRate == null || u.payRate === "") return 0; const r = +u.payRate;
   return u.payType === "hourly" ? r * shHrs(x) : u.payType === "daily" ? r : u.payType === "monthly" ? r / (+workDays || 26) : 0; };

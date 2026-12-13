@@ -10,7 +10,7 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // A Skwyd list page in the Tremor template style: title, data table (tabs, search, filters, export, view options, row menu, bulk actions), and a dialog to add or edit.
 // Driven by the same kind of config as the current portal (CRUD in index.html): tabs, columns, fields, unique name, prep.
 import { Suspense } from "react";
-import { openWin } from "@/lib/util";
+import { openWin, sym } from "@/lib/util";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Button } from "@/components/tremor/Button";
 import { Input } from "@/components/tremor/Input";
@@ -48,13 +48,15 @@ export type S = Record<string, Row[]>;
 type CField = {
   k: string; l: string; t?: "text" | "number" | "select" | "textarea" | "chk" | "multi" | "items" | "image" | "color" | "head" | "date" | "phone" | "pin";
   req?: boolean; ph?: string; note?: string; full?: boolean; lockEdit?: boolean; def?: any; drop?: boolean;
+  cur?: boolean;   // an amount: the label shows the business currency, e.g. "Price (USD)"
   opts?: (s: S) => Opt[]; auto?: (s: S) => any; when?: { k: string; is: any }; whenNot?: { k: string; is: any }; hideIf?: (r: Row | null, s: S) => boolean;
 };
 type CCol = { h: string; cell: (r: Row, s: S) => ReactNode; num?: boolean };
 /** Import / Export: each set is one CSV layout (e.g. items, items ingredients); import builds a plan of rows to add or change */
 export type IoOp = { name: string; col: string; id?: string; newId?: string; data: Record<string, any> };
 export type IoSet = { name: string; head: string[]; exp: (s: S) => unknown[][]; imp: (recs: Record<string, string>[], s: S) => { ops: IoOp[]; errs: string[] };
-  before?: (d: Record<string, any>, cache: Record<string, string>) => Promise<void>; after?: () => Promise<void> };
+  before?: (d: Record<string, any>, cache: Record<string, string>) => Promise<void>; after?: () => Promise<void>;
+  beforeCol?: string };   // where `before` adds rows (their ids are the cache's values), so a failed import can take them out again
 export type CrudCfg = {
   io?: IoSet[];   // Import / Export menu
   kids?: (r: Row, s: S) => Row[];   // rows shown under a row (an item's variants): hidden from the list, opened with the arrow
@@ -205,6 +207,8 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
     setErr("");
     for (const f of cfg.fields) if (f.t === "phone" && vis(f) && d[f.k] && phoneCheck(d[f.k])) return setErr(`${f.l}: ${phoneCheck(d[f.k])}.`);   // the country's number of digits
     for (const f of cfg.fields) if (f.req && vis(f) && f.t !== "head" && (d[f.k] === "" || d[f.k] == null || (Array.isArray(d[f.k]) && !d[f.k].length))) return setErr(`${f.l} is required.`);
+    // prices, costs, quantities, rates and minutes are never below 0
+    for (const f of cfg.fields) if (f.t === "number" && vis(f) && d[f.k] !== "" && d[f.k] != null && +d[f.k] < 0) return setErr(`${f.l.replace(/ \(.*\)$/, "")} can't be below 0.`);
     if (cfg.unique && s[cfg.col].some(r => live(r) && r.id !== row?.id && String(r[cfg.unique!] || "").trim().toLowerCase() === String(d[cfg.unique!] || "").trim().toLowerCase())) return setErr(`Another ${cfg.one.toLowerCase()} has this name.`);
     const data: Record<string, any> = {};
     for (const f of cfg.fields) if (f.t !== "head" && (vis(f) || !row)) data[f.k] = f.t === "number" ? (d[f.k] === "" || d[f.k] == null ? null : +d[f.k]) : f.t === "date" ? (d[f.k] || null) : typeof d[f.k] === "string" ? d[f.k].trim() : d[f.k];
@@ -316,12 +320,22 @@ function ImportDialog({ set, s, onClose }: { set: IoSet; s: S; onClose: () => vo
   }
   async function run() {
     if (!plan) return; setBusy(true); const cache: Record<string, string> = {}; let k = 0;
+    // what was saved so far, to put back if a row fails: new rows are deleted again, changed rows get their old values
+    const undo: { col: string; id: string; old?: Record<string, any> }[] = [];
     try {
       for (const o of plan.ops) { const d = { ...o.data }; if (set.before) await set.before(d, cache);
-        if (o.id) await put(o.col, o.id, d); else await put(o.col, o.newId || newId(o.col.slice(0, 3)), { ...d, deleted: false }); setDone(++k); }
-      if (set.after) await set.after();
-      toast(`${k} row${k === 1 ? "" : "s"} imported`); onClose();
-    } catch (e: any) { toast((e?.message || "Couldn't import") + ` (stopped after ${k} rows)`, "error"); } finally { setBusy(false); }
+        if (o.id) { const was = (s[o.col] || []).find(r => r.id === o.id) || {} as Row; undo.push({ col: o.col, id: o.id, old: Object.fromEntries(Object.keys(d).map(x => [x, was[x] ?? null])) }); await put(o.col, o.id, d); }
+        else { const id = o.newId || newId(o.col.slice(0, 3)); undo.push({ col: o.col, id }); await put(o.col, id, { ...d, deleted: false }); }
+        setDone(++k); }
+    } catch (e: any) {
+      let back = true;
+      for (const u of undo.reverse()) { try { await put(u.col, u.id, u.old || { deleted: true }); } catch { back = false; } }
+      if (set.beforeCol) for (const id of Object.values(cache)) { try { await put(set.beforeCol, id, { deleted: true }); } catch { back = false; } }
+      setDone(0); setBusy(false);
+      return toast(`${e?.message || "Couldn't import"} (at row ${k + 1}). ` + (back ? "Nothing was imported: the rows saved before it were undone." : "Some rows saved before it couldn't be undone. Check the list."), "error");
+    }
+    try { if (set.after) await set.after(); toast(`${k} row${k === 1 ? "" : "s"} imported`); onClose(); }
+    catch (e: any) { toast(e?.message || "Imported, but the last step failed.", "error"); } finally { setBusy(false); }
   }
   const nNew = plan?.ops.filter(o => !o.id).length || 0, nUpd = (plan?.ops.length || 0) - nNew;
   return (
@@ -355,7 +369,7 @@ function ImportDialog({ set, s, onClose }: { set: IoSet; s: S; onClose: () => vo
 function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) => void; s: S; locked: boolean }) {
   const full = f.full || f.t === "textarea" || (f.t === "multi" && !f.drop) || f.t === "items" || f.t === "image";
   const id = "cp-" + f.k, bad = !!f.req && (v == null || v === "");   // a required field still empty shows Tremor's error state
-  const label = <Label htmlFor={id} className="mb-1.5 block font-medium">{f.l}{f.req && <span className="text-red-600 dark:text-red-500"> *</span>}</Label>;
+  const label = <Label htmlFor={id} className="mb-1.5 block font-medium">{f.l}{f.cur ? ` (${sym()})` : ""}{f.req && <span className="text-red-600 dark:text-red-500"> *</span>}</Label>;
   const note = f.note && <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">{f.note}</p>;
   if (f.t === "chk") return (
     <div className={cx("flex w-full flex-row items-center gap-3", full && "col-span-full")}>
@@ -393,5 +407,5 @@ function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) =
   if (f.t === "image") return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}
     <ImageField value={v || ""} onChange={set} />{note}</div>);
   return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>{label}
-    <Input id={id} hasError={bad} type={f.t === "number" ? "number" : "text"} inputMode={f.t === "number" ? "decimal" : undefined} value={v ?? ""} placeholder={f.ph || (f.req ? "Required" : "Optional")} disabled={locked} maxLength={isRef(f) ? REF_MAX : undefined} onChange={e => set(isRef(f) ? refClean(e.target.value) : e.target.value)} />{note}</div>);
+    <Input id={id} hasError={bad} type={f.t === "number" ? "number" : "text"} min={f.t === "number" ? 0 : undefined} inputMode={f.t === "number" ? "decimal" : undefined} value={v ?? ""} placeholder={f.ph || (f.req ? "Required" : "Optional")} disabled={locked} maxLength={isRef(f) ? REF_MAX : undefined} onChange={e => set(isRef(f) ? refClean(e.target.value) : e.target.value)} />{note}</div>);
 }
