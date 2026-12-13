@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { bizHm } from "../lib/sb";
 import { useTeam } from "../lib/team";
 import { C } from "../lib/theme";
 import { Chat } from "../ui/Chat";
@@ -27,7 +28,7 @@ export default function Index() {
   const dot = (k: string) => (v: boolean) => setDots(s => (s[k] === v ? s : { ...s, [k]: v }));
   const tabs: [Tab, string, string][] = driver ? [["deliv", "Orders", "bike"], ["clock", "Clock", "clock"], ["sched", "Schedule", "cal"], ["chat", "Chat", "chat"], ["reqs", "Requests", "req"], ["kb", "Guides", "kb"]]
     : [["clock", "Clock", "clock"], ["sched", "Schedule", "cal"], ["tasks", "Tasks", "task"], ["chat", "Chat", "chat"], ["reqs", "Requests", "req"], ["kb", "Guides", "kb"]];
-  const hr = new Date().getHours(), hello = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
+  const hr = +bizHm(Date.now()).slice(0, 2), hello = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
   const ini = String(me.name || "?").trim().split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
   const out = () => queue.length ? signOut() : Alert.alert("Sign out?", "", [{ text: "Cancel", style: "cancel" }, { text: "Sign Out", style: "destructive", onPress: signOut }]);
   return (

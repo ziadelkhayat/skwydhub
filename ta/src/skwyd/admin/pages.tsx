@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } fro
 import { SelectNative } from "@/components/tremor/SelectNative";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { openWin } from "@/lib/util";
-import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
+import { PORTAL_URL, SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Input } from "@/components/tremor/Input";
@@ -102,7 +102,7 @@ function NewBusiness({ onClose }: { onClose: () => void }) {
         status: v.status, cycle: v.cycle, posDevices: +v.posDevices || 0, warehouses: +v.warehouses || 0, complimentary: v.complimentary, paidUntil: endOf(v.paidUntil), modules: v.modules } });
       // the owner's login, with a separate client so the admin stays signed in
       const tmp = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "skwyd-hub-new-owner" } });
-      const su = await tmp.auth.signUp({ email: v.email.trim(), password: v.password, options: { emailRedirectTo: "https://dev.portal.skwydhub.com/", data: { name } } });
+      const su = await tmp.auth.signUp({ email: v.email.trim(), password: v.password, options: { emailRedirectTo: PORTAL_URL, data: { name } } });
       await reload(); onClose(); void nav("/company?id=" + r.id);
       if (su.error) toast("The business was created, but the owner's login wasn't: " + su.error.message, "error");
       else if (su.data?.user && !(su.data.user.identities || []).length) toast("This email already has a Skwyd Hub login: the owner signs in with their existing password.");
@@ -128,7 +128,7 @@ function NewBusiness({ onClose }: { onClose: () => void }) {
       <F l="Email" req><Input type="email" autoComplete="off" value={v.email} onChange={e => set("email", e.target.value)} /></F>
       <F l="Password" req><Input type="password" autoComplete="new-password" value={v.password} onChange={e => set("password", e.target.value)} /></F>
     </div>
-    <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">The owner confirms their email once, then signs in at dev.portal.skwydhub.com with the account number, this email and this password.</p>
+    <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">The owner confirms their email once, then signs in at {new URL(PORTAL_URL).host} with the account number, this email and this password.</p>
     <Sub t="Subscription" />
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <F l="Status"><SelectNative value={v.status} onChange={e => set("status", e.target.value)}><option value="trial">Trial ({st.trialDays ?? 14} Days)</option><option value="active">Active</option></SelectNative></F>
@@ -156,7 +156,7 @@ export function CompanyPage() {
   const s = c.subscription || {}, x = c.sub || {}, cur = data.settings?.currency || "USD";
   const refresh = async () => { await reload(); setTick(t => t + 1); };
   const viewAs = async () => { const w = window.open("about:blank", "_blank");
-    try { await rpc("skwyd_pa_view_as", { p_company: c.id }); if (w) w.location.href = "https://dev.portal.skwydhub.com/"; await reload(); } catch (e: any) { w?.close(); toast(e.message, "error"); } };
+    try { await rpc("skwyd_pa_view_as", { p_company: c.id }); if (w) w.location.href = PORTAL_URL; await reload(); } catch (e: any) { w?.close(); toast(e.message, "error"); } };
   return <>
     <PageBreadcrumb pageTitle="Companies" current={c.name} />
     <div className="mb-6 flex flex-wrap items-center gap-3"><Button asChild variant="secondary" className="gap-2"><Link to="/companies"><RiArrowLeftSLine className="size-5" />Companies</Link></Button>

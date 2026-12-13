@@ -11,6 +11,7 @@ import { Textarea } from "@/components/tremor/Textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/tremor/Toggle";
 import { cx } from "@/components/tremor/utils";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
+import { tzOf } from "@/skwyd/ui/date-lib";
 
 interface O {
   code?: string; status?: string; driverStatus?: string; deliveredAt?: string | null; canRate?: boolean; rated?: boolean; rateAt?: string | null;
@@ -21,7 +22,8 @@ const token = (location.pathname.split("/track/")[1] || new URLSearchParams(loca
 const embed = /[?&]embed=1/.test(location.search);
 const rpc = (fn: string, body: object) => fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) })
   .then(async r => { const j = await r.json().catch(() => null); if (!r.ok) throw Object.assign(new Error(j?.message || "Something went wrong."), { code: j?.code || r.status }); return j; });   // the server's errors come back as { code, message }
-const t12 = (t?: string | null) => (t && !isNaN(+new Date(t)) ? new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "");
+const TZ = tzOf();   // skwyd_track returns no time zone: the business default (Asia/Beirut), not the phone's
+const t12 = (t?: string | null) => (t && !isNaN(+new Date(t)) ? new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: TZ }) : "");
 const TAGS = ["Fast delivery", "Friendly driver", "Food was hot", "Well packed", "Late delivery", "Missing item", "Food was cold"];
 const STEPS = ["Order received", "Preparing", "On its way", "Delivered"];
 const TITLES = ["Order received", "Preparing your order", "On its way", "Delivered"];
@@ -90,7 +92,7 @@ export default function Track() {
     let timer = 0, dead = false;
     const load = async () => {
       let x: O;
-      try { x = await rpc("skwyd_track", { p_token: token }); } catch (e) { if (!have.current && !dead) setMsg((e as { code?: unknown }).code ? "We couldn't find this order." : "No internet connection. Pull to refresh."); return; }
+      try { x = await rpc("skwyd_track", { p_token: token }); } catch (e) { if (!have.current && !dead) setMsg((e as { code?: unknown }).code ? "We couldn't find this order." : "No internet connection. Refresh the page to try again."); return; }
       if (dead) return;
       if (!x || x.code) { have.current = false; setO(null); setMsg("We couldn't find this order."); return; }
       have.current = true; setO(x); clearTimeout(timer);
