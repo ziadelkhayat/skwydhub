@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { dmy, hm, LS, sb, ymd } from "../lib/sb";
+import { bizHm, bizToday, bizYmd, dmy, hm, LS, sb, ymd } from "../lib/sb";
 import { C, F, R } from "../lib/theme";
 import { Icon } from "./Icon";
 import { SkwydLogo } from "./Logo";
@@ -67,14 +67,14 @@ function Login({ onIn, msg }: { onIn: () => void; msg: string }) {
 function useData(on: boolean) {
   const [D, setD] = useState<Row>({}), t = useRef<any>(null);
   const load = async () => {
-    const from = new Date(); from.setDate(1); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - 7);   // this month, and the days of a week that started last month
+    const from = new Date(bizToday().slice(0, 8) + "01T00:00:00"); from.setDate(from.getDate() - 7);   // this month, and the days of a week that started last month
     const q = (tb: string, cols = "*", f?: (x: any) => any) => { let x: any = sb.from(tb).select(cols); if (f) x = f(x); return x.then((r: any) => (r.data || []).map(camel)); };
     const [st, br, od, us, sh, rq, cg, cm, tk, ka, kr] = await Promise.all([
       sb.from("settings").select("id,data").in("id", ["company", "timeclock"]).then(r => r.data || []),
       q("branches", "id,name,active"),
       q("orders", "id,ref,no,status,type,branch_id,customer_name,total,items,created_at,closed_at,voided_at", x => x.gte("created_at", from.toISOString()).order("created_at", { ascending: false }).limit(4000)),
       q("staff_users", "id,name,role,role_id,role_ids,branch_ids,active,deleted"),
-      q("staff_shifts", "*", x => x.eq("day", ymd(new Date())).eq("deleted", false)),
+      q("staff_shifts", "*", x => x.eq("day", bizToday()).eq("deleted", false)),
       q("staff_requests", "*", x => x.eq("status", "pending").eq("deleted", false)),
       q("chat_groups", "*", x => x.eq("deleted", false)),
       q("chat_messages", "*", x => x.eq("deleted", false).order("created_at", { ascending: false }).limit(600)),
@@ -136,8 +136,8 @@ export function InsightsApp() {
   const money = (v: any) => (String(co.currencySymbol || "").trim() || co.currency || "$") + (+v || 0).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
   const brName = (id: string) => (D.branches || []).find((b: Row) => b.id === id)?.name || "—", inBr = (id: string) => !br || id === br;
   const uName = (id: string) => (D.users || []).find((u: Row) => u.id === id)?.name || "—";
-  const today = ymd(new Date());
-  const rFrom = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); if (range === "week") d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); if (range === "month") d.setDate(1); return d; }, [range, today]);
+  const today = bizToday();
+  const rFrom = useMemo(() => { const d = new Date(today + "T12:00:00"); if (range === "week") d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); if (range === "month") d.setDate(1); return ymd(d); }, [range, today]);   // the first business day of the range
 
   if (phase === "boot") return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   if (phase === "offline") return <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, alignItems: "center", justifyContent: "center", gap: 12, padding: 24 }}><T w="m">No internet connection</T><Btn kind="primary" label="Try Again" onPress={() => { setPhase("boot"); check().catch(() => setPhase("offline")); }} /></SafeAreaView>;
@@ -145,14 +145,14 @@ export function InsightsApp() {
   const orders: Row[] = D.orders || [];
   let body: React.ReactNode = null;
   if (tab === "sales") {
-    const l = orders.filter(o => o.status === "closed" && inBr(o.branchId) && new Date(o.closedAt || o.createdAt) >= rFrom), tot = l.reduce((s, o) => s + (+o.total || 0), 0), n = l.length;
-    const open = orders.filter(o => ["pending", "active", "review"].includes(o.status) && inBr(o.branchId)).length, voids = orders.filter(o => o.status === "void" && inBr(o.branchId) && new Date(o.voidedAt || o.createdAt) >= rFrom);
+    const l = orders.filter(o => o.status === "closed" && inBr(o.branchId) && bizYmd(o.closedAt || o.createdAt) >= rFrom), tot = l.reduce((s, o) => s + (+o.total || 0), 0), n = l.length;
+    const open = orders.filter(o => ["pending", "active", "review"].includes(o.status) && inBr(o.branchId)).length, voids = orders.filter(o => o.status === "void" && inBr(o.branchId) && bizYmd(o.voidedAt || o.createdAt) >= rFrom);
     const byBr = (D.branches || []).map((b: Row) => [b.name, l.filter(o => o.branchId === b.id).reduce((s, o) => s + (+o.total || 0), 0)] as [string, number]).filter((x: any) => x[1] > 0).sort((a: any, b: any) => b[1] - a[1]), mx = Math.max(1, ...byBr.map((x: any) => x[1]));
     const items: Record<string, { q: number; v: number }> = {}; l.forEach(o => (o.items || []).forEach((i: Row) => { const k = i.name || "Item"; (items[k] ||= { q: 0, v: 0 }); items[k].q += +i.qty || 1; items[k].v += (+i.price || 0) * (+i.qty || 1); }));
     const top = Object.entries(items).sort((a, b) => b[1].v - a[1].v).slice(0, 8);
     let bars: [string, number][] = [];
-    if (range === "today") { const h = Array(24).fill(0); l.forEach(o => { h[new Date(o.closedAt || o.createdAt).getHours()] += +o.total || 0; }); const a = h.findIndex(v => v), b = 23 - [...h].reverse().findIndex(v => v); if (a >= 0) bars = h.slice(a, b + 1).map((v, i) => [String(((a + i) % 12) || 12), v]); }
-    else { const d: Record<string, number> = {}; l.forEach(o => { const k = ymd(new Date(o.closedAt || o.createdAt)); d[k] = (d[k] || 0) + (+o.total || 0); }); bars = Object.keys(d).sort().map(k => [k.slice(8), d[k]]); }
+    if (range === "today") { const h = Array(24).fill(0); l.forEach(o => { h[+bizHm(o.closedAt || o.createdAt).slice(0, 2)] += +o.total || 0; }); const a = h.findIndex(v => v), b = 23 - [...h].reverse().findIndex(v => v); if (a >= 0) bars = h.slice(a, b + 1).map((v, i) => [String(((a + i) % 12) || 12), v]); }
+    else { const d: Record<string, number> = {}; l.forEach(o => { const k = bizYmd(o.closedAt || o.createdAt); d[k] = (d[k] || 0) + (+o.total || 0); }); bars = Object.keys(d).sort().map(k => [k.slice(8), d[k]]); }
     const mb = Math.max(1, ...bars.map(b => b[1]));
     body = <>
       <Seg v={range} on={setRange} items={[["today", "Today"], ["week", "This Week"], ["month", "This Month"]]} />
@@ -163,7 +163,7 @@ export function InsightsApp() {
       <H t="Top items" /><Card>{top.length ? top.map(([nm, x]) => <Row2 key={nm} a={nm} b={`${x.q} sold`} right={<T w="m">{money(x.v)}</T>} />) : <Empty t="No sales yet." />}</Card>
     </>;
   } else if (tab === "orders") {
-    const l = orders.filter(o => inBr(o.branchId) && o.status !== "draft" && ymd(new Date(o.createdAt)) === today), live = (o: Row) => ["review", "pending", "active"].includes(o.status);
+    const l = orders.filter(o => inBr(o.branchId) && o.status !== "draft" && bizYmd(o.createdAt) === today), live = (o: Row) => ["review", "pending", "active"].includes(o.status);
     const f = (k: string) => (o: Row) => k === "all" || (k === "live" ? live(o) : o.status === k), show = l.filter(f(of));
     body = <><Seg v={of} on={setOf} items={[["live", "Live"], ["closed", "Done"], ["void", "Void"], ["all", "All"]].map(([k, t]) => [k, `${t} ${l.filter(f(k)).length}`] as [string, string])} />
       <Card>{show.length ? show.map(o => <Row2 key={o.id} a={`${o.ref || o.no || "Order"} · ${TYP[o.type] || o.type || ""}`} b={[brName(o.branchId), o.customerName, hm(o.createdAt)].filter(Boolean).join(" · ")}
@@ -171,7 +171,7 @@ export function InsightsApp() {
   } else if (tab === "team") {
     const open = Object.entries((D.tc || {}).open || {}).map(([userId, o]: any) => ({ userId, ...o })).filter((o: Row) => inBr(o.branchId));
     const sh = (D.shifts || []).filter((x: Row) => inBr(x.branchId)).sort((a: Row, b: Row) => String(a.startTime).localeCompare(String(b.startTime)));
-    const onIds = new Set(open.map((o: Row) => o.userId)), now = new Date().toTimeString().slice(0, 5), late = sh.filter((x: Row) => x.employeeId && !onIds.has(x.employeeId) && String(x.startTime).slice(0, 5) < now);
+    const onIds = new Set(open.map((o: Row) => o.userId)), now = bizHm(Date.now()), late = sh.filter((x: Row) => x.employeeId && !onIds.has(x.employeeId) && String(x.startTime).slice(0, 5) < now);
     const LT: Record<string, string> = { annual: "Annual leave", sick: "Sick leave", unpaid: "Unpaid leave" }, rq = D.reqs || [];
     const decide = async (r: Row, st: string) => { const { error } = await sb.from("staff_requests").update({ status: st, decided_by: me, decided_at: new Date().toISOString() }).eq("id", r.id); say(error ? "Couldn't save." : st === "approved" ? "Request approved" : "Request declined"); };
     body = <><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}><Kpi l="Clocked in" v={String(open.length)} tone={C.ok} /><Kpi l="On schedule" v={String(sh.length)} /><Kpi l="Not in yet" v={String(late.length)} tone={late.length ? C.bad : undefined} /><Kpi l="Requests" v={String(rq.length)} tone={rq.length ? C.warn : undefined} /></View>
@@ -241,7 +241,7 @@ function ChatRoom({ g, name, msgs, me, onBack, say }: { g: Row; name: string; ms
   return <><Back t="Chats" on={onBack} /><T w="s" size={18}>{name}</T>{direct ? <T size={13} color={C.mut}>Private chat · read only</T> : null}
     <View style={{ gap: 8, marginTop: 12 }}>{msgs.map(m => <View key={m.id} style={{ alignSelf: m.fromOffice ? "flex-end" : "flex-start", maxWidth: "82%", padding: 10, borderRadius: R.lg, backgroundColor: m.fromOffice ? C.brand : "#fff", borderWidth: m.fromOffice ? 0 : 1, borderColor: C.line }}>
       {!m.fromOffice ? <T w="m" size={12} color={C.mut}>{m.senderName || "—"}</T> : null}<T color={m.fromOffice ? "#fff" : C.ink}>{m.body}</T>
-      <T size={11} color={m.fromOffice ? "#E6F1FB" : C.mut2}>{dmy(m.createdAt) === dmy(new Date()) ? hm(m.createdAt) : dmy(m.createdAt) + " " + hm(m.createdAt)}</T></View>)}
+      <T size={11} color={m.fromOffice ? "#E6F1FB" : C.mut2}>{bizYmd(m.createdAt) === bizToday() ? hm(m.createdAt) : dmy(m.createdAt) + " " + hm(m.createdAt)}</T></View>)}
       {!msgs.length ? <Empty t="No messages yet." /> : null}</View>
     {!direct ? <View style={{ flexDirection: "row", gap: 8, marginTop: 14 }}><TextInput value={txt} onChangeText={setTxt} placeholder="Write a message" placeholderTextColor={C.mut2} accessibilityLabel="Message" style={[inp, { flex: 1 }]} onSubmitEditing={send} /><Btn kind="primary" label="Send" onPress={send} /></View> : null}</>;
 }

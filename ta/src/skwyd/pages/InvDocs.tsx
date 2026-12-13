@@ -50,6 +50,8 @@ const DOC_KINDS: Record<string, K> = {
   "count-sheets": { kind: "sheet", title: "Inventory Count Sheet", plural: "Count Sheet", intro: "A count sheet is a saved list of items. Pick it in Inventory Count, adjustments or spot checks to load just those items." },
 };
 const QA_DEF = ["Waste", "Expired", "Other"], GONE = new Set(["Customer changed mind", "Wrong item entered", "Item not available", "Kitchen mistake", "Quality complaint", "Wrong order delivered", "Late delivery", "Damaged", "Theft", "Staff meal", "Sample", "Found stock"]);
+// the Quantity Adjustment reasons to pick from (Manage → Lists), without the removed ones
+const qaReasons = (s: S): string[] => { const a: any = s.settings.find(x => x.id === "app") || {}; return a.qtyReasons == null ? QA_DEF : String(a.qtyReasons).split("\n").map((x: string) => x.trim()).filter((x: string) => x && !GONE.has(x)); };
 const docOf = (K: K) => (d: Row) => d.kind === K.kind && (K.kind !== "purchase" || (d.reason === "po") === !!K.po) && (K.kind !== "spot" || (d.reason === "count") === !!K.count);
 const n2 = (v: any) => (+v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
 const fmtCost = (n: number) => money(n).replace(/(\.\d{2})$/, "$1");
@@ -122,7 +124,7 @@ function DocFilters({ K, s, f, setF }: { K: K; s: S; f: Record<string, string>; 
   const st: [string, string][] = K.flow ? [["draft", "Draft"], ["pending", "Pending"], ["closed", "Closed"], ["rejected", "Declined"]] : [["draft", "Draft"], ["closed", "Closed"]];
   const has = (id: string) => !f.brand || !locBrand(id) || inSel(f.brand, locBrand(id));
   const locs: [string, string][] = [...s.branches.filter(b => live(b) && b.active !== false && (!f.brand || inSel(f.brand, b.brandId))).map(b => [b.id, b.name] as [string, string]), ...s.warehouses.filter(w => live(w) && has(w.id)).map(w => [w.id, w.name] as [string, string])];
-  const qa = (() => { const a: any = s.settings.find(x => x.id === "app") || {}; return a.qtyReasons == null ? QA_DEF : String(a.qtyReasons).split("\n").map((x: string) => x.trim()).filter((x: string) => x && !GONE.has(x)); })();
+  const qa = qaReasons(s);
   const opts = (t: string): [string, string][] => t === "status" ? st : t === "brand" ? s.brands.filter(live).map(b => [b.id, b.name]) : t === "loc" ? locs : t === "sup" ? s.suppliers.filter(live).map(x => [x.id, x.name]) : t === "reason" ? qa.map((r: string) => [r, r]) : people(t === "by" ? "createdBy" : "submittedBy");
   return <>{docFltFields(K).filter(([, , t]) => t !== "text").map(([k, l, t]) => t === "range"
     ? <div key={k} className="w-full sm:w-auto"><RangeInput from={f.from || ""} to={f.to || ""} onChange={(a, b) => { const n: Record<string, string> = { ...f, from: a, to: b }; setF(Object.fromEntries(Object.entries(n).filter(([, x]) => x))); }} /></div>
@@ -222,7 +224,7 @@ function NewDialog({ route, K, s, onClose }: { route: string; K: K; s: S; onClos
   const bl = s.brands.filter(b => live(b) && b.active !== false), PUR = K.kind === "purchase" && !K.po;
   const [v, setV] = useState<Record<string, string>>({ brand: bl.length === 1 ? bl[0].id : "", sup: "", loc: "", dest: "", ttype: "", due: "", name: "", notes: "", reason: "", del: today(tzOf(s.settings.find(x => x.id === "company"))) }), [err, setErr] = useState("");
   const set = (k: string, x: string) => setV(p => ({ ...p, [k]: x }));
-  const qa = (() => { const a: any = s.settings.find(x => x.id === "app") || {}; return a.qtyReasons == null ? QA_DEF : String(a.qtyReasons).split("\n").map((x: string) => x.trim()).filter((x: string) => x && !GONE.has(x)); })();
+  const qa = qaReasons(s);
   // a store passes the brand; warehouses with no brand serve every brand; a warehouse only serves the stores of its brand
   const okLoc = (id: string, other: string) => (!v.brand || !locBrand(id) || locBrand(id) === v.brand) && id !== other && (!other || !locBrand(other) || !locBrand(id) || locBrand(other) === locBrand(id));
   const sel = (k: string, l: string, opts: [string, string][], other = "") => <F l={l} req><SelectNative value={v[k]} onChange={e => set(k, e.target.value)}><option value="">Choose…</option>{opts.filter(([id]) => k === "sup" || okLoc(id, other)).map(([id, t]) => <option key={id} value={id}>{t}</option>)}</SelectNative></F>;
@@ -520,7 +522,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
 function HeadDialog({ d, K, s, locs, onClose, onSave }: { d: any; K: K; s: S; locs: [string, string][]; onClose: () => void; onSave: (p: any) => void }) {
   const [v, setV] = useState<any>({ name: d.name || "", supplierId: d.supplierId || "", locationId: d.locationId || "", destId: d.destId || "", reason: d.reason || "", direction: d.direction || "deduct", businessDate: d.businessDate || "", additionalCost: +d.additionalCost ? String(d.additionalCost) : "", notes: d.notes || "", del: d.deliveryAt ? String(d.deliveryAt).slice(0, 10) : "" });
   const set = (k: string, x: any) => setV((p: any) => ({ ...p, [k]: x })), [err, setErr] = useState("");
-  const qa = (() => { const a: any = s.settings.find(x => x.id === "app") || {}; return a.qtyReasons == null ? QA_DEF : String(a.qtyReasons).split("\n").map((x: string) => x.trim()).filter(Boolean); })();
+  const qa = qaReasons(s);   // a draft that used a since-removed reason still shows it in the box
   const selL = (k: string, l: string, opts: [string, string][]) => <F l={l} req><SelectNative value={v[k]} onChange={e => set(k, e.target.value)}><option value="">Choose…</option>{opts.map(([id, t]) => <option key={id} value={id}>{t}</option>)}</SelectNative></F>;
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
