@@ -87,7 +87,8 @@ function useData(on: boolean) {
       shifts: sh.filter((x: Row) => x.published !== false), reqs: rq, groups: cg, msgs: cm.reverse(), tasks: tk, kb: ka.filter((a: Row) => !a.archived), reads: kr });
   };
   useEffect(() => {
-    if (!on) return; load().catch(() => {});
+    if (!on) { setD({}); return; }   // signed out: the last account's figures don't stay on screen for the next one
+    load().catch(() => {});
     const later = () => { clearTimeout(t.current); t.current = setTimeout(() => load().catch(() => {}), 400); };
     const ch = sb.channel("insights"); ["orders", "chat_messages", "staff_requests", "tasks", "settings"].forEach(tb => ch.on("postgres_changes" as any, { event: "*", schema: "public", table: tb }, later)); ch.subscribe();
     const iv = setInterval(later, 60000);
@@ -136,7 +137,7 @@ export function InsightsApp() {
   const brName = (id: string) => (D.branches || []).find((b: Row) => b.id === id)?.name || "—", inBr = (id: string) => !br || id === br;
   const uName = (id: string) => (D.users || []).find((u: Row) => u.id === id)?.name || "—";
   const today = ymd(new Date());
-  const rFrom = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); if (range === "week") d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); if (range === "month") d.setDate(1); return d; }, [range]);
+  const rFrom = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); if (range === "week") d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); if (range === "month") d.setDate(1); return d; }, [range, today]);
 
   if (phase === "boot") return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   if (phase === "offline") return <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, alignItems: "center", justifyContent: "center", gap: 12, padding: 24 }}><T w="m">No internet connection</T><Btn kind="primary" label="Try Again" onPress={() => { setPhase("boot"); check().catch(() => setPhase("offline")); }} /></SafeAreaView>;
@@ -214,7 +215,7 @@ export function InsightsApp() {
     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }} edges={["top", "bottom"]}>
       <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10, borderBottomWidth: 1, borderColor: C.line, gap: 8 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ flex: 1 }}><T w="s" size={18}>{title}</T><T size={12} color={C.mut} numberOfLines={1}>{co.name || "Insights"}</T></View>
-          <Btn height={34} label="Sign Out" onPress={async () => { await sb.auth.signOut(); setPhase("login"); }} textStyle={{ fontSize: 13 }} /></View>
+          <Btn height={34} label="Sign Out" onPress={async () => { await sb.auth.signOut(); setBr(""); setTab("sales"); setPhase("login"); }} textStyle={{ fontSize: 13 }} /></View>
         {(D.branches || []).length > 1 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>{[["", "All stores"], ...(D.branches || []).map((b: Row) => [b.id, b.name])].map(([k, l]) =>
           <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: br === k }} onPress={() => setBr(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: R.sm, borderWidth: 1, borderColor: br === k ? C.brand : C.field, backgroundColor: br === k ? C.brand50 : "#fff", justifyContent: "center" }}>
             <T w="m" size={13} color={br === k ? C.brand600 : C.ink2}>{l}</T></Pressable>)}</ScrollView> : null}

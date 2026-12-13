@@ -3,7 +3,6 @@ import Svg, { Circle, Path, Rect } from "react-native-svg";
 
 const P: Record<string, (c: string) => React.ReactNode> = {
   chart: () => <Path d="M5 20V10M12 20V4M19 20v-7" />,
-  void: () => <><Circle cx={12} cy={12} r={8} /><Path d="m7 17 10-10" /></>,
   list: () => <><Path d="M8 6h12M8 12h12M8 18h12" /><Circle cx={4} cy={6} r={1} /><Circle cx={4} cy={12} r={1} /><Circle cx={4} cy={18} r={1} /></>,
   clock: () => <><Circle cx={12} cy={12} r={9} /><Path d="M12 7v5l3 2" /></>,
   cal: () => <><Rect x={3} y={5} width={18} height={16} rx={2} /><Path d="M3 10h18M8 3v4M16 3v4" /></>,

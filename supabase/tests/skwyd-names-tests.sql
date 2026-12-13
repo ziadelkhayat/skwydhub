@@ -17,7 +17,9 @@ select 'skwyd_ twins keep the same access: ' || case when not exists (
   cross join (values ('anon'), ('authenticated')) r(role)
   where p.pronamespace = 'public'::regnamespace and p.proname like 'slick\_%'
     and has_function_privilege(r.role, p.oid, 'execute') <> has_function_privilege(r.role, q.oid, 'execute')) then 'ok' else 'FAIL' end;
-select 'monthly invoices call the new name: ' || case when exists (select 1 from cron.job where command like '%skwyd_sub_auto_invoice%')
-  and not exists (select 1 from cron.job where command like '%slick_%') then 'ok' else 'FAIL' end;
+-- the monthly invoice job (only where pg_cron is installed, as on the live project)
+select 'monthly invoices call the new name: ' || case when to_regclass('cron.job') is null then 'ok (no pg_cron here)'
+  when (select count(*) from cron.job where command like '%skwyd_sub_auto_invoice%') > 0
+   and (select count(*) from cron.job where command like '%slick\_%') = 0 then 'ok' else 'FAIL' end;
 select 'apps reach the new names: ' || case when has_function_privilege('authenticated', 'skwyd_my_subscription()', 'execute')
   and has_function_privilege('authenticated', 'skwyd_is_platform_admin()', 'execute') then 'ok' else 'FAIL' end;

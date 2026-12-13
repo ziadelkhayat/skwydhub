@@ -33,6 +33,7 @@ import { PickDialog } from "../ui/PickDialog";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
 import { addDays, csv, dmy, today, who } from "./em";
+import { tzOf } from "../ui/date-lib";
 import { rowKeys, rowRing } from "@/lib/row-keys";
 
 type K = { kind: string; title: string; plural: string; intro: string; loc?: 1; flow?: 1; po?: 1; count?: 1 };
@@ -129,7 +130,8 @@ function DocFilters({ K, s, f, setF }: { K: K; s: S; f: Record<string, string>; 
 }
 // Export: a business date range of up to 31 days, then the documents (one row each) or their items (one row per line)
 function DocExportDialog({ route, K, s, lvl, onClose }: { route: string; K: K; s: S; lvl: "docs" | "items"; onClose: () => void }) {
-  const [from, setFrom] = useState(addDays(today(), -6)), [to, setTo] = useState(today()), [err, setErr] = useState(""), { locName } = useLoc(s);
+  const tdy = today(tzOf(s.settings.find(x => x.id === "company")));
+  const [from, setFrom] = useState(addDays(tdy, -6)), [to, setTo] = useState(tdy), [err, setErr] = useState(""), { locName } = useLoc(s);
   const go = () => { if (!from || !to) return setErr("Pick both dates."); if (to < from) return setErr("The end date is before the start date.");
     if ((+new Date(to) - +new Date(from)) / 86400000 > 30) return setErr("The date range must be within 31 days.");
     const docs = s.inv_docs.filter(d => docOf(K)(d) && live(d) && docDay(d) >= from && docDay(d) <= to), sup = (id: string) => s.suppliers.find(x => x.id === id)?.name || "";
@@ -218,7 +220,7 @@ function DocList({ route, K, s }: { route: string; K: K; s: S }) {
 function NewDialog({ route, K, s, onClose }: { route: string; K: K; s: S; onClose: () => void }) {
   const nav = useNavigate(), { locs, locBrand } = useLoc(s);
   const bl = s.brands.filter(b => live(b) && b.active !== false), PUR = K.kind === "purchase" && !K.po;
-  const [v, setV] = useState<Record<string, string>>({ brand: bl.length === 1 ? bl[0].id : "", sup: "", loc: "", dest: "", ttype: "", due: "", name: "", notes: "", reason: "", del: today() }), [err, setErr] = useState("");
+  const [v, setV] = useState<Record<string, string>>({ brand: bl.length === 1 ? bl[0].id : "", sup: "", loc: "", dest: "", ttype: "", due: "", name: "", notes: "", reason: "", del: today(tzOf(s.settings.find(x => x.id === "company"))) }), [err, setErr] = useState("");
   const set = (k: string, x: string) => setV(p => ({ ...p, [k]: x }));
   const qa = (() => { const a: any = s.settings.find(x => x.id === "app") || {}; return a.qtyReasons == null ? QA_DEF : String(a.qtyReasons).split("\n").map((x: string) => x.trim()).filter((x: string) => x && !GONE.has(x)); })();
   // a store passes the brand; warehouses with no brand serve every brand; a warehouse only serves the stores of its brand
@@ -262,7 +264,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
     if (id !== "new") { const x = s.inv_docs.find(y => y.id === id); return x ? JSON.parse(JSON.stringify({ ...x, items: Array.isArray(x.items) ? x.items : [] })) : null; }
     const pre = (() => { try { const p = JSON.parse(sessionStorage.getItem("skwyd-newdoc") || "{}"); return p.route === route ? p : {}; } catch { return {}; } })(); sessionStorage.removeItem("skwyd-newdoc");
     const { route: _r, ...rest } = pre; const clean = Object.fromEntries(Object.entries(rest).filter(([, x]) => x !== undefined));
-    return { id: null, kind: K.kind, status: "draft", items: [], businessDate: today(), direction: "deduct", reason: K.kind === "quantity" ? "Waste" : K.po ? "po" : K.count ? "count" : "", locationId: "", name: "", notes: "", createdBy: by, createdAt: isoNow(),
+    return { id: null, kind: K.kind, status: "draft", items: [], businessDate: today(tzOf(s.settings.find(x => x.id === "company"))), direction: "deduct", reason: K.kind === "quantity" ? "Waste" : K.po ? "po" : K.count ? "count" : "", locationId: "", name: "", notes: "", createdBy: by, createdAt: isoNow(),
       destId: K.kind === "torder" ? s.warehouses.filter(live)[0]?.id || "" : undefined, ...clean, ...(K.kind === "transfer" && pre.reason === "" ? { reason: "" } : {}) };
   });
   const [stock, setStock] = useState<Record<string, Record<string, number>> | null>(null), [recv, setRecv] = useState<any[] | null>(null);
@@ -313,7 +315,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
     up({ status: "closed", submittedAt: isoNow(), submittedBy: by, ref: (data as any)?.ref || d.ref }); toast(`${(data as any)?.ref || (K.count ? "Inventory count" : "Document")} submitted`); refresh("inv_docs"); refresh("inv_items"); void loadStock();
   }
   async function flow(action: string) {
-    setErr("");
+    setErr(""); let docId = d.id;
     if (action === "recvnow") { // Purchasing: a draft is received in one step at the quantities and costs entered
       if (!d.locationId || !d.supplierId) return setErr("Choose the supplier and the store (Edit).");
       if (d.items.some((l: any) => !(+l.qty > 0))) return setErr("Every quantity must be more than 0. Enter it or remove the row.");
@@ -329,7 +331,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
       if (!d.locationId || (K.kind === "purchase" && !d.supplierId) || (K.kind !== "purchase" && !d.destId)) return setErr(K.kind === "purchase" ? "Choose the supplier and where it's delivered." : "Choose where it comes from and where it goes.");
       if (d.items.some((l: any) => !(+l.qty > 0))) return setErr("Every quantity must be more than 0. Enter it or remove the row.");
       if (!(await askYes(K.kind === "transfer" ? "Are you sure you want to send this?" : "Are you sure you want to submit this?", K.kind === "transfer" ? "Send" : "Submit"))) return;
-      if (!(await saveDoc(true))) return;
+      docId = await saveDoc(true); if (!docId) return;   // a new document gets its id here
     }
     if (action === "reject" && !(await askYes("Are you sure you want to decline this?", "Decline", true))) return;
     if (action === "cancel" && !(await askYes(`Cancel this transfer? Nothing was received yet, so the items go back to ${locName(d.locationId)}.`, "Cancel Transfer", true))) return;
@@ -343,7 +345,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
         if (!(await askYes(short.length ? `Are you sure you want to receive these items?\n\n${short.length} item${short.length > 1 ? "s are" : " is"} short of what was sent (${short.map((l: any) => itemOf(l.itemId)?.name || "?").join(", ")}). The difference is recorded as a transfer loss.` : "Are you sure you want to receive these items?", "Receive"))) return; }
       else if (!(await askYes("Are you sure you want to receive these items?", "Receive"))) return; }
     setBusy(true);
-    const { data, error } = await sb.rpc("skwyd_doc_action", { p_id: d.id, p_action: action, p_by: by, p_lines: lines }); setBusy(false);
+    const { data, error } = await sb.rpc("skwyd_doc_action", { p_id: docId, p_action: action, p_by: by, p_lines: lines }); setBusy(false);
     if (error) return setErr("Couldn't do that: " + error.message);
     const now = isoNow();
     if (action === "submit") { up({ status: "pending", submittedAt: now, submittedBy: by }); toast(K.kind === "transfer" ? "Transfer sent" : "Submitted"); }

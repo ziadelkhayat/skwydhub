@@ -203,7 +203,7 @@ export function WarehousePage() {
     <div className="mt-6 space-y-6">
     <Sec title="Delete Inventory"><p className="mb-4 text-sm text-gray-500 dark:text-gray-400">If you delete this warehouse inventory, all the data will be permanently deleted.</p>
       <Button type="button" variant="destructive" onClick={async () => { if (!(await askYes(`Delete all the inventory of ${w.name}? Its stock levels and counts are permanently deleted.`, "Delete", true))) return;
-        const { error } = await sb.from("stock_counts").delete().eq("branch_id", w.id); if (error) toast("Couldn't delete the inventory: " + error.message, "error"); else toast("Inventory deleted"); }}>Delete Inventory</Button></Sec>
+        const { error, count } = await sb.from("stock_counts").delete({ count: "exact" }).eq("branch_id", w.id); if (error) toast("Couldn't delete the inventory: " + error.message, "error"); else if (!count) toast("Nothing was deleted: there is no stock here, or only owners and admins can delete inventory.", "error"); else toast("Inventory deleted"); }}>Delete Inventory</Button></Sec>
     {!w.deleted && <Sec title="Delete Warehouse"><p className="mb-4 text-sm text-gray-500 dark:text-gray-400">If you delete this warehouse, all of its data will be deleted.</p>
       <Button type="button" variant="destructive" onClick={async () => { if (!(await askYes(`Delete the warehouse ${w.name}?`, "Delete", true))) return; try { await put("warehouses", w.id, { deleted: true }); toast("Warehouse deleted"); void nav("/warehouses"); } catch { toast("Couldn't delete the warehouse", "error"); } }}>Delete</Button></Sec>}
     </div>

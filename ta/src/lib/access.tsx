@@ -11,14 +11,12 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useAccess, useSub } from "./access-lib";
 
-/* ---------- subscription (rpc skwyd_my_subscription), loaded once and every 10 minutes ---------- */
+/* ---------- the subscription (rpc skwyd_my_subscription, loaded by useSub in access-lib.ts) ---------- */
 const subMoney = (n: any, c = "USD") => c + " " + (+n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
 
-/* ---------- which permission and which paid module each address belongs to ---------- */
-// the order reports open at /<hub>?r=… and other report pages: a report hub key is its own route
+// the paid modules' names (which module each address belongs to is in access-lib.ts)
 const MOD_NAME: Record<string, string> = { inventory: "Inventory", marketing: "Marketing", online_ordering: "Online Ordering", marketplace: "Marketplace", call_center: "Call Center" };
-
 
 /* ---------- the bar above every page ---------- */
 export function SubBar() {

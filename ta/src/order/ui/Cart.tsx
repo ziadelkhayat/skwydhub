@@ -12,7 +12,7 @@ import { Textarea } from "@/components/tremor/Textarea";
 import { cx, focusRing } from "@/components/tremor/utils";
 import { sb } from "@/lib/supabase";
 import { PREVIEW } from "../lib/data";
-import { addrJoin, bcfg, brHoursToday, brOpenNow, dayLbl, minOrder, modLines, payList, rnd, slots, timeLbl, totals, typeKey, zoneAt } from "../lib/logic";
+import { addrJoin, bcfg, brHoursToday, brOpenNow, dayLbl, isMine, minOrder, modLines, payList, rnd, slots, timeLbl, totals, typeKey, zoneAt } from "../lib/logic";
 import { useOrder } from "../lib/store";
 import type { Addr, CartLine } from "../lib/types";
 import { Err, Field, Note, PhoneField, Sec } from "./Fields";
@@ -82,9 +82,9 @@ export function BasketSheet() {
 /** "Your customizations": every basket line of an item with choices, each with − qty +, and "Add new customization" */
 export function CustSheet() {
   const o = useOrder(), s = o.sheet, p = s?.k === "cust" ? o.m.products.find(x => x.id === s.pid) : undefined;
-  const lines = p ? o.cart.map((i, ix) => [i, ix] as const).filter(([i]) => i.productId === p.id || (p.variants || []).some(v => v.productId === i.productId)) : [];
+  const lines = p ? o.cart.map((i, ix) => [i, ix] as const).filter(([i]) => isMine(p, i)) : [];
   const step = (ix: number, d: 1 | -1) => { const next = o.cart.flatMap((x, i) => (i !== ix ? [x] : x.qty + d < 1 ? [] : [{ ...x, qty: x.qty + d }])); o.setCart(next);
-    if (p && !next.some(i => i.productId === p.id || (p.variants || []).some(v => v.productId === i.productId))) o.setSheet(null); };
+    if (p && !next.some(i => isMine(p, i))) o.setSheet(null); };
   return (
     <Sheet open={!!p && lines.length > 0} onClose={() => o.setSheet(null)} title="Your customizations"
       footer={<Button variant="secondary" className="h-11 w-full" onClick={() => { o.setSheet(null); if (p) o.setItem({ p }); }}>Add new customization</Button>}>

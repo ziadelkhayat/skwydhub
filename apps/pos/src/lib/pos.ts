@@ -17,9 +17,8 @@ export const menuType = (t: OType) => (t === "takeaway" ? "pickup" : t);
 
 /* ---------- money ---------- */
 export const DEC = (S: Data) => { const d = coS(S).priceDecimals; return d === 0 || d === "0" ? 0 : +d || 2; };
-// money rounded to the currency's decimals (0, 2 or 3); rd is the web POS's name for it
+// money rounded to the currency's decimals (0, 2 or 3)
 export const rnd = (v: number, dec = 2) => +(+v || 0).toFixed(dec);
-export const rd = (n: number, dec: number) => rnd(n, dec);
 const SYM = (S: Data) => String(coS(S).currencySymbol || "").trim() || coS(S).currency || "USD";
 const CURJ = (s: string, n: string) => (/[\p{L}.]$/u.test(s) ? s + " " + n : s + n);
 export const money = (S: Data, n: number) => CURJ(SYM(S), (+n || 0).toLocaleString("en-US", { minimumFractionDigits: DEC(S), maximumFractionDigits: DEC(S) }));
@@ -137,9 +136,15 @@ export function dsCalc(x: Ctx, cart: Line[], d: any, val?: number) {
 // list: several order discounts at once; each is worked out on the original order amount and they add up (never more than the order)
 export type DiscOne = { type: "pct" | "amt"; value: number; name?: string; setId?: string; setVal?: number };
 export type Disc = (DiscOne & { list?: DiscOne[] }) | null;
+// the discount an order was saved with, as the cashier picked it (one saved discount is a list of one, so it still follows the cart);
+// none, or a promotion (it is worked out again on the cart), is null
+export const orderDisc = (o: Row): Disc => !+o.discount || o.promo ? null : (o.discounts || []).length ? (o.discounts.length === 1 ? { ...o.discounts[0] } : { type: "amt", value: 0, name: o.discountName || "", list: o.discounts })
+  : o.discountType === "amt" ? { type: "amt", value: +o.discount } : { type: "pct", value: +o.discountPct || 0 };
+// an order's own charges, to work it out again: a fixed one saved without its value keeps its amount
+export const orderCharges = (o: Row): any[] => (o.charges || []).map((c: any) => (c.type === "percent" || c.value != null ? c : { ...c, value: +c.amount || 0 }));
 /** an item's discounts added up, each on its original total (price × quantity), never more than the item */
-export const lineDiscs = (l: Line) => { const f = (+l.price || 0) * (+l.qty || 0);
-  return +Math.min(f, (l.discs || []).reduce((a, d) => a + (d.pct ? f * Math.min(100, d.pct) / 100 : +(d.amt || 0)), 0)).toFixed(2); };
+export const lineDiscs = (l: Line, dec = 2) => { const f = (+l.price || 0) * (+l.qty || 0);
+  return +Math.min(f, (l.discs || []).reduce((a, d) => a + (d.pct ? f * Math.min(100, d.pct) / 100 : +(d.amt || 0)), 0)).toFixed(dec); };
 export type Totals = { sub: number; disc: number; discs?: { name: string; amount: number; pct?: number }[]; promo: { id: string; name: string; amount: number } | null; charges: Charge[]; chT: number; tax: number; total: number; rnd: number; net: number };
 // defs: the charges to use instead of today's list (an order's own charges, when it's worked out again)
 export function totals(x: Ctx, cart: Line[], d: Disc = null, picked: string[] = [], open: Record<string, number> = {}, fee = 0, defs?: any[]): Totals {
@@ -162,9 +167,8 @@ export function totals(x: Ctx, cart: Line[], d: Disc = null, picked: string[] = 
 
 /* ---------- cashiers ---------- */
 export const pinsOn = (S: Data) => S.users.some(u => live(u) && u.pinHash);
-export const usePins = pinsOn;   // the Android name
 export const isAdminUser = (u?: Row | null) => !!u && (u.role === "owner" || u.role === "admin");
-export const posUsers = (S: Data, branchId: string) => S.users.filter(u => live(u) && u.pinHash && (isAdminUser(u) || !(u.branchIds || []).length || u.branchIds.includes(branchId)));
+export const posUsers = (S: Data, branchId: string) => S.users.filter(u => live(u) && u.active !== false && u.pinHash && (isAdminUser(u) || !(u.branchIds || []).length || u.branchIds.includes(branchId)));
 // "slick:" is the salt every saved PIN hash was made with: changing it would make every saved PIN stop working
 export const pinHash = (id: string, pin: string) => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, "slick:" + id + ":" + pin);
 export async function pinUser(list: Row[], pin: string) { for (const u of list) if ((await pinHash(u.id, pin)) === u.pinHash) return u; return null; }
@@ -271,10 +275,8 @@ export const vrReasons = (a: any) => [...new Set((String(a.voidReasons || "") + 
 export function afterVoid(x: Ctx, o: Row, qs: number[]) {
   const dec = DEC(x.S), y: Ctx = { ...x, otype: o.type === "pickup" || o.type === "takeaway" ? "takeaway" : o.type === "delivery" ? "delivery" : "dinein" };
   const items = (o.items || []).map((i: any, ix: number) => { const left = +i.qty - (qs[ix] || 0); if (left <= 0) return null; const k = { ...i, qty: left }; if (+i.disc) k.disc = rnd(i.disc * left / i.qty, dec); return k; }).filter(Boolean) as Line[];
-  const ds = o.discounts || [], d: Disc = o.promo ? null : !+o.discount ? { type: "amt", value: 0 }   // no discount: none, not a promotion
-    : ds.length ? (ds.length === 1 ? { ...ds[0] } : { type: "amt", value: 0, name: o.discountName || "", list: ds }) : o.discountType === "amt" ? { type: "amt", value: +o.discount } : { type: "pct", value: +o.discountPct || 0 };
-  const ch = o.charges || [], t = totals(y, items, d, ch.map((c: any) => c.id), Object.fromEntries(ch.filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount || 0])), +o.deliveryFee || 0,
-    ch.map((c: any) => (c.type === "percent" || c.value != null ? c : { ...c, value: +c.amount || 0 })));
+  const ds = o.discounts || [], d: Disc = o.promo ? null : !+o.discount ? { type: "amt", value: 0 } : orderDisc(o);   // no discount: none, not a promotion
+  const ch = o.charges || [], t = totals(y, items, d, ch.map((c: any) => c.id), Object.fromEntries(ch.filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount || 0])), +o.deliveryFee || 0, orderCharges(o));
   return { items, subtotal: rnd(t.sub, dec), discount: t.disc, discountPct: o.discountType === "amt" || ds.length || o.promo ? (t.sub ? +(t.disc / t.sub * 100).toFixed(2) : 0) : (+o.discountPct || 0), ...(o.promo ? { promo: t.promo } : {}),
     tax: t.tax, charges: t.charges, chargesTotal: t.chT, total: t.total };
 }

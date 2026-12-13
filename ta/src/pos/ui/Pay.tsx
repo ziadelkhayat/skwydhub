@@ -117,7 +117,6 @@ export function SplitDialog({ x, total, cur, onDone }: { x: Ctx; total: number; 
         <div className="flex items-center justify-between"><span className="font-medium text-gray-900 dark:text-gray-50">Parts</span>
           <Stepper n={n} onLess={() => { setN(v => v - 1); setSel(0); }} onMore={() => setN(v => Math.min(10, v + 1))} lessOff={n <= 2} /></div>
 {mode === "amt" ? <PadBubble key={sel} onKey={key} dot className="max-w-none">{partsGrid}</PadBubble> : partsGrid}
-        
       </div>
     </Sheet>);
 }
@@ -127,10 +126,11 @@ export function TillDialog({ x, onDone }: { x: Ctx; onDone: (msg?: string) => vo
   const { write, cashier, device } = useStore();
   const sh = openShift(x), [v, setV] = useState("");
   const cur = (n: number) => money(x.S, n), now = () => new Date().toISOString();
-  const open = () => { write("shifts", newId("sh"), { deviceId: device!.id, branchId: device!.branchId, cashier: cashier?.name || device!.name, openingCash: +(+v || 0).toFixed(2), openedAt: now() }, "set"); onDone("Till opened"); };
+  const dec = DEC(x.S), r = (n: number) => rd(n, dec);   // money in the currency's decimals
+  const open = () => { write("shifts", newId("sh"), { deviceId: device!.id, branchId: device!.branchId, cashier: cashier?.name || device!.name, openingCash: r(+v || 0), openedAt: now() }, "set"); onDone("Till opened"); };
   const close = () => {
-    const sales = shiftSales(x, sh!), exp = +expectedCash(x, sh!).toFixed(2), counted = v === "" ? exp : +(+v).toFixed(2);
-    write("shifts", sh!.id, { closedAt: now(), orders: sales.filter(o => o.status === "closed").length, sales: +sales.reduce((a, o) => a + (+o.total || 0), 0).toFixed(2), expectedCash: exp, countedCash: counted, difference: +(counted - exp).toFixed(2) });
+    const sales = shiftSales(x, sh!), exp = r(expectedCash(x, sh!)), counted = v === "" ? exp : r(+v);
+    write("shifts", sh!.id, { closedAt: now(), orders: sales.filter(o => o.status === "closed").length, sales: r(sales.reduce((a, o) => a + (+o.total || 0), 0)), expectedCash: exp, countedCash: counted, difference: r(counted - exp) });
     onDone(Math.abs(counted - exp) < 0.01 ? "Till closed · drawer balanced" : "Till closed · difference " + cur(counted - exp));
   };
   const sales = sh ? shiftSales(x, sh) : [];
@@ -159,7 +159,7 @@ export function EndDayDialog({ x, onDone }: { x: Ctx; onDone: (msg?: string) => 
   const day = openDay(x), sales = x.S.orders.filter(o => o.branchId === x.device.branchId && (o.status === "closed" || o.status === "refund") && bizDate(x, o.status === "closed" ? o.closedAt || o.createdAt : o.createdAt) === day);
   const act = x.S.orders.filter(o => o.branchId === x.device.branchId && ["pending", "active"].includes(o.status)).length;
   const end = () => {
-    write("day_closes", "dc_" + device!.branchId + "_" + day, { branchId: device!.branchId, businessDate: day, closedAt: new Date().toISOString(), closedBy: cashier?.name || device!.name, deviceId: device!.id, orders: sales.length, sales: +sales.reduce((a, o) => a + (+o.total || 0), 0).toFixed(2) }, "set");
+    write("day_closes", "dc_" + device!.branchId + "_" + day, { branchId: device!.branchId, businessDate: day, closedAt: new Date().toISOString(), closedBy: cashier?.name || device!.name, deviceId: device!.id, orders: sales.length, sales: rd(sales.reduce((a, o) => a + (+o.total || 0), 0), DEC(x.S)) }, "set");
     onDone("Day ended · " + fmtDay(day));
   };
   return (

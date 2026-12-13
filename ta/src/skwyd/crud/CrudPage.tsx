@@ -28,6 +28,7 @@ import { askYes } from "../ui/confirm-lib";
 import { DataTable, type DTColumn } from "@/components/tremor/data-table/DataTable";
 import { downloadCsv, sortValue, textOf } from "@/components/tremor/data-table/textOf";
 import { SegTabs } from "../ui/SegTabs";
+import { ReorderDialog } from "../ui/ReorderDialog";
 import { toast } from "../ui/toast-lib";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { Checkbox } from "@/components/tremor/Checkbox";
@@ -153,42 +154,11 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
   );
 }
 
-/** Sort: put the rows in the order they show (e.g. the POS payment buttons). Drag a row, or use the arrows; Save writes each row's sort number. */
+/** Sort: put the rows in the order they show (e.g. the POS payment buttons). Save writes each row's sort number. */
 function SortDialog({ cfg, rows, onClose }: { cfg: CrudCfg; rows: Row[]; onClose: () => void }) {
-  const [l, setL] = useState<Row[]>(rows), [busy, setBusy] = useState(false), [drag, setDrag] = useState<number | null>(null);
-  const move = (from: number, to: number) => setL(x => { if (to < 0 || to >= x.length || from === to) return x; const n = [...x]; const [r] = n.splice(from, 1); n.splice(to, 0, r); return n; });
-  async function save() {
-    setBusy(true);
-    try { for (let i = 0; i < l.length; i++) if (l[i].sort !== i) await put(cfg.col, l[i].id, { sort: i }); toast("Order saved"); onClose(); }
-    catch (e: any) { toast(e?.message || "Couldn't save.", "error"); setBusy(false); }
-  }
-  return (
-    <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full p-0 sm:max-w-lg" aria-describedby={undefined}>
-        <div className="p-6 sm:p-8">
-          <DialogHeader className="pr-8 gap-1 sm:gap-2">
-            <DialogTitle>Sort {cfg.title}</DialogTitle>
-            <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">Drag a row, or use the arrows. The POS shows them in this order.</DialogDescription>
-          </DialogHeader>
-          <ul className="mt-6 max-h-[60vh] space-y-2 overflow-y-auto">
-            {l.map((r, i) => (
-              <li key={r.id} draggable onDragStart={() => setDrag(i)} onDragOver={e => { e.preventDefault(); if (drag !== null && drag !== i) { move(drag, i); setDrag(i); } }} onDragEnd={() => setDrag(null)}
-                className={cx("flex cursor-grab items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2 dark:border-gray-800 dark:bg-gray-950", drag === i && "opacity-50")}>
-                <span className="w-6 text-center text-sm text-gray-500 dark:text-gray-400">{i + 1}</span>
-                <span aria-hidden="true" className="text-gray-500 dark:text-gray-400">⋮⋮</span>
-                <span className="flex-1 truncate text-sm font-medium text-gray-900 dark:text-gray-50">{r.name}</span>
-                <Button type="button" variant="ghost" aria-label={`Move ${r.name} up`} disabled={i === 0} onClick={() => move(i, i - 1)} className="aspect-square p-1.5">↑</Button>
-                <Button type="button" variant="ghost" aria-label={`Move ${r.name} down`} disabled={i === l.length - 1} onClick={() => move(i, i + 1)} className="aspect-square p-1.5">↓</Button>
-              </li>))}
-          </ul>
-          <div className="flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:justify-end">
-            <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
-            <Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button>
-          </div>
-        </div>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
-    </Dialog>
-  );
+  return <ReorderDialog title={`Sort ${cfg.title}`} items={rows.map(r => ({ id: r.id, name: String(r.name ?? "") }))} onClose={onClose} onSave={async ids => {
+    try { for (let i = 0; i < ids.length; i++) if (rows.find(r => r.id === ids[i])?.sort !== i) await put(cfg.col, ids[i], { sort: i }); toast("Order saved"); }
+    catch (e: any) { toast(e?.message || "Couldn't save.", "error"); return false; } }} />;
 }
 
 // inline: the same form laid out as a page (an item's page): head draws the page title with Delete and Save; tabs sit under it;
