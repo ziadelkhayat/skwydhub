@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
+import { Card } from "@/components/tremor/Card";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/tremor/Dialog";
 import { Input } from "@/components/tremor/Input";
 import { SelectNative } from "@/components/tremor/SelectNative";
@@ -13,7 +14,7 @@ import { addrLine, dmy, OST, splitName, timeLbl } from "../lib/logic";
 import { useFocusBack } from "../lib/focus-back";
 import { useOrder } from "../lib/store";
 import type { Addr, PastOrder, Product } from "../lib/types";
-import { Err, Field, PhoneField } from "./Fields";
+import { Err, Field, Note, PhoneField } from "./Fields";
 import { Row, Sheet } from "./Sheet";
 import { setRef } from "@/lib/util";
 
@@ -23,7 +24,7 @@ const okEmail = (e: string) => !e || /^\S+@\S+\.\S+$/.test(e);
 // a line between the rows (divide-y can't reach Tremor Buttons, whose own border class wins over it)
 const rowList = "[&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-gray-100 dark:[&>*:not(:last-child)]:border-gray-900";
 const Info = ({ children }: { children: React.ReactNode }) => <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">{children}</p>;
-const Ok = ({ children }: { children: React.ReactNode }) => (children ? <p role="status" className="mt-3 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">{children}</p> : null);
+const Ok = ({ children }: { children?: string }) => <Note variant="success">{children}</Note>;
 
 // birthday: Day · Month · Year pickers; kept as YYYY-MM-DD
 const BD_M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -115,10 +116,11 @@ function Loyalty() {
     setPts(r.error ? null : Math.max(0, Math.floor(+(r.data as number) || 0))); })(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const how: [string, string][] = [["Order online", "Sign in and place your order from this page."], ["Earn points", `You earn 1 point for every ${o.m.pub.currency || "USD"} 1 you spend on completed orders.`], ["Enjoy rewards", "Your points add up with every order."]];
   return <>
-    <div className="flex items-center justify-between rounded-xl bg-blue-500 p-5 text-white">
-      <div><small className="text-sm opacity-90">Your points</small><b className="block text-3xl font-semibold tabular-nums">{pts === undefined ? "…" : pts === null ? "—" : pts.toLocaleString("en-US")}</b></div><RiStarLine className="size-10 opacity-80" /></div>
+    <Card className="flex items-center justify-between p-5">
+      <dl><dt className="text-sm font-medium text-gray-500 dark:text-gray-400">Your points</dt><dd className="mt-1 text-3xl font-semibold text-gray-900 tabular-nums dark:text-gray-50">{pts === undefined ? "…" : pts === null ? "—" : pts.toLocaleString("en-US")}</dd></dl>
+      <span className="flex size-12 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400"><RiStarLine className="size-6" aria-hidden="true" /></span></Card>
     <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">Points are added to your account when your order is completed.</p>
-    <ol className="mt-5 space-y-4">{how.map(([t, d], i) => <li key={t} className="flex gap-3"><span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-400">{i + 1}</span>
+    <ol className="mt-5 space-y-4">{how.map(([t, d], i) => <li key={t} className="flex gap-3"><Badge className="size-7 shrink-0 justify-center rounded-full p-0 text-sm font-semibold">{i + 1}</Badge>
       <span><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{t}</b><small className="text-sm text-gray-500 dark:text-gray-400">{d}</small></span></li>)}</ol>
   </>;
 }
@@ -135,7 +137,7 @@ function Addrs() {
       <Button variant="ghost" type="button" className={ib} onClick={() => o.setSheet({ k: "loc", view: "form", draft: { ...a, edit: true }, ret: "acct" })} aria-label={"Edit " + (a.label || "address")}><RiPencilLine /></Button>
       <Button variant="ghost" type="button" className={ib + " text-red-600 dark:text-red-500"} onClick={() => setAsk(a)} aria-label={"Delete " + (a.label || "address")}><RiDeleteBinLine /></Button></div>)
       : <p className="text-sm text-gray-500 dark:text-gray-400">No saved addresses yet.</p>}</div>
-    <Button className="mt-4 h-11 w-full" onClick={() => o.setSheet({ k: "loc", view: "map", draft: { forNew: true }, ret: "acct" })}><RiAddLine className="size-5" />Add new address</Button>
+    <Button className="gap-1.5 mt-4 h-11 w-full" onClick={() => o.setSheet({ k: "loc", view: "map", draft: { forNew: true }, ret: "acct" })}><RiAddLine className="size-5" />Add new address</Button>
     <Dialog open={!!ask} onOpenChange={v => !v && setAsk(null)}>
       <DialogContent className="max-w-sm" onOpenAutoFocus={fb.remember} onCloseAutoFocus={fb.restore}>
         <DialogHeader><DialogTitle>Delete this address?</DialogTitle>
@@ -199,13 +201,13 @@ export function OrdersSheet() {
   return <Sheet open={open} onClose={() => o.setSheet(null)} title="Your orders">
     {!list ? <p className="py-6 text-center text-sm text-gray-500 dark:text-gray-400">Loading your orders…</p>
       : list.length ? <div className="space-y-3">{list.map((x, i) => { const st = OST[x.status || ""] || [x.status ? x.status[0].toUpperCase() + x.status.slice(1) : "Placed", "w"], d = new Date(x.created_at), its = x.items || [];
-        return <div key={x.id || i} className="rounded-xl border border-gray-200 p-4 dark:border-gray-800">
+        return <Card key={x.id || i} className="p-4">
           <div className="flex items-start justify-between gap-2"><div><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{o.m.branches.find(b => b.id === x.branch_id)?.name || o.m.brand.name}</b>
             <small className="text-xs text-gray-500 dark:text-gray-400">{isNaN(+d) ? "" : dmy(d) + " · " + timeLbl(d)}{x.no ? " · #" + x.no : ""}</small></div><Badge variant={OSV[st[1]]}>{st[0]}</Badge></div>
           <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-gray-600 dark:text-gray-400">{its.slice(0, 4).map((it, k) => <span key={k}>{+it.qty || 1}× {it.name}</span>)}{its.length > 4 && <span>+{its.length - 4} more</span>}</div>
           <div className="mt-3 flex items-center gap-2"><b className="flex-1 text-sm font-semibold tabular-nums">{o.usd(+(x.total || 0) || 0)}</b>
-            {x.id && <Button variant="secondary" className="h-8" onClick={() => o.trkOpen(x.id!)}><RiTimeLine className="size-4" />{["review", "pending", "active"].includes(x.status || "") ? "Track" : "Details"}</Button>}
-            <Button variant="secondary" className="h-8" onClick={() => o.reorder(x)}><RiAddLine className="size-4" />Reorder</Button></div></div>; })}</div>
+            {x.id && <Button variant="secondary" className="gap-1.5 h-8" onClick={() => o.trkOpen(x.id!)}><RiTimeLine className="size-4" />{["review", "pending", "active"].includes(x.status || "") ? "Track" : "Details"}</Button>}
+            <Button variant="secondary" className="gap-1.5 h-8" onClick={() => o.reorder(x)}><RiAddLine className="size-4" />Reorder</Button></div></Card>; })}</div>
       : <div className="py-10 text-center"><RiFileList3Line className="mx-auto size-10 text-gray-300 dark:text-gray-700" /><b className="mt-3 block text-base font-semibold text-gray-900 dark:text-gray-50">No orders yet</b><p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Your orders will show here after you place one.</p>
         <Button className="mt-5" onClick={() => o.setSheet(null)}>Browse the menu</Button></div>}
   </Sheet>;

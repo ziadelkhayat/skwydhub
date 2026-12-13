@@ -3,6 +3,7 @@ import { RiArrowDownSLine, RiArrowRightSLine, RiChat3Line, RiErrorWarningLine, R
 import type { ReactNode } from "react";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
+import { Callout } from "@/components/tremor/Callout";
 import { Card } from "@/components/tremor/Card";
 import { cx } from "@/components/tremor/utils";
 import { qrBranch } from "../lib/data";
@@ -38,9 +39,9 @@ function LocCard({ onScan }: { onScan: () => void }) {
       out.push(<LocBox onClick={open} key="z" icon={<RiMapPin2Line />} title={`Delivered from ${zb?.name || ""}`} sub={(zone.eta ? `About ${zone.eta} min · ` : "") + (+(zone.fee || 0) ? usd(zone.fee) + " delivery" : "Free delivery")} />); }
     else if (addr) {
       out.push(<LocBox onClick={open} key="a" icon={<RiMapPin2Line />} title={addr.label || "Pinned location"} sub={addrLine(addr) || "Pinned location"} />);
-      out.push(<div key="w" className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-400">
-        <RiErrorWarningLine className="mt-0.5 size-4 shrink-0" aria-hidden="true" /><span className="flex-1"><b className="font-semibold">Not delivering here.</b> We don't deliver to {addr.label || "this location"} yet.{modeOn(m, "takeaway") ? " You can order for pickup instead." : ""}</span>
-        <Button variant="ghost" type="button" onClick={open} className="h-auto border-0 p-0 font-semibold text-inherit underline underline-offset-2 hover:bg-transparent dark:text-inherit dark:hover:bg-transparent">Change</Button></div>);
+      out.push(<Callout key="w" variant="warning" title="Not delivering here" icon={RiErrorWarningLine} className="px-3 py-2.5">
+        <p>We don't deliver to {addr.label || "this location"} yet.{modeOn(m, "takeaway") ? " You can order for pickup instead." : ""}</p>
+        <Button variant="secondary" type="button" onClick={open} className="mt-2 h-8">Change location</Button></Callout>);
     } else out.push(<LocBox onClick={open} key="s" icon={<RiMapPin2Line />} title="Set your delivery location" sub="So we can show the menu and delivery fee for your area" />);
   } else {
     const note = mode === "takeaway" ? "Ready for you to collect" : "Order from your table", ad = b?.settings?.address || bcfg(m, b?.id).address;
@@ -104,7 +105,7 @@ export function Head({ onScan }: { onScan: () => void }) {
             {links.length > 0 && <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">{links}</div>}
           </div>
         </Card>
-        {m.cfg.banner && <div className="mt-3 flex items-center gap-2.5 rounded-xl bg-blue-50 px-4 py-3 text-sm font-medium text-blue-800 dark:bg-blue-500/10 dark:text-blue-300"><RiMegaphoneLine className="size-5 shrink-0" aria-hidden="true" /><span>{m.cfg.banner}</span></div>}
+        {m.cfg.banner && <Callout title={m.cfg.banner} icon={RiMegaphoneLine} className="mt-3 rounded-xl" />}
         <div className="mt-3"><LocCard onScan={onScan} /></div>
         {curBranch && <div className="mt-2"><OpenBadge /></div>}
       </div>
