@@ -13,6 +13,7 @@ import { Full, Head } from "./Boards";
 import { Sheet } from "./Pickers";
 import { StatusDot } from "./StatusDot";
 import { Pick } from "./Touch";
+import { rowKeys, rowRing } from "@/lib/row-keys";
 
 const DRV_ST: Record<string, string> = { assigned: "waiting for the driver", accepted: "accepted", declined: "declined", picked: "on the way", delivered: "delivered" };
 // drivers: this store's employees whose role has "Use Driver App" (or the job title Driver); if none, everyone working here
@@ -52,7 +53,7 @@ export function DriversDialog({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen
   const receive = (id: string) => { const l = x.S.orders.filter(o => o.driverId === id && o.branchId === x.device.branchId && owes(o)), now = new Date().toISOString();
     l.forEach(o => write("orders", o.id, { driverSettledAt: now, driverSettledBy: cashier?.name || device!.name, updatedAt: now })); setAsk(null); };
   const lines = (l: Row[]) => !l.length ? <p className="py-3 text-sm text-gray-500">No orders yet.</p> : <Table><TableBody>{l.map(o =>
-    <TableRow key={o.id} className="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900" onClick={() => onOpen(o)}>
+    <TableRow key={o.id} className={"cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900 " + rowRing} onClick={() => onOpen(o)} {...rowKeys(() => onOpen(o))}>
       <TableCell className="font-semibold text-gray-900 dark:text-gray-50">{o.no || o.ref || "—"}</TableCell><TableCell className="max-w-40 truncate">{o.customerName || "—"}</TableCell>
       <TableCell><Badge variant={o.status === "closed" ? "success" : "default"}>{o.status === "closed" ? (o.driverSettledAt ? "Cash received" : "Delivered") : DRV_ST[o.driverStatus] || (o.dispatchedAt ? "Dispatched" : "Preparing")}</Badge></TableCell>
       <TableCell className="text-right font-medium text-gray-900 dark:text-gray-50">{money(x.S, o.total)}</TableCell></TableRow>)}</TableBody></Table>;

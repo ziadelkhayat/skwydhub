@@ -7,7 +7,7 @@ import { Input } from "@/components/tremor/Input";
 import { RadioCardGroup, RadioCardItem } from "@/components/tremor/RadioCardGroup";
 import { SelectNative } from "@/components/tremor/SelectNative";
 import { Textarea } from "@/components/tremor/Textarea";
-import { cx } from "@/components/tremor/utils";
+import { cx, focusRing } from "@/components/tremor/utils";
 import { sb } from "@/lib/supabase";
 import { PREVIEW } from "../lib/data";
 import { addrJoin, bcfg, brHoursToday, brOpenNow, dayLbl, minOrder, modLines, payList, rnd, slots, timeLbl, totals, typeKey, zoneAt } from "../lib/logic";
@@ -106,7 +106,7 @@ function Details() {
   const PI = { Cash: <RiMoneyDollarCircleLine />, Card: <RiBankCardLine /> } as Record<string, ReactNode>;
   const radio = (on: boolean, dis?: boolean) => cx("flex flex-1 items-center gap-3 rounded-lg border px-3 py-2.5 text-left text-sm shadow-none [&>svg]:size-5 [&>svg]:shrink-0", dis ? "cursor-not-allowed opacity-50" : "cursor-pointer",
     on ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500 dark:border-blue-500 dark:bg-blue-500/10" : "border-gray-300 bg-white hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:hover:bg-gray-900");
-  const radioItem = "flex flex-1 cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm shadow-none [&>svg]:size-5 [&>svg]:shrink-0 data-[state=unchecked]:hover:bg-gray-50 dark:data-[state=unchecked]:hover:bg-gray-900"
+  const radioItem = cx("flex flex-1 cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm shadow-none [&>svg]:size-5 [&>svg]:shrink-0 data-[state=unchecked]:hover:bg-gray-50 dark:data-[state=unchecked]:hover:bg-gray-900", focusRing)   // focusRing: the picked card's ring hides Tremor's focus ring, and Tab always lands on the picked card
     + " data-[state=checked]:bg-blue-50 data-[state=checked]:ring-1 data-[state=checked]:ring-blue-500 dark:data-[state=checked]:bg-blue-500/10 data-disabled:cursor-not-allowed data-disabled:opacity-50";
 
   async function place(e: React.FormEvent) {
@@ -194,5 +194,5 @@ function PlaceBtn({ busy, low, total }: { busy: boolean; low: boolean; total: nu
 
 export function CheckoutSheet() {
   const o = useOrder(), open = o.sheet?.k === "checkout";
-  return <Sheet open={open && !!o.cart.length} onClose={() => o.setSheet(null)} title="Your details" back={() => o.openCart("basket")} bodyClass="pb-0">{open && <Details />}</Sheet>;
+  return <Sheet open={open && !!o.cart.length} onClose={() => o.setSheet(null)} title="Your details" back={() => o.openCart("basket")} bodyClass="pb-0 scroll-pb-20">{open && <Details />}</Sheet>;
 }
