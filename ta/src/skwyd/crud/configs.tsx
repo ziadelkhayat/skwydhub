@@ -7,6 +7,7 @@ import { fmtDate, money } from "@/lib/util";
 import { newId, put, type Row } from "@/lib/db";
 import { type CrudCfg, type IoOp, type IoSet, type S } from "./CrudPage";
 import { live } from "./crud-lib";
+import { askYes } from "../ui/confirm-lib";
 import { PERMS } from "./perms";
 import { sb } from "@/lib/supabase";
 import { B, Note, OnOff, StoreForm } from "./cfg-ui";
@@ -205,6 +206,8 @@ export async function pinHash(id: string, pin: string) { const b = await crypto.
 export const CRUD: Record<string, CrudCfg> = {
   categories: {
     col: "categories", title: "Categories", one: "Category", needs: ["products"], io: CAT_IO,
+    canDelete: (r, s) => { const n = s.products.filter(p => live(p) && p.categoryId === r.id).length;
+      return n ? `Can't delete ${r.name}. ${n} item${n > 1 ? "s are" : " is"} in this category. Move ${n > 1 ? "them" : "it"} to another category first.` : ""; },
     filters: () => [{ k: "name", l: "Name", get: r => r.name + " " + (r.nameAr || "") }, { k: "ref", l: "Reference", get: r => r.reference }, { k: "created", l: "Created After", t: "date", get: r => r.createdAt }],
     tabs: [["all", "All", r => live(r) && !r.channel], ["deleted", "Deleted", r => del(r) && !r.channel]],
     search: r => r.name + " " + (r.reference || ""),
@@ -214,6 +217,8 @@ export const CRUD: Record<string, CrudCfg> = {
   },
   products: {
     col: "products", title: "Items", one: "Item", needs: ["categories", "tax_groups", "modifiers", "settings", "inv_items"], detail: "/item", urlFilter: ["cat", "categoryId"], io: ITEM_IO,
+    canDelete: (r, s) => { const p = s.products.find(x => live(x) && x.id !== r.id && (x.variants || []).some((v: any) => v.productId === r.id));
+      return p ? `Can't delete ${r.name}. It's a variant of ${p.name}. Remove it from ${p.name}'s variants first.` : ""; },
     kids: (r, s) => (r.variants || []).map((v: any) => s.products.find(x => x.id === v.productId && live(x))).filter(Boolean) as Row[],
     filters: s => { const tg: any = s.settings.find(x => x.id === "tags") || {}, on = (tg.on || {}).product || {}, al: any = s.settings.find(x => x.id === "allergens") || {};
       const alls: string[] = Array.isArray(al.list) ? al.list : [...new Set(s.products.flatMap(p => p.allergens || []))] as string[];
@@ -250,6 +255,8 @@ export const CRUD: Record<string, CrudCfg> = {
   },
   modifiers: {
     col: "modifiers", title: "Modifiers", one: "Modifier", needs: ["modifier_options", "products"], tabs: allDel, detail: "/modifier", io: MOD_IO,
+    canDelete: (r, s) => { const n = s.products.filter(p => live(p) && (p.modifiers || []).some((l: any) => l.modifierId === r.id)).length;
+      return n ? `Can't delete ${r.name}. ${n} item${n > 1 ? "s use" : " uses"} this modifier. Remove it from ${n > 1 ? "those items" : "that item"} first.` : ""; },
     filters: () => [{ k: "name", l: "Name", get: r => r.name + " " + (r.nameAr || "") }, { k: "ref", l: "Reference", get: r => r.reference }, { k: "created", l: "Created After", t: "date", get: r => r.createdAt }],
     search: r => r.name + " " + (r.reference || ""),
     cols: [{ h: "Name", cell: nameCell }, ref,
@@ -472,7 +479,7 @@ export const CRUD: Record<string, CrudCfg> = {
       { k: "barcode", l: "Barcode" }, { k: "cost", l: "Cost (Per Storage Unit)", t: "number", req: true, when: { k: "costingMethod", is: "fixed" } }],
   },
   charges: {
-    col: "charges", title: "Charges", one: "Charge", needs: ["tax_groups", "brands", "branches"], tabs: allDel, sort: bySort, sortable: true, noSearch: true,
+    col: "charges", title: "Charges", one: "Charge", needs: ["tax_groups", "brands", "branches", "zones", "settings"], tabs: allDel, sort: bySort, sortable: true, noSearch: true,
     filters: s => [fName, { k: "type", l: "Type", t: "multi", opts: [["fixed", "Amount"], ["percent", "Percentage"], ["open", "Open"]], get: r => r.type || "fixed" },
       { k: "ot", l: "Order Types", t: "multi", opts: OT_OPTS, get: r => otOf(r).length ? otOf(r) : OT_OPTS.map(o => o[0]) },
       { k: "store", l: "Stores", t: "multi", opts: s.branches.filter(b => live(b) && b.active !== false).map(b => [b.id, b.name]), get: r => r.branchIds || [] }, fCreated],
@@ -488,6 +495,16 @@ export const CRUD: Record<string, CrudCfg> = {
       { k: "brandIds", l: "Brands", t: "multi", drop: true, req: true, opts: s => s.brands.filter(live).map(b => [b.id, b.name]), auto: s => s.brands.filter(live).map(b => b.id) as any },
       { k: "branchIds", l: "Stores", t: "multi", drop: true, req: true, opts: s => s.branches.filter(b => b.active !== false).map(b => [b.id, b.name]), auto: s => s.branches.filter(b => b.active !== false).map(b => b.id) as any }],
     unique: "name",
-    prep: data => { if (data.type === "open") { data.value = 0; return ""; } if (data.value == null || !(data.value >= 0)) return "Value is required."; if (data.type === "percent" && data.value > 100) return "A percentage can't be more than 100."; return ""; },
+    // a zone's delivery fee follows its Delivery Charge: deleting the charge or making it a percentage or open makes those zones' delivery free
+    delNote: (r, s) => zonesFree(r, s),
+    prep: async (data, id, s) => {
+      if (data.type !== "open" && (data.value == null || !(data.value >= 0))) return "Value is required."; if (data.type === "percent" && data.value > 100) return "A percentage can't be more than 100.";
+      const old = id && s.charges.find(c => c.id === id), w = old && (old.type || "fixed") === "fixed" && data.type !== "fixed" ? zonesFree(old, s) : "";
+      if (w && !(await askYes(w + "\n\nSave anyway?", "Save Anyway", true))) return "Not saved. The delivery zones keep their fee.";
+      if (data.type === "open") data.value = 0; return ""; },
   },
 };
+/** the delivery zones whose fee comes from this charge (Delivery Charges), as a warning that their delivery becomes free */
+function zonesFree(r: Row, s: S) {
+  const map: Record<string, string> = (s.settings.find(x => x.id === "dcharges") as any)?.map || {}, z = s.zones.filter(x => live(x) && map[x.id] === r.id);
+  return z.length ? `${z.length === 1 ? "1 delivery zone uses" : z.length + " delivery zones use"} this charge (${z.map(x => x.name).join(", ")}). ${z.length === 1 ? "Its" : "Their"} delivery becomes free.` : ""; }
