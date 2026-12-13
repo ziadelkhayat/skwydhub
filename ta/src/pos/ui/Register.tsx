@@ -552,7 +552,7 @@ export function Register() {
           </> : <>
             {/* Save: keeps the order open and starts a new one (an In Store order needs a table); Kitchen saves too but leaves the order in the cart */}
             {/* Clear: press and hold empties a new order's cart */}
-            {!live_eo && cart.length ? <Button variant="secondary" aria-label="Hold to clear the cart" className="pos-hold h-[60px] w-[60px] shrink-0 rounded-lg p-0 text-red-600 dark:text-red-500"
+            {!live_eo && cart.length ? <Button variant="secondary" aria-label="Hold to clear the cart" className="h-[60px] w-[60px] shrink-0 rounded-lg p-0 text-red-600 dark:text-red-500"
               onClick={() => say("Hold to clear the cart")}   // a quick tap only says how
               onPointerDown={() => { clearTimeout(clrT.current); clrT.current = setTimeout(reset, 700); }}
               onPointerUp={() => clearTimeout(clrT.current)} onPointerLeave={() => clearTimeout(clrT.current)} onPointerCancel={() => clearTimeout(clrT.current)}><RiDeleteBinLine className="size-6 text-red-600 dark:text-red-500" aria-hidden="true" /></Button> : null}

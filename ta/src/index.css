@@ -190,10 +190,6 @@ html.dark { color-scheme: dark; }
 /* a voided item: its strike-through draws in */
 @keyframes pos-strike { from { text-decoration-color: transparent; } }
 :is(.pos, .pos-motion) .line-through { animation: pos-strike 0.5s ease-out; }
-/* hold to clear the cart: a red fill runs across while the finger stays down */
-.pos-hold { position: relative; overflow: hidden; }
-.pos-hold::after { content: ""; position: absolute; inset: 0; background: rgb(220 38 38 / 0.18); transform: scaleX(0); transform-origin: left; pointer-events: none; }
-.pos-hold:active::after { transform: scaleX(1); transition: transform 0.7s linear; }
 @media (prefers-reduced-motion: reduce) { :is(.pos, .pos-motion) * { animation: none !important; transition: none !important; } }
 
 
