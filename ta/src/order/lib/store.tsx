@@ -45,6 +45,10 @@ export function useOrderState(m: Menu) {   // m changes only in the back office'
   const show = m.cfg.show || {}, co = m.cfg.checkout || {};
 
   const toast = (t: string) => setToastMsg({ t, n: Date.now() });
+  // the menu is reloaded every few minutes while the page is open: the basket follows it (items no longer sold leave, prices are the new ones)
+  const [mSeen, setMSeen] = useState(m);
+  if (mSeen !== m) { setMSeen(m); const f = fitCart(at, cart);
+    if (f.length !== cart.length || f.some((x, i) => x.price !== cart[i].price)) { setCart(f); if (f.length < cart.length) setToastMsg({ t: "Some items in your basket aren't available anymore", n: (toastMsg?.n || 0) + 1 }); } }
   useEffect(() => { if (!toastMsg) return; const x = setTimeout(() => setToastMsg(null), 1800); return () => clearTimeout(x); }, [toastMsg]);
 
   /** the basket follows the order type and store: items not sold there leave, prices are that store's */

@@ -40,8 +40,11 @@ commit;
 begin; set local role anon; set local test.uid = '';
 select 'anon company = '||coalesce(slick_company(),'(none)');
 select 'anon sees products: '||string_agg(id, ', ' order by id) from products;
-insert into orders(id,channel,type,status,branch_id,brand_id,phone,customer_name,items,total) values ('ord_web','online','delivery','pending','br_b','brd_b','03123456','Rami','[]',8);
-insert into orders(id,channel,type,status,branch_id,brand_id,company_id,items,total) values ('ord_web2','online','delivery','pending','br_b','brd_b','co_eatout','[]',8);  -- tries to pick Eat Out
+-- online orders come from a signed-in customer (2026-12-13-online-order-signin.sql)
+set local role authenticated; set local test.uid = '00000000-0000-0000-0000-0000000000c0';
+insert into orders(id,channel,type,status,branch_id,brand_id,phone,customer_name,items,total,customer_user_id) values ('ord_web','online','delivery','pending','br_b','brd_b','03123456','Rami','[]',8,'00000000-0000-0000-0000-0000000000c0');
+insert into orders(id,channel,type,status,branch_id,brand_id,company_id,items,total,customer_user_id) values ('ord_web2','online','delivery','pending','br_b','brd_b','co_eatout','[]',8,'00000000-0000-0000-0000-0000000000c0');  -- tries to pick Eat Out
+set local role anon; set local test.uid = '';
 select 'anon public settings for brand B: '||(slick_public_settings('brd_b')->>'currency');
 commit;
 select 'web order company: '||string_agg(id||'@'||company_id, ', ' order by id) from orders where id like 'ord_web%';

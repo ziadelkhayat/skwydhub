@@ -33,20 +33,28 @@ exception when others then return sqlerrm;
 end $$;
 grant execute on function public.t_try_order(jsonb) to anon, authenticated;
 create temp table base as select '{"id":"ord_t","brand_id":"brd_thewok","channel":"online","status":"pending","source":"API","type":"pickup","branch_id":"br_hamra",
-  "customer_name":"Test","phone":"03111111","items":[{"productId":"prd_1","name":"Chicken Noodles","price":1,"qty":2}],"subtotal":1,"total":1}'::jsonb o;
-grant select on base to anon;
+  "customer_name":"Test","phone":"03111111","customer_user_id":"00000000-0000-0000-0000-00000000c057","items":[{"productId":"prd_1","name":"Chicken Noodles","price":1,"qty":2}],"subtotal":1,"total":1}'::jsonb o;
+grant select on base to anon, authenticated;
 create temp table res(n serial, label text, got text, want text);
-grant all on res, res_n_seq to anon;
+grant all on res, res_n_seq to anon, authenticated;
 
 -- one case: optional setup as the owner of the database, then the order as a visitor
-create or replace function pg_temp.ck(label text, setup text, extra jsonb, want text) returns void language plpgsql as $$
+create or replace function pg_temp.ck(label text, setup text, extra jsonb, want text, visitor boolean default false) returns void language plpgsql as $$
 declare got text;
 begin
   begin
+    perform set_config('request.jwt.claims', '{"role":"service_role"}', true);   -- the setup runs as a server integration
     if setup is not null then execute setup; end if;
-    perform set_config('request.jwt.claims', '{"role":"anon"}', true);
-    set local role anon;
-    got := public.t_try_order((select o from base) || extra);
+    if visitor then   -- not signed in
+      perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+      set local role anon;
+      got := public.t_try_order(((select o from base) - 'customer_user_id') || extra);
+    else              -- a signed-in online customer (not staff), as the ordering page sends it
+      perform set_config('request.jwt.claims', '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000c057"}', true);
+      perform set_config('test.uid', '00000000-0000-0000-0000-00000000c057', true);
+      set local role authenticated;
+      got := public.t_try_order((select o from base) || extra);
+    end if;
     reset role;
     if got = 'placed' then got := got || ' ' || (select total from orders where id = 'ord_t'); end if;   -- the total the database worked out
     raise exception using errcode = 'P0001', message = 'undo';   -- undo the setup and the order (variables keep their value)
@@ -76,7 +84,7 @@ select pg_temp.ck('item turned off on the web menu at this store', $$update prod
 select pg_temp.ck('item turned off for pickup only', $$update products set inactive_branch_ids = '{br_hamra:online:pickup}' where id = 'prd_1'$$, '{}', 'An item in this order isn''t available anymore');
 select pg_temp.ck('item sold out at this store', $$update products set out_of_stock_branch_ids = '{br_hamra}' where id = 'prd_1'$$, '{}', 'An item in this order isn''t available anymore');
 select pg_temp.ck('item not on the web menu', null, '{"items":[{"productId":"prd_off","qty":1}]}', 'An item in this order isn''t available anymore');
-select pg_temp.ck('web category hidden at this store', $$update categories set inactive_branch_ids = '{br_hamra:online}' where id = 'cat_web'$$, '{}', 'An item in this order isn''t available anymore');
+select pg_temp.ck('web categories hidden at this store', $$update categories set inactive_branch_ids = '{br_hamra:online}' where channel = 'online' and company_id = 'co_eatout'$$, '{}', 'An item in this order isn''t available anymore');
 select pg_temp.ck('variant of a web menu item goes through', null, '{"items":[{"productId":"prd_kid","qty":1}]}', 'placed 4.00');
 select pg_temp.ck('item with its required choice goes through', null, '{"items":[{"productId":"prd_m","qty":1,"options":[{"id":"opt_l","modifierId":"mod_size"}]}]}', 'placed 10.00');
 select pg_temp.ck('required choice missing', null, '{"items":[{"productId":"prd_m","qty":1}]}', 'An item in this order is missing a required choice');
@@ -88,6 +96,11 @@ select pg_temp.ck('delivery goes through with the zone fee', null, '{"type":"del
 select pg_temp.ck('delivery below the zone minimum', null, '{"type":"delivery","zone_id":"z_1","items":[{"productId":"prd_1","qty":1}]}', 'This order is below the minimum order');
 select pg_temp.ck('zone of another store', null, '{"type":"delivery","zone_id":"z_ver"}', 'Choose where to deliver the order');
 select pg_temp.ck('inactive zone', $$update delivery_zones set active = false where id = 'z_1'$$, '{"type":"delivery","zone_id":"z_1"}', 'Choose where to deliver the order');
+select pg_temp.ck('a visitor who isn''t signed in can''t order', null, '{}', 'Sign in to place your order', true);
+select pg_temp.ck('a 4th order by the same customer within 10 minutes', $$insert into orders(id,channel,type,status,branch_id,brand_id,company_id,items,total,customer_user_id)
+  select 'ord_prev' || k, 'online', 'pickup', 'pending', 'br_hamra', 'brd_thewok', 'co_eatout', '[]', 1, '00000000-0000-0000-0000-00000000c057' from generate_series(1, 3) k$$, '{}', 'You''ve just placed several orders. Please wait a few minutes, or call the store');
+select pg_temp.ck('2 earlier orders still allow a 3rd', $$insert into orders(id,channel,type,status,branch_id,brand_id,company_id,items,total,customer_user_id)
+  select 'ord_prev' || k, 'online', 'pickup', 'pending', 'br_hamra', 'brd_thewok', 'co_eatout', '[]', 1, '00000000-0000-0000-0000-00000000c057' from generate_series(1, 2) k$$, '{}', 'placed 20.00');
 select pg_temp.ck('pickup below the store minimum', $$update settings set data = jsonb_set(data, '{branches,br_hamra}', '{"minPickup":50}') where id = 'online_brd_thewok'$$, '{}', 'This order is below the minimum order');
 select label || ': ' || case when got = want then 'ok' else 'FAIL (got: ' || got || ')' end from res order by n;
 

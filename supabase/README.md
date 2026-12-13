@@ -36,6 +36,8 @@ New changes: write them against the live definitions (`select pg_get_functiondef
 
 `2026-12-13-timeclock-keep.sql`: the time clock keeps every punch from the last 400 days (13 months) instead of only the newest 2,000, which a business with 30 staff passes in about a month (older punches were deleted and payroll could come out short). Changes only the trimming line of `skwyd_team_clock` and `skwyd_team_punch`; the portal's Time Clock page keeps the same 400 days. **Applied** on 13 December 2026 (migration `timeclock_keep`).
 
+`2026-12-13-online-order-signin.sql`: online orders need a signed-in customer, and the order must be in their own name (visitors without an account could send orders straight to the database before). A customer can place at most 3 online orders in 10 minutes, so a script or a stuck button can't flood a store. Adds an index on `orders(customer_user_id, created_at)` for that count. The online menu (`skwyd_public_menu`) now also gives the business time zone, so the ordering page shows opening hours and time slots in the store's time, not the phone's. Apply it before the ordering page that reads the time zone (the page falls back to Beirut time without it). **Not applied yet.**
+
 ## Tests
 
 See `tests/README.md`.

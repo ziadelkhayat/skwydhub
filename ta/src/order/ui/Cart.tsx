@@ -92,7 +92,7 @@ export function CustSheet() {
 }
 
 /** the ordering rules the database checks (2026-12-13): their messages are written for the customer */
-const RULE = /^(Online ordering is turned off|This store|This order is below|The store isn't open|An item in this order|An option in this order|Choose where to deliver)/;
+const RULE = /^(Online ordering is turned off|This store|This order is below|The store isn't open|An item in this order|An option in this order|Choose where to deliver|Sign in to place|You've just placed)/;
 
 const AF: [keyof Addr, string, boolean, string?][] = [["label", "Address name", false, "Home, Work…"], ["street", "Area / street *", true], ["building", "Building name / no. *", true], ["floor", "Floor / Apartment no. *", true], ["door", "Door details / Name on intercom", false], ["extra", "Instructions", false, "Apartment, landmark, directions"]];
 

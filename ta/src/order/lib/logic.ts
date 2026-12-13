@@ -1,6 +1,11 @@
 // The ordering rules, the same as the old order.html: opening hours, menu visibility, prices, options, taxes, promotions, delivery zones, time slots.
 // Every function takes the loaded menu and the order as it stands (order type and store), and changes nothing.
+import { addDay, dayStart, dowOf, wall } from "@/skwyd/ui/date-lib";
 import type { Addr, Branch, CartLine, Category, Menu, Mode, ModOption, Option, Product, Promo, Prices } from "./types";
+
+/** the store's time zone (the business's, from the server with the menu): opening hours, time slots, promotions and dates
+ *  use it, as the server's order check does, whatever the customer's phone clock says */
+export const zone = { tz: "Asia/Beirut" };
 
 export interface At { m: Menu; mode: Mode; branch: string }   // branch: the store the order goes to ("" = not chosen yet)
 
@@ -13,10 +18,10 @@ export const modesOn = (m: Menu) => MODES.filter(([k]) => modeOn(m, k));
 
 // ---------- dates and times: dd-mm-yyyy, 12-hour ----------
 const p2 = (n: number) => String(n).padStart(2, "0");
-export const dmy = (d: Date) => (isNaN(+d) ? "—" : p2(d.getDate()) + "-" + p2(d.getMonth() + 1) + "-" + d.getFullYear());
-export const timeLbl = (t: Date) => t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+export const dmy = (d: Date) => { if (isNaN(+d)) return "—"; const [y, mo, da] = wall(d, zone.tz).date.split("-"); return da + "-" + mo + "-" + y; };
+export const timeLbl = (t: Date) => t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: zone.tz });
 export const t12 = (s?: string | null) => { const x = /^(\d{1,2}):(\d{2})/.exec(String(s || "")); if (!x) return s || ""; const h = +x[1]; return `${h % 12 || 12}:${x[2]} ${h < 12 ? "AM" : "PM"}`; };
-export const dayLbl = (d: Date) => { const t = new Date(); t.setHours(0, 0, 0, 0); const x = new Date(d); x.setHours(0, 0, 0, 0); const n = Math.round((+x - +t) / 864e5); return n === 0 ? "Today" : n === 1 ? "Tomorrow" : dmy(x); };
+export const dayLbl = (d: Date) => { const t = wall(Date.now(), zone.tz).date, x = wall(d, zone.tz).date; return x === t ? "Today" : x === addDay(t, 1) ? "Tomorrow" : dmy(d); };
 
 // ---------- opening hours ----------
 const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
@@ -26,14 +31,14 @@ export function brOpenNow(b: Branch | undefined, mode: Mode, t = new Date()) {
   if (!b) return true;
   const bs = b.settings || {}; if (bs.webOff) return false; if (mode === "delivery" && bs.pauseDelivery) return false;
   const H = bs.hours, day = (k: string): [number | null, number | null] | null => { const d = H?.[k]; if (d) return d.closed ? null : [hm(d.open), hm(d.close)]; return [hm(b.open_time ?? b.open), hm(b.close_time ?? b.close)]; };
-  const now = t.getHours() * 60 + t.getMinutes(), a = day(DAYS[t.getDay()]), y = day(DAYS[(t.getDay() + 6) % 7]);
+  const w = wall(t, zone.tz), dw = dowOf(w.date), now = w.h * 60 + w.m, a = day(DAYS[dw]), y = day(DAYS[(dw + 6) % 7]);
   if (a && (a[0] == null || a[1] == null || a[0] === a[1])) return true;
   if (a && a[0] != null && a[1] != null && (a[1] > a[0] ? now >= a[0] && now < a[1] : now >= a[0])) return true;
   if (y && y[0] != null && y[1] != null && y[1] < y[0] && now < y[1]) return true;
   return false;
 }
 export function brHoursToday(b?: Branch, t = new Date()) {
-  const d = b?.settings?.hours?.[DAYS[t.getDay()]];
+  const d = b?.settings?.hours?.[DAYS[dowOf(wall(t, zone.tz).date)]];
   if (d) return d.closed ? "closed today" : `${t12(d.open)} – ${t12(d.close)}`;
   const o = b?.open_time ?? b?.open, c = b?.close_time ?? b?.close; return o && c ? `${t12(o)} – ${t12(c)}` : "";
 }
@@ -113,9 +118,9 @@ export const minOrder = (at: At, zoneId: string, branchId: string) => (at.mode =
 
 /** a promotion is on now (dates, days, hours), for this order type and store */
 export function promoOn(at: At, p: Promo, any = false) {
-  const n = new Date(), d = n.getFullYear() + "-" + p2(n.getMonth() + 1) + "-" + p2(n.getDate()), t = p2(n.getHours()) + ":" + p2(n.getMinutes());
+  const w = wall(Date.now(), zone.tz), d = w.date, t = p2(w.h) + ":" + p2(w.m);
   if (p.start && d < p.start) return false; if (p.end && d > p.end) return false;
-  if ((p.days || []).length && !(p.days || []).map(String).includes(String(n.getDay()))) return false;
+  if ((p.days || []).length && !(p.days || []).map(String).includes(String(dowOf(d)))) return false;
   if (p.from || p.to) { const f = p.from || "00:00", e = p.to || "23:59"; if (f <= e ? t < f || t > e : t < f && t > e) return false; }
   if (!any && (p.orderTypes || []).length && !(p.orderTypes || []).includes(typeKey(at.mode))) return false;
   return !at.branch || !(p.branchIds || []).length || (p.branchIds || []).includes(at.branch);
@@ -177,8 +182,9 @@ export const addrJoin = (a: Partial<Addr>) => { const c = (v?: string) => String
 // ---------- scheduled orders: the next days and the times the store is open ----------
 export function slots(m: Menu, b: Branch | undefined, mode: Mode) {
   const out: { day: Date; ts: Date[] }[] = [], co = m.cfg.checkout || {}, prep = +(bcfg(m, b?.id).prep || 20) || 20, days = Math.max(0, Math.min(14, +(co.scheduleDays ?? 3))), step = +(co.slot || 30) || 30, now = Date.now() + prep * 60000;
-  for (let d = 0; d <= days; d++) { const day = new Date(); day.setHours(0, 0, 0, 0); day.setDate(day.getDate() + d);
-    const ts: Date[] = []; for (let x = 0; x < 1440; x += step) { const t = new Date(day.getTime() + x * 60000); if (t.getTime() > now && brOpenNow(b, mode, t)) ts.push(t); }
+  const today = wall(Date.now(), zone.tz).date;   // the store's days and times, not the phone's
+  for (let d = 0; d <= days; d++) { const date = addDay(today, d), day = dayStart(date, zone.tz), end = +dayStart(addDay(date, 1), zone.tz);
+    const ts: Date[] = []; for (let x = +day; x < end; x += step * 60000) { const t = new Date(x); if (x > now && brOpenNow(b, mode, t)) ts.push(t); }
     if (ts.length) out.push({ day, ts }); }
   return out;
 }
