@@ -59,7 +59,7 @@ export function TeamChatPage() {
   const sub = g && !direct(g) ? [...(g.branchIds || []).map((id: string) => s.branches.find(b => b.id === id)?.name).filter(Boolean).map((n: string) => "Store: " + n), ...(g.roleIds || []).map((id: string) => s.roles.find(r => r.id === id)?.name).filter(Boolean).map((n: string) => "Role: " + n), ...(g.memberIds || []).map((id: string) => byId[id]?.name || "—")].join(", ") || "No members" : "";
   return <>
     <PageBreadcrumb pageTitle="Chats" />
-    <div className="relative w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xs dark:border-gray-900 dark:bg-[#090E1A] grid h-[calc(100dvh-220px)] min-h-[480px] grid-cols-1 overflow-hidden md:grid-cols-[320px_1fr]">
+    <Card className="overflow-hidden grid h-[calc(100dvh-220px)] min-h-[480px] grid-cols-1 md:grid-cols-[320px_1fr] p-0">
       <aside className={cx("flex min-h-0 flex-col border-gray-200 md:border-e dark:border-gray-800", g && "hidden md:flex")}>
         {adding ? <>
           <div className="flex items-center gap-2 border-b border-gray-200 p-4 dark:border-gray-800"><Button type="button" variant="ghost" aria-label="Back" onClick={() => setAdding(false)} className="aspect-square p-1.5"><RiArrowLeftSLine className="size-5" /></Button><b className="text-gray-900 dark:text-gray-50">Add new</b></div>
@@ -84,7 +84,7 @@ export function TeamChatPage() {
               {(!me || direct(g)) && <b className="block text-xs font-semibold opacity-80">{m.senderName || "—"}</b>}{m.body}</span><small className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{me && !direct(g) && m.senderName ? m.senderName + " · " : ""}{tm(m.createdAt)}</small></div>; })}</div>
           {!direct(g) && <form onSubmit={send} className="flex gap-2 border-t border-gray-200 p-3 dark:border-gray-800"><Input placeholder="Write a message…" autoComplete="off" maxLength={2000} value={draft} onChange={e => setDraft(e.target.value)} className="flex-1" /><Button type="submit">Send</Button></form>}</>}
       </section>
-    </div>
+    </Card>
     {dlg && <GroupDialog s={s} g={dlg.g} kind={dlg.kind} by={by} onClose={() => setDlg(null)} onSaved={id => setSel(id)} onDeleted={() => setSel("")} />}
   </>;
 }

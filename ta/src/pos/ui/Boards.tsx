@@ -145,7 +145,7 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
     {srch ? <Keyboard onKey={k => setQ(v => k === "\b" ? v.slice(0, -1) : k === "\n" ? v : v + k)} /> : null}
     <div className="flex min-h-0 flex-1 gap-4 p-4">
       {/* the orders as a table; a tap on a row opens the order in the cart */}
-      <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-gray-200 bg-white shadow-xs dark:border-gray-900 dark:bg-[#090E1A]"
+      <Card className="min-h-0 flex-1 overflow-auto p-0"
         {...(() => { const start = (y: number, el: HTMLElement) => { pullY.current = el.scrollTop <= 0 ? y : null; }, move = (y: number) => { if (pullY.current == null) return; const d = y - pullY.current; setPull(d > 0 ? Math.min(70, d * 0.5) : 0); },
           end = () => { const go = pull >= 45; pullY.current = null; setPull(0); if (go) { setBusyPull(true); reload(); if (needFar) void load(0); setTimeout(() => setBusyPull(false), 900); } };
           // touch events keep coming while the list scrolls (pointer events stop), the mouse for the web test
@@ -168,7 +168,7 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
           : loading ? <div className="flex items-center justify-center gap-2 p-10 text-sm text-gray-500 dark:text-gray-400" role="status"><RiLoader2Fill className="size-4 shrink-0 animate-spin" aria-hidden="true" />Loading…</div>
           : <p className="py-10 text-center text-gray-500 dark:text-gray-400">{!all.length ? "No orders for these dates." : "No orders here."}</p>}
         {more ? <div className="col-span-full flex justify-center p-2"><Button variant="secondary" className="h-14 rounded-md px-6 text-base" isLoading={loading} loadingText="Loading…" onClick={() => load(far.length)}>Load older orders</Button></div> : null}
-      </div>
+      </Card>
     </div></>;
   // on the register: a window in the menu's place, framed like Tables and the other windows
   return <Panel area={area} onClose={onClose} title="Orders" head={dates} className="flex flex-col overflow-hidden p-0">{body}</Panel>;

@@ -129,14 +129,14 @@ export default function PayrollPage() {
           {+st.breakMin ? `An unpaid break of ${+st.breakMin} minutes comes off each day worked over ${+(st.breakAfter ?? 6)} hours. ` : ""}Employees who were deleted are still paid for the month's clock-ins and leave.{" "}
           {+st.ssEmp || +st.taxRate ? `Social security: ${+st.ssEmp || 0}% employee, ${+st.ssEr || 0}% employer${+st.ssCap ? ` on pay up to ${money(st.ssCap)}` : ""}, for employees marked as registered. Tax: ${+st.taxRate || 0}% above ${money(st.taxFree)}.` : "Social security and tax are off: set their rates in Settings."}</p>
       </div>
-      <div className="relative w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xs dark:border-gray-900 dark:bg-[#090E1A] mt-6">
+      <Card className="overflow-hidden mt-6 p-0">
         <h3 className="px-5 py-4 text-lg font-semibold text-gray-800 sm:px-6 dark:text-gray-50">Cost By Store</h3>
         <div className="max-w-full overflow-x-auto border-t border-gray-200 dark:border-gray-800"><Table className="min-w-full"><TableHead><TableRow><TableHeaderCell>Store</TableHeaderCell><TableHeaderCell className="text-end">Gross Pay</TableHeaderCell><TableHeaderCell className="text-end">Share</TableHeaderCell></TableRow></TableHead>
           <TableBody>{Object.entries(byBr).sort((x, z) => z[1] - x[1]).map(([b, v]) => <TableRow key={b}><TableCell>{b ? s.branches.find(x => x.id === b)?.name || "—" : <span className="text-gray-500 dark:text-gray-400">No clock-ins (salary only)</span>}</TableCell>
             <TableCell className="text-end">{money(v)}</TableCell><TableCell className="text-end">{tot("gross") ? (v / tot("gross") * 100).toFixed(1) + "%" : "—"}</TableCell></TableRow>)}
             {!Object.keys(byBr).length && <TableRow><TableCell colSpan={3}>—</TableCell></TableRow>}</TableBody></Table></div>
         <p className="border-t border-gray-100 px-5 py-3 text-xs text-gray-500 dark:text-gray-400 sm:px-6 dark:border-gray-800">Each employee's gross pay is split across stores by the hours they clocked at each.</p>
-      </div>
+      </Card>
       {adj && <AdjustDialog u={adj} j={(doc?.lines || {})[adj.id] || {}} onClose={() => setAdj(null)} onSave={async j => { await putSetting("payroll_" + m, ["lines", adj.id], j); }} />}
       {setOpen && <PaySettings st={st} onClose={() => setSetOpen(false)} />}
     </>

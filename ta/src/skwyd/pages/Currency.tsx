@@ -1,3 +1,4 @@
+import { Badge } from "@/components/tremor/Badge";
 import { RiAddLine, RiDeleteBinLine } from "@remixicon/react";
 import { Card as TCard } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
@@ -107,15 +108,15 @@ export default function CurrencyPage() {
 /** the cash shortcut buttons the cashier taps (up to 6); saved with the page's Save */
 function QuickTender({ code, list, set, admin }: { code: string; list: string[]; set: (l: string[]) => void; admin: boolean }) {
   return (
-    <div className="rounded-md border border-gray-200 p-4 dark:border-gray-800">
-      <div className="mb-3 flex items-center gap-2"><span className="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600 dark:bg-gray-900 dark:text-gray-300">{code}</span>
+    <TCard className="rounded-md p-4 shadow-none dark:border-gray-800">
+      <div className="mb-3 flex items-center gap-2"><Badge variant="neutral">{code}</Badge>
         <b className="text-sm font-medium text-gray-900 dark:text-gray-50">Quick Tender · {curName(code)}</b><span className="ms-auto text-xs text-gray-500 dark:text-gray-400">{list.length} amount{list.length === 1 ? "" : "s"}</span></div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{list.map((v, i) => (
         <div key={i} className="flex items-center gap-1"><span className="w-4 text-xs text-gray-500 dark:text-gray-400">{i + 1}</span>
           <Input inputMode="decimal" disabled={!admin} aria-label={"Amount " + (i + 1)} value={v} onChange={e => set(list.map((x, j) => j === i ? e.target.value : x))} className="flex-1" />
           {admin && <Button variant="ghost" type="button" aria-label="Remove amount" onClick={() => set(list.filter((_, j) => j !== i))} className="aspect-square p-1 text-gray-500 dark:text-gray-400 hover:text-red-600">×</Button>}</div>))}</div>
       {admin && <Button type="button" variant="secondary" className="gap-1.5 px-2.5 py-1.5 mt-3" disabled={list.length >= 6} onClick={() => set([...list, ""])}><RiAddLine className="size-4" />Add Amount</Button>}
-    </div>);
+    </TCard>);
 }
 
 /** rounding rules: the deciding digit (last digit at the currency's decimals) rounds up or down; saved on its own */
@@ -130,8 +131,8 @@ function Rounding({ k, code, dec, saved, admin }: { k: number; code: string; dec
     try { await put("settings", "company", { ["roundRules" + k]: n }); setErr(""); toast("Rounding rules saved"); } catch { setErr("Couldn't save. Only the owner or an admin can change this."); }
   }
   return (
-    <div className="rounded-md border border-gray-200 p-4 dark:border-gray-800">
-      <div className="mb-3 flex items-center gap-2"><span className="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600 dark:bg-gray-900 dark:text-gray-300">{code}</span>
+    <TCard className="rounded-md p-4 shadow-none dark:border-gray-800">
+      <div className="mb-3 flex items-center gap-2"><Badge variant="neutral">{code}</Badge>
         <b className="text-sm font-medium text-gray-900 dark:text-gray-50">Rounding · {curName(code)}</b><span className="ms-auto text-xs text-gray-500 dark:text-gray-400">{l.length} rule{l.length === 1 ? "" : "s"}</span></div>
       <div className="mb-3 flex gap-1">{Array.from({ length: 10 }, (_, d) => { const x = dig(d); return <span key={d} className={cx("flex size-7 items-center justify-center rounded-md text-xs font-medium", x === "up" ? "bg-emerald-50 text-emerald-900 ring-1 ring-inset ring-emerald-600/30 dark:bg-emerald-400/10 dark:text-emerald-400 dark:ring-emerald-400/20" : x === "down" ? "bg-red-50 text-red-900 ring-1 ring-inset ring-red-600/20 dark:bg-red-400/10 dark:text-red-400 dark:ring-red-400/20" : "bg-gray-100 text-gray-600 dark:bg-gray-900 dark:text-gray-400")}>{d}</span>; })}</div>
       <div className="space-y-2">{!l.length ? <p className="text-sm text-gray-500 dark:text-gray-400">No rules: totals are not rounded.</p> : l.map((r, i) => (
@@ -143,5 +144,5 @@ function Rounding({ k, code, dec, saved, admin }: { k: number; code: string; dec
       {admin && <div className="mt-3 flex flex-wrap gap-2"><Button type="button" variant="secondary" onClick={() => { const last = l[l.length - 1]; setL([...l, { from: last ? Math.min(9, +last.to + 1) : 0, to: 9, up: !!last }]); }} className="gap-1.5 px-2.5 py-1.5"><RiAddLine className="size-4" />Add Rule</Button>
         {l.length > 0 && <Button type="button" variant="ghost" onClick={() => setL([])} className="gap-1.5 px-2.5 py-1.5">Clear All</Button>}<Button type="button" className="gap-1.5 px-2.5 py-1.5 ms-auto" onClick={save}>Save Rules</Button></div>}
       <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">The deciding digit is the last digit of the amount at this currency's {dec} decimal place{dec === 1 ? "" : "s"}. Round down sets it to 0; round up sets it to 0 and adds one to the digit before it. For example {ex}: the deciding digit is 7.</p>
-    </div>);
+    </TCard>);
 }

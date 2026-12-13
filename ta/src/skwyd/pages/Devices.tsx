@@ -115,7 +115,7 @@ function DevicePage({ d, s, bName, back }: { d: Row; s: S; bName: (id?: string) 
       <PageBreadcrumb pageTitle={d.name} />
       <Card className="p-5 lg:p-6">
         <div className="space-y-6">
-          <div className="flex flex-col gap-5 rounded-lg border border-gray-200 p-5 lg:p-6 xl:flex-row xl:items-center xl:justify-between dark:border-gray-800">
+          <Card className="flex flex-col gap-5 p-5 shadow-none lg:p-6 xl:flex-row xl:items-center xl:justify-between dark:border-gray-800">
             <div className="flex items-center gap-4">
               <Button type="button" variant="secondary" className="aspect-square p-2 shrink-0" aria-label="Back" onClick={back}><RiArrowLeftSLine className="size-5" /></Button>
               <div>
@@ -131,7 +131,7 @@ function DevicePage({ d, s, bName, back }: { d: Row; s: S; bName: (id?: string) 
               <Button type="button" variant="secondary" onClick={() => setDlg("copy")} className="gap-2"><RiFileCopyLine className="size-4.5" />Copy Settings</Button>
               <Button type="button" variant="secondary" onClick={() => setDlg("set")} className="gap-2"><RiSettings5Line className="size-4.5" />Device Settings</Button>
             </div>
-          </div>
+          </Card>
           {/* the device opens on its edit fields (as an item does) */}
           <EditDevice key={d.id} d={d} s={s} inline onClose={() => {}} onDeactivate={deactivate} />
           <Card title="Details">
@@ -153,10 +153,10 @@ function DevicePage({ d, s, bName, back }: { d: Row; s: S; bName: (id?: string) 
 }
 
 const DangerRow = ({ title, text, btn, onClick }: { title: string; text: string; btn: string; onClick: () => void }) => (
-  <div className="flex flex-col gap-4 rounded-lg border border-gray-200 p-5 sm:flex-row sm:items-center sm:justify-between lg:p-6 dark:border-gray-800">
+  <Card className="flex flex-col gap-4 p-5 shadow-none sm:flex-row sm:items-center sm:justify-between lg:p-6 dark:border-gray-800">
     <div><h4 className="text-base font-semibold text-gray-900 dark:text-gray-50">{title}</h4><p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{text}</p></div>
     <Button type="button" variant="destructive" onClick={onClick}>{btn}</Button>
-  </div>);
+  </Card>);
 
 function Modal({ title, wide, onClose, footer, children }: { title: string; wide?: boolean; onClose: () => void; footer: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -221,10 +221,10 @@ function EditDevice({ d, s, onClose, onDeactivate, inline }: { d: Row; s: S; onC
             <ChoiceButton on={type === k} key={k} role="radio" aria-checked={type === k} onClick={() => setType(k)}
               className="p-3 text-start">
               <b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{t}</b><span className="text-xs text-gray-600 dark:text-gray-400">{TYPE_NOTE[k]}</span></ChoiceButton>))}</div></F>
-        <div className="flex w-full flex-row items-start gap-3 col-span-full rounded-md border border-gray-200 p-4 dark:border-gray-800">
+        <Card className="col-span-full flex flex-row items-start gap-3 rounded-md p-4 shadow-none dark:border-gray-800">
           <Switch aria-label="Receives online orders" checked={master} onCheckedChange={v => setMaster(!!v)} />
           <div><Label className="text-sm font-medium text-gray-900 dark:text-gray-50">Receives online orders</Label>
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Web and call center orders ring on this device. Only one cashier per store; it also ends the day.</p></div></div>
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Web and call center orders ring on this device. Only one cashier per store; it also ends the day.</p></div></Card>
         {d.code && <div className="col-span-full flex items-center justify-between gap-4 rounded-md bg-gray-50 p-4 dark:bg-gray-900">
           <div><b className="block text-sm font-medium text-gray-900 dark:text-gray-50">Activation code</b><span className="text-xs text-gray-500 dark:text-gray-400">{d.activatedAt ? "Already used · deactivate the device to get a new one" : "Type it on a new tablet to connect it"}</span></div>
           <em className="font-mono text-lg tracking-widest text-gray-800 not-italic dark:text-gray-50">{String(d.code).replace(/(\d{3})(?=\d)/, "$1 ")}</em></div>}
