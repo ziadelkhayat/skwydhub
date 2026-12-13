@@ -171,14 +171,14 @@ const DropdownMenuItem = React.forwardRef<
     {children}
     {hint && (
       <span
-        className={cx("ml-auto pl-2 text-sm text-gray-400 dark:text-gray-600")}
+        className={cx("ml-auto pl-2 text-sm text-gray-500 dark:text-gray-400")}
       >
         {hint}
       </span>
     )}
     {shortcut && (
       <span
-        className={cx("ml-auto pl-2 text-sm text-gray-400 dark:text-gray-600")}
+        className={cx("ml-auto pl-2 text-sm text-gray-500 dark:text-gray-400")}
       >
         {shortcut}
       </span>
@@ -231,7 +231,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
       {hint && (
         <span
           className={cx(
-            "ml-auto text-sm font-normal text-gray-400 dark:text-gray-600",
+            "ml-auto text-sm font-normal text-gray-500 dark:text-gray-400",
           )}
         >
           {hint}
@@ -240,7 +240,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
       {shortcut && (
         <span
           className={cx(
-            "ml-auto text-sm font-normal tracking-widest text-gray-400 dark:border-gray-800 dark:text-gray-600",
+            "ml-auto text-sm font-normal tracking-widest text-gray-500 dark:border-gray-800 dark:text-gray-400",
           )}
         >
           {shortcut}
@@ -292,7 +292,7 @@ const DropdownMenuRadioItem = React.forwardRef<
     {hint && (
       <span
         className={cx(
-          "ml-auto text-sm font-normal text-gray-400 dark:text-gray-600",
+          "ml-auto text-sm font-normal text-gray-500 dark:text-gray-400",
         )}
       >
         {hint}
@@ -301,7 +301,7 @@ const DropdownMenuRadioItem = React.forwardRef<
     {shortcut && (
       <span
         className={cx(
-          "ml-auto text-sm font-normal tracking-widest text-gray-400 dark:border-gray-800 dark:text-gray-600",
+          "ml-auto text-sm font-normal tracking-widest text-gray-500 dark:border-gray-800 dark:text-gray-400",
         )}
       >
         {shortcut}

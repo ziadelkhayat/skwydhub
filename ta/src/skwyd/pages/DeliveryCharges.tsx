@@ -72,7 +72,7 @@ export default function DeliveryChargesPage() {
                 <TableRow key={z.id} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing} onClick={() => setForm([z.id])} {...rowKeys(() => setForm([z.id]))}>
                   <TableCell onClick={e => e.stopPropagation()}><Checkbox aria-label={"Select " + z.name} checked={sel.has(z.id)} onCheckedChange={v => { const n = new Set(sel); if (v) n.add(z.id); else n.delete(z.id); setSel(n); }} /></TableCell>
                   <TableCell>{bName(z.branchId)}</TableCell><TableCell className="font-medium text-gray-900 dark:text-gray-50">{z.name}</TableCell>
-                  <TableCell>{c ? <>{c.name} <span className="text-gray-400">{money(+c.value || 0)}</span></> : "—"}</TableCell></TableRow>); })}</TableBody></Table>}
+                  <TableCell>{c ? <>{c.name} <span className="text-gray-500 dark:text-gray-400">{money(+c.value || 0)}</span></> : "—"}</TableCell></TableRow>); })}</TableBody></Table>}
         </div>
       </div>
       {form && <AssignDialog s={s} ids={form} bName={bName} cur={form.length === 1 ? chargeOf(s.zones.find(z => z.id === form[0])!) : null} onClose={() => setForm(null)} onDone={() => setSel(new Set())} />}

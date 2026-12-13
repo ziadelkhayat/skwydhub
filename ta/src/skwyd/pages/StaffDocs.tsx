@@ -35,7 +35,7 @@ export default function StaffDocsPage() {
   const st = { ...DEF, ...((s.settings.find(x => x.id === "staff_docs_settings") as any) || {}) };
   const docs = s.staff_docs.filter(d => !d.deleted).sort((a, b) => String(a.expiresOn || "9999").localeCompare(String(b.expiresOn || "9999")));
   const state = (d: Row) => { if (!d.expiresOn) return "ok"; const e = d10s(d.expiresOn), t = today(); return e < t ? "expired" : e <= addDays(t, +st.remindDays || 30) ? "soon" : "ok"; };
-  const tag = (d: Row) => { const x = state(d), e = d.expiresOn ? dmy(d.expiresOn) : ""; return x === "expired" ? <Badge variant="error">Expired {e}</Badge> : x === "soon" ? <Badge variant="warning">Expires {e}</Badge> : e ? <Badge variant="success">Valid to {e}</Badge> : <span className="text-gray-400">No expiry</span>; };
+  const tag = (d: Row) => { const x = state(d), e = d.expiresOn ? dmy(d.expiresOn) : ""; return x === "expired" ? <Badge variant="error">Expired {e}</Badge> : x === "soon" ? <Badge variant="warning">Expires {e}</Badge> : e ? <Badge variant="success">Valid to {e}</Badge> : <span className="text-gray-500 dark:text-gray-400">No expiry</span>; };
   const emps = s.users.filter(u => live(u) && !isAdminRow(u)).sort((a, b) => String(a.name).localeCompare(String(b.name))), byId = Object.fromEntries(s.users.map(u => [u.id, u]));
   const alert = docs.filter(d => state(d) !== "ok"), rows = tab === "expiring" ? alert : docs;
   const missing = (u: Row) => st.required.filter((t: string) => !docs.some(d => d.employeeId === u.id && d.docType === t && state(d) !== "expired"));

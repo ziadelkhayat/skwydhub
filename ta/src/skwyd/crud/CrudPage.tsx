@@ -110,7 +110,7 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
       return <span className="flex items-center gap-1">{n ? <Button type="button" variant="ghost" aria-label={(on ? "Hide" : "Show") + " variants of " + r.name} aria-expanded={on}
         onClick={e => { e.stopPropagation(); setOpenK(x => { const y = new Set(x); if (on) y.delete(r.id); else y.add(r.id); return y; }); }}
         className="flex size-7 shrink-0 items-center justify-center rounded-md border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-500 dark:hover:bg-gray-800"><RiArrowDownSLine className={cx("size-5 transition-transform", !on && "-rotate-90")} aria-hidden="true" /></Button>
-        : <span className={cx("shrink-0", r.__kid ? "w-12 ps-4 text-gray-400" : "w-7")} aria-hidden="true">{r.__kid ? "↳" : ""}</span>}{c.cell(r, s)}</span>; } })), [s, cfg, openK]);
+        : <span className={cx("shrink-0", r.__kid ? "w-12 ps-4 text-gray-500 dark:text-gray-400" : "w-7")} aria-hidden="true">{r.__kid ? "↳" : ""}</span>}{c.cell(r, s)}</span>; } })), [s, cfg, openK]);
 
   // Tremor dashboard template "Details" page: title, then the data table (filter bar, sortable columns, row menu, pagination)
   return (
@@ -170,8 +170,8 @@ function SortDialog({ cfg, rows, onClose }: { cfg: CrudCfg; rows: Row[]; onClose
             {l.map((r, i) => (
               <li key={r.id} draggable onDragStart={() => setDrag(i)} onDragOver={e => { e.preventDefault(); if (drag !== null && drag !== i) { move(drag, i); setDrag(i); } }} onDragEnd={() => setDrag(null)}
                 className={cx("flex cursor-grab items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2 dark:border-gray-800 dark:bg-gray-950", drag === i && "opacity-50")}>
-                <span className="w-6 text-center text-sm text-gray-400">{i + 1}</span>
-                <span aria-hidden="true" className="text-gray-400">⋮⋮</span>
+                <span className="w-6 text-center text-sm text-gray-500 dark:text-gray-400">{i + 1}</span>
+                <span aria-hidden="true" className="text-gray-500 dark:text-gray-400">⋮⋮</span>
                 <span className="flex-1 truncate text-sm font-medium text-gray-900 dark:text-gray-50">{r.name}</span>
                 <Button type="button" variant="ghost" aria-label={`Move ${r.name} up`} disabled={i === 0} onClick={() => move(i, i - 1)} className="aspect-square p-1.5">↑</Button>
                 <Button type="button" variant="ghost" aria-label={`Move ${r.name} down`} disabled={i === l.length - 1} onClick={() => move(i, i + 1)} className="aspect-square p-1.5">↓</Button>
@@ -273,7 +273,7 @@ function MultiDrop({ label, opts, cur, set, ph }: { label: ReactNode; opts: Opt[
     <Popover>{label}
       <PopoverTrigger asChild>
         <Button type="button" variant="secondary" className="flex w-full cursor-pointer items-center justify-between gap-2 py-2 pl-3 pr-7 text-left font-normal text-base sm:text-sm hover:bg-gray-50 dark:hover:bg-gray-950/50">
-          <span className={cx("truncate", !picked.length && "text-gray-400 dark:text-gray-500")}>{!picked.length ? ph || "Choose..." : all && opts.length > 1 ? "All" : picked.join(", ")}</span>
+          <span className={cx("truncate", !picked.length && "text-gray-500 dark:text-gray-400")}>{!picked.length ? ph || "Choose..." : all && opts.length > 1 ? "All" : picked.join(", ")}</span>
           <RiArrowDownSLine className="size-4 shrink-0 text-gray-500" aria-hidden="true" />
         </Button>
       </PopoverTrigger>

@@ -122,7 +122,7 @@ export default function WebOrderingPage() {
                   <Input aria-label="Web Address" value={slug} autoComplete="off" spellCheck={false} maxLength={40} onChange={e => setSlug(e.target.value.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, ""))} className="flex-1" />
                   {link && <><Button type="button" variant="secondary" aria-label="Copy the link" onClick={() => navigator.clipboard?.writeText(link).then(() => toast("Link copied"))} className="aspect-square p-2.5"><RiFileCopyLine className="size-5" /></Button>
                     <Button asChild variant="secondary" aria-label="Open the ordering page" className="aspect-square p-2"><a href={link} target="_blank" rel="noopener"><RiShareLine className="size-5" /></a></Button></>}</div>
-                <p className={cx("mt-1.5 text-xs", slugMsg[1] === true ? "text-emerald-600 dark:text-emerald-500" : slugMsg[1] === false ? "text-red-500" : "text-gray-500")}>{slugMsg[0]}</p></F>
+                <p className={cx("mt-1.5 text-xs", slugMsg[1] === true ? "text-emerald-700 dark:text-emerald-500" : slugMsg[1] === false ? "text-red-500" : "text-gray-500")}>{slugMsg[0]}</p></F>
             </Card>
             <Card title="Contact & social" note="Shown as buttons under the brand name.">
               <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">{inp("social.phone", "Phone", "+961 …", "tel")}{inp("social.whatsapp", "WhatsApp number", "+961 …", "tel")}

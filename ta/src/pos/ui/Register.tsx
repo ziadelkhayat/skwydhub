@@ -482,8 +482,8 @@ export function Register() {
         {/* the order's tags and notes, at the top of the cart under the customer */}
         {tg.length || notes.kitchen || notes.receipt ? <div className="space-y-1.5 border-b border-gray-100 px-4 py-2 dark:border-gray-900">
           {tg.length ? <div className="flex flex-wrap gap-1.5">{tg.map(n => <Badge key={n} className="gap-1"><RiPriceTag3Line className="size-3" aria-hidden="true" />{n}</Badge>)}</div> : null}
-          {notes.kitchen ? <p className="flex gap-1.5 text-xs text-gray-700 dark:text-gray-300"><RiRestaurant2Line className="size-3.5 shrink-0 text-gray-400" aria-hidden="true" /><span className="line-clamp-2">{notes.kitchen}</span></p> : null}
-          {notes.receipt ? <p className="flex gap-1.5 text-xs text-gray-700 dark:text-gray-300"><RiStickyNoteLine className="size-3.5 shrink-0 text-gray-400" aria-hidden="true" /><span className="line-clamp-2">{notes.receipt}</span></p> : null}
+          {notes.kitchen ? <p className="flex gap-1.5 text-xs text-gray-700 dark:text-gray-300"><RiRestaurant2Line className="size-3.5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /><span className="line-clamp-2">{notes.kitchen}</span></p> : null}
+          {notes.receipt ? <p className="flex gap-1.5 text-xs text-gray-700 dark:text-gray-300"><RiStickyNoteLine className="size-3.5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /><span className="line-clamp-2">{notes.receipt}</span></p> : null}
         </div> : null}
         {erPending(live_eo) ? <Callout className="mx-4 mt-2" variant="warning" title="The call center asked to change this order">
           {(() => { const sm = live_eo!.editRequest?.summary || {}; return sm.voidAll ? <p>{sm.cancel ? "Cancel the order" : "Void whole order"}{sm.reason ? ": " + sm.reason : ""}</p> : <>{(sm.added || []).map((i: any, k: number) => <p key={"a" + k}>+ {i.qty} × {i.name}</p>)}{(sm.voided || []).map((i: any, k: number) => <p key={"v" + k}>Void {i.qty} × {i.name}</p>)}{(sm.changes || []).map((c: string, k: number) => <p key={"c" + k}>{c}</p>)}</>; })()}
@@ -498,9 +498,9 @@ export function Register() {
             // swipe an unsent line left to delete it; − stops at 1
             return <SwipeRow key={l.uid || i} enabled={!ro && !sent && !preview} onDelete={() => dropLine(l.uid)} onPlus={() => qty(i, 1)} onTap={() => preview ? undefined : pop === "VR" ? pickVr(i) : l.saved && !canDisc ? editLine(i) : tapLine(i)} menu={lineBar === i} onMenu={v => setLineBar(v ? i : null)} actions={preview || ro ? undefined : lineActs(i)} className={cx("flex min-h-[72px] flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900", /* the selected item: light blue with a blue outline, as a picked tile */ lineOn === i || (pop === "Discount" && discLines.includes(i)) || (pop === "VR" && vrSel[i]) ? "bg-blue-50 ring-2 ring-inset ring-blue-500 dark:bg-blue-500/10" : live_eo && !l.saved && !ro ? "bg-blue-50 dark:bg-blue-500/10" : "bg-white dark:bg-[#090E1A]")}>
               {/* the quantity before the item (3×); tap the item to change it */}
-              {step ? null : <span className={cx("min-w-9 text-base font-semibold tabular-nums", gone ? "text-gray-400 line-through" : "text-blue-700 dark:text-blue-400")}>{l.qty}×</span>}
+              {step ? null : <span className={cx("min-w-9 text-base font-semibold tabular-nums", gone ? "text-gray-500 dark:text-gray-400 line-through" : "text-blue-700 dark:text-blue-400")}>{l.qty}×</span>}
               <Button type="button" variant="ghost" aria-label={l.name} className="block min-w-0 flex-1 h-auto whitespace-normal rounded-none border-0 p-0 text-left text-[length:inherit] font-normal text-inherit shadow-none transition-none hover:bg-transparent dark:text-inherit dark:hover:bg-transparent">
-                <span className="line-clamp-2 text-base font-medium text-gray-900 dark:text-gray-50"><span className={gone ? "text-gray-400 line-through" : ""}>{l.name}</span>{tag ? <Tag t={tag} /> : null}</span>
+                <span className="line-clamp-2 text-base font-medium text-gray-900 dark:text-gray-50"><span className={gone ? "text-gray-500 dark:text-gray-400 line-through" : ""}>{l.name}</span>{tag ? <Tag t={tag} /> : null}</span>
                 
                 {/* the modifiers one under the other, each with its price on the right */}
                 {(l.options || []).length ? optRows(l.options!).map((o, k) => <span key={k} className="flex gap-2 ps-3 text-xs text-gray-500"><span className="flex-1 truncate">{(o.n > 1 ? o.n + "× " : "") + o.name}</span>{o.price ? <span>+{money(S, o.price)}</span> : null}</span>)
@@ -513,7 +513,7 @@ export function Register() {
                 <Button type="button" variant="secondary" aria-label={l.qty <= 1 ? "Remove " + l.name : "One less"} onClick={() => qty(i, l.qty <= 1 ? -left : -1)} className={cx(STEP_BTN, l.qty <= 1 && "bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-500 hover:dark:bg-red-500/20")}>{l.qty <= 1 ? <RiDeleteBinLine className="size-6" aria-hidden="true" /> : <RiSubtractLine className="size-6" aria-hidden="true" />}</Button>
                 <span className="min-w-10 text-center text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{l.qty}</span>
                 <Button type="button" variant="secondary" aria-label="One more" onClick={() => qty(i, 1)} className={STEP_BTN}><RiAddLine className="size-6" aria-hidden="true" /></Button></div> : null}
-              <span className={cx("w-20 text-right text-base font-semibold tabular-nums",  gone ? "text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(S, +(l.disc || 0) && !gone ? (+l.price || 0) * (+l.qty || 0) : lineNet(l))}</span>
+              <span className={cx("w-20 text-right text-base font-semibold tabular-nums",  gone ? "text-gray-500 dark:text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(S, +(l.disc || 0) && !gone ? (+l.price || 0) * (+l.qty || 0) : lineNet(l))}</span>
               {/* the item's discounts, each on its own line across the row (name left, amount right), then the item's total */}
               {(() => { const f = (+l.price || 0) * (+l.qty || 0);
                 const rows = l.discs?.length ? l.discs.map(d => [d.name + (d.pct || d.rate ? ` (${d.pct || d.rate}%)` : ""), d.pct ? f * d.pct / 100 : +(d.amt || 0)] as [string, number]) : l.disc ? [["Discount" + (l.discPct ? ` (${l.discPct}%)` : ""), +(l.disc || 0)] as [string, number]] : [];
@@ -523,12 +523,12 @@ export function Register() {
             </SwipeRow>; })}
           {/* items voided from this order: struck out under the others */}
           {live_eo && st !== "void" ? (live_eo.voidedItems || []).map((l: any, k: number) => <div key={"v" + k} className="flex min-h-[60px] items-center gap-3 border-b border-gray-100 bg-white px-4 py-2.5 dark:border-gray-900 dark:bg-gray-950">
-            <span className="min-w-9 text-base font-semibold tabular-nums text-gray-400 line-through">{l.qty}×</span>
-            <span className="min-w-0 flex-1 text-base font-medium"><span className="text-gray-400 line-through">{l.name}</span><Tag t={["Void", "text-red-600"]} /></span>
-            <span className="w-20 text-right text-base font-semibold tabular-nums text-gray-400 line-through">{money(S, lineNet(l))}</span></div>) : null}
+            <span className="min-w-9 text-base font-semibold tabular-nums text-gray-500 dark:text-gray-400 line-through">{l.qty}×</span>
+            <span className="min-w-0 flex-1 text-base font-medium"><span className="text-gray-500 dark:text-gray-400 line-through">{l.name}</span><Tag t={["Void", "text-red-600"]} /></span>
+            <span className="w-20 text-right text-base font-semibold tabular-nums text-gray-500 dark:text-gray-400 line-through">{money(S, lineNet(l))}</span></div>) : null}
         </div>
         {/* an empty cart: a quiet placeholder (CSS only, shown while the list above has no rows) */}
-        <div aria-hidden="true" className="hidden min-h-0 flex-1 items-center justify-center p-4 peer-empty:flex"><span className="flex size-full items-center justify-center rounded-lg border border-dashed border-gray-200 dark:border-gray-800"><span className="flex size-14 items-center justify-center rounded-full bg-gray-50 text-gray-400 dark:bg-gray-900 dark:text-gray-600"><RiShoppingBasket2Line className="size-7" /></span></span></div>
+        <div aria-hidden="true" className="hidden min-h-0 flex-1 items-center justify-center p-4 peer-empty:flex"><span className="flex size-full items-center justify-center rounded-lg border border-dashed border-gray-200 dark:border-gray-800"><span className="flex size-14 items-center justify-center rounded-full bg-gray-50 text-gray-500 dark:bg-gray-900 dark:text-gray-400"><RiShoppingBasket2Line className="size-7" /></span></span></div>
         <div data-roll className="space-y-1 border-t border-gray-200 px-4 py-2.5 text-sm text-gray-500 dark:border-gray-800">
           {t.discs ? t.discs.map((z, k) => <Sum key={"d" + k} l={z.name + (z.pct ? ` (${z.pct}%)` : "")} r={"−" + money(S, z.amount)} />) : t.disc ? <Sum l={t.promo ? t.promo.name : (() => { if (!disc) return "Discount"; const st = disc.setId ? dsAll(S).find(d => d.id === disc.setId) : null, isP = st ? st.type !== "fixed" : disc.type === "pct", v = st ? (st.open ? +(disc.setVal || 0) : +st.amount || 0) : +disc.value || 0;   // "Discount" and its % or amount
             return (st?.name || disc.name || "Discount") + (isP ? ` (${v}%)` : ""); })()} r={"−" + money(S, t.disc)} /> : null}

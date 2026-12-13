@@ -21,8 +21,8 @@ export function ReorderDialog({ title, note, items, onSave, onClose }: { title: 
             {l.map((r, i) => (
               <li key={r.id} draggable onDragStart={() => setDrag(i)} onDragOver={e => { e.preventDefault(); if (drag !== null && drag !== i) { move(drag, i); setDrag(i); } }} onDragEnd={() => setDrag(null)}
                 className={cx("flex cursor-grab items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2 dark:border-gray-800 dark:bg-gray-950", drag === i && "opacity-50")}>
-                <span className="w-6 text-center text-sm text-gray-400">{i + 1}</span>
-                <span aria-hidden="true" className="text-gray-400">⋮⋮</span>
+                <span className="w-6 text-center text-sm text-gray-500 dark:text-gray-400">{i + 1}</span>
+                <span aria-hidden="true" className="text-gray-500 dark:text-gray-400">⋮⋮</span>
                 <span className="flex-1 truncate text-sm font-medium text-gray-900 dark:text-gray-50">{r.name}</span>
                 <Button type="button" variant="ghost" aria-label={`Move ${r.name} up`} disabled={i === 0} onClick={() => move(i, i - 1)} className="aspect-square p-1.5">↑</Button>
                 <Button type="button" variant="ghost" aria-label={`Move ${r.name} down`} disabled={i === l.length - 1} onClick={() => move(i, i + 1)} className="aspect-square p-1.5">↓</Button>

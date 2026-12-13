@@ -125,7 +125,7 @@ function DevicePage({ d, s, bName, back }: { d: Row; s: S; bName: (id?: string) 
             </div>
             <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
               <span title={d.activatedAt ? "Activation code (already used: deactivate the device to get a new one)" : "Activation code (enter it on the tablet to activate)"}
-                className={"col-span-2 rounded-lg border px-3 py-2 text-center font-mono text-base tracking-[0.3em] " + (d.activatedAt ? "border-gray-200 text-gray-400 line-through dark:border-gray-800" : "border-blue-200 bg-blue-50 text-blue-500 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-500")}>{d.code || "——————"}</span>
+                className={"col-span-2 rounded-lg border px-3 py-2 text-center font-mono text-base tracking-[0.3em] " + (d.activatedAt ? "border-gray-200 text-gray-500 dark:text-gray-400 line-through dark:border-gray-800" : "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-500")}>{d.code || "——————"}</span>
               <Button type="button" variant="secondary" onClick={sync} className="gap-2"><RiRefreshLine className="size-4.5" />Force Sync Data</Button>
               <Button type="button" variant="secondary" onClick={() => setDlg("copy")} className="gap-2"><RiFileCopyLine className="size-4.5" />Copy Settings</Button>
               <Button type="button" variant="secondary" onClick={() => setDlg("set")} className="gap-2"><RiSettings5Line className="size-4.5" />Device Settings</Button>
@@ -219,7 +219,7 @@ function EditDevice({ d, s, onClose, onDeactivate, inline }: { d: Row; s: S; onC
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Type">{DEV_TYPES.map(([k, t]) => (
             <ChoiceButton on={type === k} key={k} role="radio" aria-checked={type === k} onClick={() => setType(k)}
               className="p-3 text-start">
-              <b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{t}</b><span className="text-xs text-gray-500 dark:text-gray-400">{TYPE_NOTE[k]}</span></ChoiceButton>))}</div></F>
+              <b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{t}</b><span className="text-xs text-gray-600 dark:text-gray-400">{TYPE_NOTE[k]}</span></ChoiceButton>))}</div></F>
         <div className="flex w-full flex-row items-start gap-3 col-span-full rounded-md border border-gray-200 p-4 dark:border-gray-800">
           <Switch aria-label="Receives online orders" checked={master} onCheckedChange={v => setMaster(!!v)} />
           <div><Label className="text-sm font-medium text-gray-900 dark:text-gray-50">Receives online orders</Label>
@@ -308,7 +308,7 @@ function CopySettings({ d, s, bName, onClose }: { d: Row; s: S; bName: (id?: str
       <div className="mt-5 max-h-72 space-y-1 overflow-y-auto rounded-md border border-gray-200 p-2 dark:border-gray-800">
         {!list.length ? <p className="p-3 text-sm text-gray-500">No other {devType(d.type)} devices</p> : list.map(x => (
           <Label key={x.id} className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-900">
-            <Checkbox checked={pick.includes(x.id)} onCheckedChange={c => setPick(p => c ? [...p, x.id] : p.filter(y => y !== x.id))} />{x.name}{x.branchId ? <span className="text-gray-400"> · {bName(x.branchId)}</span> : null}</Label>))}
+            <Checkbox checked={pick.includes(x.id)} onCheckedChange={c => setPick(p => c ? [...p, x.id] : p.filter(y => y !== x.id))} />{x.name}{x.branchId ? <span className="text-gray-500 dark:text-gray-400"> · {bName(x.branchId)}</span> : null}</Label>))}
       </div>
       {err && <p className="mt-3 text-sm text-red-500">{err}</p>}
     </Modal>);

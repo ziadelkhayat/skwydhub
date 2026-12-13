@@ -28,7 +28,7 @@ function Change({ v, invert }: { v: number | null; invert?: boolean }) {
 }
 /** a label with an info icon that explains it */
 const Info = ({ t, tip }: { t: string; tip: string }) => (
-  <span className="flex items-center gap-1">{t}<Tooltip content={tip}><RiInformationLine className="size-4 shrink-0 text-gray-400" aria-label={tip} /></Tooltip></span>);
+  <span className="flex items-center gap-1">{t}<Tooltip content={tip}><RiInformationLine className="size-4 shrink-0 text-gray-500 dark:text-gray-400" aria-label={tip} /></Tooltip></span>);
 
 export function SummaryGeneral({ P, cur, old, ch, series, perLabel, cmpLabel, rpt }: GeneralProps) {
   const cmp = !!P && !!old;

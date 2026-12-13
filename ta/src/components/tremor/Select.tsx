@@ -69,7 +69,7 @@ const SelectTrigger = React.forwardRef<
             // base
             "size-4 shrink-0",
             // text color
-            "text-gray-400 dark:text-gray-600",
+            "text-gray-500 dark:text-gray-400",
             // disabled
             "group-data-disabled/trigger:text-gray-300 dark:group-data-disabled/trigger:text-gray-600",
           )}

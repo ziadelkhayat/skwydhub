@@ -94,7 +94,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
               // base
               "pointer-events-none absolute bottom-0 left-2 flex h-full items-center justify-center",
               // text color
-              "text-gray-400 dark:text-gray-600",
+              "text-gray-500 dark:text-gray-400",
             )}
           >
             <RiSearchLine
@@ -115,7 +115,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                 // base
                 "h-fit w-fit rounded-xs outline-hidden transition-all",
                 // text
-                "text-gray-400 dark:text-gray-600",
+                "text-gray-500 dark:text-gray-400",
                 // hover
                 "hover:text-gray-500 dark:hover:text-gray-500",
                 focusRing,

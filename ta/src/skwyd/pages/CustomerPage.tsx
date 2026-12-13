@@ -92,7 +92,7 @@ export default function CustomerPage() {
 
     <Sec title="Tags" act={<PickMany label="Add tag" opts={tagList.filter(t => !myTags.includes(t)).map(t => ({ id: t, name: t }))} onAdd={ids => upd({ tags: [...myTags, ...ids] }, ids.length > 1 ? "Tags added" : "Tag added")} />}>
       {!myTags.length ? <None t={tagList.length ? "No tags." : "No tags. Customer tags are created in Manage → Tags."} /> : <div className="flex flex-wrap gap-2">{myTags.map(t => <Badge key={t} className="gap-1.5">{t}
-        <Button variant="ghost" type="button" aria-label={"Remove tag " + t} className="aspect-square p-1 text-gray-400 hover:text-red-600" onClick={() => upd({ tags: myTags.filter(x => x !== t) }, "Tag removed")}>×</Button></Badge>)}</div>}
+        <Button variant="ghost" type="button" aria-label={"Remove tag " + t} className="aspect-square p-1 text-gray-500 dark:text-gray-400 hover:text-red-600" onClick={() => upd({ tags: myTags.filter(x => x !== t) }, "Tag removed")}>×</Button></Badge>)}</div>}
     </Sec>
 
     {(c.house_account || ha.length > 0) && <Sec title="House Account">

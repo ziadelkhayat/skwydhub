@@ -409,8 +409,8 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
     return [["Draft", "Being prepared"], [K.kind === "purchase" ? "Submitted" : "Sent", bad ? "Declined" : "Waiting for approval"], [K.kind === "purchase" ? "Received" : "Done", "In stock"]].map(([t, sub], i) => ({ t, sub: i === at ? sub : i < at ? "Done" : "", st: i < at || (i === at && st === "closed") ? "done" : i === at ? (bad ? "bad" : "now") : "" })); })() : null;
 
   // the items table
-  const sCell = (lid: string, item: string) => stock === null ? "…" : stockOf(lid, item) === undefined ? <span className="text-gray-400">Not counted</span> : n2(stockOf(lid, item));
-  const qv = (v: any, it?: any) => v === "" || v == null ? <span className="text-gray-400">—</span> : n2(v) + (it ? " " + storUnit(it) : "");
+  const sCell = (lid: string, item: string) => stock === null ? "…" : stockOf(lid, item) === undefined ? <span className="text-gray-500 dark:text-gray-400">Not counted</span> : n2(stockOf(lid, item));
+  const qv = (v: any, it?: any) => v === "" || v == null ? <span className="text-gray-500 dark:text-gray-400">—</span> : n2(v) + (it ? " " + storUnit(it) : "");
   const head: string[] = K.flow ? (K.kind === "purchase" && d.status === "draft" ? ["Name", "SKU", "Available Quantity", "Cost Per Unit", "Quantity", "Total Cost"]
       : ["Name", "SKU", ...(d.status === "draft" ? ["Available Quantity"] : []), d.status === "draft" ? "Quantity" : K.kind === "purchase" ? "Ordered" : K.kind === "torder" ? "Requested" : "Sent", ...(isRecv || (d.status === "closed" && K.kind !== "torder") ? ["Received"] : []), ...(K.kind === "purchase" ? ["Unit Cost", "Total Cost"] : [])])
     : K.kind === "production" ? ["Name", "SKU", "Quantity", "Unit Cost", "Total Cost"] : K.kind === "quantity" ? ["Name", "SKU", ...(ro ? [] : ["Current Qty"]), d.direction === "add" ? "Added Qty" : "Deducted Qty", ...(ro ? [] : ["New Qty"]), "Unit Cost", "Total Cost"]
@@ -423,12 +423,12 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
       return [...src, qv(l.qty, it), ...(isRecv ? [qv(rv![ix].qty, it)] : d.status === "closed" && K.kind !== "torder" ? [n2(l.qty)] : []), ...(K.kind === "purchase" ? [money(+c || 0), money((+q || 0) * (+c || 0))] : [])]; }
     if (K.kind === "quantity") { const cost = ro && l.cost != null ? +l.cost : +it.cost || 0, q = +l.qty || 0; return [...(ro ? [] : [sCell(loc, l.itemId)]), qv(l.qty, it), ...(ro ? [] : [stock === null ? "…" : n2(Math.max(0, (cur || 0) + (d.direction === "add" ? q : -q)))]), cost ? money(cost) : "—", cost ? money(cost * q) : "—"]; }
     if (K.kind === "production") { const uc = ro && l.cost != null ? +l.cost : C.recipe(it.ingredients); return [<>{!ro && !(it.ingredients || []).length && <Badge variant="error" className="me-2">No ingredients</Badge>}{qv(l.qty, it)}</>, fmtCost(uc), fmtCost(uc * (+l.qty || 0))]; }
-    if (K.kind === "cost") return [ro ? (l.old != null ? money(l.old) : "—") : (+it.cost ? money(it.cost) : "—"), l.cost === "" || l.cost == null ? <span key="c" className="text-gray-400">—</span> : money(l.cost)];
+    if (K.kind === "cost") return [ro ? (l.old != null ? money(l.old) : "—") : (+it.cost ? money(it.cost) : "—"), l.cost === "" || l.cost == null ? <span key="c" className="text-gray-500 dark:text-gray-400">—</span> : money(l.cost)];
     if (K.count && ro) { const sys = l.sys, c = +l.qty || 0, v = sys == null ? null : c - +sys, uc = l.cost != null ? +l.cost : +it.cost || 0;
       return [n2(c), sys == null ? "—" : n2(sys), <span key="v" className={v != null && v < 0 ? "font-semibold text-red-500" : ""}>{v == null ? "—" : (v > 0 ? "+" : "") + n2(v)}</span>, v == null || !+sys ? "—" : (v > 0 ? "+" : "") + (v / +sys * 100).toFixed(1) + "%", v == null || !uc ? "—" : money(v * uc)]; }
     if (K.kind === "spot" && !K.count) return [qv(l.qty, it)];
     if (K.kind === "spot") { const sys = ro ? l.sys : cur, c = l.qty, v = c === "" || c == null || sys == null ? null : +c - +sys;
-      return [!ro && stock === null ? "…" : sys == null ? <span key="s" className="text-gray-400">Not counted</span> : n2(sys), qv(l.qty, it), <span key="v" className={v != null && v < 0 ? "font-semibold text-red-500" : ""}>{v == null ? "—" : (v > 0 ? "+" : "") + n2(v)}</span>]; }
+      return [!ro && stock === null ? "…" : sys == null ? <span key="s" className="text-gray-500 dark:text-gray-400">Not counted</span> : n2(sys), qv(l.qty, it), <span key="v" className={v != null && v < 0 ? "font-semibold text-red-500" : ""}>{v == null ? "—" : (v > 0 ? "+" : "") + n2(v)}</span>]; }
     return [storUnit(it), ingUnit(it)]; };
   const editable = !ro || isRecv;
   const openRow = (ix: number) => { if (!editable || K.kind === "sheet") return; setDlg({ kind: "qty", ix }); };
@@ -444,7 +444,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
         : <div className="max-w-full overflow-x-auto border-t border-gray-200 dark:border-gray-800"><Table className="min-w-full"><TableHead><TableRow><TableHeaderCell>Name</TableHeaderCell><TableHeaderCell>SKU</TableHeaderCell><TableHeaderCell className="text-end">Quantity</TableHeaderCell>{!ro && <TableHeaderCell className="text-end">In Stock</TableHeaderCell>}<TableHeaderCell className="text-end">Unit Cost</TableHeaderCell><TableHeaderCell className="text-end">Total Cost</TableHeaderCell></TableRow></TableHead>
           <TableBody>{usage.sort((a: any, b: any) => (itemOf(a.itemId)?.name || "").localeCompare(itemOf(b.itemId)?.name || "")).map((x: any) => { const it = itemOf(x.itemId) || {} as any, cur = stockOf(loc, x.itemId), short = !ro && cur !== undefined && cur < x.qty;
             return <TableRow key={x.itemId}><TableCell className="font-medium text-gray-900 dark:text-gray-50">{it.name || "(deleted item)"}</TableCell><TableCell>{it.sku || ""}</TableCell><TableCell className="text-end">{n2(x.qty)} {it.storageUnit || ""}</TableCell>
-              {!ro && <TableCell className={"text-end" + (short ? " font-semibold text-red-500" : "")}>{cur === undefined ? <span className="text-gray-400">Not counted</span> : n2(cur)}</TableCell>}<TableCell className="text-end">{fmtCost(x.cost)}</TableCell><TableCell className="text-end">{fmtCost(x.qty * x.cost)}</TableCell></TableRow>; })}</TableBody>
+              {!ro && <TableCell className={"text-end" + (short ? " font-semibold text-red-500" : "")}>{cur === undefined ? <span className="text-gray-500 dark:text-gray-400">Not counted</span> : n2(cur)}</TableCell>}<TableCell className="text-end">{fmtCost(x.cost)}</TableCell><TableCell className="text-end">{fmtCost(x.qty * x.cost)}</TableCell></TableRow>; })}</TableBody>
           <TableFoot><TableRow><TableCell className="font-semibold text-gray-900 dark:text-gray-50" colSpan={ro ? 4 : 5}>Total</TableCell><TableCell className="text-end font-semibold text-gray-900 dark:text-gray-50">{fmtCost(usage.reduce((t: number, x: any) => t + x.qty * x.cost, 0))}</TableCell></TableRow></TableFoot></Table></div>}
     </div>);
   const avail = s.inv_items.filter(i => live(i) && !d.items.some((l: any) => l.itemId === i.id) && (K.kind !== "production" || (i.ingredients || []).length)).sort((a, b) => a.name.localeCompare(b.name));
@@ -466,7 +466,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
       </Card>
       {err && <Callout className="mb-6" variant="error" title={err} />}
       {steps && <Card className="mb-6 grid grid-cols-3 gap-3 p-4">{steps.map((x, i) => (
-        <div key={i} className="flex items-center gap-3"><span className={cx("flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold", x.st === "done" ? "bg-emerald-500 text-white" : x.st === "now" ? "bg-blue-500 text-white" : x.st === "bad" ? "bg-red-500 text-white" : "bg-gray-100 text-gray-400 dark:bg-gray-900")}>{x.st === "done" ? "✓" : i + 1}</span>
+        <div key={i} className="flex items-center gap-3"><span className={cx("flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold", x.st === "done" ? "bg-emerald-700 text-white" : x.st === "now" ? "bg-blue-600 text-white" : x.st === "bad" ? "bg-red-600 text-white" : "bg-gray-100 text-gray-600 dark:text-gray-400 dark:bg-gray-900")}>{x.st === "done" ? "✓" : i + 1}</span>
           <span><b className="block text-sm font-medium text-gray-900 dark:text-gray-50">{x.t}</b><small className="text-xs text-gray-500">{x.sub}</small></span></div>))}</Card>}
       <Card className="mb-6 grid grid-cols-2 gap-4 p-5 sm:grid-cols-3 lg:grid-cols-4 lg:p-6">{info.map(([l, v]) => <L key={l} l={l}>{v}</L>)}</Card>
       {pv === "pc" ? Usage({ page: true }) : pv === "pw" ? <div className="space-y-3"><h3 className="font-semibold text-gray-900 dark:text-gray-50">Items</h3>
@@ -491,7 +491,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
                   <TableRow key={l.itemId + ix} onClick={() => openRow(ix)} {...rowKeys(editable && K.kind !== "sheet" && (() => openRow(ix)))} className={editable && K.kind !== "sheet" ? "group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing : ""}>
                     <TableCell className="font-medium text-gray-900 dark:text-gray-50">{it.name}</TableCell><TableCell>{it.sku || ""}</TableCell>
                     {cells(l, ix).map((c, j) => <TableCell key={j} className={(K.kind === "sheet" ? "" : " text-end")}>{c}</TableCell>)}
-                    {!ro && <TableCell className="text-end"><Button variant="ghost" type="button" aria-label={"Remove " + it.name} onClick={e => { e.stopPropagation(); up({ items: d.items.filter((_: any, j: number) => j !== ix) }); }} className="aspect-square p-1 text-gray-400 hover:text-red-600">×</Button></TableCell>}</TableRow>); })}</TableBody>
+                    {!ro && <TableCell className="text-end"><Button variant="ghost" type="button" aria-label={"Remove " + it.name} onClick={e => { e.stopPropagation(); up({ items: d.items.filter((_: any, j: number) => j !== ix) }); }} className="aspect-square p-1 text-gray-500 dark:text-gray-400 hover:text-red-600">×</Button></TableCell>}</TableRow>); })}</TableBody>
                 {total != null && <TableFoot><TableRow><TableCell className="font-semibold text-gray-900 dark:text-gray-50" colSpan={head.length - 1}>Total</TableCell><TableCell className="text-end font-semibold text-gray-900 dark:text-gray-50">{money(total)}</TableCell>{!ro && <TableCell />}</TableRow></TableFoot>}</Table>}
           </div>
         </div>
@@ -557,7 +557,7 @@ function QtyDialog({ K, rows, d, rv, itemOf, onClose, onSave, onDelete }: { K: K
         <DialogHeader className="pr-8"><DialogTitle>{K.kind === "cost" ? "Update Items Costs" : "Update Items Quantities"}</DialogTitle></DialogHeader>
         <form className="mt-5 space-y-4" onSubmit={e => { e.preventDefault(); save(); }}>
           {rows.map((ix, k) => { const it: any = itemOf(d.items[ix].itemId) || {}, t = two(it), x = v[ix], setX = (p: any) => setV(o => ({ ...o, [ix]: { ...o[ix], ...p } }));
-            return <div key={ix} className="rounded-md border border-gray-200 p-4 dark:border-gray-800"><b className="mb-3 block text-sm font-medium text-gray-900 dark:text-gray-50">{it.name || "Item"}{it.sku && <span className="ms-1 text-gray-400">({it.sku})</span>}</b>
+            return <div key={ix} className="rounded-md border border-gray-200 p-4 dark:border-gray-800"><b className="mb-3 block text-sm font-medium text-gray-900 dark:text-gray-50">{it.name || "Item"}{it.sku && <span className="ms-1 text-gray-500 dark:text-gray-400">({it.sku})</span>}</b>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {q && <F l={`Quantity (${storUnit(it)})`} req><Input autoFocus={k === 0} type="number" min="0" step="any" inputMode="decimal" value={x.s} onChange={e => setX({ s: e.target.value })} /></F>}
                 {q && t && <F l={`Quantity (${ingUnit(it)})`} help={`1 ${storUnit(it)} = ${n2(+it.factor || 1)} ${ingUnit(it)}`}><Input type="number" min="0" step="any" inputMode="decimal" value={x.i} onChange={e => setX({ i: e.target.value })} /></F>}

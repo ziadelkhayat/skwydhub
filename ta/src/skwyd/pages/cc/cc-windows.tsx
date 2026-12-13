@@ -224,6 +224,6 @@ export function HistoryGrid({ list, money, onPick, on, top }: { list: any[]; mon
             <span className="block whitespace-nowrap text-xs text-gray-500">Check {o.invoice_no || o.invoiceNo ? String(o.invoice_no || o.invoiceNo).padStart(6, "0") : "-"}</span></span>
         </span>
         <span className="mt-3 flex items-center justify-between gap-2"><Badge variant={st[1]}>{st[0]}</Badge>
-          <span className={cx("text-base font-semibold tabular-nums", bad ? "text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(+o.total || 0)}</span></span>
+          <span className={cx("text-base font-semibold tabular-nums", bad ? "text-gray-500 dark:text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(+o.total || 0)}</span></span>
       </button></Card>; })}</div></section>)}</div>;
 }

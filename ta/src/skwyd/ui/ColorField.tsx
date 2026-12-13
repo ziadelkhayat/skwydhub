@@ -18,5 +18,5 @@ export function ColorField({ value, onChange }: { value?: string | null; onChang
 // the chosen tile colour in a list or details: a dot, or "Default" when none was picked
 export function Swatch({ value }: { value?: string | null }) {
   return value ? <span className="inline-flex items-center gap-2"><span className="size-5 shrink-0 rounded-full" style={{ background: value + "1f", boxShadow: `inset 0 0 0 2px ${value}55` }} /></span>
-    : <span className="text-gray-400">Default</span>;
+    : <span className="text-gray-500 dark:text-gray-400">Default</span>;
 }

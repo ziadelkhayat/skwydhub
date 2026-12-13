@@ -57,7 +57,7 @@ export default function DeliveryZonesPage() {
               <TableBody>{rows.map(z => { const c = chargeOf(z); return (
                 <TableRow key={z.id} className={del ? "" : "group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing} onClick={() => !del && setEdit(z)} {...rowKeys(!del && (() => setEdit(z)))}>
                   <TableCell><span className="flex items-center gap-2 font-medium text-gray-900 dark:text-gray-50"><span className="size-2.5 rounded-full" style={{ background: color(z.branchId) }} />{z.name}</span></TableCell>
-                  <TableCell>{bName(z.branchId) || "—"}</TableCell><TableCell>{c ? <>{c.name} <span className="text-gray-400">{money(+c.value || 0)}</span></> : "—"}</TableCell>
+                  <TableCell>{bName(z.branchId) || "—"}</TableCell><TableCell>{c ? <>{c.name} <span className="text-gray-500 dark:text-gray-400">{money(+c.value || 0)}</span></> : "—"}</TableCell>
                   <TableCell className="text-end">{z.minOrder != null && z.minOrder !== "" ? money(z.minOrder) : "—"}</TableCell><TableCell>{z.eta ? z.eta + " min" : "—"}</TableCell>
                   <TableCell>{drawn(z) ? <Badge variant="success">Drawn · {z.polygon.length} points</Badge> : <Badge variant="neutral">Not drawn</Badge>}</TableCell>
                   <TableCell>{z.active === false ? <Badge variant="neutral">Off</Badge> : <Badge variant="success">On</Badge>}</TableCell>

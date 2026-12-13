@@ -93,7 +93,7 @@ export function MultiField({ label, options, value, onChange, placeholder = "Any
       <Popover>
         <PopoverTrigger asChild>
           <button type="button" className={cx(selectNativeStyles(), "flex items-center gap-2 bg-none text-left")}>
-            <span className={cx("flex-1 truncate", labels.length ? "text-gray-900 dark:text-gray-50" : "text-gray-400")}>{labels.length ? labels.join(", ") : placeholder}</span>
+            <span className={cx("flex-1 truncate", labels.length ? "text-gray-900 dark:text-gray-50" : "text-gray-500 dark:text-gray-400")}>{labels.length ? labels.join(", ") : placeholder}</span>
             {labels.length > 1 && <Badge>{labels.length}</Badge>}
             <RiArrowDownSLine className="size-4 shrink-0 text-gray-500" aria-hidden="true" />
           </button>

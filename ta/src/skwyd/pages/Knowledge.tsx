@@ -40,7 +40,7 @@ const roleIds = (u: Row) => (u?.roleIds || []).length ? u.roleIds : (u?.roleId ?
 const itemsOf = (a?: Row | null): Item[] => (a?.files || []).map((f: any, i: number) => ({ ...f, id: f.id || "f" + i, kind: f.kind || "file", parent: f.parent || "" }));
 const kids = (items: Item[], p: string) => items.filter(x => x.parent === p).sort((a, b) => +(a.kind !== "folder") - +(b.kind !== "folder"));
 const ICO: Record<string, React.ReactNode> = { folder: <RiFolder3Line className="size-5 text-amber-500" />, text: <RiText className="size-5 text-blue-500" />, link: <RiLinkM className="size-5 text-emerald-600 dark:text-emerald-500" />, file: <RiFileTextLine className="size-5 text-pink-500" /> };
-const COLS = ["#f59e0b", "#3b82f6", "#e11d48", "#7c3aed", "#0ea5e9", "#ec4899", "#16a34a", "#ea580c"];
+const COLS = ["#b45309", "#2563eb", "#e11d48", "#7c3aed", "#0369a1", "#be185d", "#15803d", "#c2410c"];   // dark enough for white initials
 const Av = ({ n }: { n?: string }) => <span title={n} className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white ring-2 ring-white dark:ring-gray-900" style={{ background: COLS[Array.from(String(n || "")).reduce((a, c) => a + c.charCodeAt(0), 0) % 8] }}>{String(n || "?").trim().split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase()}</span>;
 const St = ({ a }: { a: Row }) => a.archived ? <Badge variant="neutral">Archived</Badge> : a.status === "draft" ? <Badge variant="warning">Draft</Badge> : <Badge variant="success">Published</Badge>;
 // who it is given to: picked employees, or employees with one of the roles at one of the stores (nothing picked = everyone)
@@ -131,7 +131,7 @@ function Detail({ s, a, uName, back, edit, assign }: { s: S; a: Row; uName: (id:
             <div className="-mx-5 overflow-x-auto border-t border-gray-100 lg:-mx-6 dark:border-gray-800"><Table className="min-w-full"><TableHead><TableRow>{["Name", "Groups", "Last Viewed"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}<TableHeaderCell className="text-end">Total Views</TableHeaderCell></TableRow></TableHead>
               <TableBody>{aud.filter(u => !dq || String(u.name).toLowerCase().includes(dq.toLowerCase())).map(u => { const r = byU[u.id]; return <TableRow key={u.id}>
                 <TableCell><span className="flex items-center gap-2"><Av n={u.name} />{u.name}</span></TableCell><TableCell>{roleIds(u).map((id: string) => s.roles.find(x => x.id === id)?.name).filter(Boolean).join(", ") || "—"}</TableCell>
-                <TableCell>{r ? dmy(r.lastViewedAt || r.readAt) : <span className="text-gray-400">Not yet</span>}</TableCell><TableCell className="text-end">{r ? (+r.views || 1) : 0}</TableCell></TableRow>; })}
+                <TableCell>{r ? dmy(r.lastViewedAt || r.readAt) : <span className="text-gray-500 dark:text-gray-400">Not yet</span>}</TableCell><TableCell className="text-end">{r ? (+r.views || 1) : 0}</TableCell></TableRow>; })}
                 {!aud.length && <TableRow><TableCell colSpan={4}>No assigned employees yet.</TableCell></TableRow>}</TableBody></Table></div></>}
         </Card>
       </div>
@@ -181,14 +181,14 @@ function Editor({ s, a, step0, by, me, onDone }: { s: S; a: Row | null; step0: n
       <>
         <PageBreadcrumb pageTitle={STEPS[step - 1]} />
         <div className="mb-6 flex items-center justify-center gap-3">{STEPS.map((t, i) => <div key={t} className="flex items-center gap-3">{i > 0 && <i className={cx("h-px w-10", step > i ? "bg-blue-500" : "bg-gray-300")} />}
-          <span className={cx("flex size-8 items-center justify-center rounded-full text-sm font-semibold", step > i + 1 ? "bg-blue-500 text-white" : step === i + 1 ? "border-2 border-blue-500 text-blue-500" : "bg-gray-100 text-gray-400 dark:bg-gray-900")}>{step > i + 1 ? "✓" : "0" + (i + 1)}</span><small className="hidden text-sm text-gray-600 sm:inline dark:text-gray-400">{t}</small></div>)}</div>
+          <span className={cx("flex size-8 items-center justify-center rounded-full text-sm font-semibold", step > i + 1 ? "bg-blue-500 text-white" : step === i + 1 ? "border-2 border-blue-500 text-blue-500" : "bg-gray-100 text-gray-500 dark:text-gray-400 dark:bg-gray-900")}>{step > i + 1 ? "✓" : "0" + (i + 1)}</span><small className="hidden text-sm text-gray-600 sm:inline dark:text-gray-400">{t}</small></div>)}</div>
         <div className="space-y-3">
           {step === 3 ? <div className="grid grid-cols-1 gap-6 p-5 lg:grid-cols-2 lg:p-6">
             <div className="rounded-md border border-gray-200 p-5 dark:border-gray-800"><b className="text-gray-900 dark:text-gray-50">Assigned Employees · {aud.length}</b>
               <p className="mb-3 text-sm text-gray-500">{E.mode === "groups" ? [...E.roleIds.map(r => "Role: " + (s.roles.find(x => x.id === r)?.name || "—")), ...E.branchIds.map(b => "Store: " + (s.branches.find(x => x.id === b)?.name || "—"))].join(" · ") || "Everyone" : "Picked one by one"}</p>
-              <div className="flex flex-wrap gap-2">{aud.map(u => <span key={u.id} className="flex items-center gap-2 rounded-full bg-gray-100 py-1 pe-3 ps-1 text-sm dark:bg-gray-900"><Av n={u.name} />{u.name}</span>)}{!aud.length && <span className="text-sm text-gray-400">Nobody</span>}</div></div>
+              <div className="flex flex-wrap gap-2">{aud.map(u => <span key={u.id} className="flex items-center gap-2 rounded-full bg-gray-100 py-1 pe-3 ps-1 text-sm dark:bg-gray-900"><Av n={u.name} />{u.name}</span>)}{!aud.length && <span className="text-sm text-gray-500 dark:text-gray-400">Nobody</span>}</div></div>
             <div className="rounded-md border border-gray-200 p-5 dark:border-gray-800"><b className="text-gray-900 dark:text-gray-50">Administrators · {E.adminIds.length}</b><p className="mb-3 text-sm text-gray-500">They can edit this knowledge base and see who read it.</p>
-              <div className="flex flex-wrap gap-2">{E.adminIds.map(id => <span key={id} className="flex items-center gap-2 rounded-full bg-gray-100 py-1 pe-3 ps-1 text-sm dark:bg-gray-900"><Av n={s.users.find(u => u.id === id)?.name} />{s.users.find(u => u.id === id)?.name || "—"}</span>)}{!E.adminIds.length && <span className="text-sm text-gray-400">Nobody</span>}</div></div>
+              <div className="flex flex-wrap gap-2">{E.adminIds.map(id => <span key={id} className="flex items-center gap-2 rounded-full bg-gray-100 py-1 pe-3 ps-1 text-sm dark:bg-gray-900"><Av n={s.users.find(u => u.id === id)?.name} />{s.users.find(u => u.id === id)?.name || "—"}</span>)}{!E.adminIds.length && <span className="text-sm text-gray-500 dark:text-gray-400">Nobody</span>}</div></div>
           </div> : <>
             <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               {adm ? <span /> : <SegTabs value={mode} onChange={v => up({ mode: v })} items={[["groups", "Select By Groups"], ["users", "Select By Users"]]} />}
