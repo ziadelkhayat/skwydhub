@@ -20,7 +20,9 @@ New changes: write them against the live definitions (`select pg_get_functiondef
 
 `2026-12-12-staff-pins.sql` (step 1): `staff_users.has_pin`, and `skwyd_pins()` gives PIN hashes only to owners, admins and activated POS tablets of the same business. The apps read staff rows without `pin_hash` and get hashes from it. **Applied** on 12 December 2026 (migration `staff_pins`), after the snapshot was taken.
 
-`2026-12-12-staff-pins-lock.sql` (step 2): stops anyone reading `staff_users.pin_hash` directly. **Apply only once every tablet runs the new POS app** (older apps read staff with `*` and would stop loading staff). After it, a new column on `staff_users` must also be granted with `grant select (<column>) on public.staff_users to anon, authenticated`.
+`2026-12-13-staff-private.sql` (step 1): `skwyd_can_staff()` (owner, admin, or an agent whose role has the staff permission) and `skwyd_staff_private()`, which gives employees' pay and personal details (pay, birth date, emergency contact, notes, hire date, contract, leave, onboarding) only to them. The back office reads staff rows without those and gets them from it. **Not applied yet**: apply before the back office change that calls it goes out.
+
+`2026-12-13-staff-lock.sql` (step 2, for both of the above): stops anyone reading `pin_hash` and those details straight from `staff_users`. **Apply only once every tablet runs the new POS app** (older apps read staff with `*` and would stop loading staff). After it, a new column on `staff_users` must also be granted with `grant select (<column>) on public.staff_users to anon, authenticated`.
 
 ## Tests
 
