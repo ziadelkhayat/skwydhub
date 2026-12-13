@@ -10,6 +10,7 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 import { sb } from "@/lib/supabase";
 import { lsGet } from "../lib/data";
 import { addrLine, dmy, OST, splitName, timeLbl } from "../lib/logic";
+import { useFocusBack } from "../lib/focus-back";
 import { useOrder } from "../lib/store";
 import type { Addr, PastOrder, Product } from "../lib/types";
 import { Err, Field, PhoneField } from "./Fields";
@@ -125,6 +126,7 @@ function Loyalty() {
 function Addrs() {
   const o = useOrder(), ic = (a: Addr) => (a.label === "Home" ? <RiHome4Line /> : a.label === "Work" ? <RiBuilding2Line /> : <RiMapPin2Line />);
   const [ask, setAsk] = useState<Addr | null>(null);   // the address waiting for "Delete" in the confirm dialog
+  const fb = useFocusBack();
   const del = (a: Addr) => { setAsk(null); const list = o.addrs.filter(x => x.id !== a.id); void o.saveAddrs(list); if (o.addr?.id === a.id) o.setAddr(null, list); };
   const ib = "size-9 border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-900 [&>svg]:size-5";
   return <>
@@ -135,7 +137,7 @@ function Addrs() {
       : <p className="text-sm text-gray-500 dark:text-gray-400">No saved addresses yet.</p>}</div>
     <Button className="mt-4 h-11 w-full" onClick={() => o.setSheet({ k: "loc", view: "map", draft: { forNew: true }, ret: "acct" })}><RiAddLine className="size-5" />Add new address</Button>
     <Dialog open={!!ask} onOpenChange={v => !v && setAsk(null)}>
-      <DialogContent className="max-w-sm">
+      <DialogContent className="max-w-sm" onOpenAutoFocus={fb.remember} onCloseAutoFocus={fb.restore}>
         <DialogHeader><DialogTitle>Delete this address?</DialogTitle>
           <DialogDescription className="mt-1">“{ask?.label || "Address"}”{ask ? " · " + addrLine(ask) : ""} will be removed from your saved addresses.</DialogDescription></DialogHeader>
         <DialogFooter className="mt-6 gap-2 sm:gap-0">

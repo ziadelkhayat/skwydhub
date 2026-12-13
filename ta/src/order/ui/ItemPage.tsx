@@ -8,6 +8,7 @@ import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/tr
 import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
 import { kidsOf, lineKey, modData, itRule, priceOf, rnd, type Link } from "../lib/logic";
+import { useFocusBack } from "../lib/focus-back";
 import { useOrder, type ItemOpen } from "../lib/store";
 import type { CartLine, Option, Product } from "../lib/types";
 
@@ -140,11 +141,12 @@ export function ItemPage() {
     return () => { removeEventListener("popstate", pop); if (history.state?.skwydItem) try { history.back(); } catch { /* no history */ } };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the item page opens or closes
   }, [isOpen]);    
+  const fb = useFocusBack();
   return (
     <Dialog open={!!it} onOpenChange={v => { if (!v) close(); }}>
       <DialogContent aria-describedby={undefined}
         // on open, focus the window itself rather than its first control (as in Sheet), so Tab starts inside it and stays there
-        onOpenAutoFocus={e => { e.preventDefault(); (e.target as HTMLElement | null)?.focus({ preventScroll: true }); }}
+        onOpenAutoFocus={e => { fb.remember(); e.preventDefault(); (e.target as HTMLElement | null)?.focus({ preventScroll: true }); }} onCloseAutoFocus={fb.restore}
         className={cx("inset-0 flex w-full max-w-none translate-x-0 translate-y-0 flex-col overflow-visible rounded-none border-0 bg-gray-50 p-0 shadow-none focus-visible:outline-0 data-[state=open]:animate-slide-up-and-fade! dark:border-gray-800 dark:bg-gray-950",
           "sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[90dvh] sm:w-[min(36rem,calc(100vw-2rem))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:overflow-hidden sm:rounded-xl sm:border sm:border-gray-200 sm:shadow-lg sm:data-[state=open]:animate-dialog-content-show!")}>
         {it && <Body key={it.p.id + ":" + (it.edit ?? "")} it={it} close={close} />}

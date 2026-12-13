@@ -7,6 +7,7 @@ import { Card } from "@/components/tremor/Card";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/tremor/Dialog";
 import { cx } from "@/components/tremor/utils";
 import { bcfg, dmy, timeLbl, tkLive, tkStep, tkSteps, tkTitle } from "../lib/logic";
+import { useFocusBack } from "../lib/focus-back";
 import { useOrder } from "../lib/store";
 import type { Mode } from "../lib/types";
 import { MODE_ICON } from "./head-lib";
@@ -49,9 +50,9 @@ function Body() {
 }
 
 export function TrackPage() {
-  const o = useOrder(), open = !!o.tk.id;
+  const o = useOrder(), open = !!o.tk.id, fb = useFocusBack();
   return <Dialog open={open} onOpenChange={v => { if (!v) o.trkClose(); }}>
-    <DialogContent aria-describedby={undefined} className="inset-0 flex w-full max-w-none translate-x-0 translate-y-0 flex-col overflow-visible rounded-none border-0 bg-gray-50 p-0 shadow-none focus-visible:outline-0 data-[state=open]:animate-slide-up-and-fade! dark:bg-gray-950">
+    <DialogContent aria-describedby={undefined} onOpenAutoFocus={fb.remember} onCloseAutoFocus={fb.restore} className="inset-0 flex w-full max-w-none translate-x-0 translate-y-0 flex-col overflow-visible rounded-none border-0 bg-gray-50 p-0 shadow-none focus-visible:outline-0 data-[state=open]:animate-slide-up-and-fade! dark:bg-gray-950">
       <div className="flex shrink-0 items-center gap-2 border-b border-gray-200 bg-white px-3 py-2.5 dark:border-gray-800 dark:bg-gray-950">
         <DialogClose asChild><Button variant="ghost" aria-label="Close" className="size-9 border-0 p-0 hover:bg-gray-100 dark:hover:bg-gray-900"><RiCloseLine className="size-5" /></Button></DialogClose>
         <DialogTitle className="flex-1 text-center text-base font-semibold">Track order</DialogTitle><span className="size-9" /></div>
