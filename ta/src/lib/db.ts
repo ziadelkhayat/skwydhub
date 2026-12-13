@@ -142,13 +142,13 @@ export const newId = (p: string) => p + "_" + Date.now().toString(36) + Math.ran
 /** Create or replace (set) / change some fields (update) of one row. */
 export async function put(col: string, id: string | null, data: Record<string, any>) {
   const t = tableOf(col), row = toRow(col, data);
+  if (t === "settings" && id) { // settings documents are merged, never replaced: in one step in the database, so a change saved meanwhile isn't lost
+    const r = await sb.rpc("skwyd_setting_merge", { p_id: id, p_patch: row.data }); if (r.error) throw r.error;
+    refresh(col); return;
+  }
   // a row not loaded on this page (e.g. an order opened from the call center) is looked up, so it is updated, never inserted again
   let exists = !!id && peek(col).some(r => r.id === id);
   if (id && !exists) { const chk = await sb.from(t).select("id").eq("id", id).maybeSingle(); exists = !!chk.data; }
-  if (exists && t === "settings") { // settings documents are merged, never replaced (same as wokdb.js)
-    const cur = await sb.from(t).select("data").eq("id", id).maybeSingle(); if (cur.error) throw cur.error;
-    row.data = { ...((cur.data as any)?.data || {}), ...row.data };
-  }
   const res = exists
     ? await sb.from(t).update(row).eq("id", id)
     : await sb.from(t).insert({ ...row, id: id || newId(col.slice(0, 3)) });
@@ -160,12 +160,13 @@ export async function readSetting(id: string): Promise<Record<string, any>> {
   const r = await sb.from("settings").select("data").eq("id", id).maybeSingle(); if (r.error) throw r.error;
   return (r.data as any)?.data || {};
 }
-/** Set the tags of one order, store, … (kind "order", "branch", …) in the shared "tags" document; an empty list clears them. */
-export async function putTags(kind: string, id: string, ids: string[]) {
-  const on = (await readSetting("tags")).on || {}, m = { ...(on[kind] || {}) };
-  if (ids.length) m[id] = ids; else delete m[id];
-  await put("settings", "tags", { on: { ...on, [kind]: m } });
+/** Set one entry deep inside a settings document (e.g. ["lines", employeeId] of a payroll month), or remove it with null: in one step in the database. */
+export async function putSetting(id: string, path: string[], value: unknown) {
+  const r = await sb.rpc("skwyd_setting_set", { p_id: id, p_path: path, p_value: value ?? null }); if (r.error) throw r.error;
+  refresh("settings");
 }
+/** Set the tags of one order, store, … (kind "order", "branch", …) in the shared "tags" document; an empty list clears them. */
+export async function putTags(kind: string, id: string, ids: string[]) { await putSetting("tags", ["on", kind, id], ids.length ? ids : null); }
 /** soft delete (the portal keeps deleted rows under the Deleted tab) */
 export async function softDelete(col: string, id: string, on = true) { await put(col, id, col === "branches" && on ? { deleted: on, active: false } : { deleted: on }); }
 export async function remove(col: string, id: string) {

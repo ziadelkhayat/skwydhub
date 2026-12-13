@@ -4,7 +4,7 @@ import { Label } from "@/components/tremor/Label";
 import { Card } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { refClean, REF_MAX } from "@/lib/ref";
-import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
+import { FilterSelect, inSel, selList, useListSearch } from "@/components/tremor/data-table/FilterSelect";
 import { ChoiceButton } from "../ui/Choice";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // A Skwyd list page in the Tremor template style: title, data table (tabs, search, filters, export, view options, row menu, bulk actions), and a dialog to add or edit.
@@ -109,16 +109,16 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
     cell: r => { if (i || !cfg.kids) return c.cell(r, s); const n = r.__kid ? 0 : cfg.kids(r, s).length, on = openK.has(r.id);
       return <span className="flex items-center gap-1">{n ? <Button type="button" variant="ghost" aria-label={(on ? "Hide" : "Show") + " variants of " + r.name} aria-expanded={on}
         onClick={e => { e.stopPropagation(); setOpenK(x => { const y = new Set(x); if (on) y.delete(r.id); else y.add(r.id); return y; }); }}
-        className="flex size-7 shrink-0 items-center justify-center rounded-md border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-500 dark:hover:bg-gray-800"><RiArrowDownSLine className={cx("size-5 transition-transform", !on && "-rotate-90")} aria-hidden="true" /></Button>
-        : <span className={cx("shrink-0", r.__kid ? "w-12 ps-4 text-gray-400" : "w-7")} aria-hidden="true">{r.__kid ? "↳" : ""}</span>}{c.cell(r, s)}</span>; } })), [s, cfg, openK]);
+        className="flex size-7 shrink-0 items-center justify-center rounded-md border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"><RiArrowDownSLine className={cx("size-5 transition-transform", !on && "-rotate-90")} aria-hidden="true" /></Button>
+        : <span className={cx("shrink-0", r.__kid ? "w-12 ps-4 text-gray-500 dark:text-gray-400" : "w-7")} aria-hidden="true">{r.__kid ? "↳" : ""}</span>}{c.cell(r, s)}</span>; } })), [s, cfg, openK]);
 
   // Tremor dashboard template "Details" page: title, then the data table (filter bar, sortable columns, row menu, pagination)
   return (
     <>
       <PageBreadcrumb pageTitle={cfg.title} />
       {uf && <Callout className="mb-4" title={`Filtered to one ${cfg.urlFilter![0] === "mod" ? "modifier" : "category"}`}><Button type="button" variant="secondary" onClick={() => { sp.delete(cfg.urlFilter![0]); setSp(sp); }}>Show all</Button></Callout>}
-      {cfg.note && <p className="mb-4 text-sm text-gray-500 dark:text-gray-500">{cfg.note}</p>}
-      {!s ? <div className="p-10 text-center text-sm text-gray-500">Loading…</div> : (
+      {cfg.note && <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{cfg.note}</p>}
+      {!s ? <div className="p-10 text-center text-sm text-gray-500 dark:text-gray-400">Loading…</div> : (
         <DataTable<Row>
           key={tab}
           data={rows}
@@ -170,8 +170,8 @@ function SortDialog({ cfg, rows, onClose }: { cfg: CrudCfg; rows: Row[]; onClose
             {l.map((r, i) => (
               <li key={r.id} draggable onDragStart={() => setDrag(i)} onDragOver={e => { e.preventDefault(); if (drag !== null && drag !== i) { move(drag, i); setDrag(i); } }} onDragEnd={() => setDrag(null)}
                 className={cx("flex cursor-grab items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2 dark:border-gray-800 dark:bg-gray-950", drag === i && "opacity-50")}>
-                <span className="w-6 text-center text-sm text-gray-400">{i + 1}</span>
-                <span aria-hidden="true" className="text-gray-400">⋮⋮</span>
+                <span className="w-6 text-center text-sm text-gray-500 dark:text-gray-400">{i + 1}</span>
+                <span aria-hidden="true" className="text-gray-500 dark:text-gray-400">⋮⋮</span>
                 <span className="flex-1 truncate text-sm font-medium text-gray-900 dark:text-gray-50">{r.name}</span>
                 <Button type="button" variant="ghost" aria-label={`Move ${r.name} up`} disabled={i === 0} onClick={() => move(i, i - 1)} className="aspect-square p-1.5">↑</Button>
                 <Button type="button" variant="ghost" aria-label={`Move ${r.name} down`} disabled={i === l.length - 1} onClick={() => move(i, i + 1)} className="aspect-square p-1.5">↓</Button>
@@ -224,7 +224,7 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
   if (inline) return <>
     {inline.head(<>{row && (row.deleted
       ? <Button variant="secondary" type="button" disabled={busy} onClick={() => del(false)}>Restore</Button>
-      : <Button variant="secondary" type="button" className="text-red-500" disabled={busy} onClick={() => del(true)}>Delete</Button>)}
+      : <Button variant="secondary" type="button" className="text-red-600 dark:text-red-500" disabled={busy} onClick={() => del(true)}>Delete</Button>)}
       <Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></>)}
     {inline.tabs}
     {inline.pane ? <div className="space-y-6">{inline.pane}</div> : null}
@@ -233,7 +233,7 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
         {cfg.fields.filter(vis).map((f, i) => f.t === "head"
           ? <h4 key={"h" + i} className="col-span-full mt-2 text-base font-medium text-gray-900 dark:text-gray-50">{f.l}</h4>
           : <FieldBox key={f.k} f={f} v={d[f.k]} set={v => set(f.k, v)} s={s} locked={!!(row && f.lockEdit)} />)}
-        {err && <p className="col-span-full text-sm text-red-500">{err}</p>}</div>
+        {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}</div>
       {inline.after}
     </form></Card></>;
   return (
@@ -250,11 +250,11 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
               {cfg.fields.filter(vis).map((f, i) => f.t === "head"
                 ? <h4 key={"h" + i} className="col-span-full mt-2 text-base font-medium text-gray-900 dark:text-gray-50">{f.l}</h4>
                 : <FieldBox key={f.k} f={f} v={d[f.k]} set={v => set(f.k, v)} s={s} locked={!!(row && f.lockEdit)} />)}
-              {err && <p className="col-span-full text-sm text-red-500">{err}</p>}</div>
+              {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}</div>
               <div className="mt-auto flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:justify-end">
                 {row && (row.deleted
                   ? <Button variant="secondary" type="button" className="sm:me-auto" disabled={busy} onClick={() => del(false)}>Restore</Button>
-                  : <Button variant="secondary" type="button" className="text-red-500 sm:me-auto" disabled={busy} onClick={() => del(true)}>Delete</Button>)}
+                  : <Button variant="secondary" type="button" className="text-red-600 dark:text-red-500 sm:me-auto" disabled={busy} onClick={() => del(true)}>Delete</Button>)}
                 <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
                 <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button>
               </div>
@@ -268,20 +268,21 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
 
 /** several choices as a dropdown with tick boxes (a field with drop: true); shows the picked names, or "All" when every one is picked */
 function MultiDrop({ label, opts, cur, set, ph }: { label: ReactNode; opts: Opt[]; cur: string[]; set: (v: string[]) => void; ph?: string }) {
-  const picked = opts.filter(([v]) => cur.includes(v)).map(o => o[1]), all = opts.length > 0 && picked.length === opts.length;
+  const picked = opts.filter(([v]) => cur.includes(v)).map(o => o[1]), all = opts.length > 0 && picked.length === opts.length, f = useListSearch(opts, o => String(o[1] ?? ""));
   return (
-    <Popover>{label}
+    <Popover onOpenChange={o => { if (!o) f.reset(); }}>{label}
       <PopoverTrigger asChild>
         <Button type="button" variant="secondary" className="flex w-full cursor-pointer items-center justify-between gap-2 py-2 pl-3 pr-7 text-left font-normal text-base sm:text-sm hover:bg-gray-50 dark:hover:bg-gray-950/50">
-          <span className={cx("truncate", !picked.length && "text-gray-400 dark:text-gray-500")}>{!picked.length ? ph || "Choose..." : all && opts.length > 1 ? "All" : picked.join(", ")}</span>
-          <RiArrowDownSLine className="size-4 shrink-0 text-gray-500" aria-hidden="true" />
+          <span className={cx("truncate", !picked.length && "text-gray-500 dark:text-gray-400")}>{!picked.length ? ph || "Choose..." : all && opts.length > 1 ? "All" : picked.join(", ")}</span>
+          <RiArrowDownSLine className="size-4 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={6} className="w-[var(--radix-popover-trigger-width)] p-2">
+        {f.box}{f.none}
         <div className="max-h-64 overflow-y-auto">
-          {opts.length > 1 && <label className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm font-medium text-gray-900 hover:bg-gray-100 dark:text-gray-50 hover:dark:bg-gray-900">
+          {opts.length > 1 && !f.searching && <label className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm font-medium text-gray-900 hover:bg-gray-100 dark:text-gray-50 hover:dark:bg-gray-900">
             <Checkbox checked={all} onCheckedChange={c => set(c ? opts.map(o => o[0]) : [])} />All</label>}
-          {opts.map(([v, l]) => <label key={v} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm text-gray-900 hover:bg-gray-100 dark:text-gray-50 hover:dark:bg-gray-900">
+          {f.shown.map(([v, l]) => <label key={v} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm text-gray-900 hover:bg-gray-100 dark:text-gray-50 hover:dark:bg-gray-900">
             <Checkbox checked={cur.includes(v)} onCheckedChange={c => set(c ? [...cur, v] : cur.filter(x => x !== v))} />{l}</label>)}
         </div>
       </PopoverContent>
@@ -335,7 +336,7 @@ function ImportDialog({ set, s, onClose }: { set: IoSet; s: S; onClose: () => vo
             <Button variant="ghost" type="button" onClick={() => downloadCsv(set.name + " template", set.head, [])}>Download template</Button>
           </div>
           {plan && <div className="mt-5 space-y-3 text-sm">
-            <p className="text-gray-900 dark:text-gray-50"><b>{nNew}</b> to add · <b>{nUpd}</b> to change{plan.errs.length ? <> · <b className="text-red-500">{plan.errs.length}</b> with problems (skipped)</> : null}</p>
+            <p className="text-gray-900 dark:text-gray-50"><b>{nNew}</b> to add · <b>{nUpd}</b> to change{plan.errs.length ? <> · <b className="text-red-600 dark:text-red-500">{plan.errs.length}</b> with problems (skipped)</> : null}</p>
             {plan.errs.length > 0 && <Callout variant="error" title={`${plan.errs.length} row${plan.errs.length > 1 ? "s" : ""} with problems`}><ul className="max-h-48 space-y-1">
               {plan.errs.slice(0, 100).map((e, i) => <li key={i}>{e}</li>)}{plan.errs.length > 100 && <li>…and {plan.errs.length - 100} more</li>}</ul></Callout>}
           </div>}
@@ -351,7 +352,7 @@ function ImportDialog({ set, s, onClose }: { set: IoSet; s: S; onClose: () => vo
 function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) => void; s: S; locked: boolean }) {
   const full = f.full || f.t === "textarea" || (f.t === "multi" && !f.drop) || f.t === "items" || f.t === "image";
   const id = "cp-" + f.k, bad = !!f.req && (v == null || v === "");   // a required field still empty shows Tremor's error state
-  const label = <Label htmlFor={id} className="mb-1.5 block font-medium">{f.l}{f.req && <span className="text-red-500"> *</span>}</Label>;
+  const label = <Label htmlFor={id} className="mb-1.5 block font-medium">{f.l}{f.req && <span className="text-red-600 dark:text-red-500"> *</span>}</Label>;
   const note = f.note && <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">{f.note}</p>;
   if (f.t === "chk") return (
     <div className={cx("flex w-full flex-row items-center gap-3", full && "col-span-full")}>

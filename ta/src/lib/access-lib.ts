@@ -30,7 +30,7 @@ export function useAccess() {
   const planHas = (mod: string | null) => !mod || !sub || sub.complimentary || !Array.isArray(sub.modules) || sub.modules.includes(mod);
   const route = (path: string) => path.replace(/^\/+/, "").split(/[/?]/)[0];
   const info = (path: string) => OF[route(path)] || null;
-  const allowed = (path: string) => { const i = info(path); if (!i || !perms) return true; const [need] = i; return perms.includes(need) || (need === "bo_staff" && perms.includes("bo_manage")); };
+  const allowed = (path: string) => { const i = info(path); if (!i || !perms) return true; const [need] = i; return perms.includes(need); };   // Manage Settings doesn't open Employee Management (pay); the database checks the same
   const inPlan = (path: string) => { const i = info(path); return !i || planHas(i[1]); };
   return { ready: full || (!!users && !!roles), perms, sub, allowed, inPlan, canOpen: (p: string) => allowed(p) && inPlan(p), modOf: (p: string) => info(p)?.[1] || null,
     mayDo: (perm: string) => !perms || perms.includes(perm) || perms.includes("bo_manage") };

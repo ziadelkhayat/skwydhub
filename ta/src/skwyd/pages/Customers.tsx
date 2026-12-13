@@ -36,7 +36,7 @@ const ago = (t?: string) => { if (!t) return "—"; const d = Math.floor((Date.n
 const tel = (p: string) => String(p || "").replace(/^\+961(\d{1,2})(\d{3})(\d{3})$/, "+961 $1 $2 $3");
 const CF_LBL: Record<string, string> = { name: "Name", phone: "Phone", email: "Email", tag: "Tag", orders: "Has orders", black: "Blacklisted", loyalty: "Loyalty", house: "House account" };
 const YN: Record<string, string> = { yes: "Yes", no: "No" };
-const H = ({ t }: { t: string }) => <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">{t}</h3>;
+const H = ({ t }: { t: string }) => <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{t}</h3>;
 // Customers Filters: a Tremor side panel (the Updated after date sits outside it)
 function CustFilters({ open, F, onApply, onClose }: { open: boolean; F: Record<string, string>; onApply: (f: Record<string, string>) => void; onClose: () => void }) {
   const [d, setD] = useState<Record<string, string>>({ ...F }), [wasOpen, setWasOpen] = useState(open);
@@ -99,7 +99,7 @@ export default function CustomersPage() {
       </div>
       {chips.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-1.5">
         {chips.map(c => <span key={c.k} className="flex items-center gap-1 rounded-md bg-gray-100 py-1 ps-2.5 pe-1 text-xs text-gray-700 dark:bg-gray-900 dark:text-gray-300">{c.l}: <b className="font-semibold">{c.v}</b>
-          <Button type="button" variant="ghost" aria-label={"Remove " + c.l + " filter"} className="rounded border-0 px-1 py-0 text-xs font-normal text-gray-500 hover:bg-gray-200 hover:text-gray-900 dark:text-gray-500 dark:hover:bg-gray-800" onClick={() => { setF(f => { const n = { ...f }; delete n[c.k]; return n; }); setPage(1); }}>×</Button></span>)}
+          <Button type="button" variant="ghost" aria-label={"Remove " + c.l + " filter"} className="rounded border-0 px-1 py-0 text-xs font-normal text-gray-500 hover:bg-gray-200 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800" onClick={() => { setF(f => { const n = { ...f }; delete n[c.k]; return n; }); setPage(1); }}>×</Button></span>)}
         <Button type="button" variant="ghost" className="h-7 px-2 text-xs" onClick={() => { setF(f => (f.updated ? { updated: f.updated } : {}) as Record<string, string>); setPage(1); }}>Clear all</Button>
       </div>}
       <CustFilters open={fOpen} F={F} onApply={f => { setF(f); setPage(1); setFOpen(false); }} onClose={() => setFOpen(false)} />
@@ -201,7 +201,7 @@ function CustImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
           <Button variant="ghost" type="button" onClick={() => downloadCsv("Customers template", CUST_HEAD, [])}>Download template</Button>
         </div>
         {plan && <div className="mt-5 space-y-3 text-sm">
-          <p className="text-gray-900 dark:text-gray-50"><b>{plan.nNew}</b> to add · <b>{n - plan.nNew}</b> to change{plan.errs.length ? <> · <b className="text-red-500">{plan.errs.length}</b> with problems (skipped)</> : null}</p>
+          <p className="text-gray-900 dark:text-gray-50"><b>{plan.nNew}</b> to add · <b>{n - plan.nNew}</b> to change{plan.errs.length ? <> · <b className="text-red-600 dark:text-red-500">{plan.errs.length}</b> with problems (skipped)</> : null}</p>
           {plan.errs.length > 0 && <Callout variant="error" title={`${plan.errs.length} row${plan.errs.length > 1 ? "s" : ""} with problems`}><ul className="max-h-48 space-y-1">
             {plan.errs.slice(0, 100).map((e, i) => <li key={i}>{e}</li>)}{plan.errs.length > 100 && <li>…and {plan.errs.length - 100} more</li>}</ul></Callout>}
         </div>}
@@ -241,9 +241,9 @@ export function CustomerDialog({ c, onClose, onSaved, inline }: { c: any; onClos
           <F l="Birth Date"><DateInput value={bday || ""} onChange={setBday} /></F>
           <div className="flex w-full flex-col gap-1.5"><Label className="font-medium mb-1.5 block">Gender</Label><SelectNative aria-label="Gender" className={sel} value={gender} onChange={e => setGender(e.target.value)}><option value="">None</option><option value="male">Male</option><option value="female">Female</option></SelectNative></div>
           <div className="flex w-full flex-col gap-1.5 col-span-full"><Label htmlFor="cu-2" className="font-medium mb-1.5 block">Customer Notes</Label><Textarea id="cu-2" rows={3} placeholder="Allergies, preferences, gate code…" value={notes} onChange={e => setNotes(e.target.value)} />
-            <p className="mt-1.5 text-xs text-gray-500">Shown to the cashier and call center when this customer orders.</p></div>
+            <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">Shown to the cashier and call center when this customer orders.</p></div>
           <div className="flex w-full flex-row items-center gap-3 col-span-full"><Switch aria-label="Blacklist" checked={black} onCheckedChange={v => setBlack(!!v)} /><Label className="text-sm font-normal text-gray-700 dark:text-gray-400">Blacklist</Label></div>
-          {err && <p className="col-span-full text-sm text-red-500">{err}</p>}</>;
+          {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}</>;
   if (inline) return <>{inline(<Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button>)}<Card asChild><form noValidate className={grid} onSubmit={submit}>{fields}</form></Card></>;
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>

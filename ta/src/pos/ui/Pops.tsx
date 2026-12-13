@@ -87,9 +87,9 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
         {/* the saved discounts set for items, in tiles: tap several to add them up */}
         <div className="flex min-w-0 flex-1 flex-col relative">
           {ask ? <TileAsk key={ask.id} grid={gridRef} id={ask.id} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot onEnter={() => { if (vOk) {  setPicked(l => [...l, { set: ask, value: +v }]); setAsk(null); setV("");  } }} footer={<>{vTip ? <p className="pb-2 text-center text-sm font-medium text-red-600">{vTip}</p> : null}<Button className="h-12 shrink-0 gap-2 px-6 text-base w-full" disabled={!vOk} onClick={() => {  setPicked(l => [...l, { set: ask, value: +v }]); setAsk(null); setV("");  }}>Add</Button></>}>
-            <div className="flex h-16 items-center justify-between gap-3 rounded-lg border-2 border-blue-600 px-5 dark:border-blue-500"><span className="min-w-0 truncate text-sm text-gray-500">{ask.name}</span>
+            <div className="flex h-16 items-center justify-between gap-3 rounded-lg border-2 border-blue-600 px-5 dark:border-blue-500"><span className="min-w-0 truncate text-sm text-gray-500 dark:text-gray-400">{ask.name}</span>
               <span className="text-3xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{pct ? (v || "0") + "%" : v || "0"}</span></div></TileAsk> : null}
-          {!sets.length ? <p className="text-gray-500">No discounts for items. Set a discount's Qualification to Item or Order &amp; Item in the back office under Marketing → Discounts.</p> :
+          {!sets.length ? <p className="text-gray-500 dark:text-gray-400">No discounts for items. Set a discount's Qualification to Item or Order &amp; Item in the back office under Marketing → Discounts.</p> :
           <div ref={gridRef} className={cx(PICK_GRID, "relative min-h-0 flex-1 overflow-y-auto")}>
             {sets.map(x => { const z = picked.find(y => y.set.id === x.id), on = !!z || ask?.id === x.id, isP = x.type !== "fixed", big = !isP && !x.open && +x.amount > cap + 1e-9;   // an amount more than the item: greyed
               return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={big && !z} onClick={() => tap(x)}
@@ -151,7 +151,7 @@ export function DiscWin({ sym, cur, sub, init, initSet, initList, sets: all = []
         {/* the discounts made in the back office, in tiles: tap several to add them up */}
         <div className="flex min-w-0 flex-1 flex-col relative">
           {ask ? <TileAsk key={ask.id} grid={gridRef} id={ask.id} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot onEnter={() => { if (vOk) {  setPicked(l => [...l, { set: ask, value: +v }]); setAsk(null); setV("");  } }} footer={<>{vTip ? <p className="pb-2 text-center text-sm font-medium text-red-600">{vTip}</p> : null}<Button className="h-12 shrink-0 gap-2 px-6 text-base w-full" disabled={!vOk} onClick={() => {  setPicked(l => [...l, { set: ask, value: +v }]); setAsk(null); setV("");  }}>Add</Button></>}>
-            <div className="flex h-20 items-center justify-between gap-3 rounded-lg border-2 border-blue-600 px-5 dark:border-blue-500"><span className="min-w-0 truncate text-sm text-gray-500">{ask.name}</span>
+            <div className="flex h-20 items-center justify-between gap-3 rounded-lg border-2 border-blue-600 px-5 dark:border-blue-500"><span className="min-w-0 truncate text-sm text-gray-500 dark:text-gray-400">{ask.name}</span>
               <span className="text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{pct ? (v || "0") + "%" : sym + (v || "0")}</span></div></TileAsk> : null}
           <div ref={gridRef} className={cx(PICK_GRID, "relative min-h-0 flex-1 overflow-y-auto")}>
             {sets.map(x => { const why = (offOf ? offOf(x) : "") || (x.type === "fixed" && !x.open && +x.amount > sub + 1e-9 ? "More than the order" : ""), z = picked.find(y => y.set.id === x.id), on = !!z || ask?.id === x.id, isP = x.type !== "fixed";
@@ -185,8 +185,8 @@ export function ChargesWin({ list, cur, picked, open, area, onDone }: { list: an
     <Panel area={area} title="Charges" onClose={() => onDone(null)} action={<Button disabled={same(p, picked) && JSON.stringify(o) === JSON.stringify(open)} onClick={() => onDone({ picked: p, open: o })} className="h-12 shrink-0 gap-2 px-6 text-base">Apply</Button>}>
       <div className="flex h-full gap-6">
         <div className="min-w-0 flex-1 relative">
-          {ask ? <TileAsk key={ask} grid={gridRef} id={ask} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot onEnter={() => { if (+v > 0) {  setO(m => ({ ...m, [ask]: +v })); setP(l => [...new Set([...l, ask])]); setAsk(null); setV("");  } }} footer={<Button className="h-12 shrink-0 gap-2 px-6 text-base w-full" disabled={!(+v > 0)} onClick={() => {  setO(m => ({ ...m, [ask]: +v })); setP(l => [...new Set([...l, ask])]); setAsk(null); setV("");  }}>Add</Button>}><div className="flex h-20 items-center justify-between gap-3 rounded-lg border-2 border-blue-600 px-5 dark:border-blue-500"><span className="min-w-0 truncate text-sm text-gray-500">{list.find(c => c.id === ask)?.name}</span><span className="text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v || "0"}</span></div></TileAsk> : null}
-          {!list.length ? <p className="text-gray-500">No charges for this order type. Add them in the back office under Manage → Charges.</p> : <>
+          {ask ? <TileAsk key={ask} grid={gridRef} id={ask} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot onEnter={() => { if (+v > 0) {  setO(m => ({ ...m, [ask]: +v })); setP(l => [...new Set([...l, ask])]); setAsk(null); setV("");  } }} footer={<Button className="h-12 shrink-0 gap-2 px-6 text-base w-full" disabled={!(+v > 0)} onClick={() => {  setO(m => ({ ...m, [ask]: +v })); setP(l => [...new Set([...l, ask])]); setAsk(null); setV("");  }}>Add</Button>}><div className="flex h-20 items-center justify-between gap-3 rounded-lg border-2 border-blue-600 px-5 dark:border-blue-500"><span className="min-w-0 truncate text-sm text-gray-500 dark:text-gray-400">{list.find(c => c.id === ask)?.name}</span><span className="text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v || "0"}</span></div></TileAsk> : null}
+          {!list.length ? <p className="text-gray-500 dark:text-gray-400">No charges for this order type. Add them in the back office under Manage → Charges.</p> : <>
             <div ref={gridRef} className={cx(PICK_GRID, "relative")}>{list.map(c => <div key={c.id} data-tile={c.id}><Pick color={c.color} on={p.includes(c.id) || ask === c.id} onClick={() => tap(c)} title={<span className="flex items-center gap-2.5"><RiMoneyDollarCircleLine className="size-6 text-blue-600 dark:text-blue-500" aria-hidden="true" />{c.name}</span>} sub={amt(c)} /></div>)}</div></>}
         </div>
       </div>
@@ -219,8 +219,8 @@ export function HeldPop({ held, cur, label, onPick, onDelete, onClose, onHold, d
     return <div key={h.id} className="flex items-center gap-3 rounded-lg bg-gray-50 p-3 ring-1 ring-inset ring-gray-200 dark:bg-gray-900 dark:ring-gray-800">
       <span className="flex size-14 shrink-0 items-center justify-center rounded-md bg-gray-100 text-lg font-semibold text-gray-900 dark:bg-gray-900 dark:text-gray-50">H{h.n}</span>
       <span className="min-w-0 flex-1"><span className="block truncate text-lg font-semibold text-gray-900 dark:text-gray-50">{h.data?.name || label(h)}</span>
-        <span className="block truncate text-sm text-gray-500">{n} {n === 1 ? "item" : "items"} · {cur(h.total)} · {tm(h.at)}</span><StatusDot label="Held" className="mt-1" /></span>
-      <span className={cx("text-sm font-semibold", m >= 30 ? "text-red-600" : m >= 15 ? "text-amber-600" : "text-gray-500")}>{m} min</span>
+        <span className="block truncate text-sm text-gray-500 dark:text-gray-400">{n} {n === 1 ? "item" : "items"} · {cur(h.total)} · {tm(h.at)}</span><StatusDot label="Held" className="mt-1" /></span>
+      <span className={cx("text-sm font-semibold", m >= 30 ? "text-red-600" : m >= 15 ? "text-amber-600" : "text-gray-500 dark:text-gray-400")}>{m} min</span>
       {sure === h.id ? <Button variant="destructive" onClick={() => { setSure(""); onDelete(h); }} className="h-12 shrink-0 gap-2 px-6 text-base">Delete</Button>
         : <Button variant="secondary" aria-label={"Delete H" + h.n} className="size-14 rounded-md p-0" onClick={() => setSure(h.id)}><RiDeleteBinLine className="size-5 text-red-600" aria-hidden="true" /></Button>}
       <Button onClick={() => onPick(h)} className="h-12 shrink-0 gap-2 px-6 text-base">Resume</Button></div>; })}</div>;
@@ -231,7 +231,7 @@ export function HeldPop({ held, cur, label, onPick, onDelete, onClose, onHold, d
         {onHold ? <div className="min-w-0 flex-1 space-y-4"><F l="Name this order"><FInput value={name} onChange={e => setName(e.target.value)} placeholder="Optional: table, name, phone…" inputClassName="h-12 text-base" /></F>
           <div className="flex flex-wrap gap-2.5">{[...new Set([defName, "Counter", "Phone order", "Waiting", "Kitchen"].filter(Boolean) as string[])].map(q => <Button key={q} variant={name === q ? "primary" : "secondary"} aria-pressed={name === q} onClick={() => setName(name === q ? "" : q)} className="h-12 shrink-0 gap-2 px-4 text-base">{q}</Button>)}</div></div> : null}
         <div className={onHold ? "w-[440px] shrink-0" : "min-w-0 flex-1"}>{onHold ? <Label>On hold ({held.length})</Label> : null}
-          {!held.length ? <p className="text-gray-500">No orders on hold on this register.</p> : list}</div>
+          {!held.length ? <p className="text-gray-500 dark:text-gray-400">No orders on hold on this register.</p> : list}</div>
       </div>
     </Panel>);
 }
@@ -241,7 +241,7 @@ export function TagsPop({ S, init, area, onDone }: { S: Data; init: string[]; ar
   const l = orderTags(S), [sel, setSel] = useState(init);
   return (
     <Panel area={area} title="Tags" onClose={() => onDone(null)} action={<Button disabled={same(sel, init)} onClick={() => onDone(sel)} className="h-12 shrink-0 gap-2 px-6 text-base">Save</Button>}>
-      {!l.length ? <p className="text-gray-500">No order tags yet. Add them in the back office under Manage → Tags.</p> :
+      {!l.length ? <p className="text-gray-500 dark:text-gray-400">No order tags yet. Add them in the back office under Manage → Tags.</p> :
         <div className={PICK_GRID}>{l.map(t => { const on = sel.includes(t.id);
           return <Pick key={t.id} color={t.color} on={on} onClick={() => setSel(v => (on ? v.filter(y => y !== t.id) : [...v, t.id]))} title={<span className="flex items-center gap-2.5"><RiPriceTag3Line className="size-6 text-blue-600 dark:text-blue-500" aria-hidden="true" />{t.name}</span>} />; })}</div>}
     </Panel>);

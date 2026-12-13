@@ -37,7 +37,7 @@ export function PrintersDialog({ x, onClose }: { x: Ctx; onClose: () => void }) 
           <View style={{ gap: 4 }}><T size={13} color={C.ink2}>Copies</T><Seg l={[["1", "1"], ["2", "2"], ["3", "3"]]} v={String(ed.copies || 1) as "1"} set={k => set("copies", +k)} /></View>
           {ed.kind === "kitchen" ? <View style={{ gap: 6 }}><T size={13} color={C.ink2}>Categories it prints (none = all)</T>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{useCats.map(c => { const on = (ed.cats || []).includes(c.id); return (
-              <Pressable key={c.id} onPress={() => set("cats", on ? (ed.cats || []).filter(y => y !== c.id) : [...(ed.cats || []), c.id])} style={{ paddingHorizontal: 12, height: 38, justifyContent: "center", borderRadius: R.sm, borderWidth: on ? 2 : 1, borderColor: on ? C.brand : C.line, backgroundColor: on ? C.brand50 : "#fff" }}>
+              <Pressable key={c.id} onPress={() => set("cats", on ? (ed.cats || []).filter(y => y !== c.id) : [...(ed.cats || []), c.id])} style={{ paddingHorizontal: 12, height: 38, justifyContent: "center", borderRadius: R.sm, borderWidth: on ? 2 : 1, borderColor: on ? C.brand : C.line, backgroundColor: on ? C.brand50 : C.surface }}>
                 <T size={14}>{c.name}</T></Pressable>); })}</View></View> : null}
           <Btn kind={ed.on !== false ? "soft" : "outline"} height={44} label={ed.on !== false ? "Active" : "Inactive"} onPress={() => set("on", ed.on === false)} />
         </View>

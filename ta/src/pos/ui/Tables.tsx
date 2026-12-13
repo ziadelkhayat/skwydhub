@@ -73,11 +73,11 @@ export function TablesDialog({ x: x0, onFree, onOpen, onClose, area }: { x: Ctx;
         {confirm ? <>{tm!.mode === "merge" ? <p>Its items move to {tblLbl(confirm)} and {tblLbl(tm!.from)} becomes free.</p> : null}
           <div className="mt-3 flex gap-2.5 [&>button]:h-14 [&>button]:rounded-md [&>button]:px-7 [&>button]:text-base"><Button variant="secondary" onClick={() => setConfirm(null)}>Cancel</Button><Button onClick={() => run(confirm)}>{tm!.mode === "move" ? "Move" : "Merge"}</Button></div></> : null}</Callout> : null}
       <div className="flex min-h-0 flex-1 flex-col p-4">
-        {secs.length > 1 ? <div className="mb-4 flex gap-2.5 overflow-x-auto [scrollbar-width:none]">{["", ...secs].map(k => { const l = all.filter(t => !k || (t.section || "") === k);
+        {secs.length > 1 ? <div className="mb-4 flex flex-wrap gap-2.5">{["", ...secs].map(k => { const l = all.filter(t => !k || (t.section || "") === k);
           return <Button key={k || "all"} variant={sec === k ? "primary" : "secondary"} aria-pressed={sec === k} onClick={() => setSec(k)} className="h-12 shrink-0 gap-2 px-4 text-base">{`${k || "All"} ${l.filter(t => orders(t.name).length).length}/${l.length}`}</Button>; })}</div> : null}
         {/* the colours: how long a table has been occupied */}
         <div className="mb-3 flex flex-wrap items-center gap-4">{[...AGE, MERGED].map(a => <span key={a.l} className="flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400"><span className={cx("size-4 rounded border-2", a.c)} />{a.l}</span>)}</div>
-        {!all.length ? <p className="text-sm text-gray-500">No tables set up for this store yet. Add them in the back office under Manage → Stores → the store → Sections & Tables.</p> :
+        {!all.length ? <p className="text-sm text-gray-500 dark:text-gray-400">No tables set up for this store yet. Add them in the back office under Manage → Stores → the store → Sections & Tables.</p> :
           <div className="grid flex-1 grid-cols-4 content-start gap-3.5 overflow-y-auto pb-3">{shown.map(t => { const os = orders(t.name), own = os.filter(o => tblParts(o.table)[0] === t.name), m = os[0] ? mins(os[0].createdAt) : 0;
             const busy = os.length > 0, merged = busy && !own.length, on = tm?.from === t.name;
             const age = !busy ? AGE[0] : merged ? MERGED : AGE[m < 15 ? 1 : m < 30 ? 2 : m < 60 ? 3 : 4];

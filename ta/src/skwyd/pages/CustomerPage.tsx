@@ -68,12 +68,12 @@ export default function CustomerPage() {
     <CustomerDialog key={c.id} c={c} onClose={() => {}} onSaved={() => setTick(t => t + 1)} inline={btns => <Head back="Customers" backTo="/customers" title={c.name || tel(c.phone)}>
       {c.blacklisted && <Badge variant="error">Blacklisted</Badge>}{c.deleted_at && <Badge variant="error">Deleted</Badge>}
       {c.deleted_at ? <Button type="button" variant="secondary" onClick={() => upd({ deleted_at: null }, "Customer restored")}>Restore</Button>
-        : <Button type="button" variant="secondary" className="text-red-500" onClick={async () => { if (await askYes(`Delete ${c.name || "this customer"}? Their past orders are kept.`, "Delete", true) && await upd({ deleted_at: new Date().toISOString() }, "Customer deleted")) void nav("/customers"); }}>Delete</Button>}
+        : <Button type="button" variant="secondary" className="text-red-600 dark:text-red-500" onClick={async () => { if (await askYes(`Delete ${c.name || "this customer"}? Their past orders are kept.`, "Delete", true) && await upd({ deleted_at: new Date().toISOString() }, "Customer deleted")) void nav("/customers"); }}>Delete</Button>}
       {btns}</Head>} />
     <div className="mt-6" />
 
     <Kpis items={stats as any} />
-    <p className="-mt-4 mb-8 text-sm text-gray-500 dark:text-gray-500">Customer since {since ? fmtDate(since) : "—"}</p>
+    <p className="-mt-4 mb-8 text-sm text-gray-500 dark:text-gray-400">Customer since {since ? fmtDate(since) : "—"}</p>
 
     <Info rows={[["Loyalty", c.loyalty ? "Enabled" : "Disabled"], ["House Account", c.house_account ? "Enabled" : "Disabled"], ["Created", fmtDate(c.created_at)]]} />
 
@@ -92,7 +92,7 @@ export default function CustomerPage() {
 
     <Sec title="Tags" act={<PickMany label="Add tag" opts={tagList.filter(t => !myTags.includes(t)).map(t => ({ id: t, name: t }))} onAdd={ids => upd({ tags: [...myTags, ...ids] }, ids.length > 1 ? "Tags added" : "Tag added")} />}>
       {!myTags.length ? <None t={tagList.length ? "No tags." : "No tags. Customer tags are created in Manage → Tags."} /> : <div className="flex flex-wrap gap-2">{myTags.map(t => <Badge key={t} className="gap-1.5">{t}
-        <Button variant="ghost" type="button" aria-label={"Remove tag " + t} className="aspect-square p-1 text-gray-400 hover:text-red-600" onClick={() => upd({ tags: myTags.filter(x => x !== t) }, "Tag removed")}>×</Button></Badge>)}</div>}
+        <Button variant="ghost" type="button" aria-label={"Remove tag " + t} className="aspect-square p-1 text-gray-500 dark:text-gray-400 hover:text-red-600" onClick={() => upd({ tags: myTags.filter(x => x !== t) }, "Tag removed")}>×</Button></Badge>)}</div>}
     </Sec>
 
     {(c.house_account || ha.length > 0) && <Sec title="House Account">
@@ -119,7 +119,7 @@ function AddrDialog({ init, zones, onClose, onSave }: { init: { ix: number | nul
   return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 sm:max-w-lg" aria-describedby={undefined}><DialogHeader className="pr-8"><DialogTitle>{init.ix == null ? "Add Address" : "Edit Address"}</DialogTitle></DialogHeader>
     <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">{L.map(([k, l, req]) => <div key={k} className={k === "street" || k === "extra" ? "sm:col-span-2" : ""}><F l={l} req={req}><Input value={a[k]} onChange={e => setA({ ...a, [k]: e.target.value })} /></F></div>)}
       {zones.length > 0 && <div className="sm:col-span-2"><F l="Delivery Zone"><SelectNative value={z} onChange={e => setZ(e.target.value)}><option value="">None</option>{zones.map((x: any) => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectNative></F></div>}</div>
-    {err && <p className="mt-3 text-sm text-red-500">{err}</p>}
+    {err && <p className="mt-3 text-sm text-red-600 dark:text-red-500">{err}</p>}
     <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="button" onClick={() => { if (!a.street.trim() || !a.building.trim() || !a.floor.trim()) return setErr("Fill the area / street, building and floor."); onSave(addrJoin(a), z); }}>Save</Button></div>
   <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }

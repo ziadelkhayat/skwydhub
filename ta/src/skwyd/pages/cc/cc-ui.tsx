@@ -1,7 +1,7 @@
 // The Call Center's own window pieces, drawn with Tremor Raw (the POS keeps its touch versions in pos/ui/Touch.tsx and pos/ui/Pickers.tsx).
 // They behave exactly as the POS ones: the window (a Tremor Drawer) opens in the menu's place with the cart in view (a tap on the cart closes it and does what
 // was under the tap), a cart line swipes left to delete and right for one more, a press and hold (or a tap) shows its buttons.
-import { RiArrowLeftLine, RiCheckLine, RiCloseLine, RiDeleteBinLine, RiFileListLine, RiForbidLine, RiMoneyDollarCircleLine, RiPercentLine, RiPriceTag3Line, RiStickyNoteLine, RiUserLine, type RemixiconComponentType } from "@remixicon/react";
+import { RiArrowLeftSLine, RiCheckLine, RiCloseLine, RiDeleteBinLine, RiFileListLine, RiForbidLine, RiMoneyDollarCircleLine, RiPercentLine, RiPriceTag3Line, RiStickyNoteLine, RiUserLine, type RemixiconComponentType } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
 import { Drawer, DrawerBody, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/tremor/Drawer";
@@ -28,8 +28,8 @@ export function Panel({ area, title, sub, onClose, action, children, className, 
     <Drawer {...d.root}>
       <DrawerContent {...d.content} ref={setWinEl} data-win tabIndex={-1} aria-describedby={undefined}>
         <DrawerHeader className="min-w-0">
-          {back ? <Button variant="ghost" className="-ms-2 w-fit gap-1.5 px-2" onClick={onClose}><RiArrowLeftLine className="size-4" aria-hidden="true" />{back}</Button> : null}
-          <DrawerTitle className="flex items-center gap-2">{ic ? createElement(ic, { className: "size-5 shrink-0 text-blue-500", "aria-hidden": true }) : null}<span className="truncate">{title}</span></DrawerTitle>
+          {back ? <Button variant="ghost" className="-ms-2 w-fit gap-1.5 px-2" onClick={onClose}><RiArrowLeftSLine className="size-4" aria-hidden="true" />{back}</Button> : null}
+          <DrawerTitle className="flex items-center gap-2">{ic ? createElement(ic, { className: "size-5 shrink-0 text-blue-600 dark:text-blue-500", "aria-hidden": true }) : null}<span className="truncate">{title}</span></DrawerTitle>
           {sub ? <DrawerDescription className="truncate text-sm">{sub}</DrawerDescription> : null}
         </DrawerHeader>
         <DrawerBody data-panel-body className={cx("min-h-0 overflow-y-auto", className)}>{children}</DrawerBody>
@@ -88,7 +88,7 @@ export function TileAsk({ grid, id, children, onKey, dot, footer, onClose, onEnt
 }
 /** the value being typed in a TileAsk bubble */
 export const AskBox = ({ label, children }: { label: ReactNode; children: ReactNode }) =>
-  <div className="flex h-12 items-center justify-between gap-3 rounded-md border border-blue-500 px-3 ring-2 ring-blue-200 dark:ring-blue-700/30"><span className="min-w-0 truncate text-sm text-gray-500">{label}</span>
+  <div className="flex h-12 items-center justify-between gap-3 rounded-md border border-blue-500 px-3 ring-2 ring-blue-200 dark:ring-blue-700/30"><span className="min-w-0 truncate text-sm text-gray-500 dark:text-gray-400">{label}</span>
     <span className="text-2xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{children}</span></div>;
 
 const SW = 88, FAR = 170, PLUS = 70;   // a short swipe shows Delete; a long swipe removes the item at once

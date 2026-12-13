@@ -1,6 +1,6 @@
 import { cx } from "@/components/tremor/utils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { RiAddLine, RiArrowLeftLine, RiCloseLine, RiFileCopyLine, RiRefreshLine, RiSettings5Line } from "@remixicon/react";
+import { RiAddLine, RiArrowLeftSLine, RiCloseLine, RiFileCopyLine, RiRefreshLine, RiSettings5Line } from "@remixicon/react";
 import { refClean } from "@/lib/ref";
 import { BrandStoreFilters } from "../ui/BrandStore";
 import { inBS, useBrandStore } from "../ui/brand-store";
@@ -20,6 +20,7 @@ import { newId, put, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { fmtDateTime, openWin } from "@/lib/util";
 import { useState } from "react";
+import { useListSearch } from "@/components/tremor/data-table/FilterSelect";
 import { useNavigate, useSearchParams } from "react-router";
 import { type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
@@ -59,7 +60,7 @@ export default function DevicesPage() {
   const [sp] = useSearchParams(), nav = useNavigate(), id = sp.get("id");
   const [tab, setTab] = useState("all"), [create, setCreate] = useState(false), bs = useBrandStore();
   const [F, setF] = useState<FVals>({}), [fOpen, setFOpen] = useState(false);
-  if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
+  if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const bName = (id?: string) => s.branches.find(b => b.id === id)?.name || "";
   const open = id && s.devices.find(d => d.id === id && live(d));
   if (open) return <DevicePage d={open} s={s} bName={bName} back={() => nav("/devices")} />;
@@ -116,7 +117,7 @@ function DevicePage({ d, s, bName, back }: { d: Row; s: S; bName: (id?: string) 
         <div className="space-y-6">
           <Card className="flex flex-col gap-5 p-5 shadow-none lg:p-6 xl:flex-row xl:items-center xl:justify-between dark:border-gray-800">
             <div className="flex items-center gap-4">
-              <Button type="button" variant="secondary" className="aspect-square p-2 shrink-0" aria-label="Back" onClick={back}><RiArrowLeftLine className="size-5" /></Button>
+              <Button type="button" variant="secondary" className="aspect-square p-2 shrink-0" aria-label="Back" onClick={back}><RiArrowLeftSLine className="size-5" /></Button>
               <div>
                 <h4 className="mb-1 text-lg font-semibold text-gray-900 dark:text-gray-50">{d.name}</h4>
                 <p className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400"><span className={"size-2 rounded-full " + (onl ? "bg-emerald-500" : "bg-gray-300 dark:bg-gray-600")} />
@@ -125,7 +126,7 @@ function DevicePage({ d, s, bName, back }: { d: Row; s: S; bName: (id?: string) 
             </div>
             <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
               <span title={d.activatedAt ? "Activation code (already used: deactivate the device to get a new one)" : "Activation code (enter it on the tablet to activate)"}
-                className={"col-span-2 rounded-lg border px-3 py-2 text-center font-mono text-base tracking-[0.3em] " + (d.activatedAt ? "border-gray-200 text-gray-400 line-through dark:border-gray-800" : "border-blue-200 bg-blue-50 text-blue-500 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-500")}>{d.code || "——————"}</span>
+                className={"col-span-2 rounded-lg border px-3 py-2 text-center font-mono text-base tracking-[0.3em] " + (d.activatedAt ? "border-gray-200 text-gray-500 dark:text-gray-400 line-through dark:border-gray-800" : "border-blue-200 bg-blue-50 text-blue-600 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-500")}>{d.code || "——————"}</span>
               <Button type="button" variant="secondary" onClick={sync} className="gap-2"><RiRefreshLine className="size-4.5" />Force Sync Data</Button>
               <Button type="button" variant="secondary" onClick={() => setDlg("copy")} className="gap-2"><RiFileCopyLine className="size-4.5" />Copy Settings</Button>
               <Button type="button" variant="secondary" onClick={() => setDlg("set")} className="gap-2"><RiSettings5Line className="size-4.5" />Device Settings</Button>
@@ -190,7 +191,7 @@ function CreateDevice({ s, onClose }: { s: S; onClose: () => void }) {
         <F l="Reference" req full><div className="flex gap-3"><Input aria-label="Reference" value={ref} maxLength={20} onChange={e => setRef(refClean(e.target.value))} className="flex-1" /><Button type="button" variant="secondary" className="h-9" onClick={() => setRef(devRef(s.devices))}>Generate</Button></div></F>
         <F l="Brand" req><SelectNative value={brand} onChange={e => { setBrand(e.target.value); setBranch(""); }}><option value="">Choose…</option>{brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>
         <F l="Store" req><SelectNative value={branch} onChange={e => setBranch(e.target.value)}><option value="">{brand ? "Choose…" : "Pick the brand first"}</option>{stores.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>
-        {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
+        {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}
       </div>
     </Modal>);
 }
@@ -219,7 +220,7 @@ function EditDevice({ d, s, onClose, onDeactivate, inline }: { d: Row; s: S; onC
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Type">{DEV_TYPES.map(([k, t]) => (
             <ChoiceButton on={type === k} key={k} role="radio" aria-checked={type === k} onClick={() => setType(k)}
               className="p-3 text-start">
-              <b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{t}</b><span className="text-xs text-gray-500 dark:text-gray-400">{TYPE_NOTE[k]}</span></ChoiceButton>))}</div></F>
+              <b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{t}</b><span className="text-xs text-gray-600 dark:text-gray-400">{TYPE_NOTE[k]}</span></ChoiceButton>))}</div></F>
         <Card className="col-span-full flex flex-row items-start gap-3 rounded-md p-4 shadow-none dark:border-gray-800">
           <Switch aria-label="Receives online orders" checked={master} onCheckedChange={v => setMaster(!!v)} />
           <div><Label className="text-sm font-medium text-gray-900 dark:text-gray-50">Receives online orders</Label>
@@ -227,7 +228,7 @@ function EditDevice({ d, s, onClose, onDeactivate, inline }: { d: Row; s: S; onC
         {d.code && <div className="col-span-full flex items-center justify-between gap-4 rounded-md bg-gray-50 p-4 dark:bg-gray-900">
           <div><b className="block text-sm font-medium text-gray-900 dark:text-gray-50">Activation code</b><span className="text-xs text-gray-500 dark:text-gray-400">{d.activatedAt ? "Already used · deactivate the device to get a new one" : "Type it on a new tablet to connect it"}</span></div>
           <em className="font-mono text-lg tracking-widest text-gray-800 not-italic dark:text-gray-50">{String(d.code).replace(/(\d{3})(?=\d)/, "$1 ")}</em></div>}
-        {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
+        {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}
       </div>
     </>;
   if (inline) return <Card title="Device">{body}<div className="mt-6 flex justify-end"><Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></div></Card>;
@@ -285,13 +286,14 @@ function DeviceSettings({ d, onClose }: { d: Row; onClose: () => void }) {
         {tg("printDrawer", "Print Drawer Operations", "Print a receipt after each cash in / cash out.")}
         {tg("cashDrawer", "Cash drawer connected", "The drawer opens for cash payments.")}
         {tg("lockAfterSale", "Lock after every sale", "The next cashier enters their PIN.")}
-        {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
+        {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}
       </div>
     </Modal>);
 }
 
 function CopySettings({ d, s, bName, onClose }: { d: Row; s: S; bName: (id?: string) => string; onClose: () => void }) {
   const list = s.devices.filter(x => !x.deleted && x.id !== d.id && (x.type || "cashier") === (d.type || "cashier")).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  const f = useListSearch(list, x => String(x.name || "") + " " + bName(x.branchId), { focus: false });
   const [pick, setPick] = useState<string[]>([]), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   async function go() {
     if (!pick.length) return setErr("Pick at least one device.");
@@ -305,11 +307,12 @@ function CopySettings({ d, s, bName, onClose }: { d: Row; s: S; bName: (id?: str
   return (
     <Modal title="Copy Settings" onClose={onClose} footer={<><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="button" disabled={busy} onClick={go}>{busy ? "Copying…" : "Copy"}</Button></>}>
       <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">Copy the device settings of {d.name} to these {devType(d.type)} devices. Their current settings are replaced.</p>
-      <div className="mt-5 max-h-72 space-y-1 overflow-y-auto rounded-md border border-gray-200 p-2 dark:border-gray-800">
-        {!list.length ? <p className="p-3 text-sm text-gray-500">No other {devType(d.type)} devices</p> : list.map(x => (
+      <div className="mt-5">{f.box}</div>
+      <div className="max-h-72 space-y-1 overflow-y-auto rounded-md border border-gray-200 p-2 dark:border-gray-800">
+        {!list.length ? <p className="p-3 text-sm text-gray-500 dark:text-gray-400">No other {devType(d.type)} devices</p> : f.none || f.shown.map(x => (
           <Label key={x.id} className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-900">
-            <Checkbox checked={pick.includes(x.id)} onCheckedChange={c => setPick(p => c ? [...p, x.id] : p.filter(y => y !== x.id))} />{x.name}{x.branchId ? <span className="text-gray-400"> · {bName(x.branchId)}</span> : null}</Label>))}
+            <Checkbox checked={pick.includes(x.id)} onCheckedChange={c => setPick(p => c ? [...p, x.id] : p.filter(y => y !== x.id))} />{x.name}{x.branchId ? <span className="text-gray-500 dark:text-gray-400"> · {bName(x.branchId)}</span> : null}</Label>))}
       </div>
-      {err && <p className="mt-3 text-sm text-red-500">{err}</p>}
+      {err && <p className="mt-3 text-sm text-red-600 dark:text-red-500">{err}</p>}
     </Modal>);
 }

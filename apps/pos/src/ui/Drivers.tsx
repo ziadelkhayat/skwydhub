@@ -30,7 +30,7 @@ export function DriverPick({ x: x0, o: o0, onDone }: { x: Ctx; o: Row; onDone: (
       {!l.length ? <T color={C.mut}>No employees at this store yet. Add drivers in the back office: Employee Management → Employees, with the job title Driver.</T> :
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>{l.map(u => { const on = o.driverId === u.id, ok = clockedIn(x, u); return (
           // a driver who isn't clocked in at this store can't be picked
-          <Pressable key={u.id} accessibilityRole="button" accessibilityState={{ disabled: !ok }} disabled={!ok} onPress={() => set(u)} style={{ width: 170, height: 72, borderRadius: R.md, borderWidth: on ? 2 : 1, borderColor: on ? C.brand : C.line, backgroundColor: on ? C.brand50 : ok ? "#fff" : "#F9FAFB", padding: 12, justifyContent: "center" }}>
+          <Pressable key={u.id} accessibilityRole="button" accessibilityState={{ disabled: !ok }} disabled={!ok} onPress={() => set(u)} style={{ width: 170, height: 72, borderRadius: R.md, borderWidth: on ? 2 : 1, borderColor: on ? C.brand : C.line, backgroundColor: on ? C.brand50 : ok ? C.surface : C.bg2, padding: 12, justifyContent: "center" }}>
             <T w="s" color={ok ? undefined : C.mut2}>{u.name}</T><T size={12} color={ok ? C.ok : C.mut2}>{ok ? "Clocked in" : "Not clocked in"}</T></Pressable>); })}</View>}
     </Sheet>
   );
@@ -53,12 +53,12 @@ export function DriversDialog({ x: x0, onOpen, onClose }: { x: Ctx; onOpen: (o: 
     // full screen, like Orders and Pickup & Delivery: the day's numbers, then a card per driver
     <Full><Head title="Drivers · Today" back="Back" onClose={onClose} />
       <View style={{ flexDirection: "row", gap: 12, paddingHorizontal: 18, paddingTop: 14 }}>
-        {[["Delivery orders", String(mine.length)], ["Total", money(x.S, tot(mine))], ["Without a driver", String(none.length)], ["Drivers", String(Object.keys(by).length)]].map(([l, v]) => <View key={l} style={{ flex: 1, padding: 14, borderRadius: R.md, backgroundColor: "#fff", borderWidth: 1, borderColor: C.line }}><T size={13} color={C.mut}>{l}</T><T w="s" size={20}>{v}</T></View>)}
+        {[["Delivery orders", String(mine.length)], ["Total", money(x.S, tot(mine))], ["Without a driver", String(none.length)], ["Drivers", String(Object.keys(by).length)]].map(([l, v]) => <View key={l} style={{ flex: 1, padding: 14, borderRadius: R.md, backgroundColor: C.card, borderWidth: 1, borderColor: C.line }}><T size={13} color={C.mut}>{l}</T><T w="s" size={20}>{v}</T></View>)}
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
         {Object.entries(by).sort((a, b) => b[1].l.length - a[1].l.length || String(a[1].name).localeCompare(b[1].name)).map(([id, d]) => { const owe = d.l.filter(owes), amt = tot(owe);
           return (
-            <View key={id} style={{ width: "49%", backgroundColor: "#fff", borderWidth: 1, borderColor: C.line, borderRadius: R.md, padding: 14 }}>
+            <View key={id} style={{ width: "49%", backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: R.md, padding: 14 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                 <T w="s" style={{ flex: 1 }}>{d.name} <T size={13} color={C.mut}>· {d.l.length} order{d.l.length === 1 ? "" : "s"} · {money(x.S, tot(d.l))}</T></T>
                 {owe.length ? (ask === id ? <><T size={13}>Receive {money(x.S, amt)}?</T><Btn height={36} label="No" onPress={() => setAsk(null)} /><Btn kind="primary" height={36} label="Receive" onPress={() => receive(id)} /></>
@@ -66,7 +66,7 @@ export function DriversDialog({ x: x0, onOpen, onClose }: { x: Ctx; onOpen: (o: 
               </View>
               {d.l.length ? d.l.map(line) : <T size={13} color={C.mut} style={{ paddingVertical: 10 }}>No orders yet.</T>}
             </View>); })}
-        {none.length ? <View style={{ width: "49%", backgroundColor: "#fff", borderWidth: 1, borderColor: C.warn || C.line, borderRadius: R.md, padding: 14 }}><T w="s">Waiting for a driver</T>{none.map(line)}</View> : null}
+        {none.length ? <View style={{ width: "49%", backgroundColor: C.card, borderWidth: 1, borderColor: C.warn || C.line, borderRadius: R.md, padding: 14 }}><T w="s">Waiting for a driver</T>{none.map(line)}</View> : null}
       </ScrollView>
     </Full>
   );

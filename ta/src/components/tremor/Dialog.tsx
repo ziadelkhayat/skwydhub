@@ -114,7 +114,7 @@ const DialogDescription = React.forwardRef<
   return (
     <DialogPrimitives.Description
       ref={forwardedRef}
-      className={cx("text-gray-500 dark:text-gray-500", className)}
+      className={cx("text-gray-500 dark:text-gray-400", className)}
       {...props}
     />
   )

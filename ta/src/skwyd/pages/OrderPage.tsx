@@ -52,19 +52,19 @@ export default function OrderPage() {
 
     {(o.customerName || o.phone || o.address) && <Sec title="Customer" act={o.customerId ? <Button type="button" variant="secondary" onClick={() => openWin("/customer?id=" + o.customerId)} className="gap-1.5 px-2.5 py-1.5">Open Customer</Button> : undefined}>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div><span className="block text-sm text-gray-500">Name</span><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{o.customerName || "—"}</b></div>
-        <div><span className="block text-sm text-gray-500">Phone</span>{o.phone ? <a className="text-sm font-medium text-blue-500" href={"tel:" + o.phone}>{tel(o.phone)}</a> : "—"}</div>
-        {o.address && <div><span className="block text-sm text-gray-500">Address</span><b className="text-sm font-medium break-words text-gray-900 dark:text-gray-50">{o.address}</b></div>}
+        <div><span className="block text-sm text-gray-500 dark:text-gray-400">Name</span><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{o.customerName || "—"}</b></div>
+        <div><span className="block text-sm text-gray-500 dark:text-gray-400">Phone</span>{o.phone ? <a className="text-sm font-medium text-blue-600 dark:text-blue-500" href={"tel:" + o.phone}>{tel(o.phone)}</a> : "—"}</div>
+        {o.address && <div><span className="block text-sm text-gray-500 dark:text-gray-400">Address</span><b className="text-sm font-medium break-words text-gray-900 dark:text-gray-50">{o.address}</b></div>}
       </div></Sec>}
 
     <Sec title="Items">
       {!items.length ? <None t="No items." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow><TableHeaderCell className={ITH}>Item</TableHeaderCell><TableHeaderCell className={ITH + " text-end"}>Quantity</TableHeaderCell><TableHeaderCell className={ITH + " text-end"}>Price</TableHeaderCell><TableHeaderCell className={ITH + " text-end"}>Total</TableHeaderCell></TableRow></TableHead><TableBody>
         {items.map((it, i) => <TableRow key={i} className={ITR + (it.voided ? " opacity-60" : "")}>
           <TableCell className={ITD}><span className={"font-medium text-gray-900 dark:text-gray-50" + (it.voided ? " line-through" : "")}>{it.name}</span>{it.voided && <Badge variant="error" className="ms-2">Void</Badge>}
-            {it.mods && <span className="block text-xs text-gray-500">{String(it.mods)}</span>}{it.note && <span className="block text-xs text-gray-500">Note: {it.note}</span>}</TableCell>
+            {it.mods && <span className="block text-xs text-gray-500 dark:text-gray-400">{String(it.mods)}</span>}{it.note && <span className="block text-xs text-gray-500 dark:text-gray-400">Note: {it.note}</span>}</TableCell>
           <TableCell className={ITD + " text-end"}>{q2(it.qty)}</TableCell><TableCell className={ITD + " text-end"}>{money(it.price)}</TableCell><TableCell className={ITD + " text-end"}>{money((+it.price || 0) * (+it.qty || 0) - (+it.disc || 0))}</TableCell></TableRow>)}
         {([["Subtotal", o.subtotal], ["Discount", -(+o.discount || 0)], ...charges.map(c => [c.name, c.amount]), ["Delivery Fee", o.deliveryFee], ["Tax", o.tax]] as [string, any][])
-          .filter(([, v]) => v != null && +v !== 0).map(([l, v]) => <TableRow key={l}><TableCell colSpan={3} className={ITD + " text-end text-gray-500"}>{l}</TableCell><TableCell className={ITD + " text-end"}>{money(v)}</TableCell></TableRow>)}
+          .filter(([, v]) => v != null && +v !== 0).map(([l, v]) => <TableRow key={l}><TableCell colSpan={3} className={ITD + " text-end text-gray-500 dark:text-gray-400"}>{l}</TableCell><TableCell className={ITD + " text-end"}>{money(v)}</TableCell></TableRow>)}
         <TableRow><TableCell colSpan={3} className={ITD + " text-end font-semibold text-gray-900 dark:text-gray-50"}>Total</TableCell><TableCell className={ITD + " text-end font-semibold text-gray-900 dark:text-gray-50"}>{money(o.total)}</TableCell></TableRow>
       </TableBody></Table></div>}
     </Sec>
@@ -82,16 +82,16 @@ export default function OrderPage() {
 
     {(pay.method || (pay.split || []).length > 0) && <Sec title="Payment">
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <div><span className="block text-sm text-gray-500">Method</span><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{pay.method || "—"}</b></div>
-        {pay.tendered != null && <div><span className="block text-sm text-gray-500">Tendered</span><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{money(pay.tendered)}</b></div>}
-        {+pay.change ? <div><span className="block text-sm text-gray-500">Change</span><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{money(pay.change)}</b></div> : null}
+        <div><span className="block text-sm text-gray-500 dark:text-gray-400">Method</span><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{pay.method || "—"}</b></div>
+        {pay.tendered != null && <div><span className="block text-sm text-gray-500 dark:text-gray-400">Tendered</span><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{money(pay.tendered)}</b></div>}
+        {+pay.change ? <div><span className="block text-sm text-gray-500 dark:text-gray-400">Change</span><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{money(pay.change)}</b></div> : null}
       </div></Sec>}
 
     {o.notes && <Sec title="Notes"><p className="text-sm whitespace-pre-line text-gray-700 dark:text-gray-300">{o.notes}</p></Sec>}
 
     {rel.length > 0 && <Sec title={ret ? "Original Order" : "Returns"}>
       <Table><TableBody>{rel.map(r => <TableRow key={r.id} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900">
-        <TableCell><XLink className="font-medium text-blue-500 hover:underline" to={"/order?id=" + r.id}>{ordRef(r)}</XLink></TableCell><TableCell>Check {chkNo(r)}</TableCell>
+        <TableCell><XLink className="font-medium text-blue-600 dark:text-blue-500 hover:underline" to={"/order?id=" + r.id}>{ordRef(r)}</XLink></TableCell><TableCell>Check {chkNo(r)}</TableCell>
         <TableCell>{fmtDate(r.createdAt)}</TableCell><TableCell className="text-end">{money(r.total)}</TableCell></TableRow>)}</TableBody></Table></Sec>}
   </>;
 }

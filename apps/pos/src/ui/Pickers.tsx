@@ -13,8 +13,8 @@ export function Sheet({ title, onClose, width = 680, children, footer }: { title
   const kbH = useKbHeight();
   return (
     <Modal transparent animationType="none" visible onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Close" onPress={onClose} onTouchStart={touched} {...({ onPointerDown: touched } as any)} style={{ flex: 1, backgroundColor: "rgba(16,24,40,0.45)", alignItems: "center", justifyContent: "center", padding: 24, paddingBottom: 24 + kbH }}>
-        <Pressable onPress={() => {}} style={{ width: "100%", maxWidth: width, maxHeight: "92%", backgroundColor: "#fff", borderRadius: R.lg, overflow: "hidden" }}>
+      <Pressable accessibilityLabel="Close" onPress={onClose} onTouchStart={touched} {...({ onPointerDown: touched } as any)} style={{ flex: 1, backgroundColor: C.scrim, alignItems: "center", justifyContent: "center", padding: 24, paddingBottom: 24 + kbH }}>
+        <Pressable onPress={() => {}} style={{ width: "100%", maxWidth: width, maxHeight: "92%", backgroundColor: C.card, borderRadius: R.lg, overflow: "hidden" }}>
           <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 1, borderColor: C.line }}>
             <T w="s" size={18} style={{ flex: 1 }} numberOfLines={1}>{title}</T>
             <Pressable accessibilityLabel="Close" onPress={onClose} style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}><Icon name="x" size={20} /></Pressable>
@@ -67,10 +67,10 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area }: 
       <>
         {/* the cart stays in view but can't be changed while the options are open */}
         {area.cover ? <Pressable accessibilityLabel="Close options" onPress={() => onDone(null)} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: area.cover, zIndex: 29 }} /> : null}
-        <View style={{ position: "absolute", left: area.left, top: area.top, right: 0, bottom: kbH, backgroundColor: "#E5E7EB", zIndex: 30 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 18, paddingVertical: 12, backgroundColor: "#fff", borderBottomWidth: 1, borderColor: C.line }}>
+        <View style={{ position: "absolute", left: area.left, top: area.top, right: 0, bottom: kbH, backgroundColor: C.menuBg, zIndex: 30 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 18, paddingVertical: 12, backgroundColor: C.card, borderBottomWidth: 1, borderColor: C.line }}>
             <View style={{ flex: 1 }}><T w="s" size={17} numberOfLines={1}>{name}</T><T size={13} color={C.mut}>{money(basePrice)}</T></View>
-            <Pressable accessibilityLabel="Close" onPress={() => onDone(null)} style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 6, borderWidth: 1, borderColor: C.line, backgroundColor: pressed ? C.bg2 : "#fff", alignItems: "center", justifyContent: "center" })}><Icon name="x" size={22} /></Pressable>
+            <Pressable accessibilityLabel="Close" onPress={() => onDone(null)} style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 6, borderWidth: 1, borderColor: C.line, backgroundColor: pressed ? C.bg2 : C.surface, alignItems: "center", justifyContent: "center" })}><Icon name="x" size={22} /></Pressable>
           </View>
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingTop: 12 }} showsVerticalScrollIndicator={false}>
             {links.map((l, gi) => (
@@ -89,21 +89,21 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area }: 
                         <T size={12.5} color={o.oos ? C.warn : C.mut}>{o.oos ? "Out of stock" : o.price ? "+" + money(o.price) : "Free"}</T>
                         {n ? <View style={{ position: "absolute", top: rep ? -10 : 8, right: rep ? -10 : 10, minWidth: rep ? 30 : 24, height: rep ? 30 : 24, borderRadius: 15, backgroundColor: C.brand600, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 }}>
                           {rep ? <T w="s" size={15} color="#fff">{n}</T> : <Icon name="check" size={15} color="#fff" />}</View> : null}
-                        {n && rep ? <Pressable accessibilityLabel={"One less " + o.name} hitSlop={6} onPress={() => tap(gi, o, -1)} style={{ position: "absolute", right: 8, bottom: 8, width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: C.field, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" }}><Icon name="minus" size={16} /></Pressable> : null}
+                        {n && rep ? <Pressable accessibilityLabel={"One less " + o.name} hitSlop={6} onPress={() => tap(gi, o, -1)} style={{ position: "absolute", right: 8, bottom: 8, width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: C.field, backgroundColor: C.surface, alignItems: "center", justifyContent: "center" }}><Icon name="minus" size={16} /></Pressable> : null}
                       </Pressable>); })}
                 </View>
               </View>))}
           </ScrollView>
           {err ? <T size={14} color={C.bad} style={{ paddingHorizontal: 18, paddingBottom: 6 }}>{err}</T> : null}
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingVertical: 14, backgroundColor: "#fff", borderTopWidth: 1, borderColor: C.line }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingVertical: 14, backgroundColor: C.card, borderTopWidth: 1, borderColor: C.line }}>
             <TextInput value={note} onChangeText={setNote} placeholder="Note for this item" placeholderTextColor={C.mut2} accessibilityLabel="Item note"
-              style={{ flex: 1, height: 56, borderWidth: 1, borderColor: C.field, borderRadius: 6, paddingHorizontal: 16, fontFamily: F.r, fontSize: 14, color: C.ink, backgroundColor: "#fff" }} />
-            <View style={{ flexDirection: "row", alignItems: "center", height: 56, borderWidth: 1, borderColor: C.field, borderRadius: 6, backgroundColor: "#fff" }}>
+              style={{ flex: 1, height: 56, borderWidth: 1, borderColor: C.field, borderRadius: 6, paddingHorizontal: 16, fontFamily: F.r, fontSize: 14, color: C.ink, backgroundColor: C.surface }} />
+            <View style={{ flexDirection: "row", alignItems: "center", height: 56, borderWidth: 1, borderColor: C.field, borderRadius: 6, backgroundColor: C.surface }}>
               <Pressable accessibilityLabel="One less" onPress={() => setQty(q => Math.max(1, q - 1))} style={{ width: 56, height: 54, alignItems: "center", justifyContent: "center" }}><Icon name="minus" size={22} color={C.brand} /></Pressable>
               <T w="s" size={16} style={{ minWidth: 34, textAlign: "center" }}>{qty}</T>
               <Pressable accessibilityLabel="One more" onPress={() => setQty(q => Math.min(99, q + 1))} style={{ width: 56, height: 54, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={22} color={C.brand} /></Pressable>
             </View>
-            <Pressable accessibilityRole="button" onPress={ok} style={({ pressed }) => ({ height: 56, paddingHorizontal: 24, borderRadius: 6, backgroundColor: pressed ? C.brand800 : C.brand, alignItems: "center", justifyContent: "center" })}>
+            <Pressable accessibilityRole="button" onPress={ok} style={({ pressed }) => ({ height: 56, paddingHorizontal: 24, borderRadius: 6, backgroundColor: pressed ? C.brandDeep : C.brand, alignItems: "center", justifyContent: "center" })}>
               <T w="s" size={16} color="#fff">{(edit ? "Save · " : "Add · ") + money(price() * qty)}</T></Pressable>
           </View>
         </View>
@@ -131,7 +131,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area }: 
                   <T w={n ? "s" : "m"} size={14} numberOfLines={2} color={n ? C.brand600 : C.ink} style={{ paddingRight: n ? 22 : 0 }}>{o.name}</T>
                   <T size={12} color={o.oos ? C.warn : C.mut}>{o.oos ? "Out of stock" : o.price ? "+" + money(o.price) : ""}</T>
                   {n ? <View style={{ position: "absolute", top: 6, right: 6, minWidth: 22, height: 22, borderRadius: 11, backgroundColor: C.brand, alignItems: "center", justifyContent: "center", paddingHorizontal: 5 }}><T w="s" size={12} color="#fff">{l.multi && mx !== 1 ? n : "✓"}</T></View> : null}
-                  {n && l.multi && mx !== 1 ? <Pressable accessibilityLabel={"One less " + o.name} onPress={() => tap(gi, o, -1)} style={{ position: "absolute", right: 6, bottom: 6, width: 28, height: 28, borderRadius: 14, borderWidth: 1, borderColor: C.field, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" }}><Icon name="minus" size={14} /></Pressable> : null}
+                  {n && l.multi && mx !== 1 ? <Pressable accessibilityLabel={"One less " + o.name} onPress={() => tap(gi, o, -1)} style={{ position: "absolute", right: 6, bottom: 6, width: 28, height: 28, borderRadius: 14, borderWidth: 1, borderColor: C.field, backgroundColor: C.surface, alignItems: "center", justifyContent: "center" }}><Icon name="minus" size={14} /></Pressable> : null}
                 </Pressable>); })}
           </View>
         </View>))}
@@ -180,17 +180,17 @@ export function LineExtras({ name, unit, note, money, onDone, area }: { name: st
   const [n, setN] = useState(note || ""), kbH = useKbHeight();
   const save = () => onDone({ note: n.trim() });
   if (area) return (
-    <View style={{ position: "absolute", left: 0, top: area.top, width: area.width, bottom: kbH, backgroundColor: "#fff", borderRightWidth: 1, borderColor: C.line, zIndex: 30 }}>
+    <View style={{ position: "absolute", left: 0, top: area.top, width: area.width, bottom: kbH, backgroundColor: C.card, borderRightWidth: 1, borderColor: C.line, zIndex: 30 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderColor: C.line }}>
         <View style={{ flex: 1 }}><T w="s" size={16} numberOfLines={1}>{"Note · " + name}</T><T size={13} color={C.mut}>{money(unit)} each</T></View>
-        <Pressable accessibilityLabel="Back to the cart" onPress={() => onDone(null)} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 6, borderWidth: 1, borderColor: C.line, backgroundColor: pressed ? C.bg2 : "#fff", alignItems: "center", justifyContent: "center" })}><Icon name="x" size={20} /></Pressable>
+        <Pressable accessibilityLabel="Back to the cart" onPress={() => onDone(null)} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 6, borderWidth: 1, borderColor: C.line, backgroundColor: pressed ? C.bg2 : C.surface, alignItems: "center", justifyContent: "center" })}><Icon name="x" size={20} /></Pressable>
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
         <TextInput value={n} onChangeText={setN} multiline autoFocus placeholder="Item note: no onions, extra spicy…" placeholderTextColor={C.mut2} accessibilityLabel="Item note"
           style={{ minHeight: 120, borderWidth: 1, borderColor: C.field, borderRadius: 6, padding: 10, fontFamily: F.r, fontSize: 14, color: C.ink, textAlignVertical: "top" }} />
       </ScrollView>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, borderColor: C.line }}>
-        <Pressable accessibilityRole="button" onPress={save} style={({ pressed }) => ({ height: 52, paddingHorizontal: 30, borderRadius: 6, backgroundColor: pressed ? C.brand800 : C.brand, alignItems: "center", justifyContent: "center" })}><T w="s" size={16} color="#fff">Save</T></Pressable>
+        <Pressable accessibilityRole="button" onPress={save} style={({ pressed }) => ({ height: 52, paddingHorizontal: 30, borderRadius: 6, backgroundColor: pressed ? C.brandDeep : C.brand, alignItems: "center", justifyContent: "center" })}><T w="s" size={16} color="#fff">Save</T></Pressable>
       </View>
     </View>
   );

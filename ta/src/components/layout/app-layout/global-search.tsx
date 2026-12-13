@@ -69,10 +69,10 @@ export function GlobalSearch() {
       {/* the results under the search box: typing stays in the box (focus isn't moved), a click on the box itself doesn't close them */}
       <PopoverContent align="start" sideOffset={6} className="w-[var(--radix-popover-trigger-width)] p-1" onOpenAutoFocus={e => e.preventDefault()} onCloseAutoFocus={e => e.preventDefault()}
         onInteractOutside={e => { if (box.current?.contains(e.target as Node)) e.preventDefault(); }}>
-        {!hits.length ? <p className="px-3 py-2.5 text-sm text-gray-500">{(kind === "customers" || kind === "orders") && remote === null ? "Searching…" : "No matches."}</p>
+        {!hits.length ? <p className="px-3 py-2.5 text-sm text-gray-500 dark:text-gray-400">{(kind === "customers" || kind === "orders") && remote === null ? "Searching…" : "No matches."}</p>
           : hits.map((h, i) => <Button key={h.id} type="button" variant="ghost" onMouseEnter={() => setAct(i)} onClick={() => go(h)}
             className={cx("flex w-full justify-between gap-3 rounded-sm border-0 py-2 pl-2 pr-1 text-start font-normal hover:bg-gray-100 dark:hover:bg-gray-900", i === act && "bg-gray-100 dark:bg-gray-900")}>
-            <span className="truncate font-medium text-gray-900 dark:text-gray-50">{h.label}</span>{h.sub && <span className="shrink-0 truncate text-xs text-gray-500">{h.sub}</span>}</Button>)}
+            <span className="truncate font-medium text-gray-900 dark:text-gray-50">{h.label}</span>{h.sub && <span className="shrink-0 truncate text-xs text-gray-500 dark:text-gray-400">{h.sub}</span>}</Button>)}
       </PopoverContent>
     </Popover>
   );

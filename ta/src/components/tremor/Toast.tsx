@@ -100,7 +100,7 @@ const Toast = React.forwardRef<
       default:
         Icon = (
           <RiInformationFill
-            className="size-5 shrink-0 text-blue-500 dark:text-blue-500"
+            className="size-5 shrink-0 text-blue-600 dark:text-blue-500"
             aria-hidden="true"
           />
         )

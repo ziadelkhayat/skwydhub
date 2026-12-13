@@ -2,7 +2,7 @@
 import { ActivityIndicator, View } from "react-native";
 import { usePins } from "../lib/pos";
 import { useStore } from "../lib/store";
-import { C } from "../lib/theme";
+import { C, useThemeTick } from "../lib/theme";
 import { Activate } from "../ui/Activate";
 import { T } from "../ui/kit";
 import { Lock } from "../ui/Lock";
@@ -12,6 +12,7 @@ import { OnScreenKeyboard } from "../ui/Keyboard";
 
 export default function Home() {
   const { phase, S, device, cashier, restart } = useStore();
+  useThemeTick();   // a theme change redraws the screen in place (the cart and open windows stay)
   if (phase === "activate") return <Activate onDone={restart} />;
   if (phase === "boot" || !device) return (
     <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 12, backgroundColor: C.bg }}>

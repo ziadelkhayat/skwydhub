@@ -1,6 +1,6 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // Payment, split check, open / close till and end of day, from Tremor: dialogs, radio cards, tabs, buttons, a keypad.
-import { RiBankCardLine, RiCashLine, RiMoreLine, RiUserLine } from "@remixicon/react";
+import { RiBankCardLine, RiCashLine, RiMoreFill, RiUserLine } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 import { Callout } from "@/components/tremor/Callout";
 import { Card } from "@/components/tremor/Card";
@@ -14,7 +14,7 @@ import { NumPad, PadBubble, Sheet, Stepper } from "./Pickers";
 import { touchUI } from "./touch-lib";
 
 const pad = (set: (f: (s: string) => string) => void) => (k: string) => set(s => k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 10 ? s : s === "0" ? k : s + k);
-const Stat = ({ l, v }: { l: string; v: string }) => <Card className="p-3 dark:border-gray-800"><p className="text-xs text-gray-500">{l}</p><p className="text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v}</p></Card>;
+const Stat = ({ l, v }: { l: string; v: string }) => <Card className="p-3 dark:border-gray-800"><p className="text-xs text-gray-500 dark:text-gray-400">{l}</p><p className="text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v}</p></Card>;
 
 export type Paid = { method: string; type: string; methodId: string; tendered: number; change: number; tendered1?: number; tendered2?: number; currency2?: string; rate2?: number; decimals2?: number };
 // onHouse: charges the house account before the sale completes; an error message keeps the window open (nothing is saved)
@@ -50,7 +50,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse }: 
       ...(cash && c2 && a2 ? { tendered1: a1, tendered2: a2, currency2: c2.code, rate2: c2.rate, decimals2: c2.dec } : {}) }); };
   const box = (which: 1 | 2) => { const on = cur === which, v = which === 1 ? (touched ? v1 : v2 ? "" : String(total)) : v2;
     return <Card key={which} asChild className={cx("flex-1 px-4 py-3 text-left dark:border-gray-800", on && "border-blue-500 bg-blue-50 ring-2 ring-blue-200 dark:border-blue-500 dark:bg-blue-500/10 dark:ring-blue-700/30")}><button type="button" onClick={() => setCur(which)}>
-      <span className="block text-xs text-gray-500">{which === 1 ? "Main currency" : c2!.code}</span><span className="mt-0.5 block text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v === "" ? "0" : which === 1 ? m(+v) : c2!.code + " " + num2(+v, c2!.dec)}</span></button></Card>; };
+      <span className="block text-xs text-gray-500 dark:text-gray-400">{which === 1 ? "Main currency" : c2!.code}</span><span className="mt-0.5 block text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v === "" ? "0" : which === 1 ? m(+v) : c2!.code + " " + num2(+v, c2!.dec)}</span></button></Card>; };
   return (
     <Sheet title={title || "Payment"} width={fixedPad ? 1100 : 860} onClose={() => { if (!busy) onDone(null); }} footer={<>
       {onSplit ? <Button variant="secondary" className="h-11" disabled={busy} onClick={onSplit}>Split Check</Button> : null}
@@ -60,9 +60,9 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse }: 
       {/* on the tablet: three columns that all fit, the keypad fixed on the right (no bubble) */}
       <div className={cx("grid gap-6", fixedPad ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_min(300px,38dvh)] items-start" : "md:grid-cols-[1fr_320px]")}>
         <div className="space-y-3">
-          <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-800 dark:bg-gray-900/50"><p className="text-sm font-medium text-gray-500 dark:text-gray-400">Amount due</p><p className="mt-0.5 text-4xl font-bold tabular-nums text-gray-900 dark:text-gray-50">{m(total)}</p>{money2(x.S, total) ? <p className="text-sm text-gray-500">≈ {money2(x.S, total)}</p> : null}</div>
+          <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-800 dark:bg-gray-900/50"><p className="text-sm font-medium text-gray-500 dark:text-gray-400">Amount due</p><p className="mt-0.5 text-4xl font-bold tabular-nums text-gray-900 dark:text-gray-50">{m(total)}</p>{money2(x.S, total) ? <p className="text-sm text-gray-500 dark:text-gray-400">≈ {money2(x.S, total)}</p> : null}</div>
           <RadioCardGroup aria-label="Payment method" value={pm.id} onValueChange={id => { const z = pms.find(y => y.id === id); if (z) { setPm(z); setV1(""); setV2(""); setTouched(false); } }}>
-            {pms.map(z => { const PI = z.type === "cash" ? RiCashLine : z.type === "card" ? RiBankCardLine : z.type === "house" ? RiUserLine : RiMoreLine; return (
+            {pms.map(z => { const PI = z.type === "cash" ? RiCashLine : z.type === "card" ? RiBankCardLine : z.type === "house" ? RiUserLine : RiMoreFill; return (
               <RadioCardItem key={z.id} value={z.id} className="flex h-14 items-center gap-3 rounded-lg px-4 py-0 active:bg-gray-50 dark:active:bg-gray-900 data-[state=checked]:bg-blue-50 data-[state=checked]:ring-2 data-[state=checked]:ring-blue-200 dark:data-[state=checked]:bg-blue-500/10 dark:data-[state=checked]:ring-blue-700/30">
                 <RadioCardIndicator /><PI aria-hidden="true" className="size-5 text-gray-500 group-data-[state=checked]:text-blue-600 dark:text-gray-400 dark:group-data-[state=checked]:text-blue-500" /><span className="font-medium text-gray-900 dark:text-gray-50">{z.name}</span></RadioCardItem>); })}
           </RadioCardGroup>
@@ -72,12 +72,12 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse }: 
             <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Cash received</p>
             {fixedPad ? <div className="flex gap-2">{box(1)}{c2 ? box(2) : null}</div>
               : <PadBubble key={cur} onKey={key} dot><div className="flex gap-2">{box(1)}{c2 ? box(2) : null}</div></PadBubble>}
-            {c2 ? <p className="text-xs text-gray-500">Due {cur === 2 ? c2.code + " " + num2(due2(x.S, total), c2.dec) + " ≈ " + m(total) : m(total) + " ≈ " + money2(x.S, total)}</p> : null}
+            {c2 ? <p className="text-xs text-gray-500 dark:text-gray-400">Due {cur === 2 ? c2.code + " " + num2(due2(x.S, total), c2.dec) + " ≈ " + m(total) : m(total) + " ≈ " + money2(x.S, total)}</p> : null}
             <div className="grid grid-cols-2 gap-2">{[...new Set(quick)].map((q, i) => <Button key={q} variant="secondary" className="h-12 rounded-md text-base"
               onClick={() => { setTouched(true); if (cur === 2) { setV2(String(q)); if (i === 0) setV1(""); } else { setV1(String(q)); if (i === 0) setV2(""); } }}>{i === 0 ? "Exact" : cur === 2 ? num2(q, c2!.dec) : m(q)}</Button>)}</div>
             <div className="flex items-start justify-between border-t border-gray-200 pt-3 dark:border-gray-800"><span className="font-medium text-gray-900 dark:text-gray-50">{short ? "Remaining" : "Change"}</span>
               <div className="text-right"><p className={cx("text-xl font-bold tabular-nums", short ? "text-red-600 dark:text-red-500" : change ? "text-emerald-600 dark:text-emerald-500" : "text-gray-900 dark:text-gray-50")}>{m(short ? total - paid : change)}</p>
-                {c2 ? <p className="text-xs text-gray-500">= {c2.code} {num2(short ? due2(x.S, total - paid) : chg2(x.S, change), c2.dec)}</p> : null}</div></div>
+                {c2 ? <p className="text-xs text-gray-500 dark:text-gray-400">= {c2.code} {num2(short ? due2(x.S, total - paid) : chg2(x.S, change), c2.dec)}</p> : null}</div></div>
           </> : pm.type === "house" ? (ha === "load" || !ha ? <Callout title="Checking the house account…" variant="neutral" />
               : ha === "none" ? <Callout title="No house account" variant="error">Enable it for this customer in the back office (Customers).</Callout>
               : ha === "err" ? <Callout title="Couldn't check the house account" variant="error">The house account needs a connection.</Callout>
@@ -92,7 +92,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse }: 
 export function ChangeShown({ amount, title, money: m, second, onClose }: { amount: number; title: string; money: (n: number) => string; second?: string; onClose: () => void }) {
   return (
     <Sheet title={title} width={420} onClose={onClose} footer={<Button className="h-12 w-full text-base" onClick={onClose}>New Order</Button>}>
-      <div className="flex flex-col items-center gap-1 py-4"><p className="text-sm text-gray-500">Change</p><p className="text-5xl font-bold tabular-nums text-emerald-600">{m(amount)}</p>{second ? <p className="text-lg text-gray-500">= {second}</p> : null}</div>
+      <div className="flex flex-col items-center gap-1 py-4"><p className="text-sm text-gray-500 dark:text-gray-400">Change</p><p className="text-5xl font-bold tabular-nums text-emerald-600">{m(amount)}</p>{second ? <p className="text-lg text-gray-500 dark:text-gray-400">= {second}</p> : null}</div>
     </Sheet>);
 }
 
@@ -108,7 +108,7 @@ export function SplitDialog({ x, total, cur, onDone }: { x: Ctx; total: number; 
   const key = (k: string) => setAmts(l => { const c = [...l]; const s = c[sel] || ""; c[sel] = k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 8 ? s : s === "0" ? k : s + k; return c; });
   const partsGrid = <div className="grid grid-cols-3 gap-2">{parts.map((a, g) => { const ed = (mode as string) === "amt" && g < n - 1, on = ed && sel === g; return (
           <Card key={g} asChild className={cx("p-3 text-left dark:border-gray-800", on && "border-blue-500 bg-blue-50 ring-2 ring-blue-200 dark:border-blue-500 dark:bg-blue-500/10 dark:ring-blue-700/30", a < 0 && "border-red-500 dark:border-red-500")}>
-            <button type="button" disabled={!ed} onClick={() => setSel(g)}><span className="block text-xs text-gray-500">Part {g + 1}{(mode as string) === "amt" && g === n - 1 ? " · rest" : ""}</span>
+            <button type="button" disabled={!ed} onClick={() => setSel(g)}><span className="block text-xs text-gray-500 dark:text-gray-400">Part {g + 1}{(mode as string) === "amt" && g === n - 1 ? " · rest" : ""}</span>
               <span className={cx("block font-semibold tabular-nums", a < 0 ? "text-red-600" : "text-gray-900 dark:text-gray-50")}>{cur(a)}</span></button></Card>); })}</div>;
   return (
     <Sheet title="Split Check" width={620} onClose={() => onDone(null)} footer={<><Button variant="secondary" onClick={() => onDone(null)}>Cancel</Button><Button disabled={!ok} onClick={() => onDone(parts)}>Pay Parts</Button></>}>
@@ -139,13 +139,13 @@ export function TillDialog({ x, onDone }: { x: Ctx; onDone: (msg?: string) => vo
       {/* one centred column: (the shift's figures,) the amount, the keypad */}
       {/* the tablet: the amount with its keypad right under it (one column); closing: the shift's figures on the left. The computer: one column, typed */}
       {(() => { const amt = <div className="flex h-20 items-center justify-center rounded-lg border-2 border-blue-500 text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v === "" ? (sh ? cur(expectedCash(x, sh)) : cur(0)) : cur(+v)}</div>;
-        const label = <p className={cx("text-sm text-gray-500", !touchUI() && "text-center")}>{sh ? "Count the cash in the drawer" : "Enter the till amount"}</p>;
-        if (!touchUI()) return <div className="mx-auto w-full max-w-[354px] space-y-3">{sh ? <div className="space-y-3"><p className="text-sm text-gray-500">Opened by {sh.cashier || "—"} at {new Date(sh.openedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</p>
+        const label = <p className={cx("text-sm text-gray-500 dark:text-gray-400", !touchUI() && "text-center")}>{sh ? "Count the cash in the drawer" : "Enter the till amount"}</p>;
+        if (!touchUI()) return <div className="mx-auto w-full max-w-[354px] space-y-3">{sh ? <div className="space-y-3"><p className="text-sm text-gray-500 dark:text-gray-400">Opened by {sh.cashier || "—"} at {new Date(sh.openedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</p>
             <div className="grid grid-cols-2 gap-2">
               {[["Orders", String(sales.filter(o => o.status === "closed").length)], ["Net sales", cur(sales.reduce((a, o) => a + (+o.total || 0) - (+o.tax || 0), 0))], ["Opening cash", cur(+sh.openingCash || 0)], ["Expected cash", cur(expectedCash(x, sh))]].map(([l, r]) => <Stat key={l} l={l} v={r} />)}
             </div></div> : null}{label}<PadBubble onKey={pad(setV)} dot>{amt}</PadBubble></div>;
         const col = <div className="mx-auto w-[min(300px,38dvh)] space-y-3">{/* closing: the amount and keypad on the left, the shift's figures on the right */}{label}{amt}<NumPad onKey={pad(setV)} dot /></div>;
-        return sh ? <div className="grid grid-cols-[min(300px,38dvh)_minmax(0,1fr)] items-start gap-6">{col}<div className="space-y-3"><p className="text-sm text-gray-500">Opened by {sh.cashier || "—"} at {new Date(sh.openedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</p>
+        return sh ? <div className="grid grid-cols-[min(300px,38dvh)_minmax(0,1fr)] items-start gap-6">{col}<div className="space-y-3"><p className="text-sm text-gray-500 dark:text-gray-400">Opened by {sh.cashier || "—"} at {new Date(sh.openedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</p>
             <div className="grid grid-cols-2 gap-2">
               {[["Orders", String(sales.filter(o => o.status === "closed").length)], ["Net sales", cur(sales.reduce((a, o) => a + (+o.total || 0) - (+o.tax || 0), 0))], ["Opening cash", cur(+sh.openingCash || 0)], ["Expected cash", cur(expectedCash(x, sh))]].map(([l, r]) => <Stat key={l} l={l} v={r} />)}
             </div></div></div> : col; })()}
@@ -168,7 +168,7 @@ export function EndDayDialog({ x, onDone }: { x: Ctx; onDone: (msg?: string) => 
         <div className="grid grid-cols-3 gap-2">
           {[["Orders", String(sales.length)], ["Net sales", money(x.S, sales.reduce((a, o) => a + (+o.total || 0) - (+o.tax || 0), 0))], ["Payments", money(x.S, sales.reduce((a, o) => a + (+o.total || 0), 0))]].map(([l, v]) => <Stat key={l} l={l} v={v} />)}
         </div>
-        <p className="text-sm text-gray-500">Ending the day closes {fmtDay(day)} for {branch?.name || "this store"}. Every device at the store then starts the next business day.</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">Ending the day closes {fmtDay(day)} for {branch?.name || "this store"}. Every device at the store then starts the next business day.</p>
         {act ? <Callout title={act === 1 ? "1 order is still active" : act + " orders are still active"} variant="warning">{act === 1 ? "It stays open and counts in the next day's report when it's closed." : "They stay open and count in the next day's report when they're closed."}</Callout> : null}
       </div>
     </Sheet>);

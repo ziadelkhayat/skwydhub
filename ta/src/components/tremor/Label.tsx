@@ -23,7 +23,7 @@ const Label = React.forwardRef<
       "text-gray-900 dark:text-gray-50",
       // disabled
       {
-        "text-gray-400 dark:text-gray-600": disabled,
+        "text-gray-500 dark:text-gray-400": disabled,
       },
       className,
     )}
