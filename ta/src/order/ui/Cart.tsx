@@ -2,9 +2,9 @@
 import { RiAddLine, RiCalendarLine, RiCheckLine, RiDeleteBinLine, RiFlashlightLine, RiMoneyDollarCircleLine, RiBankCardLine, RiShoppingCart2Line, RiSubtractLine, RiImageLine, RiMapPin2Line } from "@remixicon/react";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/tremor/Button";
-import { Card } from "@/components/tremor/Card";
+import { Divider } from "@/components/tremor/Divider";
 import { Input } from "@/components/tremor/Input";
-import { RadioCardGroup, RadioCardItem } from "@/components/tremor/RadioCardGroup";
+import { RadioCardGroup, RadioCardIndicator, RadioCardItem } from "@/components/tremor/RadioCardGroup";
 import { SelectNative } from "@/components/tremor/SelectNative";
 import { Textarea } from "@/components/tremor/Textarea";
 import { cx, focusRing } from "@/components/tremor/utils";
@@ -13,9 +13,9 @@ import { PREVIEW } from "../lib/data";
 import { addrJoin, bcfg, brHoursToday, brOpenNow, dayLbl, minOrder, modLines, payList, rnd, slots, timeLbl, totals, typeKey, zoneAt } from "../lib/logic";
 import { useOrder } from "../lib/store";
 import type { Addr, CartLine } from "../lib/types";
-import { Err, Field, PhoneField, Sec } from "./Fields";
+import { Err, Field, Note, PhoneField, Sec } from "./Fields";
 import { Sheet } from "./Sheet";
-import { isoNow, nowMs } from "@/lib/util";
+import { isoNow, nowMs, setRef } from "@/lib/util";
 
 const stepBtn = "size-8 rounded-full border-0 p-0 text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-900 [&>svg]:size-4";
 function Qty({ q, onChange, name }: { q: number; onChange: (d: 1 | -1) => void; name: string }) {
@@ -37,7 +37,8 @@ const Line = ({ l, r, strong, accent }: { l: ReactNode; r: ReactNode; strong?: b
 
 export function Totals() {
   const { at, cart, zoneId, mode, usd, usd2, show } = useOrder(), t = totals(at, cart, zoneId), g2 = show.cur2 === true ? usd2(t.grand) : "";
-  return <div className="mt-4 space-y-1.5 border-t border-gray-200 pt-3 dark:border-gray-800">
+  return <div className="mt-1 space-y-1.5">
+    <Divider className="my-3" />
     <Line l="Subtotal" r={usd(t.subShown)} />
     {mode === "delivery" && <Line l="Delivery" r={zoneId ? usd(t.fee) : "—"} />}
     {t.promo && <Line accent l={t.promo.name || "Promotion"} r={"−" + usd(t.promo.amount)} />}
@@ -68,7 +69,7 @@ export function BasketSheet() {
             <span className="mt-1 block text-sm font-semibold text-gray-900 tabular-nums dark:text-gray-50">{usd(i.price * i.qty)}{show.cur2 === true && usd2(i.price * i.qty) && <small className="ml-2 text-xs font-normal text-gray-500">{usd2(i.price * i.qty)}</small>}</span></div></Button>
           <Qty q={i.qty} name={i.name} onChange={d => step(ix, d)} /></div></li>))}</ul>
       <Totals />
-      {low && <p className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-400">Minimum order {mode === "delivery" ? "for this area " : ""}is {usd(min)}.</p>}
+      {low && <Note variant="warning">{`Minimum order ${mode === "delivery" ? "for this area " : ""}is ${usd(min)}.`}</Note>}
     </Sheet>
   );
 }
@@ -107,8 +108,6 @@ function Details() {
   if (afFor !== addr?.id) { setAfFor(addr?.id); setAf(fromAddr(addr)); }
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false), n = cart.reduce((a, i) => a + i.qty, 0);
   const PI = { Cash: <RiMoneyDollarCircleLine />, Card: <RiBankCardLine /> } as Record<string, ReactNode>;
-  const radio = (on: boolean, dis?: boolean) => cx("flex flex-1 items-center gap-3 rounded-lg border px-3 py-2.5 text-left text-sm shadow-none [&>svg]:size-5 [&>svg]:shrink-0", dis ? "cursor-not-allowed opacity-50" : "cursor-pointer",
-    on ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500 dark:border-blue-500 dark:bg-blue-500/10" : "border-gray-300 bg-white hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:hover:bg-gray-900");
   const radioItem = cx("flex flex-1 cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm shadow-none [&>svg]:size-5 [&>svg]:shrink-0 data-[state=unchecked]:hover:bg-gray-50 dark:data-[state=unchecked]:hover:bg-gray-900", focusRing)   // focusRing: the picked card's ring hides Tremor's focus ring, and Tab always lands on the picked card
     + " data-[state=checked]:bg-blue-50 data-[state=checked]:ring-1 data-[state=checked]:ring-blue-500 dark:data-[state=checked]:bg-blue-500/10 data-disabled:cursor-not-allowed data-disabled:opacity-50";
 
@@ -152,7 +151,7 @@ function Details() {
       <div className="flex items-center justify-between rounded-lg bg-gray-50 px-3.5 py-3 dark:bg-gray-900">
         <span className="text-sm text-gray-900 dark:text-gray-50">{n} item{n === 1 ? "" : "s"}<small className="block text-xs text-gray-500 dark:text-gray-400">{mode === "delivery" ? (zoneId ? "Delivery " + usd(t.fee) + " included" : "Delivery") : mode === "takeaway" ? "Pickup" : "In-Store"}</small></span>
         <b className="text-base font-semibold tabular-nums">{usd(t.grand)}</b></div>
-      {low && <p className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-400">Minimum order {mode === "delivery" ? "for this area " : ""}is {usd(min)}.</p>}
+      {low && <Note variant="warning">{`Minimum order ${mode === "delivery" ? "for this area " : ""}is ${usd(min)}.`}</Note>}
 
       {co.schedule && b && <><Sec>When</Sec>
         <RadioCardGroup name="when" value={when} onValueChange={v => setWhen(v as "now" | "later")} className="flex gap-2">
@@ -171,11 +170,13 @@ function Details() {
       </div>
 
       {mode === "delivery" && <><Sec>Address details</Sec>
-        {user && <div className="mb-3 space-y-2">{addrs.map(a => { const inZ = !!zoneAt(m, a.lat, a.lng), on = addr?.id === a.id;
-          return <Card asChild key={a.id} className={cx(radio(on, !inZ), "w-full")}><button type="button" disabled={!inZ} onClick={() => { if (a.id !== addr?.id) { o.goCart.current = false; o.setAddr(a); } }}>
-            <span className={cx("size-4 shrink-0 rounded-full border", on ? "border-[5px] border-blue-500" : "border-gray-300 dark:border-gray-700")} />
-            <span className="min-w-0"><b className="block font-medium">{a.label || "Address"}</b><small className="block truncate text-xs text-gray-500 dark:text-gray-400">{[a.street, a.building].filter(Boolean).join(", ") || "Pinned location"}{inZ ? "" : " · Outside the delivery area"}</small></span></button></Card>; })}
-          <Card asChild className={cx(radio(false), "w-full border-dashed")}><button type="button" onClick={() => o.setSheet({ k: "loc", view: "map", draft: { forNew: true }, ret: "checkout" })}><RiMapPin2Line className="text-blue-600 dark:text-blue-400" /><b className="font-medium">Add new address</b></button></Card></div>}
+        {user && <div className="mb-3 space-y-2">
+          {addrs.length > 0 && <RadioCardGroup name="addr" aria-label="Delivery address" value={addr && addrs.some(a => a.id === addr.id) ? addr.id : ""} onValueChange={id => { const a = addrs.find(x => x.id === id); if (a && a.id !== addr?.id) { setRef(o.goCart, false); o.setAddr(a); } }}>
+            {addrs.map(a => { const inZ = !!zoneAt(m, a.lat, a.lng);
+              return <RadioCardItem key={a.id} value={a.id} disabled={!inZ} className={cx(radioItem, "w-full")}><RadioCardIndicator />
+                <span className="min-w-0"><b className="block font-medium text-gray-900 dark:text-gray-50">{a.label || "Address"}</b><small className="block truncate text-xs text-gray-500 dark:text-gray-400">{[a.street, a.building].filter(Boolean).join(", ") || "Pinned location"}{inZ ? "" : " · Outside the delivery area"}</small></span></RadioCardItem>; })}
+          </RadioCardGroup>}
+          <Button variant="secondary" type="button" className="h-11 w-full border-dashed" onClick={() => o.setSheet({ k: "loc", view: "map", draft: { forNew: true }, ret: "checkout" })}><RiMapPin2Line className="size-5 text-blue-600 dark:text-blue-400" />Add new address</Button></div>}
         <div className="grid grid-cols-2 gap-3">{AF.map(([k, l, req, ph]) => <Field key={k} id={"cA_" + k} label={l} className={k === "building" || k === "floor" ? "" : "col-span-2"}>
           <Input id={"cA_" + k} required={req} placeholder={ph} autoComplete={k === "street" ? "street-address" : undefined} value={String(af[k as keyof typeof af] || "")} onChange={e => setAf({ ...af, [k]: e.target.value })} /></Field>)}</div></>}
 

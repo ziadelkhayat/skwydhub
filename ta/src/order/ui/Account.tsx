@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
+import { Card } from "@/components/tremor/Card";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/tremor/Dialog";
 import { Input } from "@/components/tremor/Input";
 import { SelectNative } from "@/components/tremor/SelectNative";
@@ -12,7 +13,7 @@ import { lsGet } from "../lib/data";
 import { addrLine, dmy, OST, splitName, timeLbl } from "../lib/logic";
 import { useOrder } from "../lib/store";
 import type { Addr, PastOrder, Product } from "../lib/types";
-import { Err, Field, PhoneField } from "./Fields";
+import { Err, Field, Note, PhoneField } from "./Fields";
 import { Row, Sheet } from "./Sheet";
 import { setRef } from "@/lib/util";
 
@@ -22,7 +23,7 @@ const okEmail = (e: string) => !e || /^\S+@\S+\.\S+$/.test(e);
 // a line between the rows (divide-y can't reach Tremor Buttons, whose own border class wins over it)
 const rowList = "[&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-gray-100 dark:[&>*:not(:last-child)]:border-gray-900";
 const Info = ({ children }: { children: React.ReactNode }) => <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">{children}</p>;
-const Ok = ({ children }: { children: React.ReactNode }) => (children ? <p role="status" className="mt-3 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">{children}</p> : null);
+const Ok = ({ children }: { children?: string }) => <Note variant="success">{children}</Note>;
 
 // birthday: Day · Month · Year pickers; kept as YYYY-MM-DD
 const BD_M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -197,13 +198,13 @@ export function OrdersSheet() {
   return <Sheet open={open} onClose={() => o.setSheet(null)} title="Your orders">
     {!list ? <p className="py-6 text-center text-sm text-gray-500 dark:text-gray-400">Loading your orders…</p>
       : list.length ? <div className="space-y-3">{list.map((x, i) => { const st = OST[x.status || ""] || [x.status ? x.status[0].toUpperCase() + x.status.slice(1) : "Placed", "w"], d = new Date(x.created_at), its = x.items || [];
-        return <div key={x.id || i} className="rounded-xl border border-gray-200 p-4 dark:border-gray-800">
+        return <Card key={x.id || i} className="p-4">
           <div className="flex items-start justify-between gap-2"><div><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{o.m.branches.find(b => b.id === x.branch_id)?.name || o.m.brand.name}</b>
             <small className="text-xs text-gray-500 dark:text-gray-400">{isNaN(+d) ? "" : dmy(d) + " · " + timeLbl(d)}{x.no ? " · #" + x.no : ""}</small></div><Badge variant={OSV[st[1]]}>{st[0]}</Badge></div>
           <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-gray-600 dark:text-gray-400">{its.slice(0, 4).map((it, k) => <span key={k}>{+it.qty || 1}× {it.name}</span>)}{its.length > 4 && <span>+{its.length - 4} more</span>}</div>
           <div className="mt-3 flex items-center gap-2"><b className="flex-1 text-sm font-semibold tabular-nums">{o.usd(+(x.total || 0) || 0)}</b>
             {x.id && <Button variant="secondary" className="h-8" onClick={() => o.trkOpen(x.id!)}><RiTimeLine className="size-4" />{["review", "pending", "active"].includes(x.status || "") ? "Track" : "Details"}</Button>}
-            <Button variant="secondary" className="h-8" onClick={() => o.reorder(x)}><RiAddLine className="size-4" />Reorder</Button></div></div>; })}</div>
+            <Button variant="secondary" className="h-8" onClick={() => o.reorder(x)}><RiAddLine className="size-4" />Reorder</Button></div></Card>; })}</div>
       : <div className="py-10 text-center"><RiFileList3Line className="mx-auto size-10 text-gray-300 dark:text-gray-700" /><b className="mt-3 block text-base font-semibold text-gray-900 dark:text-gray-50">No orders yet</b><p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Your orders will show here after you place one.</p>
         <Button className="mt-5" onClick={() => o.setSheet(null)}>Browse the menu</Button></div>}
   </Sheet>;

@@ -1,7 +1,9 @@
 // Order status: a full page that follows the order live (the store's steps, the driver, the live map), and the "track your order" bar on the menu.
 import { RiArrowRightSLine, RiCheckLine, RiCloseCircleLine, RiCloseLine, RiMegaphoneLine, RiPhoneLine, RiTimeLine, RiWhatsappLine } from "@remixicon/react";
 import { useState } from "react";
+import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
+import { Callout } from "@/components/tremor/Callout";
 import { Card } from "@/components/tremor/Card";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/tremor/Dialog";
 import { cx } from "@/components/tremor/utils";
@@ -25,7 +27,7 @@ function Body() {
       <h2 className="mt-3 text-xl font-semibold text-gray-900 dark:text-gray-50">{tkTitle(x)}</h2>
       {x.type === "delivery" && x.driver_name && x.driver_status !== "declined" && st >= 1 && st < 3 && <p className="mt-1 text-sm text-gray-700 dark:text-gray-300">Your driver: <b className="font-semibold">{x.driver_name}</b></p>}
       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{bad ? "Sorry, the restaurant couldn't take this order. Please contact them for details." : steps[st][1]}</p>
-      {x.no && <span className="mt-2 inline-block rounded-md bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700 dark:bg-gray-900 dark:text-gray-300">Order #{x.no}</span>}
+      {x.no && <Badge variant="neutral" className="mt-2">Order #{x.no}</Badge>}
     </div>
     {x.type === "delivery" && x.track && x.picked_at && !x.delivered_at && tkLive(x) && <Card className="p-0"><b className="block px-4 pt-3 text-sm font-semibold">Live location</b>
       <iframe src={`/track/${encodeURIComponent(x.track)}?embed=1`} title="Where your order is" loading="lazy" className="mt-2 h-64 w-full rounded-b-lg border-0" /></Card>}
@@ -34,7 +36,7 @@ function Body() {
       <b className={cx("block text-sm font-semibold", i <= st ? "text-gray-900 dark:text-gray-50" : "text-gray-500 dark:text-gray-400")}>{s[0]}</b>{i === st && st < 3 && <small className="text-xs text-gray-500 dark:text-gray-400">{s[1]}</small>}</li>)}</ol>}
     {tkLive(x) && np !== "granted" && np !== "unsupported" && <Card asChild className="flex w-full items-center gap-3 rounded-xl border-blue-200 bg-blue-50 p-3.5 text-left shadow-none dark:border-blue-500/30 dark:bg-blue-500/10"><button type="button" onClick={ask}>
       <RiMegaphoneLine className="size-5 shrink-0 text-blue-600 dark:text-blue-400" /><span><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">Turn on notifications</b><small className="text-xs text-gray-600 dark:text-gray-400">We'll let you know as soon as your order status changes</small></span></button></Card>}
-    {tkLive(x) && np === "granted" && <p className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-500"><RiCheckLine className="size-4" />Notifications are on for this order</p>}
+    {tkLive(x) && np === "granted" && <Callout variant="success" title="Notifications are on for this order" icon={RiCheckLine} className="px-3.5 py-3" />}
     <Card className="p-4">
       <div className="flex items-center gap-3"><span aria-hidden="true" className="flex size-10 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400 [&>svg]:size-5">{MODE_ICON[modeOf(x.type)]}</span>
         <div className="min-w-0 flex-1"><b className="block text-sm font-semibold">{br?.name || m.brand.name}</b><small className="text-xs text-gray-500 dark:text-gray-400">{x.type === "delivery" ? "Delivery" : x.type === "pickup" ? "Pickup" : "In-Store"} · {isNaN(+d) ? "" : dmy(d) + " · " + timeLbl(d)}</small></div>
