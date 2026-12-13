@@ -24,7 +24,6 @@ import { SkwydMark } from "@/components/shared/skwyd-logo";
 import { DriverPick, DriversDialog } from "./Drivers";
 import { PrintersDialog, ReportsDialog, VoidReturnDialog } from "./Manage";
 import { banner, bar, note, notify } from "./notify";
-import { startMotion } from "./motion";
 import { ChangeShown, EndDayDialog, PayDialog, SplitDialog, TillDialog, type Paid } from "./Pay";
 import { endDayBlock } from "./pay-lib";
 import { LineExtras, ModPicker, NumberAsk, Sheet, STEP_BTN, VariantPicker, type LineEdit, type Picked } from "./Pickers";
@@ -79,7 +78,6 @@ export function Register() {
   const closePop = () => { setPop(null); setVrSel([]); setDiscLines([]); };
   useEffect(() => { setLineBar(null); }, [cart.length]);   // lines added or removed: the buttons close
   // the last item removed from a new order: its kitchen and receipt notes go too
-  useEffect(() => { startMotion(); }, []);   // touch motion: fly to cart, number springs, totals that roll (pos/ui/motion.ts)
   const clrT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);   // Clear cart: hold to clear
   const nPrev = useRef(0); useEffect(() => { if (nPrev.current > 0 && !cart.length && !eo) setNotes({ receipt: "", kitchen: "" }); nPrev.current = cart.length; }, [cart.length]); // eslint-disable-line react-hooks/exhaustive-deps
   // what was done is confirmed in a short green message, as on the Android POS (saved, sent to the kitchen, printed, sale complete…); problems in say()

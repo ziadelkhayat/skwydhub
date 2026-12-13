@@ -22,7 +22,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Pop
 import { Panel, SwipeRow } from "./cc/cc-ui";
 import { pageBg } from "./cc/cc-lib";
 import { toast } from "../ui/toast-lib";
-import { startMotion } from "@/pos/ui/motion";
 import { money2 } from "@/pos/lib/pos";
 import { closeItemWin } from "../ui/ModPickPos";
 import { forItems, forOrder } from "@/pos/ui/pops-lib";
@@ -87,7 +86,6 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   // lines added or removed: the buttons close; the last item removed from the cart: the order's kitchen and receipt notes go too
   const [nPrev, setNPrev] = useState(cart.length);
   if (cart.length !== nPrev) { setNPrev(cart.length); setLineBar(null); if (nPrev > 0 && !cart.length) { setNotes(""); setRNotes(""); } }
-  useEffect(() => { startMotion(); }, []);   // touch motion as on the POS (pos/ui/motion.ts)
   // the details when the window opened: Save stays grey until something changes (and always once the order is sent or done)
   // the cart shows the customer as they were when Customer Details opened, until it is closed
   const shownNow = { name: name.trim(), phone, source, brand, branch };
