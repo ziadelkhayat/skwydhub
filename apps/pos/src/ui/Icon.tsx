@@ -41,6 +41,7 @@ const P: Record<string, (c: string) => React.ReactNode> = {
   pause: () => <Path d="M9 5v14M15 5v14" />,
   pct: () => <><Path d="M19 5 5 19" /><Circle cx={7} cy={7} r={2.5} /><Circle cx={17} cy={17} r={2.5} /></>,
   dollar: () => <Path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H7" />,
+  basket: () => <><Path d="M3 10h18l-1.6 9.2a2 2 0 0 1-2 1.8H6.6a2 2 0 0 1-2-1.8z" /><Path d="M7.5 10 11 4M16.5 10 13 4M9 14v3M15 14v3" /></>,
   bowl: () => <><Path d="M3 11h18a9 9 0 0 1-18 0Z" /><Path d="M12 4v4M9 6l1 2M15 6l-1 2" /></>,
 };
 export function Icon({ name, size = 22, color = "#6B7280", sw = 1.8 }: { name: keyof typeof P | string; size?: number; color?: string; sw?: number }) {

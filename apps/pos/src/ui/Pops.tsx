@@ -8,7 +8,7 @@ import { Sheet } from "./Pickers";
 import { C, F, R } from "../lib/theme";
 import type { Held } from "./Extras";
 import { Icon } from "./Icon";
-import { Btn, T } from "./kit";
+import { Btn, T, tileSurface } from "./kit";
 
 const shadow = { shadowColor: "#000000", shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 12 };
 
@@ -43,7 +43,7 @@ export type LineDiscRes = { idx: number; disc?: number; discPct?: number; discs?
 function Tiles({ sets, picked, ask, cur, off, onTap }: { sets: any[]; picked: Pk[]; ask: any; cur: (n: number) => string; off: (d: any, z?: Pk) => boolean; onTap: (d: any) => void }) {
   return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{sets.map(d => { const z = picked.find(y => y.set.id === d.id), on = !!z || ask?.id === d.id, isP = d.type !== "fixed", dis = off(d, z);
     return <Pressable key={d.id} accessibilityRole="button" accessibilityState={{ selected: on, disabled: dis }} disabled={dis} onPress={() => onTap(d)}
-      style={({ pressed }) => ({ width: "48.5%", minHeight: 64, paddingHorizontal: 12, paddingVertical: 10, borderRadius: R.md, borderWidth: on ? 2 : 1, borderColor: on ? C.brand600 : C.line, backgroundColor: on || pressed ? C.brand50 : "#fff", opacity: dis ? 0.45 : 1, gap: 2 })}>
+      style={({ pressed }) => ({ ...tileSurface(pressed, on), width: "48.5%", minHeight: 64, paddingHorizontal: 12, paddingVertical: 10, opacity: dis ? 0.45 : 1, gap: 2 })}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Icon name={isP ? "pct" : "dollar"} size={18} color={C.brand600} /><T w="s" size={14.5} color={on ? C.brand800 : C.ink} numberOfLines={1} style={{ flex: 1 }}>{d.name}</T></View>
       <T size={13} color={C.mut} numberOfLines={1}>{d.open ? (z ? (isP ? z.value + "%" : cur(z.value)) : isP ? "Open %" : "Open amount") : isP ? (+d.amount || 0) + "%" : cur(+d.amount || 0)}</T>
     </Pressable>; })}</View>;
