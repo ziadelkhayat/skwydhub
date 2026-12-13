@@ -10,12 +10,12 @@ import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
 import { useCallback, useContext, useRef, useState } from "react";
 import type { Data } from "../lib/db";
-import { chargeList, dsCalc, dsHere, type Ctx, type Disc, type Line, type LineDisc } from "../lib/pos";
+import { chargeList, DEC, dsCalc, dsHere, type Ctx, type Disc, type Line, type LineDisc } from "../lib/pos";
 import { Sheet, STEP_BTN, TileAsk } from "./Pickers";
 import { Keyboard, Label, Panel, Pick, Seg, PICK_GRID } from "./Touch";
 import { AreaCtx } from "./touch-lib";
 import { StatusDot } from "./StatusDot";
-import { forItems, forOrder, orderTags } from "./pops-lib";
+import { alone, forItems, forOrder, orderTags, soloAdd, soloBlocked } from "./pops-lib";
 
 const typed = (k: string, s: string) => k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 8 ? s : s === "0" ? k : s + k;
 // nothing changed: the main button stays greyed out
@@ -31,16 +31,15 @@ const freeOf = (type: "pct" | "amt") => (type === "pct" ? "_free_pct" : "_free_a
 type DiscLine = { idx: number; name: string; qty: number; price: number; disc?: number; discPct?: number; discs?: LineDisc[] };
 type LineDiscRes = { idx: number; disc?: number; discPct?: number; discs?: LineDisc[] };
 export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, area, onDone, lines, onLineDone }: { x: Ctx; cart: Line[]; cur: (n: number) => string; sym: string; allowPct: boolean; allowAmt: boolean; init: Disc; area: { cartW: string };
-  onDone: (d: Disc | undefined) => void; lines: DiscLine[]; onWhole?: () => void; onLineDone: (r: LineDiscRes[]) => void }) {
+  onDone: (d: Disc | undefined) => void; lines: DiscLine[]; onLineDone: (r: LineDiscRes[]) => void }) {
   const all = dsHere(x), sets = all.filter(forOrder);   // the whole order: "Order" and "Order & Item" discounts; picked items: "Item" and "Order & Item" ones
   const sub = cart.reduce((a, l) => a + (+l.price || 0) * (+l.qty || 0) - (+(l.disc ?? 0) || 0), 0);
-  // some items picked: their discounts (Remove takes them off); every item picked = the whole order
   // items picked (even all of them): an item discount, with how many of each to discount; none picked = the whole order
-  if (lines.length) return <ItemDiscWin lines={lines} sets={[...FREE(allowPct, allowAmt), ...all.filter(forItems)]} cur={cur} area={area} onClose={() => onDone(undefined)} onLineDone={onLineDone} />;
+  if (lines.length) return <ItemDiscWin lines={lines} sets={[...FREE(allowPct, allowAmt), ...all.filter(forItems)]} cur={cur} dec={DEC(x.S)} area={area} onClose={() => onDone(undefined)} onLineDone={onLineDone} />;
   // the whole order: the shared window (saved discounts or an open one)
   // what the order has now: saved ones by their id, a custom % / amount as its tile with the value typed
   const back = (o: { type: "pct" | "amt"; value: number; setId?: string; setVal?: number }) => (o.setId ? { id: o.setId, val: o.setVal } : { id: freeOf(o.type), val: o.value });
-  return <DiscWin sym={sym} cur={cur} sub={sub} allowPct={allowPct} allowAmt={allowAmt} area={area} sets={[...FREE(allowPct, allowAmt), ...sets]}
+  return <DiscWin sym={sym} cur={cur} dec={DEC(x.S)} sub={sub} allowPct={allowPct} allowAmt={allowAmt} area={area} sets={[...FREE(allowPct, allowAmt), ...sets]}
     init={null} initList={init?.list?.length ? init.list.map(back) : init && (init.setId || +init.value > 0) ? [back(init)] : []}
     saveOf={(dd, t, val) => dd && !dd.free ? dsCalc(x, cart, dd, val).amt : !(val > 0) ? 0 : t === "pct" ? sub * Math.min(100, val) / 100 : Math.min(sub, val)}
     offOf={dd => { if (dd.open || !cart.length) return ""; const c = dsCalc(x, cart, dd, 0); return c.amt > 0 ? "" : c.why || "Not for this order"; }}
@@ -54,7 +53,7 @@ export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, area,
 
 // Discount on picked items (POS and Call Center): the picked items with their totals, and the saved discounts set for items ("Item" or "Order & Item") as tiles;
 // Apply puts the chosen one on each picked item (a saved "open" one takes its value on the keypad); Remove takes their discount off
-export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }: { lines: DiscLine[]; cur: (n: number) => string; area: { cartW: string }; onClose: () => void; onLineDone: (r: LineDiscRes[]) => void; sets?: any[] }) {
+export function ItemDiscWin({ lines, cur, dec = 2, area, onClose, onLineDone, sets = [] }: { lines: DiscLine[]; cur: (n: number) => string; dec?: number; area: { cartW: string }; onClose: () => void; onLineDone: (r: LineDiscRes[]) => void; sets?: any[] }) {
   const one = lines.length === 1 ? lines[0] : null, full = lines.reduce((a, l) => a + l.price * l.qty, 0);
   // several discounts can be picked: each on the item's original total, added up (never more than the item); an open one takes its value first
   const [picked, setPicked] = useState<{ set: any; value: number }[]>([]), [ask, setAsk] = useState<any>(null), [v, setV] = useState("");
@@ -66,16 +65,18 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
   const res: LineDiscRes[] | null = picked.length ? lines.map(e => { const n = nOf(e), f = e.price * n, ids = picked.map(z => z.set.id);
     const add: LineDisc[] = picked.map(({ set, value }) => { const pct = set.type !== "fixed"; let d = pct ? f * Math.min(100, value) / 100 : Math.min(value, f); const capped = pct && set.maxDiscount != null && d > +set.maxDiscount; if (capped) d = +set.maxDiscount;
       const who = set.free ? { name: "Discount" } : { name: set.name, setId: set.id };   // a custom one is not a saved discount: no link
-      return pct && n === e.qty && !capped ? { ...who, pct: Math.min(100, value) } : { ...who, amt: +d.toFixed(2), ...(pct ? { rate: Math.min(100, value) } : {}) }; });
+      return pct && n === e.qty && !capped ? { ...who, pct: Math.min(100, value) } : { ...who, amt: +d.toFixed(dec), ...(pct ? { rate: Math.min(100, value) } : {}) }; });
     const custom = picked.some(z => z.set.free);   // a new custom discount replaces the item's earlier one
-    const discs = [...have(e).filter(d => (d.setId ? !ids.includes(d.setId) : !custom)), ...add], F = e.price * e.qty;
-    const disc = +Math.min(F, discs.reduce((a, d) => a + (d.pct ? F * d.pct / 100 : +(d.amt || 0)), 0)).toFixed(2);
+    // a new one that can't be combined replaces the item's other discounts; any new one replaces an earlier one that can't be combined
+    const solo = picked.some(z => alone(z.set)), kept = solo ? [] : have(e).filter(d => (d.setId ? !ids.includes(d.setId) && !alone(sets.find(s => s.id === d.setId)) : !custom));
+    const discs = [...kept, ...add], F = e.price * e.qty;
+    const disc = +Math.min(F, discs.reduce((a, d) => a + (d.pct ? F * d.pct / 100 : +(d.amt || 0)), 0)).toFixed(dec);
     return { idx: e.idx, disc, discs }; }) : null;
   const off = res ? res.reduce((a, r) => a + (r.disc || 0), 0) : 0;
   const tap = (x: any) => { const on = picked.some(z => z.set.id === x.id);
     if (on) { setPicked(l => l.filter(z => z.set.id !== x.id)); if (ask?.id === x.id) setAsk(null); return; }
     if (x.open) { setAsk(x); setV(""); return; }
-    setAsk(null); setPicked(l => [...l, { set: x, value: +x.amount || 0 }]); };
+    setAsk(null); setPicked(l => soloAdd(l, { set: x, value: +x.amount || 0 })); };
   const pct = !!ask && ask.type !== "fixed";
   // a typed amount can't be more than the picked item, a % not more than 100
   const cap = lines.length ? Math.min(...lines.map(e => e.price * nOf(e))) : 0, vOk = +v > 0 && (pct ? +v <= 100 : +v <= cap + 1e-9), vTip = +v > 0 && !vOk ? (pct ? "Up to 100%" : "Not more than " + cur(cap)) : "";
@@ -86,20 +87,19 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
       <div className="flex h-full gap-6">
         {/* the saved discounts set for items, in tiles: tap several to add them up */}
         <div className="flex min-w-0 flex-1 flex-col relative">
-          {ask ? <TileAsk key={ask.id} grid={gridRef} id={ask.id} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot onEnter={() => { if (vOk) {  setPicked(l => [...l, { set: ask, value: +v }]); setAsk(null); setV("");  } }} footer={<>{vTip ? <p className="pb-2 text-center text-sm font-medium text-red-600">{vTip}</p> : null}<Button className="h-12 shrink-0 gap-2 px-6 text-base w-full" disabled={!vOk} onClick={() => {  setPicked(l => [...l, { set: ask, value: +v }]); setAsk(null); setV("");  }}>Add</Button></>}>
+          {ask ? <TileAsk key={ask.id} grid={gridRef} id={ask.id} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot onEnter={() => { if (vOk) { setPicked(l => soloAdd(l, { set: ask, value: +v })); setAsk(null); setV(""); } }} footer={<>{vTip ? <p className="pb-2 text-center text-sm font-medium text-red-600">{vTip}</p> : null}<Button className="h-12 shrink-0 gap-2 px-6 text-base w-full" disabled={!vOk} onClick={() => {  setPicked(l => soloAdd(l, { set: ask, value: +v })); setAsk(null); setV("");  }}>Add</Button></>}>
             <div className="flex h-16 items-center justify-between gap-3 rounded-lg border-2 border-blue-600 px-5 dark:border-blue-500"><span className="min-w-0 truncate text-sm text-gray-500 dark:text-gray-400">{ask.name}</span>
               <span className="text-3xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{pct ? (v || "0") + "%" : v || "0"}</span></div></TileAsk> : null}
           {!sets.length ? <p className="text-gray-500 dark:text-gray-400">No discounts for items. Set a discount's Qualification to Item or Order &amp; Item in the back office under Marketing → Discounts.</p> :
           <div ref={gridRef} className={cx(PICK_GRID, "relative min-h-0 flex-1 overflow-y-auto")}>
             {sets.map(x => { const z = picked.find(y => y.set.id === x.id), on = !!z || ask?.id === x.id, isP = x.type !== "fixed", big = !isP && !x.open && +x.amount > cap + 1e-9;   // an amount more than the item: greyed
-              return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={big && !z} onClick={() => tap(x)}
-                title={<span className="flex items-center gap-2.5">{isP ? <RiPercentLine className="size-6 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" /> : <RiMoneyDollarCircleLine className="size-6 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" />}<span className="truncate">{x.name}</span></span>}
+              return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={(big || soloBlocked(picked, x.id)) && !z} onClick={() => tap(x)}
+                title={<span className="flex items-center gap-2.5">{isP ? <RiPercentLine className="size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /> : <RiMoneyDollarCircleLine className="size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />}<span className="truncate">{x.name}</span></span>}
                 sub={<span className="tabular-nums">{x.open ? (z ? (isP ? z.value + "%" : cur(z.value)) : isP ? "Open %" : "Open amount") : isP ? (+x.amount || 0) + "%" : cur(+x.amount || 0)}</span>} /></div>; })}
           </div>}
         </div>
         {/* an open discount's value on the keypad; the picked items with their discounts, and what comes off */}
         <div className="flex w-[min(330px,40dvh)] shrink-0 flex-col gap-2.5">
-          
           <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">{lines.map(e => { const f = e.price * e.qty, r = res?.find(z => z.idx === e.idx), now = r?.discs || have(e); return <div key={e.idx} className="flex items-start gap-3 rounded-lg bg-gray-50 px-4 py-3 dark:bg-gray-900">
             <span className="min-w-8 text-base font-semibold text-blue-700 dark:text-blue-400">{e.qty}×</span>
             <span className="min-w-0 flex-1"><span className="block truncate text-base font-medium text-gray-900 dark:text-gray-50">{e.name}</span>
@@ -123,7 +123,7 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
 // sets: the saved discounts; saveOf: what comes off for a saved one (or the open one: null) and a typed value; offOf: why a saved one can't be used ("" when it can)
 type DiscPick = { type: "pct" | "amt"; value: number; set?: any; list?: { set: any; value: number }[] } | null | undefined;
 // several saved discounts can be picked: each is worked out on the original order amount and they add up (never more than the order)
-export function DiscWin({ sym, cur, sub, init, initSet, initList, sets: all = [], saveOf, offOf, allowPct = true, allowAmt = true, area, onDone }: { sym: string; cur: (n: number) => string; sub: number; init: { type: "pct" | "amt"; value: number } | null; initSet?: { id: string; val?: number } | null; initList?: { id: string; val?: number }[]; sets?: any[];
+export function DiscWin({ sym, cur, dec = 2, sub, init, initSet, initList, sets: all = [], saveOf, offOf, allowPct = true, allowAmt = true, area, onDone }: { sym: string; cur: (n: number) => string; dec?: number; sub: number; init: { type: "pct" | "amt"; value: number } | null; initSet?: { id: string; val?: number } | null; initList?: { id: string; val?: number }[]; sets?: any[];
   saveOf?: (set: any, type: "pct" | "amt", v: number) => number; offOf?: (set: any) => string; allowPct?: boolean; allowAmt?: boolean; area: { cartW: string }; onDone: (d: DiscPick) => void }) {
   // only the discounts made in the back office (Manage → Discounts); a saved "open" one takes its value on the keypad. The role decides % and amount ones
   const sets = all.filter(x => x.type !== "fixed" ? allowPct : allowAmt);
@@ -132,14 +132,14 @@ export function DiscWin({ sym, cur, sub, init, initSet, initList, sets: all = []
   const gridRef = useRef<HTMLDivElement>(null), closeAsk = useCallback(() => setAsk(null), []);
   const raw = (dd: any, t: "pct" | "amt", x: number) => saveOf ? saveOf(dd, t, x) : !(x > 0) ? 0 : t === "pct" ? sub * Math.min(100, x) / 100 : Math.min(sub, x);
   const offOne = (z: { set: any; value: number }) => raw(z.set, z.set.type !== "fixed" ? "pct" : "amt", z.set.open ? z.value : +z.set.amount || 0);
-  const save = +Math.min(sub > 0 ? sub : Infinity, picked.reduce((a, z) => a + offOne(z), 0)).toFixed(2);
+  const save = +Math.min(sub > 0 ? sub : Infinity, picked.reduce((a, z) => a + offOne(z), 0)).toFixed(dec);
   const changed = JSON.stringify(picked.map(z => [z.set.id, z.value])) !== JSON.stringify(start.map(z => [z.set.id, z.value]));
   const ok = picked.length > 0 && changed && save > 0;   // the cart needs items first
   const was = !!(init?.value || start.length);
   const tap = (x: any) => { const on = picked.some(z => z.set.id === x.id);
     if (on) { setPicked(l => l.filter(z => z.set.id !== x.id)); if (ask?.id === x.id) setAsk(null); return; }
     if (x.open) { setAsk(x); setV(""); return; }   // an open one takes its value first
-    setAsk(null); setPicked(l => [...l, { set: x, value: +x.amount || 0 }]); };
+    setAsk(null); setPicked(l => soloAdd(l, { set: x, value: +x.amount || 0 })); };
   const pct = !!ask && ask.type !== "fixed";
   // a typed amount can't be more than the order, a % not more than 100
   const vOk = +v > 0 && (pct ? +v <= 100 : +v <= sub + 1e-9), vTip = +v > 0 && !vOk ? (pct ? "Up to 100%" : "Not more than " + cur(sub)) : "";
@@ -150,19 +150,18 @@ export function DiscWin({ sym, cur, sub, init, initSet, initList, sets: all = []
       <div className="flex h-full gap-6">
         {/* the discounts made in the back office, in tiles: tap several to add them up */}
         <div className="flex min-w-0 flex-1 flex-col relative">
-          {ask ? <TileAsk key={ask.id} grid={gridRef} id={ask.id} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot onEnter={() => { if (vOk) {  setPicked(l => [...l, { set: ask, value: +v }]); setAsk(null); setV("");  } }} footer={<>{vTip ? <p className="pb-2 text-center text-sm font-medium text-red-600">{vTip}</p> : null}<Button className="h-12 shrink-0 gap-2 px-6 text-base w-full" disabled={!vOk} onClick={() => {  setPicked(l => [...l, { set: ask, value: +v }]); setAsk(null); setV("");  }}>Add</Button></>}>
+          {ask ? <TileAsk key={ask.id} grid={gridRef} id={ask.id} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot onEnter={() => { if (vOk) { setPicked(l => soloAdd(l, { set: ask, value: +v })); setAsk(null); setV(""); } }} footer={<>{vTip ? <p className="pb-2 text-center text-sm font-medium text-red-600">{vTip}</p> : null}<Button className="h-12 shrink-0 gap-2 px-6 text-base w-full" disabled={!vOk} onClick={() => {  setPicked(l => soloAdd(l, { set: ask, value: +v })); setAsk(null); setV("");  }}>Add</Button></>}>
             <div className="flex h-20 items-center justify-between gap-3 rounded-lg border-2 border-blue-600 px-5 dark:border-blue-500"><span className="min-w-0 truncate text-sm text-gray-500 dark:text-gray-400">{ask.name}</span>
               <span className="text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{pct ? (v || "0") + "%" : sym + (v || "0")}</span></div></TileAsk> : null}
           <div ref={gridRef} className={cx(PICK_GRID, "relative min-h-0 flex-1 overflow-y-auto")}>
             {sets.map(x => { const why = (offOf ? offOf(x) : "") || (x.type === "fixed" && !x.open && +x.amount > sub + 1e-9 ? "More than the order" : ""), z = picked.find(y => y.set.id === x.id), on = !!z || ask?.id === x.id, isP = x.type !== "fixed";
-              return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={!!why && !z} onClick={() => tap(x)}
-                title={<span className="flex items-center gap-2.5">{isP ? <RiPercentLine className="size-6 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" /> : <RiMoneyDollarCircleLine className="size-6 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" />}<span className="truncate">{x.name}</span></span>}
+              return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={(!!why || soloBlocked(picked, x.id)) && !z} onClick={() => tap(x)}
+                title={<span className="flex items-center gap-2.5">{isP ? <RiPercentLine className="size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /> : <RiMoneyDollarCircleLine className="size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />}<span className="truncate">{x.name}</span></span>}
                 sub={<span className="tabular-nums">{x.open ? (z ? (isP ? z.value + "%" : cur(z.value)) : isP ? "Open %" : "Open amount") : isP ? (+x.amount || 0) + "%" : cur(+x.amount || 0)}</span>} /></div>; })}
           </div>
         </div>
         {/* an open discount takes its value on the keypad; then what each picked one takes off, and the new total */}
         <div className="flex w-[min(330px,40dvh)] shrink-0 flex-col gap-2.5">
-          
           {picked.length ? <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">{picked.map(z => <div key={z.set.id} className="flex items-center justify-between gap-3 rounded-lg bg-gray-50 px-4 py-3 text-base dark:bg-gray-900">
             <span className="min-w-0 truncate font-medium text-gray-900 dark:text-gray-50">{z.set.name}</span><span className="tabular-nums text-emerald-600">−{cur(offOne(z))}</span></div>)}</div> : null}
           {save > 0 ? <div className="mt-auto flex items-center justify-between rounded-lg bg-emerald-50 px-5 py-4 text-lg dark:bg-emerald-500/10"><span className="text-gray-700 dark:text-gray-300">New total</span>
@@ -187,7 +186,7 @@ export function ChargesWin({ list, cur, picked, open, area, onDone }: { list: an
         <div className="min-w-0 flex-1 relative">
           {ask ? <TileAsk key={ask} grid={gridRef} id={ask} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot onEnter={() => { if (+v > 0) {  setO(m => ({ ...m, [ask]: +v })); setP(l => [...new Set([...l, ask])]); setAsk(null); setV("");  } }} footer={<Button className="h-12 shrink-0 gap-2 px-6 text-base w-full" disabled={!(+v > 0)} onClick={() => {  setO(m => ({ ...m, [ask]: +v })); setP(l => [...new Set([...l, ask])]); setAsk(null); setV("");  }}>Add</Button>}><div className="flex h-20 items-center justify-between gap-3 rounded-lg border-2 border-blue-600 px-5 dark:border-blue-500"><span className="min-w-0 truncate text-sm text-gray-500 dark:text-gray-400">{list.find(c => c.id === ask)?.name}</span><span className="text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v || "0"}</span></div></TileAsk> : null}
           {!list.length ? <p className="text-gray-500 dark:text-gray-400">No charges for this order type. Add them in the back office under Manage → Charges.</p> : <>
-            <div ref={gridRef} className={cx(PICK_GRID, "relative")}>{list.map(c => <div key={c.id} data-tile={c.id}><Pick color={c.color} on={p.includes(c.id) || ask === c.id} onClick={() => tap(c)} title={<span className="flex items-center gap-2.5"><RiMoneyDollarCircleLine className="size-6 text-blue-600 dark:text-blue-500" aria-hidden="true" />{c.name}</span>} sub={amt(c)} /></div>)}</div></>}
+            <div ref={gridRef} className={cx(PICK_GRID, "relative")}>{list.map(c => <div key={c.id} data-tile={c.id}><Pick color={c.color} on={p.includes(c.id) || ask === c.id} onClick={() => tap(c)} title={<span className="flex items-center gap-2.5"><RiMoneyDollarCircleLine className="size-6 text-gray-500 dark:text-gray-400" aria-hidden="true" />{c.name}</span>} sub={amt(c)} /></div>)}</div></>}
         </div>
       </div>
     </Panel>);
@@ -243,7 +242,7 @@ export function TagsPop({ S, init, area, onDone }: { S: Data; init: string[]; ar
     <Panel area={area} title="Tags" onClose={() => onDone(null)} action={<Button disabled={same(sel, init)} onClick={() => onDone(sel)} className="h-12 shrink-0 gap-2 px-6 text-base">Save</Button>}>
       {!l.length ? <p className="text-gray-500 dark:text-gray-400">No order tags yet. Add them in the back office under Manage → Tags.</p> :
         <div className={PICK_GRID}>{l.map(t => { const on = sel.includes(t.id);
-          return <Pick key={t.id} color={t.color} on={on} onClick={() => setSel(v => (on ? v.filter(y => y !== t.id) : [...v, t.id]))} title={<span className="flex items-center gap-2.5"><RiPriceTag3Line className="size-6 text-blue-600 dark:text-blue-500" aria-hidden="true" />{t.name}</span>} />; })}</div>}
+          return <Pick key={t.id} color={t.color} on={on} onClick={() => setSel(v => (on ? v.filter(y => y !== t.id) : [...v, t.id]))} title={<span className="flex items-center gap-2.5"><RiPriceTag3Line className="size-6 text-gray-500 dark:text-gray-400" aria-hidden="true" />{t.name}</span>} />; })}</div>}
     </Panel>);
 }
 

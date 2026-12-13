@@ -3,7 +3,6 @@
 //  note(): a plain message ("Order sent", "Draft saved")
 //  bar(): connection changes ("Back online")
 //  banner(): a new order waiting, with Open
-//  saleTick(): a sale is done
 import { toast } from "@/components/tremor/lib/useToast";
 
 const show = (text: string, variant: "info" | "success" | "warning" | "error", duration = Math.min(4000, 1800 + text.length * 25)) => { toast({ title: text, variant, duration }); };
@@ -25,6 +24,3 @@ export function banner(text: string, onOpen: () => void) {
 }
 
 export const notify = (text: string) => { nudge(); show(text, /^Couldn't|^Could not/.test(text) ? "error" : "warning"); };
-
-// a sale is done
-export const saleTick = () => show("Sale complete", "success", 2000);

@@ -1,4 +1,4 @@
-// Skwyd Hub admin (admin.skwydhub.com): the data every page shares, from rpc slick_pa_overview, and small helpers
+// Skwyd Hub admin (admin.skwydhub.com): the data every page shares, from rpc skwyd_pa_overview, and small helpers
 // (the same lists and rules as hub.html: countries with dialing code and currency, business categories, modules, plan states).
 import { sb } from "@/lib/supabase";
 import { WORLD } from "@/lib/world";
@@ -11,7 +11,7 @@ export const AdminCtx = createContext<Admin>(null as any);
 export const useAdmin = () => useContext(AdminCtx);
 
 export const money = (v: any, cur = "") => (cur ? cur + " " : "") + Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const dmy = (d: any) => { if (!d) return "—"; const x = new Date(d); return String(x.getDate()).padStart(2, "0") + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + x.getFullYear(); };
+export const dmy = (d: any) => { if (!d) return "—"; const x = new Date(d); if (isNaN(+x)) return "—"; return String(x.getDate()).padStart(2, "0") + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + x.getFullYear(); };
 export const isoDay = (d: any) => { if (!d) return ""; const x = new Date(d); return new Date(+x - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 // the end of that day here (with the time zone), so the day reads back the same (isoDay) instead of shifting each save
 export const endOf = (iso: string) => iso ? new Date(iso + "T23:59:59").toISOString() : null;
@@ -36,6 +36,6 @@ export const fullPhone = (country: string, num: string) => { num = String(num ||
 // an invoice, printed by the same page as the portal (invoice-doc.js at the site's root)
 let docP: Promise<void> | null = null;
 export const showInvoice = async (inv: any, settings: any, c: any) => {
-  if (!(window as any).skwydInvoice) await (docP ||= new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/invoice-doc.js?v=1"; s.onload = () => res(); s.onerror = () => { docP = null; rej(new Error("The invoice page couldn't load.")); }; document.head.appendChild(s); }));
+  if (!(window as any).skwydInvoice) await (docP ||= new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/invoice-doc.js?v=2"; s.onload = () => res(); s.onerror = () => { docP = null; rej(new Error("The invoice page couldn't load.")); }; document.head.appendChild(s); }));
   (window as any).skwydInvoice(inv, settings || {}, { name: c?.name ?? inv.company, accountNo: c?.account_no ?? inv.accountNo, email: c?.email, phone: c?.phone, country: c?.country });
 };

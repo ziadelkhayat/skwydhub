@@ -170,7 +170,7 @@ function MyPw({ owner, email, onClose }: { owner: boolean; email: string; onClos
       <div className="flex justify-end gap-3"><Button variant="secondary" type="button" onClick={onClose}>Close</Button><Button type="submit" disabled={busy}>Save</Button></div></form><DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }
 
-/* ---------- Subscription: the Skwyd Hub plan (rpc slick_my_subscription), modules, plan lines and invoices ---------- */
+/* ---------- Subscription: the Skwyd Hub plan (rpc skwyd_my_subscription), modules, plan lines and invoices ---------- */
 const sDate = (v?: string) => { if (!v) return "—"; const d = new Date(v); return isNaN(+d) ? "—" : String(d.getDate()).padStart(2, "0") + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + d.getFullYear(); };
 const sDays = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
 let invP: Promise<any> | null = null;
@@ -179,7 +179,7 @@ const loadInv = () => (window as any).skwydInvoice ? Promise.resolve((window as 
 export function SubscriptionPage() {
   const nowT = useNow();
   const [sub, setSub] = useState<any>(undefined);
-  useEffect(() => { sb.rpc("slick_my_subscription").then(({ data, error }) => setSub(error ? null : data || null)); }, []);
+  useEffect(() => { sb.rpc("skwyd_my_subscription").then(({ data, error }) => setSub(error ? null : data || null)); }, []);
   if (sub === undefined) return <><PageBreadcrumb pageTitle="Subscription" /><p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading your plan…</p></>;
   if (!sub) return <><PageBreadcrumb pageTitle="Subscription" /><EmptyState text="Couldn't load your plan. Check your connection and reload." /></>;
   const s = sub, cur = s.billing?.currency || s.quote?.currency || "USD", m = (n: any, c?: string) => (c || cur) + " " + (+n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });

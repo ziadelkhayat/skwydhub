@@ -2,9 +2,10 @@
 // The same steps and rules as the old order.html; the screens read it with useOrder().
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
+import { toast as tremorToast } from "@/components/tremor/lib/useToast";
 import { sb } from "@/lib/supabase";
 import { PREVIEW, lsGet, lsSet, qrBranch, qrTable } from "./data";
-import { fitCart, modeOn, oos, tkLive, tkStep, tkSteps, tkTitle, TBAD, visible, zoneAt, zoneList, type At } from "./logic";
+import { fitCart, isMine, lineKey, modeOn, oos, tkLive, tkStep, tkSteps, tkTitle, TBAD, visible, zoneAt, zoneList, type At } from "./logic";
 import { money, money2 } from "./money";
 import type { Addr, CartLine, Menu, Mode, PastOrder, Product, Profile } from "./types";
 
@@ -32,7 +33,6 @@ export function useOrderState(m: Menu) {   // m changes only in the back office'
   const setUser = (u: User | null) => { live.current.user = u; setUserS(u); };
   const setProf = (p: Profile | null) => { live.current.prof = p; setProfS(p); };
   const [sheet, setSheet] = useState<Sheet | null>(null), [item, setItem] = useState<ItemOpen | null>(null);
-  const [toastMsg, setToastMsg] = useState<{ t: string; n: number } | null>(null);
   const [now, setNow] = useState(() => Date.now());   // the clock, moved on every minute so open / closed shows right while the page stays open
   useEffect(() => { const x = setInterval(() => setNow(Date.now()), 60000); return () => clearInterval(x); }, []);
   const goCart = useRef(false), authThen = useRef<(() => void) | null>(null), acctThen = useRef<(() => void) | null>(null);
@@ -44,12 +44,12 @@ export function useOrderState(m: Menu) {   // m changes only in the back office'
   const usd = money(m.pub), usd2 = money2(m.pub);
   const show = m.cfg.show || {}, co = m.cfg.checkout || {};
 
-  const toast = (t: string) => setToastMsg({ t, n: Date.now() });
+  /** a short message: Tremor's Toast (the Toaster is on the page) */
+  const toast = (t: string, variant: "success" | "info" | "warning" | "error" = "success") => { tremorToast({ title: t, variant, duration: 2400 }); };
   // the menu is reloaded every few minutes while the page is open: the basket follows it (items no longer sold leave, prices are the new ones)
   const [mSeen, setMSeen] = useState(m);
   if (mSeen !== m) { setMSeen(m); const f = fitCart(at, cart);
-    if (f.length !== cart.length || f.some((x, i) => x.price !== cart[i].price)) { setCart(f); if (f.length < cart.length) setToastMsg({ t: "Some items in your basket aren't available anymore", n: (toastMsg?.n || 0) + 1 }); } }
-  useEffect(() => { if (!toastMsg) return; const x = setTimeout(() => setToastMsg(null), 1800); return () => clearTimeout(x); }, [toastMsg]);
+    if (f.length !== cart.length || f.some((x, i) => x.price !== cart[i].price)) { setCart(f); if (f.length < cart.length) setTimeout(() => toast("Some items in your basket aren't available anymore", "warning"), 0); } }
 
   /** the basket follows the order type and store: items not sold there leave, prices are that store's */
   const refit = (mo: Mode, b: string) => setCart(c => fitCart({ m, mode: mo, branch: b }, c));
@@ -84,7 +84,7 @@ export function useOrderState(m: Menu) {   // m changes only in the back office'
     const { data } = sb.auth.onAuthStateChange((ev, s) => { if (s?.user) setUser(s.user); if (ev === "SIGNED_OUT") { setUser(null); setProf(null); } });
     return () => data.subscription.unsubscribe();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens
-  }, []);    
+  }, []);
   async function saveAddrs(list: Addr[]) {
     setAddrs(list); const { user: u, prof: pf } = live.current; if (!u || !pf) return;   // addresses are only saved to a signed-in account
     setProf({ ...pf, addresses: list });
@@ -121,7 +121,7 @@ export function useOrderState(m: Menu) {   // m changes only in the back office'
       acctThen.current = () => openCart("details"); return setSheet({ k: "acct", view: "profile", msg: "Add your name and phone number to finish your profile before ordering." }); }
     setSheet({ k: "checkout" });
   }
-  const lineCount = (p: Product) => cart.filter(i => i.productId === p.id || (p.variants || []).some(v => v.productId === i.productId)).reduce((a, i) => a + i.qty, 0);
+  const lineCount = (p: Product) => cart.filter(i => isMine(p, i)).reduce((a, i) => a + i.qty, 0);
   const buzz = () => { try { navigator.vibrate?.(30); } catch { /* no vibration */ } };
 
   // ---------- past orders and live tracking ----------
@@ -145,7 +145,7 @@ export function useOrderState(m: Menu) {   // m changes only in the back office'
     try { navigator.vibrate?.([180, 90, 180]); } catch { /* none */ }
     try { const a = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)(), g = a.createGain(); g.connect(a.destination);
       [880, 1175].forEach((f, i) => { const os = a.createOscillator(); os.frequency.value = f; os.connect(g); g.gain.setValueAtTime(0.08, a.currentTime); os.start(a.currentTime + i * 0.18); os.stop(a.currentTime + i * 0.18 + 0.15); }); } catch { /* no sound */ }
-    toast(title + (o.no ? " · #" + o.no : ""));
+    toast(title + (o.no ? " · #" + o.no : ""), TBAD.includes(o.status || "") ? "error" : "info");
     if (!("Notification" in window) || Notification.permission !== "granted") return;
     const opt: NotificationOptions = { body, tag, icon: m.cfg.theme?.logo || undefined, data: { url: location.href.split("#")[0] + "#track=" + o.id } };
     (navigator.serviceWorker?.getRegistration?.() || Promise.resolve(null)).then(r => { if (r) return r.showNotification(m.brand.name + " · " + title, opt); new Notification(m.brand.name + " · " + title, opt); }).catch(() => { try { new Notification(m.brand.name + " · " + title, opt); } catch { /* blocked */ } });
@@ -166,7 +166,7 @@ export function useOrderState(m: Menu) {   // m changes only in the back office'
   }
   useEffect(() => { const h = location.hash.match(/^#track=(.+)$/); if (h) setTimeout(() => trkOpen(decodeURIComponent(h[1])), 300); else setTimeout(trkPoll, 800);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens
-    const v = () => { if (!document.hidden && live.current.user) void trkPoll(); }; document.addEventListener("visibilitychange", v); return () => { document.removeEventListener("visibilitychange", v); clearTimeout(timer.current); }; }, [user?.id]);    
+    const v = () => { if (!document.hidden && live.current.user) void trkPoll(); }; document.addEventListener("visibilitychange", v); return () => { document.removeEventListener("visibilitychange", v); clearTimeout(timer.current); }; }, [user?.id]);
   function trkOpen(id: string) { setSheet(null); setTk(t => { const n = { ...t, id }; tkRef.current = n; return n; }); if (id !== "_new" && location.hash !== "#track=" + id) history.replaceState(null, "", "#track=" + id); setTimeout(trkPoll, 0); }
   function trkClose() { setTk(t => { const n = { ...t, id: null }; tkRef.current = n; return n; }); if (/^#track=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); }
   /** right after an order is placed: the status page from what was sent, then the real order once the server has it */
@@ -183,17 +183,17 @@ export function useOrderState(m: Menu) {   // m changes only in the back office'
     let skipped = 0; const next = [...cart.map(i => ({ ...i }))];
     (o.items || []).forEach(it => { const p = m.products.find(x => x.id === it.productId);
       if (!p || !visible(at).some(v => v.id === p.id) || oos(at, p)) { skipped++; return; }
-      const k = (x: CartLine) => x.productId + "|" + (x.options || []).map(y => y.id).sort().join(",") + "|" + (x.note || ""), ex = next.find(i => k(i) === k(it));
+      const k = (x: CartLine) => lineKey(x.productId, x.options, x.note), ex = next.find(i => k(i) === k(it));
       if (ex) ex.qty += +it.qty || 1; else next.push({ ...it, qty: +it.qty || 1 }); });
     const fitted = fitCart(at, next); setCart(fitted);
-    if (!fitted.length) return toast("These items aren't available right now");
-    if (skipped) toast(skipped === 1 ? "1 item isn't available and was left out" : skipped + " items aren't available and were left out");
+    if (!fitted.length) return toast("These items aren't available right now", "warning");
+    if (skipped) toast(skipped === 1 ? "1 item isn't available and was left out" : skipped + " items aren't available and were left out", "warning");
     setSheet({ k: "basket" });
   }
 
   return { m, at, mode, setMode, branchId, pickBranch, tableNo, setTableNo, setBranchId, zone, zoneId, curBranch, addr, addrs, setAddr, addrDone, saveAddrs, setAddrs,
     cart, setCart, q, setQ, view, setView, user, setUser, prof, setProf, loadProf, fullName, inits, openAuth, afterAuth, signOut, openAcct, authThen, acctThen, goCart,
-    favs, isFav, togFav, now, sheet, setSheet, item, setItem, openCart, lineCount, buzz, toast, toastMsg, usd, usd2, show, co,
+    favs, isFav, togFav, now, sheet, setSheet, item, setItem, openCart, lineCount, buzz, toast, usd, usd2, show, co,
     tk, trkOpen, trkClose, placed, reorder, myOrders, OHK, zoneList: () => zoneList(m), visibleIds: () => visible(at).map(p => p.id) };
 }
 

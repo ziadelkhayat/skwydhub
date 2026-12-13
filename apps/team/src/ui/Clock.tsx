@@ -3,7 +3,7 @@
 import * as Location from "expo-location";
 import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
-import { addD, distM, dmy, hm, isNet, rpc, t5, ymd } from "../lib/sb";
+import { addD, bizNow, bizToday, bizYmd, distM, dmy, hm, isNet, rpc, t5, todayD, TZ, ymd } from "../lib/sb";
 import { useTeam } from "../lib/team";
 import { C, R } from "../lib/theme";
 import { Btn, Card, T } from "./kit";
@@ -12,7 +12,7 @@ export function Clock({ onHours }: { onHours: () => void }) {
   const { me, queue, addPunch, refresh, setNote } = useTeam();
   const [now, setNow] = useState(new Date()), [next, setNext] = useState<any>(null), [busy, setBusy] = useState(false), [msg, setMsg] = useState("");
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 10000); return () => clearInterval(t); }, []);
-  useEffect(() => { const d = new Date(); rpc<any[]>("skwyd_team_shifts", { p_from: ymd(d), p_to: ymd(addD(d, 14)) }).then(l => setNext(l.find(x => new Date(x.day + "T" + t5(x.end) + ":00") > new Date() || x.day > ymd(d)) || null)).catch(() => {}); }, []);
+  useEffect(() => { const d = todayD(); rpc<any[]>("skwyd_team_shifts", { p_from: ymd(d), p_to: ymd(addD(d, 14)) }).then(l => setNext(l.find(x => shiftEnd(x) > bizNow()) || null)).catch(() => {}); }, []);
   // clocked in right now: the server's answer, then any punches still waiting to be sent
   let open: any = me?.open || null; queue.forEach(p => { open = p.in ? { at: p.at, branchId: p.branchId, pending: true } : null; });
   const br = open ? me!.branches.find(b => b.id === open.branchId)?.name || "" : "";
@@ -22,7 +22,8 @@ export function Clock({ onHours }: { onHours: () => void }) {
     let c: Location.LocationObjectCoords;
     try {
       const p = await Location.requestForegroundPermissionsAsync(); if (p.status !== "granted") return fail("Allow location for SKWYD Team to clock in (phone Settings → Apps → SKWYD Team → Permissions).");
-      c = (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High })).coords;
+      // no GPS fix (indoors, location services off) must not leave the button stuck on "Checking location…"
+      c = (await Promise.race([Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }), new Promise<never>((_, no) => setTimeout(() => no(new Error("timeout")), 25000))])).coords;
     } catch { return fail("Couldn't get your location. Turn on Location and try again."); }
     // the distance is checked on the phone too, so an offline punch isn't saved from the wrong place
     const near = (me!.branches || []).filter(b => b.lat != null && b.lng != null).map(b => ({ ...b, m: distM(c.latitude, c.longitude, +b.lat!, +b.lng!) })).sort((a, z) => a.m - z.m)[0];
@@ -33,7 +34,7 @@ export function Clock({ onHours }: { onHours: () => void }) {
     if (queue.length) return keep();   // older punches still waiting: keep the order
     try { const r: any = await rpc("skwyd_team_punch", { p_lat: punch.lat, p_lng: punch.lng, p_acc: punch.acc, p_at: punch.at, p_in: punch.in });
       if (r?.error) return fail(r.error);
-      setNote(r.clockedIn ? `Clocked in at ${r.branch}${r.late ? " · " + r.late + " min late" : ""}` : `Clocked out · ${r.branch}`); await refresh(); setBusy(false); }
+      setNote(r.clockedIn ? `Clocked in at ${r.branch}${r.late ? " · " + r.late + " min late" : ""}` : `Clocked out · ${r.branch}`); setBusy(false); await refresh().catch(() => {}); }
     catch (e) { if (isNet(e)) return keep(); fail((e as any)?.message || "Something went wrong"); }
   };
   return (
@@ -41,7 +42,7 @@ export function Clock({ onHours }: { onHours: () => void }) {
       <T w="s" size={20}>Today</T>
       <Card style={{ padding: 22, alignItems: "center", gap: 10 }}>
         <T w="b" size={48}>{hm(now)}</T>
-        <T color={C.mut}>{now.toLocaleDateString("en-GB", { weekday: "long" })} · {dmy(now)}</T>
+        <T color={C.mut}>{now.toLocaleDateString("en-GB", { weekday: "long", timeZone: TZ })} · {dmy(bizYmd(now))}</T>
         <Btn kind={open ? "outline" : "primary"} height={64} style={{ alignSelf: "stretch", borderRadius: R.lg }} textStyle={{ fontSize: 18 }} label={busy ? "Checking location…" : open ? "Clock Out" : "Clock In"} disabled={busy} onPress={press} />
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: open ? C.ok : C.mut2 }} />
           <T w="m" color={open ? C.ok : C.mut}>{open ? `Clocked in since ${hm(open.at)}${br ? " · " + br : ""}` : "Not clocked in"}</T></View>
@@ -52,11 +53,13 @@ export function Clock({ onHours }: { onHours: () => void }) {
       <Card style={{ padding: 16, gap: 8 }}>
         <T w="s" size={16}>Next Shift</T>
         {next ? <>
-          <Row l="Day" r={next.day === ymd(new Date()) ? "Today" : new Date(next.day + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long" }) + " " + dmy(next.day)} />
+          <Row l="Day" r={next.day === bizToday() ? "Today" : new Date(next.day + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long" }) + " " + dmy(next.day)} />
           <Row l="Time" r={`${t5(next.start)} – ${t5(next.end)}`} />{next.branch ? <Row l="Store" r={next.branch} /> : null}{next.jobTitle ? <Row l="Job" r={next.jobTitle} /> : null}
         </> : <T color={C.mut}>No shift in the next two weeks.</T>}
       </Card>
     </ScrollView>
   );
 }
-export const Row = ({ l, r }: { l: string; r: string }) => <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 10 }}><T color={C.mut}>{l}</T><T w="m" style={{ flexShrink: 1, textAlign: "right" }}>{r}</T></View>;
+// a shift that ends at or before its start time ends the next day (e.g. 18:00 – 02:00)
+const shiftEnd = (x: any) => (t5(x.end) <= t5(x.start) ? ymd(addD(new Date(x.day + "T12:00:00"), 1)) : x.day) + "T" + t5(x.end);   // business-local, as bizNow()
+const Row = ({ l, r }: { l: string; r: string }) => <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 10 }}><T color={C.mut}>{l}</T><T w="m" style={{ flexShrink: 1, textAlign: "right" }}>{r}</T></View>;

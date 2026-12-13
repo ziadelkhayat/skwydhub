@@ -69,7 +69,7 @@ reset role;
 select 'nothing changed by reports-only: ' || case when jsonb_array_length(pg_temp.tc()->'log') = 2 and not ((select data->'lines' from settings where id = 'payroll_2026-11' and company_id = 'co_eatout') ? 'usr_s_rep') then 'ok' else 'FAIL' end;
 -- signed out
 set local role anon;
-select 'signed out may not call them: ' || case when not has_function_privilege('anon', 'skwyd_tc_edit(text,text,text,text,text,text)', 'execute')
+select 'signed out may not call them: ' || case when not has_function_privilege('anon', (select oid from pg_proc where proname = 'skwyd_tc_edit'), 'execute')
   and not has_function_privilege('anon', 'skwyd_setting_set(text,text[],jsonb)', 'execute') and not has_function_privilege('anon', 'skwyd_setting_merge(text,jsonb)', 'execute') then 'ok' else 'FAIL' end;
 reset role;
 rollback;

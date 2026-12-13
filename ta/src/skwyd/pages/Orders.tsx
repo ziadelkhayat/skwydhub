@@ -21,8 +21,8 @@ import { downloadCsv } from "@/components/tremor/data-table/textOf";
 import { TabNavigationLink } from "@/components/tremor/TabNavigation";
 import { StatusDot } from "@/pos/ui/StatusDot";
 import { extraSt } from "@/pos/ui/status-lib";
-import { addDay, bizDateOf, dayStart, tzOf } from "../ui/date-lib";
-import { ORD_ST, SGRP, TYPE_LBL, bizDateTxt, camel, chkNo, cutOf, ordRef, srcOf, tel, useBizDate, useOrderOpts } from "./orders-lib";
+import { addDay, bizDateOf, cutOf, dayStart, tzOf } from "../ui/date-lib";
+import { ORD_ST, SGRP, TYPE_LBL, bizDateTxt, camel, chkNo, ordRef, srcOf, tel, useBizDate, useOrderOpts } from "./orders-lib";
 
 const ORD_TABS: [string, string][] = [["all", "All"], ["today", "Today"], ["draft", "Draft"], ["pending", "Pending"], ["active", "Active"], ["dispatched", "Dispatched"], ["ahead", "Ahead"], ["online", "API"]];
 const chlOf = (o: any) => chName(o);   // no channel saved = a POS order; a marketplace order shows the aggregator's name
@@ -68,7 +68,6 @@ export default function OrdersPage() {
   const co: any = sets.find(x => x.id === "company"), cut = cutOf(co?.dayEnd), tz = tzOf(co);   // the company's day start and time zone, for the date filter and the Today tab
   const [tab, setTab] = useState("all"), [q, setQ] = useState(""), [page, setPage] = useState(1);
   const [rows, setRows] = useState<any[]>([]), [count, setCount] = useState(0), [loading, setLoading] = useState(true), [err, setErr] = useState("");
- 
   const [tick, setTick] = useState(0), [exporting, setExporting] = useState(false);
   const [F, setF] = useState<Record<string, string>>({}), [fOpen, setFOpen] = useState(false);
   const opts = useOrderOpts();

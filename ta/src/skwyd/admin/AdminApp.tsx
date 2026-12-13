@@ -1,12 +1,12 @@
+// Skwyd Hub admin (admin.skwydhub.com) in the portal's TailAdmin look: sign in with email and password (Skwyd Hub admins only),
+// then Dashboard, Companies (each company's plan, owner and invoices), Invoices, Price List and Settings. Replaces the old hub.html admin.
 import { Callout } from "@/components/tremor/Callout";
 import { itemCls } from "@/components/layout/app-layout/sidebar-lib";
 import { Label } from "@/components/tremor/Label";
-// Skwyd Hub admin (admin.skwydhub.com) in the portal's TailAdmin look: sign in with email and password (Skwyd Hub admins only),
-// then Dashboard, Companies (each company's plan, owner and invoices), Invoices, Price List and Settings. Replaces the old hub.html admin.
 import { Button } from "@/components/tremor/Button";
 import { Input } from "@/components/tremor/Input";
 import { useTheme } from "@/contexts";
-import { sb } from "@/lib/supabase";
+import { PORTAL_URL, sb } from "@/lib/supabase";
 import { cx, focusRing } from "@/components/tremor/utils";
 import { RiBillLine, RiBuilding2Line, RiDashboardLine, RiMenuLine, RiMore2Fill, RiPriceTag3Line, RiSettings5Line } from "@remixicon/react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSubMenu, DropdownMenuSubMenuContent, DropdownMenuSubMenuTrigger, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
@@ -16,6 +16,7 @@ import { NavLink, Route, Routes, useLocation } from "react-router";
 import { Toaster } from "../ui/toast";
 import { SkwydLogo } from "@/components/shared/skwyd-logo";
 import { ConfirmHost } from "../ui/confirm";
+import { toast } from "../ui/toast-lib";
 import { AdminCtx, initials, rpc, useAdmin, type Admin, type Overview } from "./data";
 
 const Pages = { dash: lazy(() => import("./pages").then(m => ({ default: m.AdminDashboard }))), cos: lazy(() => import("./pages").then(m => ({ default: m.Companies }))),
@@ -26,9 +27,9 @@ const Spin = () => <div className="flex min-h-[50vh] items-center justify-center
 
 export default function AdminApp() {
   const [phase, setPhase] = useState<"boot" | "in" | "out">("boot"), [msg, setMsg] = useState(""), [data, setData] = useState<Overview | null>(null), [view, setView] = useState<any>(null), [me, setMe] = useState({ email: "" });
-  const load = async () => { setData(await rpc<Overview>("slick_pa_overview")); try { setView(await rpc("slick_my_view")); } catch { setView(null); } };
+  const load = async () => { setData(await rpc<Overview>("skwyd_pa_overview")); try { setView(await rpc("skwyd_my_view")); } catch { setView(null); } };
   const boot = () => sb.auth.getSession().then(async ({ data: { session } }) => { if (!session) return setPhase("out");
-    let ok = false; try { ok = await rpc<boolean>("slick_is_platform_admin"); } catch { /* not an admin */ }
+    let ok = false; try { ok = await rpc<boolean>("skwyd_is_platform_admin"); } catch { /* not an admin */ }
     if (!ok) { await sb.auth.signOut(); setMsg("This account isn't a Skwyd Hub admin."); return setPhase("out"); }
     setMe({ email: session.user.email || "" }); try { await load(); setPhase("in"); } catch (e: any) { setMsg(e.message); setPhase("out"); } });
   useEffect(() => { document.title = "skwyd admin"; void boot(); }, []);
@@ -49,7 +50,7 @@ function SignIn({ msg, onIn }: { msg: string; onIn: () => void }) {
         <div><Label htmlFor="ae" className="mb-1.5 block text-sm font-medium text-gray-900 dark:text-gray-50">Email <span className="text-red-600 dark:text-red-500">*</span></Label><Input id="ae" type="email" autoComplete="username" required value={em} onChange={e => setEm(e.target.value)} /></div>
         <div><Label htmlFor="ap" className="mb-1.5 block text-sm font-medium text-gray-900 dark:text-gray-50">Password <span className="text-red-600 dark:text-red-500">*</span></Label><Input id="ap" type="password" autoComplete="current-password" required value={pw} onChange={e => setPw(e.target.value)} /></div>
         {err && <p className="text-sm text-red-600 dark:text-red-500">{err}</p>}
-        <Button type="button" className="h-9 w-full" disabled={busy}>{busy ? "Signing in…" : "Sign In"}</Button>
+        <Button type="submit" className="h-9 w-full" disabled={busy}>{busy ? "Signing in…" : "Sign In"}</Button>
       </div></form></div>;
 }
 
@@ -77,8 +78,8 @@ function Shell() {
     <main className="min-w-0 lg:pl-72"><div>
       <div className="mx-auto w-full max-w-(--breakpoint-2xl) p-4 sm:px-6 sm:pt-8 sm:pb-10 lg:px-10 lg:pt-2">
       {view && <Callout className="mb-6" title={`Viewing ${view.name} in the portal`}>
-        <div className="flex flex-wrap items-center gap-2"><Button asChild variant="secondary" className="gap-2"><a href="https://dev.portal.skwydhub.com/" target="_blank" rel="noreferrer">Open</a></Button>
-        <Button variant="secondary" type="button" onClick={async () => { await rpc("slick_stop_view"); await reload(); }}>Stop Viewing</Button></div></Callout>}
+        <div className="flex flex-wrap items-center gap-2"><Button asChild variant="secondary" className="gap-2"><a href={PORTAL_URL} target="_blank" rel="noreferrer">Open</a></Button>
+        <Button variant="secondary" type="button" onClick={async () => { try { await rpc("skwyd_stop_view"); await reload(); } catch (e: any) { toast(e.message, "error"); } }}>Stop Viewing</Button></div></Callout>}
       <Suspense fallback={<Spin />}><Routes>
         <Route index element={<Pages.dash />} /><Route path="/companies" element={<Pages.cos />} /><Route path="/company" element={<Pages.co />} />
         <Route path="/invoices" element={<Pages.inv />} /><Route path="/prices" element={<Pages.prices />} /><Route path="/settings" element={<Pages.settings />} />

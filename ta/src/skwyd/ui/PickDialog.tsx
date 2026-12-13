@@ -29,7 +29,7 @@ export function PickDialog({ title, opts, value, onSave, onClose }: { title: str
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
           <span className="text-sm text-gray-500 dark:text-gray-400 sm:me-auto">{sel.size} selected</span>
           <Button type="button" variant="secondary" onClick={onClose}>Close</Button>
-          <Button type="button" disabled={busy} onClick={async () => { setBusy(true); const r = await onSave([...sel]); setBusy(false); if (r !== false) onClose(); }}>Save</Button>
+          <Button type="button" disabled={busy} onClick={async () => { setBusy(true); let r: boolean | void; try { r = await onSave([...sel]); } finally { setBusy(false); } if (r !== false) onClose(); }}>Save</Button>
         </div>
       <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);

@@ -10,7 +10,7 @@ import { modRule, type ModData, type ModOpt } from "@/pos/lib/pos";
 import { Panel, type Area } from "./cc-ui";
 import { rowKeys } from "@/lib/row-keys";
 
-export type Picked = { options: { id: string; modifierId: string; name: string; price: number }[]; unitPrice: number; mods: string; note: string; qty?: number };
+type Picked = { options: { id: string; modifierId: string; name: string; price: number }[]; unitPrice: number; mods: string; note: string; qty?: number };
 // edit: a cart line being changed (its options start picked, the button says Save)
 export function ModPicker({ name, basePrice, data, money, onDone, edit, area, onRemove }: { name: string; basePrice: number; data: ModData; money: (n: number) => string; onDone: (r: Picked | null) => void; onRemove?: () => void;
   edit?: { options: { id: string; modifierId?: string }[]; note?: string; qty?: number }; area: Area }) {

@@ -1,7 +1,7 @@
 // Schedule (my shifts by week, ask to swap one), Requests (leave balance, time off, other) and My Hours (team.html viewSched / viewReqs / viewHrs).
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
-import { addD, dmy, hm, mon, rpc, t5, ymd } from "../lib/sb";
+import { addD, bizNow, bizToday, bizYmd, dmy, hm, mon, rpc, t5, todayD, TZ, ymd } from "../lib/sb";
 import { useTeam } from "../lib/team";
 import { C, F, R } from "../lib/theme";
 import { Btn, Card, Pill, T } from "./kit";
@@ -16,10 +16,12 @@ const Week = ({ a, set }: { a: Date; set: (d: Date) => void }) => (
   </View>);
 
 export function Schedule() {
-  const { setNote } = useTeam(), [a, setA] = useState(mon(new Date())), [shifts, setShifts] = useState<any[] | null>(null), [reqs, setReqs] = useState<any[]>([]), [swap, setSwap] = useState<any>(null);
-  const load = () => { setShifts(null); rpc<any[]>("skwyd_team_shifts", { p_from: ymd(a), p_to: ymd(addD(a, 6)) }).then(setShifts).catch(() => setShifts([])); rpc<any[]>("skwyd_team_requests").then(setReqs).catch(() => {}); };
+  const { setNote } = useTeam(), [a, setA] = useState(mon(todayD())), [shifts, setShifts] = useState<any[] | null>(null), [reqs, setReqs] = useState<any[]>([]), [swap, setSwap] = useState<any>(null);
+  const wk = useRef(a); wk.current = a;   // an older week's answer that comes late doesn't replace the week on screen
+  const load = () => { setShifts(null); const w = a;
+    rpc<any[]>("skwyd_team_shifts", { p_from: ymd(a), p_to: ymd(addD(a, 6)) }).then(v => wk.current === w && setShifts(v)).catch(() => wk.current === w && setShifts([])); rpc<any[]>("skwyd_team_requests").then(setReqs).catch(() => {}); };
   useEffect(load, [a]);
-  const pend = new Set(reqs.filter(r => r.kind === "swap" && r.status === "pending").map(r => r.shiftId)), today = ymd(new Date());
+  const pend = new Set(reqs.filter(r => r.kind === "swap" && r.status === "pending").map(r => r.shiftId)), today = bizToday();
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
       <T w="s" size={20}>Schedule</T><Week a={a} set={setA} />
@@ -31,7 +33,7 @@ export function Schedule() {
               <View style={{ flex: 1, gap: 6, justifyContent: "center" }}>{l.length ? l.map(x => (
                 <View key={x.id} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                   <View style={{ flex: 1 }}><T w="s">{t5(x.start)} – {t5(x.end)}</T><T size={12} color={C.mut}>{[x.branch, x.jobTitle].filter(Boolean).join(" · ")}</T></View>
-                  {pend.has(x.id) ? <Pill text="Swap pending" tone="warn" /> : new Date(x.day + "T" + t5(x.start)) > new Date() ? <Btn height={34} label="Swap" onPress={() => setSwap(x)} /> : null}
+                  {pend.has(x.id) ? <Pill text="Swap pending" tone="warn" /> : x.day + "T" + t5(x.start) > bizNow() ? <Btn height={34} label="Swap" onPress={() => setSwap(x)} /> : null}
                 </View>)) : <T size={13} color={C.mut2}>Off</T>}</View>
             </View>); })}
       </Card>
@@ -73,7 +75,7 @@ export function Requests() {
       <View style={{ flexDirection: "row", gap: 8 }}>{([["all", "All"], ["pending", "Pending"], ["done", "Answered"]] as const).map(([k, t]) => <Btn key={k} kind={tab === k ? "primary" : "outline"} height={40} style={{ flex: 1 }} label={t} onPress={() => setTab(k)} />)}</View>
       <Card style={{ padding: 6 }}>{reqs === null ? <T color={C.mut} style={{ padding: 16 }}>Loading…</T> : !l.length ? <T color={C.mut} style={{ padding: 16, textAlign: "center" }}>No requests</T> : l.map(r => (
         <View key={r.id} style={{ flexDirection: "row", gap: 10, padding: 12, borderBottomWidth: 1, borderColor: C.line2 }}>
-          <View style={{ flex: 1, gap: 2 }}><T w="s">{r.kind === "leave" ? LEAVE[r.leaveType] || "Time Off" : r.kind === "swap" ? "Shift Swap" : "Request"}</T>
+          <View style={{ flex: 1, gap: 2 }}><T w="s">{r.kind === "leave" || r.kind === "time_off" ? LEAVE[r.leaveType] || "Time Off" : r.kind === "swap" ? "Shift Swap" : "Request"}</T>
             <T size={13} color={C.mut}>{r.kind === "swap" ? `${dmy(r.from)} · with ${r.swapWith || "—"}` : r.from ? dmy(r.from) + (r.to && r.to !== r.from ? " → " + dmy(r.to) : "") : "Sent " + dmy(r.createdAt)}</T>
             {r.note ? <T size={13} color={C.mut}>{r.note}</T> : null}{r.decisionNote ? <T size={13}><T w="s">Manager:</T> {r.decisionNote}</T> : null}</View>
           <Pill text={ST[r.status] || r.status} tone={r.status === "approved" ? "ok" : r.status === "declined" ? "bad" : "warn"} />
@@ -83,7 +85,7 @@ export function Requests() {
   );
 }
 function NewRequest({ onDone }: { onDone: (msg?: string) => void }) {
-  const t = ymd(new Date()), [k, setK] = useState<"leave" | "other">("leave"), [type, setType] = useState("annual"), [from, setFrom] = useState(t), [to, setTo] = useState(t), [n, setN] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
+  const t = bizToday(), [k, setK] = useState<"leave" | "other">("leave"), [type, setType] = useState("annual"), [from, setFrom] = useState(t), [to, setTo] = useState(t), [n, setN] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   const shift = (v: string, d: number) => ymd(addD(new Date(v + "T12:00:00"), d));
   const send = async () => { const p = k === "leave" ? { kind: "leave", leaveType: type, from, to, note: n } : { kind: "other", note: n };
     if (k === "other" && !n.trim()) return setErr("Write your request."); setBusy(true);
@@ -106,12 +108,12 @@ function NewRequest({ onDone }: { onDone: (msg?: string) => void }) {
 }
 
 export function Hours({ onBack }: { onBack: () => void }) {
-  const { me, queue } = useTeam(), [a, setA] = useState(mon(new Date())), [l, setL] = useState<any[] | null>(null);
-  useEffect(() => { setL(null); rpc<any[]>("skwyd_team_timesheet", { p_from: ymd(a), p_to: ymd(addD(a, 6)) }).then(setL).catch(() => setL([])); }, [a]);
+  const { me, queue } = useTeam(), [a, setA] = useState(mon(todayD())), [l, setL] = useState<any[] | null>(null);
+  useEffect(() => { let on = true; setL(null); rpc<any[]>("skwyd_team_timesheet", { p_from: ymd(a), p_to: ymd(addD(a, 6)) }).then(v => on && setL(v)).catch(() => on && setL([])); return () => { on = false; }; }, [a]);
   let on: any = me?.open || null; queue.forEach(p => { on = p.in ? { at: p.at, branchId: p.branchId } : null; });
-  const o = on && new Date(on.at) >= a && new Date(on.at) <= addD(a, 7) ? { in: on.at, out: null, branch: me!.branches.find(b => b.id === on.branchId)?.name, late: on.late } : null;
+  const od = on ? bizYmd(on.at) : "", o = on && od >= ymd(a) && od <= ymd(addD(a, 6)) ? { in: on.at, out: null, branch: me!.branches.find(b => b.id === on.branchId)?.name, late: on.late } : null;
   const all = [...(o ? [o] : []), ...(l || [])], hrs = (x: any) => Math.max(0, ((x.out ? +new Date(x.out) : Date.now()) - +new Date(x.in)) / 3600000), tot = all.reduce((s, x) => s + hrs(x), 0);
-  const days: Record<string, number> = {}; all.forEach(x => { const d = ymd(new Date(x.in)); days[d] = (days[d] || 0) + hrs(x); }); const ot = Object.values(days).reduce((s, v) => s + Math.max(0, v - 8), 0);
+  const days: Record<string, number> = {}; all.forEach(x => { const d = bizYmd(x.in); days[d] = (days[d] || 0) + hrs(x); }); const ot = Object.values(days).reduce((s, v) => s + Math.max(0, v - 8), 0);
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><Btn height={38} label="‹ Back" onPress={onBack} /><T w="s" size={20}>My Hours</T></View>
@@ -122,7 +124,7 @@ export function Hours({ onBack }: { onBack: () => void }) {
       </Card>
       <Card style={{ padding: 6 }}>{l === null ? <T color={C.mut} style={{ padding: 16 }}>Loading…</T> : !all.length ? <T color={C.mut} style={{ padding: 16, textAlign: "center" }}>No hours this week</T> : all.map((x, i) => (
         <View key={i} style={{ flexDirection: "row", padding: 12, borderBottomWidth: 1, borderColor: C.line2 }}>
-          <View style={{ flex: 1 }}><T w="s">{new Date(x.in).toLocaleDateString("en-GB", { weekday: "short" })} {dmy(x.in)}{x.late ? <T size={12} color={C.warn}>  Late {+x.late}m</T> : null}</T>
+          <View style={{ flex: 1 }}><T w="s">{new Date(x.in).toLocaleDateString("en-GB", { weekday: "short", timeZone: TZ })} {dmy(x.in)}{x.late ? <T size={12} color={C.warn}>  Late {+x.late}m</T> : null}</T>
             <T size={13} color={C.mut}>{hm(x.in)} – {x.out ? hm(x.out) : "now"}{x.branch ? " · " + x.branch : ""}</T></View>
           <T w="s">{hrs(x).toFixed(2)} h</T></View>))}</Card>
     </ScrollView>

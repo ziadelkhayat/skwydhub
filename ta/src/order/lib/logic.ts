@@ -2,6 +2,8 @@
 // Every function takes the loaded menu and the order as it stands (order type and store), and changes nothing.
 import { addDay, dayStart, dowOf, wall } from "@/skwyd/ui/date-lib";
 import type { Addr, Branch, CartLine, Category, Menu, Mode, ModOption, Option, Product, Promo, Prices } from "./types";
+import { area, inside } from "@/lib/geo";
+import { hoursText, openAt, t12 } from "@/lib/hours";
 
 /** the store's time zone (the business's, from the server with the menu): opening hours, time slots, promotions and dates
  *  use it, as the server's order check does, whatever the customer's phone clock says */
@@ -20,28 +22,17 @@ export const modesOn = (m: Menu) => MODES.filter(([k]) => modeOn(m, k));
 const p2 = (n: number) => String(n).padStart(2, "0");
 export const dmy = (d: Date) => { if (isNaN(+d)) return "—"; const [y, mo, da] = wall(d, zone.tz).date.split("-"); return da + "-" + mo + "-" + y; };
 export const timeLbl = (t: Date) => t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: zone.tz });
-export const t12 = (s?: string | null) => { const x = /^(\d{1,2}):(\d{2})/.exec(String(s || "")); if (!x) return s || ""; const h = +x[1]; return `${h % 12 || 12}:${x[2]} ${h < 12 ? "AM" : "PM"}`; };
+export { t12 };
 export const dayLbl = (d: Date) => { const t = wall(Date.now(), zone.tz).date, x = wall(d, zone.tz).date; return x === t ? "Today" : x === addDay(t, 1) ? "Tomorrow" : dmy(d); };
 
-// ---------- opening hours ----------
-const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
-const hm = (s?: string | null) => { const x = /^(\d{1,2}):(\d{2})/.exec(String(s || "")); return x ? +x[1] * 60 + +x[2] : null; };
-/** is the store open at a time? its weekly hours, with overnight hours running past midnight */
+// ---------- opening hours (special days, weekly hours, open/close times: lib/hours) ----------
+/** is the store open at a time? also off when web orders or delivery are paused */
 export function brOpenNow(b: Branch | undefined, mode: Mode, t = new Date()) {
   if (!b) return true;
   const bs = b.settings || {}; if (bs.webOff) return false; if (mode === "delivery" && bs.pauseDelivery) return false;
-  const H = bs.hours, day = (k: string): [number | null, number | null] | null => { const d = H?.[k]; if (d) return d.closed ? null : [hm(d.open), hm(d.close)]; return [hm(b.open_time ?? b.open), hm(b.close_time ?? b.close)]; };
-  const w = wall(t, zone.tz), dw = dowOf(w.date), now = w.h * 60 + w.m, a = day(DAYS[dw]), y = day(DAYS[(dw + 6) % 7]);
-  if (a && (a[0] == null || a[1] == null || a[0] === a[1])) return true;
-  if (a && a[0] != null && a[1] != null && (a[1] > a[0] ? now >= a[0] && now < a[1] : now >= a[0])) return true;
-  if (y && y[0] != null && y[1] != null && y[1] < y[0] && now < y[1]) return true;
-  return false;
+  return openAt(b, t, zone.tz);
 }
-export function brHoursToday(b?: Branch, t = new Date()) {
-  const d = b?.settings?.hours?.[DAYS[dowOf(wall(t, zone.tz).date)]];
-  if (d) return d.closed ? "closed today" : `${t12(d.open)} – ${t12(d.close)}`;
-  const o = b?.open_time ?? b?.open, c = b?.close_time ?? b?.close; return o && c ? `${t12(o)} – ${t12(c)}` : "";
-}
+export const brHoursToday = (b?: Branch, t = new Date()) => hoursText(b, t, zone.tz);
 
 // ---------- the menu ----------
 const chPos = (c: Category, p: Product) => { const ids = c.product_ids || [], k = [p.id, ...(p.variants || []).map(v => v.productId)].map(x => ids.indexOf(x || "")).filter(i => i >= 0); return k.length ? Math.min(...k) : -1; };
@@ -165,15 +156,11 @@ export function totals(at: At, cart: CartLine[], zoneId: string) {
 }
 
 // ---------- delivery: zones and addresses ----------
-/** point in polygon (ray casting); polygon is [[lat, lng], …] */
-export function inside(pt: [number, number], poly: [number, number][]) {
-  let c = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [yi, xi] = poly[i], [yj, xj] = poly[j];
-    if (yi > pt[0] !== yj > pt[0] && pt[1] < ((xj - xi) * (pt[0] - yi)) / (yj - yi) + xi) c = !c; }
-  return c;
-}
+export { inside };
 export const zoneList = (m: Menu) => m.zones.filter(z => modeOn(m, "delivery", z.branch_id) && Array.isArray(z.polygon) && z.polygon.length >= 3);
-export const zoneAt = (m: Menu, lat?: number, lng?: number) => (lat == null || lng == null ? undefined : zoneList(m).find(z => inside([lat, lng], z.polygon as [number, number][])));
+/** the zone an address is in; where zones overlap, the smallest (most precise) one */
+export const zoneAt = (m: Menu, lat?: number, lng?: number) => (lat == null || lng == null ? undefined
+  : zoneList(m).filter(z => inside([lat, lng], z.polygon as [number, number][])).sort((a, b) => area(a.polygon as [number, number][]) - area(b.polygon as [number, number][]))[0]);
 export const addrLine = (a: Partial<Addr>) => [a.street, a.building && "Bldg " + a.building, a.floor && "Floor " + a.floor].filter(Boolean).join(", ") || (a.lat ? "Pinned on the map" : "");
 /** one line the store and call center can read and split again: "[Home] Hamra · Bldg: … · Floor: … · Info: …" */
 export const addrJoin = (a: Partial<Addr>) => { const c = (v?: string) => String(v || "").replace(/\s*·\s*/g, ", ").trim();
