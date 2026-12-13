@@ -23,7 +23,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { F } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
-import { addDays, csv, d10s, dayOf, dmy, empStores, hm, inBrand, inStore, LEAVE_T, monOf, overlaps, offOf, rqDays, rqUsed, t12, tcHrs, today, who } from "./em";
+import { addDays, csv, d10s, dayOf, dmy, empStores, hm, inBrand, inStore, LEAVE_T, monOf, overlaps, offOf, rqDays, rqUsed, t12, tcHrs, brkHrs, today, who } from "./em";
 import { dayStart, tzOf } from "../ui/date-lib";
 
 
@@ -56,11 +56,11 @@ export function TimeClockPage() {
   };
   const rows = log.map((x, i) => ({ ...x, i })).filter(x => x && x.in && (() => { const d = dayOf(x.in, tz); return d >= from && d <= to; })() && inStore(branch, x.branchId) && inBrand(s.branches, x.branchId, brand) && inSel(emp, x.userId)).sort((a, b) => String(b.in).localeCompare(String(a.in)));
   // totals per employee: hours, overtime over 8 h a day, estimated pay for hourly / daily rates
-  const tot: Record<string, { hrs: number; days: Record<string, number>; late: number }> = {};
-  rows.forEach(x => { const t = tot[x.userId] ||= { hrs: 0, days: {}, late: 0 }; if (x.late) t.late++; const h = tcHrs(x); t.hrs += h; const d = dayOf(x.in, tz); t.days[d] = (t.days[d] || 0) + h; });
+  const tot: Record<string, { hrs: number; brk: number; days: Record<string, number>; late: number }> = {};
+  rows.forEach(x => { const t = tot[x.userId] ||= { hrs: 0, brk: 0, days: {}, late: 0 }; if (x.late) t.late++; const h = tcHrs(x); t.hrs += h; t.brk += brkHrs(x); const d = dayOf(x.in, tz); t.days[d] = (t.days[d] || 0) + h; });
   const sum = Object.entries(tot).map(([id, t]) => { const u = byId[id], ot = Object.values(t.days).reduce((a, v) => a + Math.max(0, v - 8), 0);
     const p = !u || u.payRate == null || u.payRate === "" ? null : u.payType === "hourly" ? +u.payRate * t.hrs : u.payType === "daily" ? +u.payRate * Object.keys(t.days).length : null;
-    return { name: u?.name || rows.find(r => r.userId === id)?.name || "—", job: u?.jobTitle || "—", days: Object.keys(t.days).length, hrs: t.hrs, ot, p, late: t.late }; }).sort((a, b) => a.name.localeCompare(b.name));
+    return { name: u?.name || rows.find(r => r.userId === id)?.name || "—", job: u?.jobTitle || "—", days: Object.keys(t.days).length, hrs: t.hrs, brk: t.brk, ot, p, late: t.late }; }).sort((a, b) => a.name.localeCompare(b.name));
   // entries: overtime per clock-in (hours past 8 in that employee's day, in clock-in order) plus approved paid leave days (8 h each)
   const used: Record<string, number> = {}, otOf = new Map<any, number>();
   rows.slice().sort((a, b) => String(a.in).localeCompare(String(b.in))).forEach(x => { const k = x.userId + "|" + dayOf(x.in, tz), h = tcHrs(x), b0 = used[k] || 0; used[k] = b0 + h; otOf.set(x, Math.max(0, b0 + h - 8) - Math.max(0, b0 - 8)); });
@@ -96,27 +96,27 @@ export function TimeClockPage() {
                   <TableCell>{dmy(dayOf(o.at, tz))} {hm(o.at, tz)}</TableCell><TableCell className="text-end">{tcHrs({ in: o.at }).toFixed(2)}</TableCell>
                   <TableCell className="text-end"><Button type="button" variant="secondary" onClick={() => clockOut(o)} className="gap-1.5 px-2.5 py-1.5">Clock Out</Button></TableCell></TableRow>); })}</TableBody></Table>)
           : !sum.length ? <EmptyState text="No clock-ins in this period." />
-          : <Table className="min-w-full"><TableHead><TableRow><TableHeaderCell>Employee</TableHeaderCell><TableHeaderCell>Job Title</TableHeaderCell>{["Days", "Hours", "Overtime", "Late", "Estimated Pay"].map(h => <TableHeaderCell key={h} className="text-end">{h}</TableHeaderCell>)}</TableRow></TableHead>
+          : <Table className="min-w-full"><TableHead><TableRow><TableHeaderCell>Employee</TableHeaderCell><TableHeaderCell>Job Title</TableHeaderCell>{["Days", "Hours", "Breaks", "Overtime", "Late", "Estimated Pay"].map(h => <TableHeaderCell key={h} className="text-end">{h}</TableHeaderCell>)}</TableRow></TableHead>
             <TableBody>{sum.map(r => <TableRow key={r.name}><TableCell className="font-medium text-gray-900 dark:text-gray-50">{r.name}</TableCell><TableCell>{r.job}</TableCell>
-              <TableCell className="text-end">{r.days}</TableCell><TableCell className="text-end">{r.hrs.toFixed(2)}</TableCell><TableCell className="text-end">{r.ot ? r.ot.toFixed(2) : "—"}</TableCell><TableCell className="text-end">{r.late || "—"}</TableCell><TableCell className="text-end">{r.p != null ? money(r.p) : "—"}</TableCell></TableRow>)}</TableBody>
-            <TableFoot><TableRow className="font-semibold"><TableCell className="font-semibold text-gray-900 dark:text-gray-50">Total</TableCell><TableCell /><TableCell /><TableCell className="text-end">{sum.reduce((a, r) => a + r.hrs, 0).toFixed(2)}</TableCell><TableCell className="text-end">{sum.reduce((a, r) => a + r.ot, 0).toFixed(2)}</TableCell>
+              <TableCell className="text-end">{r.days}</TableCell><TableCell className="text-end">{r.hrs.toFixed(2)}</TableCell><TableCell className="text-end">{r.brk ? r.brk.toFixed(2) : "—"}</TableCell><TableCell className="text-end">{r.ot ? r.ot.toFixed(2) : "—"}</TableCell><TableCell className="text-end">{r.late || "—"}</TableCell><TableCell className="text-end">{r.p != null ? money(r.p) : "—"}</TableCell></TableRow>)}</TableBody>
+            <TableFoot><TableRow className="font-semibold"><TableCell className="font-semibold text-gray-900 dark:text-gray-50">Total</TableCell><TableCell /><TableCell /><TableCell className="text-end">{sum.reduce((a, r) => a + r.hrs, 0).toFixed(2)}</TableCell><TableCell className="text-end">{sum.reduce((a, r) => a + r.brk, 0).toFixed(2)}</TableCell><TableCell className="text-end">{sum.reduce((a, r) => a + r.ot, 0).toFixed(2)}</TableCell>
               <TableCell className="text-end">{sum.reduce((a, r) => a + r.late, 0) || "—"}</TableCell><TableCell className="text-end">{sum.some(r => r.p) ? money(sum.reduce((a, r) => a + (r.p || 0), 0)) : "—"}</TableCell></TableRow></TableFoot></Table>}
         </div>
-        {tab === "sheet" && <p className="border-t border-gray-100 px-5 py-3 text-xs text-gray-500 dark:text-gray-400 sm:px-6 dark:border-gray-800">Overtime counts hours over 8 in a day. Late means clocking in more than 5 minutes after the published shift starts; Unscheduled means no published shift. Estimated pay uses each employee's hourly or daily rate (Edit Employee → Pay).</p>}
+        {tab === "sheet" && <p className="border-t border-gray-100 px-5 py-3 text-xs text-gray-500 dark:text-gray-400 sm:px-6 dark:border-gray-800">Hours are the time on the clock, breaks included; Breaks are those taken in the Team app (Payroll takes unpaid ones off). Overtime counts hours over 8 in a day. Late means clocking in more than 5 minutes after the published shift starts; Unscheduled means no published shift. Estimated pay uses each employee's hourly or daily rate (Edit Employee → Pay).</p>}
       </div>
       {tab === "sheet" && <Card className="overflow-hidden mt-6 p-0">
         <h3 className="px-5 py-4 text-lg font-semibold text-gray-800 sm:px-6 dark:text-gray-50">Entries</h3>
         <div className="max-w-full overflow-x-auto border-t border-gray-200 dark:border-gray-800">
           {!items.length ? <EmptyState text="No clock-ins in this period." /> : <Table className="min-w-full"><TableHead><TableRow>
-            {["First Name", "Last Name", "Store", "Job", "Clock In", "Clock Out"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}{["Total Hours", "Regular Hours", "Overtime", "Paid Leave"].map(h => <TableHeaderCell key={h} className="text-end">{h}</TableHeaderCell>)}<TableHeaderCell /></TableRow></TableHead>
+            {["First Name", "Last Name", "Store", "Job", "Clock In", "Clock Out"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}{["Total Hours", "Breaks", "Regular Hours", "Overtime", "Paid Leave"].map(h => <TableHeaderCell key={h} className="text-end">{h}</TableHeaderCell>)}<TableHeaderCell /></TableRow></TableHead>
             <TableBody>{items.map((it: any, k) => {
               if (it.r) { const u = byId[it.r.employeeId], [f, l] = nm(u?.name);
                 return <TableRow key={"l" + k}><TableCell className="font-medium text-gray-900 dark:text-gray-50">{f}</TableCell><TableCell className="font-medium text-gray-900 dark:text-gray-50">{l}</TableCell><TableCell>{(u?.branchIds || []).filter((b: string) => b && b !== "-").map(bName).join(", ") || "All Stores"}</TableCell><TableCell>{u?.jobTitle || "—"}</TableCell>
-                  <TableCell colSpan={2}><Badge variant="success">{LEAVE_T[it.r.leaveType]}</Badge> <span className="text-gray-500 dark:text-gray-400">{dmy(it.day)}</span></TableCell><TableCell className="text-end">—</TableCell><TableCell className="text-end">—</TableCell><TableCell className="text-end">—</TableCell><TableCell className="text-end">8.00</TableCell><TableCell /></TableRow>; }
+                  <TableCell colSpan={2}><Badge variant="success">{LEAVE_T[it.r.leaveType]}</Badge> <span className="text-gray-500 dark:text-gray-400">{dmy(it.day)}</span></TableCell><TableCell className="text-end">—</TableCell><TableCell className="text-end">—</TableCell><TableCell className="text-end">—</TableCell><TableCell className="text-end">—</TableCell><TableCell className="text-end">8.00</TableCell><TableCell /></TableRow>; }
               const x = it.x, u = byId[x.userId], [f, l] = nm(u?.name || x.name), h = tcHrs(x), o = otOf.get(x) || 0;
               return <TableRow key={x.i}><TableCell><span className="font-medium text-gray-900 dark:text-gray-50">{f}</span><Flags x={x} />{x.editedBy && <span className="ms-1 text-xs text-gray-500 dark:text-gray-400" title={"Edited by " + x.editedBy}>edited</span>}</TableCell><TableCell className="font-medium text-gray-900 dark:text-gray-50">{l}</TableCell>
                 <TableCell>{bName(x.branchId)}</TableCell><TableCell>{u?.jobTitle || "—"}</TableCell><TableCell>{dmy(dayOf(x.in, tz))} {hm(x.in, tz)}</TableCell><TableCell>{x.out ? dmy(dayOf(x.out, tz)) + " " + hm(x.out, tz) : "—"}</TableCell>
-                <TableCell className="text-end">{h.toFixed(2)}</TableCell><TableCell className="text-end">{(h - o).toFixed(2)}</TableCell><TableCell className="text-end">{o ? o.toFixed(2) : "—"}</TableCell><TableCell className="text-end">—</TableCell>
+                <TableCell className="text-end">{h.toFixed(2)}</TableCell><TableCell className="text-end" title={(x.breaks || []).map((b: any) => hm(b.start, tz) + " – " + (b.end ? hm(b.end, tz) : "…")).join(", ") || undefined}>{brkHrs(x) ? brkHrs(x).toFixed(2) : "—"}</TableCell><TableCell className="text-end">{(h - o).toFixed(2)}</TableCell><TableCell className="text-end">{o ? o.toFixed(2) : "—"}</TableCell><TableCell className="text-end">—</TableCell>
                 <TableCell className="text-end"><Button type="button" variant="secondary" onClick={() => setEdit(x)} className="gap-1.5 px-2 py-1 text-xs">Edit</Button></TableCell></TableRow>; })}</TableBody></Table>}
         </div></Card>}
       {adding && <AddClock emps={emps} stores={s.branches.filter(b => live(b) && b.active !== false && inBrand(s.branches, b.id, brand))} tz={tz} onClose={() => setAdding(false)}

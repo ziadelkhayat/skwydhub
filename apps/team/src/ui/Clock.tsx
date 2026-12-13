@@ -14,7 +14,11 @@ export function Clock({ onHours }: { onHours: () => void }) {
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 10000); return () => clearInterval(t); }, []);
   useEffect(() => { const d = todayD(); rpc<any[]>("skwyd_team_shifts", { p_from: ymd(d), p_to: ymd(addD(d, 14)) }).then(l => setNext(l.find(x => shiftEnd(x) > bizNow()) || null)).catch(() => {}); }, []);
   // clocked in right now: the server's answer, then any punches still waiting to be sent
-  let open: any = me?.open || null; queue.forEach(p => { open = p.in ? { at: p.at, branchId: p.branchId, pending: true } : null; });
+  let open: any = me?.open || null; queue.forEach(p => { if (p.kind === "break") { if (open) open = { ...open, breaks: p.in ? [...(open.breaks || []), { start: p.at }] : (open.breaks || []).map((b: any, i: number, l: any[]) => (i === l.length - 1 && !b.end ? { ...b, end: p.at } : b)) }; }
+    else open = p.in ? { at: p.at, branchId: p.branchId, pending: true } : null; });
+  // on a break: the last break of the open clock-in has no end yet; break time so far today
+  const brks: any[] = open?.breaks || [], onBreak = !!brks.length && !brks[brks.length - 1].end;
+  const brkMin = Math.round(brks.reduce((a, b) => a + Math.max(0, +new Date(b.end || now) - +new Date(b.start)), 0) / 60000);
   const br = open ? me!.branches.find(b => b.id === open.branchId)?.name || "" : "";
   const press = async () => {
     const goIn = !open; setBusy(true); setMsg("");
@@ -37,15 +41,27 @@ export function Clock({ onHours }: { onHours: () => void }) {
       setNote(r.clockedIn ? `Clocked in at ${r.branch}${r.late ? " · " + r.late + " min late" : ""}` : `Clocked out · ${r.branch}`); setBusy(false); await refresh().catch(() => {}); }
     catch (e) { if (isNet(e)) return keep(); fail((e as any)?.message || "Something went wrong"); }
   };
+  // Start Break / End Break: no location needed; without internet the tap is kept and sent later, after the clock-in
+  const [bBusy, setBBusy] = useState(false);
+  const brk = async () => { const start = !onBreak, p = { lat: 0, lng: 0, acc: 0, at: new Date().toISOString(), in: start, branchId: open?.branchId || "", kind: "break" as const };
+    setBBusy(true); setMsg("");
+    const keep = () => { addPunch(p); setNote(`${start ? "Break started" : "Break ended"} at ${hm(p.at)} · saved on this phone, will sync when you're online`); setBBusy(false); };
+    if (queue.length) return keep();
+    try { const r: any = await rpc("skwyd_team_break", { p_start: start, p_at: p.at });
+      if (r?.error) { setBBusy(false); setMsg(r.error); return; }
+      setNote(start ? `Break started at ${hm(p.at)}` : `Break ended at ${hm(p.at)}`); setBBusy(false); await refresh().catch(() => {}); }
+    catch (e) { if (isNet(e)) return keep(); setBBusy(false); setMsg((e as any)?.message || "Something went wrong"); } };
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }}>
       <T w="s" size={20}>Today</T>
       <Card style={{ padding: 22, alignItems: "center", gap: 10 }}>
         <T w="b" size={48}>{hm(now)}</T>
         <T color={C.mut}>{now.toLocaleDateString("en-GB", { weekday: "long", timeZone: TZ })} · {dmy(bizYmd(now))}</T>
-        <Btn kind={open ? "outline" : "primary"} height={64} style={{ alignSelf: "stretch", borderRadius: R.lg }} textStyle={{ fontSize: 18 }} label={busy ? "Checking location…" : open ? "Clock Out" : "Clock In"} disabled={busy} onPress={press} />
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: open ? C.ok : C.mut2 }} />
-          <T w="m" color={open ? C.ok : C.mut}>{open ? `Clocked in since ${hm(open.at)}${br ? " · " + br : ""}` : "Not clocked in"}</T></View>
+        <Btn kind={open ? "outline" : "primary"} height={64} style={{ alignSelf: "stretch", borderRadius: R.lg }} textStyle={{ fontSize: 18 }} label={busy ? "Checking location…" : open ? "Clock Out" : "Clock In"} disabled={busy || bBusy} onPress={press} />
+        {open ? <Btn kind={onBreak ? "primary" : "outline"} height={52} style={{ alignSelf: "stretch", borderRadius: R.lg }} label={bBusy ? "Please wait…" : onBreak ? "End Break" : "Start Break"} disabled={busy || bBusy} onPress={brk} /> : null}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: onBreak ? C.warn : open ? C.ok : C.mut2 }} />
+          <T w="m" color={onBreak ? C.warn : open ? C.ok : C.mut}>{onBreak ? `On break since ${hm(brks[brks.length - 1].start)}` : open ? `Clocked in since ${hm(open.at)}${br ? " · " + br : ""}` : "Not clocked in"}</T></View>
+        {open && brkMin > 0 ? <T size={13} color={C.mut}>Breaks so far: {brkMin} min</T> : null}
         {queue.length ? <T size={13} w="m" color={C.warn}>{queue.length} punch{queue.length > 1 ? "es" : ""} saved on this phone · will sync when you're online</T> : null}
         <T size={13} color={msg ? C.bad : C.mut} style={{ textAlign: "center" }}>{msg || "Your location is checked when you press the button"}</T>
       </Card>
