@@ -3,8 +3,8 @@ import { useState } from "react";
 import { View } from "react-native";
 import { expectedCash, money, newId, openShift, shiftSales, type Ctx } from "../lib/pos";
 import { useStore } from "../lib/store";
-import { C, R } from "../lib/theme";
-import { Btn, Pad, T } from "./kit";
+import { C } from "../lib/theme";
+import { AmountBox, Btn, Pad, T } from "./kit";
 import { Sheet } from "./Pickers";
 
 export function TillDialog({ x, onDone }: { x: Ctx; onDone: (msg?: string) => void }) {
@@ -34,7 +34,7 @@ export function TillDialog({ x, onDone }: { x: Ctx; onDone: (msg?: string) => vo
               <View key={l} style={{ flexDirection: "row", justifyContent: "space-between" }}><T color={C.mut}>{l}</T><T w="s">{r}</T></View>)}
             <T color={C.mut} size={14} style={{ marginTop: 8 }}>Count the cash in the drawer</T>
           </> : <T color={C.mut} size={14}>Enter Till Amount</T>}
-          <View style={{ height: 56, borderRadius: R.sm, borderWidth: 1, borderColor: C.brand, alignItems: "center", justifyContent: "center" }}><T w="s" size={26}>{v === "" ? (sh ? cur(expectedCash(x, sh)) : cur(0)) : cur(+v)}</T></View>
+          <AmountBox><T w="s" size={26}>{v === "" ? (sh ? cur(expectedCash(x, sh)) : cur(0)) : cur(+v)}</T></AmountBox>
         </View>
         <View style={{ alignItems: "center", gap: 8 }}><Pad onKey={key} size={68} /><Btn kind="ghost" label="." height={36} onPress={() => setV(s => (s.includes(".") ? s : (s || "0") + "."))} /></View>
       </View>

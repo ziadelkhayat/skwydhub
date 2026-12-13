@@ -1,18 +1,17 @@
 // Schedule (my shifts by week, ask to swap one), Requests (leave balance, time off, other) and My Hours (team.html viewSched / viewReqs / viewHrs).
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, TextInput, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { addD, dmy, hm, mon, rpc, t5, ymd } from "../lib/sb";
 import { useTeam } from "../lib/team";
-import { C, F, R } from "../lib/theme";
-import { Btn, Card, Pill, T } from "./kit";
+import { C, R } from "../lib/theme";
+import { BackBtn, Btn, Card, IconBtn, Input, Label, Pill, T, Tabs, Well, tileSurface } from "./kit";
 import { Sheet } from "./Sheet";
 
 const LEAVE: Record<string, string> = { annual: "Annual Leave", sick: "Sick Leave", unpaid: "Unpaid Leave", other: "Other" };
 const ST: Record<string, string> = { pending: "Pending", approved: "Approved", declined: "Declined" };
-const inp = { minHeight: 46, borderWidth: 1, borderColor: C.field, borderRadius: R.sm, paddingHorizontal: 12, fontFamily: F.r, fontSize: 16, color: C.ink } as const;
 const Week = ({ a, set }: { a: Date; set: (d: Date) => void }) => (
   <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-    <Btn height={40} label="‹" onPress={() => set(addD(a, -7))} /><T w="s" style={{ flex: 1, textAlign: "center" }}>{dmy(a)} – {dmy(addD(a, 6))}</T><Btn height={40} label="›" onPress={() => set(addD(a, 7))} />
+    <IconBtn icon="back" label="Previous week" size={40} iconSize={18} onPress={() => set(addD(a, -7))} /><T w="s" style={{ flex: 1, textAlign: "center" }}>{dmy(a)} – {dmy(addD(a, 6))}</T><IconBtn icon="next" label="Next week" size={40} iconSize={18} onPress={() => set(addD(a, 7))} />
   </View>);
 
 export function Schedule() {
@@ -48,11 +47,11 @@ function SwapSheet({ x, onDone }: { x: any; onDone: (msg?: string) => void }) {
   return (
     <Sheet title="Swap Shift" onClose={() => onDone()} footer={<><T size={13} color={C.bad} style={{ flex: 1 }}>{err}</T><Btn label="Cancel" height={46} onPress={() => onDone()} /><Btn kind="primary" height={46} label="Send Request" disabled={busy} onPress={send} /></>}>
       <T color={C.mut} style={{ marginBottom: 12 }}>{dmy(x.day)} · {t5(x.start)} – {t5(x.end)}{x.branch ? " · " + x.branch : ""}</T>
-      <T size={13} color={C.ink2} style={{ marginBottom: 6 }}>Give it to *</T>
+      <Label style={{ marginBottom: 6 }}>Give it to *</Label>
       <View style={{ gap: 6, marginBottom: 12 }}>{mates === null ? <T color={C.mut}>Loading…</T> : !mates.length ? <T color={C.mut}>No colleagues to swap with.</T> : mates.map(m => (
-        <Pressable key={m.id} onPress={() => setW(m.id)} style={{ padding: 12, borderRadius: R.sm, borderWidth: w === m.id ? 2 : 1, borderColor: w === m.id ? C.brand : C.line, backgroundColor: w === m.id ? C.brand50 : "#fff" }}>
+        <Pressable key={m.id} accessibilityRole="radio" accessibilityState={{ checked: w === m.id }} onPress={() => setW(m.id)} style={({ pressed }) => [tileSurface(pressed, w === m.id), { padding: 12 }]}>
           <T w="m">{m.name}{m.jobTitle ? <T color={C.mut}> · {m.jobTitle}</T> : null}</T></Pressable>))}</View>
-      <TextInput value={n} onChangeText={setN} placeholder="Note (optional)" placeholderTextColor={C.mut2} accessibilityLabel="Note" style={inp} />
+      <Input value={n} onChangeText={setN} placeholder="Note (optional)" accessibilityLabel="Note" />
     </Sheet>
   );
 }
@@ -68,9 +67,9 @@ export function Requests() {
       <Card style={{ padding: 16, gap: 12 }}>
         <View style={{ flexDirection: "row", alignItems: "center" }}><T w="s" size={18} style={{ flex: 1 }}>Leave</T><Btn kind="primary" height={38} label="+ New Request" onPress={() => setNw(true)} /></View>
         <View style={{ flexDirection: "row", gap: 8 }}>{[[left != null ? String(left) : "—", "Days left"], [String(+(me?.leaveUsed || 0)), "Used this year"], [me?.leaveDays != null ? String(+me.leaveDays) : "—", "Per year"]].map(([v, k]) =>
-          <View key={k} style={{ flex: 1, alignItems: "center", padding: 10, borderRadius: R.md, backgroundColor: C.bg }}><T w="b" size={20}>{v}</T><T size={12} color={C.mut}>{k}</T></View>)}</View>
+          <Well key={k} style={{ flex: 1, alignItems: "center", padding: 10 }}><T w="b" size={20}>{v}</T><T size={12} color={C.mut}>{k}</T></Well>)}</View>
       </Card>
-      <View style={{ flexDirection: "row", gap: 8 }}>{([["all", "All"], ["pending", "Pending"], ["done", "Answered"]] as const).map(([k, t]) => <Btn key={k} kind={tab === k ? "primary" : "outline"} height={40} style={{ flex: 1 }} label={t} onPress={() => setTab(k)} />)}</View>
+      <Tabs items={[["all", "All"], ["pending", "Pending"], ["done", "Answered"]] as const} value={tab} onChange={setTab} />
       <Card style={{ padding: 6 }}>{reqs === null ? <T color={C.mut} style={{ padding: 16 }}>Loading…</T> : !l.length ? <T color={C.mut} style={{ padding: 16, textAlign: "center" }}>No requests</T> : l.map(r => (
         <View key={r.id} style={{ flexDirection: "row", gap: 10, padding: 12, borderBottomWidth: 1, borderColor: C.line2 }}>
           <View style={{ flex: 1, gap: 2 }}><T w="s">{r.kind === "leave" ? LEAVE[r.leaveType] || "Time Off" : r.kind === "swap" ? "Shift Swap" : "Request"}</T>
@@ -89,17 +88,17 @@ function NewRequest({ onDone }: { onDone: (msg?: string) => void }) {
     if (k === "other" && !n.trim()) return setErr("Write your request."); setBusy(true);
     try { const r: any = await rpc("skwyd_team_request", { p }); if (r?.error) { setErr(r.error); return setBusy(false); } onDone("Request sent"); } catch { setErr("Couldn't send the request."); setBusy(false); } };
   const Day = ({ l, v, set, min }: { l: string; v: string; set: (s: string) => void; min: string }) => (
-    <View style={{ flex: 1, gap: 4 }}><T size={13} color={C.ink2}>{l} *</T><View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-      <Btn height={40} label="‹" disabled={v <= min} onPress={() => set(shift(v, -1))} /><T w="m" style={{ flex: 1, textAlign: "center" }}>{dmy(v)}</T><Btn height={40} label="›" onPress={() => set(shift(v, 1))} /></View></View>);
+    <View style={{ flex: 1, gap: 4 }}><Label>{l} *</Label><View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+      <IconBtn icon="back" label={l + ": day before"} size={40} iconSize={18} disabled={v <= min} onPress={() => set(shift(v, -1))} /><T w="m" style={{ flex: 1, textAlign: "center" }}>{dmy(v)}</T><IconBtn icon="next" label={l + ": day after"} size={40} iconSize={18} onPress={() => set(shift(v, 1))} /></View></View>);
   return (
     <Sheet title="New Request" onClose={() => onDone()} footer={<><T size={13} color={C.bad} style={{ flex: 1 }}>{err}</T><Btn label="Cancel" height={46} onPress={() => onDone()} /><Btn kind="primary" height={46} label="Send Request" disabled={busy} onPress={send} /></>}>
       <View style={{ gap: 12 }}>
-        <View style={{ flexDirection: "row", gap: 8 }}><Btn kind={k === "leave" ? "primary" : "outline"} height={40} style={{ flex: 1 }} label="Time Off" onPress={() => setK("leave")} /><Btn kind={k === "other" ? "primary" : "outline"} height={40} style={{ flex: 1 }} label="Other" onPress={() => setK("other")} /></View>
+        <Tabs items={[["leave", "Time Off"], ["other", "Other"]] as const} value={k} onChange={setK} />
         {k === "leave" ? <>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{Object.entries(LEAVE).map(([v, l]) => <Btn key={v} kind={type === v ? "soft" : "outline"} height={38} label={l} onPress={() => setType(v)} />)}</View>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{Object.entries(LEAVE).map(([v, l]) => <Btn key={v} kind={type === v ? "soft" : "outline"} height={38} label={l} accessibilityState={{ selected: type === v }} onPress={() => setType(v)} />)}</View>
           <View style={{ flexDirection: "row", gap: 12 }}><Day l="From" v={from} min={t} set={v => { setFrom(v); if (to < v) setTo(v); }} /><Day l="To" v={to} min={from} set={setTo} /></View>
         </> : null}
-        <TextInput value={n} onChangeText={setN} multiline placeholder={k === "other" ? "Write your request" : "Note (optional)"} placeholderTextColor={C.mut2} accessibilityLabel="Note" style={[inp, { minHeight: 80, paddingTop: 10, textAlignVertical: "top" }]} />
+        <Input value={n} onChangeText={setN} multiline height={80} placeholder={k === "other" ? "Write your request" : "Note (optional)"} accessibilityLabel="Note" />
       </View>
     </Sheet>
   );
@@ -114,7 +113,7 @@ export function Hours({ onBack }: { onBack: () => void }) {
   const days: Record<string, number> = {}; all.forEach(x => { const d = ymd(new Date(x.in)); days[d] = (days[d] || 0) + hrs(x); }); const ot = Object.values(days).reduce((s, v) => s + Math.max(0, v - 8), 0);
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><Btn height={38} label="‹ Back" onPress={onBack} /><T w="s" size={20}>My Hours</T></View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><BackBtn label="Back" onPress={onBack} /><T w="s" size={20}>My Hours</T></View>
       <Week a={a} set={setA} />
       <Card style={{ padding: 16, flexDirection: "row" }}>
         <View style={{ flex: 1 }}><T size={13} color={C.mut}>Total this week</T><T w="b" size={28}>{tot.toFixed(2)} h</T></View>

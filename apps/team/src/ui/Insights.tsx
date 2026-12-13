@@ -3,18 +3,16 @@
 // the team (clocked in, today's schedule, requests to approve), chats (write in groups and channels), tasks and guides (who read them).
 // Sign in: the account number, then the phone number with a code on WhatsApp (or email and password); only the owner and admins get in.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, TextInput, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { dmy, hm, LS, sb, ymd } from "../lib/sb";
 import { C, F, R } from "../lib/theme";
-import { Icon } from "./Icon";
 import { SkwydLogo } from "./Logo";
-import { Btn, Card, Pill, T } from "./kit";
+import { Avatar, BackBtn, Btn, Card, Input, Label, Pill, T, TabBar, Tabs, Toast } from "./kit";
 
 type Row = Record<string, any>;
 const camel = (r: Row) => { const o: Row = {}; for (const [k, v] of Object.entries(r)) o[k.replace(/_([a-z])/g, (_, c) => c.toUpperCase())] = v; return o; };
 const ini = (n: any) => String(n || "?").trim().split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
-const inp = { height: 48, borderWidth: 1, borderColor: C.field, borderRadius: R.sm, paddingHorizontal: 12, fontFamily: F.r, fontSize: 16, color: C.ink, backgroundColor: "#fff" } as const;
 const newId = (p: string) => p + "_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 // ---------- sign in ----------
@@ -46,15 +44,15 @@ function Login({ onIn, msg }: { onIn: () => void; msg: string }) {
         <SkwydLogo label="manager" />
         <T color={C.mut}>For the owner and admins</T>
       </View>
-      <T w="m" size={14} color={C.ink2}>Account number</T>
-      <TextInput value={acct} onChangeText={setAcct} keyboardType="number-pad" accessibilityLabel="Account number" style={inp} />
+      <Label style={{ fontSize: 14 }}>Account number</Label>
+      <Input value={acct} onChangeText={setAcct} keyboardType="number-pad" accessibilityLabel="Account number" height={48} />
       {pw ? <>
-        <T w="m" size={14} color={C.ink2}>Email</T><TextInput value={em} onChangeText={setEm} autoCapitalize="none" keyboardType="email-address" accessibilityLabel="Email" style={inp} />
-        <T w="m" size={14} color={C.ink2}>Password</T><TextInput value={pass} onChangeText={setPass} secureTextEntry accessibilityLabel="Password" style={inp} onSubmitEditing={go} />
+        <Label style={{ fontSize: 14 }}>Email</Label><Input value={em} onChangeText={setEm} autoCapitalize="none" keyboardType="email-address" accessibilityLabel="Email" height={48} />
+        <Label style={{ fontSize: 14 }}>Password</Label><Input value={pass} onChangeText={setPass} secureTextEntry accessibilityLabel="Password" height={48} onSubmitEditing={go} />
       </> : <>
-        <T w="m" size={14} color={C.ink2}>Phone number</T>
-        <View style={{ flexDirection: "row", gap: 8 }}><TextInput value={cc} onChangeText={setCc} accessibilityLabel="Country code" style={[inp, { width: 84 }]} /><TextInput value={n} onChangeText={v => { setN(v); setSent(""); }} keyboardType="phone-pad" placeholder="70 123 456" placeholderTextColor={C.mut2} accessibilityLabel="Phone number" style={[inp, { flex: 1 }]} /></View>
-        {sent ? <><T w="m" size={14} color={C.ink2}>Code sent on WhatsApp</T><TextInput value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} placeholder="6 digits" placeholderTextColor={C.mut2} accessibilityLabel="Code" style={[inp, { textAlign: "center", letterSpacing: 6, fontFamily: F.s }]} onSubmitEditing={go} /></> : null}
+        <Label style={{ fontSize: 14 }}>Phone number</Label>
+        <View style={{ flexDirection: "row", gap: 8 }}><Input value={cc} onChangeText={setCc} accessibilityLabel="Country code" height={48} style={{ width: 84 }} /><Input value={n} onChangeText={v => { setN(v); setSent(""); }} keyboardType="phone-pad" placeholder="70 123 456" accessibilityLabel="Phone number" height={48} style={{ flex: 1 }} /></View>
+        {sent ? <><Label style={{ fontSize: 14 }}>Code sent on WhatsApp</Label><Input value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} placeholder="6 digits" accessibilityLabel="Code" height={48} style={{ textAlign: "center", letterSpacing: 6, fontFamily: F.s }} onSubmitEditing={go} /></> : null}
       </>}
       <T size={14} color={/sent a code/.test(err) ? C.ok : C.bad} style={{ minHeight: 20 }}>{err}</T>
       <Btn kind="primary" height={50} label={busy ? "Please wait…" : pw || sent ? "Sign In" : "Send Code On WhatsApp"} disabled={busy} onPress={go} />
@@ -97,21 +95,17 @@ function useData(on: boolean) {
 }
 
 // ---------- small parts ----------
-const Seg = ({ v, on, items }: { v: string; on: (k: string) => void; items: [string, string][] }) => (
-  <View style={{ flexDirection: "row", backgroundColor: C.line2, borderRadius: R.sm, padding: 3, gap: 2, marginBottom: 12 }}>
-    {items.map(([k, l]) => <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: v === k }} onPress={() => on(k)} style={{ flex: 1, height: 36, borderRadius: 5, alignItems: "center", justifyContent: "center", backgroundColor: v === k ? "#fff" : "transparent" }}>
-      <T w="m" size={13} color={v === k ? C.ink : C.mut} numberOfLines={1}>{l}</T></Pressable>)}
-  </View>);
+const Seg = ({ v, on, items }: { v: string; on: (k: string) => void; items: [string, string][] }) => <Tabs items={items} value={v} onChange={on} height={34} style={{ marginBottom: 12 }} />;
 const Kpi = ({ l, v, tone }: { l: string; v: string; tone?: string }) => (
   <Card style={{ flexBasis: "47%", flexGrow: 1, padding: 14 }}><T size={13} color={C.mut}>{l}</T><T w="s" size={22} color={tone || C.ink} style={{ marginTop: 4 }}>{v}</T></Card>);
 const Row2 = ({ a, b, sub, right, av, onPress }: { a: string; b?: string; sub?: string; right?: React.ReactNode; av?: string; onPress?: () => void }) => (
   <Pressable disabled={!onPress} onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderBottomWidth: 1, borderColor: C.line2, backgroundColor: pressed ? C.bg : "transparent" })}>
-    {av ? <View style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: C.line, alignItems: "center", justifyContent: "center" }}><T w="m" size={12} color={C.mut}>{av}</T></View> : null}
+    {av ? <Avatar size={36} text={av} outline /> : null}
     <View style={{ flex: 1 }}><T w="m" numberOfLines={1}>{a}</T>{b ? <T size={13} color={C.mut} numberOfLines={2}>{b}</T> : null}{sub ? <T size={12} color={C.mut2}>{sub}</T> : null}</View>{right}
   </Pressable>);
 const H = ({ t }: { t: string }) => <T w="s" size={15} style={{ marginTop: 16, marginBottom: 8 }}>{t}</T>;
 const Empty = ({ t }: { t: string }) => <T color={C.mut2} style={{ textAlign: "center", padding: 20 }}>{t}</T>;
-const Back = ({ t, on }: { t: string; on: () => void }) => <Pressable accessibilityRole="button" onPress={on} style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 8 }}><Icon name="back" size={18} color={C.ink2} /><T w="m">{t}</T></Pressable>;
+const Back = ({ t, on }: { t: string; on: () => void }) => <BackBtn label={t} onPress={on} />;
 const ST: Record<string, [string, any]> = { review: ["Waiting · call center", "warn"], pending: ["Waiting · store", "warn"], active: ["Preparing", "brand"], closed: ["Done", "ok"], void: ["Void", "bad"], declined: ["Declined", "bad"], returned: ["Returned", "bad"], refund: ["Refund", "bad"], draft: ["Draft", "gray"] };
 const TYP: Record<string, string> = { dinein: "In Store", fast: "In Store", pickup: "Pickup", takeaway: "Pickup", delivery: "Delivery" };
 
@@ -211,24 +205,18 @@ export function InsightsApp() {
   const TABS: [Tab, string, string][] = [["sales", "Sales", "chart"], ["orders", "Orders", "list"], ["team", "Team", "grp"], ["chat", "Chats", "chat"], ["tasks", "Tasks", "task"], ["kb", "Guides", "kb"]];
   const title = TABS.find(x => x[0] === tab)![1];
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }} edges={["top", "bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.surface }} edges={["top", "bottom"]}>
       <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10, borderBottomWidth: 1, borderColor: C.line, gap: 8 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ flex: 1 }}><T w="s" size={18}>{title}</T><T size={12} color={C.mut} numberOfLines={1}>{co.name || "Insights"}</T></View>
           <Btn height={34} label="Sign Out" onPress={async () => { await sb.auth.signOut(); setPhase("login"); }} textStyle={{ fontSize: 13 }} /></View>
         {(D.branches || []).length > 1 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>{[["", "All stores"], ...(D.branches || []).map((b: Row) => [b.id, b.name])].map(([k, l]) =>
-          <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: br === k }} onPress={() => setBr(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: R.sm, borderWidth: 1, borderColor: br === k ? C.brand : C.field, backgroundColor: br === k ? C.brand50 : "#fff", justifyContent: "center" }}>
-            <T w="m" size={13} color={br === k ? C.brand600 : C.ink2}>{l}</T></Pressable>)}</ScrollView> : null}
+          <Btn key={k} kind={br === k ? "soft" : "outline"} height={32} label={l} textStyle={{ fontSize: 13 }} style={{ paddingHorizontal: 12 }} accessibilityState={{ selected: br === k }} onPress={() => setBr(k)} />)}</ScrollView> : null}
       </View>
       <View style={{ flex: 1, backgroundColor: C.bg }}>
         {D.orders ? <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 30 }} keyboardShouldPersistTaps="handled">{body}</ScrollView> : <Empty t="Loading…" />}
-        {note ? <View pointerEvents="none" style={{ position: "absolute", left: 16, right: 16, bottom: 12, padding: 12, borderRadius: R.sm, backgroundColor: C.ink }}><T color="#fff" style={{ textAlign: "center" }}>{note}</T></View> : null}
+        {note ? <Toast text={note} /> : null}
       </View>
-      <View style={{ flexDirection: "row", borderTopWidth: 1, borderColor: C.line, padding: 6 }}>
-        {TABS.map(([k, t, i]) => { const on = tab === k, red = k === "team" && (D.reqs || []).length > 0;
-          return <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { setTab(k); setChat(""); setKb(""); setNewTask(false); }} style={{ flex: 1, alignItems: "center", gap: 3, paddingVertical: 7, borderRadius: R.sm }}>
-            <Icon name={i} size={22} color={on ? C.brand : C.mut} /><T size={11} w="m" color={on ? C.brand : C.mut}>{t}</T>
-            {red ? <View style={{ position: "absolute", top: 4, right: "28%", width: 8, height: 8, borderRadius: 4, backgroundColor: C.bad }} /> : null}</Pressable>; })}
-      </View>
+      <TabBar items={TABS.map(([k, t, i]) => [k, t, i, k === "team" && (D.reqs || []).length > 0] as const)} value={tab} onChange={k => { setTab(k); setChat(""); setKb(""); setNewTask(false); }} />
     </SafeAreaView>
   );
 }
@@ -238,11 +226,11 @@ function ChatRoom({ g, name, msgs, me, onBack, say }: { g: Row; name: string; ms
   const send = async () => { const body = txt.trim(); if (!body) return; setTxt("");
     const { error } = await sb.from("chat_messages").insert({ id: newId("cm"), group_id: g.id, body, from_office: true, sender_name: me, deleted: false }); if (error) { setTxt(body); say("Couldn't send the message."); } };
   return <><Back t="Chats" on={onBack} /><T w="s" size={18}>{name}</T>{direct ? <T size={13} color={C.mut}>Private chat · read only</T> : null}
-    <View style={{ gap: 8, marginTop: 12 }}>{msgs.map(m => <View key={m.id} style={{ alignSelf: m.fromOffice ? "flex-end" : "flex-start", maxWidth: "82%", padding: 10, borderRadius: R.lg, backgroundColor: m.fromOffice ? C.brand : "#fff", borderWidth: m.fromOffice ? 0 : 1, borderColor: C.line }}>
-      {!m.fromOffice ? <T w="m" size={12} color={C.mut}>{m.senderName || "—"}</T> : null}<T color={m.fromOffice ? "#fff" : C.ink}>{m.body}</T>
-      <T size={11} color={m.fromOffice ? "#E6F1FB" : C.mut2}>{dmy(m.createdAt) === dmy(new Date()) ? hm(m.createdAt) : dmy(m.createdAt) + " " + hm(m.createdAt)}</T></View>)}
+    <View style={{ gap: 8, marginTop: 12 }}>{msgs.map(m => <View key={m.id} style={{ alignSelf: m.fromOffice ? "flex-end" : "flex-start", maxWidth: "82%", padding: 10, borderRadius: R.lg, backgroundColor: m.fromOffice ? C.brand : C.surface, borderWidth: m.fromOffice ? 0 : 1, borderColor: C.line }}>
+      {!m.fromOffice ? <T w="m" size={12} color={C.mut}>{m.senderName || "—"}</T> : null}<T color={m.fromOffice ? C.onBrand : C.ink}>{m.body}</T>
+      <T size={11} color={m.fromOffice ? C.onBrandMut : C.mut2}>{dmy(m.createdAt) === dmy(new Date()) ? hm(m.createdAt) : dmy(m.createdAt) + " " + hm(m.createdAt)}</T></View>)}
       {!msgs.length ? <Empty t="No messages yet." /> : null}</View>
-    {!direct ? <View style={{ flexDirection: "row", gap: 8, marginTop: 14 }}><TextInput value={txt} onChangeText={setTxt} placeholder="Write a message" placeholderTextColor={C.mut2} accessibilityLabel="Message" style={[inp, { flex: 1 }]} onSubmitEditing={send} /><Btn kind="primary" label="Send" onPress={send} /></View> : null}</>;
+    {!direct ? <View style={{ flexDirection: "row", gap: 8, marginTop: 14 }}><Input value={txt} onChangeText={setTxt} placeholder="Write a message" accessibilityLabel="Message" height={48} style={{ flex: 1 }} onSubmitEditing={send} /><Btn kind="primary" label="Send" onPress={send} /></View> : null}</>;
 }
 
 function NewTask({ D, br, me, onDone }: { D: Row; br: string; me: string; onDone: (m: string) => void }) {
@@ -250,13 +238,13 @@ function NewTask({ D, br, me, onDone }: { D: Row; br: string; me: string; onDone
   const add = async () => { if (!title.trim()) return setErr("Enter the task."); setBusy(true);
     const { error } = await sb.from("tasks").insert({ id: newId("tk"), title: title.trim(), notes: notes.trim() || null, branch_id: b || null, assignee_ids: who ? [who] : [], status: "open", created_by: me, deleted: false });
     setBusy(false); if (error) return setErr("Couldn't add the task."); onDone("Task added"); };
-  const chip = (on: boolean, l: string, p: () => void, k: string) => <Pressable key={k} onPress={p} style={{ height: 34, paddingHorizontal: 12, borderRadius: R.sm, borderWidth: 1, borderColor: on ? C.brand : C.field, backgroundColor: on ? C.brand50 : "#fff", justifyContent: "center" }}><T w="m" size={13} color={on ? C.brand600 : C.ink2}>{l}</T></Pressable>;
+  const chip = (on: boolean, l: string, p: () => void, k: string) => <Btn key={k} kind={on ? "soft" : "outline"} height={34} label={l} textStyle={{ fontSize: 13 }} style={{ paddingHorizontal: 12 }} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={p} />;
   return <><Back t="Tasks" on={() => onDone("")} /><T w="s" size={18} style={{ marginBottom: 12 }}>New task</T>
     <View style={{ gap: 10 }}>
-      <TextInput value={title} onChangeText={setTitle} placeholder="Task, e.g. Clean the fryer" placeholderTextColor={C.mut2} accessibilityLabel="Task" maxLength={200} style={inp} />
-      <TextInput value={notes} onChangeText={setNotes} placeholder="Notes" placeholderTextColor={C.mut2} accessibilityLabel="Notes" multiline style={[inp, { height: 84, paddingTop: 10, textAlignVertical: "top" }]} />
-      <T w="m" size={14} color={C.ink2}>Store</T><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{[["", "All stores"], ...(D.branches || []).map((x: Row) => [x.id, x.name])].map(([k, l]) => chip(b === k, l, () => setB(k), k || "all"))}</View>
-      <T w="m" size={14} color={C.ink2}>Who</T><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{[["", "Everyone at the store"], ...(D.users || []).filter((u: Row) => !b || !(u.branchIds || []).length || u.branchIds.includes(b)).map((u: Row) => [u.id, u.name])].map(([k, l]) => chip(who === k, l, () => setWho(k), k || "all"))}</View>
+      <Input value={title} onChangeText={setTitle} placeholder="Task, e.g. Clean the fryer" accessibilityLabel="Task" maxLength={200} height={48} />
+      <Input value={notes} onChangeText={setNotes} placeholder="Notes" accessibilityLabel="Notes" multiline height={84} style={{ height: 84 }} />
+      <Label style={{ fontSize: 14 }}>Store</Label><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{[["", "All stores"], ...(D.branches || []).map((x: Row) => [x.id, x.name])].map(([k, l]) => chip(b === k, l, () => setB(k), k || "all"))}</View>
+      <Label style={{ fontSize: 14 }}>Who</Label><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{[["", "Everyone at the store"], ...(D.users || []).filter((u: Row) => !b || !(u.branchIds || []).length || u.branchIds.includes(b)).map((u: Row) => [u.id, u.name])].map(([k, l]) => chip(who === k, l, () => setWho(k), k || "all"))}</View>
       <T size={14} color={C.bad} style={{ minHeight: 18 }}>{err}</T>
       <Btn kind="primary" height={48} label={busy ? "Adding…" : "Add Task"} disabled={busy} onPress={add} />
     </View></>;
