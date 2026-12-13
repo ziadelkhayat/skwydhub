@@ -247,7 +247,7 @@ export function NumberAsk({ title, initial = "", money, onDone, back }: { title:
 // a cart line's note (printed on the kitchen ticket) and its discount, as a % (follows the quantity) or an amount
 // area: the cart's place on the register: the cart column turns into this line's editor; part: "note" or "disc" only
 export type LineEdit = { note: string; disc?: number; discPct?: number; qty?: number; remove?: boolean };
-export function LineExtras({ name, unit, qty, note, disc, discPct, money, canPct, canAmt, onDone, area, minQty = 0, part, noDisc }: { name: string; unit: number; qty: number; note?: string; disc?: number; discPct?: number; money: (n: number) => string; canPct: boolean; canAmt: boolean;
+export function LineExtras({ name, unit, qty, note, disc, discPct, money, dec = 2, canPct, canAmt, onDone, area, minQty = 0, part, noDisc }: { name: string; unit: number; qty: number; note?: string; disc?: number; discPct?: number; money: (n: number) => string; dec?: number; canPct: boolean; canAmt: boolean;
   onDone: (r: LineEdit | null) => void; area?: { cartW: string }; minQty?: number; part?: "note" | "disc"; noDisc?: boolean }) {
   const [n, setN] = useState(note || ""), [kind, setKind] = useState<"pct" | "amt">(disc && !discPct && canAmt ? "amt" : canPct ? "pct" : "amt"), [v, setV] = useState(discPct ? String(discPct) : disc ? String(disc) : "");
   const [q, setQ] = useState(qty);
@@ -255,7 +255,7 @@ export function LineExtras({ name, unit, qty, note, disc, discPct, money, canPct
   // the note alone (noDisc, part "note"): only the note (and quantity) come back, so the line's discount stays as it is; disc 0 = the discount taken off
   const withDisc = !noDisc && part !== "note";
   const save = () => { if (withDisc && x > 0 && !allowed) return; const base: LineEdit = { note: n.trim(), ...(area && q !== qty ? { qty: q } : {}) };
-    onDone(!withDisc ? base : x > 0 ? (kind === "pct" ? { ...base, discPct: Math.min(100, x), disc: +d.toFixed(2) } : { ...base, disc: +d.toFixed(2) }) : { ...base, disc: 0 }); };
+    onDone(!withDisc ? base : x > 0 ? (kind === "pct" ? { ...base, discPct: Math.min(100, x), disc: +d.toFixed(dec) } : { ...base, disc: +d.toFixed(dec) }) : { ...base, disc: 0 }); };
   const key = (k: string) => setV(s => k === "b" ? s.slice(0, -1) : k === "c" ? "" : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 7 ? s : s === "0" ? k : s + k);
   const discount = !canPct && !canAmt ? <p className="text-sm text-gray-500 dark:text-gray-400">Your role doesn't allow discounts.</p> : <>
     <Tabs value={kind} onValueChange={k => { setKind(k as any); setV(""); }}>

@@ -6,10 +6,9 @@ import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { RadioCardGroup, RadioCardIndicator, RadioCardItem } from "@/components/tremor/RadioCardGroup";
 import { Card } from "@/components/tremor/Card";
-import { Input as TInput } from "@/components/tremor/Input";
+import { Input } from "@/components/tremor/Input";
 import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
-import { Input as FInput } from "@/components/tremor/Input";
 import { chName, srcName } from "@/lib/channel";
 import { DialPick } from "@/lib/flags";
 import { phoneOk } from "@/lib/phone";
@@ -18,6 +17,9 @@ import { useCallback, useRef, useState } from "react";
 import type { LineDisc } from "@/pos/lib/pos";
 import { alone, orderTags, soloAdd, soloBlocked } from "@/pos/ui/pops-lib";
 import { splitPhone } from "@/pos/ui/customer-lib";
+import { coSet } from "@/lib/util";
+import { tzOf } from "@/skwyd/ui/date-lib";
+import { dayOf, dmy, hm } from "../em";
 import { AskBox, Panel, Pick, PICK_GRID, Seg, TileAsk, type Area } from "./cc-ui";
 
 const typed = (k: string, s: string) => k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 8 ? s : s === "0" ? k : s + k;
@@ -189,7 +191,7 @@ export function ReasonAsk({ title, reasons, ok = "Save", area, onDone }: { title
     <Panel area={area} title={title} onClose={() => onDone(null)} action={<Button disabled={!why} onClick={() => onDone(why)} className="shrink-0 gap-2">{ok === "OK" ? "Save" : ok}</Button>} className="flex flex-col gap-4">
       <RadioCardGroup aria-label={title} value={r} onValueChange={setR} className={PICK_GRID}>{reasons.map(z =>
         <RadioCardItem key={z} value={z} className="flex h-full items-center gap-3 px-4 py-0"><RadioCardIndicator /><span className="line-clamp-2 font-medium text-gray-900 dark:text-gray-50">{z === "_other" ? "Other…" : z}</span></RadioCardItem>)}</RadioCardGroup>
-      {r === "_other" ? <TInput className="max-w-md" autoFocus placeholder="Type the reason" value={other} onChange={e => setOther(e.target.value)} /> : null}
+      {r === "_other" ? <Input className="max-w-md" autoFocus placeholder="Type the reason" value={other} onChange={e => setOther(e.target.value)} /> : null}
     </Panel>);
 }
 
@@ -201,7 +203,7 @@ export function PhoneField({ value, onChange, disabled, autoFocus }: { value: st
   return (
     <div className="flex gap-2">
       <div className="w-52 shrink-0"><F l="Country code"><DialPick top={CC} disabled={disabled} value={cc} onChange={k => { setCc(k); if (n) onChange(k + n.replace(/^0+/, "")); }} /></F></div>
-      <div className="min-w-0 flex-1"><F l="Customer Phone" req><FInput id="cust-phone" type="tel" inputMode="tel" disabled={disabled} autoFocus={autoFocus} value={n} onChange={e => local(e.target.value)} aria-invalid={!!n && !phoneOk(value) ? true : undefined} inputClassName="h-9" hasError={!!n && !phoneOk(value) ? true : undefined} /></F></div></div>);
+      <div className="min-w-0 flex-1"><F l="Customer Phone" req><Input id="cust-phone" type="tel" inputMode="tel" disabled={disabled} autoFocus={autoFocus} value={n} onChange={e => local(e.target.value)} aria-invalid={!!n && !phoneOk(value) ? true : undefined} inputClassName="h-9" hasError={!!n && !phoneOk(value) ? true : undefined} /></F></div></div>);
 }
 
 // Orders History: the customer's finished orders grouped by status, in cards: order type with the date and time, the brand with the store,
@@ -211,14 +213,15 @@ const HS: Record<string, [string, "default" | "neutral" | "success" | "error" | 
 // only finished orders, in this order: Done, Void, Returned, Declined
 const HG: [string, string[]][] = [["Done", ["closed"]], ["Void", ["void"]], ["Returned", ["returned", "refund"]], ["Declined", ["declined"]]];
 export function HistoryGrid({ list, money, onPick, on, top }: { list: any[]; money: (n: number) => string; onPick?: (o: any) => void; on?: string; top?: (o: any) => [string, string] }) {
+  const tz = tzOf(coSet());   // dates and times in the business's time zone
   const groups: [string, any[]][] = HG.map(([g, sts]) => [g, list.filter(o => sts.includes(o.status))]);
   return <div className="space-y-6">{groups.filter(g => g[1].length).map(([g, l]) => <section key={g}>
     <h3 className="mb-2 text-sm font-semibold text-gray-900 dark:text-gray-50">{g} <span className="font-normal text-gray-500 dark:text-gray-400">({l.length})</span></h3>
-    <div className="grid grid-cols-2 gap-3">{l.map(o => { const st = HS[o.status] || [o.status, "neutral"], bad = ["void", "declined", "merged"].includes(o.status), d = new Date(o.created_at || o.createdAt), tp = o.type === "delivery" ? "Delivery" : o.type === "pickup" ? "Pickup" : o.type === "dinein" ? "In Store" : o.type;
+    <div className="grid grid-cols-2 gap-3">{l.map(o => { const st = HS[o.status] || [o.status, "neutral"], bad = ["void", "declined", "merged"].includes(o.status), d = o.created_at || o.createdAt, tp = o.type === "delivery" ? "Delivery" : o.type === "pickup" ? "Pickup" : o.type === "dinein" ? "In Store" : o.type;
       return <Card key={o.id} asChild className={cx("block p-4 hover:bg-gray-50 dark:hover:bg-gray-900", on === o.id && "border-blue-500 ring-2 ring-blue-200 dark:border-blue-500 dark:ring-blue-700/30")}><button type="button" disabled={!onPick} onClick={() => onPick?.(o)}>
         <span className={cx("grid items-start gap-x-4 text-sm", top ? "grid-cols-[minmax(0,1fr)_auto_auto_auto]" : "grid-cols-[minmax(0,1fr)_auto_auto]")}>
           <span className="min-w-0"><span className="block truncate font-semibold text-gray-900 dark:text-gray-50">{tp}</span>
-            <span className="block text-xs text-gray-500 dark:text-gray-400">{d.toLocaleDateString("en-GB").replace(/\//g, "-")} · {d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span></span>
+            <span className="block text-xs text-gray-500 dark:text-gray-400">{d ? dmy(dayOf(d, tz)) + " · " + hm(d, tz) : "—"}</span></span>
           {/* the brand with the store under it */}
           {top ? <span className="min-w-0 max-w-40 text-right"><span className="block truncate font-semibold text-gray-900 dark:text-gray-50">{top(o)[1] || "—"}</span><span className="block truncate text-xs text-gray-500 dark:text-gray-400">{top(o)[0] || "-"}</span></span> : null}
           <span className="text-right"><span className="block font-semibold text-gray-900 dark:text-gray-50">{chName(o)}</span><span className="block text-xs text-gray-500 dark:text-gray-400">{srcName(o) || "-"}</span></span>

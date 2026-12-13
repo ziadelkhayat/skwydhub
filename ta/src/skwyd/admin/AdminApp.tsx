@@ -6,7 +6,7 @@ import { Label } from "@/components/tremor/Label";
 import { Button } from "@/components/tremor/Button";
 import { Input } from "@/components/tremor/Input";
 import { useTheme } from "@/contexts";
-import { sb } from "@/lib/supabase";
+import { PORTAL_URL, sb } from "@/lib/supabase";
 import { cx, focusRing } from "@/components/tremor/utils";
 import { RiBillLine, RiBuilding2Line, RiDashboardLine, RiMenuLine, RiMore2Fill, RiPriceTag3Line, RiSettings5Line } from "@remixicon/react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSubMenu, DropdownMenuSubMenuContent, DropdownMenuSubMenuTrigger, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
@@ -78,7 +78,7 @@ function Shell() {
     <main className="min-w-0 lg:pl-72"><div>
       <div className="mx-auto w-full max-w-(--breakpoint-2xl) p-4 sm:px-6 sm:pt-8 sm:pb-10 lg:px-10 lg:pt-2">
       {view && <Callout className="mb-6" title={`Viewing ${view.name} in the portal`}>
-        <div className="flex flex-wrap items-center gap-2"><Button asChild variant="secondary" className="gap-2"><a href="https://dev.portal.skwydhub.com/" target="_blank" rel="noreferrer">Open</a></Button>
+        <div className="flex flex-wrap items-center gap-2"><Button asChild variant="secondary" className="gap-2"><a href={PORTAL_URL} target="_blank" rel="noreferrer">Open</a></Button>
         <Button variant="secondary" type="button" onClick={async () => { try { await rpc("skwyd_stop_view"); await reload(); } catch (e: any) { toast(e.message, "error"); } }}>Stop Viewing</Button></div></Callout>}
       <Suspense fallback={<Spin />}><Routes>
         <Route index element={<Pages.dash />} /><Route path="/companies" element={<Pages.cos />} /><Route path="/company" element={<Pages.co />} />

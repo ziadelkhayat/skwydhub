@@ -10,7 +10,6 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Input } from "@/components/tremor/Input";
-import { Input as TInput } from "@/components/tremor/Input";
 import { chName, srcName } from "@/lib/channel";
 import { useAuth } from "@/lib/auth-context";
 import { newId, put, putTags, type Row } from "@/lib/db";
@@ -20,25 +19,23 @@ import { cx } from "@/components/tremor/utils";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { Panel, SwipeRow } from "./cc/cc-ui";
-import { pageBg } from "./cc/cc-lib";
+import { pageBg } from "@/pos/ui/touch-lib";
 import { toast } from "../ui/toast-lib";
-import { money2 } from "@/pos/lib/pos";
-import { closeItemWin } from "../ui/ModPickPos";
+import { lineKey, modLabel, money2 } from "@/pos/lib/pos";
+import { AREA, closeItemWin, pickModsPos as pickMods, pickVariantPos as pickVariant } from "../ui/ModPickPos";   // the item windows (pages/cc/cc-items.tsx)
 import { forItems, forOrder } from "@/pos/ui/pops-lib";
 import { histOf, splitPhone } from "@/pos/ui/customer-lib";
 import { ChargesWin, DiscWin, HistoryGrid, ItemDiscWin, NotesPop, PhoneField, ReasonAsk, TagsPop } from "./cc/cc-windows";
 import { useNavigate, useSearchParams } from "react-router";
 import { live, useS } from "../crud/crud-lib";
 import { F } from "../ui/kit";
-
-import { AREA, pickModsPos as pickMods, pickVariantPos as pickVariant } from "../ui/ModPickPos";   // the item windows (pages/cc/cc-items.tsx)
-import { lineKey, modLabel } from "@/pos/lib/pos";
-import { who } from "./em";
+import { dmy, who } from "./em";
+import { camel } from "./orders-lib";
+import { bizDateOf, tzOf } from "../ui/date-lib";
 import { extraSt, stCol } from "@/pos/ui/status-lib";
 import { phoneCheck, phoneOk } from "@/lib/phone";
 import { type Addr, addrJoin, addrSplit } from "./cc-addr";
 import { hoursText, openAt } from "@/lib/hours";
-import { tzOf } from "../ui/date-lib";
 // a delivery order's status follows the driver: Preparing, Driver Assigned / Accepted / Declined, Dispatched, On the Way, Delivered
 const DLV_ST: Record<string, [string, string]> = { delivered: ["Delivered", "bg-emerald-500"], picked: ["On the Way", "bg-blue-500"], accepted: ["Driver Accepted", "bg-blue-500"], assigned: ["Driver Assigned", "bg-amber-500"], declined: ["Driver Declined", "bg-red-500"], dispatched: ["Dispatched", "bg-blue-500"], preparing: ["Preparing", "bg-blue-500"] };
 const dlvSt = (o: any): [string, string] | null => !o || o.type !== "delivery" || !["active", "closed"].includes(o.status) ? null : DLV_ST[o.deliveredAt || o.driverStatus === "delivered" || o.status === "closed" ? "delivered" : o.driverStatus && DLV_ST[o.driverStatus] ? o.driverStatus : o.dispatchedAt ? "dispatched" : "preparing"];
@@ -76,8 +73,8 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const [chg, setChg] = useState<Set<string> | null>(o1 ? new Set((o1.charges || []).map((c: any) => c.id)) : null), [open, setOpen] = useState<Record<string, number>>(() => Object.fromEntries((o1?.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount || 0])));
   const [notes, setNotes] = useState(o?.notes || h0?.notes || ""), [rnotes, setRNotes] = useState(o?.receiptNotes || h0?.receiptNotes || ""), [cust, setCust] = useState<any>(null), [past, setPast] = useState<any[]>([]), [addrIx, setAddrIx] = useState<number | null>(null), [addrOpen, setAddrOpen] = useState(false), [prevO, setPrevO] = useState<any>(null), [hist, setHist] = useState(false), [loy, setLoy] = useState<any>(null);   // prevO: a past order shown in the cart (as on the POS): Reorder or clear
   const [sureClear, setSureClear] = useState(false);   // the bin clears the cart on the second tap
-  const [err, setErr] = useState(""), [busy, setBusy] = useState(false), [dlg, setDlg] = useState<"" | "cust" | "disc" | "chg" | "notes" | "reason" | "tags" | "void" | "cancel">(!order && !init ? "cust" : ""), [tags, setTags] = useState<string[] | null>(h0?.tags || null), [sig0, setSig0] = useState<string | null>(null), [line, setLine] = useState<number | null>(null), [typeOpen, setTypeOpen] = useState(false);
-  useEffect(() => { if (err) toast(err, "error"); }, [err]);   // a Tremor toast
+  const [busy, setBusy] = useState(false), [dlg, setDlg] = useState<"" | "cust" | "disc" | "chg" | "notes" | "reason" | "tags" | "void" | "cancel">(!order && !init ? "cust" : ""), [tags, setTags] = useState<string[] | null>(h0?.tags || null), [sig0, setSig0] = useState<string | null>(null), [line, setLine] = useState<number | null>(null), [typeOpen, setTypeOpen] = useState(false);
+  const setErr = (m: string) => { if (m) toast(m, "error"); };   // a Tremor toast (each time, even the same message twice)
   const phone = num.trim() ? (num.trim().startsWith("+") ? num.replace(/[^0-9+]/g, "") : cc + num.replace(/\D/g, "").replace(/^0+/, "")) : "";
   // Customer Details: the cart shows the customer and source only once Save is pressed; X puts back what was there before the window opened
   const [discSel, setDiscSel] = useState<number[]>([]), [lineBar, setLineBar] = useState<number | null>(null), [lineOn, setLineOn] = useState<number | null>(null);   // lineOn: the line whose options are open (shown selected)   // bar: the cart line showing its buttons   // with Discount open, tapping cart lines picks them for an item discount (as on the POS)
@@ -99,14 +96,16 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   if (phone !== seenPhone) { setSeenPhone(phone); if (phone.length < 6) { setCust(null); setPast([]); } }
   useEffect(() => { if (phone.length < 6) return; let off = false;
     const t = setTimeout(async () => { const m = CCS.slice().sort((a, b) => b.length - a.length).find(c => phone.startsWith(c)), n = m ? phone.slice(m.length) : "", vars = [...new Set([phone, ...(m ? [n, "0" + n, m + " " + n] : [])])];
-      const { data } = await sb.from("customers").select("id,name,phone,addresses,blacklisted,notes,tags,created_at").in("phone", vars).limit(1); if (off) return; const c = data?.[0] || null; setCust(c); setLoy(null);
+      const { data, error } = await sb.from("customers").select("id,name,phone,addresses,blacklisted,notes,tags,created_at").in("phone", vars).limit(1); if (off) return;
+      if (error) return toast("Couldn't look up the customer. Check the connection.", "error");
+      const c = data?.[0] || null; setCust(c); setLoy(null);
       if (!c) { setPast([]); return; }
       if (!locked && c.name) setName(c.name);   // a saved customer: their saved name replaces what was typed
       sb.rpc("skwyd_loyalty_info", { p_customer: c.id }).then(({ data: l }: any) => { if (!off) setLoy(l || null); });   // loyalty status and points
-      const { data: p } = await sb.from("orders").select("id,ref,no,invoice_no,channel,status,total,items,type,source,brand_id,branch_id,address,notes,receipt_notes,created_at").eq("customer_id", c.id).order("created_at", { ascending: false }).limit(100); if (!off) setPast(p || []); }, 300);
+      const { data: p, error: pe } = await sb.from("orders").select("id,ref,no,invoice_no,channel,status,total,items,type,source,brand_id,branch_id,address,notes,receipt_notes,created_at").eq("customer_id", c.id).order("created_at", { ascending: false }).limit(100); if (off) return;
+      if (pe) toast("Couldn't load the customer's past orders.", "error"); else setPast(p || []); }, 300);
     return () => { off = true; clearTimeout(t); }; }, [phone]); // eslint-disable-line react-hooks/exhaustive-deps
   const S0 = s;
-  const tz = tzOf(s?.settings.find(x => x.id === "company"));
   const derived = useMemo(() => { if (!S0) return null; const s = S0;
     const set = (id: string) => (s.settings.find(x => x.id === id) as any) || {}, co = coSet();
     const brandSet = (id: string) => ({ webOrderRoute: co.webOrderRoute || "branch", ...set("brand_" + id) });
@@ -140,7 +139,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const dsKey = brand + "|" + (derived ? derived.branches.length : ""), [seenDs, setSeenDs] = useState<string | null>(null);
   if (dsKey !== seenDs) { setSeenDs(dsKey); if (derived) { const ds = (derived.brandSet(brand || derived.branches[0]?.brandId || "") as any).ccDefaultSource; if (ds && !source && derived.sources.includes(ds)) setSource(ds); } }
   if (!s || !derived) return null;
-  const D = derived, picked = D.chList.filter(c => chg ? chg.has(c.id) : c.id === D.zc?.id);
+  const D = derived, tz = tzOf(D.co), picked = D.chList.filter(c => chg ? chg.has(c.id) : c.id === D.zc?.id);
   const gross0 = cart.reduce((a, i) => a + lineNet(i), 0), discAmt = discType === "amt" ? Math.min(+disc || 0, gross0) : gross0 * (+disc || 0) / 100;
   // totals: inclusive taxes are inside the prices, exclusive ones are added; charges on the gross (or after the discount); rounding rules last
   const calc = (() => { let gross = 0, tax = 0, add = 0;
@@ -159,7 +158,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
         const ids = new Set((p.modifiers || []).map((l: any) => l.modifierId)), linkOpt = (op: Row) => (((p.modifiers || []).find((l: any) => l.modifierId === op.modifierId)?.opts) || {})[op.id] || {};
         const k = branch + ":callcenter", kt = k + ":" + type;
         const opts = s!.modifier_options.filter(op => live(op) && op.active !== false && ids.has(op.modifierId) && !offAt(op.inactiveBranchIds, branch, "callcenter") && !typeOff(op.inactiveBranchIds, branch, "callcenter", type))
-          .sort((x, y) => (x.sort ?? 999) - (y.sort ?? 999) || x.name.localeCompare(y.name))
+          .sort((x, y) => (x.sort ?? 999) - (y.sort ?? 999) || String(x.name || "").localeCompare(String(y.name || "")))
           .filter(op => { const st = linkOpt(op), l = (p.modifiers || []).find((x: any) => x.modifierId === op.modifierId); return !(st.off || []).includes(k) && !(st.off || []).includes(kt) && !(l?.offTypes || []).includes(kt); })
           .map(op => { const st = linkOpt(op), pt = (st.price || {})[kt], spp = pt != null && pt !== "" ? pt : (st.price || {})[k], c = spp != null && spp !== "" ? spp : ((op.customPrices || {})[k] ?? (op.customPrices || {})[branch]);
             return { id: op.id, modifierId: op.modifierId, name: op.name, price: c != null && c !== "" ? +c : +op.price || 0, oos: (op.outOfStockBranchIds || []).includes(branch) || (st.oos || []).includes(branch) }; });
@@ -265,7 +264,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   }
   const cats = D.cats.filter(c => D.prods.some(p => D.inCat(c, p)));
   const swipeCat = (d: 1 | -1) => { if (q.trim() || !cats.length) return; const n = cats.length, i = cats.findIndex(c => c.id === cat); setCat(cats[i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n].id); };
-  const shown = D.prods.filter(p => !D.isKid(p) && (q.trim() ? p.name.toLowerCase().includes(q.trim().toLowerCase()) : !cat || D.inCat(D.cats.find(c => c.id === cat)!, p)));
+  const shown = D.prods.filter(p => !D.isKid(p) && (q.trim() ? String(p.name || "").toLowerCase().includes(q.trim().toLowerCase()) : !cat || D.inCat(D.cats.find(c => c.id === cat)!, p)));
   const reasons = (() => { const a: any = s.settings.find(x => x.id === "app") || {}; return a.cancelReasons == null ? ["Customer cancelled", "Duplicate order", "Wrong order details"] : String(a.cancelReasons).split("\n").map((x: string) => x.trim()).filter(Boolean); })();
   // Save in Customer Details stays greyed until every required field is filled (and the delivery address for a delivery)
   // Send Order stays grey until everything it needs is in: the customer's phone and name, the source, the brand and store, the delivery address
@@ -376,7 +375,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                       className={cx("shrink-0", sureClear ? "w-24" : "w-10 p-0 text-red-600 dark:text-red-500")}>{sureClear ? "Clear?" : <RiDeleteBinLine className="size-5" aria-hidden="true" />}</Button> : null}
                     <Button type="button" variant="secondary" className="flex-1" disabled={busy} onClick={() => save("draft")}>Save Draft</Button>
                     <Button type="button" className="gap-2 flex-[2] justify-between px-4" disabled={busy || !cart.length || !sendReady} onClick={() => save("pending")}><span>{busy ? "Sending…" : "Send Order"}</span><span className="tabular-nums">{money(calc.total)}</span></Button></>}
-                  {!prevO && o?.status === "draft" && <Button type="button" variant="destructive" disabled={busy} onClick={async () => { try { const { error } = await sb.from("orders").delete().eq("id", o.id).eq("status", "draft"); if (error) throw error; toast("Draft cancelled"); onClose(); } catch { toast("Couldn't cancel the draft.", "error"); } }}>Cancel Draft</Button>}
+                  {!prevO && o?.status === "draft" && <Button type="button" variant="destructive" disabled={busy} onClick={async () => { setBusy(true); try { const { data, error } = await sb.from("orders").delete().eq("id", o.id).eq("status", "draft").select("id"); if (error) throw error; if (!data?.length) return toast("This order isn't a draft anymore.", "error"); toast("Draft cancelled"); onClose(); } catch { toast("Couldn't cancel the draft.", "error"); } finally { setBusy(false); } }}>Cancel Draft</Button>}
                   {!prevO && o?.status === "review" && <><Button type="button" variant="destructive" disabled={busy} onClick={() => setDlg("reason")}>Decline</Button><Button type="button" className="flex-1" disabled={busy} onClick={() => setStatus("pending")}>Accept</Button></>}
                   {!prevO && o?.status === "active" && (erWait ? <p className="w-full text-sm text-amber-600">The last change is waiting for the store to approve it.</p>
                     : <Button type="button" className="flex-1" disabled={busy || !changed} onClick={() => save("keep" as any)}>{busy ? "Sending…" : "Send Changes"}</Button>)}
@@ -401,7 +400,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
             </div></div>
           <div ref={menuBox} className="flex min-h-0 flex-1 flex-col">
               {!branch || (D.brands.length && !brand) ? <Callout className="m-auto" title="Choose the brand and the store at the top right to see the menu" /> : ro ? <p className="m-auto text-center text-sm text-gray-500 dark:text-gray-400">This order can't be changed here.</p> : <>
-              <div className="mb-2.5 flex gap-2.5"><TInput type="search" className="flex-1" placeholder="Search items" aria-label="Search items" value={q} onChange={e => setQ(e.target.value)} />
+              <div className="mb-2.5 flex gap-2.5"><Input type="search" className="flex-1" placeholder="Search items" aria-label="Search items" value={q} onChange={e => setQ(e.target.value)} />
                 {q ? <Button type="button" variant="secondary" className="gap-1.5" onClick={() => setQ("")}><RiCloseLine className="size-4" aria-hidden="true" />Close</Button> : null}</div>
               {/* categories as tiles; a category opens its items with Back (search shows matching items from every category) */}
               {!q.trim() && !cat ? <TileGrid onSwipe={swipeCat}>{cats.map(c => { return (
@@ -433,7 +432,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                 return <Card className="p-4">
                   <div className="flex items-center gap-3"><span className="flex size-12 shrink-0 items-center justify-center rounded-full border border-gray-300 bg-white text-sm text-gray-700 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300">{((name || cust.name || "?").trim()[0] || "?").toUpperCase()}</span>
                     <div className="min-w-0"><p className="truncate text-lg font-semibold text-gray-900 dark:text-gray-50">{name || cust.name || "Customer"}</p>
-                      <p className={cx("text-sm", black ? "font-semibold text-red-700 dark:text-red-400" : "text-gray-600 dark:text-gray-400")}>{(black ? "Blacklisted · " : "") + (cust.created_at ? "Customer since " + new Date(cust.created_at).toLocaleDateString("en-GB").replace(/\//g, "-") : "Returning customer")}</p></div></div>
+                      <p className={cx("text-sm", black ? "font-semibold text-red-700 dark:text-red-400" : "text-gray-600 dark:text-gray-400")}>{(black ? "Blacklisted · " : "") + (cust.created_at ? "Customer since " + dmy(bizDateOf(cust.created_at, tz)) : "Returning customer")}</p></div></div>
                   {cust.notes ? <p className="mt-3 rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700 dark:bg-gray-900 dark:text-gray-300">{cust.notes}</p> : null}
                   {(cust.tags || []).length > 0 && <div className="mt-3 flex flex-wrap gap-1">{cust.tags.map((t: string) => <Badge key={t}>{t}</Badge>)}</div>}
                   <div className="mt-3 grid grid-cols-3 gap-2 text-center">
@@ -500,8 +499,8 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               setDlg(""); }} />; })()}
         {dlg === "chg" && <ChargesWin list={D.chList} cur={money} picked={picked.map(c => c.id)} open={open} area={CC_AREA}
           onDone={v => { if (v) { setChg(new Set(v.picked)); setOpen(v.open); } setDlg(""); }} />}
-        {dlg === "tags" && (() => { const td: any = s.settings.find(x => x.id === "tags") || {}, l = (td.list || []).filter((t: any) => t.type === "order" && !t.deleted), cur = tags ?? (o ? ((td.on || {}).order || {})[o.id] || [] : []);
-          void l; return <TagsPop S={{ settings: s.settings } as any} init={cur} area={CC_AREA} onDone={async ids => { if (ids) { setTags(ids); if (ro && o) { try { await putTags("order", o.id, ids); toast("Tags saved"); } catch { toast("Couldn't save the tags.", "error"); } } } setDlg(""); }} />; })()}   {/* the POS tags window */}
+        {dlg === "tags" && (() => { const td: any = s.settings.find(x => x.id === "tags") || {}, cur = tags ?? (o ? ((td.on || {}).order || {})[o.id] || [] : []);
+          return <TagsPop S={{ settings: s.settings } as any} init={cur} area={CC_AREA} onDone={async ids => { if (ids) { setTags(ids); if (ro && o) { try { await putTags("order", o.id, ids); toast("Tags saved"); } catch { toast("Couldn't save the tags.", "error"); } } } setDlg(""); }} />; })()}   {/* the POS tags window */}
         {dlg === "notes" && <NotesPop init={{ kitchen: notes, receipt: rnotes }} area={CC_AREA} onDone={v => { if (v) { setNotes(v.kitchen); setRNotes(v.receipt); } setDlg(""); }} />}
         {/* voiding an accepted order: sent to the store, which approves it on the POS (the order stays as it is until then) */}
         {dlg === "void" && <ReasonDlg title="Void order: reason" reasons={reasons} onClose={() => setDlg("")} onGo={async why => { setDlg(""); setBusy(true); const now = new Date().toISOString(), sa = (s.settings.find(x => x.id === "app") as any)?.stockAction;
@@ -535,8 +534,6 @@ function ReasonDlg({ title, reasons, onClose, onGo }: { title: string; reasons: 
   return <ReasonAsk title={title} reasons={reasons} area={CC_AREA} ok={title.startsWith("Decline") ? "Decline Order" : title.startsWith("Void") ? "Void Order" : "Cancel Order"} onDone={r => r == null ? onClose() : onGo(r)} />;
 }
 
-// the page (route /call-center-order, ?id= an existing order): new, draft, waiting and pending call center orders
-const camel = (r: any) => { const o: any = {}; for (const [k, v] of Object.entries(r)) o[k.replace(/_([a-z])/g, (_, c) => c.toUpperCase())] = v; return o; };
 // as on the POS: 6 tiles across and 3 down filling the menu area; more scroll a page at a time
 function TileGrid({ children, onSwipe }: { children: React.ReactNode; onSwipe?: (d: 1 | -1) => void }) {
   const sw = useRef<{ x: number; y: number } | null>(null), swd = useRef(false);   // a sideways swipe: the next or previous category
@@ -555,6 +552,7 @@ function MenuTile({ img, name, sub, disabled, onClick }: { img?: string; name: s
       {sub ? <span className={cx("truncate text-sm font-semibold", sub === "Out" ? "text-red-600" : "text-blue-600 dark:text-blue-500")}>{sub === "Out" ? "Out of stock" : sub}</span> : null}</span>
   </button></Card>;
 }
+// the page (route /call-center-order, ?id= an existing order): new, draft, waiting and pending call center orders
 export function CallCenterOrderPage() {
   const [sp] = useSearchParams(), id = sp.get("id") || "", nav = useNavigate(), [o, setO] = useState<any>(id ? undefined : null), [err, setErr] = useState<[string, string] | null>(null);
   // an order that can't be loaded shows why (never an empty new order in its place)

@@ -4,7 +4,7 @@ import * as ImagePicker from "expo-image-picker";
 import * as Location from "expo-location";
 import { useEffect, useRef, useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, Vibration, View } from "react-native";
-import { hm, isNet, rpc, sb, ymd } from "../lib/sb";
+import { bizToday, bizYmd, hm, isNet, rpc, sb } from "../lib/sb";
 import { useTeam } from "../lib/team";
 import { C, R } from "../lib/theme";
 import { Icon } from "./Icon";
@@ -86,7 +86,7 @@ export function DriverAlert({ d, onView }: { d: Drv; onView: (o: any) => void })
 }
 
 export function Deliveries({ d, open, setOpen }: { d: Drv; open: any; setOpen: (o: any) => void }) {
-  const { setNote } = useTeam(), l = d.l || [], live = l.filter(o => o.status !== "closed" && o.driverStatus !== "delivered"), done = l.filter(o => o.driverStatus === "delivered" && o.deliveredAt && ymd(new Date(o.deliveredAt)) === ymd(new Date()));
+  const { setNote } = useTeam(), l = d.l || [], live = l.filter(o => o.status !== "closed" && o.driverStatus !== "delivered"), done = l.filter(o => o.driverStatus === "delivered" && o.deliveredAt && bizYmd(o.deliveredAt) === bizToday());
   const act = async (o: any, x: "accept" | "decline") => { if (x === "decline" && !(await ask("Decline this order?", "The store will assign another driver.", "Decline", true))) return;
     try { const r: any = await rpc("skwyd_drv_action", { p_order: o.id, p_action: x }); if (r?.error) return setNote(r.error); setNote(x === "accept" ? "Order accepted" : "Order declined"); await d.poll(); if (x === "accept") setOpen({ ...o, driverStatus: "accepted" }); }
     catch (e) { setNote(isNet(e) ? "No internet connection." : "Something went wrong"); } };

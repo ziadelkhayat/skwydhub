@@ -15,11 +15,10 @@ import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Checkbox } from "@/components/tremor/Checkbox";
 import { Input } from "@/components/tremor/Input";
-import { Input as TInput } from "@/components/tremor/Input";
 import { Switch } from "@/components/tremor/Switch";
 import { Textarea } from "@/components/tremor/Textarea";
 import { useAuth } from "@/lib/auth-context";
-import { put, type Row } from "@/lib/db";
+import { newId, put, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { useRef, useState } from "react";
 import { type S } from "../crud/CrudPage";
@@ -30,6 +29,7 @@ import { F } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
 import { dmy, who } from "./em";
+import { bizDateOf, tzOf } from "../ui/date-lib";
 import { useNow } from "@/lib/now";
 import { rowKeys, rowRing } from "@/lib/row-keys";
 
@@ -56,14 +56,15 @@ const company = async () => { if (CO) return CO; const r = await sb.rpc("skwyd_c
 const openFile = async (path?: string) => { if (!path) return; const w = window.open("", "_blank"); try { const { data, error } = await sb.storage.from("kb").createSignedUrl(path, 600); if (error) throw error; if (w) w.location = data.signedUrl; else location.href = data.signedUrl; } catch { w?.close(); toast("Couldn't open the file.", "error"); } };
 
 export default function KnowledgePage() {
-  const s = useS(["kb_articles", "kb_reads", "users", "roles", "branches"]), { staff } = useAuth();
+  const s = useS(["kb_articles", "kb_reads", "users", "roles", "branches", "settings"]), { staff } = useAuth();
   const [tab, setTab] = useState("active"), [q, setQ] = useState(""), [open, setOpen] = useState(""), [ed, setEd] = useState<{ a: Row | null; step: number } | null>(null);
   if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
+  const tz = tzOf(s.settings.find(x => x.id === "company"));   // dates in the business's time zone
   const all = s.kb_articles.filter(a => !a.deleted), uName = (id: string) => s.users.find(u => u.id === id)?.name || "—";
   const views = (id: string) => s.kb_reads.filter(r => r.articleId === id).reduce((a, r) => a + (+r.views || 1), 0);
   if (ed) return <Editor s={s} a={ed.a} step0={ed.step} by={who(staff)} me={staff} onDone={id => { setEd(null); if (id) setOpen(id); }} />;
   const o = all.find(a => a.id === open);
-  if (o) return <Detail s={s} a={o} uName={uName} back={() => setOpen("")} edit={() => setEd({ a: o, step: 0 })} assign={() => setEd({ a: o, step: 1 })} />;
+  if (o) return <Detail s={s} a={o} tz={tz} uName={uName} back={() => setOpen("")} edit={() => setEd({ a: o, step: 0 })} assign={() => setEd({ a: o, step: 1 })} />;
   const act = all.filter(a => !a.archived), arc = all.filter(a => a.archived), qq = q.trim().toLowerCase();
   const rows = (tab === "archived" ? arc : act).filter(a => !qq || String(a.title).toLowerCase().includes(qq)).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   return (
@@ -82,7 +83,7 @@ export default function KnowledgePage() {
                 <TableRow key={a.id} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing} onClick={() => setOpen(a.id)} {...rowKeys(() => setOpen(a.id))}>
                   <TableCell className="font-medium text-gray-900 dark:text-gray-50">{a.title}</TableCell><TableCell><St a={a} /></TableCell><TableCell className="text-end">{views(a.id)}</TableCell>
                   <TableCell><Badge>{n} employee{n === 1 ? "" : "s"}</Badge></TableCell><TableCell><span className="flex items-center gap-2"><Av n={a.createdBy} />{a.createdBy || "—"}</span></TableCell>
-                  <TableCell><span className="flex -space-x-2">{(a.adminIds || []).map((id: string) => <Av key={id} n={uName(id)} />)}{!(a.adminIds || []).length && "—"}</span></TableCell><TableCell>{dmy(a.createdAt)}</TableCell>
+                  <TableCell><span className="flex -space-x-2">{(a.adminIds || []).map((id: string) => <Av key={id} n={uName(id)} />)}{!(a.adminIds || []).length && "—"}</span></TableCell><TableCell>{a.createdAt ? dmy(bizDateOf(a.createdAt, tz)) : "—"}</TableCell>
                   <TableCell className="text-end" onClick={e => e.stopPropagation()}><div className="flex justify-end gap-1">
                     <Button type="button" variant="ghost" title={a.archived ? "Restore" : "Archive"} onClick={async () => { try { await put("kb_articles", a.id, { archived: !a.archived }); toast(a.archived ? "Restored" : "Archived · the apps no longer show it"); } catch { toast("Couldn't save.", "error"); } }} className="aspect-square p-1.5"><RiArchive2Line className="size-4.5" /></Button>
                     <Button type="button" variant="ghost" title="Delete" onClick={async () => { if (!(await askYes(`Delete ${a.title}? Employees will no longer see it.`, "Delete", true))) return; try { await put("kb_articles", a.id, { deleted: true }); toast("Deleted"); } catch { toast("Couldn't delete.", "error"); } }} className="aspect-square p-1.5"><RiDeleteBinLine className="size-4.5" /></Button></div></TableCell>
@@ -93,10 +94,10 @@ export default function KnowledgePage() {
   );
 }
 
-function Detail({ s, a, uName, back, edit, assign }: { s: S; a: Row; uName: (id: string) => string; back: () => void; edit: () => void; assign: () => void }) {
-  const [node, setNode] = useState(""), [dq, setDq] = useState(""), nowT = useNow();
-  const items = itemsOf(a), aud = audience(s, a), rd = s.kb_reads.filter(r => r.articleId === a.id), byU = Object.fromEntries(rd.map(r => [r.staffId, r])), mon = new Date(nowT).toISOString().slice(0, 7);
-  const viewed = aud.filter(u => byU[u.id]).length, vm = aud.filter(u => String(byU[u.id]?.lastViewedAt || byU[u.id]?.readAt || "").slice(0, 7) === mon).length, pc = (n: number) => aud.length ? Math.round(n * 100 / aud.length) : 0;
+function Detail({ s, a, tz, uName, back, edit, assign }: { s: S; a: Row; tz: string; uName: (id: string) => string; back: () => void; edit: () => void; assign: () => void }) {
+  const [node, setNode] = useState(""), [dq, setDq] = useState(""), nowT = useNow(), mOf = (t?: string) => t ? bizDateOf(t, tz).slice(0, 7) : "";
+  const items = itemsOf(a), aud = audience(s, a), rd = s.kb_reads.filter(r => r.articleId === a.id), byU = Object.fromEntries(rd.map(r => [r.staffId, r])), mon = bizDateOf(nowT, tz).slice(0, 7);
+  const viewed = aud.filter(u => byU[u.id]).length, vm = aud.filter(u => mOf(byU[u.id]?.lastViewedAt || byU[u.id]?.readAt) === mon).length, pc = (n: number) => aud.length ? Math.round(n * 100 / aud.length) : 0;
   const tree = (p: string, d: number): React.ReactNode => kids(items, p).filter(x => x.kind === "folder").map(f => <div key={f.id}>
     <Button type="button" variant="ghost" onClick={() => setNode(f.id)} style={{ paddingInlineStart: 14 + d * 18 }} className={cx("h-auto justify-start whitespace-normal border-0 font-normal flex w-full items-center gap-2 rounded-lg py-2 pe-3 text-start text-sm", node === f.id ? "bg-blue-50 text-blue-600 hover:bg-blue-50 dark:bg-blue-500/10 dark:text-blue-500 dark:hover:bg-blue-500/10" : "text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-900")}>{ICO.folder}{f.name}</Button>{tree(f.id, d + 1)}</div>);
   const Prev = ({ x }: { x: Item }) => x.kind === "folder" ? <Card asChild className="flex w-full items-center gap-3 p-4 text-start transition hover:border-blue-500"><button type="button" onClick={() => setNode(x.id)} >{ICO.folder}<b className="font-medium text-gray-900 dark:text-gray-50">{x.name}</b><span className="ms-auto text-xs text-gray-500 dark:text-gray-400">{kids(items, x.id).length} items</span></button></Card>
@@ -127,11 +128,11 @@ function Detail({ s, a, uName, back, edit, assign }: { s: S; a: Row; uName: (id:
             <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Card className="flex items-center gap-4 rounded-md p-4 shadow-none dark:border-gray-800"><ProgressCircle value={pc(viewed)} radius={28} strokeWidth={6}><span className="text-sm font-semibold text-gray-900 dark:text-gray-50">{pc(viewed)}%</span></ProgressCircle><span><small className="block text-gray-500 dark:text-gray-400">{viewed}/{aud.length} viewers</small><b className="text-blue-600 dark:text-blue-500">{a.ack ? "Confirmed reading" : "Viewed this"}</b></span></Card>
               <Card className="flex items-center gap-4 rounded-md p-4 shadow-none dark:border-gray-800"><ProgressCircle value={pc(vm)} radius={28} strokeWidth={6} variant="warning"><span className="text-sm font-semibold text-gray-900 dark:text-gray-50">{pc(vm)}%</span></ProgressCircle><span><small className="block text-gray-500 dark:text-gray-400">{vm}/{aud.length} viewers</small><b className="text-amber-600">Views this month</b></span></Card></div>
-            <TInput type="search" className="mb-4 sm:w-60" placeholder="Search..." value={dq} onChange={e => setDq(e.target.value)} />
+            <Input type="search" className="mb-4 sm:w-60" placeholder="Search..." value={dq} onChange={e => setDq(e.target.value)} />
             <div className="-mx-5 overflow-x-auto border-t border-gray-100 lg:-mx-6 dark:border-gray-800"><Table className="min-w-full"><TableHead><TableRow>{["Name", "Groups", "Last Viewed"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}<TableHeaderCell className="text-end">Total Views</TableHeaderCell></TableRow></TableHead>
               <TableBody>{aud.filter(u => !dq || String(u.name).toLowerCase().includes(dq.toLowerCase())).map(u => { const r = byU[u.id]; return <TableRow key={u.id}>
                 <TableCell><span className="flex items-center gap-2"><Av n={u.name} />{u.name}</span></TableCell><TableCell>{roleIds(u).map((id: string) => s.roles.find(x => x.id === id)?.name).filter(Boolean).join(", ") || "—"}</TableCell>
-                <TableCell>{r ? dmy(r.lastViewedAt || r.readAt) : <span className="text-gray-500 dark:text-gray-400">Not yet</span>}</TableCell><TableCell className="text-end">{r ? (+r.views || 1) : 0}</TableCell></TableRow>; })}
+                <TableCell>{r ? (r.lastViewedAt || r.readAt ? dmy(bizDateOf(r.lastViewedAt || r.readAt, tz)) : "—") : <span className="text-gray-500 dark:text-gray-400">Not yet</span>}</TableCell><TableCell className="text-end">{r ? (+r.views || 1) : 0}</TableCell></TableRow>; })}
                 {!aud.length && <TableRow><TableCell colSpan={4}>No assigned employees yet.</TableCell></TableRow>}</TableBody></Table></div></>}
         </Card>
       </div>
@@ -151,7 +152,7 @@ function Editor({ s, a, step0, by, me, onDone }: { s: S; a: Row | null; step0: n
     if (!E.title) { setDlg({ kind: "name" }); return ""; }
     const files = E.items.map(({ id, kind, parent, name, url, body, path, type, size }) => kind === "file" ? { id, kind, parent, name, path, type, size } : kind === "link" ? { id, kind, parent, name, url } : kind === "text" ? { id, kind, parent, name, body } : { id, kind, parent, name });
     const d = { title: E.title, body: E.body, category: E.category, files, pinned: E.pinned, ack: E.ack, status, roleIds: E.mode === "groups" ? E.roleIds : [], branchIds: E.mode === "groups" ? E.branchIds : [], employeeIds: E.mode === "users" ? E.employeeIds : [], adminIds: E.adminIds };
-    const id = E.id || "kb_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    const id = E.id || newId("kb");
     await put("kb_articles", id, E.id ? d : { ...d, archived: false, createdBy: by, deleted: false }); return id;
   }
   async function upload(fl: FileList | null) {
@@ -248,7 +249,7 @@ function Editor({ s, a, step0, by, me, onDone }: { s: S; a: Row | null; step0: n
           <div className="flex flex-wrap gap-3">
             <Button type="button" variant="secondary" onClick={async () => { if (await askYes("Leave without saving your changes?", "Leave")) onDone(); }}>Cancel</Button>
             <Button type="button" variant="secondary" onClick={() => setDlg({ kind: "settings" })} className="gap-2"><RiSettings5Line className="size-4.5" />Settings</Button>
-            <Button type="button" variant="secondary" onClick={async () => { try { const id = await persist("draft"); if (!id) return; toast("Saved as draft"); onDone(id); } catch { toast("Couldn't save. Check your connection.", "error"); } }}>Save as Draft</Button>
+            <Button type="button" variant="secondary" disabled={busy} onClick={async () => { setBusy(true); try { const id = await persist("draft"); if (!id) return; toast("Saved as draft"); onDone(id); } catch { toast("Couldn't save. Check your connection.", "error"); } finally { setBusy(false); } }}>Save as Draft</Button>
             <Button type="button" onClick={() => { if (!E.title) return setDlg({ kind: "name" }); if (!E.body && !E.items.some(x => x.kind !== "folder")) return toast("Add a text, link or file first.", "error"); setStep(1); }}>Save</Button>
           </div>
         </div>
