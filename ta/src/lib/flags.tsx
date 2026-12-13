@@ -36,7 +36,7 @@ export function DialPick({ value, onChange, top = [], disabled, className, short
     <PopoverTrigger asChild><Button type="button" variant="secondary" disabled={disabled} className={cx("h-9 w-full justify-start gap-2 px-3 text-left font-normal", className)}>
       {cur ? <Flag iso={cur.iso} /> : null}<span className="min-w-0 flex-1 truncate">{cur ? cur.dial + (short ? "" : " " + cur.name) : value || "Choose…"}</span>
       <RiArrowDownSLine className="size-4 shrink-0 text-gray-400" aria-hidden="true" /></Button></PopoverTrigger>
-    <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] min-w-64 p-0">
+    <PopoverContent align="start" aria-label="Country code" className="w-[var(--radix-popover-trigger-width)] min-w-64 p-0">
       <div className="border-b border-gray-200 p-2 dark:border-gray-800"><Input type="search" autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Search country or code" aria-label="Search country or code" /></div>
       <div className="max-h-72 overflow-y-auto py-1">{shown.map(r => { const on = !!cur && cur.dial === r.dial && cur.name === r.name;
         return <Button key={r.dial + r.name} type="button" variant="ghost" onClick={() => { setName(r.name); onChange(r.dial); setOpen(false); }}
