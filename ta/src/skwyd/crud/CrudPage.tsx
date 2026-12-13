@@ -64,6 +64,7 @@ export type CrudCfg = {
   cols: CCol[]; fields: CField[]; unique?: string; note?: string; sortable?: boolean; noSearch?: boolean;
   prep?: (data: Record<string, any>, id: string | null, s: S) => Promise<string | void> | string | void;
   canDelete?: (r: Row, s: S) => string;
+  delNote?: (r: Row, s: S) => string;   // a warning added to "Delete …?" (e.g. what else changes)
   filters?: (s: S) => FDef<Row>[];   // a Filters button with a side panel
   detail?: string;   // open rows on their own page (path?id=)
   form?: (p: { s: S; row: Row | null; onClose: () => void }) => ReactNode;   // a page of its own form instead of the generic one
@@ -95,13 +96,14 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
       .sort(cfg.sort || ((a, b) => String(a.name || "").localeCompare(String(b.name || ""))));
   }, [s, tab, cfg, uf, fb, fs, F]);
   // variants: hide them from the list and show them under their item when it is opened (the arrow)
-  const kidIds = useMemo(() => !s || !cfg.kids ? new Set<string>() : new Set(s[cfg.col].flatMap(r => cfg.kids!(r, s).map(k => k.id))), [s, cfg]);
+  const kidIds = useMemo(() => !s || !cfg.kids ? new Set<string>() : new Set(s[cfg.col].filter(live).flatMap(r => cfg.kids!(r, s).map(k => k.id))), [s, cfg]);
   const rows = useMemo(() => !s || !cfg.kids ? list : list.filter(r => !kidIds.has(r.id)).flatMap(r => openK.has(r.id) ? [r, ...cfg.kids!(r, s).map(k => ({ ...k, __kid: true }))] : [r]), [s, cfg, list, kidIds, openK]);
   const open = (r: Row) => cfg.detail ? openWin(cfg.detail + "?id=" + r.id) : setEdit(r);
   const del = async (rows: Row[], on: boolean) => {
     if (!s) return;
     if (on) { const why = rows.map(r => cfg.canDelete?.(r, s) || "").find(Boolean); if (why) return toast(why, "error");
-      if (!(await askYes(rows.length === 1 ? `Delete ${rows[0].name || "this " + cfg.one.toLowerCase()}?` : `Delete ${rows.length} ${cfg.title.toLowerCase()}?`, "Delete", true))) return; }
+      const note = rows.map(r => cfg.delNote?.(r, s) || "").filter(Boolean).join("\n\n");
+      if (!(await askYes((rows.length === 1 ? `Delete ${rows[0].name || "this " + cfg.one.toLowerCase()}?` : `Delete ${rows.length} ${cfg.title.toLowerCase()}?`) + (note ? "\n\n" + note : ""), "Delete", true))) return; }
     try { for (const r of rows) await softDelete(cfg.col, r.id, on); toast(on ? `${rows.length === 1 ? cfg.one : rows.length + " " + cfg.title.toLowerCase()} deleted` : `${rows.length === 1 ? cfg.one : rows.length + " " + cfg.title.toLowerCase()} restored`, on ? "error" : "success"); }
     catch (e: any) { toast(e?.message || "Couldn't save.", "error"); } };
   const deletedTab = /deleted/i.test(cfg.tabs.find(t => t[0] === tab)?.[1] || "");
@@ -217,7 +219,8 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
   }
   async function del(on: boolean) {
     const why = on && cfg.canDelete ? cfg.canDelete(row!, s) : ""; if (why) return setErr(why);
-    if (on && !(await askYes(`Delete ${row?.name || "this " + cfg.one.toLowerCase()}?`, "Delete", true))) return;   // deleting always asks first
+    const note = on ? cfg.delNote?.(row!, s) || "" : "";
+    if (on && !(await askYes(`Delete ${row?.name || "this " + cfg.one.toLowerCase()}?` + (note ? "\n\n" + note : ""), "Delete", true))) return;   // deleting always asks first
     setBusy(true); try { await softDelete(cfg.col, row!.id, on); toast(on ? `${cfg.one} deleted` : `${cfg.one} restored`, on ? "error" : "success"); onClose(); } catch (e: any) { setErr(e?.message || "Couldn't save."); } finally { setBusy(false); }
   }
 

@@ -48,6 +48,8 @@ New changes: write them against the live definitions (`select pg_get_functiondef
 
 `2026-12-13-save-in-one-step.sql`: saves that can't lose someone else's change. The portal used to read a settings document, change it in the browser and write all of it back, so a clock-in from the team app or a POS tablet, another manager's payroll adjustment or another tag saved in between was lost. Now `skwyd_setting_merge` (what every portal settings save uses), `skwyd_setting_set` (one entry, e.g. a payroll line or an order's tags) and `skwyd_tc_edit` (Time Clock: clock out, change or delete a punch, with the document locked like the team app's clock-in; needs Employee Management) each do it in one step in the database. The settings functions run with the caller's rights, so the same rules decide who may save what. **Applied** on 13 December 2026 (migration `save_in_one_step`), before the portal that calls them.
 
+`2026-12-13-transfer-receive.sql`: stock transfers. Receiving a transfer used to add whatever was typed at the destination, even more than was sent, and the document then forgot what was sent; a sent transfer couldn't be undone. Now `skwyd_doc_action` refuses a received quantity above what was sent (or below 0, or an item that wasn't sent), each line keeps `ordered` (sent) and `qty` (received), and a shortfall shows in Inventory History as "Transfer loss: sent N, received M" at the destination. The new `cancel` action sends a pending transfer's items back to the source and marks it declined (Cancelled in the portal). **Applied** on 13 December 2026 (migration `transfer_receive`), before the portal that calls it.
+
 ## Tests
 
 See `tests/README.md`.
