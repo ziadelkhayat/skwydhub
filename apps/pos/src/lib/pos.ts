@@ -165,6 +165,7 @@ export const pinsOn = (S: Data) => S.users.some(u => live(u) && u.pinHash);
 export const usePins = pinsOn;   // the Android name
 export const isAdminUser = (u?: Row | null) => !!u && (u.role === "owner" || u.role === "admin");
 export const posUsers = (S: Data, branchId: string) => S.users.filter(u => live(u) && u.pinHash && (isAdminUser(u) || !(u.branchIds || []).length || u.branchIds.includes(branchId)));
+// "slick:" is the salt every saved PIN hash was made with: changing it would make every saved PIN stop working
 export const pinHash = (id: string, pin: string) => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, "slick:" + id + ":" + pin);
 export async function pinUser(list: Row[], pin: string) { for (const u of list) if ((await pinHash(u.id, pin)) === u.pinHash) return u; return null; }
 export const userPerms = (S: Data, u?: Row | null) => { const ids = (u?.roleIds || []).length ? u!.roleIds : [u?.roleId]; return S.roles.filter(r => ids.includes(r.id) && !r.deleted).flatMap(r => r.permissions || []); };

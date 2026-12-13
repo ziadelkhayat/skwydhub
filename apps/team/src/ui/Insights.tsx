@@ -36,7 +36,7 @@ function Login({ onIn, msg }: { onIn: () => void; msg: string }) {
       }
       // the business's account number must match (skwyd hub admins can open any)
       const { data: co } = await sb.from("settings").select("data").eq("id", "company").maybeSingle(), want = String((co as any)?.data?.accountNo || "").replace(/\s+/g, "");
-      if (want && want !== a && !(await sb.rpc("slick_is_platform_admin")).data) { await sb.auth.signOut(); throw new Error("Wrong account number."); }
+      if (want && want !== a && !(await sb.rpc("skwyd_is_platform_admin")).data) { await sb.auth.signOut(); throw new Error("Wrong account number."); }
       LS.set("skwyd_acct", a); onIn();
     } catch (e: any) { setErr(e?.message || "Couldn't sign in."); } finally { setBusy(false); }
   };

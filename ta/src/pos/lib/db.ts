@@ -1,5 +1,5 @@
 // Data for the register, the same rules as wokdb.js in device mode:
-// - an activated tablet has no login; its secret device key goes in the x-slick-device header on every request
+// - an activated tablet has no login; its secret device key goes in the x-skwyd-device header on every request
 // - every collection is cached on the tablet, so the register opens and sells offline
 // - the database rings a secret broadcast topic ("chg", { t: table }) and the register reloads that table
 // (web: the URL polyfill is not needed)
@@ -78,7 +78,7 @@ export async function activate(code: string): Promise<{ error?: string }> {
 export function client(dk: DeviceKey): SupabaseClient {
   return createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false, storageKey: "skwyd-device-noauth" },
-    global: { headers: { "x-skwyd-device": dk.key, "x-slick-device": dk.key } },
+    global: { headers: { "x-skwyd-device": dk.key } },
   });
 }
 

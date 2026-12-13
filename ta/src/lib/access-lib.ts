@@ -4,7 +4,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 let SUB: any = undefined; const subs = new Set<() => void>(); let started = false;
-async function loadSub() { try { const r = await sb.rpc("slick_my_subscription"); SUB = r.error ? null : r.data || null; } catch { SUB = null; } subs.forEach(f => f()); }
+async function loadSub() { try { const r = await sb.rpc("skwyd_my_subscription"); SUB = r.error ? null : r.data || null; } catch { SUB = null; } subs.forEach(f => f()); }
 export function useSub() {
   return useSyncExternalStore(f => { subs.add(f); if (!started) { started = true; void loadSub(); setInterval(() => { if (!document.hidden) void loadSub(); }, 600000); } return () => { subs.delete(f); }; }, () => SUB, () => SUB);
 }

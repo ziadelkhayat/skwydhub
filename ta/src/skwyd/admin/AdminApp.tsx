@@ -26,9 +26,9 @@ const Spin = () => <div className="flex min-h-[50vh] items-center justify-center
 
 export default function AdminApp() {
   const [phase, setPhase] = useState<"boot" | "in" | "out">("boot"), [msg, setMsg] = useState(""), [data, setData] = useState<Overview | null>(null), [view, setView] = useState<any>(null), [me, setMe] = useState({ email: "" });
-  const load = async () => { setData(await rpc<Overview>("slick_pa_overview")); try { setView(await rpc("slick_my_view")); } catch { setView(null); } };
+  const load = async () => { setData(await rpc<Overview>("skwyd_pa_overview")); try { setView(await rpc("skwyd_my_view")); } catch { setView(null); } };
   const boot = () => sb.auth.getSession().then(async ({ data: { session } }) => { if (!session) return setPhase("out");
-    let ok = false; try { ok = await rpc<boolean>("slick_is_platform_admin"); } catch { /* not an admin */ }
+    let ok = false; try { ok = await rpc<boolean>("skwyd_is_platform_admin"); } catch { /* not an admin */ }
     if (!ok) { await sb.auth.signOut(); setMsg("This account isn't a Skwyd Hub admin."); return setPhase("out"); }
     setMe({ email: session.user.email || "" }); try { await load(); setPhase("in"); } catch (e: any) { setMsg(e.message); setPhase("out"); } });
   useEffect(() => { document.title = "skwyd admin"; void boot(); }, []);
@@ -78,7 +78,7 @@ function Shell() {
       <div className="mx-auto w-full max-w-(--breakpoint-2xl) p-4 sm:px-6 sm:pt-8 sm:pb-10 lg:px-10 lg:pt-2">
       {view && <Callout className="mb-6" title={`Viewing ${view.name} in the portal`}>
         <div className="flex flex-wrap items-center gap-2"><Button asChild variant="secondary" className="gap-2"><a href="https://dev.portal.skwydhub.com/" target="_blank" rel="noreferrer">Open</a></Button>
-        <Button variant="secondary" type="button" onClick={async () => { await rpc("slick_stop_view"); await reload(); }}>Stop Viewing</Button></div></Callout>}
+        <Button variant="secondary" type="button" onClick={async () => { await rpc("skwyd_stop_view"); await reload(); }}>Stop Viewing</Button></div></Callout>}
       <Suspense fallback={<Spin />}><Routes>
         <Route index element={<Pages.dash />} /><Route path="/companies" element={<Pages.cos />} /><Route path="/company" element={<Pages.co />} />
         <Route path="/invoices" element={<Pages.inv />} /><Route path="/prices" element={<Pages.prices />} /><Route path="/settings" element={<Pages.settings />} />
