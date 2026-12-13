@@ -24,7 +24,6 @@ import { SkwydMark } from "@/components/shared/skwyd-logo";
 import { DriverPick, DriversDialog } from "./Drivers";
 import { PrintersDialog, ReportsDialog, VoidReturnDialog } from "./Manage";
 import { banner, bar, note, notify } from "./notify";
-import { startMotion } from "./motion";
 import { ChangeShown, EndDayDialog, PayDialog, SplitDialog, TillDialog, type Paid } from "./Pay";
 import { endDayBlock } from "./pay-lib";
 import { LineExtras, ModPicker, NumberAsk, Sheet, STEP_BTN, VariantPicker, type LineEdit, type Picked } from "./Pickers";
@@ -79,7 +78,6 @@ export function Register() {
   const closePop = () => { setPop(null); setVrSel([]); setDiscLines([]); };
   useEffect(() => { setLineBar(null); }, [cart.length]);   // lines added or removed: the buttons close
   // the last item removed from a new order: its kitchen and receipt notes go too
-  useEffect(() => { startMotion(); }, []);   // touch motion: fly to cart, number springs, totals that roll (pos/ui/motion.ts)
   const clrT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);   // Clear cart: hold to clear
   const nPrev = useRef(0); useEffect(() => { if (nPrev.current > 0 && !cart.length && !eo) setNotes({ receipt: "", kitchen: "" }); nPrev.current = cart.length; }, [cart.length]); // eslint-disable-line react-hooks/exhaustive-deps
   // what was done is confirmed in a short green message, as on the Android POS (saved, sent to the kitchen, printed, sale complete…); problems in say()
@@ -529,7 +527,7 @@ export function Register() {
         </div>
         {/* an empty cart: a quiet placeholder (CSS only, shown while the list above has no rows) */}
         <div aria-hidden="true" className="hidden min-h-0 flex-1 items-center justify-center p-4 peer-empty:flex"><span className="flex size-full items-center justify-center rounded-lg border border-dashed border-gray-200 dark:border-gray-800"><span className="flex size-14 items-center justify-center rounded-full bg-gray-50 text-gray-400 dark:bg-gray-900 dark:text-gray-600"><RiShoppingBasket2Line className="size-7" /></span></span></div>
-        <div data-roll className="space-y-1 border-t border-gray-200 px-4 py-2.5 text-sm text-gray-500 dark:border-gray-800">
+        <div className="space-y-1 border-t border-gray-200 px-4 py-2.5 text-sm text-gray-500 dark:border-gray-800">
           {t.discs ? t.discs.map((z, k) => <Sum key={"d" + k} l={z.name + (z.pct ? ` (${z.pct}%)` : "")} r={"−" + money(S, z.amount)} />) : t.disc ? <Sum l={t.promo ? t.promo.name : (() => { if (!disc) return "Discount"; const st = disc.setId ? dsAll(S).find(d => d.id === disc.setId) : null, isP = st ? st.type !== "fixed" : disc.type === "pct", v = st ? (st.open ? +(disc.setVal || 0) : +st.amount || 0) : +disc.value || 0;   // "Discount" and its % or amount
             return (st?.name || disc.name || "Discount") + (isP ? ` (${v}%)` : ""); })()} r={"−" + money(S, t.disc)} /> : null}
           {t.charges.map(ch => <Sum key={ch.id} l={ch.name} r={money(S, ch.amount)} />)}
@@ -554,7 +552,7 @@ export function Register() {
           </> : <>
             {/* Save: keeps the order open and starts a new one (an In Store order needs a table); Kitchen saves too but leaves the order in the cart */}
             {/* Clear: press and hold empties a new order's cart */}
-            {!live_eo && cart.length ? <Button variant="secondary" aria-label="Hold to clear the cart" className="pos-hold h-[60px] w-[60px] shrink-0 rounded-lg p-0 text-red-600 dark:text-red-500"
+            {!live_eo && cart.length ? <Button variant="secondary" aria-label="Hold to clear the cart" className="h-[60px] w-[60px] shrink-0 rounded-lg p-0 text-red-600 dark:text-red-500"
               onClick={() => say("Hold to clear the cart")}   // a quick tap only says how
               onPointerDown={() => { clearTimeout(clrT.current); clrT.current = setTimeout(reset, 700); }}
               onPointerUp={() => clearTimeout(clrT.current)} onPointerLeave={() => clearTimeout(clrT.current)} onPointerCancel={() => clearTimeout(clrT.current)}><RiDeleteBinLine className="size-6 text-red-600 dark:text-red-500" aria-hidden="true" /></Button> : null}
@@ -566,7 +564,7 @@ export function Register() {
                     <Button variant="secondary" className="h-[60px] min-w-0 flex-1 truncate rounded-lg text-base" onClick={() => setDlg(<DriverPick x={x} o={live_eo} onDone={() => setDlg(null)} />)}>{live_eo.driverName ? "Driver: " + live_eo.driverName : "Assign Driver"}</Button>
                     <Button className="h-[60px] flex-1 rounded-lg text-base" onClick={() => { const now = new Date().toISOString(); write("orders", live_eo.id, { dispatchedAt: now, updatedAt: now }); }}>Dispatch</Button></> : null)
                   : !noTable ? <Button variant="secondary" className="h-[60px] flex-1 rounded-lg text-base" disabled={!cart.length} onClick={() => saveOrder()}>Save</Button> : null}
-                {payOk ? <Button className="h-[60px] flex-[2] justify-between rounded-lg px-6 text-lg shadow-xs" disabled={!cart.length} onClick={pay}><span>TOTAL</span><span key={t.total} className="pos-pulse tabular-nums">{money(S, t.total)}</span></Button> : null}
+                {payOk ? <Button className="h-[60px] flex-[2] justify-between rounded-lg px-6 text-lg shadow-xs" disabled={!cart.length} onClick={pay}><span>TOTAL</span><span className="tabular-nums">{money(S, t.total)}</span></Button> : null}
               </>; })()}
           </>}
         </div>
@@ -591,12 +589,11 @@ export function Register() {
           onPointerUp={e => { const s0 = swipe.current; swipe.current = null; if (!s0 || q.trim() || !m.tops.length) return; const dx = e.clientX - s0.x, dy = e.clientY - s0.y;
             if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return;   // a sideways swipe: the next or previous category
             swiped.current = true; setTimeout(() => { swiped.current = false; }, 350);
-            const i = m.tops.findIndex((c: any) => c.id === top), n = m.tops.length, j = i < 0 ? (dx < 0 ? 0 : n - 1) : (i + (dx < 0 ? 1 : -1) + n) % n; setCat(m.tops[j].id); gridRef.current?.scrollTo({ top: 0 });
-            const h = document.documentElement; h.dataset.posSwipe = dx < 0 ? "next" : "prev"; setTimeout(() => { delete h.dataset.posSwipe; }, 600); }}
+            const i = m.tops.findIndex((c: any) => c.id === top), n = m.tops.length, j = i < 0 ? (dx < 0 ? 0 : n - 1) : (i + (dx < 0 ? 1 : -1) + n) % n; setCat(m.tops[j].id); gridRef.current?.scrollTo({ top: 0 }); }}
           onClickCapture={e => { if (swiped.current) { e.stopPropagation(); e.preventDefault(); } }}>
           {!m.tops.length ? <p className="p-5 text-gray-500">No POS menu at this store.</p> : null}
           {q.trim() && !items.length ? <p className="p-5 text-gray-500">No items match.</p> : null}
-          <div className="pos-tiles grid" style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))`, gap: TG, gridAutoRows: tileH }}>{/* tiles slide in when the category changes */}
+          <div className="grid" style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))`, gap: TG, gridAutoRows: tileH }}>
             {tiles.map((it: any, k: number) => it.back
               ? <Button key="back" variant="secondary" className="h-full snap-start flex-col gap-1.5 rounded-lg text-base font-medium text-gray-700 active:bg-gray-50 dark:text-gray-300 dark:active:bg-gray-900" onClick={() => setCat(m.parentOf(top))}><RiArrowLeftLine className="size-7" aria-hidden="true" />Back</Button>
               : it.sub ? <Tile key={it.sub.id} name={it.sub.name} img={it.sub.imageUrl} snap={k % (COLS * rows) < COLS} onClick={() => { setQ(""); setCat(it.sub.id); }} />
@@ -607,7 +604,7 @@ export function Register() {
           <NavB pre={closePop} icon={RiHome5Line} label="Home" onClick={fnPage} />
           <NavB pre={closePop} icon={RiFileListLine} label="Orders" onClick={() => setDlg(<OrdersList x={x} area={area} onOpen={o => openFrom(o, true)} onClose={() => setDlg(null)} />)} />
           <NavB pre={closePop} icon={RiTableLine} label="Tables" onClick={tablesPage} />
-          <NavB pre={closePop} icon={RiRouteLine} label="Pickup & Delivery" onClick={pdBoard} n={pdN} glow={!!pdN} />
+          <NavB pre={closePop} icon={RiRouteLine} label="Pickup & Delivery" onClick={pdBoard} n={pdN} />
           <NavB pre={closePop} icon={RiAddLine} label="New" onClick={() => { setDlg(null); setFromFn(false); setKb(false); setCat(""); reset(); }} />{/* New: every page closes, back to the menu */}
         </nav>
       </main>
@@ -630,8 +627,8 @@ export function Register() {
 
 const Sum = ({ l, r }: { l: string; r: string }) => <div className="flex justify-between"><span>{l}</span><span className="tabular-nums">{r}</span></div>;
 // a button of the bottom bar: the icon over its label, 68px high
-const NavB = ({ icon: Ic, label, onClick, n, pre, glow }: { icon: RemixiconComponentType | "mascot"; label: string; onClick: () => void; n?: number; pre?: () => void; glow?: boolean }) => (
-  <Button type="button" variant="ghost" data-glow={glow || undefined} onClick={() => { pre?.(); onClick(); }} className="h-full flex-auto gap-2 px-2 text-gray-700 dark:text-gray-300">
+const NavB = ({ icon: Ic, label, onClick, n, pre }: { icon: RemixiconComponentType | "mascot"; label: string; onClick: () => void; n?: number; pre?: () => void }) => (
+  <Button type="button" variant="ghost" onClick={() => { pre?.(); onClick(); }} className="h-full flex-auto gap-2 px-2 text-gray-700 dark:text-gray-300">
     {Ic === "mascot" ? <span className="shrink-0 [--sk-mark:#D23C24] dark:[--sk-mark:#FF7F66]"><SkwydMark markClass="h-7 w-[22px]" sw={7.2} /></span> : <Ic className="size-6 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" />}{label}
     {n ? <span className="absolute right-3 top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-xs font-bold text-white dark:border-gray-950">{n}</span> : null}</Button>);
 

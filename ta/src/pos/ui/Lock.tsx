@@ -12,7 +12,7 @@ import { SplitShell } from "./SplitShell";
 
 export function Lock() {
   const { S, device, branch, setCashier, reload } = useStore();
-  const [pin, setPin] = useState(""), [err, setErr] = useState(""), [syncing, setSyncing] = useState(false), [errN, setErrN] = useState(0);   // errN: a wrong PIN shakes the dots
+  const [pin, setPin] = useState(""), [err, setErr] = useState(""), [syncing, setSyncing] = useState(false);
   const brand = branch && S.brands.find(b => b.id === branch.brandId);
   const acct = S.settings.find(x => x.id === "company")?.accountNo;
   const press = async (k: string) => {
@@ -20,14 +20,14 @@ export function Lock() {
     setPin(next); setErr("");
     if (next.length >= 4) {
       const u = await pinUser(posUsers(S, device!.branchId), next);
-      if (u) { setPin(""); setCashier(u); } else if (next.length === 5) { setPin(""); setErr("Wrong PIN. Try again."); setErrN(v => v + 1); }
+      if (u) { setPin(""); setCashier(u); } else if (next.length === 5) { setPin(""); setErr("Wrong PIN. Try again."); }
     }
   };
   return (
     <SplitShell store={[brand?.name, branch?.name].filter(Boolean).join(" · ")} foot={[(device as any)?.name, acct ? "Account " + acct : ""].filter(Boolean).join(" · ")}>
       <h1 className="text-2xl font-semibold">Enter Your PIN</h1>
-      <div key={errN} className={errN && err ? "pos-nudge" : ""}><Dots n={pin.length} navy /></div>
-      <p className="min-h-5 text-sm text-red-600 dark:text-red-500" aria-live="polite">{err}</p>{/* a wrong PIN: the dots shake and it says so, as on the Android POS */}
+      <Dots n={pin.length} navy />
+      <p className="min-h-5 text-sm text-red-600 dark:text-red-500" aria-live="polite">{err}</p>{/* a wrong PIN: it says so */}
       <Keypad onKey={press} round />
       <Button variant="light" disabled={syncing} onClick={() => { setSyncing(true); reload(); setTimeout(() => setSyncing(false), 1500); }}
         className="mt-1 h-12 gap-1.5 px-4 text-base">
