@@ -15,7 +15,6 @@ export default function AppLayout({
   const { pathname } = useLocation();
   const acc = useAccess();
 
-
   return (
     <div className="min-h-svh bg-white dark:bg-gray-950">
       <AppSidebar />

@@ -9,10 +9,14 @@ import { useRef, useState } from "react";
 async function uploadImage(file: File, max = 800) {
   const img = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
   const sc = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
-  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src);
-  const blob = await new Promise<Blob>(r => c.toBlob(b => r(b!), "image/jpeg", 0.85));
-  const path = "products/" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + ".jpg";
-  const { error } = await sb.storage.from("menu").upload(path, blob, { contentType: "image/jpeg", upsert: false }); if (error) throw error;
+  const g = c.getContext("2d")!; g.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src);
+  // a picture with see-through parts (a PNG logo) keeps them: WebP (or PNG where the browser can't make WebP); photos stay JPEG
+  const px = file.type === "image/jpeg" ? null : g.getImageData(0, 0, c.width, c.height).data;
+  let clear = false; if (px) for (let i = 3; i < px.length; i += 4) if (px[i] < 255) { clear = true; break; }
+  const blob = await new Promise<Blob>(r => c.toBlob(b => r(b!), clear ? "image/webp" : "image/jpeg", 0.85));
+  const ext = ({ "image/webp": "webp", "image/png": "png" } as Record<string, string>)[blob.type] || "jpg";
+  const path = "products/" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + "." + ext;
+  const { error } = await sb.storage.from("menu").upload(path, blob, { contentType: blob.type || "image/jpeg", upsert: false }); if (error) throw error;
   return sb.storage.from("menu").getPublicUrl(path).data.publicUrl;
 }
 

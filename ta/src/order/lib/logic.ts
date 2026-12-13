@@ -2,6 +2,7 @@
 // Every function takes the loaded menu and the order as it stands (order type and store), and changes nothing.
 import { addDay, dayStart, dowOf, wall } from "@/skwyd/ui/date-lib";
 import type { Addr, Branch, CartLine, Category, Menu, Mode, ModOption, Option, Product, Promo, Prices } from "./types";
+import { area, inside } from "@/lib/geo";
 
 /** the store's time zone (the business's, from the server with the menu): opening hours, time slots, promotions and dates
  *  use it, as the server's order check does, whatever the customer's phone clock says */
@@ -165,15 +166,11 @@ export function totals(at: At, cart: CartLine[], zoneId: string) {
 }
 
 // ---------- delivery: zones and addresses ----------
-/** point in polygon (ray casting); polygon is [[lat, lng], …] */
-export function inside(pt: [number, number], poly: [number, number][]) {
-  let c = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [yi, xi] = poly[i], [yj, xj] = poly[j];
-    if (yi > pt[0] !== yj > pt[0] && pt[1] < ((xj - xi) * (pt[0] - yi)) / (yj - yi) + xi) c = !c; }
-  return c;
-}
+export { inside };
 export const zoneList = (m: Menu) => m.zones.filter(z => modeOn(m, "delivery", z.branch_id) && Array.isArray(z.polygon) && z.polygon.length >= 3);
-export const zoneAt = (m: Menu, lat?: number, lng?: number) => (lat == null || lng == null ? undefined : zoneList(m).find(z => inside([lat, lng], z.polygon as [number, number][])));
+/** the zone an address is in; where zones overlap, the smallest (most precise) one */
+export const zoneAt = (m: Menu, lat?: number, lng?: number) => (lat == null || lng == null ? undefined
+  : zoneList(m).filter(z => inside([lat, lng], z.polygon as [number, number][])).sort((a, b) => area(a.polygon as [number, number][]) - area(b.polygon as [number, number][]))[0]);
 export const addrLine = (a: Partial<Addr>) => [a.street, a.building && "Bldg " + a.building, a.floor && "Floor " + a.floor].filter(Boolean).join(", ") || (a.lat ? "Pinned on the map" : "");
 /** one line the store and call center can read and split again: "[Home] Hamra · Bldg: … · Floor: … · Info: …" */
 export const addrJoin = (a: Partial<Addr>) => { const c = (v?: string) => String(v || "").replace(/\s*·\s*/g, ", ").trim();

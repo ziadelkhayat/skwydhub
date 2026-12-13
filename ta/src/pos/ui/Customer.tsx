@@ -82,7 +82,8 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
     hadNum.current = has; }, [c.phone]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const ph = normPhone(c.phone); if (ph.length < 8 || !sb) { setWho(null); setSaved([]); setIns(null); setPrev([]); return; }
     let off = false; const tm = setTimeout(async () => {
-      const { data } = await sb.from("customers").select("id,name,phone,addresses,blacklisted,notes,tags,created_at").in("phone", phoneVariants(ph)).limit(1); if (off) return; setLoy(null);
+      const { data, error } = await sb.from("customers").select("id,name,phone,addresses,blacklisted,notes,tags,created_at").in("phone", phoneVariants(ph)).limit(1); if (off) return; setLoy(null);
+      if (error) { setWho(null); setSaved([]); return; }   // no answer (offline): not shown as a new customer
       setEditIdx(-1); setIns(null); setPrev([]);
       const d = data?.[0]; if (!d) { setWho({ name: "", notes: "", black: false, isNew: true }); setSaved([]); setNewAddr(true); return; }
       const all = (d.addresses || []).filter((a: any) => a?.address); setCustId(d.id); setRaw(all);
@@ -98,11 +99,11 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
         addr: addrJoin(o.addr) || !sv.length ? o.addr : addrParts(sv[0]) }));
     }, 400); return () => { off = true; clearTimeout(tm); }; }, [c.phone, sb]);   // eslint-disable-line react-hooks/exhaustive-deps -- the typed address is read only when the phone changes
   // the customer's saved addresses changed (edit / delete): saved on the customer at once
-  const saveAddrs = async (list: any[], msg: string) => { if (!sb || !custId) return; const { error } = await sb.from("customers").update({ addresses: list }).eq("id", custId);
-    if (error) return notify("Couldn't save the address: " + error.message); setRaw(list); setSaved(list.map(a => a.address)); void msg; };
+  const saveAddrs = async (list: any[]) => { if (!sb || !custId) return; const { error } = await sb.from("customers").update({ addresses: list }).eq("id", custId);
+    if (error) return notify("Couldn't save the address: " + error.message); setRaw(list); setSaved(list.map(a => a.address)); };
   const src = posSources(S), del = t === "delivery";
   const go = () => { const m = t === "dinein" ? (c.phone ? phoneCheck(normPhone(c.phone) || c.phone) : "") : custMissing(t, c, src.length > 0); if (m) return setErr(m);
-    if (editIdx >= 0 && addrJoin(c.addr) !== saved[editIdx]) void saveAddrs(raw.map((r, j) => (j === editIdx ? { ...r, address: addrJoin(c.addr) } : r)), "Address saved");
+    if (editIdx >= 0 && addrJoin(c.addr) !== saved[editIdx]) void saveAddrs(raw.map((r, j) => (j === editIdx ? { ...r, address: addrJoin(c.addr) } : r)));
     onDone({ type: t, cust: { ...c, phone: normPhone(c.phone) || c.phone } }); };
   if (goRef) goRef.current = go;   // Reorder in the cart saves like Save
   // the bin in the cart while a past order shows: Pickup / Delivery goes back to what it was before the tap
@@ -160,7 +161,7 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
                     <span className="block text-base font-semibold text-gray-900 dark:text-gray-50">{p.label || "Address " + (i + 1)}</span>
                     <span className="block w-full truncate text-sm text-gray-500 dark:text-gray-400">{addrJoin({ ...p, label: "" } as Addr)}</span></Button>
                   <Button variant="secondary" aria-label={sureDel === i ? "Tap again to delete this address" : "Delete address"} className={cx("h-12 rounded-md text-red-600 dark:text-red-500", sureDel === i ? "px-4 text-base font-semibold" : "w-12 p-0")}
-                    onClick={() => { if (sureDel === i) { setSureDel(-1); void saveAddrs(raw.filter((_, j) => j !== i), "Address deleted"); } else { setSureDel(i); setTimeout(() => setSureDel(-1), 3000); } }}>{sureDel === i ? "Delete?" : <RiDeleteBinLine className="size-5" aria-hidden="true" />}</Button>
+                    onClick={() => { if (sureDel === i) { setSureDel(-1); void saveAddrs(raw.filter((_, j) => j !== i)); } else { setSureDel(i); setTimeout(() => setSureDel(-1), 3000); } }}>{sureDel === i ? "Delete?" : <RiDeleteBinLine className="size-5" aria-hidden="true" />}</Button>
                 </div>; })}
               <Button type="button" variant="ghost" onClick={() => { setNewAddr(true); setEditIdx(-1); set("addr", {}); setAddrOpen(false); }} className="h-12 w-full justify-start gap-2 px-3 text-base text-blue-600 hover:bg-blue-50 dark:text-blue-500 hover:dark:bg-blue-500/10"><RiAddLine className="size-5" aria-hidden="true" />New address</Button>
             </PopoverContent>

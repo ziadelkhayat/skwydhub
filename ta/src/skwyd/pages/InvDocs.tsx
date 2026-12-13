@@ -33,6 +33,7 @@ import { PickDialog } from "../ui/PickDialog";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
 import { addDays, csv, dmy, today, who } from "./em";
+import { tzOf } from "../ui/date-lib";
 import { rowKeys, rowRing } from "@/lib/row-keys";
 
 type K = { kind: string; title: string; plural: string; intro: string; loc?: 1; flow?: 1; po?: 1; count?: 1 };
@@ -53,7 +54,7 @@ const docOf = (K: K) => (d: Row) => d.kind === K.kind && (K.kind !== "purchase" 
 const n2 = (v: any) => (+v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
 const fmtCost = (n: number) => money(n).replace(/(\.\d{2})$/, "$1");
 const refOf = (d?: Row) => !d || !d.ref ? d?.ref || "" : d.kind === "purchase" ? String(d.ref).replace(/^P[OR]-/, d.reason === "po" ? "PO-" : "PR-") : String(d.ref);
-const stTxt = (d: Row) => d.status === "closed" ? "Closed" : d.status === "pending" ? "Pending" : d.status === "rejected" ? "Declined" : "Draft";
+const stTxt = (d: Row) => d.status === "closed" ? "Closed" : d.status === "pending" ? "Pending" : d.status === "rejected" ? (d.kind === "transfer" ? "Cancelled" : "Declined") : "Draft";
 const St = ({ d }: { d: Row }) => <Badge variant={d.status === "closed" ? "success" : d.status === "pending" ? "warning" : d.status === "rejected" ? "error" : "neutral"}>{stTxt(d)}</Badge>;
 const nameUnit = (it: any) => { const m = /\(([^()]*)\)\s*$/.exec(it?.name || ""), u = m && /^\s*[\d.,]*\s*([a-zA-Z]+)\s*$/.exec(m[1]); return u ? u[1] : ""; };
 const storUnit = (it: any) => it?.storageUnit || nameUnit(it) || "unit";
@@ -129,7 +130,8 @@ function DocFilters({ K, s, f, setF }: { K: K; s: S; f: Record<string, string>; 
 }
 // Export: a business date range of up to 31 days, then the documents (one row each) or their items (one row per line)
 function DocExportDialog({ route, K, s, lvl, onClose }: { route: string; K: K; s: S; lvl: "docs" | "items"; onClose: () => void }) {
-  const [from, setFrom] = useState(addDays(today(), -6)), [to, setTo] = useState(today()), [err, setErr] = useState(""), { locName } = useLoc(s);
+  const tdy = today(tzOf(s.settings.find(x => x.id === "company")));
+  const [from, setFrom] = useState(addDays(tdy, -6)), [to, setTo] = useState(tdy), [err, setErr] = useState(""), { locName } = useLoc(s);
   const go = () => { if (!from || !to) return setErr("Pick both dates."); if (to < from) return setErr("The end date is before the start date.");
     if ((+new Date(to) - +new Date(from)) / 86400000 > 30) return setErr("The date range must be within 31 days.");
     const docs = s.inv_docs.filter(d => docOf(K)(d) && live(d) && docDay(d) >= from && docDay(d) <= to), sup = (id: string) => s.suppliers.find(x => x.id === id)?.name || "";
@@ -218,7 +220,7 @@ function DocList({ route, K, s }: { route: string; K: K; s: S }) {
 function NewDialog({ route, K, s, onClose }: { route: string; K: K; s: S; onClose: () => void }) {
   const nav = useNavigate(), { locs, locBrand } = useLoc(s);
   const bl = s.brands.filter(b => live(b) && b.active !== false), PUR = K.kind === "purchase" && !K.po;
-  const [v, setV] = useState<Record<string, string>>({ brand: bl.length === 1 ? bl[0].id : "", sup: "", loc: "", dest: "", ttype: "", due: "", name: "", notes: "", reason: "", del: today() }), [err, setErr] = useState("");
+  const [v, setV] = useState<Record<string, string>>({ brand: bl.length === 1 ? bl[0].id : "", sup: "", loc: "", dest: "", ttype: "", due: "", name: "", notes: "", reason: "", del: today(tzOf(s.settings.find(x => x.id === "company"))) }), [err, setErr] = useState("");
   const set = (k: string, x: string) => setV(p => ({ ...p, [k]: x }));
   const qa = (() => { const a: any = s.settings.find(x => x.id === "app") || {}; return a.qtyReasons == null ? QA_DEF : String(a.qtyReasons).split("\n").map((x: string) => x.trim()).filter((x: string) => x && !GONE.has(x)); })();
   // a store passes the brand; warehouses with no brand serve every brand; a warehouse only serves the stores of its brand
@@ -262,7 +264,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
     if (id !== "new") { const x = s.inv_docs.find(y => y.id === id); return x ? JSON.parse(JSON.stringify({ ...x, items: Array.isArray(x.items) ? x.items : [] })) : null; }
     const pre = (() => { try { const p = JSON.parse(sessionStorage.getItem("skwyd-newdoc") || "{}"); return p.route === route ? p : {}; } catch { return {}; } })(); sessionStorage.removeItem("skwyd-newdoc");
     const { route: _r, ...rest } = pre; const clean = Object.fromEntries(Object.entries(rest).filter(([, x]) => x !== undefined));
-    return { id: null, kind: K.kind, status: "draft", items: [], businessDate: today(), direction: "deduct", reason: K.kind === "quantity" ? "Waste" : K.po ? "po" : K.count ? "count" : "", locationId: "", name: "", notes: "", createdBy: by, createdAt: isoNow(),
+    return { id: null, kind: K.kind, status: "draft", items: [], businessDate: today(tzOf(s.settings.find(x => x.id === "company"))), direction: "deduct", reason: K.kind === "quantity" ? "Waste" : K.po ? "po" : K.count ? "count" : "", locationId: "", name: "", notes: "", createdBy: by, createdAt: isoNow(),
       destId: K.kind === "torder" ? s.warehouses.filter(live)[0]?.id || "" : undefined, ...clean, ...(K.kind === "transfer" && pre.reason === "" ? { reason: "" } : {}) };
   });
   const [stock, setStock] = useState<Record<string, Record<string, number>> | null>(null), [recv, setRecv] = useState<any[] | null>(null);
@@ -313,7 +315,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
     up({ status: "closed", submittedAt: isoNow(), submittedBy: by, ref: (data as any)?.ref || d.ref }); toast(`${(data as any)?.ref || (K.count ? "Inventory count" : "Document")} submitted`); refresh("inv_docs"); refresh("inv_items"); void loadStock();
   }
   async function flow(action: string) {
-    setErr("");
+    setErr(""); let docId = d.id;
     if (action === "recvnow") { // Purchasing: a draft is received in one step at the quantities and costs entered
       if (!d.locationId || !d.supplierId) return setErr("Choose the supplier and the store (Edit).");
       if (d.items.some((l: any) => !(+l.qty > 0))) return setErr("Every quantity must be more than 0. Enter it or remove the row.");
@@ -329,21 +331,27 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
       if (!d.locationId || (K.kind === "purchase" && !d.supplierId) || (K.kind !== "purchase" && !d.destId)) return setErr(K.kind === "purchase" ? "Choose the supplier and where it's delivered." : "Choose where it comes from and where it goes.");
       if (d.items.some((l: any) => !(+l.qty > 0))) return setErr("Every quantity must be more than 0. Enter it or remove the row.");
       if (!(await askYes(K.kind === "transfer" ? "Are you sure you want to send this?" : "Are you sure you want to submit this?", K.kind === "transfer" ? "Send" : "Submit"))) return;
-      if (!(await saveDoc(true))) return;
+      docId = await saveDoc(true); if (!docId) return;   // a new document gets its id here
     }
     if (action === "reject" && !(await askYes("Are you sure you want to decline this?", "Decline", true))) return;
+    if (action === "cancel" && !(await askYes(`Cancel this transfer? Nothing was received yet, so the items go back to ${locName(d.locationId)}.`, "Cancel Transfer", true))) return;
     if (action === "fulfil" && !(await askYes("Are you sure you want to accept this?", "Accept"))) return;
     if (action === "approve" && !(await askYes("Are you sure you want to approve this?", "Approve"))) return;   // a purchasing draft with the same supplier, place and items
     let lines: any = null;
     if (action === "receive") { lines = d.items.map((l: any, ix: number) => ({ itemId: l.itemId, qty: +rv![ix].qty || 0, ...(K.kind === "purchase" ? { cost: +rv![ix].cost || 0 } : {}), ordered: +l.qty || 0 }));
-      if (!(await askYes("Are you sure you want to receive these items?", "Receive"))) return; }
+      // a transfer receives at most what was sent; anything short is kept as a transfer loss
+      if (K.kind === "transfer") { const over = lines.find((l: any) => l.qty > l.ordered || l.qty < 0); if (over) return setErr(`${itemOf(over.itemId)?.name || "An item"}: received can't be more than sent (${n2(over.ordered)}) or below 0.`);
+        const short = lines.filter((l: any) => l.qty < l.ordered);
+        if (!(await askYes(short.length ? `Are you sure you want to receive these items?\n\n${short.length} item${short.length > 1 ? "s are" : " is"} short of what was sent (${short.map((l: any) => itemOf(l.itemId)?.name || "?").join(", ")}). The difference is recorded as a transfer loss.` : "Are you sure you want to receive these items?", "Receive"))) return; }
+      else if (!(await askYes("Are you sure you want to receive these items?", "Receive"))) return; }
     setBusy(true);
-    const { data, error } = await sb.rpc("skwyd_doc_action", { p_id: d.id, p_action: action, p_by: by, p_lines: lines }); setBusy(false);
+    const { data, error } = await sb.rpc("skwyd_doc_action", { p_id: docId, p_action: action, p_by: by, p_lines: lines }); setBusy(false);
     if (error) return setErr("Couldn't do that: " + error.message);
     const now = isoNow();
     if (action === "submit") { up({ status: "pending", submittedAt: now, submittedBy: by }); toast(K.kind === "transfer" ? "Transfer sent" : "Submitted"); }
-    if (action === "receive") { up({ status: "closed", items: lines, receivedAt: now, receivedBy: by }); setRecv(null); toast("Received"); }
+    if (action === "receive") { up({ status: "closed", items: (data as any)?.items || lines, receivedAt: now, receivedBy: by }); setRecv(null); toast("Received"); }
     if (action === "reject") { up({ status: "rejected" }); toast("Declined"); }
+    if (action === "cancel") { up({ status: "rejected", receivedAt: now, receivedBy: by }); toast(`Transfer cancelled. The items are back at ${locName(d.locationId)}.`); }
     if (action === "approve") { up({ status: "closed", linkedId: (data as any)?.purchase, receivedBy: by, receivedAt: now }); toast("Approved. The purchasing is created as a draft."); }
     if (action === "fulfil") { up({ status: "closed", linkedId: (data as any)?.transfer, receivedBy: by, receivedAt: now }); toast("Transfer created as a draft. Check it and press Send."); }
     refresh("inv_docs"); refresh("inv_items"); void loadStock();
@@ -384,7 +392,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
   const flowBtns = !K.flow ? null : d.status === "draft" ? (K.kind === "purchase" && !K.po ? <Button type="button" disabled={B || !d.items.length} onClick={() => flow("recvnow")}>{B ? "Working…" : "Receive Items"}</Button> : <Button type="button" disabled={B || !d.items.length} onClick={() => flow("submit")}>{B ? "Working…" : K.kind === "transfer" ? "Send Items" : "Submit For Review"}</Button>)
     : d.status !== "pending" ? null : K.po ? <><Button type="button" variant="destructive" disabled={B} onClick={() => flow("reject")}>Decline</Button><Button type="button" disabled={B} onClick={() => flow("approve")}>{B ? "Working…" : "Approve"}</Button></>
     : K.kind === "torder" ? <><Button type="button" variant="destructive" disabled={B} onClick={() => flow("reject")}>Decline</Button><Button type="button" disabled={B} onClick={() => flow("fulfil")}>Accept</Button></>
-    : <>{K.kind === "purchase" && <Button type="button" variant="destructive" disabled={B} onClick={() => flow("reject")}>Decline</Button>}<Button type="button" disabled={B} onClick={() => flow("receive")}>{B ? "Working…" : "Receive Items"}</Button></>;
+    : <>{K.kind === "purchase" && <Button type="button" variant="destructive" disabled={B} onClick={() => flow("reject")}>Decline</Button>}{K.kind === "transfer" && <Button type="button" variant="destructive" disabled={B} onClick={() => flow("cancel")}>Cancel Transfer</Button>}<Button type="button" disabled={B} onClick={() => flow("receive")}>{B ? "Working…" : "Receive Items"}</Button></>;
   // the document's summary
   const lnk = (r: string, lid: string) => <Button variant="ghost" type="button" className="border-0 p-0 font-normal text-blue-600 shadow-none hover:bg-transparent hover:underline dark:text-blue-500" onClick={() => openWin(`/${r}?id=${lid}`)}>{refOf(s.inv_docs.find(x => x.id === lid)) || "Open"}</Button>;
   const info: [string, React.ReactNode][] = K.flow ? [
@@ -412,7 +420,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
   const sCell = (lid: string, item: string) => stock === null ? "…" : stockOf(lid, item) === undefined ? <span className="text-gray-500 dark:text-gray-400">Not counted</span> : n2(stockOf(lid, item));
   const qv = (v: any, it?: any) => v === "" || v == null ? <span className="text-gray-500 dark:text-gray-400">—</span> : n2(v) + (it ? " " + storUnit(it) : "");
   const head: string[] = K.flow ? (K.kind === "purchase" && d.status === "draft" ? ["Name", "SKU", "Available Quantity", "Cost Per Unit", "Quantity", "Total Cost"]
-      : ["Name", "SKU", ...(d.status === "draft" ? ["Available Quantity"] : []), d.status === "draft" ? "Quantity" : K.kind === "purchase" ? "Ordered" : K.kind === "torder" ? "Requested" : "Sent", ...(isRecv || (d.status === "closed" && K.kind !== "torder") ? ["Received"] : []), ...(K.kind === "purchase" ? ["Unit Cost", "Total Cost"] : [])])
+      : ["Name", "SKU", ...(d.status === "draft" ? ["Available Quantity"] : []), d.status === "draft" ? "Quantity" : K.kind === "purchase" ? "Ordered" : K.kind === "torder" ? "Requested" : "Sent", ...(isRecv || (d.status === "closed" && K.kind !== "torder") ? ["Received"] : []), ...(K.kind === "transfer" && d.status === "closed" ? ["Transfer Loss"] : []), ...(K.kind === "purchase" ? ["Unit Cost", "Total Cost"] : [])])
     : K.kind === "production" ? ["Name", "SKU", "Quantity", "Unit Cost", "Total Cost"] : K.kind === "quantity" ? ["Name", "SKU", ...(ro ? [] : ["Current Qty"]), d.direction === "add" ? "Added Qty" : "Deducted Qty", ...(ro ? [] : ["New Qty"]), "Unit Cost", "Total Cost"]
     : K.kind === "cost" ? ["Name", "SKU", ro ? "Original Cost" : "Current Cost", "New Cost"] : K.count && ro ? ["Name", "SKU", "Entered Qty", "Original Qty", "Variance Qty", "Variance %", "Variance Cost"]
     : K.kind === "spot" && !K.count ? ["Name", "SKU", "Quantity"] : K.kind === "spot" ? ["Name", "SKU", "System Qty", "Counted Qty", "Variance"] : ["Name", "SKU", "Storage UOM", "Ingredients UOM"];
@@ -420,7 +428,9 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
     if (K.flow) { const draft = d.status === "draft", c = isRecv ? rv![ix].cost : (l.cost ?? it.cost), q = isRecv ? rv![ix].qty : l.qty;
       const src = draft ? [sCell(K.kind === "torder" ? d.destId : d.locationId, l.itemId)] : [];
       if (K.kind === "purchase" && draft) return [...src, money(+(l.cost ?? it.cost ?? 0)), qv(l.qty, it), money((+l.qty || 0) * (+(l.cost ?? it.cost ?? 0)))];
-      return [...src, qv(l.qty, it), ...(isRecv ? [qv(rv![ix].qty, it)] : d.status === "closed" && K.kind !== "torder" ? [n2(l.qty)] : []), ...(K.kind === "purchase" ? [money(+c || 0), money((+q || 0) * (+c || 0))] : [])]; }
+      const lost = K.kind === "transfer" && d.status === "closed" && l.ordered != null ? +l.ordered - (+l.qty || 0) : 0;
+      return [...src, qv(K.kind === "transfer" && d.status === "closed" && l.ordered != null ? l.ordered : l.qty, it), ...(isRecv ? [qv(rv![ix].qty, it)] : d.status === "closed" && K.kind !== "torder" ? [n2(l.qty)] : []),
+        ...(K.kind === "transfer" && d.status === "closed" ? [lost > 0 ? <span key="loss" className="font-semibold text-red-600 dark:text-red-500">−{n2(lost)} {storUnit(it)}</span> : "—"] : []), ...(K.kind === "purchase" ? [money(+c || 0), money((+q || 0) * (+c || 0))] : [])]; }
     if (K.kind === "quantity") { const cost = ro && l.cost != null ? +l.cost : +it.cost || 0, q = +l.qty || 0; return [...(ro ? [] : [sCell(loc, l.itemId)]), qv(l.qty, it), ...(ro ? [] : [stock === null ? "…" : n2(Math.max(0, (cur || 0) + (d.direction === "add" ? q : -q)))]), cost ? money(cost) : "—", cost ? money(cost * q) : "—"]; }
     if (K.kind === "production") { const uc = ro && l.cost != null ? +l.cost : C.recipe(it.ingredients); return [<>{!ro && !(it.ingredients || []).length && <Badge variant="error" className="me-2">No ingredients</Badge>}{qv(l.qty, it)}</>, fmtCost(uc), fmtCost(uc * (+l.qty || 0))]; }
     if (K.kind === "cost") return [ro ? (l.old != null ? money(l.old) : "—") : (+it.cost ? money(it.cost) : "—"), l.cost === "" || l.cost == null ? <span key="c" className="text-gray-500 dark:text-gray-400">—</span> : money(l.cost)];
