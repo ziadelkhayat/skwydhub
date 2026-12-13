@@ -123,6 +123,7 @@ const DrawerHeader = React.forwardRef<
       <DrawerPrimitives.Close asChild>
         <Button
           variant="ghost"
+          aria-label="Close"
           className="aspect-square p-1 hover:bg-gray-100 dark:hover:bg-gray-400/10"
         >
           <RiCloseLine className="size-6" aria-hidden="true" />

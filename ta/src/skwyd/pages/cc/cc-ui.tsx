@@ -83,7 +83,7 @@ export function TileAsk({ grid, id, children, onKey, dot, footer, onClose, onEnt
   return (
     <Popover open onOpenChange={o => { if (!o) onClose(); }}>
       <PopoverAnchor virtualRef={{ current: tile }} />
-      <PopoverContent data-keys collisionPadding={8} className="z-50 w-72 space-y-2.5 p-3"
+      <PopoverContent data-keys aria-label={(tile.innerText || "").split("\n")[0].trim() || "Amount"} collisionPadding={8} className="z-50 w-72 space-y-2.5 p-3"
         onOpenAutoFocus={e => e.preventDefault()} onCloseAutoFocus={e => e.preventDefault()}
         onPointerDownOutside={e => { if ((e.target as Element | null)?.closest?.("[data-tile]")) e.preventDefault(); }}>
         {children}{footer}
@@ -100,6 +100,7 @@ const SW = 88, FAR = 170, PLUS = 70;   // a short swipe shows Delete; a long swi
 export function SwipeRow({ enabled, onDelete, onTap, onPlus, actions, menu: menuP, onMenu, className, children }: { enabled: boolean; onDelete: () => void; onTap: () => void; onPlus?: () => void; actions?: { label: string; onClick: () => void; danger?: boolean }[]; menu?: boolean; onMenu?: (on: boolean) => void; className?: string; children: ReactNode }) {
   // the buttons over the line: the page can open them (a tap) and close them; otherwise a press and hold opens them
   const [menuS, setMenuS] = useState(false), menu = menuP ?? menuS, setMenu = (v: boolean) => { if (onMenu) onMenu(v); else setMenuS(v); }, hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined), held = useRef(false);
+  const row = useRef<HTMLDivElement>(null), shut = () => { setMenu(false); requestAnimationFrame(() => row.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus({ preventScroll: true })); };
   const [dx, setDx] = useState(0), st = useRef<{ x: number; y: number; base: number; on: boolean } | null>(null), open = useRef(false), dragged = useRef(false);
   const [gone, setGone] = useState(false);
   const remove = () => { setGone(true); setTimeout(() => { onDelete(); setGone(false); }, 220); };   // a removed line fades out first
@@ -108,12 +109,12 @@ export function SwipeRow({ enabled, onDelete, onTap, onPlus, actions, menu: menu
   return (
     <div className={cx("pos-row-in relative overflow-hidden transition-[opacity,transform] duration-200", gone && "translate-x-5 opacity-0")}>{/* a new line flashes (pos-row-in) */}
       {dx > 0 ? <div className="absolute inset-y-0 left-0 flex items-center bg-emerald-500 ps-4 text-sm font-semibold text-white" style={{ width: dx }}>{dx >= PLUS ? "+1" : ""}</div> : null}
-      {/* the buttons over the line take focus; the line under them can't be reached until they close */}
-      {menu && actions ? <div className="absolute inset-0 z-10 flex items-center gap-2 bg-white px-3 dark:bg-gray-950" onClick={e => e.stopPropagation()}>
+      {/* the buttons over the line take focus; the line under them can't be reached until they close (✕ or Escape, then focus goes back to the line) */}
+      {menu && actions ? <div className="absolute inset-0 z-10 flex items-center gap-2 bg-white px-3 dark:bg-gray-950" onClick={e => e.stopPropagation()} onKeyDown={e => { if (e.key === "Escape") { e.preventDefault(); shut(); } }}>
         {actions.map((a, k) => <Button key={a.label} autoFocus={k === 0} variant={a.danger ? "destructive" : "secondary"} onClick={() => { setMenu(false); a.onClick(); }} className="flex-1">{a.label}</Button>)}
-        <Button variant="ghost" aria-label="Close" onClick={() => setMenu(false)} className="shrink-0 p-2"><RiCloseLine className="size-5" aria-hidden="true" /></Button></div> : null}
+        <Button variant="ghost" aria-label="Close" onClick={shut} className="shrink-0 p-2"><RiCloseLine className="size-5" aria-hidden="true" /></Button></div> : null}
       {dx < 0 ? <Button type="button" variant="destructive" onClick={() => { open.current = false; setDx(0); remove(); }} className="absolute inset-y-0 right-0 h-auto gap-1.5 rounded-none border-0 font-semibold" style={{ width: Math.max(SW, -dx) }}><RiDeleteBinLine className="size-4" aria-hidden="true" />{-dx >= FAR ? "Remove" : "Delete"}</Button> : null}
-      <div className={cx(className, "cursor-pointer")} inert={menu && actions ? true : undefined} onClick={onTap} style={{ transform: `translateX(${dx}px)`, touchAction: "pan-y" }}
+      <div ref={row} className={cx(className, "cursor-pointer")} inert={menu && actions ? true : undefined} onClick={onTap} style={{ transform: `translateX(${dx}px)`, touchAction: "pan-y" }}
         onPointerDown={e => { if (!enabled) return; st.current = { x: e.clientX, y: e.clientY, base: open.current ? -SW : 0, on: false };
           held.current = false; clearTimeout(hold.current); if (actions?.length && !open.current) hold.current = setTimeout(() => { held.current = true; st.current = null; setMenu(true); }, 500); }}
         onPointerMove={e => { const s = st.current; if (!s) return; const mx = e.clientX - s.x, my = e.clientY - s.y;
