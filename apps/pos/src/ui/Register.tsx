@@ -42,8 +42,20 @@ import { Btn, Card, Pill, T, tileSurface } from "./kit";
 const TYPE_LBL: Record<OType, string> = { dinein: "In Store", takeaway: "Pickup", delivery: "Delivery" };
 const GAP = 12, PADX = 16, TG = 10, AG = 8;   // CART_W: the cart card is 360 wide, like the call center's   // TG: the gap between menu tiles (5 across, 4 down)
 
-// Functions → Theme: Light → Dark → System (the tablet's own setting), as the web POS's Home
-const THEME_LBL: Record<PosTheme, string> = { light: "Light", dark: "Dark", system: "System" }, THEME_NEXT: Record<PosTheme, PosTheme> = { light: "dark", dark: "system", system: "light" };
+// Functions → Theme: a page with Light, Dark and System (the tablet's own setting), as the web POS's Home → Theme; a pick applies at once
+const THEME_LBL: Record<PosTheme, string> = { light: "Light", dark: "Dark", system: "System" };
+const THEME_ICON: Record<PosTheme, string> = { light: "sun", dark: "moon", system: "device" };
+function ThemeDialog({ onClose }: { onClose: () => void }) {
+  const cur = getTheme();
+  return <Sheet title="Theme" width={640} onClose={onClose}>
+    <View style={{ flexDirection: "row", gap: 10 }}>{(["light", "dark", "system"] as PosTheme[]).map(k => { const on = k === cur;
+      return <Pressable key={k} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={THEME_LBL[k]} onPress={() => setTheme(k)}
+        style={({ pressed }) => [tileSurface(pressed, on), { flex: 1, height: 72, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16 }]}>
+        <View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: on ? 5 : 1.5, borderColor: on ? C.brand500 : C.field, backgroundColor: C.surface }} />
+        <Icon name={THEME_ICON[k]} size={24} color={C.brand} /><T w="s" size={16}>{THEME_LBL[k]}</T>
+      </Pressable>; })}</View>
+  </Sheet>;
+}
 export function Register() {
   const { S, device, branch, online, cashier, setCashier, write, pending, failed, retry, reload, sb } = useStore();
   const { width: W, height: H } = useScreen();
@@ -592,7 +604,7 @@ export function Register() {
             <FnItem icon="device" label="Printers & Devices" onPress={() => { setMore(false); if (!can(S, cashier, "pos_settings")) return say("Your role doesn't allow device settings."); setDlg(<PrintersDialog x={x} onClose={() => setDlg(null)} />); }} />
             <FnItem icon={sound ? "sound" : "mute"} label={sound ? "Sound On" : "Sound Off"} onPress={() => setSound(!sound)} />
             <FnItem icon="sync" label="Sync Now" onPress={() => { setMore(false); reload(); say(online ? "Syncing…" : "No connection"); }} />
-            <FnItem icon={getTheme() === "dark" ? "moon" : getTheme() === "system" ? "device" : "sun"} label={"Theme · " + THEME_LBL[getTheme()]} onPress={() => setTheme(THEME_NEXT[getTheme()])} />{/* the menu stays open, its line shows the new setting */}
+            <FnItem icon={getTheme() === "dark" ? "moon" : getTheme() === "system" ? "device" : "sun"} label={"Theme · " + THEME_LBL[getTheme()]} onPress={() => { setMore(false); setDlg(<ThemeDialog onClose={() => { setDlg(null); setMore(true); }} />); }} />{/* a page with the three choices, as the web POS; closing it goes back to Functions */}
             <View style={{ height: 1, backgroundColor: C.line, marginVertical: 4, marginHorizontal: 8 }} />
             <FnItem icon="logout" label="Sign Out" onPress={() => { setMore(false); reset(); setCashier(null); }} />
           </Card>
