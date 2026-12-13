@@ -12,7 +12,7 @@ import { money, orderFields, totals, type Ctx } from "../lib/pos";
 import { printerHas, printJob } from "../lib/print";
 import { useStore } from "../lib/store-lib";
 import { useHold } from "./hold";
-import { Chip, Main, Panel } from "./Touch";
+import { Panel } from "./Touch";
 import { tblLbl, tblParts } from "./tables-lib";
 
 
@@ -67,14 +67,14 @@ export function TablesDialog({ x: x0, onFree, onOpen, onClose, area }: { x: Ctx;
     // opens in the menu's place like Discount: the cart stays on the left
     <Panel area={area} onClose={onClose} className="flex flex-col p-0" title={!tm ? "Tables" : tm.mode === "move" ? (tm.from ? `Move ${tblLbl(tm.from)} to a free table` : "Pick the table to move") : (tm.from ? `Merge ${tblLbl(tm.from)} into another table` : "Pick the first table to merge")}
       action={<>
-        <Main variant={tm?.mode === "move" ? "primary" : "secondary"} disabled={tm?.mode !== "move" && !busyN} onClick={() => { setMsg(""); setConfirm(null); setTm(tm?.mode === "move" ? null : { mode: "move" }); }}>{tm?.mode === "move" ? "Cancel" : "Change table"}</Main>
-        <Main variant={tm?.mode === "merge" ? "primary" : "secondary"} disabled={tm?.mode !== "merge" && open.length < 2} onClick={() => { setMsg(""); setConfirm(null); setTm(tm?.mode === "merge" ? null : { mode: "merge" }); }}>{tm?.mode === "merge" ? "Cancel" : "Merge"}</Main></>}>
+        <Button variant={tm?.mode === "move" ? "primary" : "secondary"} disabled={tm?.mode !== "move" && !busyN} onClick={() => { setMsg(""); setConfirm(null); setTm(tm?.mode === "move" ? null : { mode: "move" }); }} className="h-12 shrink-0 gap-2 px-6 text-base">{tm?.mode === "move" ? "Cancel" : "Change table"}</Button>
+        <Button variant={tm?.mode === "merge" ? "primary" : "secondary"} disabled={tm?.mode !== "merge" && open.length < 2} onClick={() => { setMsg(""); setConfirm(null); setTm(tm?.mode === "merge" ? null : { mode: "merge" }); }} className="h-12 shrink-0 gap-2 px-6 text-base">{tm?.mode === "merge" ? "Cancel" : "Merge"}</Button></>}>
       {msg || confirm ? <Callout className="mx-4 mt-3 text-base" variant={confirm ? "default" : "neutral"} title={confirm ? (tm!.mode === "move" ? `Move ${tblLbl(tm!.from)} to ${tblLbl(confirm)}?` : `Merge ${tblLbl(tm!.from)} into ${tblLbl(confirm)}?`) : msg}>
         {confirm ? <>{tm!.mode === "merge" ? <p>Its items move to {tblLbl(confirm)} and {tblLbl(tm!.from)} becomes free.</p> : null}
           <div className="mt-3 flex gap-2.5 [&>button]:h-14 [&>button]:rounded-md [&>button]:px-7 [&>button]:text-base"><Button variant="secondary" onClick={() => setConfirm(null)}>Cancel</Button><Button onClick={() => run(confirm)}>{tm!.mode === "move" ? "Move" : "Merge"}</Button></div></> : null}</Callout> : null}
       <div className="flex min-h-0 flex-1 flex-col p-4">
         {secs.length > 1 ? <div className="mb-4 flex gap-2.5 overflow-x-auto [scrollbar-width:none]">{["", ...secs].map(k => { const l = all.filter(t => !k || (t.section || "") === k);
-          return <Chip key={k || "all"} on={sec === k} onClick={() => setSec(k)}>{`${k || "All"} ${l.filter(t => orders(t.name).length).length}/${l.length}`}</Chip>; })}</div> : null}
+          return <Button key={k || "all"} variant={sec === k ? "primary" : "secondary"} aria-pressed={sec === k} onClick={() => setSec(k)} className="h-12 shrink-0 gap-2 px-4 text-base">{`${k || "All"} ${l.filter(t => orders(t.name).length).length}/${l.length}`}</Button>; })}</div> : null}
         {/* the colours: how long a table has been occupied */}
         <div className="mb-3 flex flex-wrap items-center gap-4">{[...AGE, MERGED].map(a => <span key={a.l} className="flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400"><span className={cx("size-4 rounded border-2", a.c)} />{a.l}</span>)}</div>
         {!all.length ? <p className="text-sm text-gray-500">No tables set up for this store yet. Add them in the back office under Manage → Stores → the store → Sections & Tables.</p> :

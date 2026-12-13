@@ -38,10 +38,6 @@ export function Panel({ area, title, sub, onClose, action, children, className, 
     </Drawer>);
 }
 
-/** a window's main button */
-export const Main = ({ children, onClick, disabled, variant = "primary", className }: { children: ReactNode; onClick?: () => void; disabled?: boolean; variant?: "primary" | "secondary" | "destructive"; className?: string }) =>
-  <Button variant={variant} disabled={disabled} onClick={onClick} className={cx("shrink-0 gap-2", className)}>{children}</Button>;
-
 // every choice tile (discounts, charges, tags, reasons) the same size: a tile never grows, shrinks or moves when it's picked
 export const PICK_GRID = "grid content-start grid-cols-[repeat(auto-fill,minmax(0,200px))] auto-rows-[76px] gap-3";
 export function Pick({ on, onClick, title, sub, disabled, className, color }: { on: boolean; onClick: () => void; title: ReactNode; sub?: ReactNode; disabled?: boolean; className?: string; color?: string | null }) {
