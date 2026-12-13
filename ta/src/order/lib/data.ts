@@ -1,5 +1,6 @@
 // Loading the ordering page: which brand (its address or ?brand=), its Web Ordering settings and its web menu. The same queries as the old order.html.
 import { sb } from "@/lib/supabase";
+import { zone } from "./logic";
 import type { Brand, Branch, Category, Cfg, Menu, ModOption, Product, Promo, Pub, Tax, TaxGroup, Zone } from "./types";
 
 export const params = new URLSearchParams(location.search);
@@ -30,9 +31,10 @@ export async function loadMenu(): Promise<Load> {
   const d = r.data as {
     brand: Brand; pub?: Partial<Pub> | null; promos?: Promo[] | null; webChannel?: { on?: boolean } | null; cfg?: Cfg | null;
     branches?: Branch[]; categories?: Category[]; products?: Product[]; zones?: Zone[];
-    modifiers?: { id: string; name: string; sort?: number }[]; options?: ModOption[]; taxes?: Tax[]; taxGroups?: TaxGroup[];
+    modifiers?: { id: string; name: string; sort?: number }[]; options?: ModOption[]; taxes?: Tax[]; taxGroups?: TaxGroup[]; timeZone?: string;
   };
   const brand = d.brand;
+  if (d.timeZone) { try { new Intl.DateTimeFormat("en-US", { timeZone: d.timeZone }); zone.tz = d.timeZone; } catch { /* unknown zone: keep Asia/Beirut, as the server does */ } }
 
   const pd = d.pub || {};   // this brand's currency and decimals
   const pub: Pub = { decimals: 2, currency: "USD", ...pd, ...(pd.decimals == null ? { decimals: 2 } : {}) };

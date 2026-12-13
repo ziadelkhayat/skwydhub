@@ -7,7 +7,9 @@ import { Pressable, View } from "react-native";
 import { chg2, CUR2, DEC, due2, money, money2, num2, payMethods, quickTender, rnd, type Ctx, type PayMethod } from "../lib/pos";
 import { C, R } from "../lib/theme";
 import { Icon } from "./Icon";
-import { Btn, Pad, T } from "./kit";
+import { Btn, Pad, T, tileSurface } from "./kit";
+
+const TAB = { fontVariant: ["tabular-nums" as const] };
 import { Sheet } from "./Pickers";
 
 export type Paid = { method: string; type: string; methodId: string; tendered: number; change: number; tendered1?: number; tendered2?: number; currency2?: string; rate2?: number; decimals2?: number };
@@ -42,8 +44,8 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse }: 
     onDone({ method: pm.name, type: pm.type, methodId: pm.id, tendered: rnd(cash ? paid : total, dec), change: rnd(cash ? change : 0, dec),
       ...(cash && c2 && a2 ? { tendered1: a1, tendered2: a2, currency2: c2.code, rate2: c2.rate, decimals2: c2.dec } : {}) }); };
   const box = (which: 1 | 2) => { const on = cur === which, v = which === 1 ? (touched ? v1 : v2 ? "" : String(total)) : v2;
-    return <Pressable onPress={() => setCur(which)} style={{ flex: 1, height: 56, borderRadius: R.sm, borderWidth: on ? 2 : 1, borderColor: on ? C.brand : C.field, paddingHorizontal: 12, justifyContent: "center" }}>
-      <T size={12} color={C.mut}>{which === 1 ? "Main currency" : c2!.code}</T><T w="s" size={20}>{v === "" ? "0" : which === 1 ? m(+v) : c2!.code + " " + num2(+v, c2!.dec)}</T></Pressable>; };
+    return <Pressable onPress={() => setCur(which)} style={({ pressed }) => [tileSurface(pressed, on), { flex: 1, height: 56, paddingHorizontal: 14, justifyContent: "center" }]}>
+      <T size={12} color={C.mut}>{which === 1 ? "Main currency" : c2!.code}</T><T w="s" size={20} style={TAB}>{v === "" ? "0" : which === 1 ? m(+v) : c2!.code + " " + num2(+v, c2!.dec)}</T></Pressable>; };
   return (
     <Sheet title={title || "Payment"} width={820} onClose={() => { if (!busy) onDone(null); }} footer={<>
       {onSplit ? <Btn label="Split Check" height={52} disabled={busy} onPress={onSplit} /> : null}
@@ -52,27 +54,27 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse }: 
       <Btn kind="primary" height={52} label="Complete Sale" disabled={busy || short || !haOk} onPress={done} />
     </>}>
       <View style={{ flexDirection: "row", gap: 24 }}>
-        <View style={{ flex: 1, gap: 14 }}>
-          <View><T color={C.mut} size={14}>Amount due</T><T w="b" size={34}>{m(total)}</T>{money2(x.S, total) ? <T color={C.mut}>≈ {money2(x.S, total)}</T> : null}</View>
+        <View style={{ flex: 1, gap: 12 }}>
+          <View style={{ borderRadius: R.tile, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2, paddingHorizontal: 16, paddingVertical: 12 }}><T w="m" color={C.mut} size={14}>Amount due</T><T w="b" size={34} style={TAB}>{m(total)}</T>{money2(x.S, total) ? <T color={C.mut}>≈ {money2(x.S, total)}</T> : null}</View>
           <View style={{ gap: 8 }}>
             {pms.map(m => { const on = m.id === pm.id; return (
               <Pressable key={m.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setPm(m); setV1(""); setV2(""); setTouched(false); }}
-                style={{ height: 56, borderRadius: R.md, borderWidth: on ? 2 : 1, borderColor: on ? C.brand : C.line, backgroundColor: on ? C.brand50 : "#fff", flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16 }}>
-                <Icon name={m.type === "cash" ? "till" : m.type === "card" ? "tag" : "more"} color={on ? C.brand : C.mut} />
+                style={({ pressed }) => [tileSurface(pressed, on), { height: 56, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16 }]}>
+                <Icon name={m.type === "cash" ? "till" : m.type === "card" ? "tag" : "more"} color={on ? C.brand600 : C.mut} />
                 <T w={on ? "s" : "m"} color={on ? C.brand600 : C.ink}>{m.name}</T>
               </Pressable>); })}
           </View>
         </View>
         <View style={{ width: 300, gap: 12 }}>
           {cash ? <>
-            <T color={C.mut} size={14}>Cash received</T>
+            <T w="m" color={C.mut} size={14}>Cash received</T>
             <View style={{ flexDirection: "row", gap: 8 }}>{box(1)}{c2 ? box(2) : null}</View>
             {c2 ? <T size={13} color={C.mut}>Due {cur === 2 ? c2.code + " " + num2(due2(x.S, total), c2.dec) + " ≈ " + m(total) : m(total) + " ≈ " + money2(x.S, total)}</T> : null}
             <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>{[...new Set(quick)].map((q, i) => <Btn key={q} height={40} style={{ flexGrow: 1, paddingHorizontal: 6 }} label={i === 0 ? "Exact" : cur === 2 ? num2(q, c2!.dec) : m(q)} textStyle={{ fontSize: 13 }}
               onPress={() => { setTouched(true); if (cur === 2) { setV2(String(q)); if (i === 0) setV1(""); } else { setV1(String(q)); if (i === 0) setV2(""); } }} />)}</View>
             <View style={{ alignItems: "center", gap: 6 }}><Pad onKey={key} size={60} />{decs > 0 ? <Btn kind="ghost" label="." height={36} onPress={() => key(".")} /> : null}</View>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", paddingTop: 4 }}><T w="m">{short ? "Remaining" : "Change"}</T>
-              <View style={{ alignItems: "flex-end" }}><T w="b" size={20} color={short ? C.bad : change ? C.ok : C.ink}>{m(short ? total - paid : change)}</T>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", borderTopWidth: 1, borderColor: C.line, paddingTop: 12 }}><T w="m">{short ? "Remaining" : "Change"}</T>
+              <View style={{ alignItems: "flex-end" }}><T w="b" size={20} color={short ? C.bad : change ? C.ok : C.ink} style={TAB}>{m(short ? total - paid : change)}</T>
                 {c2 ? <T size={13} color={C.mut}>= {c2.code} {num2(short ? due2(x.S, total - paid) : chg2(x.S, change), c2.dec)}</T> : null}</View></View>
           </> : <View style={{ flex: 1, minHeight: 240, alignItems: "center", justifyContent: "center", gap: 6, borderRadius: R.md, backgroundColor: C.bg }}>
             {pm.type === "house" ? (ha === "load" || !ha ? <T color={C.mut}>Checking the house account…</T> : ha === "none" ? <><T w="s" color={C.bad}>No house account</T><T color={C.mut}>Enable it for this customer in the back office (Customers)</T></>

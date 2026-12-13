@@ -19,7 +19,8 @@ import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { live } from "../crud/crud-lib";
 import { RangeInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
-import { csv, dmy, isoOf, today } from "./em";
+import { addDay, bizDateOf, dayStart, hourOf, todayOf, tzOf } from "../ui/date-lib";
+import { csv, dmy, isoOf } from "./em";
 
 const RPT_HUB: Record<string, [string, [string, string, string][]]> = {
   "sales-reports": ["Sales Reports", [["sales", "Sales Reports", "Sales by store, item, category, order type, order source, cashier and time"], ["payments", "Payment Reports", "Payments by method, with returns taken off"]]],
@@ -47,7 +48,8 @@ const srcOf = (o: any) => ["online", "web", "marketplace", "api"].includes(o.cha
 const cutOf = (v?: string) => { const m = /^(\d{1,2}):(\d{2})/.exec(v || ""); return m ? Math.min(719, (+m[1]) * 60 + (+m[2])) : 0; };
 const fmt = (v: any, t: string) => t === "m" ? money(v) : t === "p" ? (+v || 0).toFixed(2) + " %" : (+v || 0).toLocaleString("en-US", { maximumFractionDigits: 3 });
 const invNo = (n: any) => n ? String(n).padStart(6, "0") : "";
-const dtm = (d?: string) => d ? dmy(isoOf(new Date(d))) + " " + new Date(d).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "—";
+/** a moment as dd-mm-yyyy and 12-hour time, in the business's time zone */
+const dtmIn = (tz: string) => (d?: string) => d ? dmy(bizDateOf(d, tz)) + " " + new Date(d).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz }) : "—";
 
 type Built = { title: string; head: [string, string?, number?][]; rows: (string | number)[][]; foot?: (string | number)[]; kpis?: [string, string][]; T?: any; series?: { labels: string[]; values: number[] } };
 
@@ -67,15 +69,17 @@ export default function ReportsPage() {
 function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => void }) {
   const branches = useCol("branches") || [], brands = useCol("brands") || [], sets = useCol("settings") || [], products = useCol("products") || [], cats = useCol("categories") || [], devices = useCol("devices") || [], closes = useCol("day_closes") || [];
   const [sp] = useSearchParams();
+  // dates and hours are the business's (Account → Time Zone), whatever the device's clock says
+  const co: any = sets.find(x => x.id === "company") || {}, tz = tzOf(co), dtm = dtmIn(tz), todayB = todayOf(tz, cutOf(co.dayEnd));
   // a link can open a report already filtered: ?r=…&from=&to=&brand=&store=&group=
-  const [from, setFrom] = useState(sp.get("from") || today().slice(0, 8) + "01"), [to, setTo] = useState(sp.get("to") || today()), [brand, setBrand] = useState(sp.get("brand") || ""), [branch, setBranch] = useState(sp.get("store") || ""), [dim, setDim] = useState(sp.get("dim") || "branch"), [group, setGroup] = useState(sp.get("group") || "");
+  const [from, setFrom] = useState(sp.get("from") || todayB.slice(0, 8) + "01"), [to, setTo] = useState(sp.get("to") || todayB), [brand, setBrand] = useState(sp.get("brand") || ""), [branch, setBranch] = useState(sp.get("store") || ""), [dim, setDim] = useState(sp.get("dim") || "branch"), [group, setGroup] = useState(sp.get("group") || "");
   const [rows, setRows] = useState<any[] | null>(null), [prev, setPrev] = useState<any[] | null>(null), [err, setErr] = useState(""), [loading, setLoading] = useState(false);
   const bName = (id?: string) => branches.find(b => b.id === id)?.name || "—";
   const chName = (c: string) => CH[c] || ((sets.find(x => x.id === "sales_channels") as any)?.list || []).find((x: any) => (x.code || x.kind) === c)?.name || (String(c || "").startsWith("int_") ? "API" : cap(c || ""));
   // the business day of each store (its day start, or the company's day end), as in the portal
   const cut = (bid?: string) => { if (bid) return cutOf(branches.find(b => b.id === bid)?.settings?.dayStart || (sets.find(x => x.id === "company") as any)?.dayEnd);
     const c: Record<number, number> = {}; branches.filter(b => live(b) && b.active !== false).forEach(b => { const x = cut(b.id); c[x] = (c[x] || 0) + 1; }); const top = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return top ? +top[0] : cutOf((sets.find(x => x.id === "company") as any)?.dayEnd); };
-  const bizDate = (t: any, bid?: string) => { const ms = +new Date(t); let d = isoOf(new Date(ms - cut(bid) * 60000));
+  const bizDate = (t: any, bid?: string) => { const ms = +new Date(t); let d = bizDateOf(ms, tz, cut(bid));
     for (let i = 0; i < 3 && bid; i++) { const c = closes.find(x => x.branchId === bid && String(x.businessDate).slice(0, 10) === d); if (c && +new Date(c.closedAt) <= ms) { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + 1); d = isoOf(x); } else break; } return d; };
   // a sale counts on the business day it was closed, so an order still open when the day was ended goes into the next day
   const saleAt = (o: any) => o.status === "closed" ? (o.closedAt || o.createdAt) : o.createdAt;
@@ -83,14 +87,14 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
   const daysBack = (a: string, n: number) => { const x = new Date(a + "T12:00:00"); x.setDate(x.getDate() - n); return isoOf(x); };
   const ready = branches.length > 0 || brands.length > 0;
   async function fetchAll(table: string, sel: string, col: string, f: string, t: string) {
-    const c = cut(branch && !branch.includes(",") ? branch : undefined), t0 = new Date(f + "T00:00:00"), t1 = new Date(t + "T00:00:00"); t1.setDate(t1.getDate() + 1); t0.setMinutes(c); t1.setMinutes(c);
+    const c = cut(branch && !branch.includes(",") ? branch : undefined), t0 = dayStart(f, tz, c), t1 = dayStart(addDay(t, 1), tz, c);
     const out: any[] = [];
     for (let p = 0; p < 50; p++) { let q: any = sb.from(table).select(sel).gte(col, t0.toISOString()).lt(col, t1.toISOString()).order(col, { ascending: true }).range(p * 1000, p * 1000 + 999);
       if (branch) q = q.in("branch_id", selList(branch)); else if (brand) { const ids = branches.filter(b => inSel(brand, b.brandId)).map(b => b.id); q = q.in("branch_id", ids.length ? ids : ["-"]); }
       const { data, error } = await q; if (error) throw error; out.push(...data); if (data.length < 1000) break; }
     return out.map(camel);
   }
-  const loadKey = JSON.stringify([rk, from, to, branch, brand, ready]), [loadSeen, setLoadSeen] = useState<string | null>(null);
+  const loadKey = JSON.stringify([rk, from, to, branch, brand, ready, tz]), [loadSeen, setLoadSeen] = useState<string | null>(null);
   if (loadKey !== loadSeen) { setLoadSeen(loadKey); if (ready) { setLoading(true); setErr(""); setRows(null); } }
   useEffect(() => { if (!ready) return; let off = false;
     void (async () => { try {
@@ -107,7 +111,7 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
       else if (rk === "shifts") r = await fetchAll("shifts", "*", "opened_at", from, to);
       if (!off) { setRows(r); setPrev(p); }
     } catch (e: any) { if (!off) setErr(e.message || "Couldn't load the report"); } finally { if (!off) setLoading(false); } })();
-    return () => { off = true; }; }, [rk, from, to, branch, brand, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+    return () => { off = true; }; }, [rk, from, to, branch, brand, ready, tz]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const build = (R: any[]): Built => {
     const day = (o: any) => bizDate(saleAt(o), o.branchId);
@@ -117,7 +121,7 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
       switch (k) { case "branch": return bName(o.branchId); case "type": return TYPE[o.type] || cap(o.type || "—"); case "source": return srcOf(o) || "—"; case "channel": return o.channel ? chName(o.channel) : "—";
         case "cashier": return cashierOf(o); case "payment": return payOf(o); case "customer": return o.customerName || o.phone || "Walk-in"; case "product": return line ? line.name || "—" : "—"; case "category": return line ? catOf(line) : "—";
         case "day": return d; case "week": { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return "Week of " + isoOf(x); } case "month": return d.slice(0, 7);
-        case "hour": return String(new Date(saleAt(o)).getHours()).padStart(2, "0") + ":00"; case "dow": return DOW[new Date(d + "T12:00:00").getDay()]; default: return ""; } };
+        case "hour": return String(hourOf(saleAt(o), tz)).padStart(2, "0") + ":00"; case "dow": return DOW[new Date(d + "T12:00:00").getDay()]; default: return ""; } };
     // one order → one or more slices (one per item line for item / category reports)
     const slices = (o: any, byLine: boolean) => {
       const items = Array.isArray(o.items) ? o.items : [], refund = o.status === "refund", tot = +o.total || 0, tax = +o.tax || 0, chg = refund ? 0 : +o.chargesTotal || 0;

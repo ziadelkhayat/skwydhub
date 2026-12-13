@@ -17,7 +17,7 @@ import { fetchOrders, type Row } from "../lib/db";
 import { bizDate, money, type Ctx } from "../lib/pos";
 import { useStore } from "../lib/store-lib";
 import { chName, srcName } from "@/lib/channel";
-import { Chip, Keyboard, Panel } from "./Touch";
+import { Keyboard, Panel } from "./Touch";
 import { StatusDot } from "./StatusDot";
 import { extraSt, stCol } from "./status-lib";
 import { ordRef } from "./boards-lib";
@@ -41,8 +41,8 @@ export function FnPage({ title, who, groups, onClose, area }: { title: string; w
   return <Panel area={area} title={title} action={<div className="flex shrink-0 gap-6 text-right">{who.map(([a, b], i) => <div key={i}><p className="text-sm font-semibold text-gray-900 dark:text-gray-50">{a}</p><p className="text-xs text-gray-500">{b}</p></div>)}</div>} onClose={onClose} className="space-y-4">{groups.map((g, i) => <section key={i}>
       {g.title ? <h2 className="mb-2 ps-1 text-sm font-semibold uppercase tracking-wide text-gray-500">{g.title}</h2> : null}
       <div className="grid grid-cols-3 gap-3">{g.items.map(it => <Button key={it.label} type="button" variant="secondary" onClick={it.onClick}
-        className={cx("h-[84px] justify-start gap-4 rounded-lg px-4 text-left text-base", it.bad && "border-red-100 bg-red-50 hover:bg-red-100 dark:border-red-500/20 dark:bg-red-500/10 hover:dark:bg-red-500/20")}>   {/* Sign Out in light red */}
-        <span className={it.bad ? "flex size-14 shrink-0 items-center justify-center rounded-lg bg-white text-red-600 dark:bg-red-500/15" : "flex size-12 shrink-0 items-center justify-center rounded-md bg-blue-50 text-blue-500 dark:bg-blue-500/10"}><it.icon aria-hidden="true" className="size-7" /></span>
+        className={cx("h-[84px] justify-start gap-4 rounded-lg px-4 text-left text-base font-medium active:bg-gray-50 dark:active:bg-gray-900", it.bad && "border-red-100 bg-red-50 hover:bg-red-100 active:bg-red-100 dark:border-red-500/20 dark:bg-red-500/10 hover:dark:bg-red-500/20 dark:active:bg-red-500/20")}>   {/* Sign Out in light red */}
+        <span className={it.bad ? "flex size-12 shrink-0 items-center justify-center rounded-md bg-white text-red-600 dark:bg-red-500/15 dark:text-red-500" : "flex size-12 shrink-0 items-center justify-center rounded-md bg-blue-50 text-blue-500 dark:bg-blue-500/10"}><it.icon aria-hidden="true" className="size-7" /></span>
         <span className={it.bad ? "text-red-600 dark:text-red-500" : ""}>{it.label}</span></Button>)}</div></section>)}</Panel>;
 }
 
@@ -142,7 +142,7 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
       <Popover open={fOpen} onOpenChange={setFOpen}><PopoverTrigger asChild><Button variant={nOn ? "primary" : "secondary"} className="h-14 rounded-md px-5 text-base">Filters{nOn ? " · " + nOn : ""}</Button></PopoverTrigger>
         <PopoverContent align="end" sideOffset={6} className="w-80 space-y-4 p-4">
           {([["Order type", TYP, types, setTypes], ["Channel", CHN, chans, setChans]] as const).map(([h, opts, l, set]) => <div key={h} className="space-y-2"><p className="text-sm font-semibold text-gray-900 dark:text-gray-50">{h}</p>
-            <div className="flex flex-wrap gap-2">{opts.map(([k, t]) => <Chip key={k} on={l.includes(k)} onClick={() => tick(set, k)}>{t}</Chip>)}</div></div>)}
+            <div className="flex flex-wrap gap-2">{opts.map(([k, t]) => <Button key={k} variant={l.includes(k) ? "primary" : "secondary"} aria-pressed={l.includes(k)} onClick={() => tick(set, k)} className="h-12 shrink-0 gap-2 px-4 text-base">{t}</Button>)}</div></div>)}
           {nOn ? <Button variant="ghost" className="w-full" onClick={() => { setTypes([]); setChans([]); }}>Clear filters</Button> : null}
         </PopoverContent></Popover>
       {one ? <Button variant="secondary" aria-label="Day before" className="h-14 w-14 rounded-md p-0 text-xl" onClick={() => step(-1)}>‹</Button> : null}
@@ -154,8 +154,8 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
     {/* the status buttons, or the search in their place */}
     <div className="flex shrink-0 gap-2.5 px-4 pt-4">
       {srch ? <><Input type="search" autoFocus inputMode="none" value={q} onChange={e => setQ(e.target.value)} placeholder="Search reference, number, check, customer, table" aria-label="Search orders" className="flex-1 [&>input]:h-[52px] [&>input]:text-base" />
-        <Chip onClick={() => { setQ(""); setSrch(false); }}><RiCloseLine className="size-5" aria-hidden="true" />Close</Chip></>
-      : <><Chip onClick={() => setSrch(true)} className="w-[52px] justify-center px-0"><span className="sr-only">Search orders</span><RiSearchLine className="size-6" aria-hidden="true" /></Chip>
+        <Button variant="secondary" onClick={() => { setQ(""); setSrch(false); }} className="h-12 shrink-0 gap-2 px-4 text-base"><RiCloseLine className="size-5" aria-hidden="true" />Close</Button></>
+      : <><Button variant="secondary" onClick={() => setSrch(true)} className="h-12 shrink-0 gap-2 px-4 text-base w-[52px] justify-center px-0"><span className="sr-only">Search orders</span><RiSearchLine className="size-6" aria-hidden="true" /></Button>
         <Tabs value={tab} onValueChange={setTab} className="min-w-0 flex-1"><TabsList variant="solid" className="h-[52px] w-full">
           {TABS.map(([k, t]) => <TabsTrigger key={k} value={k} className="h-full min-w-0 flex-1 gap-1.5">{t}{n(k) ? <span className="text-gray-500 tabular-nums">{n(k)}</span> : null}</TabsTrigger>)}</TabsList></Tabs></>}
     </div>

@@ -12,7 +12,7 @@ import { Input } from "@/components/tremor/Input";
 import { RangeInput } from "../ui/DateInput";
 import { useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
-import { fmtDate, money, openWin } from "@/lib/util";
+import { money, openWin } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { EmptyState } from "../ui/EmptyState";
 import { toast } from "../ui/toast-lib";
@@ -21,6 +21,7 @@ import { downloadCsv } from "@/components/tremor/data-table/textOf";
 import { TabNavigationLink } from "@/components/tremor/TabNavigation";
 import { StatusDot } from "@/pos/ui/StatusDot";
 import { extraSt } from "@/pos/ui/status-lib";
+import { addDay, bizDateOf, dayStart, tzOf } from "../ui/date-lib";
 import { ORD_ST, SGRP, TYPE_LBL, bizDateTxt, camel, chkNo, cutOf, ordRef, srcOf, tel, useBizDate, useOrderOpts } from "./orders-lib";
 
 const ORD_TABS: [string, string][] = [["all", "All"], ["today", "Today"], ["draft", "Draft"], ["pending", "Pending"], ["active", "Active"], ["dispatched", "Dispatched"], ["ahead", "Ahead"], ["online", "API"]];
@@ -30,13 +31,14 @@ const PER = 50;
 const DLV: Record<string, [string, any]> = { delivered: ["Delivered", "success"], picked: ["On the Way", "primary"], accepted: ["Driver Accepted", "primary"], assigned: ["Driver Assigned", "warning"], declined: ["Driver Declined", "error"], dispatched: ["Dispatched", "primary"], preparing: ["Preparing", "gray"] };
 const dlvOf = (o: any) => o.type !== "delivery" || ["void", "declined", "draft"].includes(o.status) ? "" : o.deliveredAt || o.driverStatus === "delivered" || o.status === "closed" ? "delivered" : o.driverStatus && DLV[o.driverStatus] ? o.driverStatus : o.dispatchedAt ? "dispatched" : "preparing";
 // today's business day: it starts at the day start (e.g. 05:00), so at 1 AM it is still yesterday's
-const today = (cut = 0) => { const d = new Date(Date.now() - cut * 60000); d.setHours(0, cut, 0, 0); const e = new Date(d); e.setDate(e.getDate() + 1); return [d, e]; };
+/** today's business day as [start, end), in the business's time zone */
+const today = (cut: number, tz: string) => { const d = bizDateOf(Date.now(), tz, cut); return [dayStart(d, tz, cut), dayStart(addDay(d, 1), tz, cut)]; };
 
 // orders whose business date is in [a, b): a closed order by when it was closed, any other by when it was opened
 const bizIn = (q: any, a: Date, b: Date) => { const A = a.toISOString(), B = b.toISOString(); return q.or(`and(status.eq.closed,closed_at.gte.${A},closed_at.lt.${B}),and(status.neq.closed,created_at.gte.${A},created_at.lt.${B})`); };
-function applyF(q: any, F: Record<string, string>, cut = 0) {
+function applyF(q: any, F: Record<string, string>, cut: number, tz: string) {
   const cl = (v?: string) => String(v || "").trim().replace(/[,()*%\\]/g, " ").trim();
-  if (F.from) { const a = new Date(F.from + "T00:00:00"), b = new Date((F.to || F.from) + "T00:00:00"); b.setDate(b.getDate() + 1); a.setMinutes(cut); b.setMinutes(cut); q = bizIn(q, a, b); }
+  if (F.from) q = bizIn(q, dayStart(F.from, tz, cut), dayStart(addDay(F.to || F.from, 1), tz, cut));
   if (F.branch) q = q.in("branch_id", F.branch.split(",")); if (F.brand) q = q.in("brand_id", F.brand.split(","));
   const L = (k: string) => (F[k] ? F[k].split(",") : []);
   if (F.source) q = q.in("source", L("source")); if (F.channel) q = q.in("channel", L("channel"));
@@ -49,8 +51,8 @@ function applyF(q: any, F: Record<string, string>, cut = 0) {
   if (F.device) q = q.in("device_id", L("device")); if (F.status) q = q.in("status", L("status").flatMap(x => SGRP[x] || []));
   return q;
 }
-function tabQ(q: any, tab: string, cut = 0) {
-  if (tab === "today") { const [a, b] = today(cut); return bizIn(q, a, b); }
+function tabQ(q: any, tab: string, cut: number, tz: string) {
+  if (tab === "today") { const [a, b] = today(cut, tz); return bizIn(q, a, b); }
   if (tab === "draft") return q.eq("status", "draft"); if (tab === "pending") return q.eq("status", "pending"); if (tab === "active") return q.eq("status", "active");
   if (tab === "dispatched") return q.eq("status", "active").not("dispatched_at", "is", null);
   if (tab === "ahead") return q.not("scheduled_at", "is", null).in("status", ["draft", "pending", "active"]);
@@ -63,7 +65,7 @@ const EXPORT_MAX = 20000;
 
 export default function OrdersPage() {
   const branches = useCol("branches") || [], brands = useCol("brands") || [], bizDate = useBizDate(), sets = useCol("settings") || [];
-  const cut = cutOf((sets.find(x => x.id === "company") as any)?.dayEnd);   // the company's day start, for the date filter and the Today tab
+  const co: any = sets.find(x => x.id === "company"), cut = cutOf(co?.dayEnd), tz = tzOf(co);   // the company's day start and time zone, for the date filter and the Today tab
   const [tab, setTab] = useState("all"), [q, setQ] = useState(""), [page, setPage] = useState(1);
   const [rows, setRows] = useState<any[]>([]), [count, setCount] = useState(0), [loading, setLoading] = useState(true), [err, setErr] = useState("");
  
@@ -81,7 +83,7 @@ export default function OrdersPage() {
     let qq: any = sb.from("orders").select(LIST_COLS, count ? { count: "exact" } : undefined);
     const s = q.trim().replace(/[,()*%\\]/g, " ").trim();
     if (s) qq = /^\d+$/.test(s) ? qq.or(`no.eq.${s},invoice_no.eq.${s},phone.ilike.*${s}*,ref.ilike.*${s}`) : qq.or(`ref.ilike.*${s}*,customer_name.ilike.*${s}*,phone.ilike.*${s}*,agent.ilike.*${s}*,source.ilike.*${s}*`);
-    return tabQ(applyF(qq, F, cut), tab, cut).order("created_at", { ascending: false }).order("id");
+    return tabQ(applyF(qq, F, cut, tz), tab, cut, tz).order("created_at", { ascending: false }).order("id");
   };
   async function exportAll() {
     setExporting(true);
@@ -108,7 +110,7 @@ export default function OrdersPage() {
       setLoading(false);
     }, q ? 250 : 0);
     return () => { off = true; clearTimeout(t); };
-  }, [tab, q, page, tick, F, cut]); // eslint-disable-line react-hooks/exhaustive-deps -- listQ is rebuilt from these each render
+  }, [tab, q, page, tick, F, cut, tz]); // eslint-disable-line react-hooks/exhaustive-deps -- listQ is rebuilt from these each render
 
   useEffect(() => {   // live: new and changed orders show up by themselves
     const ch = sb.channel("v2-orders-list-" + Math.random().toString(36).slice(2, 7)).on("postgres_changes" as any, { event: "*", schema: "public", table: "orders" }, () => setTick(t => t + 1)).subscribe();
@@ -129,7 +131,7 @@ export default function OrdersPage() {
     { id: "channel", title: "Sales Channel", value: o => chlOf(o), cell: o => chlOf(o) || "—" },
     { id: "source", title: "Order Source", value: o => srcOf(o) || "", cell: o => srcOf(o) || "—" },
     { id: "bdate", title: "Business Date", value: o => bizDate(o), cell: o => bizDateTxt(bizDate(o)) },
-    { id: "opened", title: "Opened At", value: o => o.createdAt, cell: o => <>{fmtDate(o.createdAt)}<span className={sub}>{new Date(o.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span></> },
+    { id: "opened", title: "Opened At", value: o => o.createdAt, cell: o => <>{bizDateTxt(bizDateOf(o.createdAt, tz))}<span className={sub}>{new Date(o.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz })}</span></> },
     { id: "pay", title: "Payment Type", value: o => o.payment?.method || "", cell: o => o.payment?.method || "—" },
     { id: "total", title: "Total", num: true, value: o => +o.total || 0, cell: o => <span className="font-medium text-gray-900 dark:text-gray-50">{money(o.total)}</span> },
   ];

@@ -18,6 +18,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useAuth } from "@/lib/auth-context";
 import { newId, put, refresh, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
+import { stockAll } from "./inv-lib";
 import { fmtDateTime, money, sym, openWin, isoNow, textCmp } from "@/lib/util";
 import { cx } from "@/components/tremor/utils";
 import { useEffect, useState } from "react";
@@ -266,7 +267,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
   });
   const [stock, setStock] = useState<Record<string, Record<string, number>> | null>(null), [recv, setRecv] = useState<any[] | null>(null);
   const [busy, setBusy] = useState(false), [err, setErr] = useState(""), [dlg, setDlg] = useState<any>(null);
-  const loadStock = () => sb.rpc("skwyd_stock_all").then(({ data, error }: any) => { if (error) { toast("Couldn't load stock levels", "error"); setStock({}); return; } const m: any = {}; (data || []).forEach((r: any) => (m[r.location_id] ||= {})[r.item_id] = +r.qty); setStock(m); });
+  const loadStock = () => stockAll().then(({ data, error }) => { if (error) { toast("Couldn't load stock levels", "error"); setStock({}); return; } const m: any = {}; (data || []).forEach((r: any) => (m[r.location_id] ||= {})[r.item_id] = +r.qty); setStock(m); });
   useEffect(() => { if (K.loc || K.kind === "cost") void loadStock(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // the saved row brings the server's reference and the consumption once submitted
   const saved = d?.id && s.inv_docs.find(x => x.id === d.id);

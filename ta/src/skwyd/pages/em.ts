@@ -1,14 +1,16 @@
 // Shared helpers for Employee Management (same rules as the current portal)
 import type { Row } from "@/lib/db";
+import { wall } from "../ui/date-lib";
 
 export const d10s = (x: any) => String(x || "").slice(0, 10);
 export const dmy = (iso: string) => { const [y, m, d] = d10s(iso).split("-"); return y ? `${d}-${m}-${y}` : "—"; };
 export const isoOf = (d: Date) => new Date(+d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-export const today = () => isoOf(new Date());
+/** today's date; with the business's time zone (tzOf), the same on every device */
+export const today = (tz?: string) => tz ? wall(Date.now(), tz).date : isoOf(new Date());
 export const addDays = (iso: string, n: number) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return isoOf(d); };
 export const monOf = (iso: string) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return isoOf(d); };
-export const hm = (t?: string) => t ? new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "—";
-export const dayOf = (t: string) => isoOf(new Date(t));
+export const hm = (t?: string, tz?: string) => t ? new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", ...(tz ? { timeZone: tz } : {}) }) : "—";
+export const dayOf = (t: string, tz?: string) => tz ? wall(t, tz).date : isoOf(new Date(t));
 // time clock
 export const tcHrs = (x: any) => Math.max(0, ((x.out ? +new Date(x.out) : Date.now()) - +new Date(x.in)) / 3600000);
 // shifts

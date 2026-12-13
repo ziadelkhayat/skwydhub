@@ -8,8 +8,7 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // (purchases received by item and supplier). Same data, filters and exports as the current portal.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Button } from "@/components/tremor/Button";
-import { sb } from "@/lib/supabase";
-import { fmtDateTime, money } from "@/lib/util";
+import { money } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { type S } from "../crud/CrudPage";
@@ -17,8 +16,9 @@ import { live, useS } from "../crud/crud-lib";
 import { RangeInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
 import { SegTabs } from "../ui/SegTabs";
-import { addDays, csv, today } from "./em";
-import { moveType, unitCost } from "./inv-lib";
+import { addDays, csv, dmy, hm, today } from "./em";
+import { addDay, bizDateOf, dayStart, tzOf } from "../ui/date-lib";
+import { moveType, rpcAll, stockAll, unitCost } from "./inv-lib";
 
 const n2 = (v: any) => (+v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
 const fx = (v: any) => (+v || 0).toLocaleString("en-US", { maximumFractionDigits: 5 });
@@ -39,7 +39,7 @@ export function InvLevelsPage() {
   const [brand, setBrand] = useState(""), [loc0, setLoc] = useState(""), [cat, setCat] = useState(""), [q, setQ] = useState(""), [low, setLow] = useState("all"), [stock, setStock] = useState<Record<string, Record<string, number>> | null>(null), [tick, setTick] = useState(0);
   const stockKey = JSON.stringify(tick), [stockSeen, setStockSeen] = useState<string | null>(null);
   if (stockKey !== stockSeen) { setStockSeen(stockKey); setStock(null); }
-  useEffect(() => { void sb.rpc("skwyd_stock_all").then(({ data }) => { const m: any = {}; (data || []).forEach((r: any) => (m[r.location_id] ||= {})[r.item_id] = +r.qty); setStock(m); }); }, [tick]);
+  useEffect(() => { void stockAll().then(({ data }) => { const m: any = {}; (data || []).forEach((r: any) => (m[r.location_id] ||= {})[r.item_id] = +r.qty); setStock(m); }); }, [tick]);
   if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
   const { locs } = locsOf(s, brand), loc = locs.some(([id]) => id === loc0) ? loc0 : locs[0]?.[0] || "", uc = unitCost(s.inv_items), qq = q.trim().toLowerCase();
   const catNames = (() => { const m = s.inv_categories.filter(live).map(c => c.name); s.inv_items.forEach(i => { if (i.category && !m.includes(i.category)) m.push(i.category); }); return m.sort((a, b) => a.localeCompare(b)); })();
@@ -71,22 +71,23 @@ export function InvLevelsPage() {
 }
 
 export function InvHistoryPage() {
-  const s = useS(["inv_items", "branches", "warehouses", "brands"]), nav = useNavigate();
-  const [from, setFrom] = useState(addDays(today(), -6)), [to, setTo] = useState(today()), [brand, setBrand] = useState(""), [loc, setLoc] = useState(""), [item, setItem] = useState(""), [type, setType] = useState("");
+  const s = useS(["inv_items", "branches", "warehouses", "brands", "settings"]), nav = useNavigate();
+  const tz = tzOf(s?.settings.find(x => x.id === "company")), dtz = (t?: string) => t ? dmy(bizDateOf(t, tz)) + " " + hm(t, tz) : "—";   // the business's time zone
+  const [from, setFrom] = useState(addDays(today(tz), -6)), [to, setTo] = useState(today(tz)), [brand, setBrand] = useState(""), [loc, setLoc] = useState(""), [item, setItem] = useState(""), [type, setType] = useState("");
   const [rows, setRows] = useState<any[] | null>(null), [err, setErr] = useState("");
-  const histKey = JSON.stringify([from, to, loc, item]), [histSeen, setHistSeen] = useState<string | null>(null);
+  const histKey = JSON.stringify([from, to, loc, item, tz]), [histSeen, setHistSeen] = useState<string | null>(null);
   if (histKey !== histSeen) { setHistSeen(histKey); setRows(null); setErr(""); }
   useEffect(() => { let off = false;
-    sb.rpc("skwyd_inv_history", { p_from: from + "T00:00:00", p_to: to + "T23:59:59.999", p_loc: loc || null, p_item: item || null }).then(({ data, error }) => { if (off) return;
+    void rpcAll("skwyd_inv_history", { p_from: dayStart(from, tz).toISOString(), p_to: new Date(+dayStart(addDay(to, 1), tz) - 1).toISOString(), p_loc: loc || null, p_item: item || null }).then(({ data, error }) => { if (off) return;
       if (error) { setErr(/skwyd_inv_history/.test(error.message || "") ? "Inventory history needs a database update first." : "Couldn't load the history: " + error.message); setRows([]); } else setRows(data || []); });
-    return () => { off = true; }; }, [from, to, loc, item]);
+    return () => { off = true; }; }, [from, to, loc, item, tz]);
   if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
   const { locs, name, has } = locsOf(s, brand), itemOf = (id: string) => s.inv_items.find(i => i.id === id);
   const list = (rows || []).filter(r => inSel(type, moveType(r)) && has(r.branch_id));
   return (
     <>
       <Head title="Inventory History" back={() => nav("/inventory-reports")}>
-        <Button type="button" variant="secondary" onClick={() => csv("inventory-history.csv", [["Date", "Location", "Item", "Type", "Change", "Quantity after", "Unit", "Reference", "Note", "By"], ...list.map(r => { const it = itemOf(r.item_id) || {} as any; return [fmtDateTime(r.counted_at), name(r.branch_id), it.name, moveType(r), r.delta, r.qty, it.storageUnit, r.batch, r.note, r.counted_by]; })])} className="gap-2"><RiDownload2Line className="size-5" />Export</Button></Head>
+        <Button type="button" variant="secondary" onClick={() => csv("inventory-history.csv", [["Date", "Location", "Item", "Type", "Change", "Quantity after", "Unit", "Reference", "Note", "By"], ...list.map(r => { const it = itemOf(r.item_id) || {} as any; return [dtz(r.counted_at), name(r.branch_id), it.name, moveType(r), r.delta, r.qty, it.storageUnit, r.batch, r.note, r.counted_by]; })])} className="gap-2"><RiDownload2Line className="size-5" />Export</Button></Head>
       <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">Every stock movement: sales, returns, purchases, transfers, production, adjustments and counts.</p>
       <div className="space-y-3">
         <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:flex-wrap sm:px-6">
@@ -99,7 +100,7 @@ export function InvHistoryPage() {
           {err ? <EmptyState text={err} /> : !rows ? <EmptyState text="Loading…" /> : !list.length ? <EmptyState text="No stock movements in these dates." />
             : <Table className="min-w-full"><TableHead><TableRow>{["Date", "Location", "Item", "Type"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}<TableHeaderCell className="text-end">Change</TableHeaderCell><TableHeaderCell className="text-end">Quantity After</TableHeaderCell>{["Reference", "Note", "By"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead>
               <TableBody>{list.map((r, i) => { const it = itemOf(r.item_id) || {} as any, d = +r.delta || 0; return <TableRow key={i}>
-                <TableCell>{fmtDateTime(r.counted_at)}</TableCell><TableCell>{name(r.branch_id)}</TableCell><TableCell className="font-medium text-gray-900 dark:text-gray-50">{it.name || "(deleted item)"}</TableCell><TableCell>{moveType(r)}</TableCell>
+                <TableCell>{dtz(r.counted_at)}</TableCell><TableCell>{name(r.branch_id)}</TableCell><TableCell className="font-medium text-gray-900 dark:text-gray-50">{it.name || "(deleted item)"}</TableCell><TableCell>{moveType(r)}</TableCell>
                 <TableCell className={"text-end font-semibold " + (d < 0 ? "text-red-500" : d > 0 ? "text-emerald-600 dark:text-emerald-500" : "")}>{d > 0 ? "+" : ""}{n2(d)} {it.storageUnit || ""}</TableCell><TableCell className="text-end">{n2(r.qty)}</TableCell><TableCell className="font-mono text-xs">{r.batch || ""}</TableCell><TableCell>{r.note || ""}</TableCell><TableCell>{r.counted_by || ""}</TableCell></TableRow>; })}</TableBody></Table>}
         </div>
       </div>
@@ -107,12 +108,13 @@ export function InvHistoryPage() {
 }
 
 export function PurchasingReportPage() {
-  const s = useS(["inv_docs", "inv_items", "suppliers", "branches", "warehouses", "brands"]), nav = useNavigate();
-  const [from, setFrom] = useState(addDays(today(), -29)), [to, setTo] = useState(today()), [brand, setBrand] = useState(""), [loc, setLoc] = useState("");
+  const s = useS(["inv_docs", "inv_items", "suppliers", "branches", "warehouses", "brands", "settings"]), nav = useNavigate();
+  const tz = tzOf(s?.settings.find(x => x.id === "company"));   // which day a delivery counts on: the business's time zone
+  const [from, setFrom] = useState(addDays(today(tz), -29)), [to, setTo] = useState(today(tz)), [brand, setBrand] = useState(""), [loc, setLoc] = useState("");
   if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
   const { locs, has } = locsOf(s, brand), itemOf = (id: string) => s.inv_items.find(i => i.id === id);
   const docs = s.inv_docs.filter(d => live(d) && d.kind === "purchase" && d.status === "closed" && (!loc || d.locationId === loc) && (!brand || (d.brandId ? inSel(brand, d.brandId) : has(d.locationId))))
-    .filter(d => { const day = String(d.receivedAt || d.submittedAt || d.createdAt || "").slice(0, 10); return day >= from && day <= to; });
+    .filter(d => { const t = d.receivedAt || d.submittedAt || d.createdAt, day = t ? bizDateOf(t, tz) : ""; return day >= from && day <= to; });
   const m: Record<string, any> = {}; docs.forEach(d => (d.items || []).forEach((l: any) => { const k = l.itemId + "|" + (d.supplierId || ""); const r = m[k] ||= { itemId: l.itemId, sup: d.supplierId, qty: 0, total: 0 }; r.qty += +l.qty || 0; r.total += (+l.qty || 0) * (+l.cost || +(itemOf(l.itemId)?.cost) || 0); }));
   const rows = Object.values(m).sort((a: any, b: any) => b.total - a.total) as any[], total = rows.reduce((a, r) => a + r.total, 0), sup = (id: string) => s.suppliers.find(x => x.id === id)?.name || "—";
   return (

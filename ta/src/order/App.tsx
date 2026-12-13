@@ -35,6 +35,16 @@ function Message({ title, text, retry }: { title: string; text?: string; retry?:
 export default function App() {
   const [load, setLoad] = useState<Load | null>(null);
   useEffect(() => { loadMenu().then(setLoad, () => setLoad({ kind: "error" })); }, []);
+  // while the page stays open, the menu is loaded again every 2 minutes and when the customer comes back to it: items marked sold out,
+  // prices, opening hours and Web Ordering being turned off show without reloading (a failed reload keeps what's shown)
+  const ok = load?.kind === "ok";
+  useEffect(() => {
+    if (!ok || PREVIEW) return;
+    const again = () => { if (document.visibilityState !== "visible") return;
+      loadMenu().then(r => { if (r.kind === "ok") setLoad(l => (l?.kind === "ok" && l.closed === r.closed && JSON.stringify(l.m) === JSON.stringify(r.m) ? l : r)); }, () => {}); };
+    const x = setInterval(again, 120000); document.addEventListener("visibilitychange", again);
+    return () => { clearInterval(x); document.removeEventListener("visibilitychange", again); };
+  }, [ok]);
   useEffect(() => {
     if (load?.kind !== "ok") return; const m = load.m;
     applyTheme(m); return onSchemeChange(() => applyTheme(m));

@@ -24,13 +24,15 @@ import { F } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
 import { addDays, d10s, dayOf, dmy, isoOf, LEAVE_T, monOf, overlaps, rqOffOn, shCost, shHrs, t5, tcHrs, tMin, today } from "./em";
+import { tzOf } from "../ui/date-lib";
 
 const isAdminRow = (r: Row) => r.role === "owner" || r.role === "admin";
 const ini = (n: string) => String(n || "?").trim().split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
 
 export default function SchedulePage() {
   const s = useS(["work_shifts", "work_requests", "users", "branches", "brands", "settings"]);
-  const [brand, setBrand] = useState(""), [br0, setBr] = useState(""), [view, setView] = useState("week"), [at, setAt] = useState(today());
+  const tz = tzOf(s?.settings.find(x => x.id === "company"));   // dates and times in the business's time zone
+  const [brand, setBrand] = useState(""), [br0, setBr] = useState(""), [view, setView] = useState("week"), [at, setAt] = useState(today(tz));
   const [form, setForm] = useState<{ id?: string; emp?: string; day: string } | null>(null), [sales, setSales] = useState<Record<string, number>>({}), [over, setOver] = useState("");
   const brs = (s?.branches || []).filter(b => live(b) && b.active !== false && (!brand || !b.brandId || inSel(brand, b.brandId)));
   const br = brs.some(b => b.id === br0) ? br0 : brs[0]?.id || "";
@@ -51,10 +53,10 @@ export default function SchedulePage() {
   const clash = (x: Row) => !!x.employeeId && shifts.some(y => y.id !== x.id && y.employeeId === x.employeeId && overlaps(x, y));
   // hours worked from the time clock, per employee and day
   const tc: any = s.settings.find(x => x.id === "timeclock") || {}, worked: Record<string, number> = {}, wflag: Record<string, string> = {};
-  const addW = (uid: string, x: any, inAt: string) => { if (x.branchId && x.branchId !== br) return; const d = dayOf(inAt); if (d < days[0] || d > last) return; const k = uid + "|" + d;
+  const addW = (uid: string, x: any, inAt: string) => { if (x.branchId && x.branchId !== br) return; const d = dayOf(inAt, tz); if (d < days[0] || d > last) return; const k = uid + "|" + d;
     worked[k] = (worked[k] || 0) + tcHrs({ in: inAt, out: x.out }); if (x.late || x.unscheduled) wflag[k] = (wflag[k] ? wflag[k] + ", " : "") + (x.late ? `late ${+x.late}m` : "unscheduled"); };
   (tc.log || []).filter((x: any) => x?.in).forEach((x: any) => addW(x.userId, x, x.in)); Object.entries(tc.open || {}).forEach(([id, o]: any) => addW(id, o, o.at));
-  const t0 = today(), wHrs = week.reduce((a, x) => a + shHrs(x), 0), wCost = week.reduce((a, x) => a + shCost(x, s.users, wd), 0), wSales = Object.values(sales).reduce((a, v) => a + v, 0);
+  const t0 = today(tz), wHrs = week.reduce((a, x) => a + shHrs(x), 0), wCost = week.reduce((a, x) => a + shCost(x, s.users, wd), 0), wSales = Object.values(sales).reduce((a, v) => a + v, 0);
   const move = (n: number) => setAt(addDays(at, n));
   const step = (dir: 1 | -1) => { if (view === "month") { const d = new Date(at.slice(0, 8) + "01T12:00:00"); d.setMonth(d.getMonth() + dir); setAt(isoOf(d)); } else move(dir * (view === "day" ? 1 : 7)); };
   const label = view === "day" ? new Date(at + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long" }) + " " + dmy(at) : view === "month" ? new Date(at + "T12:00:00").toLocaleDateString("en-GB", { month: "long", year: "numeric" }) : dmy(days[0]) + " – " + dmy(last);
@@ -120,7 +122,7 @@ export default function SchedulePage() {
           <div className="flex items-center gap-2"><Button type="button" variant="secondary" aria-label="Previous" onClick={() => step(-1)} className="aspect-square p-2.5"><RiArrowLeftSLine className="size-5" /></Button>
             <span className="min-w-44 text-center text-sm font-medium text-gray-900 dark:text-gray-50">{label}</span>
             <Button type="button" variant="secondary" aria-label="Next" onClick={() => step(1)} className="aspect-square p-2.5"><RiArrowRightSLine className="size-5" /></Button>
-            {!isNow && <Button type="button" variant="secondary" onClick={() => setAt(today())}>{nowLbl}</Button>}</div>
+            {!isNow && <Button type="button" variant="secondary" onClick={() => setAt(today(tz))}>{nowLbl}</Button>}</div>
         </div>
         <div className="flex flex-wrap gap-3">{view === "week" && <Button type="button" variant="secondary" onClick={copyLast}>Copy Last Week</Button>}
           <Button type="button" variant="secondary" onClick={() => setForm({ emp: "", day: view === "day" ? at : days.includes(t0) ? t0 : days[0] })} className="gap-2"><RiAddLine className="size-5" />Add Shift</Button>
