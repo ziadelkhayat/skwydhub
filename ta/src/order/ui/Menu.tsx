@@ -2,7 +2,9 @@
 import { RiAddLine, RiDeleteBinLine, RiImageLine, RiLayoutGridLine, RiListUnordered, RiPriceTag3Line, RiSubtractLine } from "@remixicon/react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/tremor/Button";
+import { Card } from "@/components/tremor/Card";
 import { Input } from "@/components/tremor/Input";
+import { ToggleGroup, ToggleGroupItem } from "@/components/tremor/Toggle";
 import { cx } from "@/components/tremor/utils";
 import { hasMods, kidsOf, oos, priceOf, promoLine, promoOn, sections } from "../lib/logic";
 import { useOrder } from "../lib/store";
@@ -77,7 +79,6 @@ export function Menu() {
   useEffect(() => { const b = bar.current?.querySelector<HTMLElement>(`[data-cat="${CSS.escape(cur)}"]`); b?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); }, [cur]);
   const go = (id: string) => { const el = document.getElementById("c_" + id); if (!el) return; setCur(id); lock.current = nowMs() + 1200;
     el.style.scrollMarginTop = (tools.current?.offsetHeight || 0) + 8 + "px"; el.scrollIntoView({ behavior: "smooth", block: "start" }); };
-  const vb = (on: boolean) => cx("size-8 border-0 p-0 after:absolute after:-inset-1 after:content-[''] [&>svg]:size-4", on ? "bg-blue-500 text-white hover:bg-blue-500 dark:text-white dark:hover:bg-blue-500" : "text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-900");
 
   return (
     <div className="mx-auto max-w-2xl px-4">
@@ -88,17 +89,17 @@ export function Menu() {
             {secs.map(s => <Button key={s.c.id} variant={cur === s.c.id ? "primary" : "secondary"} type="button" data-cat={s.c.id} onClick={() => go(s.c.id)}
               className={cx("h-9 shrink-0 rounded-full border-0 px-3.5 py-0 shadow-none", cur === s.c.id ? "hover:bg-blue-500 dark:hover:bg-blue-500" : "bg-white text-gray-700 ring-1 ring-gray-200 hover:bg-gray-100 dark:bg-gray-950 dark:text-gray-300 dark:ring-gray-800 dark:hover:bg-gray-900")}>{s.c.name}</Button>)}
           </nav>
-          <div className="flex shrink-0 gap-0.5 rounded-lg bg-white p-0.5 ring-1 ring-gray-200 dark:bg-gray-950 dark:ring-gray-800" role="group" aria-label="Show items as">
-            <Button variant="ghost" type="button" className={vb(!grid)} onClick={() => o.setView("list")} aria-label="List" aria-pressed={!grid}><RiListUnordered /></Button>
-            <Button variant="ghost" type="button" className={vb(grid)} onClick={() => o.setView("grid")} aria-label="Grid" aria-pressed={grid}><RiLayoutGridLine /></Button>
-          </div>
+          <ToggleGroup type="single" value={view} onValueChange={v => { if (v === "list" || v === "grid") o.setView(v); }} aria-label="Show items as" className="shrink-0 gap-0.5">
+            <ToggleGroupItem value="list" aria-label="List" className="[&>svg]:size-4"><RiListUnordered /></ToggleGroupItem>
+            <ToggleGroupItem value="grid" aria-label="Grid" className="[&>svg]:size-4"><RiLayoutGridLine /></ToggleGroupItem>
+          </ToggleGroup>
         </div>
       </div>
 
       {promos.length > 0 && <div className="no-bar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4">{promos.map(p => (
-        <div key={p.id} className="flex w-64 shrink-0 items-start gap-2.5 rounded-xl border border-blue-200 bg-blue-50 p-3 dark:border-blue-500/30 dark:bg-blue-500/10">
+        <Card key={p.id} className="flex w-64 shrink-0 items-start gap-2.5 rounded-xl p-3">
           <RiPriceTag3Line className="mt-0.5 size-[18px] shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-          <div className="min-w-0"><b className="block truncate text-sm font-semibold text-gray-900 dark:text-gray-50">{p.name || "Offer"}</b><span className="block text-xs text-gray-600 dark:text-gray-400">{promoLine(m, p, usd)}</span></div></div>))}</div>}
+          <div className="min-w-0"><b className="block truncate text-sm font-semibold text-gray-900 dark:text-gray-50">{p.name || "Offer"}</b><span className="block text-xs text-gray-600 dark:text-gray-400">{promoLine(m, p, usd)}</span></div></Card>))}</div>}
 
       {secs.length ? secs.map(s => (
         <section key={s.c.id} id={"c_" + s.c.id} className="pt-5">

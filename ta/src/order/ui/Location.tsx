@@ -1,13 +1,15 @@
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
 // Where the order goes. Delivery: search an address, use the phone's location, pin it on the map (OpenStreetMap, or Google Maps with the brand's key), saved addresses.
 // Pickup and dine-in: the list of stores. Also the order type picker.
-import { RiAddLine, RiBuilding2Line, RiCheckLine, RiCrosshair2Line, RiHome4Line, RiMapPin2Fill, RiMapPin2Line, RiMore2Fill, RiNavigationLine } from "@remixicon/react";
+import { RiAddLine, RiBuilding2Line, RiCheckLine, RiCrosshair2Line, RiErrorWarningLine, RiHome4Line, RiMapPin2Fill, RiMapPin2Line, RiMore2Fill, RiNavigationLine } from "@remixicon/react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/tremor/Button";
+import { Callout } from "@/components/tremor/Callout";
 import { Card } from "@/components/tremor/Card";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
 import { Input } from "@/components/tremor/Input";
+import { ToggleGroup, ToggleGroupItem } from "@/components/tremor/Toggle";
 import { cx } from "@/components/tremor/utils";
 import { addrLine, bcfg, brHoursToday, brOpenNow, modeOn, modesOn, zoneAt } from "../lib/logic";
 import { useOrder, type Draft, type Sheet as S } from "../lib/store";
@@ -107,7 +109,7 @@ function Main() {
   }
   return (
     <div>
-      {!o.zoneList().length && <p className="mb-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-400">Delivery areas are being set up.{modeOn(m, "takeaway") ? " Pickup is available." : ""}</p>}
+      {!o.zoneList().length && <Callout variant="warning" title={"Delivery areas are being set up." + (modeOn(m, "takeaway") ? " Pickup is available." : "")} className="mb-3 px-3 py-2.5" />}
       <Input type="search" placeholder="Search for an address" autoComplete="off" value={q} onChange={e => search(e.target.value)} aria-label="Search for an address" />
       {res && <div className="mt-2 space-y-0.5">{res.length ? res.map((r, i) => <Row key={i} icon={<RiMapPin2Line />} title={r.name} sub={r.sub} onClick={() => pickRes(r)} />)
         : <p className="px-1 py-1.5 text-sm text-gray-500 dark:text-gray-400">No places found. Try another name, or choose on the map.</p>}</div>}
@@ -119,10 +121,13 @@ function Main() {
       {user && addrs.length > 0 && <><Sec>Saved addresses</Sec><div className="space-y-1.5">{addrs.map(a => { const z = zoneAt(m, a.lat, a.lng), on = addr?.id === a.id;
         return <div key={a.id} className={cx("relative flex items-center rounded-lg border", on ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10" : "border-gray-200 dark:border-gray-800")}>
           <Row className="flex-1" icon={AI(a)} title={a.label || "Address"} sub={<>{addrLine(a)}{!z && <span className="block text-red-600 dark:text-red-500">Outside our delivery areas</span>}</>} onClick={() => o.addrDone(a)} />
-          <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" type="button" aria-label="More" className="mr-1 size-9 border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-500 dark:hover:bg-gray-900"><RiMore2Fill className="size-5" /></Button></DropdownMenuTrigger>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild><Button variant="ghost" type="button" aria-label={"More for " + (a.label || "address")} className="mr-1 size-9 border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-500 dark:hover:bg-gray-900"><RiMore2Fill className="size-5" /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-32">
               <DropdownMenuItem onSelect={() => o.setSheet({ k: "loc", view: "form", draft: { ...a, edit: true }, ret: "" })}>Edit</DropdownMenuItem>
-              <DropdownMenuItem className="text-red-600 dark:text-red-500" onSelect={() => del(a.id)}>Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+              <DropdownMenuItem className="text-red-600 dark:text-red-500" onSelect={() => del(a.id)}>Delete</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>; })}</div></>}
     </div>
   );
@@ -137,7 +142,9 @@ function MapView({ s }: { s: Extract<S, { k: "loc" }> }) {
     o.addrDone({ id: "pin", label: "Pinned location", lat: pt[0], lng: pt[1], street: d.street || "" }); };
   return <>
     <PinMap start={start} zoom={d.lat != null ? 17 : 16} onMove={(a, b) => setPt([a, b])} gpsTo={gpsTo} />
-    <p className={cx("mt-3 text-sm font-medium", z ? "text-emerald-700 dark:text-emerald-500" : "text-red-600 dark:text-red-500")}>{pt ? (z ? `✓ Delivered by ${zb?.name || o.m.brand.name} · ${o.usd(z.fee)}${z.eta ? " · about " + z.eta + " min" : ""}` : "We don't deliver to this spot yet") : " "}</p>
+    <div aria-live="polite" className="mt-3 min-h-11">{pt && (z
+      ? <Callout variant="success" icon={RiCheckLine} title={`Delivered by ${zb?.name || o.m.brand.name} · ${o.usd(z.fee)}${z.eta ? " · about " + z.eta + " min" : ""}`} className="px-3 py-2.5" />
+      : <Callout variant="error" icon={RiErrorWarningLine} title="We don't deliver to this spot yet" className="px-3 py-2.5" />)}</div>
     <Button className="mt-3 h-11 w-full" onClick={confirm} disabled={!pt}>Confirm location</Button>
   </>;
 }
@@ -163,8 +170,8 @@ function Form({ s }: { s: Extract<S, { k: "loc" }> }) {
     <Row className="rounded-lg border border-gray-200 dark:border-gray-800" icon={<RiMapPin2Line />} title={d.lat != null ? (z ? "Pinned · we deliver here" : "Pinned · outside our delivery areas") : "No pin yet"} sub="Tap to move the pin"
       onClick={() => o.setSheet({ ...s, view: "map", draft: { ...d, back: true } })} />
     <Sec>Label</Sec>
-    <div className="grid grid-cols-3 gap-2">{kinds.map(([k, ic]) => <Button key={k} variant="secondary" type="button" onClick={() => setKind(k)} aria-pressed={kind === k}
-      className={cx("flex h-10 gap-1.5 rounded-lg py-0 shadow-none [&>svg]:size-4", kind === k ? "border-blue-500 bg-blue-50 text-blue-700 hover:bg-blue-50 dark:border-blue-500 dark:bg-blue-500/10 dark:text-blue-400 dark:hover:bg-blue-500/10" : "border-gray-300 bg-transparent text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-transparent dark:text-gray-300 dark:hover:bg-gray-900")}>{ic}{k}</Button>)}</div>
+    <ToggleGroup type="single" value={kind} onValueChange={v => { if (v) setKind(v); }} aria-label="Label" className="grid grid-cols-3 gap-2">
+      {kinds.map(([k, ic]) => <ToggleGroupItem key={k} value={k} className="h-10 [&>svg]:size-4">{ic}{k}</ToggleGroupItem>)}</ToggleGroup>
     <div className="mt-4 grid grid-cols-2 gap-3">
       {kind === "Other" && inp("name", "lName", "Name", "e.g. Mom's house", "col-span-2")}
       {inp("street", "lStreet", "Area / street *", undefined, "col-span-2")}
