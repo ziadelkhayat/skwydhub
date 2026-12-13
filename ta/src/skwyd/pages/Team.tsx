@@ -10,7 +10,8 @@ import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Input } from "@/components/tremor/Input";
 import { useAuth } from "@/lib/auth-context";
-import { put, readSetting, type Row } from "@/lib/db";
+import { put, refresh, type Row } from "@/lib/db";
+import { sb } from "@/lib/supabase";
 import { money, isoNow } from "@/lib/util";
 import { useState } from "react";
 import { type S } from "../crud/CrudPage";
@@ -24,8 +25,6 @@ import { toast } from "../ui/toast-lib";
 import { addDays, csv, d10s, dayOf, dmy, empStores, hm, inBrand, inStore, LEAVE_T, monOf, overlaps, offOf, rqDays, rqUsed, t5, tcHrs, today, who } from "./em";
 import { tzOf } from "../ui/date-lib";
 
-/** punches are kept 400 days (13 months), as the database keeps them, so every pay period can still be worked out (2026-12-13) */
-const keepPunch = (x: any) => !(typeof x?.in === "string" && /^\d{4}-\d{2}-\d{2}/.test(x.in) && x.in.slice(0, 10) < new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10));
 
 export function StoreFilter({ s, brand, setBrand, branch, setBranch }: { s: S; brand: string; setBrand: (v: string) => void; branch: string; setBranch: (v: string) => void }) {
   const bl = s.brands.filter(b => live(b) && b.active !== false);
@@ -45,14 +44,14 @@ export function TimeClockPage() {
   if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
   const doc: any = s.settings.find(x => x.id === "timeclock") || {}, log: any[] = (doc.log || []);
   const byId = Object.fromEntries(s.users.map(u => [u.id, u])), bName = (id: string) => s.branches.find(b => b.id === id)?.name || "—";
-  // the cashier apps write this document too: read it fresh right before writing, and find an entry by who and when it clocked in (not by its position)
-  const save = async (f: (open: any, log: any[]) => any) => { const c = await readSetting("timeclock"); await put("settings", "timeclock", f({ ...(c.open || {}) }, [...(c.log || [])])); };
-  const at = (l: any[], x: any) => { const i = l.findIndex(y => y && y.userId === x.userId && y.in === x.in); if (i < 0) throw new Error("gone"); return i; };
+  // the cashier and team apps write this document too: each change is one step in the database (skwyd_tc_edit), which finds a punch by who and when it clocked in
+  const tcEdit = async (op: "clockout" | "edit" | "delete", x: { userId: string; in: string }, a?: string, b?: string) => {
+    const r = await sb.rpc("skwyd_tc_edit", { p_op: op, p_user: x.userId, p_in: x.in, p_new_in: a ?? null, p_new_out: b ?? null, p_by: who(staff) }); if (r.error) throw r.error; refresh("settings"); };
   const open = Object.entries(doc.open || {}).map(([userId, o]: any) => ({ userId, ...o })).filter(o => inStore(branch, o.branchId) && inBrand(s.branches, o.branchId, brand)).sort((a, b) => String(a.at).localeCompare(String(b.at)));
   const clockOut = async (o: any) => {
     const u = byId[o.userId]; if (!(await askYes(`Clock out ${u?.name || o.name || "this employee"} now?`, "Clock Out"))) return;
-    try { await save((op, l) => { if (op[o.userId]?.at !== o.at) return { open: op }; delete op[o.userId]; return { open: op, log: [...l, { userId: o.userId, name: u?.name || o.name, branchId: o.branchId, deviceId: o.deviceId, in: o.at, out: new Date().toISOString(), editedBy: who(staff) }].filter(keepPunch) }; }); toast("Clocked out"); }
-    catch { toast("Couldn't clock out. Check your connection.", "error"); }
+    try { await tcEdit("clockout", { userId: o.userId, in: o.at }); toast("Clocked out"); }
+    catch (e: any) { toast(/clocked in anymore/.test(e?.message || "") ? "They're not clocked in anymore." : "Couldn't clock out. Check your connection.", "error"); }
   };
   const rows = log.map((x, i) => ({ ...x, i })).filter(x => x && x.in && (() => { const d = dayOf(x.in, tz); return d >= from && d <= to; })() && inStore(branch, x.branchId) && inBrand(s.branches, x.branchId, brand) && inSel(emp, x.userId)).sort((a, b) => String(b.in).localeCompare(String(a.in)));
   // totals per employee: hours, overtime over 8 h a day, estimated pay for hourly / daily rates
@@ -119,8 +118,8 @@ export function TimeClockPage() {
                 <TableCell className="text-end"><Button type="button" variant="secondary" onClick={() => setEdit(x)} className="gap-1.5 px-2 py-1 text-xs">Edit</Button></TableCell></TableRow>; })}</TableBody></Table>}
         </div></div>}
       {edit && <EditClock x={edit} who={byId[edit.userId]?.name || edit.name} store={bName(edit.branchId)} onClose={() => setEdit(null)}
-        onSave={(a, b) => save((_, l) => { const i = at(l, edit); l[i] = { ...l[i], in: a, out: b, editedBy: who(staff) }; return { log: l }; })}
-        onDelete={() => save((_, l) => { l.splice(at(l, edit), 1); return { log: l }; })} />}
+        onSave={(a, b) => tcEdit("edit", edit, a, b)}
+        onDelete={() => tcEdit("delete", edit)} />}
     </>
   );
 }

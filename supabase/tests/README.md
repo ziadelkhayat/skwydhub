@@ -31,3 +31,5 @@ Online sign-in and order limit (`2026-12-13-online-order-signin.sql`): apply it 
 Inventory history (`2026-12-13-inventory-history-all.sql`): apply it and run `inventory-history-tests.sql` (rolled back); every line should end in "ok". Without it, a day with 3,200 changes returns only 3,000.
 
 Roles (`2026-12-13-role-permissions.sql`): apply it and run `role-permissions-tests.sql` on a database with `staff-private` and `device-codes` (rolled back; it uses its own sample staff, so run it before `staff-private-tests.sql` or on a fresh copy); every line should end in "ok". Without it, 12 lines fail: someone with Employee Management can't save shifts, the time clock, payroll or employees, Manage Settings as a second role can't save, Marketing can't save loyalty, and Manage Settings alone sees pay.
+
+Saves in one step (`2026-12-13-save-in-one-step.sql`): apply it after the roles change and run `save-in-one-step-tests.sql` (rolled back); every line should end in "ok". A two-session check (the team app holding the time clock while a manager clocks someone out) kept both changes; the old read-then-write way lost the clock-in.
