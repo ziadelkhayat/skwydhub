@@ -4,6 +4,7 @@ import { RiBankCardLine, RiCashLine, RiMoreLine, RiUserLine } from "@remixicon/r
 import { Button } from "@/components/tremor/Button";
 import { Callout } from "@/components/tremor/Callout";
 import { Card } from "@/components/tremor/Card";
+import { RadioCardGroup, RadioCardIndicator, RadioCardItem } from "@/components/tremor/RadioCardGroup";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { cx } from "@/components/tremor/utils";
 import { useEffect, useRef, useState } from "react";
@@ -57,13 +58,11 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse }: 
       <div className={cx("grid gap-6", fixedPad ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_min(300px,38dvh)] items-start" : "md:grid-cols-[1fr_320px]")}>
         <div className="space-y-4">
           <div><p className="text-sm text-gray-500">Amount due</p><p className="text-4xl font-bold tabular-nums text-gray-900 dark:text-gray-50">{m(total)}</p>{money2(x.S, total) ? <p className="text-sm text-gray-500">≈ {money2(x.S, total)}</p> : null}</div>
-          <div className="space-y-2" role="radiogroup" aria-label="Payment method">
-            {pms.map(z => { const on = z.id === pm.id; return (
-              <Card key={z.id} asChild className={cx("flex h-14 items-center gap-3 px-4 text-left", on ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500 dark:border-blue-500 dark:bg-blue-500/10" : "hover:bg-gray-50 dark:hover:bg-gray-900")}>
-                <button type="button" role="radio" aria-checked={on} onClick={() => { setPm(z); setV1(""); setV2(""); setTouched(false); }}>
-                  {(() => { const PI = z.type === "cash" ? RiCashLine : z.type === "card" ? RiBankCardLine : z.type === "house" ? RiUserLine : RiMoreLine; return <PI aria-hidden="true" className={cx("size-5", on ? "text-blue-600 dark:text-blue-500" : "text-gray-400")} />; })()}
-                  <span className={cx("font-medium", on ? "text-blue-700 dark:text-blue-400" : "text-gray-900 dark:text-gray-50")}>{z.name}</span></button></Card>); })}
-          </div>
+          <RadioCardGroup aria-label="Payment method" value={pm.id} onValueChange={id => { const z = pms.find(y => y.id === id); if (z) { setPm(z); setV1(""); setV2(""); setTouched(false); } }}>
+            {pms.map(z => { const PI = z.type === "cash" ? RiCashLine : z.type === "card" ? RiBankCardLine : z.type === "house" ? RiUserLine : RiMoreLine; return (
+              <RadioCardItem key={z.id} value={z.id} className="flex h-14 items-center gap-3 px-4 py-0">
+                <RadioCardIndicator /><PI aria-hidden="true" className="size-5 text-gray-500" /><span className="font-medium text-gray-900 dark:text-gray-50">{z.name}</span></RadioCardItem>); })}
+          </RadioCardGroup>
         </div>
         <div className="space-y-3">
           {cash ? <>
