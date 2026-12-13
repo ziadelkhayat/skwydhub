@@ -12,7 +12,9 @@ export function Sheet({ open, onClose, title, back, footer, children, wide, body
 }) {
   return (
     <Drawer open={open} onOpenChange={o => { if (!o) onClose(); }}>
-      <DrawerContent aria-describedby={undefined} onOpenAutoFocus={e => e.preventDefault()}
+      <DrawerContent aria-describedby={undefined}
+        // on open, focus the window itself rather than its first control (no keyboard pops up on a phone), so Tab starts inside it and stays there
+        onOpenAutoFocus={e => { e.preventDefault(); (e.target as HTMLElement | null)?.focus({ preventScroll: true }); }}
         className={cx(
           "mx-0 max-h-[92dvh] overflow-visible p-0 shadow-lg focus-visible:outline-0 sm:p-0 dark:border-gray-800 dark:bg-gray-950",
           "inset-x-0 inset-y-auto bottom-0 w-full rounded-none rounded-t-2xl border-0 border-t max-sm:inset-x-0 data-[state=closed]:animate-none! data-[state=open]:animate-slide-up-and-fade!",
