@@ -2,7 +2,7 @@
 // Windows on the register (Tremor Drawers in the menu's place), from Tremor:
 // - Pickup & Delivery: columns of order cards as on the call center board (Pending, Active, Declined, Done)
 // - Orders: every order as a Tremor table with tabs, a search and a date range picker; a row opens the order in the cart
-import { RiCloseLine, RiComputerLine, RiCustomerService2Line, RiEBike2Line, RiRefreshLine, RiSearchLine, RiShoppingBagLine, RiSteering2Line, RiTableLine, RiTimeLine, RiUserLine, type RemixiconComponentType } from "@remixicon/react";
+import { RiCloseLine, RiComputerLine, RiCustomerService2Line, RiEBike2Line, RiLoader2Fill, RiRefreshLine, RiSearchLine, RiShoppingBagLine, RiSteering2Line, RiTableLine, RiTimeLine, RiUserLine, type RemixiconComponentType } from "@remixicon/react";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
@@ -182,7 +182,7 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
               <TableCell className="align-top"><span className={top}>{y.customerName || (y.table ? tblOf(y, pool) : "—")}</span><span className={sub}>{y.phone || "—"}</span></TableCell>
               <TableCell className="align-top text-right"><span className="inline-flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-50"><span className={cx("size-2.5 rounded-full ring-[3px]", stCol(st.label))} />{st.label}</span><span className="block text-sm font-medium tabular-nums text-gray-700 dark:text-gray-300">{money(x.S, y.total)}</span></TableCell>
             </TableRow>; })}</TableBody></Table>
-          : loading ? <div className="space-y-3 p-4" aria-label="Loading orders">{[0, 1, 2, 3, 4].map(i => <div key={i} className="flex gap-4"><span className="pos-shimmer h-5 w-1/5 rounded-md" /><span className="pos-shimmer h-5 flex-1 rounded-md" /><span className="pos-shimmer h-5 w-1/6 rounded-md" /></div>)}</div>
+          : loading ? <div className="flex items-center justify-center gap-2 p-10 text-sm text-gray-500 dark:text-gray-500" role="status"><RiLoader2Fill className="size-4 shrink-0 animate-spin" aria-hidden="true" />Loading…</div>
           : <p className="py-10 text-center text-gray-500">{!all.length ? "No orders for these dates." : "No orders here."}</p>}
         {more ? <div className="col-span-full flex justify-center p-2"><Button variant="secondary" className="h-14 rounded-md px-6 text-base" isLoading={loading} loadingText="Loading…" onClick={() => load(far.length)}>Load older orders</Button></div> : null}
       </div>

@@ -186,10 +186,6 @@ html.dark { color-scheme: dark; }
 /* the buttons over a cart line rise in */
 @keyframes pos-win-in { from { opacity: 0; transform: translateY(22px) scale(0.985); } to { opacity: 1; transform: none; } }
 .pos-win-in { animation: pos-win-in 0.3s cubic-bezier(0.32, 0.72, 0, 1); }   /* windows rise into the menu box with a soft settle */
-/* loading rows shimmer */
-@keyframes pos-shimmer { 0% { background-position: -300px 0; } 100% { background-position: 300px 0; } }
-.pos-shimmer { display: block; background: linear-gradient(90deg, var(--color-gray-100) 0, var(--color-gray-200) 50%, var(--color-gray-100) 100%); background-size: 600px 100%; animation: pos-shimmer 1.2s linear infinite; }
-.dark .pos-shimmer { background-image: linear-gradient(90deg, var(--color-gray-900) 0, var(--color-gray-800) 50%, var(--color-gray-900) 100%); }
 /* touch screens: no grey flash from the browser on tap (as Tremor: a press changes nothing) */
 :is(.pos, .pos-motion) * { -webkit-tap-highlight-color: transparent; }
 /* a selected cart line fades to and from violet */
