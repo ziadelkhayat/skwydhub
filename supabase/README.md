@@ -26,7 +26,7 @@ New changes: write them against the live definitions (`select pg_get_functiondef
 
 `2026-12-13-payroll-private.sql`: the `payroll_*` settings rows (monthly payroll, payroll settings) are readable by owners and admins only. **Applied** on 12 December 2026 (migration `payroll_private`).
 
-`2026-12-13-public-menu.sql`: online ordering step 1. `skwyd_public_menu(brand id or web address)` returns one brand's ordering page data (its brand, branches, web menu, products, options, taxes, zones, currency, promotions) in one call, and `skwyd_public_brand` its name and logo for the site icon. Additive: apply before the ordering page that uses it goes live. **Not applied yet.**
+`2026-12-13-public-menu.sql`: online ordering step 1. `skwyd_public_menu(brand id or web address)` returns one brand's ordering page data (its brand, branches, web menu, products, options, taxes, zones, currency, promotions) in one call, and `skwyd_public_brand` its name and logo for the site icon. Additive: apply before the ordering page that uses it goes live. **Applied** on 13 December 2026 (migration `public_menu`).
 
 `2026-12-13-public-menu-lock.sql`: online ordering step 2. Visitors and online customers can no longer read brands, branches, categories, products, modifiers, options, taxes, tax groups or delivery zones directly; staff still read their own business's. Apply only once the ordering page and site middleware that use step 1 are live, or ordering pages stop loading. **Not applied yet.**
 
