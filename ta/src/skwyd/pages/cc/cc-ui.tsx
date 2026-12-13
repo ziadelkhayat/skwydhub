@@ -1,9 +1,11 @@
 // The Call Center's own window pieces, drawn with Tremor Raw (the POS keeps its touch versions in pos/ui/Touch.tsx and pos/ui/Pickers.tsx).
-// They behave exactly as the POS ones: the window opens in the menu's place with the cart in view (a tap on the cart closes it and does what
+// They behave exactly as the POS ones: the window (a Tremor Drawer) opens in the menu's place with the cart in view (a tap on the cart closes it and does what
 // was under the tap), a cart line swipes left to delete and right for one more, a press and hold (or a tap) shows its buttons.
 import { RiArrowLeftLine, RiCheckLine, RiCloseLine, RiDeleteBinLine, RiFileListLine, RiForbidLine, RiMoneyDollarCircleLine, RiPercentLine, RiPriceTag3Line, RiStickyNoteLine, RiUserLine, type RemixiconComponentType } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
+import { Drawer, DrawerBody, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/tremor/Drawer";
+import { menuDrawer } from "@/pos/ui/touch-lib";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { cx } from "@/components/tremor/utils";
 import { createElement, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
@@ -14,30 +16,22 @@ export type Area = { cartW: string; top?: number; bottom?: number; bg?: string }
 const T_ICON: [RegExp, RemixiconComponentType][] = [[/^Customer/, RiUserLine], [/^Charges/, RiMoneyDollarCircleLine], [/^Notes/, RiStickyNoteLine], [/^Tags/, RiPriceTag3Line], [/^Discount/, RiPercentLine], [/^Void|^Cancel|^Decline/, RiForbidLine], [/^Orders/, RiFileListLine]];
 const titleIcon = (title: ReactNode, icon?: RemixiconComponentType) => icon || (typeof title === "string" ? T_ICON.find(([r]) => r.test(title))?.[1] : undefined);
 
-/** a window over the menu (the cart stays in view on the left): Close (or Back), the title and the window's buttons at the top right */
+/** a window over the menu, a Tremor Drawer with no overlay (the cart stays in view on the left): its title, Back when given, ✕, and its buttons in the footer.
+ *  A tap on the cart closes it and still does what it touched (menuDrawer); with cartOpen the cart works alongside it. */
 export function Panel({ area, title, sub, onClose, action, children, className, cartOpen, back, icon }: { area: Area; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: RemixiconComponentType }) {
-  const ic = titleIcon(title, icon);
+  const ic = titleIcon(title, icon), d = menuDrawer(area, cartOpen, onClose);
   return (
-    <>
-      {/* the cart stays visible; a tap on it closes the window and also does what was under it (a cart line…): one tap, not two */}
-      {cartOpen ? null : <button type="button" aria-label="Close" className="fixed inset-y-0 left-0 z-30 cursor-default" style={{ width: area.cartW }}
-        onPointerMove={e => { const under = document.elementsFromPoint(e.clientX, e.clientY)[1] as HTMLElement | undefined; e.currentTarget.style.cursor = under?.closest("button:not(:disabled), [role=button], a") ? "pointer" : "default"; }}
-        onClick={e => { const { clientX: px, clientY: py } = e; onClose();
-        requestAnimationFrame(() => { const el = document.elementFromPoint(px, py) as HTMLElement | null, b = el?.closest("button, [role=button], a") as HTMLElement | null; if (b && b.getAttribute("aria-label") !== "Close") b.click(); }); }} />}
-      {/* only the menu's place: the top buttons and the cart stay in view */}
-      <div className={cx("fixed right-0 z-30 flex", area.top ? "px-4" : "inset-y-0 bg-gray-50 p-4 dark:bg-gray-950")} style={area.top ? { left: area.cartW, top: 0, paddingTop: area.top, bottom: area.bottom, background: area.bg } : { left: area.cartW }}>
-        <Card asChild className="flex min-w-0 flex-1 flex-col overflow-hidden p-0"><section role="dialog" aria-label={typeof title === "string" ? title : "Window"}>
-          <header className="flex shrink-0 items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-900">
-            {back ? <Button variant="secondary" className="shrink-0 gap-1.5" onClick={onClose}><RiArrowLeftLine className="size-4" aria-hidden="true" />{back}</Button>
-              : <Button variant="secondary" aria-label="Close" className="shrink-0 p-2" onClick={onClose}><RiCloseLine className="size-5" aria-hidden="true" /></Button>}
-            {ic ? createElement(ic, { className: "size-5 shrink-0 text-blue-500", "aria-hidden": true }) : null}
-            <div className="min-w-0 flex-1"><p className="truncate text-lg font-semibold text-gray-900 dark:text-gray-50">{title}</p>{sub ? <p className="truncate text-sm text-gray-500">{sub}</p> : null}</div>
-            {action}
-          </header>
-          <div data-panel-body className={cx("min-h-0 flex-1 overflow-y-auto p-6", className)}>{children}</div>
-        </section></Card>
-      </div>
-    </>);
+    <Drawer {...d.root}>
+      <DrawerContent {...d.content} aria-describedby={undefined}>
+        <DrawerHeader className="min-w-0">
+          {back ? <Button variant="ghost" className="-ms-2 w-fit gap-1.5 px-2" onClick={onClose}><RiArrowLeftLine className="size-4" aria-hidden="true" />{back}</Button> : null}
+          <DrawerTitle className="flex items-center gap-2">{ic ? createElement(ic, { className: "size-5 shrink-0 text-blue-500", "aria-hidden": true }) : null}<span className="truncate">{title}</span></DrawerTitle>
+          {sub ? <DrawerDescription className="truncate text-sm">{sub}</DrawerDescription> : null}
+        </DrawerHeader>
+        <DrawerBody data-panel-body className={cx("min-h-0 overflow-y-auto", className)}>{children}</DrawerBody>
+        {action ? <DrawerFooter className="items-center gap-2">{action}</DrawerFooter> : null}
+      </DrawerContent>
+    </Drawer>);
 }
 
 /** a window's main button */
@@ -91,7 +85,7 @@ export function TileAsk({ grid, id, children, onKey, dot, footer, onClose, onEnt
     document.addEventListener("pointerdown", h); return () => document.removeEventListener("pointerdown", h); }, [onClose]);
   if (!pos) return null;
   return (
-    <div ref={me} className="absolute z-50 rounded-md border border-gray-200 bg-white p-3 shadow-xl shadow-black/[2.5%] dark:border-gray-800 dark:bg-gray-950" style={{ top: pos.top, left: pos.left, width: pos.w, minHeight: pos.up ? pos.h : undefined }}>
+    <div ref={me} data-keys className="absolute z-50 rounded-md border border-gray-200 bg-white p-3 shadow-xl shadow-black/[2.5%] dark:border-gray-800 dark:bg-gray-950" style={{ top: pos.top, left: pos.left, width: pos.w, minHeight: pos.up ? pos.h : undefined }}>
       <span aria-hidden className={cx("absolute size-3 rotate-45 border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950", pos.up ? "-bottom-[6.5px] border-b border-r" : "-top-[6.5px] border-l border-t")} style={{ left: pos.arrow - 6 }} />
       <div className="space-y-2.5">{children}{footer}</div>
     </div>);

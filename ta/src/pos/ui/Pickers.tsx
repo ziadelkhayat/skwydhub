@@ -10,7 +10,7 @@ import { Input } from "@/components/tremor/Input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { Textarea } from "@/components/tremor/Textarea";
 import { cx, focusRing } from "@/components/tremor/utils";
-import { Children, Fragment, isValidElement, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { modRule, type ModData, type ModOpt } from "../lib/pos";
 import { Keyboard, Main, Panel } from "./Touch";
 import { AreaCtx, touchUI } from "./touch-lib";
@@ -18,15 +18,10 @@ import { rowKeys } from "@/lib/row-keys";
 
 /** a Tremor dialog that answers once */
 export function Sheet({ title, onClose, width = 680, children, footer, back }: { title: string; onClose: () => void; width?: number; children: ReactNode; footer?: ReactNode; back?: string }) {
-  // on the register: in the menu's place, in the same rounded window as Discount
   const area = useContext(AreaCtx);
-  // on the register: the window's buttons go to the top right like every page (Save, Print, Add…); Cancel and Close go, the ✕ / Back already closes
-  const acts = footer ? Children.toArray(isValidElement(footer) && footer.type === Fragment ? (footer.props as any).children : footer).filter(c => {
-    if (!isValidElement(c)) return false; if (c.type === "span") return false;
-    const t = (c.props as any).children; return !(typeof t === "string" && /^(Cancel|Close)$/.test(t.trim())); }) : [];
+  // on the register: in the menu's place (a Tremor Drawer, the cart in view), its buttons in the Drawer's footer
   if (area) return (
-    <Panel area={area} title={title} onClose={onClose} back={back} className="flex flex-col"
-      action={acts.length ? <div className="flex shrink-0 items-center gap-3 [&>button]:h-14 [&>button]:min-w-36 [&>button]:rounded-md [&>button]:px-7 [&>button]:text-base">{acts}</div> : undefined}>
+    <Panel area={area} title={title} onClose={onClose} back={back} className="flex flex-col" action={footer}>
       <div className="mx-auto w-full" style={{ maxWidth: Math.max(width, 420) }}>{children}</div>
     </Panel>);
   return (
@@ -186,7 +181,7 @@ export function PadBubble({ children, onKey, dot, className, footer }: { childre
       const k = /^[0-9]$/.test(e.key) ? e.key : e.key === "." || e.key === "," ? (dot ? "." : "") : e.key === "Backspace" ? "b" : e.key === "Delete" || e.key === "Escape" ? "c" : "";
       if (k) { e.preventDefault(); keyRef.current(k); } };
     window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, [touch, dot]);
-  if (!touch) return <div className={className}>{children}{footer ? <div className="mt-2.5">{footer}</div> : null}</div>;
+  if (!touch) return <div data-keys className={className}>{children}{footer ? <div className="mt-2.5">{footer}</div> : null}</div>;
   // the tablet: the keypad fixed right under the box, always shown (no bubble)
   return (
     <div className={cx("w-full max-w-[min(330px,40dvh)] space-y-3", className)}>
@@ -217,7 +212,7 @@ export function TileAsk({ grid, id, children, onKey, dot, footer, onClose, onEnt
     document.addEventListener("pointerdown", h); return () => document.removeEventListener("pointerdown", h); }, [onClose]);
   if (!pos) return null;
   return (
-    <div ref={me} className="absolute z-50 rounded-lg border border-gray-200 bg-white p-3 shadow-xl shadow-black/[2.5%] dark:border-gray-800 dark:bg-gray-950" style={{ top: pos.top, left: pos.left, width: pos.w, minHeight: pos.up ? pos.h : undefined }}>
+    <div ref={me} data-keys className="absolute z-50 rounded-lg border border-gray-200 bg-white p-3 shadow-xl shadow-black/[2.5%] dark:border-gray-800 dark:bg-gray-950" style={{ top: pos.top, left: pos.left, width: pos.w, minHeight: pos.up ? pos.h : undefined }}>
       <span aria-hidden className={cx("absolute size-3.5 rotate-45 border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950", pos.up ? "-bottom-[7px] border-b border-r" : "-top-[7px] border-l border-t")} style={{ left: pos.arrow - 7 }} />
       <div className="space-y-2.5">{children}{touch ? <NumPad onKey={onKey} dot={dot} /> : null}{footer}</div>
     </div>);
