@@ -52,7 +52,7 @@ New changes: write them against the live definitions (`select pg_get_functiondef
 
 `2026-12-13-clock-store-words.sql`: the team app's clock-in messages (`skwyd_team_clock`, `skwyd_team_punch`) say "store" and "Manage → Stores" instead of "branch" and "Manage → Branches". Nothing else changes; the existing time clock tests still pass. **Applied** on 13 December 2026 (migration `clock_store_words`).
 
-`2026-12-13-drop-legacy-slick-functions.sql`: drops the 41 old `slick_*` functions nothing calls any more (each has a `skwyd_*` replacement) and the two `slick_*` views only they read. Checked against the code, triggers, policies, views, column defaults and the cron job; tested in a rolled-back transaction. **Not applied yet.**
+`2026-12-13-drop-legacy-slick-functions.sql`: drops the 41 old `slick_*` functions nothing calls any more (each has a `skwyd_*` replacement) and the two `slick_*` views only they read. Checked against the code, triggers, policies, views, column defaults and the cron job; tested in a rolled-back transaction. **Applied** on 13 December 2026 (migration `drop_legacy_slick_functions`).
 
 ## Tests
 
