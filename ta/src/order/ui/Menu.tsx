@@ -55,8 +55,8 @@ export function ItemCard({ p, grid }: { p: Product; grid: boolean }) {
       className={cx("relative overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs transition hover:border-gray-300 dark:border-gray-800 dark:bg-gray-950 dark:hover:border-gray-700",
         grid ? "flex flex-col" : "flex items-start gap-3 p-3.5", out && "opacity-70")}>
       {/* the whole card opens the item: a real button over it (named by the item and its price), so the + button inside stays reachable by screen readers */}
-      <button type="button" onClick={open} aria-disabled={out || undefined} aria-label={[p.name, price, out && "Sold out"].filter(Boolean).join(", ")}
-        className={cx("absolute inset-0 z-[1] rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-500", out ? "cursor-default" : "cursor-pointer")} />
+      <Button type="button" variant="ghost" onClick={open} aria-disabled={out || undefined} aria-label={[p.name, price, out && "Sold out"].filter(Boolean).join(", ")}
+        className={cx("absolute inset-0 z-[1] h-auto rounded-xl border-0 p-0 hover:bg-transparent focus-visible:-outline-offset-2 dark:hover:bg-transparent", out ? "cursor-default" : "cursor-pointer")} />
       {grid ? <><div className="relative aspect-[4/3] bg-gray-100 dark:bg-gray-900">{photo}{!out && <span className="absolute right-2 bottom-2 z-[2]"><QuickAdd p={p} /></span>}</div><div className="p-3">{text}</div></>
         : <>{text}{photo ? <div className="relative size-24 shrink-0"><div className="size-full overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-900">{photo}</div>{!out && <span className="absolute -right-1 -bottom-1 z-[2]"><QuickAdd p={p} /></span>}</div>
           : !out && <span className="relative z-[2] shrink-0 self-end"><QuickAdd p={p} /></span>}</>}

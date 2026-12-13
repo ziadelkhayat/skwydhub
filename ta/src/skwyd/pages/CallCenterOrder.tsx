@@ -337,11 +337,11 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
                 ...(modSetup(s!.products.find(x => x.id === i.productId) as any) ? [{ label: "Edit", onClick: async () => { setLine(null); setDlg(""); setLineOn(ix); try { await editLine(ix); } finally { setLineOn(null); } } }] : [])]}
               className={cx("flex min-h-[64px] flex-wrap items-center gap-x-3 gap-y-1.5 bg-white dark:bg-gray-950 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900",
                 /* the selected item (its Discount, Note or Edit open): light blue */ (lineOn === ix || line === ix || (dlg === "disc" && discSel.includes(ix))) && "bg-blue-50 dark:bg-blue-400/10")}>
-              <button type="button" disabled={ro} onClick={() => { if (dlg === "disc") setDlg(""); setLineBar(b => (b === ix ? null : ix)); }} className={cx("-my-2.5 -ms-4 flex min-w-0 flex-1 flex-col justify-center self-stretch py-2.5 ps-4 text-start", !(lineOn === ix || line === ix || (dlg === "disc" && discSel.includes(ix))) && "hover:bg-gray-50 dark:hover:bg-gray-900")}>
+              <Button type="button" variant="ghost" disabled={ro} onClick={() => { if (dlg === "disc") setDlg(""); setLineBar(b => (b === ix ? null : ix)); }} className={cx("-my-2.5 -ms-4 flex h-auto min-w-0 flex-1 flex-col items-stretch justify-center self-stretch whitespace-normal rounded-none border-0 py-2.5 pe-0 ps-4 text-start font-normal", (lineOn === ix || line === ix || (dlg === "disc" && discSel.includes(ix))) ? "hover:bg-transparent dark:hover:bg-transparent" : "hover:bg-gray-50 dark:hover:bg-gray-900")}>
                 <span className="line-clamp-2 text-base font-medium text-gray-900 dark:text-gray-50">{i.name}</span>
                 {(i.options || []).length ? <span className="block truncate text-sm text-gray-500">{(i.options as any[]).map((x: any) => x.name).join(", ")}</span> : i.mods && !i.note ? <span className="block truncate text-sm text-gray-500">{i.mods}</span> : null}
                                 {i.note ? <span className="block truncate text-sm italic text-gray-500">{i.note}</span> : null}
-              </button>
+              </Button>
               {!ro ? <div className="flex shrink-0 items-center gap-2">{/* spaced like every − n + */}
                 <Button type="button" variant="secondary" aria-label={+i.qty <= 1 ? "Remove " + i.name : "Less"} onClick={() => setCart(c => +i.qty <= 1 ? c.filter((_, j) => j !== ix) : c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty - 1 }) : x))}
                   className={cx("size-8 p-0 text-base", +i.qty <= 1 && "text-red-600 dark:text-red-500")}>{+i.qty <= 1 ? <RiDeleteBinLine className="size-4" aria-hidden="true" /> : "−"}</Button>

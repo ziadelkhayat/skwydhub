@@ -196,8 +196,8 @@ function CustImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
         <DialogHeader className="pr-8"><DialogTitle>Import customers</DialogTitle></DialogHeader>
         <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">A CSV file with these columns: {CUST_HEAD.join(", ")}. Only Phone is required. A phone that's already a customer updates that customer (only the columns in the file); new phones are added. Tags are separated by ";".</p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-50 dark:hover:bg-gray-900">
-            <RiUploadCloud2Line className="size-4" aria-hidden="true" />{file || "Choose a CSV file"}<input type="file" accept=".csv,text/csv" className="sr-only" onChange={e => pick(e.target.files?.[0])} /></label>
+          <Button asChild variant="secondary" className="cursor-pointer gap-2"><Label>
+            <RiUploadCloud2Line className="size-4" aria-hidden="true" />{file || "Choose a CSV file"}<input type="file" accept=".csv,text/csv" className="sr-only" onChange={e => pick(e.target.files?.[0])} /></Label></Button>
           <Button variant="ghost" type="button" onClick={() => downloadCsv("Customers template", CUST_HEAD, [])}>Download template</Button>
         </div>
         {plan && <div className="mt-5 space-y-3 text-sm">

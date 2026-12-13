@@ -10,7 +10,7 @@ import { Input } from "@/components/tremor/Input";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/tremor/Popover";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { Textarea } from "@/components/tremor/Textarea";
-import { cx, focusRing } from "@/components/tremor/utils";
+import { cx } from "@/components/tremor/utils";
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { modRule, type ModData, type ModOpt } from "../lib/pos";
 import { Keyboard, Panel } from "./Touch";
@@ -113,13 +113,13 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
             <Card key={o.id} className={cx("relative h-full overflow-hidden rounded-lg p-0 dark:border-gray-800",
               n ? "border-blue-500 bg-blue-50 ring-2 ring-blue-200 dark:border-blue-500 dark:bg-blue-500/10 dark:ring-blue-700/30"
                 : short && !o.oos && "border-red-300 dark:border-red-500/50", dis && "opacity-45")}>
-              <button type="button" disabled={dis} onClick={() => tap(gi, o)} aria-label={o.name + (n ? ", " + n + " picked" : "")}
-                className={cx("flex size-full flex-col items-start justify-start gap-0.5 rounded-lg px-3.5 py-3 text-left active:bg-gray-50 dark:active:bg-gray-900", focusRing)}>
+              <Button type="button" variant="ghost" disabled={dis} onClick={() => tap(gi, o)} aria-label={o.name + (n ? ", " + n + " picked" : "")}
+                className="flex size-full flex-col items-start justify-start gap-0.5 whitespace-normal rounded-lg border-0 px-3.5 py-3 text-left font-normal hover:bg-transparent active:bg-gray-50 dark:hover:bg-transparent dark:active:bg-gray-900">
                 <span className="line-clamp-2 text-base font-medium leading-snug text-gray-900 dark:text-gray-50">{o.name}</span>
                 <span className={cx("text-sm", o.oos ? "text-amber-600" : "text-blue-700 dark:text-blue-400")}>{o.oos ? "Out of stock" : o.price ? "+" + money(o.price) : "Free"}</span>
                 {rep ? null : n ? <span className="absolute bottom-2.5 right-2.5 flex size-8 items-center justify-center rounded-full bg-blue-600 text-white"><RiCheckLine className="size-4" aria-hidden="true" /></span>
                   : <span className="absolute bottom-3 right-3 size-6 rounded-full ring-2 ring-inset ring-blue-200 dark:ring-blue-500/40" aria-hidden />}
-              </button>
+              </Button>
               {rep ? (
                 // several of the same: + alone at 0; bin · 1 · + at one; − · n · + above (bottom right, big for fingers)
                 <span className={cx("absolute bottom-2 right-2 flex items-center gap-0.5 rounded-full p-0.5", n ? "bg-blue-600" : "")}>

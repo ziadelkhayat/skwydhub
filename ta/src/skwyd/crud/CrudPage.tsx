@@ -329,9 +329,9 @@ function ImportDialog({ set, s, onClose }: { set: IoSet; s: S; onClose: () => vo
             <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">A CSV file with these columns: {set.head.join(", ")}. Rows that match an existing one (by SKU) change it; the others are added.</DialogDescription>
           </DialogHeader>
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-50 dark:hover:bg-gray-900">
+            <Button asChild variant="secondary" className="cursor-pointer gap-2"><Label>
               <RiUploadCloud2Line className="size-4" aria-hidden="true" />{file || "Choose a CSV file"}
-              <input type="file" accept=".csv,text/csv" className="sr-only" onChange={e => pick(e.target.files?.[0])} /></label>
+              <input type="file" accept=".csv,text/csv" className="sr-only" onChange={e => pick(e.target.files?.[0])} /></Label></Button>
             <Button variant="ghost" type="button" onClick={() => downloadCsv(set.name + " template", set.head, [])}>Download template</Button>
           </div>
           {plan && <div className="mt-5 space-y-3 text-sm">
