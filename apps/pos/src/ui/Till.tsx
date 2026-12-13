@@ -1,7 +1,7 @@
 // Open Till (opening cash) and Close Till (expected cash, counted cash, difference), as in pos.html.
 import { useState } from "react";
 import { View } from "react-native";
-import { expectedCash, money, newId, openShift, shiftSales, type Ctx } from "../lib/pos";
+import { DEC, expectedCash, money, newId, openShift, rnd, shiftSales, type Ctx } from "../lib/pos";
 import { useStore } from "../lib/store";
 import { C, R } from "../lib/theme";
 import { Btn, Pad, T } from "./kit";
@@ -13,10 +13,11 @@ export function TillDialog({ x, onDone }: { x: Ctx; onDone: (msg?: string) => vo
   const key = (k: string) => setV(s => k === "c" ? "" : k === "b" ? s.slice(0, -1) : s.length > 9 ? s : s === "0" ? k : s + k);
   const cur = (n: number) => money(x.S, n);
   const now = () => new Date().toISOString();
-  const open = () => { write("shifts", newId("sh"), { deviceId: device!.id, branchId: device!.branchId, cashier: cashier?.name || device!.name, openingCash: +(+v || 0).toFixed(2), openedAt: now() }, "set"); onDone("Till opened"); };
+  const dec = DEC(x.S), r = (n: number) => rnd(n, dec);   // money in the currency's decimals
+  const open = () => { write("shifts", newId("sh"), { deviceId: device!.id, branchId: device!.branchId, cashier: cashier?.name || device!.name, openingCash: r(+v || 0), openedAt: now() }, "set"); onDone("Till opened"); };
   const close = () => {
-    const sales = shiftSales(x, sh!), exp = +expectedCash(x, sh!).toFixed(2), counted = v === "" ? exp : +(+v).toFixed(2);
-    write("shifts", sh!.id, { closedAt: now(), orders: sales.filter(o => o.status === "closed").length, sales: +sales.reduce((a, o) => a + (+o.total || 0), 0).toFixed(2), expectedCash: exp, countedCash: counted, difference: +(counted - exp).toFixed(2) });
+    const sales = shiftSales(x, sh!), exp = r(expectedCash(x, sh!)), counted = v === "" ? exp : r(+v);
+    write("shifts", sh!.id, { closedAt: now(), orders: sales.filter(o => o.status === "closed").length, sales: r(sales.reduce((a, o) => a + (+o.total || 0), 0)), expectedCash: exp, countedCash: counted, difference: r(counted - exp) });
     onDone(Math.abs(counted - exp) < 0.01 ? "Till closed · drawer balanced" : "Till closed · difference " + cur(counted - exp));
   };
   const sales = sh ? shiftSales(x, sh) : [];

@@ -135,9 +135,15 @@ export function dsCalc(x: Ctx, cart: Line[], d: any, val?: number) {
 // list: several order discounts at once; each is worked out on the original order amount and they add up (never more than the order)
 type DiscOne = { type: "pct" | "amt"; value: number; name?: string; setId?: string; setVal?: number };
 export type Disc = (DiscOne & { list?: DiscOne[] }) | null;
+// the discount an order was saved with, as the cashier picked it (one saved discount is a list of one, so it still follows the cart);
+// none, or a promotion (it is worked out again on the cart), is null
+export const orderDisc = (o: Row): Disc => !+o.discount || o.promo ? null : (o.discounts || []).length ? (o.discounts.length === 1 ? { ...o.discounts[0] } : { type: "amt", value: 0, name: o.discountName || "", list: o.discounts })
+  : o.discountType === "amt" ? { type: "amt", value: +o.discount } : { type: "pct", value: +o.discountPct || 0 };
+// an order's own charges, to work it out again: a fixed one saved without its value keeps its amount
+export const orderCharges = (o: Row): any[] => (o.charges || []).map((c: any) => (c.type === "percent" || c.value != null ? c : { ...c, value: +c.amount || 0 }));
 /** an item's discounts added up, each on its original total (price × quantity), never more than the item */
-export const lineDiscs = (l: Line) => { const f = (+l.price || 0) * (+l.qty || 0);
-  return +Math.min(f, (l.discs || []).reduce((a, d) => a + (d.pct ? f * Math.min(100, d.pct) / 100 : +(d.amt || 0)), 0)).toFixed(2); };
+export const lineDiscs = (l: Line, dec = 2) => { const f = (+l.price || 0) * (+l.qty || 0);
+  return +Math.min(f, (l.discs || []).reduce((a, d) => a + (d.pct ? f * Math.min(100, d.pct) / 100 : +(d.amt || 0)), 0)).toFixed(dec); };
 export type Totals = { sub: number; disc: number; discs?: { name: string; amount: number; pct?: number }[]; promo: { id: string; name: string; amount: number } | null; charges: Charge[]; chT: number; tax: number; total: number; rnd: number; net: number };
 // defs: the charges to use instead of today's list (an order's own charges, when it's worked out again)
 export function totals(x: Ctx, cart: Line[], d: Disc = null, picked: string[] = [], open: Record<string, number> = {}, fee = 0, defs?: any[]): Totals {
@@ -161,7 +167,7 @@ export function totals(x: Ctx, cart: Line[], d: Disc = null, picked: string[] = 
 /* ---------- cashiers ---------- */
 export const pinsOn = (S: Data) => S.users.some(u => live(u) && u.pinHash);
 export const isAdminUser = (u?: Row | null) => !!u && (u.role === "owner" || u.role === "admin");
-export const posUsers = (S: Data, branchId: string) => S.users.filter(u => live(u) && u.pinHash && (isAdminUser(u) || !(u.branchIds || []).length || u.branchIds.includes(branchId)));
+export const posUsers = (S: Data, branchId: string) => S.users.filter(u => live(u) && u.active !== false && u.pinHash && (isAdminUser(u) || !(u.branchIds || []).length || u.branchIds.includes(branchId)));
 const pinHash = async (id: string, pin: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("slick:" + id + ":" + pin)))].map(b => b.toString(16).padStart(2, "0")).join("");
 export async function pinUser(list: Row[], pin: string) { for (const u of list) if ((await pinHash(u.id, pin)) === u.pinHash) return u; return null; }
 export const userPerms = (S: Data, u?: Row | null) => { const ids = (u?.roleIds || []).length ? u!.roleIds : [u?.roleId]; return S.roles.filter(r => ids.includes(r.id) && !r.deleted).flatMap(r => r.permissions || []); };
@@ -268,9 +274,8 @@ export function afterVoid(x0: Ctx, o: Row, qs: number[]) {
   const x: Ctx = { ...x0, otype: o.type === "pickup" || o.type === "takeaway" ? "takeaway" : o.type === "delivery" ? "delivery" : "dinein" }, dec = DEC(x.S);
   const items = (o.items || []).map((i: any, ix: number) => { const left = +i.qty - (qs[ix] || 0); if (left <= 0) return null; const k = { ...i, qty: left }; if (+i.disc) k.disc = rd(i.disc * left / i.qty, dec); return k; }).filter(Boolean) as Line[];
   // a promotion is worked out again on what's left (it may no longer fit, or be worth less), as on the Android POS
-  const ds = o.discounts || [], d: Disc = o.promo ? null : !+o.discount ? { type: "amt", value: 0 }   // no discount: none (a promotion isn't added afterwards)
-    : ds.length ? (ds.length === 1 ? { ...ds[0] } : { type: "amt", value: 0, name: o.discountName || "", list: ds }) : o.discountType === "amt" ? { type: "amt", value: +o.discount } : { type: "pct", value: +o.discountPct || 0 };
-  const ch = o.charges || [], t = totals(x, items, d, ch.map((c: any) => c.id), Object.fromEntries(ch.filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount || 0])), +o.deliveryFee || 0, ch);   // the order's own charges, even if changed or deleted since
+  const ds = o.discounts || [], d: Disc = o.promo ? null : !+o.discount ? { type: "amt", value: 0 } : orderDisc(o);   // no discount: none (a promotion isn't added afterwards)
+  const ch = o.charges || [], t = totals(x, items, d, ch.map((c: any) => c.id), Object.fromEntries(ch.filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount || 0])), +o.deliveryFee || 0, orderCharges(o));   // the order's own charges, even if changed or deleted since
   return { items, subtotal: rd(t.sub, dec), discount: t.disc, discountPct: o.discountType === "amt" || ds.length || o.promo ? (t.sub ? +(t.disc / t.sub * 100).toFixed(2) : 0) : (+o.discountPct || 0), ...(o.promo ? { promo: t.promo } : {}), tax: t.tax, charges: t.charges, chargesTotal: t.chT, total: t.total };
 }
 // the refund of the picked quantities: each item's price after the order discount, never more than what's left
