@@ -1,5 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { RiAddLine, RiArrowLeftLine, RiCloseLine } from "@remixicon/react";
+import { RiAddLine, RiArrowLeftSLine, RiCloseLine } from "@remixicon/react";
 import { refClean } from "@/lib/ref";
 import { DataTable } from "@/components/tremor/data-table/DataTable";
 import { Label } from "@/components/tremor/Label";
@@ -89,7 +89,7 @@ function DiscountPage({ d, s, back, patch, form }: { d: any; s: S; back: () => v
       <PageBreadcrumb pageTitle={d.name} />
       <div className="space-y-6">
         {form(btns => <div className="flex flex-wrap items-center gap-3">
-          <Button type="button" variant="secondary" className="aspect-square p-2 shrink-0" aria-label="Back" onClick={back}><RiArrowLeftLine className="size-5" /></Button>
+          <Button type="button" variant="secondary" className="aspect-square p-2 shrink-0" aria-label="Back" onClick={back}><RiArrowLeftSLine className="size-5" /></Button>
           <h4 className="flex-1 text-lg font-semibold text-gray-900 dark:text-gray-50">{d.name}</h4><div className="flex flex-wrap gap-3">{btns}</div></div>)}
         {SECS.map(sec => {
           const all = sec.opts(s), ids: string[] = d[sec.k] || [], rows = ids.map(i => all.find(o => o[0] === i)).filter(Boolean) as PickOpt[];

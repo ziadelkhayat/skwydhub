@@ -1,5 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { RiAddLine, RiArrowLeftLine, RiCloseLine, RiDeleteBinLine } from "@remixicon/react";
+import { RiAddLine, RiArrowLeftSLine, RiCloseLine, RiDeleteBinLine } from "@remixicon/react";
 import { Card } from "@/components/tremor/Card";
 import { Searchbar } from "@/components/tremor/Searchbar";
 import { Label } from "@/components/tremor/Label";
@@ -158,7 +158,7 @@ export function CompanyPage() {
     try { await rpc("slick_pa_view_as", { p_company: c.id }); if (w) w.location.href = "https://dev.portal.skwydhub.com/"; await reload(); } catch (e: any) { w?.close(); toast(e.message, "error"); } };
   return <>
     <PageBreadcrumb pageTitle="Companies" current={c.name} />
-    <div className="mb-6 flex flex-wrap items-center gap-3"><Button asChild variant="secondary" className="gap-2"><Link to="/companies"><RiArrowLeftLine className="size-5" />Companies</Link></Button>
+    <div className="mb-6 flex flex-wrap items-center gap-3"><Button asChild variant="secondary" className="gap-2"><Link to="/companies"><RiArrowLeftSLine className="size-5" />Companies</Link></Button>
       <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{c.name}</h2><State c={c} /><span className="flex-1" /><Button type="button" onClick={viewAs}>Open Summary</Button></div>
     <div className="relative w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xs dark:border-gray-900 dark:bg-[#090E1A] mb-6 grid grid-cols-2 gap-x-6 gap-y-5 p-5 lg:grid-cols-4">{([["Account Number", c.account_no || "—"], [s.status === "trial" ? "Trial Ends" : "Paid Until", dmy(s.status === "trial" ? s.trial_ends_at : s.paid_until)], ["Locks On", x.complimentary ? "Never" : dmy(x.lockAt)],
       ["POS Devices In Use", `${x.posUsed ?? 0} of ${x.complimentary ? "∞" : s.pos_devices ?? 0}`], ["Warehouses In Use", `${x.warehousesUsed ?? 0} of ${x.complimentary ? "∞" : s.warehouses ?? 1}`], ["Stores", String(x.branches ?? 0)], ["Next Invoice", money(c.quote?.total, cur)], ["Owed", Number(x.owed) ? money(x.owed, cur) : "—"]] as [string, string][]).map(([l, v]) =>

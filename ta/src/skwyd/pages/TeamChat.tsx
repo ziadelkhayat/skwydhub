@@ -1,5 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { RiAddLine, RiArrowLeftLine, RiCloseLine, RiDownload2Line } from "@remixicon/react";
+import { RiAddLine, RiArrowLeftSLine, RiCloseLine, RiDownload2Line } from "@remixicon/react";
 import { Card } from "@/components/tremor/Card";
 import { Label } from "@/components/tremor/Label";
 import { ChoiceButton } from "../ui/Choice";
@@ -61,7 +61,7 @@ export function TeamChatPage() {
     <div className="relative w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xs dark:border-gray-900 dark:bg-[#090E1A] grid h-[calc(100dvh-220px)] min-h-[480px] grid-cols-1 overflow-hidden md:grid-cols-[320px_1fr]">
       <aside className={cx("flex min-h-0 flex-col border-gray-200 md:border-e dark:border-gray-800", g && "hidden md:flex")}>
         {adding ? <>
-          <div className="flex items-center gap-2 border-b border-gray-200 p-4 dark:border-gray-800"><Button type="button" variant="ghost" aria-label="Back" onClick={() => setAdding(false)} className="aspect-square p-1.5"><RiArrowLeftLine className="size-5" /></Button><b className="text-gray-900 dark:text-gray-50">Add new</b></div>
+          <div className="flex items-center gap-2 border-b border-gray-200 p-4 dark:border-gray-800"><Button type="button" variant="ghost" aria-label="Back" onClick={() => setAdding(false)} className="aspect-square p-1.5"><RiArrowLeftSLine className="size-5" /></Button><b className="text-gray-900 dark:text-gray-50">Add new</b></div>
           <div className="p-3"><TInput type="search" autoFocus placeholder="Search name or number" value={aq} onChange={e => setAq(e.target.value)} /></div>
           <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto">
             {[["group", "New Group"], ["channel", "New Channel"]].map(([k, t]) => <Button key={k} type="button" variant="ghost" onClick={() => { setAdding(false); setDlg({ kind: k }); }} className="h-auto justify-start whitespace-normal rounded-none border-0 flex w-full items-center gap-3 px-4 py-3 text-start text-sm font-medium text-gray-800 hover:bg-gray-50 dark:text-gray-50 dark:hover:bg-gray-900"><span className="flex size-10 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800"><RiAddLine className="size-5" /></span>{t}</Button>)}
@@ -75,7 +75,7 @@ export function TeamChatPage() {
       </aside>
       <section className={cx("flex min-h-0 flex-col", !g && "hidden md:flex")}>
         {!g ? <div className="m-auto max-w-sm px-6 text-center"><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">Start Chatting</h3><p className="mt-1 text-sm text-gray-500">Message the team in groups and channels. Employees answer in the SKWYD apps.</p><Button type="button" className="mt-4" onClick={() => { setAdding(true); setAq(""); }}>Start Chatting</Button></div> : <>
-          <header className="flex items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-800"><Button type="button" variant="ghost" className="aspect-square p-1.5 md:hidden" aria-label="Back" onClick={() => setSel("")}><RiArrowLeftLine className="size-5" /></Button><Av n={name(g)} />
+          <header className="flex items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-800"><Button type="button" variant="ghost" className="aspect-square p-1.5 md:hidden" aria-label="Back" onClick={() => setSel("")}><RiArrowLeftSLine className="size-5" /></Button><Av n={name(g)} />
             <div className="min-w-0 flex-1"><b className="block truncate text-sm font-medium text-gray-900 dark:text-gray-50">{name(g)}</b><span className="block truncate text-xs text-gray-500">{direct(g) ? "Private chat between two employees · read only" : `${sub} · ${members(g).length} members`}</span></div>
             {!direct(g) && <Button type="button" variant="secondary" onClick={() => setDlg({ g, kind: g.kind })} className="gap-1.5 px-2.5 py-1.5">{g.kind === "channel" ? "Edit Channel" : "Edit Group"}</Button>}</header>
           <div ref={box} className="custom-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-gray-50 p-4 dark:bg-gray-900">{!msgs.length ? <p className="m-auto text-sm text-gray-500">{direct(g) ? "No messages yet." : "No messages yet. Say hello!"}</p> : msgs.map(m => { const me = direct(g) ? m.senderId === (g.memberIds || [])[0] : m.fromOffice;
