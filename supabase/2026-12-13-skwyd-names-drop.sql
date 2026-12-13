@@ -1,5 +1,5 @@
 -- Rename step 2: drop the old slick_ names.
--- NOT APPLIED YET: waiting until every device runs the new app.
+-- Applied on 13 December 2026 (migration skwyd_names_drop).
 -- Step 1 (2026-12-13-skwyd-names.sql) gave every slick_ function a skwyd_ twin and moved
 -- every caller in the database and the apps to the skwyd_ names. Run this only once every
 -- POS tablet and team phone has an app built from that change: older builds call slick_

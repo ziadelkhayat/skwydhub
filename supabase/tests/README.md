@@ -39,3 +39,4 @@ Team leave and driver payments (`2026-12-13-team-leave-delivery.sql`): after see
 Stock transfers (`2026-12-13-transfer-receive.sql`): run `transfer-receive-tests.sql` after it (rolled back); every line should end in "ok" (18). With the old function, receiving 12 of 10 sent was allowed.
 
 Rename to skwyd_ (`2026-12-13-skwyd-names.sql`): run `skwyd-names-tests.sql` after it; every line should end in "ok". On the live project it also checks that the monthly invoice job calls `skwyd_sub_auto_invoice`.
+Rename step 2 (`2026-12-13-skwyd-names-drop.sql`): run `skwyd-names-drop-tests.sql` after it; every line should end in "ok". After step 2, the twin and access checks in `skwyd-names-tests.sql` have no `slick_` functions left to compare and pass trivially.
