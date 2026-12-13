@@ -8,8 +8,9 @@ import { Card } from "@/components/tremor/Card";
 import { Drawer, DrawerBody, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerTitle } from "@/components/tremor/Drawer";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { cx } from "@/components/tremor/utils";
+import { useWinKeys } from "@/lib/win-keys";
 import { SkwydMark } from "@/components/shared/skwyd-logo";
-import { useContext, useRef, useState, type ReactNode } from "react";
+import { useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { FnBack, menuDrawer, type TIcon, titleIcon, touchUI } from "./touch-lib";
 
@@ -22,10 +23,12 @@ export function TitleIcon({ name: N }: { name?: TIcon }) {
 export function Panel({ area, title, sub, onClose: close0, action, children, className, cartOpen, back: back0, icon }: { area: { cartW: string; top?: number; bottom?: number; bg?: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: TIcon }) {
   const fb = useContext(FnBack), back = back0 || (fb ? "Back" : undefined), onClose = !back0 && fb ? fb : close0;
   const d = menuDrawer(area, cartOpen, onClose);
+  // focus moves in, Tab stays inside, focus goes back when it closes (Escape: the Drawer). The Drawer's content is drawn a render later, so the hook gets it once it is there
+  const [winEl, setWinEl] = useState<HTMLDivElement | null>(null), win = useMemo(() => ({ current: winEl }), [winEl]); useWinKeys(win, onClose);
   // a Tremor Drawer over the menu's place, no overlay: the cart stays in view (menuDrawer: a tap on it closes the window and still does what it touched)
   return (
     <Drawer {...d.root}>
-      <DrawerContent {...d.content} aria-describedby={undefined}>
+      <DrawerContent {...d.content} ref={setWinEl} data-win tabIndex={-1} aria-describedby={undefined}>
         <div className="flex items-start justify-between gap-x-4 border-b border-gray-200 pb-4 dark:border-gray-900">
           <div className="mt-1 flex min-w-0 flex-col gap-y-1">
             {back ? <Button variant="ghost" className="-ms-3 h-12 w-fit gap-1.5 px-3 text-base" onClick={onClose}><RiArrowLeftLine className="size-5" aria-hidden="true" />{back}</Button> : null}
@@ -108,11 +111,12 @@ export function SwipeRow({ enabled, onDelete, onTap, onPlus, actions, menu: menu
   return (
     <div className={cx("pos-row-in relative overflow-hidden transition-[opacity,transform] duration-200", gone && "translate-x-5 opacity-0")}>{/* a new line flashes blue */}
       {dx > 0 ? <div className="absolute inset-y-0 left-0 flex items-center bg-emerald-500 ps-5 text-base font-semibold text-white" style={{ width: dx }}>{dx >= PLUS ? "+1" : ""}</div> : null}
+      {/* the buttons over the line take focus; the line under them can't be reached until they close */}
       {menu && actions ? <div className="pos-win-in absolute inset-0 z-10 flex items-center gap-2 bg-white px-3 dark:bg-gray-950" onClick={e => e.stopPropagation()}>
-        {actions.map(a => <Button key={a.label} variant={a.danger ? "destructive" : "secondary"} onClick={() => { setMenu(false); a.onClick(); }} className="h-12 flex-1 text-base">{a.label}</Button>)}
+        {actions.map((a, k) => <Button key={a.label} autoFocus={k === 0} variant={a.danger ? "destructive" : "secondary"} onClick={() => { setMenu(false); a.onClick(); }} className="h-12 flex-1 text-base">{a.label}</Button>)}
         <Button variant="ghost" aria-label="Close" onClick={() => setMenu(false)} className="size-12 shrink-0 p-0"><RiCloseLine className="size-6" aria-hidden="true" /></Button></div> : null}
       {dx < 0 ? <Button type="button" variant="destructive" onClick={() => { open.current = false; setDx(0); onDelete(); }} className="absolute inset-y-0 right-0 h-auto gap-1.5 rounded-none border-0 text-base font-semibold" style={{ width: Math.max(SW, -dx) }}><RiDeleteBinLine className="size-5" aria-hidden="true" />{-dx >= FAR ? "Remove" : "Delete"}</Button> : null}
-      <div className={cx(className, "cursor-pointer")} onClick={onTap} style={{ transform: `translateX(${dx}px)`, touchAction: "pan-y" }}
+      <div className={cx(className, "cursor-pointer")} inert={menu && actions ? true : undefined} onClick={onTap} style={{ transform: `translateX(${dx}px)`, touchAction: "pan-y" }}
         onPointerDown={e => { if (!enabled) return; st.current = { x: e.clientX, y: e.clientY, base: open.current ? -SW : 0, on: false };
           held.current = false; clearTimeout(hold.current); if (actions?.length && !open.current) hold.current = setTimeout(() => { held.current = true; st.current = null; setMenu(true); }, 500); }}
         onPointerMove={e => { const s = st.current; if (!s) return; const mx = e.clientX - s.x, my = e.clientY - s.y;

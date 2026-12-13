@@ -32,6 +32,8 @@ New changes: write them against the live definitions (`select pg_get_functiondef
 
 `2026-12-13-public-menu-lock.sql`: online ordering step 2. Visitors and online customers can no longer read brands, branches, categories, products, modifiers, options, taxes, tax groups or delivery zones directly; staff still read their own business's. Apply only once the ordering page and site middleware that use step 1 are live, or ordering pages stop loading. **Applied** on 13 December 2026 (migration `public_menu_lock`), after the new ordering page was live and checked.
 
+`2026-12-13-online-order-rules.sql`: online orders placed by visitors and online customers must follow the ordering page's rules, not only its prices: Web Ordering on with a Web Ordering sales channel, a store of that brand that's active, not paused and taking that order type, open now (business time zone) or a scheduled time when it's open, items and choices that are shown and not sold out at that store, choice limits, a delivery zone of that store, and the minimum order. Adds `skwyd_store_open(store, time, time zone)`. Staff, the POS, the call center and server integrations are unaffected. **Applied** on 13 December 2026 (migration `online_order_rules`).
+
 ## Tests
 
 See `tests/README.md`.

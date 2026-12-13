@@ -239,10 +239,10 @@ export function CustomerDialog({ c, onClose, onSaved, inline }: { c: any; onClos
             <F l="Phone Number" req><Input type="tel" inputMode="tel" value={num} onChange={e => setNum(e.target.value)} /></F></div>
           <F l="Email"><Input type="email" value={email} onChange={e => setEmail(e.target.value)} /></F>
           <F l="Birth Date"><DateInput value={bday || ""} onChange={setBday} /></F>
-          <div className="flex w-full flex-col gap-1.5"><Label className="font-medium mb-1.5 block">Gender</Label><SelectNative className={sel} value={gender} onChange={e => setGender(e.target.value)}><option value="">None</option><option value="male">Male</option><option value="female">Female</option></SelectNative></div>
+          <div className="flex w-full flex-col gap-1.5"><Label className="font-medium mb-1.5 block">Gender</Label><SelectNative aria-label="Gender" className={sel} value={gender} onChange={e => setGender(e.target.value)}><option value="">None</option><option value="male">Male</option><option value="female">Female</option></SelectNative></div>
           <div className="flex w-full flex-col gap-1.5 col-span-full"><Label htmlFor="cu-2" className="font-medium mb-1.5 block">Customer Notes</Label><Textarea id="cu-2" rows={3} placeholder="Allergies, preferences, gate code…" value={notes} onChange={e => setNotes(e.target.value)} />
             <p className="mt-1.5 text-xs text-gray-500">Shown to the cashier and call center when this customer orders.</p></div>
-          <div className="flex w-full flex-row items-center gap-3 col-span-full"><Switch checked={black} onCheckedChange={v => setBlack(!!v)} /><Label className="text-sm font-normal text-gray-700 dark:text-gray-400">Blacklist</Label></div>
+          <div className="flex w-full flex-row items-center gap-3 col-span-full"><Switch aria-label="Blacklist" checked={black} onCheckedChange={v => setBlack(!!v)} /><Label className="text-sm font-normal text-gray-700 dark:text-gray-400">Blacklist</Label></div>
           {err && <p className="col-span-full text-sm text-red-500">{err}</p>}</>;
   if (inline) return <>{inline(<Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button>)}<Card asChild><form noValidate className={grid} onSubmit={submit}>{fields}</form></Card></>;
   return (

@@ -27,7 +27,7 @@ function Qty({ q, onChange, name }: { q: number; onChange: (d: 1 | -1) => void; 
 export const ModList = ({ i }: { i: CartLine }) => { const l = modLines(i); return l.length ? <ul className="mt-0.5 space-y-0.5 text-xs text-gray-500 dark:text-gray-400">{l.map((x, k) => <li key={k} className={x.startsWith("Note: ") ? "italic" : ""}>{x}</li>)}</ul> : null; };
 const Steps = ({ n }: { n: 1 | 2 }) => (
   <div className="mb-4 flex items-center gap-2 text-sm font-medium text-gray-900 dark:text-gray-50">
-    <span className="flex size-6 items-center justify-center rounded-full bg-blue-500 text-xs text-white">{n === 2 ? <RiCheckLine className="size-3.5" /> : 1}</span>Basket
+    <span className="flex size-6 items-center justify-center rounded-full bg-blue-500 text-xs text-white">{n === 2 ? <RiCheckLine className="size-3.5" aria-hidden="true" /> : 1}</span>Basket
     <span className="h-px flex-1 bg-gray-200 dark:bg-gray-800" />
     <span className={cx("flex size-6 items-center justify-center rounded-full text-xs", n === 2 ? "bg-blue-500 text-white" : "bg-gray-200 text-gray-600 dark:bg-gray-800 dark:text-gray-400")}>2</span><span className={n === 2 ? "" : "text-gray-500 dark:text-gray-400"}>Your details</span>
   </div>
@@ -91,6 +91,9 @@ export function CustSheet() {
   );
 }
 
+/** the ordering rules the database checks (2026-12-13): their messages are written for the customer */
+const RULE = /^(Online ordering is turned off|This store|This order is below|The store isn't open|An item in this order|An option in this order|Choose where to deliver)/;
+
 const AF: [keyof Addr, string, boolean, string?][] = [["label", "Address name", false, "Home, Work…"], ["street", "Area / street *", true], ["building", "Building name / no. *", true], ["floor", "Floor / Apartment no. *", true], ["door", "Door details / Name on intercom", false], ["extra", "Instructions", false, "Apartment, landmark, directions"]];
 
 function Details() {
@@ -132,7 +135,7 @@ function Details() {
       lat: mode === "delivery" && pin ? pin[0] : null, lng: mode === "delivery" && pin ? pin[1] : null, customer_name: name.trim(), phone, address: mode === "delivery" ? addrJoin(af) : null, notes: notes || null,
       items: cart, subtotal: rnd(at.m, t.sub), delivery_fee: t.fee, discount: t.disc, tax: t.tax, total: t.grand, scheduled_at: later && atT ? atT.toISOString() : null, customer_user_id: user.id };
     const { error } = await sb.from("orders").insert(row);
-    if (error) { console.error(error); setBusy(false); return setErr("We couldn't place your order. Please try again or call us."); }
+    if (error) { console.error(error); setBusy(false); return setErr(RULE.test(error.message || "") ? error.message + "." : "We couldn't place your order. Please try again or call us."); }
     if (mode === "delivery" && addr) {   // keep the delivery address for next time
       const ow = own(addr), v = (k: keyof typeof af) => String(af[k] || "").trim();
       const sa: Addr = { id: ow ? ow.id : "a" + nowMs().toString(36), label: v("label") || (ow ? ow.label : "Address"), street: v("street"), building: v("building"), floor: v("floor"), door: v("door"), extra: v("extra"), lat: addr.lat, lng: addr.lng };
