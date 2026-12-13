@@ -69,7 +69,8 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
   const [sel, setSel] = useState<Record<string, number>[]>(() => links.map(l => { const m: Record<string, number> = {};
     if (edit) { edit.options.forEach(o => { if (l.opts.some(y => y.id === o.id) && (!o.modifierId || o.modifierId === l.modifierId)) m[o.id] = (m[o.id] || 0) + 1; }); return m; }
     (l.defaults || []).forEach(id => { if (l.opts.some(o => o.id === id)) m[id] = 1; }); return m; }));
-  const [note, setNote] = useState(edit?.note || ""), [err, setErr] = useState(""), qty = edit?.qty || 1;   // the note and quantity are changed from the cart (Note, − n +), not in this window
+  // as on the Android POS: a note for this item and how many, at the bottom of the window (the note is typed on the on-screen keyboard)
+  const [note, setNote] = useState(edit?.note || ""), [err, setErr] = useState(""), [qty, setQty] = useState(edit?.qty || 1), [kb, setKb] = useState(false);
   // editing a cart line: Save stays greyed until something changes
   const [start] = useState(() => JSON.stringify({ sel, note: edit?.note || "", qty: edit?.qty || 1 })), same = !!edit && JSON.stringify({ sel, note, qty }) === start;
   const cnt = (gi: number) => Object.values(sel[gi]).reduce((a, n) => a + n, 0);
@@ -137,12 +138,17 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
         <Button className="h-14 shrink-0 rounded-md px-7 text-base" disabled={same || missing >= 0} onClick={ok}>{(missing >= 0 ? "Pick " + missName + " · " : edit ? "Save · " : "Add · ") + money(price() * qty)}</Button></>}>
       {err ? <p className="px-5 pt-3 text-sm text-red-600 dark:text-red-500">{err}</p> : null}
       <div className="min-h-0 flex-1 overflow-y-auto p-5">{groups}</div>
+      <div className="flex shrink-0 items-center gap-3 border-t border-gray-200 px-5 py-3 dark:border-gray-800">
+        <Input inputMode="none" value={note} onFocus={() => setKb(true)} onChange={e => setNote(e.target.value)} placeholder="Note for this item" aria-label="Item note" className="flex-1" inputClassName="h-14 text-base" />
+        <Stepper n={qty} lessOff={qty <= 1} onLess={() => setQty(q => Math.max(1, q - 1))} onMore={() => setQty(q => Math.min(99, q + 1))} />
+      </div>
+      {kb ? <Keyboard value={note} onKey={k => (k === "\n" ? setKb(false) : setNote(v => (k === "\b" ? v.slice(0, -1) : (v + k).slice(0, 200))))} /> : null}
     </Panel>);
   return (
     <Sheet title={name} onClose={() => onDone(null)} footer={<>
       <span className="flex-1 text-sm text-red-600 dark:text-red-500">{err}</span>
       <Button variant="secondary" onClick={() => onDone(null)}>Cancel</Button>
-      <Button onClick={ok}>{(edit ? "Save · " : "Add · ") + money(price())}</Button></>}>
+      <Button onClick={ok}>{(edit ? "Save · " : "Add · ") + money(price() * qty)}</Button></>}>
       {groups}
       <h3 className="mb-2 font-semibold text-gray-900 dark:text-gray-50">Item note</h3>
       <Textarea value={note} onChange={e => setNote(e.target.value)} placeholder="No onions, extra spicy…" />

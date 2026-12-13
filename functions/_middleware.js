@@ -25,11 +25,10 @@ export async function onRequest(ctx) {
 const SB = "https://akrezmxgtorkuwxxctyk.supabase.co", SBK = "sb_publishable_tL62keD2HdovsMpI8XAkWg_TPdjaUVh";
 // addresses are saved in lower case (letters, digits, dashes), so an exact match on the lower-cased address finds the brand
 async function brandIcon(res, slug, brandId) {
-  const get = async q => { const r = await fetch(SB + "/rest/v1/" + q, { headers: { apikey: SBK, Authorization: "Bearer " + SBK }, cf: { cacheTtl: 300, cacheEverything: true } }); return r.ok ? r.json() : []; };
-  const b = (await get("brands?select=id,name&deleted=not.is.true&" + (brandId ? "id=eq." + encodeURIComponent(brandId) : "slug=eq." + encodeURIComponent(slug))))[0];
-  if (!b) return res;
-  const st = (await get("settings?select=data&id=eq." + encodeURIComponent("online_" + b.id)))[0];
-  const logo = st?.data?.theme?.logo;
+  const get = async q => { const r = await fetch(SB + "/rest/v1/" + q, { headers: { apikey: SBK, Authorization: "Bearer " + SBK }, cf: { cacheTtl: 300, cacheEverything: true } }); return r.ok ? r.json() : null; };
+  const b = await get("rpc/skwyd_public_brand?" + (brandId ? "p_brand=" + encodeURIComponent(brandId) : "p_slug=" + encodeURIComponent(slug)));   // that brand's name and logo only (2026-12-13 database update)
+  if (!b || !b.id) return res;
+  const logo = b.logo;
   if (!logo || !/^https:\/\//.test(logo)) return res;
   const esc = v => String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
   return new HTMLRewriter()

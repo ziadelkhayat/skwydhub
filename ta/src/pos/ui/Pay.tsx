@@ -8,7 +8,7 @@ import { RadioCardGroup, RadioCardIndicator, RadioCardItem } from "@/components/
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { cx } from "@/components/tremor/utils";
 import { useEffect, useRef, useState } from "react";
-import { bizDate, chg2, CUR2, DEC, due2, expectedCash, money, money2, newId, normPhone, num2, openDay, openShift, payMethods, phoneVariants, quickTender, shiftSales, type Ctx, type PayMethod } from "../lib/pos";
+import { bizDate, chg2, CUR2, DEC, due2, rd, expectedCash, money, money2, newId, normPhone, num2, openDay, openShift, payMethods, phoneVariants, quickTender, shiftSales, type Ctx, type PayMethod } from "../lib/pos";
 import { useStore } from "../lib/store-lib";
 import { NumPad, PadBubble, Sheet, Stepper } from "./Pickers";
 import { touchUI } from "./touch-lib";
@@ -30,8 +30,11 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse }: 
   useEffect(() => { if (pm.type !== "house" || !sb) return; setHa("load"); void (async () => {
     try { const ph = normPhone(String(phone)); const { data: l, error } = await sb.from("customers").select("id,name,house_account,house_limit").in("phone", phoneVariants(ph)).is("deleted_at", null).limit(1); if (error) throw error;
       const c = l?.[0]; if (!c || !c.house_account) return setHa("none");
-      const { data: tx } = await sb.from("house_account_txns").select("kind,amount").eq("customer_id", c.id);
-      setHa({ id: c.id, name: c.name, balance: +(tx || []).reduce((a: number, t: any) => a + (t.kind === "payment" ? +t.amount : -t.amount), 0).toFixed(2), limit: c.house_limit == null ? null : +c.house_limit });
+      // the balance from every charge and payment, a page at a time (the server sends at most 1000 rows per request); an error is a failed check
+      let bal = 0;
+      for (let from = 0; ; from += 1000) { const { data: tx, error: e2 } = await sb.from("house_account_txns").select("kind,amount").eq("customer_id", c.id).order("id").range(from, from + 999); if (e2) throw e2;
+        (tx || []).forEach((t: any) => { bal += t.kind === "payment" ? +t.amount : -t.amount; }); if (!tx || tx.length < 1000) break; }
+      setHa({ id: c.id, name: c.name, balance: rd(bal, DEC(x.S)), limit: c.house_limit == null ? null : +c.house_limit });
     } catch { setHa("err"); } })(); }, [pm.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const haOk = pm.type !== "house" || (typeof ha === "object" && !!ha && !(ha.limit != null && ha.balance - total < -ha.limit - 0.001));
   const a1 = touched ? +v1 || 0 : (v2 ? 0 : total), a2 = c2 ? +v2 || 0 : 0, paid = a1 + (c2 && a2 ? a2 / c2.rate : 0);
@@ -43,7 +46,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse }: 
   const quick = [dueNow, ...quickTender(x.S, cur === 2 && c2 ? 2 : 1).filter(q => q > dueNow + 1e-9)];
   const done = async () => { if (short || busy) return; setBusy(true); setHaErr("");
     if (pm.type === "house") { const err = ha && typeof ha === "object" && onHouse ? await onHouse(ha.id) : "Couldn't check the house account."; if (err) { setHaErr(err); setBusy(false); return; } }
-    onDone({ method: pm.name, type: pm.type, methodId: pm.id, tendered: +(cash ? paid : total).toFixed(2), change: +(cash ? change : 0).toFixed(2),
+    onDone({ method: pm.name, type: pm.type, methodId: pm.id, tendered: rd(cash ? paid : total, DEC(x.S)), change: rd(cash ? change : 0, DEC(x.S)),
       ...(cash && c2 && a2 ? { tendered1: a1, tendered2: a2, currency2: c2.code, rate2: c2.rate, decimals2: c2.dec } : {}) }); };
   const box = (which: 1 | 2) => { const on = cur === which, v = which === 1 ? (touched ? v1 : v2 ? "" : String(total)) : v2;
     return <Card key={which} asChild className={cx("flex-1 p-3 text-left", on && "border-blue-500 ring-1 ring-blue-500 dark:border-blue-500")}><button type="button" onClick={() => setCur(which)}>
@@ -96,7 +99,7 @@ export function ChangeShown({ amount, title, money: m, second, onClose }: { amou
 // Split check (pos.html openSplit): equally between N, or by amount (the last part takes the rest). Each part is then paid on its own.
 function splitParts(total: number, dec: number, mode: "eq" | "amt", n: number, amts: number[]) {
   const r = (v: number) => +(+v).toFixed(dec);
-  if (mode === "eq") { const a = Math.floor(total / n * Math.pow(10, dec)) / Math.pow(10, dec); return Array.from({ length: n }, (_, g) => (g < n - 1 ? a : r(total - a * (n - 1)))); }
+  if (mode === "eq") { const a = Math.floor(total / n * Math.pow(10, dec) + 1e-7) / Math.pow(10, dec); /* + 1e-7: 0.58 / 2 is 0.29 each, not 0.28 + 0.30 */ return Array.from({ length: n }, (_, g) => (g < n - 1 ? a : r(total - a * (n - 1)))); }
   const out = Array.from({ length: n - 1 }, (_, g) => r(amts[g] || 0)); out.push(r(total - out.reduce((a, b) => a + b, 0))); return out;
 }
 export function SplitDialog({ x, total, cur, onDone }: { x: Ctx; total: number; cur: (n: number) => string; onDone: (parts: number[] | null) => void }) {

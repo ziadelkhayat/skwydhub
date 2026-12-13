@@ -45,7 +45,9 @@ const K = { key: "skwyd_devkey", topic: "skwyd_devtopic", device: "wokDevice", c
 export const isNet = (e: any) => !e || e.name === "AuthRetryableFetchError" || e.name === "AbortError" || e.status === 0 ||
   /failed to fetch|network|load failed|timeout|abort|offline/i.test(String(e.message || e));
 // worth trying again later: no connection, the server busy or down (5xx, 429, 408), or no HTTP status at all; other 4xx are refusals
-export const transient = (e: any) => isNet(e) || e.status == null || e.status >= 500 || e.status === 429 || e.status === 408;
+// worth trying again later, not the server refusing the write (as on the Android POS): no connection, a server error (5xx, 408, 429), no error code,
+// or a database connection / resources / timeout / serialization error (08, 53, 57, 40)
+export const transient = (e: any) => isNet(e) || e.status == null || !e.code || e.status >= 500 || e.status === 429 || e.status === 408 || /^(08|53|57|40)/.test(String(e.code));
 
 export type DeviceKey = { key: string; topic: string; deviceId: string };
 
@@ -144,7 +146,8 @@ function toRow(col: string, id: string | null, data: Record<string, any>) {
   if (t === "orders" && row.no != null) row.no = +row.no;
   return row;
 }
-export type Op = { col: Col; op: "set" | "update" | "delete"; id: string; data: Record<string, any>; tries?: number; lastError?: string };
+// deep: objects in the data are merged into what the server has when it's sent (a null value removes that key)
+export type Op = { col: Col; op: "set" | "update" | "delete"; id: string; data: Record<string, any>; deep?: boolean; tries?: number; lastError?: string };
 const OUTBOX = "skwyd_outbox", FAILED = "skwyd_failed";
 // each list is read on its own; one that can't be read is kept as it was under a backup key (the next save would overwrite it), so no sale is lost for good
 export async function readOutbox(): Promise<{ outbox: Op[]; failed: Op[] }> {
@@ -154,6 +157,9 @@ export async function readOutbox(): Promise<{ outbox: Op[]; failed: Op[] }> {
   return { outbox: read(OUTBOX, a), failed: read(FAILED, b) };
 }
 export const saveOutbox = (outbox: Op[], failed: Op[]) => AsyncStorage.multiSet([[OUTBOX, JSON.stringify(outbox)], [FAILED, JSON.stringify(failed)]]).catch(() => {});
+const isObj = (v: any) => !!v && typeof v === "object" && !Array.isArray(v);
+export const deepMerge = (a: any, b: any): any => { const o: any = isObj(a) ? { ...a } : {};
+  for (const [k, v] of Object.entries(b || {})) { if (v === null) delete o[k]; else o[k] = isObj(v) ? deepMerge(o[k], v) : v; } return o; };
 // a refused request throws its error with the HTTP status (0 = no connection), so the outbox knows whether to try again later
 const ok = (r: { error: any; status: number }) => { if (r.error) throw Object.assign(new Error(r.error.message || "Request failed"), r.error, { status: r.status }); };
 export async function send(sb: SupabaseClient, op: Op) {
@@ -161,7 +167,10 @@ export async function send(sb: SupabaseClient, op: Op) {
   if (op.op === "delete") { ok(await sb.from(t).delete().eq("id", op.id)); return; }
   if (op.op === "set") ok(await sb.from(t).upsert(toRow(op.col, op.id, op.data)));
   else { const row: any = toRow(op.col, null, op.data); delete row.id;
-    if (t === "settings") { const cur = await sb.from(t).select("data").eq("id", op.id).maybeSingle(); ok(cur); row.data = { ...(cur.data?.data || {}), ...row.data }; }   // a settings document is merged, never replaced
+    // a settings document is merged, never replaced; with deep, the objects in it (or in a jsonb column such as a device's settings) are merged key by key
+    const keys = Object.keys(row).filter(k => isObj(row[k]) && (op.deep || (t === "settings" && k === "data")));
+    if (keys.length) { const cur: any = await sb.from(t).select(keys.join(",")).eq("id", op.id).maybeSingle(); ok(cur);
+      keys.forEach(k => { row[k] = op.deep ? deepMerge(cur.data?.[k], row[k]) : { ...(cur.data?.[k] || {}), ...row[k] }; }); }
     ok(await sb.from(t).update(row).eq("id", op.id)); }
 }
 // a change shows on screen at once: the list as the server sent it, with the writes still waiting laid over it
@@ -169,6 +178,6 @@ export function applyOp(rows: Row[], op: Op): Row[] {
   if (op.op === "delete") return rows.filter(r => r.id !== op.id);
   const i = rows.findIndex(r => r.id === op.id), out = rows.slice();
   if (op.op === "set") { const r = { ...op.data, id: op.id } as Row; if (i < 0) out.unshift(r); else out[i] = r; }
-  else if (i >= 0) out[i] = { ...out[i], ...op.data, id: op.id };
+  else if (i >= 0) out[i] = op.deep ? { ...deepMerge(out[i], op.data), id: op.id } : { ...out[i], ...op.data, id: op.id };
   return out;
 }

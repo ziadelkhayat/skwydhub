@@ -16,7 +16,8 @@ const TYP: Record<string, string> = { dinein: "In Store", pickup: "Pickup", take
 
 function reportText(x: Ctx, rp: RP, branchName: string) {
   const S = x.S, today = bizDate(x), dev = x.device, sh = openShift(x) || [...S.shifts].filter(s => s.deviceId === dev.id).sort((a, b) => String(b.openedAt).localeCompare(String(a.openedAt)))[0];
-  const inScope = (o: Row) => o.branchId === dev.branchId && (rp === "shift" ? !!sh && o.shiftId === sh.id : bizDate(x, o.createdAt) === today && (rp === "branch" || o.deviceId === dev.id));
+  // a sale counts on the business day it was closed (as End of Day counts it); anything else on the day it was made
+  const inScope = (o: Row) => o.branchId === dev.branchId && (rp === "shift" ? !!sh && o.shiftId === sh.id : bizDate(x, o.status === "closed" ? o.closedAt || o.createdAt : o.createdAt) === today && (rp === "branch" || o.deviceId === dev.id));
   const all = S.orders.filter(inScope), sales = all.filter(o => o.status === "closed"), refunds = all.filter(o => o.status === "refund");
   const voids = S.orders.filter(o => o.branchId === dev.branchId && o.status === "void" && (rp === "shift" ? !!sh && o.shiftId === sh.id : bizDate(x, o.voidedAt || o.updatedAt || o.createdAt) === today && (rp === "branch" || o.deviceId === dev.id)));
   const sum = (l: Row[], f: (o: Row) => any) => +l.reduce((s, o) => s + (+f(o) || 0), 0).toFixed(2);

@@ -16,7 +16,7 @@ import { Table, TableBody, TableCell, TableRow } from "@/components/tremor/Table
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { useRef, useState } from "react";
 import type { Row } from "../lib/db";
-import { afterVoid, bizDate, isAdminUser, lineNet, live, money, openShift, payMethods, pinUser, refundOf, retLeft, userPerms, vrReasons, type Ctx } from "../lib/pos";
+import { afterVoid, bizDate, DEC, rd, isAdminUser, lineNet, live, money, openShift, payMethods, pinUser, refundOf, retLeft, userPerms, vrReasons, type Ctx } from "../lib/pos";
 import { appSet, printers, printJob, type Printer } from "../lib/print";
 import { useStore } from "../lib/store-lib";
 import { Dots, Keypad } from "./Keypad";
@@ -47,12 +47,12 @@ function Approve({ title, perm, S, onDone }: { title: string; perm: string; S: a
 // on the register (sel given): the whole check by default; tapping items in the cart picks them (their quantities are changed here)
 export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; o: Row; onDone: (msg?: string) => void; area?: { cartW: string }; sel?: number[]; setSel?: (f: (q: number[]) => number[]) => void }) {
   const { S, write, sb, cashier, device, branch, online } = useStore();
-  const kind: "void" | "return" = o.status === "closed" ? "return" : "void", a = appSet(S, branch?.brandId), reasons = vrReasons(a);
+  const kind: "void" | "return" = o.status === "closed" ? "return" : "void", a = appSet(S, branch?.brandId), reasons = [...vrReasons(a), "_other"];   // Other… is always there (no reasons set up: it is the only one)
   const max: number[] = (o.items || []).map((i: any, ix: number) => (kind === "return" ? retLeft(o, ix) : +i.qty));
   const [mode0, setMode] = useState<"all" | "items">("all"), [qs0, setQs0] = useState<number[]>(max.map(() => 0));
   const qs = sel ? max.map((_, i) => Math.min(max[i], sel[i] || 0)) : qs0, setQs = setSel || setQs0, mode = sel ? (qs.some(q => q > 0) ? "items" : "all") : mode0;
   const [reason, setReason] = useState(""), [other, setOther] = useState(""), [stock, setStock] = useState<"stock" | "waste">(a.stockAction === "waste" ? "waste" : "stock"), [err, setErr] = useState(""), [appr, setAppr] = useState(false);
-  const picked = mode === "all" ? max : qs, why = reason === "_other" ? other.trim() : reason;
+  const picked = mode === "all" ? max : qs, why = reason === "_other" ? other.trim() : reason, dec = DEC(S);
   // a return: how the money goes back (the order's own payment method to start with)
   const pms = payMethods(x), [pm, setPm] = useState(() => (pms.find(m => m.id === o.payment?.methodId) || pms.find(m => m.name === o.payment?.method) || pms.find(m => m.type === (o.payment?.type || "cash")) || pms[0])?.id || "");
   const pmRow = pms.find(m => m.id === pm);
@@ -70,7 +70,7 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
   const save = async (ok: Row) => {
     if (saving.current) return; saving.current = true;
     const now = new Date().toISOString(), by = cashier?.name || device!.name, st = a.stockAction === "ask" || !a.stockAction ? stock : a.stockAction;
-    const idx: number[] = [], chosen = (o.items || []).map((i: any, ix: number) => { const q = picked[ix] || 0; if (q > 0) idx.push(ix); return { ...i, qty: q, ...(+i.disc ? { disc: +(i.disc * q / i.qty).toFixed(2) } : {}) }; }).filter((i: any) => i.qty > 0);
+    const idx: number[] = [], chosen = (o.items || []).map((i: any, ix: number) => { const q = picked[ix] || 0; if (q > 0) idx.push(ix); return { ...i, qty: q, ...(+i.disc ? { disc: rd(i.disc * q / i.qty, dec) } : {}) }; }).filter((i: any) => i.qty > 0);
     const full = (o.items || []).every((_: any, ix: number) => (picked[ix] || 0) >= max[ix]);
     if (kind === "void") {
       write("orders", o.id, full ? { status: "void", voidReason: why, voidedAt: now, voidedBy: by, updatedAt: now, approvedBy: ok.name, stockAction: st }
@@ -78,19 +78,19 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
     } else {
       const gross = (o.items || []).reduce((s: number, i: any) => s + (+i.price || 0) * (+i.qty || 1) - (+i.disc || 0), 0), share = gross ? (+o.total || 0) / gross : 1, dshare = gross ? 1 - Math.min(+o.discount || 0, gross) / gross : 1;
       const ret = chosen.map((c: any, k: number) => { const orig = o.items[idx[k]] || c, unit = ((+orig.price || 0) * (+orig.qty || 1) - (+orig.disc || 0)) / (+orig.qty || 1);
-        return { ...c, ix: idx[k], refund: +(unit * c.qty * share).toFixed(2), reason: why, stock: st, returnedAt: now, returnedBy: by, approvedBy: ok.name }; });
-      const refund = refundOf(o, picked), rgross = ret.reduce((s: number, r: any) => s + (+r.price || 0) * (+r.qty || 1) - (+r.disc || 0), 0), rdisc = +(rgross * (1 - dshare)).toFixed(2);
+        return { ...c, ix: idx[k], refund: rd(unit * c.qty * share, dec), reason: why, stock: st, returnedAt: now, returnedBy: by, approvedBy: ok.name }; });
+      const refund = refundOf(o, picked, dec), rgross = ret.reduce((s: number, r: any) => s + (+r.price || 0) * (+r.qty || 1) - (+r.disc || 0), 0), rdisc = rd(rgross * (1 - dshare), dec);
       write("orders", "ref_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), { channel: o.channel, source: o.source, type: o.type, status: "refund", refundOf: o.id, brandId: o.brandId || branch?.brandId || null, branchId: device!.branchId, deviceId: device!.id,
         shiftId: openShift(x)?.id || null, agent: by, customerName: o.customerName || "", phone: o.phone || "", items: ret.map(({ ix: _i, refund: _r, returnedAt: _a, returnedBy: _b, approvedBy: _p, reason: _w, stock: _s, ...it }: any) => it),
-        subtotal: -(+rgross.toFixed(2)), discount: -rdisc, total: -refund, tax: -(+((+o.tax || 0) * (o.total ? refund / o.total : 0)).toFixed(2)),
+        subtotal: -rd(rgross, dec), discount: -rdisc, total: -refund, tax: -(rd((+o.tax || 0) * (o.total ? refund / o.total : 0), dec)),
         payment: { method: pmRow?.name || o.payment?.method || "Cash", type: pmRow?.type || o.payment?.type || "cash", methodId: pmRow?.id || o.payment?.methodId || null, tendered: -refund, change: 0 },
         returnReason: why, stockAction: st, approvedBy: ok.name, returnedBy: by, invoiceRef: o.invoiceNo || null, createdAt: now, updatedAt: now }, "set");
-      write("orders", o.id, { updatedAt: now, returnedItems: [...(o.returnedItems || []), ...ret], refundTotal: +((+o.refundTotal || 0) + refund).toFixed(2) });
+      write("orders", o.id, { updatedAt: now, returnedItems: [...(o.returnedItems || []), ...ret], refundTotal: rd((+o.refundTotal || 0) + refund, dec) });
     }
     // stock: a void before the sale used the food → waste takes it out; a return → back to stock puts it back
     const mv = kind === "void" ? (st === "waste" ? "waste" : null) : (st === "stock" ? "restock" : null);
     if (mv && sb) { try { const r = await sb.rpc("skwyd_stock_items", { p_order: o.id, p_items: chosen, p_mode: mv }); if (r.error) console.warn("stock", r.error); } catch (e) { console.warn("stock", e); } }
-    onDone(kind === "void" ? `Voided · approved by ${ok.name}` : `Refund ticket created · ${money(S, refundOf(o, picked))} · approved by ${ok.name}`);
+    onDone(kind === "void" ? `Voided · approved by ${ok.name}` : `Refund ticket created · ${money(S, refundOf(o, picked, dec))} · approved by ${ok.name}`);
   };
   if (appr) return <Approve title={kind === "void" ? "Approve void" : "Approve return"} perm={kind === "void" ? "pos_void" : "pos_return"} S={S} onDone={u => (u ? void save(u) : setAppr(false))} />;
   const title = (kind === "void" ? "Void " : "Return ") + (mode === "items" ? "items" : "order");
@@ -104,11 +104,11 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
         {err && area ? <Callout title={err} variant="error" /> : null}
         {sel ? null
           : <Seg value={mode} onChange={setMode} items={[["all", "Whole order"], ["items", "Choose items"]]} />}
-        {mode === "all" ? sel ? (kind === "return" ? <p className="text-lg text-gray-700 dark:text-gray-300">Refund {money(S, refundOf(o, max))}</p> : null) : <p className="text-sm text-gray-700 dark:text-gray-300">{kind === "void" ? "The whole order will be voided and removed from sales." : `The whole order will be returned and ${money(S, refundOf(o, max))} refunded.`}</p> :
+        {mode === "all" ? sel ? (kind === "return" ? <p className="text-lg text-gray-700 dark:text-gray-300">Refund {money(S, refundOf(o, max, dec))}</p> : null) : <p className="text-sm text-gray-700 dark:text-gray-300">{kind === "void" ? "The whole order will be voided and removed from sales." : `The whole order will be returned and ${money(S, refundOf(o, max, dec))} refunded.`}</p> :
           <div><Table><TableBody>{(o.items || []).map((i: any, ix: number) => sel && !qs[ix] ? null : (
             <TableRow key={ix}><TableCell><p className="font-medium text-gray-900 dark:text-gray-50">{i.name}</p>{i.mods ? <p className="text-xs">{i.mods}</p> : null}</TableCell>
               <TableCell className="text-right"><div className="inline-flex"><Stepper n={qs[ix]} lessOff={!qs[ix]} onLess={() => setQs(q => q.map((v, j) => (j === ix ? Math.max(0, v - 1) : v)))} onMore={() => setQs(q => q.map((v, j) => (j === ix ? Math.min(max[ix], v + 1) : v)))} /></div></TableCell></TableRow>))}</TableBody></Table>
-            {kind === "return" ? <div className="flex justify-between pt-3"><span className="font-medium text-gray-900 dark:text-gray-50">Refund</span><span className="font-bold text-gray-900 dark:text-gray-50">{money(S, refundOf(o, qs))}</span></div> : null}</div>}
+            {kind === "return" ? <div className="flex justify-between pt-3"><span className="font-medium text-gray-900 dark:text-gray-50">Refund</span><span className="font-bold text-gray-900 dark:text-gray-50">{money(S, refundOf(o, qs, dec))}</span></div> : null}</div>}
         {refundBy}
         <div className="space-y-2"><Label>Reason{a.reasonRequired !== false ? " *" : ""}</Label>
           <RadioCardGroup value={reason} onValueChange={setReason} className="grid-cols-3">{reasons.map(r => <RadioCardItem key={r} value={r} className="py-4 text-base font-medium">{r === "_other" ? "Other…" : r}</RadioCardItem>)}</RadioCardGroup>
@@ -121,7 +121,7 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
     </>);
   const lineAmt = (ix: number, q: number) => { const i = o.items[ix]; return (+i.price || 0) * q - (+i.disc || 0) * (q / (+i.qty || 1)); };
   const shown = mode === "all" ? max.map((m, i) => (m > 0 ? i : -1)).filter(i => i >= 0) : pickedIx;
-  const amt = kind === "return" ? refundOf(o, picked) : shown.reduce((a2, ix) => a2 + lineAmt(ix, picked[ix]), 0);
+  const amt = kind === "return" ? refundOf(o, picked, dec) : shown.reduce((a2, ix) => a2 + lineAmt(ix, picked[ix]), 0);
   const regBody = (
     <div className="flex h-full flex-row-reverse gap-6">
       <div className="flex min-w-0 flex-1 flex-col">
@@ -194,7 +194,8 @@ const KIND: [Printer["kind"], string][] = [["receipt", "Receipt"], ["kitchen", "
 const CONN: [string, string][] = [["network", "Network (IP)"], ["bluetooth", "Bluetooth"], ["usb", "USB"], ["builtin", "Built-in"]];
 export function PrintersDialog({ x, onClose }: { x: Ctx; onClose: () => void }) {
   const { write, device } = useStore(), list = printers(device!), [ed, setEd] = useState<Printer | null>(null), [err, setErr] = useState("");
-  const save = (l: Printer[]) => write("devices", device!.id, { settings: { ...(device!.settings || {}), printers: l } });
+  // only the printers are sent, merged into the device's settings as the server has them (other settings changed elsewhere stay)
+  const save = (l: Printer[]) => write("devices", device!.id, { settings: { printers: l } }, "update", true);
   const cats = x.S.categories.filter(c => live(c) && c.channel === "pos"), useCats = cats.length ? cats : x.S.categories.filter(c => live(c) && !c.channel);
   if (ed) {
     const set = (k: keyof Printer, v: any) => { setEd({ ...ed, [k]: v }); setErr(""); }, isNew = !list.some(p => p.id === ed.id);
