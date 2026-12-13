@@ -15,3 +15,5 @@ The snapshot already includes the multi-company change (`2026-11-10-multi-compan
 PIN hashes (`2026-12-12-staff-pins.sql`): after the steps above, apply the migration and run `psql -d live -f supabase/tests/staff-pins-tests.sql`; every line should end in "ok".
 
 Inventory lock and payroll privacy (`2026-12-13-inventory-lock.sql`, `2026-12-13-payroll-private.sql`): after the steps above, apply both and run `inventory-lock-tests.sql`, then `payroll-private-tests.sql`; every line should end in "ok".
+
+Online ordering menu (`2026-12-13-public-menu.sql`, `2026-12-13-public-menu-lock.sql`): after the inventory lock tests (they create the test cashier), apply both and run `public-menu-tests.sql`; every line should end in "ok". With step 1 only, the three "visitor reads … directly" lines show what step 2 closes.
