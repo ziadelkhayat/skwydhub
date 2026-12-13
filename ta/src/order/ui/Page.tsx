@@ -2,6 +2,7 @@
 import { RiShoppingBag3Line } from "@remixicon/react";
 import { useState } from "react";
 import { Button } from "@/components/tremor/Button";
+import { Toaster } from "@/components/tremor/Toaster";
 import { sub } from "../lib/logic";
 import { useOrder } from "../lib/store";
 import { AcctSheet, AuthSheet, FavsSheet, OrdersSheet, UMenu } from "./Account";
@@ -25,12 +26,6 @@ function Bar() {
     </Button></div>;
 }
 
-function Toast() {
-  const { toastMsg } = useOrder();
-  if (!toastMsg) return null;
-  return <div role="status" key={toastMsg.n} className="pointer-events-none fixed inset-x-0 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.75rem)] z-[70] flex justify-center px-4 sm:top-4 sm:bottom-auto"><span className="animate-slide-up-and-fade rounded-full bg-gray-900 sm:animate-slide-down-and-fade px-4 py-2 text-sm font-medium text-white shadow-lg dark:bg-gray-50 dark:text-gray-900">{toastMsg.t}</span></div>;
-}
-
 export function Page({ closed }: { closed: boolean }) {
   const o = useOrder(), [scan, setScan] = useState(false), has = o.cart.length > 0;
   useSharedItem();
@@ -49,7 +44,7 @@ export function Page({ closed }: { closed: boolean }) {
           <AuthSheet /><AcctSheet /><UMenu /><FavsSheet Card={({ p }) => <ItemCard p={p} grid={false} />} /><OrdersSheet /><TrackPage />
           {scan && <QrScan onClose={() => setScan(false)} />}
         </>}
-      <Toast />
+      <Toaster />
     </div>
   );
 }

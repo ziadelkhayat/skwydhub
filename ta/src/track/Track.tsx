@@ -5,8 +5,10 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/tremor/Button";
+import { Callout } from "@/components/tremor/Callout";
 import { Card } from "@/components/tremor/Card";
 import { Textarea } from "@/components/tremor/Textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/components/tremor/Toggle";
 import { cx } from "@/components/tremor/utils";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 
@@ -71,11 +73,10 @@ function Rate({ o, done }: { o: O; done: () => void }) {
     <h2 className="text-center text-lg font-semibold text-gray-900 dark:text-gray-50">How was it?</h2>
     <Stars label={"Your driver" + (o.driver ? ", " + o.driver : "")} v={d} set={setD} />
     <Stars label="Your order" v={r} set={setR} />
-    <div className="mb-3 flex flex-wrap gap-2">{TAGS.map(t => { const on = tags.includes(t);
-      return <Button key={t} variant="secondary" type="button" aria-pressed={on} onClick={() => setTags(x => (on ? x.filter(y => y !== t) : [...x, t]))}
-        className={cx("rounded-full px-3 py-1.5 font-normal shadow-none", on ? "border-blue-500 bg-blue-50 text-blue-700 hover:bg-blue-50 dark:border-blue-500 dark:bg-blue-500/15 dark:text-blue-400 dark:hover:bg-blue-500/15" : "border-gray-200 bg-transparent text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-transparent dark:text-gray-300 dark:hover:bg-gray-900")}>{t}</Button>; })}</div>
+    <ToggleGroup type="multiple" value={tags} onValueChange={setTags} aria-label="What stood out" className="mb-3 flex-wrap justify-start gap-2">
+      {TAGS.map(t => <ToggleGroupItem key={t} value={t} className="rounded-full px-3 font-normal">{t}</ToggleGroupItem>)}</ToggleGroup>
     <Textarea value={note} onChange={e => setNote(e.target.value)} placeholder="Suggestions (optional)" maxLength={900} aria-label="Suggestions" className="min-h-21" />
-    {err && <p className="mt-2 text-center text-sm text-red-600 dark:text-red-500">{err}</p>}
+    {err && <Callout role="alert" variant="error" title={err} className="mt-2 px-3 py-2.5" />}
     <Button className="mt-3 h-11 w-full" disabled={!(d && r)} isLoading={busy} loadingText="Sending…" onClick={send}>Send Rating</Button>
   </Card>;
 }

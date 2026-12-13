@@ -1,5 +1,6 @@
 // Form pieces for checkout and the account: a labelled field, and a phone number with its country code.
 import { useState, type ReactNode } from "react";
+import { Callout } from "@/components/tremor/Callout";
 import { Input } from "@/components/tremor/Input";
 import { Label } from "@/components/tremor/Label";
 import { cx } from "@/components/tremor/utils";
@@ -11,7 +12,10 @@ export function Field({ id, label, children, className }: { id?: string; label: 
   return <div className={cx("space-y-1.5", className)}><Label htmlFor={id} className="font-medium">{label}</Label>{children}</div>;
 }
 export const Sec = ({ children }: { children: ReactNode }) => <h3 className="mt-6 mb-3 text-xs font-semibold tracking-wide text-gray-500 uppercase first:mt-0 dark:text-gray-400">{children}</h3>;
-export const Err = ({ children }: { children: ReactNode }) => (children ? <p role="alert" className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-400">{children}</p> : null);
+/** a message under a form: Tremor's Callout (error, warning, success or info) */
+export const Note = ({ children, variant = "error", className }: { children?: string | false | null; variant?: "error" | "warning" | "success" | "default"; className?: string }) =>
+  (children ? <Callout role={variant === "error" ? "alert" : "status"} variant={variant} title={children} className={cx("mt-3 px-3 py-2.5", className)} /> : null);
+export const Err = ({ children }: { children?: string | false | null }) => <Note>{children}</Note>;
 
 /** a phone number: country code picker, then the number; onChange gets "+96170123456" */
 export function PhoneField({ id, label, value, pub, onChange, disabled }: { id: string; label: ReactNode; value: string; pub: Pub; onChange: (v: string) => void; disabled?: boolean }) {
