@@ -4,17 +4,19 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/tremor/Button";
 import { Drawer, DrawerClose, DrawerContent, DrawerTitle } from "@/components/tremor/Drawer";
 import { cx } from "@/components/tremor/utils";
+import { useFocusBack } from "../lib/focus-back";
 
 const iconBtn = "size-9 border-0 p-0 text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-900";
 
 export function Sheet({ open, onClose, title, back, footer, children, wide, bodyClass }: {
   open: boolean; onClose: () => void; title: ReactNode; back?: () => void; footer?: ReactNode; children: ReactNode; wide?: boolean; bodyClass?: string;
 }) {
+  const fb = useFocusBack();
   return (
     <Drawer open={open} onOpenChange={o => { if (!o) onClose(); }}>
       <DrawerContent aria-describedby={undefined}
         // on open, focus the window itself rather than its first control (no keyboard pops up on a phone), so Tab starts inside it and stays there
-        onOpenAutoFocus={e => { e.preventDefault(); (e.target as HTMLElement | null)?.focus({ preventScroll: true }); }}
+        onOpenAutoFocus={e => { fb.remember(); e.preventDefault(); (e.target as HTMLElement | null)?.focus({ preventScroll: true }); }} onCloseAutoFocus={fb.restore}
         className={cx(
           "mx-0 max-h-[92dvh] overflow-visible p-0 shadow-lg focus-visible:outline-0 sm:p-0 dark:border-gray-800 dark:bg-gray-950",
           "inset-x-0 inset-y-auto bottom-0 w-full rounded-none rounded-t-2xl border-0 border-t max-sm:inset-x-0 data-[state=closed]:animate-none! data-[state=open]:animate-slide-up-and-fade!",

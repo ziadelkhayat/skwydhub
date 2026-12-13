@@ -39,7 +39,7 @@ function Shell({ title, lead, children }: { title: ReactNode; lead: ReactNode; c
     <Toaster />
   </div>;
 }
-const Req = () => <span className="text-red-500">*</span>;
+const Req = () => <span className="text-red-600 dark:text-red-500">*</span>;
 const F = ({ id, l, full, children }: { id: string; l: string; full?: boolean; children: ReactNode }) => (
   <div className={full ? "sm:col-span-2" : ""}><Label htmlFor={id} className="mb-1.5 block">{l} <Req /></Label>{children}</div>
 );

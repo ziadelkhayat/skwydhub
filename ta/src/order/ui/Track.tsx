@@ -9,6 +9,7 @@ import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/tr
 import { Tracker } from "@/components/tremor/Tracker";
 import { cx } from "@/components/tremor/utils";
 import { bcfg, dmy, timeLbl, tkLive, tkStep, tkSteps, tkTitle } from "../lib/logic";
+import { useFocusBack } from "../lib/focus-back";
 import { useOrder } from "../lib/store";
 import type { Mode } from "../lib/types";
 import { MODE_ICON } from "./head-lib";
@@ -45,7 +46,7 @@ function Body() {
       <div className="flex items-center gap-3"><span aria-hidden="true" className="flex size-10 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400 [&>svg]:size-5">{MODE_ICON[modeOf(x.type)]}</span>
         <div className="min-w-0 flex-1"><b className="block text-sm font-semibold">{br?.name || m.brand.name}</b><small className="text-xs text-gray-500 dark:text-gray-400">{x.type === "delivery" ? "Delivery" : x.type === "pickup" ? "Pickup" : "In-Store"} · {isNaN(+d) ? "" : dmy(d) + " · " + timeLbl(d)}</small></div>
         {ph && <Button asChild variant="light" className="size-10 rounded-full p-0 bg-gray-100 text-gray-900 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-50 dark:hover:bg-gray-900"><a href={"tel:" + ph} aria-label="Call the restaurant"><RiPhoneLine className="size-5" /></a></Button>}</div>
-      <ul className="mt-3 space-y-1.5 border-t border-gray-200 pt-3 text-sm dark:border-gray-800">{its.map((it, k) => <li key={k} className="flex gap-2"><span className="text-gray-500 tabular-nums">{+it.qty || 1}×</span><b className="flex-1 font-medium">{it.name}</b><span className="tabular-nums">{usd((+it.price || 0) * (+it.qty || 1))}</span></li>)}</ul>
+      <ul className="mt-3 space-y-1.5 border-t border-gray-200 pt-3 text-sm dark:border-gray-800">{its.map((it, k) => <li key={k} className="flex gap-2"><span className="text-gray-500 dark:text-gray-400 tabular-nums">{+it.qty || 1}×</span><b className="flex-1 font-medium">{it.name}</b><span className="tabular-nums">{usd((+it.price || 0) * (+it.qty || 1))}</span></li>)}</ul>
       <div className="mt-3 flex justify-between border-t border-gray-200 pt-3 text-sm font-semibold dark:border-gray-800"><span>Total</span><span className="tabular-nums">{usd(+(x.total || 0) || 0)}</span></div>
     </Card>
     {tk.wa && (x.id === "_new" || x.id === tk.placed) && <Button asChild variant="secondary" className="gap-1.5 h-11 w-full"><a href={tk.wa} target="_blank" rel="noopener"><RiWhatsappLine className="size-5" />Send it on WhatsApp</a></Button>}
@@ -54,9 +55,9 @@ function Body() {
 }
 
 export function TrackPage() {
-  const o = useOrder(), open = !!o.tk.id;
+  const o = useOrder(), open = !!o.tk.id, fb = useFocusBack();
   return <Dialog open={open} onOpenChange={v => { if (!v) o.trkClose(); }}>
-    <DialogContent aria-describedby={undefined} className="inset-0 flex w-full max-w-none translate-x-0 translate-y-0 flex-col overflow-visible rounded-none border-0 bg-gray-50 p-0 shadow-none focus-visible:outline-0 data-[state=open]:animate-slide-up-and-fade! dark:bg-gray-950">
+    <DialogContent aria-describedby={undefined} onOpenAutoFocus={fb.remember} onCloseAutoFocus={fb.restore} className="inset-0 flex w-full max-w-none translate-x-0 translate-y-0 flex-col overflow-visible rounded-none border-0 bg-gray-50 p-0 shadow-none focus-visible:outline-0 data-[state=open]:animate-slide-up-and-fade! dark:bg-gray-950">
       <div className="flex shrink-0 items-center gap-2 border-b border-gray-200 bg-white px-3 py-2.5 dark:border-gray-800 dark:bg-gray-950">
         <DialogClose asChild><Button variant="ghost" aria-label="Close" className="size-9 border-0 p-0 hover:bg-gray-100 dark:hover:bg-gray-900"><RiCloseLine className="size-5" /></Button></DialogClose>
         <DialogTitle className="flex-1 text-center text-base font-semibold">Track order</DialogTitle><span className="size-9" /></div>
@@ -72,5 +73,5 @@ export function TrackPill() {
   return <Card asChild className="flex w-full items-center gap-3 rounded-xl border-blue-200 bg-blue-50 px-3.5 py-3 text-left shadow-none dark:border-blue-500/30 dark:bg-blue-500/10"><button type="button" onClick={() => o.trkOpen(x.id!)}>
     <span className="relative flex size-2.5"><span className="absolute inline-flex size-full animate-ping rounded-full bg-blue-500 opacity-60" /><span className="relative inline-flex size-2.5 rounded-full bg-blue-500" /></span>
     <span className="min-w-0 flex-1"><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{tkTitle(x)}</b><small className="text-xs text-gray-600 dark:text-gray-400">{x.no ? "Order " + x.no + " · " : ""}Tap to track your order</small></span>
-    <RiArrowRightSLine className="size-5 text-gray-400" /></button></Card>;
+    <RiArrowRightSLine className="size-5 text-gray-500 dark:text-gray-400" /></button></Card>;
 }
