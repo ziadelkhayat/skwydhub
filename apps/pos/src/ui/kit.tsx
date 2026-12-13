@@ -50,14 +50,14 @@ export const Card = ({ style, ...p }: { style?: StyleProp<ViewStyle>; children?:
 // the 0–9 pad used for the activation code and PINs
 export function Pad({ onKey, size = 72, flatFn, c = "Clear", navy, round }: { onKey: (k: string) => void; size?: number; flatFn?: boolean; c?: string; navy?: boolean; round?: boolean }) {   // flatFn: Clear and ⌫ without a box; navy: white keys without a border, navy numbers (sign-in)
   const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "c", "0", "b"];
-  // round: the sign-in and activation screens (option J) — big round navy-outline keys with navy numbers; Clear and ⌫ are grey text
+  // round: the sign-in and activation screens — big round Tremor blue keys with white numbers; Clear and ⌫ are grey text
   if (round) return (
     <View style={{ width: size * 3 + 32, flexDirection: "row", flexWrap: "wrap", gap: 16 }}>
       {keys.map(k => { const fn = k === "c" || k === "b"; return (
         <Pressable key={k} accessibilityRole="button" accessibilityLabel={k === "c" ? "Clear" : k === "b" ? "Delete" : k} onPress={() => onKey(k)}
           style={({ pressed }) => [{ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.95 : 1 }] },
-            fn ? { backgroundColor: pressed ? C.navyOn : "transparent" } : { backgroundColor: pressed ? C.navyOn : "transparent", borderWidth: 1.5, borderColor: C.navyRing }]}>
-          <T w="m" size={fn ? 16 : 30} color={fn ? C.mut : C.navy}>{k === "c" ? c : k === "b" ? "⌫" : k}</T>
+            fn ? { backgroundColor: pressed ? C.bg2 : "transparent" } : { backgroundColor: pressed ? C.brandOn : C.brand }]}>
+          <T w="m" size={fn ? 16 : 30} color={fn ? C.mut : "#fff"}>{k === "c" ? c : k === "b" ? "⌫" : k}</T>
         </Pressable>); })}
     </View>
   );
@@ -66,9 +66,9 @@ export function Pad({ onKey, size = 72, flatFn, c = "Clear", navy, round }: { on
       {keys.map(k => (
         <Pressable key={k} accessibilityRole="button" accessibilityLabel={k === "c" ? "Clear" : k === "b" ? "Delete" : k} onPress={() => onKey(k)}
           style={({ pressed }) => flatFn && (k === "c" || k === "b") ? { width: size, height: Math.round(size * 0.82), borderRadius: R.lg, backgroundColor: pressed ? C.brand50 : "transparent", alignItems: "center", justifyContent: "center" }
-            : [{ width: size, height: flatFn ? Math.round(size * 0.82) : size, borderRadius: R.lg, borderWidth: navy ? 0 : 1, borderColor: C.line, backgroundColor: pressed ? C.brand50 : C.surface, alignItems: "center", justifyContent: "center" },
-              navy ? { shadowColor: "#1E3A8A", shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 } : shadowXs]}>
-          <T w="m" size={k === "c" || k === "b" ? 15 : 24} color={navy ? C.navyInk : k === "c" || k === "b" ? C.mut : C.ink}>{k === "c" ? c : k === "b" ? "⌫" : k}</T>
+            : k === "c" || k === "b" ? [{ width: size, height: flatFn ? Math.round(size * 0.82) : size, borderRadius: R.lg, borderWidth: 1, borderColor: C.line, backgroundColor: pressed ? C.bg2 : C.surface, alignItems: "center", justifyContent: "center" }, shadowXs]
+            : [{ width: size, height: flatFn ? Math.round(size * 0.82) : size, borderRadius: R.lg, backgroundColor: pressed ? C.brandOn : C.brand, alignItems: "center", justifyContent: "center" }, shadowXs]}>{/* number keys: Tremor blue with white numbers */}
+          <T w="m" size={k === "c" || k === "b" ? 15 : 24} color={k === "c" || k === "b" ? C.mut : "#fff"}>{k === "c" ? c : k === "b" ? "⌫" : k}</T>
         </Pressable>
       ))}
     </View>

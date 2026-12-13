@@ -575,8 +575,8 @@ export function Register() {
       <main className="flex h-full min-w-0 flex-1 flex-col gap-3 px-4 pt-3">
         {/* the top buttons and, beside them, the category buttons; search opens in their place */}
         <div className="grid grid-cols-9 gap-2.5">{/* the top buttons that can be pressed now; the others are hidden */}
-          {acts.filter(actOn).map(a => <Button key={a} variant="secondary" className={cx("relative aspect-square w-full flex-col gap-1.5 rounded-lg p-0 text-sm font-medium active:bg-gray-50 dark:active:bg-gray-900", pop === a && "border-blue-500 bg-blue-50 text-blue-700 ring-2 ring-blue-200 active:bg-blue-50 dark:border-blue-500 dark:bg-blue-500/10 dark:text-blue-400 dark:ring-blue-700/30 dark:active:bg-blue-500/10")} disabled={!actOn(a)} onClick={() => { setDlg(null); setFromFn(false); void action(a); }}>{/* the page that was open closes; the pressed one opens */}
-            {(() => { const BI = BTN[a]; return <BI aria-hidden="true" className={cx("size-7", pop === a ? "" : "text-blue-600 dark:text-blue-500")} />; })()}{a}
+          {acts.filter(actOn).map(a => <Button key={a} variant="primary" className={cx("relative aspect-square w-full flex-col gap-1.5 rounded-lg p-0 text-sm font-medium", pop === a && "ring-[3px] ring-blue-300 dark:ring-blue-700")} disabled={!actOn(a)} onClick={() => { setDlg(null); setFromFn(false); void action(a); }}>{/* the page that was open closes; the pressed one opens */}
+            {(() => { const BI = BTN[a]; return <BI aria-hidden="true" className="size-7" />; })()}{a}
             {a === "Retrieve" && heldN ? <span className="absolute -right-1.5 -top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-xs font-bold tabular-nums text-white dark:border-gray-950">{heldN}</span> : null}</Button>)}
         </div>
         {/* search: a tap opens the keyboard under it; Close hides it */}

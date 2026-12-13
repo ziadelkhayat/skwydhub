@@ -57,8 +57,8 @@ function AskPad({ ask, v, setV, sym, ok, tip, onBack, onAdd }: { ask: any; v: st
       <View style={{ height: 52, borderRadius: R.sm, borderWidth: 2, borderColor: C.brand600, paddingHorizontal: 12, alignItems: "flex-end", justifyContent: "center" }}><T w="s" size={24}>{pct ? (v || "0") + "%" : sym + (v || "0")}</T></View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "b"].map(k =>
         <Pressable key={k} accessibilityRole="button" accessibilityLabel={k === "b" ? "Delete" : k} onPress={() => setV(s => typed(k, s))} onLongPress={() => k === "b" && setV(() => "")}
-          style={({ pressed }) => ({ width: "31.5%", height: 48, borderRadius: R.sm, borderWidth: 1, borderColor: C.line, backgroundColor: pressed ? C.brand50 : C.bg2, alignItems: "center", justifyContent: "center" })}>
-          <T w="m" size={18}>{k === "b" ? "⌫" : k}</T></Pressable>)}</View>
+          style={({ pressed }) => ({ width: "31.5%", height: 48, borderRadius: R.sm, backgroundColor: pressed ? C.brandOn : C.brand, alignItems: "center", justifyContent: "center" })}>
+          <T w="m" size={18} color="#fff">{k === "b" ? "⌫" : k}</T></Pressable>)}</View>
       {tip ? <T size={13} w="m" color={C.bad} style={{ textAlign: "center" }}>{tip}</T> : null}
       <Btn kind="primary" height={46} label="Add" disabled={!ok} onPress={onAdd} />
     </View>);
