@@ -1,7 +1,7 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // Touch pieces for the 16:10 tablet: everything a finger presses is at least 52px.
 // Panel: a window over the menu (a Tremor Drawer; the cart stays in view on the left) with its title, a big ✕ and its buttons at the bottom.
-// Chip: a big choice button (categories, filters, quick notes). Pick: a big tile that toggles, with a tick when on.
+// Pick: a big tile that toggles, with a tick when on. Buttons are plain Tremor Buttons with touch sizes (h-12, text-base).
 import { RiArrowLeftLine, RiCheckLine, RiCloseLine, RiDeleteBack2Line, RiDeleteBinLine } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
@@ -44,13 +44,6 @@ export function Panel({ area, title, sub, onClose: close0, action, children, cla
 }
 
 /** the main button of a window or page: 56px, rounded */
-export const Main = ({ children, onClick, disabled, variant = "primary", className }: { children: ReactNode; onClick?: () => void; disabled?: boolean; variant?: "primary" | "secondary" | "destructive"; className?: string }) =>
-  <Button variant={variant} disabled={disabled} onClick={onClick} className={cx("h-12 shrink-0 gap-2 px-6 text-base", className)}>{children}</Button>;
-
-export const Chip = ({ on, onClick, children, className, n }: { on?: boolean; onClick: () => void; children: ReactNode; className?: string; n?: number }) =>
-  <Button type="button" variant={on ? "primary" : "secondary"} onClick={onClick} aria-pressed={!!on} className={cx("h-12 shrink-0 gap-2 px-4 text-base", className)}>   {/* Tremor's primary when picked, secondary when not */}
-    {children}{n != null ? <span className={cx("text-sm", on ? "text-blue-100" : "text-gray-500")}>{n}</span> : null}</Button>;
-
 // every choice tile (discounts, charges, tags, reasons, theme…) the same fixed size: columns of one width, rows of one height,
 // so a tile never grows, shrinks or moves when it's picked or when a keypad opens beside the list
 export const PICK_GRID = "grid content-start grid-cols-[repeat(auto-fill,minmax(0,232px))] auto-rows-[88px] gap-3";

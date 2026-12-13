@@ -19,7 +19,7 @@ import { coSet, money, isoNow } from "@/lib/util";
 import { cx } from "@/components/tremor/utils";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
-import { Main, Panel, SwipeRow } from "./cc/cc-ui";
+import { Panel, SwipeRow } from "./cc/cc-ui";
 import { pageBg } from "./cc/cc-lib";
 import { toast } from "../ui/toast-lib";
 import { startMotion } from "@/pos/ui/motion";
@@ -419,7 +419,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
           </div>
         </main>
       </div>
-      {dlg === "cust" && <Panel area={CC_AREA} cartOpen icon={RiUserLine} title="Customer Details" onClose={custCancel} action={<Main disabled={!custOk || locked || !snapV || JSON.stringify({ cc, num, name, source, brand, branch, addr, addrIx }) === snapV} onClick={() => setDlg("")}>Save</Main>}>
+      {dlg === "cust" && <Panel area={CC_AREA} cartOpen icon={RiUserLine} title="Customer Details" onClose={custCancel} action={<Button disabled={!custOk || locked || !snapV || JSON.stringify({ cc, num, name, source, brand, branch, addr, addrIx }) === snapV} onClick={() => setDlg("")} className="shrink-0 gap-2">Save</Button>}>
         <div className="grid grid-cols-2 gap-4">
               {/* the customer's phone and name, then the order source, brand and store; the delivery address is under both boxes */}
               <Card className="space-y-3 p-4">
@@ -525,7 +525,7 @@ function LineDlg({ it, onClose, onSave, onRemove }: { it: any; onClose: () => vo
   const same = q === (+it.qty || 1) && note.trim() === (it.note || "").trim();
   return <Panel area={CC_AREA} cartOpen icon={RiRestaurantLine} title={it.name} onClose={onClose}
     action={<><Button type="button" variant="destructive" className="shrink-0 gap-2" onClick={onRemove}><RiDeleteBinLine className="size-4" aria-hidden="true" />Remove item</Button>
-      <Main disabled={same} onClick={() => { const x: any = { ...it, qty: q, note: note.trim() }; if (!x.note) delete x.note; onSave(x); }}>Save · {money(line)}</Main></>}>
+      <Button disabled={same} onClick={() => { const x: any = { ...it, qty: q, note: note.trim() }; if (!x.note) delete x.note; onSave(x); }} className="shrink-0 gap-2">Save · {money(line)}</Button></>}>
     <div className="flex items-center gap-3">
       <Input value={note} onChange={e => setNote(e.target.value)} placeholder="Note for this item" aria-label="Item note" autoFocus className="min-w-0 flex-1" />
     </div>

@@ -17,7 +17,7 @@ import { useCallback, useRef, useState } from "react";
 import type { LineDisc } from "@/pos/lib/pos";
 import { orderTags } from "@/pos/ui/pops-lib";
 import { splitPhone } from "@/pos/ui/customer-lib";
-import { AskBox, Main, Panel, Pick, PICK_GRID, Seg, TileAsk, type Area } from "./cc-ui";
+import { AskBox, Panel, Pick, PICK_GRID, Seg, TileAsk, type Area } from "./cc-ui";
 
 const typed = (k: string, s: string) => k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 8 ? s : s === "0" ? k : s + k;
 // nothing changed: the main button stays greyed out
@@ -53,8 +53,8 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
   const addAsk = () => { setPicked(l => [...l, { set: ask, value: +v }]); setAsk(null); setV(""); };
   return (
     <Panel area={area} cartOpen icon={RiPercentLine} title={<span className="flex min-w-0 items-center gap-2">Discount · <span className="truncate text-blue-500">{one ? one.name : lines.length + " items"}</span></span>} onClose={onClose}
-      action={<>{lines.some(l => l.disc) ? <Main variant="secondary" className="text-red-600 dark:text-red-500" onClick={() => onLineDone(lines.map(l => ({ idx: l.idx })))}>Remove</Main> : null}
-        <Main disabled={!res || !(off > 0)} onClick={() => res && onLineDone(res)}>Apply</Main></>}>
+      action={<>{lines.some(l => l.disc) ? <Button variant="destructive" className="shrink-0 gap-2" onClick={() => onLineDone(lines.map(l => ({ idx: l.idx })))}>Remove</Button> : null}
+        <Button disabled={!res || !(off > 0)} onClick={() => res && onLineDone(res)} className="shrink-0 gap-2">Apply</Button></>}>
       <div className="flex h-full gap-6">
         {/* the saved discounts set for items, in tiles: tap several to add them up */}
         <div className="relative flex min-w-0 flex-1 flex-col">
@@ -112,8 +112,8 @@ export function DiscWin({ sym, cur, sub, init, initSet, initList, sets: all = []
   const addAsk = () => { setPicked(l => [...l, { set: ask, value: +v }]); setAsk(null); setV(""); };
   return (
     <Panel area={area} cartOpen icon={RiPercentLine} title={<span className="flex items-center gap-2">Discount · <span className="text-blue-500">Whole order</span></span>} onClose={() => onDone(undefined)}
-      action={<>{was ? <Main variant="secondary" className="text-red-600 dark:text-red-500" onClick={() => onDone(null)}>Remove</Main> : null}
-        <Main disabled={!ok} onClick={() => onDone({ type: "amt", value: save, list: picked })}>Apply</Main></>}>
+      action={<>{was ? <Button variant="destructive" className="shrink-0 gap-2" onClick={() => onDone(null)}>Remove</Button> : null}
+        <Button disabled={!ok} onClick={() => onDone({ type: "amt", value: save, list: picked })} className="shrink-0 gap-2">Apply</Button></>}>
       <div className="flex h-full gap-6">
         {/* the discounts made in the back office, in tiles: tap several to add them up */}
         <div className="relative flex min-w-0 flex-1 flex-col">
@@ -144,7 +144,7 @@ export function ChargesWin({ list, cur, picked, open, area, onDone }: { list: an
   const tap = (c: any) => { const on = p.includes(c.id); if (c.type === "open" && !on) { setAsk(c.id); setV(o[c.id] ? String(o[c.id]) : ""); return; } setAsk(null); setP(l => on ? l.filter(y => y !== c.id) : [...l, c.id]); };
   const addAsk = (id: string) => { setO(m => ({ ...m, [id]: +v })); setP(l => [...new Set([...l, id])]); setAsk(null); setV(""); };
   return (
-    <Panel area={area} title="Charges" onClose={() => onDone(null)} action={<Main disabled={same(p, picked) && JSON.stringify(o) === JSON.stringify(open)} onClick={() => onDone({ picked: p, open: o })}>Apply</Main>}>
+    <Panel area={area} title="Charges" onClose={() => onDone(null)} action={<Button disabled={same(p, picked) && JSON.stringify(o) === JSON.stringify(open)} onClick={() => onDone({ picked: p, open: o })} className="shrink-0 gap-2">Apply</Button>}>
       <div className="relative h-full min-w-0">
         {ask ? <TileAsk key={ask} grid={gridRef} id={ask} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot onEnter={() => { if (+v > 0) addAsk(ask); }} footer={<Button className="w-full" disabled={!(+v > 0)} onClick={() => addAsk(ask)}>Add</Button>}>
           <AskBox label={list.find(c => c.id === ask)?.name}>{v || "0"}</AskBox></TileAsk> : null}
@@ -159,7 +159,7 @@ export function NotesPop({ init, area, onDone }: { init: { receipt: string; kitc
   const [which, setWhich] = useState<"kitchen" | "receipt">("kitchen"), [n, setN] = useState(init), t = n[which];
   return (
     <Panel area={area} title="Notes" onClose={() => onDone(null)}
-      action={<Main disabled={n.kitchen.trim() === (init.kitchen || "").trim() && n.receipt.trim() === (init.receipt || "").trim()} onClick={() => onDone({ kitchen: n.kitchen.trim(), receipt: n.receipt.trim() })}>Save</Main>} className="flex flex-col gap-4">
+      action={<Button disabled={n.kitchen.trim() === (init.kitchen || "").trim() && n.receipt.trim() === (init.receipt || "").trim()} onClick={() => onDone({ kitchen: n.kitchen.trim(), receipt: n.receipt.trim() })} className="shrink-0 gap-2">Save</Button>} className="flex flex-col gap-4">
       <Seg value={which} onChange={setWhich} items={[["kitchen", <><RiRestaurant2Line className="size-4" aria-hidden="true" />Kitchen note</>], ["receipt", <><RiStickyNoteLine className="size-4" aria-hidden="true" />Receipt note</>]]} />
       <div className="relative">
         <Textarea autoCapitalize="sentences" value={t} autoFocus onChange={e => setN(m => ({ ...m, [which]: e.target.value }))} placeholder="Type the note" aria-label={which === "kitchen" ? "Kitchen note" : "Receipt note"} className="min-h-24" />
@@ -172,7 +172,7 @@ export function NotesPop({ init, area, onDone }: { init: { receipt: string; kitc
 export function TagsPop({ S, init, area, onDone }: { S: { settings: any[] }; init: string[]; area: Area; onDone: (ids: string[] | null) => void }) {
   const l = orderTags(S as any), [sel, setSel] = useState(init);
   return (
-    <Panel area={area} title="Tags" onClose={() => onDone(null)} action={<Main disabled={same(sel, init)} onClick={() => onDone(sel)}>Save</Main>}>
+    <Panel area={area} title="Tags" onClose={() => onDone(null)} action={<Button disabled={same(sel, init)} onClick={() => onDone(sel)} className="shrink-0 gap-2">Save</Button>}>
       {!l.length ? <p className="text-sm text-gray-500">No order tags yet. Add them in the back office under Manage → Tags.</p> :
         <div className={PICK_GRID}>{l.map(t => { const on = sel.includes(t.id);
           return <Pick key={t.id} color={t.color} on={on} onClick={() => setSel(v => (on ? v.filter(y => y !== t.id) : [...v, t.id]))} title={<TileTitle icon={RiPriceTag3Line}>{t.name}</TileTitle>} />; })}</div>}
@@ -183,7 +183,7 @@ export function TagsPop({ S, init, area, onDone }: { S: { settings: any[] }; ini
 export function ReasonAsk({ title, reasons, ok = "Save", area, onDone }: { title: string; reasons: string[]; ok?: string; area: Area; onDone: (r: string | null) => void }) {
   const [r, setR] = useState(""), [other, setOther] = useState(""), why = r === "_other" ? other.trim() : r;
   return (
-    <Panel area={area} title={title} onClose={() => onDone(null)} action={<Main disabled={!why} onClick={() => onDone(why)}>{ok === "OK" ? "Save" : ok}</Main>} className="flex flex-col gap-4">
+    <Panel area={area} title={title} onClose={() => onDone(null)} action={<Button disabled={!why} onClick={() => onDone(why)} className="shrink-0 gap-2">{ok === "OK" ? "Save" : ok}</Button>} className="flex flex-col gap-4">
       <div className={PICK_GRID}>{reasons.map(z => <Pick key={z} on={r === z} onClick={() => setR(z)} title={z === "_other" ? "Other…" : z} />)}</div>
       {r === "_other" ? <TInput className="max-w-md" autoFocus placeholder="Type the reason" value={other} onChange={e => setOther(e.target.value)} /> : null}
     </Panel>);
