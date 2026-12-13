@@ -133,7 +133,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
   if (area) return (
     // the options open in the menu's place, in the same rounded window as Discount; the cart stays in view
     <Panel area={area} icon={RiRestaurantLine} title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
-      action={<>{onRemove ? <Button variant="secondary" className="h-14 shrink-0 gap-2 rounded-md px-5 text-base !text-red-600 dark:!text-red-500" onClick={onRemove}><RiDeleteBinLine className="size-5" aria-hidden="true" />Remove item</Button> : null}
+      action={<>{onRemove ? <Button variant="destructive" className="h-14 shrink-0 gap-2 rounded-md px-5 text-base" onClick={onRemove}><RiDeleteBinLine className="size-5" aria-hidden="true" />Remove item</Button> : null}
         <Button className="h-14 shrink-0 rounded-md px-7 text-base" disabled={same || missing >= 0} onClick={ok}>{(missing >= 0 ? "Pick " + missName + " · " : edit ? "Save · " : "Add · ") + money(price() * qty)}</Button></>}>
       {err ? <p className="px-5 pt-3 text-sm text-red-600 dark:text-red-500">{err}</p> : null}
       <div className="min-h-0 flex-1 overflow-y-auto p-5">{groups}</div>
@@ -258,7 +258,7 @@ export function LineExtras({ name, unit, qty, note, disc, discPct, money, canPct
   if (area) return (
     // in the menu's place like Discount: the quantity, the item's note on the keyboard, and Remove
     <Panel area={area} icon={RiRestaurantLine} title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
-      action={<>{!part && !minQty ? <Button variant="secondary" className="h-14 shrink-0 gap-2 rounded-md px-5 text-base !text-red-600 dark:!text-red-500" onClick={() => onDone({ note: n.trim(), remove: true })}><RiDeleteBinLine className="size-5" aria-hidden="true" />Remove item</Button> : null}
+      action={<>{!part && !minQty ? <Button variant="destructive" className="h-14 shrink-0 gap-2 rounded-md px-5 text-base" onClick={() => onDone({ note: n.trim(), remove: true })}><RiDeleteBinLine className="size-5" aria-hidden="true" />Remove item</Button> : null}
         <Button className="h-14 shrink-0 rounded-md px-7 text-base" disabled={q === qty && n.trim() === (note || "").trim() && (noDisc || part === "note" || (+v || 0) === (discPct || disc || 0))} onClick={save}>Save · {money(full - d)}</Button></>}>
       {part !== "disc" ? <NoteQtyBar note={n} setNote={f => setN(f)} qty={q} setQty={f => setQ(f)} minQty={Math.max(1, minQty)} noQty /> : null}
       {part === "note" || noDisc ? null : <div className="space-y-3 p-5">{discount}</div>}
