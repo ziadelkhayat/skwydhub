@@ -101,10 +101,10 @@ export async function fetchAll(sb: SupabaseClient, col: Col): Promise<Row[]> {
     const h = new Map((pins.data as any[]).map(p => [p.id, p.pin_hash]));
     for (const r of data as any[]) r.pin_hash = h.get(r.id) ?? null;
   }
-  const rows = (data as any[]).map(r => fromRow(col, r));
-  AsyncStorage.setItem(K.cache(col), JSON.stringify(rows)).catch(() => {});
-  return rows;
+  return (data as any[]).map(r => fromRow(col, r));
 }
+// kept on the tablet once the rows are the ones shown (an older answer that came in late is not kept)
+export const cacheRows = (col: Col, rows: Row[]) => { AsyncStorage.setItem(K.cache(col), JSON.stringify(rows)).catch(() => {}); };
 
 /** orders of a store from the server, newest first, for business days older than the tablet keeps (or all of them) */
 export async function fetchOrders(sb: SupabaseClient, branchId: string, from: string | null, to: string | null, offset = 0, n = 200): Promise<Row[]> {
@@ -130,7 +130,7 @@ export function listen(sb: SupabaseClient, topic: string, onChange: (table?: str
 
 /* ---------- writes: an outbox on the tablet, sent in order when there is a connection (wokdb.js offline layer) ---------- */
 const COLS: Record<string, Set<string>> = Object.fromEntries(Object.entries({
-  orders: "id brand_id no channel source type status branch_id device_id shift_id zone_id customer_name phone address lat lng table_no notes items subtotal discount_pct discount delivery_fee tax invoice_no total payment agent handled_by accepted_at done_at void_reason voided_at voided_by created_at charges charges_total receipt_notes guests voided_items returned_items refund_total stock_action return_reason returned_at returned_by approved_by refund_of return_no discount_type updated_at closed_at scheduled_at edit_request driver_id driver_name dispatched_at dispatched_by driver_status driver_assigned_at driver_accepted_at picked_at pickup_photo delivered_at track_token driver_lat driver_lng driver_loc_at rating_driver rating_order rating_note rated_at driver_settled_at driver_settled_by promo invoice_ref",
+  orders: "id brand_id no channel source type status branch_id device_id shift_id zone_id customer_name phone address lat lng table_no notes items subtotal discount_pct discount delivery_fee tax invoice_no total payment agent handled_by accepted_at done_at void_reason voided_at voided_by created_at charges charges_total receipt_notes guests voided_items returned_items refund_total stock_action return_reason returned_at returned_by approved_by refund_of return_no discount_type updated_at closed_at scheduled_at edit_request driver_id driver_name dispatched_at dispatched_by driver_status driver_assigned_at driver_accepted_at picked_at pickup_photo delivered_at track_token driver_lat driver_lng driver_loc_at rating_driver rating_order rating_note rated_at driver_settled_at driver_settled_by merged_into merged_at discounts discount_name promo invoice_ref",
   shifts: "id device_id branch_id cashier opening_cash opened_at closed_at orders sales expected_cash counted_cash difference",
   day_closes: "id branch_id business_date closed_at closed_by device_id orders sales created_at",
   devices: "id name type branch_id code activated_at last_seen deleted created_at reference settings",
@@ -146,10 +146,13 @@ export function toRow(col: string, id: string | null, data: Record<string, any>)
   return row;
 }
 // deep: objects in the data are merged into what the server has when it's sent (a null value removes that key)
-export type Op = { col: Col; op: "set" | "update"; id: string; data: Record<string, any>; deep?: boolean; tries?: number; lastError?: string };
+export type Op = { col: Col; op: "set" | "update" | "delete"; id: string; data: Record<string, any>; deep?: boolean; tries?: number; lastError?: string };
 const OUTBOX = "skwyd_outbox", FAILED = "skwyd_failed";
-// each list read on its own: a broken failed list never loses the waiting writes
-const readList = async (k: string): Promise<Op[]> => { try { const v = await AsyncStorage.getItem(k); const l = v ? JSON.parse(v) : []; return Array.isArray(l) ? l : []; } catch (e) { console.warn("outbox", k, e); return []; } };
+// each list read on its own: a broken failed list never loses the waiting writes. One that can't be parsed is kept as it was
+// under a backup key first (the next save would overwrite it), so no sale is lost for good
+const readList = async (k: string): Promise<Op[]> => { let v: string | null = null;
+  try { v = await AsyncStorage.getItem(k); if (!v) return []; const l = JSON.parse(v); if (Array.isArray(l)) return l; } catch (e) { console.warn("outbox", k, e); }
+  if (v) { await AsyncStorage.setItem(k + "_bad_" + Date.now(), v).catch(() => {}); console.warn("outbox unreadable, kept under a backup key", k); } return []; };
 export async function readOutbox(): Promise<{ outbox: Op[]; failed: Op[] }> {
   return { outbox: await readList(OUTBOX), failed: await readList(FAILED) };
 }
@@ -161,6 +164,7 @@ export const deepMerge = (a: any, b: any): any => { const o: any = isObj(a) ? { 
 const fail = (r: { error: any; status?: number }) => { if (r.error) throw Object.assign(r.error, { status: r.error.status ?? r.status }); };
 export async function send(sb: SupabaseClient, op: Op) {
   const t = tableOf(op.col);
+  if (op.op === "delete") { fail(await sb.from(t).delete().eq("id", op.id)); return; }
   if (op.op === "set") fail(await sb.from(t).upsert(toRow(op.col, op.id, op.data)));
   else { const row: any = toRow(op.col, null, op.data); delete row.id;
     // a settings document is merged, never replaced; with deep, the objects in it (or in a jsonb column) are merged key by key
@@ -171,6 +175,7 @@ export async function send(sb: SupabaseClient, op: Op) {
 }
 // a change shows on screen at once: the list as the server sent it, with the writes still waiting laid over it
 export function applyOp(rows: Row[], op: Op): Row[] {
+  if (op.op === "delete") return rows.filter(r => r.id !== op.id);
   const i = rows.findIndex(r => r.id === op.id), out = rows.slice();
   if (op.op === "set") { const r = { ...op.data, id: op.id } as Row; if (i < 0) out.unshift(r); else out[i] = r; }
   else if (i >= 0) out[i] = op.deep ? { ...deepMerge(out[i], op.data), id: op.id } : { ...out[i], ...op.data, id: op.id };

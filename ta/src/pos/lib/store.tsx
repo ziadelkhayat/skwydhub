@@ -14,7 +14,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   type Box = { outbox: Op[]; failed: Op[]; sent: { op: Op; mark: number }[] };
   const [box, setBox] = useState<Box>({ outbox: [], failed: [], sent: [] });
   const boxRef = useRef(box); boxRef.current = box;
-  const S = useMemo(() => { const ops = [...box.failed, ...box.sent.map(s => s.op), ...box.outbox]; if (!ops.length) return base;
+  const S = useMemo(() => { const ops = [...box.sent.map(s => s.op), ...box.failed, ...box.outbox];   // oldest first: a record's sent writes are older than its refused ones if (!ops.length) return base;
     const o: any = { ...base }; ops.forEach(op => { o[op.col] = applyOp(o[op.col] || [], op); }); return o as Data; }, [base, box]);
   const [online, setOnline] = useState(true);
   const [cashier, setCashier] = useState<Row | null>(null);
@@ -22,12 +22,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [gen, setGen] = useState(0);
   const sb = useMemo(() => (dk ? client(dk) : null), [dk]);
   const timers = useRef<Record<string, any>>({});
+  const [fresh, setFresh] = useState<Record<string, boolean>>({});   // collections loaded from the server since the app opened
 
   // 1. the device key on this tablet decides: activate, or open the register
+  // each step on its own: storage that can't be read never leaves "Loading the register…" up (the server sends the data again)
   useEffect(() => { void (async () => {
-    const k = await readDeviceKey();
+    let k: DeviceKey | null = null;
+    try { k = await readDeviceKey(); } catch (e) { console.warn("device key", e); }
     if (!k) { setPhase("activate"); return; }
-    setBase({ ...emptyData(), ...(await readCache()) }); setBox({ ...(await readOutbox()), sent: [] });
+    setFresh({});
+    try { setBase({ ...emptyData(), ...(await readCache()) }); } catch (e) { console.warn("cache", e); setBase(emptyData()); }
+    try { const b = { ...(await readOutbox()), sent: [] }; boxRef.current = b; setBox(b); } catch (e) { console.warn("outbox", e); }
     setDk(k);
   })(); }, [gen]);
 
@@ -40,7 +45,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const n = ++seq.current;
       try { const rows = await fetchAll(sb, col); setOnline(true);
         if (n < (shown.current[col] || 0)) return; shown.current[col] = n;
-        setBase(s => ({ ...s, [col]: rows })); cacheRows(col, rows);
+        setBase(s => ({ ...s, [col]: rows })); cacheRows(col, rows); setFresh(f => (f[col] ? f : { ...f, [col]: true }));
         const nb = { ...boxRef.current, sent: boxRef.current.sent.filter(z => z.op.col !== col || z.mark > n) }; boxRef.current = nb; setBox(nb); }
       catch (e) { if (isNet(e)) setOnline(false); else console.warn("load", col, e); }
     }, 150);
@@ -48,8 +53,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const reload = () => { COLLECTIONS.forEach(load); void flush(); };
 
   // send the waiting writes in order. No connection or a busy server (5xx, 429): stop and try again later.
-  // A refused write is tried 3 times, then set aside in failed (still shown, Retry sends it again); a new order or shift is never set aside:
-  // it stays first in line, so the changes made to it after it don't go ahead of it
+  // A refused write is tried 3 times, then set aside in failed (still shown, never thrown away, Retry sends it again). The writes behind it
+  // keep going, so one refused order never holds back the sales after it; later writes to the same record are set aside with it, so they
+  // never go ahead of it and Retry sends them in their order
   const busy = useRef(false);
   const put = (nb: Box) => { boxRef.current = nb; setBox(nb); void saveOutbox(nb.outbox, nb.failed); };
   const flush = async () => {
@@ -58,6 +64,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const touched = new Set<Col>();
       while (boxRef.current.outbox.length) {
         const op = boxRef.current.outbox[0];
+        if (boxRef.current.failed.some(f => f.col === op.col && f.id === op.id)) { const b = boxRef.current; put({ ...b, outbox: b.outbox.slice(1), failed: [...b.failed, op] }); continue; }
         try { await send(sb, op); touched.add(op.col); setOnline(true);
           const b = boxRef.current; put({ ...b, outbox: b.outbox.slice(1), sent: [...b.sent, { op, mark: ++seq.current }] }); }
         catch (e: any) {
@@ -65,16 +72,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           console.warn("sync", op, e);
           if (transient(e)) break;
           const tries = (op.tries || 0) + 1, bad = { ...op, tries, lastError: e?.message || String(e) }, b = boxRef.current;
-          const keep = op.op === "set" && (op.col === "orders" || op.col === "shifts");
-          if (tries >= 3 && !keep) { put({ ...b, outbox: b.outbox.slice(1), failed: [...b.failed, bad] }); continue; }
+          if (tries >= 3) { put({ ...b, outbox: b.outbox.slice(1), failed: [...b.failed, bad] }); continue; }
           put({ ...b, outbox: [bad, ...b.outbox.slice(1)] }); break;
         }
       }
       touched.forEach(load);
     } finally { busy.current = false; }
   };
-  const write = (col: Col, id: string, data: Record<string, any>, op: "set" | "update" | "delete" = "update") => {
-    put({ ...boxRef.current, outbox: [...boxRef.current.outbox, { col, op, id, data }] }); setTimeout(flush, 0);
+  const write = (col: Col, id: string, data: Record<string, any>, op: "set" | "update" | "delete" = "update", deep = false) => {
+    put({ ...boxRef.current, outbox: [...boxRef.current.outbox, { col, op, id, data, ...(deep ? { deep } : {}) }] }); setTimeout(flush, 0);
   };
   // Retry: the refused writes go back first in line (they are older than the ones waiting), counted from zero again
   // (not while a write is on its way: the line would change under it)
@@ -101,7 +107,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const device = dk ? S.devices.find(d => d.id === dk.deviceId) || null : null;
   const branch = device ? S.branches.find(b => b.id === device.branchId) || null : null;
-  const value: Store = { phase, S, device, branch, online, cashier, setCashier, sb, reload, restart: () => setGen(g => g + 1), write, pending: box.outbox.length, retry,
-    failed: box.failed.length + box.outbox.filter(op => (op.tries || 0) >= 3).length };   // refused: set aside, or a new order stuck first in line
+  const value: Store = { phase, S, device, branch, online, cashier, setCashier, sb, reload, restart: () => setGen(g => g + 1), write, pending: box.outbox.length, retry, fresh: !!(fresh.orders && fresh.devices),
+    failed: box.failed.length };   // refused and set aside (Retry)
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
