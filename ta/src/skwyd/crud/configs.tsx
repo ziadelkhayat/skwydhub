@@ -201,6 +201,7 @@ const TYPE_LBL: Record<string, string> = { dinein: "In Store", fast: "In Store",
 const PM_TYPES: [string, string][] = [["cash", "Cash"], ["card", "Card"], ["other", "Other"]];
 const sysSrc = (n: string) => /^(web|api)$/i.test(String(n || "").trim());
 const isAdminRow = (r: Row) => !!r && (r.role === "owner" || r.role === "admin");
+// "slick:" is the salt every saved PIN hash was made with: changing it would make every saved PIN stop working
 export async function pinHash(id: string, pin: string) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("slick:" + id + ":" + pin)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 
 export const CRUD: Record<string, CrudCfg> = {
@@ -216,7 +217,7 @@ export const CRUD: Record<string, CrudCfg> = {
     fields: [{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name Localized" }, { k: "reference", l: "Reference" }],
   },
   products: {
-    col: "products", title: "Items", one: "Item", needs: ["categories", "tax_groups", "modifiers", "settings", "inv_items"], detail: "/item", urlFilter: ["cat", "categoryId"], io: ITEM_IO,
+    col: "products", title: "Items", one: "Item", bulkEdit: true, needs: ["categories", "tax_groups", "modifiers", "settings", "inv_items"], detail: "/item", urlFilter: ["cat", "categoryId"], io: ITEM_IO,
     canDelete: (r, s) => { const p = s.products.find(x => live(x) && x.id !== r.id && (x.variants || []).some((v: any) => v.productId === r.id));
       return p ? `Can't delete ${r.name}. It's a variant of ${p.name}. Remove it from ${p.name}'s variants first.` : ""; },
     kids: (r, s) => (r.variants || []).map((v: any) => s.products.find(x => x.id === v.productId && live(x))).filter(Boolean) as Row[],
@@ -266,7 +267,7 @@ export const CRUD: Record<string, CrudCfg> = {
     unique: "name",
   },
   "modifier-options": {
-    col: "modifier_options", title: "Modifier Options", one: "Modifier Option", needs: ["modifiers", "tax_groups", "inv_items", "settings"], tabs: allDel, urlFilter: ["mod", "modifierId"], detail: "/option", io: OPTION_IO,
+    col: "modifier_options", title: "Modifier Options", one: "Modifier Option", bulkEdit: true, needs: ["modifiers", "tax_groups", "inv_items", "settings"], tabs: allDel, urlFilter: ["mod", "modifierId"], detail: "/option", io: OPTION_IO,
     filters: s => { const al: any = s.settings.find(x => x.id === "allergens") || {}, alls: string[] = Array.isArray(al.list) ? al.list : [...new Set(s.modifier_options.flatMap(o => o.allergens || []))] as string[];
       return [{ k: "name", l: "Name", get: r => r.name + " " + (r.nameAr || "") }, { k: "mod", l: "Modifiers", t: "multi", opts: s.modifiers.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(m => [m.id, m.name]), get: r => r.modifierId },
         { k: "sku", l: "SKU", get: r => r.sku },

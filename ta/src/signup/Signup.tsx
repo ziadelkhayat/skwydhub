@@ -124,7 +124,7 @@ export default function Signup() {
   // signed in (right after sign-up, or back from the confirmation email): show the account number
   const welcome = async () => {
     let d: Sub | null = null;
-    for (let i = 0; i < 5 && !d?.company; i++) { const r = await sb.rpc("slick_my_subscription"); d = r.data as Sub | null; if (!d?.company) await new Promise(res => setTimeout(res, 800)); }
+    for (let i = 0; i < 5 && !d?.company; i++) { const r = await sb.rpc("skwyd_my_subscription"); d = r.data as Sub | null; if (!d?.company) await new Promise(res => setTimeout(res, 800)); }
     if (!d?.company) { await sb.auth.signOut({ scope: "local" }); return setView({ k: "form", msg: "This login isn't linked to a business. Sign in instead, or contact Skwyd Hub." }); }
     try { localStorage.setItem("skwyd_acct", d.company.accountNo || ""); } catch { /* private mode */ }
     setView({ k: "welcome", d });
@@ -132,7 +132,7 @@ export default function Signup() {
   useEffect(() => {
     void (async () => {   // back from the confirmation email (or still signed in during the trial): straight to the account number
       const { data: { session } } = await sb.auth.getSession();
-      if (session) { const r = await sb.rpc("slick_my_subscription"); const d = r.data as Sub | null; if (d?.company && d.status === "trial") return welcome(); }
+      if (session) { const r = await sb.rpc("skwyd_my_subscription"); const d = r.data as Sub | null; if (d?.company && d.status === "trial") return welcome(); }
       setView({ k: "form", msg: "" });
     })();
   }, []);

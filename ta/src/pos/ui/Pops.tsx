@@ -92,7 +92,7 @@ function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }: { lin
           <div ref={gridRef} className={cx(PICK_GRID, "relative min-h-0 flex-1 overflow-y-auto")}>
             {sets.map(x => { const z = picked.find(y => y.set.id === x.id), on = !!z || ask?.id === x.id, isP = x.type !== "fixed", big = !isP && !x.open && +x.amount > cap + 1e-9;   // an amount more than the item: greyed
               return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={big && !z} onClick={() => tap(x)}
-                title={<span className="flex items-center gap-2.5">{isP ? <RiPercentLine className="size-6 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" /> : <RiMoneyDollarCircleLine className="size-6 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" />}<span className="truncate">{x.name}</span></span>}
+                title={<span className="flex items-center gap-2.5">{isP ? <RiPercentLine className="size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /> : <RiMoneyDollarCircleLine className="size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />}<span className="truncate">{x.name}</span></span>}
                 sub={<span className="tabular-nums">{x.open ? (z ? (isP ? z.value + "%" : cur(z.value)) : isP ? "Open %" : "Open amount") : isP ? (+x.amount || 0) + "%" : cur(+x.amount || 0)}</span>} /></div>; })}
           </div>}
         </div>
@@ -154,7 +154,7 @@ function DiscWin({ sym, cur, sub, init, initSet, initList, sets: all = [], saveO
           <div ref={gridRef} className={cx(PICK_GRID, "relative min-h-0 flex-1 overflow-y-auto")}>
             {sets.map(x => { const why = (offOf ? offOf(x) : "") || (x.type === "fixed" && !x.open && +x.amount > sub + 1e-9 ? "More than the order" : ""), z = picked.find(y => y.set.id === x.id), on = !!z || ask?.id === x.id, isP = x.type !== "fixed";
               return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={!!why && !z} onClick={() => tap(x)}
-                title={<span className="flex items-center gap-2.5">{isP ? <RiPercentLine className="size-6 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" /> : <RiMoneyDollarCircleLine className="size-6 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" />}<span className="truncate">{x.name}</span></span>}
+                title={<span className="flex items-center gap-2.5">{isP ? <RiPercentLine className="size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /> : <RiMoneyDollarCircleLine className="size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />}<span className="truncate">{x.name}</span></span>}
                 sub={<span className="tabular-nums">{x.open ? (z ? (isP ? z.value + "%" : cur(z.value)) : isP ? "Open %" : "Open amount") : isP ? (+x.amount || 0) + "%" : cur(+x.amount || 0)}</span>} /></div>; })}
           </div>
         </div>
@@ -184,7 +184,7 @@ function ChargesWin({ list, cur, picked, open, area, onDone }: { list: any[]; cu
         <div className="min-w-0 flex-1 relative">
           {ask ? <TileAsk key={ask} grid={gridRef} id={ask} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot onEnter={() => { if (+v > 0) {  setO(m => ({ ...m, [ask]: +v })); setP(l => [...new Set([...l, ask])]); setAsk(null); setV("");  } }} footer={<Button className="h-12 shrink-0 gap-2 px-6 text-base w-full" disabled={!(+v > 0)} onClick={() => {  setO(m => ({ ...m, [ask]: +v })); setP(l => [...new Set([...l, ask])]); setAsk(null); setV("");  }}>Add</Button>}><div className="flex h-20 items-center justify-between gap-3 rounded-lg border-2 border-blue-600 px-5 dark:border-blue-500"><span className="min-w-0 truncate text-sm text-gray-500 dark:text-gray-400">{list.find(c => c.id === ask)?.name}</span><span className="text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v || "0"}</span></div></TileAsk> : null}
           {!list.length ? <p className="text-gray-500 dark:text-gray-400">No charges for this order type. Add them in the back office under Manage → Charges.</p> : <>
-            <div ref={gridRef} className={cx(PICK_GRID, "relative")}>{list.map(c => <div key={c.id} data-tile={c.id}><Pick color={c.color} on={p.includes(c.id) || ask === c.id} onClick={() => tap(c)} title={<span className="flex items-center gap-2.5"><RiMoneyDollarCircleLine className="size-6 text-blue-600 dark:text-blue-500" aria-hidden="true" />{c.name}</span>} sub={amt(c)} /></div>)}</div></>}
+            <div ref={gridRef} className={cx(PICK_GRID, "relative")}>{list.map(c => <div key={c.id} data-tile={c.id}><Pick color={c.color} on={p.includes(c.id) || ask === c.id} onClick={() => tap(c)} title={<span className="flex items-center gap-2.5"><RiMoneyDollarCircleLine className="size-6 text-gray-500 dark:text-gray-400" aria-hidden="true" />{c.name}</span>} sub={amt(c)} /></div>)}</div></>}
         </div>
       </div>
     </Panel>);
@@ -240,7 +240,7 @@ export function TagsPop({ S, init, area, onDone }: { S: Data; init: string[]; ar
     <Panel area={area} title="Tags" onClose={() => onDone(null)} action={<Button disabled={same(sel, init)} onClick={() => onDone(sel)} className="h-12 shrink-0 gap-2 px-6 text-base">Save</Button>}>
       {!l.length ? <p className="text-gray-500 dark:text-gray-400">No order tags yet. Add them in the back office under Manage → Tags.</p> :
         <div className={PICK_GRID}>{l.map(t => { const on = sel.includes(t.id);
-          return <Pick key={t.id} color={t.color} on={on} onClick={() => setSel(v => (on ? v.filter(y => y !== t.id) : [...v, t.id]))} title={<span className="flex items-center gap-2.5"><RiPriceTag3Line className="size-6 text-blue-600 dark:text-blue-500" aria-hidden="true" />{t.name}</span>} />; })}</div>}
+          return <Pick key={t.id} color={t.color} on={on} onClick={() => setSel(v => (on ? v.filter(y => y !== t.id) : [...v, t.id]))} title={<span className="flex items-center gap-2.5"><RiPriceTag3Line className="size-6 text-gray-500 dark:text-gray-400" aria-hidden="true" />{t.name}</span>} />; })}</div>}
     </Panel>);
 }
 

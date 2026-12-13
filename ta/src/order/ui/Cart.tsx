@@ -122,7 +122,7 @@ function Details() {
     if (!bid) { setErr(mode === "delivery" ? (addr ? "We don't deliver to this location. Change it from the top of the page." : "Set your delivery location first.") : "Choose a store first."); setTimeout(() => o.setSheet({ k: "loc", view: "main" }), 900); return; }
     const later = when === "later" && !!co.schedule && !!b, atT = later ? new Date(+time) : null;
     if (bcfg(m, bid).paused) return setErr(`${b?.name || "This store"} isn't taking web orders right now.`);
-    if (!later && b && !brOpenNow(b, mode)) { const hh = brHoursToday(b); return setErr(`${b.name} is closed now${hh && hh !== "closed today" ? " · opening hours today " + hh : ""}.${co.schedule ? " Schedule your order instead." : " Please order when it's open."}`); }
+    if (!later && b && !brOpenNow(b, mode)) { const hh = brHoursToday(b); return setErr(`${b.name} is closed now${hh && !hh.endsWith("closed today") ? " · opening hours today " + hh : ""}.${co.schedule ? " Schedule your order instead." : " Please order when it's open."}`); }
     if (later && !(atT && +atT)) return setErr("Pick a time for your order.");
     const need: [string, string][] = [["cName", name], ["cPhone", phone], ...(mode === "delivery" ? [["cA_street", af.street], ["cA_building", af.building], ["cA_floor", af.floor]] as [string, string][] : [])];
     for (const [id, v] of need) if (!String(v || "").trim()) { document.getElementById(id)?.focus(); return setErr("Please fill in the required fields."); }

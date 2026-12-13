@@ -21,3 +21,34 @@ export const unitCost = (items: Row[]) => { const of = (id: string) => items.fin
 // a movement's kind, read from its note and reference
 export const moveType = (r: any) => { const n = (r.note || "") + " " + (r.batch || "");
   if (/Consumption from order/i.test(n)) return "Sale"; if (/voided|Return/i.test(n)) return "Return"; if (/Waste/i.test(n)) return "Waste"; if (/Purchase/i.test(n)) return "Purchase"; if (/Transfer loss/i.test(n)) return "Transfer Loss"; if (/Transfer/i.test(n)) return "Transfer"; if (/production/i.test(n)) return "Production"; if (/adjust/i.test(n)) return "Adjustment"; return "Count"; };
+
+/** recipe costs: an ingredient line costs qty ÷ factor × the item's unit cost; a produced item with no cost is valued at its ingredients */
+export function costing(items: Row[]) {
+  const of = (id: string) => items.find(i => i.id === id);
+  const unit = (it: any, depth = 0): number => !it ? 0 : (+it.cost || ((it.ingredients || []).length && depth < 4 ? recipe(it.ingredients, depth + 1) : 0));
+  const ing = (it: any, qty: number, depth = 0) => !it ? 0 : (+qty || 0) / (+it.factor || 1) * unit(it, depth);
+  const act = (l: any) => l?.action === "remove" || l?.action === "replace" ? l.action : "add";
+  const recipe = (list: any[], depth = 0): number => (list || []).reduce((s, l) => s + (act(l) === "remove" ? 0 : ing(of(act(l) === "replace" ? l.withId : l.itemId), l.qty, depth)), 0);
+  return { of, recipe };
+}
+
+/* ---------- stock levels: minimum, par and maximum per store or warehouse (settings "inv_levels") ---------- */
+export type Lvl = { min?: number; par?: number; max?: number };
+export const levelsDoc = (settings: Row[]): Record<string, Record<string, Lvl>> => ((settings.find(x => x.id === "inv_levels") as any)?.levels) || {};
+const num = (v: unknown) => v === "" || v == null || isNaN(+(v as number)) ? undefined : +(v as number);
+/** an item's levels at a place; a place with none set uses the item's own (older, for every place) */
+export const levelOf = (levels: Record<string, Record<string, Lvl>>, itemId: string, loc: string, item?: Record<string, any> | null): Lvl => {
+  const l = levels[itemId]?.[loc]; if (l) return { min: num(l.min), par: num(l.par), max: num(l.max) };
+  return { min: num(item?.minLevel), par: num(item?.parLevel), max: num(item?.maxLevel) }; };
+/** out: none left; low: under the minimum; par: under par (time to reorder); over: above the maximum; ok; none: no levels set */
+export const levelState = (qty: number | undefined, lv: Lvl): "out" | "low" | "par" | "over" | "ok" | "none" => {
+  if (lv.min == null && lv.par == null && lv.max == null) return "none";
+  const q = qty ?? 0; if (q <= 0) return "out"; if (lv.min != null && q < lv.min) return "low"; if (lv.par != null && q < lv.par) return "par"; if (lv.max != null && q > lv.max) return "over"; return "ok"; };
+/** how much to order to get back to par (or the maximum, or the minimum when that's all there is) */
+export const toOrder = (qty: number | undefined, lv: Lvl) => { const goal = lv.par ?? lv.max ?? lv.min; return goal == null ? 0 : Math.max(0, +(goal - (qty ?? 0)).toFixed(4)); };
+export const LVL_TXT: Record<string, [string, "error" | "warning" | "neutral" | "success" | "default"]> = { out: ["Out of stock", "error"], low: ["Below minimum", "error"], par: ["Below par", "warning"], over: ["Above maximum", "default"], ok: ["OK", "success"], none: ["No levels", "neutral"] };
+
+/* ---------- suppliers' packs (settings "supplier_items": links { supplierId, itemId, packName?, packSize?, packCost? }) ---------- */
+export type SupLink = { supplierId: string; itemId: string; packName?: string; packSize?: number; packCost?: number };
+export const supLinks = (settings: Row[]): SupLink[] => ((settings.find(x => x.id === "supplier_items") as any)?.links) || [];
+export const packOf = (links: SupLink[], supplierId: string | undefined, itemId: string) => { const l = links.find(x => x.itemId === itemId && (!supplierId || x.supplierId === supplierId)); return l && +(l.packSize || 0) > 0 ? l : undefined; };

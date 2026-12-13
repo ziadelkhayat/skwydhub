@@ -3,6 +3,7 @@
 import { addDay, dayStart, dowOf, wall } from "@/skwyd/ui/date-lib";
 import type { Addr, Branch, CartLine, Category, Menu, Mode, ModOption, Option, Product, Promo, Prices } from "./types";
 import { area, inside } from "@/lib/geo";
+import { hoursText, openAt } from "@/lib/hours";
 
 /** the store's time zone (the business's, from the server with the menu): opening hours, time slots, promotions and dates
  *  use it, as the server's order check does, whatever the customer's phone clock says */
@@ -21,28 +22,16 @@ export const modesOn = (m: Menu) => MODES.filter(([k]) => modeOn(m, k));
 const p2 = (n: number) => String(n).padStart(2, "0");
 export const dmy = (d: Date) => { if (isNaN(+d)) return "—"; const [y, mo, da] = wall(d, zone.tz).date.split("-"); return da + "-" + mo + "-" + y; };
 export const timeLbl = (t: Date) => t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: zone.tz });
-const t12 = (s?: string | null) => { const x = /^(\d{1,2}):(\d{2})/.exec(String(s || "")); if (!x) return s || ""; const h = +x[1]; return `${h % 12 || 12}:${x[2]} ${h < 12 ? "AM" : "PM"}`; };
 export const dayLbl = (d: Date) => { const t = wall(Date.now(), zone.tz).date, x = wall(d, zone.tz).date; return x === t ? "Today" : x === addDay(t, 1) ? "Tomorrow" : dmy(d); };
 
-// ---------- opening hours ----------
-const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
-const hm = (s?: string | null) => { const x = /^(\d{1,2}):(\d{2})/.exec(String(s || "")); return x ? +x[1] * 60 + +x[2] : null; };
-/** is the store open at a time? its weekly hours, with overnight hours running past midnight */
+// ---------- opening hours (special days, weekly hours, open/close times: lib/hours) ----------
+/** is the store open at a time? also off when web orders or delivery are paused */
 export function brOpenNow(b: Branch | undefined, mode: Mode, t = new Date()) {
   if (!b) return true;
   const bs = b.settings || {}; if (bs.webOff) return false; if (mode === "delivery" && bs.pauseDelivery) return false;
-  const H = bs.hours, day = (k: string): [number | null, number | null] | null => { const d = H?.[k]; if (d) return d.closed ? null : [hm(d.open), hm(d.close)]; return [hm(b.open_time ?? b.open), hm(b.close_time ?? b.close)]; };
-  const w = wall(t, zone.tz), dw = dowOf(w.date), now = w.h * 60 + w.m, a = day(DAYS[dw]), y = day(DAYS[(dw + 6) % 7]);
-  if (a && (a[0] == null || a[1] == null || a[0] === a[1])) return true;
-  if (a && a[0] != null && a[1] != null && (a[1] > a[0] ? now >= a[0] && now < a[1] : now >= a[0])) return true;
-  if (y && y[0] != null && y[1] != null && y[1] < y[0] && now < y[1]) return true;
-  return false;
+  return openAt(b, t, zone.tz);
 }
-export function brHoursToday(b?: Branch, t = new Date()) {
-  const d = b?.settings?.hours?.[DAYS[dowOf(wall(t, zone.tz).date)]];
-  if (d) return d.closed ? "closed today" : `${t12(d.open)} – ${t12(d.close)}`;
-  const o = b?.open_time ?? b?.open, c = b?.close_time ?? b?.close; return o && c ? `${t12(o)} – ${t12(c)}` : "";
-}
+export const brHoursToday = (b?: Branch, t = new Date()) => hoursText(b, t, zone.tz);
 
 // ---------- the menu ----------
 const chPos = (c: Category, p: Product) => { const ids = c.product_ids || [], k = [p.id, ...(p.variants || []).map(v => v.productId)].map(x => ids.indexOf(x || "")).filter(i => i >= 0); return k.length ? Math.min(...k) : -1; };

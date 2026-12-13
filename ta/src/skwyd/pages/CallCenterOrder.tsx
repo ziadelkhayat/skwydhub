@@ -37,6 +37,8 @@ import { who } from "./em";
 import { extraSt, stCol } from "@/pos/ui/status-lib";
 import { phoneCheck, phoneOk } from "@/lib/phone";
 import { type Addr, addrJoin, addrSplit } from "./cc-addr";
+import { hoursText, openAt } from "@/lib/hours";
+import { tzOf } from "../ui/date-lib";
 // a delivery order's status follows the driver: Preparing, Driver Assigned / Accepted / Declined, Dispatched, On the Way, Delivered
 const DLV_ST: Record<string, [string, string]> = { delivered: ["Delivered", "bg-emerald-500"], picked: ["On the Way", "bg-blue-500"], accepted: ["Driver Accepted", "bg-blue-500"], assigned: ["Driver Assigned", "bg-amber-500"], declined: ["Driver Declined", "bg-red-500"], dispatched: ["Dispatched", "bg-blue-500"], preparing: ["Preparing", "bg-blue-500"] };
 const dlvSt = (o: any): [string, string] | null => !o || o.type !== "delivery" || !["active", "closed"].includes(o.status) ? null : DLV_ST[o.deliveredAt || o.driverStatus === "delivered" || o.status === "closed" ? "delivered" : o.driverStatus && DLV_ST[o.driverStatus] ? o.driverStatus : o.dispatchedAt ? "dispatched" : "preparing"];
@@ -52,12 +54,8 @@ const offAt = (arr: any[], b: string, ch: string) => !!b && ((arr || []).include
 const typeOff = (arr: any[], b: string, ch: string, t: string) => offAt(arr, b, ch) || (arr || []).includes(b + ":" + ch + ":" + (t === "takeaway" ? "pickup" : t));
 const catAt = (c: Row, b: string) => { if (!b) return true; const ia = c.inactiveBranchIds || []; if (ia.includes("x:" + b)) return false; const only = ia.filter((k: string) => String(k).startsWith("only:")); return !only.length || only.includes("only:" + b); };
 const bySort = (a: Row, b: Row) => (a.sort ?? 999) - (b.sort ?? 999) || String(a.name).localeCompare(String(b.name));
-const brOpenNow = (b: any, t = new Date()) => { if (!b) return true;
-  const H = (b.settings || {}).hours, D = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], hm = (s: any) => { const m = /^(\d{1,2}):(\d{2})/.exec(String(s || "")); return m ? +m[1] * 60 + +m[2] : null; };
-  const day = (k: string) => { const d = H && H[k]; if (d) return d.closed ? null : [hm(d.open), hm(d.close)]; return [hm(b.open), hm(b.close)]; };
-  const now = t.getHours() * 60 + t.getMinutes(), a = day(D[t.getDay()]), y = day(D[(t.getDay() + 6) % 7]);
-  if (a && (a[0] == null || a[1] == null || a[0] === a[1])) return true; if (a && (a[1]! > a[0]! ? now >= a[0]! && now < a[1]! : now >= a[0]!)) return true; if (y && y[0] != null && y[1] != null && y[1] < y[0] && now < y[1]) return true; return false; };
-const brHours = (b: any, t = new Date()) => { const H = (b?.settings || {}).hours, d = H && H[["sun", "mon", "tue", "wed", "thu", "fri", "sat"][t.getDay()]]; if (d) return d.closed ? "closed today" : `${d.open}–${d.close}`; return b?.open && b?.close ? `${b.open}–${b.close}` : ""; };
+// a store's opening hours now (special days, weekly hours) in the business's time zone, the same rules as the ordering page
+const brOpen = (b: any, tz: string) => !b || openAt(b, new Date(), tz), brHours = (b: any, tz: string) => hoursText(b, new Date(), tz);
 const ccLabel = (o: any) => o.ref || (o.no ? String(o.no) : o.invoiceNo ? String(o.invoiceNo).padStart(6, "0") : "Draft");
 const loadMods = async () => ({ key: lineKey, label: modLabel });   // the cart line key and the options text on tickets (the same as the POS)
 
@@ -108,6 +106,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
       const { data: p } = await sb.from("orders").select("id,ref,no,invoice_no,channel,status,total,items,type,source,brand_id,branch_id,address,notes,receipt_notes,created_at").eq("customer_id", c.id).order("created_at", { ascending: false }).limit(100); if (!off) setPast(p || []); }, 300);
     return () => { off = true; clearTimeout(t); }; }, [phone]); // eslint-disable-line react-hooks/exhaustive-deps
   const S0 = s;
+  const tz = tzOf(s?.settings.find(x => x.id === "company"));
   const derived = useMemo(() => { if (!S0) return null; const s = S0;
     const set = (id: string) => (s.settings.find(x => x.id === id) as any) || {}, co = coSet();
     const brandSet = (id: string) => ({ webOrderRoute: co.webOrderRoute || "branch", ...set("brand_" + id) });
@@ -203,7 +202,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
     const bs: any = D.brandSet(brand || s!.branches.find(b => b.id === branch)?.brandId || "");
     if ((bs.ccInactiveTypes || []).includes(type)) return setErr(`${type === "delivery" ? "Delivery" : "Pickup"} orders aren't taken by the call center for this brand.`);
     const sent = status !== "draft";
-    if (status === "pending" && (!o || o.status === "draft")) { const bb = s!.branches.find(x => x.id === branch); if (bb && !brOpenNow(bb)) { const hh = brHours(bb); return setErr(`${bb.name} is closed now${hh ? " (" + hh + ")" : ""}. Save it as a draft and send it when the store opens.`); } }
+    if (status === "pending" && (!o || o.status === "draft")) { const bb = s!.branches.find(x => x.id === branch); if (bb && !brOpen(bb, tz)) { const hh = brHours(bb, tz); return setErr(`${bb.name} is closed now${hh ? " (" + hh + ")" : ""}. Save it as a draft and send it when the store opens.`); } }
     if (sent && D.brands.length && !brand) return setErr("Choose the brand."); if (sent && !branch) return setErr("Pick the store that will prepare this order.");
     if (sent && !cart.length) return setErr("Add at least one item.");
     if (sent && delMiss.length) return setErr("Delivery address needs the " + delMiss.map(x => x[1]).join(", ").replace(/, ([^,]*)$/, " and $1") + ".");
@@ -285,7 +284,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
           {/* a fixed height: the cart doesn't move when the order's details show or go */}
           <div className="flex h-[58px] shrink-0 items-start gap-2 overflow-hidden px-4 pt-3 text-base">
             <Button type="button" variant="ghost" aria-label="Back to Call Center" onClick={onClose} className="-ms-1.5 -mt-1 shrink-0 p-2 text-gray-500 dark:text-gray-400"><RiArrowLeftSLine className="size-5" aria-hidden="true" /></Button>
-            {(prevO ? prevO.type : type) === "delivery" ? <RiEBike2Line className="mt-0.5 size-5 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" /> : <RiShoppingBagLine className="mt-0.5 size-5 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" />}
+            {(prevO ? prevO.type : type) === "delivery" ? <RiEBike2Line className="mt-0.5 size-5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /> : <RiShoppingBagLine className="mt-0.5 size-5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />}
             <div className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">{/* the order type, with the order's status under it */}
             <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5">
               {/* the order type: Pickup or Delivery */}
@@ -398,7 +397,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
             {/* the brand and the store, chosen here (top right, stacked in the last two columns) */}
             <div className="ms-auto flex w-[min(28rem,45%)] gap-2">
               {D.brands.length > 0 ? <SelectNative aria-label="Brand" className="min-w-0 flex-1" disabled={locked} value={brand} onChange={e => { setBrand(e.target.value); setBranch(""); setCat(""); }}><option value="">Choose brand…</option>{D.brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative> : <span />}
-              <SelectNative aria-label="Store" className="min-w-0 flex-1" disabled={locked} value={branch} onChange={e => { setBranch(e.target.value); setCat(""); }}><option value="">Choose store…</option>{D.branches.map(b => <option key={b.id} value={b.id}>{b.name}{brOpenNow(b) ? "" : " · closed now"}</option>)}</SelectNative>
+              <SelectNative aria-label="Store" className="min-w-0 flex-1" disabled={locked} value={branch} onChange={e => { setBranch(e.target.value); setCat(""); }}><option value="">Choose store…</option>{D.branches.map(b => <option key={b.id} value={b.id}>{b.name}{brOpen(b, tz) ? "" : " · closed now"}</option>)}</SelectNative>
             </div></div>
           <div ref={menuBox} className="flex min-h-0 flex-1 flex-col">
               {!branch || (D.brands.length && !brand) ? <Callout className="m-auto" title="Choose the brand and the store at the top right to see the menu" /> : ro ? <p className="m-auto text-center text-sm text-gray-500 dark:text-gray-400">This order can't be changed here.</p> : <>
