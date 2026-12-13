@@ -9,7 +9,7 @@ import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Button } from "@/components/tremor/Button";
 import { Input } from "@/components/tremor/Input";
 import { useAuth } from "@/lib/auth-context";
-import { put, type Row } from "@/lib/db";
+import { put, putSetting, type Row } from "@/lib/db";
 import { coSet, money, isoNow } from "@/lib/util";
 import { useState } from "react";
 import { type S } from "../crud/CrudPage";
@@ -76,7 +76,8 @@ export default function PayrollPage() {
   const [m, setM] = useState(today(tz).slice(0, 7)), [brand, setBrand] = useState(""), [branch, setBranch] = useState(""), [adj, setAdj] = useState<Row | null>(null), [setOpen, setSetOpen] = useState(false);
   if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const st = { ...DEF, ...((s.settings.find(x => x.id === "payroll_settings") as any) || {}) }, doc: any = s.settings.find(x => x.id === "payroll_" + m), closed = doc?.status === "closed";
-  const saveDoc = async (patch: any) => { const { id: _i, updatedAt: _u, createdAt: _c, ...cur } = doc || { month: m, lines: {}, status: "draft" }; await put("settings", "payroll_" + m, { ...cur, ...patch }); };
+  // only the keys changed are sent: the database merges them into the stored month, so another manager's change isn't lost
+  const saveDoc = async (patch: any) => { await put("settings", "payroll_" + m, doc ? patch : { month: m, status: "draft", ...patch }); };
   let lines: any[] = closed && doc.snapshot ? doc.snapshot : compute(s, m, st);
   if (branch) lines = lines.filter(l => branch.split(",").some(id => (l.br || {})[id])); else if (brand) lines = lines.filter(l => Object.keys(l.br || {}).some(b => inBrand(s.branches, b, brand)));
   const tot = (k: string) => lines.reduce((a, l) => a + (+l[k] || 0), 0), ml = new Date(m + "-15T12:00:00").toLocaleDateString("en-GB", { month: "long", year: "numeric" });
@@ -136,7 +137,7 @@ export default function PayrollPage() {
             {!Object.keys(byBr).length && <TableRow><TableCell colSpan={3}>—</TableCell></TableRow>}</TableBody></Table></div>
         <p className="border-t border-gray-100 px-5 py-3 text-xs text-gray-500 dark:text-gray-400 sm:px-6 dark:border-gray-800">Each employee's gross pay is split across stores by the hours they clocked at each.</p>
       </div>
-      {adj && <AdjustDialog u={adj} j={(doc?.lines || {})[adj.id] || {}} onClose={() => setAdj(null)} onSave={async j => { await saveDoc({ lines: { ...(doc?.lines || {}), [adj.id]: j } }); }} />}
+      {adj && <AdjustDialog u={adj} j={(doc?.lines || {})[adj.id] || {}} onClose={() => setAdj(null)} onSave={async j => { await putSetting("payroll_" + m, ["lines", adj.id], j); }} />}
       {setOpen && <PaySettings st={st} onClose={() => setSetOpen(false)} />}
     </>
   );
