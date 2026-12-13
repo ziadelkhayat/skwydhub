@@ -23,6 +23,7 @@ import { useNavigate } from "react-router";
 import { live } from "../crud/crud-lib";
 import { DateInput } from "../ui/DateInput";
 import { useNow } from "@/lib/now";
+import { addDay, bizDateOf, dayStart, tzOf } from "../ui/date-lib";
 
 const COLS: [string, string, string][] = [["draft", "Drafts", "Orders saved as a draft and not sent to the store yet"], ["pending", "Pending", "Orders that are not yet accepted by the store"], ["active", "Active", "Orders the store accepted: being prepared, or on the way with a driver"],
   ["closed", "Done", "Orders that are completed"], ["declined", "Declined", "Orders that have been declined from the store or the call center"]];
@@ -39,17 +40,18 @@ export default function CallCenterPage() {
   const [rows, setRows] = useState<any[]>([]), [tick, setTick] = useState(0);
   const [PF, setPF] = useState<Record<string, string>>({}), [fOpen, setFOpen] = useState(false), opts = useOrderOpts(), nF = countF(PF, true);
   // the business day: a store's day starts at its day start (or the company's day end); a store that ended its day early starts the next one then
+  const tz = tzOf(sets.find(x => x.id === "company"));   // the business's time zone, whatever the device's clock says
   const cut = (bid?: string) => cutOf(branches.find(b => b.id === bid)?.settings?.dayStart || (sets.find(x => x.id === "company") as any)?.dayEnd);
-  const bizDate = (t: any, bid?: string) => { const ms = +new Date(t); let d = isoDay(new Date(ms - cut(bid) * 60000));
+  const bizDate = (t: any, bid?: string) => { const ms = +new Date(t); let d = bizDateOf(ms, tz, cut(bid));
     for (let i = 0; i < 3 && bid; i++) { const c = closes.find(x => x.branchId === bid && String(x.businessDate).slice(0, 10) === d); if (c && +new Date(c.closedAt) <= ms) { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + 1); d = isoDay(x); } else break; } return d; };
   const day = F0.date || bizDate(new Date(nowT), F0.branch || undefined);
   useEffect(() => { let off = false;
-    void (async () => { const a = new Date(day + "T00:00:00"); a.setDate(a.getDate() - 1); const b = new Date(day + "T00:00:00"); b.setDate(b.getDate() + 2);
+    void (async () => { const a = dayStart(addDay(day, -1), tz), b = dayStart(addDay(day, 2), tz);
       // call center, web and API orders, plus the pickup and delivery orders the stores take on the POS
       const { data } = await sb.from("orders").select("id,ref,no,invoice_no,status,channel,source,type,branch_id,brand_id,customer_name,phone,total,agent,payment,scheduled_at,device_id,receipt_notes,notes,driver_name,dispatched_at,void_reason,created_at,updated_at,edit_request,return_no")
         .or("channel.neq.pos,type.in.(pickup,delivery)").gte("created_at", a.toISOString()).lt("created_at", b.toISOString()).order("created_at", { ascending: false }).limit(2000);
       if (!off) setRows((data || []).map(camel)); })();
-    return () => { off = true; }; }, [day, tick]);
+    return () => { off = true; }; }, [day, tick, tz]);
   useEffect(() => { const ch = sb.channel("cc-orders-" + Math.random().toString(36).slice(2, 7)).on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => setTick(t => t + 1)).subscribe(); return () => { void sb.removeChannel(ch); }; }, []);
   // web & API orders show here only for brands whose call center accepts them; otherwise they go straight to the store
   const route = (bid: string) => (sets.find(x => x.id === "brand_" + bid) as any)?.webOrderRoute || coSet().webOrderRoute || "branch";
@@ -69,7 +71,7 @@ export default function CallCenterPage() {
     toast(er.status === "approved" ? `${bName(o.branchId) || "The store"} approved the ${w} order ${o.ref || o.no}` : `${bName(o.branchId) || "The store"} declined the ${w} order ${o.ref || o.no}${er.reason ? ": " + er.reason : ""}`, er.status === "approved" ? "success" : "error"); }); }, [answers.map(o => o.editRequest.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps
   // users who can use the call center (their role allows it, or they manage everything); the person signed in too
   const agents = [...new Set([...users.filter(u => live(u) && u.active !== false && u.role !== "owner" && u.role !== "admin" && roles.filter(r => ((u.roleIds || []).length ? u.roleIds : u.roleId ? [u.roleId] : []).includes(r.id) && live(r)).flatMap(r => r.permissions || []).some((p: string) => p === "bo_callcenter" || p === "bo_manage")).map(u => u.name), ...(staff?.name ? [staff.name] : [])])].sort((a, b) => a.localeCompare(b));
-  const tm = (t: string) => { if (!t) return "—"; const d = new Date(t); const h = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); return bizDate(d) === bizDate(new Date()) ? h : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ", " + h; };
+  const tm = (t: string) => { if (!t) return "—"; const d = new Date(t); const h = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz }); return bizDate(d) === bizDate(new Date(nowT)) ? h : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: tz }) + ", " + h; };
   return (
     <>
       <PageBreadcrumb pageTitle="Call Center" />

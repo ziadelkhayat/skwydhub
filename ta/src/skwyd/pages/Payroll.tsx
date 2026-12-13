@@ -20,17 +20,19 @@ import { F } from "../ui/kit";
 import { toast } from "../ui/toast-lib";
 import { addDays, csv, d10s, dayOf, dmy, inBrand, tcHrs, today, who } from "./em";
 import { StoreFilter } from "./Team";
+import { tzOf } from "../ui/date-lib";
 
 const DEF = { otAfter: 8, otRate: 1.5, workDays: 26, ssEmp: 0, ssEr: 0, ssCap: 0, taxRate: 0, taxFree: 0 };
 const TY: Record<string, string> = { hourly: "Hourly", daily: "Daily", monthly: "Monthly" };
 const esc = (v: any) => String(v ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 
 function compute(s: S, m: string, st: any) {
+  const tz = tzOf(s.settings.find(x => x.id === "company"));   // which day a punch counts on: the business's time zone
   const [y, mo] = m.split("-").map(Number), a = m + "-01", b = m + "-" + String(new Date(y, mo, 0).getDate()).padStart(2, "0");
   const doc: any = s.settings.find(x => x.id === "payroll_" + m) || {}, adj = doc.lines || {}, wd = +st.workDays || 26, otA = +st.otAfter || 8, otR = +st.otRate || 1.5;
   // a clock-in with no clock-out isn't paid (it would count up to now): it is shown as a missing clock-out to fix on the Time Clock
   const per: Record<string, { days: Record<string, number>; br: Record<string, number>; miss: number }> = {};
-  (((s.settings.find(x => x.id === "timeclock") as any)?.log) || []).filter((x: any) => x?.in).forEach((x: any) => { const d = dayOf(x.in); if (d < a || d > b) return; const p = per[x.userId] ||= { days: {}, br: {}, miss: 0 }; if (!x.out) { p.miss++; return; } const h = tcHrs(x); p.days[d] = (p.days[d] || 0) + h; p.br[x.branchId || ""] = (p.br[x.branchId || ""] || 0) + h; });
+  (((s.settings.find(x => x.id === "timeclock") as any)?.log) || []).filter((x: any) => x?.in).forEach((x: any) => { const d = dayOf(x.in, tz); if (d < a || d > b) return; const p = per[x.userId] ||= { days: {}, br: {}, miss: 0 }; if (!x.out) { p.miss++; return; } const h = tcHrs(x); p.days[d] = (p.days[d] || 0) + h; p.br[x.branchId || ""] = (p.br[x.branchId || ""] || 0) + h; });
   const leaveIn = (id: string, type: string) => s.work_requests.filter(r => !r.deleted && r.status === "approved" && r.kind === "time_off" && r.employeeId === id && r.leaveType === type).reduce((n0, r) => { let n = 0; for (let d = d10s(r.fromDay); d <= d10s(r.toDay || r.fromDay); d = addDays(d, 1)) if (d >= a && d <= b) n++; return n0 + n; }, 0);
   return s.users.filter(u => live(u) && ((u.payRate != null && u.payRate !== "") || per[u.id])).sort((x, z) => String(x.name).localeCompare(String(z.name))).map(u => {
     const p = per[u.id] || { days: {}, br: {}, miss: 0 }, hrs = Object.values(p.days).reduce((q, v) => q + v, 0), ot = Object.values(p.days).reduce((q, v) => q + Math.max(0, v - otA), 0), days = Object.keys(p.days).length;
@@ -61,7 +63,8 @@ function payslip(l: any, m: string) {
 
 export default function PayrollPage() {
   const s = useS(["settings", "users", "work_requests", "branches", "brands"]), { staff } = useAuth();
-  const [m, setM] = useState(today().slice(0, 7)), [brand, setBrand] = useState(""), [branch, setBranch] = useState(""), [adj, setAdj] = useState<Row | null>(null), [setOpen, setSetOpen] = useState(false);
+  const tz = tzOf(s?.settings.find(x => x.id === "company"));   // dates and times in the business's time zone
+  const [m, setM] = useState(today(tz).slice(0, 7)), [brand, setBrand] = useState(""), [branch, setBranch] = useState(""), [adj, setAdj] = useState<Row | null>(null), [setOpen, setSetOpen] = useState(false);
   if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
   const st = { ...DEF, ...((s.settings.find(x => x.id === "payroll_settings") as any) || {}) }, doc: any = s.settings.find(x => x.id === "payroll_" + m), closed = doc?.status === "closed";
   const saveDoc = async (patch: any) => { const { id: _i, updatedAt: _u, createdAt: _c, ...cur } = doc || { month: m, lines: {}, status: "draft" }; await put("settings", "payroll_" + m, { ...cur, ...patch }); };
