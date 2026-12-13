@@ -17,8 +17,8 @@ export function Popover({ ax, top, width, maxX, onClose, children }: { ax: numbe
   const left = Math.max(8, Math.min(maxX - width - 8, ax - width / 2));
   return (
     <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 40 } as any}>
-      <View style={{ position: "absolute", top: top + 2, left: ax - 7, width: 14, height: 14, backgroundColor: "#fff", borderLeftWidth: 1, borderTopWidth: 1, borderColor: C.line, transform: [{ rotate: "45deg" }], zIndex: 2 }} />
-      <Pressable onPress={() => {}} style={[{ position: "absolute", top: top + 8, left, width, backgroundColor: "#fff", borderRadius: 6, borderWidth: 1, borderColor: C.line, padding: 6 }, shadow]}>{children}</Pressable>
+      <View style={{ position: "absolute", top: top + 2, left: ax - 7, width: 14, height: 14, backgroundColor: C.surface, borderLeftWidth: 1, borderTopWidth: 1, borderColor: C.line, transform: [{ rotate: "45deg" }], zIndex: 2 }} />
+      <Pressable onPress={() => {}} style={[{ position: "absolute", top: top + 8, left, width, backgroundColor: C.surface, borderRadius: 6, borderWidth: 1, borderColor: C.line, padding: 6 }, shadow]}>{children}</Pressable>
     </Pressable>
   );
 }
@@ -57,8 +57,8 @@ function AskPad({ ask, v, setV, sym, ok, tip, onBack, onAdd }: { ask: any; v: st
       <View style={{ height: 52, borderRadius: R.sm, borderWidth: 2, borderColor: C.brand600, paddingHorizontal: 12, alignItems: "flex-end", justifyContent: "center" }}><T w="s" size={24}>{pct ? (v || "0") + "%" : sym + (v || "0")}</T></View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "b"].map(k =>
         <Pressable key={k} accessibilityRole="button" accessibilityLabel={k === "b" ? "Delete" : k} onPress={() => setV(s => typed(k, s))} onLongPress={() => k === "b" && setV(() => "")}
-          style={({ pressed }) => ({ width: "31.5%", height: 48, borderRadius: R.sm, borderWidth: 1, borderColor: C.line, backgroundColor: pressed ? C.brand50 : "#F9FAFB", alignItems: "center", justifyContent: "center" })}>
-          <T w="m" size={18}>{k === "b" ? "⌫" : k}</T></Pressable>)}</View>
+          style={({ pressed }) => ({ width: "31.5%", height: 48, borderRadius: R.sm, backgroundColor: pressed ? C.brandOn : C.brand, alignItems: "center", justifyContent: "center" })}>
+          <T w="m" size={18} color="#fff">{k === "b" ? "⌫" : k}</T></Pressable>)}</View>
       {tip ? <T size={13} w="m" color={C.bad} style={{ textAlign: "center" }}>{tip}</T> : null}
       <Btn kind="primary" height={46} label="Add" disabled={!ok} onPress={onAdd} />
     </View>);
@@ -154,7 +154,7 @@ export function ItemDiscWin({ lines, cur, sym, sets = [], onClose, onLineDone }:
         <View style={{ width: 290, gap: 8 }}>{lines.map(e => { const f = e.price * e.qty, r = res?.find(z => z.idx === e.idx), now = r?.discs || have(e);
           return <View key={e.idx} style={{ padding: 12, borderRadius: R.sm, backgroundColor: C.bg2, gap: 4 }}>
             <View style={{ flexDirection: "row", gap: 8 }}><T w="s" color={C.brand}>{e.qty}×</T><T w="m" style={{ flex: 1 }} numberOfLines={1}>{e.name}</T><T w="s">{cur(f)}</T></View>
-            {many(e) ? <View style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", borderWidth: 1, borderColor: C.field, borderRadius: R.sm, backgroundColor: "#fff" }}>
+            {many(e) ? <View style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", borderWidth: 1, borderColor: C.field, borderRadius: R.sm, backgroundColor: C.surface }}>
               {step(e, -1)}<T w="s" size={17} style={{ minWidth: 34, textAlign: "center" }}>{nOf(e)}</T>{step(e, 1)}</View> : null}
             {now.map((d, k) => <View key={k} style={{ flexDirection: "row", gap: 8 }}><T size={13} color={C.ok} style={{ flex: 1 }} numberOfLines={1}>{d.name}{d.pct || d.rate ? ` (${d.pct || d.rate}%)` : ""}</T><T size={13} color={C.ok}>−{cur(d.pct ? f * d.pct / 100 : +(d.amt || 0))}</T></View>)}
             {now.length ? <View style={{ flexDirection: "row" }}><T w="s" size={14} style={{ flex: 1 }}>Total</T><T w="s" size={14}>{cur(Math.max(0, f - (r ? +(r.disc || 0) : +(e.disc || 0))))}</T></View> : null}
@@ -183,10 +183,10 @@ export function ChargesPop({ x, cur, picked, open, onDone }: { x: Ctx; cur: (n: 
       {!list.length ? <T size={13} color={C.mut} style={{ padding: 12 }}>No charges for this order type. Add them in the back office under Manage → Charges.</T> :
       <ScrollView style={{ maxHeight: 380 }}>{list.map(c => { const on = p.includes(c.id);
         return <Pressable key={c.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => on ? setP(l => l.filter(y => y !== c.id)) : c.type === "open" ? (setAsk(c.id), setV(o[c.id] ? String(o[c.id]) : "")) : setP(l => [...l, c.id])}
-          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12, borderTopWidth: 1, borderTopColor: C.line2, backgroundColor: pressed ? C.bg2 : "#fff" })}>
+          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12, borderTopWidth: 1, borderTopColor: C.line2, backgroundColor: pressed ? C.bg2 : C.surface })}>
           <T w="m" size={16} style={{ flex: 1 }} numberOfLines={1}>{c.name}</T>
           <T size={14} color={C.mut}>{c.type === "percent" ? c.value + "%" : c.type === "open" ? (o[c.id] ? cur(o[c.id]) : "Open amount") : cur(+c.value || 0)}</T>
-          <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: on ? 0 : 1.5, borderColor: C.field, backgroundColor: on ? C.brand600 : "#fff", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={15} color="#fff" /> : null}</View>
+          <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: on ? 0 : 1.5, borderColor: C.field, backgroundColor: on ? C.brand600 : C.surface, alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={15} color="#fff" /> : null}</View>
         </Pressable>; })}</ScrollView>}
       <View style={{ padding: 8, paddingTop: 10 }}><Btn kind="primary" height={52} label="Done" onPress={() => onDone({ picked: p, open: o })} /></View>
     </View>
@@ -234,7 +234,7 @@ export function HeldPop({ held, cur, label, maxH, onPick, onDelete, onClose }: {
             <View style={{ alignItems: "flex-end" }}><T w="s" size={14.5}>{cur(h.total)}</T><T size={12.5} color={C.mut}>{tm(h.at)}</T></View>
             {sure === h.id
               ? <Btn kind="danger" height={44} label="Delete" onPress={() => { setSure(""); onDelete(h); }} />
-              : <Pressable accessibilityLabel={"Delete H" + h.n} onPress={() => setSure(h.id)} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: R.md, borderWidth: 1, borderColor: C.line, backgroundColor: pressed ? C.badBg : "#fff", alignItems: "center", justifyContent: "center" })}>
+              : <Pressable accessibilityLabel={"Delete H" + h.n} onPress={() => setSure(h.id)} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: R.md, borderWidth: 1, borderColor: C.line, backgroundColor: pressed ? C.badBg : C.surface, alignItems: "center", justifyContent: "center" })}>
                   <Icon name="trash" size={18} color={C.bad} /></Pressable>}
             <Btn kind="primary" height={44} label="Retrieve" onPress={() => onPick(h)} />
           </View>); })}

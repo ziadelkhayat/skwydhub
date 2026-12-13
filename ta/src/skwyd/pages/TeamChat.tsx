@@ -15,6 +15,7 @@ import { useAuth } from "@/lib/auth-context";
 import { put, type Row } from "@/lib/db";
 import { cx } from "@/components/tremor/utils";
 import { useEffect, useRef, useState } from "react";
+import { useListSearch } from "@/components/tremor/data-table/FilterSelect";
 import { type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
 import { askYes } from "../ui/confirm-lib";
@@ -89,8 +90,11 @@ export function TeamChatPage() {
 }
 
 const tog = (l: string[], set: (x: string[]) => void, id: string, v: boolean) => set(v ? [...l, id] : l.filter(x => x !== id));
-const Pick = ({ items, on, set }: { items: [string, string, string?][]; on: string[]; set: (x: string[]) => void }) => <div className="custom-scrollbar max-h-40 space-y-2 overflow-y-auto rounded-lg border border-gray-200 p-3 dark:border-gray-800">{!items.length ? <p className="text-sm text-gray-500">None yet</p> : items.map(([id, t, n]) =>
-  <Label key={id} className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={on.includes(id)} onCheckedChange={(chk) => tog(on, set, id, chk === true)} />{t}{n && <span className="text-xs text-gray-500">{n}</span>}</Label>)}</div>;
+function Pick({ items, on, set, search = true }: { items: [string, string, string?][]; on: string[]; set: (x: string[]) => void; search?: boolean }) {
+  const f = useListSearch(items, i => i[1] + " " + (i[2] || ""), { min: search ? 8 : Infinity, focus: false });
+  return <div>{f.box}<div className="custom-scrollbar max-h-40 space-y-2 overflow-y-auto rounded-lg border border-gray-200 p-3 dark:border-gray-800">{!items.length ? <p className="text-sm text-gray-500">None yet</p> : f.searching && !f.shown.length ? <p className="text-sm text-gray-500">No matches</p> : f.shown.map(([id, t, n]) =>
+  <Label key={id} className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={on.includes(id)} onCheckedChange={(chk) => tog(on, set, id, chk === true)} />{t}{n && <span className="text-xs text-gray-500">{n}</span>}</Label>)}</div></div>;
+}
 function GroupDialog({ s, g, kind, by, onClose, onSaved, onDeleted }: { s: S; g?: Row; kind: string; by: string; onClose: () => void; onSaved: (id: string) => void; onDeleted: () => void }) {
   const chan = g ? g.kind === "channel" : kind === "channel", T = chan ? "Channel" : "Group";
   const emps = s.users.filter(u => live(u) && u.active !== false && !isAdminRow(u)).sort((a, b) => String(a.name).localeCompare(String(b.name))), roles = s.roles.filter(live).sort((a, b) => String(a.name).localeCompare(String(b.name)));
@@ -109,7 +113,7 @@ function GroupDialog({ s, g, kind, by, onClose, onSaved, onDeleted }: { s: S; g?
       <F l="Stores (everyone working there)"><Pick items={stores.map(b => [b.id, b.name])} on={bs} set={setBs} /></F>
       <F l="Roles (everyone with the role, now and later)"><Pick items={roles.map(r => [r.id, r.name])} on={rs} set={setRs} /></F>
       <F l="Employees"><div className="mb-2 flex gap-2"><Input placeholder="Search employees" value={q} onChange={e => setQ(e.target.value)} className="flex-1" /><Button type="button" variant="secondary" onClick={() => setMem([...new Set([...mem, ...vis.map(u => u.id)])])}>All</Button><Button type="button" variant="secondary" onClick={() => setMem([])}>None</Button></div>
-        <Pick items={vis.map(u => [u.id, u.name, [u.jobTitle, u.username ? "" : "no app login"].filter(Boolean).join(" · ")])} on={mem} set={setMem} /></F>
+        <Pick search={false} items={vis.map(u => [u.id, u.name, [u.jobTitle, u.username ? "" : "no app login"].filter(Boolean).join(" · ")])} on={mem} set={setMem} /></F>
       {err && <p className="text-sm text-red-500">{err}</p>}</div>
     <div className="mt-6 flex gap-3">{g && <Button type="button" variant="destructive" onClick={del}>Delete</Button>}<Button type="button" variant="secondary" className="ms-auto" onClick={onClose}>Cancel</Button><Button type="button" onClick={save}>Save</Button></div><DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }
