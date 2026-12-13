@@ -99,11 +99,9 @@ export function SwipeRow({ enabled, onDelete, onTap, onPlus, actions, menu: menu
   const [menuS, setMenuS] = useState(false), menu = menuP ?? menuS, setMenu = (v: boolean) => { if (onMenu) onMenu(v); else setMenuS(v); }, hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined), held = useRef(false);
   const row = useRef<HTMLDivElement>(null), shut = () => { setMenu(false); requestAnimationFrame(() => row.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus({ preventScroll: true })); };
   const [dx, setDx] = useState(0), st = useRef<{ x: number; y: number; base: number; on: boolean } | null>(null), open = useRef(false), dragged = useRef(false);
-  const [gone, setGone] = useState(false), del0 = onDelete;
-  onDelete = () => { setGone(true); setTimeout(() => { del0(); setGone(false); }, 220); };   // a removed line fades out first
   if (!enabled && dx) { open.current = false; setDx(0); }
   return (
-    <div className={cx("relative overflow-hidden transition-[opacity,transform] duration-200", gone && "translate-x-5 opacity-0")}>
+    <div className="relative overflow-hidden">
       {dx > 0 ? <div className="absolute inset-y-0 left-0 flex items-center bg-emerald-500 ps-5 text-base font-semibold text-white" style={{ width: dx }}>{dx >= PLUS ? "+1" : ""}</div> : null}
       {/* the buttons over the line take focus; the line under them can't be reached until they close (✕ or Escape, then focus goes back to the line) */}
       {menu && actions ? <div className="absolute inset-0 z-10 flex items-center gap-2 bg-white px-3 dark:bg-gray-950" onClick={e => e.stopPropagation()} onKeyDown={e => { if (e.key === "Escape") { e.preventDefault(); shut(); } }}>
