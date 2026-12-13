@@ -18,7 +18,7 @@ language sql stable security definer set search_path = public as $$
              and (case when jsonb_typeof(u.role_ids) = 'array' and jsonb_array_length(u.role_ids) > 0 then u.role_ids ? r.id else r.id = u.role_id end)
             where u.user_id = auth.uid() and u.company_id = public.skwyd_company() and not coalesce(u.deleted, false)
               and r.permissions && array['bo_staff', 'bo_manage'])) $$;
-revoke all on function public.skwyd_can_staff() from public;
+revoke all on function public.skwyd_can_staff() from public, anon;   -- Supabase grants new functions to anon by default
 grant execute on function public.skwyd_can_staff() to authenticated;
 
 create or replace function public.skwyd_staff_private()
@@ -29,7 +29,7 @@ language sql stable security definer set search_path = public as $$
          u.onboarding, u.social_security, u.emergency_name, u.emergency_phone, u.notes
   from public.staff_users u
   where public.skwyd_can_staff() and u.company_id = public.skwyd_company() $$;
-revoke all on function public.skwyd_staff_private() from public;
+revoke all on function public.skwyd_staff_private() from public, anon;   -- Supabase grants new functions to anon by default
 grant execute on function public.skwyd_staff_private() to authenticated;
 
 commit;
