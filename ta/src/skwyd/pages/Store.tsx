@@ -1,5 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { RiAddLine, RiArrowLeftLine, RiCloseLine, RiDeleteBinLine } from "@remixicon/react";
+import { RiAddLine, RiArrowLeftSLine, RiCloseLine, RiDeleteBinLine } from "@remixicon/react";
 import { Card } from "@/components/tremor/Card";
 import { XLink } from "@/components/shared/xlink";
 import { Kpis, PageHead } from "../ui/Record";
@@ -92,7 +92,7 @@ export default function StorePage() {
   return <>
     <PageBreadcrumb pageTitle="Stores" current={b.name} />
     {/* the store opens on its edit fields (as an item does); zones, users, sections and the rest follow on the same page */}
-    <StoreForm key={b.id} s={s} row={b} onClose={() => {}} inline={btns => <PageHead back={<><Button asChild variant="secondary" className="gap-1.5 px-2.5 py-1.5"><Link to="/branches"><RiArrowLeftLine className="size-4" />Stores</Link></Button></>} title={<>{b.name}</>} badges={<>{b.code && <Badge variant="neutral">{b.code}</Badge>}{deleted && <Badge variant="error">Deleted</Badge>}</>} actions={<>{deleted ? <Button type="button" onClick={restore}>Restore</Button> : btns}</>} />} />
+    <StoreForm key={b.id} s={s} row={b} onClose={() => {}} inline={btns => <PageHead back={<><Button asChild variant="secondary" className="gap-1.5 px-2.5 py-1.5"><Link to="/branches"><RiArrowLeftSLine className="size-4" />Stores</Link></Button></>} title={<>{b.name}</>} badges={<>{b.code && <Badge variant="neutral">{b.code}</Badge>}{deleted && <Badge variant="error">Deleted</Badge>}</>} actions={<>{deleted ? <Button type="button" onClick={restore}>Restore</Button> : btns}</>} />} />
     <div className="mt-6">
     <Kpis items={[["Delivery zones", zones.length], ["Employees", users.length], ["Devices", devs.length], ["Tables", tl.length], ["Charges", chs.length]] as any} />
     </div>

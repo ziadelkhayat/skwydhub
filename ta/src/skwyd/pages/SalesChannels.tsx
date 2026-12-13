@@ -1,5 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { RiAddLine, RiArrowDownSLine, RiArrowLeftLine, RiCloseLine } from "@remixicon/react";
+import { RiAddLine, RiArrowDownSLine, RiArrowLeftSLine, RiCloseLine } from "@remixicon/react";
 import { inBS, useBrandStore } from "../ui/brand-store";
 import { inSel } from "@/components/tremor/data-table/FilterSelect";
 import { PageHead } from "../ui/Record";
@@ -268,7 +268,7 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
 
   return <>
     <PageBreadcrumb pageTitle="Sales Channels" current={ch.name + (br ? " · " + br.name : "")} />
-    <PageHead back={<><Button type="button" variant="secondary" onClick={back} className="gap-1.5 px-2.5 py-1.5"><RiArrowLeftLine className="size-4" />Sales Channels</Button></>} title={<>{ch.name}</>} badges={<><span className="text-sm text-gray-500">{ch.kind === "online" ? (s.brands.find(x => x.id === ch.brandId)?.name || "") + " / all stores" : [s.brands.find(x => x.id === br?.brandId)?.name, br?.name].filter(Boolean).join(" / ")}</span>
+    <PageHead back={<><Button type="button" variant="secondary" onClick={back} className="gap-1.5 px-2.5 py-1.5"><RiArrowLeftSLine className="size-4" />Sales Channels</Button></>} title={<>{ch.name}</>} badges={<><span className="text-sm text-gray-500">{ch.kind === "online" ? (s.brands.find(x => x.id === ch.brandId)?.name || "") + " / all stores" : [s.brands.find(x => x.id === br?.brandId)?.name, br?.name].filter(Boolean).join(" / ")}</span>
       {busy && <Badge variant="warning">{busy}</Badge>}</>} actions={<>
         {others.length > 0 && <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="secondary" className="gap-2">Copy From<RiArrowDownSLine className="size-4" /></Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52 p-2">{others.map(c => <DropdownMenuItem key={c.id} onClick={() => copyFrom(scCode(c))}>{c.name}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>}

@@ -1,5 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { RiArrowLeftLine, RiCloseLine } from "@remixicon/react";
+import { RiArrowLeftSLine, RiCloseLine } from "@remixicon/react";
 import { PageHead } from "../ui/Record";
 import { Section } from "../ui/Section";
 import { Label } from "@/components/tremor/Label";
@@ -57,7 +57,7 @@ export default function EmployeePage() {
       <PageBreadcrumb pageTitle="Employees" current={u.name} />
       {/* the employee opens on their edit fields (as an item does); access, documents and the rest follow on the same page */}
       <EditDialog key={u.id} cfg={CRUD.users} s={s} row={u} onClose={() => nav("/users")} inline={{
-        head: btns => <PageHead back={<><Button asChild variant="secondary" className="gap-1.5 px-2.5 py-1.5"><Link to="/users"><RiArrowLeftLine className="size-4" />Employees</Link></Button></>} title={<>{u.name}</>} badges={<>{u.deleted && <Badge variant="error">Deleted</Badge>}</>} actions={<>{canPw && <Button type="button" variant="secondary" onClick={() => setPw(true)}>{u.userId ? "Change Password" : "Create Password"}</Button>}{btns}</>} />,
+        head: btns => <PageHead back={<><Button asChild variant="secondary" className="gap-1.5 px-2.5 py-1.5"><Link to="/users"><RiArrowLeftSLine className="size-4" />Employees</Link></Button></>} title={<>{u.name}</>} badges={<>{u.deleted && <Badge variant="error">Deleted</Badge>}</>} actions={<>{canPw && <Button type="button" variant="secondary" onClick={() => setPw(true)}>{u.userId ? "Change Password" : "Create Password"}</Button>}{btns}</>} />,
         after: <dl className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 border-t border-gray-200 pt-6 sm:grid-cols-2 lg:grid-cols-4 dark:border-gray-800">
           <Info l="Console Access" v={u.email ? (u.userId ? "Yes" : "Not created yet") : "No"} /><Info l="App Access (PIN)" v={u.hasPin ? "Yes" : "No"} /><Info l="Created" v={fmtDateTime(u.createdAt)} /><Info l="Now" v={open ? `Clocked in since ${hm(open.at)}` : "Not clocked in"} /></dl>,
       }} />
