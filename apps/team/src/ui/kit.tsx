@@ -12,9 +12,9 @@ type BtnKind = "primary" | "outline" | "soft" | "danger" | "ghost" | "light";
 const KIND: Record<BtnKind, { bg: string; bgOn: string; fg: string; border: string }> = {
   primary: { bg: C.brand, bgOn: C.brand500, fg: "#fff", border: C.brand },
   outline: { bg: "#fff", bgOn: C.bg2, fg: C.ink, border: C.field },
-  light: { bg: "#E5E7EB", bgOn: "#D1D5DB", fg: C.ink, border: "#E5E7EB" },
+  light: { bg: "#E5E7EB", bgOn: "#D1D5DC", fg: C.ink, border: "#E5E7EB" },
   soft: { bg: C.brand50, bgOn: C.brand100, fg: C.brand800, border: C.brand500 },
-  danger: { bg: C.bad, bgOn: "#EF4444", fg: "#fff", border: C.bad },
+  danger: { bg: C.bad, bgOn: "#FB2C36", fg: "#fff", border: C.bad },
   ghost: { bg: "transparent", bgOn: "#F3F4F6", fg: C.ink, border: "transparent" },
 };
 export function Btn({ kind = "outline", label, sub, style, textStyle, height = 48, children, disabled, ...p }:
@@ -34,7 +34,7 @@ export function Btn({ kind = "outline", label, sub, style, textStyle, height = 4
 
 // Tremor Badge: soft colour, 1px ring, 4px corners, semibold 12px
 export function Pill({ text, tone = "gray" }: { text: string; tone?: "gray" | "ok" | "brand" | "warn" | "bad" }) {
-  const t = { gray: ["#F9FAFB", "#374151", C.grayRing], ok: [C.okBg, C.ok, C.okRing], brand: [C.brand50, C.brand800, C.brandRing], warn: [C.warnBg, C.warn, C.warnRing], bad: [C.badBg, C.bad800, C.badRing] }[tone];
+  const t = { gray: ["#F9FAFB", "#364153", C.grayRing], ok: [C.okBg, C.ok, C.okRing], brand: [C.brand50, C.brand800, C.brandRing], warn: [C.warnBg, C.warn, C.warnRing], bad: [C.badBg, C.bad800, C.badRing] }[tone];
   return <View style={{ backgroundColor: t[0], borderRadius: 4, borderWidth: 1, borderColor: t[2], paddingHorizontal: 6, paddingVertical: 2, alignSelf: "flex-start" }}><T w="s" size={12} color={t[1]}>{text}</T></View>;
 }
 
