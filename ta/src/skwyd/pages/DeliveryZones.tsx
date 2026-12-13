@@ -1,3 +1,4 @@
+import { Card } from "@/components/tremor/Card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
 import { RiAddLine, RiCloseLine } from "@remixicon/react";
 import { BrandStoreFilters } from "../ui/BrandStore";
@@ -31,7 +32,7 @@ const drawn = (z: Row) => Array.isArray(z.polygon) && z.polygon.length >= 3;
 export default function DeliveryZonesPage() {
   const s = useS(["zones", "branches", "brands", "charges", "settings"]), bs = useBrandStore();
   const [tab, setTab] = useState("all"), [q, setQ] = useState(""), [edit, setEdit] = useState<Row | null | undefined>(undefined);
-  if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
+  if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const bName = (id?: string) => s.branches.find(b => b.id === id)?.name || "";
   const color = (id?: string) => ZCOL[Math.max(0, s.branches.findIndex(b => b.id === id)) % ZCOL.length];
   const dmap: Record<string, string> = (s.settings.find(x => x.id === "dcharges") as any)?.map || {};
@@ -42,7 +43,7 @@ export default function DeliveryZonesPage() {
     <>
       <PageBreadcrumb pageTitle="Delivery Zones" />
       <Overview zones={s.zones.filter(z => live(z) && drawn(z) && inBS(s.branches, bs.brand, bs.store, z.branchId))} bName={bName} color={color} onOpen={z => setEdit(z)} />
-      <div className="relative w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xs dark:border-gray-900 dark:bg-[#090E1A] mt-6">
+      <Card className="overflow-hidden mt-6 p-0">
         <div className="flex flex-col gap-4 px-5 py-4 sm:px-6 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex flex-wrap items-center gap-2"><SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["deleted", "Deleted"]]} /><BrandStoreFilters brands={s.brands} stores={s.branches} {...bs} /></div>
           <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center xl:w-auto">
@@ -57,13 +58,13 @@ export default function DeliveryZonesPage() {
               <TableBody>{rows.map(z => { const c = chargeOf(z); return (
                 <TableRow key={z.id} className={del ? "" : "group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing} onClick={() => !del && setEdit(z)} {...rowKeys(!del && (() => setEdit(z)))}>
                   <TableCell><span className="flex items-center gap-2 font-medium text-gray-900 dark:text-gray-50"><span className="size-2.5 rounded-full" style={{ background: color(z.branchId) }} />{z.name}</span></TableCell>
-                  <TableCell>{bName(z.branchId) || "—"}</TableCell><TableCell>{c ? <>{c.name} <span className="text-gray-400">{money(+c.value || 0)}</span></> : "—"}</TableCell>
+                  <TableCell>{bName(z.branchId) || "—"}</TableCell><TableCell>{c ? <>{c.name} <span className="text-gray-500 dark:text-gray-400">{money(+c.value || 0)}</span></> : "—"}</TableCell>
                   <TableCell className="text-end">{z.minOrder != null && z.minOrder !== "" ? money(z.minOrder) : "—"}</TableCell><TableCell>{z.eta ? z.eta + " min" : "—"}</TableCell>
                   <TableCell>{drawn(z) ? <Badge variant="success">Drawn · {z.polygon.length} points</Badge> : <Badge variant="neutral">Not drawn</Badge>}</TableCell>
                   <TableCell>{z.active === false ? <Badge variant="neutral">Off</Badge> : <Badge variant="success">On</Badge>}</TableCell>
                   {del && <TableCell className="text-end"><Button type="button" variant="secondary" onClick={async () => { await softDelete("zones", z.id, false); toast("Zone restored"); }} className="gap-1.5 px-2 py-1 text-xs">Restore</Button></TableCell>}</TableRow>); })}</TableBody></Table>}
         </div>
-      </div>
+      </Card>
       {edit !== undefined && <ZoneForm z={edit} s={s} color={color} onClose={() => setEdit(undefined)} />}
     </>
   );
@@ -83,9 +84,9 @@ function Overview({ zones, bName, color, onOpen }: { zones: Row[]; bName: (id?: 
   const legend = [...new Set(zones.map(z => z.branchId))];
   return (
     <div className="space-y-3">
-      {err ? <p className="p-6 text-sm text-gray-500">{err}</p> : <div ref={el} className="relative z-0 h-80 isolate sm:h-96" />}
+      {err ? <p className="p-6 text-sm text-gray-500 dark:text-gray-400">{err}</p> : <div ref={el} className="relative z-0 h-80 isolate sm:h-96" />}
       <div className="flex flex-wrap gap-4 px-5 py-3 text-sm text-gray-600 sm:px-6 dark:text-gray-400">{legend.length ? legend.map(id => <span key={id} className="flex items-center gap-2"><i className="size-3 rounded-full" style={{ background: color(id) }} />{bName(id)}</span>)
-        : <span className="text-gray-500">No zones drawn yet. Add a zone and draw it on the map.</span>}</div>
+        : <span className="text-gray-500 dark:text-gray-400">No zones drawn yet. Add a zone and draw it on the map.</span>}</div>
     </div>);
 }
 
@@ -114,8 +115,8 @@ function ZoneForm({ z, s, color, onClose }: { z: Row | null; s: S; color: (id?: 
             <ZoneMap pts={pts} setPts={setPts} others={s.zones.filter(o => live(o) && o.id !== z?.id && drawn(o))} color={color} />
             <div className="mt-3 flex flex-wrap items-center gap-3"><Button variant="secondary" type="button" onClick={() => setPts(p => p.slice(0, -1))} className="gap-1.5 px-2.5 py-1.5">Undo last point</Button>
               <Button variant="secondary" type="button" onClick={() => setPts([])} className="gap-1.5 px-2.5 py-1.5">Clear</Button>
-              <span className="text-sm text-gray-500">{pts.length < 3 ? `${pts.length} point${pts.length === 1 ? "" : "s"} · add at least 3` : `${pts.length} points`}</span></div></F>
-          {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
+              <span className="text-sm text-gray-500 dark:text-gray-400">{pts.length < 3 ? `${pts.length} point${pts.length === 1 ? "" : "s"} · add at least 3` : `${pts.length} points`}</span></div></F>
+          {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}
           <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
             {z && <Button variant="destructive" type="button" className="sm:me-auto" onClick={async () => { if (await askYes("Delete this zone?", "Delete", true)) { await softDelete("zones", z.id); toast("Zone deleted"); onClose(); } }}>Delete</Button>}
             <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
@@ -144,5 +145,5 @@ function ZoneMap({ pts, setPts, others, color }: { pts: [number, number][]; setP
       .on("dragend", (e: any) => { const ll = e.target.getLatLng(); setPts(p => p.map((x, j) => j === i ? [ll.lat, ll.lng] : x)); }));
   // eslint-disable-next-line react-hooks/exhaustive-deps -- setPts is the parent's state setter and never changes
   }, [pts, err]);
-  return err ? <p className="text-sm text-gray-500">{err}</p> : <div ref={el} className="relative z-0 h-80 overflow-hidden rounded-md border border-gray-200 isolate dark:border-gray-800" />;
+  return err ? <p className="text-sm text-gray-500 dark:text-gray-400">{err}</p> : <div ref={el} className="relative z-0 h-80 overflow-hidden rounded-md border border-gray-200 isolate dark:border-gray-800" />;
 }

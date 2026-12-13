@@ -21,7 +21,7 @@ export function ImageField({ value, onChange, wide, hint = "JPG or PNG. It's res
   const take = async (f?: File | null) => { if (!f) return; setSt("Uploading photo…"); try { onChange(await uploadImage(f, wide ? 1600 : 800)); setSt("Photo ready. Save to keep it."); } catch (e: any) { setSt("Couldn't upload the photo: " + (e?.message || "try again")); } };
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-      <Card asChild className={cx("flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-dashed bg-gray-50 p-0 text-gray-400 shadow-none transition-colors dark:bg-gray-900", wide ? "h-24 w-full sm:w-56" : "size-24",
+      <Card asChild className={cx("flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-dashed bg-gray-50 p-0 text-gray-500 dark:text-gray-400 shadow-none transition-colors dark:bg-gray-900", wide ? "h-24 w-full sm:w-56" : "size-24",
           drag ? "border-blue-500 bg-blue-50 dark:border-blue-500" : "border-gray-300 hover:border-blue-500 dark:border-gray-700")}><button type="button" onClick={() => inp.current?.click()} onDragOver={e => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={e => { e.preventDefault(); setDrag(false); void take(e.dataTransfer.files?.[0]); }}
         aria-label="Choose photo">
         {value ? <img src={value} alt="" className="size-full object-cover" /> : <RiCameraLine className="size-7" />}</button></Card>

@@ -8,7 +8,7 @@ import { printerHas, printJob } from "../lib/print";
 import { Btn } from "./kit";
 import { money, type Ctx } from "../lib/pos";
 import type { Row } from "../lib/db";
-import { C, R } from "../lib/theme";
+import { C, R, isDark } from "../lib/theme";
 import { T } from "./kit";
 import { Full, Head } from "./Boards";
 import { Icon } from "./Icon";
@@ -17,10 +17,14 @@ export const tblParts = (n: any) => String(n || "").split("+").map(x => x.trim()
 export const tblLbl = (n: any) => { const l = tblParts(n); if (!l.length) return String(n || ""); return l.every(x => /^\d+$/.test(x)) ? (l.length > 1 ? "Tables " : "Table ") + l.join(" + ") : l.join(" + "); };
 
 // a table's colour shows how long it has been open
-const AGE = [{ l: "Free", bg: "#fff", bd: "#E5E7EB", tx: "#374151" }, { l: "Under 15 min", bg: "#ECFDF3", bd: "#32D583", tx: "#027A48" }, { l: "15 – 30 min", bg: "#FFFAEB", bd: "#FDB022", tx: "#B54708" },
-  { l: "30 min – 1 hour", bg: "#FFF6ED", bd: "#FB6514", tx: "#C4320A" }, { l: "Over 1 hour", bg: "#FEF3F2", bd: "#F04438", tx: "#B42318" }], MERGED = { l: "Merged", bg: "#F2F7FC", bd: "#7A5AF8", tx: "#5925DC" };
+// (dark: the web POS's x-500/10 tints over gray-950 and x-400 text; the borders stay)
+const AGE_L = [{ l: "Free", bg: "#fff", bd: "#E5E7EB", tx: "#374151" }, { l: "Under 15 min", bg: "#ECFDF3", bd: "#32D583", tx: "#027A48" }, { l: "15 – 30 min", bg: "#FFFAEB", bd: "#FDB022", tx: "#B54708" },
+  { l: "30 min – 1 hour", bg: "#FFF6ED", bd: "#FB6514", tx: "#C4320A" }, { l: "Over 1 hour", bg: "#FEF3F2", bd: "#F04438", tx: "#B42318" }], MERGED_L = { l: "Merged", bg: "#F2F7FC", bd: "#7A5AF8", tx: "#5925DC" };
+const AGE_D = [{ l: "Free", bg: "#030712", bd: "#1F2937", tx: "#D1D5DB" }, { l: "Under 15 min", bg: "#04191D", bd: "#32D583", tx: "#34D399" }, { l: "15 – 30 min", bg: "#1B1611", bd: "#FDB022", tx: "#FBBF24" },
+  { l: "30 min – 1 hour", bg: "#1C1212", bd: "#FB6514", tx: "#FB923C" }, { l: "Over 1 hour", bg: "#1B0D17", bd: "#F04438", tx: "#F87171" }], MERGED_D = { l: "Merged", bg: "#111029", bd: "#7A5AF8", tx: "#A78BFA" };
 export function TablesDialog({ x: x0, onFree, onOpen, onClose }: { x: Ctx; onFree: (name: string) => void; onOpen: (o: Row) => void; onClose: () => void }) {
   // the live data (the window was opened with a snapshot): a move or merge shows at once
+  const AGE = isDark() ? AGE_D : AGE_L, MERGED = isDark() ? MERGED_D : MERGED_L;
   const { write, S } = useStore(), x: Ctx = { ...x0, S }, [tm, setTm] = useState<{ mode: "move" | "merge"; from?: string } | null>(null), [msg, setMsg] = useState(""), [confirm, setConfirm] = useState<string | null>(null);
   const cfg = ((x.S.settings.find(s => s.id === "tables") || {}) as any)[x.device.branchId] || [];
   const open = x.S.orders.filter(o => o.branchId === x.device.branchId && ["active", "pending"].includes(o.status) && o.type === "dinein" && String(o.table || "").trim());
@@ -66,7 +70,7 @@ export function TablesDialog({ x: x0, onFree, onOpen, onClose }: { x: Ctx; onFre
     <Full><Head title={!tm ? "Tables" : tm.mode === "move" ? (tm.from ? `Move ${tblLbl(tm.from)} to a free table` : "Pick the table to move") : (tm.from ? `Merge ${tblLbl(tm.from)} into another table` : "Pick the first table to merge")} onClose={onClose}>
       <Btn kind={tm?.mode === "move" ? "primary" : "outline"} height={44} label={tm?.mode === "move" ? "Cancel" : "Change table"} disabled={tm?.mode !== "move" && !busyN} onPress={() => { setMsg(""); setConfirm(null); setTm(tm?.mode === "move" ? null : { mode: "move" }); }} />
       <Btn kind={tm?.mode === "merge" ? "primary" : "outline"} height={44} label={tm?.mode === "merge" ? "Cancel" : "Merge"} disabled={tm?.mode !== "merge" && open.length < 2} onPress={() => { setMsg(""); setConfirm(null); setTm(tm?.mode === "merge" ? null : { mode: "merge" }); }} /></Head>
-      {msg || confirm ? <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 14, marginTop: 12, padding: 12, borderRadius: R.md, backgroundColor: confirm ? C.brand50 : "#fff", borderWidth: 1, borderColor: confirm ? C.brand : C.line }}>
+      {msg || confirm ? <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 14, marginTop: 12, padding: 12, borderRadius: R.md, backgroundColor: confirm ? C.brand50 : C.card, borderWidth: 1, borderColor: confirm ? C.brand : C.line }}>
         <T w="m" style={{ flex: 1 }}>{confirm ? (tm!.mode === "move" ? `Move ${tblLbl(tm!.from)} to ${tblLbl(confirm)}?` : `Merge ${tblLbl(tm!.from)} into ${tblLbl(confirm)}? Its items move to ${tblLbl(confirm)} and ${tblLbl(tm!.from)} becomes free.`) : msg}</T>
         {confirm ? <><Btn label="Cancel" height={42} onPress={() => setConfirm(null)} /><Btn kind="primary" height={42} label={tm!.mode === "move" ? "Move" : "Merge"} onPress={() => run(confirm)} /></> : null}</View> : null}
       <View style={{ flex: 1, flexDirection: "row", padding: 14, gap: 14 }}>
@@ -84,11 +88,11 @@ export function TablesDialog({ x: x0, onFree, onOpen, onClose }: { x: Ctx; onFre
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}><T w="s" size={17}>{tblLbl(t.name)}</T>{busy && +(own[0] || os[0]).guests ? <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}><Icon name="user" size={14} color={C.ink2} /><T size={12} color={C.ink2}>{+(own[0] || os[0]).guests}</T></View> : null}</View>
                 {!busy ? <T size={13} color={C.ok}>Free</T> : merged ? <>
                   <T w="s">{money(x.S, os.reduce((a, o) => a + (+o.total || 0), 0))}</T>
-                  <T w="s" size={12} color="#5925DC">Merged with {tblLbl(tblParts(os[0].table)[0])}</T>
+                  <T w="s" size={12} color={C.violet}>Merged with {tblLbl(tblParts(os[0].table)[0])}</T>
                   <T size={11} color={C.ink2}>#{os[0].no || "—"} · {dur(m)}</T></> : <>
                   <T w="s">{money(x.S, own.reduce((a, o) => a + (+o.total || 0), 0))}</T>
                   <T size={12} color={long ? C.bad : age.tx}>#{own[0].no || "—"}{own.length > 1 ? ` +${own.length - 1}` : ""} · {dur(m)}</T>
-                  {tblParts(own[0].table).length > 1 ? <T size={11} color="#5925DC">With {tblParts(own[0].table).filter(y => y !== t.name).map(y => tblLbl(y)).join(", ")}</T> : null}</>}
+                  {tblParts(own[0].table).length > 1 ? <T size={11} color={C.violet}>With {tblParts(own[0].table).filter(y => y !== t.name).map(y => tblLbl(y)).join(", ")}</T> : null}</>}
               </Pressable>); })}</ScrollView>}
           <View style={{ flexDirection: "row", gap: 16, paddingTop: 8, flexWrap: "wrap" }}>{[...AGE, MERGED].map(a =>
             <View key={a.l} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><View style={{ width: 14, height: 14, borderRadius: 4, backgroundColor: a.bg, borderWidth: 1.5, borderColor: a.bd }} /><T size={12} color={C.ink2}>{a.l}</T></View>)}

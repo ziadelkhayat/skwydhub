@@ -77,13 +77,13 @@ const TabNavigationLink = React.forwardRef<
             // base
             "-mb-px flex items-center justify-center whitespace-nowrap border-b-2 border-transparent px-3 pb-2 text-sm font-medium transition-all",
             // text color
-            "text-gray-500 dark:text-gray-500",
+            "text-gray-500 dark:text-gray-400",
             // hover
             "group-hover:text-gray-700 dark:group-hover:text-gray-400",
             // border hover
             "group-hover:border-gray-300 dark:group-hover:border-gray-400",
             // selected
-            "group-data-active:border-blue-500 group-data-active:text-blue-500",
+            "group-data-active:border-blue-500 group-data-active:text-blue-600",
             "dark:group-data-active:border-blue-500 dark:group-data-active:text-blue-500",
             // disabled
             disabled

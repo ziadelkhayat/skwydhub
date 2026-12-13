@@ -42,7 +42,7 @@ function Radios({ value, set, opts }: { value: string; set: (v: string) => void;
   return <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{opts.map(([v, t, s]) => (
     <ChoiceButton on={value === v} key={v} onClick={() => set(v)} aria-pressed={value === v}
       className="p-3 text-start">
-      <b className={cx("block font-medium", value === v ? "text-blue-500 dark:text-blue-500" : "text-gray-900 dark:text-gray-50")}>{t}</b>{s && <span className="text-xs text-gray-500">{s}</span>}</ChoiceButton>))}</div>;
+      <b className={cx("block font-medium", value === v ? "text-blue-600 dark:text-blue-500" : "text-gray-900 dark:text-gray-50")}>{t}</b>{s && <span className="text-xs text-gray-500 dark:text-gray-400">{s}</span>}</ChoiceButton>))}</div>;
 }
 
 // what the web address box says straight away: the current address, a rule it breaks, or "Checking…" while the server is asked
@@ -74,7 +74,7 @@ export default function WebOrderingPage() {
     return () => clearTimeout(t);
   }, [slug, bid]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!brands || !branches || !sets || !zones) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
+  if (!brands || !branches || !sets || !zones) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   if (!bid) return <><PageBreadcrumb pageTitle="Web Ordering" /><EmptyState text="Each brand has its own ordering page. Create a brand in Manage → Brands first." /></>;
   if (!c) return null;
   const up = (path: string, v: any) => setC((o: any) => { const n = clone(o), ks = path.split("."); let x = n; ks.slice(0, -1).forEach(k => { x = x[k] ||= {}; }); x[ks[ks.length - 1]] = v; return n; });
@@ -118,11 +118,11 @@ export default function WebOrderingPage() {
             <Card title={br?.name || ""} right={<Badge variant={c.enabled ? "success" : "neutral"}>{c.enabled ? "Live" : "Off"}</Badge>}>
               <Tg on={!!c.enabled} set={v => up("enabled", v)} l="Accept web orders" note="Turn off to show a “closed” page." />
               <F l="Web Address" req>
-                <div className="flex items-center gap-2"><span className="hidden text-sm text-gray-500 sm:inline">{ORDER_HOST.replace(/^https:\/\//, "")}</span>
+                <div className="flex items-center gap-2"><span className="hidden text-sm text-gray-500 dark:text-gray-400 sm:inline">{ORDER_HOST.replace(/^https:\/\//, "")}</span>
                   <Input aria-label="Web Address" value={slug} autoComplete="off" spellCheck={false} maxLength={40} onChange={e => setSlug(e.target.value.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, ""))} className="flex-1" />
                   {link && <><Button type="button" variant="secondary" aria-label="Copy the link" onClick={() => navigator.clipboard?.writeText(link).then(() => toast("Link copied"))} className="aspect-square p-2.5"><RiFileCopyLine className="size-5" /></Button>
                     <Button asChild variant="secondary" aria-label="Open the ordering page" className="aspect-square p-2"><a href={link} target="_blank" rel="noopener"><RiShareLine className="size-5" /></a></Button></>}</div>
-                <p className={cx("mt-1.5 text-xs", slugMsg[1] === true ? "text-emerald-600 dark:text-emerald-500" : slugMsg[1] === false ? "text-red-500" : "text-gray-500")}>{slugMsg[0]}</p></F>
+                <p className={cx("mt-1.5 text-xs", slugMsg[1] === true ? "text-emerald-700 dark:text-emerald-500" : slugMsg[1] === false ? "text-red-600 dark:text-red-500" : "text-gray-500 dark:text-gray-400")}>{slugMsg[0]}</p></F>
             </Card>
             <Card title="Contact & social" note="Shown as buttons under the brand name.">
               <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">{inp("social.phone", "Phone", "+961 …", "tel")}{inp("social.whatsapp", "WhatsApp number", "+961 …", "tel")}
@@ -143,7 +143,7 @@ export default function WebOrderingPage() {
                 <ChoiceButton on={on} key={n} onClick={() => { up("theme", { ...th, accent: a, bg: b }); }} className="flex items-center gap-2">
                   <span className={cx("size-4 rounded-full ring-2", b === "dark" ? "ring-gray-800" : b === "warm" ? "ring-amber-100" : "ring-gray-100")} style={{ background: a }} /><span className="text-gray-700 dark:text-gray-300">{n}</span></ChoiceButton>); })}</div>
               <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <F l="Brand color"><div className="flex gap-3"><input type="color" aria-label="Brand color" value={/^#[\da-f]{6}$/i.test(acc) ? acc : "#007AFF"} onChange={e => up("theme.accent", e.target.value)} className="h-9 w-14 cursor-pointer rounded-md border border-gray-300 bg-white p-1 shadow-xs dark:border-gray-800 dark:bg-gray-950" />
+                <F l="Brand color"><div className="flex gap-3"><Input type="color" aria-label="Brand color" value={/^#[\da-f]{6}$/i.test(acc) ? acc : "#007AFF"} onChange={e => up("theme.accent", e.target.value)} className="w-14 shrink-0" inputClassName="h-9 cursor-pointer p-1" />
                   <Input maxLength={7} spellCheck={false} value={acc} onChange={e => up("theme.accent", e.target.value)} className="flex-1" /></div></F></div>
               <div className="mt-5 space-y-5"><F l="Background"><Radios value={th.bg || "light"} set={v => up("theme.bg", v)} opts={[["light", "Light"], ["warm", "Warm"], ["dark", "Dark"], ["auto", "Same As Device"]]} /></F>
                 <F l="Corners"><Radios value={th.radius || "round"} set={v => up("theme.radius", v)} opts={[["round", "Rounded"], ["soft", "Soft"], ["sharp", "Sharp"]]} /></F></div>
@@ -189,15 +189,15 @@ export default function WebOrderingPage() {
                   {bv("whatsapp", "Store WhatsApp", "+961 …", "tel")}{bv("address", "Address", "Street, area")}{bv("note", "Message to customers", "e.g. Parking available")}</div>
                 <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-start">
                   <div className="sm:w-36"><F l="Tables for QR"><Input type="number" min={0} value={x.tables ?? ""} onChange={e => bset(b.id, "tables", e.target.value === "" ? null : +e.target.value)} /></F></div>
-                  <div className="flex flex-1 flex-wrap gap-1.5 sm:pt-7">{x.tables ? Array.from({ length: Math.min(+x.tables, 40) }, (_, i) => <a key={i} href={qr(i + 1)} target="_blank" rel="noopener" className="text-sm font-medium text-blue-500 hover:underline dark:text-blue-500">T{i + 1}</a>)
-                    : <span className="text-sm text-gray-500">Set the number of tables to get a QR link for each.</span>}</div></div>
+                  <div className="flex flex-1 flex-wrap gap-1.5 sm:pt-7">{x.tables ? Array.from({ length: Math.min(+x.tables, 40) }, (_, i) => <a key={i} href={qr(i + 1)} target="_blank" rel="noopener" className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-500">T{i + 1}</a>)
+                    : <span className="text-sm text-gray-500 dark:text-gray-400">Set the number of tables to get a QR link for each.</span>}</div></div>
               </TCard>); }))}
         </div>
         <TCard className="h-fit min-w-0 p-4 2xl:sticky 2xl:top-24">
           <div className="mb-3 flex items-center justify-between"><span className="text-sm font-medium text-gray-900 dark:text-gray-50">Live preview</span>
             <SegTabs value={dev} onChange={setDev} items={[["phone", "Phone"], ["tab", "Tablet"], ["desk", "Desktop"]]} /></div>
           <Preview w={previewW} h={previewH}><iframe ref={frame} title="Ordering page preview" src={"../order-app.html?brand=" + encodeURIComponent(bid) + "&preview=1"} onLoad={send} className="size-full border-0" /></Preview>
-          <p className="mt-2 text-center text-xs text-gray-500">Changes show here before you save.</p>
+          <p className="mt-2 text-center text-xs text-gray-500 dark:text-gray-400">Changes show here before you save.</p>
         </TCard>
       </div>
     </>

@@ -140,7 +140,7 @@ export default function Dashboard() {
       {tab === "stores" ? <div className="mt-8"><StoresTab L={L} stores={myStores.filter((x: Row) => !store || inSel(store, x.id))} /></div>
         : tab === "inventory" ? <div className="mt-8"><InventoryTab locIds={locIds} from={iso(per.start)} to={iso(new Date(+per.start + (per.n - 1) * 86400000))} /></div>
         : err ? <p className="mt-8 text-sm text-red-600">Couldn't load the summary: {err}</p>
-        : !D ? <p className="mt-8 text-sm text-gray-500">Loading live numbers…</p>
+        : !D ? <p className="mt-8 text-sm text-gray-500 dark:text-gray-400">Loading live numbers…</p>
         : tab === "brands" ? <div className="mt-8"><BrandsTab D={D} L={L} stores={stores} brands={brands} brand={brand} /></div>
         : tab === "callcenter" ? <div className="mt-8"><CallCenterTab D={D} L={L} stores={stores} /></div>
         : <div className="mt-8"><SummaryGeneral D={D} P={P} cur={cur} old={old} ch={ch} series={series} byHour={per.n === 1} stores={stores} rpt={rpt}

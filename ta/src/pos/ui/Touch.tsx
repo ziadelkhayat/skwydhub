@@ -2,7 +2,7 @@
 // Touch pieces for the 16:10 tablet: everything a finger presses is at least 52px.
 // Panel: a window over the menu (a Tremor Drawer; the cart stays in view on the left) with its title, a big ✕ and its buttons at the bottom.
 // Pick: a big tile that toggles, with a tick when on. Buttons are plain Tremor Buttons with touch sizes (h-12, text-base).
-import { RiArrowLeftLine, RiCheckLine, RiCloseLine, RiDeleteBack2Line, RiDeleteBinLine } from "@remixicon/react";
+import { RiArrowLeftSLine, RiCheckLine, RiCloseLine, RiDeleteBack2Line, RiDeleteBinLine } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
 import { Drawer, DrawerBody, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerTitle } from "@/components/tremor/Drawer";
@@ -17,12 +17,13 @@ import { FnBack, menuDrawer, type TIcon, titleIcon, touchUI } from "./touch-lib"
 export function TitleIcon({ name: N }: { name?: TIcon }) {
   if (!N) return null;
   return N === "mascot" ? <span className="shrink-0 [--sk-mark:#D23C24] dark:[--sk-mark:#FF7F66]"><SkwydMark markClass="h-10 w-8" sw={7.2} /></span>
-    : <N className="size-6 shrink-0 text-blue-500" aria-hidden="true" />;
+    : <N className="size-6 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" />;
 }
 
-export function Panel({ area, title, sub, onClose: close0, action, children, className, cartOpen, back: back0, icon }: { area: { cartW: string; top?: number; bottom?: number; bg?: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: TIcon }) {
+export function Panel({ area, title, sub, onClose: close0, action, head, children, className, cartOpen, back: back0, icon }: { area: { cartW: string; top?: number; bottom?: number; bg?: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; head?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: TIcon }) {
   const fb = useContext(FnBack), back = back0 || (fb ? "Back" : undefined), onClose = !back0 && fb ? fb : close0;
   const d = menuDrawer(area, cartOpen, onClose);
+  // one page replacing another (the old one is still on screen while this one is first drawn): the frame stays put and only the content fades in, no flash of the menu
   // focus moves in, Tab stays inside, focus goes back when it closes (Escape: the Drawer). The Drawer's content is drawn a render later, so the hook gets it once it is there
   const [winEl, setWinEl] = useState<HTMLDivElement | null>(null), win = useMemo(() => ({ current: winEl }), [winEl]); useWinKeys(win, onClose);
   // a Tremor Drawer over the menu's place, no overlay: the cart stays in view (menuDrawer: a tap on it closes the window and still does what it touched)
@@ -31,10 +32,11 @@ export function Panel({ area, title, sub, onClose: close0, action, children, cla
       <DrawerContent {...d.content} ref={setWinEl} data-win tabIndex={-1} aria-describedby={undefined}>
         <div className="flex items-start justify-between gap-x-4 border-b border-gray-200 pb-4 dark:border-gray-900">
           <div className="mt-1 flex min-w-0 flex-col gap-y-1">
-            {back ? <Button variant="ghost" className="-ms-3 h-12 w-fit gap-1.5 px-3 text-base" onClick={onClose}><RiArrowLeftLine className="size-5" aria-hidden="true" />{back}</Button> : null}
+            {back ? <Button variant="ghost" className="-ms-3 h-12 w-fit gap-1.5 px-3 text-base" onClick={onClose}><RiArrowLeftSLine className="size-5" aria-hidden="true" />{back}</Button> : null}
             <DrawerTitle className="flex items-center gap-2 text-xl"><TitleIcon name={titleIcon(title, icon)} /><span className="truncate">{title}</span></DrawerTitle>
             {sub ? <DrawerDescription className="truncate text-sm">{sub}</DrawerDescription> : null}
           </div>
+          {head ? <div className="ms-auto flex shrink-0 items-center gap-2">{head}</div> : null}{/* head: controls beside the title (e.g. the Orders page's dates) */}
           <DrawerClose asChild><Button variant="ghost" aria-label="Close" className="size-12 shrink-0 p-0"><RiCloseLine className="size-6" aria-hidden="true" /></Button></DrawerClose>
         </div>
         <DrawerBody data-panel-body className={cx("min-h-0 overflow-y-auto", className)}>{children}</DrawerBody>
@@ -67,7 +69,7 @@ export const Seg = <T extends string>({ value, onChange, items }: { value: T; on
     <TabsTrigger key={k} value={k} className="h-12 flex-1 gap-2 px-4 text-base">{l}</TabsTrigger>)}</TabsList></Tabs>);
 
 /** the section label inside a window */
-export const Label = ({ children }: { children: ReactNode }) => <p className="mb-3 text-sm font-medium text-gray-500">{children}</p>;
+export const Label = ({ children }: { children: ReactNode }) => <p className="mb-3 text-sm font-medium text-gray-500 dark:text-gray-400">{children}</p>;
 
 /** the POS app (a touch tablet) vs. the Call Center in the portal (a computer with its own keyboard): no on-screen keyboards or keypads there */
 // value: the text being typed: capitals like a phone, a capital at the start, after ". ", "! ", "? " and after a new line
@@ -99,14 +101,12 @@ export function SwipeRow({ enabled, onDelete, onTap, onPlus, actions, menu: menu
   const [menuS, setMenuS] = useState(false), menu = menuP ?? menuS, setMenu = (v: boolean) => { if (onMenu) onMenu(v); else setMenuS(v); }, hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined), held = useRef(false);
   const row = useRef<HTMLDivElement>(null), shut = () => { setMenu(false); requestAnimationFrame(() => row.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus({ preventScroll: true })); };
   const [dx, setDx] = useState(0), st = useRef<{ x: number; y: number; base: number; on: boolean } | null>(null), open = useRef(false), dragged = useRef(false);
-  const [gone, setGone] = useState(false), del0 = onDelete;
-  onDelete = () => { setGone(true); setTimeout(() => { del0(); setGone(false); }, 220); };   // a removed line fades out first
   if (!enabled && dx) { open.current = false; setDx(0); }
   return (
-    <div className={cx("pos-row-in relative overflow-hidden transition-[opacity,transform] duration-200", gone && "translate-x-5 opacity-0")}>{/* a new line flashes blue */}
+    <div className="relative overflow-hidden">
       {dx > 0 ? <div className="absolute inset-y-0 left-0 flex items-center bg-emerald-500 ps-5 text-base font-semibold text-white" style={{ width: dx }}>{dx >= PLUS ? "+1" : ""}</div> : null}
       {/* the buttons over the line take focus; the line under them can't be reached until they close (✕ or Escape, then focus goes back to the line) */}
-      {menu && actions ? <div className="pos-win-in absolute inset-0 z-10 flex items-center gap-2 bg-white px-3 dark:bg-gray-950" onClick={e => e.stopPropagation()} onKeyDown={e => { if (e.key === "Escape") { e.preventDefault(); shut(); } }}>
+      {menu && actions ? <div className="absolute inset-0 z-10 flex items-center gap-2 bg-white px-3 dark:bg-gray-950" onClick={e => e.stopPropagation()} onKeyDown={e => { if (e.key === "Escape") { e.preventDefault(); shut(); } }}>
         {actions.map((a, k) => <Button key={a.label} autoFocus={k === 0} variant={a.danger ? "destructive" : "secondary"} onClick={() => { setMenu(false); a.onClick(); }} className="h-12 flex-1 text-base">{a.label}</Button>)}
         <Button variant="ghost" aria-label="Close" onClick={shut} className="size-12 shrink-0 p-0"><RiCloseLine className="size-6" aria-hidden="true" /></Button></div> : null}
       {dx < 0 ? <Button type="button" variant="destructive" onClick={() => { open.current = false; setDx(0); onDelete(); }} className="absolute inset-y-0 right-0 h-auto gap-1.5 rounded-none border-0 text-base font-semibold" style={{ width: Math.max(SW, -dx) }}><RiDeleteBinLine className="size-5" aria-hidden="true" />{-dx >= FAR ? "Remove" : "Delete"}</Button> : null}

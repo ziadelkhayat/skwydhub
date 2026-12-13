@@ -69,6 +69,8 @@ function fromRow(col: string, r: any): Row {
 
 // staff rows without PIN hashes or pay and personal details: owners and admins get the hashes from skwyd_pins() (to stop
 // two people sharing a PIN); owners, admins and agents with the staff permission get the details from skwyd_staff_private()
+// devices without activation codes or key hashes: owners and admins get the codes from skwyd_device_codes()
+const DEVICE_COLS = "id,name,type,branch_id,activated_at,last_seen,deleted,created_at,updated_at,reference,settings,auth_uid,company_id,uid";
 const STAFF_COLS = "id,name,email,phone,employee_no,role_id,branch_ids,has_pin,active,user_id,deleted,created_at,role_ids,language,display_localized,role,company_id,uid,job_title,username,app_uid";
 
 // the database hands out at most 1000 rows per request: read page after page until a short one (at most `cap` rows)
@@ -76,7 +78,7 @@ async function fetchAll(col: string): Promise<Row[]> {
   const t = tableOf(col), out: any[] = [];
   let cap = 5000;
   for (let at = 0; at < cap; at += 1000) {
-    let q: any = sb.from(t).select(t === "staff_users" ? STAFF_COLS : "*");
+    let q: any = sb.from(t).select(t === "staff_users" ? STAFF_COLS : t === "devices" ? DEVICE_COLS : "*");
     if (t === "orders") { cap = 1000; q = q.gte("created_at", new Date(Date.now() - 3 * 86400000).toISOString()).order("created_at", { ascending: false }); }
     else if (t === "staff_requests") q = q.gte("created_at", new Date(Date.now() - 400 * 86400000).toISOString()).order("id");
     else if (t === "chat_messages") { cap = 3000; q = q.gte("created_at", new Date(Date.now() - 60 * 86400000).toISOString()).order("created_at", { ascending: false }).order("id"); }
@@ -96,6 +98,11 @@ async function fetchAll(col: string): Promise<Row[]> {
     const priv = await sb.rpc("skwyd_staff_private"); if (priv.error) throw priv.error;
     const pm = new Map(((priv.data as any[]) || []).map(p => [p.id, p]));
     for (const r of out) { const p = pm.get(r.id); if (p) Object.assign(r, p); }
+  }
+  if (t === "devices") {
+    const codes = await sb.rpc("skwyd_device_codes");   // empty for anyone but owners and admins; on an error the codes just don't show
+    const cm = new Map(((codes.data as any[]) || []).map(c => [c.id, c.code]));
+    for (const r of out) r.code = cm.get(r.id) ?? null;
   }
   return out.map(r => fromRow(col, r));
 }
@@ -135,13 +142,13 @@ export const newId = (p: string) => p + "_" + Date.now().toString(36) + Math.ran
 /** Create or replace (set) / change some fields (update) of one row. */
 export async function put(col: string, id: string | null, data: Record<string, any>) {
   const t = tableOf(col), row = toRow(col, data);
+  if (t === "settings" && id) { // settings documents are merged, never replaced: in one step in the database, so a change saved meanwhile isn't lost
+    const r = await sb.rpc("skwyd_setting_merge", { p_id: id, p_patch: row.data }); if (r.error) throw r.error;
+    refresh(col); return;
+  }
   // a row not loaded on this page (e.g. an order opened from the call center) is looked up, so it is updated, never inserted again
   let exists = !!id && peek(col).some(r => r.id === id);
   if (id && !exists) { const chk = await sb.from(t).select("id").eq("id", id).maybeSingle(); exists = !!chk.data; }
-  if (exists && t === "settings") { // settings documents are merged, never replaced (same as wokdb.js)
-    const cur = await sb.from(t).select("data").eq("id", id).maybeSingle(); if (cur.error) throw cur.error;
-    row.data = { ...((cur.data as any)?.data || {}), ...row.data };
-  }
   const res = exists
     ? await sb.from(t).update(row).eq("id", id)
     : await sb.from(t).insert({ ...row, id: id || newId(col.slice(0, 3)) });
@@ -153,12 +160,13 @@ export async function readSetting(id: string): Promise<Record<string, any>> {
   const r = await sb.from("settings").select("data").eq("id", id).maybeSingle(); if (r.error) throw r.error;
   return (r.data as any)?.data || {};
 }
-/** Set the tags of one order, store, … (kind "order", "branch", …) in the shared "tags" document; an empty list clears them. */
-export async function putTags(kind: string, id: string, ids: string[]) {
-  const on = (await readSetting("tags")).on || {}, m = { ...(on[kind] || {}) };
-  if (ids.length) m[id] = ids; else delete m[id];
-  await put("settings", "tags", { on: { ...on, [kind]: m } });
+/** Set one entry deep inside a settings document (e.g. ["lines", employeeId] of a payroll month), or remove it with null: in one step in the database. */
+export async function putSetting(id: string, path: string[], value: unknown) {
+  const r = await sb.rpc("skwyd_setting_set", { p_id: id, p_path: path, p_value: value ?? null }); if (r.error) throw r.error;
+  refresh("settings");
 }
+/** Set the tags of one order, store, … (kind "order", "branch", …) in the shared "tags" document; an empty list clears them. */
+export async function putTags(kind: string, id: string, ids: string[]) { await putSetting("tags", ["on", kind, id], ids.length ? ids : null); }
 /** soft delete (the portal keeps deleted rows under the Deleted tab) */
 export async function softDelete(col: string, id: string, on = true) { await put(col, id, col === "branches" && on ? { deleted: on, active: false } : { deleted: on }); }
 export async function remove(col: string, id: string) {

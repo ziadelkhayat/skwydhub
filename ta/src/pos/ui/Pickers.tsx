@@ -10,7 +10,7 @@ import { Input } from "@/components/tremor/Input";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/tremor/Popover";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { Textarea } from "@/components/tremor/Textarea";
-import { cx, focusRing } from "@/components/tremor/utils";
+import { cx } from "@/components/tremor/utils";
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { modRule, type ModData, type ModOpt } from "../lib/pos";
 import { Keyboard, Panel } from "./Touch";
@@ -104,7 +104,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
         {/* Required (red) / Optional (grey); a group that takes several shows how many are picked */}
         <Badge variant={need ? "error" : "neutral"}>{need ? "Required" : "Optional"} · {modRule(l).toLowerCase()}</Badge>
         {mx > 1 || (l.multi && !mx) ? <Badge variant="default">{cnt(gi)}{mx ? " of " + mx : " picked"}</Badge> : null}
-        {+(l.free || 0) ? <span className="text-sm text-gray-500">{l.free} free</span> : null}
+        {+(l.free || 0) ? <span className="text-sm text-gray-500 dark:text-gray-400">{l.free} free</span> : null}
       </div>
       <div className="grid auto-rows-[112px] grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">{/* every option tile the same size */}
         {l.opts.map(o => { const n = sel[gi][o.id] || 0, full = !!mx && mx > 1 && cnt(gi) >= mx, dis = o.oos || (full && !n);
@@ -113,13 +113,13 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
             <Card key={o.id} className={cx("relative h-full overflow-hidden rounded-lg p-0 dark:border-gray-800",
               n ? "border-blue-500 bg-blue-50 ring-2 ring-blue-200 dark:border-blue-500 dark:bg-blue-500/10 dark:ring-blue-700/30"
                 : short && !o.oos && "border-red-300 dark:border-red-500/50", dis && "opacity-45")}>
-              <button type="button" disabled={dis} onClick={() => tap(gi, o)} aria-label={o.name + (n ? ", " + n + " picked" : "")}
-                className={cx("flex size-full flex-col items-start justify-start gap-0.5 rounded-lg px-3.5 py-3 text-left active:bg-gray-50 dark:active:bg-gray-900", focusRing)}>
+              <Button type="button" variant="ghost" disabled={dis} onClick={() => tap(gi, o)} aria-label={o.name + (n ? ", " + n + " picked" : "")}
+                className="flex size-full flex-col items-start justify-start gap-0.5 whitespace-normal rounded-lg border-0 px-3.5 py-3 text-left font-normal hover:bg-transparent active:bg-gray-50 dark:hover:bg-transparent dark:active:bg-gray-900">
                 <span className="line-clamp-2 text-base font-medium leading-snug text-gray-900 dark:text-gray-50">{o.name}</span>
                 <span className={cx("text-sm", o.oos ? "text-amber-600" : "text-blue-700 dark:text-blue-400")}>{o.oos ? "Out of stock" : o.price ? "+" + money(o.price) : "Free"}</span>
                 {rep ? null : n ? <span className="absolute bottom-2.5 right-2.5 flex size-8 items-center justify-center rounded-full bg-blue-600 text-white"><RiCheckLine className="size-4" aria-hidden="true" /></span>
                   : <span className="absolute bottom-3 right-3 size-6 rounded-full ring-2 ring-inset ring-blue-200 dark:ring-blue-500/40" aria-hidden />}
-              </button>
+              </Button>
               {rep ? (
                 // several of the same: + alone at 0; bin · 1 · + at one; − · n · + above (bottom right, big for fingers)
                 <span className={cx("absolute bottom-2 right-2 flex items-center gap-0.5 rounded-full p-0.5", n ? "bg-blue-600" : "")}>
@@ -171,8 +171,8 @@ export function VariantPicker({ name, setName, list, money, onDone }: { name: st
 /** a keypad of Tremor buttons */
 export function NumPad({ onKey, dot }: { onKey: (k: string) => void; dot?: boolean }) {
   const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", dot ? "." : "c", "0", "b"];
-  // finger-sized square keys, soft tinted; the same pad everywhere (POS and Call Center), as wide as its column so it lines up with the buttons under it
-  return <div className="mx-auto grid w-full max-w-[min(330px,40dvh)] grid-cols-3 gap-2.5">{/* shrinks with a short screen so the window never scrolls */}{keys.map(k => <Button type="button" key={k} variant={k === "c" || k === "b" ? "ghost" : "secondary"} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k} onClick={() => onKey(k)}
+  // finger-sized square keys, Tremor blue with white numbers; the same pad everywhere (POS and Call Center), as wide as its column so it lines up with the buttons under it
+  return <div className="mx-auto grid w-full max-w-[min(330px,40dvh)] grid-cols-3 gap-2.5">{/* shrinks with a short screen so the window never scrolls */}{keys.map(k => <Button type="button" key={k} variant={k === "c" || k === "b" ? "ghost" : "primary"} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k} onClick={() => onKey(k)}
     className={cx("aspect-square h-auto w-full rounded-lg p-0 text-2xl font-semibold", (k === "c" || k === "b") && "text-gray-700 dark:text-gray-300")}>
     {k === "b" ? <RiDeleteBack2Line className="size-7" aria-hidden="true" /> : k === "c" ? <span className="text-base font-medium">Clear</span> : k}</Button>)}</div>;
 }
@@ -257,10 +257,10 @@ export function LineExtras({ name, unit, qty, note, disc, discPct, money, canPct
   const save = () => { if (withDisc && x > 0 && !allowed) return; const base: LineEdit = { note: n.trim(), ...(area && q !== qty ? { qty: q } : {}) };
     onDone(!withDisc ? base : x > 0 ? (kind === "pct" ? { ...base, discPct: Math.min(100, x), disc: +d.toFixed(2) } : { ...base, disc: +d.toFixed(2) }) : { ...base, disc: 0 }); };
   const key = (k: string) => setV(s => k === "b" ? s.slice(0, -1) : k === "c" ? "" : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 7 ? s : s === "0" ? k : s + k);
-  const discount = !canPct && !canAmt ? <p className="text-sm text-gray-500">Your role doesn't allow discounts.</p> : <>
+  const discount = !canPct && !canAmt ? <p className="text-sm text-gray-500 dark:text-gray-400">Your role doesn't allow discounts.</p> : <>
     <Tabs value={kind} onValueChange={k => { setKind(k as any); setV(""); }}>
       <TabsList variant="solid" className="w-full">{canPct && <TabsTrigger value="pct" className="flex-1">%</TabsTrigger>}{canAmt && <TabsTrigger value="amt" className="flex-1">Amount</TabsTrigger>}</TabsList></Tabs>
-    <PadBubble key={kind} onKey={key} dot={kind === "amt"}><div className="flex h-12 items-center justify-between rounded-md border border-gray-300 px-3 dark:border-gray-800"><span className="text-sm text-gray-500">Item discount</span><span className="text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v || "0"}{kind === "pct" ? " %" : ""}</span></div></PadBubble></>;
+    <PadBubble key={kind} onKey={key} dot={kind === "amt"}><div className="flex h-12 items-center justify-between rounded-md border border-gray-300 px-3 dark:border-gray-800"><span className="text-sm text-gray-500 dark:text-gray-400">Item discount</span><span className="text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v || "0"}{kind === "pct" ? " %" : ""}</span></div></PadBubble></>;
   if (area) return (
     // in the menu's place like Discount: the quantity, the item's note on the keyboard, and Remove
     <Panel area={area} icon={RiRestaurantLine} title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
@@ -276,7 +276,7 @@ export function LineExtras({ name, unit, qty, note, disc, discPct, money, canPct
         <Textarea value={n} onChange={e => setN(e.target.value)} placeholder="No onions, extra spicy…" aria-label="Item note" />
         <h3 className="pt-2 font-semibold text-gray-900 dark:text-gray-50">Item discount</h3>
         {discount}
-        <p className="text-sm text-gray-500">{d > 0 ? `${money(full)} − ${money(d)} = ${money(full - d)}` : `Line total ${money(full)}`}</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">{d > 0 ? `${money(full)} − ${money(d)} = ${money(full - d)}` : `Line total ${money(full)}`}</p>
       </div>
     </Sheet>);
 }

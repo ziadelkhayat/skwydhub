@@ -14,7 +14,9 @@ The snapshot already includes the multi-company change (`2026-11-10-multi-compan
 
 PIN hashes (`2026-12-12-staff-pins.sql`): after the steps above, apply the migration and run `psql -d live -f supabase/tests/staff-pins-tests.sql`; every line should end in "ok".
 
-Pay and personal details (`2026-12-13-staff-private.sql`): apply it after the PIN migration, run `staff-pins-tests.sql`, then `staff-private-tests.sql` (every line "ok"). The lock (`2026-12-13-staff-lock.sql`): apply it, then run `staff-lock-tests.sql` (see the note at its top).
+Pay and personal details (`2026-12-13-staff-private.sql`): apply it after the PIN migration, run `staff-pins-tests.sql`, then `staff-private-tests.sql`; apply `2026-12-13-device-codes.sql` and run `device-codes-tests.sql` (every line "ok"). The lock (`2026-12-13-tablet-lock.sql`): apply it, then run `staff-lock-tests.sql` (see the note at its top).
+
+Function guards (`2026-12-13-function-guards.sql`): after seed.sql, apply `2026-12-13-online-order-rules.sql` and the migration, then run `function-guards-tests.sql` (every line "ok").
 
 Inventory lock and payroll privacy (`2026-12-13-inventory-lock.sql`, `2026-12-13-payroll-private.sql`): after the steps above, apply both and run `inventory-lock-tests.sql`, then `payroll-private-tests.sql`; every line should end in "ok".
 
@@ -27,3 +29,7 @@ Time clock (`2026-12-13-timeclock-keep.sql`): apply it and run `timeclock-keep-t
 Online sign-in and order limit (`2026-12-13-online-order-signin.sql`): apply it after the online order rules and run `online-order-rules-tests.sql` (rolled back); every line should end in "ok". It now places its orders as a signed-in customer and also checks that a visitor without an account is refused and that a 4th order within 10 minutes is refused. `multi-company-tests.sql` places its web orders as a signed-in customer too.
 
 Inventory history (`2026-12-13-inventory-history-all.sql`): apply it and run `inventory-history-tests.sql` (rolled back); every line should end in "ok". Without it, a day with 3,200 changes returns only 3,000.
+
+Roles (`2026-12-13-role-permissions.sql`): apply it and run `role-permissions-tests.sql` on a database with `staff-private` and `device-codes` (rolled back; it uses its own sample staff, so run it before `staff-private-tests.sql` or on a fresh copy); every line should end in "ok". Without it, 12 lines fail: someone with Employee Management can't save shifts, the time clock, payroll or employees, Manage Settings as a second role can't save, Marketing can't save loyalty, and Manage Settings alone sees pay.
+
+Saves in one step (`2026-12-13-save-in-one-step.sql`): apply it after the roles change and run `save-in-one-step-tests.sql` (rolled back); every line should end in "ok". A two-session check (the team app holding the time clock while a manager clocks someone out) kept both changes; the old read-then-write way lost the clock-in.

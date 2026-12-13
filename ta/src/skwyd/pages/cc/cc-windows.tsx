@@ -24,7 +24,7 @@ const typed = (k: string, s: string) => k === "c" ? "" : k === "b" ? s.slice(0, 
 // nothing changed: the main button stays greyed out
 const same = (a: string[], b: string[]) => a.length === b.length && a.every(x => b.includes(x));
 const TileTitle = ({ icon: Ic, children }: { icon: RemixiconComponentType; children: React.ReactNode }) =>
-  <span className="flex items-center gap-2"><Ic className="size-4 shrink-0 text-blue-500" aria-hidden="true" /><span className="truncate">{children}</span></span>;
+  <span className="flex items-center gap-2"><Ic className="size-4 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" /><span className="truncate">{children}</span></span>;
 
 // Discount on the items tapped in the cart: several saved discounts can be picked, each on the item's original total, added up (never more than the item)
 type DiscLine = { idx: number; name: string; qty: number; price: number; disc?: number; discPct?: number; discs?: LineDisc[] };
@@ -53,7 +53,7 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
   const cap = lines.length ? Math.min(...lines.map(e => e.price * nOf(e))) : 0, vOk = +v > 0 && (pct ? +v <= 100 : +v <= cap + 1e-9), vTip = +v > 0 && !vOk ? (pct ? "Up to 100%" : "Not more than " + cur(cap)) : "";
   const addAsk = () => { setPicked(l => [...l, { set: ask, value: +v }]); setAsk(null); setV(""); };
   return (
-    <Panel area={area} cartOpen icon={RiPercentLine} title={<span className="flex min-w-0 items-center gap-2">Discount · <span className="truncate text-blue-500">{one ? one.name : lines.length + " items"}</span></span>} onClose={onClose}
+    <Panel area={area} cartOpen icon={RiPercentLine} title={<span className="flex min-w-0 items-center gap-2">Discount · <span className="truncate text-blue-600 dark:text-blue-500">{one ? one.name : lines.length + " items"}</span></span>} onClose={onClose}
       action={<>{lines.some(l => l.disc) ? <Button variant="destructive" className="shrink-0 gap-2" onClick={() => onLineDone(lines.map(l => ({ idx: l.idx })))}>Remove</Button> : null}
         <Button disabled={!res || !(off > 0)} onClick={() => res && onLineDone(res)} className="shrink-0 gap-2">Apply</Button></>}>
       <div className="flex h-full gap-6">
@@ -61,7 +61,7 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
         <div className="relative flex min-w-0 flex-1 flex-col">
           {ask ? <TileAsk key={ask.id} grid={gridRef} id={ask.id} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot onEnter={() => { if (vOk) addAsk(); }} footer={<>{vTip ? <p className="text-center text-sm font-medium text-red-600 dark:text-red-500">{vTip}</p> : null}<Button className="w-full" disabled={!vOk} onClick={addAsk}>Add</Button></>}>
             <AskBox label={ask.name}>{pct ? (v || "0") + "%" : v || "0"}</AskBox></TileAsk> : null}
-          {!sets.length ? <p className="text-sm text-gray-500">No discounts for items. Set a discount's Qualification to Item or Order &amp; Item in the back office under Marketing → Discounts.</p> :
+          {!sets.length ? <p className="text-sm text-gray-500 dark:text-gray-400">No discounts for items. Set a discount's Qualification to Item or Order &amp; Item in the back office under Marketing → Discounts.</p> :
           <div ref={gridRef} className={cx(PICK_GRID, "relative min-h-0 flex-1 overflow-y-auto")}>
             {sets.map(x => { const z = picked.find(y => y.set.id === x.id), on = !!z || ask?.id === x.id, isP = x.type !== "fixed", big = !isP && !x.open && +x.amount > cap + 1e-9;   // an amount more than the item: greyed
               return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={big && !z} onClick={() => tap(x)} title={<TileTitle icon={isP ? RiPercentLine : RiMoneyDollarCircleLine}>{x.name}</TileTitle>}
@@ -71,7 +71,7 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
         {/* the picked items with their discounts, and what comes off */}
         <div className="flex w-80 shrink-0 flex-col gap-2.5">
           <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">{lines.map(e => { const f = e.price * e.qty, r = res?.find(z => z.idx === e.idx), now = r?.discs || have(e); return <Card key={e.idx} className="flex items-start gap-3 p-3">
-            <span className="min-w-7 text-sm font-semibold text-blue-500">{e.qty}×</span>
+            <span className="min-w-7 text-sm font-semibold text-blue-600 dark:text-blue-500">{e.qty}×</span>
             <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-gray-900 dark:text-gray-50">{e.name}</span>
               {many(e) ? <span className="mt-2 flex items-center gap-2 whitespace-nowrap">{/* how many to discount */}
                 <Button variant="secondary" aria-label="Fewer" disabled={nOf(e) <= 1} onClick={() => setNq(m => ({ ...m, [e.idx]: nOf(e) - 1 }))} className="size-8 p-0 text-base">−</Button>
@@ -112,7 +112,7 @@ export function DiscWin({ sym, cur, sub, init, initSet, initList, sets: all = []
   const vOk = +v > 0 && (pct ? +v <= 100 : +v <= sub + 1e-9), vTip = +v > 0 && !vOk ? (pct ? "Up to 100%" : "Not more than " + cur(sub)) : "";
   const addAsk = () => { setPicked(l => [...l, { set: ask, value: +v }]); setAsk(null); setV(""); };
   return (
-    <Panel area={area} cartOpen icon={RiPercentLine} title={<span className="flex items-center gap-2">Discount · <span className="text-blue-500">Whole order</span></span>} onClose={() => onDone(undefined)}
+    <Panel area={area} cartOpen icon={RiPercentLine} title={<span className="flex items-center gap-2">Discount · <span className="text-blue-600 dark:text-blue-500">Whole order</span></span>} onClose={() => onDone(undefined)}
       action={<>{was ? <Button variant="destructive" className="shrink-0 gap-2" onClick={() => onDone(null)}>Remove</Button> : null}
         <Button disabled={!ok} onClick={() => onDone({ type: "amt", value: save, list: picked })} className="shrink-0 gap-2">Apply</Button></>}>
       <div className="flex h-full gap-6">
@@ -149,7 +149,7 @@ export function ChargesWin({ list, cur, picked, open, area, onDone }: { list: an
       <div className="relative h-full min-w-0">
         {ask ? <TileAsk key={ask} grid={gridRef} id={ask} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot onEnter={() => { if (+v > 0) addAsk(ask); }} footer={<Button className="w-full" disabled={!(+v > 0)} onClick={() => addAsk(ask)}>Add</Button>}>
           <AskBox label={list.find(c => c.id === ask)?.name}>{v || "0"}</AskBox></TileAsk> : null}
-        {!list.length ? <p className="text-sm text-gray-500">No charges for this order type. Add them in the back office under Manage → Charges.</p> :
+        {!list.length ? <p className="text-sm text-gray-500 dark:text-gray-400">No charges for this order type. Add them in the back office under Manage → Charges.</p> :
           <div ref={gridRef} className={cx(PICK_GRID, "relative")}>{list.map(c => <div key={c.id} data-tile={c.id}><Pick color={c.color} on={p.includes(c.id) || ask === c.id} onClick={() => tap(c)} title={<TileTitle icon={RiMoneyDollarCircleLine}>{c.name}</TileTitle>} sub={amt(c)} /></div>)}</div>}
       </div>
     </Panel>);
@@ -174,7 +174,7 @@ export function TagsPop({ S, init, area, onDone }: { S: { settings: any[] }; ini
   const l = orderTags(S as any), [sel, setSel] = useState(init);
   return (
     <Panel area={area} title="Tags" onClose={() => onDone(null)} action={<Button disabled={same(sel, init)} onClick={() => onDone(sel)} className="shrink-0 gap-2">Save</Button>}>
-      {!l.length ? <p className="text-sm text-gray-500">No order tags yet. Add them in the back office under Manage → Tags.</p> :
+      {!l.length ? <p className="text-sm text-gray-500 dark:text-gray-400">No order tags yet. Add them in the back office under Manage → Tags.</p> :
         <div className={PICK_GRID}>{l.map(t => { const on = sel.includes(t.id);
           return <Pick key={t.id} color={t.color} on={on} onClick={() => setSel(v => (on ? v.filter(y => y !== t.id) : [...v, t.id]))} title={<TileTitle icon={RiPriceTag3Line}>{t.name}</TileTitle>} />; })}</div>}
     </Panel>);
@@ -211,19 +211,19 @@ const HG: [string, string[]][] = [["Done", ["closed"]], ["Void", ["void"]], ["Re
 export function HistoryGrid({ list, money, onPick, on, top }: { list: any[]; money: (n: number) => string; onPick?: (o: any) => void; on?: string; top?: (o: any) => [string, string] }) {
   const groups: [string, any[]][] = HG.map(([g, sts]) => [g, list.filter(o => sts.includes(o.status))]);
   return <div className="space-y-6">{groups.filter(g => g[1].length).map(([g, l]) => <section key={g}>
-    <h3 className="mb-2 text-sm font-semibold text-gray-900 dark:text-gray-50">{g} <span className="font-normal text-gray-500">({l.length})</span></h3>
+    <h3 className="mb-2 text-sm font-semibold text-gray-900 dark:text-gray-50">{g} <span className="font-normal text-gray-500 dark:text-gray-400">({l.length})</span></h3>
     <div className="grid grid-cols-2 gap-3">{l.map(o => { const st = HS[o.status] || [o.status, "neutral"], bad = ["void", "declined", "merged"].includes(o.status), d = new Date(o.created_at || o.createdAt), tp = o.type === "delivery" ? "Delivery" : o.type === "pickup" ? "Pickup" : o.type === "dinein" ? "In Store" : o.type;
       return <Card key={o.id} asChild className={cx("block p-4 hover:bg-gray-50 dark:hover:bg-gray-900", on === o.id && "border-blue-500 ring-2 ring-blue-200 dark:border-blue-500 dark:ring-blue-700/30")}><button type="button" disabled={!onPick} onClick={() => onPick?.(o)}>
         <span className={cx("grid items-start gap-x-4 text-sm", top ? "grid-cols-[minmax(0,1fr)_auto_auto_auto]" : "grid-cols-[minmax(0,1fr)_auto_auto]")}>
           <span className="min-w-0"><span className="block truncate font-semibold text-gray-900 dark:text-gray-50">{tp}</span>
-            <span className="block text-xs text-gray-500">{d.toLocaleDateString("en-GB").replace(/\//g, "-")} · {d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span></span>
+            <span className="block text-xs text-gray-500 dark:text-gray-400">{d.toLocaleDateString("en-GB").replace(/\//g, "-")} · {d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span></span>
           {/* the brand with the store under it */}
-          {top ? <span className="min-w-0 max-w-40 text-right"><span className="block truncate font-semibold text-gray-900 dark:text-gray-50">{top(o)[1] || "—"}</span><span className="block truncate text-xs text-gray-500">{top(o)[0] || "-"}</span></span> : null}
-          <span className="text-right"><span className="block font-semibold text-gray-900 dark:text-gray-50">{chName(o)}</span><span className="block text-xs text-gray-500">{srcName(o) || "-"}</span></span>
+          {top ? <span className="min-w-0 max-w-40 text-right"><span className="block truncate font-semibold text-gray-900 dark:text-gray-50">{top(o)[1] || "—"}</span><span className="block truncate text-xs text-gray-500 dark:text-gray-400">{top(o)[0] || "-"}</span></span> : null}
+          <span className="text-right"><span className="block font-semibold text-gray-900 dark:text-gray-50">{chName(o)}</span><span className="block text-xs text-gray-500 dark:text-gray-400">{srcName(o) || "-"}</span></span>
           <span className="text-right"><span className="block whitespace-nowrap font-semibold text-gray-900 dark:text-gray-50">{o.ref || "—"} <span className="font-bold text-gray-700 dark:text-gray-300">({o.status === "declined" || !o.no ? "-" : o.no})</span></span>
-            <span className="block whitespace-nowrap text-xs text-gray-500">Check {o.invoice_no || o.invoiceNo ? String(o.invoice_no || o.invoiceNo).padStart(6, "0") : "-"}</span></span>
+            <span className="block whitespace-nowrap text-xs text-gray-500 dark:text-gray-400">Check {o.invoice_no || o.invoiceNo ? String(o.invoice_no || o.invoiceNo).padStart(6, "0") : "-"}</span></span>
         </span>
         <span className="mt-3 flex items-center justify-between gap-2"><Badge variant={st[1]}>{st[0]}</Badge>
-          <span className={cx("text-base font-semibold tabular-nums", bad ? "text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(+o.total || 0)}</span></span>
+          <span className={cx("text-base font-semibold tabular-nums", bad ? "text-gray-500 dark:text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(+o.total || 0)}</span></span>
       </button></Card>; })}</div></section>)}</div>;
 }

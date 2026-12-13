@@ -35,13 +35,13 @@ export function DialPick({ value, onChange, top = [], disabled, className, short
   return <Popover open={open} onOpenChange={o => { setOpen(o); setQ(""); }}>
     <PopoverTrigger asChild><Button type="button" variant="secondary" disabled={disabled} className={cx("h-9 w-full justify-start gap-2 px-3 text-left font-normal", className)}>
       {cur ? <Flag iso={cur.iso} /> : null}<span className="min-w-0 flex-1 truncate">{cur ? cur.dial + (short ? "" : " " + cur.name) : value || "Choose…"}</span>
-      <RiArrowDownSLine className="size-4 shrink-0 text-gray-400" aria-hidden="true" /></Button></PopoverTrigger>
+      <RiArrowDownSLine className="size-4 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /></Button></PopoverTrigger>
     <PopoverContent align="start" aria-label="Country code" className="w-[var(--radix-popover-trigger-width)] min-w-64 p-0">
       <div className="border-b border-gray-200 p-2 dark:border-gray-800"><Input type="search" autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Search country or code" aria-label="Search country or code" /></div>
       <div className="max-h-72 overflow-y-auto py-1">{shown.map(r => { const on = !!cur && cur.dial === r.dial && cur.name === r.name;
         return <Button key={r.dial + r.name} type="button" variant="ghost" onClick={() => { setName(r.name); onChange(r.dial); setOpen(false); }}
           className={cx("w-full justify-start gap-2.5 rounded-none px-3 py-2 text-left font-normal", on && "bg-blue-50 font-medium text-blue-700 dark:bg-blue-500/10 dark:text-blue-400")}>
           <Flag iso={r.iso} /><span className="w-12 shrink-0 tabular-nums">{r.dial}</span><span className="min-w-0 truncate">{r.name}</span></Button>; })}
-        {!shown.length ? <p className="px-3 py-3 text-sm text-gray-500">No country found</p> : null}</div>
+        {!shown.length ? <p className="px-3 py-3 text-sm text-gray-500 dark:text-gray-400">No country found</p> : null}</div>
     </PopoverContent></Popover>;
 }

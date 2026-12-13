@@ -43,7 +43,7 @@ const PhoneIn = ({ cc, num, setCc, setNum, dis }: { cc: string; num: string; set
 
 export function AccountPage() {
   const s = useS(["users", "settings", "brands"]), { staff, reload } = useAuth(), [tab, setTab] = useState("profile"), [pw, setPw] = useState(false);
-  if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
+  if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const owner = staff?.role === "owner";
   return <>
     <PageBreadcrumb pageTitle="Account" />
@@ -87,11 +87,11 @@ function Profile({ s, reload }: { s: Record<string, Row[]>; reload: () => Promis
       <F l="Phone Number" req><PhoneIn cc={cc} num={num} setCc={setCc} setNum={setNum} /></F>
       <F l="Email"><Input value={staff?.email || ""} disabled /></F>
       {adm ? <F l="Login Pin" req><div className="flex gap-2"><Input inputMode="numeric" maxLength={5} autoComplete="off" placeholder="5 digits" value={pin} onFocus={() => pin === "•••••" && setPin("")} onChange={e => setPin(e.target.value.replace(/\D/g, ""))} className="flex-1" />
-        <Button type="button" variant="secondary" className="h-9" onClick={() => setPin(String(Math.floor(10000 + Math.random() * 90000)))}>Generate</Button></div>{pinErr && <p className="mt-1.5 text-sm text-red-500">{pinErr}</p>}</F> : <span />}
+        <Button type="button" variant="secondary" className="h-9" onClick={() => setPin(String(Math.floor(10000 + Math.random() * 90000)))}>Generate</Button></div>{pinErr && <p className="mt-1.5 text-sm text-red-600 dark:text-red-500">{pinErr}</p>}</F> : <span />}
       <F l="Language" req><SelectNative value={lang} onChange={e => setLang(e.target.value)}><option value="en">English</option><option value="ar">Arabic</option></SelectNative></F>
     </div>
     <Label className="mt-5 flex cursor-pointer items-center gap-3 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={locN} onCheckedChange={(chk) => setLocN(chk === true)} />Display Localized Names</Label>
-    {err && <p className="mt-4 text-sm text-red-500">{err}</p>}
+    {err && <p className="mt-4 text-sm text-red-600 dark:text-red-500">{err}</p>}
     <div className="mt-6 flex justify-end"><Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></div>
   </Card>;
 }
@@ -146,8 +146,8 @@ function Business({ s }: { s: Record<string, Row[]> }) {
       <F l="Google Maps API Key" help="Optional. With a key, location search uses Google Places; without one it uses OpenStreetMap. Restrict the key to your website in Google Cloud."><Input disabled={dis} autoComplete="off" spellCheck={false} placeholder="Optional · AIza…" value={v.gmapsKey} onChange={e => set("gmapsKey", e.target.value)} /></F>
     </div>
     <div className="mt-5 space-y-3">{([["chargesBeforeDisc", "Apply charges on the order's subtotal without tax exclusive discounts", "On: percentage charges are worked out on the order before any discount. Off: on the order after discounts."], ["localization", "Enable Localization", "Shows the Name Localized fields everywhere, so menus, receipts and apps can show a second language."]] as const).map(([k, l, n]) =>
-      <Label key={k} className="flex cursor-pointer items-start gap-3 text-sm text-gray-700 dark:text-gray-300"><Checkbox className="mt-0.5" disabled={dis} checked={!!v[k]} onCheckedChange={(chk) => set(k, chk)} /><span>{l}<span className="block text-xs text-gray-500">{n}</span></span></Label>)}</div>
-    {err && <p className="mt-4 text-sm text-red-500">{err}</p>}{sv}</Card>
+      <Label key={k} className="flex cursor-pointer items-start gap-3 text-sm text-gray-700 dark:text-gray-300"><Checkbox className="mt-0.5" disabled={dis} checked={!!v[k]} onCheckedChange={(chk) => set(k, chk)} /><span>{l}<span className="block text-xs text-gray-500 dark:text-gray-400">{n}</span></span></Label>)}</div>
+    {err && <p className="mt-4 text-sm text-red-600 dark:text-red-500">{err}</p>}{sv}</Card>
   </>;
 }
 
@@ -166,7 +166,7 @@ function MyPw({ owner, email, onClose }: { owner: boolean; email: string; onClos
       {!owner && <F l="Current Password" req><Input type="password" autoComplete="current-password" value={c0} onChange={e => setC0(e.target.value)} autoFocus /></F>}
       <F l="New Password" req><Input type="password" autoComplete="new-password" value={a} onChange={e => setA(e.target.value)} autoFocus={owner} /></F>
       <F l="Confirm New Password" req><Input type="password" autoComplete="new-password" value={b} onChange={e => setB(e.target.value)} /></F>
-      {err && <p className="text-sm text-red-500">{err}</p>}
+      {err && <p className="text-sm text-red-600 dark:text-red-500">{err}</p>}
       <div className="flex justify-end gap-3"><Button variant="secondary" type="button" onClick={onClose}>Close</Button><Button type="submit" disabled={busy}>Save</Button></div></form><DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }
 
@@ -180,7 +180,7 @@ export function SubscriptionPage() {
   const nowT = useNow();
   const [sub, setSub] = useState<any>(undefined);
   useEffect(() => { sb.rpc("slick_my_subscription").then(({ data, error }) => setSub(error ? null : data || null)); }, []);
-  if (sub === undefined) return <><PageBreadcrumb pageTitle="Subscription" /><p className="p-6 text-sm text-gray-500">Loading your plan…</p></>;
+  if (sub === undefined) return <><PageBreadcrumb pageTitle="Subscription" /><p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading your plan…</p></>;
   if (!sub) return <><PageBreadcrumb pageTitle="Subscription" /><EmptyState text="Couldn't load your plan. Check your connection and reload." /></>;
   const s = sub, cur = s.billing?.currency || s.quote?.currency || "USD", m = (n: any, c?: string) => (c || cur) + " " + (+n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const stName = s.complimentary ? "Free" : ({ trial: "Free Trial", active: "Active", grace: "Payment Overdue", locked: "Locked" } as any)[s.state] || "—";
@@ -188,7 +188,7 @@ export function SubscriptionPage() {
   const co = s.company || {}, pkg = s.complimentary ? "Complimentary" : s.state === "trial" || s.status === "trial" ? "Free Trial" : s.cycle === "yearly" ? "Yearly" : "Monthly";
   const mods = (s.products || []).filter((p: any) => !p.required && p.unit !== "device" && p.unit !== "warehouse"), q = s.quote, b = s.billing || {};
   const unit = (l: any) => l.unit === "device" ? " per device" : l.unit === "warehouse" ? " per warehouse" : l.unit === "branch" ? " per store" : "";
-  const contact = [b.supportPhone && <a key="p" className="text-blue-500" href={"tel:" + String(b.supportPhone).replace(/\s+/g, "")}>{b.supportPhone}</a>, b.supportEmail && <a key="e" className="text-blue-500" href={"mailto:" + b.supportEmail}>{b.supportEmail}</a>].filter(Boolean);
+  const contact = [b.supportPhone && <a key="p" className="text-blue-600 dark:text-blue-500" href={"tel:" + String(b.supportPhone).replace(/\s+/g, "")}>{b.supportPhone}</a>, b.supportEmail && <a key="e" className="text-blue-600 dark:text-blue-500" href={"mailto:" + b.supportEmail}>{b.supportEmail}</a>].filter(Boolean);
   const showInv = async (i: any) => { try { (await loadInv())(i, b, co); } catch { toast("Couldn't open the invoice.", "error"); } };
   const cards: [string, string, string][] = [["Plan", stName, stNote], ["POS Devices", `${+s.posUsed || 0} / ${s.complimentary ? "∞" : s.posDevices ?? "—"}`, "Activated registers"], ["Warehouses", `${+s.warehousesUsed || 0} / ${s.complimentary ? "∞" : s.warehouses ?? "—"}`, "Warehouses in use"],
     ["Amount Due", m(s.owed), +s.openInvoices ? `${s.openInvoices} open invoice${+s.openInvoices === 1 ? "" : "s"}` : "Nothing to pay"], ["Account Number", co.accountNo || "—", "Staff sign in with it"]];
@@ -196,13 +196,13 @@ export function SubscriptionPage() {
     <PageBreadcrumb pageTitle="Subscription" />
     {!s.complimentary && s.state === "grace" && <Callout className="mb-6" variant="error" title="Payment overdue">{+s.owed ? m(s.owed) + " is due. " : ""}Access locks in <b>{sDays(+s.daysLeft || 0)}</b>.</Callout>}
     {!s.complimentary && s.state === "trial" && <Callout className="mb-6" title={`Free trial: ${sDays(+s.daysLeft || 0)} left`}>Your plan starts after the trial ends.</Callout>}
-    <dl className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-5">{cards.map(([l, v, n]) => <TCard key={l}><dt className="text-sm font-medium text-gray-500 dark:text-gray-500">{l}</dt><dd className="mt-2 text-xl font-semibold text-gray-900 dark:text-gray-50">{v}</dd><p className="mt-1 text-xs text-gray-500">{n}</p></TCard>)}</dl>
+    <dl className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-5">{cards.map(([l, v, n]) => <TCard key={l}><dt className="text-sm font-medium text-gray-500 dark:text-gray-400">{l}</dt><dd className="mt-2 text-xl font-semibold text-gray-900 dark:text-gray-50">{v}</dd><p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{n}</p></TCard>)}</dl>
     <Card title="General Information"><div className="grid grid-cols-1 gap-5 sm:grid-cols-3">{[["Account Package Type", pkg], ["Account Creation Date", co.createdAt ? sDate(co.createdAt) + " " + new Date(co.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "—"], ["Account Email", co.email || "—"]].map(([l, x]) =>
       <div key={l}><span className="block text-sm text-gray-500 dark:text-gray-400">{l}</span><b className="text-sm font-medium break-words text-gray-900 dark:text-gray-50">{x}</b></div>)}</div></Card>
     {mods.length > 0 && <Card title="Modules"><div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{mods.map((p: any) => { const on = s.complimentary || (s.modules || []).includes(p.id);
       return <div key={p.id} className={cx("flex items-center justify-between rounded-lg border border-gray-200 px-4 py-3 text-sm dark:border-gray-800", !on && "opacity-60")}><span className="text-gray-900 dark:text-gray-50">{p.name}</span><Badge variant={on ? "success" : "neutral"}>{on ? "Included" : "Not Included"}</Badge></div>; })}</div></Card>}
     {!s.complimentary && q && <Card title={`Your Plan · Billed ${q.cycle === "yearly" ? "Yearly" : "Monthly"}`}><div className="overflow-x-auto"><Table><TableHead><TableRow><TableHeaderCell>Item</TableHeaderCell><TableHeaderCell className="text-end">Quantity</TableHeaderCell><TableHeaderCell className="text-end">Price</TableHeaderCell><TableHeaderCell className="text-end">Amount</TableHeaderCell></TableRow></TableHead><TableBody>
-      {(q.lines || []).map((l: any, i: number) => <TableRow key={i} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell>{l.name}</TableCell><TableCell className="text-end">{(+l.qty || 0).toLocaleString("en-US")}</TableCell><TableCell className="text-end">{m(l.price, q.currency)}<span className="text-xs text-gray-500">{unit(l)}</span></TableCell><TableCell className="text-end">{m(l.amount, q.currency)}</TableCell></TableRow>)}
+      {(q.lines || []).map((l: any, i: number) => <TableRow key={i} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell>{l.name}</TableCell><TableCell className="text-end">{(+l.qty || 0).toLocaleString("en-US")}</TableCell><TableCell className="text-end">{m(l.price, q.currency)}<span className="text-xs text-gray-500 dark:text-gray-400">{unit(l)}</span></TableCell><TableCell className="text-end">{m(l.amount, q.currency)}</TableCell></TableRow>)}
       {+q.discount > 0 && <><TableRow><TableCell colSpan={3} className="text-end">Subtotal</TableCell><TableCell className="text-end">{m(q.subtotal, q.currency)}</TableCell></TableRow><TableRow><TableCell colSpan={3} className="text-end">Discount</TableCell><TableCell className="text-end">−{m(q.discount, q.currency)}</TableCell></TableRow></>}
       <TableRow><TableCell colSpan={3} className="text-end font-semibold text-gray-900 dark:text-gray-50">Total per {q.cycle === "yearly" ? "year" : "month"}</TableCell><TableCell className="text-end font-semibold text-gray-900 dark:text-gray-50">{m(q.total, q.currency)}</TableCell></TableRow></TableBody></Table></div></Card>}
     <h3 className="mb-3 text-base font-medium text-gray-900 dark:text-gray-50">Invoices</h3>

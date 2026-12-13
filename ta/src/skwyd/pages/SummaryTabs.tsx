@@ -25,7 +25,7 @@ const dt = (v: any) => (v ? fmtDateTime(v) : "—");
 function Tiles({ items }: { items: [string, React.ReactNode][] }) {
   return (
     <dl className={"grid grid-cols-1 gap-5 sm:grid-cols-2 " + (items.length > 3 ? "xl:grid-cols-4" : "lg:grid-cols-3")}>
-      {items.map(([l, v]) => <Card key={l} className="p-5"><dt className="text-sm font-medium text-gray-500">{l}</dt><dd className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</dd></Card>)}
+      {items.map(([l, v]) => <Card key={l} className="p-5"><dt className="text-sm font-medium text-gray-500 dark:text-gray-400">{l}</dt><dd className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</dd></Card>)}
     </dl>
   );
 }
@@ -78,13 +78,13 @@ export function BrandsTab({ D, L, stores, brands, brand }: { D: any; L: any[] | 
 
 /** Stores: live active orders, tables, cashiers and tills of each store */
 export function StoresTab({ L, stores }: { L: any[] | null; stores: Row[] }) {
-  if (!L) return <p className="text-sm text-gray-500">Loading live numbers…</p>;
+  if (!L) return <p className="text-sm text-gray-500 dark:text-gray-400">Loading live numbers…</p>;
   const rows = L.map(x => ({ x, s: stores.find(s => s.id === x.id) })).filter(r => r.s).sort((a, b) => b.x.active - a.x.active || String(a.s!.name).localeCompare(String(b.s!.name)));
   const ls = rows.map(r => r.x);
   return (<>
     <Tiles items={[["Active Orders Count", n0(sum(ls, "active"))], ["Active Orders Amount", money(sum(ls, "amount"))], ["Occupied Tables", n0(sum(ls, "tables"))], ["Offline Cashiers", n0(sum(ls, "offline"))]]} />
     <div className="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-3">
-      <Card><h3 className="font-semibold text-gray-900 dark:text-gray-50">Cashiers online</h3><p className="text-sm text-gray-500">One block per store</p>
+      <Card><h3 className="font-semibold text-gray-900 dark:text-gray-50">Cashiers online</h3><p className="text-sm text-gray-500 dark:text-gray-400">One block per store</p>
         <Tracker className="mt-6" hoverEffect data={rows.map(({ x, s }) => ({ key: String(s!.id), color: !x.cashiers ? "bg-gray-300 dark:bg-gray-700" : x.offline ? (x.offline >= x.cashiers ? "bg-red-500" : "bg-amber-500") : "bg-emerald-500", tooltip: `${s!.name}: ${x.cashiers - x.offline}/${x.cashiers} online` }))} />
         <div className="mt-3 flex flex-wrap gap-2"><Badge variant="success">All online</Badge><Badge variant="warning">Some offline</Badge><Badge variant="error">All offline</Badge></div></Card>
       <Card className="lg:col-span-2"><h3 className="font-semibold text-gray-900 dark:text-gray-50">Active orders by store</h3>
@@ -92,7 +92,7 @@ export function StoresTab({ L, stores }: { L: any[] | null; stores: Row[] }) {
     </div>
     <StatTable title="Stores Statistics" empty="No stores yet."
       cols={[["Store"], ["Active Orders", true], ["Active Orders Amount", true], ["Occupied Tables", true], ["Offline Cashiers", true], ["Open Tills", true], ["Last Sync"], ["Last Order"]]}
-      rows={rows.map(({ x, s }) => [<>{s!.name}{s!.reference ? <span className="ms-1 text-gray-500">({s!.reference})</span> : null}</>, n0(x.active), money(x.amount), n0(x.tables), `${n0(x.offline)}/${n0(x.cashiers)}`, n0(x.tills), dt(x.sync), dt(x.last)])}
+      rows={rows.map(({ x, s }) => [<>{s!.name}{s!.reference ? <span className="ms-1 text-gray-500 dark:text-gray-400">({s!.reference})</span> : null}</>, n0(x.active), money(x.amount), n0(x.tables), `${n0(x.offline)}/${n0(x.cashiers)}`, n0(x.tills), dt(x.sync), dt(x.last)])}
       onRow={i => openWin("/store?id=" + rows[i].s!.id)} />
   </>);
 }
@@ -133,7 +133,7 @@ export function InventoryTab({ locIds, from, to }: { locIds: string[] | null; fr
     <div className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-2">
       {([["Top Wasted Items by Cost", wasted, "Your most wasted items will appear here."], ["Top Consumed Items by Cost", used, "Your most consumed items will appear here."]] as const).map(([t, l, e]) => (
         <section key={t}><h2 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{t}</h2>
-          <Card className="mt-4">{!hist ? <p className="text-sm text-gray-500">Loading…</p> : l.length ? <BarList data={[...l]} valueFormatter={(v: number) => money(v)} /> : <EmptyState text={e} />}</Card></section>))}
+          <Card className="mt-4">{!hist ? <p className="text-sm text-gray-500 dark:text-gray-400">Loading…</p> : l.length ? <BarList data={[...l]} valueFormatter={(v: number) => money(v)} /> : <EmptyState text={e} />}</Card></section>))}
     </div>
   </>);
 }
@@ -156,8 +156,8 @@ export function CallCenterTab({ D, L, stores }: { D: any; L: any[] | null; store
             <ul className="flex-1 divide-y divide-gray-200 text-sm dark:divide-gray-800">{l.map(x => <li key={x.name} className="flex items-center justify-between gap-2 py-1.5">
               <span className="flex items-center gap-2 text-gray-700 dark:text-gray-300"><span className={"size-2.5 rounded-xs " + getColorClassName(x.c, "bg")} aria-hidden="true" />{x.name}</span>
               <span className="font-medium tabular-nums text-gray-900 dark:text-gray-50">{n0(x.value)}</span></li>)}</ul>
-          </div> : <p className="mt-4 text-sm text-gray-500">No call center orders yet.</p>; })()}</Card>
-      <Card><h3 className="font-semibold text-gray-900 dark:text-gray-50">From call to done</h3><p className="text-sm text-gray-500">Taken, accepted and done</p>
+          </div> : <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">No call center orders yet.</p>; })()}</Card>
+      <Card><h3 className="font-semibold text-gray-900 dark:text-gray-50">From call to done</h3><p className="text-sm text-gray-500 dark:text-gray-400">Taken, accepted and done</p>
         {(() => { const all = Object.values(st).reduce((a: number, b: any) => a + +b, 0) as number, dec = +st.declined || 0, pend = +st.pending || 0, done = +st.closed || 0;
           return <BarList className="mt-6" data={[{ name: "Taken", value: all }, { name: "Accepted", value: all - pend - dec }, { name: "Done", value: done }]} valueFormatter={(v: number) => `${n0(v)} · ${all ? Math.round(v / all * 100) : 0}%`} sortOrder="none" />; })()}</Card>
       <Card className="lg:col-span-2"><h3 className="font-semibold text-gray-900 dark:text-gray-50">Net sales by agent</h3>

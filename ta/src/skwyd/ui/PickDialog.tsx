@@ -21,13 +21,13 @@ export function PickDialog({ title, opts, value, onSave, onClose }: { title: str
           <Button type="button" variant="secondary" className="h-9" onClick={toggleAll}>Select All</Button>
         </div>
         <div className="mt-4 max-h-[50dvh] space-y-0.5 overflow-y-auto rounded-md border border-gray-200 p-2 dark:border-gray-800">
-          {!vis.length ? <p className="p-3 text-sm text-gray-500">Nothing to choose yet.</p> : vis.map(([id, t, s]) => (
+          {!vis.length ? <p className="p-3 text-sm text-gray-500 dark:text-gray-400">Nothing to choose yet.</p> : vis.map(([id, t, s]) => (
             <Label key={id} className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-900">
               <Checkbox checked={sel.has(id)} onCheckedChange={c => { const n = new Set(sel); if (c) n.add(id); else n.delete(id); setSel(n); }} />
-              <span className="text-gray-900 dark:text-gray-50">{t}</span>{s && <span className="text-gray-400">{s}</span>}</Label>))}
+              <span className="text-gray-900 dark:text-gray-50">{t}</span>{s && <span className="text-gray-500 dark:text-gray-400">{s}</span>}</Label>))}
         </div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
-          <span className="text-sm text-gray-500 sm:me-auto">{sel.size} selected</span>
+          <span className="text-sm text-gray-500 dark:text-gray-400 sm:me-auto">{sel.size} selected</span>
           <Button type="button" variant="secondary" onClick={onClose}>Close</Button>
           <Button type="button" disabled={busy} onClick={async () => { setBusy(true); const r = await onSave([...sel]); setBusy(false); if (r !== false) onClose(); }}>Save</Button>
         </div>

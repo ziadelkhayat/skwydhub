@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Keyboard, Platform, Pressable, TextInput as RNTextInput, View, type TextInputProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { C } from "../lib/theme";
+import { C, isDark, useThemeTick } from "../lib/theme";
 import { T } from "./kit";
 
 type Target = { id: number; get: () => string; set: (v: string) => void; multiline: boolean; max?: number; phone?: boolean };
@@ -25,9 +25,11 @@ export function TextInput(props: TextInputProps) {
   const id = useRef(++ids).current, p = useRef(props); p.current = props;
   const phone = props.keyboardType === "phone-pad", own = (phone || !isNum(props.keyboardType as string)) && props.editable !== false;
   useEffect(() => () => { if (cur?.id === id) show(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!own) return <RNTextInput {...props} />;
+  // the theme's text and grey placeholder (a field can set its own)
+  const look = { placeholderTextColor: C.mut2, keyboardAppearance: isDark() ? "dark" as const : "light" as const }, style = [{ color: C.ink }, props.style];
+  if (!own) return <RNTextInput {...look} {...props} style={style} />;
   const open = () => show({ id, get: () => String(p.current.value ?? ""), set: v => p.current.onChangeText?.(v), multiline: !!props.multiline, max: props.maxLength, phone });
-  return <RNTextInput {...props} showSoftInputOnFocus={false} {...(Platform.OS === "web" ? ({ inputMode: "none" } as any) : {})}
+  return <RNTextInput {...look} {...props} style={style} showSoftInputOnFocus={false} {...(Platform.OS === "web" ? ({ inputMode: "none" } as any) : {})}
     onFocus={e => { open(); props.onFocus?.(e); }} onPressIn={e => { open(); props.onPressIn?.(e); }} />;
 }
 
@@ -35,6 +37,7 @@ const EN = ["qwertyuiop", "asdfghjkl", "zxcvbnm"], AR = ["ضصثقفغعهخح",
 
 export function OnScreenKeyboard() {
   const t = useTarget(), bottom = useSafeAreaInsets().bottom;
+  useThemeTick();
   const [lang, setLang] = useState<"en" | "ar">("en"), [num, setNum] = useState(false), [shift, setShift] = useState(false);
   if (!t) return null;
   const put = (s: string) => { const v = t.get(); if (t.max && v.length >= t.max) return; t.set(v + s); if (shift) setShift(false); };
@@ -43,10 +46,10 @@ export function OnScreenKeyboard() {
   const rows = num ? NUM : lang === "ar" ? AR : EN;
   if (t.phone) {   // a number pad for phone numbers: digits on the left, delete / clear / done on the right
     const P = ({ l, on, gray, flex = 1, a11y }: { l: string; on: () => void; gray?: boolean; flex?: number; a11y?: string }) =>
-      <Pressable accessibilityRole="button" accessibilityLabel={a11y || l} onPress={on} style={({ pressed }) => ({ flex, borderRadius: 6, backgroundColor: pressed ? C.brand100 : gray ? "#AEB4BD" : "#fff", alignItems: "center", justifyContent: "center",
+      <Pressable accessibilityRole="button" accessibilityLabel={a11y || l} onPress={on} style={({ pressed }) => ({ flex, borderRadius: 6, backgroundColor: pressed ? C.brand100 : gray ? C.kbFn : C.kbKey, alignItems: "center", justifyContent: "center",
         shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 0, shadowOffset: { width: 0, height: 1 }, elevation: 1 })}><T w={gray ? "m" : "r"} size={gray ? 15 : 22} color={C.ink}>{l}</T></Pressable>;
     return (
-      <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: KB_H + bottom, paddingTop: PAD, paddingBottom: PAD + bottom, backgroundColor: "#D1D5DB", zIndex: 200, elevation: 30, alignItems: "center" }}>
+      <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: KB_H + bottom, paddingTop: PAD, paddingBottom: PAD + bottom, backgroundColor: C.kb, zIndex: 200, elevation: 30, alignItems: "center" }}>
         <View style={{ width: 520, maxWidth: "96%", flex: 1, flexDirection: "row", gap: GAP }}>
           <View style={{ flex: 3, gap: GAP }}>{[["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], ["+", "0", " "]].map((r, i) => <View key={i} style={{ flex: 1, flexDirection: "row", gap: GAP }}>
             {r.map(k => k === " " ? <View key="sp" style={{ flex: 1 }} /> : <P key={k} l={k} on={() => put(k)} />)}</View>)}</View>
@@ -56,12 +59,12 @@ export function OnScreenKeyboard() {
   }
   const Key = ({ label, onPress, flex = 1, gray, a11y }: { label: string; onPress: () => void; flex?: number; gray?: boolean; a11y?: string }) =>
     <Pressable accessibilityRole="button" accessibilityLabel={a11y || label} onPress={onPress}
-      style={({ pressed }) => ({ flex, height: KEY_H, borderRadius: 6, backgroundColor: pressed ? C.brand100 : gray ? "#AEB4BD" : "#fff", alignItems: "center", justifyContent: "center",
+      style={({ pressed }) => ({ flex, height: KEY_H, borderRadius: 6, backgroundColor: pressed ? C.brand100 : gray ? C.kbFn : C.kbKey, alignItems: "center", justifyContent: "center",
         shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 0, shadowOffset: { width: 0, height: 1 }, elevation: 1 })}>
       <T w={gray ? "m" : "r"} size={gray ? 15 : 21} color={C.ink}>{label}</T></Pressable>;
   const ch = (c: string) => (shift && lang === "en" && !num ? c.toUpperCase() : c);
   return (
-    <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, paddingTop: PAD, paddingHorizontal: 6, paddingBottom: PAD + bottom, gap: GAP, backgroundColor: "#D1D5DB", zIndex: 200, elevation: 30 }}>
+    <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, paddingTop: PAD, paddingHorizontal: 6, paddingBottom: PAD + bottom, gap: GAP, backgroundColor: C.kb, zIndex: 200, elevation: 30 }}>
       <View style={{ flexDirection: "row", gap: GAP }}>{rows[0].split("").map(c => <Key key={c} label={ch(c)} onPress={() => put(ch(c))} />)}<Key label="⌫" a11y="Delete" gray flex={1.4} onPress={back} /></View>
       <View style={{ flexDirection: "row", gap: GAP, paddingLeft: rows[1].length < 10 ? 24 : 0 }}>{rows[1].split("").map(c => <Key key={c} label={ch(c)} onPress={() => put(ch(c))} />)}<Key label="Done" gray flex={1.6} onPress={done} /></View>
       <View style={{ flexDirection: "row", gap: GAP }}>
