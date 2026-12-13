@@ -103,7 +103,7 @@ export function SwipeRow({ enabled, onDelete, onTap, onPlus, actions, menu: menu
   if (!enabled && dx) setDx(0);
   useEffect(() => { if (!enabled) open.current = false; }, [enabled]);
   return (
-    <div className={cx("pos-row-in relative overflow-hidden transition-[opacity,transform] duration-200", gone && "translate-x-5 opacity-0")}>{/* a new line flashes (pos-row-in) */}
+    <div className={cx("relative overflow-hidden transition-[opacity,transform] duration-200", gone && "translate-x-5 opacity-0")}>
       {dx > 0 ? <div className="absolute inset-y-0 left-0 flex items-center bg-emerald-500 ps-4 text-sm font-semibold text-white" style={{ width: dx }}>{dx >= PLUS ? "+1" : ""}</div> : null}
       {/* the buttons over the line take focus; the line under them can't be reached until they close (✕ or Escape, then focus goes back to the line) */}
       {menu && actions ? <div className="absolute inset-0 z-10 flex items-center gap-2 bg-white px-3 dark:bg-gray-950" onClick={e => e.stopPropagation()} onKeyDown={e => { if (e.key === "Escape") { e.preventDefault(); shut(); } }}>

@@ -1,6 +1,5 @@
 // Touch motion for the POS and the Call Center (tablets: no hover, only taps, swipes and holds).
 // Everything here watches the page and adds short animations; nothing changes what the screens do.
-//  - a tapped menu item's picture flies into the cart (data-cart), then the line flashes (pos-row-in)
 //  - quantities in the cart spring when they change; totals (data-roll) slide to their new amount (the old one slides out)
 //  - Hold: the cart tucks away into the Hold button
 //  - order cards (data-flip) glide to their new column; open orders that wait long pulse amber, then red (data-created, data-live)
@@ -14,31 +13,11 @@ let started = false;
 export function startMotion() {
   if (started || typeof document === "undefined") return; started = true;
 
-  /* ---- what was just tapped: a menu tile (its picture flies to the cart) ---- */
-  let src: { r: DOMRect; img: string; txt: string; at: number } | null = null;
+  /* ---- Hold: the cart tucks away into the Hold button ---- */
   document.addEventListener("click", e => {
-    const t = e.target as HTMLElement | null; if (!t?.closest) return;
-    const tile = t.closest(".pos-tiles > *") as HTMLElement | null;
-    if (tile) { const im = tile.querySelector("img") as HTMLImageElement | null; src = { r: tile.getBoundingClientRect(), img: im?.currentSrc || im?.src || "", txt: "", at: Date.now() }; return; }
-    // the Add button of an item's options window: the picture flies from there
-    const add = t.closest("button") as HTMLElement | null;
-    if (add && src && Date.now() - src.at < 120000 && /^\s*Add\b/.test(add.textContent || "")) { src = { ...src, r: add.getBoundingClientRect(), at: Date.now() }; return; }
-    // Hold: the cart tucks away into the Hold button
-    if (add && /^\s*Hold\s*$/.test(add.textContent || "")) tuck(add);
+    const b = (e.target as HTMLElement | null)?.closest?.("button") as HTMLElement | null;
+    if (b && /^\s*Hold\s*$/.test(b.textContent || "")) tuck(b);
   }, true);
-
-  function fly(to: Element) {
-    if (!src || Date.now() - src.at > 1800 || RM()) { src = null; return; }
-    const a = src.r, b = to.getBoundingClientRect(), s = Math.min(a.width, a.height, 96), img = src.img; src = null;
-    if (!a.width || !b.width) return;
-    const f = document.createElement("div"); f.className = "pos-fly";
-    f.style.cssText = `left:${a.left + (a.width - s) / 2}px;top:${a.top + (a.height - s) / 2}px;width:${s}px;height:${s}px`;
-    if (img) { const i = new Image(); i.src = img; f.appendChild(i); }
-    document.body.appendChild(f);
-    const dx = b.left + 40 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
-    f.animate([{ transform: "translate(0,0) scale(1)", opacity: 1 }, { transform: `translate(${dx * 0.5}px,${dy * 0.5 - 50}px) scale(.65)`, opacity: 1, offset: 0.55 }, { transform: `translate(${dx}px,${dy}px) scale(.2)`, opacity: 0.25 }],
-      { duration: 520, easing: "cubic-bezier(.45,0,.55,1)" }).onfinish = () => f.remove();
-  }
 
   function tuck(btn: HTMLElement) {
     const cart = document.querySelector("[data-cart]") as HTMLElement | null; if (!cart || RM() || !cart.children.length) return;
@@ -65,11 +44,10 @@ export function startMotion() {
       const el = (m.target.nodeType === 3 ? m.target.parentElement : m.target) as HTMLElement | null; if (!el?.closest) continue;
       const cart = el.closest("[data-cart]");
       if (cart) {
-        // a line added or changed: the picture flies to it; a changed quantity springs
-        if (m.type === "childList" && [...m.addedNodes].some(n => (n as HTMLElement).classList?.contains("pos-row-in"))) { const added = [...m.addedNodes].find(n => (n as HTMLElement).classList?.contains("pos-row-in")) as Element; fly(added); }
-        else if (m.type === "characterData" || m.type === "childList") {
+        // a changed quantity springs
+        if (m.type === "characterData" || m.type === "childList") {
           const t = (el.textContent || "").trim();
-          if (/^\d+×?$/.test(t)) { pop(el); const row = el.closest("[data-cart] > *"); if (row && src) fly(row); }
+          if (/^\d+×?$/.test(t)) pop(el);
         }
       }
       const rollBox = el.closest("[data-roll]");
