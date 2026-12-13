@@ -16,7 +16,7 @@ import { phoneOk } from "@/lib/phone";
 import { F } from "@/skwyd/ui/kit";
 import { useCallback, useRef, useState } from "react";
 import type { LineDisc } from "@/pos/lib/pos";
-import { orderTags } from "@/pos/ui/pops-lib";
+import { alone, orderTags, soloAdd, soloBlocked } from "@/pos/ui/pops-lib";
 import { splitPhone } from "@/pos/ui/customer-lib";
 import { AskBox, Panel, Pick, PICK_GRID, Seg, TileAsk, type Area } from "./cc-ui";
 
@@ -40,18 +40,20 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
   const res: LineDiscRes[] | null = picked.length ? lines.map(e => { const n = nOf(e), f = e.price * n, ids = picked.map(z => z.set.id);
     const add: LineDisc[] = picked.map(({ set, value }) => { const pct = set.type !== "fixed"; let d = pct ? f * Math.min(100, value) / 100 : Math.min(value, f); const capped = pct && set.maxDiscount != null && d > +set.maxDiscount; if (capped) d = +set.maxDiscount;
       return pct && n === e.qty && !capped ? { name: set.name, setId: set.id, pct: Math.min(100, value) } : { name: set.name, setId: set.id, amt: +d.toFixed(2), ...(pct ? { rate: Math.min(100, value) } : {}) }; });
-    const discs = [...have(e).filter(d => !d.setId || !ids.includes(d.setId)), ...add], F0 = e.price * e.qty;
+    // a new one that can't be combined replaces the item's other discounts; any new one replaces an earlier one that can't be combined
+    const solo = picked.some(z => alone(z.set)), kept = solo ? [] : have(e).filter(d => !d.setId || (!ids.includes(d.setId) && !alone(sets.find(s => s.id === d.setId))));
+    const discs = [...kept, ...add], F0 = e.price * e.qty;
     const disc = +Math.min(F0, discs.reduce((a, d) => a + (d.pct ? F0 * d.pct / 100 : +(d.amt || 0)), 0)).toFixed(2);
     return { idx: e.idx, disc, discs }; }) : null;
   const off = res ? res.reduce((a, r) => a + (r.disc || 0), 0) : 0;
   const tap = (x: any) => { const on = picked.some(z => z.set.id === x.id);
     if (on) { setPicked(l => l.filter(z => z.set.id !== x.id)); if (ask?.id === x.id) setAsk(null); return; }
     if (x.open) { setAsk(x); setV(""); return; }
-    setAsk(null); setPicked(l => [...l, { set: x, value: +x.amount || 0 }]); };
+    setAsk(null); setPicked(l => soloAdd(l, { set: x, value: +x.amount || 0 })); };
   const pct = !!ask && ask.type !== "fixed";
   // a typed amount can't be more than the picked item, a % not more than 100
   const cap = lines.length ? Math.min(...lines.map(e => e.price * nOf(e))) : 0, vOk = +v > 0 && (pct ? +v <= 100 : +v <= cap + 1e-9), vTip = +v > 0 && !vOk ? (pct ? "Up to 100%" : "Not more than " + cur(cap)) : "";
-  const addAsk = () => { setPicked(l => [...l, { set: ask, value: +v }]); setAsk(null); setV(""); };
+  const addAsk = () => { setPicked(l => soloAdd(l, { set: ask, value: +v })); setAsk(null); setV(""); };
   return (
     <Panel area={area} cartOpen icon={RiPercentLine} title={<span className="flex min-w-0 items-center gap-2">Discount · <span className="truncate text-blue-600 dark:text-blue-500">{one ? one.name : lines.length + " items"}</span></span>} onClose={onClose}
       action={<>{lines.some(l => l.disc) ? <Button variant="destructive" className="shrink-0 gap-2" onClick={() => onLineDone(lines.map(l => ({ idx: l.idx })))}>Remove</Button> : null}
@@ -64,7 +66,7 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
           {!sets.length ? <p className="text-sm text-gray-500 dark:text-gray-400">No discounts for items. Set a discount's Qualification to Item or Order &amp; Item in the back office under Marketing → Discounts.</p> :
           <div ref={gridRef} className={cx(PICK_GRID, "relative min-h-0 flex-1 overflow-y-auto")}>
             {sets.map(x => { const z = picked.find(y => y.set.id === x.id), on = !!z || ask?.id === x.id, isP = x.type !== "fixed", big = !isP && !x.open && +x.amount > cap + 1e-9;   // an amount more than the item: greyed
-              return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={big && !z} onClick={() => tap(x)} title={<TileTitle icon={isP ? RiPercentLine : RiMoneyDollarCircleLine}>{x.name}</TileTitle>}
+              return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={(big || soloBlocked(picked, x.id)) && !z} onClick={() => tap(x)} title={<TileTitle icon={isP ? RiPercentLine : RiMoneyDollarCircleLine}>{x.name}</TileTitle>}
                 sub={<span className="tabular-nums">{x.open ? (z ? (isP ? z.value + "%" : cur(z.value)) : isP ? "Open %" : "Open amount") : isP ? (+x.amount || 0) + "%" : cur(+x.amount || 0)}</span>} /></div>; })}
           </div>}
         </div>
@@ -106,11 +108,11 @@ export function DiscWin({ sym, cur, sub, init, initSet, initList, sets: all = []
   const tap = (x: any) => { const on = picked.some(z => z.set.id === x.id);
     if (on) { setPicked(l => l.filter(z => z.set.id !== x.id)); if (ask?.id === x.id) setAsk(null); return; }
     if (x.open) { setAsk(x); setV(""); return; }   // an open one takes its value first
-    setAsk(null); setPicked(l => [...l, { set: x, value: +x.amount || 0 }]); };
+    setAsk(null); setPicked(l => soloAdd(l, { set: x, value: +x.amount || 0 })); };
   const pct = !!ask && ask.type !== "fixed";
   // a typed amount can't be more than the order, a % not more than 100
   const vOk = +v > 0 && (pct ? +v <= 100 : +v <= sub + 1e-9), vTip = +v > 0 && !vOk ? (pct ? "Up to 100%" : "Not more than " + cur(sub)) : "";
-  const addAsk = () => { setPicked(l => [...l, { set: ask, value: +v }]); setAsk(null); setV(""); };
+  const addAsk = () => { setPicked(l => soloAdd(l, { set: ask, value: +v })); setAsk(null); setV(""); };
   return (
     <Panel area={area} cartOpen icon={RiPercentLine} title={<span className="flex items-center gap-2">Discount · <span className="text-blue-600 dark:text-blue-500">Whole order</span></span>} onClose={() => onDone(undefined)}
       action={<>{was ? <Button variant="destructive" className="shrink-0 gap-2" onClick={() => onDone(null)}>Remove</Button> : null}
@@ -122,7 +124,7 @@ export function DiscWin({ sym, cur, sub, init, initSet, initList, sets: all = []
             <AskBox label={ask.name}>{pct ? (v || "0") + "%" : sym + (v || "0")}</AskBox></TileAsk> : null}
           <div ref={gridRef} className={cx(PICK_GRID, "relative min-h-0 flex-1 overflow-y-auto")}>
             {sets.map(x => { const why = (offOf ? offOf(x) : "") || (x.type === "fixed" && !x.open && +x.amount > sub + 1e-9 ? "More than the order" : ""), z = picked.find(y => y.set.id === x.id), on = !!z || ask?.id === x.id, isP = x.type !== "fixed";
-              return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={!!why && !z} onClick={() => tap(x)} title={<TileTitle icon={isP ? RiPercentLine : RiMoneyDollarCircleLine}>{x.name}</TileTitle>}
+              return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={(!!why || soloBlocked(picked, x.id)) && !z} onClick={() => tap(x)} title={<TileTitle icon={isP ? RiPercentLine : RiMoneyDollarCircleLine}>{x.name}</TileTitle>}
                 sub={<span className="tabular-nums">{x.open ? (z ? (isP ? z.value + "%" : cur(z.value)) : isP ? "Open %" : "Open amount") : isP ? (+x.amount || 0) + "%" : cur(+x.amount || 0)}</span>} /></div>; })}
           </div>
         </div>

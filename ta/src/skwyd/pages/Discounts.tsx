@@ -115,7 +115,7 @@ function DiscountForm({ d, list, onClose, onSave, onDelete, inline }: { d: any; 
   const x = d || { type: "pct", qualification: "order", orderTypes: ["dinein", "pickup", "delivery"] };
   const n = (v: any) => v == null ? "" : String(v);
   const [v, setV] = useState<Record<string, any>>({ name: x.name || "", nameAr: x.nameAr || "", qualification: x.qualification || "order", type: x.type === "fixed" ? "fixed" : "pct", open: !!x.open,
-    amount: n(x.amount), maxDiscount: n(x.maxDiscount), minOrder: n(x.minOrder), minProduct: n(x.minProduct), orderTypes: x.orderTypes || [], reference: x.reference || "", taxable: !!x.taxable, color: x.color || "" });
+    amount: n(x.amount), maxDiscount: n(x.maxDiscount), minOrder: n(x.minOrder), minProduct: n(x.minProduct), orderTypes: x.orderTypes || [], reference: x.reference || "", taxable: !!x.taxable, color: x.color || "", combine: !x.alone });
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   const set = (k: string, val: any) => setV(p => ({ ...p, [k]: val })), fx = v.type === "fixed";
   async function save() {
@@ -124,7 +124,7 @@ function DiscountForm({ d, list, onClose, onSave, onDelete, inline }: { d: any; 
     if (!v.orderTypes.length) return setErr("Choose at least one order type."); if (ref && !/^[A-Za-z0-9_-]+$/.test(ref)) return setErr("The reference may only contain letters, numbers, dashes and underscores.");
     if (list.some(o => !o.deleted && o.id !== x.id && String(o.name).toLowerCase() === name.toLowerCase())) return setErr("A discount with this name already exists.");
     const num = (s: string) => s === "" ? null : +s;
-    const data = { color: v.color || null, imageUrl: null, name, nameAr: v.nameAr.trim(), qualification: v.qualification, type: v.type, open: v.open, amount: v.open ? null : +a, maxDiscount: fx ? null : num(v.maxDiscount), minOrder: num(v.minOrder), minProduct: num(v.minProduct), orderTypes: v.orderTypes, reference: ref, taxable: v.taxable };
+    const data = { color: v.color || null, imageUrl: null, name, nameAr: v.nameAr.trim(), qualification: v.qualification, type: v.type, open: v.open, amount: v.open ? null : +a, maxDiscount: fx ? null : num(v.maxDiscount), minOrder: num(v.minOrder), minProduct: num(v.minProduct), orderTypes: v.orderTypes, reference: ref, taxable: v.taxable, alone: v.combine ? null : true };
     const nid = d ? undefined : newId("dsc");
     const l = d ? list.map(o => o.id === x.id ? { ...o, ...data } : o) : [...list, { id: nid, ...data, branchIds: [], categoryIds: [], productIds: [], productTags: [], customerTags: [], createdAt: new Date().toISOString() }];
     setBusy(true); const ok = await onSave(l, nid); setBusy(false);
@@ -150,6 +150,9 @@ function DiscountForm({ d, list, onClose, onSave, onDelete, inline }: { d: any; 
           <Label className="col-span-full flex cursor-pointer items-start gap-3"><Switch checked={v.taxable} onCheckedChange={c => set("taxable", !!c)} />
             <span><span className="block text-sm font-medium text-gray-900 dark:text-gray-50">Taxable</span>
               <span className="text-xs text-gray-500 dark:text-gray-400">On: the customer still pays the full tax of the order before the discount. Off: the tax is reduced with the discount.</span></span></Label>
+          <Label className="col-span-full flex cursor-pointer items-start gap-3"><Switch checked={v.combine} onCheckedChange={c => set("combine", !!c)} />
+            <span><span className="block text-sm font-medium text-gray-900 dark:text-gray-50">Can Be Combined</span>
+              <span className="text-xs text-gray-500 dark:text-gray-400">On: the cashier can add other discounts with this one. Off: picking it takes the other discounts off, and no other can be added while it's on.</span></span></Label>
           {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}</>;
   const grid = "grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2", submit = (e: React.FormEvent) => { e.preventDefault(); void save(); };
   if (inline) return <Card><form noValidate onSubmit={submit}>{inline(<>{delBtn}<Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></>)}<div className={"mt-6 " + grid}>{fields}</div></form></Card>;

@@ -63,14 +63,18 @@ function AskPad({ ask, v, setV, sym, ok, tip, onBack, onAdd }: { ask: any; v: st
       <Btn kind="primary" height={46} label="Add" disabled={!ok} onPress={onAdd} />
     </View>);
 }
-// picking: a tap adds a tile (an open one asks its value first), a second tap takes it off
+// picking: a tap adds a tile (an open one asks its value first), a second tap takes it off; a discount that can't be combined
+// (Marketing → Discounts, "Can Be Combined" off: alone) takes the others off, and the others are greyed out while it's picked
+export const alone = (d: any) => !!d?.alone && !d.free;
 const usePick = (start: Pk[]) => {
   const [picked, setPicked] = useState(start), [ask, setAsk] = useState<any>(null), [v, setV] = useState("");
+  const put = (z: Pk) => setPicked(l => (alone(z.set) ? [z] : [...l, z]));
   const tap = (d: any) => { if (picked.some(z => z.set.id === d.id)) { setPicked(l => l.filter(z => z.set.id !== d.id)); if (ask?.id === d.id) setAsk(null); return; }
     if (d.open) { setAsk(d); setV(""); return; }
-    setAsk(null); setPicked(l => [...l, { set: d, value: +d.amount || 0 }]); };
-  const add = () => { setPicked(l => [...l, { set: ask, value: +v }]); setAsk(null); setV(""); };
-  return { picked, ask, setAsk, v, setV, tap, add };
+    setAsk(null); put({ set: d, value: +d.amount || 0 }); };
+  const add = () => { put({ set: ask, value: +v }); setAsk(null); setV(""); };
+  const blocked = (z?: Pk) => !z && picked.some(y => alone(y.set));   // another tile while one that can't be combined is picked
+  return { picked, ask, setAsk, v, setV, tap, add, blocked };
 };
 
 // Discount on the whole order: the custom % / amount tiles and the saved order discounts; several add up, each on the original order amount (never more than the order)
@@ -82,13 +86,13 @@ export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, onDon
   const back = (o: { type: "pct" | "amt"; value: number; setId?: string; setVal?: number }) => (o.setId ? { id: o.setId, val: o.setVal } : { id: freeOf(o.type), val: o.value });
   const initList = init?.list?.length ? init.list.map(back) : init && (init.setId || +init.value > 0) ? [back(init)] : [];
   const [start] = useState(() => initList.map(z => ({ set: sets.find(d => d.id === z.id), value: +(z.val || 0) })).filter(z => z.set) as Pk[]);
-  const { picked, ask, setAsk, v, setV, tap, add } = usePick(start);
+  const { picked, ask, setAsk, v, setV, tap, add, blocked } = usePick(start);
   const offOne = (z: Pk) => { const val = z.set.open ? z.value : +z.set.amount || 0; return !z.set.free ? dsCalc(x, cart, z.set, val).amt : !(val > 0) ? 0 : z.set.type !== "fixed" ? sub * Math.min(100, val) / 100 : Math.min(sub, val); };
   const save = +Math.min(sub > 0 ? sub : Infinity, picked.reduce((a, z) => a + offOne(z), 0)).toFixed(2);
   const changed = JSON.stringify(picked.map(z => [z.set.id, z.value])) !== JSON.stringify(start.map(z => [z.set.id, z.value]));
   const ok = picked.length > 0 && changed && save > 0, was = start.length > 0;   // the cart needs items first
   // a saved one that doesn't fit the order (minimum, items) or an amount more than the order is greyed out
-  const off = (d: any, z?: Pk) => { if (z) return false; if (d.type === "fixed" && !d.open && +d.amount > sub + 1e-9) return true; if (d.open || !cart.length) return false; return !(dsCalc(x, cart, d, 0).amt > 0); };
+  const off = (d: any, z?: Pk) => { if (z) return false; if (blocked(z)) return true; if (d.type === "fixed" && !d.open && +d.amount > sub + 1e-9) return true; if (d.open || !cart.length) return false; return !(dsCalc(x, cart, d, 0).amt > 0); };
   const pct = !!ask && ask.type !== "fixed", vOk = +v > 0 && (pct ? +v <= 100 : +v <= sub + 1e-9), vTip = +v > 0 && !vOk ? (pct ? "Up to 100%" : "Not more than " + cur(sub)) : "";
   const apply = () => { // one discount as before; several: a list, each on the original order amount, added up
     const one = (z: Pk) => z.set.free ? { type: z.set.type === "fixed" ? "amt" as const : "pct" as const, value: z.value, name: "Discount" }
@@ -121,7 +125,7 @@ export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, onDon
 // several add up, each on the item's original total (never more than the item); how many of a line get it (2× Fries: discount 1); Remove takes them off
 export function ItemDiscWin({ lines, cur, sym, sets = [], onClose, onLineDone }: { lines: DiscLine[]; cur: (n: number) => string; sym: string; sets?: any[]; onClose: () => void; onLineDone: (r: LineDiscRes[]) => void }) {
   const one = lines.length === 1 ? lines[0] : null, full = lines.reduce((a, l) => a + l.price * l.qty, 0);
-  const { picked, ask, setAsk, v, setV, tap, add } = usePick([]);
+  const { picked, ask, setAsk, v, setV, tap, add, blocked } = usePick([]);
   const [nq, setNq] = useState<Record<number, number>>({}), many = (e: DiscLine) => e.qty > 1 && Number.isInteger(e.qty), nOf = (e: DiscLine) => many(e) ? Math.min(e.qty, Math.max(1, nq[e.idx] ?? 1)) : e.qty;
   const have = (e: DiscLine): LineDisc[] => e.discs?.length ? e.discs : e.disc ? [{ name: "Discount", ...(e.discPct ? { pct: e.discPct } : { amt: e.disc }) }] : [];
   // each picked item: its discounts so far (a picked one replaces the same one; a new custom one replaces the earlier custom one) plus the new ones
@@ -129,7 +133,9 @@ export function ItemDiscWin({ lines, cur, sym, sets = [], onClose, onLineDone }:
     const add: LineDisc[] = picked.map(({ set, value }) => { const pct = set.type !== "fixed"; let d = pct ? f * Math.min(100, value) / 100 : Math.min(value, f); const capped = pct && set.maxDiscount != null && d > +set.maxDiscount; if (capped) d = +set.maxDiscount;
       const who = set.free ? { name: "Discount" } : { name: set.name, setId: set.id };   // a custom one is not a saved discount: no link
       return pct && n === e.qty && !capped ? { ...who, pct: Math.min(100, value) } : { ...who, amt: +d.toFixed(2), ...(pct ? { rate: Math.min(100, value) } : {}) }; });
-    const custom = picked.some(z => z.set.free), discs = [...have(e).filter(d => (d.setId ? !ids.includes(d.setId) : !custom)), ...add], F = e.price * e.qty;
+    // a new one that can't be combined replaces the item's other discounts; any new one replaces an earlier one that can't be combined
+    const custom = picked.some(z => z.set.free), solo = picked.some(z => alone(z.set)), kept = solo ? [] : have(e).filter(d => (d.setId ? !ids.includes(d.setId) && !alone(sets.find(s => s.id === d.setId)) : !custom));
+    const discs = [...kept, ...add], F = e.price * e.qty;
     const disc = +Math.min(F, discs.reduce((a, d) => a + (d.pct ? F * d.pct / 100 : +(d.amt || 0)), 0)).toFixed(2);
     return { idx: e.idx, disc, discs }; }) : null;
   const off = res ? res.reduce((a, r) => a + (r.disc || 0), 0) : 0;
@@ -148,7 +154,7 @@ export function ItemDiscWin({ lines, cur, sym, sets = [], onClose, onLineDone }:
         <View style={{ flex: 1 }}>
           {ask ? <AskPad ask={ask} v={v} setV={setV} sym={sym} ok={vOk} tip={vTip} onBack={() => setAsk(null)} onAdd={() => vOk && add()} />
             : !sets.length ? <T color={C.mut}>No discounts for items. Set a discount's Qualification to Item or Order & Item in the back office under Marketing → Discounts.</T>
-            : <Tiles sets={sets} picked={picked} ask={ask} cur={cur} off={(d, z) => !z && d.type === "fixed" && !d.open && +d.amount > cap + 1e-9} onTap={tap} />}
+            : <Tiles sets={sets} picked={picked} ask={ask} cur={cur} off={(d, z) => blocked(z) || (!z && d.type === "fixed" && !d.open && +d.amount > cap + 1e-9)} onTap={tap} />}
         </View>
         {/* the picked items: how many of each, each discount on its own line, then the item's total */}
         <View style={{ width: 290, gap: 8 }}>{lines.map(e => { const f = e.price * e.qty, r = res?.find(z => z.idx === e.idx), now = r?.discs || have(e);
