@@ -1,6 +1,6 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // Customer Details: laid out like the Call Center — an Order box (source) and a Customer box (phone, name, what we know, past orders, delivery address).
-import { RiAddLine, RiArrowDownSLine, RiArrowLeftLine, RiDeleteBinLine, RiFileListLine } from "@remixicon/react";
+import { RiAddLine, RiArrowDownSLine, RiDeleteBinLine, RiFileListLine } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { cx } from "@/components/tremor/utils";
@@ -116,8 +116,7 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
   const body = (
     <>
       {/* Orders History: every past order in tiles, full screen over the menu (the cart stays in view), with Back */}
-      {hist ? (area ? <Panel area={area} cartOpen back="Back" title="Orders History" onClose={() => setHist(false)}>{histGrid}</Panel>
-        : <div className="fixed inset-0 z-50 flex flex-col bg-gray-50 dark:bg-gray-950"><header className="flex items-center gap-3 border-b border-gray-200 bg-white px-4 py-3 dark:border-gray-800 dark:bg-gray-950"><Button variant="secondary" className="h-12 rounded-md px-5" onClick={() => setHist(false)}><RiArrowLeftLine className="size-5" aria-hidden="true" />Back</Button><p className="text-2xl font-semibold text-gray-900 dark:text-gray-50">Orders History</p></header><div className="flex-1 overflow-y-auto p-4">{histGrid}</div></div>) : null}
+      {hist && area ? <Panel area={area} cartOpen back="Back" title="Orders History" onClose={() => setHist(false)}>{histGrid}</Panel> : null}
       {err && area ? <Callout className="mb-4" title={err} variant="error" /> : null}
       <div className="grid grid-cols-2 gap-4">
         {/* the order and who it is for: source, the customer's phone and name, the delivery address */}

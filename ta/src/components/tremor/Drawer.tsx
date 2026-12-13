@@ -71,11 +71,11 @@ const DrawerContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DrawerPrimitives.Content> & {
     // local change: which edge the drawer opens from (Tremor's default is the right)
     side?: "left" | "right"
+    // local change: overlay={false} for a drawer used with modal={false} (Radix draws no overlay then, and the content sits inside it)
+    overlay?: boolean
   }
->(({ className, side = "right", ...props }, forwardedRef) => {
-  return (
-    <DrawerPortal>
-      <DrawerOverlay>
+>(({ className, side = "right", overlay = true, ...props }, forwardedRef) => {
+  const content = (
         <DrawerPrimitives.Content
           ref={forwardedRef}
           className={cx(
@@ -97,7 +97,10 @@ const DrawerContent = React.forwardRef<
           )}
           {...props}
         />
-      </DrawerOverlay>
+  )
+  return (
+    <DrawerPortal>
+      {overlay ? <DrawerOverlay>{content}</DrawerOverlay> : content}
     </DrawerPortal>
   )
 })

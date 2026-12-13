@@ -91,6 +91,9 @@ export function CustSheet() {
   );
 }
 
+/** the ordering rules the database checks (2026-12-13): their messages are written for the customer */
+const RULE = /^(Online ordering is turned off|This store|This order is below|The store isn't open|An item in this order|An option in this order|Choose where to deliver)/;
+
 const AF: [keyof Addr, string, boolean, string?][] = [["label", "Address name", false, "Home, Work…"], ["street", "Area / street *", true], ["building", "Building name / no. *", true], ["floor", "Floor / Apartment no. *", true], ["door", "Door details / Name on intercom", false], ["extra", "Instructions", false, "Apartment, landmark, directions"]];
 
 function Details() {
@@ -132,7 +135,7 @@ function Details() {
       lat: mode === "delivery" && pin ? pin[0] : null, lng: mode === "delivery" && pin ? pin[1] : null, customer_name: name.trim(), phone, address: mode === "delivery" ? addrJoin(af) : null, notes: notes || null,
       items: cart, subtotal: rnd(at.m, t.sub), delivery_fee: t.fee, discount: t.disc, tax: t.tax, total: t.grand, scheduled_at: later && atT ? atT.toISOString() : null, customer_user_id: user.id };
     const { error } = await sb.from("orders").insert(row);
-    if (error) { console.error(error); setBusy(false); return setErr("We couldn't place your order. Please try again or call us."); }
+    if (error) { console.error(error); setBusy(false); return setErr(RULE.test(error.message || "") ? error.message + "." : "We couldn't place your order. Please try again or call us."); }
     if (mode === "delivery" && addr) {   // keep the delivery address for next time
       const ow = own(addr), v = (k: keyof typeof af) => String(af[k] || "").trim();
       const sa: Addr = { id: ow ? ow.id : "a" + nowMs().toString(36), label: v("label") || (ow ? ow.label : "Address"), street: v("street"), building: v("building"), floor: v("floor"), door: v("door"), extra: v("extra"), lat: addr.lat, lng: addr.lng };
