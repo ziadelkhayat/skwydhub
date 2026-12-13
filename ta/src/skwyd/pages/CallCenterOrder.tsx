@@ -295,7 +295,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               {prevO ? <><span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{prevO.type === "delivery" ? "Delivery" : prevO.type === "dinein" ? "In Store" : "Pickup"}</span></>
                 : typeLocked ? <span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{type === "delivery" ? "Delivery" : "Pickup"}</span>
                 : <Popover open={typeOpen} onOpenChange={setTypeOpen}>
-                  <PopoverTrigger asChild><Button type="button" variant="ghost" className="-my-1.5 h-9 gap-1 px-2 text-lg font-semibold">{type === "delivery" ? "Delivery" : "Pickup"}<RiArrowDownSLine className="size-4 text-gray-500" aria-hidden="true" /></Button></PopoverTrigger>
+                  <PopoverTrigger asChild><Button type="button" variant="ghost" className="-my-1.5 h-9 gap-1 px-2 text-lg font-semibold -outline-offset-2">{type === "delivery" ? "Delivery" : "Pickup"}<RiArrowDownSLine className="size-4 text-gray-500" aria-hidden="true" /></Button></PopoverTrigger>
                   <PopoverContent align="start" sideOffset={6} className="w-48 space-y-0.5 p-1">{([["pickup", "Pickup", RiShoppingBagLine], ["delivery", "Delivery", RiEBike2Line]] as const).map(([k, t, Ic]) => <Button key={k} type="button" variant="ghost" onClick={() => { setTypeOpen(false); setType(k); if (k === "delivery") setDlg("cust"); }}
                     className={cx("h-9 w-full justify-start gap-2 px-2.5", k === type && "bg-blue-50 text-blue-500 hover:bg-blue-50 dark:bg-blue-400/10 dark:text-blue-500 hover:dark:bg-blue-400/10")}>
                     <Ic className="size-4" aria-hidden="true" />{t}</Button>)}</PopoverContent></Popover>}

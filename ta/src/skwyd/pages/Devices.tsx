@@ -187,7 +187,7 @@ function CreateDevice({ s, onClose }: { s: S; onClose: () => void }) {
       <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
         <F l="Type" req full help="Choose the type of device."><SelectNative value={type} onChange={e => setType(e.target.value)}>{DEV_TYPES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
         <F l="Name" req full><Input autoFocus placeholder="e.g. Main Cashier, 2nd Floor Cashier" value={name} onChange={e => setName(e.target.value)} /></F>
-        <F l="Reference" req full><div className="flex gap-3"><Input value={ref} maxLength={20} onChange={e => setRef(refClean(e.target.value))} className="flex-1" /><Button type="button" variant="secondary" className="h-9" onClick={() => setRef(devRef(s.devices))}>Generate</Button></div></F>
+        <F l="Reference" req full><div className="flex gap-3"><Input aria-label="Reference" value={ref} maxLength={20} onChange={e => setRef(refClean(e.target.value))} className="flex-1" /><Button type="button" variant="secondary" className="h-9" onClick={() => setRef(devRef(s.devices))}>Generate</Button></div></F>
         <F l="Brand" req><SelectNative value={brand} onChange={e => { setBrand(e.target.value); setBranch(""); }}><option value="">Choose…</option>{brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>
         <F l="Store" req><SelectNative value={branch} onChange={e => setBranch(e.target.value)}><option value="">{brand ? "Choose…" : "Pick the brand first"}</option>{stores.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>
         {err && <p className="col-span-full text-sm text-red-500">{err}</p>}
@@ -213,7 +213,7 @@ function EditDevice({ d, s, onClose, onDeactivate, inline }: { d: Row; s: S; onC
   const body = <>
       <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
         <F l="Name" req><Input placeholder="e.g. Main cashier" value={name} onChange={e => setName(e.target.value)} /></F>
-        <F l="Reference" req><div className="flex gap-3"><Input value={ref} maxLength={20} onChange={e => setRef(refClean(e.target.value))} className="flex-1" />
+        <F l="Reference" req><div className="flex gap-3"><Input aria-label="Reference" value={ref} maxLength={20} onChange={e => setRef(refClean(e.target.value))} className="flex-1" />
           <Button type="button" variant="secondary" aria-label="Generate a reference" onClick={() => setRef(devRef(s.devices.filter(x => x.id !== d.id)))} className="aspect-square p-2.5"><RiRefreshLine className="size-5" /></Button></div></F>
         <F l="Type" full>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Type">{DEV_TYPES.map(([k, t]) => (
@@ -221,7 +221,7 @@ function EditDevice({ d, s, onClose, onDeactivate, inline }: { d: Row; s: S; onC
               className="p-3 text-start">
               <b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{t}</b><span className="text-xs text-gray-500 dark:text-gray-400">{TYPE_NOTE[k]}</span></ChoiceButton>))}</div></F>
         <div className="flex w-full flex-row items-start gap-3 col-span-full rounded-md border border-gray-200 p-4 dark:border-gray-800">
-          <Switch checked={master} onCheckedChange={v => setMaster(!!v)} />
+          <Switch aria-label="Receives online orders" checked={master} onCheckedChange={v => setMaster(!!v)} />
           <div><Label className="text-sm font-medium text-gray-900 dark:text-gray-50">Receives online orders</Label>
             <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Web and call center orders ring on this device. Only one cashier per store; it also ends the day.</p></div></div>
         {d.code && <div className="col-span-full flex items-center justify-between gap-4 rounded-md bg-gray-50 p-4 dark:bg-gray-900">

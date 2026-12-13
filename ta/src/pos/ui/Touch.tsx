@@ -7,6 +7,7 @@ import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { cx } from "@/components/tremor/utils";
+import { useWinKeys } from "@/lib/win-keys";
 import { SkwydMark } from "@/components/shared/skwyd-logo";
 import { useContext, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -20,6 +21,7 @@ export function TitleIcon({ name: N }: { name?: TIcon }) {
 
 export function Panel({ area, title, sub, onClose: close0, action, children, className, cartOpen, back: back0, icon }: { area: { cartW: string; top?: number; bottom?: number; bg?: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: TIcon }) {
   const fb = useContext(FnBack), back = back0 || (fb ? "Back" : undefined), onClose = !back0 && fb ? fb : close0;
+  const win = useRef<HTMLElement>(null); useWinKeys(win, onClose);
   return (
     <>
       {/* the cart stays visible; a tap on it closes the window */}
@@ -30,7 +32,7 @@ export function Panel({ area, title, sub, onClose: close0, action, children, cla
         requestAnimationFrame(() => { const el = document.elementFromPoint(px, py) as HTMLElement | null, b = el?.closest("button, [role=button], a") as HTMLElement | null; if (b && b.getAttribute("aria-label") !== "Close") b.click(); }); }} />}
       {/* on the register: only the menu's place, so the top buttons and the bottom bar stay in view */}
       <div className={cx("fixed right-0 z-30 flex", area.top ? "px-4" : "inset-y-0 bg-gray-50 p-4 dark:bg-gray-950")} style={area.top ? { left: area.cartW, top: 0, paddingTop: area.top, bottom: area.bottom, background: area.bg } : { left: area.cartW }}>
-        <Card asChild className="pos-win-in flex min-w-0 flex-1 flex-col overflow-hidden p-0"><section role="dialog" aria-label={typeof title === "string" ? title : "Window"}>
+        <Card asChild className="pos-win-in flex min-w-0 flex-1 flex-col overflow-hidden p-0 outline-none"><section ref={win} data-win tabIndex={-1} role="dialog" aria-label={typeof title === "string" ? title : "Window"}>
           <header className="flex shrink-0 items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-900">
             {back ? <Button variant="secondary" className="h-12 shrink-0 gap-1.5 px-4 text-base" onClick={onClose}><RiArrowLeftLine className="size-5" aria-hidden="true" />{back}</Button>
               : <Button variant="secondary" aria-label="Close" className="size-12 shrink-0 p-0" onClick={onClose}><RiCloseLine className="size-6" aria-hidden="true" /></Button>}
@@ -111,11 +113,12 @@ export function SwipeRow({ enabled, onDelete, onTap, onPlus, actions, menu: menu
   return (
     <div className={cx("pos-row-in relative overflow-hidden transition-[opacity,transform] duration-200", gone && "translate-x-5 opacity-0")}>{/* a new line flashes blue */}
       {dx > 0 ? <div className="absolute inset-y-0 left-0 flex items-center bg-emerald-500 ps-5 text-base font-semibold text-white" style={{ width: dx }}>{dx >= PLUS ? "+1" : ""}</div> : null}
+      {/* the buttons over the line take focus; the line under them can't be reached until they close */}
       {menu && actions ? <div className="pos-win-in absolute inset-0 z-10 flex items-center gap-2 bg-white px-3 dark:bg-gray-950" onClick={e => e.stopPropagation()}>
-        {actions.map(a => <Button key={a.label} variant={a.danger ? "destructive" : "secondary"} onClick={() => { setMenu(false); a.onClick(); }} className="h-12 flex-1 text-base">{a.label}</Button>)}
+        {actions.map((a, k) => <Button key={a.label} autoFocus={k === 0} variant={a.danger ? "destructive" : "secondary"} onClick={() => { setMenu(false); a.onClick(); }} className="h-12 flex-1 text-base">{a.label}</Button>)}
         <Button variant="ghost" aria-label="Close" onClick={() => setMenu(false)} className="size-12 shrink-0 p-0"><RiCloseLine className="size-6" aria-hidden="true" /></Button></div> : null}
       {dx < 0 ? <Button type="button" variant="destructive" onClick={() => { open.current = false; setDx(0); onDelete(); }} className="absolute inset-y-0 right-0 h-auto gap-1.5 rounded-none border-0 text-base font-semibold" style={{ width: Math.max(SW, -dx) }}><RiDeleteBinLine className="size-5" aria-hidden="true" />{-dx >= FAR ? "Remove" : "Delete"}</Button> : null}
-      <div className={cx(className, "cursor-pointer")} onClick={onTap} style={{ transform: `translateX(${dx}px)`, touchAction: "pan-y" }}
+      <div className={cx(className, "cursor-pointer")} inert={menu && actions ? true : undefined} onClick={onTap} style={{ transform: `translateX(${dx}px)`, touchAction: "pan-y" }}
         onPointerDown={e => { if (!enabled) return; st.current = { x: e.clientX, y: e.clientY, base: open.current ? -SW : 0, on: false };
           held.current = false; clearTimeout(hold.current); if (actions?.length && !open.current) hold.current = setTimeout(() => { held.current = true; st.current = null; setMenu(true); }, 500); }}
         onPointerMove={e => { const s = st.current; if (!s) return; const mx = e.clientX - s.x, my = e.clientY - s.y;

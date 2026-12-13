@@ -27,7 +27,7 @@ function Qty({ q, onChange, name }: { q: number; onChange: (d: 1 | -1) => void; 
 export const ModList = ({ i }: { i: CartLine }) => { const l = modLines(i); return l.length ? <ul className="mt-0.5 space-y-0.5 text-xs text-gray-500 dark:text-gray-400">{l.map((x, k) => <li key={k} className={x.startsWith("Note: ") ? "italic" : ""}>{x}</li>)}</ul> : null; };
 const Steps = ({ n }: { n: 1 | 2 }) => (
   <div className="mb-4 flex items-center gap-2 text-sm font-medium text-gray-900 dark:text-gray-50">
-    <span className="flex size-6 items-center justify-center rounded-full bg-blue-500 text-xs text-white">{n === 2 ? <RiCheckLine className="size-3.5" /> : 1}</span>Basket
+    <span className="flex size-6 items-center justify-center rounded-full bg-blue-500 text-xs text-white">{n === 2 ? <RiCheckLine className="size-3.5" aria-hidden="true" /> : 1}</span>Basket
     <span className="h-px flex-1 bg-gray-200 dark:bg-gray-800" />
     <span className={cx("flex size-6 items-center justify-center rounded-full text-xs", n === 2 ? "bg-blue-500 text-white" : "bg-gray-200 text-gray-600 dark:bg-gray-800 dark:text-gray-400")}>2</span><span className={n === 2 ? "" : "text-gray-500 dark:text-gray-400"}>Your details</span>
   </div>
