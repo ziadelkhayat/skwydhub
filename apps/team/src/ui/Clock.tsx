@@ -3,7 +3,7 @@
 import * as Location from "expo-location";
 import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
-import { addD, distM, dmy, hm, isNet, rpc, t5, ymd } from "../lib/sb";
+import { addD, bizNow, bizToday, bizYmd, distM, dmy, hm, isNet, rpc, t5, todayD, TZ, ymd } from "../lib/sb";
 import { useTeam } from "../lib/team";
 import { C, R } from "../lib/theme";
 import { Btn, Card, T } from "./kit";
@@ -12,7 +12,7 @@ export function Clock({ onHours }: { onHours: () => void }) {
   const { me, queue, addPunch, refresh, setNote } = useTeam();
   const [now, setNow] = useState(new Date()), [next, setNext] = useState<any>(null), [busy, setBusy] = useState(false), [msg, setMsg] = useState("");
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 10000); return () => clearInterval(t); }, []);
-  useEffect(() => { const d = new Date(); rpc<any[]>("skwyd_team_shifts", { p_from: ymd(d), p_to: ymd(addD(d, 14)) }).then(l => setNext(l.find(x => shiftEnd(x) > new Date()) || null)).catch(() => {}); }, []);
+  useEffect(() => { const d = todayD(); rpc<any[]>("skwyd_team_shifts", { p_from: ymd(d), p_to: ymd(addD(d, 14)) }).then(l => setNext(l.find(x => shiftEnd(x) > bizNow()) || null)).catch(() => {}); }, []);
   // clocked in right now: the server's answer, then any punches still waiting to be sent
   let open: any = me?.open || null; queue.forEach(p => { open = p.in ? { at: p.at, branchId: p.branchId, pending: true } : null; });
   const br = open ? me!.branches.find(b => b.id === open.branchId)?.name || "" : "";
@@ -42,7 +42,7 @@ export function Clock({ onHours }: { onHours: () => void }) {
       <T w="s" size={20}>Today</T>
       <Card style={{ padding: 22, alignItems: "center", gap: 10 }}>
         <T w="b" size={48}>{hm(now)}</T>
-        <T color={C.mut}>{now.toLocaleDateString("en-GB", { weekday: "long" })} · {dmy(now)}</T>
+        <T color={C.mut}>{now.toLocaleDateString("en-GB", { weekday: "long", timeZone: TZ })} · {dmy(bizYmd(now))}</T>
         <Btn kind={open ? "outline" : "primary"} height={64} style={{ alignSelf: "stretch", borderRadius: R.lg }} textStyle={{ fontSize: 18 }} label={busy ? "Checking location…" : open ? "Clock Out" : "Clock In"} disabled={busy} onPress={press} />
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: open ? C.ok : C.mut2 }} />
           <T w="m" color={open ? C.ok : C.mut}>{open ? `Clocked in since ${hm(open.at)}${br ? " · " + br : ""}` : "Not clocked in"}</T></View>
@@ -53,7 +53,7 @@ export function Clock({ onHours }: { onHours: () => void }) {
       <Card style={{ padding: 16, gap: 8 }}>
         <T w="s" size={16}>Next Shift</T>
         {next ? <>
-          <Row l="Day" r={next.day === ymd(new Date()) ? "Today" : new Date(next.day + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long" }) + " " + dmy(next.day)} />
+          <Row l="Day" r={next.day === bizToday() ? "Today" : new Date(next.day + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long" }) + " " + dmy(next.day)} />
           <Row l="Time" r={`${t5(next.start)} – ${t5(next.end)}`} />{next.branch ? <Row l="Store" r={next.branch} /> : null}{next.jobTitle ? <Row l="Job" r={next.jobTitle} /> : null}
         </> : <T color={C.mut}>No shift in the next two weeks.</T>}
       </Card>
@@ -61,5 +61,5 @@ export function Clock({ onHours }: { onHours: () => void }) {
   );
 }
 // a shift that ends at or before its start time ends the next day (e.g. 18:00 – 02:00)
-const shiftEnd = (x: any) => { const e = new Date(x.day + "T" + t5(x.end) + ":00"); return t5(x.end) <= t5(x.start) ? addD(e, 1) : e; };
+const shiftEnd = (x: any) => (t5(x.end) <= t5(x.start) ? ymd(addD(new Date(x.day + "T12:00:00"), 1)) : x.day) + "T" + t5(x.end);   // business-local, as bizNow()
 const Row = ({ l, r }: { l: string; r: string }) => <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 10 }}><T color={C.mut}>{l}</T><T w="m" style={{ flexShrink: 1, textAlign: "right" }}>{r}</T></View>;

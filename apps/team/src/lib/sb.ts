@@ -14,10 +14,23 @@ export const LS = {
   del(...k: string[]) { AsyncStorage.multiRemove(k).catch(() => {}); },
 };
 // dates as dd-mm-yyyy, times as hh:mm (the system's display rules)
-const p2 = (n: number) => String(n).padStart(2, "0");
+export const p2 = (n: number) => String(n).padStart(2, "0");
+// the business time zone (the server's skwyd_team_* functions use it): "today", days and times of a moment follow it, not the phone's clock
+export const TZ = "Asia/Beirut";
+let BIZ: Intl.DateTimeFormat | null = null;
+try { BIZ = new Intl.DateTimeFormat("en-US", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }); BIZ.formatToParts(new Date()); } catch { BIZ = null; }   // no time zone support: the phone's clock
+const bizP = (v: any) => { const d = new Date(v), o: Record<string, string> = {};
+  if (!BIZ) return { year: String(d.getFullYear()), month: p2(d.getMonth() + 1), day: p2(d.getDate()), hour: p2(d.getHours()), minute: p2(d.getMinutes()) };
+  BIZ.formatToParts(d).forEach(x => { o[x.type] = x.value; }); return o; };
+export const bizYmd = (v: any) => { const o = bizP(v); return o.year + "-" + o.month + "-" + o.day; };   // a moment's business day, yyyy-mm-dd
+export const bizHm = (v: any) => { const o = bizP(v); return (o.hour === "24" ? "00" : o.hour) + ":" + o.minute; };   // a moment's business time, hh:mm (24-hour)
+export const bizToday = () => bizYmd(Date.now());
+export const bizNow = () => bizToday() + "T" + bizHm(Date.now());   // to compare with a shift's day + time (already business-local)
+export const todayD = () => new Date(bizToday() + "T12:00:00");   // the business day as a calendar date (for week / day steps)
+// calendar dates (Date objects, yyyy-mm-dd) as they are; a moment (a timestamp) on its business day / time
 export const ymd = (d: Date) => d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
-export const dmy = (v: any) => { if (!v) return "—"; const d = typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(v + "T12:00:00") : new Date(v); return p2(d.getDate()) + "-" + p2(d.getMonth() + 1) + "-" + d.getFullYear(); };
-export const hm = (v: any) => { const d = new Date(v), h = d.getHours(); return ((h % 12) || 12) + ":" + p2(d.getMinutes()) + (h < 12 ? " AM" : " PM"); };   // 12-hour, AM / PM
+export const dmy = (v: any) => { if (!v) return "—"; const s = v instanceof Date ? ymd(v) : typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : isNaN(+new Date(v)) ? "" : bizYmd(v); return s ? s.slice(8, 10) + "-" + s.slice(5, 7) + "-" + s.slice(0, 4) : "—"; };
+export const hm = (v: any) => { if (isNaN(+new Date(v))) return "—"; const [h, m] = bizHm(v).split(":").map(Number); return ((h % 12) || 12) + ":" + p2(m) + (h < 12 ? " AM" : " PM"); };   // 12-hour, AM / PM
 export const t5 = (s: any) => String(s || "").slice(0, 5);
 export const mon = (d: Date) => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
 export const addD = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
