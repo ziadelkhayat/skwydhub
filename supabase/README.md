@@ -24,7 +24,7 @@ New changes: write them against the live definitions (`select pg_get_functiondef
 
 `2026-12-13-device-codes.sql` (step 1): `skwyd_device_codes()` gives device activation codes only to owners and admins. The back office reads devices without `code` / `key_hash` and gets codes from it; the POS apps never read them. **Applied** on 13 December 2026 (migration `device_codes`).
 
-`2026-12-13-function-guards.sql`: from a review of every owner-rights function the apps can call. Inventory document numbers (`skwyd_inv_next_ref`) are only handed out to staff and POS devices, not to signed-in online customers; `skwyd_loyalty_issue` can no longer be called by the apps directly (only through `skwyd_loyalty_info`); `skwyd_hm` gets a fixed search path. **Not applied yet.**
+`2026-12-13-function-guards.sql`: from a review of every owner-rights function the apps can call. Inventory document numbers (`skwyd_inv_next_ref`) are only handed out to staff and POS devices, not to signed-in online customers; `skwyd_loyalty_issue` can no longer be called by the apps directly (only through `skwyd_loyalty_info`); `skwyd_hm` gets a fixed search path. **Applied** on 13 December 2026 (migration `function_guards`).
 
 `2026-12-13-tablet-lock.sql` (step 2, for the PIN, staff details and device code changes): stops anyone reading `pin_hash` and employees' pay and personal details straight from `staff_users`, and `code` / `key_hash` straight from `devices`. **Apply only once every tablet runs a POS app built after 13 December 2026** (with the device change; older apps read staff and devices with `*` and would stop loading them). After it, a new column on `staff_users` or `devices` must also be granted with `grant select (<column>) on public.<table> to anon, authenticated`.
 
