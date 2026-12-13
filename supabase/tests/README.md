@@ -16,6 +16,8 @@ PIN hashes (`2026-12-12-staff-pins.sql`): after the steps above, apply the migra
 
 Pay and personal details (`2026-12-13-staff-private.sql`): apply it after the PIN migration, run `staff-pins-tests.sql`, then `staff-private-tests.sql`; apply `2026-12-13-device-codes.sql` and run `device-codes-tests.sql` (every line "ok"). The lock (`2026-12-13-tablet-lock.sql`): apply it, then run `staff-lock-tests.sql` (see the note at its top).
 
+Function guards (`2026-12-13-function-guards.sql`): after seed.sql, apply `2026-12-13-online-order-rules.sql` and the migration, then run `function-guards-tests.sql` (every line "ok").
+
 Inventory lock and payroll privacy (`2026-12-13-inventory-lock.sql`, `2026-12-13-payroll-private.sql`): after the steps above, apply both and run `inventory-lock-tests.sql`, then `payroll-private-tests.sql`; every line should end in "ok".
 
 Online ordering menu (`2026-12-13-public-menu.sql`, `2026-12-13-public-menu-lock.sql`): after the inventory lock tests (they create the test cashier), apply both and run `public-menu-tests.sql`; every line should end in "ok". With step 1 only, the three "visitor reads … directly" lines show what step 2 closes.
