@@ -1,8 +1,8 @@
 # AGENTS.md — Skwyd Hub back office (Tremor Raw)
 
-Skwyd Hub back office, Skwyd Hub admin site and the POS web app: React 19 · Vite 8 · TypeScript ~6 · Tailwind CSS v4 · React Router 8 (HashRouter) · **Tremor Raw** (Radix UI + tailwind-variants + Remix Icons) · Recharts 2 · TanStack Table 8. Data from Supabase.
+Skwyd Hub back office, Skwyd Hub admin site and the POS web app: React 19 · Vite 8 · TypeScript ~6 · Tailwind CSS v4 · React Router 8 (HashRouter) · **Tremor Raw** (Radix UI + tailwind-variants + Remix Icons) · Recharts 3 · TanStack Table 8. Data from Supabase.
 
-**UI rule: use Tremor Raw with its default look.** Components live in `src/components/tremor/` (Tremor Raw, plus `data-table/` from the Tremor dashboard template). Pages import them directly; there are no wrapper components. `DatePicker.tsx` keeps local changes on purpose (a picked day or range applies at once, no Apply/Cancel; `showRange`).
+**UI rule: use Tremor Raw with its default look.** Components live in `src/components/tremor/` (Tremor Raw, plus `data-table/` from the Tremor dashboard template). Pages import them directly; there are no wrapper components. `DatePicker.tsx` keeps local changes on purpose (a picked day or range applies at once, no Apply/Cancel; `showRange`). `AreaChart`, `BarChart` and `DonutChart` are patched for Recharts 3 (Tremor upstream is still on Recharts 2): tooltip labels as text, the X-axis tick type, and the donut's clicked-slice fade without `activeIndex`.
 
 ## Commands
 
