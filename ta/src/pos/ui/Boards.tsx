@@ -1,8 +1,8 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
-// Full screens on the register, from Tremor:
+// Windows on the register (Tremor Drawers in the menu's place), from Tremor:
 // - Pickup & Delivery: columns of order cards as on the call center board (Pending, Active, Declined, Done)
 // - Orders: every order as a Tremor table with tabs, a search and a date range picker; a row opens the order in the cart
-import { RiArrowLeftLine, RiCloseLine, RiComputerLine, RiCustomerService2Line, RiEBike2Line, RiRefreshLine, RiSearchLine, RiShoppingBagLine, RiSteering2Line, RiTableLine, RiTimeLine, RiUserLine, type RemixiconComponentType } from "@remixicon/react";
+import { RiCloseLine, RiComputerLine, RiCustomerService2Line, RiEBike2Line, RiRefreshLine, RiSearchLine, RiShoppingBagLine, RiSteering2Line, RiTableLine, RiTimeLine, RiUserLine, type RemixiconComponentType } from "@remixicon/react";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
@@ -14,8 +14,7 @@ import { fetchOrders, type Row } from "../lib/db";
 import { bizDate, money, type Ctx } from "../lib/pos";
 import { useStore } from "../lib/store-lib";
 import { chName, srcName } from "@/lib/channel";
-import { Chip, Keyboard, Panel, TitleIcon } from "./Touch";
-import { titleIcon, type TIcon } from "./touch-lib";
+import { Chip, Keyboard, Panel } from "./Touch";
 import { StatusDot } from "./StatusDot";
 import { extraSt, stCol } from "./status-lib";
 import { ordRef } from "./boards-lib";
@@ -30,16 +29,6 @@ const stOf = (o: Row): { label: string; tone: Tone } => o.editRequest?.status ==
 // the order's own status (no delivery progress), for the Orders list
 const ordSt = (o: Row): { label: string; tone: Tone } => o.status === "active" && o.editRequest?.status !== "pending" ? { label: "Active", tone: "default" } : o.status === "draft" ? { label: "Draft", tone: "neutral" } : stOf(o);
 const today = (x: Ctx) => { const d = bizDate(x); return x.S.orders.filter(o => o.branchId === x.device.branchId && !o.deleted && (["pending", "active"].includes(o.status) || bizDate(x, o.createdAt) === d)); };
-
-// the header of a full screen: back, title, and the screen's own buttons
-// the header of a full screen (touch size): a big back button, the title, and the screen's own buttons
-export function Head({ title, onClose, children, back = "", icon }: { title: string; onClose: () => void; children?: ReactNode; back?: string; icon?: TIcon }) {
-  return <header className="flex h-[84px] shrink-0 items-center gap-3 border-b border-gray-200 bg-white px-4 dark:border-gray-900 dark:bg-[#090E1A] [&>button]:h-14 [&>button]:rounded-md [&>button]:px-5 [&>button]:text-base">
-    {back ? <Button variant="secondary" className="gap-1.5" onClick={onClose}><RiArrowLeftLine className="size-5" aria-hidden="true" />{back}</Button>
-      : <Button variant="secondary" aria-label="Close" className="w-14 !px-0" onClick={onClose}><RiCloseLine className="size-8" aria-hidden="true" /></Button>}
-    <span className="ps-1"><TitleIcon name={titleIcon(title, icon)} /></span><h1 className="flex-1 truncate text-2xl font-semibold text-gray-900 dark:text-gray-50">{title}</h1>{children}</header>;
-}
-export const Full = ({ children }: { children: ReactNode }) => <div className="fixed inset-0 z-20 flex flex-col bg-gray-50 dark:bg-gray-950">{children}</div>;
 
 // Functions: a page of big tiles in groups
 type FnItem = { icon: RemixiconComponentType; label: string; onClick: () => void; bad?: boolean };
@@ -78,7 +67,7 @@ export function Tile({ o, onOpen, onDriver, onDispatch, badge, foot }: { o: Row;
   </Card>;
 }
 
-export function PDBoard({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void; area?: { cartW: string } }) {   // area: in the menu's place (the cart stays on the left), like Orders
+export function PDBoard({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void; area: { cartW: string } }) {   // area: in the menu's place (the cart stays on the left), like Orders
   const { S } = useStore(), x: Ctx = { ...x0, S };
   const l = today(x).filter(o => ["pickup", "takeaway", "delivery"].includes(o.type)).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   // the call center board's columns, without Drafts: Pending, Active (being prepared or on the way), Done, Declined
@@ -93,8 +82,7 @@ export function PDBoard({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (o: 
         </div></section>; })}
     </div>;
   // on the register: a window in the menu's place, framed like Tables and the other windows
-  return area ? <Panel area={area} onClose={onClose} title="Pickup & Delivery" className="flex flex-col overflow-hidden p-0">{cols}</Panel>
-    : <Full><Head title="Pickup & Delivery" onClose={onClose}></Head>{cols}</Full>;
+  return <Panel area={area} onClose={onClose} title="Pickup & Delivery" className="flex flex-col overflow-hidden p-0">{cols}</Panel>;
 }
 
 const isoD = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -102,7 +90,7 @@ const toD = (s: string) => new Date(s + "T12:00:00");
 // area: opens in the menu's place on the register (the cart stays on the left), with a Back button
 // the table, and "(Merged)" when another table's order was merged into it
 const tblOf = (y: Row, l: Row[] = []) => { const p = [...new Set([...String(y.table || "").split("+"), ...l.filter(z => z.mergedInto === y.id).flatMap(z => String(z.table || "").split("+"))].map(s => s.trim()).filter(Boolean))]; return "Table " + (p.join("+") || y.table) + (p.length > 1 ? " (Merged)" : ""); };   // Table 1+2 (Merged)
-export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void; area?: { cartW: string } }) {
+export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void; area: { cartW: string } }) {
   const { S: liveS, reload } = useStore(), x: Ctx = { ...x0, S: liveS };
   // pull the list down to refresh it
   const [pull, setPull] = useState(0), pullY = useRef<number | null>(null), [busyPull, setBusyPull] = useState(false);
@@ -172,6 +160,5 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
       </div>
     </div></>;
   // on the register: a window in the menu's place, framed like Tables and the other windows
-  return area ? <Panel area={area} onClose={onClose} title="Orders" action={<div className="flex shrink-0 items-center gap-2 [&>button]:h-14 [&>button]:rounded-md">{dates}</div>} className="flex flex-col overflow-hidden p-0">{body}</Panel>
-    : <Full><Head title="Orders" back="" onClose={onClose}>{dates}</Head>{body}</Full>;
+  return <Panel area={area} onClose={onClose} title="Orders" action={<div className="flex shrink-0 items-center gap-2 [&>button]:h-14 [&>button]:rounded-md">{dates}</div>} className="flex flex-col overflow-hidden p-0">{body}</Panel>;
 }

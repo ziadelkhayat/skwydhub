@@ -9,10 +9,9 @@ import { useState } from "react";
 import type { Row } from "../lib/db";
 import { bizDate, isAdminUser, live, money, userPerms, type Ctx } from "../lib/pos";
 import { useStore } from "../lib/store-lib";
-import { Full, Head } from "./Boards";
 import { Sheet } from "./Pickers";
 import { StatusDot } from "./StatusDot";
-import { Pick } from "./Touch";
+import { Panel, Pick } from "./Touch";
 import { rowKeys, rowRing } from "@/lib/row-keys";
 
 const DRV_ST: Record<string, string> = { assigned: "waiting for the driver", accepted: "accepted", declined: "declined", picked: "on the way", delivered: "delivered" };
@@ -39,12 +38,8 @@ export function DriverPick({ x: x0, o, onDone }: { x: Ctx; o: Row; onDone: (msg?
     </Sheet>);
 }
 
-// in the menu's place on the register (the cart stays on the left), or full screen
-// on the register: in the menu's place like every window, so the top buttons and the bottom bar stay in view
-const Wrap = ({ area, children }: { area?: { cartW: string; top?: number; bottom?: number; bg?: string }; children: React.ReactNode }) => area ? (area.top
-  ? <div className="fixed right-0 z-20 flex px-4" style={{ left: area.cartW, top: 0, paddingTop: area.top, bottom: area.bottom, background: area.bg }}><div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg bg-gray-50 shadow-xs dark:bg-gray-950">{children}</div></div>
-  : <div className="fixed inset-y-0 right-0 z-20 flex flex-col overflow-hidden rounded-s-lg bg-gray-50 dark:bg-gray-950" style={{ left: area.cartW }}>{children}</div>) : <Full>{children}</Full>;
-export function DriversDialog({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void; area?: { cartW: string } }) {
+// in the menu's place on the register like every window (a Tremor Drawer; the cart stays on the left)
+export function DriversDialog({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void; area: { cartW: string } }) {
   const { write, cashier, device, S } = useStore(), x: Ctx = { ...x0, S }, [ask, setAsk] = useState<string | null>(null);
   const day = bizDate(x), mine = x.S.orders.filter(o => o.branchId === x.device.branchId && o.type === "delivery" && bizDate(x, o.createdAt) === day && !["void", "declined"].includes(o.status));
   const by: Record<string, { name: string; l: Row[] }> = {}; mine.filter(o => o.driverId).forEach(o => { (by[o.driverId] ||= { name: o.driverName, l: [] }).l.push(o); });
@@ -58,12 +53,12 @@ export function DriversDialog({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen
       <TableCell><Badge variant={o.status === "closed" ? "success" : "default"}>{o.status === "closed" ? (o.driverSettledAt ? "Cash received" : "Delivered") : DRV_ST[o.driverStatus] || (o.dispatchedAt ? "Dispatched" : "Preparing")}</Badge></TableCell>
       <TableCell className="text-right font-medium text-gray-900 dark:text-gray-50">{money(x.S, o.total)}</TableCell></TableRow>)}</TableBody></Table>;
   return (
-    <Wrap area={area}><Head title="Drivers · Today" back="Back" onClose={onClose} />
-      <div className="grid grid-cols-4 gap-3 px-4 pt-4">
+    <Panel area={area} title="Drivers · Today" back="Back" onClose={onClose} className="space-y-3">
+      <div className="grid grid-cols-4 gap-3">
         {[["Delivery orders", String(mine.length)], ["Total", money(x.S, tot(mine))], ["Without a driver", String(none.length)], ["Drivers", String(Object.keys(by).length)]].map(([l, v]) =>
           <Card key={l} className="p-4"><p className="text-sm text-gray-500">{l}</p><p className="text-xl font-semibold text-gray-900 dark:text-gray-50">{v}</p></Card>)}
       </div>
-      <div className="grid flex-1 grid-cols-2 content-start gap-3 overflow-y-auto p-4">
+      <div className="grid grid-cols-2 content-start gap-3">
         {Object.entries(by).sort((a, b) => b[1].l.length - a[1].l.length || String(a[1].name).localeCompare(b[1].name)).map(([id, d]) => { const owe = d.l.filter(owes), amt = tot(owe);
           return <Card key={id} className="p-4">
             <div className="flex items-center gap-2">
@@ -75,5 +70,5 @@ export function DriversDialog({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen
           </Card>; })}
         {none.length ? <Card className="border-amber-300 p-4 dark:border-amber-700"><p className="font-semibold text-gray-900 dark:text-gray-50">Waiting for a driver</p>{lines(none)}</Card> : null}
       </div>
-    </Wrap>);
+    </Panel>);
 }

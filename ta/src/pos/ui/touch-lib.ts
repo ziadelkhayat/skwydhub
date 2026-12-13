@@ -38,6 +38,8 @@ export function menuDrawer(area: { cartW: string; bottom?: number }, cartOpen: b
       style: { left: `calc(${area.cartW} + 0.5rem)`, right: "0.5rem", top: "0.5rem", bottom: area.bottom != null ? area.bottom : "0.5rem" },
       onPointerDownOutside: (e: CustomEvent<{ originalEvent: PointerEvent }>) => { if (cartOpen || !inCart(e.detail.originalEvent.clientX)) e.preventDefault(); },
       onFocusOutside: (e: Event) => e.preventDefault(),
+      // no focus ring on the first button when a window opens by touch (a box with autoFocus still gets the focus)
+      onOpenAutoFocus: (e: Event) => e.preventDefault(),
       // Escape closes the window, unless a box that takes typed keys is open in it (a number bubble: there Escape clears or closes that)
       onEscapeKeyDown: (e: KeyboardEvent) => { if (document.querySelector("[data-menu-drawer] [data-keys]")) e.preventDefault(); },
       onCloseAutoFocus: (e: Event) => e.preventDefault(),
