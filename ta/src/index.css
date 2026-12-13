@@ -187,9 +187,6 @@ html.dark { color-scheme: dark; }
 :is(.pos, .pos-motion) * { -webkit-tap-highlight-color: transparent; }
 /* a selected cart line fades to and from violet */
 :is(.pos, .pos-motion) [data-cart] > * > div { transition-property: background-color; transition-duration: 0.22s; }
-/* a voided item: its strike-through draws in */
-@keyframes pos-strike { from { text-decoration-color: transparent; } }
-:is(.pos, .pos-motion) .line-through { animation: pos-strike 0.5s ease-out; }
 @media (prefers-reduced-motion: reduce) { :is(.pos, .pos-motion) * { animation: none !important; transition: none !important; } }
 
 
