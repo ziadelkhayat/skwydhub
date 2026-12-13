@@ -109,7 +109,7 @@ export default function CustomersPage() {
           server={{ page, total: Math.max(count, (page - 1) * PER + rows.length), onPage: setPage, search: q, onSearch: v => { setQ(v); setPage(1); } }}
           searchPlaceholder={false}
           onRowClick={c => openWin("/customer?id=" + c.id)}
-          rowActions={[{ label: "Open", onSelect: c => openWin("/customer?id=" + c.id) }, { label: "Edit", onSelect: c => setEdit(c) }]}
+          rowActions={[{ label: "Open", onSelect: c => openWin("/customer?id=" + c.id) }, { label: "Edit", onSelect: async c => { const { data, error } = await sb.from("customers").select("*").eq("id", c.id).maybeSingle(); if (error || !data) return toast("Couldn't load this customer.", "error"); setEdit(data); } }]}
           searchEnd
           hideView
           empty={<EmptyState text={loading ? "Loading customers…" : q || tab !== "all" ? "No customers match." : "No customers yet"} />}
@@ -157,7 +157,7 @@ function CustImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
     const head = t[0].map(h => h.trim().toLowerCase()), has = (h: string) => head.includes(h);
     if (!has("phone")) return setPlan({ rows: [], errs: ["The file needs a Phone column."], nNew: 0 });
     const have = new Set<string>();
-    for (let from = 0; ; from += 1000) { const { data } = await sb.from("customers").select("phone").range(from, from + 999); (data || []).forEach((r: any) => have.add(r.phone)); if (!data || data.length < 1000) break; }
+    for (let from = 0; ; from += 1000) { const { data, error } = await sb.from("customers").select("phone").range(from, from + 999); if (error) return setPlan({ rows: [], errs: ["Couldn't check existing customers: " + error.message], nNew: 0 }); (data || []).forEach((r: any) => have.add(r.phone)); if (!data || data.length < 1000) break; }
     const rows: any[] = [], errs: string[] = [], seen = new Set<string>(); let nNew = 0;
     t.slice(1).forEach((r, i) => {
       const v: Record<string, string> = Object.fromEntries(head.map((h, j) => [h, String(r[j] ?? "").trim()])), at = `Row ${i + 2}: `;

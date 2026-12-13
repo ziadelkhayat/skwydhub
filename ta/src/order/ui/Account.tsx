@@ -197,7 +197,7 @@ export function OrdersSheet() {
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) { setWasOpen(open); if (open) setList(null); }   // opening the sheet loads the list afresh
   // eslint-disable-next-line react-hooks/exhaustive-deps -- loads when the sheet opens, not on every change
-  useEffect(() => { if (!open) return; void o.myOrders().then(l => setList(l || lsGet<PastOrder[]>(o.OHK, []).filter(x => !o.user || !x.uid || x.uid === o.user.id))); }, [open]);    
+  useEffect(() => { if (!open) return; void o.myOrders().then(l => setList(l || lsGet<PastOrder[]>(o.OHK, []).filter(x => !o.user || !x.uid || x.uid === o.user.id))); }, [open]);
   return <Sheet open={open} onClose={() => o.setSheet(null)} title="Your orders">
     {!list ? <p className="py-6 text-center text-sm text-gray-500 dark:text-gray-400">Loading your orders…</p>
       : list.length ? <div className="space-y-3">{list.map((x, i) => { const st = OST[x.status || ""] || [x.status ? x.status[0].toUpperCase() + x.status.slice(1) : "Placed", "w"], d = new Date(x.created_at), its = x.items || [];

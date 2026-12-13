@@ -1,2 +1,17 @@
+# build output (scripts/build-web.sh) and dependencies
 web/
+dist/
+node_modules/
 __pycache__/
+# local secrets and settings (an example file may be committed)
+.env
+.env.*
+!.env.example
+# Expo prebuild (made in CI)
+apps/*/android/
+apps/*/ios/
+# OS, editor and log junk
+.DS_Store
+Thumbs.db
+*.log
+*.swp

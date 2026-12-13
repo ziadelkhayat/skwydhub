@@ -22,3 +22,4 @@ export function phoneCheck(phone: string): string {
   const name = d === "+1" ? "US / Canada" : WORLD.find(r => r[1] === d)?.[0] || d;
   return `${name} numbers have ${a === b ? a : a + " to " + b} digits after ${d}`;
 }
+export const phoneOk = (phone: string) => !phoneCheck(phone);

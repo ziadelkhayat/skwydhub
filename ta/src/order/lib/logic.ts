@@ -58,6 +58,7 @@ export const oos = ({ branch: b }: At, p?: Product) => !!b && !!p && (p.out_of_s
 /** variants are full products linked from their parent; only the parent is listed and it asks for the variant */
 const kidIds = (m: Menu) => new Set(m.products.flatMap(p => (p.variants || []).map(v => v.productId).filter(Boolean) as string[]));
 export const kidsOf = (at: At, p: Product) => { const ok = visible(at); return (p.variants || []).map(v => ({ name: v.name, p: ok.find(x => x.id === v.productId) as Product })).filter(x => x.p && !oos(at, x.p)); };
+export const isMine = (p: Product, i: CartLine) => i.productId === p.id || (p.variants || []).some(v => v.productId === i.productId);
 export const hasMods = (m: Menu, p: Product) => (p.modifiers || []).some(l => m.mgroups[l.modifierId]);
 const catPar = (c?: Category) => { const r = String(c?.reference || ""); return r.startsWith("sub:") ? r.slice(4) : ""; };
 

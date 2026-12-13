@@ -11,6 +11,7 @@ export const isNet = (e: any) => /fetch|network|Failed to fetch|Load failed|time
 export const LS = {
   async get<T>(k: string, d: T): Promise<T> { try { const v = await AsyncStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k: string, v: any) { AsyncStorage.setItem(k, JSON.stringify(v)).catch(() => {}); },
+  del(...k: string[]) { AsyncStorage.multiRemove(k).catch(() => {}); },
 };
 // dates as dd-mm-yyyy, times as hh:mm (the system's display rules)
 const p2 = (n: number) => String(n).padStart(2, "0");

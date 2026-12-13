@@ -17,12 +17,11 @@ import { toast } from "../ui/toast-lib";
 import { csv } from "./em";
 import { StoreFilter } from "./Team";
 import { rowKeys, rowRing } from "@/lib/row-keys";
-import { bizDateOf, tzOf } from "../ui/date-lib";
+import { cutOf, tzOf } from "../ui/date-lib";
+import { bizDayAt } from "./orders-lib";
 
 const PER = 50, EXPORT_MAX = 20000;
 const n2 = (v: any) => (+v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
-const cutOf = (v?: string) => { const m = /^(\d{1,2}):(\d{2})/.exec(v || ""); return m ? Math.min(719, (+m[1]) * 60 + (+m[2])) : 0; };
-const isoDay = (d: Date) => new Date(+d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const dmy = (d: string) => d ? d.slice(0, 10).split("-").reverse().join("-") : "—";
 const kindName = (k: string) => k === "return" ? "Return From Order" : "Consumption From Order";
 
@@ -43,16 +42,15 @@ export default function OrderTxPage() {
     return () => { off = true; }; }, [!!s, brand, branch, page]); // eslint-disable-line react-hooks/exhaustive-deps
   // an opened transaction that isn't on this page (a shared link) is loaded on its own
   const [oneSeen, setOneSeen] = useState<[string | null, any[] | null] | null>(null);
-  if (!oneSeen || oneSeen[0] !== openId || oneSeen[1] !== rows) { setOneSeen([openId, rows]); if (!openId) setOne(null); else { const r = rows?.find(x => x.id === openId); if (r) setOne(r); } }
-  useEffect(() => { if (!openId || rows?.find(x => x.id === openId)) return;
-    sb.from("order_transactions").select("*").eq("id", openId).maybeSingle().then(({ data }) => setOne(data || false)); }, [openId, rows]);
+  if (!oneSeen || oneSeen[0] !== openId || oneSeen[1] !== rows) { setOneSeen([openId, rows]); if (!openId) setOne(null); else { setOne(rows?.find(x => x.id === openId) || null); } }   // another transaction: not the last one while it loads
+  useEffect(() => { if (!openId || rows?.find(x => x.id === openId)) return; let off = false;
+    void sb.from("order_transactions").select("*").eq("id", openId).maybeSingle().then(({ data }) => { if (!off) setOne(data || false); }); return () => { off = true; }; }, [openId, rows]);
   if (!s) return null;
   const bName = (id: string) => s.branches.find(b => b.id === id)?.name || "—";
   const co: any = s.settings.find(x => x.id === "company") || {};
   // the business day of the sale: a store's day starts at its day start (or the company's day end); a day ended early starts the next one
-  const bizDate = (t: any, bid?: string) => { if (!t) return ""; const ms = +new Date(t); let d = bizDateOf(ms, tzOf(co), cutOf(s.branches.find(b => b.id === bid)?.settings?.dayStart || co.dayEnd));   // in the business's time zone
-    for (let i = 0; i < 3 && bid; i++) { const c = s.day_closes.find(x => x.branchId === bid && String(x.businessDate).slice(0, 10) === d); if (c && +new Date(c.closedAt) <= ms) { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + 1); d = isoDay(x); } else break; } return d; };
-  const bd = (r: any) => dmy(r.business_date || bizDate(r.created_at, r.branch_id) || String(r.created_at || "").slice(0, 10));
+  const bizDate = (t: any, bid?: string) => { if (!t) return ""; const ms = +new Date(t); return bizDayAt(ms, bid, tzOf(co), cutOf(s.branches.find(b => b.id === bid)?.settings?.dayStart || co.dayEnd), s.day_closes); };   // in the business's time zone
+  const bd = (r: any) => dmy(bizDate(r.created_at, r.branch_id) || String(r.created_at || "").slice(0, 10));
   const open = (id: string | null) => { const n = new URLSearchParams(sp); if (id) n.set("id", id); else n.delete("id"); setSp(n); scrollTo(0, 0); };
 
   if (openId) {
@@ -97,7 +95,7 @@ export default function OrderTxPage() {
       </div>
       {err ? <EmptyState text={"Couldn't load the transactions: " + err} /> : rows === null ? <p className="p-10 text-center text-sm text-gray-500 dark:text-gray-400">Loading…</p> : !rows.length ? <EmptyState text="No transactions yet" /> :
         <div className="overflow-x-auto"><Table className="w-full min-w-[760px]"><TableHead><TableRow>{["Reference", "Store", "Order Reference", "Type", "Business Date", "Created"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
-          {rows.map(r => <TableRow key={r.id} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900 " + rowRing} onClick={() => open(r.id)} {...rowKeys(() => open(r.id))}>
+          {rows.map(r => <TableRow key={r.id} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing} onClick={() => open(r.id)} {...rowKeys(() => open(r.id))}>
             <TableCell className="font-medium text-gray-900 dark:text-gray-50">{r.ref}</TableCell><TableCell>{bName(r.branch_id)}</TableCell><TableCell>{r.order_no || "—"}</TableCell>
             <TableCell><Badge variant={r.kind === "return" ? "warning" : "default"}>{kindName(r.kind)}</Badge></TableCell><TableCell>{bd(r)}</TableCell><TableCell>{fmtDateTime(r.created_at)}</TableCell></TableRow>)}</TableBody></Table></div>}
       <div className="flex flex-col items-center justify-between gap-3 border-t border-gray-200 px-4 py-3 sm:flex-row dark:border-gray-800">

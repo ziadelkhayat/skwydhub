@@ -97,7 +97,7 @@ async function escpos(text: string, copies = 1) {
 
 // send a job to every printer of its kind; returns the problems (empty = printed) or, with no native printer, the text to show.
 // none: no printer takes any of these items (kitchen printers limited to other categories), so nothing was printed
-export async function printJob(S: Data, device: Row, kind: "receipt" | "kitchen", make: (pr: Printer) => string | null): Promise<{ bad: string[]; preview?: string; n: number; none?: boolean }> {
+export async function printJob(device: Row, kind: "receipt" | "kitchen", make: (pr: Printer) => string | null): Promise<{ bad: string[]; preview?: string; n: number; none?: boolean }> {
   const list = printers(device).filter(x => x.on !== false && (x.kind === kind || (kind === "receipt" && x.kind === "order")));
   if (!list.length) return { bad: ["No printer available. Add one in the back office: Manage → Devices → this device → Printers."], n: 0 };
   const jobs = list.map(pr => [pr, make(pr)] as const).filter(([, t]) => t);

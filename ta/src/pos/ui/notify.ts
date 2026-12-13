@@ -24,4 +24,3 @@ export function banner(text: string, onOpen: () => void) {
 }
 
 export const notify = (text: string) => { nudge(); show(text, /^Couldn't|^Could not/.test(text) ? "error" : "warning"); };
-

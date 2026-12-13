@@ -4,7 +4,7 @@ import { Card } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { BrandStoreFilters } from "../ui/BrandStore";
 import { FilterPanel } from "./Orders";
-import { matchF, countF, useOrderOpts } from "./orders-lib";
+import { bizDayAt, matchF, countF, useOrderOpts } from "./orders-lib";
 import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
 import { Ln, Tile as PosTile } from "@/pos/ui/Boards";
 // Call Center board: the business day's call center and web orders in columns (Drafts, Pending, Active, Done,
@@ -23,14 +23,12 @@ import { useNavigate } from "react-router";
 import { live } from "../crud/crud-lib";
 import { DateInput } from "../ui/DateInput";
 import { useNow } from "@/lib/now";
-import { addDay, bizDateOf, dayStart, tzOf } from "../ui/date-lib";
+import { addDay, cutOf, dayStart, tzOf } from "../ui/date-lib";
 
 const COLS: [string, string, string][] = [["draft", "Drafts", "Orders saved as a draft and not sent to the store yet"], ["pending", "Pending", "Orders that are not yet accepted by the store"], ["active", "Active", "Orders the store accepted: being prepared, or on the way with a driver"],
   ["closed", "Done", "Orders that are completed"], ["declined", "Declined", "Orders that have been declined from the store or the call center"]];
 const SUB: Record<string, string> = { review: "Waiting for call center", draft: "Draft", pending: "Sent to store", active: "Preparing", declined: "Declined", closed: "Done", void: "Void", returned: "Returned", refund: "Refund", merged: "Merged" };
 const camel = (r: any) => { const o: any = {}; for (const [k, v] of Object.entries(r)) o[k.replace(/_([a-z])/g, (_, c) => c.toUpperCase())] = v; return o; };
-const cutOf = (v?: string) => { const m = /^(\d{1,2}):(\d{2})/.exec(v || ""); return m ? Math.min(719, (+m[1]) * 60 + (+m[2])) : 0; };
-const isoDay = (d: Date) => new Date(+d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
 export default function CallCenterPage() {
   const nav = useNavigate();   // New Order opens in this window
@@ -42,15 +40,14 @@ export default function CallCenterPage() {
   // the business day: a store's day starts at its day start (or the company's day end); a store that ended its day early starts the next one then
   const tz = tzOf(sets.find(x => x.id === "company"));   // the business's time zone, whatever the device's clock says
   const cut = (bid?: string) => cutOf(branches.find(b => b.id === bid)?.settings?.dayStart || (sets.find(x => x.id === "company") as any)?.dayEnd);
-  const bizDate = (t: any, bid?: string) => { const ms = +new Date(t); let d = bizDateOf(ms, tz, cut(bid));
-    for (let i = 0; i < 3 && bid; i++) { const c = closes.find(x => x.branchId === bid && String(x.businessDate).slice(0, 10) === d); if (c && +new Date(c.closedAt) <= ms) { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + 1); d = isoDay(x); } else break; } return d; };
+  const bizDate = (t: any, bid?: string) => { const ms = +new Date(t); return bizDayAt(ms, bid, tz, cut(bid), closes); };
   const day = F0.date || bizDate(new Date(nowT), F0.branch || undefined);
   useEffect(() => { let off = false;
     void (async () => { const a = dayStart(addDay(day, -1), tz), b = dayStart(addDay(day, 2), tz);
       // call center, web and API orders, plus the pickup and delivery orders the stores take on the POS
-      const { data } = await sb.from("orders").select("id,ref,no,invoice_no,status,channel,source,type,branch_id,brand_id,customer_name,phone,total,agent,payment,scheduled_at,device_id,receipt_notes,notes,driver_name,dispatched_at,void_reason,created_at,updated_at,edit_request,return_no")
+      const { data, error } = await sb.from("orders").select("id,ref,no,invoice_no,status,channel,source,type,branch_id,brand_id,customer_name,phone,total,agent,payment,scheduled_at,device_id,receipt_notes,notes,driver_name,dispatched_at,void_reason,created_at,updated_at,edit_request,return_no")
         .or("channel.neq.pos,type.in.(pickup,delivery)").gte("created_at", a.toISOString()).lt("created_at", b.toISOString()).order("created_at", { ascending: false }).limit(2000);
-      if (!off) setRows((data || []).map(camel)); })();
+      if (off) return; if (error) { toast("Couldn't load the orders: " + error.message, "error"); return; } setRows((data || []).map(camel)); })();   // a failed refresh keeps the list it had
     return () => { off = true; }; }, [day, tick, tz]);
   useEffect(() => { const ch = sb.channel("cc-orders-" + Math.random().toString(36).slice(2, 7)).on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => setTick(t => t + 1)).subscribe(); return () => { void sb.removeChannel(ch); }; }, []);
   // web & API orders show here only for brands whose call center accepts them; otherwise they go straight to the store

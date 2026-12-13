@@ -1,6 +1,6 @@
 // One screen decides what the tablet shows: activation, the PIN sign-in, or the register.
 import { ActivityIndicator, View } from "react-native";
-import { usePins } from "../lib/pos";
+import { pinsOn } from "../lib/pos";
 import { useStore } from "../lib/store";
 import { C, useThemeTick } from "../lib/theme";
 import { Activate } from "../ui/Activate";
@@ -18,5 +18,5 @@ export default function Home() {
     <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 12, backgroundColor: C.bg }}>
       <ActivityIndicator color={C.brand} /><T color={C.mut}>Loading the register…</T>
     </View>);
-  return <View style={{ flex: 1 }}>{usePins(S) && !cashier ? <Lock /> : <Register />}<AutoAccept /><AlertBanner /><OnScreenKeyboard /></View>;
+  return <View style={{ flex: 1 }}>{pinsOn(S) && !cashier ? <Lock /> : <Register />}<AutoAccept /><AlertBanner /><OnScreenKeyboard /></View>;
 }

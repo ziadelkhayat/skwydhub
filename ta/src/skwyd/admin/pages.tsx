@@ -1,3 +1,5 @@
+// The admin's pages (same rules and RPCs as hub.html): Dashboard, Companies, a company's page (business, owner, plan, invoices),
+// Invoices of every business, Price List and Settings.
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
 import { RiAddLine, RiArrowLeftSLine, RiCloseLine, RiDeleteBinLine } from "@remixicon/react";
 import { Card } from "@/components/tremor/Card";
@@ -7,10 +9,9 @@ import { ChoiceButton } from "../ui/Choice";
 import { Checkbox } from "@/components/tremor/Checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 import { SelectNative } from "@/components/tremor/SelectNative";
-// The admin's pages (same rules and RPCs as hub.html): Dashboard, Companies, a company's page (business, owner, plan, invoices),
-// Invoices of every business, Price List and Settings.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { openWin } from "@/lib/util";
+import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Input } from "@/components/tremor/Input";
@@ -100,7 +101,7 @@ function NewBusiness({ onClose }: { onClose: () => void }) {
       const r: any = await rpc("slick_pa_create_company", { p: { name: v.name.trim(), country: v.country, contactName: name, firstName: v.firstName.trim(), lastName: v.lastName.trim(), phone: fullPhone(v.dial, v.phone), currency: v.currency, category: v.category, subcategory: v.subcategory, email: v.email.trim(),
         status: v.status, cycle: v.cycle, posDevices: +v.posDevices || 0, warehouses: +v.warehouses || 0, complimentary: v.complimentary, paidUntil: endOf(v.paidUntil), modules: v.modules } });
       // the owner's login, with a separate client so the admin stays signed in
-      const tmp = createClient("https://akrezmxgtorkuwxxctyk.supabase.co", "sb_publishable_tL62keD2HdovsMpI8XAkWg_TPdjaUVh", { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "skwyd-hub-new-owner" } });
+      const tmp = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "skwyd-hub-new-owner" } });
       const su = await tmp.auth.signUp({ email: v.email.trim(), password: v.password, options: { emailRedirectTo: "https://dev.portal.skwydhub.com/", data: { name } } });
       await reload(); onClose(); void nav("/company?id=" + r.id);
       if (su.error) toast("The business was created, but the owner's login wasn't: " + su.error.message, "error");

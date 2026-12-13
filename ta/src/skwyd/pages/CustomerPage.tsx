@@ -39,7 +39,7 @@ export default function CustomerPage() {
     void Promise.all([sb.from("customers").select("*").eq("id", id).maybeSingle(),
       sb.from("orders").select(ORDER_COLS).eq("customer_id", id).order("created_at", { ascending: false }).limit(500),
       sb.from("house_account_txns").select("*").eq("customer_id", id).order("created_at", { ascending: false }).limit(500)])
-      .then(([a, b, h]) => { if (off) return; setC(a.data || null); setOrders((b.data || []).map(camel)); setHa(h.error ? [] : h.data || []); });
+      .then(([a, b, h]) => { if (off) return; if (a.error || b.error) toast("Couldn't load the customer: " + (a.error || b.error)!.message, "error"); setC(a.data || null); setOrders((b.data || []).map(camel)); setHa(h.error ? [] : h.data || []); });
     return () => { off = true; }; }, [id, tick]);
   const back = <Head back="Customers" backTo="/customers" title={c?.name || "Customer"} />;
   if (c === undefined) return <>{back}<None t="Loading the customer…" /></>;
@@ -103,7 +103,7 @@ export default function CustomerPage() {
 
     <Sec title={`Orders (${orders.length})`}>
       {!orders.length ? <None t="No orders yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Reference", "Check Number", "Order", "Business Date", "Store", "Order Type", "Order Source", "Payment Type", "Status", "Total"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
-        {orders.map(o => <TableRow key={o.id} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900 " + rowRing} onClick={() => openWin("/order?id=" + o.id)} {...rowKeys(() => openWin("/order?id=" + o.id))}>
+        {orders.map(o => <TableRow key={o.id} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing} onClick={() => openWin("/order?id=" + o.id)} {...rowKeys(() => openWin("/order?id=" + o.id))}>
           <TableCell className="font-medium text-gray-900 dark:text-gray-50">{ordRef(o)}</TableCell><TableCell>{chkNo(o)}</TableCell><TableCell>{o.no || "—"}</TableCell><TableCell>{bizDateTxt(bizDate(o))}</TableCell>
           <TableCell>{bName(o.branchId)}</TableCell><TableCell>{TYPE_LBL[o.type] || o.type || "—"}</TableCell><TableCell>{srcOf(o) || "—"}</TableCell><TableCell>{o.payment?.method || "—"}</TableCell>
           <TableCell><StatusDot label={extraSt(o) || ORD_ST[o.status] || o.status} /></TableCell><TableCell>{money(o.total)}</TableCell></TableRow>)}
