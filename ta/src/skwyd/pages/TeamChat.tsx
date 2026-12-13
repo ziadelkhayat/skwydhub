@@ -2,7 +2,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@
 import { RiAddLine, RiArrowLeftSLine, RiCloseLine, RiDownload2Line } from "@remixicon/react";
 import { Card } from "@/components/tremor/Card";
 import { Label } from "@/components/tremor/Label";
-import { ChoiceButton } from "../ui/Choice";
+import { Toggle } from "@/components/tremor/Toggle";
 import { Checkbox } from "@/components/tremor/Checkbox";
 // Employee Management → Chats (groups, channels and private chats with employees, answered in the SKWYD apps) and Manage → Applications
 // (every SKWYD app with its download link). Same data (chat_groups, chat_messages) and rules as the current portal.
@@ -71,7 +71,7 @@ export function TeamChatPage() {
         : <>
           <div className="flex items-center gap-2 border-b border-gray-200 p-4 dark:border-gray-800"><Button type="button" onClick={() => { setAdding(true); setAq(""); }} className="gap-1.5 px-2.5 py-1.5"><RiAddLine className="size-4" />Add New</Button></div>
           <div className="space-y-3 p-3"><TInput type="search" placeholder="Search" value={q} onChange={e => setQ(e.target.value)} />
-            <div className="flex flex-wrap gap-2">{[["", "All"], ["group", "Group"], ["channel", "Channel"], ["direct", "Private"]].map(([k, t]) => <ChoiceButton on={kind === k} key={k} onClick={() => setKind(k)} className="text-xs">{t}</ChoiceButton>)}</div></div>
+            <div className="flex flex-wrap gap-2">{[["", "All"], ["group", "Group"], ["channel", "Channel"], ["direct", "Private"]].map(([k, t]) => <Toggle pressed={kind === k} key={k} onClick={() => setKind(k)} className="h-auto min-h-9 py-2 text-xs">{t}</Toggle>)}</div></div>
           <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto">{!gs.length ? <p className="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">{qq ? "Nothing matches." : kind === "direct" ? "No private chats yet." : "No conversations yet."}</p> : gs.map(x => <Item key={x.id} x={x} />)}</div></>}
       </aside>
       <section className={cx("flex min-h-0 flex-col", !g && "hidden md:flex")}>

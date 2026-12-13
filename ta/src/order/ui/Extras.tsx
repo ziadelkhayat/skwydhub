@@ -2,6 +2,7 @@
 import { RiArrowUpSLine, RiCloseLine, RiShareLine } from "@remixicon/react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/tremor/Button";
+import { Card } from "@/components/tremor/Card";
 import { PREVIEW, lsGet, lsSet, qrBranch, qrTable } from "../lib/data";
 import { useOrder } from "../lib/store";
 import { accOf, appIcon } from "../lib/theme";
@@ -89,13 +90,13 @@ export function InstallBar() {
   if (!kind) return null;
   const later = () => { setKind(""); lsSet(IK, Date.now() + 7 * 864e5); };   // ask again in a week
   const install = async () => { const e = evt.current; if (!e) return; e.prompt(); const r = await e.userChoice.catch(() => null); evt.current = null; setKind(""); if (r?.outcome !== "accepted") lsSet(IK, Date.now() + 7 * 864e5); };
-  return <div role="dialog" aria-label="Install the app" className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-40 mx-auto flex max-w-md items-center gap-3 rounded-xl border border-gray-200 bg-white p-3 shadow-lg dark:border-gray-800 dark:bg-gray-950">
+  return <Card role="region" aria-label="Install the app" className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-40 mx-auto flex w-auto max-w-md items-center gap-3 rounded-xl p-3 shadow-lg">
     {t.logo ? <img src={t.logo} alt="" className="size-11 rounded-lg object-cover" /> : <span className="flex size-11 items-center justify-center rounded-lg bg-blue-500 text-lg font-semibold text-white">{(m.brand.name.trim()[0] || "·").toUpperCase()}</span>}
     <div className="min-w-0 flex-1"><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{m.brand.name} app</b>
       <small className="text-xs text-gray-500 dark:text-gray-400">{kind === "ios" ? <>Tap <RiShareLine className="inline size-3.5 align-[-2px]" /> Share, then “Add to Home Screen”</> : "Install it to order faster"}</small></div>
     {kind === "prompt" && <Button className="h-8" onClick={install}>Install</Button>}
     <Button variant="ghost" type="button" onClick={later} aria-label="Not now" className="size-8 border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-500 dark:hover:bg-gray-900"><RiCloseLine className="size-5" /></Button>
-  </div>;
+  </Card>;
 }
 
 /** back to top: shows once the customer has scrolled down the menu */

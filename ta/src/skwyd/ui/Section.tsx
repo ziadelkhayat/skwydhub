@@ -1,6 +1,7 @@
 // Tremor dashboard template settings section: title and description on the left, content on the right (in a Tremor Card).
 import * as React from "react";
 import { RiArrowLeftSLine, RiArrowRightSLine } from "@remixicon/react";
+import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
 import { TabNavigation, TabNavigationLink } from "@/components/tremor/TabNavigation";
 import { cx } from "@/components/tremor/utils";
@@ -42,10 +43,10 @@ export function TabRow({ className, children, ...p }: React.ComponentProps<typeo
   React.useEffect(() => { const ul = nav.current?.querySelector("ul"); if (!ul) return; ul.addEventListener("scroll", look, { passive: true });
     const ro = new ResizeObserver(look); ro.observe(ul); return () => { ul.removeEventListener("scroll", look); ro.disconnect(); }; }, [look]);
   const go = (d: number) => { const ul = nav.current?.querySelector("ul"); if (ul) ul.scrollBy({ left: d * Math.max(160, ul.clientWidth * 0.7), behavior: "smooth" }); };
-  const btn = (d: -1 | 1) => <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => go(d)}
-    className={cx("absolute top-0 bottom-px z-10 flex w-10 items-center text-gray-500 hover:text-gray-900 dark:text-gray-400 hover:dark:text-gray-50",
+  const btn = (d: -1 | 1) => <Button type="button" variant="ghost" tabIndex={-1} aria-hidden="true" onClick={() => go(d)}
+    className={cx("absolute top-0 bottom-px z-10 h-auto w-10 rounded-none border-0 p-0 text-gray-500 hover:bg-transparent hover:text-gray-900 dark:text-gray-400 hover:dark:bg-transparent hover:dark:text-gray-50",
       d < 0 ? "left-0 justify-start bg-gradient-to-r" : "right-0 justify-end bg-gradient-to-l", "from-white from-55% to-transparent dark:from-gray-950")}>
-    {d < 0 ? <RiArrowLeftSLine className="size-5" aria-hidden="true" /> : <RiArrowRightSLine className="size-5" aria-hidden="true" />}</button>;
+    {d < 0 ? <RiArrowLeftSLine className="size-5" aria-hidden="true" /> : <RiArrowRightSLine className="size-5" aria-hidden="true" />}</Button>;
   return <div className="relative min-w-0 max-w-full">
     <TabNavigation ref={nav} className={cx(TAB_SCROLL, className)} {...p}>{children}</TabNavigation>
     {edge.l ? btn(-1) : null}{edge.r ? btn(1) : null}

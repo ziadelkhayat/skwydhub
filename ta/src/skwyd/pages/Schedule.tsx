@@ -2,7 +2,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@
 import { RiAddLine, RiArrowLeftSLine, RiArrowRightSLine, RiCloseLine } from "@remixicon/react";
 import { Card } from "@/components/tremor/Card";
 import { FilterSelect, inSel } from "@/components/tremor/data-table/FilterSelect";
-import { ChoiceButton } from "../ui/Choice";
+import { Toggle } from "@/components/tremor/Toggle";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Employee Management → Schedule: shifts per store by day / week / month (draft → publish), open shifts, labor cost vs sales,
@@ -179,8 +179,8 @@ function ShiftForm({ s, br, f, onClose }: { s: S; br: string; f: { id?: string; 
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full overflow-y-auto sm:max-w-2xl" aria-describedby={undefined}>
         <DialogHeader className="pr-8"><DialogTitle>{x ? "Edit Shift" : "Add Shift"}</DialogTitle></DialogHeader>
-        <div className="mt-5 flex flex-wrap gap-2">{pre.map(p => <ChoiceButton on={v.a + "-" + v.b === p} key={p} onClick={() => { const [a, b] = p.split("-"); setV(o => ({ ...o, a, b })); }}
-          className="h-9">{p.replace("-", " – ")}</ChoiceButton>)}</div>
+        <div className="mt-5 flex flex-wrap gap-2">{pre.map(p => <Toggle pressed={v.a + "-" + v.b === p} key={p} onClick={() => { const [a, b] = p.split("-"); setV(o => ({ ...o, a, b })); }}
+          className="h-auto min-h-9 py-2 h-9">{p.replace("-", " – ")}</Toggle>)}</div>
         <form className="mt-5 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); void save(); }}>
           <F l="Employee"><SelectNative value={v.emp} onChange={e => { const u = s.users.find(y => y.id === e.target.value); setV(o => ({ ...o, emp: e.target.value, job: o.job || u?.jobTitle || "" })); }}>
             <option value="">Open Shift (anyone)</option>{s.users.filter(live).sort((a, b) => String(a.name).localeCompare(String(b.name))).map(u => <option key={u.id} value={u.id}>{u.name}{u.jobTitle ? " · " + u.jobTitle : ""}</option>)}</SelectNative></F>
@@ -191,9 +191,9 @@ function ShiftForm({ s, br, f, onClose }: { s: S; br: string; f: { id?: string; 
           <F l="Length"><p className="flex h-9 items-center text-sm font-semibold text-gray-900 dark:text-gray-50">{len.toFixed(2)} hours{nextDay ? " (ends next day)" : ""}</p></F>
           <F l={x ? "Day" : "Days"} full help={x ? undefined : "Pick several days to add the same shift on each."}>
             {x ? <DateInput value={ds[0]} onChange={d => d && setDs([d])} />
-              : <div className="flex flex-wrap gap-2">{wk.map(d => { const on = ds.includes(d); return <ChoiceButton on={on} key={d} aria-pressed={on} onClick={() => setDs(on ? ds.filter(y => y !== d) : [...ds, d])}
-                className="h-10">
-                {new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short" })} {dmy(d).slice(0, 5)}</ChoiceButton>; })}</div>}</F>
+              : <div className="flex flex-wrap gap-2">{wk.map(d => { const on = ds.includes(d); return <Toggle pressed={on} key={d} aria-pressed={on} onClick={() => setDs(on ? ds.filter(y => y !== d) : [...ds, d])}
+                className="h-auto min-h-9 py-2 h-10">
+                {new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short" })} {dmy(d).slice(0, 5)}</Toggle>; })}</div>}</F>
           <F l="Note" full><Input placeholder="Shown to the employee" value={v.note} onChange={e => set("note", e.target.value)} /></F>
           {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}
           <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">

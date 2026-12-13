@@ -5,7 +5,7 @@ import { Card } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { refClean, REF_MAX } from "@/lib/ref";
 import { FilterSelect, inSel, selList, useListSearch } from "@/components/tremor/data-table/FilterSelect";
-import { ChoiceButton } from "../ui/Choice";
+import { Toggle } from "@/components/tremor/Toggle";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // A Skwyd list page in the Tremor template style: title, data table (tabs, search, filters, export, view options, row menu, bulk actions), and a dialog to add or edit.
 // Driven by the same kind of config as the current portal (CRUD in index.html): tabs, columns, fields, unique name, prep.
@@ -31,7 +31,7 @@ import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { Checkbox } from "@/components/tremor/Checkbox";
-import { RiAddLine, RiArrowDownSLine, RiCloseLine } from "@remixicon/react";
+import { RiAddLine, RiArrowDownLine, RiArrowDownSLine, RiArrowUpLine, RiCloseLine, RiDraggable } from "@remixicon/react";
 import { FiltersButton, ListFilters, type FDef, type FVals } from "../ui/ListFilters";
 import { applyF } from "../ui/filters-lib";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
@@ -168,14 +168,13 @@ function SortDialog({ cfg, rows, onClose }: { cfg: CrudCfg; rows: Row[]; onClose
           </DialogHeader>
           <ul className="mt-6 max-h-[60vh] space-y-2 overflow-y-auto">
             {l.map((r, i) => (
-              <li key={r.id} draggable onDragStart={() => setDrag(i)} onDragOver={e => { e.preventDefault(); if (drag !== null && drag !== i) { move(drag, i); setDrag(i); } }} onDragEnd={() => setDrag(null)}
-                className={cx("flex cursor-grab items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2 dark:border-gray-800 dark:bg-gray-950", drag === i && "opacity-50")}>
+              <Card asChild key={r.id} className={cx("flex cursor-grab items-center gap-3 px-3 py-2 shadow-none", drag === i && "opacity-50")}><li draggable onDragStart={() => setDrag(i)} onDragOver={e => { e.preventDefault(); if (drag !== null && drag !== i) { move(drag, i); setDrag(i); } }} onDragEnd={() => setDrag(null)}>
                 <span className="w-6 text-center text-sm text-gray-500 dark:text-gray-400">{i + 1}</span>
-                <span aria-hidden="true" className="text-gray-500 dark:text-gray-400">⋮⋮</span>
+                <RiDraggable aria-hidden="true" className="size-4 shrink-0 text-gray-500 dark:text-gray-400" />
                 <span className="flex-1 truncate text-sm font-medium text-gray-900 dark:text-gray-50">{r.name}</span>
-                <Button type="button" variant="ghost" aria-label={`Move ${r.name} up`} disabled={i === 0} onClick={() => move(i, i - 1)} className="aspect-square p-1.5">↑</Button>
-                <Button type="button" variant="ghost" aria-label={`Move ${r.name} down`} disabled={i === l.length - 1} onClick={() => move(i, i + 1)} className="aspect-square p-1.5">↓</Button>
-              </li>))}
+                <Button type="button" variant="ghost" aria-label={`Move ${r.name} up`} disabled={i === 0} onClick={() => move(i, i - 1)} className="aspect-square p-1.5"><RiArrowUpLine className="size-4" aria-hidden="true" /></Button>
+                <Button type="button" variant="ghost" aria-label={`Move ${r.name} down`} disabled={i === l.length - 1} onClick={() => move(i, i + 1)} className="aspect-square p-1.5"><RiArrowDownLine className="size-4" aria-hidden="true" /></Button>
+              </li></Card>))}
           </ul>
           <div className="flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:justify-end">
             <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
@@ -370,8 +369,7 @@ function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) =
   if (f.t === "multi") { const opts = f.opts ? f.opts(s) : [], cur: string[] = Array.isArray(v) ? v : [];
     return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}
       <div className="flex flex-wrap gap-2">{opts.map(([value, l]) => { if (value.startsWith("@")) return <h5 key={value} className="mt-3 w-full text-xs font-medium tracking-wide text-gray-500 uppercase dark:text-gray-400">{value.slice(1)}</h5>; const on = cur.includes(value);
-        return <ChoiceButton on={on} key={value} onClick={() => set(on ? cur.filter(x => x !== value) : [...cur, value])}
-          >{l}</ChoiceButton>; })}</div>{note}</div>); }
+        return <Toggle pressed={on} key={value} onClick={() => set(on ? cur.filter(x => x !== value) : [...cur, value])} className="h-auto min-h-9 py-2">{l}</Toggle>; })}</div>{note}</div>); }
   if (f.t === "items") { const cur: string[] = Array.isArray(v) ? v : [];
     return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}
       <div className="flex flex-col gap-2">{[...cur, ""].map((x, i) => (

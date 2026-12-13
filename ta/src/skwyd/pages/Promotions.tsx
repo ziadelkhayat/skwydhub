@@ -4,7 +4,7 @@ import { Card as TCard } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { DataTable } from "@/components/tremor/data-table/DataTable";
 import { Label } from "@/components/tremor/Label";
-import { ChoiceButton } from "../ui/Choice";
+import { Toggle } from "@/components/tremor/Toggle";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Marketing → Promotions: list (All / Active / Inactive / Deleted, search) and the two-step form (Offer, then Schedule) with a live preview,
 // same types, rules and "promotions" settings document as the current portal.
@@ -96,8 +96,8 @@ function CheckList({ opts, value, onChange, empty }: { opts: [string, string][];
 }
 const Chips = ({ opts, value, onChange }: { opts: [string, string][]; value: string[]; onChange: (v: string[]) => void }) => (
   <div className="flex flex-wrap gap-2">{opts.map(([k, t]) => { const on = value.includes(k); return (
-    <ChoiceButton on={on} key={k} aria-pressed={on} onClick={() => onChange(on ? value.filter(x => x !== k) : [...value, k])}
-      className="h-9">{t}</ChoiceButton>); })}</div>);
+    <Toggle pressed={on} key={k} aria-pressed={on} onClick={() => onChange(on ? value.filter(x => x !== k) : [...value, k])}
+      className="h-auto min-h-9 py-2 h-9">{t}</Toggle>); })}</div>);
 
 const KV = ({ k, children }: { k: string; children: React.ReactNode }) => <div className="flex justify-between gap-3 py-2 text-sm"><span className="text-gray-500 dark:text-gray-400">{k}</span><b className="text-end font-medium text-gray-900 dark:text-gray-50">{children}</b></div>;
 function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[]; save: (l: any[]) => Promise<boolean>; onClose: () => void }) {
@@ -151,8 +151,8 @@ function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[];
               <F l="Name" req><Input autoFocus value={P.name || ""} onChange={e => set("name", e.target.value)} /></F>
               <F l="Name Localized"><Input dir="auto" value={P.nameAr || ""} onChange={e => set("nameAr", e.target.value)} /></F>
               <F l="Type" req full><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{TYPES.map(([k, t, ic]) => (
-                <ChoiceButton on={P.type === k} key={k} onClick={() => set("type", k)} aria-pressed={P.type === k}
-                  className="flex flex-col items-center gap-2 p-3">{ic}{t}</ChoiceButton>))}</div></F>
+                <Toggle pressed={P.type === k} key={k} onClick={() => set("type", k)} aria-pressed={P.type === k}
+                  className="h-auto min-h-9 py-2 flex flex-col items-center gap-2 p-3">{ic}{t}</Toggle>))}</div></F>
               {fields}
             </> : <>
               <F l="Start Date"><DateInput value={P.start || ""} onChange={v => set("start", v)} /></F><F l="End Date"><DateInput value={P.end || ""} onChange={v => set("end", v)} /></F>

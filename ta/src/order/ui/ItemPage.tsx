@@ -1,8 +1,9 @@
 import { Table, TableBody, TableCell, TableRow } from "@/components/tremor/Table";
 // The item page: photo, description, price, variants and option groups, special instructions, quantity, then add to (or update in) the basket.
-import { RiAddLine, RiCheckLine, RiCloseLine, RiDeleteBinLine, RiHeart3Fill, RiHeart3Line, RiShareLine, RiSubtractLine } from "@remixicon/react";
+import { RiAddLine, RiArrowDownSLine, RiCheckLine, RiCloseLine, RiDeleteBinLine, RiHeart3Fill, RiHeart3Line, RiShareLine, RiSubtractLine } from "@remixicon/react";
 import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/tremor/Badge";
+import { Card } from "@/components/tremor/Card";
 import { Button } from "@/components/tremor/Button";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/tremor/Dialog";
 import { Textarea } from "@/components/tremor/Textarea";
@@ -22,7 +23,7 @@ const roundBtn = "size-9 rounded-full border-0 p-0 text-gray-700 hover:bg-gray-1
 async function shareItem(p: Product, brand: string, toast: (t: string) => void) {
   const u = new URL(location.href); u.searchParams.delete("preview"); u.searchParams.set("item", p.id); u.hash = ""; const url = u.toString();
   if (navigator.share) { try { await navigator.share({ title: p.name, text: p.name + " · " + brand, url }); } catch { /* cancelled */ } return; }
-  try { await navigator.clipboard.writeText(url); toast("Link copied"); } catch { prompt("Copy this link", url); }
+  try { await navigator.clipboard.writeText(url); toast("Link copied"); } catch { toast("Copy this link: " + url); }
 }
 
 const Group = ({ id, title, rule, req, done, bad, nudge, children }: { id: string; title: string; rule: string; req: boolean; done: boolean; bad: boolean; nudge: number; children: React.ReactNode }) => (
@@ -99,8 +100,7 @@ function Body({ it, close }: { it: ItemOpen; close: () => void }) {
           <div className="mt-2 flex flex-wrap items-baseline gap-x-2"><span className="text-base font-semibold text-blue-600 dark:text-blue-400">{shown}</span>{shown2 && <span className="text-xs text-gray-500 dark:text-gray-400">{shown2}</span>}
             {src.nutrition?.calories != null && src.nutrition.calories !== "" && <span className="text-xs text-gray-500 dark:text-gray-400">{src.nutrition.calories} kcal</span>}</div>
           {(src.allergens || []).length > 0 && <div className="mt-3 flex flex-wrap items-center gap-1.5"><b className="text-xs font-semibold text-gray-700 dark:text-gray-300">Contains</b>{(src.allergens || []).map(a => <Badge key={a} variant="warning">{a}</Badge>)}</div>}
-          {nut.length > 0 && <details className="mt-3 rounded-lg border border-gray-200 text-sm dark:border-gray-800"><summary className="cursor-pointer px-3 py-2 font-medium text-gray-900 dark:text-gray-50">Nutritional values</summary>
-            <Table><TableBody>{nut.map(([k, l, u]) => <TableRow key={k}><TableCell className="px-3 py-1.5">{l}</TableCell><TableCell className="px-3 py-1.5 text-right font-medium text-gray-900 tabular-nums dark:text-gray-50">{src.nutrition![k]} {u}</TableCell></TableRow>)}</TableBody></Table></details>}
+          {nut.length > 0 && <NutBox><Table><TableBody>{nut.map(([k, l, u]) => <TableRow key={k}><TableCell className="px-3 py-1.5">{l}</TableCell><TableCell className="px-3 py-1.5 text-right font-medium text-gray-900 tabular-nums dark:text-gray-50">{src.nutrition![k]} {u}</TableCell></TableRow>)}</TableBody></Table></NutBox>}
 
           {kids.length > 1 && <Group id="ig-v" title={(p.variants || []).find(v => v.group)?.group || "Choose one"} rule="Choose 1" req done={!!kid} bad={err === -2} nudge={nudge}>
             {kids.map(k => <Button key={k.p.id} variant="ghost" type="button" className={optRow} onClick={() => { setKid(k.p); setSel(initSel(k.p)); setErr(-1); }}><Mark on={kid === k.p} round /><span className="flex-1">{k.name}</span><span className="text-gray-500 dark:text-gray-400">{usd(priceOf(at, k.p))}</span></Button>)}
@@ -151,4 +151,13 @@ export function ItemPage() {
       </DialogContent>
     </Dialog>
   );
+}
+
+// the nutritional values, folded until opened (a Tremor Card with a ghost Button as its header)
+function NutBox({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return <Card className="mt-3 overflow-hidden p-0 text-sm shadow-none">
+    <Button type="button" variant="ghost" aria-expanded={open} onClick={() => setOpen(o => !o)} className="w-full justify-between rounded-none px-3 py-2 font-medium">
+      Nutritional values<RiArrowDownSLine className={cx("size-4 shrink-0 text-gray-500 transition-transform", open && "rotate-180")} aria-hidden="true" /></Button>
+    {open ? children : null}</Card>;
 }

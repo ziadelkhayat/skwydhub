@@ -3,7 +3,7 @@ import { RiAddLine, RiArrowLeftSLine, RiCloseLine, RiDeleteBinLine } from "@remi
 import { Card } from "@/components/tremor/Card";
 import { Searchbar } from "@/components/tremor/Searchbar";
 import { Label } from "@/components/tremor/Label";
-import { ChoiceButton } from "../ui/Choice";
+import { Toggle } from "@/components/tremor/Toggle";
 import { Checkbox } from "@/components/tremor/Checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 import { SelectNative } from "@/components/tremor/SelectNative";
@@ -144,8 +144,8 @@ function NewBusiness({ onClose }: { onClose: () => void }) {
 }
 const Sub = ({ t }: { t: string }) => <h4 className="mt-6 mb-3 text-sm font-semibold text-gray-900 dark:text-gray-50">{t}</h4>;
 const Mods = ({ value, set }: { value: string[]; set: (v: string[]) => void }) => <div><span className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Modules</span>
-  <div className="flex flex-wrap gap-2">{MODULES.map(([k, t]) => { const on = value.includes(k); return <ChoiceButton on={on} key={k} onClick={() => set(on ? value.filter(x => x !== k) : [...value, k])}
-    className="h-10">{on ? "✓ " : ""}{t}</ChoiceButton>; })}</div></div>;
+  <div className="flex flex-wrap gap-2">{MODULES.map(([k, t]) => { const on = value.includes(k); return <Toggle pressed={on} key={k} onClick={() => set(on ? value.filter(x => x !== k) : [...value, k])}
+    className="h-auto min-h-9 py-2 h-10">{on ? "✓ " : ""}{t}</Toggle>; })}</div></div>;
 
 /* ---------- one company: summary, business & owner, plan, invoices ---------- */
 export function CompanyPage() {
