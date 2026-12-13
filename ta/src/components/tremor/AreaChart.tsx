@@ -681,7 +681,13 @@ const AreaChart = React.forwardRef<HTMLDivElement, AreaChartProps>(
               hide={!showXAxis}
               dataKey={index}
               interval={startEndOnly ? "preserveStartEnd" : intervalType}
-              tick={{ transform: "translate(0, 6)" }}
+              // with no Y axis there is no room left of the first date: the first and last dates line up with the chart's edges instead of being cut off
+              tick={showYAxis ? { transform: "translate(0, 6)" } : (t: { x: number; y: number; index: number; visibleTicksCount: number; payload: { value: string } }) => (
+                <text x={t.x} y={t.y} dy="0.71em" transform="translate(0, 6)"
+                  textAnchor={t.index === 0 ? "start" : t.index === t.visibleTicksCount - 1 && t.payload.value === data[data.length - 1]?.[index] ? "end" : "middle"}>
+                  {t.payload.value}
+                </text>
+              )}
               ticks={
                 startEndOnly
                   ? [data[0][index], data[data.length - 1][index]]

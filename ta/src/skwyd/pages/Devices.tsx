@@ -1,6 +1,6 @@
 import { cx } from "@/components/tremor/utils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { RiAddLine, RiArrowLeftLine, RiCloseLine, RiFileCopyLine, RiRefreshLine, RiSettings5Line } from "@remixicon/react";
+import { RiAddLine, RiArrowLeftSLine, RiCloseLine, RiFileCopyLine, RiRefreshLine, RiSettings5Line } from "@remixicon/react";
 import { refClean } from "@/lib/ref";
 import { BrandStoreFilters } from "../ui/BrandStore";
 import { inBS, useBrandStore } from "../ui/brand-store";
@@ -20,6 +20,7 @@ import { newId, put, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { fmtDateTime, openWin } from "@/lib/util";
 import { useState } from "react";
+import { useListSearch } from "@/components/tremor/data-table/FilterSelect";
 import { useNavigate, useSearchParams } from "react-router";
 import { type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
@@ -116,7 +117,7 @@ function DevicePage({ d, s, bName, back }: { d: Row; s: S; bName: (id?: string) 
         <div className="space-y-6">
           <div className="flex flex-col gap-5 rounded-lg border border-gray-200 p-5 lg:p-6 xl:flex-row xl:items-center xl:justify-between dark:border-gray-800">
             <div className="flex items-center gap-4">
-              <Button type="button" variant="secondary" className="aspect-square p-2 shrink-0" aria-label="Back" onClick={back}><RiArrowLeftLine className="size-5" /></Button>
+              <Button type="button" variant="secondary" className="aspect-square p-2 shrink-0" aria-label="Back" onClick={back}><RiArrowLeftSLine className="size-5" /></Button>
               <div>
                 <h4 className="mb-1 text-lg font-semibold text-gray-900 dark:text-gray-50">{d.name}</h4>
                 <p className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400"><span className={"size-2 rounded-full " + (onl ? "bg-emerald-500" : "bg-gray-300 dark:bg-gray-600")} />
@@ -292,6 +293,7 @@ function DeviceSettings({ d, onClose }: { d: Row; onClose: () => void }) {
 
 function CopySettings({ d, s, bName, onClose }: { d: Row; s: S; bName: (id?: string) => string; onClose: () => void }) {
   const list = s.devices.filter(x => !x.deleted && x.id !== d.id && (x.type || "cashier") === (d.type || "cashier")).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  const f = useListSearch(list, x => String(x.name || "") + " " + bName(x.branchId), { focus: false });
   const [pick, setPick] = useState<string[]>([]), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   async function go() {
     if (!pick.length) return setErr("Pick at least one device.");
@@ -305,8 +307,9 @@ function CopySettings({ d, s, bName, onClose }: { d: Row; s: S; bName: (id?: str
   return (
     <Modal title="Copy Settings" onClose={onClose} footer={<><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="button" disabled={busy} onClick={go}>{busy ? "Copying…" : "Copy"}</Button></>}>
       <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">Copy the device settings of {d.name} to these {devType(d.type)} devices. Their current settings are replaced.</p>
-      <div className="mt-5 max-h-72 space-y-1 overflow-y-auto rounded-md border border-gray-200 p-2 dark:border-gray-800">
-        {!list.length ? <p className="p-3 text-sm text-gray-500">No other {devType(d.type)} devices</p> : list.map(x => (
+      <div className="mt-5">{f.box}</div>
+      <div className="max-h-72 space-y-1 overflow-y-auto rounded-md border border-gray-200 p-2 dark:border-gray-800">
+        {!list.length ? <p className="p-3 text-sm text-gray-500">No other {devType(d.type)} devices</p> : f.none || f.shown.map(x => (
           <Label key={x.id} className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-900">
             <Checkbox checked={pick.includes(x.id)} onCheckedChange={c => setPick(p => c ? [...p, x.id] : p.filter(y => y !== x.id))} />{x.name}{x.branchId ? <span className="text-gray-400"> · {bName(x.branchId)}</span> : null}</Label>))}
       </div>

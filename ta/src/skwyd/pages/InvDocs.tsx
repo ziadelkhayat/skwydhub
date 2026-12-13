@@ -1,5 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { RiAddLine, RiArrowDownSLine, RiArrowLeftLine, RiCloseLine, RiDownload2Line, RiUpload2Line } from "@remixicon/react";
+import { RiAddLine, RiArrowDownSLine, RiArrowLeftSLine, RiCloseLine, RiDownload2Line, RiUpload2Line } from "@remixicon/react";
 import { Callout } from "@/components/tremor/Callout";
 import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
 import { Searchbar } from "@/components/tremor/Searchbar";
@@ -454,7 +454,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
     <>
       <PageBreadcrumb pageTitle={title} />
       <Card className="mb-6 flex flex-col gap-4 p-5 lg:flex-row lg:items-center">
-        <div className="flex flex-1 items-center gap-3"><Button type="button" variant="secondary" aria-label="Back" onClick={() => nav("/" + route)} className="aspect-square p-2"><RiArrowLeftLine className="size-5" /></Button>
+        <div className="flex flex-1 items-center gap-3"><Button type="button" variant="secondary" aria-label="Back" onClick={() => nav("/" + route)} className="aspect-square p-2"><RiArrowLeftSLine className="size-5" /></Button>
           <div><span className="block text-xs text-gray-500">Inventory · {K.title}</span><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{title}</h3></div>{K.kind !== "sheet" && <St d={d} />}</div>
         {(d.items.length > 0 || d.id) && <div className="flex flex-wrap gap-3">
           {d.id && <Button type="button" variant="secondary" onClick={print}>Print</Button>}

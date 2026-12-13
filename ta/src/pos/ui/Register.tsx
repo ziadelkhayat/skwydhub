@@ -1,7 +1,7 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // The sale screen, from Tremor: the cart on the left (a third of the screen), the menu on the right (action buttons, search, 6×3 tiles),
 // the bottom bar: Functions, Orders, Tables, Pickup & Delivery, New. Same rules as the Android POS it replaces.
-import { RiAddLine, RiArrowDownSLine, RiArrowGoBackLine, RiArrowLeftLine, RiBarChartBoxLine, RiCloseLine, RiComputerLine, RiDeleteBinLine, RiEBike2Line, RiFileListLine, RiForbidLine, RiHome5Line, RiLogoutBoxRLine, RiMoneyDollarCircleLine, RiMoonLine, RiPauseCircleLine, RiPercentLine, RiPriceTag3Line, RiPrinterLine, RiRefreshLine, RiRestaurant2Line, RiRouteLine, RiSafe2Line, RiShoppingBasket2Line, RiShoppingBagLine, RiStickyNoteLine, RiStore2Line, RiSubtractLine, RiSunLine, RiTableLine, RiUserLine, RiVolumeMuteLine, RiVolumeUpLine, type RemixiconComponentType } from "@remixicon/react";
+import { RiAddLine, RiArrowDownSLine, RiArrowGoBackLine, RiArrowLeftSLine, RiBarChartBoxLine, RiCloseLine, RiComputerLine, RiDeleteBinLine, RiEBike2Line, RiFileListLine, RiForbidLine, RiHome5Line, RiLogoutBoxRLine, RiMoneyDollarCircleLine, RiMoonLine, RiPauseCircleLine, RiPercentLine, RiPriceTag3Line, RiPrinterLine, RiRefreshLine, RiRestaurant2Line, RiRouteLine, RiSafe2Line, RiShoppingBasket2Line, RiShoppingBagLine, RiStickyNoteLine, RiStore2Line, RiSubtractLine, RiSunLine, RiTableLine, RiUserLine, RiVolumeMuteLine, RiVolumeUpLine, type RemixiconComponentType } from "@remixicon/react";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { RadioCardGroup, RadioCardIndicator, RadioCardItem } from "@/components/tremor/RadioCardGroup";
@@ -36,6 +36,7 @@ import { AreaCtx, FnBack, pageBg } from "./touch-lib";
 import { getTheme, setTheme } from "../lib/theme";
 import { extraSt, stCol } from "./status-lib";
 import { ordRef } from "./boards-lib";
+import { askYes } from "@/skwyd/ui/confirm-lib";
 // a delivery order's status follows the driver: Preparing, Driver Assigned / Accepted / Declined, Dispatched, On the Way, Delivered
 const DLV_ST: Record<string, [string, string]> = { delivered: ["Delivered", "bg-emerald-500"], picked: ["On the Way", "bg-blue-600"], accepted: ["Driver Accepted", "bg-blue-600"], assigned: ["Driver Assigned", "bg-amber-500"], declined: ["Driver Declined", "bg-red-500"], dispatched: ["Dispatched", "bg-blue-600"], preparing: ["Preparing", "bg-blue-600"] };
 const dlvSt = (o: any): [string, string] | null => !o || o.type !== "delivery" || !["active", "closed"].includes(o.status) ? null : DLV_ST[o.deliveredAt || o.driverStatus === "delivered" || o.status === "closed" ? "delivered" : o.driverStatus && DLV_ST[o.driverStatus] ? o.driverStatus : o.dispatchedAt ? "dispatched" : "preparing"];
@@ -78,7 +79,6 @@ export function Register() {
   const closePop = () => { setPop(null); setVrSel([]); setDiscLines([]); };
   useEffect(() => { setLineBar(null); }, [cart.length]);   // lines added or removed: the buttons close
   // the last item removed from a new order: its kitchen and receipt notes go too
-  const clrT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);   // Clear cart: hold to clear
   const nPrev = useRef(0); useEffect(() => { if (nPrev.current > 0 && !cart.length && !eo) setNotes({ receipt: "", kitchen: "" }); nPrev.current = cart.length; }, [cart.length]); // eslint-disable-line react-hooks/exhaustive-deps
   // what was done is confirmed in a short green message, as on the Android POS (saved, sent to the kitchen, printed, sale complete…); problems in say()
 
@@ -125,7 +125,8 @@ export function Register() {
   const edited = () => !!live_eo && !ro && inputs() !== openedAs.current;
   // opening another order (Orders, Tables, Pickup & Delivery, Drivers) never throws away items not yet saved
   const unsaved = () => cart.some(l => l.qty > (l.saved || 0));
-  const openFrom = (o: Row, keep = false) => { if (unsaved()) { if (!keep) setDlg(null); return say("Save, hold or clear the current order first"); } openOrder(o, keep); };
+  // items in the cart that aren't saved: asked first; Clear and Open drops them and opens the order (the Orders page stays open)
+  const openFrom = async (o: Row, keep = false) => { if (unsaved()) { if (!(await askYes("The cart has items that aren't saved. Clear the cart and open order " + ordRef(o) + "?", "Clear and Open", true))) return; reset(); } openOrder(o, keep); };
   const openOrder = (o: Row, keep = false) => { if (!keep) setDlg(null);   // keep: the Orders page stays open while the order shows in the cart
     setEo(o); setNotes({ receipt: o.receiptNotes || "", kitchen: o.notes || "" }); setPicked((o.charges || []).map((c: any) => c.id)); setOpenCh(Object.fromEntries((o.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount])));
     // a saved discount (or several) comes back as it was picked: one is kept as a list of one, so it still follows the cart
@@ -551,11 +552,6 @@ export function Register() {
             <Button className="h-[60px] flex-1 justify-between rounded-lg px-6 text-lg" onClick={() => goRef.current?.()}><span>Reorder</span><span className="tabular-nums">{money(S, t.total)}</span></Button>
           </> : <>
             {/* Save: keeps the order open and starts a new one (an In Store order needs a table); Kitchen saves too but leaves the order in the cart */}
-            {/* Clear: press and hold empties a new order's cart */}
-            {!live_eo && cart.length ? <Button variant="secondary" aria-label="Hold to clear the cart" className="h-[60px] w-[60px] shrink-0 rounded-lg p-0 text-red-600 dark:text-red-500"
-              onClick={() => say("Hold to clear the cart")}   // a quick tap only says how
-              onPointerDown={() => { clearTimeout(clrT.current); clrT.current = setTimeout(reset, 700); }}
-              onPointerUp={() => clearTimeout(clrT.current)} onPointerLeave={() => clearTimeout(clrT.current)} onPointerCancel={() => clearTimeout(clrT.current)}><RiDeleteBinLine className="size-6 text-red-600 dark:text-red-500" aria-hidden="true" /></Button> : null}
             {/* an open order with new items: only Save; a delivery is paid (TOTAL) once it's dispatched */}
             {(() => { const dirty = !!live_eo && (cart.some(l => l.qty > (l.saved || 0)) || edited()), payOk = dirty || !(live_eo && otype === "delivery" && !live_eo.dispatchedAt);
               return <>
@@ -574,8 +570,8 @@ export function Register() {
       <main className="flex h-full min-w-0 flex-1 flex-col gap-3 px-4 pt-3">
         {/* the top buttons and, beside them, the category buttons; search opens in their place */}
         <div className="grid grid-cols-9 gap-2.5">{/* the top buttons that can be pressed now; the others are hidden */}
-          {acts.filter(actOn).map(a => <Button key={a} variant="secondary" className={cx("relative aspect-square w-full flex-col gap-1.5 rounded-lg p-0 text-sm font-medium active:bg-gray-50 dark:active:bg-gray-900", pop === a && "border-blue-500 bg-blue-50 text-blue-700 ring-2 ring-blue-200 active:bg-blue-50 dark:border-blue-500 dark:bg-blue-500/10 dark:text-blue-400 dark:ring-blue-700/30 dark:active:bg-blue-500/10")} disabled={!actOn(a)} onClick={() => { setDlg(null); setFromFn(false); void action(a); }}>{/* the page that was open closes; the pressed one opens */}
-            {(() => { const BI = BTN[a]; return <BI aria-hidden="true" className={cx("size-7", pop === a ? "" : "text-blue-600 dark:text-blue-500")} />; })()}{a}
+          {acts.filter(actOn).map(a => <Button key={a} variant="primary" className={cx("relative aspect-square w-full flex-col gap-1.5 rounded-lg p-0 text-sm font-medium", pop === a && "ring-[3px] ring-blue-300 dark:ring-blue-700")} disabled={!actOn(a)} onClick={() => { setDlg(null); setFromFn(false); void action(a); }}>{/* the page that was open closes; the pressed one opens */}
+            {(() => { const BI = BTN[a]; return <BI aria-hidden="true" className="size-7" />; })()}{a}
             {a === "Retrieve" && heldN ? <span className="absolute -right-1.5 -top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-xs font-bold tabular-nums text-white dark:border-gray-950">{heldN}</span> : null}</Button>)}
         </div>
         {/* search: a tap opens the keyboard under it; Close hides it */}
@@ -595,7 +591,7 @@ export function Register() {
           {q.trim() && !items.length ? <p className="p-5 text-gray-500">No items match.</p> : null}
           <div className="grid" style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))`, gap: TG, gridAutoRows: tileH }}>
             {tiles.map((it: any, k: number) => it.back
-              ? <Button key="back" variant="secondary" className="h-full snap-start flex-col gap-1.5 rounded-lg text-base font-medium text-gray-700 active:bg-gray-50 dark:text-gray-300 dark:active:bg-gray-900" onClick={() => setCat(m.parentOf(top))}><RiArrowLeftLine className="size-7" aria-hidden="true" />Back</Button>
+              ? <Button key="back" variant="secondary" className="h-full snap-start flex-col gap-1.5 rounded-lg text-base font-medium text-gray-700 active:bg-gray-50 dark:text-gray-300 dark:active:bg-gray-900" onClick={() => setCat(m.parentOf(top))}><RiArrowLeftSLine className="size-7" aria-hidden="true" />Back</Button>
               : it.sub ? <Tile key={it.sub.id} name={it.sub.name} img={it.sub.imageUrl} snap={k % (COLS * rows) < COLS} onClick={() => { setQ(""); setCat(it.sub.id); }} />
               : <Tile key={it.id + k} name={it.name} img={it.imageUrl} oos={prodOos(x, it)} snap={k % (COLS * rows) < COLS} sub={it.pricingMethod === "open" ? "Open price" : (kidsOf(x, it).length ? "From " : "") + money(S, tilePrice(x, it))} onClick={() => add(it)} />)}
           </div>

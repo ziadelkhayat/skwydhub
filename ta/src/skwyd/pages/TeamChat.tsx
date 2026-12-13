@@ -1,5 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { RiAddLine, RiArrowLeftLine, RiCloseLine, RiDownload2Line } from "@remixicon/react";
+import { RiAddLine, RiArrowLeftSLine, RiCloseLine, RiDownload2Line } from "@remixicon/react";
 import { Card } from "@/components/tremor/Card";
 import { Label } from "@/components/tremor/Label";
 import { ChoiceButton } from "../ui/Choice";
@@ -15,6 +15,7 @@ import { useAuth } from "@/lib/auth-context";
 import { put, type Row } from "@/lib/db";
 import { cx } from "@/components/tremor/utils";
 import { useEffect, useRef, useState } from "react";
+import { useListSearch } from "@/components/tremor/data-table/FilterSelect";
 import { type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
 import { askYes } from "../ui/confirm-lib";
@@ -61,7 +62,7 @@ export function TeamChatPage() {
     <div className="relative w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xs dark:border-gray-900 dark:bg-[#090E1A] grid h-[calc(100dvh-220px)] min-h-[480px] grid-cols-1 overflow-hidden md:grid-cols-[320px_1fr]">
       <aside className={cx("flex min-h-0 flex-col border-gray-200 md:border-e dark:border-gray-800", g && "hidden md:flex")}>
         {adding ? <>
-          <div className="flex items-center gap-2 border-b border-gray-200 p-4 dark:border-gray-800"><Button type="button" variant="ghost" aria-label="Back" onClick={() => setAdding(false)} className="aspect-square p-1.5"><RiArrowLeftLine className="size-5" /></Button><b className="text-gray-900 dark:text-gray-50">Add new</b></div>
+          <div className="flex items-center gap-2 border-b border-gray-200 p-4 dark:border-gray-800"><Button type="button" variant="ghost" aria-label="Back" onClick={() => setAdding(false)} className="aspect-square p-1.5"><RiArrowLeftSLine className="size-5" /></Button><b className="text-gray-900 dark:text-gray-50">Add new</b></div>
           <div className="p-3"><TInput type="search" autoFocus placeholder="Search name or number" value={aq} onChange={e => setAq(e.target.value)} /></div>
           <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto">
             {[["group", "New Group"], ["channel", "New Channel"]].map(([k, t]) => <Button key={k} type="button" variant="ghost" onClick={() => { setAdding(false); setDlg({ kind: k }); }} className="h-auto justify-start whitespace-normal rounded-none border-0 flex w-full items-center gap-3 px-4 py-3 text-start text-sm font-medium text-gray-800 hover:bg-gray-50 dark:text-gray-50 dark:hover:bg-gray-900"><span className="flex size-10 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800"><RiAddLine className="size-5" /></span>{t}</Button>)}
@@ -75,7 +76,7 @@ export function TeamChatPage() {
       </aside>
       <section className={cx("flex min-h-0 flex-col", !g && "hidden md:flex")}>
         {!g ? <div className="m-auto max-w-sm px-6 text-center"><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">Start Chatting</h3><p className="mt-1 text-sm text-gray-500">Message the team in groups and channels. Employees answer in the SKWYD apps.</p><Button type="button" className="mt-4" onClick={() => { setAdding(true); setAq(""); }}>Start Chatting</Button></div> : <>
-          <header className="flex items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-800"><Button type="button" variant="ghost" className="aspect-square p-1.5 md:hidden" aria-label="Back" onClick={() => setSel("")}><RiArrowLeftLine className="size-5" /></Button><Av n={name(g)} />
+          <header className="flex items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-800"><Button type="button" variant="ghost" className="aspect-square p-1.5 md:hidden" aria-label="Back" onClick={() => setSel("")}><RiArrowLeftSLine className="size-5" /></Button><Av n={name(g)} />
             <div className="min-w-0 flex-1"><b className="block truncate text-sm font-medium text-gray-900 dark:text-gray-50">{name(g)}</b><span className="block truncate text-xs text-gray-500">{direct(g) ? "Private chat between two employees · read only" : `${sub} · ${members(g).length} members`}</span></div>
             {!direct(g) && <Button type="button" variant="secondary" onClick={() => setDlg({ g, kind: g.kind })} className="gap-1.5 px-2.5 py-1.5">{g.kind === "channel" ? "Edit Channel" : "Edit Group"}</Button>}</header>
           <div ref={box} className="custom-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-gray-50 p-4 dark:bg-gray-900">{!msgs.length ? <p className="m-auto text-sm text-gray-500">{direct(g) ? "No messages yet." : "No messages yet. Say hello!"}</p> : msgs.map(m => { const me = direct(g) ? m.senderId === (g.memberIds || [])[0] : m.fromOffice;
@@ -89,8 +90,11 @@ export function TeamChatPage() {
 }
 
 const tog = (l: string[], set: (x: string[]) => void, id: string, v: boolean) => set(v ? [...l, id] : l.filter(x => x !== id));
-const Pick = ({ items, on, set }: { items: [string, string, string?][]; on: string[]; set: (x: string[]) => void }) => <div className="custom-scrollbar max-h-40 space-y-2 overflow-y-auto rounded-lg border border-gray-200 p-3 dark:border-gray-800">{!items.length ? <p className="text-sm text-gray-500">None yet</p> : items.map(([id, t, n]) =>
-  <Label key={id} className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={on.includes(id)} onCheckedChange={(chk) => tog(on, set, id, chk === true)} />{t}{n && <span className="text-xs text-gray-500">{n}</span>}</Label>)}</div>;
+function Pick({ items, on, set, search = true }: { items: [string, string, string?][]; on: string[]; set: (x: string[]) => void; search?: boolean }) {
+  const f = useListSearch(items, i => i[1] + " " + (i[2] || ""), { min: search ? 8 : Infinity, focus: false });
+  return <div>{f.box}<div className="custom-scrollbar max-h-40 space-y-2 overflow-y-auto rounded-lg border border-gray-200 p-3 dark:border-gray-800">{!items.length ? <p className="text-sm text-gray-500">None yet</p> : f.searching && !f.shown.length ? <p className="text-sm text-gray-500">No matches</p> : f.shown.map(([id, t, n]) =>
+  <Label key={id} className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={on.includes(id)} onCheckedChange={(chk) => tog(on, set, id, chk === true)} />{t}{n && <span className="text-xs text-gray-500">{n}</span>}</Label>)}</div></div>;
+}
 function GroupDialog({ s, g, kind, by, onClose, onSaved, onDeleted }: { s: S; g?: Row; kind: string; by: string; onClose: () => void; onSaved: (id: string) => void; onDeleted: () => void }) {
   const chan = g ? g.kind === "channel" : kind === "channel", T = chan ? "Channel" : "Group";
   const emps = s.users.filter(u => live(u) && u.active !== false && !isAdminRow(u)).sort((a, b) => String(a.name).localeCompare(String(b.name))), roles = s.roles.filter(live).sort((a, b) => String(a.name).localeCompare(String(b.name)));
@@ -109,7 +113,7 @@ function GroupDialog({ s, g, kind, by, onClose, onSaved, onDeleted }: { s: S; g?
       <F l="Stores (everyone working there)"><Pick items={stores.map(b => [b.id, b.name])} on={bs} set={setBs} /></F>
       <F l="Roles (everyone with the role, now and later)"><Pick items={roles.map(r => [r.id, r.name])} on={rs} set={setRs} /></F>
       <F l="Employees"><div className="mb-2 flex gap-2"><Input placeholder="Search employees" value={q} onChange={e => setQ(e.target.value)} className="flex-1" /><Button type="button" variant="secondary" onClick={() => setMem([...new Set([...mem, ...vis.map(u => u.id)])])}>All</Button><Button type="button" variant="secondary" onClick={() => setMem([])}>None</Button></div>
-        <Pick items={vis.map(u => [u.id, u.name, [u.jobTitle, u.username ? "" : "no app login"].filter(Boolean).join(" · ")])} on={mem} set={setMem} /></F>
+        <Pick search={false} items={vis.map(u => [u.id, u.name, [u.jobTitle, u.username ? "" : "no app login"].filter(Boolean).join(" · ")])} on={mem} set={setMem} /></F>
       {err && <p className="text-sm text-red-500">{err}</p>}</div>
     <div className="mt-6 flex gap-3">{g && <Button type="button" variant="destructive" onClick={del}>Delete</Button>}<Button type="button" variant="secondary" className="ms-auto" onClick={onClose}>Cancel</Button><Button type="button" onClick={save}>Save</Button></div><DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }

@@ -1,4 +1,4 @@
-import { RiArrowLeftLine, RiDownload2Line, RiRefreshLine } from "@remixicon/react";
+import { RiArrowLeftSLine, RiDownload2Line, RiRefreshLine } from "@remixicon/react";
 import { Card } from "@/components/tremor/Card";
 import { FilterSelect, inSel } from "@/components/tremor/data-table/FilterSelect";
 import { Searchbar } from "@/components/tremor/Searchbar";
@@ -31,7 +31,7 @@ function locsOf(s: S, brand: string) {
 }
 const Head = ({ title, back, children }: { title: string; back: () => void; children?: React.ReactNode }) => <>
   <PageBreadcrumb pageTitle={title} />
-  <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><Button type="button" variant="secondary" onClick={back} className="gap-2"><RiArrowLeftLine className="size-5" />Inventory Reports</Button><div className="flex flex-wrap gap-3">{children}</div></div></>;
+  <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><Button type="button" variant="secondary" onClick={back} className="gap-2"><RiArrowLeftSLine className="size-5" />Inventory Reports</Button><div className="flex flex-wrap gap-3">{children}</div></div></>;
 const BrandSel = ({ s, v, set }: { s: S; v: string; set: (x: string) => void }) => <FilterSelect multiple title="Brand" value={v} onChange={v => set(v)} all="All Brands" options={s.brands.filter(live).map(b => ({ value: String(b.id), label: String(b.name) }))} />;
 
 export function InvLevelsPage() {

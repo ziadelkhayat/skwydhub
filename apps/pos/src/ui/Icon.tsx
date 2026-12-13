@@ -1,5 +1,6 @@
 // Line icons (the same drawings as the current POS), drawn with react-native-svg.
 import Svg, { Circle, G, Path, Rect } from "react-native-svg";
+import { C } from "../lib/theme";
 
 const P: Record<string, (c: string) => React.ReactNode> = {
   search: () => <><Circle cx={11} cy={11} r={7} /><Path d="m20 20-3.5-3.5" /></>,
@@ -42,9 +43,11 @@ const P: Record<string, (c: string) => React.ReactNode> = {
   pct: () => <><Path d="M19 5 5 19" /><Circle cx={7} cy={7} r={2.5} /><Circle cx={17} cy={17} r={2.5} /></>,
   dollar: () => <Path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H7" />,
   basket: () => <><Path d="M3 10h18l-1.6 9.2a2 2 0 0 1-2 1.8H6.6a2 2 0 0 1-2-1.8z" /><Path d="M7.5 10 11 4M16.5 10 13 4M9 14v3M15 14v3" /></>,
+  sun: () => <><Circle cx={12} cy={12} r={4} /><Path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>,
+  moon: () => <Path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" />,
   bowl: () => <><Path d="M3 11h18a9 9 0 0 1-18 0Z" /><Path d="M12 4v4M9 6l1 2M15 6l-1 2" /></>,
 };
-export function Icon({ name, size = 22, color = "#6B7280", sw = 1.8 }: { name: keyof typeof P | string; size?: number; color?: string; sw?: number }) {
+export function Icon({ name, size = 22, color = C.mut, sw = 1.8 }: { name: keyof typeof P | string; size?: number; color?: string; sw?: number }) {
   const draw = P[name] || P.bowl;
   return <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round">{draw(color)}</Svg>;
 }
@@ -67,8 +70,8 @@ const D: Record<string, [React.ReactNode, React.ReactNode]> = {
   plus: [<Rect x={3} y={3} width={18} height={18} rx={6} />, <Path d="M12 8v8M8 12h8" />],
 };
 export const LIME = "#A3E635";
-export const NAVY = "#185FA5";
-export function DuoIcon({ name, size = 24, color = NAVY, accent = LIME, sw = 1.9 }: { name: string; size?: number; color?: string; accent?: string; sw?: number }) {
+export const NAVY = "#185FA5";   // the light theme's brand; drawn with C.brand so it follows the theme
+export function DuoIcon({ name, size = 24, color = C.brand, accent = LIME, sw = 1.9 }: { name: string; size?: number; color?: string; accent?: string; sw?: number }) {
   const d = D[name];
   if (!d) return <Icon name={name} size={size} color={color} sw={sw} />;
   return <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" strokeLinecap="round" strokeLinejoin="round">

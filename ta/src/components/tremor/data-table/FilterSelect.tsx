@@ -7,10 +7,22 @@ import { Checkbox } from "../Checkbox";
 import { Label } from "../Label";
 import { Badge } from "../Badge";
 import { Button } from "../Button";
+import { Input } from "../Input";
 import { selectNativeStyles } from "../SelectNative";
 import { cx, focusRing } from "../utils";
 
 type Opt = { value: string; label: string };
+
+/** a search box for a long list of choices (shown from `min` items): returns the box, the matching items and a "No matches" line */
+export function useListSearch<T>(items: T[], text: (x: T) => string, { min = 8, focus = true }: { min?: number; focus?: boolean } = {}) {
+  const [q, setQ] = React.useState("");
+  const on = items.length >= min, s = q.trim().toLowerCase();
+  const shown = on && s ? items.filter(x => text(x).toLowerCase().includes(s)) : items;
+  const box = on ? <Input type="search" autoFocus={focus} value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === "Enter") e.preventDefault(); }}
+    placeholder="Search…" aria-label="Search" className="mb-1.5" /> : null;
+  const none = on && s && !shown.length ? <p className="px-2 py-1.5 text-sm text-gray-500 dark:text-gray-500">No matches</p> : null;
+  return { box, shown, none, searching: !!(on && s), reset: () => setQ("") };
+}
 
 /** several choices kept as one comma-joined string ("a,b"); "" = all */
 export const inSel = (sel: string, v: unknown) => !sel || sel.split(",").includes(String(v ?? ""));
@@ -23,9 +35,9 @@ export function FilterSelect({ title, options, value, onChange, all, required, m
 // one choice (its own component, so the hooks below always run in the same order)
 function FilterOne({ title, options, value, onChange, all, required }: { title: string; options: Opt[]; value: string; onChange: (v: string) => void; all?: string; required?: boolean }) {
   const [open, setOpen] = React.useState(false);
-  const cur = options.find(o => o.value === value);
+  const cur = options.find(o => o.value === value), f = useListSearch(options, o => o.label);
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={o => { setOpen(o); if (!o) f.reset(); }}>
       <PopoverTrigger asChild>
         <button type="button" className={cx("flex w-full items-center gap-x-1.5 whitespace-nowrap rounded-md border border-gray-300 px-2 py-1.5 font-medium text-gray-600 hover:bg-gray-50 sm:w-fit sm:text-xs dark:border-gray-700 dark:text-gray-400 hover:dark:bg-gray-900", cur ? "" : "border-dashed", focusRing)}>
           <span aria-hidden="true" onClick={e => { if (cur && !required) { e.stopPropagation(); e.preventDefault(); onChange(""); } }}>
@@ -38,8 +50,9 @@ function FilterOne({ title, options, value, onChange, all, required }: { title: 
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={7} className="z-[110] w-56 p-2">
         <Label className="block px-2 pb-1 pt-1 text-xs font-medium text-gray-500">Filter by {title}</Label>
+        {f.box}{f.none}
         <ul role="listbox" className="max-h-64 overflow-y-auto">
-          {(required ? options : [{ value: "", label: all || "All" }, ...options]).map(o => (
+          {(required || f.searching ? f.shown : [{ value: "", label: all || "All" }, ...f.shown]).map(o => (
             <li key={o.value || "_all"}>
               <button type="button" role="option" aria-selected={o.value === value} onClick={() => { onChange(o.value); setOpen(false); }}
                 className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-sm text-gray-900 hover:bg-gray-100 dark:text-gray-50 hover:dark:bg-gray-900">
@@ -55,9 +68,9 @@ function FilterOne({ title, options, value, onChange, all, required }: { title: 
 
 /** the same filter button with several choices (checkboxes), applied as they are ticked */
 export function FilterMulti({ title, options, value, onChange }: { title: string; options: Opt[]; value: string[]; onChange: (v: string[]) => void }) {
-  const labels = options.filter(o => value.includes(o.value)).map(o => o.label);
+  const labels = options.filter(o => value.includes(o.value)).map(o => o.label), f = useListSearch(options, o => o.label);
   return (
-    <Popover>
+    <Popover onOpenChange={o => { if (!o) f.reset(); }}>
       <PopoverTrigger asChild>
         <button type="button" className={cx("flex w-full items-center gap-x-1.5 whitespace-nowrap rounded-md border border-gray-300 px-2 py-1.5 font-medium text-gray-600 hover:bg-gray-50 sm:w-fit sm:text-xs dark:border-gray-700 dark:text-gray-400 hover:dark:bg-gray-900", labels.length ? "" : "border-dashed", focusRing)}>
           <span aria-hidden="true" onClick={e => { if (labels.length) { e.stopPropagation(); e.preventDefault(); onChange([]); } }}>
@@ -70,8 +83,9 @@ export function FilterMulti({ title, options, value, onChange }: { title: string
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={7} className="z-[110] w-56">
         <Label className="text-sm font-medium">Filter by {title}</Label>
-        <div className="mt-2 max-h-56 space-y-2 overflow-y-auto">
-          {options.map(o => (
+        <div className="mt-2">{f.box}{f.none}</div>
+        <div className="max-h-56 space-y-2 overflow-y-auto">
+          {f.shown.map(o => (
             <div key={o.value} className="flex items-center gap-2">
               <Checkbox id={"f-" + title + o.value} checked={value.includes(o.value)} onCheckedChange={c => onChange(c ? [...value, o.value] : value.filter(x => x !== o.value))} />
               <Label htmlFor={"f-" + title + o.value} className="text-sm">{o.label}</Label>
@@ -86,11 +100,11 @@ export function FilterMulti({ title, options, value, onChange }: { title: string
 /** a dropdown field with several choices (checkboxes) for filter panels; value is comma-joined, "" = any */
 export function MultiField({ label, options, value, onChange, placeholder = "Any" }: { label: string; options: Opt[]; value: string; onChange: (v: string) => void; placeholder?: string }) {
   const sel = selList(value), labels = options.filter(o => sel.includes(o.value)).map(o => o.label);
-  const id = React.useId();
+  const id = React.useId(), f = useListSearch(options, o => o.label);
   return (
     <div className="space-y-1.5">
       <Label className="font-medium">{label}</Label>
-      <Popover>
+      <Popover onOpenChange={o => { if (!o) f.reset(); }}>
         <PopoverTrigger asChild>
           <button type="button" className={cx(selectNativeStyles(), "flex items-center gap-2 bg-none text-left")}>
             <span className={cx("flex-1 truncate", labels.length ? "text-gray-900 dark:text-gray-50" : "text-gray-400")}>{labels.length ? labels.join(", ") : placeholder}</span>
@@ -99,8 +113,9 @@ export function MultiField({ label, options, value, onChange, placeholder = "Any
           </button>
         </PopoverTrigger>
         <PopoverContent align="start" sideOffset={6} className="z-[110] w-[var(--radix-popover-trigger-width)] min-w-48 p-2">
+          {f.box}{f.none}
           <div className="max-h-60 space-y-0.5 overflow-y-auto">
-            {options.map(o => (
+            {f.shown.map(o => (
               <label key={o.value} htmlFor={id + o.value} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm text-gray-900 hover:bg-gray-100 dark:text-gray-50 dark:hover:bg-gray-900">
                 <Checkbox id={id + o.value} checked={sel.includes(o.value)} onCheckedChange={c => onChange((c ? [...sel, o.value] : sel.filter(x => x !== o.value)).join(","))} />{o.label}
               </label>
