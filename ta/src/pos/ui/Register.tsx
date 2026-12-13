@@ -4,6 +4,7 @@
 import { RiAddLine, RiArrowDownSLine, RiArrowGoBackLine, RiArrowLeftLine, RiBarChartBoxLine, RiCloseLine, RiComputerLine, RiDeleteBinLine, RiEBike2Line, RiFileListLine, RiForbidLine, RiHome5Line, RiLogoutBoxRLine, RiMoneyDollarCircleLine, RiMoonLine, RiPauseCircleLine, RiPercentLine, RiPriceTag3Line, RiPrinterLine, RiRefreshLine, RiRestaurant2Line, RiRouteLine, RiSafe2Line, RiShoppingBasket2Line, RiShoppingBagLine, RiStickyNoteLine, RiStore2Line, RiSubtractLine, RiSunLine, RiTableLine, RiUserLine, RiVolumeMuteLine, RiVolumeUpLine, type RemixiconComponentType } from "@remixicon/react";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
+import { RadioCardGroup, RadioCardIndicator, RadioCardItem } from "@/components/tremor/RadioCardGroup";
 import { Card } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { Input } from "@/components/tremor/Input";
@@ -31,7 +32,7 @@ import { ChargesPop, DiscountPop, HeldPop, NotesPop, ReasonAsk, TagsPop, type He
 import { orderTags, tagDoc } from "./pops-lib";
 import { TablesDialog } from "./Tables";
 import { tblLbl } from "./tables-lib";
-import { Keyboard, Panel, Pick, PICK_GRID, SwipeRow } from "./Touch";
+import { Keyboard, Panel, PICK_GRID, SwipeRow } from "./Touch";
 import { AreaCtx, FnBack, pageBg } from "./touch-lib";
 import { getTheme, setTheme } from "../lib/theme";
 import { extraSt, stCol } from "./status-lib";
@@ -328,9 +329,9 @@ export function Register() {
     if (live_eo) reset(); setTable(n); if (otype !== "dinein") switchType("dinein"); setGuests(Math.max(0, Math.round(g))); }} />);
   // Functions: a full page of big tiles in groups (Shift, Orders, Device)
   // the theme: Light, Dark, or System (the tablet's own setting); kept on this device
-  const themePage = () => setDlg(<Panel area={area} icon={RiSunLine} title="Theme" onClose={fnPage}><div className={PICK_GRID}>
-    {([["light", "Light", RiSunLine], ["dark", "Dark", RiMoonLine], ["system", "System", RiComputerLine]] as const).map(([k, l, Ic]) => <Pick key={k} on={getTheme() === k} onClick={() => { setTheme(k); themePage(); }}
-      title={<span className="flex items-center gap-2.5"><Ic className="size-6 text-blue-600 dark:text-blue-500" aria-hidden="true" />{l}</span>} />)}</div></Panel>);
+  const themePage = () => setDlg(<Panel area={area} icon={RiSunLine} title="Theme" onClose={fnPage}><RadioCardGroup aria-label="Theme" value={getTheme()} onValueChange={k => { setTheme(k as "light" | "dark" | "system"); themePage(); }} className={PICK_GRID}>
+    {([["light", "Light", RiSunLine], ["dark", "Dark", RiMoonLine], ["system", "System", RiComputerLine]] as const).map(([k, l, Ic]) => <RadioCardItem key={k} value={k} className="flex h-full items-center gap-3 px-4 py-0"><RadioCardIndicator />
+      <Ic className="size-6 text-blue-600 dark:text-blue-500" aria-hidden="true" /><span className="text-base font-semibold text-gray-900 dark:text-gray-50">{l}</span></RadioCardItem>)}</RadioCardGroup></Panel>);
   const fnPage = () => { setFromFn(false); const close = () => setDlg(null), go = (f: () => void) => () => { setFromFn(true); f(); };
     const till = () => { if (!can(S, cashier, "pos_shift")) return say("Your role doesn't allow opening or closing the till."); tillDlg(); };
     const endDay = () => { if (!can(S, cashier, "pos_endday")) return say("Your role doesn't allow ending the day."); const b = endDayBlock(x); if (b) return say(b); setDlg(<EndDayDialog x={x} onDone={m => { setDlg(null); done(m); }} />); };

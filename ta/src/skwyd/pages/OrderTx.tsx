@@ -17,6 +17,7 @@ import { toast } from "../ui/toast-lib";
 import { csv } from "./em";
 import { StoreFilter } from "./Team";
 import { rowKeys, rowRing } from "@/lib/row-keys";
+import { bizDateOf, tzOf } from "../ui/date-lib";
 
 const PER = 50, EXPORT_MAX = 20000;
 const n2 = (v: any) => (+v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
@@ -49,7 +50,7 @@ export default function OrderTxPage() {
   const bName = (id: string) => s.branches.find(b => b.id === id)?.name || "—";
   const co: any = s.settings.find(x => x.id === "company") || {};
   // the business day of the sale: a store's day starts at its day start (or the company's day end); a day ended early starts the next one
-  const bizDate = (t: any, bid?: string) => { if (!t) return ""; const ms = +new Date(t); let d = isoDay(new Date(ms - cutOf(s.branches.find(b => b.id === bid)?.settings?.dayStart || co.dayEnd) * 60000));
+  const bizDate = (t: any, bid?: string) => { if (!t) return ""; const ms = +new Date(t); let d = bizDateOf(ms, tzOf(co), cutOf(s.branches.find(b => b.id === bid)?.settings?.dayStart || co.dayEnd));   // in the business's time zone
     for (let i = 0; i < 3 && bid; i++) { const c = s.day_closes.find(x => x.branchId === bid && String(x.businessDate).slice(0, 10) === d); if (c && +new Date(c.closedAt) <= ms) { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + 1); d = isoDay(x); } else break; } return d; };
   const bd = (r: any) => dmy(r.business_date || bizDate(r.created_at, r.branch_id) || String(r.created_at || "").slice(0, 10));
   const open = (id: string | null) => { const n = new URLSearchParams(sp); if (id) n.set("id", id); else n.delete("id"); setSp(n); scrollTo(0, 0); };

@@ -2,6 +2,7 @@
 // the business date and the Orders filters (kept out of Orders.tsx so that file only exports components).
 import { useCol } from "@/lib/db";
 import { fmtDate } from "@/lib/util";
+import { bizDateOf, tzOf } from "../ui/date-lib";
 
 export const ORD_ST: Record<string, string> = { review: "Call Center Review", draft: "Draft", pending: "Pending", active: "Active", closed: "Done", declined: "Declined", void: "Void", returned: "Returned", refund: "Refund", merged: "Merged" };
 export const TYPE_LBL: Record<string, string> = { dinein: "In Store", pickup: "Pickup", takeaway: "Pickup", delivery: "Delivery", fast: "In Store", other: "Other" };
@@ -16,7 +17,7 @@ export function useBizDate() {
   return (o: any) => { if (o.status !== "closed" && o.status !== "refund") return "";
     const t = o.status === "closed" ? o.closedAt || o.createdAt : o.createdAt, bid = o.branchId, ms = +new Date(t);
     const cut = cutOf(branches.find(b => b.id === bid)?.settings?.dayStart || (sets.find(x => x.id === "company") as any)?.dayEnd);
-    let d = isoDay(new Date(ms - cut * 60000));
+    let d = bizDateOf(ms, tzOf(sets.find(x => x.id === "company")), cut);   // in the business's time zone, whatever the device's clock says
     for (let i = 0; i < 3 && bid; i++) { const c = closes.find(x => x.branchId === bid && String(x.businessDate).slice(0, 10) === d); if (c && +new Date(c.closedAt) <= ms) { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + 1); d = isoDay(x); } else break; }
     return d; };
 }

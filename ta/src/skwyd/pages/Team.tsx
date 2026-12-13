@@ -22,6 +22,7 @@ import { F } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
 import { addDays, csv, d10s, dayOf, dmy, empStores, hm, inBrand, inStore, LEAVE_T, monOf, overlaps, rqDays, rqUsed, t5, tcHrs, today, who } from "./em";
+import { tzOf } from "../ui/date-lib";
 
 /** punches are kept 400 days (13 months), as the database keeps them, so every pay period can still be worked out (2026-12-13) */
 const keepPunch = (x: any) => !(typeof x?.in === "string" && /^\d{4}-\d{2}-\d{2}/.test(x.in) && x.in.slice(0, 10) < new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10));
@@ -38,8 +39,9 @@ const Flags = ({ x }: { x: any }) => <>{x.unscheduled && <Badge variant="neutral
 /* ---------------- Time Clock ---------------- */
 export function TimeClockPage() {
   const s = useS(["settings", "users", "branches", "brands", "work_requests"]), { staff } = useAuth();
+  const tz = tzOf(s?.settings.find(x => x.id === "company"));   // dates and times in the business's time zone
   const [tab, setTab] = useState("now"), [brand, setBrand] = useState(""), [branch, setBranch] = useState(""), [emp, setEmp] = useState("");
-  const [from, setFrom] = useState(monOf(today())), [to, setTo] = useState(today()), [edit, setEdit] = useState<any>(null);
+  const [from, setFrom] = useState(monOf(today(tz))), [to, setTo] = useState(today(tz)), [edit, setEdit] = useState<any>(null);
   if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
   const doc: any = s.settings.find(x => x.id === "timeclock") || {}, log: any[] = (doc.log || []);
   const byId = Object.fromEntries(s.users.map(u => [u.id, u])), bName = (id: string) => s.branches.find(b => b.id === id)?.name || "—";
@@ -52,16 +54,16 @@ export function TimeClockPage() {
     try { await save((op, l) => { if (op[o.userId]?.at !== o.at) return { open: op }; delete op[o.userId]; return { open: op, log: [...l, { userId: o.userId, name: u?.name || o.name, branchId: o.branchId, deviceId: o.deviceId, in: o.at, out: new Date().toISOString(), editedBy: who(staff) }].filter(keepPunch) }; }); toast("Clocked out"); }
     catch { toast("Couldn't clock out. Check your connection.", "error"); }
   };
-  const rows = log.map((x, i) => ({ ...x, i })).filter(x => x && x.in && (() => { const d = dayOf(x.in); return d >= from && d <= to; })() && inStore(branch, x.branchId) && inBrand(s.branches, x.branchId, brand) && inSel(emp, x.userId)).sort((a, b) => String(b.in).localeCompare(String(a.in)));
+  const rows = log.map((x, i) => ({ ...x, i })).filter(x => x && x.in && (() => { const d = dayOf(x.in, tz); return d >= from && d <= to; })() && inStore(branch, x.branchId) && inBrand(s.branches, x.branchId, brand) && inSel(emp, x.userId)).sort((a, b) => String(b.in).localeCompare(String(a.in)));
   // totals per employee: hours, overtime over 8 h a day, estimated pay for hourly / daily rates
   const tot: Record<string, { hrs: number; days: Record<string, number>; late: number }> = {};
-  rows.forEach(x => { const t = tot[x.userId] ||= { hrs: 0, days: {}, late: 0 }; if (x.late) t.late++; const h = tcHrs(x); t.hrs += h; const d = dayOf(x.in); t.days[d] = (t.days[d] || 0) + h; });
+  rows.forEach(x => { const t = tot[x.userId] ||= { hrs: 0, days: {}, late: 0 }; if (x.late) t.late++; const h = tcHrs(x); t.hrs += h; const d = dayOf(x.in, tz); t.days[d] = (t.days[d] || 0) + h; });
   const sum = Object.entries(tot).map(([id, t]) => { const u = byId[id], ot = Object.values(t.days).reduce((a, v) => a + Math.max(0, v - 8), 0);
     const p = !u || u.payRate == null || u.payRate === "" ? null : u.payType === "hourly" ? +u.payRate * t.hrs : u.payType === "daily" ? +u.payRate * Object.keys(t.days).length : null;
     return { name: u?.name || rows.find(r => r.userId === id)?.name || "—", job: u?.jobTitle || "—", days: Object.keys(t.days).length, hrs: t.hrs, ot, p, late: t.late }; }).sort((a, b) => a.name.localeCompare(b.name));
   // entries: overtime per clock-in (hours past 8 in that employee's day, in clock-in order) plus approved paid leave days (8 h each)
   const used: Record<string, number> = {}, otOf = new Map<any, number>();
-  rows.slice().sort((a, b) => String(a.in).localeCompare(String(b.in))).forEach(x => { const k = x.userId + "|" + dayOf(x.in), h = tcHrs(x), b0 = used[k] || 0; used[k] = b0 + h; otOf.set(x, Math.max(0, b0 + h - 8) - Math.max(0, b0 - 8)); });
+  rows.slice().sort((a, b) => String(a.in).localeCompare(String(b.in))).forEach(x => { const k = x.userId + "|" + dayOf(x.in, tz), h = tcHrs(x), b0 = used[k] || 0; used[k] = b0 + h; otOf.set(x, Math.max(0, b0 + h - 8) - Math.max(0, b0 - 8)); });
   const leave: { at: string; r: Row; day: string }[] = [];
   s.work_requests.filter(r => !r.deleted && r.status === "approved" && r.kind === "time_off" && (r.leaveType === "annual" || r.leaveType === "sick") && inSel(emp, r.employeeId)
     && empStores(byId[r.employeeId], s.branches).some((b: string) => inStore(branch, b) && inBrand(s.branches, b, brand))).forEach(r => {
@@ -69,7 +71,7 @@ export function TimeClockPage() {
   const items = [...rows.map(x => ({ at: x.in, x })), ...leave].sort((a, b) => String(b.at).localeCompare(String(a.at)));
   const nm = (n: string) => { const p = String(n || "—").trim().split(/\s+/); return [p[0] || "—", p.slice(1).join(" ") || "—"]; };
   const exportCsv = () => csv(`timesheet-${from}-${to}.csv`, [["Employee", "Employee Number", "Store", "Date", "Clock In", "Clock Out", "Hours"],
-    ...rows.map(x => [byId[x.userId]?.name || x.name, byId[x.userId]?.employeeNo || "", bName(x.branchId), dmy(dayOf(x.in)), hm(x.in), hm(x.out), tcHrs(x).toFixed(2)])]);
+    ...rows.map(x => [byId[x.userId]?.name || x.name, byId[x.userId]?.employeeNo || "", bName(x.branchId), dmy(dayOf(x.in, tz)), hm(x.in, tz), hm(x.out, tz), tcHrs(x).toFixed(2)])]);
   const emps = s.users.filter(live).sort((a, b) => String(a.name).localeCompare(String(b.name)));
   return (
     <>
@@ -81,7 +83,7 @@ export function TimeClockPage() {
             <StoreFilter s={s} brand={brand} setBrand={setBrand} branch={branch} setBranch={setBranch} />
             {tab === "sheet" && <>
               <FilterSelect multiple title="Employee" value={emp} onChange={v => setEmp(v)} all="All Employees" options={emps.map(u => ({ value: String(u.id), label: String(u.name) }))} />
-              <div className="sm:w-60"><RangeInput from={from} to={to} onChange={(a, b) => { setFrom(a || monOf(today())); setTo(b || today()); }} /></div>
+              <div className="sm:w-60"><RangeInput from={from} to={to} onChange={(a, b) => { setFrom(a || monOf(today(tz))); setTo(b || today(tz)); }} /></div>
               <Button type="button" variant="secondary" onClick={exportCsv} className="gap-2"><RiDownload2Line className="size-5" />Export CSV</Button></>}
           </div>
         </div>
@@ -90,7 +92,7 @@ export function TimeClockPage() {
             : <Table className="min-w-full"><TableHead><TableRow>{["Employee", "Job Title", "Store", "Clocked In"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}<TableHeaderCell className="text-end">Hours So Far</TableHeaderCell><TableHeaderCell /></TableRow></TableHead>
               <TableBody>{open.map(o => { const u = byId[o.userId]; return (
                 <TableRow key={o.userId}><TableCell><span className="font-medium text-gray-900 dark:text-gray-50">{u?.name || o.name || "—"}</span><Flags x={o} /></TableCell><TableCell>{u?.jobTitle || "—"}</TableCell><TableCell>{bName(o.branchId)}</TableCell>
-                  <TableCell>{dmy(dayOf(o.at))} {hm(o.at)}</TableCell><TableCell className="text-end">{tcHrs({ in: o.at }).toFixed(2)}</TableCell>
+                  <TableCell>{dmy(dayOf(o.at, tz))} {hm(o.at, tz)}</TableCell><TableCell className="text-end">{tcHrs({ in: o.at }).toFixed(2)}</TableCell>
                   <TableCell className="text-end"><Button type="button" variant="secondary" onClick={() => clockOut(o)} className="gap-1.5 px-2.5 py-1.5">Clock Out</Button></TableCell></TableRow>); })}</TableBody></Table>)
           : !sum.length ? <EmptyState text="No clock-ins in this period." />
           : <Table className="min-w-full"><TableHead><TableRow><TableHeaderCell>Employee</TableHeaderCell><TableHeaderCell>Job Title</TableHeaderCell>{["Days", "Hours", "Overtime", "Late", "Estimated Pay"].map(h => <TableHeaderCell key={h} className="text-end">{h}</TableHeaderCell>)}</TableRow></TableHead>
@@ -112,7 +114,7 @@ export function TimeClockPage() {
                   <TableCell colSpan={2}><Badge variant="success">{LEAVE_T[it.r.leaveType]}</Badge> <span className="text-gray-500">{dmy(it.day)}</span></TableCell><TableCell className="text-end">—</TableCell><TableCell className="text-end">—</TableCell><TableCell className="text-end">—</TableCell><TableCell className="text-end">8.00</TableCell><TableCell /></TableRow>; }
               const x = it.x, u = byId[x.userId], [f, l] = nm(u?.name || x.name), h = tcHrs(x), o = otOf.get(x) || 0;
               return <TableRow key={x.i}><TableCell><span className="font-medium text-gray-900 dark:text-gray-50">{f}</span><Flags x={x} />{x.editedBy && <span className="ms-1 text-xs text-gray-400" title={"Edited by " + x.editedBy}>edited</span>}</TableCell><TableCell className="font-medium text-gray-900 dark:text-gray-50">{l}</TableCell>
-                <TableCell>{bName(x.branchId)}</TableCell><TableCell>{u?.jobTitle || "—"}</TableCell><TableCell>{dmy(dayOf(x.in))} {hm(x.in)}</TableCell><TableCell>{x.out ? dmy(dayOf(x.out)) + " " + hm(x.out) : "—"}</TableCell>
+                <TableCell>{bName(x.branchId)}</TableCell><TableCell>{u?.jobTitle || "—"}</TableCell><TableCell>{dmy(dayOf(x.in, tz))} {hm(x.in, tz)}</TableCell><TableCell>{x.out ? dmy(dayOf(x.out, tz)) + " " + hm(x.out, tz) : "—"}</TableCell>
                 <TableCell className="text-end">{h.toFixed(2)}</TableCell><TableCell className="text-end">{(h - o).toFixed(2)}</TableCell><TableCell className="text-end">{o ? o.toFixed(2) : "—"}</TableCell><TableCell className="text-end">—</TableCell>
                 <TableCell className="text-end"><Button type="button" variant="secondary" onClick={() => setEdit(x)} className="gap-1.5 px-2 py-1 text-xs">Edit</Button></TableCell></TableRow>; })}</TableBody></Table>}
         </div></div>}

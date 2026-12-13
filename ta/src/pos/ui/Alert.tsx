@@ -1,8 +1,7 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
-// New orders and order edits from the web, API or call center: a Tremor banner over every screen (also the PIN screen),
+// New orders and order edits from the web, API or call center: a Tremor Toast over every screen (also the PIN screen),
 // and the new-order sound looping until every one of them is accepted or declined.
-import { RiNotification3Line } from "@remixicon/react";
-import { Card } from "@/components/tremor/Card";
+import { toast, useToast } from "@/components/tremor/lib/useToast";
 import { useEffect, useRef, useState } from "react";
 import kv from "../lib/kv";
 import { money } from "../lib/pos";
@@ -47,19 +46,23 @@ export function AlertBanner() {
     try { if (ring && !mute) { if (a.paused) { a.currentTime = 0; await a.play(); } } else a.pause(); } catch { /* the browser waits for a first tap before it plays sound */ }
   })(); }, [ring, bump]);
   useEffect(() => () => audio.current?.pause(), []);
-  if (!o || !ring) return null;
-  const edit = o.editRequest?.status === "pending";
-  const what = edit ? "Order edit" : "New " + (o.channel === "callcenter" ? "call center" : o.channel === "web" || o.channel === "online" ? "web" : "API") + " order";
-  return (
-    <div className="pointer-events-none fixed inset-x-0 top-3 z-[60] flex justify-center">
-      {/* the whole banner is the button: a tap opens Pickup & Delivery */}
-      <Card asChild className="pointer-events-auto flex w-[660px] max-w-[94%] items-center gap-4 border-amber-300 p-4 text-left shadow-lg dark:border-amber-700"><button type="button" onClick={() => openIt(o)}>
-        <span className="flex size-11 items-center justify-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400"><RiNotification3Line className="size-6" aria-hidden="true" /></span>
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold text-gray-900 dark:text-gray-50">{what} · {o.type === "delivery" ? "Delivery" : "Pickup"}{list.length > 1 ? `  (+${list.length - 1} more)` : ""}</p>
-          <p className="truncate text-sm text-gray-500">{[o.customerName, (o.items || []).length + " items", money(S, o.total)].filter(Boolean).join(" · ")}</p>
-        </div>
-        {!cashier ? <span className="text-sm font-semibold text-blue-600 dark:text-blue-400">Sign in to accept</span> : null}
-      </button></Card>
-    </div>);
+  const edit = o?.editRequest?.status === "pending";
+  const what = !o ? "" : (edit ? "Order edit" : "New " + (o.channel === "callcenter" ? "call center" : o.channel === "web" || o.channel === "online" ? "web" : "API") + " order") + " · " + (o.type === "delivery" ? "Delivery" : "Pickup") + (list.length > 1 ? ` (+${list.length - 1} more)` : "");
+  const desc = !o ? "" : [o.customerName, (o.items || []).length + " items", money(S, o.total)].filter(Boolean).join(" · ") + (!cashier ? " · Sign in to accept" : "");
+  // a Tremor Toast that stays until the orders are taken: Open opens Pickup & Delivery. The Toaster shows one toast at a time, so after another
+  // message it comes back; closed with Close, it comes back when another order comes in (the sound keeps ringing while orders wait)
+  const { toasts } = useToast(), mine = useRef<{ id: string; key: string } | null>(null), closedKey = useRef(""), openRef = useRef(() => {}); openRef.current = () => { if (o) openIt(o); };
+  const key = o ? list.map(z => z.id).join(",") : "";
+  // a tick later: the Toaster listens again only after this render's effects (its useToast re-subscribes on every change)
+  useEffect(() => { const h = setTimeout(() => {
+    const t = mine.current && toasts.find(z => z.id === mine.current!.id);
+    if (!ring || !o) { if (t?.open) t.onOpenChange?.(false); mine.current = null; closedKey.current = ""; return; }
+    if (t && t.open === false && mine.current!.key === key) { closedKey.current = key; return; }   // closed by staff (still in the list, shut)
+    if (closedKey.current && closedKey.current === key) return;
+    const props = { title: what, description: desc, variant: "warning" as const, duration: Infinity, action: { label: "Open", altText: "Open the order", onClick: () => openRef.current() } };
+    if (t?.open) { if (t.title !== what || t.description !== desc) mine.current = { id: toast({ ...props, id: t.id }).id, key }; else mine.current = { id: t.id, key }; return; }
+    if (toasts.some(z => z.open !== false)) return;   // another message is showing: after it
+    mine.current = { id: toast(props).id, key }; closedKey.current = "";
+  }); return () => clearTimeout(h); }, [ring, key, what, desc, toasts]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
 }

@@ -9,7 +9,7 @@ import { Checkbox } from "@/components/tremor/Checkbox";
 import { Input as FInput } from "@/components/tremor/Input";
 import { F } from "@/skwyd/ui/kit";
 import { Label } from "@/components/tremor/Label";
-import { RadioCardGroup, RadioCardItem } from "@/components/tremor/RadioCardGroup";
+import { RadioCardGroup, RadioCardIndicator, RadioCardItem } from "@/components/tremor/RadioCardGroup";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/tremor/Select";
 import { Switch } from "@/components/tremor/Switch";
 import { Table, TableBody, TableCell, TableRow } from "@/components/tremor/Table";
@@ -21,7 +21,7 @@ import { appSet, printers, printJob, type Printer } from "../lib/print";
 import { useStore } from "../lib/store-lib";
 import { Dots, Keypad } from "./Keypad";
 import { Sheet, Stepper } from "./Pickers";
-import { Main, Panel, Pick, Seg } from "./Touch";
+import { Panel, Seg } from "./Touch";
 
 // a manager whose role allows this, or an owner/admin, types their PIN
 function Approve({ title, perm, S, onDone }: { title: string; perm: string; S: any; onDone: (u: Row | null) => void }) {
@@ -140,14 +140,14 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
         {refundBy}
         {/* the reasons as tiles, one under the other; the list scrolls when there are many */}
         <p className="text-sm font-semibold text-gray-900 dark:text-gray-50">Reason{a.reasonRequired !== false ? <span className="text-red-600"> *</span> : null}</p>
-        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pe-1" role="radiogroup" aria-label="Reason">
-          {reasons.map(r => <Pick key={r} on={reason === r} onClick={() => setReason(r)} title={r === "_other" ? "Other…" : r} className="h-[60px] py-2" />)}
-        </div>
+        <RadioCardGroup aria-label="Reason" value={reason} onValueChange={setReason} className="min-h-0 flex-1 content-start gap-2 overflow-y-auto pe-1">
+          {reasons.map(r => <RadioCardItem key={r} value={r} className="flex h-[60px] shrink-0 items-center gap-3 px-4 py-0"><RadioCardIndicator /><span className="line-clamp-2 text-base font-semibold text-gray-900 dark:text-gray-50">{r === "_other" ? "Other…" : r}</span></RadioCardItem>)}
+        </RadioCardGroup>
         {reason === "_other" ? <F l="Other reason" req><FInput autoFocus value={other} onChange={e => setOther(e.target.value)} inputClassName="h-12 text-base" /></F> : null}
       </div>
     </div>);
   return area
-    ? <Panel area={area} icon={kind === "return" ? RiArrowGoBackLine : RiForbidLine} cartOpen={!!sel} className={sel ? "flex flex-col" : undefined} title={sel ? head : title} onClose={() => onDone()} action={<Main variant="destructive" onClick={go}>{kind === "void" ? "Void" : "Return"}</Main>}>{sel ? regBody : body}</Panel>
+    ? <Panel area={area} icon={kind === "return" ? RiArrowGoBackLine : RiForbidLine} cartOpen={!!sel} className={sel ? "flex flex-col" : undefined} title={sel ? head : title} onClose={() => onDone()} action={<Button variant="destructive" onClick={go} className="h-12 shrink-0 gap-2 px-6 text-base">{kind === "void" ? "Void" : "Return"}</Button>}>{sel ? regBody : body}</Panel>
     : <Sheet title={title} width={660} onClose={() => onDone()} footer={<><span className="flex-1 text-sm text-red-600 dark:text-red-500">{err}</span><Button variant="secondary" onClick={() => onDone()}>Cancel</Button><Button variant="destructive" onClick={go}>{kind === "void" ? "Void" : "Return"}</Button></>}>{body}</Sheet>;
 }
 
