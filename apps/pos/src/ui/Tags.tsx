@@ -21,10 +21,10 @@ export function TagsPop({ S, init, maxH, onDone }: { S: Data; init: string[]; ma
       <ScrollView style={{ maxHeight: Math.max(170, maxH) }}>
         {l.map((t, i) => { const on = sel.includes(t.id), dot = (t as any).color || DOT[i % DOT.length]; return (
           <Pressable key={t.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setSel(v => (on ? v.filter(y => y !== t.id) : [...v, t.id]))}
-            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12, borderTopWidth: 1, borderTopColor: C.line2, backgroundColor: pressed ? C.bg2 : "#fff" })}>
+            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12, borderTopWidth: 1, borderTopColor: C.line2, backgroundColor: pressed ? C.bg2 : C.surface })}>
             <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: dot }} />
             <T w="m" size={16} style={{ flex: 1 }} numberOfLines={1}>{t.name}</T>
-            <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: on ? 0 : 1.5, borderColor: C.field, backgroundColor: on ? C.brand600 : "#fff", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={15} color="#fff" /> : null}</View>
+            <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: on ? 0 : 1.5, borderColor: C.field, backgroundColor: on ? C.brand600 : C.surface, alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={15} color="#fff" /> : null}</View>
           </Pressable>); })}
       </ScrollView>}
       <View style={{ padding: 8, paddingTop: 10 }}><Btn kind="primary" height={52} label="Done" onPress={() => onDone(sel)} /></View>

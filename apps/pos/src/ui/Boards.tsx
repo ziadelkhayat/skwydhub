@@ -40,7 +40,7 @@ const noOf = (o: Row) => "(" + (o.status === "declined" || !o.no ? "-" : o.no) +
 
 // the header of a full screen: back, title, and the screen's own buttons
 export function Head({ title, onClose, children, back = "Register" }: { title: string; onClose: () => void; children?: React.ReactNode; back?: string }) {
-  return <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18, height: 68, backgroundColor: "#fff", borderBottomWidth: 1, borderColor: C.line }}>
+  return <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18, height: 68, backgroundColor: C.card, borderBottomWidth: 1, borderColor: C.line }}>
     <Btn height={44} label={"‹ " + back} onPress={onClose} /><T w="s" size={19} style={{ flex: 1 }}>{title}</T>{children}</View>;
 }
 export const Full = ({ children }: { children: React.ReactNode }) => <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: C.bg, zIndex: 20 }}>{children}</View>;
@@ -55,7 +55,7 @@ function Tile({ o, onOpen, onDriver, onDispatch }: { o: Row; onOpen: () => void;
   const Ln = ({ ic, l, v, sub }: { ic: string; l: string; v: string; sub?: string }) => <View style={{ flexDirection: "row", gap: 10 }} accessibilityLabel={l}>
     <View style={{ width: 18, alignItems: "center", paddingTop: 1 }}><Icon name={ic as any} size={16} color={C.mut2} /></View>
     <View style={{ flex: 1 }}><T size={14} numberOfLines={1}>{v}</T>{sub ? <T size={12} color={C.mut2} numberOfLines={1}>{sub}</T> : null}</View></View>;
-  return <Pressable accessibilityRole="button" accessibilityLabel={"Order " + (o.ref || ordRef(o))} onPress={onOpen} style={({ pressed }) => ({ backgroundColor: "#fff", borderRadius: 6, borderWidth: 1, borderColor: pressed ? "#93C5FD" : C.line, padding: 12, gap: 8, shadowColor: "#000000", shadowOpacity: 0.05, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } })}>
+  return <Pressable accessibilityRole="button" accessibilityLabel={"Order " + (o.ref || ordRef(o))} onPress={onOpen} style={({ pressed }) => ({ backgroundColor: C.card, borderRadius: 6, borderWidth: 1, borderColor: pressed ? C.pressRing : C.line, padding: 12, gap: 8, shadowColor: "#000000", shadowOpacity: 0.05, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } })}>
     <View style={{ gap: 4, alignItems: "flex-start" }}><T w="s" size={16}>{o.ref || ordRef(o)} <T w="b" size={16} color={C.ink2}>{noOf(o)}</T></T><Pill text={lbl} tone={toneOf(lbl)} /></View>
     <Ln ic={TYPE_IC[o.type] || "bag"} l="Order type" v={TYPE[o.type] || o.type} />
     <Ln ic="user" l="Customer" v={o.customerName || "Guest"} sub={o.phone || undefined} />
@@ -81,10 +81,10 @@ export function PDBoard({ x: x0, onOpen, onClose, onNew, onDrivers }: { x: Ctx; 
   return <Full><Head title="Pickup & Delivery" onClose={onClose}>
     {onDrivers ? <Btn height={44} label="Drivers" onPress={onDrivers} /> : null}{onNew ? <Btn kind="primary" height={44} label="+ New Order" onPress={onNew} /> : null}</Head>
     <ScrollView horizontal style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, padding: 12, gap: 10 }}>
-      {COLS.map(([k, t, f]) => { const col = mine.filter(f); return <View key={k} style={{ flex: 1, minWidth: 190, backgroundColor: "#F9FAFB", borderRadius: 6, borderWidth: 1, borderColor: C.line, padding: 12 }}>
+      {COLS.map(([k, t, f]) => { const col = mine.filter(f); return <View key={k} style={{ flex: 1, minWidth: 190, backgroundColor: C.bg2, borderRadius: 6, borderWidth: 1, borderColor: C.line, padding: 12 }}>
         {/* as on the call center board: the column name, its count (blue only for Active), "You don't have … orders" when empty */}
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 4, marginBottom: 12 }}><T w="s" size={14}>{t}</T>
-          <View style={{ minWidth: 24, height: 22, borderRadius: 11, backgroundColor: col.length && k === "active" ? C.brand : "#E5E7EB", alignItems: "center", justifyContent: "center", paddingHorizontal: 8 }}><T w="m" size={12} color={col.length && k === "active" ? "#fff" : "#475467"}>{col.length}</T></View></View>
+          <View style={{ minWidth: 24, height: 22, borderRadius: 11, backgroundColor: col.length && k === "active" ? C.brand : C.line, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 }}><T w="m" size={12} color={col.length && k === "active" ? "#fff" : C.ink3}>{col.length}</T></View></View>
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, paddingBottom: 6 }} showsVerticalScrollIndicator={false}>
           {col.length ? col.map(o => { const d = o.type === "delivery" && o.status === "active" && !o.dispatchedAt;
             return <Tile key={o.id} o={o} onOpen={() => onOpen(o)} onDriver={d ? () => setPick(o) : undefined} onDispatch={d ? () => dispatch(o) : undefined} />; }) : <T size={12} color={C.mut2} style={{ textAlign: "center", paddingVertical: 24 }}>You don't have {t.toLowerCase()} orders</T>}
@@ -136,34 +136,34 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
   const COLS: [string, number, "left" | "right"][] = [["Reference", 1, "left"], ["Type", 1.15, "left"], ["Channel", 1, "left"], ["Customer / Table", 1.4, "left"], ["Status", 1, "right"]];
   const one = !!rng && rng.from === rng.to;
   const navBtn = (lbl: string, d: number, off: boolean) => <Pressable accessibilityRole="button" accessibilityLabel={d < 0 ? "Day before" : "Day after"} disabled={off} onPress={() => shift(d)}
-    style={({ pressed }) => ({ width: 44, height: 44, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? C.bg : "#fff" })}><T w="s" size={20} color={off ? C.mut2 : C.ink2}>{lbl}</T></Pressable>;
+    style={({ pressed }) => ({ width: 44, height: 44, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? C.bg : C.surface })}><T w="s" size={20} color={off ? C.mut2 : C.ink2}>{lbl}</T></Pressable>;
   const body = <><Head title="Orders" onClose={onClose} />
     {pick ? <DateFilter rng={rng} today={todayD} count={d => mineAll.filter(o => bizDate(x, o.createdAt) === d).length} onPick={r => { setRng(r); setPick(false); }} onClose={() => setPick(false)} /> : null}
-    <View style={{ flex: 1, margin: 14, backgroundColor: "#fff", borderRadius: R.lg, borderWidth: 1, borderColor: C.line, overflow: "hidden" }}>
+    <View style={{ flex: 1, margin: 14, backgroundColor: C.card, borderRadius: R.lg, borderWidth: 1, borderColor: C.line, overflow: "hidden" }}>
       {/* the search with Filters and the date beside it */}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingTop: 14 }}>
         <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, height: 46, paddingHorizontal: 12, borderRadius: R.sm, borderWidth: 1, borderColor: C.field }}>
           <Icon name="search" size={18} color={C.mut} /><TextInput value={q} onChangeText={setQ} placeholder="Search reference, number, check, customer, table" placeholderTextColor={C.mut2} accessibilityLabel="Search orders" style={{ flex: 1, fontFamily: F.r, fontSize: 15, color: C.ink, height: 44 }} /></View>
         <Pressable accessibilityRole="button" accessibilityLabel="Filters" onPress={() => setFOpen(true)}
-          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 46, paddingHorizontal: 16, borderRadius: R.sm, borderWidth: 1, borderColor: nOn ? C.brand : C.field, backgroundColor: pressed || nOn ? C.brand50 : "#fff" })}>
+          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 46, paddingHorizontal: 16, borderRadius: R.sm, borderWidth: 1, borderColor: nOn ? C.brand : C.field, backgroundColor: pressed || nOn ? C.brand50 : C.surface })}>
           <Icon name="filter" size={18} color={nOn ? C.brand : C.ink2} /><T w="s" size={15} color={nOn ? C.brand : C.ink}>Filters{nOn ? " · " + nOn : ""}</T></Pressable>
         {/* the date: ‹ the day › in one box; the day opens the calendar */}
         <View style={{ flexDirection: "row", alignItems: "center", height: 46, borderRadius: R.sm, borderWidth: 1, borderColor: C.field, overflow: "hidden" }}>
           {one ? navBtn("‹", -1, false) : null}
-          <Pressable accessibilityRole="button" accessibilityLabel="Date filter" onPress={() => setPick(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 44, paddingHorizontal: 14, borderLeftWidth: one ? 1 : 0, borderRightWidth: one ? 1 : 0, borderColor: C.line, backgroundColor: pressed ? C.bg : "#fff" })}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Date filter" onPress={() => setPick(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 44, paddingHorizontal: 14, borderLeftWidth: one ? 1 : 0, borderRightWidth: one ? 1 : 0, borderColor: C.line, backgroundColor: pressed ? C.bg : C.surface })}>
             <Icon name="cal" size={18} color={C.brand600} /><T w="m" size={15}>{dayLbl}</T></Pressable>
           {one ? navBtn("›", 1, rng!.to >= todayD) : null}</View>
         {rng ? <Btn kind="ghost" height={46} label="All dates" onPress={() => setRng(null)} /> : null}
       </View>
       {/* the status tabs, each with its count */}
       <View style={{ flexDirection: "row", gap: 6, paddingHorizontal: 14, paddingVertical: 12 }}>{TABS.map(([k, t]) => { const on = tab === k, c = n(k);
-        return <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(k)} style={{ flex: 1, height: 46, borderRadius: R.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: on ? "#fff" : "#F3F4F6", borderWidth: on ? 1 : 0, borderColor: C.field }}>
+        return <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(k)} style={{ flex: 1, height: 46, borderRadius: R.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: on ? C.surface : C.grayBg, borderWidth: on ? 1 : 0, borderColor: C.field }}>
           <T w="s" size={13} color={on ? C.ink : C.ink2} numberOfLines={1}>{t}</T>{c ? <T size={12} color={C.mut}>{c}</T> : null}</Pressable>; })}</View>
       <View style={{ flexDirection: "row", paddingHorizontal: 18, paddingVertical: 10, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.line, backgroundColor: C.bg }}>
         {COLS.map(([h, f, al]) => <T key={h} size={12} w="m" color={C.mut} style={{ flex: f, textAlign: al }}>{h}</T>)}</View>
-      <ScrollView showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={pulling} onRefresh={refresh} />}>{list.length ? list.map(y => { const st = ordSt(y);
+      <ScrollView showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={pulling} onRefresh={refresh} progressBackgroundColor={C.card} />}>{list.length ? list.map(y => { const st = ordSt(y);
         return <Pressable key={y.id} accessibilityRole="button" accessibilityLabel={"Open order " + ordRef(y)} onPress={() => onOpen(y)}
-          style={({ pressed }) => ({ flexDirection: "row", alignItems: "flex-start", paddingHorizontal: 18, paddingVertical: 12, borderBottomWidth: 1, borderColor: C.line2, backgroundColor: pressed ? C.brand50 : "#fff" })}>
+          style={({ pressed }) => ({ flexDirection: "row", alignItems: "flex-start", paddingHorizontal: 18, paddingVertical: 12, borderBottomWidth: 1, borderColor: C.line2, backgroundColor: pressed ? C.brand50 : C.surface })}>
           <View style={{ flex: 1 }}><T w="s" size={14} numberOfLines={1}>{y.ref || "—"}</T><T size={12} color={C.mut}>{"Check " + (y.invoiceNo ? String(y.invoiceNo).padStart(6, "0") : "-")}</T></View>
           <View style={{ flex: 1.15 }}><T w="s" size={14} numberOfLines={1}>{TYPE[y.type] || y.type} <T w="b" size={14} color={C.ink2}>{noOf(y)}</T></T><T size={12} color={C.mut}>{tm(y.createdAt)}</T></View>
           <View style={{ flex: 1 }}><T w="s" size={14} numberOfLines={1}>{chName(y)}</T><T size={12} color={C.mut} numberOfLines={1}>{srcName(y) || "—"}</T></View>
@@ -184,16 +184,16 @@ function FilterPanel({ typ, chn, init, count, onApply, onClose }: { typ: F3; chn
   const [ty, setTy] = useState(init.types), [ch, setCh] = useState(init.chans), n = count(ty, ch);
   const tog = (l: string[], k: string) => (l.includes(k) ? l.filter(y => y !== k) : [...l, k]);
   const Chip = ({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) =>
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress} style={{ height: 42, paddingHorizontal: 14, borderRadius: R.sm, borderWidth: on ? 2 : 1, borderColor: on ? C.brand500 : C.field, backgroundColor: on ? C.brand50 : "#fff", flexDirection: "row", alignItems: "center", gap: 6 }}>
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress} style={{ height: 42, paddingHorizontal: 14, borderRadius: R.sm, borderWidth: on ? 2 : 1, borderColor: on ? C.brand500 : C.field, backgroundColor: on ? C.brand50 : C.surface, flexDirection: "row", alignItems: "center", gap: 6 }}>
       <T w="m" size={14} color={on ? C.brand : C.ink}>{label}</T></Pressable>;
   const Sec = ({ t, children }: { t: string; children: React.ReactNode }) => <View style={{ paddingHorizontal: 18, paddingVertical: 14, gap: 10, borderBottomWidth: 1, borderColor: C.line2 }}>
     <T w="s" size={14}>{t}</T><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{children}</View></View>;
   return (
-    <Pressable accessibilityLabel="Close filters" onPress={onClose} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(16,24,40,0.35)", zIndex: 30 }}>
-      <Pressable onPress={() => {}} style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: 440, backgroundColor: "#fff", shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 30, elevation: 20 }}>
+    <Pressable accessibilityLabel="Close filters" onPress={onClose} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: C.scrim2, zIndex: 30 }}>
+      <Pressable onPress={() => {}} style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: 440, backgroundColor: C.card, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 30, elevation: 20 }}>
         <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 18, height: 68, borderBottomWidth: 1, borderColor: C.line }}>
           <T w="s" size={19} style={{ flex: 1 }}>Filters</T>
-          <Pressable accessibilityLabel="Close" onPress={onClose} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: R.sm, borderWidth: 1, borderColor: C.line, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? C.bg : "#fff" })}><Icon name="x" size={20} /></Pressable>
+          <Pressable accessibilityLabel="Close" onPress={onClose} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: R.sm, borderWidth: 1, borderColor: C.line, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? C.bg : C.surface })}><Icon name="x" size={20} /></Pressable>
         </View>
         <ScrollView style={{ flex: 1 }}>
           <Sec t="Order type">{typ.map(([k, l]) => <Chip key={k} on={ty.includes(k)} label={l} onPress={() => setTy(v => tog(v, k))} />)}</Sec>
@@ -219,8 +219,8 @@ function DateFilter({ rng, today, count, onPick, onClose }: { rng: { from: strin
   const dmy = (d: string) => d.split("-").reverse().join("-"), W = 50;
   return <Sheet title="Date filter" width={7 * W + 40} onClose={onClose} footer={<><Btn height={44} label="All dates" onPress={() => onPick(null)} /><Btn height={44} label="Today" onPress={() => onPick({ from: today, to: today })} /><View style={{ flex: 1 }} />
       {mode === "range" ? <Btn kind="primary" height={44} label="Apply" disabled={!a} onPress={() => onPick({ from: a!, to: b || a! })} /> : <Btn height={44} label="Close" onPress={onClose} />}</>}>
-    <View style={{ flexDirection: "row", backgroundColor: "#F3F4F6", borderRadius: R.md, padding: 4, gap: 2, marginBottom: 10 }}>{([["day", "Business date"], ["range", "From – To"]] as const).map(([k, t]) =>
-      <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: mode === k }} onPress={() => setMode(k)} style={{ flex: 1, height: 38, borderRadius: R.sm, alignItems: "center", justifyContent: "center", backgroundColor: mode === k ? "#fff" : "transparent", borderWidth: mode === k ? 1 : 0, borderColor: C.line }}>
+    <View style={{ flexDirection: "row", backgroundColor: C.grayBg, borderRadius: R.md, padding: 4, gap: 2, marginBottom: 10 }}>{([["day", "Business date"], ["range", "From – To"]] as const).map(([k, t]) =>
+      <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: mode === k }} onPress={() => setMode(k)} style={{ flex: 1, height: 38, borderRadius: R.sm, alignItems: "center", justifyContent: "center", backgroundColor: mode === k ? C.surface : "transparent", borderWidth: mode === k ? 1 : 0, borderColor: C.line }}>
         <T w="m" size={14} color={mode === k ? C.ink : C.mut}>{t}</T></Pressable>)}</View>
     {mode === "range" ? <T size={13} color={C.mut} style={{ marginBottom: 8, textAlign: "center" }}>{!a ? "Tap the first day" : !b ? "From " + dmy(a) + " · tap the last day" : dmy(a) + " → " + dmy(b)}</T> : null}
     <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 10 }}>

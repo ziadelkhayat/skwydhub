@@ -81,11 +81,11 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
   };
   if (saving) return <Sheet title={kind === "void" ? "Voiding…" : "Returning…"} width={400} onClose={() => {}}><T color={C.mut} style={{ textAlign: "center", paddingVertical: 20 }}>Saving…</T></Sheet>;
   if (appr) return <Approve title={kind === "void" ? "Approve void" : "Approve return"} perm={kind === "void" ? "pos_void" : "pos_return"} S={S} onDone={u => (u ? save(u) : setAppr(false))} />;
-  const reasonTile = (r: string, big?: boolean) => <Pressable key={r} accessibilityRole="radio" accessibilityState={{ checked: reason === r }} onPress={() => { setReason(r); setErr(""); }} style={{ paddingHorizontal: 14, height: big ? 56 : 40, justifyContent: "center", borderRadius: R.sm, borderWidth: reason === r ? 2 : 1, borderColor: reason === r ? C.brand : C.line, backgroundColor: reason === r ? C.brand50 : "#fff" }}>
+  const reasonTile = (r: string, big?: boolean) => <Pressable key={r} accessibilityRole="radio" accessibilityState={{ checked: reason === r }} onPress={() => { setReason(r); setErr(""); }} style={{ paddingHorizontal: 14, height: big ? 56 : 40, justifyContent: "center", borderRadius: R.sm, borderWidth: reason === r ? 2 : 1, borderColor: reason === r ? C.brand : C.line, backgroundColor: reason === r ? C.brand50 : C.surface }}>
     <T w="m" size={big ? 15 : 14}>{r === "_other" ? "Other…" : r}</T></Pressable>;
   const refundBy = kind === "return" ? <View style={{ gap: 6 }}><T size={13} color={C.ink2}>Refund by *</T>
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{pms.map(m => (
-      <Pressable key={m.id} accessibilityRole="radio" accessibilityState={{ checked: pm === m.id }} onPress={() => { setPm(m.id); setErr(""); }} style={{ paddingHorizontal: 14, height: 40, justifyContent: "center", borderRadius: R.sm, borderWidth: pm === m.id ? 2 : 1, borderColor: pm === m.id ? C.brand : C.line, backgroundColor: pm === m.id ? C.brand50 : "#fff" }}>
+      <Pressable key={m.id} accessibilityRole="radio" accessibilityState={{ checked: pm === m.id }} onPress={() => { setPm(m.id); setErr(""); }} style={{ paddingHorizontal: 14, height: 40, justifyContent: "center", borderRadius: R.sm, borderWidth: pm === m.id ? 2 : 1, borderColor: pm === m.id ? C.brand : C.line, backgroundColor: pm === m.id ? C.brand50 : C.surface }}>
         <T w="m" size={14}>{m.name}</T></Pressable>))}</View></View> : null;
   const otherIn = reason === "_other" ? <TextInput value={other} onChangeText={setOther} autoFocus={!!area} placeholder="Write the reason" accessibilityLabel="Reason" style={{ height: 44, borderWidth: 1, borderColor: C.field, borderRadius: R.sm, paddingHorizontal: 12, fontFamily: F.r, fontSize: 15 }} /> : null;
   const stockPick = (l: [string, string]) => a.stockAction === "ask" || !a.stockAction ? <View style={{ flexDirection: "row", gap: 8 }}>
@@ -100,9 +100,9 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
     const shown = mode === "all" ? max.map((m, i) => (m > 0 ? i : -1)).filter(i => i >= 0) : pickedIx;
     const amt = kind === "return" ? refundOf(o, picked, dec) : shown.reduce((a2, ix) => a2 + lineAmt(ix, picked[ix]), 0);
     return (
-      <View style={{ position: "absolute", left: area.left, top: area.top, right: 0, bottom: kbH, backgroundColor: "#fff", zIndex: 30 }}>
+      <View style={{ position: "absolute", left: area.left, top: area.top, right: 0, bottom: kbH, backgroundColor: C.card, zIndex: 30 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingVertical: 12, borderBottomWidth: 1, borderColor: C.line }}>
-          <Pressable accessibilityLabel="Close" onPress={() => onDone()} style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 6, borderWidth: 1, borderColor: C.line, backgroundColor: pressed ? C.bg2 : "#fff", alignItems: "center", justifyContent: "center" })}><Icon name="x" size={22} /></Pressable>
+          <Pressable accessibilityLabel="Close" onPress={() => onDone()} style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 6, borderWidth: 1, borderColor: C.line, backgroundColor: pressed ? C.bg2 : C.surface, alignItems: "center", justifyContent: "center" })}><Icon name="x" size={22} /></Pressable>
           <T w="s" size={18} numberOfLines={1} style={{ flex: 1 }}>{kind === "void" ? "Void" : "Return"} · <T w="s" size={18} color={C.brand}>{what}</T></T>
           <Btn kind="danger" height={48} style={{ minWidth: 130 }} label={kind === "void" ? "Void" : "Return"} onPress={go} />
         </View>
@@ -117,9 +117,9 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
           <View style={{ flex: 1, minWidth: 0 }}>
             {err ? <View style={{ marginBottom: 10, padding: 12, borderRadius: R.sm, backgroundColor: C.badBg }}><T w="m" size={14} color={C.bad800}>{err}</T></View> : null}
             <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 8 }}>{mode === "all" ? null : shown.map(ix => { const i = o.items[ix];
-              return <View key={ix} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 10, borderRadius: R.sm, backgroundColor: "#F9FAFB" }}>
+              return <View key={ix} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 10, borderRadius: R.sm, backgroundColor: C.bg2 }}>
                 <View style={{ flex: 1, minWidth: 0 }}><T w="m" size={15} numberOfLines={1}>{i.name}</T>{i.mods ? <T size={13} color={C.mut} numberOfLines={1}>{i.mods}</T> : null}</View>
-                <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: C.field, borderRadius: R.sm, backgroundColor: "#fff" }}>
+                <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: C.field, borderRadius: R.sm, backgroundColor: C.surface }}>
                   <Pressable accessibilityRole="button" accessibilityLabel={"Less " + i.name} disabled={qs[ix] <= 1} onPress={() => setQs(q => q.map((v, j) => (j === ix ? Math.max(1, v - 1) : v)))} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Icon name="minus" size={18} color={qs[ix] <= 1 ? C.mut2 : C.ink2} /></Pressable>
                   <T w="s" style={{ minWidth: 28, textAlign: "center" }}>{qs[ix]}</T>
                   <Pressable accessibilityRole="button" accessibilityLabel={"More " + i.name} disabled={qs[ix] >= max[ix]} onPress={() => setQs(q => q.map((v, j) => (j === ix ? Math.min(max[ix], v + 1) : v)))} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={18} color={qs[ix] >= max[ix] ? C.mut2 : C.ink2} /></Pressable></View>

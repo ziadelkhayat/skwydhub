@@ -2,7 +2,7 @@
 // search above the menu, square action buttons, bottom navigation with names) in the TailAdmin look.
 // The action buttons and the bottom bar are the current POS's: Print, Kitchen, Void, Hold, Retrieve, Discount, Charges, Tags, Notes;
 // Functions, Orders, Tables, Pickup & Delivery, New.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { cloneElement, isValidElement, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Image, Pressable, ScrollView, View, type TextStyle } from "react-native";
 import { TextInput } from "./Keyboard";
 import { useScreen } from "../lib/screen";
@@ -32,8 +32,8 @@ import { ReasonAsk, type Held } from "./Extras";
 import type { Row } from "../lib/db";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useStore } from "../lib/store";
-import { C, F, R, shadowXs } from "../lib/theme";
-import { DuoIcon, Icon, NAVY } from "./Icon";
+import { C, F, R, getTheme, isDark, setTheme, shadowXs, themeVersion, type PosTheme } from "../lib/theme";
+import { DuoIcon, Icon } from "./Icon";
 import { ChargesPop, DiscountPop, HeldPop, NotesPop, Popover, ItemDiscWin, FREE, forItems, type LineDiscRes } from "./Pops";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { onAlertOpen, pendingCount, setSound, takeOrderNo, useSound } from "./Alert";
@@ -42,7 +42,8 @@ import { Btn, Card, Pill, T, tileSurface } from "./kit";
 const TYPE_LBL: Record<OType, string> = { dinein: "In Store", takeaway: "Pickup", delivery: "Delivery" };
 const GAP = 12, PADX = 16, TG = 10, AG = 8;   // CART_W: the cart card is 360 wide, like the call center's   // TG: the gap between menu tiles (5 across, 4 down)
 
-const MENU_BG = "#E5E7EB";   // the grey behind the menu, top buttons and bottom bar (Tailwind gray-200)
+// Functions → Theme: Light → Dark → System (the tablet's own setting), as the web POS's Home
+const THEME_LBL: Record<PosTheme, string> = { light: "Light", dark: "Dark", system: "System" }, THEME_NEXT: Record<PosTheme, PosTheme> = { light: "dark", dark: "system", system: "light" };
 export function Register() {
   const { S, device, branch, online, cashier, setCashier, write, pending, failed, retry, reload, sb } = useStore();
   const { width: W, height: H } = useScreen();
@@ -73,6 +74,8 @@ export function Register() {
 
   // a window over the sale (variant, modifiers, open price) that answers once
   const [dlg, setDlg] = useState<ReactNode>(null);
+  // the open window is kept as an element, which React would not draw again by itself: after a theme change it is drawn again in the new colours (not remounted)
+  const tv = themeVersion(), dlgShown = useMemo(() => (tv && isValidElement(dlg) ? cloneElement(dlg) : dlg), [dlg, tv]);
   const ask = <V,>(make: (done: (v: V) => void) => ReactNode) => new Promise<V>(res => setDlg(make(v => { setDlg(null); res(v); })));
   const cur = (n: number) => money(S, n);
 
@@ -214,9 +217,9 @@ export function Register() {
         if (!r) {
           if (!i) return say("Split cancelled");
           // parts already paid are never thrown away: pay this part after all, or save the paid parts and keep the rest as an open order
-          const stop = await ask<boolean>(done => <Sheet title={`Part ${i + 1} not paid`} width={460} onClose={() => done(false)} footer={<><View style={{ flex: 1 }} />
+          const stop = await ask<boolean>(done => <Live>{() => <Sheet title={`Part ${i + 1} not paid`} width={460} onClose={() => done(false)} footer={<><View style={{ flex: 1 }} />
             <Btn label="Pay this part" height={48} onPress={() => done(false)} /><Btn kind="primary" height={48} label="Save paid parts" onPress={() => done(true)} /></>}>
-            <T style={{ lineHeight: 22 }}>{i === 1 ? "Part 1 is" : `Parts 1–${i} are`} paid. Save {i === 1 ? "it" : "them"} and keep the rest ({money(S, parts.slice(i).reduce((a, b) => a + b, 0))}) as an open order?</T></Sheet>);
+            <T style={{ lineHeight: 22 }}>{i === 1 ? "Part 1 is" : `Parts 1–${i} are`} paid. Save {i === 1 ? "it" : "them"} and keep the rest ({money(S, parts.slice(i).reduce((a, b) => a + b, 0))}) as an open order?</T></Sheet>}</Live>);
           if (stop) break; i--; continue;
         }
         paid.push(r);
@@ -307,11 +310,13 @@ export function Register() {
     const now = new Date().toISOString(), o: any = live_eo && ro ? live_eo : { ...(live_eo || { no: "", createdAt: now }), ...fields(), ...(live_eo ? { customerName: live_eo.customerName, phone: live_eo.phone } : {}), items: cart.map(({ saved, ...i }) => i), rounding: t.rnd };
     return printOut(kind, o, o.items);
   };
-  const printFailed = (bad: string[]) => setDlg(<Sheet title="Printing failed" width={460} onClose={() => setDlg(null)}><T color={C.bad} style={{ lineHeight: 22 }}>{bad.join("\n")}</T></Sheet>);
+  const printFailed = (bad: string[]) => setDlg(<Live>{() => <Sheet title="Printing failed" width={460} onClose={() => setDlg(null)}><T color={C.bad} style={{ lineHeight: 22 }}>{bad.join("\n")}</T></Sheet>}</Live>);
   // the receipt of o, or the kitchen ticket of these items of o; a problem stays on screen until closed
   const printOut = async (kind: "receipt" | "kitchen", o: any, items: any[]) => {
     const r = await printJob(S, device!, kind, pr => { if (kind === "receipt") return receiptText(S, branch, o); const its = items.filter((i: any) => printerHas(S, pr, i)); return its.length ? kitchenText({ ...o, items: its }, S, branch?.brandId) : null; });
-    if (r.preview != null) return setDlg(<Sheet title={kind === "receipt" ? "Receipt (preview)" : "Kitchen ticket (preview)"} width={420} onClose={() => setDlg(null)}><T style={{ fontFamily: "monospace", fontSize: 13 }}>{r.preview}</T></Sheet>);
+    if (r.preview != null) return setDlg(<Live>{() => <Sheet title={kind === "receipt" ? "Receipt (preview)" : "Kitchen ticket (preview)"} width={420} onClose={() => setDlg(null)}>
+      {/* the preview stays black on white, as the paper (in the dark theme too) */}
+      <View style={isDark() ? { backgroundColor: "#fff", padding: 12, borderRadius: R.sm } : undefined}><T color="#111827" style={{ fontFamily: "monospace", fontSize: 13 }}>{r.preview}</T></View></Sheet>}</Live>);
     if (r.bad.length) return printFailed(r.bad);
     if (r.none) say("No printer prints these items"); else done(r.n > 1 ? `Sent to ${r.n} printers` : "Printed");
   };
@@ -405,12 +410,12 @@ export function Register() {
   const stShown: [string, "ok" | "bad" | "warn" | "brand" | "gray"] | null = !live_eo ? null : extraSt(live_eo) ? [extraSt(live_eo), "gray"] : dlvSt(live_eo) || STL[st] || null;
   // tables merged into this order: Table 1+2 (Merged)
   const mergedT = live_eo ? [...new Set(S.orders.filter(z => z.mergedInto === live_eo.id).flatMap(z => String(z.table || "").split("+")).map(v => v.trim()).filter(v => v && !String(table).split("+").map(w => w.trim()).includes(v)))] : [];
-  const box = { flex: 1, flexDirection: "row" as const, alignItems: "center" as const, gap: 8, height: 46, paddingHorizontal: 12, borderRadius: R.sm, borderWidth: 1, borderColor: C.line, backgroundColor: "#fff" };
+  const box = { flex: 1, flexDirection: "row" as const, alignItems: "center" as const, gap: 8, height: 46, paddingHorizontal: 12, borderRadius: R.sm, borderWidth: 1, borderColor: C.line, backgroundColor: C.surface };
 
   return (
-    <View style={{ flex: 1, flexDirection: "row", backgroundColor: MENU_BG, paddingTop: insTop }} onTouchStart={(e: any) => { lastTouch.current = Date.now(); touched(e); }} onPointerDown={(e: any) => { lastTouch.current = Date.now(); touched(e); }}>
+    <View style={{ flex: 1, flexDirection: "row", backgroundColor: C.menuBg, paddingTop: insTop }} onTouchStart={(e: any) => { lastTouch.current = Date.now(); touched(e); }} onPointerDown={(e: any) => { lastTouch.current = Date.now(); touched(e); }}>
       {/* ---------- cart: the full height on the left ---------- */}
-      <View style={{ width: CART_W, backgroundColor: "#fff", borderRightWidth: 1, borderColor: C.line }} onTouchStart={() => { if (dlg && dlg === ordersEl.current) setDlg(null); }}>
+      <View style={{ width: CART_W, backgroundColor: C.card, borderRightWidth: 1, borderColor: C.line }} onTouchStart={() => { if (dlg && dlg === ordersEl.current) setDlg(null); }}>
         <View style={{ flexDirection: "row", alignItems: "flex-start", paddingHorizontal: 16, paddingTop: 12, gap: 8 }}>
           {stShown ? <Pill text={stShown[0]} tone={stShown[1]} /> : !live_eo && preview && pvO ? <Pill text="Past order" tone="gray" /> : null}
           <Icon name={otype === "delivery" ? "scooter" : otype === "dinein" ? "store" : "bag"} size={20} color={C.brand600} />
@@ -456,7 +461,7 @@ export function Register() {
               // swipe an unsent line left to delete it; − stops at 1. A past order shown (preview): its lines can't be changed.
               // Void / Return open: a tap picks the item (shown selected) or takes it off
               const step = !ro && !sent && !preview && !vr, on = vr && !!vrSel[i];
-              return <SwipeRow key={i} enabled={!ro && !sent && !preview} onDelete={() => qty(i, -(l.qty - (l.saved || 0)))} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: on ? 14 : 16, paddingVertical: on ? 9 : 11, borderBottomWidth: on ? 2 : 1, borderColor: on ? C.brand500 : C.line2, ...(on ? { borderWidth: 2 } : {}), backgroundColor: on ? C.brand50 : live_eo && !l.saved && !ro ? C.brand50 : "#fff" }}>
+              return <SwipeRow key={i} enabled={!ro && !sent && !preview} onDelete={() => qty(i, -(l.qty - (l.saved || 0)))} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: on ? 14 : 16, paddingVertical: on ? 9 : 11, borderBottomWidth: on ? 2 : 1, borderColor: on ? C.brand500 : C.line2, ...(on ? { borderWidth: 2 } : {}), backgroundColor: on ? C.brand50 : live_eo && !l.saved && !ro ? C.brand50 : C.card }}>
                 {step ? null : <T size={14} color={C.mut} style={{ minWidth: 26 }}>{l.qty}×</T>}
                 <Pressable accessibilityRole="button" accessibilityLabel={l.name} accessibilityState={vr ? { selected: on } : undefined} onPress={() => (preview ? undefined : vr ? pickVr(i) : tapLine(i))} onLongPress={preview || vr ? undefined : () => discLine(i)} delayLongPress={450} style={{ flex: 1, minWidth: 0 }}>
                   <T w="m" size={14.5} numberOfLines={2}>{l.name}{tag ? <T w="s" size={11} color={tag[1] as string}>{"  " + tag[0]}</T> : null}</T>
@@ -476,7 +481,7 @@ export function Register() {
                   <Pressable accessibilityRole="button" accessibilityLabel={"More " + l.name} onPress={() => qty(i, 1)} style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={17} color={C.ink2} /></Pressable></View>}
                 <T w="m" size={14.5} style={{ width: 72, textAlign: "right" }}>{money(S, +(l.disc || 0) ? (+l.price || 0) * (+l.qty || 0) : lineNet(l))}</T>
                 {/* the line's buttons, over it: each one opens its window; ✕ closes them */}
-                {lineBar === i && !ro && !preview && !vr ? (() => { const acts = lineActs(i); return acts.length ? <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, backgroundColor: "#fff" }}>
+                {lineBar === i && !ro && !preview && !vr ? (() => { const acts = lineActs(i); return acts.length ? <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, backgroundColor: C.card }}>
                   {acts.map(a => <Btn key={a.label} height={46} style={{ flex: 1 }} label={a.label} onPress={() => { setLineBar(null); a.onPress(); }} />)}
                   <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setLineBar(null)} style={{ width: 46, height: 46, alignItems: "center", justifyContent: "center" }}><Icon name="x" size={20} color={C.ink2} /></Pressable></View> : null; })() : null}
               </SwipeRow>; })}
@@ -499,15 +504,15 @@ export function Register() {
             <Btn kind="danger" height={56} style={{ flex: 1 }} label="Decline" onPress={decline} />
             <Btn kind="primary" height={56} style={{ flex: 2 }} label="Accept" onPress={accept} />
           </> : ro ? <View style={{ flex: 1, height: 56, borderRadius: R.sm, borderWidth: 1, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between",
-              borderColor: st === "closed" ? "#A7F3D0" : st === "void" || st === "merged" ? C.line : "#FECACA", backgroundColor: st === "closed" ? C.okBg : st === "void" || st === "merged" ? "#F3F4F6" : C.badBg }}>
+              borderColor: st === "closed" ? C.okLine : st === "void" || st === "merged" ? C.line : C.badLine, backgroundColor: st === "closed" ? C.okBg : st === "void" || st === "merged" ? C.grayBg : C.badBg }}>
             <T w="m" size={14} numberOfLines={1} style={{ flex: 1 }} color={st === "closed" ? C.ok : st === "void" || st === "merged" ? C.ink2 : C.bad800}>
               {st === "closed" ? ["Paid", live_eo!.payment?.method || live_eo!.payment?.type].filter(Boolean).join(" · ") : st === "void" ? ["Voided", live_eo!.voidReason, live_eo!.handledBy ? "by " + live_eo!.handledBy : ""].filter(Boolean).join(" · ")
                 : st === "merged" ? "Merged into " + (S.orders.find(y => y.id === live_eo!.mergedInto)?.ref || "another order") : [st === "declined" ? "Declined" : "Returned", live_eo!.voidReason].filter(Boolean).join(" · ")}</T>
             <T w="s" size={17} color={st === "closed" ? C.ok : st === "void" || st === "merged" ? C.ink2 : C.bad800} style={st === "void" || st === "declined" || st === "merged" ? { textDecorationLine: "line-through" } : undefined}>{(st === "closed" || st === "void" || st === "declined" || st === "merged" ? "" : "−") + money(S, t.total)}</T></View>
           : preview ? <>{/* a past order shown from the customer window: the bin puts the cart back; Reorder saves the customer window and keeps the items */}
-            <Pressable accessibilityRole="button" accessibilityLabel="Clear cart" onPress={unpreview} style={({ pressed }) => ({ width: 56, height: 56, borderRadius: R.sm, borderWidth: 1, borderColor: C.field, backgroundColor: pressed ? C.badBg : "#fff", alignItems: "center", justifyContent: "center" })}><Icon name="trash" size={22} color={C.bad} /></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Clear cart" onPress={unpreview} style={({ pressed }) => ({ width: 56, height: 56, borderRadius: R.sm, borderWidth: 1, borderColor: C.field, backgroundColor: pressed ? C.badBg : C.surface, alignItems: "center", justifyContent: "center" })}><Icon name="trash" size={22} color={C.bad} /></Pressable>
             <Pressable accessibilityRole="button" onPress={() => goRef.current?.()}
-              style={({ pressed }) => ({ flex: 1, height: 56, borderRadius: R.sm, backgroundColor: pressed ? C.brand500 : C.brand600, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18 })}>
+              style={({ pressed }) => ({ flex: 1, height: 56, borderRadius: R.sm, backgroundColor: pressed ? C.brandOn : C.brand600, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18 })}>
               <T w="s" size={17} color="#fff">Reorder</T><T w="s" size={17} color="#fff">{money(S, t.total)}</T></Pressable></>
           : (() => { // an open order with changes: Save; a delivery is paid (TOTAL) once it's dispatched: until then its driver and Dispatch
             const dirty = !!live_eo && (unsent || edited()), payOk = dirty || !(live_eo && otype === "delivery" && !live_eo.dispatchedAt);
@@ -519,7 +524,7 @@ export function Register() {
                 <Btn kind="primary" height={56} style={{ flex: 1 }} label="Dispatch" onPress={() => { const now = new Date().toISOString(); write("orders", live_eo.id, { dispatchedAt: now, updatedAt: now }); }} /></> : null)
               : !noTable ? <Btn height={56} style={{ flex: 1 }} label="Save" disabled={!cart.length} onPress={() => saveOrder()} /> : null}
             {payOk ? <Pressable accessibilityRole="button" disabled={!cart.length} onPress={pay}
-              style={({ pressed }) => ({ flex: 2, height: 56, borderRadius: R.sm, backgroundColor: pressed ? C.brand500 : C.brand600, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18, opacity: cart.length ? 1 : 0.45 })}>
+              style={({ pressed }) => ({ flex: 2, height: 56, borderRadius: R.sm, backgroundColor: pressed ? C.brandOn : C.brand600, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18, opacity: cart.length ? 1 : 0.45 })}>
               <T w="s" size={17} color="#fff">TOTAL</T><T w="s" size={17} color="#fff">{money(S, t.total)}</T></Pressable> : null}
           </>; })()}
         </View>
@@ -530,13 +535,13 @@ export function Register() {
         <View style={{ flexDirection: "row", gap: AG }}>
           {acts.map((a, i) => (
             <Pressable key={a} accessibilityRole="button" onPress={() => action(a, CART_W + PADX + i * (ab + AG) + ab / 2)}
-              style={({ pressed }) => ({ width: ab, height: ab, borderRadius: R.tile, backgroundColor: pressed ? "#0c447c" : NAVY, alignItems: "center", justifyContent: "center", gap: 7,
-                borderWidth: pop?.k === a ? 3 : 0, borderColor: "#93C5FD" })}>
+              style={({ pressed }) => ({ width: ab, height: ab, borderRadius: R.tile, backgroundColor: pressed ? C.brandDeep : C.brand, alignItems: "center", justifyContent: "center", gap: 7,
+                borderWidth: pop?.k === a ? 3 : 0, borderColor: "#93C5FD" })}>{/* blue-300 on the blue button, in both themes */}
               <DuoIcon name={BTN[a]} size={26} color="#fff" /><T w="m" size={13} color="#fff">{a}</T>
               {a === "Retrieve" && heldN ? <View style={{ position: "absolute", top: -6, right: -6, minWidth: 22, height: 22, borderRadius: 11, backgroundColor: C.bad, borderWidth: 2, borderColor: C.bg2, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}><T w="b" size={11} color="#fff" style={{ fontVariant: ["tabular-nums"] }}>{heldN}</T></View> : null}
             </Pressable>))}
         </View>
-        <View style={[{ flexDirection: "row", alignItems: "center", gap: 8, height: 44, paddingHorizontal: 14, borderRadius: R.sm, borderWidth: 1, borderColor: C.line, backgroundColor: "#fff" }, shadowXs]}>
+        <View style={[{ flexDirection: "row", alignItems: "center", gap: 8, height: 44, paddingHorizontal: 14, borderRadius: R.sm, borderWidth: 1, borderColor: C.line, backgroundColor: C.surface }, shadowXs]}>
           <Icon name="search" size={20} color={C.mut} />
           <TextInput value={q} onChangeText={setQ} placeholder="Search items" placeholderTextColor={C.mut2} accessibilityLabel="Search items" style={{ flex: 1, fontFamily: F.r, fontSize: 15, color: C.ink, height: 42 }} />
           {q ? <Pressable accessibilityLabel="Clear search" onPress={() => setQ("")}><Icon name="x" size={18} /></Pressable> : null}
@@ -557,13 +562,13 @@ export function Register() {
           </ScrollView> : null}
         </View>
         {pages > 1 ? <View style={{ flexDirection: "row", justifyContent: "center", gap: 6, marginTop: -6 }}>{Array.from({ length: pages }, (_, i) => <View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: i === page ? C.brand600 : C.line }} />)}</View> : null}
-        <View style={{ flexDirection: "row", height: 56, marginBottom: 16, backgroundColor: "#fff", borderRadius: R.sm, borderWidth: 1, borderColor: C.line, justifyContent: "space-evenly", alignItems: "center" }}>{/* one white box, black text */}
+        <View style={{ flexDirection: "row", height: 56, marginBottom: 16, backgroundColor: C.card, borderRadius: R.sm, borderWidth: 1, borderColor: C.line, justifyContent: "space-evenly", alignItems: "center" }}>{/* one white box, black text */}
           {([["grid", "Functions"], ["list", "Orders"], ["table", "Tables"], ["scooter", "Pickup & Delivery"], ["plus", "New"]] as const).map(([ic, l]) => (
             <Pressable key={l} accessibilityRole="button" onPress={() => { closePop(); if (l === "New") { setDlg(null); setCat(""); reset(); } else if (l === "Orders") ordersPage(); else if (l === "Functions") setMore(v => !v);   // New: every window closes, back to the menu
                 else if (l === "Tables") tablesPage(); else pdBoard(); }}
               style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 46, paddingHorizontal: 10, borderRadius: R.sm, backgroundColor: pressed ? C.brand50 : "transparent" })}>
               <DuoIcon name={ic} size={22} /><T w="m" size={14.5} color={C.ink} numberOfLines={1}>{l}</T>
-              {l === "Pickup & Delivery" && pdN ? <View style={{ position: "absolute", top: -2, right: -8, minWidth: 22, height: 22, borderRadius: 11, backgroundColor: C.bad, borderWidth: 2, borderColor: "#fff", alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}><T w="b" size={11} color="#fff">{pdN}</T></View> : null}
+              {l === "Pickup & Delivery" && pdN ? <View style={{ position: "absolute", top: -2, right: -8, minWidth: 22, height: 22, borderRadius: 11, backgroundColor: C.bad, borderWidth: 2, borderColor: C.card, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}><T w="b" size={11} color="#fff">{pdN}</T></View> : null}
             </Pressable>))}
         </View>
       </View>
@@ -587,17 +592,20 @@ export function Register() {
             <FnItem icon="device" label="Printers & Devices" onPress={() => { setMore(false); if (!can(S, cashier, "pos_settings")) return say("Your role doesn't allow device settings."); setDlg(<PrintersDialog x={x} onClose={() => setDlg(null)} />); }} />
             <FnItem icon={sound ? "sound" : "mute"} label={sound ? "Sound On" : "Sound Off"} onPress={() => setSound(!sound)} />
             <FnItem icon="sync" label="Sync Now" onPress={() => { setMore(false); reload(); say(online ? "Syncing…" : "No connection"); }} />
+            <FnItem icon={getTheme() === "dark" ? "moon" : getTheme() === "system" ? "device" : "sun"} label={"Theme · " + THEME_LBL[getTheme()]} onPress={() => setTheme(THEME_NEXT[getTheme()])} />{/* the menu stays open, its line shows the new setting */}
             <View style={{ height: 1, backgroundColor: C.line, marginVertical: 4, marginHorizontal: 8 }} />
             <FnItem icon="logout" label="Sign Out" onPress={() => { setMore(false); reset(); setCashier(null); }} />
           </Card>
         </Pressable>)}
       {vr && live_eo ? <VoidReturnDialog x={x} o={live_eo} area={panelArea} sel={vrSel} setSel={f => setVrSel(q => f(q))} onDone={msg => { setVr(false); setVrSel([]); if (msg) { done(msg); reset(); } }} /> : null}
-      {dlg}
+      {dlgShown}
       <Bubble />
     </View>
   );
 }
 
+// a window written in place (not its own component): drawn from scratch each time, so a theme change reaches everything in it
+const Live = ({ children }: { children: () => ReactNode }) => <>{children()}</>;
 const Row = ({ l, r, muted }: { l: string; r: string; muted?: boolean }) =>
   <View style={{ flexDirection: "row", justifyContent: "space-between" }}><T size={muted ? 13 : 15} color={muted ? C.mut : C.ink}>{l}</T><T size={muted ? 13 : 15} color={muted ? C.mut : C.ink}>{r}</T></View>;
 
