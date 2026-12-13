@@ -2,7 +2,7 @@
 // Touch pieces for the 16:10 tablet: everything a finger presses is at least 52px.
 // Panel: a window over the menu (a Tremor Drawer; the cart stays in view on the left) with its title, a big ✕ and its buttons at the bottom.
 // Pick: a big tile that toggles, with a tick when on. Buttons are plain Tremor Buttons with touch sizes (h-12, text-base).
-import { RiArrowLeftLine, RiCheckLine, RiCloseLine, RiDeleteBack2Line, RiDeleteBinLine } from "@remixicon/react";
+import { RiArrowLeftSLine, RiCheckLine, RiCloseLine, RiDeleteBack2Line, RiDeleteBinLine } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
 import { Drawer, DrawerBody, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerTitle } from "@/components/tremor/Drawer";
@@ -31,7 +31,7 @@ export function Panel({ area, title, sub, onClose: close0, action, children, cla
       <DrawerContent {...d.content} ref={setWinEl} data-win tabIndex={-1} aria-describedby={undefined}>
         <div className="flex items-start justify-between gap-x-4 border-b border-gray-200 pb-4 dark:border-gray-900">
           <div className="mt-1 flex min-w-0 flex-col gap-y-1">
-            {back ? <Button variant="ghost" className="-ms-3 h-12 w-fit gap-1.5 px-3 text-base" onClick={onClose}><RiArrowLeftLine className="size-5" aria-hidden="true" />{back}</Button> : null}
+            {back ? <Button variant="ghost" className="-ms-3 h-12 w-fit gap-1.5 px-3 text-base" onClick={onClose}><RiArrowLeftSLine className="size-5" aria-hidden="true" />{back}</Button> : null}
             <DrawerTitle className="flex items-center gap-2 text-xl"><TitleIcon name={titleIcon(title, icon)} /><span className="truncate">{title}</span></DrawerTitle>
             {sub ? <DrawerDescription className="truncate text-sm">{sub}</DrawerDescription> : null}
           </div>
