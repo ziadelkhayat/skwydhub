@@ -8,6 +8,7 @@ import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
 import { DateRangePicker } from "@/components/tremor/DatePicker";
 import { Input } from "@/components/tremor/Input";
+import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 import { cx } from "@/components/tremor/utils";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -128,11 +129,8 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
       {srch ? <><Input type="search" autoFocus inputMode="none" value={q} onChange={e => setQ(e.target.value)} placeholder="Search reference, number, check, customer, table" aria-label="Search orders" className="flex-1 [&>input]:h-[52px] [&>input]:text-base" />
         <Chip onClick={() => { setQ(""); setSrch(false); }}><RiCloseLine className="size-5" aria-hidden="true" />Close</Chip></>
       : <><Chip onClick={() => setSrch(true)} className="w-[52px] justify-center px-0"><span className="sr-only">Search orders</span><RiSearchLine className="size-6" aria-hidden="true" /></Chip>
-        <div className="relative flex min-w-0 flex-1 gap-1.5">{/* the white highlight slides to the picked tab */}
-          <div aria-hidden className="pointer-events-none absolute inset-0 flex gap-1.5">{TABS.map(([k]) => <span key={k} className="flex-1 rounded-md bg-gray-100 dark:bg-gray-900" />)}</div>
-          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 rounded-md border border-gray-300 bg-white shadow-xs dark:border-gray-700 dark:bg-gray-950 transition-transform duration-[250ms] ease-[cubic-bezier(.3,.9,.3,1)]"
-            style={{ width: `calc((100% - ${(TABS.length - 1) * 6}px) / ${TABS.length})`, transform: `translateX(calc(${Math.max(0, TABS.findIndex(z => z[0] === tab))} * (100% + 6px)))` }} />
-          {TABS.map(([k, t]) => <Chip key={k} on={tab === k} n={n(k) || undefined} onClick={() => setTab(k)} className={cx("relative h-[52px] min-w-0 flex-1 justify-center gap-1 !border-transparent !bg-transparent px-1 text-sm !shadow-none [&>span]:!text-gray-500", tab === k ? "!text-gray-900 dark:!text-gray-50" : "!text-gray-600 dark:!text-gray-400")}>{t}</Chip>)}</div></>}
+        <Tabs value={tab} onValueChange={setTab} className="min-w-0 flex-1"><TabsList variant="solid" className="h-[52px] w-full">
+          {TABS.map(([k, t]) => <TabsTrigger key={k} value={k} className="h-full min-w-0 flex-1 gap-1.5">{t}{n(k) ? <span className="text-gray-500 tabular-nums">{n(k)}</span> : null}</TabsTrigger>)}</TabsList></Tabs></>}
     </div>
     {srch ? <Keyboard onKey={k => setQ(v => k === "\b" ? v.slice(0, -1) : k === "\n" ? v : v + k)} /> : null}
     <div className="flex min-h-0 flex-1 gap-4 p-4">
