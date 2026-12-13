@@ -8,6 +8,7 @@ import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
 import { DateRangePicker } from "@/components/tremor/DatePicker";
 import { Input } from "@/components/tremor/Input";
+import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 import { cx } from "@/components/tremor/utils";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { fetchOrders, type Row } from "../lib/db";
@@ -144,16 +145,18 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
             onMouseDown: (e: React.MouseEvent<HTMLDivElement>) => start(e.clientY, e.currentTarget), onMouseMove: (e: React.MouseEvent) => { if (e.buttons) move(e.clientY); }, onMouseUp: end, onMouseLeave: () => { if (pullY.current != null) end(); } }; })()}>
         {pull || busyPull ? <div className="flex items-center justify-center gap-2 overflow-hidden text-sm text-gray-500 transition-[height] duration-150" style={{ height: busyPull ? 40 : pull }}>
           <span className="inline-flex" style={{ transform: busyPull ? undefined : `rotate(${pull * 4}deg)` }}><RiRefreshLine aria-hidden="true" className={cx("size-5", busyPull && "animate-spin")} /></span>{busyPull ? "Refreshing…" : pull >= 45 ? "Release to refresh" : "Pull to refresh"}</div> : null}
-        {list.length ? <table className="w-full table-fixed border-separate border-spacing-0 text-sm">{/* fixed column widths: nothing shifts while the orders load */}
+        {list.length ? <Table className="table-fixed">{/* fixed column widths: nothing shifts while the orders load */}
           <colgroup><col className="w-[18%]" /><col className="w-[21%]" /><col className="w-[18%]" /><col className="w-[25%]" /><col className="w-[18%]" /></colgroup>
-          <tbody>{list.map(y => { const st = ordSt(y), td = "border-b border-gray-100 px-4 py-3 align-top dark:border-gray-800", top = "block truncate font-semibold text-gray-900 dark:text-gray-50", sub = "block truncate text-xs text-gray-500";
-            return <tr key={y.id} onClick={() => onOpen(y)} {...rowKeys(() => onOpen(y))} aria-label={"Open order " + ordRef(y)} className={"cursor-pointer active:bg-blue-50 dark:active:bg-blue-500/10 " + rowRing}>
-              <td className={td}><span className={top}>{y.ref || "—"}</span><span className={sub}>{"Check " + (y.invoiceNo ? String(y.invoiceNo).padStart(6, "0") : "-")}</span></td>
-              <td className={td}><span className={top}>{TYPE[y.type] || y.type}<span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300"> ({y.status === "declined" || !y.no ? "-" : y.no})</span></span><span className={sub}>{tm(y.createdAt)}</span></td>
-              <td className={td}><span className={top}>{chName(y)}</span><span className={sub}>{srcName(y) || "—"}</span></td>
-              <td className={td}><span className={top}>{y.customerName || (y.table ? tblOf(y, pool) : "—")}</span><span className={sub}>{y.phone || "—"}</span></td>
-              <td className={cx(td, "text-right")}><span className="inline-flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-50"><span key={st.label} className={cx("pos-dot size-2.5 rounded-full ring-[3px]", stCol(st.label))} />{st.label}</span><span className="block text-sm font-medium tabular-nums text-gray-700 dark:text-gray-300">{money(x.S, y.total)}</span></td>
-            </tr>; })}</tbody></table>
+          <TableHead><TableRow>{["Order", "Type", "Channel", "Customer"].map(h => <TableHeaderCell key={h} className="sticky top-0 z-10 bg-white dark:bg-[#090E1A]">{h}</TableHeaderCell>)}
+            <TableHeaderCell className="sticky top-0 z-10 bg-white text-right dark:bg-[#090E1A]">Status</TableHeaderCell></TableRow></TableHead>
+          <TableBody>{list.map(y => { const st = ordSt(y), top = "block truncate font-semibold text-gray-900 dark:text-gray-50", sub = "block truncate text-xs text-gray-500";
+            return <TableRow key={y.id} onClick={() => onOpen(y)} {...rowKeys(() => onOpen(y))} aria-label={"Open order " + ordRef(y)} className={"cursor-pointer active:bg-blue-50 dark:active:bg-blue-500/10 " + rowRing}>
+              <TableCell className="align-top"><span className={top}>{y.ref || "—"}</span><span className={sub}>{"Check " + (y.invoiceNo ? String(y.invoiceNo).padStart(6, "0") : "-")}</span></TableCell>
+              <TableCell className="align-top"><span className={top}>{TYPE[y.type] || y.type}<span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300"> ({y.status === "declined" || !y.no ? "-" : y.no})</span></span><span className={sub}>{tm(y.createdAt)}</span></TableCell>
+              <TableCell className="align-top"><span className={top}>{chName(y)}</span><span className={sub}>{srcName(y) || "—"}</span></TableCell>
+              <TableCell className="align-top"><span className={top}>{y.customerName || (y.table ? tblOf(y, pool) : "—")}</span><span className={sub}>{y.phone || "—"}</span></TableCell>
+              <TableCell className="align-top text-right"><span className="inline-flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-50"><span key={st.label} className={cx("pos-dot size-2.5 rounded-full ring-[3px]", stCol(st.label))} />{st.label}</span><span className="block text-sm font-medium tabular-nums text-gray-700 dark:text-gray-300">{money(x.S, y.total)}</span></TableCell>
+            </TableRow>; })}</TableBody></Table>
           : loading ? <div className="space-y-3 p-4" aria-label="Loading orders">{[0, 1, 2, 3, 4].map(i => <div key={i} className="flex gap-4"><span className="pos-shimmer h-5 w-1/5 rounded-md" /><span className="pos-shimmer h-5 flex-1 rounded-md" /><span className="pos-shimmer h-5 w-1/6 rounded-md" /></div>)}</div>
           : <p className="py-10 text-center text-gray-500">{!all.length ? "No orders for these dates." : "No orders here."}</p>}
         {more ? <div className="col-span-full flex justify-center p-2"><Button variant="secondary" className="h-14 rounded-md px-6 text-base" isLoading={loading} loadingText="Loading…" onClick={() => load(far.length)}>Load older orders</Button></div> : null}
