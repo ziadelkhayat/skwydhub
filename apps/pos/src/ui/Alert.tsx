@@ -13,7 +13,7 @@ import { Btn, T } from "./kit";
 import { note } from "./Bubble";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-export const waiting = (S: Data, branchId: string) => S.orders.filter(o => o.branchId === branchId && !o.deleted && ((o.channel !== "pos" && o.status === "pending") || o.editRequest?.status === "pending"))
+const waiting = (S: Data, branchId: string) => S.orders.filter(o => o.branchId === branchId && !o.deleted && ((o.channel !== "pos" && o.status === "pending") || o.editRequest?.status === "pending"))
   .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
 export const pendingCount = (S: Data, branchId: string) => waiting(S, branchId).length;
 
@@ -24,10 +24,10 @@ export const takeOrderNo = (x: Ctx): Promise<string> => { const r = noQ.then(asy
   const n = nextOrderNo(x, last); await AsyncStorage.setItem(k, JSON.stringify({ since: n.since, n: n.n })).catch(() => {}); return n.no; }); noQ = r.catch(() => {}); return r; };
 
 // auto accept (Device settings): the master register takes web and API orders by itself, with the till open; a scheduled one waits until an hour before its time
-export const ctxOf = (S: Data, device: Row): Ctx => ({ S, device, branch: S.branches.find(b => b.id === device.branchId) || null, otype: "dinein" });
+const ctxOf = (S: Data, device: Row): Ctx => ({ S, device, branch: S.branches.find(b => b.id === device.branchId) || null, otype: "dinein" });
 const autoOn = (S: Data, device: Row) => { const ms = S.devices.filter(d => !d.deleted && d.branchId === device.branchId && d.settings?.master);
   return !!device.settings?.autoAccept && (!ms.length || ms.some(d => d.id === device.id)) && !!openShift(ctxOf(S, device)); };
-export const autoTakes = (S: Data, device: Row, o: Row) => o.status === "pending" && o.channel !== "pos" && o.channel !== "callcenter" && o.editRequest?.status !== "pending"
+const autoTakes = (S: Data, device: Row, o: Row) => o.status === "pending" && o.channel !== "pos" && o.channel !== "callcenter" && o.editRequest?.status !== "pending"
   && !(o.scheduledAt && +new Date(o.scheduledAt) - Date.now() > 3600000) && autoOn(S, device);
 
 // always mounted (also under the PIN screen); the orders are taken one after the other, each with its own number

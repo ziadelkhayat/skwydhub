@@ -13,7 +13,7 @@ import { Icon } from "./Icon";
 import { Sheet } from "./Pickers";
 
 // a manager whose role allows this, or an owner/admin, types their PIN
-export function Approve({ title, perm, S, onDone }: { title: string; perm: string; S: any; onDone: (u: Row | null) => void }) {
+function Approve({ title, perm, S, onDone }: { title: string; perm: string; S: any; onDone: (u: Row | null) => void }) {
   const [pin, setPin] = useState(""), [err, setErr] = useState("");
   const press = async (k: string) => {
     const next = k === "c" ? "" : k === "b" ? pin.slice(0, -1) : pin.length < 5 ? pin + k : pin; setPin(next); setErr("");

@@ -103,7 +103,7 @@ function raster(line: string): number[] | null {
     out.push(v); }
   return out;
 }
-export function escpos(text: string, copies = 1) {
+function escpos(text: string, copies = 1) {
   const body: number[] = [];
   for (const ln of text.replace(/\r/g, "").split("\n")) { let pic: number[] | null = null; if (!fits(ln)) try { pic = raster(ln); } catch { /* printed as text */ } if (pic) body.push(...pic); else body.push(...cp1252(ln), 0x0a); }
   const one = [0x1b, 0x40, 0x1b, 0x74, 16, ...body, 0x0a, 0x0a, 0x0a, 0x0a, 0x1d, 0x56, 0x42, 0x00];

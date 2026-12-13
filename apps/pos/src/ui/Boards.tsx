@@ -26,7 +26,7 @@ type Tone = "gray" | "ok" | "brand" | "warn" | "bad";
 type St = { label: string; tone: Tone };
 // statuses that come from more than the status itself: Scheduled (an open order set for later)
 export const extraSt = (o: any): string => !o ? "" : ["draft", "pending", "active"].includes(o.status) && o.scheduledAt && +new Date(o.scheduledAt) > Date.now() ? "Scheduled" : "";
-export const stOf = (o: Row): St => o.editRequest?.status === "pending" ? { label: "Edit request", tone: "warn" } : extraSt(o) ? { label: extraSt(o), tone: "gray" } : o.status === "pending" ? { label: "Pending", tone: "warn" }
+const stOf = (o: Row): St => o.editRequest?.status === "pending" ? { label: "Edit request", tone: "warn" } : extraSt(o) ? { label: extraSt(o), tone: "gray" } : o.status === "pending" ? { label: "Pending", tone: "warn" }
   : o.status === "active" ? (o.dispatchedAt ? { label: "Dispatched" + (o.driverName ? " · " + o.driverName : ""), tone: "brand" } : { label: "Preparing", tone: "brand" }) : o.status === "closed" ? { label: "Done", tone: "ok" }
   : o.status === "void" ? { label: "Void", tone: "bad" } : o.status === "returned" || o.status === "refund" ? { label: "Returned", tone: "bad" } : o.status === "declined" ? { label: "Declined", tone: "bad" } : o.status === "merged" ? { label: "Merged", tone: "gray" } : { label: o.status, tone: "gray" };
 // the order's own status (no delivery progress), for the Orders list

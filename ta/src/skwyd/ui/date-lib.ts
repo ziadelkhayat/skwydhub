@@ -9,7 +9,7 @@ export const bizToday = (cut = 0, tz?: string) => { const now = new Date(Date.no
   return new Date(p + "T12:00:00"); };
 
 // ---------- business time: dates and hours in the business's time zone (Account → Time Zone), the same on every device ----------
-export const DEF_TZ = "Asia/Beirut";
+const DEF_TZ = "Asia/Beirut";
 const FMT = new Map<string, Intl.DateTimeFormat>();
 const fmtOf = (tz: string) => { let f = FMT.get(tz); if (!f) { f = new Intl.DateTimeFormat("en-CA", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }); FMT.set(tz, f); } return f; };
 /** the business's time zone from the company settings; a missing or unknown one is Asia/Beirut, as on the server */

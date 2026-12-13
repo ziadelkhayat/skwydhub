@@ -59,4 +59,4 @@ export function Clock({ onHours }: { onHours: () => void }) {
     </ScrollView>
   );
 }
-export const Row = ({ l, r }: { l: string; r: string }) => <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 10 }}><T color={C.mut}>{l}</T><T w="m" style={{ flexShrink: 1, textAlign: "right" }}>{r}</T></View>;
+const Row = ({ l, r }: { l: string; r: string }) => <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 10 }}><T color={C.mut}>{l}</T><T w="m" style={{ flexShrink: 1, textAlign: "right" }}>{r}</T></View>;

@@ -31,7 +31,7 @@ const LIGHT = {
   violet: "#5925DC",
   ink3: "#475467",             // a count on a grey badge (dark gray-300)           // merged tables
 };
-export type Palette = typeof LIGHT;
+type Palette = typeof LIGHT;
 // the web POS's dark: classes for the same roles (Tailwind: gray-950 #030712, gray-900 #111827, gray-800 #1F2937, blue-500 #3B82F6;
 // x/10 tints are worked out over gray-950 so they stay solid)
 const DARK: Palette = {
@@ -74,7 +74,7 @@ export const getTheme = () => mode;
 export const isDark = () => dark;
 /** changes every time the colours change (to redraw what a re-render alone would skip) */
 export const themeVersion = () => ver;
-export function applyTheme(t: PosTheme = mode) {
+function applyTheme(t: PosTheme = mode) {
   mode = t;
   const d = t === "dark" || (t === "system" && Appearance.getColorScheme() === "dark");
   if (d === dark) return;

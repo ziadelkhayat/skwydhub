@@ -5,7 +5,7 @@ set -euo pipefail
 rm -rf web && mkdir -p web
 # files the back office loads (invoice-doc.js: printed invoices) and the ordering page's service worker (order notifications)
 cp invoice-doc.js sw.js web/
-cp skwyd-icon-32.png skwyd-icon-180.png skwyd-icon-512.png web/
+cp skwyd-icon-32.png skwyd-icon-180.png web/
 cp cloudflare/_redirects cloudflare/_headers web/
 echo "Built web/: $(ls web | tr '\n' ' ')"
 # the back office (React, Tremor) is the site's home page; the old /v2/ address redirects here. The same build makes the POS web app (Tremor) at /pos.html

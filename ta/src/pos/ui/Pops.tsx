@@ -54,7 +54,7 @@ export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, area,
 
 // Discount on picked items (POS and Call Center): the picked items with their totals, and the saved discounts set for items ("Item" or "Order & Item") as tiles;
 // Apply puts the chosen one on each picked item (a saved "open" one takes its value on the keypad); Remove takes their discount off
-export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }: { lines: DiscLine[]; cur: (n: number) => string; area: { cartW: string }; onClose: () => void; onLineDone: (r: LineDiscRes[]) => void; sets?: any[] }) {
+function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }: { lines: DiscLine[]; cur: (n: number) => string; area: { cartW: string }; onClose: () => void; onLineDone: (r: LineDiscRes[]) => void; sets?: any[] }) {
   const one = lines.length === 1 ? lines[0] : null, full = lines.reduce((a, l) => a + l.price * l.qty, 0);
   // several discounts can be picked: each on the item's original total, added up (never more than the item); an open one takes its value first
   const [picked, setPicked] = useState<{ set: any; value: number }[]>([]), [ask, setAsk] = useState<any>(null), [v, setV] = useState("");
@@ -123,7 +123,7 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
 // sets: the saved discounts; saveOf: what comes off for a saved one (or the open one: null) and a typed value; offOf: why a saved one can't be used ("" when it can)
 type DiscPick = { type: "pct" | "amt"; value: number; set?: any; list?: { set: any; value: number }[] } | null | undefined;
 // several saved discounts can be picked: each is worked out on the original order amount and they add up (never more than the order)
-export function DiscWin({ sym, cur, sub, init, initSet, initList, sets: all = [], saveOf, offOf, allowPct = true, allowAmt = true, area, onDone }: { sym: string; cur: (n: number) => string; sub: number; init: { type: "pct" | "amt"; value: number } | null; initSet?: { id: string; val?: number } | null; initList?: { id: string; val?: number }[]; sets?: any[];
+function DiscWin({ sym, cur, sub, init, initSet, initList, sets: all = [], saveOf, offOf, allowPct = true, allowAmt = true, area, onDone }: { sym: string; cur: (n: number) => string; sub: number; init: { type: "pct" | "amt"; value: number } | null; initSet?: { id: string; val?: number } | null; initList?: { id: string; val?: number }[]; sets?: any[];
   saveOf?: (set: any, type: "pct" | "amt", v: number) => number; offOf?: (set: any) => string; allowPct?: boolean; allowAmt?: boolean; area: { cartW: string }; onDone: (d: DiscPick) => void }) {
   // only the discounts made in the back office (Manage → Discounts); a saved "open" one takes its value on the keypad. The role decides % and amount ones
   const sets = all.filter(x => x.type !== "fixed" ? allowPct : allowAmt);
@@ -176,7 +176,7 @@ export function ChargesPop({ x, ...r }: { x: Ctx; cur: (n: number) => string; pi
   return <ChargesWin list={chargeList(x)} {...r} />;
 }
 // the same window for any list of charges (the Call Center passes its own)
-export function ChargesWin({ list, cur, picked, open, area, onDone }: { list: any[]; cur: (n: number) => string; picked: string[]; open: Record<string, number>; area: { cartW: string }; onDone: (v: { picked: string[]; open: Record<string, number> } | null) => void }) {
+function ChargesWin({ list, cur, picked, open, area, onDone }: { list: any[]; cur: (n: number) => string; picked: string[]; open: Record<string, number>; area: { cartW: string }; onDone: (v: { picked: string[]; open: Record<string, number> } | null) => void }) {
   const [p, setP] = useState(picked), [o, setO] = useState(open), [ask, setAsk] = useState<string | null>(null), [v, setV] = useState("");
   const gridRef = useRef<HTMLDivElement>(null), closeAsk = useCallback(() => setAsk(null), []);
   const amt = (c: any) => c.type === "percent" ? c.value + "%" : c.type === "open" ? (o[c.id] ? cur(o[c.id]) : "") : cur(+c.value || 0);

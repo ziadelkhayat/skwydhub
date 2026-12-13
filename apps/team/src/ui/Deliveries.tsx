@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, Vibration, View } from "react-native";
 import { hm, isNet, rpc, sb } from "../lib/sb";
 import { useTeam } from "../lib/team";
-import { C, R } from "../lib/theme";
+import { C } from "../lib/theme";
 import { Icon } from "./Icon";
 import { Btn, Card, Pill, T } from "./kit";
 import { Sheet } from "./Sheet";
@@ -56,7 +56,7 @@ export function useDriver(on: boolean) {
   useEffect(() => { if (!on) return; alive.current = true; poll(); const t = setInterval(poll, 10000); return () => { alive.current = false; clearInterval(t); track(false); }; }, [on, me?.id]);
   return { l, poll, alert, setAlert, dot: (l || []).some(o => o.driverStatus === "assigned") };
 }
-export type Drv = ReturnType<typeof useDriver>;
+type Drv = ReturnType<typeof useDriver>;
 
 export function DriverAlert({ d, onView }: { d: Drv; onView: (o: any) => void }) {
   const { setNote } = useTeam(), a = d.alert; if (!a) return null; const o = a.o, close = () => d.setAlert(null);

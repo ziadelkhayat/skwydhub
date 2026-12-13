@@ -7,23 +7,23 @@ export type NavItem = { key: string; icon: ComponentType<{ className?: string }>
 // Skwyd Hub back office menu, with Remix icons as in the Tremor dashboard template
 const s = (key: string, path: string) => ({ key, path });
 
-export const mainItems: NavItem[] = [
+const mainItems: NavItem[] = [
   { icon: RiDashboardLine, key: "skSummary", path: "/" },
   { icon: RiShoppingBag3Line, key: "skOrders", path: "/orders" },
   { icon: RiCustomerService2Line, key: "skCallCenter", path: "/call-center" },
 ];
-export const salesItems: NavItem[] = [
+const salesItems: NavItem[] = [
   { icon: RiGroupLine, key: "skCustomers", path: "/customers" },
   { icon: RiBarChartBoxLine, key: "skReports", subItems: [s("skSalesReports", "/sales-reports"), s("skInventoryReports", "/inventory-reports"), s("skBusinessReports", "/business-reports"), s("skAnalysisReports", "/analysis-reports"), s("skEmployeeReports", "/employee-reports")] },
 ];
-export const stockItems: NavItem[] = [
+const stockItems: NavItem[] = [
   { icon: RiBookOpenLine, key: "skCatalog", subItems: [s("skItems", "/products"), s("skCategories", "/categories"), s("skVariants", "/variants"), s("skModifiers", "/modifiers"), s("skCombos", "/combos"), s("skAllergens", "/allergens")] },
   { icon: RiStore2Line, key: "skSalesChannels", path: "/branch-menu" },
   { icon: RiArchive2Line, key: "skInventory", subItems: [s("skInvItems", "/inv-items"), s("skInvCategories", "/inv-categories"), s("skWarehouses", "/warehouses"), s("skSuppliers", "/suppliers"), s("skPurchaseOrders", "/po"), s("skPurchasing", "/purchase-orders"), s("skTransferOrders", "/transfer-orders"), s("skTransfers", "/transfers"), s("skProduction", "/production"), s("skInventoryCount", "/inventory-count"), s("skQtyAdj", "/quantity-adjustments"), s("skCostAdj", "/cost-adjustments"), s("skSpotCheck", "/spot-check"), s("skOrderTx", "/order-transactions"), s("skCountSheets", "/count-sheets")] },
   { icon: RiGlobalLine, key: "skWebOrdering", subItems: [s("skWebSettings", "/online-ordering"), s("skDeliveryZones", "/delivery-zones"), s("skDeliveryCharges", "/delivery-charges")] },
   { icon: RiPriceTag3Line, key: "skMarketing", subItems: [s("skDiscounts", "/discounts"), s("skLoyalty", "/loyalty"), s("skGiftCards", "/gift-cards"), s("skPromotions", "/promotions"), s("skCoupons", "/coupons")] },
 ];
-export const businessItems: NavItem[] = [
+const businessItems: NavItem[] = [
   { icon: RiUserSettingsLine, key: "skEmployees", subItems: [s("skEmployeeList", "/users"), s("skRoles", "/roles"), s("skSchedule", "/schedule"), s("skTimeClock", "/time-clock"), s("skRequests", "/requests"), s("skPayroll", "/payroll"), s("skDocuments", "/documents"), s("skChats", "/team-chat"), s("skTasks", "/tasks"), s("skKnowledge", "/knowledge")] },
   { icon: RiSettings5Line, key: "skManage", subItems: [s("skBrands", "/brands"), s("skStores", "/branches"), s("skDevices", "/devices"), s("skTaxes", "/taxes"), s("skCurrency", "/currency"), s("skPaymentMethods", "/payment-methods"), s("skOrderSources", "/order-sources"), s("skCharges", "/charges"), s("skKitchenFlows", "/kitchen-flows"), s("skReasons", "/reasons"), s("skTags", "/tags"), s("skApplications", "/applications")] },
   { icon: RiApps2Line, key: "skMarketplace", path: "/marketplace" },
@@ -40,7 +40,7 @@ export const LABELS: Record<string, string> = {
   skManage: "Manage", skBrands: "Brands", skStores: "Stores", skDevices: "Devices", skTaxes: "Taxes & Groups", skTaxGroups: "Tax Groups", skCurrency: "Currency", skPaymentMethods: "Payment Methods", skOrderSources: "Order Sources", skCharges: "Charges", skKitchenFlows: "Kitchen Flows", skReasons: "Reasons", skTags: "Tags",
   skMarketplace: "Marketplace", skSubscription: "Subscription",
 };
-export const ALL_ITEMS = [...mainItems, ...salesItems, ...stockItems, ...businessItems];
+const ALL_ITEMS = [...mainItems, ...salesItems, ...stockItems, ...businessItems];
 /** title + section of a path, for the page header and breadcrumb */
 export function pageOf(path: string): { title: string; section?: string } {
   for (const n of ALL_ITEMS) {

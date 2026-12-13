@@ -50,6 +50,8 @@ New changes: write them against the live definitions (`select pg_get_functiondef
 
 `2026-12-13-transfer-receive.sql`: stock transfers. Receiving a transfer used to add whatever was typed at the destination, even more than was sent, and the document then forgot what was sent; a sent transfer couldn't be undone. Now `skwyd_doc_action` refuses a received quantity above what was sent (or below 0, or an item that wasn't sent), each line keeps `ordered` (sent) and `qty` (received), and a shortfall shows in Inventory History as "Transfer loss: sent N, received M" at the destination. The new `cancel` action sends a pending transfer's items back to the source and marks it declined (Cancelled in the portal). **Applied** on 13 December 2026 (migration `transfer_receive`), before the portal that calls it.
 
+`2026-12-13-drop-legacy-slick-functions.sql`: drops the 41 old `slick_*` functions nothing calls any more (each has a `skwyd_*` replacement) and the two `slick_*` views only they read. Checked against the code, triggers, policies, views, column defaults and the cron job; tested in a rolled-back transaction. **Not applied yet.**
+
 ## Tests
 
 See `tests/README.md`.

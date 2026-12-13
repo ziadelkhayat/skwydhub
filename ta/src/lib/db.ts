@@ -155,11 +155,6 @@ export async function put(col: string, id: string | null, data: Record<string, a
   if (res.error) throw res.error;
   refresh(col);
 }
-/** A settings document as it is on the server now (not the cached copy): read it right before changing a list inside it, so someone else's change isn't lost. */
-export async function readSetting(id: string): Promise<Record<string, any>> {
-  const r = await sb.from("settings").select("data").eq("id", id).maybeSingle(); if (r.error) throw r.error;
-  return (r.data as any)?.data || {};
-}
 /** Set one entry deep inside a settings document (e.g. ["lines", employeeId] of a payroll month), or remove it with null: in one step in the database. */
 export async function putSetting(id: string, path: string[], value: unknown) {
   const r = await sb.rpc("skwyd_setting_set", { p_id: id, p_path: path, p_value: value ?? null }); if (r.error) throw r.error;

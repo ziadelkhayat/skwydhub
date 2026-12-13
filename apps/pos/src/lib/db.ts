@@ -6,8 +6,8 @@ import "react-native-url-polyfill/auto";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-export const SUPABASE_URL = "https://akrezmxgtorkuwxxctyk.supabase.co";
-export const SUPABASE_KEY = "sb_publishable_tL62keD2HdovsMpI8XAkWg_TPdjaUVh"; // public key
+const SUPABASE_URL = "https://akrezmxgtorkuwxxctyk.supabase.co";
+const SUPABASE_KEY = "sb_publishable_tL62keD2HdovsMpI8XAkWg_TPdjaUVh"; // public key
 
 export type Row = { id: string; [k: string]: any };
 
@@ -27,7 +27,7 @@ const DEVCOLS: Record<string, string> = {
   devices: "id,name,type,branch_id,activated_at,last_seen,deleted,created_at,updated_at,reference,settings,auth_uid,company_id,uid",
 };
 
-export function fromRow(col: string, r: any): Row {
+function fromRow(col: string, r: any): Row {
   if (tableOf(col) === "settings") return { ...(r.data || {}), id: r.id, updatedAt: r.updated_at };
   const o: any = {};
   for (const [k, v] of Object.entries(r)) o[camel(k)] = v;
@@ -139,7 +139,7 @@ const COLS: Record<string, Set<string>> = Object.fromEntries(Object.entries({
 }).map(([k, v]) => [k, new Set(v.split(" "))]));
 const RENAME: Record<string, string> = { open: "open_time", close: "close_time", table: "table_no" };
 const snake = (k: string) => RENAME[k] || k.replace(/[A-Z]/g, c => "_" + c.toLowerCase());
-export function toRow(col: string, id: string | null, data: Record<string, any>) {
+function toRow(col: string, id: string | null, data: Record<string, any>) {
   const t = tableOf(col);
   if (t === "settings") { const d = { ...data }; delete d.updatedAt; delete d.createdAt; delete d.id; return { id, data: d }; }
   const row: any = id ? { id } : {};
@@ -160,7 +160,7 @@ export async function readOutbox(): Promise<{ outbox: Op[]; failed: Op[] }> {
 }
 export const saveOutbox = (outbox: Op[], failed: Op[]) => AsyncStorage.multiSet([[OUTBOX, JSON.stringify(outbox)], [FAILED, JSON.stringify(failed)]]).catch(() => {});
 const isObj = (v: any) => !!v && typeof v === "object" && !Array.isArray(v);
-export const deepMerge = (a: any, b: any): any => { const o: any = isObj(a) ? { ...a } : {};
+const deepMerge = (a: any, b: any): any => { const o: any = isObj(a) ? { ...a } : {};
   for (const [k, v] of Object.entries(b || {})) { if (v === null) delete o[k]; else o[k] = isObj(v) ? deepMerge(o[k], v) : v; } return o; };
 // the server's error with its HTTP status, so a server error (5xx) is told apart from a refused write
 const fail = (r: { error: any; status?: number }) => { if (r.error) throw Object.assign(r.error, { status: r.error.status ?? r.status }); };

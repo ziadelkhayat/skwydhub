@@ -8,7 +8,7 @@ export const ORD_ST: Record<string, string> = { review: "Call Center Review", dr
 export const TYPE_LBL: Record<string, string> = { dinein: "In Store", pickup: "Pickup", takeaway: "Pickup", delivery: "Delivery", fast: "In Store", other: "Other" };
 export const CHL: Record<string, string> = { pos: "POS", callcenter: "Call Center", online: "Web Ordering", web: "Web Ordering", marketplace: "Marketplace" };
 export const cutOf = (v?: string) => { const m = /^(\d{1,2}):(\d{2})/.exec(v || ""); return m ? Math.min(719, (+m[1]) * 60 + (+m[2])) : 0; };
-export const isoDay = (d: Date) => new Date(+d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const isoDay = (d: Date) => new Date(+d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 // business date = the store's business day when the order was closed (paid) — an order opened on the 28th and closed on the 3rd belongs to the 3rd;
 // a return counts on the day it was made; orders not closed (open, draft, declined, void) have no business date yet (—).
 // A store's day starts at its day start (or the company's day end); a store that ended its day early starts the next one then.
@@ -23,10 +23,10 @@ export function useBizDate() {
 }
 export const bizDateTxt = (d: string) => d ? fmtDate(d + "T12:00:00") : "—";
 export const camel = (r: any) => { const o: any = {}; for (const [k, v] of Object.entries(r)) o[k.replace(/_([a-z])/g, (_, c) => c.toUpperCase())] = v; if (o.tableNo != null) o.table = o.tableNo; return o; };
-export const invNo = (n: any) => n ? String(n).padStart(6, "0") : "";
+const invNo = (n: any) => n ? String(n).padStart(6, "0") : "";
 // every order, return included, has its own reference; a return gets a check number and an order number in sequence like a done order (older returns kept RET-)
 export const ordRef = (o: any) => o.status === "draft" && !o.no ? "Draft" : o.ref || (o.status === "refund" ? retNo(o) : o.no ? String(o.no) : o.invoiceNo ? invNo(o.invoiceNo) : "—");
-export const retNo = (o: any) => "RET-" + String(o.returnNo || "…").padStart(6, "0");
+const retNo = (o: any) => "RET-" + String(o.returnNo || "…").padStart(6, "0");
 export const chkNo = (o: any) => o.invoiceNo ? invNo(o.invoiceNo) : o.status === "refund" ? retNo(o) : "—";
 // web ordering and the marketplace are sales channels; their orders always come from the API
 export const srcOf = (o: any) => ["online", "web", "marketplace", "api"].includes(o.channel) || /^(web|website)$/i.test(o.source || "") ? "API" : o.source && o.source.toUpperCase() !== "POS" ? o.source : "";

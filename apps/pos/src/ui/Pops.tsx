@@ -30,13 +30,13 @@ const typed = (k: string, s: string) => k === "c" ? "" : k === "b" ? s.slice(0, 
 /* ---------- Discount (same as the web POS's DiscWin / ItemDiscWin): tiles, several can be picked and add up ---------- */
 // qualification of a saved discount (Marketing → Discounts): "product" = items only, "both" = order and items, anything else = the order
 export const forItems = (d: any) => d.qualification === "product" || d.qualification === "both";
-export const forOrder = (d: any) => d.qualification !== "product";
+const forOrder = (d: any) => d.qualification !== "product";
 // a custom discount: the cashier types a % or an amount (the role decides which), as a tile before the saved ones;
 // free: not a saved discount, so it is kept as a plain % / amount (no setId) and named "Discount"
 export const FREE = (pct: boolean, amt: boolean) => [...(pct ? [{ id: "_free_pct", name: "Custom %", type: "pct", open: true, free: true }] : []), ...(amt ? [{ id: "_free_amt", name: "Custom amount", type: "fixed", open: true, free: true }] : [])];
 const freeOf = (type: "pct" | "amt") => (type === "pct" ? "_free_pct" : "_free_amt");
 type Pk = { set: any; value: number };
-export type DiscLine = { idx: number; name: string; qty: number; price: number; disc?: number; discPct?: number; discs?: LineDisc[] };
+type DiscLine = { idx: number; name: string; qty: number; price: number; disc?: number; discPct?: number; discs?: LineDisc[] };
 export type LineDiscRes = { idx: number; disc?: number; discPct?: number; discs?: LineDisc[] };
 
 // one tile per discount: its name with a % or $ icon, and its value (an open one: what was typed, or "Open %" / "Open amount")

@@ -26,7 +26,7 @@ const splitPhone = (p: string) => { const v = String(p || "").replace(/\s/g, "")
 const PHONE_LEN: Record<string, [number, number]> = { "+961": [8, 8], "+971": [9, 9], "+966": [9, 9], "+974": [8, 8], "+965": [8, 8], "+973": [8, 8], "+968": [8, 8], "+962": [9, 9], "+963": [9, 9], "+964": [10, 10],
   "+20": [10, 10], "+90": [10, 10], "+33": [9, 9], "+44": [10, 10], "+1": [10, 10], "+49": [10, 11], "+61": [9, 9] };
 // "" when the number has the right number of digits for its country, otherwise what's wrong (e.g. "Lebanon numbers have 8 digits after +961")
-export function phoneCheck(phone: string): string {
+function phoneCheck(phone: string): string {
   const p = String(phone || "").replace(/[^\d+]/g, ""); if (!p.replace(/\D/g, "")) return "Enter the phone number";
   const d = p.startsWith("+") ? CC.map(c => c[0]).sort((a, b) => b.length - a.length).find(c => p.startsWith(c)) || "" : ""; if (!d) return p.replace(/\D/g, "").length >= 7 ? "" : "Enter a valid phone number";
   const n = p.slice(d.length).replace(/\D/g, "").length, [a, b] = PHONE_LEN[d] || [6, 12]; if (n >= a && n <= b) return "";

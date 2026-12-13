@@ -14,7 +14,7 @@ const show = (t: Target | null) => { cur = t; subs.forEach(f => f()); };
 function useTarget() { const [, tick] = useState(0); useEffect(() => { const f = () => tick(n => n + 1); subs.add(f); return () => { subs.delete(f); }; }, []); return cur; }
 
 const KEY_H = 54, GAP = 7, PAD = 8;
-export const KB_H = PAD * 2 + KEY_H * 4 + GAP * 3;
+const KB_H = PAD * 2 + KEY_H * 4 + GAP * 3;
 /** how much of the bottom of the screen the keyboard covers (0 when closed); windows move up by this much */
 export const useKbHeight = () => (useTarget() ? KB_H : 0);
 

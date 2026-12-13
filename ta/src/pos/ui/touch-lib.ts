@@ -13,7 +13,7 @@ export const pageBg = (el: HTMLElement | null) => { for (let e = el; e; e = e.pa
 export const FnBack = createContext<(() => void) | null>(null);
 
 // every page title carries an icon: given, or picked from the title's first word(s)
-export const T_ICON: [RegExp, RemixiconComponentType][] = [[/^Orders on hold|^Hold|^Retrieve/, RiPauseCircleLine], [/^Orders/, RiFileListLine], [/^Tables?|^Change table|^Move|^Merge/, RiTableLine], [/^Pickup & Delivery/, RiRouteLine], [/^Driver/, RiSteering2Line], [/^Functions|^Home/, RiHome5Line], [/^Customer/, RiUserLine],
+const T_ICON: [RegExp, RemixiconComponentType][] = [[/^Orders on hold|^Hold|^Retrieve/, RiPauseCircleLine], [/^Orders/, RiFileListLine], [/^Tables?|^Change table|^Move|^Merge/, RiTableLine], [/^Pickup & Delivery/, RiRouteLine], [/^Driver/, RiSteering2Line], [/^Functions|^Home/, RiHome5Line], [/^Customer/, RiUserLine],
   [/^Charges/, RiMoneyDollarCircleLine], [/^Notes/, RiStickyNoteLine], [/^Tags/, RiPriceTag3Line], [/^Reports/, RiBarChartBoxLine], [/^(Open|Close) Till/, RiSafe2Line], [/^End (of )?day/i, RiMoonLine], [/^(Add |Edit )?Devices?|^Printers?/, RiComputerLine], [/^Sound/, RiVolumeUpLine], [/^Guests/, RiUserLine],
   [/^Discount/, RiPercentLine], [/^Void|^Return|^Approve/, RiForbidLine], [/^Split|^Payment|^Sale complete|^Price/, RiBankCardLine], [/^Receipt/, RiPrinterLine]];
 

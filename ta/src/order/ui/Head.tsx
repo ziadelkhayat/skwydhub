@@ -57,7 +57,7 @@ function LocCard({ onScan }: { onScan: () => void }) {
   return <div className="space-y-2">{out}</div>;
 }
 
-export function OpenBadge() {
+function OpenBadge() {
   const { open, hrs } = useOpen();
   return <Badge variant={open ? "success" : "error"} className="gap-1.5">{open && <span className="size-1.5 rounded-full bg-emerald-500" />}{open ? "Open now" : "Closed now"}{hrs && hrs !== "closed today" ? ` · ${hrs}` : ""}</Badge>;
 }
