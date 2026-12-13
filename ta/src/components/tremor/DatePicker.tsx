@@ -72,10 +72,10 @@ const TimeSegment = ({ segment, state }: TimeSegmentProps) => {
         // invalid (optional)
         'invalid:border-red-500 invalid:ring-2 invalid:ring-red-200 group-aria-[invalid=true]/time-input:border-red-500 group-aria-[invalid=true]/time-input:ring-2 group-aria-[invalid=true]/time-input:ring-red-200 group-aria-[invalid=true]/time-input:dark:ring-red-400/20',
         {
-          '!w-fit border-none bg-transparent px-0 text-gray-400 shadow-none':
+          '!w-fit border-none bg-transparent px-0 text-gray-500 dark:text-gray-400 shadow-none':
             isDecorator,
           hidden: isSpace,
-          'border-gray-300 bg-gray-100 text-gray-400 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-500':
+          'border-gray-300 bg-gray-100 text-gray-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400':
             state.isDisabled,
           '!bg-transparent !text-gray-400': !segment.isEditable,
         },
@@ -161,7 +161,7 @@ const triggerStyles = tv({
     // text color
     'text-gray-900 dark:text-gray-50',
     // placeholder color
-    'placeholder-gray-400 dark:placeholder-gray-500',
+    'placeholder-gray-500 dark:placeholder-gray-400',
     // hover
     'hover:bg-gray-50 hover:dark:bg-gray-950/50',
     // disabled
@@ -198,12 +198,12 @@ const Trigger = React.forwardRef<HTMLButtonElement, TriggerProps>(
           className={cx(triggerStyles({ hasError }), className)}
           {...props}
         >
-          <RiCalendar2Fill className="size-5 shrink-0 text-gray-400 dark:text-gray-600" />
+          <RiCalendar2Fill className="size-5 shrink-0 text-gray-500 dark:text-gray-400" />
           <span className="flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-left text-gray-900 dark:text-gray-50">
             {children ? (
               children
             ) : placeholder ? (
-              <span className="text-gray-400 dark:text-gray-600">
+              <span className="text-gray-500 dark:text-gray-400">
                 {placeholder}
               </span>
             ) : null}
@@ -965,7 +965,7 @@ const RangeDatePicker = ({
                       isRequired={props.required}
                     />
                   </div>
-                  <RiSubtractFill className="size-4 shrink-0 text-gray-400" />
+                  <RiSubtractFill className="size-4 shrink-0 text-gray-500 dark:text-gray-400" />
                   <div className="flex flex-1 items-center gap-x-2">
                     <span className="dark:text-gray-30 text-gray-700">
                       {translations?.end ?? 'End'}:
@@ -980,7 +980,7 @@ const RangeDatePicker = ({
                   </div>
                 </div>
               )}
-              {showRange && <p className="border-t border-gray-200 p-3 text-sm tabular-nums text-gray-500 dark:border-gray-800">
+              {showRange && <p className="border-t border-gray-200 p-3 text-sm tabular-nums text-gray-500 dark:text-gray-400 dark:border-gray-800">
                 {picking.current ? "Pick the last day" : <>{translations?.range ?? "Range"}: <span className="font-medium text-gray-900 dark:text-gray-50">{displayRange}</span></>}
               </p>}
             </div>

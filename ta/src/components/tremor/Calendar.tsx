@@ -117,7 +117,7 @@ const Calendar = ({
         nav: "gap-1 flex items-center rounded-full size-full justify-between p-4",
         table: "w-full border-collapse space-y-1",
         head_cell:
-          "w-9 font-medium text-sm sm:text-xs text-center text-gray-400 dark:text-gray-600 pb-2",
+          "w-9 font-medium text-sm sm:text-xs text-center text-gray-500 dark:text-gray-400 pb-2",
         row: "w-full mt-0.5",
         cell: cx(
           "relative p-0 text-center focus-within:relative",
@@ -137,7 +137,7 @@ const Calendar = ({
         ),
         day_disabled:
           "text-gray-300! dark:text-gray-700! line-through disabled:hover:bg-transparent",
-        day_outside: "text-gray-400 dark:text-gray-600",
+        day_outside: "text-gray-500 dark:text-gray-400",
         day_range_middle: cx(
           "rounded-none!",
           "aria-selected:bg-gray-100! aria-selected:text-gray-900!",
@@ -301,7 +301,7 @@ const Calendar = ({
                       "bg-white! dark:bg-gray-950!": selected,
                       "bg-gray-400! dark:bg-gray-600!":
                         selected && range_middle,
-                      "bg-gray-400 text-gray-400 dark:bg-gray-400 dark:text-gray-600":
+                      "bg-gray-400 text-gray-500 dark:bg-gray-400 dark:text-gray-400":
                         disabled,
                     },
                   )}

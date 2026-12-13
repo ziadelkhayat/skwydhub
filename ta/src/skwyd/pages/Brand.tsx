@@ -32,7 +32,7 @@ const shrink = (file: File) => new Promise<string>((res, rej) => { const r = new
 
 export default function BrandPage() {
   const s = useS(["brands", "branches", "settings", "users", "payment_methods", "order_sources"]), [sp, setSp] = useSearchParams(), nav = useNavigate(), { staff } = useAuth();
-  if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
+  if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const b = s.brands.find(x => x.id === sp.get("id"));
   if (!b) return <><PageBreadcrumb pageTitle="Brands" /><EmptyState text="This brand wasn't found."><Button type="button" variant="secondary" onClick={() => nav("/brands")}>Brands</Button></EmptyState></>;
   const brs = s.branches.filter(x => x.brandId === b.id && live(x)), settingsOpen = sp.get("settings") === "1";
@@ -43,7 +43,7 @@ export default function BrandPage() {
     <EditDialog key={b.id} cfg={CRUD.brands} s={s} row={b} onClose={() => nav("/brands")} inline={{
       head: btns => <PageHead back={<><Button asChild variant="secondary" className="gap-1.5 px-2.5 py-1.5"><Link to="/brands"><RiArrowLeftSLine className="size-4" />Brands</Link></Button></>} title={<>{b.name}</>} actions={<><Button type="button" variant="secondary" onClick={() => { const n = new URLSearchParams(sp); n.set("settings", "1"); setSp(n); scrollTo(0, 0); }} className="gap-2"><RiSettings5Line className="size-5" />Settings</Button>{btns}</>} />,
       after: <dl className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 border-t border-gray-200 pt-6 sm:grid-cols-2 dark:border-gray-800">{[["Stores", String(brs.length)], ["Created", fmtDate(b.createdAt)]].map(([l, v]) =>
-        <div key={l}><dt className="text-sm text-gray-500 dark:text-gray-500">{l}</dt><dd className="mt-1 text-sm font-medium text-gray-900 dark:text-gray-50">{v}</dd></div>)}</dl>,
+        <div key={l}><dt className="text-sm text-gray-500 dark:text-gray-400">{l}</dt><dd className="mt-1 text-sm font-medium text-gray-900 dark:text-gray-50">{v}</dd></div>)}</dl>,
     }} />
   </>;
 }
@@ -70,7 +70,7 @@ function Settings({ s, b, admin, back }: { s: Record<string, any[]>; b: any; adm
   }
   const field = (f: Fld) => {
     if (f.show && !f.show(v)) return null;
-    const lab = <Label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">{curL(f.l)}{f.req ? <span data-req className="text-red-500"> *</span> : null}</Label>;
+    const lab = <Label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">{curL(f.l)}{f.req ? <span data-req className="text-red-600 dark:text-red-500"> *</span> : null}</Label>;
     const help = f.n ? <p className="mb-2 text-xs text-gray-500 dark:text-gray-400" dangerouslySetInnerHTML={{ __html: f.n }} /> : null;
     if (f.t === "chk") return <div key={f.k} className="flex items-start gap-3 border-b border-gray-100 py-4 dark:border-gray-800"><Switch size="small" className="mt-0.5" disabled={!admin} checked={!!v[f.k]} onCheckedChange={x => set(f.k, x)} aria-label={f.l} /><div><b className="block text-sm font-medium text-gray-900 dark:text-gray-50">{curL(f.l)}</b>{help}</div></div>;
     let ctl: React.ReactNode;
@@ -78,11 +78,11 @@ function Settings({ s, b, admin, back }: { s: Record<string, any[]>; b: any; adm
     else if (f.t === "radio") ctl = <div className="flex flex-wrap gap-2">{(f.o as [string, string][]).map(([k, t]) => <ChoiceButton on={String(v[f.k]) === k} key={k} disabled={!admin} onClick={() => set(f.k, k)}
       >{t}</ChoiceButton>)}</div>;
     else if (f.t === "multi") { const o: [string, string][] = f.o(b), cur: string[] = v[f.k] || [];
-      ctl = <>{o.length ? <div className="flex flex-wrap gap-x-5 gap-y-2">{o.map(([k, t]) => <Label key={k} className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox disabled={!admin} checked={cur.includes(k)} onCheckedChange={(chk) => set(f.k, chk ? [...cur, k] : cur.filter(x => x !== k))} />{t}</Label>)}</div> : <p className="text-sm text-gray-500">Nothing to pick yet.</p>}
-        {f.none && <p className="mt-2 text-xs text-gray-500">Nothing ticked: {f.none}.</p>}</>; }
+      ctl = <>{o.length ? <div className="flex flex-wrap gap-x-5 gap-y-2">{o.map(([k, t]) => <Label key={k} className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox disabled={!admin} checked={cur.includes(k)} onCheckedChange={(chk) => set(f.k, chk ? [...cur, k] : cur.filter(x => x !== k))} />{t}</Label>)}</div> : <p className="text-sm text-gray-500 dark:text-gray-400">Nothing to pick yet.</p>}
+        {f.none && <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">Nothing ticked: {f.none}.</p>}</>; }
     else if (f.t === "select") ctl = <SelectNative aria-label={curL(f.l)} disabled={!admin} value={String(v[f.k] || "")} onChange={e => set(f.k, e.target.value)}>{(f.o(b) as [string, string][]).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative>;
     else if (f.t === "area") ctl = <Textarea aria-label={curL(f.l)} rows={3} disabled={!admin} value={v[f.k] || ""} onChange={e => set(f.k, e.target.value)} />;
-    else if (f.t === "img") ctl = <div className="flex flex-wrap items-center gap-3">{v[f.k] ? <img src={v[f.k]} alt="" className="h-16 max-w-40 rounded-lg border border-gray-200 object-contain dark:border-gray-800" /> : <span className="text-sm text-gray-500">No image</span>}
+    else if (f.t === "img") ctl = <div className="flex flex-wrap items-center gap-3">{v[f.k] ? <img src={v[f.k]} alt="" className="h-16 max-w-40 rounded-lg border border-gray-200 object-contain dark:border-gray-800" /> : <span className="text-sm text-gray-500 dark:text-gray-400">No image</span>}
       {admin && <><Button asChild variant="secondary" className="cursor-pointer gap-2"><Label>Choose photo<input type="file" accept="image/*" hidden onChange={async e => { const fl = e.target.files?.[0]; if (fl) { try { set(f.k, await shrink(fl)); } catch { toast("Couldn't read the picture.", "error"); } } }} /></Label></Button>
         {v[f.k] && <Button type="button" variant="secondary" onClick={() => set(f.k, "")} className="gap-1.5 px-2.5 py-1.5">Remove</Button>}</>}</div>;
     else ctl = <Input aria-label={curL(f.l)} type={f.t === "num" ? "number" : "text"} min={f.t === "num" ? 0 : undefined} disabled={!admin} placeholder={f.ph || ""} value={v[f.k] ?? ""} onChange={e => set(f.k, f.t === "num" ? (e.target.value === "" ? null : +e.target.value) : e.target.value)} />;

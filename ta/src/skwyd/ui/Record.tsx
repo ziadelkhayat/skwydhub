@@ -23,7 +23,7 @@ export function Kpis({ items, className }: { items: [React.ReactNode, React.Reac
     <dl className={"mx-auto mb-6 grid w-full grid-cols-2 gap-4 sm:gap-6 " + (className || (items.length > 4 ? "sm:grid-cols-3 lg:grid-cols-5" : "lg:grid-cols-4"))}>
       {items.map(([l, v], i) => (
         <Card key={i} className="p-4 sm:p-6">
-          <dt className="text-sm font-medium text-gray-500 dark:text-gray-500">{l}</dt>
+          <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">{l}</dt>
           <dd className="mt-2 text-xl font-semibold break-words text-gray-900 dark:text-gray-50">{v}</dd>
         </Card>
       ))}
@@ -38,7 +38,7 @@ export function InfoList({ rows, title = "Details", desc, act }: { rows: [string
       <dl className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map(([l, v]) => (
           <div key={l} className="min-w-0">
-            <dt className="text-sm text-gray-500 dark:text-gray-500">{l}</dt>
+            <dt className="text-sm text-gray-500 dark:text-gray-400">{l}</dt>
             <dd className="mt-1 text-sm font-medium break-words text-gray-900 dark:text-gray-50">{v}</dd>
           </div>
         ))}

@@ -7,7 +7,7 @@ export const chartColors = {
     bg: "bg-blue-500",
     stroke: "stroke-blue-500",
     fill: "fill-blue-500",
-    text: "text-blue-500",
+    text: "text-blue-600 dark:text-blue-500",
   },
   emerald: {
     bg: "bg-emerald-500",
@@ -31,7 +31,7 @@ export const chartColors = {
     bg: "bg-gray-500",
     stroke: "stroke-gray-500",
     fill: "fill-gray-500",
-    text: "text-gray-500",
+    text: "text-gray-500 dark:text-gray-400",
   },
   cyan: {
     bg: "bg-cyan-500",
@@ -88,7 +88,7 @@ export const getColorClassName = (
     bg: "bg-gray-500",
     stroke: "stroke-gray-500",
     fill: "fill-gray-500",
-    text: "text-gray-500",
+    text: "text-gray-500 dark:text-gray-400",
   }
   return chartColors[color]?.[type] ?? fallbackColor[type]
 }

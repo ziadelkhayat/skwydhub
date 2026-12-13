@@ -74,7 +74,7 @@ export default function PayrollPage() {
   const s = useS(["settings", "users", "work_requests", "branches", "brands"]), { staff } = useAuth();
   const tz = tzOf(s?.settings.find(x => x.id === "company"));   // dates and times in the business's time zone
   const [m, setM] = useState(today(tz).slice(0, 7)), [brand, setBrand] = useState(""), [branch, setBranch] = useState(""), [adj, setAdj] = useState<Row | null>(null), [setOpen, setSetOpen] = useState(false);
-  if (!s) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
+  if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const st = { ...DEF, ...((s.settings.find(x => x.id === "payroll_settings") as any) || {}) }, doc: any = s.settings.find(x => x.id === "payroll_" + m), closed = doc?.status === "closed";
   // only the keys changed are sent: the database merges them into the stored month, so another manager's change isn't lost
   const saveDoc = async (patch: any) => { await put("settings", "payroll_" + m, doc ? patch : { month: m, status: "draft", ...patch }); };
@@ -107,15 +107,15 @@ export default function PayrollPage() {
       </div>
       {closed && <Callout className="mb-6" variant="success" title={`Closed by ${doc.closedBy || "—"} on ${dmy(doc.closedAt)}`}>The figures are frozen; Reopen Month to change them.</Callout>}
       <dl className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">{kpis.map(([l, v]) => <Card key={l}>
-        <dt className="text-sm font-medium text-gray-500 dark:text-gray-500">{l}</dt><dd className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</dd></Card>)}</dl>
+        <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">{l}</dt><dd className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</dd></Card>)}</dl>
       <div className="space-y-3">
         <h3 className="font-semibold text-gray-900 dark:text-gray-50">Employees</h3>
         <div className="relative overflow-x-auto">
           {!lines.length ? <EmptyState text="Nobody to pay this month. Set each employee's pay on Edit Employee; hours come from clock-ins on the cashier app." />
             : <Table className="min-w-[1400px]"><TableHead><TableRow><TableHeaderCell>Employee</TableHeaderCell><TableHeaderCell>Pay</TableHeaderCell>{nums.map(h => <TableHeaderCell key={h} className="text-end">{h}</TableHeaderCell>)}<TableHeaderCell /></TableRow></TableHead>
               <TableBody>{lines.map(l => <TableRow key={l.id}>
-                <TableCell><span className="font-medium text-gray-900 dark:text-gray-50">{l.name}</span>{l.no && <span className="ms-1 text-xs text-gray-400">{l.no}</span>}{l.left && <span className="ms-1.5 text-xs font-medium text-amber-600 dark:text-amber-500">Left</span>}<span className="block text-xs text-gray-500">{l.job}</span>{l.miss ? <span className="block text-xs text-red-500">{l.miss} missing clock-out{l.miss === 1 ? "" : "s"} (not paid)</span> : null}</TableCell>
-                <TableCell>{l.type ? money(l.rate) + " " + (TY[l.type] || "").toLowerCase() : <span className="text-gray-400">No pay rate</span>}{l.unpaid ? <span className="block text-xs text-gray-500">{l.unpaid} unpaid day{l.unpaid === 1 ? "" : "s"}</span> : null}</TableCell>
+                <TableCell><span className="font-medium text-gray-900 dark:text-gray-50">{l.name}</span>{l.no && <span className="ms-1 text-xs text-gray-500 dark:text-gray-400">{l.no}</span>}{l.left && <span className="ms-1.5 text-xs font-medium text-amber-600 dark:text-amber-500">Left</span>}<span className="block text-xs text-gray-500 dark:text-gray-400">{l.job}</span>{l.miss ? <span className="block text-xs text-red-600 dark:text-red-500">{l.miss} missing clock-out{l.miss === 1 ? "" : "s"} (not paid)</span> : null}</TableCell>
+                <TableCell>{l.type ? money(l.rate) + " " + (TY[l.type] || "").toLowerCase() : <span className="text-gray-500 dark:text-gray-400">No pay rate</span>}{l.unpaid ? <span className="block text-xs text-gray-500 dark:text-gray-400">{l.unpaid} unpaid day{l.unpaid === 1 ? "" : "s"}</span> : null}</TableCell>
                 <TableCell className="text-end">{l.days}</TableCell><TableCell className="text-end">{(+l.hrs).toFixed(1)}</TableCell><TableCell className="text-end">{l.ot ? (+l.ot).toFixed(1) : "—"}</TableCell><TableCell className="text-end">{money(l.base)}</TableCell>
                 <TableCell className="text-end">{l.otPay ? money(l.otPay) : "—"}</TableCell><TableCell className="text-end">{l.leavePay ? money(l.leavePay) : l.paidLeave ? l.paidLeave + "d" : "—"}</TableCell><TableCell className="text-end">{l.bonus ? money(l.bonus) : "—"}</TableCell>
                 <TableCell className="text-end">{money(l.gross)}</TableCell><TableCell className="text-end">{neg(l.ssE)}</TableCell><TableCell className="text-end">{neg(l.tax)}</TableCell><TableCell className="text-end">{neg(l.deduction)}</TableCell><TableCell className="text-end">{neg(l.advance)}</TableCell>
@@ -125,17 +125,17 @@ export default function PayrollPage() {
                 {["base", "otPay", "leavePay", "bonus", "gross"].map(k => <TableCell key={k} className="text-end">{money(tot(k))}</TableCell>)}{["ssE", "tax", "deduction", "advance"].map(k => <TableCell key={k} className="text-end">{neg(tot(k))}</TableCell>)}
                 <TableCell className="text-end font-semibold text-gray-900 dark:text-gray-50">{money(tot("net"))}</TableCell><TableCell /></TableRow></TableFoot></Table>}
         </div>
-        <p className="border-t border-gray-100 px-5 py-3 text-xs text-gray-500 sm:px-6 dark:border-gray-800">Hourly: rate × regular hours. Daily: rate × days worked. Monthly: salary less unpaid leave days (salary ÷ {+st.workDays || 26}). Overtime is hours over {+st.otAfter || 8} a day at {+st.otRate || 1.5}× the hourly equivalent. Paid leave (annual and sick) is paid at {+st.otAfter || 8} hours a day for hourly and daily staff. Leave isn't counted on {offDays(st).length ? offDays(st).map(d => WD[d]).join(", ") : "any day"} (weekly days off).{" "}
+        <p className="border-t border-gray-100 px-5 py-3 text-xs text-gray-500 dark:text-gray-400 sm:px-6 dark:border-gray-800">Hourly: rate × regular hours. Daily: rate × days worked. Monthly: salary less unpaid leave days (salary ÷ {+st.workDays || 26}). Overtime is hours over {+st.otAfter || 8} a day at {+st.otRate || 1.5}× the hourly equivalent. Paid leave (annual and sick) is paid at {+st.otAfter || 8} hours a day for hourly and daily staff. Leave isn't counted on {offDays(st).length ? offDays(st).map(d => WD[d]).join(", ") : "any day"} (weekly days off).{" "}
           {+st.breakMin ? `An unpaid break of ${+st.breakMin} minutes comes off each day worked over ${+(st.breakAfter ?? 6)} hours. ` : ""}Employees who were deleted are still paid for the month's clock-ins and leave.{" "}
           {+st.ssEmp || +st.taxRate ? `Social security: ${+st.ssEmp || 0}% employee, ${+st.ssEr || 0}% employer${+st.ssCap ? ` on pay up to ${money(st.ssCap)}` : ""}, for employees marked as registered. Tax: ${+st.taxRate || 0}% above ${money(st.taxFree)}.` : "Social security and tax are off: set their rates in Settings."}</p>
       </div>
       <div className="relative w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xs dark:border-gray-900 dark:bg-[#090E1A] mt-6">
         <h3 className="px-5 py-4 text-lg font-semibold text-gray-800 sm:px-6 dark:text-gray-50">Cost By Store</h3>
         <div className="max-w-full overflow-x-auto border-t border-gray-200 dark:border-gray-800"><Table className="min-w-full"><TableHead><TableRow><TableHeaderCell>Store</TableHeaderCell><TableHeaderCell className="text-end">Gross Pay</TableHeaderCell><TableHeaderCell className="text-end">Share</TableHeaderCell></TableRow></TableHead>
-          <TableBody>{Object.entries(byBr).sort((x, z) => z[1] - x[1]).map(([b, v]) => <TableRow key={b}><TableCell>{b ? s.branches.find(x => x.id === b)?.name || "—" : <span className="text-gray-400">No clock-ins (salary only)</span>}</TableCell>
+          <TableBody>{Object.entries(byBr).sort((x, z) => z[1] - x[1]).map(([b, v]) => <TableRow key={b}><TableCell>{b ? s.branches.find(x => x.id === b)?.name || "—" : <span className="text-gray-500 dark:text-gray-400">No clock-ins (salary only)</span>}</TableCell>
             <TableCell className="text-end">{money(v)}</TableCell><TableCell className="text-end">{tot("gross") ? (v / tot("gross") * 100).toFixed(1) + "%" : "—"}</TableCell></TableRow>)}
             {!Object.keys(byBr).length && <TableRow><TableCell colSpan={3}>—</TableCell></TableRow>}</TableBody></Table></div>
-        <p className="border-t border-gray-100 px-5 py-3 text-xs text-gray-500 sm:px-6 dark:border-gray-800">Each employee's gross pay is split across stores by the hours they clocked at each.</p>
+        <p className="border-t border-gray-100 px-5 py-3 text-xs text-gray-500 dark:text-gray-400 sm:px-6 dark:border-gray-800">Each employee's gross pay is split across stores by the hours they clocked at each.</p>
       </div>
       {adj && <AdjustDialog u={adj} j={(doc?.lines || {})[adj.id] || {}} onClose={() => setAdj(null)} onSave={async j => { await putSetting("payroll_" + m, ["lines", adj.id], j); }} />}
       {setOpen && <PaySettings st={st} onClose={() => setSetOpen(false)} />}
@@ -172,14 +172,14 @@ function PaySettings({ st, onClose }: { st: any; onClose: () => void }) {
           <h4 className="col-span-full mt-2 text-base font-semibold text-gray-900 dark:text-gray-50">Breaks And Days Off</h4>
           <F l="Unpaid Break (Minutes)" help="Taken off each day worked longer than the hours beside it. The time clock doesn't record breaks. Leave empty for none."><Input type="number" min="0" step="1" placeholder="None" value={v.breakMin ?? ""} onChange={e => set("breakMin", e.target.value)} /></F>
           <F l="For Days Over (Hours)"><Input type="number" min="0" step="any" placeholder="6" value={v.breakAfter ?? ""} onChange={e => set("breakAfter", e.target.value)} /></F>
-          <div className="col-span-full"><p className="mb-2 text-sm font-medium text-gray-900 dark:text-gray-50">Weekly Days Off</p><p className="mb-3 text-xs text-gray-500">Annual, sick and unpaid leave isn't counted on these days.</p>
+          <div className="col-span-full"><p className="mb-2 text-sm font-medium text-gray-900 dark:text-gray-50">Weekly Days Off</p><p className="mb-3 text-xs text-gray-500 dark:text-gray-400">Annual, sick and unpaid leave isn't counted on these days.</p>
             <div className="flex flex-wrap gap-x-5 gap-y-2">{WD.map((d, i) => <Label key={d} className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={wo.includes(i)} onCheckedChange={c => setWo(w => c === true ? [...w.filter(x => x !== i), i].sort((x, y) => x - y) : w.filter(x => x !== i))} />{d}</Label>)}</div></div>
           <h4 className="col-span-full mt-2 text-base font-semibold text-gray-900 dark:text-gray-50">Social Security</h4>
           {num("ssEmp", "Employee Share (%)", "0")}{num("ssEr", "Employer Share (%)", "0")}
           <F l="Monthly Pay Cap" help={'Only for employees ticked "Registered for social security" on Edit Employee.'}><Input type="number" min="0" step="any" placeholder="No cap" value={v.ssCap ?? ""} onChange={e => set("ssCap", e.target.value)} /></F><div />
           <h4 className="col-span-full mt-2 text-base font-semibold text-gray-900 dark:text-gray-50">Income Tax</h4>
           {num("taxRate", "Tax Rate (%)", "0")}{num("taxFree", "Tax-Free Amount A Month", "0")}
-          <p className="col-span-full text-xs text-gray-500">Rates change by law; check them with your accountant. Leave at 0 to turn a deduction off.</p>
+          <p className="col-span-full text-xs text-gray-500 dark:text-gray-400">Rates change by law; check them with your accountant. Leave at 0 to turn a deduction off.</p>
         </div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
           <Button type="button" onClick={async () => { try { await put("settings", "payroll_settings", { otAfter: +v.otAfter || 8, otRate: +v.otRate || 1.5, workDays: +v.workDays || 26, ssEmp: +v.ssEmp || 0, ssEr: +v.ssEr || 0, ssCap: +v.ssCap || 0, taxRate: +v.taxRate || 0, taxFree: +v.taxFree || 0, breakMin: Math.max(0, Math.round(+v.breakMin || 0)), breakAfter: v.breakAfter === "" || v.breakAfter == null ? 6 : Math.max(0, +v.breakAfter || 0), weekOff: wo }); toast("Payroll settings saved"); onClose(); } catch { toast("Couldn't save.", "error"); } }}>Save</Button></div>

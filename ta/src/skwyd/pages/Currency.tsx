@@ -36,7 +36,7 @@ export default function CurrencyPage() {
   const [setsSeen, setSetsSeen] = useState<any>(null);
   if (sets !== setsSeen) { setSetsSeen(sets); if (sets && !d) { setD({ currency: co.currency || "USD", currencySymbol: co.currencySymbol || "", priceDecimals: Math.min(2, co.priceDecimals ?? 2), currency2: co.currency2 || "", currencySymbol2: co.currencySymbol2 || "", rate2: co.rate2 ?? "", decimals2: co.decimals2 ?? 0 });
     setOn2(!!co.currency2); const sp = (v: any) => String(v || "").split(",").map(x => x.trim()).filter(Boolean); setQt({ 1: sp(co.quickTender), 2: sp(co.quickTender2) }); } }   // the saved settings, once they load
-  if (!d) return <p className="p-6 text-sm text-gray-500">Loading…</p>;
+  if (!d) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const locked = !!co.country, set = (k: string, v: any) => setD((o: any) => ({ ...o, [k]: v }));
   const dec = (k: number) => k === 1 ? Math.min(2, +d.priceDecimals) : (+d.decimals2 || 0);
   function qtCheck(k: number) {
@@ -80,7 +80,7 @@ export default function CurrencyPage() {
             <F l="Main currency symbol" req><SelectNative disabled={!admin} value={d.currencySymbol} onChange={e => set("currencySymbol", e.target.value)}><option value="">Choose…</option>{syms(d.currency, d.currencySymbol).map(s => <option key={s}>{s}</option>)}</SelectNative></F>
             <F l="Main currency decimals" req><SelectNative disabled={!admin} value={d.priceDecimals} onChange={e => set("priceDecimals", +e.target.value)}>{[0, 1, 2].map(n => <option key={n} value={n}>{n}</option>)}</SelectNative></F>
           </div>
-          <p className="mt-3 text-xs text-gray-500">Menu prices, totals and reports are in the main currency.</p>
+          <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">Menu prices, totals and reports are in the main currency.</p>
           <div className="mt-6 grid grid-cols-1 items-start gap-4 xl:grid-cols-2"><QuickTender code={d.currency} list={qt[1]} set={l => setQt(q => ({ ...q, 1: l }))} admin={admin} />
             <Rounding k={1} code={d.currency} dec={dec(1)} saved={co.roundRules1 || []} admin={admin} /></div>
         </TCard>
@@ -94,7 +94,7 @@ export default function CurrencyPage() {
               <F l={`Exchange rate (1 ${d.currency} =)`} req><Input type="number" min="0" step="any" disabled={!admin} placeholder="e.g. 89500" value={d.rate2} onChange={e => set("rate2", e.target.value)} /></F>
               <F l="Secondary currency decimals" req><SelectNative disabled={!admin} value={d.decimals2} onChange={e => set("decimals2", +e.target.value)}>{[0, 1, 2].map(n => <option key={n} value={n}>{n}</option>)}</SelectNative></F>
             </div>
-            <p className="mt-3 text-xs text-gray-500">Shown next to totals in the POS, on receipts, in the call center and online. The cashier can take cash in either currency, or both, and the change is shown in both.</p>
+            <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">Shown next to totals in the POS, on receipts, in the call center and online. The cashier can take cash in either currency, or both, and the change is shown in both.</p>
             {d.currency2 && <div className="mt-6 grid grid-cols-1 items-start gap-4 xl:grid-cols-2"><QuickTender code={d.currency2} list={qt[2]} set={l => setQt(q => ({ ...q, 2: l }))} admin={admin} />
               <Rounding k={2} code={d.currency2} dec={dec(2)} saved={co.roundRules2 || []} admin={admin} /></div>}
           </>}
@@ -109,11 +109,11 @@ function QuickTender({ code, list, set, admin }: { code: string; list: string[];
   return (
     <div className="rounded-md border border-gray-200 p-4 dark:border-gray-800">
       <div className="mb-3 flex items-center gap-2"><span className="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600 dark:bg-gray-900 dark:text-gray-300">{code}</span>
-        <b className="text-sm font-medium text-gray-900 dark:text-gray-50">Quick Tender · {curName(code)}</b><span className="ms-auto text-xs text-gray-500">{list.length} amount{list.length === 1 ? "" : "s"}</span></div>
+        <b className="text-sm font-medium text-gray-900 dark:text-gray-50">Quick Tender · {curName(code)}</b><span className="ms-auto text-xs text-gray-500 dark:text-gray-400">{list.length} amount{list.length === 1 ? "" : "s"}</span></div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{list.map((v, i) => (
-        <div key={i} className="flex items-center gap-1"><span className="w-4 text-xs text-gray-400">{i + 1}</span>
+        <div key={i} className="flex items-center gap-1"><span className="w-4 text-xs text-gray-500 dark:text-gray-400">{i + 1}</span>
           <Input inputMode="decimal" disabled={!admin} aria-label={"Amount " + (i + 1)} value={v} onChange={e => set(list.map((x, j) => j === i ? e.target.value : x))} className="flex-1" />
-          {admin && <Button variant="ghost" type="button" aria-label="Remove amount" onClick={() => set(list.filter((_, j) => j !== i))} className="aspect-square p-1 text-gray-400 hover:text-red-600">×</Button>}</div>))}</div>
+          {admin && <Button variant="ghost" type="button" aria-label="Remove amount" onClick={() => set(list.filter((_, j) => j !== i))} className="aspect-square p-1 text-gray-500 dark:text-gray-400 hover:text-red-600">×</Button>}</div>))}</div>
       {admin && <Button type="button" variant="secondary" className="gap-1.5 px-2.5 py-1.5 mt-3" disabled={list.length >= 6} onClick={() => set([...list, ""])}><RiAddLine className="size-4" />Add Amount</Button>}
     </div>);
 }
@@ -132,16 +132,16 @@ function Rounding({ k, code, dec, saved, admin }: { k: number; code: string; dec
   return (
     <div className="rounded-md border border-gray-200 p-4 dark:border-gray-800">
       <div className="mb-3 flex items-center gap-2"><span className="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600 dark:bg-gray-900 dark:text-gray-300">{code}</span>
-        <b className="text-sm font-medium text-gray-900 dark:text-gray-50">Rounding · {curName(code)}</b><span className="ms-auto text-xs text-gray-500">{l.length} rule{l.length === 1 ? "" : "s"}</span></div>
-      <div className="mb-3 flex gap-1">{Array.from({ length: 10 }, (_, d) => { const x = dig(d); return <span key={d} className={cx("flex size-7 items-center justify-center rounded-md text-xs font-medium", x === "up" ? "bg-emerald-50 text-emerald-900 ring-1 ring-inset ring-emerald-600/30 dark:bg-emerald-400/10 dark:text-emerald-400 dark:ring-emerald-400/20" : x === "down" ? "bg-red-50 text-red-900 ring-1 ring-inset ring-red-600/20 dark:bg-red-400/10 dark:text-red-400 dark:ring-red-400/20" : "bg-gray-100 text-gray-500 dark:bg-gray-900")}>{d}</span>; })}</div>
-      <div className="space-y-2">{!l.length ? <p className="text-sm text-gray-500">No rules: totals are not rounded.</p> : l.map((r, i) => (
+        <b className="text-sm font-medium text-gray-900 dark:text-gray-50">Rounding · {curName(code)}</b><span className="ms-auto text-xs text-gray-500 dark:text-gray-400">{l.length} rule{l.length === 1 ? "" : "s"}</span></div>
+      <div className="mb-3 flex gap-1">{Array.from({ length: 10 }, (_, d) => { const x = dig(d); return <span key={d} className={cx("flex size-7 items-center justify-center rounded-md text-xs font-medium", x === "up" ? "bg-emerald-50 text-emerald-900 ring-1 ring-inset ring-emerald-600/30 dark:bg-emerald-400/10 dark:text-emerald-400 dark:ring-emerald-400/20" : x === "down" ? "bg-red-50 text-red-900 ring-1 ring-inset ring-red-600/20 dark:bg-red-400/10 dark:text-red-400 dark:ring-red-400/20" : "bg-gray-100 text-gray-600 dark:bg-gray-900 dark:text-gray-400")}>{d}</span>; })}</div>
+      <div className="space-y-2">{!l.length ? <p className="text-sm text-gray-500 dark:text-gray-400">No rules: totals are not rounded.</p> : l.map((r, i) => (
         <div key={i} className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">From<Input type="number" min={0} max={9} disabled={!admin} value={r.from} onChange={e => setL(l.map((x, j) => j === i ? { ...x, from: e.target.value } : x))} className="w-16" />
           to<Input type="number" min={0} max={9} disabled={!admin} value={r.to} onChange={e => setL(l.map((x, j) => j === i ? { ...x, to: e.target.value } : x))} className="w-16" />
           <Label className="ms-2 flex items-center gap-2">Round up<Switch disabled={!admin} checked={!!r.up} onCheckedChange={v => setL(l.map((x, j) => j === i ? { ...x, up: !!v } : x))} /></Label>
-          {admin && <Button variant="ghost" type="button" aria-label="Delete" onClick={() => setL(l.filter((_, j) => j !== i))} className="aspect-square p-1 ms-auto text-gray-400 hover:text-red-600"><RiDeleteBinLine className="size-4.5" /></Button>}</div>))}</div>
-      {err && <p className="mt-2 text-sm text-red-500">{err}</p>}
+          {admin && <Button variant="ghost" type="button" aria-label="Delete" onClick={() => setL(l.filter((_, j) => j !== i))} className="aspect-square p-1 ms-auto text-gray-500 dark:text-gray-400 hover:text-red-600"><RiDeleteBinLine className="size-4.5" /></Button>}</div>))}</div>
+      {err && <p className="mt-2 text-sm text-red-600 dark:text-red-500">{err}</p>}
       {admin && <div className="mt-3 flex flex-wrap gap-2"><Button type="button" variant="secondary" onClick={() => { const last = l[l.length - 1]; setL([...l, { from: last ? Math.min(9, +last.to + 1) : 0, to: 9, up: !!last }]); }} className="gap-1.5 px-2.5 py-1.5"><RiAddLine className="size-4" />Add Rule</Button>
         {l.length > 0 && <Button type="button" variant="ghost" onClick={() => setL([])} className="gap-1.5 px-2.5 py-1.5">Clear All</Button>}<Button type="button" className="gap-1.5 px-2.5 py-1.5 ms-auto" onClick={save}>Save Rules</Button></div>}
-      <p className="mt-3 text-xs text-gray-500">The deciding digit is the last digit of the amount at this currency's {dec} decimal place{dec === 1 ? "" : "s"}. Round down sets it to 0; round up sets it to 0 and adds one to the digit before it. For example {ex}: the deciding digit is 7.</p>
+      <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">The deciding digit is the last digit of the amount at this currency's {dec} decimal place{dec === 1 ? "" : "s"}. Round down sets it to 0; round up sets it to 0 and adds one to the digit before it. For example {ex}: the deciding digit is 7.</p>
     </div>);
 }
