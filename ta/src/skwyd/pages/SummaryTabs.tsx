@@ -14,7 +14,7 @@ import { fmtDateTime, money, openWin } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { live } from "../crud/crud-lib";
 import { EmptyState } from "../ui/EmptyState";
-import { moveType, rpcAll, stockAll, unitCost } from "./inv-lib";
+import { levelOf, levelState, levelsDoc, moveType, rpcAll, stockAll, unitCost } from "./inv-lib";
 import { addDay, dayStart, tzOf } from "../ui/date-lib";
 import { rowKeys, rowRing } from "@/lib/row-keys";
 
@@ -107,14 +107,17 @@ export function InventoryTab({ locIds, from, to }: { locIds: string[] | null; fr
   const docs = (useCol("inv_docs") || []).filter(live), items = useCol("inv_items") || [], stores = useCol("branches") || [], whs = useCol("warehouses") || [];
   const [stock, setStock] = useState<any[] | null>(null), [hist, setHist] = useState<any[] | null>(null);
   useEffect(() => { void stockAll().then(({ data }) => setStock(data || [])); }, []);
-  const tz = tzOf((useCol("settings") || []).find((x: Row) => x.id === "company")), histKey = JSON.stringify([from, to, tz]), [histSeen, setHistSeen] = useState<string | null>(null);
+  const sets = useCol("settings") || [], tz = tzOf(sets.find((x: Row) => x.id === "company")), histKey = JSON.stringify([from, to, tz]), [histSeen, setHistSeen] = useState<string | null>(null);
   if (histKey !== histSeen) { setHistSeen(histKey); setHist(null); }
   useEffect(() => { void rpcAll("skwyd_inv_history", { p_from: dayStart(from, tz).toISOString(), p_to: new Date(+dayStart(addDay(to, 1), tz) - 1).toISOString(), p_loc: null, p_item: null }).then(({ data }) => setHist(data)); }, [from, to, tz]);
   const has = (id?: string) => !locIds || (!!id && locIds.includes(id)), locName = (id?: string) => stores.find(s => s.id === id)?.name || whs.find(w => w.id === id)?.name || "—";
   const inPer = (d: Row) => { const t = String(d.receivedAt || d.submittedAt || d.createdAt || "").slice(0, 10); return t >= from && t <= to; };
   const mine = docs.filter(d => has(d.locationId) || has(d.destId)), uc = unitCost(items), itemOf = (id: string) => items.find(i => i.id === id);
   const pending = mine.filter(d => d.status === "pending" && docRoute(d)).sort((a, b) => String(b.submittedAt || b.createdAt).localeCompare(String(a.submittedAt || a.createdAt)));
-  const low = (stock || []).filter(r => has(r.location_id)).map(r => ({ r, it: itemOf(r.item_id) })).filter(({ r, it }) => it && live(it) && +it.minLevel > 0 && +r.qty < +it.minLevel);
+  // every item with a minimum at a place in view, under it there (an item never counted there counts as 0)
+  const levels = levelsDoc(sets), qtyAt = (loc: string, id: string) => { const r = (stock || []).find(x => x.location_id === loc && x.item_id === id); return r ? +r.qty : undefined; };
+  const low = !stock ? [] : Object.entries(levels).flatMap(([id, per]) => Object.keys(per).filter(loc => has(loc)).map(loc => ({ loc, it: itemOf(id), lv: levelOf(levels, id, loc), q: qtyAt(loc, id) })))
+    .filter(x => x.it && live(x.it) && ["out", "low"].includes(levelState(x.q, x.lv)));
   const top = (type: string) => { const m = new Map<string, number>(); (hist || []).filter(r => has(r.branch_id) && moveType(r) === type).forEach(r => m.set(r.item_id, (m.get(r.item_id) || 0) + Math.abs(+r.delta || 0) * (+uc(itemOf(r.item_id)) || 0)));
     return [...m.entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id, v]) => ({ name: String(itemOf(id)?.name || "—"), value: v })); };
   const wasted = top("Waste"), used = top("Sale");
@@ -128,8 +131,8 @@ export function InventoryTab({ locIds, from, to }: { locIds: string[] | null; fr
       onRow={i => openWin(`/${docRoute(pending[i])}?id=${pending[i].id}`)} />
     <StatTable title="Items Reached Low Level" empty={stock ? "Set a minimum level for your inventory items to know when they're low in stock." : "Loading stock…"}
       cols={[["Item"], ["Location"], ["Quantity", true], ["Minimum", true]]}
-      rows={low.slice(0, 50).map(({ r, it }) => [it!.name, locName(r.location_id), `${(+r.qty).toLocaleString()} ${it!.storageUnit || ""}`, `${(+it!.minLevel).toLocaleString()} ${it!.storageUnit || ""}`])}
-      onRow={i => openWin("/inv-item?id=" + low[i].it!.id)} />
+      rows={low.slice(0, 50).map(({ loc, it, lv, q }) => [it!.name, locName(loc), `${(q ?? 0).toLocaleString()} ${it!.storageUnit || ""}`, lv.min == null ? "—" : `${lv.min.toLocaleString()} ${it!.storageUnit || ""}`])}
+      onRow={i => openWin("/inv-levels?low=1&loc=" + low[i].loc)} />
     <div className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-2">
       {([["Top Wasted Items by Cost", wasted, "Your most wasted items will appear here."], ["Top Consumed Items by Cost", used, "Your most consumed items will appear here."]] as const).map(([t, l, e]) => (
         <section key={t}><h2 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{t}</h2>

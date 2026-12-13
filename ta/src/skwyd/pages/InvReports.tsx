@@ -8,17 +8,23 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // (purchases received by item and supplier). Same data, filters and exports as the current portal.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Button } from "@/components/tremor/Button";
-import { money } from "@/lib/util";
+import { money, openWin } from "@/lib/util";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
 import { RangeInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
 import { SegTabs } from "../ui/SegTabs";
-import { addDays, csv, dmy, hm, today } from "./em";
+import { addDays, csv, dmy, hm, today, who } from "./em";
 import { addDay, bizDateOf, dayStart, tzOf } from "../ui/date-lib";
-import { moveType, rpcAll, stockAll, unitCost } from "./inv-lib";
+import { levelOf, levelState, levelsDoc, LVL_TXT, moveType, packOf, rpcAll, stockAll, supLinks, toOrder, unitCost } from "./inv-lib";
+import { Badge } from "@/components/tremor/Badge";
+import { Callout } from "@/components/tremor/Callout";
+import { useAuth } from "@/lib/auth-context";
+import { newId, put, refresh } from "@/lib/db";
+import { askYes } from "../ui/confirm-lib";
+import { toast } from "../ui/toast-lib";
 
 const n2 = (v: any) => (+v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
 const fx = (v: any) => (+v || 0).toLocaleString("en-US", { maximumFractionDigits: 5 });
@@ -35,36 +41,57 @@ const Head = ({ title, back, children }: { title: string; back: () => void; chil
 const BrandSel = ({ s, v, set }: { s: S; v: string; set: (x: string) => void }) => <FilterSelect multiple title="Brand" value={v} onChange={v => set(v)} all="All Brands" options={s.brands.filter(live).map(b => ({ value: String(b.id), label: String(b.name) }))} />;
 
 export function InvLevelsPage() {
-  const s = useS(["inv_items", "inv_categories", "branches", "warehouses", "brands"]), nav = useNavigate();
-  const [brand, setBrand] = useState(""), [loc0, setLoc] = useState(""), [cat, setCat] = useState(""), [q, setQ] = useState(""), [low, setLow] = useState("all"), [stock, setStock] = useState<Record<string, Record<string, number>> | null>(null), [tick, setTick] = useState(0);
+  const s = useS(["inv_items", "inv_categories", "branches", "warehouses", "brands", "settings", "suppliers"]), nav = useNavigate(), { staff } = useAuth(), [sp] = useSearchParams();
+  const [brand, setBrand] = useState(""), [loc0, setLoc] = useState(sp.get("loc") || ""), [cat, setCat] = useState(""), [q, setQ] = useState(""), [low, setLow] = useState(sp.get("low") ? "low" : "all"), [stock, setStock] = useState<Record<string, Record<string, number>> | null>(null), [tick, setTick] = useState(0), [busy, setBusy] = useState(false);
   const stockKey = JSON.stringify(tick), [stockSeen, setStockSeen] = useState<string | null>(null);
   if (stockKey !== stockSeen) { setStockSeen(stockKey); setStock(null); }
   useEffect(() => { void stockAll().then(({ data }) => { const m: any = {}; (data || []).forEach((r: any) => (m[r.location_id] ||= {})[r.item_id] = +r.qty); setStock(m); }); }, [tick]);
   if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const { locs } = locsOf(s, brand), loc = locs.some(([id]) => id === loc0) ? loc0 : locs[0]?.[0] || "", uc = unitCost(s.inv_items), qq = q.trim().toLowerCase();
+  const levels = levelsDoc(s.settings), links = supLinks(s.settings);
   const catNames = (() => { const m = s.inv_categories.filter(live).map(c => c.name); s.inv_items.forEach(i => { if (i.category && !m.includes(i.category)) m.push(i.category); }); return m.sort((a, b) => a.localeCompare(b)); })();
+  const TAB: Record<string, string[]> = { low: ["out", "low"], par: ["out", "low", "par"], over: ["over"] };
   const rows = s.inv_items.filter(live).filter(i => inSel(cat, i.category) && (!qq || (i.name + " " + (i.sku || "") + " " + (i.barcode || "")).toLowerCase().includes(qq)))
     .sort((a, b) => (a.sku || "").localeCompare(b.sku || "", undefined, { numeric: true }) || a.name.localeCompare(b.name))
-    .map(it => { const qn = loc ? stock?.[loc]?.[it.id] : undefined, cost = +uc(it) || 0, min = +it.minLevel || 0, st = qn === undefined ? "none" : qn <= 0 ? "out" : min > 0 && qn < min ? "low" : "ok"; return { it, qn, cost, value: (+(qn ?? 0) || 0) * cost, st }; })
-    .filter(r => low === "all" || r.st === "low" || r.st === "out");
+    .map(it => { const qn = loc ? stock?.[loc]?.[it.id] : undefined, cost = +uc(it) || 0, lv = levelOf(levels, it.id, loc), st = levelState(qn, lv); return { it, qn, cost, value: (+(qn ?? 0) || 0) * cost, lv, st, need: ["out", "low", "par"].includes(st) ? toOrder(qn, lv) : 0 }; })
+    .filter(r => low === "all" || TAB[low].includes(r.st));
+  const cnt = (k: string) => stock ? s.inv_items.filter(live).filter(it => TAB[k].includes(levelState(stock[loc]?.[it.id], levelOf(levels, it.id, loc)))).length : 0;
+  const lv = (v?: number) => v == null ? "—" : fx(v);
+  // one purchase order draft per supplier for what's under par here, in whole packs when the supplier sells in packs
+  async function makePo() {
+    const need = rows.filter(r => r.need > 0); if (!need.length) return toast("Nothing here is below par.", "error");
+    const by: Record<string, any[]> = {};
+    need.forEach(r => { const l = links.find(x => x.itemId === r.it.id), pk = l && packOf(links, l.supplierId, r.it.id), size = +(pk?.packSize || 0);
+      const qty = size > 0 ? Math.ceil(r.need / size - 1e-9) * size : r.need, cost = size > 0 && pk?.packCost != null ? +pk.packCost / size : +r.it.cost || 0;
+      (by[l?.supplierId || ""] ||= []).push({ itemId: r.it.id, qty: +qty.toFixed(4), cost: +cost.toFixed(5) }); });
+    const sups = Object.keys(by), name = (id: string) => s!.suppliers.find(x => x.id === id)?.name || "no supplier";
+    if (!(await askYes(`Create ${sups.length} purchase order draft${sups.length > 1 ? "s" : ""} for ${locs.find(x => x[0] === loc)?.[1] || "this place"}?\n\n${sups.map(k => `${name(k)}: ${by[k].length} item${by[k].length > 1 ? "s" : ""}`).join("\n")}\n\nQuantities bring each item back to its par level${links.some(l => +(l.packSize || 0) > 0) ? ", rounded up to whole packs" : ""}. Check them before submitting.`, "Create"))) return;
+    setBusy(true);
+    try { for (const k of sups) await put("inv_docs", newId("idoc"), { kind: "purchase", reason: "po", status: "draft", createdBy: who(staff), locationId: loc, supplierId: k || null, items: by[k], additionalCost: 0, direction: "deduct", notes: "From Inventory Levels (below par)" });
+      refresh("inv_docs"); toast(`${sups.length} purchase order draft${sups.length > 1 ? "s" : ""} created`); void nav("/po"); }
+    catch (e: any) { toast("Couldn't create: " + (e?.message || e), "error"); } finally { setBusy(false); }
+  }
   return (
     <>
       <Head title="Inventory Levels" back={() => nav("/inventory-reports")}>
-        <Button type="button" variant="secondary" onClick={() => csv("inventory-levels.csv", [["Name", "SKU", "Barcode", "Storage Unit", "Quantity", "Cost Per Unit", "Total Cost"], ...rows.map(r => [r.it.name, r.it.sku || "", r.it.barcode || "", r.it.storageUnit || "", r.qn ?? 0, r.cost, +r.value.toFixed(5)])])} className="gap-2"><RiDownload2Line className="size-5" />Export</Button>
-        <Button type="button" variant="secondary" onClick={() => setTick(t => t + 1)} className="gap-2"><RiRefreshLine className="size-5" />Refresh</Button></Head>
+        <Button type="button" variant="secondary" onClick={() => csv("inventory-levels.csv", [["Name", "SKU", "Barcode", "Storage Unit", "Quantity", "Minimum", "Par", "Maximum", "Status", "To Order", "Cost Per Unit", "Total Cost"], ...rows.map(r => [r.it.name, r.it.sku || "", r.it.barcode || "", r.it.storageUnit || "", r.qn ?? 0, r.lv.min ?? "", r.lv.par ?? "", r.lv.max ?? "", LVL_TXT[r.st][0], r.need || "", r.cost, +r.value.toFixed(5)])])} className="gap-2"><RiDownload2Line className="size-5" />Export</Button>
+        <Button type="button" variant="secondary" onClick={() => setTick(t => t + 1)} className="gap-2"><RiRefreshLine className="size-5" />Refresh</Button>
+        <Button type="button" disabled={busy || !stock || !rows.some(r => r.need > 0)} onClick={() => void makePo()}>{busy ? "Creating…" : "Create Purchase Order"}</Button></Head>
+      {stock && cnt("low") > 0 && <Callout className="mb-4" variant="error" title={`${cnt("low")} item${cnt("low") > 1 ? "s are" : " is"} out of stock or below the minimum here`}>Open the Low Level tab, then Create Purchase Order to order them back up to par.</Callout>}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
-          <SegTabs value={low} onChange={setLow} items={[["all", "All"], ["low", "Low Level"]]} />
+          <SegTabs value={low} onChange={setLow} items={[["all", "All"], ["low", `Low Level${stock ? ` (${cnt("low")})` : ""}`], ["par", `Below Par${stock ? ` (${cnt("par")})` : ""}`], ["over", "Above Maximum"]]} />
           <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center"><BrandSel s={s} v={brand} set={setBrand} />
             <FilterSelect title="Store" value={loc} onChange={v => setLoc(v)} required options={locs.map(([id, n]) => ({ value: String(id), label: String(n) }))} />
             <FilterSelect multiple title="Category" value={cat} onChange={v => setCat(v)} all="All categories" options={catNames.map(n => ({ value: String(n), label: String(n) }))} />
             <Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} /></div>
         </div>
         <div className="relative overflow-x-auto">
-          {!locs.length ? <EmptyState text="Add a store or a warehouse first." /> : !stock ? <EmptyState text="Loading stock…" /> : !rows.length ? <EmptyState text={low === "low" ? "Nothing is at a low level." : "No items."} />
-            : <Table className="min-w-full"><TableHead><TableRow>{["Name", "SKU", "Barcode", "Storage Unit"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}{["Quantity", "Cost Per Unit", "Total Cost"].map(h => <TableHeaderCell key={h} className="text-end">{h}</TableHeaderCell>)}</TableRow></TableHead>
-              <TableBody>{rows.map(r => <TableRow key={r.it.id}><TableCell className="font-medium text-gray-900 dark:text-gray-50">{r.it.name}</TableCell><TableCell>{r.it.sku || "—"}</TableCell><TableCell>{r.it.barcode || "—"}</TableCell><TableCell>{r.it.storageUnit || "—"}</TableCell>
-                <TableCell className={"text-end" + (r.st === "low" || r.st === "out" ? " font-semibold text-red-600 dark:text-red-500" : "")}>{r.qn === undefined ? "0" : fx(r.qn)}</TableCell><TableCell className="text-end">{money(r.cost)}</TableCell><TableCell className="text-end">{money(r.value)}</TableCell></TableRow>)}</TableBody></Table>}
+          {!locs.length ? <EmptyState text="Add a store or a warehouse first." /> : !stock ? <EmptyState text="Loading stock…" /> : !rows.length ? <EmptyState text={low === "all" ? "No items." : low === "over" ? "Nothing is above its maximum." : "Nothing is below its level here. Set minimum and par levels on each inventory product (Levels)."} />
+            : <Table className="min-w-full"><TableHead><TableRow>{["Name", "SKU", "Storage Unit"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}{["Quantity", "Minimum", "Par", "Maximum"].map(h => <TableHeaderCell key={h} className="text-end">{h}</TableHeaderCell>)}<TableHeaderCell>Status</TableHeaderCell>{["To Order", "Cost Per Unit", "Total Cost"].map(h => <TableHeaderCell key={h} className="text-end">{h}</TableHeaderCell>)}</TableRow></TableHead>
+              <TableBody>{rows.map(r => <TableRow key={r.it.id} className="cursor-pointer hover:bg-gray-50 hover:dark:bg-gray-900" onClick={() => openWin("/inv-item?id=" + r.it.id)}><TableCell className="font-medium text-gray-900 dark:text-gray-50">{r.it.name}</TableCell><TableCell>{r.it.sku || "—"}</TableCell><TableCell>{r.it.storageUnit || "—"}</TableCell>
+                <TableCell className={"text-end" + (r.st === "low" || r.st === "out" ? " font-semibold text-red-600 dark:text-red-500" : "")}>{r.qn === undefined ? "0" : fx(r.qn)}</TableCell><TableCell className="text-end">{lv(r.lv.min)}</TableCell><TableCell className="text-end">{lv(r.lv.par)}</TableCell><TableCell className="text-end">{lv(r.lv.max)}</TableCell>
+                <TableCell><Badge variant={LVL_TXT[r.st][1]}>{LVL_TXT[r.st][0]}</Badge></TableCell><TableCell className="text-end">{r.need ? fx(r.need) : "—"}</TableCell><TableCell className="text-end">{money(r.cost)}</TableCell><TableCell className="text-end">{money(r.value)}</TableCell></TableRow>)}</TableBody></Table>}
         </div>
       </div>
     </>);
