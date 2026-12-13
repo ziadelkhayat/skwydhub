@@ -7,6 +7,6 @@ export const C = {
   ok: "#065F46", okBg: "#ECFDF5", okRing: "#05966933", warn: "#854D0E", warnBg: "#FEFCE8", warnRing: "#CA8A0433", bad: "#DC2626", bad800: "#991B1B", badBg: "#FEF2F2", badRing: "#DC262633", brand800: "#0c447c", brandRing: "#2369B34D", grayRing: "#6B72804D",
 };
 export const F = { r: "Inter_400Regular", m: "Inter_500Medium", s: "Inter_600SemiBold", b: "Inter_700Bold" };
-export const R = { sm: 6, md: 6, lg: 6 };   // slightly curved edges everywhere (6 px)
+export const R = { sm: 6, md: 6, lg: 6, tile: 8 };   // slightly curved edges everywhere (6 px); tiles and option cards 8 px (as the web POS's rounded-lg)
 /** Tremor shadow-sm (buttons, fields, cards) */
 export const shadowXs = { shadowColor: "#000000", shadowOpacity: 0.05, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1 };

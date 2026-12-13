@@ -38,6 +38,11 @@ export function Pill({ text, tone = "gray" }: { text: string; tone?: "gray" | "o
   return <View style={{ backgroundColor: t[0], borderRadius: 6, borderWidth: 1, borderColor: t[2], paddingHorizontal: 6, paddingVertical: 2, alignSelf: "flex-start" }}><T w="s" size={12} color={t[1]}>{text}</T></View>;
 }
 
+// the one tile surface (menu tiles, payment methods, option cards…), as the web POS: 8 px corners, a gray-200 border,
+// gray-50 while pressed; selected: blue-50 with a 2 px blue border
+export const tileSurface = (pressed: boolean, on = false): ViewStyle =>
+  ({ borderRadius: R.tile, borderWidth: on ? 2 : 1, borderColor: on ? C.brand500 : C.line, backgroundColor: on ? C.brand50 : pressed ? C.bg2 : "#fff" });
+
 export const Card = ({ style, ...p }: { style?: StyleProp<ViewStyle>; children?: React.ReactNode }) =>
   <View {...p} style={[{ backgroundColor: C.card, borderRadius: R.lg, borderWidth: 1, borderColor: C.line }, shadowXs, style]} />;
 

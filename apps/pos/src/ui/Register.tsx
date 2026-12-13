@@ -3,7 +3,7 @@
 // The action buttons and the bottom bar are the current POS's: Print, Kitchen, Void, Hold, Retrieve, Discount, Charges, Tags, Notes;
 // Functions, Orders, Tables, Pickup & Delivery, New.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Image, Pressable, ScrollView, View } from "react-native";
+import { Image, Pressable, ScrollView, View, type TextStyle } from "react-native";
 import { TextInput } from "./Keyboard";
 import { useScreen } from "../lib/screen";
 import { can, DEC, rnd, type Disc, addrJoin, addrParts, retLeft, custMissing, posSources, type Cust, allowedTypes, newId, openShift, orderFields, saleBlock, kidsOf, lineKey, lineNet, menu, modData, modLabel, money, money2, prodOos, prodPrice, tilePrice, totals, type Ctx, type Line, type OType, lineDiscs, dsAll, dsHere } from "../lib/pos";
@@ -37,7 +37,7 @@ import { DuoIcon, Icon, NAVY } from "./Icon";
 import { ChargesPop, DiscountPop, HeldPop, NotesPop, Popover, ItemDiscWin, FREE, forItems, type LineDiscRes } from "./Pops";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { onAlertOpen, pendingCount, setSound, takeOrderNo, useSound } from "./Alert";
-import { Btn, Card, Pill, T } from "./kit";
+import { Btn, Card, Pill, T, tileSurface } from "./kit";
 
 const TYPE_LBL: Record<OType, string> = { dinein: "In Store", takeaway: "Pickup", delivery: "Delivery" };
 const GAP = 12, PADX = 16, TG = 10, AG = 8;   // CART_W: the cart card is 360 wide, like the call center's   // TG: the gap between menu tiles (5 across, 4 down)
@@ -449,7 +449,9 @@ export function Register() {
           {(() => { const sm = live_eo!.editRequest?.summary || {}; return sm.voidAll ? [<T key="v" size={13}>{sm.cancel ? "Cancel the order" : "Void whole order"}{sm.reason ? ": " + sm.reason : ""}</T>] : [...(sm.added || []).map((i: any, k: number) => <T key={"a" + k} size={13}>+ {i.qty} × {i.name}</T>), ...(sm.voided || []).map((i: any, k: number) => <T key={"v" + k} size={13}>Void {i.qty} × {i.name}</T>), ...(sm.changes || []).map((ch: string, k: number) => <T key={"c" + k} size={13}>{ch}</T>)]; })()}
         </View> : null}
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
-          {!cart.length ? null
+          {!cart.length ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flex: 1, padding: 16 }}>{/* an empty cart: a quiet placeholder */}
+              <View style={{ flex: 1, alignItems: "center", justifyContent: "center", borderRadius: R.tile, borderWidth: 1, borderStyle: "dashed", borderColor: C.line }}>
+                <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: C.bg2, alignItems: "center", justifyContent: "center" }}><Icon name="basket" size={28} color={C.mut2} /></View></View></View>
             : cart.map((l, i) => { const sent = !!l.saved && l.qty <= (l.saved || 0), tag = live_eo ? (st === "void" ? ["Void", C.bad] : st === "returned" || st === "refund" ? ["Returned", C.bad] : sent && ["active", "pending"].includes(st) ? ["Sent", C.ok] : null) : null;
               // swipe an unsent line left to delete it; − stops at 1. A past order shown (preview): its lines can't be changed.
               // Void / Return open: a tap picks the item (shown selected) or takes it off
@@ -528,10 +530,10 @@ export function Register() {
         <View style={{ flexDirection: "row", gap: AG }}>
           {acts.map((a, i) => (
             <Pressable key={a} accessibilityRole="button" onPress={() => action(a, CART_W + PADX + i * (ab + AG) + ab / 2)}
-              style={({ pressed }) => ({ width: ab, height: ab, borderRadius: 6, backgroundColor: pressed ? "#0c447c" : NAVY, alignItems: "center", justifyContent: "center", gap: 7,
+              style={({ pressed }) => ({ width: ab, height: ab, borderRadius: R.tile, backgroundColor: pressed ? "#0c447c" : NAVY, alignItems: "center", justifyContent: "center", gap: 7,
                 borderWidth: pop?.k === a ? 3 : 0, borderColor: "#93C5FD" })}>
               <DuoIcon name={BTN[a]} size={26} color="#fff" /><T w="m" size={13} color="#fff">{a}</T>
-              {a === "Retrieve" && heldN ? <View style={{ position: "absolute", top: -6, right: -6, minWidth: 22, height: 22, borderRadius: 11, backgroundColor: C.bad, borderWidth: 2, borderColor: C.bg2, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}><T w="b" size={11} color="#fff">{heldN}</T></View> : null}
+              {a === "Retrieve" && heldN ? <View style={{ position: "absolute", top: -6, right: -6, minWidth: 22, height: 22, borderRadius: 11, backgroundColor: C.bad, borderWidth: 2, borderColor: C.bg2, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}><T w="b" size={11} color="#fff" style={{ fontVariant: ["tabular-nums"] }}>{heldN}</T></View> : null}
             </Pressable>))}
         </View>
         <View style={[{ flexDirection: "row", alignItems: "center", gap: 8, height: 44, paddingHorizontal: 14, borderRadius: R.sm, borderWidth: 1, borderColor: C.line, backgroundColor: "#fff" }, shadowXs]}>
@@ -547,8 +549,8 @@ export function Register() {
             contentContainerStyle={{ flexDirection: "row", flexWrap: "wrap", columnGap: TG, rowGap: TG }}>
             {tiles.map((it: any, k: number) => it.back
               ? <Pressable key="back" accessibilityRole="button" accessibilityLabel="Back" onPress={() => setCat(m.parentOf(top))}
-                  style={({ pressed }) => ({ width: fit.w, height: fit.h, borderRadius: 6, borderWidth: 1.5, borderStyle: "dashed", borderColor: C.mut2, backgroundColor: pressed ? C.bg2 : "#fff", alignItems: "center", justifyContent: "center", gap: 4 })}>
-                  <Icon name="back" size={26} color={C.ink2} /><T w="m" size={14}>Back</T></Pressable>
+                  style={({ pressed }) => [tileSurface(pressed), { width: fit.w, height: fit.h, alignItems: "center", justifyContent: "center", gap: 4 }]}>
+                  <Icon name="back" size={26} color={C.ink2} /><T w="m" size={14} color={C.ink2}>Back</T></Pressable>
               : it.sub ? <Tile key={it.sub.id} w={fit.w} h={fit.h} name={it.sub.name} img={it.sub.imageUrl} onPress={() => { setQ(""); setCat(it.sub.id); }} />
               : <Tile key={it.id + k} w={fit.w} h={fit.h} name={it.name} img={it.imageUrl} oos={prodOos(x, it)} sub={it.pricingMethod === "open" ? "Open price" : (kidsOf(x, it).length ? "From " : "") + money(S, tilePrice(x, it))}
                   onPress={() => add(it)} />)}
@@ -605,18 +607,26 @@ export function fitTiles(W: number, H: number, gap = TG) {
   if (!W || !H) return { cols, rows, w: 100, h: 160 };
   return { cols, rows, w: (W - gap * (cols - 1)) / cols, h: (H - gap * (rows - 1)) / rows };
 }
-// a tile: slightly curved edges, no border; the photo fills the whole width of the tile (cropped to fit), then the name on up to 3 lines and the price in blue
+// a tile: the shared tile surface; the photo fills the whole width of the tile (cropped to fit) above a thin line, then the name on up to 3 lines and the price in blue;
+// without a photo: a small tinted initial in the corner, the name larger (up to 3 lines) and the price under it (same tile size, so the grid stays put)
 const TILE_TXT = 66;   // room under the photo: 3 lines of name + the price
+const TAB: TextStyle = { fontVariant: ["tabular-nums"] };
 function Tile({ w, h, name, img, sub, oos, onPress }: { w: number; h: number; name: string; img?: string; sub?: string; oos?: boolean; onPress: () => void }) {
   const ph = Math.max(10, Math.floor(Math.min(w, h - TILE_TXT)));
+  const price = sub ? <T w="s" size={12.5} color={oos ? C.bad : C.brand} numberOfLines={1} style={TAB}>{oos ? "Out of stock" : sub}</T> : null;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={name + (sub ? ", " + sub : "")} disabled={oos} onPress={onPress}
-      style={({ pressed }) => ({ width: w, height: h, borderRadius: 6, backgroundColor: pressed ? C.brand50 : "#fff", overflow: "hidden", opacity: oos ? 0.5 : 1 })}>
-      <View style={{ width: "100%", height: ph, backgroundColor: "#FBF6EE", alignItems: "center", justifyContent: "center" }}>
-        {img ? <Image source={{ uri: img }} style={{ width: "100%", height: ph }} resizeMode="cover" /> : <Icon name="bowl" size={28} color="#9CA3AF" />}</View>
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "space-between", paddingHorizontal: 6, paddingTop: 4, paddingBottom: 5 }}>
-        <T w="m" size={12.5} numberOfLines={3} style={{ textAlign: "center", lineHeight: 15 }}>{name}</T>
-        {sub ? <T w="s" size={12.5} color={oos ? C.bad : C.brand} numberOfLines={1}>{oos ? "Out of stock" : sub}</T> : null}</View>
+      style={({ pressed }) => [tileSurface(pressed), { width: w, height: h, overflow: "hidden", opacity: oos ? 0.5 : 1 }]}>
+      {img ? <>
+        <View style={{ width: "100%", height: ph, backgroundColor: C.bg2, borderBottomWidth: 1, borderColor: C.line2, alignItems: "center", justifyContent: "center" }}>
+          <Image source={{ uri: img }} style={{ width: "100%", height: ph }} resizeMode="cover" /></View>
+        <View style={{ flex: 1, justifyContent: "space-between", paddingHorizontal: 10, paddingTop: 5, paddingBottom: 6 }}>
+          <T w="m" size={12.5} numberOfLines={3} style={{ lineHeight: 15 }}>{name}</T>{price}</View>
+      </> : <View style={{ flex: 1, justifyContent: "space-between", gap: 8, padding: 10 }}>
+        <View style={{ width: 30, height: 30, borderRadius: R.md, backgroundColor: C.brand50, alignItems: "center", justifyContent: "center" }}>
+          <T w="s" size={14} color={C.brand600}>{String(name || "").trim().charAt(0).toUpperCase()}</T></View>
+        <View style={{ gap: 3 }}><T w="s" size={14.5} numberOfLines={3} style={{ lineHeight: 18 }}>{name}</T>{price}</View>
+      </View>}
     </Pressable>
   );
 }

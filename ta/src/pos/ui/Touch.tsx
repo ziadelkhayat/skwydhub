@@ -52,8 +52,8 @@ export function Pick({ on, onClick, title, sub, disabled, right, className, colo
   const c = color && /^#[0-9a-f]{6}$/i.test(color) ? color : "";
   return (
     <Card asChild style={c ? { background: c + (on ? "38" : "1f"), boxShadow: `inset 0 0 0 ${on ? 2 : 1}px ${c}${on ? "" : "55"}` } : undefined}
-      className={cx("flex h-[88px] flex-col items-start justify-center gap-1 overflow-hidden rounded-md px-4 py-3 disabled:opacity-50",
-        c ? "border-0" : on ? "border-blue-500 bg-blue-50 ring-2 ring-blue-200 dark:border-blue-500 dark:bg-blue-500/10 dark:ring-blue-700/30" : "active:bg-gray-50 dark:active:bg-gray-900", className)}><button type="button" disabled={disabled} onClick={onClick} aria-pressed={on}>
+      className={cx("flex h-[88px] flex-col items-start justify-center gap-1 overflow-hidden rounded-lg px-4 py-3 disabled:opacity-50",
+        c ? "border-0" : on ? "border-blue-500 bg-blue-50 ring-2 ring-blue-200 dark:border-blue-500 dark:bg-blue-500/10 dark:ring-blue-700/30" : "active:bg-gray-50 dark:border-gray-800 dark:active:bg-gray-900", className)}><button type="button" disabled={disabled} onClick={onClick} aria-pressed={on}>
       <span className="line-clamp-2 pe-9 text-base font-semibold leading-snug [&_svg]:shrink-0 [&_.truncate]:line-clamp-2 [&_.truncate]:min-w-0 [&_.truncate]:whitespace-normal [&_.truncate]:break-words text-gray-900 dark:text-gray-50">{title}</span>{/* a long name goes on two lines, never cut off */}
       {sub ? <span className="pe-9 text-sm text-gray-500 dark:text-gray-400">{sub}</span> : null}
       {right ? <span className="absolute bottom-3 right-4">{right}</span> : null}
