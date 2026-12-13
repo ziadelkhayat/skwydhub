@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/tremor/Button";
 import { Input } from "@/components/tremor/Input";
 import { cx } from "@/components/tremor/utils";
-import { hasMods, kidsOf, oos, priceOf, promoLine, promoOn, sections } from "../lib/logic";
+import { hasMods, isMine, kidsOf, oos, priceOf, promoLine, promoOn, sections } from "../lib/logic";
 import { useOrder } from "../lib/store";
 import type { Product } from "../lib/types";
 import { nowMs } from "@/lib/util";
@@ -15,7 +15,7 @@ const qaBtn = "size-8 rounded-full border-0 p-0 [&>svg]:size-4";
 export function QuickAdd({ p }: { p: Product }) {
   const o = useOrder(), { cart, at } = o, n = o.lineCount(p), choices = !!kidsOf(at, p).length || hasMods(at.m, p);
   const go = (plus: boolean) => {
-    const mine = cart.filter(i => i.productId === p.id || (p.variants || []).some(v => v.productId === i.productId)), last = mine[mine.length - 1];
+    const mine = cart.filter(i => isMine(p, i)), last = mine[mine.length - 1];
     if (plus && !last && choices) return o.setItem({ p });
     if (choices && last) return o.setSheet({ k: "cust", pid: p.id });   // items with choices: "Your customizations"
     const line = cart.find(i => i.productId === p.id && !(i.options || []).length && !i.note) || last;
@@ -42,7 +42,7 @@ export function ItemCard({ p, grid }: { p: Product; grid: boolean }) {
   const text = (
     <div className="min-w-0 flex-1">
       <b className="line-clamp-2 text-sm font-semibold text-gray-900 dark:text-gray-50">{p.name}</b>
-      {p.description && show.desc !== false && <p className={cx("mt-1 text-xs text-gray-500 dark:text-gray-400", grid ? "line-clamp-2" : "line-clamp-2")}>{p.description}</p>}
+      {p.description && show.desc !== false && <p className={"mt-1 line-clamp-2 text-xs text-gray-500 dark:text-gray-400"}>{p.description}</p>}
       <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-sm">
         {price ? <span className="font-semibold text-gray-900 dark:text-gray-50">{price}</span> : <span className="text-xs font-medium text-blue-600 dark:text-blue-400">Customization available</span>}
         {price && v2 && <span className="text-xs text-gray-500 dark:text-gray-400">{v2}</span>}

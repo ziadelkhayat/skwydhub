@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { sb } from "@/lib/supabase";
 import { PREVIEW, lsGet, lsSet, qrBranch, qrTable } from "./data";
-import { fitCart, modeOn, oos, tkLive, tkStep, tkSteps, tkTitle, TBAD, visible, zoneAt, zoneList, type At } from "./logic";
+import { fitCart, isMine, lineKey, modeOn, oos, tkLive, tkStep, tkSteps, tkTitle, TBAD, visible, zoneAt, zoneList, type At } from "./logic";
 import { money, money2 } from "./money";
 import type { Addr, CartLine, Menu, Mode, PastOrder, Product, Profile } from "./types";
 
@@ -84,7 +84,7 @@ export function useOrderState(m: Menu) {   // m changes only in the back office'
     const { data } = sb.auth.onAuthStateChange((ev, s) => { if (s?.user) setUser(s.user); if (ev === "SIGNED_OUT") { setUser(null); setProf(null); } });
     return () => data.subscription.unsubscribe();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens
-  }, []);    
+  }, []);
   async function saveAddrs(list: Addr[]) {
     setAddrs(list); const { user: u, prof: pf } = live.current; if (!u || !pf) return;   // addresses are only saved to a signed-in account
     setProf({ ...pf, addresses: list });
@@ -121,7 +121,7 @@ export function useOrderState(m: Menu) {   // m changes only in the back office'
       acctThen.current = () => openCart("details"); return setSheet({ k: "acct", view: "profile", msg: "Add your name and phone number to finish your profile before ordering." }); }
     setSheet({ k: "checkout" });
   }
-  const lineCount = (p: Product) => cart.filter(i => i.productId === p.id || (p.variants || []).some(v => v.productId === i.productId)).reduce((a, i) => a + i.qty, 0);
+  const lineCount = (p: Product) => cart.filter(i => isMine(p, i)).reduce((a, i) => a + i.qty, 0);
   const buzz = () => { try { navigator.vibrate?.(30); } catch { /* no vibration */ } };
 
   // ---------- past orders and live tracking ----------
@@ -166,7 +166,7 @@ export function useOrderState(m: Menu) {   // m changes only in the back office'
   }
   useEffect(() => { const h = location.hash.match(/^#track=(.+)$/); if (h) setTimeout(() => trkOpen(decodeURIComponent(h[1])), 300); else setTimeout(trkPoll, 800);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens
-    const v = () => { if (!document.hidden && live.current.user) void trkPoll(); }; document.addEventListener("visibilitychange", v); return () => { document.removeEventListener("visibilitychange", v); clearTimeout(timer.current); }; }, [user?.id]);    
+    const v = () => { if (!document.hidden && live.current.user) void trkPoll(); }; document.addEventListener("visibilitychange", v); return () => { document.removeEventListener("visibilitychange", v); clearTimeout(timer.current); }; }, [user?.id]);
   function trkOpen(id: string) { setSheet(null); setTk(t => { const n = { ...t, id }; tkRef.current = n; return n; }); if (id !== "_new" && location.hash !== "#track=" + id) history.replaceState(null, "", "#track=" + id); setTimeout(trkPoll, 0); }
   function trkClose() { setTk(t => { const n = { ...t, id: null }; tkRef.current = n; return n; }); if (/^#track=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); }
   /** right after an order is placed: the status page from what was sent, then the real order once the server has it */
@@ -183,7 +183,7 @@ export function useOrderState(m: Menu) {   // m changes only in the back office'
     let skipped = 0; const next = [...cart.map(i => ({ ...i }))];
     (o.items || []).forEach(it => { const p = m.products.find(x => x.id === it.productId);
       if (!p || !visible(at).some(v => v.id === p.id) || oos(at, p)) { skipped++; return; }
-      const k = (x: CartLine) => x.productId + "|" + (x.options || []).map(y => y.id).sort().join(",") + "|" + (x.note || ""), ex = next.find(i => k(i) === k(it));
+      const k = (x: CartLine) => lineKey(x.productId, x.options, x.note), ex = next.find(i => k(i) === k(it));
       if (ex) ex.qty += +it.qty || 1; else next.push({ ...it, qty: +it.qty || 1 }); });
     const fitted = fitCart(at, next); setCart(fitted);
     if (!fitted.length) return toast("These items aren't available right now");

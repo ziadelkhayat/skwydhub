@@ -113,7 +113,7 @@ function Welcome({ d }: { d: Sub }) {
       <b className="mt-1 block text-3xl font-semibold tracking-[0.12em] text-blue-900 tabular-nums dark:text-blue-300">{d.company?.accountNo || "—"}</b>
     </div>
     <p className="mt-4 text-center text-sm/6 text-gray-600 dark:text-gray-400">Keep it: you and your staff sign in with it, together with your email and password.</p>
-    <Button className="mt-6 h-10 w-full" onClick={() => { location.href = "/dashboard"; }}>Open My Back Office</Button>
+    <Button className="mt-6 h-10 w-full" onClick={() => { location.href = "/"; }}>Open My Back Office</Button>
   </Shell>;
 }
 

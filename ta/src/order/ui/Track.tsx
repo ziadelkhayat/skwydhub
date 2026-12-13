@@ -1,7 +1,7 @@
-import { Badge } from "@/components/tremor/Badge";
 // Order status: a full page that follows the order live (the store's steps, the driver, the live map), and the "track your order" bar on the menu.
 import { RiArrowRightSLine, RiCheckLine, RiCloseCircleLine, RiCloseLine, RiMegaphoneLine, RiPhoneLine, RiTimeLine, RiWhatsappLine } from "@remixicon/react";
 import { useState } from "react";
+import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/tremor/Dialog";

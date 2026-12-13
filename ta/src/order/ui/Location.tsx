@@ -1,4 +1,3 @@
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
 // Where the order goes. Delivery: search an address, use the phone's location, pin it on the map (OpenStreetMap, or Google Maps with the brand's key), saved addresses.
 // Pickup and dine-in: the list of stores. Also the order type picker.
 import { RiAddLine, RiBuilding2Line, RiCheckLine, RiCrosshair2Line, RiHome4Line, RiMapPin2Fill, RiMapPin2Line, RiMore2Fill, RiNavigationLine } from "@remixicon/react";
@@ -7,6 +6,7 @@ import "leaflet/dist/leaflet.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
 import { Input } from "@/components/tremor/Input";
 import { cx } from "@/components/tremor/utils";
 import { addrLine, bcfg, brHoursToday, brOpenNow, modeOn, modesOn, zoneAt } from "../lib/logic";
@@ -66,7 +66,7 @@ function PinMap({ start, zoom, onMove, gpsTo }: { start: [number, number] | null
     else leaflet();
     return () => { dead = true; off(); };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the map is made once; later moves come through the refs
-  }, []);    
+  }, []);
   return (
     <div className="relative h-[52dvh] overflow-hidden rounded-xl border border-gray-200 sm:h-96 dark:border-gray-800">
       <div ref={el} className="size-full" />
@@ -78,16 +78,17 @@ function PinMap({ start, zoom, onMove, gpsTo }: { start: [number, number] | null
 
 type Res = { name: string; sub: string; lat?: number; lng?: number; place?: GPred };
 function Main() {
-  const o = useOrder(), { m, mode, addr, addrs, user, branchId } = o, [q, setQ] = useState(""), [res, setRes] = useState<Res[] | null>(null), [gmsg, setGmsg] = useState("Deliver to my current location"), tm = useRef(0);
+  const o = useOrder(), { m, mode, addr, addrs, user, branchId } = o, [q, setQ] = useState(""), [res, setRes] = useState<Res[] | null>(null), [gmsg, setGmsg] = useState("Deliver to my current location"), tm = useRef(0), seq = useRef(0);
   const cc = (m.pub.countryCode || "lb").toLowerCase(), key = String(m.cfg.gmapsKey || "").trim();
   const toMap = (draft: Draft) => o.setSheet({ k: "loc", view: "map", draft, ret: "" });
-  const search = (v: string) => { setQ(v); clearTimeout(tm.current); if (v.trim().length < 3) return setRes(null);
+  const search = (v: string) => { setQ(v); clearTimeout(tm.current); const my = ++seq.current; if (v.trim().length < 3) return setRes(null);   // a slower, older search never replaces a newer one
     tm.current = window.setTimeout(async () => { let out: Res[] | null = null;
       if (key) { try { const g = await gmLoad(key), { AutocompleteSuggestion } = await g.importLibrary("places"), c = addr ? { lat: addr.lat, lng: addr.lng } : { lat: 33.89, lng: 35.52 };
         const { suggestions } = await AutocompleteSuggestion.fetchAutocompleteSuggestions({ input: v, locationBias: { center: c, radius: 40000 }, includedRegionCodes: [cc] });
         out = suggestions.filter(x => x.placePrediction).slice(0, 6).map(x => { const p = x.placePrediction!; return { name: p.mainText?.toString() || p.text.toString(), sub: p.secondaryText?.toString() || "", place: p }; }); } catch (e) { console.warn("Google search failed", e); } }
       if (!out) { try { const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=${cc}&q=${encodeURIComponent(v)}`, { headers: { "Accept-Language": "en" } }).then(x => x.json()) as { name?: string; display_name?: string; lat: string; lon: string }[];
         out = (r || []).map(x => { const p = String(x.display_name || "").split(", "); return { name: x.name || p[0], sub: p.slice(1, 4).join(", "), lat: +x.lat, lng: +x.lon }; }); } catch (e) { console.warn(e); return; } }
+      if (my !== seq.current) return;
       const seen = new Set<string>(); setRes(out.filter(r => { const k = (r.name + "|" + r.sub).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })); }, 350); };
   const pickRes = async (r: Res) => { if (r.place && r.lat == null) { try { const pl = r.place.toPlace(); await pl.fetchFields({ fields: ["location"] }); r.lat = pl.location.lat(); r.lng = pl.location.lng(); } catch (e) { console.warn(e); return; } }
     toMap({ lat: r.lat, lng: r.lng, street: r.name }); };

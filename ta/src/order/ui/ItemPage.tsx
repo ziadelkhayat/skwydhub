@@ -1,10 +1,10 @@
-import { Table, TableBody, TableCell, TableRow } from "@/components/tremor/Table";
 // The item page: photo, description, price, variants and option groups, special instructions, quantity, then add to (or update in) the basket.
 import { RiAddLine, RiCheckLine, RiCloseLine, RiDeleteBinLine, RiHeart3Fill, RiHeart3Line, RiShareLine, RiSubtractLine } from "@remixicon/react";
 import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/tremor/Dialog";
+import { Table, TableBody, TableCell, TableRow } from "@/components/tremor/Table";
 import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
 import { kidsOf, lineKey, modData, itRule, priceOf, rnd, type Link } from "../lib/logic";
@@ -123,7 +123,7 @@ function Body({ it, close }: { it: ItemOpen; close: () => void }) {
           <b className="w-6 text-center text-sm font-semibold tabular-nums">{qty}</b>
           <Button variant="ghost" type="button" className={roundBtn} onClick={() => setQty(qty + 1)} aria-label="More"><RiAddLine /></Button></span>
         {editing && qty === 0 ? <Button variant="destructive" className="h-11 flex-1" onClick={add}>Remove from cart</Button>
-          : <Button variant={same ? "secondary" : "primary"} className="h-11 flex-1 justify-between gap-3 px-4" onClick={add}><span>{same ? "In cart" : editing ? "Update item" : `Add ${qty} to basket`}</span><span className="tabular-nums">{usd(unit() * qty)}</span></Button>}
+          : <Button variant={same ? "secondary" : "primary"} className="h-11 flex-1 justify-between gap-3 px-4" onClick={add}><span>{same ? "In cart" : editing ? "Update item" : `Add ${qty} to basket`}</span><span className="tabular-nums">{usd(rnd(at.m, unit()) * qty)}</span></Button>}
       </div>
     </>
   );
@@ -139,7 +139,7 @@ export function ItemPage() {
     const pop = () => o.setItem(null); addEventListener("popstate", pop);
     return () => { removeEventListener("popstate", pop); if (history.state?.skwydItem) try { history.back(); } catch { /* no history */ } };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the item page opens or closes
-  }, [isOpen]);    
+  }, [isOpen]);
   return (
     <Dialog open={!!it} onOpenChange={v => { if (!v) close(); }}>
       <DialogContent aria-describedby={undefined}

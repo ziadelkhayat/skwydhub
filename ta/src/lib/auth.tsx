@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { sb } from "./supabase";
 import { Ctx, type Staff } from "./auth-context";
 
-
 // a full page load on the sign-in address (drops the #/route), so cached data of the previous login is gone
 const fresh = () => location.replace(location.pathname + location.search);
 
