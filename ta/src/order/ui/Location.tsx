@@ -104,7 +104,7 @@ function Main() {
       return <Card asChild key={b.id} className={cx("flex w-full items-start gap-3 px-3 py-3 shadow-none disabled:opacity-50", on ? "border-blue-500 bg-blue-50 dark:border-blue-500 dark:bg-blue-500/10" : "border-transparent bg-transparent hover:bg-gray-50 dark:border-transparent dark:bg-transparent dark:hover:bg-gray-900")}><button type="button" disabled={!ok} onClick={() => o.pickBranch(b.id)}>
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400 [&>svg]:size-5">{MODE_ICON[mode]}</span>
         <span className="min-w-0 flex-1"><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{b.name}</b>
-          <small className="block text-xs text-gray-500 dark:text-gray-400">{x.paused ? "Not taking orders now" : <>{op ? <em className="font-medium text-emerald-600 not-italic dark:text-emerald-500">Open</em> : "Closed now"}{hh ? " · " + hh : ""}</>}{mode === "takeaway" && x.prep ? " · ready in ~" + x.prep + " min" : ""}</small>
+          <small className="block text-xs text-gray-500 dark:text-gray-400">{x.paused ? "Not taking orders now" : <>{op ? <em className="font-medium text-emerald-700 not-italic dark:text-emerald-500">Open</em> : "Closed now"}{hh ? " · " + hh : ""}</>}{mode === "takeaway" && x.prep ? " · ready in ~" + x.prep + " min" : ""}</small>
           {x.address && <small className="block text-xs text-gray-500 dark:text-gray-400">{x.address}</small>}</span>
         {on && <RiCheckLine className="size-5 shrink-0 text-blue-600 dark:text-blue-400" />}</button></Card>; }) : <p className="text-sm text-gray-500 dark:text-gray-400">No store takes these orders right now.</p>}</div>;
   }
@@ -123,7 +123,7 @@ function Main() {
         return <div key={a.id} className={cx("relative flex items-center rounded-lg border", on ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10" : "border-gray-200 dark:border-gray-800")}>
           <Row className="flex-1" icon={AI(a)} title={a.label || "Address"} sub={<>{addrLine(a)}{!z && <span className="block text-red-600 dark:text-red-500">Outside our delivery areas</span>}</>} onClick={() => o.addrDone(a)} />
           <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button variant="ghost" type="button" aria-label={"More for " + (a.label || "address")} className="mr-1 size-9 border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-500 dark:hover:bg-gray-900"><RiMore2Fill className="size-5" /></Button></DropdownMenuTrigger>
+            <DropdownMenuTrigger asChild><Button variant="ghost" type="button" aria-label={"More for " + (a.label || "address")} className="mr-1 size-9 border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-900"><RiMore2Fill className="size-5" /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-32">
               <DropdownMenuItem onSelect={() => o.setSheet({ k: "loc", view: "form", draft: { ...a, edit: true }, ret: "" })}>Edit</DropdownMenuItem>
               <DropdownMenuItem className="text-red-600 dark:text-red-500" onSelect={() => del(a.id)}>Delete</DropdownMenuItem>

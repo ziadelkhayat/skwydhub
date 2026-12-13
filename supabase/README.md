@@ -41,6 +41,7 @@ Applied on top of the snapshot:
 | `2026-12-13-role-permissions.sql` | `skwyd_can(permission)`: roles' permissions reach the database (Employee Management, Marketing, Settings) | Applied 13 Dec (`role_permissions`) |
 | `2026-12-13-save-in-one-step.sql` | `skwyd_setting_merge`, `skwyd_setting_set`, `skwyd_tc_edit`: settings and time clock saves in one database step | Applied 13 Dec (`save_in_one_step`) |
 | `2026-12-13-transfer-receive.sql` | Stock transfers: receive at most what was sent, and the document keeps what was sent | Applied 13 Dec (`transfer_receive`) |
+| `2026-12-13-clock-store-words.sql` | The Team app's clock-in messages (`skwyd_team_clock`, `skwyd_team_punch`) say store | Applied 13 Dec (`clock_store_words`) |
 | `2026-12-13-tablet-lock.sql` | Staff and device step 2: nobody reads `pin_hash`, pay/personal details or device codes straight from `staff_users` / `devices` | **Not applied.** Apply only once every tablet runs a POS app built after 13 December 2026 (older apps read those rows with `*`). After it, a new column on those tables needs `grant select (<column>) on public.<table> to anon, authenticated` |
 | `2026-12-13-team-leave-delivery.sql` | Team app leave saved as `time_off` (old `leave` rows converted); a driver marking a delivery delivered keeps a payment already on the order | Applied 13 Dec (`team_leave_delivery`) |
 | `2026-12-13-web-customer-favorites.sql` | `web_customers.favorites`, so online customers' favorite items save to their account (the ordering page already writes it) | Applied 13 Dec (`web_customer_favorites`) |

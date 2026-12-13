@@ -97,7 +97,7 @@ export function InstallBar() {
     <div className="min-w-0 flex-1"><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{m.brand.name} app</b>
       <small className="text-xs text-gray-500 dark:text-gray-400">{kind === "ios" ? <>Tap <RiShareLine className="inline size-3.5 align-[-2px]" /> Share, then “Add to Home Screen”</> : "Install it to order faster"}</small></div>
     {kind === "prompt" && <Button className="h-8" onClick={install}>Install</Button>}
-    <Button variant="ghost" type="button" onClick={later} aria-label="Not now" className="size-8 border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-500 dark:hover:bg-gray-900"><RiCloseLine className="size-5" /></Button>
+    <Button variant="ghost" type="button" onClick={later} aria-label="Not now" className="size-8 border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-900"><RiCloseLine className="size-5" /></Button>
   </Card>;
 }
 

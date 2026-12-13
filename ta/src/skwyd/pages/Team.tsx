@@ -23,7 +23,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { F } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
-import { addDays, csv, d10s, dayOf, dmy, empStores, hm, inBrand, inStore, LEAVE_T, monOf, overlaps, offOf, rqDays, rqUsed, t5, tcHrs, today, who } from "./em";
+import { addDays, csv, d10s, dayOf, dmy, empStores, hm, inBrand, inStore, LEAVE_T, monOf, overlaps, offOf, rqDays, rqUsed, t12, tcHrs, today, who } from "./em";
 import { tzOf } from "../ui/date-lib";
 
 
@@ -155,7 +155,7 @@ export function RequestsPage() {
   const rqIn = (r: Row) => { if (r.kind === "swap") { const sh = s.work_shifts.find(x => x.id === r.shiftId); if (sh?.branchId) return inStore(branch, sh.branchId) && inBrand(s.branches, sh.branchId, brand); } return userIn(byId[r.employeeId]); };
   const all = reqs.filter(rqIn).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))), n = (k: string) => all.filter(r => r.status === k).length;
   const what = (r: Row) => { if (r.kind === "swap") { const sh = s.work_shifts.find(x => x.id === r.shiftId), w = byId[r.swapWith];
-      return <>Swap Shift{sh ? ` · ${dmy(sh.day)} ${t5(sh.startTime)} – ${t5(sh.endTime)}` : ""}{w && <> with <b className="font-medium text-gray-900 dark:text-gray-50">{w.name}</b></>}</>; }
+      return <>Swap Shift{sh ? ` · ${dmy(sh.day)} ${t12(sh.startTime)} – ${t12(sh.endTime)}` : ""}{w && <> with <b className="font-medium text-gray-900 dark:text-gray-50">{w.name}</b></>}</>; }
     const a = d10s(r.fromDay), b = d10s(r.toDay || r.fromDay); return <>{LEAVE_T[r.leaveType] || "Time Off"} · {dmy(a)}{b !== a ? " – " + dmy(b) : ""} <span className="text-gray-500 dark:text-gray-400">({rqDays(r, off)} day{rqDays(r, off) === 1 ? "" : "s"})</span></>; };
   const st = (r: Row) => r.status === "approved" ? <Badge variant="success">Approved</Badge> : r.status === "declined" ? <Badge variant="error">Declined</Badge> : r.status === "cancelled" ? <Badge variant="neutral">Cancelled</Badge> : <Badge variant="warning">Pending</Badge>;
   // approving time off: their shifts on those days can become open shifts; approving a swap gives the shift to the colleague

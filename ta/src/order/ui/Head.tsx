@@ -19,7 +19,7 @@ function LocBox({ icon, title, sub, onClick }: { icon: ReactNode; title: ReactNo
   return (
     <Card asChild className="flex w-full items-center gap-3 rounded-xl px-3.5 py-3 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:hover:bg-gray-900"><button type="button" onClick={onClick}>
       <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400 [&>svg]:size-5">{icon}</span>
-      <span className="min-w-0 flex-1"><b className="block truncate text-sm font-semibold text-gray-900 dark:text-gray-50">{title}</b><small className="mt-0.5 block truncate text-xs text-gray-500 dark:text-gray-400">{sub}</small></span><RiArrowRightSLine className="size-5 shrink-0 text-gray-400" aria-hidden="true" />
+      <span className="min-w-0 flex-1"><b className="block truncate text-sm font-semibold text-gray-900 dark:text-gray-50">{title}</b><small className="mt-0.5 block truncate text-xs text-gray-500 dark:text-gray-400">{sub}</small></span><RiArrowRightSLine className="size-5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />
     </button></Card>
   );
 }
@@ -82,7 +82,7 @@ export function Head({ onScan }: { onScan: () => void }) {
   const typeBtn = qrBranch
     ? <span className={pill}><span className="text-blue-600 dark:text-blue-400 [&>svg]:size-5">{MODE_ICON.dinein}</span>In-Store</span>
     : <Button variant="secondary" type="button" className={cx(pillBtn, "hover:bg-white disabled:opacity-100 dark:hover:bg-gray-900")} disabled={ms.length < 2} onClick={() => o.setSheet({ k: "type" })}>
-        <span className="text-blue-600 dark:text-blue-400 [&>svg]:size-5">{MODE_ICON[cur[0]]}</span>{cur[1]}{ms.length > 1 && <RiArrowDownSLine className="size-4 text-gray-500" aria-hidden="true" />}</Button>;
+        <span className="text-blue-600 dark:text-blue-400 [&>svg]:size-5">{MODE_ICON[cur[0]]}</span>{cur[1]}{ms.length > 1 && <RiArrowDownSLine className="size-4 text-gray-500 dark:text-gray-400" aria-hidden="true" />}</Button>;
   const acctBtn = user
     ? <Button variant="secondary" type="button" className={cx(pillBtn, "pl-1.5 hover:bg-white dark:hover:bg-gray-900")} onClick={() => o.setSheet({ k: "umenu" })} aria-label="Your account">
         <span className="flex size-7 items-center justify-center rounded-full bg-blue-500 text-xs font-semibold text-white">{o.inits()}</span><span className="max-w-28 truncate">{prof?.first_name || "Account"}</span></Button>
