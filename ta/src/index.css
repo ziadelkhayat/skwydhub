@@ -185,8 +185,6 @@ html.dark { color-scheme: dark; }
 .pos-nudge { animation: pos-nudge 0.38s ease-out; }
 /* touch screens: no grey flash from the browser on tap (as Tremor: a press changes nothing) */
 :is(.pos, .pos-motion) * { -webkit-tap-highlight-color: transparent; }
-/* a selected cart line fades to and from violet */
-:is(.pos, .pos-motion) [data-cart] > * > div { transition-property: background-color; transition-duration: 0.22s; }
 @media (prefers-reduced-motion: reduce) { :is(.pos, .pos-motion) * { animation: none !important; transition: none !important; } }
 
 
