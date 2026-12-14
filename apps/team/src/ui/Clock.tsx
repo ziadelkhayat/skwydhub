@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { addD, bizNow, bizToday, bizYmd, distM, dmy, hm, isNet, rpc, t5, todayD, TZ, ymd } from "../lib/sb";
 import { useTeam } from "../lib/team";
-import { C, R } from "../lib/theme";
+import { C } from "../lib/theme";
 import { Btn, Card, T } from "./kit";
 
 export function Clock({ onHours }: { onHours: () => void }) {
@@ -57,8 +57,8 @@ export function Clock({ onHours }: { onHours: () => void }) {
       <Card style={{ padding: 22, alignItems: "center", gap: 10 }}>
         <T w="b" size={48}>{hm(now)}</T>
         <T color={C.mut}>{now.toLocaleDateString("en-GB", { weekday: "long", timeZone: TZ })} · {dmy(bizYmd(now))}</T>
-        <Btn kind={open ? "outline" : "primary"} height={64} style={{ alignSelf: "stretch", borderRadius: R.lg }} textStyle={{ fontSize: 18 }} label={busy ? "Checking location…" : open ? "Clock Out" : "Clock In"} disabled={busy || bBusy} onPress={press} />
-        {open ? <Btn kind={onBreak ? "primary" : "outline"} height={52} style={{ alignSelf: "stretch", borderRadius: R.lg }} label={bBusy ? "Please wait…" : onBreak ? "End Break" : "Start Break"} disabled={busy || bBusy} onPress={brk} /> : null}
+        <Btn kind={open ? "outline" : "primary"} height={64} style={{ alignSelf: "stretch" }} textStyle={{ fontSize: 18 }} label={busy ? "Checking location…" : open ? "Clock Out" : "Clock In"} disabled={busy || bBusy} onPress={press} />
+        {open ? <Btn kind={onBreak ? "primary" : "outline"} height={52} style={{ alignSelf: "stretch" }} label={bBusy ? "Please wait…" : onBreak ? "End Break" : "Start Break"} disabled={busy || bBusy} onPress={brk} /> : null}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: onBreak ? C.warn : open ? C.ok : C.mut2 }} />
           <T w="m" color={onBreak ? C.warn : open ? C.ok : C.mut}>{onBreak ? `On break since ${hm(brks[brks.length - 1].start)}` : open ? `Clocked in since ${hm(open.at)}${br ? " · " + br : ""}` : "Not clocked in"}</T></View>
         {open && brkMin > 0 ? <T size={13} color={C.mut}>Breaks so far: {brkMin} min</T> : null}

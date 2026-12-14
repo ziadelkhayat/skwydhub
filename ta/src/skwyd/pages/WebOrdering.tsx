@@ -2,7 +2,7 @@ import { RiFileCopyLine, RiShareLine } from "@remixicon/react";
 import { Card as TCard } from "@/components/tremor/Card";
 import { LineTabs, Section } from "../ui/Section";
 import { Label } from "@/components/tremor/Label";
-import { ChoiceButton } from "../ui/Choice";
+import { Toggle } from "@/components/tremor/Toggle";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Web Ordering → Settings: each brand's ordering page (settings "online_<brand>" and the brand's web address), with the same
 // Storefront / Appearance / Checkout / Stores tabs and the live preview of the ordering page (order-app.html) (the page listens for "skwyd-web-cfg" messages).
@@ -39,9 +39,9 @@ const Tg = ({ on, set, l, note }: { on: boolean; set: (v: boolean) => void; l: s
 const Card = ({ title, note, children, right }: { title: string; note?: string; children: React.ReactNode; right?: React.ReactNode }) => <Section title={title} desc={note} act={right}><div className="space-y-4">{children}</div></Section>;
 function Radios({ value, set, opts }: { value: string; set: (v: string) => void; opts: [string, string, string?][] }) {
   return <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{opts.map(([v, t, s]) => (
-    <ChoiceButton on={value === v} key={v} onClick={() => set(v)} aria-pressed={value === v}
-      className="p-3 text-start">
-      <b className={cx("block font-medium", value === v ? "text-blue-600 dark:text-blue-500" : "text-gray-900 dark:text-gray-50")}>{t}</b>{s && <span className="text-xs text-gray-500 dark:text-gray-400">{s}</span>}</ChoiceButton>))}</div>;
+    <Toggle pressed={value === v} key={v} onClick={() => set(v)} aria-pressed={value === v}
+      className="h-auto min-h-9 py-2 p-3 text-start">
+      <b className={cx("block font-medium", value === v ? "text-blue-600 dark:text-blue-500" : "text-gray-900 dark:text-gray-50")}>{t}</b>{s && <span className="text-xs text-gray-500 dark:text-gray-400">{s}</span>}</Toggle>))}</div>;
 }
 
 // what the web address box says straight away: the current address, a rule it breaks, or "Checking…" while the server is asked
@@ -141,8 +141,8 @@ export default function WebOrderingPage() {
           {tab === "look" && <>
             <Card title="Theme" note="Pick a preset, then fine-tune the color.">
               <div className="flex flex-wrap gap-2">{PRE.map(([n, a, b]) => { const on = a.toLowerCase() === acc.toLowerCase() && (th.bg || "light") === b; return (
-                <ChoiceButton on={on} key={n} onClick={() => { up("theme", { ...th, accent: a, bg: b }); }} className="flex items-center gap-2">
-                  <span className={cx("size-4 rounded-full ring-2", b === "dark" ? "ring-gray-800" : b === "warm" ? "ring-amber-100" : "ring-gray-100")} style={{ background: a }} /><span className="text-gray-700 dark:text-gray-300">{n}</span></ChoiceButton>); })}</div>
+                <Toggle pressed={on} key={n} onClick={() => { up("theme", { ...th, accent: a, bg: b }); }} className="h-auto min-h-9 py-2 flex items-center gap-2">
+                  <span className={cx("size-4 rounded-full ring-2", b === "dark" ? "ring-gray-800" : b === "warm" ? "ring-amber-100" : "ring-gray-100")} style={{ background: a }} /><span className="text-gray-700 dark:text-gray-300">{n}</span></Toggle>); })}</div>
               <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <F l="Brand color"><div className="flex gap-3"><Input type="color" aria-label="Brand color" value={/^#[\da-f]{6}$/i.test(acc) ? acc : "#007AFF"} onChange={e => up("theme.accent", e.target.value)} className="w-14 shrink-0" inputClassName="h-9 cursor-pointer p-1" />
                   <Input maxLength={7} spellCheck={false} value={acc} onChange={e => up("theme.accent", e.target.value)} className="flex-1" /></div></F></div>
@@ -184,7 +184,7 @@ export default function WebOrderingPage() {
                   <Label className="flex cursor-pointer items-center gap-3 text-sm font-medium text-gray-700 dark:text-gray-300">{x.paused ? "Paused" : "Taking orders"}<Switch checked={!x.paused} onCheckedChange={v => bset(b.id, "paused", !v)} /></Label>
                 </div>
                 <div className="mb-5 flex flex-wrap gap-2">{[["delivery", "Delivery"], ["takeaway", "Pickup"], ["dinein", "In Store"]].map(([k, t]) => { const on = x[k] !== false; return (
-                  <ChoiceButton on={on} key={k} aria-pressed={on} onClick={() => bset(b.id, k, !on)} className="h-9">{t}</ChoiceButton>); })}</div>
+                  <Toggle pressed={on} key={k} aria-pressed={on} onClick={() => bset(b.id, k, !on)} className="h-auto min-h-9 py-2 h-9">{t}</Toggle>); })}</div>
                 <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
                   {bv("prep", "Pickup ready in (min)", "20", "number")}{bv("minPickup", `Pickup minimum (${sym()})`, "0", "number")}{bv("phone", "Store phone", "+961 …", "tel")}
                   {bv("whatsapp", "Store WhatsApp", "+961 …", "tel")}{bv("address", "Address", "Street, area")}{bv("note", "Message to customers", "e.g. Parking available")}</div>

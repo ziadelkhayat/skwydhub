@@ -27,7 +27,7 @@ const roundBtn = "size-9 rounded-full border-0 p-0 text-gray-700 hover:bg-gray-1
 async function shareItem(p: Product, brand: string, toast: (t: string) => void) {
   const u = new URL(location.href); u.searchParams.delete("preview"); u.searchParams.set("item", p.id); u.hash = ""; const url = u.toString();
   if (navigator.share) { try { await navigator.share({ title: p.name, text: p.name + " · " + brand, url }); } catch { /* cancelled */ } return; }
-  try { await navigator.clipboard.writeText(url); toast("Link copied"); } catch { prompt("Copy this link", url); }
+  try { await navigator.clipboard.writeText(url); toast("Link copied"); } catch { toast("Copy this link: " + url); }
 }
 
 /** one option group: its name and rule, then its choices — a Tremor RadioGroup when only one can be picked, else Tremor Checkboxes */
@@ -179,3 +179,4 @@ export function ItemPage() {
     </Dialog>
   );
 }
+

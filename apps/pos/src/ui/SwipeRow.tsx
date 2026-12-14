@@ -17,7 +17,7 @@ export function SwipeRow({ enabled, onDelete, style, children }: { enabled: bool
   return (
     <View style={{ overflow: "hidden" }}>
       {x < 0 ? <Pressable accessibilityRole="button" accessibilityLabel="Delete" onPress={() => { open.current = false; setX(0); onDelete(); }}
-        style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: W, backgroundColor: C.bad, alignItems: "center", justifyContent: "center" }}><T w="s" size={14} color="#fff">Delete</T></Pressable> : null}
+        style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: W, backgroundColor: C.bad, alignItems: "center", justifyContent: "center" }}><T w="s" size={14} color={C.onBrand}>Delete</T></Pressable> : null}
       <View {...pan.panHandlers} style={[style, { transform: [{ translateX: x }] }]}>{children}</View>
     </View>
   );

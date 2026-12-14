@@ -1,11 +1,10 @@
 // Tasks (given by the manager, ticked when done) and Guides (knowledge base written in the back office) — team.html viewTasks / viewKb / openKb.
 import { useEffect, useState } from "react";
 import { Image, Linking, Pressable, ScrollView, TextInput, View } from "react-native";
-import { bizToday, dmy, LS, rpc, sb } from "../lib/sb";
+import { bizToday, dmy, LS, rpc, sb, ymd } from "../lib/sb";
 import { useTeam } from "../lib/team";
-import { C, F, R } from "../lib/theme";
-import { Icon } from "./Icon";
-import { Btn, Card, T } from "./kit";
+import { C, R } from "../lib/theme";
+import { Avatar, BackBtn, Btn, Callout, Card, Input, T } from "./kit";
 
 export function Tasks() {
   const { setNote } = useTeam(), [l, setL] = useState<any[] | null>(null), [busy, setBusy] = useState("");
@@ -17,7 +16,7 @@ export function Tasks() {
   const Row = ({ t }: { t: any }) => { const dn = t.status === "done", late = !dn && t.dueDay && String(t.dueDay).slice(0, 10) < today;
     return (
       <Pressable onPress={() => tick(t)} disabled={busy === t.id} style={{ flexDirection: "row", gap: 12, padding: 12, alignItems: "flex-start", opacity: busy === t.id ? 0.5 : 1 }}>
-        <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: dn ? "#E7F7EC" : C.brand50, alignItems: "center", justifyContent: "center" }}><Icon name="task" size={20} color={dn ? C.ok : C.brand} /></View>
+        <Avatar icon="task" bg={dn ? C.okBg : C.brand50} fg={dn ? C.ok : C.brand} />
         <View style={{ flex: 1, gap: 2 }}><T w="s" color={dn ? C.mut : C.ink} style={dn ? { textDecorationLine: "line-through" } : undefined}>{t.title}</T>
           {t.notes ? <T size={13} color={C.mut}>{t.notes}</T> : null}
           <T size={13} w={late ? "s" : "r"} color={late ? C.bad : C.mut}>{dn ? "Done " + dmy(t.doneAt) : t.dueDay ? (late ? "Late · due " : "Due ") + dmy(t.dueDay) : ""}</T></View>
@@ -51,9 +50,9 @@ function Tree({ items, parent, depth }: { items: any[]; parent: string; depth: n
   const { setNote } = useTeam(), [shut, setShut] = useState<Record<string, boolean>>({});
   return <>{items.filter(f => (f.parent || "") === parent).map((f, i) => { const k = f.kind || "file";
     if (k === "folder") { const closed = shut[f.id] ?? depth > 0;
-      return <View key={f.id || i} style={{ marginTop: 12, borderWidth: 1, borderColor: C.line, borderRadius: R.md, padding: 10 }}>
-        <Pressable onPress={() => setShut(s => ({ ...s, [f.id]: !closed }))}><T w="s">{closed ? "▸ " : "▾ "}{f.name}</T></Pressable>
-        {closed ? null : <Tree items={items} parent={f.id} depth={depth + 1} />}</View>; }
+      return <Card key={f.id || i} style={{ marginTop: 12, padding: 10 }}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: !closed }} onPress={() => setShut(s => ({ ...s, [f.id]: !closed }))}><T w="s">{closed ? "▸ " : "▾ "}{f.name}</T></Pressable>
+        {closed ? null : <Tree items={items} parent={f.id} depth={depth + 1} />}</Card>; }
     if (k === "text") return <View key={f.id || i} style={{ marginTop: 12 }}>{f.name ? <T w="s" size={17} style={{ marginBottom: 6 }}>{f.name}</T> : null}<Rich text={f.body} /></View>;
     if (k === "link") return <Btn key={f.id || i} style={{ marginTop: 10 }} label={f.name || f.url} onPress={() => Linking.openURL(/^https?:\/\//i.test(f.url || "") ? f.url : "https://" + (f.url || ""))} />;
     return /^image\//.test(f.type || "") ? <Pic key={f.path || i} f={f} /> : <Btn key={f.path || i} style={{ marginTop: 10 }} label={f.name} onPress={() => signed(f).then(Linking.openURL).catch(() => setNote("Couldn't open the file."))} />;
@@ -68,7 +67,7 @@ export function Guides({ onDot }: { onDot: (n: boolean) => void }) {
   const ack = async () => { setBusy(true); try { const r: any = await rpc("skwyd_team_kb_read", { p_article: open.id }); if (r?.error) setNote(r.error); else { setNote("Thank you"); setOpen({ ...open, readAt: r.readAt }); load(); } } catch { setNote("Couldn't save. Try again."); } setBusy(false); };
   if (open) return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-      <Btn height={38} style={{ alignSelf: "flex-start" }} label="‹ Guides" onPress={() => setOpen(null)} />
+      <BackBtn label="Guides" onPress={() => setOpen(null)} />
       <Card style={{ padding: 16 }}>
         <T size={13} w="s" color={C.brand}>{open.category}</T><T w="b" size={22} style={{ marginTop: 4, marginBottom: 10 }}>{open.title}</T>
         {open.body ? <Rich text={open.body} /> : null}<Tree items={open.files || []} parent="" depth={0} />
@@ -81,12 +80,12 @@ export function Guides({ onDot }: { onDot: (n: boolean) => void }) {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
       <T w="s" size={20}>Guides</T>
-      {todo ? <View style={{ padding: 12, borderRadius: R.md, backgroundColor: "#FFF7E6", borderWidth: 1, borderColor: "#F5D9A8" }}><T w="s">{todo} to read</T><T size={13} color={C.ink2}>Your manager asks you to confirm you read {todo === 1 ? "this article" : "these articles"}.</T></View> : null}
-      <TextInput value={q} onChangeText={setQ} placeholder="Search" placeholderTextColor={C.mut2} accessibilityLabel="Search" style={{ height: 46, borderWidth: 1, borderColor: C.field, borderRadius: R.sm, paddingHorizontal: 12, fontFamily: F.r, fontSize: 16, color: C.ink, backgroundColor: "#fff" }} />
-      {cats.length > 1 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>{["", ...cats].map(c => <Btn key={c || "all"} kind={cat === c ? "primary" : "outline"} height={36} label={c || "All"} onPress={() => setCat(c)} />)}</ScrollView> : null}
+      {todo ? <Callout tone="warn" title={`${todo} to read`}><T size={13} color={C.ink2}>Your manager asks you to confirm you read {todo === 1 ? "this article" : "these articles"}.</T></Callout> : null}
+      <Input icon="search" value={q} onChangeText={setQ} placeholder="Search" accessibilityLabel="Search" />
+      {cats.length > 1 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>{["", ...cats].map(c => <Btn key={c || "all"} kind={cat === c ? "primary" : "outline"} height={36} label={c || "All"} accessibilityState={{ selected: cat === c }} onPress={() => setCat(c)} />)}</ScrollView> : null}
       <Card style={{ padding: 4 }}>{kb === null ? <T color={C.mut} style={{ padding: 16 }}>Loading…</T> : f.length ? f.map(a => (
         <Pressable key={a.id} onPress={() => view(a)} style={{ flexDirection: "row", gap: 12, padding: 12, alignItems: "center" }}>
-          <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.brand50, alignItems: "center", justifyContent: "center" }}><Icon name="kb" size={20} color={C.brand} /></View>
+          <Avatar icon="kb" />
           <View style={{ flex: 1 }}><T w="s">{a.title}</T><T size={13} color={C.mut}>{a.category}{a.pinned ? " · Pinned" : ""}</T></View>
           {a.ack && !a.readAt ? <T w="b" size={13} color={C.bad}>To read</T> : null}
         </Pressable>)) : <T color={C.mut} style={{ padding: 16, textAlign: "center" }}>{l.length ? "Nothing matches." : "No guides yet."}</T>}</Card>

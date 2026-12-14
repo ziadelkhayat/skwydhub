@@ -276,7 +276,7 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
         <Button type="button" variant="secondary" onClick={() => setScEdit(true)}>Settings</Button></>} />
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
       {/* categories */}
-      <aside className="relative w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xs dark:border-gray-900 dark:bg-[#090E1A] flex min-h-0 flex-col self-start overflow-hidden">
+      <Card asChild className="flex min-h-0 flex-col self-start overflow-hidden p-0"><aside>
         <div className="flex items-center gap-2 border-b border-gray-200 px-4 py-3 dark:border-gray-800"><b className="font-medium whitespace-nowrap text-gray-900 dark:text-gray-50">Categories</b><span className="text-xs whitespace-nowrap text-gray-500 dark:text-gray-400">{nCatOn} of {nCatTop.length}</span>
           <Button type="button" className="gap-1.5 px-2.5 py-1.5 ms-auto" onClick={() => setEdit(null)}><RiAddLine className="size-4" />Add Category</Button></div>
         {cats.length > 0 && <div className="space-y-2 border-b border-gray-200 px-4 py-3 dark:border-gray-800">
@@ -299,9 +299,9 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
               <span onClick={e => e.stopPropagation()}><DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" aria-label="Category actions" className="aspect-square p-1">⋯</Button></DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-36 p-2"><DropdownMenuItem onClick={() => setEdit(c)}>Edit</DropdownMenuItem><DropdownMenuItem className="text-red-600 dark:text-red-500" onClick={() => delCats([c.id])}>Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu></span>
             </div>); })}</div>
-      </aside>
+      </aside></Card>
       {/* the chosen category's items */}
-      <section className="relative w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xs dark:border-gray-900 dark:bg-[#090E1A] min-w-0 self-start overflow-hidden">
+      <Card asChild className="min-w-0 self-start overflow-hidden p-0"><section>
         {!cur ? <div className="px-6 py-14 text-center"><b className="block text-gray-900 dark:text-gray-50">Start the {ch.name} menu</b><p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Add a category on the left, then add products to it.</p><Button type="button" className="gap-2 mt-4" onClick={() => setEdit(null)}><RiAddLine className="size-4" />Add Category</Button></div> : <>
           <div className="flex flex-wrap items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-800"><b className="font-medium text-gray-900 dark:text-gray-50">{(p => p ? p.name + " › " : "")(cats.find(x => x.id === catPar(cur)))}{cur.name}</b><span className="text-xs text-gray-500 dark:text-gray-400">{inCur.filter(p => st(p).on).length} of {inCur.length}</span>
             <Button type="button" className="gap-1.5 px-2.5 py-1.5 ms-auto" onClick={() => setAdding(true)}><RiAddLine className="size-4" />Add Products</Button></div>
@@ -331,7 +331,7 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
                       {!par && M.links(r).length > 0 && <DropdownMenuItem onClick={() => setItem(r.id)}>Modifiers</DropdownMenuItem>}
                       {!par && <DropdownMenuItem className="text-red-600 dark:text-red-500" onClick={async () => { if (!(await askYes(`Remove the item "${r.name}" from the category "${cur.name}" in the ${ch.name} menu?`, "Remove", true))) return;
                       try { await put("categories", cur.id, { productIds: (cur.productIds || []).filter((x2: string) => M.root(x2) !== r.id) }); toast("Removed from " + cur.name); } catch { toast("Couldn't save.", "error"); } }}>Remove</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu></TableCell></TableRow>; })}</TableBody></Table></div></>}</>}
-      </section>
+      </section></Card>
     </div>
 
     {item && (() => { const r = s.products.find(x => x.id === item && live(x)); if (!r) return null; const ls = M.links(r);
