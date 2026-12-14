@@ -21,7 +21,7 @@ export const takeOrderNo = (x: Ctx): Promise<string> => { const r = noQ.then(asy
 // auto accept (Device settings): the master register takes web and API orders by itself, with the till open; a scheduled one waits until an hour before its time
 export const ctxOf = (S: Data, device: Row): Ctx => ({ S, device, branch: S.branches.find(b => b.id === device.branchId) || null, otype: "dinein" });
 
-export const autoOn = (S: Data, device: Row) => { const ms = S.devices.filter(d => !d.deleted && d.branchId === device.branchId && d.settings?.master);
+const autoOn = (S: Data, device: Row) => { const ms = S.devices.filter(d => !d.deleted && d.branchId === device.branchId && d.settings?.master);
   return !!device.settings?.autoAccept && (!ms.length || ms.some(d => d.id === device.id)) && !!openShift(ctxOf(S, device)); };
 
 export const autoTakes = (S: Data, device: Row, o: Row) => o.status === "pending" && o.channel !== "pos" && o.channel !== "callcenter" && o.editRequest?.status !== "pending"

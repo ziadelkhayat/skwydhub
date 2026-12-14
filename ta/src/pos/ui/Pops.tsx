@@ -175,7 +175,7 @@ export function ChargesPop({ x, ...r }: { x: Ctx; cur: (n: number) => string; pi
   return <ChargesWin list={chargeList(x)} {...r} />;
 }
 // the same window for any list of charges (the Call Center passes its own)
-export function ChargesWin({ list, cur, picked, open, area, onDone }: { list: any[]; cur: (n: number) => string; picked: string[]; open: Record<string, number>; area: { cartW: string }; onDone: (v: { picked: string[]; open: Record<string, number> } | null) => void }) {
+function ChargesWin({ list, cur, picked, open, area, onDone }: { list: any[]; cur: (n: number) => string; picked: string[]; open: Record<string, number>; area: { cartW: string }; onDone: (v: { picked: string[]; open: Record<string, number> } | null) => void }) {
   const [p, setP] = useState(picked), [o, setO] = useState(open), [ask, setAsk] = useState<string | null>(null), [v, setV] = useState("");
   const gridRef = useRef<HTMLDivElement>(null), closeAsk = useCallback(() => setAsk(null), []);
   const amt = (c: any) => c.type === "percent" ? c.value + "%" : c.type === "open" ? (o[c.id] ? cur(o[c.id]) : "") : cur(+c.value || 0);

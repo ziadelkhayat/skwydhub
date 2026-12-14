@@ -6,7 +6,7 @@ import { C } from "../lib/theme";
 import { Btn, Pad, T, tileSurface } from "./kit";
 import { Sheet } from "./Pickers";
 
-export function splitParts(total: number, dec: number, mode: "eq" | "amt", n: number, amts: number[]) {
+function splitParts(total: number, dec: number, mode: "eq" | "amt", n: number, amts: number[]) {
   const r = (v: number) => +(+v).toFixed(dec);
   if (mode === "eq") { const a = Math.floor(total / n * Math.pow(10, dec) + 1e-7) / Math.pow(10, dec); return Array.from({ length: n }, (_, g) => (g < n - 1 ? a : r(total - a * (n - 1)))); }
   const out = Array.from({ length: n - 1 }, (_, g) => r(amts[g] || 0)); out.push(r(total - out.reduce((a, b) => a + b, 0))); return out;

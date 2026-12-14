@@ -95,7 +95,7 @@ export const getTheme = () => mode;
 export const isDark = () => dark;
 /** changes every time the colours change (to redraw what a re-render alone would skip) */
 export const themeVersion = () => ver;
-export function applyTheme(t: PosTheme = mode) {
+function applyTheme(t: PosTheme = mode) {
   mode = t;
   const d = t === "dark" || (t === "system" && Appearance.getColorScheme() === "dark");
   if (d === dark) return;

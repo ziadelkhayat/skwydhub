@@ -1,7 +1,7 @@
 // status-lib.ts: helpers of StatusDot.tsx (kept apart so that file exports only components)
 
 // Order status, style E: a coloured dot and the status in plain text. Every status has its own colour (POS, Call Center, back office).
-export const COL: Record<string, string> = {
+const COL: Record<string, string> = {
   pending: "bg-amber-500 ring-amber-500/25", "sent to store": "bg-amber-500 ring-amber-500/25", "edit request": "bg-fuchsia-600 ring-fuchsia-600/25", "changes requested": "bg-fuchsia-600 ring-fuchsia-600/25",
   preparing: "bg-blue-600 ring-blue-600/25", active: "bg-blue-600 ring-blue-600/25", dispatched: "bg-sky-600 ring-sky-600/25", "driver assigned": "bg-indigo-600 ring-indigo-600/25", "driver accepted": "bg-indigo-600 ring-indigo-600/25",
   "driver declined": "bg-rose-700 ring-rose-700/25", "on the way": "bg-cyan-600 ring-cyan-600/25", delivered: "bg-green-700 ring-green-700/25", done: "bg-emerald-600 ring-emerald-600/25", "cash received": "bg-emerald-600 ring-emerald-600/25",

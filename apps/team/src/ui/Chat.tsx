@@ -1,6 +1,6 @@
 // Team chat (team.html viewChats / newChat / newGroup / openChat): group chats made by the manager, private chats, groups and channels.
 import { useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { bizToday, bizYmd, dmy, hm, LS, rpc } from "../lib/sb";
 import { useTeam } from "../lib/team";
 import { C, R } from "../lib/theme";

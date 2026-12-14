@@ -25,7 +25,7 @@ export const camel = (r: any) => { const o: any = {}; for (const [k, v] of Objec
 export const invNo = (n: any) => n ? String(n).padStart(6, "0") : "";
 // every order, return included, has its own reference; a return gets a check number and an order number in sequence like a done order (older returns kept RET-)
 export const ordRef = (o: any) => o.status === "draft" && !o.no ? "Draft" : o.ref || (o.status === "refund" ? retNo(o) : o.no ? String(o.no) : o.invoiceNo ? invNo(o.invoiceNo) : "—");
-export const retNo = (o: any) => "RET-" + String(o.returnNo || "…").padStart(6, "0");
+const retNo = (o: any) => "RET-" + String(o.returnNo || "…").padStart(6, "0");
 export const chkNo = (o: any) => o.invoiceNo ? invNo(o.invoiceNo) : o.status === "refund" ? retNo(o) : "—";
 // web ordering and the marketplace are sales channels; their orders always come from the API
 export const srcOf = (o: any) => ["online", "web", "marketplace", "api"].includes(o.channel) || /^(web|website)$/i.test(o.source || "") ? "API" : o.source && o.source.toUpperCase() !== "POS" ? o.source : "";

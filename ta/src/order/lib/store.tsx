@@ -197,6 +197,6 @@ export function useOrderState(m: Menu) {   // m changes only in the back office'
     tk, trkOpen, trkClose, placed, reorder, myOrders, OHK, zoneList: () => zoneList(m), visibleIds: () => visible(at).map(p => p.id) };
 }
 
-export type Order = ReturnType<typeof useOrderState>;
+type Order = ReturnType<typeof useOrderState>;
 export const Ctx = createContext<Order | null>(null);
 export const useOrder = () => useContext(Ctx)!;
