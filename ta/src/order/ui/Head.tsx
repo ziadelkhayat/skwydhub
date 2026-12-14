@@ -19,7 +19,7 @@ const pillBtn = cx(pill, "py-0 disabled:text-gray-900 disabled:shadow-xs dark:di
 function LocBox({ icon, title, sub, onClick }: { icon: ReactNode; title: ReactNode; sub: ReactNode; onClick: () => void }) {
   return (
     <Card asChild className="flex w-full items-center gap-3 rounded-xl px-3.5 py-3 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:hover:bg-gray-900"><button type="button" onClick={onClick}>
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400 [&>svg]:size-5">{icon}</span>
+      <span className="flex shrink-0 text-gray-500 dark:text-gray-400 [&>svg]:size-5">{icon}</span>
       <span className="min-w-0 flex-1"><b className="block truncate text-sm font-semibold text-gray-900 dark:text-gray-50">{title}</b><small className="mt-0.5 block truncate text-xs text-gray-500 dark:text-gray-400">{sub}</small></span><RiArrowRightSLine className="size-5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />
     </button></Card>
   );
@@ -31,7 +31,7 @@ function LocCard({ onScan }: { onScan: () => void }) {
   const out: ReactNode[] = [];
   if (qrBranch) {
     const qb = m.branches.find(x => x.id === qrBranch);
-    out.push(<Card key="qr" className="flex items-center gap-3 p-3.5"><span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400 [&>svg]:size-5">{MODE_ICON.dinein}</span>
+    out.push(<Card key="qr" className="flex items-center gap-3 p-3.5"><span className="flex shrink-0 text-gray-500 dark:text-gray-400 [&>svg]:size-5">{MODE_ICON.dinein}</span>
       <span><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">In-Store at {qb?.name || m.brand.name}{qrBranch && tableNo ? ` · Table ${tableNo}` : ""}</b><small className="block text-xs text-gray-500 dark:text-gray-400">Order from your table. We'll bring it to you.</small></span></Card>);
     return <div className="space-y-2">{out}</div>;
   }
@@ -50,11 +50,11 @@ function LocCard({ onScan }: { onScan: () => void }) {
       : <LocBox onClick={open} key="b" icon={MODE_ICON[mode]} title={mode === "takeaway" ? "Choose a pickup store" : "Choose a store"} sub="Tap to see the stores near you" />);
   }
   if (mode === "dinein") out.push(tableNo
-    ? <Card key="t" className="flex items-center gap-3 p-3.5"><span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400 [&>svg]:size-5">{MODE_ICON.dinein}</span>
+    ? <Card key="t" className="flex items-center gap-3 p-3.5"><span className="flex shrink-0 text-gray-500 dark:text-gray-400 [&>svg]:size-5">{MODE_ICON.dinein}</span>
         <span className="min-w-0 flex-1"><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">Table {tableNo}{branchId ? ` · ${b?.name || ""}` : ""}</b><small className="block text-xs text-gray-500 dark:text-gray-400">We'll bring your order to your table.</small></span>
         <Button variant="ghost" type="button" onClick={onScan} className="h-auto border-0 p-0 text-sm font-semibold text-blue-600 hover:bg-transparent dark:text-blue-400 dark:hover:bg-transparent">Rescan</Button></Card>
     : <Card asChild key="t" className="flex w-full items-center gap-3 rounded-xl border-dashed border-gray-300 px-3.5 py-3 shadow-none hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-950 dark:hover:bg-gray-900"><button type="button" onClick={onScan}>
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400"><RiQrScan2Line className="size-5" /></span>
+        <span className="flex shrink-0 text-gray-500 dark:text-gray-400"><RiQrScan2Line className="size-5" /></span>
         <b className="text-sm font-semibold text-gray-900 dark:text-gray-50">Scan table QR code</b></button></Card>);
   return <div className="space-y-2">{out}</div>;
 }

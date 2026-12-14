@@ -18,7 +18,7 @@ const camel = (k: string) => BACK[k] || k.replace(/_([a-z])/g, (_, c) => c.toUpp
 
 // a register may only read the menu columns the public can see: cost and recipes stay hidden
 const DEVCOLS: Record<string, string> = {
-  products: "id,name,name_ar,sku,category_id,price,tax_group,description,image_url,channels,branch_ids,active,deleted,created_at,brand_id,pricing_method,selling_method,calories,custom_prices,inactive_branch_ids,out_of_stock_branch_ids,modifiers,sort,variant_set_id,variants",
+  products: "id,name,name_ar,sku,category_id,price,tax_group,description,image_url,channels,branch_ids,active,deleted,created_at,brand_id,pricing_method,selling_method,calories,custom_prices,inactive_branch_ids,out_of_stock_branch_ids,modifiers,sort,variant_set_id,variants,combo",
   modifiers: "id,name,name_ar,deleted,sort",
   modifier_options: "id,modifier_id,name,name_ar,price,custom_prices,inactive_branch_ids,out_of_stock_branch_ids,sort,active,deleted",
   // staff: what the register uses (no pay or personal details); PIN hashes come from skwyd_pins()

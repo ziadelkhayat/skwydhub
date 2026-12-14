@@ -33,7 +33,7 @@ export function Schedule() {
                 <View key={x.id} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                   <View style={{ flex: 1 }}><T w="s">{t5(x.start)} – {t5(x.end)}</T><T size={12} color={C.mut}>{[x.branch, x.jobTitle].filter(Boolean).join(" · ")}</T></View>
                   {pend.has(x.id) ? <Pill text="Swap pending" tone="warn" /> : x.day + "T" + t5(x.start) > bizNow() ? <Btn height={34} label="Swap" onPress={() => setSwap(x)} /> : null}
-                </View>)) : <T size={13} color={C.mut2}>Off</T>}</View>
+                </View>)) : <T size={13} color={C.mut}>Off</T>}</View>
             </View>); })}
       </Card>
       {swap ? <SwapSheet x={swap} onDone={m => { setSwap(null); if (m) { setNote(m); load(); } }} /> : null}

@@ -18,6 +18,7 @@ const P: Record<string, (c: string) => React.ReactNode> = {
   clock: () => <><Circle cx={12} cy={12} r={9} /><Path d="M12 7v5l3 2" /></>,
   more: () => <><Circle cx={5} cy={12} r={1.5} /><Circle cx={12} cy={12} r={1.5} /><Circle cx={19} cy={12} r={1.5} /></>,
   back: () => <Path d="M15 18 9 12l6-6" />,
+  down: () => <Path d="m6 9 6 6 6-6" />,
   x: () => <Path d="M6 6l12 12M18 6 6 18" />,
   minus: () => <Path d="M5 12h14" />,
   plus: () => <Path d="M12 5v14M5 12h14" />,

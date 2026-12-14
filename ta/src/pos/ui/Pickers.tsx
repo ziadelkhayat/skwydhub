@@ -12,7 +12,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { modRule, type ModData, type ModOpt } from "../lib/pos";
+import { modRule, type ComboGroupAt, type ModData, type ModOpt } from "../lib/pos";
 import { Keyboard, Panel } from "./Touch";
 import { AreaCtx, touchUI } from "./touch-lib";
 
@@ -62,8 +62,9 @@ export const Stepper = ({ n, onLess, onMore, lessOff }: { n: number; onLess: () 
 export type Picked = { options: { id: string; modifierId: string; name: string; price: number }[]; unitPrice: number; mods: string; note: string; qty?: number };
 // edit: a cart line being changed (its options start picked, its note filled in, the button says Save)
 // area: the options open in the menu's place on the register, big for touch, the cart stays in view
-export function ModPicker({ name, basePrice, data, money, onDone, edit, area, onRemove }: { name: string; basePrice: number; data: ModData; money: (n: number) => string; onDone: (r: Picked | null) => void; onRemove?: () => void;
-  edit?: { options: { id: string; modifierId?: string }[]; note?: string; qty?: number }; area?: { cartW: string } }) {
+// step: an item picked in a combo (as on the Android POS): no quantity, and the button goes on to the next choice
+export function ModPicker({ name, basePrice, data, money, onDone, edit, area, onRemove, step }: { name: string; basePrice: number; data: ModData; money: (n: number) => string; onDone: (r: Picked | null) => void; onRemove?: () => void;
+  edit?: { options: { id: string; modifierId?: string }[]; note?: string; qty?: number }; area?: { cartW: string }; step?: boolean }) {
   const links = data.links.map(l => ({ ...l, opts: data.options.filter(o => o.modifierId === l.modifierId) }));
   const [sel, setSel] = useState<Record<string, number>[]>(() => links.map(l => { const m: Record<string, number> = {};
     if (edit) { edit.options.forEach(o => { if (l.opts.some(y => y.id === o.id) && (!o.modifierId || o.modifierId === l.modifierId)) m[o.id] = (m[o.id] || 0) + 1; }); return m; }
@@ -71,7 +72,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
   // as on the Android POS: a note for this item and how many, at the bottom of the window (the note is typed on the on-screen keyboard)
   const [note, setNote] = useState(edit?.note || ""), [err, setErr] = useState(""), [qty, setQty] = useState(edit?.qty || 1), [kb, setKb] = useState(false);
   // editing a cart line: Save stays greyed until something changes
-  const [start] = useState(() => JSON.stringify({ sel, note: edit?.note || "", qty: edit?.qty || 1 })), same = !!edit && JSON.stringify({ sel, note, qty }) === start;
+  const [start] = useState(() => JSON.stringify({ sel, note: edit?.note || "", qty: edit?.qty || 1 })), same = !!edit && !step && JSON.stringify({ sel, note, qty }) === start;   // a combo's step always goes on
   const cnt = (gi: number) => Object.values(sel[gi]).reduce((a, n) => a + n, 0);
   const units = (gi: number) => links[gi].opts.flatMap(o => Array(sel[gi][o.id] || 0).fill(o) as ModOpt[]);
   const price = () => { let t = basePrice; links.forEach((l, gi) => { let free = +(l.free || 0); units(gi).forEach(o => { if (free > 0) free--; else t += o.price; }); }); return t; };
@@ -96,6 +97,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
   // the first required group still short of picks: Add stays greyed and names it
   const missing = links.findIndex((l, gi) => cnt(gi) < +(l.min || 0)), missName = missing >= 0 ? data.groups[links[missing].modifierId]?.name || "Options" : "";
   const RB = "size-10 shrink-0 rounded-full border-0 p-0";   // a round Tremor Button in the tile's stepper
+  const okLbl = step ? (price() ? "Next · +" + money(price()) : "Next") : (edit ? "Save · " : "Add · ") + money(price() * qty);
   const groups = links.map((l, gi) => { const mx = +(l.max || 0), need = +(l.min || 0), short = cnt(gi) < need, rep = l.multi && mx !== 1;
     return (
     <section key={l.modifierId} className="mb-6">
@@ -135,12 +137,12 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
     // the options open in the menu's place, in the same rounded window as Discount; the cart stays in view
     <Panel area={area} icon={RiRestaurantLine} title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
       action={<>{onRemove ? <Button variant="destructive" className="h-14 shrink-0 gap-2 rounded-md px-5 text-base" onClick={onRemove}><RiDeleteBinLine className="size-5" aria-hidden="true" />Remove item</Button> : null}
-        <Button className="h-14 shrink-0 rounded-md px-7 text-base" disabled={same || missing >= 0} onClick={ok}>{(missing >= 0 ? "Pick " + missName + " · " : edit ? "Save · " : "Add · ") + money(price() * qty)}</Button></>}>
+        <Button className="h-14 shrink-0 rounded-md px-7 text-base" disabled={same || missing >= 0} onClick={ok}>{missing >= 0 ? "Pick " + missName + (step ? "" : " · " + money(price() * qty)) : okLbl}</Button></>}>
       {err ? <p className="px-5 pt-3 text-sm text-red-600 dark:text-red-500">{err}</p> : null}
       <div className="min-h-0 flex-1 overflow-y-auto p-5">{groups}</div>
       <div className="flex shrink-0 items-center gap-3 border-t border-gray-200 px-5 py-3 dark:border-gray-800">
         <Input inputMode="none" value={note} onFocus={() => setKb(true)} onChange={e => setNote(e.target.value)} placeholder="Note for this item" aria-label="Item note" className="flex-1" inputClassName="h-14 text-base" />
-        <Stepper n={qty} lessOff={qty <= 1} onLess={() => setQty(q => Math.max(1, q - 1))} onMore={() => setQty(q => Math.min(99, q + 1))} />
+        {step ? null : <Stepper n={qty} lessOff={qty <= 1} onLess={() => setQty(q => Math.max(1, q - 1))} onMore={() => setQty(q => Math.min(99, q + 1))} />}
       </div>
       {kb ? <Keyboard value={note} onKey={k => (k === "\n" ? setKb(false) : setNote(v => (k === "\b" ? v.slice(0, -1) : (v + k).slice(0, 200))))} /> : null}
     </Panel>);
@@ -148,11 +150,79 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
     <Sheet title={name} onClose={() => onDone(null)} footer={<>
       <span className="flex-1 text-sm text-red-600 dark:text-red-500">{err}</span>
       <Button variant="secondary" onClick={() => onDone(null)}>Cancel</Button>
-      <Button onClick={ok}>{(edit ? "Save · " : "Add · ") + money(price() * qty)}</Button></>}>
+      <Button onClick={ok}>{okLbl}</Button></>}>
       {groups}
       <h3 className="mb-2 font-semibold text-gray-900 dark:text-gray-50">Item note</h3>
       <Textarea value={note} onChange={e => setNote(e.target.value)} placeholder="No onions, extra spicy…" />
     </Sheet>);
+}
+
+/* ---------- a combo's choices (Catalog → Combos), as on the Android POS: each group's items, as many as it picks; a group of one item is included ---------- */
+export type ComboPick = { groupId: string; productId: string; name: string; extra: number };
+export type ComboPicked = { picks: ComboPick[]; qty: number; note: string };
+// more: an item of the combo has modifiers, asked next (the button says Next instead of Add); edit: a cart line being changed (its picks start picked)
+export function ComboPicker({ name, basePrice, groups, money, onDone, area, edit, more, onRemove }: { name: string; basePrice: number; groups: ComboGroupAt[]; money: (n: number) => string; onDone: (r: ComboPicked | null) => void; more?: boolean;
+  area: { cartW: string }; edit?: { picks: { groupId: string; productId: string }[]; note?: string; qty?: number }; onRemove?: () => void }) {
+  // a group with one item in stock and one to pick starts picked; editing a line starts with its picks (ones out of stock now are left out)
+  const [sel, setSel] = useState<Record<string, number>[]>(() => groups.map(g => { const m: Record<string, number> = {};
+    if (edit) { edit.picks.forEach(k => { if (k.groupId === g.id && g.items.some(i => i.productId === k.productId && !i.oos)) m[k.productId] = (m[k.productId] || 0) + 1; }); return m; }
+    const ok = g.items.filter(i => !i.oos); if (ok.length === 1 && g.pick === 1) m[ok[0].productId] = 1; return m; }));
+  const [note, setNote] = useState(edit?.note || ""), [qty, setQty] = useState(edit?.qty || 1), [kb, setKb] = useState(false);
+  const cnt = (gi: number) => Object.values(sel[gi]).reduce((a, n) => a + n, 0);
+  const extra = () => groups.reduce((a, g, gi) => a + g.items.reduce((b, i) => b + (sel[gi][i.productId] || 0) * i.extra, 0), 0);
+  const tap = (gi: number, id: string, d = 1) => { const g = groups[gi], n = sel[gi][id] || 0;
+    setSel(s => s.map((m, j) => { if (j !== gi) return m;
+      if (g.pick === 1) return n ? {} : { [id]: 1 };   // one to pick: tapping another swaps it
+      const v = n + d; if (d > 0 && cnt(gi) >= g.pick) return m;
+      if (v <= 0) { const { [id]: _, ...rest } = m; return rest; } return { ...m, [id]: v }; })); };
+  // the first group still short of picks: the button stays greyed and names it
+  const missing = groups.findIndex((g, gi) => cnt(gi) < g.pick);
+  const ok = () => { if (missing >= 0) return;
+    const picks: ComboPick[] = []; groups.forEach((g, gi) => g.items.forEach(i => { for (let k = 0; k < (sel[gi][i.productId] || 0); k++) picks.push({ groupId: g.id, productId: i.productId, name: i.name, extra: i.extra }); }));
+    onDone({ picks, qty, note: note.trim() }); };
+  const RB = "size-10 shrink-0 rounded-full border-0 p-0";   // a round Tremor Button in the tile's stepper
+  return (
+    <Panel area={area} icon={RiRestaurantLine} title={name} sub={"Combo · " + money(basePrice)} onClose={() => onDone(null)} className="flex flex-col p-0"
+      action={<>{onRemove ? <Button variant="destructive" className="h-14 shrink-0 gap-2 rounded-md px-5 text-base" onClick={onRemove}><RiDeleteBinLine className="size-5" aria-hidden="true" />Remove item</Button> : null}
+        <Button className="h-14 shrink-0 rounded-md px-7 text-base" disabled={missing >= 0} onClick={ok}>{missing >= 0 ? "Pick " + groups[missing].name : (more ? "Next · " : edit ? "Save · " : "Add · ") + money((basePrice + extra()) * qty)}</Button></>}>
+      <div className="min-h-0 flex-1 overflow-y-auto p-5">
+        {groups.map((g, gi) => { const full = cnt(gi) >= g.pick, rep = g.pick > 1;
+          return (
+            <section key={g.id} className="mb-6">
+              <div className="mb-2.5 flex items-center gap-2">
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{g.name}</h3>
+                <Badge variant={full ? "neutral" : "error"}>Choose {g.pick}</Badge>
+                {rep ? <Badge variant="default">{cnt(gi)} of {g.pick}</Badge> : null}
+              </div>
+              <div className="grid auto-rows-[112px] grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+                {g.items.map(i => { const n = sel[gi][i.productId] || 0, dis = i.oos || (rep && full && !n);   // out of stock: shown, not picked
+                  return (
+                    <Card key={i.productId} className={cx("relative h-full overflow-hidden rounded-lg p-0 dark:border-gray-800", n ? "border-blue-500 dark:border-blue-500" : !full && !i.oos && "border-red-300 dark:border-red-500/50", dis && !n && "opacity-45")}>
+                      <Button type="button" variant="ghost" disabled={dis && !n} onClick={() => tap(gi, i.productId)} aria-label={i.name + (n ? ", " + n + " picked" : "")}
+                        className="flex size-full flex-col items-start justify-start gap-0.5 whitespace-normal rounded-lg border-0 px-3.5 py-3 text-left font-normal hover:bg-transparent active:bg-gray-50 dark:hover:bg-transparent dark:active:bg-gray-900">
+                        <span className="line-clamp-2 text-base font-medium leading-snug text-gray-900 dark:text-gray-50">{i.name}</span>
+                        <span className={cx("text-sm", i.oos ? "text-amber-600 dark:text-amber-500" : "text-blue-700 dark:text-blue-400")}>{i.oos ? "Out of stock" : i.extra ? "+" + money(i.extra) : "Included"}</span>
+                        {rep ? null : n ? <span className="absolute bottom-2.5 right-2.5 flex size-8 items-center justify-center rounded-full bg-blue-600 text-white"><RiCheckLine className="size-4" aria-hidden="true" /></span>
+                          : <span className="absolute bottom-3 right-3 size-6 rounded-full ring-2 ring-inset ring-blue-200 dark:ring-blue-500/40" aria-hidden />}
+                      </Button>
+                      {rep && !i.oos ? (
+                        // picked more than once: + alone at 0; bin · 1 · + at one; − · n · + above
+                        <span className={cx("absolute bottom-2 right-2 flex items-center gap-0.5 rounded-full p-0.5", n ? "bg-blue-600" : "")}>
+                          {n ? <Button variant={n === 1 ? "destructive" : "secondary"} aria-label={n === 1 ? "Remove " + i.name : "One less " + i.name} onClick={() => tap(gi, i.productId, -1)} className={RB}>
+                            {n === 1 ? <RiDeleteBinLine className="size-[18px]" aria-hidden="true" /> : <RiSubtractLine className="size-[18px]" aria-hidden="true" />}</Button> : null}
+                          {n ? <span className="min-w-7 text-center text-base font-semibold tabular-nums text-white">{n}</span> : null}
+                          <Button variant={n ? "secondary" : "primary"} disabled={full} aria-label={"One more " + i.name} onClick={() => tap(gi, i.productId, 1)} className={RB}><RiAddLine className="size-[18px]" aria-hidden="true" /></Button>
+                        </span>) : null}
+                    </Card>); })}
+              </div>
+            </section>); })}
+      </div>
+      <div className="flex shrink-0 items-center gap-3 border-t border-gray-200 px-5 py-3 dark:border-gray-800">
+        <Input inputMode="none" value={note} onFocus={() => setKb(true)} onChange={e => setNote(e.target.value)} placeholder="Note for this combo" aria-label="Combo note" className="flex-1" inputClassName="h-14 text-base" />
+        <Stepper n={qty} lessOff={qty <= 1} onLess={() => setQty(q => Math.max(1, q - 1))} onMore={() => setQty(q => Math.min(99, q + 1))} />
+      </div>
+      {kb ? <Keyboard value={note} onKey={k => (k === "\n" ? setKb(false) : setNote(v => (k === "\b" ? v.slice(0, -1) : (v + k).slice(0, 200))))} /> : null}
+    </Panel>);
 }
 
 export function VariantPicker({ name, setName, list, money, onDone }: { name: string; setName?: string; list: { name: string; price: number; id: string; oos?: boolean }[]; money: (n: number) => string; onDone: (id: string | null) => void }) {

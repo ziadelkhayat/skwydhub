@@ -30,7 +30,7 @@ export function DriverPick({ x: x0, o: o0, onDone }: { x: Ctx; o: Row; onDone: (
       {!l.length ? <T color={C.mut}>No employees at this store yet. Add drivers in the back office: Employee Management → Employees, with the job title Driver.</T> :
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>{l.map(u => { const on = o.driverId === u.id, ok = clockedIn(x, u); return (
           // a driver who isn't clocked in at this store can't be picked
-          <Pressable key={u.id} accessibilityRole="button" accessibilityState={{ disabled: !ok }} disabled={!ok} onPress={() => set(u)} style={({ pressed }) => [tileSurface(pressed || !ok, on), { width: 170, height: 72, padding: 12, justifyContent: "center" }]}>
+          <Pressable key={u.id} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !ok }} disabled={!ok} onPress={() => set(u)} style={({ pressed }) => [tileSurface(pressed || !ok, on), { width: 170, height: 72, padding: 12, justifyContent: "center" }]}>
             <T w="s" color={ok ? undefined : C.mut2}>{u.name}</T><T size={12} color={ok ? C.ok : C.mut2}>{ok ? "Clocked in" : "Not clocked in"}</T></Pressable>); })}</View>}
     </Sheet>
   );
@@ -47,7 +47,7 @@ export function DriversDialog({ x: x0, onOpen, onClose }: { x: Ctx; onOpen: (o: 
   const receive = (id: string) => { const l = owed(id), now = new Date().toISOString();
     l.forEach(o => write("orders", o.id, { driverSettledAt: now, driverSettledBy: cashier?.name || device!.name, updatedAt: now })); setAsk(null); };
   const line = (o: Row) => (
-    <Pressable key={o.id} onPress={() => onOpen(o)} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderColor: C.line2 }}>
+    <Pressable key={o.id} accessibilityRole="button" onPress={() => onOpen(o)} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderColor: C.line2 }}>
       <T w="s" style={{ width: 70 }}>{o.no || o.ref || "—"}</T><T style={{ flex: 1 }} numberOfLines={1}>{o.customerName || "—"}</T>
       <Pill text={o.status === "closed" ? (o.driverSettledAt ? "Cash received" : "Delivered") : DRV_ST[o.driverStatus] || (o.dispatchedAt ? "Dispatched" : "Preparing")} tone={o.status === "closed" ? "ok" : "brand"} />
       <T w="m" style={{ width: 90, textAlign: "right" }}>{money(x.S, o.total)}</T></Pressable>);
