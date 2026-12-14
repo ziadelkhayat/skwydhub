@@ -41,6 +41,7 @@ Applied on top of the snapshot:
 | `2026-12-13-role-permissions.sql` | `skwyd_can(permission)`: roles' permissions reach the database (Employee Management, Marketing, Settings) | Applied 13 Dec (`role_permissions`) |
 | `2026-12-13-save-in-one-step.sql` | `skwyd_setting_merge`, `skwyd_setting_set`, `skwyd_tc_edit`: settings and time clock saves in one database step | Applied 13 Dec (`save_in_one_step`) |
 | `2026-12-14-setting-list-put.sql` | `skwyd_setting_list_put`: coupons, gift cards, promotions and sales channels saved one entry at a time (test: `tests/setting-list-put-tests.sql`) | Applied 14 Dec (`setting_list_put`) |
+| `2026-12-14-kb-files-team-read.sql` | Team app users can open Knowledge Base files of their company (the read rule checked the staff name, not the file path) | **Not applied yet.** |
 | `2026-12-13-transfer-receive.sql` | Stock transfers: receive at most what was sent, and the document keeps what was sent | Applied 13 Dec (`transfer_receive`) |
 | `2026-12-13-clock-store-words.sql` | The Team app's clock-in messages (`skwyd_team_clock`, `skwyd_team_punch`) say store | Applied 13 Dec (`clock_store_words`) |
 | `2026-12-13-timeclock-add.sql` | `skwyd_tc_edit` gets a store argument and an `'add'` action: managers add a missed punch (checked: the business's employee and store, not in the future, at most 24 hours, no overlap), marked `source: 'manual'` | Applied 13 Dec (`timeclock_add`) |

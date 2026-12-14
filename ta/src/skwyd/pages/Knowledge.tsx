@@ -148,17 +148,23 @@ function Editor({ s, a, step0, by, me, onDone }: { s: S; a: Row | null; step0: n
     mode: (a?.employeeIds || []).length && !(a?.roleIds || []).length && !(a?.branchIds || []).length ? "users" : "groups" }));
   const [step, setStep] = useState(step0), [folder, setFolder] = useState(""), [q, setQ] = useState(""), [aq, setAq] = useState(""), [dlg, setDlg] = useState<any>(a ? null : { kind: "name" }), [busy, setBusy] = useState(false);
   const fileIn = useRef<HTMLInputElement>(null), up = (p: Partial<Ed>) => setE(o => ({ ...o, ...p }));
+  // stored files: those of the saved article and those uploaded here; a file no longer in the article is deleted from storage once it is saved,
+  // and the files uploaded here are deleted when leaving without saving
+  const saved = useRef(new Set(itemsOf(a).map(x => x.path).filter(Boolean) as string[])), uploaded = useRef(new Set<string>());
+  const dropFiles = (keep: string[]) => { const k = new Set(keep), gone = [...saved.current, ...uploaded.current].filter(p => !k.has(p)); if (gone.length) void sb.storage.from("kb").remove(gone); };
+  const leave = () => { dropFiles([...saved.current]); onDone(); };
   async function persist(status: string) {
     if (!E.title) { setDlg({ kind: "name" }); return ""; }
     const files = E.items.map(({ id, kind, parent, name, url, body, path, type, size }) => kind === "file" ? { id, kind, parent, name, path, type, size } : kind === "link" ? { id, kind, parent, name, url } : kind === "text" ? { id, kind, parent, name, body } : { id, kind, parent, name });
     const d = { title: E.title, body: E.body, category: E.category, files, pinned: E.pinned, ack: E.ack, status, roleIds: E.mode === "groups" ? E.roleIds : [], branchIds: E.mode === "groups" ? E.branchIds : [], employeeIds: E.mode === "users" ? E.employeeIds : [], adminIds: E.adminIds };
     const id = E.id || newId("kb");
-    await put("kb_articles", id, E.id ? d : { ...d, archived: false, createdBy: by, deleted: false }); return id;
+    await put("kb_articles", id, E.id ? d : { ...d, archived: false, createdBy: by, deleted: false });
+    const keep = E.items.map(x => x.path).filter(Boolean) as string[]; dropFiles(keep); saved.current = new Set(keep); uploaded.current = new Set(); return id;
   }
   async function upload(fl: FileList | null) {
     for (const f of Array.from(fl || [])) { if (f.size > 10485760) { toast(`${f.name} is larger than 10 MB`, "error"); continue; }
       try { const path = `${await company()}/kb/${Date.now().toString(36)}-${f.name.replace(/[^\w.-]+/g, "_")}`; toast("Uploading " + f.name + "…");
-        const r = await sb.storage.from("kb").upload(path, f, { contentType: f.type || "application/octet-stream" }); if (r.error) throw r.error;
+        const r = await sb.storage.from("kb").upload(path, f, { contentType: f.type || "application/octet-stream" }); if (r.error) throw r.error; uploaded.current.add(path);
         setE(o => ({ ...o, items: [...o.items, { id: "k" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), kind: "file", parent: folder, name: f.name, path, type: f.type, size: f.size }] })); }
       catch { toast("Couldn't upload " + f.name, "error"); } }
   }
@@ -207,7 +213,7 @@ function Editor({ s, a, step0, by, me, onDone }: { s: S; a: Row | null; step0: n
                   {!users.length && <TableRow><TableCell colSpan={4}>Nobody matches.</TableCell></TableRow>}</TableBody></Table>}
             </div></>}
           <div className="flex justify-between gap-3 border-t border-gray-100 px-5 py-4 sm:px-6 dark:border-gray-800">
-            <Button type="button" variant="secondary" onClick={() => step === 1 && step0 === 1 ? onDone() : (setStep(step - 1), setAq(""))}>{step === 1 && step0 === 1 ? "Cancel" : "Back"}</Button>
+            <Button type="button" variant="secondary" onClick={() => step === 1 && step0 === 1 ? leave() : (setStep(step - 1), setAq(""))}>{step === 1 && step0 === 1 ? "Cancel" : "Back"}</Button>
             <Button type="button" disabled={busy} onClick={async () => { if (step < 3) { setStep(step + 1); setAq(""); return; } setBusy(true); try { const id = await persist("published"); toast(step0 === 1 ? "Assignments saved" : "Knowledge base published"); onDone(id); } catch { toast("Couldn't save. Check your connection.", "error"); } setBusy(false); }}>{step === 3 ? "Publish" : "Next"}</Button>
           </div>
         </div>
@@ -247,7 +253,7 @@ function Editor({ s, a, step0, by, me, onDone }: { s: S; a: Row | null; step0: n
         <div className="flex flex-col gap-3 border-t border-gray-100 px-5 py-4 sm:flex-row sm:items-center sm:px-6 dark:border-gray-800">
           <div className="flex flex-1 items-center gap-3 text-xs text-gray-500 dark:text-gray-400"><span>Storage</span><ProgressBar className="w-32" value={Math.min(100, size / (500 * 10485.76))} /><span>{(size / 1048576).toFixed(1)} MB of 500 MB</span></div>
           <div className="flex flex-wrap gap-3">
-            <Button type="button" variant="secondary" onClick={async () => { if (await askYes("Leave without saving your changes?", "Leave")) onDone(); }}>Cancel</Button>
+            <Button type="button" variant="secondary" onClick={async () => { if (await askYes("Leave without saving your changes?", "Leave")) leave(); }}>Cancel</Button>
             <Button type="button" variant="secondary" onClick={() => setDlg({ kind: "settings" })} className="gap-2"><RiSettings5Line className="size-4.5" />Settings</Button>
             <Button type="button" variant="secondary" disabled={busy} onClick={async () => { setBusy(true); try { const id = await persist("draft"); if (!id) return; toast("Saved as draft"); onDone(id); } catch { toast("Couldn't save. Check your connection.", "error"); } finally { setBusy(false); } }}>Save as Draft</Button>
             <Button type="button" onClick={() => { if (!E.title) return setDlg({ kind: "name" }); if (!E.body && !E.items.some(x => x.kind !== "folder")) return toast("Add a text, link or file first.", "error"); setStep(1); }}>Save</Button>
