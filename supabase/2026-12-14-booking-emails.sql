@@ -121,7 +121,7 @@ $$;
 revoke all on function public.skwyd_book_mail_data(text) from public, anon, authenticated;
 
 -- the emails to send now: past their time, not sent, not being sent by another run (5 minutes), at most 5 tries.
--- One that no longer applies (the booking cancelled, removed or past; no address) is closed without sending.
+-- One that no longer applies (the booking cancelled, removed or past; over a day old) is closed without sending.
 create or replace function public.skwyd_book_mail_claim(p_limit int default 40)
 returns table (id bigint, kind text, meta jsonb, data jsonb) language plpgsql security definer set search_path = public as $$
 #variable_conflict use_column
@@ -131,6 +131,7 @@ begin
      not exists (select 1 from reservations r where r.id = m.reservation_id)
      or (m.kind in ('confirm', 'changed', 'reminder') and exists (select 1 from reservations r where r.id = m.reservation_id and (r.deleted or r.status <> 'booked' or r.at < now())))
      or (m.kind = 'reminder' and m.due_at < now() - interval '6 hours')
+     or (m.kind <> 'reminder' and m.created_at < now() - interval '1 day')   -- e.g. piled up before the Resend key was added: not sent a day late
      or m.tries >= 5);
   return query
   with c as (
