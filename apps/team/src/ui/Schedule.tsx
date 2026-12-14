@@ -90,7 +90,7 @@ function NewRequest({ onDone }: { onDone: (msg?: string) => void }) {
     if (k === "other" && !n.trim()) return setErr("Write your request."); setBusy(true);
     try { const r: any = await rpc("skwyd_team_request", { p }); if (r?.error) { setErr(r.error); return setBusy(false); } onDone("Request sent"); } catch { setErr("Couldn't send the request."); setBusy(false); } };
   const Day = ({ l, v, set, min }: { l: string; v: string; set: (s: string) => void; min: string }) => (
-    <View style={{ flex: 1, gap: 4 }}><Label>{l} *</Label><View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+    <View style={{ gap: 4 }}><Label>{l} *</Label><View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
       <IconBtn icon="back" label={l + ": day before"} size={40} iconSize={18} disabled={v <= min} onPress={() => set(shift(v, -1))} /><T w="m" style={{ flex: 1, textAlign: "center" }}>{dmy(v)}</T><IconBtn icon="next" label={l + ": day after"} size={40} iconSize={18} onPress={() => set(shift(v, 1))} /></View></View>);
   return (
     <Sheet title="New Request" onClose={() => onDone()} footer={<><T size={13} color={C.bad} style={{ flex: 1 }}>{err}</T><Btn label="Cancel" height={46} onPress={() => onDone()} /><Btn kind="primary" height={46} label="Send Request" disabled={busy} onPress={send} /></>}>
@@ -98,7 +98,7 @@ function NewRequest({ onDone }: { onDone: (msg?: string) => void }) {
         <Tabs items={[["leave", "Time Off"], ["other", "Other"]] as const} value={k} onChange={setK} />
         {k === "leave" ? <>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{Object.entries(LEAVE).map(([v, l]) => <Btn key={v} kind={type === v ? "soft" : "outline"} height={38} label={l} accessibilityState={{ selected: type === v }} onPress={() => setType(v)} />)}</View>
-          <View style={{ flexDirection: "row", gap: 12 }}><Day l="From" v={from} min={t} set={v => { setFrom(v); if (to < v) setTo(v); }} /><Day l="To" v={to} min={from} set={setTo} /></View>
+          <View style={{ gap: 12 }}><Day l="From" v={from} min={t} set={v => { setFrom(v); if (to < v) setTo(v); }} /><Day l="To" v={to} min={from} set={setTo} /></View>
         </> : null}
         <Input value={n} onChangeText={setN} multiline height={80} placeholder={k === "other" ? "Write your request" : "Note (optional)"} accessibilityLabel="Note" />
       </View>

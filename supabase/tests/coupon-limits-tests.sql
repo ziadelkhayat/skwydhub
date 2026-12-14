@@ -4,6 +4,8 @@
 \pset tuples_only on
 \set QUIET on
 begin;
+insert into auth.users(id,email) values ('00000000-0000-0000-0000-0000000000cc','cashier@eatout.test') on conflict do nothing;
+insert into staff(company_id,user_id,name,role) values ('co_eatout','00000000-0000-0000-0000-0000000000cc','Cara','cashier') on conflict do nothing;
 insert into settings(id, company_id, data) values ('discounts', 'co_eatout', '{"list":[{"id":"dsc_10","name":"Ten off","type":"pct","amount":10,"qualification":"order"},{"id":"dsc_gone","name":"Gone","type":"pct","amount":5,"deleted":true}]}')
   on conflict (company_id, id) do update set data = excluded.data;
 insert into settings(id, company_id, data) values ('coupons', 'co_eatout', jsonb_build_object('list', jsonb_build_array(

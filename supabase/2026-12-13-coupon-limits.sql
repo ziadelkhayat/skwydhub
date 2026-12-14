@@ -14,7 +14,7 @@
 begin;
 
 alter table public.coupon_uses add column if not exists customer_id text;
-create unique index if not exists coupon_uses_order_key on public.coupon_uses (company_id, coupon_id, order_id);
+create unique index if not exists coupon_uses_once on public.coupon_uses (company_id, coupon_id, order_id);
 create index if not exists coupon_uses_customer_idx on public.coupon_uses (company_id, coupon_id, customer_id);
 
 create or replace function public.skwyd_coupon_check(p_code text, p_phone text default null)
