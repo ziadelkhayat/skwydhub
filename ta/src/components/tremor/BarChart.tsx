@@ -28,6 +28,9 @@ import {
 import { cx } from "./utils"
 import { getYAxisDomain } from "./lib/chartUtils"
 
+// Recharts 3 draws axis labels outside the axis group, so the axis className (text-xs, gray) has to go on the labels themselves
+const TICK = "text-xs fill-gray-500 dark:fill-gray-500"
+
 //#region Shape
 
 function deepEqual<T>(obj1: T, obj2: T): boolean {
@@ -687,6 +690,7 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
               tick={{
                 transform:
                   layout !== "vertical" ? "translate(0, 6)" : undefined,
+                className: TICK,
               }}
               fill=""
               stroke=""
@@ -748,6 +752,7 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
                   layout !== "vertical"
                     ? "translate(-3, 0)"
                     : "translate(0, 0)",
+                className: TICK,
               }}
               {...(layout !== "vertical"
                 ? {
