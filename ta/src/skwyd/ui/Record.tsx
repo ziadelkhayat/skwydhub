@@ -24,7 +24,7 @@ export function PageHead({ back, title, badges, actions }: { back?: React.ReactN
 /** Tremor KPI cards (kpi-card-01) */
 export function Kpis({ items, className }: { items: [React.ReactNode, React.ReactNode][]; className?: string }) {
   return (
-    <dl className={"mx-auto mb-6 grid w-full grid-cols-2 gap-4 sm:gap-6 " + (className || (items.length > 4 ? "sm:grid-cols-3 lg:grid-cols-5" : "lg:grid-cols-4"))}>
+    <dl className={"mx-auto mb-6 grid w-full grid-cols-2 gap-4 sm:gap-6 in-[.bo]:mb-16 in-[.bo]:max-w-[1072px] in-[.bo]:sm:gap-4 " + (className || (items.length > 4 ? "sm:grid-cols-3 lg:grid-cols-5" : "lg:grid-cols-4"))}>
       {items.map(([l, v], i) => (
         <Card key={i} className="p-4 sm:p-6">
           <dt className="text-xl text-black dark:text-gray-300">{l}</dt>
@@ -49,5 +49,21 @@ export function InfoList({ rows, title = "Details", desc, act }: { rows: [string
         ))}
       </dl>
     </Section>
+  );
+}
+
+/** Foodics record field card (no title): 1072px, centred, two columns of grey label over value with a line under each, 64px above what follows */
+export function FieldCard({ rows }: { rows: [string, React.ReactNode][] }) {
+  return (
+    <Card className="mx-auto mb-16 max-w-[1072px] py-5">
+      <dl className="grid grid-cols-1 gap-x-12 gap-y-5 sm:grid-cols-2">
+        {rows.map(([l, v]) => (
+          <div key={l} className="min-w-0 border-b border-gray-300 pb-1 dark:border-gray-800">
+            <dt className="mb-1 text-[15px] leading-6 text-gray-500 dark:text-gray-400">{l}</dt>
+            <dd className="min-h-6 text-base break-words text-gray-900 dark:text-gray-50">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
   );
 }

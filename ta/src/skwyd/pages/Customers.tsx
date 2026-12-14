@@ -26,6 +26,7 @@ import { useEffect, useState } from "react";
 import { DateInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
 import { toast } from "../ui/toast-lib";
+import { FxModal } from "../ui/FxModal";
 import { FlagPick } from "@/lib/flags";
 import { isoOfDial, splitDial } from "@/lib/flags-lib";
 import { phoneCheck } from "@/lib/phone";
@@ -211,7 +212,7 @@ function CustImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
 }
 
 // inline: the form laid out on the customer's page (head draws the page title with the Save button)
-export function CustomerDialog({ c, onClose, onSaved, inline }: { c: any; onClose: () => void; onSaved: () => void; inline?: (btns: React.ReactNode) => React.ReactNode }) {
+export function CustomerDialog({ c, onClose, onSaved, inline, onDelete }: { c: any; onClose: () => void; onSaved: () => void; inline?: (btns: React.ReactNode) => React.ReactNode; onDelete?: () => void }) {
   const sp = splitDial(c?.phone);
   const [name, setName] = useState(c?.name || ""), [cc, setCc] = useState(sp.cc), [num, setNum] = useState(sp.num), [email, setEmail] = useState(c?.email || "");
   const [bday, setBday] = useState(c?.birthday || ""), [gender, setGender] = useState(c?.gender || ""), [notes, setNotes] = useState(c?.notes || ""), [black, setBlack] = useState(!!c?.blacklisted);
@@ -227,7 +228,7 @@ export function CustomerDialog({ c, onClose, onSaved, inline }: { c: any; onClos
     if (res.error) return setErr(/duplicate|unique/i.test(res.error.message) ? "A customer with this phone already exists (check the Deleted tab)." : res.error.message);
     toast(c?.id ? "Customer saved" : "Customer added"); onSaved(); if (!inline) onClose();
   }
-  const sel = "w-full", grid = "grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2", submit = (e: React.FormEvent) => { e.preventDefault(); void save(); };
+  const sel = "w-full", grid = "grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 in-[.bo]:gap-y-6 in-[.bo]:sm:grid-cols-1", submit = (e: React.FormEvent) => { e.preventDefault(); void save(); };
   const fields = <>
           <F l="Name" req full><Input value={name} onChange={e => setName(e.target.value)} /></F>
           {/* the country code and the number, each in its own box */}
@@ -242,6 +243,11 @@ export function CustomerDialog({ c, onClose, onSaved, inline }: { c: any; onClos
           <div className="flex w-full flex-row items-center gap-3 col-span-full"><Switch aria-label="Blacklist" checked={black} onCheckedChange={v => setBlack(!!v)} /><Label className="text-sm font-normal text-gray-700 dark:text-gray-400">Blacklist</Label></div>
           {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}</>;
   if (inline) return <>{inline(<Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button>)}<Card asChild><form noValidate className={grid} onSubmit={submit}>{fields}</form></Card></>;
+  // back office: the Foodics pop-up (title bar, one field per line, Delete on the left of the footer)
+  if (document.documentElement.classList.contains("bo")) return (
+    <FxModal title={c?.id ? "Edit Customer" : "Add Customer"} onClose={onClose} onSave={() => void save()} busy={busy} onDelete={onDelete}>
+      <form noValidate className={grid} onSubmit={submit}>{fields}</form>
+    </FxModal>);
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full overflow-y-auto sm:max-w-2xl" aria-describedby={undefined}>

@@ -1,7 +1,9 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { MdAdd, MdClose, MdDeleteOutline, MdEdit } from "react-icons/md";
+import { MdAccountBalanceWallet, MdAdd, MdClose, MdDeleteOutline, MdEdit } from "react-icons/md";
+import { FxPick } from "@/components/tremor/FxPick";
+import { FxModal } from "../ui/FxModal";
 import { openWin, isoNow } from "@/lib/util";
-import { Kpis } from "../ui/Record";
+import { FieldCard, Kpis } from "../ui/Record";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // A customer's page, as in the current portal: insights (orders, spent, average, favourite item and store,
@@ -12,7 +14,7 @@ import { Input } from "@/components/tremor/Input";
 import { useCol } from "@/lib/db";
 import { useAuth } from "@/lib/auth-context";
 import { sb } from "@/lib/supabase";
-import { fmtDate, money } from "@/lib/util";
+import { fmtDate, fmtDateTime, money } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { F } from "../ui/kit";
@@ -38,7 +40,7 @@ export default function CustomerPage() {
   const [c, setC] = useState<any>(undefined), [orders, setOrders] = useState<any[]>([]), [ha, setHa] = useState<any[]>([]), [tick, setTick] = useState(0);
   // loyalty: the points (or punches) the customer has and those still waiting to become usable; owners, admins and managers can adjust them
   const { staff } = useAuth(), canAdj = !staff?.role || ["owner", "admin", "manager"].includes(staff.role);
-  const [loy, setLoy] = useState<any>(null), [adj, setAdj] = useState(false);
+  const [loy, setLoy] = useState<any>(null), [adj, setAdj] = useState(false), [edit, setEdit] = useState(false), [tagDlg, setTagDlg] = useState(false);
   useEffect(() => { let off = false; void sb.rpc("skwyd_loyalty_info", { p_customer: id }).then(({ data }: any) => { if (!off) setLoy(data?.found ? data : null); }); return () => { off = true; }; }, [id, tick]);
   useEffect(() => { let off = false;
     void Promise.all([sb.from("customers").select("*").eq("id", id).maybeSingle(),
@@ -68,21 +70,47 @@ export default function CustomerPage() {
     ["Favourite Item", top(prod) || "—"], ["Favourite Store", top(brs) ? bName(top(brs)) : "—"], ["First Order", first ? fmtDate(first.createdAt) : "—"], ["Last Order", last ? fmtDate(last.createdAt) : "—"],
     ...(c.house_account || ha.length ? [["Account Balance", money(haBal)] as [string, string]] : [])];
 
+  const bo = document.documentElement.classList.contains("bo");
+  const delCust = async () => { if (await askYes(`Delete ${c.name || "this customer"}? Their past orders are kept.`, "Delete", true) && await upd({ deleted_at: new Date().toISOString() }, "Customer deleted")) { setEdit(false); void nav("/customers"); } };
+  // Foodics customer page (back office): read-only; Enable House Account and the blue Edit Customer on the right of the name,
+  // six figures three to a row, the customer's fields in a card, then Tags and Addresses
+  const foodics = bo && <>
+    <Head back="Customers" backTo="/customers" title={c.name || tel(c.phone)}>
+      {c.blacklisted && <Badge variant="error">Blacklisted</Badge>}{c.deleted_at && <Badge variant="error">Deleted</Badge>}
+      {c.deleted_at ? <Button type="button" variant="secondary" onClick={() => upd({ deleted_at: null }, "Customer restored")}>Restore</Button> : <>
+        <Button type="button" variant="secondary" className="gap-2" onClick={async () => { if (await askYes(c.house_account ? `Disable the house account of ${c.name || "this customer"}?` : `Enable a house account for ${c.name || "this customer"}? They can then pay orders on account.`, c.house_account ? "Disable" : "Enable")) void upd({ house_account: !c.house_account }, c.house_account ? "House account disabled" : "House account enabled"); }}>
+          <MdAccountBalanceWallet className="size-5" />{c.house_account ? "Disable House Account" : "Enable House Account"}</Button>
+        <Button type="button" className="bg-[#004fb5]! hover:bg-[#003f91]!" onClick={() => setEdit(true)}>Edit Customer</Button></>}
+    </Head>
+    <Kpis className="sm:grid-cols-2 lg:grid-cols-3" items={[["Done Orders", <span key="d" className="text-[#1877f2]">{done.length}</span>], ["Total Spent", money(spent)], ["Total Discounts", money(disc)],
+      ["Last Order", <span key="l" className="block truncate">{last ? fmtDateTime(last.createdAt) : "—"}</span>], ["Favourite Item", top(prod) || "—"], ["Favourite Store", top(brs) ? bName(top(brs)) : "—"]] as any} />
+    <FieldCard rows={[["Name", c.name || "—"], ["Email", c.email || "—"], ["Phone", tel(c.phone) || "—"], ["Loyalty", c.loyalty ? "Enabled" : "Disabled"],
+      ["House Accounts", c.house_account ? "Enabled" : "Disabled"], ["Blacklist", c.blacklisted ? "Yes" : "No"]]} />
+    {edit && <CustomerDialog c={c} onClose={() => setEdit(false)} onSaved={() => { setEdit(false); setTick(t => t + 1); }} onDelete={delCust} />}
+  </>;
+
   return <>
+    {bo ? foodics : <>
     {/* the customer opens on their edit fields (as an item does); figures, addresses, tags and orders follow on the same page */}
     <CustomerDialog key={c.id} c={c} onClose={() => {}} onSaved={() => setTick(t => t + 1)} inline={btns => <Head back="Customers" backTo="/customers" title={c.name || tel(c.phone)}>
       {c.blacklisted && <Badge variant="error">Blacklisted</Badge>}{c.deleted_at && <Badge variant="error">Deleted</Badge>}
       {c.deleted_at ? <Button type="button" variant="secondary" onClick={() => upd({ deleted_at: null }, "Customer restored")}>Restore</Button>
-        : <Button type="button" variant="secondary" className="text-red-600 dark:text-red-500" onClick={async () => { if (await askYes(`Delete ${c.name || "this customer"}? Their past orders are kept.`, "Delete", true) && await upd({ deleted_at: new Date().toISOString() }, "Customer deleted")) void nav("/customers"); }}>Delete</Button>}
+        : <Button type="button" variant="secondary" className="text-red-600 dark:text-red-500" onClick={delCust}>Delete</Button>}
       {btns}</Head>} />
     <div className="mt-6" />
 
     <Kpis items={stats as any} />
     <p className="-mt-4 mb-8 text-sm text-gray-500 dark:text-gray-400">Customer since {since ? fmtDate(since) : "—"}</p>
 
-    <Info rows={[["Loyalty", c.loyalty ? "Enabled" : "Disabled"], ["House Account", c.house_account ? "Enabled" : "Disabled"], ["Created", fmtDate(c.created_at)]]} />
+    <Info rows={[["Loyalty", c.loyalty ? "Enabled" : "Disabled"], ["House Account", c.house_account ? "Enabled" : "Disabled"], ["Created", fmtDate(c.created_at)]]} /></>}
 
-    <Sec title="Addresses" act={<Button type="button" onClick={() => setAed({ ix: null, v: "" })} className="gap-1.5 px-2.5 py-1.5"><MdAdd className="size-4" />Add Address</Button>}>
+    <Sec title="Tags" act={bo ? <Button type="button" variant="secondary" onClick={() => setTagDlg(true)}>Add Tags</Button> : <PickMany label="Add tag" opts={tagList.filter(t => !myTags.includes(t)).map(t => ({ id: t, name: t }))} onAdd={ids => upd({ tags: [...myTags, ...ids] }, ids.length > 1 ? "Tags added" : "Tag added")} />}>
+      {!myTags.length ? <None t={tagList.length ? "No tags." : "No tags. Customer tags are created in Manage → Tags."} /> : <div className="flex flex-wrap gap-2">{myTags.map(t => <Badge key={t} className="gap-1.5">{t}
+        <Button variant="ghost" type="button" aria-label={"Remove tag " + t} className="aspect-square p-1 text-gray-500 dark:text-gray-400 hover:text-red-600" onClick={() => upd({ tags: myTags.filter(x => x !== t) }, "Tag removed")}>×</Button></Badge>)}</div>}
+    </Sec>
+    {tagDlg && <TagsDialog all={tagList} cur={myTags} onClose={() => setTagDlg(false)} onSave={v => upd({ tags: v }, "Tags saved")} />}
+
+    <Sec title="Addresses" act={<Button type="button" variant={bo ? "secondary" : "primary"} onClick={() => setAed({ ix: null, v: "" })} className="gap-1.5 px-2.5 py-1.5 in-[.bo]:px-4 in-[.bo]:py-2">{!bo && <MdAdd className="size-4" />}Add Address</Button>}>
       {!addrs.length && !used.length ? <None t="No addresses yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Address", "Delivery Zone", "Added", ""].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
         {addrs.map((a, i) => <TableRow key={"s" + i} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell className="whitespace-normal text-gray-900 dark:text-gray-50">{a.address}</TableCell><TableCell>{zones.find(z => z.id === a.zoneId)?.name || "—"}</TableCell><TableCell>{a.createdAt ? fmtDate(a.createdAt) : "—"}</TableCell>
           <TableCell className="text-end whitespace-nowrap"><Button type="button" variant="ghost" aria-label="Edit address" onClick={() => setAed({ ix: i, v: a.address, zoneId: a.zoneId })} className="aspect-square p-1.5"><MdEdit className="size-4" /></Button>
@@ -95,10 +123,6 @@ export default function CustomerPage() {
       onSave={async (v, zoneId) => { const row = { address: v, ...(zoneId ? { zoneId } : {}) }; const l = aed.ix == null ? [...addrs, { ...row, createdAt: new Date().toISOString() }] : addrs.map((a, j) => j === aed.ix ? { ...a, ...row, ...(zoneId ? {} : { zoneId: undefined }) } : a);
         if (await upd({ addresses: l }, aed.ix == null ? "Address added" : "Address saved")) setAed(null); }} />}
 
-    <Sec title="Tags" act={<PickMany label="Add tag" opts={tagList.filter(t => !myTags.includes(t)).map(t => ({ id: t, name: t }))} onAdd={ids => upd({ tags: [...myTags, ...ids] }, ids.length > 1 ? "Tags added" : "Tag added")} />}>
-      {!myTags.length ? <None t={tagList.length ? "No tags." : "No tags. Customer tags are created in Manage → Tags."} /> : <div className="flex flex-wrap gap-2">{myTags.map(t => <Badge key={t} className="gap-1.5">{t}
-        <Button variant="ghost" type="button" aria-label={"Remove tag " + t} className="aspect-square p-1 text-gray-500 dark:text-gray-400 hover:text-red-600" onClick={() => upd({ tags: myTags.filter(x => x !== t) }, "Tag removed")}>×</Button></Badge>)}</div>}
-    </Sec>
 
     {loy && <Sec title="Loyalty" act={canAdj ? <Button type="button" variant="secondary" onClick={() => setAdj(true)}>Adjust {loy.method === "punches" ? "Punches" : "Points"}</Button> : undefined}>
       <Info rows={[[loy.method === "punches" ? "Punches" : "Points", <b key="p">{(+loy.points || 0).toLocaleString("en-US")}</b>],
@@ -158,4 +182,14 @@ function AddrDialog({ init, zones, onClose, onSave }: { init: { ix: number | nul
     {err && <p className="mt-3 text-sm text-red-600 dark:text-red-500">{err}</p>}
     <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose}>Close</Button><Button type="button" onClick={() => { if (!a.street.trim() || !a.building.trim() || !a.floor.trim()) return setErr("Fill the area / street, building and floor."); onSave(addrJoin(a), z); }}>Save</Button></div>
   <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
+}
+
+/** Foodics "Add Tags": the customer's tags as chips in one dropdown; Save keeps what is in the box */
+function TagsDialog({ all, cur, onClose, onSave }: { all: string[]; cur: string[]; onClose: () => void; onSave: (v: string[]) => Promise<boolean> }) {
+  const [v, setV] = useState(cur), [busy, setBusy] = useState(false);
+  return <FxModal title="Add Tags" onClose={onClose} busy={busy} onSave={async () => { setBusy(true); if (await onSave(v)) onClose(); setBusy(false); }}>
+    {all.length ? <div className="space-y-1"><p className="text-[14px] leading-6 text-gray-900 dark:text-gray-50">Tags</p>
+      <FxPick multiple value={v} onChange={setV} options={[...new Set([...all, ...cur])].map(t => ({ value: t, label: t }))} /></div>
+      : <p className="text-[15px] text-gray-900 dark:text-gray-50">No customer tags yet. Create them in Manage → Tags.</p>}
+  </FxModal>;
 }
