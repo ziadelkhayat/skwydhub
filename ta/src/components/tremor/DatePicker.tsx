@@ -199,9 +199,9 @@ const Trigger = React.forwardRef<HTMLButtonElement, TriggerProps>(
           className={cx(triggerStyles({ hasError }), className)}
           {...props}
         >
-          {/* local change: the back office shows the Foodics field — the date first, a calendar icon on the right */}
+          {/* local change: the back office shows the Foodics field — Material calendar icon, then the date (yyyy-mm-dd) */}
           <RiCalendar2Fill className="size-5 shrink-0 text-gray-500 in-[.bo]:hidden dark:text-gray-400" />
-          <MdCalendarToday className="hidden size-5 shrink-0 text-gray-700 in-[.bo]:order-last in-[.bo]:block dark:text-gray-300" />
+          <MdCalendarToday className="hidden size-5 shrink-0 text-gray-700 in-[.bo]:block dark:text-gray-300" />
           <span className="flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-left text-gray-900 dark:text-gray-50">
             {children ? (
               children
@@ -375,6 +375,8 @@ const PresetContainer = <TPreset extends Preset, TValue>({
               className={cx(
                 // base
                 'relative w-full overflow-hidden text-ellipsis whitespace-nowrap rounded border px-2.5 py-1.5 text-left text-base shadow-sm outline-none transition-all sm:border-none sm:py-2 sm:text-sm sm:shadow-none',
+                // back office: Foodics presets — small outlined buttons, centered text
+                'in-[.bo]:rounded-lg in-[.bo]:sm:border in-[.bo]:sm:py-1 in-[.bo]:text-center in-[.bo]:sm:text-sm',
                 // text color
                 'text-gray-700 dark:text-gray-300',
                 // border color

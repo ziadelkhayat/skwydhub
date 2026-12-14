@@ -3,6 +3,7 @@
 import React from "react"
 import * as AccordionPrimitives from "@radix-ui/react-accordion"
 import { RiAddLine } from "@remixicon/react"
+import { MdKeyboardArrowDown } from "react-icons/md"
 
 import { cx, focusRing } from "./utils"
 
@@ -34,7 +35,7 @@ const AccordionTrigger = React.forwardRef<
       <RiAddLine
         className={cx(
           // base
-          "size-5 shrink-0 transition-transform duration-150 ease-[cubic-bezier(0.87,_0,_0.13,_1)] group-data-[state=open]:-rotate-45",
+          "size-5 shrink-0 in-[.bo]:hidden transition-transform duration-150 ease-[cubic-bezier(0.87,_0,_0.13,_1)] group-data-[state=open]:-rotate-45",
           // text color
           "text-gray-500 dark:text-gray-400",
           // disabled
@@ -43,6 +44,8 @@ const AccordionTrigger = React.forwardRef<
         aria-hidden="true"
         focusable="false"
       />
+      {/* local change: the back office (Foodics Console) opens a group with a chevron that turns over, not a + */}
+      <MdKeyboardArrowDown className="hidden size-6 shrink-0 transition-transform duration-150 in-[.bo]:block group-data-[state=open]:rotate-180" aria-hidden="true" />
     </AccordionPrimitives.Trigger>
   </AccordionPrimitives.Header>
 ))

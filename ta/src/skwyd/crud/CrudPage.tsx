@@ -11,9 +11,11 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // Driven by the same kind of config as the current portal (CRUD in index.html): tabs, columns, fields, unique name, prep.
 import { Suspense } from "react";
 import { inPlace, money, openWin, sym } from "@/lib/util";
+import { createPortal } from "react-dom";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { PageActions } from "@/components/shared/page-title";
 import { Button } from "@/components/tremor/Button";
+import { Badge } from "@/components/tremor/Badge";
 import { Input } from "@/components/tremor/Input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/tremor/Select";
 import { Switch } from "@/components/tremor/Switch";
@@ -209,13 +211,15 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
   // and "Edit …" opens the same form in a pop-up (Delete is in that pop-up); Deactivate / Activate when it has an Active switch
   if (inline && row && !inline.pane && inPlace()) {
     const shown = cfg.fields.filter(f => f.t !== "head" && vis(f) && f.t !== "pin" && f.t !== "image"), cut = more ? shown : shown.slice(0, 12);
-    const hasActive = cfg.fields.some(f => f.k === "active" && f.t === "chk");
+    const hasActive = cfg.fields.some(f => f.k === "active" && f.t === "chk") || "active" in row;
+    const pill = hasActive && !row.deleted ? <Badge variant={row.active === false ? "neutral" : "success"}>{row.active === false ? "Inactive" : "Active"}</Badge> : null;
     const toggle = async () => { setBusy(true); try { await put(cfg.col, row.id, { active: row.active === false }); toast(row.active === false ? `${cfg.one} activated` : `${cfg.one} deactivated`); } catch (e: any) { toast(e?.message || "Couldn't save.", "error"); } finally { setBusy(false); } };
     return <>
       {inline.head(<>{row.deleted
         ? <Button variant="secondary" type="button" disabled={busy} onClick={() => del(false)}>Restore</Button>
         : <>{hasActive && <Button variant="secondary" type="button" className="gap-2" disabled={busy} onClick={toggle}>{row.active === false ? <MdCheck className="size-5" /> : <MdClose className="size-5" />}{row.active === false ? "Activate" : "Deactivate"} {cfg.one}</Button>}
           <Button type="button" className="bg-[#004fb5] hover:bg-[#003f91] border-[#004fb5] dark:bg-[#004fb5]" onClick={() => setEditing(true)}>Edit {cfg.one}</Button></>}</>)}
+      {pill && <TitleBadge>{pill}</TitleBadge>}
       {inline.tabs}
       <Card className="mx-auto max-w-[1072px]">
         <dl className="grid grid-cols-1 gap-x-10 gap-y-4 sm:grid-cols-2">
@@ -422,4 +426,10 @@ function viewVal(f: CField, v: any, s: S): ReactNode {
     case "number": return f.cur ? money(+v) : String(v);
     default: return typeof v === "object" ? JSON.stringify(v) : String(v);
   }
+}
+
+/** puts the record's status pill beside its name in the page header (PageHead's #record-badges) */
+function TitleBadge({ children }: { children: ReactNode }) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  return slot ? createPortal(children, slot) : <span hidden ref={el => { if (el && !slot) { const x = document.getElementById("record-badges"); if (x) setSlot(x); } }} />;
 }

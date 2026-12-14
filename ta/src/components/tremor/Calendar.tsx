@@ -117,7 +117,7 @@ const Calendar = ({
         nav: "gap-1 flex items-center rounded-full size-full justify-between p-4",
         table: "w-full border-collapse space-y-1",
         head_cell:
-          "w-9 font-medium text-sm sm:text-xs text-center text-gray-500 dark:text-gray-400 pb-2",
+          "w-9 font-medium text-sm sm:text-xs text-center text-gray-500 dark:text-gray-400 pb-2 in-[.bo]:font-normal in-[.bo]:sm:text-sm",
         row: "w-full mt-0.5",
         cell: cx(
           "relative p-0 text-center focus-within:relative",
@@ -132,7 +132,7 @@ const Calendar = ({
         day_today: "font-semibold",
         day_selected: cx(
           "rounded-sm",
-          "aria-selected:bg-blue-500 aria-selected:text-white",
+          "aria-selected:bg-blue-500 aria-selected:text-white in-[.bo]:aria-selected:bg-blue-900",   // back office: Foodics' dark purple #230575
           "dark:aria-selected:bg-blue-500 dark:aria-selected:text-white",
         ),
         day_disabled:
