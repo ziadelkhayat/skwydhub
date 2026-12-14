@@ -246,6 +246,7 @@ html.bo {
 html.bo body { color: var(--color-gray-900); }
 html.bo table th, html.bo table td { font-size: 16px; line-height: 24px; padding: 20px; }
 html.bo table :is(th, td):first-child { padding-left: 24px; }
+html.bo table th :is(button, div) { min-height: 0; height: auto; padding-top: 0; padding-bottom: 0; }
 html.bo table th { font-weight: 700; color: var(--color-gray-900); white-space: nowrap; }
 html.bo:not(.dark) table td { color: var(--color-gray-900); }
 html.bo.dark table th, html.bo.dark table td { color: var(--color-gray-50); }
