@@ -1,5 +1,4 @@
 import { RiFilter3Line, RiPhoneLine, RiStore2Line } from "@remixicon/react";
-import { Badge as TBadge } from "@/components/tremor/Badge";
 import { Card } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { BrandStoreFilters } from "../ui/BrandStore";
@@ -11,6 +10,8 @@ import { Ln, Tile as PosTile } from "@/pos/ui/Boards";
 // Declined), live, with the same filter (brand, store, business date, user) and order tiles as the current portal. Pressing a tile opens the order.
 // New, draft, waiting and pending orders open in the order screen (CallCenterOrder); the rest open in the order panel.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
+import { PageActions } from "@/components/shared/page-title";
+import { cx } from "@/components/tremor/utils";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { useAuth } from "@/lib/auth-context";
@@ -76,23 +77,24 @@ export default function CallCenterPage() {
         return <Callout key={er.id} variant={no ? "error" : "success"} className="relative pe-12" title={`Order ${o.ref || o.no}: ${what} ${no ? "declined" : "approved"}`}>
           <p>By {bName(o.branchId) || "the store"}{er.decidedBy ? " (" + er.decidedBy + ")" : ""}{no && er.reason ? <span className="block">Reason: {er.reason}</span> : null}</p>
           <Button variant="ghost" type="button" aria-label="Close" onClick={() => dismiss(er.id)} className="aspect-square p-1 absolute end-2 top-2">×</Button></Callout>; })}</div>}
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <span />
+      {/* Foodics: the board's filters and New Order beside the page title */}
+      <PageActions>
         <div className="flex flex-wrap items-center gap-2">
           <BrandStoreFilters brands={brands} stores={branches} brand={F0.brand} setBrand={v => setF(f => ({ ...f, brand: v }))} store={F0.branch} setStore={v => setF(f => ({ ...f, branch: v }))} />
           <div className="w-44"><DateInput value={F0.date || bizDate(new Date(nowT))} onChange={x => setF(f => ({ ...f, date: x && x !== bizDate(new Date(nowT)) ? x : "" }))} /></div>
           <FilterSelect multiple title="User" value={F0.user} onChange={v => setF(f => ({ ...f, user: v }))} options={agents.map(n => ({ value: n, label: n }))} />
-          <Button type="button" variant="secondary" className="gap-2 h-[30px] py-1" onClick={() => setFOpen(true)}><RiFilter3Line className="size-4" />Filters{nF ? <Badge className="ms-1">{nF}</Badge> : null}</Button>
-          <Button type="button" onClick={() => nav("/call-center-order")} className="gap-2"><RiPhoneLine className="size-5" />New Order</Button></div>
-      </div>
+          <Button type="button" variant="secondary" className="gap-2" onClick={() => setFOpen(true)}><RiFilter3Line className="size-4" />Filters{nF ? <Badge className="ms-1">{nF}</Badge> : null}</Button>
+          <Button type="button" onClick={() => nav("/call-center-order")} className="gap-2"><RiPhoneLine className="size-5" />New Call Center Order</Button></div>
+      </PageActions>
       <FilterPanel noDate open={fOpen} F={PF} opts={opts} onApply={f => { setPF(f); setFOpen(false); }} onClose={() => setFOpen(false)} />
       <div className="grid grid-cols-1 gap-3 pb-4 sm:grid-cols-2 lg:grid-cols-5">
         {COLS.map(([k, t, desc]) => { const col = colOf(k); return (
-          <Card key={k} className="min-w-0 overflow-x-hidden p-3" title={desc}>
-            <div className="mb-3 flex items-center justify-between px-1"><h3 className="text-sm font-medium text-gray-900 dark:text-gray-50">{t}</h3>
-              <TBadge variant={col.length && k === "active" ? "default" : "neutral"}>{col.length}</TBadge></div>
-            <div className="space-y-3">{!col.length ? <p className="px-1 py-6 text-center text-sm text-gray-500 dark:text-gray-400">You don't have {k === "draft" ? "drafts" : t.toLowerCase() + " orders"}</p> : col.map(o => <Tile key={o.id} o={o} tm={tm} bName={bName} brName={brName} onOpen={() => nav("/call-center-order?id=" + o.id)} />)}</div>
-          </Card>); })}
+          // Foodics Kanban column: a white header strip with a round count, the cards under it, a grey box when empty
+          <div key={k} className="min-w-0" title={desc}>
+            <Card className="mb-4 flex items-center gap-2 px-4 py-2"><h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">{t}</h3>
+              <span className={cx("inline-flex size-7 items-center justify-center rounded-full text-xs", col.length ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300")}>{col.length}</span></Card>
+            <div className="space-y-4">{!col.length ? <p className="rounded-lg bg-gray-100 px-5 py-10 text-center text-sm text-gray-700 dark:bg-gray-900 dark:text-gray-300">You don't have {k === "draft" ? "drafts" : t.toLowerCase() + " orders"}</p> : col.map(o => <Tile key={o.id} o={o} tm={tm} bName={bName} brName={brName} onOpen={() => nav("/call-center-order?id=" + o.id)} />)}</div>
+          </div>); })}
       </div>
     </>
   );

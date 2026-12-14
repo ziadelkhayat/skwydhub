@@ -1,3 +1,5 @@
+import { Button } from "@/components/tremor/Button";
+import { cx } from "@/components/tremor/utils";
 import { TabRow } from "../ui/Section";
 import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
 // Summary: the same live numbers as the current portal (rpc skwyd_dashboard), laid out like the Tremor dashboard template Overview.
@@ -131,7 +133,8 @@ export default function Dashboard() {
       <div className="sticky top-16 z-20 -mx-4 flex flex-wrap items-center gap-2 border-b border-gray-200 bg-white px-4 pb-4 pt-2 sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-10 lg:px-10 lg:pt-4 dark:border-gray-800 dark:bg-gray-950">
         <FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setStore(st => selList(st).filter(id => inSel(v, stores.find((x: Row) => x.id === id)?.brandId)).join(",")); }} all="All brands" options={brands.map(b => ({ value: String(b.id), label: String(b.name) }))} />
         <FilterSelect multiple title="Store" value={store} onChange={v => setStore(v)} all="All stores" options={myStores.map(b => ({ value: String(b.id), label: String(b.name) }))} />
-        {tab !== "stores" && <><div className="w-full sm:w-60"><RangeInput clearable={false} today={bizToday(cut, tz)} noFuture from={iso(per.start)} to={iso(endOf(per))} onChange={(a, b) => { if (a) { setPicked(true); setAt(toD(a)); setTo(toD(b || a)); setCmpAt(null); } }} /></div>
+        {tab !== "stores" && <><DayWeekMonth today={bizToday(cut, tz)} from={iso(per.start)} to={iso(endOf(per))} pick={(a, b) => { setPicked(true); setAt(toD(a)); setTo(toD(b)); setCmpAt(null); }} iso={iso} />
+        <div className="w-full sm:w-60"><RangeInput clearable={false} today={bizToday(cut, tz)} noFuture from={iso(per.start)} to={iso(endOf(per))} onChange={(a, b) => { if (a) { setPicked(true); setAt(toD(a)); setTo(toD(b || a)); setCmpAt(null); } }} /></div>
         {tab === "general" && <div className="flex items-center gap-2"><Switch id="cmp" checked={cmp} onCheckedChange={setCmp} /><Label htmlFor="cmp">Compare</Label></div>}
         {cmp && tab === "general" && <div className="w-full sm:w-60"><RangeInput clearable={false} today={bizToday(cut, tz)} noFuture from={iso(cmpPer.start)} to={iso(endOf(cmpPer))} onChange={(a, b) => { if (a) setCmpAt({ from: toD(a), to: toD(b || a) }); }} /></div>}</>}
       </div>
@@ -145,5 +148,19 @@ export default function Dashboard() {
             perLabel={per.n === 1 ? fmtD(per.start) : fmtD(per.start) + " – " + fmtD(endOf(per))}
             cmpLabel={per.n === 1 ? fmtD(cmpPer.start) : fmtD(cmpPer.start) + " – " + fmtD(endOf(cmpPer))} /></div>}
     </>
+  );
+}
+
+/** the Foodics Day / Week / Month switch beside the date: today, the last 7 days or this month so far (the date picker still takes any range) */
+function DayWeekMonth({ today, from, to, pick, iso }: { today: Date; from: string; to: string; pick: (from: string, to: string) => void; iso: (d: Date) => string }) {
+  const t = iso(today), at = (n: number) => iso(new Date(today.getFullYear(), today.getMonth(), today.getDate() + n));
+  const opts: [string, string][] = [["Day", t], ["Week", at(-6)], ["Month", iso(new Date(today.getFullYear(), today.getMonth(), 1))]];
+  return (
+    <div className="inline-flex" role="group" aria-label="Period">
+      {opts.map(([l, a], i) => { const on = from === a && to === t;
+        return <Button key={l} type="button" variant={on ? "primary" : "secondary"} aria-pressed={on} onClick={() => pick(a, t)}
+          className={cx("rounded-none px-4 font-normal", i === 0 && "rounded-s-md", i === opts.length - 1 && "rounded-e-md", i > 0 && "-ms-px",
+            on ? "font-bold in-[.bo]:bg-blue-500 in-[.bo]:border-blue-500" : "bg-gray-100 dark:bg-gray-900")}>{l}</Button>; })}
+    </div>
   );
 }
