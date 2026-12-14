@@ -102,7 +102,7 @@ function Main() {
     const list = m.branches.filter(b => modeOn(m, mode, b.id));
     return <div className="space-y-1">{list.length ? list.map(b => { const x = bcfg(m, b.id), op = brOpenNow(b, mode, new Date(o.now)), ok = (op || !!o.co.schedule) && !x.paused, hh = brHoursToday(b), on = branchId === b.id;
       return <Card asChild key={b.id} className={cx("flex w-full items-start gap-3 px-3 py-3 shadow-none disabled:opacity-50", on ? "border-blue-500 dark:border-blue-500" : "border-transparent bg-transparent hover:bg-gray-50 dark:border-transparent dark:bg-transparent dark:hover:bg-gray-900")}><button type="button" disabled={!ok} onClick={() => o.pickBranch(b.id)}>
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400 [&>svg]:size-5">{MODE_ICON[mode]}</span>
+        <span className="flex shrink-0 text-gray-500 dark:text-gray-400 [&>svg]:size-5">{MODE_ICON[mode]}</span>
         <span className="min-w-0 flex-1"><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{b.name}</b>
           <small className="block text-xs text-gray-500 dark:text-gray-400">{x.paused ? "Not taking orders now" : <>{op ? <em className="font-medium text-emerald-700 not-italic dark:text-emerald-500">Open</em> : "Closed now"}{hh ? " · " + hh : ""}</>}{mode === "takeaway" && x.prep ? " · ready in ~" + x.prep + " min" : ""}</small>
           {x.address && <small className="block text-xs text-gray-500 dark:text-gray-400">{x.address}</small>}</span>
@@ -204,7 +204,7 @@ export function TypeSheet() {
   return <Sheet open={open} onClose={() => o.setSheet(null)} title="Order type">
     <div className="space-y-1.5">{modesOn(o.m).map(([k, t]: [Mode, string]) => <Card asChild key={k}
       className={cx("flex w-full items-center gap-3 px-3 py-3 shadow-none", o.mode === k ? "border-blue-500 dark:border-blue-500" : "border-gray-200 bg-transparent hover:bg-gray-50 dark:border-gray-800 dark:bg-transparent dark:hover:bg-gray-900")}><button type="button" onClick={() => o.setMode(k)}>
-      <span className="flex size-10 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400 [&>svg]:size-5">{MODE_ICON[k]}</span>
+      <span className="flex shrink-0 text-gray-500 dark:text-gray-400 [&>svg]:size-5">{MODE_ICON[k]}</span>
       <b className="flex-1 text-sm font-semibold text-gray-900 dark:text-gray-50">{t}</b>{o.mode === k && <RiCheckLine className="size-5 text-blue-600 dark:text-blue-400" />}</button></Card>)}</div>
   </Sheet>;
 }

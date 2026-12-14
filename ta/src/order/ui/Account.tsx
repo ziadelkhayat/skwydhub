@@ -118,7 +118,7 @@ function Loyalty() {
   return <>
     <Card className="flex items-center justify-between p-5">
       <dl><dt className="text-sm font-medium text-gray-500 dark:text-gray-400">Your points</dt><dd className="mt-1 text-3xl font-semibold text-gray-900 tabular-nums dark:text-gray-50">{pts === undefined ? "…" : pts === null ? "—" : pts.toLocaleString("en-US")}</dd></dl>
-      <span className="flex size-12 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400"><RiStarLine className="size-6" aria-hidden="true" /></span></Card>
+      <span className="flex shrink-0 text-gray-500 dark:text-gray-400"><RiStarLine className="size-6" aria-hidden="true" /></span></Card>
     <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">Points are added to your account when your order is completed.</p>
     <ol className="mt-5 space-y-4">{how.map(([t, d], i) => <li key={t} className="flex gap-3"><Badge className="size-7 shrink-0 justify-center rounded-full p-0 text-sm font-semibold">{i + 1}</Badge>
       <span><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{t}</b><small className="text-sm text-gray-500 dark:text-gray-400">{d}</small></span></li>)}</ol>
