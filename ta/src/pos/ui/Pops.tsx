@@ -1,7 +1,7 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // What opens under a top button of the register (inside a Tremor Popover): Discount, Charges, Notes, Held orders (Retrieve) and Tags;
 // and the reason picker (decline, reject an edit). Built from Tremor: buttons, checkboxes, tabs, inputs, a textarea, badges.
-import { RiAddLine, RiDeleteBinLine, RiMoneyDollarCircleLine, RiPercentLine, RiPriceTag3Line, RiRestaurant2Line, RiStickyNoteLine, RiSubtractLine } from "@remixicon/react";
+import { RiAddLine, RiCoupon3Line, RiDeleteBinLine, RiMoneyDollarCircleLine, RiPercentLine, RiPriceTag3Line, RiRestaurant2Line, RiStickyNoteLine, RiSubtractLine } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 import { Input as FInput } from "@/components/tremor/Input";
 import { F } from "@/skwyd/ui/kit";
@@ -10,12 +10,12 @@ import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
 import { useCallback, useContext, useRef, useState } from "react";
 import type { Data } from "../lib/db";
-import { chargeList, DEC, dsCalc, dsHere, type Ctx, type Disc, type Line, type LineDisc } from "../lib/pos";
+import { chargeList, DEC, dsAll, dsCalc, dsHere, type Ctx, type CouponRef, type Disc, type Line, type LineDisc } from "../lib/pos";
 import { Sheet, STEP_BTN, TileAsk } from "./Pickers";
 import { Keyboard, Label, Panel, Pick, Seg, PICK_GRID } from "./Touch";
-import { AreaCtx } from "./touch-lib";
+import { AreaCtx, touchUI } from "./touch-lib";
 import { StatusDot } from "./StatusDot";
-import { alone, forItems, forOrder, orderTags, soloAdd, soloBlocked } from "./pops-lib";
+import { alone, couponSet, forItems, forOrder, orderTags, setIdOf, soloAdd, soloBlocked, type CouponCheck } from "./pops-lib";
 
 const typed = (k: string, s: string) => k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 8 ? s : s === "0" ? k : s + k;
 // nothing changed: the main button stays greyed out
@@ -30,33 +30,66 @@ const FREE = (pct: boolean, amt: boolean) => [...(pct ? [{ id: "_free_pct", name
 const freeOf = (type: "pct" | "amt") => (type === "pct" ? "_free_pct" : "_free_amt");
 type DiscLine = { idx: number; name: string; qty: number; price: number; disc?: number; discPct?: number; discs?: LineDisc[] };
 type LineDiscRes = { idx: number; disc?: number; discPct?: number; discs?: LineDisc[] };
-export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, area, onDone, lines, onLineDone }: { x: Ctx; cart: Line[]; cur: (n: number) => string; sym: string; allowPct: boolean; allowAmt: boolean; init: Disc; area: { cartW: string };
-  onDone: (d: Disc | undefined) => void; lines: DiscLine[]; onLineDone: (r: LineDiscRes[]) => void }) {
+// coupon: checks a coupon code on the server (the register's couponCheck); with it, a Coupon tile is shown, as on the Android POS
+export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, area, onDone, lines, onLineDone, coupon }: { x: Ctx; cart: Line[]; cur: (n: number) => string; sym: string; allowPct: boolean; allowAmt: boolean; init: Disc; area: { cartW: string };
+  onDone: (d: Disc | undefined) => void; lines: DiscLine[]; onLineDone: (r: LineDiscRes[]) => void; coupon?: CouponCheck }) {
   const all = dsHere(x), sets = all.filter(forOrder);   // the whole order: "Order" and "Order & Item" discounts; picked items: "Item" and "Order & Item" ones
   const sub = cart.reduce((a, l) => a + (+l.price || 0) * (+l.qty || 0) - (+(l.disc ?? 0) || 0), 0);
   // items picked (even all of them): an item discount, with how many of each to discount; none picked = the whole order
-  if (lines.length) return <ItemDiscWin lines={lines} sets={[...FREE(allowPct, allowAmt), ...all.filter(forItems)]} cur={cur} dec={DEC(x.S)} area={area} onClose={() => onDone(undefined)} onLineDone={onLineDone} />;
+  if (lines.length) return <ItemDiscWin lines={lines} sets={[...FREE(allowPct, allowAmt), ...all.filter(forItems)]} coupon={coupon} cur={cur} dec={DEC(x.S)} area={area} onClose={() => onDone(undefined)} onLineDone={onLineDone} />;
   // the whole order: the shared window (saved discounts or an open one)
-  // what the order has now: saved ones by their id, a custom % / amount as its tile with the value typed
-  const back = (o: { type: "pct" | "amt"; value: number; setId?: string; setVal?: number }) => (o.setId ? { id: o.setId, val: o.setVal } : { id: freeOf(o.type), val: o.value });
-  return <DiscWin sym={sym} cur={cur} dec={DEC(x.S)} sub={sub} allowPct={allowPct} allowAmt={allowAmt} area={area} sets={[...FREE(allowPct, allowAmt), ...sets]}
+  // what the order has now: saved ones by their id, a custom % / amount as its tile with the value typed; a coupon keeps its ref and name
+  const back = (o: { type: "pct" | "amt"; value: number; setId?: string; setVal?: number; coupon?: CouponRef; name?: string }): DiscKept => (o.setId ? { id: o.setId, val: o.setVal, ...(o.coupon ? { coupon: o.coupon, name: o.name } : {}) } : { id: freeOf(o.type), val: o.value });
+  return <DiscWin sym={sym} cur={cur} dec={DEC(x.S)} sub={sub} allowPct={allowPct} allowAmt={allowAmt} area={area} sets={[...FREE(allowPct, allowAmt), ...sets]} every={dsAll(x.S)} coupon={coupon}
     init={null} initList={init?.list?.length ? init.list.map(back) : init && (init.setId || +init.value > 0) ? [back(init)] : []}
     saveOf={(dd, t, val) => dd && !dd.free ? dsCalc(x, cart, dd, val).amt : !(val > 0) ? 0 : t === "pct" ? sub * Math.min(100, val) / 100 : Math.min(sub, val)}
     offOf={dd => { if (dd.open || !cart.length) return ""; const c = dsCalc(x, cart, dd, 0); return c.amt > 0 ? "" : c.why || "Not for this order"; }}
     onDone={r => { if (r === undefined) return onDone(undefined); if (r === null || !r.list?.length) return onDone(null);
       // one discount as before; several: a list, each on the original order amount, added up
       const one = (z: { set: any; value: number }) => z.set.free ? { type: z.set.type === "fixed" ? "amt" as const : "pct" as const, value: z.value, name: "Discount" }
-        : { type: "amt" as const, value: 0, name: z.set.name, setId: z.set.id, ...(z.set.open ? { setVal: z.value } : {}) };
+        : { type: "amt" as const, value: 0, name: z.set.name, setId: setIdOf(z.set), ...(z.set.open ? { setVal: z.value } : {}), ...(z.set.coupon ? { coupon: z.set.coupon as CouponRef } : {}) };   // a coupon: its discount's link and the coupon
       const only = r.list.length === 1 ? r.list[0] : null;
       onDone(only?.set.free ? { type: only.set.type === "fixed" ? "amt" : "pct", value: only.value } : only ? one(only) : { type: "amt", value: 0, name: r.list.map(z => z.set.free ? "Discount" : z.set.name).join(" + "), list: r.list.map(one) }); }} />;
 }
 
+// a discount tile's name with its icon: a coupon, a % or an amount
+const TileTitle = ({ x }: { x: any }) => { const Ic = x.coupon ? RiCoupon3Line : x.type !== "fixed" ? RiPercentLine : RiMoneyDollarCircleLine;
+  return <span className="flex items-center gap-2.5"><Ic className="size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /><span className="truncate">{x.name}</span></span>; };
+// a picked order discount as the order keeps it (orders.discounts): the discount's id, an open one's value, and a coupon's ref and name
+type DiscKept = { id: string; val?: number; coupon?: CouponRef; name?: string };
+
+/* ---------- coupons (Marketing → Coupons), as on the Android POS: the cashier types the code; the server checks it (skwyd_coupon_check: active, dates,
+   uses, per customer) and gives its discount, picked as a tile (couponSet: id "cpn:…", setId the discount's) so the order keeps the discount's
+   link and the coupon; saving the order records the use. A coupon for items is used from the item's Discount, one for the whole order from the order's. ---------- */
+const COUPON_ID = "_coupon";
+const CouponTile = ({ off, onClick }: { off: boolean; onClick: () => void }) =>
+  <div data-tile={COUPON_ID}><Pick on={false} disabled={off} onClick={onClick} title={<span className="flex items-center gap-2.5"><RiCoupon3Line className="size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /><span className="truncate">Coupon</span></span>} sub="Type the code" /></div>;
+// the code on the on-screen keyboard (a computer's keyboard in the browser) and Check; a wrong code, an expired or used-up one, or no connection says why
+function CouponBox({ kind, check, onBack, onOk }: { kind: "order" | "product"; check: CouponCheck; onBack: () => void; onOk: (set: any) => void }) {
+  const [code, setCode] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false), touch = touchUI();
+  const put = (v: string) => { setCode(v.replace(/[^0-9a-z]/gi, "").toUpperCase().slice(0, 40)); setErr(""); };
+  const go = async () => { const c = code.trim(); if (!c || busy) return; setBusy(true); setErr("");
+    try { const r = await check(c);
+      if (!r.ok || !r.coupon || !r.discount) return setErr(r.msg || "This coupon can't be used");   // the server's reason (expired, used up, not for this customer…)
+      if ((r.coupon.type === "product") !== (kind === "product")) return setErr(kind === "product" ? "This is a coupon for the whole order: use it from the order's Discount" : "This is a coupon for items: use it from the item's Discount");
+      onOk(couponSet(r.discount, r.coupon)); }
+    catch { setErr("Coupons need a connection. Try again when the tablet is online."); } finally { setBusy(false); } };
+  return (
+    <div className="flex w-full max-w-xl flex-col gap-3">
+      <div className="flex items-center justify-between gap-3"><span className="text-lg font-semibold text-gray-900 dark:text-gray-50">Coupon code</span><Button variant="ghost" className="h-12 px-4 text-base" onClick={onBack}>‹ Back</Button></div>
+      <FInput autoFocus={!touch} inputMode={touch ? "none" : undefined} aria-label="Coupon code" placeholder="e.g. WELCOME10" value={code} hasError={!!err} onChange={e => put(e.target.value)} onKeyDown={e => { if (e.key === "Enter") void go(); }} inputClassName="h-14 text-xl font-semibold tracking-wider" />
+      {err ? <p className="text-base font-medium text-red-600 dark:text-red-500">{err}</p> : null}
+      <Button className="h-14 w-full text-base" disabled={!code || busy} isLoading={busy} onClick={() => void go()}>{busy ? "Checking…" : "Check"}</Button>
+      <Keyboard value={code} onKey={k => (k === "\n" ? void go() : put(k === "\b" ? code.slice(0, -1) : code + k))} />
+    </div>);
+}
+
 // Discount on picked items (POS and Call Center): the picked items with their totals, and the saved discounts set for items ("Item" or "Order & Item") as tiles;
 // Apply puts the chosen one on each picked item (a saved "open" one takes its value on the keypad); Remove takes their discount off
-function ItemDiscWin({ lines, cur, dec = 2, area, onClose, onLineDone, sets = [] }: { lines: DiscLine[]; cur: (n: number) => string; dec?: number; area: { cartW: string }; onClose: () => void; onLineDone: (r: LineDiscRes[]) => void; sets?: any[] }) {
+function ItemDiscWin({ lines, cur, dec = 2, area, onClose, onLineDone, sets = [], coupon }: { lines: DiscLine[]; cur: (n: number) => string; dec?: number; area: { cartW: string }; onClose: () => void; onLineDone: (r: LineDiscRes[]) => void; sets?: any[]; coupon?: CouponCheck }) {
   const one = lines.length === 1 ? lines[0] : null, full = lines.reduce((a, l) => a + l.price * l.qty, 0);
   // several discounts can be picked: each on the item's original total, added up (never more than the item); an open one takes its value first
-  const [picked, setPicked] = useState<{ set: any; value: number }[]>([]), [ask, setAsk] = useState<any>(null), [v, setV] = useState("");
+  const [picked, setPicked] = useState<{ set: any; value: number }[]>([]), [ask, setAsk] = useState<any>(null), [v, setV] = useState(""), [cpn, setCpn] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null), closeAsk = useCallback(() => setAsk(null), []);
   // how many of each picked line get the discount (2× Fries: discount 1 of them); a line of whole units only
   const [nq, setNq] = useState<Record<number, number>>({}), many = (e: DiscLine) => e.qty > 1 && Number.isInteger(e.qty), nOf = (e: DiscLine) => many(e) ? Math.min(e.qty, Math.max(1, nq[e.idx] ?? 1)) : e.qty;
@@ -64,11 +97,11 @@ function ItemDiscWin({ lines, cur, dec = 2, area, onClose, onLineDone, sets = []
   // each picked item: its discounts so far (a picked one replaces the same one) plus the new ones
   const res: LineDiscRes[] | null = picked.length ? lines.map(e => { const n = nOf(e), f = e.price * n, ids = picked.map(z => z.set.id);
     const add: LineDisc[] = picked.map(({ set, value }) => { const pct = set.type !== "fixed"; let d = pct ? f * Math.min(100, value) / 100 : Math.min(value, f); const capped = pct && set.maxDiscount != null && d > +set.maxDiscount; if (capped) d = +set.maxDiscount;
-      const who = set.free ? { name: "Discount" } : { name: set.name, setId: set.id };   // a custom one is not a saved discount: no link
+      const who = set.free ? { name: "Discount" } : { name: set.name, setId: setIdOf(set), ...(set.coupon ? { coupon: set.coupon as CouponRef } : {}) };   // a custom one is not a saved discount: no link; a coupon keeps its discount's link and the coupon
       return pct && n === e.qty && !capped ? { ...who, pct: Math.min(100, value) } : { ...who, amt: +d.toFixed(dec), ...(pct ? { rate: Math.min(100, value) } : {}) }; });
     const custom = picked.some(z => z.set.free);   // a new custom discount replaces the item's earlier one
     // a new one that can't be combined replaces the item's other discounts; any new one replaces an earlier one that can't be combined
-    const solo = picked.some(z => alone(z.set)), kept = solo ? [] : have(e).filter(d => (d.setId ? !ids.includes(d.setId) && !alone(sets.find(s => s.id === d.setId)) : !custom));
+    const solo = picked.some(z => alone(z.set)), sids = picked.map(z => setIdOf(z.set)), kept = solo ? [] : have(e).filter(d => (d.setId ? !sids.includes(d.setId) && !ids.includes(d.setId) && !alone(sets.find(s => s.id === d.setId)) : !custom));
     const discs = [...kept, ...add], F = e.price * e.qty;
     const disc = +Math.min(F, discs.reduce((a, d) => a + (d.pct ? F * d.pct / 100 : +(d.amt || 0)), 0)).toFixed(dec);
     return { idx: e.idx, disc, discs }; }) : null;
@@ -90,12 +123,14 @@ function ItemDiscWin({ lines, cur, dec = 2, area, onClose, onLineDone, sets = []
           {ask ? <TileAsk key={ask.id} grid={gridRef} id={ask.id} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot onEnter={() => { if (vOk) { setPicked(l => soloAdd(l, { set: ask, value: +v })); setAsk(null); setV(""); } }} footer={<>{vTip ? <p className="pb-2 text-center text-sm font-medium text-red-600">{vTip}</p> : null}<Button className="h-12 shrink-0 gap-2 px-6 text-base w-full" disabled={!vOk} onClick={() => {  setPicked(l => soloAdd(l, { set: ask, value: +v })); setAsk(null); setV("");  }}>Add</Button></>}>
             <div className="flex h-16 items-center justify-between gap-3 rounded-lg border-2 border-blue-600 px-5 dark:border-blue-500"><span className="min-w-0 truncate text-sm text-gray-500 dark:text-gray-400">{ask.name}</span>
               <span className="text-3xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{pct ? (v || "0") + "%" : v || "0"}</span></div></TileAsk> : null}
-          {!sets.length ? <p className="text-gray-500 dark:text-gray-400">No discounts for items. Set a discount's Qualification to Item or Order &amp; Item in the back office under Marketing → Discounts.</p> :
+          {cpn && coupon ? <CouponBox kind="product" check={coupon} onBack={() => setCpn(false)} onOk={s => { setCpn(false); if (!picked.some(z => z.set.id === s.id)) tap(s); }} /> :
+          !sets.length && !coupon ? <p className="text-gray-500 dark:text-gray-400">No discounts for items. Set a discount's Qualification to Item or Order &amp; Item in the back office under Marketing → Discounts.</p> :
           <div ref={gridRef} className={cx(PICK_GRID, "relative min-h-0 flex-1 overflow-y-auto")}>
-            {sets.map(x => { const z = picked.find(y => y.set.id === x.id), on = !!z || ask?.id === x.id, isP = x.type !== "fixed", big = !isP && !x.open && +x.amount > cap + 1e-9;   // an amount more than the item: greyed
+            {[...sets, ...picked.map(z => z.set).filter(s => s.coupon)].map(x => { const z = picked.find(y => y.set.id === x.id), on = !!z || ask?.id === x.id, isP = x.type !== "fixed", big = !isP && !x.open && +x.amount > cap + 1e-9;   // an amount more than the item: greyed
               return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={(big || soloBlocked(picked, x.id)) && !z} onClick={() => tap(x)}
-                title={<span className="flex items-center gap-2.5">{isP ? <RiPercentLine className="size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /> : <RiMoneyDollarCircleLine className="size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />}<span className="truncate">{x.name}</span></span>}
+                title={<TileTitle x={x} />}
                 sub={<span className="tabular-nums">{x.open ? (z ? (isP ? z.value + "%" : cur(z.value)) : isP ? "Open %" : "Open amount") : isP ? (+x.amount || 0) + "%" : cur(+x.amount || 0)}</span>} /></div>; })}
+            {coupon ? <CouponTile off={soloBlocked(picked, COUPON_ID)} onClick={() => { setAsk(null); setCpn(true); }} /> : null}
           </div>}
         </div>
         {/* an open discount's value on the keypad; the picked items with their discounts, and what comes off */}
@@ -123,12 +158,15 @@ function ItemDiscWin({ lines, cur, dec = 2, area, onClose, onLineDone, sets = []
 // sets: the saved discounts; saveOf: what comes off for a saved one (or the open one: null) and a typed value; offOf: why a saved one can't be used ("" when it can)
 type DiscPick = { type: "pct" | "amt"; value: number; set?: any; list?: { set: any; value: number }[] } | null | undefined;
 // several saved discounts can be picked: each is worked out on the original order amount and they add up (never more than the order)
-function DiscWin({ sym, cur, dec = 2, sub, init, initSet, initList, sets: all = [], saveOf, offOf, allowPct = true, allowAmt = true, area, onDone }: { sym: string; cur: (n: number) => string; dec?: number; sub: number; init: { type: "pct" | "amt"; value: number } | null; initSet?: { id: string; val?: number } | null; initList?: { id: string; val?: number }[]; sets?: any[];
-  saveOf?: (set: any, type: "pct" | "amt", v: number) => number; offOf?: (set: any) => string; allowPct?: boolean; allowAmt?: boolean; area: { cartW: string }; onDone: (d: DiscPick) => void }) {
+// every: all the saved discounts (a coupon's discount may not be among this store's tiles); coupon: the code check (a Coupon tile)
+function DiscWin({ sym, cur, dec = 2, sub, init, initSet, initList, sets: all = [], every = [], coupon, saveOf, offOf, allowPct = true, allowAmt = true, area, onDone }: { sym: string; cur: (n: number) => string; dec?: number; sub: number; init: { type: "pct" | "amt"; value: number } | null; initSet?: { id: string; val?: number } | null; initList?: DiscKept[]; sets?: any[];
+  every?: any[]; coupon?: CouponCheck; saveOf?: (set: any, type: "pct" | "amt", v: number) => number; offOf?: (set: any) => string; allowPct?: boolean; allowAmt?: boolean; area: { cartW: string }; onDone: (d: DiscPick) => void }) {
   // only the discounts made in the back office (Manage → Discounts); a saved "open" one takes its value on the keypad. The role decides % and amount ones
   const sets = all.filter(x => x.type !== "fixed" ? allowPct : allowAmt);
-  const start = (initList?.length ? initList : initSet ? [initSet] : []).map(z => ({ set: sets.find(d => d.id === z.id), value: +(z.val || 0) })).filter(z => z.set) as { set: any; value: number }[];
-  const [picked, setPicked] = useState(start), [ask, setAsk] = useState<any>(null), [v, setV] = useState("");
+  // a coupon the order has comes back as its coupon tile (its discount, from all of them)
+  const [start] = useState(() => (initList?.length ? initList : initSet ? [initSet] : []).map((z: DiscKept) => { const d = z.coupon ? every.find(y => y.id === z.id) : sets.find(y => y.id === z.id);
+    return { set: d && z.coupon ? couponSet(d, { ...z.coupon, name: z.name }) : d, value: +(z.val || 0) }; }).filter(z => z.set) as { set: any; value: number }[]);
+  const [picked, setPicked] = useState(start), [ask, setAsk] = useState<any>(null), [v, setV] = useState(""), [cpn, setCpn] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null), closeAsk = useCallback(() => setAsk(null), []);
   const raw = (dd: any, t: "pct" | "amt", x: number) => saveOf ? saveOf(dd, t, x) : !(x > 0) ? 0 : t === "pct" ? sub * Math.min(100, x) / 100 : Math.min(sub, x);
   const offOne = (z: { set: any; value: number }) => raw(z.set, z.set.type !== "fixed" ? "pct" : "amt", z.set.open ? z.value : +z.set.amount || 0);
@@ -153,12 +191,14 @@ function DiscWin({ sym, cur, dec = 2, sub, init, initSet, initList, sets: all = 
           {ask ? <TileAsk key={ask.id} grid={gridRef} id={ask.id} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot onEnter={() => { if (vOk) { setPicked(l => soloAdd(l, { set: ask, value: +v })); setAsk(null); setV(""); } }} footer={<>{vTip ? <p className="pb-2 text-center text-sm font-medium text-red-600">{vTip}</p> : null}<Button className="h-12 shrink-0 gap-2 px-6 text-base w-full" disabled={!vOk} onClick={() => {  setPicked(l => soloAdd(l, { set: ask, value: +v })); setAsk(null); setV("");  }}>Add</Button></>}>
             <div className="flex h-20 items-center justify-between gap-3 rounded-lg border-2 border-blue-600 px-5 dark:border-blue-500"><span className="min-w-0 truncate text-sm text-gray-500 dark:text-gray-400">{ask.name}</span>
               <span className="text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{pct ? (v || "0") + "%" : sym + (v || "0")}</span></div></TileAsk> : null}
+          {cpn && coupon ? <CouponBox kind="order" check={coupon} onBack={() => setCpn(false)} onOk={s => { setCpn(false); if (!picked.some(z => z.set.id === s.id)) tap(s); }} /> :
           <div ref={gridRef} className={cx(PICK_GRID, "relative min-h-0 flex-1 overflow-y-auto")}>
-            {sets.map(x => { const why = (offOf ? offOf(x) : "") || (x.type === "fixed" && !x.open && +x.amount > sub + 1e-9 ? "More than the order" : ""), z = picked.find(y => y.set.id === x.id), on = !!z || ask?.id === x.id, isP = x.type !== "fixed";
+            {[...sets, ...picked.map(z => z.set).filter(s => s.coupon)].map(x => { const why = (offOf ? offOf(x) : "") || (x.type === "fixed" && !x.open && +x.amount > sub + 1e-9 ? "More than the order" : ""), z = picked.find(y => y.set.id === x.id), on = !!z || ask?.id === x.id, isP = x.type !== "fixed";
               return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={(!!why || soloBlocked(picked, x.id)) && !z} onClick={() => tap(x)}
-                title={<span className="flex items-center gap-2.5">{isP ? <RiPercentLine className="size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /> : <RiMoneyDollarCircleLine className="size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />}<span className="truncate">{x.name}</span></span>}
+                title={<TileTitle x={x} />}
                 sub={<span className="tabular-nums">{x.open ? (z ? (isP ? z.value + "%" : cur(z.value)) : isP ? "Open %" : "Open amount") : isP ? (+x.amount || 0) + "%" : cur(+x.amount || 0)}</span>} /></div>; })}
-          </div>
+            {coupon ? <CouponTile off={soloBlocked(picked, COUPON_ID)} onClick={() => { setAsk(null); setCpn(true); }} /> : null}
+          </div>}
         </div>
         {/* an open discount takes its value on the keypad; then what each picked one takes off, and the new total */}
         <div className="flex w-[min(330px,40dvh)] shrink-0 flex-col gap-2.5">

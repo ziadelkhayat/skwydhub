@@ -13,7 +13,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Pop
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Row } from "../lib/db";
 import kv from "../lib/kv";
-import { rd, DEC, dsAll, orderDisc, addrJoin, addrParts, allowedTypes, retLeft, can, chg2, CUR2, custMissing, fullyBack, kidsOf, lineKey, lineNet, menu, modData, modLabel, money, money2, newId, num2, openShift, orderFields, posSources, prodOos, prodPrice, saleBlock, tilePrice, totals, pinsOn, type Ctx, type Cust, type Disc, type Line, type OType, lineDiscs } from "../lib/pos";
+import { isNet } from "../lib/db";
+import { rd, DEC, dsAll, orderDisc, comboGroups, comboOk, isCombo, addrJoin, addrParts, allowedTypes, retLeft, can, chg2, CUR2, custMissing, fullyBack, kidsOf, lineKey, lineNet, menu, modData, modLabel, money, money2, newId, num2, openShift, orderFields, posSources, prodOos, prodPrice, saleBlock, tilePrice, totals, pinsOn, type Ctx, type Cust, type Disc, type Line, type OType, lineDiscs } from "../lib/pos";
 import { appSet, kitchenText, printerHas, printJob, receiptText } from "../lib/print";
 import { useStore } from "../lib/store-lib";
 import { onAlertOpen, pendingCount, takeOrderNo } from "./alert-lib";
@@ -25,9 +26,9 @@ import { PrintersDialog, ReportsDialog, VoidReturnDialog } from "./Manage";
 import { banner, bar, note, notify } from "./notify";
 import { ChangeShown, EndDayDialog, PayDialog, SplitDialog, TillDialog, type Paid } from "./Pay";
 import { endDayBlock } from "./pay-lib";
-import { LineExtras, ModPicker, NumberAsk, Sheet, STEP_BTN, VariantPicker, type LineEdit, type Picked } from "./Pickers";
+import { ComboPicker, LineExtras, ModPicker, NumberAsk, Sheet, STEP_BTN, VariantPicker, type ComboPicked, type LineEdit, type Picked } from "./Pickers";
 import { ChargesPop, DiscountPop, HeldPop, NotesPop, ReasonAsk, TagsPop, type Held } from "./Pops";
-import { orderTags, tagDoc } from "./pops-lib";
+import { orderTags, tagDoc, type CouponCheck } from "./pops-lib";
 import { TablesDialog } from "./Tables";
 import { tblLbl } from "./tables-lib";
 import { Keyboard, Panel, PICK_GRID, SwipeRow } from "./Touch";
@@ -99,6 +100,7 @@ export function Register() {
     if (ro) reset();   // a done order shown in the cart: adding an item clears it and starts a new order
     else if (live_eo?.status === "pending") return say("Accept the order first");
     if (prodOos(x, p)) return say(p.name + " is out of stock");
+    if (isCombo(p)) { const l = await comboLine(p); if (l) setCart(c => [...c, l]); return; }   // a combo is always its own line
     const kids = kidsOf(x, p);
     if (kids.length) {
       const id = await ask<string | null>(done => <VariantPicker name={p.name} setName={(p.variants || []).find((v: any) => v.group)?.group} money={cur}
@@ -119,6 +121,31 @@ export function Register() {
       return [...c, { productId: p.id, name: p.name, price: pk.unitPrice, qty: pk.qty || 1, ...(pk.options.length ? { options: pk.options } : {}), ...(pk.note ? { note: pk.note } : {}), ...(pk.options.length || pk.note ? { mods: modLabel(pk.mods, pk.note) } : {}) }];
     });
   };
+  // a combo (Catalog → Combos), as on the Android POS: its choices, then the modifiers of each item picked that has them; each pick is kept on the line as an
+  // option (id cmb:group:item[:its options][:note id], its item, the extra and the item's own options' price), so the cart, kitchen and receipt show them as options,
+  // and the server takes each item picked off stock. was: the combo line being changed (its picks start picked)
+  const comboLine = async (p: any, was?: Line): Promise<Line | null> => {
+    const gs = comboGroups(x, p); if (!comboOk(gs)) { say(p.name + (gs.length ? " can't be sold now: a choice is out of stock" : " has no choices yet (Catalog → Combos)")); return null; }
+    const base = prodPrice(x, p), dec = DEC(S), more = gs.some(g => g.items.some(i => { const q = S.products.find(y => y.id === i.productId); return !!q && modData(x, q).links.length > 0; }));
+    const r = await ask<ComboPicked | null>(done => <ComboPicker name={p.name} basePrice={base} groups={gs} money={cur} area={area} more={more} onDone={done}
+      {...(was ? { onRemove: () => { done(null); setCart(c => c.filter(y => y.uid !== was.uid)); } } : {})}
+      edit={was ? { picks: (was.options || []).filter((o: any) => String(o.id).startsWith("cmb:")).map((o: any) => ({ groupId: String(o.id).split(":")[1], productId: o.productId })), note: was.note, qty: was.qty } : undefined} />);
+    if (!r) return null;
+    const opts: any[] = [], usedOld = new Set<any>();
+    for (const k of r.picks) {
+      const q = S.products.find(y => y.id === k.productId), md = q ? modData(x, q) : null; let sub: Picked | null = null;
+      if (md && md.links.length) { const old = was?.options?.find((o: any) => String(o.id).startsWith("cmb:" + k.groupId + ":" + k.productId) && !usedOld.has(o)); if (old) usedOld.add(old);   // editing: the item's options as they were
+        sub = await ask<Picked | null>(done => <ModPicker name={p.name + " · " + k.name} basePrice={0} data={md} money={cur} area={area} step edit={old ? { options: old.options || [], note: old.note } : undefined} onDone={done} />); if (!sub) return null; }
+      const so = sub?.options || [], lbl = modLabel(sub?.mods || "", sub?.note);
+      opts.push({ id: "cmb:" + k.groupId + ":" + k.productId + (so.length ? ":" + so.map(o => o.id).sort().join(".") : "") + (sub?.note ? ":" + newId("n") : ""),
+        name: k.name + (lbl ? " (" + lbl + ")" : ""), price: rd(k.extra + (sub?.unitPrice || 0), dec), productId: k.productId, ...(so.length ? { options: so } : {}), ...(sub?.note ? { note: sub.note } : {}) });
+    }
+    const names = optRows(opts).map(o => (o.n > 1 ? o.n + "× " : "") + o.name).join(", ");
+    return { ...(was || {}), productId: p.id, name: p.name, price: rd(base + opts.reduce((a, o) => a + o.price, 0), dec), qty: r.qty || 1, options: opts, mods: modLabel(names, r.note), ...(r.note ? { note: r.note } : {}) } as Line;
+  };
+  // a combo line changed (Edit): the same line (its id), its discounts follow the new price
+  const editCombo = async (i: number, p: any) => { const l = cart[i], n = await comboLine(p, l); if (!n) return; if (!n.note) delete n.note;
+    setCart(c => c.map(y => (y.uid === l.uid ? reDisc(n) : y))); };
   const takeNo = () => takeOrderNo(x);   // the store's next call number (Alert.tsx: one at a time, kept on the tablet)
   const reset = () => { setOtype(types[0] || "dinein"); setCart([]); setTable(""); setQ(""); setEo(null); setCust(CART0); setDisc(null); setPicked([]); setOpenCh({}); setNotes({ receipt: "", kitchen: "" }); setTags(null); setGuests(0);
     before.current = null; setPreview(false); setPvO(null); custWas.current = null; };   // a past order shown from the customer window is dropped too
@@ -378,6 +405,7 @@ export function Register() {
     if (l.saved) return say("This item was sent to the kitchen. Void it to change it.");
     // an item with options: one tap opens its options again (with its note and quantity) to change them
     const p = S.products.find(z => z.id === l.productId), md = p ? modData(x, p) : null;
+    if (p && isCombo(p)) return editCombo(i, p);   // a combo: its choices again
     if (p && md && md.links.length) return editMods(i, p, md);
     return lineExtras(i); };
   // a tap on a cart line shows its buttons over it: Discount and Note, and Edit for an item with options; each opens in the menu's place.
@@ -388,7 +416,7 @@ export function Register() {
     const p = S.products.find(z => z.id === l.productId), md = p ? modData(x, p) : null;
     if (canDisc) a.push({ label: "Discount", onClick: () => { setDlg(null); setVrSel([]); setDiscLines([i]); setPop("Discount"); } });
     if (!l.saved) a.push({ label: "Note", onClick: async () => { closePop(); setLineOn(i); try { await lineExtras(i); } finally { setLineOn(null); } } });
-    if (!l.saved && p && md && md.links.length) a.push({ label: "Edit", onClick: async () => { closePop(); setLineOn(i); try { await editMods(i, p, md); } finally { setLineOn(null); } } });
+    if (!l.saved && p && (isCombo(p) || (md && md.links.length))) a.push({ label: "Edit", onClick: async () => { closePop(); setLineOn(i); try { await (isCombo(p) ? editCombo(i, p) : editMods(i, p, md!)); } finally { setLineOn(null); } } });
     return a.length ? a : undefined; };
   const editMods = async (i: number, p: any, md: ReturnType<typeof modData>) => { const l = cart[i], base = p.pricingMethod === "open" ? rd(l.price - (l.options || []).reduce((a: number, o: any) => a + (+o.price || 0), 0), DEC(S)) : prodPrice(x, p);
     const r = await ask<Picked | null>(done => <ModPicker name={l.name} basePrice={base} data={md} money={cur} area={area} edit={{ options: l.options || [], note: l.note, qty: l.qty }} onRemove={() => { done(null); setCart(c => c.filter(y => y.uid !== l.uid)); }} onDone={done} />); if (!r) return;
@@ -402,6 +430,12 @@ export function Register() {
       if ("disc" in r || "discPct" in r) { delete z.disc; delete z.discPct; if (!(y.discs?.length && r.disc === y.disc && !r.discPct)) delete z.discs;   /* several discounts stay unless the discount itself was changed here */ if (r.disc) z.disc = r.disc; if (r.discPct) z.discPct = r.discPct; }
       if (r.qty) z.qty = r.qty;
       if (r.note) z.note = r.note; else delete z.note; z.mods = modLabel((y.options || []).length ? optRows(y.options!).map(o => (o.n > 1 ? o.n + "× " : "") + o.name).join(", ") : "", r.note); if (!z.mods) delete z.mods; return reDisc(z); })); };
+  // a coupon code, checked by the server for this order's customer (a coupon with a limit per customer needs one), as on the Android POS;
+  // offline it can't be checked (thrown: the window says coupons need a connection); the server's refusal comes back with its message
+  const couponCheck: CouponCheck = async code => { if (!sb) throw new Error("offline");
+    const { data, error } = await sb.rpc("skwyd_coupon_check", { p_code: code, p_phone: (live_eo?.phone || cust.phone || "").trim() || null });
+    if (error) { if (isNet(error)) throw error; return { ok: false, msg: "Couldn't check the coupon: " + error.message }; }
+    return data as any; };
   const switchType = (k: OType) => { setOtype(k); const y = { ...x, otype: k }; setCart(c => c.map(l => { const p = S.products.find(z => z.id === l.productId); return p && p.pricingMethod !== "open" ? reDisc({ ...l, price: rd(prodPrice(y, p) + (l.options || []).reduce((a: number, o: any) => a + (+o.price || 0), 0), DEC(S)) }) : l; })); };   // the new price: a % line discount follows it
 
   // the categories as tiles; a tile opens its sub-categories and items, the Back tile goes up
@@ -613,7 +647,7 @@ export function Register() {
         : pop === "Retrieve" || pop === "Hold" ? <HeldPop held={held} cur={cur} label={heldLabel} area={area} onPick={retrieve} onDelete={delHeld} onClose={() => setPop(null)}
           {...(pop === "Hold" ? { onHold: (nm: string) => hold(nm), defName: table ? tblLbl(table) : cust.name || "" } : {})} />
         : pop === "VR" && live_eo ? <VoidReturnDialog x={x} o={live_eo} area={area} sel={vrSel} setSel={f => setVrSel(q => f(q))} onDone={msg => { setPop(null); setVrSel([]); if (msg) { done(msg); reset(); } }} />
-        : pop === "Discount" ? <DiscountPop x={x} cart={cart} cur={cur} sym={sym} allowPct={allowPct} allowAmt={allowAmt} init={disc} area={area}
+        : pop === "Discount" ? <DiscountPop x={x} cart={cart} cur={cur} sym={sym} allowPct={allowPct} allowAmt={allowAmt} init={disc} area={area} coupon={couponCheck}
           lines={discLines.filter(i => cart[i]).map(i => ({ idx: i, name: cart[i].name, qty: cart[i].qty, price: cart[i].price, disc: cart[i].disc, discPct: cart[i].discPct, discs: cart[i].discs }))}
           onLineDone={rs => { setCart(c => c.map((y, j) => { const r = rs.find(z => z.idx === j); if (!r) return y; const z: Line = { ...y }; delete z.disc; delete z.discPct; delete z.discs; if (r.discs?.length) z.discs = r.discs; if (r.disc) z.disc = r.disc; if (r.discPct) z.discPct = r.discPct; return reDisc(z); }));
             setPop(null); setDiscLines([]); }}

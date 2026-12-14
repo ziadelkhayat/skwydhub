@@ -48,7 +48,7 @@ export const prodPrice = (x: Ctx, p: Row) => {
   const cp = p.customPrices || {}, b = x.device.branchId, t = cp[b + ":pos:" + menuType(x.otype)], c = t != null && t !== "" ? t : cp[b];
   return c != null && c !== "" ? +c : +p.price || 0;
 };
-const products = (x: Ctx) => { const b = x.device.branchId; return x.S.products.filter(p => live(p) && p.active !== false && !p.combo && !(p.inactiveBranchIds || []).some((k: string) => k === b || k === b + ":pos" || k === b + ":pos:" + menuType(x.otype))); };
+const products = (x: Ctx) => { const b = x.device.branchId; return x.S.products.filter(p => live(p) && p.active !== false && !(p.inactiveBranchIds || []).some((k: string) => k === b || k === b + ":pos" || k === b + ":pos:" + menuType(x.otype))); };
 export const kidsOf = (x: Ctx, p: Row, ok = products(x)) => (p.variants || []).map((v: any) => ({ name: v.name, p: ok.find(y => y.id === v.productId) })).filter((k: any) => k.p) as { name: string; p: Row }[];
 export const tilePrice = (x: Ctx, p: Row) => { const k = kidsOf(x, p); return k.length ? Math.min(...k.map(y => prodPrice(x, y.p))) : prodPrice(x, p); };
 export const prodOos = (x: Ctx, p: Row): boolean => { const k = kidsOf(x, p); return k.length ? k.every(y => prodOos(x, y.p)) : (p.outOfStockBranchIds || []).includes(x.device.branchId); };
@@ -76,6 +76,22 @@ export function menu(x: Ctx): Menu {
   const parentOf = (id: string) => { const c = cats.find(y => y.id === id); return c && !isTop(c) ? catPar(c) : ""; };
   return { cats, tops, subsOf, itemsOf, search, parentOf };
 }
+
+/* ---------- combos (Catalog → Combos): an item with choice groups; each pick is kept on the line as an option (as on the Android POS) ---------- */
+export type ComboItem = { productId: string; name: string; extra: number; oos: boolean };
+export type ComboGroupAt = { id: string; name: string; pick: number; items: ComboItem[] };
+// the combo's groups at this store: the items that are sold here (not deleted, active, not turned off here); out of stock ones shown but not picked
+export function comboGroups(x: Ctx, p: Row): ComboGroupAt[] {
+  const b = x.device.branchId, off = [b, b + ":pos", b + ":pos:" + menuType(x.otype)];
+  return ((p.combo?.groups || []) as any[]).map(g => ({ id: String(g.id), name: String(g.name || "Choice"), pick: Math.max(1, Math.round(+g.pick || 1)),
+    items: ((g.items || []) as any[]).map(it => { const q = x.S.products.find(y => y.id === it.productId);
+      if (!q || !live(q) || q.active === false || (q.inactiveBranchIds || []).some((k: string) => off.includes(k))) return null;
+      return { productId: q.id, name: q.name, extra: Math.max(0, +it.extra || 0), oos: (q.outOfStockBranchIds || []).includes(b) } as ComboItem; })
+      .filter(Boolean) as ComboItem[] }));
+}
+// a combo that can be sold here: it has groups, and each group has an item in stock to pick (it can be picked more than once)
+export const comboOk = (g: ComboGroupAt[]) => g.length > 0 && g.every(x => x.items.some(i => !i.oos));
+export const isCombo = (p?: Row | null) => !!p?.combo;
 
 /* ---------- tax and totals ---------- */
 const taxOn = (x: Ctx, t: Row) => { const l = t.orderTypes || []; return !l.length || l.includes(typeKey(x.otype)); };
@@ -134,7 +150,7 @@ export function dsCalc(x: Ctx, cart: Line[], d: any, val?: number) {
   return { amt: rd(Math.min(amt, sub), DEC(x.S)), why: "" };
 }
 // list: several order discounts at once; each is worked out on the original order amount and they add up (never more than the order)
-type DiscOne = { type: "pct" | "amt"; value: number; name?: string; setId?: string; setVal?: number };
+export type DiscOne = { type: "pct" | "amt"; value: number; name?: string; setId?: string; setVal?: number; coupon?: CouponRef };   // coupon: the order discount came from a coupon (saved with it, so the use is counted)
 export type Disc = (DiscOne & { list?: DiscOne[] }) | null;
 // the discount an order was saved with, as the cashier picked it (one saved discount is a list of one, so it still follows the cart);
 // none, or a promotion (it is worked out again on the cart), is null
