@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { addD, bizNow, bizToday, bizYmd, distM, dmy, hm, isNet, rpc, t5, todayD, TZ, ymd } from "../lib/sb";
 import { useTeam } from "../lib/team";
-import { C, R } from "../lib/theme";
+import { C } from "../lib/theme";
 import { Btn, Card, T } from "./kit";
 
 export function Clock({ onHours }: { onHours: () => void }) {
@@ -43,7 +43,7 @@ export function Clock({ onHours }: { onHours: () => void }) {
       <Card style={{ padding: 22, alignItems: "center", gap: 10 }}>
         <T w="b" size={48}>{hm(now)}</T>
         <T color={C.mut}>{now.toLocaleDateString("en-GB", { weekday: "long", timeZone: TZ })} · {dmy(bizYmd(now))}</T>
-        <Btn kind={open ? "outline" : "primary"} height={64} style={{ alignSelf: "stretch", borderRadius: R.lg }} textStyle={{ fontSize: 18 }} label={busy ? "Checking location…" : open ? "Clock Out" : "Clock In"} disabled={busy} onPress={press} />
+        <Btn kind={open ? "outline" : "primary"} height={64} style={{ alignSelf: "stretch" }} textStyle={{ fontSize: 18 }} label={busy ? "Checking location…" : open ? "Clock Out" : "Clock In"} disabled={busy} onPress={press} />
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: open ? C.ok : C.mut2 }} />
           <T w="m" color={open ? C.ok : C.mut}>{open ? `Clocked in since ${hm(open.at)}${br ? " · " + br : ""}` : "Not clocked in"}</T></View>
         {queue.length ? <T size={13} w="m" color={C.warn}>{queue.length} punch{queue.length > 1 ? "es" : ""} saved on this phone · will sync when you're online</T> : null}

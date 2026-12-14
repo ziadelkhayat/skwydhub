@@ -7,7 +7,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { Data, Row } from "../lib/db";
 import { money, nextOrderNo, openShift, type Ctx } from "../lib/pos";
 import { useStore } from "../lib/store";
-import { C, R, useThemeTick } from "../lib/theme";
+import { C, R, shadowLg, useThemeTick } from "../lib/theme";
 import { Icon } from "./Icon";
 import { Btn, T } from "./kit";
 import { note } from "./Bubble";
@@ -79,8 +79,7 @@ export function AlertBanner() {
   const what = edit ? "Order edit" : "New " + (o.channel === "callcenter" ? "call center" : o.channel === "web" || o.channel === "online" ? "web" : "API") + " order";
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", top: top + 8, left: 0, right: 0, alignItems: "center", zIndex: 60 }}>
-      <View style={{ width: 660, maxWidth: "94%", flexDirection: "row", alignItems: "center", gap: 14, padding: 14, backgroundColor: C.card, borderRadius: 6, borderWidth: 1, borderColor: C.amberLine,
-        shadowColor: "#000000", shadowOpacity: 0.22, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 14 }}>
+      <View style={{ width: 660, maxWidth: "94%", flexDirection: "row", alignItems: "center", gap: 14, padding: 14, backgroundColor: C.card, borderRadius: R.md, borderWidth: 1, borderColor: C.amberLine, ...shadowLg }}>
         <View style={{ width: 46, height: 46, borderRadius: R.lg, backgroundColor: C.amberBg, alignItems: "center", justifyContent: "center" }}><Icon name="bell" size={24} color={C.amber} /></View>
         <View style={{ flex: 1 }}>
           <T w="s" size={16}>{what} · {o.type === "delivery" ? "Delivery" : "Pickup"}{list.length > 1 ? `  (+${list.length - 1} more)` : ""}</T>

@@ -3,8 +3,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import type { Data } from "../lib/db";
 import { C } from "../lib/theme";
-import { Btn, T } from "./kit";
-import { Icon } from "./Icon";
+import { Btn, Checkbox, T } from "./kit";
 
 export const tagDoc = (S: Data) => (S.settings.find(x => x.id === "tags") || {}) as any;
 export const orderTags = (S: Data) => (tagDoc(S).list || []).filter((t: any) => t.type === "order" && !t.deleted) as { id: string; name: string }[];
@@ -24,7 +23,7 @@ export function TagsPop({ S, init, maxH, onDone }: { S: Data; init: string[]; ma
             style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12, borderTopWidth: 1, borderTopColor: C.line2, backgroundColor: pressed ? C.bg2 : C.surface })}>
             <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: dot }} />
             <T w="m" size={16} style={{ flex: 1 }} numberOfLines={1}>{t.name}</T>
-            <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: on ? 0 : 1.5, borderColor: C.field, backgroundColor: on ? C.brand600 : C.surface, alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={15} color="#fff" /> : null}</View>
+            <Checkbox on={on} />
           </Pressable>); })}
       </ScrollView>}
       <View style={{ padding: 8, paddingTop: 10 }}><Btn kind="primary" height={52} label="Done" onPress={() => onDone(sel)} /></View>
