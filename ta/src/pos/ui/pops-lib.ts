@@ -11,6 +11,13 @@ export const forItems = (d: any) => d.qualification === "product" || d.qualifica
 
 export const forOrder = (d: any) => d.qualification !== "product";
 
+// coupons (Marketing → Coupons): the code is checked on the server (skwyd_coupon_check: active, dates, uses, per customer), which
+// gives its discount. A coupon's tile is that discount with the coupon on it (id "cpn:…", setId the discount's), so the order keeps
+// the discount's link and the coupon; saving the order records the use (as on the POS tablets).
+export type CouponCheck = (code: string) => Promise<{ ok: boolean; msg?: string; coupon?: { id: string; code: string; name?: string; type?: string }; discount?: any }>;
+export const couponSet = (ds: any, c: { id: string; code: string; name?: string }) => ({ ...ds, id: "cpn:" + c.id, setId: ds.id, coupon: { id: c.id, code: c.code }, name: c.name || ds.name });
+export const setIdOf = (d: any): string => d.setId || d.id;
+
 // Order tags (Manage → Tags, type Order): picked on the register, saved on the order (settings "tags" on.order[orderId]).
 export const tagDoc = (S: Data) => (S.settings.find(x => x.id === "tags") || {}) as any;
 
