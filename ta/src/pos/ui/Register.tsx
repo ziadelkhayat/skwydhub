@@ -636,7 +636,7 @@ export function Register() {
           {...(pop === "Hold" ? { onHold: (nm: string) => hold(nm), defName: table ? tblLbl(table) : cust.name || "" } : {})} />
         : pop === "VR" && live_eo ? <VoidReturnDialog x={x} o={live_eo} area={area} sel={vrSel} setSel={f => setVrSel(q => f(q))} onDone={msg => { setPop(null); setVrSel([]); if (msg) { done(msg); reset(); } }} />
         : pop === "Discount" ? <DiscountPop x={x} cart={cart} cur={cur} sym={sym} allowPct={allowPct} allowAmt={allowAmt} init={disc} area={area}
-          lines={discLines.filter(i => cart[i]).map(i => ({ idx: i, name: cart[i].name, qty: cart[i].qty, price: cart[i].price, disc: cart[i].disc, discPct: cart[i].discPct, discs: cart[i].discs }))}
+          lines={discLines.filter(i => cart[i] && !cart[i].giftCard).map(i => ({ idx: i, name: cart[i].name, qty: cart[i].qty, price: cart[i].price, disc: cart[i].disc, discPct: cart[i].discPct, discs: cart[i].discs }))}
           onLineDone={rs => { setCart(c => c.map((y, j) => { const r = rs.find(z => z.idx === j); if (!r) return y; const z: Line = { ...y }; delete z.disc; delete z.discPct; delete z.discs; if (r.discs?.length) z.discs = r.discs; if (r.disc) z.disc = r.disc; if (r.discPct) z.discPct = r.discPct; return reDisc(z); }));
             setPop(null); setDiscLines([]); }}
           onDone={d => { setPop(null); setDiscLines([]); if (d !== undefined) setDisc(d); }} />

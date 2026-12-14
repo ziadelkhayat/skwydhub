@@ -14,8 +14,8 @@ import { Sheet } from "./Pickers";
 
 export type Paid = { method: string; type: string; methodId: string; giftCode?: string; tendered: number; change: number; tendered1?: number; tendered2?: number; currency2?: string; rate2?: number; decimals2?: number };
 // onHouse: charges the house account before the sale completes; an error message keeps the window open (nothing is saved)
-// onGift: takes the amount off a gift card (Gift Card payment, when gift cards are set up); onPaid: runs first whatever the payment
-// (issues the gift cards sold in this sale). Both work like onHouse: an error keeps the window open, and each can safely run again
+// onGift: takes the amount off a gift card (Gift Card payment, when gift cards are set up); onPaid: runs last, once the payment
+// went through (issues the gift cards sold in this sale). Both work like onHouse: an error keeps the window open, and each can safely run again
 export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse, onGift, onPaid }: { x: Ctx; total: number; onDone: (p: Paid | null) => void; title?: string; onSplit?: () => void; phone?: string; onHouse?: (customerId: string) => Promise<string | null>; onGift?: (code: string) => Promise<string | null>; onPaid?: () => Promise<string | null> }) {
   const { sb } = useStore();
   // House Account: charged to the customer's account, paid later (the customer needs it enabled in the back office)
@@ -48,9 +48,10 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse, on
   const dueNow = cur === 2 && c2 ? due2(x.S, total) : total;
   const quick = [dueNow, ...quickTender(x.S, cur === 2 && c2 ? 2 : 1).filter(q => q > dueNow + 1e-9)];
   const done = async () => { if (short || busy || !giftOk) return; setBusy(true); setHaErr("");
-    if (onPaid) { const err = await onPaid(); if (err) { setHaErr(err); setBusy(false); return; } }
     if (pm.type === "gift") { const err = gi && typeof gi === "object" && onGift ? await onGift(gi.code) : "Check the gift card first."; if (err) { setHaErr(err); setBusy(false); return; } }
     if (pm.type === "house") { const err = ha && typeof ha === "object" && onHouse ? await onHouse(ha.id) : "Couldn't check the house account."; if (err) { setHaErr(err); setBusy(false); return; } }
+    // the gift cards sold are issued last, once the payment went through: a failed or cancelled payment never leaves a card with a balance
+    if (onPaid) { const err = await onPaid(); if (err) { setHaErr(err); setBusy(false); return; } }
     onDone({ method: pm.name, type: pm.type, methodId: pm.id, ...(pm.type === "gift" && gi && typeof gi === "object" ? { giftCode: gi.code } : {}), tendered: rnd(cash ? paid : total, dec), change: rnd(cash ? change : 0, dec),
       ...(cash && c2 && a2 ? { tendered1: a1, tendered2: a2, currency2: c2.code, rate2: c2.rate, decimals2: c2.dec } : {}) }); };
   const box = (which: 1 | 2) => { const on = cur === which, v = which === 1 ? (touched ? v1 : v2 ? "" : String(total)) : v2;
