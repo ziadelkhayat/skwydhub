@@ -49,7 +49,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse }: 
     onDone({ method: pm.name, type: pm.type, methodId: pm.id, tendered: rd(cash ? paid : total, DEC(x.S)), change: rd(cash ? change : 0, DEC(x.S)),
       ...(cash && c2 && a2 ? { tendered1: a1, tendered2: a2, currency2: c2.code, rate2: c2.rate, decimals2: c2.dec } : {}) }); };
   const box = (which: 1 | 2) => { const on = cur === which, v = which === 1 ? (touched ? v1 : v2 ? "" : String(total)) : v2;
-    return <Card key={which} asChild className={cx("flex-1 px-4 py-3 text-left dark:border-gray-800", on && "border-blue-500 bg-blue-50 ring-2 ring-blue-200 dark:border-blue-500 dark:bg-blue-500/10 dark:ring-blue-700/30")}><button type="button" onClick={() => setCur(which)}>
+    return <Card key={which} asChild className={cx("flex-1 px-4 py-3 text-left dark:border-gray-800", on && "border-blue-500 dark:border-blue-500")}><button type="button" onClick={() => setCur(which)}>
       <span className="block text-xs text-gray-500 dark:text-gray-400">{which === 1 ? "Main currency" : c2!.code}</span><span className="mt-0.5 block text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v === "" ? "0" : which === 1 ? m(+v) : c2!.code + " " + num2(+v, c2!.dec)}</span></button></Card>; };
   return (
     <Sheet title={title || "Payment"} width={fixedPad ? 1100 : 860} onClose={() => { if (!busy) onDone(null); }} footer={<>
@@ -63,7 +63,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse }: 
           <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-800 dark:bg-gray-900/50"><p className="text-sm font-medium text-gray-500 dark:text-gray-400">Amount due</p><p className="mt-0.5 text-4xl font-bold tabular-nums text-gray-900 dark:text-gray-50">{m(total)}</p>{money2(x.S, total) ? <p className="text-sm text-gray-500 dark:text-gray-400">≈ {money2(x.S, total)}</p> : null}</div>
           <RadioCardGroup aria-label="Payment method" value={pm.id} onValueChange={id => { const z = pms.find(y => y.id === id); if (z) { setPm(z); setV1(""); setV2(""); setTouched(false); } }}>
             {pms.map(z => { const PI = z.type === "cash" ? RiCashLine : z.type === "card" ? RiBankCardLine : z.type === "house" ? RiUserLine : RiMoreFill; return (
-              <RadioCardItem key={z.id} value={z.id} className="flex h-14 items-center gap-3 rounded-lg px-4 py-0 active:bg-gray-50 dark:active:bg-gray-900 data-[state=checked]:bg-blue-50 data-[state=checked]:ring-2 data-[state=checked]:ring-blue-200 dark:data-[state=checked]:bg-blue-500/10 dark:data-[state=checked]:ring-blue-700/30">
+              <RadioCardItem key={z.id} value={z.id} className="flex h-14 items-center gap-3 rounded-lg px-4 py-0 active:bg-gray-50 dark:active:bg-gray-900">
                 <RadioCardIndicator /><PI aria-hidden="true" className="size-5 text-gray-500 group-data-[state=checked]:text-blue-600 dark:text-gray-400 dark:group-data-[state=checked]:text-blue-500" /><span className="font-medium text-gray-900 dark:text-gray-50">{z.name}</span></RadioCardItem>); })}
           </RadioCardGroup>
         </div>
@@ -107,7 +107,7 @@ export function SplitDialog({ x, total, cur, onDone }: { x: Ctx; total: number; 
   const parts = splitParts(total, DEC(x.S), mode, n, amts.map(v => +v || 0)), ok = parts.every(a => a > 0.004);
   const key = (k: string) => setAmts(l => { const c = [...l]; const s = c[sel] || ""; c[sel] = k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 8 ? s : s === "0" ? k : s + k; return c; });
   const partsGrid = <div className="grid grid-cols-3 gap-2">{parts.map((a, g) => { const ed = (mode as string) === "amt" && g < n - 1, on = ed && sel === g; return (
-          <Card key={g} asChild className={cx("p-3 text-left dark:border-gray-800", on && "border-blue-500 bg-blue-50 ring-2 ring-blue-200 dark:border-blue-500 dark:bg-blue-500/10 dark:ring-blue-700/30", a < 0 && "border-red-500 dark:border-red-500")}>
+          <Card key={g} asChild className={cx("p-3 text-left dark:border-gray-800", on && "border-blue-500 dark:border-blue-500", a < 0 && "border-red-500 dark:border-red-500")}>
             <button type="button" disabled={!ed} onClick={() => setSel(g)}><span className="block text-xs text-gray-500 dark:text-gray-400">Part {g + 1}{(mode as string) === "amt" && g === n - 1 ? " · rest" : ""}</span>
               <span className={cx("block font-semibold tabular-nums", a < 0 ? "text-red-600" : "text-gray-900 dark:text-gray-50")}>{cur(a)}</span></button></Card>); })}</div>;
   return (

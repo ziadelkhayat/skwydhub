@@ -59,7 +59,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
         {l.opts.map(o => { const n = sel[gi][o.id] || 0, full = !!mx && mx > 1 && cnt(gi) >= mx, dis = o.oos || (full && !n);
           return (
             <Card key={o.id} asChild className={cx("flex h-full flex-col items-start justify-start gap-0.5 overflow-hidden rounded-md px-3.5 py-2.5 transition disabled:cursor-not-allowed disabled:opacity-50",
-                n ? "border-blue-500 bg-blue-50 ring-2 ring-blue-200 dark:border-blue-500 dark:bg-blue-500/10 dark:ring-blue-700/30"
+                n ? "border-blue-500 dark:border-blue-500"
                   : cx("hover:bg-gray-50 dark:hover:bg-gray-900", short && !o.oos ? "border-red-300 dark:border-red-500/50" : "border-gray-200 dark:border-gray-800"))}><button type="button" disabled={dis} onClick={() => tap(gi, o)} aria-label={o.name + (n ? ", " + n + " picked" : "")}>
               <span className="line-clamp-2 text-sm font-medium leading-snug text-gray-900 dark:text-gray-50">{o.name}</span>
               <span className={cx("text-xs", o.oos ? "text-amber-600 dark:text-amber-500" : "text-blue-600 dark:text-blue-500")}>{o.oos ? "Out of stock" : o.price ? "+" + money(o.price) : "Free"}</span>
