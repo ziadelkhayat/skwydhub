@@ -1,4 +1,4 @@
-import { RiApps2Line, RiArchive2Line, RiBarChartBoxLine, RiBookOpenLine, RiCustomerService2Line, RiDashboardLine, RiGlobalLine, RiGroupLine, RiPriceTag3Line, RiSettings5Line, RiShoppingBag3Line, RiStore2Line, RiUserSettingsLine } from "@remixicon/react";
+import { RiAddBoxLine, RiApps2Line, RiArchive2Line, RiArchiveLine, RiArrowLeftRightLine, RiBankCardLine, RiBarChartBoxLine, RiBookLine, RiBookOpenLine, RiBox3Line, RiBriefcaseLine, RiBuilding2Line, RiCalculatorLine, RiCalendarScheduleLine, RiChat3Line, RiClipboardLine, RiCoinsLine, RiCoupon3Line, RiCustomerService2Line, RiDashboardLine, RiDeviceLine, RiDiscountPercentLine, RiExchangeDollarLine, RiFileList3Line, RiFileTextLine, RiFileTransferLine, RiFlowChart, RiFolderLine, RiFoldersLine, RiGift2Line, RiGitBranchLine, RiGlobalLine, RiGovernmentLine, RiGroupLine, RiHandCoinLine, RiInboxLine, RiIncreaseDecreaseLine, RiLeafLine, RiLineChartLine, RiListCheck3, RiListUnordered, RiMapPin2Line, RiMedalLine, RiMegaphoneLine, RiMoneyDollarCircleLine, RiPieChartLine, RiPriceTag3Line, RiPriceTagLine, RiQuestionAnswerLine, RiReceiptLine, RiRestaurantLine, RiSearchEyeLine, RiSettings3Line, RiSettings5Line, RiShapesLine, RiShieldUserLine, RiShoppingBag3Line, RiShoppingCart2Line, RiStackLine, RiStore2Line, RiTaskLine, RiTeamLine, RiTimeLine, RiToolsLine, RiTruckLine, RiUserAddLine, RiUserSettingsLine, RiUserStarLine } from "@remixicon/react";
 import type { ComponentType } from "react";
 
 export type SubItem = { key: string; path: string };
@@ -29,6 +29,9 @@ export const businessItems: NavItem[] = [
   { icon: RiApps2Line, key: "skMarketplace", path: "/marketplace" },
 ];
 
+/** an icon for each page of a menu group (shown under the group in the sidebar) */
+export const SUB_ICONS: Record<string, ComponentType<{ className?: string }>> = { skSalesReports: RiLineChartLine, skInventoryReports: RiArchiveLine, skBusinessReports: RiBriefcaseLine, skAnalysisReports: RiPieChartLine, skEmployeeReports: RiUserStarLine, skDiscounts: RiDiscountPercentLine, skLoyalty: RiMedalLine, skGiftCards: RiGift2Line, skPromotions: RiMegaphoneLine, skCoupons: RiCoupon3Line, skItems: RiRestaurantLine, skCategories: RiFolderLine, skModifiers: RiListCheck3, skModifierOptions: RiListUnordered, skVariants: RiShapesLine, skCombos: RiStackLine, skAllergens: RiLeafLine, skInvItems: RiBox3Line, skInvCategories: RiFolderLine, skWarehouses: RiBuilding2Line, skSuppliers: RiTruckLine, skPurchaseOrders: RiFileList3Line, skPurchasing: RiShoppingCart2Line, skTransferOrders: RiFileTransferLine, skTransfers: RiArrowLeftRightLine, skProduction: RiToolsLine, skInventoryCount: RiCalculatorLine, skQtyAdj: RiIncreaseDecreaseLine, skCostAdj: RiExchangeDollarLine, skSpotCheck: RiSearchEyeLine, skOrderTx: RiReceiptLine, skCountSheets: RiClipboardLine, skWebSettings: RiSettings3Line, skDeliveryZones: RiMapPin2Line, skDeliveryCharges: RiMoneyDollarCircleLine, skEmployeeList: RiTeamLine, skRoles: RiShieldUserLine, skSchedule: RiCalendarScheduleLine, skTimeClock: RiTimeLine, skRequests: RiInboxLine, skPayroll: RiHandCoinLine, skDocuments: RiFileTextLine, skChats: RiChat3Line, skTasks: RiTaskLine, skKnowledge: RiBookLine, skApplications: RiUserAddLine, skBrands: RiPriceTagLine, skStores: RiStore2Line, skDevices: RiDeviceLine, skTaxes: RiGovernmentLine, skTaxGroups: RiFoldersLine, skCurrency: RiCoinsLine, skPaymentMethods: RiBankCardLine, skOrderSources: RiGitBranchLine, skCharges: RiAddBoxLine, skKitchenFlows: RiFlowChart, skReasons: RiQuestionAnswerLine, skTags: RiPriceTag3Line };
+
 export const LABELS: Record<string, string> = {
   skSummary: "Summary", skOrders: "Orders", skCallCenter: "Call Center", skCustomers: "Customers", skReports: "Reports",
   skSalesReports: "Sales Reports", skInventoryReports: "Inventory Reports", skBusinessReports: "Business Reports", skAnalysisReports: "Analysis Reports", skEmployeeReports: "Employee Reports",
@@ -55,7 +58,7 @@ export const SECTIONS: { label: string; items: NavItem[] }[] = [
   { label: "Menu", items: mainItems }, { label: "Sales", items: salesItems }, { label: "Menu & Stock", items: stockItems }, { label: "Business", items: businessItems },
 ];
 
-/** the menu group whose pages show as tabs on top of the page (a group is one sidebar link; its pages are the tabs) */
+/** the menu group a page belongs to (a group opens in the sidebar to list its pages) */
 export function groupOf(path: string): NavItem | undefined {
   return ALL_ITEMS.find(n => n.subItems?.some(x => path === x.path || path.startsWith(x.path + "/")));
 }
