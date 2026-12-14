@@ -3,12 +3,13 @@
 // web: SHA-256 from the browser
 import type { Data, Row } from "./db";
 import { phoneCheck } from "@/lib/phone";
+import { dowOf, tzOf, wall } from "@/skwyd/ui/date-lib";
 
 export type OType = "dinein" | "takeaway" | "delivery";
 // discs: an item's discounts (several can add up), each a % of the item's original total or an amount; disc is their sum
 export type CouponRef = { id: string; code: string };   // a coupon the discount came from (Marketing → Coupons); the order is one use of it
 export type LineDisc = { name: string; setId?: string; pct?: number; amt?: number; rate?: number; coupon?: CouponRef };   // rate: the % it was (shown in brackets) when kept as an amount
-export type Line = { productId: string; name: string; price: number; qty: number; disc?: number; discPct?: number; discs?: LineDisc[]; options?: any[]; mods?: string; note?: string; saved?: number; uid?: string };   // saved, uid: on the register's screen only, not saved with the order
+export type Line = { productId: string; name: string; price: number; qty: number; disc?: number; discPct?: number; discs?: LineDisc[]; options?: any[]; mods?: string; note?: string; saved?: number; uid?: string; giftCard?: { id: string; code: string } };   // saved, uid: on the register's screen only, not saved with the order; giftCard: a gift card sold (its type and code)
 export type Ctx = { S: Data; device: Row; branch: Row | null; otype: OType };
 
 export const live = (r: Row) => !r.deleted;
@@ -104,7 +105,8 @@ export const lineNet = (i: Line) => Math.max(0, (+i.price || 0) * (+i.qty || 1) 
 // tax = the inclusive part taken out of the price + the exclusive part added on top
 function taxParts(x: Ctx, items: Line[], disc: number) {
   let g = 0, t = 0, add = 0;
-  items.forEach(i => { const l = lineNet(i), p = x.S.products.find(y => y.id === i.productId), r = rates(x, p?.taxGroup || x.branch?.settings?.taxGroup), base = l / (1 + r.inc); g += l; t += l - base + base * r.exc; add += base * r.exc; });
+  items.forEach(i => { if (i.giftCard) return;   // a gift card sold has no tax: it is paid for again when it is spent
+    const l = lineNet(i), p = x.S.products.find(y => y.id === i.productId), r = rates(x, p?.taxGroup || x.branch?.settings?.taxGroup), base = l / (1 + r.inc); g += l; t += l - base + base * r.exc; add += base * r.exc; });
   if (g > 0 && disc > 0) { const k = 1 - Math.min(disc, g) / g; t *= k; add *= k; }
   const dec = DEC(x.S); return { tax: rd(t, dec), added: rd(add, dec) };
 }
@@ -114,9 +116,10 @@ export const chargeList = (x: Ctx) => x.S.charges.filter(c => !c.deleted && c.ac
   && (!(c.brandIds || []).length || c.brandIds.includes(x.branch?.brandId)) && (!(c.branchIds || []).length || c.branchIds.includes(x.device.branchId))).sort((a, b) => (a.sort ?? 999) - (b.sort ?? 999) || String(a.name).localeCompare(b.name));
 /* ---------- promotions (Marketing → Promotions): the best one that fits the cart applies by itself; a discount the cashier picked takes its place ---------- */
 const promoList = (S: Data) => (((S.settings.find(x => x.id === "promotions") || {}) as any).list || []).filter((p: any) => !p.deleted && p.active !== false);
-function promoOn(x: Ctx, p: any) { const n = new Date(), z = (v: number) => String(v).padStart(2, "0"), d = n.getFullYear() + "-" + z(n.getMonth() + 1) + "-" + z(n.getDate()), hm = z(n.getHours()) + ":" + z(n.getMinutes()), ot = typeKey(x.otype);
+// dates, days and hours on the business's clock (Account → Time Zone), so a happy hour starts at the same time on every device
+function promoOn(x: Ctx, p: any) { const w = wall(Date.now(), tzOf(coS(x.S))), z = (v: number) => String(v).padStart(2, "0"), d = w.date, hm = z(w.h) + ":" + z(w.m), ot = typeKey(x.otype);
   if (p.start && d < p.start) return false; if (p.end && d > p.end) return false;
-  if ((p.days || []).length && !p.days.includes(String(n.getDay()))) return false;
+  if ((p.days || []).length && !p.days.map(String).includes(String(dowOf(d)))) return false;
   if (p.from || p.to) { const f = p.from || "00:00", t = p.to || "23:59"; if (f <= t ? (hm < f || hm > t) : (hm < f && hm > t)) return false; }
   if (!(p.orderTypes || []).includes(ot)) return false;
   return !(p.branchIds || []).length || p.branchIds.includes(x.device.branchId); }
@@ -133,7 +136,7 @@ function promoAmt(x: Ctx, cart: Line[], p: any, sub: number) {
   if (p.type === "bundle") { const ids = p.bundleIds || []; if (ids.length < 2) return 0; const per = ids.map((id: string) => units(cart, [id])); if (per.some((u: number[]) => !u.length)) return 0;
     const sets = Math.min(...per.map((u: number[]) => u.length)); return Math.max(0, sum(per.map((u: number[]) => sum(u.slice(0, sets)))) - sets * (+p.bundlePrice || 0)); }
   return 0; }
-function promoBest(x: Ctx, cart: Line[], sub: number) { let best: { id: string; name: string; amount: number } | null = null; if (!cart.length) return null;
+export function promoBest(x: Ctx, cart: Line[], sub: number) { let best: { id: string; name: string; amount: number } | null = null; if (!cart.length) return null;
   for (const p of promoList(x.S)) { if (!promoOn(x, p)) continue; const a = rd(Math.min(promoAmt(x, cart, p, sub), sub), DEC(x.S)); if (a > 0 && (!best || a > best.amount)) best = { id: p.id, name: p.name, amount: a }; }
   return best; }
 /* set discounts (Marketing → Discounts): store, order type, minimum order, items / categories / tags they're limited to */
@@ -165,13 +168,15 @@ type Totals = { sub: number; disc: number; discs?: { name: string; amount: numbe
 // defs: the charges to use instead of today's list (an order's own charges, when it's worked out again)
 export function totals(x: Ctx, cart: Line[], d: Disc = null, picked: string[] = [], open: Record<string, number> = {}, fee = 0, defs?: any[]): Totals {
   const sub = cart.reduce((a, i) => a + lineNet(i), 0), dec = DEC(x.S);
+  // discounts and promotions leave out the gift cards sold: a card is loaded with its full amount
+  const dc = cart.filter(i => !i.giftCard), dsub = dc.reduce((a, i) => a + lineNet(i), 0);
   // a set discount follows the cart; a manual one is a % or an amount; with neither, the best promotion applies by itself
-  const one = (o: DiscOne) => { const ds = o.setId ? dsAll(x.S).find(y => y.id === o.setId) : null; return ds ? dsCalc(x, cart, ds, o.setVal).amt : rd(o.type === "amt" ? Math.min(o.value, sub) : sub * Math.min(o.value, 100) / 100, dec); };
-  const manual = !d ? 0 : d.list?.length ? rd(Math.min(sub, d.list.reduce((a, o) => a + one(o), 0)), dec) : one(d);
+  const one = (o: DiscOne) => { const ds = o.setId ? dsAll(x.S).find(y => y.id === o.setId) : null; return ds ? dsCalc(x, dc, ds, o.setVal).amt : rd(o.type === "amt" ? Math.min(o.value, dsub) : dsub * Math.min(o.value, 100) / 100, dec); };
+  const manual = !d ? 0 : d.list?.length ? rd(Math.min(dsub, d.list.reduce((a, o) => a + one(o), 0)), dec) : one(d);
   // several: each one's own amount, on its own line (the last ones shrink if together they'd be more than the order)
   let left = manual; const discs = d?.list?.length ? d.list.map(o => { const a = rd(Math.min(left, one(o)), dec); left = rd(left - a, dec); const ds = o.setId ? dsAll(x.S).find(y => y.id === o.setId) : null, pct = ds ? (ds.type !== "fixed" ? (ds.open ? +(o.setVal || 0) : +ds.amount || 0) : 0) : o.type === "pct" ? o.value : 0;
     return { name: o.name || "Discount", amount: a, ...(pct ? { pct } : {}) }; }) : undefined;
-  const promo = d ? null : promoBest(x, cart, sub), disc = promo ? promo.amount : manual;
+  const promo = d ? null : promoBest(x, dc, dsub), disc = promo ? promo.amount : manual;
   const charges: Charge[] = (defs || chargeList(x)).filter((c: any) => picked.includes(c.id)).map(c => { const amount = rd(c.type === "percent" ? (coS(x.S).chargesBeforeDisc !== false ? sub : sub - disc) * (+c.value || 0) / 100 : c.type === "open" ? +(open[c.id] || 0) : +c.value || 0, dec);
     return { id: c.id, name: c.name, type: c.type, value: c.type === "open" ? amount : +c.value || 0, amount, ...(c.taxGroup ? { taxGroup: c.taxGroup } : {}) }; });
   const chT = rd(charges.reduce((a, c) => a + c.amount, 0), dec), tp = taxParts(x, cart, disc);
@@ -246,6 +251,11 @@ export function nextOrderNo(x: Ctx, last: { since: number; n: number } | null) {
   return { no: String(n), since, n };
 }
 export type PayMethod = { id: string; name: string; type: string };
+// gift card types (Marketing → Gift Cards): sold from Functions → Sell Gift Card, spent with the Gift Card payment
+export type GiftType = { id: string; name: string; pricing: string; price: number | null };
+export const giftTypes = (S: Data): GiftType[] => ((((S.settings.find(x => x.id === "gift_cards") || {}) as any).list || []) as any[]).filter(g => !g.deleted && g.active !== false).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+/** a gift card code as the server keeps it: letters and digits, upper case */
+export const giftCode = (s: string) => String(s || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
 export const payMethods = (x: Ctx): PayMethod[] => {
   const l = x.S.payment_methods.filter(m => live(m) && m.active !== false && !(x.branch?.settings?.inactivePayments || []).includes(m.id)).sort((a, b) => (a.sort ?? 999) - (b.sort ?? 999) || String(a.name).localeCompare(b.name));
   return l.length ? l.map(m => ({ id: m.id, name: m.name, type: m.type || "other" })) : [{ id: "cash", name: "Cash", type: "cash" }, { id: "card", name: "Card", type: "card" }, { id: "other", name: "Other", type: "other" }];

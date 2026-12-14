@@ -10,7 +10,7 @@ import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
 import { useCallback, useContext, useRef, useState } from "react";
 import type { Data } from "../lib/db";
-import { chargeList, DEC, dsAll, dsCalc, dsHere, type Ctx, type CouponRef, type Disc, type Line, type LineDisc } from "../lib/pos";
+import { chargeList, DEC, dsAll, dsCalc, dsHere, type Ctx, type CouponRef, type Disc, type Line, type LineDisc, giftCode, type GiftType } from "../lib/pos";
 import { Sheet, STEP_BTN, TileAsk } from "./Pickers";
 import { Keyboard, Label, Panel, Pick, Seg, PICK_GRID } from "./Touch";
 import { AreaCtx, touchUI } from "./touch-lib";
@@ -306,5 +306,29 @@ export function ReasonAsk({ title, reasons: listed, ok = "Save", onDone }: { tit
         {reasons.map(z => <RadioCardItem key={z} value={z} className="py-3 text-sm font-medium">{z === "_other" ? "Other…" : z}</RadioCardItem>)}
       </RadioCardGroup>
       {r === "_other" ? <div className="mt-3"><F l="Other reason" req><FInput autoFocus value={other} onChange={e => setOther(e.target.value)} inputClassName="h-12 text-base" /></F></div> : null}
+    </Sheet>);
+}
+
+// Functions → Sell Gift Card: the gift card type, the code printed on the card and, for an open price card, the amount loaded on it.
+// The card goes into the cart as its own line; it is issued (its balance starts) when the sale is paid.
+export type GiftSold = { type: GiftType; code: string; amount: number };
+export function GiftSell({ types, money, check, onDone }: { types: GiftType[]; money: (n: number) => string; check: (code: string) => Promise<string | null>; onDone: (r: GiftSold | null) => void }) {
+  const [tid, setTid] = useState(types[0]?.id || ""), [code, setCode] = useState(""), [amt, setAmt] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false), [on, setOn] = useState<"code" | "amt">("code");
+  const t = types.find(g => g.id === tid), open = t?.pricing === "open", amount = open ? +amt : +(t?.price || 0), c = giftCode(code);
+  const ok = !!t && c.length >= 4 && amount > 0 && !busy;
+  const go = async () => { if (!ok || !t) return; setBusy(true); setErr("");
+    const e = await check(c); setBusy(false); if (e) return setErr(e); onDone({ type: t, code: c, amount }); };
+  const key = (k: string) => { setErr(""); if (k === "\n") return void go(); if (on === "amt" && open) setAmt(s => k === "\b" ? s.slice(0, -1) : /[0-9.]/.test(k) ? typed(k, s) : s); else setCode(s => k === "\b" ? s.slice(0, -1) : (s + k).slice(0, 30)); };
+  return (
+    <Sheet title="Sell Gift Card" width={640} onClose={() => onDone(null)} footer={<><Button variant="secondary" onClick={() => onDone(null)}>Cancel</Button><Button disabled={!ok} onClick={() => void go()}>{busy ? "Checking…" : "Add to Order"}</Button></>}>
+      <form className="space-y-4" onSubmit={e => { e.preventDefault(); void go(); }}>
+        {types.length > 1 ? <RadioCardGroup aria-label="Gift card" value={tid} onValueChange={v => { setTid(v); setErr(""); }} className="grid-cols-2">{types.map(g =>
+          <RadioCardItem key={g.id} value={g.id} className="py-3"><span className="block text-sm font-medium text-gray-900 dark:text-gray-50">{g.name}</span><span className="block text-xs text-gray-500 dark:text-gray-400">{g.pricing === "open" ? "Open price" : money(+(g.price || 0))}</span></RadioCardItem>)}</RadioCardGroup> : null}
+        <F l="Gift card code" req><FInput inputMode={touchUI() ? "none" : undefined} autoFocus autoComplete="off" placeholder="The code on the card" value={code} onFocus={() => setOn("code")} onChange={e => { setCode(e.target.value); setErr(""); }} inputClassName="h-12 text-lg uppercase" /></F>
+        {open ? <F l="Amount" req><FInput inputMode={touchUI() ? "none" : "decimal"} placeholder="0" value={amt} onFocus={() => setOn("amt")} onChange={e => setAmt(e.target.value.replace(/[^0-9.]/g, ""))} inputClassName="h-12 text-lg" /></F>
+          : t ? <p className="text-sm text-gray-500 dark:text-gray-400">{t.name} · {money(amount)}</p> : null}
+        {err ? <p className="text-sm font-medium text-red-600 dark:text-red-500">{err}</p> : null}
+        <Keyboard value={on === "code" ? code : amt} onKey={key} />
+      </form>
     </Sheet>);
 }

@@ -7,7 +7,7 @@ import { Label } from "@/components/tremor/Label";
 import { Card } from "@/components/tremor/Card";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Marketing → Loyalty, Gift Cards and Coupons: same settings documents ("loyalty", "gift_cards", "coupons"), fields, rules and
-// database calls (skwyd_gift_info, skwyd_coupon_counts) as the current portal, in the Tremor layout.
+// database calls (skwyd_gift_info, skwyd_gift_adjust, skwyd_coupon_counts) as the current portal, in the Tremor layout.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
@@ -15,6 +15,7 @@ import { Input } from "@/components/tremor/Input";
 import { Switch } from "@/components/tremor/Switch";
 import { newId, put, putListEntries, useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth-context";
 import { coSet, money, sym } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { live } from "../crud/crud-lib";
@@ -162,21 +163,37 @@ function GiftForm({ g, list, cats, save, onClose }: { g: any; list: any[]; cats:
       {v.pricing === "fixed" && <F l={`Price (${sym()})`} req><Input type="number" min="0" step="any" value={v.price} onChange={e => set("price", e.target.value)} /></F>}
     </FormDialog>);
 }
+// look up a sold gift card by its code; owners, admins and managers can also add to or take from its balance
 function GiftCheck({ onClose }: { onClose: () => void }) {
+  const { staff } = useAuth(), canAdj = !staff?.role || ["owner", "admin", "manager"].includes(staff.role);
   const [code, setCode] = useState(""), [res, setRes] = useState<any>(null), [busy, setBusy] = useState(false);
+  const [amt, setAmt] = useState<string | null>(null), [err, setErr] = useState("");
   async function go() {
+    if (amt !== null) return adjust();
     if (!code.trim()) return toast("Enter the gift card code.", "error"); setBusy(true);
     try { const r = await sb.rpc("skwyd_gift_info", { p_code: code.trim() }); if (r.error) throw r.error; setRes(r.data || {}); } catch { toast("Couldn't check the gift card. Check the connection.", "error"); }
     setBusy(false);
   }
+  async function adjust() {
+    const v = +(amt || ""), bal = +res.balance || 0;
+    if (!amt?.trim() || !Number.isFinite(v) || v === 0) return setErr("Enter the amount to add, or a minus amount to take away.");
+    if (bal + v < -0.0001) return setErr(`The balance is only ${money(bal)}.`);
+    setBusy(true); setErr("");
+    const { data, error } = await sb.rpc("skwyd_gift_adjust", { p_code: res.code, p_amount: v, p_note: null });
+    setBusy(false); if (error) return setErr(/not allowed/i.test(error.message) ? "Only an owner, admin or manager can adjust a gift card." : "Couldn't save: " + error.message);
+    toast("Gift card balance adjusted"); setRes(data || res); setAmt(null);
+  }
   return (
-    <FormDialog title="Check Balance" onClose={onClose} onSave={go} saveLbl="Check" busy={busy}>
-      <F l="Gift Card Code" req full><Input autoFocus autoComplete="off" value={code} onChange={e => setCode(e.target.value)} /></F>
+    <FormDialog title="Check Balance" onClose={onClose} onSave={go} saveLbl={amt !== null ? "Save Adjustment" : "Check"} busy={busy} err={err}>
+      <F l="Gift Card Code" req full><Input autoFocus autoComplete="off" value={code} onChange={e => { setCode(e.target.value); setRes(null); setAmt(null); setErr(""); }} /></F>
       {res && (res.found
         ? <div className="col-span-full grid grid-cols-2 gap-4 rounded-md bg-gray-50 p-4 sm:grid-cols-3 dark:bg-gray-900">
           <L l="Code"><span className="font-mono">{res.code}</span></L><L l="Gift Card">{res.name || "—"}</L><L l="Balance"><b>{money(+res.balance || 0)}</b></L>
-          <L l="Initial Amount">{money(+res.initial || 0)}</L><L l="Sold On">{res.createdAt ? dmy(bizDateOf(res.createdAt, tzOf(coSet()))) : "—"}</L></div>
+          <L l="Initial Amount">{money(+res.initial || 0)}</L><L l="Sold On">{res.createdAt ? dmy(bizDateOf(res.createdAt, tzOf(coSet()))) : "—"}</L>
+          {canAdj && amt === null && <div className="flex items-end"><Button type="button" variant="secondary" onClick={() => { setAmt(""); setErr(""); }}>Adjust Balance</Button></div>}</div>
         : <p className="col-span-full text-sm text-gray-500 dark:text-gray-400">No gift card with this code.</p>)}
+      {res?.found && amt !== null && <F l={`Amount (${sym()})`} req full help={`A minus amount takes it away.${amt.trim() && Number.isFinite(+amt) && +amt ? " New balance: " + money((+res.balance || 0) + +amt) + "." : ""}`}>
+        <Input autoFocus type="number" step="any" value={amt} onChange={e => setAmt(e.target.value)} placeholder="25 or -25" /></F>}
     </FormDialog>);
 }
 

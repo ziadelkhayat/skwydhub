@@ -21,7 +21,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Pop
 import { Panel, SwipeRow } from "./cc/cc-ui";
 import { pageBg } from "@/pos/ui/touch-lib";
 import { toast } from "../ui/toast-lib";
-import { dsCalc, lineKey, modLabel, money2 } from "@/pos/lib/pos";
+import { dsCalc, lineKey, modLabel, money2, promoBest } from "@/pos/lib/pos";
 import { AREA, askPricePos as askPrice, closeItemWin, pickModsPos as pickMods, pickVariantPos as pickVariant } from "../ui/ModPickPos";   // the item windows (pages/cc/cc-items.tsx)
 import { couponSet, forItems, forOrder, setIdOf, type CouponCheck } from "@/pos/ui/pops-lib";
 import { histOf, splitPhone } from "@/pos/ui/customer-lib";
@@ -75,7 +75,7 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
   const [source, setSource] = useState(o?.source || h0?.source || ""), [brand, setBrand] = useState(o?.brandId || ""), [branch, setBranch] = useState(o?.branchId || "")   /* a new order: brand and store empty, picked by the agent */, [addr, setAddr] = useState<Addr>(addrSplit((o || h0)?.address));
   const [cart, setCart] = useState<any[]>((o || h0) ? ((o || h0).items || []).map((i: any) => ({ ...i })) : []), [cat, setCat] = useState(""), [q, setQ] = useState("");
   const o1 = o || h0;
-  const [discType, setDiscType] = useState(o1?.discountType === "amt" ? "amt" : "pct"), [disc, setDisc] = useState<number>(o1 ? (o1.discountType === "amt" ? +o1.discount || 0 : +o1.discountPct || 0) : 0), [discName, setDiscName] = useState<string>(o?.discountName || "");   // the saved discount's name, shown in the cart as on the POS
+  const [discType, setDiscType] = useState(o1?.discountType === "amt" ? "amt" : "pct"), [disc, setDisc] = useState<number>(o1 && !o1.promo ? (o1.discountType === "amt" ? +o1.discount || 0 : +o1.discountPct || 0) : 0), [discName, setDiscName] = useState<string>(o?.discountName || "");   // the saved discount's name, shown in the cart as on the POS
   const [discPicks, setDiscPicks] = useState<DiscKept[]>(() => (Array.isArray(o?.discounts) ? o.discounts : []));   // the saved discounts picked for the whole order (several add up); an order reopened keeps its own, coupons too
   const [chg, setChg] = useState<Set<string> | null>(o1 ? new Set((o1.charges || []).map((c: any) => c.id)) : null), [open, setOpen] = useState<Record<string, number>>(() => Object.fromEntries((o1?.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount || 0])));
   const [notes, setNotes] = useState(o?.notes || h0?.notes || ""), [rnotes, setRNotes] = useState(o?.receiptNotes || h0?.receiptNotes || ""), [cust, setCust] = useState<any>(null), [past, setPast] = useState<any[]>([]), [addrIx, setAddrIx] = useState<number | null>(null), [addrOpen, setAddrOpen] = useState(false), [prevO, setPrevO] = useState<any>(null), [hist, setHist] = useState(false), [loy, setLoy] = useState<any>(null);   // prevO: a past order shown in the cart (as on the POS): Reorder or clear
@@ -162,9 +162,12 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
     const r = !d ? { amt: 0, why: "Discount removed" } : !z.coupon && !dsHereOk(d) ? { amt: 0, why: "Not for this store or order type" } : dsCalc(dx, cart, d, z.val);
     const a = +Math.min(left, r.amt).toFixed(priceDec()); left = +(left - a).toFixed(priceDec());
     return { z, name, pct, a, why: r.amt > 0 ? "" : r.why || "Not for this order" }; });
-  const discAmt = picks.length ? picks.reduce((x, p) => x + p.a, 0) : discType === "amt" ? Math.min(+disc || 0, gross0) : gross0 * (+disc || 0) / 100;
+  const manual = picks.length ? picks.reduce((x, p) => x + p.a, 0) : discType === "amt" ? Math.min(+disc || 0, gross0) : gross0 * (+disc || 0) / 100;
   const discOff = cart.length ? picks.filter(p => p.why).map(p => `${p.name} isn't applied: ${p.why}`).join(". ") : "";   // said once when it stops fitting
   const hasDisc = disc > 0 || discPicks.length > 0;
+  // no discount picked: the best promotion on now applies by itself (Marketing → Promotions: dates, days and hours, as a happy hour), as on the POS and the web page
+  const promo = hasDisc || !branch ? null : promoBest({ S: { ...s, settings: [...s.settings.filter(x => x.id !== "company"), { ...D.co, id: "company" }] } as any, device: { id: "", branchId: branch }, branch: null, otype: type as any }, cart as any, gross0);
+  const discAmt = promo ? promo.amount : manual;
   // totals: inclusive taxes are inside the prices, exclusive ones are added; charges on the gross (or after the discount); rounding rules last
   const calc = (() => { let gross = 0, tax = 0, add = 0;
     cart.forEach(i => { const l = lineNet(i), r = D.prodRates(i.productId), base = l / (1 + r.inc); gross += l; tax += (l - base) + base * r.exc; add += base * r.exc; });
@@ -287,9 +290,10 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
     // saved discounts: the ones that apply now, as picked (a coupon among them is one use of it, recorded when the order is saved), with what they take off now;
     // a single % one on the whole order stays a %. A discount typed as a % or amount (an older order) stays as it is
     const okP = picks.filter(p => p.a > 0), one = okP.length === 1 ? okP[0] : null, onePct = !!one?.pct && Math.abs(one.a - +(calc.gross * Math.min(100, one.pct) / 100).toFixed(priceDec())) < 1e-6;
-    const dq = picks.length ? { discount: calc.disc, discountType: onePct ? "pct" : "amt", discountPct: onePct ? one!.pct : (calc.gross ? +(calc.disc / calc.gross * 100).toFixed(2) : 0),
-        discounts: calc.disc > 0 ? okP.map(p => p.z) : [], discountName: calc.disc > 0 ? okP.map(p => p.name).join(" + ") : "" }
-      : { discount: calc.disc, discountType: discType, discountPct: discType === "pct" ? +disc || 0 : (calc.gross ? +(calc.disc / calc.gross * 100).toFixed(2) : 0), discounts: [], discountName: calc.disc > 0 ? discName : "" };
+    const dq = promo ? { discount: calc.disc, discountType: "amt", discountPct: calc.gross ? +(calc.disc / calc.gross * 100).toFixed(2) : 0, discounts: [], discountName: "", promo: { ...promo, amount: calc.disc } }
+      : picks.length ? { discount: calc.disc, discountType: onePct ? "pct" : "amt", discountPct: onePct ? one!.pct : (calc.gross ? +(calc.disc / calc.gross * 100).toFixed(2) : 0),
+        discounts: calc.disc > 0 ? okP.map(p => p.z) : [], discountName: calc.disc > 0 ? okP.map(p => p.name).join(" + ") : "", promo: null }
+      : { discount: calc.disc, discountType: discType, discountPct: discType === "pct" ? +disc || 0 : (calc.gross ? +(calc.disc / calc.gross * 100).toFixed(2) : 0), discounts: [], discountName: calc.disc > 0 ? discName : "", promo: null };
     const data: any = locked
       ? { source, type, notes: notes.trim(), receiptNotes: rnotes.trim(), items: cart, ...dq, subtotal: calc.gross, charges: calc.charges, chargesTotal: calc.chargesTotal, tax: calc.tax, total: calc.total, ...(type === "delivery" && !o.address ? { address: addrJoin(addr) } : {}) }
       : { brandId: brand, phone, customerName: name.trim(), source, type, address: type === "delivery" ? addrJoin(addr) : "", branchId: branch, notes: notes.trim(), receiptNotes: rnotes.trim(), items: cart, ...dq, subtotal: calc.gross, charges: calc.charges, chargesTotal: calc.chargesTotal, tax: calc.tax, total: calc.total, status };
@@ -461,7 +465,8 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
             {!prevO && picks.map(p => <div key={p.z.coupon ? "c" + p.z.coupon.id : p.z.id} className="flex justify-between gap-2 text-gray-500 dark:text-gray-400"><span className="truncate">{p.name}{p.pct ? ` (${p.pct}%)` : ""}</span>
               {p.why ? <span className="shrink-0 text-amber-600 dark:text-amber-500">{p.why}</span> : <span className="shrink-0">−{money(p.a)}</span>}</div>)}
             <Say msg={discOff} />
-            {!prevO && !picks.length && calc.disc > 0 && <div className="flex justify-between text-gray-500 dark:text-gray-400"><span>{(discName || (() => { const l = ((((s.settings.find(x => x.id === "discounts") || {}) as any).list || []) as any[]).filter(d => !d.deleted && !d.open), m = l.find(d => discType === "pct" ? d.type !== "fixed" && +d.amount === +disc : d.type === "fixed" && +d.amount === +disc); return m?.name; })() || "Discount") + (discType === "pct" ? ` (${disc}%)` : "")}</span><span>−{money(calc.disc)}</span></div>}
+            {!prevO && promo && calc.disc > 0 && <div className="flex justify-between text-gray-500 dark:text-gray-400"><span>{promo.name}</span><span>−{money(calc.disc)}</span></div>}
+            {!prevO && !promo && !picks.length && calc.disc > 0 && <div className="flex justify-between text-gray-500 dark:text-gray-400"><span>{(discName || (() => { const l = ((((s.settings.find(x => x.id === "discounts") || {}) as any).list || []) as any[]).filter(d => !d.deleted && !d.open), m = l.find(d => discType === "pct" ? d.type !== "fixed" && +d.amount === +disc : d.type === "fixed" && +d.amount === +disc); return m?.name; })() || "Discount") + (discType === "pct" ? ` (${disc}%)` : "")}</span><span>−{money(calc.disc)}</span></div>}
             {!prevO && calc.charges.map(c => <div key={c.id} className="flex justify-between text-gray-500 dark:text-gray-400"><span>{c.name}</span><span>{money(c.amount)}</span></div>)}
             {!prevO && <div className="flex justify-between text-gray-500 dark:text-gray-400"><span>Tax</span><span>{money(calc.tax)}</span></div>}
             {!prevO && calc.rounding !== 0 && <div className="flex justify-between text-gray-500 dark:text-gray-400"><span>Rounding</span><span>{money(calc.rounding)}</span></div>}
