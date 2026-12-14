@@ -303,7 +303,7 @@ export function Register() {
             <p className="text-base text-gray-700 dark:text-gray-300">{i === 1 ? "Part 1 is" : `Parts 1–${i} are`} paid. Save {i === 1 ? "it" : "them"} and keep the rest ({money(S, parts.slice(i).reduce((a, b) => a + b, 0))}) as an open order?</p></Sheet>);
           if (stop) break; i--; continue;
         }
-        paid.push(r);
+        paid.push(r.giftCode ? { ...r, giftRef: oid + "-" + (i + 1) } : r);   // giftRef: the key the gift card was charged under (a void or return gives it back)
         if (r.type === "cash" && i < parts.length - 1) await ask<void>(done => <ChangeShown amount={r.change} title={`Part ${i + 1} paid`} money={cur} onClose={() => done()} />);
       }
       const f0 = fields(), grp = newId("spl"), T = total || 1, all = paid.length === parts.length; no ||= await takeNo();
@@ -324,7 +324,7 @@ export function Register() {
       if (device!.settings?.lockAfterSale && pinsOn(S)) setCashier(null);
       return;
     }
-    const payment = { ...p, ...(t.rnd ? { rounding: t.rnd } : {}) }; no ||= await takeNo();
+    const payment = { ...p, ...(p.giftCode ? { giftRef: oid } : {}), ...(t.rnd ? { rounding: t.rnd } : {}) }; no ||= await takeNo();
     if (live_eo) write("orders", live_eo.id, { ...fields(), ...(live_eo.no ? {} : { no }), shiftId: openShift(x)?.id || null, handledBy: who(), status: "closed", updatedAt: now, closedAt: now, payment });   // billing an open order: it keeps its number and channel
     else write("orders", oid, { ...base(no), ...fields(), status: "closed", createdAt: now, updatedAt: now, closedAt: now, payment }, "set");
     saveTags(oid);

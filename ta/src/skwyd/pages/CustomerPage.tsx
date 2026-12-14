@@ -29,6 +29,7 @@ import { rowKeys, rowRing } from "@/lib/row-keys";
 
 const ORDER_COLS = "id,ref,no,invoice_no,return_no,created_at,done_at,closed_at,branch_id,channel,type,table_no,source,payment,status,total,discount,items,address";
 const top = (m: Record<string, number>) => { let best = "", n = 0; for (const [k, v] of Object.entries(m)) if (v > n) { best = k; n = v; } return best; };
+const LY_WHAT: Record<string, string> = { earn: "Earned", reverse: "Taken back (void or return)", adjust: "Adjusted", redeem: "Spent on a reward", reward: "Reward" };
 const num = (v: any) => v && typeof v === "object" ? +(v.amount ?? v.value ?? 0) || 0 : +v || 0;
 
 export default function CustomerPage() {
@@ -38,8 +39,11 @@ export default function CustomerPage() {
   const [c, setC] = useState<any>(undefined), [orders, setOrders] = useState<any[]>([]), [ha, setHa] = useState<any[]>([]), [tick, setTick] = useState(0);
   // loyalty: the points (or punches) the customer has and those still waiting to become usable; owners, admins and managers can adjust them
   const { staff } = useAuth(), canAdj = !staff?.role || ["owner", "admin", "manager"].includes(staff.role);
-  const [loy, setLoy] = useState<any>(null), [adj, setAdj] = useState(false);
-  useEffect(() => { let off = false; void sb.rpc("skwyd_loyalty_info", { p_customer: id }).then(({ data }: any) => { if (!off) setLoy(data?.found ? data : null); }); return () => { off = true; }; }, [id, tick]);
+  const [loy, setLoy] = useState<any>(null), [adj, setAdj] = useState(false), [lh, setLh] = useState<any[]>([]);
+  useEffect(() => { let off = false; void sb.rpc("skwyd_loyalty_info", { p_customer: id }).then(({ data }: any) => { if (!off) setLoy(data?.found ? data : null); });
+    // the points history, newest first: earned on orders, taken back on voids and returns, adjusted by hand
+    void sb.from("loyalty_ledger").select("id,kind,points,note,by_name,order_id,created_at,available_at").eq("customer_id", id).order("created_at", { ascending: false }).limit(200).then(({ data }) => { const now = Date.now(); if (!off) setLh((data || []).map(h => ({ ...h, later: !!h.available_at && +new Date(h.available_at) > now }))); });
+    return () => { off = true; }; }, [id, tick, adj]);
   useEffect(() => { let off = false;
     void Promise.all([sb.from("customers").select("*").eq("id", id).maybeSingle(),
       sb.from("orders").select(ORDER_COLS).eq("customer_id", id).order("created_at", { ascending: false }).limit(500),
@@ -105,6 +109,12 @@ export default function CustomerPage() {
         ...(+loy.pending ? [["Not usable yet", (+loy.pending).toLocaleString("en-US")] as [string, React.ReactNode]] : []),
         ...(loy.required ? [["Needed for a reward", (+loy.required).toLocaleString("en-US")] as [string, React.ReactNode]] : []),
         ["Unused rewards", String((loy.rewards || []).length)], ["Loyalty", loy.on ? "On" : "Off"]]} />
+      {lh.length > 0 && <div className="mt-4 max-h-80 overflow-auto"><Table><TableHead><TableRow>{["Date", "What", "Note", "By", loy.method === "punches" ? "Punches" : "Points"].map((h, i) => <TableHeaderCell key={h} className={i === 4 ? "text-end" : ""}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
+        {lh.map(h => <TableRow key={h.id} className={h.order_id ? "group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing : ""} {...(h.order_id ? { onClick: () => openWin("/order?id=" + h.order_id), ...rowKeys(() => openWin("/order?id=" + h.order_id)) } : {})}>
+          <TableCell>{fmtDate(h.created_at)}</TableCell><TableCell>{LY_WHAT[h.kind] || h.kind}{h.later ? <Badge variant="neutral" className="ms-2">Not usable yet</Badge> : null}</TableCell>
+          <TableCell className="whitespace-normal">{h.note || (h.order_id ? "Order" : "—")}</TableCell><TableCell>{h.by_name || "—"}</TableCell>
+          <TableCell className={"text-end tabular-nums " + (+h.points < 0 ? "text-red-600 dark:text-red-500" : "text-gray-900 dark:text-gray-50")}>{(+h.points > 0 ? "+" : "") + (+h.points).toLocaleString("en-US")}</TableCell></TableRow>)}
+      </TableBody></Table></div>}
     </Sec>}
     {adj && loy && <LoyaltyAdjust customerId={c.id} unit={loy.method === "punches" ? "Punches" : "Points"} balance={+loy.points || 0} onClose={() => setAdj(false)} onDone={l => { setLoy(l?.found ? l : null); setAdj(false); }} />}
 

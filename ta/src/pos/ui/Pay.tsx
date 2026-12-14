@@ -18,7 +18,7 @@ import { Keyboard } from "./Touch";
 const pad = (set: (f: (s: string) => string) => void) => (k: string) => set(s => k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 10 ? s : s === "0" ? k : s + k);
 const Stat = ({ l, v }: { l: string; v: string }) => <Card className="p-3 dark:border-gray-800"><p className="text-xs text-gray-500 dark:text-gray-400">{l}</p><p className="text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v}</p></Card>;
 
-export type Paid = { method: string; type: string; methodId: string; giftCode?: string; tendered: number; change: number; tendered1?: number; tendered2?: number; currency2?: string; rate2?: number; decimals2?: number };
+export type Paid = { method: string; type: string; methodId: string; giftCode?: string; giftRef?: string; tendered: number; change: number; tendered1?: number; tendered2?: number; currency2?: string; rate2?: number; decimals2?: number };
 // onHouse: charges the house account before the sale completes; an error message keeps the window open (nothing is saved)
 // onGift: takes the amount off a gift card (Gift Card payment, when gift cards are set up); onPaid: runs last, once the payment
 // went through (issues the gift cards sold in this sale). Both work like onHouse: an error keeps the window open, and each can safely run again

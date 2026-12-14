@@ -12,7 +12,7 @@ import { Btn, Input, Pad, T, Well, tileSurface } from "./kit";
 const TAB = { fontVariant: ["tabular-nums" as const] };
 import { Sheet } from "./Pickers";
 
-export type Paid = { method: string; type: string; methodId: string; giftCode?: string; tendered: number; change: number; tendered1?: number; tendered2?: number; currency2?: string; rate2?: number; decimals2?: number };
+export type Paid = { method: string; type: string; methodId: string; giftCode?: string; giftRef?: string; tendered: number; change: number; tendered1?: number; tendered2?: number; currency2?: string; rate2?: number; decimals2?: number };
 // onHouse: charges the house account before the sale completes; an error message keeps the window open (nothing is saved)
 // onGift: takes the amount off a gift card (Gift Card payment, when gift cards are set up); onPaid: runs last, once the payment
 // went through (issues the gift cards sold in this sale). Both work like onHouse: an error keeps the window open, and each can safely run again

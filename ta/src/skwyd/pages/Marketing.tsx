@@ -5,6 +5,7 @@ import { refClean } from "@/lib/ref";
 import { DataTable } from "@/components/tremor/data-table/DataTable";
 import { Label } from "@/components/tremor/Label";
 import { Card } from "@/components/tremor/Card";
+import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Marketing → Loyalty, Gift Cards and Coupons: same settings documents ("loyalty", "gift_cards", "coupons"), fields, rules and
 // database calls (skwyd_gift_info, skwyd_gift_adjust, skwyd_coupon_counts) as the current portal, in the Tremor layout.
@@ -16,7 +17,7 @@ import { Switch } from "@/components/tremor/Switch";
 import { newId, put, putListEntries, useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
-import { coSet, money, sym } from "@/lib/util";
+import { coSet, money, openWin, sym } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { live } from "../crud/crud-lib";
 import { askYes } from "../ui/confirm-lib";
@@ -163,15 +164,18 @@ function GiftForm({ g, list, cats, save, onClose }: { g: any; list: any[]; cats:
       {v.pricing === "fixed" && <F l={`Price (${sym()})`} req><Input type="number" min="0" step="any" value={v.price} onChange={e => set("price", e.target.value)} /></F>}
     </FormDialog>);
 }
+const giftWhat = (h: any) => h.kind === "issue" ? "Sold" : h.kind === "redeem" ? "Spent" : h.kind === "adjust" ? "Adjusted" : h.kind === "refund" ? (+h.amount < 0 ? "Cancelled (void or return)" : "Given back (void or return)") : h.kind;
 // look up a sold gift card by its code; owners, admins and managers can also add to or take from its balance
 function GiftCheck({ onClose }: { onClose: () => void }) {
   const { staff } = useAuth(), canAdj = !staff?.role || ["owner", "admin", "manager"].includes(staff.role);
   const [code, setCode] = useState(""), [res, setRes] = useState<any>(null), [busy, setBusy] = useState(false);
-  const [amt, setAmt] = useState<string | null>(null), [err, setErr] = useState("");
+  const [amt, setAmt] = useState<string | null>(null), [err, setErr] = useState(""), [hist, setHist] = useState<any[] | null>(null);
+  // every movement of the card, newest first: sold, spent, given back on a void or return, adjusted
+  const loadHist = async (c: string) => { setHist(null); const { data, error } = await sb.from("gift_card_ledger").select("id,kind,amount,order_id,by_name,created_at").eq("code", c).order("created_at", { ascending: false }).limit(200); setHist(error ? [] : data || []); };
   async function go() {
     if (amt !== null) return adjust();
     if (!code.trim()) return toast("Enter the gift card code.", "error"); setBusy(true);
-    try { const r = await sb.rpc("skwyd_gift_info", { p_code: code.trim() }); if (r.error) throw r.error; setRes(r.data || {}); } catch { toast("Couldn't check the gift card. Check the connection.", "error"); }
+    try { const r = await sb.rpc("skwyd_gift_info", { p_code: code.trim() }); if (r.error) throw r.error; setRes(r.data || {}); if (r.data?.found) void loadHist(r.data.code); else setHist(null); } catch { toast("Couldn't check the gift card. Check the connection.", "error"); }
     setBusy(false);
   }
   async function adjust() {
@@ -181,7 +185,7 @@ function GiftCheck({ onClose }: { onClose: () => void }) {
     setBusy(true); setErr("");
     const { data, error } = await sb.rpc("skwyd_gift_adjust", { p_code: res.code, p_amount: v, p_note: null });
     setBusy(false); if (error) return setErr(/not allowed/i.test(error.message) ? "Only an owner, admin or manager can adjust a gift card." : "Couldn't save: " + error.message);
-    toast("Gift card balance adjusted"); setRes(data || res); setAmt(null);
+    toast("Gift card balance adjusted"); setRes(data || res); setAmt(null); void loadHist(res.code);
   }
   return (
     <FormDialog title="Check Balance" onClose={onClose} onSave={go} saveLbl={amt !== null ? "Save Adjustment" : "Check"} busy={busy} err={err}>
@@ -194,6 +198,13 @@ function GiftCheck({ onClose }: { onClose: () => void }) {
         : <p className="col-span-full text-sm text-gray-500 dark:text-gray-400">No gift card with this code.</p>)}
       {res?.found && amt !== null && <F l={`Amount (${sym()})`} req full help={`A minus amount takes it away.${amt.trim() && Number.isFinite(+amt) && +amt ? " New balance: " + money((+res.balance || 0) + +amt) + "." : ""}`}>
         <Input autoFocus type="number" step="any" value={amt} onChange={e => setAmt(e.target.value)} placeholder="25 or -25" /></F>}
+      {res?.found && <div className="col-span-full"><p className="mb-2 font-medium text-gray-900 dark:text-gray-50">History</p>
+        {!hist ? <p className="text-gray-500 dark:text-gray-400">Loading…</p> : !hist.length ? <p className="text-gray-500 dark:text-gray-400">No movements yet.</p>
+          : <div className="max-h-64 overflow-auto"><Table><TableHead><TableRow>{["Date", "What", "Order", "By", "Amount"].map(h => <TableHeaderCell key={h} className={h === "Amount" ? "text-end" : ""}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
+            {hist.map(h => { const ord = String(h.order_id || "").replace(/(:void|-\d+)$/, ""); return <TableRow key={h.id}><TableCell>{dmy(bizDateOf(h.created_at, tzOf(coSet())))}</TableCell><TableCell>{giftWhat(h)}</TableCell>
+              <TableCell>{ord ? <Button type="button" variant="ghost" className="h-7 px-2 text-blue-600 dark:text-blue-500" onClick={() => openWin("/order?id=" + encodeURIComponent(ord))}>Open</Button> : "—"}</TableCell><TableCell>{h.by_name || "—"}</TableCell>
+              <TableCell className={"text-end tabular-nums " + (+h.amount < 0 ? "text-red-600 dark:text-red-500" : "text-gray-900 dark:text-gray-50")}>{(+h.amount > 0 ? "+" : "") + money(+h.amount)}</TableCell></TableRow>; })}
+          </TableBody></Table></div>}</div>}
     </FormDialog>);
 }
 

@@ -42,7 +42,8 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
   const [reason, setReason] = useState(""), [other, setOther] = useState(""), [stock, setStock] = useState<"stock" | "waste">(a.stockAction === "waste" ? "waste" : "stock"), [err, setErr] = useState(""), [appr, setAppr] = useState(false);
   const picked = mode === "all" ? max : qs, why = reason === "_other" ? other.trim() : reason, dec = DEC(S);
   // a return: how the money goes back (the order's own payment method to start with)
-  const pms = payMethods(x), [pm, setPm] = useState(() => (pms.find(m => m.id === o.payment?.methodId) || pms.find(m => m.name === o.payment?.method) || pms.find(m => m.type === (o.payment?.type || "cash")) || pms[0])?.id || "");
+  // an order paid with a gift card: the refund goes back onto the card by default (the server puts it back when the refund is saved)
+  const pms = [...payMethods(x), ...(o.payment?.type === "gift" && o.payment?.giftCode ? [{ id: "gift", name: "Gift Card", type: "gift" }] : [])], [pm, setPm] = useState(() => (pms.find(m => m.id === o.payment?.methodId) || pms.find(m => m.name === o.payment?.method) || pms.find(m => m.type === (o.payment?.type || "cash")) || pms[0])?.id || "");
   const pmRow = pms.find(m => m.id === pm);
   const done = useRef(false), [saving, setSaving] = useState(false);   // saved once, even if the PIN is typed again
   const go = () => {
@@ -69,7 +70,7 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
       write("orders", "ref_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), { channel: o.channel, source: o.source, type: o.type, status: "refund", refundOf: o.id, brandId: o.brandId || branch?.brandId || null, branchId: device!.branchId, deviceId: device!.id,
         shiftId: openShift(x)?.id || null, agent: by, customerName: o.customerName || "", phone: o.phone || "", items: ret.map(({ ix, refund: _r, returnedAt, returnedBy, approvedBy, reason: _w, stock: _s, ...it }: any) => it),
         subtotal: -rnd(rgross, dec), discount: -rdisc, total: -refund, tax: -rnd((+o.tax || 0) * (o.total ? refund / o.total : 0), dec),
-        payment: { method: pmRow?.name || o.payment?.method || "Cash", type: pmRow?.type || o.payment?.type || "cash", methodId: pmRow?.id || o.payment?.methodId || null, tendered: -refund, change: 0 },
+        payment: { method: pmRow?.name || o.payment?.method || "Cash", type: pmRow?.type || o.payment?.type || "cash", methodId: pmRow?.id || o.payment?.methodId || null, ...(pmRow?.type === "gift" ? { giftCode: o.payment?.giftCode } : {}), tendered: -refund, change: 0 },
         returnReason: why, stockAction: st, approvedBy: ok.name, returnedBy: by, invoiceRef: o.invoiceNo || null, createdAt: now, updatedAt: now }, "set");
       write("orders", o.id, { updatedAt: now, returnedItems: [...(o.returnedItems || []), ...ret], refundTotal: rnd((+o.refundTotal || 0) + refund, dec) });
     }
