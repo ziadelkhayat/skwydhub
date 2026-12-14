@@ -22,7 +22,7 @@ import { toast } from "../ui/toast-lib";
 
 const Empty = ({ t }: { t: string }) => <p className="py-2 text-center text-[15px] text-gray-900 dark:text-gray-50">{t}</p>;
 const Num = ({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) =>
-  <div className="space-y-1.5"><Label className="font-medium">{label}<span className="text-red-600">*</span></Label><Input type="number" min="0" step="any" value={value} onChange={e => onChange(e.target.value)} /></div>;
+  <div className="space-y-1.5"><Label className="text-[14px] leading-6 font-normal">{label}<span className="text-red-600">*</span></Label><Input type="number" min="0" step="any" value={value} onChange={e => onChange(e.target.value)} /></div>;
 const rowCls = "cursor-pointer hover:bg-gray-50 hover:dark:bg-gray-900";
 
 /* ---------- Modifiers ---------- */

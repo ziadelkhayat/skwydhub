@@ -17,7 +17,7 @@ type Props = {
 } & ({ multiple: true; value: string[]; onChange: (v: string[]) => void } | { multiple?: false; value: string; onChange: (v: string) => void });
 
 export function FxPick(p: Props) {
-  const [open, setOpen] = React.useState(false), [q, setQ] = React.useState(""), [hi, setHi] = React.useState(0);
+  const [open, setOpen] = React.useState(false), [q, setQ] = React.useState(""), [hi, setHi] = React.useState(0), box = React.useRef<HTMLDivElement>(null);
   const multi = p.multiple === true, cur: string[] = multi ? (p.value as string[]) : p.value ? [p.value as string] : [];
   const s = q.trim().toLowerCase();
   const list = p.options.filter(o => !(multi && cur.includes(o.value)) && (!s || o.label.toLowerCase().includes(s)));
@@ -29,7 +29,7 @@ export function FxPick(p: Props) {
     if (multi) (p.onChange as (v: string[]) => void)([...cur, o.value]);
     else { (p.onChange as (v: string) => void)(o.value); set(false); }
   };
-  const drop = (v: string) => multi && (p.onChange as (v: string[]) => void)(cur.filter(x => x !== v));
+  const drop = (v: string) => { if (multi) { (p.onChange as (v: string[]) => void)(cur.filter(x => x !== v)); setOpen(true); } };   // Foodics: the list opens with the item back in it
   const key = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") { e.preventDefault(); setHi(i => Math.min(list.length - 1, i + 1)); }
     else if (e.key === "ArrowUp") { e.preventDefault(); setHi(i => Math.max(0, i - 1)); }
@@ -38,7 +38,7 @@ export function FxPick(p: Props) {
   return (
     <Popover open={open} onOpenChange={set}>
       <PopoverTrigger asChild disabled={p.disabled}>
-        <div role="combobox" aria-expanded={open} aria-label={p["aria-label"]} id={p.id} tabIndex={p.disabled ? -1 : 0}
+        <div ref={box} role="combobox" aria-expanded={open} aria-label={p["aria-label"]} id={p.id} tabIndex={p.disabled ? -1 : 0}
           onKeyDown={e => { if (!open && (e.key === "Enter" || e.key === " " || e.key === "ArrowDown")) { e.preventDefault(); set(true); } }}
           className={cx("flex min-h-10 w-full cursor-pointer items-center gap-1 rounded-lg border bg-white text-[14px] leading-5 text-gray-900 outline-none dark:bg-gray-950 dark:text-gray-50",
             multi && picked.length ? "py-1 ps-1 pe-2" : "px-2 py-2",
@@ -53,7 +53,7 @@ export function FxPick(p: Props) {
           <MdArrowDropDown aria-hidden className="size-5 shrink-0 text-gray-900 dark:text-gray-50" />
         </div>
       </PopoverTrigger>
-      <PopoverContent align="start" sideOffset={4} onOpenAutoFocus={e => e.preventDefault()}
+      <PopoverContent align="start" sideOffset={4} onOpenAutoFocus={e => e.preventDefault()} onInteractOutside={e => { if (box.current?.contains(e.target as Node)) e.preventDefault(); }}
         className="z-[120] w-[var(--radix-popover-trigger-width)] min-w-56 rounded-md! border border-gray-200 bg-white p-0! py-2! shadow-lg dark:border-gray-800 dark:bg-gray-950">
         <div className="px-2"><input autoFocus value={q} onChange={e => { setQ(e.target.value); setHi(0); }} onKeyDown={key} placeholder="Type something to start searching" aria-label="Search"
           className="mb-2 w-full border border-gray-300 bg-white p-2 text-base! leading-6 text-gray-900 outline-none placeholder:text-gray-400 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-50" /></div>
