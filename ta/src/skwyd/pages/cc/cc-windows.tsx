@@ -17,7 +17,7 @@ import { useCallback, useRef, useState } from "react";
 import type { LineDisc } from "@/pos/lib/pos";
 import { alone, couponSet, orderTags, setIdOf, soloAdd, soloBlocked, type CouponCheck } from "@/pos/ui/pops-lib";
 import { splitPhone } from "@/pos/ui/customer-lib";
-import { coSet } from "@/lib/util";
+import { coSet, priceDec } from "@/lib/util";
 import { tzOf } from "@/skwyd/ui/date-lib";
 import { dayOf, dmy, hm } from "../em";
 import { AskBox, Panel, Pick, PICK_GRID, Seg, TileAsk, type Area } from "./cc-ui";
@@ -65,11 +65,11 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [], 
   const res: LineDiscRes[] | null = picked.length ? lines.map(e => { const n = nOf(e), f = e.price * n, ids = picked.map(z => setIdOf(z.set));
     const add: LineDisc[] = picked.map(({ set, value }) => { const pct = set.type !== "fixed"; let d = pct ? f * Math.min(100, value) / 100 : Math.min(value, f); const capped = pct && set.maxDiscount != null && d > +set.maxDiscount; if (capped) d = +set.maxDiscount;
       const who = { name: set.name, setId: setIdOf(set), ...(set.coupon ? { coupon: set.coupon } : {}) };
-      return pct && n === e.qty && !capped ? { ...who, pct: Math.min(100, value) } : { ...who, amt: +d.toFixed(2), ...(pct ? { rate: Math.min(100, value) } : {}) }; });
+      return pct && n === e.qty && !capped ? { ...who, pct: Math.min(100, value) } : { ...who, amt: +d.toFixed(priceDec()), ...(pct ? { rate: Math.min(100, value) } : {}) }; });
     // a new one that can't be combined replaces the item's other discounts; any new one replaces an earlier one that can't be combined
     const solo = picked.some(z => alone(z.set)), kept = solo ? [] : have(e).filter(d => !d.setId || (!ids.includes(d.setId) && !alone(sets.find(s => s.id === d.setId))));
     const discs = [...kept, ...add], F0 = e.price * e.qty;
-    const disc = +Math.min(F0, discs.reduce((a, d) => a + (d.pct ? F0 * d.pct / 100 : +(d.amt || 0)), 0)).toFixed(2);
+    const disc = +Math.min(F0, discs.reduce((a, d) => a + (d.pct ? F0 * d.pct / 100 : +(d.amt || 0)), 0)).toFixed(priceDec());
     return { idx: e.idx, disc, discs }; }) : null;
   const off = res ? res.reduce((a, r) => a + (r.disc || 0), 0) : 0;
   const tap = (x: any) => { const on = picked.some(z => z.set.id === x.id);
@@ -133,7 +133,7 @@ export function DiscWin({ sym, cur, sub, init, initSet, initList, sets: all = []
   const gridRef = useRef<HTMLDivElement>(null), closeAsk = useCallback(() => setAsk(null), []);
   const raw = (dd: any, t: "pct" | "amt", x: number) => saveOf ? saveOf(dd, t, x) : !(x > 0) ? 0 : t === "pct" ? sub * Math.min(100, x) / 100 : Math.min(sub, x);
   const offOne = (z: { set: any; value: number }) => raw(z.set, z.set.type !== "fixed" ? "pct" : "amt", z.set.open ? z.value : +z.set.amount || 0);
-  const save = +Math.min(sub > 0 ? sub : Infinity, picked.reduce((a, z) => a + offOne(z), 0)).toFixed(2);
+  const save = +Math.min(sub > 0 ? sub : Infinity, picked.reduce((a, z) => a + offOne(z), 0)).toFixed(priceDec());
   const changed = JSON.stringify(picked.map(z => [z.set.id, z.value])) !== JSON.stringify(start.map(z => [z.set.id, z.value]));
   const ok = picked.length > 0 && changed && save > 0;   // the cart needs items first
   const was = !!(init?.value || start.length);
