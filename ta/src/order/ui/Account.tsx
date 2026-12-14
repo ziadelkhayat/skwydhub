@@ -10,7 +10,7 @@ import { Input } from "@/components/tremor/Input";
 import { SelectNative } from "@/components/tremor/SelectNative";
 import { sb } from "@/lib/supabase";
 import { lsGet } from "../lib/data";
-import { addrLine, dmy, OST, splitName, timeLbl } from "../lib/logic";
+import { addrLine, dmy, lineNm, OST, splitName, timeLbl } from "../lib/logic";
 import { useFocusBack } from "@/lib/focus-back";
 import { useOrder } from "../lib/store";
 import type { Addr, PastOrder, Product } from "../lib/types";
@@ -18,7 +18,7 @@ import { Err, Field, Note, PhoneField } from "./Fields";
 import { Row, Sheet } from "./Sheet";
 import { useBookInfo } from "../lib/book";
 import { setRef } from "@/lib/util";
-import { lbl, t as tr } from "../lib/i18n";
+import { lbl, nm, t as tr } from "../lib/i18n";
 
 const phE164 = (v: string) => "+" + String(v || "").replace(/\D/g, "");
 const otpErr = (m: string) => (/rate|seconds/i.test(m) ? tr("Please wait a minute, then try again.") : /provider|unsupported|disabled/i.test(m) ? tr("Sign in by phone isn't available right now. Please try again later.") : /expired|invalid/i.test(m) ? tr("That code is wrong or expired. Send a new one.") : m);
@@ -188,7 +188,7 @@ export function FavsSheet({ Card }: { Card: (p: { p: Product }) => React.ReactNo
   const list = o.favs().map(id => o.m.products.find(p => p.id === id)).filter((p): p is Product => !!p && vis.has(p.id));
   return <Sheet open={open} onClose={() => o.setSheet(null)} title={tr("Favorites")}>
     {list.length ? <div className="space-y-3">{list.map(p => <div key={p.id} className="relative"><Card p={p} />
-      <Button variant="ghost" type="button" className="absolute top-2 start-2 size-8 rounded-full border-0 bg-white p-0 text-red-600 shadow ring-1 ring-gray-200 hover:bg-white dark:bg-gray-950 dark:text-red-500 dark:ring-gray-800 dark:hover:bg-gray-950" onClick={() => { o.togFav(p.id); o.toast(tr("Removed from favorites")); }} aria-label={tr("Remove {x} from favorites", { x: p.name })}><RiHeart3Fill className="size-4" /></Button></div>)}</div>
+      <Button variant="ghost" type="button" className="absolute top-2 start-2 size-8 rounded-full border-0 bg-white p-0 text-red-600 shadow ring-1 ring-gray-200 hover:bg-white dark:bg-gray-950 dark:text-red-500 dark:ring-gray-800 dark:hover:bg-gray-950" onClick={() => { o.togFav(p.id); o.toast(tr("Removed from favorites")); }} aria-label={tr("Remove {x} from favorites", { x: nm(p) })}><RiHeart3Fill className="size-4" /></Button></div>)}</div>
       : <div className="py-10 text-center"><RiHeart3Line className="mx-auto size-10 text-gray-300 dark:text-gray-700" /><b className="mt-3 block text-base font-semibold text-gray-900 dark:text-gray-50">{tr("No favorites yet")}</b><p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{tr("Tap the heart on any item to save it here.")}</p>
         <Button className="mt-5" onClick={() => o.setSheet(null)}>{tr("Browse the menu")}</Button></div>}
   </Sheet>;
@@ -205,9 +205,9 @@ export function OrdersSheet() {
     {!list ? <p className="py-6 text-center text-sm text-gray-500 dark:text-gray-400">{tr("Loading your orders…")}</p>
       : list.length ? <div className="space-y-3">{list.map((x, i) => { const st = OST[x.status || ""] || [x.status ? x.status[0].toUpperCase() + x.status.slice(1) : tr("Placed"), "w"], d = new Date(x.created_at), its = x.items || [];
         return <Card key={x.id || i} className="p-4">
-          <div className="flex items-start justify-between gap-2"><div><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{o.m.branches.find(b => b.id === x.branch_id)?.name || o.m.brand.name}</b>
+          <div className="flex items-start justify-between gap-2"><div><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{nm(o.m.branches.find(b => b.id === x.branch_id)) || nm(o.m.brand)}</b>
             <small className="text-xs text-gray-500 dark:text-gray-400">{isNaN(+d) ? "" : dmy(d) + " · " + timeLbl(d)}{x.no ? " · #" + x.no : ""}</small></div><Badge variant={OSV[st[1]]}>{tr(st[0])}</Badge></div>
-          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-gray-600 dark:text-gray-400">{its.slice(0, 4).map((it, k) => <span key={k}>{+it.qty || 1}× {it.name}</span>)}{its.length > 4 && <span>{tr("+{n} more", { n: its.length - 4 })}</span>}</div>
+          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-gray-600 dark:text-gray-400">{its.slice(0, 4).map((it, k) => <span key={k}>{+it.qty || 1}× {lineNm(o.m, it)}</span>)}{its.length > 4 && <span>{tr("+{n} more", { n: its.length - 4 })}</span>}</div>
           <div className="mt-3 flex items-center gap-2"><b className="flex-1 text-sm font-semibold tabular-nums">{o.usd(+(x.total || 0) || 0)}</b>
             {x.id && <Button variant="secondary" className="gap-1.5 h-8" onClick={() => o.trkOpen(x.id!)}><RiTimeLine className="size-4" />{["review", "pending", "active"].includes(x.status || "") ? tr("Track") : tr("Details")}</Button>}
             <Button variant="secondary" className="gap-1.5 h-8" onClick={() => o.reorder(x)}><RiAddLine className="size-4" />{tr("Reorder")}</Button></div></Card>; })}</div>

@@ -11,7 +11,7 @@ import { addrLine, bcfg, hrsLbl, modeOn, modesOn } from "../lib/logic";
 import { useOrder } from "../lib/store";
 import { MODE_ICON, useOpen } from "./head-lib";
 import { useBookInfo } from "../lib/book";
-import { isAr, lbl, setLang, t as tr } from "../lib/i18n";
+import { isAr, lbl, nm, setLang, t as tr } from "../lib/i18n";
 
 const pill = "inline-flex h-10 items-center gap-2 rounded-full border border-gray-200 bg-white/95 px-3.5 text-sm font-semibold text-gray-900 shadow-xs backdrop-blur dark:border-gray-800 dark:bg-gray-950/90 dark:text-gray-50";
 // the same pill drawn by Tremor's Button (secondary), kept looking like the pill when it can't be pressed
@@ -33,12 +33,12 @@ function LocCard({ onScan }: { onScan: () => void }) {
   if (qrBranch) {
     const qb = m.branches.find(x => x.id === qrBranch);
     out.push(<Card key="qr" className="flex items-center gap-3 p-3.5"><span className="flex shrink-0 text-gray-500 dark:text-gray-400 [&>svg]:size-5">{MODE_ICON.dinein}</span>
-      <span><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{tr("In-Store at")} {qb?.name || m.brand.name}{qrBranch && tableNo ? " · " + tr("Table {n}", { n: tableNo }) : ""}</b><small className="block text-xs text-gray-500 dark:text-gray-400">{tr("Order from your table. We'll bring it to you.")}</small></span></Card>);
+      <span><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{tr("In-Store at")} {nm(qb) || nm(m.brand)}{qrBranch && tableNo ? " · " + tr("Table {n}", { n: tableNo }) : ""}</b><small className="block text-xs text-gray-500 dark:text-gray-400">{tr("Order from your table. We'll bring it to you.")}</small></span></Card>);
     return <div className="space-y-2">{out}</div>;
   }
   if (mode === "delivery") {
     if (addr && zone) { const zb = m.branches.find(x => x.id === zone.branch_id);
-      out.push(<LocBox onClick={open} key="z" icon={<RiMapPin2Line />} title={tr("Delivered from {x}", { x: zb?.name || "" })} sub={(zone.eta ? tr("About {n} min", { n: zone.eta }) + " · " : "") + (+(zone.fee || 0) ? tr("{x} delivery", { x: usd(zone.fee) }) : tr("Free delivery"))} />); }
+      out.push(<LocBox onClick={open} key="z" icon={<RiMapPin2Line />} title={tr("Delivered from {x}", { x: nm(zb) })} sub={(zone.eta ? tr("About {n} min", { n: zone.eta }) + " · " : "") + (+(zone.fee || 0) ? tr("{x} delivery", { x: usd(zone.fee) }) : tr("Free delivery"))} />); }
     else if (addr) {
       out.push(<LocBox onClick={open} key="a" icon={<RiMapPin2Line />} title={lbl(addr.label) || tr("Pinned location")} sub={addrLine(addr) || tr("Pinned location")} />);
       out.push(<Callout key="w" variant="warning" title={tr("Not delivering here")} icon={RiErrorWarningLine} className="px-3 py-2.5">
@@ -47,12 +47,12 @@ function LocCard({ onScan }: { onScan: () => void }) {
     } else out.push(<LocBox onClick={open} key="s" icon={<RiMapPin2Line />} title={tr("Set your delivery location")} sub={tr("So we can show the menu and delivery fee for your area")} />);
   } else {
     const note = mode === "takeaway" ? tr("Ready for you to collect") : tr("Order from your table"), ad = b?.settings?.address || bcfg(m, b?.id).address;
-    out.push(b ? <LocBox onClick={open} key="b" icon={MODE_ICON[mode]} title={(mode === "takeaway" ? tr("Pick up from") : tr("In-Store at")) + " " + b.name} sub={note + (ad ? " · " + ad : "")} />
+    out.push(b ? <LocBox onClick={open} key="b" icon={MODE_ICON[mode]} title={(mode === "takeaway" ? tr("Pick up from") : tr("In-Store at")) + " " + nm(b)} sub={note + (ad ? " · " + ad : "")} />
       : <LocBox onClick={open} key="b" icon={MODE_ICON[mode]} title={mode === "takeaway" ? tr("Choose a pickup store") : tr("Choose a store")} sub={tr("Tap to see the stores near you")} />);
   }
   if (mode === "dinein") out.push(tableNo
     ? <Card key="t" className="flex items-center gap-3 p-3.5"><span className="flex shrink-0 text-gray-500 dark:text-gray-400 [&>svg]:size-5">{MODE_ICON.dinein}</span>
-        <span className="min-w-0 flex-1"><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{tr("Table {n}", { n: tableNo })}{branchId ? ` · ${b?.name || ""}` : ""}</b><small className="block text-xs text-gray-500 dark:text-gray-400">{tr("We'll bring your order to your table.")}</small></span>
+        <span className="min-w-0 flex-1"><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{tr("Table {n}", { n: tableNo })}{branchId ? ` · ${nm(b)}` : ""}</b><small className="block text-xs text-gray-500 dark:text-gray-400">{tr("We'll bring your order to your table.")}</small></span>
         <Button variant="ghost" type="button" onClick={onScan} className="h-auto border-0 p-0 text-sm font-semibold text-blue-600 hover:bg-transparent dark:text-blue-400 dark:hover:bg-transparent">{tr("Rescan")}</Button></Card>
     : <Card asChild key="t" className="flex w-full items-center gap-3 rounded-xl border-dashed border-gray-300 px-3.5 py-3 shadow-none hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-950 dark:hover:bg-gray-900"><button type="button" onClick={onScan}>
         <span className="flex shrink-0 text-gray-500 dark:text-gray-400"><RiQrScan2Line className="size-5" /></span>
@@ -103,10 +103,10 @@ export function Head({ onScan }: { onScan: () => void }) {
       </div>
       <div className={cx("relative mx-auto max-w-2xl px-4", hs === "minimal" ? "mt-4" : "-mt-10 sm:-mt-12")}>
         <Card className="flex items-center gap-3 p-3.5 sm:gap-4 sm:p-4">
-          {t.logo ? <img src={t.logo} alt={m.brand.name} className="size-14 shrink-0 rounded-full object-cover sm:size-16 ring-1 ring-gray-200 dark:ring-gray-800" />
+          {t.logo ? <img src={t.logo} alt={nm(m.brand)} className="size-14 shrink-0 rounded-full object-cover sm:size-16 ring-1 ring-gray-200 dark:ring-gray-800" />
             : <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-blue-500 text-xl sm:size-16 sm:text-2xl font-semibold text-white">{m.brand.name.trim()[0]?.toUpperCase() || "·"}</span>}
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-lg font-semibold sm:text-xl text-gray-900 dark:text-gray-50">{m.brand.name}</h1>
+            <h1 className="truncate text-lg font-semibold sm:text-xl text-gray-900 dark:text-gray-50">{nm(m.brand)}</h1>
             {tags.length > 0 && <p className="mt-0.5 truncate text-sm text-gray-500 dark:text-gray-400">{tags.join(" · ")}</p>}
             {links.length > 0 && <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">{links}</div>}
           </div>

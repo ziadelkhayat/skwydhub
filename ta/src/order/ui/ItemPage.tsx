@@ -11,11 +11,11 @@ import { RadioGroup, RadioGroupItem } from "@/components/tremor/RadioGroup";
 import { Table, TableBody, TableCell, TableRoot, TableRow } from "@/components/tremor/Table";
 import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
-import { comboSlots, kidsOf, lineKey, modData, itRule, priceOf, rnd, type Link } from "../lib/logic";
+import { comboSlots, kidsOf, lineKey, modData, itRule, optNm, priceOf, rnd, type Link } from "../lib/logic";
 import { useFocusBack } from "@/lib/focus-back";
 import { useOrder, type ItemOpen } from "../lib/store";
 import type { CartLine, Option, Product } from "../lib/types";
-import { t as tr } from "../lib/i18n";
+import { dsc, nm, t as tr } from "../lib/i18n";
 
 const NUTL: [string, string, string][] = [["calories", "Calories", "kcal"], ["fat", "Total fat", "g"], ["satFat", "Saturated fat", "g"], ["transFat", "Trans fat", "g"], ["cholesterol", "Cholesterol", "mg"], ["carbs", "Carbohydrate", "g"],
   ["fiber", tr("Fiber"), "g"], ["sugars", tr("Total sugars"), "g"], ["addedSugars", tr("Added sugars"), "g"], ["protein", tr("Protein"), "g"], ["salt", tr("Salt"), "g"], ["sodium", tr("Sodium"), "mg"], ["caffeine", tr("Caffeine"), "mg"]];
@@ -27,7 +27,7 @@ const roundBtn = "size-9 rounded-full border-0 p-0 text-gray-700 hover:bg-gray-1
 /** share an item: the phone's share sheet, or the link is copied; the link opens straight on this item */
 async function shareItem(p: Product, brand: string, toast: (t: string) => void) {
   const u = new URL(location.href); u.searchParams.delete("preview"); u.searchParams.set("item", p.id); u.hash = ""; const url = u.toString();
-  if (navigator.share) { try { await navigator.share({ title: p.name, text: p.name + " · " + brand, url }); } catch { /* cancelled */ } return; }
+  if (navigator.share) { try { await navigator.share({ title: nm(p), text: nm(p) + " · " + brand, url }); } catch { /* cancelled */ } return; }
   try { await navigator.clipboard.writeText(url); toast(tr("Link copied")); } catch { toast(tr("Copy this link: ") + url); }
 }
 
@@ -117,7 +117,7 @@ function Body({ it, close }: { it: ItemOpen; close: () => void }) {
     if (!cart.some(i => i.productId === p.id || i.productId === b.id || (p.variants || []).some(v => v.productId === i.productId))) o.buzz();
     const k = lineKey(b.id, chosen, n), ex = cart.findIndex(i => lineKey(i.productId, i.options, i.note) === k);
     o.setCart(ex >= 0 ? cart.map((x, i) => (i === ex ? { ...x, qty: x.qty + qty } : x)) : [...cart, nl]);
-    close(); o.toast(tr("Added {x}", { x: (qty > 1 ? qty + " × " : "") + b.name }));
+    close(); o.toast(tr("Added {x}", { x: (qty > 1 ? qty + " × " : "") + nm(b) }));
   }
 
   const src = base || p, nut = NUTL.filter(([k]) => src.nutrition?.[k] != null && src.nutrition[k] !== "");
@@ -135,13 +135,13 @@ function Body({ it, close }: { it: ItemOpen; close: () => void }) {
           {p.image_url ? <img src={p.image_url} alt="" className="aspect-[4/3] w-full object-cover sm:aspect-[16/9]" /> : <div className="h-16" />}
           <div className="absolute inset-x-0 top-0 flex items-center gap-2 p-3">
             <DialogClose asChild><Button variant="ghost" className={hdBtn} aria-label={tr("Close")}><RiCloseLine /></Button></DialogClose><span className="flex-1" />
-            <Button variant="ghost" type="button" className={hdBtn} onClick={() => shareItem(p, o.m.brand.name, o.toast)} aria-label={tr("Share ") + p.name}><RiShareLine /></Button>
+            <Button variant="ghost" type="button" className={hdBtn} onClick={() => shareItem(p, nm(o.m.brand), o.toast)} aria-label={tr("Share ") + nm(p)}><RiShareLine /></Button>
             <Button variant="ghost" type="button" className={cx(hdBtn, fav && "text-red-600 dark:text-red-500")} onClick={favBtn} aria-label={fav ? tr("Remove from favorites") : tr("Add to favorites")} aria-pressed={fav}>{fav ? <RiHeart3Fill /> : <RiHeart3Line />}</Button>
           </div>
         </div>
         <div className="px-4 pt-4 pb-6">
-          <DialogTitle className="text-xl font-semibold text-gray-900 dark:text-gray-50">{p.name}</DialogTitle>
-          {p.description && <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{p.description}</p>}
+          <DialogTitle className="text-xl font-semibold text-gray-900 dark:text-gray-50">{nm(p)}</DialogTitle>
+          {dsc(p) && <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{dsc(p)}</p>}
           <div className="mt-2 flex flex-wrap items-baseline gap-x-2"><span className="text-base font-semibold text-blue-600 dark:text-blue-400">{shown}</span>{shown2 && <span className="text-xs text-gray-500 dark:text-gray-400">{shown2}</span>}
             {src.nutrition?.calories != null && src.nutrition.calories !== "" && <span className="text-xs text-gray-500 dark:text-gray-400">{src.nutrition.calories} kcal</span>}</div>
           {(src.allergens || []).length > 0 && <div className="mt-3 flex flex-wrap items-center gap-1.5"><b className="text-xs font-semibold text-gray-700 dark:text-gray-300">{tr("Contains")}</b>{(src.allergens || []).map(a => <Badge key={a} variant="warning">{a}</Badge>)}</div>}
@@ -154,34 +154,34 @@ function Body({ it, close }: { it: ItemOpen; close: () => void }) {
             {kids.map(k => <Choice key={k.p.id} id={"iv-" + k.p.id} ctl={<RadioGroupItem id={"iv-" + k.p.id} value={k.p.id} />} name={k.name} price={usd(priceOf(at, k.p))} />)}
           </Group>}
           {links.map((l, gi) => { const s = sel[gi] || new Map<string, number>(), one = l.max === 1, full = l.max > 0 && cnt(s) >= l.max;
-            return <Group key={l.modifierId} id={"ig-" + gi} title={o.m.mgroups[l.modifierId]?.name || tr("Options")} rule={itRule(l) + (l.free ? " · " + tr("{n} free", { n: l.free }) : "")} req={!!l.min} done={!!l.min && cnt(s) >= l.min} bad={err === gi}
+            return <Group key={l.modifierId} id={"ig-" + gi} title={nm(o.m.mgroups[l.modifierId]) || tr("Options")} rule={itRule(l) + (l.free ? " · " + tr("{n} free", { n: l.free }) : "")} req={!!l.min} done={!!l.min && cnt(s) >= l.min} bad={err === gi}
               one={one} value={one ? l.list.find(x => s.has(x.id))?.id : undefined} onPick={id => pick(gi, id, "t")}>
               {l.list.map(x => { const n = s.get(x.id) || 0, on = n > 0;
-                if (l.multi && !one) return <div key={x.id} className="flex items-center gap-3 px-3.5 py-2 text-sm"><span className="flex-1 text-gray-900 dark:text-gray-50">{x.name}</span>{x.price ? <span className="text-gray-500 dark:text-gray-400">+{usd(x.price)}</span> : null}
-                  <span className="flex items-center gap-1"><Button variant="ghost" type="button" className={roundBtn} disabled={!on} onClick={() => pick(gi, x.id, -1)} aria-label={tr("Less ") + x.name}><RiSubtractLine /></Button><b className="w-5 text-center tabular-nums">{n}</b>
-                    <Button variant="ghost" type="button" className={roundBtn} disabled={full} onClick={() => pick(gi, x.id, 1)} aria-label={tr("More ") + x.name}><RiAddLine /></Button></span></div>;
+                if (l.multi && !one) return <div key={x.id} className="flex items-center gap-3 px-3.5 py-2 text-sm"><span className="flex-1 text-gray-900 dark:text-gray-50">{optNm(o.m, x)}</span>{x.price ? <span className="text-gray-500 dark:text-gray-400">+{usd(x.price)}</span> : null}
+                  <span className="flex items-center gap-1"><Button variant="ghost" type="button" className={roundBtn} disabled={!on} onClick={() => pick(gi, x.id, -1)} aria-label={tr("Less ") + optNm(o.m, x)}><RiSubtractLine /></Button><b className="w-5 text-center tabular-nums">{n}</b>
+                    <Button variant="ghost" type="button" className={roundBtn} disabled={full} onClick={() => pick(gi, x.id, 1)} aria-label={tr("More ") + optNm(o.m, x)}><RiAddLine /></Button></span></div>;
                 const cid = "io-" + gi + "-" + x.id, price = x.price ? "+" + usd(x.price) : undefined;
                 // one choice: a Tremor radio (pressing the picked one again clears it when the group is optional); several: Tremor checkboxes
-                if (one) return <Choice key={x.id} id={cid} name={x.name} price={price} ctl={<RadioGroupItem id={cid} value={x.id} onClick={() => { if (on && !l.min) pick(gi, x.id, "t"); }} />} />;
+                if (one) return <Choice key={x.id} id={cid} name={optNm(o.m, x)} price={price} ctl={<RadioGroupItem id={cid} value={x.id} onClick={() => { if (on && !l.min) pick(gi, x.id, "t"); }} />} />;
                 const off = !on && full;
-                return <Choice key={x.id} id={cid} name={x.name} price={price} off={off} ctl={<Checkbox id={cid} checked={on} disabled={off} onCheckedChange={() => pick(gi, x.id, "t")} />} />; })}
+                return <Choice key={x.id} id={cid} name={optNm(o.m, x)} price={price} off={off} ctl={<Checkbox id={cid} checked={on} disabled={off} onCheckedChange={() => pick(gi, x.id, "t")} />} />; })}
             </Group>; })}
           {slots.map((sl, k) => { const c = cpk[k], ls = lk(c?.id || null);
             return <div key={sl.key}>
               <Group id={"ig-c" + k} title={sl.title} rule={tr("Choose 1")} req done={!!c?.id} bad={cerr === "ig-c" + k} one value={c?.id || undefined} onPick={id => cpickItem(k, id)}>
-                {sl.items.map(i => { const cid = "ic-" + k + "-" + i.p.id; return <Choice key={i.p.id} id={cid} name={i.p.name} off={i.oos} price={i.oos ? tr("Sold out") : i.extra ? "+" + usd(i.extra) : undefined}
+                {sl.items.map(i => { const cid = "ic-" + k + "-" + i.p.id; return <Choice key={i.p.id} id={cid} name={nm(i.p)} off={i.oos} price={i.oos ? tr("Sold out") : i.extra ? "+" + usd(i.extra) : undefined}
                   ctl={<RadioGroupItem id={cid} value={i.p.id} disabled={i.oos} />} />; })}
               </Group>
-              {c?.id ? ls.map((l, gi) => { const s = c.sel[gi] || new Map<string, number>(), one = l.max === 1, full = l.max > 0 && cnt(s) >= l.max, nm = at.m.products.find(x => x.id === c.id)?.name || "";
-                return <Group key={c.id + l.modifierId} id={"ig-c" + k + "-" + gi} title={nm + ": " + (o.m.mgroups[l.modifierId]?.name || tr("Options"))} rule={itRule(l) + (l.free ? " · " + tr("{n} free", { n: l.free }) : "")} req={!!l.min} done={!!l.min && cnt(s) >= l.min}
+              {c?.id ? ls.map((l, gi) => { const s = c.sel[gi] || new Map<string, number>(), one = l.max === 1, full = l.max > 0 && cnt(s) >= l.max, pn = nm(at.m.products.find(x => x.id === c.id));
+                return <Group key={c.id + l.modifierId} id={"ig-c" + k + "-" + gi} title={pn + ": " + (nm(o.m.mgroups[l.modifierId]) || tr("Options"))} rule={itRule(l) + (l.free ? " · " + tr("{n} free", { n: l.free }) : "")} req={!!l.min} done={!!l.min && cnt(s) >= l.min}
                   bad={cerr === "ig-c" + k + "-" + gi} one={one} value={one ? l.list.find(x => s.has(x.id))?.id : undefined} onPick={id => cpick(k, gi, id, "t")}>
                   {l.list.map(x => { const n = s.get(x.id) || 0, on = n > 0, cid = "ico-" + k + "-" + gi + "-" + x.id, price = x.price ? "+" + usd(x.price) : undefined;
-                    if (l.multi && !one) return <div key={x.id} className="flex items-center gap-3 px-3.5 py-2 text-sm"><span className="flex-1 text-gray-900 dark:text-gray-50">{x.name}</span>{price ? <span className="text-gray-500 dark:text-gray-400">{price}</span> : null}
-                      <span className="flex items-center gap-1"><Button variant="ghost" type="button" className={roundBtn} disabled={!on} onClick={() => cpick(k, gi, x.id, -1)} aria-label={tr("Less ") + x.name}><RiSubtractLine /></Button><b className="w-5 text-center tabular-nums">{n}</b>
-                        <Button variant="ghost" type="button" className={roundBtn} disabled={full} onClick={() => cpick(k, gi, x.id, 1)} aria-label={tr("More ") + x.name}><RiAddLine /></Button></span></div>;
-                    if (one) return <Choice key={x.id} id={cid} name={x.name} price={price} ctl={<RadioGroupItem id={cid} value={x.id} onClick={() => { if (on && !l.min) cpick(k, gi, x.id, "t"); }} />} />;
+                    if (l.multi && !one) return <div key={x.id} className="flex items-center gap-3 px-3.5 py-2 text-sm"><span className="flex-1 text-gray-900 dark:text-gray-50">{optNm(o.m, x)}</span>{price ? <span className="text-gray-500 dark:text-gray-400">{price}</span> : null}
+                      <span className="flex items-center gap-1"><Button variant="ghost" type="button" className={roundBtn} disabled={!on} onClick={() => cpick(k, gi, x.id, -1)} aria-label={tr("Less ") + optNm(o.m, x)}><RiSubtractLine /></Button><b className="w-5 text-center tabular-nums">{n}</b>
+                        <Button variant="ghost" type="button" className={roundBtn} disabled={full} onClick={() => cpick(k, gi, x.id, 1)} aria-label={tr("More ") + optNm(o.m, x)}><RiAddLine /></Button></span></div>;
+                    if (one) return <Choice key={x.id} id={cid} name={optNm(o.m, x)} price={price} ctl={<RadioGroupItem id={cid} value={x.id} onClick={() => { if (on && !l.min) cpick(k, gi, x.id, "t"); }} />} />;
                     const offB = !on && full;
-                    return <Choice key={x.id} id={cid} name={x.name} price={price} off={offB} ctl={<Checkbox id={cid} checked={on} disabled={offB} onCheckedChange={() => cpick(k, gi, x.id, "t")} />} />; })}
+                    return <Choice key={x.id} id={cid} name={optNm(o.m, x)} price={price} off={offB} ctl={<Checkbox id={cid} checked={on} disabled={offB} onCheckedChange={() => cpick(k, gi, x.id, "t")} />} />; })}
                 </Group>; }) : null}
             </div>; })}
           {co.notes !== false && <div className="mt-5"><Label htmlFor="ipNote" className="px-1 font-semibold">{tr("Special instructions")}</Label>

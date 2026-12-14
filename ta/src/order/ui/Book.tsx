@@ -19,7 +19,7 @@ import { dayLbl, dmy, timeLbl, zone } from "../lib/logic";
 import { useOrder } from "../lib/store";
 import { Field, PhoneField } from "./Fields";
 import { Sheet } from "./Sheet";
-import { dLoc, t as tr } from "../lib/i18n";
+import { dLoc, nm, t as tr } from "../lib/i18n";
 
 const chip = "h-auto shrink-0 flex-col gap-0 rounded-lg px-3 py-2 text-sm font-semibold";
 const STATUS: Record<string, [string, "default" | "success" | "error" | "neutral"]> = { booked: ["Booked", "default"], seated: ["Visited", "success"], no_show: ["Missed", "error"], cancelled: ["Cancelled", "neutral"] };
@@ -37,7 +37,7 @@ export function BookSheet() {
   const fetchSlots = () => sb.rpc("skwyd_web_book_slots", { p_brand: o.m.brand.id, p_branch: st, p_day: day, p_party: party }).then(r => setRes({ k: key, l: (r.data as Slot[]) || [] }), () => setRes({ k: key, l: [] }));
   useEffect(() => { if (open && st) void fetchSlots(); }, [open, key]);   // eslint-disable-line react-hooks/exhaustive-deps -- the times follow the store, day and party
   const slots = res?.k === key ? res.l : null, at = slots?.some(x => x.at === pick && x.ok) ? pick : "";
-  const maxP = info?.maxParty || 8, sName = stores.find(s => s.id === st)?.name || "";
+  const maxP = info?.maxParty || 8, sName = nm(stores.find(s => s.id === st));
   async function book() {
     setErr("");
     if (!at) return setErr(tr("Pick a time."));
@@ -62,7 +62,7 @@ export function BookSheet() {
           <b className="mt-3 block text-lg font-semibold text-gray-900 dark:text-gray-50">{done.store} · {dayLbl(new Date(done.at))} at {timeLbl(new Date(done.at))}</b>
           <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{tr("A table for {n}, under {name}.", { n: party, name: name.trim() })} {info.note || tr("See you then!")}</p></div>
         : <div className="space-y-5">
-          {stores.length > 1 && <Field label={tr("Store")}><div className="flex flex-wrap gap-2">{stores.map(s => <Button key={s.id} type="button" variant="secondary" aria-pressed={s.id === st} onClick={() => setStore(s.id)} className={cx("h-10", s.id === st && "border-blue-500 dark:border-blue-500")}>{s.name}</Button>)}</div></Field>}
+          {stores.length > 1 && <Field label={tr("Store")}><div className="flex flex-wrap gap-2">{stores.map(s => <Button key={s.id} type="button" variant="secondary" aria-pressed={s.id === st} onClick={() => setStore(s.id)} className={cx("h-10", s.id === st && "border-blue-500 dark:border-blue-500")}>{nm(s)}</Button>)}</div></Field>}
           <Field label={tr("Guests")}><div className="flex items-center gap-3">
             <Button type="button" variant="secondary" aria-label={tr("Fewer guests")} disabled={party <= 1} onClick={() => setParty(p => Math.max(1, p - 1))} className="size-10 p-0"><RiSubtractLine className="size-5" /></Button>
             <span className="w-10 text-center text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-50" aria-live="polite">{party}</span>
@@ -102,7 +102,7 @@ export function BookingsSheet() {
       : !list.length ? <div className="py-10 text-center"><RiCalendarEventLine className="mx-auto size-10 text-gray-300 dark:text-gray-700" /><b className="mt-3 block text-base font-semibold text-gray-900 dark:text-gray-50">{tr("No bookings yet")}</b></div>
       : <div className="space-y-3">{err && <p role="alert" className="text-sm text-red-600 dark:text-red-500">{err}</p>}{list.map(b => { const d = new Date(b.at), st = STATUS[b.status] || STATUS.booked, ahead = b.status === "booked" && +d > o.now;
         return <Card key={b.id} className="flex items-start justify-between gap-3 p-4">
-          <div className="min-w-0"><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{o.m.branches.find(x => x.id === b.branch_id)?.name || o.m.brand.name}</b>
+          <div className="min-w-0"><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{nm(o.m.branches.find(x => x.id === b.branch_id)) || nm(o.m.brand)}</b>
             <small className="block text-xs text-gray-500 dark:text-gray-400">{dayLbl(d) === dmy(d) ? dmy(d) : dayLbl(d) + " · " + dmy(d)} · {timeLbl(d)} · {b.party} {b.party === 1 ? tr("guest") : tr("guests")}</small>
             {b.notes && <small className="mt-1 block truncate text-xs text-gray-500 dark:text-gray-400">{b.notes}</small>}</div>
           <div className="flex shrink-0 flex-col items-end gap-2"><Badge variant={st[1]}>{ahead ? tr("Booked") : tr(st[0])}</Badge>

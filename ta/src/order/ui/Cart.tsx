@@ -12,13 +12,13 @@ import { Textarea } from "@/components/tremor/Textarea";
 import { cx, focusRing } from "@/components/tremor/utils";
 import { sb } from "@/lib/supabase";
 import { PREVIEW } from "../lib/data";
-import { addrJoin, bcfg, brHoursToday, hrsLbl, brOpenNow, dayEn, dayLbl, isMine, minOrder, modLines, payList, rnd, slots, timeEn, timeLbl, totals, typeKey, zoneAt } from "../lib/logic";
+import { addrJoin, bcfg, brHoursToday, hrsLbl, brOpenNow, dayEn, dayLbl, isMine, lineNm, minOrder, modLines, payList, rnd, slots, timeEn, timeLbl, totals, typeKey, zoneAt } from "../lib/logic";
 import { useOrder } from "../lib/store";
 import type { Addr, CartLine } from "../lib/types";
 import { Err, Field, Note, PhoneField, Sec } from "./Fields";
 import { Sheet } from "./Sheet";
 import { isoNow, nowMs, setRef } from "@/lib/util";
-import { lbl, t as tr } from "../lib/i18n";
+import { lbl, nm, t as tr } from "../lib/i18n";
 
 const stepBtn = "size-8 rounded-full border-0 p-0 text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-900 [&>svg]:size-4";
 function Qty({ q, onChange, name }: { q: number; onChange: (d: 1 | -1) => void; name: string }) {
@@ -27,7 +27,7 @@ function Qty({ q, onChange, name }: { q: number; onChange: (d: 1 | -1) => void; 
     <b className="w-5 text-center text-sm font-semibold tabular-nums">{q}</b>
     <Button variant="ghost" type="button" className={stepBtn} onClick={e => { e.stopPropagation(); onChange(1); }} aria-label={tr("One more") + " " + name}><RiAddLine /></Button></span>;
 }
-const ModList = ({ i }: { i: CartLine }) => { const l = modLines(i); return l.length ? <ul className="mt-0.5 space-y-0.5 text-xs text-gray-500 dark:text-gray-400">{l.map((x, k) => <li key={k} className={x.startsWith(tr("Note: ")) ? "italic" : ""}>{x}</li>)}</ul> : null; };
+const ModList = ({ i }: { i: CartLine }) => { const l = modLines(i, useOrder().m); return l.length ? <ul className="mt-0.5 space-y-0.5 text-xs text-gray-500 dark:text-gray-400">{l.map((x, k) => <li key={k} className={x.startsWith(tr("Note: ")) ? "italic" : ""}>{x}</li>)}</ul> : null; };
 /** Basket → Your details: the two checkout steps on a Tremor ProgressBar */
 const Steps = ({ n }: { n: 1 | 2 }) => (
   <div className="mb-4">
@@ -69,11 +69,11 @@ export function BasketSheet() {
         <Button className="h-11 w-full justify-between px-4" disabled={low} onClick={() => o.openCart("details")}><span>{tr("Continue")}</span>{btnTotal(o, t.grand)}</Button></div>}>
       <Steps n={1} />
       <ul className="divide-y divide-gray-200 dark:divide-gray-800">{cart.map((i, ix) => (
-        <li key={ix}><div className="flex items-start gap-3 py-3"><Button type="button" variant="ghost" onClick={() => edit(ix)} aria-label={tr("Edit ") + i.name} className="flex min-w-0 flex-1 cursor-pointer items-start justify-start gap-3 h-auto whitespace-normal rounded-none border-0 p-0 text-start text-[length:inherit] font-normal text-inherit shadow-none transition-none hover:bg-transparent dark:text-inherit dark:hover:bg-transparent">
+        <li key={ix}><div className="flex items-start gap-3 py-3"><Button type="button" variant="ghost" onClick={() => edit(ix)} aria-label={tr("Edit ") + lineNm(o.m, i)} className="flex min-w-0 flex-1 cursor-pointer items-start justify-start gap-3 h-auto whitespace-normal rounded-none border-0 p-0 text-start text-[length:inherit] font-normal text-inherit shadow-none transition-none hover:bg-transparent dark:text-inherit dark:hover:bg-transparent">
           <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-gray-100 text-xs font-semibold tabular-nums text-gray-700 dark:bg-gray-900 dark:text-gray-300">{i.qty}</span>
-          <div className="min-w-0 flex-1"><b className="block text-sm font-medium text-gray-900 dark:text-gray-50">{i.name}</b><ModList i={i} />
+          <div className="min-w-0 flex-1"><b className="block text-sm font-medium text-gray-900 dark:text-gray-50">{lineNm(o.m, i)}</b><ModList i={i} />
             <span className="mt-1 block text-sm font-semibold text-gray-900 tabular-nums dark:text-gray-50">{usd(i.price * i.qty)}{show.cur2 === true && usd2(i.price * i.qty) && <small className="ms-2 text-xs font-normal text-gray-500 dark:text-gray-400">{usd2(i.price * i.qty)}</small>}</span></div></Button>
-          <Qty q={i.qty} name={i.name} onChange={d => step(ix, d)} /></div></li>))}</ul>
+          <Qty q={i.qty} name={lineNm(o.m, i)} onChange={d => step(ix, d)} /></div></li>))}</ul>
       <Totals />
       {low && <Note variant="warning">{(mode === "delivery" ? tr("Minimum order for this area is {x}.", { x: usd(min) }) : tr("Minimum order is {x}.", { x: usd(min) }))}</Note>}
     </Sheet>
@@ -92,8 +92,8 @@ export function CustSheet() {
       <ul className="divide-y divide-gray-200 dark:divide-gray-800">{lines.map(([i, ix]) => (
         <li key={ix} className="flex items-start gap-3 py-3">
           {p?.image_url ? <img src={p.image_url} alt="" className="size-14 shrink-0 rounded-lg object-cover" /> : <span className="flex size-14 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-300 dark:bg-gray-900 dark:text-gray-700"><RiImageLine className="size-6" /></span>}
-          <div className="min-w-0 flex-1"><b className="block text-sm font-medium text-gray-900 dark:text-gray-50">{i.name}</b><ModList i={i} /><span className="mt-1 block text-sm font-semibold tabular-nums">{o.usd(i.price * i.qty)}</span></div>
-          <Qty q={i.qty} name={i.name} onChange={d => step(ix, d)} /></li>))}</ul>
+          <div className="min-w-0 flex-1"><b className="block text-sm font-medium text-gray-900 dark:text-gray-50">{lineNm(o.m, i)}</b><ModList i={i} /><span className="mt-1 block text-sm font-semibold tabular-nums">{o.usd(i.price * i.qty)}</span></div>
+          <Qty q={i.qty} name={lineNm(o.m, i)} onChange={d => step(ix, d)} /></li>))}</ul>
     </Sheet>
   );
 }
@@ -122,8 +122,8 @@ function Details() {
     const bid = curBranch;
     if (!bid) { setErr(mode === "delivery" ? (addr ? tr("We don't deliver to this location. Change it from the top of the page.") : tr("Set your delivery location first.")) : tr("Choose a store first.")); setTimeout(() => o.setSheet({ k: "loc", view: "main" }), 900); return; }
     const later = when === "later" && !!co.schedule && !!b, atT = later ? new Date(+time) : null;
-    if (bcfg(m, bid).paused) return setErr(tr("{x} isn't taking web orders right now.", { x: b?.name || tr("This store") }));
-    if (!later && b && !brOpenNow(b, mode)) { const hh = brHoursToday(b); return setErr(tr("{x} is closed now", { x: b.name }) + (hh && !hh.endsWith("closed today") ? " · " + tr("opening hours today") + " " + hrsLbl(hh) : "") + ". " + (co.schedule ? tr("Schedule your order instead.") : tr("Please order when it's open."))); }
+    if (bcfg(m, bid).paused) return setErr(tr("{x} isn't taking web orders right now.", { x: nm(b) || tr("This store") }));
+    if (!later && b && !brOpenNow(b, mode)) { const hh = brHoursToday(b); return setErr(tr("{x} is closed now", { x: nm(b) }) + (hh && !hh.endsWith("closed today") ? " · " + tr("opening hours today") + " " + hrsLbl(hh) : "") + ". " + (co.schedule ? tr("Schedule your order instead.") : tr("Please order when it's open."))); }
     if (later && !(atT && +atT)) return setErr(tr("Pick a time for your order."));
     const need: [string, string][] = [["cName", name], ["cPhone", phone], ...(mode === "delivery" ? [["cA_street", af.street], ["cA_building", af.building], ["cA_floor", af.floor]] as [string, string][] : [])];
     for (const [id, v] of need) if (!String(v || "").trim()) { document.getElementById(id)?.focus(); return setErr(tr("Please fill in the required fields.")); }

@@ -18,7 +18,7 @@ import { MODE_ICON } from "./head-lib";
 import { Err, Field, Sec } from "./Fields";
 import { Row, Sheet } from "./Sheet";
 import { setRef } from "@/lib/util";
-import { isAr, lbl, t as tr } from "../lib/i18n";
+import { isAr, lbl, nm, t as tr } from "../lib/i18n";
 
 // ---------- Google Maps, only when the brand saved a key (Web Ordering settings) ----------
 interface GLatLng { lat(): number; lng(): number }
@@ -104,7 +104,7 @@ function Main() {
     return <div className="space-y-1">{list.length ? list.map(b => { const x = bcfg(m, b.id), op = brOpenNow(b, mode, new Date(o.now)), ok = (op || !!o.co.schedule) && !x.paused, hh = brHoursToday(b), on = branchId === b.id;
       return <Card asChild key={b.id} className={cx("flex w-full items-start gap-3 px-3 py-3 shadow-none disabled:opacity-50", on ? "border-blue-500 dark:border-blue-500" : "border-transparent bg-transparent hover:bg-gray-50 dark:border-transparent dark:bg-transparent dark:hover:bg-gray-900")}><button type="button" disabled={!ok} onClick={() => o.pickBranch(b.id)}>
         <span className="flex shrink-0 text-gray-500 dark:text-gray-400 [&>svg]:size-5">{MODE_ICON[mode]}</span>
-        <span className="min-w-0 flex-1"><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{b.name}</b>
+        <span className="min-w-0 flex-1"><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{nm(b)}</b>
           <small className="block text-xs text-gray-500 dark:text-gray-400">{x.paused ? tr("Not taking orders now") : <>{op ? <em className="font-medium text-emerald-700 not-italic dark:text-emerald-500">{tr("Open")}</em> : tr("Closed now")}{hh ? " · " + hrsLbl(hh) : ""}</>}{mode === "takeaway" && x.prep ? " · ready in ~" + x.prep + " min" : ""}</small>
           {x.address && <small className="block text-xs text-gray-500 dark:text-gray-400">{x.address}</small>}</span>
         {on && <RiCheckLine className="size-5 shrink-0 text-blue-600 dark:text-blue-400" />}</button></Card>; }) : <p className="text-sm text-gray-500 dark:text-gray-400">{tr("No store takes these orders right now.")}</p>}</div>;
@@ -145,7 +145,7 @@ function MapView({ s }: { s: Extract<S, { k: "loc" }> }) {
   return <>
     <PinMap start={start} zoom={d.lat != null ? 17 : 16} onMove={(a, b) => setPt([a, b])} gpsTo={gpsTo} />
     <div aria-live="polite" className="mt-3 min-h-11">{pt && (z
-      ? <Callout variant="success" icon={RiCheckLine} title={tr("Delivered by {x}", { x: zb?.name || o.m.brand.name }) + " · " + o.usd(z.fee) + (z.eta ? " · " + tr("about {n} min", { n: z.eta }) : "")} className="px-3 py-2.5" />
+      ? <Callout variant="success" icon={RiCheckLine} title={tr("Delivered by {x}", { x: nm(zb) || nm(o.m.brand) }) + " · " + o.usd(z.fee) + (z.eta ? " · " + tr("about {n} min", { n: z.eta }) : "")} className="px-3 py-2.5" />
       : <Callout variant="error" icon={RiErrorWarningLine} title={tr("We don't deliver to this spot yet")} className="px-3 py-2.5" />)}</div>
     <Button className="mt-3 h-11 w-full" onClick={confirm} disabled={!pt}>{tr("Confirm location")}</Button>
   </>;

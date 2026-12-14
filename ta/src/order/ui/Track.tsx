@@ -8,12 +8,12 @@ import { Card } from "@/components/tremor/Card";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/tremor/Dialog";
 import { Tracker } from "@/components/tremor/Tracker";
 import { cx } from "@/components/tremor/utils";
-import { bcfg, dmy, timeLbl, tkLive, tkStep, tkSteps, tkTitle } from "../lib/logic";
+import { bcfg, dmy, lineNm, timeLbl, tkLive, tkStep, tkSteps, tkTitle } from "../lib/logic";
 import { useFocusBack } from "@/lib/focus-back";
 import { useOrder } from "../lib/store";
 import type { Mode } from "../lib/types";
 import { MODE_ICON } from "./head-lib";
-import { t as tr } from "../lib/i18n";
+import { nm, t as tr } from "../lib/i18n";
 
 const modeOf = (t?: string): Mode => (t === "pickup" ? "takeaway" : t === "dinein" ? "dinein" : "delivery");
 
@@ -45,9 +45,9 @@ function Body() {
     {tkLive(x) && np === "granted" && <Callout variant="success" title={tr("Notifications are on for this order")} icon={RiCheckLine} className="px-3.5 py-3" />}
     <Card className="p-4">
       <div className="flex items-center gap-3"><span aria-hidden="true" className="flex shrink-0 text-gray-500 dark:text-gray-400 [&>svg]:size-5">{MODE_ICON[modeOf(x.type)]}</span>
-        <div className="min-w-0 flex-1"><b className="block text-sm font-semibold">{br?.name || m.brand.name}</b><small className="text-xs text-gray-500 dark:text-gray-400">{x.type === "delivery" ? tr("Delivery") : x.type === "pickup" ? tr("Pickup") : tr("In-Store")} · {isNaN(+d) ? "" : dmy(d) + " · " + timeLbl(d)}</small></div>
+        <div className="min-w-0 flex-1"><b className="block text-sm font-semibold">{nm(br) || nm(m.brand)}</b><small className="text-xs text-gray-500 dark:text-gray-400">{x.type === "delivery" ? tr("Delivery") : x.type === "pickup" ? tr("Pickup") : tr("In-Store")} · {isNaN(+d) ? "" : dmy(d) + " · " + timeLbl(d)}</small></div>
         {ph && <Button asChild variant="light" className="size-10 rounded-full p-0 bg-gray-100 text-gray-900 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-50 dark:hover:bg-gray-900"><a href={"tel:" + ph} aria-label={tr("Call the restaurant")}><RiPhoneLine className="size-5" /></a></Button>}</div>
-      <ul className="mt-3 space-y-1.5 border-t border-gray-200 pt-3 text-sm dark:border-gray-800">{its.map((it, k) => <li key={k} className="flex gap-2"><span className="text-gray-500 dark:text-gray-400 tabular-nums">{+it.qty || 1}×</span><b className="flex-1 font-medium">{it.name}</b><span className="tabular-nums">{usd((+it.price || 0) * (+it.qty || 1))}</span></li>)}</ul>
+      <ul className="mt-3 space-y-1.5 border-t border-gray-200 pt-3 text-sm dark:border-gray-800">{its.map((it, k) => <li key={k} className="flex gap-2"><span className="text-gray-500 dark:text-gray-400 tabular-nums">{+it.qty || 1}×</span><b className="flex-1 font-medium">{lineNm(m, it)}</b><span className="tabular-nums">{usd((+it.price || 0) * (+it.qty || 1))}</span></li>)}</ul>
       <div className="mt-3 flex justify-between border-t border-gray-200 pt-3 text-sm font-semibold dark:border-gray-800"><span>{tr("Total")}</span><span className="tabular-nums">{usd(+(x.total || 0) || 0)}</span></div>
     </Card>
     {tk.wa && (x.id === "_new" || x.id === tk.placed) && <Button asChild variant="secondary" className="gap-1.5 h-11 w-full"><a href={tk.wa} target="_blank" rel="noopener"><RiWhatsappLine className="size-5" />{tr("Send it on WhatsApp")}</a></Button>}

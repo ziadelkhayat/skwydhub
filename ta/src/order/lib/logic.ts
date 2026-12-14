@@ -4,7 +4,7 @@ import { addDay, dayStart, dowOf, wall } from "@/skwyd/ui/date-lib";
 import type { Addr, Branch, CartLine, Category, Menu, Mode, ModOption, Option, Product, Promo, Prices } from "./types";
 import { area, inside } from "@/lib/geo";
 import { hoursText, openAt } from "@/lib/hours";
-import { dLoc, isAr, t } from "./i18n";
+import { dLoc, isAr, nm, t } from "./i18n";
 
 /** the store's time zone (the business's, from the server with the menu): opening hours, time slots, promotions and dates
  *  use it, as the server's order check does, whatever the customer's phone clock says */
@@ -62,7 +62,7 @@ interface Section { c: Category; list: Product[]; subs: [Category, Product[]][];
 /** the categories to show and their items (sub-categories show inside their category, under their own heading) */
 export function sections(at: At, q: string, soldOut: boolean): Section[] {
   const { m, branch: b } = at, kids = kidIds(m), ql = q.trim().toLowerCase();
-  const vis = visible(at).filter(p => !kids.has(p.id) && (!(p.variants || []).some(v => v.productId) || kidsOf(at, p).length) && (soldOut || !oos(at, p)) && (!ql || (p.name + " " + (p.description || "")).toLowerCase().includes(ql)));
+  const vis = visible(at).filter(p => !kids.has(p.id) && (!(p.variants || []).some(v => v.productId) || kidsOf(at, p).length) && (soldOut || !oos(at, p)) && (!ql || [p.name, p.description, p.name_ar, p.description_ar].join(" ").toLowerCase().includes(ql)));
   const onC = m.cats.filter(c => !(b && off(c.inactive_branch_ids, b, b + ":online")));
   const isTop = (c: Category) => !catPar(c) || !onC.some(x => x.id === catPar(c));
   const subsOf = (id: string) => onC.filter(c => catPar(c) === id && !isTop(c) && vis.some(p => inCat(c, p)));
@@ -101,8 +101,12 @@ export function modData(at: At, p: Product): Link[] {
 export const itRule = (l: Link) => { const mn = l.min, mx = l.max; if (mn && mx && mn === mx) return t("Choose {n}", { n: mn }); if (mn && mx) return t("Choose {n} to {m}", { n: mn, m: mx }); if (mn) return t("Choose at least {n}", { n: mn }); if (mx) return t("Choose up to {n}", { n: mx }); return t("Optional"); };
 /** the same line in the basket: same item, same options (and the same note) */
 export const lineKey = (productId: string, options?: Option[], note?: string) => productId + "|" + (options || []).map(x => x.id).sort().join(",") + "|" + (note || "");
+/** a basket or order line's item name on screen: the menu's Arabic name on the Arabic page (the line itself keeps the English one the restaurant gets) */
+export const lineNm = (m: Menu, i: { productId?: string; name?: string }) => (isAr() && m.products.find(p => p.id === i.productId)?.name_ar?.trim()) || i.name || "";
+/** an option's name on screen, the same way */
+export const optNm = (m: Menu, x: { id: string; name: string }) => (isAr() && m.mopts.find(o => o.id === x.id)?.name_ar?.trim()) || x.name;
 /** one line per option ("2× Cheese"), then the item note */
-export function modLines(i: CartLine) { return modLinesEn(i).map(x => (x.startsWith("Note: ") ? t("Note:") + " " + x.slice(6) : x)); }
+export function modLines(i: CartLine, m?: Menu) { if (m && isAr() && Array.isArray(i.options) && i.options.length) i = { ...i, options: i.options.map(x => ({ ...x, name: optNm(m, x) })) }; return modLinesEn(i).map(x => (x.startsWith("Note: ") ? t("Note:") + " " + x.slice(6) : x)); }
 function modLinesEn(i: CartLine) {
   if (Array.isArray(i.options) && i.options.length) { const t: { name: string; n: number }[] = []; i.options.forEach(x => { const f = t.find(y => y.name === x.name); if (f) f.n++; else t.push({ name: x.name, n: 1 }); });
     return [...t.map(x => (x.n > 1 ? x.n + "× " : "") + x.name), ...(i.note ? ["Note: " + i.note] : [])]; }
@@ -161,9 +165,9 @@ function promoBest(at: At, cart: CartLine[]) {
 }
 export function promoLine(m: Menu, p: Promo, money: (n: number | string | undefined) => string) {
   const v = p.valueType === "fixed" ? money(p.value) : (+(p.value || 0) || 0) + "%", L = (a: string[]) => a.slice(0, 3).join(", ");
-  const names = (ids?: string[]) => (ids || []).map(id => m.products.find(x => x.id === id)?.name).filter(Boolean) as string[];
+  const names = (ids?: string[]) => (ids || []).map(id => nm(m.products.find(x => x.id === id))).filter(Boolean) as string[];
   if (p.type === "disc") return +(p.minOrder || 0) ? t("{v} off your order over {x}", { v, x: money(p.minOrder) }) : t("{v} off your order", { v });
-  if (p.type === "itemdisc") { const n = [...names(p.itemIds), ...((p.categoryIds || []).map(id => m.cats.find(c => c.id === id)?.name).filter(Boolean) as string[])]; return t("{v} off {x}", { v, x: n.length ? L(n) : t("selected items") }); }
+  if (p.type === "itemdisc") { const n = [...names(p.itemIds), ...((p.categoryIds || []).map(id => nm(m.cats.find(c => c.id === id))).filter(Boolean) as string[])]; return t("{v} off {x}", { v, x: n.length ? L(n) : t("selected items") }); }
   if (p.type === "bxgy") { const b = names(p.buyIds), g = names(p.getIds), pc = p.getPct == null ? 100 : +p.getPct; return t("Buy {n} {x}, get {m} {y} {z}", { n: +(p.buyQty || 1), x: L(b), m: +(p.getQty || 1), y: L(g), z: pc >= 100 ? t("free") : t("{p}% off", { p: pc }) }).replace(/\s+/g, " ").replace(" ,", ","); }
   if (p.type === "freeitem") { const n = names(p.freeIds); return t("Free {x}", { x: n.length ? L(n) : t("item") }) + (+(p.minOrder || 0) ? " " + t("on orders over {x}", { x: money(p.minOrder) }) : ""); }
   if (p.type === "bundle") { const n = names(p.bundleIds); return t("{x} for {y}", { x: n.length ? L(n) : t("Bundle"), y: money(p.bundlePrice) }); }

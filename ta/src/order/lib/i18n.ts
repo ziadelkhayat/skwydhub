@@ -32,3 +32,8 @@ export const loc = (en?: string | null, ar?: string | null) => (LANG === "ar" &&
 export const dLoc = () => (LANG === "ar" ? "ar-u-nu-latn" : "en-US");
 /** an address label as saved (Home, Work, Other…, kept in English in the data), shown in the page's language; a name the customer typed stays as it is */
 export const lbl = (s?: string | null) => (s && ["Home", "Work", "Other", "Address", "Current location", "Pinned location"].includes(s) ? t(s) : s || "");
+
+/** a name from the back office: the Arabic one on the Arabic page when it is filled in, else the English one */
+export const nm = (x?: { name?: string | null; name_ar?: string | null } | null): string => (isAr() && x?.name_ar?.trim()) || x?.name || "";
+/** a product's description, the same way */
+export const dsc = (x?: { description?: string | null; description_ar?: string | null } | null): string => (isAr() && x?.description_ar?.trim()) || x?.description || "";
