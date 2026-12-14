@@ -12,7 +12,7 @@ import { Table, TableBody, TableCell, TableRoot, TableRow } from "@/components/t
 import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
 import { kidsOf, lineKey, modData, itRule, priceOf, rnd, type Link } from "../lib/logic";
-import { useFocusBack } from "../lib/focus-back";
+import { useFocusBack } from "@/lib/focus-back";
 import { useOrder, type ItemOpen } from "../lib/store";
 import type { CartLine, Option, Product } from "../lib/types";
 

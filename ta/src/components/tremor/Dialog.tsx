@@ -3,6 +3,8 @@
 import * as DialogPrimitives from "@radix-ui/react-dialog"
 import React from "react"
 
+import { useReturnFocus } from "@/lib/focus-back"
+
 import { cx, focusRing } from "./utils"
 
 const Dialog = (
@@ -50,7 +52,9 @@ DialogOverlay.displayName = "DialogOverlay"
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitives.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitives.Content>
->(({ className, children, ...props }, forwardedRef) => {
+>(({ className, children, onOpenAutoFocus, onCloseAutoFocus, ...props }, forwardedRef) => {
+  // local change: focus goes back to what opened the window (Radix only does this for a Trigger)
+  const back = useReturnFocus(onOpenAutoFocus, onCloseAutoFocus)
   return (
     <DialogPortal>
       <DialogOverlay>
@@ -69,6 +73,7 @@ const DialogContent = React.forwardRef<
             className,
           )}
           {...props}
+          {...back}
         >
           {children}
         </DialogPrimitives.Content>
