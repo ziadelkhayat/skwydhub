@@ -5,7 +5,7 @@
 import { cloneElement, isValidElement, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Image, Pressable, ScrollView, View, type TextStyle } from "react-native";
 import { useScreen } from "../lib/screen";
-import { can, comboGroups, comboOk, isCombo, DEC, rnd, orderDisc, pinsOn, chg2, CUR2, fullyBack, num2, type Disc, addrJoin, addrParts, retLeft, custMissing, posSources, type Cust, allowedTypes, newId, openShift, orderFields, saleBlock, kidsOf, lineKey, lineNet, menu, modData, modLabel, money, money2, prodOos, prodPrice, tilePrice, totals, type Ctx, type Line, type OType, lineDiscs, dsAll, dsHere } from "../lib/pos";
+import { giftTypes, can, comboGroups, comboOk, isCombo, DEC, rnd, orderDisc, pinsOn, chg2, CUR2, fullyBack, num2, type Disc, addrJoin, addrParts, retLeft, custMissing, posSources, type Cust, allowedTypes, newId, openShift, orderFields, saleBlock, kidsOf, lineKey, lineNet, menu, modData, modLabel, money, money2, prodOos, prodPrice, tilePrice, totals, type Ctx, type Line, type OType, lineDiscs, dsAll, dsHere } from "../lib/pos";
 import { ComboPicker, LineExtras, ModPicker, NumberAsk, Sheet, VariantPicker, type ComboPicked, type LineEdit, type Picked } from "./Pickers";
 import { ChangeShown, PayDialog, type Paid } from "./Pay";
 import { TillDialog } from "./Till";
@@ -23,7 +23,7 @@ import { CustomerDialog } from "./Customer";
 import { appSet, kitchenText, printJob, printerHas, receiptText } from "../lib/print";
 import { Bubble, note, notify, touched } from "./Bubble";
 import { extraSt, OrdersList, PDBoard } from "./Boards";
-import { ReasonAsk, type Held } from "./Extras";
+import { GiftSell, ReasonAsk, type Held } from "./Extras";
 import type { Row } from "../lib/db";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useStore } from "../lib/store";
@@ -112,6 +112,16 @@ export function Register() {
       if (i >= 0) return c.map((l, j) => (j === i ? reDisc({ ...l, qty: l.qty + (pk.qty || 1) }) : l));
       return [...c, { productId: p.id, name: p.name, price: pk.unitPrice, qty: pk.qty || 1, ...(pk.options.length ? { options: pk.options } : {}), ...(pk.note ? { note: pk.note } : {}), ...(pk.options.length || pk.note ? { mods: modLabel(pk.mods, pk.note) } : {}) }];
     });
+  };
+  // Functions → Sell Gift Card: the card goes into the cart as its own line (no tax, one card per code); it is issued when the sale is paid
+  const sellGift = async () => {
+    if (preview) unpreview(); if (ro) reset(); else if (live_eo) return say("Sell a gift card in a new order");
+    const r = await ask<{ type: any; code: string; amount: number } | null>(done => <GiftSell types={giftTypes(S)} money={cur} onDone={done} check={async c => {
+      if (cart.some(l => l.giftCard?.code === c)) return "This code is already in the order.";
+      if (!sb) return "Selling a gift card needs a connection.";
+      const { data, error } = await sb.rpc("skwyd_gift_info", { p_code: c }); if (error) return "Couldn't check the code. Check the connection.";
+      return data?.found ? "This gift card code is already used." : null; }} />);
+    if (r) setCart(c => [...c, { productId: "gift:" + r.type.id, name: r.type.name + " · " + r.code, price: r.amount, qty: 1, giftCard: { id: r.type.id, code: r.code } }]);
   };
   // a combo (Catalog → Combos): its choices, then the modifiers of each item picked that has them; each pick is kept on the line as an
   // option (id cmb:…, its item, the extra and the item's own options' price), so the cart, kitchen and receipt show them as options,
@@ -217,6 +227,7 @@ export function Register() {
   const busy = useRef(false);
   const saveOrder = async (keep = false): Promise<Row | null> => {
     if (busy.current || !cart.length || !ready(false)) return null;
+    if (cart.some(l => l.giftCard)) { say("A gift card is paid for at once: take the payment"); return null; }
     busy.current = true;
     try {
       if (live_eo) { const upd = { ...fields(), updatedAt: new Date().toISOString() }, o = { ...live_eo, ...upd }; write("orders", live_eo.id, upd); saveTags(live_eo.id);
@@ -236,7 +247,18 @@ export function Register() {
     const house = async (haId: string) => { if (!sb) return "The house account needs a connection.";
       no ||= await takeNo(); const { error } = await sb.from("house_account_txns").insert({ customer_id: haId, kind: "charge", amount: rnd(t.total, DEC(S)), method: "House Account", order_id: oid, order_ref: String(no), branch_id: device!.branchId, created_by: who() });
       if (error) return "The house account charge failed: " + error.message; charged = true; return null; };
-    const p = await ask<Paid | null | "split">(done => <PayDialog x={x} total={t.total} phone={live_eo?.phone || cust.phone} onHouse={house} onDone={done} onSplit={() => done("split")} />);
+    // Gift cards: the cards sold in this sale are issued (their balance starts) before it is saved, and a Gift Card payment takes the amount
+    // off the card. Both need a connection; on an error the payment window stays open and nothing is saved. Each is kept once per order,
+    // so trying again doesn't issue or charge a card twice
+    const gifts = cart.filter(l => l.giftCard);
+    const issue = gifts.length ? async () => { if (!sb) return "Selling a gift card needs a connection.";
+      for (const l of gifts) { const { error } = await sb.rpc("skwyd_gift_issue", { p_code: l.giftCard!.code, p_gift_card_id: l.giftCard!.id, p_name: l.name.replace(/ · [A-Z0-9]+$/, ""), p_amount: rnd(l.price * l.qty, DEC(S)), p_order: oid, p_branch: device!.branchId, p_customer: null });
+        if (error) return `Gift card ${l.giftCard!.code} wasn't issued: ${error.message}`; }
+      return null; } : undefined;
+    const redeem = (key: string, amount: number) => async (code: string) => { if (!sb) return "The gift card needs a connection.";
+      const { error } = await sb.rpc("skwyd_gift_redeem", { p_code: code, p_amount: rnd(amount, DEC(S)), p_order: key }); return error ? error.message : null; };
+    const p = await ask<Paid | null | "split">(done => <PayDialog x={x} total={t.total} phone={live_eo?.phone || cust.phone} onHouse={house} onGift={redeem(oid, t.total)} onPaid={issue} onDone={done}
+      onSplit={gifts.length ? undefined : () => done("split")} />);
     if (!p) return;
     if (busy.current && !charged) return say("Still saving the last sale. Try again.");   // a charged house account is always saved
     const now = new Date().toISOString(), total = t.total, dec = DEC(S);
@@ -245,7 +267,7 @@ export function Register() {
       const parts = await ask<number[] | null>(done => <SplitDialog x={x} total={total} cur={cur} onDone={done} />); if (!parts) return;
       const paid: Paid[] = [];
       for (let i = 0; i < parts.length; i++) {
-        const r = await ask<Paid | null>(done => <PayDialog x={x} total={parts[i]} title={`Part ${i + 1} of ${parts.length}`} onDone={done} />);
+        const r = await ask<Paid | null>(done => <PayDialog x={x} total={parts[i]} title={`Part ${i + 1} of ${parts.length}`} onGift={redeem(oid + "-" + (i + 1), parts[i])} onDone={done} />);
         if (!r) {
           if (!i) return say("Split cancelled");
           // parts already paid are never thrown away: pay this part after all, or save the paid parts and keep the rest as an open order
@@ -381,6 +403,7 @@ export function Register() {
   const qty = (i: number, d: number) => { const l = cart[i];
     if (ro || live_eo?.status === "pending") return live_eo?.status === "pending" ? say("Accept the order first") : undefined;   // a done order: no message
     if (d < 0 && l?.saved && l.qty - 1 < l.saved) return action("Void");   // an item already sent is voided, with a manager's approval
+    if (d > 0 && l?.giftCard) return say("One card per code: sell another gift card for a second one");
     setQty(i, d); };
   const setQty = (i: number, d: number) => setCart(c => c.flatMap((l, j) => (j !== i ? [l] : l.qty + d <= 0 ? [] : [reDisc({ ...l, qty: +(l.qty + d).toFixed(3) })])));
   const reDisc = (l: Line): Line => { const dec = DEC(S); return l.discs?.length ? { ...l, disc: lineDiscs(l, dec) } : l.discPct ? { ...l, disc: rnd(l.price * l.qty * Math.min(100, l.discPct) / 100, dec) } : l.disc ? { ...l, disc: Math.min(l.disc, rnd(l.price * l.qty, dec)) } : l; };
@@ -612,6 +635,7 @@ export function Register() {
             <View style={{ paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderColor: C.line2, marginBottom: 4 }}><T w="s" size={15}>{cashier?.name || device!.name}</T><T size={12.5} color={C.mut}>{[branch?.name, device!.name].filter(Boolean).join(" · ")}</T></View>
             <MenuItem icon="till" label={openShift(x) ? "Close Till" : "Open Till"} onPress={() => { setMore(false); if (!can(S, cashier, "pos_shift")) return say("Your role doesn't allow opening or closing the till."); tillDlg(); }} />
             <MenuItem icon="dayend" label="End of Day" onPress={() => { setMore(false); if (!can(S, cashier, "pos_endday")) return say("Your role doesn't allow ending the day."); const b = endDayBlock(x); if (b) return say(b); setDlg(<EndDayDialog x={x} onDone={m => { setDlg(null); done(m); }} />); }} />
+            {giftTypes(S).length ? <MenuItem icon="tag" label="Sell Gift Card" onPress={() => { setMore(false); void sellGift(); }} /> : null}
             {types.includes("delivery") ? <MenuItem icon="scooter" label="Drivers" onPress={() => { setMore(false); setDlg(<DriversDialog x={x} onOpen={openFrom} onClose={() => setDlg(null)} />); }} /> : null}
             <MenuItem icon="chart" label="Reports" onPress={() => { setMore(false); if (!can(S, cashier, "pos_reports") && !can(S, cashier, "pos_endday")) return say("Your role doesn't allow POS reports."); setDlg(<ReportsDialog x={x} say={say} onClose={() => setDlg(null)} />); }} />
             <MenuItem icon="device" label="Printers & Devices" onPress={() => { setMore(false); if (!can(S, cashier, "pos_settings")) return say("Your role doesn't allow device settings."); setDlg(<PrintersDialog x={x} onClose={() => setDlg(null)} />); }} />

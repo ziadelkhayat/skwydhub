@@ -1,6 +1,7 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // Payment, split check, open / close till and end of day, from Tremor: dialogs, radio cards, tabs, buttons, a keypad.
-import { RiBankCardLine, RiCashLine, RiMoreFill, RiUserLine } from "@remixicon/react";
+import { RiBankCardLine, RiCashLine, RiGiftLine, RiMoreFill, RiUserLine } from "@remixicon/react";
+import { Input as FInput } from "@/components/tremor/Input";
 import { Button } from "@/components/tremor/Button";
 import { Callout } from "@/components/tremor/Callout";
 import { Card } from "@/components/tremor/Card";
@@ -8,20 +9,29 @@ import { RadioCardGroup, RadioCardIndicator, RadioCardItem } from "@/components/
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { cx } from "@/components/tremor/utils";
 import { useEffect, useState } from "react";
-import { bizDate, chg2, CUR2, DEC, due2, rd, expectedCash, money, money2, newId, normPhone, num2, openDay, openShift, payMethods, phoneVariants, quickTender, shiftSales, type Ctx, type PayMethod } from "../lib/pos";
+import { bizDate, chg2, CUR2, DEC, due2, rd, expectedCash, money, money2, newId, normPhone, num2, openDay, openShift, payMethods, giftCode, giftTypes, phoneVariants, quickTender, shiftSales, type Ctx, type PayMethod } from "../lib/pos";
 import { useStore } from "../lib/store-lib";
 import { NumPad, PadBubble, Sheet, Stepper } from "./Pickers";
 import { touchUI } from "./touch-lib";
+import { Keyboard } from "./Touch";
 
 const pad = (set: (f: (s: string) => string) => void) => (k: string) => set(s => k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 10 ? s : s === "0" ? k : s + k);
 const Stat = ({ l, v }: { l: string; v: string }) => <Card className="p-3 dark:border-gray-800"><p className="text-xs text-gray-500 dark:text-gray-400">{l}</p><p className="text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v}</p></Card>;
 
-export type Paid = { method: string; type: string; methodId: string; tendered: number; change: number; tendered1?: number; tendered2?: number; currency2?: string; rate2?: number; decimals2?: number };
+export type Paid = { method: string; type: string; methodId: string; giftCode?: string; tendered: number; change: number; tendered1?: number; tendered2?: number; currency2?: string; rate2?: number; decimals2?: number };
 // onHouse: charges the house account before the sale completes; an error message keeps the window open (nothing is saved)
-export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse }: { x: Ctx; total: number; onDone: (p: Paid | null) => void; title?: string; onSplit?: () => void; phone?: string; onHouse?: (customerId: string) => Promise<string | null> }) {
+// onGift: takes the amount off a gift card (Gift Card payment, when gift cards are set up); onPaid: runs first whatever the payment
+// (issues the gift cards sold in this sale). Both work like onHouse: an error keeps the window open, and each can safely run again
+export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse, onGift, onPaid }: { x: Ctx; total: number; onDone: (p: Paid | null) => void; title?: string; onSplit?: () => void; phone?: string; onHouse?: (customerId: string) => Promise<string | null>; onGift?: (code: string) => Promise<string | null>; onPaid?: () => Promise<string | null> }) {
   const { sb } = useStore();
   // House Account: charged to the customer's account, paid later (the customer needs it enabled in the back office)
-  const pms = [...payMethods(x), ...(onHouse && String(phone || "").replace(/\D/g, "").length >= 6 ? [{ id: "house", name: "House Account", type: "house" }] : [])], [pm, setPm] = useState<PayMethod>(pms[0]), [busy, setBusy] = useState(false), c2 = CUR2(x.S);
+  const pms = [...payMethods(x), ...(onHouse && String(phone || "").replace(/\D/g, "").length >= 6 ? [{ id: "house", name: "House Account", type: "house" }] : []),
+    ...(onGift && giftTypes(x.S).length ? [{ id: "gift", name: "Gift Card", type: "gift" }] : [])], [pm, setPm] = useState<PayMethod>(pms[0]), [busy, setBusy] = useState(false), c2 = CUR2(x.S);
+  // Gift Card: the code, then its balance from the server; the card has to cover the whole amount (Split Check pays the rest another way)
+  const [gc, setGc] = useState(""), [gi, setGi] = useState<{ code: string; name: string; balance: number } | null | "none" | "err" | "load">(null);
+  const giftCheck = async () => { const c = giftCode(gc); if (c.length < 4 || !sb) return setGi(sb ? "none" : "err"); setGi("load");
+    try { const { data, error } = await sb.rpc("skwyd_gift_info", { p_code: c }); if (error) throw error; setGi(data?.found ? { code: data.code, name: data.name || "Gift card", balance: rd(+data.balance || 0, DEC(x.S)) } : "none"); } catch { setGi("err"); } };
+  const giftOk = pm.type !== "gift" || (typeof gi === "object" && !!gi && gi.balance >= total - 0.0005);
   // cash can be given in the main currency, the second one, or both: one amount per currency, one pad for the one selected
   const [cur, setCur] = useState<1 | 2>(1), [v1, setV1] = useState(""), [v2, setV2] = useState(""), [touched, setTouched] = useState(false);
   const m = (n: number) => money(x.S, n), cash = pm.type === "cash";
@@ -44,9 +54,11 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse }: 
   // Exact, then every quick amount set in the back office that covers what's due (a note smaller than the bill can't pay it)
   const dueNow = cur === 2 && c2 ? due2(x.S, total) : total;
   const quick = [dueNow, ...quickTender(x.S, cur === 2 && c2 ? 2 : 1).filter(q => q > dueNow + 1e-9)];
-  const done = async () => { if (short || busy) return; setBusy(true); setHaErr("");
+  const done = async () => { if (short || busy || !giftOk) return; setBusy(true); setHaErr("");
+    if (onPaid) { const err = await onPaid(); if (err) { setHaErr(err); setBusy(false); return; } }
+    if (pm.type === "gift") { const err = gi && typeof gi === "object" && onGift ? await onGift(gi.code) : "Check the gift card first."; if (err) { setHaErr(err); setBusy(false); return; } }
     if (pm.type === "house") { const err = ha && typeof ha === "object" && onHouse ? await onHouse(ha.id) : "Couldn't check the house account."; if (err) { setHaErr(err); setBusy(false); return; } }
-    onDone({ method: pm.name, type: pm.type, methodId: pm.id, tendered: rd(cash ? paid : total, DEC(x.S)), change: rd(cash ? change : 0, DEC(x.S)),
+    onDone({ method: pm.name, type: pm.type, methodId: pm.id, ...(pm.type === "gift" && gi && typeof gi === "object" ? { giftCode: gi.code } : {}), tendered: rd(cash ? paid : total, DEC(x.S)), change: rd(cash ? change : 0, DEC(x.S)),
       ...(cash && c2 && a2 ? { tendered1: a1, tendered2: a2, currency2: c2.code, rate2: c2.rate, decimals2: c2.dec } : {}) }); };
   const box = (which: 1 | 2) => { const on = cur === which, v = which === 1 ? (touched ? v1 : v2 ? "" : String(total)) : v2;
     return <Card key={which} asChild className={cx("flex-1 px-4 py-3 text-left dark:border-gray-800", on && "border-blue-500 bg-blue-50 ring-2 ring-blue-200 dark:border-blue-500 dark:bg-blue-500/10 dark:ring-blue-700/30")}><button type="button" onClick={() => setCur(which)}>
@@ -56,13 +68,13 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse }: 
       {onSplit ? <Button variant="secondary" className="h-11" disabled={busy} onClick={onSplit}>Split Check</Button> : null}
       <span className="flex-1" />
       <Button variant="secondary" className="h-11" disabled={busy} onClick={() => onDone(null)}>Cancel</Button>
-      <Button className="h-11 px-6" disabled={busy || short || !haOk} onClick={() => void done()}>Complete Sale</Button></>}>
+      <Button className="h-11 px-6" disabled={busy || short || !haOk || !giftOk} onClick={() => void done()}>Complete Sale</Button></>}>
       {/* on the tablet: three columns that all fit, the keypad fixed on the right (no bubble) */}
       <div className={cx("grid gap-6", fixedPad ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_min(300px,38dvh)] items-start" : "md:grid-cols-[1fr_320px]")}>
         <div className="space-y-3">
           <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-800 dark:bg-gray-900/50"><p className="text-sm font-medium text-gray-500 dark:text-gray-400">Amount due</p><p className="mt-0.5 text-4xl font-bold tabular-nums text-gray-900 dark:text-gray-50">{m(total)}</p>{money2(x.S, total) ? <p className="text-sm text-gray-500 dark:text-gray-400">≈ {money2(x.S, total)}</p> : null}</div>
           <RadioCardGroup aria-label="Payment method" value={pm.id} onValueChange={id => { const z = pms.find(y => y.id === id); if (z) { setPm(z); setV1(""); setV2(""); setTouched(false); } }}>
-            {pms.map(z => { const PI = z.type === "cash" ? RiCashLine : z.type === "card" ? RiBankCardLine : z.type === "house" ? RiUserLine : RiMoreFill; return (
+            {pms.map(z => { const PI = z.type === "cash" ? RiCashLine : z.type === "card" ? RiBankCardLine : z.type === "house" ? RiUserLine : z.type === "gift" ? RiGiftLine : RiMoreFill; return (
               <RadioCardItem key={z.id} value={z.id} className="flex h-14 items-center gap-3 rounded-lg px-4 py-0 active:bg-gray-50 dark:active:bg-gray-900 data-[state=checked]:bg-blue-50 data-[state=checked]:ring-2 data-[state=checked]:ring-blue-200 dark:data-[state=checked]:bg-blue-500/10 dark:data-[state=checked]:ring-blue-700/30">
                 <RadioCardIndicator /><PI aria-hidden="true" className="size-5 text-gray-500 group-data-[state=checked]:text-blue-600 dark:text-gray-400 dark:group-data-[state=checked]:text-blue-500" /><span className="font-medium text-gray-900 dark:text-gray-50">{z.name}</span></RadioCardItem>); })}
           </RadioCardGroup>
@@ -78,11 +90,22 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse }: 
             <div className="flex items-start justify-between border-t border-gray-200 pt-3 dark:border-gray-800"><span className="font-medium text-gray-900 dark:text-gray-50">{short ? "Remaining" : "Change"}</span>
               <div className="text-right"><p className={cx("text-xl font-bold tabular-nums", short ? "text-red-600 dark:text-red-500" : change ? "text-emerald-600 dark:text-emerald-500" : "text-gray-900 dark:text-gray-50")}>{m(short ? total - paid : change)}</p>
                 {c2 ? <p className="text-xs text-gray-500 dark:text-gray-400">= {c2.code} {num2(short ? due2(x.S, total - paid) : chg2(x.S, change), c2.dec)}</p> : null}</div></div>
+            {haErr ? <p className="text-sm font-medium text-red-600 dark:text-red-500">{haErr}</p> : null}
           </> : pm.type === "house" ? (ha === "load" || !ha ? <Callout title="Checking the house account…" variant="neutral" />
               : ha === "none" ? <Callout title="No house account" variant="error">Enable it for this customer in the back office (Customers).</Callout>
               : ha === "err" ? <Callout title="Couldn't check the house account" variant="error">The house account needs a connection.</Callout>
               : <Callout title={`Charge to ${ha.name || "the customer"}'s house account`} variant={haOk ? "default" : "error"}>Balance {m(ha.balance)} → {m(ha.balance - total)}{ha.limit != null ? " · limit " + m(ha.limit) : ""}{!haOk ? ". Over the credit limit." : ""}{haErr ? <span className="mt-1 block font-medium text-red-600 dark:text-red-500">{haErr}</span> : null}</Callout>)
-            : <Callout title="Take the payment on the card machine" variant="default">Then complete the sale.</Callout>}
+            : pm.type === "gift" ? <div className="space-y-3">
+                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Gift card code</p>
+                <form className="flex gap-2" onSubmit={e => { e.preventDefault(); void giftCheck(); }}><FInput inputMode={touchUI() ? "none" : undefined} autoFocus autoComplete="off" placeholder="The code on the card" value={gc}
+                  onChange={e => { setGc(e.target.value); setGi(null); setHaErr(""); }} className="flex-1" inputClassName="h-12 text-lg uppercase" /><Button type="submit" variant="secondary" className="h-12" disabled={giftCode(gc).length < 4 || gi === "load"}>Check</Button></form>
+                {gi === "load" ? <Callout title="Checking the gift card…" variant="neutral" /> : gi === "none" ? <Callout title="No gift card with this code" variant="error" />
+                  : gi === "err" ? <Callout title="Couldn't check the gift card" variant="error">Gift cards need a connection.</Callout>
+                  : gi ? <Callout title={`${gi.name} · balance ${m(gi.balance)}`} variant={giftOk ? "default" : "error"}>{giftOk ? "Balance after: " + m(gi.balance - total) : `Not enough balance. Use Split Check to pay ${m(gi.balance)} with it and the rest another way.`}</Callout> : null}
+                {haErr ? <p className="text-sm font-medium text-red-600 dark:text-red-500">{haErr}</p> : null}
+                <Keyboard value={gc} onKey={k => k === "\n" ? void giftCheck() : (setGc(v => k === "\b" ? v.slice(0, -1) : (v + k).slice(0, 30)), setGi(null), setHaErr(""))} />
+              </div>
+            : <Callout title="Take the payment on the card machine" variant="default">Then complete the sale.{haErr ? <span className="mt-1 block font-medium text-red-600 dark:text-red-500">{haErr}</span> : null}</Callout>}
         </div>
         {fixedPad ? <div className={cx(!cash && "invisible")}><NumPad onKey={key} dot /></div> : null}
       </div>
