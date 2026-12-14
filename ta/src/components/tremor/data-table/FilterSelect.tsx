@@ -19,7 +19,7 @@ export function useListSearch<T>(items: T[], text: (x: T) => string, { min = 8, 
   const on = items.length >= min, s = q.trim().toLowerCase();
   const shown = on && s ? items.filter(x => text(x).toLowerCase().includes(s)) : items;
   const box = on ? <Input type="search" autoFocus={focus} value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === "Enter") e.preventDefault(); }}
-    placeholder="Search…" aria-label="Search" className="mb-1.5" /> : null;
+    placeholder={document.documentElement.classList.contains("bo") ? "Type something to start searching" : "Search…"} aria-label="Search" className="mb-1.5 in-[.bo]:[&_input]:text-base" /> : null;
   const none = on && s && !shown.length ? <p className="px-2 py-1.5 text-sm text-gray-500 dark:text-gray-400">No matches</p> : null;
   return { box, shown, none, searching: !!(on && s), reset: () => setQ("") };
 }
@@ -125,7 +125,7 @@ export function MultiField({ label, options, value, onChange, placeholder = "Any
           {f.box}{f.none}
           <div className="max-h-60 space-y-0.5 overflow-y-auto">
             {f.shown.map(o => (
-              <label key={o.value} htmlFor={id + o.value} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm text-gray-900 hover:bg-gray-100 dark:text-gray-50 dark:hover:bg-gray-900">
+              <label key={o.value} htmlFor={id + o.value} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm text-gray-900 hover:bg-gray-100 in-[.bo]:py-2 in-[.bo]:text-base dark:text-gray-50 dark:hover:bg-gray-900">
                 <Checkbox id={id + o.value} checked={sel.includes(o.value)} onCheckedChange={c => onChange((c ? [...sel, o.value] : sel.filter(x => x !== o.value)).join(","))} />{o.label}
               </label>
             ))}

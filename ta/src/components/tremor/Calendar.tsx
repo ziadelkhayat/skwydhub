@@ -124,7 +124,7 @@ const Calendar = ({
           "text-gray-900 dark:text-gray-50",
         ),
         day: cx(
-          "size-9 rounded-sm text-sm focus:z-10",
+          "size-9 rounded-sm text-sm focus:z-10 in-[.bo]:h-7 in-[.bo]:w-[30px] in-[.bo]:rounded in-[.bo]:text-[13px] in-[.bo]:sm:text-[13px]",   // back office: Foodics' 30×27 day, 13px
           "text-gray-900 dark:text-gray-50",
           "hover:bg-gray-200 dark:hover:bg-gray-700",
           focusRing,

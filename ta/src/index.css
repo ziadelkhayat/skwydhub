@@ -242,12 +242,17 @@ html.bo {
   --radius-md: 8px; --radius-lg: 8px;
   --shadow-fx: 0px 4px 20px 0px rgba(38, 38, 38, 0.15), 2px 0px 3px 0px rgba(38, 38, 38, 0.1);
 }
+/* Foodics measurements (unlayered so they win over the table classes): 16px text, #1c1c1e ink, cells padded 20px (24px before the first column), bold headers */
+html.bo body { color: var(--color-gray-900); }
+html.bo table th, html.bo table td { font-size: 16px; line-height: 24px; padding: 20px; }
+html.bo table :is(th, td):first-child { padding-left: 24px; }
+html.bo table th { font-weight: 700; color: var(--color-gray-900); white-space: nowrap; }
+html.bo:not(.dark) table td { color: var(--color-gray-900); }
+html.bo.dark table th, html.bo.dark table td { color: var(--color-gray-50); }
+html.bo:not(.dark) table th, html.bo:not(.dark) table td { border-color: var(--color-gray-300); }
+/* fields and their labels are 14px in Foodics (the rest of the text is 15–16px) */
+html.bo :is(input, select, textarea):not([type=checkbox]):not([type=radio]):not([type=search]) { font-size: 14px; }
 @layer components {
-  /* Foodics tables: 16px rows with room, bold headers, #d1d1d6 dividers */
-  html.bo table th { font-size: 15px; font-weight: 700; color: var(--color-gray-900); padding-top: 18px; padding-bottom: 18px; }
-  html.bo.dark table th { color: var(--color-gray-50); }
-  html.bo table td { padding-top: 16px; padding-bottom: 16px; }
-  html.bo:not(.dark) table th, html.bo:not(.dark) table td { border-color: var(--color-gray-300); }
   /* Foodics pop-ups: the × in the corner is a round outlined button */
   html.bo [role="dialog"] > button[aria-label="Close"] { top: 1rem; right: 1.25rem; width: 2.25rem; height: 2.25rem; border: 1px solid var(--color-gray-400); border-radius: 9999px; }
   html.bo.dark [role="dialog"] > button[aria-label="Close"] { border-color: var(--color-gray-700); }
