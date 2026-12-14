@@ -353,7 +353,12 @@ export function Register() {
   // Tables; a free table asks its guests (Back returns to Tables)
   const tablesPage = () => setDlg(<TablesDialog x={x} area={area} onClose={() => setDlg(null)} onOpen={openFrom} onFree={async n => { setDlg(null); if (live_eo && unsaved()) return say("Save, hold or clear the current order first");
     const g = await ask<number | null>(done => <NumberAsk title={"Guests at " + tblLbl(n)} back="Back" onDone={done} />); if (g == null) return tablesPage();
-    if (live_eo) reset(); setTable(n); if (otype !== "dinein") switchType("dinein"); setGuests(Math.max(0, Math.round(g))); }} />);
+    if (live_eo) reset(); setTable(n); if (otype !== "dinein") switchType("dinein"); setGuests(Math.max(0, Math.round(g))); }}
+    /* a booking arrives: a dine-in order on its tables (or the one picked), with its guests and name; the booking is marked seated */
+    onSeat={(r, n) => { setDlg(null); if (live_eo && unsaved()) return say("Save, hold or clear the current order first");
+      if (live_eo) reset(); if (otype !== "dinein") switchType("dinein"); setTable(n || (r.tables || []).join("+")); setGuests(Math.max(0, +r.party || 0));
+      if (r.customerName || r.phone) setCust({ ...CART0, name: r.customerName || "", phone: r.phone || "" });
+      write("reservations", r.id, { status: "seated", seatedAt: new Date().toISOString(), ...(n ? { tables: [n] } : {}) }); }} />);
   // Functions: a full page of big tiles in groups (Shift, Orders, Device)
   // the theme: Light, Dark, or System (the tablet's own setting); kept on this device
   const themePage = () => setDlg(<Panel area={area} icon={RiSunLine} title="Theme" onClose={fnPage}><RadioCardGroup aria-label="Theme" value={getTheme()} onValueChange={k => { setTheme(k as "light" | "dark" | "system"); themePage(); }} className={PICK_GRID}>
