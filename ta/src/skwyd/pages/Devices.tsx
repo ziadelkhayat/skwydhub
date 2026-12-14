@@ -9,7 +9,7 @@ import { Label } from "@/components/tremor/Label";
 import { Toggle } from "@/components/tremor/Toggle";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Manage → Devices: the same list (type tabs), device page (Force Sync, Copy Settings, Device Settings, Edit, Deactivate, Delete),
-// create / edit / settings forms and rules as the current portal, in TailAdmin layout.
+// create / edit / settings forms and rules as the current portal, in the Tremor layout.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";

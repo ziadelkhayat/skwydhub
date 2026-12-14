@@ -7,7 +7,7 @@ import { Label } from "@/components/tremor/Label";
 import { Card } from "@/components/tremor/Card";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Marketing → Loyalty, Gift Cards and Coupons: same settings documents ("loyalty", "gift_cards", "coupons"), fields, rules and
-// database calls (skwyd_gift_info, skwyd_coupon_counts) as the current portal, in TailAdmin layout.
+// database calls (skwyd_gift_info, skwyd_coupon_counts) as the current portal, in the Tremor layout.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
