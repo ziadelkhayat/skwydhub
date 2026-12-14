@@ -111,7 +111,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
           return (
             // the tile is a Card holding its own button (the name and price) and, beside it, the − / + Tremor Buttons (a button can't sit inside another)
             <Card key={o.id} className={cx("relative h-full overflow-hidden rounded-lg p-0 dark:border-gray-800",
-              n ? "border-blue-500 bg-blue-50 ring-2 ring-blue-200 dark:border-blue-500 dark:bg-blue-500/10 dark:ring-blue-700/30"
+              n ? "border-blue-500 dark:border-blue-500"
                 : short && !o.oos && "border-red-300 dark:border-red-500/50", dis && "opacity-45")}>
               <Button type="button" variant="ghost" disabled={dis} onClick={() => tap(gi, o)} aria-label={o.name + (n ? ", " + n + " picked" : "")}
                 className="flex size-full flex-col items-start justify-start gap-0.5 whitespace-normal rounded-lg border-0 px-3.5 py-3 text-left font-normal hover:bg-transparent active:bg-gray-50 dark:hover:bg-transparent dark:active:bg-gray-900">

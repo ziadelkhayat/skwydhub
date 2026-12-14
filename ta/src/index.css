@@ -179,10 +179,6 @@ html.dark { color-scheme: dark; }
 /* loading spinners that only had a light colour */
 .dark .animate-spin.border-gray-200 { border-color: var(--color-gray-800); border-top-color: var(--color-blue-500); }
 
-/* POS: every typing field (text, search, phone, notes) in one size, 17px; the big amount boxes on the keypads keep theirs */
-.pos :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), textarea):not([class*="text-4xl"]):not([class*="text-3xl"]):not([class*="text-5xl"]) { font-size: 17px !important; }
-/* POS: lists in the same 17px as the typing fields */
-.pos select { font-size: 17px; }
 
 /* online ordering (order/ui/ItemPage.tsx): a required choice left empty shakes for a moment */
 @keyframes pos-nudge { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
