@@ -14,7 +14,7 @@ import { chName, srcName } from "@/lib/channel";
 import { useAuth } from "@/lib/auth-context";
 import { newId, put, putTags, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
-import { coSet, money, isoNow } from "@/lib/util";
+import { coSet, money, isoNow, priceDec } from "@/lib/util";
 import { cx } from "@/components/tremor/utils";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
@@ -44,7 +44,7 @@ const CCS = ["+961", "+971", "+966", "+974", "+965", "+973", "+968", "+962", "+2
 const SOURCES_DEF = ["Phone", "Toters", "NokNok", "Talabat", "WhatsApp", "Walk-in"];
 // a line discount in % follows the quantity; an amount stays as entered (never more than the line)
 // several item discounts: each on the item's original total, added up; a % follows the quantity
-const reDisc = (x: any) => x.discs?.length ? { ...x, disc: +Math.min((+x.price || 0) * (+x.qty || 1), x.discs.reduce((a: number, d: any) => a + (d.pct ? (+x.price || 0) * (+x.qty || 1) * Math.min(100, d.pct) / 100 : +(d.amt || 0)), 0)).toFixed(2) } : x.discPct ? { ...x, disc: +((+x.price || 0) * (+x.qty || 1) * Math.min(100, +x.discPct) / 100).toFixed(2) } : x;
+const reDisc = (x: any) => x.discs?.length ? { ...x, disc: +Math.min((+x.price || 0) * (+x.qty || 1), x.discs.reduce((a: number, d: any) => a + (d.pct ? (+x.price || 0) * (+x.qty || 1) * Math.min(100, d.pct) / 100 : +(d.amt || 0)), 0)).toFixed(priceDec()) } : x.discPct ? { ...x, disc: +((+x.price || 0) * (+x.qty || 1) * Math.min(100, +x.discPct) / 100).toFixed(priceDec()) } : x;
 const lineNet = (i: any) => Math.max(0, (+i.price || 0) * (+i.qty || 1) - (+i.disc || 0));
 const rrApply = (v: number, dec: number, rules: any[]) => { if (!rules || !rules.length) return v; const f = Math.pow(10, dec), x = Math.round(Math.abs(+v || 0) * f), dg = x % 10, r = rules.find(r => dg >= +r.from && dg <= +r.to); if (!r || !dg) return v; return Math.sign(v) * (r.up ? x - dg + 10 : x - dg) / f; };
 const offAt = (arr: any[], b: string, ch: string) => !!b && ((arr || []).includes(b) || (arr || []).includes(b + ":" + ch));
@@ -145,10 +145,10 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   const calc = (() => { let gross = 0, tax = 0, add = 0;
     cart.forEach(i => { const l = lineNet(i), r = D.prodRates(i.productId), base = l / (1 + r.inc); gross += l; tax += (l - base) + base * r.exc; add += base * r.exc; });
     const d = Math.min(+discAmt || 0, gross); if (gross > 0 && d > 0) { tax *= 1 - d / gross; add *= 1 - d / gross; }
-    const ch: any[] = []; for (const c of picked) { const b = D.co.chargesBeforeDisc !== false ? gross : gross - d, amount = +(c.type === "percent" ? b * (+c.value || 0) / 100 : c.type === "open" ? +(open[c.id] ?? c.value ?? 0) || 0 : +c.value || 0).toFixed(2), r = D.chgRates(c), base = amount / (1 + r.inc); tax += (amount - base) + base * r.exc; add += base * r.exc;
+    const ch: any[] = []; for (const c of picked) { const b = D.co.chargesBeforeDisc !== false ? gross : gross - d, amount = +(c.type === "percent" ? b * (+c.value || 0) / 100 : c.type === "open" ? +(open[c.id] ?? c.value ?? 0) || 0 : +c.value || 0).toFixed(priceDec()), r = D.chgRates(c), base = amount / (1 + r.inc); tax += (amount - base) + base * r.exc; add += base * r.exc;
       ch.push({ id: c.id, name: c.name, type: c.type, value: c.type === "open" ? amount : +c.value || 0, amount, ...(c.taxGroup ? { taxGroup: c.taxGroup } : {}) }); } const chT = ch.reduce((a, c) => a + c.amount, 0);
-    const raw = +(gross - d + chT + add).toFixed(2), total = +rrApply(raw, Math.min(2, D.co.priceDecimals ?? 2), D.co.roundRules1).toFixed(2);
-    return { gross: +gross.toFixed(2), disc: d, charges: ch, chargesTotal: +chT.toFixed(2), tax: +tax.toFixed(2), total, rounding: +(total - raw).toFixed(2) }; })();
+    const raw = +(gross - d + chT + add).toFixed(priceDec()), total = +rrApply(raw, priceDec(D.co), D.co.roundRules1).toFixed(priceDec());
+    return { gross: +gross.toFixed(priceDec()), disc: d, charges: ch, chargesTotal: +chT.toFixed(priceDec()), tax: +tax.toFixed(priceDec()), total, rounding: +(total - raw).toFixed(priceDec()) }; })();
   const delMiss = type === "delivery" ? ([["street", "area / street"], ["building", "building"], ["floor", "floor"]] as const).filter(([k]) => !addr[k]) : [];
 
   // the modifiers this item asks for at this store and order type (as the portal: options on, priced per store / channel / type)
@@ -195,10 +195,10 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
         const c = await pickMods({ name: p.name + " · " + q.name, basePrice: 0, links, groups: ms.groups, options: ms.opts, money }); if (!c) return null;
         so = c.options; lbl = c.mods; }
       options.push({ id: o.id + (so.length ? ":" + so.map(x => String(x.id)).sort((a, b) => a.localeCompare(b)).join(".") : ""), modifierId: "cmb", name: o.name + (lbl ? " (" + lbl + ")" : ""),
-        price: +(o.price + so.reduce((a, x) => a + (+x.price || 0), 0)).toFixed(2), productId: pid, ...(so.length ? { options: so } : {}) });
+        price: +(o.price + so.reduce((a, x) => a + (+x.price || 0), 0)).toFixed(priceDec()), productId: pid, ...(so.length ? { options: so } : {}) });
     }
     const tally: { name: string; n: number }[] = []; options.forEach(x => { const t = tally.find(y => y.name === x.name); if (t) t.n++; else tally.push({ name: x.name, n: 1 }); });
-    return { options, price: +(D.price(p) + options.reduce((a, x) => a + x.price, 0)).toFixed(2), mods: tally.map(t => (t.n > 1 ? t.n + "× " : "") + t.name).join(", "), note: r.note || "", qty: Math.max(1, +(r as any).qty || 1), disc: r.disc };
+    return { options, price: +(D.price(p) + options.reduce((a, x) => a + x.price, 0)).toFixed(priceDec()), mods: tally.map(t => (t.n > 1 ? t.n + "× " : "") + t.name).join(", "), note: r.note || "", qty: Math.max(1, +(r as any).qty || 1), disc: r.disc };
   }
   // tapping a cart line: an item with modifiers opens its window again (modifiers, note, discount); any other line just the note and discount
   async function editLine(ix: number) {
@@ -206,7 +206,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
     if (p?.combo) { const M = await loadMods(), c = await comboPick(p, it); if (!c) return; if ("remove" in c) return setCart(cl => cl.filter((_, j) => j !== ix));
       return setCart(cl => cl.map((x, j) => { if (j !== ix) return x; const y: any = { ...x, price: c.price, options: c.options, mods: M.label(c.mods, c.note), note: c.note, qty: c.qty };
         if (!y.note) delete y.note; if (!y.mods) delete y.mods; delete y.disc; delete y.discPct;
-        const d = c.disc; if (d && d.v > 0) { if (d.kind === "pct") y.discPct = Math.min(100, d.v); else y.disc = +Math.min(d.v, y.price * (+y.qty || 1)).toFixed(2); }
+        const d = c.disc; if (d && d.v > 0) { if (d.kind === "pct") y.discPct = Math.min(100, d.v); else y.disc = +Math.min(d.v, y.price * (+y.qty || 1)).toFixed(priceDec()); }
         return reDisc(y); })); }
     if (!p || !ms) return setLine(ix);
     const M = await loadMods(), r = await pickMods({ name: it.name, basePrice: D.price(p), links: ms.links, groups: ms.groups, options: ms.opts, money, edit: { initial: it.options || [], note: it.note || "", qty: +it.qty || 1, disc: it.discPct ? { kind: "pct", v: String(+it.discPct) } : +it.disc ? { kind: "amt", v: String(+it.disc) } : undefined } });
@@ -214,7 +214,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
     if (r.remove) return setCart(c => c.filter((_, j) => j !== ix));   // Remove item
     setCart(c => c.map((x, j) => { if (j !== ix) return x; const y: any = { ...x, price: r.unitPrice, options: r.options, mods: M.label(r.mods, r.note || ""), note: r.note || "", ...(r.qty ? { qty: r.qty } : {}) };
       if (!y.options.length) delete y.options; if (!y.note) delete y.note; if (!y.mods) delete y.mods; delete y.disc; delete y.discPct;
-      const d = r.disc!; if (d.v > 0) { if (d.kind === "pct") y.discPct = Math.min(100, d.v); else y.disc = +Math.min(d.v, y.price * (+y.qty || 1)).toFixed(2); }
+      const d = r.disc!; if (d.v > 0) { if (d.kind === "pct") y.discPct = Math.min(100, d.v); else y.disc = +Math.min(d.v, y.price * (+y.qty || 1)).toFixed(priceDec()); }
       return reDisc(y); }));
   }
   async function addProduct(p: Row) {
@@ -403,7 +403,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
             {/* several order discounts: each on its own line with its amount */}
             {!prevO && calc.disc > 0 && discPicks.length > 1 && (() => { const l = ((((s.settings.find(x => x.id === "discounts") || {}) as any).list || []) as any[]); let left = calc.disc;
               return discPicks.map(z => { const d = l.find(y => y.id === z.id); if (!d) return null; const v = d.open ? +(z.val || 0) : +d.amount || 0; let a = d.type === "fixed" ? Math.min(v, calc.gross) : calc.gross * Math.min(100, v) / 100; if (d.type !== "fixed" && d.maxDiscount != null) a = Math.min(a, +d.maxDiscount);
-                a = +Math.min(left, a).toFixed(2); left = +(left - a).toFixed(2); return <div key={z.id} className="flex justify-between text-gray-500 dark:text-gray-400"><span>{d.name}{d.type !== "fixed" ? ` (${v}%)` : ""}</span><span>−{money(a)}</span></div>; }); })()}
+                a = +Math.min(left, a).toFixed(priceDec()); left = +(left - a).toFixed(priceDec()); return <div key={z.id} className="flex justify-between text-gray-500 dark:text-gray-400"><span>{d.name}{d.type !== "fixed" ? ` (${v}%)` : ""}</span><span>−{money(a)}</span></div>; }); })()}
             {!prevO && calc.disc > 0 && discPicks.length <= 1 && <div className="flex justify-between text-gray-500 dark:text-gray-400"><span>{(discName || (() => { const l = ((((s.settings.find(x => x.id === "discounts") || {}) as any).list || []) as any[]).filter(d => !d.deleted && !d.open), m = l.find(d => discType === "pct" ? d.type !== "fixed" && +d.amount === +disc : d.type === "fixed" && +d.amount === +disc); return m?.name; })() || "Discount") + (discType === "pct" ? ` (${disc}%)` : "")}</span><span>−{money(calc.disc)}</span></div>}
             {!prevO && calc.charges.map(c => <div key={c.id} className="flex justify-between text-gray-500 dark:text-gray-400"><span>{c.name}</span><span>{money(c.amount)}</span></div>)}
             {!prevO && <div className="flex justify-between text-gray-500 dark:text-gray-400"><span>Tax</span><span>{money(calc.tax)}</span></div>}
@@ -531,7 +531,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
             && !(d.productIds || []).length && !(d.categoryIds || []).length && !(d.productTags || []).length);
           const offOf = (d: any) => d.minOrder != null && calc.gross < +d.minOrder ? "Minimum order " + money(+d.minOrder) : "";
           const saveOf = (d: any, t: "pct" | "amt", v: number) => { if (!(v > 0)) return 0; if (!d) return t === "pct" ? calc.gross * Math.min(100, v) / 100 : Math.min(calc.gross, v);
-            let a = d.type === "fixed" ? Math.min(v, calc.gross) : calc.gross * Math.min(100, v) / 100; if (d.type !== "fixed" && d.maxDiscount != null) a = Math.min(a, +d.maxDiscount); return +a.toFixed(2); };
+            let a = d.type === "fixed" ? Math.min(v, calc.gross) : calc.gross * Math.min(100, v) / 100; if (d.type !== "fixed" && d.maxDiscount != null) a = Math.min(a, +d.maxDiscount); return +a.toFixed(priceDec()); };
           return <DiscWin sym={String(coSet().currencySymbol || "").trim() || "$"} cur={money} sub={calc.gross} sets={sets} saveOf={saveOf} offOf={offOf} init={disc && !discPicks.length ? { type: discType === "amt" ? "amt" : "pct", value: disc } : null} area={CC_AREA}
             initList={discPicks}
             onDone={d => { if (d !== undefined) {
@@ -539,7 +539,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
               const l = d?.list || [], one = l.length === 1 ? l[0] : null, isP = one && one.set.type !== "fixed", capped = isP && one.set.maxDiscount != null && saveOf(one.set, "pct", one.value) < calc.gross * one.value / 100;
               if (!l.length) { setDiscType(discType); setDisc(0); setDiscName(""); setDiscPicks([]); }
               else if (isP && !capped) { setDiscType("pct"); setDisc(one!.value); setDiscName(one!.set.name || ""); setDiscPicks(l.map(z => ({ id: z.set.id, val: z.value }))); }
-              else { setDiscType("amt"); setDisc(+Math.min(calc.gross, l.reduce((a, z) => a + saveOf(z.set, z.set.type !== "fixed" ? "pct" : "amt", z.value), 0)).toFixed(2)); setDiscName(l.map(z => z.set.name).join(" + ")); setDiscPicks(l.map(z => ({ id: z.set.id, val: z.value }))); } }
+              else { setDiscType("amt"); setDisc(+Math.min(calc.gross, l.reduce((a, z) => a + saveOf(z.set, z.set.type !== "fixed" ? "pct" : "amt", z.value), 0)).toFixed(priceDec())); setDiscName(l.map(z => z.set.name).join(" + ")); setDiscPicks(l.map(z => ({ id: z.set.id, val: z.value }))); } }
               setDlg(""); }} />; })()}
         {dlg === "chg" && <ChargesWin list={D.chList} cur={money} picked={picked.map(c => c.id)} open={open} area={CC_AREA}
           onDone={v => { if (v) { setChg(new Set(v.picked)); setOpen(v.open); } setDlg(""); }} />}
