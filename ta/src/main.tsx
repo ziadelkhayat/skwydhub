@@ -13,6 +13,8 @@ const ADMIN = /^(dev\.)?admin\./.test(location.hostname) || localStorage.getItem
 // the admin site gets its own home-screen icon (skwyd admin)
 if (ADMIN) document.getElementById("touchIcon")?.setAttribute("href", "/admin-icon-180.png");
 import "./index.css";
+// the back office and admin take the Foodics Console look (index.css: html.bo); the POS and ordering pages have their own entries
+document.documentElement.classList.add("bo");
 
 // addresses from the previous portal keep working: /orders, /items/prd_x, #orders… open the same page here (#/orders, #/item?id=prd_x)
 (() => {

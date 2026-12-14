@@ -4,7 +4,7 @@ Skwyd Hub back office, Skwyd Hub admin site and the POS web app: React 19 · Vit
 
 Third-party code and its licenses: `THIRD_PARTY_NOTICES.md` and `LICENSES/` (keep them when copying more Tremor code in).
 
-**UI rule: use Tremor Raw with its default look.** Components live in `src/components/tremor/` (Tremor Raw, plus `data-table/` from the Tremor dashboard template). Pages import them directly; there are no wrapper components. `DatePicker.tsx` keeps local changes on purpose (a picked day or range applies at once, no Apply/Cancel; `showRange`). `AreaChart`, `BarChart` and `DonutChart` are patched for Recharts 3 (Tremor upstream is still on Recharts 2): tooltip labels as text, the X-axis tick type, and the donut's clicked-slice fade without `activeIndex`.
+**UI rule: Tremor Raw parts, dressed in the Foodics Console look in the back office.** `main.tsx` puts `bo` on `<html>`; `index.css` (`html.bo`) maps Tremor's `blue-*` to the two Foodics purples (600 #440099 primary, 500 #7457c5 selected) and `gray-*` to Apple system gray, with IBM Plex Sans, 8px corners and one soft shadow (`--shadow-fx`). Tremor components carry `in-[.bo]:` classes for Foodics sizes (40px buttons and fields, pill badges, borderless shadowed cards). The POS and ordering pages have no `.bo` and keep Tremor's default look. Layout: 296px grey sidebar with 56px rows, 80px top bar (search, user), page title 28px with the page's buttons on its right (`components/shared/page-title.tsx`: `PageActions`; a DataTable's `actions` move there by themselves), lists in one table card (tabs and filters on top). Components live in `src/components/tremor/` (Tremor Raw, plus `data-table/` from the Tremor dashboard template). Pages import them directly; there are no wrapper components. `DatePicker.tsx` keeps local changes on purpose (a picked day or range applies at once, no Apply/Cancel; `showRange`). `AreaChart`, `BarChart` and `DonutChart` are patched for Recharts 3 (Tremor upstream is still on Recharts 2): tooltip labels as text, the X-axis tick type, and the donut's clicked-slice fade without `activeIndex`.
 
 ## Commands
 
@@ -54,7 +54,7 @@ Path alias: `@/*` → `src/*`.
 
 - `src/App.tsx` is the only source of routes. Adding a back-office page: build it under `skwyd/pages`, register it in `App.tsx`, add it to the menu in `components/layout/app-layout/nav-data.tsx` (label in `LABELS`) and to the permission/module table `G` in `lib/access-lib.ts`.
 - Page title: the open menu item's name is shown above the group's tabs by `group-tabs.tsx`; other pages show it with `PageBreadcrumb`.
-- Layout follows Tremor's dashboard template and Blocks: KPI cards (`Card` with `dl/dt/dd`, `Badge` deltas), charts in Cards, tables in Cards, settings as sectioned forms (`skwyd/ui/Section`).
+- Layout follows the Foodics Console (see above) built from Tremor's dashboard template parts: KPI cards (`Card` with `dl/dt/dd`, `Badge` deltas), charts in Cards, tables in Cards, settings as sectioned forms (`skwyd/ui/Section`).
 
 ## Rules
 

@@ -18,6 +18,8 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
         className={cx(
           // base
           "relative w-full rounded-lg border p-6 text-left shadow-xs",
+          // back office: Foodics card (no border, one soft shadow)
+          "in-[html.bo:not(.dark)]:border-transparent in-[.bo]:shadow-(--shadow-fx)",
           // background color
           "bg-white dark:bg-[#090E1A]",
           // border color

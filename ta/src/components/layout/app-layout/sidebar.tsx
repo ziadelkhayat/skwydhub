@@ -8,7 +8,7 @@ import { Button } from "@/components/tremor/Button";
 import { Drawer, DrawerBody, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/tremor/Drawer";
 import { cx, focusRing } from "@/components/tremor/utils";
 import { useAccess } from "@/lib/access-lib";
-import { LABELS, SECTIONS, SUB_ICONS, groupOf, type NavItem } from "./nav-data";
+import { LABELS, SECTIONS, groupOf, type NavItem } from "./nav-data";
 import { UserMenu } from "./user-menu";
 import { itemCls } from "./sidebar-lib";
 
@@ -33,26 +33,26 @@ function NavList({ onGo, small }: { onGo?: () => void; small?: boolean }) {
   if (cur !== seen) { setSeen(cur); setOpen(cur ? [cur] : []); }   // going to a page of another group opens that group and closes the others
   return (
     <nav aria-label="Main" className="flex flex-1 flex-col">
-      <Accordion type="multiple" value={open} onValueChange={setOpen}>
+      <Accordion type="multiple" value={open} onValueChange={v => setOpen(v.filter(k => !open.includes(k)).slice(-1))}>
       {sections.map(sec => (
         <div key={sec.label} aria-label={sec.label} className={small ? "mt-3 first:mt-0" : "mt-0.5 first:mt-0"}>
           {small && <div className="mx-auto mb-2 h-px w-6 bg-gray-200 dark:bg-gray-800" aria-hidden="true" />}
-          <ul role="list" className="space-y-0.5">
+          <ul role="list" className="space-y-1">
             {sec.items.map(it => {
               const Icon = it.icon;
               if (!it.subItems) { const on = isOn(pathname, it.path);
-                return <li key={it.key}><Link to={it.path!} onClick={onGo} className={itemCls(on, small)} data-nav-on={on || undefined} title={small ? LABELS[it.key] : undefined} aria-label={small ? LABELS[it.key] : undefined}><Icon className={small ? "size-5 shrink-0" : "size-4 shrink-0"} aria-hidden="true" />{small ? null : LABELS[it.key]}</Link></li>; }
+                return <li key={it.key}><Link to={it.path!} onClick={onGo} className={itemCls(on, small)} data-nav-on={on || undefined} title={small ? LABELS[it.key] : undefined} aria-label={small ? LABELS[it.key] : undefined}><Icon className={small ? "size-6 shrink-0" : "size-6 shrink-0"} aria-hidden="true" />{small ? null : LABELS[it.key]}</Link></li>; }
               const on = groupOn(pathname, it);
               return (
                 <AccordionItem key={it.key} value={it.key} asChild className="border-b-0">
                   <li>
-                    <AccordionTrigger className={cx(itemCls(on && !open.includes(it.key)), "w-full justify-start py-1.5 leading-normal")} data-nav-on={on || undefined}>
-                      <Icon className="size-4 shrink-0" aria-hidden="true" /><span className="flex-1 truncate text-left">{LABELS[it.key]}</span>
+                    <AccordionTrigger className={cx(itemCls(on && !open.includes(it.key)), "w-full justify-start leading-normal")} data-nav-on={on || undefined}>
+                      <Icon className="size-6 shrink-0" aria-hidden="true" /><span className="flex-1 truncate text-left">{LABELS[it.key]}</span>
                     </AccordionTrigger>
-                    <AccordionContent className="pt-0.5 pb-1">
-                      <ul role="list" className="ml-[15px] space-y-0.5 border-l border-gray-200 pl-2 dark:border-gray-800">
-                        {it.subItems.map(x => { const SI = SUB_ICONS[x.key], son = isOn(pathname, x.path);
-                          return <li key={x.path}><Link to={x.path} onClick={onGo} className={itemCls(son)} aria-current={son ? "page" : undefined} data-nav-on={son || undefined}>{SI && <SI className="size-4 shrink-0" aria-hidden="true" />}{LABELS[x.key]}</Link></li>; })}
+                    <AccordionContent className="pt-1 pb-1">
+                      <ul role="list" className="space-y-1">
+                        {it.subItems.map(x => { const son = isOn(pathname, x.path);
+                          return <li key={x.path}><Link to={x.path} onClick={onGo} className={itemCls(son, false, true)} aria-current={son ? "page" : undefined} data-nav-on={son || undefined}>{LABELS[x.key]}</Link></li>; })}
                       </ul>
                     </AccordionContent>
                   </li>
@@ -73,12 +73,11 @@ export function AppSidebar() {
   const mobile = openOn === pathname, setMobile = (o: boolean) => setOpenOn(o ? pathname : null);
   return (
     <>
-      {/* sidebar (lg+), as in Tremor's dashboard template: a white menu with a line on its right, the user at the bottom */}
-      <nav className="hidden lg:fixed lg:inset-y-0 lg:z-50 lg:flex lg:w-72 lg:flex-col">
-        <aside className="flex grow flex-col gap-y-6 overflow-y-auto border-r border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-950">
-          <Link to="/" aria-label="Skwyd Hub" className={cx("flex items-center justify-center pt-1", focusRing)}><SkwydLogo stacked markClass="h-12 w-10" wordClass="h-9 w-auto" /></Link>
+      {/* sidebar (lg+), as in the Foodics Console: a 296px light-grey panel, the logo on top; the user menu is in the top bar */}
+      <nav className="hidden lg:fixed lg:inset-y-0 lg:z-50 lg:flex lg:w-[296px] lg:flex-col">
+        <aside className="flex grow flex-col gap-y-6 overflow-y-auto bg-gray-100 px-2 py-4 dark:bg-gray-900">
+          <Link to="/" aria-label="Skwyd Hub" className={cx("flex items-center justify-start px-4 pt-1", focusRing)}><SkwydLogo markClass="h-9 w-8" wordClass="h-9 w-auto" /></Link>
           <NavList />
-          <div className="mt-auto"><UserMenu /></div>
         </aside>
       </nav>
       {/* top bar (below lg): the menu button and logo on the left, the account on the right; the menu opens from the left */}

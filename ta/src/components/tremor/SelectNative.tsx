@@ -10,7 +10,7 @@ import { hasErrorInput } from "./utils"
 const selectNativeStyles = tv({
   base: [
     // base
-    "peer w-full cursor-pointer appearance-none truncate rounded-md border py-2 pl-3 pr-7 shadow-xs outline-hidden transition-all sm:text-sm",
+    "peer w-full cursor-pointer appearance-none truncate rounded-md border py-2 pl-3 pr-7 shadow-xs outline-hidden transition-all sm:text-sm in-[.bo]:min-h-10 in-[html.bo:not(.dark)]:border-gray-400 in-[.bo]:shadow-none",
     // background color
     "bg-white dark:bg-gray-950",
     // border color

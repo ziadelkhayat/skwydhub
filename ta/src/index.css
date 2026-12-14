@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap")
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap")
 layer(base);
 
 @import "tailwindcss";
@@ -226,3 +226,26 @@ html.dark { color-scheme: dark; }
 .order-app .animate-pop { animation: order-pop 260ms ease-out; }
 /* the on-screen keys are open (TouchKeys): room under a window's fields so the keys never cover the one being typed in */
 .pos-osk [data-panel-body] { padding-bottom: 380px; scroll-padding-bottom: 380px; }
+
+/* Back office (html.bo, set in main.tsx): the Foodics Console look (see the "Foodics Console" design system).
+   Tremor's blue becomes the two Foodics purples (600 #440099 primary buttons, 500 #7457c5 selected tabs and checks),
+   gray becomes Apple's system gray, IBM Plex Sans, 8px corners and one soft shadow. The POS and ordering pages don't set .bo and keep their look. */
+html.bo {
+  --color-blue-50: #f4f1fb; --color-blue-100: #e9e3f7; --color-blue-200: #d3c7ef; --color-blue-300: #b4a2e1;
+  --color-blue-400: #9077d4; --color-blue-500: #7457c5; --color-blue-600: #440099; --color-blue-700: #36007a;
+  --color-blue-800: #2a0060; --color-blue-900: #230575; --color-blue-950: #150340;
+  --color-gray-50: #f7f7fa; --color-gray-100: #f2f2f7; --color-gray-200: #e5e5ea; --color-gray-300: #d1d1d6;
+  --color-gray-400: #aeaeb2; --color-gray-500: #8e8e93; --color-gray-600: #636366; --color-gray-700: #48484a;
+  --color-gray-800: #3a3a3c; --color-gray-900: #1c1c1e; --color-gray-950: #111113;
+  --font-sans: "IBM Plex Sans", "IBM Plex Sans Arabic", Tajawal, ui-sans-serif, system-ui, sans-serif;
+  --text-sm: 0.9375rem; --text-sm--line-height: 1.5rem;
+  --radius-md: 8px; --radius-lg: 8px;
+  --shadow-fx: 0px 4px 20px 0px rgba(38, 38, 38, 0.15), 2px 0px 3px 0px rgba(38, 38, 38, 0.1);
+}
+@layer components {
+  /* Foodics tables: 16px rows with room, bold headers, #d1d1d6 dividers */
+  html.bo table th { font-size: 15px; font-weight: 700; color: var(--color-gray-900); padding-top: 18px; padding-bottom: 18px; }
+  html.bo.dark table th { color: var(--color-gray-50); }
+  html.bo table td { padding-top: 16px; padding-bottom: 16px; }
+  html.bo:not(.dark) table th, html.bo:not(.dark) table td { border-color: var(--color-gray-300); }
+}

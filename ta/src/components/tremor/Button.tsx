@@ -12,6 +12,8 @@ const buttonVariants = tv({
   base: [
     // base
     "relative inline-flex items-center justify-center whitespace-nowrap rounded-md border px-3 py-2 text-center text-sm font-medium shadow-xs transition-all duration-100 ease-in-out",
+    // back office: Foodics buttons (15px regular, no shadow)
+    "in-[.bo]:font-normal in-[.bo]:shadow-none",
     // disabled
     "disabled:pointer-events-none disabled:shadow-none",
     // focus
@@ -20,6 +22,7 @@ const buttonVariants = tv({
   variants: {
     variant: {
       primary: [
+        "in-[.bo]:min-h-10",
         // border
         "border-transparent",
         // text color
@@ -34,8 +37,8 @@ const buttonVariants = tv({
         "dark:disabled:bg-blue-800 dark:disabled:text-blue-400",
       ],
       secondary: [
-        // border
-        "border-gray-300 dark:border-gray-800",
+        // border (back office: Foodics #aeaeb2 outline, 40px)
+        "border-gray-300 dark:border-gray-800 in-[html.bo:not(.dark)]:border-gray-400 in-[.bo]:min-h-10",
         // text color
         "text-gray-900 dark:text-gray-50",
         // background color
@@ -75,6 +78,7 @@ const buttonVariants = tv({
         "dark:disabled:text-gray-600",
       ],
       destructive: [
+        "in-[.bo]:min-h-10",
         // text color
         "text-white",
         // border

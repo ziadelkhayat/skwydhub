@@ -21,6 +21,7 @@ import { CommandBar, CommandBarBar, CommandBarCommand, CommandBarSeperator, Comm
 import { DataTableColumnHeader } from "./DataTableColumnHeader";
 import { FilterMulti, FilterSelect } from "./FilterSelect";
 import { DataTablePagination } from "./DataTablePagination";
+import { TitleActions } from "@/components/shared/page-title";
 import { sortValue, textOf } from "./textOf";
 import { rowKeys, rowRing } from "@/lib/row-keys";
 
@@ -135,9 +136,9 @@ export function DataTable<T>({
   const isFiltered = columnFilters.length > 0 || !!globalFilter || !!server?.search;
 
   return (
-    <div className="space-y-3">
-      {/* Filterbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
+    <div className="space-y-3 in-[.bo]:space-y-0 in-[.bo]:overflow-hidden in-[.bo]:rounded-lg in-[.bo]:bg-white in-[.bo]:shadow-(--shadow-fx) dark:in-[.bo]:border dark:in-[.bo]:border-gray-800 dark:in-[.bo]:bg-gray-950">
+      {/* Filterbar (back office: the top of the Foodics table card — status tabs on the left, Filter and Export on the right) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6 in-[.bo]:px-5 in-[.bo]:pt-3 in-[.bo]:pb-3">
         <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-1 sm:flex-row sm:flex-wrap sm:items-center">
           {toolbar}
           {filters.map(f => { const col = table.getColumn(f.column); if (!col?.getIsVisible()) return null;
@@ -156,12 +157,12 @@ export function DataTable<T>({
         <div className="flex items-center gap-2">
           {searchEnd && search}
           {onExport && !["skManage", "skCatalog", "skEmployees"].includes(groupOf(pathname)?.key || "") && (
-            <Button variant="secondary" className="hidden gap-x-2 px-2 py-1.5 text-sm sm:text-xs lg:flex" onClick={() => onExport(table.getFilteredRowModel().rows.map(r => r.original))}>
+            <Button variant="secondary" className="hidden gap-x-2 px-2 py-1.5 text-sm sm:text-xs lg:flex in-[.bo]:sm:text-[15px] in-[.bo]:px-4" onClick={() => onExport(table.getFilteredRowModel().rows.map(r => r.original))}>
               <RiDownloadLine className="size-4 shrink-0" aria-hidden="true" />Export
             </Button>
           )}
           {/* View (column options): not on the Catalog and Inventory pages */}
-          {actions}
+          {actions && <TitleActions>{actions}</TitleActions>}
         </div>
       </div>
 
@@ -170,9 +171,9 @@ export function DataTable<T>({
         <Table>
           <TableHead>
             {table.getHeaderGroups().map(hg => (
-              <TableRow key={hg.id} className="border-y border-gray-200 dark:border-gray-800">
+              <TableRow key={hg.id} className="border-y border-gray-200 dark:border-gray-800 in-[.bo]:border-t-0">
                 {hg.headers.map(h => (
-                  <TableHeaderCell key={h.id} className={cx("sticky top-0 z-10 whitespace-nowrap bg-white py-1 text-sm sm:text-xs dark:bg-gray-950", h.column.columnDef.meta?.className)}>
+                  <TableHeaderCell key={h.id} className={cx("sticky top-0 z-10 whitespace-nowrap bg-white py-1 text-sm sm:text-xs dark:bg-gray-950 in-[.bo]:sm:text-[15px] in-[.bo]:first:ps-6", h.column.columnDef.meta?.className)}>
                     {h.isPlaceholder ? null : flexRender(h.column.columnDef.header, h.getContext())}
                   </TableHeaderCell>
                 ))}
@@ -189,7 +190,7 @@ export function DataTable<T>({
                 className={cx("group select-none hover:bg-gray-50 hover:dark:bg-gray-900", onRowClick && cx("cursor-pointer", rowRing))}>
                 {row.getVisibleCells().map((cell, i) => (
                   <TableCell key={cell.id}
-                    className={cx(row.getIsSelected() ? "bg-gray-50 dark:bg-gray-900" : "", "relative whitespace-nowrap py-2 text-gray-600 dark:text-gray-400", cell.column.columnDef.meta?.className)}>
+                    className={cx(row.getIsSelected() ? "bg-gray-50 dark:bg-gray-900" : "", "relative whitespace-nowrap py-2 text-gray-600 dark:text-gray-400 in-[html.bo:not(.dark)]:text-gray-900 in-[.bo]:text-base in-[.bo]:first:ps-6", cell.column.columnDef.meta?.className)}>
                     {i === 0 && row.getIsSelected() && <div className="absolute inset-y-0 left-0 w-0.5 bg-blue-600 dark:bg-blue-500" />}
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>
@@ -216,7 +217,7 @@ export function DataTable<T>({
           </CommandBar>
         )}
       </div>
-      <DataTablePagination table={table} pageSize={pageSize} selectable={!!bulk?.length} total={server?.total} />
+      <div className="in-[.bo]:px-5 in-[.bo]:py-3"><DataTablePagination table={table} pageSize={pageSize} selectable={!!bulk?.length} total={server?.total} /></div>
     </div>
   );
 }

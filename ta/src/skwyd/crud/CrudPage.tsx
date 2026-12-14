@@ -12,6 +12,7 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 import { Suspense } from "react";
 import { openWin, sym } from "@/lib/util";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
+import { PageActions } from "@/components/shared/page-title";
 import { Button } from "@/components/tremor/Button";
 import { Input } from "@/components/tremor/Input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/tremor/Select";
@@ -124,6 +125,8 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
   return (
     <>
       <PageBreadcrumb pageTitle={cfg.title} />
+      {/* Foodics: the page's main buttons sit beside its title (Import / Export, Sort, then the purple Add) */}
+      {s && <PageActions>{cfg.io && <IoMenu sets={cfg.io} s={s} title={cfg.title} onImport={setImp} />}{cfg.sortable && <Button type="button" variant="secondary" onClick={() => setSorting(true)}>Sort</Button>}<Button type="button" onClick={() => setEdit(null)} className="gap-2"><RiAddLine className="size-5" />{cfg.addLbl || "Create " + cfg.one}</Button></PageActions>}
       {uf && <Callout className="mb-4" title={`Filtered to one ${cfg.urlFilter![0] === "mod" ? "modifier" : "category"}`}><Button type="button" variant="secondary" onClick={() => { sp.delete(cfg.urlFilter![0]); setSp(sp); }}>Show all</Button></Callout>}
       {cfg.note && <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{cfg.note}</p>}
       {!s ? <div className="p-10 text-center text-sm text-gray-500 dark:text-gray-400">Loading…</div> : (
@@ -137,7 +140,6 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
           toolbar={cfg.tabs.length > 1 || cfg.scope || cfg.filters ? <>{cfg.tabs.length > 1 && <SegTabs value={tab} onChange={v => setTab(v)} items={cfg.tabs.map(t => [t[0], t[1]])} />}
             {cfg.scope && <FilterSelect multiple title="Brand" value={fb} onChange={v => { setFb(v); setFs(x => selList(x).filter(id => inSel(v, s.branches.find(b => b.id === id)?.brandId)).join(",")); }} options={s.brands.filter(live).map(b => ({ value: String(b.id), label: String(b.name) }))} />}
             {cfg.scope?.store && <FilterSelect multiple title="Store" value={fs} onChange={setFs} options={s.branches.filter(b => live(b) && b.active !== false && inSel(fb, b.brandId)).map(b => ({ value: String(b.id), label: String(b.name) }))} />}{cfg.filters && <FiltersButton F={F} onClick={() => setFOpen(true)} />}</> : undefined}
-          actions={<>{cfg.io && s && <IoMenu sets={cfg.io} s={s} title={cfg.title} onImport={setImp} />}{cfg.sortable && <Button type="button" variant="secondary" onClick={() => setSorting(true)} className="h-[30px] py-1">Sort</Button>}<Button type="button" onClick={() => setEdit(null)} className="gap-2 h-[30px] py-1"><RiAddLine className="size-4" />{cfg.addLbl || "Add " + cfg.one}</Button></>}
           onRowClick={open}
           rowActions={[
             { label: cfg.detail ? "Open" : "Edit", onSelect: open },
@@ -275,7 +277,7 @@ function IoMenu({ sets, s, title, onImport }: { sets: IoSet[]; s: S; title: stri
   const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild><Button type="button" variant="secondary" className="gap-2 h-[30px] py-1"><RiUploadCloud2Line className="size-4" aria-hidden="true" />Import / Export</Button></DropdownMenuTrigger>
+      <DropdownMenuTrigger asChild><Button type="button" variant="secondary" className="gap-2"><RiUploadCloud2Line className="size-4" aria-hidden="true" />Import / Export</Button></DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56">
         {sets.map(x => <DropdownMenuItem key={"i" + x.name} onSelect={() => onImport(x)}>Import {x.name}</DropdownMenuItem>)}
         <DropdownMenuSeparator />

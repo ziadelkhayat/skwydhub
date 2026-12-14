@@ -69,7 +69,7 @@ const DropdownMenuSubMenuContent = React.forwardRef<
       collisionPadding={collisionPadding}
       className={cx(
         // base
-        "relative z-50 overflow-hidden rounded-md border p-1 shadow-xl shadow-black/[2.5%]",
+        "relative z-50 overflow-hidden rounded-md border p-1 shadow-xl shadow-black/[2.5%] in-[html.bo:not(.dark)]:border-transparent in-[.bo]:shadow-(--shadow-fx)",
         // widths
         "min-w-32",
         // heights
@@ -112,7 +112,7 @@ const DropdownMenuContent = React.forwardRef<
         ref={forwardedRef}
         className={cx(
           // base
-          "relative z-50 overflow-hidden rounded-md border p-1 shadow-xl shadow-black/[2.5%]",
+          "relative z-50 overflow-hidden rounded-md border p-1 shadow-xl shadow-black/[2.5%] in-[html.bo:not(.dark)]:border-transparent in-[.bo]:shadow-(--shadow-fx)",
           // widths
           "min-w-48",
           // heights

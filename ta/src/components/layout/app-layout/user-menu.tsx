@@ -11,7 +11,7 @@ export function UserMenu({ compact }: { compact?: boolean }) {
   const go = useNavigate();
   const { themeMode, setThemeMode } = useTheme();
   const name = staff?.name || "Account", ini = name.split(/\s+/).filter(Boolean).map(w => w[0]).join("").slice(0, 2).toUpperCase();
-  const avatar = <span className={cx("flex shrink-0 items-center justify-center rounded-full border border-gray-300 bg-white text-xs text-gray-700 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300", compact ? "size-7" : "size-8")} aria-hidden="true">{ini}</span>;
+  const avatar = <span className={cx("flex shrink-0 items-center justify-center rounded-full border border-gray-300 bg-white text-xs text-gray-700 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300", compact ? "size-10 text-sm" : "size-8")} aria-hidden="true">{ini}</span>;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger aria-label="User settings" className={cx("outline-none", cx("group flex items-center rounded-md text-sm font-medium text-gray-900 hover:bg-gray-100 data-[state=open]:bg-gray-100 dark:text-gray-50 hover:dark:bg-gray-400/10 data-[state=open]:dark:bg-gray-400/10", compact ? "p-1" : "w-full justify-between p-2", focusRing))}>

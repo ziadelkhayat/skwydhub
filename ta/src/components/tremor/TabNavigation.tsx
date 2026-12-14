@@ -84,6 +84,8 @@ const TabNavigationLink = React.forwardRef<
             "group-hover:border-gray-300 dark:group-hover:border-gray-400",
             // selected
             "group-data-active:border-blue-500 group-data-active:text-blue-600",
+            // back office: Foodics tabs (15px; the open tab bold in ink, purple underline)
+            "in-[.bo]:text-[15px] in-[.bo]:font-normal in-[.bo]:group-data-active:font-bold in-[html.bo:not(.dark)]:group-data-active:text-gray-900 in-[html.bo:not(.dark)]:text-gray-700",
             "dark:group-data-active:border-blue-500 dark:group-data-active:text-blue-500",
             // disabled
             disabled
