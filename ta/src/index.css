@@ -279,3 +279,5 @@ html.bo .fx-sec > :has(table) :is(.overflow-x-auto, [class*="-mx-"]) { margin-le
   html.bo * { -webkit-tap-highlight-color: transparent; }
   html.bo [role=listbox] [role=option] { min-height: 44px; align-items: center; }
 }
+/* Foodics pop-up × : a 36px round button with a thin grey ring, 16px in from the top right */
+html.bo [role=dialog] > button[aria-label="Close"] { top: 14px; right: 16px; width: 36px; height: 36px; min-height: 0; padding: 0; border: 1px solid var(--color-gray-400); border-radius: 9999px; background: transparent; display: flex; align-items: center; justify-content: center; }
