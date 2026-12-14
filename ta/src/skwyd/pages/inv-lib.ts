@@ -33,7 +33,7 @@ export function costing(items: Row[]) {
 }
 
 /* ---------- stock levels: minimum, par and maximum per store or warehouse (settings "inv_levels") ---------- */
-export type Lvl = { min?: number; par?: number; max?: number };
+type Lvl = { min?: number; par?: number; max?: number };
 export const levelsDoc = (settings: Row[]): Record<string, Record<string, Lvl>> => ((settings.find(x => x.id === "inv_levels") as any)?.levels) || {};
 const num = (v: unknown) => v === "" || v == null || isNaN(+(v as number)) ? undefined : +(v as number);
 /** an item's levels at a place; a place with none set uses the item's own (older, for every place) */

@@ -15,7 +15,7 @@ import { None, Sec } from "./Details";
 // group; an item can add an extra to the combo's price. A group with one item and one pick is included without asking.
 // Saved on the item as combo = { groups: [{ id, name, pick, items: [{ productId, extra }] }] }; the POS keeps each pick on
 // the order line as an option, and the items picked come off stock as if sold alone.
-export type ComboGroup = { id: string; name: string; pick: number; items: { productId: string; extra?: number }[] };
+type ComboGroup = { id: string; name: string; pick: number; items: { productId: string; extra?: number }[] };
 
 export function ComboChoices({ s, p }: { s: S; p: Row }) {
   const groups: ComboGroup[] = p.combo?.groups || [];
