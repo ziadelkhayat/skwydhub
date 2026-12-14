@@ -481,8 +481,8 @@ export function Register() {
           <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
             <T w="s" size={16}>{TYPE_LBL[otype] || otype}</T>
             {otype === "dinein" && table ? <Pressable accessibilityRole="button" accessibilityLabel="Change table" disabled={!!live_eo} onPress={tablesPage} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-              <T w="s" size={16} color={C.brand}>· {mergedT.length ? "Table " + [table, ...mergedT].join("+") + " (Merged)" : tblLbl(table)}</T>{guests ? <T size={13} color={C.mut}>{guests} {guests === 1 ? "guest" : "guests"}</T> : null}
-              {!live_eo ? <IconBtn kind="ghost" icon="x" label="Remove table" size={24} iconSize={15} color={C.bad} hitSlop={8} onPress={() => { setTable(""); setGuests(0); }} /> : null}</Pressable> : null}
+              <T w="s" size={16} color={C.brand}>· {mergedT.length ? "Table " + [table, ...mergedT].join("+") + " (Merged)" : tblLbl(table)}</T>{guests ? <T size={13} color={C.mut}>{guests} {guests === 1 ? "guest" : "guests"}</T> : null}</Pressable> : null}
+            {otype === "dinein" && table && !live_eo ? <IconBtn kind="ghost" icon="x" label="Remove table" size={24} iconSize={15} color={C.bad} hitSlop={{ top: 12, bottom: 12, left: 6, right: 12 }} onPress={() => { setTable(""); setGuests(0); }} /> : null}
           </View>
           {!online || pending ? <Pill text={!online ? (pending ? `Offline · ${pending}` : "Offline") : `Syncing ${pending}`} tone="warn" /> : null}
           {failed ? <Pressable accessibilityRole="button" accessibilityLabel={`${failed} changes not synced. Retry`} onPress={() => { retry(); note("Sending again…"); }}><Pill text={`${failed} not synced · Retry`} tone="bad" /></Pressable> : null}
@@ -495,8 +495,9 @@ export function Register() {
           <Btn height={46} disabled={!!live_eo && !(c.name || c.phone)} onPress={() => (live_eo ? viewCust() : askCust(otype))} style={{ flex: 1, flexDirection: "row", justifyContent: "flex-start", gap: 8, paddingHorizontal: 12, opacity: 1 }}>
             <Icon name="user" size={18} color={C.ink2} />
             <View style={{ flex: 1, minWidth: 0 }}>{c.name || c.phone ? <><T w="s" size={14} numberOfLines={1}>{c.name || c.phone}</T>{c.name && c.phone ? <T size={11.5} color={C.mut} numberOfLines={1}>{c.phone}</T> : null}</> : <T size={14} color={C.mut}>Add customer</T>}</View>
-            {/* ✕ takes the customer off the order; a pickup or delivery order becomes In Store */}
-            {(cust.name || cust.phone) && !live_eo ? <IconBtn kind="ghost" icon="x" label="Remove customer" size={28} iconSize={16} color={C.bad} hitSlop={8} onPress={() => { setCust({ name: "", phone: "", source: "", addr: {} }); if (otype !== "dinein") switchType("dinein"); }} /> : null}</Btn>
+          </Btn>
+          {/* ✕ takes the customer off the order; a pickup or delivery order becomes In Store */}
+          {(cust.name || cust.phone) && !live_eo ? <IconBtn kind="ghost" icon="x" label="Remove customer" size={46} iconSize={18} color={C.bad} onPress={() => { setCust({ name: "", phone: "", source: "", addr: {} }); if (otype !== "dinein") switchType("dinein"); }} /> : null}
         </View>
         {c.addr ? <T size={12.5} color={C.mut} numberOfLines={2} style={{ paddingHorizontal: 16, paddingTop: 8 }}>{c.addr}</T> : null}
         {/* the order's tags and notes, at the top of the cart under the customer */}

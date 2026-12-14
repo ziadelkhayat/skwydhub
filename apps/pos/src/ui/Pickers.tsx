@@ -125,9 +125,9 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, st
                 <Pressable key={o.id} accessibilityRole="button" accessibilityLabel={o.name + (n ? ", " + n + " picked" : "")} disabled={dis && !n} onPress={() => tap(gi, o)}
                   style={({ pressed }) => ({ ...tileSurface(pressed, !!n), width: 140, height: 96, padding: 10, justifyContent: "space-between", opacity: dis && !n ? 0.45 : 1 })}>
                   <T w={n ? "s" : "m"} size={14} numberOfLines={2} color={n ? C.brand600 : C.ink} style={{ paddingRight: n ? 22 : 0 }}>{o.name}</T>
-                  <T size={12} color={o.oos ? C.warn : C.mut}>{o.oos ? "Out of stock" : o.price ? "+" + money(o.price) : ""}</T>
+                  <T size={12} color={o.oos ? C.warn : C.mut} style={{ paddingRight: n && l.multi && mx !== 1 ? 40 : 0 }}>{o.oos ? "Out of stock" : o.price ? "+" + money(o.price) : ""}</T>
                   {n ? <Count n={l.multi && mx !== 1 ? n : "✓"} tone="brand" style={{ position: "absolute", top: 6, right: 6, paddingHorizontal: 5 }} /> : null}
-                  {n && l.multi && mx !== 1 ? <IconBtn icon="minus" label={"One less " + o.name} size={28} iconSize={14} onPress={() => tap(gi, o, -1)} style={{ position: "absolute", right: 6, bottom: 6, borderRadius: 14 }} /> : null}
+                  {n && l.multi && mx !== 1 ? <IconBtn icon="minus" label={"One less " + o.name} hitSlop={6} size={36} iconSize={16} onPress={() => tap(gi, o, -1)} style={{ position: "absolute", right: 6, bottom: 6, borderRadius: 18 }} /> : null}
                 </Pressable>); })}
           </View>
         </View>))}
