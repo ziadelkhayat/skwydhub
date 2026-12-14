@@ -94,7 +94,7 @@ type CalendarProps =
 
 const Calendar = ({
   mode = "single",
-  weekStartsOn = 1,
+  weekStartsOn = typeof document !== "undefined" && document.documentElement.classList.contains("bo") ? 0 : 1,   // back office: weeks start on Sunday, like Foodics
   numberOfMonths = 1,
   enableYearNavigation = false,
   disableNavigation,
@@ -117,10 +117,10 @@ const Calendar = ({
         nav: "gap-1 flex items-center rounded-full size-full justify-between p-4",
         table: "w-full border-collapse space-y-1",
         head_cell:
-          "w-9 font-medium text-sm sm:text-xs text-center text-gray-500 dark:text-gray-400 pb-2 in-[.bo]:font-normal in-[.bo]:sm:text-sm",
+          "w-9 font-medium text-sm sm:text-xs text-center text-gray-500 dark:text-gray-400 pb-2 in-[.bo]:w-[38px] in-[.bo]:font-normal in-[.bo]:sm:text-sm in-[.bo]:text-gray-500",
         row: "w-full mt-0.5",
         cell: cx(
-          "relative p-0 text-center focus-within:relative",
+          "relative p-0 text-center focus-within:relative in-[.bo]:px-1 in-[.bo]:py-0.5",
           "text-gray-900 dark:text-gray-50",
         ),
         day: cx(
