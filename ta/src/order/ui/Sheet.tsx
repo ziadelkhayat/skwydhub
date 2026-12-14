@@ -40,7 +40,7 @@ export function Sheet({ open, onClose, title, back, footer, children, wide, body
 export function Row({ icon, title, sub, onClick, right, active, className }: { icon?: ReactNode; title: ReactNode; sub?: ReactNode; onClick?: () => void; right?: ReactNode; active?: boolean; className?: string }) {
   const In = (
     <>
-      {icon && <span className={cx("flex size-10 shrink-0 items-center justify-center rounded-full [&>svg]:size-5", active ? "bg-blue-500 text-white" : "bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400")}>{icon}</span>}
+      {icon && <span className={cx("flex shrink-0 [&>svg]:size-5", active ? "text-blue-600 dark:text-blue-400" : "text-gray-500 dark:text-gray-400")}>{icon}</span>}
       <span className="min-w-0 flex-1"><b className="block truncate text-sm font-semibold text-gray-900 dark:text-gray-50">{title}</b>{sub && <small className="mt-0.5 block truncate text-xs text-gray-500 dark:text-gray-400">{sub}</small>}</span>
       {right}
     </>

@@ -133,7 +133,7 @@ export function Tabs<K extends string>({ items, value, onChange, height = 36, st
     {items.map(([k, t, n]) => { const on = value === k; return (
       <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(k)}
         style={[{ flex: 1, height, borderRadius: R.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, paddingHorizontal: 8, borderWidth: 1, borderColor: on ? C.line : "transparent", backgroundColor: on ? C.surface : "transparent" }, on ? shadowXs : null]}>
-        <T w="m" size={size} color={on ? C.ink : C.mut} numberOfLines={1}>{t}</T>{n != null && n !== "" ? <T size={size - 1} color={C.mut}>{n}</T> : null}
+        <T w="m" size={size} color={on ? C.ink : C.mutStrong} numberOfLines={1}>{t}</T>{n != null && n !== "" ? <T size={size - 1} color={C.mutStrong}>{n}</T> : null}
       </Pressable>); })}
   </View>;
 }

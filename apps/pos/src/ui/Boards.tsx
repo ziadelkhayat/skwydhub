@@ -53,7 +53,7 @@ function Tile({ o, onOpen, onDriver, onDispatch }: { o: Row; onOpen: () => void;
   const who = ["pos", "callcenter"].includes(o.channel || "pos") && o.agent ? String(o.agent).replace(/\s*\(auto\)\s*$/i, "") : "";
   const Ln = ({ ic, l, v, sub }: { ic: string; l: string; v: string; sub?: string }) => <View style={{ flexDirection: "row", gap: 10 }} accessibilityLabel={l}>
     <View style={{ width: 18, alignItems: "center", paddingTop: 1 }}><Icon name={ic as any} size={16} color={C.mut2} /></View>
-    <View style={{ flex: 1 }}><T size={14} numberOfLines={1}>{v}</T>{sub ? <T size={12} color={C.mut2} numberOfLines={1}>{sub}</T> : null}</View></View>;
+    <View style={{ flex: 1 }}><T size={14} numberOfLines={1}>{v}</T>{sub ? <T size={12} color={C.mut} numberOfLines={1}>{sub}</T> : null}</View></View>;
   return <Pressable accessibilityRole="button" accessibilityLabel={"Order " + (o.ref || ordRef(o))} onPress={onOpen} style={({ pressed }) => [{ backgroundColor: C.card, borderRadius: R.lg, borderWidth: 1, borderColor: pressed ? C.pressRing : C.line, padding: 12, gap: 8 }, shadowXs]}>
     <View style={{ gap: 4, alignItems: "flex-start" }}><T w="s" size={16}>{o.ref || ordRef(o)} <T w="b" size={16} color={C.ink2}>{noOf(o)}</T></T><Pill text={lbl} tone={toneOf(lbl)} /></View>
     <Ln ic={TYPE_IC[o.type] || "bag"} l="Order type" v={TYPE[o.type] || o.type} />
@@ -86,7 +86,7 @@ export function PDBoard({ x: x0, onOpen, onClose, onNew, onDrivers }: { x: Ctx; 
           <Count n={col.length} tone={col.length && k === "active" ? "brand" : "gray"} style={{ minWidth: 24 }} /></View>
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, paddingBottom: 6 }} showsVerticalScrollIndicator={false}>
           {col.length ? col.map(o => { const d = o.type === "delivery" && o.status === "active" && !o.dispatchedAt;
-            return <Tile key={o.id} o={o} onOpen={() => onOpen(o)} onDriver={d ? () => setPick(o) : undefined} onDispatch={d ? () => dispatch(o) : undefined} />; }) : <T size={12} color={C.mut2} style={{ textAlign: "center", paddingVertical: 24 }}>You don't have {t.toLowerCase()} orders</T>}
+            return <Tile key={o.id} o={o} onOpen={() => onOpen(o)} onDriver={d ? () => setPick(o) : undefined} onDispatch={d ? () => dispatch(o) : undefined} />; }) : <T size={12} color={C.mut} style={{ textAlign: "center", paddingVertical: 24 }}>You don't have {t.toLowerCase()} orders</T>}
         </ScrollView></View>; })}
     </ScrollView>{pick ? <DriverPick x={x} o={pick} onDone={m => { setPick(null); if (m) note(m); }} /> : null}</Full>;
 }
@@ -182,7 +182,7 @@ function DateFilter({ rng, today, count, onPick, onClose }: { rng: { from: strin
     <View style={{ flexDirection: "row" }}>{["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map(d => <T key={d} size={12} w="m" color={C.mut} style={{ width: W, textAlign: "center", marginBottom: 6 }}>{d}</T>)}</View>
     <View style={{ flexDirection: "row", flexWrap: "wrap" }}>{cells.map((d, i) => { if (!d) return <View key={i} style={{ width: W, height: W }} />;
       const v = iso(d), end = mode === "day" ? !!rng && rng.from === rng.to && v === rng.from : v === a || v === b, mid = mode === "range" && !!a && !!b && v > a && v < b, fut = v > today, c = fut ? 0 : count(v);
-      return <Pressable key={i} disabled={fut} accessibilityRole="button" accessibilityLabel={v} onPress={() => tap(v)} style={({ pressed }) => ({ width: W, height: W, alignItems: "center", justifyContent: "center", borderRadius: mid ? 0 : R.md, backgroundColor: end ? C.brand : mid ? C.brand50 : pressed ? C.brand50 : "transparent", borderWidth: v === today && !end ? 1 : 0, borderColor: C.brand, opacity: fut ? 0.35 : 1 })}>
+      return <Pressable key={i} disabled={fut} accessibilityRole="button" accessibilityLabel={v} onPress={() => tap(v)} style={({ pressed }) => ({ width: W, height: W, alignItems: "center", justifyContent: "center", borderRadius: mid ? 0 : R.md, backgroundColor: end ? C.brandFill : mid ? C.brand50 : pressed ? C.brand50 : "transparent", borderWidth: v === today && !end ? 1 : 0, borderColor: C.brand, opacity: fut ? 0.35 : 1 })}>
         <T w={end || c ? "s" : "r"} size={15} color={end ? C.onBrand : C.ink}>{d}</T>
         {c ? <T size={10} color={end ? C.onBrand : C.brand}>{c}</T> : null}</Pressable>; })}</View>
   </Sheet>;
