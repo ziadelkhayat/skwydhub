@@ -106,7 +106,7 @@ returns table (company_id text, business_date date, emails text[]) language sql 
   where s.id = 'daily_summary' and coalesce((s.data->>'on')::boolean, false)
     and cardinality(x.emails) > 0
     and extract(hour from now() at time zone z.tz) >= coalesce(nullif(s.data->>'hour', '')::int, 8)
-    and not slick_sub_locked(s.company_id)
+    and not skwyd_sub_locked(s.company_id)
     and not exists (select 1 from daily_summary_sends d where d.company_id = s.company_id and d.business_date = x.bday);
 $$;
 revoke all on function public.skwyd_summary_due() from public, anon, authenticated;
@@ -124,6 +124,10 @@ returns void language sql security definer set search_path = public as $$
   delete from daily_summary_sends where company_id = p_cid and business_date = p_day;
 $$;
 revoke all on function public.skwyd_summary_release(text, date) from public, anon, authenticated;
+
+-- the edge function calls these with the service key
+grant execute on function public.skwyd_summary_data(text, date), public.skwyd_summary_due(), public.skwyd_summary_claim(text, date),
+  public.skwyd_summary_release(text, date) to service_role;
 
 -- the portal's "Send a test": yesterday's business day (or the day given) to the saved recipients; owners and admins only
 create or replace function public.skwyd_summary_test(p_day date default null)
