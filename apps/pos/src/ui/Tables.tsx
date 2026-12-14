@@ -3,13 +3,11 @@
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useStore } from "../lib/store";
-import { orderFields, totals } from "../lib/pos";
+import { money, orderCharges, orderDisc, orderFields, totals, type Ctx } from "../lib/pos";
 import { printerHas, printJob } from "../lib/print";
-import { Btn } from "./kit";
-import { money, type Ctx } from "../lib/pos";
 import type { Row } from "../lib/db";
-import { C, R, isDark } from "../lib/theme";
-import { T } from "./kit";
+import { C, R, tableAges } from "../lib/theme";
+import { Btn, Callout, T } from "./kit";
 import { Full, Head } from "./Boards";
 import { Icon } from "./Icon";
 
@@ -17,14 +15,10 @@ export const tblParts = (n: any) => String(n || "").split("+").map(x => x.trim()
 export const tblLbl = (n: any) => { const l = tblParts(n); if (!l.length) return String(n || ""); return l.every(x => /^\d+$/.test(x)) ? (l.length > 1 ? "Tables " : "Table ") + l.join(" + ") : l.join(" + "); };
 
 // a table's colour shows how long it has been open
-// (dark: the web POS's x-500/10 tints over gray-950 and x-400 text; the borders stay)
-const AGE_L = [{ l: "Free", bg: "#fff", bd: "#E5E7EB", tx: "#374151" }, { l: "Under 15 min", bg: "#ECFDF3", bd: "#32D583", tx: "#027A48" }, { l: "15 – 30 min", bg: "#FFFAEB", bd: "#FDB022", tx: "#B54708" },
-  { l: "30 min – 1 hour", bg: "#FFF6ED", bd: "#FB6514", tx: "#C4320A" }, { l: "Over 1 hour", bg: "#FEF3F2", bd: "#F04438", tx: "#B42318" }], MERGED_L = { l: "Merged", bg: "#F2F7FC", bd: "#7A5AF8", tx: "#5925DC" };
-const AGE_D = [{ l: "Free", bg: "#030712", bd: "#1F2937", tx: "#D1D5DB" }, { l: "Under 15 min", bg: "#04191D", bd: "#32D583", tx: "#34D399" }, { l: "15 – 30 min", bg: "#1B1611", bd: "#FDB022", tx: "#FBBF24" },
-  { l: "30 min – 1 hour", bg: "#1C1212", bd: "#FB6514", tx: "#FB923C" }, { l: "Over 1 hour", bg: "#1B0D17", bd: "#F04438", tx: "#F87171" }], MERGED_D = { l: "Merged", bg: "#111029", bd: "#7A5AF8", tx: "#A78BFA" };
+// (palette entries: tableAges() in lib/theme; the last one is Merged)
 export function TablesDialog({ x: x0, onFree, onOpen, onClose }: { x: Ctx; onFree: (name: string) => void; onOpen: (o: Row) => void; onClose: () => void }) {
   // the live data (the window was opened with a snapshot): a move or merge shows at once
-  const AGE = isDark() ? AGE_D : AGE_L, MERGED = isDark() ? MERGED_D : MERGED_L;
+  const ages = tableAges(), AGE = ages.slice(0, 5), MERGED = ages[5];
   const { write, S } = useStore(), x: Ctx = { ...x0, S }, [tm, setTm] = useState<{ mode: "move" | "merge"; from?: string } | null>(null), [msg, setMsg] = useState(""), [confirm, setConfirm] = useState<string | null>(null);
   const cfg = ((x.S.settings.find(s => s.id === "tables") || {}) as any)[x.device.branchId] || [];
   const open = x.S.orders.filter(o => o.branchId === x.device.branchId && ["active", "pending"].includes(o.status) && o.type === "dinein" && String(o.table || "").trim());
@@ -46,9 +40,10 @@ export function TablesDialog({ x: x0, onFree, onOpen, onClose }: { x: Ctx; onFre
   const run = (k: string) => { const from = tm!.from!, now = new Date().toISOString();
     if (tm!.mode === "move") orders(from).forEach(o => write("orders", o.id, { table: tblParts(o.table).map(y => (y === from ? k : y)).join("+"), updatedAt: now }));
     else { const dst = orders(k)[0], srcs = orders(from).filter(o => o.id !== dst.id), items = [...(dst.items || []), ...srcs.flatMap(o => o.items || [])];
-      const y: Ctx = { ...x, otype: "dinein" }, t = totals(y, items, +dst.discount ? (dst.discountType === "amt" ? { type: "amt", value: +dst.discount } : { type: "pct", value: +dst.discountPct || 0 }) : null, (dst.charges || []).map((c: any) => c.id), Object.fromEntries((dst.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount])));
+      // worked out again with the order's own discount (as it was picked: an amount stays an amount, saved ones follow the items) and its own charges
+      const y: Ctx = { ...x, otype: "dinein" }, d = orderDisc(dst), t = totals(y, items, d, (dst.charges || []).map((c: any) => c.id), Object.fromEntries((dst.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount])), 0, orderCharges(dst));
       // the merged table becomes free: the order keeps only its own table
-      const f: any = orderFields(y, items, t, { table: String(dst.table || k), guests: [dst, ...srcs].reduce((a, o) => a + (+o.guests || 0), 0), receiptNotes: dst.receiptNotes, notes: dst.notes }); delete f.customerName; delete f.phone; delete f.address;
+      const f: any = orderFields(y, items, t, { table: String(dst.table || k), guests: [dst, ...srcs].reduce((a, o) => a + (+o.guests || 0), 0), disc: d, receiptNotes: dst.receiptNotes, notes: dst.notes }); delete f.customerName; delete f.phone; delete f.address;
       write("orders", dst.id, { ...f, updatedAt: now });
       // the other order is kept as "Merged" (its reference and number stay, $0, out of sales and reports) and points to this one; it never gets a check number
       srcs.forEach(o => write("orders", o.id, { status: "merged", mergedInto: dst.id, mergedAt: now, total: 0, subtotal: 0, tax: 0, chargesTotal: 0, updatedAt: now }));
@@ -56,7 +51,7 @@ export function TablesDialog({ x: x0, onFree, onOpen, onClose }: { x: Ctx; onFre
       const moved = srcs.flatMap(o => o.items || []), hm = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
       const slip = ["*** TABLES MERGED ***", `${tblLbl(from)} -> ${tblLbl(k)}`, `Order ${srcs.map(o => o.ref || o.no || "").filter(Boolean).join(", ")} -> ${dst.ref || dst.no || ""}`, hm, "",
         `Serve on ${tblLbl(k)}:`, ...moved.map((i: any) => `${+i.qty || 1} x ${i.name}`)].join("\n");
-      printJob(x.S, x.device, "kitchen", pr => (moved.some((i: any) => printerHas(x.S, pr, i)) ? slip : null)).catch(() => {}); }
+      printJob(x.device, "kitchen", pr => (moved.some((i: any) => printerHas(x.S, pr, i)) ? slip : null)).catch(() => {}); }
     setMsg(tm!.mode === "move" ? `${tblLbl(from)} moved to ${tblLbl(k)}` : `${tblLbl(from)} merged into ${tblLbl(k)}`); setTm(null); setConfirm(null); };
   const mins = (t: string) => Math.max(0, Math.round((Date.now() - +new Date(t)) / 60000)), dur = (m: number) => m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min";
   const [sec, setSec] = useState("");
@@ -70,9 +65,9 @@ export function TablesDialog({ x: x0, onFree, onOpen, onClose }: { x: Ctx; onFre
     <Full><Head title={!tm ? "Tables" : tm.mode === "move" ? (tm.from ? `Move ${tblLbl(tm.from)} to a free table` : "Pick the table to move") : (tm.from ? `Merge ${tblLbl(tm.from)} into another table` : "Pick the first table to merge")} onClose={onClose}>
       <Btn kind={tm?.mode === "move" ? "primary" : "outline"} height={44} label={tm?.mode === "move" ? "Cancel" : "Change table"} disabled={tm?.mode !== "move" && !busyN} onPress={() => { setMsg(""); setConfirm(null); setTm(tm?.mode === "move" ? null : { mode: "move" }); }} />
       <Btn kind={tm?.mode === "merge" ? "primary" : "outline"} height={44} label={tm?.mode === "merge" ? "Cancel" : "Merge"} disabled={tm?.mode !== "merge" && open.length < 2} onPress={() => { setMsg(""); setConfirm(null); setTm(tm?.mode === "merge" ? null : { mode: "merge" }); }} /></Head>
-      {msg || confirm ? <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 14, marginTop: 12, padding: 12, borderRadius: R.md, backgroundColor: confirm ? C.brand50 : C.card, borderWidth: 1, borderColor: confirm ? C.brand : C.line }}>
+      {msg || confirm ? <Callout tone={confirm ? "brand" : "gray"} style={{ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 14, marginTop: 12 }}>
         <T w="m" style={{ flex: 1 }}>{confirm ? (tm!.mode === "move" ? `Move ${tblLbl(tm!.from)} to ${tblLbl(confirm)}?` : `Merge ${tblLbl(tm!.from)} into ${tblLbl(confirm)}? Its items move to ${tblLbl(confirm)} and ${tblLbl(tm!.from)} becomes free.`) : msg}</T>
-        {confirm ? <><Btn label="Cancel" height={42} onPress={() => setConfirm(null)} /><Btn kind="primary" height={42} label={tm!.mode === "move" ? "Move" : "Merge"} onPress={() => run(confirm)} /></> : null}</View> : null}
+        {confirm ? <><Btn label="Cancel" height={42} onPress={() => setConfirm(null)} /><Btn kind="primary" height={42} label={tm!.mode === "move" ? "Move" : "Merge"} onPress={() => run(confirm)} /></> : null}</Callout> : null}
       <View style={{ flex: 1, flexDirection: "row", padding: 14, gap: 14 }}>
         {/* the floor */}
         <View style={{ flex: 1 }}>

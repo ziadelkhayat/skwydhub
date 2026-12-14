@@ -2,11 +2,11 @@
 // Shown like an 80 mm receipt, and printed on the receipt printer.
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
-import { bizDate, lineNet, openShift, type Ctx } from "../lib/pos";
+import { bizDate, DEC, lineNet, openShift, type Ctx } from "../lib/pos";
 import type { Row } from "../lib/db";
 import { printJob } from "../lib/print";
 import { useStore } from "../lib/store";
-import { C } from "../lib/theme";
+import { C, R } from "../lib/theme";
 import { Btn, T } from "./kit";
 import { Sheet } from "./Pickers";
 
@@ -20,10 +20,10 @@ function reportText(x: Ctx, rp: RP, branchName: string) {
   const inScope = (o: Row) => o.branchId === dev.branchId && (rp === "shift" ? !!sh && o.shiftId === sh.id : bizDate(x, o.status === "closed" ? o.closedAt || o.createdAt : o.createdAt) === today && (rp === "branch" || o.deviceId === dev.id));
   const all = S.orders.filter(inScope), sales = all.filter(o => o.status === "closed"), refunds = all.filter(o => o.status === "refund");
   const voids = S.orders.filter(o => o.branchId === dev.branchId && o.status === "void" && (rp === "shift" ? !!sh && o.shiftId === sh.id : bizDate(x, o.voidedAt || o.updatedAt || o.createdAt) === today && (rp === "branch" || o.deviceId === dev.id)));
-  const sum = (l: Row[], f: (o: Row) => any) => +l.reduce((s, o) => s + (+f(o) || 0), 0).toFixed(2);
+  const dec = DEC(S), sum = (l: Row[], f: (o: Row) => any) => +l.reduce((s, o) => s + (+f(o) || 0), 0).toFixed(dec);   // money in the currency's decimals
   const grp = (l: any[], key: (o: any) => string, val: (o: any) => number, cnt: (o: any) => number = () => 1) => { const m = new Map<string, { n: number; v: number }>(); l.forEach(o => { const k = key(o) || "—", c = m.get(k) || { n: 0, v: 0 }; c.n += cnt(o); c.v += +val(o) || 0; m.set(k, c); }); return [...m.entries()].sort((a, b) => b[1].v - a[1].v); };
   const items = sales.flatMap(o => o.items || []), catOf = (i: any) => S.categories.find(c => c.id === S.products.find(p => p.id === i.productId)?.categoryId)?.name || "Other";
-  const gross = sum(sales, o => o.total), ref = -sum(refunds, o => o.total), dec = 2, W = 32;
+  const gross = sum(sales, o => o.total), ref = -sum(refunds, o => o.total), W = 32;
   const row = (a: string, b: string, n?: number) => { const mid = n != null ? String(n).padStart(4) + " " : ""; return (a.slice(0, W - b.length - mid.length - 1)).padEnd(W - b.length - mid.length) + mid + b; };
   const ctr = (t: string) => t.slice(0, W).padStart((W + Math.min(W, t.length)) / 2), m = (n: number) => n.toFixed(dec);
   const sec = (h: string, rows: [string, { n: number; v: number }][]) => ["", h.toUpperCase(), "-".repeat(W), ...(rows.length ? rows.map(([k, c]) => row(k, m(c.v), c.n)) : ["Nothing yet"])];
@@ -40,11 +40,11 @@ function reportText(x: Ctx, rp: RP, branchName: string) {
 
 export function ReportsDialog({ x, onClose, say }: { x: Ctx; onClose: () => void; say: (s: string) => void }) {
   const { branch, device } = useStore(), [rp, setRp] = useState<RP>("shift"), text = reportText(x, rp, branch?.name || "");
-  const print = async () => { const r = await printJob(x.S, device!, "receipt", () => text); say(r.bad.length ? r.bad[0] : r.preview != null ? "No printer in the browser" : "Printed"); };
+  const print = async () => { const r = await printJob(device!, "receipt", () => text); say(r.bad.length ? r.bad[0] : r.preview != null ? "No printer in the browser" : "Printed"); };
   return (
     <Sheet title="Reports" width={620} onClose={onClose} footer={<><View style={{ flex: 1 }} /><Btn label="Close" height={48} onPress={onClose} /><Btn kind="primary" height={48} label="Print" onPress={print} /></>}>
       <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>{(Object.keys(RP_L) as RP[]).map(k => <Btn key={k} kind={rp === k ? "primary" : "outline"} height={40} style={{ flex: 1, paddingHorizontal: 6 }} textStyle={{ fontSize: 13 }} label={RP_L[k]} onPress={() => setRp(k)} />)}</View>
-      <ScrollView style={{ maxHeight: 480 }} contentContainerStyle={{ alignItems: "center", backgroundColor: C.bg, padding: 14, borderRadius: 6 }}>
+      <ScrollView style={{ maxHeight: 480 }} contentContainerStyle={{ alignItems: "center", backgroundColor: C.bg, padding: 14, borderRadius: R.sm }}>
         <T style={{ fontFamily: "monospace", fontSize: 13, lineHeight: 18 }}>{text}</T>
       </ScrollView>
     </Sheet>

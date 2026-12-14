@@ -6,25 +6,27 @@ import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { RadioCardGroup, RadioCardIndicator, RadioCardItem } from "@/components/tremor/RadioCardGroup";
 import { Card } from "@/components/tremor/Card";
-import { Input as TInput } from "@/components/tremor/Input";
+import { Input } from "@/components/tremor/Input";
 import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
-import { Input as FInput } from "@/components/tremor/Input";
 import { chName, srcName } from "@/lib/channel";
 import { DialPick } from "@/lib/flags";
 import { phoneOk } from "@/lib/phone";
 import { F } from "@/skwyd/ui/kit";
 import { useCallback, useRef, useState } from "react";
 import type { LineDisc } from "@/pos/lib/pos";
-import { orderTags } from "@/pos/ui/pops-lib";
+import { alone, orderTags, soloAdd, soloBlocked } from "@/pos/ui/pops-lib";
 import { splitPhone } from "@/pos/ui/customer-lib";
+import { coSet } from "@/lib/util";
+import { tzOf } from "@/skwyd/ui/date-lib";
+import { dayOf, dmy, hm } from "../em";
 import { AskBox, Panel, Pick, PICK_GRID, Seg, TileAsk, type Area } from "./cc-ui";
 
 const typed = (k: string, s: string) => k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 8 ? s : s === "0" ? k : s + k;
 // nothing changed: the main button stays greyed out
 const same = (a: string[], b: string[]) => a.length === b.length && a.every(x => b.includes(x));
 const TileTitle = ({ icon: Ic, children }: { icon: RemixiconComponentType; children: React.ReactNode }) =>
-  <span className="flex items-center gap-2"><Ic className="size-4 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" /><span className="truncate">{children}</span></span>;
+  <span className="flex items-center gap-2"><Ic className="size-4 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /><span className="truncate">{children}</span></span>;
 
 // Discount on the items tapped in the cart: several saved discounts can be picked, each on the item's original total, added up (never more than the item)
 type DiscLine = { idx: number; name: string; qty: number; price: number; disc?: number; discPct?: number; discs?: LineDisc[] };
@@ -40,18 +42,20 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
   const res: LineDiscRes[] | null = picked.length ? lines.map(e => { const n = nOf(e), f = e.price * n, ids = picked.map(z => z.set.id);
     const add: LineDisc[] = picked.map(({ set, value }) => { const pct = set.type !== "fixed"; let d = pct ? f * Math.min(100, value) / 100 : Math.min(value, f); const capped = pct && set.maxDiscount != null && d > +set.maxDiscount; if (capped) d = +set.maxDiscount;
       return pct && n === e.qty && !capped ? { name: set.name, setId: set.id, pct: Math.min(100, value) } : { name: set.name, setId: set.id, amt: +d.toFixed(2), ...(pct ? { rate: Math.min(100, value) } : {}) }; });
-    const discs = [...have(e).filter(d => !d.setId || !ids.includes(d.setId)), ...add], F0 = e.price * e.qty;
+    // a new one that can't be combined replaces the item's other discounts; any new one replaces an earlier one that can't be combined
+    const solo = picked.some(z => alone(z.set)), kept = solo ? [] : have(e).filter(d => !d.setId || (!ids.includes(d.setId) && !alone(sets.find(s => s.id === d.setId))));
+    const discs = [...kept, ...add], F0 = e.price * e.qty;
     const disc = +Math.min(F0, discs.reduce((a, d) => a + (d.pct ? F0 * d.pct / 100 : +(d.amt || 0)), 0)).toFixed(2);
     return { idx: e.idx, disc, discs }; }) : null;
   const off = res ? res.reduce((a, r) => a + (r.disc || 0), 0) : 0;
   const tap = (x: any) => { const on = picked.some(z => z.set.id === x.id);
     if (on) { setPicked(l => l.filter(z => z.set.id !== x.id)); if (ask?.id === x.id) setAsk(null); return; }
     if (x.open) { setAsk(x); setV(""); return; }
-    setAsk(null); setPicked(l => [...l, { set: x, value: +x.amount || 0 }]); };
+    setAsk(null); setPicked(l => soloAdd(l, { set: x, value: +x.amount || 0 })); };
   const pct = !!ask && ask.type !== "fixed";
   // a typed amount can't be more than the picked item, a % not more than 100
   const cap = lines.length ? Math.min(...lines.map(e => e.price * nOf(e))) : 0, vOk = +v > 0 && (pct ? +v <= 100 : +v <= cap + 1e-9), vTip = +v > 0 && !vOk ? (pct ? "Up to 100%" : "Not more than " + cur(cap)) : "";
-  const addAsk = () => { setPicked(l => [...l, { set: ask, value: +v }]); setAsk(null); setV(""); };
+  const addAsk = () => { setPicked(l => soloAdd(l, { set: ask, value: +v })); setAsk(null); setV(""); };
   return (
     <Panel area={area} cartOpen icon={RiPercentLine} title={<span className="flex min-w-0 items-center gap-2">Discount · <span className="truncate text-blue-600 dark:text-blue-500">{one ? one.name : lines.length + " items"}</span></span>} onClose={onClose}
       action={<>{lines.some(l => l.disc) ? <Button variant="destructive" className="shrink-0 gap-2" onClick={() => onLineDone(lines.map(l => ({ idx: l.idx })))}>Remove</Button> : null}
@@ -64,7 +68,7 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
           {!sets.length ? <p className="text-sm text-gray-500 dark:text-gray-400">No discounts for items. Set a discount's Qualification to Item or Order &amp; Item in the back office under Marketing → Discounts.</p> :
           <div ref={gridRef} className={cx(PICK_GRID, "relative min-h-0 flex-1 overflow-y-auto")}>
             {sets.map(x => { const z = picked.find(y => y.set.id === x.id), on = !!z || ask?.id === x.id, isP = x.type !== "fixed", big = !isP && !x.open && +x.amount > cap + 1e-9;   // an amount more than the item: greyed
-              return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={big && !z} onClick={() => tap(x)} title={<TileTitle icon={isP ? RiPercentLine : RiMoneyDollarCircleLine}>{x.name}</TileTitle>}
+              return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={(big || soloBlocked(picked, x.id)) && !z} onClick={() => tap(x)} title={<TileTitle icon={isP ? RiPercentLine : RiMoneyDollarCircleLine}>{x.name}</TileTitle>}
                 sub={<span className="tabular-nums">{x.open ? (z ? (isP ? z.value + "%" : cur(z.value)) : isP ? "Open %" : "Open amount") : isP ? (+x.amount || 0) + "%" : cur(+x.amount || 0)}</span>} /></div>; })}
           </div>}
         </div>
@@ -106,11 +110,11 @@ export function DiscWin({ sym, cur, sub, init, initSet, initList, sets: all = []
   const tap = (x: any) => { const on = picked.some(z => z.set.id === x.id);
     if (on) { setPicked(l => l.filter(z => z.set.id !== x.id)); if (ask?.id === x.id) setAsk(null); return; }
     if (x.open) { setAsk(x); setV(""); return; }   // an open one takes its value first
-    setAsk(null); setPicked(l => [...l, { set: x, value: +x.amount || 0 }]); };
+    setAsk(null); setPicked(l => soloAdd(l, { set: x, value: +x.amount || 0 })); };
   const pct = !!ask && ask.type !== "fixed";
   // a typed amount can't be more than the order, a % not more than 100
   const vOk = +v > 0 && (pct ? +v <= 100 : +v <= sub + 1e-9), vTip = +v > 0 && !vOk ? (pct ? "Up to 100%" : "Not more than " + cur(sub)) : "";
-  const addAsk = () => { setPicked(l => [...l, { set: ask, value: +v }]); setAsk(null); setV(""); };
+  const addAsk = () => { setPicked(l => soloAdd(l, { set: ask, value: +v })); setAsk(null); setV(""); };
   return (
     <Panel area={area} cartOpen icon={RiPercentLine} title={<span className="flex items-center gap-2">Discount · <span className="text-blue-600 dark:text-blue-500">Whole order</span></span>} onClose={() => onDone(undefined)}
       action={<>{was ? <Button variant="destructive" className="shrink-0 gap-2" onClick={() => onDone(null)}>Remove</Button> : null}
@@ -122,7 +126,7 @@ export function DiscWin({ sym, cur, sub, init, initSet, initList, sets: all = []
             <AskBox label={ask.name}>{pct ? (v || "0") + "%" : sym + (v || "0")}</AskBox></TileAsk> : null}
           <div ref={gridRef} className={cx(PICK_GRID, "relative min-h-0 flex-1 overflow-y-auto")}>
             {sets.map(x => { const why = (offOf ? offOf(x) : "") || (x.type === "fixed" && !x.open && +x.amount > sub + 1e-9 ? "More than the order" : ""), z = picked.find(y => y.set.id === x.id), on = !!z || ask?.id === x.id, isP = x.type !== "fixed";
-              return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={!!why && !z} onClick={() => tap(x)} title={<TileTitle icon={isP ? RiPercentLine : RiMoneyDollarCircleLine}>{x.name}</TileTitle>}
+              return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={(!!why || soloBlocked(picked, x.id)) && !z} onClick={() => tap(x)} title={<TileTitle icon={isP ? RiPercentLine : RiMoneyDollarCircleLine}>{x.name}</TileTitle>}
                 sub={<span className="tabular-nums">{x.open ? (z ? (isP ? z.value + "%" : cur(z.value)) : isP ? "Open %" : "Open amount") : isP ? (+x.amount || 0) + "%" : cur(+x.amount || 0)}</span>} /></div>; })}
           </div>
         </div>
@@ -187,7 +191,7 @@ export function ReasonAsk({ title, reasons, ok = "Save", area, onDone }: { title
     <Panel area={area} title={title} onClose={() => onDone(null)} action={<Button disabled={!why} onClick={() => onDone(why)} className="shrink-0 gap-2">{ok === "OK" ? "Save" : ok}</Button>} className="flex flex-col gap-4">
       <RadioCardGroup aria-label={title} value={r} onValueChange={setR} className={PICK_GRID}>{reasons.map(z =>
         <RadioCardItem key={z} value={z} className="flex h-full items-center gap-3 px-4 py-0"><RadioCardIndicator /><span className="line-clamp-2 font-medium text-gray-900 dark:text-gray-50">{z === "_other" ? "Other…" : z}</span></RadioCardItem>)}</RadioCardGroup>
-      {r === "_other" ? <TInput className="max-w-md" autoFocus placeholder="Type the reason" value={other} onChange={e => setOther(e.target.value)} /> : null}
+      {r === "_other" ? <Input className="max-w-md" autoFocus placeholder="Type the reason" value={other} onChange={e => setOther(e.target.value)} /> : null}
     </Panel>);
 }
 
@@ -199,7 +203,7 @@ export function PhoneField({ value, onChange, disabled, autoFocus }: { value: st
   return (
     <div className="flex gap-2">
       <div className="w-52 shrink-0"><F l="Country code"><DialPick top={CC} disabled={disabled} value={cc} onChange={k => { setCc(k); if (n) onChange(k + n.replace(/^0+/, "")); }} /></F></div>
-      <div className="min-w-0 flex-1"><F l="Customer Phone" req><FInput id="cust-phone" type="tel" inputMode="tel" disabled={disabled} autoFocus={autoFocus} value={n} onChange={e => local(e.target.value)} aria-invalid={!!n && !phoneOk(value) ? true : undefined} inputClassName="h-9" hasError={!!n && !phoneOk(value) ? true : undefined} /></F></div></div>);
+      <div className="min-w-0 flex-1"><F l="Customer Phone" req><Input id="cust-phone" type="tel" inputMode="tel" disabled={disabled} autoFocus={autoFocus} value={n} onChange={e => local(e.target.value)} aria-invalid={!!n && !phoneOk(value) ? true : undefined} inputClassName="h-9" hasError={!!n && !phoneOk(value) ? true : undefined} /></F></div></div>);
 }
 
 // Orders History: the customer's finished orders grouped by status, in cards: order type with the date and time, the brand with the store,
@@ -209,14 +213,15 @@ const HS: Record<string, [string, "default" | "neutral" | "success" | "error" | 
 // only finished orders, in this order: Done, Void, Returned, Declined
 const HG: [string, string[]][] = [["Done", ["closed"]], ["Void", ["void"]], ["Returned", ["returned", "refund"]], ["Declined", ["declined"]]];
 export function HistoryGrid({ list, money, onPick, on, top }: { list: any[]; money: (n: number) => string; onPick?: (o: any) => void; on?: string; top?: (o: any) => [string, string] }) {
+  const tz = tzOf(coSet());   // dates and times in the business's time zone
   const groups: [string, any[]][] = HG.map(([g, sts]) => [g, list.filter(o => sts.includes(o.status))]);
   return <div className="space-y-6">{groups.filter(g => g[1].length).map(([g, l]) => <section key={g}>
     <h3 className="mb-2 text-sm font-semibold text-gray-900 dark:text-gray-50">{g} <span className="font-normal text-gray-500 dark:text-gray-400">({l.length})</span></h3>
-    <div className="grid grid-cols-2 gap-3">{l.map(o => { const st = HS[o.status] || [o.status, "neutral"], bad = ["void", "declined", "merged"].includes(o.status), d = new Date(o.created_at || o.createdAt), tp = o.type === "delivery" ? "Delivery" : o.type === "pickup" ? "Pickup" : o.type === "dinein" ? "In Store" : o.type;
+    <div className="grid grid-cols-2 gap-3">{l.map(o => { const st = HS[o.status] || [o.status, "neutral"], bad = ["void", "declined", "merged"].includes(o.status), d = o.created_at || o.createdAt, tp = o.type === "delivery" ? "Delivery" : o.type === "pickup" ? "Pickup" : o.type === "dinein" ? "In Store" : o.type;
       return <Card key={o.id} asChild className={cx("block p-4 hover:bg-gray-50 dark:hover:bg-gray-900", on === o.id && "border-blue-500 ring-2 ring-blue-200 dark:border-blue-500 dark:ring-blue-700/30")}><button type="button" disabled={!onPick} onClick={() => onPick?.(o)}>
         <span className={cx("grid items-start gap-x-4 text-sm", top ? "grid-cols-[minmax(0,1fr)_auto_auto_auto]" : "grid-cols-[minmax(0,1fr)_auto_auto]")}>
           <span className="min-w-0"><span className="block truncate font-semibold text-gray-900 dark:text-gray-50">{tp}</span>
-            <span className="block text-xs text-gray-500 dark:text-gray-400">{d.toLocaleDateString("en-GB").replace(/\//g, "-")} · {d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span></span>
+            <span className="block text-xs text-gray-500 dark:text-gray-400">{d ? dmy(dayOf(d, tz)) + " · " + hm(d, tz) : "—"}</span></span>
           {/* the brand with the store under it */}
           {top ? <span className="min-w-0 max-w-40 text-right"><span className="block truncate font-semibold text-gray-900 dark:text-gray-50">{top(o)[1] || "—"}</span><span className="block truncate text-xs text-gray-500 dark:text-gray-400">{top(o)[0] || "-"}</span></span> : null}
           <span className="text-right"><span className="block font-semibold text-gray-900 dark:text-gray-50">{chName(o)}</span><span className="block text-xs text-gray-500 dark:text-gray-400">{srcName(o) || "-"}</span></span>

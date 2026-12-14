@@ -3,18 +3,16 @@
 // the team (clocked in, today's schedule, requests to approve), chats (write in groups and channels), tasks and guides (who read them).
 // Sign in: the account number, then the phone number with a code on WhatsApp (or email and password); only the owner and admins get in.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, TextInput, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { dmy, hm, LS, sb, ymd } from "../lib/sb";
+import { bizHm, bizToday, bizYmd, dmy, hm, LS, sb, ymd } from "../lib/sb";
 import { C, F, R } from "../lib/theme";
-import { Icon } from "./Icon";
 import { SkwydLogo } from "./Logo";
-import { Btn, Card, Pill, T } from "./kit";
+import { Avatar, BackBtn, Btn, Card, Input, Label, Pill, T, TabBar, Tabs, Toast } from "./kit";
 
 type Row = Record<string, any>;
 const camel = (r: Row) => { const o: Row = {}; for (const [k, v] of Object.entries(r)) o[k.replace(/_([a-z])/g, (_, c) => c.toUpperCase())] = v; return o; };
 const ini = (n: any) => String(n || "?").trim().split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
-const inp = { height: 48, borderWidth: 1, borderColor: C.field, borderRadius: R.sm, paddingHorizontal: 12, fontFamily: F.r, fontSize: 16, color: C.ink, backgroundColor: "#fff" } as const;
 const newId = (p: string) => p + "_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 // ---------- sign in ----------
@@ -36,7 +34,7 @@ function Login({ onIn, msg }: { onIn: () => void; msg: string }) {
       }
       // the business's account number must match (skwyd hub admins can open any)
       const { data: co } = await sb.from("settings").select("data").eq("id", "company").maybeSingle(), want = String((co as any)?.data?.accountNo || "").replace(/\s+/g, "");
-      if (want && want !== a && !(await sb.rpc("slick_is_platform_admin")).data) { await sb.auth.signOut(); throw new Error("Wrong account number."); }
+      if (want && want !== a && !(await sb.rpc("skwyd_is_platform_admin")).data) { await sb.auth.signOut(); throw new Error("Wrong account number."); }
       LS.set("skwyd_acct", a); onIn();
     } catch (e: any) { setErr(e?.message || "Couldn't sign in."); } finally { setBusy(false); }
   };
@@ -46,15 +44,15 @@ function Login({ onIn, msg }: { onIn: () => void; msg: string }) {
         <SkwydLogo label="manager" />
         <T color={C.mut}>For the owner and admins</T>
       </View>
-      <T w="m" size={14} color={C.ink2}>Account number</T>
-      <TextInput value={acct} onChangeText={setAcct} keyboardType="number-pad" accessibilityLabel="Account number" style={inp} />
+      <Label style={{ fontSize: 14 }}>Account number</Label>
+      <Input value={acct} onChangeText={setAcct} keyboardType="number-pad" accessibilityLabel="Account number" height={48} />
       {pw ? <>
-        <T w="m" size={14} color={C.ink2}>Email</T><TextInput value={em} onChangeText={setEm} autoCapitalize="none" keyboardType="email-address" accessibilityLabel="Email" style={inp} />
-        <T w="m" size={14} color={C.ink2}>Password</T><TextInput value={pass} onChangeText={setPass} secureTextEntry accessibilityLabel="Password" style={inp} onSubmitEditing={go} />
+        <Label style={{ fontSize: 14 }}>Email</Label><Input value={em} onChangeText={setEm} autoCapitalize="none" keyboardType="email-address" accessibilityLabel="Email" height={48} />
+        <Label style={{ fontSize: 14 }}>Password</Label><Input value={pass} onChangeText={setPass} secureTextEntry accessibilityLabel="Password" height={48} onSubmitEditing={go} />
       </> : <>
-        <T w="m" size={14} color={C.ink2}>Phone number</T>
-        <View style={{ flexDirection: "row", gap: 8 }}><TextInput value={cc} onChangeText={setCc} accessibilityLabel="Country code" style={[inp, { width: 84 }]} /><TextInput value={n} onChangeText={v => { setN(v); setSent(""); }} keyboardType="phone-pad" placeholder="70 123 456" placeholderTextColor={C.mut2} accessibilityLabel="Phone number" style={[inp, { flex: 1 }]} /></View>
-        {sent ? <><T w="m" size={14} color={C.ink2}>Code sent on WhatsApp</T><TextInput value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} placeholder="6 digits" placeholderTextColor={C.mut2} accessibilityLabel="Code" style={[inp, { textAlign: "center", letterSpacing: 6, fontFamily: F.s }]} onSubmitEditing={go} /></> : null}
+        <Label style={{ fontSize: 14 }}>Phone number</Label>
+        <View style={{ flexDirection: "row", gap: 8 }}><Input value={cc} onChangeText={setCc} accessibilityLabel="Country code" height={48} style={{ width: 84 }} /><Input value={n} onChangeText={v => { setN(v); setSent(""); }} keyboardType="phone-pad" placeholder="70 123 456" accessibilityLabel="Phone number" height={48} style={{ flex: 1 }} /></View>
+        {sent ? <><Label style={{ fontSize: 14 }}>Code sent on WhatsApp</Label><Input value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} placeholder="6 digits" accessibilityLabel="Code" height={48} style={{ textAlign: "center", letterSpacing: 6, fontFamily: F.s }} onSubmitEditing={go} /></> : null}
       </>}
       <T size={14} color={/sent a code/.test(err) ? C.ok : C.bad} style={{ minHeight: 20 }}>{err}</T>
       <Btn kind="primary" height={50} label={busy ? "Please wait…" : pw || sent ? "Sign In" : "Send Code On WhatsApp"} disabled={busy} onPress={go} />
@@ -67,14 +65,14 @@ function Login({ onIn, msg }: { onIn: () => void; msg: string }) {
 function useData(on: boolean) {
   const [D, setD] = useState<Row>({}), t = useRef<any>(null);
   const load = async () => {
-    const from = new Date(); from.setDate(1); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - 7);   // this month, and the days of a week that started last month
+    const from = new Date(bizToday().slice(0, 8) + "01T00:00:00"); from.setDate(from.getDate() - 7);   // this month, and the days of a week that started last month
     const q = (tb: string, cols = "*", f?: (x: any) => any) => { let x: any = sb.from(tb).select(cols); if (f) x = f(x); return x.then((r: any) => (r.data || []).map(camel)); };
     const [st, br, od, us, sh, rq, cg, cm, tk, ka, kr] = await Promise.all([
       sb.from("settings").select("id,data").in("id", ["company", "timeclock"]).then(r => r.data || []),
       q("branches", "id,name,active"),
       q("orders", "id,ref,no,status,type,branch_id,customer_name,total,items,created_at,closed_at,voided_at", x => x.gte("created_at", from.toISOString()).order("created_at", { ascending: false }).limit(4000)),
       q("staff_users", "id,name,role,role_id,role_ids,branch_ids,active,deleted"),
-      q("staff_shifts", "*", x => x.eq("day", ymd(new Date())).eq("deleted", false)),
+      q("staff_shifts", "*", x => x.eq("day", bizToday()).eq("deleted", false)),
       q("staff_requests", "*", x => x.eq("status", "pending").eq("deleted", false)),
       q("chat_groups", "*", x => x.eq("deleted", false)),
       q("chat_messages", "*", x => x.eq("deleted", false).order("created_at", { ascending: false }).limit(600)),
@@ -87,7 +85,8 @@ function useData(on: boolean) {
       shifts: sh.filter((x: Row) => x.published !== false), reqs: rq, groups: cg, msgs: cm.reverse(), tasks: tk, kb: ka.filter((a: Row) => !a.archived), reads: kr });
   };
   useEffect(() => {
-    if (!on) return; load().catch(() => {});
+    if (!on) { setD({}); return; }   // signed out: the last account's figures don't stay on screen for the next one
+    load().catch(() => {});
     const later = () => { clearTimeout(t.current); t.current = setTimeout(() => load().catch(() => {}), 400); };
     const ch = sb.channel("insights"); ["orders", "chat_messages", "staff_requests", "tasks", "settings"].forEach(tb => ch.on("postgres_changes" as any, { event: "*", schema: "public", table: tb }, later)); ch.subscribe();
     const iv = setInterval(later, 60000);
@@ -97,21 +96,17 @@ function useData(on: boolean) {
 }
 
 // ---------- small parts ----------
-const Seg = ({ v, on, items }: { v: string; on: (k: string) => void; items: [string, string][] }) => (
-  <View style={{ flexDirection: "row", backgroundColor: C.line2, borderRadius: R.sm, padding: 3, gap: 2, marginBottom: 12 }}>
-    {items.map(([k, l]) => <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: v === k }} onPress={() => on(k)} style={{ flex: 1, height: 36, borderRadius: 5, alignItems: "center", justifyContent: "center", backgroundColor: v === k ? "#fff" : "transparent" }}>
-      <T w="m" size={13} color={v === k ? C.ink : C.mut} numberOfLines={1}>{l}</T></Pressable>)}
-  </View>);
+const Seg = ({ v, on, items }: { v: string; on: (k: string) => void; items: [string, string][] }) => <Tabs items={items} value={v} onChange={on} height={34} style={{ marginBottom: 12 }} />;
 const Kpi = ({ l, v, tone }: { l: string; v: string; tone?: string }) => (
   <Card style={{ flexBasis: "47%", flexGrow: 1, padding: 14 }}><T size={13} color={C.mut}>{l}</T><T w="s" size={22} color={tone || C.ink} style={{ marginTop: 4 }}>{v}</T></Card>);
 const Row2 = ({ a, b, sub, right, av, onPress }: { a: string; b?: string; sub?: string; right?: React.ReactNode; av?: string; onPress?: () => void }) => (
   <Pressable disabled={!onPress} onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderBottomWidth: 1, borderColor: C.line2, backgroundColor: pressed ? C.bg : "transparent" })}>
-    {av ? <View style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: C.line, alignItems: "center", justifyContent: "center" }}><T w="m" size={12} color={C.mut}>{av}</T></View> : null}
+    {av ? <Avatar size={36} text={av} outline /> : null}
     <View style={{ flex: 1 }}><T w="m" numberOfLines={1}>{a}</T>{b ? <T size={13} color={C.mut} numberOfLines={2}>{b}</T> : null}{sub ? <T size={12} color={C.mut2}>{sub}</T> : null}</View>{right}
   </Pressable>);
 const H = ({ t }: { t: string }) => <T w="s" size={15} style={{ marginTop: 16, marginBottom: 8 }}>{t}</T>;
 const Empty = ({ t }: { t: string }) => <T color={C.mut2} style={{ textAlign: "center", padding: 20 }}>{t}</T>;
-const Back = ({ t, on }: { t: string; on: () => void }) => <Pressable accessibilityRole="button" onPress={on} style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 8 }}><Icon name="back" size={18} color={C.ink2} /><T w="m">{t}</T></Pressable>;
+const Back = ({ t, on }: { t: string; on: () => void }) => <BackBtn label={t} onPress={on} />;
 const ST: Record<string, [string, any]> = { review: ["Waiting · call center", "warn"], pending: ["Waiting · store", "warn"], active: ["Preparing", "brand"], closed: ["Done", "ok"], void: ["Void", "bad"], declined: ["Declined", "bad"], returned: ["Returned", "bad"], refund: ["Refund", "bad"], draft: ["Draft", "gray"] };
 const TYP: Record<string, string> = { dinein: "In Store", fast: "In Store", pickup: "Pickup", takeaway: "Pickup", delivery: "Delivery" };
 
@@ -135,8 +130,8 @@ export function InsightsApp() {
   const money = (v: any) => (String(co.currencySymbol || "").trim() || co.currency || "$") + (+v || 0).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
   const brName = (id: string) => (D.branches || []).find((b: Row) => b.id === id)?.name || "—", inBr = (id: string) => !br || id === br;
   const uName = (id: string) => (D.users || []).find((u: Row) => u.id === id)?.name || "—";
-  const today = ymd(new Date());
-  const rFrom = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); if (range === "week") d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); if (range === "month") d.setDate(1); return d; }, [range]);
+  const today = bizToday();
+  const rFrom = useMemo(() => { const d = new Date(today + "T12:00:00"); if (range === "week") d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); if (range === "month") d.setDate(1); return ymd(d); }, [range, today]);   // the first business day of the range
 
   if (phase === "boot") return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   if (phase === "offline") return <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, alignItems: "center", justifyContent: "center", gap: 12, padding: 24 }}><T w="m">No internet connection</T><Btn kind="primary" label="Try Again" onPress={() => { setPhase("boot"); check().catch(() => setPhase("offline")); }} /></SafeAreaView>;
@@ -144,14 +139,14 @@ export function InsightsApp() {
   const orders: Row[] = D.orders || [];
   let body: React.ReactNode = null;
   if (tab === "sales") {
-    const l = orders.filter(o => o.status === "closed" && inBr(o.branchId) && new Date(o.closedAt || o.createdAt) >= rFrom), tot = l.reduce((s, o) => s + (+o.total || 0), 0), n = l.length;
-    const open = orders.filter(o => ["pending", "active", "review"].includes(o.status) && inBr(o.branchId)).length, voids = orders.filter(o => o.status === "void" && inBr(o.branchId) && new Date(o.voidedAt || o.createdAt) >= rFrom);
+    const l = orders.filter(o => o.status === "closed" && inBr(o.branchId) && bizYmd(o.closedAt || o.createdAt) >= rFrom), tot = l.reduce((s, o) => s + (+o.total || 0), 0), n = l.length;
+    const open = orders.filter(o => ["pending", "active", "review"].includes(o.status) && inBr(o.branchId)).length, voids = orders.filter(o => o.status === "void" && inBr(o.branchId) && bizYmd(o.voidedAt || o.createdAt) >= rFrom);
     const byBr = (D.branches || []).map((b: Row) => [b.name, l.filter(o => o.branchId === b.id).reduce((s, o) => s + (+o.total || 0), 0)] as [string, number]).filter((x: any) => x[1] > 0).sort((a: any, b: any) => b[1] - a[1]), mx = Math.max(1, ...byBr.map((x: any) => x[1]));
     const items: Record<string, { q: number; v: number }> = {}; l.forEach(o => (o.items || []).forEach((i: Row) => { const k = i.name || "Item"; (items[k] ||= { q: 0, v: 0 }); items[k].q += +i.qty || 1; items[k].v += (+i.price || 0) * (+i.qty || 1); }));
     const top = Object.entries(items).sort((a, b) => b[1].v - a[1].v).slice(0, 8);
     let bars: [string, number][] = [];
-    if (range === "today") { const h = Array(24).fill(0); l.forEach(o => { h[new Date(o.closedAt || o.createdAt).getHours()] += +o.total || 0; }); const a = h.findIndex(v => v), b = 23 - [...h].reverse().findIndex(v => v); if (a >= 0) bars = h.slice(a, b + 1).map((v, i) => [String(((a + i) % 12) || 12), v]); }
-    else { const d: Record<string, number> = {}; l.forEach(o => { const k = ymd(new Date(o.closedAt || o.createdAt)); d[k] = (d[k] || 0) + (+o.total || 0); }); bars = Object.keys(d).sort().map(k => [k.slice(8), d[k]]); }
+    if (range === "today") { const h = Array(24).fill(0); l.forEach(o => { h[+bizHm(o.closedAt || o.createdAt).slice(0, 2)] += +o.total || 0; }); const a = h.findIndex(v => v), b = 23 - [...h].reverse().findIndex(v => v); if (a >= 0) bars = h.slice(a, b + 1).map((v, i) => [String(((a + i) % 12) || 12), v]); }
+    else { const d: Record<string, number> = {}; l.forEach(o => { const k = bizYmd(o.closedAt || o.createdAt); d[k] = (d[k] || 0) + (+o.total || 0); }); bars = Object.keys(d).sort().map(k => [k.slice(8), d[k]]); }
     const mb = Math.max(1, ...bars.map(b => b[1]));
     body = <>
       <Seg v={range} on={setRange} items={[["today", "Today"], ["week", "This Week"], ["month", "This Month"]]} />
@@ -162,7 +157,7 @@ export function InsightsApp() {
       <H t="Top items" /><Card>{top.length ? top.map(([nm, x]) => <Row2 key={nm} a={nm} b={`${x.q} sold`} right={<T w="m">{money(x.v)}</T>} />) : <Empty t="No sales yet." />}</Card>
     </>;
   } else if (tab === "orders") {
-    const l = orders.filter(o => inBr(o.branchId) && o.status !== "draft" && ymd(new Date(o.createdAt)) === today), live = (o: Row) => ["review", "pending", "active"].includes(o.status);
+    const l = orders.filter(o => inBr(o.branchId) && o.status !== "draft" && bizYmd(o.createdAt) === today), live = (o: Row) => ["review", "pending", "active"].includes(o.status);
     const f = (k: string) => (o: Row) => k === "all" || (k === "live" ? live(o) : o.status === k), show = l.filter(f(of));
     body = <><Seg v={of} on={setOf} items={[["live", "Live"], ["closed", "Done"], ["void", "Void"], ["all", "All"]].map(([k, t]) => [k, `${t} ${l.filter(f(k)).length}`] as [string, string])} />
       <Card>{show.length ? show.map(o => <Row2 key={o.id} a={`${o.ref || o.no || "Order"} · ${TYP[o.type] || o.type || ""}`} b={[brName(o.branchId), o.customerName, hm(o.createdAt)].filter(Boolean).join(" · ")}
@@ -170,7 +165,7 @@ export function InsightsApp() {
   } else if (tab === "team") {
     const open = Object.entries((D.tc || {}).open || {}).map(([userId, o]: any) => ({ userId, ...o })).filter((o: Row) => inBr(o.branchId));
     const sh = (D.shifts || []).filter((x: Row) => inBr(x.branchId)).sort((a: Row, b: Row) => String(a.startTime).localeCompare(String(b.startTime)));
-    const onIds = new Set(open.map((o: Row) => o.userId)), now = new Date().toTimeString().slice(0, 5), late = sh.filter((x: Row) => x.employeeId && !onIds.has(x.employeeId) && String(x.startTime).slice(0, 5) < now);
+    const onIds = new Set(open.map((o: Row) => o.userId)), now = bizHm(Date.now()), late = sh.filter((x: Row) => x.employeeId && !onIds.has(x.employeeId) && String(x.startTime).slice(0, 5) < now);
     const LT: Record<string, string> = { annual: "Annual leave", sick: "Sick leave", unpaid: "Unpaid leave" }, rq = D.reqs || [];
     const decide = async (r: Row, st: string) => { const { error } = await sb.from("staff_requests").update({ status: st, decided_by: me, decided_at: new Date().toISOString() }).eq("id", r.id); say(error ? "Couldn't save." : st === "approved" ? "Request approved" : "Request declined"); };
     body = <><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}><Kpi l="Clocked in" v={String(open.length)} tone={C.ok} /><Kpi l="On schedule" v={String(sh.length)} /><Kpi l="Not in yet" v={String(late.length)} tone={late.length ? C.bad : undefined} /><Kpi l="Requests" v={String(rq.length)} tone={rq.length ? C.warn : undefined} /></View>
@@ -211,24 +206,18 @@ export function InsightsApp() {
   const TABS: [Tab, string, string][] = [["sales", "Sales", "chart"], ["orders", "Orders", "list"], ["team", "Team", "grp"], ["chat", "Chats", "chat"], ["tasks", "Tasks", "task"], ["kb", "Guides", "kb"]];
   const title = TABS.find(x => x[0] === tab)![1];
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }} edges={["top", "bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.surface }} edges={["top", "bottom"]}>
       <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10, borderBottomWidth: 1, borderColor: C.line, gap: 8 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ flex: 1 }}><T w="s" size={18}>{title}</T><T size={12} color={C.mut} numberOfLines={1}>{co.name || "Insights"}</T></View>
-          <Btn height={34} label="Sign Out" onPress={async () => { await sb.auth.signOut(); setPhase("login"); }} textStyle={{ fontSize: 13 }} /></View>
+          <Btn height={34} label="Sign Out" onPress={async () => { await sb.auth.signOut(); setBr(""); setTab("sales"); setPhase("login"); }} textStyle={{ fontSize: 13 }} /></View>
         {(D.branches || []).length > 1 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>{[["", "All stores"], ...(D.branches || []).map((b: Row) => [b.id, b.name])].map(([k, l]) =>
-          <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: br === k }} onPress={() => setBr(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: R.sm, borderWidth: 1, borderColor: br === k ? C.brand : C.field, backgroundColor: br === k ? C.brand50 : "#fff", justifyContent: "center" }}>
-            <T w="m" size={13} color={br === k ? C.brand600 : C.ink2}>{l}</T></Pressable>)}</ScrollView> : null}
+          <Btn key={k} kind={br === k ? "soft" : "outline"} height={32} label={l} textStyle={{ fontSize: 13 }} style={{ paddingHorizontal: 12 }} accessibilityState={{ selected: br === k }} onPress={() => setBr(k)} />)}</ScrollView> : null}
       </View>
       <View style={{ flex: 1, backgroundColor: C.bg }}>
         {D.orders ? <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 30 }} keyboardShouldPersistTaps="handled">{body}</ScrollView> : <Empty t="Loading…" />}
-        {note ? <View pointerEvents="none" style={{ position: "absolute", left: 16, right: 16, bottom: 12, padding: 12, borderRadius: R.sm, backgroundColor: C.ink }}><T color="#fff" style={{ textAlign: "center" }}>{note}</T></View> : null}
+        {note ? <Toast text={note} /> : null}
       </View>
-      <View style={{ flexDirection: "row", borderTopWidth: 1, borderColor: C.line, padding: 6 }}>
-        {TABS.map(([k, t, i]) => { const on = tab === k, red = k === "team" && (D.reqs || []).length > 0;
-          return <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { setTab(k); setChat(""); setKb(""); setNewTask(false); }} style={{ flex: 1, alignItems: "center", gap: 3, paddingVertical: 7, borderRadius: R.sm }}>
-            <Icon name={i} size={22} color={on ? C.brand : C.mut} /><T size={11} w="m" color={on ? C.brand : C.mut}>{t}</T>
-            {red ? <View style={{ position: "absolute", top: 4, right: "28%", width: 8, height: 8, borderRadius: 4, backgroundColor: C.bad }} /> : null}</Pressable>; })}
-      </View>
+      <TabBar items={TABS.map(([k, t, i]) => [k, t, i, k === "team" && (D.reqs || []).length > 0] as const)} value={tab} onChange={k => { setTab(k); setChat(""); setKb(""); setNewTask(false); }} />
     </SafeAreaView>
   );
 }
@@ -238,11 +227,11 @@ function ChatRoom({ g, name, msgs, me, onBack, say }: { g: Row; name: string; ms
   const send = async () => { const body = txt.trim(); if (!body) return; setTxt("");
     const { error } = await sb.from("chat_messages").insert({ id: newId("cm"), group_id: g.id, body, from_office: true, sender_name: me, deleted: false }); if (error) { setTxt(body); say("Couldn't send the message."); } };
   return <><Back t="Chats" on={onBack} /><T w="s" size={18}>{name}</T>{direct ? <T size={13} color={C.mut}>Private chat · read only</T> : null}
-    <View style={{ gap: 8, marginTop: 12 }}>{msgs.map(m => <View key={m.id} style={{ alignSelf: m.fromOffice ? "flex-end" : "flex-start", maxWidth: "82%", padding: 10, borderRadius: R.lg, backgroundColor: m.fromOffice ? C.brand : "#fff", borderWidth: m.fromOffice ? 0 : 1, borderColor: C.line }}>
-      {!m.fromOffice ? <T w="m" size={12} color={C.mut}>{m.senderName || "—"}</T> : null}<T color={m.fromOffice ? "#fff" : C.ink}>{m.body}</T>
-      <T size={11} color={m.fromOffice ? "#E6F1FB" : C.mut2}>{dmy(m.createdAt) === dmy(new Date()) ? hm(m.createdAt) : dmy(m.createdAt) + " " + hm(m.createdAt)}</T></View>)}
+    <View style={{ gap: 8, marginTop: 12 }}>{msgs.map(m => <View key={m.id} style={{ alignSelf: m.fromOffice ? "flex-end" : "flex-start", maxWidth: "82%", padding: 10, borderRadius: R.lg, backgroundColor: m.fromOffice ? C.brand : C.surface, borderWidth: m.fromOffice ? 0 : 1, borderColor: C.line }}>
+      {!m.fromOffice ? <T w="m" size={12} color={C.mut}>{m.senderName || "—"}</T> : null}<T color={m.fromOffice ? C.onBrand : C.ink}>{m.body}</T>
+      <T size={11} color={m.fromOffice ? C.onBrandMut : C.mut2}>{bizYmd(m.createdAt) === bizToday() ? hm(m.createdAt) : dmy(m.createdAt) + " " + hm(m.createdAt)}</T></View>)}
       {!msgs.length ? <Empty t="No messages yet." /> : null}</View>
-    {!direct ? <View style={{ flexDirection: "row", gap: 8, marginTop: 14 }}><TextInput value={txt} onChangeText={setTxt} placeholder="Write a message" placeholderTextColor={C.mut2} accessibilityLabel="Message" style={[inp, { flex: 1 }]} onSubmitEditing={send} /><Btn kind="primary" label="Send" onPress={send} /></View> : null}</>;
+    {!direct ? <View style={{ flexDirection: "row", gap: 8, marginTop: 14 }}><Input value={txt} onChangeText={setTxt} placeholder="Write a message" accessibilityLabel="Message" height={48} style={{ flex: 1 }} onSubmitEditing={send} /><Btn kind="primary" label="Send" onPress={send} /></View> : null}</>;
 }
 
 function NewTask({ D, br, me, onDone }: { D: Row; br: string; me: string; onDone: (m: string) => void }) {
@@ -250,13 +239,13 @@ function NewTask({ D, br, me, onDone }: { D: Row; br: string; me: string; onDone
   const add = async () => { if (!title.trim()) return setErr("Enter the task."); setBusy(true);
     const { error } = await sb.from("tasks").insert({ id: newId("tk"), title: title.trim(), notes: notes.trim() || null, branch_id: b || null, assignee_ids: who ? [who] : [], status: "open", created_by: me, deleted: false });
     setBusy(false); if (error) return setErr("Couldn't add the task."); onDone("Task added"); };
-  const chip = (on: boolean, l: string, p: () => void, k: string) => <Pressable key={k} onPress={p} style={{ height: 34, paddingHorizontal: 12, borderRadius: R.sm, borderWidth: 1, borderColor: on ? C.brand : C.field, backgroundColor: on ? C.brand50 : "#fff", justifyContent: "center" }}><T w="m" size={13} color={on ? C.brand600 : C.ink2}>{l}</T></Pressable>;
+  const chip = (on: boolean, l: string, p: () => void, k: string) => <Btn key={k} kind={on ? "soft" : "outline"} height={34} label={l} textStyle={{ fontSize: 13 }} style={{ paddingHorizontal: 12 }} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={p} />;
   return <><Back t="Tasks" on={() => onDone("")} /><T w="s" size={18} style={{ marginBottom: 12 }}>New task</T>
     <View style={{ gap: 10 }}>
-      <TextInput value={title} onChangeText={setTitle} placeholder="Task, e.g. Clean the fryer" placeholderTextColor={C.mut2} accessibilityLabel="Task" maxLength={200} style={inp} />
-      <TextInput value={notes} onChangeText={setNotes} placeholder="Notes" placeholderTextColor={C.mut2} accessibilityLabel="Notes" multiline style={[inp, { height: 84, paddingTop: 10, textAlignVertical: "top" }]} />
-      <T w="m" size={14} color={C.ink2}>Store</T><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{[["", "All stores"], ...(D.branches || []).map((x: Row) => [x.id, x.name])].map(([k, l]) => chip(b === k, l, () => setB(k), k || "all"))}</View>
-      <T w="m" size={14} color={C.ink2}>Who</T><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{[["", "Everyone at the store"], ...(D.users || []).filter((u: Row) => !b || !(u.branchIds || []).length || u.branchIds.includes(b)).map((u: Row) => [u.id, u.name])].map(([k, l]) => chip(who === k, l, () => setWho(k), k || "all"))}</View>
+      <Input value={title} onChangeText={setTitle} placeholder="Task, e.g. Clean the fryer" accessibilityLabel="Task" maxLength={200} height={48} />
+      <Input value={notes} onChangeText={setNotes} placeholder="Notes" accessibilityLabel="Notes" multiline height={84} style={{ height: 84 }} />
+      <Label style={{ fontSize: 14 }}>Store</Label><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{[["", "All stores"], ...(D.branches || []).map((x: Row) => [x.id, x.name])].map(([k, l]) => chip(b === k, l, () => setB(k), k || "all"))}</View>
+      <Label style={{ fontSize: 14 }}>Who</Label><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{[["", "Everyone at the store"], ...(D.users || []).filter((u: Row) => !b || !(u.branchIds || []).length || u.branchIds.includes(b)).map((u: Row) => [u.id, u.name])].map(([k, l]) => chip(who === k, l, () => setWho(k), k || "all"))}</View>
       <T size={14} color={C.bad} style={{ minHeight: 18 }}>{err}</T>
       <Btn kind="primary" height={48} label={busy ? "Adding…" : "Add Task"} disabled={busy} onPress={add} />
     </View></>;

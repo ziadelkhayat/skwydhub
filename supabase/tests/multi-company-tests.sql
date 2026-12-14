@@ -7,7 +7,7 @@ insert into staff(company_id,user_id,name,role) values ('co_b','00000000-0000-00
 
 -- ===== as owner B
 begin; set local role authenticated; set local test.uid = '00000000-0000-0000-0000-00000000000b';
-select 'B company = '||slick_company();
+select 'B company = '||skwyd_company();
 insert into brands(id,name) values ('brd_b','Burger Co');              -- no company given: should become co_b
 insert into branches(id,name,brand_id,code) values ('br_b','Verdun','brd_b','HAM');  -- same code as Eat Out: allowed
 insert into products(id,name,price,brand_id,sku) values ('prd_b','Burger',8,'brd_b','SKU1');   -- same SKU: allowed
@@ -18,13 +18,13 @@ select 'B sees orders: '||count(*) from orders;
 select 'B sees settings: '||string_agg(id, ', ' order by id) from settings;
 update products set price = 0 where id = 'prd_1';  select 'B changed Eat Out product rows: 0 expected';
 delete from orders; select 'B deleted Eat Out orders: none expected';
-select 'B reset Eat Out user password: '||slick_set_user_password('00000000-0000-0000-0000-00000000000a','password123');
-select 'B public settings currency: '||(slick_public_settings()->>'currency');
+select 'B reset Eat Out user password: '||skwyd_set_user_password('00000000-0000-0000-0000-00000000000a','password123');
+select 'B public settings currency: '||(skwyd_public_settings()->>'currency');
 commit;
 
 -- ===== as owner A (Eat Out)
 begin; set local role authenticated; set local test.uid = '00000000-0000-0000-0000-00000000000a';
-select 'A company = '||slick_company();
+select 'A company = '||skwyd_company();
 select 'A sees products: '||string_agg(id||'@'||company_id||' $'||price, ', ' order by id) from products;
 select 'A sees branches: '||string_agg(id, ', ') from branches;
 select 'A sees orders: '||count(*) from orders;
@@ -38,14 +38,14 @@ commit;
 
 -- ===== visitor on the online ordering page orders from company B's branch, with the same phone as an Eat Out customer
 begin; set local role anon; set local test.uid = '';
-select 'anon company = '||coalesce(slick_company(),'(none)');
+select 'anon company = '||coalesce(skwyd_company(),'(none)');
 select 'anon sees products: '||string_agg(id, ', ' order by id) from products;
 -- online orders come from a signed-in customer (2026-12-13-online-order-signin.sql)
 set local role authenticated; set local test.uid = '00000000-0000-0000-0000-0000000000c0';
 insert into orders(id,channel,type,status,branch_id,brand_id,phone,customer_name,items,total,customer_user_id) values ('ord_web','online','delivery','pending','br_b','brd_b','03123456','Rami','[]',8,'00000000-0000-0000-0000-0000000000c0');
 insert into orders(id,channel,type,status,branch_id,brand_id,company_id,items,total,customer_user_id) values ('ord_web2','online','delivery','pending','br_b','brd_b','co_eatout','[]',8,'00000000-0000-0000-0000-0000000000c0');  -- tries to pick Eat Out
 set local role anon; set local test.uid = '';
-select 'anon public settings for brand B: '||(slick_public_settings('brd_b')->>'currency');
+select 'anon public settings for brand B: '||(skwyd_public_settings('brd_b')->>'currency');
 commit;
 select 'web order company: '||string_agg(id||'@'||company_id, ', ' order by id) from orders where id like 'ord_web%';
 select 'customers with phone 03123456: '||string_agg(company_id, ', ' order by company_id) from customers where phone='03123456';
@@ -54,7 +54,7 @@ select 'customers with phone 03123456: '||string_agg(company_id, ', ' order by c
 insert into auth.users(id,email) values ('00000000-0000-0000-0000-0000000000d1','device@b');
 insert into devices(id,name,branch_id,auth_uid,activated_at) values ('dev_b','Till 1','br_b','00000000-0000-0000-0000-0000000000d1',now());
 begin; set local role authenticated; set local test.uid = '00000000-0000-0000-0000-0000000000d1';
-select 'device role '||staff_role()||' company '||slick_company();
+select 'device role '||staff_role()||' company '||skwyd_company();
 select 'device sees orders: '||string_agg(id, ', ' order by id) from orders;
 insert into shifts(id,device_id,branch_id,cashier) values ('sh_b','dev_b','br_b','Bob');
 commit;

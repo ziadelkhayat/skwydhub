@@ -17,7 +17,6 @@ import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
 import { Input } from "@/components/tremor/Input";
-import { Input as TInput } from "@/components/tremor/Input";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/tremor/Drawer";
 import { Switch } from "@/components/tremor/Switch";
 import { put, remove, type Row } from "@/lib/db";
@@ -67,7 +66,7 @@ function model(s: S) {
   const catProds = (c: Row) => { const seen = new Set<string>(), out: Row[] = []; (c.productIds || []).forEach((id: string) => { const p = prod(root(id)); if (p && !seen.has(p.id)) { seen.add(p.id); out.push(p); } }); return out; };
   const subIds = (id: string) => s.categories.filter(c => live(c) && catPar(c) === id).map(c => c.id);
   const modName = (id: string) => s.modifiers.find(m => m.id === id)?.name || "—";
-  const modOptions = (id: string) => s.modifier_options.filter(o => live(o) && o.modifierId === id).sort((a, b) => (a.sort ?? 999) - (b.sort ?? 999) || a.name.localeCompare(b.name));
+  const modOptions = (id: string) => s.modifier_options.filter(o => live(o) && o.modifierId === id).sort((a, b) => (a.sort ?? 999) - (b.sort ?? 999) || String(a.name || "").localeCompare(String(b.name || "")));
   const links = (p: Row) => (p.modifiers || []).filter((l: any) => s.modifiers.some(m => m.id === l.modifierId && live(m)));
   // per order type inside a channel: "store:channel:type" (all of a channel's types off = "store:channel"; every channel off = "store")
   const typeModel = (ia: any[], b: string) => { const m: Record<string, Set<string>> = {}; codesOf(b).forEach(c => m[c] = new Set(OTYPES.map(x => x[0]).filter(t => typeOff(ia, b, c, t)))); return m; };
@@ -181,6 +180,9 @@ function ScDialog({ s, M, b, code, onClose, onSaved, onDeleted }: { s: S; M: M; 
 
 /* ---------- one channel's menu ---------- */
 const CB = ({ on, set, label }: { on: boolean; set: (v: boolean) => void; label: string }) => <Checkbox aria-label={label} className="shrink-0" checked={on} onCheckedChange={(chk) => set(chk === true)} onClick={e => e.stopPropagation()} />;
+// a price box that saves when it loses focus (defined here, not inside the page, so a refresh while typing doesn't remount it)
+const PriceIn = ({ v, ph, dis, onSet, label }: { v: string; ph: number; dis?: boolean; onSet: (v: string) => void; label: string }) =>
+  <Input key={v} aria-label={label} inputMode="decimal" defaultValue={v} placeholder={String(ph)} disabled={dis} inputClassName={cx("w-24 text-end", v !== "" && "border-blue-500 dark:border-blue-700")} onBlur={e => { const x = e.target.value.trim(); if (x === v) return; if (x !== "" && !(+x >= 0)) { e.target.value = v; return toast("Enter a valid price.", "error"); } onSet(x); }} onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />;
 const Acts = ({ items }: { items: [string, () => void, boolean?][] }) => <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="secondary" className="gap-1.5 px-2.5 py-1.5">Actions<RiArrowDownSLine className="size-4" /></Button></DropdownMenuTrigger>
   <DropdownMenuContent align="start" className="w-44 p-2">{items.map(([t, f, d]) => <DropdownMenuItem key={t} className={d ? "text-red-600 dark:text-red-500" : ""} onClick={f}>{t}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>;
 function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch; back: () => void; go: (b: string, c: string) => void }) {
@@ -189,12 +191,12 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
   const [item, setItem] = useState(""), [edit, setEdit] = useState<false | null | Row>(false), [adding, setAdding] = useState(false), [scEdit, setScEdit] = useState(false), [busy, setBusy] = useState(""), [ask, setAsk] = useState<null | ((v: Record<string, string[]> | null) => void)>(null);
   const [drag, setDrag] = useState<{ k: string; cat?: string } | null>(null);
   const cats = M.chCats(code, b), top = (c: Row) => !catPar(c) || !cats.some(x => x.id === catPar(c));
-  const rowsOf = (cq0: string) => { const out: { c: Row; sub: boolean }[] = [], m = (c: Row) => !cq0 || c.name.toLowerCase().includes(cq0);
+  const rowsOf = (cq0: string) => { const out: { c: Row; sub: boolean }[] = [], m = (c: Row) => !cq0 || String(c.name || "").toLowerCase().includes(cq0);
     cats.filter(top).forEach(t => { const ss = cats.filter(c => catPar(c) === t.id && !top(c)), ms = m(t) ? ss : ss.filter(m); if (m(t) || ms.length) { out.push({ c: t, sub: false }); ms.forEach(c => out.push({ c, sub: true })); } }); return out; };
   const cat = cats.some(c => c.id === cat0) ? cat0 : cats[0]?.id || "", cur = cats.find(c => c.id === cat);
   const catOn = (c: Row) => !offAt(c.inactiveBranchIds, b, code);
   const all = (() => { const seen = new Set<string>(), out: Row[] = []; cats.forEach(c => M.catProds(c).forEach(p => { if (!seen.has(p.id)) { seen.add(p.id); out.push(p); } })); return out; })();
-  const inCur = cur ? M.catProds(cur) : [], qq = q.trim().toLowerCase(), rows = inCur.filter(p => !qq || p.name.toLowerCase().includes(qq) || M.varKids(p).some(k => k.name.toLowerCase().includes(qq)));
+  const inCur = cur ? M.catProds(cur) : [], qq = q.trim().toLowerCase(), rows = inCur.filter(p => !qq || String(p.name || "").toLowerCase().includes(qq) || M.varKids(p).some(k => String(k.name || "").toLowerCase().includes(qq)));
   const st = (r: Row) => { const ia = r.inactiveBranchIds || [], inB = !r.branchIds?.length || r.branchIds.includes(b), cps = r.customPrices || {}, cp = cps[M.priceKey(b, code)];
     const typesOn = Object.fromEntries(types.map(([t]) => [t, inB && !typeOff(ia, b, code, t)])) as Record<string, boolean>;
     const tprices = Object.fromEntries(types.map(([t]) => { const v = cps[b + ":" + code + ":" + t]; return [t, v != null && v !== "" ? String(v) : ""]; })) as Record<string, string>;
@@ -264,8 +266,6 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
   const others = M.scFor(b).filter(c => scCode(c) !== code);
   const nCatTop = rowsOf("").filter(x => !x.sub).map(x => x.c), nCatOn = nCatTop.filter(catOn).length;
   const vis = rowsOf(cq.trim().toLowerCase()).filter(({ c, sub }) => !sub || cq || cex.has(catPar(c)));
-  const PriceIn = ({ v, ph, dis, onSet, label }: { v: string; ph: number; dis?: boolean; onSet: (v: string) => void; label: string }) =>
-    <Input key={v} aria-label={label} inputMode="decimal" defaultValue={v} placeholder={String(ph)} disabled={dis} inputClassName={cx("w-24 text-end", v !== "" && "border-blue-500 dark:border-blue-700")} onBlur={e => { const x = e.target.value.trim(); if (x !== v) onSet(x); }} onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />;
 
   return <>
     <PageBreadcrumb pageTitle="Sales Channels" current={ch.name + (br ? " · " + br.name : "")} />
@@ -276,11 +276,11 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
         <Button type="button" variant="secondary" onClick={() => setScEdit(true)}>Settings</Button></>} />
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
       {/* categories */}
-      <aside className="relative w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xs dark:border-gray-900 dark:bg-[#090E1A] flex min-h-0 flex-col self-start overflow-hidden">
+      <Card asChild className="flex min-h-0 flex-col self-start overflow-hidden p-0"><aside>
         <div className="flex items-center gap-2 border-b border-gray-200 px-4 py-3 dark:border-gray-800"><b className="font-medium whitespace-nowrap text-gray-900 dark:text-gray-50">Categories</b><span className="text-xs whitespace-nowrap text-gray-500 dark:text-gray-400">{nCatOn} of {nCatTop.length}</span>
           <Button type="button" className="gap-1.5 px-2.5 py-1.5 ms-auto" onClick={() => setEdit(null)}><RiAddLine className="size-4" />Add Category</Button></div>
         {cats.length > 0 && <div className="space-y-2 border-b border-gray-200 px-4 py-3 dark:border-gray-800">
-          <TInput type="search" placeholder="Search categories" value={cq} onChange={e => setCq(e.target.value)} />
+          <Input type="search" placeholder="Search categories" value={cq} onChange={e => setCq(e.target.value)} />
           <div className="flex items-center gap-2"><Label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400"><CB label="Select all categories" on={!!vis.length && vis.every(x => csel.has(x.c.id))} set={v => setCsel(v ? new Set(vis.map(x => x.c.id)) : new Set())} />{csel.size ? <b>{csel.size} Selected</b> : "Select All"}</Label>
             <span className="ms-auto"><Acts items={[["Activate", () => csel.size ? change(Object.fromEntries([...csel].map(id => ["cat:" + id, { on: true }]))).then(() => setCsel(new Set())) : toast("Select categories first")],
               ["Deactivate", () => csel.size ? change(Object.fromEntries([...csel].map(id => ["cat:" + id, { on: false }]))).then(() => setCsel(new Set())) : toast("Select categories first")], ["Delete", () => csel.size ? delCats([...csel]) : toast("Select categories first"), true]]} /></span></div></div>}
@@ -299,9 +299,9 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
               <span onClick={e => e.stopPropagation()}><DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" aria-label="Category actions" className="aspect-square p-1">⋯</Button></DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-36 p-2"><DropdownMenuItem onClick={() => setEdit(c)}>Edit</DropdownMenuItem><DropdownMenuItem className="text-red-600 dark:text-red-500" onClick={() => delCats([c.id])}>Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu></span>
             </div>); })}</div>
-      </aside>
+      </aside></Card>
       {/* the chosen category's items */}
-      <section className="relative w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xs dark:border-gray-900 dark:bg-[#090E1A] min-w-0 self-start overflow-hidden">
+      <Card asChild className="min-w-0 self-start overflow-hidden p-0"><section>
         {!cur ? <div className="px-6 py-14 text-center"><b className="block text-gray-900 dark:text-gray-50">Start the {ch.name} menu</b><p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Add a category on the left, then add products to it.</p><Button type="button" className="gap-2 mt-4" onClick={() => setEdit(null)}><RiAddLine className="size-4" />Add Category</Button></div> : <>
           <div className="flex flex-wrap items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-800"><b className="font-medium text-gray-900 dark:text-gray-50">{(p => p ? p.name + " › " : "")(cats.find(x => x.id === catPar(cur)))}{cur.name}</b><span className="text-xs text-gray-500 dark:text-gray-400">{inCur.filter(p => st(p).on).length} of {inCur.length}</span>
             <Button type="button" className="gap-1.5 px-2.5 py-1.5 ms-auto" onClick={() => setAdding(true)}><RiAddLine className="size-4" />Add Products</Button></div>
@@ -312,7 +312,7 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
                 ["Deactivate", () => isel.size ? setTypesOf([...isel].flatMap(id => { const p = M.prod(id); return p ? [p.id, ...M.varKids(p).map(k => k.id)] : []; }), false).then(() => setIsel(new Set())) : toast("Select items first")],
                 ["Delete", async () => { const ids = [...isel]; if (!ids.length) return toast("Select items first"); if (!(await askYes(`Delete ${ids.length} item${ids.length === 1 ? "" : "s"} from ${cur.name}? ${ids.length === 1 ? "It stays" : "They stay"} in Catalog → Items.`, "Delete", true))) return;
                   try { await put("categories", cur.id, { productIds: (cur.productIds || []).filter((x: string) => !ids.includes(M.root(x))) }); setIsel(new Set()); } catch { toast("Couldn't save.", "error"); } }, true]]} />
-              <TInput type="search" className="ms-auto w-full sm:w-64" placeholder="Search items" value={q} onChange={e => setQ(e.target.value)} /></div>
+              <Input type="search" className="ms-auto w-full sm:w-64" placeholder="Search items" value={q} onChange={e => setQ(e.target.value)} /></div>
             <div className="overflow-x-auto"><Table className="min-w-[640px]"><TableHead><TableRow><TableHeaderCell className="w-24" /><TableHeaderCell>Product</TableHeaderCell>{types.map(([t, tl]) => <TableHeaderCell key={t}>{tl}</TableHeaderCell>)}<TableHeaderCell /></TableRow></TableHead>
               <TableBody>{!rows.length ? <TableRow><TableCell colSpan={types.length + 3} className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">No products match.</TableCell></TableRow> : rows.flatMap(r => [r, ...M.varKids(r).map(k => Object.assign(Object.create(null), k, { __par: r }))]).map((r: any) => {
                 const par = r.__par as Row | undefined, x = st(r), vk = par ? [] : M.varKids(r), nm = par ? ((par.variants || []).find((v: any) => v.productId === r.id)?.name || r.name) : r.name, base = x.price !== "" ? +x.price : x.fallback;
@@ -331,7 +331,7 @@ function ChannelPage({ s, M, b, ch, back, go }: { s: S; M: M; b: string; ch: Ch;
                       {!par && M.links(r).length > 0 && <DropdownMenuItem onClick={() => setItem(r.id)}>Modifiers</DropdownMenuItem>}
                       {!par && <DropdownMenuItem className="text-red-600 dark:text-red-500" onClick={async () => { if (!(await askYes(`Remove the item "${r.name}" from the category "${cur.name}" in the ${ch.name} menu?`, "Remove", true))) return;
                       try { await put("categories", cur.id, { productIds: (cur.productIds || []).filter((x2: string) => M.root(x2) !== r.id) }); toast("Removed from " + cur.name); } catch { toast("Couldn't save.", "error"); } }}>Remove</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu></TableCell></TableRow>; })}</TableBody></Table></div></>}</>}
-      </section>
+      </section></Card>
     </div>
 
     {item && (() => { const r = s.products.find(x => x.id === item && live(x)); if (!r) return null; const ls = M.links(r);
@@ -390,7 +390,7 @@ function AddItems({ s, M, c, onClose }: { s: S; M: M; c: Row; onClose: () => voi
   async function save() { setBusy(true); const ids = [...(c.productIds || []).filter((x: string) => on.has(M.root(x))), ...add];
     try { await put("categories", c.id, { productIds: ids }); toast(`${add.length} item${add.length === 1 ? "" : "s"} added to ${c.name}`); onClose(); } catch { toast("Couldn't save.", "error"); } finally { setBusy(false); } }
   return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 sm:max-w-3xl" aria-describedby={undefined}><DialogHeader className="pr-8"><DialogTitle>Items in {c.name}</DialogTitle></DialogHeader>
-    <TInput type="search" className="mt-3" placeholder="Search products" value={q} onChange={e => setQ(e.target.value)} autoFocus />
+    <Input type="search" className="mt-3" placeholder="Search products" value={q} onChange={e => setQ(e.target.value)} autoFocus />
     <div className="mt-3 space-y-5">{!Object.keys(groups).length ? <p className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">No products.</p> : Object.keys(groups).sort().map(g => { const ps = groups[g].sort(bySort), allOn = ps.every(p => on.has(p.id));
       return <div key={g}><div className="mb-2 flex items-center justify-between"><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{g}</b><Button variant="ghost" type="button" className="border-0 p-0 font-normal text-blue-600 shadow-none hover:bg-transparent hover:underline dark:text-blue-500" onClick={() => setOn(o => { const n = new Set(o); ps.forEach(p => allOn ? n.delete(p.id) : n.add(p.id)); return n; })}>{allOn ? "Clear" : "Select all"}</Button></div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{ps.map(p => <Label key={p.id} className={cx("flex cursor-pointer items-center gap-3 rounded-lg border p-2 text-sm", on.has(p.id) ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10" : "border-gray-200 dark:border-gray-800")}>

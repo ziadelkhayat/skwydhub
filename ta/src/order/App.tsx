@@ -1,6 +1,6 @@
 // Loads the brand and its web menu, then shows the ordering page; or a message when ordering is closed or the address is wrong.
 import { useEffect, useState } from "react";
-import { RiStore2Line } from "@remixicon/react";
+import { RiStore2Line, RiLoader2Fill } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 import { PREVIEW, loadMenu, type Load } from "./lib/data";
 import { applyTheme, onSchemeChange } from "./lib/theme";
@@ -14,7 +14,7 @@ function Splash() {
     <div className="flex min-h-dvh flex-col items-center justify-center gap-4" aria-live="polite" aria-label="Loading">
       {s?.logo ? <img src={s.logo} alt="" className="size-16 rounded-2xl object-cover" /> : s?.name ? <span className="flex size-16 items-center justify-center rounded-2xl bg-blue-500 text-2xl font-semibold text-white">{s.name.trim()[0]?.toUpperCase()}</span> : null}
       {s?.name && <b className="text-base font-semibold text-gray-900 dark:text-gray-50">{s.name}</b>}
-      <span className="size-6 animate-spin rounded-full border-2 border-gray-300 border-t-blue-500 dark:border-gray-700 dark:border-t-blue-500" />
+      <RiLoader2Fill role="status" aria-label="Loading" className="size-6 shrink-0 animate-spin text-blue-500" />
     </div>
   );
 }
@@ -23,7 +23,7 @@ function Message({ title, text, retry }: { title: string; text?: string; retry?:
   return (
     <div className="flex min-h-dvh items-center justify-center p-6">
       <div className="max-w-sm text-center">
-        <RiStore2Line className="mx-auto size-10 text-gray-400 dark:text-gray-600" aria-hidden="true" />
+        <RiStore2Line className="mx-auto size-10 text-gray-500 dark:text-gray-400" aria-hidden="true" />
         <h1 className="mt-4 text-lg font-semibold text-gray-900 dark:text-gray-50">{title}</h1>
         {text && <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{text}</p>}
         {retry && <Button variant="secondary" className="mt-6" onClick={() => location.reload()}>Try again</Button>}

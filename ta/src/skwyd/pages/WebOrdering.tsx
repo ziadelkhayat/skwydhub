@@ -1,9 +1,8 @@
 import { RiFileCopyLine, RiShareLine } from "@remixicon/react";
 import { Card as TCard } from "@/components/tremor/Card";
-import { LineTabs } from "../ui/Section";
-import { Section } from "../ui/Section";
+import { LineTabs, Section } from "../ui/Section";
 import { Label } from "@/components/tremor/Label";
-import { ChoiceButton } from "../ui/Choice";
+import { Toggle } from "@/components/tremor/Toggle";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Web Ordering → Settings: each brand's ordering page (settings "online_<brand>" and the brand's web address), with the same
 // Storefront / Appearance / Checkout / Stores tabs and the live preview of the ordering page (order-app.html) (the page listens for "skwyd-web-cfg" messages).
@@ -23,13 +22,13 @@ import { F } from "../ui/kit";
 import { ImageField } from "../ui/ImageField";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
+import { t12 } from "./em";
 
 const ENVP = "dev."; // same as the portal: links stay on the dev addresses until the live system launches
 const ORDER_HOST = "https://" + ENVP + "order.skwydhub.com/";
 const RESERVED = new Set(["order", "hub", "admin", "portal", "api", "www", "app", "help", "login", "signup", "pos", "skwyd", "skwydhub"]);
 const SLUG_OK = /^[a-z0-9]([a-z0-9-]{1,38}[a-z0-9])?$/;
 const PRE: [string, string, string][] = [["Royal", "#007AFF", "light"], ["Wok red", "#d62828", "light"], ["Ember", "#f26b1d", "warm"], ["Golden", "#e8a317", "warm"], ["Forest", "#1f7a4d", "light"], ["Ocean", "#0e6ba8", "light"], ["Rose", "#e0457b", "light"], ["Charcoal", "#23222b", "light"], ["Midnight", "#f4b400", "dark"], ["Neon", "#007AFF", "dark"]];
-const t12 = (t?: string) => { if (!t) return ""; const [h, m] = t.split(":").map(Number); return ((h % 12) || 12) + ":" + String(m || 0).padStart(2, "0") + (h < 12 ? " am" : " pm"); };
 const guess = (n: string) => String(n || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 const clone = (x: any) => JSON.parse(JSON.stringify(x || {}));
 
@@ -40,9 +39,9 @@ const Tg = ({ on, set, l, note }: { on: boolean; set: (v: boolean) => void; l: s
 const Card = ({ title, note, children, right }: { title: string; note?: string; children: React.ReactNode; right?: React.ReactNode }) => <Section title={title} desc={note} act={right}><div className="space-y-4">{children}</div></Section>;
 function Radios({ value, set, opts }: { value: string; set: (v: string) => void; opts: [string, string, string?][] }) {
   return <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{opts.map(([v, t, s]) => (
-    <ChoiceButton on={value === v} key={v} onClick={() => set(v)} aria-pressed={value === v}
-      className="p-3 text-start">
-      <b className={cx("block font-medium", value === v ? "text-blue-600 dark:text-blue-500" : "text-gray-900 dark:text-gray-50")}>{t}</b>{s && <span className="text-xs text-gray-500 dark:text-gray-400">{s}</span>}</ChoiceButton>))}</div>;
+    <Toggle pressed={value === v} key={v} onClick={() => set(v)} aria-pressed={value === v}
+      className="h-auto min-h-9 py-2 p-3 text-start">
+      <b className={cx("block font-medium", value === v ? "text-blue-600 dark:text-blue-500" : "text-gray-900 dark:text-gray-50")}>{t}</b>{s && <span className="text-xs text-gray-500 dark:text-gray-400">{s}</span>}</Toggle>))}</div>;
 }
 
 // what the web address box says straight away: the current address, a rule it breaks, or "Checking…" while the server is asked
@@ -70,7 +69,7 @@ export default function WebOrderingPage() {
     const v = slug.trim().toLowerCase(); if (!bid || slugSays(v, br?.slug)[0] !== "Checking…") return;
     const my = ++slugN.current;
     const t = setTimeout(async () => { const { data, error } = await sb.rpc("skwyd_slug_free", { p_slug: v, p_brand: bid }); if (my !== slugN.current) return;
-      setSlugMsg(error ? ["Couldn't check the address right now.", null] : data ? [`order.skwydhub.com/${v} is available.`, true] : [`/${v} is already taken. Try another one, e.g. /${v}-online.`, false]); }, 300);
+      setSlugMsg(error ? ["Couldn't check the address right now.", null] : data ? [`${ENVP}order.skwydhub.com/${v} is available.`, true] : [`/${v} is already taken. Try another one, e.g. /${v}-online.`, false]); }, 300);
     return () => clearTimeout(t);
   }, [slug, bid]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -86,17 +85,19 @@ export default function WebOrderingPage() {
     if (sl !== (br?.slug || "")) {
       if (!SLUG_OK.test(sl)) return toast("The web address must be 3 to 40 letters, numbers or dashes.", "error");
       if (RESERVED.has(sl)) return toast("That web address is not available. Choose another one.", "error");
-      const fr = await sb.rpc("skwyd_slug_free", { p_slug: sl, p_brand: bid }); if (fr.data === false) return toast("That web address is already taken. Choose another one.", "error");
+    }
+    setBusy(true);
+    try { if (sl !== (br?.slug || "")) {
+      const fr = await sb.rpc("skwyd_slug_free", { p_slug: sl, p_brand: bid }); if (fr.error) return toast("Couldn't check the web address. Try again.", "error"); if (fr.data === false) return toast("That web address is already taken. Choose another one.", "error");
       try { await put("brands", bid, { slug: sl }); } catch (e: any) { return toast(/duplicate|unique/i.test(e?.message || "") ? "That web address is already taken. Choose another one." : "Couldn't save the web address.", "error"); }
     }
-    const { brandName: _d, id: _i, updatedAt: _u, ...rest } = c;
-    const data = { ...rest, show: { search: sh.search !== false, desc: sh.desc !== false, soldOut: sh.soldOut !== false, cur2: sh.cur2 === true, branches: false }, gmapsKey: coSet().gmapsKey || "",
+    // only what this page edits: the document is merged in the database, so other keys saved meanwhile stay
+    const data = { enabled: !!c.enabled, social: c.social || {}, branches: bc, show: { search: sh.search !== false, desc: sh.desc !== false, soldOut: sh.soldOut !== false, cur2: sh.cur2 === true, branches: false }, gmapsKey: coSet().gmapsKey || "",
       theme: { accent: /^#[\da-f]{6}$/i.test(acc) ? acc : "#007AFF", bg: th.bg || "light", font: "plex", radius: th.radius || "round", header: th.header || "cover", layout: th.layout && th.layout !== "compact" ? th.layout : "grid", logo: th.logo || "", cover: th.cover || "" },
       modes: { delivery: md.delivery !== false, takeaway: md.takeaway !== false, dinein: md.dinein !== false },
       checkout: { schedule: !!co.schedule, scheduleDays: co.scheduleDays ?? 3, slot: co.slot || 30, pay: { cash: (co.pay || {}).cash !== false, card: !!(co.pay || {}).card }, email: co.email === "optional" || co.email === "required" ? "optional" : "off", notes: co.notes !== false, whatsapp: !!co.whatsapp, terms: co.terms || "" } };
-    setBusy(true);
     try { await put("settings", "online_" + bid, data); toast("Web ordering saved"); } catch { toast("Couldn't save settings", "error"); }
-    setBusy(false);
+    } finally { setBusy(false); }
   }
   const inp = (path: string, l: string, ph?: string, type?: string) => { const v = path.split(".").reduce((o: any, k) => o?.[k], c); return <F l={l}><Input type={type} placeholder={ph} value={v ?? ""} onChange={e => up(path, e.target.value)} /></F>; };
   const stores = branches.filter(b => live(b) && b.active !== false && b.brandId === bid);
@@ -120,7 +121,7 @@ export default function WebOrderingPage() {
               <F l="Web Address" req>
                 <div className="flex items-center gap-2"><span className="hidden text-sm text-gray-500 dark:text-gray-400 sm:inline">{ORDER_HOST.replace(/^https:\/\//, "")}</span>
                   <Input aria-label="Web Address" value={slug} autoComplete="off" spellCheck={false} maxLength={40} onChange={e => setSlug(e.target.value.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, ""))} className="flex-1" />
-                  {link && <><Button type="button" variant="secondary" aria-label="Copy the link" onClick={() => navigator.clipboard?.writeText(link).then(() => toast("Link copied"))} className="aspect-square p-2.5"><RiFileCopyLine className="size-5" /></Button>
+                  {link && <><Button type="button" variant="secondary" aria-label="Copy the link" onClick={() => navigator.clipboard?.writeText(link).then(() => toast("Link copied"), () => toast("Couldn't copy the link", "error"))} className="aspect-square p-2.5"><RiFileCopyLine className="size-5" /></Button>
                     <Button asChild variant="secondary" aria-label="Open the ordering page" className="aspect-square p-2"><a href={link} target="_blank" rel="noopener"><RiShareLine className="size-5" /></a></Button></>}</div>
                 <p className={cx("mt-1.5 text-xs", slugMsg[1] === true ? "text-emerald-700 dark:text-emerald-500" : slugMsg[1] === false ? "text-red-600 dark:text-red-500" : "text-gray-500 dark:text-gray-400")}>{slugMsg[0]}</p></F>
             </Card>
@@ -140,8 +141,8 @@ export default function WebOrderingPage() {
           {tab === "look" && <>
             <Card title="Theme" note="Pick a preset, then fine-tune the color.">
               <div className="flex flex-wrap gap-2">{PRE.map(([n, a, b]) => { const on = a.toLowerCase() === acc.toLowerCase() && (th.bg || "light") === b; return (
-                <ChoiceButton on={on} key={n} onClick={() => { up("theme", { ...th, accent: a, bg: b }); }} className="flex items-center gap-2">
-                  <span className={cx("size-4 rounded-full ring-2", b === "dark" ? "ring-gray-800" : b === "warm" ? "ring-amber-100" : "ring-gray-100")} style={{ background: a }} /><span className="text-gray-700 dark:text-gray-300">{n}</span></ChoiceButton>); })}</div>
+                <Toggle pressed={on} key={n} onClick={() => { up("theme", { ...th, accent: a, bg: b }); }} className="h-auto min-h-9 py-2 flex items-center gap-2">
+                  <span className={cx("size-4 rounded-full ring-2", b === "dark" ? "ring-gray-800" : b === "warm" ? "ring-amber-100" : "ring-gray-100")} style={{ background: a }} /><span className="text-gray-700 dark:text-gray-300">{n}</span></Toggle>); })}</div>
               <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <F l="Brand color"><div className="flex gap-3"><Input type="color" aria-label="Brand color" value={/^#[\da-f]{6}$/i.test(acc) ? acc : "#007AFF"} onChange={e => up("theme.accent", e.target.value)} className="w-14 shrink-0" inputClassName="h-9 cursor-pointer p-1" />
                   <Input maxLength={7} spellCheck={false} value={acc} onChange={e => up("theme.accent", e.target.value)} className="flex-1" /></div></F></div>
@@ -183,7 +184,7 @@ export default function WebOrderingPage() {
                   <Label className="flex cursor-pointer items-center gap-3 text-sm font-medium text-gray-700 dark:text-gray-300">{x.paused ? "Paused" : "Taking orders"}<Switch checked={!x.paused} onCheckedChange={v => bset(b.id, "paused", !v)} /></Label>
                 </div>
                 <div className="mb-5 flex flex-wrap gap-2">{[["delivery", "Delivery"], ["takeaway", "Pickup"], ["dinein", "In Store"]].map(([k, t]) => { const on = x[k] !== false; return (
-                  <ChoiceButton on={on} key={k} aria-pressed={on} onClick={() => bset(b.id, k, !on)} className="h-9">{t}</ChoiceButton>); })}</div>
+                  <Toggle pressed={on} key={k} aria-pressed={on} onClick={() => bset(b.id, k, !on)} className="h-auto min-h-9 py-2 h-9">{t}</Toggle>); })}</div>
                 <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
                   {bv("prep", "Pickup ready in (min)", "20", "number")}{bv("minPickup", `Pickup minimum (${sym()})`, "0", "number")}{bv("phone", "Store phone", "+961 …", "tel")}
                   {bv("whatsapp", "Store WhatsApp", "+961 …", "tel")}{bv("address", "Address", "Street, area")}{bv("note", "Message to customers", "e.g. Parking available")}</div>

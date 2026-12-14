@@ -4,11 +4,10 @@ import * as ImagePicker from "expo-image-picker";
 import * as Location from "expo-location";
 import { useEffect, useRef, useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, Vibration, View } from "react-native";
-import { hm, isNet, rpc, sb } from "../lib/sb";
+import { bizToday, bizYmd, hm, isNet, rpc, sb } from "../lib/sb";
 import { useTeam } from "../lib/team";
-import { C, R } from "../lib/theme";
-import { Icon } from "./Icon";
-import { Btn, Card, Pill, T } from "./kit";
+import { C } from "../lib/theme";
+import { Avatar, Btn, Callout, Card, Pill, T } from "./kit";
 import { Sheet } from "./Sheet";
 import { startDrive, stopDrive } from "../lib/driveTask";
 
@@ -27,12 +26,12 @@ const buzz = () => Vibration.vibrate([0, 300, 120, 300, 120, 300]);
 export function useDriver(on: boolean) {
   const { me } = useTeam(), [l, setL] = useState<any[] | null>(null), [alert, setAlert] = useState<{ kind: "new" | "changed" | "gone"; o: any; was?: any } | null>(null);
   const known = useRef<Set<string> | null>(null), sig = useRef<Map<string, { k: string; o: any }> | null>(null), watch = useRef<Location.LocationSubscription | null>(null), last = useRef(0);
-  const starting = useRef(false), alive = useRef(false), want = useRef(false);   // at most one location watch, and none left once the driver screen is gone
+  const starting = useRef(false), alive = useRef(false), want = useRef(false), asked = useRef(false);   // at most one location watch, and none left once the driver screen is gone
   const track = async (go: boolean) => {   // the customer follows the driver while an order is on its way
     want.current = go;
     if (go && alive.current && !watch.current && !starting.current) {   // (re)started each poll if the background sharing stopped
       starting.current = true;
-      try { const p = await Location.requestForegroundPermissionsAsync().catch(() => null); if (p?.status !== "granted") return;
+      try { const p = await (asked.current ? Location.getForegroundPermissionsAsync() : (asked.current = true, Location.requestForegroundPermissionsAsync())).catch(() => null); if (p?.status !== "granted") return;
         if (await startDrive()) return;   // shared in the background, also with the app closed
         const w = await Location.watchPositionAsync({ accuracy: Location.Accuracy.High, timeInterval: 20000, distanceInterval: 30 }, p => { if (Date.now() - last.current < 20000) return; last.current = Date.now(); rpc("skwyd_drv_location", { p_lat: p.coords.latitude, p_lng: p.coords.longitude }).catch(() => {}); });
         if (!alive.current || !want.current || watch.current) { w.remove(); return; }   // stopped (or no longer needed) while it was starting
@@ -76,7 +75,7 @@ export function DriverAlert({ d, onView }: { d: Drv; onView: (o: any) => void })
     <Sheet title={title} onClose={close} footer={a.kind === "new" ? <><Btn height={48} style={{ flex: 1 }} textStyle={{ color: C.bad }} label="Decline" onPress={() => act("decline")} /><Btn kind="primary" height={48} style={{ flex: 1 }} label="Accept" onPress={() => act("accept")} /></>
       : a.kind === "changed" ? <Btn kind="primary" height={48} style={{ flex: 1 }} label="View Order" onPress={() => { close(); onView(o); }} /> : <Btn kind="primary" height={48} style={{ flex: 1 }} label="OK" onPress={close} />}>
       <View style={{ alignItems: "center", gap: 8 }}>
-        <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: a.kind === "new" ? C.brand50 : "#FFF4E5", alignItems: "center", justifyContent: "center" }}>{a.kind === "new" ? <Icon name="bike" size={32} color={C.brand} /> : <T w="b" size={30} color="#B54708">!</T>}</View>
+        {a.kind === "new" ? <Avatar size={64} icon="bike" /> : <Avatar size={64} bg={C.amberBg} fg={C.amber} text="!" textSize={30} />}
         {a.kind === "new" ? <><T color={C.mut}>{[o.branch?.name, o.no ? "Order " + o.no : ""].filter(Boolean).join(" · ")} · {money(o.total)}</T><T style={{ textAlign: "center" }}>{addrShort(o.address) || "No address"}</T></>
         : a.kind === "changed" ? <><T color={C.mut}>{[o.no ? "Order " + o.no : "", o.customerName].filter(Boolean).join(" · ")}</T>{what.map(w => <T key={w} style={{ textAlign: "center" }}>{w}</T>)}</>
         : <T color={C.mut} style={{ textAlign: "center" }}>{[o.no ? "Order " + o.no : "", o.customerName].filter(Boolean).join(" · ")} was cancelled or taken off you. Don't deliver it.</T>}
@@ -86,7 +85,7 @@ export function DriverAlert({ d, onView }: { d: Drv; onView: (o: any) => void })
 }
 
 export function Deliveries({ d, open, setOpen }: { d: Drv; open: any; setOpen: (o: any) => void }) {
-  const { setNote } = useTeam(), l = d.l || [], live = l.filter(o => o.status !== "closed" && o.driverStatus !== "delivered"), done = l.filter(o => o.driverStatus === "delivered");
+  const { setNote } = useTeam(), l = d.l || [], live = l.filter(o => o.status !== "closed" && o.driverStatus !== "delivered"), done = l.filter(o => o.driverStatus === "delivered" && o.deliveredAt && bizYmd(o.deliveredAt) === bizToday());
   const act = async (o: any, x: "accept" | "decline") => { if (x === "decline" && !(await ask("Decline this order?", "The store will assign another driver.", "Decline", true))) return;
     try { const r: any = await rpc("skwyd_drv_action", { p_order: o.id, p_action: x }); if (r?.error) return setNote(r.error); setNote(x === "accept" ? "Order accepted" : "Order declined"); await d.poll(); if (x === "accept") setOpen({ ...o, driverStatus: "accepted" }); }
     catch (e) { setNote(isNet(e) ? "No internet connection." : "Something went wrong"); } };
@@ -113,9 +112,10 @@ export function Deliveries({ d, open, setOpen }: { d: Drv; open: any; setOpen: (
 
 function OrderSheet({ o, d, onClose }: { o: any; d: Drv; onClose: () => void }) {
   const { setNote } = useTeam(), [busy, setBusy] = useState(""), [err, setErr] = useState(""), st = o.driverStatus, ph = digits(o.phone), mu = mapUrl(o), track = `${ORDER_HOST}/track/${o.track}`;
-  const pick = async () => { setErr("");
-    const p = await ImagePicker.requestCameraPermissionsAsync(); if (!p.granted) return setErr("Allow the camera to take the picture of the order.");
-    const r = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.5, allowsEditing: false }); if (r.canceled || !r.assets?.[0]) return;
+  const pick = async () => { setErr(""); let r: ImagePicker.ImagePickerResult;
+    try { const p = await ImagePicker.requestCameraPermissionsAsync(); if (!p.granted) return setErr("Allow the camera to take the picture of the order.");
+      r = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.5, allowsEditing: false }); } catch { return setErr("Couldn't open the camera."); }
+    if (r.canceled || !r.assets?.[0]) return;
     setBusy("pick");
     try { const buf = await (await fetch(r.assets[0].uri)).arrayBuffer(), path = `${o.id}-${Date.now()}.jpg`;
       const up = await sb.storage.from("pickups").upload(path, buf, { contentType: "image/jpeg", upsert: false }); if (up.error) throw up.error;
@@ -141,11 +141,11 @@ function OrderSheet({ o, d, onClose }: { o: any; d: Drv; onClose: () => void }) 
           {mu ? <Btn height={44} style={{ flex: 1 }} label="Map" onPress={() => Linking.openURL(mu)} /> : null}
           {o.phone ? <Btn height={44} style={{ flex: 1 }} label="Call" onPress={() => Linking.openURL("tel:" + o.phone)} /> : null}
         </View>
-        {err ? <T color={C.bad} style={{ marginTop: 8 }}>{err}</T> : null}
+        {err ? <Callout tone="bad" style={{ marginTop: 8 }}>{err}</Callout> : null}
         {st === "accepted" ? <><Btn kind="primary" height={52} style={{ marginTop: 12 }} label={busy === "pick" ? "Uploading…" : "Order Picked Up"} disabled={!!busy} onPress={pick} />
           <T size={13} color={C.mut} style={{ textAlign: "center", marginTop: 6 }}>Take a picture of the order when you leave the store.</T></> : null}
         {st === "picked" ? <>{ph && o.channel !== "online" ? <Btn height={46} style={{ marginTop: 12 }} label="Send Tracking Link" onPress={() => wa("Your order is on its way! Track it here: " + track)} /> : null}
-          <Btn kind="primary" height={52} style={{ marginTop: 10, backgroundColor: C.ok, borderColor: C.ok }} label={busy === "dl" ? "Saving…" : "Paid & Delivered"} disabled={!!busy} onPress={deliver} /></> : null}
+          <Btn kind="success" height={52} style={{ marginTop: 10 }} label={busy === "dl" ? "Saving…" : "Paid & Delivered"} disabled={!!busy} onPress={deliver} /></> : null}
         {st === "delivered" && ph && o.channel !== "online" ? <Btn height={46} style={{ marginTop: 12 }} label="Send Rating Link" onPress={() => wa("Thank you! Please rate your order and driver: " + track)} /> : null}
       </View>
     </Sheet>

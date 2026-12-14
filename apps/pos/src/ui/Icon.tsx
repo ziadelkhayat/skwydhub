@@ -70,7 +70,6 @@ const D: Record<string, [React.ReactNode, React.ReactNode]> = {
   plus: [<Rect x={3} y={3} width={18} height={18} rx={6} />, <Path d="M12 8v8M8 12h8" />],
 };
 export const LIME = "#A3E635";
-export const NAVY = "#185FA5";   // the light theme's brand; drawn with C.brand so it follows the theme
 export function DuoIcon({ name, size = 24, color = C.brand, accent = LIME, sw = 1.9 }: { name: string; size?: number; color?: string; accent?: string; sw?: number }) {
   const d = D[name];
   if (!d) return <Icon name={name} size={size} color={color} sw={sw} />;

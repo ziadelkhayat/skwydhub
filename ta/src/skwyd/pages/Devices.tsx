@@ -6,10 +6,10 @@ import { BrandStoreFilters } from "../ui/BrandStore";
 import { inBS, useBrandStore } from "../ui/brand-store";
 import { DataTable } from "@/components/tremor/data-table/DataTable";
 import { Label } from "@/components/tremor/Label";
-import { ChoiceButton } from "../ui/Choice";
+import { Toggle } from "@/components/tremor/Toggle";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Manage → Devices: the same list (type tabs), device page (Force Sync, Copy Settings, Device Settings, Edit, Deactivate, Delete),
-// create / edit / settings forms and rules as the current portal, in TailAdmin layout.
+// create / edit / settings forms and rules as the current portal, in the Tremor layout.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
@@ -40,7 +40,7 @@ const newCode = () => String(Math.floor(100000 + Math.random() * 900000));
 const online = (d: Row) => !!d.lastSeen && Date.now() - +new Date(d.lastSeen) < 6 * 60000;
 const OT3: [string, string][] = [["dinein", "In Store"], ["takeaway", "Pickup"], ["delivery", "Delivery"]];
 
-/** a device that is deactivated or deleted leaves no till open (same as the portal's closeDeviceTill) */
+/** a device that is deactivated or deleted leaves no till open: closed as not counted (counted cash and difference left empty, shown as "Not counted"), never as a balanced drawer */
 async function closeDeviceTill(deviceId: string) {
   try {
     const { data: open } = await sb.from("shifts").select("id,opening_cash").eq("device_id", deviceId).is("closed_at", null);
@@ -50,7 +50,7 @@ async function closeDeviceTill(deviceId: string) {
       const cash = l.filter(isCash).reduce((a, o) => a + (+o.total || 0), 0);
       const owed = l.filter(o => isCash(o) && o.type === "delivery" && o.driver_id && o.status === "closed" && !o.driver_settled_at).reduce((a, o) => a + (+o.total || 0), 0);
       const expected = +((+sh.opening_cash || 0) + cash - owed).toFixed(2);
-      await sb.from("shifts").update({ closed_at: new Date().toISOString(), orders: l.filter(o => o.status === "closed").length, sales: +l.reduce((a, o) => a + (+o.total || 0), 0).toFixed(2), expected_cash: expected, counted_cash: expected, difference: 0 }).eq("id", sh.id).is("closed_at", null);
+      await sb.from("shifts").update({ closed_at: new Date().toISOString(), orders: l.filter(o => o.status === "closed").length, sales: +l.reduce((a, o) => a + (+o.total || 0), 0).toFixed(2), expected_cash: expected, counted_cash: null, difference: null }).eq("id", sh.id).is("closed_at", null);
     }
   } catch (e) { console.error("close device till", e); }
 }
@@ -103,12 +103,14 @@ function DevicePage({ d, s, bName, back }: { d: Row; s: S; bName: (id?: string) 
   };
   const deactivate = async () => {
     if (!(await askYes("Deactivate this device? The tablet signs out and gets a new activation code.", "Deactivate", true))) return;
-    const code = newCode(); await closeDeviceTill(d.id);
-    try { await put("devices", d.id, { code, activatedAt: null }); toast("Device deactivated · new activation code " + code); } catch { toast("Couldn't deactivate. Only the owner or an admin can change devices.", "error"); }
+    const code = newCode();   // the till is closed only once the device change went through
+    try { await put("devices", d.id, { code, activatedAt: null }); } catch { return toast("Couldn't deactivate. You need Manage Settings to change devices.", "error"); }
+    await closeDeviceTill(d.id); toast("Device deactivated · new activation code " + code);
   };
   const del = async () => {
     if (!(await askYes("Delete this device? Its past orders are kept.", "Delete", true))) return;
-    await closeDeviceTill(d.id); await put("devices", d.id, { deleted: true }); toast("Device deleted"); back();
+    try { await put("devices", d.id, { deleted: true }); } catch { return toast("Couldn't delete. You need Manage Settings to change devices.", "error"); }
+    await closeDeviceTill(d.id); toast("Device deleted"); back();
   };
   return (
     <>
@@ -218,9 +220,9 @@ function EditDevice({ d, s, onClose, onDeactivate, inline }: { d: Row; s: S; onC
           <Button type="button" variant="secondary" aria-label="Generate a reference" onClick={() => setRef(devRef(s.devices.filter(x => x.id !== d.id)))} className="aspect-square p-2.5"><RiRefreshLine className="size-5" /></Button></div></F>
         <F l="Type" full>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Type">{DEV_TYPES.map(([k, t]) => (
-            <ChoiceButton on={type === k} key={k} role="radio" aria-checked={type === k} onClick={() => setType(k)}
-              className="p-3 text-start">
-              <b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{t}</b><span className="text-xs text-gray-600 dark:text-gray-400">{TYPE_NOTE[k]}</span></ChoiceButton>))}</div></F>
+            <Toggle pressed={type === k} key={k} role="radio" aria-checked={type === k} onClick={() => setType(k)}
+              className="h-auto min-h-9 py-2 p-3 text-start">
+              <b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{t}</b><span className="text-xs text-gray-600 dark:text-gray-400">{TYPE_NOTE[k]}</span></Toggle>))}</div></F>
         <Card className="col-span-full flex flex-row items-start gap-3 rounded-md p-4 shadow-none dark:border-gray-800">
           <Switch aria-label="Receives online orders" checked={master} onCheckedChange={v => setMaster(!!v)} />
           <div><Label className="text-sm font-medium text-gray-900 dark:text-gray-50">Receives online orders</Label>

@@ -10,10 +10,9 @@ import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Input } from "@/components/tremor/Input";
-import { Input as TInput } from "@/components/tremor/Input";
 import { Textarea } from "@/components/tremor/Textarea";
 import { useAuth } from "@/lib/auth-context";
-import { put, type Row } from "@/lib/db";
+import { newId, put, type Row } from "@/lib/db";
 import { useState } from "react";
 import { type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
@@ -23,21 +22,23 @@ import { EmptyState } from "../ui/EmptyState";
 import { F } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
+import { tzOf } from "../ui/date-lib";
 import { d10s, dmy, today, who } from "./em";
 import { Checkbox } from "@/components/tremor/Checkbox";
 import { isoNow } from "@/lib/util";
 import { rowKeys, rowRing } from "@/lib/row-keys";
 
 export default function TasksPage() {
-  const s = useS(["tasks", "users", "branches", "brands"]), { staff } = useAuth();
+  const s = useS(["tasks", "users", "branches", "brands", "settings"]), { staff } = useAuth();
   const [tab, setTab] = useState("open"), [br, setBr] = useState(""), [brand, setBrand] = useState(""), [q, setQ] = useState(""), [form, setForm] = useState<Row | null | undefined>(undefined);
   if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const all = s.tasks.filter(t => !t.deleted), stores = s.branches.filter(b => live(b) && b.active !== false && inSel(brand, b.brandId));
   const n = (k: string) => all.filter(t => k === "all" || (k === "done") === (t.status === "done")).length;
   const whoOf = (t: Row) => (t.assigneeIds || []).length ? t.assigneeIds.map((id: string) => s.users.find(u => u.id === id)?.name || "—").join(", ") : t.branchId ? "Everyone at " + (s.branches.find(b => b.id === t.branchId)?.name || "") : "Everyone";
-  const late = (t: Row) => t.status !== "done" && t.dueDay && d10s(t.dueDay) < today();
+  const tdy = today(tzOf(s.settings.find(x => x.id === "company")));   // late after the due day in the business's time zone
+  const late = (t: Row) => t.status !== "done" && t.dueDay && d10s(t.dueDay) < tdy;
   const qq = q.trim().toLowerCase();
-  const rows = all.filter(t => (tab === "all" || (tab === "done") === (t.status === "done")) && (!brand || !t.branchId || stores.some(b => b.id === t.branchId)) && (!br || selList(br).includes(t.branchId) || (t.assigneeIds || []).some((id: string) => (s.users.find(u => u.id === id)?.branchIds || []).includes(br))) && (!qq || (t.title + " " + (t.notes || "")).toLowerCase().includes(qq)))
+  const rows = all.filter(t => (tab === "all" || (tab === "done") === (t.status === "done")) && (!brand || !t.branchId || stores.some(b => b.id === t.branchId)) && (!br || selList(br).includes(t.branchId) || (t.assigneeIds || []).some((id: string) => (s.users.find(u => u.id === id)?.branchIds || []).some((b: string) => selList(br).includes(b)))) && (!qq || (t.title + " " + (t.notes || "")).toLowerCase().includes(qq)))
     .sort((a, b) => (+(a.status === "done") - +(b.status === "done")) || String(a.dueDay || "9999").localeCompare(String(b.dueDay || "9999")) || String(b.createdAt).localeCompare(String(a.createdAt)));
   const toggle = async (t: Row) => { const done = t.status !== "done"; try { await put("tasks", t.id, { status: done ? "done" : "open", doneAt: done ? isoNow() : null, doneBy: done ? who(staff) : null }); } catch { toast("Couldn't save.", "error"); } };
   return (
@@ -75,7 +76,7 @@ function TaskForm({ t, s, by, onClose }: { t: Row | null; s: S; by: string; onCl
     if (!v.title.trim()) return setErr("Enter the task.");
     const d = { title: v.title.trim(), notes: v.notes.trim() || null, branchId: v.br || null, dueDay: v.due || null, assigneeIds: on };
     setBusy(true);
-    try { const id = t?.id || "tk_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); await put("tasks", id, t ? d : { ...d, status: "open", createdBy: by, deleted: false }); toast(t ? "Task saved" : "Task added"); onClose(); }
+    try { const id = t?.id || newId("tk"); await put("tasks", id, t ? d : { ...d, status: "open", createdBy: by, deleted: false }); toast(t ? "Task saved" : "Task added"); onClose(); }
     catch { setErr("Couldn't save the task."); } finally { setBusy(false); }
   }
   return (
@@ -88,7 +89,7 @@ function TaskForm({ t, s, by, onClose }: { t: Row | null; s: S; by: string; onCl
           <F l="Store"><SelectNative value={v.br} onChange={e => set("br", e.target.value)}><option value="">All Stores</option>{s.branches.filter(b => live(b) && b.active !== false).map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>
           <F l="Due Date"><DateInput value={v.due} onChange={x => set("due", x)} /></F>
           <F l="Given To" full help="None chosen: everyone at the store.">
-            <div className="rounded-md border border-gray-300 shadow-sm dark:border-gray-800"><div className="border-b border-gray-200 p-1.5 dark:border-gray-800"><TInput type="search" placeholder="Search employees" value={q} onChange={e => setQ(e.target.value)} /></div>
+            <div className="rounded-md border border-gray-300 shadow-sm dark:border-gray-800"><div className="border-b border-gray-200 p-1.5 dark:border-gray-800"><Input type="search" placeholder="Search employees" value={q} onChange={e => setQ(e.target.value)} /></div>
               <div className="max-h-48 overflow-y-auto p-1.5">{emps.filter(u => !q || String(u.name).toLowerCase().includes(q.toLowerCase())).map(u => <Label key={u.id} className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-900">
                 <Checkbox checked={on.includes(u.id)} onCheckedChange={c => setOn(c ? [...on, u.id] : on.filter(x => x !== u.id))} />{u.name}{u.jobTitle && <span className="text-gray-500 dark:text-gray-400">{u.jobTitle}</span>}</Label>)}</div></div></F>
           {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}

@@ -13,9 +13,10 @@ skwyd hub: back office, POS, staff apps and multi-brand online ordering for rest
 | `apps/pos` | POS (React Native / Expo). The Android APK (`/skwydhub-pos.apk`) is built by the pos-rn workflow; a web copy is at /pos-app/ |
 | `apps/team` | SKWYD Team, SKWYD Driver and SKWYD Insights apps (React Native / Expo, Android APKs from the team-rn workflow) |
 | `functions/_middleware.js` | Cloudflare Pages: which page each address opens (order, admin, dev.pos) and the brand's icon on its ordering page |
+| `cloudflare/_redirects`, `cloudflare/_headers` | Short links to the latest APKs, old-address redirects, cache and security headers |
 | `invoice-doc.js`, `sw.js` | Printed invoices (back office and admin) and the ordering page's service worker (order notifications) |
 
-Everything on the web is published by Cloudflare Pages (`scripts/build-web.sh`).
+Everything on the web is published by Cloudflare Pages (`scripts/build-web.sh` builds it into `web/`). The Android apps are built by `.github/workflows/pos-rn.yml` and `team-rn.yml`.
 
-Database: `supabase/` has the live schema snapshot and every change since (applied as Supabase migrations), tests, and the WhatsApp code edge function.
+Database: `supabase/` has the live schema snapshot, every dated change with whether it is applied (`supabase/README.md`), tests, and the WhatsApp code edge function.
 The Supabase key in `ta/src/lib/supabase.ts` is the public (publishable) key; data is protected by row-level security.

@@ -33,3 +33,17 @@ Inventory history (`2026-12-13-inventory-history-all.sql`): apply it and run `in
 Roles (`2026-12-13-role-permissions.sql`): apply it and run `role-permissions-tests.sql` on a database with `staff-private` and `device-codes` (rolled back; it uses its own sample staff, so run it before `staff-private-tests.sql` or on a fresh copy); every line should end in "ok". Without it, 12 lines fail: someone with Employee Management can't save shifts, the time clock, payroll or employees, Manage Settings as a second role can't save, Marketing can't save loyalty, and Manage Settings alone sees pay.
 
 Saves in one step (`2026-12-13-save-in-one-step.sql`): apply it after the roles change and run `save-in-one-step-tests.sql` (rolled back); every line should end in "ok". A two-session check (the team app holding the time clock while a manager clocks someone out) kept both changes; the old read-then-write way lost the clock-in.
+
+Team leave and driver payments (`2026-12-13-team-leave-delivery.sql`): after seed.sql, apply it and run `team-leave-delivery-tests.sql`; every line should end in "ok".
+
+Stock transfers (`2026-12-13-transfer-receive.sql`): run `transfer-receive-tests.sql` after it (rolled back); every line should end in "ok" (18). With the old function, receiving 12 of 10 sent was allowed.
+
+Missed punches (`2026-12-13-timeclock-add.sql`): run `timeclock-add-tests.sql` after seed.sql, the roles change, save-in-one-step and it (rolled back); every line should end in "ok" (14).
+
+Special days (`2026-12-13-special-hours.sql`): run `special-hours-tests.sql` after it (rolled back); every line should end in "ok" (13). Compared with the old function over a week at 15-minute steps (normal, overnight and closed days), without special days the answers were the same.
+
+Rename to skwyd_ (`2026-12-13-skwyd-names.sql`): run `skwyd-names-tests.sql` after it; every line should end in "ok". On the live project it also checks that the monthly invoice job calls `skwyd_sub_auto_invoice`.
+
+Coupons (`2026-12-13-coupon-limits.sql`): run `coupon-limits-tests.sql` after seed.sql, the roles change and it (rolled back); every line should end in "ok" (19).
+
+Rename step 2 (`2026-12-13-skwyd-names-drop.sql`): run `skwyd-names-drop-tests.sql` after it; every line should end in "ok". After step 2, the twin and access checks in `skwyd-names-tests.sql` have no `slick_` functions left to compare and pass trivially.

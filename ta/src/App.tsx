@@ -1,3 +1,4 @@
+import { RiLoader2Fill } from "@remixicon/react";
 import AppLayout from "@/components/layout/app-layout";
 import { useAuth } from "@/lib/auth-context";
 import { ConfirmHost } from "@/skwyd/ui/confirm";
@@ -83,10 +84,10 @@ import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import { Blocked, Locked } from "@/lib/access";
 import { useAccess, useSub } from "@/lib/access-lib";
 
-// Skwyd Hub back office on the TailAdmin template. Addresses with no page show NotMoved (Kitchen Flows: Coming next, as in the portal).
+// Skwyd Hub back office on Tremor Raw (the project started from the TailAdmin template). Addresses with no page show NotMoved (Kitchen Flows: Coming next, as in the portal).
 export default function App() {
   const { staff, loading, message } = useAuth();
-  if (loading) return <div className="flex min-h-screen items-center justify-center bg-white dark:bg-gray-900"><span className="size-10 animate-spin rounded-full border-4 border-gray-200 border-t-blue-500" /></div>;
+  if (loading) return <div className="flex min-h-screen items-center justify-center bg-white dark:bg-gray-900"><RiLoader2Fill role="status" aria-label="Loading" className="size-10 shrink-0 animate-spin text-blue-500" /></div>;
   if (!staff) return <SignInPage message={message} />;
   return <Gate />;
 }
@@ -163,5 +164,5 @@ function Gate() {
 function FullScreen() {
   const { pathname } = useLocation(), acc = useAccess();
   return <div className="min-h-dvh bg-gray-50 p-3 md:p-4 dark:bg-gray-900">{!acc.ready ? null : acc.canOpen(pathname)
-    ? <Suspense fallback={<div className="flex justify-center py-20"><span className="size-8 animate-spin rounded-full border-4 border-gray-200 border-t-blue-500" /></div>}><Outlet /></Suspense> : <Blocked path={pathname} />}</div>;
+    ? <Suspense fallback={<div className="flex justify-center py-20"><RiLoader2Fill role="status" aria-label="Loading" className="size-8 shrink-0 animate-spin text-blue-500" /></div>}><Outlet /></Suspense> : <Blocked path={pathname} />}</div>;
 }

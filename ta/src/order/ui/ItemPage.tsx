@@ -1,13 +1,18 @@
-import { Table, TableBody, TableCell, TableRow } from "@/components/tremor/Table";
 // The item page: photo, description, price, variants and option groups, special instructions, quantity, then add to (or update in) the basket.
 import { RiAddLine, RiCheckLine, RiCloseLine, RiDeleteBinLine, RiHeart3Fill, RiHeart3Line, RiShareLine, RiSubtractLine } from "@remixicon/react";
 import { useEffect, useRef, useState } from "react";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/tremor/Accordion";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
+import { Checkbox } from "@/components/tremor/Checkbox";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/tremor/Dialog";
+import { Label } from "@/components/tremor/Label";
+import { RadioGroup, RadioGroupItem } from "@/components/tremor/RadioGroup";
+import { Table, TableBody, TableCell, TableRoot, TableRow } from "@/components/tremor/Table";
 import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
 import { kidsOf, lineKey, modData, itRule, priceOf, rnd, type Link } from "../lib/logic";
+import { useFocusBack } from "../lib/focus-back";
 import { useOrder, type ItemOpen } from "../lib/store";
 import type { CartLine, Option, Product } from "../lib/types";
 
@@ -22,17 +27,32 @@ const roundBtn = "size-9 rounded-full border-0 p-0 text-gray-700 hover:bg-gray-1
 async function shareItem(p: Product, brand: string, toast: (t: string) => void) {
   const u = new URL(location.href); u.searchParams.delete("preview"); u.searchParams.set("item", p.id); u.hash = ""; const url = u.toString();
   if (navigator.share) { try { await navigator.share({ title: p.name, text: p.name + " · " + brand, url }); } catch { /* cancelled */ } return; }
-  try { await navigator.clipboard.writeText(url); toast("Link copied"); } catch { prompt("Copy this link", url); }
+  try { await navigator.clipboard.writeText(url); toast("Link copied"); } catch { toast("Copy this link: " + url); }
 }
 
-const Group = ({ id, title, rule, req, done, bad, nudge, children }: { id: string; title: string; rule: string; req: boolean; done: boolean; bad: boolean; nudge: number; children: React.ReactNode }) => (
-  <div id={id} key={bad ? "b" + nudge : "g"} className={cx("mt-5 scroll-mt-4", bad && "pos-nudge")}>
-      <div className="flex items-end justify-between gap-2 px-1"><div><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{title}</b><small className="text-xs text-gray-500 dark:text-gray-400">{rule}</small></div>
+/** one option group: its name and rule, then its choices — a Tremor RadioGroup when only one can be picked, else Tremor Checkboxes */
+function Group({ id, title, rule, req, done, bad, nudge, one, value, onPick, children }: {
+  id: string; title: string; rule: string; req: boolean; done: boolean; bad: boolean; nudge: number; one?: boolean; value?: string; onPick?: (v: string) => void; children: React.ReactNode;
+}) {
+  const box = cx("mt-2 gap-0 overflow-hidden rounded-xl border bg-white dark:bg-gray-950 [&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-gray-200 dark:[&>*:not(:last-child)]:border-gray-800",
+    bad ? "border-red-500 dark:border-red-500" : "border-gray-200 dark:border-gray-800");
+  return (
+    <div id={id} key={bad ? "b" + nudge : "g"} className={cx("mt-5 scroll-mt-4", bad && "pos-nudge")}>
+      <div className="flex items-end justify-between gap-2 px-1"><div><b id={id + "-t"} className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{title}</b><small className="text-xs text-gray-500 dark:text-gray-400">{rule}</small></div>
         {req && (done ? <Badge variant="success"><RiCheckLine className="size-3.5" aria-label="Done" /></Badge> : <Badge variant={bad ? "error" : "neutral"}>Required</Badge>)}</div>
-      <div className={cx("mt-2 overflow-hidden rounded-xl border bg-white dark:bg-gray-950 [&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-gray-200 dark:[&>*:not(:last-child)]:border-gray-800", bad ? "border-red-500 dark:border-red-500" : "border-gray-200 dark:border-gray-800")}>{children}</div>
+      {one ? <RadioGroup aria-labelledby={id + "-t"} aria-required={req || undefined} value={value || ""} onValueChange={v => onPick?.(v)} className={box}>{children}</RadioGroup>
+        : <div role="group" aria-labelledby={id + "-t"} className={box}>{children}</div>}
     </div>
+  );
+}
+/** a choice row: the Tremor radio or checkbox, the name (its label) and the price */
+const Choice = ({ id, ctl, name, price, off }: { id: string; ctl: React.ReactNode; name: string; price?: string; off?: boolean }) => (
+  <div className={cx("flex items-center gap-3 px-3.5 hover:bg-gray-50 dark:hover:bg-gray-900", off && "opacity-50 hover:bg-transparent dark:hover:bg-transparent")}>
+    {ctl}
+    <Label htmlFor={id} disabled={off} className={cx("flex flex-1 items-center gap-3 py-3 text-gray-900 dark:text-gray-50", off ? "cursor-not-allowed" : "cursor-pointer")}>
+      <span className="flex-1">{name}</span>{price && <span className="text-gray-500 dark:text-gray-400">{price}</span>}</Label>
+  </div>
 );
-const Mark = ({ on, round }: { on: boolean; round?: boolean }) => <span className={cx("flex size-5 shrink-0 items-center justify-center border", round ? "rounded-full" : "rounded", on ? "border-blue-500 bg-blue-500 text-white" : "border-gray-300 dark:border-gray-700")}>{on && <RiCheckLine className="size-3.5" />}</span>;
 
 function Body({ it, close }: { it: ItemOpen; close: () => void }) {
   const o = useOrder(), { at, usd, usd2, show, co, cart } = o, p = it.p, kids = kidsOf(at, p);
@@ -80,7 +100,6 @@ function Body({ it, close }: { it: ItemOpen; close: () => void }) {
     const on = o.togFav(p.id); o.toast(on ? "Added to favorites" : "Removed from favorites");
   };
   const hdBtn = "size-10 rounded-full border-0 bg-white/90 p-0 text-gray-900 shadow-sm backdrop-blur hover:bg-white dark:bg-gray-950/80 dark:text-gray-50 dark:hover:bg-gray-950/80 [&>svg]:size-5";
-  const optRow = "flex w-full items-center justify-start gap-3 rounded-none border-0 px-3.5 py-3 text-left text-sm font-normal whitespace-normal text-gray-900 hover:bg-gray-50 disabled:text-gray-900 disabled:opacity-50 dark:text-gray-50 dark:hover:bg-gray-900 dark:disabled:text-gray-50";
 
   return (
     <>
@@ -99,21 +118,28 @@ function Body({ it, close }: { it: ItemOpen; close: () => void }) {
           <div className="mt-2 flex flex-wrap items-baseline gap-x-2"><span className="text-base font-semibold text-blue-600 dark:text-blue-400">{shown}</span>{shown2 && <span className="text-xs text-gray-500 dark:text-gray-400">{shown2}</span>}
             {src.nutrition?.calories != null && src.nutrition.calories !== "" && <span className="text-xs text-gray-500 dark:text-gray-400">{src.nutrition.calories} kcal</span>}</div>
           {(src.allergens || []).length > 0 && <div className="mt-3 flex flex-wrap items-center gap-1.5"><b className="text-xs font-semibold text-gray-700 dark:text-gray-300">Contains</b>{(src.allergens || []).map(a => <Badge key={a} variant="warning">{a}</Badge>)}</div>}
-          {nut.length > 0 && <details className="mt-3 rounded-lg border border-gray-200 text-sm dark:border-gray-800"><summary className="cursor-pointer px-3 py-2 font-medium text-gray-900 dark:text-gray-50">Nutritional values</summary>
-            <Table><TableBody>{nut.map(([k, l, u]) => <TableRow key={k}><TableCell className="px-3 py-1.5">{l}</TableCell><TableCell className="px-3 py-1.5 text-right font-medium text-gray-900 tabular-nums dark:text-gray-50">{src.nutrition![k]} {u}</TableCell></TableRow>)}</TableBody></Table></details>}
+          {nut.length > 0 && <Accordion type="single" collapsible className="mt-3 rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
+            <AccordionItem value="nut" className="border-b-0"><AccordionTrigger className="px-3">Nutritional values</AccordionTrigger>
+              <AccordionContent className="pb-0"><TableRoot className="border-t border-gray-200 dark:border-gray-800"><Table><TableBody>{nut.map(([k, l, u]) => <TableRow key={k}><TableCell className="py-1.5">{l}</TableCell><TableCell className="py-1.5 text-right font-medium text-gray-900 tabular-nums dark:text-gray-50">{src.nutrition![k]} {u}</TableCell></TableRow>)}</TableBody></Table></TableRoot></AccordionContent></AccordionItem></Accordion>}
 
-          {kids.length > 1 && <Group id="ig-v" title={(p.variants || []).find(v => v.group)?.group || "Choose one"} rule="Choose 1" req done={!!kid} bad={err === -2} nudge={nudge}>
-            {kids.map(k => <Button key={k.p.id} variant="ghost" type="button" className={optRow} onClick={() => { setKid(k.p); setSel(initSel(k.p)); setErr(-1); }}><Mark on={kid === k.p} round /><span className="flex-1">{k.name}</span><span className="text-gray-500 dark:text-gray-400">{usd(priceOf(at, k.p))}</span></Button>)}
+          {kids.length > 1 && <Group id="ig-v" title={(p.variants || []).find(v => v.group)?.group || "Choose one"} rule="Choose 1" req done={!!kid} bad={err === -2} nudge={nudge}
+            one value={kid?.id} onPick={id => { const k = kids.find(x => x.p.id === id); if (!k) return; setKid(k.p); setSel(initSel(k.p)); setErr(-1); }}>
+            {kids.map(k => <Choice key={k.p.id} id={"iv-" + k.p.id} ctl={<RadioGroupItem id={"iv-" + k.p.id} value={k.p.id} />} name={k.name} price={usd(priceOf(at, k.p))} />)}
           </Group>}
           {links.map((l, gi) => { const s = sel[gi] || new Map<string, number>(), one = l.max === 1, full = l.max > 0 && cnt(s) >= l.max;
-            return <Group key={l.modifierId} id={"ig-" + gi} title={o.m.mgroups[l.modifierId]?.name || "Options"} rule={itRule(l) + (l.free ? ` · ${l.free} free` : "")} req={!!l.min} done={!!l.min && cnt(s) >= l.min} bad={err === gi} nudge={nudge}>
+            return <Group key={l.modifierId} id={"ig-" + gi} title={o.m.mgroups[l.modifierId]?.name || "Options"} rule={itRule(l) + (l.free ? ` · ${l.free} free` : "")} req={!!l.min} done={!!l.min && cnt(s) >= l.min} bad={err === gi} nudge={nudge}
+              one={one} value={one ? l.list.find(x => s.has(x.id))?.id : undefined} onPick={id => pick(gi, id, "t")}>
               {l.list.map(x => { const n = s.get(x.id) || 0, on = n > 0;
                 if (l.multi && !one) return <div key={x.id} className="flex items-center gap-3 px-3.5 py-2 text-sm"><span className="flex-1 text-gray-900 dark:text-gray-50">{x.name}</span>{x.price ? <span className="text-gray-500 dark:text-gray-400">+{usd(x.price)}</span> : null}
                   <span className="flex items-center gap-1"><Button variant="ghost" type="button" className={roundBtn} disabled={!on} onClick={() => pick(gi, x.id, -1)} aria-label={"Less " + x.name}><RiSubtractLine /></Button><b className="w-5 text-center tabular-nums">{n}</b>
                     <Button variant="ghost" type="button" className={roundBtn} disabled={full} onClick={() => pick(gi, x.id, 1)} aria-label={"More " + x.name}><RiAddLine /></Button></span></div>;
-                return <Button key={x.id} variant="ghost" type="button" className={optRow} disabled={!on && full && !one} onClick={() => pick(gi, x.id, "t")} aria-pressed={on}><Mark on={on} round={one} /><span className="flex-1">{x.name}</span>{x.price ? <span className="text-gray-500 dark:text-gray-400">+{usd(x.price)}</span> : null}</Button>; })}
+                const cid = "io-" + gi + "-" + x.id, price = x.price ? "+" + usd(x.price) : undefined;
+                // one choice: a Tremor radio (pressing the picked one again clears it when the group is optional); several: Tremor checkboxes
+                if (one) return <Choice key={x.id} id={cid} name={x.name} price={price} ctl={<RadioGroupItem id={cid} value={x.id} onClick={() => { if (on && !l.min) pick(gi, x.id, "t"); }} />} />;
+                const off = !on && full;
+                return <Choice key={x.id} id={cid} name={x.name} price={price} off={off} ctl={<Checkbox id={cid} checked={on} disabled={off} onCheckedChange={() => pick(gi, x.id, "t")} />} />; })}
             </Group>; })}
-          {co.notes !== false && <div className="mt-5"><label htmlFor="ipNote" className="px-1 text-sm font-semibold text-gray-900 dark:text-gray-50">Special instructions</label>
+          {co.notes !== false && <div className="mt-5"><Label htmlFor="ipNote" className="px-1 font-semibold">Special instructions</Label>
             <Textarea id="ipNote" rows={2} className="mt-2" placeholder="Tell Us Here" value={note} onChange={e => setNote(e.target.value)} /></div>}
         </div>
       </div>
@@ -123,7 +149,7 @@ function Body({ it, close }: { it: ItemOpen; close: () => void }) {
           <b className="w-6 text-center text-sm font-semibold tabular-nums">{qty}</b>
           <Button variant="ghost" type="button" className={roundBtn} onClick={() => setQty(qty + 1)} aria-label="More"><RiAddLine /></Button></span>
         {editing && qty === 0 ? <Button variant="destructive" className="h-11 flex-1" onClick={add}>Remove from cart</Button>
-          : <Button variant={same ? "secondary" : "primary"} className="h-11 flex-1 justify-between gap-3 px-4" onClick={add}><span>{same ? "In cart" : editing ? "Update item" : `Add ${qty} to basket`}</span><span className="tabular-nums">{usd(unit() * qty)}</span></Button>}
+          : <Button variant={same ? "secondary" : "primary"} className="h-11 flex-1 justify-between gap-3 px-4" onClick={add}><span>{same ? "In cart" : editing ? "Update item" : `Add ${qty} to basket`}</span><span className="tabular-nums">{usd(rnd(at.m, unit()) * qty)}</span></Button>}
       </div>
     </>
   );
@@ -139,12 +165,13 @@ export function ItemPage() {
     const pop = () => o.setItem(null); addEventListener("popstate", pop);
     return () => { removeEventListener("popstate", pop); if (history.state?.skwydItem) try { history.back(); } catch { /* no history */ } };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the item page opens or closes
-  }, [isOpen]);    
+  }, [isOpen]);
+  const fb = useFocusBack();
   return (
     <Dialog open={!!it} onOpenChange={v => { if (!v) close(); }}>
       <DialogContent aria-describedby={undefined}
         // on open, focus the window itself rather than its first control (as in Sheet), so Tab starts inside it and stays there
-        onOpenAutoFocus={e => { e.preventDefault(); (e.target as HTMLElement | null)?.focus({ preventScroll: true }); }}
+        onOpenAutoFocus={e => { fb.remember(); e.preventDefault(); (e.target as HTMLElement | null)?.focus({ preventScroll: true }); }} onCloseAutoFocus={fb.restore}
         className={cx("inset-0 flex w-full max-w-none translate-x-0 translate-y-0 flex-col overflow-visible rounded-none border-0 bg-gray-50 p-0 shadow-none focus-visible:outline-0 data-[state=open]:animate-slide-up-and-fade! dark:border-gray-800 dark:bg-gray-950",
           "sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[90dvh] sm:w-[min(36rem,calc(100vw-2rem))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:overflow-hidden sm:rounded-xl sm:border sm:border-gray-200 sm:shadow-lg sm:data-[state=open]:animate-dialog-content-show!")}>
         {it && <Body key={it.p.id + ":" + (it.edit ?? "")} it={it} close={close} />}
@@ -152,3 +179,4 @@ export function ItemPage() {
     </Dialog>
   );
 }
+

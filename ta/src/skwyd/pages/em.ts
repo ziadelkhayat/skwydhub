@@ -18,6 +18,8 @@ export const tMin = (t?: string) => { const m = /^(\d{1,2}):(\d{2})/.exec(t || "
 export const shHrs = (x: any) => { const a = tMin(x.startTime); let b = tMin(x.endTime); if (b <= a) b += 1440; return Math.max(0, (b - a - (+x.breakMin || 0)) / 60); };
 const shSpan = (x: any) => { const a = tMin(x.startTime); let b = tMin(x.endTime); if (b <= a) b += 1440; const d0 = +new Date(d10s(x.day) + "T00:00:00") / 60000; return [d0 + a, d0 + b]; };
 export const t5 = (t?: string) => String(t || "").slice(0, 5);
+/** "17:30" as "5:30 PM" (shift times shown on screen) */
+export const t12 = (t?: string) => { const [h, m] = String(t || "").split(":").map(Number); return isNaN(h) ? "" : `${(h % 12) || 12}:${String(m || 0).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 // a monthly salary is spread over the payroll's working days (Payroll → Settings, 26 by default)
 export const shCost = (x: any, users: Row[], workDays = 26) => { const u = x.employeeId && users.find(e => e.id === x.employeeId); if (!u || u.payRate == null || u.payRate === "") return 0; const r = +u.payRate;
   return u.payType === "hourly" ? r * shHrs(x) : u.payType === "daily" ? r : u.payType === "monthly" ? r / (+workDays || 26) : 0; };
@@ -31,8 +33,7 @@ export const offOf = (settings: Row[]) => offDays(settings.find(x => x.id === "p
 export const rqDays = (r: any, off: number[] = []) => { if (!r.fromDay) return 0; let n = 0; for (let d = d10s(r.fromDay), e = d10s(r.toDay || r.fromDay), k = 0; d <= e && k < 400; d = addDays(d, 1), k++) if (!off.includes(dowOf(d))) n++; return n; };
 export const rqUsed = (reqs: Row[], empId: string, type: string, year: number | string, off: number[] = []) => reqs.filter(r => !r.deleted && r.status === "approved" && r.kind === "time_off" && r.employeeId === empId && r.leaveType === type && d10s(r.fromDay).slice(0, 4) === String(year)).reduce((s, r) => s + rqDays(r, off), 0);
 export const rqOffOn = (reqs: Row[], empId: string, day: string) => reqs.find(r => !r.deleted && r.status === "approved" && r.kind === "time_off" && r.employeeId === empId && d10s(r.fromDay) <= day && day <= d10s(r.toDay || r.fromDay));
-/** a store passes when no brand is chosen or it belongs to the chosen brand */
-/** brand: "" (all) or one or more brand ids joined by commas */
+/** a store passes when no brand is chosen (brand "") or it belongs to one of the chosen brands (ids joined by commas) */
 export const inBrand = (branches: Row[], branchId: string, brand: string) => !brand || brand.split(",").includes(String(branches.find(b => b.id === branchId)?.brandId));
 /** store filter: "" (all) or ids joined by commas */
 export const inStore = (sel: string, id: unknown) => !sel || sel.split(",").includes(String((id as string | number | boolean | null | undefined) ?? ""));

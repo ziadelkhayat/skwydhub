@@ -7,7 +7,7 @@ import { Label } from "@/components/tremor/Label";
 import { Card } from "@/components/tremor/Card";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Marketing → Loyalty, Gift Cards and Coupons: same settings documents ("loyalty", "gift_cards", "coupons"), fields, rules and
-// database calls (skwyd_gift_info, skwyd_coupon_counts) as the current portal, in TailAdmin layout.
+// database calls (skwyd_gift_info, skwyd_coupon_counts) as the current portal, in the Tremor layout.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
@@ -15,7 +15,7 @@ import { Input } from "@/components/tremor/Input";
 import { Switch } from "@/components/tremor/Switch";
 import { newId, put, useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
-import { fmtDate, money, sym } from "@/lib/util";
+import { coSet, money, sym } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { live } from "../crud/crud-lib";
 import { askYes } from "../ui/confirm-lib";
@@ -24,10 +24,13 @@ import { EmptyState } from "../ui/EmptyState";
 import { F, L } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
+import { bizDateOf, todayOf, tzOf } from "../ui/date-lib";
+import { dmy } from "./em";
 
 const doc = (sets: any[] | null, id: string): any => (sets || []).find(x => x.id === id) || {};
 const saveDoc = async (id: string, data: any, what: string) => { try { await put("settings", id, data); return true; } catch { toast(`Couldn't save. Only the owner or an admin can change ${what}.`, "error"); return false; } };
-const today = () => new Date().toLocaleDateString("en-CA");
+/** today in the business's time zone (coupon dates are business dates) */
+const today = () => todayOf(tzOf(coSet()));
 
 function FormDialog({ title, onClose, onSave, onDelete, saveLbl = "Save", busy, err, children }: { title: string; onClose: () => void; onSave: () => void; onDelete?: () => void; saveLbl?: string; busy?: boolean; err?: string; children: React.ReactNode }) {
   return (
@@ -65,8 +68,7 @@ export function LoyaltyPage() {
       if (!amt && n("rewardValue") > 100) return setErr("A percentage can't be more than 100.");
     }
     setErr(""); setBusy(true);
-    const data = { ...doc(sets, "loyalty"), enabled: c!.enabled, method: c!.method, minOrder: +c!.minOrder || 0, delayMin: Math.round(+c!.delayMin || 0), rewardType: c!.rewardType, rewardValue: +c!.rewardValue || 0, maxDiscount: amt ? 0 : (+c!.maxDiscount || 0), required: Math.round(+c!.required || 0), validityDays: Math.round(+c!.validityDays || 0), sms: c!.sms };
-    delete data.id; delete data.updatedAt; delete data.createdAt;
+    const data = { enabled: c!.enabled, method: c!.method, minOrder: +c!.minOrder || 0, delayMin: Math.round(+c!.delayMin || 0), rewardType: c!.rewardType, rewardValue: +c!.rewardValue || 0, maxDiscount: amt ? 0 : (+c!.maxDiscount || 0), required: Math.round(+c!.required || 0), validityDays: Math.round(+c!.validityDays || 0), sms: c!.sms };
     if (await saveDoc("loyalty", data, "loyalty settings")) toast("Loyalty settings saved"); setBusy(false);
   }
   const num = (k: string, l: string) => <F l={l} req><Input type="number" min="0" step="any" value={c[k] ?? ""} onChange={e => set(k, e.target.value)} /></F>;
@@ -171,7 +173,7 @@ function GiftCheck({ onClose }: { onClose: () => void }) {
       {res && (res.found
         ? <div className="col-span-full grid grid-cols-2 gap-4 rounded-md bg-gray-50 p-4 sm:grid-cols-3 dark:bg-gray-900">
           <L l="Code"><span className="font-mono">{res.code}</span></L><L l="Gift Card">{res.name || "—"}</L><L l="Balance"><b>{money(+res.balance || 0)}</b></L>
-          <L l="Initial Amount">{money(+res.initial || 0)}</L><L l="Sold On">{fmtDate(res.createdAt)}</L></div>
+          <L l="Initial Amount">{money(+res.initial || 0)}</L><L l="Sold On">{res.createdAt ? dmy(bizDateOf(res.createdAt, tzOf(coSet()))) : "—"}</L></div>
         : <p className="col-span-full text-sm text-gray-500 dark:text-gray-400">No gift card with this code.</p>)}
     </FormDialog>);
 }
@@ -183,7 +185,7 @@ const dsAmt = (d: any) => d.open ? (d.type === "fixed" ? "Open amount" : "Open %
 export function CouponsPage() {
   const sets = useCol("settings");
   const [tab, setTab] = useState("all"), [form, setForm] = useState<{ c: any; bulk: boolean } | null>(null), [counts, setCounts] = useState<Record<string, number> | null>(null);
-  useEffect(() => { sb.rpc("skwyd_coupon_counts").then(r => { if (!r.error) setCounts((r.data as any) || {}); }); }, []);
+  useEffect(() => { let on = true; void sb.rpc("skwyd_coupon_counts").then(r => { if (!on) return; if (r.error) toast("Couldn't load the coupon uses.", "error"); else setCounts((r.data as any) || {}); }); return () => { on = false; }; }, []);
   if (!sets) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const list: any[] = doc(sets, "coupons").list || [], discs: any[] = doc(sets, "discounts").list || [], del = tab === "deleted";
   const save = (l: any[]) => saveDoc("coupons", { list: l }, "coupons");
@@ -201,8 +203,9 @@ export function CouponsPage() {
           { id: "Coupon Type", title: "Coupon Type", cell: c => <>{c.type === "product" ? "Item" : "Order"}</> },
           { id: "Discount", title: "Discount", cell: c => <>{discs.find(d => d.id === c.discountId)?.name || "—"}</> },
           { id: "Uses", title: "Uses", num: true, cell: c => <>{counts ? (counts[c.id] || 0) : "…"} / {c.maxUses ?? "—"}</> },
-          { id: "Start Date", title: "Start Date", cell: c => <>{fmtDate(c.start)}</> },
-          { id: "End Date", title: "End Date", cell: c => <>{fmtDate(c.end)}</> },
+          { id: "Per Customer", title: "Per Customer", num: true, cell: c => <>{c.maxPerCustomer ?? "No limit"}</> },
+          { id: "Start Date", title: "Start Date", cell: c => <>{c.start ? dmy(c.start) : "—"}</> },
+          { id: "End Date", title: "End Date", cell: c => <>{c.end ? dmy(c.end) : "—"}</> },
           { id: "Status", title: "Status", cell: c => { const st = status(c); return <><Badge variant={color(st) as any}>{st}</Badge></>; } },
         ]}
         toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["deleted", "Deleted"]]} />}
@@ -216,7 +219,7 @@ export function CouponsPage() {
   );
 }
 function CouponForm({ c, bulk, list, discs, save, onClose }: { c: any; bulk: boolean; list: any[]; discs: any[]; save: (l: any[]) => Promise<boolean>; onClose: () => void }) {
-  const [v, setV] = useState<Record<string, any>>({ n: "10", name: c?.name || "", type: c?.type === "product" ? "product" : "order", code: c?.code || "", discountId: c?.discountId || "", maxUses: c?.maxUses == null ? "" : String(c.maxUses), start: c?.start || today(), end: c?.end || "", active: c?.active !== false });
+  const [v, setV] = useState<Record<string, any>>({ n: "10", name: c?.name || "", type: c?.type === "product" ? "product" : "order", code: c?.code || "", discountId: c?.discountId || "", maxUses: c?.maxUses == null ? "" : String(c.maxUses), perCust: c?.maxPerCustomer == null ? "" : String(c.maxPerCustomer), start: c?.start || today(), end: c?.end || "", active: c?.active !== false });
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false), set = (k: string, x: any) => setV(p => ({ ...p, [k]: x }));
   const opts = discs.filter(d => !d.deleted && (d.qualification === v.type || d.qualification === "both"));
   async function go() {
@@ -224,10 +227,12 @@ function CouponForm({ c, bulk, list, discs, save, onClose }: { c: any; bulk: boo
     if (bulk && !(cnt >= 1 && cnt <= 500)) return setErr("Number Of Coupons must be between 1 and 500.");
     if (!n) return setErr("Name is required."); if (!bulk && !code) return setErr("Code is required."); if (!bulk && !/^[A-Z0-9]+$/.test(code)) return setErr("The code may only contain numbers or letters.");
     if (!v.discountId) return setErr("Discount is required."); if (!(+v.maxUses >= 1)) return setErr("Maximum Uses is required.");
+    if (v.perCust !== "" && !(+v.perCust >= 1 && Number.isInteger(+v.perCust))) return setErr("Maximum Uses Per Customer must be a whole number, 1 or more, or empty.");
+    if (v.perCust !== "" && +v.perCust > +v.maxUses) return setErr("Maximum Uses Per Customer can't be more than Maximum Uses.");
     if (!v.start) return setErr("Start Date is required."); if (!v.end) return setErr("End Date is required."); if (v.end < v.start) return setErr("The end date must be after the start date.");
     const used = new Set(list.filter(o => !o.deleted && o.id !== c?.id).map(o => String(o.code).toUpperCase()));
     if (!bulk && used.has(code)) return setErr("This code is already used by another coupon.");
-    const data = { name: n, type: v.type, discountId: v.discountId, maxUses: Math.round(+v.maxUses), start: v.start, end: v.end };
+    const data = { name: n, type: v.type, discountId: v.discountId, maxUses: Math.round(+v.maxUses), maxPerCustomer: v.perCust === "" ? null : Math.round(+v.perCust), start: v.start, end: v.end };
     let l: any[];
     if (c) l = list.map(o => o.id === c.id ? { ...o, ...data, code, active: v.active } : o);
     else { const add: any[] = []; for (let i = 0; i < cnt; i++) { let k = code; if (bulk) { do k = cpCode(); while (used.has(k)); } used.add(k); add.push({ id: newId("cpn"), ...data, code: k, active: true, createdAt: new Date(Date.now() + i).toISOString() }); } l = [...list, ...add]; }
@@ -244,6 +249,7 @@ function CouponForm({ c, bulk, list, discs, save, onClose }: { c: any; bulk: boo
         <Button variant="secondary" type="button" className="h-9" onClick={() => set("code", cpCode())}>Generate</Button></div></F>}
       <F l="Discount" req help="A discount from Marketing → Discounts that matches the coupon type"><SelectNative value={v.discountId} onChange={e => set("discountId", e.target.value)}><option value="">Choose…</option>{opts.map(d => <option key={d.id} value={d.id}>{d.name} ({dsAmt(d)})</option>)}</SelectNative></F>
       <F l="Maximum Uses" req help="How many times this coupon can be used."><Input type="number" min="1" step="1" value={v.maxUses} onChange={e => set("maxUses", e.target.value)} /></F>
+      <F l="Maximum Uses Per Customer" help="Leave empty for no limit. With a limit, the cashier adds the customer to the order before the coupon."><Input type="number" min="1" step="1" placeholder="No limit" value={v.perCust} onChange={e => set("perCust", e.target.value)} /></F>
       <F l="Start Date" req><DateInput value={v.start} onChange={x => set("start", x)} /></F>
       <F l="End Date" req><DateInput value={v.end} onChange={x => set("end", x)} /></F>
       {c && <Label className="col-span-full flex cursor-pointer items-center gap-3"><Switch checked={v.active} onCheckedChange={x => set("active", !!x)} /><span className="text-sm font-medium text-gray-900 dark:text-gray-50">Active</span></Label>}

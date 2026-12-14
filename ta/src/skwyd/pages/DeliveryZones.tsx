@@ -26,6 +26,7 @@ import { baseMap, loadLeaflet, ZCOL } from "../ui/leaflet";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
 import { rowKeys, rowRing } from "@/lib/row-keys";
+import { overlaps } from "@/lib/geo";
 
 const drawn = (z: Row) => Array.isArray(z.polygon) && z.polygon.length >= 3;
 
@@ -97,6 +98,9 @@ function ZoneForm({ z, s, color, onClose }: { z: Row | null; s: S; color: (id?: 
   async function save() {
     if (!v.name.trim()) return setErr("Zone / area name is required."); if (!v.branchId) return setErr("Delivering store is required.");
     if (pts.length < 3) return setErr("Draw the zone on the map (at least 3 points).");
+    // an address in two zones goes to the smaller one, so overlapping zones are allowed but only after a warning
+    const hit = s.zones.filter(o => live(o) && o.id !== z?.id && o.active !== false && Array.isArray(o.polygon) && o.polygon.length >= 3 && overlaps(pts, o.polygon));
+    if (hit.length && !(await askYes(`This zone overlaps ${hit.map(o => o.name).join(", ")}. An address in both goes to the smaller zone (its store, fee and minimum order).\n\nSave anyway?`, "Save Anyway"))) return;
     setBusy(true);
     try { await put("zones", z?.id || newId("zone"), { name: v.name.trim(), branchId: v.branchId, minOrder: v.minOrder === "" ? null : +v.minOrder, eta: v.eta === "" ? null : +v.eta, active: v.active, polygon: pts.map(p => [+p[0].toFixed(6), +p[1].toFixed(6)]) });
       toast(z ? "Zone saved" : "Zone added"); onClose(); } catch (e: any) { setErr(e?.message || "Couldn't save."); } finally { setBusy(false); }

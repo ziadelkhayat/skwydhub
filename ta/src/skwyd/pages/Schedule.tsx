@@ -2,7 +2,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@
 import { RiAddLine, RiArrowLeftSLine, RiArrowRightSLine, RiCloseLine } from "@remixicon/react";
 import { Card } from "@/components/tremor/Card";
 import { FilterSelect, inSel } from "@/components/tremor/data-table/FilterSelect";
-import { ChoiceButton } from "../ui/Choice";
+import { Toggle } from "@/components/tremor/Toggle";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Employee Management → Schedule: shifts per store by day / week / month (draft → publish), open shifts, labor cost vs sales,
@@ -23,8 +23,8 @@ import { EmptyState } from "../ui/EmptyState";
 import { F } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
-import { addDays, d10s, dayOf, dmy, isoOf, LEAVE_T, monOf, overlaps, rqOffOn, shCost, shHrs, t5, tcHrs, tMin, today } from "./em";
-import { tzOf } from "../ui/date-lib";
+import { addDays, d10s, dayOf, dmy, isoOf, LEAVE_T, monOf, overlaps, rqOffOn, shCost, shHrs, t12, t5, tcHrs, tMin, today } from "./em";
+import { dayStart, tzOf } from "../ui/date-lib";
 
 const isAdminRow = (r: Row) => r.role === "owner" || r.role === "admin";
 const ini = (n: string) => String(n || "?").trim().split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
@@ -41,9 +41,9 @@ export default function SchedulePage() {
   const days = [...Array(nDays)].map((_, i) => addDays(first, i)), last = days[days.length - 1];
   // sales per day of this store, for labor %
   useEffect(() => { if (!br) return; let off = false;
-    void (async () => { const { data, error } = await sb.from("orders").select("total,status,created_at,brand_id").eq("branch_id", br).in("status", ["closed", "returned"]).gte("created_at", new Date(first + "T00:00:00").toISOString()).lt("created_at", new Date(addDays(first, nDays) + "T00:00:00").toISOString()).limit(10000);
-      if (off || error) return; const m: Record<string, number> = {}; (data || []).filter((o: any) => !brand || inSel(brand, o.brand_id)).forEach((o: any) => { const d = isoOf(new Date(o.created_at)); m[d] = (m[d] || 0) + (+o.total || 0); }); setSales(m); })();
-    return () => { off = true; }; }, [br, first, nDays, brand]);
+    void (async () => { const { data, error } = await sb.from("orders").select("total,status,created_at,brand_id").eq("branch_id", br).in("status", ["closed", "returned"]).gte("created_at", dayStart(first, tz).toISOString()).lt("created_at", dayStart(addDays(first, nDays), tz).toISOString()).limit(10000);
+      if (off || error) return; const m: Record<string, number> = {}; (data || []).filter((o: any) => !brand || inSel(brand, o.brand_id)).forEach((o: any) => { const d = dayOf(o.created_at, tz); m[d] = (m[d] || 0) + (+o.total || 0); }); setSales(m); })();
+    return () => { off = true; }; }, [br, first, nDays, brand, tz]);   // days in the business's time zone
   if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   if (!brs.length) return <><PageBreadcrumb pageTitle="Schedule" /><EmptyState text="No stores yet. Add a store first (Manage → Stores)." /></>;
   const shifts = s.work_shifts.filter(x => !x.deleted), reqs = s.work_requests, wd = +(s.settings.find(x => x.id === "payroll_settings") as any)?.workDays || 26;
@@ -96,7 +96,7 @@ export default function SchedulePage() {
           <span key={x.id} draggable onDragStart={e => { e.stopPropagation(); e.dataTransfer.setData("text/shift", x.id); e.dataTransfer.effectAllowed = "copyMove"; }} onClick={e => { e.stopPropagation(); setForm({ id: x.id, day: d10s(x.day) }); }}
             title={(x.published ? "Published" : "Draft · not published yet") + (c ? " · overlaps another shift" : "") + (x.note ? " · " + x.note : "")}
             className={cx("mb-1 block cursor-grab rounded-lg border-s-3 px-2 py-1 text-xs select-none", x.published ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300" : "border-dashed border-gray-400 bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-300", c && "ring-2 ring-red-500")}>
-            <b className="font-semibold">{t5(x.startTime)} – {t5(x.endTime)}</b><span className="block text-xs">{x.jobTitle || ""}{x.breakMin ? ` · ${+x.breakMin}m break` : ""}{x.published ? "" : " · Draft"}</span></span>); })}
+            <b className="font-semibold">{t12(x.startTime)} – {t12(x.endTime)}</b><span className="block text-xs">{x.jobTitle || ""}{x.breakMin ? ` · ${+x.breakMin}m break` : ""}{x.published ? "" : " · Draft"}</span></span>); })}
         {!w && empId && d < t0 && list.some(x => x.published) && <span className="block text-xs text-red-600 dark:text-red-500" title="Published shift with no clock-in">✗ No clock-in</span>}
         {w ? <span className={cx("block text-xs", wflag[k] ? "text-red-600 dark:text-red-500" : "text-emerald-600 dark:text-emerald-500")} title="Clocked in on the cashier app">✓ {w.toFixed(1)}h worked{wflag[k] ? " · " + wflag[k] : ""}</span> : null}
       </TableCell>);
@@ -116,7 +116,7 @@ export default function SchedulePage() {
       <PageBreadcrumb pageTitle="Schedule" />
       <div className="mb-6 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          {<FilterSelect multiple title="Brand" value={brand} onChange={v => setBrand(v)} all="All Brands" options={s.brands.filter(b => live(b) && b.active !== false).map(b => ({ value: String(b.id), label: String(b.name) }))} />}
+          <FilterSelect multiple title="Brand" value={brand} onChange={v => setBrand(v)} all="All Brands" options={s.brands.filter(b => live(b) && b.active !== false).map(b => ({ value: String(b.id), label: String(b.name) }))} />
           <FilterSelect title="Store" value={br} onChange={v => setBr(v)} required options={brs.map(b => ({ value: String(b.id), label: String(b.name) }))} />
           <SegTabs value={view} onChange={setView} items={[["day", "Day"], ["week", "Week"], ["month", "Month"]]} />
           <div className="flex items-center gap-2"><Button type="button" variant="secondary" aria-label="Previous" onClick={() => step(-1)} className="aspect-square p-2.5"><RiArrowLeftSLine className="size-5" /></Button>
@@ -170,7 +170,7 @@ function ShiftForm({ s, br, f, onClose }: { s: S; br: string; f: { id?: string; 
     if (shHrs(base) <= 0) return setErr("The break is longer than the shift.");
     for (const d of ds) { const off = base.employeeId && rqOffOn(s.work_requests, base.employeeId, d); if (off) return setErr(`${nameOf(base.employeeId!)} has approved ${(LEAVE_T[off.leaveType] || "time off").toLowerCase()} on ${dmy(d)}.`); }
     for (const d of ds) { const c = shifts.find(y => y.id !== x?.id && base.employeeId && y.employeeId === base.employeeId && overlaps({ ...base, day: d }, y));
-      if (c) return setErr(`${nameOf(base.employeeId!)} already works ${t5(c.startTime)} – ${t5(c.endTime)} on ${dmy(c.day)}${c.branchId !== br ? " at " + (s.branches.find(b => b.id === c.branchId)?.name || "another store") : ""}.`); }
+      if (c) return setErr(`${nameOf(base.employeeId!)} already works ${t12(c.startTime)} – ${t12(c.endTime)} on ${dmy(c.day)}${c.branchId !== br ? " at " + (s.branches.find(b => b.id === c.branchId)?.name || "another store") : ""}.`); }
     setBusy(true);
     try { if (x) await put("work_shifts", x.id, { ...base, day: ds[0] }); else for (const d of ds) await put("work_shifts", null, { ...base, day: d, deleted: false });
       toast(x ? "Shift saved" : ds.length > 1 ? ds.length + " shifts added" : "Shift added"); onClose(); } catch { setErr("Couldn't save. Check your connection."); } finally { setBusy(false); }
@@ -179,8 +179,8 @@ function ShiftForm({ s, br, f, onClose }: { s: S; br: string; f: { id?: string; 
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full overflow-y-auto sm:max-w-2xl" aria-describedby={undefined}>
         <DialogHeader className="pr-8"><DialogTitle>{x ? "Edit Shift" : "Add Shift"}</DialogTitle></DialogHeader>
-        <div className="mt-5 flex flex-wrap gap-2">{pre.map(p => <ChoiceButton on={v.a + "-" + v.b === p} key={p} onClick={() => { const [a, b] = p.split("-"); setV(o => ({ ...o, a, b })); }}
-          className="h-9">{p.replace("-", " – ")}</ChoiceButton>)}</div>
+        <div className="mt-5 flex flex-wrap gap-2">{pre.map(p => <Toggle pressed={v.a + "-" + v.b === p} key={p} onClick={() => { const [a, b] = p.split("-"); setV(o => ({ ...o, a, b })); }}
+          className="h-auto min-h-9 py-2 h-9">{p.split("-").map(t12).join(" – ")}</Toggle>)}</div>
         <form className="mt-5 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); void save(); }}>
           <F l="Employee"><SelectNative value={v.emp} onChange={e => { const u = s.users.find(y => y.id === e.target.value); setV(o => ({ ...o, emp: e.target.value, job: o.job || u?.jobTitle || "" })); }}>
             <option value="">Open Shift (anyone)</option>{s.users.filter(live).sort((a, b) => String(a.name).localeCompare(String(b.name))).map(u => <option key={u.id} value={u.id}>{u.name}{u.jobTitle ? " · " + u.jobTitle : ""}</option>)}</SelectNative></F>
@@ -191,9 +191,9 @@ function ShiftForm({ s, br, f, onClose }: { s: S; br: string; f: { id?: string; 
           <F l="Length"><p className="flex h-9 items-center text-sm font-semibold text-gray-900 dark:text-gray-50">{len.toFixed(2)} hours{nextDay ? " (ends next day)" : ""}</p></F>
           <F l={x ? "Day" : "Days"} full help={x ? undefined : "Pick several days to add the same shift on each."}>
             {x ? <DateInput value={ds[0]} onChange={d => d && setDs([d])} />
-              : <div className="flex flex-wrap gap-2">{wk.map(d => { const on = ds.includes(d); return <ChoiceButton on={on} key={d} aria-pressed={on} onClick={() => setDs(on ? ds.filter(y => y !== d) : [...ds, d])}
-                className="h-10">
-                {new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short" })} {dmy(d).slice(0, 5)}</ChoiceButton>; })}</div>}</F>
+              : <div className="flex flex-wrap gap-2">{wk.map(d => { const on = ds.includes(d); return <Toggle pressed={on} key={d} aria-pressed={on} onClick={() => setDs(on ? ds.filter(y => y !== d) : [...ds, d])}
+                className="h-auto min-h-9 py-2 h-10">
+                {new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short" })} {dmy(d).slice(0, 5)}</Toggle>; })}</div>}</F>
           <F l="Note" full><Input placeholder="Shown to the employee" value={v.note} onChange={e => set("note", e.target.value)} /></F>
           {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}
           <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">

@@ -5,10 +5,13 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/tremor/Button";
+import { Callout } from "@/components/tremor/Callout";
 import { Card } from "@/components/tremor/Card";
 import { Textarea } from "@/components/tremor/Textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/components/tremor/Toggle";
 import { cx } from "@/components/tremor/utils";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase";
+import { tzOf } from "@/skwyd/ui/date-lib";
 
 interface O {
   code?: string; status?: string; driverStatus?: string; deliveredAt?: string | null; canRate?: boolean; rated?: boolean; rateAt?: string | null;
@@ -19,10 +22,12 @@ const token = (location.pathname.split("/track/")[1] || new URLSearchParams(loca
 const embed = /[?&]embed=1/.test(location.search);
 const rpc = (fn: string, body: object) => fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) })
   .then(async r => { const j = await r.json().catch(() => null); if (!r.ok) throw Object.assign(new Error(j?.message || "Something went wrong."), { code: j?.code || r.status }); return j; });   // the server's errors come back as { code, message }
-const t12 = (t?: string | null) => (t && !isNaN(+new Date(t)) ? new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "");
+const TZ = tzOf();   // skwyd_track returns no time zone: the business default (Asia/Beirut), not the phone's
+const t12 = (t?: string | null) => (t && !isNaN(+new Date(t)) ? new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: TZ }) : "");
 const TAGS = ["Fast delivery", "Friendly driver", "Food was hot", "Well packed", "Late delivery", "Missing item", "Food was cold"];
 const STEPS = ["Order received", "Preparing", "On its way", "Delivered"];
 const TITLES = ["Order received", "Preparing your order", "On its way", "Delivered"];
+const BAD = ["void", "voided", "declined", "returned", "refund"];   // cancelled, declined or refunded: no more steps
 const step = (o: O) => (o.deliveredAt || o.driverStatus === "delivered" ? 3 : o.driverStatus === "picked" ? 2 : o.status === "active" ? 1 : 0);
 
 const Note = ({ children }: { children: ReactNode }) => <Card className="mb-3 text-center text-sm text-gray-500 dark:text-gray-400">{children}</Card>;
@@ -71,11 +76,10 @@ function Rate({ o, done }: { o: O; done: () => void }) {
     <h2 className="text-center text-lg font-semibold text-gray-900 dark:text-gray-50">How was it?</h2>
     <Stars label={"Your driver" + (o.driver ? ", " + o.driver : "")} v={d} set={setD} />
     <Stars label="Your order" v={r} set={setR} />
-    <div className="mb-3 flex flex-wrap gap-2">{TAGS.map(t => { const on = tags.includes(t);
-      return <Button key={t} variant="secondary" type="button" aria-pressed={on} onClick={() => setTags(x => (on ? x.filter(y => y !== t) : [...x, t]))}
-        className={cx("rounded-full px-3 py-1.5 font-normal shadow-none", on ? "border-blue-500 bg-blue-50 text-blue-700 hover:bg-blue-50 dark:border-blue-500 dark:bg-blue-500/15 dark:text-blue-400 dark:hover:bg-blue-500/15" : "border-gray-200 bg-transparent text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-transparent dark:text-gray-300 dark:hover:bg-gray-900")}>{t}</Button>; })}</div>
+    <ToggleGroup type="multiple" value={tags} onValueChange={setTags} aria-label="What stood out" className="mb-3 flex-wrap justify-start gap-2">
+      {TAGS.map(t => <ToggleGroupItem key={t} value={t} className="rounded-full px-3 font-normal">{t}</ToggleGroupItem>)}</ToggleGroup>
     <Textarea value={note} onChange={e => setNote(e.target.value)} placeholder="Suggestions (optional)" maxLength={900} aria-label="Suggestions" className="min-h-21" />
-    {err && <p className="mt-2 text-center text-sm text-red-600 dark:text-red-500">{err}</p>}
+    {err && <Callout role="alert" variant="error" title={err} className="mt-2 px-3 py-2.5" />}
     <Button className="mt-3 h-11 w-full" disabled={!(d && r)} isLoading={busy} loadingText="Sending…" onClick={send}>Send Rating</Button>
   </Card>;
 }
@@ -88,11 +92,11 @@ export default function Track() {
     let timer = 0, dead = false;
     const load = async () => {
       let x: O;
-      try { x = await rpc("skwyd_track", { p_token: token }); } catch (e) { if (!have.current && !dead) setMsg((e as { code?: unknown }).code ? "We couldn't find this order." : "No internet connection. Pull to refresh."); return; }
+      try { x = await rpc("skwyd_track", { p_token: token }); } catch (e) { if (!have.current && !dead) setMsg((e as { code?: unknown }).code ? "We couldn't find this order." : "No internet connection. Refresh the page to try again."); return; }
       if (dead) return;
       if (!x || x.code) { have.current = false; setO(null); setMsg("We couldn't find this order."); return; }
       have.current = true; setO(x); clearTimeout(timer);
-      if (!x.rated && !(x.deliveredAt && x.canRate) && x.status !== "void" && x.status !== "declined") timer = window.setTimeout(load, x.driverStatus === "picked" ? 10000 : 30000);
+      if (!x.rated && !(x.deliveredAt && x.canRate) && !BAD.includes(x.status || "")) timer = window.setTimeout(load, x.driverStatus === "picked" ? 10000 : 30000);
     };
     void load();
     const vis = () => { if (!document.hidden) void load(); };
@@ -103,7 +107,7 @@ export default function Track() {
   const wrap = (c: ReactNode) => (embed ? <>{c}</> : <main className="mx-auto max-w-xl px-4 pt-5 pb-[calc(1.75rem+env(safe-area-inset-bottom))]">{c}</main>);
   if (!o) return embed ? null : wrap(<Note>{msg}</Note>);
 
-  const s = step(o), bad = o.status === "void" || o.status === "declined";
+  const s = step(o), bad = BAD.includes(o.status || "");
   if (embed) {
     if (s !== 2) return null;
     return o.driverLat != null ? <LiveMap o={o} /> : <p className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">Waiting for the driver's location…</p>;
@@ -112,7 +116,7 @@ export default function Track() {
     <Card className="mb-3 text-center">
       <span className={cx("mx-auto mb-3 flex size-18 items-center justify-center rounded-full", s === 3 ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400" : "bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400")}>
         {s === 3 ? <RiCheckLine className="size-9" /> : <RiEBike2Line className="size-9" />}</span>
-      <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-50">{bad ? "Order cancelled" : TITLES[s]}</h1>
+      <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-50">{bad ? (o.status === "declined" ? "Order declined" : "Order cancelled") : TITLES[s]}</h1>
       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{o.brand || ""}{o.no ? " · Order #" + o.no : ""}</p>
       {o.driver && s >= 1 && s < 3 && <p className="mt-3 flex items-center justify-center gap-2 text-sm text-gray-600 dark:text-gray-400"><RiEBike2Line className="size-5 shrink-0" aria-hidden="true" />
         <span>Your driver <b className="font-semibold text-gray-900 dark:text-gray-50">{o.driver}</b>{s === 2 && o.pickedAt ? " · left at " + t12(o.pickedAt) : ""}</span></p>}

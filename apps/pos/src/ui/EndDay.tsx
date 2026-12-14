@@ -1,9 +1,9 @@
 // End of day (pos.html openDayEnd / doDayEnd): one per store per business day, after every till is closed. Active orders carry on into the next day.
 import { View } from "react-native";
-import { bizDate, money, openDay, type Ctx } from "../lib/pos";
+import { bizDate, DEC, money, openDay, rnd, type Ctx } from "../lib/pos";
 import { useStore } from "../lib/store";
 import { C } from "../lib/theme";
-import { Btn, T } from "./kit";
+import { Btn, T, Well } from "./kit";
 import { Sheet } from "./Pickers";
 
 const fmtDay = (d: string) => d.split("-").reverse().join("-");
@@ -18,7 +18,7 @@ export function EndDayDialog({ x, onDone }: { x: Ctx; onDone: (msg?: string) => 
   const day = openDay(x), sales = x.S.orders.filter(o => o.branchId === x.device.branchId && (o.status === "closed" || o.status === "refund") && bizDate(x, o.status === "closed" ? o.closedAt || o.createdAt : o.createdAt) === day);
   const act = x.S.orders.filter(o => o.branchId === x.device.branchId && ["pending", "active"].includes(o.status)).length;
   const end = () => {
-    write("day_closes", "dc_" + device!.branchId + "_" + day, { branchId: device!.branchId, businessDate: day, closedAt: new Date().toISOString(), closedBy: cashier?.name || device!.name, deviceId: device!.id, orders: sales.length, sales: +sales.reduce((a, o) => a + (+o.total || 0), 0).toFixed(2) }, "set");
+    write("day_closes", "dc_" + device!.branchId + "_" + day, { branchId: device!.branchId, businessDate: day, closedAt: new Date().toISOString(), closedBy: cashier?.name || device!.name, deviceId: device!.id, orders: sales.length, sales: rnd(sales.reduce((a, o) => a + (+o.total || 0), 0), DEC(x.S)) }, "set");
     onDone("Day ended · " + fmtDay(day));
   };
   return (
@@ -26,7 +26,7 @@ export function EndDayDialog({ x, onDone }: { x: Ctx; onDone: (msg?: string) => 
       <View style={{ gap: 14 }}>
         <View style={{ flexDirection: "row", gap: 12 }}>
           {[["Orders", String(sales.length)], ["Net sales", money(x.S, sales.reduce((a, o) => a + (+o.total || 0) - (+o.tax || 0), 0))], ["Payments", money(x.S, sales.reduce((a, o) => a + (+o.total || 0), 0))]].map(([l, v]) =>
-            <View key={l} style={{ flex: 1, padding: 12, borderRadius: 6, backgroundColor: C.bg }}><T size={13} color={C.mut}>{l}</T><T w="s" size={18}>{v}</T></View>)}
+            <Well key={l} style={{ flex: 1, padding: 12 }}><T size={13} color={C.mut}>{l}</T><T w="s" size={18}>{v}</T></Well>)}
         </View>
         <T color={C.mut}>Ending the day closes {fmtDay(day)} for {branch?.name || "this store"}. Every device at the store then starts the next business day.</T>
         {act ? <T color={C.warn}>{act === 1 ? "1 order is still active. It stays open and counts in the next day's report when it's closed." : act + " orders are still active. They stay open and count in the next day's report when they're closed."}</T> : null}

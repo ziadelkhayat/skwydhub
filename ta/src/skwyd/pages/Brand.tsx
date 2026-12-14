@@ -3,7 +3,7 @@ import { Callout } from "@/components/tremor/Callout";
 import { PageHead } from "../ui/Record";
 import { LineTabs, Section } from "../ui/Section";
 import { Label } from "@/components/tremor/Label";
-import { ChoiceButton } from "../ui/Choice";
+import { Toggle } from "@/components/tremor/Toggle";
 import { Checkbox } from "@/components/tremor/Checkbox";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // A brand's page (Manage → Brands → a brand): its details and Edit Brand, and Settings with the portal's tabs (Receipt, Call Center,
@@ -75,8 +75,7 @@ function Settings({ s, b, admin, back }: { s: Record<string, any[]>; b: any; adm
     if (f.t === "chk") return <div key={f.k} className="flex items-start gap-3 border-b border-gray-100 py-4 dark:border-gray-800"><Switch size="small" className="mt-0.5" disabled={!admin} checked={!!v[f.k]} onCheckedChange={x => set(f.k, x)} aria-label={f.l} /><div><b className="block text-sm font-medium text-gray-900 dark:text-gray-50">{curL(f.l)}</b>{help}</div></div>;
     let ctl: React.ReactNode;
     if (f.t === "info") ctl = <p className="text-sm text-gray-900 dark:text-gray-50">{f.v!()}</p>;
-    else if (f.t === "radio") ctl = <div className="flex flex-wrap gap-2">{(f.o as [string, string][]).map(([k, t]) => <ChoiceButton on={String(v[f.k]) === k} key={k} disabled={!admin} onClick={() => set(f.k, k)}
-      >{t}</ChoiceButton>)}</div>;
+    else if (f.t === "radio") ctl = <div className="flex flex-wrap gap-2">{(f.o as [string, string][]).map(([k, t]) => <Toggle pressed={String(v[f.k]) === k} key={k} disabled={!admin} onClick={() => set(f.k, k)} className="h-auto min-h-9 py-2">{t}</Toggle>)}</div>;
     else if (f.t === "multi") { const o: [string, string][] = f.o(b), cur: string[] = v[f.k] || [];
       ctl = <>{o.length ? <div className="flex flex-wrap gap-x-5 gap-y-2">{o.map(([k, t]) => <Label key={k} className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox disabled={!admin} checked={cur.includes(k)} onCheckedChange={(chk) => set(f.k, chk ? [...cur, k] : cur.filter(x => x !== k))} />{t}</Label>)}</div> : <p className="text-sm text-gray-500 dark:text-gray-400">Nothing to pick yet.</p>}
         {f.none && <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">Nothing ticked: {f.none}.</p>}</>; }

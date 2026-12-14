@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { sb } from "./supabase";
 import { Ctx, type Staff } from "./auth-context";
 
-
 // a full page load on the sign-in address (drops the #/route), so cached data of the previous login is gone
 const fresh = () => location.replace(location.pathname + location.search);
 
@@ -31,10 +30,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let { data } = await sb.from("staff").select("*").eq("user_id", user.id).maybeSingle();
     if (!data) { const c = await sb.rpc("skwyd_claim_login"); if (c.data) ({ data } = await sb.from("staff").select("*").eq("user_id", user.id).maybeSingle()); }
     if (!data) {
-      const v = await sb.rpc("slick_my_view");
+      const v = await sb.rpc("skwyd_my_view");
       if ((v.data as any)?.companyId) { shownRef.current = user.id; setStaff({ userId: user.id, name: user.user_metadata?.name || user.email || "Admin", email: user.email, role: "owner", viewAs: v.data }); setLoading(false); return; }
       // a business whose subscription ended: the lock screen explains (nothing else opens)
-      const st = await sb.rpc("slick_my_subscription"); if ((st.data as any)?.state === "locked") { shownRef.current = user.id; setStaff({ userId: user.id, name: user.user_metadata?.name || user.email || "", email: user.email, role: "owner", locked: true }); setLoading(false); return; }
+      const st = await sb.rpc("skwyd_my_subscription"); if ((st.data as any)?.state === "locked") { shownRef.current = user.id; setStaff({ userId: user.id, name: user.user_metadata?.name || user.email || "", email: user.email, role: "owner", locked: true }); setLoading(false); return; }
       await sb.auth.signOut(); setMessage("This login doesn't have portal access. Ask the owner to give you access."); setStaff(null); setLoading(false); return;
     }
     const su = await sb.from("staff_users").select("deleted,name").eq("user_id", user.id).maybeSingle();
