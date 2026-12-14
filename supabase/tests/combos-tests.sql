@@ -51,7 +51,7 @@ select 'order consumption has the meal''s items: ' || case when (select count(*)
   and (select (e->>'qty')::numeric from jsonb_array_elements(items) e where e->>'itemId' = 'inv_c_potato') = 0.2 then 'ok' else 'FAIL ' || items::text end
   from order_transactions where order_id = 'ord_c_1' and kind = 'consumption';
 
--- the web menu leaves combos out
-select 'web menu has no combos: ' || case when not exists (select 1 from jsonb_array_elements(skwyd_public_menu('brd_thewok', null)->'products') p where p->>'id' = 'prd_c_meal')
-  and exists (select 1 from jsonb_array_elements(skwyd_public_menu('brd_thewok', null)->'products') p where p->>'id' = 'prd_c_burger') then 'ok' else 'FAIL' end;
+-- the web menu lists combos with their choices (2026-12-14-combos-online.sql; before it, combos were left out)
+select 'web menu has the combo with its groups: ' || case when exists (select 1 from jsonb_array_elements(skwyd_public_menu('brd_thewok', null)->'products') p where p->>'id' = 'prd_c_meal' and jsonb_array_length(p->'combo'->'groups') = 3)
+  and exists (select 1 from jsonb_array_elements(skwyd_public_menu('brd_thewok', null)->'products') p where p->>'id' = 'prd_c_burger' and p->'combo' = 'null'::jsonb) then 'ok' else 'FAIL' end;
 rollback;

@@ -118,7 +118,7 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
     const cats = !ccOn ? [] : chc.filter(c => !branch || !offAt(c.inactiveBranchIds, branch, "callcenter"));
     const varParent = (id: string) => s.products.find(x => live(x) && (x.variants || []).some((v: any) => v.productId === id));
     const chPos = (c: Row, p: Row) => { const ids = c.productIds || [], k = [p.id, ...(p.variants || []).map((v: any) => v.productId)].map((x: string) => ids.indexOf(x)).filter((i: number) => i >= 0); return k.length ? Math.min(...k) : -1; };
-    const prods = ((brands.length && !brand) || !branch || !ccOn) ? [] : s.products.filter(p => live(p) && p.active !== false && !p.combo && !offAt(p.inactiveBranchIds, branch, "callcenter") && !typeOff(p.inactiveBranchIds, branch, "callcenter", type)
+    const prods = ((brands.length && !brand) || !branch || !ccOn) ? [] : s.products.filter(p => live(p) && p.active !== false && !offAt(p.inactiveBranchIds, branch, "callcenter") && !typeOff(p.inactiveBranchIds, branch, "callcenter", type)
       && chc.some(c => chPos(c, p) >= 0 || (varParent(p.id) && chPos(c, varParent(p.id)!) >= 0)));
     const inCat = (c: Row, p: Row) => c.channel ? chPos(c, p) >= 0 : p.categoryId === c.id;
     const isKid = (p: Row) => !!varParent(p.id);
@@ -165,9 +165,50 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
         const links = (p.modifiers || []).filter((l: any) => groups[l.modifierId] && opts.some(x => x.modifierId === l.modifierId));   // a modifier with no active options is hidden
     return links.length ? { links, groups, opts } : null;
   }
+  // a combo (Catalog → Combos): each group asks its items once per pick ("Drink 1 of 2") as a required one-choice group in the item window,
+  // an item's extra as its price; then each picked item's own options. Each pick is kept on the line as an option (id cmb:<group>:<item>…,
+  // its item, the extra plus its options), as the POS and the web page do, so kitchen tickets and receipts show them and stock follows the items
+  function comboSetup(p: Row) {
+    const items = (g: any) => (g.items || []).map((it: any) => { const q = s!.products.find(x => x.id === it.productId);
+      if (!q || !live(q) || q.active === false || q.combo || offAt(q.inactiveBranchIds, branch, "callcenter") || typeOff(q.inactiveBranchIds, branch, "callcenter", type)) return null;
+      return { q, extra: Math.max(0, +it.extra || 0), oos: (q.outOfStockBranchIds || []).includes(branch) }; }).filter(Boolean) as { q: Row; extra: number; oos: boolean }[];
+    const links: { modifierId: string; min: number; max: number; defaults?: string[] }[] = [], groups: Record<string, { name: string }> = {}, opts: { id: string; modifierId: string; name: string; price: number; oos: boolean }[] = [];
+    (p.combo?.groups || []).forEach((g: any) => { const n = Math.max(1, Math.round(+g.pick || 1)), l = items(g);
+      for (let k = 0; k < n; k++) { const id = "cmb:" + g.id + ":" + k, ok = l.filter(x => !x.oos);
+        links.push({ modifierId: id, min: 1, max: 1, ...(ok.length === 1 ? { defaults: ["cmb:" + g.id + ":" + ok[0].q.id] } : {}) }); groups[id] = { name: (g.name || "Choice") + (n > 1 ? ` ${k + 1} of ${n}` : "") };
+        l.forEach(x => opts.push({ id: "cmb:" + g.id + ":" + x.q.id, modifierId: id, name: x.q.name, price: x.extra, oos: x.oos })); } });
+    return { links, groups, opts, ok: links.length > 0 && links.every(l => opts.some(o => o.modifierId === l.modifierId && !o.oos)) };
+  }
+  // it: the cart line being changed (its picks start picked, its discount is asked again as for any item)
+  async function comboPick(p: Row, it?: any) {
+    const cs = comboSetup(p); if (!cs.ok) { toast(p.name + (cs.links.length ? " can't be ordered now: a choice is out of stock" : " has no choices yet (Catalog → Combos)"), "error"); return null; }
+    const used = new Set<any>(), initial = it ? cs.links.map(l => { const gid = l.modifierId.split(":")[1], o = (it.options || []).find((x: any) => !used.has(x) && String(x.id).split(":")[0] === "cmb" && String(x.id).split(":")[1] === gid);
+      if (!o) return null; used.add(o); return { id: "cmb:" + gid + ":" + o.productId, modifierId: l.modifierId }; }).filter(Boolean) as { id: string; modifierId: string }[] : [];
+    const r = await pickMods({ name: p.name, basePrice: D.price(p), links: cs.links, groups: cs.groups, options: cs.opts, money, askNote: true,
+      ...(it ? { edit: { initial, note: it.note || "", qty: +it.qty || 1, disc: it.discPct ? { kind: "pct" as const, v: String(+it.discPct) } : +it.disc ? { kind: "amt" as const, v: String(+it.disc) } : undefined } } : {}) });
+    if (!r) return null; if (r.remove) return { remove: true as const };
+    const options: any[] = [], used2 = new Set<any>();
+    for (const o of r.options) {
+      const pid = o.id.split(":").slice(2).join(":"), q = s!.products.find(x => x.id === pid), ms = q && modSetup(q); let so: any[] = [], lbl = "";
+      if (q && ms) { const old = it && (it.options || []).find((x: any) => !used2.has(x) && x.productId === pid && String(x.id).startsWith(o.id)); if (old) used2.add(old);
+        const links = old ? ms.links.map((l: any) => ({ ...l, defaults: (old.options || []).filter((y: any) => y.modifierId === l.modifierId).map((y: any) => y.id) })) : ms.links;
+        const c = await pickMods({ name: p.name + " · " + q.name, basePrice: 0, links, groups: ms.groups, options: ms.opts, money }); if (!c) return null;
+        so = c.options; lbl = c.mods; }
+      options.push({ id: o.id + (so.length ? ":" + so.map(x => String(x.id)).sort((a, b) => a.localeCompare(b)).join(".") : ""), modifierId: "cmb", name: o.name + (lbl ? " (" + lbl + ")" : ""),
+        price: +(o.price + so.reduce((a, x) => a + (+x.price || 0), 0)).toFixed(2), productId: pid, ...(so.length ? { options: so } : {}) });
+    }
+    const tally: { name: string; n: number }[] = []; options.forEach(x => { const t = tally.find(y => y.name === x.name); if (t) t.n++; else tally.push({ name: x.name, n: 1 }); });
+    return { options, price: +(D.price(p) + options.reduce((a, x) => a + x.price, 0)).toFixed(2), mods: tally.map(t => (t.n > 1 ? t.n + "× " : "") + t.name).join(", "), note: r.note || "", qty: Math.max(1, +(r as any).qty || 1), disc: r.disc };
+  }
   // tapping a cart line: an item with modifiers opens its window again (modifiers, note, discount); any other line just the note and discount
   async function editLine(ix: number) {
-    const it = cart[ix], p = s!.products.find(x => x.id === it.productId), ms = p && modSetup(p); if (!p || !ms) return setLine(ix);
+    const it = cart[ix], p = s!.products.find(x => x.id === it.productId), ms = p && modSetup(p);
+    if (p?.combo) { const M = await loadMods(), c = await comboPick(p, it); if (!c) return; if ("remove" in c) return setCart(cl => cl.filter((_, j) => j !== ix));
+      return setCart(cl => cl.map((x, j) => { if (j !== ix) return x; const y: any = { ...x, price: c.price, options: c.options, mods: M.label(c.mods, c.note), note: c.note, qty: c.qty };
+        if (!y.note) delete y.note; if (!y.mods) delete y.mods; delete y.disc; delete y.discPct;
+        const d = c.disc; if (d && d.v > 0) { if (d.kind === "pct") y.discPct = Math.min(100, d.v); else y.disc = +Math.min(d.v, y.price * (+y.qty || 1)).toFixed(2); }
+        return reDisc(y); })); }
+    if (!p || !ms) return setLine(ix);
     const M = await loadMods(), r = await pickMods({ name: it.name, basePrice: D.price(p), links: ms.links, groups: ms.groups, options: ms.opts, money, edit: { initial: it.options || [], note: it.note || "", qty: +it.qty || 1, disc: it.discPct ? { kind: "pct", v: String(+it.discPct) } : +it.disc ? { kind: "amt", v: String(+it.disc) } : undefined } });
     if (!r) return;
     if (r.remove) return setCart(c => c.filter((_, j) => j !== ix));   // Remove item
@@ -179,7 +220,10 @@ export default function CallCenterOrder({ order, onClose, init, onNav }: { order
   async function addProduct(p: Row) {
     if (prevO) setPrevO(null);   // a past order shown in the cart: adding an item clears it and goes on with this order
     try {
-      const M0 = await loadMods(), M = { ...M0, pick: pickMods, variant: pickVariant }; const kids = (p.variants || []).map((v: any) => ({ name: v.name, p: D.prods.find(x => x.id === v.productId) })).filter((x: any) => x.p);
+      const M0 = await loadMods(), M = { ...M0, pick: pickMods, variant: pickVariant };
+      if (p.combo) { const c = await comboPick(p); if (!c || "remove" in c) return;
+        return setCart(cl => [...cl, { productId: p.id, name: p.name, price: c.price, qty: c.qty, options: c.options, ...(c.note ? { note: c.note } : {}), mods: M.label(c.mods, c.note) }]); }
+      const kids = (p.variants || []).map((v: any) => ({ name: v.name, p: D.prods.find(x => x.id === v.productId) })).filter((x: any) => x.p);
       if (kids.length && M.variant) { const vs = s!.variant_sets.find(x => x.id === p.variantSetId && live(x)); const v = await M.variant({ name: p.name, setName: vs?.name || (p.variants || []).find((x: any) => x.group)?.group || "Variant", variants: kids.map((k: any) => ({ name: k.name, price: D.price(k.p), id: k.p.id })), money }); if (!v) return; return addProduct(kids.find((k: any) => k.p.id === v.id).p); }
       let price = D.price(p), options: any[] = [], mods = "", note = "", qty = 1;
       const ms = modSetup(p);

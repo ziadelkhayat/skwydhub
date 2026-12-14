@@ -21,9 +21,9 @@ export function ComboChoices({ s, p }: { s: S; p: Row }) {
   const groups: ComboGroup[] = p.combo?.groups || [];
   const save = async (g: ComboGroup[], msg = "Combo saved") => { try { await put("products", p.id, { combo: { ...(p.combo || {}), groups: g } }); toast(msg); } catch (e: any) { toast(e?.message || "Couldn't save.", "error"); } };
   const upd = (i: number, ch: Partial<ComboGroup>) => save(groups.map((g, j) => (j === i ? { ...g, ...ch } : g)));
-  // items a combo can offer: sellable items (a variant shows as "Item · Variant"), not other combos, not an item with variants itself
+  // items a combo can offer: sellable items (a variant is offered by itself), not other combos, not an item with variants itself
   const parentOf = (id: string) => s.products.find(x => live(x) && (x.variants || []).some((v: any) => v.productId === id));
-  const label = (id: string) => { const q = s.products.find(x => x.id === id); if (!q) return "(deleted item)"; const par = parentOf(id); return par ? par.name + " · " + q.name : q.name; };
+  const label = (id: string) => { const q = s.products.find(x => x.id === id); if (!q) return "(deleted item)"; return q.name; };   // a variant's own name already says its item (e.g. "Pepsi Large")
   const offer = s.products.filter(x => live(x) && !x.combo && x.id !== p.id && !(x.variants || []).some((v: any) => v.productId));
   const catName = (id: string) => s.categories.find(c => c.id === id)?.name || "";
   const add = () => save([...groups, { id: newId("cg"), name: groups.length ? "Choice " + (groups.length + 1) : "Main", pick: 1, items: [] }], "Group added");
@@ -60,6 +60,6 @@ export function ComboChoices({ s, p }: { s: S; p: Row }) {
             </TableBody></Table></div>}
           {g.items.length === 1 && (g.pick || 1) === 1 ? <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">One item: it is always included, the cashier isn't asked.</p> : null}
         </div>; })}</div>}
-    <p className="mt-4 text-xs text-gray-500 dark:text-gray-400">An item picked comes off stock with its own ingredients, as if sold alone. Its modifiers are asked on the POS after the choices. Combos are sold on the POS app; the web ordering page and the call center don't offer them yet.</p>
+    <p className="mt-4 text-xs text-gray-500 dark:text-gray-400">An item picked comes off stock with its own ingredients, as if sold alone. Its modifiers are asked on the POS after the choices. Combos are sold on the POS app, the web ordering page and the call center (put them in those menus in Sales Channels); the POS in a web browser doesn't offer them.</p>
   </Sec>;
 }
