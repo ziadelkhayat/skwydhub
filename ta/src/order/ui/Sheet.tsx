@@ -21,7 +21,7 @@ export function Sheet({ open, onClose, title, back, footer, children, wide, body
         className={cx(
           "mx-0 max-h-[92dvh] overflow-visible p-0 shadow-lg focus-visible:outline-0 sm:p-0 dark:border-gray-800 dark:bg-gray-950",
           "inset-x-0 inset-y-auto bottom-0 w-full rounded-none rounded-t-2xl border-0 border-t max-sm:inset-x-0 data-[state=closed]:animate-none! data-[state=open]:animate-slide-up-and-fade!",
-          "sm:inset-x-auto sm:inset-y-auto sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:max-h-[86dvh] sm:max-w-none sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:data-[state=open]:animate-dialog-content-show!",
+          "sm:inset-x-auto sm:inset-y-auto sm:top-1/2 sm:end-auto sm:bottom-auto sm:left-1/2 sm:max-h-[86dvh] sm:max-w-none sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:data-[state=open]:animate-dialog-content-show!",
           wide ? "sm:w-[min(40rem,calc(100vw-2rem))]" : "sm:w-[min(30rem,calc(100vw-2rem))]",
         )}>
         <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-gray-300 sm:hidden dark:bg-gray-700" aria-hidden="true" />

@@ -197,7 +197,7 @@ export const userPerms = (S: Data, u?: Row | null) => { const ids = (u?.roleIds 
 
 /* ---------- modifiers (same rules as pos.html modData + modpick.js) ---------- */
 type ModLink = { modifierId: string; min?: number; max?: number; free?: number; multi?: boolean; defaults?: string[] };
-export type ModOpt = { id: string; modifierId: string; name: string; price: number; oos: boolean };
+export type ModOpt = { id: string; modifierId: string; name: string; label?: string; price: number; oos: boolean };   // label: the name shown, when it differs (the call center in Arabic)
 export type ModData = { links: ModLink[]; groups: Record<string, { name: string }>; options: ModOpt[] };
 const linkOpt = (p: Row, o: Row) => (((p.modifiers || []).find((l: any) => l.modifierId === o.modifierId)?.opts || {})[o.id] || {}) as any;
 export function modData(x: Ctx, p: Row): ModData {

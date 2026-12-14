@@ -22,9 +22,10 @@ import { extraSt, stCol } from "./status-lib";
 import { ordRef } from "./boards-lib";
 import { note } from "./notify";
 import { rowKeys, rowRing } from "@/lib/row-keys";
+import { dLoc, t as tr } from "@/lib/i18n";
 
 const TYPE: Record<string, string> = { dinein: "In Store", pickup: "Pickup", takeaway: "Pickup", delivery: "Delivery" };
-const tm = (t: any) => t ? new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "—";
+const tm = (t: any) => t ? new Date(t).toLocaleTimeString(dLoc(), { hour: "numeric", minute: "2-digit" }) : "—";
 type Tone = "default" | "neutral" | "success" | "error" | "warning";
 const stOf = (o: Row): { label: string; tone: Tone } => o.editRequest?.status === "pending" ? { label: "Edit request", tone: "warning" } : extraSt(o) ? { label: extraSt(o), tone: "neutral" } : o.status === "pending" ? { label: "Pending", tone: "warning" }
   : o.status === "active" ? (o.dispatchedAt ? { label: "Dispatched" + (o.driverName ? " · " + o.driverName : ""), tone: "default" } : { label: "Preparing", tone: "default" }) : o.status === "closed" ? { label: "Done", tone: "success" }
@@ -37,36 +38,37 @@ const today = (x: Ctx) => { const d = bizDate(x); return x.S.orders.filter(o => 
 type FnItem = { icon: RemixiconComponentType; label: string; onClick: () => void; bad?: boolean };
 export function FnPage({ title, who, groups, onClose, area }: { title: string; who: [string, string][]; groups: { title: string; items: FnItem[] }[]; onClose: () => void; area: { cartW: string } }) {
   // opens in the menu's place like Discount: the cart stays on the left
-  return <Panel area={area} title={title} action={<div className="flex shrink-0 gap-6 text-right">{who.map(([a, b], i) => <div key={i}><p className="text-sm font-semibold text-gray-900 dark:text-gray-50">{a}</p><p className="text-xs text-gray-500 dark:text-gray-400">{b}</p></div>)}</div>} onClose={onClose} className="space-y-4">{groups.map((g, i) => <section key={i}>
+  return <Panel area={area} title={title} action={<div className="flex shrink-0 gap-6 text-end">{who.map(([a, b], i) => <div key={i}><p className="text-sm font-semibold text-gray-900 dark:text-gray-50">{a}</p><p className="text-xs text-gray-500 dark:text-gray-400">{b}</p></div>)}</div>} onClose={onClose} className="space-y-4">{groups.map((g, i) => <section key={i}>
       {g.title ? <h2 className="mb-2 ps-1 text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{g.title}</h2> : null}
       <div className="grid grid-cols-3 gap-3">{g.items.map(it => <Button key={it.label} type="button" variant="secondary" onClick={it.onClick}
-        className={cx("h-[84px] justify-start gap-4 rounded-lg px-4 text-left text-base font-medium active:bg-gray-50 dark:active:bg-gray-900", it.bad && "border-red-100 bg-red-50 hover:bg-red-100 active:bg-red-100 dark:border-red-500/20 dark:bg-red-500/10 hover:dark:bg-red-500/20 dark:active:bg-red-500/20")}>   {/* Sign Out in light red */}
+        className={cx("h-[84px] justify-start gap-4 rounded-lg px-4 text-start text-base font-medium active:bg-gray-50 dark:active:bg-gray-900", it.bad && "border-red-100 bg-red-50 hover:bg-red-100 active:bg-red-100 dark:border-red-500/20 dark:bg-red-500/10 hover:dark:bg-red-500/20 dark:active:bg-red-500/20")}>   {/* Sign Out in light red */}
         <span className={it.bad ? "flex size-12 shrink-0 items-center justify-center rounded-md bg-white text-red-600 dark:bg-red-500/15 dark:text-red-500" : "flex size-12 shrink-0 items-center justify-center rounded-md bg-blue-50 text-blue-600 dark:text-blue-500 dark:bg-blue-500/10"}><it.icon aria-hidden="true" className="size-7" /></span>
         <span className={it.bad ? "text-red-600 dark:text-red-500" : ""}>{it.label}</span></Button>)}</div></section>)}</Panel>;
 }
 
 const TYPE_IC: Record<string, RemixiconComponentType> = { dinein: RiTableLine, pickup: RiShoppingBagLine, takeaway: RiShoppingBagLine, delivery: RiEBike2Line };
-export const Ln = ({ ic: Ic, l, v, sub }: { ic: RemixiconComponentType; l: string; v: string; sub?: string }) => <div className="flex gap-2.5" aria-label={l}>
+// l and v are shown in the page's language (the call center in Arabic; the POS stays English)
+export const Ln = ({ ic: Ic, l, v, sub }: { ic: RemixiconComponentType; l: string; v: string; sub?: string }) => <div className="flex gap-2.5" aria-label={tr(l)}>
   <Ic className="mt-0.5 size-5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /><div className="min-w-0"><p className="truncate text-sm text-gray-900 dark:text-gray-50">{v}</p>{sub ? <p className="truncate text-sm text-gray-500 dark:text-gray-400">{sub}</p> : null}</div></div>;
 // the delivery status: Pending, Preparing, Dispatched, Delivered (Done for pickup)
 const delSt = (o: Row) => o.status === "pending" || o.editRequest?.status === "pending" ? "Pending" : o.status === "active" ? (o.dispatchedAt ? "Dispatched" : "Preparing") : o.status === "closed" ? (o.type === "delivery" ? "Delivered" : "Done") : "";
 // badge: another status label (the call center's); foot: more lines at the end (the call center adds the brand and store)
 export function Tile({ o, onOpen, onDriver, onDispatch, badge, foot }: { o: Row; onOpen: () => void; onDriver?: () => void; onDispatch?: () => void; badge?: { label: string; tone: Tone }; foot?: ReactNode }) {
-  const st = badge || stOf(o), src = srcName(o), ch = chName(o), mod = o.updatedAt && o.updatedAt !== o.createdAt && tm(o.updatedAt) !== tm(o.createdAt) ? "Modified " + tm(o.updatedAt) : undefined;
+  const st = badge || stOf(o), src = srcName(o), ch = chName(o), mod = o.updatedAt && o.updatedAt !== o.createdAt && tm(o.updatedAt) !== tm(o.createdAt) ? tr("Modified {x}", { x: tm(o.updatedAt) }) : undefined;
   const who = ["pos", "callcenter"].includes(o.channel || "pos") && o.agent ? String(o.agent).replace(/\s*\(auto\)\s*$/i, "") : "";
   return <Card className="min-w-0 space-y-2.5 overflow-hidden break-words rounded-lg p-4">
-    <Button type="button" variant="ghost" onClick={onOpen} className="block w-full space-y-2 h-auto whitespace-normal rounded-none border-0 p-0 text-left text-[length:inherit] font-normal text-inherit shadow-none transition-none hover:bg-transparent dark:text-inherit dark:hover:bg-transparent" aria-label={"Order " + (o.ref || ordRef(o))}>
+    <Button type="button" variant="ghost" onClick={onOpen} className="block w-full space-y-2 h-auto whitespace-normal rounded-none border-0 p-0 text-start text-[length:inherit] font-normal text-inherit shadow-none transition-none hover:bg-transparent dark:text-inherit dark:hover:bg-transparent" aria-label={tr("Order {n}", { n: o.ref || ordRef(o) })}>
       <div className="flex flex-col items-start gap-1"><span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{o.ref || ordRef(o)}<span className="ms-1 text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({o.status === "declined" || !o.no ? "-" : o.no})</span></span><StatusDot label={o.editRequest?.status !== "pending" && extraSt(o) || (!badge && delSt(o) ? delSt(o) : st.label)} /></div>
-      <Ln ic={TYPE_IC[o.type] || RiShoppingBagLine} l="Order type" v={TYPE[o.type] || o.type} />
-      <Ln ic={RiUserLine} l="Customer" v={o.customerName || "Guest"} sub={o.phone || undefined} />
+      <Ln ic={TYPE_IC[o.type] || RiShoppingBagLine} l="Order type" v={tr(TYPE[o.type] || o.type)} />
+      <Ln ic={RiUserLine} l="Customer" v={o.customerName || tr("Guest")} sub={o.phone || undefined} />
       <Ln ic={RiTimeLine} l="Created" v={tm(o.createdAt)} sub={mod} />
-      <Ln ic={RiComputerLine} l="Sales channel" v={ch} sub={src && src.toLowerCase() !== ch.toLowerCase() ? src : undefined} />
+      <Ln ic={RiComputerLine} l="Sales channel" v={tr(ch)} sub={src && src.toLowerCase() !== ch.toLowerCase() ? src : undefined} />
       {who ? <Ln ic={RiCustomerService2Line} l="Created by" v={who} /> : null}
       {o.driverName ? <Ln ic={RiSteering2Line} l="Driver" v={o.driverName} /> : null}
       {foot}
     </Button>
     {/* a delivery being prepared: pick its driver, then dispatch it */}
-    {onDriver ? <div className="space-y-2 pt-1"><Button variant="secondary" className="h-14 w-full truncate rounded-md text-base" onClick={onDriver}>{o.driverName ? "Driver: " + o.driverName : "Assign Driver"}</Button><Button className="h-14 w-full rounded-md text-base" onClick={onDispatch}>Dispatch</Button></div> : null}
+    {onDriver ? <div className="space-y-2 pt-1"><Button variant="secondary" className="h-14 w-full truncate rounded-md text-base" onClick={onDriver}>{o.driverName ? tr("Driver:") + " " + o.driverName : tr("Assign Driver")}</Button><Button className="h-14 w-full rounded-md text-base" onClick={onDispatch}>{tr("Dispatch")}</Button></div> : null}
   </Card>;
 }
 
@@ -156,14 +158,14 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
         {list.length ? <Table className="table-fixed">{/* fixed column widths: nothing shifts while the orders load */}
           <colgroup><col className="w-[18%]" /><col className="w-[21%]" /><col className="w-[18%]" /><col className="w-[25%]" /><col className="w-[18%]" /></colgroup>
           <TableHead><TableRow>{["Order", "Type", "Channel", "Customer"].map(h => <TableHeaderCell key={h} className="sticky top-0 z-10 bg-white dark:bg-[#090E1A]">{h}</TableHeaderCell>)}
-            <TableHeaderCell className="sticky top-0 z-10 bg-white text-right dark:bg-[#090E1A]">Status</TableHeaderCell></TableRow></TableHead>
+            <TableHeaderCell className="sticky top-0 z-10 bg-white text-end dark:bg-[#090E1A]">Status</TableHeaderCell></TableRow></TableHead>
           <TableBody>{list.map(y => { const st = ordSt(y), top = "block truncate font-semibold text-gray-900 dark:text-gray-50", sub = "block truncate text-xs text-gray-500 dark:text-gray-400";
             return <TableRow key={y.id} onClick={() => onOpen(y)} {...rowKeys(() => onOpen(y))} aria-label={"Open order " + ordRef(y)} className={"cursor-pointer active:bg-blue-50 dark:active:bg-blue-500/10 " + rowRing}>
               <TableCell className="align-top"><span className={top}>{y.ref || "—"}</span><span className={sub}>{"Check " + (y.invoiceNo ? String(y.invoiceNo).padStart(6, "0") : "-")}</span></TableCell>
               <TableCell className="align-top"><span className={top}>{TYPE[y.type] || y.type}<span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300"> ({y.status === "declined" || !y.no ? "-" : y.no})</span></span><span className={sub}>{tm(y.createdAt)}</span></TableCell>
               <TableCell className="align-top"><span className={top}>{chName(y)}</span><span className={sub}>{srcName(y) || "—"}</span></TableCell>
               <TableCell className="align-top"><span className={top}>{y.customerName || (y.table ? tblOf(y, pool) : "—")}</span><span className={sub}>{y.phone || "—"}</span></TableCell>
-              <TableCell className="align-top text-right"><span className="inline-flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-50"><span className={cx("size-2.5 rounded-full ring-[3px]", stCol(st.label))} />{st.label}</span><span className="block text-sm font-medium tabular-nums text-gray-700 dark:text-gray-300">{money(x.S, y.total)}</span></TableCell>
+              <TableCell className="align-top text-end"><span className="inline-flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-50"><span className={cx("size-2.5 rounded-full ring-[3px]", stCol(st.label))} />{st.label}</span><span className="block text-sm font-medium tabular-nums text-gray-700 dark:text-gray-300">{money(x.S, y.total)}</span></TableCell>
             </TableRow>; })}</TableBody></Table>
           : loading ? <div className="flex items-center justify-center gap-2 p-10 text-sm text-gray-500 dark:text-gray-400" role="status"><RiLoader2Fill className="size-4 shrink-0 animate-spin" aria-hidden="true" />Loading…</div>
           : <p className="py-10 text-center text-gray-500 dark:text-gray-400">{!all.length ? "No orders for these dates." : "No orders here."}</p>}

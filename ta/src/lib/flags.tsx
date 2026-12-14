@@ -7,6 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Pop
 import { cx } from "@/components/tremor/utils";
 import { WORLD } from "./world";
 import { isoOf, isoOfDial } from "./flags-lib";
+import { t as tr } from "@/lib/i18n";
 
 /** a small flag picture (20×15); nothing when the country isn't known */
 function Flag({ iso, className }: { iso: string; className?: string }) {
@@ -34,14 +35,14 @@ export function DialPick({ value, onChange, top = [], disabled, className, short
   const l = q.trim().toLowerCase(), shown = l ? rows.filter(r => r.name.toLowerCase().includes(l) || r.dial.includes(l.replace(/^(?!\+)/, "+")) || r.dial.includes(l)) : rows;
   return <Popover open={open} onOpenChange={o => { setOpen(o); setQ(""); }}>
     <PopoverTrigger asChild><Button type="button" variant="secondary" disabled={disabled} className={cx("h-9 w-full justify-start gap-2 px-3 text-left font-normal", className)}>
-      {cur ? <Flag iso={cur.iso} /> : null}<span className="min-w-0 flex-1 truncate">{cur ? cur.dial + (short ? "" : " " + cur.name) : value || "Choose…"}</span>
+      {cur ? <Flag iso={cur.iso} /> : null}<span className="min-w-0 flex-1 truncate">{cur ? cur.dial + (short ? "" : " " + cur.name) : value || tr("Choose…")}</span>
       <RiArrowDownSLine className="size-4 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /></Button></PopoverTrigger>
-    <PopoverContent align="start" aria-label="Country code" className="w-[var(--radix-popover-trigger-width)] min-w-64 p-0">
-      <div className="border-b border-gray-200 p-2 dark:border-gray-800"><Input type="search" autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Search country or code" aria-label="Search country or code" /></div>
+    <PopoverContent align="start" aria-label={tr("Country code")} className="w-[var(--radix-popover-trigger-width)] min-w-64 p-0">
+      <div className="border-b border-gray-200 p-2 dark:border-gray-800"><Input type="search" autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder={tr("Search country or code")} aria-label={tr("Search country or code")} /></div>
       <div className="max-h-72 overflow-y-auto py-1">{shown.map(r => { const on = !!cur && cur.dial === r.dial && cur.name === r.name;
         return <Button key={r.dial + r.name} type="button" variant="ghost" onClick={() => { setName(r.name); onChange(r.dial); setOpen(false); }}
           className={cx("w-full justify-start gap-2.5 rounded-none px-3 py-2 text-left font-normal", on && "bg-blue-50 font-medium text-blue-700 dark:bg-blue-500/10 dark:text-blue-400")}>
           <Flag iso={r.iso} /><span className="w-12 shrink-0 tabular-nums">{r.dial}</span><span className="min-w-0 truncate">{r.name}</span></Button>; })}
-        {!shown.length ? <p className="px-3 py-3 text-sm text-gray-500 dark:text-gray-400">No country found</p> : null}</div>
+        {!shown.length ? <p className="px-3 py-3 text-sm text-gray-500 dark:text-gray-400">{tr("No country found")}</p> : null}</div>
     </PopoverContent></Popover>;
 }
