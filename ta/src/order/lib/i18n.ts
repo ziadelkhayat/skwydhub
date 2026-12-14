@@ -13,7 +13,8 @@ const subs = new Set<() => void>();
 /** sets the page's lang and direction (html lang / dir) */
 function apply() { const r = document.documentElement; r.lang = LANG; r.dir = LANG === "ar" ? "rtl" : "ltr"; }
 /** the brand's default, used until the customer picks a language */
-export function langDefault(d?: string) { if (!saved()) { LANG = d === "ar" ? "ar" : "en"; } apply(); subs.forEach(f => f()); }
+/** the brand's language, unless the customer picked one (force: the back office preview, which shows the setting being edited) */
+export function langDefault(d?: string, force?: boolean) { if (force || !saved()) { LANG = d === "ar" ? "ar" : "en"; } apply(); subs.forEach(f => f()); }
 /** the customer's pick, kept on this device */
 export function setLang(l: Lang) { LANG = l; try { localStorage.setItem(KEY, l); } catch { /* private mode: for this visit only */ } apply(); subs.forEach(f => f()); }
 export const isAr = () => LANG === "ar";

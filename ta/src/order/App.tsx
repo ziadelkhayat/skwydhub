@@ -48,7 +48,7 @@ export default function App() {
   }, [ok]);
   useEffect(() => {
     if (load?.kind !== "ok") return; const m = load.m;
-    applyTheme(m); langDefault(m.cfg.lang); return onSchemeChange(() => applyTheme(m));
+    applyTheme(m); langDefault(m.cfg.lang, PREVIEW); return onSchemeChange(() => applyTheme(m));
   }, [load]);
   // the back office's live preview sends the settings being edited
   const ready = load?.kind === "ok";
