@@ -71,7 +71,7 @@ export function TrackPill() {
   const o = useOrder(), day = o.now - 864e5, x = o.tk.list.find(y => tkLive(y) && +new Date(y.created_at) > day);
   if (!x?.id) return null;
   return <Card asChild className="flex w-full items-center gap-3 rounded-xl border-blue-200 bg-blue-50 px-3.5 py-3 text-left shadow-none dark:border-blue-500/30 dark:bg-blue-500/10"><button type="button" onClick={() => o.trkOpen(x.id!)}>
-    <span className="relative flex size-2.5"><span className="absolute inline-flex size-full animate-ping rounded-full bg-blue-500 opacity-60" /><span className="relative inline-flex size-2.5 rounded-full bg-blue-500" /></span>
+    <span className="size-2.5 shrink-0 rounded-full bg-blue-500" aria-hidden="true" />
     <span className="min-w-0 flex-1"><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{tkTitle(x)}</b><small className="text-xs text-gray-600 dark:text-gray-400">{x.no ? "Order " + x.no + " · " : ""}Tap to track your order</small></span>
     <RiArrowRightSLine className="size-5 text-gray-500 dark:text-gray-400" /></button></Card>;
 }
