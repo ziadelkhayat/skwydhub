@@ -429,6 +429,7 @@ export function Register() {
   // a long press on a cart line: the item discount window (as the web POS's line Discount): custom % / amount and the saved item discounts, several add up
   const discLine = async (i: number) => { const l = cart[i]; if (!l) return; if (ro || live_eo?.status === "pending") return say(live_eo?.status === "pending" ? "Accept the order first" : "This order is done");
     if (!allowPct && !allowAmt) return say("Your role doesn't allow discounts.");
+    if (l.giftCard) return say("A gift card is sold at its full amount");
     const rs = await ask<LineDiscRes[] | null>(done => <ItemDiscWin lines={[{ idx: i, name: l.name, qty: l.qty, price: l.price, disc: l.disc, discPct: l.discPct, discs: l.discs }]} sets={[...FREE(allowPct, allowAmt), ...dsHere(x).filter(forItems)]} coupon={couponCheck} cur={cur} sym={sym} dec={DEC(S)} onClose={() => done(null)} onLineDone={done} />); if (!rs) return;
     setCart(c => c.map((y, j) => { const r = rs.find(z => z.idx === j); if (!r) return y; const z: Line = { ...y }; delete z.disc; delete z.discPct; delete z.discs; if (r.discs?.length) z.discs = r.discs; if (r.disc) z.disc = r.disc; if (r.discPct) z.discPct = r.discPct; return reDisc(z); })); };
   // a tap on a cart line shows its buttons over it: Discount, Note, and Edit for an item with options (a long press still opens its discount)
@@ -481,8 +482,8 @@ export function Register() {
           <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
             <T w="s" size={16}>{TYPE_LBL[otype] || otype}</T>
             {otype === "dinein" && table ? <Pressable accessibilityRole="button" accessibilityLabel="Change table" disabled={!!live_eo} onPress={tablesPage} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-              <T w="s" size={16} color={C.brand}>· {mergedT.length ? "Table " + [table, ...mergedT].join("+") + " (Merged)" : tblLbl(table)}</T>{guests ? <T size={13} color={C.mut}>{guests} {guests === 1 ? "guest" : "guests"}</T> : null}
-              {!live_eo ? <IconBtn kind="ghost" icon="x" label="Remove table" size={24} iconSize={15} color={C.bad} hitSlop={8} onPress={() => { setTable(""); setGuests(0); }} /> : null}</Pressable> : null}
+              <T w="s" size={16} color={C.brand}>· {mergedT.length ? "Table " + [table, ...mergedT].join("+") + " (Merged)" : tblLbl(table)}</T>{guests ? <T size={13} color={C.mut}>{guests} {guests === 1 ? "guest" : "guests"}</T> : null}</Pressable> : null}
+            {otype === "dinein" && table && !live_eo ? <IconBtn kind="ghost" icon="x" label="Remove table" size={24} iconSize={15} color={C.bad} hitSlop={{ top: 12, bottom: 12, left: 6, right: 12 }} onPress={() => { setTable(""); setGuests(0); }} /> : null}
           </View>
           {!online || pending ? <Pill text={!online ? (pending ? `Offline · ${pending}` : "Offline") : `Syncing ${pending}`} tone="warn" /> : null}
           {failed ? <Pressable accessibilityRole="button" accessibilityLabel={`${failed} changes not synced. Retry`} onPress={() => { retry(); note("Sending again…"); }}><Pill text={`${failed} not synced · Retry`} tone="bad" /></Pressable> : null}
@@ -495,8 +496,9 @@ export function Register() {
           <Btn height={46} disabled={!!live_eo && !(c.name || c.phone)} onPress={() => (live_eo ? viewCust() : askCust(otype))} style={{ flex: 1, flexDirection: "row", justifyContent: "flex-start", gap: 8, paddingHorizontal: 12, opacity: 1 }}>
             <Icon name="user" size={18} color={C.ink2} />
             <View style={{ flex: 1, minWidth: 0 }}>{c.name || c.phone ? <><T w="s" size={14} numberOfLines={1}>{c.name || c.phone}</T>{c.name && c.phone ? <T size={11.5} color={C.mut} numberOfLines={1}>{c.phone}</T> : null}</> : <T size={14} color={C.mut}>Add customer</T>}</View>
-            {/* ✕ takes the customer off the order; a pickup or delivery order becomes In Store */}
-            {(cust.name || cust.phone) && !live_eo ? <IconBtn kind="ghost" icon="x" label="Remove customer" size={28} iconSize={16} color={C.bad} hitSlop={8} onPress={() => { setCust({ name: "", phone: "", source: "", addr: {} }); if (otype !== "dinein") switchType("dinein"); }} /> : null}</Btn>
+          </Btn>
+          {/* ✕ takes the customer off the order; a pickup or delivery order becomes In Store */}
+          {(cust.name || cust.phone) && !live_eo ? <IconBtn kind="ghost" icon="x" label="Remove customer" size={46} iconSize={18} color={C.bad} onPress={() => { setCust({ name: "", phone: "", source: "", addr: {} }); if (otype !== "dinein") switchType("dinein"); }} /> : null}
         </View>
         {c.addr ? <T size={12.5} color={C.mut} numberOfLines={2} style={{ paddingHorizontal: 16, paddingTop: 8 }}>{c.addr}</T> : null}
         {/* the order's tags and notes, at the top of the cart under the customer */}
@@ -570,7 +572,7 @@ export function Register() {
             const dirty = !!live_eo && (unsent || edited()), payOk = dirty || !(live_eo && otype === "delivery" && !live_eo.dispatchedAt);
             return <>
             {/* Save: keeps the order open and starts a new one (an In-Store order needs a table); Kitchen saves too but leaves the order in the cart */}
-            {/* Clear: a tap asks first, then empties a new order's cart (as the web POS) */}
+            {/* Clear: a tap asks first, then empties a new order's cart (as the web POS and the call center) */}
             {!live_eo && cart.length ? <IconBtn icon="trash" label="Clear cart" size={56} iconSize={22} color={C.bad} onPress={() => setSure({ text: "Clear the cart? Its items are removed.", ok: "Clear", go: reset })} /> : null}
             {live_eo ? (dirty ? <Btn height={56} style={{ flex: 1 }} label="Save" onPress={() => saveOrder()} />
               : !payOk ? <>
@@ -630,7 +632,7 @@ export function Register() {
       </Popover> : null}
 
       {more && (
-        <Pressable accessibilityLabel="Close menu" style={{ position: "absolute", inset: 0 } as any} onPress={() => setMore(false)}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close menu" style={{ position: "absolute", inset: 0 } as any} onPress={() => setMore(false)}>
           <View style={[menuSurface(), { position: "absolute", left: CART_W + PADX, bottom: 80, width: 280, padding: 6 }]}>
             <View style={{ paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderColor: C.line2, marginBottom: 4 }}><T w="s" size={15}>{cashier?.name || device!.name}</T><T size={12.5} color={C.mut}>{[branch?.name, device!.name].filter(Boolean).join(" · ")}</T></View>
             <MenuItem icon="till" label={openShift(x) ? "Close Till" : "Open Till"} onPress={() => { setMore(false); if (!can(S, cashier, "pos_shift")) return say("Your role doesn't allow opening or closing the till."); tillDlg(); }} />

@@ -28,7 +28,7 @@ function List({ onOpen, onNew, onDot }: { onOpen: (g: G) => void; onNew?: () => 
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "center" }}><T w="s" size={20} style={{ flex: 1 }}>Chat</T>{onNew ? <Btn kind="primary" height={38} label="+ New" onPress={onNew} /> : null}</View>
       <Card style={{ padding: 4 }}>{l === null ? <T color={C.mut} style={{ padding: 16 }}>Loading…</T> : l.length ? l.map(g => (
-        <Pressable key={g.id} onPress={() => onOpen(g)} style={{ flexDirection: "row", gap: 12, padding: 12, alignItems: "center" }}>
+        <Pressable key={g.id} accessibilityRole="button" onPress={() => onOpen(g)} style={{ flexDirection: "row", gap: 12, padding: 12, alignItems: "center" }}>
           <Av name={(g.name || "?").trim()[0]?.toUpperCase() || "?"} />
           <View style={{ flex: 1 }}><T w="s" numberOfLines={1}>{g.name}</T><T size={13} color={C.mut} numberOfLines={1}>{g.last ? (g.last.mine ? "You: " : (g.last.by || "") + ": ") + g.last.body : g.direct ? "Private chat" : (g.channel ? "Channel · " : "") + (g.members || 0) + " members"}</T></View>
           <View style={{ alignItems: "flex-end", gap: 6 }}>{g.last ? <T size={12} color={C.mut}>{chT(g.last.at)}</T> : null}{isUnread(g, seen) ? <Dot style={{ width: 10, height: 10, borderRadius: 5 }} /> : null}</View>
@@ -44,15 +44,15 @@ function NewChat({ onBack, onOpen, onGroup }: { onBack: () => void; onOpen: (g: 
   let last = "";
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><IconBtn icon="back" label="Back" size={38} iconSize={18} onPress={onBack} /><T w="s" size={20}>Add New</T></View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><IconBtn icon="back" label="Back" size={38} iconSize={18} hitSlop={5} onPress={onBack} /><T w="s" size={20}>Add New</T></View>
       {me?.canChat ? <Input icon="search" value={q} onChangeText={setQ} placeholder="Search name or job" accessibilityLabel="Search" /> : null}
       {me?.canGroup || me?.canChannel ? <Card style={{ padding: 4 }}>
-        {me?.canGroup ? <Pressable onPress={() => onGroup(false)} style={{ flexDirection: "row", gap: 12, padding: 12, alignItems: "center" }}><Av name="" bg={C.tip} fg={C.onBrand} icon="grp" /><T w="s">New Group</T></Pressable> : null}
-        {me?.canChannel ? <Pressable onPress={() => onGroup(true)} style={{ flexDirection: "row", gap: 12, padding: 12, alignItems: "center" }}><Av name="" bg={C.tip} fg={C.onBrand} icon="mega" /><T w="s">New Channel</T></Pressable> : null}
+        {me?.canGroup ? <Pressable accessibilityRole="button" onPress={() => onGroup(false)} style={{ flexDirection: "row", gap: 12, padding: 12, alignItems: "center" }}><Av name="" bg={C.tip} fg={C.onBrand} icon="grp" /><T w="s">New Group</T></Pressable> : null}
+        {me?.canChannel ? <Pressable accessibilityRole="button" onPress={() => onGroup(true)} style={{ flexDirection: "row", gap: 12, padding: 12, alignItems: "center" }}><Av name="" bg={C.tip} fg={C.onBrand} icon="mega" /><T w="s">New Channel</T></Pressable> : null}
       </Card> : null}
       {me?.canChat ? <><T w="s" size={16}>Contacts</T><Card style={{ padding: 4 }}>{l === null ? <T color={C.mut} style={{ padding: 16 }}>Loading…</T> : f.length ? f.map(p => { const L = (String(p.name).trim()[0] || "#").toUpperCase(), h = L !== last; last = L;
         return <View key={p.id}>{h ? <T size={12} w="s" color={C.mut} style={{ paddingHorizontal: 12, paddingTop: 8 }}>{L}</T> : null}
-          <Pressable onPress={() => dm(p)} disabled={!!busy} style={{ flexDirection: "row", gap: 12, padding: 12, alignItems: "center", opacity: busy === p.id ? 0.5 : 1 }}>
+          <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!busy }} onPress={() => dm(p)} disabled={!!busy} style={{ flexDirection: "row", gap: 12, padding: 12, alignItems: "center", opacity: busy === p.id ? 0.5 : 1 }}>
             <Av name={inits(p.name)} bg={avc(p.name)} fg={C.onBrand} /><View style={{ flex: 1 }}><T w="s">{p.name}</T><T size={12} color={C.mut}>{String(p.jobTitle || "Employee").toUpperCase()}</T></View></Pressable></View>; })
         : <T color={C.mut} style={{ padding: 16, textAlign: "center" }}>{l.length ? "Nobody matches." : "None of your coworkers can chat in the app yet."}</T>}</Card></> : null}
     </ScrollView>
@@ -67,7 +67,7 @@ function NewGroup({ chan, onBack, onOpen }: { chan: boolean; onBack: () => void;
   const s = q.trim().toLowerCase(), f = (l || []).filter(p => !s || String(p.name).toLowerCase().includes(s));
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><IconBtn icon="back" label="Back" size={38} iconSize={18} onPress={onBack} /><T w="s" size={20}>New {W}</T></View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><IconBtn icon="back" label="Back" size={38} iconSize={18} hitSlop={5} onPress={onBack} /><T w="s" size={20}>New {W}</T></View>
       {chan ? <T color={C.ink2}>Only you can post in a channel. Members read your announcements.</T> : null}
       <Label>{W} Name *</Label>
       <Input value={name} onChangeText={setName} maxLength={80} placeholder={chan ? "e.g. Announcements" : "e.g. Morning shift"} accessibilityLabel={`${W} name`} />
@@ -96,7 +96,7 @@ function Room({ g, onBack }: { g: G; onBack: () => void }) {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderBottomWidth: 1, borderColor: C.line, backgroundColor: C.surface }}>
-        <IconBtn icon="back" label="Back" size={38} iconSize={18} onPress={onBack} /><View style={{ flex: 1 }}><T w="s" numberOfLines={1}>{g.name}</T><T size={12} color={C.mut}>{g.direct ? "Private chat" : (g.channel ? "Channel · " : "") + (g.members || 0) + " members"}</T></View>
+        <IconBtn icon="back" label="Back" size={38} iconSize={18} hitSlop={5} onPress={onBack} /><View style={{ flex: 1 }}><T w="s" numberOfLines={1}>{g.name}</T><T size={12} color={C.mut}>{g.direct ? "Private chat" : (g.channel ? "Channel · " : "") + (g.members || 0) + " members"}</T></View>
       </View>
       <ScrollView ref={sv} style={{ flex: 1 }} contentContainerStyle={{ padding: 12, gap: 8 }} onContentSizeChange={() => sv.current?.scrollToEnd({ animated: false })}>
         {msgs === null ? <T color={C.mut} style={{ textAlign: "center", padding: 16 }}>Loading…</T> : !msgs.length ? <T color={C.mut} style={{ textAlign: "center", padding: 16 }}>No messages yet. Say hello!</T> : msgs.map((m, i) => (

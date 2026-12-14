@@ -34,7 +34,7 @@ function PhoneField({ value, onChange }: { value: string; onChange: (v: string) 
         <Input value={n} onChangeText={local} keyboardType="phone-pad" accessibilityLabel="Phone number" placeholder="71 123 456" size={16} style={{ flex: 1 }} />
       </View>
       {open ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingTop: 4 }}>{CC.map(([k, name]) => (
-        <Pressable key={k} accessibilityRole="button" onPress={() => { setCc(k); setOpen(false); if (n) onChange(k + n.replace(/^0+/, "")); }}
+        <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: k === cc }} onPress={() => { setCc(k); setOpen(false); if (n) onChange(k + n.replace(/^0+/, "")); }}
           style={({ pressed }) => [tileSurface(pressed, k === cc), { height: 38, paddingHorizontal: 10, flexDirection: "row", alignItems: "center", gap: 6 }]}>
           <T w="s" size={14}>{k}</T><T size={13} color={C.mut}>{name}</T></Pressable>))}</View> : null}
     </View>);
@@ -133,7 +133,7 @@ export function CustomerDialog({ type, types, init, onDone, area, onReorder, goR
       {!who ? <T size={13} color={C.mut}>Type the customer's phone to see their orders and details.</T> : null}
       {who ? <Callout tone={who.black ? "bad" : who.isNew ? "gray" : "ok"} style={{ gap: 10 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <View style={{ width: 44, height: 44, borderRadius: R.sm, backgroundColor: who.black ? C.bad : who.isNew ? C.mut2 : C.okFill, alignItems: "center", justifyContent: "center" }}><T w="s" size={16} color={C.onBrand}>{ini(c.name || who.name)}</T></View>
+          <View style={{ width: 44, height: 44, borderRadius: R.sm, backgroundColor: who.black ? C.badFill : who.isNew ? C.mut : C.okFill, alignItems: "center", justifyContent: "center" }}><T w="s" size={16} color={C.onBrand}>{ini(c.name || who.name)}</T></View>
           <View style={{ flex: 1 }}><T w="s" size={15} numberOfLines={1}>{who.isNew ? "New customer" : c.name || who.name}</T>
             <T size={13} color={who.black ? C.bad : C.mut} numberOfLines={2}>{who.isNew ? "Enter their name" + (del ? " and address" : "") : (who.black ? "Blacklisted · " : "") + (who.since ? "Customer since " + fmtD(who.since) : "Returning customer")}</T></View>
         </View>

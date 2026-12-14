@@ -29,6 +29,7 @@ import { LineExtras, ModPicker, NumberAsk, Sheet, STEP_BTN, VariantPicker, type 
 import { ChargesPop, DiscountPop, GiftSell, HeldPop, NotesPop, ReasonAsk, TagsPop, type GiftSold, type Held } from "./Pops";
 import { orderTags, tagDoc } from "./pops-lib";
 import { TablesDialog } from "./Tables";
+import { useCdsSend, type CdsState } from "../lib/cds";
 import { tblLbl } from "./tables-lib";
 import { Keyboard, Panel, PICK_GRID, SwipeRow } from "./Touch";
 import { AreaCtx, FnBack, pageBg } from "./touch-lib";
@@ -58,6 +59,15 @@ export function Register() {
   const m = useMemo(() => menu(x), [S, otype, device]); // eslint-disable-line react-hooks/exhaustive-deps
   const top = cat && m.cats.some(c => c.id === cat) ? cat : "";   // "" = the category tiles
   const t = totals(x, cart, disc, picked, openCh, live_eo && otype === "delivery" ? +live_eo.deliveryFee || 0 : 0);   // a web or call-center delivery keeps its delivery fee
+  // the customer display following this register (Manage → Devices → a Display): the cart and totals as they are now, "pay" while the payment window is open, then the thank-you
+  const [cdsPay, setCdsPay] = useState(false), [cdsDone, setCdsDone] = useState<{ total: number; change: number } | null>(null);
+  useEffect(() => { if (!cdsDone) return; const h = setTimeout(() => setCdsDone(null), 12000); return () => clearTimeout(h); }, [cdsDone]);
+  const taxAdded = Math.max(0, rd(t.total - t.rnd - (t.sub - t.disc + t.chT) - (live_eo && otype === "delivery" ? +live_eo.deliveryFee || 0 : 0), DEC(S)));
+  const cds: CdsState = cart.length ? { st: cdsPay ? "pay" : "cart", lines: cart.map(i => ({ n: i.name, q: +i.qty || 1, a: rd(lineNet(i), DEC(S)), ...(i.mods ? { m: i.mods } : {}) })), sub: t.sub, disc: t.disc,
+      ...(t.promo ? { discName: t.promo.name } : {}), charges: t.charges.map(c => ({ n: c.name, a: c.amount })), tax: taxAdded, taxIn: Math.max(0, rd(t.tax - taxAdded, DEC(S))), total: t.total, name: cust.name || "", brandId: branch?.brandId, at: 0 }
+    : cdsDone ? { st: "done", lines: [], sub: 0, disc: 0, charges: [], tax: 0, total: cdsDone.total, change: cdsDone.change, brandId: branch?.brandId, at: 0 }
+    : { st: "idle", lines: [], sub: 0, disc: 0, charges: [], tax: 0, total: 0, brandId: branch?.brandId, at: 0 };
+  useCdsSend(sb, S, device, cds);
   // every window opens in the menu's place, between the top buttons and the bottom bar: both stay in view
   const area = useMemo(() => ({ cartW: CART_W, top: 0, bottom: 0, bg: "" }), []);
   const winTop = useRef<HTMLDivElement>(null), navRef = useRef<HTMLElement>(null), [, setFit] = useState(0);
@@ -247,13 +257,15 @@ export function Register() {
       return null; } : undefined;
     const redeem = (key: string, amount: number) => async (code: string) => { if (!sb) return "The gift card needs a connection.";
       const { error } = await sb.rpc("skwyd_gift_redeem", { p_code: code, p_amount: rd(amount, DEC(S)), p_order: key }); return error ? error.message : null; };
+    setCdsPay(true);
     const p = await ask<Paid | null | "split">(done => <PayDialog x={x} total={t.total} phone={live_eo?.phone || cust.phone} onHouse={house} onGift={redeem(oid, t.total)} onPaid={issue} onDone={done}
       onSplit={gifts.length ? undefined : () => done("split")} />);
+    if (p !== "split") setCdsPay(false);
     if (!p) return;
     const now = new Date().toISOString(), total = t.total, dec = DEC(S);
     // split check: every part is its own sale, linked by payment.split; each carries its share of the items
     if (p === "split") {
-      const parts = await ask<number[] | null>(done => <SplitDialog x={x} total={total} cur={cur} onDone={done} />); if (!parts) return;
+      const parts = await ask<number[] | null>(done => <SplitDialog x={x} total={total} cur={cur} onDone={done} />); setCdsPay(false); if (!parts) return;
       const paid: Paid[] = [];
       for (let i = 0; i < parts.length; i++) {
         const r = await ask<Paid | null>(done => <PayDialog x={x} total={parts[i]} title={`Part ${i + 1} of ${parts.length}`} onGift={redeem(oid + "-" + (i + 1), parts[i])} onDone={done} />);
@@ -279,7 +291,7 @@ export function Register() {
         if (live_eo) { write("orders", live_eo.id, { ...rest, ...(live_eo.no ? {} : { no }) }); saveTags(live_eo.id); }
         else { const rid = newId("pos"); write("orders", rid, { ...base(no), ...rest, status: "active", createdAt: now }, "set"); saveTags(rid); } }
       reset();
-      const last = paid[paid.length - 1];
+      const last = paid[paid.length - 1]; if (all) setCdsDone({ total, change: last.type === "cash" ? +last.change || 0 : 0 });
       if (!all) { note(`${paid.length} of ${parts.length} parts paid · the rest is open as order #${no}`); return; }
       if (last.type === "cash") await ask<void>(done => <ChangeShown amount={last.change} title={`Sale complete · ${parts.length} checks`} money={cur} onClose={() => done()} />); else note(`Sale complete · ${money(S, total)} · ${parts.length} checks`);
       if (device!.settings?.lockAfterSale && pinsOn(S)) setCashier(null);
@@ -289,7 +301,7 @@ export function Register() {
     if (live_eo) write("orders", live_eo.id, { ...fields(), ...(live_eo.no ? {} : { no }), shiftId: openShift(x)?.id || null, handledBy: who(), status: "closed", updatedAt: now, closedAt: now, payment });   // billing an open order: it keeps its number and channel
     else write("orders", oid, { ...base(no), ...fields(), status: "closed", createdAt: now, updatedAt: now, closedAt: now, payment }, "set");
     saveTags(oid);
-    reset();
+    reset(); setCdsDone({ total, change: p.type === "cash" ? +(p as any).change || 0 : 0 });
     if (p.type === "cash") await ask<void>(done => <ChangeShown amount={p.change} title={"Sale complete · " + money(S, total)} money={cur} second={CUR2(S) ? CUR2(S)!.code + " " + num2(chg2(S, p.change), CUR2(S)!.dec) : ""} onClose={() => done()} />);
     else note("Sale complete · " + money(S, total));
     if (device!.settings?.lockAfterSale && pinsOn(S)) setTimeout(() => setCashier(null), p.type === "cash" ? 0 : 1500);   // Device settings: log out after each sale
@@ -353,7 +365,12 @@ export function Register() {
   // Tables; a free table asks its guests (Back returns to Tables)
   const tablesPage = () => setDlg(<TablesDialog x={x} area={area} onClose={() => setDlg(null)} onOpen={openFrom} onFree={async n => { setDlg(null); if (live_eo && unsaved()) return say("Save, hold or clear the current order first");
     const g = await ask<number | null>(done => <NumberAsk title={"Guests at " + tblLbl(n)} back="Back" onDone={done} />); if (g == null) return tablesPage();
-    if (live_eo) reset(); setTable(n); if (otype !== "dinein") switchType("dinein"); setGuests(Math.max(0, Math.round(g))); }} />);
+    if (live_eo) reset(); setTable(n); if (otype !== "dinein") switchType("dinein"); setGuests(Math.max(0, Math.round(g))); }}
+    /* a booking arrives: a dine-in order on its tables (or the one picked), with its guests and name; the booking is marked seated */
+    onSeat={(r, n) => { setDlg(null); if (live_eo && unsaved()) return say("Save, hold or clear the current order first");
+      if (live_eo) reset(); if (otype !== "dinein") switchType("dinein"); setTable(n || (r.tables || []).join("+")); setGuests(Math.max(0, +r.party || 0));
+      if (r.customerName || r.phone) setCust({ ...CART0, name: r.customerName || "", phone: r.phone || "" });
+      write("reservations", r.id, { status: "seated", seatedAt: new Date().toISOString(), ...(n ? { tables: [n] } : {}) }); }} />);
   // Functions: a full page of big tiles in groups (Shift, Orders, Device)
   // the theme: Light, Dark, or System (the tablet's own setting); kept on this device
   const themePage = () => setDlg(<Panel area={area} icon={RiSunLine} title="Theme" onClose={fnPage}><RadioCardGroup aria-label="Theme" value={getTheme()} onValueChange={k => { setTheme(k as "light" | "dark" | "system"); themePage(); }} className={PICK_GRID}>
@@ -580,6 +597,8 @@ export function Register() {
           </> : <>
             {/* Save: keeps the order open and starts a new one (an In Store order needs a table); Kitchen saves too but leaves the order in the cart */}
             {/* an open order with new items: only Save; a delivery is paid (TOTAL) once it's dispatched */}
+            {/* Clear: a tap asks first, then empties a new order's cart (as the Android POS and the call center) */}
+            {!live_eo && cart.length ? <Button variant="secondary" aria-label="Clear cart" title="Clear cart" className="h-[60px] w-[60px] shrink-0 rounded-lg p-0 text-red-600 dark:text-red-500" onClick={async () => { if (await askYes("Clear the cart? Its items are removed.", "Clear", true)) reset(); }}><RiDeleteBinLine className="size-6 text-red-600 dark:text-red-500" aria-hidden="true" /></Button> : null}
             {(() => { const dirty = !!live_eo && (cart.some(l => l.qty > (l.saved || 0)) || edited()), payOk = dirty || !(live_eo && otype === "delivery" && !live_eo.dispatchedAt);
               return <>
                 {live_eo ? (dirty ? <Button variant="secondary" className="h-[60px] flex-1 rounded-lg text-base" onClick={() => saveOrder()}>Save</Button>
@@ -636,7 +655,7 @@ export function Register() {
           {...(pop === "Hold" ? { onHold: (nm: string) => hold(nm), defName: table ? tblLbl(table) : cust.name || "" } : {})} />
         : pop === "VR" && live_eo ? <VoidReturnDialog x={x} o={live_eo} area={area} sel={vrSel} setSel={f => setVrSel(q => f(q))} onDone={msg => { setPop(null); setVrSel([]); if (msg) { done(msg); reset(); } }} />
         : pop === "Discount" ? <DiscountPop x={x} cart={cart} cur={cur} sym={sym} allowPct={allowPct} allowAmt={allowAmt} init={disc} area={area}
-          lines={discLines.filter(i => cart[i]).map(i => ({ idx: i, name: cart[i].name, qty: cart[i].qty, price: cart[i].price, disc: cart[i].disc, discPct: cart[i].discPct, discs: cart[i].discs }))}
+          lines={discLines.filter(i => cart[i] && !cart[i].giftCard).map(i => ({ idx: i, name: cart[i].name, qty: cart[i].qty, price: cart[i].price, disc: cart[i].disc, discPct: cart[i].discPct, discs: cart[i].discs }))}
           onLineDone={rs => { setCart(c => c.map((y, j) => { const r = rs.find(z => z.idx === j); if (!r) return y; const z: Line = { ...y }; delete z.disc; delete z.discPct; delete z.discs; if (r.discs?.length) z.discs = r.discs; if (r.disc) z.disc = r.disc; if (r.discPct) z.discPct = r.discPct; return reDisc(z); }));
             setPop(null); setDiscLines([]); }}
           onDone={d => { setPop(null); setDiscLines([]); if (d !== undefined) setDisc(d); }} />

@@ -31,13 +31,13 @@ async function shareItem(p: Product, brand: string, toast: (t: string) => void) 
 }
 
 /** one option group: its name and rule, then its choices — a Tremor RadioGroup when only one can be picked, else Tremor Checkboxes */
-function Group({ id, title, rule, req, done, bad, nudge, one, value, onPick, children }: {
-  id: string; title: string; rule: string; req: boolean; done: boolean; bad: boolean; nudge: number; one?: boolean; value?: string; onPick?: (v: string) => void; children: React.ReactNode;
+function Group({ id, title, rule, req, done, bad, one, value, onPick, children }: {
+  id: string; title: string; rule: string; req: boolean; done: boolean; bad: boolean; one?: boolean; value?: string; onPick?: (v: string) => void; children: React.ReactNode;
 }) {
   const box = cx("mt-2 gap-0 overflow-hidden rounded-xl border bg-white dark:bg-gray-950 [&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-gray-200 dark:[&>*:not(:last-child)]:border-gray-800",
     bad ? "border-red-500 dark:border-red-500" : "border-gray-200 dark:border-gray-800");
   return (
-    <div id={id} key={bad ? "b" + nudge : "g"} className={cx("mt-5 scroll-mt-4", bad && "pos-nudge")}>
+    <div id={id} className="mt-5 scroll-mt-4">
       <div className="flex items-end justify-between gap-2 px-1"><div><b id={id + "-t"} className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{title}</b><small className="text-xs text-gray-500 dark:text-gray-400">{rule}</small></div>
         {req && (done ? <Badge variant="success"><RiCheckLine className="size-3.5" aria-label="Done" /></Badge> : <Badge variant={bad ? "error" : "neutral"}>Required</Badge>)}</div>
       {one ? <RadioGroup aria-labelledby={id + "-t"} aria-required={req || undefined} value={value || ""} onValueChange={v => onPick?.(v)} className={box}>{children}</RadioGroup>
@@ -61,7 +61,7 @@ function Body({ it, close }: { it: ItemOpen; close: () => void }) {
   const base = kids.length ? kid : p, links = base ? modData(at, base) : [];
   const initSel = (b: Product | null): Sel => { const ls = b ? modData(at, b) : [], s = ls.map(() => new Map<string, number>());
     (line?.options || []).forEach(x => { const gi = ls.findIndex(l => l.modifierId === x.modifierId && l.list.some(y => y.id === x.id)); if (gi >= 0) s[gi].set(x.id, (s[gi].get(x.id) || 0) + 1); }); return s; };
-  const [sel, setSel] = useState<Sel>(() => initSel(base)), [qty, setQty] = useState(line?.qty || 1), [note, setNote] = useState(line?.note || ""), [err, setErr] = useState(-1), [nudge, setNudge] = useState(0);
+  const [sel, setSel] = useState<Sel>(() => initSel(base)), [qty, setQty] = useState(line?.qty || 1), [note, setNote] = useState(line?.note || ""), [err, setErr] = useState(-1);
   // a combo: one pick per slot (its item, then that item's own options); editing a line starts with its picks
   const slots = p.combo ? comboSlots(at, p) : [], lk = (id: string | null) => { const q = id ? at.m.products.find(x => x.id === id) : undefined; return q ? modData(at, q) : []; };
   const [cpk, setCpk] = useState<{ id: string | null; sel: Sel }[]>(() => { const used = new Set<Option>();
@@ -86,14 +86,14 @@ function Body({ it, close }: { it: ItemOpen; close: () => void }) {
     if (d === "t") { if (mx === 1) { const on = m.has(id); m.clear(); if (!on) m.set(id, 1); } else if (m.has(id)) m.delete(id); else if (!mx || cnt(m) < mx) m.set(id, 1); }
     else { const n = (m.get(id) || 0) + d; if (d > 0 && mx && cnt(m) >= mx) return; if (n <= 0) m.delete(id); else m.set(id, n); }
     setCpk(cpk.map((x, j) => (j === k ? { ...x, sel: x.sel.map((y, i) => (i === gi ? m : y)) } : x))); setCerr(""); };
-  const failC = (key: string) => { setCerr(key); setNudge(n => n + 1); requestAnimationFrame(() => box.current?.querySelector("#" + key)?.scrollIntoView({ behavior: "smooth", block: "start" })); };
+  const failC = (key: string) => { setCerr(key); requestAnimationFrame(() => box.current?.querySelector("#" + key)?.scrollIntoView({ behavior: "smooth", block: "start" })); };
   const pick = (gi: number, id: string, d: "t" | 1 | -1) => {
     const l = links[gi], mx = l.max, m = new Map(sel[gi]);
     if (d === "t") { if (mx === 1) { const on = m.has(id); m.clear(); if (!on) m.set(id, 1); } else if (m.has(id)) m.delete(id); else if (!mx || cnt(m) < mx) m.set(id, 1); }
     else { const n = (m.get(id) || 0) + d; if (d > 0 && mx && cnt(m) >= mx) return; if (n <= 0) m.delete(id); else m.set(id, n); }
     setSel(sel.map((x, i) => (i === gi ? m : x))); if (err === gi) setErr(-1);
   };
-  const fail = (gi: number) => { setErr(gi); setNudge(n => n + 1); requestAnimationFrame(() => box.current?.querySelector(gi === -2 ? "#ig-v" : "#ig-" + gi)?.scrollIntoView({ behavior: "smooth", block: "start" })); };
+  const fail = (gi: number) => { setErr(gi); requestAnimationFrame(() => box.current?.querySelector(gi === -2 ? "#ig-v" : "#ig-" + gi)?.scrollIntoView({ behavior: "smooth", block: "start" })); };
   const editing = it.edit != null, same = editing && !!orig && qty === orig.qty && sig(kid, sel, note) === orig.sig;
 
   function add() {
@@ -148,12 +148,12 @@ function Body({ it, close }: { it: ItemOpen; close: () => void }) {
             <AccordionItem value="nut" className="border-b-0"><AccordionTrigger className="px-3">Nutritional values</AccordionTrigger>
               <AccordionContent className="pb-0"><TableRoot className="border-t border-gray-200 dark:border-gray-800"><Table><TableBody>{nut.map(([k, l, u]) => <TableRow key={k}><TableCell className="py-1.5">{l}</TableCell><TableCell className="py-1.5 text-right font-medium text-gray-900 tabular-nums dark:text-gray-50">{src.nutrition![k]} {u}</TableCell></TableRow>)}</TableBody></Table></TableRoot></AccordionContent></AccordionItem></Accordion>}
 
-          {kids.length > 1 && <Group id="ig-v" title={(p.variants || []).find(v => v.group)?.group || "Choose one"} rule="Choose 1" req done={!!kid} bad={err === -2} nudge={nudge}
+          {kids.length > 1 && <Group id="ig-v" title={(p.variants || []).find(v => v.group)?.group || "Choose one"} rule="Choose 1" req done={!!kid} bad={err === -2}
             one value={kid?.id} onPick={id => { const k = kids.find(x => x.p.id === id); if (!k) return; setKid(k.p); setSel(initSel(k.p)); setErr(-1); }}>
             {kids.map(k => <Choice key={k.p.id} id={"iv-" + k.p.id} ctl={<RadioGroupItem id={"iv-" + k.p.id} value={k.p.id} />} name={k.name} price={usd(priceOf(at, k.p))} />)}
           </Group>}
           {links.map((l, gi) => { const s = sel[gi] || new Map<string, number>(), one = l.max === 1, full = l.max > 0 && cnt(s) >= l.max;
-            return <Group key={l.modifierId} id={"ig-" + gi} title={o.m.mgroups[l.modifierId]?.name || "Options"} rule={itRule(l) + (l.free ? ` · ${l.free} free` : "")} req={!!l.min} done={!!l.min && cnt(s) >= l.min} bad={err === gi} nudge={nudge}
+            return <Group key={l.modifierId} id={"ig-" + gi} title={o.m.mgroups[l.modifierId]?.name || "Options"} rule={itRule(l) + (l.free ? ` · ${l.free} free` : "")} req={!!l.min} done={!!l.min && cnt(s) >= l.min} bad={err === gi}
               one={one} value={one ? l.list.find(x => s.has(x.id))?.id : undefined} onPick={id => pick(gi, id, "t")}>
               {l.list.map(x => { const n = s.get(x.id) || 0, on = n > 0;
                 if (l.multi && !one) return <div key={x.id} className="flex items-center gap-3 px-3.5 py-2 text-sm"><span className="flex-1 text-gray-900 dark:text-gray-50">{x.name}</span>{x.price ? <span className="text-gray-500 dark:text-gray-400">+{usd(x.price)}</span> : null}
@@ -167,13 +167,13 @@ function Body({ it, close }: { it: ItemOpen; close: () => void }) {
             </Group>; })}
           {slots.map((sl, k) => { const c = cpk[k], ls = lk(c?.id || null);
             return <div key={sl.key}>
-              <Group id={"ig-c" + k} title={sl.title} rule="Choose 1" req done={!!c?.id} bad={cerr === "ig-c" + k} nudge={nudge} one value={c?.id || undefined} onPick={id => cpickItem(k, id)}>
+              <Group id={"ig-c" + k} title={sl.title} rule="Choose 1" req done={!!c?.id} bad={cerr === "ig-c" + k} one value={c?.id || undefined} onPick={id => cpickItem(k, id)}>
                 {sl.items.map(i => { const cid = "ic-" + k + "-" + i.p.id; return <Choice key={i.p.id} id={cid} name={i.p.name} off={i.oos} price={i.oos ? "Sold out" : i.extra ? "+" + usd(i.extra) : undefined}
                   ctl={<RadioGroupItem id={cid} value={i.p.id} disabled={i.oos} />} />; })}
               </Group>
               {c?.id ? ls.map((l, gi) => { const s = c.sel[gi] || new Map<string, number>(), one = l.max === 1, full = l.max > 0 && cnt(s) >= l.max, nm = at.m.products.find(x => x.id === c.id)?.name || "";
                 return <Group key={c.id + l.modifierId} id={"ig-c" + k + "-" + gi} title={nm + ": " + (o.m.mgroups[l.modifierId]?.name || "Options")} rule={itRule(l) + (l.free ? ` · ${l.free} free` : "")} req={!!l.min} done={!!l.min && cnt(s) >= l.min}
-                  bad={cerr === "ig-c" + k + "-" + gi} nudge={nudge} one={one} value={one ? l.list.find(x => s.has(x.id))?.id : undefined} onPick={id => cpick(k, gi, id, "t")}>
+                  bad={cerr === "ig-c" + k + "-" + gi} one={one} value={one ? l.list.find(x => s.has(x.id))?.id : undefined} onPick={id => cpick(k, gi, id, "t")}>
                   {l.list.map(x => { const n = s.get(x.id) || 0, on = n > 0, cid = "ico-" + k + "-" + gi + "-" + x.id, price = x.price ? "+" + usd(x.price) : undefined;
                     if (l.multi && !one) return <div key={x.id} className="flex items-center gap-3 px-3.5 py-2 text-sm"><span className="flex-1 text-gray-900 dark:text-gray-50">{x.name}</span>{price ? <span className="text-gray-500 dark:text-gray-400">{price}</span> : null}
                       <span className="flex items-center gap-1"><Button variant="ghost" type="button" className={roundBtn} disabled={!on} onClick={() => cpick(k, gi, x.id, -1)} aria-label={"Less " + x.name}><RiSubtractLine /></Button><b className="w-5 text-center tabular-nums">{n}</b>

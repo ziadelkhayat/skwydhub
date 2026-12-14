@@ -114,7 +114,7 @@ function Details() {
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false), n = cart.reduce((a, i) => a + i.qty, 0);
   const PI = { Cash: <RiMoneyDollarCircleLine />, Card: <RiBankCardLine /> } as Record<string, ReactNode>;
   const radioItem = cx("flex flex-1 cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm shadow-none [&>svg]:size-5 [&>svg]:shrink-0 [&_small]:text-gray-600 dark:[&_small]:text-gray-400 data-[state=unchecked]:hover:bg-gray-50 dark:data-[state=unchecked]:hover:bg-gray-900", focusRing)   // focusRing: the picked card's ring hides Tremor's focus ring, and Tab always lands on the picked card
-    + " data-[state=checked]:bg-blue-50 data-[state=checked]:ring-1 data-[state=checked]:ring-blue-500 dark:data-[state=checked]:bg-blue-500/10 data-disabled:cursor-not-allowed data-disabled:opacity-50";
+    + " data-disabled:cursor-not-allowed data-disabled:opacity-50";
 
   async function place(e: React.FormEvent) {
     e.preventDefault(); setErr("");

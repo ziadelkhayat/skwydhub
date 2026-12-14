@@ -6,6 +6,7 @@ import SignInPage from "@/skwyd/pages/SignIn";
 import { Toaster } from "@/skwyd/ui/toast";
 import NotMoved from "@/skwyd/pages/NotMoved";
 import KitchenFlowsPage from "@/skwyd/pages/KitchenFlows";
+import ReservationsPage from "@/skwyd/pages/Reservations";
 import { CRUD } from "@/skwyd/crud/configs";
 import { lazy, Suspense, useEffect, type ComponentType } from "react";
 import { refresh } from "@/lib/db";
@@ -102,6 +103,7 @@ function Gate() {
           <Route index element={<Dashboard />} />
           <Route path="/orders" element={<OrdersPage />} />
           <Route path="/customers" element={<CustomersPage />} />
+          <Route path="/reservations" element={<ReservationsPage />} />
           <Route path="/item" element={<ItemPage />} />
           <Route path="/order" element={<OrderPage />} />
           <Route path="/customer" element={<CustomerPage />} />

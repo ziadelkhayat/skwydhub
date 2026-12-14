@@ -14,7 +14,7 @@ import { AmountBox, Btn, Callout, Checkbox, Divider, IconBtn, Input, MenuItem, S
 export function Popover({ ax, top, width, maxX, onClose, children }: { ax: number; top: number; width: number; maxX: number; onClose: () => void; children: React.ReactNode }) {
   const left = Math.max(8, Math.min(maxX - width - 8, ax - width / 2));
   return (
-    <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 40 } as any}>
+    <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 40 } as any}>
       <View style={{ position: "absolute", top: top + 2, left: ax - 7, width: 14, height: 14, backgroundColor: C.surface, borderLeftWidth: 1, borderTopWidth: 1, borderColor: C.line, transform: [{ rotate: "45deg" }], zIndex: 2 }} />
       <Pressable onPress={() => {}} style={[menuSurface(), { position: "absolute", top: top + 8, left, width, padding: 6 }]}>{children}</Pressable>
     </Pressable>
@@ -90,7 +90,7 @@ function CouponPad({ kind, check, onBack, onOk }: { kind: "order" | "product"; c
     catch { setErr("Coupons need a connection. Try again when the tablet is online."); } finally { setBusy(false); } };
   return (
     <View style={{ gap: 8 }}>
-      <View style={{ flexDirection: "row", alignItems: "center" }}><T w="s" size={15} style={{ flex: 1 }}>Coupon code</T><Pressable onPress={onBack} hitSlop={8}><T color={C.mut}>‹ Back</T></Pressable></View>
+      <View style={{ flexDirection: "row", alignItems: "center" }}><T w="s" size={15} style={{ flex: 1 }}>Coupon code</T><Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} hitSlop={14}><T color={C.mut}>‹ Back</T></Pressable></View>
       <TextInput value={code} onChangeText={v => { setCode(v.replace(/[^0-9a-z]/gi, "").toUpperCase()); setErr(""); }} autoCapitalize="characters" accessibilityLabel="Coupon code" placeholder="e.g. WELCOME10" placeholderTextColor={C.mut2}
         onSubmitEditing={() => void go()} style={{ height: 52, borderRadius: R.sm, borderWidth: 2, borderColor: C.brand600, paddingHorizontal: 12, fontSize: 20, fontFamily: F.s, color: C.ink, letterSpacing: 1 }} />
       {err ? <T size={13} w="m" color={C.bad}>{err}</T> : null}
