@@ -95,7 +95,7 @@ export default function SchedulePage() {
         {list.map(x => { const c = clash(x); return (
           <span key={x.id} draggable onDragStart={e => { e.stopPropagation(); e.dataTransfer.setData("text/shift", x.id); e.dataTransfer.effectAllowed = "copyMove"; }} onClick={e => { e.stopPropagation(); setForm({ id: x.id, day: d10s(x.day) }); }}
             title={(x.published ? "Published" : "Draft · not published yet") + (c ? " · overlaps another shift" : "") + (x.note ? " · " + x.note : "")}
-            className={cx("mb-1 block cursor-grab rounded-lg border-s-3 px-2 py-1 text-xs select-none", x.published ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300" : "border-dashed border-gray-400 bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-300", c && "ring-2 ring-red-500")}>
+            className={cx("mb-1 block cursor-grab rounded-lg border-s-3 px-2 py-1 text-xs select-none", x.published ? "border border-s-3 border-gray-200 border-s-blue-500 bg-white text-gray-900 dark:border-gray-800 dark:border-s-blue-500 dark:bg-gray-950 dark:text-gray-50" : "border border-s-3 border-dashed border-gray-300 bg-white text-gray-700 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-300", c && "ring-2 ring-red-500")}>
             <b className="font-semibold">{t12(x.startTime)} – {t12(x.endTime)}</b><span className="block text-xs">{x.jobTitle || ""}{x.breakMin ? ` · ${+x.breakMin}m break` : ""}{x.published ? "" : " · Draft"}</span></span>); })}
         {!w && empId && d < t0 && list.some(x => x.published) && <span className="block text-xs text-red-600 dark:text-red-500" title="Published shift with no clock-in">✗ No clock-in</span>}
         {w ? <span className={cx("block text-xs", wflag[k] ? "text-red-600 dark:text-red-500" : "text-emerald-600 dark:text-emerald-500")} title="Clocked in on the cashier app">✓ {w.toFixed(1)}h worked{wflag[k] ? " · " + wflag[k] : ""}</span> : null}
@@ -143,7 +143,7 @@ export default function SchedulePage() {
           </Table>
         </div>
         <div className="flex flex-wrap gap-x-5 gap-y-2 border-t border-gray-100 px-5 py-3 text-xs text-gray-500 dark:text-gray-400 dark:border-gray-800">
-          <span className="flex items-center gap-2"><i className="inline-block h-3 w-3 rounded-sm border-s-3 border-blue-500 bg-blue-50" />Published</span><span className="flex items-center gap-2"><i className="inline-block h-3 w-3 rounded-sm border-s-3 border-dashed border-gray-400 bg-gray-100" />Draft (not published yet)</span>
+          <span className="flex items-center gap-2"><i className="inline-block h-3 w-3 rounded-sm border border-s-3 border-gray-200 border-s-blue-500 bg-white dark:border-gray-800 dark:bg-gray-950" />Published</span><span className="flex items-center gap-2"><i className="inline-block h-3 w-3 rounded-sm border border-s-3 border-dashed border-gray-300 bg-white dark:border-gray-700 dark:bg-gray-950" />Draft (not published yet)</span>
           <span className="flex items-center gap-2"><i className="inline-block h-3 w-3 rounded-sm ring-2 ring-red-500" />Overlaps another shift</span><span>Click a day to add · drag a shift to move it, hold Ctrl or Alt to copy it</span></div>
       </div>
       {!emps.length && <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">No employees work at this store yet. Pick their stores on each employee's page (Employee Management → Employees).</p>}
