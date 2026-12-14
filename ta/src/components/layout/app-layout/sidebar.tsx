@@ -8,7 +8,7 @@ import { Button } from "@/components/tremor/Button";
 import { Drawer, DrawerBody, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/tremor/Drawer";
 import { cx, focusRing } from "@/components/tremor/utils";
 import { useAccess } from "@/lib/access-lib";
-import { ALL_ITEMS, LABELS, SECTIONS, SUB_ICONS, type NavItem } from "./nav-data";
+import { LABELS, SECTIONS, SUB_ICONS, groupOf, type NavItem } from "./nav-data";
 import { UserMenu } from "./user-menu";
 import { itemCls } from "./sidebar-lib";
 
@@ -27,7 +27,7 @@ function NavList({ onGo, small }: { onGo?: () => void; small?: boolean }) {
   const { pathname } = useLocation();
   const sections = useSections();
   // a group (Catalog, Inventory, Reports…) opens like a Tremor Accordion to list its pages; the group of the open page starts open
-  const cur = ALL_ITEMS.find(it => groupOn(pathname, it))?.key;
+  const cur = groupOf(pathname)?.key;
   const [open, setOpen] = useState<string[]>(cur ? [cur] : []);
   const [seen, setSeen] = useState(cur);
   if (cur !== seen) { setSeen(cur); setOpen(cur ? [cur] : []); }   // going to a page of another group opens that group and closes the others
