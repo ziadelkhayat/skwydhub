@@ -99,8 +99,8 @@ const DrawerContent = React.forwardRef<
             side === "left"
               ? "data-[state=closed]:animate-drawer-slide-out-left data-[state=open]:animate-drawer-slide-in-left"
               : "data-[state=closed]:animate-drawer-slide-right-and-fade data-[state=open]:animate-drawer-slide-left-and-fade",
-            // centered (back office only): a 512px window in the middle of the screen, like a Dialog
-            centered && "in-[.bo]:inset-0! in-[.bo]:m-auto in-[.bo]:h-fit in-[.bo]:max-h-[85dvh] in-[.bo]:w-[calc(100vw-2rem)] in-[.bo]:max-w-lg in-[.bo]:p-0 in-[html.bo:not(.dark)]:border-transparent in-[.bo]:shadow-(--shadow-fx) in-[.bo]:data-[state=open]:animate-dialog-content-show in-[.bo]:[&>*]:mx-0 in-[.bo]:[&>*]:px-5 in-[.bo]:[&>*:first-child]:border-b in-[.bo]:[&>*:first-child]:border-gray-200 in-[.bo]:[&>*:first-child]:py-4 dark:in-[.bo]:[&>*:first-child]:border-gray-800 in-[.bo]:[&>*:last-child]:mx-0 in-[.bo]:[&>*:last-child]:mb-0 in-[.bo]:[&>*:last-child]:py-4",
+            // centered (back office only): the Foodics filter window, 384px wide, 20px from the top
+            centered && "in-[.bo]:inset-x-0! in-[.bo]:top-5! in-[.bo]:bottom-auto! in-[.bo]:mx-auto! in-[.bo]:h-fit in-[.bo]:max-h-[calc(100dvh-40px)] in-[.bo]:w-[calc(100vw-2rem)] in-[.bo]:max-w-sm! in-[.bo]:p-0 in-[html.bo:not(.dark)]:border-transparent in-[.bo]:shadow-(--shadow-fx) in-[.bo]:data-[state=open]:animate-dialog-content-show in-[.bo]:[&>*]:mx-0 in-[.bo]:[&>*]:px-5 in-[.bo]:[&>*:first-child]:border-b in-[.bo]:[&>*:first-child]:border-gray-200 in-[.bo]:[&>*:first-child]:py-4 dark:in-[.bo]:[&>*:first-child]:border-gray-800 in-[.bo]:[&>*:last-child]:mx-0 in-[.bo]:[&>*:last-child]:mb-0 in-[.bo]:[&>*:last-child]:py-4",
             focusRing,
             className,
           )}

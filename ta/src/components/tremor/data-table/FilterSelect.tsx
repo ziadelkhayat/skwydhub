@@ -115,7 +115,7 @@ export function MultiField({ label, options, value, onChange, placeholder = "Any
   if (document.documentElement.classList.contains("bo")) return (
     <div className="space-y-1">
       {label && <Label className="text-[14px] leading-6 font-normal">{label}</Label>}
-      <FxPick multiple placeholder={placeholder === "Any" ? "Choose..." : placeholder} value={sel} onChange={v => onChange(v.join(","))} options={options.map(o => ({ value: o.value, label: o.label }))} />
+      <FxPick multiple placeholder={placeholder} value={sel} onChange={v => onChange(v.join(","))} options={options.map(o => ({ value: o.value, label: o.label }))} />
     </div>);
   return (
     <div className="space-y-1.5">
