@@ -7,6 +7,7 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // Inventory Reports: Inventory Levels (one store or warehouse, All / Low Level), Inventory History (rpc skwyd_inv_history) and Purchasing
 // (purchases received by item and supplier). Same data, filters and exports as the current portal.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
+import { PageActions } from "@/components/shared/page-title";
 import { Button } from "@/components/tremor/Button";
 import { money, openWin } from "@/lib/util";
 import { useEffect, useState } from "react";
@@ -36,8 +37,10 @@ function locsOf(s: S, brand: string) {
   return { locs, name, has };
 }
 const Head = ({ title, back, children }: { title: string; back: () => void; children?: React.ReactNode }) => <>
+  {/* Foodics report header: Back above the title, the report's buttons beside it */}
+  <Button type="button" variant="ghost" onClick={back} className="-ms-3 mb-1 gap-1 font-normal"><RiArrowLeftSLine className="size-5" />Back</Button>
   <PageBreadcrumb pageTitle={title} />
-  <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><Button type="button" variant="secondary" onClick={back} className="gap-2"><RiArrowLeftSLine className="size-5" />Inventory Reports</Button><div className="flex flex-wrap gap-3">{children}</div></div></>;
+  {children && <PageActions>{children}</PageActions>}</>;
 const BrandSel = ({ s, v, set }: { s: S; v: string; set: (x: string) => void }) => <FilterSelect multiple title="Brand" value={v} onChange={v => set(v)} all="All Brands" options={s.brands.filter(live).map(b => ({ value: String(b.id), label: String(b.name) }))} />;
 
 export function InvLevelsPage() {
@@ -78,7 +81,7 @@ export function InvLevelsPage() {
         <Button type="button" variant="secondary" onClick={() => setTick(t => t + 1)} className="gap-2"><RiRefreshLine className="size-5" />Refresh</Button>
         <Button type="button" disabled={busy || !stock || !rows.some(r => r.need > 0)} onClick={() => void makePo()}>{busy ? "Creating…" : "Create Purchase Order"}</Button></Head>
       {stock && cnt("low") > 0 && <Callout className="mb-4" variant="error" title={`${cnt("low")} item${cnt("low") > 1 ? "s are" : " is"} out of stock or below the minimum here`}>Open the Low Level tab, then Create Purchase Order to order them back up to par.</Callout>}
-      <div className="space-y-3">
+      <div className="space-y-3 in-[.bo]:space-y-0 in-[.bo]:overflow-hidden in-[.bo]:rounded-lg in-[.bo]:bg-white in-[.bo]:shadow-(--shadow-fx) dark:in-[.bo]:border dark:in-[.bo]:border-gray-800 dark:in-[.bo]:bg-gray-950 in-[.bo]:[&>*:not(:last-child)]:px-5 in-[.bo]:[&>*:not(:last-child)]:py-3">
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
           <SegTabs value={low} onChange={setLow} items={[["all", "All"], ["low", `Low Level${stock ? ` (${cnt("low")})` : ""}`], ["par", `Below Par${stock ? ` (${cnt("par")})` : ""}`], ["over", "Above Maximum"]]} />
           <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center"><BrandSel s={s} v={brand} set={setBrand} />

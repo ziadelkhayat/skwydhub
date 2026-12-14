@@ -25,7 +25,7 @@ export function ListFilters({ open, defs, F, onApply, onClose }: { open: boolean
   const set = (k: string, v: string) => setD(x => { const n = { ...x }; if (v) n[k] = v; else delete n[k]; return n; });
   return (
     <Drawer open={open} onOpenChange={o => !o && onClose()}>
-      <DrawerContent className="sm:max-w-md">
+      <DrawerContent centered className="sm:max-w-md">
         <DrawerHeader><DrawerTitle>Filters</DrawerTitle></DrawerHeader>
         <DrawerBody className="-mx-6 space-y-5 overflow-y-auto px-6">
           {defs.map(f => f.t === "multi"
@@ -34,7 +34,7 @@ export function ListFilters({ open, defs, F, onApply, onClose }: { open: boolean
         </DrawerBody>
         <DrawerFooter className="-mx-6 -mb-2 gap-2 border-t border-gray-200 px-6 pt-4 dark:border-gray-800">
           <Button type="button" variant="ghost" className="sm:me-auto" onClick={() => setD({})}>Reset all</Button>
-          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="button" onClick={() => onApply(d)}>Show results</Button>
+          <Button type="button" variant="secondary" onClick={onClose}>Close</Button><Button type="button" onClick={() => onApply(d)}>Apply</Button>
         </DrawerFooter>
       </DrawerContent>
     </Drawer>

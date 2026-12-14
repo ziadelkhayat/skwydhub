@@ -1,32 +1,33 @@
-import { RiAddBoxLine, RiApps2Line, RiArchive2Line, RiArchiveLine, RiArrowLeftRightLine, RiBankCardLine, RiBarChartBoxLine, RiBookLine, RiBookOpenLine, RiBox3Line, RiBriefcaseLine, RiBuilding2Line, RiCalculatorLine, RiCalendarScheduleLine, RiChat3Line, RiClipboardLine, RiCoinsLine, RiCoupon3Line, RiCustomerService2Line, RiDashboardLine, RiDeviceLine, RiDiscountPercentLine, RiExchangeDollarLine, RiFileList3Line, RiFileTextLine, RiFileTransferLine, RiFlowChart, RiFolderLine, RiFoldersLine, RiGift2Line, RiGitBranchLine, RiGlobalLine, RiGovernmentLine, RiGroupLine, RiHandCoinLine, RiInboxLine, RiIncreaseDecreaseLine, RiLeafLine, RiLineChartLine, RiListCheck3, RiListUnordered, RiMapPin2Line, RiMedalLine, RiMegaphoneLine, RiMoneyDollarCircleLine, RiPieChartLine, RiPriceTag3Line, RiPriceTagLine, RiQuestionAnswerLine, RiReceiptLine, RiRestaurantLine, RiSearchEyeLine, RiSettings3Line, RiSettings5Line, RiShapesLine, RiShieldUserLine, RiShoppingBag3Line, RiShoppingCart2Line, RiStackLine, RiStore2Line, RiTaskLine, RiTeamLine, RiTimeLine, RiToolsLine, RiTruckLine, RiUserAddLine, RiUserSettingsLine, RiUserStarLine } from "@remixicon/react";
+import { RiApps2Fill, RiArchive2Fill, RiBarChartBoxFill, RiBookOpenFill, RiCustomerService2Fill, RiDashboardFill, RiGlobalFill, RiGroupFill, RiPriceTag3Fill, RiSettings5Fill, RiShoppingBag3Fill, RiStore2Fill, RiUserSettingsFill, RiAddBoxLine, RiArchiveLine, RiArrowLeftRightLine, RiBankCardLine, RiBookLine, RiBox3Line, RiBriefcaseLine, RiBuilding2Line, RiCalculatorLine, RiCalendarScheduleLine, RiChat3Line, RiClipboardLine, RiCoinsLine, RiCoupon3Line, RiDeviceLine, RiDiscountPercentLine, RiExchangeDollarLine, RiFileList3Line, RiFileTextLine, RiFileTransferLine, RiFlowChart, RiFolderLine, RiFoldersLine, RiGift2Line, RiGitBranchLine, RiGovernmentLine, RiHandCoinLine, RiInboxLine, RiIncreaseDecreaseLine, RiLeafLine, RiLineChartLine, RiListCheck3, RiListUnordered, RiMapPin2Line, RiMedalLine, RiMegaphoneLine, RiMoneyDollarCircleLine, RiPieChartLine, RiPriceTag3Line, RiPriceTagLine, RiQuestionAnswerLine, RiReceiptLine, RiRestaurantLine, RiSearchEyeLine, RiSettings3Line, RiShapesLine, RiShieldUserLine, RiShoppingCart2Line, RiStackLine, RiStore2Line, RiTaskLine, RiTeamLine, RiTimeLine, RiToolsLine, RiTruckLine, RiUserAddLine, RiUserStarLine } from "@remixicon/react";
 import type { ComponentType } from "react";
 
 export type SubItem = { key: string; path: string };
+// menu icons: the solid (Fill) Remix icons, as the Foodics Console menu uses filled icons
 export type NavItem = { key: string; icon: ComponentType<{ className?: string }>; path?: string; subItems?: SubItem[] };
 
 // Skwyd Hub back office menu, with Remix icons as in the Tremor dashboard template
 const s = (key: string, path: string) => ({ key, path });
 
 const mainItems: NavItem[] = [
-  { icon: RiDashboardLine, key: "skSummary", path: "/" },
-  { icon: RiShoppingBag3Line, key: "skOrders", path: "/orders" },
-  { icon: RiCustomerService2Line, key: "skCallCenter", path: "/call-center" },
+  { icon: RiDashboardFill, key: "skSummary", path: "/" },
+  { icon: RiShoppingBag3Fill, key: "skOrders", path: "/orders" },
+  { icon: RiCustomerService2Fill, key: "skCallCenter", path: "/call-center" },
 ];
 const salesItems: NavItem[] = [
-  { icon: RiGroupLine, key: "skCustomers", path: "/customers" },
-  { icon: RiBarChartBoxLine, key: "skReports", subItems: [s("skSalesReports", "/sales-reports"), s("skInventoryReports", "/inventory-reports"), s("skBusinessReports", "/business-reports"), s("skAnalysisReports", "/analysis-reports"), s("skEmployeeReports", "/employee-reports")] },
+  { icon: RiGroupFill, key: "skCustomers", path: "/customers" },
+  { icon: RiBarChartBoxFill, key: "skReports", subItems: [s("skSalesReports", "/sales-reports"), s("skInventoryReports", "/inventory-reports"), s("skBusinessReports", "/business-reports"), s("skAnalysisReports", "/analysis-reports"), s("skEmployeeReports", "/employee-reports")] },
 ];
 const stockItems: NavItem[] = [
-  { icon: RiBookOpenLine, key: "skCatalog", subItems: [s("skItems", "/products"), s("skCategories", "/categories"), s("skVariants", "/variants"), s("skModifiers", "/modifiers"), s("skAllergens", "/allergens")] },
-  { icon: RiStore2Line, key: "skSalesChannels", path: "/branch-menu" },
-  { icon: RiArchive2Line, key: "skInventory", subItems: [s("skInvItems", "/inv-items"), s("skInvCategories", "/inv-categories"), s("skWarehouses", "/warehouses"), s("skSuppliers", "/suppliers"), s("skPurchaseOrders", "/po"), s("skPurchasing", "/purchase-orders"), s("skTransferOrders", "/transfer-orders"), s("skTransfers", "/transfers"), s("skProduction", "/production"), s("skInventoryCount", "/inventory-count"), s("skQtyAdj", "/quantity-adjustments"), s("skCostAdj", "/cost-adjustments"), s("skSpotCheck", "/spot-check"), s("skOrderTx", "/order-transactions"), s("skCountSheets", "/count-sheets")] },
-  { icon: RiGlobalLine, key: "skWebOrdering", subItems: [s("skWebSettings", "/online-ordering"), s("skDeliveryZones", "/delivery-zones"), s("skDeliveryCharges", "/delivery-charges")] },
-  { icon: RiPriceTag3Line, key: "skMarketing", subItems: [s("skDiscounts", "/discounts"), s("skLoyalty", "/loyalty"), s("skGiftCards", "/gift-cards"), s("skPromotions", "/promotions"), s("skCoupons", "/coupons")] },
+  { icon: RiBookOpenFill, key: "skCatalog", subItems: [s("skItems", "/products"), s("skCategories", "/categories"), s("skVariants", "/variants"), s("skModifiers", "/modifiers"), s("skAllergens", "/allergens")] },
+  { icon: RiStore2Fill, key: "skSalesChannels", path: "/branch-menu" },
+  { icon: RiArchive2Fill, key: "skInventory", subItems: [s("skInvItems", "/inv-items"), s("skInvCategories", "/inv-categories"), s("skWarehouses", "/warehouses"), s("skSuppliers", "/suppliers"), s("skPurchaseOrders", "/po"), s("skPurchasing", "/purchase-orders"), s("skTransferOrders", "/transfer-orders"), s("skTransfers", "/transfers"), s("skProduction", "/production"), s("skInventoryCount", "/inventory-count"), s("skQtyAdj", "/quantity-adjustments"), s("skCostAdj", "/cost-adjustments"), s("skSpotCheck", "/spot-check"), s("skOrderTx", "/order-transactions"), s("skCountSheets", "/count-sheets")] },
+  { icon: RiGlobalFill, key: "skWebOrdering", subItems: [s("skWebSettings", "/online-ordering"), s("skDeliveryZones", "/delivery-zones"), s("skDeliveryCharges", "/delivery-charges")] },
+  { icon: RiPriceTag3Fill, key: "skMarketing", subItems: [s("skDiscounts", "/discounts"), s("skLoyalty", "/loyalty"), s("skGiftCards", "/gift-cards"), s("skPromotions", "/promotions"), s("skCoupons", "/coupons")] },
 ];
 const businessItems: NavItem[] = [
-  { icon: RiUserSettingsLine, key: "skEmployees", subItems: [s("skEmployeeList", "/users"), s("skRoles", "/roles"), s("skSchedule", "/schedule"), s("skTimeClock", "/time-clock"), s("skRequests", "/requests"), s("skPayroll", "/payroll"), s("skDocuments", "/documents"), s("skChats", "/team-chat"), s("skTasks", "/tasks"), s("skKnowledge", "/knowledge")] },
-  { icon: RiSettings5Line, key: "skManage", subItems: [s("skBrands", "/brands"), s("skStores", "/branches"), s("skDevices", "/devices"), s("skTaxes", "/taxes"), s("skCurrency", "/currency"), s("skPaymentMethods", "/payment-methods"), s("skOrderSources", "/order-sources"), s("skCharges", "/charges"), s("skKitchenFlows", "/kitchen-flows"), s("skReasons", "/reasons"), s("skTags", "/tags"), s("skApplications", "/applications")] },
-  { icon: RiApps2Line, key: "skMarketplace", path: "/marketplace" },
+  { icon: RiUserSettingsFill, key: "skEmployees", subItems: [s("skEmployeeList", "/users"), s("skRoles", "/roles"), s("skSchedule", "/schedule"), s("skTimeClock", "/time-clock"), s("skRequests", "/requests"), s("skPayroll", "/payroll"), s("skDocuments", "/documents"), s("skChats", "/team-chat"), s("skTasks", "/tasks"), s("skKnowledge", "/knowledge")] },
+  { icon: RiSettings5Fill, key: "skManage", subItems: [s("skBrands", "/brands"), s("skStores", "/branches"), s("skDevices", "/devices"), s("skTaxes", "/taxes"), s("skCurrency", "/currency"), s("skPaymentMethods", "/payment-methods"), s("skOrderSources", "/order-sources"), s("skCharges", "/charges"), s("skKitchenFlows", "/kitchen-flows"), s("skReasons", "/reasons"), s("skTags", "/tags"), s("skApplications", "/applications")] },
+  { icon: RiApps2Fill, key: "skMarketplace", path: "/marketplace" },
 ];
 
 /** an icon for each page of a menu group (shown under the group in the sidebar) */

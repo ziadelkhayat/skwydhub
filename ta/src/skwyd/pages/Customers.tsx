@@ -47,7 +47,7 @@ function CustFilters({ open, F, onApply, onClose }: { open: boolean; F: Record<s
   const txt = (k: string, ph?: string) => <div key={k} className="flex w-full flex-col gap-1.5"><Label htmlFor={"cu-" + k} className="font-medium">{CF_LBL[k]}</Label><Input id={"cu-" + k} placeholder={ph || ""} value={d[k] || ""} onChange={e => set(k, e.target.value)} /></div>;
   return (
     <Drawer open={open} onOpenChange={o => !o && onClose()}>
-      <DrawerContent className="sm:max-w-md">
+      <DrawerContent centered className="sm:max-w-md">
         <DrawerHeader><DrawerTitle>Filters</DrawerTitle></DrawerHeader>
         <DrawerBody className="-mx-6 space-y-7 overflow-y-auto px-6">
           <section className="space-y-3"><H t="Find" /><div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{txt("name")}{txt("phone", "e.g. 70123456")}{txt("email")}{txt("tag", "e.g. VIP")}</div></section>
@@ -55,7 +55,7 @@ function CustFilters({ open, F, onApply, onClose }: { open: boolean; F: Record<s
         </DrawerBody>
         <DrawerFooter className="-mx-6 -mb-2 gap-2 border-t border-gray-200 px-6 pt-4 dark:border-gray-800">
           <Button type="button" variant="ghost" className="sm:me-auto" onClick={() => setD(x => (x.updated ? { updated: x.updated } : {}) as Record<string, string>)}>Reset all</Button>
-          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="button" onClick={() => onApply(d)}>Show customers</Button>
+          <Button type="button" variant="secondary" onClick={onClose}>Close</Button><Button type="button" onClick={() => onApply(d)}>Apply</Button>
         </DrawerFooter>
       </DrawerContent>
     </Drawer>

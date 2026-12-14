@@ -183,7 +183,7 @@ export function FilterPanel({ open, F, opts, onApply, onClose, noDate }: { open:
   const txt = (k: string, l: string, ph?: string) => <div key={k} className="flex w-full flex-col gap-1.5"><Label htmlFor={"or-" + k} className="font-medium">{l}</Label><Input id={"or-" + k} placeholder={ph || ""} value={d[k] || ""} onChange={e => set(k, e.target.value)} /></div>;
   return (
     <Drawer open={open} onOpenChange={o => !o && onClose()}>
-      <DrawerContent className="sm:max-w-md">
+      <DrawerContent centered className="sm:max-w-md">
         <DrawerHeader><DrawerTitle>Filters</DrawerTitle></DrawerHeader>
         <DrawerBody className="-mx-6 space-y-7 overflow-y-auto px-6">
           {!noDate && <section className="space-y-3"><H t="When" /><div><p className="mb-2 text-sm font-medium text-gray-900 dark:text-gray-50">Business date</p><RangeInput from={d.from || ""} to={d.to || ""} onChange={(a, b) => setD(x => { const n = { ...x }; if (a) { n.from = a; n.to = b || a; } else { delete n.from; delete n.to; } return n; })} /></div></section>}
@@ -195,7 +195,7 @@ export function FilterPanel({ open, F, opts, onApply, onClose, noDate }: { open:
         </DrawerBody>
         <DrawerFooter className="-mx-6 -mb-2 gap-2 border-t border-gray-200 px-6 pt-4 dark:border-gray-800">
           <Button type="button" variant="ghost" className="sm:me-auto" onClick={() => setD(x => keepOut(x))}>Reset all</Button>
-          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="button" onClick={() => onApply(d)}>Show orders</Button>
+          <Button type="button" variant="secondary" onClick={onClose}>Close</Button><Button type="button" onClick={() => onApply(d)}>Apply</Button>
         </DrawerFooter>
       </DrawerContent>
     </Drawer>

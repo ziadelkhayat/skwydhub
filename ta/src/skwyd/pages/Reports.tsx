@@ -1,4 +1,5 @@
-import { RiArrowLeftSLine, RiBarChartBoxLine, RiDownload2Line } from "@remixicon/react";
+import { RiArrowLeftSLine, RiArrowRightSLine, RiDownload2Line } from "@remixicon/react";
+import { cx, focusRing } from "@/components/tremor/utils";
 import { Callout } from "@/components/tremor/Callout";
 import { Badge as TBadge } from "@/components/tremor/Badge";
 import { XLink } from "@/components/shared/xlink";
@@ -9,6 +10,7 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // Reports: the five hubs (Sales, Inventory, Business, Employee, Analysis) and one report page with the same reports, columns, formulas,
 // "Group By", brand / store / date filters, Export (CSV) and Print as the current portal. Route: /<hub>?r=<report>.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
+import { PageActions } from "@/components/shared/page-title";
 import { Button } from "@/components/tremor/Button";
 import { useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
@@ -58,10 +60,11 @@ export default function ReportsPage() {
   if (!hub) return null;
   if (!r) return (
     <>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">{hub[1].map(([k, t, d]) => (
-        <Card key={k} asChild className="group flex gap-4 hover:bg-gray-50 dark:hover:bg-gray-900/60"><XLink to={k.startsWith("#") ? k.slice(1) : `/${hubKey}?r=${k}`}>
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-md border border-gray-200 text-gray-700 dark:border-gray-800 dark:text-gray-300"><RiBarChartBoxLine className="size-5" aria-hidden="true" /></span>
-          <span><span className="block text-sm font-medium text-gray-900 dark:text-gray-50">{t}</span><span className="mt-1 block text-sm text-gray-500 dark:text-gray-400">{d}</span></span></XLink></Card>))}</div>
+      {/* Foodics report hub: flat tiles with a thin outline, the report's name on the left and an arrow on the right, 4 a row */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">{hub[1].map(([k, t, d]) => (
+        <XLink key={k} to={k.startsWith("#") ? k.slice(1) : `/${hubKey}?r=${k}`} title={d}
+          className={cx("group flex min-h-20 items-center justify-between gap-3 rounded-lg border border-gray-400 bg-white px-4 py-3 text-[15px] text-gray-900 transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-50 hover:dark:bg-gray-900", focusRing)}>
+          <span className="min-w-0">{t}</span><RiArrowRightSLine className="size-6 shrink-0" aria-hidden="true" /></XLink>))}</div>
     </>);
   return <Report key={hubKey + r} hubKey={hubKey} rk={r} back={() => nav("/" + hubKey)} />;
 }
@@ -299,18 +302,19 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
       <table><thead><tr>${B.head.map(h => `<th class="${h[2] ? "n" : ""}">${e(h[0])}</th>`).join("")}</tr></thead><tbody>${B.rows.map(r => `<tr>${r.map((c, i) => `<td class="${B.head[i]?.[2] ? "n" : ""}">${e(c)}</td>`).join("")}</tr>`).join("")}${B.foot && B.rows.length ? `<tr>${B.foot.map((c, i) => `<td class="${B.head[i]?.[2] ? "n" : ""}"><b>${e(c)}</b></td>`).join("")}</tr>` : ""}</tbody></table><script>print()</script>`); w.document.close(); };
   return (
     <>
+      {/* Foodics report header: Back above the title; the report's filters, Export and Print beside it */}
+      <Button type="button" variant="ghost" className="-ms-3 mb-1 gap-1 font-normal" onClick={back}><RiArrowLeftSLine className="size-5" />Back</Button>
       <PageBreadcrumb pageTitle={rk === "sales" ? DIMS.find(d => d[0] === dim)?.[1] || name : name} />
-      <Card className="mb-6 flex flex-col gap-3 p-4 xl:flex-row xl:items-center">
-        <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <Button type="button" variant="secondary" className="aspect-square p-2.5 self-start" aria-label="Back" onClick={back}><RiArrowLeftSLine className="size-5" /></Button>
+      <PageActions>
+        <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           {rk === "sales" && <SelectNative aria-label="Report" className="sm:w-52" value={dim} onChange={e => { setDim(e.target.value); if (group === e.target.value) setGroup(""); }}>{DIMS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</SelectNative>}
           {rk === "sales" && <SelectNative aria-label="Group By" className="sm:w-44" value={group} onChange={e => setGroup(e.target.value)}>{GROUPS.filter(g => g[0] !== dim).map(([v, t]) => <option key={v} value={v}>Group By: {t}</option>)}</SelectNative>}
           <FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setBranch(selList(branch).filter(id => inSel(v, branches.find(b => b.id === id)?.brandId)).join(",")); }} all="All Brands" options={brands.filter(live).map(b => ({ value: String(b.id), label: String(b.name) }))} />
           <FilterSelect multiple title="Store" value={branch} onChange={v => setBranch(v)} all="All Stores" options={branches.filter(b => live(b) && b.active !== false && inSel(brand, b.brandId)).map(b => ({ value: String(b.id), label: String(b.name) }))} />
           <div className="sm:w-60"><RangeInput from={from} to={to} onChange={(a, b) => { if (a) { setFrom(a); setTo(b || a); } }} /></div>
         </div>
-        <div className="flex gap-3">{loading && <span className="self-center text-sm text-gray-500 dark:text-gray-400">Loading…</span>}<Button type="button" variant="secondary" disabled={!B} onClick={exportCsv} className="gap-2"><RiDownload2Line className="size-5" />Export</Button><Button type="button" variant="secondary" disabled={!B} onClick={print}>Print</Button></div>
-      </Card>
+        <div className="flex gap-2">{loading && <span className="self-center text-sm text-gray-500 dark:text-gray-400">Loading…</span>}<Button type="button" variant="secondary" disabled={!B} onClick={exportCsv} className="gap-2"><RiDownload2Line className="size-5" />Export</Button><Button type="button" variant="secondary" disabled={!B} onClick={print}>Print</Button></div>
+      </PageActions>
       {err ? <Callout variant="error" title="Couldn't load the report">{err}</Callout>
         : !B ? <Card className="text-center text-sm text-gray-500 dark:text-gray-400">Loading report…</Card>
         : <>

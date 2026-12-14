@@ -73,10 +73,12 @@ const DrawerContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DrawerPrimitives.Content> & {
     // local change: which edge the drawer opens from (Tremor's default is the right)
     side?: "left" | "right"
+    // local change: centered — the Foodics Console filter pop-up (a centered window instead of a side panel), in the back office
+    centered?: boolean
     // local change: overlay={false} for a drawer used with modal={false} (Radix draws no overlay then, and the content sits inside it)
     overlay?: boolean
   }
->(({ className, side = "right", overlay = true, onOpenAutoFocus, onCloseAutoFocus, ...props }, forwardedRef) => {
+>(({ className, side = "right", centered = false, overlay = true, onOpenAutoFocus, onCloseAutoFocus, ...props }, forwardedRef) => {
   // local change: focus goes back to what opened the drawer (Radix only does this for a Trigger)
   const back = useReturnFocus(onOpenAutoFocus, onCloseAutoFocus)
   const content = (
@@ -96,6 +98,8 @@ const DrawerContent = React.forwardRef<
             side === "left"
               ? "data-[state=closed]:animate-drawer-slide-out-left data-[state=open]:animate-drawer-slide-in-left"
               : "data-[state=closed]:animate-drawer-slide-right-and-fade data-[state=open]:animate-drawer-slide-left-and-fade",
+            // centered (back office only): a 512px window in the middle of the screen, like a Dialog
+            centered && "in-[.bo]:inset-auto in-[.bo]:left-1/2 in-[.bo]:top-1/2 in-[.bo]:max-h-[85dvh] in-[.bo]:w-[95vw] in-[.bo]:max-w-lg in-[.bo]:-translate-x-1/2 in-[.bo]:-translate-y-1/2 in-[.bo]:p-0 in-[html.bo:not(.dark)]:border-transparent in-[.bo]:shadow-(--shadow-fx) in-[.bo]:data-[state=open]:animate-dialog-content-show in-[.bo]:[&>*]:mx-0 in-[.bo]:[&>*]:px-5 in-[.bo]:[&>*:first-child]:border-b in-[.bo]:[&>*:first-child]:border-gray-200 in-[.bo]:[&>*:first-child]:py-4 dark:in-[.bo]:[&>*:first-child]:border-gray-800 in-[.bo]:[&>*:last-child]:mx-0 in-[.bo]:[&>*:last-child]:mb-0 in-[.bo]:[&>*:last-child]:py-4",
             focusRing,
             className,
           )}
