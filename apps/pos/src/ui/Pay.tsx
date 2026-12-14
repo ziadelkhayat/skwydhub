@@ -55,7 +55,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse, on
     onDone({ method: pm.name, type: pm.type, methodId: pm.id, ...(pm.type === "gift" && gi && typeof gi === "object" ? { giftCode: gi.code } : {}), tendered: rnd(cash ? paid : total, dec), change: rnd(cash ? change : 0, dec),
       ...(cash && c2 && a2 ? { tendered1: a1, tendered2: a2, currency2: c2.code, rate2: c2.rate, decimals2: c2.dec } : {}) }); };
   const box = (which: 1 | 2) => { const on = cur === which, v = which === 1 ? (touched ? v1 : v2 ? "" : String(total)) : v2;
-    return <Pressable onPress={() => setCur(which)} style={({ pressed }) => [tileSurface(pressed, on), { flex: 1, height: 56, paddingHorizontal: 14, justifyContent: "center" }]}>
+    return <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setCur(which)} style={({ pressed }) => [tileSurface(pressed, on), { flex: 1, height: 56, paddingHorizontal: 14, justifyContent: "center" }]}>
       <T size={12} color={C.mut}>{which === 1 ? "Main currency" : c2!.code}</T><T w="s" size={20} style={TAB}>{v === "" ? "0" : which === 1 ? m(+v) : c2!.code + " " + num2(+v, c2!.dec)}</T></Pressable>; };
   return (
     <Sheet title={title || "Payment"} width={820} onClose={() => { if (!busy) onDone(null); }} footer={<>

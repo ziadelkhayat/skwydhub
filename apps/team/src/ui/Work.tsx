@@ -15,7 +15,7 @@ export function Tasks() {
   const today = bizToday(), open = (l || []).filter(t => t.status !== "done"), done = (l || []).filter(t => t.status === "done");
   const Row = ({ t }: { t: any }) => { const dn = t.status === "done", late = !dn && t.dueDay && String(t.dueDay).slice(0, 10) < today;
     return (
-      <Pressable onPress={() => tick(t)} disabled={busy === t.id} style={{ flexDirection: "row", gap: 12, padding: 12, alignItems: "flex-start", opacity: busy === t.id ? 0.5 : 1 }}>
+      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: dn, disabled: busy === t.id }} onPress={() => tick(t)} disabled={busy === t.id} style={{ flexDirection: "row", gap: 12, padding: 12, alignItems: "flex-start", opacity: busy === t.id ? 0.5 : 1 }}>
         <Avatar icon="task" bg={dn ? C.okBg : C.brand50} fg={dn ? C.ok : C.brand} />
         <View style={{ flex: 1, gap: 2 }}><T w="s" color={dn ? C.mut : C.ink} style={dn ? { textDecorationLine: "line-through" } : undefined}>{t.title}</T>
           {t.notes ? <T size={13} color={C.mut}>{t.notes}</T> : null}
@@ -84,7 +84,7 @@ export function Guides({ onDot }: { onDot: (n: boolean) => void }) {
       <Input icon="search" value={q} onChangeText={setQ} placeholder="Search" accessibilityLabel="Search" />
       {cats.length > 1 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>{["", ...cats].map(c => <Btn key={c || "all"} kind={cat === c ? "primary" : "outline"} height={36} label={c || "All"} accessibilityState={{ selected: cat === c }} onPress={() => setCat(c)} />)}</ScrollView> : null}
       <Card style={{ padding: 4 }}>{kb === null ? <T color={C.mut} style={{ padding: 16 }}>Loading…</T> : f.length ? f.map(a => (
-        <Pressable key={a.id} onPress={() => view(a)} style={{ flexDirection: "row", gap: 12, padding: 12, alignItems: "center" }}>
+        <Pressable key={a.id} accessibilityRole="button" onPress={() => view(a)} style={{ flexDirection: "row", gap: 12, padding: 12, alignItems: "center" }}>
           <Avatar icon="kb" />
           <View style={{ flex: 1 }}><T w="s">{a.title}</T><T size={13} color={C.mut}>{a.category}{a.pinned ? " · Pinned" : ""}</T></View>
           {a.ack && !a.readAt ? <T w="b" size={13} color={C.bad}>To read</T> : null}

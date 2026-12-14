@@ -13,8 +13,8 @@ export function Sheet({ title, onClose, width = 680, children, footer }: { title
   const kbH = useKbHeight();
   return (
     <Modal transparent animationType="none" visible onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Close" onPress={onClose} onTouchStart={touched} {...({ onPointerDown: touched } as any)} style={{ flex: 1, backgroundColor: C.scrim, alignItems: "center", justifyContent: "center", padding: 24, paddingBottom: 24 + kbH }}>
-        <Pressable onPress={() => {}} style={[{ width: "100%", maxWidth: width, maxHeight: "92%", backgroundColor: C.card, borderRadius: R.lg, borderWidth: 1, borderColor: C.line, overflow: "hidden" }, shadowLg]}>
+      <Pressable accessible={false} accessibilityLabel="Close" onPress={onClose} onTouchStart={touched} {...({ onPointerDown: touched } as any)} style={{ flex: 1, backgroundColor: C.scrim, alignItems: "center", justifyContent: "center", padding: 24, paddingBottom: 24 + kbH }}>
+        <Pressable accessible={false} onPress={() => {}} style={[{ width: "100%", maxWidth: width, maxHeight: "92%", backgroundColor: C.card, borderRadius: R.lg, borderWidth: 1, borderColor: C.line, overflow: "hidden" }, shadowLg]}>
           <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 1, borderColor: C.line }}>
             <T w="s" size={18} style={{ flex: 1 }} numberOfLines={1}>{title}</T>
             <IconBtn kind="ghost" icon="x" label="Close" size={40} onPress={onClose} />
@@ -67,7 +67,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, st
     return (
       <>
         {/* the cart stays in view but can't be changed while the options are open */}
-        {area.cover ? <Pressable accessibilityLabel="Close options" onPress={() => onDone(null)} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: area.cover, zIndex: 29 }} /> : null}
+        {area.cover ? <Pressable accessibilityRole="button" accessibilityLabel="Close options" onPress={() => onDone(null)} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: area.cover, zIndex: 29 }} /> : null}
         <View style={{ position: "absolute", left: area.left, top: area.top, right: 0, bottom: kbH, backgroundColor: C.menuBg, zIndex: 30 }}>
           <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 18, paddingVertical: 12, backgroundColor: C.card, borderBottomWidth: 1, borderColor: C.line }}>
             <View style={{ flex: 1 }}><T w="s" size={17} numberOfLines={1}>{name}</T>{step ? null : <T size={13} color={C.mut}>{money(basePrice)}</T>}</View>
@@ -125,9 +125,9 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, st
                 <Pressable key={o.id} accessibilityRole="button" accessibilityLabel={o.name + (n ? ", " + n + " picked" : "")} disabled={dis && !n} onPress={() => tap(gi, o)}
                   style={({ pressed }) => ({ ...tileSurface(pressed, !!n), width: 140, height: 96, padding: 10, justifyContent: "space-between", opacity: dis && !n ? 0.45 : 1 })}>
                   <T w={n ? "s" : "m"} size={14} numberOfLines={2} color={n ? C.brand600 : C.ink} style={{ paddingRight: n ? 22 : 0 }}>{o.name}</T>
-                  <T size={12} color={o.oos ? C.warn : C.mut}>{o.oos ? "Out of stock" : o.price ? "+" + money(o.price) : ""}</T>
+                  <T size={12} color={o.oos ? C.warn : C.mut} style={{ paddingRight: n && l.multi && mx !== 1 ? 40 : 0 }}>{o.oos ? "Out of stock" : o.price ? "+" + money(o.price) : ""}</T>
                   {n ? <Count n={l.multi && mx !== 1 ? n : "✓"} tone="brand" style={{ position: "absolute", top: 6, right: 6, paddingHorizontal: 5 }} /> : null}
-                  {n && l.multi && mx !== 1 ? <IconBtn icon="minus" label={"One less " + o.name} size={28} iconSize={14} onPress={() => tap(gi, o, -1)} style={{ position: "absolute", right: 6, bottom: 6, borderRadius: 14 }} /> : null}
+                  {n && l.multi && mx !== 1 ? <IconBtn icon="minus" label={"One less " + o.name} hitSlop={6} size={36} iconSize={16} onPress={() => tap(gi, o, -1)} style={{ position: "absolute", right: 6, bottom: 6, borderRadius: 18 }} /> : null}
                 </Pressable>); })}
           </View>
         </View>))}
@@ -162,7 +162,7 @@ export function ComboPicker({ name, basePrice, groups, money, onDone, area, edit
   const kbH = useKbHeight(), cols = 4, gap = 10, tw = Math.floor((area.width - 36 - gap * (cols - 1)) / cols);
   return (
     <>
-      {area.cover ? <Pressable accessibilityLabel="Close combo" onPress={() => onDone(null)} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: area.cover, zIndex: 29 }} /> : null}
+      {area.cover ? <Pressable accessibilityRole="button" accessibilityLabel="Close combo" onPress={() => onDone(null)} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: area.cover, zIndex: 29 }} /> : null}
       <View style={{ position: "absolute", left: area.left, top: area.top, right: 0, bottom: kbH, backgroundColor: C.menuBg, zIndex: 30 }}>
         <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 18, paddingVertical: 12, backgroundColor: C.card, borderBottomWidth: 1, borderColor: C.line }}>
           <View style={{ flex: 1 }}><T w="s" size={17} numberOfLines={1}>{name}</T><T size={13} color={C.mut}>Combo · {money(basePrice)}</T></View>

@@ -94,7 +94,7 @@ export function Deliveries({ d, open, setOpen }: { d: Drv; open: any; setOpen: (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "center" }}><T w="s" size={20} style={{ flex: 1 }}>My Orders</T><Btn height={38} label="Refresh" onPress={d.poll} /></View>
       {d.l === null ? <Card style={{ padding: 16 }}><T color={C.mut}>Loading…</T></Card> : live.length ? live.map(o => (
-        <Pressable key={o.id} onPress={() => setOpen(o)}><Card style={{ padding: 14, gap: 4 }}>
+        <Pressable key={o.id} accessibilityRole="button" onPress={() => setOpen(o)}><Card style={{ padding: 14, gap: 4 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><T w="s" size={17}>{o.no ? "Order " + o.no : "Order"}</T><Pill text={DS[o.driverStatus] || o.driverStatus} tone={o.driverStatus === "picked" ? "ok" : o.driverStatus === "assigned" ? "warn" : "brand"} /><View style={{ flex: 1 }} /><T w="s">{money(o.total)}</T></View>
           <T size={13} color={C.mut}>{o.customerName || "Customer"} · {addrShort(o.address) || "No address"}</T>
           <T size={13} color={C.mut}>{o.branch?.name || ""}{o.assignedAt ? " · assigned " + hm(o.assignedAt) : ""}</T>
