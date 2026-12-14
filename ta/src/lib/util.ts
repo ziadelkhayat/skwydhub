@@ -6,7 +6,9 @@ export const ls = {
 };
 /** company settings (currency, decimals) like the current portal */
 export const coSet = (): any => peek("settings").find(r => r.id === "company") || {};
-export const money = (n: any) => { const c = coSet(); const dec = c.priceDecimals === 0 || c.priceDecimals === "0" ? 0 : +c.priceDecimals || 2;
+/** the decimals prices and totals are shown and rounded to (the company's currency setting; 2 when not set) */
+export const priceDec = (c: any = coSet()) => c.priceDecimals === 0 || c.priceDecimals === "0" ? 0 : +c.priceDecimals || 2;
+export const money = (n: any) => { const c = coSet(); const dec = priceDec(c);
   const sym = String(c.currencySymbol || "").trim() || c.currency || "USD"; const v = (+n || 0).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
   return /[\p{L}.]$/u.test(sym) ? sym + " " + v : sym + v; };
 export const fmtDateTime = (v?: string | null) => { if (!v) return "—"; const d = new Date(v); return isNaN(+d) ? "—" : fmtDate(v) + " " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); };

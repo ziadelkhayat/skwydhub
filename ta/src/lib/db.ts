@@ -159,6 +159,12 @@ export async function putSetting(id: string, path: string[], value: unknown) {
   const r = await sb.rpc("skwyd_setting_set", { p_id: id, p_path: path, p_value: value ?? null }); if (r.error) throw r.error;
   refresh("settings");
 }
+/** Add or change entries of a settings list (coupons, gift cards, …) by their id, in one step in the database, so entries
+ *  saved meanwhile elsewhere are kept; replace swaps an entry whole instead of changing only the fields given. */
+export async function putListEntries(id: string, entries: Record<string, any>[], replace = false) {
+  const r = await sb.rpc("skwyd_setting_list_put", { p_id: id, p_entries: entries, p_replace: replace }); if (r.error) throw r.error;
+  refresh("settings");
+}
 /** Set the tags of one order, store, … (kind "order", "branch", …) in the shared "tags" document; an empty list clears them. */
 export async function putTags(kind: string, id: string, ids: string[]) { await putSetting("tags", ["on", kind, id], ids.length ? ids : null); }
 /** soft delete (the portal keeps deleted rows under the Deleted tab) */
