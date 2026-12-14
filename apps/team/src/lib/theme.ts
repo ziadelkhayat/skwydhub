@@ -1,18 +1,18 @@
 // Tremor look (the same as the React back office): Tremor blue (blue-500, pressed blue-600), Tailwind grays, 6px controls and 8px cards.
 export const C = {
-  brand: "#3B82F6", brand600: "#2563EB", brand500: "#3B82F6", brand50: "#EFF6FF", brand100: "#DBEAFE",   // Tremor blue-500 / 600 / 50 / 100
+  brand: "#2B7FFF", brand600: "#155DFC", brand500: "#2B7FFF", brand50: "#EFF6FF", brand100: "#DBEAFE",   // Tremor blue-500 / 600 / 50 / 100
   bg: "#FFFFFF", bg2: "#F9FAFB", card: "#FFFFFF",
-  ink: "#111827", ink2: "#374151", mut: "#6B7280", mut2: "#9CA3AF",
-  line: "#E5E7EB", line2: "#F3F4F6", field: "#D1D5DB",
-  ok: "#065F46", okBg: "#ECFDF5", okRing: "#05966933", warn: "#854D0E", warnBg: "#FEFCE8", warnRing: "#CA8A0433", bad: "#DC2626", bad800: "#991B1B", badBg: "#FEF2F2", badRing: "#DC262633", brand800: "#1E3A8A", brandRing: "#3B82F64D", grayRing: "#6B72804D",
+  ink: "#101828", ink2: "#364153", mut: "#6A7282", mut2: "#99A1AF",
+  line: "#E5E7EB", line2: "#F3F4F6", field: "#D1D5DC",
+  ok: "#006045", okBg: "#ECFDF5", okRing: "#00996633", warn: "#894B00", warnBg: "#FEFCE8", warnRing: "#D0870033", bad: "#E7000B", bad800: "#9F0712", badBg: "#FEF2F2", badRing: "#E7000B33", brand800: "#1C398E", brandRing: "#2B7FFF4D", grayRing: "#6A72824D",
   // the same roles as the POS palette
   surface: "#FFFFFF",          // buttons, fields, option cards, windows (Tremor secondary / input: white)
-  brandDeep: "#2563EB",        // a blue button while pressed (Tremor primary hover: a shade darker)
-  badOn: "#B91C1C",            // a red button while pressed (Tremor destructive hover: red-700)
-  okOn: "#064E3B",             // a green button while pressed (emerald-900)
+  brandDeep: "#155DFC",        // a blue button while pressed (Tremor primary hover: a shade darker)
+  badOn: "#C10007",            // a red button while pressed (Tremor destructive hover: red-700)
+  okOn: "#004F3B",             // a green button while pressed (emerald-900)
   onBrand: "#FFFFFF",          // text and icons on a solid blue, red, green or dark fill
   onBrandMut: "#DBEAFE",       // small text on a solid blue fill (blue-100)
-  fill: "#E5E7EB", fillOn: "#D1D5DB",   // Tremor light button (gray-200, pressed gray-300)
+  fill: "#E5E7EB", fillOn: "#D1D5DC",   // Tremor light button (gray-200, pressed gray-300)
   grayBg: "#F3F4F6",           // Tremor Tabs' grey strip, a neutral tinted box (gray-100)
   ink3: "#475467",             // a count on a grey badge
   scrim: "rgba(16,24,40,0.45)",   // behind a window
