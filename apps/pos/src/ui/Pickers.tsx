@@ -33,8 +33,9 @@ export type Picked = { options: { id: string; modifierId: string; name: string; 
 // edit: a cart line being changed (its options start picked, its note is filled in, and the button says Save)
 // area: the menu's place on the register (option W): the options open there, big for touch, and the cart stays in view; without it, a window
 // step: an item picked in a combo; no quantity, and the button goes on to the next choice
-export function ModPicker({ name, basePrice, data, money, onDone, edit, area, step }: { name: string; basePrice: number; data: ModData; money: (n: number) => string; onDone: (r: Picked | null) => void; edit?: { options: { id: string; modifierId?: string }[]; note?: string; qty?: number };
-  area?: { left: number; top: number; width: number; cover?: number }; step?: boolean }) {
+// onRemove: a cart line being changed can be taken off the cart from here (Remove item, as the web POS)
+export function ModPicker({ name, basePrice, data, money, onDone, edit, area, step, onRemove }: { name: string; basePrice: number; data: ModData; money: (n: number) => string; onDone: (r: Picked | null) => void; edit?: { options: { id: string; modifierId?: string }[]; note?: string; qty?: number };
+  area?: { left: number; top: number; width: number; cover?: number }; step?: boolean; onRemove?: () => void }) {
   const links = data.links.map(l => ({ ...l, opts: data.options.filter(o => o.modifierId === l.modifierId) }));
   const [sel, setSel] = useState<Record<string, number>[]>(() => links.map(l => { const m: Record<string, number> = {};
     if (edit) { edit.options.forEach(o => { if (l.opts.some(y => y.id === o.id) && (!o.modifierId || o.modifierId === l.modifierId)) m[o.id] = (m[o.id] || 0) + 1; }); return m; }
@@ -98,6 +99,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, st
           {err ? <T size={14} color={C.bad} style={{ paddingHorizontal: 18, paddingBottom: 6 }}>{err}</T> : null}
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingVertical: 14, backgroundColor: C.card, borderTopWidth: 1, borderColor: C.line }}>
             <Input value={note} onChangeText={setNote} placeholder="Note for this item" accessibilityLabel="Item note" height={56} size={14} style={{ flex: 1, paddingHorizontal: 16 }} />
+            {onRemove ? <RemoveBtn onPress={onRemove} /> : null}
             {step ? null : <Stepper value={qty} onLess={() => setQty(q => Math.max(1, q - 1))} onMore={() => setQty(q => Math.min(99, q + 1))} lessLabel="One less" moreLabel="One more" w={56} h={56} iconSize={22} color={C.brand} size={16} />}
             <Btn kind="primary" height={56} style={{ paddingHorizontal: 24 }} onPress={ok}>
               <T w="s" size={16} color={C.onBrand}>{step ? (price() ? "Next · +" + money(price()) : "Next") : (edit ? "Save · " : "Add · ") + money(price() * qty)}</T></Btn>
@@ -109,6 +111,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, st
   return (
     <Sheet title={name} onClose={() => onDone(null)} footer={<>
       <T size={13} color={C.bad} style={{ flex: 1 }}>{err}</T>
+      {onRemove ? <RemoveBtn onPress={onRemove} h={48} /> : null}
       <Btn label="Cancel" height={48} onPress={() => onDone(null)} />
       <Btn kind="primary" height={48} label={edit ? "Save · " + money(price()) : "Add · " + money(price())} onPress={ok} />
     </>}>
@@ -234,12 +237,18 @@ export function NumberAsk({ title, initial = "", money, onDone }: { title: strin
   );
 }
 
+// Remove item (red, with a bin): takes the line off the cart, in the note and options windows (as the web POS)
+const RemoveBtn = ({ onPress, h = 56 }: { onPress: () => void; h?: number }) =>
+  <Btn kind="danger" height={h} onPress={onPress} style={{ flexDirection: "row", gap: 8, paddingHorizontal: 18 }}><Icon name="trash" size={20} color={C.onBrand} /><T w="s" size={h > 50 ? 16 : 15} color={C.onBrand}>Remove item</T></Btn>;
+
 // a cart line's note (printed on the kitchen ticket); the line's discount is the item discount window (Pops.tsx ItemDiscWin, from the line's Discount button)
 // area: the cart's place on the register (option G): the cart column turns into the note editor and the menu stays as it is; without it, a window
-export type LineEdit = { note: string };
-export function LineExtras({ name, unit, note, money, onDone, area }: { name: string; unit: number; note?: string; money: (n: number) => string; onDone: (r: LineEdit | null) => void; area?: { top: number; width: number } }) {
+// canRemove: Remove item shows (a line with nothing sent to the kitchen yet, as the web POS); it answers { remove: true }
+export type LineEdit = { note: string; remove?: boolean };
+export function LineExtras({ name, unit, note, money, onDone, area, canRemove }: { name: string; unit: number; note?: string; money: (n: number) => string; onDone: (r: LineEdit | null) => void; area?: { top: number; width: number }; canRemove?: boolean }) {
   const [n, setN] = useState(note || ""), kbH = useKbHeight();
   const save = () => onDone({ note: n.trim() });
+  const remove = canRemove ? <RemoveBtn onPress={() => onDone({ note: n.trim(), remove: true })} h={area ? 52 : 48} /> : null;
   if (area) return (
     <View style={{ position: "absolute", left: 0, top: area.top, width: area.width, bottom: kbH, backgroundColor: C.card, borderRightWidth: 1, borderColor: C.line, zIndex: 30 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderColor: C.line }}>
@@ -249,13 +258,14 @@ export function LineExtras({ name, unit, note, money, onDone, area }: { name: st
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
         <Input value={n} onChangeText={setN} multiline autoFocus placeholder="Item note: no onions, extra spicy…" accessibilityLabel="Item note" height={120} size={14} />
       </ScrollView>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, borderColor: C.line }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, borderColor: C.line }}>
+        {remove}{remove ? <View style={{ flex: 1 }} /> : null}
         <Btn kind="primary" height={52} style={{ paddingHorizontal: 30 }} onPress={save}><T w="s" size={16} color={C.onBrand}>Save</T></Btn>
       </View>
     </View>
   );
   return (
-    <Sheet title={"Note · " + name} onClose={() => onDone(null)} footer={<><View style={{ flex: 1 }} /><Btn label="Cancel" height={48} onPress={() => onDone(null)} /><Btn kind="primary" height={48} label="Save" onPress={save} /></>}>
+    <Sheet title={"Note · " + name} onClose={() => onDone(null)} footer={<>{remove}<View style={{ flex: 1 }} /><Btn label="Cancel" height={48} onPress={() => onDone(null)} /><Btn kind="primary" height={48} label="Save" onPress={save} /></>}>
       <Input value={n} onChangeText={setN} multiline placeholder="No onions, extra spicy…" accessibilityLabel="Item note" height={64} />
     </Sheet>
   );

@@ -1,7 +1,7 @@
 // The call center's item windows (its own Tremor copies of the POS ones, in pages/cc/cc-items.tsx): the modifier window (option tiles, Add · price)
 // and the variant window, opened in the menu's place with the cart in view on the left. answers { options, unitPrice, mods, note }.
 import { createRoot } from "react-dom/client";
-import { ModPicker, VariantPicker } from "../pages/cc/cc-items";
+import { ModPicker, PriceAsk, VariantPicker } from "../pages/cc/cc-items";
 
 type Opt = { id: string; modifierId: string; name: string; price: number; oos?: boolean };
 type Link = { modifierId: string; min?: number; max?: number; free?: number; multi?: boolean; defaults?: string[] };
@@ -36,8 +36,12 @@ export function pickModsPos(o: PickIn): Promise<(PickOut & { qty?: number; remov
       ...(o.edit ? { disc: o.edit.disc ? { kind: o.edit.disc.kind, v: +o.edit.disc.v || 0 } : { kind: "pct" as const, v: 0 } } : {}) })} />);
 }
 
-export function pickVariantPos<V extends { name: string; price: number; id?: string }>(o: { name: string; setName: string; variants: V[]; money: (n: number) => string }): Promise<V | null> {
-  const list = (o.variants || []).filter(v => v && v.name); if (list.length < 2) return Promise.resolve(list[0] || null);
-  return host<V>(done => <VariantPicker name={o.name} setName={o.setName} money={o.money} list={list.map((v, i) => ({ name: v.name, price: +v.price || 0, id: String(v.id ?? i) }))} area={AREA}
-    onDone={id => done(id == null ? null : list.find((v, i) => String(v.id ?? i) === id) || null)} />);
+// an out-of-stock variant shows greyed out and can't be picked; a single variant is taken as it is (only when it is in stock)
+export function pickVariantPos<V extends { name: string; price: number; id?: string; oos?: boolean }>(o: { name: string; setName: string; variants: V[]; money: (n: number) => string }): Promise<V | null> {
+  const list = (o.variants || []).filter(v => v && v.name); if (list.length < 2) return Promise.resolve(list[0] && !list[0].oos ? list[0] : null);
+  return host<V>(done => <VariantPicker name={o.name} setName={o.setName} money={o.money} list={list.map((v, i) => ({ name: v.name, price: +v.price || 0, id: String(v.id ?? i), oos: !!v.oos }))} area={AREA}
+    onDone={id => done(id == null ? null : list.find((v, i) => String(v.id ?? i) === id && !v.oos) || null)} />);
 }
+
+// an open-price item: its price asked first (null: closed)
+export const askPricePos = (o: { name: string; money: (n: number) => string }) => host<number>(done => <PriceAsk name={o.name} money={o.money} area={AREA} onDone={done} />);
