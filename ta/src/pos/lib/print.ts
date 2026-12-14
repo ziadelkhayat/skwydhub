@@ -11,7 +11,7 @@ export const printers = (device: Row): Printer[] => { const s = device.settings 
 
 const APP_DEF = { rcptInvoice: true, rcptCustomer: true, rcptTax: true, rcptSource: false, showOrderNo: true, showSubtotal: true, phoneOnPickup: true, printLang: "main", kitchenSort: "added" };
 export const appSet = (S: Data, brandId?: string) => ({ ...APP_DEF, ...(S.settings.find(x => x.id === "app") || {}), ...(S.settings.find(x => x.id === "brand_" + (brandId || "")) || {}) }) as any;
-const modLines = (i: any, hideFree?: boolean): string[] => {
+export const modLines = (i: any, hideFree?: boolean): string[] => {
   if (Array.isArray(i.options) && i.options.length) { const t: { name: string; n: number }[] = []; i.options.forEach((x: any) => { if (hideFree && !+x.price && !String(x.id || "").startsWith("cmb:")) return; /* a combo's choices always show */ const f = t.find(y => y.name === x.name); if (f) f.n++; else t.push({ name: x.name, n: 1 }); });
     return [...t.map(x => (x.n > 1 ? x.n + "× " : "") + x.name), ...(i.note ? ["Note: " + i.note] : [])]; }
   return String(i.mods || "").split(" · ").flatMap(p => (p.startsWith("Note: ") ? [p] : p.split(", "))).map(x => x.trim()).filter(Boolean);
