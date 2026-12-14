@@ -64,7 +64,7 @@ const Searchbar = React.forwardRef<HTMLInputElement, InputProps>(
           type={type}
           className={cx(
             inputStyles({ hasError, enableStepper }),
-            "pl-8",
+            "ps-8",
             inputClassName,
           )}
           {...props}
@@ -72,7 +72,7 @@ const Searchbar = React.forwardRef<HTMLInputElement, InputProps>(
         <div
           className={cx(
             // base
-            "pointer-events-none absolute bottom-0 left-2 flex h-full items-center justify-center",
+            "pointer-events-none absolute bottom-0 start-2 flex h-full items-center justify-center",
             // text color
             "text-gray-500 dark:text-gray-400",
           )}

@@ -37,7 +37,7 @@ export interface Theme { accent?: string; bg?: string; logo?: string; cover?: st
 export interface Cfg {
   enabled?: boolean; tagline?: string; banner?: string; cuisines?: string; footer?: string; gmapsKey?: string;
   social?: { phone?: string; whatsapp?: string; instagram?: string; facebook?: string; tiktok?: string; website?: string };
-  theme?: Theme; modes?: Partial<Record<Mode, boolean>>; branches?: Record<string, BranchCfg>;
+  theme?: Theme; lang?: "en" | "ar"; modes?: Partial<Record<Mode, boolean>>; branches?: Record<string, BranchCfg>;
   checkout?: { schedule?: boolean; scheduleDays?: number; slot?: number; email?: string; notes?: boolean; terms?: string; whatsapp?: boolean; pay?: { cash?: boolean; card?: boolean } };
   show?: { search?: boolean; desc?: boolean; soldOut?: boolean; cur2?: boolean };
 }

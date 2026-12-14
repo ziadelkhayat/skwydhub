@@ -15,9 +15,10 @@ import { comboSlots, kidsOf, lineKey, modData, itRule, priceOf, rnd, type Link }
 import { useFocusBack } from "@/lib/focus-back";
 import { useOrder, type ItemOpen } from "../lib/store";
 import type { CartLine, Option, Product } from "../lib/types";
+import { t as tr } from "../lib/i18n";
 
 const NUTL: [string, string, string][] = [["calories", "Calories", "kcal"], ["fat", "Total fat", "g"], ["satFat", "Saturated fat", "g"], ["transFat", "Trans fat", "g"], ["cholesterol", "Cholesterol", "mg"], ["carbs", "Carbohydrate", "g"],
-  ["fiber", "Fiber", "g"], ["sugars", "Total sugars", "g"], ["addedSugars", "Added sugars", "g"], ["protein", "Protein", "g"], ["salt", "Salt", "g"], ["sodium", "Sodium", "mg"], ["caffeine", "Caffeine", "mg"]];
+  ["fiber", tr("Fiber"), "g"], ["sugars", tr("Total sugars"), "g"], ["addedSugars", tr("Added sugars"), "g"], ["protein", tr("Protein"), "g"], ["salt", tr("Salt"), "g"], ["sodium", tr("Sodium"), "mg"], ["caffeine", tr("Caffeine"), "mg"]];
 type Sel = Map<string, number>[];
 const cnt = (m: Map<string, number>) => [...m.values()].reduce((a, n) => a + n, 0);
 const units = (l: Link, m: Map<string, number>) => l.list.flatMap(x => Array(m.get(x.id) || 0).fill(x) as Option[]);
@@ -27,7 +28,7 @@ const roundBtn = "size-9 rounded-full border-0 p-0 text-gray-700 hover:bg-gray-1
 async function shareItem(p: Product, brand: string, toast: (t: string) => void) {
   const u = new URL(location.href); u.searchParams.delete("preview"); u.searchParams.set("item", p.id); u.hash = ""; const url = u.toString();
   if (navigator.share) { try { await navigator.share({ title: p.name, text: p.name + " · " + brand, url }); } catch { /* cancelled */ } return; }
-  try { await navigator.clipboard.writeText(url); toast("Link copied"); } catch { toast("Copy this link: " + url); }
+  try { await navigator.clipboard.writeText(url); toast(tr("Link copied")); } catch { toast(tr("Copy this link: ") + url); }
 }
 
 /** one option group: its name and rule, then its choices — a Tremor RadioGroup when only one can be picked, else Tremor Checkboxes */
@@ -39,7 +40,7 @@ function Group({ id, title, rule, req, done, bad, one, value, onPick, children }
   return (
     <div id={id} className="mt-5 scroll-mt-4">
       <div className="flex items-end justify-between gap-2 px-1"><div><b id={id + "-t"} className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{title}</b><small className="text-xs text-gray-500 dark:text-gray-400">{rule}</small></div>
-        {req && (done ? <Badge variant="success"><RiCheckLine className="size-3.5" aria-label="Done" /></Badge> : <Badge variant={bad ? "error" : "neutral"}>Required</Badge>)}</div>
+        {req && (done ? <Badge variant="success"><RiCheckLine className="size-3.5" aria-label={tr("Done")} /></Badge> : <Badge variant={bad ? "error" : "neutral"}>{tr("Required")}</Badge>)}</div>
       {one ? <RadioGroup aria-labelledby={id + "-t"} aria-required={req || undefined} value={value || ""} onValueChange={v => onPick?.(v)} className={box}>{children}</RadioGroup>
         : <div role="group" aria-labelledby={id + "-t"} className={box}>{children}</div>}
     </div>
@@ -116,14 +117,14 @@ function Body({ it, close }: { it: ItemOpen; close: () => void }) {
     if (!cart.some(i => i.productId === p.id || i.productId === b.id || (p.variants || []).some(v => v.productId === i.productId))) o.buzz();
     const k = lineKey(b.id, chosen, n), ex = cart.findIndex(i => lineKey(i.productId, i.options, i.note) === k);
     o.setCart(ex >= 0 ? cart.map((x, i) => (i === ex ? { ...x, qty: x.qty + qty } : x)) : [...cart, nl]);
-    close(); o.toast(`Added ${qty > 1 ? qty + " × " : ""}${b.name}`);
+    close(); o.toast(tr("Added {x}", { x: (qty > 1 ? qty + " × " : "") + b.name }));
   }
 
   const src = base || p, nut = NUTL.filter(([k]) => src.nutrition?.[k] != null && src.nutrition[k] !== "");
-  const fromV = kids.length && !kid ? Math.min(...kids.map(k => priceOf(at, k.p))) : base ? priceOf(at, base) : 0, shown = (kids.length && !kid ? "From " : "") + usd(fromV), shown2 = show.cur2 === true && fromV ? usd2(fromV) : "";
+  const fromV = kids.length && !kid ? Math.min(...kids.map(k => priceOf(at, k.p))) : base ? priceOf(at, base) : 0, shown = (kids.length && !kid ? tr("From ") : "") + usd(fromV), shown2 = show.cur2 === true && fromV ? usd2(fromV) : "";
   const fav = o.isFav(p.id), favBtn = () => {
-    if (!o.user) { close(); return o.openAuth("Sign in to save your favorites.", () => { o.setSheet(null); if (!o.isFav(p.id)) o.togFav(p.id); o.setItem({ p }); }); }
-    const on = o.togFav(p.id); o.toast(on ? "Added to favorites" : "Removed from favorites");
+    if (!o.user) { close(); return o.openAuth(tr("Sign in to save your favorites."), () => { o.setSheet(null); if (!o.isFav(p.id)) o.togFav(p.id); o.setItem({ p }); }); }
+    const on = o.togFav(p.id); o.toast(on ? tr("Added to favorites") : tr("Removed from favorites"));
   };
   const hdBtn = "size-10 rounded-full border-0 bg-white/90 p-0 text-gray-900 shadow-sm backdrop-blur hover:bg-white dark:bg-gray-950/80 dark:text-gray-50 dark:hover:bg-gray-950/80 [&>svg]:size-5";
 
@@ -133,9 +134,9 @@ function Body({ it, close }: { it: ItemOpen; close: () => void }) {
         <div className="relative">
           {p.image_url ? <img src={p.image_url} alt="" className="aspect-[4/3] w-full object-cover sm:aspect-[16/9]" /> : <div className="h-16" />}
           <div className="absolute inset-x-0 top-0 flex items-center gap-2 p-3">
-            <DialogClose asChild><Button variant="ghost" className={hdBtn} aria-label="Close"><RiCloseLine /></Button></DialogClose><span className="flex-1" />
-            <Button variant="ghost" type="button" className={hdBtn} onClick={() => shareItem(p, o.m.brand.name, o.toast)} aria-label={"Share " + p.name}><RiShareLine /></Button>
-            <Button variant="ghost" type="button" className={cx(hdBtn, fav && "text-red-600 dark:text-red-500")} onClick={favBtn} aria-label={fav ? "Remove from favorites" : "Add to favorites"} aria-pressed={fav}>{fav ? <RiHeart3Fill /> : <RiHeart3Line />}</Button>
+            <DialogClose asChild><Button variant="ghost" className={hdBtn} aria-label={tr("Close")}><RiCloseLine /></Button></DialogClose><span className="flex-1" />
+            <Button variant="ghost" type="button" className={hdBtn} onClick={() => shareItem(p, o.m.brand.name, o.toast)} aria-label={tr("Share ") + p.name}><RiShareLine /></Button>
+            <Button variant="ghost" type="button" className={cx(hdBtn, fav && "text-red-600 dark:text-red-500")} onClick={favBtn} aria-label={fav ? tr("Remove from favorites") : tr("Add to favorites")} aria-pressed={fav}>{fav ? <RiHeart3Fill /> : <RiHeart3Line />}</Button>
           </div>
         </div>
         <div className="px-4 pt-4 pb-6">
@@ -143,22 +144,22 @@ function Body({ it, close }: { it: ItemOpen; close: () => void }) {
           {p.description && <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{p.description}</p>}
           <div className="mt-2 flex flex-wrap items-baseline gap-x-2"><span className="text-base font-semibold text-blue-600 dark:text-blue-400">{shown}</span>{shown2 && <span className="text-xs text-gray-500 dark:text-gray-400">{shown2}</span>}
             {src.nutrition?.calories != null && src.nutrition.calories !== "" && <span className="text-xs text-gray-500 dark:text-gray-400">{src.nutrition.calories} kcal</span>}</div>
-          {(src.allergens || []).length > 0 && <div className="mt-3 flex flex-wrap items-center gap-1.5"><b className="text-xs font-semibold text-gray-700 dark:text-gray-300">Contains</b>{(src.allergens || []).map(a => <Badge key={a} variant="warning">{a}</Badge>)}</div>}
+          {(src.allergens || []).length > 0 && <div className="mt-3 flex flex-wrap items-center gap-1.5"><b className="text-xs font-semibold text-gray-700 dark:text-gray-300">{tr("Contains")}</b>{(src.allergens || []).map(a => <Badge key={a} variant="warning">{a}</Badge>)}</div>}
           {nut.length > 0 && <Accordion type="single" collapsible className="mt-3 rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
-            <AccordionItem value="nut" className="border-b-0"><AccordionTrigger className="px-3">Nutritional values</AccordionTrigger>
-              <AccordionContent className="pb-0"><TableRoot className="border-t border-gray-200 dark:border-gray-800"><Table><TableBody>{nut.map(([k, l, u]) => <TableRow key={k}><TableCell className="py-1.5">{l}</TableCell><TableCell className="py-1.5 text-right font-medium text-gray-900 tabular-nums dark:text-gray-50">{src.nutrition![k]} {u}</TableCell></TableRow>)}</TableBody></Table></TableRoot></AccordionContent></AccordionItem></Accordion>}
+            <AccordionItem value="nut" className="border-b-0"><AccordionTrigger className="px-3">{tr("Nutritional values")}</AccordionTrigger>
+              <AccordionContent className="pb-0"><TableRoot className="border-t border-gray-200 dark:border-gray-800"><Table><TableBody>{nut.map(([k, l, u]) => <TableRow key={k}><TableCell className="py-1.5">{tr(l)}</TableCell><TableCell className="py-1.5 text-end font-medium text-gray-900 tabular-nums dark:text-gray-50">{src.nutrition![k]} {u}</TableCell></TableRow>)}</TableBody></Table></TableRoot></AccordionContent></AccordionItem></Accordion>}
 
-          {kids.length > 1 && <Group id="ig-v" title={(p.variants || []).find(v => v.group)?.group || "Choose one"} rule="Choose 1" req done={!!kid} bad={err === -2}
+          {kids.length > 1 && <Group id="ig-v" title={(p.variants || []).find(v => v.group)?.group || tr("Choose one")} rule={tr("Choose 1")} req done={!!kid} bad={err === -2}
             one value={kid?.id} onPick={id => { const k = kids.find(x => x.p.id === id); if (!k) return; setKid(k.p); setSel(initSel(k.p)); setErr(-1); }}>
             {kids.map(k => <Choice key={k.p.id} id={"iv-" + k.p.id} ctl={<RadioGroupItem id={"iv-" + k.p.id} value={k.p.id} />} name={k.name} price={usd(priceOf(at, k.p))} />)}
           </Group>}
           {links.map((l, gi) => { const s = sel[gi] || new Map<string, number>(), one = l.max === 1, full = l.max > 0 && cnt(s) >= l.max;
-            return <Group key={l.modifierId} id={"ig-" + gi} title={o.m.mgroups[l.modifierId]?.name || "Options"} rule={itRule(l) + (l.free ? ` · ${l.free} free` : "")} req={!!l.min} done={!!l.min && cnt(s) >= l.min} bad={err === gi}
+            return <Group key={l.modifierId} id={"ig-" + gi} title={o.m.mgroups[l.modifierId]?.name || tr("Options")} rule={itRule(l) + (l.free ? " · " + tr("{n} free", { n: l.free }) : "")} req={!!l.min} done={!!l.min && cnt(s) >= l.min} bad={err === gi}
               one={one} value={one ? l.list.find(x => s.has(x.id))?.id : undefined} onPick={id => pick(gi, id, "t")}>
               {l.list.map(x => { const n = s.get(x.id) || 0, on = n > 0;
                 if (l.multi && !one) return <div key={x.id} className="flex items-center gap-3 px-3.5 py-2 text-sm"><span className="flex-1 text-gray-900 dark:text-gray-50">{x.name}</span>{x.price ? <span className="text-gray-500 dark:text-gray-400">+{usd(x.price)}</span> : null}
-                  <span className="flex items-center gap-1"><Button variant="ghost" type="button" className={roundBtn} disabled={!on} onClick={() => pick(gi, x.id, -1)} aria-label={"Less " + x.name}><RiSubtractLine /></Button><b className="w-5 text-center tabular-nums">{n}</b>
-                    <Button variant="ghost" type="button" className={roundBtn} disabled={full} onClick={() => pick(gi, x.id, 1)} aria-label={"More " + x.name}><RiAddLine /></Button></span></div>;
+                  <span className="flex items-center gap-1"><Button variant="ghost" type="button" className={roundBtn} disabled={!on} onClick={() => pick(gi, x.id, -1)} aria-label={tr("Less ") + x.name}><RiSubtractLine /></Button><b className="w-5 text-center tabular-nums">{n}</b>
+                    <Button variant="ghost" type="button" className={roundBtn} disabled={full} onClick={() => pick(gi, x.id, 1)} aria-label={tr("More ") + x.name}><RiAddLine /></Button></span></div>;
                 const cid = "io-" + gi + "-" + x.id, price = x.price ? "+" + usd(x.price) : undefined;
                 // one choice: a Tremor radio (pressing the picked one again clears it when the group is optional); several: Tremor checkboxes
                 if (one) return <Choice key={x.id} id={cid} name={x.name} price={price} ctl={<RadioGroupItem id={cid} value={x.id} onClick={() => { if (on && !l.min) pick(gi, x.id, "t"); }} />} />;
@@ -167,33 +168,33 @@ function Body({ it, close }: { it: ItemOpen; close: () => void }) {
             </Group>; })}
           {slots.map((sl, k) => { const c = cpk[k], ls = lk(c?.id || null);
             return <div key={sl.key}>
-              <Group id={"ig-c" + k} title={sl.title} rule="Choose 1" req done={!!c?.id} bad={cerr === "ig-c" + k} one value={c?.id || undefined} onPick={id => cpickItem(k, id)}>
-                {sl.items.map(i => { const cid = "ic-" + k + "-" + i.p.id; return <Choice key={i.p.id} id={cid} name={i.p.name} off={i.oos} price={i.oos ? "Sold out" : i.extra ? "+" + usd(i.extra) : undefined}
+              <Group id={"ig-c" + k} title={sl.title} rule={tr("Choose 1")} req done={!!c?.id} bad={cerr === "ig-c" + k} one value={c?.id || undefined} onPick={id => cpickItem(k, id)}>
+                {sl.items.map(i => { const cid = "ic-" + k + "-" + i.p.id; return <Choice key={i.p.id} id={cid} name={i.p.name} off={i.oos} price={i.oos ? tr("Sold out") : i.extra ? "+" + usd(i.extra) : undefined}
                   ctl={<RadioGroupItem id={cid} value={i.p.id} disabled={i.oos} />} />; })}
               </Group>
               {c?.id ? ls.map((l, gi) => { const s = c.sel[gi] || new Map<string, number>(), one = l.max === 1, full = l.max > 0 && cnt(s) >= l.max, nm = at.m.products.find(x => x.id === c.id)?.name || "";
-                return <Group key={c.id + l.modifierId} id={"ig-c" + k + "-" + gi} title={nm + ": " + (o.m.mgroups[l.modifierId]?.name || "Options")} rule={itRule(l) + (l.free ? ` · ${l.free} free` : "")} req={!!l.min} done={!!l.min && cnt(s) >= l.min}
+                return <Group key={c.id + l.modifierId} id={"ig-c" + k + "-" + gi} title={nm + ": " + (o.m.mgroups[l.modifierId]?.name || tr("Options"))} rule={itRule(l) + (l.free ? " · " + tr("{n} free", { n: l.free }) : "")} req={!!l.min} done={!!l.min && cnt(s) >= l.min}
                   bad={cerr === "ig-c" + k + "-" + gi} one={one} value={one ? l.list.find(x => s.has(x.id))?.id : undefined} onPick={id => cpick(k, gi, id, "t")}>
                   {l.list.map(x => { const n = s.get(x.id) || 0, on = n > 0, cid = "ico-" + k + "-" + gi + "-" + x.id, price = x.price ? "+" + usd(x.price) : undefined;
                     if (l.multi && !one) return <div key={x.id} className="flex items-center gap-3 px-3.5 py-2 text-sm"><span className="flex-1 text-gray-900 dark:text-gray-50">{x.name}</span>{price ? <span className="text-gray-500 dark:text-gray-400">{price}</span> : null}
-                      <span className="flex items-center gap-1"><Button variant="ghost" type="button" className={roundBtn} disabled={!on} onClick={() => cpick(k, gi, x.id, -1)} aria-label={"Less " + x.name}><RiSubtractLine /></Button><b className="w-5 text-center tabular-nums">{n}</b>
-                        <Button variant="ghost" type="button" className={roundBtn} disabled={full} onClick={() => cpick(k, gi, x.id, 1)} aria-label={"More " + x.name}><RiAddLine /></Button></span></div>;
+                      <span className="flex items-center gap-1"><Button variant="ghost" type="button" className={roundBtn} disabled={!on} onClick={() => cpick(k, gi, x.id, -1)} aria-label={tr("Less ") + x.name}><RiSubtractLine /></Button><b className="w-5 text-center tabular-nums">{n}</b>
+                        <Button variant="ghost" type="button" className={roundBtn} disabled={full} onClick={() => cpick(k, gi, x.id, 1)} aria-label={tr("More ") + x.name}><RiAddLine /></Button></span></div>;
                     if (one) return <Choice key={x.id} id={cid} name={x.name} price={price} ctl={<RadioGroupItem id={cid} value={x.id} onClick={() => { if (on && !l.min) cpick(k, gi, x.id, "t"); }} />} />;
                     const offB = !on && full;
                     return <Choice key={x.id} id={cid} name={x.name} price={price} off={offB} ctl={<Checkbox id={cid} checked={on} disabled={offB} onCheckedChange={() => cpick(k, gi, x.id, "t")} />} />; })}
                 </Group>; }) : null}
             </div>; })}
-          {co.notes !== false && <div className="mt-5"><Label htmlFor="ipNote" className="px-1 font-semibold">Special instructions</Label>
-            <Textarea id="ipNote" rows={2} className="mt-2" placeholder="Tell Us Here" value={note} onChange={e => setNote(e.target.value)} /></div>}
+          {co.notes !== false && <div className="mt-5"><Label htmlFor="ipNote" className="px-1 font-semibold">{tr("Special instructions")}</Label>
+            <Textarea id="ipNote" rows={2} className="mt-2" placeholder={tr("Tell Us Here")} value={note} onChange={e => setNote(e.target.value)} /></div>}
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-3 border-t border-gray-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-gray-800 dark:bg-gray-950">
         <span className="flex items-center gap-1 rounded-full bg-gray-100 p-0.5 dark:bg-gray-900">
-          <Button variant="ghost" type="button" className={roundBtn} disabled={qty <= (editing ? 0 : 1)} onClick={() => setQty(qty - 1)} aria-label="Less">{editing && qty === 1 ? <RiDeleteBinLine /> : <RiSubtractLine />}</Button>
+          <Button variant="ghost" type="button" className={roundBtn} disabled={qty <= (editing ? 0 : 1)} onClick={() => setQty(qty - 1)} aria-label={tr("Less")}>{editing && qty === 1 ? <RiDeleteBinLine /> : <RiSubtractLine />}</Button>
           <b className="w-6 text-center text-sm font-semibold tabular-nums">{qty}</b>
-          <Button variant="ghost" type="button" className={roundBtn} onClick={() => setQty(qty + 1)} aria-label="More"><RiAddLine /></Button></span>
-        {editing && qty === 0 ? <Button variant="destructive" className="h-11 flex-1" onClick={add}>Remove from cart</Button>
-          : <Button variant={same ? "secondary" : "primary"} className="h-11 flex-1 justify-between gap-3 px-4" onClick={add}><span>{same ? "In cart" : editing ? "Update item" : `Add ${qty} to basket`}</span><span className="tabular-nums">{usd(rnd(at.m, unit()) * qty)}</span></Button>}
+          <Button variant="ghost" type="button" className={roundBtn} onClick={() => setQty(qty + 1)} aria-label={tr("More")}><RiAddLine /></Button></span>
+        {editing && qty === 0 ? <Button variant="destructive" className="h-11 flex-1" onClick={add}>{tr("Remove from cart")}</Button>
+          : <Button variant={same ? "secondary" : "primary"} className="h-11 flex-1 justify-between gap-3 px-4" onClick={add}><span>{same ? tr("In cart") : editing ? tr("Update item") : tr("Add {n} to basket", { n: qty })}</span><span className="tabular-nums">{usd(rnd(at.m, unit()) * qty)}</span></Button>}
       </div>
     </>
   );
