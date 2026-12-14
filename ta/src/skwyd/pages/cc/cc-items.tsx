@@ -5,6 +5,7 @@ import { RiCheckLine, RiDeleteBinLine, RiRestaurantLine } from "@remixicon/react
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
+import { Input } from "@/components/tremor/Input";
 import { cx, focusRing } from "@/components/tremor/utils";
 import { useState } from "react";
 import { modRule, type ModData, type ModOpt } from "@/pos/lib/pos";
@@ -98,6 +99,17 @@ export function VariantPicker({ name, setName, list, money, area, onDone }: { na
             <span className="text-sm font-semibold text-gray-900 dark:text-gray-50">{v.name}</span><span className={cx("text-sm font-medium", v.oos ? "text-amber-600 dark:text-amber-500" : "text-blue-600 dark:text-blue-500")}>{v.oos ? "Out of stock" : money(v.price)}</span>
           </button></Card>)}
         </div>
+      </div>
+    </Panel>);
+}
+
+// an open-price item (Catalog: pricing "open"): its price typed first, as on the POS
+export function PriceAsk({ name, money, area, onDone }: { name: string; money: (n: number) => string; area: Area; onDone: (v: number | null) => void }) {
+  const [v, setV] = useState(""), ok = v.trim() !== "" && !isNaN(+v) && +v >= 0;
+  return (
+    <Panel area={area} title={"Price for " + name} onClose={() => onDone(null)} action={<Button disabled={!ok} onClick={() => onDone(+(+v).toFixed(priceDec()))} className="shrink-0 gap-2">Save{ok ? " · " + money(+v) : ""}</Button>}>
+      <div className="w-full max-w-xs">
+        <Input type="number" inputMode="decimal" min={0} step="any" autoFocus aria-label="Price" placeholder="0" value={v} onChange={e => setV(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && ok) onDone(+(+v).toFixed(priceDec())); }} />
       </div>
     </Panel>);
 }
