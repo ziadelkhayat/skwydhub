@@ -1,7 +1,7 @@
 // The Call Center's windows over the menu, drawn with Tremor Raw: Discount (whole order, or the items tapped in the cart), Charges, Notes, Tags,
 // a reason (void, cancel, decline), the customer's phone and their Orders History. They work exactly as the POS windows (pos/ui/Pops.tsx,
 // pos/ui/Customer.tsx), which the POS keeps; the rules they share (which discounts apply, the order tags, the phone's country code) come from there.
-import { RiMoneyDollarCircleLine, RiPercentLine, RiPriceTag3Line, RiRestaurant2Line, RiStickyNoteLine, type RemixiconComponentType } from "@remixicon/react";
+import { RiCoupon3Line, RiMoneyDollarCircleLine, RiPercentLine, RiPriceTag3Line, RiRestaurant2Line, RiStickyNoteLine, type RemixiconComponentType } from "@remixicon/react";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { RadioCardGroup, RadioCardIndicator, RadioCardItem } from "@/components/tremor/RadioCardGroup";
@@ -15,7 +15,7 @@ import { phoneOk } from "@/lib/phone";
 import { F } from "@/skwyd/ui/kit";
 import { useCallback, useRef, useState } from "react";
 import type { LineDisc } from "@/pos/lib/pos";
-import { alone, orderTags, soloAdd, soloBlocked } from "@/pos/ui/pops-lib";
+import { alone, couponSet, orderTags, setIdOf, soloAdd, soloBlocked, type CouponCheck } from "@/pos/ui/pops-lib";
 import { splitPhone } from "@/pos/ui/customer-lib";
 import { coSet, priceDec } from "@/lib/util";
 import { tzOf } from "@/skwyd/ui/date-lib";
@@ -28,20 +28,44 @@ const same = (a: string[], b: string[]) => a.length === b.length && a.every(x =>
 const TileTitle = ({ icon: Ic, children }: { icon: RemixiconComponentType; children: React.ReactNode }) =>
   <span className="flex items-center gap-2"><Ic className="size-4 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /><span className="truncate">{children}</span></span>;
 
+// Coupon: the agent types the code the customer gives; the server checks it (as on the POS tablets) and its discount is picked.
+// A coupon for items is used from the items' Discount, one for the whole order from the order's.
+function CouponBox({ kind, check, onBack, onOk }: { kind: "order" | "product"; check: CouponCheck; onBack: () => void; onOk: (set: any) => void }) {
+  const [code, setCode] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
+  const go = async () => { if (!code || busy) return; setBusy(true); setErr("");
+    try { const r = await check(code);
+      if (!r.ok || !r.coupon || !r.discount) return setErr(r.msg || "This coupon can't be used");
+      if ((r.coupon.type === "product") !== (kind === "product")) return setErr(kind === "product" ? "This is a coupon for the whole order: use it from the order's Discount" : "This is a coupon for items: tap the items in the cart, then Discount");
+      onOk(couponSet(r.discount, r.coupon)); }
+    catch { setErr("Couldn't check the coupon. Try again."); } finally { setBusy(false); } };
+  return (
+    <Card className="w-full max-w-sm space-y-3 p-5">
+      <div className="flex items-center justify-between gap-3"><span className="text-sm font-semibold text-gray-900 dark:text-gray-50">Coupon code</span><Button variant="ghost" onClick={onBack}>‹ Back</Button></div>
+      <Input autoFocus aria-label="Coupon code" placeholder="e.g. WELCOME10" value={code} hasError={!!err} onChange={e => { setCode(e.target.value.replace(/[^0-9a-z]/gi, "").toUpperCase()); setErr(""); }} onKeyDown={e => { if (e.key === "Enter") void go(); }} />
+      {err ? <p className="text-sm text-red-600 dark:text-red-500">{err}</p> : null}
+      <Button className="w-full" disabled={!code} isLoading={busy} onClick={() => void go()}>Check</Button>
+    </Card>);
+}
+const COUPON = { id: "_coupon", name: "Coupon" };
+const CouponTile = ({ off, onClick }: { off: boolean; onClick: () => void }) =>
+  <div data-tile={COUPON.id}><Pick on={false} disabled={off} onClick={onClick} title={<TileTitle icon={RiCoupon3Line}>{COUPON.name}</TileTitle>} sub="Type the code" /></div>;
+const tileIcon = (x: any) => x.coupon ? RiCoupon3Line : x.type !== "fixed" ? RiPercentLine : RiMoneyDollarCircleLine;
+
 // Discount on the items tapped in the cart: several saved discounts can be picked, each on the item's original total, added up (never more than the item)
 type DiscLine = { idx: number; name: string; qty: number; price: number; disc?: number; discPct?: number; discs?: LineDisc[] };
 type LineDiscRes = { idx: number; disc?: number; discPct?: number; discs?: LineDisc[] };
-export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }: { lines: DiscLine[]; cur: (n: number) => string; area: Area; onClose: () => void; onLineDone: (r: LineDiscRes[]) => void; sets?: any[] }) {
+export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [], coupon }: { lines: DiscLine[]; cur: (n: number) => string; area: Area; onClose: () => void; onLineDone: (r: LineDiscRes[]) => void; sets?: any[]; coupon?: CouponCheck }) {
   const one = lines.length === 1 ? lines[0] : null, full = lines.reduce((a, l) => a + l.price * l.qty, 0);
-  const [picked, setPicked] = useState<{ set: any; value: number }[]>([]), [ask, setAsk] = useState<any>(null), [v, setV] = useState("");
+  const [picked, setPicked] = useState<{ set: any; value: number }[]>([]), [ask, setAsk] = useState<any>(null), [v, setV] = useState(""), [cpn, setCpn] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null), closeAsk = useCallback(() => setAsk(null), []);
   // how many of each picked line get the discount (2× Fries: discount 1 of them); a line of whole units only
   const [nq, setNq] = useState<Record<number, number>>({}), many = (e: DiscLine) => e.qty > 1 && Number.isInteger(e.qty), nOf = (e: DiscLine) => many(e) ? Math.min(e.qty, Math.max(1, nq[e.idx] ?? 1)) : e.qty;
   const have = (e: DiscLine): LineDisc[] => e.discs?.length ? e.discs : e.disc ? [{ name: "Discount", ...(e.discPct ? { pct: e.discPct } : { amt: e.disc }) }] : [];
   // each picked item: its discounts so far (a picked one replaces the same one) plus the new ones
-  const res: LineDiscRes[] | null = picked.length ? lines.map(e => { const n = nOf(e), f = e.price * n, ids = picked.map(z => z.set.id);
+  const res: LineDiscRes[] | null = picked.length ? lines.map(e => { const n = nOf(e), f = e.price * n, ids = picked.map(z => setIdOf(z.set));
     const add: LineDisc[] = picked.map(({ set, value }) => { const pct = set.type !== "fixed"; let d = pct ? f * Math.min(100, value) / 100 : Math.min(value, f); const capped = pct && set.maxDiscount != null && d > +set.maxDiscount; if (capped) d = +set.maxDiscount;
-      return pct && n === e.qty && !capped ? { name: set.name, setId: set.id, pct: Math.min(100, value) } : { name: set.name, setId: set.id, amt: +d.toFixed(priceDec()), ...(pct ? { rate: Math.min(100, value) } : {}) }; });
+      const who = { name: set.name, setId: setIdOf(set), ...(set.coupon ? { coupon: set.coupon } : {}) };
+      return pct && n === e.qty && !capped ? { ...who, pct: Math.min(100, value) } : { ...who, amt: +d.toFixed(priceDec()), ...(pct ? { rate: Math.min(100, value) } : {}) }; });
     // a new one that can't be combined replaces the item's other discounts; any new one replaces an earlier one that can't be combined
     const solo = picked.some(z => alone(z.set)), kept = solo ? [] : have(e).filter(d => !d.setId || (!ids.includes(d.setId) && !alone(sets.find(s => s.id === d.setId))));
     const discs = [...kept, ...add], F0 = e.price * e.qty;
@@ -65,11 +89,13 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
         <div className="relative flex min-w-0 flex-1 flex-col">
           {ask ? <TileAsk key={ask.id} grid={gridRef} id={ask.id} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot onEnter={() => { if (vOk) addAsk(); }} footer={<>{vTip ? <p className="text-center text-sm font-medium text-red-600 dark:text-red-500">{vTip}</p> : null}<Button className="w-full" disabled={!vOk} onClick={addAsk}>Add</Button></>}>
             <AskBox label={ask.name}>{pct ? (v || "0") + "%" : v || "0"}</AskBox></TileAsk> : null}
-          {!sets.length ? <p className="text-sm text-gray-500 dark:text-gray-400">No discounts for items. Set a discount's Qualification to Item or Order &amp; Item in the back office under Marketing → Discounts.</p> :
+          {cpn && coupon ? <CouponBox kind="product" check={coupon} onBack={() => setCpn(false)} onOk={x => { setCpn(false); if (!picked.some(z => z.set.id === x.id)) tap(x); }} /> :
+          !sets.length && !coupon ? <p className="text-sm text-gray-500 dark:text-gray-400">No discounts for items. Set a discount's Qualification to Item or Order &amp; Item in the back office under Marketing → Discounts.</p> :
           <div ref={gridRef} className={cx(PICK_GRID, "relative min-h-0 flex-1 overflow-y-auto")}>
-            {sets.map(x => { const z = picked.find(y => y.set.id === x.id), on = !!z || ask?.id === x.id, isP = x.type !== "fixed", big = !isP && !x.open && +x.amount > cap + 1e-9;   // an amount more than the item: greyed
-              return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={(big || soloBlocked(picked, x.id)) && !z} onClick={() => tap(x)} title={<TileTitle icon={isP ? RiPercentLine : RiMoneyDollarCircleLine}>{x.name}</TileTitle>}
+            {[...sets, ...picked.map(z => z.set).filter(x => x.coupon)].map(x => { const z = picked.find(y => y.set.id === x.id), on = !!z || ask?.id === x.id, isP = x.type !== "fixed", big = !isP && !x.open && +x.amount > cap + 1e-9;   // an amount more than the item: greyed
+              return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={(big || soloBlocked(picked, x.id)) && !z} onClick={() => tap(x)} title={<TileTitle icon={tileIcon(x)}>{x.name}</TileTitle>}
                 sub={<span className="tabular-nums">{x.open ? (z ? (isP ? z.value + "%" : cur(z.value)) : isP ? "Open %" : "Open amount") : isP ? (+x.amount || 0) + "%" : cur(+x.amount || 0)}</span>} /></div>; })}
+            {coupon ? <CouponTile off={soloBlocked(picked, COUPON.id)} onClick={() => { setAsk(null); setCpn(true); }} /> : null}
           </div>}
         </div>
         {/* the picked items with their discounts, and what comes off */}
@@ -94,12 +120,16 @@ export function ItemDiscWin({ lines, cur, area, onClose, onLineDone, sets = [] }
 }
 
 // Discount on the whole order: the saved discounts in tiles (an open one takes its value first); several add up, each on the original order amount
+// a picked order discount as the order keeps it (orders.discounts): the discount's id, an open one's value, and a coupon's ref and name
+export type DiscKept = { id: string; val?: number; coupon?: { id: string; code: string }; name?: string };
 type DiscPick = { type: "pct" | "amt"; value: number; set?: any; list?: { set: any; value: number }[] } | null | undefined;
-export function DiscWin({ sym, cur, sub, init, initSet, initList, sets: all = [], saveOf, offOf, allowPct = true, allowAmt = true, area, onDone }: { sym: string; cur: (n: number) => string; sub: number; init: { type: "pct" | "amt"; value: number } | null; initSet?: { id: string; val?: number } | null; initList?: { id: string; val?: number }[]; sets?: any[];
-  saveOf?: (set: any, type: "pct" | "amt", v: number) => number; offOf?: (set: any) => string; allowPct?: boolean; allowAmt?: boolean; area: Area; onDone: (d: DiscPick) => void }) {
+export function DiscWin({ sym, cur, sub, init, initSet, initList, sets: all = [], every = [], coupon, saveOf, offOf, allowPct = true, allowAmt = true, area, onDone }: { sym: string; cur: (n: number) => string; sub: number; init: { type: "pct" | "amt"; value: number } | null; initSet?: { id: string; val?: number } | null; initList?: DiscKept[]; sets?: any[];
+  every?: any[]; coupon?: CouponCheck; saveOf?: (set: any, type: "pct" | "amt", v: number) => number; offOf?: (set: any) => string; allowPct?: boolean; allowAmt?: boolean; area: Area; onDone: (d: DiscPick) => void }) {
   const sets = all.filter(x => x.type !== "fixed" ? allowPct : allowAmt);
-  const [start] = useState(() => (initList?.length ? initList : initSet ? [initSet] : []).map(z => ({ set: sets.find(d => d.id === z.id), value: +(z.val || 0) })).filter(z => z.set) as { set: any; value: number }[]);
-  const [picked, setPicked] = useState(start), [ask, setAsk] = useState<any>(null), [v, setV] = useState("");
+  // a coupon the order has comes back as its coupon tile (its discount, from all of them: every)
+  const [start] = useState(() => (initList?.length ? initList : initSet ? [initSet] : []).map((z: DiscKept) => { const d = z.coupon ? every.find(y => y.id === z.id) : sets.find(y => y.id === z.id);
+    return { set: d && z.coupon ? couponSet(d, { ...z.coupon, name: z.name }) : d, value: +(z.val || 0) }; }).filter(z => z.set) as { set: any; value: number }[]);
+  const [picked, setPicked] = useState(start), [ask, setAsk] = useState<any>(null), [v, setV] = useState(""), [cpn, setCpn] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null), closeAsk = useCallback(() => setAsk(null), []);
   const raw = (dd: any, t: "pct" | "amt", x: number) => saveOf ? saveOf(dd, t, x) : !(x > 0) ? 0 : t === "pct" ? sub * Math.min(100, x) / 100 : Math.min(sub, x);
   const offOne = (z: { set: any; value: number }) => raw(z.set, z.set.type !== "fixed" ? "pct" : "amt", z.set.open ? z.value : +z.set.amount || 0);
@@ -124,11 +154,13 @@ export function DiscWin({ sym, cur, sub, init, initSet, initList, sets: all = []
         <div className="relative flex min-w-0 flex-1 flex-col">
           {ask ? <TileAsk key={ask.id} grid={gridRef} id={ask.id} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot onEnter={() => { if (vOk) addAsk(); }} footer={<>{vTip ? <p className="text-center text-sm font-medium text-red-600 dark:text-red-500">{vTip}</p> : null}<Button className="w-full" disabled={!vOk} onClick={addAsk}>Add</Button></>}>
             <AskBox label={ask.name}>{pct ? (v || "0") + "%" : sym + (v || "0")}</AskBox></TileAsk> : null}
+          {cpn && coupon ? <CouponBox kind="order" check={coupon} onBack={() => setCpn(false)} onOk={x => { setCpn(false); if (!picked.some(z => z.set.id === x.id)) tap(x); }} /> :
           <div ref={gridRef} className={cx(PICK_GRID, "relative min-h-0 flex-1 overflow-y-auto")}>
-            {sets.map(x => { const why = (offOf ? offOf(x) : "") || (x.type === "fixed" && !x.open && +x.amount > sub + 1e-9 ? "More than the order" : ""), z = picked.find(y => y.set.id === x.id), on = !!z || ask?.id === x.id, isP = x.type !== "fixed";
-              return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={(!!why || soloBlocked(picked, x.id)) && !z} onClick={() => tap(x)} title={<TileTitle icon={isP ? RiPercentLine : RiMoneyDollarCircleLine}>{x.name}</TileTitle>}
+            {[...sets, ...picked.map(z => z.set).filter(x => x.coupon)].map(x => { const why = (offOf ? offOf(x) : "") || (x.type === "fixed" && !x.open && +x.amount > sub + 1e-9 ? "More than the order" : ""), z = picked.find(y => y.set.id === x.id), on = !!z || ask?.id === x.id, isP = x.type !== "fixed";
+              return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={(!!why || soloBlocked(picked, x.id)) && !z} onClick={() => tap(x)} title={<TileTitle icon={tileIcon(x)}>{x.name}</TileTitle>}
                 sub={<span className="tabular-nums">{x.open ? (z ? (isP ? z.value + "%" : cur(z.value)) : isP ? "Open %" : "Open amount") : isP ? (+x.amount || 0) + "%" : cur(+x.amount || 0)}</span>} /></div>; })}
-          </div>
+            {coupon ? <CouponTile off={soloBlocked(picked, COUPON.id)} onClick={() => { setAsk(null); setCpn(true); }} /> : null}
+          </div>}
         </div>
         {/* what each picked one takes off, and the new total */}
         <div className="flex w-80 shrink-0 flex-col gap-2.5">
