@@ -273,3 +273,9 @@ html.bo table:not([role=grid]) :is(th, td):last-child { padding-right: 24px; }
 html.bo #record-badges > *, html.bo h2 + .inline-flex { font-size: 16px; font-weight: 600; line-height: 24px; padding: 8px 16px; border-radius: 9999px; }
 html.bo .fx-sec > :has(table) { padding: 0 !important; overflow: hidden; }
 html.bo .fx-sec > :has(table) :is(.overflow-x-auto, [class*="-mx-"]) { margin-left: 0; margin-right: 0; }
+/* touch screens (phones, tablets): fields at 16px so iOS doesn't zoom in on tap; no grey tap flash; dropdown rows a finger high */
+@media (pointer: coarse) {
+  html.bo :is(input, select, textarea):not([type=checkbox]):not([type=radio]) { font-size: 16px; }
+  html.bo * { -webkit-tap-highlight-color: transparent; }
+  html.bo [role=listbox] [role=option] { min-height: 44px; align-items: center; }
+}

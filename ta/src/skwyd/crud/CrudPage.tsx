@@ -21,7 +21,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/tremor/Switch";
 import { Textarea } from "@/components/tremor/Textarea";
 import { put, softDelete, newId, type Row } from "@/lib/db";
-import { useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { FxPick } from "@/components/tremor/FxPick";
 import { useSearchParams } from "react-router";
 import { ImageField } from "../ui/ImageField";
 import { ColorField } from "../ui/ColorField";
@@ -178,7 +179,7 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
     return d; };
   const [d, setD] = useState<Record<string, any>>(init);
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
-  const [editing, setEditing] = useState(false), [more, setMore] = useState(false);   // the read-only record page (inline, back office): the Edit pop-up and Show More
+  const [editing, setEditing] = useState(false), [more, setMore] = useState(false), [tried, setTried] = useState(false);   // the read-only record page (inline, back office): the Edit pop-up and Show More
   const set = (k: string, v: any) => setD(p => ({ ...p, [k]: v }));
   const vis = (f: CField) => !(f.hideIf && f.hideIf(row, s)) && (!f.when || d[f.when.k] === f.when.is) && (!f.whenNot || d[f.whenNot.k] !== f.whenNot.is);
 
@@ -252,16 +253,16 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
     <Dialog open onOpenChange={o => !o && onClose()}>
       {/* a fixed size: the window doesn't grow or shrink as fields show and hide; Save stays at the bottom */}
       {/* Foodics pop-up: a fixed header (title, round ×) over the scrolling fields, and a footer with Delete on the left, Close and Save on the right */}
-      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-0 overscroll-contain text-sm text-gray-700 dark:text-gray-300 flex max-h-[min(88dvh,820px)] w-full flex-col p-0 sm:max-w-2xl" aria-describedby={undefined}>
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-0 overscroll-contain text-sm text-gray-700 dark:text-gray-300 flex max-h-[min(88dvh,820px)] w-full flex-col p-0 sm:max-w-2xl in-[.bo]:sm:max-w-[512px]" aria-describedby={undefined}>
         <DialogHeader className="gap-1 border-b border-gray-200 px-5 py-4 pe-16 dark:border-gray-800">
           <DialogTitle>{row ? (row.name ? `Edit ${row.name}` : `Edit ${cfg.one}`) : `Create ${cfg.one}`}</DialogTitle>
           {cfg.note && <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">{cfg.note}</DialogDescription>}
         </DialogHeader>
-        <form id="crud-edit" className="min-h-0 flex-1 overflow-y-auto px-5 py-5" onSubmit={e => { e.preventDefault(); void save(); }} noValidate><div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
+        <form id="crud-edit" className="min-h-0 flex-1 overflow-y-auto px-5 py-5 in-[.bo]:px-6 in-[.bo]:py-6" onSubmit={e => { e.preventDefault(); setTried(true); void save(); }} noValidate><Tried.Provider value={tried}><div className="grid grid-cols-1 gap-x-6 gap-y-5 in-[.bo]:gap-y-6 sm:grid-cols-2 in-[.bo]:sm:grid-cols-1">
           {cfg.fields.filter(vis).map((f, i) => f.t === "head"
             ? <h4 key={"h" + i} className="col-span-full mt-2 text-base font-medium text-gray-900 dark:text-gray-50">{f.l}</h4>
             : <FieldBox key={f.k} f={f} v={d[f.k]} set={v => set(f.k, v)} s={s} locked={!!(row && f.lockEdit)} />)}
-          {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}</div>
+          {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}</div></Tried.Provider>
         </form>
         <div className="flex flex-col-reverse gap-2 border-t border-gray-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-end dark:border-gray-800">
           {row && (row.deleted
@@ -278,6 +279,7 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
 /** several choices as a dropdown with tick boxes (a field with drop: true); shows the picked names, or "All" when every one is picked */
 function MultiDrop({ label, opts, cur, set, ph }: { label: ReactNode; opts: Opt[]; cur: string[]; set: (v: string[]) => void; ph?: string }) {
   const picked = opts.filter(([v]) => cur.includes(v)).map(o => o[1]), all = opts.length > 0 && picked.length === opts.length, f = useListSearch(opts, o => String(o[1] ?? ""));
+  if (isBo()) return <>{label}<FxPick multiple placeholder={ph || "Choose..."} value={cur} onChange={set} options={opts.map(([value, l]) => ({ value, label: String(l ?? "") }))} /></>;
   return (
     <Popover onOpenChange={o => { if (!o) f.reset(); }}>{label}
       <PopoverTrigger asChild>
@@ -369,10 +371,16 @@ function ImportDialog({ set, s, onClose }: { set: IoSet; s: S; onClose: () => vo
     </Dialog>);
 }
 
+/** the edit form was submitted once: from then on its empty required fields show red (back office, as Foodics) */
+const Tried = createContext(false);
+const isBo = () => document.documentElement.classList.contains("bo");
+
 function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) => void; s: S; locked: boolean }) {
   const full = f.full || f.t === "textarea" || (f.t === "multi" && !f.drop) || f.t === "items" || f.t === "image";
-  const id = "cp-" + f.k, bad = !!f.req && (v == null || v === "");   // a required field still empty shows Tremor's error state
-  const label = <Label htmlFor={id} className="mb-1.5 block font-medium">{f.l}{f.cur ? ` (${sym()})` : ""}{f.req && <span className="text-red-600 dark:text-red-500"> *</span>}</Label>;
+  const tried = useContext(Tried), bo = isBo();
+  // a required field still empty shows Tremor's error state; in the back office only once Save was pressed (Foodics)
+  const id = "cp-" + f.k, bad = !!f.req && (v == null || v === "") && (!bo || tried);
+  const label = <Label htmlFor={id} className="mb-1.5 block font-medium in-[.bo]:mb-1 in-[.bo]:text-[14px] in-[.bo]:leading-6 in-[.bo]:font-normal">{f.l}{f.cur ? ` (${sym()})` : ""}{f.req && <span className="text-red-600 dark:text-red-500">{bo ? "*" : " *"}</span>}</Label>;
   const note = f.note && <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">{f.note}</p>;
   if (f.t === "chk") return (
     <div className={cx("flex w-full flex-row items-center gap-3", full && "col-span-full")}>
@@ -380,12 +388,16 @@ function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) =
       <Label htmlFor={id} className="cursor-pointer text-sm font-normal text-gray-700 dark:text-gray-400">{f.l}</Label>
     </div>);
   if (f.t === "select") { const opts: Opt[] = [...(f.req ? [] : [["__none", "None"] as Opt]), ...(f.opts ? f.opts(s) : [])];   // an optional choice can be cleared with None
+    if (bo) return (<div className={cx("flex w-full flex-col", full && "col-span-full")}>{label}
+      <FxPick id={id} hasError={bad} disabled={locked} placeholder={f.ph || "Choose..."} value={v || ""} onChange={x => set(x === "__none" ? "" : x)} options={opts.map(([value, l]) => ({ value, label: String(l) }))} />{note}</div>);
     return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>{label}
       <Select value={v || (f.req ? "" : "__none")} onValueChange={x => set(x === "__none" ? "" : x)} disabled={locked}>
         <SelectTrigger id={id} hasError={bad} className="w-full"><SelectValue placeholder={f.ph || "Choose..."} /></SelectTrigger>
         <SelectContent>{opts.map(([value, l]) => <SelectItem key={value} value={value}>{l}</SelectItem>)}</SelectContent>
       </Select>{note}</div>); }
   if (f.t === "multi" && f.drop) { const cur: string[] = Array.isArray(v) ? v : [];
+    if (bo) return (<div className={cx("flex w-full flex-col", full && "col-span-full")}>{label}
+      <FxPick multiple id={id} hasError={bad} placeholder={f.ph || "Choose..."} value={cur} onChange={set} options={(f.opts ? f.opts(s) : []).filter(o => !o[0].startsWith("@")).map(([value, l]) => ({ value, label: String(l) }))} />{note}</div>);
     return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}><MultiDrop label={label} opts={(f.opts ? f.opts(s) : []).filter(o => !o[0].startsWith("@"))} cur={cur} set={set} ph={f.ph} />{note}</div>); }
   if (f.t === "multi") { const opts = f.opts ? f.opts(s) : [], cur: string[] = Array.isArray(v) ? v : [];
     return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}
@@ -409,7 +421,7 @@ function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) =
   if (f.t === "image") return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}
     <ImageField value={v || ""} onChange={set} />{note}</div>);
   return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>{label}
-    <Input id={id} hasError={bad} type={f.t === "number" ? "number" : "text"} min={f.t === "number" ? 0 : undefined} inputMode={f.t === "number" ? "decimal" : undefined} value={v ?? ""} placeholder={f.ph || (f.req ? "Required" : "Optional")} disabled={locked} maxLength={isRef(f) ? REF_MAX : undefined} onChange={e => set(isRef(f) ? refClean(e.target.value) : e.target.value)} />{note}</div>);
+    <Input id={id} hasError={bad} type={f.t === "number" ? "number" : "text"} min={f.t === "number" ? 0 : undefined} inputMode={f.t === "number" ? "decimal" : undefined} value={v ?? ""} placeholder={f.ph || (bo ? undefined : f.req ? "Required" : "Optional")} disabled={locked} maxLength={isRef(f) ? REF_MAX : undefined} onChange={e => set(isRef(f) ? refClean(e.target.value) : e.target.value)} />{note}</div>);
 }
 
 /** a field's value as text for the read-only record page: choices by their names, Yes / No, amounts with the currency, "—" when empty */

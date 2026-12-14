@@ -1,6 +1,7 @@
 // The Tremor dashboard template's filter button (dashed until set, "+" turns into "×" to clear), as a standalone
 // filter for any page. Picking an option applies it at once (no Apply button).
-import * as React from "react";
+import * as React from "react"
+import { FxPick } from "../FxPick";
 import { MdAdd, MdCheck, MdKeyboardArrowDown } from "react-icons/md";
 import { Popover, PopoverContent, PopoverTrigger } from "../Popover";
 import { Checkbox } from "../Checkbox";
@@ -110,6 +111,12 @@ export function FilterMulti({ title, options, value, onChange }: { title: string
 export function MultiField({ label, options, value, onChange, placeholder = "Any" }: { label: string; options: Opt[]; value: string; onChange: (v: string) => void; placeholder?: string }) {
   const sel = selList(value), labels = options.filter(o => sel.includes(o.value)).map(o => o.label);
   const id = React.useId(), f = useListSearch(options, o => o.label);
+  // back office: the Foodics dropdown (chips in the box, search, picked ones leave the list)
+  if (document.documentElement.classList.contains("bo")) return (
+    <div className="space-y-1">
+      {label && <Label className="text-[14px] leading-6 font-normal">{label}</Label>}
+      <FxPick multiple placeholder={placeholder === "Any" ? "Choose..." : placeholder} value={sel} onChange={v => onChange(v.join(","))} options={options.map(o => ({ value: o.value, label: o.label }))} />
+    </div>);
   return (
     <div className="space-y-1.5">
       {label && <Label className="font-medium">{label}</Label>}

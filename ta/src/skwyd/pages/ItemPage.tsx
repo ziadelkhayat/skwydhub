@@ -7,7 +7,6 @@ import { XLink } from "@/components/shared/xlink";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 // An item's page (Catalog → Items → an item), laid out and behaving like an inventory product's page:
 // back button, details tiles, then Tags, Variants, Modifiers, Ingredients, Nutritional Values and Allergens (as in the current portal). Store prices, active and out of stock are set in Sales Channels.
-import { PickMany } from "../ui/PickMany";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Input } from "@/components/tremor/Input";
@@ -23,6 +22,7 @@ import { toast } from "../ui/toast-lib";
 import { askYes } from "../ui/confirm-lib";
 import { Allergens, Head, Ingredients, Missing, None, Nutrition, Sec, Tags } from "./Details";
 import { ComboChoices } from "./ComboChoices";
+import { ProductModifiers } from "./RecipeSections";
 
 export default function ItemPage() {
   const [sp] = useSearchParams(); const id = sp.get("id") || "";
@@ -32,8 +32,6 @@ export default function ItemPage() {
   const p = s.products.find(x => x.id === id);
   if (!p) return <Missing back="Items" to="/products" />;
   const combo = !!p.combo, back = combo ? "/combos" : "/products";
-  const save = async (data: Record<string, any>, msg = "Item saved") => { try { await put("products", p.id, data); toast(msg); } catch (e: any) { toast(e?.message || "Couldn't save.", "error"); } };
-  const links: any[] = p.modifiers || [];
   const costOf = (q: Row) => q.costingMethod === "fixed" ? +q.cost || 0 : (q.ingredients || []).reduce((a: number, g: any) => { const it = s.inv_items.find(x => x.id === g.itemId); return a + (it ? (+g.qty || 0) / (+it.factor || 1) * (+it.cost || 0) : 0); }, 0);
   // a combo costs what its picks cost: here the cheapest item of each group, as many as it picks
   const comboCost = () => (p.combo?.groups || []).reduce((a: number, g: any) => { const c = (g.items || []).map((it: any) => s.products.find(x => x.id === it.productId)).filter(Boolean).map((q: Row) => costOf(q));
@@ -49,7 +47,6 @@ export default function ItemPage() {
       await put("products", k.id, { deleted: true });
       await put("products", p.id, rest.length ? { variants: rest } : { variants: [], variantSetId: null, modifiers: k.modifiers || [], ingredients: k.ingredients || [] });
       toast("Variant removed"); } catch (e: any) { toast(e?.message || "Couldn't remove.", "error"); } };
-  const mods = s.modifiers.filter(m => live(m) && !links.some(l => l.modifierId === m.id)).sort((a, b) => a.name.localeCompare(b.name));
 
   // the item opens on its edit fields; Tags, Variants, Modifiers, Ingredients, Nutritional Values and Allergens follow on the same page
   const noteVar = <None t={par ? `This item is a variant of ${par.name}.` : "This item has variants: each variant has its own modifiers, ingredients and allergens."} />;
@@ -69,15 +66,7 @@ export default function ItemPage() {
     {!par && !kids.length && <Sec title="Variants" act={<Button type="button" variant="secondary" onClick={() => setAddV(true)} className="gap-1.5 px-2.5 py-1.5">Add Variants</Button>}><None t="No variants. Add variants (e.g. Small, Medium, Large) to sell this item in several versions, each with its own price, modifiers and ingredients." /></Sec>}
     </>}
     {combo ? null : kids.length ? <Sec title="Modifiers, Ingredients and Allergens">{noteVar}</Sec> : <>
-    <Sec title="Modifiers" act={<div className="flex gap-2"><PickMany label="Add modifier" opts={mods.map(m => ({ id: m.id, name: m.name }))} onAdd={ids => save({ modifiers: [...links, ...ids.map(v => ({ modifierId: v, min: 1, max: 1, free: 0 }))] }, ids.length > 1 ? `${ids.length} modifiers added` : "Modifier added")} /></div>}>
-      {!links.length ? <None t="No modifiers on this item." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Modifier", "Options", "Minimum", "Maximum", "Free", ""].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
-        {links.map((l, i) => { const upd = (k: string, v: any) => save({ modifiers: links.map((x, j) => j === i ? { ...x, [k]: Math.max(0, parseInt(v) || 0) } : x) });
-          return <TableRow key={l.modifierId} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell className="font-medium text-gray-900 dark:text-gray-50">{s.modifiers.find(m => m.id === l.modifierId)?.name || "(deleted modifier)"}</TableCell>
-            <TableCell>{s.modifier_options.filter(o => live(o) && o.modifierId === l.modifierId).length}</TableCell>
-            {["min", "max", "free"].map(k => <TableCell key={k}><Input type="number" aria-label={k} defaultValue={l[k] ?? 0} onBlur={e => +e.target.value !== +(l[k] ?? 0) && upd(k, e.target.value)} className="w-20" /></TableCell>)}
-            <TableCell className="text-end"><Button type="button" variant="ghost" aria-label="Remove" onClick={async () => { if (await askYes(`Remove ${s.modifiers.find(m => m.id === l.modifierId)?.name || "this modifier"} from ${p.name}?`, "Remove", true)) void save({ modifiers: links.filter((_, j) => j !== i) }, "Modifier removed"); }} className="aspect-square p-1.5"><MdDeleteOutline className="size-5 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>; })}
-      </TableBody></Table></div>}
-    </Sec>
+    <ProductModifiers s={s} p={p as Row} />
     <Ingredients s={s} col="products" rec={p as Row} />
     <Nutrition col="products" rec={p as Row} />
     <Allergens s={s} col="products" rec={p as Row} /></>}

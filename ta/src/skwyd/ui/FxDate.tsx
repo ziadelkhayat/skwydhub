@@ -54,24 +54,24 @@ export function FxDate({ range = false, from, to = "", onChange, placeholder = "
           </button>
         </PopoverTrigger>
         <PopoverContent align="start" sideOffset={4} className="w-auto overflow-hidden rounded-md! border border-gray-200 p-0! shadow-(--shadow-fx)!">
-          <div className="flex text-gray-900 dark:text-gray-50">
+          <div className="flex flex-col text-gray-900 sm:flex-row dark:text-gray-50">
             {presets?.length && !months ? (
-              <div className="flex w-[155px] flex-col justify-around border-e border-gray-200 p-3 dark:border-gray-800">
-                {presets.map(p => <button key={p.label} type="button" onClick={() => done(p.from, p.to)} className="my-1 rounded-lg border border-gray-200 px-2 py-1 text-center text-[14px] leading-6 hover:bg-gray-100 dark:border-gray-800 dark:hover:bg-gray-900">{p.label}</button>)}
+              <div className="grid grid-cols-3 gap-x-2 border-b border-gray-200 p-3 sm:flex sm:w-[155px] sm:flex-col sm:justify-around sm:gap-x-0 sm:border-e sm:border-b-0 dark:border-gray-800">
+                {presets.map(p => <button key={p.label} type="button" onClick={() => done(p.from, p.to)} className="my-1 touch-manipulation rounded-lg border border-gray-200 px-2 py-1 text-center text-[14px] leading-6 pointer-coarse:py-2 hover:bg-gray-100 dark:border-gray-800 dark:hover:bg-gray-900">{p.label}</button>)}
               </div>
             ) : null}
-            <div className="w-[212px] p-3">
+            <div className="w-[min(320px,calc(100vw-2rem))] p-3 sm:w-[212px] pointer-coarse:sm:w-[300px]">
               <div className="flex items-center justify-between pb-2 text-base font-semibold">
-                <button type="button" aria-label="Previous" onClick={() => move(-1)} className="px-2 leading-6">&lt;</button>
+                <button type="button" aria-label="Previous" onClick={() => move(-1)} className="px-2 leading-6 pointer-coarse:px-4 pointer-coarse:py-2">&lt;</button>
                 {months
                   ? <span className="px-0.5 py-0.5 leading-6">{view.y}</span>
                   : <button type="button" onClick={() => setMonths(true)} className="rounded-md border border-blue-500 p-0.5 leading-6">{MON[view.m]} {view.y}</button>}
-                <button type="button" aria-label="Next" onClick={() => move(1)} className="px-2 leading-6">&gt;</button>
+                <button type="button" aria-label="Next" onClick={() => move(1)} className="px-2 leading-6 pointer-coarse:px-4 pointer-coarse:py-2">&gt;</button>
               </div>
               {months ? (
                 <div className="grid grid-cols-3 gap-y-1 text-[13px]">
                   {MON.map((l, i) => <button key={l} type="button" onClick={() => { setView(v => ({ y: v.y, m: i })); setMonths(false); }}
-                    className={"h-[22px] rounded " + (i === view.m ? "bg-blue-500 text-white" : "hover:bg-gray-200 dark:hover:bg-gray-800")}>{l}</button>)}
+                    className={"h-[22px] rounded pointer-coarse:h-11 " + (i === view.m ? "bg-blue-500 text-white" : "hover:bg-gray-200 dark:hover:bg-gray-800")}>{l}</button>)}
                 </div>
               ) : (
                 <table className="date-picker w-full table-fixed border-collapse text-[13px]" role="grid" onMouseLeave={() => setHover("")}>
@@ -83,7 +83,7 @@ export function FxDate({ range = false, from, to = "", onChange, placeholder = "
                         const bg = isT ? "bg-blue-900 text-white rounded" : c.d === hover && start ? "bg-gray-200" : inR ? "bg-gray-300 dark:bg-gray-700" : "hover:bg-gray-200 dark:hover:bg-gray-800";
                         return <td key={c.d} className="p-px">
                           <button type="button" disabled={off} onClick={() => pick(c.d)} onMouseEnter={() => start && setHover(c.d)}
-                            className={"h-[25px] w-full select-none text-center leading-[25px] " + bg + (c.out || off ? (isT ? "" : " text-gray-400") : "") + (off ? " cursor-default" : " cursor-pointer")}>{c.n}</button>
+                            className={"h-[25px] w-full touch-manipulation select-none text-center leading-[25px] pointer-coarse:h-10 pointer-coarse:leading-10 " + bg + (c.out || off ? (isT ? "" : " text-gray-400") : "") + (off ? " cursor-default" : " cursor-pointer")}>{c.n}</button>
                         </td>;
                       })}</tr>
                     ))}
@@ -94,7 +94,7 @@ export function FxDate({ range = false, from, to = "", onChange, placeholder = "
           </div>
         </PopoverContent>
       </Popover>
-      {from && clearable ? <button type="button" aria-label="Clear dates" onClick={() => onChange("", "")} className="absolute inset-y-0 end-2 my-auto size-5 rounded-full text-gray-500 hover:text-gray-900"><MdClose className="size-4" /></button> : null}
+      {from && clearable ? <button type="button" aria-label="Clear dates" onClick={() => onChange("", "")} className="absolute inset-y-0 end-1 my-auto flex size-8 items-center justify-center rounded-full text-gray-500 hover:text-gray-900"><MdClose className="size-4" /></button> : null}
     </div>
   );
 }

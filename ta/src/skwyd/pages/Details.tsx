@@ -27,6 +27,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { F } from "../ui/kit";
 import { PickDialog } from "../ui/PickDialog";
 import { toast } from "../ui/toast-lib";
+import { FxIngredients } from "./RecipeSections";
 import { rowKeys, rowRing } from "@/lib/row-keys";
 
 const n2 = (v: any) => (+v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
@@ -54,21 +55,8 @@ export function Tags({ s, type, id }: { s: S; type: string; id: string }) {
   </Sec>;
 }
 /* the recipe of a modifier option or a produced inventory product: inventory products in their ingredient unit */
-export function Ingredients({ s, col, rec }: { s: S; col: string; rec: Row }) {
-  const ings: any[] = rec.ingredients || [], item = (id: string) => s.inv_items.find(x => x.id === id);
-  const save = async (l: any[], msg = "Ingredients saved") => { try { await put(col, rec.id, { ingredients: l }); toast(msg); } catch { toast("Couldn't save.", "error"); } };
-  const lineCost = (g: any) => { const it = item(g.itemId); return it ? (+g.qty || 0) / (+it.factor || 1) * (+it.cost || 0) : 0; };
-  const opts = s.inv_items.filter(x => live(x) && x.id !== rec.id && !ings.some(g => g.itemId === x.id)).sort((a, b) => a.name.localeCompare(b.name));
-  return <Sec title="Ingredients" act={<div className="flex gap-2"><PickMany label="Add ingredient" opts={opts.map(x => ({ id: x.id, name: x.name, sub: x.ingredientUnit || "" }))} onAdd={ids => save([...ings, ...ids.map(v => ({ itemId: v, qty: 1, net: 1, yield: 100 }))], ids.length > 1 ? `${ids.length} ingredients added` : "Ingredient added")} /></div>}>
-    {!ings.length ? <None t="No ingredients yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Product", "Quantity", "Unit", "Cost", ""].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
-      {ings.map((g, i) => { const it = item(g.itemId); return <TableRow key={g.itemId} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell className="font-medium text-gray-900 dark:text-gray-50">{it?.name || "(deleted item)"}</TableCell>
-        <TableCell><Input aria-label={"Quantity of " + (it?.name || "ingredient")} type="number" min="0" step="any" defaultValue={g.qty} onBlur={e => { if (+e.target.value < 0) { e.target.value = String(g.qty ?? 0); return toast("A quantity can't be below 0.", "error"); }
-          if (+e.target.value !== +g.qty) void save(ings.map((x, j) => j === i ? { ...x, qty: +e.target.value || 0, net: +e.target.value || 0 } : x)); }} className="w-28" /></TableCell>
-        <TableCell>{it?.ingredientUnit || "—"}</TableCell><TableCell>{cost5(lineCost(g))}</TableCell>
-        <TableCell className="text-end"><Button type="button" variant="ghost" aria-label="Remove" onClick={async () => { if (await askYes("Remove this ingredient?", "Remove", true)) void save(ings.filter((_, j) => j !== i), "Ingredient removed"); }} className="aspect-square p-1.5"><MdDeleteOutline className="size-5 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>; })}
-      <TableRow><TableCell colSpan={3} className="text-end font-medium">Total</TableCell><TableCell className="font-semibold text-gray-900 dark:text-gray-50">{cost5(ings.reduce((a, g) => a + lineCost(g), 0))}</TableCell><TableCell /></TableRow></TableBody></Table></div>}
-  </Sec>;
-}
+/** an item's ingredients, as Foodics shows them: read-only table, Edit Quantities / Add Ingredients pop-ups, tick rows to delete */
+export function Ingredients({ s, col, rec }: { s: S; col: string; rec: Row }) { return <FxIngredients s={s} col={col} rec={rec} cost5={cost5} />; }
 export function Allergens({ s, col, rec }: { s: S; col: string; rec: Row }) {
   const [open, setOpen] = useState(false), doc: any = s.settings.find(x => x.id === "allergens") || {}, list: string[] = Array.isArray(doc.list) ? doc.list : DEF_ALLERGENS, mine: string[] = rec.allergens || [];
   return <Sec title="Allergens" act={<Button type="button" variant="secondary" onClick={() => setOpen(true)} className="gap-1.5 px-2.5 py-1.5">Edit</Button>}>
