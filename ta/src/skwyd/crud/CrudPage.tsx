@@ -221,15 +221,15 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
           <Button type="button" className="bg-[#004fb5] hover:bg-[#003f91] border-[#004fb5] dark:bg-[#004fb5]" onClick={() => setEditing(true)}>Edit {cfg.one}</Button></>}</>)}
       {pill && <TitleBadge>{pill}</TitleBadge>}
       {inline.tabs}
-      <Card className="mx-auto max-w-[1072px]">
-        <dl className="grid grid-cols-1 gap-x-10 gap-y-4 sm:grid-cols-2">
+      <Card className="mx-auto max-w-[1072px] in-[.bo]:mb-16 in-[.bo]:py-5">
+        <dl className="grid grid-cols-1 gap-x-10 gap-y-4 in-[.bo]:gap-x-12 in-[.bo]:gap-y-5 sm:grid-cols-2">
           {cut.map(f => <div key={f.k} className={cx("min-w-0 border-b border-gray-300 pb-1 dark:border-gray-800", f.t === "textarea" && "sm:col-span-2")}>
-            <dt className="text-[15px] leading-6 text-gray-500 dark:text-gray-400">{f.l}{f.cur ? ` (${sym()})` : ""}</dt>
+            <dt className="text-[15px] leading-6 text-gray-500 in-[.bo]:mb-1 dark:text-gray-400">{f.l}{f.cur ? ` (${sym()})` : ""}</dt>
             <dd className="min-h-6 text-base break-words text-gray-900 dark:text-gray-50">{viewVal(f, row[f.k], s)}</dd></div>)}
         </dl>
         {shown.length > 12 && <div className="mt-5 flex justify-center"><Button type="button" variant="secondary" onClick={() => setMore(m => !m)}>{more ? "Show Less" : "Show More"}</Button></div>}
       </Card>
-      {inline.after}
+      {inline.after && <div className="in-[.bo]:mx-auto in-[.bo]:mb-16 in-[.bo]:max-w-[1072px] in-[.bo]:[&>div]:mt-0">{inline.after}</div>}
       {editing && <EditDialog cfg={cfg} s={s} row={row} onClose={() => setEditing(false)} />}
     </>;
   }

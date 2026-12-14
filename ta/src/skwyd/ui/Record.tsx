@@ -7,10 +7,10 @@ import { Section } from "./Section";
 export function PageHead({ back, title, badges, actions }: { back?: React.ReactNode; title: React.ReactNode; badges?: React.ReactNode; actions?: React.ReactNode }) {
   return (
     // Foodics detail header: the Back button on its own line, then the record's name (28px) with its status, the actions on the right
-    <div className="mx-auto mb-6 flex w-full flex-wrap items-end justify-between gap-4">
+    <div className="mx-auto mb-6 in-[.bo]:mb-16 flex w-full flex-wrap items-end justify-between gap-4">
       <div className="flex min-w-0 flex-col items-start gap-3">
         {/* Foodics: the way back is a plain "‹ list" link, not a button */}
-        <div className="-ms-1 in-[.bo]:[&_:is(a,button)]:min-h-0 in-[.bo]:[&_:is(a,button)]:border-transparent in-[.bo]:[&_:is(a,button)]:bg-transparent in-[.bo]:[&_:is(a,button)]:px-1 in-[.bo]:[&_:is(a,button)]:py-0.5 in-[.bo]:[&_:is(a,button)]:text-base in-[.bo]:[&_:is(a,button)]:shadow-none in-[.bo]:[&_:is(a,button):hover]:underline">{back}</div>
+        <div className="-ms-1 in-[.bo]:[&_:is(a,button)]:min-h-0 in-[.bo]:[&_:is(a,button)]:border-transparent in-[.bo]:[&_:is(a,button)]:bg-transparent in-[.bo]:[&_:is(a,button)]:px-1 in-[.bo]:[&_:is(a,button)]:py-0.5 in-[.bo]:[&_:is(a,button)]:text-base in-[.bo]:[&_:is(a,button)]:shadow-none in-[.bo]:[&_:is(a,button)]:underline in-[.bo]:[&_:is(a,button)]:underline-offset-2 in-[.bo]:[&_:is(a,button)]:gap-2 in-[.bo]:[&_svg]:no-underline">{back}</div>
         <div className="flex min-w-0 flex-wrap items-center gap-3">
           <h2 className="truncate text-[28px] leading-10 font-normal text-black dark:text-gray-50">{title}</h2>
           {badges}<span id="record-badges" className="contents" />

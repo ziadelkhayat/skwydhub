@@ -34,10 +34,10 @@ const cost5 = (v: any) => money(+v || 0);
 const DEF_ALLERGENS = ["Celery", "Cereals containing gluten", "Crustaceans", "Eggs", "Fish", "Lupin", "Milk", "Molluscs", "Mustard", "Tree nuts", "Peanuts", "Sesame", "Soy", "Sulphites"];
 export const Head = ({ back, backTo, title, children }: { back: string; backTo: string; title: string; children?: React.ReactNode }) => <>
   <PageBreadcrumb pageTitle={back} current={title} />
-  <PageHead back={<Button asChild variant="secondary" className="gap-1.5 px-2.5 py-1.5"><Link to={backTo}><MdKeyboardArrowLeft className="size-4" />{back}</Link></Button>} title={title} actions={children} /></>;
+  <PageHead back={<Button asChild variant="secondary" className="gap-1.5 px-2.5 py-1.5"><Link to={backTo}><MdKeyboardArrowLeft className="size-4 in-[.bo]:size-5" />{document.documentElement.classList.contains("bo") ? "Back" : back}</Link></Button>} title={title} actions={children} /></>;
 export const Info = ({ rows }: { rows: [string, React.ReactNode][] }) => <InfoList rows={rows} />;
 export const Sec = ({ title, act, children }: { title: React.ReactNode; act?: React.ReactNode; children: React.ReactNode }) => <Section title={title} act={act}>{children}</Section>;
-export const None = ({ t }: { t: string }) => <p className="text-sm text-gray-500 dark:text-gray-400">{t}</p>;
+export const None = ({ t }: { t: string }) => <p className="text-sm text-gray-500 in-[.bo]:py-2 in-[.bo]:text-center in-[.bo]:text-[15px] in-[.bo]:text-gray-900 dark:text-gray-400">{t}</p>;   // Foodics: the empty note centred in the card
 export const Missing = ({ back, to }: { back: string; to: string }) => { const nav = useNavigate(); return <><PageBreadcrumb pageTitle={back} /><EmptyState text="This record wasn't found."><Button type="button" variant="secondary" onClick={() => nav(to)}>{back}</Button></EmptyState></>; };
 const useId = () => useSearchParams()[0].get("id") || "";
 const setDoc = async (id: string, data: any, msg: string) => { try { await put("settings", id, data); toast(msg); } catch { toast("Couldn't save", "error"); } };
