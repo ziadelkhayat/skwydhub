@@ -376,7 +376,7 @@ const PresetContainer = <TPreset extends Preset, TValue>({
                 // base
                 'relative w-full overflow-hidden text-ellipsis whitespace-nowrap rounded border px-2.5 py-1.5 text-left text-base shadow-sm outline-none transition-all sm:border-none sm:py-2 sm:text-sm sm:shadow-none',
                 // back office: Foodics presets — small outlined buttons, centered text
-                'in-[.bo]:rounded-lg in-[.bo]:sm:border in-[.bo]:sm:py-1 in-[.bo]:text-center in-[.bo]:sm:text-sm',
+                'in-[.bo]:rounded-lg in-[.bo]:sm:border in-[.bo]:sm:border-solid in-[.bo]:sm:border-gray-300 in-[.bo]:sm:py-1 in-[.bo]:text-center in-[.bo]:sm:text-sm',
                 // text color
                 'text-gray-700 dark:text-gray-300',
                 // border color

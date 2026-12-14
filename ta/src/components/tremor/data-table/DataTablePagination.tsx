@@ -22,7 +22,7 @@ export function DataTablePagination<TData>({
       onClick: () => table.setPageIndex(0),
       disabled: !table.getCanPreviousPage(),
       srText: "First page",
-      mobileView: "hidden sm:block in-[.bo]:hidden",
+      mobileView: "hidden sm:block in-[.bo]:sm:hidden",
     },
     {
       icon: MdKeyboardArrowLeft,
@@ -43,7 +43,7 @@ export function DataTablePagination<TData>({
       onClick: () => table.setPageIndex(table.getPageCount() - 1),
       disabled: !table.getCanNextPage(),
       srText: "Last page",
-      mobileView: "hidden sm:block in-[.bo]:hidden",
+      mobileView: "hidden sm:block in-[.bo]:sm:hidden",
     },
   ]
 
