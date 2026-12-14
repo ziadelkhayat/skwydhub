@@ -29,6 +29,7 @@ import { LineExtras, ModPicker, NumberAsk, Sheet, STEP_BTN, VariantPicker, type 
 import { ChargesPop, DiscountPop, GiftSell, HeldPop, NotesPop, ReasonAsk, TagsPop, type GiftSold, type Held } from "./Pops";
 import { orderTags, tagDoc } from "./pops-lib";
 import { TablesDialog } from "./Tables";
+import { useCdsSend, type CdsState } from "../lib/cds";
 import { tblLbl } from "./tables-lib";
 import { Keyboard, Panel, PICK_GRID, SwipeRow } from "./Touch";
 import { AreaCtx, FnBack, pageBg } from "./touch-lib";
@@ -58,6 +59,15 @@ export function Register() {
   const m = useMemo(() => menu(x), [S, otype, device]); // eslint-disable-line react-hooks/exhaustive-deps
   const top = cat && m.cats.some(c => c.id === cat) ? cat : "";   // "" = the category tiles
   const t = totals(x, cart, disc, picked, openCh, live_eo && otype === "delivery" ? +live_eo.deliveryFee || 0 : 0);   // a web or call-center delivery keeps its delivery fee
+  // the customer display following this register (Manage → Devices → a Display): the cart and totals as they are now, "pay" while the payment window is open, then the thank-you
+  const [cdsPay, setCdsPay] = useState(false), [cdsDone, setCdsDone] = useState<{ total: number; change: number } | null>(null);
+  useEffect(() => { if (!cdsDone) return; const h = setTimeout(() => setCdsDone(null), 12000); return () => clearTimeout(h); }, [cdsDone]);
+  const taxAdded = Math.max(0, rd(t.total - t.rnd - (t.sub - t.disc + t.chT) - (live_eo && otype === "delivery" ? +live_eo.deliveryFee || 0 : 0), DEC(S)));
+  const cds: CdsState = cart.length ? { st: cdsPay ? "pay" : "cart", lines: cart.map(i => ({ n: i.name, q: +i.qty || 1, a: rd(lineNet(i), DEC(S)), ...(i.mods ? { m: i.mods } : {}) })), sub: t.sub, disc: t.disc,
+      ...(t.promo ? { discName: t.promo.name } : {}), charges: t.charges.map(c => ({ n: c.name, a: c.amount })), tax: taxAdded, taxIn: Math.max(0, rd(t.tax - taxAdded, DEC(S))), total: t.total, name: cust.name || "", brandId: branch?.brandId, at: 0 }
+    : cdsDone ? { st: "done", lines: [], sub: 0, disc: 0, charges: [], tax: 0, total: cdsDone.total, change: cdsDone.change, brandId: branch?.brandId, at: 0 }
+    : { st: "idle", lines: [], sub: 0, disc: 0, charges: [], tax: 0, total: 0, brandId: branch?.brandId, at: 0 };
+  useCdsSend(sb, S, device, cds);
   // every window opens in the menu's place, between the top buttons and the bottom bar: both stay in view
   const area = useMemo(() => ({ cartW: CART_W, top: 0, bottom: 0, bg: "" }), []);
   const winTop = useRef<HTMLDivElement>(null), navRef = useRef<HTMLElement>(null), [, setFit] = useState(0);
@@ -247,13 +257,15 @@ export function Register() {
       return null; } : undefined;
     const redeem = (key: string, amount: number) => async (code: string) => { if (!sb) return "The gift card needs a connection.";
       const { error } = await sb.rpc("skwyd_gift_redeem", { p_code: code, p_amount: rd(amount, DEC(S)), p_order: key }); return error ? error.message : null; };
+    setCdsPay(true);
     const p = await ask<Paid | null | "split">(done => <PayDialog x={x} total={t.total} phone={live_eo?.phone || cust.phone} onHouse={house} onGift={redeem(oid, t.total)} onPaid={issue} onDone={done}
       onSplit={gifts.length ? undefined : () => done("split")} />);
+    if (p !== "split") setCdsPay(false);
     if (!p) return;
     const now = new Date().toISOString(), total = t.total, dec = DEC(S);
     // split check: every part is its own sale, linked by payment.split; each carries its share of the items
     if (p === "split") {
-      const parts = await ask<number[] | null>(done => <SplitDialog x={x} total={total} cur={cur} onDone={done} />); if (!parts) return;
+      const parts = await ask<number[] | null>(done => <SplitDialog x={x} total={total} cur={cur} onDone={done} />); setCdsPay(false); if (!parts) return;
       const paid: Paid[] = [];
       for (let i = 0; i < parts.length; i++) {
         const r = await ask<Paid | null>(done => <PayDialog x={x} total={parts[i]} title={`Part ${i + 1} of ${parts.length}`} onGift={redeem(oid + "-" + (i + 1), parts[i])} onDone={done} />);
@@ -279,7 +291,7 @@ export function Register() {
         if (live_eo) { write("orders", live_eo.id, { ...rest, ...(live_eo.no ? {} : { no }) }); saveTags(live_eo.id); }
         else { const rid = newId("pos"); write("orders", rid, { ...base(no), ...rest, status: "active", createdAt: now }, "set"); saveTags(rid); } }
       reset();
-      const last = paid[paid.length - 1];
+      const last = paid[paid.length - 1]; if (all) setCdsDone({ total, change: last.type === "cash" ? +last.change || 0 : 0 });
       if (!all) { note(`${paid.length} of ${parts.length} parts paid · the rest is open as order #${no}`); return; }
       if (last.type === "cash") await ask<void>(done => <ChangeShown amount={last.change} title={`Sale complete · ${parts.length} checks`} money={cur} onClose={() => done()} />); else note(`Sale complete · ${money(S, total)} · ${parts.length} checks`);
       if (device!.settings?.lockAfterSale && pinsOn(S)) setCashier(null);
@@ -289,7 +301,7 @@ export function Register() {
     if (live_eo) write("orders", live_eo.id, { ...fields(), ...(live_eo.no ? {} : { no }), shiftId: openShift(x)?.id || null, handledBy: who(), status: "closed", updatedAt: now, closedAt: now, payment });   // billing an open order: it keeps its number and channel
     else write("orders", oid, { ...base(no), ...fields(), status: "closed", createdAt: now, updatedAt: now, closedAt: now, payment }, "set");
     saveTags(oid);
-    reset();
+    reset(); setCdsDone({ total, change: p.type === "cash" ? +(p as any).change || 0 : 0 });
     if (p.type === "cash") await ask<void>(done => <ChangeShown amount={p.change} title={"Sale complete · " + money(S, total)} money={cur} second={CUR2(S) ? CUR2(S)!.code + " " + num2(chg2(S, p.change), CUR2(S)!.dec) : ""} onClose={() => done()} />);
     else note("Sale complete · " + money(S, total));
     if (device!.settings?.lockAfterSale && pinsOn(S)) setTimeout(() => setCashier(null), p.type === "cash" ? 0 : 1500);   // Device settings: log out after each sale
