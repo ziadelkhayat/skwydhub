@@ -645,9 +645,9 @@ export function Register() {
           : <NotesPop init={notes} onDone={r => { setPop(null); if (r) setNotes(r); }} />}
       </Popover> : null}
 
-      {typeOpen ? <Pressable accessibilityLabel="Close" style={{ position: "absolute", inset: 0, zIndex: 40 } as any} onPress={() => setTypeOpen(false)}>
+      {typeOpen ? <Pressable accessibilityRole="button" accessibilityLabel="Close" style={{ position: "absolute", inset: 0, zIndex: 40 } as any} onPress={() => setTypeOpen(false)}>
         <View style={[menuSurface(), { position: "absolute", left: 40, top: insTop + 46, width: 230, padding: 6 }]}>
-          {types.map(k => <MenuItem key={k} onPress={() => pickType(k)} style={k === otype ? { backgroundColor: C.brand50 } : undefined}>
+          {types.map(k => <MenuItem key={k} selected={k === otype} onPress={() => pickType(k)} style={k === otype ? { backgroundColor: C.brand50 } : undefined}>
             <Icon name={k === "delivery" ? "scooter" : k === "dinein" ? "store" : "bag"} size={20} color={k === otype ? C.brand600 : C.ink2} /><T w="m" size={15} color={k === otype ? C.brand600 : C.ink}>{TYPE_LBL[k]}</T></MenuItem>)}
         </View></Pressable> : null}
       {more && (
