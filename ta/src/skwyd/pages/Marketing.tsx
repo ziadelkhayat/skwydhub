@@ -202,7 +202,7 @@ function GiftCheck({ onClose }: { onClose: () => void }) {
         {!hist ? <p className="text-gray-500 dark:text-gray-400">Loading…</p> : !hist.length ? <p className="text-gray-500 dark:text-gray-400">No movements yet.</p>
           : <div className="max-h-64 overflow-auto"><Table><TableHead><TableRow>{["Date", "What", "Order", "By", "Amount"].map(h => <TableHeaderCell key={h} className={h === "Amount" ? "text-end" : ""}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
             {hist.map(h => { const ord = String(h.order_id || "").replace(/(:void|-\d+)$/, ""); return <TableRow key={h.id}><TableCell>{dmy(bizDateOf(h.created_at, tzOf(coSet())))}</TableCell><TableCell>{giftWhat(h)}</TableCell>
-              <TableCell>{ord ? <Button type="button" variant="ghost" className="h-7 px-2 text-blue-600 dark:text-blue-500" onClick={() => openWin("/order?id=" + encodeURIComponent(ord))}>Open</Button> : "—"}</TableCell><TableCell>{h.by_name || "—"}</TableCell>
+              <TableCell>{ord ? <Button type="button" variant="ghost" aria-label={`Open the order: ${giftWhat(h)}, ${dmy(bizDateOf(h.created_at, tzOf(coSet())))}`} className="h-7 px-2 text-blue-600 dark:text-blue-500" onClick={() => openWin("/order?id=" + encodeURIComponent(ord))}>Open</Button> : "—"}</TableCell><TableCell>{h.by_name || "—"}</TableCell>
               <TableCell className={"text-end tabular-nums " + (+h.amount < 0 ? "text-red-600 dark:text-red-500" : "text-gray-900 dark:text-gray-50")}>{(+h.amount > 0 ? "+" : "") + money(+h.amount)}</TableCell></TableRow>; })}
           </TableBody></Table></div>}</div>}
     </FormDialog>);
