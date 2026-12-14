@@ -149,7 +149,7 @@ const CommandBarCommand = React.forwardRef<HTMLButtonElement, CommandProps>(
       <span
         className={cx(
           "flex items-center gap-x-2 rounded-lg bg-gray-900 p-1 text-base font-medium text-gray-50 outline-none transition focus:z-10 sm:text-sm",
-          "sm:last-of-type:-mr-1",
+          "sm:last-of-type:-me-1",
           className,
         )}
       >

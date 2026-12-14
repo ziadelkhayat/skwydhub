@@ -11,13 +11,14 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from "@/components/tremor/Input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/tremor/Toggle";
 import { cx } from "@/components/tremor/utils";
-import { addrLine, bcfg, brHoursToday, brOpenNow, modeOn, modesOn, zoneAt } from "../lib/logic";
+import { addrLine, bcfg, brHoursToday, hrsLbl, brOpenNow, modeOn, modesOn, zoneAt } from "../lib/logic";
 import { useOrder, type Draft, type Sheet as S } from "../lib/store";
 import type { Addr, Mode } from "../lib/types";
 import { MODE_ICON } from "./head-lib";
 import { Err, Field, Sec } from "./Fields";
 import { Row, Sheet } from "./Sheet";
 import { setRef } from "@/lib/util";
+import { isAr, lbl, nm, t as tr } from "../lib/i18n";
 
 // ---------- Google Maps, only when the brand saved a key (Web Ordering settings) ----------
 interface GLatLng { lat(): number; lng(): number }
@@ -40,9 +41,9 @@ function gmLoad(key: string): Promise<GM> {
 }
 const accNow = () => getComputedStyle(document.documentElement).getPropertyValue("--acc").trim() || "#185fa5";
 function gps(msg: (t: string) => void, after: (lat: number, lng: number) => void) {
-  if (!navigator.geolocation) return msg("Your browser can't share location");
-  msg("Finding you…");
-  navigator.geolocation.getCurrentPosition(p => after(p.coords.latitude, p.coords.longitude), () => msg("Couldn't get your location · allow location access"), { enableHighAccuracy: true, timeout: 12000 });
+  if (!navigator.geolocation) return msg(tr("Your browser can't share location"));
+  msg(tr("Finding you…"));
+  navigator.geolocation.getCurrentPosition(p => after(p.coords.latitude, p.coords.longitude), () => msg(tr("Couldn't get your location · allow location access")), { enableHighAccuracy: true, timeout: 12000 });
 }
 
 /** the map with a pin in the middle: move the map under the pin */
@@ -73,28 +74,28 @@ function PinMap({ start, zoom, onMove, gpsTo }: { start: [number, number] | null
     <div className="relative h-[52dvh] overflow-hidden rounded-xl border border-gray-200 sm:h-96 dark:border-gray-800">
       <div ref={el} className="size-full" />
       <RiMapPin2Fill className="pointer-events-none absolute top-1/2 left-1/2 z-[500] size-10 -translate-x-1/2 -translate-y-full text-blue-600 drop-shadow" aria-hidden="true" />
-      <Button variant="secondary" type="button" onClick={() => gps(() => {}, (a, b) => gpsTo.current?.(a, b))} aria-label="My location" className="absolute right-3 bottom-3 z-[500] size-10 rounded-full border-0 p-0 shadow-md dark:hover:bg-gray-950"><RiCrosshair2Line className="size-5" /></Button>
+      <Button variant="secondary" type="button" onClick={() => gps(() => {}, (a, b) => gpsTo.current?.(a, b))} aria-label={tr("My location")} className="absolute end-3 bottom-3 z-[500] size-10 rounded-full border-0 p-0 shadow-md dark:hover:bg-gray-950"><RiCrosshair2Line className="size-5" /></Button>
     </div>
   );
 }
 
 type Res = { name: string; sub: string; lat?: number; lng?: number; place?: GPred };
 function Main() {
-  const o = useOrder(), { m, mode, addr, addrs, user, branchId } = o, [q, setQ] = useState(""), [res, setRes] = useState<Res[] | null>(null), [gmsg, setGmsg] = useState("Deliver to my current location"), tm = useRef(0), seq = useRef(0);
+  const o = useOrder(), { m, mode, addr, addrs, user, branchId } = o, [q, setQ] = useState(""), [res, setRes] = useState<Res[] | null>(null), [gmsg, setGmsg] = useState(tr("Deliver to my current location")), tm = useRef(0), seq = useRef(0);
   const cc = (m.pub.countryCode || "lb").toLowerCase(), key = String(m.cfg.gmapsKey || "").trim();
   const toMap = (draft: Draft) => o.setSheet({ k: "loc", view: "map", draft, ret: "" });
   const search = (v: string) => { setQ(v); clearTimeout(tm.current); const my = ++seq.current; if (v.trim().length < 3) return setRes(null);   // a slower, older search never replaces a newer one
     tm.current = window.setTimeout(async () => { let out: Res[] | null = null;
       if (key) { try { const g = await gmLoad(key), { AutocompleteSuggestion } = await g.importLibrary("places"), c = addr ? { lat: addr.lat, lng: addr.lng } : { lat: 33.89, lng: 35.52 };
         const { suggestions } = await AutocompleteSuggestion.fetchAutocompleteSuggestions({ input: v, locationBias: { center: c, radius: 40000 }, includedRegionCodes: [cc] });
-        out = suggestions.filter(x => x.placePrediction).slice(0, 6).map(x => { const p = x.placePrediction!; return { name: p.mainText?.toString() || p.text.toString(), sub: p.secondaryText?.toString() || "", place: p }; }); } catch (e) { console.warn("Google search failed", e); } }
-      if (!out) { try { const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=${cc}&q=${encodeURIComponent(v)}`, { headers: { "Accept-Language": "en" } }).then(x => x.json()) as { name?: string; display_name?: string; lat: string; lon: string }[];
+        out = suggestions.filter(x => x.placePrediction).slice(0, 6).map(x => { const p = x.placePrediction!; return { name: p.mainText?.toString() || p.text.toString(), sub: p.secondaryText?.toString() || "", place: p }; }); } catch (e) { console.warn(tr("Google search failed"), e); } }
+      if (!out) { try { const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=${cc}&q=${encodeURIComponent(v)}`, { headers: { "Accept-Language": isAr() ? "ar,en" : "en" } }).then(x => x.json()) as { name?: string; display_name?: string; lat: string; lon: string }[];
         out = (r || []).map(x => { const p = String(x.display_name || "").split(", "); return { name: x.name || p[0], sub: p.slice(1, 4).join(", "), lat: +x.lat, lng: +x.lon }; }); } catch (e) { console.warn(e); return; } }
       if (my !== seq.current) return;
       const seen = new Set<string>(); setRes(out.filter(r => { const k = (r.name + "|" + r.sub).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })); }, 350); };
   const pickRes = async (r: Res) => { if (r.place && r.lat == null) { try { const pl = r.place.toPlace(); await pl.fetchFields({ fields: ["location"] }); r.lat = pl.location.lat(); r.lng = pl.location.lng(); } catch (e) { console.warn(e); return; } }
     toMap({ lat: r.lat, lng: r.lng, street: r.name }); };
-  const newAddr = () => (user ? toMap({ forNew: true }) : o.openAuth("Sign in to save an address.", () => toMap({ forNew: true })));
+  const newAddr = () => (user ? toMap({ forNew: true }) : o.openAuth(tr("Sign in to save an address."), () => toMap({ forNew: true })));
   const del = (id: string) => { const list = addrs.filter(x => x.id !== id); void o.saveAddrs(list); if (addr?.id === id) o.setAddr(null, list); };
   const AI = (a: Addr) => (a.label === "Home" ? <RiHome4Line /> : a.label === "Work" ? <RiBuilding2Line /> : <RiMapPin2Line />);
 
@@ -103,30 +104,30 @@ function Main() {
     return <div className="space-y-1">{list.length ? list.map(b => { const x = bcfg(m, b.id), op = brOpenNow(b, mode, new Date(o.now)), ok = (op || !!o.co.schedule) && !x.paused, hh = brHoursToday(b), on = branchId === b.id;
       return <Card asChild key={b.id} className={cx("flex w-full items-start gap-3 px-3 py-3 shadow-none disabled:opacity-50", on ? "border-blue-500 dark:border-blue-500" : "border-transparent bg-transparent hover:bg-gray-50 dark:border-transparent dark:bg-transparent dark:hover:bg-gray-900")}><button type="button" disabled={!ok} onClick={() => o.pickBranch(b.id)}>
         <span className="flex shrink-0 text-gray-500 dark:text-gray-400 [&>svg]:size-5">{MODE_ICON[mode]}</span>
-        <span className="min-w-0 flex-1"><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{b.name}</b>
-          <small className="block text-xs text-gray-500 dark:text-gray-400">{x.paused ? "Not taking orders now" : <>{op ? <em className="font-medium text-emerald-700 not-italic dark:text-emerald-500">Open</em> : "Closed now"}{hh ? " · " + hh : ""}</>}{mode === "takeaway" && x.prep ? " · ready in ~" + x.prep + " min" : ""}</small>
+        <span className="min-w-0 flex-1"><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{nm(b)}</b>
+          <small className="block text-xs text-gray-500 dark:text-gray-400">{x.paused ? tr("Not taking orders now") : <>{op ? <em className="font-medium text-emerald-700 not-italic dark:text-emerald-500">{tr("Open")}</em> : tr("Closed now")}{hh ? " · " + hrsLbl(hh) : ""}</>}{mode === "takeaway" && x.prep ? " · ready in ~" + x.prep + " min" : ""}</small>
           {x.address && <small className="block text-xs text-gray-500 dark:text-gray-400">{x.address}</small>}</span>
-        {on && <RiCheckLine className="size-5 shrink-0 text-blue-600 dark:text-blue-400" />}</button></Card>; }) : <p className="text-sm text-gray-500 dark:text-gray-400">No store takes these orders right now.</p>}</div>;
+        {on && <RiCheckLine className="size-5 shrink-0 text-blue-600 dark:text-blue-400" />}</button></Card>; }) : <p className="text-sm text-gray-500 dark:text-gray-400">{tr("No store takes these orders right now.")}</p>}</div>;
   }
   return (
     <div>
-      {!o.zoneList().length && <Callout variant="warning" title={"Delivery areas are being set up." + (modeOn(m, "takeaway") ? " Pickup is available." : "")} className="mb-3 px-3 py-2.5" />}
-      <Input type="search" placeholder="Search for an address" autoComplete="off" value={q} onChange={e => search(e.target.value)} aria-label="Search for an address" />
+      {!o.zoneList().length && <Callout variant="warning" title={tr("Delivery areas are being set up.") + (modeOn(m, "takeaway") ? " Pickup is available." : "")} className="mb-3 px-3 py-2.5" />}
+      <Input type="search" placeholder={tr("Search for an address")} autoComplete="off" value={q} onChange={e => search(e.target.value)} aria-label={tr("Search for an address")} />
       {res && <div className="mt-2 space-y-0.5">{res.length ? res.map((r, i) => <Row key={i} icon={<RiMapPin2Line />} title={r.name} sub={r.sub} onClick={() => pickRes(r)} />)
-        : <p className="px-1 py-1.5 text-sm text-gray-500 dark:text-gray-400">No places found. Try another name, or choose on the map.</p>}</div>}
+        : <p className="px-1 py-1.5 text-sm text-gray-500 dark:text-gray-400">{tr("No places found. Try another name, or choose on the map.")}</p>}</div>}
       <div className="mt-3 [&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-gray-100 dark:[&>*:not(:last-child)]:border-gray-900">
-        <Row icon={<RiNavigationLine />} title="Use current location" sub={gmsg} onClick={() => gps(setGmsg, (lat, lng) => o.addrDone({ id: "gps", label: "Current location", lat, lng }))} />
-        <Row icon={<RiMapPin2Line />} title="Deliver somewhere else" sub="Choose location on map" onClick={newAddr} />
-        <Row icon={<RiAddLine />} title="Add new address" sub="Save a new delivery address" onClick={newAddr} />
+        <Row icon={<RiNavigationLine />} title={tr("Use current location")} sub={gmsg} onClick={() => gps(setGmsg, (lat, lng) => o.addrDone({ id: "gps", label: "Current location", lat, lng }))} />
+        <Row icon={<RiMapPin2Line />} title={tr("Deliver somewhere else")} sub={tr("Choose location on map")} onClick={newAddr} />
+        <Row icon={<RiAddLine />} title={tr("Add new address")} sub={tr("Save a new delivery address")} onClick={newAddr} />
       </div>
-      {user && addrs.length > 0 && <><Sec>Saved addresses</Sec><div className="space-y-1.5">{addrs.map(a => { const z = zoneAt(m, a.lat, a.lng), on = addr?.id === a.id;
+      {user && addrs.length > 0 && <><Sec>{tr("Saved addresses")}</Sec><div className="space-y-1.5">{addrs.map(a => { const z = zoneAt(m, a.lat, a.lng), on = addr?.id === a.id;
         return <div key={a.id} className={cx("relative flex items-center rounded-lg border", on ? "border-blue-500 dark:border-blue-500" : "border-gray-200 dark:border-gray-800")}>
-          <Row className="flex-1" icon={AI(a)} title={a.label || "Address"} sub={<>{addrLine(a)}{!z && <span className="block text-red-600 dark:text-red-500">Outside our delivery areas</span>}</>} onClick={() => o.addrDone(a)} />
+          <Row className="flex-1" icon={AI(a)} title={lbl(a.label) || tr("Address")} sub={<>{addrLine(a)}{!z && <span className="block text-red-600 dark:text-red-500">{tr("Outside our delivery areas")}</span>}</>} onClick={() => o.addrDone(a)} />
           <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button variant="ghost" type="button" aria-label={"More for " + (a.label || "address")} className="mr-1 size-9 border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-900"><RiMore2Fill className="size-5" /></Button></DropdownMenuTrigger>
+            <DropdownMenuTrigger asChild><Button variant="ghost" type="button" aria-label={tr("More for ") + (a.label || "address")} className="me-1 size-9 border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-900"><RiMore2Fill className="size-5" /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-32">
-              <DropdownMenuItem onSelect={() => o.setSheet({ k: "loc", view: "form", draft: { ...a, edit: true }, ret: "" })}>Edit</DropdownMenuItem>
-              <DropdownMenuItem className="text-red-600 dark:text-red-500" onSelect={() => del(a.id)}>Delete</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => o.setSheet({ k: "loc", view: "form", draft: { ...a, edit: true }, ret: "" })}>{tr("Edit")}</DropdownMenuItem>
+              <DropdownMenuItem className="text-red-600 dark:text-red-500" onSelect={() => del(a.id)}>{tr("Delete")}</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>; })}</div></>}
@@ -144,9 +145,9 @@ function MapView({ s }: { s: Extract<S, { k: "loc" }> }) {
   return <>
     <PinMap start={start} zoom={d.lat != null ? 17 : 16} onMove={(a, b) => setPt([a, b])} gpsTo={gpsTo} />
     <div aria-live="polite" className="mt-3 min-h-11">{pt && (z
-      ? <Callout variant="success" icon={RiCheckLine} title={`Delivered by ${zb?.name || o.m.brand.name} · ${o.usd(z.fee)}${z.eta ? " · about " + z.eta + " min" : ""}`} className="px-3 py-2.5" />
-      : <Callout variant="error" icon={RiErrorWarningLine} title="We don't deliver to this spot yet" className="px-3 py-2.5" />)}</div>
-    <Button className="mt-3 h-11 w-full" onClick={confirm} disabled={!pt}>Confirm location</Button>
+      ? <Callout variant="success" icon={RiCheckLine} title={tr("Delivered by {x}", { x: nm(zb) || nm(o.m.brand) }) + " · " + o.usd(z.fee) + (z.eta ? " · " + tr("about {n} min", { n: z.eta }) : "")} className="px-3 py-2.5" />
+      : <Callout variant="error" icon={RiErrorWarningLine} title={tr("We don't deliver to this spot yet")} className="px-3 py-2.5" />)}</div>
+    <Button className="mt-3 h-11 w-full" onClick={confirm} disabled={!pt}>{tr("Confirm location")}</Button>
   </>;
 }
 
@@ -157,10 +158,10 @@ function Form({ s }: { s: Extract<S, { k: "loc" }> }) {
   const kinds: [string, ReactNode][] = [["Home", <RiHome4Line key="h" />], ["Work", <RiBuilding2Line key="w" />], ["Other", <RiMapPin2Line key="o" />]];
   const save = () => {
     const draft = { ...d, label: kind === "Other" ? f.name : kind, street: f.street, building: f.building, floor: f.floor, door: f.door, extra: f.extra };
-    if (!o.user) return o.openAuth("Sign in to save an address.", () => o.setSheet({ ...s, draft }));
+    if (!o.user) return o.openAuth(tr("Sign in to save an address."), () => o.setSheet({ ...s, draft }));
     const a: Addr = { id: d.edit && d.id ? d.id : "a" + Date.now().toString(36), label: kind === "Other" ? f.name.trim() || "Other" : kind, street: f.street.trim(), building: f.building.trim(), floor: f.floor.trim(), door: f.door.trim(), extra: f.extra.trim(), lat: d.lat as number, lng: d.lng as number };
-    if (d.lat == null) return setErr("Pin the address on the map first.");
-    if (!a.street || !a.building || !a.floor) return setErr("Fill in the street, building and floor.");
+    if (d.lat == null) return setErr(tr("Pin the address on the map first."));
+    if (!a.street || !a.building || !a.floor) return setErr(tr("Fill in the street, building and floor."));
     const list = d.edit ? o.addrs.map(x => (x.id === a.id ? a : x)) : [a, ...o.addrs]; void o.saveAddrs(list);
     if (s.ret === "checkout") { setRef(o.goCart, false); o.setAddr(a, list); return o.setSheet({ k: "checkout" }); }
     if (s.ret) { if (o.addr?.id === a.id) o.setAddr(a, list); return o.setSheet({ k: "acct", view: "addrs" }); }
@@ -168,20 +169,20 @@ function Form({ s }: { s: Extract<S, { k: "loc" }> }) {
   };
   const inp = (k: keyof typeof f, id: string, label: string, ph?: string, cls?: string) => <Field id={id} label={label} className={cls}><Input id={id} placeholder={ph} value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} /></Field>;
   return <>
-    <Row className="rounded-lg border border-gray-200 dark:border-gray-800" icon={<RiMapPin2Line />} title={d.lat != null ? (z ? "Pinned · we deliver here" : "Pinned · outside our delivery areas") : "No pin yet"} sub="Tap to move the pin"
+    <Row className="rounded-lg border border-gray-200 dark:border-gray-800" icon={<RiMapPin2Line />} title={d.lat != null ? (z ? tr("Pinned · we deliver here") : tr("Pinned · outside our delivery areas")) : tr("No pin yet")} sub={tr("Tap to move the pin")}
       onClick={() => o.setSheet({ ...s, view: "map", draft: { ...d, back: true } })} />
-    <Sec>Label</Sec>
-    <ToggleGroup type="single" value={kind} onValueChange={v => { if (v) setKind(v); }} aria-label="Label" className="grid grid-cols-3 gap-2">
-      {kinds.map(([k, ic]) => <ToggleGroupItem key={k} value={k} className="h-10 [&>svg]:size-4">{ic}{k}</ToggleGroupItem>)}</ToggleGroup>
+    <Sec>{tr("Label")}</Sec>
+    <ToggleGroup type="single" value={kind} onValueChange={v => { if (v) setKind(v); }} aria-label={tr("Label")} className="grid grid-cols-3 gap-2">
+      {kinds.map(([k, ic]) => <ToggleGroupItem key={k} value={k} className="h-10 [&>svg]:size-4">{ic}{tr(k)}</ToggleGroupItem>)}</ToggleGroup>
     <div className="mt-4 grid grid-cols-2 gap-3">
-      {kind === "Other" && inp("name", "lName", "Name", "e.g. Mom's house", "col-span-2")}
-      {inp("street", "lStreet", "Area / street *", undefined, "col-span-2")}
-      {inp("building", "lBldg", "Building name / no. *")}{inp("floor", "lFloor", "Floor / Apartment no. *")}
-      {inp("door", "lDoor", "Door details / Name on intercom", undefined, "col-span-2")}
-      {inp("extra", "lExtra", "Instructions", "Apartment, landmark, directions", "col-span-2")}
+      {kind === "Other" && inp("name", "lName", tr("Name"), tr("e.g. Mom's house"), "col-span-2")}
+      {inp("street", "lStreet", tr("Area / street *"), undefined, "col-span-2")}
+      {inp("building", "lBldg", tr("Building name / no. *"))}{inp("floor", "lFloor", tr("Floor / Apartment no. *"))}
+      {inp("door", "lDoor", tr("Door details / Name on intercom"), undefined, "col-span-2")}
+      {inp("extra", "lExtra", tr("Instructions"), tr("Apartment, landmark, directions"), "col-span-2")}
     </div>
     <Err>{err}</Err>
-    <Button className="mt-4 h-11 w-full" onClick={save}>{o.user ? "Save address" : "Sign in to save address"}</Button>
+    <Button className="mt-4 h-11 w-full" onClick={save}>{o.user ? tr("Save address") : tr("Sign in to save address")}</Button>
   </>;
 }
 
@@ -192,8 +193,8 @@ export function LocSheet() {
     if (s.ret && !(s.view === "map" && s.draft?.back)) return s.ret === "checkout" ? o.openCart("details") : o.setSheet({ k: "acct", view: "addrs" });
     o.setSheet({ ...s, view: s.view === "map" && (s.draft?.edit || s.draft?.forNew) && s.draft?.back ? "form" : "main", ret: s.view === "map" && s.draft?.back ? s.ret : "" });
   };
-  const title = !s ? "" : s.view === "map" ? (s.draft?.edit || s.draft?.forNew ? "Pin the address" : "Choose location") : s.view === "form" ? (s.draft?.edit ? "Edit address" : "Address details")
-    : mode === "delivery" ? "Where should we deliver to?" : mode === "takeaway" ? "Where will you pick up?" : "Where are you eating?";
+  const title = !s ? "" : s.view === "map" ? (s.draft?.edit || s.draft?.forNew ? tr("Pin the address") : tr("Choose location")) : s.view === "form" ? (s.draft?.edit ? tr("Edit address") : tr("Address details"))
+    : mode === "delivery" ? tr("Where should we deliver to?") : mode === "takeaway" ? tr("Where will you pick up?") : tr("Where are you eating?");
   return <Sheet open={!!s} onClose={close} title={title} back={back} wide={s?.view === "map"}>
     {s?.view === "main" && <Main />}{s?.view === "map" && <MapView key={JSON.stringify(s.draft || {})} s={s} />}{s?.view === "form" && <Form key={JSON.stringify(s.draft || {})} s={s} />}
   </Sheet>;
@@ -201,7 +202,7 @@ export function LocSheet() {
 
 export function TypeSheet() {
   const o = useOrder(), open = o.sheet?.k === "type";
-  return <Sheet open={open} onClose={() => o.setSheet(null)} title="Order type">
+  return <Sheet open={open} onClose={() => o.setSheet(null)} title={tr("Order type")}>
     <div className="space-y-1.5">{modesOn(o.m).map(([k, t]: [Mode, string]) => <Card asChild key={k}
       className={cx("flex w-full items-center gap-3 px-3 py-3 shadow-none", o.mode === k ? "border-blue-500 dark:border-blue-500" : "border-gray-200 bg-transparent hover:bg-gray-50 dark:border-gray-800 dark:bg-transparent dark:hover:bg-gray-900")}><button type="button" onClick={() => o.setMode(k)}>
       <span className="flex shrink-0 text-gray-500 dark:text-gray-400 [&>svg]:size-5">{MODE_ICON[k]}</span>

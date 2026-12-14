@@ -33,7 +33,7 @@ export async function loadMenu(): Promise<Load> {
   const d = r.data as {
     brand: Brand; pub?: Partial<Pub> | null; promos?: Promo[] | null; webChannel?: { on?: boolean } | null; cfg?: Cfg | null;
     branches?: Branch[]; categories?: Category[]; products?: Product[]; zones?: Zone[];
-    modifiers?: { id: string; name: string; sort?: number }[]; options?: ModOption[]; taxes?: Tax[]; taxGroups?: TaxGroup[]; timeZone?: string;
+    modifiers?: { id: string; name: string; name_ar?: string | null; sort?: number }[]; options?: ModOption[]; taxes?: Tax[]; taxGroups?: TaxGroup[]; timeZone?: string;
   };
   const brand = d.brand;
   if (d.timeZone) { try { new Intl.DateTimeFormat("en-US", { timeZone: d.timeZone }); zone.tz = d.timeZone; } catch { /* unknown zone: keep Asia/Beirut, as the server does */ } }
@@ -49,7 +49,7 @@ export async function loadMenu(): Promise<Load> {
   const cats = (d.categories || []).filter(c => !c.deleted && c.channel === "online");   // the Web Ordering channel's own menu, never the general one
   const products = (d.products || []).filter(p => !p.deleted && p.active !== false);
   const zones = (d.zones || []).filter(z => !z.deleted && z.active !== false && branches.some(b => b.id === z.branch_id));
-  const mgroups: Menu["mgroups"] = {}; (d.modifiers || []).forEach(x => { mgroups[x.id] = { name: x.name, sort: x.sort }; });
+  const mgroups: Menu["mgroups"] = {}; (d.modifiers || []).forEach(x => { mgroups[x.id] = { name: x.name, name_ar: x.name_ar, sort: x.sort }; });
   const taxDef: Menu["taxDef"] = {}; (d.taxes || []).filter(t => !t.deleted).forEach(t => { taxDef[t.id] = { rate: (+(t.rate || 0) || 0) / 100, inc: t.inclusive !== false, ot: t.order_types || [] }; });
   const m: Menu = { brand, cfg, pub, promos, branches, cats, products, zones, mgroups, mopts: (d.options || []).filter(o => !o.deleted && o.active !== false),
     taxDef, taxGroups: (d.taxGroups || []).filter(g => !g.deleted), webOff };

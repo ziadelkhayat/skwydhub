@@ -81,8 +81,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           className={cx(
             inputStyles({ hasError, enableStepper }),
             {
-              "pl-8": isSearch,
-              "pr-10": isPassword,
+              "ps-8": isSearch,
+              "pe-10": isPassword,
             },
             inputClassName,
           )}
@@ -92,7 +92,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <div
             className={cx(
               // base
-              "pointer-events-none absolute bottom-0 left-2 flex h-full items-center justify-center",
+              "pointer-events-none absolute bottom-0 start-2 flex h-full items-center justify-center",
               // text color
               "text-gray-500 dark:text-gray-400",
             )}
@@ -106,7 +106,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {isPassword && (
           <div
             className={cx(
-              "absolute bottom-0 right-0 flex h-full items-center justify-center px-3",
+              "absolute bottom-0 end-0 flex h-full items-center justify-center px-3",
             )}
           >
             <button

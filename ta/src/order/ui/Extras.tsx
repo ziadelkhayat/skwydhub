@@ -7,6 +7,7 @@ import { Card } from "@/components/tremor/Card";
 import { PREVIEW, lsGet, lsSet, qrBranch, qrTable } from "../lib/data";
 import { useOrder } from "../lib/store";
 import { accOf, appIcon } from "../lib/theme";
+import { t as tr } from "../lib/i18n";
 
 // ---------- the table QR code, with the camera ----------
 type Det = { detect(v: HTMLVideoElement): Promise<{ rawValue?: string }[]> };
@@ -29,32 +30,32 @@ export function QrScan({ onClose }: { onClose: () => void }) {
     let raf = 0, stream: MediaStream | null = null, dead = false;
     stop.current = () => { dead = true; cancelAnimationFrame(raf); stream?.getTracks().forEach(t => t.stop()); };
     void (async () => {
-      if (!navigator.mediaDevices?.getUserMedia) return setMsg("This browser can't open the camera. Use your phone's camera app to scan the code.");
-      try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false }); } catch { return setMsg("Camera access was blocked. Allow camera access for this site and try again."); }
+      if (!navigator.mediaDevices?.getUserMedia) return setMsg(tr("This browser can't open the camera. Use your phone's camera app to scan the code."));
+      try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false }); } catch { return setMsg(tr("Camera access was blocked. Allow camera access for this site and try again.")); }
       if (dead || !v.current) { stream.getTracks().forEach(t => t.stop()); return; }
       v.current.srcObject = stream; try { await v.current.play(); } catch { /* autoplay */ }
       let det: Det | null = null, jq: JsQR | null = null;
       const BD = (window as unknown as { BarcodeDetector?: new (o: object) => Det }).BarcodeDetector;
       if (BD) { try { det = new BD({ formats: ["qr_code"] }); } catch { det = null; } }
-      if (!det) { try { jq = await qrLib(); } catch { return setMsg("Couldn't load the scanner. Check your connection and try again."); } }
+      if (!det) { try { jq = await qrLib(); } catch { return setMsg(tr("Couldn't load the scanner. Check your connection and try again.")); } }
       const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true }); let busy = false, last = "";
       const tick = async () => { const el = v.current; if (dead || !el) return;
         if (!busy && el.readyState >= 2 && el.videoWidth) { busy = true; let txt: string | null = null;
           try { if (det) txt = (await det.detect(el))[0]?.rawValue || null; else if (jq && cx) { const w = Math.min(640, el.videoWidth), h = Math.round((w * el.videoHeight) / el.videoWidth); cv.width = w; cv.height = h; cx.drawImage(el, 0, 0, w, h); txt = jq(cx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "dontInvert" })?.data || null; } } catch { /* next frame */ }
           busy = false;
-          if (txt && txt !== last) { last = txt; navigator.vibrate?.(60); if (handle(txt)) return; setMsg("That isn't a table code. Try the QR code on your table."); } }
+          if (txt && txt !== last) { last = txt; navigator.vibrate?.(60); if (handle(txt)) return; setMsg(tr("That isn't a table code. Try the QR code on your table.")); } }
         raf = requestAnimationFrame(tick); };
       raf = requestAnimationFrame(tick);
     })();
     return () => stop.current();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the camera starts once; the code found is handled with what is on screen then
   }, []);
-  return <div className="fixed inset-0 z-[60] bg-black" role="dialog" aria-label="Scan table QR code">
+  return <div className="fixed inset-0 z-[60] bg-black" role="dialog" aria-label={tr("Scan table QR code")}>
     <video ref={v} playsInline muted autoPlay className="size-full object-cover" />
     <div className="pointer-events-none absolute top-1/2 left-1/2 size-60 -translate-x-1/2 -translate-y-1/2 rounded-2xl border-2 border-white/90 shadow-[0_0_0_100vmax_rgb(0_0_0/0.45)]" />
-    <Button variant="ghost" type="button" onClick={onClose} aria-label="Close" className="absolute top-4 right-4 size-10 rounded-full border-0 bg-white/90 p-0 text-gray-900 hover:bg-white/90 dark:text-gray-900 dark:hover:bg-white/90"><RiCloseLine className="size-6" /></Button>
+    <Button variant="ghost" type="button" onClick={onClose} aria-label={tr("Close")} className="absolute top-4 end-4 size-10 rounded-full border-0 bg-white/90 p-0 text-gray-900 hover:bg-white/90 dark:text-gray-900 dark:hover:bg-white/90"><RiCloseLine className="size-6" /></Button>
     <div className="absolute inset-x-6 bottom-12 mx-auto max-w-sm" aria-live="polite">{msg ? <Callout role="alert" variant="error" title={msg} className="px-3 py-2.5 dark:bg-red-950" />
-      : <p className="text-center text-sm font-medium text-white">Point your camera at the QR code on your table</p>}</div>
+      : <p className="text-center text-sm font-medium text-white">{tr("Point your camera at the QR code on your table")}</p>}</div>
   </div>;
 }
 
@@ -92,12 +93,12 @@ export function InstallBar() {
   if (!kind) return null;
   const later = () => { setKind(""); lsSet(IK, Date.now() + 7 * 864e5); };   // ask again in a week
   const install = async () => { const e = evt.current; if (!e) return; e.prompt(); const r = await e.userChoice.catch(() => null); evt.current = null; setKind(""); if (r?.outcome !== "accepted") lsSet(IK, Date.now() + 7 * 864e5); };
-  return <Card role="dialog" aria-label="Install the app" className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-40 mx-auto flex max-w-md items-center gap-3 rounded-xl p-3 shadow-lg">
+  return <Card role="dialog" aria-label={tr("Install the app")} className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-40 mx-auto flex max-w-md items-center gap-3 rounded-xl p-3 shadow-lg">
     {t.logo ? <img src={t.logo} alt="" className="size-11 rounded-lg object-cover" /> : <span className="flex size-11 items-center justify-center rounded-lg bg-blue-500 text-lg font-semibold text-white">{(m.brand.name.trim()[0] || "·").toUpperCase()}</span>}
     <div className="min-w-0 flex-1"><b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{m.brand.name} app</b>
-      <small className="text-xs text-gray-500 dark:text-gray-400">{kind === "ios" ? <>Tap <RiShareLine className="inline size-3.5 align-[-2px]" /> Share, then “Add to Home Screen”</> : "Install it to order faster"}</small></div>
-    {kind === "prompt" && <Button className="h-8" onClick={install}>Install</Button>}
-    <Button variant="ghost" type="button" onClick={later} aria-label="Not now" className="size-8 border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-900"><RiCloseLine className="size-5" /></Button>
+      <small className="text-xs text-gray-500 dark:text-gray-400">{kind === "ios" ? <>{tr("Tap")} <RiShareLine className="inline size-3.5 align-[-2px]" /> {tr("Share, then “Add to Home Screen”")}</> : tr("Install it to order faster")}</small></div>
+    {kind === "prompt" && <Button className="h-8" onClick={install}>{tr("Install")}</Button>}
+    <Button variant="ghost" type="button" onClick={later} aria-label={tr("Not now")} className="size-8 border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-900"><RiCloseLine className="size-5" /></Button>
   </Card>;
 }
 
@@ -106,6 +107,6 @@ export function ToTop({ raised }: { raised: boolean }) {
   const [on, setOn] = useState(false);
   useEffect(() => { let q = 0; const f = () => { if (!q) q = requestAnimationFrame(() => { q = 0; setOn(scrollY > 700); }); }; addEventListener("scroll", f, { passive: true }); return () => { removeEventListener("scroll", f); cancelAnimationFrame(q); }; }, []);
   if (!on) return null;
-  return <Button variant="secondary" type="button" onClick={() => scrollTo({ top: 0, behavior: "smooth" })} aria-label="Back to top"
-    className={"fixed right-4 z-30 size-11 rounded-full border-gray-200 p-0 shadow-md dark:hover:bg-gray-900 " + (raised ? "bottom-24" : "bottom-6")}><RiArrowUpSLine className="size-6" /></Button>;
+  return <Button variant="secondary" type="button" onClick={() => scrollTo({ top: 0, behavior: "smooth" })} aria-label={tr("Back to top")}
+    className={"fixed end-4 z-30 size-11 rounded-full border-gray-200 p-0 shadow-md dark:hover:bg-gray-900 " + (raised ? "bottom-24" : "bottom-6")}><RiArrowUpSLine className="size-6" /></Button>;
 }
