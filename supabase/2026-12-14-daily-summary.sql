@@ -35,7 +35,7 @@ $$;
 revoke all on function public.skwyd_tz(text) from public, anon, authenticated;
 
 create or replace function public.skwyd_cut(p text)
-returns int language sql immutable as $$
+returns int language sql immutable set search_path = pg_catalog as $$
   select case when coalesce(p, '') ~ '^\d{1,2}:\d{2}' then least(719, split_part(p, ':', 1)::int * 60 + left(split_part(p, ':', 2), 2)::int) else 0 end;
 $$;
 revoke all on function public.skwyd_cut(text) from public, anon, authenticated;
