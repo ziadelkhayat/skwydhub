@@ -471,7 +471,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
           {flowBtns}</div>}
       </Card>
       {err && <Callout className="mb-6" variant="error" title={err} />}
-      {steps && <Card className="mb-6 grid grid-cols-3 gap-3 p-4">{steps.map((x, i) => (
+      {steps && <Card className="mb-6 grid grid-cols-1 gap-3 p-4 sm:grid-cols-3">{steps.map((x, i) => (
         <div key={i} className="flex items-center gap-3"><span className={cx("flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold", x.st === "done" ? "bg-emerald-700 text-white" : x.st === "now" ? "bg-blue-600 text-white" : x.st === "bad" ? "bg-red-600 text-white" : "bg-gray-100 text-gray-600 dark:text-gray-400 dark:bg-gray-900")}>{x.st === "done" ? "✓" : i + 1}</span>
           <span><b className="block text-sm font-medium text-gray-900 dark:text-gray-50">{x.t}</b><small className="text-xs text-gray-500 dark:text-gray-400">{x.sub}</small></span></div>))}</Card>}
       <Card className="mb-6 grid grid-cols-2 gap-4 p-5 sm:grid-cols-3 lg:grid-cols-4 lg:p-6">{info.map(([l, v]) => <L key={l} l={l}>{v}</L>)}</Card>
