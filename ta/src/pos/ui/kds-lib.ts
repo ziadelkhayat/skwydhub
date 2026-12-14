@@ -6,19 +6,19 @@
 import type { Data, Row } from "../lib/db";
 import { appSet, modLines, printerHas, type Printer } from "../lib/print";
 
-export type Station = { id: string; name: string; categoryIds?: string[]; branchIds?: string[]; deleted?: boolean };
+type Station = { id: string; name: string; categoryIds?: string[]; branchIds?: string[]; deleted?: boolean };
 export type StKds = { done?: Record<string, number>; at?: string; voids?: number; voidOk?: boolean };
 export type Line = { key: string; name: string; qty: number; left: number; opts: string[] };
 export type Ticket = { o: Row; lines: Line[]; voids: { name: string; qty: number; opts: string[] }[]; start: number; added: boolean; voided: boolean; k: StKds; voidCount: number; late: 0 | 1 | 2 };
 
 export const ALL = "all";
 // Manage → Kitchen Flows: the stations and when a ticket turns amber (warn) and red (late), in minutes
-export const flows = (S: Data) => { const d: any = S.settings.find(x => x.id === "kitchen_flows") || {};
+const flows = (S: Data) => { const d: any = S.settings.find(x => x.id === "kitchen_flows") || {};
   return { stations: ((d.stations || []) as Station[]).filter(s => !s.deleted && s.name), warn: +d.warn > 0 ? +d.warn : 10, late: +d.late > 0 ? +d.late : 20 }; };
 export const stationsAt = (S: Data, branchId?: string) => flows(S).stations.filter(s => !(s.branchIds || []).length || (!!branchId && s.branchIds!.includes(branchId)));
 
 // one line of the kitchen: the same item with the same choices and note, however many times it was added
-export const lineKey = (i: any) => [i.productId || i.name || "", (Array.isArray(i.options) ? i.options.map((x: any) => x.id || x.name) : []).sort().join("."), i.options?.length ? "" : i.mods || "", i.note || ""].join("|");
+const lineKey = (i: any) => [i.productId || i.name || "", (Array.isArray(i.options) ? i.options.map((x: any) => x.id || x.name) : []).sort().join("."), i.options?.length ? "" : i.mods || "", i.note || ""].join("|");
 const takes = (S: Data, st: Station | null, i: any) => !st || printerHas(S, { cats: st.categoryIds || [] } as Printer, i);
 const HOURS = 12;   // a ticket older than this leaves the screen (a day's leftovers)
 const label = (i: any) => ({ name: String(i.name || "Item"), qty: +i.qty || 1, opts: modLines(i) });

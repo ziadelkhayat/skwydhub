@@ -23,7 +23,7 @@ export function ReasonAsk({ title, reasons, ok = "OK", onDone }: { title: string
 
 // Sell Gift Card (Functions): the gift card type, the code printed on the card and, for an open price card, the amount loaded on it.
 // The card goes into the cart as its own line; it is issued (its balance starts) when the sale is paid.
-export type GiftSold = { type: GiftType; code: string; amount: number };
+type GiftSold = { type: GiftType; code: string; amount: number };
 export function GiftSell({ types, money, check, onDone }: { types: GiftType[]; money: (n: number) => string; check: (code: string) => Promise<string | null>; onDone: (r: GiftSold | null) => void }) {
   const [tid, setTid] = useState(types[0]?.id || ""), [code, setCode] = useState(""), [amt, setAmt] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   const t = types.find(g => g.id === tid), open = t?.pricing === "open", amount = open ? +amt : +(t?.price || 0), c = giftCode(code);

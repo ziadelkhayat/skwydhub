@@ -44,6 +44,14 @@ const CH: Record<string, string> = { pos: "POS", callcenter: "Call Center", onli
 const cap = (s: string) => s ? s[0].toUpperCase() + s.slice(1) : "";
 const lineNet = (i: any) => Math.max(0, (+i.price || 0) * (+i.qty || 1) - (+i.disc || 0));
 const isSale = (o: any) => o.status === "closed" || o.status === "returned";
+/** the order without its gift card lines (Functions → Sell Gift Card) and their amount; null when it sold only gift cards */
+const noGift = (o: any) => {
+  const items: any[] = Array.isArray(o.items) ? o.items : [], g = items.filter(i => i?.giftCard), gv = Array.isArray(o.voidedItems) ? o.voidedItems.filter((i: any) => i?.giftCard) : [];
+  if (!g.length && !gv.length) return o;
+  const rest = items.filter(i => !i?.giftCard), amt = g.reduce((a, i) => a + lineNet(i), 0), sign = o.status === "refund" ? -1 : 1;
+  if (!rest.length && (isSale(o) || o.status === "refund" || o.status === "void")) return null;
+  return { ...o, items: rest, total: (+o.total || 0) - sign * amt, ...(o.subtotal != null ? { subtotal: (+o.subtotal || 0) - sign * amt } : {}), ...(gv.length ? { voidedItems: o.voidedItems.filter((i: any) => !i?.giftCard) } : {}) };
+};
 // the Y axis is as wide as its widest label (the currency and its decimals included), so "$1,000.00" or "LBP 1,500,000" isn't cut off.
 // The top tick can round up past the largest value, so one more character of room; about 7px a character at text-xs.
 const axisW = (vals: number[]) => Math.min(140, Math.max(48, (money(Math.max(0, ...vals.map(v => +v || 0))).length + 1) * 7 + 8));
@@ -115,7 +123,8 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
     return () => { off = true; }; }, [rk, from, to, branch, brand, ready, tz]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const build = (all: any[]): Built => {
-    const R = all.filter(o => !o.__shift), SH = all.filter(o => o.__shift);   // the Z report also brings the shifts of those days
+    // a gift card sold isn't a sale (it is when it's spent): its lines are left out, except where the money taken has to add up (payments, Z report)
+    const R0 = all.filter(o => !o.__shift), SH = all.filter(o => o.__shift), R = ["payments", "zreport"].includes(rk) ? R0 : R0.map(noGift).filter(Boolean);   // the Z report also brings the shifts of those days
     const day = (o: any) => bizDate(saleAt(o), o.branchId);
     const catOf = (i: any) => { const p = products.find(x => x.id === i.productId); return (p && cats.find(c => c.id === p.categoryId)?.name) || "Uncategorized"; };
     const cashierOf = (o: any) => o.handledBy || o.agent || "—", payOf = (o: any) => o.payment?.method || "—";
