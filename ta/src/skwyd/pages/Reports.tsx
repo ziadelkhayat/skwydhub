@@ -29,7 +29,7 @@ const RPT_HUB: Record<string, [string, [string, string, string][]]> = {
   "inventory-reports": ["Inventory Reports", [["#/inv-levels", "Inventory Levels", "Stock on hand at each store"], ["#/inv-history", "Inventory History", "Every stock movement"], ["#/purchase-orders", "Purchase Orders", "Purchasing documents"], ["#/transfers", "Transfers", "Transfers between stores and warehouses"], ["#/purchasing", "Purchasing", "Purchases received by item and supplier"]]],
   "business-reports": ["Business Reports", [["zreport", "End Of Day (Z Report)", "One store's day: sales, discounts, returns, taxes, payments, order types and cash"], ["taxes", "Taxes", "Tax collected per store and day"], ["days", "Business Days", "Every ended business day"], ["shifts", "Shifts", "Opened and closed shifts with cash count"], ["voids", "Voids & Returns", "Voided orders and items, and returns"]]],
   "employee-reports": ["Employee Reports", [["employees", "Employee Sales", "Sales, orders and average order per employee"], ["drivers", "Driver Deliveries", "Deliveries, totals, cash collected, delivery time and ratings per driver"]]],
-  "analysis-reports": ["Analysis Reports", [["menu", "Menu Engineering", "Items by quantity sold and net sales"], ["trend", "Stores Trend", "Net sales of each store, day by day"], ["speed", "Speed Of Service", "Minutes from placing to accepting and to done"]]],
+  "analysis-reports": ["Analysis Reports", [["menu", "Menu Engineering", "Items by quantity sold and net sales"], ["trend", "Stores Trend", "Net sales of each store, day by day"], ["speed", "Speed Of Service", "Minutes to accept, prepare and finish orders, late and declined orders"]]],
 };
 const DIMS: [string, string][] = [["branch", "Sales by Store"], ["product", "Sales by Item"], ["category", "Sales by Category"], ["type", "Sales by Order Type"], ["source", "Sales by Order Source"], ["channel", "Sales by Sales Channel"], ["cashier", "Sales by Cashier"], ["payment", "Sales by Payment Type"], ["customer", "Sales by Customer"]];
 const GROUPS: [string, string][] = [["", "None"], ["day", "Day"], ["week", "Week"], ["month", "Month"], ["hour", "Hour of Day"], ["dow", "Day of Week"], ["branch", "Store"], ["type", "Order Type"], ["source", "Order Source"], ["category", "Category"], ["product", "Item"], ["cashier", "Cashier"]];
@@ -254,9 +254,19 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
     if (rk === "trend") { const days = [...new Set(R.filter(isSale).map(day))].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)), brs = [...new Set(R.map(o => bName(o.branchId)))].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0));
       const v = (b: string, d: string) => R.filter(o => (isSale(o) || o.status === "refund") && bName(o.branchId) === b && day(o) === d).reduce((a, o) => a + (+o.total || 0) - (+o.tax || 0), 0);
       return { title: "Stores Trend", head: [["Business Date"], ...brs.map(b => [b, "", 1] as any), ["Total", "", 1]], rows: days.map(d => [dmy(d), ...brs.map(b => money(v(b, d))), money(brs.reduce((a, b) => a + v(b, d), 0))]) }; }
-    if (rk === "speed") { const m = new Map<string, any>(); R.filter(isSale).forEach(o => { const k = bName(o.branchId); const x = m.get(k) || { b: k, n: 0, acc: 0, na: 0, done: 0, nd: 0 }; x.n++;
-        if (o.acceptedAt) { x.acc += (+new Date(o.acceptedAt) - +new Date(o.createdAt)) / 60000; x.na++; } if (o.doneAt) { x.done += (+new Date(o.doneAt) - +new Date(o.createdAt)) / 60000; x.nd++; } m.set(k, x); });
-      return { title: "Speed Of Service", head: [["Store"], ["Orders", "", 1], ["Avg. Minutes to Accept", "", 1], ["Avg. Minutes to Done", "", 1]], rows: [...m.values()].map(x => [x.b, x.n, x.na ? (x.acc / x.na).toFixed(1) : "—", x.nd ? (x.done / x.nd).toFixed(1) : "—"]) }; }
+    // speed of service (the kitchen view): minutes to accept, to prepare (accepted → done) and in all, orders over 45 minutes,
+    // and incoming orders (call center, web) declined
+    if (rk === "speed") { const m = new Map<string, any>(), mins = (a: string, b: string) => (+new Date(a) - +new Date(b)) / 60000, avg = (s: number, n: number) => n ? (s / n).toFixed(1) : "—";
+      const all = { n: 0, acc: 0, na: 0, prep: 0, np: 0, done: 0, nd: 0, late: 0, dec: 0, inc: 0 };
+      R.filter(o => isSale(o) || o.status === "declined").forEach(o => { const k = bName(o.branchId); const x = m.get(k) || { b: k, n: 0, acc: 0, na: 0, prep: 0, np: 0, done: 0, nd: 0, late: 0, dec: 0, inc: 0 };
+        const add = (y: any) => { if (o.channel !== "pos") y.inc++; if (o.status === "declined") { y.dec++; return; } y.n++;
+          if (o.acceptedAt) { y.acc += mins(o.acceptedAt, o.createdAt); y.na++; }
+          if (o.doneAt) { const t = mins(o.doneAt, o.createdAt); y.done += t; y.nd++; if (t > 45) y.late++; y.prep += mins(o.doneAt, o.acceptedAt || o.createdAt); y.np++; } };
+        add(x); add(all); m.set(k, x); });
+      return { title: "Speed Of Service", kpis: [["Orders", String(all.n)], ["Minutes to accept", avg(all.acc, all.na)], ["Prep minutes", avg(all.prep, all.np)], ["Minutes to done", avg(all.done, all.nd)],
+          ["Over 45 minutes", String(all.late)], ["Declined", all.inc ? `${all.dec} of ${all.inc} incoming` : "0"]],
+        head: [["Store"], ["Orders", "", 1], ["Avg. Minutes to Accept", "", 1], ["Avg. Prep Minutes", "From accepted to done", 1], ["Avg. Minutes to Done", "", 1], ["Over 45 Minutes", "Orders that took more than 45 minutes from placing to done", 1], ["Declined", "Incoming orders (call center, web) declined", 1]],
+        rows: [...m.values()].map(x => [x.b, x.n, avg(x.acc, x.na), avg(x.prep, x.np), avg(x.done, x.nd), x.late, x.dec]) }; }
     if (rk === "employees") { const m = new Map<string, any>(); R.filter(o => isSale(o) || o.status === "refund").forEach(o => { const k = cashierOf(o); const x = m.get(k) || { e: k, br: new Set(), n: 0, net: 0, tot: 0, ret: 0, disc: 0 };
         x.br.add(bName(o.branchId)); if (o.status === "refund") x.ret += -(+o.total || 0); else { x.n++; x.disc += +o.discount || 0; } x.tot += +o.total || 0; x.net += (+o.total || 0) - (+o.tax || 0); m.set(k, x); });
       const l = [...m.values()].sort((a, b) => b.net - a.net), n = sum(l, x => x.n);

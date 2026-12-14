@@ -10,6 +10,7 @@ import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Input } from "@/components/tremor/Input";
 import { useCol } from "@/lib/db";
+import { useAuth } from "@/lib/auth-context";
 import { sb } from "@/lib/supabase";
 import { fmtDate, money } from "@/lib/util";
 import { useEffect, useState } from "react";
@@ -35,6 +36,10 @@ export default function CustomerPage() {
   const branches = useCol("branches") || [], zones = useCol("zones") || [], sets = useCol("settings") || [], bizDate = useBizDate();
   const [aed, setAed] = useState<{ ix: number | null; v: string; zoneId?: string } | null>(null);
   const [c, setC] = useState<any>(undefined), [orders, setOrders] = useState<any[]>([]), [ha, setHa] = useState<any[]>([]), [tick, setTick] = useState(0);
+  // loyalty: the points (or punches) the customer has and those still waiting to become usable; owners, admins and managers can adjust them
+  const { staff } = useAuth(), canAdj = !staff?.role || ["owner", "admin", "manager"].includes(staff.role);
+  const [loy, setLoy] = useState<any>(null), [adj, setAdj] = useState(false);
+  useEffect(() => { let off = false; void sb.rpc("skwyd_loyalty_info", { p_customer: id }).then(({ data }: any) => { if (!off) setLoy(data?.found ? data : null); }); return () => { off = true; }; }, [id, tick]);
   useEffect(() => { let off = false;
     void Promise.all([sb.from("customers").select("*").eq("id", id).maybeSingle(),
       sb.from("orders").select(ORDER_COLS).eq("customer_id", id).order("created_at", { ascending: false }).limit(500),
@@ -95,6 +100,14 @@ export default function CustomerPage() {
         <Button variant="ghost" type="button" aria-label={"Remove tag " + t} className="aspect-square p-1 text-gray-500 dark:text-gray-400 hover:text-red-600" onClick={() => upd({ tags: myTags.filter(x => x !== t) }, "Tag removed")}>×</Button></Badge>)}</div>}
     </Sec>
 
+    {loy && <Sec title="Loyalty" act={canAdj ? <Button type="button" variant="secondary" onClick={() => setAdj(true)}>Adjust {loy.method === "punches" ? "Punches" : "Points"}</Button> : undefined}>
+      <Info rows={[[loy.method === "punches" ? "Punches" : "Points", <b key="p">{(+loy.points || 0).toLocaleString("en-US")}</b>],
+        ...(+loy.pending ? [["Not usable yet", (+loy.pending).toLocaleString("en-US")] as [string, React.ReactNode]] : []),
+        ...(loy.required ? [["Needed for a reward", (+loy.required).toLocaleString("en-US")] as [string, React.ReactNode]] : []),
+        ["Unused rewards", String((loy.rewards || []).length)], ["Loyalty", loy.on ? "On" : "Off"]]} />
+    </Sec>}
+    {adj && loy && <LoyaltyAdjust customerId={c.id} unit={loy.method === "punches" ? "Punches" : "Points"} balance={+loy.points || 0} onClose={() => setAdj(false)} onDone={l => { setLoy(l?.found ? l : null); setAdj(false); }} />}
+
     {(c.house_account || ha.length > 0) && <Sec title="House Account">
       {!ha.length ? <None t="No charges or payments yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Date", "Type", "Payment Type", "Reference", "Store", "Amount"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
         {ha.map(t => <TableRow key={t.id} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell>{fmtDate(t.created_at)}</TableCell><TableCell>{t.kind === "payment" ? "Payment" : "Order"}</TableCell><TableCell>{t.method || "—"}</TableCell><TableCell>{t.order_ref || t.note || "—"}</TableCell><TableCell>{t.branch_id ? bName(t.branch_id) : "—"}</TableCell><TableCell>{money(t.amount)}</TableCell></TableRow>)}
@@ -110,6 +123,29 @@ export default function CustomerPage() {
       </TableBody></Table></div>}
     </Sec>
   </>;
+}
+
+// add or take away loyalty points (or punches) by hand, with a reason; the change is kept in the customer's loyalty history
+function LoyaltyAdjust({ customerId, unit, balance, onClose, onDone }: { customerId: string; unit: string; balance: number; onClose: () => void; onDone: (l: any) => void }) {
+  const [n, setN] = useState(""), [note, setNote] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false), v = +n;
+  async function go() {
+    if (!n.trim() || !Number.isFinite(v) || v === 0) return setErr(`Enter the ${unit.toLowerCase()} to add, or a minus amount to take away.`);
+    if (balance + v < 0) return setErr(`The customer has only ${balance.toLocaleString("en-US")} ${unit.toLowerCase()}.`);
+    if (!note.trim()) return setErr("Enter the reason.");
+    setBusy(true); setErr("");
+    const { data, error } = await sb.rpc("skwyd_loyalty_adjust", { p_customer: customerId, p_points: v, p_note: note.trim() });
+    setBusy(false); if (error) return setErr(/not allowed/i.test(error.message) ? "Only an owner, admin or manager can adjust loyalty." : "Couldn't save: " + error.message);
+    toast(`${unit} adjusted`); onDone(data);
+  }
+  return <Dialog open onOpenChange={x => !x && !busy && onClose()}><DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 sm:max-w-md" aria-describedby={undefined}><DialogHeader className="pr-8"><DialogTitle>Adjust {unit}</DialogTitle></DialogHeader>
+    <form className="mt-4 grid gap-4" onSubmit={e => { e.preventDefault(); void go(); }}>
+      <F l={`${unit} (now ${balance.toLocaleString("en-US")})`} req help="A minus amount takes them away."><Input autoFocus type="number" step="1" value={n} onChange={e => setN(e.target.value)} placeholder="10 or -10" /></F>
+      <F l="Reason" req><Input value={note} maxLength={200} onChange={e => setNote(e.target.value)} /></F>
+      {n.trim() && Number.isFinite(v) && v !== 0 && <p className="text-gray-500 dark:text-gray-400">New balance: <b className="text-gray-900 dark:text-gray-50">{(balance + v).toLocaleString("en-US")}</b></p>}
+      {err && <p className="text-sm text-red-600 dark:text-red-500">{err}</p>}
+      <div className="mt-2 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
+    </form>
+  <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }
 
 // add or edit one saved address: the same parts as the call center (type, street, building, floor, door, instructions) and its delivery zone
