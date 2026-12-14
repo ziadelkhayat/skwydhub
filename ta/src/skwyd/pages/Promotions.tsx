@@ -14,7 +14,7 @@ import { Button } from "@/components/tremor/Button";
 import { Checkbox } from "@/components/tremor/Checkbox";
 import { Input } from "@/components/tremor/Input";
 import { Switch } from "@/components/tremor/Switch";
-import { newId, put, type Row } from "@/lib/db";
+import { newId, putListEntries, type Row } from "@/lib/db";
 import { fmtDate, money, sym } from "@/lib/util";
 import { useState } from "react";
 import { type S } from "../crud/CrudPage";
@@ -58,7 +58,7 @@ export default function PromotionsPage() {
   const [tab, setTab] = useState("all"), [form, setForm] = useState<any>(undefined);
   if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const list: any[] = (s.settings.find(x => x.id === "promotions") as any)?.list || [];
-  const save = async (l: any[]) => { try { await put("settings", "promotions", { list: l }); return true; } catch { toast("Couldn't save. Only the owner or an admin can change promotions.", "error"); return false; } };
+  const save = async (l: any[], whole = false) => { try { await putListEntries("promotions", l, whole); return true; } catch { toast("Couldn't save. Only the owner or an admin can change promotions.", "error"); return false; } };
   const day = todayIn(s), tabOf = (p: any) => ({ Active: "active", Scheduled: "scheduled", Expired: "expired", Inactive: "inactive" } as Record<string, string>)[status(p, day)[0]];
   const rows = list.filter(p => (tab === "deleted" ? !!p.deleted : !p.deleted && (tab === "all" || tabOf(p) === tab))).sort((a, b) => String(a.name).localeCompare(String(b.name)));
   return (
@@ -76,7 +76,7 @@ export default function PromotionsPage() {
         toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["active", "Active"], ["scheduled", "Scheduled"], ["expired", "Expired"], ["inactive", "Inactive"], ["deleted", "Deleted"]]} />}
         actions={<><Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setForm(null)}><RiAddLine className="size-4" />Create Promotion</Button></>}
         onRowClick={tab === "deleted" ? undefined : p => { setForm(p); }}
-        rowActions={[...(tab === "deleted" ? [{ label: "Restore", onSelect: (p: any) => (async () => { if (await askYes("Restore this promotion?", "Restore") && await save(list.map(x => x.id === p.id ? { ...x, deleted: false } : x))) toast("Promotion restored"); })() }] : []), ...(tab === "deleted" ? [] : [{ label: "Open", onSelect: (p: any) => { setForm(p); } }])]}
+        rowActions={[...(tab === "deleted" ? [{ label: "Restore", onSelect: (p: any) => (async () => { if (await askYes("Restore this promotion?", "Restore") && await save([{ id: p.id, deleted: false }])) toast("Promotion restored"); })() }] : []), ...(tab === "deleted" ? [] : [{ label: "Open", onSelect: (p: any) => { setForm(p); } }])]}
         empty={<EmptyState text={tab === "deleted" ? "No deleted promotions" : "No promotions yet"} />}
       />
       {form !== undefined && <PromoForm p0={form} s={s} list={list} save={save} onClose={() => setForm(undefined)} />}
@@ -101,7 +101,7 @@ const Chips = ({ opts, value, onChange }: { opts: [string, string][]; value: str
       className="h-auto min-h-9 py-2 h-9">{t}</Toggle>); })}</div>);
 
 const KV = ({ k, children }: { k: string; children: React.ReactNode }) => <div className="flex justify-between gap-3 py-2 text-sm"><span className="text-gray-500 dark:text-gray-400">{k}</span><b className="text-end font-medium text-gray-900 dark:text-gray-50">{children}</b></div>;
-function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[]; save: (l: any[]) => Promise<boolean>; onClose: () => void }) {
+function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[]; save: (l: any[], whole?: boolean) => Promise<boolean>; onClose: () => void }) {
   const ed = !!p0;
   const [P, setP] = useState<any>(() => JSON.parse(JSON.stringify(p0 || { type: "disc", valueType: "pct", orderTypes: OT.map(x => x[0]), days: [], branchIds: [], active: true, buyQty: 1, getQty: 1, getPct: 100, freeQty: 1 })));
   const [step, setStep] = useState(1), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
@@ -135,7 +135,8 @@ function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[];
     if (step === 1) { const e = check1(); setErr(e); if (!e) setStep(2); return; }
     const e = check1() || check2(); if (e) return setErr(e);
     const data = { ...P, name: String(P.name).trim(), nameAr: String(P.nameAr || "").trim() };
-    setBusy(true); const ok = await save(ed ? list.map(o => o.id === P.id ? { ...o, ...data } : o) : [...list, { ...data, id: newId("prm"), createdAt: new Date().toISOString() }]); setBusy(false);
+    setBusy(true); // the form holds the whole promotion (a field cleared in it is gone), so it replaces the saved one
+    const ok = await save([ed ? { ...data, id: P.id } : { ...data, id: newId("prm"), createdAt: new Date().toISOString() }], true); setBusy(false);
     if (ok) { toast(ed ? "Promotion saved" : "Promotion created"); onClose(); }
   }
   const st = status({ ...P, deleted: false }, todayIn(s)), dy = (P.days || []).map((k: string) => DAYS.find(x => x[0] === k)?.[1]).filter(Boolean), br = (P.branchIds || []).map((id: string) => s.branches.find(b => b.id === id)?.name).filter(Boolean);
@@ -179,7 +180,7 @@ function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[];
           </TCard>
         </div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          {ed && <Button type="button" variant="destructive" className="sm:me-auto" onClick={async () => { if (await askYes("Delete this promotion?", "Delete", true) && await save(list.map(o => o.id === P.id ? { ...o, deleted: true } : o))) { toast("Promotion deleted"); onClose(); } }}>Delete</Button>}
+          {ed && <Button type="button" variant="destructive" className="sm:me-auto" onClick={async () => { if (await askYes("Delete this promotion?", "Delete", true) && await save([{ id: P.id, deleted: true }])) { toast("Promotion deleted"); onClose(); } }}>Delete</Button>}
           {step === 2 ? <Button type="button" variant="secondary" onClick={() => setStep(1)}>Back</Button> : <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>}
           <Button type="button" disabled={busy} onClick={next}>{step === 1 ? "Continue" : busy ? "Saving…" : "Save"}</Button>
         </div>

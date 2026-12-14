@@ -146,7 +146,7 @@ export const orderCharges = (o: Row): any[] => (o.charges || []).map((c: any) =>
 /** an item's discounts added up, each on its original total (price × quantity), never more than the item */
 export const lineDiscs = (l: Line, dec = 2) => { const f = (+l.price || 0) * (+l.qty || 0);
   return +Math.min(f, (l.discs || []).reduce((a, d) => a + (d.pct ? f * Math.min(100, d.pct) / 100 : +(d.amt || 0)), 0)).toFixed(dec); };
-export type Totals = { sub: number; disc: number; discs?: { name: string; amount: number; pct?: number }[]; promo: { id: string; name: string; amount: number } | null; charges: Charge[]; chT: number; tax: number; total: number; rnd: number; net: number };
+type Totals = { sub: number; disc: number; discs?: { name: string; amount: number; pct?: number }[]; promo: { id: string; name: string; amount: number } | null; charges: Charge[]; chT: number; tax: number; total: number; rnd: number; net: number };
 // defs: the charges to use instead of today's list (an order's own charges, when it's worked out again)
 export function totals(x: Ctx, cart: Line[], d: Disc = null, picked: string[] = [], open: Record<string, number> = {}, fee = 0, defs?: any[]): Totals {
   const sub = cart.reduce((a, i) => a + lineNet(i), 0), dec = DEC(x.S);

@@ -60,7 +60,7 @@ function AskPad({ ask, v, setV, sym, ok, tip, onBack, onAdd }: { ask: any; v: st
 }
 // picking: a tap adds a tile (an open one asks its value first), a second tap takes it off; a discount that can't be combined
 // (Marketing → Discounts, "Can Be Combined" off: alone) takes the others off, and the others are greyed out while it's picked
-export const alone = (d: any) => !!d?.alone && !d.free;
+const alone = (d: any) => !!d?.alone && !d.free;
 const usePick = (start: Pk[]) => {
   const [picked, setPicked] = useState(start), [ask, setAsk] = useState<any>(null), [v, setV] = useState("");
   const put = (z: Pk) => setPicked(l => (alone(z.set) ? [z] : [...l, z]));
@@ -77,7 +77,7 @@ const usePick = (start: Pk[]) => {
    order keeps the discount's link and the coupon; saving the order records the use. ---------- */
 export type CouponCheck = (code: string) => Promise<{ ok: boolean; msg?: string; coupon?: { id: string; code: string; name?: string; type?: string }; discount?: any }>;
 const COUPON = { id: "_coupon", name: "Coupon", coupon: true };
-export const couponSet = (ds: any, c: CouponRef & { name?: string }) => ({ ...ds, id: "cpn:" + c.id, setId: ds.id, coupon: { id: c.id, code: c.code }, name: c.name || ds.name });
+const couponSet = (ds: any, c: CouponRef & { name?: string }) => ({ ...ds, id: "cpn:" + c.id, setId: ds.id, coupon: { id: c.id, code: c.code }, name: c.name || ds.name });
 const setIdOf = (s: any) => s.setId || s.id;
 // the code on the POS keyboard and Check; a wrong code, an expired or used-up one, or no connection says why
 function CouponPad({ kind, check, onBack, onOk }: { kind: "order" | "product"; check: CouponCheck; onBack: () => void; onOk: (set: any) => void }) {

@@ -19,7 +19,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from "@/components/tremor/Input";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/tremor/Drawer";
 import { Switch } from "@/components/tremor/Switch";
-import { put, remove, type Row } from "@/lib/db";
+import { put, putListEntries, remove, type Row } from "@/lib/db";
 import { money, nowMs } from "@/lib/util";
 import { cx } from "@/components/tremor/utils";
 import { useState } from "react";
@@ -152,8 +152,10 @@ function ScDialog({ s, M, b, code, onClose, onSaved, onDeleted }: { s: S; M: M; 
   const mine = M.scFor(b), cur = code ? mine.find(c => scCode(c) === code) : null;
   const avail = SC_KINDS.filter(([k]) => k === "integration" || !mine.some(c => c.kind === k));
   const [kind, setKind] = useState(cur?.kind || ""), [name, setName] = useState(cur?.name || ""), [types, setTypes] = useState<string[]>(cur ? [...new Set((cur.types || []).map(t => t === "fast" ? "dinein" : t))] : []), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
-  const saveList = async (fn: (l: Ch[]) => Ch[]) => { const all = M.list.filter(c => !M.inScope(c, b)), mineAll = M.scFor(b, true).map(c => { const x = { ...c }; delete x.virtual; return x; });
-    try { await put("settings", "sales_channels", { list: [...all, ...fn(mineAll)] }); return true; } catch { toast("Couldn't save. Only the owner or an admin can change sales channels.", "error"); return false; } };
+  // only the channels this change touches are saved (whole, by id), so a channel saved meanwhile on another screen is kept
+  const saveList = async (fn: (l: Ch[]) => Ch[]) => { const mineAll = M.scFor(b, true).map(c => { const x = { ...c }; delete x.virtual; return x; }), was = new Map(mineAll.map(c => [c.id, JSON.stringify(c)]));
+    const changed = fn(mineAll).filter(c => was.get(c.id) !== JSON.stringify(c)); if (!changed.length) return true;
+    try { await putListEntries("sales_channels", changed, true); return true; } catch { toast("Couldn't save. Only the owner or an admin can change sales channels.", "error"); return false; } };
   async function save() {
     setErr(""); if (!kind) return setErr("Choose the type."); if (!name.trim()) return setErr("Enter a name."); if (!types.length) return setErr("Pick at least one order type."); if (types.some(t => !SC_ALLOWED[kind].includes(t))) return setErr("This channel can't sell one of these order types.");
     const newCode = code || (kind === "integration" ? "int_" + Date.now().toString(36) : kind), nm = name.trim();

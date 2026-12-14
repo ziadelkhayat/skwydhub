@@ -44,6 +44,9 @@ const CH: Record<string, string> = { pos: "POS", callcenter: "Call Center", onli
 const cap = (s: string) => s ? s[0].toUpperCase() + s.slice(1) : "";
 const lineNet = (i: any) => Math.max(0, (+i.price || 0) * (+i.qty || 1) - (+i.disc || 0));
 const isSale = (o: any) => o.status === "closed" || o.status === "returned";
+// the Y axis is as wide as its widest label (the currency and its decimals included), so "$1,000.00" or "LBP 1,500,000" isn't cut off.
+// The top tick can round up past the largest value, so one more character of room; about 7px a character at text-xs.
+const axisW = (vals: number[]) => Math.min(140, Math.max(48, (money(Math.max(0, ...vals.map(v => +v || 0))).length + 1) * 7 + 8));
 const fmt = (v: any, t: string) => t === "m" ? money(v) : t === "p" ? (+v || 0).toFixed(2) + " %" : (+v || 0).toLocaleString("en-US", { maximumFractionDigits: 3 });
 /** a moment as dd-mm-yyyy and 12-hour time, in the business's time zone */
 const dtmIn = (tz: string) => (d?: string) => d ? dmy(bizDateOf(d, tz)) + " " + new Date(d).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz }) : "—";
@@ -315,7 +318,7 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
             <div className="flex items-center justify-between gap-2"><dt className="text-sm font-medium text-gray-500 dark:text-gray-400">{l}</dt>{delta(l)}</div><dd className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</dd></Card>)}</dl>}
           {B.series && B.rows.length > 0 && <Card className="mb-6 p-6">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">Sales By Day</h3><p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{B.series.labels[0]} – {B.series.labels[B.series.labels.length - 1]}{prev ? ` · compared with the ${nDays} days before` : ""}</p>
-            <AreaChart className="mt-4 h-64" data={B.series!.labels.map((l: string, i: number) => ({ day: l, Sales: B.series!.values[i] }))} index="day" categories={["Sales"]} colors={["blue"]} valueFormatter={v => money(v)} showLegend={false} yAxisWidth={56} /></Card>}
+            <AreaChart className="mt-4 h-64" data={B.series!.labels.map((l: string, i: number) => ({ day: l, Sales: B.series!.values[i] }))} index="day" categories={["Sales"]} colors={["blue"]} valueFormatter={v => money(v)} showLegend={false} yAxisWidth={axisW(B.series!.values)} /></Card>}
           <div className="space-y-3">
             <div className="custom-scrollbar max-w-full overflow-x-auto">
               {!B.rows.length ? <EmptyState text="No data to display" />

@@ -13,7 +13,7 @@ import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Input } from "@/components/tremor/Input";
 import { Switch } from "@/components/tremor/Switch";
-import { newId, put, useCol } from "@/lib/db";
+import { newId, put, putListEntries, useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
 import { coSet, money, sym } from "@/lib/util";
@@ -30,6 +30,8 @@ import { dmy } from "./em";
 
 const doc = (sets: any[] | null, id: string): any => (sets || []).find(x => x.id === id) || {};
 const saveDoc = async (id: string, data: any, what: string) => { try { await put("settings", id, data); return true; } catch { toast(`Couldn't save. Only the owner or an admin can change ${what}.`, "error"); return false; } };
+// list entries (gift cards, coupons) are saved one by one, so one saved meanwhile on another screen is kept
+const saveEntries = async (id: string, l: any[], what: string) => { try { await putListEntries(id, l); return true; } catch { toast(`Couldn't save. Only the owner or an admin can change ${what}.`, "error"); return false; } };
 /** today in the business's time zone (coupon dates are business dates) */
 const today = () => todayOf(tzOf(coSet()));
 
@@ -110,7 +112,7 @@ export function GiftCardsPage() {
   const [tab, setTab] = useState("all"), [form, setForm] = useState<any>(undefined), [check, setCheck] = useState(false);
   if (!sets || !cats) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const list: any[] = doc(sets, "gift_cards").list || [], del = tab === "deleted";
-  const save = (l: any[]) => saveDoc("gift_cards", { list: l }, "gift cards");
+  const save = (l: any[]) => saveEntries("gift_cards", l, "gift cards");
   const catOpts = cats.filter(c => live(c) && !c.channel).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
   const rows = list.filter(g => !!g.deleted === del).sort((a, b) => String(a.name).localeCompare(String(b.name)));
   return (
@@ -128,7 +130,7 @@ export function GiftCardsPage() {
         toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["deleted", "Deleted"]]} />}
         actions={<><Button type="button" variant="secondary" className="gap-2 h-[30px] py-1" onClick={() => setCheck(true)}><RiSearchLine className="size-4" />Check Balance</Button><Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setForm(null)}><RiAddLine className="size-4" />Create Gift Card</Button></>}
         onRowClick={del ? undefined : g => { setForm(g); }}
-        rowActions={[...(del ? [{ label: "Restore", onSelect: (g: any) => (async () => { if (await save(list.map(x => x.id === g.id ? { ...x, deleted: false } : x))) toast("Gift card restored"); })() }] : []), ...(del ? [] : [{ label: "Open", onSelect: (g: any) => { setForm(g); } }])]}
+        rowActions={[...(del ? [{ label: "Restore", onSelect: (g: any) => (async () => { if (await save([{ id: g.id, deleted: false }])) toast("Gift card restored"); })() }] : []), ...(del ? [] : [{ label: "Open", onSelect: (g: any) => { setForm(g); } }])]}
         empty={<EmptyState text={del ? "No deleted gift cards" : "Create Gift Cards which customers can buy and later use to pay for their orders. The gift card is sold as an item and the amount of selling will not be reflected in the sales reports."} />}
       />
       {form !== undefined && <GiftForm g={form} list={list} cats={catOpts} save={save} onClose={() => setForm(undefined)} />}
@@ -147,12 +149,12 @@ function GiftForm({ g, list, cats, save, onClose }: { g: any; list: any[]; cats:
     if (list.some(o => !o.deleted && o.id !== g?.id && String(o.sku).toLowerCase() === sku.toLowerCase())) return setErr("That SKU is already used.");
     const data = { name: n, nameAr: v.nameAr.trim(), categoryId: v.categoryId, sku, pricing: v.pricing, price: v.pricing === "fixed" ? +v.price : null };
     setBusy(true);
-    const ok = await save(g ? list.map(o => o.id === g.id ? { ...o, ...data } : o) : [...list, { id: newId("gcd"), ...data, active: true, createdAt: new Date().toISOString() }]);
+    const ok = await save([g ? { id: g.id, ...data } : { id: newId("gcd"), ...data, active: true, createdAt: new Date().toISOString() }]);
     setBusy(false); if (ok) { toast(g ? "Gift card saved" : "Gift card created"); onClose(); }
   }
   return (
     <FormDialog title={(g ? "Edit" : "Create") + " Gift Card"} onClose={onClose} onSave={go} busy={busy} err={err}
-      onDelete={g ? async () => { if (await askYes("Delete this gift card?", "Delete", true) && await save(list.map(o => o.id === g.id ? { ...o, deleted: true } : o))) { toast("Gift card deleted"); onClose(); } } : undefined}>
+      onDelete={g ? async () => { if (await askYes("Delete this gift card?", "Delete", true) && await save([{ id: g.id, deleted: true }])) { toast("Gift card deleted"); onClose(); } } : undefined}>
       <F l="Name" req><Input autoFocus value={v.name} onChange={e => set("name", e.target.value)} /></F>
       <F l="Name Localized"><Input dir="auto" value={v.nameAr} onChange={e => set("nameAr", e.target.value)} /></F>
       <F l="Category" req><SelectNative value={v.categoryId} onChange={e => set("categoryId", e.target.value)}><option value="">Choose…</option>{cats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</SelectNative></F>
@@ -205,7 +207,7 @@ export function CouponsPage() {
   useEffect(() => { let on = true; void sb.rpc("skwyd_coupon_counts").then(r => { if (!on) return; if (r.error) toast("Couldn't load the coupon uses.", "error"); else setCounts((r.data as any) || {}); }); return () => { on = false; }; }, []);
   if (!sets) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const list: any[] = doc(sets, "coupons").list || [], discs: any[] = doc(sets, "discounts").list || [], del = tab === "deleted";
-  const save = (l: any[]) => saveDoc("coupons", { list: l }, "coupons");
+  const save = (l: any[]) => saveEntries("coupons", l, "coupons");
   const status = (c: any) => c.active === false ? "Inactive" : c.end && c.end < today() ? "Expired" : c.start && c.start > today() ? "Scheduled" : c.maxUses && (counts?.[c.id] || 0) >= c.maxUses ? "Used Up" : "Active";
   const color = (s: string) => s === "Active" ? "success" : s === "Expired" || s === "Used Up" ? "error" : s === "Scheduled" ? "warning" : "neutral";
   const rows = list.filter(c => !!c.deleted === del).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
@@ -228,7 +230,7 @@ export function CouponsPage() {
         toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["deleted", "Deleted"]]} />}
         actions={<><Button type="button" variant="secondary" className="h-[30px] py-1" onClick={() => setForm({ c: null, bulk: true })}>Bulk Create</Button><Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setForm({ c: null, bulk: false })}><RiAddLine className="size-4" />Create Coupon</Button></>}
         onRowClick={del ? undefined : c => { setForm({ c, bulk: false }); }}
-        rowActions={[...(del ? [{ label: "Restore", onSelect: (c: any) => (async () => { if (await save(list.map(x => x.id === c.id ? { ...x, deleted: false } : x))) toast("Coupon restored"); })() }] : []), ...(del ? [] : [{ label: "Open", onSelect: (c: any) => { setForm({ c, bulk: false }); } }])]}
+        rowActions={[...(del ? [{ label: "Restore", onSelect: (c: any) => (async () => { if (await save([{ id: c.id, deleted: false }])) toast("Coupon restored"); })() }] : []), ...(del ? [] : [{ label: "Open", onSelect: (c: any) => { setForm({ c, bulk: false }); } }])]}
         empty={<EmptyState text={del ? "No deleted coupons" : "Create coupons that your customers can use to get discounts on orders."} />}
       />
       {form && <CouponForm c={form.c} bulk={form.bulk} list={list} discs={discs} save={save} onClose={() => setForm(null)} />}
@@ -251,14 +253,14 @@ function CouponForm({ c, bulk, list, discs, save, onClose }: { c: any; bulk: boo
     if (!bulk && used.has(code)) return setErr("This code is already used by another coupon.");
     const data = { name: n, type: v.type, discountId: v.discountId, maxUses: Math.round(+v.maxUses), maxPerCustomer: v.perCust === "" ? null : Math.round(+v.perCust), start: v.start, end: v.end };
     let l: any[];
-    if (c) l = list.map(o => o.id === c.id ? { ...o, ...data, code, active: v.active } : o);
-    else { const add: any[] = []; for (let i = 0; i < cnt; i++) { let k = code; if (bulk) { do k = cpCode(); while (used.has(k)); } used.add(k); add.push({ id: newId("cpn"), ...data, code: k, active: true, createdAt: new Date(Date.now() + i).toISOString() }); } l = [...list, ...add]; }
+    if (c) l = [{ id: c.id, ...data, code, active: v.active }];
+    else { const add: any[] = []; for (let i = 0; i < cnt; i++) { let k = code; if (bulk) { do k = cpCode(); while (used.has(k)); } used.add(k); add.push({ id: newId("cpn"), ...data, code: k, active: true, createdAt: new Date(Date.now() + i).toISOString() }); } l = add; }
     setBusy(true); const ok = await save(l); setBusy(false);
     if (ok) { toast(bulk ? cnt + " coupons created" : c ? "Coupon saved" : "Coupon created"); onClose(); }
   }
   return (
     <FormDialog title={bulk ? "Bulk Create Coupons" : c ? "Edit Coupon" : "Create Coupon"} saveLbl={bulk ? "Create" : "Save"} onClose={onClose} onSave={go} busy={busy} err={err}
-      onDelete={c ? async () => { if (await askYes("Delete this coupon?", "Delete", true) && await save(list.map(o => o.id === c.id ? { ...o, deleted: true } : o))) { toast("Coupon deleted"); onClose(); } } : undefined}>
+      onDelete={c ? async () => { if (await askYes("Delete this coupon?", "Delete", true) && await save([{ id: c.id, deleted: true }])) { toast("Coupon deleted"); onClose(); } } : undefined}>
       {bulk && <F l="Number Of Coupons" req help="Number of Coupons to be created."><Input type="number" min="1" max="500" step="1" value={v.n} onChange={e => set("n", e.target.value)} /></F>}
       <F l="Name" req help="The name of the coupon, used for reporting."><Input autoFocus value={v.name} onChange={e => set("name", e.target.value)} /></F>
       <F l="Coupon Type" req help="Whether the coupon applies on an order level or an item level"><SelectNative value={v.type} onChange={e => setV(p => ({ ...p, type: e.target.value, discountId: "" }))}><option value="product">Item</option><option value="order">Order</option></SelectNative></F>

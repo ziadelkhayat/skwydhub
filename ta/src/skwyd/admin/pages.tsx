@@ -124,7 +124,7 @@ function NewBusiness({ onClose }: { onClose: () => void }) {
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <F l="Owner First Name" req><Input value={v.firstName} onChange={e => set("firstName", e.target.value)} /></F>
       <F l="Owner Last Name" req><Input value={v.lastName} onChange={e => set("lastName", e.target.value)} /></F>
-      <div className="sm:col-span-2"><F l="Phone" req><div className="flex gap-2"><FlagPick iso={isoOf(v.dial)} className="w-56 shrink-0"><SelectNative aria-label="Country code" className="w-full" value={v.dial} onChange={e => set("dial", e.target.value)}>{COUNTRIES.map(([n, d]) => <option key={n} value={n}>{n} ({d})</option>)}</SelectNative></FlagPick><Input inputMode="tel" placeholder="70 123 456" value={v.phone} onChange={e => set("phone", e.target.value)} className="flex-1" /></div></F></div>
+      <div className="sm:col-span-2"><F l="Phone" req><div className="flex gap-2"><FlagPick iso={isoOf(v.dial)} className="w-56 shrink-0"><SelectNative aria-label="Country code" className="w-full" value={v.dial} onChange={e => set("dial", e.target.value)}>{COUNTRIES.map(([n, d]) => <option key={n} value={n}>{n} ({d})</option>)}</SelectNative></FlagPick><Input aria-label="Phone" inputMode="tel" placeholder="70 123 456" value={v.phone} onChange={e => set("phone", e.target.value)} className="flex-1" /></div></F></div>
       <F l="Email" req><Input type="email" autoComplete="off" value={v.email} onChange={e => set("email", e.target.value)} /></F>
       <F l="Password" req><Input type="password" autoComplete="new-password" value={v.password} onChange={e => set("password", e.target.value)} /></F>
     </div>
@@ -186,8 +186,8 @@ function PlanForm({ c, onSaved }: { c: any; onSaved: () => Promise<void> }) {
         <F l="Owner First Name"><Input value={v.firstName} onChange={e => set("firstName", e.target.value)} /></F>
         <F l="Owner Last Name"><Input value={v.lastName} onChange={e => set("lastName", e.target.value)} /></F>
         <F l="Owner Email"><Input type="email" value={v.email} onChange={e => set("email", e.target.value)} /></F>
-        <div className="sm:col-span-2"><F l="Owner Phone"><div className="flex gap-2"><FlagPick iso={isoOf(v.dial)} className="w-52 shrink-0"><SelectNative aria-label="Country code" className="w-full" value={v.dial} onChange={e => set("dial", e.target.value)}>{COUNTRIES.map(([n, d]) => <option key={n} value={n}>{n} ({d})</option>)}</SelectNative></FlagPick><Input inputMode="tel" value={v.phone} onChange={e => set("phone", e.target.value)} className="flex-1" /></div></F></div>
-        <F l="Country"><FlagPick iso={isoOf(v.country)}><SelectNative value={v.country} onChange={e => set("country", e.target.value)}>{COUNTRIES.map(([n]) => <option key={n}>{n}</option>)}</SelectNative></FlagPick></F>
+        <div className="sm:col-span-2"><F l="Owner Phone"><div className="flex gap-2"><FlagPick iso={isoOf(v.dial)} className="w-52 shrink-0"><SelectNative aria-label="Country code" className="w-full" value={v.dial} onChange={e => set("dial", e.target.value)}>{COUNTRIES.map(([n, d]) => <option key={n} value={n}>{n} ({d})</option>)}</SelectNative></FlagPick><Input aria-label="Owner Phone" inputMode="tel" value={v.phone} onChange={e => set("phone", e.target.value)} className="flex-1" /></div></F></div>
+        <F l="Country"><FlagPick iso={isoOf(v.country)}><SelectNative aria-label="Country" value={v.country} onChange={e => set("country", e.target.value)}>{COUNTRIES.map(([n]) => <option key={n}>{n}</option>)}</SelectNative></FlagPick></F>
         <F l="Currency"><SelectNative value={v.currency} onChange={e => set("currency", e.target.value)}>{CURRENCIES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
         <F l="Business Category"><SelectNative value={v.category} onChange={e => setV(o => ({ ...o, category: e.target.value, subcategory: "" }))}><option value="">None</option>{CATEGORIES.map(([k]) => <option key={k}>{k}</option>)}</SelectNative></F>
         <F l="Business Subcategory"><SelectNative disabled={!v.category} value={v.subcategory} onChange={e => set("subcategory", e.target.value)}><option value="">None</option>{subs.map(x => <option key={x}>{x}</option>)}</SelectNative></F>
@@ -293,10 +293,10 @@ export function Prices() {
       <p className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">What each part of Skwyd Hub costs ({cur}). New invoices use these prices; a company's discount applies on top.</p>
       <div className="overflow-x-auto border-t border-gray-200 dark:border-gray-800"><Table><TableHead><TableRow>{["Name", "Charged", "Monthly", "Yearly", "Always Included", "Offered"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead>
         <TableBody>{ps.map((p, k) => <TableRow key={p.id}>
-          <TableCell><Input value={p.name} onChange={e => set(k, "name", e.target.value)} className="min-w-48" /></TableCell>
-          <TableCell><SelectNative className="min-w-40" value={p.unit} onChange={e => set(k, "unit", e.target.value)}>{UNIT.map(([u, t]) => <option key={u} value={u}>{t}</option>)}</SelectNative></TableCell>
-          <TableCell><Input type="number" min="0" step="0.01" value={p.monthly} onChange={e => set(k, "monthly", e.target.value)} className="w-28" inputClassName="text-end" /></TableCell>
-          <TableCell><Input type="number" min="0" step="0.01" value={p.yearly} onChange={e => set(k, "yearly", e.target.value)} className="w-28" inputClassName="text-end" /></TableCell>
+          <TableCell><Input aria-label="Product name" value={p.name} onChange={e => set(k, "name", e.target.value)} className="min-w-48" /></TableCell>
+          <TableCell><SelectNative aria-label={`${p.name || "Product"} – Charged`} className="min-w-40" value={p.unit} onChange={e => set(k, "unit", e.target.value)}>{UNIT.map(([u, t]) => <option key={u} value={u}>{t}</option>)}</SelectNative></TableCell>
+          <TableCell><Input aria-label={`${p.name || "Product"} – Monthly`} type="number" min="0" step="0.01" value={p.monthly} onChange={e => set(k, "monthly", e.target.value)} className="w-28" inputClassName="text-end" /></TableCell>
+          <TableCell><Input aria-label={`${p.name || "Product"} – Yearly`} type="number" min="0" step="0.01" value={p.yearly} onChange={e => set(k, "yearly", e.target.value)} className="w-28" inputClassName="text-end" /></TableCell>
           <TableCell><Checkbox aria-label={p.name + " always included"} checked={!!p.required} onCheckedChange={(chk) => set(k, "required", chk)} /></TableCell>
           <TableCell><Checkbox aria-label={p.name + " offered"} checked={!!p.active} onCheckedChange={(chk) => set(k, "active", chk)} /></TableCell></TableRow>)}</TableBody></Table></div>
       <div className="flex justify-end border-t border-gray-100 px-6 py-4 dark:border-gray-800"><Button type="button" disabled={busy} onClick={async () => { setBusy(true);

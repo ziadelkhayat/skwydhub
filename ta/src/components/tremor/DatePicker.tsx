@@ -232,6 +232,8 @@ const CalendarPopover = React.forwardRef<
         align={align}
         avoidCollisions
         onOpenAutoFocus={(e) => e.preventDefault()}
+        // local change: the pop-up is a dialog, so it needs a name for screen readers
+        aria-label="Calendar"
         className={cx(
           // base
           'relative z-[110] w-fit rounded-md border text-sm shadow-xl shadow-black/[2.5%]',
