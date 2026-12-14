@@ -27,6 +27,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { F } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
+import { sb } from "@/lib/supabase";
 import { addDay, dayStart, tzOf, wall } from "../ui/date-lib";
 import { dmy, today, who } from "./em";
 import { rowKeys, rowRing } from "@/lib/row-keys";
@@ -144,21 +145,32 @@ function ResForm({ r, s, tz, day, by, onClose }: { r: Row | null; s: S; tz: stri
 }
 
 /** online booking (settings "reservations"): the ordering page's Book a Table, with its defaults; the server reads the same document */
-const BOOK_DEF = { online: false, branchIds: [] as string[], slot: 30, kept: 90, maxParty: 8, maxGuests: 0, lead: 60, days: 30, note: "" };
+const BOOK_DEF = { online: false, branchIds: [] as string[], slot: 30, kept: 90, maxParty: 8, maxGuests: 0, lead: 60, days: 30, note: "", mailCustomer: true, remind: 3, storeEmails: [] as string[] };
 const bookCfg = (s: S) => ({ ...BOOK_DEF, ...((s.settings.find(x => x.id === "reservations") || {}) as Partial<typeof BOOK_DEF>) });
 
 function BookSettings({ s, onClose }: { s: S; onClose: () => void }) {
   const c0 = bookCfg(s), stores = s.branches.filter(b => live(b) && b.active !== false);
-  const [v, setV] = useState({ ...c0, slot: String(c0.slot), kept: String(c0.kept), maxParty: String(c0.maxParty), maxGuests: String(c0.maxGuests || ""), lead: String(c0.lead), days: String(c0.days) });
-  const [on, setOn] = useState<string[]>(c0.branchIds || []), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
-  const set = (k: string, x: any) => { setErr(""); setV(p => ({ ...p, [k]: x })); };
+  const [v, setV] = useState({ ...c0, slot: String(c0.slot), kept: String(c0.kept), maxParty: String(c0.maxParty), maxGuests: String(c0.maxGuests || ""), lead: String(c0.lead), days: String(c0.days), remind: String(c0.remind ?? 3), mails: (c0.storeEmails || []).join(", ") });
+  const [on, setOn] = useState<string[]>(c0.branchIds || []), [err, setErr] = useState(""), [busy, setBusy] = useState<"" | "save" | "test">(""), [dirty, setDirty] = useState(false);
+  const mailList = String(v.mails || "").split(/[,;\s]+/).map(x => x.trim().toLowerCase()).filter(Boolean);
+  const set = (k: string, x: any) => { setErr(""); setDirty(true); setV(p => ({ ...p, [k]: x })); };
   const num = (x: string, lo: number, hi: number, d: number) => { const n = Math.round(+x); return x.trim() === "" || isNaN(n) ? d : Math.min(hi, Math.max(lo, n)); };
   async function save() {
+    const bad = mailList.filter(e => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)); if (bad.length) return setErr("Check " + bad.join(", ") + ": it isn't an email address.");
+    if (mailList.length > 5) return setErr("Up to 5 store addresses.");
     const d = { online: !!v.online, branchIds: on.filter(id => stores.some(b => b.id === id)), slot: num(v.slot, 15, 120, 30), kept: num(v.kept, 15, 720, 90), maxParty: num(v.maxParty, 1, 500, 8),
-      maxGuests: num(v.maxGuests, 0, 100000, 0), lead: num(v.lead, 0, 10080, 60), days: num(v.days, 1, 180, 30), note: String(v.note || "").trim().slice(0, 500) };
-    setBusy(true);
+      maxGuests: num(v.maxGuests, 0, 100000, 0), lead: num(v.lead, 0, 10080, 60), days: num(v.days, 1, 180, 30), note: String(v.note || "").trim().slice(0, 500),
+      mailCustomer: v.mailCustomer !== false, remind: num(v.remind, 0, 48, 3), storeEmails: [...new Set(mailList)] };
+    setBusy("save");
     try { await put("settings", "reservations", d); toast(d.online ? "Online booking is on" : "Online booking saved"); onClose(); }
-    catch { setErr("Couldn't save. Only owners and admins can change online booking."); } finally { setBusy(false); }
+    catch { setErr("Couldn't save. Only owners and admins can change online booking."); } finally { setBusy(""); }
+  }
+  async function test() {
+    setErr(""); setBusy("test");
+    try { const { data, error } = await sb.functions.invoke("booking-emails", { body: { test: true } });
+      if (error) { const m = await (error as any).context?.json?.().catch(() => null); return setErr(m?.error || "Couldn't send the test."); }
+      toast("Test sent to " + (data?.to || mailList).join(", ")); }
+    catch { setErr("Couldn't send the test. Check your connection."); } finally { setBusy(""); }
   }
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
@@ -178,10 +190,22 @@ function BookSettings({ s, onClose }: { s: S; onClose: () => void }) {
           <F l="Book at Least" help="Minutes before the time."><Input type="number" inputMode="numeric" min={0} max={10080} step={15} value={v.lead} onChange={e => set("lead", e.target.value)} /></F>
           <F l="Book up To" help="Days ahead."><Input type="number" inputMode="numeric" min={1} max={180} value={v.days} onChange={e => set("days", e.target.value)} /></F>
           <F l="Note for Customers" full><Textarea rows={2} maxLength={500} placeholder="e.g. We keep tables for 15 minutes after the booked time." value={v.note} onChange={e => set("note", e.target.value)} /></F>
+          <div className="col-span-full border-t border-gray-200 pt-5 dark:border-gray-800"><h3 className="font-semibold text-gray-900 dark:text-gray-50">Emails</h3>
+            <p className="mt-1 text-gray-500 dark:text-gray-400">For online bookings. Customers who signed in with a phone number and gave no email don't get them.</p></div>
+          <div className="col-span-full flex items-start gap-3"><Switch id="bkMail" checked={v.mailCustomer !== false} onCheckedChange={x => set("mailCustomer", x)} />
+            <Label htmlFor="bkMail" className="cursor-pointer"><span className="block font-medium text-gray-900 dark:text-gray-50">Email customers about their booking</span>
+              <span className="text-gray-500 dark:text-gray-400">When they book, when you change the time or guests, and when it's cancelled.</span></Label></div>
+          <F l="Reminder" help="Not sent for a booking made within this time.">
+            <SelectNative value={v.remind} disabled={v.mailCustomer === false} onChange={e => set("remind", e.target.value)}>
+              {[["0", "No reminder"], ["1", "1 hour before"], ["2", "2 hours before"], ["3", "3 hours before"], ["6", "6 hours before"], ["24", "1 day before"]].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</SelectNative></F>
+          <F l="Tell the Store At" help="Email addresses, separated by commas (up to 5): new online bookings, and ones the customer cancels.">
+            <Input type="text" inputMode="email" autoComplete="off" placeholder="bookings@example.com" value={v.mails} onChange={e => set("mails", e.target.value)} /></F>
           <p className="col-span-full text-gray-500 dark:text-gray-400">Times follow each store's opening hours (Manage → Stores), with the last one 30 minutes before closing.</p>
           {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}
           <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
-            <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
+            <Button variant="secondary" type="button" className="sm:mr-auto" disabled={!!busy || dirty || !(c0.storeEmails || []).length} isLoading={busy === "test"}
+              title={dirty ? "Save first" : ""} onClick={() => void test()}>Send a Test</Button>
+            <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit" disabled={!!busy}>{busy === "save" ? "Saving…" : "Save"}</Button></div>
         </form>
         <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);

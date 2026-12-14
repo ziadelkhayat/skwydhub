@@ -61,3 +61,5 @@ Kitchen display (`2026-12-14-kitchen-display.sql`): run `kitchen-display-tests.s
 Table reservations (`2026-12-14-reservations.sql`): run `reservations-tests.sql` after seed.sql and the migration (rolled back); every line should end in "ok" (14).
 
 Online table booking (`2026-12-14-online-booking.sql`, after the reservations migration): run `online-booking-tests.sql` after seed.sql and the migrations (rolled back); every line should end in "ok" (28).
+
+Booking emails (`2026-12-14-booking-emails.sql`, after the online booking migration; locally without its pg_net and cron lines): run `booking-emails-tests.sql` after seed.sql and the migrations (rolled back); every line should end in "ok" (19).

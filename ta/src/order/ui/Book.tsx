@@ -93,7 +93,8 @@ export function BookingsSheet() {
     const r = await sb.rpc("skwyd_web_book_cancel", { p_id: b.id }); if (r.error) return setErr(String(r.error.message || "We couldn't cancel it. Please call us.") + "."); load(); };
   return <Sheet open={open} onClose={() => o.setSheet(null)} title="Your bookings"
     footer={info?.online ? <Button variant="secondary" className="h-11 w-full gap-2" onClick={() => o.setSheet({ k: "book" })}><RiCalendarEventLine className="size-5" />Book a table</Button> : undefined}>
-    {!o.user ? <p className="py-6 text-center text-sm text-gray-500 dark:text-gray-400">Sign in to see your bookings.</p>
+    {!o.user ? <div className="py-6 text-center"><p className="text-sm text-gray-500 dark:text-gray-400">Sign in to see your bookings.</p>
+        <Button variant="secondary" className="mt-4 h-11 px-6" onClick={() => o.openAuth("Sign in to see your bookings.", () => o.setSheet({ k: "bookings" }))}>Sign In</Button></div>
       : !list ? <p className="py-6 text-center text-sm text-gray-500 dark:text-gray-400">Loading your bookings…</p>
       : !list.length ? <div className="py-10 text-center"><RiCalendarEventLine className="mx-auto size-10 text-gray-300 dark:text-gray-700" /><b className="mt-3 block text-base font-semibold text-gray-900 dark:text-gray-50">No bookings yet</b></div>
       : <div className="space-y-3">{err && <p role="alert" className="text-sm text-red-600 dark:text-red-500">{err}</p>}{list.map(b => { const d = new Date(b.at), st = STATUS[b.status] || STATUS.booked, ahead = b.status === "booked" && +d > o.now;

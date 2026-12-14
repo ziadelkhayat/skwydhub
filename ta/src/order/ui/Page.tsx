@@ -9,7 +9,7 @@ import { AcctSheet, AuthSheet, FavsSheet, OrdersSheet, UMenu } from "./Account";
 import { BookingsSheet, BookSheet } from "./Book";
 import { BasketSheet, CheckoutSheet, CustSheet } from "./Cart";
 import { InstallBar, QrScan, ToTop } from "./Extras";
-import { useSharedItem } from "./shared-item";
+import { useBookingsLink, useSharedItem } from "./shared-item";
 import { Head } from "./Head";
 import { ItemPage } from "./ItemPage";
 import { LocSheet, TypeSheet } from "./Location";
@@ -29,7 +29,7 @@ function Bar() {
 
 export function Page({ closed }: { closed: boolean }) {
   const o = useOrder(), [scan, setScan] = useState(false), has = o.cart.length > 0;
-  useSharedItem();
+  useSharedItem(); useBookingsLink();
   return (
     <div className={has ? "pb-28" : "pb-10"}>
       <Head onScan={() => setScan(true)} />
