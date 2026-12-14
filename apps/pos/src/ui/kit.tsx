@@ -96,8 +96,8 @@ export const Divider = ({ vertical, soft, style }: { vertical?: boolean; soft?: 
 /** a dropdown's box: white, gray-200 border, shadow-md */
 export const menuSurface = (): ViewStyle => ({ backgroundColor: C.surface, borderRadius: R.md, borderWidth: 1, borderColor: C.line, ...shadowMd });
 /** a line of a dropdown menu: gray-100 while pressed; with an icon and a label, or its own content */
-export function MenuItem({ icon, label, danger, onPress, disabled, children, style }: { icon?: string; label?: string; danger?: boolean; onPress?: () => void; disabled?: boolean; children?: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}
+export function MenuItem({ icon, label, danger, onPress, disabled, selected, children, style }: { icon?: string; label?: string; danger?: boolean; onPress?: () => void; disabled?: boolean; selected?: boolean; children?: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <Pressable accessibilityRole="button" accessibilityState={selected === undefined ? undefined : { selected, disabled: !!disabled }} disabled={disabled} onPress={onPress}
     style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 46, paddingHorizontal: 12, borderRadius: R.sm, backgroundColor: pressed ? C.line2 : "transparent", opacity: disabled ? 0.45 : 1 }, style]}>
     {children ?? <>{icon ? <Icon name={icon} size={20} color={danger ? C.bad : C.brand} /> : null}<T w="m" size={15} color={danger ? C.bad : C.ink}>{label}</T></>}
   </Pressable>;
