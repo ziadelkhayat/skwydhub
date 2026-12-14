@@ -222,7 +222,5 @@ html.dark { color-scheme: dark; }
 .order-app.dark.lightacc :is(.text-blue-500, .text-blue-600) { color: var(--acc); }
 .order-app .no-bar { scrollbar-width: none; }
 .order-app .no-bar::-webkit-scrollbar { display: none; }
-@keyframes order-pop { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
-.order-app .animate-pop { animation: order-pop 260ms ease-out; }
 /* the on-screen keys are open (TouchKeys): room under a window's fields so the keys never cover the one being typed in */
 .pos-osk [data-panel-body] { padding-bottom: 380px; scroll-padding-bottom: 380px; }

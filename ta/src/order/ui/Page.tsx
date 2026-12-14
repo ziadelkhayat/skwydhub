@@ -20,7 +20,7 @@ function Bar() {
   if (!n) return null;
   return <div className="fixed inset-x-0 bottom-0 z-30 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
     <Button type="button" onClick={() => o.openCart()} className="mx-auto flex h-14 w-full max-w-2xl justify-start gap-3 rounded-xl px-4 py-0 text-base font-normal shadow-lg">
-      <span key={n} className="animate-pop flex size-7 items-center justify-center rounded-md bg-white/10 text-sm font-semibold tabular-nums">{n}</span>
+      <span className="flex size-7 items-center justify-center rounded-md bg-white/10 text-sm font-semibold tabular-nums">{n}</span>
       <span className="flex-1 text-left text-base font-semibold">View basket</span>
       <span className="flex flex-col items-end leading-tight font-semibold tabular-nums">{o.usd(t)}{t2 && <small className="text-xs font-normal opacity-80">{t2}</small>}</span>
     </Button></div>;
