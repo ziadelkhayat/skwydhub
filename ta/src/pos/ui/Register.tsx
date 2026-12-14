@@ -556,6 +556,8 @@ export function Register() {
           </> : <>
             {/* Save: keeps the order open and starts a new one (an In Store order needs a table); Kitchen saves too but leaves the order in the cart */}
             {/* an open order with new items: only Save; a delivery is paid (TOTAL) once it's dispatched */}
+            {/* Clear: a tap asks first, then empties a new order's cart (as the Android POS and the call center) */}
+            {!live_eo && cart.length ? <Button variant="secondary" aria-label="Clear cart" title="Clear cart" className="h-[60px] w-[60px] shrink-0 rounded-lg p-0 text-red-600 dark:text-red-500" onClick={async () => { if (await askYes("Clear the cart? Its items are removed.", "Clear", true)) reset(); }}><RiDeleteBinLine className="size-6 text-red-600 dark:text-red-500" aria-hidden="true" /></Button> : null}
             {(() => { const dirty = !!live_eo && (cart.some(l => l.qty > (l.saved || 0)) || edited()), payOk = dirty || !(live_eo && otype === "delivery" && !live_eo.dispatchedAt);
               return <>
                 {live_eo ? (dirty ? <Button variant="secondary" className="h-[60px] flex-1 rounded-lg text-base" onClick={() => saveOrder()}>Save</Button>
