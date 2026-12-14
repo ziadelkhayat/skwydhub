@@ -1,6 +1,6 @@
 // Schedule (my shifts by week, ask to swap one), Requests (leave balance, time off, other) and My Hours (team.html viewSched / viewReqs / viewHrs).
 import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, TextInput, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { addD, bizNow, bizToday, bizYmd, dmy, hm, mon, rpc, t5, todayD, TZ, ymd } from "../lib/sb";
 import { useTeam } from "../lib/team";
 import { C, R } from "../lib/theme";
@@ -106,10 +106,12 @@ function NewRequest({ onDone }: { onDone: (msg?: string) => void }) {
   );
 }
 
+// minutes of breaks on a punch (a break still open runs to the clock-out, or now)
+const brkMin = (x: any) => Math.round(((x.breaks || []) as any[]).reduce((a, b) => a + Math.max(0, +new Date(b.end || x.out || Date.now()) - +new Date(b.start)), 0) / 60000);
 export function Hours({ onBack }: { onBack: () => void }) {
   const { me, queue } = useTeam(), [a, setA] = useState(mon(todayD())), [l, setL] = useState<any[] | null>(null);
   useEffect(() => { let on = true; setL(null); rpc<any[]>("skwyd_team_timesheet", { p_from: ymd(a), p_to: ymd(addD(a, 6)) }).then(v => on && setL(v)).catch(() => on && setL([])); return () => { on = false; }; }, [a]);
-  let on: any = me?.open || null; queue.forEach(p => { on = p.in ? { at: p.at, branchId: p.branchId } : null; });
+  let on: any = me?.open || null; queue.forEach(p => { if (p.kind !== "break") on = p.in ? { at: p.at, branchId: p.branchId } : null; });
   const od = on ? bizYmd(on.at) : "", o = on && od >= ymd(a) && od <= ymd(addD(a, 6)) ? { in: on.at, out: null, branch: me!.branches.find(b => b.id === on.branchId)?.name, late: on.late } : null;
   const all = [...(o ? [o] : []), ...(l || [])], hrs = (x: any) => Math.max(0, ((x.out ? +new Date(x.out) : Date.now()) - +new Date(x.in)) / 3600000), tot = all.reduce((s, x) => s + hrs(x), 0);
   const days: Record<string, number> = {}; all.forEach(x => { const d = bizYmd(x.in); days[d] = (days[d] || 0) + hrs(x); }); const ot = Object.values(days).reduce((s, v) => s + Math.max(0, v - 8), 0);
@@ -124,7 +126,7 @@ export function Hours({ onBack }: { onBack: () => void }) {
       <Card style={{ padding: 6 }}>{l === null ? <T color={C.mut} style={{ padding: 16 }}>Loading…</T> : !all.length ? <T color={C.mut} style={{ padding: 16, textAlign: "center" }}>No hours this week</T> : all.map((x, i) => (
         <View key={i} style={{ flexDirection: "row", padding: 12, borderBottomWidth: 1, borderColor: C.line2 }}>
           <View style={{ flex: 1 }}><T w="s">{new Date(x.in).toLocaleDateString("en-GB", { weekday: "short", timeZone: TZ })} {dmy(x.in)}{x.late ? <T size={12} color={C.warn}>  Late {+x.late}m</T> : null}</T>
-            <T size={13} color={C.mut}>{hm(x.in)} – {x.out ? hm(x.out) : "now"}{x.branch ? " · " + x.branch : ""}</T></View>
+            <T size={13} color={C.mut}>{hm(x.in)} – {x.out ? hm(x.out) : "now"}{x.branch ? " · " + x.branch : ""}{brkMin(x) ? " · breaks " + brkMin(x) + " min" : ""}</T></View>
           <T w="s">{hrs(x).toFixed(2)} h</T></View>))}</Card>
     </ScrollView>
   );

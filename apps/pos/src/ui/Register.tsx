@@ -325,7 +325,7 @@ export function Register() {
     const r = await printJob(device!, kind, pr => { if (kind === "receipt") return receiptText(S, branch, o); const its = items.filter((i: any) => printerHas(S, pr, i)); return its.length ? kitchenText({ ...o, items: its }, S, branch?.brandId) : null; });
     if (r.preview != null) return setDlg(<Live>{() => <Sheet title={kind === "receipt" ? "Receipt (preview)" : "Kitchen ticket (preview)"} width={420} onClose={() => setDlg(null)}>
       {/* the preview stays black on white, as the paper (in the dark theme too) */}
-      <View style={isDark() ? { backgroundColor: "#fff", padding: 12, borderRadius: R.sm } : undefined}><T color="#111827" style={{ fontFamily: "monospace", fontSize: 13 }}>{r.preview}</T></View></Sheet>}</Live>);
+      <View style={isDark() ? { backgroundColor: "#fff", padding: 12, borderRadius: R.sm } : undefined}><T color="#101828" style={{ fontFamily: "monospace", fontSize: 13 }}>{r.preview}</T></View></Sheet>}</Live>);
     if (r.bad.length) return printFailed(r.bad);
     if (r.none) say("No printer prints these items"); else done(r.n > 1 ? `Sent to ${r.n} printers` : "Printed");
   };
@@ -617,7 +617,7 @@ const Row = ({ l, r, muted }: { l: string; r: string; muted?: boolean }) =>
   <View style={{ flexDirection: "row", justifyContent: "space-between" }}><T size={muted ? 13 : 15} color={muted ? C.mut : C.ink}>{l}</T><T size={muted ? 13 : 15} color={muted ? C.mut : C.ink}>{r}</T></View>;
 
 // menu tiles: always 6 across and 3 down, filling the menu exactly with the same gap across and down
-export function fitTiles(W: number, H: number, gap = TG) {
+function fitTiles(W: number, H: number, gap = TG) {
   const cols = 6, rows = 3;
   if (!W || !H) return { cols, rows, w: 100, h: 160 };
   return { cols, rows, w: (W - gap * (cols - 1)) / cols, h: (H - gap * (rows - 1)) / rows };

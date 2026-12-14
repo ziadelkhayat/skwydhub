@@ -1,6 +1,6 @@
 // Team chat (team.html viewChats / newChat / newGroup / openChat): group chats made by the manager, private chats, groups and channels.
 import { useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { bizToday, bizYmd, dmy, hm, LS, rpc } from "../lib/sb";
 import { useTeam } from "../lib/team";
 import { C, R } from "../lib/theme";
@@ -8,7 +8,7 @@ import { Avatar, Btn, Card, Checkbox, Dot, IconBtn, Input, Label, T } from "./ki
 
 type G = { id: string; name: string; members?: number; direct?: boolean; channel?: boolean; canPost?: boolean; last?: { at: string; body: string; by?: string; mine?: boolean } };
 const chT = (t: string) => bizYmd(t) === bizToday() ? hm(t) : dmy(t);
-const AVC = ["#f5b82e", "#d6334a", "#2fa39a", "#7c3aed", "#f08c2e", "#2563eb", "#0f9d58"];   // a coworker's own colour (picked from the name), not a UI colour
+const AVC = ["#f5b82e", "#d6334a", "#2fa39a", "#7c3aed", "#f08c2e", "#155DFC", "#0f9d58"];   // a coworker's own colour (picked from the name), not a UI colour
 const avc = (n: string) => AVC[[...String(n || "")].reduce((a, c) => a + c.charCodeAt(0), 0) % AVC.length];
 const inits = (n: string) => String(n || "?").trim().split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase() || "?";
 export const isUnread = (g: G, seen: Record<string, string>) => !!g.last && !g.last.mine && (!seen[g.id] || g.last.at > seen[g.id]);

@@ -21,7 +21,7 @@ const SYM = (S: Data) => String(coS(S).currencySymbol || "").trim() || coS(S).cu
 const CURJ = (s: string, n: string) => (/[\p{L}.]$/u.test(s) ? s + " " + n : s + n);
 export const money = (S: Data, n: number) => CURJ(SYM(S), (+n || 0).toLocaleString("en-US", { minimumFractionDigits: DEC(S), maximumFractionDigits: DEC(S) }));
 // rounded to the currency's decimals, then by its rounding rules (on the last digit), if any
-export const rrApply = (v: number, dec: number, rules?: any[]) => {
+const rrApply = (v: number, dec: number, rules?: any[]) => {
   const f = Math.pow(10, dec), x = Math.round(Math.abs(+v || 0) * f), dg = x % 10, r = dg && rules?.length ? rules.find(r => dg >= +r.from && dg <= +r.to) : null;
   return (Math.sign(+v || 0) * (r ? (r.up ? x - dg + 10 : x - dg) : x)) / f;
 };
@@ -116,7 +116,7 @@ function promoAmt(x: Ctx, cart: Line[], p: any, sub: number) {
   if (p.type === "bundle") { const ids = p.bundleIds || []; if (ids.length < 2) return 0; const per = ids.map((id: string) => units(cart, [id])); if (per.some((u: number[]) => !u.length)) return 0;
     const sets = Math.min(...per.map((u: number[]) => u.length)); return Math.max(0, sum(per.map((u: number[]) => sum(u.slice(0, sets)))) - sets * (+p.bundlePrice || 0)); }
   return 0; }
-export function promoBest(x: Ctx, cart: Line[], sub: number) { let best: { id: string; name: string; amount: number } | null = null; if (!cart.length) return null;
+function promoBest(x: Ctx, cart: Line[], sub: number) { let best: { id: string; name: string; amount: number } | null = null; if (!cart.length) return null;
   for (const p of promoList(x.S)) { if (!promoOn(x, p)) continue; const a = rd(Math.min(promoAmt(x, cart, p, sub), sub), DEC(x.S)); if (a > 0 && (!best || a > best.amount)) best = { id: p.id, name: p.name, amount: a }; }
   return best; }
 /* set discounts (Marketing → Discounts): store, order type, minimum order, items / categories / tags they're limited to */
