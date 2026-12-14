@@ -1,5 +1,8 @@
 import { peek } from "./db";
-export const fmtDate = (v?: string | null) => { if (!v) return "—"; const d = new Date(v); return isNaN(+d) ? "—" : `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`; };
+const isBo = () => typeof document !== "undefined" && document.documentElement.classList.contains("bo");
+const p2 = (n: number) => String(n).padStart(2, "0");
+/** a date: yyyy-mm-dd in the back office (as the Foodics Console writes it), dd-mm-yyyy elsewhere */
+export const fmtDate = (v?: string | null) => { if (!v) return "—"; const d = new Date(v); return isNaN(+d) ? "—" : isBo() ? `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}` : `${p2(d.getDate())}-${p2(d.getMonth() + 1)}-${d.getFullYear()}`; };
 export const ls = {
   get<T>(k: string, d: T): T { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k: string, v: unknown) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage off */ } },
@@ -11,7 +14,10 @@ export const priceDec = (c: any = coSet()) => c.priceDecimals === 0 || c.priceDe
 export const money = (n: any) => { const c = coSet(); const dec = priceDec(c);
   const sym = String(c.currencySymbol || "").trim() || c.currency || "USD"; const v = (+n || 0).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
   return /[\p{L}.]$/u.test(sym) ? sym + " " + v : sym + v; };
-export const fmtDateTime = (v?: string | null) => { if (!v) return "—"; const d = new Date(v); return isNaN(+d) ? "—" : fmtDate(v) + " " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); };
+/** a date and time: "December 14, 07:04pm" in the back office (as the Foodics Console writes it), "14-12-2026 7:04 PM" elsewhere */
+export const fmtDateTime = (v?: string | null) => { if (!v) return "—"; const d = new Date(v); if (isNaN(+d)) return "—";
+  if (isBo()) { const h = d.getHours() % 12 || 12; return `${d.toLocaleString("en-US", { month: "long" })} ${d.getDate()}, ${p2(h)}:${p2(d.getMinutes())}${d.getHours() < 12 ? "am" : "pm"}`; }
+  return fmtDate(v) + " " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); };
 export const sym = () => { const c = coSet(); return String(c.currencySymbol || "").trim() || c.currency || "USD"; };
 
 // Detail pages (orders, customers, items…): a list and its record page count as one page (Orders ↔ an order, Items ↔ an item…).

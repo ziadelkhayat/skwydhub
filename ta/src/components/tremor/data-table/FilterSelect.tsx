@@ -28,25 +28,34 @@ export function useListSearch<T>(items: T[], text: (x: T) => string, { min = 8, 
 export const inSel = (sel: string, v: unknown) => !sel || sel.split(",").includes(String(v ?? ""));
 export const selList = (sel: string) => (sel ? sel.split(",") : []);
 
+/** local change (Foodics Console look): where filters sit decides how they draw — "pop": a label over a 40px dropdown box (the Filter pop-up),
+ *  "bar": the box alone with its "All …" text (beside the page title, like Foodics' "All Branches"); "" = the template's dashed button */
+export const FilterBoxed = React.createContext<"" | "pop" | "bar">("");
 export function FilterSelect({ title, options, value, onChange, all, required, multiple }: { title: string; options: Opt[]; value: string; onChange: (v: string) => void; all?: string; required?: boolean; multiple?: boolean }) {
+  const boxed = React.useContext(FilterBoxed);
+  if (boxed && multiple) return <MultiField label={boxed === "pop" ? title : ""} options={options} value={value} onChange={onChange} placeholder={boxed === "bar" ? all || "All " + title + "s" : "Any"} />;
   if (multiple) return <FilterMulti title={title} options={options} value={selList(value)} onChange={l => onChange(l.join(","))} />;
-  return <FilterOne title={title} options={options} value={value} onChange={onChange} all={all} required={required} />;
+  return <FilterOne title={title} options={options} value={value} onChange={onChange} all={all} required={required} boxed={boxed} />;
 }
 // one choice (its own component, so the hooks below always run in the same order)
-function FilterOne({ title, options, value, onChange, all, required }: { title: string; options: Opt[]; value: string; onChange: (v: string) => void; all?: string; required?: boolean }) {
+function FilterOne({ title, options, value, onChange, all, required, boxed = "" }: { title: string; options: Opt[]; value: string; onChange: (v: string) => void; all?: string; required?: boolean; boxed?: "" | "pop" | "bar" }) {
   const [open, setOpen] = React.useState(false);
   const cur = options.find(o => o.value === value), f = useListSearch(options, o => o.label);
+  const box = <button type="button" className={cx(selectNativeStyles(), "flex items-center gap-2 bg-none text-left", boxed === "bar" && "min-w-44 sm:w-auto")}>
+    <span className={cx("flex-1 truncate", cur ? "text-gray-900 dark:text-gray-50" : "text-gray-500 dark:text-gray-400")}>{cur ? cur.label : boxed === "bar" ? all || title : all || "Any"}</span>
+    <MdKeyboardArrowDown className="size-4 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /></button>;
   return (
     <Popover open={open} onOpenChange={o => { setOpen(o); if (!o) f.reset(); }}>
+      {boxed === "pop" && <Label className="-mb-2.5 block font-medium">{title}</Label>}
       <PopoverTrigger asChild>
-        <button type="button" className={cx("flex w-full items-center gap-x-1.5 whitespace-nowrap rounded-md border border-gray-300 px-2 py-1.5 font-medium text-gray-600 hover:bg-gray-50 sm:w-fit sm:text-xs dark:border-gray-700 dark:text-gray-400 hover:dark:bg-gray-900", cur ? "" : "border-dashed", focusRing)}>
+        {boxed ? box : <button type="button" className={cx("flex w-full items-center gap-x-1.5 whitespace-nowrap rounded-md border border-gray-300 px-2 py-1.5 font-medium text-gray-600 hover:bg-gray-50 sm:w-fit sm:text-xs dark:border-gray-700 dark:text-gray-400 hover:dark:bg-gray-900", cur ? "" : "border-dashed", focusRing)}>
           <span aria-hidden="true" onClick={e => { if (cur && !required) { e.stopPropagation(); e.preventDefault(); onChange(""); } }}>
             <MdAdd className={cx("-ml-px size-5 shrink-0 transition sm:size-4", cur && !required && "rotate-45 hover:text-red-500")} aria-hidden="true" />
           </span>
           <span className={cur ? "" : "w-full text-left sm:w-fit"}>{title}</span>
           {cur && <><span className="h-4 w-px bg-gray-300 dark:bg-gray-700" aria-hidden="true" /><span className="max-w-40 truncate font-semibold text-blue-600 dark:text-blue-500">{cur.label}</span></>}
           <MdKeyboardArrowDown className="size-5 shrink-0 text-gray-500 dark:text-gray-400 sm:size-4" aria-hidden="true" />
-        </button>
+        </button>}
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={7} className="z-[110] w-56 p-2">
         <Label className="block px-2 pb-1 pt-1 text-xs font-medium text-gray-500 dark:text-gray-400">Filter by {title}</Label>
@@ -103,7 +112,7 @@ export function MultiField({ label, options, value, onChange, placeholder = "Any
   const id = React.useId(), f = useListSearch(options, o => o.label);
   return (
     <div className="space-y-1.5">
-      <Label className="font-medium">{label}</Label>
+      {label && <Label className="font-medium">{label}</Label>}
       <Popover onOpenChange={o => { if (!o) f.reset(); }}>
         <PopoverTrigger asChild>
           <button type="button" className={cx(selectNativeStyles(), "flex items-center gap-2 bg-none text-left")}>

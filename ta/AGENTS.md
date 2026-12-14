@@ -58,9 +58,9 @@ Path alias: `@/*` → `src/*`.
 
 ## Rules
 
-- Dates shown as dd-mm-yyyy, times 12-hour AM/PM, the word "Store" (not "Branch") in the UI.
+- Dates: in the back office as the Foodics Console writes them — yyyy-mm-dd in fields, "December 14, 07:04pm" for a moment (`fmtDate`, `fmtDateTime`, the DatePicker); elsewhere dd-mm-yyyy and 12-hour AM/PM. The word "Store" (not "Branch") in the UI.
 - Tailwind v4 config lives only in `src/index.css`. No `tailwind.config.*`, CSS Modules or CSS-in-JS.
-- Colours: Tailwind `blue-*` / `gray-*` as Tremor uses them (red/emerald/amber for status). There are no `brand-*`, `warning-*`, `error-*` or `success-*` colours.
+- Colours: Tailwind `blue-*` / `gray-*` as Tremor uses them (red/emerald/amber for status); in the back office `blue-*` is the Foodics purple, status Badges are Foodics' solid pills and filters draw as Foodics dropdown boxes (`FilterBoxed`). There are no `brand-*`, `warning-*`, `error-*` or `success-*` colours.
 - Always add `dark:` styles for new surfaces, text, borders and states.
 - Icons: in the back office, Google Material Design icons from `react-icons/md` (as the Foodics Console uses), imported directly; the POS and ordering pages keep Remix Icon (`@remixicon/react`).
 - Components: import Tremor Raw from `@/components/tremor/*` directly (Button, Badge, Input, Dialog, …) and `cx` from `@/components/tremor/utils`. No wrapper components or hand-made buttons/inputs; the POS uses the same Tremor parts with touch-size classes.

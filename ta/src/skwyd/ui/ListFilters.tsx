@@ -5,7 +5,7 @@ import { Label } from "@/components/tremor/Label";
 import { MdFilterAlt } from "react-icons/md";
 import { useState, type ReactNode } from "react";
 import { Drawer, DrawerBody, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/tremor/Drawer";
-import { MultiField } from "@/components/tremor/data-table/FilterSelect";
+import { FilterBoxed, MultiField } from "@/components/tremor/data-table/FilterSelect";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Input } from "@/components/tremor/Input";
@@ -50,7 +50,7 @@ export function FilterPop({ count, onReset, children }: { count: number; onReset
     <Drawer open={open} onOpenChange={setOpen}>
       <DrawerContent centered className="sm:max-w-md">
         <DrawerHeader><DrawerTitle>Filter</DrawerTitle></DrawerHeader>
-        <DrawerBody className="-mx-6 flex flex-col gap-4 overflow-y-auto px-6 [&>*]:w-full [&_button]:w-full [&_button]:justify-between">{children}</DrawerBody>
+        <DrawerBody className="-mx-6 flex flex-col gap-4 overflow-y-auto px-6 [&>*]:w-full"><FilterBoxed.Provider value="pop">{children}</FilterBoxed.Provider></DrawerBody>
         <DrawerFooter className="-mx-6 -mb-2 gap-2 border-t border-gray-200 px-6 pt-4 dark:border-gray-800">
           {onReset && <Button type="button" variant="ghost" className="sm:me-auto" onClick={onReset}>Reset all</Button>}
           <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Close</Button><Button type="button" onClick={() => setOpen(false)}>Apply</Button>

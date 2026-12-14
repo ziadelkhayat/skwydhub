@@ -16,6 +16,7 @@ import {
   type DateSegment,
 } from '@react-stately/datepicker';
 import { RiCalendar2Fill, RiSubtractFill } from '@remixicon/react';
+import { MdCalendarToday } from 'react-icons/md';
 import { format, type Locale } from 'date-fns';
 import { enUS } from 'date-fns/locale';
 import { tv, type VariantProps } from 'tailwind-variants';
@@ -153,7 +154,7 @@ TimeInput.displayName = 'TimeInput';
 const triggerStyles = tv({
   base: [
     // base
-    'peer flex w-full cursor-pointer appearance-none items-center gap-x-2 truncate rounded-md border px-3 py-2 shadow-sm outline-none transition-all sm:text-sm',
+    'peer flex w-full cursor-pointer appearance-none items-center gap-x-2 truncate rounded-md border px-3 py-2 shadow-sm outline-none transition-all sm:text-sm in-[.bo]:min-h-10 in-[.bo]:shadow-none in-[html.bo:not(.dark)]:border-gray-400',
     // background color
     'bg-white dark:bg-gray-950',
     // border color
@@ -198,7 +199,9 @@ const Trigger = React.forwardRef<HTMLButtonElement, TriggerProps>(
           className={cx(triggerStyles({ hasError }), className)}
           {...props}
         >
-          <RiCalendar2Fill className="size-5 shrink-0 text-gray-500 dark:text-gray-400" />
+          {/* local change: the back office shows the Foodics field — the date first, a calendar icon on the right */}
+          <RiCalendar2Fill className="size-5 shrink-0 text-gray-500 in-[.bo]:hidden dark:text-gray-400" />
+          <MdCalendarToday className="hidden size-5 shrink-0 text-gray-700 in-[.bo]:order-last in-[.bo]:block dark:text-gray-300" />
           <span className="flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-left text-gray-900 dark:text-gray-50">
             {children ? (
               children
@@ -410,12 +413,14 @@ const formatDate = (
   const usesAmPm = !isBrowserLocaleClockType24h();
   let dateString: string;
 
+  // local change: the back office (html.bo) writes dates as the Foodics Console does, yyyy-MM-dd
+  const day = typeof document !== 'undefined' && document.documentElement.classList.contains('bo') ? 'yyyy-MM-dd' : 'dd-MM-yyyy';
   if (includeTime) {
     dateString = usesAmPm
-      ? format(date, 'dd-MM-yyyy h:mm a', { locale })
-      : format(date, 'dd-MM-yyyy h:mm a', { locale });
+      ? format(date, day + ' h:mm a', { locale })
+      : format(date, day + ' h:mm a', { locale });
   } else {
-    dateString = format(date, 'dd-MM-yyyy', { locale });
+    dateString = format(date, day, { locale });
   }
 
   return dateString;

@@ -1,5 +1,5 @@
 import { Button } from "@/components/tremor/Button";
-// Tremor Date Picker / Date Range Picker: shows dd-mm-yyyy, keeps yyyy-mm-dd as the value
+// Tremor Date Picker / Date Range Picker: shows yyyy-mm-dd in the back office (Foodics), dd-mm-yyyy elsewhere; keeps yyyy-mm-dd as the value
 import { MdClose } from "react-icons/md";
 import { DatePicker, DateRangePicker } from "@/components/tremor/DatePicker";
 import { useCol, type Row } from "@/lib/db";
@@ -7,7 +7,7 @@ import { bizToday, cutOf, iso } from "./date-lib";
 
 const toDate = (v: string) => v ? new Date(v + "T12:00:00") : undefined;
 
-export function DateInput({ value, onChange, placeholder = "dd-mm-yyyy" }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
+export function DateInput({ value, onChange, placeholder = document.documentElement.classList.contains("bo") ? "yyyy-mm-dd" : "dd-mm-yyyy" }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
   return <DatePicker value={toDate(value)} onChange={d => onChange(d ? iso(d) : "")} placeholder={placeholder} enableYearNavigation align="start" className="w-full" />;
 }
 
