@@ -19,7 +19,7 @@ function Flag({ iso, className }: { iso: string; className?: string }) {
 }
 /** a dropdown (country or dialing code) with the picked one's flag drawn inside it, on the left */
 export function FlagPick({ iso, className, children }: { iso: string; className?: string; children: ReactNode }) {
-  return <span className={"relative block " + (className || "") + (iso ? " [&>select]:!ps-10" : "")}>
+  return <span className={"relative block " + (className || "") + (iso ? " [&>select]:!ps-10 [&>[role=combobox]]:!ps-10" : "")}>
     {iso ? <Flag iso={iso} className="pointer-events-none absolute start-3 top-1/2 z-10 -translate-y-1/2" /> : null}{children}</span>;
 }
 
