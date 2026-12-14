@@ -13,7 +13,7 @@ import { Input } from "@/components/tremor/Input";
 import { RangeInput } from "../ui/DateInput";
 import { useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
-import { money, openWin } from "@/lib/util";
+import { fmtDateTime, money, openWin } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { EmptyState } from "../ui/EmptyState";
 import { toast } from "../ui/toast-lib";
@@ -119,7 +119,8 @@ export default function OrdersPage() {
 
   const sub = "block text-xs text-gray-500 dark:text-gray-400";
   const store = (o: any) => branches.find(b => b.id === o.branchId)?.name || "—";
-  const cols: DTColumn<any>[] = [
+  const bo = document.documentElement.classList.contains("bo");
+  const cols0: DTColumn<any>[] = [
     { id: "ref", title: "Reference", value: o => ordRef(o), cell: o => <span className="font-medium text-gray-900 dark:text-gray-50">{ordRef(o)}</span>, hideable: false },
     { id: "chk", title: "Check Number", value: o => chkNo(o) },
     { id: "no", title: "Order", value: o => +o.no || 0, cell: o => o.no || "—" },
@@ -135,6 +136,17 @@ export default function OrdersPage() {
     { id: "pay", title: "Payment Type", value: o => o.payment?.method || "", cell: o => o.payment?.method || "—" },
     { id: "total", title: "Total", num: true, value: o => +o.total || 0, cell: o => <span className="font-medium text-gray-900 dark:text-gray-50">{money(o.total)}</span> },
   ];
+  // back office: Foodics Orders columns and order (Reference, Number, Check Number, Store, Customer, Status, Source, Total, Order Type,
+  // Delivery Status, Business Date, Opened At); status and total as plain text, delivery status an orange pill, "December 15, 01:32am";
+  // Sales Channel and Payment Type stay in the column picker
+  const FX: Record<string, Partial<DTColumn<any>>> = {
+    no: { title: "Number" }, source: { title: "Source" }, status: { cell: o => extraSt(o) || ORD_ST[o.status] || o.status },
+    total: { num: false, cell: o => money(o.total) },
+    dlv: { cell: o => { const k = dlvOf(o); return k ? <Badge variant="warning">{DLV[k][0]}</Badge> : "—"; } },
+    opened: { cell: o => fmtDateTime(o.createdAt) }, channel: { hiddenByDefault: true }, pay: { hiddenByDefault: true },
+  };
+  const ORDER = ["ref", "no", "chk", "store", "cust", "status", "source", "total", "type", "dlv", "bdate", "opened", "channel", "pay"];
+  const cols: DTColumn<any>[] = bo ? ORDER.map(k => cols0.find(c => c.id === k)).filter(Boolean).map(c => ({ ...c!, ...(FX[c!.id] || {}) })) : cols0;
 
   // Tremor dashboard template "Details" page: filter bar + data table + pagination (rows are paged on the server)
   return (

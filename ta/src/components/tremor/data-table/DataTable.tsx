@@ -34,6 +34,8 @@ export type DTColumn<T> = {
   num?: boolean;
   sortable?: boolean;
   hideable?: boolean;
+  /** starts hidden (it can be shown from the column picker) */
+  hiddenByDefault?: boolean;
   className?: string;
 };
 export type DTFilter = { column: string; title: string; options: { label: string; value: string }[]; type?: "select" | "checkbox" };
@@ -80,7 +82,7 @@ export function DataTable<T>({
   const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
   const [sorting, setSorting] = React.useState<SortingState>(initialSort || []);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
-  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
+  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>(() => Object.fromEntries(columns.filter(c => c.hiddenByDefault).map(c => [c.id, false])));
   const [globalFilter, setGlobalFilter] = React.useState("");
   const [term, setTerm] = React.useState("");
   const setGlobal = useDebouncedCallback((v: string) => (server ? server.onSearch(v) : setGlobalFilter(v)), 250);
