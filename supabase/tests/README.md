@@ -55,3 +55,5 @@ Combos (`2026-12-14-combos.sql`): run `combos-tests.sql` after seed.sql, the rol
 Combos online (`2026-12-14-combos-online.sql`): run `combos-online-tests.sql` after seed.sql and the migrations (rolled back); every line should end in "ok" (15). online-order-rules (45) and public-menu (13) still pass after it.
 
 Daily summary (`2026-12-14-daily-summary.sql`): run `daily-summary-tests.sql` after seed.sql and the migration (rolled back; locally, leave out its pg_net and pg_cron lines); every line should end in "ok" (26).
+
+Kitchen display (`2026-12-14-kitchen-display.sql`): run `kitchen-display-tests.sql` after seed.sql and the migration (rolled back); every line should end in "ok" (6).
