@@ -1,5 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { RiAddLine, RiCloseLine } from "@remixicon/react";
+import { MdAdd, MdClose } from "react-icons/md";
 import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
 import { Searchbar } from "@/components/tremor/Searchbar";
 import { Label } from "@/components/tremor/Label";
@@ -44,14 +44,14 @@ export default function TasksPage() {
   return (
     <>
       <PageBreadcrumb pageTitle="Tasks" />
-      <div className="space-y-3">
+      <div className="space-y-3 in-[.bo]:space-y-0 in-[.bo]:overflow-hidden in-[.bo]:rounded-lg in-[.bo]:bg-white in-[.bo]:shadow-(--shadow-fx) dark:in-[.bo]:border dark:in-[.bo]:border-gray-800 dark:in-[.bo]:bg-gray-950 in-[.bo]:[&>*:not(:last-child)]:px-5 in-[.bo]:[&>*:not(:last-child)]:py-3">
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
           <SegTabs value={tab} onChange={setTab} items={[["open", `Open (${n("open")})`], ["done", `Done (${n("done")})`], ["all", `All (${n("all")})`]]} />
           <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center">
             <Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} />
             <FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setBr(""); }} all="All Brands" options={s.brands.filter(b => !b.deleted).map(b => ({ value: String(b.id), label: String(b.name) }))} />
             <FilterSelect multiple title="Store" value={br} onChange={v => setBr(v)} all="All Stores" options={stores.map(b => ({ value: String(b.id), label: String(b.name) }))} />
-            <Button type="button" onClick={() => setForm(null)} className="gap-2"><RiAddLine className="size-5" />New Task</Button></div>
+            <Button type="button" onClick={() => setForm(null)} className="gap-2"><MdAdd className="size-5" />New Task</Button></div>
         </div>
         <div className="relative overflow-x-auto">
           {!rows.length ? <EmptyState text={all.length ? "Nothing here." : "No tasks yet. Employees see their tasks in the Employee App and tick them when done."} />
@@ -95,8 +95,8 @@ function TaskForm({ t, s, by, onClose }: { t: Row | null; s: S; by: string; onCl
           {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}
           <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
             {t && <Button variant="destructive" type="button" className="sm:me-auto" onClick={async () => { if (!(await askYes(`Delete the task ${t.title}?`, "Delete", true))) return; try { await put("tasks", t.id, { deleted: true }); toast("Task deleted"); onClose(); } catch { toast("Couldn't delete the task.", "error"); } }}>Delete</Button>}
-            <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
+            <Button variant="secondary" type="button" onClick={onClose}>Close</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
         </form>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }

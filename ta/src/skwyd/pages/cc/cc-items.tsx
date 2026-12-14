@@ -1,7 +1,7 @@
 // The Call Center's item windows, drawn with Tremor Raw: an item's options (modifiers) and its variants, opened in the menu's place with the cart in view.
 // Same rules as the POS item windows (pos/ui/Pickers.tsx, which the POS keeps): min/max per modifier, free options, repeatable options.
 import { priceDec } from "@/lib/util";
-import { RiCheckLine, RiDeleteBinLine, RiRestaurantLine } from "@remixicon/react";
+import { MdCheck, MdDeleteOutline, MdRestaurant } from "react-icons/md";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
@@ -68,19 +68,19 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
                 // several of the same: + alone at 0; bin · 1 · + at one; − · n · + above
                 <span className={cx("absolute bottom-2 right-2 flex items-center gap-0.5 rounded-full p-0.5", n ? "bg-blue-500" : "")}>
                   {n ? <span role="button" {...rowKeys(() => tap(gi, o, -1))} aria-label={n === 1 ? "Remove " + o.name : "One less " + o.name} onClick={e => { e.stopPropagation(); tap(gi, o, -1); }}
-                    className={cx(RB, n === 1 ? "bg-red-50 text-red-600 dark:bg-red-400/10 dark:text-red-400" : "bg-white text-blue-600 dark:bg-gray-950 dark:text-blue-400")}>{n === 1 ? <RiDeleteBinLine className="size-3.5" aria-hidden="true" /> : "−"}</span> : null}
+                    className={cx(RB, n === 1 ? "bg-red-50 text-red-600 dark:bg-red-400/10 dark:text-red-400" : "bg-white text-blue-600 dark:bg-gray-950 dark:text-blue-400")}>{n === 1 ? <MdDeleteOutline className="size-3.5" aria-hidden="true" /> : "−"}</span> : null}
                   {n ? <span className="min-w-6 text-center text-sm font-semibold tabular-nums text-white">{n}</span> : null}
                   <span role="button" {...rowKeys(() => { if (!full) tap(gi, o, 1); })} aria-label={"One more " + o.name} onClick={e => { e.stopPropagation(); if (!full) tap(gi, o, 1); }}
                     className={cx(RB, n ? "bg-white text-blue-600 dark:bg-gray-950 dark:text-blue-400" : "bg-blue-600 text-white", full && "opacity-40")}>+</span>
                 </span>)
-                : n ? <span className="absolute bottom-2 right-2 flex size-6 items-center justify-center rounded-full bg-blue-500 text-white"><RiCheckLine className="size-4" aria-hidden="true" /></span>
+                : n ? <span className="absolute bottom-2 right-2 flex size-6 items-center justify-center rounded-full bg-blue-500 text-white"><MdCheck className="size-4" aria-hidden="true" /></span>
                 : <span className="absolute bottom-2.5 right-2.5 size-5 rounded-full border border-gray-300 dark:border-gray-700" aria-hidden />}
             </button></Card>); })}
       </div>
     </section>); });
   return (
-    <Panel area={area} icon={RiRestaurantLine} title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
-      action={<>{onRemove ? <Button variant="secondary" className="shrink-0 gap-2 text-red-600 dark:text-red-500" onClick={onRemove}><RiDeleteBinLine className="size-4" aria-hidden="true" />Remove item</Button> : null}
+    <Panel area={area} icon={MdRestaurant} title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
+      action={<>{onRemove ? <Button variant="secondary" className="shrink-0 gap-2 text-red-600 dark:text-red-500" onClick={onRemove}><MdDeleteOutline className="size-4" aria-hidden="true" />Remove item</Button> : null}
         <Button className="shrink-0" disabled={same || missing >= 0} onClick={ok}>{(missing >= 0 ? "Pick " + missName + " · " : edit ? "Save · " : "Add · ") + money(price() * qty)}</Button></>}>
       {err ? <p className="px-6 pt-3 text-sm text-red-600 dark:text-red-500">{err}</p> : null}
       <div className="min-h-0 flex-1 overflow-y-auto p-6">{groups}</div>

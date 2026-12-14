@@ -1,4 +1,4 @@
-import { RiFilter3Line, RiPhoneLine, RiStore2Line } from "@remixicon/react";
+import { MdFilterAlt, MdPhone, MdStorefront } from "react-icons/md";
 import { Card } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { BrandStoreFilters } from "../ui/BrandStore";
@@ -83,8 +83,8 @@ export default function CallCenterPage() {
           <BrandStoreFilters brands={brands} stores={branches} brand={F0.brand} setBrand={v => setF(f => ({ ...f, brand: v }))} store={F0.branch} setStore={v => setF(f => ({ ...f, branch: v }))} />
           <div className="w-44"><DateInput value={F0.date || bizDate(new Date(nowT))} onChange={x => setF(f => ({ ...f, date: x && x !== bizDate(new Date(nowT)) ? x : "" }))} /></div>
           <FilterSelect multiple title="User" value={F0.user} onChange={v => setF(f => ({ ...f, user: v }))} options={agents.map(n => ({ value: n, label: n }))} />
-          <Button type="button" variant="secondary" className="gap-2" onClick={() => setFOpen(true)}><RiFilter3Line className="size-4" />Filters{nF ? <Badge className="ms-1">{nF}</Badge> : null}</Button>
-          <Button type="button" onClick={() => nav("/call-center-order")} className="gap-2"><RiPhoneLine className="size-5" />New Call Center Order</Button></div>
+          <Button type="button" variant="secondary" className="gap-2" onClick={() => setFOpen(true)}><MdFilterAlt className="size-4" />Filters{nF ? <Badge className="ms-1">{nF}</Badge> : null}</Button>
+          <Button type="button" onClick={() => nav("/call-center-order")} className="gap-2"><MdPhone className="size-5" />New Call Center Order</Button></div>
       </PageActions>
       <FilterPanel noDate open={fOpen} F={PF} opts={opts} onApply={f => { setPF(f); setFOpen(false); }} onClose={() => setFOpen(false)} />
       <div className="grid grid-cols-1 gap-3 pb-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -107,6 +107,6 @@ function Tile({ o, bName, brName, onOpen }: { o: any; tm?: (t: string) => string
   const tone = disp || o.status === "active" ? "default" : o.status === "closed" ? "success" : ["pending", "review"].includes(o.status) ? "warning" : o.status === "draft" ? "neutral" : "error";
   return <PosTile o={o} onOpen={onOpen} badge={{ label: disp ? "Dispatched" + (o.driverName ? " · " + o.driverName : "") : SUB[o.status] || o.status, tone }} foot={<>
     {o.status === "declined" && o.voidReason ? <p className="text-sm text-red-600 dark:text-red-500">Reason: {o.voidReason}</p> : null}
-    {br || st ? <Ln ic={RiStore2Line} l="Brand and store" v={br || st || ""} sub={br && st ? st : undefined} /> : null}
+    {br || st ? <Ln ic={MdStorefront} l="Brand and store" v={br || st || ""} sub={br && st ? st : undefined} /> : null}
     {o.editRequest && o.status === "active" ? <p className="text-sm text-gray-500 dark:text-gray-400">{o.editRequest.status === "pending" ? "Order edit: waiting for the store" : o.editRequest.status === "approved" ? "Order edit approved" : "Order edit rejected" + (o.editRequest.reason ? ": " + o.editRequest.reason : "")}</p> : null}</>} />;
 }

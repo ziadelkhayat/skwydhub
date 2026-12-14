@@ -5,7 +5,7 @@ import { Input } from "@/components/tremor/Input";
 import { put, type Row } from "@/lib/db";
 import { money, sym } from "@/lib/util";
 import { useState } from "react";
-import { RiCloseLine } from "@remixicon/react";
+import { MdClose } from "react-icons/md";
 import { F } from "../ui/kit";
 import { toast } from "../ui/toast-lib";
 import { live } from "./crud-lib";
@@ -55,7 +55,7 @@ export function BulkEditDialog({ col, rows, s, onClose }: { col: string; rows: R
           {sample.map(r => <p key={r.id} className="mt-1 text-gray-600 dark:text-gray-400">{r.name}: {money(+r.price || 0)} → {money(newPrice(r)!)}</p>)}</div>}
         {err && <p className="text-red-600 dark:text-red-500">{err}</p>}
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button variant="secondary" type="button" disabled={busy} onClick={onClose}>Close</Button><Button type="button" disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : "Save"}</Button></div>
-        <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose>
+        <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose>
       </DialogContent>
     </Dialog>);
 }

@@ -4,7 +4,7 @@ import { Label } from "@/components/tremor/Label";
 import { TabRow } from "../ui/Section";
 import { Card } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
-import { RiAddLine, RiCloseLine, RiFilter3Line, RiUploadCloud2Line } from "@remixicon/react";
+import { MdAdd, MdClose, MdCloudUpload, MdFilterAlt } from "react-icons/md";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
 import { parseCsv } from "../crud/crud-lib";
 import { DataTable, type DTColumn } from "@/components/tremor/data-table/DataTable";
@@ -90,8 +90,8 @@ export default function CustomersPage() {
     <>
       <PageBreadcrumb pageTitle="Customers" />
       {/* Foodics: Import / Export and Add Customer beside the title; tabs, date and Filter on top of the table card */}
-      <PageActions><DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="secondary" className="gap-2"><RiUploadCloud2Line className="size-4" aria-hidden="true" />Import / Export</Button></DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-48"><DropdownMenuItem onSelect={() => setImp(true)}>Import customers</DropdownMenuItem><DropdownMenuItem onSelect={() => exportCustomers()}>Export customers</DropdownMenuItem></DropdownMenuContent></DropdownMenu><Button type="button" className="gap-2" onClick={() => setEdit(null)}><RiAddLine className="size-4" />Add Customer</Button></PageActions>
+      <PageActions><DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="secondary" className="gap-2"><MdCloudUpload className="size-4" aria-hidden="true" />Import / Export</Button></DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-48"><DropdownMenuItem onSelect={() => setImp(true)}>Import customers</DropdownMenuItem><DropdownMenuItem onSelect={() => exportCustomers()}>Export customers</DropdownMenuItem></DropdownMenuContent></DropdownMenu><Button type="button" className="gap-2" onClick={() => setEdit(null)}><MdAdd className="size-4" />Add Customer</Button></PageActions>
       {chips.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-1.5">
         {chips.map(c => <span key={c.k} className="flex items-center gap-1 rounded-md bg-gray-100 py-1 ps-2.5 pe-1 text-xs text-gray-700 dark:bg-gray-900 dark:text-gray-300">{c.l}: <b className="font-semibold">{c.v}</b>
           <Button type="button" variant="ghost" aria-label={"Remove " + c.l + " filter"} className="rounded border-0 px-1 py-0 text-xs font-normal text-gray-500 hover:bg-gray-200 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800" onClick={() => { setF(f => { const n = { ...f }; delete n[c.k]; return n; }); setPage(1); }}>×</Button></span>)}
@@ -104,7 +104,7 @@ export default function CustomersPage() {
           server={{ page, total: Math.max(count, (page - 1) * PER + rows.length), onPage: setPage, search: q, onSearch: v => { setQ(v); setPage(1); } }}
           searchPlaceholder={false}
           toolbar={<TabRow className="self-start">{TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => { setTab(k as any); setPage(1); }}>{l}</button></TabNavigationLink>)}</TabRow>}
-          tools={<><div className="w-44"><DateInput placeholder="Updated after" value={F.updated || ""} onChange={v => { setF(f => { const n = { ...f }; if (v) n.updated = v; else delete n.updated; return n; }); setPage(1); }} /></div><Button type="button" variant="secondary" className="gap-2" onClick={() => setFOpen(true)}><RiFilter3Line className="size-4" />Filters{nF ? <Badge className="ms-1">{nF}</Badge> : null}</Button></>}
+          tools={<><div className="w-44"><DateInput placeholder="Updated after" value={F.updated || ""} onChange={v => { setF(f => { const n = { ...f }; if (v) n.updated = v; else delete n.updated; return n; }); setPage(1); }} /></div><Button type="button" variant="secondary" className="gap-2" onClick={() => setFOpen(true)}><MdFilterAlt className="size-4" />Filters{nF ? <Badge className="ms-1">{nF}</Badge> : null}</Button></>}
           onRowClick={c => openWin("/customer?id=" + c.id)}
           rowActions={[{ label: "Open", onSelect: c => openWin("/customer?id=" + c.id) }, { label: "Edit", onSelect: async c => { const { data, error } = await sb.from("customers").select("*").eq("id", c.id).maybeSingle(); if (error || !data) return toast("Couldn't load this customer.", "error"); setEdit(data); } }]}
           searchEnd
@@ -194,7 +194,7 @@ function CustImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
         <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">A CSV file with these columns: {CUST_HEAD.join(", ")}. Only Phone is required. A phone that's already a customer updates that customer (only the columns in the file); new phones are added. Tags are separated by ";".</p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <Button asChild variant="secondary" className="cursor-pointer gap-2"><Label>
-            <RiUploadCloud2Line className="size-4" aria-hidden="true" />{file || "Choose a CSV file"}<input type="file" accept=".csv,text/csv" className="sr-only" onChange={e => pick(e.target.files?.[0])} /></Label></Button>
+            <MdCloudUpload className="size-4" aria-hidden="true" />{file || "Choose a CSV file"}<input type="file" accept=".csv,text/csv" className="sr-only" onChange={e => pick(e.target.files?.[0])} /></Label></Button>
           <Button variant="ghost" type="button" onClick={() => downloadCsv("Customers template", CUST_HEAD, [])}>Download template</Button>
         </div>
         {plan && <div className="mt-5 space-y-3 text-sm">
@@ -203,10 +203,10 @@ function CustImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
             {plan.errs.slice(0, 100).map((e, i) => <li key={i}>{e}</li>)}{plan.errs.length > 100 && <li>…and {plan.errs.length - 100} more</li>}</ul></Callout>}
         </div>}
         <div className="flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:justify-end">
-          <Button variant="secondary" type="button" disabled={busy} onClick={onClose}>Cancel</Button>
+          <Button variant="secondary" type="button" disabled={busy} onClick={onClose}>Close</Button>
           <Button type="button" disabled={busy || !n} onClick={run}>{busy ? `Importing ${done}/${n}…` : `Import ${n || ""} customers`}</Button>
         </div>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 
@@ -249,9 +249,9 @@ export function CustomerDialog({ c, onClose, onSaved, inline }: { c: any; onClos
         <form className={"mt-6 " + grid} onSubmit={submit}>
           {fields}
           <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
-            <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
+            <Button variant="secondary" type="button" onClick={onClose}>Close</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
         </form>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>
   );
 }

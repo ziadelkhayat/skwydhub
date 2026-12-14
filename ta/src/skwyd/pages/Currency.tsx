@@ -1,5 +1,5 @@
 import { Badge } from "@/components/tremor/Badge";
-import { RiAddLine, RiDeleteBinLine } from "@remixicon/react";
+import { MdAdd, MdDeleteOutline } from "react-icons/md";
 import { Card as TCard } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { Label } from "@/components/tremor/Label";
@@ -115,7 +115,7 @@ function QuickTender({ code, list, set, admin }: { code: string; list: string[];
         <div key={i} className="flex items-center gap-1"><span className="w-4 text-xs text-gray-500 dark:text-gray-400">{i + 1}</span>
           <Input inputMode="decimal" disabled={!admin} aria-label={"Amount " + (i + 1)} value={v} onChange={e => set(list.map((x, j) => j === i ? e.target.value : x))} className="flex-1" />
           {admin && <Button variant="ghost" type="button" aria-label="Remove amount" onClick={() => set(list.filter((_, j) => j !== i))} className="aspect-square p-1 text-gray-500 dark:text-gray-400 hover:text-red-600">×</Button>}</div>))}</div>
-      {admin && <Button type="button" variant="secondary" className="gap-1.5 px-2.5 py-1.5 mt-3" disabled={list.length >= 6} onClick={() => set([...list, ""])}><RiAddLine className="size-4" />Add Amount</Button>}
+      {admin && <Button type="button" variant="secondary" className="gap-1.5 px-2.5 py-1.5 mt-3" disabled={list.length >= 6} onClick={() => set([...list, ""])}><MdAdd className="size-4" />Add Amount</Button>}
     </TCard>);
 }
 
@@ -139,9 +139,9 @@ function Rounding({ k, code, dec, saved, admin }: { k: number; code: string; dec
         <div key={i} className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">From<Input type="number" min={0} max={9} disabled={!admin} value={r.from} onChange={e => setL(l.map((x, j) => j === i ? { ...x, from: e.target.value } : x))} className="w-16" />
           to<Input type="number" min={0} max={9} disabled={!admin} value={r.to} onChange={e => setL(l.map((x, j) => j === i ? { ...x, to: e.target.value } : x))} className="w-16" />
           <Label className="ms-2 flex items-center gap-2">Round up<Switch disabled={!admin} checked={!!r.up} onCheckedChange={v => setL(l.map((x, j) => j === i ? { ...x, up: !!v } : x))} /></Label>
-          {admin && <Button variant="ghost" type="button" aria-label="Delete" onClick={() => setL(l.filter((_, j) => j !== i))} className="aspect-square p-1 ms-auto text-gray-500 dark:text-gray-400 hover:text-red-600"><RiDeleteBinLine className="size-4.5" /></Button>}</div>))}</div>
+          {admin && <Button variant="ghost" type="button" aria-label="Delete" onClick={() => setL(l.filter((_, j) => j !== i))} className="aspect-square p-1 ms-auto text-gray-500 dark:text-gray-400 hover:text-red-600"><MdDeleteOutline className="size-4.5" /></Button>}</div>))}</div>
       {err && <p className="mt-2 text-sm text-red-600 dark:text-red-500">{err}</p>}
-      {admin && <div className="mt-3 flex flex-wrap gap-2"><Button type="button" variant="secondary" onClick={() => { const last = l[l.length - 1]; setL([...l, { from: last ? Math.min(9, +last.to + 1) : 0, to: 9, up: !!last }]); }} className="gap-1.5 px-2.5 py-1.5"><RiAddLine className="size-4" />Add Rule</Button>
+      {admin && <div className="mt-3 flex flex-wrap gap-2"><Button type="button" variant="secondary" onClick={() => { const last = l[l.length - 1]; setL([...l, { from: last ? Math.min(9, +last.to + 1) : 0, to: 9, up: !!last }]); }} className="gap-1.5 px-2.5 py-1.5"><MdAdd className="size-4" />Add Rule</Button>
         {l.length > 0 && <Button type="button" variant="ghost" onClick={() => setL([])} className="gap-1.5 px-2.5 py-1.5">Clear All</Button>}<Button type="button" className="gap-1.5 px-2.5 py-1.5 ms-auto" onClick={save}>Save Rules</Button></div>}
       <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">The deciding digit is the last digit of the amount at this currency's {dec} decimal place{dec === 1 ? "" : "s"}. Round down sets it to 0; round up sets it to 0 and adds one to the digit before it. For example {ex}: the deciding digit is 7.</p>
     </TCard>);

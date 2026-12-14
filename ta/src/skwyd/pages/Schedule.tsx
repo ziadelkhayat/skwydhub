@@ -1,5 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { RiAddLine, RiArrowLeftSLine, RiArrowRightSLine, RiCloseLine } from "@remixicon/react";
+import { MdAdd, MdChevronRight, MdClose, MdKeyboardArrowLeft } from "react-icons/md";
 import { Card } from "@/components/tremor/Card";
 import { FilterSelect, inSel } from "@/components/tremor/data-table/FilterSelect";
 import { Toggle } from "@/components/tremor/Toggle";
@@ -105,7 +105,7 @@ export default function SchedulePage() {
     return (
       <TableRow key={u?.id || "open"} className="border-t border-gray-200 dark:border-gray-800">
         <TableCell className="sticky start-0 z-[1] w-52 min-w-52 bg-white px-4 py-2 dark:bg-gray-950">
-          <div className="flex items-center gap-3"><span className={cx("flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold", u ? "bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400" : "bg-gray-100 text-gray-600 dark:bg-gray-900 dark:text-gray-400")}>{u ? ini(u.name) : <RiAddLine className="size-4"  aria-hidden="true" />}</span>
+          <div className="flex items-center gap-3"><span className={cx("flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold", u ? "bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400" : "bg-gray-100 text-gray-600 dark:bg-gray-900 dark:text-gray-400")}>{u ? ini(u.name) : <MdAdd className="size-4"  aria-hidden="true" />}</span>
             <div className="min-w-0"><b className="block truncate text-sm font-medium text-gray-900 dark:text-gray-50">{u ? u.name : "Open Shifts"}</b><span className="block truncate text-xs text-gray-500 dark:text-gray-400">{u ? u.jobTitle || "—" : "Not given to anyone yet"}</span>
               <span className="block text-xs text-gray-500 dark:text-gray-400">{hrs ? hrs.toFixed(1) + "h" : "0h"}{cost ? " · " + money(cost) : ""}</span></div></div></TableCell>
         {days.map(d => cell(u ? u.id : "", d))}</TableRow>); };
@@ -119,13 +119,13 @@ export default function SchedulePage() {
           <FilterSelect multiple title="Brand" value={brand} onChange={v => setBrand(v)} all="All Brands" options={s.brands.filter(b => live(b) && b.active !== false).map(b => ({ value: String(b.id), label: String(b.name) }))} />
           <FilterSelect title="Store" value={br} onChange={v => setBr(v)} required options={brs.map(b => ({ value: String(b.id), label: String(b.name) }))} />
           <SegTabs value={view} onChange={setView} items={[["day", "Day"], ["week", "Week"], ["month", "Month"]]} />
-          <div className="flex items-center gap-2"><Button type="button" variant="secondary" aria-label="Previous" onClick={() => step(-1)} className="aspect-square p-2.5"><RiArrowLeftSLine className="size-5" /></Button>
+          <div className="flex items-center gap-2"><Button type="button" variant="secondary" aria-label="Previous" onClick={() => step(-1)} className="aspect-square p-2.5"><MdKeyboardArrowLeft className="size-5" /></Button>
             <span className="min-w-44 text-center text-sm font-medium text-gray-900 dark:text-gray-50">{label}</span>
-            <Button type="button" variant="secondary" aria-label="Next" onClick={() => step(1)} className="aspect-square p-2.5"><RiArrowRightSLine className="size-5" /></Button>
+            <Button type="button" variant="secondary" aria-label="Next" onClick={() => step(1)} className="aspect-square p-2.5"><MdChevronRight className="size-5" /></Button>
             {!isNow && <Button type="button" variant="secondary" onClick={() => setAt(today(tz))}>{nowLbl}</Button>}</div>
         </div>
         <div className="flex flex-wrap gap-3">{view === "week" && <Button type="button" variant="secondary" onClick={copyLast}>Copy Last Week</Button>}
-          <Button type="button" variant="secondary" onClick={() => setForm({ emp: "", day: view === "day" ? at : days.includes(t0) ? t0 : days[0] })} className="gap-2"><RiAddLine className="size-5" />Add Shift</Button>
+          <Button type="button" variant="secondary" onClick={() => setForm({ emp: "", day: view === "day" ? at : days.includes(t0) ? t0 : days[0] })} className="gap-2"><MdAdd className="size-5" />Add Shift</Button>
           <Button type="button" disabled={!drafts.length} onClick={publish}>Publish{drafts.length ? ` (${drafts.length})` : ""}</Button></div>
       </div>
       <dl className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">{cards.map(([l, v, d]) => (
@@ -198,8 +198,8 @@ function ShiftForm({ s, br, f, onClose }: { s: S; br: string; f: { id?: string; 
           {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}
           <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
             {x && <Button variant="destructive" type="button" className="sm:me-auto" onClick={async () => { if (!(await askYes("Delete this shift?", "Delete", true))) return; try { await put("work_shifts", x.id, { deleted: true }); toast("Shift deleted"); onClose(); } catch { toast("Couldn't delete.", "error"); } }}>Delete</Button>}
-            <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
+            <Button variant="secondary" type="button" onClick={onClose}>Close</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
         </form>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }

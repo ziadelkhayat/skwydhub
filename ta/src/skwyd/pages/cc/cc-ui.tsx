@@ -1,7 +1,8 @@
 // The Call Center's own window pieces, drawn with Tremor Raw (the POS keeps its touch versions in pos/ui/Touch.tsx and pos/ui/Pickers.tsx).
 // They behave exactly as the POS ones: the window (a Tremor Drawer) opens in the menu's place with the cart in view (a tap on the cart closes it and does what
 // was under the tap), a cart line swipes left to delete and right for one more, a press and hold (or a tap) shows its buttons.
-import { RiArrowLeftSLine, RiCheckLine, RiCloseLine, RiDeleteBinLine, RiFileListLine, RiForbidLine, RiMoneyDollarCircleLine, RiPercentLine, RiPriceTag3Line, RiStickyNoteLine, RiUserLine, type RemixiconComponentType } from "@remixicon/react";
+import { type RemixiconComponentType } from "@remixicon/react";
+import { MdBlock, MdCheck, MdClose, MdDeleteOutline, MdKeyboardArrowLeft, MdListAlt, MdLocalOffer, MdMonetizationOn, MdPercent, MdPerson, MdStickyNote2 } from "react-icons/md";
 import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
 import { Drawer, DrawerBody, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/tremor/Drawer";
@@ -15,7 +16,7 @@ import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState, t
 export type Area = { cartW: string; top?: number; bottom?: number; bg?: string };
 
 // every window's title carries an icon: given, or picked from the title's first word
-const T_ICON: [RegExp, RemixiconComponentType][] = [[/^Customer/, RiUserLine], [/^Charges/, RiMoneyDollarCircleLine], [/^Notes/, RiStickyNoteLine], [/^Tags/, RiPriceTag3Line], [/^Discount/, RiPercentLine], [/^Void|^Cancel|^Decline/, RiForbidLine], [/^Orders/, RiFileListLine]];
+const T_ICON: [RegExp, RemixiconComponentType][] = [[/^Customer/, MdPerson], [/^Charges/, MdMonetizationOn], [/^Notes/, MdStickyNote2], [/^Tags/, MdLocalOffer], [/^Discount/, MdPercent], [/^Void|^Cancel|^Decline/, MdBlock], [/^Orders/, MdListAlt]];
 const titleIcon = (title: ReactNode, icon?: RemixiconComponentType) => icon || (typeof title === "string" ? T_ICON.find(([r]) => r.test(title))?.[1] : undefined);
 
 /** a window over the menu, a Tremor Drawer with no overlay (the cart stays in view on the left): its title, Back when given, ✕, and its buttons in the footer.
@@ -28,7 +29,7 @@ export function Panel({ area, title, sub, onClose, action, children, className, 
     <Drawer {...d.root}>
       <DrawerContent {...d.content} ref={setWinEl} data-win tabIndex={-1} aria-describedby={undefined}>
         <DrawerHeader className="min-w-0">
-          {back ? <Button variant="ghost" className="-ms-2 w-fit gap-1.5 px-2" onClick={onClose}><RiArrowLeftSLine className="size-4" aria-hidden="true" />{back}</Button> : null}
+          {back ? <Button variant="ghost" className="-ms-2 w-fit gap-1.5 px-2" onClick={onClose}><MdKeyboardArrowLeft className="size-4" aria-hidden="true" />{back}</Button> : null}
           <DrawerTitle className="flex items-center gap-2">{ic ? createElement(ic, { className: "size-5 shrink-0 text-gray-500 dark:text-gray-400", "aria-hidden": true }) : null}<span className="truncate">{title}</span></DrawerTitle>
           {sub ? <DrawerDescription className="truncate text-sm">{sub}</DrawerDescription> : null}
         </DrawerHeader>
@@ -49,7 +50,7 @@ export function Pick({ on, onClick, title, sub, disabled, className, color }: { 
         on ? "border-blue-500 dark:border-blue-500" : "border-gray-200 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900", className)}><button type="button" disabled={disabled} onClick={onClick} aria-pressed={on}>
       <span className="line-clamp-2 pe-7 text-sm font-semibold leading-snug text-gray-900 dark:text-gray-50 [&_svg]:shrink-0 [&_.truncate]:line-clamp-2 [&_.truncate]:min-w-0 [&_.truncate]:whitespace-normal [&_.truncate]:break-words">{c ? <span aria-hidden="true" className="me-2 inline-block size-2 rounded-full align-middle" style={{ background: c }} /> : null}{title}</span>{/* a long name goes on two lines, never cut off */}
       {sub ? <span className="pe-7 text-xs text-gray-500 dark:text-gray-400">{sub}</span> : null}
-      {on ? <span className="absolute right-2.5 top-2.5 flex size-5 items-center justify-center rounded-full text-white bg-blue-500"><RiCheckLine className="size-3.5" aria-hidden="true" /></span> : null}
+      {on ? <span className="absolute right-2.5 top-2.5 flex size-5 items-center justify-center rounded-full text-white bg-blue-500"><MdCheck className="size-3.5" aria-hidden="true" /></span> : null}
     </button></Card>);
 }
 
@@ -106,8 +107,8 @@ export function SwipeRow({ enabled, onDelete, onTap, onPlus, actions, menu: menu
       {/* the buttons over the line take focus; the line under them can't be reached until they close (✕ or Escape, then focus goes back to the line) */}
       {menu && actions ? <div className="absolute inset-0 z-10 flex items-center gap-2 bg-white px-3 dark:bg-gray-950" onClick={e => e.stopPropagation()} onKeyDown={e => { if (e.key === "Escape") { e.preventDefault(); shut(); } }}>
         {actions.map((a, k) => <Button key={a.label} autoFocus={k === 0} variant={a.danger ? "destructive" : "secondary"} onClick={() => { setMenu(false); a.onClick(); }} className="flex-1">{a.label}</Button>)}
-        <Button variant="ghost" aria-label="Close" onClick={shut} className="shrink-0 p-2"><RiCloseLine className="size-5" aria-hidden="true" /></Button></div> : null}
-      {dx < 0 ? <Button type="button" variant="destructive" onClick={() => { open.current = false; setDx(0); onDelete(); }} className="absolute inset-y-0 right-0 h-auto gap-1.5 rounded-none border-0 font-semibold" style={{ width: Math.max(SW, -dx) }}><RiDeleteBinLine className="size-4" aria-hidden="true" />{-dx >= FAR ? "Remove" : "Delete"}</Button> : null}
+        <Button variant="ghost" aria-label="Close" onClick={shut} className="shrink-0 p-2"><MdClose className="size-5" aria-hidden="true" /></Button></div> : null}
+      {dx < 0 ? <Button type="button" variant="destructive" onClick={() => { open.current = false; setDx(0); onDelete(); }} className="absolute inset-y-0 right-0 h-auto gap-1.5 rounded-none border-0 font-semibold" style={{ width: Math.max(SW, -dx) }}><MdDeleteOutline className="size-4" aria-hidden="true" />{-dx >= FAR ? "Remove" : "Delete"}</Button> : null}
       <div ref={row} className={cx(className, "cursor-pointer")} inert={menu && actions ? true : undefined} onClick={onTap} style={{ transform: `translateX(${dx}px)`, touchAction: "pan-y" }}
         onPointerDown={e => { if (!enabled) return; st.current = { x: e.clientX, y: e.clientY, base: open.current ? -SW : 0, on: false };
           held.current = false; clearTimeout(hold.current); if (actions?.length && !open.current) hold.current = setTimeout(() => { held.current = true; st.current = null; setMenu(true); }, 500); }}

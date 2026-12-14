@@ -1,7 +1,7 @@
 // A Filters button and side panel for list pages (Devices, Stores…): text boxes, dropdowns with tick boxes and a date.
 // The panel keeps its own draft; "Show results" applies it. Brand, Store and type tabs stay on the page beside it.
 import { Label } from "@/components/tremor/Label";
-import { RiFilter3Line } from "@remixicon/react";
+import { MdFilterAlt } from "react-icons/md";
 import { useState } from "react";
 import { Drawer, DrawerBody, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/tremor/Drawer";
 import { MultiField } from "@/components/tremor/data-table/FilterSelect";
@@ -16,7 +16,7 @@ export type FVals = Record<string, string>;
 const countF = (F: FVals) => Object.values(F).filter(v => String(v || "").trim()).length;
 export function FiltersButton({ F, onClick }: { F: FVals; onClick: () => void }) {
   const n = countF(F);
-  return <Button type="button" variant="secondary" className="gap-2 h-[30px] py-1" onClick={onClick}><RiFilter3Line className="size-4" />Filters{n ? <Badge className="ms-1">{n}</Badge> : null}</Button>;
+  return <Button type="button" variant="secondary" className="gap-2 h-[30px] py-1" onClick={onClick}><MdFilterAlt className="size-4" />Filters{n ? <Badge className="ms-1">{n}</Badge> : null}</Button>;
 }
 
 export function ListFilters({ open, defs, F, onApply, onClose }: { open: boolean; defs: FDef[]; F: FVals; onApply: (f: FVals) => void; onClose: () => void }) {

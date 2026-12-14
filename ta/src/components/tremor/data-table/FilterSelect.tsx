@@ -1,7 +1,7 @@
 // The Tremor dashboard template's filter button (dashed until set, "+" turns into "×" to clear), as a standalone
 // filter for any page. Picking an option applies it at once (no Apply button).
 import * as React from "react";
-import { RiAddLine, RiArrowDownSLine, RiCheckLine } from "@remixicon/react";
+import { MdAdd, MdCheck, MdKeyboardArrowDown } from "react-icons/md";
 import { Popover, PopoverContent, PopoverTrigger } from "../Popover";
 import { Checkbox } from "../Checkbox";
 import { Label } from "../Label";
@@ -41,11 +41,11 @@ function FilterOne({ title, options, value, onChange, all, required }: { title: 
       <PopoverTrigger asChild>
         <button type="button" className={cx("flex w-full items-center gap-x-1.5 whitespace-nowrap rounded-md border border-gray-300 px-2 py-1.5 font-medium text-gray-600 hover:bg-gray-50 sm:w-fit sm:text-xs dark:border-gray-700 dark:text-gray-400 hover:dark:bg-gray-900", cur ? "" : "border-dashed", focusRing)}>
           <span aria-hidden="true" onClick={e => { if (cur && !required) { e.stopPropagation(); e.preventDefault(); onChange(""); } }}>
-            <RiAddLine className={cx("-ml-px size-5 shrink-0 transition sm:size-4", cur && !required && "rotate-45 hover:text-red-500")} aria-hidden="true" />
+            <MdAdd className={cx("-ml-px size-5 shrink-0 transition sm:size-4", cur && !required && "rotate-45 hover:text-red-500")} aria-hidden="true" />
           </span>
           <span className={cur ? "" : "w-full text-left sm:w-fit"}>{title}</span>
           {cur && <><span className="h-4 w-px bg-gray-300 dark:bg-gray-700" aria-hidden="true" /><span className="max-w-40 truncate font-semibold text-blue-600 dark:text-blue-500">{cur.label}</span></>}
-          <RiArrowDownSLine className="size-5 shrink-0 text-gray-500 dark:text-gray-400 sm:size-4" aria-hidden="true" />
+          <MdKeyboardArrowDown className="size-5 shrink-0 text-gray-500 dark:text-gray-400 sm:size-4" aria-hidden="true" />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={7} className="z-[110] w-56 p-2">
@@ -56,7 +56,7 @@ function FilterOne({ title, options, value, onChange, all, required }: { title: 
             <li key={o.value || "_all"}>
               <button type="button" role="option" aria-selected={o.value === value} onClick={() => { onChange(o.value); setOpen(false); }}
                 className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-sm text-gray-900 hover:bg-gray-100 dark:text-gray-50 hover:dark:bg-gray-900">
-                <span className="truncate">{o.label}</span>{o.value === value && <RiCheckLine className="size-4 shrink-0 text-blue-600" aria-hidden="true" />}
+                <span className="truncate">{o.label}</span>{o.value === value && <MdCheck className="size-4 shrink-0 text-blue-600" aria-hidden="true" />}
               </button>
             </li>
           ))}
@@ -74,11 +74,11 @@ export function FilterMulti({ title, options, value, onChange }: { title: string
       <PopoverTrigger asChild>
         <button type="button" className={cx("flex w-full items-center gap-x-1.5 whitespace-nowrap rounded-md border border-gray-300 px-2 py-1.5 font-medium text-gray-600 hover:bg-gray-50 sm:w-fit sm:text-xs dark:border-gray-700 dark:text-gray-400 hover:dark:bg-gray-900", labels.length ? "" : "border-dashed", focusRing)}>
           <span aria-hidden="true" onClick={e => { if (labels.length) { e.stopPropagation(); e.preventDefault(); onChange([]); } }}>
-            <RiAddLine className={cx("-ml-px size-5 shrink-0 transition sm:size-4", labels.length && "rotate-45 hover:text-red-500")} aria-hidden="true" />
+            <MdAdd className={cx("-ml-px size-5 shrink-0 transition sm:size-4", labels.length && "rotate-45 hover:text-red-500")} aria-hidden="true" />
           </span>
           <span>{title}</span>
           {labels.length > 0 && <><span className="h-4 w-px bg-gray-300 dark:bg-gray-700" aria-hidden="true" /><span className="max-w-40 truncate font-semibold text-blue-600 dark:text-blue-500">{labels.length < 3 ? labels.join(", ") : labels[0] + " and " + (labels.length - 1) + " more"}</span></>}
-          <RiArrowDownSLine className="size-5 shrink-0 text-gray-500 dark:text-gray-400 sm:size-4" aria-hidden="true" />
+          <MdKeyboardArrowDown className="size-5 shrink-0 text-gray-500 dark:text-gray-400 sm:size-4" aria-hidden="true" />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={7} className="z-[110] w-56">
@@ -109,7 +109,7 @@ export function MultiField({ label, options, value, onChange, placeholder = "Any
           <button type="button" className={cx(selectNativeStyles(), "flex items-center gap-2 bg-none text-left")}>
             <span className={cx("flex-1 truncate", labels.length ? "text-gray-900 dark:text-gray-50" : "text-gray-500 dark:text-gray-400")}>{labels.length ? labels.join(", ") : placeholder}</span>
             {labels.length > 1 && <Badge>{labels.length}</Badge>}
-            <RiArrowDownSLine className="size-4 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />
+            <MdKeyboardArrowDown className="size-4 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />
           </button>
         </PopoverTrigger>
         <PopoverContent align="start" sideOffset={6} className="z-[110] w-[var(--radix-popover-trigger-width)] min-w-48 p-2">

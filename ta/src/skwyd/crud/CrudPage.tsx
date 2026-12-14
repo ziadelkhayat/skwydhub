@@ -33,13 +33,12 @@ import { ReorderDialog } from "../ui/ReorderDialog";
 import { toast } from "../ui/toast-lib";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { Checkbox } from "@/components/tremor/Checkbox";
-import { RiAddLine, RiArrowDownSLine, RiCloseLine } from "@remixicon/react";
 import { FiltersButton, ListFilters, type FDef, type FVals } from "../ui/ListFilters";
 import { applyF } from "../ui/filters-lib";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
-import { RiUploadCloud2Line } from "@remixicon/react";
 import { FlagPick } from "@/lib/flags";
 import { isoOfDial, splitDial } from "@/lib/flags-lib";
+import { MdAdd, MdClose, MdCloudUpload, MdKeyboardArrowDown } from "react-icons/md";
 import { phoneCheck } from "@/lib/phone";
 import { live, parseCsv, useS } from "./crud-lib";
 import { BulkEditDialog } from "./BulkEdit";
@@ -118,7 +117,7 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
     cell: r => { if (i || !cfg.kids) return c.cell(r, s); const n = r.__kid ? 0 : cfg.kids(r, s).length, on = openK.has(r.id);
       return <span className="flex items-center gap-1">{n ? <Button type="button" variant="ghost" aria-label={(on ? "Hide" : "Show") + " variants of " + r.name} aria-expanded={on}
         onClick={e => { e.stopPropagation(); setOpenK(x => { const y = new Set(x); if (on) y.delete(r.id); else y.add(r.id); return y; }); }}
-        className="flex size-7 shrink-0 items-center justify-center rounded-md border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"><RiArrowDownSLine className={cx("size-5 transition-transform", !on && "-rotate-90")} aria-hidden="true" /></Button>
+        className="flex size-7 shrink-0 items-center justify-center rounded-md border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"><MdKeyboardArrowDown className={cx("size-5 transition-transform", !on && "-rotate-90")} aria-hidden="true" /></Button>
         : <span className={cx("shrink-0", r.__kid ? "w-12 ps-4 text-gray-500 dark:text-gray-400" : "w-7")} aria-hidden="true">{r.__kid ? "↳" : ""}</span>}{c.cell(r, s)}</span>; } })), [s, cfg, openK]);
 
   // Tremor dashboard template "Details" page: title, then the data table (filter bar, sortable columns, row menu, pagination)
@@ -126,7 +125,7 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
     <>
       <PageBreadcrumb pageTitle={cfg.title} />
       {/* Foodics: the page's main buttons sit beside its title (Import / Export, Sort, then the purple Add) */}
-      {s && <PageActions>{cfg.io && <IoMenu sets={cfg.io} s={s} title={cfg.title} onImport={setImp} />}{cfg.sortable && <Button type="button" variant="secondary" onClick={() => setSorting(true)}>Sort</Button>}<Button type="button" onClick={() => setEdit(null)} className="gap-2"><RiAddLine className="size-5" />{cfg.addLbl || "Create " + cfg.one}</Button></PageActions>}
+      {s && <PageActions>{cfg.io && <IoMenu sets={cfg.io} s={s} title={cfg.title} onImport={setImp} />}{cfg.sortable && <Button type="button" variant="secondary" onClick={() => setSorting(true)}>Sort</Button>}<Button type="button" onClick={() => setEdit(null)} className="gap-2"><MdAdd className="size-5" />{cfg.addLbl || "Create " + cfg.one}</Button></PageActions>}
       {uf && <Callout className="mb-4" title={`Filtered to one ${cfg.urlFilter![0] === "mod" ? "modifier" : "category"}`}><Button type="button" variant="secondary" onClick={() => { sp.delete(cfg.urlFilter![0]); setSp(sp); }}>Show all</Button></Callout>}
       {cfg.note && <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{cfg.note}</p>}
       {!s ? <div className="p-10 text-center text-sm text-gray-500 dark:text-gray-400">Loading…</div> : (
@@ -241,7 +240,7 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
           <Button variant="secondary" type="button" onClick={onClose}>Close</Button>
           <Button type="submit" form="crud-edit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button>
         </div>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>
   );
 }
@@ -254,7 +253,7 @@ function MultiDrop({ label, opts, cur, set, ph }: { label: ReactNode; opts: Opt[
       <PopoverTrigger asChild>
         <Button type="button" variant="secondary" className="flex w-full cursor-pointer items-center justify-between gap-2 py-2 pl-3 pr-7 text-left font-normal text-base sm:text-sm hover:bg-gray-50 dark:hover:bg-gray-950/50">
           <span className={cx("truncate", !picked.length && "text-gray-500 dark:text-gray-400")}>{!picked.length ? ph || "Choose..." : all && opts.length > 1 ? "All" : picked.join(", ")}</span>
-          <RiArrowDownSLine className="size-4 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />
+          <MdKeyboardArrowDown className="size-4 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={6} className="w-[var(--radix-popover-trigger-width)] p-2">
@@ -274,7 +273,7 @@ function IoMenu({ sets, s, title, onImport }: { sets: IoSet[]; s: S; title: stri
   const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild><Button type="button" variant="secondary" className="gap-2"><RiUploadCloud2Line className="size-4" aria-hidden="true" />Import / Export</Button></DropdownMenuTrigger>
+      <DropdownMenuTrigger asChild><Button type="button" variant="secondary" className="gap-2"><MdCloudUpload className="size-4" aria-hidden="true" />Import / Export</Button></DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56">
         {sets.map(x => <DropdownMenuItem key={"i" + x.name} onSelect={() => onImport(x)}>Import {x.name}</DropdownMenuItem>)}
         <DropdownMenuSeparator />
@@ -322,7 +321,7 @@ function ImportDialog({ set, s, onClose }: { set: IoSet; s: S; onClose: () => vo
           </DialogHeader>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <Button asChild variant="secondary" className="cursor-pointer gap-2"><Label>
-              <RiUploadCloud2Line className="size-4" aria-hidden="true" />{file || "Choose a CSV file"}
+              <MdCloudUpload className="size-4" aria-hidden="true" />{file || "Choose a CSV file"}
               <input type="file" accept=".csv,text/csv" className="sr-only" onChange={e => pick(e.target.files?.[0])} /></Label></Button>
             <Button variant="ghost" type="button" onClick={() => downloadCsv(set.name + " template", set.head, [])}>Download template</Button>
           </div>
@@ -332,11 +331,11 @@ function ImportDialog({ set, s, onClose }: { set: IoSet; s: S; onClose: () => vo
               {plan.errs.slice(0, 100).map((e, i) => <li key={i}>{e}</li>)}{plan.errs.length > 100 && <li>…and {plan.errs.length - 100} more</li>}</ul></Callout>}
           </div>}
           <div className="flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:justify-end">
-            <Button variant="secondary" type="button" disabled={busy} onClick={onClose}>Cancel</Button>
+            <Button variant="secondary" type="button" disabled={busy} onClick={onClose}>Close</Button>
             <Button type="button" disabled={busy || !plan?.ops.length} onClick={run}>{busy ? `Importing ${done}/${plan?.ops.length}…` : `Import ${plan?.ops.length || ""} rows`}</Button>
           </div>
         </div>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 

@@ -1,5 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { RiAddLine, RiArrowDownSLine, RiArrowLeftSLine, RiCloseLine, RiDownload2Line, RiUpload2Line } from "@remixicon/react";
+import { MdAdd, MdClose, MdFileDownload, MdFileUpload, MdKeyboardArrowDown, MdKeyboardArrowLeft } from "react-icons/md";
 import { Callout } from "@/components/tremor/Callout";
 import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
 import { Searchbar } from "@/components/tremor/Searchbar";
@@ -139,7 +139,7 @@ function DocExportDialog({ route, K, s, lvl, onClose }: { route: string; K: K; s
     <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">Please ensure that the selected date range is within 31 days for exporting.</p>
     <div className="mt-4"><F l="Business Date" req><RangeInput from={from} to={to} onChange={(a, b) => { setFrom(a); setTo(b); }} /></F></div>
     {err && <p className="mt-3 text-sm text-red-600 dark:text-red-500">{err}</p>}
-    <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose}>Close</Button><Button type="button" onClick={go}>Export</Button></div><DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
+    <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose}>Close</Button><Button type="button" onClick={go}>Export</Button></div><DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }
 function DocList({ route, K, s }: { route: string; K: K; s: S }) {
   const nav = useNavigate(), { locName } = useLoc(s);
@@ -192,9 +192,9 @@ function DocList({ route, K, s }: { route: string; K: K; s: S }) {
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
           {tabs.length ? <SegTabs value={tab} onChange={setTab} items={tabs} /> : <span />}
           <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center"><Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} />
-            <PageActions><DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="secondary" className="gap-2"><RiDownload2Line className="size-5" />Export<RiArrowDownSLine className="size-4" /></Button></DropdownMenuTrigger>
+            <PageActions><DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="secondary" className="gap-2"><MdFileDownload className="size-5" />Export<MdKeyboardArrowDown className="size-4" /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-60 p-2"><DropdownMenuItem onClick={() => setEx("docs")}>Export {K.plural}</DropdownMenuItem>{K.kind !== "sheet" && <DropdownMenuItem onClick={() => setEx("items")}>Export {K.plural} Items</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu>
-            <Button type="button" onClick={() => K.kind === "cost" ? nav(`/${route}?id=new`) : setNw(true)} className="gap-2"><RiAddLine className="size-5" />New {K.title}</Button></PageActions></div>
+            <Button type="button" onClick={() => K.kind === "cost" ? nav(`/${route}?id=new`) : setNw(true)} className="gap-2"><MdAdd className="size-5" />New {K.title}</Button></PageActions></div>
         </div>
         {docFltFields(K).some(x => x[2] !== "text") && <div className="flex flex-wrap items-center gap-2"><DocFilters K={K} s={s} f={f} setF={setF} />
           {Object.keys(f).length > 0 && <Button type="button" variant="ghost" onClick={() => setF({})} className="h-[30px] py-1 text-gray-500 dark:text-gray-400">Clear filters</Button>}</div>}
@@ -247,7 +247,7 @@ function NewDialog({ route, K, s, onClose }: { route: string; K: K; s: S; onClos
         <DialogHeader className="pr-8"><DialogTitle>New {PUR ? "Purchase" : K.title}</DialogTitle></DialogHeader>
         <div className="mt-6 space-y-5">{fields}{err && <p className="text-sm text-red-600 dark:text-red-500">{err}</p>}</div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button type="button" variant="secondary" onClick={onClose}>Close</Button><Button type="button" onClick={go}>Save</Button></div>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 
@@ -462,7 +462,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
     <>
       <PageBreadcrumb pageTitle={title} />
       <Card className="mb-6 flex flex-col gap-4 p-5 lg:flex-row lg:items-center">
-        <div className="flex flex-1 items-center gap-3"><Button type="button" variant="secondary" aria-label="Back" onClick={() => nav("/" + route)} className="aspect-square p-2"><RiArrowLeftSLine className="size-5" /></Button>
+        <div className="flex flex-1 items-center gap-3"><Button type="button" variant="secondary" aria-label="Back" onClick={() => nav("/" + route)} className="aspect-square p-2"><MdKeyboardArrowLeft className="size-5" /></Button>
           <div><span className="block text-xs text-gray-500 dark:text-gray-400">Inventory · {K.title}</span><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{title}</h3></div>{K.kind !== "sheet" && <St d={d} />}</div>
         {(d.items.length > 0 || d.id) && <div className="flex flex-wrap gap-3">
           {d.id && <Button type="button" variant="secondary" onClick={print}>Print</Button>}
@@ -489,8 +489,8 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
               {K.kind !== "sheet" && d.items.length > 0 && <Button type="button" variant="secondary" onClick={() => setDlg({ kind: "all" })} className="gap-1.5 px-2.5 py-1.5">{K.kind === "purchase" ? "Edit Quantities & Cost" : K.kind === "cost" ? "Edit Costs" : "Edit Quantities"}</Button>}
               {K.kind === "spot" && sheets.length > 0 && <SelectNative aria-label="Load a count sheet" className="w-48" value="" onChange={e => { const sh = sheets.find(x => x.id === e.target.value); if (sh) { const n = addItems((sh.items || []).map((l: any) => l.itemId)); toast(`${n} item${n === 1 ? "" : "s"} added from ${sh.name || "the count sheet"}`); } }}>
                 <option value="">Load Count Sheet…</option>{sheets.map(x => <option key={x.id} value={x.id}>{x.name || x.ref}</option>)}</SelectNative>}
-              {K.kind !== "sheet" && <Button type="button" variant="secondary" onClick={importCsv} className="gap-1.5 px-2.5 py-1.5"><RiUpload2Line className="size-4" />Import Items</Button>}
-              <Button type="button" onClick={() => setDlg({ kind: "add" })} className="gap-1.5 px-2.5 py-1.5"><RiAddLine className="size-4" />Add Items</Button></div>}
+              {K.kind !== "sheet" && <Button type="button" variant="secondary" onClick={importCsv} className="gap-1.5 px-2.5 py-1.5"><MdFileUpload className="size-4" />Import Items</Button>}
+              <Button type="button" onClick={() => setDlg({ kind: "add" })} className="gap-1.5 px-2.5 py-1.5"><MdAdd className="size-4" />Add Items</Button></div>}
           </div>
           <div className="relative overflow-x-auto">
             {!d.items.length ? <EmptyState text="No items yet. Add items above." />
@@ -540,7 +540,7 @@ function HeadDialog({ d, K, s, locs, onClose, onSave }: { d: any; K: K; s: S; lo
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button type="button" variant="secondary" onClick={onClose}>Close</Button>
           <Button type="button" onClick={() => { if (K.kind === "sheet" && !v.name.trim()) return setErr("Give the count sheet a name."); if (v.destId && v.destId === v.locationId) return setErr("Source and destination must be different.");
             const { del, ...p } = v; onSave({ ...p, name: p.name.trim(), reason: K.kind === "quantity" ? p.reason.trim() : d.reason, notes: p.notes.trim(), additionalCost: +p.additionalCost || 0, ...(K.po ? { deliveryAt: del ? new Date(del + "T00:00:00").toISOString() : null } : {}) }); }}>Save</Button></div>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 
@@ -588,6 +588,6 @@ function QtyDialog({ K, rows, d, rv, itemOf, links, onClose, onSave, onDelete }:
           <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">{onDelete && <Button variant="destructive" type="button" className="sm:me-auto" onClick={onDelete}>Delete</Button>}
             <Button variant="secondary" type="button" onClick={onClose}>Close</Button><Button type="submit">Save</Button></div>
         </form>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }

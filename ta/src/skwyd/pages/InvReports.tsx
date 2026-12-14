@@ -1,4 +1,4 @@
-import { RiArrowLeftSLine, RiDownload2Line, RiRefreshLine } from "@remixicon/react";
+import { MdFileDownload, MdKeyboardArrowLeft, MdRefresh } from "react-icons/md";
 import { Card } from "@/components/tremor/Card";
 import { FilterSelect, inSel } from "@/components/tremor/data-table/FilterSelect";
 import { Searchbar } from "@/components/tremor/Searchbar";
@@ -38,7 +38,7 @@ function locsOf(s: S, brand: string) {
 }
 const Head = ({ title, back, children }: { title: string; back: () => void; children?: React.ReactNode }) => <>
   {/* Foodics report header: Back above the title, the report's buttons beside it */}
-  <Button type="button" variant="ghost" onClick={back} className="-ms-3 mb-1 gap-1 font-normal"><RiArrowLeftSLine className="size-5" />Back</Button>
+  <Button type="button" variant="ghost" onClick={back} className="-ms-3 mb-1 gap-1 font-normal"><MdKeyboardArrowLeft className="size-5" />Back</Button>
   <PageBreadcrumb pageTitle={title} />
   {children && <PageActions>{children}</PageActions>}</>;
 const BrandSel = ({ s, v, set }: { s: S; v: string; set: (x: string) => void }) => <FilterSelect multiple title="Brand" value={v} onChange={v => set(v)} all="All Brands" options={s.brands.filter(live).map(b => ({ value: String(b.id), label: String(b.name) }))} />;
@@ -77,8 +77,8 @@ export function InvLevelsPage() {
   return (
     <>
       <Head title="Inventory Levels" back={() => nav("/inventory-reports")}>
-        <Button type="button" variant="secondary" onClick={() => csv("inventory-levels.csv", [["Name", "SKU", "Barcode", "Storage Unit", "Quantity", "Minimum", "Par", "Maximum", "Status", "To Order", "Cost Per Unit", "Total Cost"], ...rows.map(r => [r.it.name, r.it.sku || "", r.it.barcode || "", r.it.storageUnit || "", r.qn ?? 0, r.lv.min ?? "", r.lv.par ?? "", r.lv.max ?? "", LVL_TXT[r.st][0], r.need || "", r.cost, +r.value.toFixed(5)])])} className="gap-2"><RiDownload2Line className="size-5" />Export</Button>
-        <Button type="button" variant="secondary" onClick={() => setTick(t => t + 1)} className="gap-2"><RiRefreshLine className="size-5" />Refresh</Button>
+        <Button type="button" variant="secondary" onClick={() => csv("inventory-levels.csv", [["Name", "SKU", "Barcode", "Storage Unit", "Quantity", "Minimum", "Par", "Maximum", "Status", "To Order", "Cost Per Unit", "Total Cost"], ...rows.map(r => [r.it.name, r.it.sku || "", r.it.barcode || "", r.it.storageUnit || "", r.qn ?? 0, r.lv.min ?? "", r.lv.par ?? "", r.lv.max ?? "", LVL_TXT[r.st][0], r.need || "", r.cost, +r.value.toFixed(5)])])} className="gap-2"><MdFileDownload className="size-5" />Export</Button>
+        <Button type="button" variant="secondary" onClick={() => setTick(t => t + 1)} className="gap-2"><MdRefresh className="size-5" />Refresh</Button>
         <Button type="button" disabled={busy || !stock || !rows.some(r => r.need > 0)} onClick={() => void makePo()}>{busy ? "Creating…" : "Create Purchase Order"}</Button></Head>
       {stock && cnt("low") > 0 && <Callout className="mb-4" variant="error" title={`${cnt("low")} item${cnt("low") > 1 ? "s are" : " is"} out of stock or below the minimum here`}>Open the Low Level tab, then Create Purchase Order to order them back up to par.</Callout>}
       <div className="space-y-3 in-[.bo]:space-y-0 in-[.bo]:overflow-hidden in-[.bo]:rounded-lg in-[.bo]:bg-white in-[.bo]:shadow-(--shadow-fx) dark:in-[.bo]:border dark:in-[.bo]:border-gray-800 dark:in-[.bo]:bg-gray-950 in-[.bo]:[&>*:not(:last-child)]:px-5 in-[.bo]:[&>*:not(:last-child)]:py-3">
@@ -117,7 +117,7 @@ export function InvHistoryPage() {
   return (
     <>
       <Head title="Inventory History" back={() => nav("/inventory-reports")}>
-        <Button type="button" variant="secondary" onClick={() => csv("inventory-history.csv", [["Date", "Location", "Item", "Type", "Change", "Quantity after", "Unit", "Reference", "Note", "By"], ...list.map(r => { const it = itemOf(r.item_id) || {} as any; return [dtz(r.counted_at), name(r.branch_id), it.name, moveType(r), r.delta, r.qty, it.storageUnit, r.batch, r.note, r.counted_by]; })])} className="gap-2"><RiDownload2Line className="size-5" />Export</Button></Head>
+        <Button type="button" variant="secondary" onClick={() => csv("inventory-history.csv", [["Date", "Location", "Item", "Type", "Change", "Quantity after", "Unit", "Reference", "Note", "By"], ...list.map(r => { const it = itemOf(r.item_id) || {} as any; return [dtz(r.counted_at), name(r.branch_id), it.name, moveType(r), r.delta, r.qty, it.storageUnit, r.batch, r.note, r.counted_by]; })])} className="gap-2"><MdFileDownload className="size-5" />Export</Button></Head>
       <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">Every stock movement: sales, returns, purchases, transfers, production, adjustments and counts.</p>
       <div className="space-y-3">
         <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:flex-wrap sm:px-6">
@@ -150,7 +150,7 @@ export function PurchasingReportPage() {
   return (
     <>
       <Head title="Purchasing" back={() => nav("/inventory-reports")}>
-        <Button type="button" variant="secondary" onClick={() => csv("purchasing.csv", [["Item", "Supplier", "Quantity", "Unit", "Average cost", "Total cost"], ...rows.map(r => { const it = itemOf(r.itemId) || {} as any; return [it.name, sup(r.sup), r.qty, it.storageUnit, r.qty ? +(r.total / r.qty).toFixed(5) : 0, +r.total.toFixed(5)]; })])} className="gap-2"><RiDownload2Line className="size-5" />Export</Button></Head>
+        <Button type="button" variant="secondary" onClick={() => csv("purchasing.csv", [["Item", "Supplier", "Quantity", "Unit", "Average cost", "Total cost"], ...rows.map(r => { const it = itemOf(r.itemId) || {} as any; return [it.name, sup(r.sup), r.qty, it.storageUnit, r.qty ? +(r.total / r.qty).toFixed(5) : 0, +r.total.toFixed(5)]; })])} className="gap-2"><MdFileDownload className="size-5" />Export</Button></Head>
       <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">What was received from suppliers (closed purchasing), with quantities and cost.</p>
       <dl className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">{[["Purchases received", String(docs.length)], ["Total cost", money(total)], ["Items", String(new Set(rows.map(r => r.itemId)).size)], ["Suppliers", String(new Set(docs.map(d => d.supplierId)).size)]].map(([l, v]) =>
         <Card key={l}><dt className="text-sm font-medium text-gray-500 dark:text-gray-400">{l}</dt><dd className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</dd></Card>)}</dl>

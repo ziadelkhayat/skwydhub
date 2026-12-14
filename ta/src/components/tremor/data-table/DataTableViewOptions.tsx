@@ -29,7 +29,8 @@ import {
 import { pointerOutsideOfPreview } from "@atlaskit/pragmatic-drag-and-drop/element/pointer-outside-of-preview"
 import { setCustomNativeDragPreview } from "@atlaskit/pragmatic-drag-and-drop/element/set-custom-native-drag-preview"
 import { reorder } from "@atlaskit/pragmatic-drag-and-drop/reorder"
-import { RiDraggable, RiEqualizer2Line } from "@remixicon/react"
+import { RiDraggable } from "@remixicon/react";
+import { MdTune } from "react-icons/md";
 
 type CleanupFn = () => void
 
@@ -416,7 +417,7 @@ function ViewOptions<TData>({ table, icon }: DataTableViewOptionsProps<TData>) {
                 icon ? "ml-auto flex size-7 items-center justify-center p-0" : "ml-auto hidden gap-x-2 px-2 py-1.5 text-sm sm:text-xs lg:flex",
               )}
             >
-              <RiEqualizer2Line className="size-4" aria-hidden="true" />
+              <MdTune className="size-4" aria-hidden="true" />
               {icon ? null : "View"}
             </Button>
           </PopoverTrigger>

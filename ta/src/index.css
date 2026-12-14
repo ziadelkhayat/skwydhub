@@ -251,4 +251,8 @@ html.bo {
   /* Foodics pop-ups: the × in the corner is a round outlined button */
   html.bo [role="dialog"] > button[aria-label="Close"] { top: 1rem; right: 1.25rem; width: 2.25rem; height: 2.25rem; border: 1px solid var(--color-gray-400); border-radius: 9999px; }
   html.bo.dark [role="dialog"] > button[aria-label="Close"] { border-color: var(--color-gray-700); }
+  /* Foodics pop-ups (the usual 24px-padded dialog): the title on a bar with a line under it, the buttons on a bar with a line over it */
+  html.bo [role="dialog"]:not(.p-0) > [data-slot="dialog-header"] { margin: -24px -24px 0; padding: 16px 64px 16px 20px; border-bottom: 1px solid var(--color-gray-200); }
+  html.bo [role="dialog"]:not(.p-0) :is(div[class*="justify-end"], [data-slot="dialog-footer"]):last-child:has(> button) { margin: 8px -24px -24px; padding: 16px 20px; border-top: 1px solid var(--color-gray-200); }
+  html.bo.dark [role="dialog"]:not(.p-0) > [data-slot="dialog-header"], html.bo.dark [role="dialog"]:not(.p-0) :is(div[class*="justify-end"], [data-slot="dialog-footer"]):last-child:has(> button) { border-color: var(--color-gray-800); }
 }

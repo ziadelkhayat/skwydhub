@@ -2,7 +2,7 @@ import { SkwydLogo } from "@/components/shared/skwyd-logo";
 // Tremor dashboard template navigation: fixed sidebar on large screens, a top bar with a drawer on phones and tablets.
 import { useState } from "react";
 import { Link, useLocation } from "react-router";
-import { RiMenuLine } from "@remixicon/react";
+import { MdMenu } from "react-icons/md";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/tremor/Accordion";
 import { Button } from "@/components/tremor/Button";
 import { Drawer, DrawerBody, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/tremor/Drawer";
@@ -84,7 +84,7 @@ export function AppSidebar() {
       <div className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between gap-x-2 border-b border-gray-200 bg-white px-2 sm:px-4 lg:hidden dark:border-gray-800 dark:bg-gray-950">
         <div className="flex items-center gap-1">
           <Drawer open={mobile} onOpenChange={setMobile}>
-            <DrawerTrigger asChild><Button variant="ghost" aria-label="Open menu" className="p-2"><RiMenuLine className="size-6 shrink-0 sm:size-5" aria-hidden="true" /></Button></DrawerTrigger>
+            <DrawerTrigger asChild><Button variant="ghost" aria-label="Open menu" className="p-2"><MdMenu className="size-6 shrink-0 sm:size-5" aria-hidden="true" /></Button></DrawerTrigger>
             <DrawerContent side="left" aria-describedby={undefined}>
               <DrawerHeader><DrawerTitle><span className="sr-only">Skwyd Hub</span><SkwydLogo markClass="h-8 w-7" wordClass="h-9 w-auto" /></DrawerTitle></DrawerHeader>
               <DrawerBody className="flex flex-col"><NavList onGo={() => setMobile(false)} /></DrawerBody>

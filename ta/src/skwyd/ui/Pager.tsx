@@ -1,5 +1,5 @@
 // Tremor data table pagination: page x of y, with first / previous / next / last buttons.
-import { RiArrowLeftDoubleLine, RiArrowLeftSLine, RiArrowRightDoubleLine, RiArrowRightSLine } from "@remixicon/react";
+import { MdChevronRight, MdKeyboardArrowLeft, MdKeyboardDoubleArrowLeft, MdKeyboardDoubleArrowRight } from "react-icons/md";
 import { Button } from "@/components/tremor/Button";
 import { cx } from "@/components/tremor/utils";
 
@@ -8,10 +8,10 @@ interface PagerProps { currentPage?: number; totalPages?: number; onPageChange?:
 export function Pager({ currentPage = 1, totalPages = 1, onPageChange, className }: PagerProps) {
   const go = (p: number) => onPageChange?.(Math.min(totalPages, Math.max(1, p)));
   const btns = [
-    { l: "First page", icon: RiArrowLeftDoubleLine, to: 1, off: currentPage <= 1, cls: "hidden sm:inline-flex" },
-    { l: "Previous page", icon: RiArrowLeftSLine, to: currentPage - 1, off: currentPage <= 1, cls: "" },
-    { l: "Next page", icon: RiArrowRightSLine, to: currentPage + 1, off: currentPage >= totalPages, cls: "" },
-    { l: "Last page", icon: RiArrowRightDoubleLine, to: totalPages, off: currentPage >= totalPages, cls: "hidden sm:inline-flex" },
+    { l: "First page", icon: MdKeyboardDoubleArrowLeft, to: 1, off: currentPage <= 1, cls: "hidden sm:inline-flex" },
+    { l: "Previous page", icon: MdKeyboardArrowLeft, to: currentPage - 1, off: currentPage <= 1, cls: "" },
+    { l: "Next page", icon: MdChevronRight, to: currentPage + 1, off: currentPage >= totalPages, cls: "" },
+    { l: "Last page", icon: MdKeyboardDoubleArrowRight, to: totalPages, off: currentPage >= totalPages, cls: "hidden sm:inline-flex" },
   ];
   return (
     <div className={cx("flex items-center justify-between px-4 py-3", className)}>

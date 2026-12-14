@@ -1,5 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { RiArrowLeftSLine, RiArrowRightSLine, RiCloseLine, RiDownload2Line, RiSettings5Line } from "@remixicon/react";
+import { MdChevronRight, MdClose, MdFileDownload, MdKeyboardArrowLeft, MdSettings } from "react-icons/md";
 import { Callout } from "@/components/tremor/Callout";
 import { Card } from "@/components/tremor/Card";
 import { Table, TableBody, TableCell, TableFoot, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
@@ -103,9 +103,9 @@ export default function PayrollPage() {
       <PageBreadcrumb pageTitle="Payroll" />
       <div className="mb-6 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"><StoreFilter s={s} brand={brand} setBrand={setBrand} branch={branch} setBranch={setBranch} />
-          <div className="flex items-center gap-2"><Button type="button" variant="secondary" aria-label="Previous month" onClick={() => step(-1)} className="aspect-square p-2.5"><RiArrowLeftSLine className="size-5" /></Button>
-            <b className="min-w-40 text-center text-sm font-semibold text-gray-900 dark:text-gray-50">{ml}</b><Button type="button" variant="secondary" aria-label="Next month" onClick={() => step(1)} className="aspect-square p-2.5"><RiArrowRightSLine className="size-5" /></Button></div></div>
-        <div className="flex flex-wrap gap-3"><Button type="button" variant="secondary" onClick={() => setSetOpen(true)} className="gap-2"><RiSettings5Line className="size-5" />Settings</Button><Button type="button" variant="secondary" onClick={exportCsv} className="gap-2"><RiDownload2Line className="size-5" />Export CSV</Button>
+          <div className="flex items-center gap-2"><Button type="button" variant="secondary" aria-label="Previous month" onClick={() => step(-1)} className="aspect-square p-2.5"><MdKeyboardArrowLeft className="size-5" /></Button>
+            <b className="min-w-40 text-center text-sm font-semibold text-gray-900 dark:text-gray-50">{ml}</b><Button type="button" variant="secondary" aria-label="Next month" onClick={() => step(1)} className="aspect-square p-2.5"><MdChevronRight className="size-5" /></Button></div></div>
+        <div className="flex flex-wrap gap-3"><Button type="button" variant="secondary" onClick={() => setSetOpen(true)} className="gap-2"><MdSettings className="size-5" />Settings</Button><Button type="button" variant="secondary" onClick={exportCsv} className="gap-2"><MdFileDownload className="size-5" />Export CSV</Button>
           {closed ? <Button type="button" variant="secondary" onClick={async () => { if (!(await askYes("Reopen this month? Its figures are worked out again from the timesheets.", "Reopen"))) return; try { await saveDoc({ status: "draft", snapshot: null }); toast("Month reopened"); } catch { toast("Couldn't reopen.", "error"); } }}>Reopen Month</Button>
             : <Button type="button" disabled={!lines.length} onClick={close}>Close Month</Button>}</div>
       </div>
@@ -157,9 +157,9 @@ function AdjustDialog({ u, j, onClose, onSave }: { u: Row; j: any; onClose: () =
         <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
           <F l="Bonus"><Input type="number" min="0" step="any" value={v.b} onChange={e => set("b", e.target.value)} /></F><F l="Deductions"><Input type="number" min="0" step="any" value={v.d} onChange={e => set("d", e.target.value)} /></F>
           <F l="Advance Paid"><Input type="number" min="0" step="any" value={v.a} onChange={e => set("a", e.target.value)} /></F><F l="Note"><Input placeholder="Shown on the payslip" value={v.n} onChange={e => set("n", e.target.value)} /></F></div>
-        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button type="button" variant="secondary" onClick={onClose}>Close</Button>
           <Button type="button" onClick={async () => { try { await onSave({ bonus: n(v.b), deduction: n(v.d), advance: n(v.a), note: v.n.trim() }); toast("Saved"); onClose(); } catch { toast("Couldn't save. Check your connection.", "error"); } }}>Save</Button></div>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 function PaySettings({ st, onClose }: { st: any; onClose: () => void }) {
@@ -187,8 +187,8 @@ function PaySettings({ st, onClose }: { st: any; onClose: () => void }) {
           {num("taxRate", "Tax Rate (%)", "0")}{num("taxFree", "Tax-Free Amount A Month", "0")}
           <p className="col-span-full text-xs text-gray-500 dark:text-gray-400">Rates change by law; check them with your accountant. Leave at 0 to turn a deduction off.</p>
         </div>
-        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button type="button" variant="secondary" onClick={onClose}>Close</Button>
           <Button type="button" onClick={async () => { try { await put("settings", "payroll_settings", { otAfter: +v.otAfter || 8, otRate: +v.otRate || 1.5, workDays: +v.workDays || 26, ssEmp: +v.ssEmp || 0, ssEr: +v.ssEr || 0, ssCap: +v.ssCap || 0, taxRate: +v.taxRate || 0, taxFree: +v.taxFree || 0, breakMin: Math.max(0, Math.round(+v.breakMin || 0)), breakAfter: v.breakAfter === "" || v.breakAfter == null ? 6 : Math.max(0, +v.breakAfter || 0), breaksPaid: v.breaksPaid === "true", weekOff: wo }); toast("Payroll settings saved"); onClose(); } catch { toast("Couldn't save.", "error"); } }}>Save</Button></div>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }

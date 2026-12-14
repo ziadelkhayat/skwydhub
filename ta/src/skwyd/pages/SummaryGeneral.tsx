@@ -9,7 +9,7 @@ import { ProgressBar } from "@/components/tremor/ProgressBar";
 import { Tooltip } from "@/components/tremor/Tooltip";
 import type { Row } from "@/lib/db";
 import { money } from "@/lib/util";
-import { RiArrowDownLine, RiArrowRightLine, RiArrowRightUpLine, RiArrowUpLine, RiInformationLine } from "@remixicon/react";
+import { MdArrowDownward, MdArrowForward, MdArrowUpward, MdInfoOutline, MdNorthEast } from "react-icons/md";
 
 type Pt = { label: string; value: number | null; previousValue?: number | null };
 type GeneralProps = {
@@ -23,12 +23,12 @@ const fmtN = (v: number) => Math.round(+v || 0).toLocaleString();
 /** change against the compared period: a Tremor badge with an arrow (green when it's good news) */
 function Change({ v, invert }: { v: number | null; invert?: boolean }) {
   if (v == null || !isFinite(v)) return null;
-  const flat = Math.abs(v) < 0.0005, good = invert ? v <= 0 : v >= 0, Icon = flat ? RiArrowRightLine : v > 0 ? RiArrowUpLine : RiArrowDownLine;
+  const flat = Math.abs(v) < 0.0005, good = invert ? v <= 0 : v >= 0, Icon = flat ? MdArrowForward : v > 0 ? MdArrowUpward : MdArrowDownward;
   return <Badge variant={flat ? "neutral" : good ? "success" : "error"} className="gap-0.5 px-1.5"><Icon className="size-3.5" aria-hidden="true" />{(Math.abs(v) * 100).toFixed(1)}%</Badge>;
 }
 /** a label with an info icon that explains it */
 const Info = ({ t, tip }: { t: string; tip: string }) => (
-  <span className="flex items-center gap-1">{t}<Tooltip content={tip}><RiInformationLine className="size-4 shrink-0 text-gray-500 dark:text-gray-400" aria-label={tip} /></Tooltip></span>);
+  <span className="flex items-center gap-1">{t}<Tooltip content={tip}><MdInfoOutline className="size-4 shrink-0 text-gray-500 dark:text-gray-400" aria-label={tip} /></Tooltip></span>);
 
 export function SummaryGeneral({ P, cur, old, ch, series, perLabel, cmpLabel, rpt }: GeneralProps) {
   const cmp = !!P && !!old;
@@ -63,7 +63,7 @@ export function SummaryGeneral({ P, cur, old, ch, series, perLabel, cmpLabel, rp
             <Card key={c.t} className="flex flex-col sm:px-6 sm:py-8">
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-base font-semibold text-gray-900 dark:text-gray-100"><Info t={c.t} tip={c.tip} /></dt>
-                <a href={location.pathname + location.search + "#" + rpt(c.r)} target="_blank" rel="noopener" className="flex items-center gap-0.5 whitespace-nowrap text-[15px] font-normal text-[#1877f2] hover:underline dark:text-blue-400">View Report<RiArrowRightUpLine className="size-4" aria-hidden="true" /></a>
+                <a href={location.pathname + location.search + "#" + rpt(c.r)} target="_blank" rel="noopener" className="flex items-center gap-0.5 whitespace-nowrap text-[15px] font-normal text-[#1877f2] hover:underline dark:text-blue-400">View Report<MdNorthEast className="size-4" aria-hidden="true" /></a>
               </div>
               <dd className="mt-1 flex items-center gap-2"><span data-count className="whitespace-nowrap text-[28px] leading-10 font-normal text-gray-900 dark:text-gray-50">{c.f(cur[c.j])}</span>{cmp && <Change v={ch(c.j)} invert={c.inv} />}</dd>
               {cmp && <p className="truncate text-xs text-gray-500 dark:text-gray-400">from {c.f(old![c.j])} on {cmpLabel}</p>}

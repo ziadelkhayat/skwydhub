@@ -1,4 +1,4 @@
-import { RiArrowLeftSLine, RiDownload2Line } from "@remixicon/react";
+import { MdFileDownload, MdKeyboardArrowLeft } from "react-icons/md";
 import { InfoList, PageHead } from "../ui/Record";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 // Order Transactions: what each completed sale took out of stock (Consumption From Order) and what voided sales put back (Return From Order).
@@ -64,7 +64,7 @@ export default function OrderTxPage() {
         <table><thead><tr><th>Name</th><th>Quantity</th></tr></thead><tbody>${(r.items || []).map((x: any) => { const it = item(x.itemId); return `<tr><td>${e(it?.name || "(deleted item)")}</td><td>${n2(x.qty)} ${e(it?.storageUnit || "")}</td></tr>`; }).join("")}</tbody></table><script>window.onload=()=>window.print()</script>`); w.document.close(); };
     return <>
       <PageBreadcrumb pageTitle="Order Transactions" current={r.ref} />
-      <PageHead back={<><Button type="button" variant="secondary" onClick={() => open(null)} className="gap-1.5 px-2.5 py-1.5"><RiArrowLeftSLine className="size-4" />Order Transactions</Button></>} title={<>{ret ? "Return" : "Consumption"} from order ({r.ref})</>} badges={<><Badge variant="success">Closed</Badge>
+      <PageHead back={<><Button type="button" variant="secondary" onClick={() => open(null)} className="gap-1.5 px-2.5 py-1.5"><MdKeyboardArrowLeft className="size-4" />Order Transactions</Button></>} title={<>{ret ? "Return" : "Consumption"} from order ({r.ref})</>} badges={<><Badge variant="success">Closed</Badge>
         <Button type="button" variant="secondary" className="ms-auto" onClick={print}>Print</Button></>} />
       <InfoList rows={[["Store", bName(r.branch_id)], ["Business Date", bd(r)], ["Submitted At", fmtDateTime(r.created_at)], ["Order Reference", r.order_no ? String(r.order_no) : "—"], ["Type", kindName(r.kind)], ["Total Cost", money(r.total_cost)]] as [string, React.ReactNode][]} />
       <div className="space-y-3"><h3 className="border-b border-gray-200 px-5 py-4 text-base font-medium text-gray-800 dark:border-gray-800 dark:text-gray-50">Items</h3>
@@ -91,7 +91,7 @@ export default function OrderTxPage() {
     <div className="space-y-3">
       <div className="flex flex-col gap-3 border-b border-gray-200 p-4 sm:flex-row sm:items-center dark:border-gray-800">
         <StoreFilter s={s as any} brand={brand} setBrand={v => { setBrand(v); setPage(1); }} branch={branch} setBranch={v => { setBranch(v); setPage(1); }} />
-        <Button type="button" variant="secondary" className="gap-2 sm:ms-auto" disabled={!rows?.length || exporting} onClick={() => void exportAll()}><RiDownload2Line className="size-5" />{exporting ? "Exporting…" : "Export"}</Button>
+        <Button type="button" variant="secondary" className="gap-2 sm:ms-auto" disabled={!rows?.length || exporting} onClick={() => void exportAll()}><MdFileDownload className="size-5" />{exporting ? "Exporting…" : "Export"}</Button>
       </div>
       {err ? <EmptyState text={"Couldn't load the transactions: " + err} /> : rows === null ? <p className="p-10 text-center text-sm text-gray-500 dark:text-gray-400">Loading…</p> : !rows.length ? <EmptyState text="No transactions yet" /> :
         <div className="overflow-x-auto"><Table className="w-full min-w-[760px]"><TableHead><TableRow>{["Reference", "Store", "Order Reference", "Type", "Business Date", "Created"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>

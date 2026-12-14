@@ -62,7 +62,7 @@ Path alias: `@/*` → `src/*`.
 - Tailwind v4 config lives only in `src/index.css`. No `tailwind.config.*`, CSS Modules or CSS-in-JS.
 - Colours: Tailwind `blue-*` / `gray-*` as Tremor uses them (red/emerald/amber for status). There are no `brand-*`, `warning-*`, `error-*` or `success-*` colours.
 - Always add `dark:` styles for new surfaces, text, borders and states.
-- Icons: Remix Icon (`@remixicon/react`), imported directly.
+- Icons: in the back office, Google Material Design icons from `react-icons/md` (as the Foodics Console uses), imported directly; the POS and ordering pages keep Remix Icon (`@remixicon/react`).
 - Components: import Tremor Raw from `@/components/tremor/*` directly (Button, Badge, Input, Dialog, …) and `cx` from `@/components/tremor/utils`. No wrapper components or hand-made buttons/inputs; the POS uses the same Tremor parts with touch-size classes.
 - Ask before installing packages.
 - Don't add new providers or a second routing/navigation source of truth without an explicit requirement.

@@ -1,4 +1,4 @@
-import { RiArrowLeftSLine, RiArrowRightSLine, RiDownload2Line } from "@remixicon/react";
+import { MdChevronRight, MdFileDownload, MdKeyboardArrowLeft } from "react-icons/md";
 import { cx, focusRing } from "@/components/tremor/utils";
 import { Callout } from "@/components/tremor/Callout";
 import { Badge as TBadge } from "@/components/tremor/Badge";
@@ -64,7 +64,7 @@ export default function ReportsPage() {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">{hub[1].map(([k, t, d]) => (
         <XLink key={k} to={k.startsWith("#") ? k.slice(1) : `/${hubKey}?r=${k}`} title={d}
           className={cx("group flex min-h-20 items-center justify-between gap-3 rounded-lg border border-gray-400 bg-white px-4 py-3 text-[15px] text-gray-900 transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-50 hover:dark:bg-gray-900", focusRing)}>
-          <span className="min-w-0">{t}</span><RiArrowRightSLine className="size-6 shrink-0" aria-hidden="true" /></XLink>))}</div>
+          <span className="min-w-0">{t}</span><MdChevronRight className="size-6 shrink-0" aria-hidden="true" /></XLink>))}</div>
     </>);
   return <Report key={hubKey + r} hubKey={hubKey} rk={r} back={() => nav("/" + hubKey)} />;
 }
@@ -303,7 +303,7 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
   return (
     <>
       {/* Foodics report header: Back above the title; the report's filters, Export and Print beside it */}
-      <Button type="button" variant="ghost" className="-ms-3 mb-1 gap-1 font-normal" onClick={back}><RiArrowLeftSLine className="size-5" />Back</Button>
+      <Button type="button" variant="ghost" className="-ms-3 mb-1 gap-1 font-normal" onClick={back}><MdKeyboardArrowLeft className="size-5" />Back</Button>
       <PageBreadcrumb pageTitle={rk === "sales" ? DIMS.find(d => d[0] === dim)?.[1] || name : name} />
       <PageActions>
         <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
@@ -313,7 +313,7 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
           <FilterSelect multiple title="Store" value={branch} onChange={v => setBranch(v)} all="All Stores" options={branches.filter(b => live(b) && b.active !== false && inSel(brand, b.brandId)).map(b => ({ value: String(b.id), label: String(b.name) }))} />
           <div className="sm:w-60"><RangeInput from={from} to={to} onChange={(a, b) => { if (a) { setFrom(a); setTo(b || a); } }} /></div>
         </div>
-        <div className="flex gap-2">{loading && <span className="self-center text-sm text-gray-500 dark:text-gray-400">Loading…</span>}<Button type="button" variant="secondary" disabled={!B} onClick={exportCsv} className="gap-2"><RiDownload2Line className="size-5" />Export</Button><Button type="button" variant="secondary" disabled={!B} onClick={print}>Print</Button></div>
+        <div className="flex gap-2">{loading && <span className="self-center text-sm text-gray-500 dark:text-gray-400">Loading…</span>}<Button type="button" variant="secondary" disabled={!B} onClick={exportCsv} className="gap-2"><MdFileDownload className="size-5" />Export</Button><Button type="button" variant="secondary" disabled={!B} onClick={print}>Print</Button></div>
       </PageActions>
       {err ? <Callout variant="error" title="Couldn't load the report">{err}</Callout>
         : !B ? <Card className="text-center text-sm text-gray-500 dark:text-gray-400">Loading report…</Card>

@@ -1,4 +1,4 @@
-import { RiCloseLine } from "@remixicon/react";
+import { MdClose } from "react-icons/md";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
 import { Label } from "@/components/tremor/Label";
 import { Input } from "@/components/tremor/Input";
@@ -31,6 +31,6 @@ export function PickDialog({ title, opts, value, onSave, onClose }: { title: str
           <Button type="button" variant="secondary" onClick={onClose}>Close</Button>
           <Button type="button" disabled={busy} onClick={async () => { setBusy(true); let r: boolean | void; try { r = await onSave([...sel]); } finally { setBusy(false); } if (r !== false) onClose(); }}>Save</Button>
         </div>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }

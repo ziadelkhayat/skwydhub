@@ -1,5 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { RiAddLine, RiCloseLine, RiDeleteBinLine, RiPencilLine } from "@remixicon/react";
+import { MdAdd, MdClose, MdDeleteOutline, MdEdit } from "react-icons/md";
 import { openWin, isoNow } from "@/lib/util";
 import { Kpis } from "../ui/Record";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
@@ -82,13 +82,13 @@ export default function CustomerPage() {
 
     <Info rows={[["Loyalty", c.loyalty ? "Enabled" : "Disabled"], ["House Account", c.house_account ? "Enabled" : "Disabled"], ["Created", fmtDate(c.created_at)]]} />
 
-    <Sec title="Addresses" act={<Button type="button" onClick={() => setAed({ ix: null, v: "" })} className="gap-1.5 px-2.5 py-1.5"><RiAddLine className="size-4" />Add Address</Button>}>
+    <Sec title="Addresses" act={<Button type="button" onClick={() => setAed({ ix: null, v: "" })} className="gap-1.5 px-2.5 py-1.5"><MdAdd className="size-4" />Add Address</Button>}>
       {!addrs.length && !used.length ? <None t="No addresses yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Address", "Delivery Zone", "Added", ""].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
         {addrs.map((a, i) => <TableRow key={"s" + i} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell className="whitespace-normal text-gray-900 dark:text-gray-50">{a.address}</TableCell><TableCell>{zones.find(z => z.id === a.zoneId)?.name || "—"}</TableCell><TableCell>{a.createdAt ? fmtDate(a.createdAt) : "—"}</TableCell>
-          <TableCell className="text-end whitespace-nowrap"><Button type="button" variant="ghost" aria-label="Edit address" onClick={() => setAed({ ix: i, v: a.address, zoneId: a.zoneId })} className="aspect-square p-1.5"><RiPencilLine className="size-4" /></Button>
-            <Button type="button" variant="ghost" aria-label="Delete address" onClick={async () => { if (await askYes("Delete this address?", "Delete", true)) void upd({ addresses: addrs.filter((_, j) => j !== i) }, "Address deleted"); }} className="aspect-square p-1.5"><RiDeleteBinLine className="size-4 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>)}
+          <TableCell className="text-end whitespace-nowrap"><Button type="button" variant="ghost" aria-label="Edit address" onClick={() => setAed({ ix: i, v: a.address, zoneId: a.zoneId })} className="aspect-square p-1.5"><MdEdit className="size-4" /></Button>
+            <Button type="button" variant="ghost" aria-label="Delete address" onClick={async () => { if (await askYes("Delete this address?", "Delete", true)) void upd({ addresses: addrs.filter((_, j) => j !== i) }, "Address deleted"); }} className="aspect-square p-1.5"><MdDeleteOutline className="size-4 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>)}
         {used.map((v, i) => <TableRow key={"u" + i} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell className="whitespace-normal">{v} <Badge variant="neutral">From orders</Badge></TableCell><TableCell>—</TableCell><TableCell>—</TableCell>
-          <TableCell className="text-end whitespace-nowrap"><Button type="button" variant="ghost" aria-label="Edit and save address" onClick={() => setAed({ ix: null, v })} className="aspect-square p-1.5"><RiPencilLine className="size-4" /></Button><Button type="button" variant="secondary" onClick={() => saveAddr(v)} className="gap-1.5 px-2.5 py-1.5">Save</Button></TableCell></TableRow>)}
+          <TableCell className="text-end whitespace-nowrap"><Button type="button" variant="ghost" aria-label="Edit and save address" onClick={() => setAed({ ix: null, v })} className="aspect-square p-1.5"><MdEdit className="size-4" /></Button><Button type="button" variant="secondary" onClick={() => saveAddr(v)} className="gap-1.5 px-2.5 py-1.5">Save</Button></TableCell></TableRow>)}
       </TableBody></Table></div>}
     </Sec>
     {aed && <AddrDialog init={aed} zones={zones.filter((z: any) => !z.deleted && z.active !== false)} onClose={() => setAed(null)}
@@ -145,7 +145,7 @@ function LoyaltyAdjust({ customerId, unit, balance, onClose, onDone }: { custome
       {err && <p className="text-sm text-red-600 dark:text-red-500">{err}</p>}
       <div className="mt-2 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
     </form>
-  <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
+  <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }
 
 // add or edit one saved address: the same parts as the call center (type, street, building, floor, door, instructions) and its delivery zone
@@ -156,6 +156,6 @@ function AddrDialog({ init, zones, onClose, onSave }: { init: { ix: number | nul
     <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">{L.map(([k, l, req]) => <div key={k} className={k === "street" || k === "extra" ? "sm:col-span-2" : ""}><F l={l} req={req}><Input value={a[k]} onChange={e => setA({ ...a, [k]: e.target.value })} /></F></div>)}
       {zones.length > 0 && <div className="sm:col-span-2"><F l="Delivery Zone"><SelectNative value={z} onChange={e => setZ(e.target.value)}><option value="">None</option>{zones.map((x: any) => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectNative></F></div>}</div>
     {err && <p className="mt-3 text-sm text-red-600 dark:text-red-500">{err}</p>}
-    <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="button" onClick={() => { if (!a.street.trim() || !a.building.trim() || !a.floor.trim()) return setErr("Fill the area / street, building and floor."); onSave(addrJoin(a), z); }}>Save</Button></div>
-  <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
+    <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose}>Close</Button><Button type="button" onClick={() => { if (!a.street.trim() || !a.building.trim() || !a.floor.trim()) return setErr("Fill the area / street, building and floor."); onSave(addrJoin(a), z); }}>Save</Button></div>
+  <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }

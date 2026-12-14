@@ -1,6 +1,7 @@
 import { cx } from "@/components/tremor/utils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { RiAddLine, RiArchive2Line, RiArrowLeftSLine, RiCloseLine, RiDeleteBinLine, RiFileTextLine, RiFolder3Line, RiLinkM, RiPencilLine, RiPieChart2Line, RiSettings5Line, RiText, RiUserLine } from "@remixicon/react";
+import { RiLinkM, RiText } from "@remixicon/react";
+import { MdAdd, MdArchive, MdClose, MdDeleteOutline, MdDescription, MdEdit, MdFolder, MdKeyboardArrowLeft, MdPerson, MdPieChart, MdSettings } from "react-icons/md";
 import { ProgressCircle } from "@/components/tremor/ProgressCircle";
 import { ProgressBar } from "@/components/tremor/ProgressBar";
 import { Searchbar } from "@/components/tremor/Searchbar";
@@ -39,7 +40,7 @@ const isAdminRow = (r: Row) => r.role === "owner" || r.role === "admin";
 const roleIds = (u: Row) => (u?.roleIds || []).length ? u.roleIds : (u?.roleId ? [u.roleId] : []);
 const itemsOf = (a?: Row | null): Item[] => (a?.files || []).map((f: any, i: number) => ({ ...f, id: f.id || "f" + i, kind: f.kind || "file", parent: f.parent || "" }));
 const kids = (items: Item[], p: string) => items.filter(x => x.parent === p).sort((a, b) => +(a.kind !== "folder") - +(b.kind !== "folder"));
-const ICO: Record<string, React.ReactNode> = { folder: <RiFolder3Line className="size-5 text-amber-500" />, text: <RiText className="size-5 text-blue-600 dark:text-blue-500" />, link: <RiLinkM className="size-5 text-emerald-600 dark:text-emerald-500" />, file: <RiFileTextLine className="size-5 text-pink-500" /> };
+const ICO: Record<string, React.ReactNode> = { folder: <MdFolder className="size-5 text-amber-500" />, text: <RiText className="size-5 text-blue-600 dark:text-blue-500" />, link: <RiLinkM className="size-5 text-emerald-600 dark:text-emerald-500" />, file: <MdDescription className="size-5 text-pink-500" /> };
 const COLS = ["#b45309", "#2563eb", "#e11d48", "#7c3aed", "#0369a1", "#be185d", "#15803d", "#c2410c"];   // dark enough for white initials
 const Av = ({ n }: { n?: string }) => <span title={n} className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white ring-2 ring-white dark:ring-gray-900" style={{ background: COLS[Array.from(String(n || "")).reduce((a, c) => a + c.charCodeAt(0), 0) % 8] }}>{String(n || "?").trim().split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase()}</span>;
 const St = ({ a }: { a: Row }) => a.archived ? <Badge variant="neutral">Archived</Badge> : a.status === "draft" ? <Badge variant="warning">Draft</Badge> : <Badge variant="success">Published</Badge>;
@@ -70,11 +71,11 @@ export default function KnowledgePage() {
   return (
     <>
       <PageBreadcrumb pageTitle="Knowledge Base" />
-      <div className="space-y-3">
+      <div className="space-y-3 in-[.bo]:space-y-0 in-[.bo]:overflow-hidden in-[.bo]:rounded-lg in-[.bo]:bg-white in-[.bo]:shadow-(--shadow-fx) dark:in-[.bo]:border dark:in-[.bo]:border-gray-800 dark:in-[.bo]:bg-gray-950 in-[.bo]:[&>*:not(:last-child)]:px-5 in-[.bo]:[&>*:not(:last-child)]:py-3">
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
           <SegTabs value={tab} onChange={setTab} items={[["active", `Active (${act.length})`], ["archived", `Archived (${arc.length})`]]} />
           <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center"><Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} />
-            <Button type="button" onClick={() => setEd({ a: null, step: 0 })} className="gap-2"><RiAddLine className="size-5" />Add New</Button></div>
+            <Button type="button" onClick={() => setEd({ a: null, step: 0 })} className="gap-2"><MdAdd className="size-5" />Add New</Button></div>
         </div>
         <div className="relative overflow-x-auto">
           {!rows.length ? <EmptyState text={tab === "archived" ? "Nothing archived." : all.length ? "Nothing matches." : "No knowledge base yet. Press Add New to make your first one."} />
@@ -85,8 +86,8 @@ export default function KnowledgePage() {
                   <TableCell><Badge>{n} employee{n === 1 ? "" : "s"}</Badge></TableCell><TableCell><span className="flex items-center gap-2"><Av n={a.createdBy} />{a.createdBy || "—"}</span></TableCell>
                   <TableCell><span className="flex -space-x-2">{(a.adminIds || []).map((id: string) => <Av key={id} n={uName(id)} />)}{!(a.adminIds || []).length && "—"}</span></TableCell><TableCell>{a.createdAt ? dmy(bizDateOf(a.createdAt, tz)) : "—"}</TableCell>
                   <TableCell className="text-end" onClick={e => e.stopPropagation()}><div className="flex justify-end gap-1">
-                    <Button type="button" variant="ghost" title={a.archived ? "Restore" : "Archive"} onClick={async () => { try { await put("kb_articles", a.id, { archived: !a.archived }); toast(a.archived ? "Restored" : "Archived · the apps no longer show it"); } catch { toast("Couldn't save.", "error"); } }} className="aspect-square p-1.5"><RiArchive2Line className="size-4.5" /></Button>
-                    <Button type="button" variant="ghost" title="Delete" onClick={async () => { if (!(await askYes(`Delete ${a.title}? Employees will no longer see it.`, "Delete", true))) return; try { await put("kb_articles", a.id, { deleted: true }); toast("Deleted"); } catch { toast("Couldn't delete.", "error"); } }} className="aspect-square p-1.5"><RiDeleteBinLine className="size-4.5" /></Button></div></TableCell>
+                    <Button type="button" variant="ghost" title={a.archived ? "Restore" : "Archive"} onClick={async () => { try { await put("kb_articles", a.id, { archived: !a.archived }); toast(a.archived ? "Restored" : "Archived · the apps no longer show it"); } catch { toast("Couldn't save.", "error"); } }} className="aspect-square p-1.5"><MdArchive className="size-4.5" /></Button>
+                    <Button type="button" variant="ghost" title="Delete" onClick={async () => { if (!(await askYes(`Delete ${a.title}? Employees will no longer see it.`, "Delete", true))) return; try { await put("kb_articles", a.id, { deleted: true }); toast("Deleted"); } catch { toast("Couldn't delete.", "error"); } }} className="aspect-square p-1.5"><MdDeleteOutline className="size-4.5" /></Button></div></TableCell>
                 </TableRow>); })}</TableBody></Table>}
         </div>
       </div>
@@ -109,13 +110,13 @@ function Detail({ s, a, tz, uName, back, edit, assign }: { s: S; a: Row; tz: str
     <>
       <PageBreadcrumb pageTitle={a.title} />
       <Card className="mb-6 flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-        <div className="flex flex-1 items-center gap-3"><Button type="button" variant="secondary" aria-label="Back" onClick={back} className="aspect-square p-2"><RiArrowLeftSLine className="size-5" /></Button><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{a.title}</h3><St a={a} /></div>
+        <div className="flex flex-1 items-center gap-3"><Button type="button" variant="secondary" aria-label="Back" onClick={back} className="aspect-square p-2"><MdKeyboardArrowLeft className="size-5" /></Button><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{a.title}</h3><St a={a} /></div>
         <span className="flex -space-x-2">{(a.adminIds || []).map((id: string) => <Av key={id} n={uName(id)} />)}</span>
-        <div className="flex gap-3"><Button type="button" onClick={edit} className="gap-2"><RiPencilLine className="size-4.5" />Edit</Button><Button type="button" variant="secondary" onClick={assign} className="gap-2"><RiUserLine className="size-4.5" />Edit Assignments</Button></div>
+        <div className="flex gap-3"><Button type="button" onClick={edit} className="gap-2"><MdEdit className="size-4.5" />Edit</Button><Button type="button" variant="secondary" onClick={assign} className="gap-2"><MdPerson className="size-4.5" />Edit Assignments</Button></div>
       </Card>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[260px_1fr]">
         <Card className="h-fit p-3">
-          <Button type="button" variant="ghost" onClick={() => setNode("")} className={cx("h-auto justify-start whitespace-normal border-0 mb-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm font-medium", !node ? "bg-blue-50 text-blue-600 hover:bg-blue-50 dark:bg-blue-500/10 dark:text-blue-500 dark:hover:bg-blue-500/10" : "text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-transparent")}><RiPieChart2Line className="size-5" />Overall Statistics</Button>
+          <Button type="button" variant="ghost" onClick={() => setNode("")} className={cx("h-auto justify-start whitespace-normal border-0 mb-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm font-medium", !node ? "bg-blue-50 text-blue-600 hover:bg-blue-50 dark:bg-blue-500/10 dark:text-blue-500 dark:hover:bg-blue-500/10" : "text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-transparent")}><MdPieChart className="size-5" />Overall Statistics</Button>
           <Button type="button" variant="ghost" onClick={() => setNode("__root")} className={cx("h-auto justify-start whitespace-normal border-0 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm font-semibold", node === "__root" ? "bg-blue-50 text-blue-600 hover:bg-blue-50 dark:bg-blue-500/10 dark:text-blue-500 dark:hover:bg-blue-500/10" : "text-gray-800 hover:bg-gray-50 dark:text-gray-50 dark:hover:bg-transparent")}>{ICO.folder}{a.title}</Button>
           {tree("", 1)}
         </Card>
@@ -124,7 +125,7 @@ function Detail({ s, a, tz, uName, back, edit, assign }: { s: S; a: Row; tz: str
             <div className="space-y-3">{node === "__root" && a.body && <Card className="rounded-md p-4 shadow-none dark:border-gray-800"><Body t={a.body} /></Card>}
               {(node === "__root" ? kids(items, "") : cur!.kind === "folder" ? kids(items, cur!.id) : [cur!]).map(x => <Prev key={x.id} x={x} />)}
               {(node === "__root" ? !kids(items, "").length && !a.body : cur!.kind === "folder" && !kids(items, cur!.id).length) && <p className="py-10 text-center text-sm text-gray-500 dark:text-gray-400">This folder is empty</p>}</div></>
-          : <><h4 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-gray-50"><RiPieChart2Line className="size-5" />Overall Statistics</h4>
+          : <><h4 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-gray-50"><MdPieChart className="size-5" />Overall Statistics</h4>
             <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Card className="flex items-center gap-4 rounded-md p-4 shadow-none dark:border-gray-800"><ProgressCircle value={pc(viewed)} radius={28} strokeWidth={6}><span className="text-sm font-semibold text-gray-900 dark:text-gray-50">{pc(viewed)}%</span></ProgressCircle><span><small className="block text-gray-500 dark:text-gray-400">{viewed}/{aud.length} viewers</small><b className="text-blue-600 dark:text-blue-500">{a.ack ? "Confirmed reading" : "Viewed this"}</b></span></Card>
               <Card className="flex items-center gap-4 rounded-md p-4 shadow-none dark:border-gray-800"><ProgressCircle value={pc(vm)} radius={28} strokeWidth={6} variant="warning"><span className="text-sm font-semibold text-gray-900 dark:text-gray-50">{pc(vm)}%</span></ProgressCircle><span><small className="block text-gray-500 dark:text-gray-400">{vm}/{aud.length} viewers</small><b className="text-amber-600">Views this month</b></span></Card></div>
@@ -172,7 +173,7 @@ function Editor({ s, a, step0, by, me, onDone }: { s: S; a: Row | null; step0: n
     if (await askYes(it.kind === "folder" ? `Delete the folder ${it.name} and everything in it?` : `Delete ${it.name || "this item"}?`, "Delete", true)) up({ items: E.items.filter(x => !gone.has(x.id)) }); };
   const tree = (p: string, d: number): React.ReactNode => kids(E.items, p).filter(x => x.kind === "folder").map(f => <div key={f.id}>
     <div onClick={() => setFolder(f.id)} {...rowKeys(() => setFolder(f.id))} style={{ paddingInlineStart: 14 + d * 18 }} className={cx("group flex cursor-pointer items-center gap-2 rounded-lg py-2 pe-2 text-sm", rowRing, folder === f.id ? "bg-blue-50 text-blue-600 dark:text-blue-500 dark:bg-blue-500/10" : "text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-900")}>
-      {ICO.folder}<span className="flex-1 truncate">{f.name}</span><Button type="button" variant="ghost" title="Rename" aria-label="Rename" onClick={e => { e.stopPropagation(); setDlg({ kind: "folder", it: f }); }} className="gap-2 p-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"><RiPencilLine className="size-4" /></Button></div>{tree(f.id, d + 1)}</div>);
+      {ICO.folder}<span className="flex-1 truncate">{f.name}</span><Button type="button" variant="ghost" title="Rename" aria-label="Rename" onClick={e => { e.stopPropagation(); setDlg({ kind: "folder", it: f }); }} className="gap-2 p-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"><MdEdit className="size-4" /></Button></div>{tree(f.id, d + 1)}</div>);
   const crumbs: Item[] = []; for (let f = E.items.find(x => x.id === folder); f; f = E.items.find(x => x.id === f!.parent)) crumbs.unshift(f);
   const list = q.trim() ? E.items.filter(x => ((x.name || "") + " " + (x.url || "") + " " + (x.body || "")).toLowerCase().includes(q.trim().toLowerCase())) : kids(E.items, folder);
   const size = E.items.reduce((t, x) => t + (+(x.size || 0)), 0);
@@ -227,9 +228,9 @@ function Editor({ s, a, step0, by, me, onDone }: { s: S; a: Row | null; step0: n
           <aside className="border-b border-gray-100 p-3 lg:border-e lg:border-b-0 dark:border-gray-800">
             <p className="px-3 pb-2 text-xs font-medium text-gray-500 dark:text-gray-400">Folders</p>
             <div onClick={() => setFolder("")} {...rowKeys(() => setFolder(""))} className={cx("group flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold", rowRing, !folder ? "bg-blue-50 text-blue-600 dark:text-blue-500 dark:bg-blue-500/10" : "text-gray-800 hover:bg-gray-50 dark:text-gray-50")}>
-              {ICO.folder}<span className="flex-1 truncate">{E.title || "Untitled"}</span><Button type="button" variant="ghost" title="Rename" onClick={e => { e.stopPropagation(); setDlg({ kind: "name" }); }} className="rounded-none border-0 p-0 text-inherit hover:bg-transparent dark:text-inherit dark:hover:bg-transparent"><RiPencilLine className="size-4" /></Button></div>
+              {ICO.folder}<span className="flex-1 truncate">{E.title || "Untitled"}</span><Button type="button" variant="ghost" title="Rename" onClick={e => { e.stopPropagation(); setDlg({ kind: "name" }); }} className="rounded-none border-0 p-0 text-inherit hover:bg-transparent dark:text-inherit dark:hover:bg-transparent"><MdEdit className="size-4" /></Button></div>
             {tree("", 1)}
-            <Button type="button" variant="secondary" className="gap-2 mt-3 w-full" onClick={() => setDlg({ kind: "folder" })}><RiAddLine className="size-4.5" />Add Folder</Button>
+            <Button type="button" variant="secondary" className="gap-2 mt-3 w-full" onClick={() => setDlg({ kind: "folder" })}><MdAdd className="size-4.5" />Add Folder</Button>
           </aside>
           <section className="min-w-0 p-5 lg:p-6">
             <div className="mb-4 flex flex-wrap items-center gap-1 text-sm"><Button type="button" variant="light" className="px-1.5 py-0.5 font-semibold" onClick={() => setFolder("")}>{E.title || "Untitled"}</Button>
@@ -240,12 +241,12 @@ function Editor({ s, a, step0, by, me, onDone }: { s: S; a: Row | null; step0: n
             <input ref={fileIn} type="file" multiple hidden accept="image/*,application/pdf,video/mp4,.doc,.docx,.xls,.xlsx,.ppt,.pptx" onChange={e => { void upload(e.target.files); e.target.value = ""; }} />
             <div className="divide-y divide-gray-100 rounded-md border border-gray-200 dark:divide-gray-800 dark:border-gray-800">
               {!folder && E.body && <div className="flex items-center gap-3 px-4 py-3">{ICO.text}<b className="text-sm font-medium text-gray-900 dark:text-gray-50">Text (from the old article)</b><span className="flex-1 truncate text-xs text-gray-500 dark:text-gray-400">{E.body.slice(0, 80)}</span>
-                <Button type="button" variant="ghost" onClick={() => setDlg({ kind: "text", it: "__body" })} className="aspect-square p-1.5"><RiPencilLine className="size-4" /></Button></div>}
+                <Button type="button" variant="ghost" onClick={() => setDlg({ kind: "text", it: "__body" })} className="aspect-square p-1.5"><MdEdit className="size-4" /></Button></div>}
               {list.map(x => <div key={x.id} onClick={() => x.kind === "folder" && setFolder(x.id)} {...rowKeys(x.kind === "folder" && (() => setFolder(x.id)))} className={cx("flex items-center gap-3 px-4 py-3", x.kind === "folder" && cx("cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900", rowRing))}>
                 {ICO[x.kind]}<b className="text-sm font-medium text-gray-900 dark:text-gray-50">{x.name || x.url || "Text"}</b>
                 <span className="flex-1 truncate text-xs text-gray-500 dark:text-gray-400">{x.kind === "folder" ? kids(E.items, x.id).length + " items" : x.kind === "link" ? x.url : x.kind === "text" ? String(x.body || "").slice(0, 80) : x.size ? (x.size / 1048576).toFixed(1) + " MB" : ""}</span>
-                {x.kind !== "folder" && <Button type="button" variant="ghost" title="Edit" onClick={e => { e.stopPropagation(); setDlg({ kind: x.kind === "file" ? "rename" : x.kind, it: x }); }} className="aspect-square p-1.5"><RiPencilLine className="size-4" /></Button>}
-                <Button type="button" variant="ghost" title="Delete" onClick={e => { e.stopPropagation(); void rm(x); }} className="aspect-square p-1.5"><RiDeleteBinLine className="size-4" /></Button></div>)}
+                {x.kind !== "folder" && <Button type="button" variant="ghost" title="Edit" onClick={e => { e.stopPropagation(); setDlg({ kind: x.kind === "file" ? "rename" : x.kind, it: x }); }} className="aspect-square p-1.5"><MdEdit className="size-4" /></Button>}
+                <Button type="button" variant="ghost" title="Delete" onClick={e => { e.stopPropagation(); void rm(x); }} className="aspect-square p-1.5"><MdDeleteOutline className="size-4" /></Button></div>)}
               {!list.length && !(!folder && E.body) && <p className="px-4 py-12 text-center text-sm text-gray-500 dark:text-gray-400">{q ? "Nothing matches." : "This folder is empty"}</p>}
             </div>
           </section>
@@ -254,7 +255,7 @@ function Editor({ s, a, step0, by, me, onDone }: { s: S; a: Row | null; step0: n
           <div className="flex flex-1 items-center gap-3 text-xs text-gray-500 dark:text-gray-400"><span>Storage</span><ProgressBar className="w-32" value={Math.min(100, size / (500 * 10485.76))} /><span>{(size / 1048576).toFixed(1)} MB of 500 MB</span></div>
           <div className="flex flex-wrap gap-3">
             <Button type="button" variant="secondary" onClick={async () => { if (await askYes("Leave without saving your changes?", "Leave")) leave(); }}>Cancel</Button>
-            <Button type="button" variant="secondary" onClick={() => setDlg({ kind: "settings" })} className="gap-2"><RiSettings5Line className="size-4.5" />Settings</Button>
+            <Button type="button" variant="secondary" onClick={() => setDlg({ kind: "settings" })} className="gap-2"><MdSettings className="size-4.5" />Settings</Button>
             <Button type="button" variant="secondary" disabled={busy} onClick={async () => { setBusy(true); try { const id = await persist("draft"); if (!id) return; toast("Saved as draft"); onDone(id); } catch { toast("Couldn't save. Check your connection.", "error"); } finally { setBusy(false); } }}>Save as Draft</Button>
             <Button type="button" onClick={() => { if (!E.title) return setDlg({ kind: "name" }); if (!E.body && !E.items.some(x => x.kind !== "folder")) return toast("Add a text, link or file first.", "error"); setStep(1); }}>Save</Button>
           </div>
@@ -298,8 +299,8 @@ function ItemDialog({ d, E, folder, up, cats, onClose }: { d: any; E: Ed; folder
             {d.kind === "text" && <F l="Text" req help="Use ## for a heading, - for a list item and **bold**."><Textarea rows={12} value={body} onChange={e => setBody(e.target.value)} /></F>}
           </>}
           {err && <p className="text-sm text-red-600 dark:text-red-500">{err}</p>}
-          <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end"><Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit">Save</Button></div>
+          <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end"><Button variant="secondary" type="button" onClick={onClose}>Close</Button><Button type="submit">Save</Button></div>
         </form>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }

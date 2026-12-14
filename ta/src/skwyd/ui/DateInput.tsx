@@ -1,6 +1,6 @@
 import { Button } from "@/components/tremor/Button";
 // Tremor Date Picker / Date Range Picker: shows dd-mm-yyyy, keeps yyyy-mm-dd as the value
-import { RiCloseLine } from "@remixicon/react";
+import { MdClose } from "react-icons/md";
 import { DatePicker, DateRangePicker } from "@/components/tremor/DatePicker";
 import { useCol, type Row } from "@/lib/db";
 import { bizToday, cutOf, iso } from "./date-lib";
@@ -36,7 +36,7 @@ export function RangeInput({ from, to, onChange, clearable = true, today, noFutu
     <div className="relative">
       <DateRangePicker value={from ? { from: toDate(from), to: toDate(to || from) } : undefined} onChange={r => r?.from ? onChange(iso(r.from), iso(r.to || r.from)) : onChange("", "")}
         placeholder="Business Date" presets={datePresets(t)} toDate={noFuture ? t : undefined} enableYearNavigation showRange={false} align="start" className="w-full" />
-      {from && clearable && <Button variant="ghost" aria-label="Clear dates" onClick={() => onChange("", "")} className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5"><RiCloseLine className="size-4" /></Button>}
+      {from && clearable && <Button variant="ghost" aria-label="Clear dates" onClick={() => onChange("", "")} className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5"><MdClose className="size-4" /></Button>}
     </div>
   );
 }

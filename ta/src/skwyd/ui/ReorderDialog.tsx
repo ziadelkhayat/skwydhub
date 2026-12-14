@@ -1,5 +1,6 @@
 // Sort window: drag a row or use the arrows, then Save (gets the ids in the new order).
-import { RiArrowDownLine, RiArrowUpLine, RiCloseLine, RiDraggable } from "@remixicon/react";
+import { RiDraggable } from "@remixicon/react";
+import { MdArrowDownward, MdArrowUpward, MdClose } from "react-icons/md";
 import { Card } from "@/components/tremor/Card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
 import { useState } from "react";
@@ -24,17 +25,17 @@ export function ReorderDialog({ title, note, items, onSave, onClose }: { title: 
                 <span className="w-6 text-center text-sm text-gray-500 dark:text-gray-400">{i + 1}</span>
                 <RiDraggable aria-hidden="true" className="size-4 shrink-0 text-gray-500 dark:text-gray-400" />
                 <span className="flex-1 truncate text-sm font-medium text-gray-900 dark:text-gray-50">{r.name}</span>
-                <Button type="button" variant="ghost" aria-label={`Move ${r.name} up`} disabled={i === 0} onClick={() => move(i, i - 1)} className="aspect-square p-1.5"><RiArrowUpLine className="size-4" aria-hidden="true" /></Button>
-                <Button type="button" variant="ghost" aria-label={`Move ${r.name} down`} disabled={i === l.length - 1} onClick={() => move(i, i + 1)} className="aspect-square p-1.5"><RiArrowDownLine className="size-4" aria-hidden="true" /></Button>
+                <Button type="button" variant="ghost" aria-label={`Move ${r.name} up`} disabled={i === 0} onClick={() => move(i, i - 1)} className="aspect-square p-1.5"><MdArrowUpward className="size-4" aria-hidden="true" /></Button>
+                <Button type="button" variant="ghost" aria-label={`Move ${r.name} down`} disabled={i === l.length - 1} onClick={() => move(i, i + 1)} className="aspect-square p-1.5"><MdArrowDownward className="size-4" aria-hidden="true" /></Button>
               </li></Card>))}
           </ul>
           {!l.length && <p className="mt-6 text-sm text-gray-500 dark:text-gray-400">Nothing to sort yet.</p>}
           <div className="flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:justify-end">
-            <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
+            <Button variant="secondary" type="button" onClick={onClose}>Close</Button>
             <Button type="button" disabled={busy || !l.length} onClick={save}>{busy ? "Saving…" : "Save"}</Button>
           </div>
         </div>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>
   );
 }
