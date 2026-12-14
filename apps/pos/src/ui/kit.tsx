@@ -188,8 +188,9 @@ export function Pad({ onKey, size = 72, flatFn, c = "Clear", round }: { onKey: (
   );
 }
 
+// a screen reader hears how many digits are in, and hears it again after each key
 export const Dots = ({ n, of = 5, navy }: { n: number; of?: number; navy?: boolean }) => (
-  <View style={{ flexDirection: "row", gap: 14 }}>
+  <View accessible accessibilityLabel={`${n} of ${of} digits entered`} accessibilityLiveRegion="polite" style={{ flexDirection: "row", gap: 14 }}>
     {Array.from({ length: of }, (_, i) => <View key={i} style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: i < n ? (navy ? C.navy : C.brand) : C.surface, borderWidth: navy ? 2 : 1.5, borderColor: i < n ? (navy ? C.navy : C.brand) : C.field }} />)}
   </View>
 );
