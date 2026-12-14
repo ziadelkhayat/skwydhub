@@ -248,7 +248,8 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
     const bs: any = D.brandSet(brand || s!.branches.find(b => b.id === branch)?.brandId || "");
     if ((bs.ccInactiveTypes || []).includes(type)) return setErr(`${type === "delivery" ? "Delivery" : "Pickup"} orders aren't taken by the call center for this brand.`);
     const sent = status !== "draft";
-    if (status === "pending" && (!o || o.status === "draft")) { const bb = s!.branches.find(x => x.id === branch); if (bb && !brOpen(bb, tz)) { const hh = brHours(bb, tz); return setErr(`${bb.name} is closed now${hh ? " (" + hh + ")" : ""}. Save it as a draft and send it when the store opens.`); } }
+    // a new order, a draft or an online order waiting for the call center is only sent to a store that is open now
+    if (status === "pending" && (!o || o.status === "draft" || o.status === "review")) { const bb = s!.branches.find(x => x.id === branch); if (bb && !brOpen(bb, tz)) { const hh = brHours(bb, tz); return setErr(`${bb.name} is closed now${hh ? " (" + hh + ")" : ""}. ` + (o?.status === "review" ? "Accept it when the store opens, or decline it." : "Save it as a draft and send it when the store opens.")); } }
     if (sent && D.brands.length && !brand) return setErr("Choose the brand."); if (sent && !branch) return setErr("Pick the store that will prepare this order.");
     if (sent && !cart.length) return setErr("Add at least one item.");
     if (sent && delMiss.length) return setErr("Delivery address needs the " + delMiss.map(x => x[1]).join(", ").replace(/, ([^,]*)$/, " and $1") + ".");
@@ -445,7 +446,7 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
           {/* every top button always shows in the same place: Void (Cancel on a pending order), Discount, Charges, Notes, Tags; the ones that can't be used now are greyed out */}
           <div className="flex items-center gap-2">{([[o?.status === "pending" ? "cancel" : "void", o?.status === "pending" ? "Cancel" : "Void", RiForbidLine, false, !ro && ["active", "pending"].includes(o?.status)],
               ["disc", "Discount", RiPercentLine, disc > 0, !ro && ccCanDisc], ["chg", "Charges", RiMoneyDollarCircleLine, !!chg?.size, !ro && cart.length > 0], ["notes", "Notes", RiStickyNoteLine, !!(notes || rnotes), !ro && cart.length > 0], ["tags", "Tags", RiPriceTag3Line, !!tags?.length, true]] as [typeof dlg, string, RemixiconComponentType, boolean, boolean][]).filter(z => z[4]).map(([k, t, Ic, on, can]) =>   // only the buttons that can be pressed now show
-            <Button key={k} type="button" variant="secondary" disabled={busy || !can} onClick={() => { if (k === "disc" && !cart.length && !disc) { setErr("Add items to the cart first."); return; } setLine(null); closeItemWin(); setLineBar(null); if (k === "disc") setDiscSel([]); setDlg(k); }} className={cx("gap-1.5", on && can && "border-blue-500 text-blue-600 ring-2 ring-blue-200 dark:border-blue-500 dark:text-blue-400 dark:ring-blue-700/30")}>
+            <Button key={k} type="button" variant="secondary" disabled={busy || !can} onClick={() => { if (k === "disc" && !cart.length && !disc) { setErr("Add items to the cart first."); return; } setLine(null); closeItemWin(); setLineBar(null); if (k === "disc") setDiscSel([]); setDlg(k); }} className={cx("gap-1.5", on && can && "border-blue-500 text-blue-600 dark:border-blue-500 dark:text-blue-400")}>
               <Ic className="size-4" aria-hidden="true" />{t}</Button>)}
             {/* the brand and the store, chosen here (top right, stacked in the last two columns) */}
             <div className="ms-auto flex w-[min(28rem,45%)] gap-2">

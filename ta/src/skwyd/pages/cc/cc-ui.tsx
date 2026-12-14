@@ -41,15 +41,15 @@ export function Panel({ area, title, sub, onClose, action, children, className, 
 // every choice tile (discounts, charges, tags, reasons) the same size: a tile never grows, shrinks or moves when it's picked
 export const PICK_GRID = "grid content-start grid-cols-[repeat(auto-fill,minmax(0,200px))] auto-rows-[76px] gap-3";
 export function Pick({ on, onClick, title, sub, disabled, className, color }: { on: boolean; onClick: () => void; title: ReactNode; sub?: ReactNode; disabled?: boolean; className?: string; color?: string | null }) {
-  // color: the tile's colour (chosen on the discount, charge or tag in the back office), a faint tint with an outline in that colour
+  // color: the tile's colour (chosen on the discount, charge or tag in the back office), shown as a small dot before the name
   const c = color && /^#[0-9a-f]{6}$/i.test(color) ? color : "";
   return (
-    <Card asChild style={c ? { background: c + (on ? "38" : "1f"), boxShadow: `inset 0 0 0 ${on ? 2 : 1}px ${c}${on ? "" : "55"}` } : undefined}
+    <Card asChild
       className={cx("flex h-full flex-col items-start justify-center gap-0.5 overflow-hidden rounded-md px-4 py-2.5 transition disabled:cursor-not-allowed disabled:opacity-50",
-        c ? "border-0" : on ? "border-blue-500 bg-blue-50 ring-2 ring-blue-200 dark:border-blue-500 dark:bg-blue-500/10 dark:ring-blue-700/30" : "border-gray-200 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900", className)}><button type="button" disabled={disabled} onClick={onClick} aria-pressed={on}>
-      <span className="line-clamp-2 pe-7 text-sm font-semibold leading-snug text-gray-900 dark:text-gray-50 [&_svg]:shrink-0 [&_.truncate]:line-clamp-2 [&_.truncate]:min-w-0 [&_.truncate]:whitespace-normal [&_.truncate]:break-words">{title}</span>{/* a long name goes on two lines, never cut off */}
+        on ? "border-blue-500 dark:border-blue-500" : "border-gray-200 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900", className)}><button type="button" disabled={disabled} onClick={onClick} aria-pressed={on}>
+      <span className="line-clamp-2 pe-7 text-sm font-semibold leading-snug text-gray-900 dark:text-gray-50 [&_svg]:shrink-0 [&_.truncate]:line-clamp-2 [&_.truncate]:min-w-0 [&_.truncate]:whitespace-normal [&_.truncate]:break-words">{c ? <span aria-hidden="true" className="me-2 inline-block size-2 rounded-full align-middle" style={{ background: c }} /> : null}{title}</span>{/* a long name goes on two lines, never cut off */}
       {sub ? <span className="pe-7 text-xs text-gray-500 dark:text-gray-400">{sub}</span> : null}
-      {on ? <span className={cx("absolute right-2.5 top-2.5 flex size-5 items-center justify-center rounded-full text-white", !c && "bg-blue-500")} style={c ? { background: c } : undefined}><RiCheckLine className="size-3.5" aria-hidden="true" /></span> : null}
+      {on ? <span className="absolute right-2.5 top-2.5 flex size-5 items-center justify-center rounded-full text-white bg-blue-500"><RiCheckLine className="size-3.5" aria-hidden="true" /></span> : null}
     </button></Card>);
 }
 
@@ -88,7 +88,7 @@ export function TileAsk({ grid, id, children, onKey, dot, footer, onClose, onEnt
 }
 /** the value being typed in a TileAsk bubble */
 export const AskBox = ({ label, children }: { label: ReactNode; children: ReactNode }) =>
-  <div className="flex h-12 items-center justify-between gap-3 rounded-md border border-blue-500 px-3 ring-2 ring-blue-200 dark:ring-blue-700/30"><span className="min-w-0 truncate text-sm text-gray-500 dark:text-gray-400">{label}</span>
+  <div className="flex h-12 items-center justify-between gap-3 rounded-md border border-blue-500 px-3"><span className="min-w-0 truncate text-sm text-gray-500 dark:text-gray-400">{label}</span>
     <span className="text-2xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{children}</span></div>;
 
 const SW = 88, FAR = 170, PLUS = 70;   // a short swipe shows Delete; a long swipe removes the item at once

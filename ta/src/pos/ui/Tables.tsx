@@ -15,10 +15,10 @@ import { useHold } from "./hold";
 import { Panel } from "./Touch";
 import { tblLbl, tblParts } from "./tables-lib";
 
-// a table's colour shows how long it has been open
-const AGE = [{ l: "Free", c: "border-blue-100 bg-blue-50 dark:border-blue-500/20 dark:bg-blue-500/10", t: "text-emerald-600" }, { l: "Under 15 min", c: "border-emerald-400 bg-emerald-50 dark:bg-emerald-500/10", t: "text-emerald-700 dark:text-emerald-400" },
-  { l: "15 – 30 min", c: "border-amber-400 bg-amber-50 dark:bg-amber-500/10", t: "text-amber-700 dark:text-amber-400" }, { l: "30 min – 1 hour", c: "border-orange-500 bg-orange-50 dark:bg-orange-500/10", t: "text-orange-700 dark:text-orange-400" },
-  { l: "Over 1 hour", c: "border-red-500 bg-red-50 dark:bg-red-500/10", t: "text-red-700 dark:text-red-400" }], MERGED = { l: "Merged", c: "border-violet-500 bg-violet-50 dark:bg-violet-500/10", t: "text-violet-700 dark:text-violet-400" };
+// a table's colour (the dot by its name, and its text) shows how long it has been open
+const AGE = [{ l: "Free", c: "bg-blue-200 dark:bg-blue-500/40", t: "text-emerald-600" }, { l: "Under 15 min", c: "bg-emerald-500", t: "text-emerald-700 dark:text-emerald-400" },
+  { l: "15 – 30 min", c: "bg-amber-500", t: "text-amber-700 dark:text-amber-400" }, { l: "30 min – 1 hour", c: "bg-orange-500", t: "text-orange-700 dark:text-orange-400" },
+  { l: "Over 1 hour", c: "bg-red-500", t: "text-red-700 dark:text-red-400" }], MERGED = { l: "Merged", c: "bg-violet-500", t: "text-violet-700 dark:text-violet-400" };
 export function TablesDialog({ x: x0, onFree, onOpen, onClose, area }: { x: Ctx; onFree: (name: string) => void; onOpen: (o: Row) => void; onClose: () => void; area: { cartW: string } }) {
   // the live data (the window was opened with a snapshot): a move or merge shows at once
   const { write, S } = useStore(), x: Ctx = { ...x0, S }, [tm, setTm] = useState<{ mode: "move" | "merge"; from?: string } | null>(null), [msg, setMsg] = useState(""), [confirm, setConfirm] = useState<string | null>(null);
@@ -76,14 +76,14 @@ export function TablesDialog({ x: x0, onFree, onOpen, onClose, area }: { x: Ctx;
         {secs.length > 1 ? <div className="mb-4 flex flex-wrap gap-2.5">{["", ...secs].map(k => { const l = all.filter(t => !k || (t.section || "") === k);
           return <Button key={k || "all"} variant={sec === k ? "primary" : "secondary"} aria-pressed={sec === k} onClick={() => setSec(k)} className="h-12 shrink-0 gap-2 px-4 text-base">{`${k || "All"} ${l.filter(t => orders(t.name).length).length}/${l.length}`}</Button>; })}</div> : null}
         {/* the colours: how long a table has been occupied */}
-        <div className="mb-3 flex flex-wrap items-center gap-4">{[...AGE, MERGED].map(a => <span key={a.l} className="flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400"><span className={cx("size-4 rounded border-2", a.c)} />{a.l}</span>)}</div>
+        <div className="mb-3 flex flex-wrap items-center gap-4">{[...AGE, MERGED].map(a => <span key={a.l} className="flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400"><span className={cx("size-2.5 rounded-full", a.c)} />{a.l}</span>)}</div>
         {!all.length ? <p className="text-sm text-gray-500 dark:text-gray-400">No tables set up for this store yet. Add them in the back office under Manage → Stores → the store → Sections & Tables.</p> :
           <div className="grid flex-1 grid-cols-4 content-start gap-3.5 overflow-y-auto pb-3">{shown.map(t => { const os = orders(t.name), own = os.filter(o => tblParts(o.table)[0] === t.name), m = os[0] ? mins(os[0].createdAt) : 0;
             const busy = os.length > 0, merged = busy && !own.length, on = tm?.from === t.name;
             const age = !busy ? AGE[0] : merged ? MERGED : AGE[m < 15 ? 1 : m < 30 ? 2 : m < 60 ? 3 : 4];
-            return <Card key={t.name} asChild className={cx("flex h-[140px] select-none flex-col justify-between rounded-lg border-[2.5px] p-4 text-left", age.c, on && "ring-4 ring-blue-500")}>
+            return <Card key={t.name} asChild className={cx("flex h-[140px] select-none flex-col justify-between rounded-lg p-4 text-left", on && "border-blue-500 dark:border-blue-500")}>
               <button type="button" aria-label={tblLbl(t.name) + (busy ? ", occupied" : ", free")} {...press(() => tap(t.name), () => hold(t.name))}>
-                <span className="flex items-center justify-between"><span className="text-xl font-semibold text-gray-900 dark:text-gray-50">{tblLbl(t.name)}</span>
+                <span className="flex items-center justify-between"><span className="flex items-center gap-2 text-xl font-semibold text-gray-900 dark:text-gray-50"><span aria-hidden="true" className={cx("size-2.5 shrink-0 rounded-full", age.c)} />{tblLbl(t.name)}</span>
                   {busy && +(own[0] || os[0]).guests ? <span className="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-400"><RiUserLine className="size-3.5" aria-hidden="true" />{+(own[0] || os[0]).guests}</span> : null}</span>
                 {!busy ? <span className={cx("text-sm font-medium", age.t)}>Free</span> : merged ? <span>
                   <span className="block text-xl font-semibold text-gray-900 dark:text-gray-50">{money(x.S, os.reduce((a, o) => a + (+o.total || 0), 0))}</span>

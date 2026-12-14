@@ -5,6 +5,7 @@ import { ConfirmHost } from "@/skwyd/ui/confirm";
 import SignInPage from "@/skwyd/pages/SignIn";
 import { Toaster } from "@/skwyd/ui/toast";
 import NotMoved from "@/skwyd/pages/NotMoved";
+import KitchenFlowsPage from "@/skwyd/pages/KitchenFlows";
 import { CRUD } from "@/skwyd/crud/configs";
 import { lazy, Suspense, useEffect, type ComponentType } from "react";
 import { refresh } from "@/lib/db";
@@ -83,7 +84,7 @@ import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import { Blocked, Locked } from "@/lib/access";
 import { useAccess, useSub } from "@/lib/access-lib";
 
-// Skwyd Hub back office on Tremor Raw (the project started from the TailAdmin template). Addresses with no page show NotMoved (Kitchen Flows: Coming next, as in the portal).
+// Skwyd Hub back office on Tremor Raw (the project started from the TailAdmin template). Addresses with no page show NotMoved.
 export default function App() {
   const { staff, loading, message } = useAuth();
   if (loading) return <div className="flex min-h-screen items-center justify-center bg-white dark:bg-gray-900"><RiLoader2Fill role="status" aria-label="Loading" className="size-10 shrink-0 animate-spin text-blue-500" /></div>;
@@ -143,6 +144,7 @@ function Gate() {
           <Route path="/inv-item" element={<InvItemPage />} />
           <Route path="/warehouse" element={<WarehousePage />} />
           <Route path="/purchasing" element={<PurchasingReportPage />} />
+          <Route path="/kitchen-flows" element={<KitchenFlowsPage />} />
           {RPT_ROUTES.map(k => <Route key={k} path={"/" + k} element={<ReportsPage />} />)}
           {DOC_ROUTES.map(k => <Route key={k} path={"/" + k} element={<InvDocsPage />} />)}
           {Object.entries(CRUD).map(([k, cfg]) => <Route key={k} path={"/" + k} element={k === "taxes" ? <TaxesGroups /> : k === "modifiers" ? <ModifiersPage /> : k === "modifier-options" ? <ToOptions /> : k === "tax-groups" ? <Navigate to="/taxes" replace /> : <CrudPage key={k} cfg={cfg} />} />)}

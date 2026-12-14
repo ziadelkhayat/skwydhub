@@ -3,7 +3,7 @@ import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { useLocation } from "react-router";
 import { pageOf } from "@/components/layout/app-layout/nav-data";
 
-/** A screen that isn't built yet (Kitchen Flows, as in the current portal) or an address that doesn't exist */
+/** A screen that isn't built yet, or an address that doesn't exist */
 export default function NotMoved() {
   const { pathname } = useLocation(); const p = pageOf(pathname);
   return (<>
