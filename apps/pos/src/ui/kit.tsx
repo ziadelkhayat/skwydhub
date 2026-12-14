@@ -129,13 +129,14 @@ export const AmountBox = ({ children, height = 56, style }: { children?: ReactNo
 export const groupStyle = (): ViewStyle => ({ ...inputStyle(), flexDirection: "row", alignItems: "center", overflow: "hidden" });
 export const groupBtn = (pressed: boolean): ViewStyle => ({ alignItems: "center", justifyContent: "center", backgroundColor: pressed ? C.bg2 : "transparent" });
 /** − n + in one outlined box: a quantity */
-export function Stepper({ value, onLess, onMore, lessOff, moreOff, lessLabel = "Less", moreLabel = "More", w = 36, h = 36, iconSize = 17, color = C.ink2, size = 15, style }:
-  { value: ReactNode; onLess: () => void; onMore: () => void; lessOff?: boolean; moreOff?: boolean; lessLabel?: string; moreLabel?: string; w?: number; h?: number; iconSize?: number; color?: string; size?: number; style?: StyleProp<ViewStyle> }) {
-  const b = (off: boolean | undefined, label: string, icon: string, on: () => void) =>
+// lessBin: − turns into a red bin (the last one: a tap removes it, as in the Call Center)
+export function Stepper({ value, onLess, onMore, lessOff, moreOff, lessBin, lessLabel = "Less", moreLabel = "More", w = 36, h = 36, iconSize = 17, color = C.ink2, size = 15, style }:
+  { value: ReactNode; onLess: () => void; onMore: () => void; lessOff?: boolean; moreOff?: boolean; lessBin?: boolean; lessLabel?: string; moreLabel?: string; w?: number; h?: number; iconSize?: number; color?: string; size?: number; style?: StyleProp<ViewStyle> }) {
+  const b = (off: boolean | undefined, label: string, icon: string, on: () => void, col = color) =>
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!off }} disabled={off} onPress={on}
-      style={({ pressed }) => [groupBtn(pressed), { width: w, height: h - 2 }]}><Icon name={icon} size={iconSize} color={off ? C.mut2 : color} /></Pressable>;
+      style={({ pressed }) => [groupBtn(pressed), { width: w, height: h - 2 }]}><Icon name={icon} size={iconSize} color={off ? C.mut2 : col} /></Pressable>;
   return <View style={[groupStyle(), { height: h }, style]}>
-    {b(lessOff, lessLabel, "minus", onLess)}<T w="s" size={size} style={{ minWidth: 28, textAlign: "center", fontVariant: ["tabular-nums"] }}>{value}</T>{b(moreOff, moreLabel, "plus", onMore)}</View>;
+    {lessBin ? b(lessOff, lessLabel, "trash", onLess, C.bad) : b(lessOff, lessLabel, "minus", onLess)}<T w="s" size={size} style={{ minWidth: 28, textAlign: "center", fontVariant: ["tabular-nums"] }}>{value}</T>{b(moreOff, moreLabel, "plus", onMore)}</View>;
 }
 /** Tremor Label: the name over a field */
 export const Label = ({ children, style }: { children?: ReactNode; style?: StyleProp<TextStyle> }) => <T size={13} color={C.ink2} style={style}>{children}</T>;

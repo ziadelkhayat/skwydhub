@@ -76,6 +76,7 @@ export function CustomerDialog({ type, types, init, onDone, area, onReorder, goR
   const [newAddr, setNewAddr] = useState(false), [custId, setCustId] = useState(""), [raw, setRaw] = useState<any[]>([]), [editIdx, setEditIdx] = useState(-1), [sureDel, setSureDel] = useState(-1);
   const [ins, setIns] = useState<null | { n: number; spent: number }>(null), [prev, setPrev] = useState<any[]>([]), [hist, setHist] = useState(false), [pk, setPk] = useState("");   // insights; every past order; Orders History open; the past order shown in the cart
   useEffect(() => { setT(type); }, [type]);
+  useEffect(() => { setT(type); }, [type]);   // the cart's type dropdown changed the type while this window is open
   useEffect(() => { onType?.(t); }, [t]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (k: keyof Cust, v: any) => { setC(o => ({ ...o, [k]: v })); setErr(""); };
   const setA = (k: keyof Addr, v: string) => setC(o => ({ ...o, addr: { ...o.addr, [k]: v } }));
