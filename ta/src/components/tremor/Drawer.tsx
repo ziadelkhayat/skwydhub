@@ -87,7 +87,7 @@ const DrawerContent = React.forwardRef<
             "fixed inset-y-2 z-50 flex flex-1 flex-col overflow-y-auto rounded-md border p-4 shadow-lg focus:outline-hidden",
             side === "left"
               ? "left-2 w-[calc(100vw-1rem)] max-w-72"
-              : "mx-auto w-[95vw] max-sm:inset-x-2 sm:inset-y-2 sm:right-2 sm:max-w-lg sm:p-6",
+              : "mx-auto w-[95vw] max-sm:inset-x-2 sm:inset-y-2 sm:end-2 sm:max-w-lg sm:p-6",   // local change: end (the left edge right to left)
             // border color
             "border-gray-200 dark:border-gray-900",
             // background color
@@ -95,7 +95,7 @@ const DrawerContent = React.forwardRef<
             // transition
             side === "left"
               ? "data-[state=closed]:animate-drawer-slide-out-left data-[state=open]:animate-drawer-slide-in-left"
-              : "data-[state=closed]:animate-drawer-slide-right-and-fade data-[state=open]:animate-drawer-slide-left-and-fade",
+              : "data-[state=closed]:animate-drawer-slide-right-and-fade data-[state=open]:animate-drawer-slide-left-and-fade rtl:data-[state=closed]:animate-drawer-slide-out-left rtl:data-[state=open]:animate-drawer-slide-in-left",
             focusRing,
             className,
           )}

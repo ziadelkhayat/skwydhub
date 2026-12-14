@@ -23,6 +23,7 @@ import { StatusDot } from "@/pos/ui/StatusDot";
 import { extraSt } from "@/pos/ui/status-lib";
 import { addDay, bizDateOf, cutOf, dayStart, tzOf } from "../ui/date-lib";
 import { ORD_ST, SGRP, TYPE_LBL, bizDateTxt, camel, chkNo, ordRef, srcOf, tel, useBizDate, useOrderOpts } from "./orders-lib";
+import { t as tr } from "@/lib/i18n";
 
 const ORD_TABS: [string, string][] = [["all", "All"], ["today", "Today"], ["draft", "Draft"], ["pending", "Pending"], ["active", "Active"], ["dispatched", "Dispatched"], ["ahead", "Ahead"], ["online", "API"]];
 const chlOf = (o: any) => chName(o);   // no channel saved = a POS order; a marketplace order shows the aggregator's name
@@ -176,7 +177,7 @@ export default function OrdersPage() {
 
 // Brand, Store and dates sit outside the panel: Clear all and Reset all keep them
 const keepOut = (f: Record<string, string>) => Object.fromEntries(Object.entries(f).filter(([k]) => ["brand", "branch", "from", "to"].includes(k)));
-const H = ({ t }: { t: string }) => <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{t}</h3>;
+const H = ({ t }: { t: string }) => <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{tr(t)}</h3>;
 // Filters: a Tremor side panel with every filter, grouped (When, Where, Order, Source and payment, Find); "Show orders" applies them.
 export function FilterPanel({ open, F, opts, onApply, onClose, noDate }: { open: boolean; noDate?: boolean; F: Record<string, string>; opts: Record<string, [string, [string, string][]]>;
   onApply: (f: Record<string, string>) => void; onClose: () => void }) {
@@ -184,14 +185,14 @@ export function FilterPanel({ open, F, opts, onApply, onClose, noDate }: { open:
   if (open !== wasOpen) { setWasOpen(open); if (open) setD({ ...F }); }   // opening the panel starts from the filters in use
   const set = (k: string, v: string) => setD(x => { const n = { ...x }; if (v) n[k] = v; else delete n[k]; return n; });
   const chooser = (k: string) => { const [l, o] = opts[k]; if (!o.length) return null;
-    return <MultiField key={k} label={l} value={d[k] || ""} onChange={v => set(k, v)} options={o.map(([value, label]) => ({ value, label }))} />; };
-  const txt = (k: string, l: string, ph?: string) => <div key={k} className="flex w-full flex-col gap-1.5"><Label htmlFor={"or-" + k} className="font-medium">{l}</Label><Input id={"or-" + k} placeholder={ph || ""} value={d[k] || ""} onChange={e => set(k, e.target.value)} /></div>;
+    return <MultiField key={k} label={tr(l)} value={d[k] || ""} onChange={v => set(k, v)} options={o.map(([value, label]) => ({ value, label: tr(label) }))} />; };
+  const txt = (k: string, l: string, ph?: string) => <div key={k} className="flex w-full flex-col gap-1.5"><Label htmlFor={"or-" + k} className="font-medium">{tr(l)}</Label><Input id={"or-" + k} placeholder={ph ? tr(ph) : ""} value={d[k] || ""} onChange={e => set(k, e.target.value)} /></div>;
   return (
     <Drawer open={open} onOpenChange={o => !o && onClose()}>
       <DrawerContent className="sm:max-w-md">
-        <DrawerHeader><DrawerTitle>Filters</DrawerTitle></DrawerHeader>
+        <DrawerHeader><DrawerTitle>{tr("Filters")}</DrawerTitle></DrawerHeader>
         <DrawerBody className="-mx-6 space-y-7 overflow-y-auto px-6">
-          {!noDate && <section className="space-y-3"><H t="When" /><div><p className="mb-2 text-sm font-medium text-gray-900 dark:text-gray-50">Business date</p><RangeInput from={d.from || ""} to={d.to || ""} onChange={(a, b) => setD(x => { const n = { ...x }; if (a) { n.from = a; n.to = b || a; } else { delete n.from; delete n.to; } return n; })} /></div></section>}
+          {!noDate && <section className="space-y-3"><H t="When" /><div><p className="mb-2 text-sm font-medium text-gray-900 dark:text-gray-50">{tr("Business date")}</p><RangeInput from={d.from || ""} to={d.to || ""} onChange={(a, b) => setD(x => { const n = { ...x }; if (a) { n.from = a; n.to = b || a; } else { delete n.from; delete n.to; } return n; })} /></div></section>}
           <section className="space-y-3"><H t="Device" />{chooser("device")}</section>
           <section className="space-y-3"><H t="Order" /><div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{chooser("status")}{chooser("type")}{chooser("ahead")}</div></section>
           <section className="space-y-3"><H t="Source and payment" /><div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{chooser("source")}{chooser("channel")}{chooser("pay")}</div></section>
@@ -199,8 +200,8 @@ export function FilterPanel({ open, F, opts, onApply, onClose, noDate }: { open:
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{txt("ref", "Reference", "e.g. 100045")}{txt("num", "Number", "Order number")}{txt("cust", "Customer", "Name or phone")}{txt("rnotes", "Receipt notes")}{txt("knotes", "Kitchen notes")}</div></section>
         </DrawerBody>
         <DrawerFooter className="-mx-6 -mb-2 gap-2 border-t border-gray-200 px-6 pt-4 dark:border-gray-800">
-          <Button type="button" variant="ghost" className="sm:me-auto" onClick={() => setD(x => keepOut(x))}>Reset all</Button>
-          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="button" onClick={() => onApply(d)}>Show orders</Button>
+          <Button type="button" variant="ghost" className="sm:me-auto" onClick={() => setD(x => keepOut(x))}>{tr("Reset all")}</Button>
+          <Button type="button" variant="secondary" onClick={onClose}>{tr("Cancel")}</Button><Button type="button" onClick={() => onApply(d)}>{tr("Show orders")}</Button>
         </DrawerFooter>
       </DrawerContent>
     </Drawer>
