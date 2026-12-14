@@ -34,6 +34,8 @@ const STATUS: Record<string, [string, "default" | "success" | "warning" | "error
 const p2 = (n: number) => String(n).padStart(2, "0");
 /** the time of a moment as HH:MM on the business's clock */
 const hm = (t: string, tz: string) => { const w = wall(t, tz); return p2(w.h) + ":" + p2(w.m); };
+/** the same, as shown: 12-hour with AM/PM ("7:30 PM") */
+const hm12 = (t: string, tz: string) => { const w = wall(t, tz); return (w.h % 12 || 12) + ":" + p2(w.m) + " " + (w.h < 12 ? "AM" : "PM"); };
 /** the store's tables (Manage → Stores → Sections & Tables), by name */
 const tablesAt = (s: S, b: string) => (((s.settings.find(x => x.id === "tables") || {}) as any)[b] || []).map((t: any) => ({ name: String(t?.name || "").trim(), section: t?.section || "", seats: +t?.seats || 0 })).filter((t: any) => t.name) as { name: string; section: string; seats: number }[];
 export default function ReservationsPage() {
@@ -72,12 +74,12 @@ export default function ReservationsPage() {
           {!rows.length ? <EmptyState text={s.reservations.some(r => !r.deleted) ? "No reservations here for this day." : "No reservations yet. Book a table here or on the register's Tables screen; the register shows the next ones on its tables."} />
             : <Table className="min-w-full"><TableHead><TableRow>{["Time", "Guest", "Party", "Store", "Tables", "Status"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}<TableHeaderCell /></TableRow></TableHead>
               <TableBody>{rows.map(r => <TableRow key={r.id} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing} onClick={() => setForm(r)} {...rowKeys(() => setForm(r))}>
-                <TableCell className="font-medium tabular-nums text-gray-900 dark:text-gray-50">{hm(r.at, tz)}<span className="block text-xs font-normal text-gray-500 dark:text-gray-400">{+r.minutes || 90} min</span></TableCell>
+                <TableCell className="font-medium tabular-nums text-gray-900 dark:text-gray-50">{hm12(r.at, tz)}<span className="block text-xs font-normal text-gray-500 dark:text-gray-400">{+r.minutes || 90} min</span></TableCell>
                 <TableCell className="whitespace-normal"><span className="block font-medium text-gray-900 dark:text-gray-50">{r.customerName || "—"}</span>{r.phone && <span className="text-xs text-gray-500 dark:text-gray-400">{r.phone}</span>}{r.notes && <span className="block text-xs text-gray-500 dark:text-gray-400">{String(r.notes).slice(0, 80)}</span>}</TableCell>
                 <TableCell className="tabular-nums">{r.party}</TableCell>
                 <TableCell>{storeName(r.branchId)}</TableCell>
                 <TableCell className="whitespace-normal">{(r.tables || []).length ? r.tables.join(", ") : <span className="text-gray-500 dark:text-gray-400">Any</span>}</TableCell>
-                <TableCell><Badge variant={(STATUS[r.status] || STATUS.booked)[1]}>{(STATUS[r.status] || STATUS.booked)[0]}</Badge>{r.status === "seated" && r.seatedAt ? <span className="block text-xs text-gray-500 dark:text-gray-400">at {hm(r.seatedAt, tz)}</span> : null}</TableCell>
+                <TableCell><Badge variant={(STATUS[r.status] || STATUS.booked)[1]}>{(STATUS[r.status] || STATUS.booked)[0]}</Badge>{r.status === "seated" && r.seatedAt ? <span className="block text-xs text-gray-500 dark:text-gray-400">at {hm12(r.seatedAt, tz)}</span> : null}</TableCell>
                 <TableCell className="text-end"><div className="flex justify-end gap-2">{r.status === "booked" ? <>
                   <Button type="button" variant="secondary" onClick={e => { e.stopPropagation(); void setStatus(r, "seated"); }} className="px-2.5 py-1.5">Seated</Button>
                   <Button type="button" variant="secondary" onClick={e => { e.stopPropagation(); void setStatus(r, "no_show"); }} className="px-2.5 py-1.5">No-show</Button></>
@@ -125,7 +127,7 @@ function ResForm({ r, s, tz, day, by, onClose }: { r: Row | null; s: S; tz: stri
                 return <button key={t.name} type="button" aria-pressed={on} onClick={() => setTbl(on ? tbl.filter(x => x !== t.name) : [...tbl, t.name])}
                   className={cx("rounded-md border px-2.5 py-1 text-sm", on ? "border-blue-500 bg-blue-50 text-blue-700 dark:border-blue-500 dark:bg-blue-500/10 dark:text-blue-400" : "border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:text-gray-300 hover:dark:bg-gray-900")}>{t.name}{t.seats ? <span className="ms-1 text-xs text-gray-500 dark:text-gray-400">· {t.seats}</span> : null}</button>; })}</div></div>)}</div> : null}</F>
           {clash.length > 0 && <Callout className="col-span-full" variant="warning" title="A table is already booked then">
-            {clash.map(x => <p key={x.id}>{(x.tables || []).filter((t: string) => tbl.includes(t)).join(", ")}: {x.customerName || x.phone || "a booking"} at {hm(String(x.at), tz)} ({x.party} guests)</p>)}</Callout>}
+            {clash.map(x => <p key={x.id}>{(x.tables || []).filter((t: string) => tbl.includes(t)).join(", ")}: {x.customerName || x.phone || "a booking"} at {hm12(String(x.at), tz)} ({x.party} guests)</p>)}</Callout>}
           <F l="Notes" full><Textarea rows={2} maxLength={500} placeholder="e.g. Birthday, high chair" value={v.notes} onChange={e => set("notes", e.target.value)} /></F>
           {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}
           <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
