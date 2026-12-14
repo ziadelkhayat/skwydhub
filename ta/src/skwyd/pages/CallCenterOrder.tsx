@@ -248,7 +248,8 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
     const bs: any = D.brandSet(brand || s!.branches.find(b => b.id === branch)?.brandId || "");
     if ((bs.ccInactiveTypes || []).includes(type)) return setErr(`${type === "delivery" ? "Delivery" : "Pickup"} orders aren't taken by the call center for this brand.`);
     const sent = status !== "draft";
-    if (status === "pending" && (!o || o.status === "draft")) { const bb = s!.branches.find(x => x.id === branch); if (bb && !brOpen(bb, tz)) { const hh = brHours(bb, tz); return setErr(`${bb.name} is closed now${hh ? " (" + hh + ")" : ""}. Save it as a draft and send it when the store opens.`); } }
+    // a new order, a draft or an online order waiting for the call center is only sent to a store that is open now
+    if (status === "pending" && (!o || o.status === "draft" || o.status === "review")) { const bb = s!.branches.find(x => x.id === branch); if (bb && !brOpen(bb, tz)) { const hh = brHours(bb, tz); return setErr(`${bb.name} is closed now${hh ? " (" + hh + ")" : ""}. ` + (o?.status === "review" ? "Accept it when the store opens, or decline it." : "Save it as a draft and send it when the store opens.")); } }
     if (sent && D.brands.length && !brand) return setErr("Choose the brand."); if (sent && !branch) return setErr("Pick the store that will prepare this order.");
     if (sent && !cart.length) return setErr("Add at least one item.");
     if (sent && delMiss.length) return setErr("Delivery address needs the " + delMiss.map(x => x[1]).join(", ").replace(/, ([^,]*)$/, " and $1") + ".");
