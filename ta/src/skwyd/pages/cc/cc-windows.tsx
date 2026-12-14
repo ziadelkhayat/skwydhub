@@ -250,7 +250,7 @@ export function HistoryGrid({ list, money, onPick, on, top }: { list: any[]; mon
   return <div className="space-y-6">{groups.filter(g => g[1].length).map(([g, l]) => <section key={g}>
     <h3 className="mb-2 text-sm font-semibold text-gray-900 dark:text-gray-50">{g} <span className="font-normal text-gray-500 dark:text-gray-400">({l.length})</span></h3>
     <div className="grid grid-cols-2 gap-3">{l.map(o => { const st = HS[o.status] || [o.status, "neutral"], bad = ["void", "declined", "merged"].includes(o.status), d = o.created_at || o.createdAt, tp = o.type === "delivery" ? "Delivery" : o.type === "pickup" ? "Pickup" : o.type === "dinein" ? "In Store" : o.type;
-      return <Card key={o.id} asChild className={cx("block p-4 hover:bg-gray-50 dark:hover:bg-gray-900", on === o.id && "border-blue-500 ring-2 ring-blue-200 dark:border-blue-500 dark:ring-blue-700/30")}><button type="button" disabled={!onPick} onClick={() => onPick?.(o)}>
+      return <Card key={o.id} asChild className={cx("block p-4 hover:bg-gray-50 dark:hover:bg-gray-900", on === o.id && "border-blue-500 dark:border-blue-500")}><button type="button" disabled={!onPick} onClick={() => onPick?.(o)}>
         <span className={cx("grid items-start gap-x-4 text-sm", top ? "grid-cols-[minmax(0,1fr)_auto_auto_auto]" : "grid-cols-[minmax(0,1fr)_auto_auto]")}>
           <span className="min-w-0"><span className="block truncate font-semibold text-gray-900 dark:text-gray-50">{tp}</span>
             <span className="block text-xs text-gray-500 dark:text-gray-400">{d ? dmy(dayOf(d, tz)) + " · " + hm(d, tz) : "—"}</span></span>
