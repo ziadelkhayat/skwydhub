@@ -212,9 +212,10 @@ export const CRUD: Record<string, CrudCfg> = {
     filters: () => [{ k: "name", l: "Name", get: r => r.name + " " + (r.nameAr || "") }, { k: "ref", l: "Reference", get: r => r.reference }, { k: "created", l: "Created After", t: "date", get: r => r.createdAt }],
     tabs: [["all", "All", r => live(r) && !r.channel], ["deleted", "Deleted", r => del(r) && !r.channel]],
     search: r => r.name + " " + (r.reference || ""),
-    cols: [{ h: "Name", cell: r => <B>{r.name}</B> }, ref,
+    cols: [{ h: "", cell: r => r.imageUrl ? <img src={r.imageUrl} alt="" className="size-12 max-w-none rounded object-cover" /> : <span className="block size-12 rounded bg-gray-100 dark:bg-gray-900" /> },   // Foodics: a category's 48px picture in its own column
+      { h: "Name", cell: r => <B>{r.name}</B> }, ref,
       { h: "Products", cell: (r, s) => <XLink className="text-blue-600 dark:text-blue-500 hover:underline" to={"/products?cat=" + r.id} onClick={e => e.stopPropagation()}>Products ({s.products.filter(p => live(p) && p.categoryId === r.id).length})</XLink> }, created],
-    fields: [{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name Localized" }, { k: "reference", l: "Reference" }],
+    fields: [{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name Localized" }, { k: "reference", l: "Reference" }, { k: "imageUrl", l: "Image", t: "image" }],
   },
   products: {
     col: "products", title: "Items", one: "Item", bulkEdit: true, needs: ["categories", "tax_groups", "modifiers", "settings", "inv_items"], detail: "/item", urlFilter: ["cat", "categoryId"], io: ITEM_IO,
