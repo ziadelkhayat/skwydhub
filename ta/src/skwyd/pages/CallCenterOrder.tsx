@@ -157,11 +157,12 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
   const dx = { S: { settings: s.settings, products: s.products }, device: { branchId: branch }, branch: null, otype: type } as any;   // the POS rules' register context, from this order
   const dsHereOk = (d: any) => (!(d.branchIds || []).length || d.branchIds.includes(branch)) && (!(d.orderTypes || []).length || d.orderTypes.includes(type));
   let left = gross0;   // several add up, each on the order as it is; never more than the order (the last ones shrink)
-  const picks = discPicks.map(z => { const d0 = dsList.find(y => y.id === z.id && !y.deleted), d = d0 && z.coupon ? couponSet(d0, { ...z.coupon, name: z.name }) : d0;
+  const picks: { z: DiscKept; name: string; pct: number; a: number; why: string }[] = [];
+  for (const z of discPicks) { const d0 = dsList.find(y => y.id === z.id && !y.deleted), d = d0 && z.coupon ? couponSet(d0, { ...z.coupon, name: z.name }) : d0;
     const name = z.name || d?.name || "Discount", pct = d && d.type !== "fixed" ? +(d.open ? z.val || 0 : d.amount || 0) : 0;
     const r = !d ? { amt: 0, why: "Discount removed" } : !z.coupon && !dsHereOk(d) ? { amt: 0, why: "Not for this store or order type" } : dsCalc(dx, cart, d, z.val);
     const a = +Math.min(left, r.amt).toFixed(priceDec()); left = +(left - a).toFixed(priceDec());
-    return { z, name, pct, a, why: r.amt > 0 ? "" : r.why || "Not for this order" }; });
+    picks.push({ z, name, pct, a, why: r.amt > 0 ? "" : r.why || "Not for this order" }); }
   const manual = picks.length ? picks.reduce((x, p) => x + p.a, 0) : discType === "amt" ? Math.min(+disc || 0, gross0) : gross0 * (+disc || 0) / 100;
   const discOff = cart.length ? picks.filter(p => p.why).map(p => `${p.name} isn't applied: ${p.why}`).join(". ") : "";   // said once when it stops fitting
   const hasDisc = disc > 0 || discPicks.length > 0;
