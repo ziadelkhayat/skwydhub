@@ -37,8 +37,8 @@ const ago = (t?: string) => { if (!t) return "—"; const d = Math.floor((Date.n
 const tel = (p: string) => String(p || "").replace(/^\+961(\d{1,2})(\d{3})(\d{3})$/, "+961 $1 $2 $3");
 const CF_LBL: Record<string, string> = { name: "Name", phone: "Phone", email: "Email", tag: "Tag", orders: "Has orders", black: "Blacklisted", loyalty: "Loyalty", house: "House account" };
 const YN: Record<string, string> = { yes: "Yes", no: "No" };
-const H = ({ t }: { t: string }) => <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{t}</h3>;
-// Customers Filters: a Tremor side panel (the Updated after date sits outside it)
+const H = ({ t }: { t: string }) => <h3 className="in-[.bo]:hidden text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{t}</h3>;
+// Customers Filters: a Tremor side panel (Updated after is also outside it, except in the back office)
 function CustFilters({ open, F, onApply, onClose }: { open: boolean; F: Record<string, string>; onApply: (f: Record<string, string>) => void; onClose: () => void }) {
   const [d, setD] = useState<Record<string, string>>({ ...F }), [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) { setWasOpen(open); if (open) setD({ ...F }); }   // opening the panel starts from the filters in use
@@ -50,11 +50,11 @@ function CustFilters({ open, F, onApply, onClose }: { open: boolean; F: Record<s
       <DrawerContent centered className="sm:max-w-md">
         <DrawerHeader><DrawerTitle>Filter</DrawerTitle></DrawerHeader>
         <DrawerBody className="-mx-6 space-y-7 overflow-y-auto px-6">
-          <section className="space-y-3"><H t="Find" /><div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{txt("name")}{txt("phone", "e.g. 70123456")}{txt("email")}{txt("tag", "e.g. VIP")}</div></section>
+          <section className="space-y-3"><H t="Find" /><div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{txt("name")}{txt("phone", "e.g. 70123456")}{txt("email")}{txt("tag", "e.g. VIP")}<div className="flex w-full flex-col gap-1.5"><Label className="font-medium">Updated after</Label><DateInput placeholder="Updated after" value={d.updated || ""} onChange={v => set("updated", v)} /></div></div></section>
           <section className="space-y-3"><H t="Customer" /><div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{yn("orders")}{yn("black")}{yn("loyalty")}{yn("house")}</div></section>
         </DrawerBody>
         <DrawerFooter className="-mx-6 -mb-2 gap-2 border-t border-gray-200 px-6 pt-4 dark:border-gray-800">
-          <Button type="button" variant="ghost" className="sm:me-auto" onClick={() => setD(x => (x.updated ? { updated: x.updated } : {}) as Record<string, string>)}>Reset all</Button>
+          <Button type="button" variant="ghost" className="sm:me-auto" onClick={() => setD({})}>Reset all</Button>
           <Button type="button" variant="secondary" onClick={onClose}>Close</Button><Button type="button" onClick={() => onApply(d)}>Apply</Button>
         </DrawerFooter>
       </DrawerContent>
@@ -79,7 +79,7 @@ export default function CustomersPage() {
       if (error) setErr(error.message); else { setErr(""); setRows((data as any)?.rows || []); setCount((data as any)?.count || 0); } }, q ? 250 : 0);
     return () => { off = true; clearTimeout(t); }; }, [tab, q, page, tick, F]);
   const cols: DTColumn<any>[] = [
-    { id: "name", title: "Name", value: c => c.name || "", hideable: false, cell: c => <><span className="font-medium text-gray-900 dark:text-gray-50">{c.name || "Unnamed"}</span>{c.blacklisted && <Badge variant="error" className="ms-2">Blacklisted</Badge>}
+    { id: "name", title: "Name", value: c => c.name || "", hideable: false, cell: c => <><span className="font-medium text-gray-900 in-[.bo]:font-normal dark:text-gray-50">{c.name || "Unnamed"}</span>{c.blacklisted && <Badge variant="error" className="ms-2">Blacklisted</Badge>}
       {(c.tags || []).length > 0 && <span className="mt-1 flex gap-1">{c.tags.map((t: string) => <Badge key={t}>{t}</Badge>)}</span>}</> },
     { id: "phone", title: "Phone", value: c => c.phone || "", cell: c => tel(c.phone) },
     { id: "email", title: "Email", value: c => c.email || "", cell: c => c.email || "—" },
@@ -104,7 +104,7 @@ export default function CustomersPage() {
           server={{ page, total: Math.max(count, (page - 1) * PER + rows.length), onPage: setPage, search: q, onSearch: v => { setQ(v); setPage(1); } }}
           searchPlaceholder={false}
           toolbar={<TabRow className="self-start">{TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => { setTab(k as any); setPage(1); }}>{l}</button></TabNavigationLink>)}</TabRow>}
-          tools={<><div className="w-44"><DateInput placeholder="Updated after" value={F.updated || ""} onChange={v => { setF(f => { const n = { ...f }; if (v) n.updated = v; else delete n.updated; return n; }); setPage(1); }} /></div><Button type="button" variant="secondary" className="gap-2" onClick={() => setFOpen(true)}><MdFilterAlt className="size-5" />Filter{nF ? <Badge className="ms-1">{nF}</Badge> : null}</Button></>}
+          tools={<><div className="w-44 in-[.bo]:hidden"><DateInput placeholder="Updated after" value={F.updated || ""} onChange={v => { setF(f => { const n = { ...f }; if (v) n.updated = v; else delete n.updated; return n; }); setPage(1); }} /></div><Button type="button" variant="secondary" className="gap-2" onClick={() => setFOpen(true)}><MdFilterAlt className="size-5" />Filter{nF ? <Badge className="ms-1">{nF}</Badge> : null}</Button></>}
           onRowClick={c => openWin("/customer?id=" + c.id)}
           rowActions={[{ label: "Open", onSelect: c => openWin("/customer?id=" + c.id) }, { label: "Edit", onSelect: async c => { const { data, error } = await sb.from("customers").select("*").eq("id", c.id).maybeSingle(); if (error || !data) return toast("Couldn't load this customer.", "error"); setEdit(data); } }]}
           searchEnd

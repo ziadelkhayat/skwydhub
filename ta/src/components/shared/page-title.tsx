@@ -9,7 +9,7 @@ const SLOT = "page-actions";
 
 export function PageTitle({ title }: { title: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div className="mb-6 in-[.bo]:mb-16 flex flex-wrap items-center justify-between gap-3">
       <h1 className="text-[28px] leading-10 font-normal break-words text-black dark:text-gray-50">{title}</h1>
       <div id={SLOT} className="flex flex-wrap items-center gap-2 empty:hidden" />
     </div>

@@ -98,12 +98,12 @@ export function DataTable<T>({
     for (const c of columns) out.push({
       id: c.id,
       accessorFn: (r: T) => (c.value ? c.value(r) : c.cell ? sortValue(c.cell(r)) : ""),
-      header: ({ column }) => <DataTableColumnHeader column={column} title={c.title} className={c.num ? "justify-end" : undefined} />,
+      header: ({ column }) => <DataTableColumnHeader column={column} title={c.title} className={c.num ? "justify-end in-[.bo]:justify-start" : undefined} />,
       cell: ({ row, getValue }) => (c.cell ? c.cell(row.original) : (getValue() as React.ReactNode)),
       enableSorting: c.sortable !== false,
       enableHiding: c.hideable !== false,
       filterFn: includesFilter,
-      meta: { displayName: c.title, className: cx(c.num ? "text-right tabular-nums" : "text-left", c.className) },
+      meta: { displayName: c.title, className: cx(c.num ? "text-right tabular-nums in-[.bo]:text-left" : "text-left", c.className) },
     });
     if (rowActions?.length) out.push({
       id: "actions",

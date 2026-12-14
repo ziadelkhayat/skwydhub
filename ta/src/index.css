@@ -263,3 +263,5 @@ html.bo :is(input, select, textarea):not([type=checkbox]):not([type=radio]):not(
   html.bo [role="dialog"]:not(.p-0) :is(div[class*="justify-end"], [data-slot="dialog-footer"]):last-child:has(> button) { margin: 8px -24px -24px; padding: 16px 20px; border-top: 1px solid var(--color-gray-200); }
   html.bo.dark [role="dialog"]:not(.p-0) > [data-slot="dialog-header"], html.bo.dark [role="dialog"]:not(.p-0) :is(div[class*="justify-end"], [data-slot="dialog-footer"]):last-child:has(> button) { border-color: var(--color-gray-800); }
 }
+/* Foodics list cells are all regular weight, the first column included */
+html.bo table:not([role=grid]) td :is(.font-medium, .font-semibold) { font-weight: 400; }
