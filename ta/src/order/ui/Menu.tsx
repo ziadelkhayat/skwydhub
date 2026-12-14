@@ -11,7 +11,7 @@ import { useOrder } from "../lib/store";
 import type { Product } from "../lib/types";
 import { nowMs } from "@/lib/util";
 
-const qaBtn = "size-8 rounded-full border-0 p-0 [&>svg]:size-4";
+const qaBtn = "size-9 p-0 [&>svg]:size-4";
 
 /** quick add: "+" adds straight to the basket (items with options open their page); once added it becomes − qty + */
 function QuickAdd({ p }: { p: Product }) {
@@ -26,11 +26,11 @@ function QuickAdd({ p }: { p: Product }) {
   };
   const stop = (f: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); f(); };
   return n
-    ? <span className="flex items-center gap-1 rounded-full bg-white p-0.5 shadow-md ring-1 ring-gray-200 dark:bg-gray-950 dark:ring-gray-800" onClick={e => e.stopPropagation()}>
-        <Button variant="ghost" type="button" className={cx(qaBtn, "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-900")} onClick={stop(() => go(false))} aria-label={`${n > 1 ? "One less" : "Remove"} ${p.name}`}>{n > 1 ? <RiSubtractLine /> : <RiDeleteBinLine />}</Button>
-        <b key={n} className="animate-pop min-w-4 text-center text-sm font-semibold tabular-nums text-gray-900 dark:text-gray-50">{n}</b>
-        <Button type="button" className={cx(qaBtn, "shadow-none")} onClick={stop(() => go(true))} aria-label={`One more ${p.name}`}><RiAddLine /></Button></span>
-    : <Button variant="secondary" type="button" className={cx(qaBtn, "size-9 bg-white text-blue-600 shadow-md ring-1 ring-gray-200 hover:bg-gray-50 dark:bg-gray-950 dark:text-blue-400 dark:ring-gray-800 dark:hover:bg-gray-900 [&>svg]:size-5")} onClick={stop(() => go(true))} aria-label={`Add ${p.name}`}><RiAddLine /></Button>;
+    ? <span className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
+        <Button variant="secondary" type="button" className={qaBtn} onClick={stop(() => go(false))} aria-label={`${n > 1 ? "One less" : "Remove"} ${p.name}`}>{n > 1 ? <RiSubtractLine /> : <RiDeleteBinLine />}</Button>
+        <b className="flex h-9 min-w-9 items-center justify-center rounded-md border border-gray-300 bg-white px-2 text-sm font-semibold tabular-nums text-gray-900 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50">{n}</b>
+        <Button type="button" className={qaBtn} onClick={stop(() => go(true))} aria-label={`One more ${p.name}`}><RiAddLine /></Button></span>
+    : <Button variant="secondary" type="button" className={qaBtn} onClick={stop(() => go(true))} aria-label={`Add ${p.name}`}><RiAddLine /></Button>;
 }
 
 export function ItemCard({ p, grid }: { p: Product; grid: boolean }) {
