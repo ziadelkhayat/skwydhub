@@ -85,7 +85,7 @@ const cp1252 = (t: string) => Array.from(simple(t)).map(ch => { const c = ch.cod
 const fits = (t: string) => Array.from(simple(t)).every(ch => { const c = ch.codePointAt(0)!; return c < 0x80 || (c >= 0xa0 && c <= 0xff) || CP1252[c] != null; });
 const unb64 = (s: string) => { const b = atob(s), out: number[] = new Array(b.length); for (let i = 0; i < b.length; i++) out[i] = b.charCodeAt(i); return out; };
 const DOTS = W * 12;   // the printer's font is 12 dots wide: a picture line is as wide as the text lines
-export async function escpos(text: string, copies = 1) {
+async function escpos(text: string, copies = 1) {
   const body: number[] = [];
   for (const ln of text.replace(/\r/g, "").split("\n")) {
     if (!fits(ln) && RawPrinter?.raster) { try { body.push(...unb64(await RawPrinter.raster(ln, DOTS, W))); continue; } catch { /* printed as text below */ } }

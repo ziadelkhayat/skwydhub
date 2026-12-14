@@ -1,7 +1,7 @@
 // Tasks (given by the manager, ticked when done) and Guides (knowledge base written in the back office) — team.html viewTasks / viewKb / openKb.
 import { useEffect, useState } from "react";
-import { Image, Linking, Pressable, ScrollView, TextInput, View } from "react-native";
-import { bizToday, dmy, LS, rpc, sb, ymd } from "../lib/sb";
+import { Image, Linking, Pressable, ScrollView, View } from "react-native";
+import { bizToday, dmy, LS, rpc, sb } from "../lib/sb";
 import { useTeam } from "../lib/team";
 import { C, R } from "../lib/theme";
 import { Avatar, BackBtn, Btn, Callout, Card, Input, T } from "./kit";

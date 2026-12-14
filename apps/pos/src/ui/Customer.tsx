@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { addrJoin, addrParts, custMissing, money, normPhone, phoneVariants, posSources, type Addr, type Cust, type OType } from "../lib/pos";
 import { phoneCheck, phoneOk } from "../lib/phone";
-import { TextInput, useKbHeight } from "./Keyboard";
+import { useKbHeight } from "./Keyboard";
 import { chName, srcName } from "./Boards";
 import { useStore } from "../lib/store";
 import { C, R } from "../lib/theme";

@@ -2,14 +2,14 @@
 import { lsSet } from "./data";
 import type { Menu, Theme } from "./types";
 
-export function lum(hex?: string) {
+function lum(hex?: string) {
   const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(hex || ""); if (!m) return 0;
   const c = [1, 2, 3].map(i => { const v = parseInt(m[i], 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 }
 export const accOf = (t?: Theme) => (/^#[\da-f]{6}$/i.test(t?.accent || "") ? (t!.accent as string) : "#185fa5");
 const dq = matchMedia("(prefers-color-scheme: dark)");
-export const isDark = (t?: Theme) => t?.bg === "dark" || (t?.bg === "auto" && dq.matches);
+const isDark = (t?: Theme) => t?.bg === "dark" || (t?.bg === "auto" && dq.matches);
 
 /** the brand's logo, else its first letter on the brand colour (tab icon, home-screen icon) */
 export function appIcon(m: Menu, size: number) {

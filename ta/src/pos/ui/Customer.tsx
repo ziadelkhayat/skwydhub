@@ -28,7 +28,7 @@ const H = ({ children }: { children: ReactNode }) => <h3 className="text-base fo
 
 const fmtD = (t: string) => { const d = new Date(t); return `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`; };
 // the phone: the country code (with the country name) and the number in two boxes, labels inside (also used by the Call Center)
-export function PhoneField({ value, onChange, disabled, autoFocus }: { value: string; onChange: (v: string) => void; disabled?: boolean; autoFocus?: boolean }) {
+function PhoneField({ value, onChange, disabled, autoFocus }: { value: string; onChange: (v: string) => void; disabled?: boolean; autoFocus?: boolean }) {
   const [cc, setCc] = useState(splitPhone(value).cc), n = splitPhone(value).n;
   const local = (v: string) => { const d = v.replace(/[^\d+]/g, ""); if (d.startsWith("+")) return onChange(d); onChange(d ? cc + d.replace(/^0+/, "") : ""); };
   return (
@@ -44,7 +44,7 @@ const HS: Record<string, [string, string]> = { active: ["Active", "bg-blue-50 te
   returned: ["Returned", "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400"], refund: ["Returned", "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400"],
   declined: ["Declined", "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400"], void: ["Void", "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400"],
   merged: ["Merged", "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"], draft: ["Draft", "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"] };
-export function HistoryGrid({ list, money, onPick, on, top }: { list: any[]; money: (n: number) => string; onPick?: (o: any) => void; on?: string; top?: (o: any) => [string, string] }) {   // top: the store and the brand (the Call Center): a column with the brand large and the store under it
+function HistoryGrid({ list, money, onPick, on, top }: { list: any[]; money: (n: number) => string; onPick?: (o: any) => void; on?: string; top?: (o: any) => [string, string] }) {   // top: the store and the brand (the Call Center): a column with the brand large and the store under it
   const groups: [string, any[]][] = HG.map(([g, sts]) => [g, list.filter(o => sts.includes(o.status))]);
   return <div className="space-y-5">{groups.filter(g => g[1].length).map(([g, l]) => <section key={g}>
     <h3 className="mb-2 text-base font-semibold text-gray-900 dark:text-gray-50">{g} <span className="font-normal text-gray-500 dark:text-gray-400">({l.length})</span></h3>

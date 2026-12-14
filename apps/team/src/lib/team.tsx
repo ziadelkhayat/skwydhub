@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { AppState } from "react-native";
 import { hm, isNet, LS, rpc, sb } from "./sb";
 
-export type Me = { id: string; name: string; branches: { id: string; name: string; lat?: number; lng?: number }[]; open?: { at: string; branchId: string; late?: number } | null;
+type Me = { id: string; name: string; branches: { id: string; name: string; lat?: number; lng?: number }[]; open?: { at: string; branchId: string; late?: number } | null;
   leaveDays?: number; leaveUsed?: number; canChat?: boolean; canGroup?: boolean; canChannel?: boolean; [k: string]: any };
 // a break tap (kind "break"; in: true starts the break) waits in the same queue, so it is sent after the clock-in it belongs to
 export type Punch = { lat: number; lng: number; acc: number; at: string; in: boolean; branchId: string; kind?: "break" };
