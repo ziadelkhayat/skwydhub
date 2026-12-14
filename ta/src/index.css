@@ -244,14 +244,14 @@ html.bo {
 }
 /* Foodics measurements (unlayered so they win over the table classes): 16px text, #1c1c1e ink, cells padded 20px (24px before the first column), bold headers */
 html.bo body { color: var(--color-gray-900); }
-html.bo table th, html.bo table td { font-size: 16px; line-height: 24px; padding: 20px; }
-html.bo table :is(th, td):first-child { padding-left: 24px; }
-html.bo table th :is(button, div) { min-height: 0 !important; height: 24px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
-html.bo table th button { border: 0 !important; box-shadow: none !important; }
-html.bo table th { font-weight: 700; color: var(--color-gray-900); white-space: nowrap; }
-html.bo:not(.dark) table td { color: var(--color-gray-900); }
-html.bo.dark table th, html.bo.dark table td { color: var(--color-gray-50); }
-html.bo:not(.dark) table th, html.bo:not(.dark) table td { border-color: var(--color-gray-300); }
+html.bo table:not([role=grid]) th, html.bo table:not([role=grid]) td { font-size: 16px; line-height: 24px; padding: 20px; }
+html.bo table:not([role=grid]) :is(th, td):first-child { padding-left: 24px; }
+html.bo table:not([role=grid]) th :is(button, div) { min-height: 0 !important; height: 24px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+html.bo table:not([role=grid]) th button { border: 0 !important; box-shadow: none !important; }
+html.bo table:not([role=grid]) th { font-weight: 700; color: var(--color-gray-900); white-space: nowrap; }
+html.bo:not(.dark) table:not([role=grid]) td { color: var(--color-gray-900); }
+html.bo.dark table:not([role=grid]) th, html.bo.dark table:not([role=grid]) td { color: var(--color-gray-50); }
+html.bo:not(.dark) table:not([role=grid]) th, html.bo:not(.dark) table:not([role=grid]) td { border-color: var(--color-gray-300); }
 /* fields and their labels are 14px in Foodics (the rest of the text is 15–16px) */
 html.bo :is(input, select, textarea):not([type=checkbox]):not([type=radio]):not([type=search]) { font-size: 14px; }
 @layer components {
