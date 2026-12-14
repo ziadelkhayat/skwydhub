@@ -237,7 +237,8 @@ export const CRUD: Record<string, CrudCfg> = {
     tabs: allDel.map(([k, l, f]) => [k, l, (r: Row) => f(r) && !r.combo]) as CrudCfg["tabs"],   // combos have their own page
     search: (r, s) => r.name + " " + (r.sku || "") + " " + (s.categories.find(c => c.id === r.categoryId)?.name || ""),
     cols: [
-      { h: "Name", cell: r => <span className="flex items-center gap-3">{r.imageUrl ? <img src={r.imageUrl} alt="" className="size-10 rounded-lg object-cover" /> : <span className="size-10 rounded-lg bg-gray-100 dark:bg-gray-900" />}<B>{r.name}</B>{(r.variants || []).filter((v: any) => v.productId).length ? <Badge>{(r.variants || []).filter((v: any) => v.productId).length} variants</Badge> : null}</span> },
+      { h: "", cell: r => r.imageUrl ? <img src={r.imageUrl} alt="" className="size-12 max-w-none rounded object-cover" /> : <span className="block size-12 rounded bg-gray-100 dark:bg-gray-900" /> },   // Foodics: the 48px picture has its own column
+      { h: "Name", cell: r => <span className="flex items-center gap-3"><B>{r.name}</B>{(r.variants || []).filter((v: any) => v.productId).length ? <Badge>{(r.variants || []).filter((v: any) => v.productId).length} variants</Badge> : null}</span> },
       { h: "SKU", cell: r => r.sku || "" },
       { h: "Category", cell: (r, s) => s.categories.find(c => c.id === r.categoryId)?.name || "—" },
       { h: "Price", cell: r => r.pricingMethod === "open" ? "Open" : money(r.price) },
@@ -263,7 +264,8 @@ export const CRUD: Record<string, CrudCfg> = {
       { k: "active", l: "Active", t: "multi", opts: [["yes", "Yes"], ["no", "No"]], get: r => r.active !== false ? "yes" : "no" }],
     search: (r, s) => r.name + " " + (r.sku || "") + " " + (s.categories.find(c => c.id === r.categoryId)?.name || ""),
     cols: [
-      { h: "Name", cell: r => <span className="flex items-center gap-3">{r.imageUrl ? <img src={r.imageUrl} alt="" className="size-10 rounded-lg object-cover" /> : <span className="size-10 rounded-lg bg-gray-100 dark:bg-gray-900" />}<B>{r.name}</B></span> },
+      { h: "", cell: r => r.imageUrl ? <img src={r.imageUrl} alt="" className="size-12 max-w-none rounded object-cover" /> : <span className="block size-12 rounded bg-gray-100 dark:bg-gray-900" /> },   // Foodics: the 48px picture has its own column
+      { h: "Name", cell: r => <span className="flex items-center gap-3"><B>{r.name}</B></span> },
       { h: "SKU", cell: r => r.sku || "" },
       { h: "Category", cell: (r, s) => s.categories.find(c => c.id === r.categoryId)?.name || "—" },
       { h: "Choices", cell: r => { const g = (r.combo?.groups || []) as any[]; return g.length ? g.map(x => x.name || "Group").join(", ") : <span className="text-amber-600 dark:text-amber-500">No choices yet</span>; } },

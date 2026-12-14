@@ -265,3 +265,6 @@ html.bo :is(input, select, textarea):not([type=checkbox]):not([type=radio]):not(
 }
 /* Foodics list cells are all regular weight, the first column included */
 html.bo table:not([role=grid]) td :is(.font-medium, .font-semibold) { font-weight: 400; }
+/* Foodics list: 24px checkboxes, 24px space after the last column */
+html.bo table:not([role=grid]) :is(input[type=checkbox], button[role=checkbox]) { width: 24px; height: 24px; border-radius: 4px; }
+html.bo table:not([role=grid]) :is(th, td):last-child { padding-right: 24px; }
