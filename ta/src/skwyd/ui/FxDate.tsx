@@ -60,7 +60,7 @@ export function FxDate({ range = false, from, to = "", onChange, placeholder = "
                 {presets.map(p => <button key={p.label} type="button" onClick={() => done(p.from, p.to)} className="my-1 touch-manipulation rounded-lg border border-gray-200 px-2 py-1 text-center text-[14px] leading-6 pointer-coarse:py-2 hover:bg-gray-100 dark:border-gray-800 dark:hover:bg-gray-900">{p.label}</button>)}
               </div>
             ) : null}
-            <div className="w-[min(320px,calc(100vw-2rem))] p-3 sm:w-[212px] pointer-coarse:sm:w-[300px]">
+            <div className="w-[min(360px,calc(100vw-2rem))] p-3 sm:w-[212px] pointer-coarse:sm:w-[300px]">
               <div className="flex items-center justify-between pb-2 text-base font-semibold">
                 <button type="button" aria-label="Previous" onClick={() => move(-1)} className="px-2 py-[3px] leading-6 pointer-coarse:px-4 pointer-coarse:py-2">&lt;</button>
                 {months
@@ -80,17 +80,17 @@ export function FxDate({ range = false, from, to = "", onChange, placeholder = "
                     {Array.from({ length: 6 }, (_, r) => (
                       <tr key={r}>{cells.slice(r * 7, r * 7 + 7).map(c => {
                         const off = !!max && c.d > max, isT = c.d === today, inR = !!lo && c.d >= lo && c.d <= hi;
-                        const bg = isT ? "bg-blue-900 text-white rounded" : c.d === hover && start ? "bg-gray-200" : inR ? "bg-gray-300 dark:bg-gray-700" : "hover:bg-gray-200 dark:hover:bg-gray-800";
+                        const bg = isT ? "bg-blue-900 text-white rounded" + (c.d === start ? " ring-2 ring-blue-500 ring-inset" : "") : c.d === start ? "bg-gray-300 ring-2 ring-blue-500 ring-inset rounded dark:bg-gray-700" : c.d === hover && start ? "bg-gray-200" : inR ? "bg-gray-300 dark:bg-gray-700" : "hover:bg-gray-200 dark:hover:bg-gray-800";
                         return <td key={c.d} className="p-0">
                           <button type="button" disabled={off} onClick={() => pick(c.d)} onMouseEnter={() => start && setHover(c.d)}
-                            className={"h-[27px] w-full touch-manipulation select-none text-center leading-[27px] pointer-coarse:h-10 pointer-coarse:leading-10 " + bg + (c.out || off ? (isT ? "" : " text-gray-400") : "") + (off ? " cursor-default" : " cursor-pointer")}>{c.n}</button>
+                            className={"h-[27px] w-full touch-manipulation select-none text-center leading-[27px] max-sm:h-10 max-sm:leading-10 max-sm:text-[15px] pointer-coarse:h-10 pointer-coarse:leading-10 " + bg + (c.out || off ? (isT ? "" : " text-gray-400") : "") + (off ? " cursor-default" : " cursor-pointer")}>{c.n}</button>
                         </td>;
                       })}</tr>
                     ))}
                   </tbody>
                 </table>
               )}
-              {range && start && !months && <p className="mt-2 text-center text-[13px] text-gray-500 dark:text-gray-400">{start} – tap the last day{" "}
+              {range && start && !months && <p className="mt-2 text-center text-[13px] text-gray-500 sm:hidden pointer-coarse:block dark:text-gray-400">{start} – tap the last day{" "}
                 <button type="button" onClick={() => done(start, start)} className="text-blue-600 underline dark:text-blue-500">or just this day</button></p>}
             </div>
           </div>
