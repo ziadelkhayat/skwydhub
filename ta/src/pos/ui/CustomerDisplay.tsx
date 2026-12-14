@@ -72,7 +72,7 @@ export function CustomerDisplay() {
         {([["Subtotal", st.sub], ...(st.disc ? [[st.discName || "Discount", -st.disc]] : []), ...st.charges.map(c => [c.n, c.a]), ...(st.tax ? [["Tax", st.tax]] : [])] as [string, number][]).map(([l, v], i) =>
           <div key={i} className="flex justify-between gap-4 text-xl text-gray-600 dark:text-gray-400"><span className="truncate">{l}</span><span className="tabular-nums">{v < 0 ? "−" + cur(-v) : cur(v)}</span></div>)}
         <div className={cx("mt-3 rounded-xl px-6 py-5", st.st === "pay" ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-50")}>
-          <div className="text-lg font-medium opacity-80">{st.st === "pay" ? "Total to pay" : "Total"}</div>
+          <div className={cx("text-lg font-medium", st.st !== "pay" && "opacity-80")}>{st.st === "pay" ? "Total to pay" : "Total"}</div>
           <div className="text-5xl font-semibold tabular-nums">{cur(st.total)}</div></div>
         {st.taxIn ? <p className="text-base text-gray-500 dark:text-gray-400">Prices include tax of {cur(st.taxIn)}</p> : null}
       </aside>
