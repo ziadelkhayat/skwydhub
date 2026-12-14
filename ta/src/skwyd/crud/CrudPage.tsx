@@ -142,7 +142,7 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
           searchPlaceholder={cfg.noSearch || cfg.filters ? false : undefined}
           toolbar={cfg.tabs.length > 1 ? <>{cfg.tabs.length > 1 && <SegTabs value={tab} onChange={v => setTab(v)} items={cfg.tabs.map(t => [t[0], t[1]])} />}
           </> : undefined}
-          tools={cfg.filters ? <FiltersButton F={F} onClick={() => setFOpen(true)} /> : undefined}
+          tools={cfg.filters ? <FiltersButton F={F} onClick={() => setFOpen(true)} onClear={() => setF({})} /> : undefined}
           onRowClick={open}
           rowActions={[
             { label: cfg.detail ? "Open" : "Edit", onSelect: open },

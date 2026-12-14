@@ -1,6 +1,6 @@
 import { TabRow } from "../ui/Section";
 import { Label } from "@/components/tremor/Label";
-import { MdFileDownload, MdFilterAlt, MdHeadsetMic } from "react-icons/md";
+import { MdFileDownload, MdHeadsetMic } from "react-icons/md";
 import { chName } from "@/lib/channel";
 import { FilterSelect, MultiField, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
 // Orders: the same tabs, search, columns and order panel as the current portal (index.html viewOrders / ordQuery), in the Tremor layout.
@@ -24,6 +24,7 @@ import { StatusDot } from "@/pos/ui/StatusDot";
 import { extraSt } from "@/pos/ui/status-lib";
 import { addDay, bizDateOf, cutOf, dayStart, tzOf } from "../ui/date-lib";
 import { ORD_ST, SGRP, TYPE_LBL, bizDateTxt, camel, chkNo, ordRef, srcOf, tel, useBizDate, useOrderOpts } from "./orders-lib";
+import { FilterBtn } from "../ui/ListFilters";
 
 const ORD_TABS: [string, string][] = [["all", "All"], ["today", "Today"], ["draft", "Draft"], ["pending", "Pending"], ["active", "Active"], ["dispatched", "Dispatched"], ["ahead", "Ahead"], ["online", "API"]];
 const chlOf = (o: any) => chName(o);   // no channel saved = a POS order; a marketplace order shows the aggregator's name
@@ -168,7 +169,7 @@ export default function OrdersPage() {
           server={{ page, total: Math.max(count, (page - 1) * PER + rows.length), onPage: setPage, search: q, onSearch: v => { setQ(v); setPage(1); } }}
           searchPlaceholder={false}
           toolbar={<TabRow className="self-start">{ORD_TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => { setTab(k); setPage(1); }}>{l}</button></TabNavigationLink>)}</TabRow>}
-          tools={<Button type="button" variant="secondary" className="gap-2" onClick={() => setFOpen(true)}><MdFilterAlt className="size-5" />Filter{nF ? <Badge className="ms-1">{nF}</Badge> : null}</Button>}
+          tools={<FilterBtn count={nF} onClick={() => setFOpen(true)} onClear={() => { setF(f => keepOut(f)); setPage(1); }} />}
           onRowClick={o => openWin("/order?id=" + o.id)}
           rowActions={[{ label: "Open", onSelect: o => openWin("/order?id=" + o.id) }]}
           searchEnd
@@ -206,7 +207,7 @@ export function FilterPanel({ open, F, opts, onApply, onClose, noDate }: { open:
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{txt("ref", "Reference", "e.g. 100045")}{txt("num", "Number", "Order number")}{txt("cust", "Customer", "Name or phone")}{txt("rnotes", "Receipt notes")}{txt("knotes", "Kitchen notes")}</div></section>
         </DrawerBody>
         <DrawerFooter className="-mx-6 -mb-2 gap-2 border-t border-gray-200 px-6 pt-4 dark:border-gray-800">
-          <Button type="button" variant="ghost" className="sm:me-auto" onClick={() => setD(x => keepOut(x))}>Reset all</Button>
+          <Button type="button" variant="ghost" className="sm:me-auto in-[.bo]:hidden" onClick={() => setD(x => keepOut(x))}>Reset all</Button>
           <Button type="button" variant="secondary" onClick={onClose}>Close</Button><Button type="button" onClick={() => onApply(d)}>Apply</Button>
         </DrawerFooter>
       </DrawerContent>

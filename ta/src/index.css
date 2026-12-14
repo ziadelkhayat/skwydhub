@@ -283,3 +283,10 @@ html.bo .fx-sec > :has(table) :is(.overflow-x-auto, [class*="-mx-"]) { margin-le
 html.bo [role=dialog] > button[aria-label="Close"] { top: 14px; right: 16px; width: 36px; height: 36px; min-height: 0; padding: 0; border: 1px solid var(--color-gray-400); border-radius: 9999px; background: transparent; display: flex; align-items: center; justify-content: center; }
 /* Foodics form labels: 14px, regular weight, everywhere in the back office */
 html.bo label:is(.font-medium, .font-semibold) { font-weight: 400; font-size: 14px; line-height: 24px; }
+/* Foodics filter pop-up (console.foodics.com › Orders › Filter): 384px wide, 20px from the top, one field per line 24px apart,
+   no group headings, Close and Apply only (filters are cleared with the ⊗ on the Filter button) */
+html.bo [data-centered] { max-width: 384px !important; top: 20px !important; bottom: auto !important; margin: 0 auto !important; max-height: calc(100dvh - 40px) !important; }
+html.bo [data-centered] h3.uppercase { display: none; }
+html.bo [data-centered] .grid { grid-template-columns: minmax(0, 1fr) !important; row-gap: 24px !important; }
+html.bo [data-centered] [class*="space-y-"] > section { margin-top: 24px !important; }
+html.bo [data-centered] [class*="space-y-"] > section:first-child { margin-top: 0 !important; }

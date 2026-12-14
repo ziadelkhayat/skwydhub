@@ -80,7 +80,7 @@ export default function DevicesPage() {
           { id: "Status", title: "Status", cell: d => <>{d.activatedAt ? <Badge variant="success">Used</Badge> : <Badge variant="neutral">Not Used</Badge>}</> },
           { id: "Store", title: "Store", cell: d => <>{bName(d.branchId) || "—"}</> },
         ]}
-        toolbar={<><SegTabs value={tab} onChange={setTab} items={[["all", "All"], ...DEV_TYPES]} /><BrandStoreFilters brands={s.brands} stores={s.branches} {...bs} /><FiltersButton F={F} onClick={() => setFOpen(true)} /></>}
+        toolbar={<><SegTabs value={tab} onChange={setTab} items={[["all", "All"], ...DEV_TYPES]} /><BrandStoreFilters brands={s.brands} stores={s.branches} {...bs} /><FiltersButton F={F} onClear={() => setF({})} onClick={() => setFOpen(true)} /></>}
         actions={<><Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setCreate(true)}><MdAdd className="size-4" />Create Device</Button></>}
         onRowClick={d => { openWin("/devices?id=" + d.id); }}
         rowActions={[...([{ label: "Open", onSelect: (d: any) => { openWin("/devices?id=" + d.id); } }])]}

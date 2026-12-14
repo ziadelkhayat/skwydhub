@@ -84,6 +84,7 @@ const DrawerContent = React.forwardRef<
   const content = (
         <DrawerPrimitives.Content
           ref={forwardedRef}
+          data-centered={centered ? "" : undefined}
           className={cx(
             // base
             "fixed inset-y-2 z-50 flex flex-1 flex-col overflow-y-auto rounded-md border p-4 shadow-lg focus:outline-hidden",
