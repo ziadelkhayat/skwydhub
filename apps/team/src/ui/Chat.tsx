@@ -47,8 +47,8 @@ function NewChat({ onBack, onOpen, onGroup }: { onBack: () => void; onOpen: (g: 
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><IconBtn icon="back" label="Back" size={38} iconSize={18} onPress={onBack} /><T w="s" size={20}>Add New</T></View>
       {me?.canChat ? <Input icon="search" value={q} onChangeText={setQ} placeholder="Search name or job" accessibilityLabel="Search" /> : null}
       {me?.canGroup || me?.canChannel ? <Card style={{ padding: 4 }}>
-        {me?.canGroup ? <Pressable onPress={() => onGroup(false)} style={{ flexDirection: "row", gap: 12, padding: 12, alignItems: "center" }}><Av name="" bg={C.ink} fg={C.onBrand} icon="grp" /><T w="s">New Group</T></Pressable> : null}
-        {me?.canChannel ? <Pressable onPress={() => onGroup(true)} style={{ flexDirection: "row", gap: 12, padding: 12, alignItems: "center" }}><Av name="" bg={C.ink} fg={C.onBrand} icon="mega" /><T w="s">New Channel</T></Pressable> : null}
+        {me?.canGroup ? <Pressable onPress={() => onGroup(false)} style={{ flexDirection: "row", gap: 12, padding: 12, alignItems: "center" }}><Av name="" bg={C.tip} fg={C.onBrand} icon="grp" /><T w="s">New Group</T></Pressable> : null}
+        {me?.canChannel ? <Pressable onPress={() => onGroup(true)} style={{ flexDirection: "row", gap: 12, padding: 12, alignItems: "center" }}><Av name="" bg={C.tip} fg={C.onBrand} icon="mega" /><T w="s">New Channel</T></Pressable> : null}
       </Card> : null}
       {me?.canChat ? <><T w="s" size={16}>Contacts</T><Card style={{ padding: 4 }}>{l === null ? <T color={C.mut} style={{ padding: 16 }}>Loading…</T> : f.length ? f.map(p => { const L = (String(p.name).trim()[0] || "#").toUpperCase(), h = L !== last; last = L;
         return <View key={p.id}>{h ? <T size={12} w="s" color={C.mut} style={{ paddingHorizontal: 12, paddingTop: 8 }}>{L}</T> : null}

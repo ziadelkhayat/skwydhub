@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { bizHm, bizToday, bizYmd, dmy, hm, LS, sb, ymd } from "../lib/sb";
-import { C, F, R } from "../lib/theme";
+import { C, F, R, useThemeTick } from "../lib/theme";
 import { SkwydLogo } from "./Logo";
 import { Avatar, BackBtn, Btn, Card, Input, Label, Pill, T, TabBar, Tabs, Toast } from "./kit";
 
@@ -113,6 +113,7 @@ const TYP: Record<string, string> = { dinein: "In Store", fast: "In Store", pick
 // ---------- the app ----------
 type Tab = "sales" | "orders" | "team" | "chat" | "tasks" | "kb";
 export function InsightsApp() {
+  useThemeTick();
   const [phase, setPhase] = useState<"boot" | "login" | "ready" | "offline">("boot"), [msg, setMsg] = useState(""), [me, setMe] = useState("Owner");
   const check = async () => {
     const { data: { session } } = await sb.auth.getSession(); if (!session) return setPhase("login");

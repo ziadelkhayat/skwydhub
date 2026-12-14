@@ -4,7 +4,7 @@ import { Alert, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { bizHm } from "../lib/sb";
 import { useTeam } from "../lib/team";
-import { C } from "../lib/theme";
+import { C, useThemeTick } from "../lib/theme";
 import { Chat } from "../ui/Chat";
 import { Clock } from "../ui/Clock";
 import { Deliveries, DriverAlert, useDriver } from "../ui/Deliveries";
@@ -16,6 +16,7 @@ import { Guides, Tasks } from "../ui/Work";
 type Tab = "deliv" | "clock" | "sched" | "tasks" | "chat" | "reqs" | "kb" | "hours";
 export default function Index() {
   const { phase, me, note, signOut, driver, boot, queue } = useTeam();
+  useThemeTick();   // Light / Dark changed: the screen is drawn again in place (what is open stays)
   const [tab, setTab] = useState<Tab>(driver ? "deliv" : "clock"), [dots, setDots] = useState<Record<string, boolean>>({}), [order, setOrder] = useState<any>(null);
   const d = useDriver(driver && phase === "ready");
   if (phase === "boot") return <View style={{ flex: 1, backgroundColor: C.bg }} />;
