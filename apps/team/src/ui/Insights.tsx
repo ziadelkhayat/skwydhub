@@ -102,10 +102,10 @@ const Kpi = ({ l, v, tone }: { l: string; v: string; tone?: string }) => (
 const Row2 = ({ a, b, sub, right, av, onPress }: { a: string; b?: string; sub?: string; right?: React.ReactNode; av?: string; onPress?: () => void }) => (
   <Pressable disabled={!onPress} onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderBottomWidth: 1, borderColor: C.line2, backgroundColor: pressed ? C.bg : "transparent" })}>
     {av ? <Avatar size={36} text={av} outline /> : null}
-    <View style={{ flex: 1 }}><T w="m" numberOfLines={1}>{a}</T>{b ? <T size={13} color={C.mut} numberOfLines={2}>{b}</T> : null}{sub ? <T size={12} color={C.mut2}>{sub}</T> : null}</View>{right}
+    <View style={{ flex: 1 }}><T w="m" numberOfLines={1}>{a}</T>{b ? <T size={13} color={C.mut} numberOfLines={2}>{b}</T> : null}{sub ? <T size={12} color={C.mut}>{sub}</T> : null}</View>{right}
   </Pressable>);
 const H = ({ t }: { t: string }) => <T w="s" size={15} style={{ marginTop: 16, marginBottom: 8 }}>{t}</T>;
-const Empty = ({ t }: { t: string }) => <T color={C.mut2} style={{ textAlign: "center", padding: 20 }}>{t}</T>;
+const Empty = ({ t }: { t: string }) => <T color={C.mut} style={{ textAlign: "center", padding: 20 }}>{t}</T>;
 const Back = ({ t, on }: { t: string; on: () => void }) => <BackBtn label={t} onPress={on} />;
 const ST: Record<string, [string, any]> = { review: ["Waiting · call center", "warn"], pending: ["Waiting · store", "warn"], active: ["Preparing", "brand"], closed: ["Done", "ok"], void: ["Void", "bad"], declined: ["Declined", "bad"], returned: ["Returned", "bad"], refund: ["Refund", "bad"], draft: ["Draft", "gray"] };
 const TYP: Record<string, string> = { dinein: "In Store", fast: "In Store", pickup: "Pickup", takeaway: "Pickup", delivery: "Delivery" };
@@ -152,7 +152,7 @@ export function InsightsApp() {
       <Seg v={range} on={setRange} items={[["today", "Today"], ["week", "This Week"], ["month", "This Month"]]} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}><Kpi l="Sales" v={money(tot)} /><Kpi l="Orders" v={String(n)} /><Kpi l="Average" v={money(n ? tot / n : 0)} /><Kpi l="Open now" v={String(open)} /><Kpi l="Voids" v={`${voids.length} · ${money(voids.reduce((s, o) => s + (+o.total || 0), 0))}`} tone={voids.length ? C.bad : undefined} /></View>
       {bars.length ? <Card style={{ padding: 14, marginTop: 12 }}><T w="s">{range === "today" ? "Sales by hour" : "Sales by day"}</T>
-        <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 4, height: 130, marginTop: 12 }}>{bars.map(([k, v], i) => <View key={i} style={{ flex: 1, alignItems: "center", gap: 4, height: "100%", justifyContent: "flex-end" }}><View style={{ width: "100%", maxWidth: 22, height: `${Math.max(2, v / mb * 85)}%`, backgroundColor: C.brand, borderTopLeftRadius: 3, borderTopRightRadius: 3 }} /><T size={10} color={C.mut2}>{k}</T></View>)}</View></Card> : null}
+        <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 4, height: 130, marginTop: 12 }}>{bars.map(([k, v], i) => <View key={i} style={{ flex: 1, alignItems: "center", gap: 4, height: "100%", justifyContent: "flex-end" }}><View style={{ width: "100%", maxWidth: 22, height: `${Math.max(2, v / mb * 85)}%`, backgroundColor: C.brand, borderTopLeftRadius: 3, borderTopRightRadius: 3 }} /><T size={10} color={C.mut}>{k}</T></View>)}</View></Card> : null}
       {!br && byBr.length ? <Card style={{ padding: 14, marginTop: 12 }}><T w="s" style={{ marginBottom: 8 }}>By store</T>{byBr.map(([nm, v]: any) => <View key={nm} style={{ marginTop: 6 }}><View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${v / mx * 100}%`, backgroundColor: C.brand50, borderRadius: 4 }} /><View style={{ flexDirection: "row", justifyContent: "space-between", padding: 7 }}><T size={14}>{nm}</T><T w="m" size={14}>{money(v)}</T></View></View>)}</Card> : null}
       <H t="Top items" /><Card>{top.length ? top.map(([nm, x]) => <Row2 key={nm} a={nm} b={`${x.q} sold`} right={<T w="m">{money(x.v)}</T>} />) : <Empty t="No sales yet." />}</Card>
     </>;
@@ -229,7 +229,7 @@ function ChatRoom({ g, name, msgs, me, onBack, say }: { g: Row; name: string; ms
   return <><Back t="Chats" on={onBack} /><T w="s" size={18}>{name}</T>{direct ? <T size={13} color={C.mut}>Private chat · read only</T> : null}
     <View style={{ gap: 8, marginTop: 12 }}>{msgs.map(m => <View key={m.id} style={{ alignSelf: m.fromOffice ? "flex-end" : "flex-start", maxWidth: "82%", padding: 10, borderRadius: R.lg, backgroundColor: m.fromOffice ? C.brand : C.surface, borderWidth: m.fromOffice ? 0 : 1, borderColor: C.line }}>
       {!m.fromOffice ? <T w="m" size={12} color={C.mut}>{m.senderName || "—"}</T> : null}<T color={m.fromOffice ? C.onBrand : C.ink}>{m.body}</T>
-      <T size={11} color={m.fromOffice ? C.onBrandMut : C.mut2}>{bizYmd(m.createdAt) === bizToday() ? hm(m.createdAt) : dmy(m.createdAt) + " " + hm(m.createdAt)}</T></View>)}
+      <T size={11} color={m.fromOffice ? C.onBrandMut : C.mut}>{bizYmd(m.createdAt) === bizToday() ? hm(m.createdAt) : dmy(m.createdAt) + " " + hm(m.createdAt)}</T></View>)}
       {!msgs.length ? <Empty t="No messages yet." /> : null}</View>
     {!direct ? <View style={{ flexDirection: "row", gap: 8, marginTop: 14 }}><Input value={txt} onChangeText={setTxt} placeholder="Write a message" accessibilityLabel="Message" height={48} style={{ flex: 1 }} onSubmitEditing={send} /><Btn kind="primary" label="Send" onPress={send} /></View> : null}</>;
 }

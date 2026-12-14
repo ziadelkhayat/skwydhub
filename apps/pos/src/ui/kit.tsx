@@ -18,11 +18,11 @@ type BtnKind = "primary" | "outline" | "soft" | "danger" | "ghost" | "light";
 // light (gray-200), ghost (no box, gray-100 pressed), destructive = danger (red-600, red-700 pressed).
 // "soft" is the selected look of Tremor's RadioCard (blue-50, blue border). Read while drawing (C changes with the theme)
 const KIND = (): Record<BtnKind, { bg: string; bgOn: string; fg: string; border: string }> => ({
-  primary: { bg: C.brand, bgOn: C.brandDeep, fg: C.onBrand, border: C.brand },
+  primary: { bg: C.brandFill, bgOn: C.brandDeep, fg: C.onBrand, border: C.brandFill },
   outline: { bg: C.surface, bgOn: C.bg2, fg: C.ink, border: C.field },
   light: { bg: C.fill, bgOn: C.fillOn, fg: C.ink, border: C.fill },
   soft: { bg: C.brand50, bgOn: C.brand100, fg: C.brand800, border: C.brand500 },
-  danger: { bg: C.bad, bgOn: C.badOn, fg: C.onBrand, border: C.bad },
+  danger: { bg: C.badFill, bgOn: C.badOn, fg: C.onBrand, border: C.bad },
   ghost: { bg: "transparent", bgOn: C.line2, fg: C.ink, border: "transparent" },
 });
 /** a Tremor button's box, for a Pressable that must keep its own content */
@@ -61,7 +61,7 @@ export function Pill({ text, tone = "gray", icon, style }: { text: string; tone?
 }
 /** a count on a round badge (held orders, new orders, a column's count): solid red or blue, or grey; edge: a ring in the colour behind it */
 export function Count({ n, tone = "bad", edge, style }: { n: number | string; tone?: "bad" | "brand" | "gray"; edge?: string; style?: StyleProp<ViewStyle> }) {
-  const bg = tone === "bad" ? C.bad : tone === "brand" ? C.brand : C.line, fg = tone === "gray" ? C.ink3 : C.onBrand;
+  const bg = tone === "bad" ? C.badFill : tone === "brand" ? C.brandFill : C.line, fg = tone === "gray" ? C.ink3 : C.onBrand;
   return <View style={[{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: bg, alignItems: "center", justifyContent: "center", paddingHorizontal: edge ? 4 : 8 }, edge ? { borderWidth: 2, borderColor: edge } : null, style]}>
     <T w={edge ? "b" : "m"} size={edge ? 11 : 12} color={fg} style={{ fontVariant: ["tabular-nums"] }}>{n}</T></View>;
 }
@@ -166,7 +166,7 @@ export function Tabs<K extends string>({ items, value, onChange, height = 40, st
     {items.map(([k, t, n]) => { const on = value === k; return (
       <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(k)}
         style={[{ flex: 1, height, borderRadius: R.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, paddingHorizontal: 8, borderWidth: 1, borderColor: on ? C.line : "transparent", backgroundColor: on ? C.surface : "transparent" }, on ? shadowXs : null]}>
-        <T w="m" size={size} color={on ? C.ink : C.mut} numberOfLines={1}>{t}</T>{n ? <T size={size - 2} color={C.mut}>{n}</T> : null}
+        <T w="m" size={size} color={on ? C.ink : C.mutStrong} numberOfLines={1}>{t}</T>{n ? <T size={size - 2} color={C.mutStrong}>{n}</T> : null}
       </Pressable>); })}
   </View>;
 }
