@@ -54,24 +54,24 @@ export function FxDate({ range = false, from, to = "", onChange, placeholder = "
           </button>
         </PopoverTrigger>
         <PopoverContent align="start" sideOffset={4} className="w-auto overflow-hidden rounded-[6px]! border border-gray-200! p-0! shadow-(--shadow-fx)! dark:border-gray-800!">
-          <div className="flex flex-col text-gray-900 sm:flex-row dark:text-gray-50">
+          <div className="flex text-gray-900 dark:text-gray-50">
             {presets?.length && !months ? (
-              <div className="grid grid-cols-3 gap-x-2 border-b border-gray-200 p-3 sm:flex sm:w-[155px] sm:flex-col sm:justify-around sm:gap-x-0 sm:border-e sm:border-b-0 dark:border-gray-800">
-                {presets.map(p => <button key={p.label} type="button" onClick={() => done(p.from, p.to)} className="my-1 touch-manipulation rounded-lg border border-gray-200 px-2 py-1 text-center text-[14px] leading-6 pointer-coarse:py-2 hover:bg-gray-100 dark:border-gray-800 dark:hover:bg-gray-900">{p.label}</button>)}
+              <div className="flex w-[155px] flex-col justify-around border-e border-gray-200 p-3 dark:border-gray-800">
+                {presets.map(p => <button key={p.label} type="button" onClick={() => done(p.from, p.to)} className="my-1 touch-manipulation rounded-lg border border-gray-200 px-2 py-1 text-center text-[14px] leading-6 hover:bg-gray-100 dark:border-gray-800 dark:hover:bg-gray-900">{p.label}</button>)}
               </div>
             ) : null}
-            <div className="w-[min(360px,calc(100vw-2rem))] p-3 sm:w-[212px] pointer-coarse:sm:w-[300px]">
+            <div className="w-[212px] p-3">
               <div className="flex items-center justify-between pb-2 text-base font-semibold">
-                <button type="button" aria-label="Previous" onClick={() => move(-1)} className="px-2 py-[3px] leading-6 pointer-coarse:px-4 pointer-coarse:py-2">&lt;</button>
+                <button type="button" aria-label="Previous" onClick={() => move(-1)} className="px-2 py-[3px] leading-6">&lt;</button>
                 {months
                   ? <span className="px-0.5 py-0.5 leading-6">{view.y}</span>
                     : <button type="button" onClick={() => setMonths(true)} className="rounded-[6px] border border-blue-500 p-0.5 leading-6">{MON[view.m]} {view.y}</button>}
-                <button type="button" aria-label="Next" onClick={() => move(1)} className="px-2 py-[3px] leading-6 pointer-coarse:px-4 pointer-coarse:py-2">&gt;</button>
+                <button type="button" aria-label="Next" onClick={() => move(1)} className="px-2 py-[3px] leading-6">&gt;</button>
               </div>
               {months ? (
                 <div className="grid grid-cols-3 gap-y-1 text-[13px]">
                   {MON.map((l, i) => <button key={l} type="button" onClick={() => { setView(v => ({ y: v.y, m: i })); setMonths(false); }}
-                    className={"h-[22px] rounded pointer-coarse:h-11 " + (i === view.m ? "bg-blue-500 text-white" : "hover:bg-gray-200 dark:hover:bg-gray-800")}>{l}</button>)}
+                    className={"h-[22px] rounded " + (i === view.m ? "bg-blue-500 text-white" : "hover:bg-gray-200 dark:hover:bg-gray-800")}>{l}</button>)}
                 </div>
               ) : (
                 <table className="date-picker w-full table-fixed border-collapse text-[13px]" role="grid" onMouseLeave={() => setHover("")}>
@@ -80,18 +80,16 @@ export function FxDate({ range = false, from, to = "", onChange, placeholder = "
                     {Array.from({ length: 6 }, (_, r) => (
                       <tr key={r}>{cells.slice(r * 7, r * 7 + 7).map(c => {
                         const off = !!max && c.d > max, isT = c.d === today, inR = !!lo && c.d >= lo && c.d <= hi;
-                        const bg = isT ? "bg-blue-900 text-white rounded" + (c.d === start ? " ring-2 ring-blue-500 ring-inset" : "") : c.d === start ? "bg-gray-300 ring-2 ring-blue-500 ring-inset rounded dark:bg-gray-700" : c.d === hover && start ? "bg-gray-200" : inR ? "bg-gray-300 dark:bg-gray-700" : "hover:bg-gray-200 dark:hover:bg-gray-800";
+                        const bg = isT ? "bg-blue-900 text-white rounded" + (c.d === start ? " pointer-coarse:ring-2 pointer-coarse:ring-blue-500 pointer-coarse:ring-inset" : "") : c.d === start ? "bg-gray-300 pointer-coarse:ring-2 pointer-coarse:ring-blue-500 pointer-coarse:ring-inset dark:bg-gray-700" : c.d === hover && start ? "bg-gray-200" : inR ? "bg-gray-300 dark:bg-gray-700" : "hover:bg-gray-200 dark:hover:bg-gray-800";
                         return <td key={c.d} className="p-0">
                           <button type="button" disabled={off} onClick={() => pick(c.d)} onMouseEnter={() => start && setHover(c.d)}
-                            className={"h-[27px] w-full touch-manipulation select-none text-center leading-[27px] max-sm:h-10 max-sm:leading-10 max-sm:text-[15px] pointer-coarse:h-10 pointer-coarse:leading-10 " + bg + (c.out || off ? (isT ? "" : " text-gray-400") : "") + (off ? " cursor-default" : " cursor-pointer")}>{c.n}</button>
+                            className={"h-[27px] w-full touch-manipulation select-none text-center leading-[27px] " + bg + (c.out || off ? (isT ? "" : " text-gray-400") : "") + (off ? " cursor-default" : " cursor-pointer")}>{c.n}</button>
                         </td>;
                       })}</tr>
                     ))}
                   </tbody>
                 </table>
               )}
-              {range && start && !months && <p className="mt-2 text-center text-[13px] text-gray-500 sm:hidden pointer-coarse:block dark:text-gray-400">{start} – tap the last day{" "}
-                <button type="button" onClick={() => done(start, start)} className="text-blue-600 underline dark:text-blue-500">or just this day</button></p>}
             </div>
           </div>
         </PopoverContent>
