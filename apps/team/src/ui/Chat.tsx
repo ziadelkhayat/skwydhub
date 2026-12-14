@@ -11,7 +11,7 @@ const chT = (t: string) => bizYmd(t) === bizToday() ? hm(t) : dmy(t);
 const AVC = ["#f5b82e", "#d6334a", "#2fa39a", "#7c3aed", "#f08c2e", "#155DFC", "#0f9d58"];   // a coworker's own colour (picked from the name), not a UI colour
 const avc = (n: string) => AVC[[...String(n || "")].reduce((a, c) => a + c.charCodeAt(0), 0) % AVC.length];
 const inits = (n: string) => String(n || "?").trim().split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase() || "?";
-export const isUnread = (g: G, seen: Record<string, string>) => !!g.last && !g.last.mine && (!seen[g.id] || g.last.at > seen[g.id]);
+const isUnread = (g: G, seen: Record<string, string>) => !!g.last && !g.last.mine && (!seen[g.id] || g.last.at > seen[g.id]);
 const Av = ({ name, bg = C.brand50, fg = C.brand, icon }: { name: string; bg?: string; fg?: string; icon?: string }) => <Avatar size={42} text={name} bg={bg} fg={fg} icon={icon} />;
 
 export function Chat({ onDot }: { onDot: (n: boolean) => void }) {

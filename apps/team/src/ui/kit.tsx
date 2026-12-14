@@ -12,7 +12,7 @@ export function T({ w = "r", size = 15, color = C.ink, style, ...p }: TextProps 
 }
 
 /* ---------- Button ---------- */
-export type BtnKind = "primary" | "outline" | "soft" | "danger" | "ghost" | "light" | "success";
+type BtnKind = "primary" | "outline" | "soft" | "danger" | "ghost" | "light" | "success";
 // Tremor Button variants: primary (blue, a shade darker while pressed), secondary = outline (white, gray-300 border, gray-50 pressed),
 // light (gray-200), ghost (no box, gray-100 pressed), destructive = danger (red-600, red-700 pressed).
 // "soft" is the selected look of Tremor's RadioCard (blue-50, blue border); "success" is primary in the app's green (Paid & Delivered).
@@ -26,7 +26,7 @@ const KIND: Record<BtnKind, { bg: string; bgOn: string; fg: string; border: stri
   success: { bg: C.ok, bgOn: C.okOn, fg: C.onBrand, border: C.ok },
 };
 /** a Tremor button's box, for a Pressable that must keep its own content */
-export const btnStyle = (kind: BtnKind, pressed: boolean, disabled?: boolean): ViewStyle => {
+const btnStyle = (kind: BtnKind, pressed: boolean, disabled?: boolean): ViewStyle => {
   const k = KIND[kind];
   return { borderRadius: R.sm, borderWidth: 1, borderColor: k.border, backgroundColor: pressed ? k.bgOn : k.bg, alignItems: "center", justifyContent: "center", paddingHorizontal: 14, opacity: disabled ? 0.45 : 1,
     ...(kind === "ghost" || kind === "soft" || kind === "light" ? null : shadowXs) };
@@ -55,14 +55,13 @@ export const BackBtn = ({ label, onPress }: { label: string; onPress: () => void
     <Icon name="back" size={18} color={C.ink2} /><T w="m">{label}</T></Btn>;
 
 /* ---------- Badge ---------- */
-export type Tone = "gray" | "ok" | "brand" | "warn" | "bad";
+type Tone = "gray" | "ok" | "brand" | "warn" | "bad";
 const TONE: Record<Tone, [string, string, string]> = { gray: [C.bg2, C.ink2, C.grayRing], ok: [C.okBg, C.ok, C.okRing], brand: [C.brand50, C.brand800, C.brandRing], warn: [C.warnBg, C.warn, C.warnRing], bad: [C.badBg, C.bad800, C.badRing] };
 // Tremor Badge: soft colour, 1px ring, 6px corners, px-2 py-1, semibold 12px
 export function Pill({ text, tone = "gray", style }: { text: string; tone?: Tone; style?: StyleProp<ViewStyle> }) {
   const t = TONE[tone];
   return <View style={[{ backgroundColor: t[0], borderRadius: R.sm, borderWidth: 1, borderColor: t[2], paddingHorizontal: 8, paddingVertical: 4, alignSelf: "flex-start" }, style]}><T w="s" size={12} color={t[1]}>{text}</T></View>;
 }
-export const Badge = Pill;
 /** a small red dot: something new (an unread chat, a new order, a request waiting) */
 export const Dot = ({ style }: { style?: StyleProp<ViewStyle> }) => <View style={[{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.bad }, style]} />;
 
@@ -100,17 +99,18 @@ export const Toast = ({ text }: { text: string }) =>
 /* ---------- Input ---------- */
 // Tremor Input: white, gray-300 border, 6 px corners, shadow-xs, grey placeholder; blue border while typing.
 // icon: a search field's magnifier inside, on the left
-export const inputStyle = (focus = false, error = false): ViewStyle =>
+const inputStyle = (focus = false, error = false): ViewStyle =>
   ({ borderWidth: 1, borderColor: error ? C.bad : focus ? C.brand500 : C.field, borderRadius: R.sm, backgroundColor: C.surface, ...shadowXs });
+// minWidth 0: on the web an <input> has a built-in minimum width, so flex: 1 alone can't shrink it in a row of fields
 export function Input({ icon, error, height = 46, size = 16, style, onFocus, onBlur, ...p }: TextInputProps & { icon?: string; error?: boolean; height?: number; size?: number }) {
   const [focus, setFocus] = useState(false), ml = !!p.multiline;
   const look = { fontFamily: F.r, fontSize: size, color: C.ink };
   const ev = { onFocus: (e: any) => { setFocus(true); onFocus?.(e); }, onBlur: (e: any) => { setFocus(false); onBlur?.(e); } };
   if (!icon) return <TextInput placeholderTextColor={C.mut2} {...p} {...ev}
-    style={[inputStyle(focus, error), look, ml ? { minHeight: height, paddingHorizontal: 12, paddingTop: 10, textAlignVertical: "top" } : { height, paddingHorizontal: 12 }, style]} />;
-  return <View style={[inputStyle(focus, error), { flexDirection: "row", alignItems: "center", gap: 8, height, paddingHorizontal: 12 }]}>
+    style={[inputStyle(focus, error), look, { minWidth: 0 }, ml ? { minHeight: height, paddingHorizontal: 12, paddingTop: 10, textAlignVertical: "top" } : { height, paddingHorizontal: 12 }, style]} />;
+  return <View style={[inputStyle(focus, error), { flexDirection: "row", alignItems: "center", gap: 8, height, paddingHorizontal: 12, minWidth: 0 }]}>
     <Icon name={icon} size={18} color={C.mut} />
-    <TextInput placeholderTextColor={C.mut2} {...p} {...ev} style={[look, { flex: 1, height: height - 2 }, style]} />
+    <TextInput placeholderTextColor={C.mut2} {...p} {...ev} style={[look, { flex: 1, minWidth: 0, height: height - 2 }, style]} />
   </View>;
 }
 /** a button drawn as a field (a country code to pick): the field's box, gray-50 while pressed */

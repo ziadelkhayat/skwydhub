@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { C, useThemeTick } from "../lib/theme";
 import { T } from "./kit";
 import { GAP, KB_H, KEY_H, PAD, show, useTarget } from "./TextInput";
-export { KB_H, TextInput, useKbHeight } from "./TextInput";
+export { TextInput, useKbHeight } from "./TextInput";
 
 const EN = ["qwertyuiop", "asdfghjkl", "zxcvbnm"], AR = ["ضصثقفغعهخح", "شسيبلاتنمك", "ئءؤرىةوزظد"], NUM = ["1234567890", "-/:;()$&@\"", ".,?!'#%+=*"];
 

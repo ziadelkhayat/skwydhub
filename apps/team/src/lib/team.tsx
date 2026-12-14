@@ -6,7 +6,7 @@ import { hm, isNet, LS, rpc, sb } from "./sb";
 type Me = { id: string; name: string; branches: { id: string; name: string; lat?: number; lng?: number }[]; open?: { at: string; branchId: string; late?: number } | null;
   leaveDays?: number; leaveUsed?: number; canChat?: boolean; canGroup?: boolean; canChannel?: boolean; [k: string]: any };
 // a break tap (kind "break"; in: true starts the break) waits in the same queue, so it is sent after the clock-in it belongs to
-export type Punch = { lat: number; lng: number; acc: number; at: string; in: boolean; branchId: string; kind?: "break" };
+type Punch = { lat: number; lng: number; acc: number; at: string; in: boolean; branchId: string; kind?: "break" };
 type Team = { phase: "boot" | "login" | "ready" | "offline"; me: Me | null; queue: Punch[]; note: string;
   setNote: (s: string) => void; refresh: () => Promise<void>; addPunch: (p: Punch) => void; signOut: () => Promise<void>; boot: () => void; driver: boolean };
 const Ctx = createContext<Team>(null as any);

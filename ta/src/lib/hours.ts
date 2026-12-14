@@ -5,16 +5,16 @@ import { addDay, dowOf, wall } from "@/skwyd/ui/date-lib";
 
 export interface DayHours { open?: string; close?: string; closed?: boolean }
 export interface SpecialDay extends DayHours { date: string; name?: string }   // date: yyyy-mm-dd
-export interface HoursStore { open_time?: string | null; close_time?: string | null; open?: string | null; close?: string | null;
+interface HoursStore { open_time?: string | null; close_time?: string | null; open?: string | null; close?: string | null;
   settings?: { hours?: Record<string, DayHours> | null; special?: SpecialDay[] | null } | null }
 
-export const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 /** "18:30" → "6:30 PM" */
-export const t12 = (s?: string | null) => { const x = /^(\d{1,2}):(\d{2})/.exec(String(s || "")); if (!x) return s || ""; const h = +x[1]; return `${h % 12 || 12}:${x[2]} ${h < 12 ? "AM" : "PM"}`; };
+const t12 = (s?: string | null) => { const x = /^(\d{1,2}):(\d{2})/.exec(String(s || "")); if (!x) return s || ""; const h = +x[1]; return `${h % 12 || 12}:${x[2]} ${h < 12 ? "AM" : "PM"}`; };
 const hm = (s?: string | null) => { const x = /^(\d{1,2}):(\d{2})/.exec(String(s || "")); return x ? +x[1] * 60 + +x[2] : null; };
 
 /** the special day set for a date, if any */
-export const specialOn = (b: HoursStore, date: string) => (Array.isArray(b.settings?.special) ? b.settings.special.find(x => x?.date === date) : undefined);
+const specialOn = (b: HoursStore, date: string) => (Array.isArray(b.settings?.special) ? b.settings.special.find(x => x?.date === date) : undefined);
 /** a store's hours on a date: the special day, else the weekly day (undefined when neither is set: its open/close times count) */
 const dayHours = (b: HoursStore, date: string): DayHours | undefined => specialOn(b, date) || b.settings?.hours?.[DAYS[dowOf(date)]] || undefined;
 

@@ -65,8 +65,8 @@ export function sections(at: At, q: string, soldOut: boolean): Section[] {
 }
 
 // ---------- combos: each group asks its items once per pick (a group of 2 drinks: "Drink 1 of 2", "Drink 2 of 2") ----------
-export interface ComboItem { p: Product; extra: number; oos: boolean }
-export interface Slot { key: string; groupId: string; title: string; items: ComboItem[] }
+interface ComboItem { p: Product; extra: number; oos: boolean }
+interface Slot { key: string; groupId: string; title: string; items: ComboItem[] }
 /** the combo's choices at this store: the group's items sold here (they needn't be on the web menu), sold out ones shown but not picked */
 export function comboSlots(at: At, p: Product): Slot[] {
   const { m, mode, branch: b } = at, kt = b + ":online:" + typeKey(mode);
@@ -76,7 +76,7 @@ export function comboSlots(at: At, p: Product): Slot[] {
       return { p: q, extra: Math.max(0, +(it.extra || 0) || 0), oos: !!b && (q.out_of_stock_branch_ids || []).includes(b) }; }).filter(Boolean) as ComboItem[];
     return Array.from({ length: n }, (_, k) => ({ key: g.id + ":" + k, groupId: g.id, title: (g.name || "Choice") + (n > 1 ? ` ${k + 1} of ${n}` : ""), items })); });
 }
-export const comboOk = (at: At, p: Product) => { const s = comboSlots(at, p); return s.length > 0 && s.every(x => x.items.some(i => !i.oos)); };
+const comboOk = (at: At, p: Product) => { const s = comboSlots(at, p); return s.length > 0 && s.every(x => x.items.some(i => !i.oos)); };
 
 // ---------- options (modifiers) ----------
 export interface Link { modifierId: string; min: number; max: number; free: number; multi: boolean; list: Option[] }

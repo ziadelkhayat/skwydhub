@@ -14,7 +14,7 @@ export const LS = {
   del(...k: string[]) { AsyncStorage.multiRemove(k).catch(() => {}); },
 };
 // dates as dd-mm-yyyy, times as hh:mm (the system's display rules)
-export const p2 = (n: number) => String(n).padStart(2, "0");
+const p2 = (n: number) => String(n).padStart(2, "0");
 // the business time zone (the server's skwyd_team_* functions use it): "today", days and times of a moment follow it, not the phone's clock
 export const TZ = "Asia/Beirut";
 let BIZ: Intl.DateTimeFormat | null = null;
