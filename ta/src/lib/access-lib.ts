@@ -9,7 +9,7 @@ export function useSub() {
   return useSyncExternalStore(f => { subs.add(f); if (!started) { started = true; void loadSub(); setInterval(() => { if (!document.hidden) void loadSub(); }, 600000); } return () => { subs.delete(f); }; }, () => SUB, () => SUB);
 }
 const G: [string, string | null, string[]][] = [
-  ["bo_dashboard", null, [""]], ["bo_orders", null, ["orders", "order"]], ["bo_callcenter", "call_center", ["call-center", "call-center-order"]], ["bo_customers", null, ["customers", "customer"]],
+  ["bo_dashboard", null, [""]], ["bo_orders", null, ["orders", "order"]], ["bo_callcenter", "call_center", ["call-center", "call-center-order"]], ["bo_customers", null, ["customers", "customer", "reservations"]],
   ["bo_reports", null, ["sales-reports", "business-reports", "analysis-reports", "employee-reports"]],
   ["bo_reports", "inventory", ["inventory-reports", "inv-levels", "inv-history", "purchasing"]],
   ["bo_marketing", "marketing", ["discounts", "loyalty", "gift-cards", "promotions", "coupons"]],

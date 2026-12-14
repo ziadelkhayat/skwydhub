@@ -1,0 +1,137 @@
+// Reservations: table bookings for a store at a time, for a party, on its tables (Manage → Stores → Sections & Tables).
+// The day's bookings by time; the register shows the next ones on its Tables screen and seats them. Times are the business's (Account → Time Zone).
+import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from "@/components/tremor/Dialog";
+import { RiAddLine, RiArrowLeftSLine, RiArrowRightSLine, RiCloseLine } from "@remixicon/react";
+import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
+import { Searchbar } from "@/components/tremor/Searchbar";
+import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
+import { SelectNative } from "@/components/tremor/SelectNative";
+import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
+import { Badge } from "@/components/tremor/Badge";
+import { Button } from "@/components/tremor/Button";
+import { Callout } from "@/components/tremor/Callout";
+import { Input } from "@/components/tremor/Input";
+import { Textarea } from "@/components/tremor/Textarea";
+import { useAuth } from "@/lib/auth-context";
+import { newId, put, type Row } from "@/lib/db";
+import { cx } from "@/components/tremor/utils";
+import { useState } from "react";
+import { type S } from "../crud/CrudPage";
+import { live, useS } from "../crud/crud-lib";
+import { askYes } from "../ui/confirm-lib";
+import { DateInput } from "../ui/DateInput";
+import { EmptyState } from "../ui/EmptyState";
+import { F } from "../ui/kit";
+import { SegTabs } from "../ui/SegTabs";
+import { toast } from "../ui/toast-lib";
+import { addDay, dayStart, tzOf, wall } from "../ui/date-lib";
+import { dmy, today, who } from "./em";
+import { rowKeys, rowRing } from "@/lib/row-keys";
+import { clashes } from "@/pos/lib/reservations";
+
+const STATUS: Record<string, [string, "default" | "success" | "warning" | "error" | "neutral"]> = {
+  booked: ["Booked", "default"], seated: ["Seated", "success"], no_show: ["No-show", "error"], cancelled: ["Cancelled", "neutral"] };
+const p2 = (n: number) => String(n).padStart(2, "0");
+/** the time of a moment as HH:MM on the business's clock */
+const hm = (t: string, tz: string) => { const w = wall(t, tz); return p2(w.h) + ":" + p2(w.m); };
+/** the store's tables (Manage → Stores → Sections & Tables), by name */
+const tablesAt = (s: S, b: string) => (((s.settings.find(x => x.id === "tables") || {}) as any)[b] || []).map((t: any) => ({ name: String(t?.name || "").trim(), section: t?.section || "", seats: +t?.seats || 0 })).filter((t: any) => t.name) as { name: string; section: string; seats: number }[];
+export default function ReservationsPage() {
+  const s = useS(["reservations", "branches", "brands", "settings"]), { staff } = useAuth();
+  const [day, setDay] = useState(""), [tab, setTab] = useState("booked"), [br, setBr] = useState(""), [brand, setBrand] = useState(""), [q, setQ] = useState(""), [form, setForm] = useState<Row | null | undefined>(undefined);
+  if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
+  const tz = tzOf(s.settings.find(x => x.id === "company")), d = day || today(tz);
+  const stores = s.branches.filter(b => live(b) && b.active !== false && inSel(brand, b.brandId)), qq = q.trim().toLowerCase();
+  const ofDay = s.reservations.filter(r => !r.deleted && wall(r.at, tz).date === d && stores.some(b => b.id === r.branchId) && (!br || selList(br).includes(r.branchId))
+    && (!qq || (String(r.customerName || "") + " " + String(r.phone || "") + " " + String(r.notes || "")).toLowerCase().includes(qq)));
+  const inTab = (r: Row, k: string) => k === "all" || (k === "other" ? ["no_show", "cancelled"].includes(r.status) : r.status === k);
+  const n = (k: string) => ofDay.filter(r => inTab(r, k)).length, guests = (k: string) => ofDay.filter(r => inTab(r, k)).reduce((a, r) => a + (+r.party || 0), 0);
+  const rows = ofDay.filter(r => inTab(r, tab)).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  const setStatus = async (r: Row, status: string) => { try { await put("reservations", r.id, { status }); toast(STATUS[status][0] + ": " + (r.customerName || "the booking")); } catch { toast("Couldn't save.", "error"); } };
+  const storeName = (id: string) => s.branches.find(b => b.id === id)?.name || "—";
+  return (
+    <>
+      <PageBreadcrumb pageTitle="Reservations" />
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
+          <div className="flex items-center gap-1.5">
+            <Button type="button" variant="secondary" aria-label="Day before" className="size-9 p-0" onClick={() => setDay(addDay(d, -1))}><RiArrowLeftSLine className="size-5" aria-hidden="true" /></Button>
+            <div className="w-40"><DateInput value={d} onChange={v => setDay(v || "")} /></div>
+            <Button type="button" variant="secondary" aria-label="Day after" className="size-9 p-0" onClick={() => setDay(addDay(d, 1))}><RiArrowRightSLine className="size-5" aria-hidden="true" /></Button>
+            {d !== today(tz) && <Button type="button" variant="ghost" onClick={() => setDay("")}>Today</Button>}
+          </div>
+          <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center">
+            <Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search name or phone..." value={q} onChange={e => setQ(e.target.value)} />
+            <FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setBr(""); }} all="All Brands" options={s.brands.filter(b => !b.deleted).map(b => ({ value: String(b.id), label: String(b.name) }))} />
+            <FilterSelect multiple title="Store" value={br} onChange={v => setBr(v)} all="All Stores" options={stores.map(b => ({ value: String(b.id), label: String(b.name) }))} />
+            <Button type="button" onClick={() => setForm(null)} className="gap-2"><RiAddLine className="size-5" />New Reservation</Button></div>
+        </div>
+        <SegTabs value={tab} onChange={setTab} items={[["booked", `Booked (${n("booked")})`], ["seated", `Seated (${n("seated")})`], ["other", `No-show & Cancelled (${n("other")})`], ["all", `All (${n("all")})`]]} />
+        <p className="text-sm text-gray-500 dark:text-gray-400">{dmy(d)} · {guests("booked") + guests("seated")} guests booked or seated</p>
+        <div className="relative overflow-x-auto">
+          {!rows.length ? <EmptyState text={s.reservations.some(r => !r.deleted) ? "No reservations here for this day." : "No reservations yet. Book a table here or on the register's Tables screen; the register shows the next ones on its tables."} />
+            : <Table className="min-w-full"><TableHead><TableRow>{["Time", "Guest", "Party", "Store", "Tables", "Status"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}<TableHeaderCell /></TableRow></TableHead>
+              <TableBody>{rows.map(r => <TableRow key={r.id} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing} onClick={() => setForm(r)} {...rowKeys(() => setForm(r))}>
+                <TableCell className="font-medium tabular-nums text-gray-900 dark:text-gray-50">{hm(r.at, tz)}<span className="block text-xs font-normal text-gray-500 dark:text-gray-400">{+r.minutes || 90} min</span></TableCell>
+                <TableCell className="whitespace-normal"><span className="block font-medium text-gray-900 dark:text-gray-50">{r.customerName || "—"}</span>{r.phone && <span className="text-xs text-gray-500 dark:text-gray-400">{r.phone}</span>}{r.notes && <span className="block text-xs text-gray-500 dark:text-gray-400">{String(r.notes).slice(0, 80)}</span>}</TableCell>
+                <TableCell className="tabular-nums">{r.party}</TableCell>
+                <TableCell>{storeName(r.branchId)}</TableCell>
+                <TableCell className="whitespace-normal">{(r.tables || []).length ? r.tables.join(", ") : <span className="text-gray-500 dark:text-gray-400">Any</span>}</TableCell>
+                <TableCell><Badge variant={(STATUS[r.status] || STATUS.booked)[1]}>{(STATUS[r.status] || STATUS.booked)[0]}</Badge>{r.status === "seated" && r.seatedAt ? <span className="block text-xs text-gray-500 dark:text-gray-400">at {hm(r.seatedAt, tz)}</span> : null}</TableCell>
+                <TableCell className="text-end"><div className="flex justify-end gap-2">{r.status === "booked" ? <>
+                  <Button type="button" variant="secondary" onClick={e => { e.stopPropagation(); void setStatus(r, "seated"); }} className="px-2.5 py-1.5">Seated</Button>
+                  <Button type="button" variant="secondary" onClick={e => { e.stopPropagation(); void setStatus(r, "no_show"); }} className="px-2.5 py-1.5">No-show</Button></>
+                  : <Button type="button" variant="ghost" onClick={e => { e.stopPropagation(); void setStatus(r, "booked"); }} className="px-2.5 py-1.5">Back to Booked</Button>}</div></TableCell></TableRow>)}</TableBody></Table>}
+        </div>
+      </div>
+      {form !== undefined && <ResForm r={form} s={s} tz={tz} day={d} by={who(staff)} onClose={() => setForm(undefined)} />}
+    </>
+  );
+}
+
+function ResForm({ r, s, tz, day, by, onClose }: { r: Row | null; s: S; tz: string; day: string; by: string; onClose: () => void }) {
+  const stores = s.branches.filter(b => live(b) && b.active !== false);
+  const [v, setV] = useState({ br: r?.branchId || (stores.length === 1 ? stores[0].id : ""), date: r ? wall(r.at, tz).date : day, time: r ? hm(r.at, tz) : "19:00", party: String(r?.party ?? 2), minutes: String(r?.minutes ?? 90),
+    name: r?.customerName || "", phone: r?.phone || "", notes: r?.notes || "" }), [tbl, setTbl] = useState<string[]>(r?.tables || []);
+  const [err, setErr] = useState(""), [busy, setBusy] = useState(false), set = (k: string, x: string) => { setErr(""); setV(p => ({ ...p, [k]: x })); };
+  const tables = v.br ? tablesAt(s, v.br) : [], secs = [...new Set(tables.map(t => t.section))];
+  const m = /^(\d{1,2}):(\d{2})$/.exec(v.time), at = v.date && m ? dayStart(v.date, tz, +m[1] * 60 + +m[2]).toISOString() : "";
+  const seats = tables.filter(t => tbl.includes(t.name)).reduce((a, t) => a + t.seats, 0);
+  const clash = at && v.br && tbl.length ? clashes(s.reservations, { id: r?.id, branchId: v.br, at, minutes: +v.minutes || 90, tables: tbl }) : [];
+  async function save() {
+    if (!v.br) return setErr("Pick the store."); if (!at) return setErr("Enter the date and time.");
+    const party = Math.round(+v.party); if (!(party >= 1 && party <= 500)) return setErr("Enter how many guests (1 to 500).");
+    if (!v.name.trim() && !v.phone.trim()) return setErr("Enter the guest's name or phone.");
+    const d = { branchId: v.br, at, party, minutes: Math.min(720, Math.max(15, Math.round(+v.minutes) || 90)), customerName: v.name.trim() || null, phone: v.phone.trim() || null, tables: tbl.filter(t => tables.some(x => x.name === t)), notes: v.notes.trim() || null };
+    setBusy(true);
+    try { await put("reservations", r?.id || newId("rs"), r ? d : { ...d, status: "booked", source: "portal", createdBy: by, deleted: false }); toast(r ? "Reservation saved" : "Reservation added"); onClose(); }
+    catch { setErr("Couldn't save the reservation."); } finally { setBusy(false); }
+  }
+  return (
+    <Dialog open onOpenChange={o => !o && onClose()}>
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] w-full gap-4 overflow-y-auto overscroll-contain text-sm text-gray-700 dark:text-gray-300 sm:max-w-2xl" aria-describedby={undefined}>
+        <DialogHeader className="pr-8"><DialogTitle>{r ? "Edit Reservation" : "New Reservation"}</DialogTitle></DialogHeader>
+        <form className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); void save(); }}>
+          <F l="Store" req full><SelectNative value={v.br} onChange={e => { set("br", e.target.value); setTbl([]); }}><option value="">Pick a store</option>{stores.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>
+          <F l="Date" req><DateInput value={v.date} onChange={x => set("date", x)} /></F>
+          <F l="Time" req><Input type="time" value={v.time} onChange={e => set("time", e.target.value)} /></F>
+          <F l="Guests" req><Input type="number" inputMode="numeric" min={1} max={500} value={v.party} onChange={e => set("party", e.target.value)} /></F>
+          <F l="Table Kept For" help="Minutes, from the booked time."><Input type="number" inputMode="numeric" min={15} max={720} step={15} value={v.minutes} onChange={e => set("minutes", e.target.value)} /></F>
+          <F l="Name"><Input maxLength={120} value={v.name} onChange={e => set("name", e.target.value)} /></F>
+          <F l="Phone"><Input type="tel" maxLength={40} value={v.phone} onChange={e => set("phone", e.target.value)} /></F>
+          <F l="Tables" full help={!v.br ? "Pick the store first." : !tables.length ? "This store has no tables yet (Manage → Stores → the store → Sections & Tables). The booking can still be made." : "None picked: any free table." + (seats ? ` Picked tables seat ${seats}.` : "")}>
+            {tables.length ? <div className="space-y-2">{secs.map(sec => <div key={sec || "-"}>{secs.length > 1 && <p className="mb-1 text-xs font-medium text-gray-500 dark:text-gray-400">{sec || "Other"}</p>}
+              <div className="flex flex-wrap gap-1.5">{tables.filter(t => t.section === sec).map(t => { const on = tbl.includes(t.name);
+                return <button key={t.name} type="button" aria-pressed={on} onClick={() => setTbl(on ? tbl.filter(x => x !== t.name) : [...tbl, t.name])}
+                  className={cx("rounded-md border px-2.5 py-1 text-sm", on ? "border-blue-500 bg-blue-50 text-blue-700 dark:border-blue-500 dark:bg-blue-500/10 dark:text-blue-400" : "border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:text-gray-300 hover:dark:bg-gray-900")}>{t.name}{t.seats ? <span className="ms-1 text-xs text-gray-500 dark:text-gray-400">· {t.seats}</span> : null}</button>; })}</div></div>)}</div> : null}</F>
+          {clash.length > 0 && <Callout className="col-span-full" variant="warning" title="A table is already booked then">
+            {clash.map(x => <p key={x.id}>{(x.tables || []).filter((t: string) => tbl.includes(t)).join(", ")}: {x.customerName || x.phone || "a booking"} at {hm(String(x.at), tz)} ({x.party} guests)</p>)}</Callout>}
+          <F l="Notes" full><Textarea rows={2} maxLength={500} placeholder="e.g. Birthday, high chair" value={v.notes} onChange={e => set("notes", e.target.value)} /></F>
+          {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}
+          <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
+            {r && r.status !== "cancelled" && <Button variant="destructive" type="button" className="sm:me-auto" onClick={async () => { if (!(await askYes(`Cancel the reservation for ${r.customerName || r.phone || "this guest"}?`, "Cancel Reservation", true))) return; try { await put("reservations", r.id, { status: "cancelled" }); toast("Reservation cancelled"); onClose(); } catch { toast("Couldn't cancel the reservation.", "error"); } }}>Cancel Reservation</Button>}
+            <Button variant="secondary" type="button" onClick={onClose}>Close</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
+        </form>
+        <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+    </Dialog>);
+}

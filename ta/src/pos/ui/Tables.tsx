@@ -14,15 +14,20 @@ import { useStore } from "../lib/store-lib";
 import { useHold } from "./hold";
 import { Panel } from "./Touch";
 import { tblLbl, tblParts } from "./tables-lib";
+import { BookingsList } from "./Bookings";
+import { resTime, resTz, upcoming } from "../lib/reservations";
 
 // a table's colour (the dot by its name, and its text) shows how long it has been open
 const AGE = [{ l: "Free", c: "bg-blue-200 dark:bg-blue-500/40", t: "text-emerald-600" }, { l: "Under 15 min", c: "bg-emerald-500", t: "text-emerald-700 dark:text-emerald-400" },
   { l: "15 – 30 min", c: "bg-amber-500", t: "text-amber-700 dark:text-amber-400" }, { l: "30 min – 1 hour", c: "bg-orange-500", t: "text-orange-700 dark:text-orange-400" },
   { l: "Over 1 hour", c: "bg-red-500", t: "text-red-700 dark:text-red-400" }], MERGED = { l: "Merged", c: "bg-violet-500", t: "text-violet-700 dark:text-violet-400" };
-export function TablesDialog({ x: x0, onFree, onOpen, onClose, area }: { x: Ctx; onFree: (name: string) => void; onOpen: (o: Row) => void; onClose: () => void; area: { cartW: string } }) {
+// onSeat: a booking arrives (at its own tables, or the free one picked for it)
+export function TablesDialog({ x: x0, onFree, onOpen, onSeat, onClose, area }: { x: Ctx; onFree: (name: string) => void; onOpen: (o: Row) => void; onSeat: (r: Row, table?: string) => void; onClose: () => void; area: { cartW: string } }) {
   // the live data (the window was opened with a snapshot): a move or merge shows at once
   const { write, S } = useStore(), x: Ctx = { ...x0, S }, [tm, setTm] = useState<{ mode: "move" | "merge"; from?: string } | null>(null), [msg, setMsg] = useState(""), [confirm, setConfirm] = useState<string | null>(null);
   const press = useHold();
+  // reservations: the list (Reservations), or a booking with no table waiting for one to be picked
+  const [view, setView] = useState<"tables" | "res">("tables"), [seatFor, setSeatFor] = useState<Row | null>(null), tz = resTz(S);
   const cfg = ((x.S.settings.find(s => s.id === "tables") || {}) as any)[x.device.branchId] || [];
   const open = x.S.orders.filter(o => o.branchId === x.device.branchId && ["active", "pending"].includes(o.status) && o.type === "dinein" && String(o.table || "").trim());
   const known = new Set(cfg.map((t: any) => String(t.name).trim()));
@@ -60,19 +65,25 @@ export function TablesDialog({ x: x0, onFree, onOpen, onClose, area }: { x: Ctx;
   const [sec, setSec] = useState("");
   const busyN = all.filter(t => orders(t.name).length).length;
   const [, tick] = useState(0); useEffect(() => { const h = setInterval(() => tick(n => n + 1), 30000); return () => clearInterval(h); }, []);   // colours follow the clock
-  const tap = (k: string) => { if (tm) return pick(k); const os = orders(k), own = os.filter(o => tblParts(o.table)[0] === k); if (!os.length) return onFree(k); onOpen(own[0] || os[0]); };
+  // the next booking on each table (from an hour ago to 3 hours on), and how many are still to come today and tomorrow
+  const books = upcoming(S.reservations, x.device.branchId, Date.now(), 3 * 60, 60), nextOf = (k: string) => books.find(r => (r.tables || []).includes(k));
+  const resN = upcoming(S.reservations, x.device.branchId, Date.now(), 2 * 24 * 60, 3 * 60).length;
+  const tap = (k: string) => { if (seatFor) { if (orders(k).length) return setMsg("Pick a free table"); const r = seatFor; setSeatFor(null); return onSeat(r, k); }
+    if (tm) return pick(k); const os = orders(k), own = os.filter(o => tblParts(o.table)[0] === k); if (!os.length) return onFree(k); onOpen(own[0] || os[0]); };
   const hold = (k: string) => { if (tm) return; if (orders(k).length) { setMsg(""); setTm({ mode: "move", from: k }); } };
   const shown = all.filter(t => !sec || (t.section || "") === sec);
   return (
     // opens in the menu's place like Discount: the cart stays on the left
-    <Panel area={area} onClose={onClose} className="flex flex-col p-0" title={!tm ? "Tables" : tm.mode === "move" ? (tm.from ? `Move ${tblLbl(tm.from)} to a free table` : "Pick the table to move") : (tm.from ? `Merge ${tblLbl(tm.from)} into another table` : "Pick the first table to merge")}
-      action={<>
+    <Panel area={area} onClose={onClose} className="flex flex-col p-0" title={seatFor ? `Pick a table for ${seatFor.customerName || "the booking"} (${seatFor.party})` : view === "res" ? "Reservations" : !tm ? "Tables" : tm.mode === "move" ? (tm.from ? `Move ${tblLbl(tm.from)} to a free table` : "Pick the table to move") : (tm.from ? `Merge ${tblLbl(tm.from)} into another table` : "Pick the first table to merge")}
+      action={seatFor ? <Button variant="secondary" onClick={() => { setSeatFor(null); setMsg(""); }} className="h-12 shrink-0 px-6 text-base">Cancel</Button> : view === "res" ? <Button variant="secondary" onClick={() => setView("tables")} className="h-12 shrink-0 px-6 text-base">Tables</Button> : <>
+        <Button variant="secondary" disabled={!!tm} onClick={() => { setMsg(""); setView("res"); }} className="h-12 shrink-0 gap-2 px-6 text-base">Reservations{resN ? ` (${resN})` : ""}</Button>
         <Button variant={tm?.mode === "move" ? "primary" : "secondary"} disabled={tm?.mode !== "move" && !busyN} onClick={() => { setMsg(""); setConfirm(null); setTm(tm?.mode === "move" ? null : { mode: "move" }); }} className="h-12 shrink-0 gap-2 px-6 text-base">{tm?.mode === "move" ? "Cancel" : "Change table"}</Button>
         <Button variant={tm?.mode === "merge" ? "primary" : "secondary"} disabled={tm?.mode !== "merge" && open.length < 2} onClick={() => { setMsg(""); setConfirm(null); setTm(tm?.mode === "merge" ? null : { mode: "merge" }); }} className="h-12 shrink-0 gap-2 px-6 text-base">{tm?.mode === "merge" ? "Cancel" : "Merge"}</Button></>}>
       {msg || confirm ? <Callout className="mx-4 mt-3 text-base" variant={confirm ? "default" : "neutral"} title={confirm ? (tm!.mode === "move" ? `Move ${tblLbl(tm!.from)} to ${tblLbl(confirm)}?` : `Merge ${tblLbl(tm!.from)} into ${tblLbl(confirm)}?`) : msg}>
         {confirm ? <>{tm!.mode === "merge" ? <p>Its items move to {tblLbl(confirm)} and {tblLbl(tm!.from)} becomes free.</p> : null}
           <div className="mt-3 flex gap-2.5 [&>button]:h-14 [&>button]:rounded-md [&>button]:px-7 [&>button]:text-base"><Button variant="secondary" onClick={() => setConfirm(null)}>Cancel</Button><Button onClick={() => run(confirm)}>{tm!.mode === "move" ? "Move" : "Merge"}</Button></div></> : null}</Callout> : null}
       <div className="flex min-h-0 flex-1 flex-col p-4">
+        {view === "res" && !seatFor ? <BookingsList busy={k => orders(k).length > 0} onSeat={r => onSeat(r)} onPick={r => { setMsg(""); setSeatFor(r); setView("tables"); }} /> : <>
         {secs.length > 1 ? <div className="mb-4 flex flex-wrap gap-2.5">{["", ...secs].map(k => { const l = all.filter(t => !k || (t.section || "") === k);
           return <Button key={k || "all"} variant={sec === k ? "primary" : "secondary"} aria-pressed={sec === k} onClick={() => setSec(k)} className="h-12 shrink-0 gap-2 px-4 text-base">{`${k || "All"} ${l.filter(t => orders(t.name).length).length}/${l.length}`}</Button>; })}</div> : null}
         {/* the colours: how long a table has been occupied */}
@@ -85,14 +96,15 @@ export function TablesDialog({ x: x0, onFree, onOpen, onClose, area }: { x: Ctx;
               <button type="button" aria-label={tblLbl(t.name) + (busy ? ", occupied" : ", free")} {...press(() => tap(t.name), () => hold(t.name))}>
                 <span className="flex items-center justify-between"><span className="flex items-center gap-2 text-xl font-semibold text-gray-900 dark:text-gray-50"><span aria-hidden="true" className={cx("size-2.5 shrink-0 rounded-full", age.c)} />{tblLbl(t.name)}</span>
                   {busy && +(own[0] || os[0]).guests ? <span className="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-400"><RiUserLine className="size-3.5" aria-hidden="true" />{+(own[0] || os[0]).guests}</span> : null}</span>
-                {!busy ? <span className={cx("text-sm font-medium", age.t)}>Free</span> : merged ? <span>
+                {!busy ? (() => { const b = nextOf(t.name); return b ? <span className="block text-sm"><span className="block font-semibold text-blue-700 dark:text-blue-400">Booked {resTime(b.at, tz)}</span>
+                  <span className="block truncate text-xs text-gray-600 dark:text-gray-400">{b.customerName || b.phone || "Guest"} · {b.party}</span></span> : <span className={cx("text-sm font-medium", age.t)}>Free</span>; })() : merged ? <span>
                   <span className="block text-xl font-semibold text-gray-900 dark:text-gray-50">{money(x.S, os.reduce((a, o) => a + (+o.total || 0), 0))}</span>
                   <span className={cx("block text-sm font-semibold", age.t)}>Merged with {tblLbl(tblParts(os[0].table)[0])}</span>
                   <span className="block text-xs text-gray-600 dark:text-gray-400">#{os[0].no || "—"} · {dur(m)}</span></span> : <span>
                   <span className="block text-xl font-semibold text-gray-900 dark:text-gray-50">{money(x.S, own.reduce((a, o) => a + (+o.total || 0), 0))}</span>
                   <span className={cx("block text-sm font-semibold", age.t)}>#{own[0].no || "—"}{own.length > 1 ? ` +${own.length - 1}` : ""} · {dur(m)}</span>
                   {tblParts(own[0].table).length > 1 ? <span className="block text-xs text-violet-700 dark:text-violet-400">With {tblParts(own[0].table).filter(y => y !== t.name).map(y => tblLbl(y)).join(", ")}</span> : null}</span>}
-              </button></Card>; })}</div>}
+              </button></Card>; })}</div>}</>}
       </div>
     </Panel>);
 }
