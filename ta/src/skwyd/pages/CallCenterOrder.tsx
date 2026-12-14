@@ -60,7 +60,7 @@ const ccLabel = (o: any) => o.ref || (o.no ? String(o.no) : o.invoiceNo ? String
 const loadMods = async () => ({ key: lineKey, label: modLabel });   // the cart line key and the options text on tickets (the same as the POS)
 
 // the menu swiping to the next or previous category: the same slide as on the POS
-export default function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose: () => void; init?: any; onNav: (to: string) => void }) {
+function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose: () => void; init?: any; onNav: (to: string) => void }) {
   const menuBox = useRef<HTMLDivElement>(null);   // the menu's place, where windows open
   useEffect(() => { const h = document.documentElement; h.classList.add("pos-motion"); return () => h.classList.remove("pos-motion"); }, []);   // the POS motion here too
   const s = useS(["products", "categories", "modifiers", "modifier_options", "branches", "brands", "taxes", "tax_groups", "charges", "settings", "order_sources", "zones", "variant_sets"]);
