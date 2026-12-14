@@ -100,7 +100,7 @@ const Seg = ({ v, on, items }: { v: string; on: (k: string) => void; items: [str
 const Kpi = ({ l, v, tone }: { l: string; v: string; tone?: string }) => (
   <Card style={{ flexBasis: "47%", flexGrow: 1, padding: 14 }}><T size={13} color={C.mut}>{l}</T><T w="s" size={22} color={tone || C.ink} style={{ marginTop: 4 }}>{v}</T></Card>);
 const Row2 = ({ a, b, sub, right, av, onPress }: { a: string; b?: string; sub?: string; right?: React.ReactNode; av?: string; onPress?: () => void }) => (
-  <Pressable disabled={!onPress} onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderBottomWidth: 1, borderColor: C.line2, backgroundColor: pressed ? C.bg : "transparent" })}>
+  <Pressable accessibilityRole={onPress ? "button" : undefined} disabled={!onPress} onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderBottomWidth: 1, borderColor: C.line2, backgroundColor: pressed ? C.bg : "transparent" })}>
     {av ? <Avatar size={36} text={av} outline /> : null}
     <View style={{ flex: 1 }}><T w="m" numberOfLines={1}>{a}</T>{b ? <T size={13} color={C.mut} numberOfLines={2}>{b}</T> : null}{sub ? <T size={12} color={C.mut}>{sub}</T> : null}</View>{right}
   </Pressable>);

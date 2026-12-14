@@ -34,7 +34,7 @@ function PhoneField({ value, onChange }: { value: string; onChange: (v: string) 
         <Input value={n} onChangeText={local} keyboardType="phone-pad" accessibilityLabel="Phone number" placeholder="71 123 456" size={16} style={{ flex: 1 }} />
       </View>
       {open ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingTop: 4 }}>{CC.map(([k, name]) => (
-        <Pressable key={k} accessibilityRole="button" onPress={() => { setCc(k); setOpen(false); if (n) onChange(k + n.replace(/^0+/, "")); }}
+        <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: k === cc }} onPress={() => { setCc(k); setOpen(false); if (n) onChange(k + n.replace(/^0+/, "")); }}
           style={({ pressed }) => [tileSurface(pressed, k === cc), { height: 38, paddingHorizontal: 10, flexDirection: "row", alignItems: "center", gap: 6 }]}>
           <T w="s" size={14}>{k}</T><T size={13} color={C.mut}>{name}</T></Pressable>))}</View> : null}
     </View>);
