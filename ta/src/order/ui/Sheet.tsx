@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/tremor/Button";
 import { Drawer, DrawerClose, DrawerContent, DrawerTitle } from "@/components/tremor/Drawer";
 import { cx } from "@/components/tremor/utils";
-import { useFocusBack } from "../lib/focus-back";
+import { useFocusBack } from "@/lib/focus-back";
 
 const iconBtn = "size-9 border-0 p-0 text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-900";
 
