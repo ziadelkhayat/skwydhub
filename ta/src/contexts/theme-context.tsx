@@ -7,7 +7,8 @@ const onSysChange = (f: () => void) => { const m = sysQuery(); m.addEventListene
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   // the saved choice ("theme-mode", or the older "theme"), else light
-  const [themeMode, setThemeModeState] = useState<ThemeMode>(() => (localStorage.getItem("theme-mode") as ThemeMode | null) || (localStorage.getItem("theme") as ThemeMode | null) || "light");
+  // the back office (html.bo) is light only, as the Foodics Console is; the POS and ordering pages keep the saved choice
+  const [themeMode, setThemeModeState] = useState<ThemeMode>(() => document.documentElement.classList.contains("bo") ? "light" : (localStorage.getItem("theme-mode") as ThemeMode | null) || (localStorage.getItem("theme") as ThemeMode | null) || "light");
   const sysDark = useSyncExternalStore(onSysChange, () => sysQuery().matches);
   const theme: ResolvedTheme = themeMode === "auto" ? (sysDark ? "dark" : "light") : (themeMode as ResolvedTheme);
 

@@ -1,8 +1,9 @@
-// A Filters button and side panel for list pages (Devices, Stores…): text boxes, dropdowns with tick boxes and a date.
-// The panel keeps its own draft; "Show results" applies it. Brand, Store and type tabs stay on the page beside it.
+// The Foodics Console filter: one Filter button on the list, opening a centered pop-up (Reset all, Close, Apply).
+// ListFilters keeps its own draft and Apply applies it; FilterPop holds a page's own filter controls, which apply as they change.
+// Brand and Store pickers sit beside the page title instead.
 import { Label } from "@/components/tremor/Label";
 import { MdFilterAlt } from "react-icons/md";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Drawer, DrawerBody, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/tremor/Drawer";
 import { MultiField } from "@/components/tremor/data-table/FilterSelect";
 import { Badge } from "@/components/tremor/Badge";
@@ -16,7 +17,7 @@ export type FVals = Record<string, string>;
 const countF = (F: FVals) => Object.values(F).filter(v => String(v || "").trim()).length;
 export function FiltersButton({ F, onClick }: { F: FVals; onClick: () => void }) {
   const n = countF(F);
-  return <Button type="button" variant="secondary" className="gap-2 h-[30px] py-1" onClick={onClick}><MdFilterAlt className="size-4" />Filters{n ? <Badge className="ms-1">{n}</Badge> : null}</Button>;
+  return <Button type="button" variant="secondary" className="gap-2" onClick={onClick}><MdFilterAlt className="size-5" />Filter{n ? <Badge className="ms-1">{n}</Badge> : null}</Button>;
 }
 
 export function ListFilters({ open, defs, F, onApply, onClose }: { open: boolean; defs: FDef[]; F: FVals; onApply: (f: FVals) => void; onClose: () => void }) {
@@ -26,7 +27,7 @@ export function ListFilters({ open, defs, F, onApply, onClose }: { open: boolean
   return (
     <Drawer open={open} onOpenChange={o => !o && onClose()}>
       <DrawerContent centered className="sm:max-w-md">
-        <DrawerHeader><DrawerTitle>Filters</DrawerTitle></DrawerHeader>
+        <DrawerHeader><DrawerTitle>Filter</DrawerTitle></DrawerHeader>
         <DrawerBody className="-mx-6 space-y-5 overflow-y-auto px-6">
           {defs.map(f => f.t === "multi"
             ? (f.opts || []).length ? <MultiField key={f.k} label={f.l} value={d[f.k] || ""} onChange={v => set(f.k, v)} options={(f.opts || []).map(([value, label]) => ({ value, label }))} /> : null
@@ -39,4 +40,22 @@ export function ListFilters({ open, defs, F, onApply, onClose }: { open: boolean
       </DrawerContent>
     </Drawer>
   );
+}
+
+/** a Filter button and pop-up around a page's own filter controls (they apply as they change); count = filters in use */
+export function FilterPop({ count, onReset, children }: { count: number; onReset?: () => void; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return <>
+    <Button type="button" variant="secondary" className="gap-2" onClick={() => setOpen(true)}><MdFilterAlt className="size-5" />Filter{count ? <Badge className="ms-1">{count}</Badge> : null}</Button>
+    <Drawer open={open} onOpenChange={setOpen}>
+      <DrawerContent centered className="sm:max-w-md">
+        <DrawerHeader><DrawerTitle>Filter</DrawerTitle></DrawerHeader>
+        <DrawerBody className="-mx-6 flex flex-col gap-4 overflow-y-auto px-6 [&>*]:w-full [&_button]:w-full [&_button]:justify-between">{children}</DrawerBody>
+        <DrawerFooter className="-mx-6 -mb-2 gap-2 border-t border-gray-200 px-6 pt-4 dark:border-gray-800">
+          {onReset && <Button type="button" variant="ghost" className="sm:me-auto" onClick={onReset}>Reset all</Button>}
+          <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Close</Button><Button type="button" onClick={() => setOpen(false)}>Apply</Button>
+        </DrawerFooter>
+      </DrawerContent>
+    </Drawer>
+  </>;
 }

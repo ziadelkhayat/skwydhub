@@ -48,7 +48,7 @@ function CustFilters({ open, F, onApply, onClose }: { open: boolean; F: Record<s
   return (
     <Drawer open={open} onOpenChange={o => !o && onClose()}>
       <DrawerContent centered className="sm:max-w-md">
-        <DrawerHeader><DrawerTitle>Filters</DrawerTitle></DrawerHeader>
+        <DrawerHeader><DrawerTitle>Filter</DrawerTitle></DrawerHeader>
         <DrawerBody className="-mx-6 space-y-7 overflow-y-auto px-6">
           <section className="space-y-3"><H t="Find" /><div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{txt("name")}{txt("phone", "e.g. 70123456")}{txt("email")}{txt("tag", "e.g. VIP")}</div></section>
           <section className="space-y-3"><H t="Customer" /><div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{yn("orders")}{yn("black")}{yn("loyalty")}{yn("house")}</div></section>
@@ -92,7 +92,7 @@ export default function CustomersPage() {
       {/* Foodics: Import / Export and Add Customer beside the title; tabs, date and Filter on top of the table card */}
       <PageActions><DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="secondary" className="gap-2"><MdCloudUpload className="size-4" aria-hidden="true" />Import / Export</Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="min-w-48"><DropdownMenuItem onSelect={() => setImp(true)}>Import customers</DropdownMenuItem><DropdownMenuItem onSelect={() => exportCustomers()}>Export customers</DropdownMenuItem></DropdownMenuContent></DropdownMenu><Button type="button" className="gap-2" onClick={() => setEdit(null)}><MdAdd className="size-4" />Add Customer</Button></PageActions>
-      {chips.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-1.5">
+      {chips.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-1.5 in-[.bo]:hidden">
         {chips.map(c => <span key={c.k} className="flex items-center gap-1 rounded-md bg-gray-100 py-1 ps-2.5 pe-1 text-xs text-gray-700 dark:bg-gray-900 dark:text-gray-300">{c.l}: <b className="font-semibold">{c.v}</b>
           <Button type="button" variant="ghost" aria-label={"Remove " + c.l + " filter"} className="rounded border-0 px-1 py-0 text-xs font-normal text-gray-500 hover:bg-gray-200 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800" onClick={() => { setF(f => { const n = { ...f }; delete n[c.k]; return n; }); setPage(1); }}>×</Button></span>)}
         <Button type="button" variant="ghost" className="h-7 px-2 text-xs" onClick={() => { setF(f => (f.updated ? { updated: f.updated } : {}) as Record<string, string>); setPage(1); }}>Clear all</Button>
@@ -104,7 +104,7 @@ export default function CustomersPage() {
           server={{ page, total: Math.max(count, (page - 1) * PER + rows.length), onPage: setPage, search: q, onSearch: v => { setQ(v); setPage(1); } }}
           searchPlaceholder={false}
           toolbar={<TabRow className="self-start">{TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => { setTab(k as any); setPage(1); }}>{l}</button></TabNavigationLink>)}</TabRow>}
-          tools={<><div className="w-44"><DateInput placeholder="Updated after" value={F.updated || ""} onChange={v => { setF(f => { const n = { ...f }; if (v) n.updated = v; else delete n.updated; return n; }); setPage(1); }} /></div><Button type="button" variant="secondary" className="gap-2" onClick={() => setFOpen(true)}><MdFilterAlt className="size-4" />Filters{nF ? <Badge className="ms-1">{nF}</Badge> : null}</Button></>}
+          tools={<><div className="w-44"><DateInput placeholder="Updated after" value={F.updated || ""} onChange={v => { setF(f => { const n = { ...f }; if (v) n.updated = v; else delete n.updated; return n; }); setPage(1); }} /></div><Button type="button" variant="secondary" className="gap-2" onClick={() => setFOpen(true)}><MdFilterAlt className="size-5" />Filter{nF ? <Badge className="ms-1">{nF}</Badge> : null}</Button></>}
           onRowClick={c => openWin("/customer?id=" + c.id)}
           rowActions={[{ label: "Open", onSelect: c => openWin("/customer?id=" + c.id) }, { label: "Edit", onSelect: async c => { const { data, error } = await sb.from("customers").select("*").eq("id", c.id).maybeSingle(); if (error || !data) return toast("Couldn't load this customer.", "error"); setEdit(data); } }]}
           searchEnd

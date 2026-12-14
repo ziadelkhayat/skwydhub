@@ -1,15 +1,14 @@
 // Tremor dashboard template user profile button + menu.
 import { useNavigate } from "react-router";
-import { MdComputer, MdDarkMode, MdLightMode, MdMoreVert, MdNorthEast, MdSettings } from "react-icons/md";
+import { MdMoreVert, MdNorthEast, MdSettings } from "react-icons/md";
 import { cx, focusRing } from "@/components/tremor/utils";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSubMenu, DropdownMenuSubMenuContent, DropdownMenuSubMenuTrigger, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
-import { useTheme } from "@/contexts/theme-lib";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
+import { Button } from "@/components/tremor/Button";
 import { useAuth } from "@/lib/auth-context";
 
 export function UserMenu({ compact }: { compact?: boolean }) {
   const { staff, signOut } = useAuth();
   const go = useNavigate();
-  const { themeMode, setThemeMode } = useTheme();
   const name = staff?.name || "Account", ini = name.split(/\s+/).filter(Boolean).map(w => w[0]).join("").slice(0, 2).toUpperCase();
   const avatar = <span className={cx("flex shrink-0 items-center justify-center rounded-full border border-gray-300 bg-white text-xs text-gray-700 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300", compact ? "size-10 text-sm" : "size-8")} aria-hidden="true">{ini}</span>;
   return (
@@ -21,27 +20,14 @@ export function UserMenu({ compact }: { compact?: boolean }) {
         </>}
       </DropdownMenuTrigger>
       <DropdownMenuContent align={compact ? "end" : "start"} className="sm:!min-w-[calc(var(--radix-dropdown-menu-trigger-width))]">
-        <DropdownMenuGroup>
-          <DropdownMenuSubMenu>
-            <DropdownMenuSubMenuTrigger>Theme</DropdownMenuSubMenuTrigger>
-            <DropdownMenuSubMenuContent>
-              <DropdownMenuRadioGroup value={themeMode} onValueChange={v => setThemeMode(v as any)}>
-                <DropdownMenuRadioItem aria-label="Light" value="light"><MdLightMode className="size-4 shrink-0" aria-hidden="true" />Light</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem aria-label="Dark" value="dark"><MdDarkMode className="size-4 shrink-0" aria-hidden="true" />Dark</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem aria-label="System" value="auto"><MdComputer className="size-4 shrink-0" aria-hidden="true" />System</DropdownMenuRadioItem>
-              </DropdownMenuRadioGroup>
-            </DropdownMenuSubMenuContent>
-          </DropdownMenuSubMenu>
-        </DropdownMenuGroup>
+        {/* Foodics profile menu: who is signed in, My Account, Subscription, then a full-width Logout */}
+        <div className="px-2 pt-1.5 pb-2"><p className="text-base font-semibold text-gray-900 dark:text-gray-50">{name}</p></div>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuItem onSelect={() => go("/account")} className="gap-2"><MdSettings className="size-4 shrink-0" aria-hidden="true" />Account settings</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => go("/account")} className="gap-2 font-semibold"><MdSettings className="size-4 shrink-0" aria-hidden="true" />My Account</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => go("/subscription")} className="gap-2"><MdNorthEast className="size-4 shrink-0" aria-hidden="true" />Subscription</DropdownMenuItem>
         </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          <DropdownMenuItem onSelect={() => signOut()}>Sign out</DropdownMenuItem>
-        </DropdownMenuGroup>
+        <div className="p-2"><Button type="button" className="w-full" onClick={() => signOut()}>Logout</Button></div>
       </DropdownMenuContent>
     </DropdownMenu>
   );

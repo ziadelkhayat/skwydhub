@@ -1,13 +1,11 @@
 // Summary tabs besides General: Brands, Stores, Inventory and Call Center (like the Foodics dashboard tabs).
 // They follow the Summary's Brand / Store filters, and the period (Day / Week / Month) where a period makes sense.
-import { Badge } from "@/components/tremor/Badge";
 import { BarChart } from "@/components/tremor/BarChart";
 import { BarList } from "@/components/tremor/BarList";
 import { Callout } from "@/components/tremor/Callout";
 import { Card } from "@/components/tremor/Card";
 import { DonutChart } from "@/components/tremor/DonutChart";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRoot, TableRow } from "@/components/tremor/Table";
-import { Tracker } from "@/components/tremor/Tracker";
 import { getColorClassName, type AvailableChartColorsKeys } from "@/components/tremor/lib/chartUtils";
 import { useCol, type Row } from "@/lib/db";
 import { fmtDateTime, money, openWin } from "@/lib/util";
@@ -25,8 +23,8 @@ const dt = (v: any) => (v ? fmtDateTime(v) : "—");
 /** KPI tiles (title + big number), as in the Foodics dashboard tabs */
 function Tiles({ items }: { items: [string, React.ReactNode][] }) {
   return (
-    <dl className={"grid grid-cols-1 gap-5 sm:grid-cols-2 " + (items.length > 3 ? "xl:grid-cols-4" : "lg:grid-cols-3")}>
-      {items.map(([l, v]) => <Card key={l} className="p-5"><dt className="text-sm font-medium text-gray-500 dark:text-gray-400">{l}</dt><dd className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</dd></Card>)}
+    <dl className={"grid grid-cols-1 gap-4 sm:grid-cols-2 " + (items.length > 3 ? "xl:grid-cols-4" : "lg:grid-cols-3")}>
+      {items.map(([l, v]) => <Card key={l} className="px-6 py-5"><dt className="text-base text-gray-900 dark:text-gray-100">{l}</dt><dd className="mt-2 text-[28px] leading-10 font-normal text-gray-900 dark:text-gray-50">{v}</dd></Card>)}
     </dl>
   );
 }
@@ -35,7 +33,7 @@ function Tiles({ items }: { items: [string, React.ReactNode][] }) {
 function StatTable({ title, cols, rows, empty, onRow }: { title: string; cols: [string, boolean?][]; rows: React.ReactNode[][]; empty: string; onRow?: (i: number) => void }) {
   return (
     <section className="mt-12">
-      <h3 className="font-semibold text-gray-900 dark:text-gray-50">{title}</h3>
+      <h3 className="text-xl leading-8 font-normal text-black dark:text-gray-50">{title}</h3>
       {!rows.length ? <div className="mt-4"><EmptyState text={empty} /></div> : (
         <Card className="mt-4 p-0"><TableRoot>
           <Table>
@@ -84,13 +82,6 @@ export function StoresTab({ L, stores }: { L: any[] | null; stores: Row[] }) {
   const ls = rows.map(r => r.x);
   return (<>
     <Tiles items={[["Active Orders Count", n0(sum(ls, "active"))], ["Active Orders Amount", money(sum(ls, "amount"))], ["Occupied Tables", n0(sum(ls, "tables"))], ["Offline Cashiers", n0(sum(ls, "offline"))]]} />
-    <div className="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-3">
-      <Card><h3 className="font-semibold text-gray-900 dark:text-gray-50">Cashiers online</h3><p className="text-sm text-gray-500 dark:text-gray-400">One block per store</p>
-        <Tracker className="mt-6" hoverEffect data={rows.map(({ x, s }) => ({ key: String(s!.id), color: !x.cashiers ? "bg-gray-300 dark:bg-gray-700" : x.offline ? (x.offline >= x.cashiers ? "bg-red-500" : "bg-amber-500") : "bg-emerald-500", tooltip: `${s!.name}: ${x.cashiers - x.offline}/${x.cashiers} online` }))} />
-        <div className="mt-3 flex flex-wrap gap-2"><Badge variant="success">All online</Badge><Badge variant="warning">Some offline</Badge><Badge variant="error">All offline</Badge></div></Card>
-      <Card className="lg:col-span-2"><h3 className="font-semibold text-gray-900 dark:text-gray-50">Active orders by store</h3>
-        <BarChart className="mt-6 h-52" data={rows.map(({ x, s }) => ({ store: String(s!.name), "Active Orders": +x.active, Tables: +x.tables }))} index="store" categories={["Active Orders", "Tables"]} colors={["blue", "violet"]} valueFormatter={n0} allowDecimals={false} /></Card>
-    </div>
     <StatTable title="Stores Statistics" empty="No stores yet."
       cols={[["Store"], ["Active Orders", true], ["Active Orders Amount", true], ["Occupied Tables", true], ["Offline Cashiers", true], ["Open Tills", true], ["Last Sync"], ["Last Order"]]}
       rows={rows.map(({ x, s }) => [<>{s!.name}{s!.code ? <span className="ms-1 text-gray-500 dark:text-gray-400">({s!.code})</span> : null}</>, n0(x.active), money(x.amount), n0(x.tables), `${n0(x.offline)}/${n0(x.cashiers)}`, n0(x.tills), dt(x.sync), dt(x.last)])}
@@ -151,7 +142,7 @@ export function CallCenterTab({ D, L, stores }: { D: any; L: any[] | null; store
   const rows = ids.map(id => ({ s: stores.find(s => s.id === id), b: byB.find(x => x.id === id) || {}, a: +(L || []).find(x => x.id === id)?.cc || 0 })).filter(r => r.s).sort((a, b) => (+b.b.net || 0) - (+a.b.net || 0));
   const net = sum(agents, "net");
   return (<>
-    <Tiles items={[["Active Orders", L ? n0(sum(L, "cc")) : "…"], ["Done Orders", n0(sum(agents, "n"))], ["Net Sales", money(net)], ["Declined Orders", n0(+st.declined || 0)]]} />
+    <Tiles items={[["Active Orders", L ? n0(sum(L, "cc")) : "…"], ["Done Orders", n0(sum(agents, "n"))], ["Net Sales", money(net)]]} />
     {Object.keys(st).length > 0 && <div className="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-2">
       <Card><h3 className="font-semibold text-gray-900 dark:text-gray-50">Orders by status</h3>
         {/* each status keeps its colour (Done green, Declined red…), with a legend */}

@@ -1,4 +1,5 @@
 import { Card } from "@/components/tremor/Card";
+import { TitleActions } from "@/components/shared/page-title";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
 import { MdClose, MdFileDownload } from "react-icons/md";
 import { FilterSelect, inSel } from "@/components/tremor/data-table/FilterSelect";
@@ -29,10 +30,10 @@ import { dayStart, tzOf } from "../ui/date-lib";
 
 export function StoreFilter({ s, brand, setBrand, branch, setBranch }: { s: S; brand: string; setBrand: (v: string) => void; branch: string; setBranch: (v: string) => void }) {
   const bl = s.brands.filter(b => live(b) && b.active !== false);
-  return <>
+  return <TitleActions>
     <FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setBranch(branch.split(",").filter(id => id && inBrand(s.branches, id, v)).join(",")); }} all="All Brands" options={bl.map(b => ({ value: String(b.id), label: String(b.name) }))} />
     <FilterSelect multiple title="Store" value={branch} onChange={v => setBranch(v)} all="All Stores" options={s.branches.filter(b => live(b) && b.active !== false && inBrand(s.branches, b.id, brand)).map(b => ({ value: String(b.id), label: String(b.name) }))} />
-  </>;
+  </TitleActions>;
 }
 const Flags = ({ x }: { x: any }) => <>{x.source === "manual" && <Badge variant="default" className="ms-1" title={x.addedBy ? "Added by " + x.addedBy : undefined}>Added by hand</Badge>}{x.unscheduled && <Badge variant="neutral" className="ms-1">Unscheduled</Badge>}{x.late ? <Badge variant="error" className="ms-1">Late {+x.late}m</Badge> : null}{x.earlyOut ? <Badge variant="warning" className="ms-1">Left {+x.earlyOut}m early</Badge> : null}</>;
 

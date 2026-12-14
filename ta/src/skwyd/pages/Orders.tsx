@@ -143,7 +143,7 @@ export default function OrdersPage() {
       {/* Foodics: store and date pickers and Export beside the title; tabs and Filter on top of the table card */}
       <PageActions><FilterSelect multiple title="Brand" value={F.brand || ""} onChange={v => { setF({ ...F, brand: v, branch: selList(F.branch || "").filter(id => inSel(v, branches.find(b => b.id === id)?.brandId)).join(",") }); setPage(1); }} all="All Brands" options={brands.filter(b => !b.deleted).map(b => ({ value: String(b.id), label: String(b.name) }))} /><FilterSelect multiple title="Store" value={F.branch || ""} onChange={v => { setF({ ...F, branch: v }); setPage(1); }} all="All Stores" options={branches.filter(b => !b.deleted && inSel(F.brand || "", b.brandId)).map(b => ({ value: String(b.id), label: String(b.name) }))} /><div className="w-60"><RangeInput from={F.from || ""} to={F.to || ""} onChange={(a, b) => { setF(x => { const n = { ...x }; if (a) { n.from = a; n.to = b || a; } else { delete n.from; delete n.to; } return n; }); setPage(1); }} /></div><Button type="button" variant="secondary" className="gap-2" disabled={exporting || !count} onClick={() => void exportAll()}><MdFileDownload className="size-4 shrink-0" aria-hidden="true" />{exporting ? "Exporting…" : "Export"}</Button></PageActions>
       {/* the filters in use, each removable; all of them are set in the Filters side panel */}
-      {chips.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-1.5">
+      {chips.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-1.5 in-[.bo]:hidden">
         {chips.map(c => <span key={c.k} className="flex items-center gap-1 rounded-md bg-gray-100 py-1 ps-2.5 pe-1 text-xs text-gray-700 dark:bg-gray-900 dark:text-gray-300">{c.l}: <b className="font-semibold">{c.v}</b>
           <Button type="button" variant="ghost" aria-label={"Remove " + c.l + " filter"} className="rounded border-0 px-1 py-0 text-xs font-normal text-gray-500 hover:bg-gray-200 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800" onClick={() => { setF(f => { const n = { ...f }; c.keys.forEach(k => delete n[k]); return n; }); setPage(1); }}>×</Button></span>)}
         <Button type="button" variant="ghost" className="h-7 px-2 text-xs" onClick={() => { setF(f => keepOut(f)); setPage(1); }}>Clear all</Button>
@@ -156,7 +156,7 @@ export default function OrdersPage() {
           server={{ page, total: Math.max(count, (page - 1) * PER + rows.length), onPage: setPage, search: q, onSearch: v => { setQ(v); setPage(1); } }}
           searchPlaceholder={false}
           toolbar={<TabRow className="self-start">{ORD_TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => { setTab(k); setPage(1); }}>{l}</button></TabNavigationLink>)}</TabRow>}
-          tools={<Button type="button" variant="secondary" className="gap-2" onClick={() => setFOpen(true)}><MdFilterAlt className="size-4" />Filters{nF ? <Badge className="ms-1">{nF}</Badge> : null}</Button>}
+          tools={<Button type="button" variant="secondary" className="gap-2" onClick={() => setFOpen(true)}><MdFilterAlt className="size-5" />Filter{nF ? <Badge className="ms-1">{nF}</Badge> : null}</Button>}
           onRowClick={o => openWin("/order?id=" + o.id)}
           rowActions={[{ label: "Open", onSelect: o => openWin("/order?id=" + o.id) }]}
           searchEnd
@@ -184,7 +184,7 @@ export function FilterPanel({ open, F, opts, onApply, onClose, noDate }: { open:
   return (
     <Drawer open={open} onOpenChange={o => !o && onClose()}>
       <DrawerContent centered className="sm:max-w-md">
-        <DrawerHeader><DrawerTitle>Filters</DrawerTitle></DrawerHeader>
+        <DrawerHeader><DrawerTitle>Filter</DrawerTitle></DrawerHeader>
         <DrawerBody className="-mx-6 space-y-7 overflow-y-auto px-6">
           {!noDate && <section className="space-y-3"><H t="When" /><div><p className="mb-2 text-sm font-medium text-gray-900 dark:text-gray-50">Business date</p><RangeInput from={d.from || ""} to={d.to || ""} onChange={(a, b) => setD(x => { const n = { ...x }; if (a) { n.from = a; n.to = b || a; } else { delete n.from; delete n.to; } return n; })} /></div></section>}
           <section className="space-y-3"><H t="Device" />{chooser("device")}</section>

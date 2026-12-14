@@ -109,7 +109,7 @@ export function DataTable<T>({
       id: "actions",
       header: () => <span className="sr-only">Actions</span>,
       cell: ({ row }) => <RowMenu row={row} actions={rowActions} />,
-      enableSorting: false, enableHiding: false, meta: { displayName: "Actions", className: "w-12 text-right" },
+      enableSorting: false, enableHiding: false, meta: { displayName: "Actions", className: "w-12 text-right in-[.bo]:hidden" },   // back office: Foodics lists have no row menu (a row opens its record)
     });
     return out;
   }, [columns, rowActions, bulk]);
@@ -151,7 +151,7 @@ export function DataTable<T>({
           {!searchEnd && search}
           {isFiltered && (
             <Button variant="ghost" onClick={() => { table.resetColumnFilters(); setTerm(""); setGlobalFilter(""); server?.onSearch(""); }}
-              className="border border-gray-200 px-2 font-semibold text-blue-600 sm:border-none sm:py-1 dark:border-gray-800 dark:text-blue-500">
+              className="border border-gray-200 px-2 font-semibold text-blue-600 sm:border-none sm:py-1 dark:border-gray-800 dark:text-blue-500 in-[.bo]:hidden">
               Clear filters
             </Button>
           )}

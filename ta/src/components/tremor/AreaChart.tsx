@@ -501,6 +501,8 @@ interface AreaChartProps extends React.HTMLAttributes<HTMLDivElement> {
   type?: "default" | "stacked" | "percent"
   legendPosition?: "left" | "center" | "right"
   fill?: "gradient" | "solid" | "none"
+  // local change: dots — a small dot on every point (the Foodics Console dashboard line)
+  dots?: boolean
   tooltipCallback?: (tooltipCallbackContent: TooltipProps) => void
   customTooltip?: React.ComponentType<TooltipProps>
 }
@@ -535,6 +537,7 @@ const AreaChart = React.forwardRef<HTMLDivElement, AreaChartProps>(
       type = "default",
       legendPosition = "right",
       fill = "gradient",
+      dots = false,
       tooltipCallback,
       customTooltip,
       ...other
@@ -918,14 +921,15 @@ const AreaChart = React.forwardRef<HTMLDivElement, AreaChartProps>(
                             (activeLegend && activeLegend !== category)
                           )) ||
                         (activeDot?.index === index &&
-                          activeDot?.dataKey === category)
+                          activeDot?.dataKey === category) ||
+                        dots
                       ) {
                         return (
                           <Dot
                             key={index}
                             cx={cxCoord}
                             cy={cyCoord}
-                            r={5}
+                            r={dots ? 3 : 5}
                             stroke={stroke}
                             fill=""
                             strokeLinecap={strokeLinecap}

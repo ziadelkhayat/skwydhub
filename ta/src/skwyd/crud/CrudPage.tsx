@@ -10,7 +10,7 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // A Skwyd list page in the Tremor template style: title, data table (tabs, search, filters, export, view options, row menu, bulk actions), and a dialog to add or edit.
 // Driven by the same kind of config as the current portal (CRUD in index.html): tabs, columns, fields, unique name, prep.
 import { Suspense } from "react";
-import { openWin, sym } from "@/lib/util";
+import { inPlace, money, openWin, sym } from "@/lib/util";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { PageActions } from "@/components/shared/page-title";
 import { Button } from "@/components/tremor/Button";
@@ -38,7 +38,7 @@ import { applyF } from "../ui/filters-lib";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
 import { FlagPick } from "@/lib/flags";
 import { isoOfDial, splitDial } from "@/lib/flags-lib";
-import { MdAdd, MdClose, MdCloudUpload, MdKeyboardArrowDown } from "react-icons/md";
+import { MdAdd, MdCheck, MdClose, MdCloudUpload, MdKeyboardArrowDown } from "react-icons/md";
 import { phoneCheck } from "@/lib/phone";
 import { live, parseCsv, useS } from "./crud-lib";
 import { BulkEditDialog } from "./BulkEdit";
@@ -125,7 +125,8 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
     <>
       <PageBreadcrumb pageTitle={cfg.title} />
       {/* Foodics: the page's main buttons sit beside its title (Import / Export, Sort, then the purple Add) */}
-      {s && <PageActions>{cfg.io && <IoMenu sets={cfg.io} s={s} title={cfg.title} onImport={setImp} />}{cfg.sortable && <Button type="button" variant="secondary" onClick={() => setSorting(true)}>Sort</Button>}<Button type="button" onClick={() => setEdit(null)} className="gap-2"><MdAdd className="size-5" />{cfg.addLbl || "Create " + cfg.one}</Button></PageActions>}
+      {s && <PageActions>{cfg.scope && <FilterSelect multiple title="Brand" value={fb} onChange={v => { setFb(v); setFs(x => selList(x).filter(id => inSel(v, s.branches.find(b => b.id === id)?.brandId)).join(",")); }} options={s.brands.filter(live).map(b => ({ value: String(b.id), label: String(b.name) }))} />}
+            {cfg.scope?.store && <FilterSelect multiple title="Store" value={fs} onChange={setFs} options={s.branches.filter(b => live(b) && b.active !== false && inSel(fb, b.brandId)).map(b => ({ value: String(b.id), label: String(b.name) }))} />}{cfg.io && <IoMenu sets={cfg.io} s={s} title={cfg.title} onImport={setImp} />}{cfg.sortable && <Button type="button" variant="secondary" onClick={() => setSorting(true)}>Sort</Button>}<Button type="button" onClick={() => setEdit(null)} className="gap-2"><MdAdd className="size-5" />{cfg.addLbl || "Create " + cfg.one}</Button></PageActions>}
       {uf && <Callout className="mb-4" title={`Filtered to one ${cfg.urlFilter![0] === "mod" ? "modifier" : "category"}`}><Button type="button" variant="secondary" onClick={() => { sp.delete(cfg.urlFilter![0]); setSp(sp); }}>Show all</Button></Callout>}
       {cfg.note && <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{cfg.note}</p>}
       {!s ? <div className="p-10 text-center text-sm text-gray-500 dark:text-gray-400">Loading…</div> : (
@@ -136,9 +137,9 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
           getRowId={r => r.id}
           searchText={r => cfg.search ? cfg.search(r, s) : String(r.name || "")}
           searchPlaceholder={cfg.noSearch || cfg.filters ? false : undefined}
-          toolbar={cfg.tabs.length > 1 || cfg.scope || cfg.filters ? <>{cfg.tabs.length > 1 && <SegTabs value={tab} onChange={v => setTab(v)} items={cfg.tabs.map(t => [t[0], t[1]])} />}
-            {cfg.scope && <FilterSelect multiple title="Brand" value={fb} onChange={v => { setFb(v); setFs(x => selList(x).filter(id => inSel(v, s.branches.find(b => b.id === id)?.brandId)).join(",")); }} options={s.brands.filter(live).map(b => ({ value: String(b.id), label: String(b.name) }))} />}
-            {cfg.scope?.store && <FilterSelect multiple title="Store" value={fs} onChange={setFs} options={s.branches.filter(b => live(b) && b.active !== false && inSel(fb, b.brandId)).map(b => ({ value: String(b.id), label: String(b.name) }))} />}{cfg.filters && <FiltersButton F={F} onClick={() => setFOpen(true)} />}</> : undefined}
+          toolbar={cfg.tabs.length > 1 ? <>{cfg.tabs.length > 1 && <SegTabs value={tab} onChange={v => setTab(v)} items={cfg.tabs.map(t => [t[0], t[1]])} />}
+          </> : undefined}
+          tools={cfg.filters ? <FiltersButton F={F} onClick={() => setFOpen(true)} /> : undefined}
           onRowClick={open}
           rowActions={[
             { label: cfg.detail ? "Open" : "Edit", onSelect: open },
@@ -175,6 +176,7 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
     return d; };
   const [d, setD] = useState<Record<string, any>>(init);
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false), [more, setMore] = useState(false);   // the read-only record page (inline, back office): the Edit pop-up and Show More
   const set = (k: string, v: any) => setD(p => ({ ...p, [k]: v }));
   const vis = (f: CField) => !(f.hideIf && f.hideIf(row, s)) && (!f.when || d[f.when.k] === f.when.is) && (!f.whenNot || d[f.whenNot.k] !== f.whenNot.is);
 
@@ -203,6 +205,30 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
     setBusy(true); try { await softDelete(cfg.col, row!.id, on); toast(on ? `${cfg.one} deleted` : `${cfg.one} restored`, on ? "error" : "success"); onClose(); } catch (e: any) { setErr(e?.message || "Couldn't save."); } finally { setBusy(false); }
   }
 
+  // Foodics record page (back office): the record opens read-only — its fields in a two-column card with Show More —
+  // and "Edit …" opens the same form in a pop-up (Delete is in that pop-up); Deactivate / Activate when it has an Active switch
+  if (inline && row && !inline.pane && inPlace()) {
+    const shown = cfg.fields.filter(f => f.t !== "head" && vis(f) && f.t !== "pin" && f.t !== "image"), cut = more ? shown : shown.slice(0, 12);
+    const hasActive = cfg.fields.some(f => f.k === "active" && f.t === "chk");
+    const toggle = async () => { setBusy(true); try { await put(cfg.col, row.id, { active: row.active === false }); toast(row.active === false ? `${cfg.one} activated` : `${cfg.one} deactivated`); } catch (e: any) { toast(e?.message || "Couldn't save.", "error"); } finally { setBusy(false); } };
+    return <>
+      {inline.head(<>{row.deleted
+        ? <Button variant="secondary" type="button" disabled={busy} onClick={() => del(false)}>Restore</Button>
+        : <>{hasActive && <Button variant="secondary" type="button" className="gap-2" disabled={busy} onClick={toggle}>{row.active === false ? <MdCheck className="size-5" /> : <MdClose className="size-5" />}{row.active === false ? "Activate" : "Deactivate"} {cfg.one}</Button>}
+          <Button type="button" className="bg-[#004fb5] hover:bg-[#003f91] border-[#004fb5] dark:bg-[#004fb5]" onClick={() => setEditing(true)}>Edit {cfg.one}</Button></>}</>)}
+      {inline.tabs}
+      <Card className="mx-auto max-w-[1072px]">
+        <dl className="grid grid-cols-1 gap-x-10 gap-y-4 sm:grid-cols-2">
+          {cut.map(f => <div key={f.k} className={cx("min-w-0 border-b border-gray-300 pb-1 dark:border-gray-800", f.t === "textarea" && "sm:col-span-2")}>
+            <dt className="text-[15px] leading-6 text-gray-500 dark:text-gray-400">{f.l}{f.cur ? ` (${sym()})` : ""}</dt>
+            <dd className="min-h-6 text-base break-words text-gray-900 dark:text-gray-50">{viewVal(f, row[f.k], s)}</dd></div>)}
+        </dl>
+        {shown.length > 12 && <div className="mt-5 flex justify-center"><Button type="button" variant="secondary" onClick={() => setMore(m => !m)}>{more ? "Show Less" : "Show More"}</Button></div>}
+      </Card>
+      {inline.after}
+      {editing && <EditDialog cfg={cfg} s={s} row={row} onClose={() => setEditing(false)} />}
+    </>;
+  }
   if (inline) return <>
     {inline.head(<>{row && (row.deleted
       ? <Button variant="secondary" type="button" disabled={busy} onClick={() => del(false)}>Restore</Button>
@@ -380,4 +406,20 @@ function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) =
     <ImageField value={v || ""} onChange={set} />{note}</div>);
   return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>{label}
     <Input id={id} hasError={bad} type={f.t === "number" ? "number" : "text"} min={f.t === "number" ? 0 : undefined} inputMode={f.t === "number" ? "decimal" : undefined} value={v ?? ""} placeholder={f.ph || (f.req ? "Required" : "Optional")} disabled={locked} maxLength={isRef(f) ? REF_MAX : undefined} onChange={e => set(isRef(f) ? refClean(e.target.value) : e.target.value)} />{note}</div>);
+}
+
+/** a field's value as text for the read-only record page: choices by their names, Yes / No, amounts with the currency, "—" when empty */
+function viewVal(f: CField, v: any, s: S): ReactNode {
+  const none = <span className="text-gray-400 dark:text-gray-600">—</span>;
+  if (v == null || v === "" || (Array.isArray(v) && !v.length)) return f.t === "chk" ? "No" : none;
+  const name = (x: any) => (f.opts ? f.opts(s) : []).find(o => o[0] === String(x))?.[1] ?? String(x);
+  switch (f.t) {
+    case "chk": return v ? "Yes" : "No";
+    case "select": return name(v);
+    case "multi": { const l = (v as any[]).map(name); return l.length > 6 ? l.slice(0, 5).join(", ") + ` +${l.length - 5} more` : l.join(", "); }
+    case "items": return `${(v as any[]).length}`;
+    case "color": return <span className="inline-flex items-center gap-2"><span className="size-4 rounded-full border border-gray-300" style={{ background: String(v) }} />{String(v)}</span>;
+    case "number": return f.cur ? money(+v) : String(v);
+    default: return typeof v === "object" ? JSON.stringify(v) : String(v);
+  }
 }
