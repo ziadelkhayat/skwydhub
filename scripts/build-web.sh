@@ -5,7 +5,7 @@ set -euo pipefail
 rm -rf web && mkdir -p web
 # files the back office loads (invoice-doc.js: printed invoices) and the ordering page's service worker (order notifications)
 cp invoice-doc.js sw.js web/
-cp skwyd-icon-32.png skwyd-icon-180.png skwyd-icon-512.png web/
+cp skwyd-icon-32.png skwyd-icon-180.png web/
 cp cloudflare/_redirects cloudflare/_headers web/
 # the back office (React, Tremor) is the site's home page; the old /v2/ address redirects here. The same build makes pos.html (POS web app), order-app.html, track.html and signup.html
 (cd ta && npm ci --no-audit --no-fund && SKWYD_BASE=/ npx vite build) && cp -r ta/dist/. web/ && echo "Built the back office (React) at /"

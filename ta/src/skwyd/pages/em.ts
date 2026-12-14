@@ -13,6 +13,9 @@ export const hm = (t?: string, tz?: string) => t ? new Date(t).toLocaleTimeStrin
 export const dayOf = (t: string, tz?: string) => tz ? wall(t, tz).date : isoOf(new Date(t));
 // time clock
 export const tcHrs = (x: any) => Math.max(0, ((x.out ? +new Date(x.out) : Date.now()) - +new Date(x.in)) / 3600000);
+/** hours of breaks on a punch (Team app Start Break / End Break), inside the punch; a break still open runs to the clock-out, or now */
+export const brkHrs = (x: any) => { const a = +new Date(x.in), z = x.out ? +new Date(x.out) : Date.now();
+  return (Array.isArray(x.breaks) ? x.breaks : []).reduce((s: number, b: any) => { const st = Math.max(a, +new Date(b?.start)), en = Math.min(z, b?.end ? +new Date(b.end) : z); return s + (isFinite(st) && isFinite(en) ? Math.max(0, en - st) : 0); }, 0) / 3600000; };
 // shifts
 export const tMin = (t?: string) => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ""); return m ? +m[1] * 60 + +m[2] : 0; };
 export const shHrs = (x: any) => { const a = tMin(x.startTime); let b = tMin(x.endTime); if (b <= a) b += 1440; return Math.max(0, (b - a - (+x.breakMin || 0)) / 60); };

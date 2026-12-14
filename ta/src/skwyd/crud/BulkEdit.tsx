@@ -38,7 +38,8 @@ export function BulkEditDialog({ col, rows, s, onClose }: { col: string; rows: R
   }
   return (
     <Dialog open onOpenChange={o => !o && !busy && onClose()}>
-      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto text-sm text-gray-700 dark:text-gray-300 sm:max-w-lg">
+      {/* the selection (and its Edit button) is gone when this closes: focus goes to the list's Select all box instead of the top of the page */}
+      <DialogContent onCloseAutoFocus={e => { const t = document.querySelector<HTMLElement>('main [aria-label="Select all"]'); if (t) { e.preventDefault(); t.focus({ preventScroll: true }); } }} className="grid max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto text-sm text-gray-700 dark:text-gray-300 sm:max-w-lg">
         <DialogHeader className="pr-8"><DialogTitle>Edit {rows.length} {items ? "Item" : "Option"}{rows.length === 1 ? "" : "s"}</DialogTitle>
           <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">Only what you change here is saved; everything else stays as it is.</DialogDescription></DialogHeader>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

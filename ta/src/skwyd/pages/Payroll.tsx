@@ -18,13 +18,13 @@ import { askYes } from "../ui/confirm-lib";
 import { EmptyState } from "../ui/EmptyState";
 import { F } from "../ui/kit";
 import { toast } from "../ui/toast-lib";
-import { addDays, csv, d10s, dayOf, dmy, inBrand, offDays, tcHrs, today, who } from "./em";
+import { addDays, brkHrs, csv, d10s, dayOf, dmy, inBrand, offDays, tcHrs, today, who } from "./em";
 import { StoreFilter } from "./Team";
 import { dowOf, tzOf } from "../ui/date-lib";
 import { Checkbox } from "@/components/tremor/Checkbox";
 import { Label } from "@/components/tremor/Label";
 
-const DEF = { otAfter: 8, otRate: 1.5, workDays: 26, ssEmp: 0, ssEr: 0, ssCap: 0, taxRate: 0, taxFree: 0, breakMin: 0, breakAfter: 6, weekOff: [0] as number[] };
+const DEF = { otAfter: 8, otRate: 1.5, workDays: 26, ssEmp: 0, ssEr: 0, ssCap: 0, taxRate: 0, taxFree: 0, breakMin: 0, breakAfter: 6, breaksPaid: false, weekOff: [0] as number[] };
 const WD = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const TY: Record<string, string> = { hourly: "Hourly", daily: "Daily", monthly: "Monthly" };
 const esc = (v: any) => String(v ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
@@ -34,11 +34,15 @@ function compute(s: S, m: string, st: any) {
   const [y, mo] = m.split("-").map(Number), a = m + "-01", b = m + "-" + String(new Date(y, mo, 0).getDate()).padStart(2, "0");
   const doc: any = s.settings.find(x => x.id === "payroll_" + m) || {}, adj = doc.lines || {}, wd = +st.workDays || 26, otA = +st.otAfter || 8, otR = +st.otRate || 1.5;
   // a clock-in with no clock-out isn't paid (it would count up to now): it is shown as a missing clock-out to fix on the Time Clock
-  const per: Record<string, { days: Record<string, number>; br: Record<string, number>; miss: number }> = {}, off = offDays(st), bMin = Math.max(0, +st.breakMin || 0), bAft = Math.max(0, +(st.breakAfter ?? 6) || 0);
-  (((s.settings.find(x => x.id === "timeclock") as any)?.log) || []).filter((x: any) => x?.in).forEach((x: any) => { const d = dayOf(x.in, tz); if (d < a || d > b) return; const p = per[x.userId] ||= { days: {}, br: {}, miss: 0 }; if (!x.out) { p.miss++; return; } const h = tcHrs(x); p.days[d] = (p.days[d] || 0) + h; p.br[x.branchId || ""] = (p.br[x.branchId || ""] || 0) + h; });
-  // an unpaid break (Payroll Settings) comes off each day worked longer than the set hours: the time clock doesn't record breaks
+  const per: Record<string, { days: Record<string, number>; rec: Record<string, number>; br: Record<string, number>; miss: number }> = {}, off = offDays(st), bMin = Math.max(0, +st.breakMin || 0), bAft = Math.max(0, +(st.breakAfter ?? 6) || 0);
+  (((s.settings.find(x => x.id === "timeclock") as any)?.log) || []).filter((x: any) => x?.in).forEach((x: any) => { const d = dayOf(x.in, tz); if (d < a || d > b) return; const p = per[x.userId] ||= { days: {}, rec: {}, br: {}, miss: 0 }; if (!x.out) { p.miss++; return; } const h = tcHrs(x), bk = brkHrs(x); p.days[d] = (p.days[d] || 0) + h; if (bk) p.rec[d] = (p.rec[d] || 0) + bk; p.br[x.branchId || ""] = (p.br[x.branchId || ""] || 0) + h; });
+  // breaks: a day with breaks taken in the Team app takes those off (unless Payroll Settings say breaks are paid); a day without
+  // takes the set unpaid break off when worked longer than the set hours
   const brk: Record<string, number> = {};
-  if (bMin) Object.entries(per).forEach(([id, p]) => Object.keys(p.days).forEach(d => { if (p.days[d] > bAft) { const x = Math.min(p.days[d], bMin / 60); p.days[d] -= x; brk[id] = (brk[id] || 0) + x; } }));
+  Object.entries(per).forEach(([id, p]) => Object.keys(p.days).forEach(d => { let x = 0;
+    if (p.rec[d]) x = st.breaksPaid ? 0 : Math.min(p.days[d], p.rec[d]);
+    else if (bMin && p.days[d] > bAft) x = Math.min(p.days[d], bMin / 60);
+    if (x) { p.days[d] -= x; brk[id] = (brk[id] || 0) + x; } }));
   // leave days in this month, not counting the weekly days off
   const leaveIn = (id: string, type: string) => s.work_requests.filter(r => !r.deleted && r.status === "approved" && r.kind === "time_off" && r.employeeId === id && r.leaveType === type).reduce((n0, r) => { let n = 0; for (let d = d10s(r.fromDay); d <= d10s(r.toDay || r.fromDay); d = addDays(d, 1)) if (d >= a && d <= b && !off.includes(dowOf(d))) n++; return n0 + n; }, 0);
   const leaveAny = (id: string) => ["annual", "sick", "unpaid"].some(t => leaveIn(id, t) > 0);
@@ -126,7 +130,7 @@ export default function PayrollPage() {
                 <TableCell className="text-end font-semibold text-gray-900 dark:text-gray-50">{money(tot("net"))}</TableCell><TableCell /></TableRow></TableFoot></Table>}
         </div>
         <p className="border-t border-gray-100 px-5 py-3 text-xs text-gray-500 dark:text-gray-400 sm:px-6 dark:border-gray-800">Hourly: rate × regular hours. Daily: rate × days worked. Monthly: salary less unpaid leave days (salary ÷ {+st.workDays || 26}). Overtime is hours over {+st.otAfter || 8} a day at {+st.otRate || 1.5}× the hourly equivalent. Paid leave (annual and sick) is paid at {+st.otAfter || 8} hours a day for hourly and daily staff. Leave isn't counted on {offDays(st).length ? offDays(st).map(d => WD[d]).join(", ") : "any day"} (weekly days off).{" "}
-          {+st.breakMin ? `An unpaid break of ${+st.breakMin} minutes comes off each day worked over ${+(st.breakAfter ?? 6)} hours. ` : ""}Employees who were deleted are still paid for the month's clock-ins and leave.{" "}
+          {st.breaksPaid ? "Breaks taken in the Team app are paid. " : "Breaks taken in the Team app come off the hours. "}{+st.breakMin ? `On days without them, an unpaid break of ${+st.breakMin} minutes comes off each day worked over ${+(st.breakAfter ?? 6)} hours. ` : ""}Employees who were deleted are still paid for the month's clock-ins and leave.{" "}
           {+st.ssEmp || +st.taxRate ? `Social security: ${+st.ssEmp || 0}% employee, ${+st.ssEr || 0}% employer${+st.ssCap ? ` on pay up to ${money(st.ssCap)}` : ""}, for employees marked as registered. Tax: ${+st.taxRate || 0}% above ${money(st.taxFree)}.` : "Social security and tax are off: set their rates in Settings."}</p>
       </div>
       <Card className="overflow-hidden mt-6 p-0">
@@ -170,8 +174,10 @@ function PaySettings({ st, onClose }: { st: any; onClose: () => void }) {
           {num("otAfter", "Overtime After (Hours A Day)", "8")}{num("otRate", "Overtime Rate (×)", "1.5")}
           <F l="Working Days A Month" help="Used to turn a monthly salary into a day's pay (unpaid leave) and an hour's pay (overtime)."><Input type="number" min="1" max="31" placeholder="26" value={v.workDays ?? ""} onChange={e => set("workDays", e.target.value)} /></F><div />
           <h4 className="col-span-full mt-2 text-base font-semibold text-gray-900 dark:text-gray-50">Breaks And Days Off</h4>
-          <F l="Unpaid Break (Minutes)" help="Taken off each day worked longer than the hours beside it. The time clock doesn't record breaks. Leave empty for none."><Input type="number" min="0" step="1" placeholder="None" value={v.breakMin ?? ""} onChange={e => set("breakMin", e.target.value)} /></F>
+          <F l="Unpaid Break (Minutes)" help="Taken off each day worked longer than the hours beside it, on days without breaks taken in the Team app. Leave empty for none."><Input type="number" min="0" step="1" placeholder="None" value={v.breakMin ?? ""} onChange={e => set("breakMin", e.target.value)} /></F>
           <F l="For Days Over (Hours)"><Input type="number" min="0" step="any" placeholder="6" value={v.breakAfter ?? ""} onChange={e => set("breakAfter", e.target.value)} /></F>
+          <Label className="col-span-full flex cursor-pointer items-start gap-3 text-sm text-gray-700 dark:text-gray-300"><Checkbox className="mt-0.5" checked={v.breaksPaid === "true"} onCheckedChange={c => set("breaksPaid", c === true ? "true" : "")} />
+            <span>Breaks taken in the Team app are paid<span className="block text-xs text-gray-500 dark:text-gray-400">Off: the breaks employees start and end in the Team app come off their hours. On: they are paid; the unpaid break above still applies to days without them.</span></span></Label>
           <div className="col-span-full"><p className="mb-2 text-sm font-medium text-gray-900 dark:text-gray-50">Weekly Days Off</p><p className="mb-3 text-xs text-gray-500 dark:text-gray-400">Annual, sick and unpaid leave isn't counted on these days.</p>
             <div className="flex flex-wrap gap-x-5 gap-y-2">{WD.map((d, i) => <Label key={d} className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={wo.includes(i)} onCheckedChange={c => setWo(w => c === true ? [...w.filter(x => x !== i), i].sort((x, y) => x - y) : w.filter(x => x !== i))} />{d}</Label>)}</div></div>
           <h4 className="col-span-full mt-2 text-base font-semibold text-gray-900 dark:text-gray-50">Social Security</h4>
@@ -182,7 +188,7 @@ function PaySettings({ st, onClose }: { st: any; onClose: () => void }) {
           <p className="col-span-full text-xs text-gray-500 dark:text-gray-400">Rates change by law; check them with your accountant. Leave at 0 to turn a deduction off.</p>
         </div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button type="button" onClick={async () => { try { await put("settings", "payroll_settings", { otAfter: +v.otAfter || 8, otRate: +v.otRate || 1.5, workDays: +v.workDays || 26, ssEmp: +v.ssEmp || 0, ssEr: +v.ssEr || 0, ssCap: +v.ssCap || 0, taxRate: +v.taxRate || 0, taxFree: +v.taxFree || 0, breakMin: Math.max(0, Math.round(+v.breakMin || 0)), breakAfter: v.breakAfter === "" || v.breakAfter == null ? 6 : Math.max(0, +v.breakAfter || 0), weekOff: wo }); toast("Payroll settings saved"); onClose(); } catch { toast("Couldn't save.", "error"); } }}>Save</Button></div>
+          <Button type="button" onClick={async () => { try { await put("settings", "payroll_settings", { otAfter: +v.otAfter || 8, otRate: +v.otRate || 1.5, workDays: +v.workDays || 26, ssEmp: +v.ssEmp || 0, ssEr: +v.ssEr || 0, ssCap: +v.ssCap || 0, taxRate: +v.taxRate || 0, taxFree: +v.taxFree || 0, breakMin: Math.max(0, Math.round(+v.breakMin || 0)), breakAfter: v.breakAfter === "" || v.breakAfter == null ? 6 : Math.max(0, +v.breakAfter || 0), breaksPaid: v.breaksPaid === "true", weekOff: wo }); toast("Payroll settings saved"); onClose(); } catch { toast("Couldn't save.", "error"); } }}>Save</Button></div>
       <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }

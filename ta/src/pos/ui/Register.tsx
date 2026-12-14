@@ -71,6 +71,13 @@ export function Register() {
   }, [area]);
   const [fromFn, setFromFn] = useState(false);   // the window open came from Functions: Back goes there
   const [kb, setKb] = useState(false), [vrSel, setVrSel] = useState<number[]>([]);
+  // the on-screen keyboard covers the bottom bar: when Tab takes focus away from the search row and the keyboard, close it (the search stays); taps don't close it
+  useEffect(() => {
+    if (!kb) return;
+    const onTab = (e: KeyboardEvent) => { if (e.key !== "Tab") return;
+      setTimeout(() => { const a = document.activeElement; if (a instanceof HTMLElement && !winTop.current?.contains(a) && !a.closest(".pos-kb")) setKb(false); }); };
+    document.addEventListener("keydown", onTab); return () => document.removeEventListener("keydown", onTab);
+  }, [kb]);
   const [typeOpen, setTypeOpen] = useState(false), [pop, setPop] = useState<string | null>(null), [discLines, setDiscLines] = useState<number[]>([]), [lineBar, setLineBar] = useState<number | null>(null), [lineOn, setLineOn] = useState<number | null>(null);   // lineOn: the line whose Note or Edit is open (shown selected)   // bar: the cart line showing its buttons
   const say = (s: string) => notify(s);
   const done = (s?: string) => { if (s) note(s); };   // what a window finished, as the Android POS shows it ("Till closed · drawer balanced")

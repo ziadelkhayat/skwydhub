@@ -26,7 +26,7 @@ function Qty({ q, onChange, name }: { q: number; onChange: (d: 1 | -1) => void; 
     <b className="w-5 text-center text-sm font-semibold tabular-nums">{q}</b>
     <Button variant="ghost" type="button" className={stepBtn} onClick={e => { e.stopPropagation(); onChange(1); }} aria-label={`One more ${name}`}><RiAddLine /></Button></span>;
 }
-export const ModList = ({ i }: { i: CartLine }) => { const l = modLines(i); return l.length ? <ul className="mt-0.5 space-y-0.5 text-xs text-gray-500 dark:text-gray-400">{l.map((x, k) => <li key={k} className={x.startsWith("Note: ") ? "italic" : ""}>{x}</li>)}</ul> : null; };
+const ModList = ({ i }: { i: CartLine }) => { const l = modLines(i); return l.length ? <ul className="mt-0.5 space-y-0.5 text-xs text-gray-500 dark:text-gray-400">{l.map((x, k) => <li key={k} className={x.startsWith("Note: ") ? "italic" : ""}>{x}</li>)}</ul> : null; };
 /** Basket → Your details: the two checkout steps on a Tremor ProgressBar */
 const Steps = ({ n }: { n: 1 | 2 }) => (
   <div className="mb-4">
@@ -40,7 +40,7 @@ const Steps = ({ n }: { n: 1 | 2 }) => (
 const Line = ({ l, r, strong, accent }: { l: ReactNode; r: ReactNode; strong?: boolean; accent?: boolean }) =>
   <div className={cx("flex justify-between gap-3 text-sm", strong ? "pt-2 text-base font-semibold text-gray-900 dark:text-gray-50" : "text-gray-600 dark:text-gray-400", accent && "text-emerald-700 dark:text-emerald-500")}><span>{l}</span><span className="tabular-nums">{r}</span></div>;
 
-export function Totals() {
+function Totals() {
   const { at, cart, zoneId, mode, usd, usd2, show } = useOrder(), t = totals(at, cart, zoneId), g2 = show.cur2 === true ? usd2(t.grand) : "";
   return <div className="mt-1 space-y-1.5">
     <Divider className="my-3" />

@@ -14,7 +14,7 @@ import { nowMs } from "@/lib/util";
 const qaBtn = "size-8 rounded-full border-0 p-0 [&>svg]:size-4";
 
 /** quick add: "+" adds straight to the basket (items with options open their page); once added it becomes − qty + */
-export function QuickAdd({ p }: { p: Product }) {
+function QuickAdd({ p }: { p: Product }) {
   const o = useOrder(), { cart, at } = o, n = o.lineCount(p), choices = !!kidsOf(at, p).length || hasMods(at.m, p);
   const go = (plus: boolean) => {
     const mine = cart.filter(i => isMine(p, i)), last = mine[mine.length - 1];

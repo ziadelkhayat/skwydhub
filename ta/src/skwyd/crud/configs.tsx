@@ -234,7 +234,7 @@ export const CRUD: Record<string, CrudCfg> = {
         { k: "active", l: "Active", t: "multi", opts: [["yes", "Yes"], ["no", "No"]], get: r => r.active !== false ? "yes" : "no" },
         { k: "allergens", l: "Allergens", t: "multi", opts: alls.map(a => [a, a]), get: r => r.allergens || [] },
         { k: "created", l: "Created After", t: "date", get: r => r.createdAt }]; },
-    tabs: allDel,
+    tabs: allDel.map(([k, l, f]) => [k, l, (r: Row) => f(r) && !r.combo]) as CrudCfg["tabs"],   // combos have their own page
     search: (r, s) => r.name + " " + (r.sku || "") + " " + (s.categories.find(c => c.id === r.categoryId)?.name || ""),
     cols: [
       { h: "Name", cell: r => <span className="flex items-center gap-3">{r.imageUrl ? <img src={r.imageUrl} alt="" className="size-10 rounded-lg object-cover" /> : <span className="size-10 rounded-lg bg-gray-100 dark:bg-gray-900" />}<B>{r.name}</B>{(r.variants || []).filter((v: any) => v.productId).length ? <Badge>{(r.variants || []).filter((v: any) => v.productId).length} variants</Badge> : null}</span> },
@@ -253,6 +253,31 @@ export const CRUD: Record<string, CrudCfg> = {
       { k: "sellingMethod", l: "Selling Method", t: "select", opts: () => [["unit", "Unit"], ["weight", "Weight"]], def: "unit" },
       { k: "barcode", l: "Barcode" }, { k: "prepTime", l: "Preparation Time (Minute)", t: "number" },
       { k: "description", l: "Description", t: "textarea" }, { k: "descriptionAr", l: "Description Localized", t: "textarea" }],
+  },
+  // Catalog → Combos: an item with choice groups (products.combo); its price, tax group, store prices and menus are an item's
+  combos: {
+    col: "products", title: "Combos", one: "Combo", needs: ["categories", "tax_groups", "settings"], detail: "/item",
+    tabs: allDel.map(([k, l, f]) => [k, l, (r: Row) => f(r) && !!r.combo]) as CrudCfg["tabs"],
+    filters: s => [{ k: "name", l: "Name", get: r => r.name + " " + (r.nameAr || "") }, { k: "sku", l: "SKU", get: r => r.sku },
+      { k: "cat", l: "Categories", t: "multi", opts: s.categories.filter(c => live(c) && !c.channel).sort(bySort).map(c => [c.id, c.name]), get: r => r.categoryId },
+      { k: "active", l: "Active", t: "multi", opts: [["yes", "Yes"], ["no", "No"]], get: r => r.active !== false ? "yes" : "no" }],
+    search: (r, s) => r.name + " " + (r.sku || "") + " " + (s.categories.find(c => c.id === r.categoryId)?.name || ""),
+    cols: [
+      { h: "Name", cell: r => <span className="flex items-center gap-3">{r.imageUrl ? <img src={r.imageUrl} alt="" className="size-10 rounded-lg object-cover" /> : <span className="size-10 rounded-lg bg-gray-100 dark:bg-gray-900" />}<B>{r.name}</B></span> },
+      { h: "SKU", cell: r => r.sku || "" },
+      { h: "Category", cell: (r, s) => s.categories.find(c => c.id === r.categoryId)?.name || "—" },
+      { h: "Choices", cell: r => { const g = (r.combo?.groups || []) as any[]; return g.length ? g.map(x => x.name || "Group").join(", ") : <span className="text-amber-600 dark:text-amber-500">No choices yet</span>; } },
+      { h: "Price", cell: r => money(r.price) },
+      { h: "Tax Group", cell: (r, s) => tgName(s, r.taxGroup) }],
+    fields: [{ k: "imageUrl", l: "Image", t: "image" }, { k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name Localized" },
+      { k: "categoryId", l: "Category", t: "select", req: true, opts: s => s.categories.filter(c => live(c) && !c.channel).sort(bySort).map(c => [c.id, c.name]) },
+      { k: "sku", l: "SKU", auto: sku("products", "CB") },
+      { k: "price", l: "Price", cur: true, t: "number", req: true, note: "The combo's price; a choice can add an extra" },
+      { k: "taxGroup", l: "Tax Group", t: "select", opts: taxGroupOpts, def: "tg_vat" },
+      { k: "barcode", l: "Barcode" }, { k: "prepTime", l: "Preparation Time (Minute)", t: "number" },
+      { k: "description", l: "Description", t: "textarea" }, { k: "descriptionAr", l: "Description Localized", t: "textarea" }],
+    // a new combo starts with no choice groups; it is a fixed price item, its stock comes from the items chosen
+    prep: (data, id) => { if (!id) Object.assign(data, { combo: { groups: [] }, pricingMethod: "fixed", costingMethod: "ingredients", sellingMethod: "unit", ingredients: [] }); },
   },
   modifiers: {
     col: "modifiers", title: "Modifiers", one: "Modifier", needs: ["modifier_options", "products"], tabs: allDel, detail: "/modifier", io: MOD_IO,

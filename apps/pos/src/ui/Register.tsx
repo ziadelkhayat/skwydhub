@@ -5,8 +5,8 @@
 import { cloneElement, isValidElement, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Image, Pressable, ScrollView, View, type TextStyle } from "react-native";
 import { useScreen } from "../lib/screen";
-import { can, DEC, rnd, orderDisc, pinsOn, chg2, CUR2, fullyBack, num2, type Disc, addrJoin, addrParts, retLeft, custMissing, posSources, type Cust, allowedTypes, newId, openShift, orderFields, saleBlock, kidsOf, lineKey, lineNet, menu, modData, modLabel, money, money2, prodOos, prodPrice, tilePrice, totals, type Ctx, type Line, type OType, lineDiscs, dsAll, dsHere } from "../lib/pos";
-import { LineExtras, ModPicker, NumberAsk, Sheet, VariantPicker, type LineEdit, type Picked } from "./Pickers";
+import { can, comboGroups, comboOk, isCombo, DEC, rnd, orderDisc, pinsOn, chg2, CUR2, fullyBack, num2, type Disc, addrJoin, addrParts, retLeft, custMissing, posSources, type Cust, allowedTypes, newId, openShift, orderFields, saleBlock, kidsOf, lineKey, lineNet, menu, modData, modLabel, money, money2, prodOos, prodPrice, tilePrice, totals, type Ctx, type Line, type OType, lineDiscs, dsAll, dsHere } from "../lib/pos";
+import { ComboPicker, LineExtras, ModPicker, NumberAsk, Sheet, VariantPicker, type ComboPicked, type LineEdit, type Picked } from "./Pickers";
 import { ChangeShown, PayDialog, type Paid } from "./Pay";
 import { TillDialog } from "./Till";
 import { EndDayDialog, endDayBlock } from "./EndDay";
@@ -92,6 +92,7 @@ export function Register() {
     if (ro) reset();   // a done order shown in the cart: adding an item clears it and starts a new order
     else if (live_eo?.status === "pending") return say("Accept the order first");
     if (prodOos(x, p)) return say(p.name + " is out of stock");
+    if (isCombo(p)) { const l = await comboLine(p); if (l) setCart(c => [...c, l]); return; }
     const kids = kidsOf(x, p);
     if (kids.length) {
       const id = await ask<string | null>(done => <VariantPicker name={p.name} setName={(p.variants || []).find((v: any) => v.group)?.group} money={cur}
@@ -111,6 +112,27 @@ export function Register() {
       if (i >= 0) return c.map((l, j) => (j === i ? reDisc({ ...l, qty: l.qty + (pk.qty || 1) }) : l));
       return [...c, { productId: p.id, name: p.name, price: pk.unitPrice, qty: pk.qty || 1, ...(pk.options.length ? { options: pk.options } : {}), ...(pk.note ? { note: pk.note } : {}), ...(pk.options.length || pk.note ? { mods: modLabel(pk.mods, pk.note) } : {}) }];
     });
+  };
+  // a combo (Catalog → Combos): its choices, then the modifiers of each item picked that has them; each pick is kept on the line as an
+  // option (id cmb:…, its item, the extra and the item's own options' price), so the cart, kitchen and receipt show them as options,
+  // and the server takes each item picked off stock. was: the combo line being changed (its picks start picked)
+  const comboLine = async (p: any, was?: Line): Promise<Line | null> => {
+    const gs = comboGroups(x, p); if (!comboOk(gs)) { say(p.name + (gs.length ? " can't be sold now: a choice is out of stock" : " has no choices yet (Catalog → Combos)")); return null; }
+    const base = prodPrice(x, p), dec = DEC(S), more = gs.some(g => g.items.some(i => { const q = S.products.find(y => y.id === i.productId); return !!q && modData(x, q).links.length > 0; }));
+    const r = await ask<ComboPicked | null>(done => <ComboPicker name={p.name} basePrice={base} groups={gs} money={cur} area={modArea} more={more} onDone={done}
+      edit={was ? { picks: (was.options || []).filter((o: any) => String(o.id).startsWith("cmb:")).map((o: any) => ({ groupId: String(o.id).split(":")[1], productId: o.productId })), note: was.note, qty: was.qty } : undefined} />);
+    if (!r) return null;
+    const opts: any[] = [], usedOld = new Set<any>();
+    for (const k of r.picks) {
+      const q = S.products.find(y => y.id === k.productId), md = q ? modData(x, q) : null; let sub: Picked | null = null;
+      if (md && md.links.length) { const old = was?.options?.find((o: any) => String(o.id).startsWith("cmb:" + k.groupId + ":" + k.productId) && !usedOld.has(o)); if (old) usedOld.add(old);
+        sub = await ask<Picked | null>(done => <ModPicker name={p.name + " · " + k.name} basePrice={0} data={md} money={cur} area={modArea} step edit={old ? { options: old.options || [], note: old.note } : undefined} onDone={done} />); if (!sub) return null; }
+      const so = sub?.options || [], lbl = modLabel(sub?.mods || "", sub?.note);
+      opts.push({ id: "cmb:" + k.groupId + ":" + k.productId + (so.length ? ":" + so.map(o => o.id).sort().join(".") : "") + (sub?.note ? ":" + newId("n") : ""),
+        name: k.name + (lbl ? " (" + lbl + ")" : ""), price: rnd(k.extra + (sub?.unitPrice || 0), dec), productId: k.productId, ...(so.length ? { options: so } : {}), ...(sub?.note ? { note: sub.note } : {}) });
+    }
+    const names = optRows(opts).map(o => (o.n > 1 ? o.n + "× " : "") + o.name).join(", ");
+    return { ...(was || {}), productId: p.id, name: p.name, price: rnd(base + opts.reduce((a, o) => a + o.price, 0), dec), qty: r.qty || 1, options: opts, mods: modLabel(names, r.note), ...(r.note ? { note: r.note } : {}) } as Line;
   };
   // the store's next call number, one at a time (shared with auto accept, Alert.tsx), so two orders never get the same number
   const takeNo = () => takeOrderNo(x);
@@ -325,7 +347,7 @@ export function Register() {
     const r = await printJob(device!, kind, pr => { if (kind === "receipt") return receiptText(S, branch, o); const its = items.filter((i: any) => printerHas(S, pr, i)); return its.length ? kitchenText({ ...o, items: its }, S, branch?.brandId) : null; });
     if (r.preview != null) return setDlg(<Live>{() => <Sheet title={kind === "receipt" ? "Receipt (preview)" : "Kitchen ticket (preview)"} width={420} onClose={() => setDlg(null)}>
       {/* the preview stays black on white, as the paper (in the dark theme too) */}
-      <View style={isDark() ? { backgroundColor: "#fff", padding: 12, borderRadius: R.sm } : undefined}><T color="#111827" style={{ fontFamily: "monospace", fontSize: 13 }}>{r.preview}</T></View></Sheet>}</Live>);
+      <View style={isDark() ? { backgroundColor: "#fff", padding: 12, borderRadius: R.sm } : undefined}><T color="#101828" style={{ fontFamily: "monospace", fontSize: 13 }}>{r.preview}</T></View></Sheet>}</Live>);
     if (r.bad.length) return printFailed(r.bad);
     if (r.none) say("No printer prints these items"); else done(r.n > 1 ? `Sent to ${r.n} printers` : "Printed");
   };
@@ -366,6 +388,7 @@ export function Register() {
   const editLine = async (i: number) => { const l = cart[i], p = S.products.find(z => z.id === l.productId); if (!p) return;
     if (ro || live_eo?.status === "pending") return live_eo?.status === "pending" ? say("Accept the order first") : undefined;   // a done order: no message
     if (l.saved) return say("This item was sent to the kitchen. Void it to change it.");
+    if (isCombo(p)) { const n = await comboLine(p, l); if (!n) return; if (!n.note) delete n.note; setCart(c => c.map((y, j) => (j === i ? reDisc(n) : y))); return; }
     const md = modData(x, p); if (!md.links.length) return lineExtras(i);   // no modifiers: a tap edits the item's note
     const base = p.pricingMethod === "open" ? rnd(l.price - (l.options || []).reduce((a: number, o: any) => a + (+o.price || 0), 0), DEC(S)) : prodPrice(x, p);
     const r = await ask<Picked | null>(done => <ModPicker name={l.name} basePrice={base} data={md} money={cur} area={modArea} edit={{ options: l.options || [], note: l.note, qty: l.qty }} onDone={done} />); if (!r) return;
@@ -398,7 +421,7 @@ export function Register() {
     const p = S.products.find(z => z.id === l.productId), md = p ? modData(x, p) : null;
     if (canDisc()) a.push({ label: "Discount", onPress: () => discLine(i) });
     if (!l.saved) a.push({ label: "Note", onPress: () => lineExtras(i) });
-    if (!l.saved && md && md.links.length) a.push({ label: "Edit", onPress: () => editLine(i) });
+    if (!l.saved && ((md && md.links.length) || isCombo(p))) a.push({ label: "Edit", onPress: () => editLine(i) });
     return a; };
   const switchType = (k: OType) => { setOtype(k); const y = { ...x, otype: k }; setCart(c => c.map(l => { const p = S.products.find(z => z.id === l.productId); return p && p.pricingMethod !== "open" ? reDisc({ ...l, price: rnd(prodPrice(y, p) + (l.options || []).reduce((a: number, o: any) => a + (+o.price || 0), 0), DEC(S)) }) : l; })); };
 
@@ -617,7 +640,7 @@ const Row = ({ l, r, muted }: { l: string; r: string; muted?: boolean }) =>
   <View style={{ flexDirection: "row", justifyContent: "space-between" }}><T size={muted ? 13 : 15} color={muted ? C.mut : C.ink}>{l}</T><T size={muted ? 13 : 15} color={muted ? C.mut : C.ink}>{r}</T></View>;
 
 // menu tiles: always 6 across and 3 down, filling the menu exactly with the same gap across and down
-export function fitTiles(W: number, H: number, gap = TG) {
+function fitTiles(W: number, H: number, gap = TG) {
   const cols = 6, rows = 3;
   if (!W || !H) return { cols, rows, w: 100, h: 160 };
   return { cols, rows, w: (W - gap * (cols - 1)) / cols, h: (H - gap * (rows - 1)) / rows };

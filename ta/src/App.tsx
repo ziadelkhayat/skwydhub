@@ -76,7 +76,6 @@ const LoyaltyPage = L(() => import("@/skwyd/pages/Marketing").then(m => ({ defau
 const ReasonsPage = L(() => import("@/skwyd/pages/Lists").then(m => ({ default: m.ReasonsPage })));
 const TagsPage = L(() => import("@/skwyd/pages/Lists").then(m => ({ default: m.TagsPage })));
 const AllergensPage = L(() => import("@/skwyd/pages/Lists").then(m => ({ default: m.AllergensPage })));
-const CombosPage = L(() => import("@/skwyd/pages/Lists").then(m => ({ default: m.CombosPage })));
 // the addresses of the inventory document lists and the report hubs (InvDocs DOC_KINDS, Reports RPT_HUB)
 const DOC_ROUTES = ["quantity-adjustments", "cost-adjustments", "inventory-count", "spot-check", "po", "purchase-orders", "transfer-orders", "transfers", "production", "count-sheets"];
 const RPT_ROUTES = ["sales-reports", "inventory-reports", "business-reports", "employee-reports", "analysis-reports"];
@@ -84,7 +83,7 @@ import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import { Blocked, Locked } from "@/lib/access";
 import { useAccess, useSub } from "@/lib/access-lib";
 
-// Skwyd Hub back office on the TailAdmin template. Addresses with no page show NotMoved (Kitchen Flows: Coming next, as in the portal).
+// Skwyd Hub back office on Tremor Raw (the project started from the TailAdmin template). Addresses with no page show NotMoved (Kitchen Flows: Coming next, as in the portal).
 export default function App() {
   const { staff, loading, message } = useAuth();
   if (loading) return <div className="flex min-h-screen items-center justify-center bg-white dark:bg-gray-900"><RiLoader2Fill role="status" aria-label="Loading" className="size-10 shrink-0 animate-spin text-blue-500" /></div>;
@@ -133,7 +132,6 @@ function Gate() {
           <Route path="/subscription" element={<SubscriptionPage />} />
           <Route path="/marketplace" element={<MarketplacePage />} />
           <Route path="/allergens" element={<AllergensPage />} />
-          <Route path="/combos" element={<CombosPage />} />
           <Route path="/branch-menu" element={<SalesChannelsPage />} />
           <Route path="/brand" element={<BrandPage />} />
           <Route path="/store" element={<StorePage />} />

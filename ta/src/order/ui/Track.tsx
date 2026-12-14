@@ -9,7 +9,7 @@ import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/tr
 import { Tracker } from "@/components/tremor/Tracker";
 import { cx } from "@/components/tremor/utils";
 import { bcfg, dmy, timeLbl, tkLive, tkStep, tkSteps, tkTitle } from "../lib/logic";
-import { useFocusBack } from "../lib/focus-back";
+import { useFocusBack } from "@/lib/focus-back";
 import { useOrder } from "../lib/store";
 import type { Mode } from "../lib/types";
 import { MODE_ICON } from "./head-lib";

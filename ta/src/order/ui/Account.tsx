@@ -11,7 +11,7 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 import { sb } from "@/lib/supabase";
 import { lsGet } from "../lib/data";
 import { addrLine, dmy, OST, splitName, timeLbl } from "../lib/logic";
-import { useFocusBack } from "../lib/focus-back";
+import { useFocusBack } from "@/lib/focus-back";
 import { useOrder } from "../lib/store";
 import type { Addr, PastOrder, Product } from "../lib/types";
 import { Err, Field, Note, PhoneField } from "./Fields";

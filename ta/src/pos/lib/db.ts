@@ -159,7 +159,7 @@ export async function readOutbox(): Promise<{ outbox: Op[]; failed: Op[] }> {
 }
 export const saveOutbox = (outbox: Op[], failed: Op[]) => AsyncStorage.multiSet([[OUTBOX, JSON.stringify(outbox)], [FAILED, JSON.stringify(failed)]]).catch(() => {});
 const isObj = (v: any) => !!v && typeof v === "object" && !Array.isArray(v);
-export const deepMerge = (a: any, b: any): any => { const o: any = isObj(a) ? { ...a } : {};
+const deepMerge = (a: any, b: any): any => { const o: any = isObj(a) ? { ...a } : {};
   for (const [k, v] of Object.entries(b || {})) { if (v === null) delete o[k]; else o[k] = isObj(v) ? deepMerge(o[k], v) : v; } return o; };
 // a refused request throws its error with the HTTP status (0 = no connection), so the outbox knows whether to try again later
 const ok = (r: { error: any; status: number }) => { if (r.error) throw Object.assign(new Error(r.error.message || "Request failed"), r.error, { status: r.status }); };

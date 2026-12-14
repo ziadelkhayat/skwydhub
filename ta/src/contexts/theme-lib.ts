@@ -2,7 +2,7 @@
 import { createContext, useContext } from "react";
 export type ThemeMode = "light" | "dark" | "auto";
 export type ResolvedTheme = "light" | "dark";
-export type ThemeContextType = {
+type ThemeContextType = {
   theme: ResolvedTheme; // Resolved theme actually active ("light" or "dark")
   themeMode: ThemeMode; // The configured preference ("light", "dark", or "auto")
   setThemeMode: (mode: ThemeMode) => void;

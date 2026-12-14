@@ -682,7 +682,7 @@ const AreaChart = React.forwardRef<HTMLDivElement, AreaChartProps>(
               dataKey={index}
               interval={startEndOnly ? "preserveStartEnd" : intervalType}
               // with no Y axis there is no room left of the first date: the first and last dates line up with the chart's edges instead of being cut off
-              tick={showYAxis ? { transform: "translate(0, 6)" } : (t: { x: number; y: number; index: number; visibleTicksCount: number; payload: { value: string } }) => (
+              tick={showYAxis ? { transform: "translate(0, 6)" } : (t: { x?: number | string; y?: number | string; index: number; visibleTicksCount: number; payload: { value: any } }) => (
                 <text x={t.x} y={t.y} dy="0.71em" transform="translate(0, 6)"
                   textAnchor={t.index === 0 ? "start" : t.index === t.visibleTicksCount - 1 && t.payload.value === data[data.length - 1]?.[index] ? "end" : "middle"}>
                   {t.payload.value}
@@ -755,7 +755,8 @@ const AreaChart = React.forwardRef<HTMLDivElement, AreaChartProps>(
               cursor={{ stroke: "#d1d5db", strokeWidth: 1 }}
               offset={20}
               position={{ y: 0 }}
-              content={({ active, payload, label }) => {
+              content={({ active, payload, label: labelIn }) => {
+                const label = labelIn == null ? "" : String(labelIn)   // Recharts 3: the label can be a number or missing
                 const cleanPayload: TooltipProps["payload"] = payload
                   ? payload.map((item: any) => ({
                       category: item.dataKey,

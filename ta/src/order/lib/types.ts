@@ -19,6 +19,7 @@ export interface Product {
   pricing_method?: string | null; custom_prices?: Prices | null; inactive_branch_ids?: string[] | null; out_of_stock_branch_ids?: string[] | null;
   modifiers?: ModLink[] | null; sort?: number | null; image_url?: string | null; tax_group?: string | null; variants?: Variant[] | null;
   nutrition?: Record<string, number | string | null> | null; allergens?: string[] | null;
+  combo?: { groups?: { id: string; name?: string; pick?: number | string; items?: { productId: string; extra?: number | string }[] }[] } | null;   // a combo's choice groups (Catalog → Combos)
 }
 export interface Category { id: string; name: string; sort?: number | null; inactive_branch_ids?: string[] | null; deleted?: boolean | null; channel?: string | null; product_ids?: string[] | null; image_url?: string | null; reference?: string | null }
 export interface Zone { id: string; name: string; branch_id: string; fee?: number | string | null; min_order?: number | string | null; eta?: number | string | null; polygon?: [number, number][] | null; active?: boolean | null; deleted?: boolean | null }
@@ -40,7 +41,8 @@ export interface Cfg {
   checkout?: { schedule?: boolean; scheduleDays?: number; slot?: number; email?: string; notes?: boolean; terms?: string; whatsapp?: boolean; pay?: { cash?: boolean; card?: boolean } };
   show?: { search?: boolean; desc?: boolean; soldOut?: boolean; cur2?: boolean };
 }
-export interface Option { id: string; modifierId: string; name: string; price: number }
+// a combo's pick is an option too: id cmb:<group>:<item>…, its item and the item's own options (the server checks and prices them)
+export interface Option { id: string; modifierId: string; name: string; price: number; productId?: string; options?: Option[] }
 export interface CartLine { productId: string; name: string; price: number; qty: number; options?: Option[]; mods?: string; optPrice?: number; note?: string }
 export interface Addr { id: string; label?: string; street?: string; building?: string; floor?: string; door?: string; extra?: string; lat: number; lng: number }
 export interface Profile { id: string; first_name?: string | null; last_name?: string | null; nickname?: string | null; dob?: string | null; phone?: string | null; email?: string | null; addresses?: Addr[]; favorites?: string[] }

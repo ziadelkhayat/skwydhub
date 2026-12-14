@@ -788,7 +788,8 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
                 y: layout === "horizontal" ? 0 : undefined,
                 x: layout === "horizontal" ? undefined : yAxisWidth + 20,
               }}
-              content={({ active, payload, label }) => {
+              content={({ active, payload, label: labelIn }) => {
+                const label = labelIn == null ? "" : String(labelIn)   // Recharts 3: the label can be a number or missing
                 const cleanPayload: TooltipProps["payload"] = payload
                   ? payload.map((item: any) => ({
                       category: item.dataKey,

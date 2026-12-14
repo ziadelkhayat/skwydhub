@@ -3,7 +3,7 @@
 import { addDay, dayStart, dowOf, wall } from "@/skwyd/ui/date-lib";
 import type { Addr, Branch, CartLine, Category, Menu, Mode, ModOption, Option, Product, Promo, Prices } from "./types";
 import { area, inside } from "@/lib/geo";
-import { hoursText, openAt, t12 } from "@/lib/hours";
+import { hoursText, openAt } from "@/lib/hours";
 
 /** the store's time zone (the business's, from the server with the menu): opening hours, time slots, promotions and dates
  *  use it, as the server's order check does, whatever the customer's phone clock says */
@@ -15,14 +15,13 @@ const set = (v: unknown) => v != null && v !== "" && v !== false;
 export const typeKey = (mode: Mode) => (mode === "takeaway" ? "pickup" : mode);
 export const bcfg = (m: Menu, id?: string | null) => (id && m.cfg.branches?.[id]) || {};
 export const modeOn = (m: Menu, mode: Mode, b?: string) => m.cfg.modes?.[mode] !== false && (!b || bcfg(m, b)[mode] !== false);
-export const MODES: [Mode, string][] = [["delivery", "Delivery"], ["takeaway", "Pickup"], ["dinein", "In-Store"]];
+const MODES: [Mode, string][] = [["delivery", "Delivery"], ["takeaway", "Pickup"], ["dinein", "In-Store"]];
 export const modesOn = (m: Menu) => MODES.filter(([k]) => modeOn(m, k));
 
 // ---------- dates and times: dd-mm-yyyy, 12-hour ----------
 const p2 = (n: number) => String(n).padStart(2, "0");
 export const dmy = (d: Date) => { if (isNaN(+d)) return "—"; const [y, mo, da] = wall(d, zone.tz).date.split("-"); return da + "-" + mo + "-" + y; };
 export const timeLbl = (t: Date) => t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: zone.tz });
-export { t12 };
 export const dayLbl = (d: Date) => { const t = wall(Date.now(), zone.tz).date, x = wall(d, zone.tz).date; return x === t ? "Today" : x === addDay(t, 1) ? "Tomorrow" : dmy(d); };
 
 // ---------- opening hours (special days, weekly hours, open/close times: lib/hours) ----------
@@ -36,23 +35,23 @@ export const brHoursToday = (b?: Branch, t = new Date()) => hoursText(b, t, zone
 
 // ---------- the menu ----------
 const chPos = (c: Category, p: Product) => { const ids = c.product_ids || [], k = [p.id, ...(p.variants || []).map(v => v.productId)].map(x => ids.indexOf(x || "")).filter(i => i >= 0); return k.length ? Math.min(...k) : -1; };
-export const inCat = (c: Category, p: Product) => chPos(c, p) >= 0;   // the Web Ordering channel's own categories
-export const catOrder = (c: Category) => (a: Product, b: Product) => chPos(c, a) - chPos(c, b);
+const inCat = (c: Category, p: Product) => chPos(c, p) >= 0;   // the Web Ordering channel's own categories
+const catOrder = (c: Category) => (a: Product, b: Product) => chPos(c, a) - chPos(c, b);
 const off = (ids: string[] | null | undefined, ...keys: string[]) => keys.some(k => (ids || []).includes(k));
 export const visible = ({ m, mode, branch: b }: At) => m.products.filter(p => p.pricing_method !== "open" && (!b || (
   !off(p.inactive_branch_ids, b, b + ":online", b + ":online:" + typeKey(mode)) && !off(m.cats.find(c => c.id === p.category_id)?.inactive_branch_ids, b, b + ":online"))));
 /** the order type's web price, else the web menu's price, else the store price */
 export const priceOf = ({ mode, branch: b }: At, p: Product) => { const cp: Prices = p.custom_prices || {}, ot = b && cp[b + ":online:" + typeKey(mode)], w = b && cp[b + ":online"], c = b && cp[b];
   return set(ot) ? +(ot as number) : set(w) ? +(w as number) : set(c) ? +(c as number) : +p.price; };
-export const oos = ({ branch: b }: At, p?: Product) => !!b && !!p && (p.out_of_stock_branch_ids || []).includes(b);
+export const oos = (at: At, p?: Product): boolean => !!at.branch && !!p && ((p.out_of_stock_branch_ids || []).includes(at.branch) || (!!p.combo && !comboOk(at, p)));   // a combo with a group sold out can't be ordered
 /** variants are full products linked from their parent; only the parent is listed and it asks for the variant */
-export const kidIds = (m: Menu) => new Set(m.products.flatMap(p => (p.variants || []).map(v => v.productId).filter(Boolean) as string[]));
+const kidIds = (m: Menu) => new Set(m.products.flatMap(p => (p.variants || []).map(v => v.productId).filter(Boolean) as string[]));
 export const kidsOf = (at: At, p: Product) => { const ok = visible(at); return (p.variants || []).map(v => ({ name: v.name, p: ok.find(x => x.id === v.productId) as Product })).filter(x => x.p && !oos(at, x.p)); };
 export const isMine = (p: Product, i: CartLine) => i.productId === p.id || (p.variants || []).some(v => v.productId === i.productId);
 export const hasMods = (m: Menu, p: Product) => (p.modifiers || []).some(l => m.mgroups[l.modifierId]);
 const catPar = (c?: Category) => { const r = String(c?.reference || ""); return r.startsWith("sub:") ? r.slice(4) : ""; };
 
-export interface Section { c: Category; list: Product[]; subs: [Category, Product[]][]; n: number }
+interface Section { c: Category; list: Product[]; subs: [Category, Product[]][]; n: number }
 /** the categories to show and their items (sub-categories show inside their category, under their own heading) */
 export function sections(at: At, q: string, soldOut: boolean): Section[] {
   const { m, branch: b } = at, kids = kidIds(m), ql = q.trim().toLowerCase();
@@ -64,6 +63,20 @@ export function sections(at: At, q: string, soldOut: boolean): Section[] {
     const list = vis.filter(p => inCat(c, p)).sort(catOrder(c)), subs = subsOf(c.id).map(sc => [sc, vis.filter(p => inCat(sc, p)).sort(catOrder(sc))] as [Category, Product[]]);
     return { c, list, subs, n: list.length + subs.reduce((a, [, l]) => a + l.length, 0) }; });
 }
+
+// ---------- combos: each group asks its items once per pick (a group of 2 drinks: "Drink 1 of 2", "Drink 2 of 2") ----------
+export interface ComboItem { p: Product; extra: number; oos: boolean }
+export interface Slot { key: string; groupId: string; title: string; items: ComboItem[] }
+/** the combo's choices at this store: the group's items sold here (they needn't be on the web menu), sold out ones shown but not picked */
+export function comboSlots(at: At, p: Product): Slot[] {
+  const { m, mode, branch: b } = at, kt = b + ":online:" + typeKey(mode);
+  return (p.combo?.groups || []).flatMap(g => { const n = Math.max(1, Math.round(+(g.pick || 1)) || 1);
+    const items = (g.items || []).map(it => { const q = m.products.find(x => x.id === it.productId);
+      if (!q || q.deleted || q.active === false || q.combo || (b && off(q.inactive_branch_ids, b, b + ":online", kt))) return null;
+      return { p: q, extra: Math.max(0, +(it.extra || 0) || 0), oos: !!b && (q.out_of_stock_branch_ids || []).includes(b) }; }).filter(Boolean) as ComboItem[];
+    return Array.from({ length: n }, (_, k) => ({ key: g.id + ":" + k, groupId: g.id, title: (g.name || "Choice") + (n > 1 ? ` ${k + 1} of ${n}` : ""), items })); });
+}
+export const comboOk = (at: At, p: Product) => { const s = comboSlots(at, p); return s.length > 0 && s.every(x => x.items.some(i => !i.oos)); };
 
 // ---------- options (modifiers) ----------
 export interface Link { modifierId: string; min: number; max: number; free: number; multi: boolean; list: Option[] }
@@ -96,15 +109,15 @@ export const fitCart = (at: At, cart: CartLine[]) => cart.filter(i => visible(at
 /** money rounded to the currency's decimals (2 for USD, 3 for KWD, 0 for LBP…), the same way the prices are shown */
 export const rnd = (m: Menu, n: number) => { const d = Math.round(+m.pub.decimals); return +(+n || 0).toFixed(d >= 0 && d <= 4 ? d : 2); };
 export const sub = (cart: CartLine[]) => cart.reduce((a, i) => a + i.price * i.qty, 0);
-export function taxParts({ m, mode }: At, cart: CartLine[]) {
+function taxParts({ m, mode }: At, cart: CartLine[]) {
   const ty = typeKey(mode);
   return cart.reduce((a, i) => { const p = m.products.find(x => x.id === i.productId), g = p && m.taxGroups.find(x => x.id === p.tax_group), r = { inc: 0, exc: 0 };
     (g?.tax_ids || []).forEach(tid => { const t = m.taxDef[tid]; if (t && (!t.ot.length || t.ot.includes(ty))) r[t.inc ? "inc" : "exc"] += t.rate; });
     const l = (+i.price || 0) * (+i.qty || 1), base = l / (1 + r.inc); a.tax += l - base + base * r.exc; a.add += base * r.exc; return a; }, { tax: 0, add: 0 });
 }
-export const allIncl = (m: Menu) => !Object.values(m.taxDef).some(t => !t.inc);
-export const zoneOf = (m: Menu, id: string) => m.zones.find(z => z.id === id);
-export const fee = (at: At, zoneId: string) => (at.mode === "delivery" ? +(zoneOf(at.m, zoneId)?.fee || 0) || 0 : 0);
+const allIncl = (m: Menu) => !Object.values(m.taxDef).some(t => !t.inc);
+const zoneOf = (m: Menu, id: string) => m.zones.find(z => z.id === id);
+const fee = (at: At, zoneId: string) => (at.mode === "delivery" ? +(zoneOf(at.m, zoneId)?.fee || 0) || 0 : 0);
 export const minOrder = (at: At, zoneId: string, branchId: string) => (at.mode === "delivery" ? +(zoneOf(at.m, zoneId)?.min_order || 0) || 0 : at.mode === "takeaway" ? +(bcfg(at.m, branchId).minPickup || 0) || 0 : 0);
 
 /** a promotion is on now (dates, days, hours), for this order type and store */
@@ -133,7 +146,7 @@ function promoAmt(at: At, cart: CartLine[], p: Promo, s: number) {
   return 0;
 }
 /** the best promotion that's on now (worked out like the POS) */
-export function promoBest(at: At, cart: CartLine[]) {
+function promoBest(at: At, cart: CartLine[]) {
   if (!cart.length || !at.m.promos.length) return null; const s = sub(cart); let best: { id: string; name: string; amount: number } | null = null;
   for (const p of at.m.promos) { if (!promoOn(at, p)) continue; const a = rnd(at.m, Math.min(promoAmt(at, cart, p, s), s)); if (a > 0 && (!best || a > best.amount)) best = { id: p.id, name: p.name || "Promotion", amount: a }; }
   return best;
@@ -156,7 +169,6 @@ export function totals(at: At, cart: CartLine[], zoneId: string) {
 }
 
 // ---------- delivery: zones and addresses ----------
-export { inside };
 export const zoneList = (m: Menu) => m.zones.filter(z => modeOn(m, "delivery", z.branch_id) && Array.isArray(z.polygon) && z.polygon.length >= 3);
 /** the zone an address is in; where zones overlap, the smallest (most precise) one */
 export const zoneAt = (m: Menu, lat?: number, lng?: number) => (lat == null || lng == null ? undefined
@@ -183,7 +195,8 @@ export function payList(m: Menu, mode: Mode): [string, string, "cash" | "card"][
 }
 
 // ---------- order tracking ----------
-export const TFIN = ["closed", "done"], TBAD = ["void", "voided", "declined", "returned", "refund"];
+const TFIN = ["closed", "done"];
+export const TBAD = ["void", "voided", "declined", "returned", "refund"];
 export const tkLive = (o?: { status?: string }) => !!o && !TFIN.includes(o.status || "") && !TBAD.includes(o.status || "");
 export function tkSteps(o: { status?: string; type?: string }): [string, string][] {
   const t = o.type || "delivery", last: [string, string] = t === "delivery" ? ["Delivered", "Enjoy your meal!"] : t === "pickup" ? ["Picked up", "Thanks for ordering with us"] : ["Served", "Enjoy your meal!"];

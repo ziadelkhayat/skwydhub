@@ -12,7 +12,7 @@ export const printers = (device: Row): Printer[] => { const s = device.settings 
 const APP_DEF = { rcptInvoice: true, rcptCustomer: true, rcptTax: true, rcptSource: false, showOrderNo: true, showSubtotal: true, phoneOnPickup: true, printLang: "main", kitchenSort: "added" };
 export const appSet = (S: Data, brandId?: string) => ({ ...APP_DEF, ...(S.settings.find(x => x.id === "app") || {}), ...(S.settings.find(x => x.id === "brand_" + (brandId || "")) || {}) }) as any;
 const modLines = (i: any, hideFree?: boolean): string[] => {
-  if (Array.isArray(i.options) && i.options.length) { const t: { name: string; n: number }[] = []; i.options.forEach((x: any) => { if (hideFree && !+x.price) return; const f = t.find(y => y.name === x.name); if (f) f.n++; else t.push({ name: x.name, n: 1 }); });
+  if (Array.isArray(i.options) && i.options.length) { const t: { name: string; n: number }[] = []; i.options.forEach((x: any) => { if (hideFree && !+x.price && !String(x.id || "").startsWith("cmb:")) return; /* a combo's choices always show */ const f = t.find(y => y.name === x.name); if (f) f.n++; else t.push({ name: x.name, n: 1 }); });
     return [...t.map(x => (x.n > 1 ? x.n + "× " : "") + x.name), ...(i.note ? ["Note: " + i.note] : [])]; }
   return String(i.mods || "").split(" · ").flatMap(p => (p.startsWith("Note: ") ? [p] : p.split(", "))).map(x => x.trim()).filter(Boolean);
 };
@@ -85,7 +85,7 @@ const cp1252 = (t: string) => Array.from(simple(t)).map(ch => { const c = ch.cod
 const fits = (t: string) => Array.from(simple(t)).every(ch => { const c = ch.codePointAt(0)!; return c < 0x80 || (c >= 0xa0 && c <= 0xff) || CP1252[c] != null; });
 const unb64 = (s: string) => { const b = atob(s), out: number[] = new Array(b.length); for (let i = 0; i < b.length; i++) out[i] = b.charCodeAt(i); return out; };
 const DOTS = W * 12;   // the printer's font is 12 dots wide: a picture line is as wide as the text lines
-export async function escpos(text: string, copies = 1) {
+async function escpos(text: string, copies = 1) {
   const body: number[] = [];
   for (const ln of text.replace(/\r/g, "").split("\n")) {
     if (!fits(ln) && RawPrinter?.raster) { try { body.push(...unb64(await RawPrinter.raster(ln, DOTS, W))); continue; } catch { /* printed as text below */ } }

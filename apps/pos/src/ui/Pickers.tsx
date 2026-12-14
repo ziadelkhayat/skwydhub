@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { OnScreenKeyboard, useKbHeight } from "./Keyboard";
-import { modRule, type ModData, type ModOpt } from "../lib/pos";
+import { modRule, type ComboGroupAt, type ModData, type ModOpt } from "../lib/pos";
 import { C, R, shadowLg } from "../lib/theme";
 import { Icon } from "./Icon";
 import { AmountBox, Btn, Count, IconBtn, Input, Pad, Pill, Stepper, T, tileSurface } from "./kit";
@@ -32,8 +32,9 @@ export function Sheet({ title, onClose, width = 680, children, footer }: { title
 export type Picked = { options: { id: string; modifierId: string; name: string; price: number }[]; unitPrice: number; mods: string; note: string; qty?: number };
 // edit: a cart line being changed (its options start picked, its note is filled in, and the button says Save)
 // area: the menu's place on the register (option W): the options open there, big for touch, and the cart stays in view; without it, a window
-export function ModPicker({ name, basePrice, data, money, onDone, edit, area }: { name: string; basePrice: number; data: ModData; money: (n: number) => string; onDone: (r: Picked | null) => void; edit?: { options: { id: string; modifierId?: string }[]; note?: string; qty?: number };
-  area?: { left: number; top: number; width: number; cover?: number } }) {
+// step: an item picked in a combo; no quantity, and the button goes on to the next choice
+export function ModPicker({ name, basePrice, data, money, onDone, edit, area, step }: { name: string; basePrice: number; data: ModData; money: (n: number) => string; onDone: (r: Picked | null) => void; edit?: { options: { id: string; modifierId?: string }[]; note?: string; qty?: number };
+  area?: { left: number; top: number; width: number; cover?: number }; step?: boolean }) {
   const links = data.links.map(l => ({ ...l, opts: data.options.filter(o => o.modifierId === l.modifierId) }));
   const [sel, setSel] = useState<Record<string, number>[]>(() => links.map(l => { const m: Record<string, number> = {};
     if (edit) { edit.options.forEach(o => { if (l.opts.some(y => y.id === o.id) && (!o.modifierId || o.modifierId === l.modifierId)) m[o.id] = (m[o.id] || 0) + 1; }); return m; }
@@ -69,7 +70,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area }: 
         {area.cover ? <Pressable accessibilityLabel="Close options" onPress={() => onDone(null)} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: area.cover, zIndex: 29 }} /> : null}
         <View style={{ position: "absolute", left: area.left, top: area.top, right: 0, bottom: kbH, backgroundColor: C.menuBg, zIndex: 30 }}>
           <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 18, paddingVertical: 12, backgroundColor: C.card, borderBottomWidth: 1, borderColor: C.line }}>
-            <View style={{ flex: 1 }}><T w="s" size={17} numberOfLines={1}>{name}</T><T size={13} color={C.mut}>{money(basePrice)}</T></View>
+            <View style={{ flex: 1 }}><T w="s" size={17} numberOfLines={1}>{name}</T>{step ? null : <T size={13} color={C.mut}>{money(basePrice)}</T>}</View>
             <IconBtn icon="x" label="Close" iconSize={22} onPress={() => onDone(null)} />
           </View>
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingTop: 12 }} showsVerticalScrollIndicator={false}>
@@ -97,9 +98,9 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area }: 
           {err ? <T size={14} color={C.bad} style={{ paddingHorizontal: 18, paddingBottom: 6 }}>{err}</T> : null}
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingVertical: 14, backgroundColor: C.card, borderTopWidth: 1, borderColor: C.line }}>
             <Input value={note} onChangeText={setNote} placeholder="Note for this item" accessibilityLabel="Item note" height={56} size={14} style={{ flex: 1, paddingHorizontal: 16 }} />
-            <Stepper value={qty} onLess={() => setQty(q => Math.max(1, q - 1))} onMore={() => setQty(q => Math.min(99, q + 1))} lessLabel="One less" moreLabel="One more" w={56} h={56} iconSize={22} color={C.brand} size={16} />
+            {step ? null : <Stepper value={qty} onLess={() => setQty(q => Math.max(1, q - 1))} onMore={() => setQty(q => Math.min(99, q + 1))} lessLabel="One less" moreLabel="One more" w={56} h={56} iconSize={22} color={C.brand} size={16} />}
             <Btn kind="primary" height={56} style={{ paddingHorizontal: 24 }} onPress={ok}>
-              <T w="s" size={16} color={C.onBrand}>{(edit ? "Save · " : "Add · ") + money(price() * qty)}</T></Btn>
+              <T w="s" size={16} color={C.onBrand}>{step ? (price() ? "Next · +" + money(price()) : "Next") : (edit ? "Save · " : "Add · ") + money(price() * qty)}</T></Btn>
           </View>
         </View>
       </>
@@ -133,6 +134,72 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area }: 
       <T w="s" size={15} style={{ marginBottom: 8 }}>Item note</T>
       <Input value={note} onChangeText={setNote} multiline placeholder="No onions, extra spicy…" accessibilityLabel="Item note" height={64} />
     </Sheet>
+  );
+}
+
+/* ---------- a combo's choices (Catalog → Combos): each group's items, as many as it picks; a group of one item is included ---------- */
+export type ComboPick = { groupId: string; productId: string; name: string; extra: number };
+export type ComboPicked = { picks: ComboPick[]; qty: number; note: string };
+// more: an item of the combo has modifiers, asked next (the button says Next instead of Add)
+export function ComboPicker({ name, basePrice, groups, money, onDone, area, edit, more }: { name: string; basePrice: number; groups: ComboGroupAt[]; money: (n: number) => string; onDone: (r: ComboPicked | null) => void; more?: boolean;
+  area: { left: number; top: number; width: number; cover?: number }; edit?: { picks: { groupId: string; productId: string }[]; note?: string; qty?: number } }) {
+  // a group with one item in stock and one to pick starts picked; editing a line starts with its picks
+  const [sel, setSel] = useState<Record<string, number>[]>(() => groups.map(g => { const m: Record<string, number> = {};
+    if (edit) { edit.picks.forEach(k => { if (k.groupId === g.id && g.items.some(i => i.productId === k.productId && !i.oos)) m[k.productId] = (m[k.productId] || 0) + 1; }); return m; }
+    const ok = g.items.filter(i => !i.oos); if (ok.length === 1 && g.pick === 1) m[ok[0].productId] = 1; return m; }));
+  const [note, setNote] = useState(edit?.note || ""), [err, setErr] = useState(""), [qty, setQty] = useState(edit?.qty || 1);
+  const cnt = (gi: number) => Object.values(sel[gi]).reduce((a, n) => a + n, 0);
+  const extra = () => groups.reduce((a, g, gi) => a + g.items.reduce((b, i) => b + (sel[gi][i.productId] || 0) * i.extra, 0), 0);
+  const tap = (gi: number, id: string, d = 1) => { const g = groups[gi], n = sel[gi][id] || 0;
+    setSel(s => s.map((m, j) => { if (j !== gi) return m;
+      if (g.pick === 1) return n ? {} : { [id]: 1 };   // one to pick: tapping another swaps it
+      const v = n + d; if (d > 0 && cnt(gi) >= g.pick) return m;
+      if (v <= 0) { const { [id]: _, ...rest } = m; return rest; } return { ...m, [id]: v }; }));
+    setErr(""); };
+  const ok = () => { const bad = groups.findIndex((g, gi) => cnt(gi) < g.pick); if (bad >= 0) return setErr(groups[bad].name + ": choose " + groups[bad].pick);
+    const picks: ComboPick[] = []; groups.forEach((g, gi) => g.items.forEach(i => { for (let k = 0; k < (sel[gi][i.productId] || 0); k++) picks.push({ groupId: g.id, productId: i.productId, name: i.name, extra: i.extra }); }));
+    onDone({ picks, qty, note: note.trim() }); };
+  const kbH = useKbHeight(), cols = 4, gap = 10, tw = Math.floor((area.width - 36 - gap * (cols - 1)) / cols);
+  return (
+    <>
+      {area.cover ? <Pressable accessibilityLabel="Close combo" onPress={() => onDone(null)} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: area.cover, zIndex: 29 }} /> : null}
+      <View style={{ position: "absolute", left: area.left, top: area.top, right: 0, bottom: kbH, backgroundColor: C.menuBg, zIndex: 30 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 18, paddingVertical: 12, backgroundColor: C.card, borderBottomWidth: 1, borderColor: C.line }}>
+          <View style={{ flex: 1 }}><T w="s" size={17} numberOfLines={1}>{name}</T><T size={13} color={C.mut}>Combo · {money(basePrice)}</T></View>
+          <IconBtn icon="x" label="Close" iconSize={22} onPress={() => onDone(null)} />
+        </View>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingTop: 12 }} showsVerticalScrollIndicator={false}>
+          {groups.map((g, gi) => { const full = cnt(gi) >= g.pick, rep = g.pick > 1;
+            return (
+              <View key={g.id} style={{ marginBottom: 14 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 8 }}>
+                  <T w="s" size={15}>{g.name}</T>
+                  <Pill text={"Choose " + g.pick} tone={full ? "gray" : "bad"} />
+                  {rep ? <T size={13} color={C.mut}>{cnt(gi)} of {g.pick}</T> : null}
+                </View>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap }}>
+                  {g.items.map(i => { const n = sel[gi][i.productId] || 0, dis = i.oos || (rep && full && !n);
+                    return (
+                      <Pressable key={i.productId} accessibilityRole="button" accessibilityLabel={i.name + (n ? ", " + n + " picked" : "")} disabled={dis && !n} onPress={() => tap(gi, i.productId)}
+                        style={({ pressed }) => ({ ...tileSurface(pressed, !!n), width: tw, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10, justifyContent: "center", opacity: dis && !n ? 0.45 : 1 })}>
+                        <T w="m" size={14} numberOfLines={2} style={{ paddingRight: n ? 26 : 0 }}>{i.name}</T>
+                        <T size={12.5} color={i.oos ? C.warn : C.mut}>{i.oos ? "Out of stock" : i.extra ? "+" + money(i.extra) : "Included"}</T>
+                        {n ? <View style={{ position: "absolute", top: rep ? -10 : 8, right: rep ? -10 : 10, minWidth: rep ? 30 : 24, height: rep ? 30 : 24, borderRadius: 15, backgroundColor: C.brand600, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 }}>
+                          {rep ? <T w="s" size={15} color={C.onBrand}>{n}</T> : <Icon name="check" size={15} color={C.onBrand} />}</View> : null}
+                        {n && rep ? <IconBtn icon="minus" label={"One less " + i.name} hitSlop={6} size={36} iconSize={16} onPress={() => tap(gi, i.productId, -1)} style={{ position: "absolute", right: 8, bottom: 8, borderRadius: 18 }} /> : null}
+                      </Pressable>); })}
+                </View>
+              </View>); })}
+        </ScrollView>
+        {err ? <T size={14} color={C.bad} style={{ paddingHorizontal: 18, paddingBottom: 6 }}>{err}</T> : null}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingVertical: 14, backgroundColor: C.card, borderTopWidth: 1, borderColor: C.line }}>
+          <Input value={note} onChangeText={setNote} placeholder="Note for this combo" accessibilityLabel="Combo note" height={56} size={14} style={{ flex: 1, paddingHorizontal: 16 }} />
+          <Stepper value={qty} onLess={() => setQty(q => Math.max(1, q - 1))} onMore={() => setQty(q => Math.min(99, q + 1))} lessLabel="One less" moreLabel="One more" w={56} h={56} iconSize={22} color={C.brand} size={16} />
+          <Btn kind="primary" height={56} style={{ paddingHorizontal: 24 }} onPress={ok}>
+            <T w="s" size={16} color={C.onBrand}>{(more ? "Next · " : edit ? "Save · " : "Add · ") + money((basePrice + extra()) * qty)}</T></Btn>
+        </View>
+      </View>
+    </>
   );
 }
 

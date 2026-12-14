@@ -14,7 +14,7 @@ import { useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { FnBack, menuDrawer, type TIcon, titleIcon, touchUI } from "./touch-lib";
 
-export function TitleIcon({ name: N }: { name?: TIcon }) {
+function TitleIcon({ name: N }: { name?: TIcon }) {
   if (!N) return null;
   return N === "mascot" ? <span className="shrink-0 [--sk-mark:#D23C24] dark:[--sk-mark:#FF7F66]"><SkwydMark markClass="h-10 w-8" sw={7.2} /></span>
     : <N className="size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />;

@@ -4,6 +4,8 @@ import * as React from "react"
 import * as DrawerPrimitives from "@radix-ui/react-dialog"
 import { RiCloseLine } from "@remixicon/react"
 
+import { useReturnFocus } from "@/lib/focus-back"
+
 import { cx } from "./utils"
 import { focusRing } from "./utils"
 import { Button } from "./Button"
@@ -74,7 +76,9 @@ const DrawerContent = React.forwardRef<
     // local change: overlay={false} for a drawer used with modal={false} (Radix draws no overlay then, and the content sits inside it)
     overlay?: boolean
   }
->(({ className, side = "right", overlay = true, ...props }, forwardedRef) => {
+>(({ className, side = "right", overlay = true, onOpenAutoFocus, onCloseAutoFocus, ...props }, forwardedRef) => {
+  // local change: focus goes back to what opened the drawer (Radix only does this for a Trigger)
+  const back = useReturnFocus(onOpenAutoFocus, onCloseAutoFocus)
   const content = (
         <DrawerPrimitives.Content
           ref={forwardedRef}
@@ -96,6 +100,7 @@ const DrawerContent = React.forwardRef<
             className,
           )}
           {...props}
+          {...back}
         />
   )
   return (

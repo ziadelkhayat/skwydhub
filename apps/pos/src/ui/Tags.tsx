@@ -7,7 +7,7 @@ import { Btn, Checkbox, T } from "./kit";
 
 export const tagDoc = (S: Data) => (S.settings.find(x => x.id === "tags") || {}) as any;
 export const orderTags = (S: Data) => (tagDoc(S).list || []).filter((t: any) => t.type === "order" && !t.deleted) as { id: string; name: string }[];
-const DOT = ["#F79009", "#EE46BC", "#F04438", "#3B82F6", "#12B76A", "#7A5AF8", "#6B7280", "#0BA5EC"];
+const DOT = ["#F79009", "#EE46BC", "#F04438", "#2B7FFF", "#12B76A", "#7A5AF8", "#6A7282", "#0BA5EC"];
 // Tags (option A): a list under the Tags button, a colour dot and a tick on each row; Done keeps the ticks, a tap outside leaves the tags as they were
 export function TagsPop({ S, init, maxH, onDone }: { S: Data; init: string[]; maxH: number; onDone: (ids: string[] | null) => void }) {
   const l = orderTags(S), [sel, setSel] = useState(init);
