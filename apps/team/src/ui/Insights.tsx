@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { bizHm, bizToday, bizYmd, dmy, hm, LS, sb, ymd } from "../lib/sb";
 import { C, F, R, useThemeTick } from "../lib/theme";
 import { SkwydLogo } from "./Logo";
+import { Rich } from "./Work";
 import { Avatar, BackBtn, Btn, Card, Input, Label, Pill, T, TabBar, Tabs, Toast } from "./kit";
 
 type Row = Record<string, any>;
@@ -100,7 +101,7 @@ const Seg = ({ v, on, items }: { v: string; on: (k: string) => void; items: [str
 const Kpi = ({ l, v, tone }: { l: string; v: string; tone?: string }) => (
   <Card style={{ flexBasis: "47%", flexGrow: 1, padding: 14 }}><T size={13} color={C.mut}>{l}</T><T w="s" size={22} color={tone || C.ink} style={{ marginTop: 4 }}>{v}</T></Card>);
 const Row2 = ({ a, b, sub, right, av, onPress }: { a: string; b?: string; sub?: string; right?: React.ReactNode; av?: string; onPress?: () => void }) => (
-  <Pressable disabled={!onPress} onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderBottomWidth: 1, borderColor: C.line2, backgroundColor: pressed ? C.bg : "transparent" })}>
+  <Pressable disabled={!onPress} onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderBottomWidth: 1, borderColor: C.line2, backgroundColor: pressed ? C.bg2 : "transparent" })}>
     {av ? <Avatar size={36} text={av} outline /> : null}
     <View style={{ flex: 1 }}><T w="m" numberOfLines={1}>{a}</T>{b ? <T size={13} color={C.mut} numberOfLines={2}>{b}</T> : null}{sub ? <T size={12} color={C.mut2}>{sub}</T> : null}</View>{right}
   </Pressable>);
@@ -199,7 +200,7 @@ export function InsightsApp() {
     if (a) { const au = aud(a), rd = Object.fromEntries(reads(a.id).map((r: Row) => [r.staffId, r]));
       body = <><Back t="Guides" on={() => setKb("")} /><T w="s" size={18} style={{ marginBottom: 10 }}>{a.title}</T>
         <View style={{ flexDirection: "row", gap: 10 }}><Kpi l={a.ack ? "Confirmed" : "Opened"} v={`${au.filter(u => rd[u.id]).length} / ${au.length}`} /><Kpi l="Views" v={String(reads(a.id).reduce((s: number, r: Row) => s + (+r.views || 1), 0))} /></View>
-        {a.body ? <Card style={{ padding: 14, marginTop: 12 }}><T style={{ lineHeight: 22 }}>{String(a.body).replace(/^#+ /gm, "").replace(/\*\*(.+?)\*\*/g, "$1")}</T></Card> : null}
+        {a.body ? <Card style={{ padding: 14, marginTop: 12 }}><Rich text={a.body} /></Card> : null}
         <H t="Who read it" /><Card>{au.map(u => <Row2 key={u.id} av={ini(u.name)} a={u.name} b={rd[u.id] ? `Last ${dmy(rd[u.id].lastViewedAt || rd[u.id].readAt)} · ${+rd[u.id].views || 1} views` : "Not yet"} right={<Pill text={rd[u.id] ? "Read" : "Not yet"} tone={rd[u.id] ? "ok" : "gray"} />} />)}{!au.length ? <Empty t="Nobody is set to read it." /> : null}</Card></>; }
     else body = <Card>{(D.kb || []).length ? (D.kb || []).map((x: Row) => { const au = aud(x), n = reads(x.id).filter((r: Row) => au.some(u => u.id === r.staffId)).length;
       return <Row2 key={x.id} a={x.title} b={[x.category, x.status === "draft" ? "Draft" : ""].filter(Boolean).join(" · ") || undefined} right={<T w="m" color={au.length && n >= au.length ? C.ok : C.ink2}>{n}/{au.length}</T>} onPress={() => setKb(x.id)} />; }) : <Empty t="No guides yet." />}</Card>;

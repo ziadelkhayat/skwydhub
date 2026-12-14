@@ -31,8 +31,8 @@ export function Tasks() {
   );
 }
 
-// the back office's simple formatting: ## heading, ### small heading, **bold**, - list
-function Rich({ text }: { text: string }) {
+// the back office's simple formatting (also the Insights app's guides): ## heading, ### small heading, **bold**, - list
+export function Rich({ text }: { text: string }) {
   const bold = (s: string) => s.split(/\*\*(.+?)\*\*/g).map((p, i) => i % 2 ? <T key={i} w="s">{p}</T> : p);
   return <View style={{ gap: 4 }}>{String(text || "").split("\n").map((ln, i) =>
     /^### /.test(ln) ? <T key={i} w="s" size={16} style={{ marginTop: 6 }}>{ln.slice(4)}</T>
