@@ -1,12 +1,26 @@
-// Tremor look (the same as the React back office): ocean blue #185FA5 / #2369B3, Tailwind grays, 6px controls and 8px cards.
+// Tremor look (the same as the React back office): Tremor blue (blue-500, pressed blue-600), Tailwind grays, 6px controls and 8px cards.
 export const C = {
-  brand: "#185FA5", brand600: "#2369B3", brand500: "#2369B3", brand50: "#F2F7FC", brand100: "#E6F1FB",
+  brand: "#2B7FFF", brand600: "#155DFC", brand500: "#2B7FFF", brand50: "#EFF6FF", brand100: "#DBEAFE",   // Tremor blue-500 / 600 / 50 / 100
   bg: "#FFFFFF", bg2: "#F9FAFB", card: "#FFFFFF",
-  ink: "#111827", ink2: "#374151", mut: "#6B7280", mut2: "#9CA3AF",
-  line: "#E5E7EB", line2: "#F3F4F6", field: "#D1D5DB",
-  ok: "#065F46", okBg: "#ECFDF5", okRing: "#05966933", warn: "#854D0E", warnBg: "#FEFCE8", warnRing: "#CA8A0433", bad: "#DC2626", bad800: "#991B1B", badBg: "#FEF2F2", badRing: "#DC262633", brand800: "#0c447c", brandRing: "#2369B34D", grayRing: "#6B72804D",
+  ink: "#101828", ink2: "#364153", mut: "#6A7282", mut2: "#99A1AF",
+  line: "#E5E7EB", line2: "#F3F4F6", field: "#D1D5DC",
+  ok: "#006045", okBg: "#ECFDF5", okRing: "#00996633", warn: "#894B00", warnBg: "#FEFCE8", warnRing: "#D0870033", bad: "#E7000B", bad800: "#9F0712", badBg: "#FEF2F2", badRing: "#E7000B33", brand800: "#1C398E", brandRing: "#2B7FFF4D", grayRing: "#6A72824D",
+  // the same roles as the POS palette
+  surface: "#FFFFFF",          // buttons, fields, option cards, windows (Tremor secondary / input: white)
+  brandDeep: "#155DFC",        // a blue button while pressed (Tremor primary hover: a shade darker)
+  badOn: "#C10007",            // a red button while pressed (Tremor destructive hover: red-700)
+  okOn: "#004F3B",             // a green button while pressed (emerald-900)
+  onBrand: "#FFFFFF",          // text and icons on a solid blue, red, green or dark fill
+  onBrandMut: "#DBEAFE",       // small text on a solid blue fill (blue-100)
+  fill: "#E5E7EB", fillOn: "#D1D5DC",   // Tremor light button (gray-200, pressed gray-300)
+  grayBg: "#F3F4F6",           // Tremor Tabs' grey strip, a neutral tinted box (gray-100)
+  ink3: "#475467",             // a count on a grey badge
+  scrim: "rgba(16,24,40,0.45)",   // behind a window
+  amberBg: "#FFF4E5", amber: "#B54708",   // a driver alert's "!" (an order changed or cancelled)
 };
 export const F = { r: "Inter_400Regular", m: "Inter_500Medium", s: "Inter_600SemiBold", b: "Inter_700Bold" };
 export const R = { sm: 6, md: 6, lg: 8 };
-/** Tremor shadow-sm (buttons, fields, cards) */
+/** Tremor shadow-xs (buttons, fields, cards) */
 export const shadowXs = { shadowColor: "#000000", shadowOpacity: 0.05, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1 };
+/** Tremor shadow-lg (windows) */
+export const shadowLg = { shadowColor: "#000000", shadowOpacity: 0.2, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 12 };

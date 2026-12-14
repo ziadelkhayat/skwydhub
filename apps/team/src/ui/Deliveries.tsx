@@ -7,8 +7,7 @@ import { Alert, Linking, Pressable, ScrollView, Vibration, View } from "react-na
 import { bizToday, bizYmd, hm, isNet, rpc, sb } from "../lib/sb";
 import { useTeam } from "../lib/team";
 import { C } from "../lib/theme";
-import { Icon } from "./Icon";
-import { Btn, Card, Pill, T } from "./kit";
+import { Avatar, Btn, Callout, Card, Pill, T } from "./kit";
 import { Sheet } from "./Sheet";
 import { startDrive, stopDrive } from "../lib/driveTask";
 
@@ -76,7 +75,7 @@ export function DriverAlert({ d, onView }: { d: Drv; onView: (o: any) => void })
     <Sheet title={title} onClose={close} footer={a.kind === "new" ? <><Btn height={48} style={{ flex: 1 }} textStyle={{ color: C.bad }} label="Decline" onPress={() => act("decline")} /><Btn kind="primary" height={48} style={{ flex: 1 }} label="Accept" onPress={() => act("accept")} /></>
       : a.kind === "changed" ? <Btn kind="primary" height={48} style={{ flex: 1 }} label="View Order" onPress={() => { close(); onView(o); }} /> : <Btn kind="primary" height={48} style={{ flex: 1 }} label="OK" onPress={close} />}>
       <View style={{ alignItems: "center", gap: 8 }}>
-        <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: a.kind === "new" ? C.brand50 : "#FFF4E5", alignItems: "center", justifyContent: "center" }}>{a.kind === "new" ? <Icon name="bike" size={32} color={C.brand} /> : <T w="b" size={30} color="#B54708">!</T>}</View>
+        {a.kind === "new" ? <Avatar size={64} icon="bike" /> : <Avatar size={64} bg={C.amberBg} fg={C.amber} text="!" textSize={30} />}
         {a.kind === "new" ? <><T color={C.mut}>{[o.branch?.name, o.no ? "Order " + o.no : ""].filter(Boolean).join(" · ")} · {money(o.total)}</T><T style={{ textAlign: "center" }}>{addrShort(o.address) || "No address"}</T></>
         : a.kind === "changed" ? <><T color={C.mut}>{[o.no ? "Order " + o.no : "", o.customerName].filter(Boolean).join(" · ")}</T>{what.map(w => <T key={w} style={{ textAlign: "center" }}>{w}</T>)}</>
         : <T color={C.mut} style={{ textAlign: "center" }}>{[o.no ? "Order " + o.no : "", o.customerName].filter(Boolean).join(" · ")} was cancelled or taken off you. Don't deliver it.</T>}
@@ -142,11 +141,11 @@ function OrderSheet({ o, d, onClose }: { o: any; d: Drv; onClose: () => void }) 
           {mu ? <Btn height={44} style={{ flex: 1 }} label="Map" onPress={() => Linking.openURL(mu)} /> : null}
           {o.phone ? <Btn height={44} style={{ flex: 1 }} label="Call" onPress={() => Linking.openURL("tel:" + o.phone)} /> : null}
         </View>
-        {err ? <T color={C.bad} style={{ marginTop: 8 }}>{err}</T> : null}
+        {err ? <Callout tone="bad" style={{ marginTop: 8 }}>{err}</Callout> : null}
         {st === "accepted" ? <><Btn kind="primary" height={52} style={{ marginTop: 12 }} label={busy === "pick" ? "Uploading…" : "Order Picked Up"} disabled={!!busy} onPress={pick} />
           <T size={13} color={C.mut} style={{ textAlign: "center", marginTop: 6 }}>Take a picture of the order when you leave the store.</T></> : null}
         {st === "picked" ? <>{ph && o.channel !== "online" ? <Btn height={46} style={{ marginTop: 12 }} label="Send Tracking Link" onPress={() => wa("Your order is on its way! Track it here: " + track)} /> : null}
-          <Btn kind="primary" height={52} style={{ marginTop: 10, backgroundColor: C.ok, borderColor: C.ok }} label={busy === "dl" ? "Saving…" : "Paid & Delivered"} disabled={!!busy} onPress={deliver} /></> : null}
+          <Btn kind="success" height={52} style={{ marginTop: 10 }} label={busy === "dl" ? "Saving…" : "Paid & Delivered"} disabled={!!busy} onPress={deliver} /></> : null}
         {st === "delivered" && ph && o.channel !== "online" ? <Btn height={46} style={{ marginTop: 12 }} label="Send Rating Link" onPress={() => wa("Thank you! Please rate your order and driver: " + track)} /> : null}
       </View>
     </Sheet>

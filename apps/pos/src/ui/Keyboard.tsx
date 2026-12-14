@@ -1,37 +1,13 @@
 // The POS's own on-screen keyboard (option A): a full keyboard at the bottom of the screen, English and Arabic,
 // used for every text field so typing works the same on the tablet and in the browser test copy.
 // Phone fields get a number pad in the same place; other number fields (price, amount) have their own pad on screen and keep the tablet's.
-import { useEffect, useRef, useState } from "react";
-import { Keyboard, Platform, Pressable, TextInput as RNTextInput, View, type TextInputProps } from "react-native";
+import { useState } from "react";
+import { Keyboard, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { C, isDark, useThemeTick } from "../lib/theme";
+import { C, useThemeTick } from "../lib/theme";
 import { T } from "./kit";
-
-type Target = { id: number; get: () => string; set: (v: string) => void; multiline: boolean; max?: number; phone?: boolean };
-let cur: Target | null = null, ids = 0;
-const subs = new Set<() => void>();
-const show = (t: Target | null) => { cur = t; subs.forEach(f => f()); };
-function useTarget() { const [, tick] = useState(0); useEffect(() => { const f = () => tick(n => n + 1); subs.add(f); return () => { subs.delete(f); }; }, []); return cur; }
-
-const KEY_H = 54, GAP = 7, PAD = 8;
-const KB_H = PAD * 2 + KEY_H * 4 + GAP * 3;
-/** how much of the bottom of the screen the keyboard covers (0 when closed); windows move up by this much */
-export const useKbHeight = () => (useTarget() ? KB_H : 0);
-
-const isNum = (k?: string) => /numeric|decimal|phone|number/.test(String(k || ""));
-
-/** a drop-in for React Native's TextInput that opens the POS keyboard instead of the tablet's */
-export function TextInput(props: TextInputProps) {
-  const id = useRef(++ids).current, p = useRef(props); p.current = props;
-  const phone = props.keyboardType === "phone-pad", own = (phone || !isNum(props.keyboardType as string)) && props.editable !== false;
-  useEffect(() => () => { if (cur?.id === id) show(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  // the theme's text and grey placeholder (a field can set its own)
-  const look = { placeholderTextColor: C.mut2, keyboardAppearance: isDark() ? "dark" as const : "light" as const }, style = [{ color: C.ink }, props.style];
-  if (!own) return <RNTextInput {...look} {...props} style={style} />;
-  const open = () => show({ id, get: () => String(p.current.value ?? ""), set: v => p.current.onChangeText?.(v), multiline: !!props.multiline, max: props.maxLength, phone });
-  return <RNTextInput {...look} {...props} style={style} showSoftInputOnFocus={false} {...(Platform.OS === "web" ? ({ inputMode: "none" } as any) : {})}
-    onFocus={e => { open(); props.onFocus?.(e); }} onPressIn={e => { open(); props.onPressIn?.(e); }} />;
-}
+import { GAP, KB_H, KEY_H, PAD, show, useTarget } from "./TextInput";
+export { KB_H, TextInput, useKbHeight } from "./TextInput";
 
 const EN = ["qwertyuiop", "asdfghjkl", "zxcvbnm"], AR = ["ضصثقفغعهخح", "شسيبلاتنمك", "ئءؤرىةوزظد"], NUM = ["1234567890", "-/:;()$&@\"", ".,?!'#%+=*"];
 

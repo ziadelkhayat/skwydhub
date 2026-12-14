@@ -6,7 +6,8 @@ import { phoneCheck } from "./phone";
 
 export type OType = "dinein" | "takeaway" | "delivery";
 // discs: an item's discounts (several can add up), each a % of the item's original total or an amount; disc is their sum
-export type LineDisc = { name: string; setId?: string; pct?: number; amt?: number; rate?: number };   // rate: the % it was (shown in brackets) when kept as an amount
+export type CouponRef = { id: string; code: string };   // a coupon the discount came from (Marketing → Coupons); the order is one use of it
+export type LineDisc = { name: string; setId?: string; pct?: number; amt?: number; rate?: number; coupon?: CouponRef };   // rate: the % it was (shown in brackets) when kept as an amount
 export type Line = { productId: string; name: string; price: number; qty: number; disc?: number; discPct?: number; discs?: LineDisc[]; options?: any[]; mods?: string; note?: string; saved?: number; uid?: string };   // saved, uid: on the register's screen only, not saved with the order
 export type Ctx = { S: Data; device: Row; branch: Row | null; otype: OType };
 
@@ -134,7 +135,7 @@ export function dsCalc(x: Ctx, cart: Line[], d: any, val?: number) {
   return { amt: rnd(Math.min(amt, sub), DEC(x.S)), why: "" };
 }
 // list: several order discounts at once; each is worked out on the original order amount and they add up (never more than the order)
-export type DiscOne = { type: "pct" | "amt"; value: number; name?: string; setId?: string; setVal?: number };
+export type DiscOne = { type: "pct" | "amt"; value: number; name?: string; setId?: string; setVal?: number; coupon?: CouponRef };
 export type Disc = (DiscOne & { list?: DiscOne[] }) | null;
 // the discount an order was saved with, as the cashier picked it (one saved discount is a list of one, so it still follows the cart);
 // none, or a promotion (it is worked out again on the cart), is null

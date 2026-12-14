@@ -6,10 +6,10 @@ import { BrandStoreFilters } from "../ui/BrandStore";
 import { inBS, useBrandStore } from "../ui/brand-store";
 import { DataTable } from "@/components/tremor/data-table/DataTable";
 import { Label } from "@/components/tremor/Label";
-import { ChoiceButton } from "../ui/Choice";
+import { Toggle } from "@/components/tremor/Toggle";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Manage → Devices: the same list (type tabs), device page (Force Sync, Copy Settings, Device Settings, Edit, Deactivate, Delete),
-// create / edit / settings forms and rules as the current portal, in TailAdmin layout.
+// create / edit / settings forms and rules as the current portal, in the Tremor layout.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
@@ -220,9 +220,9 @@ function EditDevice({ d, s, onClose, onDeactivate, inline }: { d: Row; s: S; onC
           <Button type="button" variant="secondary" aria-label="Generate a reference" onClick={() => setRef(devRef(s.devices.filter(x => x.id !== d.id)))} className="aspect-square p-2.5"><RiRefreshLine className="size-5" /></Button></div></F>
         <F l="Type" full>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Type">{DEV_TYPES.map(([k, t]) => (
-            <ChoiceButton on={type === k} key={k} role="radio" aria-checked={type === k} onClick={() => setType(k)}
-              className="p-3 text-start">
-              <b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{t}</b><span className="text-xs text-gray-600 dark:text-gray-400">{TYPE_NOTE[k]}</span></ChoiceButton>))}</div></F>
+            <Toggle pressed={type === k} key={k} role="radio" aria-checked={type === k} onClick={() => setType(k)}
+              className="h-auto min-h-9 py-2 p-3 text-start">
+              <b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{t}</b><span className="text-xs text-gray-600 dark:text-gray-400">{TYPE_NOTE[k]}</span></Toggle>))}</div></F>
         <Card className="col-span-full flex flex-row items-start gap-3 rounded-md p-4 shadow-none dark:border-gray-800">
           <Switch aria-label="Receives online orders" checked={master} onCheckedChange={v => setMaster(!!v)} />
           <div><Label className="text-sm font-medium text-gray-900 dark:text-gray-50">Receives online orders</Label>
