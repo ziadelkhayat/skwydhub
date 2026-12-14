@@ -148,7 +148,45 @@ function Business({ s }: { s: Record<string, Row[]> }) {
     <div className="mt-5 space-y-3">{([["chargesBeforeDisc", "Apply charges on the order's subtotal without tax exclusive discounts", "On: percentage charges are worked out on the order before any discount. Off: on the order after discounts."], ["localization", "Enable Localization", "Shows the Name Localized fields everywhere, so menus, receipts and apps can show a second language."]] as const).map(([k, l, n]) =>
       <Label key={k} className="flex cursor-pointer items-start gap-3 text-sm text-gray-700 dark:text-gray-300"><Checkbox className="mt-0.5" disabled={dis} checked={!!v[k]} onCheckedChange={(chk) => set(k, chk)} /><span>{l}<span className="block text-xs text-gray-500 dark:text-gray-400">{n}</span></span></Label>)}</div>
     {err && <p className="mt-4 text-sm text-red-600 dark:text-red-500">{err}</p>}{sv}</Card>
+    <DailySummary s={s} admin={admin} />
   </>;
+}
+
+/* ---------- Daily Summary Email: each morning, yesterday's business day of every store to the owners (settings "daily_summary";
+   the edge function daily-summary sends it with Resend, an hourly job in the database calls it: 2026-12-14-daily-summary.sql) ---------- */
+const HOURS = Array.from({ length: 24 }, (_, h) => [h, (h % 12 || 12) + ":00 " + (h < 12 ? "AM" : "PM")] as [number, string]);
+const emailOk = (e: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
+function DailySummary({ s, admin }: { s: Record<string, Row[]>; admin: boolean }) {
+  const c: any = s.settings.find(x => x.id === "company") || {}, d: any = s.settings.find(x => x.id === "daily_summary") || {};
+  const [on, setOn] = useState<boolean>(!!d.on), [emails, setEmails] = useState<string>(((d.emails as string[]) || (c.email ? [c.email] : [])).join(", ")), [hour, setHour] = useState<number>(d.hour ?? 8);
+  const [err, setErr] = useState(""), [busy, setBusy] = useState(""), list = [...new Set(emails.split(/[\s,;]+/).map(e => e.trim().toLowerCase()).filter(Boolean))];
+  const saved = !!d.on === on && JSON.stringify(d.emails || []) === JSON.stringify(list) && (d.hour ?? 8) === hour && d.on !== undefined;
+  async function save() {
+    setErr(""); const bad = list.filter(e => !emailOk(e)); if (bad.length) return setErr("Check " + bad.join(", ") + ": it isn't an email address.");
+    if (on && !list.length) return setErr("Add at least one email address."); if (list.length > 10) return setErr("Up to 10 email addresses.");
+    setBusy("save"); try { await put("settings", "daily_summary", { on, emails: list, hour }); toast(on ? "Daily summary saved" : "Daily summary switched off"); }
+    catch { setErr("Couldn't save. Only the owner or an admin can change this."); } finally { setBusy(""); }
+  }
+  async function test() {
+    setErr(""); setBusy("test");
+    try { const { data, error } = await sb.functions.invoke("daily-summary", { body: { test: true } });
+      if (error) { const m = await (error as any).context?.json?.().catch(() => null); return setErr(m?.error || "Couldn't send the test."); }
+      toast("Test sent to " + (data?.to || list).join(", ")); }
+    catch { setErr("Couldn't send the test. Check your connection."); } finally { setBusy(""); }
+  }
+  const tz = String(c.timeZone || "Asia/Beirut").replace(/_/g, " ");
+  return <Card title="Daily Summary Email">
+    <Label className="flex cursor-pointer items-start gap-3 text-sm text-gray-700 dark:text-gray-300"><Checkbox className="mt-0.5" disabled={!admin} checked={on} onCheckedChange={chk => setOn(!!chk)} />
+      <span>Email a summary of yesterday every morning<span className="block text-xs text-gray-500 dark:text-gray-400">Net sales against the same day last week, orders, average ticket, discounts, returns, voids, tax, payments and the top items, for every store.</span></span></Label>
+    <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
+      <F l="Send To" help="Email addresses, separated by commas (up to 10). Each one gets its own email."><Input disabled={!admin} type="text" inputMode="email" autoComplete="off" placeholder="owner@example.com" value={emails} onChange={e => setEmails(e.target.value)} /></F>
+      <F l="Send At" help={`In the business's time zone (${tz}). It covers the business day that ended before it.`}><SelectNative disabled={!admin} value={hour} onChange={e => setHour(+e.target.value)}>{HOURS.map(([h, l]) => <option key={h} value={h}>{l}</option>)}</SelectNative></F>
+    </div>
+    {err && <p className="mt-4 text-sm text-red-600 dark:text-red-500">{err}</p>}
+    {admin && <div className="mt-6 flex flex-wrap justify-end gap-3">
+      <Button type="button" variant="secondary" disabled={!!busy || !saved || !list.length} isLoading={busy === "test"} onClick={() => void test()} title={saved ? "" : "Save first"}>Send a Test</Button>
+      <Button type="button" disabled={!!busy || saved} onClick={() => void save()}>{busy === "save" ? "Saving…" : "Save"}</Button></div>}
+  </Card>;
 }
 
 // the account owner changes the password without the current one; everyone else confirms it first
