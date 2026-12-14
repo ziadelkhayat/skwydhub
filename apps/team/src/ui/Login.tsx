@@ -1,14 +1,13 @@
 // Sign in with the phone number the manager saved on the employee: a 6-digit code comes on WhatsApp (team.html loginView / codeView).
 import { useEffect, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { View } from "react-native";
 import { LS, sb } from "../lib/sb";
 import { useTeam } from "../lib/team";
-import { C, F, R } from "../lib/theme";
-import { Btn, T } from "./kit";
+import { C, F } from "../lib/theme";
+import { Btn, FieldBtn, Input, Label, T } from "./kit";
 import { SkwydLogo } from "./Logo";
 
 const CCS: [string, string][] = [["+961", "Lebanon"], ["+971", "UAE"], ["+966", "Saudi Arabia"], ["+974", "Qatar"], ["+965", "Kuwait"], ["+973", "Bahrain"], ["+968", "Oman"], ["+962", "Jordan"], ["+20", "Egypt"], ["+90", "Turkey"], ["+33", "France"], ["+44", "UK"], ["+1", "USA / Canada"]];
-const inp = { height: 50, borderWidth: 1, borderColor: C.field, borderRadius: R.sm, paddingHorizontal: 14, fontFamily: F.r, fontSize: 17, color: C.ink, backgroundColor: "#fff" } as const;
 
 export function Login() {
   const { boot, note } = useTeam();
@@ -34,10 +33,10 @@ export function Login() {
         <SkwydLogo label={process.env.EXPO_PUBLIC_SKWYD_APP === "driver" ? "driver" : "employee"} />
       </View>
       {!phone ? <View style={{ gap: 12 }}>
-        <T size={14} color={C.ink2}>Phone Number *</T>
+        <Label style={{ fontSize: 14 }}>Phone Number *</Label>
         <View style={{ flexDirection: "row", gap: 8 }}>
-          <Pressable accessibilityLabel="Country code" onPress={() => setCcOpen(v => !v)} style={[inp, { justifyContent: "center", width: 96 }]}><T size={17}>{cc}</T></Pressable>
-          <TextInput value={n} onChangeText={setN} keyboardType="phone-pad" placeholder="70 123 456" placeholderTextColor={C.mut2} accessibilityLabel="Phone number" style={[inp, { flex: 1 }]} onSubmitEditing={send} />
+          <FieldBtn accessibilityLabel="Country code" height={50} onPress={() => setCcOpen(v => !v)} style={{ width: 96, paddingHorizontal: 14 }}><T size={17}>{cc}</T></FieldBtn>
+          <Input value={n} onChangeText={setN} keyboardType="phone-pad" placeholder="70 123 456" accessibilityLabel="Phone number" height={50} size={17} style={{ flex: 1, paddingHorizontal: 14 }} onSubmitEditing={send} />
         </View>
         {ccOpen ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{CCS.map(([c, nm]) => <Btn key={c} kind={c === cc ? "soft" : "outline"} height={36} label={`${c} ${nm}`} textStyle={{ fontSize: 13 }} onPress={() => { setCc(c); setCcOpen(false); }} />)}</View> : null}
         <T size={14} color={C.bad} style={{ minHeight: 20 }}>{err}</T>
@@ -45,8 +44,8 @@ export function Login() {
         <T size={13} color={C.mut} style={{ textAlign: "center", marginTop: 10 }}>Use the phone number your manager saved for you.</T>
       </View> : <View style={{ gap: 12 }}>
         <T color={C.ink2} style={{ textAlign: "center" }}>We sent a code on WhatsApp to{"\n"}<T w="s">{phone}</T></T>
-        <TextInput value={code} onChangeText={v => { setCode(v); if (v.replace(/\D/g, "").length === 6) verify(v); }} keyboardType="number-pad" maxLength={6} placeholder="6 digits" placeholderTextColor={C.mut2} accessibilityLabel="Code" autoComplete="one-time-code" textContentType="oneTimeCode"
-          style={[inp, { textAlign: "center", letterSpacing: 8, fontSize: 24, fontFamily: F.b }]} />
+        <Input value={code} onChangeText={v => { setCode(v); if (v.replace(/\D/g, "").length === 6) verify(v); }} keyboardType="number-pad" maxLength={6} placeholder="6 digits" accessibilityLabel="Code" autoComplete="one-time-code" textContentType="oneTimeCode"
+          height={50} size={24} style={{ textAlign: "center", letterSpacing: 8, fontFamily: F.b }} />
         <T size={14} color={C.bad} style={{ minHeight: 20 }}>{err}</T>
         <Btn kind="primary" height={52} label={busy ? "Signing in…" : "Sign In"} disabled={busy} onPress={() => verify()} />
         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>

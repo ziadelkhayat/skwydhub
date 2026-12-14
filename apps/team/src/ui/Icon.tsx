@@ -1,5 +1,6 @@
 // Line icons (the same drawings as the current POS), drawn with react-native-svg.
 import Svg, { Circle, Path, Rect } from "react-native-svg";
+import { C } from "../lib/theme";
 
 const P: Record<string, (c: string) => React.ReactNode> = {
   chart: () => <Path d="M5 20V10M12 20V4M19 20v-7" />,
@@ -15,10 +16,13 @@ const P: Record<string, (c: string) => React.ReactNode> = {
   grp: () => <><Circle cx={9} cy={8} r={3.5} /><Path d="M2 20a7 7 0 0 1 14 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 4 6" /></>,
   mega: () => <Path d="M3 10v4h3l8 5V5L6 10zM18 9a4 4 0 0 1 0 6" />,
   back: () => <Path d="M15 18 9 12l6-6" />,
+  next: () => <Path d="m9 18 6-6-6-6" />,
   x: () => <Path d="M6 6l12 12M18 6 6 18" />,
+  check: () => <Path d="M5 12l5 5L20 7" />,
+  search: () => <><Circle cx={11} cy={11} r={7} /><Path d="m20 20-3.5-3.5" /></>,
   bowl: () => <><Path d="M3 11h18a9 9 0 0 1-18 0Z" /><Path d="M12 4v4M9 6l1 2M15 6l-1 2" /></>,   // also drawn for a name not listed here
 };
-export function Icon({ name, size = 22, color = "#6B7280", sw = 1.8 }: { name: keyof typeof P | string; size?: number; color?: string; sw?: number }) {
+export function Icon({ name, size = 22, color = C.mut, sw = 1.8 }: { name: keyof typeof P | string; size?: number; color?: string; sw?: number }) {
   const draw = P[name] || P.bowl;
   return <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round">{draw(color)}</Svg>;
 }

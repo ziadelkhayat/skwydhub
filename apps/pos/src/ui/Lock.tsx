@@ -1,12 +1,12 @@
 // The PIN sign-in (option J): a light-blue screen, the skwyd pos logo, navy PIN dots, big round navy-outline keys, Sync Users, and the store and register under it.
 // Users of this branch (and owners/admins) sign in with their 4–5 digit PIN.
 import { useState } from "react";
-import { Pressable, ScrollView, useWindowDimensions } from "react-native";
+import { ScrollView, useWindowDimensions } from "react-native";
 import { SkwydLogo } from "./Logo";
 import { pinUser, posUsers } from "../lib/pos";
 import { useStore } from "../lib/store";
 import { C } from "../lib/theme";
-import { Dots, Pad, T } from "./kit";
+import { Btn, Dots, Pad, T } from "./kit";
 
 export function Lock() {
   const { S, device, branch, setCashier, reload } = useStore();
@@ -30,9 +30,8 @@ export function Lock() {
       <Dots n={pin.length} navy />
       <T size={14} color={C.bad} style={{ minHeight: 18 }}>{err}</T>
       <Pad onKey={press} size={key} round />
-      <Pressable accessibilityRole="button" onPress={() => { setSyncing(true); reload(); setTimeout(() => setSyncing(false), 1500); }}
-        style={({ pressed }) => ({ height: 44, paddingHorizontal: 16, borderRadius: 6, backgroundColor: pressed ? C.navyOn : "transparent", alignItems: "center", justifyContent: "center" })}>
-        <T w="m" size={15} color={C.navy}>{syncing ? "Syncing…" : "↻  Sync Users"}</T></Pressable>
+      <Btn kind="ghost" height={44} label={syncing ? "Syncing…" : "↻  Sync Users"} textStyle={{ fontSize: 15, color: C.navy }} style={{ paddingHorizontal: 16 }}
+        onPress={() => { setSyncing(true); reload(); setTimeout(() => setSyncing(false), 1500); }} />
       <T size={13} color={C.mut}>{[brand?.name, branch?.name, devName].filter(Boolean).join(" · ")}{acct ? "  ·  Account " + acct : ""}</T>
     </ScrollView>
   );

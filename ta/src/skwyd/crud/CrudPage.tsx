@@ -5,7 +5,7 @@ import { Card } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { refClean, REF_MAX } from "@/lib/ref";
 import { FilterSelect, inSel, selList, useListSearch } from "@/components/tremor/data-table/FilterSelect";
-import { ChoiceButton } from "../ui/Choice";
+import { Toggle } from "@/components/tremor/Toggle";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // A Skwyd list page in the Tremor template style: title, data table (tabs, search, filters, export, view options, row menu, bulk actions), and a dialog to add or edit.
 // Driven by the same kind of config as the current portal (CRUD in index.html): tabs, columns, fields, unique name, prep.
@@ -362,8 +362,7 @@ function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) =
   if (f.t === "multi") { const opts = f.opts ? f.opts(s) : [], cur: string[] = Array.isArray(v) ? v : [];
     return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}
       <div className="flex flex-wrap gap-2">{opts.map(([value, l]) => { if (value.startsWith("@")) return <h5 key={value} className="mt-3 w-full text-xs font-medium tracking-wide text-gray-500 uppercase dark:text-gray-400">{value.slice(1)}</h5>; const on = cur.includes(value);
-        return <ChoiceButton on={on} key={value} onClick={() => set(on ? cur.filter(x => x !== value) : [...cur, value])}
-          >{l}</ChoiceButton>; })}</div>{note}</div>); }
+        return <Toggle pressed={on} key={value} onClick={() => set(on ? cur.filter(x => x !== value) : [...cur, value])} className="h-auto min-h-9 py-2">{l}</Toggle>; })}</div>{note}</div>); }
   if (f.t === "items") { const cur: string[] = Array.isArray(v) ? v : [];
     return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}
       <div className="flex flex-col gap-2">{[...cur, ""].map((x, i) => (
