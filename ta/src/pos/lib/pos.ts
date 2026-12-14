@@ -3,6 +3,7 @@
 // web: SHA-256 from the browser
 import type { Data, Row } from "./db";
 import { phoneCheck } from "@/lib/phone";
+import { dowOf, tzOf, wall } from "@/skwyd/ui/date-lib";
 
 export type OType = "dinein" | "takeaway" | "delivery";
 // discs: an item's discounts (several can add up), each a % of the item's original total or an amount; disc is their sum
@@ -99,9 +100,10 @@ export const chargeList = (x: Ctx) => x.S.charges.filter(c => !c.deleted && c.ac
   && (!(c.brandIds || []).length || c.brandIds.includes(x.branch?.brandId)) && (!(c.branchIds || []).length || c.branchIds.includes(x.device.branchId))).sort((a, b) => (a.sort ?? 999) - (b.sort ?? 999) || String(a.name).localeCompare(b.name));
 /* ---------- promotions (Marketing → Promotions): the best one that fits the cart applies by itself; a discount the cashier picked takes its place ---------- */
 const promoList = (S: Data) => (((S.settings.find(x => x.id === "promotions") || {}) as any).list || []).filter((p: any) => !p.deleted && p.active !== false);
-function promoOn(x: Ctx, p: any) { const n = new Date(), z = (v: number) => String(v).padStart(2, "0"), d = n.getFullYear() + "-" + z(n.getMonth() + 1) + "-" + z(n.getDate()), hm = z(n.getHours()) + ":" + z(n.getMinutes()), ot = typeKey(x.otype);
+// dates, days and hours on the business's clock (Account → Time Zone), so a happy hour starts at the same time on every device
+function promoOn(x: Ctx, p: any) { const w = wall(Date.now(), tzOf(coS(x.S))), z = (v: number) => String(v).padStart(2, "0"), d = w.date, hm = z(w.h) + ":" + z(w.m), ot = typeKey(x.otype);
   if (p.start && d < p.start) return false; if (p.end && d > p.end) return false;
-  if ((p.days || []).length && !p.days.includes(String(n.getDay()))) return false;
+  if ((p.days || []).length && !p.days.map(String).includes(String(dowOf(d)))) return false;
   if (p.from || p.to) { const f = p.from || "00:00", t = p.to || "23:59"; if (f <= t ? (hm < f || hm > t) : (hm < f && hm > t)) return false; }
   if (!(p.orderTypes || []).includes(ot)) return false;
   return !(p.branchIds || []).length || p.branchIds.includes(x.device.branchId); }
@@ -118,7 +120,7 @@ function promoAmt(x: Ctx, cart: Line[], p: any, sub: number) {
   if (p.type === "bundle") { const ids = p.bundleIds || []; if (ids.length < 2) return 0; const per = ids.map((id: string) => units(cart, [id])); if (per.some((u: number[]) => !u.length)) return 0;
     const sets = Math.min(...per.map((u: number[]) => u.length)); return Math.max(0, sum(per.map((u: number[]) => sum(u.slice(0, sets)))) - sets * (+p.bundlePrice || 0)); }
   return 0; }
-function promoBest(x: Ctx, cart: Line[], sub: number) { let best: { id: string; name: string; amount: number } | null = null; if (!cart.length) return null;
+export function promoBest(x: Ctx, cart: Line[], sub: number) { let best: { id: string; name: string; amount: number } | null = null; if (!cart.length) return null;
   for (const p of promoList(x.S)) { if (!promoOn(x, p)) continue; const a = rd(Math.min(promoAmt(x, cart, p, sub), sub), DEC(x.S)); if (a > 0 && (!best || a > best.amount)) best = { id: p.id, name: p.name, amount: a }; }
   return best; }
 /* set discounts (Marketing → Discounts): store, order type, minimum order, items / categories / tags they're limited to */

@@ -3,11 +3,12 @@ import { SkwydLogo } from "@/components/shared/skwyd-logo";
 import { useState } from "react";
 import { Link, useLocation } from "react-router";
 import { RiMenuLine } from "@remixicon/react";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/tremor/Accordion";
 import { Button } from "@/components/tremor/Button";
 import { Drawer, DrawerBody, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/tremor/Drawer";
 import { cx, focusRing } from "@/components/tremor/utils";
 import { useAccess } from "@/lib/access-lib";
-import { LABELS, SECTIONS, type NavItem } from "./nav-data";
+import { LABELS, SECTIONS, SUB_ICONS, groupOf, type NavItem } from "./nav-data";
 import { UserMenu } from "./user-menu";
 import { itemCls } from "./sidebar-lib";
 
@@ -25,21 +26,42 @@ function useSections() {
 function NavList({ onGo, small }: { onGo?: () => void; small?: boolean }) {
   const { pathname } = useLocation();
   const sections = useSections();
+  // a group (Catalog, Inventory, Reports…) opens like a Tremor Accordion to list its pages; the group of the open page starts open
+  const cur = groupOf(pathname)?.key;
+  const [open, setOpen] = useState<string[]>(cur ? [cur] : []);
+  const [seen, setSeen] = useState(cur);
+  if (cur !== seen) { setSeen(cur); setOpen(cur ? [cur] : []); }   // going to a page of another group opens that group and closes the others
   return (
     <nav aria-label="Main" className="flex flex-1 flex-col">
+      <Accordion type="multiple" value={open} onValueChange={setOpen}>
       {sections.map(sec => (
         <div key={sec.label} aria-label={sec.label} className={small ? "mt-3 first:mt-0" : "mt-0.5 first:mt-0"}>
           {small && <div className="mx-auto mb-2 h-px w-6 bg-gray-200 dark:bg-gray-800" aria-hidden="true" />}
           <ul role="list" className="space-y-0.5">
             {sec.items.map(it => {
               const Icon = it.icon;
-              // a group is one link (to its first page); its pages show as tabs on top of the page
-              const to = it.subItems ? it.subItems[0].path : it.path!, on = it.subItems ? groupOn(pathname, it) : isOn(pathname, it.path);
-              return <li key={it.key}><Link to={to} onClick={onGo} className={itemCls(on, small)} data-nav-on={on || undefined} title={small ? LABELS[it.key] : undefined} aria-label={small ? LABELS[it.key] : undefined}><Icon className={small ? "size-5 shrink-0" : "size-4 shrink-0"} aria-hidden="true" />{small ? null : LABELS[it.key]}</Link></li>;
+              if (!it.subItems) { const on = isOn(pathname, it.path);
+                return <li key={it.key}><Link to={it.path!} onClick={onGo} className={itemCls(on, small)} data-nav-on={on || undefined} title={small ? LABELS[it.key] : undefined} aria-label={small ? LABELS[it.key] : undefined}><Icon className={small ? "size-5 shrink-0" : "size-4 shrink-0"} aria-hidden="true" />{small ? null : LABELS[it.key]}</Link></li>; }
+              const on = groupOn(pathname, it);
+              return (
+                <AccordionItem key={it.key} value={it.key} asChild className="border-b-0">
+                  <li>
+                    <AccordionTrigger className={cx(itemCls(on && !open.includes(it.key)), "w-full justify-start py-1.5 leading-normal")} data-nav-on={on || undefined}>
+                      <Icon className="size-4 shrink-0" aria-hidden="true" /><span className="flex-1 truncate text-left">{LABELS[it.key]}</span>
+                    </AccordionTrigger>
+                    <AccordionContent className="pt-0.5 pb-1">
+                      <ul role="list" className="ml-[15px] space-y-0.5 border-l border-gray-200 pl-2 dark:border-gray-800">
+                        {it.subItems.map(x => { const SI = SUB_ICONS[x.key], son = isOn(pathname, x.path);
+                          return <li key={x.path}><Link to={x.path} onClick={onGo} className={itemCls(son)} aria-current={son ? "page" : undefined} data-nav-on={son || undefined}>{SI && <SI className="size-4 shrink-0" aria-hidden="true" />}{LABELS[x.key]}</Link></li>; })}
+                      </ul>
+                    </AccordionContent>
+                  </li>
+                </AccordionItem>);
             })}
           </ul>
         </div>
       ))}
+      </Accordion>
     </nav>
   );
 }

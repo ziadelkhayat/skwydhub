@@ -571,7 +571,7 @@ export function Register() {
             const dirty = !!live_eo && (unsent || edited()), payOk = dirty || !(live_eo && otype === "delivery" && !live_eo.dispatchedAt);
             return <>
             {/* Save: keeps the order open and starts a new one (an In-Store order needs a table); Kitchen saves too but leaves the order in the cart */}
-            {/* Clear: a tap asks first, then empties a new order's cart (as the web POS) */}
+            {/* Clear: a tap asks first, then empties a new order's cart (as the web POS and the call center) */}
             {!live_eo && cart.length ? <IconBtn icon="trash" label="Clear cart" size={56} iconSize={22} color={C.bad} onPress={() => setSure({ text: "Clear the cart? Its items are removed.", ok: "Clear", go: reset })} /> : null}
             {live_eo ? (dirty ? <Btn height={56} style={{ flex: 1 }} label="Save" onPress={() => saveOrder()} />
               : !payOk ? <>
