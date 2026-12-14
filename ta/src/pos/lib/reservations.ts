@@ -14,6 +14,6 @@ export const upcoming = <T extends Res>(all: T[], branchId: string, now = Date.n
 const p2 = (n: number) => String(n).padStart(2, "0");
 /** the business's time zone (Account → Time Zone) */
 export const resTz = (S: { settings: { id: string }[] }) => tzOf(S.settings.find(x => x.id === "company") as any);
-/** a booking's time on the business's clock: "19:30", "Tomorrow 19:30" or "16-12 19:30" */
+/** a booking's time on the business's clock: "7:30 PM", "Tomorrow 7:30 PM" or "16-12-2026 7:30 PM" */
 export const resTime = (at: string, tz: string, now = Date.now()) => { const w = wall(at, tz), d = wall(now, tz).date;
-  return (w.date === d ? "" : w.date === addDay(d, 1) ? "Tomorrow " : w.date.slice(8, 10) + "-" + w.date.slice(5, 7) + " ") + p2(w.h) + ":" + p2(w.m); };
+  return (w.date === d ? "" : w.date === addDay(d, 1) ? "Tomorrow " : w.date.slice(8, 10) + "-" + w.date.slice(5, 7) + "-" + w.date.slice(0, 4) + " ") + (w.h % 12 || 12) + ":" + p2(w.m) + " " + (w.h < 12 ? "AM" : "PM"); };
