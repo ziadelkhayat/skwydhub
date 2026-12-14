@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Platform, TextInput as RNTextInput, type TextInputProps } from "react-native";
 import { C, isDark } from "../lib/theme";
 
-export type Target = { id: number; get: () => string; set: (v: string) => void; multiline: boolean; max?: number; phone?: boolean };
+type Target = { id: number; get: () => string; set: (v: string) => void; multiline: boolean; max?: number; phone?: boolean };
 let cur: Target | null = null, ids = 0;
 const subs = new Set<() => void>();
 export const show = (t: Target | null) => { cur = t; subs.forEach(f => f()); };

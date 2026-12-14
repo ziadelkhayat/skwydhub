@@ -69,7 +69,7 @@ const D: Record<string, [React.ReactNode, React.ReactNode]> = {
   scooter: [<Path d="M3.5 14.5c0-2.6 2-4.5 4.5-4.5h5l2.2-4.5H18M13 10l3.5 4.5" />, <><Circle cx={6.5} cy={17.5} r={2.8} /><Circle cx={17.5} cy={17.5} r={2.8} /></>],
   plus: [<Rect x={3} y={3} width={18} height={18} rx={6} />, <Path d="M12 8v8M8 12h8" />],
 };
-export const LIME = "#A3E635";
+const LIME = "#A3E635";
 export function DuoIcon({ name, size = 24, color = C.brand, accent = LIME, sw = 1.9 }: { name: string; size?: number; color?: string; accent?: string; sw?: number }) {
   const d = D[name];
   if (!d) return <Icon name={name} size={size} color={color} sw={sw} />;

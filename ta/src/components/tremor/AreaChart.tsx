@@ -29,6 +29,9 @@ import {
 } from "./lib/chartUtils"
 import { cx } from "./utils"
 import { getYAxisDomain } from "./lib/chartUtils"
+
+// Recharts 3 draws axis labels outside the axis group, so the axis className (text-xs, gray) has to go on the labels themselves
+const TICK = "text-xs fill-gray-500 dark:fill-gray-500"
 import { hasOnlyOneValueForKey } from "./lib/chartUtils"
 
 //#region Legend
@@ -682,8 +685,8 @@ const AreaChart = React.forwardRef<HTMLDivElement, AreaChartProps>(
               dataKey={index}
               interval={startEndOnly ? "preserveStartEnd" : intervalType}
               // with no Y axis there is no room left of the first date: the first and last dates line up with the chart's edges instead of being cut off
-              tick={showYAxis ? { transform: "translate(0, 6)" } : (t: { x?: number | string; y?: number | string; index: number; visibleTicksCount: number; payload: { value: any } }) => (
-                <text x={t.x} y={t.y} dy="0.71em" transform="translate(0, 6)"
+              tick={showYAxis ? { transform: "translate(0, 6)", className: TICK } : (t: { x?: number | string; y?: number | string; index: number; visibleTicksCount: number; payload: { value: any } }) => (
+                <text x={t.x} y={t.y} dy="0.71em" transform="translate(0, 6)" className={TICK}
                   textAnchor={t.index === 0 ? "start" : t.index === t.visibleTicksCount - 1 && t.payload.value === data[data.length - 1]?.[index] ? "end" : "middle"}>
                   {t.payload.value}
                 </text>
@@ -722,7 +725,7 @@ const AreaChart = React.forwardRef<HTMLDivElement, AreaChartProps>(
               tickLine={false}
               type="number"
               domain={yAxisDomain as AxisDomain}
-              tick={{ transform: "translate(-3, 0)" }}
+              tick={{ transform: "translate(-3, 0)", className: TICK }}
               fill=""
               stroke=""
               className={cx(
@@ -824,9 +827,8 @@ const AreaChart = React.forwardRef<HTMLDivElement, AreaChartProps>(
               const categoryId = `${areaId}-${category.replace(/[^a-zA-Z0-9]/g, "")}`
               return (
                 <React.Fragment key={category}>
-                  <defs key={category}>
+                  <defs key={`${category}-fill`}>
                     <linearGradient
-                      key={category}
                       className={cx(
                         getColorClassName(
                           categoryColors.get(
@@ -944,7 +946,7 @@ const AreaChart = React.forwardRef<HTMLDivElement, AreaChartProps>(
                       }
                       return <React.Fragment key={index}></React.Fragment>
                     }}
-                    key={category}
+                    key={`${category}-area`}
                     name={category}
                     type="linear"
                     dataKey={category}

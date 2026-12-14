@@ -13,7 +13,7 @@ export function T({ w = "r", size = 15, color = C.ink, style, ...p }: TextProps 
 }
 
 /* ---------- Button ---------- */
-export type BtnKind = "primary" | "outline" | "soft" | "danger" | "ghost" | "light";
+type BtnKind = "primary" | "outline" | "soft" | "danger" | "ghost" | "light";
 // Tremor Button variants: primary (blue, a shade darker while pressed), secondary = outline (white, gray-300 border, gray-50 pressed),
 // light (gray-200), ghost (no box, gray-100 pressed), destructive = danger (red-600, red-700 pressed).
 // "soft" is the selected look of Tremor's RadioCard (blue-50, blue border). Read while drawing (C changes with the theme)
@@ -25,10 +25,8 @@ const KIND = (): Record<BtnKind, { bg: string; bgOn: string; fg: string; border:
   danger: { bg: C.bad, bgOn: C.badOn, fg: C.onBrand, border: C.bad },
   ghost: { bg: "transparent", bgOn: C.line2, fg: C.ink, border: "transparent" },
 });
-/** the text colour of a button kind (for a button that draws its own content) */
-export const btnInk = (kind: BtnKind = "outline") => KIND()[kind].fg;
 /** a Tremor button's box, for a Pressable that must keep its own content */
-export const btnStyle = (kind: BtnKind, pressed: boolean, disabled?: boolean): ViewStyle => {
+const btnStyle = (kind: BtnKind, pressed: boolean, disabled?: boolean): ViewStyle => {
   const k = KIND()[kind];
   return { borderRadius: R.sm, borderWidth: 1, borderColor: k.border, backgroundColor: pressed ? k.bgOn : k.bg, alignItems: "center", justifyContent: "center", paddingHorizontal: 14, opacity: disabled ? 0.45 : 1,
     ...(kind === "outline" || kind === "primary" || kind === "danger" ? shadowXs : null) };
@@ -53,7 +51,7 @@ export function IconBtn({ icon, label, kind = "outline", size = 46, iconSize = 2
 }
 
 /* ---------- Badge ---------- */
-export type Tone = "gray" | "ok" | "brand" | "warn" | "bad";
+type Tone = "gray" | "ok" | "brand" | "warn" | "bad";
 const TONE = (): Record<Tone, [string, string, string]> => ({ gray: [C.bg2, C.ink2, C.grayRing], ok: [C.okBg, C.ok, C.okRing], brand: [C.brand50, C.brand800, C.brandRing], warn: [C.warnBg, C.warn, C.warnRing], bad: [C.badBg, C.bad800, C.badRing] });
 // Tremor Badge: soft colour, 1px ring, 6px corners, px-2 py-1, semibold 12px
 export function Pill({ text, tone = "gray", icon, style }: { text: string; tone?: Tone; icon?: string; style?: StyleProp<ViewStyle> }) {
@@ -61,7 +59,6 @@ export function Pill({ text, tone = "gray", icon, style }: { text: string; tone?
   return <View style={[{ flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: t[0], borderRadius: R.sm, borderWidth: 1, borderColor: t[2], paddingHorizontal: 8, paddingVertical: 4, alignSelf: "flex-start" }, style]}>
     {icon ? <Icon name={icon} size={12} color={t[1]} /> : null}<T w="s" size={12} color={t[1]}>{text}</T></View>;
 }
-export const Badge = Pill;
 /** a count on a round badge (held orders, new orders, a column's count): solid red or blue, or grey; edge: a ring in the colour behind it */
 export function Count({ n, tone = "bad", edge, style }: { n: number | string; tone?: "bad" | "brand" | "gray"; edge?: string; style?: StyleProp<ViewStyle> }) {
   const bg = tone === "bad" ? C.bad : tone === "brand" ? C.brand : C.line, fg = tone === "gray" ? C.ink3 : C.onBrand;
@@ -109,18 +106,19 @@ export function MenuItem({ icon, label, danger, onPress, disabled, children, sty
 /* ---------- Input ---------- */
 // Tremor Input: white (dark gray-950), gray-300 border (dark gray-800), 6 px corners, shadow-xs, grey placeholder; blue border while typing,
 // red border with an error. icon: a search field's magnifier inside, on the left; onClear: an ✕ on the right while there is text
-export const inputStyle = (focus = false, error = false): ViewStyle =>
+const inputStyle = (focus = false, error = false): ViewStyle =>
   ({ borderWidth: 1, borderColor: error ? C.bad : focus ? C.brand500 : C.field, borderRadius: R.sm, backgroundColor: C.surface, ...shadowXs });
+// minWidth 0: on the web an <input> has a built-in minimum width, so flex: 1 alone can't shrink it in a row of fields
 export function Input({ icon, onClear, error, height = 46, size = 15, style, boxStyle, onFocus, onBlur, ...p }:
   TextInputProps & { icon?: string; onClear?: () => void; error?: boolean; height?: number; size?: number; boxStyle?: StyleProp<ViewStyle> }) {
   const [focus, setFocus] = useState(false), ml = !!p.multiline;
   const look = { fontFamily: F.r, fontSize: size, color: C.ink };
   const ev = { onFocus: (e: any) => { setFocus(true); onFocus?.(e); }, onBlur: (e: any) => { setFocus(false); onBlur?.(e); } };
   if (!icon && !onClear) return <TextInput placeholderTextColor={C.mut2} {...p} {...ev}
-    style={[inputStyle(focus, error), look, ml ? { minHeight: height, padding: 10, textAlignVertical: "top" } : { height, paddingHorizontal: 12 }, style]} />;
-  return <View style={[inputStyle(focus, error), { flexDirection: "row", alignItems: "center", gap: 8, height, paddingHorizontal: 12 }, boxStyle]}>
+    style={[inputStyle(focus, error), look, { minWidth: 0 }, ml ? { minHeight: height, padding: 10, textAlignVertical: "top" } : { height, paddingHorizontal: 12 }, style]} />;
+  return <View style={[inputStyle(focus, error), { flexDirection: "row", alignItems: "center", gap: 8, height, paddingHorizontal: 12, minWidth: 0 }, boxStyle]}>
     {icon ? <Icon name={icon} size={18} color={C.mut} /> : null}
-    <TextInput placeholderTextColor={C.mut2} {...p} {...ev} style={[look, { flex: 1, height: height - 2 }, style]} />
+    <TextInput placeholderTextColor={C.mut2} {...p} {...ev} style={[look, { flex: 1, minWidth: 0, height: height - 2 }, style]} />
     {onClear && p.value ? <Pressable accessibilityRole="button" accessibilityLabel="Clear" hitSlop={8} onPress={onClear}><Icon name="x" size={18} color={C.ink2} /></Pressable> : null}
   </View>;
 }
