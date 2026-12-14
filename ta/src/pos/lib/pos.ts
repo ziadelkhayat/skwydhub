@@ -47,7 +47,7 @@ export const prodPrice = (x: Ctx, p: Row) => {
   const cp = p.customPrices || {}, b = x.device.branchId, t = cp[b + ":pos:" + menuType(x.otype)], c = t != null && t !== "" ? t : cp[b];
   return c != null && c !== "" ? +c : +p.price || 0;
 };
-const products = (x: Ctx) => { const b = x.device.branchId; return x.S.products.filter(p => live(p) && p.active !== false && !(p.inactiveBranchIds || []).some((k: string) => k === b || k === b + ":pos" || k === b + ":pos:" + menuType(x.otype))); };
+const products = (x: Ctx) => { const b = x.device.branchId; return x.S.products.filter(p => live(p) && p.active !== false && !p.combo && !(p.inactiveBranchIds || []).some((k: string) => k === b || k === b + ":pos" || k === b + ":pos:" + menuType(x.otype))); };
 export const kidsOf = (x: Ctx, p: Row, ok = products(x)) => (p.variants || []).map((v: any) => ({ name: v.name, p: ok.find(y => y.id === v.productId) })).filter((k: any) => k.p) as { name: string; p: Row }[];
 export const tilePrice = (x: Ctx, p: Row) => { const k = kidsOf(x, p); return k.length ? Math.min(...k.map(y => prodPrice(x, y.p))) : prodPrice(x, p); };
 export const prodOos = (x: Ctx, p: Row): boolean => { const k = kidsOf(x, p); return k.length ? k.every(y => prodOos(x, y.p)) : (p.outOfStockBranchIds || []).includes(x.device.branchId); };

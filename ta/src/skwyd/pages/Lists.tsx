@@ -3,7 +3,6 @@ import { RiAddLine, RiCloseLine } from "@remixicon/react";
 import { Callout } from "@/components/tremor/Callout";
 import { Section as TSection } from "../ui/Section";
 import { LineTabs } from "../ui/Section";
-import { Card } from "@/components/tremor/Card";
 // Manage → Reasons and Manage → Tags: lists kept in settings documents ("app" and "tags"), same sections, rules and
 // General / Deleted tabs as the current portal. Rows can be dragged to change their order.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
@@ -187,10 +186,4 @@ export function AllergensPage() {
         onDelete={a != null ? async () => { const ok = await save(list.filter(x => x !== a)); if (ok) toast("Allergen deleted"); return ok; } : undefined} />}
     </>
   );
-}
-
-// Catalog → Combos: not built in the current portal either (it shows "Coming next"), so this page says the same
-export function CombosPage() {
-  return <><PageBreadcrumb pageTitle="Combos" /><Card className="px-6 py-16 text-center">
-    <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">Coming next</h3><p className="mt-2 text-sm text-gray-500 dark:text-gray-400">This screen is part of the plan and will be built in a later step.</p></Card></>;
 }

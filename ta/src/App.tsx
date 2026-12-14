@@ -76,7 +76,6 @@ const LoyaltyPage = L(() => import("@/skwyd/pages/Marketing").then(m => ({ defau
 const ReasonsPage = L(() => import("@/skwyd/pages/Lists").then(m => ({ default: m.ReasonsPage })));
 const TagsPage = L(() => import("@/skwyd/pages/Lists").then(m => ({ default: m.TagsPage })));
 const AllergensPage = L(() => import("@/skwyd/pages/Lists").then(m => ({ default: m.AllergensPage })));
-const CombosPage = L(() => import("@/skwyd/pages/Lists").then(m => ({ default: m.CombosPage })));
 // the addresses of the inventory document lists and the report hubs (InvDocs DOC_KINDS, Reports RPT_HUB)
 const DOC_ROUTES = ["quantity-adjustments", "cost-adjustments", "inventory-count", "spot-check", "po", "purchase-orders", "transfer-orders", "transfers", "production", "count-sheets"];
 const RPT_ROUTES = ["sales-reports", "inventory-reports", "business-reports", "employee-reports", "analysis-reports"];
@@ -133,7 +132,6 @@ function Gate() {
           <Route path="/subscription" element={<SubscriptionPage />} />
           <Route path="/marketplace" element={<MarketplacePage />} />
           <Route path="/allergens" element={<AllergensPage />} />
-          <Route path="/combos" element={<CombosPage />} />
           <Route path="/branch-menu" element={<SalesChannelsPage />} />
           <Route path="/brand" element={<BrandPage />} />
           <Route path="/store" element={<StorePage />} />

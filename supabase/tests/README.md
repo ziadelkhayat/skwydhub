@@ -49,3 +49,5 @@ Coupons (`2026-12-13-coupon-limits.sql`): run `coupon-limits-tests.sql` after se
 Rename step 2 (`2026-12-13-skwyd-names-drop.sql`): run `skwyd-names-drop-tests.sql` after it; every line should end in "ok". After step 2, the twin and access checks in `skwyd-names-tests.sql` have no `slick_` functions left to compare and pass trivially.
 
 Breaks (`2026-12-13-breaks.sql`): run `breaks-tests.sql` after seed.sql, the roles change, save-in-one-step, timeclock-add and it (rolled back); every line should end in "ok" (13). The time clock tests (timeclock-add, timeclock-keep, save-in-one-step) still pass after it.
+
+Combos (`2026-12-14-combos.sql`): run `combos-tests.sql` after seed.sql, the roles change and it (rolled back); every line should end in "ok" (10). online-order-rules and public-menu tests still pass after it.

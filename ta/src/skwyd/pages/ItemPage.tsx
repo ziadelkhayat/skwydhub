@@ -22,6 +22,7 @@ import { CRUD } from "../crud/configs";
 import { toast } from "../ui/toast-lib";
 import { askYes } from "../ui/confirm-lib";
 import { Allergens, Head, Ingredients, Missing, None, Nutrition, Sec, Tags } from "./Details";
+import { ComboChoices } from "./ComboChoices";
 
 export default function ItemPage() {
   const [sp] = useSearchParams(); const id = sp.get("id") || "";
@@ -30,10 +31,14 @@ export default function ItemPage() {
   if (!s) return null;
   const p = s.products.find(x => x.id === id);
   if (!p) return <Missing back="Items" to="/products" />;
+  const combo = !!p.combo, back = combo ? "/combos" : "/products";
   const save = async (data: Record<string, any>, msg = "Item saved") => { try { await put("products", p.id, data); toast(msg); } catch (e: any) { toast(e?.message || "Couldn't save.", "error"); } };
   const links: any[] = p.modifiers || [];
-  const ingCost = (p.ingredients || []).reduce((a: number, g: any) => { const it = s.inv_items.find(x => x.id === g.itemId); return a + (it ? (+g.qty || 0) / (+it.factor || 1) * (+it.cost || 0) : 0); }, 0);
-  const cost = p.costingMethod === "fixed" ? +p.cost || 0 : ingCost, price = +p.price || 0;
+  const costOf = (q: Row) => q.costingMethod === "fixed" ? +q.cost || 0 : (q.ingredients || []).reduce((a: number, g: any) => { const it = s.inv_items.find(x => x.id === g.itemId); return a + (it ? (+g.qty || 0) / (+it.factor || 1) * (+it.cost || 0) : 0); }, 0);
+  // a combo costs what its picks cost: here the cheapest item of each group, as many as it picks
+  const comboCost = () => (p.combo?.groups || []).reduce((a: number, g: any) => { const c = (g.items || []).map((it: any) => s.products.find(x => x.id === it.productId)).filter(Boolean).map((q: Row) => costOf(q));
+    return a + (c.length ? Math.min(...c) * Math.max(1, +g.pick || 1) : 0); }, 0);
+  const cost = combo ? comboCost() : costOf(p as Row), price = +p.price || 0;
   const kids = (p.variants || []).map((v: any) => ({ v, k: s.products.find(x => x.id === v.productId && live(x)) })).filter((x: any) => x.k);
   const par = s.products.find(x => live(x) && (x.variants || []).some((v: any) => v.productId === p.id));
   const vset = (q: Row) => s.variant_sets.find(x => x.id === q.variantSetId)?.name || "Variant";
@@ -49,21 +54,21 @@ export default function ItemPage() {
   // the item opens on its edit fields; Tags, Variants, Modifiers, Ingredients, Nutritional Values and Allergens follow on the same page
   const noteVar = <None t={par ? `This item is a variant of ${par.name}.` : "This item has variants: each variant has its own modifiers, ingredients and allergens."} />;
   return <>
-    <EditDialog key={p.id} cfg={CRUD.products} s={s} row={p as Row} onClose={() => nav("/products")} inline={{
-      head: btns => <Head back="Items" backTo="/products" title={p.name}>{p.deleted && <Badge variant="error">Deleted</Badge>}{btns}</Head>,
-      after: <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">{([[p.costingMethod === "fixed" ? "Fixed cost" : "Ingredients cost", money(cost)], ["Price", p.pricingMethod === "open" ? "Open price" : money(price)], ["Cost %", price ? (cost / price * 100).toFixed(1) + "%" : "—"]] as [string, string][]).map(([a, b]) =>
+    <EditDialog key={p.id} cfg={combo ? CRUD.combos : CRUD.products} s={s} row={p as Row} onClose={() => nav(back)} inline={{
+      head: btns => <Head back={combo ? "Combos" : "Items"} backTo={back} title={p.name}>{p.deleted && <Badge variant="error">Deleted</Badge>}{btns}</Head>,
+      after: <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">{([[combo ? "Cost (cheapest choices)" : p.costingMethod === "fixed" ? "Fixed cost" : "Ingredients cost", money(cost)], ["Price", p.pricingMethod === "open" ? "Open price" : money(price)], ["Cost %", price ? (cost / price * 100).toFixed(1) + "%" : "—"]] as [string, string][]).map(([a, b]) =>
         <Card key={a}><p className="text-sm text-gray-500 dark:text-gray-400">{a}</p><p className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{b}</p></Card>)}</div>,
     }} />
     <div className="mt-6 space-y-6">
     <Tags s={s} type="product" id={p.id} />
-    {par ? <Sec title="Variants">{noteVar}</Sec> : <>
+    {combo ? <ComboChoices s={s} p={p as Row} /> : par ? <Sec title="Variants">{noteVar}</Sec> : <>
     {!par && kids.length > 0 && <Sec title={"Variants · " + vset(p)}><div className="overflow-x-auto"><Table><TableHead><TableRow>{["Name", "Item", "SKU", "Price", ""].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
       {kids.map(({ v, k }: any) => <TableRow key={k.id} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell className="font-medium text-gray-900 dark:text-gray-50">{v.name}</TableCell><TableCell><XLink className="text-blue-600 dark:text-blue-500 hover:underline" to={"/item?id=" + k.id}>{k.name}</XLink></TableCell><TableCell>{k.sku || "—"}</TableCell><TableCell>{money(k.price)}</TableCell>
         <TableCell className="text-end whitespace-nowrap"><Button type="button" variant="ghost" aria-label={"Edit " + v.name} onClick={() => setEditV({ v, k })} className="aspect-square p-1.5"><RiPencilLine className="size-5" /></Button>
           <Button type="button" variant="ghost" aria-label={"Remove " + v.name} onClick={() => removeV(v, k)} className="aspect-square p-1.5"><RiDeleteBinLine className="size-5 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>)}</TableBody></Table></div></Sec>}
     {!par && !kids.length && <Sec title="Variants" act={<Button type="button" variant="secondary" onClick={() => setAddV(true)} className="gap-1.5 px-2.5 py-1.5">Add Variants</Button>}><None t="No variants. Add variants (e.g. Small, Medium, Large) to sell this item in several versions, each with its own price, modifiers and ingredients." /></Sec>}
     </>}
-    {kids.length ? <Sec title="Modifiers, Ingredients and Allergens">{noteVar}</Sec> : <>
+    {combo ? null : kids.length ? <Sec title="Modifiers, Ingredients and Allergens">{noteVar}</Sec> : <>
     <Sec title="Modifiers" act={<div className="flex gap-2"><PickMany label="Add modifier" opts={mods.map(m => ({ id: m.id, name: m.name }))} onAdd={ids => save({ modifiers: [...links, ...ids.map(v => ({ modifierId: v, min: 1, max: 1, free: 0 }))] }, ids.length > 1 ? `${ids.length} modifiers added` : "Modifier added")} /></div>}>
       {!links.length ? <None t="No modifiers on this item." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Modifier", "Options", "Minimum", "Maximum", "Free", ""].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
         {links.map((l, i) => { const upd = (k: string, v: any) => save({ modifiers: links.map((x, j) => j === i ? { ...x, [k]: Math.max(0, parseInt(v) || 0) } : x) });

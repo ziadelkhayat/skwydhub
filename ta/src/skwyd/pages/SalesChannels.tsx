@@ -383,7 +383,8 @@ function CatDialog({ s, M, b, code, c, cats, onClose, onNew }: { s: S; M: M; b: 
 /* ---------- pick the items of a channel category: ticked = in it ---------- */
 function AddItems({ s, M, c, onClose }: { s: S; M: M; c: Row; onClose: () => void }) {
   const have = new Set<string>((c.productIds || []).map(M.root)), kidIds = new Set(s.products.filter(live).flatMap(x => (x.variants || []).map((v: any) => v.productId).filter(Boolean)));
-  const prods = s.products.filter(p => live(p) && !kidIds.has(p.id)), [on, setOn] = useState<Set<string>>(new Set(have)), [q, setQ] = useState(""), [busy, setBusy] = useState(false), qq = q.trim().toLowerCase();
+  // combos are sold on the POS only for now (the web page and the call center can't offer their choices yet)
+  const prods = s.products.filter(p => live(p) && !kidIds.has(p.id) && (!p.combo || c.channel === "pos")), [on, setOn] = useState<Set<string>>(new Set(have)), [q, setQ] = useState(""), [busy, setBusy] = useState(false), qq = q.trim().toLowerCase();
   const catName = (id: string) => s.categories.find(x => x.id === id)?.name || "—", groups: Record<string, Row[]> = {}; prods.filter(p => !qq || (p.name + " " + (p.sku || "")).toLowerCase().includes(qq)).forEach(p => (groups[catName(p.categoryId)] ||= []).push(p));
   const add = [...on].filter(x => !have.has(x)), rm = [...have].filter(x => !on.has(x));
   const priceOf = (p: Row) => { const k = M.varKids(p); return k.length ? "From " + money(Math.min(...k.map(x => +x.price || 0))) : p.pricingMethod === "open" ? "Open price" : money(p.price); };

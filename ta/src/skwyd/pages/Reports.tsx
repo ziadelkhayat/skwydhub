@@ -187,10 +187,12 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
     if (rk === "mix") {
       // cost of what was sold, at today's costs: fixed cost, or the recipe (ingredients); chosen modifier options add theirs
       const C = costing(invItems), unitCost = (r: any) => !r ? 0 : r.costingMethod === "fixed" ? +r.cost || 0 : C.recipe(r.ingredients || []);
+      // a combo's choice (cmb:…) costs its item and that item's own options; any other option costs its modifier option's
+      const optCost = (op: any): number => String(op?.id || "").startsWith("cmb:") ? (op.productId ? unitCost(products.find(y => y.id === op.productId)) + (op.options || []).reduce((a: number, o: any) => a + (String(o?.id || "").startsWith("cmb:") ? 0 : optCost(o)), 0) : 0) : unitCost(modOpts.find(y => y.id === op.id));
       const m = new Map<string, any>();
       R.filter(o => isSale(o) || o.status === "refund").forEach(o => (o.items || []).forEach((i: any) => {
         const sign = o.status === "refund" ? -1 : 1, q = (+i.qty || 1) * sign, p = products.find(y => y.id === i.productId);
-        const uc = unitCost(p) + (i.options || []).reduce((a: number, op: any) => a + unitCost(modOpts.find(y => y.id === op.id)), 0);
+        const uc = unitCost(p) + (i.options || []).reduce((a: number, op: any) => a + optCost(op), 0);
         const k = i.productId || i.name, x = m.get(k) || { n: p?.name || i.name || "—", cat: p ? cats.find(c => c.id === p.categoryId)?.name || "—" : "—", qty: 0, net: 0, cost: 0, noCost: !p || !(uc > 0) };
         x.qty += q; x.net += lineNet(i) * sign; x.cost += uc * q; m.set(k, x); }));
       const l = [...m.values()].filter(x => x.qty || x.net).sort((a, b) => b.net - a.net), N = sum(l, x => x.net) || 1, Pr = sum(l, x => x.net - x.cost);
