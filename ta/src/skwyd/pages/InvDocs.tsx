@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableFoot, TableHead, TableHeaderCell, Tab
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Inventory transactions: Purchase Orders, Purchasing, Transfer Orders, Transfers, Production, Inventory Count, Spot Check, Quantity Adjustment,
 // Cost Adjustment and Count Sheets. Same documents (inventory_docs), steps, rules and database calls (skwyd_close_inv_doc, skwyd_doc_action,
-// stock_counts) as the current portal, in TailAdmin layout. Route: /<kind route>, a document: /<kind route>?id=… (?id=new for a new draft).
+// stock_counts) as the current portal, in the Tremor layout. Route: /<kind route>, a document: /<kind route>?id=… (?id=new for a new draft).
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";

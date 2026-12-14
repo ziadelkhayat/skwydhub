@@ -10,7 +10,7 @@ import { parseCsv } from "../crud/crud-lib";
 import { DataTable, type DTColumn } from "@/components/tremor/data-table/DataTable";
 import { downloadCsv } from "@/components/tremor/data-table/textOf";
 import { SelectNative } from "@/components/tremor/SelectNative";
-// Customers: the same tabs, columns and add/edit form as the current portal (rpc skwyd_customers), in TailAdmin layout.
+// Customers: the same tabs, columns and add/edit form as the current portal (rpc skwyd_customers), in the Tremor layout.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";

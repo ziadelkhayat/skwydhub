@@ -3,7 +3,7 @@ import { Label } from "@/components/tremor/Label";
 import { RiDownloadLine, RiFilter3Line } from "@remixicon/react";
 import { chName } from "@/lib/channel";
 import { FilterSelect, MultiField, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
-// Orders: the same tabs, search, columns and order panel as the current portal (index.html viewOrders / ordQuery), in TailAdmin layout.
+// Orders: the same tabs, search, columns and order panel as the current portal (index.html viewOrders / ordQuery), in the Tremor layout.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
