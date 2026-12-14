@@ -43,7 +43,7 @@ export const visible = ({ m, mode, branch: b }: At) => m.products.filter(p => p.
 /** the order type's web price, else the web menu's price, else the store price */
 export const priceOf = ({ mode, branch: b }: At, p: Product) => { const cp: Prices = p.custom_prices || {}, ot = b && cp[b + ":online:" + typeKey(mode)], w = b && cp[b + ":online"], c = b && cp[b];
   return set(ot) ? +(ot as number) : set(w) ? +(w as number) : set(c) ? +(c as number) : +p.price; };
-export const oos = ({ branch: b }: At, p?: Product) => !!b && !!p && (p.out_of_stock_branch_ids || []).includes(b);
+export const oos = (at: At, p?: Product): boolean => !!at.branch && !!p && ((p.out_of_stock_branch_ids || []).includes(at.branch) || (!!p.combo && !comboOk(at, p)));   // a combo with a group sold out can't be ordered
 /** variants are full products linked from their parent; only the parent is listed and it asks for the variant */
 const kidIds = (m: Menu) => new Set(m.products.flatMap(p => (p.variants || []).map(v => v.productId).filter(Boolean) as string[]));
 export const kidsOf = (at: At, p: Product) => { const ok = visible(at); return (p.variants || []).map(v => ({ name: v.name, p: ok.find(x => x.id === v.productId) as Product })).filter(x => x.p && !oos(at, x.p)); };
@@ -63,6 +63,20 @@ export function sections(at: At, q: string, soldOut: boolean): Section[] {
     const list = vis.filter(p => inCat(c, p)).sort(catOrder(c)), subs = subsOf(c.id).map(sc => [sc, vis.filter(p => inCat(sc, p)).sort(catOrder(sc))] as [Category, Product[]]);
     return { c, list, subs, n: list.length + subs.reduce((a, [, l]) => a + l.length, 0) }; });
 }
+
+// ---------- combos: each group asks its items once per pick (a group of 2 drinks: "Drink 1 of 2", "Drink 2 of 2") ----------
+export interface ComboItem { p: Product; extra: number; oos: boolean }
+export interface Slot { key: string; groupId: string; title: string; items: ComboItem[] }
+/** the combo's choices at this store: the group's items sold here (they needn't be on the web menu), sold out ones shown but not picked */
+export function comboSlots(at: At, p: Product): Slot[] {
+  const { m, mode, branch: b } = at, kt = b + ":online:" + typeKey(mode);
+  return (p.combo?.groups || []).flatMap(g => { const n = Math.max(1, Math.round(+(g.pick || 1)) || 1);
+    const items = (g.items || []).map(it => { const q = m.products.find(x => x.id === it.productId);
+      if (!q || q.deleted || q.active === false || q.combo || (b && off(q.inactive_branch_ids, b, b + ":online", kt))) return null;
+      return { p: q, extra: Math.max(0, +(it.extra || 0) || 0), oos: !!b && (q.out_of_stock_branch_ids || []).includes(b) }; }).filter(Boolean) as ComboItem[];
+    return Array.from({ length: n }, (_, k) => ({ key: g.id + ":" + k, groupId: g.id, title: (g.name || "Choice") + (n > 1 ? ` ${k + 1} of ${n}` : ""), items })); });
+}
+export const comboOk = (at: At, p: Product) => { const s = comboSlots(at, p); return s.length > 0 && s.every(x => x.items.some(i => !i.oos)); };
 
 // ---------- options (modifiers) ----------
 export interface Link { modifierId: string; min: number; max: number; free: number; multi: boolean; list: Option[] }

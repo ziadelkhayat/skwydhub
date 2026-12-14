@@ -11,7 +11,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/tremor/RadioGroup";
 import { Table, TableBody, TableCell, TableRoot, TableRow } from "@/components/tremor/Table";
 import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
-import { kidsOf, lineKey, modData, itRule, priceOf, rnd, type Link } from "../lib/logic";
+import { comboSlots, kidsOf, lineKey, modData, itRule, priceOf, rnd, type Link } from "../lib/logic";
 import { useFocusBack } from "@/lib/focus-back";
 import { useOrder, type ItemOpen } from "../lib/store";
 import type { CartLine, Option, Product } from "../lib/types";
@@ -62,11 +62,31 @@ function Body({ it, close }: { it: ItemOpen; close: () => void }) {
   const initSel = (b: Product | null): Sel => { const ls = b ? modData(at, b) : [], s = ls.map(() => new Map<string, number>());
     (line?.options || []).forEach(x => { const gi = ls.findIndex(l => l.modifierId === x.modifierId && l.list.some(y => y.id === x.id)); if (gi >= 0) s[gi].set(x.id, (s[gi].get(x.id) || 0) + 1); }); return s; };
   const [sel, setSel] = useState<Sel>(() => initSel(base)), [qty, setQty] = useState(line?.qty || 1), [note, setNote] = useState(line?.note || ""), [err, setErr] = useState(-1), [nudge, setNudge] = useState(0);
-  const sig = (k: Product | null, s: Sel, n: string) => JSON.stringify([k?.id || "", s.map(m => [...m.entries()].filter(([, v]) => v > 0).sort((a, b) => a[0].localeCompare(b[0]))), n.trim()]);
+  // a combo: one pick per slot (its item, then that item's own options); editing a line starts with its picks
+  const slots = p.combo ? comboSlots(at, p) : [], lk = (id: string | null) => { const q = id ? at.m.products.find(x => x.id === id) : undefined; return q ? modData(at, q) : []; };
+  const [cpk, setCpk] = useState<{ id: string | null; sel: Sel }[]>(() => { const used = new Set<Option>();
+    return slots.map(sl => { const was = (line?.options || []).find(x => !used.has(x) && x.id.split(":")[0] === "cmb" && x.id.split(":")[1] === sl.groupId && sl.items.some(i => i.p.id === x.productId && !i.oos));
+      if (was) { used.add(was); const ls = lk(was.productId!), m = ls.map(() => new Map<string, number>());
+        (was.options || []).forEach(x => { const gi = ls.findIndex(l => l.modifierId === x.modifierId && l.list.some(y => y.id === x.id)); if (gi >= 0) m[gi].set(x.id, (m[gi].get(x.id) || 0) + 1); });
+        return { id: was.productId!, sel: m }; }
+      const ok = sl.items.filter(i => !i.oos); return ok.length === 1 ? { id: ok[0].p.id, sel: lk(ok[0].p.id).map(() => new Map()) } : { id: null, sel: [] }; }); });
+  const [cerr, setCerr] = useState("");
+  const sig = (k: Product | null, s: Sel, n: string) => JSON.stringify([k?.id || "", s.map(m => [...m.entries()].filter(([, v]) => v > 0).sort((a, b) => a[0].localeCompare(b[0]))), n.trim(),
+    cpk.map(c => [c.id, c.sel.map(m => [...m.entries()].filter(([, v]) => v > 0).sort((a, b) => a[0].localeCompare(b[0])))])]);
   const [orig] = useState(() => (line ? { qty: line.qty, sig: sig(kid, sel, note) } : null));
   const box = useRef<HTMLDivElement>(null);
 
-  const unit = () => { let t = base ? priceOf(at, base) : 0; links.forEach((l, gi) => { let free = l.free; units(l, sel[gi] || new Map()).forEach(x => { if (free > 0) free--; else t += x.price; }); }); return t; };
+  // the options picked in some groups, the free ones first: what each one costs
+  const charged = (ls: Link[], s: Sel) => { const out: Option[] = []; ls.forEach((l, gi) => { let free = l.free; units(l, s[gi] || new Map()).forEach(x => { const c = free > 0 ? 0 : x.price; if (free > 0) free--; out.push({ id: x.id, modifierId: l.modifierId, name: x.name, price: c }); }); }); return out; };
+  const comboAdd = () => slots.reduce((a, sl, k) => { const c = cpk[k]; if (!c?.id) return a; const it = sl.items.find(i => i.p.id === c.id); return a + (it?.extra || 0) + charged(lk(c.id), c.sel).reduce((b, x) => b + x.price, 0); }, 0);
+  const unit = () => { let t = base ? priceOf(at, base) : 0; links.forEach((l, gi) => { let free = l.free; units(l, sel[gi] || new Map()).forEach(x => { if (free > 0) free--; else t += x.price; }); }); return t + comboAdd(); };
+  // a combo slot: its item (another item clears the options picked for the last one), or one of that item's options (as pick())
+  const cpickItem = (k: number, id: string) => { setCpk(cpk.map((c, j) => (j === k ? (c.id === id ? c : { id, sel: lk(id).map(() => new Map()) }) : c))); setCerr(""); };
+  const cpick = (k: number, gi: number, id: string, d: "t" | 1 | -1) => { const c = cpk[k], l = lk(c.id)[gi], mx = l.max, m = new Map(c.sel[gi]);
+    if (d === "t") { if (mx === 1) { const on = m.has(id); m.clear(); if (!on) m.set(id, 1); } else if (m.has(id)) m.delete(id); else if (!mx || cnt(m) < mx) m.set(id, 1); }
+    else { const n = (m.get(id) || 0) + d; if (d > 0 && mx && cnt(m) >= mx) return; if (n <= 0) m.delete(id); else m.set(id, n); }
+    setCpk(cpk.map((x, j) => (j === k ? { ...x, sel: x.sel.map((y, i) => (i === gi ? m : y)) } : x))); setCerr(""); };
+  const failC = (key: string) => { setCerr(key); setNudge(n => n + 1); requestAnimationFrame(() => box.current?.querySelector("#" + key)?.scrollIntoView({ behavior: "smooth", block: "start" })); };
   const pick = (gi: number, id: string, d: "t" | 1 | -1) => {
     const l = links[gi], mx = l.max, m = new Map(sel[gi]);
     if (d === "t") { if (mx === 1) { const on = m.has(id); m.clear(); if (!on) m.set(id, 1); } else if (m.has(id)) m.delete(id); else if (!mx || cnt(m) < mx) m.set(id, 1); }
@@ -81,8 +101,14 @@ function Body({ it, close }: { it: ItemOpen; close: () => void }) {
     if (same) { close(); return o.setSheet({ k: "basket" }); }
     if (kids.length && !kid) return fail(-2);
     const bad = links.findIndex((l, gi) => cnt(sel[gi]) < l.min); if (bad >= 0) return fail(bad);
-    const b = base as Product, chosen: Option[] = [];
-    links.forEach((l, gi) => { let free = l.free; units(l, sel[gi]).forEach(x => { const c = free > 0 ? 0 : x.price; if (free > 0) free--; chosen.push({ id: x.id, modifierId: l.modifierId, name: x.name, price: c }); }); });
+    if (p.combo) { const k = slots.findIndex((_, j) => !cpk[j]?.id); if (k >= 0 || !slots.length) return failC("ig-c" + Math.max(0, k));
+      for (let j = 0; j < slots.length; j++) { const ls = lk(cpk[j].id), gi = ls.findIndex((l, i) => cnt(cpk[j].sel[i] || new Map()) < l.min); if (gi >= 0) return failC("ig-c" + j + "-" + gi); } }
+    const b = base as Product, chosen: Option[] = p.combo ? slots.map((sl, k) => { const c = cpk[k], it = sl.items.find(i => i.p.id === c.id)!, so = charged(lk(c.id), c.sel);
+        const tl: { name: string; n: number }[] = []; so.forEach(x => { const t = tl.find(y => y.name === x.name); if (t) t.n++; else tl.push({ name: x.name, n: 1 }); });
+        const ml = tl.map(t => (t.n > 1 ? t.n + "× " : "") + t.name).join(", ");
+        return { id: "cmb:" + sl.groupId + ":" + it.p.id + (so.length ? ":" + so.map(x => x.id).sort().join(".") : ""), modifierId: "cmb", name: it.p.name + (ml ? " (" + ml + ")" : ""),
+          price: rnd(at.m, it.extra + so.reduce((a, x) => a + x.price, 0)), productId: it.p.id, ...(so.length ? { options: so } : {}) }; }) : [];
+    if (!p.combo) links.forEach((l, gi) => { let free = l.free; units(l, sel[gi]).forEach(x => { const c = free > 0 ? 0 : x.price; if (free > 0) free--; chosen.push({ id: x.id, modifierId: l.modifierId, name: x.name, price: c }); }); });
     const tally: { name: string; n: number }[] = []; chosen.forEach(x => { const t = tally.find(y => y.name === x.name); if (t) t.n++; else tally.push({ name: x.name, n: 1 }); });
     const u = rnd(at.m, unit()), bp = priceOf(at, b), n = note.trim();
     const nl: CartLine = { productId: b.id, name: b.name, price: u, qty, ...(chosen.length ? { options: chosen, mods: tally.map(t => (t.n > 1 ? t.n + "× " : "") + t.name).join(", "), optPrice: rnd(at.m, u - bp) } : {}), ...(n ? { note: n } : {}) };
@@ -139,6 +165,24 @@ function Body({ it, close }: { it: ItemOpen; close: () => void }) {
                 const off = !on && full;
                 return <Choice key={x.id} id={cid} name={x.name} price={price} off={off} ctl={<Checkbox id={cid} checked={on} disabled={off} onCheckedChange={() => pick(gi, x.id, "t")} />} />; })}
             </Group>; })}
+          {slots.map((sl, k) => { const c = cpk[k], ls = lk(c?.id || null);
+            return <div key={sl.key}>
+              <Group id={"ig-c" + k} title={sl.title} rule="Choose 1" req done={!!c?.id} bad={cerr === "ig-c" + k} nudge={nudge} one value={c?.id || undefined} onPick={id => cpickItem(k, id)}>
+                {sl.items.map(i => { const cid = "ic-" + k + "-" + i.p.id; return <Choice key={i.p.id} id={cid} name={i.p.name} off={i.oos} price={i.oos ? "Sold out" : i.extra ? "+" + usd(i.extra) : undefined}
+                  ctl={<RadioGroupItem id={cid} value={i.p.id} disabled={i.oos} />} />; })}
+              </Group>
+              {c?.id ? ls.map((l, gi) => { const s = c.sel[gi] || new Map<string, number>(), one = l.max === 1, full = l.max > 0 && cnt(s) >= l.max, nm = at.m.products.find(x => x.id === c.id)?.name || "";
+                return <Group key={c.id + l.modifierId} id={"ig-c" + k + "-" + gi} title={nm + ": " + (o.m.mgroups[l.modifierId]?.name || "Options")} rule={itRule(l) + (l.free ? ` · ${l.free} free` : "")} req={!!l.min} done={!!l.min && cnt(s) >= l.min}
+                  bad={cerr === "ig-c" + k + "-" + gi} nudge={nudge} one={one} value={one ? l.list.find(x => s.has(x.id))?.id : undefined} onPick={id => cpick(k, gi, id, "t")}>
+                  {l.list.map(x => { const n = s.get(x.id) || 0, on = n > 0, cid = "ico-" + k + "-" + gi + "-" + x.id, price = x.price ? "+" + usd(x.price) : undefined;
+                    if (l.multi && !one) return <div key={x.id} className="flex items-center gap-3 px-3.5 py-2 text-sm"><span className="flex-1 text-gray-900 dark:text-gray-50">{x.name}</span>{price ? <span className="text-gray-500 dark:text-gray-400">{price}</span> : null}
+                      <span className="flex items-center gap-1"><Button variant="ghost" type="button" className={roundBtn} disabled={!on} onClick={() => cpick(k, gi, x.id, -1)} aria-label={"Less " + x.name}><RiSubtractLine /></Button><b className="w-5 text-center tabular-nums">{n}</b>
+                        <Button variant="ghost" type="button" className={roundBtn} disabled={full} onClick={() => cpick(k, gi, x.id, 1)} aria-label={"More " + x.name}><RiAddLine /></Button></span></div>;
+                    if (one) return <Choice key={x.id} id={cid} name={x.name} price={price} ctl={<RadioGroupItem id={cid} value={x.id} onClick={() => { if (on && !l.min) cpick(k, gi, x.id, "t"); }} />} />;
+                    const offB = !on && full;
+                    return <Choice key={x.id} id={cid} name={x.name} price={price} off={offB} ctl={<Checkbox id={cid} checked={on} disabled={offB} onCheckedChange={() => cpick(k, gi, x.id, "t")} />} />; })}
+                </Group>; }) : null}
+            </div>; })}
           {co.notes !== false && <div className="mt-5"><Label htmlFor="ipNote" className="px-1 font-semibold">Special instructions</Label>
             <Textarea id="ipNote" rows={2} className="mt-2" placeholder="Tell Us Here" value={note} onChange={e => setNote(e.target.value)} /></div>}
         </div>

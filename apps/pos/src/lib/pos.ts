@@ -84,11 +84,10 @@ export type ComboGroupAt = { id: string; name: string; pick: number; items: Comb
 // the combo's groups at this store: the items that are sold here (not deleted, active, not turned off here); out of stock ones shown but not picked
 export function comboGroups(x: Ctx, p: Row): ComboGroupAt[] {
   const b = x.device.branchId, off = [b, b + ":pos", b + ":pos:" + menuType(x.otype)];
-  const par = (id: string) => x.S.products.find(y => live(y) && (y.variants || []).some((v: any) => v.productId === id));
   return ((p.combo?.groups || []) as any[]).map(g => ({ id: String(g.id), name: String(g.name || "Choice"), pick: Math.max(1, Math.round(+g.pick || 1)),
     items: ((g.items || []) as any[]).map(it => { const q = x.S.products.find(y => y.id === it.productId);
       if (!q || !live(q) || q.active === false || (q.inactiveBranchIds || []).some((k: string) => off.includes(k))) return null;
-      const pp = par(q.id); return { productId: q.id, name: pp ? pp.name + " " + q.name : q.name, extra: Math.max(0, +it.extra || 0), oos: (q.outOfStockBranchIds || []).includes(b) } as ComboItem; })
+      return { productId: q.id, name: q.name, extra: Math.max(0, +it.extra || 0), oos: (q.outOfStockBranchIds || []).includes(b) } as ComboItem; })
       .filter(Boolean) as ComboItem[] }));
 }
 // a combo that can be sold here: it has groups, and each group has an item in stock to pick (it can be picked more than once)

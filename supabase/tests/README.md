@@ -50,4 +50,6 @@ Rename step 2 (`2026-12-13-skwyd-names-drop.sql`): run `skwyd-names-drop-tests.s
 
 Breaks (`2026-12-13-breaks.sql`): run `breaks-tests.sql` after seed.sql, the roles change, save-in-one-step, timeclock-add and it (rolled back); every line should end in "ok" (13). The time clock tests (timeclock-add, timeclock-keep, save-in-one-step) still pass after it.
 
-Combos (`2026-12-14-combos.sql`): run `combos-tests.sql` after seed.sql, the roles change and it (rolled back); every line should end in "ok" (10). online-order-rules and public-menu tests still pass after it.
+Combos (`2026-12-14-combos.sql`): run `combos-tests.sql` after seed.sql, the roles change and it (rolled back); every line should end in "ok" (10; its web menu line expects combos-online too). online-order-rules and public-menu tests still pass after it.
+
+Combos online (`2026-12-14-combos-online.sql`): run `combos-online-tests.sql` after seed.sql and the migrations (rolled back); every line should end in "ok" (15). online-order-rules (45) and public-menu (13) still pass after it.
