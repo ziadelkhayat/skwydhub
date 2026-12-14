@@ -12,6 +12,7 @@ import { downloadCsv } from "@/components/tremor/data-table/textOf";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Customers: the same tabs, columns and add/edit form as the current portal (rpc skwyd_customers), in the Tremor layout.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
+import { PageActions } from "@/components/shared/page-title";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Input } from "@/components/tremor/Input";
@@ -88,15 +89,9 @@ export default function CustomersPage() {
   return (
     <>
       <PageBreadcrumb pageTitle="Customers" />
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        {/* the same tabs as the Dashboard (General · Brands · Stores…) */}
-        <div className="min-w-0 max-w-full self-start"><TabRow className="self-start">{TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => { setTab(k as any); setPage(1); }}>{l}</button></TabNavigationLink>)}</TabRow></div>
-        <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
-            <div className="w-44"><DateInput placeholder="Updated after" value={F.updated || ""} onChange={v => { setF(f => { const n = { ...f }; if (v) n.updated = v; else delete n.updated; return n; }); setPage(1); }} /></div>
-            <Button type="button" variant="secondary" className="gap-2 h-[30px] py-1" onClick={() => setFOpen(true)}><RiFilter3Line className="size-4" />Filters{nF ? <Badge className="ms-1">{nF}</Badge> : null}</Button>
-        <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="secondary" className="gap-2 h-[30px] py-1"><RiUploadCloud2Line className="size-4" aria-hidden="true" />Import / Export</Button></DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-48"><DropdownMenuItem onSelect={() => setImp(true)}>Import customers</DropdownMenuItem><DropdownMenuItem onSelect={() => exportCustomers()}>Export customers</DropdownMenuItem></DropdownMenuContent></DropdownMenu><Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setEdit(null)}><RiAddLine className="size-4" />Add Customer</Button></div>
-      </div>
+      {/* Foodics: Import / Export and Add Customer beside the title; tabs, date and Filter on top of the table card */}
+      <PageActions><DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="secondary" className="gap-2"><RiUploadCloud2Line className="size-4" aria-hidden="true" />Import / Export</Button></DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-48"><DropdownMenuItem onSelect={() => setImp(true)}>Import customers</DropdownMenuItem><DropdownMenuItem onSelect={() => exportCustomers()}>Export customers</DropdownMenuItem></DropdownMenuContent></DropdownMenu><Button type="button" className="gap-2" onClick={() => setEdit(null)}><RiAddLine className="size-4" />Add Customer</Button></PageActions>
       {chips.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-1.5">
         {chips.map(c => <span key={c.k} className="flex items-center gap-1 rounded-md bg-gray-100 py-1 ps-2.5 pe-1 text-xs text-gray-700 dark:bg-gray-900 dark:text-gray-300">{c.l}: <b className="font-semibold">{c.v}</b>
           <Button type="button" variant="ghost" aria-label={"Remove " + c.l + " filter"} className="rounded border-0 px-1 py-0 text-xs font-normal text-gray-500 hover:bg-gray-200 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800" onClick={() => { setF(f => { const n = { ...f }; delete n[c.k]; return n; }); setPage(1); }}>×</Button></span>)}
@@ -108,6 +103,8 @@ export default function CustomersPage() {
           data={rows} columns={cols} getRowId={c => c.id}
           server={{ page, total: Math.max(count, (page - 1) * PER + rows.length), onPage: setPage, search: q, onSearch: v => { setQ(v); setPage(1); } }}
           searchPlaceholder={false}
+          toolbar={<TabRow className="self-start">{TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => { setTab(k as any); setPage(1); }}>{l}</button></TabNavigationLink>)}</TabRow>}
+          tools={<><div className="w-44"><DateInput placeholder="Updated after" value={F.updated || ""} onChange={v => { setF(f => { const n = { ...f }; if (v) n.updated = v; else delete n.updated; return n; }); setPage(1); }} /></div><Button type="button" variant="secondary" className="gap-2" onClick={() => setFOpen(true)}><RiFilter3Line className="size-4" />Filters{nF ? <Badge className="ms-1">{nF}</Badge> : null}</Button></>}
           onRowClick={c => openWin("/customer?id=" + c.id)}
           rowActions={[{ label: "Open", onSelect: c => openWin("/customer?id=" + c.id) }, { label: "Edit", onSelect: async c => { const { data, error } = await sb.from("customers").select("*").eq("id", c.id).maybeSingle(); if (error || !data) return toast("Couldn't load this customer.", "error"); setEdit(data); } }]}
           searchEnd

@@ -101,7 +101,7 @@ const DialogTitle = React.forwardRef<
     ref={forwardedRef}
     className={cx(
       // base
-      "text-lg font-semibold",
+      "text-lg font-semibold in-[.bo]:text-xl in-[.bo]:leading-8 in-[.bo]:font-bold",
       // text color
       "text-gray-900 dark:text-gray-50",
       className,

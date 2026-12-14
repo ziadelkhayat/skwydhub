@@ -248,4 +248,7 @@ html.bo {
   html.bo.dark table th { color: var(--color-gray-50); }
   html.bo table td { padding-top: 16px; padding-bottom: 16px; }
   html.bo:not(.dark) table th, html.bo:not(.dark) table td { border-color: var(--color-gray-300); }
+  /* Foodics pop-ups: the × in the corner is a round outlined button */
+  html.bo [role="dialog"] > button[aria-label="Close"] { top: 1rem; right: 1.25rem; width: 2.25rem; height: 2.25rem; border: 1px solid var(--color-gray-400); border-radius: 9999px; }
+  html.bo.dark [role="dialog"] > button[aria-label="Close"] { border-color: var(--color-gray-700); }
 }

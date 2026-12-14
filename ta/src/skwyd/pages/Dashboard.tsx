@@ -124,7 +124,7 @@ export default function Dashboard() {
   // sticky filter bar, a report card per number (value + chart + View Report), then the breakdowns
   return (
     <>
-      <h1 className="mb-6 text-lg font-semibold break-words text-gray-900 sm:text-xl dark:text-gray-50">Welcome {staff?.name || "User"}</h1>
+      <h1 className="mb-6 text-[28px] leading-10 font-normal break-words text-black dark:text-gray-50">Welcome, {staff?.name || "User"}</h1>
       <TabRow className="mb-4">
         {TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => setSp(k === "general" ? {} : { tab: k })}>{l}</button></TabNavigationLink>)}
       </TabRow>

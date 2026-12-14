@@ -10,6 +10,7 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // Cost Adjustment and Count Sheets. Same documents (inventory_docs), steps, rules and database calls (skwyd_close_inv_doc, skwyd_doc_action,
 // stock_counts) as the current portal, in the Tremor layout. Route: /<kind route>, a document: /<kind route>?id=… (?id=new for a new draft).
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
+import { PageActions } from "@/components/shared/page-title";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Input } from "@/components/tremor/Input";
@@ -186,13 +187,14 @@ function DocList({ route, K, s }: { route: string; K: K; s: S }) {
     <>
       <PageBreadcrumb pageTitle={title} />
       <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">{K.intro}</p>
-      <div className="space-y-3">
+      {/* Foodics: Export and New beside the title; the tabs, search, filters and list in one table card */}
+      <div className="space-y-3 in-[.bo]:space-y-0 in-[.bo]:overflow-hidden in-[.bo]:rounded-lg in-[.bo]:bg-white in-[.bo]:shadow-(--shadow-fx) dark:in-[.bo]:border dark:in-[.bo]:border-gray-800 dark:in-[.bo]:bg-gray-950 in-[.bo]:[&>*:not(:last-child)]:px-5 in-[.bo]:[&>*:not(:last-child)]:py-3">
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
           {tabs.length ? <SegTabs value={tab} onChange={setTab} items={tabs} /> : <span />}
           <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center"><Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} />
-            <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="secondary" className="gap-2"><RiDownload2Line className="size-5" />Export<RiArrowDownSLine className="size-4" /></Button></DropdownMenuTrigger>
+            <PageActions><DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="secondary" className="gap-2"><RiDownload2Line className="size-5" />Export<RiArrowDownSLine className="size-4" /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-60 p-2"><DropdownMenuItem onClick={() => setEx("docs")}>Export {K.plural}</DropdownMenuItem>{K.kind !== "sheet" && <DropdownMenuItem onClick={() => setEx("items")}>Export {K.plural} Items</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu>
-            <Button type="button" onClick={() => K.kind === "cost" ? nav(`/${route}?id=new`) : setNw(true)} className="gap-2"><RiAddLine className="size-5" />New {K.title}</Button></div>
+            <Button type="button" onClick={() => K.kind === "cost" ? nav(`/${route}?id=new`) : setNw(true)} className="gap-2"><RiAddLine className="size-5" />New {K.title}</Button></PageActions></div>
         </div>
         {docFltFields(K).some(x => x[2] !== "text") && <div className="flex flex-wrap items-center gap-2"><DocFilters K={K} s={s} f={f} setF={setF} />
           {Object.keys(f).length > 0 && <Button type="button" variant="ghost" onClick={() => setF({})} className="h-[30px] py-1 text-gray-500 dark:text-gray-400">Clear filters</Button>}</div>}

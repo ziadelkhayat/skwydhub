@@ -46,7 +46,7 @@ const includesFilter: FilterFn<any> = (row, id, v) => {
 };
 
 export function DataTable<T>({
-  data, columns, getRowId, searchPlaceholder = "Search...", filters = [], toolbar, actions, rowActions, bulk, onRowClick, onExport, searchEnd, hideView,
+  data, columns, getRowId, searchPlaceholder = "Search...", filters = [], toolbar, actions, tools, rowActions, bulk, onRowClick, onExport, searchEnd, hideView,
   empty = "No results.", pageSize = 20, initialSort, searchText, server,
 }: {
   data: T[];
@@ -58,6 +58,8 @@ export function DataTable<T>({
   toolbar?: React.ReactNode;
   /** right side buttons (e.g. Add) */
   actions?: React.ReactNode;
+  /** controls on the right of the table card's top row (Filter, a date…); unlike `actions` they stay in the card */
+  tools?: React.ReactNode;
   rowActions?: DTAction<T>[];
   bulk?: DTBulk<T>[];
   onRowClick?: (r: T) => void;
@@ -162,6 +164,7 @@ export function DataTable<T>({
             </Button>
           )}
           {/* View (column options): not on the Catalog and Inventory pages */}
+          {tools}
           {actions && <TitleActions>{actions}</TitleActions>}
         </div>
       </div>

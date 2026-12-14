@@ -222,27 +222,24 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       {/* a fixed size: the window doesn't grow or shrink as fields show and hide; Save stays at the bottom */}
-      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 flex max-h-[min(88dvh,820px)] w-full flex-col p-0 sm:max-w-2xl" aria-describedby={undefined}>
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="flex min-h-full flex-col p-6 sm:p-8">
-            <DialogHeader className="pr-8 gap-1 sm:gap-2">
-              <DialogTitle>{row ? (row.name ? `Edit ${row.name}` : `Edit ${cfg.one}`) : `Add ${cfg.one}`}</DialogTitle>
-              {cfg.note && <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">{cfg.note}</DialogDescription>}
-            </DialogHeader>
-            <form className="mt-6 flex flex-1 flex-col" onSubmit={e => { e.preventDefault(); void save(); }} noValidate><div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
-              {cfg.fields.filter(vis).map((f, i) => f.t === "head"
-                ? <h4 key={"h" + i} className="col-span-full mt-2 text-base font-medium text-gray-900 dark:text-gray-50">{f.l}</h4>
-                : <FieldBox key={f.k} f={f} v={d[f.k]} set={v => set(f.k, v)} s={s} locked={!!(row && f.lockEdit)} />)}
-              {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}</div>
-              <div className="mt-auto flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:justify-end">
-                {row && (row.deleted
-                  ? <Button variant="secondary" type="button" className="sm:me-auto" disabled={busy} onClick={() => del(false)}>Restore</Button>
-                  : <Button variant="secondary" type="button" className="text-red-600 dark:text-red-500 sm:me-auto" disabled={busy} onClick={() => del(true)}>Delete</Button>)}
-                <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
-                <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button>
-              </div>
-            </form>
-          </div>
+      {/* Foodics pop-up: a fixed header (title, round ×) over the scrolling fields, and a footer with Delete on the left, Close and Save on the right */}
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-0 overscroll-contain text-sm text-gray-700 dark:text-gray-300 flex max-h-[min(88dvh,820px)] w-full flex-col p-0 sm:max-w-2xl" aria-describedby={undefined}>
+        <DialogHeader className="gap-1 border-b border-gray-200 px-5 py-4 pe-16 dark:border-gray-800">
+          <DialogTitle>{row ? (row.name ? `Edit ${row.name}` : `Edit ${cfg.one}`) : `Create ${cfg.one}`}</DialogTitle>
+          {cfg.note && <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">{cfg.note}</DialogDescription>}
+        </DialogHeader>
+        <form id="crud-edit" className="min-h-0 flex-1 overflow-y-auto px-5 py-5" onSubmit={e => { e.preventDefault(); void save(); }} noValidate><div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
+          {cfg.fields.filter(vis).map((f, i) => f.t === "head"
+            ? <h4 key={"h" + i} className="col-span-full mt-2 text-base font-medium text-gray-900 dark:text-gray-50">{f.l}</h4>
+            : <FieldBox key={f.k} f={f} v={d[f.k]} set={v => set(f.k, v)} s={s} locked={!!(row && f.lockEdit)} />)}
+          {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}</div>
+        </form>
+        <div className="flex flex-col-reverse gap-2 border-t border-gray-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-end dark:border-gray-800">
+          {row && (row.deleted
+            ? <Button variant="secondary" type="button" className="sm:me-auto" disabled={busy} onClick={() => del(false)}>Restore</Button>
+            : <Button variant="ghost" type="button" className="text-red-600 hover:bg-red-50 sm:me-auto sm:-ms-3 dark:text-red-500 hover:dark:bg-red-950/40" disabled={busy} onClick={() => del(true)}>Delete {cfg.one}</Button>)}
+          <Button variant="secondary" type="button" onClick={onClose}>Close</Button>
+          <Button type="submit" form="crud-edit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button>
         </div>
       <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>
