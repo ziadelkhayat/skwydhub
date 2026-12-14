@@ -152,13 +152,15 @@ type Totals = { sub: number; disc: number; discs?: { name: string; amount: numbe
 // defs: the charges to use instead of today's list (an order's own charges, when it's worked out again)
 export function totals(x: Ctx, cart: Line[], d: Disc = null, picked: string[] = [], open: Record<string, number> = {}, fee = 0, defs?: any[]): Totals {
   const sub = cart.reduce((a, i) => a + lineNet(i), 0), dec = DEC(x.S);
+  // discounts and promotions leave out the gift cards sold: a card is loaded with its full amount
+  const dc = cart.filter(i => !i.giftCard), dsub = dc.reduce((a, i) => a + lineNet(i), 0);
   // a set discount follows the cart; a manual one is a % or an amount; with neither, the best promotion applies by itself
-  const one = (o: DiscOne) => { const ds = o.setId ? dsAll(x.S).find(y => y.id === o.setId) : null; return ds ? dsCalc(x, cart, ds, o.setVal).amt : rd(o.type === "amt" ? Math.min(o.value, sub) : sub * Math.min(o.value, 100) / 100, dec); };
-  const manual = !d ? 0 : d.list?.length ? rd(Math.min(sub, d.list.reduce((a, o) => a + one(o), 0)), dec) : one(d);
+  const one = (o: DiscOne) => { const ds = o.setId ? dsAll(x.S).find(y => y.id === o.setId) : null; return ds ? dsCalc(x, dc, ds, o.setVal).amt : rd(o.type === "amt" ? Math.min(o.value, dsub) : dsub * Math.min(o.value, 100) / 100, dec); };
+  const manual = !d ? 0 : d.list?.length ? rd(Math.min(dsub, d.list.reduce((a, o) => a + one(o), 0)), dec) : one(d);
   // several: each one's own amount, on its own line (the last ones shrink if together they'd be more than the order)
   let left = manual; const discs = d?.list?.length ? d.list.map(o => { const a = rd(Math.min(left, one(o)), dec); left = rd(left - a, dec); const ds = o.setId ? dsAll(x.S).find(y => y.id === o.setId) : null, pct = ds ? (ds.type !== "fixed" ? (ds.open ? +(o.setVal || 0) : +ds.amount || 0) : 0) : o.type === "pct" ? o.value : 0;
     return { name: o.name || "Discount", amount: a, ...(pct ? { pct } : {}) }; }) : undefined;
-  const promo = d ? null : promoBest(x, cart, sub), disc = promo ? promo.amount : manual;
+  const promo = d ? null : promoBest(x, dc, dsub), disc = promo ? promo.amount : manual;
   const charges: Charge[] = (defs || chargeList(x)).filter((c: any) => picked.includes(c.id)).map(c => { const amount = rd(c.type === "percent" ? (coS(x.S).chargesBeforeDisc !== false ? sub : sub - disc) * (+c.value || 0) / 100 : c.type === "open" ? +(open[c.id] || 0) : +c.value || 0, dec);
     return { id: c.id, name: c.name, type: c.type, value: c.type === "open" ? amount : +c.value || 0, amount, ...(c.taxGroup ? { taxGroup: c.taxGroup } : {}) }; });
   const chT = rd(charges.reduce((a, c) => a + c.amount, 0), dec), tp = taxParts(x, cart, disc);
