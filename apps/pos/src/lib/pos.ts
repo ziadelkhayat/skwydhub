@@ -8,7 +8,7 @@ export type OType = "dinein" | "takeaway" | "delivery";
 // discs: an item's discounts (several can add up), each a % of the item's original total or an amount; disc is their sum
 export type CouponRef = { id: string; code: string };   // a coupon the discount came from (Marketing → Coupons); the order is one use of it
 export type LineDisc = { name: string; setId?: string; pct?: number; amt?: number; rate?: number; coupon?: CouponRef };   // rate: the % it was (shown in brackets) when kept as an amount
-export type Line = { productId: string; name: string; price: number; qty: number; disc?: number; discPct?: number; discs?: LineDisc[]; options?: any[]; mods?: string; note?: string; saved?: number; uid?: string };   // saved, uid: on the register's screen only, not saved with the order
+export type Line = { productId: string; name: string; price: number; qty: number; disc?: number; discPct?: number; discs?: LineDisc[]; options?: any[]; mods?: string; note?: string; saved?: number; uid?: string; giftCard?: { id: string; code: string } };   // saved, uid: on the register's screen only, not saved with the order; giftCard: a gift card sold (its type and code)
 export type Ctx = { S: Data; device: Row; branch: Row | null; otype: OType };
 
 export const live = (r: Row) => !r.deleted;
@@ -105,7 +105,8 @@ export const lineNet = (i: Line) => Math.max(0, (+i.price || 0) * (+i.qty || 1) 
 // tax = the inclusive part taken out of the price + the exclusive part added on top
 function taxParts(x: Ctx, items: Line[], disc: number) {
   let g = 0, t = 0, add = 0;
-  items.forEach(i => { const l = lineNet(i), p = x.S.products.find(y => y.id === i.productId), r = rates(x, p?.taxGroup || x.branch?.settings?.taxGroup), base = l / (1 + r.inc); g += l; t += l - base + base * r.exc; add += base * r.exc; });
+  items.forEach(i => { if (i.giftCard) return;   // a gift card sold has no tax: it is paid for again when it is spent
+    const l = lineNet(i), p = x.S.products.find(y => y.id === i.productId), r = rates(x, p?.taxGroup || x.branch?.settings?.taxGroup), base = l / (1 + r.inc); g += l; t += l - base + base * r.exc; add += base * r.exc; });
   if (g > 0 && disc > 0) { const k = 1 - Math.min(disc, g) / g; t *= k; add *= k; }
   const dec = DEC(x.S); return { tax: rnd(t, dec), added: rnd(add, dec) };
 }
@@ -115,9 +116,14 @@ export const chargeList = (x: Ctx) => x.S.charges.filter(c => !c.deleted && c.ac
   && (!(c.brandIds || []).length || c.brandIds.includes(x.branch?.brandId)) && (!(c.branchIds || []).length || c.branchIds.includes(x.device.branchId))).sort((a, b) => (a.sort ?? 999) - (b.sort ?? 999) || String(a.name).localeCompare(b.name));
 /* ---------- promotions (Marketing → Promotions): the best one that fits the cart applies by itself; a discount the cashier picked takes its place ---------- */
 const promoList = (S: Data) => (((S.settings.find(x => x.id === "promotions") || {}) as any).list || []).filter((p: any) => !p.deleted && p.active !== false);
-function promoOn(x: Ctx, p: any) { const n = new Date(), z = (v: number) => String(v).padStart(2, "0"), d = n.getFullYear() + "-" + z(n.getMonth() + 1) + "-" + z(n.getDate()), hm = z(n.getHours()) + ":" + z(n.getMinutes()), ot = typeKey(x.otype);
+// the business's clock (Account → Time Zone; Asia/Beirut when unset), as on the web POS and online ordering; the device's own clock if it can't tell
+function bizNow(S: Data) { const n = new Date(), z = (v: number) => String(v).padStart(2, "0");
+  try { const tz = String(coS(S).timeZone || "Asia/Beirut"), p: Record<string, string> = {}; for (const q of new Intl.DateTimeFormat("en-CA", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(n)) p[q.type] = q.value;
+    if (p.year && p.month && p.day && p.hour && p.minute) { const d = p.year + "-" + p.month + "-" + p.day; return { d, hm: z(+p.hour % 24) + ":" + p.minute, dow: new Date(d + "T12:00:00Z").getUTCDay() }; } } catch { /* no time zones here */ }
+  return { d: n.getFullYear() + "-" + z(n.getMonth() + 1) + "-" + z(n.getDate()), hm: z(n.getHours()) + ":" + z(n.getMinutes()), dow: n.getDay() }; }
+function promoOn(x: Ctx, p: any) { const { d, hm, dow } = bizNow(x.S), ot = typeKey(x.otype);
   if (p.start && d < p.start) return false; if (p.end && d > p.end) return false;
-  if ((p.days || []).length && !p.days.includes(String(n.getDay()))) return false;
+  if ((p.days || []).length && !p.days.map(String).includes(String(dow))) return false;
   if (p.from || p.to) { const f = p.from || "00:00", t = p.to || "23:59"; if (f <= t ? (hm < f || hm > t) : (hm < f && hm > t)) return false; }
   if (!(p.orderTypes || []).includes(ot)) return false;
   return !(p.branchIds || []).length || p.branchIds.includes(x.device.branchId); }
@@ -247,6 +253,11 @@ export function nextOrderNo(x: Ctx, last: { since: number; n: number } | null) {
   return { no: String(n), since, n };
 }
 export type PayMethod = { id: string; name: string; type: string };
+// gift card types (Marketing → Gift Cards): sold from Functions → Sell Gift Card, spent with the Gift Card payment
+export type GiftType = { id: string; name: string; pricing: string; price: number | null };
+export const giftTypes = (S: Data): GiftType[] => ((((S.settings.find(x => x.id === "gift_cards") || {}) as any).list || []) as any[]).filter(g => !g.deleted && g.active !== false).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+/** a gift card code as the server keeps it: letters and digits, upper case */
+export const giftCode = (s: string) => String(s || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
 export const payMethods = (x: Ctx): PayMethod[] => {
   const l = x.S.payment_methods.filter(m => live(m) && m.active !== false && !(x.branch?.settings?.inactivePayments || []).includes(m.id)).sort((a, b) => (a.sort ?? 999) - (b.sort ?? 999) || String(a.name).localeCompare(b.name));
   return l.length ? l.map(m => ({ id: m.id, name: m.name, type: m.type || "other" })) : [{ id: "cash", name: "Cash", type: "cash" }, { id: "card", name: "Card", type: "card" }, { id: "other", name: "Other", type: "other" }];
