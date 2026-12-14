@@ -115,9 +115,14 @@ export const chargeList = (x: Ctx) => x.S.charges.filter(c => !c.deleted && c.ac
   && (!(c.brandIds || []).length || c.brandIds.includes(x.branch?.brandId)) && (!(c.branchIds || []).length || c.branchIds.includes(x.device.branchId))).sort((a, b) => (a.sort ?? 999) - (b.sort ?? 999) || String(a.name).localeCompare(b.name));
 /* ---------- promotions (Marketing → Promotions): the best one that fits the cart applies by itself; a discount the cashier picked takes its place ---------- */
 const promoList = (S: Data) => (((S.settings.find(x => x.id === "promotions") || {}) as any).list || []).filter((p: any) => !p.deleted && p.active !== false);
-function promoOn(x: Ctx, p: any) { const n = new Date(), z = (v: number) => String(v).padStart(2, "0"), d = n.getFullYear() + "-" + z(n.getMonth() + 1) + "-" + z(n.getDate()), hm = z(n.getHours()) + ":" + z(n.getMinutes()), ot = typeKey(x.otype);
+// the business's clock (Account → Time Zone; Asia/Beirut when unset), as on the web POS and online ordering; the device's own clock if it can't tell
+function bizNow(S: Data) { const n = new Date(), z = (v: number) => String(v).padStart(2, "0");
+  try { const tz = String(coS(S).timeZone || "Asia/Beirut"), p: Record<string, string> = {}; for (const q of new Intl.DateTimeFormat("en-CA", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(n)) p[q.type] = q.value;
+    if (p.year && p.month && p.day && p.hour && p.minute) { const d = p.year + "-" + p.month + "-" + p.day; return { d, hm: z(+p.hour % 24) + ":" + p.minute, dow: new Date(d + "T12:00:00Z").getUTCDay() }; } } catch { /* no time zones here */ }
+  return { d: n.getFullYear() + "-" + z(n.getMonth() + 1) + "-" + z(n.getDate()), hm: z(n.getHours()) + ":" + z(n.getMinutes()), dow: n.getDay() }; }
+function promoOn(x: Ctx, p: any) { const { d, hm, dow } = bizNow(x.S), ot = typeKey(x.otype);
   if (p.start && d < p.start) return false; if (p.end && d > p.end) return false;
-  if ((p.days || []).length && !p.days.includes(String(n.getDay()))) return false;
+  if ((p.days || []).length && !p.days.map(String).includes(String(dow))) return false;
   if (p.from || p.to) { const f = p.from || "00:00", t = p.to || "23:59"; if (f <= t ? (hm < f || hm > t) : (hm < f && hm > t)) return false; }
   if (!(p.orderTypes || []).includes(ot)) return false;
   return !(p.branchIds || []).length || p.branchIds.includes(x.device.branchId); }
