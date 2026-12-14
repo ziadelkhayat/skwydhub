@@ -7,7 +7,7 @@ import { Label } from "@/components/tremor/Label";
 import { Card } from "@/components/tremor/Card";
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Marketing → Loyalty, Gift Cards and Coupons: same settings documents ("loyalty", "gift_cards", "coupons"), fields, rules and
-// database calls (skwyd_gift_info, skwyd_coupon_counts) as the current portal, in TailAdmin layout.
+// database calls (skwyd_gift_info, skwyd_coupon_counts) as the current portal, in the Tremor layout.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
@@ -203,6 +203,7 @@ export function CouponsPage() {
           { id: "Coupon Type", title: "Coupon Type", cell: c => <>{c.type === "product" ? "Item" : "Order"}</> },
           { id: "Discount", title: "Discount", cell: c => <>{discs.find(d => d.id === c.discountId)?.name || "—"}</> },
           { id: "Uses", title: "Uses", num: true, cell: c => <>{counts ? (counts[c.id] || 0) : "…"} / {c.maxUses ?? "—"}</> },
+          { id: "Per Customer", title: "Per Customer", num: true, cell: c => <>{c.maxPerCustomer ?? "No limit"}</> },
           { id: "Start Date", title: "Start Date", cell: c => <>{c.start ? dmy(c.start) : "—"}</> },
           { id: "End Date", title: "End Date", cell: c => <>{c.end ? dmy(c.end) : "—"}</> },
           { id: "Status", title: "Status", cell: c => { const st = status(c); return <><Badge variant={color(st) as any}>{st}</Badge></>; } },
@@ -218,7 +219,7 @@ export function CouponsPage() {
   );
 }
 function CouponForm({ c, bulk, list, discs, save, onClose }: { c: any; bulk: boolean; list: any[]; discs: any[]; save: (l: any[]) => Promise<boolean>; onClose: () => void }) {
-  const [v, setV] = useState<Record<string, any>>({ n: "10", name: c?.name || "", type: c?.type === "product" ? "product" : "order", code: c?.code || "", discountId: c?.discountId || "", maxUses: c?.maxUses == null ? "" : String(c.maxUses), start: c?.start || today(), end: c?.end || "", active: c?.active !== false });
+  const [v, setV] = useState<Record<string, any>>({ n: "10", name: c?.name || "", type: c?.type === "product" ? "product" : "order", code: c?.code || "", discountId: c?.discountId || "", maxUses: c?.maxUses == null ? "" : String(c.maxUses), perCust: c?.maxPerCustomer == null ? "" : String(c.maxPerCustomer), start: c?.start || today(), end: c?.end || "", active: c?.active !== false });
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false), set = (k: string, x: any) => setV(p => ({ ...p, [k]: x }));
   const opts = discs.filter(d => !d.deleted && (d.qualification === v.type || d.qualification === "both"));
   async function go() {
@@ -226,10 +227,12 @@ function CouponForm({ c, bulk, list, discs, save, onClose }: { c: any; bulk: boo
     if (bulk && !(cnt >= 1 && cnt <= 500)) return setErr("Number Of Coupons must be between 1 and 500.");
     if (!n) return setErr("Name is required."); if (!bulk && !code) return setErr("Code is required."); if (!bulk && !/^[A-Z0-9]+$/.test(code)) return setErr("The code may only contain numbers or letters.");
     if (!v.discountId) return setErr("Discount is required."); if (!(+v.maxUses >= 1)) return setErr("Maximum Uses is required.");
+    if (v.perCust !== "" && !(+v.perCust >= 1 && Number.isInteger(+v.perCust))) return setErr("Maximum Uses Per Customer must be a whole number, 1 or more, or empty.");
+    if (v.perCust !== "" && +v.perCust > +v.maxUses) return setErr("Maximum Uses Per Customer can't be more than Maximum Uses.");
     if (!v.start) return setErr("Start Date is required."); if (!v.end) return setErr("End Date is required."); if (v.end < v.start) return setErr("The end date must be after the start date.");
     const used = new Set(list.filter(o => !o.deleted && o.id !== c?.id).map(o => String(o.code).toUpperCase()));
     if (!bulk && used.has(code)) return setErr("This code is already used by another coupon.");
-    const data = { name: n, type: v.type, discountId: v.discountId, maxUses: Math.round(+v.maxUses), start: v.start, end: v.end };
+    const data = { name: n, type: v.type, discountId: v.discountId, maxUses: Math.round(+v.maxUses), maxPerCustomer: v.perCust === "" ? null : Math.round(+v.perCust), start: v.start, end: v.end };
     let l: any[];
     if (c) l = list.map(o => o.id === c.id ? { ...o, ...data, code, active: v.active } : o);
     else { const add: any[] = []; for (let i = 0; i < cnt; i++) { let k = code; if (bulk) { do k = cpCode(); while (used.has(k)); } used.add(k); add.push({ id: newId("cpn"), ...data, code: k, active: true, createdAt: new Date(Date.now() + i).toISOString() }); } l = [...list, ...add]; }
@@ -246,6 +249,7 @@ function CouponForm({ c, bulk, list, discs, save, onClose }: { c: any; bulk: boo
         <Button variant="secondary" type="button" className="h-9" onClick={() => set("code", cpCode())}>Generate</Button></div></F>}
       <F l="Discount" req help="A discount from Marketing → Discounts that matches the coupon type"><SelectNative value={v.discountId} onChange={e => set("discountId", e.target.value)}><option value="">Choose…</option>{opts.map(d => <option key={d.id} value={d.id}>{d.name} ({dsAmt(d)})</option>)}</SelectNative></F>
       <F l="Maximum Uses" req help="How many times this coupon can be used."><Input type="number" min="1" step="1" value={v.maxUses} onChange={e => set("maxUses", e.target.value)} /></F>
+      <F l="Maximum Uses Per Customer" help="Leave empty for no limit. With a limit, the cashier adds the customer to the order before the coupon."><Input type="number" min="1" step="1" placeholder="No limit" value={v.perCust} onChange={e => set("perCust", e.target.value)} /></F>
       <F l="Start Date" req><DateInput value={v.start} onChange={x => set("start", x)} /></F>
       <F l="End Date" req><DateInput value={v.end} onChange={x => set("end", x)} /></F>
       {c && <Label className="col-span-full flex cursor-pointer items-center gap-3"><Switch checked={v.active} onCheckedChange={x => set("active", !!x)} /><span className="text-sm font-medium text-gray-900 dark:text-gray-50">Active</span></Label>}

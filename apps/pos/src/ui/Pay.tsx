@@ -7,7 +7,7 @@ import { Pressable, View } from "react-native";
 import { chg2, CUR2, DEC, due2, money, money2, num2, payMethods, quickTender, rnd, type Ctx, type PayMethod } from "../lib/pos";
 import { C, R } from "../lib/theme";
 import { Icon } from "./Icon";
-import { Btn, Pad, T, tileSurface } from "./kit";
+import { Btn, Pad, T, Well, tileSurface } from "./kit";
 
 const TAB = { fontVariant: ["tabular-nums" as const] };
 import { Sheet } from "./Pickers";
@@ -55,7 +55,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse }: 
     </>}>
       <View style={{ flexDirection: "row", gap: 24 }}>
         <View style={{ flex: 1, gap: 12 }}>
-          <View style={{ borderRadius: R.tile, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2, paddingHorizontal: 16, paddingVertical: 12 }}><T w="m" color={C.mut} size={14}>Amount due</T><T w="b" size={34} style={TAB}>{m(total)}</T>{money2(x.S, total) ? <T color={C.mut}>≈ {money2(x.S, total)}</T> : null}</View>
+          <Well style={{ borderRadius: R.tile, borderWidth: 1, borderColor: C.line, paddingHorizontal: 16, paddingVertical: 12 }}><T w="m" color={C.mut} size={14}>Amount due</T><T w="b" size={34} style={TAB}>{m(total)}</T>{money2(x.S, total) ? <T color={C.mut}>≈ {money2(x.S, total)}</T> : null}</Well>
           <View style={{ gap: 8 }}>
             {pms.map(m => { const on = m.id === pm.id; return (
               <Pressable key={m.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setPm(m); setV1(""); setV2(""); setTouched(false); }}

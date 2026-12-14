@@ -43,4 +43,9 @@ Missed punches (`2026-12-13-timeclock-add.sql`): run `timeclock-add-tests.sql` a
 Special days (`2026-12-13-special-hours.sql`): run `special-hours-tests.sql` after it (rolled back); every line should end in "ok" (13). Compared with the old function over a week at 15-minute steps (normal, overnight and closed days), without special days the answers were the same.
 
 Rename to skwyd_ (`2026-12-13-skwyd-names.sql`): run `skwyd-names-tests.sql` after it; every line should end in "ok". On the live project it also checks that the monthly invoice job calls `skwyd_sub_auto_invoice`.
+
+Coupons (`2026-12-13-coupon-limits.sql`): run `coupon-limits-tests.sql` after seed.sql, the roles change and it (rolled back); every line should end in "ok" (19).
+
 Rename step 2 (`2026-12-13-skwyd-names-drop.sql`): run `skwyd-names-drop-tests.sql` after it; every line should end in "ok". After step 2, the twin and access checks in `skwyd-names-tests.sql` have no `slick_` functions left to compare and pass trivially.
+
+Breaks (`2026-12-13-breaks.sql`): run `breaks-tests.sql` after seed.sql, the roles change, save-in-one-step, timeclock-add and it (rolled back); every line should end in "ok" (13). The time clock tests (timeclock-add, timeclock-keep, save-in-one-step) still pass after it.

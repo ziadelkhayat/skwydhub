@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableFoot, TableHead, TableHeaderCell, Tab
 import { SelectNative } from "@/components/tremor/SelectNative";
 // Inventory transactions: Purchase Orders, Purchasing, Transfer Orders, Transfers, Production, Inventory Count, Spot Check, Quantity Adjustment,
 // Cost Adjustment and Count Sheets. Same documents (inventory_docs), steps, rules and database calls (skwyd_close_inv_doc, skwyd_doc_action,
-// stock_counts) as the current portal, in TailAdmin layout. Route: /<kind route>, a document: /<kind route>?id=… (?id=new for a new draft).
+// stock_counts) as the current portal, in the Tremor layout. Route: /<kind route>, a document: /<kind route>?id=… (?id=new for a new draft).
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
@@ -444,7 +444,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
     const m: Record<string, number> = {}; d.items.forEach((l: any) => (itemOf(l.itemId)?.ingredients || []).forEach((g: any) => { const sub = itemOf(g.itemId); if (sub) m[sub.id] = (m[sub.id] || 0) + (+g.qty || 0) * (+l.qty || 0) / (+sub.factor || 1); }));
     return Object.entries(m).map(([i, q]) => ({ itemId: i, qty: q, cost: +(itemOf(i)?.cost || 0) })); })();
   const Usage = ({ page }: { page?: boolean }) => (
-    <div className={"relative w-full overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-xs dark:border-gray-900 dark:bg-[#090E1A]" + (page ? "" : " mt-6")}>
+    <Card className={cx("overflow-hidden p-0", !page && "mt-6")}>
       <div className="flex items-center gap-2 px-5 py-4 sm:px-6"><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{page ? "Items" : ro ? "Consumption From Production" : "Ingredients That Will Be Used"}</h3><span className="text-sm text-gray-500 dark:text-gray-400">{page ? usage.length : ro ? "Taken out of stock when this was submitted." : "Updates as you type quantities."}</span></div>
       {!usage.length ? <p className="border-t border-gray-100 px-6 py-5 text-sm text-gray-500 dark:text-gray-400 dark:border-gray-800">{ro ? "Nothing was consumed." : "Enter quantities, and make sure each produced item has ingredients (open it under Inventory → Items)."}</p>
         : <div className="max-w-full overflow-x-auto border-t border-gray-200 dark:border-gray-800"><Table className="min-w-full"><TableHead><TableRow><TableHeaderCell>Name</TableHeaderCell><TableHeaderCell>SKU</TableHeaderCell><TableHeaderCell className="text-end">Quantity</TableHeaderCell>{!ro && <TableHeaderCell className="text-end">In Stock</TableHeaderCell>}<TableHeaderCell className="text-end">Unit Cost</TableHeaderCell><TableHeaderCell className="text-end">Total Cost</TableHeaderCell></TableRow></TableHead>
@@ -452,7 +452,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
             return <TableRow key={x.itemId}><TableCell className="font-medium text-gray-900 dark:text-gray-50">{it.name || "(deleted item)"}</TableCell><TableCell>{it.sku || ""}</TableCell><TableCell className="text-end">{n2(x.qty)} {it.storageUnit || ""}</TableCell>
               {!ro && <TableCell className={"text-end" + (short ? " font-semibold text-red-600 dark:text-red-500" : "")}>{cur === undefined ? <span className="text-gray-500 dark:text-gray-400">Not counted</span> : n2(cur)}</TableCell>}<TableCell className="text-end">{fmtCost(x.cost)}</TableCell><TableCell className="text-end">{fmtCost(x.qty * x.cost)}</TableCell></TableRow>; })}</TableBody>
           <TableFoot><TableRow><TableCell className="font-semibold text-gray-900 dark:text-gray-50" colSpan={ro ? 4 : 5}>Total</TableCell><TableCell className="text-end font-semibold text-gray-900 dark:text-gray-50">{fmtCost(usage.reduce((t: number, x: any) => t + x.qty * x.cost, 0))}</TableCell></TableRow></TableFoot></Table></div>}
-    </div>);
+    </Card>);
   const avail = s.inv_items.filter(i => live(i) && !d.items.some((l: any) => l.itemId === i.id) && (K.kind !== "production" || (i.ingredients || []).length)).sort((a, b) => a.name.localeCompare(b.name));
   const sheets = s.inv_docs.filter(x => x.kind === "sheet" && live(x) && x.id !== d.id);
   const total = K.kind === "quantity" ? d.items.reduce((t: number, l: any) => t + (+l.qty || 0) * (ro && l.cost != null ? +l.cost : +(itemOf(l.itemId)?.cost || 0)), 0) : null;

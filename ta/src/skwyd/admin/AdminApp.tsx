@@ -1,4 +1,4 @@
-// Skwyd Hub admin (admin.skwydhub.com) in the portal's TailAdmin look: sign in with email and password (Skwyd Hub admins only),
+// Skwyd Hub admin (admin.skwydhub.com) in the Tremor Raw look: sign in with email and password (Skwyd Hub admins only),
 // then Dashboard, Companies (each company's plan, owner and invoices), Invoices, Price List and Settings. Replaces the old hub.html admin.
 import { Callout } from "@/components/tremor/Callout";
 import { itemCls } from "@/components/layout/app-layout/sidebar-lib";
@@ -8,7 +8,7 @@ import { Input } from "@/components/tremor/Input";
 import { useTheme } from "@/contexts";
 import { PORTAL_URL, sb } from "@/lib/supabase";
 import { cx, focusRing } from "@/components/tremor/utils";
-import { RiBillLine, RiBuilding2Line, RiDashboardLine, RiMenuLine, RiMore2Fill, RiPriceTag3Line, RiSettings5Line } from "@remixicon/react";
+import { RiBillLine, RiBuilding2Line, RiDashboardLine, RiMenuLine, RiMore2Fill, RiPriceTag3Line, RiSettings5Line, RiLoader2Fill } from "@remixicon/react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSubMenu, DropdownMenuSubMenuContent, DropdownMenuSubMenuTrigger, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
 import { Drawer, DrawerBody, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/tremor/Drawer";
 import { Suspense, lazy, useEffect, useState } from "react";
@@ -23,7 +23,7 @@ const Pages = { dash: lazy(() => import("./pages").then(m => ({ default: m.Admin
   co: lazy(() => import("./pages").then(m => ({ default: m.CompanyPage }))), inv: lazy(() => import("./pages").then(m => ({ default: m.Invoices }))),
   prices: lazy(() => import("./pages").then(m => ({ default: m.Prices }))), settings: lazy(() => import("./pages").then(m => ({ default: m.AdminSettings }))) };
 const NAV: [string, string, React.ComponentType<{ className?: string }>][] = [["/", "Summary", RiDashboardLine], ["/companies", "Companies", RiBuilding2Line], ["/invoices", "Invoices", RiBillLine], ["/prices", "Price List", RiPriceTag3Line], ["/settings", "Settings", RiSettings5Line]];
-const Spin = () => <div className="flex min-h-[50vh] items-center justify-center"><span className="size-9 animate-spin rounded-full border-4 border-gray-200 border-t-blue-600" /></div>;
+const Spin = () => <div className="flex min-h-[50vh] items-center justify-center"><RiLoader2Fill role="status" aria-label="Loading" className="size-9 shrink-0 animate-spin text-blue-500" /></div>;
 
 export default function AdminApp() {
   const [phase, setPhase] = useState<"boot" | "in" | "out">("boot"), [msg, setMsg] = useState(""), [data, setData] = useState<Overview | null>(null), [view, setView] = useState<any>(null), [me, setMe] = useState({ email: "" });

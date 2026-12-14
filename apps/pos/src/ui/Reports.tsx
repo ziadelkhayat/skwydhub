@@ -6,7 +6,7 @@ import { bizDate, DEC, lineNet, openShift, type Ctx } from "../lib/pos";
 import type { Row } from "../lib/db";
 import { printJob } from "../lib/print";
 import { useStore } from "../lib/store";
-import { C } from "../lib/theme";
+import { C, R } from "../lib/theme";
 import { Btn, T } from "./kit";
 import { Sheet } from "./Pickers";
 
@@ -44,7 +44,7 @@ export function ReportsDialog({ x, onClose, say }: { x: Ctx; onClose: () => void
   return (
     <Sheet title="Reports" width={620} onClose={onClose} footer={<><View style={{ flex: 1 }} /><Btn label="Close" height={48} onPress={onClose} /><Btn kind="primary" height={48} label="Print" onPress={print} /></>}>
       <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>{(Object.keys(RP_L) as RP[]).map(k => <Btn key={k} kind={rp === k ? "primary" : "outline"} height={40} style={{ flex: 1, paddingHorizontal: 6 }} textStyle={{ fontSize: 13 }} label={RP_L[k]} onPress={() => setRp(k)} />)}</View>
-      <ScrollView style={{ maxHeight: 480 }} contentContainerStyle={{ alignItems: "center", backgroundColor: C.bg, padding: 14, borderRadius: 6 }}>
+      <ScrollView style={{ maxHeight: 480 }} contentContainerStyle={{ alignItems: "center", backgroundColor: C.bg, padding: 14, borderRadius: R.sm }}>
         <T style={{ fontFamily: "monospace", fontSize: 13, lineHeight: 18 }}>{text}</T>
       </ScrollView>
     </Sheet>

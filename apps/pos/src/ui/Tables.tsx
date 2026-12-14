@@ -6,8 +6,8 @@ import { useStore } from "../lib/store";
 import { money, orderCharges, orderDisc, orderFields, totals, type Ctx } from "../lib/pos";
 import { printerHas, printJob } from "../lib/print";
 import type { Row } from "../lib/db";
-import { C, R, isDark } from "../lib/theme";
-import { Btn, T } from "./kit";
+import { C, R, tableAges } from "../lib/theme";
+import { Btn, Callout, T } from "./kit";
 import { Full, Head } from "./Boards";
 import { Icon } from "./Icon";
 
@@ -15,14 +15,10 @@ export const tblParts = (n: any) => String(n || "").split("+").map(x => x.trim()
 export const tblLbl = (n: any) => { const l = tblParts(n); if (!l.length) return String(n || ""); return l.every(x => /^\d+$/.test(x)) ? (l.length > 1 ? "Tables " : "Table ") + l.join(" + ") : l.join(" + "); };
 
 // a table's colour shows how long it has been open
-// (dark: the web POS's x-500/10 tints over gray-950 and x-400 text; the borders stay)
-const AGE_L = [{ l: "Free", bg: "#fff", bd: "#E5E7EB", tx: "#374151" }, { l: "Under 15 min", bg: "#ECFDF3", bd: "#32D583", tx: "#027A48" }, { l: "15 – 30 min", bg: "#FFFAEB", bd: "#FDB022", tx: "#B54708" },
-  { l: "30 min – 1 hour", bg: "#FFF6ED", bd: "#FB6514", tx: "#C4320A" }, { l: "Over 1 hour", bg: "#FEF3F2", bd: "#F04438", tx: "#B42318" }], MERGED_L = { l: "Merged", bg: "#F2F7FC", bd: "#7A5AF8", tx: "#5925DC" };
-const AGE_D = [{ l: "Free", bg: "#030712", bd: "#1F2937", tx: "#D1D5DB" }, { l: "Under 15 min", bg: "#04191D", bd: "#32D583", tx: "#34D399" }, { l: "15 – 30 min", bg: "#1B1611", bd: "#FDB022", tx: "#FBBF24" },
-  { l: "30 min – 1 hour", bg: "#1C1212", bd: "#FB6514", tx: "#FB923C" }, { l: "Over 1 hour", bg: "#1B0D17", bd: "#F04438", tx: "#F87171" }], MERGED_D = { l: "Merged", bg: "#111029", bd: "#7A5AF8", tx: "#A78BFA" };
+// (palette entries: tableAges() in lib/theme; the last one is Merged)
 export function TablesDialog({ x: x0, onFree, onOpen, onClose }: { x: Ctx; onFree: (name: string) => void; onOpen: (o: Row) => void; onClose: () => void }) {
   // the live data (the window was opened with a snapshot): a move or merge shows at once
-  const AGE = isDark() ? AGE_D : AGE_L, MERGED = isDark() ? MERGED_D : MERGED_L;
+  const ages = tableAges(), AGE = ages.slice(0, 5), MERGED = ages[5];
   const { write, S } = useStore(), x: Ctx = { ...x0, S }, [tm, setTm] = useState<{ mode: "move" | "merge"; from?: string } | null>(null), [msg, setMsg] = useState(""), [confirm, setConfirm] = useState<string | null>(null);
   const cfg = ((x.S.settings.find(s => s.id === "tables") || {}) as any)[x.device.branchId] || [];
   const open = x.S.orders.filter(o => o.branchId === x.device.branchId && ["active", "pending"].includes(o.status) && o.type === "dinein" && String(o.table || "").trim());
@@ -69,9 +65,9 @@ export function TablesDialog({ x: x0, onFree, onOpen, onClose }: { x: Ctx; onFre
     <Full><Head title={!tm ? "Tables" : tm.mode === "move" ? (tm.from ? `Move ${tblLbl(tm.from)} to a free table` : "Pick the table to move") : (tm.from ? `Merge ${tblLbl(tm.from)} into another table` : "Pick the first table to merge")} onClose={onClose}>
       <Btn kind={tm?.mode === "move" ? "primary" : "outline"} height={44} label={tm?.mode === "move" ? "Cancel" : "Change table"} disabled={tm?.mode !== "move" && !busyN} onPress={() => { setMsg(""); setConfirm(null); setTm(tm?.mode === "move" ? null : { mode: "move" }); }} />
       <Btn kind={tm?.mode === "merge" ? "primary" : "outline"} height={44} label={tm?.mode === "merge" ? "Cancel" : "Merge"} disabled={tm?.mode !== "merge" && open.length < 2} onPress={() => { setMsg(""); setConfirm(null); setTm(tm?.mode === "merge" ? null : { mode: "merge" }); }} /></Head>
-      {msg || confirm ? <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 14, marginTop: 12, padding: 12, borderRadius: R.md, backgroundColor: confirm ? C.brand50 : C.card, borderWidth: 1, borderColor: confirm ? C.brand : C.line }}>
+      {msg || confirm ? <Callout tone={confirm ? "brand" : "gray"} style={{ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 14, marginTop: 12 }}>
         <T w="m" style={{ flex: 1 }}>{confirm ? (tm!.mode === "move" ? `Move ${tblLbl(tm!.from)} to ${tblLbl(confirm)}?` : `Merge ${tblLbl(tm!.from)} into ${tblLbl(confirm)}? Its items move to ${tblLbl(confirm)} and ${tblLbl(tm!.from)} becomes free.`) : msg}</T>
-        {confirm ? <><Btn label="Cancel" height={42} onPress={() => setConfirm(null)} /><Btn kind="primary" height={42} label={tm!.mode === "move" ? "Move" : "Merge"} onPress={() => run(confirm)} /></> : null}</View> : null}
+        {confirm ? <><Btn label="Cancel" height={42} onPress={() => setConfirm(null)} /><Btn kind="primary" height={42} label={tm!.mode === "move" ? "Move" : "Merge"} onPress={() => run(confirm)} /></> : null}</Callout> : null}
       <View style={{ flex: 1, flexDirection: "row", padding: 14, gap: 14 }}>
         {/* the floor */}
         <View style={{ flex: 1 }}>
