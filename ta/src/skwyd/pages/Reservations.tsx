@@ -1,7 +1,7 @@
 // Reservations: table bookings for a store at a time, for a party, on its tables (Manage → Stores → Sections & Tables).
 // The day's bookings by time; the register shows the next ones on its Tables screen and seats them. Times are the business's (Account → Time Zone).
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from "@/components/tremor/Dialog";
-import { RiAddLine, RiArrowLeftSLine, RiArrowRightSLine, RiCloseLine } from "@remixicon/react";
+import { RiAddLine, RiArrowLeftSLine, RiArrowRightSLine, RiCloseLine, RiGlobalLine } from "@remixicon/react";
 import { FilterSelect, inSel, selList } from "@/components/tremor/data-table/FilterSelect";
 import { Searchbar } from "@/components/tremor/Searchbar";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
@@ -16,6 +16,9 @@ import { useAuth } from "@/lib/auth-context";
 import { newId, put, type Row } from "@/lib/db";
 import { cx } from "@/components/tremor/utils";
 import { useState } from "react";
+import { Switch } from "@/components/tremor/Switch";
+import { Label } from "@/components/tremor/Label";
+import { Checkbox } from "@/components/tremor/Checkbox";
 import { type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
 import { askYes } from "../ui/confirm-lib";
@@ -38,7 +41,7 @@ const hm = (t: string, tz: string) => { const w = wall(t, tz); return p2(w.h) + 
 const tablesAt = (s: S, b: string) => (((s.settings.find(x => x.id === "tables") || {}) as any)[b] || []).map((t: any) => ({ name: String(t?.name || "").trim(), section: t?.section || "", seats: +t?.seats || 0 })).filter((t: any) => t.name) as { name: string; section: string; seats: number }[];
 export default function ReservationsPage() {
   const s = useS(["reservations", "branches", "brands", "settings"]), { staff } = useAuth();
-  const [day, setDay] = useState(""), [tab, setTab] = useState("booked"), [br, setBr] = useState(""), [brand, setBrand] = useState(""), [q, setQ] = useState(""), [form, setForm] = useState<Row | null | undefined>(undefined);
+  const [day, setDay] = useState(""), [tab, setTab] = useState("booked"), [br, setBr] = useState(""), [brand, setBrand] = useState(""), [q, setQ] = useState(""), [form, setForm] = useState<Row | null | undefined>(undefined), [cfgOpen, setCfgOpen] = useState(false);
   if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const tz = tzOf(s.settings.find(x => x.id === "company")), d = day || today(tz);
   const stores = s.branches.filter(b => live(b) && b.active !== false && inSel(brand, b.brandId)), qq = q.trim().toLowerCase();
@@ -64,6 +67,7 @@ export default function ReservationsPage() {
             <Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search name or phone..." value={q} onChange={e => setQ(e.target.value)} />
             <FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setBr(""); }} all="All Brands" options={s.brands.filter(b => !b.deleted).map(b => ({ value: String(b.id), label: String(b.name) }))} />
             <FilterSelect multiple title="Store" value={br} onChange={v => setBr(v)} all="All Stores" options={stores.map(b => ({ value: String(b.id), label: String(b.name) }))} />
+            <Button type="button" variant="secondary" onClick={() => setCfgOpen(true)} className="gap-2"><RiGlobalLine className="size-5" />Online Booking{bookCfg(s).online ? <Badge variant="success" className="ms-1">On</Badge> : null}</Button>
             <Button type="button" onClick={() => setForm(null)} className="gap-2"><RiAddLine className="size-5" />New Reservation</Button></div>
         </div>
         <SegTabs value={tab} onChange={setTab} items={[["booked", `Booked (${n("booked")})`], ["seated", `Seated (${n("seated")})`], ["other", `No-show & Cancelled (${n("other")})`], ["all", `All (${n("all")})`]]} />
@@ -84,6 +88,7 @@ export default function ReservationsPage() {
                   : <Button type="button" variant="ghost" onClick={e => { e.stopPropagation(); void setStatus(r, "booked"); }} className="px-2.5 py-1.5">Back to Booked</Button>}</div></TableCell></TableRow>)}</TableBody></Table>}
         </div>
       </div>
+      {cfgOpen && <BookSettings s={s} onClose={() => setCfgOpen(false)} />}
       {form !== undefined && <ResForm r={form} s={s} tz={tz} day={d} by={who(staff)} onClose={() => setForm(undefined)} />}
     </>
   );
@@ -91,7 +96,7 @@ export default function ReservationsPage() {
 
 function ResForm({ r, s, tz, day, by, onClose }: { r: Row | null; s: S; tz: string; day: string; by: string; onClose: () => void }) {
   const stores = s.branches.filter(b => live(b) && b.active !== false);
-  const [v, setV] = useState({ br: r?.branchId || (stores.length === 1 ? stores[0].id : ""), date: r ? wall(r.at, tz).date : day, time: r ? hm(r.at, tz) : "19:00", party: String(r?.party ?? 2), minutes: String(r?.minutes ?? 90),
+  const [v, setV] = useState({ br: r?.branchId || (stores.length === 1 ? stores[0].id : ""), date: r ? wall(r.at, tz).date : day, time: r ? hm(r.at, tz) : "19:00", party: String(r?.party ?? 2), minutes: String(r?.minutes ?? bookCfg(s).kept),
     name: r?.customerName || "", phone: r?.phone || "", notes: r?.notes || "" }), [tbl, setTbl] = useState<string[]>(r?.tables || []);
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false), set = (k: string, x: string) => { setErr(""); setV(p => ({ ...p, [k]: x })); };
   const tables = v.br ? tablesAt(s, v.br) : [], secs = [...new Set(tables.map(t => t.section))];
@@ -131,6 +136,50 @@ function ResForm({ r, s, tz, day, by, onClose }: { r: Row | null; s: S; tz: stri
           <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
             {r && r.status !== "cancelled" && <Button variant="destructive" type="button" className="sm:me-auto" onClick={async () => { if (!(await askYes(`Cancel the reservation for ${r.customerName || r.phone || "this guest"}?`, "Cancel Reservation", true))) return; try { await put("reservations", r.id, { status: "cancelled" }); toast("Reservation cancelled"); onClose(); } catch { toast("Couldn't cancel the reservation.", "error"); } }}>Cancel Reservation</Button>}
             <Button variant="secondary" type="button" onClick={onClose}>Close</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
+        </form>
+        <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+    </Dialog>);
+}
+
+/** online booking (settings "reservations"): the ordering page's Book a Table, with its defaults; the server reads the same document */
+const BOOK_DEF = { online: false, branchIds: [] as string[], slot: 30, kept: 90, maxParty: 8, maxGuests: 0, lead: 60, days: 30, note: "" };
+const bookCfg = (s: S) => ({ ...BOOK_DEF, ...((s.settings.find(x => x.id === "reservations") || {}) as Partial<typeof BOOK_DEF>) });
+
+function BookSettings({ s, onClose }: { s: S; onClose: () => void }) {
+  const c0 = bookCfg(s), stores = s.branches.filter(b => live(b) && b.active !== false);
+  const [v, setV] = useState({ ...c0, slot: String(c0.slot), kept: String(c0.kept), maxParty: String(c0.maxParty), maxGuests: String(c0.maxGuests || ""), lead: String(c0.lead), days: String(c0.days) });
+  const [on, setOn] = useState<string[]>(c0.branchIds || []), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
+  const set = (k: string, x: any) => { setErr(""); setV(p => ({ ...p, [k]: x })); };
+  const num = (x: string, lo: number, hi: number, d: number) => { const n = Math.round(+x); return x.trim() === "" || isNaN(n) ? d : Math.min(hi, Math.max(lo, n)); };
+  async function save() {
+    const d = { online: !!v.online, branchIds: on.filter(id => stores.some(b => b.id === id)), slot: num(v.slot, 15, 120, 30), kept: num(v.kept, 15, 720, 90), maxParty: num(v.maxParty, 1, 500, 8),
+      maxGuests: num(v.maxGuests, 0, 100000, 0), lead: num(v.lead, 0, 10080, 60), days: num(v.days, 1, 180, 30), note: String(v.note || "").trim().slice(0, 500) };
+    setBusy(true);
+    try { await put("settings", "reservations", d); toast(d.online ? "Online booking is on" : "Online booking saved"); onClose(); }
+    catch { setErr("Couldn't save. Only owners and admins can change online booking."); } finally { setBusy(false); }
+  }
+  return (
+    <Dialog open onOpenChange={o => !o && onClose()}>
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] w-full gap-4 overflow-y-auto overscroll-contain text-sm text-gray-700 dark:text-gray-300 sm:max-w-2xl" aria-describedby={undefined}>
+        <DialogHeader className="pr-8"><DialogTitle>Online Booking</DialogTitle></DialogHeader>
+        <form className="mt-4 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); void save(); }}>
+          <div className="col-span-full flex items-start gap-3"><Switch id="bkOn" checked={!!v.online} onCheckedChange={x => set("online", x)} />
+            <Label htmlFor="bkOn" className="cursor-pointer"><span className="block font-medium text-gray-900 dark:text-gray-50">Customers can book a table on your ordering page</span>
+              <span className="text-gray-500 dark:text-gray-400">A Book a Table link shows on each brand's page. Customers sign in, as for orders; bookings come here and to the register.</span></Label></div>
+          <F l="Stores" full help="None ticked: every store of the brand.">
+            <div className="flex flex-wrap gap-x-5 gap-y-2">{stores.map(b => <Label key={b.id} className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+              <Checkbox checked={on.includes(b.id)} onCheckedChange={x => setOn(x ? [...on, b.id] : on.filter(id => id !== b.id))} />{b.name}</Label>)}</div></F>
+          <F l="Times Every" help="Minutes between the times shown, from opening (15 to 120)."><Input type="number" inputMode="numeric" min={15} max={120} step={15} value={v.slot} onChange={e => set("slot", e.target.value)} /></F>
+          <F l="Table Kept For" help="Minutes per booking; also the default for new reservations."><Input type="number" inputMode="numeric" min={15} max={720} step={15} value={v.kept} onChange={e => set("kept", e.target.value)} /></F>
+          <F l="Largest Party Online" help="Bigger groups are asked to call."><Input type="number" inputMode="numeric" min={1} max={500} value={v.maxParty} onChange={e => set("maxParty", e.target.value)} /></F>
+          <F l="Guests at Once, per Store" help="A time is full when bookings then reach this. Empty: no limit."><Input type="number" inputMode="numeric" min={0} placeholder="No limit" value={v.maxGuests} onChange={e => set("maxGuests", e.target.value)} /></F>
+          <F l="Book at Least" help="Minutes before the time."><Input type="number" inputMode="numeric" min={0} max={10080} step={15} value={v.lead} onChange={e => set("lead", e.target.value)} /></F>
+          <F l="Book up To" help="Days ahead."><Input type="number" inputMode="numeric" min={1} max={180} value={v.days} onChange={e => set("days", e.target.value)} /></F>
+          <F l="Note for Customers" full><Textarea rows={2} maxLength={500} placeholder="e.g. We keep tables for 15 minutes after the booked time." value={v.note} onChange={e => set("note", e.target.value)} /></F>
+          <p className="col-span-full text-gray-500 dark:text-gray-400">Times follow each store's opening hours (Manage → Stores), with the last one 30 minutes before closing.</p>
+          {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}
+          <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
+            <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
         </form>
         <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);

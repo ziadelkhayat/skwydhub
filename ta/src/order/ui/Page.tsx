@@ -6,6 +6,7 @@ import { Toaster } from "@/components/tremor/Toaster";
 import { sub } from "../lib/logic";
 import { useOrder } from "../lib/store";
 import { AcctSheet, AuthSheet, FavsSheet, OrdersSheet, UMenu } from "./Account";
+import { BookingsSheet, BookSheet } from "./Book";
 import { BasketSheet, CheckoutSheet, CustSheet } from "./Cart";
 import { InstallBar, QrScan, ToTop } from "./Extras";
 import { useSharedItem } from "./shared-item";
@@ -41,7 +42,7 @@ export function Page({ closed }: { closed: boolean }) {
           <ToTop raised={has} />
           <InstallBar />
           <ItemPage /><CustSheet /><BasketSheet /><CheckoutSheet /><LocSheet /><TypeSheet />
-          <AuthSheet /><AcctSheet /><UMenu /><FavsSheet Card={({ p }) => <ItemCard p={p} grid={false} />} /><OrdersSheet /><TrackPage />
+          <AuthSheet /><AcctSheet /><UMenu /><FavsSheet Card={({ p }) => <ItemCard p={p} grid={false} />} /><OrdersSheet /><TrackPage /><BookSheet /><BookingsSheet />
           {scan && <QrScan onClose={() => setScan(false)} />}
         </>}
       <Toaster />

@@ -11,7 +11,7 @@ import type { Addr, CartLine, Menu, Mode, PastOrder, Product, Profile } from "./
 
 export interface Draft extends Partial<Addr> { forNew?: boolean; edit?: boolean; back?: boolean }
 export type Sheet =
-  | { k: "type" } | { k: "umenu" } | { k: "basket" } | { k: "checkout" } | { k: "favs" } | { k: "orders" }
+  | { k: "type" } | { k: "umenu" } | { k: "basket" } | { k: "checkout" } | { k: "favs" } | { k: "orders" } | { k: "book" } | { k: "bookings" }
   | { k: "loc"; view: "main" | "map" | "form"; draft?: Draft; ret?: "checkout" | "acct" | "" }
   | { k: "auth"; view: "in" | "code" | "up"; msg?: string }
   | { k: "acct"; view: "home" | "profile" | "addrs" | "loyal"; msg?: string }

@@ -1,5 +1,5 @@
 // Signing in (a code on WhatsApp), completing the account, My account (profile, addresses, loyalty), the account menu, favorites and past orders.
-import { RiAddLine, RiArrowRightSLine, RiBuilding2Line, RiDeleteBinLine, RiFileList3Line, RiGift2Line, RiHeart3Fill, RiHeart3Line, RiHistoryLine, RiHome4Line, RiLogoutBoxRLine, RiMapPin2Line, RiPencilLine, RiStarLine, RiTimeLine, RiUser3Line } from "@remixicon/react";
+import { RiAddLine, RiArrowRightSLine, RiBuilding2Line, RiDeleteBinLine, RiFileList3Line, RiGift2Line, RiHeart3Fill, RiHeart3Line, RiHistoryLine, RiHome4Line, RiLogoutBoxRLine, RiMapPin2Line, RiPencilLine, RiStarLine, RiTimeLine, RiUser3Line, RiCalendarEventLine } from "@remixicon/react";
 import { useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { Badge } from "@/components/tremor/Badge";
@@ -16,6 +16,7 @@ import { useOrder } from "../lib/store";
 import type { Addr, PastOrder, Product } from "../lib/types";
 import { Err, Field, Note, PhoneField } from "./Fields";
 import { Row, Sheet } from "./Sheet";
+import { useBookInfo } from "../lib/book";
 import { setRef } from "@/lib/util";
 
 const phE164 = (v: string) => "+" + String(v || "").replace(/\D/g, "");
@@ -173,7 +174,8 @@ export function AcctSheet() {
 /** the account button's menu: Your orders, Favorites, Loyalty, Account */
 export function UMenu() {
   const o = useOrder(), open = o.sheet?.k === "umenu";
-  const rows: [string, React.ReactNode, () => void][] = [["Your orders", <RiHistoryLine key="o" />, () => o.setSheet({ k: "orders" })], ["Favorites", <RiHeart3Line key="f" />, () => o.setSheet({ k: "favs" })],
+  const book = useBookInfo();
+  const rows: [string, React.ReactNode, () => void][] = [["Your orders", <RiHistoryLine key="o" />, () => o.setSheet({ k: "orders" })], ...(book?.online ? [["Your bookings", <RiCalendarEventLine key="b" />, () => o.setSheet({ k: "bookings" })]] as [string, React.ReactNode, () => void][] : []), ["Favorites", <RiHeart3Line key="f" />, () => o.setSheet({ k: "favs" })],
     ["Loyalty", <RiGift2Line key="l" />, () => o.openAcct("loyal")], ["Account", <RiUser3Line key="a" />, () => o.openAcct("home")]];
   return <Sheet open={open} onClose={() => o.setSheet(null)} title={o.prof?.first_name ? "Hi " + o.prof.first_name : "Your account"}>
     <div className={rowList}>{rows.map(([t, ic, f]) => <Row key={t} icon={ic} title={t} onClick={f} right={<RiArrowRightSLine className="size-5 text-gray-500 dark:text-gray-400" />} />)}</div>

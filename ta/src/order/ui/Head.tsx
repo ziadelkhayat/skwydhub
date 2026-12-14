@@ -1,5 +1,5 @@
 // The top of the page: cover, order type and account buttons, where the order goes (address or store), the brand card, contact links, banner.
-import { RiArrowDownSLine, RiArrowRightSLine, RiChat3Line, RiErrorWarningLine, RiFacebookCircleLine, RiGlobalLine, RiInstagramLine, RiMapPin2Line, RiMegaphoneLine, RiPhoneLine, RiQrScan2Line, RiTiktokLine, RiTimeLine } from "@remixicon/react";
+import { RiArrowDownSLine, RiCalendarEventLine, RiArrowRightSLine, RiChat3Line, RiErrorWarningLine, RiFacebookCircleLine, RiGlobalLine, RiInstagramLine, RiMapPin2Line, RiMegaphoneLine, RiPhoneLine, RiQrScan2Line, RiTiktokLine, RiTimeLine } from "@remixicon/react";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
@@ -10,6 +10,7 @@ import { qrBranch } from "../lib/data";
 import { addrLine, bcfg, modeOn, modesOn } from "../lib/logic";
 import { useOrder } from "../lib/store";
 import { MODE_ICON, useOpen } from "./head-lib";
+import { useBookInfo } from "../lib/book";
 
 const pill = "inline-flex h-10 items-center gap-2 rounded-full border border-gray-200 bg-white/95 px-3.5 text-sm font-semibold text-gray-900 shadow-xs backdrop-blur dark:border-gray-800 dark:bg-gray-950/90 dark:text-gray-50";
 // the same pill drawn by Tremor's Button (secondary), kept looking like the pill when it can't be pressed
@@ -69,9 +70,10 @@ export function Head({ onScan }: { onScan: () => void }) {
   const b = m.branches.find(x => x.id === curBranch), cs = String(m.cfg.cuisines || "").split(/\s*[,·•|]\s*/).map(x => x.trim()).filter(Boolean);
   const tags = cs.length ? cs : String(m.cfg.tagline || "").split(/\s*[·•|]\s*/).filter(Boolean);
   const link = "relative inline-flex items-center gap-1 after:absolute after:-inset-x-1.5 after:-inset-y-2.5 after:content-[''] text-sm font-medium text-blue-600 hover:underline dark:text-blue-400 [&>svg]:size-4";
-  const links: ReactNode[] = [];
+  const links: ReactNode[] = [], book = useBookInfo();
   if (mode === "delivery" && zone?.eta) links.push(<span key="eta" className="inline-flex items-center gap-1 text-sm text-gray-600 dark:text-gray-400"><RiTimeLine className="size-4" />~{zone.eta} min</span>);
   if (mode === "takeaway" && b && bcfg(m, b.id).prep) links.push(<span key="prep" className="inline-flex items-center gap-1 text-sm text-gray-600 dark:text-gray-400"><RiTimeLine className="size-4" />Ready in ~{bcfg(m, b.id).prep} min</span>);
+  if (book?.online) links.push(<button key="book" type="button" className={link} onClick={() => o.setSheet({ k: "book" })}><RiCalendarEventLine />Book a table</button>);
   if (s.phone) links.push(<a key="ph" className={link} href={"tel:" + String(s.phone).replace(/[^\d+]/g, "")}><RiPhoneLine />Call</a>);
   if (wa) links.push(<a key="wa" className={link} href={"https://wa.me/" + wa} target="_blank" rel="noopener"><RiChat3Line />WhatsApp</a>);
   if (s.instagram) links.push(<a key="ig" className={link} href={url(s.instagram, "https://instagram.com/")} target="_blank" rel="noopener"><RiInstagramLine />Instagram</a>);
