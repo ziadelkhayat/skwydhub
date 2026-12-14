@@ -34,7 +34,7 @@ const LIGHT = {
   violet: "#5925DC",
   ink3: "#475467",             // a count on a grey badge (dark gray-300)           // merged tables
 };
-export type Palette = typeof LIGHT;
+type Palette = typeof LIGHT;
 // the web POS's dark: classes for the same roles (Tailwind: gray-950 #030712, gray-900 #101828, gray-800 #1E2939, blue-500 #2B7FFF;
 // x/10 tints are worked out over gray-950 so they stay solid)
 const DARK: Palette = {
@@ -77,7 +77,7 @@ export const shadowLg = { shadowColor: "#000000", shadowOpacity: 0.2, shadowRadi
 
 // a table's colour on Tables shows how long it has been open: Free, then green, amber, orange and red, and violet for a merged table
 // (dark: the web POS's x-500/10 tints over gray-950 and x-400 text; the borders stay)
-export type TableAge = { l: string; bg: string; bd: string; tx: string };
+type TableAge = { l: string; bg: string; bd: string; tx: string };
 // the same Tailwind colours as the web POS Tables screen (Free: blue-50 with emerald text; emerald, amber, orange, red; violet for merged)
 const AGE_L: TableAge[] = [{ l: "Free", bg: "#EFF6FF", bd: "#DBEAFE", tx: "#009966" }, { l: "Under 15 min", bg: "#ECFDF5", bd: "#34D399", tx: "#007A55" }, { l: "15 – 30 min", bg: "#FFFBEB", bd: "#FBBF24", tx: "#B45309" },
   { l: "30 min – 1 hour", bg: "#FFF7ED", bd: "#F97316", tx: "#C2410C" }, { l: "Over 1 hour", bg: "#FEF2F2", bd: "#FB2C36", tx: "#C10007" }, { l: "Merged", bg: "#F5F3FF", bd: "#8B5CF6", tx: "#6D28D9" }];
