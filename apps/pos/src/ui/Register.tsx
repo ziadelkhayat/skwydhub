@@ -630,7 +630,7 @@ export function Register() {
       </Popover> : null}
 
       {more && (
-        <Pressable accessibilityLabel="Close menu" style={{ position: "absolute", inset: 0 } as any} onPress={() => setMore(false)}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close menu" style={{ position: "absolute", inset: 0 } as any} onPress={() => setMore(false)}>
           <View style={[menuSurface(), { position: "absolute", left: CART_W + PADX, bottom: 80, width: 280, padding: 6 }]}>
             <View style={{ paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderColor: C.line2, marginBottom: 4 }}><T w="s" size={15}>{cashier?.name || device!.name}</T><T size={12.5} color={C.mut}>{[branch?.name, device!.name].filter(Boolean).join(" · ")}</T></View>
             <MenuItem icon="till" label={openShift(x) ? "Close Till" : "Open Till"} onPress={() => { setMore(false); if (!can(S, cashier, "pos_shift")) return say("Your role doesn't allow opening or closing the till."); tillDlg(); }} />
