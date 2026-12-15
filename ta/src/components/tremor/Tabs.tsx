@@ -83,7 +83,7 @@ function getVariantStyles(tabVariant: TabsListVariant) {
         // base
         "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1 text-sm font-medium ring-1 ring-inset transition-all",
         // text color
-        "text-gray-500 dark:text-gray-400",
+        "text-gray-600 dark:text-gray-400",   // gray-600: gray-500 on the gray-100 strip was 4.39:1
         // hover
         "hover:text-gray-700 dark:hover:text-gray-200",
         // ring

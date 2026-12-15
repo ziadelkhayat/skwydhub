@@ -79,7 +79,7 @@ export const AR: Record<string, string> = {
   "No charges for this order type. Add them in the back office under Manage → Charges.": "لا رسوم لهذا النوع من الطلبات. أضفها من لوحة التحكم في الإدارة ← الرسوم.",
   "No order tags yet. Add them in the back office under Manage → Tags.": "لا توجد وسوم للطلبات بعد. أضفها من لوحة التحكم في الإدارة ← الوسوم.",
   "Tags saved": "تم حفظ الوسوم", "tags saved": "تم حفظ الوسوم", "Couldn't save the tags.": "تعذّر حفظ الوسوم.",
-  "Edit": "تعديل", "Delete": "حذف", "Close": "إغلاق", "OK": "حسناً", "Enter": "إدخال", "Other…": "أخرى…", "Type the reason": "اكتب السبب", "Answer": "الرد",
+  "Edit": "تعديل", "Delete": "حذف", "Close": "إغلاق", "Notifications": "الإشعارات", "OK": "حسناً", "Enter": "إدخال", "Other…": "أخرى…", "Type the reason": "اكتب السبب", "Answer": "الرد",
   "Accept": "قبول", "Decline": "رفض", "Decline Order": "رفض الطلب", "Cancel Order": "إلغاء الطلب", "Cancel Draft": "إلغاء المسودة", "Void Order": "إبطال الطلب", "Are you sure?": "هل أنت متأكد؟",
   "Accept it when the store opens, or decline it.": "اقبله عند فتح الفرع، أو ارفضه.", "Save it as a draft and send it when the store opens.": "احفظه كمسودة وأرسله عند فتح الفرع.",
   "{x} is closed now": "{x} مغلق الآن", "closed now": "مغلق الآن",
@@ -112,7 +112,7 @@ export const AR: Record<string, string> = {
   "No items.": "لا أصناف.", "No orders match these filters.": "لا توجد طلبات تطابق هذه الفلاتر.", "No results.": "لا نتائج.", "Note:": "ملاحظة:", "Open": "فتح", "Open Customer": "فتح العميل",
   "Opened At": "وقت الفتح", "Order Number": "رقم الطلب", "Order Type": "نوع الطلب", "Original Order": "الطلب الأصلي", "Payment": "الدفع", "Payment Type": "طريقة الدفع", "Quantity": "الكمية",
   "Reason": "السبب", "Remove {x} filter": "إزالة فلتر {x}", "Reorder {x}": "إعادة ترتيب {x}", "Return Reason": "سبب الإرجاع", "Returned Items": "الأصناف المرتجعة", "Returns": "المرتجعات",
-  "Row actions": "إجراءات الصف", "Sales Channel": "قناة البيع", "Search...": "بحث...", "Select all": "تحديد الكل", "Select row": "تحديد الصف", "Stock": "المخزون",
+  "Row actions": "إجراءات الصف", "Sales Channel": "قناة البيع", "Channel": "القناة", "Search...": "بحث...", "Select all": "تحديد الكل", "Select row": "تحديد الصف", "Stock": "المخزون",
   "Table {n}": "طاولة {n}", "Tendered": "المبلغ المدفوع", "This order wasn't found.": "لم يتم العثور على هذا الطلب.", "Time": "الوقت", "Value": "القيمة", "View": "عرض",
   "Void Reason": "سبب الإبطال", "Voided Items": "الأصناف الملغاة", "Wasted": "تالف", "You don't have orders here": "لا توجد طلبات هنا", "You don't have orders today": "لا توجد طلبات اليوم",
 
