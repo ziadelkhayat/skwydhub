@@ -15,7 +15,11 @@ import { live, useS } from "./crud-lib";
 // name, so a whole menu can be filled in at once. Arabic screens (ordering site, call center, orders) show the Arabic name
 // where there is one and the English name where it is left blank.
 export type ArKind = "categories" | "products" | "modifiers" | "modifier_options";
-const KINDS: [ArKind, string][] = [["categories", "Categories"], ["products", "Items"], ["modifiers", "Modifiers"], ["modifier_options", "Options"]];
+// "menus": the categories of each sales channel menu (Web Ordering, Call Center, POS, marketplaces), which keep their own copies
+type Tab = ArKind | "menus";
+const KINDS: [Tab, string][] = [["categories", "Categories"], ["menus", "Menu Categories"], ["products", "Items"], ["modifiers", "Modifiers"], ["modifier_options", "Options"]];
+const colOf = (t: Tab): ArKind => t === "menus" ? "categories" : t;
+const CH_KIND: Record<string, string> = { pos: "POS", callcenter: "Call Center", online: "Web Ordering" };
 const byName = (a: Row, b: Row) => String(a.name || "").localeCompare(String(b.name || ""));
 
 export function ArNamesButton({ kind }: { kind: ArKind }) {
@@ -28,14 +32,15 @@ export function ArNamesButton({ kind }: { kind: ArKind }) {
 }
 
 function ArNamesDialog({ kind, onClose }: { kind: ArKind; onClose: () => void }) {
-  const s = useS(KINDS.map(k => k[0]));
-  const [tab, setTab] = useState<ArKind>(kind), [q, setQ] = useState(""), [missing, setMissing] = useState(false);
+  const s = useS(["categories", "products", "modifiers", "modifier_options", "brands", "settings"]);
+  const [tab, setTab] = useState<Tab>(kind), [q, setQ] = useState(""), [missing, setMissing] = useState(false);
   const [draft, setDraft] = useState<Record<string, string>>({}), [busy, setBusy] = useState(false), [done, setDone] = useState(0);
   const key = (k: ArKind, id: string) => k + ":" + id;
-  const rowsOf = (k: ArKind) => !s ? [] : s[k].filter(r => live(r) && !(k === "categories" && r.channel)).sort(byName);
+  const rowsOf = (k: Tab) => !s ? [] : s[colOf(k)].filter(r => live(r) && (k === "menus" ? !!r.channel : !(k === "categories" && r.channel))).sort(byName);
   // a row counts as missing from what is saved, so it doesn't jump out of the "Missing only" list while it is being typed
-  const left = (k: ArKind) => rowsOf(k).filter(r => !String(r.nameAr || "").trim()).length;
-  const sub = (r: Row) => !s ? "" : tab === "products" ? s.categories.find(c => c.id === r.categoryId)?.name || "" : tab === "modifier_options" ? s.modifiers.find(m => m.id === r.modifierId)?.name || "" : "";
+  const left = (k: Tab) => rowsOf(k).filter(r => !String(r.nameAr || "").trim()).length;
+  const chName = (c: string) => ((s?.settings.find(x => x.id === "sales_channels") as any)?.list || []).find((x: any) => (x.code || x.kind) === c)?.name || CH_KIND[c] || (c.startsWith("int_") ? "Marketplace" : c);
+  const sub = (r: Row) => !s ? "" : tab === "menus" ? [chName(String(r.channel)), s.brands.find(b => b.id === r.brandId)?.name].filter(Boolean).join(" · ") : tab === "products" ? s.categories.find(c => c.id === r.categoryId)?.name || "" : tab === "modifier_options" ? s.modifiers.find(m => m.id === r.modifierId)?.name || "" : "";
   const qt = q.trim().toLowerCase();
   const list = rowsOf(tab).filter(r => (!missing || !String(r.nameAr || "").trim()) && (!qt || (r.name + " " + (r.nameAr || "") + " " + sub(r)).toLowerCase().includes(qt)));
   const changes = !s ? [] : Object.entries(draft).map(([k, v]) => { const [col, id] = k.split(":") as [ArKind, string], r = s[col].find(x => x.id === id);
@@ -58,7 +63,7 @@ function ArNamesDialog({ kind, onClose }: { kind: ArKind; onClose: () => void })
         <div className="space-y-4 border-b border-gray-200 p-6 pb-4 dark:border-gray-800">
           <DialogHeader className="pe-8 gap-1 sm:gap-2"><DialogTitle>Arabic Names</DialogTitle>
             <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">Arabic screens show the Arabic name. Where it is blank, they show the English name.</DialogDescription></DialogHeader>
-          <SegTabs value={tab} onChange={v => setTab(v as ArKind)} items={KINDS.map(([k, l]) => [k, <span key={k}>{l}{s && left(k) ? <span className="ms-1.5 text-xs text-gray-500 dark:text-gray-400">({left(k)} missing)</span> : null}</span>])} />
+          <SegTabs value={tab} onChange={v => setTab(v as Tab)} items={KINDS.map(([k, l]) => [k, <span key={k}>{l}{s && left(k) ? <span className="ms-1.5 text-xs text-gray-500 dark:text-gray-400">({left(k)} missing)</span> : null}</span>])} />
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <Input type="search" placeholder="Search" aria-label="Search names" value={q} onChange={e => setQ(e.target.value)} className="sm:flex-1" />
             <div className="flex items-center gap-2"><Switch id="ar-missing" checked={missing} onCheckedChange={setMissing} /><Label htmlFor="ar-missing">Missing only</Label></div>
@@ -67,7 +72,7 @@ function ArNamesDialog({ kind, onClose }: { kind: ArKind; onClose: () => void })
         <div className="min-h-0 flex-1 overflow-y-auto px-6">
           {!s ? <p className="py-10 text-center text-gray-500 dark:text-gray-400">Loading…</p>
             : !list.length ? <p className="py-10 text-center text-gray-500 dark:text-gray-400">{missing && !q.trim() ? "Every one has an Arabic name." : "Nothing matches."}</p>
-            : <ul className="divide-y divide-gray-200 dark:divide-gray-800">{list.map(r => { const k = key(tab, r.id), v = draft[k] ?? String(r.nameAr || ""), sb = sub(r);
+            : <ul className="divide-y divide-gray-200 dark:divide-gray-800">{list.map(r => { const k = key(colOf(tab), r.id), v = draft[k] ?? String(r.nameAr || ""), sb = sub(r);
               return <li key={k} className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-2 sm:items-center sm:gap-4">
                 <label htmlFor={"ar-" + k} className="min-w-0"><span className="block truncate font-medium text-gray-900 dark:text-gray-50">{r.name}</span>{sb && <span className="block truncate text-xs text-gray-500 dark:text-gray-400">{sb}</span>}</label>
                 <Input id={"ar-" + k} data-ar-name dir="rtl" lang="ar" placeholder="الاسم بالعربي" value={v} disabled={busy} enterKeyHint="next" onKeyDown={next} onChange={e => { const x = e.target.value; setDraft(d => ({ ...d, [k]: x })); }} />

@@ -74,7 +74,7 @@ export function BookSheet() {
               <span className="text-xs font-normal text-gray-500 dark:text-gray-400">{d.slice(8, 10)}-{d.slice(5, 7)}-{d.slice(0, 4)}</span></Button>; })}</div></Field>
           <Field label={tr("Time")}>{!slots ? <p className="text-sm text-gray-500 dark:text-gray-400">{tr("Finding free tables…")}</p>
             : !slots.length ? <p className="text-sm text-gray-500 dark:text-gray-400">{day === today ? tr("No times left today. Try another day.") : tr("No times left that day. Try another day.")}</p>
-            : <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">{slots.map(s => <Button key={s.at} type="button" variant="secondary" aria-pressed={s.at === at} disabled={!s.ok} onClick={() => { setErr(""); setAt(s.at); }}
+            : <div className="grid grid-cols-3 gap-2 min-[400px]:grid-cols-4 sm:grid-cols-6">{slots.map(s => <Button key={s.at} type="button" variant="secondary" aria-pressed={s.at === at} disabled={!s.ok} onClick={() => { setErr(""); setAt(s.at); }}
                 className={cx("h-10 px-0 tabular-nums", s.at === at && "border-blue-500 dark:border-blue-500", !s.ok && "line-through")} aria-label={timeLbl(new Date(s.at)) + (s.ok ? "" : ", full")}>{timeLbl(new Date(s.at))}</Button>)}</div>}</Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field id="bkName" label={tr("Name *")}><Input id="bkName" autoComplete="name" maxLength={120} value={name} onChange={e => setName(e.target.value)} /></Field>
