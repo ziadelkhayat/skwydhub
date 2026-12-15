@@ -152,6 +152,11 @@ export const AR: Record<string, string> = {
   "Unused rewards": "مكافآت غير مستخدمة", "Updated after": "حُدّث بعد", "What": "البيان", "{n} customer(s) imported": "تم استيراد {n} عميل", "{n} days ago": "منذ {n} يوم",
   "{n} row(s) with problems": "{n} صف فيه مشاكل", "…and {n} more": "…و{n} أخرى", "to add": "للإضافة", "to change": "للتعديل", "with problems (skipped)": "فيها مشاكل (تم تخطيها)",
   "e.g. 70123456": "مثال: 70123456", "e.g. VIP": "مثال: VIP", "On": "مفعّل",
+  // printed receipts and kitchen tickets (Brands → Settings → Print Language / Kitchen Print Language)
+  "VAT No. {x}": "الرقم الضريبي {x}", "Tel {x}": "هاتف {x}", "*** REFUND ***": "*** استرداد ***", "Ref {x}": "المرجع {x}", "Check {x}": "الفاتورة {x}",
+  "Refund of check {x}": "استرداد الفاتورة {x}", "Source: {x}": "المصدر: {x}", "Guests: {n}": "الضيوف: {n}", "{q} x {name}": "{q} × {name}", "discount {x}": "خصم {x}",
+  "Discount {n}%": "خصم {n}%", "Delivery fee": "رسوم التوصيل", "TOTAL {x}": "الإجمالي {x}", "Paid ({x})": "المدفوع ({x})", "Refunded ({x})": "المسترد ({x})",
+  "KITCHEN": "المطبخ", "ORDER #{n}": "طلب #{n}", "NOTE: {x}": "ملاحظة: {x}",
   // the walk-in waitlist and the merge with main
   "Pick a table for the guests ({n})": "اختر طاولة للضيوف ({n})", "Waitlist": "قائمة الانتظار", "Not enough balance. Pay this amount another way.": "الرصيد غير كافٍ. ادفع هذا المبلغ بطريقة أخرى.",
   "The cart has items that aren't saved. Clear the cart and seat the booking of {name}?": "في السلة أصناف غير محفوظة. هل تريد إفراغ السلة وإجلاس حجز {name}؟",

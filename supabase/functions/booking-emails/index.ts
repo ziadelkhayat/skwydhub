@@ -131,7 +131,8 @@ Deno.serve(async req => {
     if (!auth.startsWith("Bearer ")) return json({ error: "Sign in again." }, 401);
     const sb = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
     const { data, error } = await sb.rpc("skwyd_book_mail_test");
-    if (error) return json({ error: /not allowed/i.test(error.message) ? "Only the owner or an admin can send a test." : "Couldn't load the store." }, 403);
+    if (error) return /too many/i.test(error.message) ? json({ error: "You can send 5 tests an hour. Try again later." }, 429)
+      : json({ error: /not allowed/i.test(error.message) ? "Only the owner or an admin can send a test." : "Couldn't load the store." }, 403);
     const to: string[] = data?.storeEmails || [];
     if (!to.length) return json({ error: "Add a store address and save first." }, 400);
     if (!key) return json({ error: "Email sending isn't set up yet: add the RESEND_API_KEY secret in Supabase." }, 500);

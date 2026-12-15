@@ -18,7 +18,7 @@ insert into staff_users(id,name,company_id,user_id,role_ids,role_id) values
   ('usr_t_adm','Ada','co_eatout','00000000-0000-0000-0000-0000000000e6','[]',null), ('usr_t_cook','Cook','co_eatout',null,'[]',null);
 update staff_users set role = 'owner' where user_id = '00000000-0000-0000-0000-00000000000a';
 insert into staff_shifts(id,employee_id,day,start_time,end_time,published,company_id) values ('shf_t_draft','usr_t_cook','2026-12-20','09:00','17:00',false,'co_eatout');
-insert into settings(id,company_id,data) values ('payroll_2026-11','co_eatout','{"status":"draft"}') on conflict do nothing;
+insert into settings(id,company_id,data) values ('payroll_2026-11','co_eatout','{"status":"draft"}'), ('timeclock','co_eatout','{"log":[]}') on conflict do nothing;
 
 -- try(who, what, sql, should it work?)
 create function pg_temp.try(p_uid text, p_label text, p_sql text, p_ok boolean) returns text language plpgsql as $$

@@ -3,7 +3,7 @@
 \set ON_ERROR_STOP 1
 \pset tuples_only on
 
-insert into auth.users(id,email) values ('00000000-0000-0000-0000-0000000000d1','driver@eatout.test');
+insert into auth.users(id,email) values ('00000000-0000-0000-0000-0000000000d1','driver@eatout.test') on conflict (id) do nothing;
 insert into staff_users(id,name,company_id,app_uid,role_ids,leave_days) values ('usr_d1','Dani','co_eatout','00000000-0000-0000-0000-0000000000d1','[]',15);
 insert into payment_methods(id,name,type,company_id) values ('pm_cash_t','Cash','cash','co_eatout') on conflict do nothing;
 insert into orders(id,channel,company_id,branch_id,type,status,total,driver_id,driver_status,payment) values

@@ -14,7 +14,7 @@ create function pg_temp.kinds(p_res text) returns text language sql as $$
   select coalesce(string_agg(kind, ',' order by kind), '') from booking_mail where reservation_id = p_res and sent_at is null $$;
 
 -- two customers: one with an email on their account, one signed in by phone with none
-insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000b1', 'Rana@Example.com'), ('00000000-0000-0000-0000-0000000000b2', null) on conflict (id) do nothing;
+insert into auth.users (id, email, email_confirmed_at) values ('00000000-0000-0000-0000-0000000000b1', 'Rana@Example.com', now()), ('00000000-0000-0000-0000-0000000000b2', null, null) on conflict (id) do nothing;
 insert into settings (id, company_id, data) values ('reservations', 'co_eatout', '{"online":true,"slot":30,"kept":90,"maxParty":6,"lead":60,"days":30,"storeEmails":["Hamra@Example.com","not an email"]}')
   on conflict (id, company_id) do update set data = excluded.data;
 
