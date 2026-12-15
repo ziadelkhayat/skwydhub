@@ -134,6 +134,7 @@ export function DataTable<T>({
     getCoreRowModel: getCoreRowModel(), getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(), getSortedRowModel: getSortedRowModel(),
   });
+  const none = document.documentElement.classList.contains("bo") && !table.getRowModel().rows.length;   // Foodics empty list
   const search = searchPlaceholder !== false && groupOf(pathname)?.key !== "skManage" && !document.documentElement.classList.contains("bo") ?   // Foodics lists have no search box: they use Filter
     <Searchbar type="search" placeholder={tr(String(searchPlaceholder))} value={term}
               onChange={e => { setTerm(e.target.value); setGlobal(e.target.value); }}
@@ -174,9 +175,10 @@ export function DataTable<T>({
       </div>
 
       {/* the list scrolls inside its box so the column titles stay on top (sticky header) */}
-      <div className="relative max-h-[calc(100dvh-13rem)] min-h-40 overflow-auto">
+      <div className={cx("relative max-h-[calc(100dvh-13rem)] overflow-auto", !none && "min-h-40")}>
         <Table>
-          <TableHead>
+          {/* Foodics: an empty list shows only its note under the tabs, no column titles and no paging */}
+          {!none && <TableHead>
             {table.getHeaderGroups().map(hg => (
               <TableRow key={hg.id} className="border-y border-gray-200 dark:border-gray-800 in-[.bo]:border-t-0">
                 {hg.headers.map(h => (
@@ -188,7 +190,7 @@ export function DataTable<T>({
                 {!hideView && <TableHeaderCell className="sticky top-0 end-0 z-20 w-10 bg-white py-1 text-end dark:bg-gray-950"><ViewOptions table={table} icon /></TableHeaderCell>}
               </TableRow>
             ))}
-          </TableHead>
+          </TableHead>}
           <TableBody>
             {table.getRowModel().rows.length ? table.getRowModel().rows.map(row => (
               <TableRow key={row.id}
@@ -204,7 +206,7 @@ export function DataTable<T>({
                 ))}
               </TableRow>
             )) : (
-              <TableRow><TableCell colSpan={defs.length} className="h-24 text-center">{empty}</TableCell></TableRow>
+              <TableRow className={none ? "border-0" : undefined}><TableCell colSpan={defs.length + (hideView ? 0 : 1)} className={cx("h-24 text-center", none && "whitespace-normal")}>{empty}</TableCell></TableRow>
             )}
           </TableBody>
         </Table>
@@ -224,7 +226,7 @@ export function DataTable<T>({
           </CommandBar>
         )}
       </div>
-      <div className="in-[.bo]:px-5 in-[.bo]:py-3"><DataTablePagination table={table} pageSize={pageSize} selectable={!!bulk?.length} total={server?.total} /></div>
+      {!none && <div className="in-[.bo]:px-5 in-[.bo]:py-3"><DataTablePagination table={table} pageSize={pageSize} selectable={!!bulk?.length} total={server?.total} /></div>}
     </div>
   );
 }
