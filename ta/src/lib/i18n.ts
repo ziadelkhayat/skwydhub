@@ -10,6 +10,9 @@ const KEY = "skwydLang";
 const saved = (): Lang => { try { return localStorage.getItem(KEY) === "ar" ? "ar" : "en"; } catch { return "en"; } };
 let LANG: Lang = saved();
 const subs = new Set<() => void>();
+// another app that is in one language throughout (the POS: the signed-in employee's Language), and whether it shows the
+// menu's localized names (the employee's "Display localized names"); null: the back office, which goes page by page
+let ALL = false, LOC: boolean | null = null;
 
 /** the pages that are in Arabic so far (their path or the start of it) */
 const TRANSLATED = ["/call-center", "/call-center-order", "/orders", "/order", "/customers", "/customer"];
@@ -34,7 +37,18 @@ export const useLang = () => useSyncExternalStore(f => { subs.add(f); return () 
 
 
 /** Arabic on this page: the user's language is Arabic and the open page is translated. Pieces shared with other pages (and the POS) stay English there. */
-export const arPage = () => LANG === "ar" && translated(path());
+export const arPage = () => LANG === "ar" && (ALL || translated(path()));
+
+/** the POS: every screen in this language (and right to left in Arabic); localized: menu names in their localized (Arabic) form.
+ *  Kept on this device (posLang), so the PIN screen stays in the language of the last employee who signed in. */
+export function setAppLang(l?: string | null, localized?: boolean) {
+  const v: Lang = l === "ar" ? "ar" : "en", loc = !!localized; try { localStorage.setItem("posLang", v + (loc ? ":loc" : "")); } catch { /* private mode */ }
+  const same = ALL && v === LANG && loc === LOC; ALL = true; LANG = v; LOC = loc; apply(); if (!same) subs.forEach(f => f());
+}
+/** the POS's saved language, before anyone signs in */
+export function initAppLang() { let s = ""; try { s = localStorage.getItem("posLang") || ""; } catch { /* private mode */ } setAppLang(s.split(":")[0], s.endsWith(":loc")); }
+/** the language and localized-names setting together, for a key that redraws the POS when either changes */
+export const useAppLang = () => useSyncExternalStore(f => { subs.add(f); return () => { subs.delete(f); }; }, () => LANG + (LOC ? ":loc" : ""), () => LANG);
 const tx = (on: boolean, s: string, vars?: Record<string, string | number>) => {
   let r = on ? AR[s] ?? s : s;
   if (vars) for (const k in vars) r = r.split("{" + k + "}").join(String(vars[k]));
@@ -55,5 +69,5 @@ export const dLoc = () => (arPage() ? "ar-u-nu-latn" : "en-US");
 /** a name from the menu or settings: the Arabic one (Name Localized) in Arabic when it is filled in, else the main one */
 export const nm = (x?: object | null, frame?: boolean): string => {
   const r = (x || {}) as { name?: string | null; nameAr?: string | null; name_ar?: string | null }, ar = (r.nameAr || r.name_ar || "").trim();
-  return ((frame ? LANG === "ar" : arPage()) && ar) || r.name || "";
+  return ((LOC !== null ? LOC : frame ? LANG === "ar" : arPage()) && ar) || r.name || "";
 };
