@@ -11,7 +11,7 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Button } from "@/components/tremor/Button";
 import { useCol } from "@/lib/db";
-import { t as tr, nm, ltr, dLoc, arPage } from "@/lib/i18n";
+import { t as tr, tc, nm, ltr, dLoc, arPage } from "@/lib/i18n";
 import { sb } from "@/lib/supabase";
 import { money } from "@/lib/util";
 import { useEffect, useMemo, useState } from "react";
@@ -133,7 +133,7 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
 
   // the report in the page's language (screen and Print), or in English (en: the CSV export, read by other tools)
   const build = (all: any[], en = false): Built => {
-    const L = en ? fill : tr, N = (x: any) => en ? String(x?.name || "") : nm(x), D = (v: string) => en ? v : ltr(v);
+    const L = en ? fill : tr, Lc = (s: string, ctx: string) => en ? s : tc(s, ctx), N = (x: any) => en ? String(x?.name || "") : nm(x), D = (v: string) => en ? v : ltr(v);
     const H = (l: [string, string?, number?][]) => l.map(([a, b, c]) => [L(a), b ? L(b) : b, c] as [string, string?, number?]);
     const bName = (id?: string) => { const b = branches.find(b => b.id === id); return (b && N(b)) || "—"; };
     const chName = (c: string) => { if (CH[c]) return L(CH[c]); const x = ((sets.find(x => x.id === "sales_channels") as any)?.list || []).find((x: any) => (x.code || x.kind) === c); return x ? N(x) : String(c || "").startsWith("int_") ? "API" : cap(c || ""); };
@@ -207,7 +207,7 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
         foot: [L("Total"), "", "", "", sum(l, x => +x.orders || 0), money(sum(l, x => +x.sales || 0))] }; }
     if (rk === "shifts") { const l = R.slice().sort((a, b) => String(b.openedAt).localeCompare(String(a.openedAt)));
       return { title: L("Shifts"), head: H([["Store"], ["Device"], ["Cashier"], ["Opened At"], ["Closed At"], ["Orders", "", 1], ["Sales", "", 1], ["Opening Cash", "", 1], ["Expected Cash", "", 1], ["Counted Cash", "", 1], ["Difference", "", 1]]),
-        rows: l.map(x => [bName(x.branchId), devices.find(d => d.id === x.deviceId)?.name || "—", x.cashier || "—", dtm(x.openedAt), x.closedAt ? dtm(x.closedAt) : L("Open"), +x.orders || 0, money(+x.sales || 0), money(+x.openingCash || 0), x.closedAt ? money(+x.expectedCash || 0) : "—", x.closedAt ? (x.countedCash == null ? L("Not counted") : money(+x.countedCash)) : "—", x.closedAt ? (x.difference == null ? L("Not counted") : money(+x.difference)) : "—"]) }; }
+        rows: l.map(x => [bName(x.branchId), devices.find(d => d.id === x.deviceId)?.name || "—", x.cashier || "—", dtm(x.openedAt), x.closedAt ? dtm(x.closedAt) : Lc("Open", "status"), +x.orders || 0, money(+x.sales || 0), money(+x.openingCash || 0), x.closedAt ? money(+x.expectedCash || 0) : "—", x.closedAt ? (x.countedCash == null ? L("Not counted") : money(+x.countedCash)) : "—", x.closedAt ? (x.difference == null ? L("Not counted") : money(+x.difference)) : "—"]) }; }
     if (rk === "voids") { const l: any[][] = [];
       R.forEach(o => { const ref = o.status === "refund" && !o.invoiceNo ? "RET-" + String(o.returnNo || "").padStart(6, "0") : o.invoiceNo ? invNo(o.invoiceNo) : String(o.no || "—");
         if (o.status === "void") (o.items || []).forEach((i: any) => l.push([dtm(o.createdAt), bName(o.branchId), ref, L("Void order"), pName(i), +i.qty || 1, money((+i.price || 0) * (+i.qty || 1)), o.voidReason || "—", o.voidedBy || "—"]));
@@ -301,7 +301,7 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
       return { title: L("Reservations & Walk-ins"), head: H([[RBY.find(b => b[0] === rby)?.[1] || "Day"], ["Bookings", "Every booking made for the time, whatever happened to it", 1], ["Seated", "", 1], ["No-shows", "", 1], ["Cancelled", "", 1],
           ["No-show Rate", "No-shows / (seated + no-shows)", 1], ["Avg. Party", "Guests per booking", 1], ["Walk-ins", "Added to the register's waitlist", 1], ["Walk-ins Seated", "", 1], ["Left", "Walk-ins who left before a table was free", 1],
           ["Avg. Wait", "From joining the waitlist to sitting down", 1], ["Guests Seated", "Bookings and walk-ins", 1], ["Sales From Seated Tables", "Net sales of the dine-in order opened on their table when they sat down", 1]]),
-        rows: l.map(y => [rby === "day" ? D(dmy(y.k)) : rby === "hour" ? ampm(+y.k.slice(0, 2)) : rby === "dow" || rby === "source" ? L(y.k) : y.k, ...line(y)]), foot: [L("Total"), ...line(T)],
+        rows: l.map(y => [rby === "day" ? D(dmy(y.k)) : rby === "hour" ? ampm(+y.k.slice(0, 2)) : rby === "source" && y.k === "Online" ? Lc("Online", "booking") : rby === "dow" || rby === "source" ? L(y.k) : y.k, ...line(y)]), foot: [L("Total"), ...line(T)],
         kpis: [[L("Bookings"), String(T.book)], [L("Seated"), String(T.seated)], [L("No-show rate"), pc(T.ns, T.seated + T.ns)], [L("Booked online"), pc(online, T.book)],
           [L("Walk-ins"), String(T.walk)], [L("Average wait"), T.wseat ? L("{n} min", { n: Math.round(T.wait / T.wseat) }) : "—"], [L("Guests seated"), String(T.guests)], [L("Sales from seated tables"), money(T.sales)]] }; }
     if (rk === "menu") { const l = agg("product", ""), Q = sum(l, x => x.qty) || 1;
@@ -371,7 +371,7 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
         : !B ? <Card className="text-center text-sm text-gray-500 dark:text-gray-400">{tr("Loading report…")}</Card>
         : <>
           {B.kpis && B.rows.length > 0 && <div className="@container"><dl className="mb-6 grid grid-cols-2 gap-4 @2xl:grid-cols-3 @5xl:grid-cols-5">{B.kpis.map(([l, v, k]) => <Card key={l}>
-            <div className="flex items-center justify-between gap-2"><dt className="text-sm font-medium text-gray-500 dark:text-gray-400">{l}</dt>{delta(k)}</div><dd className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</dd></Card>)}</dl></div>}
+            <div className="flex items-center justify-between gap-2"><dt className="text-sm font-medium text-gray-500 dark:text-gray-400">{l}</dt>{delta(k)}</div><dd className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50"><span dir="ltr">{v}</span></dd></Card>)}</dl></div>}
           {B.series && B.rows.length > 0 && <Card className="mb-6 p-6">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{tr("Sales By Day")}</h3><p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{B.series.labels[0]} – {B.series.labels[B.series.labels.length - 1]}{prev ? " · " + tr("compared with the {n} days before", { n: nDays }) : ""}</p>
             <AreaChart className="mt-4 h-64" data={B.series!.labels.map((l: string, i: number) => ({ day: l, [tr("Sales")]: B.series!.values[i] }))} index="day" categories={[tr("Sales")]} colors={["blue"]} valueFormatter={v => money(v)} showLegend={false} yAxisWidth={axisW(B.series!.values)} /></Card>}
@@ -379,8 +379,8 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
             <div className="custom-scrollbar max-w-full overflow-x-auto">
               {!B.rows.length ? <EmptyState text={tr("No data to display")} />
                 : <Table className="min-w-full"><TableHead><TableRow>{B.head.map(([l, tip, num]) => <TableHeaderCell key={l} title={tip || undefined} className={(num ? " text-end" : "")}>{l}{tip ? <span className="ms-1 text-gray-500 dark:text-gray-400">ⓘ</span> : null}</TableHeaderCell>)}</TableRow></TableHead>
-                  <TableBody>{B.rows.map((r, i) => <TableRow key={i}>{r.map((c, j) => <TableCell key={j} className={"whitespace-nowrap" + (B.head[j]?.[2] ? " text-end" : j === 0 ? " font-medium text-gray-900 dark:text-gray-50" : "")}>{c}</TableCell>)}</TableRow>)}</TableBody>
-                  {B.foot && <TableFoot><TableRow>{B.foot.map((c, j) => <TableCell key={j} className={"whitespace-nowrap font-semibold text-gray-900 dark:text-gray-50" + (B.head[j]?.[2] ? " text-end" : "")}>{c}</TableCell>)}</TableRow></TableFoot>}</Table>}
+                  <TableBody>{B.rows.map((r, i) => <TableRow key={i}>{r.map((c, j) => <TableCell key={j} className={"whitespace-nowrap" + (B.head[j]?.[2] ? " text-end" : j === 0 ? " font-medium text-gray-900 dark:text-gray-50" : "")}>{B.head[j]?.[2] ? <span dir="ltr">{c}</span> : c}</TableCell>)}</TableRow>)}</TableBody>
+                  {B.foot && <TableFoot><TableRow>{B.foot.map((c, j) => <TableCell key={j} className={"whitespace-nowrap font-semibold text-gray-900 dark:text-gray-50" + (B.head[j]?.[2] ? " text-end" : "")}>{B.head[j]?.[2] ? <span dir="ltr">{c}</span> : c}</TableCell>)}</TableRow></TableFoot>}</Table>}
             </div>
           </div>
         </>}
