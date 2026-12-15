@@ -1,3 +1,4 @@
+import { TitleActions } from "@/components/shared/page-title";
 import { Card } from "@/components/tremor/Card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
 import { MdAdd, MdClose } from "react-icons/md";
@@ -46,10 +47,11 @@ export default function DeliveryZonesPage() {
       <Overview zones={s.zones.filter(z => live(z) && drawn(z) && inBS(s.branches, bs.brand, bs.store, z.branchId))} bName={bName} color={color} onOpen={z => setEdit(z)} />
       <Card className="overflow-hidden mt-6 p-0">
         <div className="flex flex-col gap-4 px-5 py-4 sm:px-6 xl:flex-row xl:items-center xl:justify-between">
-          <div className="flex flex-wrap items-center gap-2"><SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["deleted", "Deleted"]]} /><BrandStoreFilters brands={s.brands} stores={s.branches} {...bs} /></div>
-          <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center xl:w-auto">
+          <div className="flex flex-wrap items-center gap-2"><SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["deleted", "Deleted"]]} />
+            {/* Foodics: brand and store beside the page title, Create Delivery Zone there too; no search box */}
+            <TitleActions><BrandStoreFilters brands={s.brands} stores={s.branches} {...bs} /><Button type="button" onClick={() => setEdit(null)} className="gap-2"><MdAdd className="size-5" />{document.documentElement.classList.contains("bo") ? "Create Delivery Zone" : "Add Delivery Zone"}</Button></TitleActions></div>
+          <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center xl:w-auto in-[.bo]:hidden">
             <TInput type="search" className="flex-1 sm:w-64 sm:flex-initial" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} />
-            <Button type="button" onClick={() => setEdit(null)} className="gap-2"><MdAdd className="size-5" />Add Delivery Zone</Button>
           </div>
         </div>
         <div className="max-w-full overflow-x-auto border-t border-gray-200 dark:border-gray-800">
