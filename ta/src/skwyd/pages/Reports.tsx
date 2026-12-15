@@ -291,7 +291,7 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
       return { title: "Reservations & Walk-ins", head: [[RBY.find(b => b[0] === rby)?.[1] || "Day"], ["Bookings", "Every booking made for the time, whatever happened to it", 1], ["Seated", "", 1], ["No-shows", "", 1], ["Cancelled", "", 1],
           ["No-show Rate", "No-shows / (seated + no-shows)", 1], ["Avg. Party", "Guests per booking", 1], ["Walk-ins", "Added to the register's waitlist", 1], ["Walk-ins Seated", "", 1], ["Left", "Walk-ins who left before a table was free", 1],
           ["Avg. Wait", "From joining the waitlist to sitting down", 1], ["Guests Seated", "Bookings and walk-ins", 1], ["Sales From Seated Tables", "Net sales of the dine-in order opened on their table when they sat down", 1]],
-        rows: l.map(y => [rby === "day" ? dmy(y.k) : y.k, ...line(y)]), foot: ["Total", ...line(T)],
+        rows: l.map(y => [rby === "day" ? dmy(y.k) : rby === "hour" ? ((+y.k.slice(0, 2) % 12) || 12) + " " + (+y.k.slice(0, 2) < 12 ? "AM" : "PM") : y.k, ...line(y)]), foot: ["Total", ...line(T)],
         kpis: [["Bookings", String(T.book)], ["Seated", String(T.seated)], ["No-show rate", pc(T.ns, T.seated + T.ns)], ["Booked online", pc(online, T.book)],
           ["Walk-ins", String(T.walk)], ["Average wait", T.wseat ? Math.round(T.wait / T.wseat) + " min" : "—"], ["Guests seated", String(T.guests)], ["Sales from seated tables", money(T.sales)]] }; }
     if (rk === "menu") { const l = agg("product", ""), Q = sum(l, x => x.qty) || 1;
