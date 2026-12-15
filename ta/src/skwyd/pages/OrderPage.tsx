@@ -15,7 +15,7 @@ import { Head, Info, None, Sec } from "./Details";
 import { CHL, chkNo, ORD_ST, ordRef, srcOf, tel, TYPE_LBL, camel, useBizDate, bizDateTxt } from "./orders-lib";
 import { StatusDot } from "@/pos/ui/StatusDot";
 import { extraSt } from "@/pos/ui/status-lib";
-import { dLoc, nm, t as tr } from "@/lib/i18n";
+import { ltr, dLoc, nm, t as tr } from "@/lib/i18n";
 
 // a time in the business's time zone, like the business date beside it
 const tmIn = (tz: string) => (t?: string) => t && !isNaN(+new Date(t)) ? dmy(bizDateOf(t, tz)) + " " + new Date(t).toLocaleTimeString(dLoc(), { hour: "numeric", minute: "2-digit", timeZone: tz }) : "—";
@@ -58,8 +58,8 @@ export default function OrderPage() {
     {(o.customerName || o.phone || o.address) && <Sec title={tr("Customer")} act={o.customerId ? <Button type="button" variant="secondary" onClick={() => openWin("/customer?id=" + o.customerId)} className="gap-1.5 px-2.5 py-1.5">{tr("Open Customer")}</Button> : undefined}>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div><span className="block text-sm text-gray-500 dark:text-gray-400">{tr("Name")}</span><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{o.customerName || "—"}</b></div>
-        <div><span className="block text-sm text-gray-500 dark:text-gray-400">{tr("Phone")}</span>{o.phone ? <a className="text-sm font-medium text-blue-600 dark:text-blue-500" href={"tel:" + o.phone}>{tel(o.phone)}</a> : "—"}</div>
-        {o.address && <div><span className="block text-sm text-gray-500 dark:text-gray-400">{tr("Address")}</span><b className="text-sm font-medium break-words text-gray-900 dark:text-gray-50">{o.address}</b></div>}
+        <div><span className="block text-sm text-gray-500 dark:text-gray-400">{tr("Phone")}</span>{o.phone ? <a className="text-sm font-medium text-blue-600 dark:text-blue-500" href={"tel:" + o.phone}>{ltr(tel(o.phone))}</a> : "—"}</div>
+        {o.address && <div><span className="block text-sm text-gray-500 dark:text-gray-400">{tr("Address")}</span><b className="text-sm font-medium break-words text-gray-900 dark:text-gray-50"><bdi>{o.address}</bdi></b></div>}
       </div></Sec>}
 
     <Sec title={tr("Items")}>

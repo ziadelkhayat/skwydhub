@@ -7,6 +7,7 @@ import { Button } from "@/components/tremor/Button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { cx } from "@/components/tremor/utils";
 import { useState } from "react";
+import { t as tr } from "@/lib/i18n";
 
 export function PickMany({ label, opts, onAdd, className }: { label: string; opts: { id: string; name: string; sub?: string }[]; onAdd: (ids: string[]) => void; className?: string }) {
   const [open, setOpen] = useState(false), [q, setQ] = useState(""), [on, setOn] = useState<string[]>([]);
@@ -22,19 +23,19 @@ export function PickMany({ label, opts, onAdd, className }: { label: string; opt
       <PopoverContent align="end" className="w-80 p-0">
         <div className="border-b border-gray-200 p-2 dark:border-gray-800">
           <TInput type="search" autoFocus value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && list.length === 1 && !on.length) { onAdd([list[0].id]); set(false); } }}
-            placeholder="Search…" aria-label="Search" />
+            placeholder={tr("Search…")} aria-label={tr("Search")} />
         </div>
         <div className="custom-scrollbar max-h-72 overflow-y-auto p-1">
           {list.length ? list.map(o => { const sel = on.includes(o.id); return (
             <Label key={o.id} className={cx("flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-900", sel && "bg-blue-50 dark:bg-blue-500/10")}>
               <Checkbox checked={sel} onCheckedChange={() => tick(o.id)} />
               <span className="flex-1 text-gray-900 dark:text-gray-50">{o.name}{o.sub ? <span className="text-gray-500 dark:text-gray-400"> ({o.sub})</span> : null}</span>
-            </Label>); }) : <p className="px-3 py-6 text-center text-sm text-gray-500 dark:text-gray-400">{opts.length ? "Nothing matches." : "Nothing left to add."}</p>}
+            </Label>); }) : <p className="px-3 py-6 text-center text-sm text-gray-500 dark:text-gray-400">{tr(opts.length ? "Nothing matches." : "Nothing left to add.")}</p>}
         </div>
         <div className="flex items-center gap-2 border-t border-gray-200 p-2 dark:border-gray-800">
-          <span className="flex-1 ps-1 text-sm text-gray-500 dark:text-gray-400">{on.length ? `${on.length} selected` : "Tick one or more"}</span>
-          <Button type="button" variant="secondary" onClick={() => set(false)} className="gap-1.5 px-2.5 py-1.5">Cancel</Button>
-          <Button type="button" disabled={!on.length} onClick={add} className="gap-1.5 px-2.5 py-1.5">Add{on.length ? ` (${on.length})` : ""}</Button>
+          <span className="flex-1 ps-1 text-sm text-gray-500 dark:text-gray-400">{on.length ? tr("{n} selected", { n: on.length }) : tr("Tick one or more")}</span>
+          <Button type="button" variant="secondary" onClick={() => set(false)} className="gap-1.5 px-2.5 py-1.5">{tr("Cancel")}</Button>
+          <Button type="button" disabled={!on.length} onClick={add} className="gap-1.5 px-2.5 py-1.5">{tr("Add")}{on.length ? ` (${on.length})` : ""}</Button>
         </div>
       </PopoverContent>
     </Popover>

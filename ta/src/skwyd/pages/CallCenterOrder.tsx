@@ -36,7 +36,7 @@ import { extraSt, stCol } from "@/pos/ui/status-lib";
 import { phoneCheck, phoneOk } from "@/lib/phone";
 import { type Addr, addrJoin, addrSplit } from "./cc-addr";
 import { hoursText, openAt } from "@/lib/hours";
-import { arPage, nm, t as tr } from "@/lib/i18n";
+import { ltr, arPage, nm, t as tr } from "@/lib/i18n";
 // a delivery order's status follows the driver: Preparing, Driver Assigned / Accepted / Declined, Dispatched, On the Way, Delivered
 const DLV_ST: Record<string, [string, string]> = { delivered: ["Delivered", "bg-emerald-500"], picked: ["On the Way", "bg-blue-500"], accepted: ["Driver Accepted", "bg-blue-500"], assigned: ["Driver Assigned", "bg-amber-500"], declined: ["Driver Declined", "bg-red-500"], dispatched: ["Dispatched", "bg-blue-500"], preparing: ["Preparing", "bg-blue-500"] };
 const dlvSt = (o: any): [string, string] | null => !o || o.type !== "delivery" || !["active", "closed"].includes(o.status) ? null : DLV_ST[o.deliveredAt || o.driverStatus === "delivered" || o.status === "closed" ? "delivered" : o.driverStatus && DLV_ST[o.driverStatus] ? o.driverStatus : o.dispatchedAt ? "dispatched" : "preparing"];
@@ -424,7 +424,7 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
           <div className="flex h-[68px] shrink-0 items-center border-b border-gray-200 px-4 dark:border-gray-800">
             <Button type="button" variant="secondary" onClick={() => setDlg("cust")} className="h-12 w-full justify-start gap-3 px-3 text-start">
               <RiUserLine className="size-5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />
-              {custShown.name || custShown.phone ? <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-blue-600 dark:text-blue-500">{custShown.name || custShown.phone}</span>{custShown.name && custShown.phone ? <span className="block truncate text-xs text-gray-500 dark:text-gray-400">{custShown.phone}</span> : null}</span>
+              {custShown.name || custShown.phone ? <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-blue-600 dark:text-blue-500">{custShown.name || ltr(custShown.phone)}</span>{custShown.name && custShown.phone ? <span className="block truncate text-xs text-gray-500 dark:text-gray-400">{ltr(custShown.phone)}</span> : null}</span>
                 : <span className="text-sm text-gray-500 dark:text-gray-400">{tr("Add customer")}</span>}
             </Button>
           </div>

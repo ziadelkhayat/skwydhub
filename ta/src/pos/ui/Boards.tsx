@@ -22,7 +22,7 @@ import { extraSt, stCol } from "./status-lib";
 import { ordRef } from "./boards-lib";
 import { note } from "./notify";
 import { rowKeys, rowRing } from "@/lib/row-keys";
-import { dLoc, t as tr } from "@/lib/i18n";
+import { ltr, dLoc, t as tr } from "@/lib/i18n";
 
 const TYPE: Record<string, string> = { dinein: "In Store", pickup: "Pickup", takeaway: "Pickup", delivery: "Delivery" };
 const tm = (t: any) => t ? new Date(t).toLocaleTimeString(dLoc(), { hour: "numeric", minute: "2-digit" }) : "—";
@@ -60,7 +60,7 @@ export function Tile({ o, onOpen, onDriver, onDispatch, badge, foot }: { o: Row;
     <Button type="button" variant="ghost" onClick={onOpen} className="block w-full space-y-2 h-auto whitespace-normal rounded-none border-0 p-0 text-start text-[length:inherit] font-normal text-inherit shadow-none transition-none hover:bg-transparent dark:text-inherit dark:hover:bg-transparent" aria-label={tr("Order {n}", { n: o.ref || ordRef(o) })}>
       <div className="flex flex-col items-start gap-1"><span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{o.ref || ordRef(o)}<span className="ms-1 text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({o.status === "declined" || !o.no ? "-" : o.no})</span></span><StatusDot label={o.editRequest?.status !== "pending" && extraSt(o) || (!badge && delSt(o) ? delSt(o) : st.label)} /></div>
       <Ln ic={TYPE_IC[o.type] || RiShoppingBagLine} l="Order type" v={tr(TYPE[o.type] || o.type)} />
-      <Ln ic={RiUserLine} l="Customer" v={o.customerName || tr("Guest")} sub={o.phone || undefined} />
+      <Ln ic={RiUserLine} l="Customer" v={o.customerName || tr("Guest")} sub={o.phone ? ltr(o.phone) : undefined} />
       <Ln ic={RiTimeLine} l="Created" v={tm(o.createdAt)} sub={mod} />
       <Ln ic={RiComputerLine} l="Sales channel" v={tr(ch)} sub={src && src.toLowerCase() !== ch.toLowerCase() ? src : undefined} />
       {who ? <Ln ic={RiCustomerService2Line} l="Created by" v={who} /> : null}
@@ -164,7 +164,7 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
               <TableCell className="align-top"><span className={top}>{y.ref || "—"}</span><span className={sub}>{"Check " + (y.invoiceNo ? String(y.invoiceNo).padStart(6, "0") : "-")}</span></TableCell>
               <TableCell className="align-top"><span className={top}>{TYPE[y.type] || y.type}<span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300"> ({y.status === "declined" || !y.no ? "-" : y.no})</span></span><span className={sub}>{tm(y.createdAt)}</span></TableCell>
               <TableCell className="align-top"><span className={top}>{chName(y)}</span><span className={sub}>{srcName(y) || "—"}</span></TableCell>
-              <TableCell className="align-top"><span className={top}>{y.customerName || (y.table ? tblOf(y, pool) : "—")}</span><span className={sub}>{y.phone || "—"}</span></TableCell>
+              <TableCell className="align-top"><span className={top}>{y.customerName || (y.table ? tblOf(y, pool) : "—")}</span><span className={sub}>{ltr(y.phone) || "—"}</span></TableCell>
               <TableCell className="align-top text-end"><span className="inline-flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-50"><span className={cx("size-2.5 rounded-full ring-[3px]", stCol(st.label))} />{st.label}</span><span className="block text-sm font-medium tabular-nums text-gray-700 dark:text-gray-300">{money(x.S, y.total)}</span></TableCell>
             </TableRow>; })}</TableBody></Table>
           : loading ? <div className="flex items-center justify-center gap-2 p-10 text-sm text-gray-500 dark:text-gray-400" role="status"><RiLoader2Fill className="size-4 shrink-0 animate-spin" aria-hidden="true" />Loading…</div>
