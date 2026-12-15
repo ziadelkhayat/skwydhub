@@ -295,7 +295,7 @@ html.bo [data-centered] > * { margin: 0 !important; width: 100% !important; }
 html.bo [data-centered] > :not(:first-child):not(:last-child) { padding: 24px !important; }
 html.bo [data-centered] > :first-child button:last-child { width: 36px; height: 36px; min-height: 0; padding: 0; border: 1px solid var(--color-gray-400); border-radius: 9999px; display: flex; align-items: center; justify-content: center; }
 /* Foodics lists keep each cell on one line (wide tables scroll sideways); cells meant to wrap say whitespace-normal */
-html.bo table:not([role=grid]) td:not(.whitespace-normal) { white-space: nowrap; }
+html.bo table:not([role=grid]) td:not(.whitespace-normal):not([colspan]) { white-space: nowrap; }
 /* buttons beside the page title are Foodics' 40px buttons, whatever size the page asked for */
 html.bo #page-actions > button, html.bo #page-actions > a { height: 40px !important; min-height: 0; padding-top: 0 !important; padding-bottom: 0 !important; }
 /* a record page's back link always reads "Back" in the back office (Foodics), whatever list it returns to */
