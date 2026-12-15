@@ -8,7 +8,7 @@ import type { Data, Row } from "./db";
 
 export type CdsLine = { n: string; q: number; a: number; m?: string };
 export type CdsState = { st: "idle" | "cart" | "pay" | "done"; lines: CdsLine[]; sub: number; disc: number; discName?: string; charges: { n: string; a: number }[]; tax: number; taxIn?: number; total: number;
-  change?: number; name?: string; brandId?: string; at: number };
+  change?: number; name?: string; brandId?: string; at: number; from?: string };   // from: the register that sent it
 export const cdsTopic = (key: string) => "skwyd-cds-" + key;
 export const newCdsKey = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
 /** the displays following this register */
@@ -28,6 +28,6 @@ export function useCdsSend(sb: SupabaseClient | null, S: Data, device: Row | nul
     const beat = setInterval(() => send(), 4000);
     return () => { clearInterval(beat); chans.current.forEach(c => { void sb.removeChannel(c); }); chans.current = []; };
   }, [sb, keys]);   // eslint-disable-line react-hooks/exhaustive-deps -- one channel per display; send reads the latest state from the ref
-  const send = () => { const p = { ...last.current, at: Date.now() }; chans.current.forEach(c => { void c.send({ type: "broadcast", event: "cds", payload: p }); }); };
+  const send = () => { const p = { ...last.current, at: Date.now(), from: device?.id }; chans.current.forEach(c => { void c.send({ type: "broadcast", event: "cds", payload: p }); }); };
   useEffect(() => { if (!keys) return; const h = setTimeout(send, 80); return () => clearTimeout(h); }, [body, keys]);   // eslint-disable-line react-hooks/exhaustive-deps -- sent when what's shown changes
 }

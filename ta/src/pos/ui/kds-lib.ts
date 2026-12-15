@@ -21,7 +21,8 @@ export const stationsAt = (S: Data, branchId?: string) => flows(S).stations.filt
 const lineKey = (i: any) => [i.productId || i.name || "", (Array.isArray(i.options) ? i.options.map((x: any) => x.id || x.name) : []).sort().join("."), i.options?.length ? "" : i.mods || "", i.note || ""].join("|");
 const takes = (S: Data, st: Station | null, i: any) => !st || printerHas(S, { cats: st.categoryIds || [] } as Printer, i);
 const HOURS = 12;   // a ticket older than this leaves the screen (a day's leftovers)
-const label = (i: any) => ({ name: String(i.name || "Item"), qty: +i.qty || 1, opts: modLines(i) });
+const qtyOf = (i: any) => Math.max(+i.qty || 1, +i.kq || 0);   // kq: the line's quantity before the check was split (Register)
+const label = (i: any) => ({ name: String(i.name || "Item"), qty: qtyOf(i), opts: modLines(i) });
 
 export function tickets(S: Data, device: Row, st: Station | null, now: number) {
   const f = flows(S), stKey = st?.id || ALL, a = appSet(S, S.branches.find(b => b.id === device.branchId)?.brandId);
@@ -32,13 +33,16 @@ export function tickets(S: Data, device: Row, st: Station | null, now: number) {
     // in the kitchen: an open order (or, with "Auto Send To Kitchen After Full Payment", once it's paid), a paid one, or one voided while there
     const okStatus = o.status === "closed" || o.status === "void" || (o.status === "active" && !a.autoKitchenOnPay);
     if (!okStatus) continue;
-    const start = +new Date(o.acceptedAt || o.createdAt || 0);
+    // a split check is one order to the kitchen: part 1 with the full quantities (kq), or the rest when it stayed open; the other parts are skipped
+    const sp = o.payment?.split; if (sp && (+sp.part > 1 || sp.rest)) continue;
+    // a later order comes up 30 minutes before its time, and its time on the screen starts then
+    let start = +new Date(o.acceptedAt || o.createdAt || 0);
+    if (o.scheduledAt) { const due = +new Date(o.scheduledAt) - 30 * 60000; if (due > now) { if (due - now < HOURS * 3600000) later++; continue; } if (due) start = Math.max(start, due); }
     if (!start || now - start > HOURS * 3600000) continue;
-    if (o.scheduledAt && +new Date(o.scheduledAt) - now > 30 * 60000) { later++; continue; }   // a later order comes up 30 minutes before its time
     const k: StKds = o.kds?.[stKey] || {}, dn = k.done || {};
     const its = (Array.isArray(o.items) ? o.items : []).filter((i: any) => takes(S, st, i));
     const voided = o.status === "void", group = (l: any[]) => { const out: Line[] = [];
-      for (const i of l) { const key = lineKey(i), z = out.find(y => y.key === key); if (z) z.qty += +i.qty || 1; else out.push({ key, ...label(i), left: 0 }); }
+      for (const i of l) { const key = lineKey(i), z = out.find(y => y.key === key); if (z) z.qty += qtyOf(i); else out.push({ key, ...label(i), left: 0 }); }
       out.forEach(z => { z.left = Math.max(0, z.qty - (+dn[z.key] || 0)); }); return out; };
     const live = its.filter((i: any) => !i.voided);
     const lines = voided ? [] : group(a.kitchenSort === "category" ? [...live].sort((x: any, y: any) => rank(x) - rank(y)) : live);

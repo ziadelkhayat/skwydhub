@@ -256,13 +256,14 @@ export function Register() {
         if (error) return `Gift card ${l.giftCard!.code} wasn't issued: ${error.message}`; }
       return null; } : undefined;
     const redeem = (key: string, amount: number) => async (code: string) => { if (!sb) return "The gift card needs a connection.";
-      const { error } = await sb.rpc("skwyd_gift_redeem", { p_code: code, p_amount: rnd(amount, DEC(S)), p_order: key }); return error ? error.message : null; };
+      const { error } = await sb.rpc("skwyd_gift_redeem", { p_code: code, p_amount: rnd(amount, DEC(S)), p_order: key }); if (error) return error.message; charged = true; return null; };
     const p = await ask<Paid | null | "split">(done => <PayDialog x={x} total={t.total} phone={live_eo?.phone || cust.phone} onHouse={house} onGift={redeem(oid, t.total)} onPaid={issue} onDone={done}
       onSplit={gifts.length ? undefined : () => done("split")} />);
     if (!p) return;
-    if (busy.current && !charged) return say("Still saving the last sale. Try again.");   // a charged house account is always saved
+    if (busy.current && !charged) return say("Still saving the last sale. Try again.");   // a charged house account or gift card is always saved
     const now = new Date().toISOString(), total = t.total, dec = DEC(S);
     // split check (pos.html): every part is its own sale with its own number from the server, linked by payment.split; each carries its share of the items
+    // (kq: the full quantity, so the kitchen shows the order once: part 1, or the rest when it stays open, kds-lib)
     if (p === "split") {
       const parts = await ask<number[] | null>(done => <SplitDialog x={x} total={total} cur={cur} onDone={done} />); if (!parts) return;
       const paid: Paid[] = [];
@@ -279,14 +280,14 @@ export function Register() {
         paid.push(r.giftCode ? { ...r, giftRef: oid + "-" + (i + 1) } : r);   // giftRef: the key the gift card was charged under (a void or return gives it back)
         if (r.type === "cash" && i < parts.length - 1) await ask<void>(done => <ChangeShown amount={r.change} title={`Part ${i + 1} paid`} money={cur} onClose={() => done()} />);
       }
-      if (busy.current) return say("Still saving the last sale. Try again.");
+      if (busy.current && !charged) return say("Still saving the last sale. Try again.");   // parts paid by gift card are always saved
       busy.current = true; const all = paid.length === parts.length;
       try {
         const f0 = fields(), grp = newId("spl"), T = total || 1; no ||= await takeNo();
         const share = (amount: number) => { const f = amount / T, sc = (v: any) => rnd((+v || 0) * f, dec);
-          return { ...f0, items: f0.items.map((it: any) => ({ ...it, qty: +((+it.qty || 1) * f).toFixed(3), ...(+it.disc ? { disc: sc(it.disc) } : {}) })), subtotal: sc(f0.subtotal), discount: sc(f0.discount),
+          return { ...f0, items: f0.items.map((it: any) => ({ ...it, qty: +((+it.qty || 1) * f).toFixed(3), kq: +it.kq || +it.qty || 1, ...(+it.disc ? { disc: sc(it.disc) } : {}) })), subtotal: sc(f0.subtotal), discount: sc(f0.discount),
             charges: (f0.charges || []).map((c: any) => ({ ...c, amount: sc(c.amount) })), chargesTotal: sc(f0.chargesTotal), tax: sc(f0.tax), total: rnd(amount, dec) }; };
-        paid.forEach((pd, i) => { const po = { ...share(parts[i]), status: "closed", updatedAt: now, closedAt: now, payment: { ...pd, split: { part: i + 1, of: parts.length, group: grp } } };
+        paid.forEach((pd, i) => { const po = { ...share(parts[i]), status: "closed", updatedAt: now, closedAt: now, payment: { ...pd, split: { part: i + 1, of: parts.length, group: grp, ...(all ? {} : { rest: true }) } } };
           if (i === 0 && live_eo && all) write("orders", live_eo.id, { ...po, no, shiftId: openShift(x)?.id || null, handledBy: who() });
           else write("orders", newId("pos") + "_" + (i + 1), { ...base(no), ...po, createdAt: live_eo?.createdAt || now }, "set"); });
         // not all paid: what's left stays open with the same number (the order itself when it was saved), to be paid later from Orders
@@ -413,17 +414,17 @@ export function Register() {
   const editLine = async (i: number) => { const l = cart[i], p = S.products.find(z => z.id === l.productId); if (!p) return;
     if (ro || live_eo?.status === "pending") return live_eo?.status === "pending" ? say("Accept the order first") : undefined;   // a done order: no message
     if (l.saved) return say("This item was sent to the kitchen. Void it to change it.");
-    if (isCombo(p)) { const n = await comboLine(p, l); if (!n) return; if (!n.note) delete n.note; setCart(c => c.map((y, j) => (j === i ? reDisc(n) : y))); return; }
+    if (isCombo(p)) { const n = await comboLine(p, l); if (!n) return; if (!n.note) delete n.note; setCart(c => c.map(y => (y === l ? reDisc(n) : y))); return; }   // the same line, found again after the window (not by its place)
     const md = modData(x, p); if (!md.links.length) return lineExtras(i);   // no modifiers: a tap edits the item's note
     const base = p.pricingMethod === "open" ? rnd(l.price - (l.options || []).reduce((a: number, o: any) => a + (+o.price || 0), 0), DEC(S)) : prodPrice(x, p);
     const r = await ask<Picked | null>(done => <ModPicker name={l.name} basePrice={base} data={md} money={cur} area={modArea} edit={{ options: l.options || [], note: l.note, qty: l.qty }}
       onRemove={l.saved ? undefined : () => { done(null); dropLine(i); }} onDone={done} />); if (!r) return;
-    setCart(c => c.map((y, j) => { if (j !== i) return y; const z: Line = { ...y, price: r.unitPrice, mods: modLabel(r.mods, r.note), ...(r.qty ? { qty: r.qty } : {}) }; if (r.options.length) z.options = r.options; else delete z.options; if (r.note) z.note = r.note; else delete z.note; if (!z.mods) delete z.mods; return reDisc(z); })); };
+    setCart(c => c.map(y => { if (y !== l) return y; const z: Line = { ...y, price: r.unitPrice, mods: modLabel(r.mods, r.note), ...(r.qty ? { qty: r.qty } : {}) }; if (r.options.length) z.options = r.options; else delete z.options; if (r.note) z.note = r.note; else delete z.note; if (!z.mods) delete z.mods; return reDisc(z); })); };
   // a tap on an item without modifiers (or its Note button): the item's note; the cart column turns into the note editor
   const lineExtras = async (i: number) => { const l = cart[i]; if (ro || live_eo?.status === "pending") return live_eo?.status === "pending" ? say("Accept the order first") : undefined;   // a done order: no message
     const r = await ask<LineEdit | null>(done => <LineExtras name={l.name} unit={l.price} note={l.note} money={cur} area={{ top: insTop, width: CART_W }} canRemove={!l.saved} onDone={done} />); if (!r) return;
     if (r.remove) return dropLine(i);
-    setCart(c => c.map((y, j) => { if (j !== i) return y; const z: Line = { ...y };
+    setCart(c => c.map(y => { if (y !== l) return y; const z: Line = { ...y };
       if (r.note) z.note = r.note; else delete z.note; z.mods = modLabel((y.options || []).length ? optRows(y.options!).map(o => (o.n > 1 ? o.n + "× " : "") + o.name).join(", ") : "", r.note); if (!z.mods) delete z.mods; return reDisc(z); })); };
   // a coupon code, checked by the server for this order's customer (a coupon with a limit per customer needs one); offline it can't be checked
   const couponCheck: CouponCheck = async code => { if (!sb) throw new Error("offline");

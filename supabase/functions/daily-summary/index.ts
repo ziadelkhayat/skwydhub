@@ -71,15 +71,14 @@ export function build(D: Data, portal: string, test = false) {
   return { subject, html, text };
 }
 
-// one email per recipient, so the owners don't see each other's addresses; the count that went out
+// one email per recipient, so the owners don't see each other's addresses, sent in one batch (one request, all or none);
+// the count that went out
 async function send(key: string, from: string, to: string[], m: { subject: string; html: string; text: string }) {
-  let ok = 0;
-  for (const t of to) {
-    try { const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify({ from, to: [t], subject: m.subject, html: m.html, text: m.text }), signal: AbortSignal.timeout(15000) });
-      if (r.ok) ok++; else console.error("resend", r.status, await r.text().catch(() => "")); }
-    catch (e) { console.error("resend failed", String(e)); }
-  }
-  return ok;
+  try { const r = await fetch("https://api.resend.com/emails/batch", { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify(to.map(t => ({ from, to: [t], subject: m.subject, html: m.html, text: m.text }))), signal: AbortSignal.timeout(15000) });
+    if (r.ok) return to.length; console.error("resend", r.status, await r.text().catch(() => "")); }
+  catch (e) { console.error("resend failed", String(e)); }
+  return 0;
 }
 
 Deno.serve(async req => {
@@ -108,7 +107,9 @@ Deno.serve(async req => {
   const { data: due, error } = await sb.rpc("skwyd_summary_due");
   if (error) { console.error("due", error.message); return json({ error: "due failed" }, 500); }
   let sent = 0;
-  for (const d of (due || []) as { company_id: string; business_date: string; emails: string[] }[]) {
+  // at most 25 businesses a run, well inside the function's time limit: a day claimed and then cut off would never be sent.
+  // The rest are still due and go out with the next run
+  for (const d of ((due || []) as { company_id: string; business_date: string; emails: string[] }[]).slice(0, 25)) {
     const { data: mine } = await sb.rpc("skwyd_summary_claim", { p_cid: d.company_id, p_day: d.business_date });
     if (!mine) continue;   // another run has it
     const { data, error: e2 } = await sb.rpc("skwyd_summary_data", { p_cid: d.company_id, p_day: d.business_date });
