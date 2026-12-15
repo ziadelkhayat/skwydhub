@@ -206,7 +206,7 @@ export async function pinHash(id: string, pin: string) { const b = await crypto.
 
 export const CRUD: Record<string, CrudCfg> = {
   categories: {
-    emptyNote: "Start managing your menu by creating categories for your items, combos and gift cards.", col: "categories", title: "Categories", one: "Category", needs: ["products", "settings"], io: CAT_IO,
+    emptyNote: "Start managing your menu by creating categories for your items, combos and gift cards.", col: "categories", title: "Categories", one: "Category", arNames: "categories", needs: ["products", "settings"], io: CAT_IO,
     canDelete: (r, s) => { const n = s.products.filter(p => live(p) && p.categoryId === r.id).length;
       return n ? `Can't delete ${r.name}. ${n} item${n > 1 ? "s are" : " is"} in this category. Move ${n > 1 ? "them" : "it"} to another category first.` : ""; },
     filters: () => [{ k: "name", l: "Name", get: r => r.name + " " + (r.nameAr || "") }, { k: "ref", l: "Reference", get: r => r.reference }, { k: "created", l: "Created After", t: "date", get: r => r.createdAt }],
@@ -221,7 +221,7 @@ export const CRUD: Record<string, CrudCfg> = {
     fields: [{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name Localized" }, { k: "reference", l: "Reference" }, { k: "imageUrl", l: "Image", t: "image" }],
   },
   products: {
-    emptyNote: "Items are the sellable products or services in your business. An item belongs to one category and can have multiple tags.", col: "products", title: "Items", one: "Item", bulkEdit: true, needs: ["categories", "tax_groups", "modifiers", "settings", "inv_items"], detail: "/item", urlFilter: ["cat", "categoryId"], io: ITEM_IO,
+    emptyNote: "Items are the sellable products or services in your business. An item belongs to one category and can have multiple tags.", col: "products", title: "Items", one: "Item", arNames: "products", bulkEdit: true, needs: ["categories", "tax_groups", "modifiers", "settings", "inv_items"], detail: "/item", urlFilter: ["cat", "categoryId"], io: ITEM_IO,
     canDelete: (r, s) => { const p = s.products.find(x => live(x) && x.id !== r.id && (x.variants || []).some((v: any) => v.productId === r.id));
       return p ? `Can't delete ${r.name}. It's a variant of ${p.name}. Remove it from ${p.name}'s variants first.` : ""; },
     kids: (r, s) => (r.variants || []).map((v: any) => s.products.find(x => x.id === v.productId && live(x))).filter(Boolean) as Row[],
@@ -261,7 +261,7 @@ export const CRUD: Record<string, CrudCfg> = {
   },
   // Catalog → Combos: an item with choice groups (products.combo); its price, tax group, store prices and menus are an item's
   combos: {
-    emptyNote: "Using Combos, you can sell a specified set of items together for a different price than if they were sold separately.", col: "products", title: "Combos", one: "Combo", needs: ["categories", "tax_groups", "settings"], detail: "/item",
+    emptyNote: "Using Combos, you can sell a specified set of items together for a different price than if they were sold separately.", col: "products", title: "Combos", one: "Combo", arNames: "products", needs: ["categories", "tax_groups", "settings"], detail: "/item",
     // Foodics combo tabs: All · Active · Inactive · Deleted
     tabs: ([["all", "All", live], ["active", "Active", (r: Row) => live(r) && r.active !== false], ["inactive", "Inactive", (r: Row) => live(r) && r.active === false], ["deleted", "Deleted", del]] as CrudCfg["tabs"])!.map(([k, l, f]) => [k, l, (r: Row) => f(r) && !!r.combo]) as CrudCfg["tabs"],
     filters: s => [{ k: "name", l: "Name", get: r => r.name + " " + (r.nameAr || "") }, { k: "sku", l: "SKU", get: r => r.sku },
@@ -287,7 +287,7 @@ export const CRUD: Record<string, CrudCfg> = {
     prep: (data, id) => { if (!id) Object.assign(data, { combo: { groups: [] }, pricingMethod: "fixed", costingMethod: "ingredients", sellingMethod: "unit", ingredients: [] }); },
   },
   modifiers: {
-    emptyNote: "Modifiers contain additional options to an item, like Extra Cheese, Double Patty, etc. Create a Modifier here such as Sauces and add its options.", col: "modifiers", title: "Modifiers", one: "Modifier", needs: ["modifier_options", "products"], tabs: allDel, detail: "/modifier", boEdit: true, io: MOD_IO,
+    emptyNote: "Modifiers contain additional options to an item, like Extra Cheese, Double Patty, etc. Create a Modifier here such as Sauces and add its options.", col: "modifiers", title: "Modifiers", one: "Modifier", arNames: "modifiers", needs: ["modifier_options", "products"], tabs: allDel, detail: "/modifier", boEdit: true, io: MOD_IO,
     canDelete: (r, s) => { const n = s.products.filter(p => live(p) && (p.modifiers || []).some((l: any) => l.modifierId === r.id)).length;
       return n ? `Can't delete ${r.name}. ${n} item${n > 1 ? "s use" : " uses"} this modifier. Remove it from ${n > 1 ? "those items" : "that item"} first.` : ""; },
     filters: () => [{ k: "name", l: "Name", get: r => r.name + " " + (r.nameAr || "") }, { k: "ref", l: "Reference", get: r => r.reference }, { k: "created", l: "Created After", t: "date", get: r => r.createdAt }],
@@ -299,7 +299,7 @@ export const CRUD: Record<string, CrudCfg> = {
     unique: "name",
   },
   "modifier-options": {
-    emptyNote: "Modifier options are the additional customizations you can add to items. They can be free or paid, required or optional, however you need.", col: "modifier_options", title: "Modifier Options", one: "Modifier Option", bulkEdit: true, needs: ["modifiers", "tax_groups", "inv_items", "settings"], tabs: allDel, urlFilter: ["mod", "modifierId"], detail: "/option", io: OPTION_IO,
+    emptyNote: "Modifier options are the additional customizations you can add to items. They can be free or paid, required or optional, however you need.", col: "modifier_options", title: "Modifier Options", one: "Modifier Option", arNames: "modifier_options", bulkEdit: true, needs: ["modifiers", "tax_groups", "inv_items", "settings"], tabs: allDel, urlFilter: ["mod", "modifierId"], detail: "/option", io: OPTION_IO,
     filters: s => { const al: any = s.settings.find(x => x.id === "allergens") || {}, alls: string[] = Array.isArray(al.list) ? al.list : [...new Set(s.modifier_options.flatMap(o => o.allergens || []))] as string[];
       return [{ k: "name", l: "Name", get: r => r.name + " " + (r.nameAr || "") }, { k: "mod", l: "Modifiers", t: "multi", opts: s.modifiers.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(m => [m.id, m.name]), get: r => r.modifierId },
         { k: "sku", l: "SKU", get: r => r.sku },

@@ -45,6 +45,7 @@ import { MdAdd, MdCheck, MdClose, MdCloudUpload, MdKeyboardArrowDown } from "rea
 import { phoneCheck } from "@/lib/phone";
 import { live, parseCsv, useS } from "./crud-lib";
 import { BulkEditDialog } from "./BulkEdit";
+import { ArNamesButton, type ArKind } from "./ArNames";
 
 // a Reference or SKU field: letters, numbers, dashes and underscores only (max 20)
 const isRef = (f: { k: string; l: string; t?: string }) => !f.t && (/^(Reference|SKU)$/.test(f.l) || ["reference", "sku"].includes(f.k));
@@ -71,6 +72,7 @@ export type CrudCfg = {
   cols: CCol[]; fields: CField[]; unique?: string; note?: string; sortable?: boolean; noSearch?: boolean;
   prep?: (data: Record<string, any>, id: string | null, s: S) => Promise<string | void> | string | void;
   canDelete?: (r: Row, s: S) => string;
+  arNames?: ArKind;   // an Arabic Names button: fill in the Arabic names of the whole catalog at once
   bulkEdit?: boolean;   // the list's bulk bar has Edit: price, category, tax group, active for many rows at once
   delNote?: (r: Row, s: S) => string;   // a warning added to "Delete …?" (e.g. what else changes)
   filters?: (s: S) => FDef<Row>[];   // a Filters button with a side panel
@@ -146,6 +148,7 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
           toolbar={cfg.tabs.length > 1 ? <>{cfg.tabs.length > 1 && <SegTabs value={tab} onChange={v => setTab(v)} items={cfg.tabs.map(t => [t[0], t[1]])} />}
           </> : undefined}
           tools={cfg.filters ? <FiltersButton F={F} onClick={() => setFOpen(true)} onClear={() => setF({})} /> : undefined}
+          actions={<>{cfg.arNames && <ArNamesButton kind={cfg.arNames} />}{cfg.io && s && <IoMenu sets={cfg.io} s={s} title={cfg.title} onImport={setImp} />}{cfg.sortable && <Button type="button" variant="secondary" onClick={() => setSorting(true)} className="h-[30px] py-1">Sort</Button>}<Button type="button" onClick={() => setEdit(null)} className="gap-2 h-[30px] py-1"><MdAdd className="size-4" />{cfg.addLbl || "Add " + cfg.one}</Button></>}
           onRowClick={open}
           rowActions={[
             ...(cfg.detail ? [{ label: "Open", onSelect: page }] : []), ...(winFirst ? [{ label: "Edit", onSelect: (r: Row) => setEdit(r) }] : []),

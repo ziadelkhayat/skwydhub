@@ -4,7 +4,7 @@
 // No animations (POS rule): presses only change colour.
 import { useState, type ReactNode } from "react";
 import { Pressable, Text, TextInput, View, type PressableProps, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from "react-native";
-import { C, F, R, shadowXs } from "../lib/theme";
+import { C, F, R, isDark, shadowXs } from "../lib/theme";
 import { Icon } from "./Icon";
 
 export function T({ w = "r", size = 15, color = C.ink, style, ...p }: TextProps & { w?: keyof typeof F; size?: number; color?: string }) {
@@ -16,24 +16,25 @@ type BtnKind = "primary" | "outline" | "soft" | "danger" | "ghost" | "light" | "
 // Tremor Button variants: primary (blue, a shade darker while pressed), secondary = outline (white, gray-300 border, gray-50 pressed),
 // light (gray-200), ghost (no box, gray-100 pressed), destructive = danger (red-600, red-700 pressed).
 // "soft" is the selected look of Tremor's RadioCard (blue-50, blue border); "success" is primary in the app's green (Paid & Delivered).
-const KIND: Record<BtnKind, { bg: string; bgOn: string; fg: string; border: string }> = {
+// a function, so the colours are read while drawing (they change with Light / Dark)
+const KIND = (): Record<BtnKind, { bg: string; bgOn: string; fg: string; border: string }> => ({
   primary: { bg: C.brand, bgOn: C.brandDeep, fg: C.onBrand, border: C.brand },
   outline: { bg: C.surface, bgOn: C.bg2, fg: C.ink, border: C.field },
   light: { bg: C.fill, bgOn: C.fillOn, fg: C.ink, border: C.fill },
   soft: { bg: C.brand50, bgOn: C.brand100, fg: C.brand800, border: C.brand500 },
   danger: { bg: C.bad, bgOn: C.badOn, fg: C.onBrand, border: C.bad },
   ghost: { bg: "transparent", bgOn: C.line2, fg: C.ink, border: "transparent" },
-  success: { bg: C.ok, bgOn: C.okOn, fg: C.onBrand, border: C.ok },
-};
+  success: { bg: C.okSolid, bgOn: C.okOn, fg: C.onBrand, border: C.okSolid },
+});
 /** a Tremor button's box, for a Pressable that must keep its own content */
 const btnStyle = (kind: BtnKind, pressed: boolean, disabled?: boolean): ViewStyle => {
-  const k = KIND[kind];
+  const k = KIND()[kind];
   return { borderRadius: R.sm, borderWidth: 1, borderColor: k.border, backgroundColor: pressed ? k.bgOn : k.bg, alignItems: "center", justifyContent: "center", paddingHorizontal: 14, opacity: disabled ? 0.45 : 1,
     ...(kind === "ghost" || kind === "soft" || kind === "light" ? null : shadowXs) };
 };
 export function Btn({ kind = "outline", label, sub, style, textStyle, height = 48, children, disabled, ...p }:
   PressableProps & { kind?: BtnKind; label?: string; sub?: string; height?: number; style?: StyleProp<ViewStyle>; textStyle?: StyleProp<TextStyle> }) {
-  const k = KIND[kind];
+  const k = KIND()[kind];
   return (
     <Pressable accessibilityRole="button" disabled={disabled} {...p} style={({ pressed }) => [{ height }, btnStyle(kind, pressed, !!disabled), style]}>
       {children ?? <>
@@ -47,7 +48,7 @@ export function Btn({ kind = "outline", label, sub, style, textStyle, height = 4
 export function IconBtn({ icon, label, kind = "outline", size = 46, iconSize = 20, color, style, ...p }:
   PressableProps & { icon: string; label: string; kind?: BtnKind; size?: number; iconSize?: number; color?: string; style?: StyleProp<ViewStyle> }) {
   return <Btn kind={kind} height={size} accessibilityLabel={label} {...p} style={[{ width: size, paddingHorizontal: 0 }, style]}>
-    <Icon name={icon} size={iconSize} color={color ?? (kind === "outline" || kind === "ghost" || kind === "light" ? C.ink2 : KIND[kind].fg)} /></Btn>;
+    <Icon name={icon} size={iconSize} color={color ?? (kind === "outline" || kind === "ghost" || kind === "light" ? C.ink2 : KIND()[kind].fg)} /></Btn>;
 }
 /** a ghost button with the back chevron and the name of where it goes ("‹ Guides") */
 export const BackBtn = ({ label, onPress }: { label: string; onPress: () => void }) =>
@@ -56,10 +57,10 @@ export const BackBtn = ({ label, onPress }: { label: string; onPress: () => void
 
 /* ---------- Badge ---------- */
 type Tone = "gray" | "ok" | "brand" | "warn" | "bad";
-const TONE: Record<Tone, [string, string, string]> = { gray: [C.bg2, C.ink2, C.grayRing], ok: [C.okBg, C.ok, C.okRing], brand: [C.brand50, C.brand800, C.brandRing], warn: [C.warnBg, C.warn, C.warnRing], bad: [C.badBg, C.bad800, C.badRing] };
+const TONE = (): Record<Tone, [string, string, string]> => ({ gray: [C.bg2, C.ink2, C.grayRing], ok: [C.okBg, C.ok, C.okRing], brand: [C.brand50, C.brand800, C.brandRing], warn: [C.warnBg, C.warn, C.warnRing], bad: [C.badBg, C.bad800, C.badRing] });
 // Tremor Badge: soft colour, 1px ring, 6px corners, px-2 py-1, semibold 12px
 export function Pill({ text, tone = "gray", style }: { text: string; tone?: Tone; style?: StyleProp<ViewStyle> }) {
-  const t = TONE[tone];
+  const t = TONE()[tone];
   return <View style={[{ backgroundColor: t[0], borderRadius: R.sm, borderWidth: 1, borderColor: t[2], paddingHorizontal: 8, paddingVertical: 4, alignSelf: "flex-start" }, style]}><T w="s" size={12} color={t[1]}>{text}</T></View>;
 }
 /** a small red dot: something new (an unread chat, a new order, a request waiting) */
@@ -78,7 +79,7 @@ export const tileSurface = (pressed: boolean, on = false): ViewStyle =>
   ({ borderRadius: R.lg, borderWidth: on ? 2 : 1, borderColor: on ? C.brand500 : C.line, backgroundColor: on ? C.brand50 : pressed ? C.bg2 : C.surface });
 // Tremor Callout: a soft box with a message (error, warning, success, info)
 export function Callout({ tone = "brand", title, children, style }: { tone?: Tone; title?: string; children?: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const t = TONE[tone];
+  const t = TONE()[tone];
   return <View style={[{ padding: 12, borderRadius: R.md, backgroundColor: t[0], gap: 2 }, style]}>
     {title ? <T w="s" size={14} color={t[1]}>{title}</T> : null}
     {typeof children === "string" ? <T w="m" size={14} color={t[1]}>{children}</T> : children}
@@ -94,7 +95,7 @@ export function Avatar({ text, icon, size = 40, bg = C.brand50, fg = C.brand, ou
 }
 /** a short message over the bottom of the screen (Saved, Couldn't send…) */
 export const Toast = ({ text }: { text: string }) =>
-  <View pointerEvents="none" style={{ position: "absolute", left: 16, right: 16, bottom: 12, padding: 12, borderRadius: R.md, backgroundColor: C.ink }}><T color={C.onBrand} style={{ textAlign: "center" }}>{text}</T></View>;
+  <View pointerEvents="none" style={{ position: "absolute", left: 16, right: 16, bottom: 12, padding: 12, borderRadius: R.md, backgroundColor: C.tip, borderWidth: 1, borderColor: C.tipLine }}><T color={C.onBrand} style={{ textAlign: "center" }}>{text}</T></View>;
 
 /* ---------- Input ---------- */
 // Tremor Input: white, gray-300 border, 6 px corners, shadow-xs, grey placeholder; blue border while typing.
@@ -106,11 +107,11 @@ export function Input({ icon, error, height = 46, size = 16, style, onFocus, onB
   const [focus, setFocus] = useState(false), ml = !!p.multiline;
   const look = { fontFamily: F.r, fontSize: size, color: C.ink };
   const ev = { onFocus: (e: any) => { setFocus(true); onFocus?.(e); }, onBlur: (e: any) => { setFocus(false); onBlur?.(e); } };
-  if (!icon) return <TextInput placeholderTextColor={C.mut2} {...p} {...ev}
+  if (!icon) return <TextInput placeholderTextColor={C.mut2} keyboardAppearance={isDark() ? "dark" : "light"} {...p} {...ev}
     style={[inputStyle(focus, error), look, { minWidth: 0 }, ml ? { minHeight: height, paddingHorizontal: 12, paddingTop: 10, textAlignVertical: "top" } : { height, paddingHorizontal: 12 }, style]} />;
   return <View style={[inputStyle(focus, error), { flexDirection: "row", alignItems: "center", gap: 8, height, paddingHorizontal: 12, minWidth: 0 }]}>
     <Icon name={icon} size={18} color={C.mut} />
-    <TextInput placeholderTextColor={C.mut2} {...p} {...ev} style={[look, { flex: 1, minWidth: 0, height: height - 2 }, style]} />
+    <TextInput placeholderTextColor={C.mut2} keyboardAppearance={isDark() ? "dark" : "light"} {...p} {...ev} style={[look, { flex: 1, minWidth: 0, height: height - 2 }, style]} />
   </View>;
 }
 /** a button drawn as a field (a country code to pick): the field's box, gray-50 while pressed */

@@ -89,7 +89,8 @@ export function Head({ onScan }: { onScan: () => void }) {
   const acctBtn = user
     ? <Button variant="secondary" type="button" className={cx(pillBtn, "ps-1.5 hover:bg-white dark:hover:bg-gray-900")} onClick={() => o.setSheet({ k: "umenu" })} aria-label={tr("Your account")}>
         <span className="flex size-7 items-center justify-center rounded-full bg-blue-500 text-xs font-semibold text-white">{o.inits()}</span><span className="max-w-28 truncate">{prof?.first_name || tr("Account")}</span></Button>
-    : <Button variant="secondary" type="button" className={cx(pillBtn, "hover:bg-white dark:hover:bg-gray-900")} onClick={() => o.openAuth()}>{tr("Log in / Sign up")}</Button>;
+    : <Button variant="secondary" type="button" className={cx(pillBtn, "hover:bg-white dark:hover:bg-gray-900")} onClick={() => o.openAuth()}><span className="max-[379px]:hidden">{tr("Log in / Sign up")}</span><span className="min-[380px]:hidden">{tr("Log in")}</span></Button>;
+  // on a narrow phone the account button says only "Log in", so the type, language and account buttons fit on one line
   // the language: English or Arabic, kept on this device; named in its own language
   const langBtn = <Button variant="secondary" type="button" className={cx(pillBtn, "px-3 hover:bg-white dark:hover:bg-gray-900")} onClick={() => setLang(isAr() ? "en" : "ar")}
     lang={isAr() ? "en" : "ar"} aria-label={isAr() ? "English" : "العربية"}>{isAr() ? "EN" : "عربي"}</Button>;
