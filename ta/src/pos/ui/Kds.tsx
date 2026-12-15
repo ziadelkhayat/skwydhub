@@ -66,7 +66,7 @@ export function Kds() {
             : <p className="p-3 text-sm text-gray-500 dark:text-gray-400">{tr("Nothing to make.")}</p>}
           </div></aside> : null}
       </div>
-      <Toaster />
+      <Toaster closeLabel={tr("Close")} label={`${tr("Notifications")} ({hotkey})`} />
     </div>);
 }
 
