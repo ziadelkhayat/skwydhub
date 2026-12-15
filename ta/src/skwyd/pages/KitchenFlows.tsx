@@ -46,7 +46,7 @@ export default function KitchenFlowsPage() {
   return (
     <>
       <PageBreadcrumb pageTitle="Kitchen Flows" />
-      <Card className="mb-2 text-sm text-gray-700 dark:text-gray-300">
+      <Card className="mb-2 in-[.bo]:mx-auto in-[.bo]:mb-16 in-[.bo]:max-w-[1072px] text-sm text-gray-700 dark:text-gray-300">
         <p className="font-medium text-gray-900 dark:text-gray-50">Kitchen display</p>
         <p className="mt-1">Add a device of type <b>KDS</b> in Manage → Devices, open the POS web app on the kitchen screen and type the device's code. It shows the orders sent to the kitchen; the cooks tap each item when it's made and bump the ticket when it's done. Each screen picks its station at the top.</p>
       </Card>
