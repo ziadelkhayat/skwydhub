@@ -297,4 +297,4 @@ html.bo [data-centered] > :first-child button:last-child { width: 36px; height: 
 /* Foodics lists keep each cell on one line (wide tables scroll sideways); cells meant to wrap say whitespace-normal */
 html.bo table:not([role=grid]) td:not(.whitespace-normal) { white-space: nowrap; }
 /* buttons beside the page title are Foodics' 40px buttons, whatever size the page asked for */
-html.bo #page-actions > button, html.bo #page-actions > a { height: auto !important; min-height: 40px; padding-top: 8px !important; padding-bottom: 8px !important; }
+html.bo #page-actions > button, html.bo #page-actions > a { height: 40px !important; min-height: 0; padding-top: 0 !important; padding-bottom: 0 !important; }
