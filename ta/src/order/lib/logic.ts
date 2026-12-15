@@ -114,10 +114,14 @@ function modLinesEn(i: CartLine) {
   if (i.note && !l.some(x => x.startsWith("Note: "))) l.push("Note: " + i.note); return l;
 }
 /** the basket follows the store the order goes to: items not sold there leave, prices are that store's */
-/** a combo line's picks are all sold at this store and in stock (a pick not there: the line leaves, as any item not sold there) */
-const picksOk = (at: At, i: CartLine, p?: Product) => { if (!p?.combo) return true; const s = comboSlots(at, p);
+/** the options are all still offered at this store for this order type (as on the item page); a combo line's picks are all
+ *  sold at this store and in stock, and each pick's own options are offered too. If not, the line leaves, as any item not sold there */
+const optsOk = (at: At, p: Product, os?: Option[]) => { if (!os?.length) return true; const ok = new Set(modData(at, p).flatMap(l => l.list.map(x => x.id))); return os.every(o => ok.has(o.id)); };
+const picksOk = (at: At, i: CartLine, p?: Product) => { if (!p) return true;
+  if (!p.combo) return optsOk(at, p, (i.options || []).filter(o => o.modifierId !== "cmb"));
+  const s = comboSlots(at, p);
   return (i.options || []).filter(o => String(o.id).startsWith("cmb:")).every(o => { const [, g, pid] = String(o.id).split(":"), id = o.productId || pid;
-    return s.some(x => x.groupId === g && x.items.some(y => y.p.id === id && !y.oos)); }); };
+    const it = s.find(x => x.groupId === g)?.items.find(y => y.p.id === id && !y.oos); return !!it && optsOk(at, it.p, o.options); }); };
 export const fitCart = (at: At, cart: CartLine[]) => cart.filter(i => { const p = at.m.products.find(x => x.id === i.productId); return visible(at).some(x => x.id === i.productId) && !oos(at, p) && picksOk(at, i, p); })
   .map(i => { const p = at.m.products.find(x => x.id === i.productId); return p ? { ...i, price: rnd(at.m, priceOf(at, p) + (+(i.optPrice || 0) || 0)) } : i; });
 
