@@ -234,9 +234,9 @@ export function PhoneField({ value, onChange, disabled, autoFocus }: { value: st
   const [cc, setCc] = useState(splitPhone(value).cc), n = splitPhone(value).n;
   const local = (v: string) => { const d = v.replace(/[^\d+]/g, ""); if (d.startsWith("+")) return onChange(d); onChange(d ? cc + d.replace(/^0+/, "") : ""); };
   return (
-    <div className="flex gap-2">
-      <div className="w-52 shrink-0"><F l={tr("Country code")}><DialPick top={CC} disabled={disabled} value={cc} onChange={k => { setCc(k); if (n) onChange(k + n.replace(/^0+/, "")); }} /></F></div>
-      <div className="min-w-0 flex-1"><F l={tr("Customer Phone")} req><Input id="cust-phone" type="tel" inputMode="tel" disabled={disabled} autoFocus={autoFocus} value={n} onChange={e => local(e.target.value)} aria-invalid={!!n && !phoneOk(value) ? true : undefined} inputClassName="h-9" hasError={!!n && !phoneOk(value) ? true : undefined} /></F></div></div>);
+    <div className="flex flex-wrap gap-2">{/* the number goes under the code when the window is narrow */}
+      <div className="w-52 max-w-full shrink-0"><F l={tr("Country code")}><DialPick top={CC} disabled={disabled} value={cc} onChange={k => { setCc(k); if (n) onChange(k + n.replace(/^0+/, "")); }} /></F></div>
+      <div className="min-w-36 flex-1"><F l={tr("Customer Phone")} req><Input id="cust-phone" type="tel" inputMode="tel" disabled={disabled} autoFocus={autoFocus} value={n} onChange={e => local(e.target.value)} aria-invalid={!!n && !phoneOk(value) ? true : undefined} inputClassName="h-9" hasError={!!n && !phoneOk(value) ? true : undefined} /></F></div></div>);
 }
 
 // Orders History: the customer's finished orders grouped by status, in cards: order type with the date and time, the brand with the store,
