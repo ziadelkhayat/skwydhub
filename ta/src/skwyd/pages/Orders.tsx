@@ -23,7 +23,7 @@ import { StatusDot } from "@/pos/ui/StatusDot";
 import { extraSt } from "@/pos/ui/status-lib";
 import { addDay, bizDateOf, cutOf, dayStart, tzOf } from "../ui/date-lib";
 import { ORD_ST, SGRP, TYPE_LBL, bizDateTxt, camel, chkNo, ordRef, srcOf, tel, useBizDate, useOrderOpts } from "./orders-lib";
-import { dLoc, nm, t as tr } from "@/lib/i18n";
+import { ltr, dLoc, nm, t as tr } from "@/lib/i18n";
 
 const ORD_TABS: [string, string][] = [["all", "All"], ["today", "Today"], ["draft", "Draft"], ["pending", "Pending"], ["active", "Active"], ["dispatched", "Dispatched"], ["ahead", "Ahead"], ["online", "API"]];
 const chlOf = (o: any) => chName(o);   // no channel saved = a POS order; a marketplace order shows the aggregator's name
@@ -124,7 +124,7 @@ export default function OrdersPage() {
     { id: "chk", title: "Check Number", value: o => chkNo(o) },
     { id: "no", title: "Order", value: o => +o.no || 0, cell: o => o.no || "—" },
     { id: "store", title: "Store", value: store, cell: o => brands.length > 1 ? <>{nm(brands.find(b => b.id === o.brandId)) || "—"}<span className={sub}>{store(o)}</span></> : <>{store(o)}</> },   // the brand large, the store under it
-    { id: "cust", title: "Customer", value: o => o.customerName || "", cell: o => <><span className="block font-medium text-gray-900 dark:text-gray-50">{o.customerName || "—"}</span>{o.phone && <span className={sub}>{tel(o.phone)}</span>}</> },
+    { id: "cust", title: "Customer", value: o => o.customerName || "", cell: o => <><span className="block font-medium text-gray-900 dark:text-gray-50">{o.customerName || "—"}</span>{o.phone && <span className={sub}>{ltr(tel(o.phone))}</span>}</> },
     { id: "status", title: "Status", value: o => extraSt(o) || ORD_ST[o.status] || o.status, cell: o => <StatusDot label={extraSt(o) || ORD_ST[o.status] || o.status} /> },
     { id: "type", title: "Order Type", value: o => TYPE_LBL[o.type] || o.type || "", cell: o => <>{tr(TYPE_LBL[o.type] || o.type || "—")}{o.type === "dinein" && o.table && <span className={sub}>{/^\d+$/.test(String(o.table).trim()) ? tr("Table {n}", { n: String(o.table).trim() }) : o.table}</span>}</> },
     { id: "dlv", title: "Delivery Status", value: o => DLV[dlvOf(o)]?.[0] || "", cell: o => { const k = dlvOf(o); return k ? <><StatusDot label={DLV[k][0]} />{o.driverName && <span className={sub}>{o.driverName}</span>}</> : "—"; } },

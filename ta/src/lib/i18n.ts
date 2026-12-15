@@ -12,7 +12,7 @@ let LANG: Lang = saved();
 const subs = new Set<() => void>();
 
 /** the pages that are in Arabic so far (their path or the start of it) */
-const TRANSLATED = ["/call-center", "/call-center-order", "/orders", "/order"];
+const TRANSLATED = ["/call-center", "/call-center-order", "/orders", "/order", "/customers", "/customer"];
 export const translated = (path: string) => TRANSLATED.some(p => path === p || path.startsWith(p + "/"));
 
 // the open page, read from the address (the back office uses hash routes: #/call-center?id=…), so it is right on the page's first draw;
@@ -47,6 +47,9 @@ export const tf = (s: string, vars?: Record<string, string | number>) => tx(LANG
 /** the direction for Radix parts that set their own (tab rows, radio groups): a back office page follows its language (as t() does);
  *  other apps (the ordering site) follow the page's html dir */
 export const uiDir = (): "rtl" | "ltr" => ((location.hash.startsWith("#/") ? arPage() : document.documentElement.dir === "rtl") ? "rtl" : "ltr");
+/** text that must read left to right inside Arabic text (phone numbers, +961, dates like 02-03-2026): wrapped in invisible
+ *  left-to-right isolate marks, so a right-to-left page doesn't reorder it (no effect on an English page) */
+export const ltr = (s?: string | number | null) => (s == null || s === "" ? "" : "\u2066" + s + "\u2069");
 /** dates and times in the user's language, with the digits 0-9 */
 export const dLoc = () => (arPage() ? "ar-u-nu-latn" : "en-US");
 /** a name from the menu or settings: the Arabic one (Name Localized) in Arabic when it is filled in, else the main one */
