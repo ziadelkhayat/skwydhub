@@ -7,8 +7,27 @@ import { Button } from "@/components/tremor/Button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { cx } from "@/components/tremor/utils";
 import { useState } from "react";
+import { FxPick } from "@/components/tremor/FxPick";
+import { FxModal } from "./FxModal";
 
-export function PickMany({ label, opts, onAdd, className }: { label: string; opts: { id: string; name: string; sub?: string }[]; onAdd: (ids: string[]) => void; className?: string }) {
+export function PickMany(p: { label: string; opts: { id: string; name: string; sub?: string }[]; onAdd: (ids: string[]) => void; className?: string }) {
+  // back office: Foodics' outlined "Add …" button opening a pop-up with the chip dropdown, then Save
+  return document.documentElement.classList.contains("bo") ? <FxAdd {...p} /> : <PickList {...p} />;
+}
+const title = (l: string) => l.replace(/\b\w/g, c => c.toUpperCase());
+function FxAdd({ label, opts, onAdd }: { label: string; opts: { id: string; name: string; sub?: string }[]; onAdd: (ids: string[]) => void }) {
+  const [open, setOpen] = useState(false), [v, setV] = useState<string[]>([]);
+  const close = () => { setOpen(false); setV([]); };
+  return <>
+    <Button type="button" variant="secondary" onClick={() => setOpen(true)}>{title(label)}</Button>
+    {open && <FxModal title={title(label)} onClose={close} onSave={() => { if (v.length) onAdd(v); close(); }}>
+      <div className="space-y-1"><Label className="text-[14px] leading-6 font-normal">{title(label.replace(/^add\s+/i, ""))}</Label>
+        <FxPick multiple placeholder="Choose..." value={v} onChange={setV} options={opts.map(o => ({ value: o.id, label: o.name + (o.sub ? ` (${o.sub})` : "") }))} /></div>
+    </FxModal>}
+  </>;
+}
+
+function PickList({ label, opts, onAdd, className }: { label: string; opts: { id: string; name: string; sub?: string }[]; onAdd: (ids: string[]) => void; className?: string }) {
   const [open, setOpen] = useState(false), [q, setQ] = useState(""), [on, setOn] = useState<string[]>([]);
   const s = q.trim().toLowerCase(), list = opts.filter(o => !s || (o.name + " " + (o.sub || "")).toLowerCase().includes(s));
   const set = (v: boolean) => { setOpen(v); if (!v) { setQ(""); setOn([]); } };

@@ -47,7 +47,7 @@ const setDoc = async (id: string, data: any, msg: string) => { try { await put("
 export function Tags({ s, type, id }: { s: S; type: string; id: string }) {
   const [open, setOpen] = useState(false), doc: any = s.settings.find(x => x.id === "tags") || {}, list = (doc.list || []).filter((t: any) => t.type === type && !t.deleted);
   const mine: string[] = (((doc.on || {})[type] || {})[id] || []).filter((t: string) => list.some((x: any) => x.id === t));
-  return <Sec title="Tags" act={<Button type="button" variant="secondary" onClick={() => setOpen(true)} className="gap-1.5 px-2.5 py-1.5">Add</Button>}>
+  return <Sec title="Tags" act={<Button type="button" variant="secondary" onClick={() => setOpen(true)} className="gap-1.5 px-2.5 py-1.5 in-[.bo]:px-4 in-[.bo]:py-2">{document.documentElement.classList.contains("bo") ? "Add Tags" : "Add"}</Button>}>
     {!mine.length ? <None t="You don't have tags" /> : <div className="flex flex-wrap gap-2">{mine.map(t => <Badge key={t}>{list.find((x: any) => x.id === t)?.name}</Badge>)}</div>}
     {open && <PickDialog title="Tags" opts={list.map((t: any) => [t.id, t.name])} value={mine} onClose={() => setOpen(false)}
       onSave={async ids => { try { await putTags(type, id, ids); toast("Tags saved"); setOpen(false); } catch { toast("Couldn't save", "error"); return false; } }} />}
@@ -59,7 +59,7 @@ export function Tags({ s, type, id }: { s: S; type: string; id: string }) {
 export function Ingredients({ s, col, rec }: { s: S; col: string; rec: Row }) { return <FxIngredients s={s} col={col} rec={rec} cost5={cost5} />; }
 export function Allergens({ s, col, rec }: { s: S; col: string; rec: Row }) {
   const [open, setOpen] = useState(false), doc: any = s.settings.find(x => x.id === "allergens") || {}, list: string[] = Array.isArray(doc.list) ? doc.list : DEF_ALLERGENS, mine: string[] = rec.allergens || [];
-  return <Sec title="Allergens" act={<Button type="button" variant="secondary" onClick={() => setOpen(true)} className="gap-1.5 px-2.5 py-1.5">Edit</Button>}>
+  return <Sec title="Allergens" act={<Button type="button" variant="secondary" onClick={() => setOpen(true)} className="gap-1.5 px-2.5 py-1.5 in-[.bo]:px-4 in-[.bo]:py-2">{document.documentElement.classList.contains("bo") ? "Add Allergens" : "Edit"}</Button>}>
     {!mine.length ? <None t="No allergens." /> : <div className="flex flex-wrap gap-2">{mine.map(a => <Badge variant="warning" key={a}>{a}</Badge>)}</div>}
     {open && <PickDialog title="Allergens" opts={list.map(a => [a, a])} value={mine} onClose={() => setOpen(false)} onSave={async v => { try { await put(col, rec.id, { allergens: v }); toast("Allergens saved"); setOpen(false); } catch { toast("Couldn't save", "error"); return false; } }} />}
   </Sec>;
@@ -73,7 +73,7 @@ export function Nutrition({ col, rec }: { col: string; rec: Row }) {
   const start = () => { setV(Object.fromEntries(NUTR.map(([k]) => [k, has(k) ? String(cur[k]) : ""]))); setOpen(true); };
   const save = async () => { const o: any = {}; Object.entries(v).forEach(([k, n]) => { if (n.trim() !== "") o[k] = +n; });
     try { await put(col, rec.id, { nutrition: o }); toast("Nutritional values saved"); setOpen(false); } catch { toast("Couldn't save", "error"); } };
-  return <Sec title="Nutritional Values" act={<Button type="button" variant="secondary" onClick={start} className="gap-1.5 px-2.5 py-1.5">Edit</Button>}>
+  return <Sec title="Nutritional Values" act={<Button type="button" variant="secondary" onClick={start} className="gap-1.5 px-2.5 py-1.5 in-[.bo]:px-4 in-[.bo]:py-2">{document.documentElement.classList.contains("bo") ? "Edit Nutritional Values" : "Edit"}</Button>}>
     {!NUTR.some(([k]) => has(k)) ? <None t="No nutritional values." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Ingredient", "Value", "Unit"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
       {NUTR.filter(([k]) => has(k)).map(([k, l, u]) => <TableRow key={k} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell>{l}</TableCell><TableCell>{cur[k]}</TableCell><TableCell>{u}</TableCell></TableRow>)}</TableBody></Table></div>}
     {open && <Dialog open onOpenChange={x => !x && setOpen(false)}><DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 sm:max-w-lg" aria-describedby={undefined}><DialogHeader className="pr-8"><DialogTitle>Nutritional Values</DialogTitle></DialogHeader>
