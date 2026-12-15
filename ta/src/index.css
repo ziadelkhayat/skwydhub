@@ -296,3 +296,5 @@ html.bo [data-centered] > :not(:first-child):not(:last-child) { padding: 24px !i
 html.bo [data-centered] > :first-child button:last-child { width: 36px; height: 36px; min-height: 0; padding: 0; border: 1px solid var(--color-gray-400); border-radius: 9999px; display: flex; align-items: center; justify-content: center; }
 /* Foodics lists keep each cell on one line (wide tables scroll sideways); cells meant to wrap say whitespace-normal */
 html.bo table:not([role=grid]) td:not(.whitespace-normal) { white-space: nowrap; }
+/* buttons beside the page title are Foodics' 40px buttons, whatever size the page asked for */
+html.bo #page-actions > button, html.bo #page-actions > a { height: auto !important; min-height: 40px; padding-top: 8px !important; padding-bottom: 8px !important; }
