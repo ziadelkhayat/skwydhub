@@ -231,6 +231,6 @@ export function PrintersDialog({ x, onClose }: { x: Ctx; onClose: () => void }) 
         <div className="space-y-2">{list.map(p => (
           <Card key={p.id} asChild className={"flex items-center gap-3 p-3 text-start hover:bg-gray-50 dark:hover:bg-gray-900 " + (p.on === false ? "opacity-55" : "")}>
             <button type="button" onClick={() => setEd({ ...p })}><Badge>{tr(KIND.find(k => k[0] === p.kind)?.[1] || p.kind)}</Badge><span className="flex-1 font-semibold text-gray-900 dark:text-gray-50">{p.name}</span>
-              <span className="text-sm text-gray-500 dark:text-gray-400">{tr(CONN.find(c => c[0] === p.conn)?.[1] || p.conn)}{p.ip ? " · " + ltr(p.ip) : ""}{(p.copies || 1) > 1 ? " · " + tr("{n} copies", { n: p.copies }) : ""}</span></button></Card>))}</div>}
+              <span className="text-sm text-gray-500 dark:text-gray-400">{tr(CONN.find(c => c[0] === p.conn)?.[1] || p.conn)}{p.ip ? " · " + ltr(p.ip) : ""}{(p.copies || 1) > 1 ? " · " + tr("{n} copies", { n: p.copies || 1 }) : ""}</span></button></Card>))}</div>}
     </Sheet>);
 }
