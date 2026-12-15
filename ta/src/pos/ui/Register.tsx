@@ -70,6 +70,7 @@ export function Register() {
     : cdsDone ? { st: "done", lines: [], sub: 0, disc: 0, charges: [], tax: 0, total: cdsDone.total, change: cdsDone.change, brandId: branch?.brandId, at: 0 }
     : { st: "idle", lines: [], sub: 0, disc: 0, charges: [], tax: 0, total: 0, brandId: branch?.brandId, at: 0 };
   useCdsSend(sb, S, device, cds);
+  useEffect(() => { if (device && device.settings?.cds !== true) write("devices", device.id, { settings: { cds: true } }, "update", true); }, [device?.id]);   // eslint-disable-line react-hooks/exhaustive-deps -- once per device: displays can follow it
   // every window opens in the menu's place, between the top buttons and the bottom bar: both stay in view
   const area = useMemo(() => ({ cartW: CART_W, top: 0, bottom: 0, bg: "" }), []);
   const winTop = useRef<HTMLDivElement>(null), navRef = useRef<HTMLElement>(null), [, setFit] = useState(0);

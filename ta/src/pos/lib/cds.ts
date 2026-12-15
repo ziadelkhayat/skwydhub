@@ -13,8 +13,9 @@ export const cdsTopic = (key: string) => "skwyd-cds-" + key;
 export const newCdsKey = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
 /** the displays following this register */
 export const displaysOf = (S: Data, deviceId: string) => S.devices.filter(d => !d.deleted && d.type === "display" && d.settings?.cdsFor === deviceId && /^[0-9a-f]{32}$/.test(String(d.settings?.cdsKey || "")));
-/** registers a display can follow: the store's POS and Sub POS */
-export const registersAt = (S: Data, branchId: string) => S.devices.filter(d => !d.deleted && (d.type === "cashier" || d.type === "sub_cashier" || !d.type) && d.branchId === branchId);
+/** registers a display can follow: the store's POS and Sub POS that can send to it. A register on this web POS marks its device
+ *  (settings.cds) the first time it opens; the tablet POS app has no customer display, so its registers aren't offered */
+export const registersAt = (S: Data, branchId: string) => S.devices.filter(d => !d.deleted && (d.type === "cashier" || d.type === "sub_cashier" || !d.type) && d.branchId === branchId && d.settings?.cds === true);
 
 /** the register's side: sends the state to each display following it when it changes (and every few seconds, for a display that just opened) */
 export function useCdsSend(sb: SupabaseClient | null, S: Data, device: Row | null, state: CdsState) {

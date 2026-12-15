@@ -29,7 +29,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse, on
   const pms = [...payMethods(x), ...(onHouse && String(phone || "").replace(/\D/g, "").length >= 6 ? [{ id: "house", name: "House Account", type: "house" }] : []),
     ...(onGift && giftTypes(x.S).length ? [{ id: "gift", name: "Gift Card", type: "gift" }] : [])], [pm, setPm] = useState<PayMethod>(pms[0]), [busy, setBusy] = useState(false), c2 = CUR2(x.S);
   // Gift Card: the code, then its balance from the server; the card has to cover the whole amount (Split Check pays the rest another way)
-  const [gc, setGc] = useState(""), [gi, setGi] = useState<{ code: string; name: string; balance: number } | null | "none" | "err" | "load">(null);
+  const [gc, setGc] = useState(""), [gkb, setGkb] = useState(true), [gi, setGi] = useState<{ code: string; name: string; balance: number } | null | "none" | "err" | "load">(null);
   const giftCheck = async () => { const c = giftCode(gc); if (c.length < 4 || !sb) return setGi(sb ? "none" : "err"); setGi("load");
     try { const { data, error } = await sb.rpc("skwyd_gift_info", { p_code: c }); if (error) throw error; setGi(data?.found ? { code: data.code, name: data.name || tr("Gift card"), balance: rd(+data.balance || 0, DEC(x.S)) } : "none"); } catch { setGi("err"); } };
   const giftOk = pm.type !== "gift" || (typeof gi === "object" && !!gi && gi.balance >= total - 0.0005);
@@ -99,13 +99,14 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse, on
               : <Callout title={ha.name ? tr("Charge to {name}'s house account", { name: ha.name }) : tr("Charge to the customer's house account")} variant={haOk ? "default" : "error"}>{tr("Balance {from} → {to}", { from: m(ha.balance), to: m(ha.balance - total) })}{ha.limit != null ? " · " + tr("limit {amount}", { amount: m(ha.limit) }) : ""}{!haOk ? " · " + tr("Over the credit limit.") : ""}{haErr ? <span className="mt-1 block font-medium text-red-600 dark:text-red-500">{haErr}</span> : null}</Callout>)
             : pm.type === "gift" ? <div className="space-y-3">
                 <p className="text-sm font-medium text-gray-500 dark:text-gray-400">{tr("Gift card code")}</p>
-                <form className="flex gap-2" onSubmit={e => { e.preventDefault(); void giftCheck(); }}><FInput inputMode={touchUI() ? "none" : undefined} autoFocus autoComplete="off" placeholder={tr("The code on the card")} value={gc}
+                <form className="flex gap-2" onSubmit={e => { e.preventDefault(); setGkb(false); void giftCheck(); }}><FInput inputMode={touchUI() ? "none" : undefined} autoFocus autoComplete="off" placeholder={tr("The code on the card")} value={gc} onClick={() => setGkb(true)}
                   onChange={e => { setGc(e.target.value); setGi(null); setHaErr(""); }} className="flex-1" inputClassName="h-12 text-lg uppercase" /><Button type="submit" variant="secondary" className="h-12" disabled={giftCode(gc).length < 4 || gi === "load"}>{tr("Check balance")}</Button></form>
                 {gi === "load" ? <Callout title={tr("Checking the gift card…")} variant="neutral" /> : gi === "none" ? <Callout title={tr("No gift card with this code")} variant="error" />
                   : gi === "err" ? <Callout title={tr("Couldn't check the gift card")} variant="error">{tr("Gift cards need a connection.")}</Callout>
                   : gi ? <Callout title={tr("{name} · balance {amount}", { name: gi.name, amount: m(gi.balance) })} variant={giftOk ? "default" : "error"}>{giftOk ? tr("Balance after: {amount}", { amount: m(gi.balance - total) }) : onSplit ? tr("Not enough balance. Use Split Check to pay {amount} with it and the rest another way.", { amount: m(gi.balance) }) : tr("Not enough balance. Pay this amount another way.")}</Callout> : null}
                 {haErr ? <p className="text-sm font-medium text-red-600 dark:text-red-500">{haErr}</p> : null}
-                <Keyboard value={gc} onKey={k => k === "\n" ? void giftCheck() : (setGc(v => k === "\b" ? v.slice(0, -1) : (v + k).slice(0, 30)), setGi(null), setHaErr(""))} />
+                {/* the keyboard closes once the code is checked (it would cover Complete Sale); a tap on the code opens it again */}
+                {gkb ? <Keyboard value={gc} onKey={k => k === "\n" ? (setGkb(false), void giftCheck()) : (setGc(v => k === "\b" ? v.slice(0, -1) : (v + k).slice(0, 30)), setGi(null), setHaErr(""))} /> : null}
               </div>
             : <Callout title={tr("Take the payment on the card machine")} variant="default">{tr("Then complete the sale.")}{haErr ? <span className="mt-1 block font-medium text-red-600 dark:text-red-500">{haErr}</span> : null}</Callout>}
         </div>

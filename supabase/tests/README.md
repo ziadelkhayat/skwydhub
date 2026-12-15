@@ -1,5 +1,15 @@
 # Database tests
 
+## Run them all
+
+```
+bash supabase/tests/run-local.sh
+```
+
+Needs a plain local Postgres (16 works) and a user that may create databases. It loads the stand-ins for Supabase (`supabase-stubs.sql`, `extension-stubs.sql`), the live schema snapshot, `seed.sql` and every later migration in the order they went live (`migrations.txt`; add each new migration there), then runs every `*-tests.sql`: the rolled-back ones on a fresh copy each, the ones that keep their changes in the order below. It ends with "all passed" or names the files with a FAIL or ERROR line. Takes about 10 seconds.
+
+## One at a time
+
 Loads the live schema snapshot on a plain local Postgres (with small stand-ins for Supabase's `auth` and roles), adds sample data and checks that companies can't see or change each other's data.
 
 ```
@@ -67,3 +77,5 @@ Booking emails (`2026-12-14-booking-emails.sql`, after the online booking migrat
 Walk-in waitlist (`2026-12-15-waitlist.sql`, after the reservations migration): run `waitlist-tests.sql` after seed.sql and the migrations (rolled back); every line should end in "ok" (8).
 
 POS column check (`scripts/pos-columns.mjs`): registers read signed out (role anon), and a request for one column anon can't read is refused whole, so the register loses that table (products went missing on the web POS on 14 Dec when `combo` was added before its grant). `node scripts/pos-columns.mjs | psql -At -d live` checks every column in the two POS apps' `DEVCOLS` and every table they read with `*`; every line should start with "ok". Run it on the live database too (paste the output of `node scripts/pos-columns.mjs` into the SQL editor) after changing `DEVCOLS` or `COLLECTIONS` and before releasing a POS build. Without `2026-12-15-combo-column-read.sql` it shows `FAIL products.combo`.
+
+Daily summary claims and the test-email limit (`2026-12-15-summary-claim-expiry-test-limit.sql`): run `summary-claim-tests.sql` after seed.sql and the migrations (rolled back); every line should end in "ok" (15). `daily-summary-tests.sql` (26) and `booking-emails-tests.sql` (19) still pass after it.
