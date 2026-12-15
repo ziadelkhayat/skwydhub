@@ -43,7 +43,7 @@ export const AR: Record<string, string> = {
   "Status": "الحالة", "Ahead": "مسبق", "Yes": "نعم", "No": "لا", "Source": "المصدر", "Payment type": "طريقة الدفع", "Cash": "نقداً", "Card": "بطاقة", "Other": "أخرى",
   "Reference": "المرجع", "e.g. 100045": "مثال: 100045", "Number": "الرقم", "Order number": "رقم الطلب", "Name or phone": "الاسم أو الهاتف", "Receipt notes": "ملاحظات الإيصال", "Kitchen notes": "ملاحظات المطبخ",
   "Reset all": "إعادة ضبط الكل", "Cancel": "إلغاء", "Show orders": "عرض الطلبات", "Filter by {x}": "تصفية حسب {x}", "Any": "الكل", "All": "الكل", "Clear": "مسح", "Apply": "تطبيق",
-  "Today": "اليوم", "Yesterday": "أمس", "This Week": "هذا الأسبوع", "Last Week": "الأسبوع الماضي", "This Month": "هذا الشهر", "Last Month": "الشهر الماضي", "Clear dates": "مسح التواريخ",
+  "Page tabs": "تبويبات الصفحة", "Today": "اليوم", "Yesterday": "أمس", "This Week": "هذا الأسبوع", "Last Week": "الأسبوع الماضي", "This Month": "هذا الشهر", "Last Month": "الشهر الماضي", "Clear dates": "مسح التواريخ",
   "Brand and store": "العلامة التجارية والفرع", "Choose brand…": "اختر العلامة التجارية…", "Choose store…": "اختر الفرع…",
 
   // order screen

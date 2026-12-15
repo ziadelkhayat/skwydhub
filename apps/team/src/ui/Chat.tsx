@@ -8,7 +8,7 @@ import { Avatar, Btn, Card, Checkbox, Dot, IconBtn, Input, Label, T } from "./ki
 
 type G = { id: string; name: string; members?: number; direct?: boolean; channel?: boolean; canPost?: boolean; last?: { at: string; body: string; by?: string; mine?: boolean } };
 const chT = (t: string) => bizYmd(t) === bizToday() ? hm(t) : dmy(t);
-const AVC = ["#f5b82e", "#d6334a", "#2fa39a", "#7c3aed", "#f08c2e", "#155DFC", "#0f9d58"];   // a coworker's own colour (picked from the name), not a UI colour
+const AVC = ["#B45309", "#d6334a", "#0F766E", "#7c3aed", "#C2410C", "#155DFC", "#047857"];   // a coworker's own colour (picked from the name), not a UI colour; -700 shades so the white initials are readable (4.5:1)
 const avc = (n: string) => AVC[[...String(n || "")].reduce((a, c) => a + c.charCodeAt(0), 0) % AVC.length];
 const inits = (n: string) => String(n || "?").trim().split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase() || "?";
 const isUnread = (g: G, seen: Record<string, string>) => !!g.last && !g.last.mine && (!seen[g.id] || g.last.at > seen[g.id]);
@@ -101,7 +101,7 @@ function Room({ g, onBack }: { g: G; onBack: () => void }) {
       <ScrollView ref={sv} style={{ flex: 1 }} contentContainerStyle={{ padding: 12, gap: 8 }} onContentSizeChange={() => sv.current?.scrollToEnd({ animated: false })}>
         {msgs === null ? <T color={C.mut} style={{ textAlign: "center", padding: 16 }}>Loading…</T> : !msgs.length ? <T color={C.mut} style={{ textAlign: "center", padding: 16 }}>No messages yet. Say hello!</T> : msgs.map((m, i) => (
           <View key={m.id || i} style={{ alignSelf: m.mine ? "flex-end" : "flex-start", maxWidth: "82%", alignItems: m.mine ? "flex-end" : "flex-start" }}>
-            <View style={{ padding: 10, borderRadius: R.md, backgroundColor: m.mine ? C.brand : C.surface, borderWidth: m.mine ? 0 : 1, borderColor: C.line }}>
+            <View style={{ padding: 10, borderRadius: R.md, backgroundColor: m.mine ? C.brandFill : C.surface, borderWidth: m.mine ? 0 : 1, borderColor: C.line }}>
               {m.mine ? null : <T size={12} w="s" color={C.brand}>{m.office ? (m.by || "Manager") + " · Manager" : m.by}</T>}
               <T color={m.mine ? C.onBrand : C.ink}>{m.body}</T></View>
             <T size={11} color={C.mut} style={{ marginTop: 2 }}>{chT(m.at)}</T>

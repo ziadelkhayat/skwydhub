@@ -71,7 +71,7 @@ export function BookSheet() {
           <Field label={tr("Day")}><div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">{days.map(d => { const dt = new Date(d + "T12:00:00Z"), on = d === day;
             return <Button key={d} type="button" variant="secondary" aria-pressed={on} onClick={() => setDay(d)} className={cx(chip, on && "border-blue-500 dark:border-blue-500")}>
               <span>{d === today ? tr("Today") : d === addDay(today, 1) ? tr("Tomorrow") : dt.toLocaleDateString(dLoc(), { weekday: "short", timeZone: "UTC" })}</span>
-              <span className="text-xs font-normal text-gray-500 dark:text-gray-400">{d.slice(8, 10)}-{d.slice(5, 7)}</span></Button>; })}</div></Field>
+              <span className="text-xs font-normal text-gray-500 dark:text-gray-400">{d.slice(8, 10)}-{d.slice(5, 7)}-{d.slice(0, 4)}</span></Button>; })}</div></Field>
           <Field label={tr("Time")}>{!slots ? <p className="text-sm text-gray-500 dark:text-gray-400">{tr("Finding free tables…")}</p>
             : !slots.length ? <p className="text-sm text-gray-500 dark:text-gray-400">{day === today ? tr("No times left today. Try another day.") : tr("No times left that day. Try another day.")}</p>
             : <div className="grid grid-cols-3 gap-2 min-[400px]:grid-cols-4 sm:grid-cols-6">{slots.map(s => <Button key={s.at} type="button" variant="secondary" aria-pressed={s.at === at} disabled={!s.ok} onClick={() => { setErr(""); setAt(s.at); }}
