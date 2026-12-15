@@ -257,7 +257,7 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
       {/* Foodics pop-up: a fixed header (title, round ×) over the scrolling fields, and a footer with Delete on the left, Close and Save on the right */}
       <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-0 overscroll-contain text-sm text-gray-700 dark:text-gray-300 flex max-h-[min(88dvh,820px)] w-full flex-col p-0 sm:max-w-2xl in-[.bo]:sm:max-w-[512px]" aria-describedby={undefined}>
         <DialogHeader className="gap-1 border-b border-gray-200 px-5 py-4 pe-16 dark:border-gray-800">
-          <DialogTitle>{row ? (row.name ? `Edit ${row.name}` : `Edit ${cfg.one}`) : `Create ${cfg.one}`}</DialogTitle>
+          <DialogTitle>{row ? (row.name && !isBo() ? `Edit ${row.name}` : `Edit ${cfg.one}`) : `Create ${cfg.one}`}</DialogTitle>
           {cfg.note && <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">{cfg.note}</DialogDescription>}
         </DialogHeader>
         <form id="crud-edit" className="min-h-0 flex-1 overflow-y-auto px-5 py-5 in-[.bo]:px-6 in-[.bo]:py-6" onSubmit={e => { e.preventDefault(); setTried(true); void save(); }} noValidate><Tried.Provider value={tried}><div className="grid grid-cols-1 gap-x-6 gap-y-5 in-[.bo]:gap-y-6 sm:grid-cols-2 in-[.bo]:sm:grid-cols-1">
