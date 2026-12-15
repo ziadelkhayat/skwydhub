@@ -15,7 +15,7 @@ const subs = new Set<() => void>();
 let ALL = false, LOC: boolean | null = null;
 
 /** the pages that are in Arabic so far (their path or the start of it) */
-const TRANSLATED = ["/call-center", "/call-center-order", "/orders", "/order", "/customers", "/customer"];
+const TRANSLATED = ["/call-center", "/call-center-order", "/orders", "/order", "/customers", "/customer", "/", "/sales-reports", "/inventory-reports", "/business-reports", "/employee-reports", "/analysis-reports"];
 export const translated = (path: string) => TRANSLATED.some(p => path === p || path.startsWith(p + "/"));
 
 // the open page, read from the address (the back office uses hash routes: #/call-center?id=…), so it is right on the page's first draw;

@@ -16,6 +16,7 @@ import { BrandsTab, CallCenterTab, InventoryTab, StoresTab } from "./SummaryTabs
 import { useStoreLive } from "./store-live";
 import { useSearchParams } from "react-router";
 import { useAuth } from "@/lib/auth-context";
+import { nm, ltr, t as tr } from "@/lib/i18n";
 
 const iso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
@@ -69,7 +70,7 @@ export default function Dashboard() {
   // tabs: General, Brands, Stores, Inventory, Call Center (?tab= in the address)
   const [sp, setSp] = useSearchParams(), tab = sp.get("tab") || "general";
   const { staff } = useAuth();
-  const TABS: [string, string][] = [["general", "General"], ["brands", "Brands"], ["stores", "Stores"], ["inventory", "Inventory"], ["callcenter", "Call Center"]];
+  const TABS: [string, string][] = [["general", tr("General")], ["brands", tr("Brands")], ["stores", tr("Stores")], ["inventory", tr("Inventory")], ["callcenter", tr("Call Center")]];
   const brIds = store ? selList(store) : brand ? myStores.map((x: Row) => String(x.id)) : null;
   // the day end of the stores shown (the most common one when they differ)
   const cut = (() => { const c: Record<number, number> = {}; (brIds ? stores.filter((x: Row) => brIds.includes(String(x.id))) : stores).forEach((b: Row) => { const k = cutOf(b.settings?.dayStart || co.dayEnd); c[k] = (c[k] || 0) + 1; });
@@ -104,9 +105,9 @@ export default function Dashboard() {
   const nums = (X: any) => { const k = +X.orders || sum(hrsOf(X, "n")), ns = +X.net || sum(hrsOf(X, "net")), ps = +X.payments || sum(hrsOf(X, "pay"));
     return [k, ns, ps, k ? ns / k : 0, +(X.active?.n ?? X.open ?? 0), +(X.declined?.n ?? 0), +X.discount || 0, +X.tax || 0, +(X.returns?.v || X.refunds?.v || 0), (+X.voids?.v || 0) + (+X.voidItems || 0), +X.charges || 0]; };
   const cur = D ? nums(D) : [], old = P ? nums(P) : null;
-  const fmtD = (d: Date) => iso(d).split("-").reverse().join("-");
+  const fmtD = (d: Date) => ltr(iso(d).split("-").reverse().join("-"));
 
-  const labels = Array.from({ length: 24 }, (_, h) => (h % 12 || 12) + (h < 12 ? " AM" : " PM"));
+  const labels = Array.from({ length: 24 }, (_, h) => (h % 12 || 12) + " " + (h < 12 ? tr("AM") : tr("PM")));
   const ch = (j: number) => (old && old[j] ? (cur[j] - old[j]) / Math.abs(old[j]) : null);
   const bucket = per.n === 1 ? "hour" : "day";
   const series = (k: string, avg = false) => {
@@ -124,21 +125,21 @@ export default function Dashboard() {
   // sticky filter bar, a report card per number (value + chart + View Report), then the breakdowns
   return (
     <>
-      <h1 className="mb-6 text-lg font-semibold break-words text-gray-900 sm:text-xl dark:text-gray-50">Welcome {staff?.name || "User"}</h1>
+      <h1 className="mb-6 text-lg font-semibold break-words text-gray-900 sm:text-xl dark:text-gray-50">{tr("Welcome {name}", { name: staff?.name || tr("User") })}</h1>
       <TabRow className="mb-4">
         {TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => setSp(k === "general" ? {} : { tab: k })}>{l}</button></TabNavigationLink>)}
       </TabRow>
       <div className="sticky top-16 z-20 -mx-4 flex flex-wrap items-center gap-2 border-b border-gray-200 bg-white px-4 pb-4 pt-2 sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-10 lg:px-10 lg:pt-4 dark:border-gray-800 dark:bg-gray-950">
-        <FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setStore(st => selList(st).filter(id => inSel(v, stores.find((x: Row) => x.id === id)?.brandId)).join(",")); }} all="All brands" options={brands.map(b => ({ value: String(b.id), label: String(b.name) }))} />
-        <FilterSelect multiple title="Store" value={store} onChange={v => setStore(v)} all="All stores" options={myStores.map(b => ({ value: String(b.id), label: String(b.name) }))} />
+        <FilterSelect multiple title={tr("Brand")} value={brand} onChange={v => { setBrand(v); setStore(st => selList(st).filter(id => inSel(v, stores.find((x: Row) => x.id === id)?.brandId)).join(",")); }} all={tr("All Brands")} options={brands.map(b => ({ value: String(b.id), label: nm(b) }))} />
+        <FilterSelect multiple title={tr("Store")} value={store} onChange={v => setStore(v)} all={tr("All Stores")} options={myStores.map(b => ({ value: String(b.id), label: nm(b) }))} />
         {tab !== "stores" && <><div className="w-full sm:w-60"><RangeInput clearable={false} today={bizToday(cut, tz)} noFuture from={iso(per.start)} to={iso(endOf(per))} onChange={(a, b) => { if (a) { setPicked(true); setAt(toD(a)); setTo(toD(b || a)); setCmpAt(null); } }} /></div>
-        {tab === "general" && <div className="flex items-center gap-2"><Switch id="cmp" checked={cmp} onCheckedChange={setCmp} /><Label htmlFor="cmp">Compare</Label></div>}
+        {tab === "general" && <div className="flex items-center gap-2"><Switch id="cmp" checked={cmp} onCheckedChange={setCmp} /><Label htmlFor="cmp">{tr("Compare")}</Label></div>}
         {cmp && tab === "general" && <div className="w-full sm:w-60"><RangeInput clearable={false} today={bizToday(cut, tz)} noFuture from={iso(cmpPer.start)} to={iso(endOf(cmpPer))} onChange={(a, b) => { if (a) setCmpAt({ from: toD(a), to: toD(b || a) }); }} /></div>}</>}
       </div>
       {tab === "stores" ? <div className="mt-8"><StoresTab L={L} stores={myStores.filter((x: Row) => !store || inSel(store, x.id))} /></div>
         : tab === "inventory" ? <div className="mt-8"><InventoryTab locIds={locIds} from={iso(per.start)} to={iso(endOf(per))} /></div>
-        : err ? <p className="mt-8 text-sm text-red-600">Couldn't load the summary: {err}</p>
-        : !D ? <p className="mt-8 text-sm text-gray-500 dark:text-gray-400">Loading live numbers…</p>
+        : err ? <p className="mt-8 text-sm text-red-600 dark:text-red-500">{tr("Couldn't load the summary: {error}", { error: err })}</p>
+        : !D ? <p className="mt-8 text-sm text-gray-500 dark:text-gray-400">{tr("Loading live numbers…")}</p>
         : tab === "brands" ? <div className="mt-8"><BrandsTab D={D} L={L} stores={stores} brands={brands} brand={brand} /></div>
         : tab === "callcenter" ? <div className="mt-8"><CallCenterTab D={D} L={L} stores={stores} /></div>
         : <div className="mt-8"><SummaryGeneral D={D} P={P} cur={cur} old={old} ch={ch} series={series} byHour={per.n === 1} stores={stores} rpt={rpt}
