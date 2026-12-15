@@ -237,7 +237,7 @@ export function ModifierPage() {
         <Card key={a}><p className="text-sm text-gray-500 dark:text-gray-400">{a}</p><p className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{b}</p></Card>)}</div>,
     }} />
     <div className="mt-6 space-y-6">
-    <Sec title="Options" act={<Button type="button" onClick={() => setNewOpt(true)} className="gap-1.5 px-2.5 py-1.5"><MdAdd className="size-4" />Add Option</Button>}>
+    <Sec title="Options" act={<Button type="button" variant={document.documentElement.classList.contains("bo") ? "secondary" : "primary"} onClick={() => setNewOpt(true)} className="gap-1.5 px-2.5 py-1.5 in-[.bo]:px-4 in-[.bo]:py-2"><MdAdd className="size-4 in-[.bo]:hidden" />Add Option</Button>}>
       {!opts.length ? <None t="No options yet. Add the choices of this modifier, like Spicy or Extra Cheese." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Name", "SKU", "Price", "Tax Group"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
         {opts.map(o => <TableRow key={o.id} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell><XLink className="font-medium text-blue-600 dark:text-blue-500 hover:underline" to={"/option?id=" + o.id}>{o.name}</XLink></TableCell><TableCell>{o.sku || "—"}</TableCell>
           <TableCell>{+o.price ? money(o.price) : "Free"}</TableCell><TableCell>{s.tax_groups.find(g => g.id === o.taxGroup)?.name || "—"}</TableCell></TableRow>)}</TableBody></Table></div>}
