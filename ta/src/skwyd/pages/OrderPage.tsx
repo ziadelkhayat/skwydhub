@@ -59,7 +59,7 @@ export default function OrderPage() {
     <FieldCard rows={([["Business Date", bizDateTxt(bizDate(o))], ["Number", o.no || "—"], ["Type", tr(TYPE_LBL[o.type] || o.type || "—")], ["Source", srcOf(o) || "—"],
       ["Store", nm(branches.find(b => b.id === o.branchId)) || "—"], ["Opened At", tm(o.createdAt)], ["Due At", o.scheduledAt ? tm(o.scheduledAt) : "—"], ["Closed At", tm(o.doneAt || o.closedAt)],
       ["Guests", o.guests || "—"], ["Table", o.table || "—"], ["Created By", who(o.agent)], ["Handled By", o.handledBy ? who(o.handledBy) : "—"],
-      ["Customer", o.customerId ? <button type="button" className="text-blue-600 hover:underline dark:text-blue-500" onClick={() => openWin("/customer?id=" + o.customerId)}>{o.customerName || tr("Open Customer")}</button> : o.customerName || "—"],
+      ["Customer", o.customerId ? <button key="c" type="button" className="text-blue-600 hover:underline dark:text-blue-500" onClick={() => openWin("/customer?id=" + o.customerId)}>{o.customerName || tr("Open Customer")}</button> : o.customerName || "—"],
       ["Check Number", chkNo(o)], ...(o.phone ? [["Phone", ltr(tel(o.phone))] as [string, React.ReactNode]] : []), ...(o.address ? [["Address", <bdi key="a">{o.address}</bdi>]] as [string, React.ReactNode][] : []),
       ["Reference", o.ref || "—"], ["Brand", nm(brands.find(b => b.id === o.brandId)) || "—"], ["Sales Channel", tr(CHL[o.channel] || o.channel || "—")],
       ["Sub Total", money(o.subtotal)], ["Discount", disc ? money(disc) : "—"], ["Total Charges", money(chg)], ["Total Taxes", money(o.tax)], ["Rounding Amount", money(o.rounding || 0)], ["Final Price", money(o.total)],
@@ -67,7 +67,7 @@ export default function OrderPage() {
     <Sec title={tr("Products")}>
       {!items.length ? <None t={tr("No items.")} /> : tbl(["Quantity", "Item", "Unit Price", "Discount", "Notes", "Total Price"], items.map(it => [q2(it.qty),
         <><span className={it.voided ? "line-through" : ""}>{iNm(it)}</span>{it.voided && <Badge variant="error" className="ms-2">{tr("Void")}</Badge>}{it.mods && <span className="block text-sm text-gray-500 dark:text-gray-400">{String(it.mods)}</span>}</>,
-        money(it.price), +it.disc ? money(it.disc) : "-", it.note ? <bdi>{it.note}</bdi> : "-", money((+it.price || 0) * (+it.qty || 0) - (+it.disc || 0))]))}
+        money(it.price), +it.disc ? money(it.disc) : "-", it.note ? <bdi key="n">{it.note}</bdi> : "-", money((+it.price || 0) * (+it.qty || 0) - (+it.disc || 0))]))}
     </Sec>
     {+o.tax ? <Sec title={tr("Taxes")}>{tbl(["Name", "Amount"], [[tr("Tax"), money(o.tax)]])}</Sec> : null}
     {charges.length > 0 && <Sec title={tr("Charges")}>{tbl(["Name", "Amount"], charges.map(c => [c.name, money(c.amount)]))}</Sec>}
