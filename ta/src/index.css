@@ -303,3 +303,6 @@ html.bo .fx-back :is(a, button) svg { width: 20px; height: 20px; }
 /* Foodics pop-up windows: one field per line, 24px apart, in every form */
 html.bo [role=dialog] :is(.sm\:grid-cols-2, .sm\:grid-cols-3, .lg\:grid-cols-2, .lg\:grid-cols-3, .xl\:grid-cols-3) { grid-template-columns: minmax(0, 1fr) !important; row-gap: 24px; }
 html.bo [role=dialog] :is(.sm\:grid-cols-2, .sm\:grid-cols-3, .lg\:grid-cols-2, .lg\:grid-cols-3, .xl\:grid-cols-3) > * { grid-column: auto !important; }
+
+/* a record or form opened inside a list page (Back link on top) draws its own title, as in Foodics: hide the group page's title */
+html.bo main:has(.fx-back) [data-group-title] { display: none; }

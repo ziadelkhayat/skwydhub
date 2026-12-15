@@ -29,7 +29,7 @@ export function F({ l, req, help, full, children }: { l: string; req?: boolean; 
   if (isValidElement(children)) {
     const el = children as ReactElement<any>, p = el.props;
     id = p.id ?? gen;
-    const bad = req && empty(p.value);
+    const bad = req && empty(p.value) && !bo;   // back office: Foodics marks a field red only after Save (the message above says what is missing)
     const isTrigger = (c: ReactNode) => isValidElement(c) && c.type === SelectTrigger;
     if (HAS_ERROR.has(el.type)) kid = cloneElement(el, { id, ...(bad ? { hasError: true } : {}) });
     else if (Children.toArray(p.children).some(isTrigger))   // a Tremor Select: the label and the error go to its trigger

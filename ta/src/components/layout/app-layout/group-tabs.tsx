@@ -10,5 +10,5 @@ export function GroupTabs() {
   const g = groupOf(pathname);
   const on = g?.subItems!.find(x => pathname === x.path || pathname.startsWith(x.path + "/"));
   if (!on) return null;
-  return <PageTitle title={t(LABELS[on.key])} />;
+  return <div data-group-title className="contents"><PageTitle title={t(LABELS[on.key])} /></div>;
 }
