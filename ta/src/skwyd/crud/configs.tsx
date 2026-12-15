@@ -434,7 +434,7 @@ export const CRUD: Record<string, CrudCfg> = {
     unique: "name",
   },
   users: {
-    col: "users", title: "Employees", one: "Employee", scope: { store: r => r.branchIds || [] }, needs: ["roles", "branches", "settings"], detail: "/employee", io: EMP_IO,
+    col: "users", title: "Employees", one: "Employee", addLbl: "Add Employee", scope: { store: r => r.branchIds || [] }, needs: ["roles", "branches", "settings"], detail: "/employee", io: EMP_IO,
     filters: s => { const tg: any = s.settings.find(x => x.id === "tags") || {}, on = (tg.on || {}).user || {}, YN: [string, string][] = [["yes", "Yes"], ["no", "No"]];
       const rolesOf = (r: Row) => r.roleIds?.length ? r.roleIds : r.roleId ? [r.roleId] : [], brOf = (r: Row) => (r.branchIds || []).filter((b: string) => b && b !== "-");
       return [{ k: "name", l: "Name", get: r => r.name }, { k: "no", l: "Employee Number", get: r => r.employeeNo }, { k: "email", l: "Email", get: r => r.email }, { k: "phone", l: "Phone", get: r => String(r.phone || "").replace(/\s/g, "") },

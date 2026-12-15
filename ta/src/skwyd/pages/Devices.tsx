@@ -76,8 +76,8 @@ export default function DevicesPage() {
         columns={[
           { id: "Name", title: "Name", cell: d => <><span className="flex items-center gap-2 font-medium text-gray-900 dark:text-gray-50"><span className={"size-2 rounded-full " + (online(d) ? "bg-emerald-500" : "bg-gray-300 dark:bg-gray-600")} />{d.name}</span></> },
           { id: "Reference", title: "Reference", cell: d => <>{d.reference || "—"}</> },
-          { id: "Type", title: "Type", cell: d => <>{devType(d.type)}</> },
           { id: "Status", title: "Status", cell: d => <>{d.activatedAt ? <Badge variant="success">Used</Badge> : <Badge variant="neutral">Not Used</Badge>}</> },
+          { id: "Type", title: "Type", cell: d => <>{devType(d.type)}</> },
           { id: "Store", title: "Store", cell: d => <>{bName(d.branchId) || "—"}</> },
         ]}
         toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ...DEV_TYPES]} />}
