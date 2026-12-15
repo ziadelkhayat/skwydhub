@@ -22,7 +22,7 @@ import { bizDayAt } from "./orders-lib";
 
 const PER = 50, EXPORT_MAX = 20000;
 const n2 = (v: any) => (+v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
-const dmy = (d: string) => d ? d.slice(0, 10).split("-").reverse().join("-") : "—";
+const dmy = (d: string) => !d ? "—" : document.documentElement.classList.contains("bo") ? d.slice(0, 10) : d.slice(0, 10).split("-").reverse().join("-");
 const kindName = (k: string) => k === "return" ? "Return From Order" : "Consumption From Order";
 
 export default function OrderTxPage() {

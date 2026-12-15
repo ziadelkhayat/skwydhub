@@ -24,7 +24,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { F } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
-import { addDays, d10s, dayOf, dmy, isoOf, LEAVE_T, monOf, overlaps, rqOffOn, shCost, shHrs, t12, t5, tcHrs, tMin, today } from "./em";
+import { addDays, d10s, dayOf, dmShort, dmy, isoOf, LEAVE_T, monOf, overlaps, rqOffOn, shCost, shHrs, t12, t5, tcHrs, tMin, today } from "./em";
 import { dayStart, tzOf } from "../ui/date-lib";
 
 const isAdminRow = (r: Row) => r.role === "owner" || r.role === "admin";
@@ -137,7 +137,7 @@ export default function SchedulePage() {
           <Table className="w-full" style={{ minWidth: nDays > 7 ? 208 + nDays * 120 : nDays === 1 ? 0 : 1000 }}>
             <TableHead><TableRow><TableHeaderCell className="sticky start-0 z-[1] bg-white px-4 py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400 dark:bg-gray-950">Employee</TableHeaderCell>{days.map(d => { const ds = week.filter(x => d10s(x.day) === d), hrs = ds.reduce((a, x) => a + shHrs(x), 0), cost = ds.reduce((a, x) => a + shCost(x, s.users, wd), 0), sl = sales[d] || 0, dt = new Date(d + "T12:00:00");
               return <TableHeaderCell key={d} className={cx("border-s border-gray-100 px-2 py-3 text-start align-top text-xs font-medium dark:border-gray-800", d === t0 ? "text-blue-600 dark:text-blue-500" : "text-gray-500 dark:text-gray-400")}>
-                <b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{dt.toLocaleDateString("en-GB", { weekday: "short" })} {dmy(d).slice(0, 5)}</b>
+                <b className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{dt.toLocaleDateString("en-GB", { weekday: "short" })} {dmShort(d)}</b>
                 <span className="mt-1 block font-normal">{hrs.toFixed(1)}h · {ds.length} shift{ds.length === 1 ? "" : "s"}</span><span className="block font-normal">Labor {money(cost)} · Sales {money(sl)}</span>
                 <span className="block font-normal">Labor % {sl ? (cost / sl * 100).toFixed(1) + "%" : "—"}</span></TableHeaderCell>; })}</TableRow></TableHead>
             <TableBody>{row(null)}{emps.map(u => row(u))}</TableBody>
@@ -194,7 +194,7 @@ function ShiftForm({ s, br, f, onClose }: { s: S; br: string; f: { id?: string; 
             {x ? <DateInput value={ds[0]} onChange={d => d && setDs([d])} />
               : <div className="flex flex-wrap gap-2">{wk.map(d => { const on = ds.includes(d); return <Toggle pressed={on} key={d} aria-pressed={on} onClick={() => setDs(on ? ds.filter(y => y !== d) : [...ds, d])}
                 className="h-auto min-h-9 py-2 h-10">
-                {new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short" })} {dmy(d).slice(0, 5)}</Toggle>; })}</div>}</F>
+                {new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short" })} {dmShort(d)}</Toggle>; })}</div>}</F>
           <F l="Note" full><Input placeholder="Shown to the employee" value={v.note} onChange={e => set("note", e.target.value)} /></F>
           {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}
           <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
