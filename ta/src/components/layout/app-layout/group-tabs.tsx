@@ -5,7 +5,7 @@ import { PageTitle } from "@/components/shared/page-title";
 
 export function GroupTabs() {
   const { pathname } = useLocation(), [sp] = useSearchParams();
-  if (pathname.endsWith("-reports") && sp.get("r")) return null;   // an open report draws its own title (the report's name), as in Foodics
+  if ((pathname.endsWith("-reports") && sp.get("r")) || sp.get("id")) return null;   // an open report or record draws its own title (its name), as in Foodics
   const g = groupOf(pathname);
   const on = g?.subItems!.find(x => pathname === x.path || pathname.startsWith(x.path + "/"));
   if (!on) return null;
