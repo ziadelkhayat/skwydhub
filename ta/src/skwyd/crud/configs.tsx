@@ -262,7 +262,8 @@ export const CRUD: Record<string, CrudCfg> = {
   // Catalog → Combos: an item with choice groups (products.combo); its price, tax group, store prices and menus are an item's
   combos: {
     col: "products", title: "Combos", one: "Combo", needs: ["categories", "tax_groups", "settings"], detail: "/item",
-    tabs: allDel.map(([k, l, f]) => [k, l, (r: Row) => f(r) && !!r.combo]) as CrudCfg["tabs"],
+    // Foodics combo tabs: All · Active · Inactive · Deleted
+    tabs: ([["all", "All", live], ["active", "Active", (r: Row) => live(r) && r.active !== false], ["inactive", "Inactive", (r: Row) => live(r) && r.active === false], ["deleted", "Deleted", del]] as CrudCfg["tabs"])!.map(([k, l, f]) => [k, l, (r: Row) => f(r) && !!r.combo]) as CrudCfg["tabs"],
     filters: s => [{ k: "name", l: "Name", get: r => r.name + " " + (r.nameAr || "") }, { k: "sku", l: "SKU", get: r => r.sku },
       { k: "cat", l: "Categories", t: "multi", opts: s.categories.filter(c => live(c) && !c.channel).sort(bySort).map(c => [c.id, c.name]), get: r => r.categoryId },
       { k: "active", l: "Active", t: "multi", opts: [["yes", "Yes"], ["no", "No"]], get: r => r.active !== false ? "yes" : "no" }],
@@ -274,7 +275,7 @@ export const CRUD: Record<string, CrudCfg> = {
       { h: "Category", cell: (r, s) => s.categories.find(c => c.id === r.categoryId)?.name || "—" },
       { h: "Choices", cell: r => { const g = (r.combo?.groups || []) as any[]; return g.length ? g.map(x => x.name || "Group").join(", ") : <span className="text-amber-600 dark:text-amber-500">No choices yet</span>; } },
       { h: "Price", cell: r => money(r.price) },
-      { h: "Tax Group", cell: (r, s) => tgName(s, r.taxGroup) }],
+      { h: "Tax Group", cell: (r, s) => tgName(s, r.taxGroup) }, { h: "Status", cell: r => r.active === false ? "Inactive" : "Active" }],
     fields: [{ k: "imageUrl", l: "Image", t: "image" }, { k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name Localized" },
       { k: "categoryId", l: "Category", t: "select", req: true, opts: s => s.categories.filter(c => live(c) && !c.channel).sort(bySort).map(c => [c.id, c.name]) },
       { k: "sku", l: "SKU", auto: sku("products", "CB") },
