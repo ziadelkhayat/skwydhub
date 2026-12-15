@@ -3,7 +3,7 @@
 // web: SHA-256 from the browser
 import type { Data, Row } from "./db";
 import { phoneCheck } from "@/lib/phone";
-import { dowOf, tzOf, wall } from "@/skwyd/ui/date-lib";
+import { addDay, dowOf, tzOf, wall } from "@/skwyd/ui/date-lib";
 
 export type OType = "dinein" | "takeaway" | "delivery";
 // discs: an item's discounts (several can add up), each a % of the item's original total or an amount; disc is their sum
@@ -117,10 +117,11 @@ export const chargeList = (x: Ctx) => x.S.charges.filter(c => !c.deleted && c.ac
 /* ---------- promotions (Marketing → Promotions): the best one that fits the cart applies by itself; a discount the cashier picked takes its place ---------- */
 const promoList = (S: Data) => (((S.settings.find(x => x.id === "promotions") || {}) as any).list || []).filter((p: any) => !p.deleted && p.active !== false);
 // dates, days and hours on the business's clock (Account → Time Zone), so a happy hour starts at the same time on every device
-function promoOn(x: Ctx, p: any) { const w = wall(Date.now(), tzOf(coS(x.S))), z = (v: number) => String(v).padStart(2, "0"), d = w.date, hm = z(w.h) + ":" + z(w.m), ot = typeKey(x.otype);
+function promoOn(x: Ctx, p: any) { const w = wall(Date.now(), tzOf(coS(x.S))), z = (v: number) => String(v).padStart(2, "0"), hm = z(w.h) + ":" + z(w.m), ot = typeKey(x.otype);
+  const f = p.from || "00:00", t = p.to || "23:59", hrs = !!(p.from || p.to), d = hrs && f > t && hm <= t ? addDay(w.date, -1) : w.date;   // past midnight in a window that started the day before: that day's date and weekday
   if (p.start && d < p.start) return false; if (p.end && d > p.end) return false;
   if ((p.days || []).length && !p.days.map(String).includes(String(dowOf(d)))) return false;
-  if (p.from || p.to) { const f = p.from || "00:00", t = p.to || "23:59"; if (f <= t ? (hm < f || hm > t) : (hm < f && hm > t)) return false; }
+  if (hrs && (f <= t ? (hm < f || hm > t) : (hm < f && hm > t))) return false;
   if (!(p.orderTypes || []).includes(ot)) return false;
   return !(p.branchIds || []).length || p.branchIds.includes(x.device.branchId); }
 const units = (cart: Line[], ids: string[]) => cart.filter(i => (ids || []).includes(i.productId)).flatMap(i => { const q = Math.max(1, Math.round(+i.qty || 1)); return Array(q).fill(lineNet(i) / q) as number[]; }).sort((a, b) => a - b);
@@ -177,7 +178,8 @@ export function totals(x: Ctx, cart: Line[], d: Disc = null, picked: string[] = 
   let left = manual; const discs = d?.list?.length ? d.list.map(o => { const a = rd(Math.min(left, one(o)), dec); left = rd(left - a, dec); const ds = o.setId ? dsAll(x.S).find(y => y.id === o.setId) : null, pct = ds ? (ds.type !== "fixed" ? (ds.open ? +(o.setVal || 0) : +ds.amount || 0) : 0) : o.type === "pct" ? o.value : 0;
     return { name: o.name || "Discount", amount: a, ...(pct ? { pct } : {}) }; }) : undefined;
   const promo = d ? null : promoBest(x, dc, dsub), disc = promo ? promo.amount : manual;
-  const charges: Charge[] = (defs || chargeList(x)).filter((c: any) => picked.includes(c.id)).map(c => { const amount = rd(c.type === "percent" ? (coS(x.S).chargesBeforeDisc !== false ? sub : sub - disc) * (+c.value || 0) / 100 : c.type === "open" ? +(open[c.id] || 0) : +c.value || 0, dec);
+  // a % charge is on the items without the gift cards sold (dsub)
+  const charges: Charge[] = (defs || chargeList(x)).filter((c: any) => picked.includes(c.id)).map(c => { const amount = rd(c.type === "percent" ? (coS(x.S).chargesBeforeDisc !== false ? dsub : dsub - disc) * (+c.value || 0) / 100 : c.type === "open" ? +(open[c.id] || 0) : +c.value || 0, dec);
     return { id: c.id, name: c.name, type: c.type, value: c.type === "open" ? amount : +c.value || 0, amount, ...(c.taxGroup ? { taxGroup: c.taxGroup } : {}) }; });
   const chT = rd(charges.reduce((a, c) => a + c.amount, 0), dec), tp = taxParts(x, cart, disc);
   charges.forEach(c => { const r = rates(x, c.taxGroup), base = c.amount / (1 + r.inc); tp.tax = rd(tp.tax + (c.amount - base) + base * r.exc, dec); tp.added = rd(tp.added + base * r.exc, dec); });

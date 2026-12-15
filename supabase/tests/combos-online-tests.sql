@@ -88,7 +88,14 @@ set local role authenticated;
 select public.t_try_order((select o from base) || '{"items":[{"productId":"prd_meal","name":"Meal","price":1,"qty":1,"options":[{"id":"cmb:g1:prd_m","name":"Bowl (Large)","price":0,"productId":"prd_m","options":[{"id":"opt_l","modifierId":"mod_size","name":"Large","price":0}]},{"id":"cmb:g2:prd_kid","name":"Drink Large","price":0,"productId":"prd_kid"},{"id":"cmb:g2:prd_1","name":"Chicken Noodles","price":0,"productId":"prd_1"}]}]}'::jsonb || '{"id":"ord_meal"}');
 reset role;
 insert into res(label, got, want) select 'picks priced by the server', (select string_agg(e->>'id' || '=' || (e->>'price')::numeric::text, ' ' order by k) from orders o, jsonb_array_elements(o.items->0->'options') with ordinality t(e, k) where o.id = 'ord_meal')
-   || ' optPrice ' || (select (items->0->>'optPrice')::numeric::text from orders where id = 'ord_meal'), 'cmb:g1:prd_m=2 cmb:g2:prd_kid=1.5 cmb:g2:prd_1=0 optPrice 3.50';
+   || ' optPrice ' || (select (items->0->>'optPrice')::numeric::text from orders where id = 'ord_meal'), 'cmb:g1:prd_m:opt_l=2 cmb:g2:prd_kid=1.5 cmb:g2:prd_1=0 optPrice 3.50';
+-- a pick and an option are written from the server's rows: a qty, a made-up name or any other field the page sent is dropped
+do $$ begin perform set_config('request.jwt.claims', '{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000c057"}', true); perform set_config('test.uid', '00000000-0000-0000-0000-00000000c057', true); end $$;
+set local role authenticated;
+select public.t_try_order((select o from base) || '{"items":[{"productId":"prd_meal","name":"Meal","price":1,"qty":1,"options":[{"id":"cmb:g1:prd_m","name":"FREE FOOD","qty":500,"x":1,"price":0,"productId":"prd_m","options":[{"id":"opt_l","modifierId":"mod_size","name":"Huge","qty":"x","price":0}]},{"id":"cmb:g2:prd_kid","name":"Drink Large","price":0,"productId":"prd_kid","qty":9},{"id":"cmb:g2:prd_1","name":"Chicken Noodles","price":0,"productId":"prd_1"}]}]}'::jsonb || '{"id":"ord_meal2"}');
+reset role;
+insert into res(label, got, want) select 'picks rebuilt by the server', (select string_agg(e::text, ' ' order by k) from orders o, jsonb_array_elements(o.items->0->'options') with ordinality t(e, k) where o.id = 'ord_meal2'),
+  '{"id": "cmb:g1:prd_m:opt_l", "name": "Bowl (Large)", "price": 2, "options": [{"id": "opt_l", "name": "Large", "price": 2, "modifierId": "mod_size"}], "productId": "prd_m", "modifierId": "cmb"} {"id": "cmb:g2:prd_kid", "name": "Drink Large", "price": 1.5, "productId": "prd_kid", "modifierId": "cmb"} {"id": "cmb:g2:prd_1", "name": "Chicken Noodles", "price": 0, "productId": "prd_1", "modifierId": "cmb"}';
 insert into res(label, got, want) select 'web menu has the combo and its groups', (select p->'combo'->'groups'->1->>'pick' from jsonb_array_elements(skwyd_public_menu('brd_thewok', null)->'products') p where p->>'id' = 'prd_meal'), '2';
 
 select label || ': ' || case when got = want then 'ok' else 'FAIL (got: ' || got || ')' end from res order by n;

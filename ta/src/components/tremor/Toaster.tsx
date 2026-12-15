@@ -5,15 +5,17 @@ import { useToast } from './lib/useToast';
 
 import { Toast, ToastProvider, ToastViewport } from './Toast';
 
-const Toaster = () => {
+// closeLabel and label let a translated page name the close button and the
+// notifications region; left out, they stay "Close" and "Notifications (F8)".
+const Toaster = ({ closeLabel, label }: { closeLabel?: string; label?: string } = {}) => {
   const { toasts } = useToast();
 
   return (
     <ToastProvider swipeDirection="right">
       {toasts.map(({ id, ...props }) => {
-        return <Toast key={id} {...props} />;
+        return <Toast key={id} closeLabel={closeLabel} {...props} />;
       })}
-      <ToastViewport />
+      <ToastViewport label={label} />
     </ToastProvider>
   );
 };

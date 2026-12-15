@@ -20,6 +20,9 @@ const P: Record<string, (c: string) => React.ReactNode> = {
   x: () => <Path d="M6 6l12 12M18 6 6 18" />,
   check: () => <Path d="M5 12l5 5L20 7" />,
   search: () => <><Circle cx={11} cy={11} r={7} /><Path d="m20 20-3.5-3.5" /></>,
+  sun: () => <><Circle cx={12} cy={12} r={4} /><Path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>,
+  moon: () => <Path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" />,
+  device: () => <><Rect x={4} y={3} width={16} height={12} rx={2} /><Path d="M9 21h6M12 15v6" /></>,
   bowl: () => <><Path d="M3 11h18a9 9 0 0 1-18 0Z" /><Path d="M12 4v4M9 6l1 2M15 6l-1 2" /></>,   // also drawn for a name not listed here
 };
 export function Icon({ name, size = 22, color = C.mut, sw = 1.8 }: { name: keyof typeof P | string; size?: number; color?: string; sw?: number }) {
