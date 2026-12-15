@@ -306,3 +306,8 @@ html.bo [role=dialog] :is(.sm\:grid-cols-2, .sm\:grid-cols-3, .lg\:grid-cols-2, 
 
 /* a record or form opened inside a list page (Back link on top) draws its own title, as in Foodics: hide the group page's title */
 html.bo main:has(.fx-back) [data-group-title] { display: none; }
+
+/* phone: an empty list's message stays inside the visible card while the table under it scrolls sideways */
+@media (max-width: 639px) {
+  html.bo td[colspan] > * { position: sticky; left: 0; max-width: calc(100vw - 5rem); }
+}
