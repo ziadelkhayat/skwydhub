@@ -47,5 +47,8 @@ for n in $chain; do [ "$n" = multi-company ] && continue
   check "$n" "$(psql -X -A -t -d skwyd_base < "$n-tests.sql" 2>&1)"
 done
 
+# the POS apps' column lists against what registers may read (scripts/pos-columns.mjs), when node is here
+if command -v node >/dev/null; then check pos-columns "$(node ../../scripts/pos-columns.mjs | psql -X -A -t -d skwyd_live 2>&1)"; fi
+
 dropdb --if-exists skwyd_t; dropdb --if-exists skwyd_base; dropdb --if-exists skwyd_live
 [ ${#bad[@]} -eq 0 ] && echo "all passed" || { echo "failed: ${bad[*]}"; exit 1; }

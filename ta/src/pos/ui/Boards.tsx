@@ -30,6 +30,8 @@ type Tone = "default" | "neutral" | "success" | "error" | "warning";
 const stOf = (o: Row): { label: string; tone: Tone } => o.editRequest?.status === "pending" ? { label: "Edit request", tone: "warning" } : extraSt(o) ? { label: extraSt(o), tone: "neutral" } : o.status === "pending" ? { label: "Pending", tone: "warning" }
   : o.status === "active" ? (o.dispatchedAt ? { label: "Dispatched" + (o.driverName ? " · " + o.driverName : ""), tone: "default" } : { label: "Preparing", tone: "default" }) : o.status === "closed" ? { label: "Done", tone: "success" }
   : o.status === "void" ? { label: "Void", tone: "error" } : o.status === "returned" || o.status === "refund" ? { label: "Returned", tone: "error" } : o.status === "declined" ? { label: "Declined", tone: "error" } : o.status === "merged" ? { label: "Merged", tone: "neutral" } : { label: o.status, tone: "neutral" };
+// a status label in the page's language (what follows " · " is a name), as StatusDot shows it
+const stTx = (l: string) => l.split(" · ").map((x, i) => (i ? " · " + x : tr(x))).join("");
 // the order's own status (no delivery progress), for the Orders list
 const ordSt = (o: Row): { label: string; tone: Tone } => o.status === "active" && o.editRequest?.status !== "pending" ? { label: "Active", tone: "default" } : o.status === "draft" ? { label: "Draft", tone: "neutral" } : stOf(o);
 const today = (x: Ctx) => { const d = bizDate(x); return x.S.orders.filter(o => o.branchId === x.device.branchId && !o.deleted && (["pending", "active"].includes(o.status) || bizDate(x, o.createdAt) === d)); };
@@ -39,11 +41,11 @@ type FnItem = { icon: RemixiconComponentType; label: string; onClick: () => void
 export function FnPage({ title, who, groups, onClose, area }: { title: string; who: [string, string][]; groups: { title: string; items: FnItem[] }[]; onClose: () => void; area: { cartW: string } }) {
   // opens in the menu's place like Discount: the cart stays on the left
   return <Panel area={area} title={title} action={<div className="flex shrink-0 gap-6 text-end">{who.map(([a, b], i) => <div key={i}><p className="text-sm font-semibold text-gray-900 dark:text-gray-50">{a}</p><p className="text-xs text-gray-500 dark:text-gray-400">{b}</p></div>)}</div>} onClose={onClose} className="space-y-4">{groups.map((g, i) => <section key={i}>
-      {g.title ? <h2 className="mb-2 ps-1 text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{g.title}</h2> : null}
+      {g.title ? <h2 className="mb-2 ps-1 text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{tr(g.title)}</h2> : null}
       <div className="grid grid-cols-3 gap-3">{g.items.map(it => <Button key={it.label} type="button" variant="secondary" onClick={it.onClick}
         className={cx("h-[84px] justify-start gap-4 rounded-lg px-4 text-start text-base font-medium active:bg-gray-50 dark:active:bg-gray-900", it.bad && "border-red-100 bg-red-50 hover:bg-red-100 active:bg-red-100 dark:border-red-500/20 dark:bg-red-500/10 hover:dark:bg-red-500/20 dark:active:bg-red-500/20")}>   {/* Sign Out in light red */}
         <span className={it.bad ? "flex size-12 shrink-0 items-center justify-center rounded-md bg-white text-red-600 dark:bg-red-500/15 dark:text-red-500" : "flex size-12 shrink-0 items-center justify-center rounded-md bg-blue-50 text-blue-600 dark:text-blue-500 dark:bg-blue-500/10"}><it.icon aria-hidden="true" className="size-7" /></span>
-        <span className={it.bad ? "text-red-600 dark:text-red-500" : ""}>{it.label}</span></Button>)}</div></section>)}</Panel>;
+        <span className={it.bad ? "text-red-600 dark:text-red-500" : ""}>{tr(it.label)}</span></Button>)}</div></section>)}</Panel>;
 }
 
 const TYPE_IC: Record<string, RemixiconComponentType> = { dinein: RiTableLine, pickup: RiShoppingBagLine, takeaway: RiShoppingBagLine, delivery: RiEBike2Line };
@@ -75,23 +77,23 @@ export function Tile({ o, onOpen, onDriver, onDispatch, badge, foot }: { o: Row;
 // as on the Android POS: a delivery being prepared has Assign Driver and Dispatch on its tile; Drivers and + New Order at the top
 export function PDBoard({ x: x0, onOpen, onClose, area, onDriver, onNew, onDrivers }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void; area: { cartW: string }; onDriver?: (o: Row) => void; onNew?: () => void; onDrivers?: () => void }) {   // area: in the menu's place (the cart stays on the left), like Orders
   const { S, write } = useStore(), x: Ctx = { ...x0, S };
-  const dispatch = (o: Row) => { const now = new Date().toISOString(); write("orders", o.id, { dispatchedAt: now, updatedAt: now }); note("Order " + ordRef(o) + " dispatched" + (o.driverName ? " with " + o.driverName : "")); };
+  const dispatch = (o: Row) => { const now = new Date().toISOString(); write("orders", o.id, { dispatchedAt: now, updatedAt: now }); note(o.driverName ? tr("Order {n} dispatched with {driver}", { n: ordRef(o), driver: o.driverName }) : tr("Order {n} dispatched", { n: ordRef(o) })); };
   const l = today(x).filter(o => ["pickup", "takeaway", "delivery"].includes(o.type)).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   // the call center board's columns, without Drafts: Pending, Active (being prepared or on the way), Done, Declined
   const COLS: [string, string, (o: Row) => boolean][] = [["pending", "Pending", o => o.status === "pending" || o.editRequest?.status === "pending"],
     ["active", "Active", o => o.status === "active" && o.editRequest?.status !== "pending"], ["closed", "Done", o => o.status === "closed"], ["declined", "Declined", o => o.status === "declined"]];
   const cols = <div className="grid min-h-0 flex-1 grid-cols-4 gap-4 overflow-hidden p-4">
       {COLS.map(([k, t, f]) => { const col = l.filter(f); return <section key={k} className="flex min-h-0 flex-col">   {/* no grey column box: the order tiles sit straight under the heading */}
-        <div className="mb-3 flex items-center justify-between px-1"><h2 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{t}</h2><Badge variant={col.length && k === "active" ? "default" : "neutral"}>{col.length}</Badge></div>
+        <div className="mb-3 flex items-center justify-between px-1"><h2 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{tr(t)}</h2><Badge variant={col.length && k === "active" ? "default" : "neutral"}>{col.length}</Badge></div>
         <div className="flex-1 space-y-3 overflow-y-auto overflow-x-hidden">
           {col.length ? col.map(o => { const d = !!onDriver && o.type === "delivery" && o.status === "active" && !o.dispatchedAt;
             return <Tile key={o.id} o={o} onOpen={() => onOpen(o)} onDriver={d ? () => onDriver!(o) : undefined} onDispatch={d ? () => dispatch(o) : undefined} />; })
-            : <p className="py-6 text-center text-xs text-gray-500 dark:text-gray-400">You don't have {t.toLowerCase()} orders</p>}
+            : <p className="py-6 text-center text-xs text-gray-500 dark:text-gray-400">{tr("You don't have " + t.toLowerCase() + " orders")}</p>}
         </div></section>; })}
     </div>;
   // on the register: a window in the menu's place, framed like Tables and the other windows
-  const top = <>{onDrivers ? <Button variant="secondary" className="h-14 rounded-md px-5 text-base" onClick={onDrivers}>Drivers</Button> : null}
-    {onNew ? <Button className="h-14 rounded-md px-5 text-base" onClick={onNew}>+ New Order</Button> : null}</>;
+  const top = <>{onDrivers ? <Button variant="secondary" className="h-14 rounded-md px-5 text-base" onClick={onDrivers}>{tr("Drivers")}</Button> : null}
+    {onNew ? <Button className="h-14 rounded-md px-5 text-base" onClick={onNew}>+ {tr("New Order")}</Button> : null}</>;
   return <Panel area={area} onClose={onClose} title="Pickup & Delivery" action={onDrivers || onNew ? <div className="flex shrink-0 items-center gap-2">{top}</div> : undefined} className="flex flex-col overflow-hidden p-0">{cols}</Panel>;
 }
 
@@ -99,7 +101,7 @@ const isoD = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStar
 const toD = (s: string) => new Date(s + "T12:00:00");
 // area: opens in the menu's place on the register (the cart stays on the left), with a Back button
 // the table, and "(Merged)" when another table's order was merged into it
-const tblOf = (y: Row, l: Row[] = []) => { const p = [...new Set([...String(y.table || "").split("+"), ...l.filter(z => z.mergedInto === y.id).flatMap(z => String(z.table || "").split("+"))].map(s => s.trim()).filter(Boolean))]; return "Table " + (p.join("+") || y.table) + (p.length > 1 ? " (Merged)" : ""); };   // Table 1+2 (Merged)
+const tblOf = (y: Row, l: Row[] = []) => { const p = [...new Set([...String(y.table || "").split("+"), ...l.filter(z => z.mergedInto === y.id).flatMap(z => String(z.table || "").split("+"))].map(s => s.trim()).filter(Boolean))]; const n = ltr(p.join("+") || y.table); return p.length > 1 ? tr("Table {n} (Merged)", { n }) : tr("Table {n}", { n }); };   // Table 1+2 (Merged)
 export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void; area: { cartW: string } }) {
   const { S: liveS, reload } = useStore(), x: Ctx = { ...x0, S: liveS };
   // pull the list down to refresh it
@@ -121,8 +123,8 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
   const inRng = (o: Row) => { if (!rng) return true; const d = bizDate(x, o.createdAt); return (d >= rng.from && d <= rng.to) || (rng.to >= todayD && ["pending", "active"].includes(o.status)); };
   const all = pool.filter(inRng).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   // the owner's tabs: All, Pending, Active and Done (paid)
-  const TABS: [string, string, (o: Row) => boolean][] = [["all", "ALL", () => true], ["pending", "PENDING", o => o.status === "pending" || o.editRequest?.status === "pending"],
-    ["active", "ACTIVE", o => o.status === "active"], ["done", "DONE", o => o.status === "closed"]];
+  const TABS: [string, string, (o: Row) => boolean][] = [["all", "All", () => true], ["pending", "Pending", o => o.status === "pending" || o.editRequest?.status === "pending"],
+    ["active", "Active", o => o.status === "active"], ["done", "Done", o => o.status === "closed"]];
   const [tab, setTab] = useState(() => mineAll.some(o => o.status === "pending" || o.editRequest?.status === "pending") ? "pending" : "all"), [q, setQ] = useState(""), s = q.trim().toLowerCase();
   const list = all.filter(TABS.find(t => t[0] === tab)![2]).filter(o => !s || [ordRef(o), o.ref, o.customerName, o.phone, o.table, o.invoiceNo].some(v => String(v || "").toLowerCase().includes(s)));
   const [srch, setSrch] = useState(false);
@@ -130,19 +132,19 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
   // one day picked: ‹ › step to the day before / after (not past today)
   const one = !!rng && rng.from === rng.to, step = (d: number) => { if (!rng) return; const v = toD(rng.from); v.setDate(v.getDate() + d); const z = isoD(v); if (z <= todayD) setRng({ from: z, to: z }); };
   const dates = <>
-      {one ? <Button variant="secondary" aria-label="Day before" className="h-14 w-14 rounded-md p-0 text-xl" onClick={() => step(-1)}>‹</Button> : null}
-      <DateRangePicker className="w-64 [&>button]:h-14 [&>button]:rounded-md [&>button]:text-base" placeholder="All dates" toDate={new Date()} value={rng ? { from: toD(rng.from), to: toD(rng.to) } : undefined}
+      {one ? <Button variant="secondary" aria-label={tr("Day before")} className="h-14 w-14 rounded-md p-0 text-xl" onClick={() => step(-1)}>‹</Button> : null}
+      <DateRangePicker className="w-64 [&>button]:h-14 [&>button]:rounded-md [&>button]:text-base" placeholder={tr("All dates")} toDate={new Date()} value={rng ? { from: toD(rng.from), to: toD(rng.to) } : undefined}
         onChange={r => setRng(r?.from ? { from: isoD(r.from), to: isoD(r.to || r.from) } : null)} />
-      {one ? <Button variant="secondary" aria-label="Day after" disabled={rng!.to >= todayD} className="h-14 w-14 rounded-md p-0 text-xl" onClick={() => step(1)}>›</Button> : null}
-      {rng ? <Button variant="ghost" onClick={() => setRng(null)}>All dates</Button> : null}</>;
+      {one ? <Button variant="secondary" aria-label={tr("Day after")} disabled={rng!.to >= todayD} className="h-14 w-14 rounded-md p-0 text-xl" onClick={() => step(1)}>›</Button> : null}
+      {rng ? <Button variant="ghost" onClick={() => setRng(null)}>{tr("All dates")}</Button> : null}</>;
   const body = <>
     {/* the status buttons, or the search in their place */}
     <div className="flex shrink-0 gap-2.5 px-4 pt-4">
-      {srch ? <><Input type="search" autoFocus inputMode="none" value={q} onChange={e => setQ(e.target.value)} placeholder="Search reference, number, check, customer, table" aria-label="Search orders" className="flex-1 [&>input]:h-[52px] [&>input]:text-base" />
-        <Button variant="secondary" onClick={() => { setQ(""); setSrch(false); }} className="h-12 shrink-0 gap-2 px-4 text-base"><RiCloseLine className="size-5" aria-hidden="true" />Close</Button></>
-      : <><Button variant="secondary" onClick={() => setSrch(true)} className="h-12 shrink-0 gap-2 px-4 text-base w-[52px] justify-center px-0"><span className="sr-only">Search orders</span><RiSearchLine className="size-6" aria-hidden="true" /></Button>
+      {srch ? <><Input type="search" autoFocus inputMode="none" value={q} onChange={e => setQ(e.target.value)} placeholder={tr("Search reference, number, check, customer, table")} aria-label={tr("Search orders")} className="flex-1 [&>input]:h-[52px] [&>input]:text-base" />
+        <Button variant="secondary" onClick={() => { setQ(""); setSrch(false); }} className="h-12 shrink-0 gap-2 px-4 text-base"><RiCloseLine className="size-5" aria-hidden="true" />{tr("Close")}</Button></>
+      : <><Button variant="secondary" onClick={() => setSrch(true)} className="h-12 shrink-0 gap-2 px-4 text-base w-[52px] justify-center px-0"><span className="sr-only">{tr("Search orders")}</span><RiSearchLine className="size-6" aria-hidden="true" /></Button>
         <Tabs value={tab} onValueChange={setTab} className="min-w-0 flex-1"><TabsList variant="solid" className="h-[52px] w-full">
-          {TABS.map(([k, t]) => <TabsTrigger key={k} value={k} className="h-full min-w-0 flex-1 gap-1.5">{t}{n(k) ? <span className="text-gray-500 dark:text-gray-400 tabular-nums">{n(k)}</span> : null}</TabsTrigger>)}</TabsList></Tabs></>}
+          {TABS.map(([k, t]) => <TabsTrigger key={k} value={k} className="h-full min-w-0 flex-1 gap-1.5 uppercase">{tr(t)}{n(k) ? <span className="text-gray-500 dark:text-gray-400 tabular-nums">{n(k)}</span> : null}</TabsTrigger>)}</TabsList></Tabs></>}
     </div>
     {srch ? <Keyboard onKey={k => setQ(v => k === "\b" ? v.slice(0, -1) : k === "\n" ? v : v + k)} /> : null}
     <div className="flex min-h-0 flex-1 gap-4 p-4">
@@ -154,22 +156,22 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
           return { onTouchStart: (e: React.TouchEvent<HTMLDivElement>) => start(e.touches[0].clientY, e.currentTarget), onTouchMove: (e: React.TouchEvent) => move(e.touches[0].clientY), onTouchEnd: end, onTouchCancel: end,
             onMouseDown: (e: React.MouseEvent<HTMLDivElement>) => start(e.clientY, e.currentTarget), onMouseMove: (e: React.MouseEvent) => { if (e.buttons) move(e.clientY); }, onMouseUp: end, onMouseLeave: () => { if (pullY.current != null) end(); } }; })()}>
         {pull || busyPull ? <div className="flex items-center justify-center gap-2 overflow-hidden text-sm text-gray-500 dark:text-gray-400" style={{ height: busyPull ? 40 : pull }}>
-          <RiRefreshLine aria-hidden="true" className={cx("size-5", busyPull && "animate-spin")} />{busyPull ? "Refreshing…" : pull >= 45 ? "Release to refresh" : "Pull to refresh"}</div> : null}
+          <RiRefreshLine aria-hidden="true" className={cx("size-5", busyPull && "animate-spin")} />{tr(busyPull ? "Refreshing…" : pull >= 45 ? "Release to refresh" : "Pull to refresh")}</div> : null}
         {list.length ? <Table className="table-fixed">{/* fixed column widths: nothing shifts while the orders load */}
           <colgroup><col className="w-[18%]" /><col className="w-[21%]" /><col className="w-[18%]" /><col className="w-[25%]" /><col className="w-[18%]" /></colgroup>
-          <TableHead><TableRow>{["Order", "Type", "Channel", "Customer"].map(h => <TableHeaderCell key={h} className="sticky top-0 z-10 bg-white dark:bg-[#090E1A]">{h}</TableHeaderCell>)}
-            <TableHeaderCell className="sticky top-0 z-10 bg-white text-end dark:bg-[#090E1A]">Status</TableHeaderCell></TableRow></TableHead>
+          <TableHead><TableRow>{["Order", "Type", "Channel", "Customer"].map(h => <TableHeaderCell key={h} className="sticky top-0 z-10 bg-white dark:bg-[#090E1A]">{tr(h)}</TableHeaderCell>)}
+            <TableHeaderCell className="sticky top-0 z-10 bg-white text-end dark:bg-[#090E1A]">{tr("Status")}</TableHeaderCell></TableRow></TableHead>
           <TableBody>{list.map(y => { const st = ordSt(y), top = "block truncate font-semibold text-gray-900 dark:text-gray-50", sub = "block truncate text-xs text-gray-500 dark:text-gray-400";
-            return <TableRow key={y.id} onClick={() => onOpen(y)} {...rowKeys(() => onOpen(y))} aria-label={"Open order " + ordRef(y)} className={"cursor-pointer active:bg-blue-50 dark:active:bg-blue-500/10 " + rowRing}>
-              <TableCell className="align-top"><span className={top}>{y.ref || "—"}</span><span className={sub}>{"Check " + (y.invoiceNo ? String(y.invoiceNo).padStart(6, "0") : "-")}</span></TableCell>
-              <TableCell className="align-top"><span className={top}>{TYPE[y.type] || y.type}<span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300"> ({y.status === "declined" || !y.no ? "-" : y.no})</span></span><span className={sub}>{tm(y.createdAt)}</span></TableCell>
-              <TableCell className="align-top"><span className={top}>{chName(y)}</span><span className={sub}>{srcName(y) || "—"}</span></TableCell>
+            return <TableRow key={y.id} onClick={() => onOpen(y)} {...rowKeys(() => onOpen(y))} aria-label={tr("Open order {n}", { n: ordRef(y) })} className={"cursor-pointer active:bg-blue-50 dark:active:bg-blue-500/10 " + rowRing}>
+              <TableCell className="align-top"><span className={top}>{y.ref || "—"}</span><span className={sub}>{tr("Check {n}", { n: y.invoiceNo ? String(y.invoiceNo).padStart(6, "0") : "-" })}</span></TableCell>
+              <TableCell className="align-top"><span className={top}>{tr(TYPE[y.type] || y.type)}<span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300"> ({y.status === "declined" || !y.no ? "-" : y.no})</span></span><span className={sub}>{tm(y.createdAt)}</span></TableCell>
+              <TableCell className="align-top"><span className={top}>{tr(chName(y))}</span><span className={sub}>{srcName(y) || "—"}</span></TableCell>
               <TableCell className="align-top"><span className={top}>{y.customerName || (y.table ? tblOf(y, pool) : "—")}</span><span className={sub}>{ltr(y.phone) || "—"}</span></TableCell>
-              <TableCell className="align-top text-end"><span className="inline-flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-50"><span className={cx("size-2.5 rounded-full ring-[3px]", stCol(st.label))} />{st.label}</span><span className="block text-sm font-medium tabular-nums text-gray-700 dark:text-gray-300">{money(x.S, y.total)}</span></TableCell>
+              <TableCell className="align-top text-end"><span className="inline-flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-50"><span className={cx("size-2.5 rounded-full ring-[3px]", stCol(st.label))} />{stTx(st.label)}</span><span className="block text-sm font-medium tabular-nums text-gray-700 dark:text-gray-300">{money(x.S, y.total)}</span></TableCell>
             </TableRow>; })}</TableBody></Table>
-          : loading ? <div className="flex items-center justify-center gap-2 p-10 text-sm text-gray-500 dark:text-gray-400" role="status"><RiLoader2Fill className="size-4 shrink-0 animate-spin" aria-hidden="true" />Loading…</div>
-          : <p className="py-10 text-center text-gray-500 dark:text-gray-400">{!all.length ? "No orders for these dates." : "No orders here."}</p>}
-        {more ? <div className="col-span-full flex justify-center p-2"><Button variant="secondary" className="h-14 rounded-md px-6 text-base" isLoading={loading} loadingText="Loading…" onClick={() => load(far.length)}>Load older orders</Button></div> : null}
+          : loading ? <div className="flex items-center justify-center gap-2 p-10 text-sm text-gray-500 dark:text-gray-400" role="status"><RiLoader2Fill className="size-4 shrink-0 animate-spin" aria-hidden="true" />{tr("Loading…")}</div>
+          : <p className="py-10 text-center text-gray-500 dark:text-gray-400">{tr(!all.length ? "No orders for these dates." : "No orders here.")}</p>}
+        {more ? <div className="col-span-full flex justify-center p-2"><Button variant="secondary" className="h-14 rounded-md px-6 text-base" isLoading={loading} loadingText={tr("Loading…")} onClick={() => load(far.length)}>{tr("Load older orders")}</Button></div> : null}
       </Card>
     </div></>;
   // on the register: a window in the menu's place, framed like Tables and the other windows

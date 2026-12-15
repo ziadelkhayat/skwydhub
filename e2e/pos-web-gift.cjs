@@ -26,7 +26,7 @@ if (!process.argv[2]) { console.error("usage: node e2e/pos-web-gift.cjs <ta buil
     check("the card is issued with 50", db.ledger.some(l => l.code === "GIFT1234" && l.kind === "issue" && l.amount === 50), db.ledger);
     // 2. a 30 sale paid with it (the code typed another way)
     await tap("Food"); await tap("Burger"); await tap("Fries"); await shot("cart-30");
-    await tap("TOTAL"); await tap("Gift Card"); await page.getByPlaceholder(/code/i).last().fill("gift 1234"); await maybe("Check"); await page.getByText("Balance after", { exact: false }).last().waitFor({ timeout: 8000 }); await shot("pay-with-gift-card");
+    await tap("TOTAL"); await tap("Gift Card"); await page.getByPlaceholder(/code/i).last().fill("gift 1234"); await page.getByRole("button", { name: /^Check/ }).last().click(); await page.getByText("Balance after", { exact: false }).last().waitFor({ timeout: 8000 }); await shot("pay-with-gift-card");
     await tap("Complete Sale"); await shot("paid-with-gift-card"); await maybe("New Order");
     const sale = db.T.orders.find(o => o.status === "closed" && o.payment?.giftCode === "GIFT1234");
     check("the sale is saved paid by the card", sale && +sale.total === 30, db.T.orders.map(o => [o.status, o.total, o.payment]));

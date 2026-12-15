@@ -11,10 +11,14 @@ import { Lock } from "./Lock";
 import { Kds } from "./Kds";
 import { CustomerDisplay } from "./CustomerDisplay";
 import { Register } from "./Register";
+import { useAppLang } from "@/lib/i18n";
 
 // iPad (Safari / WebView): a touch listener on the page makes :active fire on tap, so the press feedback shows
 if (typeof document !== "undefined") document.addEventListener("touchstart", () => {}, { passive: true });
-export function PosApp() {
+/** the whole POS is drawn again in the signed-in employee's language (Employees → Language) and with their menu names
+ *  (Display localized names): right to left in Arabic */
+export function PosApp() { const L = useAppLang(); return <PosScreens key={L} />; }
+function PosScreens() {
   const { phase, S, device, cashier, restart } = useStore();
   if (phase === "activate") return <><Activate onDone={restart} /><Toaster /></>;
   if (phase === "boot" || !device) return (

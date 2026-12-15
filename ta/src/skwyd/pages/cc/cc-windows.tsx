@@ -21,7 +21,7 @@ import { coSet, priceDec } from "@/lib/util";
 import { tzOf } from "@/skwyd/ui/date-lib";
 import { dayOf, dmy, hm } from "../em";
 import { AskBox, Panel, Pick, PICK_GRID, Seg, TileAsk, type Area } from "./cc-ui";
-import { t as tr } from "@/lib/i18n";
+import { t as tr, tc } from "@/lib/i18n";
 
 const typed = (k: string, s: string) => k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 8 ? s : s === "0" ? k : s + k;
 // nothing changed: the main button stays greyed out
@@ -44,7 +44,7 @@ function CouponBox({ kind, check, onBack, onOk }: { kind: "order" | "product"; c
       <div className="flex items-center justify-between gap-3"><span className="text-sm font-semibold text-gray-900 dark:text-gray-50">{tr("Coupon code")}</span><Button variant="ghost" onClick={onBack}>‹ Back</Button></div>
       <Input autoFocus aria-label={tr("Coupon code")} placeholder="e.g. WELCOME10" value={code} hasError={!!err} onChange={e => { setCode(e.target.value.replace(/[^0-9a-z]/gi, "").toUpperCase()); setErr(""); }} onKeyDown={e => { if (e.key === "Enter") void go(); }} />
       {err ? <p className="text-sm text-red-600 dark:text-red-500">{err}</p> : null}
-      <Button className="w-full" disabled={!code} isLoading={busy} onClick={() => void go()}>{tr("Check")}</Button>
+      <Button className="w-full" disabled={!code} isLoading={busy} onClick={() => void go()}>{tc("Check", "button")}</Button>
     </Card>);
 }
 const COUPON = { id: "_coupon", name: "Coupon" };
