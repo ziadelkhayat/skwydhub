@@ -31,10 +31,10 @@ export function WaitList({ tables, busy, onSeat, onPick }: { tables: Tbl[]; busy
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex items-center justify-between gap-3"><p className="text-sm text-gray-600 dark:text-gray-400">Walk-ins waiting at this store, first come first served.{avg != null ? ` Today's average wait: ${minsTxt(avg)}.` : ""}</p>
         <Button onClick={() => setForm(true)} className="h-12 shrink-0 px-6 text-base">Add to Waitlist</Button></div>
-      {msg ? <Callout variant="neutral" title={msg} /> : null}
+      {msg ? <Callout variant="neutral" title={msg} role="status" /> : null}
       {!list.length ? <p className="text-base text-gray-500 dark:text-gray-400">No one is waiting.</p> :
         <div className="grid flex-1 content-start gap-2.5 overflow-y-auto pb-3">{list.map((r, i) => { const m = waitedMins(r, now), over = r.quoted != null && m > +r.quoted;
-          const fits = fitTables(tables, +r.party || 1, busy, S.reservations, branchId, now).slice(0, 3), called = r.calledAt ? waitedMins({ id: r.id, at: r.calledAt }, now) : null;
+          const who = r.customerName || r.phone || "Guest", fits = fitTables(tables, +r.party || 1, busy, S.reservations, branchId, now).slice(0, 3), called = r.calledAt ? waitedMins({ id: r.id, at: r.calledAt }, now) : null;
           return <Card key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg p-4">
             <span className="w-8 shrink-0 text-xl font-semibold tabular-nums text-gray-500 dark:text-gray-400">{i + 1}</span>
             <span className="min-w-0 flex-1"><span className="block truncate text-base font-semibold text-gray-900 dark:text-gray-50">{r.customerName || r.phone || "Guest"}</span>
@@ -44,12 +44,13 @@ export function WaitList({ tables, busy, onSeat, onPick }: { tables: Tbl[]; busy
                 {called != null ? <span className="font-semibold text-blue-700 dark:text-blue-400">Called {ago(called)}</span> : null}</span>
               {r.notes ? <span className="block truncate text-sm text-gray-600 dark:text-gray-400">{r.notes}</span> : null}</span>
             <span className="flex flex-wrap items-center gap-2">
-              {fits.map(t => <Button key={t.name} variant="secondary" onClick={() => onSeat(r, t.name)} className="h-12 shrink-0 px-4 text-base" title={`Seat at ${tblLbl(t.name)}`}>
+              {fits.map(t => <Button key={t.name} variant="secondary" onClick={() => onSeat(r, t.name)} className="h-12 shrink-0 px-4 text-base" title={`Seat at ${tblLbl(t.name)}`}
+                aria-label={`${tblLbl(t.name)}${t.seats ? `, ${t.seats} seats` : ""}: seat ${who}`}>
                 {tblLbl(t.name)}{t.seats ? <span className="ms-1 text-sm font-normal text-gray-500 dark:text-gray-400">· {t.seats}</span> : null}</Button>)}
               <Button variant="secondary" onClick={() => { write("reservations", r.id, { calledAt: r.calledAt ? null : new Date().toISOString() }); setMsg(r.calledAt ? "" : `${r.customerName || "The guest"} called: their table is ready`); }}
-                className="h-12 shrink-0 px-4 text-base" aria-pressed={!!r.calledAt}>{r.calledAt ? "Not Called" : "Called"}</Button>
-              <Button variant="secondary" onClick={() => { write("reservations", r.id, { status: "left" }); setMsg(`${r.customerName || "The guest"} left the waitlist`); }} className="h-12 shrink-0 px-4 text-base">Left</Button>
-              <Button onClick={() => onPick(r)} className="h-12 shrink-0 px-6 text-base">{fits.length ? "Other Table" : "Seat"}</Button></span></Card>; })}</div>}
+                className="h-12 shrink-0 px-4 text-base" aria-label={`${r.calledAt ? "Not Called" : "Called"}: ${who}`}>{r.calledAt ? "Not Called" : "Called"}</Button>
+              <Button variant="secondary" onClick={() => { write("reservations", r.id, { status: "left" }); setMsg(`${r.customerName || "The guest"} left the waitlist`); }} className="h-12 shrink-0 px-4 text-base" aria-label={`Left: ${who}`}>Left</Button>
+              <Button onClick={() => onPick(r)} className="h-12 shrink-0 px-6 text-base" aria-label={`${fits.length ? "Other Table" : "Seat"}: ${who}`}>{fits.length ? "Other Table" : "Seat"}</Button></span></Card>; })}</div>}
     </div>);
 }
 
@@ -84,7 +85,7 @@ function WaitForm({ tables, busy, onSeat, onDone }: { tables: Tbl[]; busy: (t: s
           className={cx("h-12 min-w-16 px-4 text-base", n === sug && quote !== n && "border-blue-500 dark:border-blue-500")}>{n} min</Button>)}
           {!QUOTES.includes(quote) ? <Button type="button" variant="primary" aria-pressed className="h-12 min-w-16 px-4 text-base">{quote} min</Button> : null}</div></F>
       <F l="Notes" full><Input maxLength={300} placeholder="e.g. Outside, high chair" value={v.notes} onChange={e => set("notes", e.target.value)} /></F>
-      {err ? <p className="col-span-full text-base text-red-600 dark:text-red-500">{err}</p> : null}
+      {err ? <p role="alert" className="col-span-full text-base text-red-600 dark:text-red-500">{err}</p> : null}
       <div className="col-span-full flex justify-end gap-2.5"><Button type="button" variant="secondary" onClick={() => onDone()} className="h-12 px-6 text-base">Back</Button>
         <Button type="submit" className="h-12 gap-2 px-6 text-base"><RiTimeLine className="size-5" aria-hidden="true" />Add to Waitlist</Button></div>
     </form>);
