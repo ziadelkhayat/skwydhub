@@ -93,7 +93,8 @@ Deno.serve(async req => {
     if (!auth.startsWith("Bearer ")) return json({ error: "Sign in again." }, 401);
     const sb = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
     const { data, error } = await sb.rpc("skwyd_summary_test");
-    if (error) return json({ error: /not allowed/i.test(error.message) ? "Only the owner or an admin can send a test." : "Couldn't load the figures." }, 403);
+    if (error) return /too many/i.test(error.message) ? json({ error: "You can send 5 tests an hour. Try again later." }, 429)
+      : json({ error: /not allowed/i.test(error.message) ? "Only the owner or an admin can send a test." : "Couldn't load the figures." }, 403);
     const to: string[] = data?.emails || [];
     if (!to.length) return json({ error: "Add a recipient and save first." }, 400);
     if (!key) return json({ error: "Email sending isn't set up yet: add the RESEND_API_KEY secret in Supabase." }, 500);
@@ -107,14 +108,15 @@ Deno.serve(async req => {
   const { data: due, error } = await sb.rpc("skwyd_summary_due");
   if (error) { console.error("due", error.message); return json({ error: "due failed" }, 500); }
   let sent = 0;
-  // at most 25 businesses a run, well inside the function's time limit: a day claimed and then cut off would never be sent.
-  // The rest are still due and go out with the next run
+  // at most 25 businesses a run, well inside the function's time limit (a day claimed and then cut off is sent by a later run,
+  // once its 10-minute claim runs out). The rest are still due and go out with the next run
   for (const d of ((due || []) as { company_id: string; business_date: string; emails: string[] }[]).slice(0, 25)) {
     const { data: mine } = await sb.rpc("skwyd_summary_claim", { p_cid: d.company_id, p_day: d.business_date });
     if (!mine) continue;   // another run has it
     const { data, error: e2 } = await sb.rpc("skwyd_summary_data", { p_cid: d.company_id, p_day: d.business_date });
     const n = e2 || !data ? 0 : await send(key, from, d.emails, build(data, portal));
     if (!n) { console.error("summary not sent", d.company_id, d.business_date, e2?.message || ""); await sb.rpc("skwyd_summary_release", { p_cid: d.company_id, p_day: d.business_date }); }   // tried again next hour
+    else await sb.rpc("skwyd_summary_done", { p_cid: d.company_id, p_day: d.business_date });   // a claim not marked sent runs out after 10 minutes
     sent += n;
   }
   return json({ sent });

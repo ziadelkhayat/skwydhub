@@ -70,6 +70,7 @@ export function Register() {
     : cdsDone ? { st: "done", lines: [], sub: 0, disc: 0, charges: [], tax: 0, total: cdsDone.total, change: cdsDone.change, brandId: branch?.brandId, at: 0 }
     : { st: "idle", lines: [], sub: 0, disc: 0, charges: [], tax: 0, total: 0, brandId: branch?.brandId, at: 0 };
   useCdsSend(sb, S, device, cds);
+  useEffect(() => { if (device && device.settings?.cds !== true) write("devices", device.id, { settings: { cds: true } }, "update", true); }, [device?.id]);   // eslint-disable-line react-hooks/exhaustive-deps -- once per device: displays can follow it
   // every window opens in the menu's place, between the top buttons and the bottom bar: both stay in view
   const area = useMemo(() => ({ cartW: CART_W, top: 0, bottom: 0, bg: "" }), []);
   const winTop = useRef<HTMLDivElement>(null), navRef = useRef<HTMLElement>(null), [, setFit] = useState(0);
@@ -385,7 +386,7 @@ export function Register() {
     const now = new Date().toISOString(), o: any = live_eo && ro ? live_eo : { ...(live_eo || { no: "", createdAt: now }), ...(no ? { no } : {}), ...fields(), ...(live_eo ? { customerName: live_eo.customerName, phone: live_eo.phone } : {}), rounding: t.rnd };
     const items = kind === "kitchen" && live_eo && !ro ? cart.filter(l => l.qty > (l.saved || 0)).map(({ saved, uid: _u, ...l }) => ({ ...l, qty: +(l.qty - (saved || 0)).toFixed(3) })) : o.items;
     const r = await printJob(device!, kind, pr => { if (kind === "receipt") return receiptText(S, branch, o); const its = items.filter((i: any) => printerHas(S, pr, i)); return its.length ? kitchenText({ ...o, items: its }, S, branch?.brandId) : null; });
-    if (r.preview != null) return setDlg(<Sheet title={kind === "receipt" ? tr("Receipt (preview)") : tr("Kitchen ticket (preview)")} width={440} onClose={() => setDlg(null)}><pre className="whitespace-pre-wrap font-mono text-xs text-gray-900 dark:text-gray-50">{r.preview}</pre></Sheet>);
+    if (r.preview != null) return setDlg(<Sheet title={kind === "receipt" ? tr("Receipt (preview)") : tr("Kitchen ticket (preview)")} width={440} onClose={() => setDlg(null)}><pre dir="ltr" className="mx-auto w-[34ch] max-w-full whitespace-pre-wrap font-mono text-xs text-gray-900 [unicode-bidi:plaintext] dark:text-gray-50">{r.preview}</pre></Sheet>);
     if (r.bad.length) setDlg(<Sheet title={tr("Printing failed")} width={460} onClose={() => setDlg(null)}><p className="whitespace-pre-line text-sm text-red-600 dark:text-red-500">{r.bad.join("\n")}</p></Sheet>);
     else if (r.none) say(tr("No printer prints these items")); else done(r.n > 1 ? tr("Sent to {n} printers", { n: r.n }) : tr("Printed"));
   };

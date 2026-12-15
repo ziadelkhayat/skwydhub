@@ -7,7 +7,7 @@ const BS_LANGS: [string, string][] = [["ar","عربي"],["en","English"],["es","
 export const APP_DEF: Record<string, any> = { requireCustPickup:true, requireCustDelivery:true, requireTable:false, stockAction:"ask", reasonRequired:true, discountApproval:false,
   rcptInvoice:true, rcptCustomer:true, rcptTax:true, rcptSource:false, ccDefaultSource:"",
   voidReasons:"", returnReasons:"Customer cancelled" };
-export const BRAND_DEF: Record<string, any> = { printLang:"main", mainLang:"en", locLang:"ar", invoiceTitle:"", receiptHeader:"", receiptFooter:"", showOrderNo:true, showCalories:false, showSubtotal:true, showRounding:false,
+export const BRAND_DEF: Record<string, any> = { printLang:"main", kitchenLang:"main", mainLang:"en", locLang:"ar", invoiceTitle:"", receiptHeader:"", receiptFooter:"", showOrderNo:true, showCalories:false, showSubtotal:true, showRounding:false,
   showCloser:false, showCreator:false, showCheckNo:false, hideFreeMods:false, phoneOnPickup:true,
   ccAgents:[], ccPayments:[], ccInactiveBranches:[], ccMenuGroup:"", ccInactiveTypes:[], ccDiscounts:true, ccCoupons:true, ccEdit:true, ccVoid:false, ccReadAllCc:true, ccReadAll:false, ccPriceTags:false, ccAvailability:true,
   presetTender:"", tenderCurrencies:"", tipsPct:"", uploadDelay:0, logoutMinutes:10, returnMode:"unlimited", returnMinutes:1440, orderTagTypes:[], rounding:"none",
@@ -17,6 +17,7 @@ export const BS_TABS = (c: Ctx): Tab[] => [
   ["receipt","Receipt","Receipt Settings",[
     {k:"logo",l:"Change Logo",t:"img",n:"Select an image to be used as the business logo."},
     {k:"printLang",l:"Print Language",t:"radio",req:1,o:[["main","Main"],["localized","Localized"],["both","Main & Localized"]],n:"Select a language or multiple languages for the receipt printer."},
+    {k:"kitchenLang",l:"Kitchen Print Language",t:"radio",req:1,o:[["main","Main"],["localized","Localized"],["both","Main & Localized"]],n:"Select a language or multiple languages for kitchen tickets."},
     {k:"mainLang",l:"Main Langauge",t:"radio",req:1,o:BS_LANGS,n:"Select the main language to be used when printing the receipt"},
     {k:"locLang",l:"Localized Language",t:"radio",req:1,o:BS_LANGS,n:"Select the localized language to be used when printing the receipt"},
     {k:"secCurrency",l:"Secondary Receipt Currency",t:"info",v:()=>c.cur2 ? c.cur2 + " (set in Manage → Currency)" : "None · add one in Manage → Currency",n:"Choose one of the tendered currencies to display as a secondary currency on printed receipts."},

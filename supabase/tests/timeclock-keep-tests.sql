@@ -15,7 +15,7 @@ insert into settings(id, company_id, data) values ('timeclock', 'co_eatout', jso
 
 select set_config('request.jwt.claims', '{"role":"authenticated","sub":"00000000-0000-0000-0000-0000000000c1"}', true) is not null as c \gset
 set local role authenticated; set local test.uid = '00000000-0000-0000-0000-0000000000c1';
-create temp table r as select public.skwyd_team_clock(33.8938, 35.5018, 10) res;
+create temp table r as select public.skwyd_team_punch(33.8938, 35.5018, 10, null, false) res;   -- clock out now
 reset role;
 
 select 'clock-out works: ' || case when (select res->>'error' from r) is null then 'ok' else 'FAIL (' || (select res::text from r) || ')' end;
