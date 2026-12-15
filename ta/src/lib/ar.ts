@@ -364,6 +364,8 @@ export const AR: Record<string, string> = {
   "Register": "نقطة البيع", "Registers at {store}.": "نقاط البيع في {store}.", "Remove Driver": "إزالة السائق", "Search orders": "البحث في الطلبات",
   "Search reference, number, check, customer, table": "ابحث بالمرجع أو الرقم أو الفاتورة أو العميل أو الطاولة", "Seat": "إجلاس", "Sent to {name} · waiting for them to accept": "أُرسل إلى {name} · بانتظار القبول", "Sound off": "كتم الصوت",
   "Sound on": "تشغيل الصوت", "Station": "المحطة", "Table {n} (Merged)": "طاولة {n} (مدموجة)", "Tables {n}": "الطاولات {n}",
+  "1 no-show": "غاب مرة", "{n} no-shows": "غاب {n} مرات", "This guest missed 1 booking in the last 12 months.": "لم يحضر هذا الضيف إلى حجز واحد خلال آخر 12 شهرًا.",
+  "This guest missed {n} bookings in the last 12 months.": "لم يحضر هذا الضيف إلى {n} حجوزات خلال آخر 12 شهرًا.",
   "T{n}": "ط{n}", "Thank you!": "شكرًا لك!", "The booking marked as a no-show": "تم تسجيل الحجز كعدم حضور", "{name} marked as a no-show": "تم تسجيل {name} كعدم حضور",
   "These tables are already on one order": "هذه الطاولات على طلب واحد مسبقًا", "This store has no registers yet. Add one in the back office under Manage → Devices.": "لا توجد نقاط بيع في هذا الفرع بعد. أضف واحدة من لوحة التحكم في الإدارة ← الأجهزة.", "Today and tomorrow at this store. Book more in the back office under Reservations.": "اليوم وغدًا في هذا الفرع. أضف حجوزات أخرى من لوحة التحكم في الحجوزات.", "Tomorrow": "غدًا",
   "Total paid {amount}": "إجمالي المدفوع {amount}", "Total to pay": "الإجمالي المستحق", "Waiting for a driver": "بانتظار سائق", "waiting for the driver": "بانتظار السائق",

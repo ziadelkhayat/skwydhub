@@ -51,7 +51,7 @@ export function BookSheet() {
     setBusy(true);
     const r = await sb.rpc("skwyd_web_book", { p_brand: o.m.brand.id, p_branch: st, p_at: at, p_party: party, p_name: name.trim(), p_phone: phone, p_notes: note.trim() || null });
     setBusy(false);
-    if (r.error) { const msg = String(r.error.message || ""); setErr(/^(Sign in|This store|Choose how|For more than|Enter your|Pick one|That time|That day|The store|You already)/.test(msg) ? msg + "." : tr("We couldn't book your table. Please try again or call us."));
+    if (r.error) { const msg = String(r.error.message || ""); setErr(/^(Sign in|This store|Choose how|For more than|Enter your|Pick one|That time|That day|The store|You already|We can.t take)/.test(msg) ? msg + "." : tr("We couldn't book your table. Please try again or call us."));
       if (/fully booked/.test(msg)) void fetchSlots();
       return; }
     setDone({ at, store: sName });

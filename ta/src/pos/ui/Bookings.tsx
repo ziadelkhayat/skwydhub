@@ -11,14 +11,14 @@ import { F } from "@/skwyd/ui/kit";
 import { addDay, dayStart, wall } from "@/skwyd/ui/date-lib";
 import { useState } from "react";
 import type { Row } from "../lib/db";
-import { clashes, resTime, resTz, upcoming } from "../lib/reservations";
+import { clashes, noShowIndex, noShowsOf, resTime, resTz, upcoming } from "../lib/reservations";
 import { useStore } from "../lib/store-lib";
 import { tblLbl } from "./tables-lib";
 import { ltr, t as tr } from "@/lib/i18n";
 
 export function BookingsList({ busy, onSeat, onPick }: { busy: (table: string) => boolean; onSeat: (r: Row) => void; onPick: (r: Row) => void }) {
   const { S, device, write } = useStore(), tz = resTz(S), [form, setForm] = useState(false), [msg, setMsg] = useState("");
-  const [now] = useState(() => Date.now()), list = upcoming(S.reservations, device?.branchId || "", now, 2 * 24 * 60, 3 * 60).filter(r => wall(r.at, tz).date <= addDay(wall(now, tz).date, 1));
+  const [now] = useState(() => Date.now()), ns = noShowIndex(S.reservations, now), list = upcoming(S.reservations, device?.branchId || "", now, 2 * 24 * 60, 3 * 60).filter(r => wall(r.at, tz).date <= addDay(wall(now, tz).date, 1));
   const seat = (r: Row) => { const taken = (r.tables || []).filter((t: string) => busy(t)); if (taken.length) return setMsg(tr(taken.length > 1 ? "{t} are still occupied. Seat them when they're free, or change the booking's tables." : "{t} is still occupied. Seat them when it's free, or change the booking's tables.", { t: taken.map(tblLbl).join(", ") }));
     if (!(r.tables || []).length) return onPick(r); onSeat(r); };
   if (form) return <BookingForm onDone={m => { setForm(false); setMsg(m || ""); }} />;
@@ -33,7 +33,8 @@ export function BookingsList({ busy, onSeat, onPick }: { busy: (table: string) =
             <span className={cx("w-28 shrink-0 text-xl font-semibold tabular-nums", late ? "text-red-600 dark:text-red-500" : "text-gray-900 dark:text-gray-50")}>{resTime(r.at, tz, now)}{late ? <span className="block text-xs font-medium">{tr("Late")}</span> : null}</span>
             <span className="min-w-0 flex-1"><span className="block truncate text-base font-semibold text-gray-900 dark:text-gray-50">{r.customerName || ltr(r.phone) || tr("Guest")}</span>
               <span className="flex flex-wrap items-center gap-x-3 text-sm text-gray-600 dark:text-gray-400"><span className="flex items-center gap-1"><RiUserLine className="size-3.5" aria-hidden="true" />{r.party}</span>
-                <span>{(r.tables || []).length ? r.tables.map(tblLbl).join(", ") : tr("Any table")}</span>{r.phone && r.customerName ? <span>{ltr(r.phone)}</span> : null}</span>
+                <span>{(r.tables || []).length ? r.tables.map(tblLbl).join(", ") : tr("Any table")}</span>{r.phone && r.customerName ? <span>{ltr(r.phone)}</span> : null}
+                {noShowsOf(ns, r) ? <span className="font-semibold text-red-600 dark:text-red-500">{noShowsOf(ns, r) === 1 ? tr("1 no-show") : tr("{n} no-shows", { n: noShowsOf(ns, r) })}</span> : null}</span>
               {r.notes ? <span className="block truncate text-sm text-gray-600 dark:text-gray-400">{r.notes}</span> : null}</span>
             <Button variant="secondary" onClick={() => { write("reservations", r.id, { status: "no_show" }); setMsg(r.customerName ? tr("{name} marked as a no-show", { name: r.customerName }) : tr("The booking marked as a no-show")); }} className="h-12 shrink-0 px-4 text-base">{tr("No-show")}</Button>
             <Button onClick={() => seat(r)} className="h-12 shrink-0 px-6 text-base">{tr("Seat")}</Button></Card>; })}</div>}
@@ -46,6 +47,8 @@ function BookingForm({ onDone }: { onDone: (msg?: string) => void }) {
   const [v, setV] = useState({ day: d0, time: "", party: "2", name: "", phone: "", notes: "" }), [tbl, setTbl] = useState<string[]>([]), [err, setErr] = useState("");
   const set = (k: string, x: string) => { setErr(""); setV(p => ({ ...p, [k]: x })); };
   const m = /^(\d{1,2}):(\d{2})$/.exec(v.time), at = m ? dayStart(v.day, tz, +m[1] * 60 + +m[2]).toISOString() : "";
+  // a guest who missed bookings before (the last 12 months, by phone): said while booking them
+  const missed = noShowsOf(noShowIndex(S.reservations), { phone: v.phone });
   const clash = at && tbl.length ? clashes(S.reservations, { branchId: device.branchId, at, minutes: 90, tables: tbl }) : [];
   const save = () => { const party = Math.round(+v.party);
     if (!at) return setErr(tr("Enter the time.")); if (!(party >= 1 && party <= 500)) return setErr(tr("Enter how many guests."));
@@ -62,6 +65,7 @@ function BookingForm({ onDone }: { onDone: (msg?: string) => void }) {
       <F l={tr("Guests")} req><Input type="number" inputMode="numeric" min={1} max={500} value={v.party} onChange={e => set("party", e.target.value)} /></F>
       <F l={tr("Name")}><Input maxLength={120} value={v.name} onChange={e => set("name", e.target.value)} /></F>
       <F l={tr("Phone")}><Input type="tel" maxLength={40} value={v.phone} onChange={e => set("phone", e.target.value)} /></F>
+      {missed ? <Callout className="col-span-full" variant="warning" title={missed === 1 ? tr("This guest missed 1 booking in the last 12 months.") : tr("This guest missed {n} bookings in the last 12 months.", { n: missed })} /> : null}
       {tables.length ? <F l={tr("Tables")} full help={tr("None picked: any free table when they arrive.")}><div className="flex flex-wrap gap-2">{tables.map(t => { const on = tbl.includes(t);
         return <Button key={t} type="button" variant={on ? "primary" : "secondary"} aria-pressed={on} onClick={() => setTbl(on ? tbl.filter(x => x !== t) : [...tbl, t])} className="h-12 min-w-16 px-4 text-base">{tblLbl(t)}</Button>; })}</div></F> : null}
       <F l={tr("Notes")} full><Input maxLength={300} placeholder={tr("e.g. Birthday, high chair")} value={v.notes} onChange={e => set("notes", e.target.value)} /></F>
