@@ -293,3 +293,4 @@ html.bo [data-centered] [class*="space-y-"] > section:first-child { margin-top: 
 html.bo [data-centered] { padding: 0 !important; }
 html.bo [data-centered] > * { margin: 0 !important; width: 100% !important; }
 html.bo [data-centered] > :not(:first-child):not(:last-child) { padding: 24px !important; }
+html.bo [data-centered] > :first-child button:last-child { width: 36px; height: 36px; min-height: 0; padding: 0; border: 1px solid var(--color-gray-400); border-radius: 9999px; display: flex; align-items: center; justify-content: center; }
