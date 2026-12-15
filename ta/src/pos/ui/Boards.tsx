@@ -45,7 +45,7 @@ export function FnPage({ title, who, groups, onClose, area }: { title: string; w
       <div className="grid grid-cols-3 gap-3">{g.items.map(it => <Button key={it.label} type="button" variant="secondary" onClick={it.onClick}
         className={cx("h-[84px] justify-start gap-4 rounded-lg px-4 text-start text-base font-medium active:bg-gray-50 dark:active:bg-gray-900", it.bad && "border-red-100 bg-red-50 hover:bg-red-100 active:bg-red-100 dark:border-red-500/20 dark:bg-red-500/10 hover:dark:bg-red-500/20 dark:active:bg-red-500/20")}>   {/* Sign Out in light red */}
         <span className={it.bad ? "flex size-12 shrink-0 items-center justify-center rounded-md bg-white text-red-600 dark:bg-red-500/15 dark:text-red-500" : "flex size-12 shrink-0 items-center justify-center rounded-md bg-blue-50 text-blue-600 dark:text-blue-500 dark:bg-blue-500/10"}><it.icon aria-hidden="true" className="size-7" /></span>
-        <span className={it.bad ? "text-red-600 dark:text-red-500" : ""}>{tr(it.label)}</span></Button>)}</div></section>)}</Panel>;
+        <span className={it.bad ? "text-red-700 dark:text-red-500" : ""}>{tr(it.label)}</span></Button>)}</div></section>)}</Panel>;
 }
 
 const TYPE_IC: Record<string, RemixiconComponentType> = { dinein: RiTableLine, pickup: RiShoppingBagLine, takeaway: RiShoppingBagLine, delivery: RiEBike2Line };
@@ -144,7 +144,7 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
         <Button variant="secondary" onClick={() => { setQ(""); setSrch(false); }} className="h-12 shrink-0 gap-2 px-4 text-base"><RiCloseLine className="size-5" aria-hidden="true" />{tr("Close")}</Button></>
       : <><Button variant="secondary" onClick={() => setSrch(true)} className="h-12 shrink-0 gap-2 px-4 text-base w-[52px] justify-center px-0"><span className="sr-only">{tr("Search orders")}</span><RiSearchLine className="size-6" aria-hidden="true" /></Button>
         <Tabs value={tab} onValueChange={setTab} className="min-w-0 flex-1"><TabsList variant="solid" className="h-[52px] w-full">
-          {TABS.map(([k, t]) => <TabsTrigger key={k} value={k} className="h-full min-w-0 flex-1 gap-1.5 uppercase">{tr(t)}{n(k) ? <span className="text-gray-500 dark:text-gray-400 tabular-nums">{n(k)}</span> : null}</TabsTrigger>)}</TabsList></Tabs></>}
+          {TABS.map(([k, t]) => <TabsTrigger key={k} value={k} className="h-full min-w-0 flex-1 gap-1.5 uppercase">{tr(t)}{n(k) ? <span className="text-gray-600 dark:text-gray-400 tabular-nums">{n(k)}</span> : null}</TabsTrigger>)}</TabsList></Tabs></>}
     </div>
     {srch ? <Keyboard onKey={k => setQ(v => k === "\b" ? v.slice(0, -1) : k === "\n" ? v : v + k)} /> : null}
     <div className="flex min-h-0 flex-1 gap-4 p-4">
