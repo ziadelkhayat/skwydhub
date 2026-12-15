@@ -75,7 +75,7 @@ export function BookSheet() {
           <Field label={tr("Time")}>{!slots ? <p className="text-sm text-gray-500 dark:text-gray-400">{tr("Finding free tables…")}</p>
             : !slots.length ? <p className="text-sm text-gray-500 dark:text-gray-400">{day === today ? tr("No times left today. Try another day.") : tr("No times left that day. Try another day.")}</p>
             : <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">{slots.map(s => <Button key={s.at} type="button" variant="secondary" aria-pressed={s.at === at} disabled={!s.ok} onClick={() => { setErr(""); setAt(s.at); }}
-                className={cx("h-10 px-0 tabular-nums", s.at === at && "border-blue-500 dark:border-blue-500", !s.ok && "line-through")} aria-label={s.t + (s.ok ? "" : ", full")}>{s.t}</Button>)}</div>}</Field>
+                className={cx("h-10 px-0 tabular-nums", s.at === at && "border-blue-500 dark:border-blue-500", !s.ok && "line-through")} aria-label={timeLbl(new Date(s.at)) + (s.ok ? "" : ", full")}>{timeLbl(new Date(s.at))}</Button>)}</div>}</Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field id="bkName" label={tr("Name *")}><Input id="bkName" autoComplete="name" maxLength={120} value={name} onChange={e => setName(e.target.value)} /></Field>
             <PhoneField id="bkPhone" label={tr("Phone *")} value={phone} pub={o.m.pub} onChange={setPhone} /></div>
