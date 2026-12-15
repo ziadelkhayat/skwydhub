@@ -37,7 +37,7 @@ const COLS_TXT: Record<string, string> = {
     orders: "id brand_id no channel source type status branch_id device_id shift_id zone_id customer_name phone address lat lng table_no notes items subtotal discount_pct discount delivery_fee tax invoice_no total payment agent handled_by accepted_at done_at void_reason voided_at voided_by created_at charges charges_total receipt_notes guests voided_items returned_items refund_total stock_action return_reason returned_at returned_by approved_by refund_of return_no discount_type updated_at closed_at scheduled_at edit_request driver_id driver_name dispatched_at dispatched_by driver_status driver_assigned_at driver_accepted_at picked_at pickup_photo delivered_at track_token driver_lat driver_lng driver_loc_at rating_driver rating_order rating_note rated_at driver_settled_at driver_settled_by discounts discount_name promo",
     charges: "id name name_ar type value order_types auto tax_group brand_ids branch_ids active sort deleted created_at image_url color",
     variant_sets: "id name name_ar options deleted created_at",
-    reservations: "id branch_id at minutes party customer_name phone tables status notes source order_id seated_at created_by deleted created_at quoted called_at",
+    reservations: "id branch_id at minutes party customer_name phone tables status notes source order_id seated_at created_by deleted created_at quoted called_at web_user",
 };
 const COLS: Record<string, Set<string>> = Object.fromEntries(Object.entries(COLS_TXT).map(([k, v]) => [k, new Set(v.split(" "))]));
 const RENAME: Record<string, string> = { open: "open_time", close: "close_time", table: "table_no" };
