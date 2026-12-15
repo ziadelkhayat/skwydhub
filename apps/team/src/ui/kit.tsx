@@ -18,11 +18,11 @@ type BtnKind = "primary" | "outline" | "soft" | "danger" | "ghost" | "light" | "
 // "soft" is the selected look of Tremor's RadioCard (blue-50, blue border); "success" is primary in the app's green (Paid & Delivered).
 // a function, so the colours are read while drawing (they change with Light / Dark)
 const KIND = (): Record<BtnKind, { bg: string; bgOn: string; fg: string; border: string }> => ({
-  primary: { bg: C.brand, bgOn: C.brandDeep, fg: C.onBrand, border: C.brand },
+  primary: { bg: C.brandFill, bgOn: C.brandDeep, fg: C.onBrand, border: C.brandFill },
   outline: { bg: C.surface, bgOn: C.bg2, fg: C.ink, border: C.field },
   light: { bg: C.fill, bgOn: C.fillOn, fg: C.ink, border: C.fill },
   soft: { bg: C.brand50, bgOn: C.brand100, fg: C.brand800, border: C.brand500 },
-  danger: { bg: C.bad, bgOn: C.badOn, fg: C.onBrand, border: C.bad },
+  danger: { bg: C.badFill, bgOn: C.badOn, fg: C.onBrand, border: C.badFill },
   ghost: { bg: "transparent", bgOn: C.line2, fg: C.ink, border: "transparent" },
   success: { bg: C.okSolid, bgOn: C.okOn, fg: C.onBrand, border: C.okSolid },
 });

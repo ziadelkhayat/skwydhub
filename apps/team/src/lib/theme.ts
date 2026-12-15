@@ -12,6 +12,8 @@ const LIGHT = {
   surface: "#FFFFFF",          // buttons, fields, option cards, windows (Tremor secondary / input: white; dark gray-950)
   brandDeep: "#1447E6",        // a blue button while pressed (a shade darker: blue-700)
   mutStrong: "#4A5565",        // grey text on a grey strip (gray-600; dark gray-300)
+  brandFill: "#155DFC",        // a solid blue fill under white text (blue-600 in both themes, as the POS)
+  badFill: "#E7000B",          // a solid red fill under white text (red-600 in both themes)
   badOn: "#C10007",            // a red button while pressed (Tremor destructive hover: red-700; dark red-600)
   okSolid: "#006045", okOn: "#004F3B",   // a green button (Paid & Delivered) and while pressed (dark: emerald-700 / 800, so white text shows)
   onBrand: "#FFFFFF",          // text and icons on a solid blue, red, green or dark fill (both themes)
@@ -33,12 +35,14 @@ const DARK: Palette = {
   line: "#1E2939", line2: "#101828", field: "#1E2939",
   ok: "#34D399", okBg: "#04191D", okRing: "#34D39933", warn: "#EAB308", warnBg: "#1C1B12", warnRing: "#FACC1533", bad: "#FB2C36", bad800: "#F87171", badBg: "#1B0D17", badRing: "#F8717133", brand800: "#51A2FF", brandRing: "#51A2FF4D", grayRing: "#99A1AF33",
   surface: "#030712",
-  brandDeep: "#155DFC",
+  brandDeep: "#1447E6",
   mutStrong: "#D1D5DC",
-  badOn: "#E7000B",
+  brandFill: "#155DFC",
+  badFill: "#E7000B",
+  badOn: "#C10007",
   okSolid: "#007A55", okOn: "#006045",
   onBrand: "#FFFFFF",
-  onBrandMut: "#DBEAFE",
+  onBrandMut: "#EFF6FF",
   fill: "#101828", fillOn: "#1E2939",
   grayBg: "#101828",
   ink3: "#D1D5DC",

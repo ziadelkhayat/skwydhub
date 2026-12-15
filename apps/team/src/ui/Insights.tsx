@@ -229,7 +229,7 @@ function ChatRoom({ g, name, msgs, me, onBack, say }: { g: Row; name: string; ms
   const send = async () => { const body = txt.trim(); if (!body) return; setTxt("");
     const { error } = await sb.from("chat_messages").insert({ id: newId("cm"), group_id: g.id, body, from_office: true, sender_name: me, deleted: false }); if (error) { setTxt(body); say("Couldn't send the message."); } };
   return <><Back t="Chats" on={onBack} /><T w="s" size={18}>{name}</T>{direct ? <T size={13} color={C.mut}>Private chat · read only</T> : null}
-    <View style={{ gap: 8, marginTop: 12 }}>{msgs.map(m => <View key={m.id} style={{ alignSelf: m.fromOffice ? "flex-end" : "flex-start", maxWidth: "82%", padding: 10, borderRadius: R.lg, backgroundColor: m.fromOffice ? C.brand : C.surface, borderWidth: m.fromOffice ? 0 : 1, borderColor: C.line }}>
+    <View style={{ gap: 8, marginTop: 12 }}>{msgs.map(m => <View key={m.id} style={{ alignSelf: m.fromOffice ? "flex-end" : "flex-start", maxWidth: "82%", padding: 10, borderRadius: R.lg, backgroundColor: m.fromOffice ? C.brandFill : C.surface, borderWidth: m.fromOffice ? 0 : 1, borderColor: C.line }}>
       {!m.fromOffice ? <T w="m" size={12} color={C.mut}>{m.senderName || "—"}</T> : null}<T color={m.fromOffice ? C.onBrand : C.ink}>{m.body}</T>
       <T size={11} color={m.fromOffice ? C.onBrandMut : C.mut}>{bizYmd(m.createdAt) === bizToday() ? hm(m.createdAt) : dmy(m.createdAt) + " " + hm(m.createdAt)}</T></View>)}
       {!msgs.length ? <Empty t="No messages yet." /> : null}</View>
