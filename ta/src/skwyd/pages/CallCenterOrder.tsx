@@ -78,7 +78,7 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
   const [cc, setCc] = useState(sp.cc), [num, setNum] = useState(sp.num), [name, setName] = useState(o?.customerName || h0?.customerName || ""), [type, setType] = useState((o || h0)?.type === "delivery" ? "delivery" : "pickup");
   const [source, setSource] = useState(o?.source || h0?.source || ""), [brand, setBrand] = useState(o?.brandId || ""), [branch, setBranch] = useState(o?.branchId || "")   /* a new order: brand and store empty, picked by the agent */, [addr, setAddr] = useState<Addr>(addrSplit((o || h0)?.address));
   const [cart, setCart] = useState<any[]>((o || h0) ? ((o || h0).items || []).map((i: any) => ({ ...i })) : []), [cat, setCat] = useState(""), [q, setQ] = useState("");
-  const o1 = o || h0;
+  const o1 = o || h0, [k0] = useState(() => JSON.stringify([cart, branch, type]));   // k0: the order's items, store and type as opened (its saved promotion stays while they do)
   const [discType, setDiscType] = useState(o1?.discountType === "amt" ? "amt" : "pct"), [disc, setDisc] = useState<number>(o1 && !o1.promo ? (o1.discountType === "amt" ? +o1.discount || 0 : +o1.discountPct || 0) : 0), [discName, setDiscName] = useState<string>(o?.discountName || "");   // the saved discount's name, shown in the cart as on the POS
   const [discPicks, setDiscPicks] = useState<DiscKept[]>(() => (Array.isArray(o?.discounts) ? o.discounts : []));   // the saved discounts picked for the whole order (several add up); an order reopened keeps its own, coupons too
   const [chg, setChg] = useState<Set<string> | null>(o1 ? new Set((o1.charges || []).map((c: any) => c.id)) : null), [open, setOpen] = useState<Record<string, number>>(() => Object.fromEntries((o1?.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount || 0])));
@@ -98,7 +98,7 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
   const [snap, setSnap] = useState<any>(null), [shownAtOpen, setShownAtOpen] = useState(shownNow), [seenDlg, setSeenDlg] = useState<typeof dlg | null>(null);
   if (dlg !== seenDlg) { setSeenDlg(dlg); if (dlg !== "disc") setDiscSel([]); if (dlg === "cust") { setSnap({ cc, num, name, source, brand, branch, addr, addrIx }); setShownAtOpen(shownNow); } }
   const snapV = snap ? JSON.stringify(snap) : "", custShown = dlg === "cust" ? shownAtOpen : shownNow;
-  const custCancel = () => { const x = snap; if (x && !locked) { setCc(x.cc); setNum(x.num); setName(x.name); setSource(x.source); setBrand(x.brand); setBranch(x.branch); setAddr(x.addr); setAddrIx(x.addrIx); } setDlg(""); };
+  const custCancel = () => { const x = snap; if (x && !locked) { setCc(x.cc); setNum(x.num); setName(x.name); setSource(x.source); setBrand(x.brand); setBranch(x.branch); setAddr(x.addr); setAddrIx(x.addrIx); if (x.branch && x.branch !== branch) reprice(x.branch, type); } setDlg(""); };
   // the customer: looked up by phone (the same number written with or without the country code or a leading 0)
   // the number cleared: the name goes with it (only when there was a number before, so a name typed first stays)
   const hadNum = useRef(phone.length >= 6);
@@ -171,7 +171,8 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
   const discOff = cart.length ? picks.filter(p => p.why).map(p => tr("{x} isn't applied: {y}", { x: p.name, y: p.why })).join(". ") : "";   // said once when it stops fitting
   const hasDisc = disc > 0 || discPicks.length > 0;
   // no discount picked: the best promotion on now applies by itself (Marketing → Promotions: dates, days and hours, as a happy hour), as on the POS and the web page
-  const promo = hasDisc || !branch ? null : promoBest({ S: { ...s, settings: [...s.settings.filter(x => x.id !== "company"), { ...D.co, id: "company" }] } as any, device: { id: "", branchId: branch }, branch: null, otype: type as any }, cart as any, gross0);
+  // an order reopened with its items, store and type as saved keeps the promotion it was saved with (not worked out again on this clock); a change works it out again now
+  const promo = hasDisc || !branch ? null : o?.promo && JSON.stringify([cart, branch, type]) === k0 ? { ...o.promo, amount: +o.discount || +o.promo.amount || 0 } : promoBest({ S: { ...s, settings: [...s.settings.filter(x => x.id !== "company"), { ...D.co, id: "company" }] } as any, device: { id: "", branchId: branch }, branch: null, otype: type as any }, cart as any, gross0);
   const discAmt = promo ? promo.amount : manual;
   // totals: inclusive taxes are inside the prices, exclusive ones are added; charges on the gross (or after the discount); rounding rules last
   const calc = (() => { let gross = 0, tax = 0, add = 0;
@@ -226,7 +227,7 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
     const options: any[] = [], used2 = new Set<any>();
     for (const o of r.options) {
       const pid = o.id.split(":").slice(2).join(":"), q = s!.products.find(x => x.id === pid), ms = q && modSetup(q); let so: any[] = [], lbl = "";
-      if (q && ms) { const old = it && (it.options || []).find((x: any) => !used2.has(x) && x.productId === pid && String(x.id).startsWith(o.id)); if (old) used2.add(old);
+      if (q && ms) { const old = it && (it.options || []).find((x: any) => !used2.has(x) && x.productId === pid && (x.id === o.id || String(x.id).startsWith(o.id + ":"))); if (old) used2.add(old);
         const links = old ? ms.links.map((l: any) => ({ ...l, defaults: (old.options || []).filter((y: any) => y.modifierId === l.modifierId).map((y: any) => y.id) })) : ms.links;
         const c = await pickMods({ name: p.name + " · " + q.name, basePrice: 0, links, groups: ms.groups, options: ms.opts, money }); if (!c) return null;
         so = c.options; lbl = c.mods; }
@@ -288,7 +289,7 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
     if ((bs.ccInactiveTypes || []).includes(type)) return setErr(tr(type === "delivery" ? "Delivery orders aren't taken by the call center for this brand." : "Pickup orders aren't taken by the call center for this brand."));
     const sent = status !== "draft";
     // a new order, a draft or an online order waiting for the call center is only sent to a store that is open now
-    if (status === "pending" && (!o || o.status === "draft" || o.status === "review")) { const bb = s!.branches.find(x => x.id === branch); if (bb && !brOpen(bb, tz)) { const hh = brHours(bb, tz); return setErr(tr("{x} is closed now", { x: nm(bb) }) + (hh ? " (" + hh + ")" : "") + ". " + (o?.status === "review" ? tr("Accept it when the store opens, or decline it.") : tr("Save it as a draft and send it when the store opens."))); } }
+    if ((extra?.status ?? status) === "pending" && (!o || o.status === "draft" || o.status === "review")) { const bb = s!.branches.find(x => x.id === branch); if (bb && !brOpen(bb, tz)) { const hh = brHours(bb, tz); return setErr(tr("{x} is closed now", { x: nm(bb) }) + (hh ? " (" + hh + ")" : "") + ". " + (o?.status === "review" ? tr("Accept it when the store opens, or decline it.") : tr("Save it as a draft and send it when the store opens."))); } }
     if (sent && D.brands.length && !brand) return setErr(tr("Choose the brand.")); if (sent && !branch) return setErr(tr("Pick the store that will prepare this order."));
     if (sent && !cart.length) return setErr(tr("Add at least one item."));
     if (sent && delMiss.length) return setErr(tr("Delivery address needs the {x}.", { x: delMiss.map(x => tr(x[1])).join(", ").replace(/, ([^,]*)$/, " " + tr("and") + " $1") }));

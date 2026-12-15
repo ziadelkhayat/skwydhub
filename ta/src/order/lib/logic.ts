@@ -114,7 +114,11 @@ function modLinesEn(i: CartLine) {
   if (i.note && !l.some(x => x.startsWith("Note: "))) l.push("Note: " + i.note); return l;
 }
 /** the basket follows the store the order goes to: items not sold there leave, prices are that store's */
-export const fitCart = (at: At, cart: CartLine[]) => cart.filter(i => visible(at).some(p => p.id === i.productId) && !oos(at, at.m.products.find(p => p.id === i.productId)))
+/** a combo line's picks are all sold at this store and in stock (a pick not there: the line leaves, as any item not sold there) */
+const picksOk = (at: At, i: CartLine, p?: Product) => { if (!p?.combo) return true; const s = comboSlots(at, p);
+  return (i.options || []).filter(o => String(o.id).startsWith("cmb:")).every(o => { const [, g, pid] = String(o.id).split(":"), id = o.productId || pid;
+    return s.some(x => x.groupId === g && x.items.some(y => y.p.id === id && !y.oos)); }); };
+export const fitCart = (at: At, cart: CartLine[]) => cart.filter(i => { const p = at.m.products.find(x => x.id === i.productId); return visible(at).some(x => x.id === i.productId) && !oos(at, p) && picksOk(at, i, p); })
   .map(i => { const p = at.m.products.find(x => x.id === i.productId); return p ? { ...i, price: rnd(at.m, priceOf(at, p) + (+(i.optPrice || 0) || 0)) } : i; });
 
 // ---------- money: the basket, taxes, delivery, promotions ----------
@@ -134,10 +138,11 @@ export const minOrder = (at: At, zoneId: string, branchId: string) => (at.mode =
 
 /** a promotion is on now (dates, days, hours), for this order type and store */
 export function promoOn(at: At, p: Promo, any = false) {
-  const w = wall(Date.now(), zone.tz), d = w.date, t = p2(w.h) + ":" + p2(w.m);
+  const w = wall(Date.now(), zone.tz), t = p2(w.h) + ":" + p2(w.m), f = p.from || "00:00", e = p.to || "23:59", hrs = !!(p.from || p.to);
+  const d = hrs && f > e && t <= e ? addDay(w.date, -1) : w.date;   // past midnight in a window that started the day before: that day's date and weekday
   if (p.start && d < p.start) return false; if (p.end && d > p.end) return false;
   if ((p.days || []).length && !(p.days || []).map(String).includes(String(dowOf(d)))) return false;
-  if (p.from || p.to) { const f = p.from || "00:00", e = p.to || "23:59"; if (f <= e ? t < f || t > e : t < f && t > e) return false; }
+  if (hrs && (f <= e ? t < f || t > e : t < f && t > e)) return false;
   if (!any && (p.orderTypes || []).length && !(p.orderTypes || []).includes(typeKey(at.mode))) return false;
   return !at.branch || !(p.branchIds || []).length || (p.branchIds || []).includes(at.branch);
 }

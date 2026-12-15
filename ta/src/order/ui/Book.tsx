@@ -21,17 +21,20 @@ import { Field, PhoneField } from "./Fields";
 import { Sheet } from "./Sheet";
 import { dLoc, nm, t as tr } from "../lib/i18n";
 
+const KEEP = "skwydBookPick";   // the booking as picked, kept across the sign-in round trip
 const chip = "h-auto shrink-0 flex-col gap-0 rounded-lg px-3 py-2 text-sm font-semibold";
 const STATUS: Record<string, [string, "default" | "success" | "error" | "neutral"]> = { booked: ["Booked", "default"], seated: ["Visited", "success"], no_show: ["Missed", "error"], cancelled: ["Cancelled", "neutral"] };
 
 export function BookSheet() {
   const o = useOrder(), info = useBookInfo(), open = o.sheet?.k === "book", stores = info?.stores || [];
-  const today = wall(o.now, zone.tz).date, days = Array.from({ length: Math.min(info?.days || 14, 60) }, (_, i) => addDay(today, i));
+  const today = wall(o.now, zone.tz).date, days = Array.from({ length: Math.min(info?.days || 14, 180) }, (_, i) => addDay(today, i));
   const [store, setStore] = useState(""), [party, setParty] = useState(2), [day, setDay] = useState(today), [res, setRes] = useState<{ k: string; l: Slot[] } | null>(null), [pick, setAt] = useState("");
   const [name, setName] = useState(""), [phone, setPhone] = useState(""), [note, setNote] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false), [done, setDone] = useState<{ at: string; store: string } | null>(null);
   const [wasOpen, setWasOpen] = useState(false);
   if (open !== wasOpen) { setWasOpen(open);   // opening the window starts afresh, with the customer's details and the store they're ordering from
-    if (open) { setDone(null); setErr(""); setAt(""); setName(o.fullName()); setPhone(o.prof?.phone || ""); setStore(stores.some(s => s.id === o.curBranch) ? o.curBranch || "" : stores[0]?.id || ""); } }
+    if (open) { setDone(null); setErr(""); setAt(""); setDay(today); setName(o.fullName()); setPhone(o.prof?.phone || ""); setStore(stores.some(s => s.id === o.curBranch) ? o.curBranch || "" : stores[0]?.id || "");
+      let k: any = null; try { k = JSON.parse(sessionStorage.getItem(KEEP) || "null"); sessionStorage.removeItem(KEEP); } catch { /* */ }
+      if (k && k.day >= today) { setStore(k.store || ""); setParty(+k.party || 2); setDay(k.day); setAt(k.at || ""); setNote(k.note || ""); if (k.name) setName(k.name); if (k.phone) setPhone(k.phone); } } }
   const st = store || stores[0]?.id || "", key = st + "|" + day + "|" + party;
   // the times for this store, day and party (a change shows "Finding…" until they come); the time picked counts only while it's one of them
   const fetchSlots = () => sb.rpc("skwyd_web_book_slots", { p_brand: o.m.brand.id, p_branch: st, p_day: day, p_party: party }).then(r => setRes({ k: key, l: (r.data as Slot[]) || [] }), () => setRes({ k: key, l: [] }));
@@ -43,7 +46,8 @@ export function BookSheet() {
     if (!at) return setErr(tr("Pick a time."));
     if (!name.trim() || phone.replace(/\D/g, "").length < 8) return setErr(tr("Enter your name and phone number."));
     if (PREVIEW) return setErr(tr("This is a preview. Tables can't be booked here."));
-    if (!o.user) return o.openAuth(tr("Sign in or create an account to book a table."), () => o.setSheet({ k: "book" }));
+    if (!o.user) { try { sessionStorage.setItem(KEEP, JSON.stringify({ store: st, party, day, at, note, name, phone })); } catch { /* */ }
+      return o.openAuth(tr("Sign in or create an account to book a table."), () => o.setSheet({ k: "book" })); }
     setBusy(true);
     const r = await sb.rpc("skwyd_web_book", { p_brand: o.m.brand.id, p_branch: st, p_at: at, p_party: party, p_name: name.trim(), p_phone: phone, p_notes: note.trim() || null });
     setBusy(false);

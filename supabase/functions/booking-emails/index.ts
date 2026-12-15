@@ -108,15 +108,14 @@ export function build(kind: Kind, D0: Data, M: Meta, env: { from: string; order:
   return null;
 }
 
-// one email per recipient, so the store's addresses don't see each other; the error, if any
+// one email per recipient, so the store's addresses don't see each other, sent in one batch: all of them go or none do,
+// so a retry never sends the same email again to an address that already had it. The error, if any
 async function send(key: string, m: Mail): Promise<string> {
-  for (const t of m.to) {
-    try {
-      const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ from: m.from, to: [t], subject: m.subject, html: m.html, text: m.text, ...(m.replyTo ? { reply_to: m.replyTo } : {}) }), signal: AbortSignal.timeout(15000) });
-      if (!r.ok) { const e = `Resend ${r.status} ${(await r.text().catch(() => "")).slice(0, 200)}`; console.error(e); return e; }
-    } catch (e) { console.error("resend failed", String(e)); return "Resend: " + String(e).slice(0, 200); }
-  }
+  try {
+    const r = await fetch("https://api.resend.com/emails/batch", { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify(m.to.map(t => ({ from: m.from, to: [t], subject: m.subject, html: m.html, text: m.text, ...(m.replyTo ? { reply_to: m.replyTo } : {}) }))), signal: AbortSignal.timeout(15000) });
+    if (!r.ok) { const e = `Resend ${r.status} ${(await r.text().catch(() => "")).slice(0, 200)}`; console.error(e); return e; }
+  } catch (e) { console.error("resend failed", String(e)); return "Resend: " + String(e).slice(0, 200); }
   return "";
 }
 
