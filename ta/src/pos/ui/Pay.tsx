@@ -9,7 +9,7 @@ import { RadioCardGroup, RadioCardIndicator, RadioCardItem } from "@/components/
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { cx } from "@/components/tremor/utils";
 import { useEffect, useState } from "react";
-import { dLoc, ltr, nm, t as tr } from "@/lib/i18n";
+import { dLoc, ltr, nm, t as tr, tc } from "@/lib/i18n";
 import { bizDate, chg2, CUR2, DEC, due2, rd, expectedCash, money, money2, newId, normPhone, num2, openDay, openShift, payMethods, giftCode, giftTypes, phoneVariants, quickTender, shiftSales, type Ctx, type PayMethod } from "../lib/pos";
 import { useStore } from "../lib/store-lib";
 import { NumPad, PadBubble, Sheet, Stepper } from "./Pickers";
@@ -83,7 +83,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse, on
         </div>
         <div className="space-y-3">
           {cash ? <>
-            <p className="text-sm font-medium text-gray-500 dark:text-gray-400">{tr("Cash received")}</p>
+            <p className="text-sm font-medium text-gray-500 dark:text-gray-400">{tc("Cash received", "label")}</p>
             {fixedPad ? <div className="flex gap-2">{box(1)}{c2 ? box(2) : null}</div>
               : <PadBubble key={cur} onKey={key} dot><div className="flex gap-2">{box(1)}{c2 ? box(2) : null}</div></PadBubble>}
             {c2 ? <p className="text-xs text-gray-500 dark:text-gray-400">{tr("Due {amount}", { amount: cur === 2 ? c2.code + " " + num2(due2(x.S, total), c2.dec) + " ≈ " + m(total) : m(total) + " ≈ " + money2(x.S, total) })}</p> : null}

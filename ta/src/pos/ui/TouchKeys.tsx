@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 import { NumPad } from "./Pickers";
 import { Keyboard } from "./Touch";
 import { touchUI } from "./touch-lib";
-import { t as tr } from "@/lib/i18n";
+import { tc } from "@/lib/i18n";
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
 type Kind = "text" | "tel" | "dec";
@@ -56,7 +56,7 @@ export function TouchKeys() {
     <div className="pos-kb fixed inset-x-0 bottom-0 z-[70] border-t border-gray-200 bg-gray-50 px-3 pb-3 pt-2.5 shadow-lg dark:border-gray-900 dark:bg-gray-950" onPointerDown={e => e.preventDefault()}>
       <div className="mx-auto flex max-w-[640px] items-end gap-3">
         <div className="flex-1"><NumPad onKey={key} dot={kind === "dec"} /></div>
-        <Button type="button" onClick={done} className="h-14 gap-2 px-6 text-base"><RiCheckLine className="size-5" aria-hidden="true" />{tr("Done")}</Button>
+        <Button type="button" onClick={done} className="h-14 gap-2 px-6 text-base"><RiCheckLine className="size-5" aria-hidden="true" />{tc("Done", "button")}</Button>
       </div>
     </div>, document.body);
 }

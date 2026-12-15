@@ -15,7 +15,7 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNod
 import { modRule, type ComboGroupAt, type ModData, type ModOpt } from "../lib/pos";
 import { Keyboard, Panel } from "./Touch";
 import { AreaCtx, touchUI } from "./touch-lib";
-import { t as tr, nm } from "@/lib/i18n";
+import { t as tr, tc, nm } from "@/lib/i18n";
 
 // how many to pick (modRule), in the employee's language
 const rule = (l: Parameters<typeof modRule>[0]) => { const mn = +(l.min || 0), mx = +(l.max || 0); if (mn && mx && mn === mx) return tr("Choose {n}", { n: mn }); if (mn && mx) return tr("Choose {n} to {m}", { n: mn, m: mx }); if (mn) return tr("Choose at least {n}", { n: mn }); if (mx) return tr("Up to {n}", { n: mx }); return tr("Optional"); };
@@ -48,7 +48,7 @@ function NoteQtyBar({ note, setNote, qty, setQty, minQty = 1, noQty }: { note: s
     <div className="shrink-0 border-b border-gray-100 px-5 py-3.5 dark:border-gray-800">
       <div className="flex items-center gap-3">
         <Input value={note} inputMode="none" readOnly={false} onFocus={() => setKb(true)} onClick={() => setKb(true)} onChange={e => setNote(() => e.target.value)} placeholder={tr("Note for this item")} aria-label={tr("Item note")} className="flex-1" inputClassName="h-14 min-h-14 rounded-md text-base" />
-        {kb ? <Button variant="secondary" className="h-14 rounded-md px-5 text-base" onClick={() => setKb(false)}>{tr("Done")}</Button> : null}
+        {kb ? <Button variant="secondary" className="h-14 rounded-md px-5 text-base" onClick={() => setKb(false)}>{tc("Done", "button")}</Button> : null}
         {noQty ? null : <Stepper n={qty} onLess={() => setQty(q => Math.max(minQty, q - 1))} onMore={() => setQty(q => Math.min(999, q + 1))} lessOff={qty <= minQty} />}
       </div>
       {kb ? <><Keyboard value={note} onKey={k => setNote(m => k === "\b" ? m.slice(0, -1) : k === "\n" ? m : (m + k).slice(0, 200))} /></> : null}

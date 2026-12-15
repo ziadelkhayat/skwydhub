@@ -15,7 +15,7 @@ import { Switch } from "@/components/tremor/Switch";
 import { Table, TableBody, TableCell, TableRow } from "@/components/tremor/Table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { useRef, useState } from "react";
-import { ltr, nm, t as tr } from "@/lib/i18n";
+import { ltr, nm, t as tr, tc } from "@/lib/i18n";
 import type { Row } from "../lib/db";
 import { afterVoid, bizDate, DEC, rd, isAdminUser, lineNet, live, money, openShift, payMethods, pinUser, refundOf, retLeft, userPerms, vrReasons, type Ctx } from "../lib/pos";
 import { appSet, printers, printJob, type Printer } from "../lib/print";
@@ -101,7 +101,7 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
   // on the register the title says what goes: the whole order, or each picked item with its quantity
   const pickedIx = qs.map((q, i) => (q > 0 ? i : -1)).filter(i => i >= 0);
   const what = mode === "all" ? tr("Whole order") : pickedIx.length === 1 ? iName(o.items[pickedIx[0]]) : tr("{n} items", { n: pickedIx.length });
-  const head = <span className="flex min-w-0 items-center gap-2">{kind === "void" ? tr("Void") : tr("Return")} · <span className="truncate text-blue-700 dark:text-blue-400">{what}</span></span>;
+  const head = <span className="flex min-w-0 items-center gap-2">{kind === "void" ? tc("Void", "action") : tr("Return")} · <span className="truncate text-blue-700 dark:text-blue-400">{what}</span></span>;
   const body = (
     <>
       <div className="space-y-5 text-base">
@@ -151,8 +151,8 @@ export function VoidReturnDialog({ x, o, onDone, area, sel, setSel }: { x: Ctx; 
       </div>
     </div>);
   return area
-    ? <Panel area={area} icon={kind === "return" ? RiArrowGoBackLine : RiForbidLine} cartOpen={!!sel} className={sel ? "flex flex-col" : undefined} title={sel ? head : title} onClose={() => onDone()} action={<Button variant="destructive" onClick={go} className="h-12 shrink-0 gap-2 px-6 text-base">{kind === "void" ? tr("Void") : tr("Return")}</Button>}>{sel ? regBody : body}</Panel>
-    : <Sheet title={title} width={660} onClose={() => onDone()} footer={<><span className="flex-1 text-sm text-red-600 dark:text-red-500">{err}</span><Button variant="secondary" onClick={() => onDone()}>{tr("Cancel")}</Button><Button variant="destructive" onClick={go}>{kind === "void" ? tr("Void") : tr("Return")}</Button></>}>{body}</Sheet>;
+    ? <Panel area={area} icon={kind === "return" ? RiArrowGoBackLine : RiForbidLine} cartOpen={!!sel} className={sel ? "flex flex-col" : undefined} title={sel ? head : title} onClose={() => onDone()} action={<Button variant="destructive" onClick={go} className="h-12 shrink-0 gap-2 px-6 text-base">{kind === "void" ? tc("Void", "action") : tr("Return")}</Button>}>{sel ? regBody : body}</Panel>
+    : <Sheet title={title} width={660} onClose={() => onDone()} footer={<><span className="flex-1 text-sm text-red-600 dark:text-red-500">{err}</span><Button variant="secondary" onClick={() => onDone()}>{tr("Cancel")}</Button><Button variant="destructive" onClick={go}>{kind === "void" ? tc("Void", "action") : tr("Return")}</Button></>}>{body}</Sheet>;
 }
 
 // Functions → Reports: this shift, today on this register, or today at the whole store. Shown like an 80 mm receipt, and printed on the receipt printer.

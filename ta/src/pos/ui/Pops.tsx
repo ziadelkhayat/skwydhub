@@ -16,7 +16,7 @@ import { Keyboard, Label, Panel, Pick, Seg, PICK_GRID } from "./Touch";
 import { AreaCtx, touchUI } from "./touch-lib";
 import { StatusDot } from "./StatusDot";
 import { alone, couponSet, forItems, forOrder, orderTags, setIdOf, soloAdd, soloBlocked, type CouponCheck } from "./pops-lib";
-import { t as tr, nm, ltr, dLoc } from "@/lib/i18n";
+import { t as tr, tc, nm, ltr, dLoc } from "@/lib/i18n";
 
 const typed = (k: string, s: string) => k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 8 ? s : s === "0" ? k : s + k;
 // nothing changed: the main button stays greyed out
@@ -84,7 +84,7 @@ function CouponBox({ kind, check, onBack, onOk }: { kind: "order" | "product"; c
       <div className="flex items-center justify-between gap-3"><span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{tr("Coupon code")}</span><Button variant="ghost" className="h-12 px-4 text-base" onClick={onBack}><span aria-hidden="true" className="inline-block rtl:-scale-x-100">‹</span> {tr("Back")}</Button></div>
       <FInput autoFocus={!touch} inputMode={touch ? "none" : undefined} aria-label={tr("Coupon code")} placeholder={tr("e.g. WELCOME10")} value={code} hasError={!!err} onChange={e => put(e.target.value)} onKeyDown={e => { if (e.key === "Enter") void go(); }} inputClassName="h-14 text-xl font-semibold tracking-wider" />
       {err ? <p className="text-base font-medium text-red-600 dark:text-red-500">{err}</p> : null}
-      <Button className="h-14 w-full text-base" disabled={!code || busy} isLoading={busy} onClick={() => void go()}>{busy ? tr("Checking…") : tr("Check")}</Button>
+      <Button className="h-14 w-full text-base" disabled={!code || busy} isLoading={busy} onClick={() => void go()}>{busy ? tr("Checking…") : tc("Check", "button")}</Button>
       <Keyboard value={code} onKey={k => (k === "\n" ? void go() : put(k === "\b" ? code.slice(0, -1) : code + k))} />
     </div>);
 }

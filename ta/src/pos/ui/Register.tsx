@@ -38,7 +38,7 @@ import { getTheme, setTheme } from "../lib/theme";
 import { extraSt, stCol } from "./status-lib";
 import { ordRef } from "./boards-lib";
 import { askYes } from "@/skwyd/ui/confirm-lib";
-import { t as tr, nm, ltr } from "@/lib/i18n";
+import { t as tr, tc, nm, ltr } from "@/lib/i18n";
 // a delivery order's status follows the driver: Preparing, Driver Assigned / Accepted / Declined, Dispatched, On the Way, Delivered
 const DLV_ST: Record<string, [string, string]> = { delivered: ["Delivered", "bg-emerald-500"], picked: ["On the Way", "bg-blue-600"], accepted: ["Driver Accepted", "bg-blue-600"], assigned: ["Driver Assigned", "bg-amber-500"], declined: ["Driver Declined", "bg-red-500"], dispatched: ["Dispatched", "bg-blue-600"], preparing: ["Preparing", "bg-blue-600"] };
 const dlvSt = (o: any): [string, string] | null => !o || o.type !== "delivery" || !["active", "closed"].includes(o.status) ? null : DLV_ST[o.deliveredAt || o.driverStatus === "delivered" || o.status === "closed" ? "delivered" : o.driverStatus && DLV_ST[o.driverStatus] ? o.driverStatus : o.dispatchedAt ? "dispatched" : "preparing"];
@@ -657,7 +657,7 @@ export function Register() {
         {/* the top buttons and, beside them, the category buttons; search opens in their place */}
         <div className="grid grid-cols-9 gap-2.5">{/* the top buttons that can be pressed now; the others are hidden */}
           {acts.filter(actOn).map(a => <Button key={a} variant="primary" className={cx("relative aspect-square w-full flex-col gap-1.5 rounded-lg p-0 text-sm font-medium", pop === a && "ring-[3px] ring-blue-300 dark:ring-blue-700")} disabled={!actOn(a)} onClick={() => { setDlg(null); setFromFn(false); void action(a); }}>{/* the page that was open closes; the pressed one opens */}
-            {(() => { const BI = BTN[a]; return <BI aria-hidden="true" className={cx("size-7", BI === RiArrowGoBackLine && "rtl:-scale-x-100")} />; })()}{tr(a)}
+            {(() => { const BI = BTN[a]; return <BI aria-hidden="true" className={cx("size-7", BI === RiArrowGoBackLine && "rtl:-scale-x-100")} />; })()}{tc(a, "action")}
             {a === "Retrieve" && heldN ? <Badge variant="error" className="absolute -end-1.5 -top-1.5 min-w-6 justify-center tabular-nums">{heldN}</Badge> : null}</Button>)}
         </div>
         {/* search: a tap opens the keyboard under it; Close hides it */}

@@ -56,6 +56,9 @@ const tx = (on: boolean, s: string, vars?: Record<string, string | number>) => {
 };
 /** a page's text: in Arabic on a translated page; {name} parts are filled from vars */
 export const t = (s: string, vars?: Record<string, string | number>) => tx(arPage(), s, vars);
+/** a word that means something else elsewhere (the "Void" button, not the "Void" status): the Arabic of "Void (action)" when the
+ *  dictionary has that form, else the word as t() gives it */
+export const tc = (s: string, ctx: string, vars?: Record<string, string | number>) => { const k = s + " (" + ctx + ")"; return arPage() && k in AR ? tx(true, k, vars) : t(s, vars); };
 /** the frame's text (menu, top bar, search, account menu): always in the user's language */
 export const tf = (s: string, vars?: Record<string, string | number>) => tx(LANG === "ar", s, vars);
 /** the direction for Radix parts that set their own (tab rows, radio groups): a back office page follows its language (as t() does);
