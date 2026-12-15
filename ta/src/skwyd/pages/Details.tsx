@@ -47,11 +47,11 @@ const setDoc = async (id: string, data: any, msg: string) => { try { await put("
 export function Tags({ s, type, id }: { s: S; type: string; id: string }) {
   const [open, setOpen] = useState(false), doc: any = s.settings.find(x => x.id === "tags") || {}, list = (doc.list || []).filter((t: any) => t.type === type && !t.deleted);
   const mine: string[] = (((doc.on || {})[type] || {})[id] || []).filter((t: string) => list.some((x: any) => x.id === t));
-  return <Sec title="Tags" act={<Button type="button" variant="secondary" onClick={() => setOpen(true)} className="gap-1.5 px-2.5 py-1.5 in-[.bo]:px-4 in-[.bo]:py-2">{document.documentElement.classList.contains("bo") ? "Add Tags" : "Add"}</Button>}>
-    {!mine.length ? <None t="You don't have tags" /> : <div className="flex flex-wrap gap-2">{mine.map(t => <Badge key={t}>{list.find((x: any) => x.id === t)?.name}</Badge>)}</div>}
+  return <Sec title="Tags" act={<Button type="button" variant="secondary" onClick={() => setOpen(true)} className="gap-1.5 px-2.5 py-1.5 in-[.bo]:px-4 in-[.bo]:py-2">{document.documentElement.classList.contains("bo") ? mine.length ? "Edit Tags" : "Add Tags" : "Add"}</Button>}>
+    {!mine.length ? <None t={document.documentElement.classList.contains("bo") ? "Add tags to help you filter and group items easily. You can create tags such as Weekly Stocktaking, Vegetables, etc." : "You don't have tags"} /> : <div className="flex flex-wrap gap-2">{mine.map(t => <Badge key={t}>{list.find((x: any) => x.id === t)?.name}</Badge>)}</div>}
     {open && <PickDialog title="Tags" opts={list.map((t: any) => [t.id, t.name])} value={mine} onClose={() => setOpen(false)}
       onSave={async ids => { try { await putTags(type, id, ids); toast("Tags saved"); setOpen(false); } catch { toast("Couldn't save", "error"); return false; } }} />}
-    {!list.length && <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">Tags are created in Manage → Tags.</p>}
+    {!list.length && <p className="mt-2 text-xs text-gray-500 in-[.bo]:text-center dark:text-gray-400">Tags are created in Manage → Tags.</p>}
   </Sec>;
 }
 /* the recipe of a modifier option or a produced inventory product: inventory products in their ingredient unit */
@@ -109,7 +109,7 @@ function SupLinks({ s, side, id }: { s: S; side: "item" | "sup"; id: string }) {
   const all = doc.links || [], [pk, setPk] = useState<any>(null);
   return <Sec title={side === "item" ? "Suppliers" : "Inventory Products"} act={<PickMany label={side === "item" ? (document.documentElement.classList.contains("bo") ? "Link suppliers" : "Add supplier") : "Add product"} opts={opts.filter(([v]) => !links.some(l => (side === "item" ? l.supplierId : l.itemId) === v)).map(([v, t]) => ({ id: v, name: t }))}
     onAdd={ids => { const add = ids.map(v => side === "item" ? { supplierId: v, itemId: id } : { supplierId: id, itemId: v }); void setDoc("supplier_items", { links: [...all.filter((x: any) => !add.some(a => a.supplierId === x.supplierId && a.itemId === x.itemId)), ...add] }, ids.length > 1 ? `${ids.length} linked` : "Linked"); }} />}>
-    {!links.length ? <None t={side === "item" ? "Link this product to the suppliers you purchase from." : "Link this supplier to the inventory products you purchase from them."} /> :
+    {!links.length ? <None t={side === "item" ? "Link this product to the suppliers you purchase from, and you can assign different order units and cost to each supplier." : "Link this supplier to the inventory products you purchase from them."} /> :
       <Table><TableBody>{links.map(l => { const it = s.inv_items.find(x => x.id === l.itemId), sp = s.suppliers.find(x => x.id === l.supplierId); return <TableRow key={l.supplierId + l.itemId} onClick={() => setPk(l)} title="Set the pack this supplier sells it in" className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900">
         <TableCell>{side === "item" ? <XLink className="text-blue-600 dark:text-blue-500 hover:underline" to={"/supplier?id=" + l.supplierId}>{sp?.name || "—"}</XLink> : <><XLink className="text-blue-600 dark:text-blue-500 hover:underline" to={"/inv-item?id=" + l.itemId}>{it?.name || "—"}</XLink> <span className="text-xs text-gray-500 dark:text-gray-400">{it?.sku || ""}</span></>}</TableCell>
         <TableCell className="text-gray-600 dark:text-gray-400">{+l.packSize > 0 ? `${l.packName || "Pack"} of ${+l.packSize} ${it?.storageUnit || "unit"}${l.packCost != null ? " · " + money(+l.packCost) : ""}` : <span className="text-gray-500 dark:text-gray-400">No pack size</span>}</TableCell>

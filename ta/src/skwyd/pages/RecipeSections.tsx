@@ -97,7 +97,7 @@ export function FxIngredients({ s, col, rec, cost5 }: { s: S; col: string; rec: 
     if (await save(ings.filter(g => !sel.includes(g.itemId)), sel.length > 1 ? `${sel.length} ingredients deleted` : "Ingredient deleted")) setSel([]); };
   const box = (on: boolean | "indeterminate", f: () => void, l: string) => <Checkbox checked={on} onCheckedChange={f} aria-label={l} onClick={e => e.stopPropagation()} />;
   return <Section title="Ingredients" act={<>{ings.length > 0 && <Button type="button" variant="secondary" onClick={() => setDlg("qty")}>Edit Quantities</Button>}<Button type="button" variant="secondary" onClick={() => setDlg("add")}>Add Ingredients</Button></>}>
-    {!ings.length ? <Empty t="No data to display!" /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>
+    {!ings.length ? <Empty t={col === "inv_items" ? `To produce this product, add the ingredients needed to produce 1 ${rec.storageUnit || "unit"} of this product here from your inventory products list.` : "No data to display!"} /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>
       <TableHeaderCell className="w-[68px]">{box(all ? true : sel.length ? "indeterminate" : false, () => setSel(all ? [] : ings.map(g => g.itemId)), "Select all")}</TableHeaderCell>
       {sel.length ? <TableHeaderCell colSpan={4}><span className="inline-flex items-center gap-4"><span>{sel.length} Selected</span>
         <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="secondary" className="h-8 min-h-0! px-2 py-0 text-sm font-normal">Actions</Button></DropdownMenuTrigger>
