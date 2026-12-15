@@ -118,7 +118,8 @@ export function GiftCardsPage() {
   const list: any[] = doc(sets, "gift_cards").list || [], del = tab === "deleted";
   const save = (l: any[]) => saveEntries("gift_cards", l, "gift cards");
   const catOpts = cats.filter(c => live(c) && !c.channel).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
-  const rows = list.filter(g => !!g.deleted === del).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  // Foodics tabs: All · Active · Inactive · Deleted
+  const rows = list.filter(g => !!g.deleted === del && (tab !== "active" || g.active !== false) && (tab !== "inactive" || g.active === false)).sort((a, b) => String(a.name).localeCompare(String(b.name)));
   return (
     <>
       <PageBreadcrumb pageTitle="Gift Cards" />
@@ -131,7 +132,7 @@ export function GiftCardsPage() {
           { id: "Pricing Method", title: "Pricing Method", cell: g => <>{g.pricing === "open" ? "Open Price" : "Fixed Price"}</> },
           { id: "Price", title: "Price", num: true, cell: g => <>{g.pricing === "open" ? "—" : money(+g.price || 0)}</> },
         ]}
-        toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["deleted", "Deleted"]]} />}
+        toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["active", "Active"], ["inactive", "Inactive"], ["deleted", "Deleted"]]} />}
         actions={<><Button type="button" variant="secondary" className="gap-2 h-[30px] py-1" onClick={() => setCheck(true)}><MdSearch className="size-4" />Check Balance</Button><Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setForm(null)}><MdAdd className="size-4" />Create Gift Card</Button></>}
         onRowClick={del ? undefined : g => { setForm(g); }}
         rowActions={[...(del ? [{ label: "Restore", onSelect: (g: any) => (async () => { if (await save([{ id: g.id, deleted: false }])) toast("Gift card restored"); })() }] : []), ...(del ? [] : [{ label: "Open", onSelect: (g: any) => { setForm(g); } }])]}
@@ -144,14 +145,14 @@ export function GiftCardsPage() {
 }
 function GiftForm({ g, list, cats, save, onClose }: { g: any; list: any[]; cats: any[]; save: (l: any[]) => Promise<boolean>; onClose: () => void }) {
   const nextSku = () => { let n = 0; list.forEach(x => { const m = /^GC-?(\d+)$/i.exec(x.sku || ""); if (m) n = Math.max(n, +m[1]); }); return "GC-" + String(n + 1).padStart(4, "0"); };
-  const [v, setV] = useState({ name: g?.name || "", nameAr: g?.nameAr || "", categoryId: g?.categoryId || "", sku: g?.sku || nextSku(), pricing: g?.pricing === "open" ? "open" : "fixed", price: g?.price == null ? "" : String(g.price) });
+  const [v, setV] = useState({ name: g?.name || "", nameAr: g?.nameAr || "", categoryId: g?.categoryId || "", sku: g?.sku || nextSku(), pricing: g?.pricing === "open" ? "open" : "fixed", price: g?.price == null ? "" : String(g.price), active: g?.active === false ? "" : "1" });
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false), set = (k: string, x: string) => setV(p => ({ ...p, [k]: x }));
   async function go() {
     const n = v.name.trim(), sku = v.sku.trim();
     if (!n) return setErr("Name is required."); if (!v.categoryId) return setErr("Category is required."); if (!sku) return setErr("SKU is required.");
     if (v.pricing === "fixed" && (v.price === "" || +v.price <= 0)) return setErr("Price is required.");
     if (list.some(o => !o.deleted && o.id !== g?.id && String(o.sku).toLowerCase() === sku.toLowerCase())) return setErr("That SKU is already used.");
-    const data = { name: n, nameAr: v.nameAr.trim(), categoryId: v.categoryId, sku, pricing: v.pricing, price: v.pricing === "fixed" ? +v.price : null };
+    const data = { name: n, nameAr: v.nameAr.trim(), categoryId: v.categoryId, sku, pricing: v.pricing, price: v.pricing === "fixed" ? +v.price : null, ...(g ? { active: !!v.active } : {}) };
     setBusy(true);
     const ok = await save([g ? { id: g.id, ...data } : { id: newId("gcd"), ...data, active: true, createdAt: new Date().toISOString() }]);
     setBusy(false); if (ok) { toast(g ? "Gift card saved" : "Gift card created"); onClose(); }
@@ -165,6 +166,7 @@ function GiftForm({ g, list, cats, save, onClose }: { g: any; list: any[]; cats:
       <F l="SKU" req><div className="flex gap-3"><Input value={v.sku} maxLength={20} onChange={e => set("sku", refClean(e.target.value))} className="flex-1" /><Button variant="secondary" type="button" className="h-9" onClick={() => set("sku", nextSku())}>Generate</Button></div></F>
       <F l="Pricing Method" req><SelectNative value={v.pricing} onChange={e => set("pricing", e.target.value)}><option value="fixed">Fixed Price</option><option value="open">Open Price</option></SelectNative></F>
       {v.pricing === "fixed" && <F l={`Price (${sym()})`} req><Input type="number" min="0" step="any" value={v.price} onChange={e => set("price", e.target.value)} /></F>}
+      {g && <Label className="flex cursor-pointer items-center gap-3"><Switch checked={!!v.active} onCheckedChange={x => set("active", x ? "1" : "")} /><span className="text-sm font-medium text-gray-900 dark:text-gray-50">Active</span></Label>}
     </FormDialog>);
 }
 const giftWhat = (h: any) => h.kind === "issue" ? "Sold" : h.kind === "redeem" ? "Spent" : h.kind === "adjust" ? "Adjusted" : h.kind === "refund" ? (+h.amount < 0 ? "Cancelled (void or return)" : "Given back (void or return)") : h.kind;
@@ -224,7 +226,7 @@ export function CouponsPage() {
   const save = (l: any[]) => saveEntries("coupons", l, "coupons");
   const status = (c: any) => c.active === false ? "Inactive" : c.end && c.end < today() ? "Expired" : c.start && c.start > today() ? "Scheduled" : c.maxUses && (counts?.[c.id] || 0) >= c.maxUses ? "Used Up" : "Active";
   const color = (s: string) => s === "Active" ? "success" : s === "Expired" || s === "Used Up" ? "error" : s === "Scheduled" ? "warning" : "neutral";
-  const rows = list.filter(c => !!c.deleted === del).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  const rows = list.filter(c => !!c.deleted === del && (tab !== "active" || c.active !== false) && (tab !== "inactive" || c.active === false)).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
   return (
     <>
       <PageBreadcrumb pageTitle="Coupons" />
@@ -241,7 +243,7 @@ export function CouponsPage() {
           { id: "End Date", title: "End Date", cell: c => <>{c.end ? dmy(c.end) : "—"}</> },
           { id: "Status", title: "Status", cell: c => { const st = status(c); return <><Badge variant={color(st) as any}>{st}</Badge></>; } },
         ]}
-        toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["deleted", "Deleted"]]} />}
+        toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["active", "Active"], ["inactive", "Inactive"], ["deleted", "Deleted"]]} />}
         actions={<><Button type="button" variant="secondary" className="h-[30px] py-1" onClick={() => setForm({ c: null, bulk: true })}>Bulk Create</Button><Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setForm({ c: null, bulk: false })}><MdAdd className="size-4" />Create Coupon</Button></>}
         onRowClick={del ? undefined : c => { setForm({ c, bulk: false }); }}
         rowActions={[...(del ? [{ label: "Restore", onSelect: (c: any) => (async () => { if (await save([{ id: c.id, deleted: false }])) toast("Coupon restored"); })() }] : []), ...(del ? [] : [{ label: "Open", onSelect: (c: any) => { setForm({ c, bulk: false }); } }])]}
