@@ -283,7 +283,7 @@ export const CRUD: Record<string, CrudCfg> = {
     prep: (data, id) => { if (!id) Object.assign(data, { combo: { groups: [] }, pricingMethod: "fixed", costingMethod: "ingredients", sellingMethod: "unit", ingredients: [] }); },
   },
   modifiers: {
-    col: "modifiers", title: "Modifiers", one: "Modifier", needs: ["modifier_options", "products"], tabs: allDel, detail: "/modifier", io: MOD_IO,
+    col: "modifiers", title: "Modifiers", one: "Modifier", needs: ["modifier_options", "products"], tabs: allDel, detail: "/modifier", boEdit: true, io: MOD_IO,
     canDelete: (r, s) => { const n = s.products.filter(p => live(p) && (p.modifiers || []).some((l: any) => l.modifierId === r.id)).length;
       return n ? `Can't delete ${r.name}. ${n} item${n > 1 ? "s use" : " uses"} this modifier. Remove it from ${n > 1 ? "those items" : "that item"} first.` : ""; },
     filters: () => [{ k: "name", l: "Name", get: r => r.name + " " + (r.nameAr || "") }, { k: "ref", l: "Reference", get: r => r.reference }, { k: "created", l: "Created After", t: "date", get: r => r.createdAt }],

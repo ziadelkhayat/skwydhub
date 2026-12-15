@@ -75,6 +75,7 @@ export type CrudCfg = {
   delNote?: (r: Row, s: S) => string;   // a warning added to "Delete …?" (e.g. what else changes)
   filters?: (s: S) => FDef<Row>[];   // a Filters button with a side panel
   detail?: string;   // open rows on their own page (path?id=)
+  boEdit?: boolean;   // back office: a row click opens the edit window, as in Foodics (the page stays under the row menu's Open)
   form?: (p: { s: S; row: Row | null; onClose: () => void }) => ReactNode;   // a page of its own form instead of the generic one
   urlFilter?: [string, string];
   scope?: { brand?: (r: Row, s: S) => string[]; store?: (r: Row, s: S) => string[] };   // Brand / Store filter buttons (an empty list = all brands / stores)
@@ -107,7 +108,8 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
   // variants: hide them from the list and show them under their item when it is opened (the arrow)
   const kidIds = useMemo(() => !s || !cfg.kids ? new Set<string>() : new Set(s[cfg.col].filter(live).flatMap(r => cfg.kids!(r, s).map(k => k.id))), [s, cfg]);
   const rows = useMemo(() => !s || !cfg.kids ? list : list.filter(r => !kidIds.has(r.id)).flatMap(r => openK.has(r.id) ? [r, ...cfg.kids!(r, s).map(k => ({ ...k, __kid: true }))] : [r]), [s, cfg, list, kidIds, openK]);
-  const open = (r: Row) => cfg.detail ? openWin(cfg.detail + "?id=" + r.id) : setEdit(r);
+  const page = (r: Row) => openWin(cfg.detail + "?id=" + r.id), winFirst = !cfg.detail || (cfg.boEdit && isBo());
+  const open = (r: Row) => winFirst ? setEdit(r) : page(r);
   const del = async (rows: Row[], on: boolean) => {
     if (!s) return;
     if (on) { const why = rows.map(r => cfg.canDelete?.(r, s) || "").find(Boolean); if (why) return toast(why, "error");
@@ -145,7 +147,7 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
           tools={cfg.filters ? <FiltersButton F={F} onClick={() => setFOpen(true)} onClear={() => setF({})} /> : undefined}
           onRowClick={open}
           rowActions={[
-            { label: cfg.detail ? "Open" : "Edit", onSelect: open },
+            ...(cfg.detail ? [{ label: "Open", onSelect: page }] : []), ...(winFirst ? [{ label: "Edit", onSelect: (r: Row) => setEdit(r) }] : []),
             ...(deletedTab ? [{ label: "Restore", onSelect: (r: Row) => del([r], false) }] : [{ label: "Delete", danger: true, onSelect: (r: Row) => del([r], true) }]),
           ]}
           bulk={deletedTab ? [{ label: "Restore", action: (rows: Row[]) => del(rows, false) }] : [...(cfg.bulkEdit ? [{ label: "Edit", action: (rows: Row[]) => setBulk(rows) }] : []), { label: "Delete", action: (rows: Row[]) => del(rows, true) }]}
