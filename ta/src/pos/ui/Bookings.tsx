@@ -65,7 +65,7 @@ function BookingForm({ onDone }: { onDone: (msg?: string) => void }) {
       <F l={tr("Guests")} req><Input type="number" inputMode="numeric" min={1} max={500} value={v.party} onChange={e => set("party", e.target.value)} /></F>
       <F l={tr("Name")}><Input maxLength={120} value={v.name} onChange={e => set("name", e.target.value)} /></F>
       <F l={tr("Phone")}><Input type="tel" maxLength={40} value={v.phone} onChange={e => set("phone", e.target.value)} /></F>
-      {missed ? <Callout className="col-span-full" variant="warning" title={missed === 1 ? tr("This guest missed 1 booking in the last 12 months.") : tr("This guest missed {n} bookings in the last 12 months.", { n: missed })} /> : null}
+      {missed ? <Callout role="status" className="col-span-full" variant="warning" title={missed === 1 ? tr("This guest missed 1 booking in the last 12 months.") : tr("This guest missed {n} bookings in the last 12 months.", { n: missed })} /> : null}
       {tables.length ? <F l={tr("Tables")} full help={tr("None picked: any free table when they arrive.")}><div className="flex flex-wrap gap-2">{tables.map(t => { const on = tbl.includes(t);
         return <Button key={t} type="button" variant={on ? "primary" : "secondary"} aria-pressed={on} onClick={() => setTbl(on ? tbl.filter(x => x !== t) : [...tbl, t])} className="h-12 min-w-16 px-4 text-base">{tblLbl(t)}</Button>; })}</div></F> : null}
       <F l={tr("Notes")} full><Input maxLength={300} placeholder={tr("e.g. Birthday, high chair")} value={v.notes} onChange={e => set("notes", e.target.value)} /></F>
