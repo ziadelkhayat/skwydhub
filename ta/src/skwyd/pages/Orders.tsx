@@ -191,20 +191,26 @@ export function FilterPanel({ open, F, opts, onApply, onClose, noDate }: { open:
   const [d, setD] = useState<Record<string, string>>({ ...F }), [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) { setWasOpen(open); if (open) setD({ ...F }); }   // opening the panel starts from the filters in use
   const set = (k: string, v: string) => setD(x => { const n = { ...x }; if (v) n[k] = v; else delete n[k]; return n; });
-  const chooser = (k: string) => { const [l, o] = opts[k]; if (!o.length) return null;
-    return <MultiField key={k} label={l} value={d[k] || ""} onChange={v => set(k, v)} options={o.map(([value, label]) => ({ value, label }))} />; };
-  const txt = (k: string, l: string, ph?: string) => <div key={k} className="flex w-full flex-col gap-1.5"><Label htmlFor={"or-" + k} className="font-medium">{l}</Label><Input id={"or-" + k} placeholder={ph || ""} value={d[k] || ""} onChange={e => set(k, e.target.value)} /></div>;
+  const bo = document.documentElement.classList.contains("bo");
+  const chooser = (k: string, fl?: string) => { const [l, o] = opts[k]; if (!o.length) return null;
+    return <MultiField key={k} label={fl || l} value={d[k] || ""} onChange={v => set(k, v)} options={o.map(([value, label]) => ({ value, label }))} />; };
+  const txt = (k: string, l: string, ph?: string) => <div key={k} className="flex w-full flex-col gap-1.5"><Label htmlFor={"or-" + k} className="font-medium">{l}</Label><Input id={"or-" + k} placeholder={bo ? "" : ph || ""} value={d[k] || ""} onChange={e => set(k, e.target.value)} /></div>;
   return (
     <Drawer open={open} onOpenChange={o => !o && onClose()}>
       <DrawerContent centered className="sm:max-w-md">
         <DrawerHeader><DrawerTitle>Filter</DrawerTitle></DrawerHeader>
         <DrawerBody className="-mx-6 space-y-7 overflow-y-auto px-6">
+          {bo ? <div className="grid grid-cols-1 gap-6">
+            {/* Foodics order of fields (console.foodics.com › Orders › Filter); Store and dates sit beside the page title */}
+            {txt("ref", "Reference")}{txt("num", "Number")}{chooser("status", "Status")}{chooser("type", "Type")}{chooser("source", "Source")}{chooser("ahead", "Ahead")}
+            {txt("rnotes", "Receipt Notes")}{txt("knotes", "Kitchen Notes")}{txt("cust", "Customer")}{chooser("device", "Device")}{chooser("channel", "Sales Channel")}{chooser("pay", "Payment Type")}
+          </div> : <>
           {!noDate && <section className="space-y-3"><H t="When" /><div><p className="mb-2 text-sm font-medium text-gray-900 dark:text-gray-50">Business date</p><RangeInput from={d.from || ""} to={d.to || ""} onChange={(a, b) => setD(x => { const n = { ...x }; if (a) { n.from = a; n.to = b || a; } else { delete n.from; delete n.to; } return n; })} /></div></section>}
           <section className="space-y-3"><H t="Device" />{chooser("device")}</section>
           <section className="space-y-3"><H t="Order" /><div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{chooser("status")}{chooser("type")}{chooser("ahead")}</div></section>
           <section className="space-y-3"><H t="Source and payment" /><div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{chooser("source")}{chooser("channel")}{chooser("pay")}</div></section>
           <section className="space-y-3"><H t="Find" />
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{txt("ref", "Reference", "e.g. 100045")}{txt("num", "Number", "Order number")}{txt("cust", "Customer", "Name or phone")}{txt("rnotes", "Receipt notes")}{txt("knotes", "Kitchen notes")}</div></section>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{txt("ref", "Reference", "e.g. 100045")}{txt("num", "Number", "Order number")}{txt("cust", "Customer", "Name or phone")}{txt("rnotes", "Receipt notes")}{txt("knotes", "Kitchen notes")}</div></section></>}
         </DrawerBody>
         <DrawerFooter className="-mx-6 -mb-2 gap-2 border-t border-gray-200 px-6 pt-4 dark:border-gray-800">
           <Button type="button" variant="ghost" className="sm:me-auto in-[.bo]:hidden" onClick={() => setD(x => keepOut(x))}>Reset all</Button>
