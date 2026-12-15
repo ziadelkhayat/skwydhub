@@ -35,7 +35,7 @@ const cost5 = (v: any) => money(+v || 0);
 const DEF_ALLERGENS = ["Celery", "Cereals containing gluten", "Crustaceans", "Eggs", "Fish", "Lupin", "Milk", "Molluscs", "Mustard", "Tree nuts", "Peanuts", "Sesame", "Soy", "Sulphites"];
 export const Head = ({ back, backTo, title, children }: { back: string; backTo: string; title: string; children?: React.ReactNode }) => <>
   <PageBreadcrumb pageTitle={back} current={title} />
-  <PageHead back={<Button asChild variant="secondary" className="gap-1.5 px-2.5 py-1.5"><Link to={backTo}><MdKeyboardArrowLeft className="size-4 in-[.bo]:size-5" />{document.documentElement.classList.contains("bo") ? "Back" : back}</Link></Button>} title={title} actions={children} /></>;
+  <PageHead back={<Button asChild variant="secondary" className="gap-1.5 px-2.5 py-1.5"><Link to={backTo}><MdKeyboardArrowLeft className="size-4 rtl:-scale-x-100 in-[.bo]:size-5" />{document.documentElement.classList.contains("bo") ? "Back" : back}</Link></Button>} title={title} actions={children} /></>;
 export const Info = ({ rows }: { rows: [string, React.ReactNode][] }) => <InfoList rows={rows} />;
 export const Sec = ({ title, act, children }: { title: React.ReactNode; act?: React.ReactNode; children: React.ReactNode }) => <Section title={title} act={act}>{children}</Section>;
 export const None = ({ t }: { t: string }) => <p className="text-sm text-gray-500 in-[.bo]:py-2 in-[.bo]:text-center in-[.bo]:text-[15px] in-[.bo]:text-gray-900 dark:text-gray-400">{t}</p>;   // Foodics: the empty note centred in the card

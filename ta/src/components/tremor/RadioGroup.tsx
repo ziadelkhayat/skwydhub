@@ -4,6 +4,7 @@ import React from "react"
 import * as RadioGroupPrimitives from "@radix-ui/react-radio-group"
 
 import { cx, focusRing } from "./utils"
+import { uiDir } from "@/lib/i18n"
 
 const RadioGroup = React.forwardRef<
   React.ElementRef<typeof RadioGroupPrimitives.Root>,
@@ -14,6 +15,7 @@ const RadioGroup = React.forwardRef<
       ref={forwardedRef}
       className={cx("grid gap-2", className)}
       tremor-id="tremor-raw"
+      dir={uiDir()}
       {...props}
     />
   )

@@ -25,7 +25,7 @@ export function SplitDialog({ x, total, cur, onDone }: { x: Ctx; total: number; 
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><T w="m" style={{ flex: 1 }}>Parts</T>
           <Btn height={40} label="−" disabled={n <= 2} onPress={() => { setN(v => v - 1); setSel(0); }} /><T w="s" size={18} style={{ minWidth: 30, textAlign: "center" }}>{n}</T><Btn height={40} label="+" disabled={n >= 10} onPress={() => setN(v => v + 1)} /></View>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{parts.map((a, g) => { const ed = mode === "amt" && g < n - 1, on = ed && sel === g; return (
-          <Pressable key={g} disabled={!ed} onPress={() => setSel(g)} style={({ pressed }) => [tileSurface(pressed && ed, on), { width: 130, padding: 10 }, a < 0 && !on ? { borderColor: C.bad } : null]}>
+          <Pressable key={g} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !ed }} disabled={!ed} onPress={() => setSel(g)} style={({ pressed }) => [tileSurface(pressed && ed, on), { width: 130, padding: 10 }, a < 0 && !on ? { borderColor: C.bad } : null]}>
             <T size={12} color={C.mut}>Part {g + 1}{mode === "amt" && g === n - 1 ? " · rest" : ""}</T><T w="s" color={a < 0 ? C.bad : C.ink} style={{ fontVariant: ["tabular-nums"] }}>{cur(a)}</T></Pressable>); })}</View>
         {mode === "amt" ? <View style={{ alignItems: "center", gap: 6 }}><Pad onKey={key} size={60} />{dec > 0 ? <Btn kind="ghost" label="." height={36} onPress={() => key(".")} /> : null}</View> : null}
       </View>

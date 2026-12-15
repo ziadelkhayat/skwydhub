@@ -4,6 +4,7 @@ import React from "react"
 import * as RadioGroupPrimitives from "@radix-ui/react-radio-group"
 
 import { cx } from "./utils"
+import { uiDir } from "@/lib/i18n"
 import { focusInput } from "./utils"
 import { focusRing } from "./utils"
 
@@ -16,6 +17,7 @@ const RadioCardGroup = React.forwardRef<
       ref={forwardedRef}
       className={cx("grid gap-2", className)}
       tremor-id="tremor-raw"
+      dir={uiDir()}
       {...props}
     />
   )
@@ -32,7 +34,7 @@ const RadioCardItem = React.forwardRef<
       ref={forwardedRef}
       className={cx(
         // base
-        "group relative w-full rounded-md border p-4 text-left shadow-xs transition focus:outline-hidden",
+        "group relative w-full rounded-md border p-4 text-start shadow-xs transition focus:outline-hidden",
         // background color
         "bg-white dark:bg-gray-950",
         // border color

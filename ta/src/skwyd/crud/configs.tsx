@@ -14,7 +14,7 @@ import { B, Note, OnOff, StoreForm } from "./cfg-ui";
 
 const del = (r: Row) => !!r.deleted;
 const allDel: CrudCfg["tabs"] = [["all", "All", live], ["deleted", "Deleted", del]];
-const nameCell = (r: Row) => <><B>{r.name}</B>{r.nameAr ? <span className="ms-1.5 text-xs text-gray-500 dark:text-gray-400">{r.nameAr}</span> : null}</>;
+const nameCell = (r: Row) => <><B>{r.name}</B>{r.nameAr ? <span dir="auto" className="ms-1.5 text-xs text-gray-500 dark:text-gray-400">{r.nameAr}</span> : null}</>;
 const created = { h: "Created", cell: (r: Row) => fmtDate(r.createdAt) };
 /* filter panel pieces used by many lists */
 const fName = { k: "name", l: "Name", get: (r: Row) => r.name + " " + (r.nameAr || "") };

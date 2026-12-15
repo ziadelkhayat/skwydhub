@@ -92,7 +92,7 @@ export default function WebOrderingPage() {
       try { await put("brands", bid, { slug: sl }); } catch (e: any) { return toast(/duplicate|unique/i.test(e?.message || "") ? "That web address is already taken. Choose another one." : "Couldn't save the web address.", "error"); }
     }
     // only what this page edits: the document is merged in the database, so other keys saved meanwhile stay
-    const data = { enabled: !!c.enabled, social: c.social || {}, branches: bc, show: { search: sh.search !== false, desc: sh.desc !== false, soldOut: sh.soldOut !== false, cur2: sh.cur2 === true, branches: false }, gmapsKey: coSet().gmapsKey || "",
+    const data = { enabled: !!c.enabled, lang: c.lang === "ar" ? "ar" : "en", social: c.social || {}, branches: bc, show: { search: sh.search !== false, desc: sh.desc !== false, soldOut: sh.soldOut !== false, cur2: sh.cur2 === true, branches: false }, gmapsKey: coSet().gmapsKey || "",
       theme: { accent: /^#[\da-f]{6}$/i.test(acc) ? acc : "#007AFF", bg: th.bg || "light", font: "plex", radius: th.radius || "round", header: th.header || "cover", layout: th.layout && th.layout !== "compact" ? th.layout : "grid", logo: th.logo || "", cover: th.cover || "" },
       modes: { delivery: md.delivery !== false, takeaway: md.takeaway !== false, dinein: md.dinein !== false },
       checkout: { schedule: !!co.schedule, scheduleDays: co.scheduleDays ?? 3, slot: co.slot || 30, pay: { cash: (co.pay || {}).cash !== false, card: !!(co.pay || {}).card }, email: co.email === "optional" || co.email === "required" ? "optional" : "off", notes: co.notes !== false, whatsapp: !!co.whatsapp, terms: co.terms || "" } };
@@ -154,6 +154,7 @@ export default function WebOrderingPage() {
               <div className="mt-5 space-y-5"><F l="Logo"><ImageField value={th.logo || ""} onChange={v => up("theme.logo", v)} hint="Square works best." /></F>
                 <F l="Cover photo"><ImageField wide value={th.cover || ""} onChange={v => up("theme.cover", v)} hint="Wide photo, e.g. 1600 × 600." /></F></div>
             </Card>
+            <Card title="Language" note="What customers see first. They can switch with the button at the top of the page."><Radios value={c.lang === "ar" ? "ar" : "en"} set={v => up("lang", v)} opts={[["en", "English"], ["ar", "Arabic", "Right to left"]]} /></Card>
             <Card title="Menu layout"><Radios value={th.layout && th.layout !== "compact" ? th.layout : "grid"} set={v => up("theme.layout", v)} opts={[["grid", "Grid", "Big photos in cards"], ["list", "List", "Text with a photo on the side"]]} /></Card>
           </>}
           {tab === "checkout" && <>

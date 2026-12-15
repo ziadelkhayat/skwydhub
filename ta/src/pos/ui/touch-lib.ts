@@ -28,7 +28,9 @@ export const touchUI = () => typeof document !== "undefined" && document.documen
  *  cartOpen: the window works with the cart (Discount picks its lines, Customer), so a tap there doesn't close it.
  *  Taps anywhere else outside (a toast, the bottom bar) leave it open, as before. */
 export function menuDrawer(area: { cartW: string; bottom?: number }, cartOpen: boolean | undefined, onClose: () => void) {
-  const inCart = (x: number) => { const all = document.querySelectorAll("[data-menu-drawer]"), r = all[all.length - 1]?.getBoundingClientRect(); return !!r && x < r.left; };
+  // the cart is at the start: the left, or the right on a right-to-left page (the call center in Arabic)
+  const rtl = document.documentElement.dir === "rtl";
+  const inCart = (x: number) => { const all = document.querySelectorAll("[data-menu-drawer]"), r = all[all.length - 1]?.getBoundingClientRect(); return !!r && (rtl ? x > r.right : x < r.left); };
   return {
     root: { open: true, modal: false, onOpenChange: (o: boolean) => { if (!o) onClose(); } },
     content: {
@@ -36,7 +38,7 @@ export function menuDrawer(area: { cartW: string; bottom?: number }, cartOpen: b
       // over the menu's place (and its top buttons); the bottom bar stays in view
       // the window itself takes focus when it opens: no ring around the whole window (the buttons inside show theirs)
       className: "w-auto max-w-none sm:max-w-none focus-visible:outline-0",
-      style: { left: `calc(${area.cartW} + 0.5rem)`, right: "0.5rem", top: "0.5rem", bottom: area.bottom != null ? area.bottom : "0.5rem" },
+      style: { [rtl ? "right" : "left"]: `calc(${area.cartW} + 0.5rem)`, [rtl ? "left" : "right"]: "0.5rem", top: "0.5rem", bottom: area.bottom != null ? area.bottom : "0.5rem" },
       onPointerDownOutside: (e: CustomEvent<{ originalEvent: PointerEvent }>) => { if (cartOpen || !inCart(e.detail.originalEvent.clientX)) e.preventDefault(); },
       onFocusOutside: (e: Event) => e.preventDefault(),
       // no focus ring on the first button when a window opens by touch (a box with autoFocus still gets the focus)

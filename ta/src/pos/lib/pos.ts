@@ -49,7 +49,7 @@ export const prodPrice = (x: Ctx, p: Row) => {
   const cp = p.customPrices || {}, b = x.device.branchId, t = cp[b + ":pos:" + menuType(x.otype)], c = t != null && t !== "" ? t : cp[b];
   return c != null && c !== "" ? +c : +p.price || 0;
 };
-const products = (x: Ctx) => { const b = x.device.branchId; return x.S.products.filter(p => live(p) && p.active !== false && !p.combo && !(p.inactiveBranchIds || []).some((k: string) => k === b || k === b + ":pos" || k === b + ":pos:" + menuType(x.otype))); };
+const products = (x: Ctx) => { const b = x.device.branchId; return x.S.products.filter(p => live(p) && p.active !== false && !(p.inactiveBranchIds || []).some((k: string) => k === b || k === b + ":pos" || k === b + ":pos:" + menuType(x.otype))); };
 export const kidsOf = (x: Ctx, p: Row, ok = products(x)) => (p.variants || []).map((v: any) => ({ name: v.name, p: ok.find(y => y.id === v.productId) })).filter((k: any) => k.p) as { name: string; p: Row }[];
 export const tilePrice = (x: Ctx, p: Row) => { const k = kidsOf(x, p); return k.length ? Math.min(...k.map(y => prodPrice(x, y.p))) : prodPrice(x, p); };
 export const prodOos = (x: Ctx, p: Row): boolean => { const k = kidsOf(x, p); return k.length ? k.every(y => prodOos(x, y.p)) : (p.outOfStockBranchIds || []).includes(x.device.branchId); };
@@ -77,6 +77,22 @@ export function menu(x: Ctx): Menu {
   const parentOf = (id: string) => { const c = cats.find(y => y.id === id); return c && !isTop(c) ? catPar(c) : ""; };
   return { cats, tops, subsOf, itemsOf, search, parentOf };
 }
+
+/* ---------- combos (Catalog → Combos): an item with choice groups; each pick is kept on the line as an option (as on the Android POS) ---------- */
+export type ComboItem = { productId: string; name: string; extra: number; oos: boolean };
+export type ComboGroupAt = { id: string; name: string; pick: number; items: ComboItem[] };
+// the combo's groups at this store: the items that are sold here (not deleted, active, not turned off here); out of stock ones shown but not picked
+export function comboGroups(x: Ctx, p: Row): ComboGroupAt[] {
+  const b = x.device.branchId, off = [b, b + ":pos", b + ":pos:" + menuType(x.otype)];
+  return ((p.combo?.groups || []) as any[]).map(g => ({ id: String(g.id), name: String(g.name || "Choice"), pick: Math.max(1, Math.round(+g.pick || 1)),
+    items: ((g.items || []) as any[]).map(it => { const q = x.S.products.find(y => y.id === it.productId);
+      if (!q || !live(q) || q.active === false || (q.inactiveBranchIds || []).some((k: string) => off.includes(k))) return null;
+      return { productId: q.id, name: q.name, extra: Math.max(0, +it.extra || 0), oos: (q.outOfStockBranchIds || []).includes(b) } as ComboItem; })
+      .filter(Boolean) as ComboItem[] }));
+}
+// a combo that can be sold here: it has groups, and each group has an item in stock to pick (it can be picked more than once)
+export const comboOk = (g: ComboGroupAt[]) => g.length > 0 && g.every(x => x.items.some(i => !i.oos));
+export const isCombo = (p?: Row | null) => !!p?.combo;
 
 /* ---------- tax and totals ---------- */
 const taxOn = (x: Ctx, t: Row) => { const l = t.orderTypes || []; return !l.length || l.includes(typeKey(x.otype)); };
@@ -137,7 +153,7 @@ export function dsCalc(x: Ctx, cart: Line[], d: any, val?: number) {
   return { amt: rd(Math.min(amt, sub), DEC(x.S)), why: "" };
 }
 // list: several order discounts at once; each is worked out on the original order amount and they add up (never more than the order)
-type DiscOne = { type: "pct" | "amt"; value: number; name?: string; setId?: string; setVal?: number };
+export type DiscOne = { type: "pct" | "amt"; value: number; name?: string; setId?: string; setVal?: number; coupon?: CouponRef };   // coupon: the order discount came from a coupon (saved with it, so the use is counted)
 export type Disc = (DiscOne & { list?: DiscOne[] }) | null;
 // the discount an order was saved with, as the cashier picked it (one saved discount is a list of one, so it still follows the cart);
 // none, or a promotion (it is worked out again on the cart), is null
@@ -152,13 +168,15 @@ type Totals = { sub: number; disc: number; discs?: { name: string; amount: numbe
 // defs: the charges to use instead of today's list (an order's own charges, when it's worked out again)
 export function totals(x: Ctx, cart: Line[], d: Disc = null, picked: string[] = [], open: Record<string, number> = {}, fee = 0, defs?: any[]): Totals {
   const sub = cart.reduce((a, i) => a + lineNet(i), 0), dec = DEC(x.S);
+  // discounts and promotions leave out the gift cards sold: a card is loaded with its full amount
+  const dc = cart.filter(i => !i.giftCard), dsub = dc.reduce((a, i) => a + lineNet(i), 0);
   // a set discount follows the cart; a manual one is a % or an amount; with neither, the best promotion applies by itself
-  const one = (o: DiscOne) => { const ds = o.setId ? dsAll(x.S).find(y => y.id === o.setId) : null; return ds ? dsCalc(x, cart, ds, o.setVal).amt : rd(o.type === "amt" ? Math.min(o.value, sub) : sub * Math.min(o.value, 100) / 100, dec); };
-  const manual = !d ? 0 : d.list?.length ? rd(Math.min(sub, d.list.reduce((a, o) => a + one(o), 0)), dec) : one(d);
+  const one = (o: DiscOne) => { const ds = o.setId ? dsAll(x.S).find(y => y.id === o.setId) : null; return ds ? dsCalc(x, dc, ds, o.setVal).amt : rd(o.type === "amt" ? Math.min(o.value, dsub) : dsub * Math.min(o.value, 100) / 100, dec); };
+  const manual = !d ? 0 : d.list?.length ? rd(Math.min(dsub, d.list.reduce((a, o) => a + one(o), 0)), dec) : one(d);
   // several: each one's own amount, on its own line (the last ones shrink if together they'd be more than the order)
   let left = manual; const discs = d?.list?.length ? d.list.map(o => { const a = rd(Math.min(left, one(o)), dec); left = rd(left - a, dec); const ds = o.setId ? dsAll(x.S).find(y => y.id === o.setId) : null, pct = ds ? (ds.type !== "fixed" ? (ds.open ? +(o.setVal || 0) : +ds.amount || 0) : 0) : o.type === "pct" ? o.value : 0;
     return { name: o.name || "Discount", amount: a, ...(pct ? { pct } : {}) }; }) : undefined;
-  const promo = d ? null : promoBest(x, cart, sub), disc = promo ? promo.amount : manual;
+  const promo = d ? null : promoBest(x, dc, dsub), disc = promo ? promo.amount : manual;
   const charges: Charge[] = (defs || chargeList(x)).filter((c: any) => picked.includes(c.id)).map(c => { const amount = rd(c.type === "percent" ? (coS(x.S).chargesBeforeDisc !== false ? sub : sub - disc) * (+c.value || 0) / 100 : c.type === "open" ? +(open[c.id] || 0) : +c.value || 0, dec);
     return { id: c.id, name: c.name, type: c.type, value: c.type === "open" ? amount : +c.value || 0, amount, ...(c.taxGroup ? { taxGroup: c.taxGroup } : {}) }; });
   const chT = rd(charges.reduce((a, c) => a + c.amount, 0), dec), tp = taxParts(x, cart, disc);
@@ -179,7 +197,7 @@ export const userPerms = (S: Data, u?: Row | null) => { const ids = (u?.roleIds 
 
 /* ---------- modifiers (same rules as pos.html modData + modpick.js) ---------- */
 type ModLink = { modifierId: string; min?: number; max?: number; free?: number; multi?: boolean; defaults?: string[] };
-export type ModOpt = { id: string; modifierId: string; name: string; price: number; oos: boolean };
+export type ModOpt = { id: string; modifierId: string; name: string; label?: string; price: number; oos: boolean };   // label: the name shown, when it differs (the call center in Arabic)
 export type ModData = { links: ModLink[]; groups: Record<string, { name: string }>; options: ModOpt[] };
 const linkOpt = (p: Row, o: Row) => (((p.modifiers || []).find((l: any) => l.modifierId === o.modifierId)?.opts || {})[o.id] || {}) as any;
 export function modData(x: Ctx, p: Row): ModData {

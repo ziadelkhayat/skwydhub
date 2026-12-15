@@ -416,12 +416,12 @@ function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) =
     <div className="flex gap-3"><Input id={id} hasError={bad} inputMode="numeric" maxLength={5} placeholder={f.ph || "5 digits"} value={v || ""} onChange={e => set(e.target.value.replace(/\D/g, "").slice(0, 5))} className="flex-1" />
       <Button variant="secondary" type="button" className="h-9" onClick={() => set(String(Math.floor(10000 + Math.random() * 90000)))}>Generate</Button></div>{note}</div>);
   if (f.t === "date") return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>{label}<DateInput value={v || ""} onChange={set} />{note}</div>);
-  if (f.t === "textarea") return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}<Textarea id={id} hasError={bad} rows={4} value={v || ""} placeholder={f.ph} onChange={e => set(e.target.value)} />{note}</div>);
+  if (f.t === "textarea") return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}<Textarea id={id} hasError={bad} rows={4} dir="auto" value={v || ""} placeholder={f.ph} onChange={e => set(e.target.value)} />{note}</div>);
   if (f.t === "color") return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}<ColorField value={v || ""} onChange={set} />{note}</div>);
   if (f.t === "image") return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}
     <ImageField value={v || ""} onChange={set} />{note}</div>);
   return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>{label}
-    <Input id={id} hasError={bad} type={f.t === "number" ? "number" : "text"} min={f.t === "number" ? 0 : undefined} inputMode={f.t === "number" ? "decimal" : undefined} value={v ?? ""} placeholder={f.ph || (bo ? undefined : f.req ? "Required" : "Optional")} disabled={locked} maxLength={isRef(f) ? REF_MAX : undefined} onChange={e => set(isRef(f) ? refClean(e.target.value) : e.target.value)} />{note}</div>);
+    <Input id={id} hasError={bad} type={f.t === "number" ? "number" : "text"} dir={f.t === "number" ? undefined : "auto"} min={f.t === "number" ? 0 : undefined} inputMode={f.t === "number" ? "decimal" : undefined} value={v ?? ""} placeholder={f.ph || (bo ? undefined : f.req ? "Required" : "Optional")} disabled={locked} maxLength={isRef(f) ? REF_MAX : undefined} onChange={e => set(isRef(f) ? refClean(e.target.value) : e.target.value)} />{note}</div>);
 }
 
 /** a field's value as text for the read-only record page: choices by their names, Yes / No, amounts with the currency, "—" when empty */

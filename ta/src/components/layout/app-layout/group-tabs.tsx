@@ -2,6 +2,7 @@
 import { useLocation, useSearchParams } from "react-router";
 import { LABELS, groupOf } from "./nav-data";
 import { PageTitle } from "@/components/shared/page-title";
+import { t } from "@/lib/i18n";
 
 export function GroupTabs() {
   const { pathname } = useLocation(), [sp] = useSearchParams();
@@ -9,5 +10,5 @@ export function GroupTabs() {
   const g = groupOf(pathname);
   const on = g?.subItems!.find(x => pathname === x.path || pathname.startsWith(x.path + "/"));
   if (!on) return null;
-  return <PageTitle title={LABELS[on.key]} />;
+  return <PageTitle title={t(LABELS[on.key])} />;
 }

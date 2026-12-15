@@ -20,6 +20,7 @@ import { put, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { DIALS, WORLD } from "@/lib/world";
 import { cx } from "@/components/tremor/utils";
+import { setBoLang } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { live, useS } from "../crud/crud-lib";
 import { pinHash } from "../crud/configs";
@@ -73,7 +74,7 @@ function Profile({ s, reload }: { s: Record<string, Row[]>; reload: () => Promis
     setErr(""); if (!name.trim()) return setErr("Enter your name."); if (!num.trim()) return setErr("Enter your phone number."); if (adm && !pin.trim()) return setErr("Enter your login PIN, or tap Generate.");
     setBusy(true);
     try {
-      ls.set("skwydLang", lang); if (me && me.language !== lang) await put("users", me.id, { language: lang }).catch(() => {});
+      setBoLang(lang); if (me && me.language !== lang) await put("users", me.id, { language: lang }).catch(() => {});
       const p = fullPhone(num.trim(), cc); if (me && (me.phone || "") !== p) await put("users", me.id, { phone: p || null }).catch(() => {});
       if (adm && pin && pin !== "•••••" && pin !== savedPin && !(await savePin(pin.trim()))) return;
       if (locN !== (me ? !!me.displayLocalized : ls.get("skwydLocN") === "1")) { ls.set("skwydLocN", locN ? "1" : "0"); if (me) await put("users", me.id, { displayLocalized: locN }).catch(() => {}); }

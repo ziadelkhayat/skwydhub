@@ -161,6 +161,9 @@ layer(base);
 }
 
 
+/* right to left (Arabic): a select box's arrow (drawn by @tailwindcss/forms on the right) sits on the left, where its space is */
+[dir="rtl"] select:not([multiple]):not([size]) { background-position: left 0.5rem center; }
+
 /* the POS: toasts sit bottom right, above the bottom bar, so they never cover a window's Save / Apply / Complete Sale */
 .pos [role="region"] > ol { top: auto; bottom: 76px; }
 
@@ -180,9 +183,6 @@ html.dark { color-scheme: dark; }
 .dark .animate-spin.border-gray-200 { border-color: var(--color-gray-800); border-top-color: var(--color-blue-500); }
 
 
-/* online ordering (order/ui/ItemPage.tsx): a required choice left empty shakes for a moment */
-@keyframes pos-nudge { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
-.pos-nudge { animation: pos-nudge 0.38s ease-out; }
 /* touch screens: no grey flash from the browser on tap (as Tremor: a press changes nothing) */
 :is(.pos, .pos-motion) * { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) { :is(.pos, .pos-motion) * { animation: none !important; transition: none !important; } }
@@ -222,8 +222,6 @@ html.dark { color-scheme: dark; }
 .order-app.dark.lightacc :is(.text-blue-500, .text-blue-600) { color: var(--acc); }
 .order-app .no-bar { scrollbar-width: none; }
 .order-app .no-bar::-webkit-scrollbar { display: none; }
-@keyframes order-pop { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
-.order-app .animate-pop { animation: order-pop 260ms ease-out; }
 /* the on-screen keys are open (TouchKeys): room under a window's fields so the keys never cover the one being typed in */
 .pos-osk [data-panel-body] { padding-bottom: 380px; scroll-padding-bottom: 380px; }
 

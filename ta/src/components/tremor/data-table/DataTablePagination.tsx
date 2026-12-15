@@ -2,6 +2,7 @@ import { Button } from "../Button"
 import { cx } from "../utils"
 import { MdChevronRight, MdKeyboardArrowLeft, MdKeyboardDoubleArrowLeft, MdKeyboardDoubleArrowRight } from "react-icons/md";
 import type { Table } from "@tanstack/react-table"
+import { t as tr } from "@/lib/i18n"
 
 interface DataTablePaginationProps<TData> {
   table: Table<TData>
@@ -21,28 +22,28 @@ export function DataTablePagination<TData>({
       icon: MdKeyboardDoubleArrowLeft,
       onClick: () => table.setPageIndex(0),
       disabled: !table.getCanPreviousPage(),
-      srText: "First page",
+      srText: tr("First page"),
       mobileView: "hidden sm:block in-[.bo]:sm:hidden",
     },
     {
       icon: MdKeyboardArrowLeft,
       onClick: () => table.previousPage(),
       disabled: !table.getCanPreviousPage(),
-      srText: "Previous page",
+      srText: tr("Previous page"),
       mobileView: "",
     },
     {
       icon: MdChevronRight,
       onClick: () => table.nextPage(),
       disabled: !table.getCanNextPage(),
-      srText: "Next page",
+      srText: tr("Next page"),
       mobileView: "",
     },
     {
       icon: MdKeyboardDoubleArrowRight,
       onClick: () => table.setPageIndex(table.getPageCount() - 1),
       disabled: !table.getCanNextPage(),
-      srText: "Last page",
+      srText: tr("Last page"),
       mobileView: "hidden sm:block in-[.bo]:sm:hidden",
     },
   ]
@@ -55,17 +56,17 @@ export function DataTablePagination<TData>({
   return (
     <div className="flex items-center justify-between">
       <div className="text-sm tabular-nums text-gray-500 in-[.bo]:invisible dark:text-gray-400">
-        {selectable ? <>{table.getFilteredSelectedRowModel().rows.length} of {totalRows} row(s) selected.</> : <>{totalRows} row(s)</>}
+        {selectable ? tr("{n} of {m} row(s) selected.", { n: table.getFilteredSelectedRowModel().rows.length, m: totalRows }) : tr("{n} row(s)", { n: totalRows })}
       </div>
       <div className="flex items-center gap-x-6 lg:gap-x-8">
         <p className="hidden text-sm tabular-nums text-gray-500 dark:text-gray-400 sm:block">
-          Showing{" "}
+          {tr("Showing")}{" "}
           <span className="font-medium text-gray-900 dark:text-gray-50">
             {firstRowIndex}-{lastRowIndex}
           </span>{" "}
-          of{" "}
+          {tr("of")}{" "}
           <span className="font-medium text-gray-900 dark:text-gray-50">
-            {totalRows.toLocaleString()}
+            {totalRows.toLocaleString("en-US")}
           </span>
         </p>
         <div className="flex items-center gap-x-1.5">
@@ -81,7 +82,7 @@ export function DataTablePagination<TData>({
               disabled={button.disabled}
             >
               <span className="sr-only">{button.srText}</span>
-              <button.icon className="size-4 shrink-0" aria-hidden="true" />
+              <button.icon className="size-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
             </Button>
           ))}
         </div>

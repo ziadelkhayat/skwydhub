@@ -13,7 +13,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Pop
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Row } from "../lib/db";
 import kv from "../lib/kv";
-import { giftTypes, rd, DEC, dsAll, orderDisc, addrJoin, addrParts, allowedTypes, retLeft, can, chg2, CUR2, custMissing, fullyBack, kidsOf, lineKey, lineNet, menu, modData, modLabel, money, money2, newId, num2, openShift, orderFields, posSources, prodOos, prodPrice, saleBlock, tilePrice, totals, pinsOn, type Ctx, type Cust, type Disc, type Line, type OType, lineDiscs } from "../lib/pos";
+import { isNet } from "../lib/db";
+import { rd, DEC, dsAll, orderDisc, comboGroups, comboOk, isCombo, addrJoin, addrParts, allowedTypes, retLeft, can, chg2, CUR2, custMissing, fullyBack, kidsOf, lineKey, lineNet, menu, modData, modLabel, money, money2, newId, num2, openShift, orderFields, posSources, prodOos, prodPrice, saleBlock, tilePrice, totals, pinsOn, type Ctx, type Cust, type Disc, type Line, type OType, lineDiscs, giftTypes } from "../lib/pos";
 import { appSet, kitchenText, printerHas, printJob, receiptText } from "../lib/print";
 import { useStore } from "../lib/store-lib";
 import { onAlertOpen, pendingCount, takeOrderNo } from "./alert-lib";
@@ -25,10 +26,11 @@ import { PrintersDialog, ReportsDialog, VoidReturnDialog } from "./Manage";
 import { banner, bar, note, notify } from "./notify";
 import { ChangeShown, EndDayDialog, PayDialog, SplitDialog, TillDialog, type Paid } from "./Pay";
 import { endDayBlock } from "./pay-lib";
-import { LineExtras, ModPicker, NumberAsk, Sheet, STEP_BTN, VariantPicker, type LineEdit, type Picked } from "./Pickers";
-import { ChargesPop, DiscountPop, GiftSell, HeldPop, NotesPop, ReasonAsk, TagsPop, type GiftSold, type Held } from "./Pops";
-import { orderTags, tagDoc } from "./pops-lib";
+import { ComboPicker, LineExtras, ModPicker, NumberAsk, Sheet, STEP_BTN, VariantPicker, type ComboPicked, type LineEdit, type Picked } from "./Pickers";
+import { ChargesPop, DiscountPop, HeldPop, NotesPop, ReasonAsk, TagsPop, type Held, GiftSell, type GiftSold } from "./Pops";
+import { orderTags, tagDoc, type CouponCheck } from "./pops-lib";
 import { TablesDialog } from "./Tables";
+import { useCdsSend, type CdsState } from "../lib/cds";
 import { tblLbl } from "./tables-lib";
 import { Keyboard, Panel, PICK_GRID, SwipeRow } from "./Touch";
 import { AreaCtx, FnBack, pageBg } from "./touch-lib";
@@ -58,6 +60,15 @@ export function Register() {
   const m = useMemo(() => menu(x), [S, otype, device]); // eslint-disable-line react-hooks/exhaustive-deps
   const top = cat && m.cats.some(c => c.id === cat) ? cat : "";   // "" = the category tiles
   const t = totals(x, cart, disc, picked, openCh, live_eo && otype === "delivery" ? +live_eo.deliveryFee || 0 : 0);   // a web or call-center delivery keeps its delivery fee
+  // the customer display following this register (Manage → Devices → a Display): the cart and totals as they are now, "pay" while the payment window is open, then the thank-you
+  const [cdsPay, setCdsPay] = useState(false), [cdsDone, setCdsDone] = useState<{ total: number; change: number } | null>(null);
+  useEffect(() => { if (!cdsDone) return; const h = setTimeout(() => setCdsDone(null), 12000); return () => clearTimeout(h); }, [cdsDone]);
+  const taxAdded = Math.max(0, rd(t.total - t.rnd - (t.sub - t.disc + t.chT) - (live_eo && otype === "delivery" ? +live_eo.deliveryFee || 0 : 0), DEC(S)));
+  const cds: CdsState = cart.length ? { st: cdsPay ? "pay" : "cart", lines: cart.map(i => ({ n: i.name, q: +i.qty || 1, a: rd(lineNet(i), DEC(S)), ...(i.mods ? { m: i.mods } : {}) })), sub: t.sub, disc: t.disc,
+      ...(t.promo ? { discName: t.promo.name } : {}), charges: t.charges.map(c => ({ n: c.name, a: c.amount })), tax: taxAdded, taxIn: Math.max(0, rd(t.tax - taxAdded, DEC(S))), total: t.total, name: cust.name || "", brandId: branch?.brandId, at: 0 }
+    : cdsDone ? { st: "done", lines: [], sub: 0, disc: 0, charges: [], tax: 0, total: cdsDone.total, change: cdsDone.change, brandId: branch?.brandId, at: 0 }
+    : { st: "idle", lines: [], sub: 0, disc: 0, charges: [], tax: 0, total: 0, brandId: branch?.brandId, at: 0 };
+  useCdsSend(sb, S, device, cds);
   // every window opens in the menu's place, between the top buttons and the bottom bar: both stay in view
   const area = useMemo(() => ({ cartW: CART_W, top: 0, bottom: 0, bg: "" }), []);
   const winTop = useRef<HTMLDivElement>(null), navRef = useRef<HTMLElement>(null), [, setFit] = useState(0);
@@ -99,6 +110,7 @@ export function Register() {
     if (ro) reset();   // a done order shown in the cart: adding an item clears it and starts a new order
     else if (live_eo?.status === "pending") return say("Accept the order first");
     if (prodOos(x, p)) return say(p.name + " is out of stock");
+    if (isCombo(p)) { const l = await comboLine(p); if (l) setCart(c => [...c, l]); return; }   // a combo is always its own line
     const kids = kidsOf(x, p);
     if (kids.length) {
       const id = await ask<string | null>(done => <VariantPicker name={p.name} setName={(p.variants || []).find((v: any) => v.group)?.group} money={cur}
@@ -119,6 +131,31 @@ export function Register() {
       return [...c, { productId: p.id, name: p.name, price: pk.unitPrice, qty: pk.qty || 1, ...(pk.options.length ? { options: pk.options } : {}), ...(pk.note ? { note: pk.note } : {}), ...(pk.options.length || pk.note ? { mods: modLabel(pk.mods, pk.note) } : {}) }];
     });
   };
+  // a combo (Catalog → Combos), as on the Android POS: its choices, then the modifiers of each item picked that has them; each pick is kept on the line as an
+  // option (id cmb:group:item[:its options][:note id], its item, the extra and the item's own options' price), so the cart, kitchen and receipt show them as options,
+  // and the server takes each item picked off stock. was: the combo line being changed (its picks start picked)
+  const comboLine = async (p: any, was?: Line): Promise<Line | null> => {
+    const gs = comboGroups(x, p); if (!comboOk(gs)) { say(p.name + (gs.length ? " can't be sold now: a choice is out of stock" : " has no choices yet (Catalog → Combos)")); return null; }
+    const base = prodPrice(x, p), dec = DEC(S), more = gs.some(g => g.items.some(i => { const q = S.products.find(y => y.id === i.productId); return !!q && modData(x, q).links.length > 0; }));
+    const r = await ask<ComboPicked | null>(done => <ComboPicker name={p.name} basePrice={base} groups={gs} money={cur} area={area} more={more} onDone={done}
+      {...(was ? { onRemove: () => { done(null); setCart(c => c.filter(y => y.uid !== was.uid)); } } : {})}
+      edit={was ? { picks: (was.options || []).filter((o: any) => String(o.id).startsWith("cmb:")).map((o: any) => ({ groupId: String(o.id).split(":")[1], productId: o.productId })), note: was.note, qty: was.qty } : undefined} />);
+    if (!r) return null;
+    const opts: any[] = [], usedOld = new Set<any>();
+    for (const k of r.picks) {
+      const q = S.products.find(y => y.id === k.productId), md = q ? modData(x, q) : null; let sub: Picked | null = null;
+      if (md && md.links.length) { const old = was?.options?.find((o: any) => String(o.id).startsWith("cmb:" + k.groupId + ":" + k.productId) && !usedOld.has(o)); if (old) usedOld.add(old);   // editing: the item's options as they were
+        sub = await ask<Picked | null>(done => <ModPicker name={p.name + " · " + k.name} basePrice={0} data={md} money={cur} area={area} step edit={old ? { options: old.options || [], note: old.note } : undefined} onDone={done} />); if (!sub) return null; }
+      const so = sub?.options || [], lbl = modLabel(sub?.mods || "", sub?.note);
+      opts.push({ id: "cmb:" + k.groupId + ":" + k.productId + (so.length ? ":" + so.map(o => o.id).sort().join(".") : "") + (sub?.note ? ":" + newId("n") : ""),
+        name: k.name + (lbl ? " (" + lbl + ")" : ""), price: rd(k.extra + (sub?.unitPrice || 0), dec), productId: k.productId, ...(so.length ? { options: so } : {}), ...(sub?.note ? { note: sub.note } : {}) });
+    }
+    const names = optRows(opts).map(o => (o.n > 1 ? o.n + "× " : "") + o.name).join(", ");
+    return { ...(was || {}), productId: p.id, name: p.name, price: rd(base + opts.reduce((a, o) => a + o.price, 0), dec), qty: r.qty || 1, options: opts, mods: modLabel(names, r.note), ...(r.note ? { note: r.note } : {}) } as Line;
+  };
+  // a combo line changed (Edit): the same line (its id), its discounts follow the new price
+  const editCombo = async (i: number, p: any) => { const l = cart[i], n = await comboLine(p, l); if (!n) return; if (!n.note) delete n.note;
+    setCart(c => c.map(y => (y.uid === l.uid ? reDisc(n) : y))); };
   // Functions → Sell Gift Card: the card goes into the cart as its own line (no tax, one card per code); it is issued when the sale is paid
   const sellGift = async () => {
     if (preview) unpreview(); if (ro) reset(); else if (live_eo) return say("Sell a gift card in a new order");
@@ -247,13 +284,15 @@ export function Register() {
       return null; } : undefined;
     const redeem = (key: string, amount: number) => async (code: string) => { if (!sb) return "The gift card needs a connection.";
       const { error } = await sb.rpc("skwyd_gift_redeem", { p_code: code, p_amount: rd(amount, DEC(S)), p_order: key }); return error ? error.message : null; };
+    setCdsPay(true);
     const p = await ask<Paid | null | "split">(done => <PayDialog x={x} total={t.total} phone={live_eo?.phone || cust.phone} onHouse={house} onGift={redeem(oid, t.total)} onPaid={issue} onDone={done}
       onSplit={gifts.length ? undefined : () => done("split")} />);
+    if (p !== "split") setCdsPay(false);
     if (!p) return;
     const now = new Date().toISOString(), total = t.total, dec = DEC(S);
     // split check: every part is its own sale, linked by payment.split; each carries its share of the items
     if (p === "split") {
-      const parts = await ask<number[] | null>(done => <SplitDialog x={x} total={total} cur={cur} onDone={done} />); if (!parts) return;
+      const parts = await ask<number[] | null>(done => <SplitDialog x={x} total={total} cur={cur} onDone={done} />); setCdsPay(false); if (!parts) return;
       const paid: Paid[] = [];
       for (let i = 0; i < parts.length; i++) {
         const r = await ask<Paid | null>(done => <PayDialog x={x} total={parts[i]} title={`Part ${i + 1} of ${parts.length}`} onGift={redeem(oid + "-" + (i + 1), parts[i])} onDone={done} />);
@@ -264,7 +303,7 @@ export function Register() {
             <p className="text-base text-gray-700 dark:text-gray-300">{i === 1 ? "Part 1 is" : `Parts 1–${i} are`} paid. Save {i === 1 ? "it" : "them"} and keep the rest ({money(S, parts.slice(i).reduce((a, b) => a + b, 0))}) as an open order?</p></Sheet>);
           if (stop) break; i--; continue;
         }
-        paid.push(r);
+        paid.push(r.giftCode ? { ...r, giftRef: oid + "-" + (i + 1) } : r);   // giftRef: the key the gift card was charged under (a void or return gives it back)
         if (r.type === "cash" && i < parts.length - 1) await ask<void>(done => <ChangeShown amount={r.change} title={`Part ${i + 1} paid`} money={cur} onClose={() => done()} />);
       }
       const f0 = fields(), grp = newId("spl"), T = total || 1, all = paid.length === parts.length; no ||= await takeNo();
@@ -279,17 +318,17 @@ export function Register() {
         if (live_eo) { write("orders", live_eo.id, { ...rest, ...(live_eo.no ? {} : { no }) }); saveTags(live_eo.id); }
         else { const rid = newId("pos"); write("orders", rid, { ...base(no), ...rest, status: "active", createdAt: now }, "set"); saveTags(rid); } }
       reset();
-      const last = paid[paid.length - 1];
+      const last = paid[paid.length - 1]; if (all) setCdsDone({ total, change: last.type === "cash" ? +last.change || 0 : 0 });
       if (!all) { note(`${paid.length} of ${parts.length} parts paid · the rest is open as order #${no}`); return; }
       if (last.type === "cash") await ask<void>(done => <ChangeShown amount={last.change} title={`Sale complete · ${parts.length} checks`} money={cur} onClose={() => done()} />); else note(`Sale complete · ${money(S, total)} · ${parts.length} checks`);
       if (device!.settings?.lockAfterSale && pinsOn(S)) setCashier(null);
       return;
     }
-    const payment = { ...p, ...(t.rnd ? { rounding: t.rnd } : {}) }; no ||= await takeNo();
+    const payment = { ...p, ...(p.giftCode ? { giftRef: oid } : {}), ...(t.rnd ? { rounding: t.rnd } : {}) }; no ||= await takeNo();
     if (live_eo) write("orders", live_eo.id, { ...fields(), ...(live_eo.no ? {} : { no }), shiftId: openShift(x)?.id || null, handledBy: who(), status: "closed", updatedAt: now, closedAt: now, payment });   // billing an open order: it keeps its number and channel
     else write("orders", oid, { ...base(no), ...fields(), status: "closed", createdAt: now, updatedAt: now, closedAt: now, payment }, "set");
     saveTags(oid);
-    reset();
+    reset(); setCdsDone({ total, change: p.type === "cash" ? +(p as any).change || 0 : 0 });
     if (p.type === "cash") await ask<void>(done => <ChangeShown amount={p.change} title={"Sale complete · " + money(S, total)} money={cur} second={CUR2(S) ? CUR2(S)!.code + " " + num2(chg2(S, p.change), CUR2(S)!.dec) : ""} onClose={() => done()} />);
     else note("Sale complete · " + money(S, total));
     if (device!.settings?.lockAfterSale && pinsOn(S)) setTimeout(() => setCashier(null), p.type === "cash" ? 0 : 1500);   // Device settings: log out after each sale
@@ -353,7 +392,12 @@ export function Register() {
   // Tables; a free table asks its guests (Back returns to Tables)
   const tablesPage = () => setDlg(<TablesDialog x={x} area={area} onClose={() => setDlg(null)} onOpen={openFrom} onFree={async n => { setDlg(null); if (live_eo && unsaved()) return say("Save, hold or clear the current order first");
     const g = await ask<number | null>(done => <NumberAsk title={"Guests at " + tblLbl(n)} back="Back" onDone={done} />); if (g == null) return tablesPage();
-    if (live_eo) reset(); setTable(n); if (otype !== "dinein") switchType("dinein"); setGuests(Math.max(0, Math.round(g))); }} />);
+    if (live_eo) reset(); setTable(n); if (otype !== "dinein") switchType("dinein"); setGuests(Math.max(0, Math.round(g))); }}
+    /* a booking arrives: a dine-in order on its tables (or the one picked), with its guests and name; the booking is marked seated */
+    onSeat={(r, n) => { setDlg(null); if (live_eo && unsaved()) return say("Save, hold or clear the current order first");
+      if (live_eo) reset(); if (otype !== "dinein") switchType("dinein"); setTable(n || (r.tables || []).join("+")); setGuests(Math.max(0, +r.party || 0));
+      if (r.customerName || r.phone) setCust({ ...CART0, name: r.customerName || "", phone: r.phone || "" });
+      write("reservations", r.id, { status: "seated", seatedAt: new Date().toISOString(), ...(n ? { tables: [n] } : {}) }); }} />);
   // Functions: a full page of big tiles in groups (Shift, Orders, Device)
   // the theme: Light, Dark, or System (the tablet's own setting); kept on this device
   const themePage = () => setDlg(<Panel area={area} icon={RiSunLine} title="Theme" onClose={fnPage}><RadioCardGroup aria-label="Theme" value={getTheme()} onValueChange={k => { setTheme(k as "light" | "dark" | "system"); themePage(); }} className={PICK_GRID}>
@@ -402,6 +446,7 @@ export function Register() {
     if (l.saved) return say("This item was sent to the kitchen. Void it to change it.");
     // an item with options: one tap opens its options again (with its note and quantity) to change them
     const p = S.products.find(z => z.id === l.productId), md = p ? modData(x, p) : null;
+    if (p && isCombo(p)) return editCombo(i, p);   // a combo: its choices again
     if (p && md && md.links.length) return editMods(i, p, md);
     return lineExtras(i); };
   // a tap on a cart line shows its buttons over it: Discount and Note, and Edit for an item with options; each opens in the menu's place.
@@ -412,7 +457,7 @@ export function Register() {
     const p = S.products.find(z => z.id === l.productId), md = p ? modData(x, p) : null;
     if (canDisc) a.push({ label: "Discount", onClick: () => { setDlg(null); setVrSel([]); setDiscLines([i]); setPop("Discount"); } });
     if (!l.saved) a.push({ label: "Note", onClick: async () => { closePop(); setLineOn(i); try { await lineExtras(i); } finally { setLineOn(null); } } });
-    if (!l.saved && p && md && md.links.length) a.push({ label: "Edit", onClick: async () => { closePop(); setLineOn(i); try { await editMods(i, p, md); } finally { setLineOn(null); } } });
+    if (!l.saved && p && (isCombo(p) || (md && md.links.length))) a.push({ label: "Edit", onClick: async () => { closePop(); setLineOn(i); try { await (isCombo(p) ? editCombo(i, p) : editMods(i, p, md!)); } finally { setLineOn(null); } } });
     return a.length ? a : undefined; };
   const editMods = async (i: number, p: any, md: ReturnType<typeof modData>) => { const l = cart[i], base = p.pricingMethod === "open" ? rd(l.price - (l.options || []).reduce((a: number, o: any) => a + (+o.price || 0), 0), DEC(S)) : prodPrice(x, p);
     const r = await ask<Picked | null>(done => <ModPicker name={l.name} basePrice={base} data={md} money={cur} area={area} edit={{ options: l.options || [], note: l.note, qty: l.qty }} onRemove={() => { done(null); setCart(c => c.filter(y => y.uid !== l.uid)); }} onDone={done} />); if (!r) return;
@@ -426,6 +471,12 @@ export function Register() {
       if ("disc" in r || "discPct" in r) { delete z.disc; delete z.discPct; if (!(y.discs?.length && r.disc === y.disc && !r.discPct)) delete z.discs;   /* several discounts stay unless the discount itself was changed here */ if (r.disc) z.disc = r.disc; if (r.discPct) z.discPct = r.discPct; }
       if (r.qty) z.qty = r.qty;
       if (r.note) z.note = r.note; else delete z.note; z.mods = modLabel((y.options || []).length ? optRows(y.options!).map(o => (o.n > 1 ? o.n + "× " : "") + o.name).join(", ") : "", r.note); if (!z.mods) delete z.mods; return reDisc(z); })); };
+  // a coupon code, checked by the server for this order's customer (a coupon with a limit per customer needs one), as on the Android POS;
+  // offline it can't be checked (thrown: the window says coupons need a connection); the server's refusal comes back with its message
+  const couponCheck: CouponCheck = async code => { if (!sb) throw new Error("offline");
+    const { data, error } = await sb.rpc("skwyd_coupon_check", { p_code: code, p_phone: (live_eo?.phone || cust.phone || "").trim() || null });
+    if (error) { if (isNet(error)) throw error; return { ok: false, msg: "Couldn't check the coupon: " + error.message }; }
+    return data as any; };
   const switchType = (k: OType) => { setOtype(k); const y = { ...x, otype: k }; setCart(c => c.map(l => { const p = S.products.find(z => z.id === l.productId); return p && p.pricingMethod !== "open" ? reDisc({ ...l, price: rd(prodPrice(y, p) + (l.options || []).reduce((a: number, o: any) => a + (+o.price || 0), 0), DEC(S)) }) : l; })); };   // the new price: a % line discount follows it
 
   // the categories as tiles; a tile opens its sub-categories and items, the Back tile goes up
@@ -580,6 +631,8 @@ export function Register() {
           </> : <>
             {/* Save: keeps the order open and starts a new one (an In Store order needs a table); Kitchen saves too but leaves the order in the cart */}
             {/* an open order with new items: only Save; a delivery is paid (TOTAL) once it's dispatched */}
+            {/* Clear: a tap asks first, then empties a new order's cart (as the Android POS and the call center) */}
+            {!live_eo && cart.length ? <Button variant="secondary" aria-label="Clear cart" title="Clear cart" className="h-[60px] w-[60px] shrink-0 rounded-lg p-0 text-red-600 dark:text-red-500" onClick={async () => { if (await askYes("Clear the cart? Its items are removed.", "Clear", true)) reset(); }}><RiDeleteBinLine className="size-6 text-red-600 dark:text-red-500" aria-hidden="true" /></Button> : null}
             {(() => { const dirty = !!live_eo && (cart.some(l => l.qty > (l.saved || 0)) || edited()), payOk = dirty || !(live_eo && otype === "delivery" && !live_eo.dispatchedAt);
               return <>
                 {live_eo ? (dirty ? <Button variant="secondary" className="h-[60px] flex-1 rounded-lg text-base" onClick={() => saveOrder()}>Save</Button>
@@ -635,8 +688,8 @@ export function Register() {
         : pop === "Retrieve" || pop === "Hold" ? <HeldPop held={held} cur={cur} label={heldLabel} area={area} onPick={retrieve} onDelete={delHeld} onClose={() => setPop(null)}
           {...(pop === "Hold" ? { onHold: (nm: string) => hold(nm), defName: table ? tblLbl(table) : cust.name || "" } : {})} />
         : pop === "VR" && live_eo ? <VoidReturnDialog x={x} o={live_eo} area={area} sel={vrSel} setSel={f => setVrSel(q => f(q))} onDone={msg => { setPop(null); setVrSel([]); if (msg) { done(msg); reset(); } }} />
-        : pop === "Discount" ? <DiscountPop x={x} cart={cart} cur={cur} sym={sym} allowPct={allowPct} allowAmt={allowAmt} init={disc} area={area}
-          lines={discLines.filter(i => cart[i]).map(i => ({ idx: i, name: cart[i].name, qty: cart[i].qty, price: cart[i].price, disc: cart[i].disc, discPct: cart[i].discPct, discs: cart[i].discs }))}
+        : pop === "Discount" ? <DiscountPop x={x} cart={cart} cur={cur} sym={sym} allowPct={allowPct} allowAmt={allowAmt} init={disc} area={area} coupon={couponCheck}
+          lines={discLines.filter(i => cart[i] && !cart[i].giftCard).map(i => ({ idx: i, name: cart[i].name, qty: cart[i].qty, price: cart[i].price, disc: cart[i].disc, discPct: cart[i].discPct, discs: cart[i].discs }))}
           onLineDone={rs => { setCart(c => c.map((y, j) => { const r = rs.find(z => z.idx === j); if (!r) return y; const z: Line = { ...y }; delete z.disc; delete z.discPct; delete z.discs; if (r.discs?.length) z.discs = r.discs; if (r.disc) z.disc = r.disc; if (r.discPct) z.discPct = r.discPct; return reDisc(z); }));
             setPop(null); setDiscLines([]); }}
           onDone={d => { setPop(null); setDiscLines([]); if (d !== undefined) setDisc(d); }} />

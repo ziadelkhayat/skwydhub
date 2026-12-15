@@ -99,7 +99,7 @@ function BarListInner<T>(
               )}
               style={{ width: `${widths[index]}%` }}
             >
-              <div className={cx("absolute left-2 flex max-w-full pr-2")}>
+              <div className={cx("absolute start-2 flex max-w-full pe-2")}>
                 {item.href ? (
                   <a
                     href={item.href}

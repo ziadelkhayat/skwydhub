@@ -13,8 +13,8 @@ export function Sheet({ title, onClose, width = 680, children, footer }: { title
   const kbH = useKbHeight();
   return (
     <Modal transparent animationType="none" visible onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Close" onPress={onClose} onTouchStart={touched} {...({ onPointerDown: touched } as any)} style={{ flex: 1, backgroundColor: C.scrim, alignItems: "center", justifyContent: "center", padding: 24, paddingBottom: 24 + kbH }}>
-        <Pressable onPress={() => {}} style={[{ width: "100%", maxWidth: width, maxHeight: "92%", backgroundColor: C.card, borderRadius: R.lg, borderWidth: 1, borderColor: C.line, overflow: "hidden" }, shadowLg]}>
+      <Pressable accessible={false} accessibilityLabel="Close" onPress={onClose} onTouchStart={touched} {...({ onPointerDown: touched } as any)} style={{ flex: 1, backgroundColor: C.scrim, alignItems: "center", justifyContent: "center", padding: 24, paddingBottom: 24 + kbH }}>
+        <Pressable accessible={false} onPress={() => {}} style={[{ width: "100%", maxWidth: width, maxHeight: "92%", backgroundColor: C.card, borderRadius: R.lg, borderWidth: 1, borderColor: C.line, overflow: "hidden" }, shadowLg]}>
           <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 1, borderColor: C.line }}>
             <T w="s" size={18} style={{ flex: 1 }} numberOfLines={1}>{title}</T>
             <IconBtn kind="ghost" icon="x" label="Close" size={40} onPress={onClose} />
@@ -33,8 +33,9 @@ export type Picked = { options: { id: string; modifierId: string; name: string; 
 // edit: a cart line being changed (its options start picked, its note is filled in, and the button says Save)
 // area: the menu's place on the register (option W): the options open there, big for touch, and the cart stays in view; without it, a window
 // step: an item picked in a combo; no quantity, and the button goes on to the next choice
-export function ModPicker({ name, basePrice, data, money, onDone, edit, area, step }: { name: string; basePrice: number; data: ModData; money: (n: number) => string; onDone: (r: Picked | null) => void; edit?: { options: { id: string; modifierId?: string }[]; note?: string; qty?: number };
-  area?: { left: number; top: number; width: number; cover?: number }; step?: boolean }) {
+// onRemove: a cart line being changed can be taken off the cart from here (Remove item, as the web POS)
+export function ModPicker({ name, basePrice, data, money, onDone, edit, area, step, onRemove }: { name: string; basePrice: number; data: ModData; money: (n: number) => string; onDone: (r: Picked | null) => void; edit?: { options: { id: string; modifierId?: string }[]; note?: string; qty?: number };
+  area?: { left: number; top: number; width: number; cover?: number }; step?: boolean; onRemove?: () => void }) {
   const links = data.links.map(l => ({ ...l, opts: data.options.filter(o => o.modifierId === l.modifierId) }));
   const [sel, setSel] = useState<Record<string, number>[]>(() => links.map(l => { const m: Record<string, number> = {};
     if (edit) { edit.options.forEach(o => { if (l.opts.some(y => y.id === o.id) && (!o.modifierId || o.modifierId === l.modifierId)) m[o.id] = (m[o.id] || 0) + 1; }); return m; }
@@ -67,7 +68,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, st
     return (
       <>
         {/* the cart stays in view but can't be changed while the options are open */}
-        {area.cover ? <Pressable accessibilityLabel="Close options" onPress={() => onDone(null)} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: area.cover, zIndex: 29 }} /> : null}
+        {area.cover ? <Pressable accessibilityRole="button" accessibilityLabel="Close options" onPress={() => onDone(null)} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: area.cover, zIndex: 29 }} /> : null}
         <View style={{ position: "absolute", left: area.left, top: area.top, right: 0, bottom: kbH, backgroundColor: C.menuBg, zIndex: 30 }}>
           <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 18, paddingVertical: 12, backgroundColor: C.card, borderBottomWidth: 1, borderColor: C.line }}>
             <View style={{ flex: 1 }}><T w="s" size={17} numberOfLines={1}>{name}</T>{step ? null : <T size={13} color={C.mut}>{money(basePrice)}</T>}</View>
@@ -98,6 +99,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, st
           {err ? <T size={14} color={C.bad} style={{ paddingHorizontal: 18, paddingBottom: 6 }}>{err}</T> : null}
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingVertical: 14, backgroundColor: C.card, borderTopWidth: 1, borderColor: C.line }}>
             <Input value={note} onChangeText={setNote} placeholder="Note for this item" accessibilityLabel="Item note" height={56} size={14} style={{ flex: 1, paddingHorizontal: 16 }} />
+            {onRemove ? <RemoveBtn onPress={onRemove} /> : null}
             {step ? null : <Stepper value={qty} onLess={() => setQty(q => Math.max(1, q - 1))} onMore={() => setQty(q => Math.min(99, q + 1))} lessLabel="One less" moreLabel="One more" w={56} h={56} iconSize={22} color={C.brand} size={16} />}
             <Btn kind="primary" height={56} style={{ paddingHorizontal: 24 }} onPress={ok}>
               <T w="s" size={16} color={C.onBrand}>{step ? (price() ? "Next · +" + money(price()) : "Next") : (edit ? "Save · " : "Add · ") + money(price() * qty)}</T></Btn>
@@ -109,6 +111,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, st
   return (
     <Sheet title={name} onClose={() => onDone(null)} footer={<>
       <T size={13} color={C.bad} style={{ flex: 1 }}>{err}</T>
+      {onRemove ? <RemoveBtn onPress={onRemove} h={48} /> : null}
       <Btn label="Cancel" height={48} onPress={() => onDone(null)} />
       <Btn kind="primary" height={48} label={edit ? "Save · " + money(price()) : "Add · " + money(price())} onPress={ok} />
     </>}>
@@ -125,9 +128,9 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, st
                 <Pressable key={o.id} accessibilityRole="button" accessibilityLabel={o.name + (n ? ", " + n + " picked" : "")} disabled={dis && !n} onPress={() => tap(gi, o)}
                   style={({ pressed }) => ({ ...tileSurface(pressed, !!n), width: 140, height: 96, padding: 10, justifyContent: "space-between", opacity: dis && !n ? 0.45 : 1 })}>
                   <T w={n ? "s" : "m"} size={14} numberOfLines={2} color={n ? C.brand600 : C.ink} style={{ paddingRight: n ? 22 : 0 }}>{o.name}</T>
-                  <T size={12} color={o.oos ? C.warn : C.mut}>{o.oos ? "Out of stock" : o.price ? "+" + money(o.price) : ""}</T>
+                  <T size={12} color={o.oos ? C.warn : C.mut} style={{ paddingRight: n && l.multi && mx !== 1 ? 40 : 0 }}>{o.oos ? "Out of stock" : o.price ? "+" + money(o.price) : ""}</T>
                   {n ? <Count n={l.multi && mx !== 1 ? n : "✓"} tone="brand" style={{ position: "absolute", top: 6, right: 6, paddingHorizontal: 5 }} /> : null}
-                  {n && l.multi && mx !== 1 ? <IconBtn icon="minus" label={"One less " + o.name} size={28} iconSize={14} onPress={() => tap(gi, o, -1)} style={{ position: "absolute", right: 6, bottom: 6, borderRadius: 14 }} /> : null}
+                  {n && l.multi && mx !== 1 ? <IconBtn icon="minus" label={"One less " + o.name} hitSlop={6} size={36} iconSize={16} onPress={() => tap(gi, o, -1)} style={{ position: "absolute", right: 6, bottom: 6, borderRadius: 18 }} /> : null}
                 </Pressable>); })}
           </View>
         </View>))}
@@ -162,7 +165,7 @@ export function ComboPicker({ name, basePrice, groups, money, onDone, area, edit
   const kbH = useKbHeight(), cols = 4, gap = 10, tw = Math.floor((area.width - 36 - gap * (cols - 1)) / cols);
   return (
     <>
-      {area.cover ? <Pressable accessibilityLabel="Close combo" onPress={() => onDone(null)} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: area.cover, zIndex: 29 }} /> : null}
+      {area.cover ? <Pressable accessibilityRole="button" accessibilityLabel="Close combo" onPress={() => onDone(null)} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: area.cover, zIndex: 29 }} /> : null}
       <View style={{ position: "absolute", left: area.left, top: area.top, right: 0, bottom: kbH, backgroundColor: C.menuBg, zIndex: 30 }}>
         <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 18, paddingVertical: 12, backgroundColor: C.card, borderBottomWidth: 1, borderColor: C.line }}>
           <View style={{ flex: 1 }}><T w="s" size={17} numberOfLines={1}>{name}</T><T size={13} color={C.mut}>Combo · {money(basePrice)}</T></View>
@@ -234,12 +237,18 @@ export function NumberAsk({ title, initial = "", money, onDone }: { title: strin
   );
 }
 
+// Remove item (red, with a bin): takes the line off the cart, in the note and options windows (as the web POS)
+const RemoveBtn = ({ onPress, h = 56 }: { onPress: () => void; h?: number }) =>
+  <Btn kind="danger" height={h} onPress={onPress} style={{ flexDirection: "row", gap: 8, paddingHorizontal: 18 }}><Icon name="trash" size={20} color={C.onBrand} /><T w="s" size={h > 50 ? 16 : 15} color={C.onBrand}>Remove item</T></Btn>;
+
 // a cart line's note (printed on the kitchen ticket); the line's discount is the item discount window (Pops.tsx ItemDiscWin, from the line's Discount button)
 // area: the cart's place on the register (option G): the cart column turns into the note editor and the menu stays as it is; without it, a window
-export type LineEdit = { note: string };
-export function LineExtras({ name, unit, note, money, onDone, area }: { name: string; unit: number; note?: string; money: (n: number) => string; onDone: (r: LineEdit | null) => void; area?: { top: number; width: number } }) {
+// canRemove: Remove item shows (a line with nothing sent to the kitchen yet, as the web POS); it answers { remove: true }
+export type LineEdit = { note: string; remove?: boolean };
+export function LineExtras({ name, unit, note, money, onDone, area, canRemove }: { name: string; unit: number; note?: string; money: (n: number) => string; onDone: (r: LineEdit | null) => void; area?: { top: number; width: number }; canRemove?: boolean }) {
   const [n, setN] = useState(note || ""), kbH = useKbHeight();
   const save = () => onDone({ note: n.trim() });
+  const remove = canRemove ? <RemoveBtn onPress={() => onDone({ note: n.trim(), remove: true })} h={area ? 52 : 48} /> : null;
   if (area) return (
     <View style={{ position: "absolute", left: 0, top: area.top, width: area.width, bottom: kbH, backgroundColor: C.card, borderRightWidth: 1, borderColor: C.line, zIndex: 30 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderColor: C.line }}>
@@ -249,13 +258,14 @@ export function LineExtras({ name, unit, note, money, onDone, area }: { name: st
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
         <Input value={n} onChangeText={setN} multiline autoFocus placeholder="Item note: no onions, extra spicy…" accessibilityLabel="Item note" height={120} size={14} />
       </ScrollView>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, borderColor: C.line }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, borderColor: C.line }}>
+        {remove}{remove ? <View style={{ flex: 1 }} /> : null}
         <Btn kind="primary" height={52} style={{ paddingHorizontal: 30 }} onPress={save}><T w="s" size={16} color={C.onBrand}>Save</T></Btn>
       </View>
     </View>
   );
   return (
-    <Sheet title={"Note · " + name} onClose={() => onDone(null)} footer={<><View style={{ flex: 1 }} /><Btn label="Cancel" height={48} onPress={() => onDone(null)} /><Btn kind="primary" height={48} label="Save" onPress={save} /></>}>
+    <Sheet title={"Note · " + name} onClose={() => onDone(null)} footer={<>{remove}<View style={{ flex: 1 }} /><Btn label="Cancel" height={48} onPress={() => onDone(null)} /><Btn kind="primary" height={48} label="Save" onPress={save} /></>}>
       <Input value={n} onChangeText={setN} multiline placeholder="No onions, extra spicy…" accessibilityLabel="Item note" height={64} />
     </Sheet>
   );

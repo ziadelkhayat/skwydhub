@@ -24,6 +24,7 @@ import { DataTablePagination } from "./DataTablePagination";
 import { TitleActions } from "@/components/shared/page-title";
 import { sortValue, textOf } from "./textOf";
 import { rowKeys, rowRing } from "@/lib/row-keys";
+import { t as tr } from "@/lib/i18n";
 
 export type DTColumn<T> = {
   id: string;
@@ -93,25 +94,25 @@ export function DataTable<T>({
     if (bulk?.length) out.push({
       id: "select",
       header: ({ table }) => <Checkbox checked={table.getIsAllPageRowsSelected() ? true : table.getIsSomeRowsSelected() ? "indeterminate" : false}
-        onCheckedChange={() => table.toggleAllPageRowsSelected()} className="translate-y-0.5" aria-label="Select all" />,
-      cell: ({ row }) => <Checkbox checked={row.getIsSelected()} onCheckedChange={() => row.toggleSelected()} onClick={e => e.stopPropagation()} className="translate-y-0.5" aria-label="Select row" />,
+        onCheckedChange={() => table.toggleAllPageRowsSelected()} className="translate-y-0.5" aria-label={tr("Select all")} />,
+      cell: ({ row }) => <Checkbox checked={row.getIsSelected()} onCheckedChange={() => row.toggleSelected()} onClick={e => e.stopPropagation()} className="translate-y-0.5" aria-label={tr("Select row")} />,
       enableSorting: false, enableHiding: false, meta: { displayName: "Select", className: "w-10" },
     });
     for (const c of columns) out.push({
       id: c.id,
       accessorFn: (r: T) => (c.value ? c.value(r) : c.cell ? sortValue(c.cell(r)) : ""),
-      header: ({ column }) => <DataTableColumnHeader column={column} title={c.title} className={c.num ? "justify-end in-[.bo]:justify-start" : undefined} />,
+      header: ({ column }) => <DataTableColumnHeader column={column} title={tr(c.title)} className={c.num ? "justify-end in-[.bo]:justify-start" : undefined} />,
       cell: ({ row, getValue }) => (c.cell ? c.cell(row.original) : (getValue() as React.ReactNode)),
       enableSorting: c.sortable !== false,
       enableHiding: c.hideable !== false,
       filterFn: includesFilter,
-      meta: { displayName: c.title, className: cx(c.num ? "text-right tabular-nums in-[.bo]:text-left" : "text-left", c.className) },
+      meta: { displayName: tr(c.title), className: cx(c.num ? "text-end tabular-nums in-[.bo]:text-start" : "text-start", c.className) },
     });
     if (rowActions?.length) out.push({
       id: "actions",
-      header: () => <span className="sr-only">Actions</span>,
+      header: () => <span className="sr-only">{tr("Actions")}</span>,
       cell: ({ row }) => <RowMenu row={row} actions={rowActions} />,
-      enableSorting: false, enableHiding: false, meta: { displayName: "Actions", className: "w-12 text-right in-[.bo]:hidden" },   // back office: Foodics lists have no row menu (a row opens its record)
+      enableSorting: false, enableHiding: false, meta: { displayName: "Actions", className: "w-12 text-end in-[.bo]:hidden" },   // back office: Foodics lists have no row menu (a row opens its record)
     });
     return out;
   }, [columns, rowActions, bulk]);
@@ -134,7 +135,7 @@ export function DataTable<T>({
     getPaginationRowModel: getPaginationRowModel(), getSortedRowModel: getSortedRowModel(),
   });
   const search = searchPlaceholder !== false && groupOf(pathname)?.key !== "skManage" && !document.documentElement.classList.contains("bo") ?   // Foodics lists have no search box: they use Filter
-    <Searchbar type="search" placeholder={searchPlaceholder} value={term}
+    <Searchbar type="search" placeholder={tr(String(searchPlaceholder))} value={term}
               onChange={e => { setTerm(e.target.value); setGlobal(e.target.value); }}
               className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" /> : null;
   const selected = table.getSelectedRowModel().rows.map(r => r.original);
@@ -155,7 +156,7 @@ export function DataTable<T>({
           {isFiltered && (
             <Button variant="ghost" onClick={() => { table.resetColumnFilters(); setTerm(""); setGlobalFilter(""); server?.onSearch(""); }}
               className="border border-gray-200 px-2 font-semibold text-blue-600 sm:border-none sm:py-1 dark:border-gray-800 dark:text-blue-500 in-[.bo]:hidden">
-              Clear filters
+              {tr("Clear filters")}
             </Button>
           )}
         </div>
@@ -163,7 +164,7 @@ export function DataTable<T>({
           {searchEnd && search}
           {onExport && !["skManage", "skCatalog", "skEmployees"].includes(groupOf(pathname)?.key || "") && (
             <Button variant="secondary" className="hidden gap-x-2 px-2 py-1.5 text-sm sm:text-xs lg:flex in-[.bo]:sm:text-[15px] in-[.bo]:px-4" onClick={() => onExport(table.getFilteredRowModel().rows.map(r => r.original))}>
-              <MdFileDownload className="size-4 shrink-0" aria-hidden="true" />Export
+              <MdFileDownload className="size-4 shrink-0" aria-hidden="true" />{tr("Export")}
             </Button>
           )}
           {/* View (column options): not on the Catalog and Inventory pages */}
@@ -184,7 +185,7 @@ export function DataTable<T>({
                   </TableHeaderCell>
                 ))}
                 {/* View (column options): an icon at the end of the column titles (Foodics: on every list) */}
-                {!hideView && <TableHeaderCell className="sticky top-0 right-0 z-20 w-10 bg-white py-1 text-end dark:bg-gray-950"><ViewOptions table={table} icon /></TableHeaderCell>}
+                {!hideView && <TableHeaderCell className="sticky top-0 end-0 z-20 w-10 bg-white py-1 text-end dark:bg-gray-950"><ViewOptions table={table} icon /></TableHeaderCell>}
               </TableRow>
             ))}
           </TableHead>
@@ -197,7 +198,7 @@ export function DataTable<T>({
                 {row.getVisibleCells().map((cell, i) => (
                   <TableCell key={cell.id}
                     className={cx(row.getIsSelected() ? "bg-gray-50 dark:bg-gray-900" : "", "relative whitespace-nowrap py-2 text-gray-600 dark:text-gray-400 in-[html.bo:not(.dark)]:text-gray-900 in-[.bo]:text-base in-[.bo]:first:ps-6", cell.column.columnDef.meta?.className)}>
-                    {i === 0 && row.getIsSelected() && <div className="absolute inset-y-0 left-0 w-0.5 bg-blue-600 dark:bg-blue-500" />}
+                    {i === 0 && row.getIsSelected() && <div className="absolute inset-y-0 start-0 w-0.5 bg-blue-600 dark:bg-blue-500" />}
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>
                 ))}
@@ -210,7 +211,7 @@ export function DataTable<T>({
         {!!bulk?.length && (
           <CommandBar open={selected.length > 0}>
             <CommandBarBar>
-              <CommandBarValue>{selected.length} selected</CommandBarValue>
+              <CommandBarValue>{tr("{n} selected", { n: selected.length })}</CommandBarValue>
               {bulk.map(b => (
                 <React.Fragment key={b.label}>
                   <CommandBarSeperator />
@@ -218,7 +219,7 @@ export function DataTable<T>({
                 </React.Fragment>
               ))}
               <CommandBarSeperator />
-              <CommandBarCommand label="Reset" action={() => table.resetRowSelection()} shortcut={{ shortcut: "Escape", label: "esc" }} />
+              <CommandBarCommand label={tr("Reset")} action={() => table.resetRowSelection()} shortcut={{ shortcut: "Escape", label: "esc" }} />
             </CommandBarBar>
           </CommandBar>
         )}
@@ -234,13 +235,13 @@ function RowMenu<T>({ row, actions }: { row: Row<T>; actions: DTAction<T>[] }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" onClick={e => e.stopPropagation()} aria-label="Row actions"
+        <Button variant="ghost" onClick={e => e.stopPropagation()} aria-label={tr("Row actions")}
           className="group aspect-square p-1.5 hover:border hover:border-gray-300 data-[state=open]:border-gray-300 data-[state=open]:bg-gray-50 hover:dark:border-gray-700 data-[state=open]:dark:border-gray-700 data-[state=open]:dark:bg-gray-900">
           <MdMoreHoriz className="size-4 shrink-0 text-gray-500 group-hover:text-gray-700 group-data-[state=open]:text-gray-700 group-hover:dark:text-gray-300 group-data-[state=open]:dark:text-gray-300" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="z-[110] min-w-40" onClick={e => e.stopPropagation()}>
-        {list.map(a => <DropdownMenuItem key={a.label} onSelect={() => a.onSelect(row.original)} className={a.danger ? "text-red-600 dark:text-red-500" : undefined}>{a.label}</DropdownMenuItem>)}
+        {list.map(a => <DropdownMenuItem key={a.label} onSelect={() => a.onSelect(row.original)} className={a.danger ? "text-red-600 dark:text-red-500" : undefined}>{tr(a.label)}</DropdownMenuItem>)}
       </DropdownMenuContent>
     </DropdownMenu>
   );

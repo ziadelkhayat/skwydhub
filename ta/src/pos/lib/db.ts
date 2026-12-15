@@ -18,7 +18,7 @@ const camel = (k: string) => BACK[k] || k.replace(/_([a-z])/g, (_, c) => c.toUpp
 
 // a register may only read the menu columns the public can see: cost and recipes stay hidden
 const DEVCOLS: Record<string, string> = {
-  products: "id,name,name_ar,sku,category_id,price,tax_group,description,image_url,channels,branch_ids,active,deleted,created_at,brand_id,pricing_method,selling_method,calories,custom_prices,inactive_branch_ids,out_of_stock_branch_ids,modifiers,sort,variant_set_id,variants",
+  products: "id,name,name_ar,sku,category_id,price,tax_group,description,image_url,channels,branch_ids,active,deleted,created_at,brand_id,pricing_method,selling_method,calories,custom_prices,inactive_branch_ids,out_of_stock_branch_ids,modifiers,sort,variant_set_id,variants,combo",
   modifiers: "id,name,name_ar,deleted,sort",
   modifier_options: "id,modifier_id,name,name_ar,price,custom_prices,inactive_branch_ids,out_of_stock_branch_ids,sort,active,deleted",
   // staff: what the register uses (no pay or personal details); PIN hashes come from skwyd_pins()
@@ -37,7 +37,7 @@ function fromRow(col: string, r: any): Row {
 
 // what the register keeps: the same list as the current POS
 export const COLLECTIONS = ["brands", "devices", "branches", "categories", "products", "orders", "shifts", "modifiers", "modifier_options",
-  "taxes", "tax_groups", "payment_methods", "roles", "users", "settings", "day_closes", "charges", "order_sources"] as const;
+  "taxes", "tax_groups", "payment_methods", "roles", "users", "settings", "day_closes", "charges", "order_sources", "reservations"] as const;
 export type Col = (typeof COLLECTIONS)[number];
 export type Data = Record<Col, Row[]>;
 export const emptyData = (): Data => Object.fromEntries(COLLECTIONS.map(c => [c, []])) as unknown as Data;
@@ -92,6 +92,8 @@ export async function fetchAll(sb: SupabaseClient, col: Col): Promise<Row[]> {
   const t = tableOf(col);
   let q: any = sb.from(t).select(DEVCOLS[t] || "*");
   if (t === "orders") q = q.gte("created_at", new Date(Date.now() - 7 * 86400000).toISOString()).order("created_at", { ascending: false }).limit(1500);
+  // bookings from yesterday on (the Tables screen shows the next ones; the portal keeps the rest)
+  else if (t === "reservations") q = q.gte("at", new Date(Date.now() - 86400000).toISOString()).order("at").limit(1000);
   else if (t === "shifts") q = q.gte("opened_at", new Date(Date.now() - 7 * 86400000).toISOString()).limit(1000);
   else q = q.limit(5000);
   const { data, error } = await q;
@@ -135,6 +137,7 @@ const COLS: Record<string, Set<string>> = Object.fromEntries(Object.entries({
   orders: "id brand_id no channel source type status branch_id device_id shift_id zone_id customer_name phone address lat lng table_no notes items subtotal discount_pct discount delivery_fee tax invoice_no total payment agent handled_by accepted_at done_at void_reason voided_at voided_by created_at charges charges_total receipt_notes guests voided_items returned_items refund_total stock_action return_reason returned_at returned_by approved_by refund_of return_no discount_type updated_at closed_at scheduled_at edit_request driver_id driver_name dispatched_at dispatched_by driver_status driver_assigned_at driver_accepted_at picked_at pickup_photo delivered_at track_token driver_lat driver_lng driver_loc_at rating_driver rating_order rating_note rated_at driver_settled_at driver_settled_by merged_into merged_at discounts discount_name promo invoice_ref kds",
   shifts: "id device_id branch_id cashier opening_cash opened_at closed_at orders sales expected_cash counted_cash difference",
   day_closes: "id branch_id business_date closed_at closed_by device_id orders sales created_at",
+  reservations: "id branch_id at minutes party customer_name phone tables status notes source order_id seated_at created_by deleted",
   devices: "id name type branch_id code activated_at last_seen deleted created_at reference settings",
 }).map(([k, v]) => [k, new Set(v.split(" "))]));
 const RENAME: Record<string, string> = { open: "open_time", close: "close_time", table: "table_no" };

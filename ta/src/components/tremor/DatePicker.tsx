@@ -61,7 +61,7 @@ const TimeSegment = ({ segment, state }: TimeSegmentProps) => {
       ref={ref}
       className={cx(
         // base
-        'relative block w-full appearance-none rounded-md border px-2.5 py-1.5 text-left uppercase tabular-nums shadow-sm outline-none transition sm:text-sm',
+        'relative block w-full appearance-none rounded-md border px-2.5 py-1.5 text-start uppercase tabular-nums shadow-sm outline-none transition sm:text-sm',
         // border color
         'border-gray-300 dark:border-gray-800',
         // text color
@@ -85,7 +85,7 @@ const TimeSegment = ({ segment, state }: TimeSegmentProps) => {
       <span
         aria-hidden="true"
         className={cx(
-          'pointer-events-none block w-full text-left text-gray-700 sm:text-sm',
+          'pointer-events-none block w-full text-start text-gray-700 sm:text-sm',
           {
             hidden: !segment.isPlaceholder,
             'h-0': !segment.isPlaceholder,
@@ -202,7 +202,7 @@ const Trigger = React.forwardRef<HTMLButtonElement, TriggerProps>(
           {/* local change: the back office shows the Foodics field — Material calendar icon, then the date (yyyy-mm-dd) */}
           <RiCalendar2Fill className="size-5 shrink-0 text-gray-500 in-[.bo]:hidden dark:text-gray-400" />
           <MdCalendarToday className="hidden size-5 shrink-0 text-gray-700 in-[.bo]:block dark:text-gray-300" />
-          <span className="flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-left text-gray-900 dark:text-gray-50">
+          <span className="flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-start text-gray-900 dark:text-gray-50">
             {children ? (
               children
             ) : placeholder ? (
@@ -374,7 +374,7 @@ const PresetContainer = <TPreset extends Preset, TValue>({
               title={preset.label}
               className={cx(
                 // base
-                'relative w-full overflow-hidden text-ellipsis whitespace-nowrap rounded border px-2.5 py-1.5 text-left text-base shadow-sm outline-none transition-all sm:border-none sm:py-2 sm:text-sm sm:shadow-none',
+                'relative w-full overflow-hidden text-ellipsis whitespace-nowrap rounded border px-2.5 py-1.5 text-start text-base shadow-sm outline-none transition-all sm:border-none sm:py-2 sm:text-sm sm:shadow-none',
                 // back office: Foodics presets — small outlined buttons, centered text
                 'in-[.bo]:rounded-lg in-[.bo]:sm:border in-[.bo]:sm:border-solid in-[.bo]:sm:border-gray-300 in-[.bo]:sm:py-1 in-[.bo]:text-center in-[.bo]:sm:text-sm',
                 // text color
@@ -638,7 +638,7 @@ const SingleDatePicker = ({
                   'overflow-auto',
                 )}
               >
-                <div className="absolute px-2 pr-2 sm:inset-0 sm:left-0 sm:py-2">
+                <div className="absolute px-2 pe-2 sm:inset-0 sm:start-0 sm:py-2">
                   <PresetContainer
                     currentValue={date}
                     presets={presets}
@@ -932,7 +932,7 @@ const RangeDatePicker = ({
                   'overflow-auto',
                 )}
               >
-                <div className="absolute px-3 sm:inset-0 sm:left-0 sm:p-2">
+                <div className="absolute px-3 sm:inset-0 sm:start-0 sm:p-2">
                   <PresetContainer
                     currentValue={range}
                     presets={presets}

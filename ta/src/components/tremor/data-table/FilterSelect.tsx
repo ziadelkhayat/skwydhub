@@ -11,6 +11,7 @@ import { Button } from "../Button";
 import { Input } from "../Input";
 import { selectNativeStyles } from "../SelectNative";
 import { cx, focusRing } from "../utils";
+import { t as tr } from "@/lib/i18n";
 
 type Opt = { value: string; label: string };
 
@@ -20,8 +21,8 @@ export function useListSearch<T>(items: T[], text: (x: T) => string, { min = 8, 
   const on = items.length >= min, s = q.trim().toLowerCase();
   const shown = on && s ? items.filter(x => text(x).toLowerCase().includes(s)) : items;
   const box = on ? <Input type="search" autoFocus={focus} value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === "Enter") e.preventDefault(); }}
-    placeholder={document.documentElement.classList.contains("bo") ? "Type something to start searching" : "Search…"} aria-label="Search" className="mb-1.5 in-[.bo]:[&_input]:text-base" /> : null;
-  const none = on && s && !shown.length ? <p className="px-2 py-1.5 text-sm text-gray-500 dark:text-gray-400">No matches</p> : null;
+    placeholder={document.documentElement.classList.contains("bo") ? tr("Type something to start searching") : tr("Search…")} aria-label={tr("Search")} className="mb-1.5 in-[.bo]:[&_input]:text-base" /> : null;
+  const none = on && s && !shown.length ? <p className="px-2 py-1.5 text-sm text-gray-500 dark:text-gray-400">{tr("No matches")}</p> : null;
   return { box, shown, none, searching: !!(on && s), reset: () => setQ("") };
 }
 
@@ -51,21 +52,21 @@ function FilterOne({ title, options, value, onChange, all, required, boxed = "" 
       <PopoverTrigger asChild>
         {boxed ? box : <button type="button" className={cx("flex w-full items-center gap-x-1.5 whitespace-nowrap rounded-md border border-gray-300 px-2 py-1.5 font-medium text-gray-600 hover:bg-gray-50 sm:w-fit sm:text-xs dark:border-gray-700 dark:text-gray-400 hover:dark:bg-gray-900", cur ? "" : "border-dashed", focusRing)}>
           <span aria-hidden="true" onClick={e => { if (cur && !required) { e.stopPropagation(); e.preventDefault(); onChange(""); } }}>
-            <MdAdd className={cx("-ml-px size-5 shrink-0 transition sm:size-4", cur && !required && "rotate-45 hover:text-red-500")} aria-hidden="true" />
+            <MdAdd className={cx("-ms-px size-5 shrink-0 transition sm:size-4", cur && !required && "rotate-45 hover:text-red-500")} aria-hidden="true" />
           </span>
-          <span className={cur ? "" : "w-full text-left sm:w-fit"}>{title}</span>
+          <span className={cur ? "" : "w-full text-start sm:w-fit"}>{title}</span>
           {cur && <><span className="h-4 w-px bg-gray-300 dark:bg-gray-700" aria-hidden="true" /><span className="max-w-40 truncate font-semibold text-blue-600 dark:text-blue-500">{cur.label}</span></>}
           <MdKeyboardArrowDown className="size-5 shrink-0 text-gray-500 dark:text-gray-400 sm:size-4" aria-hidden="true" />
         </button>}
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={7} className="z-[110] w-56 p-2">
-        <Label className="block px-2 pb-1 pt-1 text-xs font-medium text-gray-500 dark:text-gray-400">Filter by {title}</Label>
+        <Label className="block px-2 pb-1 pt-1 text-xs font-medium text-gray-500 dark:text-gray-400">{tr("Filter by {x}", { x: title })}</Label>
         {f.box}{f.none}
         <ul role="listbox" className="max-h-64 overflow-y-auto">
-          {(required || f.searching ? f.shown : [{ value: "", label: all || "All" }, ...f.shown]).map(o => (
+          {(required || f.searching ? f.shown : [{ value: "", label: all || tr("All") }, ...f.shown]).map(o => (
             <li key={o.value || "_all"}>
               <button type="button" role="option" aria-selected={o.value === value} onClick={() => { onChange(o.value); setOpen(false); }}
-                className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-sm text-gray-900 hover:bg-gray-100 dark:text-gray-50 hover:dark:bg-gray-900">
+                className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-start text-sm text-gray-900 hover:bg-gray-100 dark:text-gray-50 hover:dark:bg-gray-900">
                 <span className="truncate">{o.label}</span>{o.value === value && <MdCheck className="size-4 shrink-0 text-blue-600" aria-hidden="true" />}
               </button>
             </li>
@@ -84,7 +85,7 @@ export function FilterMulti({ title, options, value, onChange }: { title: string
       <PopoverTrigger asChild>
         <button type="button" className={cx("flex w-full items-center gap-x-1.5 whitespace-nowrap rounded-md border border-gray-300 px-2 py-1.5 font-medium text-gray-600 hover:bg-gray-50 sm:w-fit sm:text-xs dark:border-gray-700 dark:text-gray-400 hover:dark:bg-gray-900", labels.length ? "" : "border-dashed", focusRing)}>
           <span aria-hidden="true" onClick={e => { if (labels.length) { e.stopPropagation(); e.preventDefault(); onChange([]); } }}>
-            <MdAdd className={cx("-ml-px size-5 shrink-0 transition sm:size-4", labels.length && "rotate-45 hover:text-red-500")} aria-hidden="true" />
+            <MdAdd className={cx("-ms-px size-5 shrink-0 transition sm:size-4", labels.length && "rotate-45 hover:text-red-500")} aria-hidden="true" />
           </span>
           <span>{title}</span>
           {labels.length > 0 && <><span className="h-4 w-px bg-gray-300 dark:bg-gray-700" aria-hidden="true" /><span className="max-w-40 truncate font-semibold text-blue-600 dark:text-blue-500">{labels.length < 3 ? labels.join(", ") : labels[0] + " and " + (labels.length - 1) + " more"}</span></>}
@@ -92,7 +93,7 @@ export function FilterMulti({ title, options, value, onChange }: { title: string
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={7} className="z-[110] w-56">
-        <Label className="text-sm font-medium">Filter by {title}</Label>
+        <Label className="text-sm font-medium">{tr("Filter by {x}", { x: title })}</Label>
         <div className="mt-2">{f.box}{f.none}</div>
         <div className="max-h-56 space-y-2 overflow-y-auto">
           {f.shown.map(o => (
@@ -108,7 +109,7 @@ export function FilterMulti({ title, options, value, onChange }: { title: string
 }
 
 /** a dropdown field with several choices (checkboxes) for filter panels; value is comma-joined, "" = any */
-export function MultiField({ label, options, value, onChange, placeholder = "Any" }: { label: string; options: Opt[]; value: string; onChange: (v: string) => void; placeholder?: string }) {
+export function MultiField({ label, options, value, onChange, placeholder = tr("Any") }: { label: string; options: Opt[]; value: string; onChange: (v: string) => void; placeholder?: string }) {
   const sel = selList(value), labels = options.filter(o => sel.includes(o.value)).map(o => o.label);
   const id = React.useId(), f = useListSearch(options, o => o.label);
   // back office: the Foodics dropdown (chips in the box, search, picked ones leave the list)
@@ -122,7 +123,7 @@ export function MultiField({ label, options, value, onChange, placeholder = "Any
       {label && <Label className="font-medium">{label}</Label>}
       <Popover onOpenChange={o => { if (!o) f.reset(); }}>
         <PopoverTrigger asChild>
-          <button type="button" className={cx(selectNativeStyles(), "flex items-center gap-2 bg-none text-left")}>
+          <button type="button" className={cx(selectNativeStyles(), "flex items-center gap-2 bg-none text-start")}>
             <span className={cx("flex-1 truncate", labels.length ? "text-gray-900 dark:text-gray-50" : "text-gray-500 dark:text-gray-400")}>{labels.length ? labels.join(", ") : placeholder}</span>
             {labels.length > 1 && <Badge>{labels.length}</Badge>}
             <MdKeyboardArrowDown className="size-4 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />
@@ -137,7 +138,7 @@ export function MultiField({ label, options, value, onChange, placeholder = "Any
               </label>
             ))}
           </div>
-          {sel.length > 0 && <Button variant="ghost" onClick={() => onChange("")} className="mt-1 w-full">Clear</Button>}
+          {sel.length > 0 && <Button variant="ghost" onClick={() => onChange("")} className="mt-1 w-full">{tr("Clear")}</Button>}
         </PopoverContent>
       </Popover>
     </div>

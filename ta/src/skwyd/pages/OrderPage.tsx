@@ -15,14 +15,15 @@ import { Head, Info, None, Sec } from "./Details";
 import { CHL, chkNo, ORD_ST, ordRef, srcOf, tel, TYPE_LBL, camel, useBizDate, bizDateTxt } from "./orders-lib";
 import { StatusDot } from "@/pos/ui/StatusDot";
 import { extraSt } from "@/pos/ui/status-lib";
+import { ltr, dLoc, nm, t as tr } from "@/lib/i18n";
 
 // a time in the business's time zone, like the business date beside it
-const tmIn = (tz: string) => (t?: string) => t && !isNaN(+new Date(t)) ? dmy(bizDateOf(t, tz)) + " " + new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz }) : "—";
+const tmIn = (tz: string) => (t?: string) => t && !isNaN(+new Date(t)) ? dmy(bizDateOf(t, tz)) + " " + new Date(t).toLocaleTimeString(dLoc(), { hour: "numeric", minute: "2-digit", timeZone: tz }) : "—";
 const q2 = (n: any) => (+n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function OrderPage() {
   const id = useSearchParams()[0].get("id") || "";
-  const branches = useCol("branches") || [], brands = useCol("brands") || [], users = useCol("users") || [], bizDate = useBizDate(), tm = tmIn(tzOf((useCol("settings") || []).find(x => x.id === "company")));
+  const branches = useCol("branches") || [], brands = useCol("brands") || [], users = useCol("users") || [], products = useCol("products") || [], bizDate = useBizDate(), tm = tmIn(tzOf((useCol("settings") || []).find(x => x.id === "company")));
   const [o, setO] = useState<any>(undefined), [rel, setRel] = useState<any[]>([]), [err, setErr] = useState("");
   const [idSeen, setIdSeen] = useState<string | null>(null);
   if (id !== idSeen) { setIdSeen(id); setO(undefined); setRel([]); setErr(""); }   // another order: start empty
@@ -37,63 +38,65 @@ export default function OrderPage() {
       if (!off) setRel((r.data || []).map(camel));
     })();
     return () => { off = true; }; }, [id]);
-  const back = <Head back="Orders" backTo="/orders" title={o ? ordRef(o) : "Order"} />;
-  if (o === undefined) return <>{back}<None t="Loading the order…" /></>;
-  if (!o) return <>{back}<None t={err ? "Couldn't load the order: " + err : "This order wasn't found."} /></>;
+  const back = <Head back={tr("Orders")} backTo="/orders" title={o ? tr(ordRef(o)) : tr("Order")} />;
+  if (o === undefined) return <>{back}<None t={tr("Loading the order…")} /></>;
+  if (!o) return <>{back}<None t={err ? tr("Couldn't load the order: ") + err : tr("This order wasn't found.")} /></>;
   const items: any[] = o.items || [], pay = o.payment || {}, ret = o.status === "refund";
   const who = (v?: string) => users.find(u => u.id === v || u.userId === v)?.name || v || "—";
+  // an item's name: the menu item's Arabic name on an Arabic page when it has one (the order keeps the English name)
+  const iNm = (it: any) => nm({ name: it.name, nameAr: products.find(p => p.id === it.productId)?.nameAr });
   const charges: any[] = (o.charges || []).filter((c: any) => +c.amount);
   return <>
-    <Head back="Orders" backTo="/orders" title={ordRef(o)}><StatusDot label={extraSt(o) || ORD_ST[o.status] || o.status} /></Head>
-    <Info rows={[["Reference", o.ref || "—"], ["Check Number", chkNo(o)], ["Order Number", o.no || "—"], ["Status", ORD_ST[o.status] || o.status],
-      ["Brand", brands.find(b => b.id === o.brandId)?.name || "—"], ["Store", branches.find(b => b.id === o.branchId)?.name || "—"],
-      ["Sales Channel", CHL[o.channel] || o.channel || "—"], ["Order Type", (TYPE_LBL[o.type] || o.type || "—") + (o.type === "dinein" && o.table ? " · " + (/^\d+$/.test(String(o.table).trim()) ? "Table " + o.table : o.table) : "")],
+    <Head back={tr("Orders")} backTo="/orders" title={tr(ordRef(o))}><StatusDot label={extraSt(o) || ORD_ST[o.status] || o.status} /></Head>
+    <Info rows={([["Reference", o.ref || "—"], ["Check Number", chkNo(o)], ["Order Number", o.no || "—"], ["Status", tr(ORD_ST[o.status] || o.status)],
+      ["Brand", nm(brands.find(b => b.id === o.brandId)) || "—"], ["Store", nm(branches.find(b => b.id === o.branchId)) || "—"],
+      ["Sales Channel", tr(CHL[o.channel] || o.channel || "—")], ["Order Type", tr(TYPE_LBL[o.type] || o.type || "—") + (o.type === "dinein" && o.table ? " · " + (/^\d+$/.test(String(o.table).trim()) ? tr("Table {n}", { n: o.table }) : o.table) : "")],
       ["Order Source", srcOf(o) || "—"], ["Business Date", bizDateTxt(bizDate(o))], ["Opened At", tm(o.createdAt)], ["Closed At", tm(o.doneAt || o.closedAt)],
-      ["Payment Type", pay.method || "—"], ["Created By", who(o.agent)], ...(o.handledBy ? [["Handled By", who(o.handledBy)] as [string, string]] : []),
-      ...(ret && o.returnReason ? [["Return Reason", o.returnReason] as [string, string]] : []), ...(o.voidReason ? [["Void Reason", o.voidReason] as [string, string]] : [])]} />
+      ["Payment Type", tr(pay.method || "—")], ["Created By", who(o.agent)], ...(o.handledBy ? [["Handled By", who(o.handledBy)] as [string, string]] : []),
+      ...(ret && o.returnReason ? [["Return Reason", o.returnReason] as [string, string]] : []), ...(o.voidReason ? [["Void Reason", o.voidReason] as [string, string]] : [])] as [string, React.ReactNode][]).map(([l, v]) => [tr(l), v] as [string, React.ReactNode])} />
 
-    {(o.customerName || o.phone || o.address) && <Sec title="Customer" act={o.customerId ? <Button type="button" variant="secondary" onClick={() => openWin("/customer?id=" + o.customerId)} className="gap-1.5 px-2.5 py-1.5">Open Customer</Button> : undefined}>
+    {(o.customerName || o.phone || o.address) && <Sec title={tr("Customer")} act={o.customerId ? <Button type="button" variant="secondary" onClick={() => openWin("/customer?id=" + o.customerId)} className="gap-1.5 px-2.5 py-1.5">{tr("Open Customer")}</Button> : undefined}>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div><span className="block text-sm text-gray-500 dark:text-gray-400">Name</span><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{o.customerName || "—"}</b></div>
-        <div><span className="block text-sm text-gray-500 dark:text-gray-400">Phone</span>{o.phone ? <a className="text-sm font-medium text-blue-600 dark:text-blue-500" href={"tel:" + o.phone}>{tel(o.phone)}</a> : "—"}</div>
-        {o.address && <div><span className="block text-sm text-gray-500 dark:text-gray-400">Address</span><b className="text-sm font-medium break-words text-gray-900 dark:text-gray-50">{o.address}</b></div>}
+        <div><span className="block text-sm text-gray-500 dark:text-gray-400">{tr("Name")}</span><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{o.customerName || "—"}</b></div>
+        <div><span className="block text-sm text-gray-500 dark:text-gray-400">{tr("Phone")}</span>{o.phone ? <a className="text-sm font-medium text-blue-600 dark:text-blue-500" href={"tel:" + o.phone}>{ltr(tel(o.phone))}</a> : "—"}</div>
+        {o.address && <div><span className="block text-sm text-gray-500 dark:text-gray-400">{tr("Address")}</span><b className="text-sm font-medium break-words text-gray-900 dark:text-gray-50"><bdi>{o.address}</bdi></b></div>}
       </div></Sec>}
 
-    <Sec title="Items">
-      {!items.length ? <None t="No items." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow><TableHeaderCell>Item</TableHeaderCell><TableHeaderCell className="text-end">Quantity</TableHeaderCell><TableHeaderCell className="text-end">Price</TableHeaderCell><TableHeaderCell className="text-end">Total</TableHeaderCell></TableRow></TableHead><TableBody>
+    <Sec title={tr("Items")}>
+      {!items.length ? <None t={tr("No items.")} /> : <div className="overflow-x-auto"><Table><TableHead><TableRow><TableHeaderCell>{tr("Item")}</TableHeaderCell><TableHeaderCell className="text-end">{tr("Quantity")}</TableHeaderCell><TableHeaderCell className="text-end">{tr("Price")}</TableHeaderCell><TableHeaderCell className="text-end">{tr("Total")}</TableHeaderCell></TableRow></TableHead><TableBody>
         {items.map((it, i) => <TableRow key={i} className={it.voided ? "opacity-60" : undefined}>
-          <TableCell><span className={"font-medium text-gray-900 dark:text-gray-50" + (it.voided ? " line-through" : "")}>{it.name}</span>{it.voided && <Badge variant="error" className="ms-2">Void</Badge>}
-            {it.mods && <span className="block text-xs text-gray-500 dark:text-gray-400">{String(it.mods)}</span>}{it.note && <span className="block text-xs text-gray-500 dark:text-gray-400">Note: {it.note}</span>}</TableCell>
+          <TableCell><span className={"font-medium text-gray-900 dark:text-gray-50" + (it.voided ? " line-through" : "")}>{iNm(it)}</span>{it.voided && <Badge variant="error" className="ms-2">{tr("Void")}</Badge>}
+            {it.mods && <span className="block text-xs text-gray-500 dark:text-gray-400">{String(it.mods)}</span>}{it.note && <span className="block text-xs text-gray-500 dark:text-gray-400">{tr("Note:")} <bdi>{it.note}</bdi></span>}</TableCell>
           <TableCell className="text-end">{q2(it.qty)}</TableCell><TableCell className="text-end">{money(it.price)}</TableCell><TableCell className="text-end">{money((+it.price || 0) * (+it.qty || 0) - (+it.disc || 0))}</TableCell></TableRow>)}
         {([["Subtotal", o.subtotal], ["Discount", -(+o.discount || 0)], ...charges.map(c => [c.name, c.amount]), ["Delivery Fee", o.deliveryFee], ["Tax", o.tax]] as [string, any][])
-          .filter(([, v]) => v != null && +v !== 0).map(([l, v]) => <TableRow key={l}><TableCell colSpan={3} className="text-end text-gray-500 dark:text-gray-400">{l}</TableCell><TableCell className="text-end">{money(v)}</TableCell></TableRow>)}
-        <TableRow><TableCell colSpan={3} className="text-end font-semibold text-gray-900 dark:text-gray-50">Total</TableCell><TableCell className="text-end font-semibold text-gray-900 dark:text-gray-50">{money(o.total)}</TableCell></TableRow>
+          .filter(([, v]) => v != null && +v !== 0).map(([l, v]) => <TableRow key={l}><TableCell colSpan={3} className="text-end text-gray-500 dark:text-gray-400">{tr(l)}</TableCell><TableCell className="text-end">{money(v)}</TableCell></TableRow>)}
+        <TableRow><TableCell colSpan={3} className="text-end font-semibold text-gray-900 dark:text-gray-50">{tr("Total")}</TableCell><TableCell className="text-end font-semibold text-gray-900 dark:text-gray-50">{money(o.total)}</TableCell></TableRow>
       </TableBody></Table></div>}
     </Sec>
 
     {/* items taken off the order after it was sent (voided at the POS or by a Call Center edit) and items returned, with who, why and when */}
-    {([["Voided Items", o.voidedItems, "voidedBy", "voidedAt"], ["Returned Items", o.returnedItems, "returnedBy", "returnedAt"]] as const).map(([title, list, byK, atK]) => (list || []).length > 0 && <Sec key={title} title={title}>
-      <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Item", "Quantity", title === "Returned Items" ? "Refund" : "Value", "Reason", "Stock", "By", "Approved By", "Time"].map((h, i) => <TableHeaderCell key={h} className={i === 1 || i === 2 ? "text-end" : ""}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
+    {([["Voided Items", o.voidedItems, "voidedBy", "voidedAt"], ["Returned Items", o.returnedItems, "returnedBy", "returnedAt"]] as const).map(([title, list, byK, atK]) => (list || []).length > 0 && <Sec key={title} title={tr(title)}>
+      <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Item", "Quantity", title === "Returned Items" ? "Refund" : "Value", "Reason", "Stock", "By", "Approved By", "Time"].map((h, i) => <TableHeaderCell key={h} className={i === 1 || i === 2 ? "text-end" : ""}>{tr(h)}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
         {(list as any[]).map((it, i) => <TableRow key={i}>
-          <TableCell><span className="font-medium text-gray-900 dark:text-gray-50">{it.name}</span>{it.mods && <span className="block text-xs text-gray-500 dark:text-gray-400">{String(it.mods)}</span>}</TableCell>
+          <TableCell><span className="font-medium text-gray-900 dark:text-gray-50">{iNm(it)}</span>{it.mods && <span className="block text-xs text-gray-500 dark:text-gray-400">{String(it.mods)}</span>}</TableCell>
           <TableCell className="text-end">{q2(it.qty)}</TableCell>
           <TableCell className="whitespace-nowrap text-end">{money(it.refund ?? ((+it.price || 0) * (+it.qty || 0) - (+it.disc || 0)))}</TableCell>
-          <TableCell>{it.reason || "—"}</TableCell><TableCell>{it.stock === "waste" ? "Wasted" : it.stock === "stock" ? "Back to stock" : "—"}</TableCell>
+          <TableCell>{it.reason || "—"}</TableCell><TableCell>{it.stock === "waste" ? tr("Wasted") : it.stock === "stock" ? tr("Back to stock") : "—"}</TableCell>
           <TableCell>{it[byK] || "—"}</TableCell><TableCell>{it.approvedBy || "—"}</TableCell><TableCell className="whitespace-nowrap">{it[atK] ? tm(it[atK]) : "—"}</TableCell></TableRow>)}
       </TableBody></Table></div></Sec>)}
 
-    {(pay.method || (pay.split || []).length > 0) && <Sec title="Payment">
+    {(pay.method || (pay.split || []).length > 0) && <Sec title={tr("Payment")}>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <div><span className="block text-sm text-gray-500 dark:text-gray-400">Method</span><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{pay.method || "—"}</b></div>
-        {pay.tendered != null && <div><span className="block text-sm text-gray-500 dark:text-gray-400">Tendered</span><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{money(pay.tendered)}</b></div>}
-        {+pay.change ? <div><span className="block text-sm text-gray-500 dark:text-gray-400">Change</span><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{money(pay.change)}</b></div> : null}
+        <div><span className="block text-sm text-gray-500 dark:text-gray-400">{tr("Method")}</span><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{tr(pay.method || "—")}</b></div>
+        {pay.tendered != null && <div><span className="block text-sm text-gray-500 dark:text-gray-400">{tr("Tendered")}</span><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{money(pay.tendered)}</b></div>}
+        {+pay.change ? <div><span className="block text-sm text-gray-500 dark:text-gray-400">{tr("Change")}</span><b className="text-sm font-medium text-gray-900 dark:text-gray-50">{money(pay.change)}</b></div> : null}
       </div></Sec>}
 
-    {o.notes && <Sec title="Notes"><p className="text-sm whitespace-pre-line text-gray-700 dark:text-gray-300">{o.notes}</p></Sec>}
+    {o.notes && <Sec title={tr("Notes")}><p className="text-sm whitespace-pre-line text-gray-700 dark:text-gray-300">{o.notes}</p></Sec>}
 
-    {rel.length > 0 && <Sec title={ret ? "Original Order" : "Returns"}>
+    {rel.length > 0 && <Sec title={tr(ret ? "Original Order" : "Returns")}>
       <Table><TableBody>{rel.map(r => <TableRow key={r.id} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900">
-        <TableCell><XLink className="font-medium text-blue-600 dark:text-blue-500 hover:underline" to={"/order?id=" + r.id}>{ordRef(r)}</XLink></TableCell><TableCell>Check {chkNo(r)}</TableCell>
+        <TableCell><XLink className="font-medium text-blue-600 dark:text-blue-500 hover:underline" to={"/order?id=" + r.id}>{ordRef(r)}</XLink></TableCell><TableCell>{tr("Check")} {chkNo(r)}</TableCell>
         <TableCell>{fmtDate(r.createdAt)}</TableCell><TableCell className="text-end">{money(r.total)}</TableCell></TableRow>)}</TableBody></Table></Sec>}
   </>;
 }

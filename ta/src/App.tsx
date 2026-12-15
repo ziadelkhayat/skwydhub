@@ -6,6 +6,7 @@ import SignInPage from "@/skwyd/pages/SignIn";
 import { Toaster } from "@/skwyd/ui/toast";
 import NotMoved from "@/skwyd/pages/NotMoved";
 import KitchenFlowsPage from "@/skwyd/pages/KitchenFlows";
+import ReservationsPage from "@/skwyd/pages/Reservations";
 import { CRUD } from "@/skwyd/crud/configs";
 import { lazy, Suspense, useEffect, type ComponentType } from "react";
 import { refresh } from "@/lib/db";
@@ -83,6 +84,7 @@ const RPT_ROUTES = ["sales-reports", "inventory-reports", "business-reports", "e
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import { Blocked, Locked } from "@/lib/access";
 import { useAccess, useSub } from "@/lib/access-lib";
+import { useBoLang } from "@/lib/use-bo-lang";
 
 // Skwyd Hub back office on Tremor Raw (the project started from the TailAdmin template). Addresses with no page show NotMoved.
 export default function App() {
@@ -102,6 +104,7 @@ function Gate() {
           <Route index element={<Dashboard />} />
           <Route path="/orders" element={<OrdersPage />} />
           <Route path="/customers" element={<CustomersPage />} />
+          <Route path="/reservations" element={<ReservationsPage />} />
           <Route path="/item" element={<ItemPage />} />
           <Route path="/order" element={<OrderPage />} />
           <Route path="/customer" element={<CustomerPage />} />
@@ -162,7 +165,7 @@ function Gate() {
 }
 
 function FullScreen() {
-  const { pathname } = useLocation(), acc = useAccess();
-  return <div className="min-h-dvh bg-gray-50 p-3 md:p-4 dark:bg-gray-900">{!acc.ready ? null : acc.canOpen(pathname)
+  const { pathname } = useLocation(), acc = useAccess(), lang = useBoLang(pathname);
+  return <div key={lang} className="min-h-dvh bg-gray-50 p-3 md:p-4 dark:bg-gray-900">{!acc.ready ? null : acc.canOpen(pathname)
     ? <Suspense fallback={<div className="flex justify-center py-20"><RiLoader2Fill role="status" aria-label="Loading" className="size-8 shrink-0 animate-spin text-blue-500" /></div>}><Outlet /></Suspense> : <Blocked path={pathname} />}</div>;
 }

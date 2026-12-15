@@ -90,7 +90,7 @@ const DrawerContent = React.forwardRef<
             "fixed inset-y-2 z-50 flex flex-1 flex-col overflow-y-auto rounded-md border p-4 shadow-lg focus:outline-hidden",
             side === "left"
               ? "left-2 w-[calc(100vw-1rem)] max-w-72"
-              : "mx-auto w-[95vw] max-sm:inset-x-2 sm:inset-y-2 sm:right-2 sm:max-w-lg sm:p-6",
+              : "mx-auto w-[95vw] max-sm:inset-x-2 sm:inset-y-2 sm:end-2 sm:max-w-lg sm:p-6",   // local change: end (the left edge right to left)
             // border color
             "border-gray-200 dark:border-gray-900",
             // background color
@@ -98,7 +98,7 @@ const DrawerContent = React.forwardRef<
             // transition
             side === "left"
               ? "data-[state=closed]:animate-drawer-slide-out-left data-[state=open]:animate-drawer-slide-in-left"
-              : "data-[state=closed]:animate-drawer-slide-right-and-fade data-[state=open]:animate-drawer-slide-left-and-fade",
+              : "data-[state=closed]:animate-drawer-slide-right-and-fade data-[state=open]:animate-drawer-slide-left-and-fade rtl:data-[state=closed]:animate-drawer-slide-out-left rtl:data-[state=open]:animate-drawer-slide-in-left",
             // centered (back office only): the Foodics filter window, 384px wide, 20px from the top
             centered && "in-[.bo]:inset-x-0! in-[.bo]:top-5! in-[.bo]:bottom-auto! in-[.bo]:mx-auto! in-[.bo]:h-fit in-[.bo]:max-h-[calc(100dvh-40px)] in-[.bo]:w-[calc(100vw-2rem)] in-[.bo]:max-w-sm! in-[.bo]:p-0 in-[html.bo:not(.dark)]:border-transparent in-[.bo]:shadow-(--shadow-fx) in-[.bo]:data-[state=open]:animate-dialog-content-show in-[.bo]:[&>*]:mx-0 in-[.bo]:[&>*]:px-5 in-[.bo]:[&>*:first-child]:border-b in-[.bo]:[&>*:first-child]:border-gray-200 in-[.bo]:[&>*:first-child]:py-4 dark:in-[.bo]:[&>*:first-child]:border-gray-800 in-[.bo]:[&>*:last-child]:mx-0 in-[.bo]:[&>*:last-child]:mb-0 in-[.bo]:[&>*:last-child]:py-4",
             focusRing,

@@ -18,11 +18,11 @@ type BtnKind = "primary" | "outline" | "soft" | "danger" | "ghost" | "light";
 // light (gray-200), ghost (no box, gray-100 pressed), destructive = danger (red-600, red-700 pressed).
 // "soft" is the selected look of Tremor's RadioCard (blue-50, blue border). Read while drawing (C changes with the theme)
 const KIND = (): Record<BtnKind, { bg: string; bgOn: string; fg: string; border: string }> => ({
-  primary: { bg: C.brand, bgOn: C.brandDeep, fg: C.onBrand, border: C.brand },
+  primary: { bg: C.brandFill, bgOn: C.brandDeep, fg: C.onBrand, border: C.brandFill },
   outline: { bg: C.surface, bgOn: C.bg2, fg: C.ink, border: C.field },
   light: { bg: C.fill, bgOn: C.fillOn, fg: C.ink, border: C.fill },
   soft: { bg: C.brand50, bgOn: C.brand100, fg: C.brand800, border: C.brand500 },
-  danger: { bg: C.bad, bgOn: C.badOn, fg: C.onBrand, border: C.bad },
+  danger: { bg: C.badFill, bgOn: C.badOn, fg: C.onBrand, border: C.bad },
   ghost: { bg: "transparent", bgOn: C.line2, fg: C.ink, border: "transparent" },
 });
 /** a Tremor button's box, for a Pressable that must keep its own content */
@@ -61,7 +61,7 @@ export function Pill({ text, tone = "gray", icon, style }: { text: string; tone?
 }
 /** a count on a round badge (held orders, new orders, a column's count): solid red or blue, or grey; edge: a ring in the colour behind it */
 export function Count({ n, tone = "bad", edge, style }: { n: number | string; tone?: "bad" | "brand" | "gray"; edge?: string; style?: StyleProp<ViewStyle> }) {
-  const bg = tone === "bad" ? C.bad : tone === "brand" ? C.brand : C.line, fg = tone === "gray" ? C.ink3 : C.onBrand;
+  const bg = tone === "bad" ? C.badFill : tone === "brand" ? C.brandFill : C.line, fg = tone === "gray" ? C.ink3 : C.onBrand;
   return <View style={[{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: bg, alignItems: "center", justifyContent: "center", paddingHorizontal: edge ? 4 : 8 }, edge ? { borderWidth: 2, borderColor: edge } : null, style]}>
     <T w={edge ? "b" : "m"} size={edge ? 11 : 12} color={fg} style={{ fontVariant: ["tabular-nums"] }}>{n}</T></View>;
 }
@@ -96,8 +96,8 @@ export const Divider = ({ vertical, soft, style }: { vertical?: boolean; soft?: 
 /** a dropdown's box: white, gray-200 border, shadow-md */
 export const menuSurface = (): ViewStyle => ({ backgroundColor: C.surface, borderRadius: R.md, borderWidth: 1, borderColor: C.line, ...shadowMd });
 /** a line of a dropdown menu: gray-100 while pressed; with an icon and a label, or its own content */
-export function MenuItem({ icon, label, danger, onPress, disabled, children, style }: { icon?: string; label?: string; danger?: boolean; onPress?: () => void; disabled?: boolean; children?: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}
+export function MenuItem({ icon, label, danger, onPress, disabled, selected, children, style }: { icon?: string; label?: string; danger?: boolean; onPress?: () => void; disabled?: boolean; selected?: boolean; children?: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <Pressable accessibilityRole="button" accessibilityState={selected === undefined ? undefined : { selected, disabled: !!disabled }} disabled={disabled} onPress={onPress}
     style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 46, paddingHorizontal: 12, borderRadius: R.sm, backgroundColor: pressed ? C.line2 : "transparent", opacity: disabled ? 0.45 : 1 }, style]}>
     {children ?? <>{icon ? <Icon name={icon} size={20} color={danger ? C.bad : C.brand} /> : null}<T w="m" size={15} color={danger ? C.bad : C.ink}>{label}</T></>}
   </Pressable>;
@@ -129,13 +129,14 @@ export const AmountBox = ({ children, height = 56, style }: { children?: ReactNo
 export const groupStyle = (): ViewStyle => ({ ...inputStyle(), flexDirection: "row", alignItems: "center", overflow: "hidden" });
 export const groupBtn = (pressed: boolean): ViewStyle => ({ alignItems: "center", justifyContent: "center", backgroundColor: pressed ? C.bg2 : "transparent" });
 /** − n + in one outlined box: a quantity */
-export function Stepper({ value, onLess, onMore, lessOff, moreOff, lessLabel = "Less", moreLabel = "More", w = 36, h = 36, iconSize = 17, color = C.ink2, size = 15, style }:
-  { value: ReactNode; onLess: () => void; onMore: () => void; lessOff?: boolean; moreOff?: boolean; lessLabel?: string; moreLabel?: string; w?: number; h?: number; iconSize?: number; color?: string; size?: number; style?: StyleProp<ViewStyle> }) {
-  const b = (off: boolean | undefined, label: string, icon: string, on: () => void) =>
+// lessBin: − turns into a red bin (the last one: a tap removes it, as in the Call Center)
+export function Stepper({ value, onLess, onMore, lessOff, moreOff, lessBin, lessLabel = "Less", moreLabel = "More", w = 36, h = 36, iconSize = 17, color = C.ink2, size = 15, style }:
+  { value: ReactNode; onLess: () => void; onMore: () => void; lessOff?: boolean; moreOff?: boolean; lessBin?: boolean; lessLabel?: string; moreLabel?: string; w?: number; h?: number; iconSize?: number; color?: string; size?: number; style?: StyleProp<ViewStyle> }) {
+  const b = (off: boolean | undefined, label: string, icon: string, on: () => void, col = color) =>
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!off }} disabled={off} onPress={on}
-      style={({ pressed }) => [groupBtn(pressed), { width: w, height: h - 2 }]}><Icon name={icon} size={iconSize} color={off ? C.mut2 : color} /></Pressable>;
+      style={({ pressed }) => [groupBtn(pressed), { width: w, height: h - 2 }]}><Icon name={icon} size={iconSize} color={off ? C.mut2 : col} /></Pressable>;
   return <View style={[groupStyle(), { height: h }, style]}>
-    {b(lessOff, lessLabel, "minus", onLess)}<T w="s" size={size} style={{ minWidth: 28, textAlign: "center", fontVariant: ["tabular-nums"] }}>{value}</T>{b(moreOff, moreLabel, "plus", onMore)}</View>;
+    {lessBin ? b(lessOff, lessLabel, "trash", onLess, C.bad) : b(lessOff, lessLabel, "minus", onLess)}<T w="s" size={size} style={{ minWidth: 28, textAlign: "center", fontVariant: ["tabular-nums"] }}>{value}</T>{b(moreOff, moreLabel, "plus", onMore)}</View>;
 }
 /** Tremor Label: the name over a field */
 export const Label = ({ children, style }: { children?: ReactNode; style?: StyleProp<TextStyle> }) => <T size={13} color={C.ink2} style={style}>{children}</T>;
@@ -166,7 +167,7 @@ export function Tabs<K extends string>({ items, value, onChange, height = 40, st
     {items.map(([k, t, n]) => { const on = value === k; return (
       <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(k)}
         style={[{ flex: 1, height, borderRadius: R.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, paddingHorizontal: 8, borderWidth: 1, borderColor: on ? C.line : "transparent", backgroundColor: on ? C.surface : "transparent" }, on ? shadowXs : null]}>
-        <T w="m" size={size} color={on ? C.ink : C.mut} numberOfLines={1}>{t}</T>{n ? <T size={size - 2} color={C.mut}>{n}</T> : null}
+        <T w="m" size={size} color={on ? C.ink : C.mutStrong} numberOfLines={1}>{t}</T>{n ? <T size={size - 2} color={C.mutStrong}>{n}</T> : null}
       </Pressable>); })}
   </View>;
 }
@@ -188,8 +189,9 @@ export function Pad({ onKey, size = 72, flatFn, c = "Clear", round }: { onKey: (
   );
 }
 
+// a screen reader hears how many digits are in, and hears it again after each key
 export const Dots = ({ n, of = 5, navy }: { n: number; of?: number; navy?: boolean }) => (
-  <View style={{ flexDirection: "row", gap: 14 }}>
+  <View accessible accessibilityLabel={`${n} of ${of} digits entered`} accessibilityLiveRegion="polite" style={{ flexDirection: "row", gap: 14 }}>
     {Array.from({ length: of }, (_, i) => <View key={i} style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: i < n ? (navy ? C.navy : C.brand) : C.surface, borderWidth: navy ? 2 : 1.5, borderColor: i < n ? (navy ? C.navy : C.brand) : C.field }} />)}
   </View>
 );

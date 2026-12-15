@@ -22,7 +22,7 @@ const ToastViewport = React.forwardRef<
   <ToastPrimitives.Viewport
     ref={forwardedRef}
     className={cx(
-      "fixed right-0 top-0 z-9999 m-0 flex w-full max-w-[100vw] list-none flex-col gap-2 p-[var(--viewport-padding)] [--viewport-padding:_15px] sm:max-w-md sm:gap-4",
+      "fixed end-0 top-0 z-9999 m-0 flex w-full max-w-[100vw] list-none flex-col gap-2 p-[var(--viewport-padding)] [--viewport-padding:_15px] sm:max-w-md sm:gap-4",
       className,
     )}
     {...props}
@@ -133,7 +133,7 @@ const Toast = React.forwardRef<
             "flex flex-1 items-start gap-3 p-4",
             // border
             !disableDismiss || action
-              ? "border-r border-gray-200 dark:border-gray-800"
+              ? "border-e border-gray-200 dark:border-gray-800"
               : "",
           )}
         >
