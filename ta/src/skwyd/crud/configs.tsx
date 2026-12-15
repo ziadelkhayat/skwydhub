@@ -11,6 +11,9 @@ import { askYes } from "../ui/confirm-lib";
 import { PERMS } from "./perms";
 import { sb } from "@/lib/supabase";
 import { B, Note, OnOff, StoreForm } from "./cfg-ui";
+// Labels are kept in English here (these objects are built once, at load) and CrudPage shows them with t(); text made while the page
+// is open (cells, filter and field options, messages) calls t() itself. Only the Employees and Roles lists are translated so far.
+import { t as tr, nm, ltr } from "@/lib/i18n";
 
 const del = (r: Row) => !!r.deleted;
 const allDel: CrudCfg["tabs"] = [["all", "All", live], ["deleted", "Deleted", del]];
@@ -38,7 +41,7 @@ const yes = (v: string) => !/^(no|false|0|inactive|n)$/i.test(v.trim());
 /** one plan entry per CSV row (row numbers count the header as row 1) */
 function perRow(recs: Record<string, string>[], f: (v: Record<string, string>, nNew: number) => IoOp | string): { ops: IoOp[]; errs: string[] } {
   const ops: IoOp[] = [], errs: string[] = []; let n = 0;
-  recs.forEach((v, i) => { const r = f(v, n); if (typeof r === "string") errs.push(`Row ${i + 2}: ${r}`); else { ops.push(r); if (!r.id) n++; } });
+  recs.forEach((v, i) => { const r = f(v, n); if (typeof r === "string") errs.push(tr("Row {n}: {x}", { n: i + 2, x: r })); else { ops.push(r); if (!r.id) n++; } });
   return { ops, errs };
 }
 const nextSku = (s: S, col: string, pre: string, n: number) => { const b = sku(col, pre)(s); return pre + "-" + String(+b.split("-")[1] + n).padStart(4, "0"); };
@@ -106,26 +109,26 @@ const EMP_IO: IoSet[] = [
     imp: (recs, s) => { const seen = new Set<string>(), mails = new Set<string>();
       const ph = (v: string) => { const t = v.trim(); if (!t) return ""; if (t.startsWith("+")) return "+" + t.slice(1).replace(/\D/g, ""); const d = t.replace(/\D/g, ""); if (d.startsWith("00")) return "+" + d.slice(2); if (d.startsWith("961") && d.length >= 10) return "+" + d; return "+961" + d.replace(/^0+/, ""); };
       const dig = (v: unknown) => String((v as string | number | boolean | null | undefined) || "").replace(/\D/g, ""), dt = (v: string) => { const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(v) || /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(v); return !m ? null : m[1].length === 4 ? `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}` : `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`; };
-      const list = (v: string, all: Row[], what: string): string[] | string => { const out: string[] = []; for (const n of v.split(/[;|]/).map(x => x.trim()).filter(Boolean)) { const r = all.find(x => live(x) && low(x.name) === low(n)); if (!r) return `${what} "${n}" not found.`; out.push(r.id); } return out; };
+      const list = (v: string, all: Row[], what: string): string[] | string => { const out: string[] = []; for (const n of v.split(/[;|]/).map(x => x.trim()).filter(Boolean)) { const r = all.find(x => live(x) && low(x.name) === low(n)); if (!r) return tr(`${what} "{x}" not found.`, { x: n }); out.push(r.id); } return out; };
       return perRow(recs, v => {
         const phone = v.phone ? ph(v.phone) : "", old = phone ? s.users.find(u => live(u) && dig(u.phone) === dig(phone)) : v["employee number"] ? s.users.find(u => live(u) && low(u.employeeNo) === low(v["employee number"])) : undefined;
-        if (old && isAdminRow(old)) return "The owner and admins can't be changed by import.";
+        if (old && isAdminRow(old)) return tr("The owner and admins can't be changed by import.");
         const isNew = !old, d: Record<string, any> = {};
-        if (v.name) d.name = v.name; else if (isNew) return "Name is missing.";
-        if (phone) { if (dig(phone).length < 7) return `Phone "${v.phone}" isn't valid.`; if (seen.has(dig(phone))) return `${phone} is already earlier in the file.`; seen.add(dig(phone)); d.phone = phone; } else if (isNew) return "Phone is missing (employees sign in with it).";
-        if (v.email) { const e = low(v.email); if (mails.has(e) || s.users.some(u => live(u) && u.id !== old?.id && low(u.email) === e)) return `Another employee has the email ${e}.`; mails.add(e); d.email = e; }
+        if (v.name) d.name = v.name; else if (isNew) return tr("Name is missing.");
+        if (phone) { if (dig(phone).length < 7) return tr('Phone "{x}" isn\'t valid.', { x: ltr(v.phone) }); if (seen.has(dig(phone))) return tr("{x} is already earlier in the file.", { x: ltr(phone) }); seen.add(dig(phone)); d.phone = phone; } else if (isNew) return tr("Phone is missing (employees sign in with it).");
+        if (v.email) { const e = low(v.email); if (mails.has(e) || s.users.some(u => live(u) && u.id !== old?.id && low(u.email) === e)) return tr("Another employee has the email {x}.", { x: e }); mails.add(e); d.email = e; }
         if (v["employee number"]) d.employeeNo = v["employee number"]; if (v["job title"]) d.jobTitle = v["job title"];
-        for (const [k, f] of [["hire date", "hireDate"], ["birth date", "birthDate"]]) if (v[k]) { const x = dt(v[k]); if (!x) return `${k[0].toUpperCase() + k.slice(1)} "${v[k]}" isn't a date (use 2026-01-31 or 31/01/2026).`; d[f] = x; }
+        for (const [k, f] of [["hire date", "hireDate"], ["birth date", "birthDate"]]) if (v[k]) { const x = dt(v[k]); if (!x) return tr('{x} "{v}" isn\'t a date (use 2026-01-31 or 31/01/2026).', { x: tr(k[0].toUpperCase() + k.slice(1)), v: v[k] }); d[f] = x; }
         if (v["employment type"]) d.employmentType = /part/i.test(v["employment type"]) ? "part" : /temp/i.test(v["employment type"]) ? "temp" : /intern/i.test(v["employment type"]) ? "intern" : "full"; else if (isNew) d.employmentType = "full";
         if (v["pay type"]) d.payType = /hour/i.test(v["pay type"]) ? "hourly" : /da/i.test(v["pay type"]) ? "daily" : "monthly"; else if (isNew) d.payType = "monthly";
-        for (const [k, f] of [["pay rate", "payRate"], ["leave days", "leaveDays"]]) if (v[k]) { if (isNaN(+v[k]) || +v[k] < 0) return `${k[0].toUpperCase() + k.slice(1)} "${v[k]}" isn't a number of 0 or more.`; d[f] = +v[k]; }
+        for (const [k, f] of [["pay rate", "payRate"], ["leave days", "leaveDays"]]) if (v[k]) { if (isNaN(+v[k]) || +v[k] < 0) return tr('{x} "{v}" isn\'t a number of 0 or more.', { x: tr(k[0].toUpperCase() + k.slice(1)), v: v[k] }); d[f] = +v[k]; }
         if (v.roles) { const l = list(v.roles, s.roles, "Role"); if (typeof l === "string") return l; d.roleIds = l; d.roleId = l[0] || null; } else if (isNew) { d.roleIds = []; d.roleId = null; }
         if (v.stores) { const l = list(v.stores, s.branches, "Store"); if (typeof l === "string") return l; d.branchIds = l.length ? l : ["-"]; } else if (isNew) d.branchIds = ["-"];
         if (isNew) { d.active = true; d.language = "en"; }
         return { name: d.name || old!.name, col: "users", id: old?.id, newId: isNew ? "usr_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) : undefined, data: d };
       }); },
     // new employees and changed phones get their app login, as when one is added by hand
-    after: async () => { const { data: d, error } = await sb.functions.invoke("team-account", { body: { employeeId: "", all: true } }); if (error || d?.error) throw new Error(d?.error || "Imported, but the app logins couldn't be updated. Open an employee and save to retry."); } }];
+    after: async () => { const { data: d, error } = await sb.functions.invoke("team-account", { body: { employeeId: "", all: true } }); if (error || d?.error) throw new Error(d?.error || tr("Imported, but the app logins couldn't be updated. Open an employee and save to retry.")); } }];
 const INV_IO: IoSet[] = [
   { name: "products", head: ["Name", "Name Localized", "SKU", "Category", "Storage Unit", "Ingredient Unit", "Storage To Ingredient", "Costing Method", "Cost", "Barcode"],
     exp: s => s.inv_items.filter(live).map(r => [r.name, r.nameAr, r.sku, r.category, r.storageUnit, r.ingredientUnit, r.factor, r.costingMethod === "fixed" ? "Fixed" : "Transactions", r.cost, r.barcode]),
@@ -428,10 +431,10 @@ export const CRUD: Record<string, CrudCfg> = {
   },
   users: {
     col: "users", title: "Employees", one: "Employee", scope: { store: r => r.branchIds || [] }, needs: ["roles", "branches", "settings"], detail: "/employee", io: EMP_IO,
-    filters: s => { const tg: any = s.settings.find(x => x.id === "tags") || {}, on = (tg.on || {}).user || {}, YN: [string, string][] = [["yes", "Yes"], ["no", "No"]];
+    filters: s => { const tg: any = s.settings.find(x => x.id === "tags") || {}, on = (tg.on || {}).user || {}, YN: [string, string][] = [["yes", tr("Yes")], ["no", tr("No")]];
       const rolesOf = (r: Row) => r.roleIds?.length ? r.roleIds : r.roleId ? [r.roleId] : [], brOf = (r: Row) => (r.branchIds || []).filter((b: string) => b && b !== "-");
       return [{ k: "name", l: "Name", get: r => r.name }, { k: "no", l: "Employee Number", get: r => r.employeeNo }, { k: "email", l: "Email", get: r => r.email }, { k: "phone", l: "Phone", get: r => String(r.phone || "").replace(/\s/g, "") },
-        { k: "role", l: "Role", t: "multi", opts: s.roles.filter(live).map(x => [x.id, x.name]), get: r => rolesOf(r) },
+        { k: "role", l: "Role", t: "multi", opts: s.roles.filter(live).map(x => [x.id, nm(x)]), get: r => rolesOf(r) },
         { k: "tag", l: "Tag", t: "multi", opts: (tg.list || []).filter((t: any) => t.type === "user" && !t.deleted).map((t: any) => [t.id, t.name]), get: r => on[r.id] || [] },
         { k: "verified", l: "Email Verified", t: "multi", opts: YN, get: r => r.email && r.userId ? "yes" : "no" },
         { k: "hasBr", l: "Has Stores", t: "multi", opts: YN, get: r => brOf(r).length ? "yes" : "no" },
@@ -443,19 +446,19 @@ export const CRUD: Record<string, CrudCfg> = {
     search: r => r.name + " " + (r.email || "") + " " + (r.phone || "") + " " + (r.employeeNo || "") + " " + (r.jobTitle || ""),
     cols: [{ h: "Name", cell: r => <><B>{r.name}</B>{r.employeeNo ? <span className="ms-1.5 text-xs text-gray-500 dark:text-gray-400">{r.employeeNo}</span> : null}</> },
       { h: "Job Title", cell: r => r.jobTitle || "—" },
-      { h: "Console Access", cell: r => r.email ? <Badge variant={r.userId ? "success" : "neutral"}>{r.userId ? "Active" : "Invited"}</Badge> : <Badge variant="neutral">Inactive</Badge> },
-      { h: "App Access", cell: r => <Badge variant={r.hasPin ? "success" : "neutral"}>{r.hasPin ? "Active" : "Inactive"}</Badge> },
-      { h: "Roles", cell: (r, s) => (r.roleIds?.length ? r.roleIds : r.roleId ? [r.roleId] : []).map((id: string) => s.roles.find(x => x.id === id)?.name || "—").join(", ") || "—" }],
+      { h: "Console Access", cell: r => r.email ? <Badge variant={r.userId ? "success" : "neutral"}>{tr(r.userId ? "Active" : "Invited")}</Badge> : <Badge variant="neutral">{tr("Inactive")}</Badge> },
+      { h: "App Access", cell: r => <Badge variant={r.hasPin ? "success" : "neutral"}>{tr(r.hasPin ? "Active" : "Inactive")}</Badge> },
+      { h: "Roles", cell: (r, s) => (r.roleIds?.length ? r.roleIds : r.roleId ? [r.roleId] : []).map((id: string) => { const x = s.roles.find(y => y.id === id); return x ? nm(x) : "—"; }).join(", ") || "—" }],
     fields: [{ k: "@a", l: "Account", t: "head" }, { k: "name", l: "Name", req: true, ph: "The employee's full name." },
-      { k: "language", l: "Language", t: "select", opts: () => [["en", "English"], ["ar", "Arabic"]], def: "en" },
+      { k: "language", l: "Language", t: "select", opts: () => [["en", tr("English")], ["ar", tr("Arabic")]], def: "en" },
       { k: "phone", l: "Phone Number", t: "phone", req: true, note: "Employees sign in to the SKWYD apps with this number." },
       { k: "email", l: "Email", ph: "Needed only to log in to the back office" },
       { k: "pin", l: "Login PIN", t: "pin", note: "A unique 5-digit PIN the user types to sign in on the cashier app." },
       { k: "displayLocalized", l: "Display localized names", t: "chk", def: false },
       { k: "@e", l: "Employment", t: "head" }, { k: "employeeNo", l: "Employee Number", ph: "e.g. 1024" }, { k: "jobTitle", l: "Job Title", ph: "e.g. Cashier" },
       { k: "hireDate", l: "Hire Date", t: "date" }, { k: "birthDate", l: "Date Of Birth", t: "date" },
-      { k: "employmentType", l: "Employment Type", t: "select", req: true, opts: () => [["full", "Full Time"], ["part", "Part Time"], ["temp", "Temporary"], ["intern", "Intern"]] },
-      { k: "payType", l: "Pay Type", t: "select", req: true, opts: () => [["monthly", "Monthly Salary"], ["hourly", "Hourly Rate"], ["daily", "Daily Rate"]] },
+      { k: "employmentType", l: "Employment Type", t: "select", req: true, opts: () => [["full", tr("Full Time")], ["part", tr("Part Time")], ["temp", tr("Temporary")], ["intern", tr("Intern")]] },
+      { k: "payType", l: "Pay Type", t: "select", req: true, opts: () => [["monthly", tr("Monthly Salary")], ["hourly", tr("Hourly Rate")], ["daily", tr("Daily Rate")]] },
       { k: "payRate", l: "Pay Rate", cur: true, t: "number", ph: "Per month, hour or day" }, { k: "leaveDays", l: "Annual Leave Days", t: "number", ph: "e.g. 15 a year" },
       { k: "socialSecurity", l: "Registered for social security (payroll deducts it)", t: "chk", def: false },
       { k: "@c", l: "Emergency Contact", t: "head" }, { k: "emergencyName", l: "Contact Name" }, { k: "emergencyPhone", l: "Contact Phone", t: "phone" },
@@ -463,29 +466,29 @@ export const CRUD: Record<string, CrudCfg> = {
     prep: async (data, id, s) => {
       const pin = data.pin; delete data.pin;
       const pn = (v: any) => String(v || "").replace(/\D/g, "");
-      if (data.phone && s.users.some(x => live(x) && x.id !== id && pn(x.phone) === pn(data.phone))) return "Another employee has this phone number. Each employee signs in with their own number.";
+      if (data.phone && s.users.some(x => live(x) && x.id !== id && pn(x.phone) === pn(data.phone))) return tr("Another employee has this phone number. Each employee signs in with their own number.");
       if (id) delete data.roleIds; else { data.roleIds = []; data.roleId = null; data.active = true; data.branchIds = ["-"]; data.id = "usr_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
       if (data.email) data.email = String(data.email).toLowerCase();
-      if (data.email && s.users.some(u => u.id !== id && live(u) && String(u.email || "").toLowerCase() === data.email)) return "Another user already has this email.";
-      if (pin) { if (!/^\d{5}$/.test(pin)) return "The Login PIN must be exactly 5 digits.";
+      if (data.email && s.users.some(u => u.id !== id && live(u) && String(u.email || "").toLowerCase() === data.email)) return tr("Another user already has this email.");
+      if (pin) { if (!/^\d{5}$/.test(pin)) return tr("The Login PIN must be exactly 5 digits.");
         const myId = id || data.id;
-        for (const u of s.users.filter(u => live(u) && u.id !== myId && u.pinHash)) if (await pinHash(u.id, pin) === u.pinHash || await pinHash(u.id, pin.slice(0, 4)) === u.pinHash) return "This PIN clashes with another user's PIN. Pick a different one (Generate).";
+        for (const u of s.users.filter(u => live(u) && u.id !== myId && u.pinHash)) if (await pinHash(u.id, pin) === u.pinHash || await pinHash(u.id, pin.slice(0, 4)) === u.pinHash) return tr("This PIN clashes with another user's PIN. Pick a different one (Generate).");
         data.pinHash = await pinHash(myId, pin); }
     },
-    saved: async (old, data) => { const call = async (body: any) => { const { data: d, error } = await sb.functions.invoke("team-account", { body }); if (error || d?.error) throw new Error(d?.error || "Couldn't save the login."); };
+    saved: async (old, data) => { const call = async (body: any) => { const { data: d, error } = await sb.functions.invoke("team-account", { body }); if (error || d?.error) throw new Error(d?.error || tr("Couldn't save the login.")); };
       if (!old) await call({ employeeId: "", all: true }); else if (old.phone !== data.phone) await call({ employeeId: old.id }); },
   },
   roles: {
     col: "roles", title: "Roles", one: "Role", needs: ["users"], tabs: [["all", "All", live]], noSearch: true,
     filters: s => [fName, { k: "emp", l: "Employees", t: "multi", opts: s.users.filter(u => live(u) && !isAdminRow(u)).map(u => [u.id, u.name]), get: r => s.users.filter(u => live(u) && (u.roleIds?.length ? u.roleIds : u.roleId ? [u.roleId] : []).includes(r.id)).map(u => u.id) }],
-    cols: [{ h: "Name", cell: r => <><B>{r.name}</B>{r.description ? <span className="block text-xs text-gray-500 dark:text-gray-400">{r.description}</span> : null}</> },
-      { h: "Back Office", cell: r => { const n = (r.permissions || []).filter((p: string) => p.startsWith("bo_")).length; return n ? (r.permissions.includes("bo_manage") ? <Badge variant="success">Full admin</Badge> : n + " areas") : <Note>No access</Note>; } },
-      { h: "POS", cell: r => { const n = (r.permissions || []).filter((p: string) => p.startsWith("pos_")).length; return n ? n + " permissions" : <Note>No access</Note>; } },
+    cols: [{ h: "Name", cell: r => <><B>{nm(r)}</B>{r.description ? <span className="block text-xs text-gray-500 dark:text-gray-400">{r.description}</span> : null}</> },
+      { h: "Back Office", cell: r => { const n = (r.permissions || []).filter((p: string) => p.startsWith("bo_")).length; return n ? (r.permissions.includes("bo_manage") ? <Badge variant="success">{tr("Full admin")}</Badge> : n === 1 ? tr("1 area") : tr("{n} areas", { n })) : <Note>{tr("No access")}</Note>; } },
+      { h: "POS", cell: r => { const n = (r.permissions || []).filter((p: string) => p.startsWith("pos_")).length; return n ? (n === 1 ? tr("1 permission") : tr("{n} permissions", { n })) : <Note>{tr("No access")}</Note>; } },
       { h: "Employees", cell: (r, s) => s.users.filter(u => live(u) && ((u.roleIds || []).includes(r.id) || u.roleId === r.id)).length, num: true }],
     fields: [{ k: "name", l: "Name", req: true, ph: "The name of the role in the organization." }, { k: "nameAr", l: "Name Localized", ph: "The localized name in a 2nd language" },
-      { k: "permissions", l: "Authorities", t: "multi", opts: () => PERMS.map(p => p[0].startsWith("@") ? [p[0], p[0]] as [string, string] : [p[0], p[1]] as [string, string]) }],
+      { k: "permissions", l: "Authorities", t: "multi", opts: () => PERMS.map(p => p[0].startsWith("@") ? [p[0], p[0]] as [string, string] : [p[0], tr(p[1])] as [string, string]) }],
     unique: "name",
-    canDelete: (r, s) => { const n = s.users.filter(u => !u.deleted && ((u.roleIds || []).includes(r.id) || u.roleId === r.id)).length; return n ? `This role is used by ${n} employee${n === 1 ? "" : "s"}. Remove it from ${n === 1 ? "that employee" : "those employees"} first.` : ""; },
+    canDelete: (r, s) => { const n = s.users.filter(u => !u.deleted && ((u.roleIds || []).includes(r.id) || u.roleId === r.id)).length; return !n ? "" : n === 1 ? tr("This role is used by 1 employee. Remove it from that employee first.") : tr("This role is used by {n} employees. Remove it from those employees first.", { n }); },
   },
   "inv-items": {
     col: "inv_items", title: "Inventory Products", one: "Product", needs: ["inv_categories", "suppliers", "settings"], detail: "/inv-item", urlFilter: ["icat", "category"], io: INV_IO,
