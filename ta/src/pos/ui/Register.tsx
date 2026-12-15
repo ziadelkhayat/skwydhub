@@ -709,7 +709,7 @@ const Sum = ({ l, r }: { l: string; r: string }) => <div className="flex justify
 const NavB = ({ icon: Ic, label, onClick, n, pre }: { icon: RemixiconComponentType; label: string; onClick: () => void; n?: number; pre?: () => void }) => (
   <Button type="button" variant="ghost" onClick={() => { pre?.(); onClick(); }} className="h-full flex-auto gap-2 px-2 text-gray-700 dark:text-gray-300">
     <Ic className="size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />{label}
-    {n ? <Badge variant="error" className="absolute right-3 top-1.5 min-w-6 justify-center tabular-nums">{n}</Badge> : null}</Button>);
+    {n ? <Badge variant="error" className="min-w-6 shrink-0 justify-center tabular-nums">{n}</Badge> : null}</Button>);
 
 // a menu tile: a Tremor card with the photo across its top (cropped to fit), the name on up to 3 lines and the price in blue;
 // without a photo: a small tinted initial, the name larger and the price under it (same size, so the grid and motion stay put)

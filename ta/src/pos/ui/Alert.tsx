@@ -4,7 +4,7 @@
 import { toast, useToast } from "@/components/tremor/lib/useToast";
 import { useEffect, useRef, useState } from "react";
 import kv from "../lib/kv";
-import { money } from "../lib/pos";
+import { money, pinsOn } from "../lib/pos";
 import { useStore } from "../lib/store-lib";
 import { note } from "./notify";
 import { autoTakes, ctxOf, openIt, takeOrderNo, waiting } from "./alert-lib";
@@ -45,7 +45,7 @@ export function AlertBanner() {
   useEffect(() => () => audio.current?.pause(), []);
   const edit = o?.editRequest?.status === "pending" && o.status !== "pending";
   const what = !o ? "" : (edit ? "Order edit" : "New " + (o.channel === "callcenter" ? "call center" : o.channel === "web" || o.channel === "online" ? "web" : "API") + " order") + " · " + (o.type === "delivery" ? "Delivery" : "Pickup") + (list.length > 1 ? ` (+${list.length - 1} more)` : "");
-  const desc = !o ? "" : [o.customerName, (o.items || []).length + " items", money(S, o.total)].filter(Boolean).join(" · ") + (!cashier ? " · Sign in to accept" : "");
+  const desc = !o ? "" : [o.customerName, (o.items || []).length + " items", money(S, o.total)].filter(Boolean).join(" · ") + (!cashier && pinsOn(S) ? " · Sign in to accept" : "");
   // a Tremor Toast that stays until the orders are taken: Open opens Pickup & Delivery. The Toaster shows one toast at a time, so after another
   // message it comes back; closed with Close, it comes back when another order comes in (the sound keeps ringing while orders wait)
   const { toasts } = useToast(), mine = useRef<{ id: string; key: string } | null>(null), closedKey = useRef(""), openRef = useRef(() => {}); openRef.current = () => { if (o) openIt(o); };
