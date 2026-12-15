@@ -290,3 +290,6 @@ html.bo [data-centered] h3.uppercase { display: none; }
 html.bo [data-centered] .grid { grid-template-columns: minmax(0, 1fr) !important; row-gap: 24px !important; }
 html.bo [data-centered] [class*="space-y-"] > section { margin-top: 24px !important; }
 html.bo [data-centered] [class*="space-y-"] > section:first-child { margin-top: 0 !important; }
+html.bo [data-centered] { padding: 0 !important; }
+html.bo [data-centered] > * { margin: 0 !important; width: 100% !important; }
+html.bo [data-centered] > :not(:first-child):not(:last-child) { padding: 24px !important; }
