@@ -15,6 +15,8 @@ import { Switch } from "@/components/tremor/Switch";
 import { newId, put } from "@/lib/db";
 import { money, sym, openWin } from "@/lib/util";
 import { useState } from "react";
+import { FiltersButton, ListFilters, type FDef, type FVals } from "../ui/ListFilters";
+import { applyF } from "../ui/filters-lib";
 import { useNavigate, useSearchParams } from "react-router";
 import { type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
@@ -46,7 +48,7 @@ const SECS: Sec[] = [
 export default function DiscountsPage() {
   const s = useS(["settings", "branches", "categories", "products"]);
   const [sp] = useSearchParams(), nav = useNavigate(), id = sp.get("id");
-  const [tab, setTab] = useState("all"), [form, setForm] = useState<any>(undefined), [sorting, setSorting] = useState(false);
+  const [tab, setTab] = useState("all"), [form, setForm] = useState<any>(undefined), [sorting, setSorting] = useState(false), [F, setF] = useState<FVals>({}), [fOpen, setFOpen] = useState(false);
   if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const list: any[] = (s.settings.find(x => x.id === "discounts") as any)?.list || [];
   const saveList = async (l: any[]) => { try { await put("settings", "discounts", { list: l }); return true; } catch { toast("Couldn't save. Only the owner or an admin can change discounts.", "error"); return false; } };
@@ -64,7 +66,10 @@ export default function DiscountsPage() {
   if (open) return <DiscountPage d={open} s={s} back={() => nav("/discounts")} patch={p => patch(open.id, p)} form={head => <DiscountForm key={open.id} d={open} list={list} inline={head} onClose={() => {}} onSave={saveList}
     onDelete={async () => { if (!inUse(open.id) && await patch(open.id, { deleted: true })) { toast("Discount deleted"); void nav("/discounts"); } }} />} />;
   const del = tab === "deleted";
-  const rows = list.filter(d => !!d.deleted === del);   // in the saved order (Sort), which the POS uses too
+  // the Foodics discount filter: Name, Reference, Qualification, Discount Type, Taxable
+  const defs: FDef[] = [{ k: "name", l: "Name", get: d => d.name }, { k: "ref", l: "Reference", get: d => d.reference }, { k: "qual", l: "Qualification", t: "multi", opts: QUAL, get: d => d.qualification || "order" },
+    { k: "type", l: "Discount Type", t: "multi", opts: [["fixed", "Fixed"], ["pct", "Percentage"]], get: d => d.type === "fixed" ? "fixed" : "pct" }, { k: "tax", l: "Taxable", t: "multi", opts: [["yes", "Yes"], ["no", "No"]], get: d => d.taxable ? "yes" : "no" }];
+  const rows = applyF(list.filter(d => !!d.deleted === del), defs, F);   // in the saved order (Sort), which the POS uses too
   return (
     <>
       <PageBreadcrumb pageTitle="Discounts" />
@@ -77,7 +82,8 @@ export default function DiscountsPage() {
           { id: "amt", title: "Discount", num: true, value: d => amtLbl(d) },
           { id: "color", title: "Tile Color", value: d => d.color || "", cell: d => <Swatch value={d.color} /> },
         ]}
-        toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["deleted", "Deleted"]]} />}
+        toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", document.documentElement.classList.contains("bo") ? "General" : "All"], ["deleted", "Deleted"]]} />}
+        tools={<FiltersButton F={F} onClear={() => setF({})} onClick={() => setFOpen(true)} />}
         actions={<>{!del && <Button type="button" variant="secondary" className="h-[30px] py-1" onClick={() => setSorting(true)}>Sort</Button>}<Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setForm(null)}><MdAdd className="size-4" />Create Discount</Button></>}
         onRowClick={del ? undefined : d => openWin("/discounts?id=" + d.id)}
         rowActions={del ? [{ label: "Restore", onSelect: async d => { if (await patch(d.id, { deleted: false })) toast("Discount restored"); } }]
@@ -85,6 +91,7 @@ export default function DiscountsPage() {
         empty={<EmptyState text={del ? "No deleted discounts" : "No discounts yet"} />}
       />
       {dlg}
+      <ListFilters open={fOpen} defs={defs} F={F} onApply={x => { setF(x); setFOpen(false); }} onClose={() => setFOpen(false)} />
       {sorting && <ReorderDialog title="Sort Discounts" items={list.filter(d => !d.deleted).map(d => ({ id: d.id, name: d.name }))} onClose={() => setSorting(false)}
         onSave={async ids => { const ok = await saveList([...ids.map(i => list.find(d => d.id === i)), ...list.filter(d => d.deleted)]); if (ok) toast("Order saved"); return ok; }} />}
     </>

@@ -20,6 +20,8 @@ import { sb } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
 import { coSet, money, openWin, sym } from "@/lib/util";
 import { useEffect, useState } from "react";
+import { FiltersButton, ListFilters, type FDef, type FVals } from "../ui/ListFilters";
+import { applyF } from "../ui/filters-lib";
 import { live } from "../crud/crud-lib";
 import { askYes } from "../ui/confirm-lib";
 import { DateInput } from "../ui/DateInput";
@@ -113,13 +115,16 @@ export function LoyaltyPage() {
 /* ---------------- Gift Cards ---------------- */
 export function GiftCardsPage() {
   const sets = useCol("settings"), cats = useCol("categories");
-  const [tab, setTab] = useState("all"), [form, setForm] = useState<any>(undefined), [check, setCheck] = useState(false);
+  const [tab, setTab] = useState("all"), [form, setForm] = useState<any>(undefined), [check, setCheck] = useState(false), [F, setF] = useState<FVals>({}), [fOpen, setFOpen] = useState(false);
   if (!sets || !cats) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const list: any[] = doc(sets, "gift_cards").list || [], del = tab === "deleted";
   const save = (l: any[]) => saveEntries("gift_cards", l, "gift cards");
   const catOpts = cats.filter(c => live(c) && !c.channel).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
   // Foodics tabs: All · Active · Inactive · Deleted
-  const rows = list.filter(g => !!g.deleted === del && (tab !== "active" || g.active !== false) && (tab !== "inactive" || g.active === false)).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  // the Foodics gift card filter: Name, SKU, Category, Pricing Method
+  const defs: FDef[] = [{ k: "name", l: "Name", get: g => g.name }, { k: "sku", l: "SKU", get: g => g.sku }, { k: "cat", l: "Category", t: "multi", opts: catOpts.map(c => [c.id, c.name] as [string, string]), get: g => g.categoryId },
+    { k: "price", l: "Pricing Method", t: "multi", opts: [["fixed", "Fixed Price"], ["open", "Open Price"]], get: g => g.pricing === "open" ? "open" : "fixed" }];
+  const rows = applyF(list, defs, F).filter(g => !!g.deleted === del && (tab !== "active" || g.active !== false) && (tab !== "inactive" || g.active === false)).sort((a, b) => String(a.name).localeCompare(String(b.name)));
   return (
     <>
       <PageBreadcrumb pageTitle="Gift Cards" />
@@ -133,6 +138,7 @@ export function GiftCardsPage() {
           { id: "Price", title: "Price", num: true, cell: g => <>{g.pricing === "open" ? "—" : money(+g.price || 0)}</> },
         ]}
         toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["active", "Active"], ["inactive", "Inactive"], ["deleted", "Deleted"]]} />}
+        tools={<FiltersButton F={F} onClear={() => setF({})} onClick={() => setFOpen(true)} />}
         actions={<><Button type="button" variant="secondary" className="gap-2 h-[30px] py-1" onClick={() => setCheck(true)}><MdSearch className="size-4" />Check Balance</Button><Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setForm(null)}><MdAdd className="size-4" />Create Gift Card</Button></>}
         onRowClick={del ? undefined : g => { setForm(g); }}
         rowActions={[...(del ? [{ label: "Restore", onSelect: (g: any) => (async () => { if (await save([{ id: g.id, deleted: false }])) toast("Gift card restored"); })() }] : []), ...(del ? [] : [{ label: "Open", onSelect: (g: any) => { setForm(g); } }])]}
@@ -140,6 +146,7 @@ export function GiftCardsPage() {
       />
       {form !== undefined && <GiftForm g={form} list={list} cats={catOpts} save={save} onClose={() => setForm(undefined)} />}
       {check && <GiftCheck onClose={() => setCheck(false)} />}
+      <ListFilters open={fOpen} defs={defs} F={F} onApply={x => { setF(x); setFOpen(false); }} onClose={() => setFOpen(false)} />
     </>
   );
 }
@@ -219,14 +226,16 @@ const dsAmt = (d: any) => d.open ? (d.type === "fixed" ? "Open amount" : "Open %
 
 export function CouponsPage() {
   const sets = useCol("settings");
-  const [tab, setTab] = useState("all"), [form, setForm] = useState<{ c: any; bulk: boolean } | null>(null), [counts, setCounts] = useState<Record<string, number> | null>(null);
+  const [tab, setTab] = useState("all"), [form, setForm] = useState<{ c: any; bulk: boolean } | null>(null), [counts, setCounts] = useState<Record<string, number> | null>(null), [F, setF] = useState<FVals>({}), [fOpen, setFOpen] = useState(false);
   useEffect(() => { let on = true; void sb.rpc("skwyd_coupon_counts").then(r => { if (!on) return; if (r.error) toast("Couldn't load the coupon uses.", "error"); else setCounts((r.data as any) || {}); }); return () => { on = false; }; }, []);
   if (!sets) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const list: any[] = doc(sets, "coupons").list || [], discs: any[] = doc(sets, "discounts").list || [], del = tab === "deleted";
   const save = (l: any[]) => saveEntries("coupons", l, "coupons");
   const status = (c: any) => c.active === false ? "Inactive" : c.end && c.end < today() ? "Expired" : c.start && c.start > today() ? "Scheduled" : c.maxUses && (counts?.[c.id] || 0) >= c.maxUses ? "Used Up" : "Active";
   const color = (s: string) => s === "Active" ? "success" : s === "Expired" || s === "Used Up" ? "error" : s === "Scheduled" ? "warning" : "neutral";
-  const rows = list.filter(c => !!c.deleted === del && (tab !== "active" || c.active !== false) && (tab !== "inactive" || c.active === false)).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  // the Foodics coupon filter: Name, Code, Discount
+  const defs: FDef[] = [{ k: "name", l: "Name", get: c => c.name }, { k: "code", l: "Code", get: c => c.code }, { k: "disc", l: "Discount", t: "multi", opts: discs.filter(d => !d.deleted).map(d => [d.id, d.name] as [string, string]), get: c => c.discountId }];
+  const rows = applyF(list, defs, F).filter(c => !!c.deleted === del && (tab !== "active" || c.active !== false) && (tab !== "inactive" || c.active === false)).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
   return (
     <>
       <PageBreadcrumb pageTitle="Coupons" />
@@ -244,11 +253,13 @@ export function CouponsPage() {
           { id: "Status", title: "Status", cell: c => { const st = status(c); return <><Badge variant={color(st) as any}>{st}</Badge></>; } },
         ]}
         toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["active", "Active"], ["inactive", "Inactive"], ["deleted", "Deleted"]]} />}
+        tools={<FiltersButton F={F} onClear={() => setF({})} onClick={() => setFOpen(true)} />}
         actions={<><Button type="button" variant="secondary" className="h-[30px] py-1" onClick={() => setForm({ c: null, bulk: true })}>Bulk Create</Button><Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setForm({ c: null, bulk: false })}><MdAdd className="size-4" />Create Coupon</Button></>}
         onRowClick={del ? undefined : c => { setForm({ c, bulk: false }); }}
         rowActions={[...(del ? [{ label: "Restore", onSelect: (c: any) => (async () => { if (await save([{ id: c.id, deleted: false }])) toast("Coupon restored"); })() }] : []), ...(del ? [] : [{ label: "Open", onSelect: (c: any) => { setForm({ c, bulk: false }); } }])]}
         empty={<EmptyState text={del ? "No deleted coupons" : "Create coupons that your customers can use to get discounts on orders."} />}
       />
+      <ListFilters open={fOpen} defs={defs} F={F} onApply={x => { setF(x); setFOpen(false); }} onClose={() => setFOpen(false)} />
       {form && <CouponForm c={form.c} bulk={form.bulk} list={list} discs={discs} save={save} onClose={() => setForm(null)} />}
     </>
   );
