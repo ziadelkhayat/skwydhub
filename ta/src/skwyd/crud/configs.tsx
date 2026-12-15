@@ -206,7 +206,7 @@ export async function pinHash(id: string, pin: string) { const b = await crypto.
 
 export const CRUD: Record<string, CrudCfg> = {
   categories: {
-    col: "categories", title: "Categories", one: "Category", needs: ["products", "settings"], io: CAT_IO,
+    emptyNote: "Start managing your menu by creating categories for your items, combos and gift cards.", col: "categories", title: "Categories", one: "Category", needs: ["products", "settings"], io: CAT_IO,
     canDelete: (r, s) => { const n = s.products.filter(p => live(p) && p.categoryId === r.id).length;
       return n ? `Can't delete ${r.name}. ${n} item${n > 1 ? "s are" : " is"} in this category. Move ${n > 1 ? "them" : "it"} to another category first.` : ""; },
     filters: () => [{ k: "name", l: "Name", get: r => r.name + " " + (r.nameAr || "") }, { k: "ref", l: "Reference", get: r => r.reference }, { k: "created", l: "Created After", t: "date", get: r => r.createdAt }],
@@ -221,7 +221,7 @@ export const CRUD: Record<string, CrudCfg> = {
     fields: [{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name Localized" }, { k: "reference", l: "Reference" }, { k: "imageUrl", l: "Image", t: "image" }],
   },
   products: {
-    col: "products", title: "Items", one: "Item", bulkEdit: true, needs: ["categories", "tax_groups", "modifiers", "settings", "inv_items"], detail: "/item", urlFilter: ["cat", "categoryId"], io: ITEM_IO,
+    emptyNote: "Items are the sellable products or services in your business. An item belongs to one category and can have multiple tags.", col: "products", title: "Items", one: "Item", bulkEdit: true, needs: ["categories", "tax_groups", "modifiers", "settings", "inv_items"], detail: "/item", urlFilter: ["cat", "categoryId"], io: ITEM_IO,
     canDelete: (r, s) => { const p = s.products.find(x => live(x) && x.id !== r.id && (x.variants || []).some((v: any) => v.productId === r.id));
       return p ? `Can't delete ${r.name}. It's a variant of ${p.name}. Remove it from ${p.name}'s variants first.` : ""; },
     kids: (r, s) => (r.variants || []).map((v: any) => s.products.find(x => x.id === v.productId && live(x))).filter(Boolean) as Row[],
@@ -261,7 +261,7 @@ export const CRUD: Record<string, CrudCfg> = {
   },
   // Catalog → Combos: an item with choice groups (products.combo); its price, tax group, store prices and menus are an item's
   combos: {
-    col: "products", title: "Combos", one: "Combo", needs: ["categories", "tax_groups", "settings"], detail: "/item",
+    emptyNote: "Using Combos, you can sell a specified set of items together for a different price than if they were sold separately.", col: "products", title: "Combos", one: "Combo", needs: ["categories", "tax_groups", "settings"], detail: "/item",
     // Foodics combo tabs: All · Active · Inactive · Deleted
     tabs: ([["all", "All", live], ["active", "Active", (r: Row) => live(r) && r.active !== false], ["inactive", "Inactive", (r: Row) => live(r) && r.active === false], ["deleted", "Deleted", del]] as CrudCfg["tabs"])!.map(([k, l, f]) => [k, l, (r: Row) => f(r) && !!r.combo]) as CrudCfg["tabs"],
     filters: s => [{ k: "name", l: "Name", get: r => r.name + " " + (r.nameAr || "") }, { k: "sku", l: "SKU", get: r => r.sku },
@@ -287,7 +287,7 @@ export const CRUD: Record<string, CrudCfg> = {
     prep: (data, id) => { if (!id) Object.assign(data, { combo: { groups: [] }, pricingMethod: "fixed", costingMethod: "ingredients", sellingMethod: "unit", ingredients: [] }); },
   },
   modifiers: {
-    col: "modifiers", title: "Modifiers", one: "Modifier", needs: ["modifier_options", "products"], tabs: allDel, detail: "/modifier", boEdit: true, io: MOD_IO,
+    emptyNote: "Modifiers contain additional options to an item, like Extra Cheese, Double Patty, etc. Create a Modifier here such as Sauces and add its options.", col: "modifiers", title: "Modifiers", one: "Modifier", needs: ["modifier_options", "products"], tabs: allDel, detail: "/modifier", boEdit: true, io: MOD_IO,
     canDelete: (r, s) => { const n = s.products.filter(p => live(p) && (p.modifiers || []).some((l: any) => l.modifierId === r.id)).length;
       return n ? `Can't delete ${r.name}. ${n} item${n > 1 ? "s use" : " uses"} this modifier. Remove it from ${n > 1 ? "those items" : "that item"} first.` : ""; },
     filters: () => [{ k: "name", l: "Name", get: r => r.name + " " + (r.nameAr || "") }, { k: "ref", l: "Reference", get: r => r.reference }, { k: "created", l: "Created After", t: "date", get: r => r.createdAt }],
@@ -299,7 +299,7 @@ export const CRUD: Record<string, CrudCfg> = {
     unique: "name",
   },
   "modifier-options": {
-    col: "modifier_options", title: "Modifier Options", one: "Modifier Option", bulkEdit: true, needs: ["modifiers", "tax_groups", "inv_items", "settings"], tabs: allDel, urlFilter: ["mod", "modifierId"], detail: "/option", io: OPTION_IO,
+    emptyNote: "Modifier options are the additional customizations you can add to items. They can be free or paid, required or optional, however you need.", col: "modifier_options", title: "Modifier Options", one: "Modifier Option", bulkEdit: true, needs: ["modifiers", "tax_groups", "inv_items", "settings"], tabs: allDel, urlFilter: ["mod", "modifierId"], detail: "/option", io: OPTION_IO,
     filters: s => { const al: any = s.settings.find(x => x.id === "allergens") || {}, alls: string[] = Array.isArray(al.list) ? al.list : [...new Set(s.modifier_options.flatMap(o => o.allergens || []))] as string[];
       return [{ k: "name", l: "Name", get: r => r.name + " " + (r.nameAr || "") }, { k: "mod", l: "Modifiers", t: "multi", opts: s.modifiers.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(m => [m.id, m.name]), get: r => r.modifierId },
         { k: "sku", l: "SKU", get: r => r.sku },
@@ -319,7 +319,7 @@ export const CRUD: Record<string, CrudCfg> = {
       { k: "cost", l: "Fixed Cost", cur: true, t: "number", req: true, when: { k: "costingMethod", is: "fixed" } }],
   },
   variants: {
-    col: "variant_sets", title: "Variants", one: "Variant", needs: ["products"], tabs: allDel,
+    emptyNote: "Variants let one item come in several sizes or flavours, each with its own price.", col: "variant_sets", title: "Variants", one: "Variant", needs: ["products"], tabs: allDel,
     filters: () => [fName, { k: "opt", l: "Option", get: r => (r.options || []).join(" ") }, fCreated],
     search: r => r.name + " " + (r.options || []).join(" "),
     cols: [{ h: "Name", cell: nameCell }, { h: "Options", cell: r => <span className="flex flex-wrap gap-1.5">{(r.options || []).map((o: string) => <Badge variant="neutral" key={o}>{o}</Badge>)}</span> },
@@ -332,14 +332,14 @@ export const CRUD: Record<string, CrudCfg> = {
     canDelete: (r, s) => { const used = s.products.filter(p => live(p) && p.variantSetId === r.id); return used.length ? `This variant set is used by ${used.length} product${used.length === 1 ? "" : "s"}. Remove it from those products first.` : ""; },
   },
   brands: {
-    col: "brands", title: "Brands", one: "Brand", needs: ["branches"], tabs: allDel, detail: "/brand",
+    emptyNote: "Create a brand for each concept you run. Every store, menu and ordering page belongs to a brand.", col: "brands", title: "Brands", one: "Brand", needs: ["branches"], tabs: allDel, detail: "/brand",
     filters: () => [fName, fCreated],
     cols: [{ h: "Brand", cell: nameCell }, { h: "Stores", cell: (r, s) => s.branches.filter(b => live(b) && b.brandId === r.id).length, num: true }],
     fields: [{ k: "name", l: "Brand Name", req: true }, { k: "nameAr", l: "Name Localized" }],
     canDelete: (r, s) => { const n = s.branches.filter(b => live(b) && b.brandId === r.id).length; return n ? `Delete this brand's ${n} store${n === 1 ? "" : "s"} first (Manage → Stores).` : ""; },
   },
   branches: {
-    col: "branches", title: "Stores", one: "Store", scope: { brand: r => [r.brandId] }, needs: ["brands", "tax_groups", "settings", "users", "zones"], detail: "/store", form: p => <StoreForm {...p} />,
+    emptyNote: "Add your stores to start taking orders, tracking inventory and reporting on each location.", col: "branches", title: "Stores", one: "Store", scope: { brand: r => [r.brandId] }, needs: ["brands", "tax_groups", "settings", "users", "zones"], detail: "/store", form: p => <StoreForm {...p} />,
     filters: s => { const tg: any = s.settings.find(x => x.id === "tags") || {}, on = (tg.on || {}).branch || {};
       return [{ k: "name", l: "Name", get: r => r.name + " " + (r.nameAr || "") }, { k: "code", l: "Reference", get: r => r.code },
         { k: "tag", l: "Tag", t: "multi", opts: (tg.list || []).filter((t: any) => t.type === "branch" && !t.deleted).map((t: any) => [t.id, t.name]), get: r => on[r.id] || [] },
@@ -361,7 +361,7 @@ export const CRUD: Record<string, CrudCfg> = {
     prep: (data, id) => { if (!id) data.settings = {}; },
   },
   taxes: {
-    col: "taxes", title: "Taxes", one: "Tax", needs: ["tax_groups"], tabs: allDel,
+    emptyNote: "Create the taxes you charge, then group them in tax groups to apply on items and charges.", col: "taxes", title: "Taxes", one: "Tax", needs: ["tax_groups"], tabs: allDel,
     filters: s => [fName, { k: "ot", l: "Order Types", t: "multi", opts: OT_OPTS, get: r => otOf(r).length ? otOf(r) : OT_OPTS.map(o => o[0]) },
       { k: "incl", l: "Pricing", t: "multi", opts: [["in", "Inclusive"], ["top", "Added on top"]], get: r => r.inclusive === false ? "top" : "in" },
       { k: "grp", l: "Tax Groups", t: "multi", opts: s.tax_groups.filter(live).map(g => [g.id, g.name]), get: r => s.tax_groups.filter(g => live(g) && (g.taxIds || []).includes(r.id)).map(g => g.id) }, fCreated],
@@ -374,7 +374,7 @@ export const CRUD: Record<string, CrudCfg> = {
     unique: "name",
   },
   "tax-groups": {
-    col: "tax_groups", title: "Tax Groups", one: "Tax Group", needs: ["taxes", "products"], tabs: allDel,
+    emptyNote: "Tax groups combine your taxes so you can apply them together on items, modifier options and charges.", col: "tax_groups", title: "Tax Groups", one: "Tax Group", needs: ["taxes", "products"], tabs: allDel,
     filters: s => [fName, fRef(), { k: "tax", l: "Taxes", t: "multi", opts: s.taxes.filter(live).map(t => [t.id, t.name]), get: r => r.taxIds || [] }, fCreated],
     search: r => r.name + " " + (r.reference || ""),
     cols: [{ h: "Name", cell: r => <B>{r.name}</B> }, ref, { h: "Taxes", cell: (r, s) => (r.taxIds || []).map((id: string) => s.taxes.find(t => t.id === id)?.name || "?").join(" + ") || "None" },
@@ -384,7 +384,7 @@ export const CRUD: Record<string, CrudCfg> = {
     unique: "name",
   },
   "payment-methods": {
-    col: "payment_methods", title: "Payment Methods", one: "Payment Method",
+    emptyNote: "Create the payment methods your cashiers can accept, like Cash, Card or a delivery app.", col: "payment_methods", title: "Payment Methods", one: "Payment Method",
     filters: () => [fName, fRef("code", "Code"), { k: "type", l: "Type", t: "multi", opts: PM_TYPES, get: r => r.type || "other" }, fYN("drawer", "Auto Open Cash Drawer", r => !!r.openDrawer), fYN("active", "Active", r => r.active !== false), fCreated],
     tabs: [["all", "All", live], ["active", "Active", r => live(r) && r.active !== false], ["inactive", "Inactive", r => live(r) && r.active === false], ["deleted", "Deleted", del]],
     sort: bySort, sortable: true, search: r => r.name + " " + (r.code || ""),
@@ -396,7 +396,7 @@ export const CRUD: Record<string, CrudCfg> = {
     unique: "name",
   },
   "order-sources": {
-    col: "order_sources", title: "Order Sources", one: "Order Source",
+    emptyNote: "Order sources tell you where your orders come from, like walk-in, phone or a delivery app.", col: "order_sources", title: "Order Sources", one: "Order Source",
     filters: () => [fName, fRef(), fCreated],
     tabs: [["all", "All", r => live(r) && !sysSrc(r.name)], ["deleted", "Deleted", r => del(r) && !sysSrc(r.name)]],
     prep: data => sysSrc(data.name) ? `"${data.name}" is set automatically on web and API orders. Choose another name.` : "",
@@ -406,7 +406,7 @@ export const CRUD: Record<string, CrudCfg> = {
     unique: "name",
   },
   "inv-categories": {
-    col: "inv_categories", title: "Inventory Categories", one: "Category", needs: ["inv_items"], tabs: allDel, io: INVCAT_IO,
+    emptyNote: "Create categories to organize your inventory products and filter them in reports.", col: "inv_categories", title: "Inventory Categories", one: "Category", needs: ["inv_items"], tabs: allDel, io: INVCAT_IO,
     filters: () => [fName, fRef(), fCreated],
     search: r => r.name + " " + (r.reference || ""),
     cols: [{ h: "Name", cell: nameCell }, ref, { h: "Products", cell: (r, s) => <XLink className="text-blue-600 dark:text-blue-500 hover:underline" to={"/inv-items?icat=" + encodeURIComponent(r.name)} onClick={e => e.stopPropagation()}>Products ({s.inv_items.filter(i => live(i) && i.category === r.name).length})</XLink> }, created],
@@ -414,7 +414,7 @@ export const CRUD: Record<string, CrudCfg> = {
     unique: "name",
   },
   warehouses: {
-    col: "warehouses", title: "Warehouses", one: "Warehouse", scope: { brand: r => [r.brandId] }, needs: ["brands"], tabs: allDel, detail: "/warehouse",
+    emptyNote: "Add your warehouses to keep stock outside your stores and send it to them with transfers.", col: "warehouses", title: "Warehouses", one: "Warehouse", scope: { brand: r => [r.brandId] }, needs: ["brands"], tabs: allDel, detail: "/warehouse",
     filters: () => [fName, fRef(), fCreated],
     sort: (a, b) => String(a.reference || "").localeCompare(String(b.reference || ""), undefined, { numeric: true }) || String(a.name).localeCompare(String(b.name)),
     search: r => r.name + " " + (r.reference || ""),
@@ -425,7 +425,7 @@ export const CRUD: Record<string, CrudCfg> = {
     unique: "name",
   },
   suppliers: {
-    col: "suppliers", title: "Suppliers", one: "Supplier", addLbl: "Add Supplier", tabs: allDel, detail: "/supplier", io: SUP_IO,
+    emptyNote: "Add or Import your suppliers here to use them in Purchase Orders and transactions.", col: "suppliers", title: "Suppliers", one: "Supplier", addLbl: "Add Supplier", tabs: allDel, detail: "/supplier", io: SUP_IO,
     needs: ["settings"], filters: s => [fName, fRef("code", "Code"), fRef("contactName", "Contact Name"), fRef("phone", "Phone"), fRef("email", "Email"), fTag(s, "supplier"), fCreated],
     search: r => [r.name, r.code, r.contactName, r.phone, r.email].join(" "),
     cols: [{ h: "Name", cell: r => <B>{r.name}</B> }, { h: "Code", cell: r => r.code || "" }, { h: "Contact", cell: r => r.contactName || "—" }, { h: "Phone", cell: r => r.phone || "—" }, { h: "Email", cell: r => r.email || "—" }, created],
@@ -435,7 +435,7 @@ export const CRUD: Record<string, CrudCfg> = {
     unique: "name",
   },
   users: {
-    col: "users", title: "Employees", one: "Employee", addLbl: "Add Employee", scope: { store: r => r.branchIds || [] }, needs: ["roles", "branches", "settings"], detail: "/employee", io: EMP_IO,
+    emptyNote: "Add your employees to give them access to the console and the cashier app.", col: "users", title: "Employees", one: "Employee", addLbl: "Add Employee", scope: { store: r => r.branchIds || [] }, needs: ["roles", "branches", "settings"], detail: "/employee", io: EMP_IO,
     filters: s => { const tg: any = s.settings.find(x => x.id === "tags") || {}, on = (tg.on || {}).user || {}, YN: [string, string][] = [["yes", "Yes"], ["no", "No"]];
       const rolesOf = (r: Row) => r.roleIds?.length ? r.roleIds : r.roleId ? [r.roleId] : [], brOf = (r: Row) => (r.branchIds || []).filter((b: string) => b && b !== "-");
       return [{ k: "name", l: "Name", get: r => r.name }, { k: "no", l: "Employee Number", get: r => r.employeeNo }, { k: "email", l: "Email", get: r => r.email }, { k: "phone", l: "Phone", get: r => String(r.phone || "").replace(/\s/g, "") },
@@ -484,7 +484,7 @@ export const CRUD: Record<string, CrudCfg> = {
       if (!old) await call({ employeeId: "", all: true }); else if (old.phone !== data.phone) await call({ employeeId: old.id }); },
   },
   roles: {
-    col: "roles", title: "Roles", one: "Role", needs: ["users"], tabs: [["all", "All", live]], noSearch: true,
+    emptyNote: "Roles decide what your employees can see and do in the console and the cashier app.", col: "roles", title: "Roles", one: "Role", needs: ["users"], tabs: [["all", "All", live]], noSearch: true,
     filters: s => [fName, { k: "emp", l: "Employees", t: "multi", opts: s.users.filter(u => live(u) && !isAdminRow(u)).map(u => [u.id, u.name]), get: r => s.users.filter(u => live(u) && (u.roleIds?.length ? u.roleIds : u.roleId ? [u.roleId] : []).includes(r.id)).map(u => u.id) }],
     cols: [{ h: "Name", cell: r => <><B>{r.name}</B>{r.description ? <span className="block text-xs text-gray-500 dark:text-gray-400">{r.description}</span> : null}</> },
       { h: "Back Office", cell: r => { const n = (r.permissions || []).filter((p: string) => p.startsWith("bo_")).length; return n ? (r.permissions.includes("bo_manage") ? <Badge variant="success">Full admin</Badge> : n + " areas") : <Note>No access</Note>; } },
@@ -496,7 +496,7 @@ export const CRUD: Record<string, CrudCfg> = {
     canDelete: (r, s) => { const n = s.users.filter(u => !u.deleted && ((u.roleIds || []).includes(r.id) || u.roleId === r.id)).length; return n ? `This role is used by ${n} employee${n === 1 ? "" : "s"}. Remove it from ${n === 1 ? "that employee" : "those employees"} first.` : ""; },
   },
   "inv-items": {
-    col: "inv_items", title: "Inventory Products", one: "Product", needs: ["inv_categories", "suppliers", "settings"], detail: "/inv-item", urlFilter: ["icat", "category"], io: INV_IO,
+    emptyNote: "Start adding your inventory products information to perform inventory transactions and use the products as your menu ingredients to track your business cost.", col: "inv_items", title: "Inventory Products", one: "Product", needs: ["inv_categories", "suppliers", "settings"], detail: "/inv-item", urlFilter: ["icat", "category"], io: INV_IO,
     filters: s => { const links: any[] = ((s.settings.find(x => x.id === "supplier_items") as any)?.links) || [];
       return [fName, fRef("sku", "SKU"), fRef("barcode", "Barcode"), { k: "cat", l: "Category", t: "multi", opts: s.inv_categories.filter(live).map(c => [c.name, c.name]), get: r => r.category },
         { k: "sup", l: "Supplier", t: "multi", opts: s.suppliers.filter(live).map(x => [x.id, x.name]), get: r => links.filter(l => l.itemId === r.id).map(l => l.supplierId) }, fTag(s, "inventory"),
@@ -514,7 +514,7 @@ export const CRUD: Record<string, CrudCfg> = {
       { k: "category", l: "Category", t: "select", opts: s => s.inv_categories.filter(live).map(c => [c.name, c.name]) }],
   },
   charges: {
-    col: "charges", title: "Charges", one: "Charge", needs: ["tax_groups", "brands", "branches", "zones", "settings"], tabs: allDel, sort: bySort, sortable: true, noSearch: true,
+    emptyNote: "Create charges like service or delivery fees that are added to your orders.", col: "charges", title: "Charges", one: "Charge", needs: ["tax_groups", "brands", "branches", "zones", "settings"], tabs: allDel, sort: bySort, sortable: true, noSearch: true,
     filters: s => [fName, { k: "type", l: "Type", t: "multi", opts: [["fixed", "Amount"], ["percent", "Percentage"], ["open", "Open"]], get: r => r.type || "fixed" },
       { k: "ot", l: "Order Types", t: "multi", opts: OT_OPTS, get: r => otOf(r).length ? otOf(r) : OT_OPTS.map(o => o[0]) },
       { k: "store", l: "Stores", t: "multi", opts: s.branches.filter(b => live(b) && b.active !== false).map(b => [b.id, b.name]), get: r => r.branchIds || [] }, fCreated],

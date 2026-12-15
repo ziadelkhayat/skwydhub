@@ -142,7 +142,7 @@ export function GiftCardsPage() {
         actions={<><Button type="button" variant="secondary" className="gap-2 h-[30px] py-1" onClick={() => setCheck(true)}><MdSearch className="size-4" />Check Balance</Button><Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setForm(null)}><MdAdd className="size-4" />Create Gift Card</Button></>}
         onRowClick={del ? undefined : g => { setForm(g); }}
         rowActions={[...(del ? [{ label: "Restore", onSelect: (g: any) => (async () => { if (await save([{ id: g.id, deleted: false }])) toast("Gift card restored"); })() }] : []), ...(del ? [] : [{ label: "Open", onSelect: (g: any) => { setForm(g); } }])]}
-        empty={<EmptyState text={del ? "No deleted gift cards" : "Create Gift Cards which customers can buy and later use to pay for their orders. The gift card is sold as an item and the amount of selling will not be reflected in the sales reports."} />}
+        empty={<EmptyState text={del && !document.documentElement.classList.contains("bo") ? "No deleted gift cards" : "Create Gift Cards which customers can buy and later use to pay for their orders. The gift card is sold as an item and the amount of selling will not be reflected in the sales reports."} />}
       />
       {form !== undefined && <GiftForm g={form} list={list} cats={catOpts} save={save} onClose={() => setForm(undefined)} />}
       {check && <GiftCheck onClose={() => setCheck(false)} />}
@@ -257,7 +257,7 @@ export function CouponsPage() {
         actions={<><Button type="button" variant="secondary" className="h-[30px] py-1" onClick={() => setForm({ c: null, bulk: true })}>Bulk Create</Button><Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setForm({ c: null, bulk: false })}><MdAdd className="size-4" />Create Coupon</Button></>}
         onRowClick={del ? undefined : c => { setForm({ c, bulk: false }); }}
         rowActions={[...(del ? [{ label: "Restore", onSelect: (c: any) => (async () => { if (await save([{ id: c.id, deleted: false }])) toast("Coupon restored"); })() }] : []), ...(del ? [] : [{ label: "Open", onSelect: (c: any) => { setForm({ c, bulk: false }); } }])]}
-        empty={<EmptyState text={del ? "No deleted coupons" : "Create coupons that your customers can use to get discounts on orders."} />}
+        empty={<EmptyState text={del && !document.documentElement.classList.contains("bo") ? "No deleted coupons" : "Create coupons that your customers can use to get discounts on orders."} />}
       />
       <ListFilters open={fOpen} defs={defs} F={F} onApply={x => { setF(x); setFOpen(false); }} onClose={() => setFOpen(false)} />
       {form && <CouponForm c={form.c} bulk={form.bulk} list={list} discs={discs} save={save} onClose={() => setForm(null)} />}

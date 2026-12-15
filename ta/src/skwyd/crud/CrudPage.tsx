@@ -75,6 +75,7 @@ export type CrudCfg = {
   delNote?: (r: Row, s: S) => string;   // a warning added to "Delete …?" (e.g. what else changes)
   filters?: (s: S) => FDef<Row>[];   // a Filters button with a side panel
   detail?: string;   // open rows on their own page (path?id=)
+  emptyNote?: string;   // back office: the Foodics note an empty list shows (what this list is for)
   boEdit?: boolean;   // back office: a row click opens the edit window, as in Foodics (the page stays under the row menu's Open)
   form?: (p: { s: S; row: Row | null; onClose: () => void }) => ReactNode;   // a page of its own form instead of the generic one
   urlFilter?: [string, string];
@@ -152,7 +153,7 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
           ]}
           bulk={deletedTab ? [{ label: "Restore", action: (rows: Row[]) => del(rows, false) }] : [...(cfg.bulkEdit ? [{ label: "Edit", action: (rows: Row[]) => setBulk(rows) }] : []), { label: "Delete", action: (rows: Row[]) => del(rows, true) }]}
           onExport={cfg.io ? undefined : rows => downloadCsv(cfg.title, cfg.cols.map(c => c.h), rows.map(r => cfg.cols.map(c => textOf(c.cell(r, s)))))}
-          empty={<EmptyState text={tab === cfg.tabs[0][0] ? `No ${cfg.title.toLowerCase()} yet.` : "Nothing here."} />}
+          empty={<EmptyState text={isBo() && cfg.emptyNote ? cfg.emptyNote : tab === cfg.tabs[0][0] ? `No ${cfg.title.toLowerCase()} yet.` : "Nothing here."} />}
           pageSize={PER}
         />
       )}
