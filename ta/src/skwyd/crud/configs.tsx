@@ -206,7 +206,7 @@ export async function pinHash(id: string, pin: string) { const b = await crypto.
 
 export const CRUD: Record<string, CrudCfg> = {
   categories: {
-    col: "categories", title: "Categories", one: "Category", needs: ["products"], io: CAT_IO,
+    col: "categories", title: "Categories", one: "Category", needs: ["products", "settings"], io: CAT_IO,
     canDelete: (r, s) => { const n = s.products.filter(p => live(p) && p.categoryId === r.id).length;
       return n ? `Can't delete ${r.name}. ${n} item${n > 1 ? "s are" : " is"} in this category. Move ${n > 1 ? "them" : "it"} to another category first.` : ""; },
     filters: () => [{ k: "name", l: "Name", get: r => r.name + " " + (r.nameAr || "") }, { k: "ref", l: "Reference", get: r => r.reference }, { k: "created", l: "Created After", t: "date", get: r => r.createdAt }],
@@ -214,7 +214,10 @@ export const CRUD: Record<string, CrudCfg> = {
     search: r => r.name + " " + (r.reference || ""),
     cols: [{ h: "", cell: r => r.imageUrl ? <img src={r.imageUrl} alt="" className="size-12 max-w-none rounded object-cover" /> : <span className="block size-12 rounded bg-gray-100 dark:bg-gray-900" /> },   // Foodics: a category's 48px picture in its own column
       { h: "Name", cell: r => <B>{r.name}</B> }, ref,
-      { h: "Products", cell: (r, s) => <XLink className="text-blue-600 dark:text-blue-500 hover:underline" to={"/products?cat=" + r.id} onClick={e => e.stopPropagation()}>Products ({s.products.filter(p => live(p) && p.categoryId === r.id).length})</XLink> }, created],
+      { h: "Products", cell: (r, s) => <XLink className="text-blue-600 dark:text-blue-500 hover:underline" to={"/products?cat=" + r.id} onClick={e => e.stopPropagation()}>Products ({s.products.filter(p => live(p) && !p.combo && p.categoryId === r.id).length})</XLink> },
+      // Foodics counts a category's combos and gift cards beside its products
+      { h: "Combos", cell: (r, s) => `Combos (${s.products.filter(p => live(p) && p.combo && p.categoryId === r.id).length})` },
+      { h: "Gift Cards", cell: (r, s) => `Gift Cards (${((s.settings.find(x => x.id === "gift_cards") as any)?.list || []).filter((g: any) => !g.deleted && g.categoryId === r.id).length})` }, created],
     fields: [{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name Localized" }, { k: "reference", l: "Reference" }, { k: "imageUrl", l: "Image", t: "image" }],
   },
   products: {
@@ -243,7 +246,7 @@ export const CRUD: Record<string, CrudCfg> = {
       { h: "SKU", cell: r => r.sku || "" },
       { h: "Category", cell: (r, s) => s.categories.find(c => c.id === r.categoryId)?.name || "—" },
       { h: "Price", cell: r => r.pricingMethod === "open" ? "Open" : money(r.price) },
-      { h: "Tax Group", cell: (r, s) => tgName(s, r.taxGroup) }],
+      { h: "Tax Group", cell: (r, s) => tgName(s, r.taxGroup) }, { h: "Active", cell: r => r.active === false ? "Inactive" : "Active" }],
     fields: [{ k: "imageUrl", l: "Image", t: "image" }, { k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name Localized" },
       { k: "categoryId", l: "Category", t: "select", req: true, opts: s => s.categories.filter(c => live(c) && !c.channel).sort(bySort).map(c => [c.id, c.name]) },
       { k: "sku", l: "SKU", auto: sku("products", "PR") },
@@ -421,7 +424,7 @@ export const CRUD: Record<string, CrudCfg> = {
     unique: "name",
   },
   suppliers: {
-    col: "suppliers", title: "Suppliers", one: "Supplier", tabs: allDel, detail: "/supplier", io: SUP_IO,
+    col: "suppliers", title: "Suppliers", one: "Supplier", addLbl: "Add Supplier", tabs: allDel, detail: "/supplier", io: SUP_IO,
     needs: ["settings"], filters: s => [fName, fRef("code", "Code"), fRef("contactName", "Contact Name"), fRef("phone", "Phone"), fRef("email", "Email"), fTag(s, "supplier"), fCreated],
     search: r => [r.name, r.code, r.contactName, r.phone, r.email].join(" "),
     cols: [{ h: "Name", cell: r => <B>{r.name}</B> }, { h: "Code", cell: r => r.code || "" }, { h: "Contact", cell: r => r.contactName || "—" }, { h: "Phone", cell: r => r.phone || "—" }, { h: "Email", cell: r => r.email || "—" }, created],
