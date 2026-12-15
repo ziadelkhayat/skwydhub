@@ -75,3 +75,5 @@ Online table booking (`2026-12-14-online-booking.sql`, after the reservations mi
 Booking emails (`2026-12-14-booking-emails.sql`, after the online booking migration; locally without its pg_net and cron lines): run `booking-emails-tests.sql` after seed.sql and the migrations (rolled back); every line should end in "ok" (19).
 
 Walk-in waitlist (`2026-12-15-waitlist.sql`, after the reservations migration): run `waitlist-tests.sql` after seed.sql and the migrations (rolled back); every line should end in "ok" (8).
+
+Daily summary claims and the test-email limit (`2026-12-15-summary-claim-expiry-test-limit.sql`): run `summary-claim-tests.sql` after seed.sql and the migrations (rolled back); every line should end in "ok" (15). `daily-summary-tests.sql` (26) and `booking-emails-tests.sql` (19) still pass after it.
