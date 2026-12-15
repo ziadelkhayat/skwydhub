@@ -42,7 +42,7 @@ export default function BrandPage() {
     {/* the brand opens on its edit fields (as an item does) */}
     <EditDialog key={b.id} cfg={CRUD.brands} s={s} row={b} onClose={() => nav("/brands")} inline={{
       head: btns => <PageHead back={<><Button asChild variant="secondary" className="gap-1.5 px-2.5 py-1.5"><Link to="/brands"><MdKeyboardArrowLeft className="size-4" />Brands</Link></Button></>} title={<>{b.name}</>} actions={<><Button type="button" variant="secondary" onClick={() => { const n = new URLSearchParams(sp); n.set("settings", "1"); setSp(n); scrollTo(0, 0); }} className="gap-2"><MdSettings className="size-5" />Settings</Button>{btns}</>} />,
-      after: <dl className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 border-t border-gray-200 pt-6 sm:grid-cols-2 dark:border-gray-800">{[["Stores", String(brs.length)], ["Created", fmtDate(b.createdAt)]].map(([l, v]) =>
+      after: <dl className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 border-t border-gray-200 pt-6 in-[.bo]:mt-0 in-[.bo]:rounded-lg in-[.bo]:border-0 in-[.bo]:bg-white in-[.bo]:p-6 in-[.bo]:shadow-(--shadow-fx) dark:in-[.bo]:bg-gray-950 sm:grid-cols-2 dark:border-gray-800">{[["Stores", String(brs.length)], ["Created", fmtDate(b.createdAt)]].map(([l, v]) =>
         <div key={l}><dt className="text-sm text-gray-500 dark:text-gray-400">{l}</dt><dd className="mt-1 text-sm font-medium text-gray-900 dark:text-gray-50">{v}</dd></div>)}</dl>,
     }} />
   </>;
