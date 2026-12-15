@@ -23,6 +23,7 @@ export const AR: Record<string, string> = {
   "Pickup": "استلام",
   "In-Store": "في المطعم",
   "Log in / Sign up": "تسجيل الدخول",
+  "Log in": "تسجيل الدخول",
   "Account": "الحساب",
   "Your account": "حسابك",
   "Open now": "مفتوح الآن",
