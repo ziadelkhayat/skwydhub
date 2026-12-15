@@ -425,7 +425,8 @@ export const CRUD: Record<string, CrudCfg> = {
     needs: ["settings"], filters: s => [fName, fRef("code", "Code"), fRef("contactName", "Contact Name"), fRef("phone", "Phone"), fRef("email", "Email"), fTag(s, "supplier"), fCreated],
     search: r => [r.name, r.code, r.contactName, r.phone, r.email].join(" "),
     cols: [{ h: "Name", cell: r => <B>{r.name}</B> }, { h: "Code", cell: r => r.code || "" }, { h: "Contact", cell: r => r.contactName || "—" }, { h: "Phone", cell: r => r.phone || "—" }, { h: "Email", cell: r => r.email || "—" }, created],
-    fields: [{ k: "name", l: "Name", req: true }, { k: "code", l: "Code", auto: s => "SUP-" + String(supMax(s) + 1).padStart(3, "0") }, { k: "contactName", l: "Contact Name" }, { k: "phone", l: "Phone" }, { k: "email", l: "Email" },
+    // the Foodics supplier order: name, contact, phone, email, code
+    fields: [{ k: "name", l: "Name", req: true }, { k: "contactName", l: "Contact Name" }, { k: "phone", l: "Phone" }, { k: "email", l: "Primary Email" }, { k: "code", l: "Supplier Code", auto: s => "SUP-" + String(supMax(s) + 1).padStart(3, "0") },
       { k: "address", l: "Address", full: true }, { k: "notes", l: "Notes", t: "textarea" }],
     unique: "name",
   },
