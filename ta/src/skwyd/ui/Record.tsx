@@ -2,6 +2,7 @@
 import * as React from "react";
 import { Card } from "@/components/tremor/Card";
 import { Section } from "./Section";
+import { t as tr } from "@/lib/i18n";
 
 /** Tremor page header: title with badges, actions on the right; the way back is a secondary button */
 export function PageHead({ back, title, badges, actions }: { back?: React.ReactNode; title: React.ReactNode; badges?: React.ReactNode; actions?: React.ReactNode }) {
@@ -34,7 +35,7 @@ export function Kpis({ items, className }: { items: [React.ReactNode, React.Reac
 /** "Details": the record's fields as a description list, in a template settings section */
 export function InfoList({ rows, title = "Details", desc, act }: { rows: [string, React.ReactNode][]; title?: string; desc?: React.ReactNode; act?: React.ReactNode }) {
   return (
-    <Section title={title} desc={desc} act={act}>
+    <Section title={tr(title)} desc={desc} act={act}>
       <dl className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map(([l, v]) => (
           <div key={l} className="min-w-0">

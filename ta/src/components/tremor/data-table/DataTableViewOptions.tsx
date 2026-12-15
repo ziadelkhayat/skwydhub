@@ -11,6 +11,7 @@ import { Button } from "../Button"
 import { Checkbox } from "../Checkbox"
 import { Label } from "../Label"
 import { cx } from "../utils"
+import { t as tr } from "@/lib/i18n"
 import { triggerPostMoveFlash } from "@atlaskit/pragmatic-drag-and-drop-flourish/trigger-post-move-flash"
 import {
   attachClosestEdge,
@@ -220,9 +221,9 @@ function ListItem({
             aria-hidden="true"
             tabIndex={-1}
             variant="ghost"
-            className="-mr-1 px-0 py-1"
+            className="-me-1 px-0 py-1"
             ref={dragHandleRef}
-            aria-label={`Reorder ${item.label}`}
+            aria-label={tr("Reorder {x}", { x: item.label })}
           >
             <RiDraggable className="size-5 text-gray-500 dark:text-gray-400" />
           </Button>
@@ -410,14 +411,14 @@ function ViewOptions<TData>({ table, icon }: DataTableViewOptionsProps<TData>) {
           <PopoverTrigger asChild>
             <Button
               variant="secondary"
-              aria-label="Columns"
-              title="Columns"
+              aria-label={tr("Columns")}
+              title={tr("Columns")}
               className={cx(
-                icon ? "ml-auto flex size-7 items-center justify-center p-0" : "ml-auto hidden gap-x-2 px-2 py-1.5 text-sm sm:text-xs lg:flex",
+                icon ? "ms-auto flex size-7 items-center justify-center p-0" : "ms-auto hidden gap-x-2 px-2 py-1.5 text-sm sm:text-xs lg:flex",
               )}
             >
               <RiEqualizer2Line className="size-4" aria-hidden="true" />
-              {icon ? null : "View"}
+              {icon ? null : tr("View")}
             </Button>
           </PopoverTrigger>
           <PopoverContent
@@ -425,7 +426,7 @@ function ViewOptions<TData>({ table, icon }: DataTableViewOptionsProps<TData>) {
             sideOffset={7}
             className="z-50 w-fit space-y-2"
           >
-            <Label className="font-medium">Display properties</Label>
+            <Label className="font-medium">{tr("Display properties")}</Label>
             <ListContext.Provider value={contextValue}>
               <div className="flex flex-col">
                 {items.map((item, index) => {

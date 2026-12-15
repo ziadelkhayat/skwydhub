@@ -98,4 +98,21 @@ export const AR: Record<string, string> = {
   "Couldn't load this order. Check your connection and try again.": "تعذّر تحميل هذا الطلب. تحقق من الاتصال وحاول مرة أخرى.",
   "Couldn't look up the customer. Check the connection.": "تعذّر البحث عن العميل. تحقق من الاتصال.", "Couldn't save the order.": "تعذّر حفظ الطلب.",
   "Couldn't send the cancellation.": "تعذّر إرسال الإلغاء.", "Couldn't send the changes.": "تعذّر إرسال التعديلات.", "Couldn't send the void.": "تعذّر إرسال الإبطال.", "Couldn't update the order.": "تعذّر تحديث الطلب.",
+
+  // Orders list and order page (and the shared table: pagination, columns, row menu)
+  "API": "API", "Actions": "الإجراءات", "Address": "العنوان", "All Brands": "كل العلامات التجارية", "All Stores": "كل الفروع", "Approved By": "وافق عليه", "Back to stock": "أُعيد إلى المخزون",
+  "By": "بواسطة", "Call Center Review": "مراجعة مركز الاتصال", "Change": "الباقي", "Check Number": "رقم الفاتورة", "Clear all": "مسح الكل", "Clear filters": "مسح الفلاتر",
+  "Closed At": "وقت الإغلاق", "Columns": "الأعمدة", "Couldn't export: ": "تعذّر التصدير: ", "Couldn't load orders:": "تعذّر تحميل الطلبات:", "Couldn't load the order: ": "تعذّر تحميل الطلب: ",
+  "Created By": "أنشأه", "Delivery Fee": "رسوم التوصيل", "Delivery Status": "حالة التوصيل", "Details": "التفاصيل", "Display properties": "الأعمدة المعروضة",
+  "Driver Accepted": "قبل السائق", "Driver Assigned": "تم تعيين سائق", "Driver Declined": "رفض السائق", "On the Way": "في الطريق",
+  "Export": "تصدير", "Exporting…": "جارٍ التصدير…", "Export stops at {n} orders. Pick a shorter date range to get the rest.": "يتوقف التصدير عند {n} طلب. اختر فترة أقصر للحصول على الباقي.",
+  "First page": "الصفحة الأولى", "Previous page": "الصفحة السابقة", "Next page": "الصفحة التالية", "Last page": "الصفحة الأخيرة", "Showing": "عرض", "of": "من",
+  "{n} of {m} row(s) selected.": "تم تحديد {n} من {m}.", "{n} row(s)": "{n} صف", "{n} selected": "تم تحديد {n}", "Reset": "إعادة ضبط",
+  "Handled By": "تولاه", "Loading orders…": "جارٍ تحميل الطلبات…", "Loading the order…": "جارٍ تحميل الطلب…", "Method": "الطريقة", "Name": "الاسم", "Phone": "الهاتف",
+  "No items.": "لا أصناف.", "No orders match these filters.": "لا توجد طلبات تطابق هذه الفلاتر.", "No results.": "لا نتائج.", "Note:": "ملاحظة:", "Open": "فتح", "Open Customer": "فتح العميل",
+  "Opened At": "وقت الفتح", "Order Number": "رقم الطلب", "Order Type": "نوع الطلب", "Original Order": "الطلب الأصلي", "Payment": "الدفع", "Payment Type": "طريقة الدفع", "Quantity": "الكمية",
+  "Reason": "السبب", "Remove {x} filter": "إزالة فلتر {x}", "Reorder {x}": "إعادة ترتيب {x}", "Return Reason": "سبب الإرجاع", "Returned Items": "الأصناف المرتجعة", "Returns": "المرتجعات",
+  "Row actions": "إجراءات الصف", "Sales Channel": "قناة البيع", "Search...": "بحث...", "Select all": "تحديد الكل", "Select row": "تحديد الصف", "Stock": "المخزون",
+  "Table {n}": "طاولة {n}", "Tendered": "المبلغ المدفوع", "This order wasn't found.": "لم يتم العثور على هذا الطلب.", "Time": "الوقت", "Value": "القيمة", "View": "عرض",
+  "Void Reason": "سبب الإبطال", "Voided Items": "الأصناف الملغاة", "Wasted": "تالف", "You don't have orders here": "لا توجد طلبات هنا", "You don't have orders today": "لا توجد طلبات اليوم",
 };

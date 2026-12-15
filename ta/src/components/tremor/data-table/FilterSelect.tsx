@@ -83,7 +83,7 @@ export function FilterMulti({ title, options, value, onChange }: { title: string
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={7} className="z-[110] w-56">
-        <Label className="text-sm font-medium">Filter by {title}</Label>
+        <Label className="text-sm font-medium">{tr("Filter by {x}", { x: title })}</Label>
         <div className="mt-2">{f.box}{f.none}</div>
         <div className="max-h-56 space-y-2 overflow-y-auto">
           {f.shown.map(o => (
