@@ -21,7 +21,7 @@ import { waiting } from "../lib/waitlist";
 import { resTime, resTz, upcoming } from "../lib/reservations";
 
 // a table's colour (the dot by its name, and its text) shows how long it has been open
-const AGE = [{ l: "Free", c: "bg-blue-200 dark:bg-blue-500/40", t: "text-emerald-600" }, { l: "Under 15 min", c: "bg-emerald-500", t: "text-emerald-700 dark:text-emerald-400" },
+const AGE = [{ l: "Free", c: "bg-blue-200 dark:bg-blue-500/40", t: "text-emerald-700 dark:text-emerald-400" }, { l: "Under 15 min", c: "bg-emerald-500", t: "text-emerald-700 dark:text-emerald-400" },
   { l: "15 – 30 min", c: "bg-amber-500", t: "text-amber-700 dark:text-amber-400" }, { l: "30 min – 1 hour", c: "bg-orange-500", t: "text-orange-700 dark:text-orange-400" },
   { l: "Over 1 hour", c: "bg-red-500", t: "text-red-700 dark:text-red-400" }], MERGED = { l: "Merged", c: "bg-violet-500", t: "text-violet-700 dark:text-violet-400" };
 // onSeat: a booking arrives (at its own tables, or the free one picked for it)

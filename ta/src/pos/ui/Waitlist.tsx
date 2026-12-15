@@ -32,25 +32,26 @@ export function WaitList({ tables, busy, onSeat, onPick }: { tables: Tbl[]; busy
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex items-center justify-between gap-3"><p className="text-sm text-gray-600 dark:text-gray-400">{tr("Walk-ins waiting at this store, first come first served.")}{avg != null ? " " + tr("Today's average wait: {t}.", { t: minsTxt(avg) }) : ""}</p>
         <Button onClick={() => setForm(true)} className="h-12 shrink-0 px-6 text-base">{tr("Add to Waitlist")}</Button></div>
-      {msg ? <Callout variant="neutral" title={msg} /> : null}
+      {msg ? <Callout variant="neutral" title={msg} role="status" /> : null}
       {!list.length ? <p className="text-base text-gray-500 dark:text-gray-400">{tr("No one is waiting.")}</p> :
         <div className="grid flex-1 content-start gap-2.5 overflow-y-auto pb-3">{list.map((r, i) => { const m = waitedMins(r, now), over = r.quoted != null && m > +r.quoted;
-          const fits = fitTables(tables, +r.party || 1, busy, S.reservations, branchId, now).slice(0, 3), called = r.calledAt ? waitedMins({ id: r.id, at: r.calledAt }, now) : null;
+          const who = r.customerName || (r.phone ? ltr(r.phone) : tr("Guest")), fits = fitTables(tables, +r.party || 1, busy, S.reservations, branchId, now).slice(0, 3), called = r.calledAt ? waitedMins({ id: r.id, at: r.calledAt }, now) : null;
           return <Card key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg p-4">
             <span className="w-8 shrink-0 text-xl font-semibold tabular-nums text-gray-500 dark:text-gray-400">{i + 1}</span>
-            <span className="min-w-0 flex-1"><span className="block truncate text-base font-semibold text-gray-900 dark:text-gray-50">{r.customerName || (r.phone ? ltr(r.phone) : tr("Guest"))}</span>
+            <span className="min-w-0 flex-1"><span className="block truncate text-base font-semibold text-gray-900 dark:text-gray-50">{who}</span>
               <span className="flex flex-wrap items-center gap-x-3 text-sm text-gray-600 dark:text-gray-400"><span className="flex items-center gap-1"><RiUserLine className="size-3.5" aria-hidden="true" />{r.party}</span>
                 <span className={cx("flex items-center gap-1", over && "font-semibold text-red-600 dark:text-red-500")}><RiTimeLine className="size-3.5" aria-hidden="true" />{r.quoted != null ? tr("Waited {t} of {q}", { t: minsTxt(m), q: r.quoted }) : tr("Waited {t}", { t: minsTxt(m) })}</span>
                 {r.phone && r.customerName ? <span>{ltr(r.phone)}</span> : null}
                 {called != null ? <span className="font-semibold text-blue-700 dark:text-blue-400">{tr("Called {t}", { t: ago(called) })}</span> : null}</span>
               {r.notes ? <span className="block truncate text-sm text-gray-600 dark:text-gray-400">{r.notes}</span> : null}</span>
             <span className="flex flex-wrap items-center gap-2">
-              {fits.map(t => <Button key={t.name} variant="secondary" onClick={() => onSeat(r, t.name)} className="h-12 shrink-0 px-4 text-base" title={tr("Seat at {t}", { t: tblLbl(t.name) })}>
+              {fits.map(t => <Button key={t.name} variant="secondary" onClick={() => onSeat(r, t.name)} className="h-12 shrink-0 px-4 text-base" title={tr("Seat at {t}", { t: tblLbl(t.name) })}
+                aria-label={(t.seats ? tr("{t}, {n} seats", { t: tblLbl(t.name), n: t.seats }) : tblLbl(t.name)) + ": " + tr("seat {name}", { name: who })}>
                 {tblLbl(t.name)}{t.seats ? <span className="ms-1 text-sm font-normal text-gray-500 dark:text-gray-400">· {t.seats}</span> : null}</Button>)}
               <Button variant="secondary" onClick={() => { write("reservations", r.id, { calledAt: r.calledAt ? null : new Date().toISOString() }); setMsg(r.calledAt ? "" : r.customerName ? tr("{name} called: their table is ready", { name: r.customerName }) : tr("The guest called: their table is ready")); }}
-                className="h-12 shrink-0 px-4 text-base" aria-pressed={!!r.calledAt}>{r.calledAt ? tr("Not Called") : tr("Called")}</Button>
-              <Button variant="secondary" onClick={() => { write("reservations", r.id, { status: "left" }); setMsg(r.customerName ? tr("{name} left the waitlist", { name: r.customerName }) : tr("The guest left the waitlist")); }} className="h-12 shrink-0 px-4 text-base">{tr("Left")}</Button>
-              <Button onClick={() => onPick(r)} className="h-12 shrink-0 px-6 text-base">{fits.length ? tr("Other Table") : tr("Seat")}</Button></span></Card>; })}</div>}
+                className="h-12 shrink-0 px-4 text-base" aria-label={(r.calledAt ? tr("Not Called") : tr("Called")) + ": " + who}>{r.calledAt ? tr("Not Called") : tr("Called")}</Button>
+              <Button variant="secondary" onClick={() => { write("reservations", r.id, { status: "left" }); setMsg(r.customerName ? tr("{name} left the waitlist", { name: r.customerName }) : tr("The guest left the waitlist")); }} className="h-12 shrink-0 px-4 text-base" aria-label={tr("Left") + ": " + who}>{tr("Left")}</Button>
+              <Button onClick={() => onPick(r)} className="h-12 shrink-0 px-6 text-base" aria-label={(fits.length ? tr("Other Table") : tr("Seat")) + ": " + who}>{fits.length ? tr("Other Table") : tr("Seat")}</Button></span></Card>; })}</div>}
     </div>);
 }
 
@@ -85,7 +86,7 @@ function WaitForm({ tables, busy, onSeat, onDone }: { tables: Tbl[]; busy: (t: s
           className={cx("h-12 min-w-16 px-4 text-base", n === sug && quote !== n && "border-blue-500 dark:border-blue-500")}>{tr("{n} min", { n })}</Button>)}
           {!QUOTES.includes(quote) ? <Button type="button" variant="primary" aria-pressed className="h-12 min-w-16 px-4 text-base">{tr("{n} min", { n: quote })}</Button> : null}</div></F>
       <F l={tr("Notes")} full><Input maxLength={300} placeholder={tr("e.g. Outside, high chair")} value={v.notes} onChange={e => set("notes", e.target.value)} /></F>
-      {err ? <p className="col-span-full text-base text-red-600 dark:text-red-500">{err}</p> : null}
+      {err ? <p role="alert" className="col-span-full text-base text-red-600 dark:text-red-500">{err}</p> : null}
       <div className="col-span-full flex justify-end gap-2.5"><Button type="button" variant="secondary" onClick={() => onDone()} className="h-12 px-6 text-base">{tr("Back")}</Button>
         <Button type="submit" className="h-12 gap-2 px-6 text-base"><RiTimeLine className="size-5" aria-hidden="true" />{tr("Add to Waitlist")}</Button></div>
     </form>);

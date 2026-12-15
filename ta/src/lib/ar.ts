@@ -165,7 +165,7 @@ export const AR: Record<string, string> = {
   "{t} is free and seats {n}.": "{t} شاغرة وتتسع لـ {n}.", "{t} is free.": "{t} شاغرة.", "No need to wait: seat them now.": "لا داعي للانتظار: أجلسهم الآن.",
   "To call or text them when their table is ready.": "لمناداتهم أو مراسلتهم عندما تجهز طاولتهم.", "Wait to Tell Them": "مدة الانتظار المبلّغة",
   "Suggested {n} min, from the last 3 hours of walk-ins at this store and the {w} waiting.": "المقترح {n} د، بناءً على زوار آخر 3 ساعات في هذا الفرع والمنتظرين ({w}).",
-  "e.g. Outside, high chair": "مثلاً: في الخارج، كرسي أطفال",
+  "e.g. Outside, high chair": "مثلاً: في الخارج، كرسي أطفال", "{t}, {n} seats": "{t}، {n} مقاعد", "seat {name}": "إجلاس {name}",
   // the POS (the whole app follows the signed-in employee's language)
   "Accept the order first": "اقبل الطلب أولاً", "{name} is out of stock": "{name} غير متوفر", "Price for {name}": "سعر {name}", "{name} can't be sold now: a choice is out of stock": "لا يمكن بيع {name} الآن: أحد الخيارات غير متوفر",
   "{name} has no choices yet (Catalog → Combos)": "لا خيارات لـ {name} بعد (الكتالوج ← الوجبات)", "Sell a gift card in a new order": "بِع بطاقة الهدية في طلب جديد", "This code is already in the order.": "هذا الرمز موجود في الطلب.", "Selling a gift card needs a connection.": "بيع بطاقة الهدية يحتاج إلى اتصال.",
