@@ -52,7 +52,13 @@ const small = (t: string) => `<div style="font-size:13px;color:#6b7280">${esc(t)
 const p = (t: string) => `<p style="margin:14px 0 0;font-size:14px;line-height:1.55;color:#374151">${esc(t)}</p>`;
 
 // the email for one outbox row (null: nothing to send, e.g. the customer has no email address)
-export function build(kind: Kind, D: Data, M: Meta, env: { from: string; order: string; portal: string }, test = false): Mail | null {
+// dates and times as the rest of the product shows them: dd-mm-yyyy and 12-hour AM/PM, in the business's time zone
+const when = (at: string, tz: string) => { const p: Record<string, string> = {};
+  for (const x of new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "long", year: "numeric", month: "2-digit", day: "2-digit", hour: "numeric", minute: "2-digit", hour12: true }).formatToParts(new Date(at))) p[x.type] = x.value;
+  const date = `${p.day}-${p.month}-${p.year}`;
+  return { day: `${p.weekday} ${date}`, dayShort: `${p.weekday.slice(0, 3)} ${date}`, time: `${p.hour}:${p.minute} ${p.dayPeriod}` }; };
+export function build(kind: Kind, D0: Data, M: Meta, env: { from: string; order: string; portal: string }, test = false): Mail | null {
+  const D: Data = D0.at && !isNaN(+new Date(D0.at)) ? { ...D0, ...when(D0.at, D0.timeZone) } : D0;
   const where = [D.store, D.address].filter(Boolean).join(" · "), call = D.storePhone ? ` or call us on ${D.storePhone}` : "";
   const facts = rows([["Guests", guests(D.party)], ["Name", D.name], ["Where", where], ["Phone", D.storePhone], ["Your note", D.notes]]);
   const mine = orderLink(D, env.order), t = test ? "[Test] " : "";
@@ -70,7 +76,7 @@ export function build(kind: Kind, D: Data, M: Meta, env: { from: string; order: 
         + `<div>${btn(mine, "Your bookings")}${btn(calLink(D), "Add to calendar", true)}</div>`,
       [`Your table at ${D.store} is booked.`, `${D.day}, ${D.time} · ${guests(D.party)} · ${D.name}`]);
     case "changed": {
-      const was = M.oldAt ? new Date(M.oldAt).toLocaleString("en-GB", { timeZone: D.timeZone, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+      const was = M.oldAt && !isNaN(+new Date(M.oldAt)) ? (w => `${w.dayShort}, ${w.time}`)(when(M.oldAt, D.timeZone)) : "";
       const before = [was, M.oldParty && +M.oldParty !== +D.party ? guests(M.oldParty) : ""].filter(Boolean).join(", ");
       return cust(`Your booking at ${D.store} has changed: ${D.dayShort}, ${D.time}`,
         small(`${D.brand} · Booking changed`) + big(D) + facts + p(`${D.store} updated your booking${before ? ` (it was ${before})` : ""}. If this doesn't suit you, cancel it in Your bookings${call}.`)
