@@ -3,6 +3,7 @@
 // and the new-order sound looping until every one of them is accepted or declined.
 import { toast, useToast } from "@/components/tremor/lib/useToast";
 import { useEffect, useRef, useState } from "react";
+import { t as tr } from "@/lib/i18n";
 import kv from "../lib/kv";
 import { money } from "../lib/pos";
 import { useStore } from "../lib/store-lib";
@@ -18,7 +19,7 @@ export function AutoAccept() {
     const l = S.orders.filter(o => o.branchId === device.branchId && !o.deleted && !seen.current.has(o.id) && autoTakes(S, device, o)); if (!l.length) return;
     busy.current = true;
     void (async () => { try { for (const o of l) { seen.current.add(o.id); const now = new Date().toISOString();
-        write("orders", o.id, { status: "active", updatedAt: now, ...(o.acceptedAt ? {} : { acceptedAt: now }), handledBy: (cashier?.name || device.name) + " (auto)", ...(o.no ? {} : { no: await takeOrderNo(ctxOf(S, device)), deviceId: device.id }) }); note("New " + (o.channel === "web" || o.channel === "online" ? "web" : "API") + " order accepted automatically"); } }
+        write("orders", o.id, { status: "active", updatedAt: now, ...(o.acceptedAt ? {} : { acceptedAt: now }), handledBy: (cashier?.name || device.name) + " (auto)", ...(o.no ? {} : { no: await takeOrderNo(ctxOf(S, device)), deviceId: device.id }) }); note(o.channel === "web" || o.channel === "online" ? tr("New web order accepted automatically") : tr("New API order accepted automatically")); } }
       finally { busy.current = false; setTick(n => n + 1); } })();   // orders that came in meanwhile are looked at again
   }, [S, device, tick, fresh]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
@@ -44,8 +45,9 @@ export function AlertBanner() {
   })(); }, [ring, bump]);
   useEffect(() => () => audio.current?.pause(), []);
   const edit = o?.editRequest?.status === "pending" && o.status !== "pending";
-  const what = !o ? "" : (edit ? "Order edit" : "New " + (o.channel === "callcenter" ? "call center" : o.channel === "web" || o.channel === "online" ? "web" : "API") + " order") + " · " + (o.type === "delivery" ? "Delivery" : "Pickup") + (list.length > 1 ? ` (+${list.length - 1} more)` : "");
-  const desc = !o ? "" : [o.customerName, (o.items || []).length + " items", money(S, o.total)].filter(Boolean).join(" · ") + (!cashier ? " · Sign in to accept" : "");
+  const what = !o ? "" : (edit ? tr("Order edit") : o.channel === "callcenter" ? tr("New call center order") : o.channel === "web" || o.channel === "online" ? tr("New web order") : tr("New API order")) + " · " + (o.type === "delivery" ? tr("Delivery") : tr("Pickup")) + (list.length > 1 ? " " + tr("(+{n} more)", { n: list.length - 1 }) : "");
+  const nItems = (o?.items || []).length;
+  const desc = !o ? "" : [o.customerName, nItems === 1 ? tr("1 item") : tr("{n} items", { n: nItems }), money(S, o.total)].filter(Boolean).join(" · ") + (!cashier ? " · " + tr("Sign in to accept") : "");
   // a Tremor Toast that stays until the orders are taken: Open opens Pickup & Delivery. The Toaster shows one toast at a time, so after another
   // message it comes back; closed with Close, it comes back when another order comes in (the sound keeps ringing while orders wait)
   const { toasts } = useToast(), mine = useRef<{ id: string; key: string } | null>(null), closedKey = useRef(""), openRef = useRef(() => {}); openRef.current = () => { if (o) openIt(o); };
@@ -56,7 +58,7 @@ export function AlertBanner() {
     if (!ring || !o) { if (t?.open) t.onOpenChange?.(false); mine.current = null; closedKey.current = ""; return; }
     if (t && t.open === false && mine.current!.key === key) { closedKey.current = key; return; }   // closed by staff (still in the list, shut)
     if (closedKey.current && closedKey.current === key) return;
-    const props = { title: what, description: desc, variant: "warning" as const, duration: Infinity, action: { label: "Open", altText: "Open the order", onClick: () => openRef.current() } };
+    const props = { title: what, description: desc, variant: "warning" as const, duration: Infinity, action: { label: tr("Open"), altText: tr("Open the order"), onClick: () => openRef.current() } };
     if (t?.open) { if (t.title !== what || t.description !== desc) mine.current = { id: toast({ ...props, id: t.id }).id, key }; else mine.current = { id: t.id, key }; return; }
     if (toasts.some(z => z.open !== false)) return;   // another message is showing: after it
     mine.current = { id: toast(props).id, key }; closedKey.current = "";

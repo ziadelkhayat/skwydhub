@@ -25,7 +25,7 @@ export function Lock() {
     }
   };
   return (
-    <SplitShell store={[nm(brand), nm(branch)].filter(Boolean).join(" · ")} foot={[(device as any)?.name, acct ? tr("Account {n}", { n: acct }) : ""].filter(Boolean).join(" · ")}>
+    <SplitShell store={[nm(brand || null), nm(branch)].filter(Boolean).join(" · ")} foot={[(device as any)?.name, acct ? tr("Account {n}", { n: acct }) : ""].filter(Boolean).join(" · ")}>
       <h1 className="text-2xl font-semibold">{tr("Enter Your PIN")}</h1>
       <Dots n={pin.length} navy />
       <p className="min-h-5 text-sm text-red-600 dark:text-red-500" aria-live="polite">{err}</p>{/* a wrong PIN: it says so */}

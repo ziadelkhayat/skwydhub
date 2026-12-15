@@ -14,28 +14,29 @@ import type { Row } from "../lib/db";
 import { clashes, resTime, resTz, upcoming } from "../lib/reservations";
 import { useStore } from "../lib/store-lib";
 import { tblLbl } from "./tables-lib";
+import { ltr, t as tr } from "@/lib/i18n";
 
 export function BookingsList({ busy, onSeat, onPick }: { busy: (table: string) => boolean; onSeat: (r: Row) => void; onPick: (r: Row) => void }) {
   const { S, device, write } = useStore(), tz = resTz(S), [form, setForm] = useState(false), [msg, setMsg] = useState("");
   const [now] = useState(() => Date.now()), list = upcoming(S.reservations, device?.branchId || "", now, 2 * 24 * 60, 3 * 60).filter(r => wall(r.at, tz).date <= addDay(wall(now, tz).date, 1));
-  const seat = (r: Row) => { const taken = (r.tables || []).filter((t: string) => busy(t)); if (taken.length) return setMsg(`${taken.map(tblLbl).join(", ")} ${taken.length > 1 ? "are" : "is"} still occupied. Seat them when it's free, or change the booking's tables.`);
+  const seat = (r: Row) => { const taken = (r.tables || []).filter((t: string) => busy(t)); if (taken.length) return setMsg(tr(taken.length > 1 ? "{t} are still occupied. Seat them when they're free, or change the booking's tables." : "{t} is still occupied. Seat them when it's free, or change the booking's tables.", { t: taken.map(tblLbl).join(", ") }));
     if (!(r.tables || []).length) return onPick(r); onSeat(r); };
   if (form) return <BookingForm onDone={m => { setForm(false); setMsg(m || ""); }} />;
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex items-center justify-between gap-3"><p className="text-sm text-gray-600 dark:text-gray-400">Today and tomorrow at this store. Book more in the back office under Reservations.</p>
-        <Button onClick={() => setForm(true)} className="h-12 shrink-0 px-6 text-base">New Booking</Button></div>
+      <div className="flex items-center justify-between gap-3"><p className="text-sm text-gray-600 dark:text-gray-400">{tr("Today and tomorrow at this store. Book more in the back office under Reservations.")}</p>
+        <Button onClick={() => setForm(true)} className="h-12 shrink-0 px-6 text-base">{tr("New Booking")}</Button></div>
       {msg ? <Callout variant="neutral" title={msg} /> : null}
-      {!list.length ? <p className="text-base text-gray-500 dark:text-gray-400">No bookings coming up.</p> :
+      {!list.length ? <p className="text-base text-gray-500 dark:text-gray-400">{tr("No bookings coming up.")}</p> :
         <div className="grid flex-1 content-start gap-2.5 overflow-y-auto pb-3">{list.map(r => { const late = +new Date(r.at) < now - 15 * 60000;
           return <Card key={r.id} className="flex items-center gap-4 rounded-lg p-4">
-            <span className={cx("w-28 shrink-0 text-xl font-semibold tabular-nums", late ? "text-red-600 dark:text-red-500" : "text-gray-900 dark:text-gray-50")}>{resTime(r.at, tz, now)}{late ? <span className="block text-xs font-medium">Late</span> : null}</span>
-            <span className="min-w-0 flex-1"><span className="block truncate text-base font-semibold text-gray-900 dark:text-gray-50">{r.customerName || r.phone || "Guest"}</span>
+            <span className={cx("w-28 shrink-0 text-xl font-semibold tabular-nums", late ? "text-red-600 dark:text-red-500" : "text-gray-900 dark:text-gray-50")}>{resTime(r.at, tz, now)}{late ? <span className="block text-xs font-medium">{tr("Late")}</span> : null}</span>
+            <span className="min-w-0 flex-1"><span className="block truncate text-base font-semibold text-gray-900 dark:text-gray-50">{r.customerName || ltr(r.phone) || tr("Guest")}</span>
               <span className="flex flex-wrap items-center gap-x-3 text-sm text-gray-600 dark:text-gray-400"><span className="flex items-center gap-1"><RiUserLine className="size-3.5" aria-hidden="true" />{r.party}</span>
-                <span>{(r.tables || []).length ? r.tables.map(tblLbl).join(", ") : "Any table"}</span>{r.phone && r.customerName ? <span>{r.phone}</span> : null}</span>
+                <span>{(r.tables || []).length ? r.tables.map(tblLbl).join(", ") : tr("Any table")}</span>{r.phone && r.customerName ? <span>{ltr(r.phone)}</span> : null}</span>
               {r.notes ? <span className="block truncate text-sm text-gray-600 dark:text-gray-400">{r.notes}</span> : null}</span>
-            <Button variant="secondary" onClick={() => { write("reservations", r.id, { status: "no_show" }); setMsg((r.customerName || "The booking") + " marked as a no-show"); }} className="h-12 shrink-0 px-4 text-base">No-show</Button>
-            <Button onClick={() => seat(r)} className="h-12 shrink-0 px-6 text-base">Seat</Button></Card>; })}</div>}
+            <Button variant="secondary" onClick={() => { write("reservations", r.id, { status: "no_show" }); setMsg(r.customerName ? tr("{name} marked as a no-show", { name: r.customerName }) : tr("The booking marked as a no-show")); }} className="h-12 shrink-0 px-4 text-base">{tr("No-show")}</Button>
+            <Button onClick={() => seat(r)} className="h-12 shrink-0 px-6 text-base">{tr("Seat")}</Button></Card>; })}</div>}
     </div>);
 }
 
@@ -47,26 +48,26 @@ function BookingForm({ onDone }: { onDone: (msg?: string) => void }) {
   const m = /^(\d{1,2}):(\d{2})$/.exec(v.time), at = m ? dayStart(v.day, tz, +m[1] * 60 + +m[2]).toISOString() : "";
   const clash = at && tbl.length ? clashes(S.reservations, { branchId: device.branchId, at, minutes: 90, tables: tbl }) : [];
   const save = () => { const party = Math.round(+v.party);
-    if (!at) return setErr("Enter the time."); if (!(party >= 1 && party <= 500)) return setErr("Enter how many guests.");
-    if (!v.name.trim() && !v.phone.trim()) return setErr("Enter the guest's name or phone.");
+    if (!at) return setErr(tr("Enter the time.")); if (!(party >= 1 && party <= 500)) return setErr(tr("Enter how many guests."));
+    if (!v.name.trim() && !v.phone.trim()) return setErr(tr("Enter the guest's name or phone."));
     const id = "rs_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     write("reservations", id, { branchId: device.branchId, at, party, minutes: 90, customerName: v.name.trim() || null, phone: v.phone.trim() || null, tables: tbl, notes: v.notes.trim() || null,
       status: "booked", source: "pos", createdBy: cashier?.name || device.name || "Register", deleted: false }, "set");
-    onDone(`Booked ${v.name.trim() || v.phone.trim()} at ${resTime(at, tz)}`); };
+    onDone(tr("Booked {name} at {time}", { name: v.name.trim() || ltr(v.phone.trim()), time: resTime(at, tz) })); };
   return (
     <form className="grid min-h-0 flex-1 grid-cols-2 content-start gap-x-6 gap-y-4 overflow-y-auto pb-3 [&_input]:h-12 [&_input]:text-base" onSubmit={e => { e.preventDefault(); save(); }}>
-      <F l="Day" req full><div className="flex gap-2.5">{[[d0, "Today"], [addDay(d0, 1), "Tomorrow"], [addDay(d0, 2), "In 2 days"]].map(([d, l]) =>
-        <Button key={d} type="button" variant={v.day === d ? "primary" : "secondary"} aria-pressed={v.day === d} onClick={() => set("day", d)} className="h-12 px-5 text-base">{l}</Button>)}</div></F>
-      <F l="Time" req><Input type="time" value={v.time} onChange={e => set("time", e.target.value)} /></F>
-      <F l="Guests" req><Input type="number" inputMode="numeric" min={1} max={500} value={v.party} onChange={e => set("party", e.target.value)} /></F>
-      <F l="Name"><Input maxLength={120} value={v.name} onChange={e => set("name", e.target.value)} /></F>
-      <F l="Phone"><Input type="tel" maxLength={40} value={v.phone} onChange={e => set("phone", e.target.value)} /></F>
-      {tables.length ? <F l="Tables" full help="None picked: any free table when they arrive."><div className="flex flex-wrap gap-2">{tables.map(t => { const on = tbl.includes(t);
+      <F l={tr("Day")} req full><div className="flex gap-2.5">{[[d0, "Today"], [addDay(d0, 1), "Tomorrow"], [addDay(d0, 2), "In 2 days"]].map(([d, l]) =>
+        <Button key={d} type="button" variant={v.day === d ? "primary" : "secondary"} aria-pressed={v.day === d} onClick={() => set("day", d)} className="h-12 px-5 text-base">{tr(l)}</Button>)}</div></F>
+      <F l={tr("Time")} req><Input type="time" value={v.time} onChange={e => set("time", e.target.value)} /></F>
+      <F l={tr("Guests")} req><Input type="number" inputMode="numeric" min={1} max={500} value={v.party} onChange={e => set("party", e.target.value)} /></F>
+      <F l={tr("Name")}><Input maxLength={120} value={v.name} onChange={e => set("name", e.target.value)} /></F>
+      <F l={tr("Phone")}><Input type="tel" maxLength={40} value={v.phone} onChange={e => set("phone", e.target.value)} /></F>
+      {tables.length ? <F l={tr("Tables")} full help={tr("None picked: any free table when they arrive.")}><div className="flex flex-wrap gap-2">{tables.map(t => { const on = tbl.includes(t);
         return <Button key={t} type="button" variant={on ? "primary" : "secondary"} aria-pressed={on} onClick={() => setTbl(on ? tbl.filter(x => x !== t) : [...tbl, t])} className="h-12 min-w-16 px-4 text-base">{tblLbl(t)}</Button>; })}</div></F> : null}
-      <F l="Notes" full><Input maxLength={300} placeholder="e.g. Birthday, high chair" value={v.notes} onChange={e => set("notes", e.target.value)} /></F>
-      {clash.length ? <Callout className="col-span-full" variant="warning" title="A table is already booked then">{clash.map(x => <p key={x.id}>{(x.tables || []).filter((t: string) => tbl.includes(t)).map(tblLbl).join(", ")}: {x.customerName || x.phone || "a booking"} at {resTime(String(x.at), tz)}</p>)}</Callout> : null}
+      <F l={tr("Notes")} full><Input maxLength={300} placeholder={tr("e.g. Birthday, high chair")} value={v.notes} onChange={e => set("notes", e.target.value)} /></F>
+      {clash.length ? <Callout className="col-span-full" variant="warning" title={tr("A table is already booked then")}>{clash.map(x => <p key={x.id}>{(x.tables || []).filter((t: string) => tbl.includes(t)).map(tblLbl).join(", ")}: {tr("{name} at {time}", { name: x.customerName || ltr(x.phone) || tr("a booking"), time: resTime(String(x.at), tz) })}</p>)}</Callout> : null}
       {err ? <p className="col-span-full text-base text-red-600 dark:text-red-500">{err}</p> : null}
-      <div className="col-span-full flex justify-end gap-2.5"><Button type="button" variant="secondary" onClick={() => onDone()} className="h-12 px-6 text-base">Back</Button>
-        <Button type="submit" className="h-12 gap-2 px-6 text-base"><RiCalendarEventLine className="size-5" aria-hidden="true" />Book</Button></div>
+      <div className="col-span-full flex justify-end gap-2.5"><Button type="button" variant="secondary" onClick={() => onDone()} className="h-12 px-6 text-base">{tr("Back")}</Button>
+        <Button type="submit" className="h-12 gap-2 px-6 text-base"><RiCalendarEventLine className="size-5" aria-hidden="true" />{tr("Book")}</Button></div>
     </form>);
 }

@@ -1,5 +1,6 @@
 // Table reservations (the reservations table): shared by the portal's Reservations page and the register's Tables screen.
 import { addDay, tzOf, wall } from "@/skwyd/ui/date-lib";
+import { ltr, t as tr } from "@/lib/i18n";
 type Res = { id: string; branchId?: string; at?: string; minutes?: number; tables?: string[]; status?: string; deleted?: boolean; [k: string]: any };
 export const resEnd = (r: Res) => +new Date(r.at || 0) + (+(r.minutes || 0) || 90) * 60000;
 /** other active bookings at the store holding one of these tables at an overlapping time */
@@ -16,4 +17,4 @@ const p2 = (n: number) => String(n).padStart(2, "0");
 export const resTz = (S: { settings: { id: string }[] }) => tzOf(S.settings.find(x => x.id === "company") as any);
 /** a booking's time on the business's clock: "7:30 PM", "Tomorrow 7:30 PM" or "16-12-2026 7:30 PM" */
 export const resTime = (at: string, tz: string, now = Date.now()) => { const w = wall(at, tz), d = wall(now, tz).date;
-  return (w.date === d ? "" : w.date === addDay(d, 1) ? "Tomorrow " : w.date.slice(8, 10) + "-" + w.date.slice(5, 7) + "-" + w.date.slice(0, 4) + " ") + (w.h % 12 || 12) + ":" + p2(w.m) + " " + (w.h < 12 ? "AM" : "PM"); };
+  return (w.date === d ? "" : w.date === addDay(d, 1) ? tr("Tomorrow") + " " : ltr(w.date.slice(8, 10) + "-" + w.date.slice(5, 7) + "-" + w.date.slice(0, 4)) + " ") + ltr((w.h % 12 || 12) + ":" + p2(w.m)) + " " + tr(w.h < 12 ? "AM" : "PM"); };
