@@ -32,9 +32,11 @@ import { addDay, dayStart, tzOf, wall } from "../ui/date-lib";
 import { dmy, today, who } from "./em";
 import { rowKeys, rowRing } from "@/lib/row-keys";
 import { clashes } from "@/pos/lib/reservations";
+import { avgWait, isWalkin, waitedMins } from "@/pos/lib/waitlist";
 
 const STATUS: Record<string, [string, "default" | "success" | "warning" | "error" | "neutral"]> = {
-  booked: ["Booked", "default"], seated: ["Seated", "success"], no_show: ["No-show", "error"], cancelled: ["Cancelled", "neutral"] };
+  booked: ["Booked", "default"], seated: ["Seated", "success"], no_show: ["No-show", "error"], cancelled: ["Cancelled", "neutral"],
+  waiting: ["Waiting", "warning"], left: ["Left", "neutral"] };
 const p2 = (n: number) => String(n).padStart(2, "0");
 /** the time of a moment as HH:MM on the business's clock */
 const hm = (t: string, tz: string) => { const w = wall(t, tz); return p2(w.h) + ":" + p2(w.m); };
@@ -50,10 +52,13 @@ export default function ReservationsPage() {
   const stores = s.branches.filter(b => live(b) && b.active !== false && inSel(brand, b.brandId)), qq = q.trim().toLowerCase();
   const ofDay = s.reservations.filter(r => !r.deleted && wall(r.at, tz).date === d && stores.some(b => b.id === r.branchId) && (!br || selList(br).includes(r.branchId))
     && (!qq || (String(r.customerName || "") + " " + String(r.phone || "") + " " + String(r.notes || "")).toLowerCase().includes(qq)));
-  const inTab = (r: Row, k: string) => k === "all" || (k === "other" ? ["no_show", "cancelled"].includes(r.status) : r.status === k);
+  // walk-ins (the register's waitlist) have their own tab; the others are the bookings
+  const inTab = (r: Row, k: string) => k === "walkin" ? isWalkin(r) : !isWalkin(r) && (k === "all" || (k === "other" ? ["no_show", "cancelled"].includes(r.status) : r.status === k));
   const n = (k: string) => ofDay.filter(r => inTab(r, k)).length, guests = (k: string) => ofDay.filter(r => inTab(r, k)).reduce((a, r) => a + (+r.party || 0), 0);
   const rows = ofDay.filter(r => inTab(r, tab)).sort((a, b) => String(a.at).localeCompare(String(b.at)));
   const setStatus = async (r: Row, status: string) => { try { await put("reservations", r.id, { status }); toast(STATUS[status][0] + ": " + (r.customerName || "the booking")); } catch { toast("Couldn't save.", "error"); } };
+  const walk = ofDay.filter(isWalkin), d0 = +dayStart(d, tz), d1 = +dayStart(addDay(d, 1), tz), wAvg = avgWait(walk, null, d0, d1);
+  const told = walk.filter(r => r.status === "seated" && r.quoted != null), tAvg = told.length ? Math.round(told.reduce((a, r) => a + +r.quoted, 0) / told.length) : null;
   const storeName = (id: string) => s.branches.find(b => b.id === id)?.name || "—";
   return (
     <>
@@ -73,10 +78,23 @@ export default function ReservationsPage() {
             <Button type="button" variant="secondary" onClick={() => setCfgOpen(true)} className="gap-2"><RiGlobalLine className="size-5" />Online Booking{bookCfg(s).online ? <Badge variant="success" className="ms-1">On</Badge> : null}</Button>
             <Button type="button" onClick={() => setForm(null)} className="gap-2"><RiAddLine className="size-5" />New Reservation</Button></div>
         </div>
-        <SegTabs value={tab} onChange={setTab} items={[["booked", `Booked (${n("booked")})`], ["seated", `Seated (${n("seated")})`], ["other", `No-show & Cancelled (${n("other")})`], ["all", `All (${n("all")})`]]} />
-        <p className="text-sm text-gray-500 dark:text-gray-400">{dmy(d)} · {guests("booked") + guests("seated")} guests booked or seated</p>
+        <SegTabs value={tab} onChange={setTab} items={[["booked", `Booked (${n("booked")})`], ["seated", `Seated (${n("seated")})`], ["other", `No-show & Cancelled (${n("other")})`], ["all", `All (${n("all")})`], ["walkin", `Walk-ins (${n("walkin")})`]]} />
+        <p className="text-sm text-gray-500 dark:text-gray-400">{dmy(d)} · {tab === "walkin"
+          ? `${walk.length} walk-in${walk.length === 1 ? "" : "s"} on the waitlist · ${walk.filter(r => r.status === "seated").length} seated · ${walk.filter(r => r.status === "left").length} left`
+            + (wAvg != null ? ` · average wait ${wAvg} min` + (tAvg != null ? ` (told ${tAvg} min)` : "") : "")
+          : `${guests("booked") + guests("seated")} guests booked or seated`}</p>
         <div className="relative overflow-x-auto">
-          {!rows.length ? <EmptyState text={s.reservations.some(r => !r.deleted) ? "No reservations here for this day." : "No reservations yet. Book a table here or on the register's Tables screen; the register shows the next ones on its tables."} />
+          {tab === "walkin" ? (!rows.length ? <EmptyState text="No walk-ins on the waitlist this day. The register adds them under Tables → Waitlist when the tables are full." />
+            : <Table className="min-w-full"><TableHead><TableRow>{["Joined", "Guest", "Party", "Store", "Waited", "Status"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead>
+              <TableBody>{rows.map(r => { const m = waitedMins(r), over = r.quoted != null && r.status !== "left" && m > +r.quoted;
+                return <TableRow key={r.id}>
+                <TableCell className="font-medium tabular-nums text-gray-900 dark:text-gray-50">{hm12(r.at, tz)}</TableCell>
+                <TableCell className="whitespace-normal"><span className="block font-medium text-gray-900 dark:text-gray-50">{r.customerName || "—"}</span>{r.phone && <span className="text-xs text-gray-500 dark:text-gray-400">{r.phone}</span>}{r.notes && <span className="block text-xs text-gray-500 dark:text-gray-400">{String(r.notes).slice(0, 80)}</span>}</TableCell>
+                <TableCell className="tabular-nums">{r.party}</TableCell>
+                <TableCell>{storeName(r.branchId)}</TableCell>
+                <TableCell className={cx("tabular-nums", over && "font-medium text-red-600 dark:text-red-500")}>{r.status === "left" ? "—" : m + " min"}{r.quoted != null ? <span className="block text-xs font-normal text-gray-500 dark:text-gray-400">told {r.quoted} min</span> : null}</TableCell>
+                <TableCell><Badge variant={(STATUS[r.status] || STATUS.waiting)[1]}>{(STATUS[r.status] || STATUS.waiting)[0]}</Badge>{r.status === "seated" && r.seatedAt ? <span className="block text-xs text-gray-500 dark:text-gray-400">at {hm12(r.seatedAt, tz)}{(r.tables || []).length ? " · " + r.tables.join(", ") : ""}</span> : null}</TableCell></TableRow>; })}</TableBody></Table>)
+          : !rows.length ? <EmptyState text={s.reservations.some(r => !r.deleted) ? "No reservations here for this day." : "No reservations yet. Book a table here or on the register's Tables screen; the register shows the next ones on its tables."} />
             : <Table className="min-w-full"><TableHead><TableRow>{["Time", "Guest", "Party", "Store", "Tables", "Status"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}<TableHeaderCell /></TableRow></TableHead>
               <TableBody>{rows.map(r => <TableRow key={r.id} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing} onClick={() => setForm(r)} {...rowKeys(() => setForm(r))}>
                 <TableCell className="font-medium tabular-nums text-gray-900 dark:text-gray-50">{hm12(r.at, tz)}<span className="block text-xs font-normal text-gray-500 dark:text-gray-400">{+r.minutes || 90} min</span></TableCell>
