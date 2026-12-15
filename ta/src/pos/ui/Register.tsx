@@ -553,8 +553,8 @@ export function Register() {
           {/* reference (order number), and the check number under it once there is one; a declined order has no number */}
           {/* every order (a new one too): the sales channel, and the order source under it */}
           {(() => { const so = live_eo || (preview && pvO) || { channel: "pos", source: cust.source }; return <div className="me-3 text-end"><p className="font-semibold text-gray-900 dark:text-gray-50">{tr(chName(so))}</p><p className="min-h-4 text-xs text-gray-500 dark:text-gray-400">{srcName(so) || null}</p></div>; })()}
-          {(() => { const ho = live_eo || (preview ? pvO : null); return !ho ? <div aria-hidden="true" className="invisible text-end"><p className="font-semibold">000000 (0)</p><p className="text-xs">{tr("Check {n}", { n: "000000" })}</p></div> : <div className="text-end"><p className="font-semibold text-gray-900 dark:text-gray-50">{ho.ref || "—"} <span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({ho.status === "declined" || !ho.no ? "-" : ho.no})</span></p>
-            <p className="text-xs text-gray-500 dark:text-gray-400">{tr("Check {n}", { n: ho.invoiceNo ? String(ho.invoiceNo).padStart(6, "0") : "-" })}</p></div>; })()}
+          {(() => { const ho = live_eo || (preview ? pvO : null); return !ho ? <div aria-hidden="true" className="invisible text-end"><p className="font-semibold">000000 (0)</p><p className="text-xs">{tr("Check 000000")}</p></div> : <div className="text-end"><p className="font-semibold text-gray-900 dark:text-gray-50">{ho.ref || "—"} <span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({ho.status === "declined" || !ho.no ? "-" : ho.no})</span></p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">{tr("Check")} {ho.invoiceNo ? String(ho.invoiceNo).padStart(6, "0") : "-"}</p></div>; })()}
         </div>
         <div className="flex h-[76px] shrink-0 items-center gap-2 border-b border-gray-200 px-4 dark:border-gray-800">
           <Button variant="secondary" disabled={!!live_eo && !(c.name || c.phone)} onClick={() => (live_eo ? viewCust() : askCust(otype))} className="h-14 flex-1 justify-start gap-2.5 rounded-md px-4 text-start">
@@ -590,7 +590,7 @@ export function Register() {
                 {(l.options || []).length ? optRows(l.options!.map(o => ({ ...o, name: optNm(o) }))).map((o, k) => <span key={k} className="flex gap-2 ps-3 text-xs text-gray-500 dark:text-gray-400"><span className="flex-1 truncate">{(o.n > 1 ? o.n + "× " : "") + o.name}</span>{o.price ? <span>+{money(S, o.price)}</span> : null}</span>)
                   : l.mods && !l.note ? <span className="block ps-3 text-xs text-gray-500 dark:text-gray-400">{l.mods}</span> : null}
                 {/* the item's note is the last line under the item */}
-                {l.note ? <span className="block text-xs italic text-gray-500 dark:text-gray-400">{tr("Note: {note}", { note: l.note })}</span> : null}
+                {l.note ? <span className="block text-xs italic text-gray-500 dark:text-gray-400">{tr("Note:")} {l.note}</span> : null}
               </Button>
               {step ? <div className="flex shrink-0 items-center gap-2" onClick={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()}>
                 <Button type="button" variant="secondary" aria-label={l.qty <= 1 ? tr("Remove {name}", { name: pName(l.productId, l.name) }) : tr("One less")} onClick={() => qty(i, l.qty <= 1 ? -left : -1)} className={cx(STEP_BTN, l.qty <= 1 && "bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-500 hover:dark:bg-red-500/20")}>{l.qty <= 1 ? <RiDeleteBinLine className="size-6" aria-hidden="true" /> : <RiSubtractLine className="size-6" aria-hidden="true" />}</Button>
@@ -599,7 +599,7 @@ export function Register() {
               <span className={cx("w-20 text-end text-base font-semibold tabular-nums",  gone ? "text-gray-500 dark:text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(S, +(l.disc || 0) && !gone ? (+l.price || 0) * (+l.qty || 0) : lineNet(l))}</span>
               {/* the item's discounts, each on its own line across the row (name left, amount right), then the item's total */}
               {(() => { const f = (+l.price || 0) * (+l.qty || 0);
-                const rows = l.discs?.length ? l.discs.map(d => [(nm(d.setId ? dsAll(S).find(z => z.id === d.setId) : null) || d.name) + (d.pct || d.rate ? ` (${d.pct || d.rate}%)` : ""), d.pct ? f * d.pct / 100 : +(d.amt || 0)] as [string, number]) : l.disc ? [[tr("Discount") + (l.discPct ? ` (${l.discPct}%)` : ""), +(l.disc || 0)] as [string, number]] : [];
+                const rows = l.discs?.length ? l.discs.map(d => [(d.setId && !d.coupon ? nm(dsAll(S).find(z => (z.setId || z.id) === d.setId)) || d.name : d.name === "Discount" ? tr("Discount") : d.name) + (d.pct || d.rate ? ` (${d.pct || d.rate}%)` : ""), d.pct ? f * d.pct / 100 : +(d.amt || 0)] as [string, number]) : l.disc ? [[tr("Discount") + (l.discPct ? ` (${l.discPct}%)` : ""), +(l.disc || 0)] as [string, number]] : [];
                 if (!rows.length || gone) return null;
                 return <div className="basis-full space-y-0.5 ps-1">{rows.map(([n, a], k) => <div key={k} className="flex justify-between gap-2 text-xs text-emerald-600"><span className="truncate">{n}</span><span className="shrink-0 tabular-nums">−{money(S, a)}</span></div>)}
                   <div className="flex justify-between gap-2 text-sm font-semibold text-gray-900 dark:text-gray-50"><span>{tr("Total")}</span><span className="tabular-nums">{money(S, lineNet(l))}</span></div></div>; })()}
@@ -613,7 +613,7 @@ export function Register() {
         {/* an empty cart: a quiet placeholder (CSS only, shown while the list above has no rows) */}
         <div aria-hidden="true" className="hidden min-h-0 flex-1 items-center justify-center p-4 peer-empty:flex"><span className="flex size-full items-center justify-center rounded-lg border border-dashed border-gray-200 dark:border-gray-800"><span className="flex size-14 items-center justify-center rounded-full bg-gray-50 text-gray-500 dark:bg-gray-900 dark:text-gray-400"><RiShoppingBasket2Line className="size-7" /></span></span></div>
         <div className="space-y-1 border-t border-gray-200 px-4 py-2.5 text-sm text-gray-500 dark:text-gray-400 dark:border-gray-800">
-          {t.discs ? t.discs.map((z, k) => <Sum key={"d" + k} l={z.name + (z.pct ? ` (${z.pct}%)` : "")} r={"−" + money(S, z.amount)} />) : t.disc ? <Sum l={t.promo ? nm(t.promo) : (() => { if (!disc) return tr("Discount"); const st = disc.setId ? dsAll(S).find(d => d.id === disc.setId) : null, isP = st ? st.type !== "fixed" : disc.type === "pct", v = st ? (st.open ? +(disc.setVal || 0) : +st.amount || 0) : +disc.value || 0;   // "Discount" and its % or amount
+          {t.discs ? t.discs.map((z, k) => <Sum key={"d" + k} l={tr(z.name) + (z.pct ? ` (${z.pct}%)` : "")} r={"−" + money(S, z.amount)} />) : t.disc ? <Sum l={t.promo ? nm(t.promo) : (() => { if (!disc) return tr("Discount"); const st = disc.setId ? dsAll(S).find(d => d.id === disc.setId) : null, isP = st ? st.type !== "fixed" : disc.type === "pct", v = st ? (st.open ? +(disc.setVal || 0) : +st.amount || 0) : +disc.value || 0;   // "Discount" and its % or amount
             return (nm(st) || disc.name || tr("Discount")) + (isP ? ` (${v}%)` : ""); })()} r={"−" + money(S, t.disc)} /> : null}
           {t.charges.map(ch => <Sum key={ch.id} l={nm(S.charges.find(z => z.id === ch.id)) || ch.name} r={money(S, ch.amount)} />)}
           <Sum l={tr("Subtotal")} r={money(S, t.net)} />
@@ -695,7 +695,7 @@ export function Register() {
           {...(pop === "Hold" ? { onHold: (n: string) => hold(n), defName: table ? tblLbl(table) : cust.name || "" } : {})} />
         : pop === "VR" && live_eo ? <VoidReturnDialog x={x} o={live_eo} area={area} sel={vrSel} setSel={f => setVrSel(q => f(q))} onDone={msg => { setPop(null); setVrSel([]); if (msg) { done(msg); reset(); } }} />
         : pop === "Discount" ? <DiscountPop x={x} cart={cart} cur={cur} sym={sym} allowPct={allowPct} allowAmt={allowAmt} init={disc} area={area} coupon={couponCheck}
-          lines={discLines.filter(i => cart[i] && !cart[i].giftCard).map(i => ({ idx: i, name: pName(cart[i].productId, cart[i].name), qty: cart[i].qty, price: cart[i].price, disc: cart[i].disc, discPct: cart[i].discPct, discs: cart[i].discs }))}
+          lines={discLines.filter(i => cart[i] && !cart[i].giftCard).map(i => ({ idx: i, name: cart[i].name, qty: cart[i].qty, price: cart[i].price, disc: cart[i].disc, discPct: cart[i].discPct, discs: cart[i].discs }))}
           onLineDone={rs => { setCart(c => c.map((y, j) => { const r = rs.find(z => z.idx === j); if (!r) return y; const z: Line = { ...y }; delete z.disc; delete z.discPct; delete z.discs; if (r.discs?.length) z.discs = r.discs; if (r.disc) z.disc = r.disc; if (r.discPct) z.discPct = r.discPct; return reDisc(z); }));
             setPop(null); setDiscLines([]); }}
           onDone={d => { setPop(null); setDiscLines([]); if (d !== undefined) setDisc(d); }} />

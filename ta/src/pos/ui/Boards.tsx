@@ -132,10 +132,10 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
   // one day picked: ‹ › step to the day before / after (not past today)
   const one = !!rng && rng.from === rng.to, step = (d: number) => { if (!rng) return; const v = toD(rng.from); v.setDate(v.getDate() + d); const z = isoD(v); if (z <= todayD) setRng({ from: z, to: z }); };
   const dates = <>
-      {one ? <Button variant="secondary" aria-label={tr("Day before")} className="h-14 w-14 rounded-md p-0 text-xl" onClick={() => step(-1)}><span className="rtl:-scale-x-100">‹</span></Button> : null}
+      {one ? <Button variant="secondary" aria-label={tr("Day before")} className="h-14 w-14 rounded-md p-0 text-xl" onClick={() => step(-1)}>‹</Button> : null}
       <DateRangePicker className="w-64 [&>button]:h-14 [&>button]:rounded-md [&>button]:text-base" placeholder={tr("All dates")} toDate={new Date()} value={rng ? { from: toD(rng.from), to: toD(rng.to) } : undefined}
         onChange={r => setRng(r?.from ? { from: isoD(r.from), to: isoD(r.to || r.from) } : null)} />
-      {one ? <Button variant="secondary" aria-label={tr("Day after")} disabled={rng!.to >= todayD} className="h-14 w-14 rounded-md p-0 text-xl" onClick={() => step(1)}><span className="rtl:-scale-x-100">›</span></Button> : null}
+      {one ? <Button variant="secondary" aria-label={tr("Day after")} disabled={rng!.to >= todayD} className="h-14 w-14 rounded-md p-0 text-xl" onClick={() => step(1)}>›</Button> : null}
       {rng ? <Button variant="ghost" onClick={() => setRng(null)}>{tr("All dates")}</Button> : null}</>;
   const body = <>
     {/* the status buttons, or the search in their place */}
