@@ -318,3 +318,8 @@ html.bo main:has(.fx-back) [data-group-title] { display: none; }
   /* a field set to span two columns must not open a second column in a one-column pop-up */
   html.bo [role="dialog"] .sm\:col-span-2 { grid-column: 1 / -1; }
 }
+
+/* Foodics: the page's main button (Create …) has no icon in it */
+html.bo #page-actions > button.bg-blue-600 > svg:first-child { display: none; }
+/* Foodics: an empty list's note sits under a line below the tabs */
+html.bo table:not([role=grid]) tbody tr.border-0:only-child { border-top: 1px solid var(--color-gray-200); }
