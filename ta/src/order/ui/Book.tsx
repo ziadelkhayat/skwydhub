@@ -25,6 +25,9 @@ const KEEP = "skwydBookPick";   // the booking as picked, kept across the sign-i
 const chip = "h-auto shrink-0 flex-col gap-0 rounded-lg px-3 py-2 text-sm font-semibold";
 const STATUS: Record<string, [string, "default" | "success" | "error" | "neutral"]> = { booked: ["Booked", "default"], seated: ["Visited", "success"], no_show: ["Missed", "error"], cancelled: ["Cancelled", "neutral"] };
 
+// the server's own reasons, in the page's language (the guest count in "For more than …" filled in)
+const srvMsg = (m: string) => { const x = /^For more than (\d+) guests, please call us$/.exec(m); return (x ? tr("For more than {n} guests, please call us", { n: x[1] }) : tr(m)) + "."; };
+
 export function BookSheet() {
   const o = useOrder(), info = useBookInfo(), open = o.sheet?.k === "book", stores = info?.stores || [];
   const today = wall(o.now, zone.tz).date, days = Array.from({ length: Math.min(info?.days || 14, 180) }, (_, i) => addDay(today, i));
@@ -51,7 +54,7 @@ export function BookSheet() {
     setBusy(true);
     const r = await sb.rpc("skwyd_web_book", { p_brand: o.m.brand.id, p_branch: st, p_at: at, p_party: party, p_name: name.trim(), p_phone: phone, p_notes: note.trim() || null });
     setBusy(false);
-    if (r.error) { const msg = String(r.error.message || ""); setErr(/^(Sign in|This store|Choose how|For more than|Enter your|Pick one|That time|That day|The store|You already|We can.t take)/.test(msg) ? msg + "." : tr("We couldn't book your table. Please try again or call us."));
+    if (r.error) { const msg = String(r.error.message || ""); setErr(/^(Sign in|This store|Choose how|For more than|Enter your|Pick one|That time|That day|The store|You already|We can.t take)/.test(msg) ? srvMsg(msg) : tr("We couldn't book your table. Please try again or call us."));
       if (/fully booked/.test(msg)) void fetchSlots();
       return; }
     setDone({ at, store: sName });
@@ -97,7 +100,7 @@ export function BookingsSheet() {
   const load = () => { void sb.rpc("skwyd_my_bookings", { p_brand: o.m.brand.id }).then(r => setList((r.data as MyBooking[]) || []), () => setList([])); };
   useEffect(() => { if (open && o.user) load(); }, [open, o.user]);   // eslint-disable-line react-hooks/exhaustive-deps -- loads when the window opens
   const cancel = async (b: MyBooking) => { setAsk(null);
-    const r = await sb.rpc("skwyd_web_book_cancel", { p_id: b.id }); if (r.error) return setErr(String(r.error.message || tr("We couldn't cancel it. Please call us.")) + "."); load(); };
+    const r = await sb.rpc("skwyd_web_book_cancel", { p_id: b.id }); if (r.error) return setErr(r.error.message ? srvMsg(String(r.error.message)) : tr("We couldn't cancel it. Please call us.")); load(); };
   return <Sheet open={open} onClose={() => o.setSheet(null)} title={tr("Your bookings")}
     footer={info?.online ? <Button variant="secondary" className="h-11 w-full gap-2" onClick={() => o.setSheet({ k: "book" })}><RiCalendarEventLine className="size-5" />{tr("Book a table")}</Button> : undefined}>
     {!o.user ? <div className="py-6 text-center"><p className="text-sm text-gray-500 dark:text-gray-400">{tr("Sign in to see your bookings.")}</p>
