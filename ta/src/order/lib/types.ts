@@ -6,24 +6,24 @@ export type { DayHours, SpecialDay };
 export type Mode = "delivery" | "takeaway" | "dinein";
 export type Prices = Record<string, number | string | false | null | undefined>;
 
-export interface Brand { id: string; name: string; slug?: string | null }
+export interface Brand { id: string; name: string; name_ar?: string | null; slug?: string | null }
 export interface Branch {
-  id: string; name: string; open_time?: string | null; close_time?: string | null; open?: string; close?: string; active?: boolean | null;
+  id: string; name: string; name_ar?: string | null; open_time?: string | null; close_time?: string | null; open?: string; close?: string; active?: boolean | null;
   settings?: { hours?: Record<string, DayHours>; special?: SpecialDay[]; webOff?: boolean; pauseDelivery?: boolean; address?: string; phone?: string } | null;
 }
 export interface ModLink { modifierId: string; min?: number | string; max?: number | string; free?: number | string; multi?: boolean; excluded?: string[]; offTypes?: string[];
   opts?: Record<string, { off?: string[]; price?: Prices }> }
 export interface Variant { name: string; productId?: string; group?: string }
 export interface Product {
-  id: string; name: string; price: number | string; description?: string | null; category_id?: string | null; active?: boolean | null; deleted?: boolean | null;
+  id: string; name: string; name_ar?: string | null; price: number | string; description?: string | null; description_ar?: string | null; category_id?: string | null; active?: boolean | null; deleted?: boolean | null;
   pricing_method?: string | null; custom_prices?: Prices | null; inactive_branch_ids?: string[] | null; out_of_stock_branch_ids?: string[] | null;
   modifiers?: ModLink[] | null; sort?: number | null; image_url?: string | null; tax_group?: string | null; variants?: Variant[] | null;
   nutrition?: Record<string, number | string | null> | null; allergens?: string[] | null;
   combo?: { groups?: { id: string; name?: string; pick?: number | string; items?: { productId: string; extra?: number | string }[] }[] } | null;   // a combo's choice groups (Catalog → Combos)
 }
-export interface Category { id: string; name: string; sort?: number | null; inactive_branch_ids?: string[] | null; deleted?: boolean | null; channel?: string | null; product_ids?: string[] | null; image_url?: string | null; reference?: string | null }
+export interface Category { id: string; name: string; name_ar?: string | null; sort?: number | null; inactive_branch_ids?: string[] | null; deleted?: boolean | null; channel?: string | null; product_ids?: string[] | null; image_url?: string | null; reference?: string | null }
 export interface Zone { id: string; name: string; branch_id: string; fee?: number | string | null; min_order?: number | string | null; eta?: number | string | null; polygon?: [number, number][] | null; active?: boolean | null; deleted?: boolean | null }
-export interface ModOption { id: string; modifier_id: string; name: string; price?: number | string | null; custom_prices?: Prices | null; inactive_branch_ids?: string[] | null; out_of_stock_branch_ids?: string[] | null; sort?: number | null; active?: boolean | null; deleted?: boolean | null }
+export interface ModOption { id: string; modifier_id: string; name: string; name_ar?: string | null; price?: number | string | null; custom_prices?: Prices | null; inactive_branch_ids?: string[] | null; out_of_stock_branch_ids?: string[] | null; sort?: number | null; active?: boolean | null; deleted?: boolean | null }
 export interface Tax { id: string; rate?: number | string; inclusive?: boolean | null; order_types?: string[] | null; deleted?: boolean | null }
 export interface TaxGroup { id: string; tax_ids?: string[] | null; deleted?: boolean | null }
 export interface Promo {
@@ -37,7 +37,7 @@ export interface Theme { accent?: string; bg?: string; logo?: string; cover?: st
 export interface Cfg {
   enabled?: boolean; tagline?: string; banner?: string; cuisines?: string; footer?: string; gmapsKey?: string;
   social?: { phone?: string; whatsapp?: string; instagram?: string; facebook?: string; tiktok?: string; website?: string };
-  theme?: Theme; modes?: Partial<Record<Mode, boolean>>; branches?: Record<string, BranchCfg>;
+  theme?: Theme; lang?: "en" | "ar"; modes?: Partial<Record<Mode, boolean>>; branches?: Record<string, BranchCfg>;
   checkout?: { schedule?: boolean; scheduleDays?: number; slot?: number; email?: string; notes?: boolean; terms?: string; whatsapp?: boolean; pay?: { cash?: boolean; card?: boolean } };
   show?: { search?: boolean; desc?: boolean; soldOut?: boolean; cur2?: boolean };
 }
@@ -52,5 +52,5 @@ export interface PastOrder { id?: string; no?: string | number; status?: string;
 /** everything the menu is drawn from, loaded once */
 export interface Menu {
   brand: Brand; cfg: Cfg; pub: Pub; promos: Promo[]; branches: Branch[]; cats: Category[]; products: Product[]; zones: Zone[];
-  mgroups: Record<string, { name: string; sort?: number | null }>; mopts: ModOption[]; taxDef: Record<string, { rate: number; inc: boolean; ot: string[] }>; taxGroups: TaxGroup[]; webOff: boolean;
+  mgroups: Record<string, { name: string; name_ar?: string | null; sort?: number | null }>; mopts: ModOption[]; taxDef: Record<string, { rate: number; inc: boolean; ot: string[] }>; taxGroups: TaxGroup[]; webOff: boolean;
 }

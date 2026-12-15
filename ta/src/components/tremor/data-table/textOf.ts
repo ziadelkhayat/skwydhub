@@ -17,6 +17,7 @@ export function sortValue(n: ReactNode): string | number {
 /** download rows as a CSV file */
 export function downloadCsv(name: string, head: string[], rows: string[][]) {
   const esc = (v: string) => /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  // starts with a byte-order mark so Excel reads Arabic and other non-English text right
   const csv = [head, ...rows].map(r => r.map(esc).join(",")).join("\n");
-  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = name + ".csv"; a.click();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv" })); a.download = name + ".csv"; a.click();
 }

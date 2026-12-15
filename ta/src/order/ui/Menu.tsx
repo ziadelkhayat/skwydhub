@@ -10,6 +10,7 @@ import { hasMods, isMine, kidsOf, oos, priceOf, promoLine, promoOn, sections } f
 import { useOrder } from "../lib/store";
 import type { Product } from "../lib/types";
 import { nowMs } from "@/lib/util";
+import { dsc, nm, t as tr } from "../lib/i18n";
 
 const qaBtn = "size-9 p-0 [&>svg]:size-4";
 
@@ -27,15 +28,15 @@ function QuickAdd({ p }: { p: Product }) {
   const stop = (f: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); f(); };
   return n
     ? <span className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
-        <Button variant="secondary" type="button" className={qaBtn} onClick={stop(() => go(false))} aria-label={`${n > 1 ? "One less" : "Remove"} ${p.name}`}>{n > 1 ? <RiSubtractLine /> : <RiDeleteBinLine />}</Button>
+        <Button variant="secondary" type="button" className={qaBtn} onClick={stop(() => go(false))} aria-label={(n > 1 ? tr("One less") : tr("Remove")) + " " + nm(p)}>{n > 1 ? <RiSubtractLine /> : <RiDeleteBinLine />}</Button>
         <b className="flex h-9 min-w-9 items-center justify-center rounded-md border border-gray-300 bg-white px-2 text-sm font-semibold tabular-nums text-gray-900 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50">{n}</b>
-        <Button type="button" className={qaBtn} onClick={stop(() => go(true))} aria-label={`One more ${p.name}`}><RiAddLine /></Button></span>
-    : <Button variant="secondary" type="button" className={qaBtn} onClick={stop(() => go(true))} aria-label={`Add ${p.name}`}><RiAddLine /></Button>;
+        <Button type="button" className={qaBtn} onClick={stop(() => go(true))} aria-label={tr("One more") + " " + nm(p)}><RiAddLine /></Button></span>
+    : <Button variant="secondary" type="button" className={qaBtn} onClick={stop(() => go(true))} aria-label={tr("Add") + " " + nm(p)}><RiAddLine /></Button>;
 }
 
 export function ItemCard({ p, grid }: { p: Product; grid: boolean }) {
   const o = useOrder(), { at, usd, usd2, show } = o, out = oos(at, p), kids = kidsOf(at, p);
-  const price = kids.length ? "From " + usd(Math.min(...kids.map(k => priceOf(at, k.p)))) : !priceOf(at, p) && hasMods(at.m, p) ? "" : usd(priceOf(at, p));
+  const price = kids.length ? tr("From ") + usd(Math.min(...kids.map(k => priceOf(at, k.p)))) : !priceOf(at, p) && hasMods(at.m, p) ? "" : usd(priceOf(at, p));
   const v2 = show.cur2 === true ? usd2(kids.length ? Math.min(...kids.map(k => priceOf(at, k.p))) : priceOf(at, p)) : "";
   const open = () => { if (out) return; if ((kids.length || hasMods(at.m, p)) && o.lineCount(p)) return o.setSheet({ k: "cust", pid: p.id }); o.setItem({ p }); };
   const photo = p.image_url
@@ -43,12 +44,12 @@ export function ItemCard({ p, grid }: { p: Product; grid: boolean }) {
     : grid ? <span className="flex size-full items-center justify-center text-gray-300 dark:text-gray-700"><RiImageLine className="size-8" /></span> : null;
   const text = (
     <div className="min-w-0 flex-1">
-      <b className="line-clamp-2 text-sm font-semibold text-gray-900 dark:text-gray-50">{p.name}</b>
-      {p.description && show.desc !== false && <p className={"mt-1 line-clamp-2 text-xs text-gray-500 dark:text-gray-400"}>{p.description}</p>}
+      <b className="line-clamp-2 text-sm font-semibold text-gray-900 dark:text-gray-50">{nm(p)}</b>
+      {dsc(p) && show.desc !== false && <p className={"mt-1 line-clamp-2 text-xs text-gray-500 dark:text-gray-400"}>{dsc(p)}</p>}
       <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-sm">
-        {price ? <span className="font-semibold text-gray-900 dark:text-gray-50">{price}</span> : <span className="text-xs font-medium text-blue-600 dark:text-blue-400">Customization available</span>}
+        {price ? <span className="font-semibold text-gray-900 dark:text-gray-50">{price}</span> : <span className="text-xs font-medium text-blue-600 dark:text-blue-400">{tr("Customization available")}</span>}
         {price && v2 && <span className="text-xs text-gray-500 dark:text-gray-400">{v2}</span>}
-        {out && <span className="text-xs font-semibold text-red-600 dark:text-red-500">Sold out</span>}
+        {out && <span className="text-xs font-semibold text-red-600 dark:text-red-500">{tr("Sold out")}</span>}
       </div>
     </div>
   );
@@ -57,10 +58,10 @@ export function ItemCard({ p, grid }: { p: Product; grid: boolean }) {
       className={cx("relative overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs transition hover:border-gray-300 dark:border-gray-800 dark:bg-gray-950 dark:hover:border-gray-700",
         grid ? "flex flex-col" : "flex items-start gap-3 p-3.5", out && "opacity-70")}>
       {/* the whole card opens the item: a real button over it (named by the item and its price), so the + button inside stays reachable by screen readers */}
-      <Button type="button" variant="ghost" onClick={open} aria-disabled={out || undefined} aria-label={[p.name, price, out && "Sold out"].filter(Boolean).join(", ")}
+      <Button type="button" variant="ghost" onClick={open} aria-disabled={out || undefined} aria-label={[nm(p), price, out && tr("Sold out")].filter(Boolean).join(", ")}
         className={cx("absolute inset-0 z-[1] h-auto rounded-xl border-0 p-0 hover:bg-transparent focus-visible:-outline-offset-2 dark:hover:bg-transparent", out ? "cursor-default" : "cursor-pointer")} />
-      {grid ? <><div className="relative aspect-[4/3] bg-gray-100 dark:bg-gray-900">{photo}{!out && <span className="absolute right-2 bottom-2 z-[2]"><QuickAdd p={p} /></span>}</div><div className="p-3">{text}</div></>
-        : <>{text}{photo ? <div className="relative size-24 shrink-0"><div className="size-full overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-900">{photo}</div>{!out && <span className="absolute -right-1 -bottom-1 z-[2]"><QuickAdd p={p} /></span>}</div>
+      {grid ? <><div className="relative aspect-[4/3] bg-gray-100 dark:bg-gray-900">{photo}{!out && <span className="absolute end-2 bottom-2 z-[2]"><QuickAdd p={p} /></span>}</div><div className="p-3">{text}</div></>
+        : <>{text}{photo ? <div className="relative size-24 shrink-0"><div className="size-full overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-900">{photo}</div>{!out && <span className="absolute -end-1 -bottom-1 z-[2]"><QuickAdd p={p} /></span>}</div>
           : !out && <span className="relative z-[2] shrink-0 self-end"><QuickAdd p={p} /></span>}</>}
     </div>
   );
@@ -83,15 +84,15 @@ export function Menu() {
   return (
     <div className="mx-auto max-w-2xl px-4">
       <div ref={tools} className="sticky top-0 z-20 -mx-4 bg-gray-50/95 px-4 pt-3 pb-2 backdrop-blur dark:bg-gray-950/95">
-        {show.search !== false && <Input type="search" placeholder="Search the menu" value={q} onChange={e => o.setQ(e.target.value)} autoComplete="off" aria-label="Search the menu" />}
+        {show.search !== false && <Input type="search" placeholder={tr("Search the menu")} value={q} onChange={e => o.setQ(e.target.value)} autoComplete="off" aria-label={tr("Search the menu")} />}
         <div className="mt-2 flex items-center gap-2">
-          <nav ref={bar} className="no-bar flex min-w-0 flex-1 gap-1.5 overflow-x-auto" aria-label="Menu categories">
+          <nav ref={bar} className="no-bar flex min-w-0 flex-1 gap-1.5 overflow-x-auto" aria-label={tr("Menu categories")}>
             {secs.map(s => <Button key={s.c.id} variant={cur === s.c.id ? "primary" : "secondary"} type="button" data-cat={s.c.id} onClick={() => go(s.c.id)}
-              className={cx("h-9 shrink-0 rounded-full border-0 px-3.5 py-0 shadow-none", cur === s.c.id ? "hover:bg-blue-500 dark:hover:bg-blue-500" : "bg-white text-gray-700 ring-1 ring-gray-200 hover:bg-gray-100 dark:bg-gray-950 dark:text-gray-300 dark:ring-gray-800 dark:hover:bg-gray-900")}>{s.c.name}</Button>)}
+              className={cx("h-9 shrink-0 rounded-full border-0 px-3.5 py-0 shadow-none", cur === s.c.id ? "hover:bg-blue-500 dark:hover:bg-blue-500" : "bg-white text-gray-700 ring-1 ring-gray-200 hover:bg-gray-100 dark:bg-gray-950 dark:text-gray-300 dark:ring-gray-800 dark:hover:bg-gray-900")}>{nm(s.c)}</Button>)}
           </nav>
-          <ToggleGroup type="single" value={view} onValueChange={v => { if (v === "list" || v === "grid") o.setView(v); }} aria-label="Show items as" className="shrink-0 gap-0.5">
-            <ToggleGroupItem value="list" aria-label="List" className="[&>svg]:size-4"><RiListUnordered /></ToggleGroupItem>
-            <ToggleGroupItem value="grid" aria-label="Grid" className="[&>svg]:size-4"><RiLayoutGridLine /></ToggleGroupItem>
+          <ToggleGroup type="single" value={view} onValueChange={v => { if (v === "list" || v === "grid") o.setView(v); }} aria-label={tr("Show items as")} className="shrink-0 gap-0.5">
+            <ToggleGroupItem value="list" aria-label={tr("List")} className="[&>svg]:size-4"><RiListUnordered /></ToggleGroupItem>
+            <ToggleGroupItem value="grid" aria-label={tr("Grid")} className="[&>svg]:size-4"><RiLayoutGridLine /></ToggleGroupItem>
           </ToggleGroup>
         </div>
       </div>
@@ -99,17 +100,17 @@ export function Menu() {
       {promos.length > 0 && <div className="no-bar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4">{promos.map(p => (
         <Card key={p.id} className="flex w-64 shrink-0 items-start gap-2.5 rounded-xl p-3">
           <RiPriceTag3Line className="mt-0.5 size-[18px] shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-          <div className="min-w-0"><b className="block truncate text-sm font-semibold text-gray-900 dark:text-gray-50">{p.name || "Offer"}</b><span className="block text-xs text-gray-600 dark:text-gray-400">{promoLine(m, p, usd)}</span></div></Card>))}</div>}
+          <div className="min-w-0"><b className="block truncate text-sm font-semibold text-gray-900 dark:text-gray-50">{p.name || tr("Offer")}</b><span className="block text-xs text-gray-600 dark:text-gray-400">{promoLine(m, p, usd)}</span></div></Card>))}</div>}
 
       {secs.length ? secs.map(s => (
         <section key={s.c.id} id={"c_" + s.c.id} className="pt-5">
           <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-gray-50">
-            {s.c.image_url && <img src={s.c.image_url} alt="" loading="lazy" className="size-8 rounded-md object-cover" />}{s.c.name}<span className="text-sm font-normal text-gray-500 dark:text-gray-400">{s.n}</span></h2>
+            {s.c.image_url && <img src={s.c.image_url} alt="" loading="lazy" className="size-8 rounded-md object-cover" />}{nm(s.c)}<span className="text-sm font-normal text-gray-500 dark:text-gray-400">{s.n}</span></h2>
           {s.list.length > 0 && <div className={cx("mt-3 grid gap-3", grid ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-1")}>{s.list.map(p => <ItemCard key={p.id} p={p} grid={grid} />)}</div>}
-          {s.subs.map(([sc, l]) => <div key={sc.id}><h3 className="mt-4 flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-300">{sc.name}<span className="font-normal text-gray-500 dark:text-gray-400">{l.length}</span></h3>
+          {s.subs.map(([sc, l]) => <div key={sc.id}><h3 className="mt-4 flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-300">{nm(sc)}<span className="font-normal text-gray-500 dark:text-gray-400">{l.length}</span></h3>
             <div className={cx("mt-2 grid gap-3", grid ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-1")}>{l.map(p => <ItemCard key={p.id} p={p} grid={grid} />)}</div></div>)}
         </section>
-      )) : <p className="py-16 text-center text-sm text-gray-500 dark:text-gray-400">{q.trim() ? `Nothing matches “${q}”.` : "The menu isn't available here yet."}</p>}
+      )) : <p className="py-16 text-center text-sm text-gray-500 dark:text-gray-400">{q.trim() ? tr("Nothing matches “{q}”.", { q }) : tr("The menu isn't available here yet.")}</p>}
     </div>
   );
 }

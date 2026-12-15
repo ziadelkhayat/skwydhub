@@ -68,7 +68,7 @@ const Callout = React.forwardRef<HTMLDivElement, CalloutProps>(
         <div className={cx("flex items-start")}>
           {Icon && typeof Icon === "function" ? (
             <Icon
-              className={cx("mr-1.5 h-5 w-5 shrink-0")}
+              className={cx("me-1.5 h-5 w-5 shrink-0")}
               aria-hidden="true"
             />
           ) : (

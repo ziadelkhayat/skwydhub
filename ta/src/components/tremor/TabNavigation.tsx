@@ -5,6 +5,7 @@ import * as NavigationMenuPrimitives from "@radix-ui/react-navigation-menu"
 
 import { cx } from "./utils"
 import { focusRing } from "./utils"
+import { uiDir } from "@/lib/i18n"
 
 function getSubtree(
   options: { asChild: boolean | undefined; children: React.ReactNode },
@@ -35,6 +36,8 @@ const TabNavigation = React.forwardRef<
     {...props}
     tremor-id="tremor-raw"
     asChild={false}
+    // Radix sets its own direction (left to right unless told): follow the page, right to left on an Arabic page
+    dir={uiDir()}
   >
     <NavigationMenuPrimitives.List
       className={cx(

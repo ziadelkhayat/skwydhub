@@ -8,6 +8,7 @@ import { PREVIEW, lsGet, lsSet, qrBranch, qrTable } from "./data";
 import { fitCart, isMine, lineKey, modeOn, oos, tkLive, tkStep, tkSteps, tkTitle, TBAD, visible, zoneAt, zoneList, type At } from "./logic";
 import { money, money2 } from "./money";
 import type { Addr, CartLine, Menu, Mode, PastOrder, Product, Profile } from "./types";
+import { t } from "./i18n";
 
 export interface Draft extends Partial<Addr> { forNew?: boolean; edit?: boolean; back?: boolean }
 export type Sheet =
@@ -49,7 +50,7 @@ export function useOrderState(m: Menu) {   // m changes only in the back office'
   // the menu is reloaded every few minutes while the page is open: the basket follows it (items no longer sold leave, prices are the new ones)
   const [mSeen, setMSeen] = useState(m);
   if (mSeen !== m) { setMSeen(m); const f = fitCart(at, cart);
-    if (f.length !== cart.length || f.some((x, i) => x.price !== cart[i].price)) { setCart(f); if (f.length < cart.length) setTimeout(() => toast("Some items in your basket aren't available anymore", "warning"), 0); } }
+    if (f.length !== cart.length || f.some((x, i) => x.price !== cart[i].price)) { setCart(f); if (f.length < cart.length) setTimeout(() => toast(t("Some items in your basket aren't available anymore"), "warning"), 0); } }
 
   /** the basket follows the order type and store: items not sold there leave, prices are that store's */
   const refit = (mo: Mode, b: string) => setCart(c => fitCart({ m, mode: mo, branch: b }, c));
@@ -116,9 +117,9 @@ export function useOrderState(m: Menu) {   // m changes only in the back office'
     goCart.current = false;
     if (step === "basket") return setSheet({ k: "basket" });
     const { user: u, prof: pf } = live.current;
-    if (!u && !PREVIEW) return openAuth("Sign in or create an account to place your order.", () => openCart("details"));
+    if (!u && !PREVIEW) return openAuth(t("Sign in or create an account to place your order."), () => openCart("details"));
     if (u && pf && !PREVIEW && (!pf.first_name || String(pf.phone || "").replace(/\D/g, "").length < 8)) {
-      acctThen.current = () => openCart("details"); return setSheet({ k: "acct", view: "profile", msg: "Add your name and phone number to finish your profile before ordering." }); }
+      acctThen.current = () => openCart("details"); return setSheet({ k: "acct", view: "profile", msg: t("Add your name and phone number to finish your profile before ordering.") }); }
     setSheet({ k: "checkout" });
   }
   const lineCount = (p: Product) => cart.filter(i => isMine(p, i)).reduce((a, i) => a + i.qty, 0);
@@ -156,10 +157,10 @@ export function useOrderState(m: Menu) {   // m changes only in the back office'
     busy.current = true; let list; try { list = await tkFetch(); } finally { busy.current = false; }   // one check at a time: the one already running sets the next timer
     const day = Date.now() - 864e5, S = seen.current;
     list.forEach(o => { if (!o.id) return; const dk = o.id + ":d", dn = o.driver_status && o.driver_status !== "declined" ? o.driver_name || "" : "";
-      if (dn && S[o.id] && S[dk] !== dn && o.type === "delivery" && tkLive(o) && +new Date(o.created_at) > day) tkNotify(o, "Your driver is " + dn, (o.no ? "Order " + o.no + " · " : "") + "Tap to track your order", "skwyd-order-" + o.id + "-drv"); S[dk] = dn; });
+      if (dn && S[o.id] && S[dk] !== dn && o.type === "delivery" && tkLive(o) && +new Date(o.created_at) > day) tkNotify(o, t("Your driver is {x}", { x: dn }), (o.no ? t("Order {n}", { n: o.no }) + " · " : "") + t("Tap to track your order"), "skwyd-order-" + o.id + "-drv"); S[dk] = dn; });
     list.forEach(o => { if (!o.id) return; const was = S[o.id];
       if (was && was !== o.status && !(was === "review" && o.status === "pending") && +new Date(o.created_at) > day)
-        tkNotify(o, tkTitle(o), (o.no ? "Order " + o.no + " · " : "") + (TBAD.includes(o.status || "") ? "Please contact the restaurant for details." : tkSteps(o)[Math.max(0, tkStep(o))][1]), "skwyd-order-" + o.id);
+        tkNotify(o, tkTitle(o), (o.no ? t("Order {n}", { n: o.no }) + " · " : "") + (TBAD.includes(o.status || "") ? t("Please contact the restaurant for details.") : tkSteps(o)[Math.max(0, tkStep(o))][1]), "skwyd-order-" + o.id);
       S[o.id] = o.status || ""; });
     lsSet("skwyd_trk_" + m.brand.id, Object.fromEntries(Object.entries(S).slice(-60)));
     clearTimeout(timer.current); if (list.some(o => tkLive(o) && +new Date(o.created_at) > day) || tkRef.current.id) timer.current = window.setTimeout(trkPoll, document.hidden ? 30000 : 10000);
@@ -186,8 +187,8 @@ export function useOrderState(m: Menu) {   // m changes only in the back office'
       const k = (x: CartLine) => lineKey(x.productId, x.options, x.note), ex = next.find(i => k(i) === k(it));
       if (ex) ex.qty += +it.qty || 1; else next.push({ ...it, qty: +it.qty || 1 }); });
     const fitted = fitCart(at, next); setCart(fitted);
-    if (!fitted.length) return toast("These items aren't available right now", "warning");
-    if (skipped) toast(skipped === 1 ? "1 item isn't available and was left out" : skipped + " items aren't available and were left out", "warning");
+    if (!fitted.length) return toast(t("These items aren't available right now"), "warning");
+    if (skipped) toast(skipped === 1 ? t("1 item isn't available and was left out") : t("{n} items aren't available and were left out", { n: skipped }), "warning");
     setSheet({ k: "basket" });
   }
 

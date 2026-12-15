@@ -4,6 +4,7 @@ import React from "react"
 import * as TabsPrimitives from "@radix-ui/react-tabs"
 
 import { cx } from "./utils"
+import { uiDir } from "@/lib/i18n"
 import { focusRing } from "./utils"
 
 const Tabs = (
@@ -12,7 +13,7 @@ const Tabs = (
     "orientation"
   >,
 ) => {
-  return <TabsPrimitives.Root tremor-id="tremor-raw" {...props} />
+  return <TabsPrimitives.Root tremor-id="tremor-raw" dir={uiDir()} {...props} />
 }
 
 Tabs.displayName = "Tabs"

@@ -161,6 +161,9 @@ layer(base);
 }
 
 
+/* right to left (Arabic): a select box's arrow (drawn by @tailwindcss/forms on the right) sits on the left, where its space is */
+[dir="rtl"] select:not([multiple]):not([size]) { background-position: left 0.5rem center; }
+
 /* the POS: toasts sit bottom right, above the bottom bar, so they never cover a window's Save / Apply / Complete Sale */
 .pos [role="region"] > ol { top: auto; bottom: 76px; }
 

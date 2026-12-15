@@ -143,17 +143,17 @@ const Calendar = ({
           "aria-selected:bg-gray-100! aria-selected:text-gray-900!",
           "dark:aria-selected:bg-gray-900! dark:aria-selected:text-gray-50!",
         ),
-        day_range_start: "rounded-r-none rounded-l!",
-        day_range_end: "rounded-l-none rounded-r!",
+        day_range_start: "rounded-e-none rounded-s!",
+        day_range_end: "rounded-s-none rounded-e!",
         day_hidden: "invisible",
         ...classNames,
       }}
       components={{
         IconLeft: () => (
-          <RiArrowLeftSLine aria-hidden="true" className="size-4" />
+          <RiArrowLeftSLine aria-hidden="true" className="rtl:-scale-x-100 size-4" />
         ),
         IconRight: () => (
-          <RiArrowRightSLine aria-hidden="true" className="size-4" />
+          <RiArrowRightSLine aria-hidden="true" className="rtl:-scale-x-100 size-4" />
         ),
         Caption: ({ ...props }) => {
           const {
