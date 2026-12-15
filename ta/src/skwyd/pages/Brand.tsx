@@ -1,4 +1,6 @@
-import { MdKeyboardArrowLeft, MdSettings } from "react-icons/md";
+import { MdInfoOutline, MdKeyboardArrowLeft, MdSettings } from "react-icons/md";
+import { Tooltip } from "@/components/tremor/Tooltip";
+import { FxPick } from "@/components/tremor/FxPick";
 import { Callout } from "@/components/tremor/Callout";
 import { PageHead } from "../ui/Record";
 import { LineTabs, Section } from "../ui/Section";
@@ -68,7 +70,21 @@ function Settings({ s, b, admin, back }: { s: Record<string, any[]>; b: any; adm
     if ("ccAcceptWeb" in d) { d.webOrderRoute = d.ccAcceptWeb ? "callcenter" : "branch"; if (!d.ccAcceptWeb) d.webCcAutoAccept = false; delete d.ccAcceptWeb; }
     setBusy(true); try { await put("settings", "brand_" + b.id, d); setDraft({}); toast("Settings saved"); } catch { setErr("Couldn't save. Only the owner or an admin can change settings."); } finally { setBusy(false); }
   }
-  const field = (f: Fld) => {
+  const bo = document.documentElement.classList.contains("bo");
+  // Foodics settings: help behind a grey ⓘ beside the label, choices as dropdowns, ticks as checkboxes, no lines between rows
+  const tip = (n?: string) => n ? <Tooltip content={n.replace(/<[^>]+>/g, "")} side="top" asChild className="max-w-xs"><button type="button" aria-label={n.replace(/<[^>]+>/g, "")} className="inline-flex text-gray-500 dark:text-gray-400"><MdInfoOutline className="size-4" aria-hidden="true" /></button></Tooltip> : null;
+  const boField = (f: Fld) => {
+    if (f.show && !f.show(v)) return null;
+    if (f.t === "chk") return <div key={f.k} className="flex items-center gap-2.5"><Checkbox id={"bs-" + f.k} disabled={!admin} checked={!!v[f.k]} onCheckedChange={x => set(f.k, !!x)} />
+      <Label htmlFor={"bs-" + f.k} className="text-sm text-gray-900 dark:text-gray-50">{curL(f.l)}</Label>{tip(f.n)}</div>;
+    let ctl: React.ReactNode;
+    if (f.t === "radio") ctl = <FxPick value={String(v[f.k] ?? "")} onChange={x => set(f.k, x)} options={(f.o as [string, string][]).map(([value, label]) => ({ value, label }))} />;
+    else if (f.t === "multi") { const o: [string, string][] = f.o(b);
+      ctl = <FxPick multiple value={v[f.k] || []} onChange={x => set(f.k, x)} options={o.map(([value, label]) => ({ value, label }))} placeholder={f.none ? "Any" : undefined} />; }
+    else return field(f, true);
+    return <div key={f.k}><div className="mb-1.5 flex items-center gap-1.5"><Label className="text-sm text-gray-900 dark:text-gray-50">{curL(f.l)}{f.req ? <span className="text-red-600 dark:text-red-500">*</span> : null}</Label>{tip(f.n)}</div>{ctl}</div>;
+  };
+  const field = (f: Fld, inBo?: boolean) => {
     if (f.show && !f.show(v)) return null;
     const lab = <Label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">{curL(f.l)}{f.req ? <span data-req className="text-red-600 dark:text-red-500"> *</span> : null}</Label>;
     const help = f.n ? <p className="mb-2 text-xs text-gray-500 dark:text-gray-400" dangerouslySetInnerHTML={{ __html: f.n }} /> : null;
@@ -85,6 +101,7 @@ function Settings({ s, b, admin, back }: { s: Record<string, any[]>; b: any; adm
       {admin && <><Button asChild variant="secondary" className="cursor-pointer gap-2"><Label>Choose photo<input type="file" accept="image/*" hidden onChange={async e => { const fl = e.target.files?.[0]; if (fl) { try { set(f.k, await shrink(fl)); } catch { toast("Couldn't read the picture.", "error"); } } }} /></Label></Button>
         {v[f.k] && <Button type="button" variant="secondary" onClick={() => set(f.k, "")} className="gap-1.5 px-2.5 py-1.5">Remove</Button>}</>}</div>;
     else ctl = <Input aria-label={curL(f.l)} type={f.t === "num" ? "number" : "text"} min={f.t === "num" ? 0 : undefined} disabled={!admin} placeholder={f.ph || ""} value={v[f.k] ?? ""} onChange={e => set(f.k, f.t === "num" ? (e.target.value === "" ? null : +e.target.value) : e.target.value)} />;
+    if (inBo) return <div key={f.k}><div className="mb-1.5 flex items-center gap-1.5"><Label className="text-sm text-gray-900 dark:text-gray-50">{curL(f.l)}{f.req ? <span className="text-red-600 dark:text-red-500">*</span> : null}</Label>{tip(f.n)}</div>{ctl}</div>;
     return <div key={f.k} className="border-b border-gray-100 py-4 dark:border-gray-800">{lab}{help}{ctl}</div>;
   };
   return <>
@@ -92,10 +109,14 @@ function Settings({ s, b, admin, back }: { s: Record<string, any[]>; b: any; adm
     <PageHead back={<><Button type="button" variant="secondary" onClick={back} className="gap-1.5 px-2.5 py-1.5"><MdKeyboardArrowLeft className="size-4" />{b.name}</Button></>} title={<>{b.name} · Settings</>} />
     <LineTabs className="mb-8" value={tab} onChange={k => { setTab(k); setSeen(o => new Set(o).add(k)); }} items={tabs.map(([k, t]) => [k, t])} />
     {!admin && <Callout className="mb-6" variant="warning" title="Only the owner or an admin can change settings." />}
-    <Section title={T[2]} desc={b.name}>
-      <div className="[&>div:first-child]:pt-0 [&>div:last-child]:border-0 [&>div:last-child]:pb-0">{T[3].map(field)}</div>
+    {bo ? <Section title={T[2]} desc={b.name} className="in-[.bo]:max-w-[780px]">
+      <div className="space-y-6">{T[3].map(boField)}</div>
+      {err && <p className="mt-4 text-sm text-red-600">{err}</p>}
+      {admin && <div className="mt-6"><Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save Changes"}</Button></div>}
+    </Section> : <Section title={T[2]} desc={b.name}>
+      <div className="[&>div:first-child]:pt-0 [&>div:last-child]:border-0 [&>div:last-child]:pb-0">{T[3].map(f => field(f))}</div>
       {err && <p className="mt-4 text-sm text-red-600">{err}</p>}
       {admin && <div className="mt-6 flex justify-end"><Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save settings"}</Button></div>}
-    </Section>
+    </Section>}
   </>;
 }
