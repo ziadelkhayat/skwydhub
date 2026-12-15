@@ -121,12 +121,16 @@ export function InvHistoryPage() {
       <Head title="Inventory History" back={() => nav("/inventory-reports")}>
         <Button type="button" variant="secondary" onClick={() => csv("inventory-history.csv", [["Date", "Location", "Item", "Type", "Change", "Quantity after", "Unit", "Reference", "Note", "By"], ...list.map(r => { const it = itemOf(r.item_id) || {} as any; return [dtz(r.counted_at), name(r.branch_id), it.name, moveType(r), r.delta, r.qty, it.storageUnit, r.batch, r.note, r.counted_by]; })])} className="gap-2"><MdFileDownload className="size-5" />Export</Button></Head>
       <p className="mb-6 text-sm text-gray-500 in-[.bo]:hidden dark:text-gray-400">Every stock movement: sales, returns, purchases, transfers, production, adjustments and counts.</p>
-      <div className="space-y-3">
-        <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:flex-wrap sm:px-6">
-          <div className="sm:w-60"><RangeInput from={from} to={to} onChange={(a, b) => { if (a) { setFrom(a); setTo(b || a); } }} /></div><BrandSel s={s} v={brand} set={x => { setBrand(x); setLoc(""); }} />
-          <FilterSelect title="Location" value={loc} onChange={v => setLoc(v)} all="All locations" options={locs.map(([id, n]) => ({ value: String(id), label: String(n) }))} />
-          <SelectNative aria-label="Item" className="sm:w-48" value={item} onChange={e => setItem(e.target.value)}><option value="">All items</option>{s.inv_items.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(i => <option key={i.id} value={i.id}>{i.name}</option>)}</SelectNative>
-          <FilterSelect multiple title="Type" value={type} onChange={v => setType(v)} all="All types" options={["Sale", "Return", "Waste", "Purchase", "Transfer", "Transfer Loss", "Production", "Adjustment", "Count"].map(t => ({ value: String(t), label: String(t) }))} />
+      {/* Foodics report: store and dates beside the title; the table in one card with its Filter on top */}
+      <div className="space-y-3 in-[.bo]:space-y-0 in-[.bo]:overflow-hidden in-[.bo]:rounded-lg in-[.bo]:bg-white in-[.bo]:shadow-(--shadow-fx) dark:in-[.bo]:border dark:in-[.bo]:border-gray-800 dark:in-[.bo]:bg-gray-950 in-[.bo]:[&>*:not(:last-child)]:px-5 in-[.bo]:[&>*:not(:last-child)]:py-3">
+        <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:flex-wrap sm:justify-end sm:px-6">
+          <TitleActions><FilterSelect title="Location" value={loc} onChange={v => setLoc(v)} all="All locations" options={locs.map(([id, n]) => ({ value: String(id), label: String(n) }))} />
+            <div className="sm:w-60"><RangeInput from={from} to={to} onChange={(a, b) => { if (a) { setFrom(a); setTo(b || a); } }} /></div></TitleActions>
+          <FilterPop count={(brand ? 1 : 0) + (item ? 1 : 0) + (type ? 1 : 0)} onReset={() => { setBrand(""); setItem(""); setType(""); }}>
+            <BrandSel s={s} v={brand} set={x => { setBrand(x); setLoc(""); }} />
+            <SelectNative aria-label="Item" className="sm:w-48 in-[.bo]:w-full" value={item} onChange={e => setItem(e.target.value)}><option value="">All items</option>{s.inv_items.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(i => <option key={i.id} value={i.id}>{i.name}</option>)}</SelectNative>
+            <FilterSelect multiple title="Type" value={type} onChange={v => setType(v)} all="All types" options={["Sale", "Return", "Waste", "Purchase", "Transfer", "Transfer Loss", "Production", "Adjustment", "Count"].map(t => ({ value: String(t), label: String(t) }))} />
+          </FilterPop>
         </div>
         <div className="relative overflow-x-auto">
           {err ? <EmptyState text={err} /> : !rows ? <EmptyState text="Loading…" /> : !list.length ? <EmptyState text="No stock movements in these dates." />
@@ -153,12 +157,14 @@ export function PurchasingReportPage() {
     <>
       <Head title="Purchasing" back={() => nav("/inventory-reports")}>
         <Button type="button" variant="secondary" onClick={() => csv("purchasing.csv", [["Item", "Supplier", "Quantity", "Unit", "Average cost", "Total cost"], ...rows.map(r => { const it = itemOf(r.itemId) || {} as any; return [it.name, sup(r.sup), r.qty, it.storageUnit, r.qty ? +(r.total / r.qty).toFixed(5) : 0, +r.total.toFixed(5)]; })])} className="gap-2"><MdFileDownload className="size-5" />Export</Button></Head>
-      <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">What was received from suppliers (closed purchasing), with quantities and cost.</p>
+      <p className="mb-6 text-sm text-gray-500 in-[.bo]:hidden dark:text-gray-400">What was received from suppliers (closed purchasing), with quantities and cost.</p>
       <dl className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">{[["Purchases received", String(docs.length)], ["Total cost", money(total)], ["Items", String(new Set(rows.map(r => r.itemId)).size)], ["Suppliers", String(new Set(docs.map(d => d.supplierId)).size)]].map(([l, v]) =>
         <Card key={l}><dt className="text-sm font-medium text-gray-500 dark:text-gray-400">{l}</dt><dd className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</dd></Card>)}</dl>
-      <div className="space-y-3">
-        <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:flex-wrap sm:px-6"><div className="sm:w-60"><RangeInput from={from} to={to} onChange={(a, b) => { if (a) { setFrom(a); setTo(b || a); } }} /></div>
-          <BrandSel s={s} v={brand} set={x => { setBrand(x); setLoc(""); }} /><FilterSelect title="Location" value={loc} onChange={v => setLoc(v)} all="All locations" options={locs.map(([id, n]) => ({ value: String(id), label: String(n) }))} /></div>
+      <div className="space-y-3 in-[.bo]:space-y-0 in-[.bo]:overflow-hidden in-[.bo]:rounded-lg in-[.bo]:bg-white in-[.bo]:shadow-(--shadow-fx) dark:in-[.bo]:border dark:in-[.bo]:border-gray-800 dark:in-[.bo]:bg-gray-950 in-[.bo]:[&>*:not(:last-child)]:px-5 in-[.bo]:[&>*:not(:last-child)]:py-3">
+        <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:flex-wrap sm:justify-end sm:px-6">
+          <TitleActions><FilterSelect title="Location" value={loc} onChange={v => setLoc(v)} all="All locations" options={locs.map(([id, n]) => ({ value: String(id), label: String(n) }))} />
+            <div className="sm:w-60"><RangeInput from={from} to={to} onChange={(a, b) => { if (a) { setFrom(a); setTo(b || a); } }} /></div></TitleActions>
+          <FilterPop count={brand ? 1 : 0} onReset={() => { setBrand(""); setLoc(""); }}><BrandSel s={s} v={brand} set={x => { setBrand(x); setLoc(""); }} /></FilterPop></div>
         <div className="relative overflow-x-auto">
           {!rows.length ? <EmptyState text="No purchases received in these dates." /> : <Table className="min-w-full"><TableHead><TableRow><TableHeaderCell>Item</TableHeaderCell><TableHeaderCell>Supplier</TableHeaderCell>{["Quantity", "Average Cost", "Total Cost"].map(h => <TableHeaderCell key={h} className="text-end">{h}</TableHeaderCell>)}</TableRow></TableHead>
             <TableBody>{rows.map(r => { const it = itemOf(r.itemId) || {} as any; return <TableRow key={r.itemId + r.sup}><TableCell className="font-medium text-gray-900 dark:text-gray-50">{it.name || "(deleted item)"}</TableCell><TableCell>{sup(r.sup)}</TableCell>
