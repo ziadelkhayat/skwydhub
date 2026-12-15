@@ -117,14 +117,17 @@ export const chargeList = (x: Ctx) => x.S.charges.filter(c => !c.deleted && c.ac
 /* ---------- promotions (Marketing → Promotions): the best one that fits the cart applies by itself; a discount the cashier picked takes its place ---------- */
 const promoList = (S: Data) => (((S.settings.find(x => x.id === "promotions") || {}) as any).list || []).filter((p: any) => !p.deleted && p.active !== false);
 // the business's clock (Account → Time Zone; Asia/Beirut when unset), as on the web POS and online ordering; the device's own clock if it can't tell
+// a time zone that isn't valid falls back to Asia/Beirut, as on the web (date-lib tzOf); the device clock only when there are no time zones at all
 function bizNow(S: Data) { const n = new Date(), z = (v: number) => String(v).padStart(2, "0");
-  try { const tz = String(coS(S).timeZone || "Asia/Beirut"), p: Record<string, string> = {}; for (const q of new Intl.DateTimeFormat("en-CA", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(n)) p[q.type] = q.value;
-    if (p.year && p.month && p.day && p.hour && p.minute) { const d = p.year + "-" + p.month + "-" + p.day; return { d, hm: z(+p.hour % 24) + ":" + p.minute, dow: new Date(d + "T12:00:00Z").getUTCDay() }; } } catch { /* no time zones here */ }
-  return { d: n.getFullYear() + "-" + z(n.getMonth() + 1) + "-" + z(n.getDate()), hm: z(n.getHours()) + ":" + z(n.getMinutes()), dow: n.getDay() }; }
-function promoOn(x: Ctx, p: any) { const { d, hm, dow } = bizNow(x.S), ot = typeKey(x.otype);
+  const at = (tz: string) => { try { const p: Record<string, string> = {}; for (const q of new Intl.DateTimeFormat("en-CA", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(n)) p[q.type] = q.value;
+    if (p.year && p.month && p.day && p.hour && p.minute) { const d = p.year + "-" + p.month + "-" + p.day; return { d, hm: z(+p.hour % 24) + ":" + p.minute, dow: new Date(d + "T12:00:00Z").getUTCDay() }; } } catch { /* not a time zone here */ } return null; };
+  return at(String(coS(S).timeZone || "Asia/Beirut")) || at("Asia/Beirut") || { d: n.getFullYear() + "-" + z(n.getMonth() + 1) + "-" + z(n.getDate()), hm: z(n.getHours()) + ":" + z(n.getMinutes()), dow: n.getDay() }; }
+function promoOn(x: Ctx, p: any) { const n = bizNow(x.S), hm = n.hm, ot = typeKey(x.otype);
+  const f = p.from || "00:00", t = p.to || "23:59", hrs = !!(p.from || p.to), prev = hrs && f > t && hm <= t;   // past midnight in a window that started the day before: that day's date and weekday
+  const d = prev ? new Date(Date.parse(n.d + "T12:00:00Z") - 864e5).toISOString().slice(0, 10) : n.d, dow = prev ? (n.dow + 6) % 7 : n.dow;
   if (p.start && d < p.start) return false; if (p.end && d > p.end) return false;
   if ((p.days || []).length && !p.days.map(String).includes(String(dow))) return false;
-  if (p.from || p.to) { const f = p.from || "00:00", t = p.to || "23:59"; if (f <= t ? (hm < f || hm > t) : (hm < f && hm > t)) return false; }
+  if (hrs && (f <= t ? (hm < f || hm > t) : (hm < f && hm > t))) return false;
   if (!(p.orderTypes || []).includes(ot)) return false;
   return !(p.branchIds || []).length || p.branchIds.includes(x.device.branchId); }
 const units = (cart: Line[], ids: string[]) => cart.filter(i => (ids || []).includes(i.productId)).flatMap(i => { const q = Math.max(1, Math.round(+i.qty || 1)); return Array(q).fill(lineNet(i) / q) as number[]; }).sort((a, b) => a - b);
@@ -181,7 +184,8 @@ export function totals(x: Ctx, cart: Line[], d: Disc = null, picked: string[] = 
   let left = manual; const discs = d?.list?.length ? d.list.map(o => { const a = r(Math.min(left, one(o))); left = r(left - a); const ds = o.setId ? dsAll(x.S).find(y => y.id === o.setId) : null, pct = ds ? (ds.type !== "fixed" ? (ds.open ? +(o.setVal || 0) : +ds.amount || 0) : 0) : o.type === "pct" ? o.value : 0;
     return { name: o.name || "Discount", amount: a, ...(pct ? { pct } : {}) }; }) : undefined;
   const promo = d ? null : promoBest(x, dc, dsub), disc = promo ? promo.amount : manual;
-  const charges: Charge[] = (defs || chargeList(x)).filter(c => picked.includes(c.id)).map(c => { const amount = r(c.type === "percent" ? (coS(x.S).chargesBeforeDisc !== false ? sub : sub - disc) * (+c.value || 0) / 100 : c.type === "open" ? +(open[c.id] || 0) : +c.value || 0);
+  // a % charge is on the items without the gift cards sold (dsub)
+  const charges: Charge[] = (defs || chargeList(x)).filter(c => picked.includes(c.id)).map(c => { const amount = r(c.type === "percent" ? (coS(x.S).chargesBeforeDisc !== false ? dsub : dsub - disc) * (+c.value || 0) / 100 : c.type === "open" ? +(open[c.id] || 0) : +c.value || 0);
     return { id: c.id, name: c.name, type: c.type, value: c.type === "open" ? amount : +c.value || 0, amount, ...(c.taxGroup ? { taxGroup: c.taxGroup } : {}) }; });
   const chT = r(charges.reduce((a, c) => a + c.amount, 0)), tp = taxParts(x, cart, disc);
   charges.forEach(c => { const rt = rates(x, c.taxGroup), base = c.amount / (1 + rt.inc); tp.tax = r(tp.tax + (c.amount - base) + base * rt.exc); tp.added = r(tp.added + base * rt.exc); });

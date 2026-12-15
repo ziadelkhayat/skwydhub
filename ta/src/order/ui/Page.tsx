@@ -46,7 +46,7 @@ export function Page({ closed }: { closed: boolean }) {
           <AuthSheet /><AcctSheet /><UMenu /><FavsSheet Card={({ p }) => <ItemCard p={p} grid={false} />} /><OrdersSheet /><TrackPage /><BookSheet /><BookingsSheet />
           {scan && <QrScan onClose={() => setScan(false)} />}
         </>}
-      <Toaster />
+      <Toaster closeLabel={tr("Close")} label={`${tr("Notifications")} ({hotkey})`} />
     </div>
   );
 }

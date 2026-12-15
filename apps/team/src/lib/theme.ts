@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Appearance } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 // Tremor look (the same as the React back office): Tremor blue (blue-500, pressed blue-600), Tailwind grays, 6px controls and 8px cards.
 const LIGHT = {
@@ -12,6 +13,8 @@ const LIGHT = {
   surface: "#FFFFFF",          // buttons, fields, option cards, windows (Tremor secondary / input: white; dark gray-950)
   brandDeep: "#1447E6",        // a blue button while pressed (a shade darker: blue-700)
   mutStrong: "#4A5565",        // grey text on a grey strip (gray-600; dark gray-300)
+  brandFill: "#155DFC",        // a solid blue fill under white text (blue-600 in both themes, as the POS)
+  badFill: "#E7000B",          // a solid red fill under white text (red-600 in both themes)
   badOn: "#C10007",            // a red button while pressed (Tremor destructive hover: red-700; dark red-600)
   okSolid: "#006045", okOn: "#004F3B",   // a green button (Paid & Delivered) and while pressed (dark: emerald-700 / 800, so white text shows)
   onBrand: "#FFFFFF",          // text and icons on a solid blue, red, green or dark fill (both themes)
@@ -33,12 +36,14 @@ const DARK: Palette = {
   line: "#1E2939", line2: "#101828", field: "#1E2939",
   ok: "#34D399", okBg: "#04191D", okRing: "#34D39933", warn: "#EAB308", warnBg: "#1C1B12", warnRing: "#FACC1533", bad: "#FB2C36", bad800: "#F87171", badBg: "#1B0D17", badRing: "#F8717133", brand800: "#51A2FF", brandRing: "#51A2FF4D", grayRing: "#99A1AF33",
   surface: "#030712",
-  brandDeep: "#155DFC",
+  brandDeep: "#1447E6",
   mutStrong: "#D1D5DC",
-  badOn: "#E7000B",
+  brandFill: "#155DFC",
+  badFill: "#E7000B",
+  badOn: "#C10007",
   okSolid: "#007A55", okOn: "#006045",
   onBrand: "#FFFFFF",
-  onBrandMut: "#DBEAFE",
+  onBrandMut: "#EFF6FF",
   fill: "#101828", fillOn: "#1E2939",
   grayBg: "#101828",
   ink3: "#D1D5DC",
@@ -56,19 +61,29 @@ export const shadowXs = { shadowColor: "#000000", shadowOpacity: 0.05, shadowRad
 /** Tremor shadow-lg (windows) */
 export const shadowLg = { shadowColor: "#000000", shadowOpacity: 0.2, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 12 };
 
-// Light or Dark follows the phone's setting (as the POS's System choice): C's values are swapped in place and the app redraws (useThemeTick)
-let dark = false, ver = 0;
+// Light, Dark, or System (follows the phone), kept on this phone (as the POS's Theme choice): C's values are swapped in place
+// and the app redraws (useThemeTick), so nothing open is closed
+export type TeamTheme = "light" | "dark" | "system";
+const KEY = "skwyd_team_theme";
+let mode: TeamTheme = "system", dark = false, ver = 0, loaded = false, loading: Promise<void> | null = null;
 const subs = new Set<() => void>();
 export const isDark = () => dark;
-function applyTheme() {
-  const d = Appearance.getColorScheme() === "dark";
+export const getTheme = () => mode;
+function applyTheme(t: TeamTheme = mode) {
+  mode = t;
+  const d = t === "dark" || (t === "system" && Appearance.getColorScheme() === "dark");
   if (d === dark) return;
   dark = d; Object.assign(C, d ? DARK : LIGHT); ver++;
   subs.forEach(f => f());
 }
 applyTheme();
-Appearance.addChangeListener(applyTheme);
-/** redraw this component (and everything it draws) when the phone switches Light / Dark */
+Appearance.addChangeListener(() => { if (mode === "system") applyTheme("system"); });
+/** pick Light, Dark or System; saved on this phone */
+export const setTheme = (t: TeamTheme) => { AsyncStorage.setItem(KEY, t).catch(() => {}); const v = ver; applyTheme(t); if (ver === v) subs.forEach(f => f()); };   // the choice shown changes even when the colours don't
+/** read the saved choice once, before the first screen is drawn */
+export const loadTheme = () => (loading ||= AsyncStorage.getItem(KEY).catch(() => null).then(v => { loaded = true; applyTheme(v === "light" || v === "dark" ? v : "system"); }));
+export const themeLoaded = () => loaded;
+/** redraw this component (and everything it draws) when the theme changes */
 export function useThemeTick() {
   const [, set] = useState(0), seen = ver;
   useEffect(() => { const f = () => set(n => n + 1); subs.add(f); if (ver !== seen) f(); return () => { subs.delete(f); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once; a change before it subscribed redraws at once

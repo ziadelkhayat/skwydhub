@@ -65,7 +65,7 @@ function ArNamesDialog({ kind, onClose }: { kind: ArKind; onClose: () => void })
             <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">Arabic screens show the Arabic name. Where it is blank, they show the English name.</DialogDescription></DialogHeader>
           <SegTabs value={tab} onChange={v => setTab(v as Tab)} items={KINDS.map(([k, l]) => [k, <span key={k}>{l}{s && left(k) ? <span className="ms-1.5 text-xs text-gray-500 dark:text-gray-400">({left(k)} missing)</span> : null}</span>])} />
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <Input type="search" placeholder="Search" value={q} onChange={e => setQ(e.target.value)} className="sm:flex-1" />
+            <Input type="search" placeholder="Search" aria-label="Search names" value={q} onChange={e => setQ(e.target.value)} className="sm:flex-1" />
             <div className="flex items-center gap-2"><Switch id="ar-missing" checked={missing} onCheckedChange={setMissing} /><Label htmlFor="ar-missing">Missing only</Label></div>
           </div>
         </div>
@@ -79,7 +79,7 @@ function ArNamesDialog({ kind, onClose }: { kind: ArKind; onClose: () => void })
               </li>; })}</ul>}
         </div>
         <div className="flex flex-col-reverse gap-3 border-t border-gray-200 p-6 pt-4 dark:border-gray-800 sm:flex-row sm:items-center sm:justify-end">
-          <p className="text-gray-500 dark:text-gray-400 sm:me-auto">{busy ? `Saving ${done} of ${changes.length}…` : changes.length ? `${changes.length} change${changes.length === 1 ? "" : "s"} not saved yet` : "No changes"}</p>
+          <p aria-live="polite" className="text-gray-500 dark:text-gray-400 sm:me-auto">{busy ? `Saving ${done} of ${changes.length}…` : changes.length ? `${changes.length} change${changes.length === 1 ? "" : "s"} not saved yet` : "No changes"}</p>
           <Button variant="secondary" type="button" disabled={busy} onClick={() => void close()}>Close</Button>
           <Button type="button" disabled={busy || !changes.length} onClick={() => void save()}>{busy ? "Saving…" : "Save"}</Button>
         </div>

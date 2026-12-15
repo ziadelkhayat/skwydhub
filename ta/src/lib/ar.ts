@@ -43,7 +43,7 @@ export const AR: Record<string, string> = {
   "Status": "الحالة", "Ahead": "مسبق", "Yes": "نعم", "No": "لا", "Source": "المصدر", "Payment type": "طريقة الدفع", "Cash": "نقداً", "Card": "بطاقة", "Other": "أخرى",
   "Reference": "المرجع", "e.g. 100045": "مثال: 100045", "Number": "الرقم", "Order number": "رقم الطلب", "Name or phone": "الاسم أو الهاتف", "Receipt notes": "ملاحظات الإيصال", "Kitchen notes": "ملاحظات المطبخ",
   "Reset all": "إعادة ضبط الكل", "Cancel": "إلغاء", "Show orders": "عرض الطلبات", "Filter by {x}": "تصفية حسب {x}", "Any": "الكل", "All": "الكل", "Clear": "مسح", "Apply": "تطبيق",
-  "Today": "اليوم", "Yesterday": "أمس", "This Week": "هذا الأسبوع", "Last Week": "الأسبوع الماضي", "This Month": "هذا الشهر", "Last Month": "الشهر الماضي", "Clear dates": "مسح التواريخ",
+  "Page tabs": "تبويبات الصفحة", "Today": "اليوم", "Yesterday": "أمس", "This Week": "هذا الأسبوع", "Last Week": "الأسبوع الماضي", "This Month": "هذا الشهر", "Last Month": "الشهر الماضي", "Clear dates": "مسح التواريخ",
   "Brand and store": "العلامة التجارية والفرع", "Choose brand…": "اختر العلامة التجارية…", "Choose store…": "اختر الفرع…",
 
   // order screen
@@ -152,6 +152,20 @@ export const AR: Record<string, string> = {
   "Unused rewards": "مكافآت غير مستخدمة", "Updated after": "حُدّث بعد", "What": "البيان", "{n} customer(s) imported": "تم استيراد {n} عميل", "{n} days ago": "منذ {n} يوم",
   "{n} row(s) with problems": "{n} صف فيه مشاكل", "…and {n} more": "…و{n} أخرى", "to add": "للإضافة", "to change": "للتعديل", "with problems (skipped)": "فيها مشاكل (تم تخطيها)",
   "e.g. 70123456": "مثال: 70123456", "e.g. VIP": "مثال: VIP", "On": "مفعّل",
+  // the walk-in waitlist and the merge with main
+  "Pick a table for the guests ({n})": "اختر طاولة للضيوف ({n})", "Waitlist": "قائمة الانتظار", "Not enough balance. Pay this amount another way.": "الرصيد غير كافٍ. ادفع هذا المبلغ بطريقة أخرى.",
+  "The cart has items that aren't saved. Clear the cart and seat the booking of {name}?": "في السلة أصناف غير محفوظة. هل تريد إفراغ السلة وإجلاس حجز {name}؟",
+  "The cart has items that aren't saved. Clear the cart and seat the booking?": "في السلة أصناف غير محفوظة. هل تريد إفراغ السلة وإجلاس الحجز؟", "Clear and Seat": "إفراغ وإجلاس",
+  "{h} h {n} min": "{h} س {n} د", "just now": "الآن", "{t} ago": "منذ {t}", "Walk-ins waiting at this store, first come first served.": "الزوار المنتظرون في هذا الفرع، الأسبقية لمن حضر أولاً.",
+  "Today's average wait: {t}.": "متوسط الانتظار اليوم: {t}.", "Add to Waitlist": "إضافة إلى قائمة الانتظار", "No one is waiting.": "لا يوجد أحد في الانتظار.",
+  "Waited {t} of {q}": "انتظر {t} من {q}", "Waited {t}": "انتظر {t}", "Called {t}": "تم النداء {t}", "Seat at {t}": "إجلاس على {t}",
+  "{name} called: their table is ready": "تم نداء {name}: طاولتهم جاهزة", "The guest called: their table is ready": "تم نداء الضيف: طاولته جاهزة", "Not Called": "لم يُنادَ", "Called": "تم النداء",
+  "{name} left the waitlist": "غادر {name} قائمة الانتظار", "The guest left the waitlist": "غادر الضيف قائمة الانتظار", "Left": "غادر", "Other Table": "طاولة أخرى",
+  "Enter the guest's name or phone, to call them when their table is ready.": "أدخل اسم الضيف أو هاتفه لمناداته عندما تجهز طاولته.", "{name} added to the waitlist: about {n} min": "أُضيف {name} إلى قائمة الانتظار: حوالي {n} د",
+  "{t} is free and seats {n}.": "{t} شاغرة وتتسع لـ {n}.", "{t} is free.": "{t} شاغرة.", "No need to wait: seat them now.": "لا داعي للانتظار: أجلسهم الآن.",
+  "To call or text them when their table is ready.": "لمناداتهم أو مراسلتهم عندما تجهز طاولتهم.", "Wait to Tell Them": "مدة الانتظار المبلّغة",
+  "Suggested {n} min, from the last 3 hours of walk-ins at this store and the {w} waiting.": "المقترح {n} د، بناءً على زوار آخر 3 ساعات في هذا الفرع والمنتظرين ({w}).",
+  "e.g. Outside, high chair": "مثلاً: في الخارج، كرسي أطفال",
   // the POS (the whole app follows the signed-in employee's language)
   "Accept the order first": "اقبل الطلب أولاً", "{name} is out of stock": "{name} غير متوفر", "Price for {name}": "سعر {name}", "{name} can't be sold now: a choice is out of stock": "لا يمكن بيع {name} الآن: أحد الخيارات غير متوفر",
   "{name} has no choices yet (Catalog → Combos)": "لا خيارات لـ {name} بعد (الكتالوج ← الوجبات)", "Sell a gift card in a new order": "بِع بطاقة الهدية في طلب جديد", "This code is already in the order.": "هذا الرمز موجود في الطلب.", "Selling a gift card needs a connection.": "بيع بطاقة الهدية يحتاج إلى اتصال.",

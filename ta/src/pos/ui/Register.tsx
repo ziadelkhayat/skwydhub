@@ -297,6 +297,7 @@ export function Register() {
     if (!p) return;
     const now = new Date().toISOString(), total = t.total, dec = DEC(S);
     // split check: every part is its own sale, linked by payment.split; each carries its share of the items
+    // (kq: the full quantity, so the kitchen shows the order once: part 1, or the rest when it stays open, kds-lib)
     if (p === "split") {
       const parts = await ask<number[] | null>(done => <SplitDialog x={x} total={total} cur={cur} onDone={done} />); setCdsPay(false); if (!parts) return;
       const paid: Paid[] = [];
@@ -314,9 +315,9 @@ export function Register() {
       }
       const f0 = fields(), grp = newId("spl"), T = total || 1, all = paid.length === parts.length; no ||= await takeNo();
       const share = (amount: number) => { const f = amount / T, sc = (v: any) => rd((+v || 0) * f, dec);
-        return { ...f0, items: f0.items.map((it: any) => ({ ...it, qty: +((+it.qty || 1) * f).toFixed(3), ...(+it.disc ? { disc: sc(it.disc) } : {}) })), subtotal: sc(f0.subtotal), discount: sc(f0.discount),
+        return { ...f0, items: f0.items.map((it: any) => ({ ...it, qty: +((+it.qty || 1) * f).toFixed(3), kq: +it.kq || +it.qty || 1, ...(+it.disc ? { disc: sc(it.disc) } : {}) })), subtotal: sc(f0.subtotal), discount: sc(f0.discount),
           charges: (f0.charges || []).map((c: any) => ({ ...c, amount: sc(c.amount) })), chargesTotal: sc(f0.chargesTotal), tax: sc(f0.tax), total: rd(amount, dec) }; };
-      paid.forEach((pd, i) => { const po = { ...share(parts[i]), status: "closed", updatedAt: now, closedAt: now, payment: { ...pd, split: { part: i + 1, of: parts.length, group: grp } } };
+      paid.forEach((pd, i) => { const po = { ...share(parts[i]), status: "closed", updatedAt: now, closedAt: now, payment: { ...pd, split: { part: i + 1, of: parts.length, group: grp, ...(all ? {} : { rest: true }) } } };
         if (i === 0 && live_eo && all) write("orders", live_eo.id, { ...po, no, shiftId: openShift(x)?.id || null, handledBy: who() });
         else write("orders", newId("pos") + "_" + (i + 1), { ...base(no), ...po, createdAt: live_eo?.createdAt || now }, "set"); });
       // not all paid: what's left stays open with the same number (the order itself when it was saved), to be paid later from Orders
@@ -400,7 +401,9 @@ export function Register() {
     const g = await ask<number | null>(done => <NumberAsk title={tr("Guests at {table}", { table: tblLbl(n) })} back={tr("Back")} onDone={done} />); if (g == null) return tablesPage();
     if (live_eo) reset(); setTable(n); if (otype !== "dinein") switchType("dinein"); setGuests(Math.max(0, Math.round(g))); }}
     /* a booking arrives: a dine-in order on its tables (or the one picked), with its guests and name; the booking is marked seated */
-    onSeat={(r, n) => { setDlg(null); if (live_eo && unsaved()) return say(tr("Save, hold or clear the current order first"));
+    onSeat={async (r, n) => { setDlg(null); if (live_eo && unsaved()) return say(tr("Save, hold or clear the current order first"));
+      // a new cart that isn't saved isn't someone's booking: cleared only when the cashier says so
+      if (!live_eo && cart.length) { if (!(await askYes(r.customerName ? tr("The cart has items that aren't saved. Clear the cart and seat the booking of {name}?", { name: r.customerName }) : tr("The cart has items that aren't saved. Clear the cart and seat the booking?"), tr("Clear and Seat"), true))) return; reset(); }
       if (live_eo) reset(); if (otype !== "dinein") switchType("dinein"); setTable(n || (r.tables || []).join("+")); setGuests(Math.max(0, +r.party || 0));
       if (r.customerName || r.phone) setCust({ ...CART0, name: r.customerName || "", phone: r.phone || "" });
       write("reservations", r.id, { status: "seated", seatedAt: new Date().toISOString(), ...(n ? { tables: [n] } : {}) }); }} />);
