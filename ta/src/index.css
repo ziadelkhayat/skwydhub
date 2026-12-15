@@ -302,3 +302,6 @@ html.bo #page-actions > button, html.bo #page-actions > a { height: 40px !import
 html.bo .fx-back :is(a, button) { font-size: 0 !important; }
 html.bo .fx-back :is(a, button)::after { content: "Back"; font-size: 16px; line-height: 24px; }
 html.bo .fx-back :is(a, button) svg { width: 20px; height: 20px; }
+/* Foodics pop-up windows: one field per line, 24px apart, in every form */
+html.bo [role=dialog] :is(.sm\:grid-cols-2, .sm\:grid-cols-3, .lg\:grid-cols-2, .lg\:grid-cols-3, .xl\:grid-cols-3) { grid-template-columns: minmax(0, 1fr) !important; row-gap: 24px; }
+html.bo [role=dialog] :is(.sm\:grid-cols-2, .sm\:grid-cols-3, .lg\:grid-cols-2, .lg\:grid-cols-3, .xl\:grid-cols-3) > * { grid-column: auto !important; }
