@@ -1,5 +1,15 @@
 # Database tests
 
+## Run them all
+
+```
+bash supabase/tests/run-local.sh
+```
+
+Needs a plain local Postgres (16 works) and a user that may create databases. It loads the stand-ins for Supabase (`supabase-stubs.sql`, `extension-stubs.sql`), the live schema snapshot, `seed.sql` and every later migration in the order they went live (`migrations.txt`; add each new migration there), then runs every `*-tests.sql`: the rolled-back ones on a fresh copy each, the ones that keep their changes in the order below. It ends with "all passed" or names the files with a FAIL or ERROR line. Takes about 10 seconds.
+
+## One at a time
+
 Loads the live schema snapshot on a plain local Postgres (with small stand-ins for Supabase's `auth` and roles), adds sample data and checks that companies can't see or change each other's data.
 
 ```
