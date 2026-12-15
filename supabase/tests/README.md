@@ -66,4 +66,6 @@ Booking emails (`2026-12-14-booking-emails.sql`, after the online booking migrat
 
 Walk-in waitlist (`2026-12-15-waitlist.sql`, after the reservations migration): run `waitlist-tests.sql` after seed.sql and the migrations (rolled back); every line should end in "ok" (8).
 
+No-show protection (`2026-12-16-no-show-limit.sql`, after the online booking migration): run `no-show-limit-tests.sql` after seed.sql and the migrations (rolled back); every line should end in "ok" (6).
+
 POS column check (`scripts/pos-columns.mjs`): registers read signed out (role anon), and a request for one column anon can't read is refused whole, so the register loses that table (products went missing on the web POS on 14 Dec when `combo` was added before its grant). `node scripts/pos-columns.mjs | psql -At -d live` checks every column in the two POS apps' `DEVCOLS` and every table they read with `*`; every line should start with "ok". Run it on the live database too (paste the output of `node scripts/pos-columns.mjs` into the SQL editor) after changing `DEVCOLS` or `COLLECTIONS` and before releasing a POS build. Without `2026-12-15-combo-column-read.sql` it shows `FAIL products.combo`.

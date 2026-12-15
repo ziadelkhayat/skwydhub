@@ -31,7 +31,7 @@ import { sb } from "@/lib/supabase";
 import { addDay, dayStart, tzOf, wall } from "../ui/date-lib";
 import { dmy, today, who } from "./em";
 import { rowKeys, rowRing } from "@/lib/row-keys";
-import { clashes } from "@/pos/lib/reservations";
+import { clashes, noShowIndex, noShowsOf } from "@/pos/lib/reservations";
 import { avgWait, isWalkin, waitedMins } from "@/pos/lib/waitlist";
 
 const STATUS: Record<string, [string, "default" | "success" | "warning" | "error" | "neutral"]> = {
@@ -59,6 +59,7 @@ export default function ReservationsPage() {
   const setStatus = async (r: Row, status: string) => { try { await put("reservations", r.id, { status }); toast(STATUS[status][0] + ": " + (r.customerName || "the booking")); } catch { toast("Couldn't save.", "error"); } };
   const walk = ofDay.filter(isWalkin), d0 = +dayStart(d, tz), d1 = +dayStart(addDay(d, 1), tz), wAvg = avgWait(walk, null, d0, d1);
   const told = walk.filter(r => r.status === "seated" && r.quoted != null), tAvg = told.length ? Math.round(told.reduce((a, r) => a + +r.quoted, 0) / told.length) : null;
+  const ns = noShowIndex(s.reservations);   // each guest's no-shows in the last 12 months
   const storeName = (id: string) => s.branches.find(b => b.id === id)?.name || "—";
   return (
     <>
@@ -98,7 +99,7 @@ export default function ReservationsPage() {
             : <Table className="min-w-full"><TableHead><TableRow>{["Time", "Guest", "Party", "Store", "Tables", "Status"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}<TableHeaderCell /></TableRow></TableHead>
               <TableBody>{rows.map(r => <TableRow key={r.id} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing} onClick={() => setForm(r)} {...rowKeys(() => setForm(r))}>
                 <TableCell className="font-medium tabular-nums text-gray-900 dark:text-gray-50">{hm12(r.at, tz)}<span className="block text-xs font-normal text-gray-500 dark:text-gray-400">{+r.minutes || 90} min</span></TableCell>
-                <TableCell className="whitespace-normal"><span className="block font-medium text-gray-900 dark:text-gray-50">{r.customerName || "—"}</span>{r.phone && <span className="text-xs text-gray-500 dark:text-gray-400">{r.phone}</span>}{r.notes && <span className="block text-xs text-gray-500 dark:text-gray-400">{String(r.notes).slice(0, 80)}</span>}</TableCell>
+                <TableCell className="whitespace-normal"><span className="block font-medium text-gray-900 dark:text-gray-50">{r.customerName || "—"}{noShowsOf(ns, r) > (r.status === "no_show" ? 1 : 0) ? <Badge variant="error" className="ms-2" title="No-shows in the last 12 months, by phone or online account">{noShowsOf(ns, r)} no-show{noShowsOf(ns, r) === 1 ? "" : "s"}</Badge> : null}</span>{r.phone && <span className="text-xs text-gray-500 dark:text-gray-400">{r.phone}</span>}{r.notes && <span className="block text-xs text-gray-500 dark:text-gray-400">{String(r.notes).slice(0, 80)}</span>}</TableCell>
                 <TableCell className="tabular-nums">{r.party}</TableCell>
                 <TableCell>{storeName(r.branchId)}</TableCell>
                 <TableCell className="whitespace-normal">{(r.tables || []).length ? r.tables.join(", ") : <span className="text-gray-500 dark:text-gray-400">Any</span>}</TableCell>
@@ -120,6 +121,8 @@ function ResForm({ r, s, tz, day, by, onClose }: { r: Row | null; s: S; tz: stri
   const [v, setV] = useState({ br: r?.branchId || (stores.length === 1 ? stores[0].id : ""), date: r ? wall(r.at, tz).date : day, time: r ? hm(r.at, tz) : "19:00", party: String(r?.party ?? 2), minutes: String(r?.minutes ?? bookCfg(s).kept),
     name: r?.customerName || "", phone: r?.phone || "", notes: r?.notes || "" }), [tbl, setTbl] = useState<string[]>(r?.tables || []);
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false), set = (k: string, x: string) => { setErr(""); setV(p => ({ ...p, [k]: x })); };
+  // no-shows by this phone in the last 12 months (this booking's own one not counted)
+  const missed = noShowsOf(noShowIndex(s.reservations.filter(x => x.id !== r?.id)), { phone: v.phone, webUser: r?.webUser });
   const tables = v.br ? tablesAt(s, v.br) : [], secs = [...new Set(tables.map(t => t.section))];
   const m = /^(\d{1,2}):(\d{2})$/.exec(v.time), at = v.date && m ? dayStart(v.date, tz, +m[1] * 60 + +m[2]).toISOString() : "";
   const seats = tables.filter(t => tbl.includes(t.name)).reduce((a, t) => a + t.seats, 0);
@@ -145,6 +148,7 @@ function ResForm({ r, s, tz, day, by, onClose }: { r: Row | null; s: S; tz: stri
           <F l="Table Kept For" help="Minutes, from the booked time."><Input type="number" inputMode="numeric" min={15} max={720} step={15} value={v.minutes} onChange={e => set("minutes", e.target.value)} /></F>
           <F l="Name"><Input maxLength={120} value={v.name} onChange={e => set("name", e.target.value)} /></F>
           <F l="Phone"><Input type="tel" maxLength={40} value={v.phone} onChange={e => set("phone", e.target.value)} /></F>
+          {missed > 0 && <Callout className="col-span-full" variant="warning" title={`This guest missed ${missed === 1 ? "1 booking" : missed + " bookings"} in the last 12 months.`} />}
           <F l="Tables" full help={!v.br ? "Pick the store first." : !tables.length ? "This store has no tables yet (Manage → Stores → the store → Sections & Tables). The booking can still be made." : "None picked: any free table." + (seats ? ` Picked tables seat ${seats}.` : "")}>
             {tables.length ? <div className="space-y-2">{secs.map(sec => <div key={sec || "-"}>{secs.length > 1 && <p className="mb-1 text-xs font-medium text-gray-500 dark:text-gray-400">{sec || "Other"}</p>}
               <div className="flex flex-wrap gap-1.5">{tables.filter(t => t.section === sec).map(t => { const on = tbl.includes(t.name);
@@ -163,12 +167,12 @@ function ResForm({ r, s, tz, day, by, onClose }: { r: Row | null; s: S; tz: stri
 }
 
 /** online booking (settings "reservations"): the ordering page's Book a Table, with its defaults; the server reads the same document */
-const BOOK_DEF = { online: false, branchIds: [] as string[], slot: 30, kept: 90, maxParty: 8, maxGuests: 0, lead: 60, days: 30, note: "", mailCustomer: true, remind: 3, storeEmails: [] as string[] };
+const BOOK_DEF = { online: false, branchIds: [] as string[], slot: 30, kept: 90, maxParty: 8, maxGuests: 0, lead: 60, days: 30, note: "", mailCustomer: true, remind: 3, storeEmails: [] as string[], noShowLimit: 0 };
 const bookCfg = (s: S) => ({ ...BOOK_DEF, ...((s.settings.find(x => x.id === "reservations") || {}) as Partial<typeof BOOK_DEF>) });
 
 function BookSettings({ s, onClose }: { s: S; onClose: () => void }) {
   const c0 = bookCfg(s), stores = s.branches.filter(b => live(b) && b.active !== false);
-  const [v, setV] = useState({ ...c0, slot: String(c0.slot), kept: String(c0.kept), maxParty: String(c0.maxParty), maxGuests: String(c0.maxGuests || ""), lead: String(c0.lead), days: String(c0.days), remind: String(c0.remind ?? 3), mails: (c0.storeEmails || []).join(", ") });
+  const [v, setV] = useState({ ...c0, slot: String(c0.slot), kept: String(c0.kept), maxParty: String(c0.maxParty), maxGuests: String(c0.maxGuests || ""), lead: String(c0.lead), days: String(c0.days), remind: String(c0.remind ?? 3), noShowLimit: String(c0.noShowLimit || 0), mails: (c0.storeEmails || []).join(", ") });
   const [on, setOn] = useState<string[]>(c0.branchIds || []), [err, setErr] = useState(""), [busy, setBusy] = useState<"" | "save" | "test">(""), [dirty, setDirty] = useState(false);
   const mailList = String(v.mails || "").split(/[,;\s]+/).map(x => x.trim().toLowerCase()).filter(Boolean);
   const set = (k: string, x: any) => { setErr(""); setDirty(true); setV(p => ({ ...p, [k]: x })); };
@@ -178,7 +182,7 @@ function BookSettings({ s, onClose }: { s: S; onClose: () => void }) {
     if (mailList.length > 5) return setErr("Up to 5 store addresses.");
     const d = { online: !!v.online, branchIds: on.filter(id => stores.some(b => b.id === id)), slot: num(v.slot, 15, 120, 30), kept: num(v.kept, 15, 720, 90), maxParty: num(v.maxParty, 1, 500, 8),
       maxGuests: num(v.maxGuests, 0, 100000, 0), lead: num(v.lead, 0, 10080, 60), days: num(v.days, 1, 180, 30), note: String(v.note || "").trim().slice(0, 500),
-      mailCustomer: v.mailCustomer !== false, remind: num(v.remind, 0, 48, 3), storeEmails: [...new Set(mailList)] };
+      mailCustomer: v.mailCustomer !== false, remind: num(v.remind, 0, 48, 3), storeEmails: [...new Set(mailList)], noShowLimit: num(v.noShowLimit, 0, 10, 0) };
     setBusy("save");
     try { await put("settings", "reservations", d); toast(d.online ? "Online booking is on" : "Online booking saved"); onClose(); }
     catch { setErr("Couldn't save. Only owners and admins can change online booking."); } finally { setBusy(""); }
@@ -207,6 +211,8 @@ function BookSettings({ s, onClose }: { s: S; onClose: () => void }) {
           <F l="Guests at Once, per Store" help="A time is full when bookings then reach this. Empty: no limit."><Input type="number" inputMode="numeric" min={0} placeholder="No limit" value={v.maxGuests} onChange={e => set("maxGuests", e.target.value)} /></F>
           <F l="Book at Least" help="Minutes before the time."><Input type="number" inputMode="numeric" min={0} max={10080} step={15} value={v.lead} onChange={e => set("lead", e.target.value)} /></F>
           <F l="Book up To" help="Days ahead."><Input type="number" inputMode="numeric" min={1} max={180} value={v.days} onChange={e => set("days", e.target.value)} /></F>
+          <F l="No-shows Before Calling" help="A guest who missed this many bookings in the last 12 months (by their account or phone) is asked to call to book.">
+            <SelectNative value={v.noShowLimit} onChange={e => set("noShowLimit", e.target.value)}>{[["0", "Never: always book online"], ["1", "1 no-show"], ["2", "2 no-shows"], ["3", "3 no-shows"], ["5", "5 no-shows"]].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</SelectNative></F>
           <F l="Note for Customers" full><Textarea rows={2} maxLength={500} placeholder="e.g. We keep tables for 15 minutes after the booked time." value={v.note} onChange={e => set("note", e.target.value)} /></F>
           <div className="col-span-full border-t border-gray-200 pt-5 dark:border-gray-800"><h3 className="font-semibold text-gray-900 dark:text-gray-50">Emails</h3>
             <p className="mt-1 text-gray-500 dark:text-gray-400">For online bookings. Customers who signed in with a phone number and gave no email don't get them.</p></div>

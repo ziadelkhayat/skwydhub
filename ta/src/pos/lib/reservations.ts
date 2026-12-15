@@ -18,3 +18,13 @@ export const resTz = (S: { settings: { id: string }[] }) => tzOf(S.settings.find
 /** a booking's time on the business's clock: "7:30 PM", "Tomorrow 7:30 PM" or "16-12-2026 7:30 PM" */
 export const resTime = (at: string, tz: string, now = Date.now()) => { const w = wall(at, tz), d = wall(now, tz).date;
   return (w.date === d ? "" : w.date === addDay(d, 1) ? tr("Tomorrow") + " " : ltr(w.date.slice(8, 10) + "-" + w.date.slice(5, 7) + "-" + w.date.slice(0, 4)) + " ") + ltr((w.h % 12 || 12) + ":" + p2(w.m)) + " " + tr(w.h < 12 ? "AM" : "PM"); };
+/** a phone number as guests are matched: its last 8 digits, however it was written ("" when it has under 6) */
+export const phoneKey = (p?: string | null) => { const d = String(p || "").replace(/\D/g, ""); return d.length >= 6 ? d.slice(-8) : ""; };
+/** no-shows in the last 12 months, by guest: their phone ("p:" + phoneKey) and their ordering-page account ("u:" + id) */
+export const noShowIndex = (all: Res[], now = Date.now()) => { const m = new Map<string, number>(), since = now - 365 * 864e5;
+  for (const r of all) { if (r.deleted || r.status !== "no_show" || +new Date(r.at || 0) < since) continue;
+    for (const k of new Set([phoneKey(r.phone) && "p:" + phoneKey(r.phone), r.webUser && "u:" + r.webUser].filter(Boolean) as string[])) m.set(k, (m.get(k) || 0) + 1); }
+  return m; };
+/** a guest's no-shows (by phone or account, whichever has more) */
+export const noShowsOf = (m: Map<string, number>, r: { phone?: string | null; webUser?: string | null; [k: string]: any }) =>
+  Math.max(phoneKey(r.phone) ? m.get("p:" + phoneKey(r.phone)) || 0 : 0, r.webUser ? m.get("u:" + r.webUser) || 0 : 0);
