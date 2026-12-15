@@ -5,6 +5,7 @@ import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
 import { TabNavigation, TabNavigationLink } from "@/components/tremor/TabNavigation";
 import { cx } from "@/components/tremor/utils";
+import { t } from "@/lib/i18n";
 
 export function Section({ title, desc, act, children, card = true, className }: { title: React.ReactNode; desc?: React.ReactNode; act?: React.ReactNode; children: React.ReactNode; card?: boolean; className?: string }) {
   // the title (and its buttons) on top of the card; full width, so it lines up with the cards around it
@@ -50,7 +51,8 @@ export function TabRow({ className, children, ...p }: React.ComponentProps<typeo
       d < 0 ? "left-0 justify-start bg-gradient-to-r" : "right-0 justify-end bg-gradient-to-l", "from-white from-55% to-transparent dark:from-gray-950")}>
     {d < 0 ? <RiArrowLeftSLine className="size-5" aria-hidden="true" /> : <RiArrowRightSLine className="size-5" aria-hidden="true" />}</Button>;
   return <div className="relative min-w-0 max-w-full">
-    <TabNavigation ref={nav} className={cx(TAB_SCROLL, className)} {...p}>{children}</TabNavigation>
+    {/* named for screen readers: Radix calls every navigation menu "Main", the same as the side menu */}
+    <TabNavigation ref={nav} aria-label={t("Page tabs")} className={cx(TAB_SCROLL, className)} {...p}>{children}</TabNavigation>
     {edge.l ? btn(-1) : null}{edge.r ? btn(1) : null}
   </div>;
 }
