@@ -362,6 +362,7 @@ export const CRUD: Record<string, CrudCfg> = {
     prep: (data, id) => { if (!id) data.settings = {}; },
   },
   taxes: {
+    tile: r => ({ sub: (+r.rate || 0) + "%" }),
     emptyNote: "Create the taxes you charge, then group them in tax groups to apply on items and charges.", col: "taxes", title: "Taxes", one: "Tax", needs: ["tax_groups"], tabs: allDel,
     filters: s => [fName, { k: "ot", l: "Order Types", t: "multi", opts: OT_OPTS, get: r => otOf(r).length ? otOf(r) : OT_OPTS.map(o => o[0]) },
       { k: "incl", l: "Pricing", t: "multi", opts: [["in", "Inclusive"], ["top", "Added on top"]], get: r => r.inclusive === false ? "top" : "in" },
@@ -375,6 +376,7 @@ export const CRUD: Record<string, CrudCfg> = {
     unique: "name",
   },
   "tax-groups": {
+    tile: (r, s) => ({ sub: <span className="flex flex-wrap gap-1">{(r.taxIds || []).map((id: string) => <span key={id} className="rounded-md border border-gray-300 px-2 py-0.5 text-xs dark:border-gray-700">{s.taxes.find(t => t.id === id)?.name || "?"}</span>)}</span> }),
     emptyNote: "Tax groups combine your taxes so you can apply them together on items, modifier options and charges.", col: "tax_groups", title: "Tax Groups", one: "Tax Group", needs: ["taxes", "products"], tabs: allDel,
     filters: s => [fName, fRef(), { k: "tax", l: "Taxes", t: "multi", opts: s.taxes.filter(live).map(t => [t.id, t.name]), get: r => r.taxIds || [] }, fCreated],
     search: r => r.name + " " + (r.reference || ""),
@@ -385,6 +387,7 @@ export const CRUD: Record<string, CrudCfg> = {
     unique: "name",
   },
   "payment-methods": {
+    tile: r => ({ sub: PM_TYPES.find(t => t[0] === r.type)?.[1] || "Other", badge: <Badge variant={r.active === false ? "error" : "success"}>{r.active === false ? "Inactive" : "Active"}</Badge> }),
     emptyNote: "Create the payment methods your cashiers can accept, like Cash, Card or a delivery app.", col: "payment_methods", title: "Payment Methods", one: "Payment Method",
     filters: () => [fName, fRef("code", "Code"), { k: "type", l: "Type", t: "multi", opts: PM_TYPES, get: r => r.type || "other" }, fYN("drawer", "Auto Open Cash Drawer", r => !!r.openDrawer), fYN("active", "Active", r => r.active !== false), fCreated],
     tabs: [["all", "All", live], ["active", "Active", r => live(r) && r.active !== false], ["inactive", "Inactive", r => live(r) && r.active === false], ["deleted", "Deleted", del]],
@@ -515,6 +518,7 @@ export const CRUD: Record<string, CrudCfg> = {
       { k: "category", l: "Category", t: "select", opts: s => s.inv_categories.filter(live).map(c => [c.name, c.name]) }],
   },
   charges: {
+    tile: r => ({ sub: r.type === "percent" ? (+r.value || 0) + "%" : r.type === "open" ? "Open" : money(r.value) }),
     emptyNote: "Create charges like service or delivery fees that are added to your orders.", col: "charges", title: "Charges", one: "Charge", needs: ["tax_groups", "brands", "branches", "zones", "settings"], tabs: allDel, sort: bySort, sortable: true, noSearch: true,
     filters: s => [fName, { k: "type", l: "Type", t: "multi", opts: [["fixed", "Amount"], ["percent", "Percentage"], ["open", "Open"]], get: r => r.type || "fixed" },
       { k: "ot", l: "Order Types", t: "multi", opts: OT_OPTS, get: r => otOf(r).length ? otOf(r) : OT_OPTS.map(o => o[0]) },

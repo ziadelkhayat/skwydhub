@@ -41,7 +41,7 @@ import { applyF } from "../ui/filters-lib";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
 import { FlagPick } from "@/lib/flags";
 import { isoOfDial, splitDial } from "@/lib/flags-lib";
-import { MdAdd, MdCheck, MdClose, MdCloudUpload, MdKeyboardArrowDown } from "react-icons/md";
+import { MdAdd, MdCheck, MdClose, MdCloudUpload, MdKeyboardArrowDown, MdSort } from "react-icons/md";
 import { phoneCheck } from "@/lib/phone";
 import { live, parseCsv, useS } from "./crud-lib";
 import { BulkEditDialog } from "./BulkEdit";
@@ -77,7 +77,8 @@ export type CrudCfg = {
   delNote?: (r: Row, s: S) => string;   // a warning added to "Delete …?" (e.g. what else changes)
   filters?: (s: S) => FDef<Row>[];   // a Filters button with a side panel
   detail?: string;   // open rows on their own page (path?id=)
-  emptyNote?: string;   // back office: the Foodics note an empty list shows (what this list is for)
+  emptyNote?: string;
+  tile?: (r: Row, s: S) => { sub?: ReactNode; badge?: ReactNode };   // back office: the list as Foodics tiles (name, a line under it, a status on the right)   // back office: the Foodics note an empty list shows (what this list is for)
   boEdit?: boolean;   // back office: a row click opens the edit window, as in Foodics (the page stays under the row menu's Open)
   form?: (p: { s: S; row: Row | null; onClose: () => void }) => ReactNode;   // a page of its own form instead of the generic one
   urlFilter?: [string, string];
@@ -88,10 +89,11 @@ export type CrudCfg = {
 const PER = 20;
 
 
-export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
+// section: drawn as a part of a bigger page (its own heading and Create button, no page title); tabOverride: that page's tab
+export default function CrudPage({ cfg, section, tabOverride }: { cfg: CrudCfg; section?: boolean; tabOverride?: string }) {
   const s = useS([cfg.col, ...(cfg.needs || []), ...(cfg.scope ? ["brands", "branches"] : [])]);
   const [fb, setFb] = useState(""), [fs, setFs] = useState("");
-  const [tab, setTab] = useState(cfg.tabs[0][0]);
+  const [tab0, setTab] = useState(cfg.tabs[0][0]), tab = tabOverride ?? tab0;
   const [edit, setEdit] = useState<Row | null | undefined>(undefined);   // undefined = closed, null = new
   const [bulk, setBulk] = useState<Row[] | null>(null);
   const [sorting, setSorting] = useState(false);
@@ -131,13 +133,24 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
   // Tremor dashboard template "Details" page: title, then the data table (filter bar, sortable columns, row menu, pagination)
   return (
     <>
-      <PageBreadcrumb pageTitle={cfg.title} />
+      {section ? <div className="mb-6 flex items-center justify-between gap-4"><h2 className="text-xl text-gray-900 dark:text-gray-50">{cfg.title}</h2>
+        {s && <Button type="button" onClick={() => setEdit(null)}>{cfg.addLbl || "Create " + cfg.one}</Button>}</div> : <PageBreadcrumb pageTitle={cfg.title} />}
       {/* Foodics: the page's main buttons sit beside its title (Import / Export, Sort, then the purple Add) */}
-      {s && <PageActions>{cfg.scope && <FilterSelect multiple title="Brand" value={fb} onChange={v => { setFb(v); setFs(x => selList(x).filter(id => inSel(v, s.branches.find(b => b.id === id)?.brandId)).join(",")); }} options={s.brands.filter(live).map(b => ({ value: String(b.id), label: String(b.name) }))} />}
-            {cfg.scope?.store && <FilterSelect multiple title="Store" value={fs} onChange={setFs} options={s.branches.filter(b => live(b) && b.active !== false && inSel(fb, b.brandId)).map(b => ({ value: String(b.id), label: String(b.name) }))} />}{cfg.io && <IoMenu sets={cfg.io} s={s} title={cfg.title} onImport={setImp} />}{cfg.sortable && <Button type="button" variant="secondary" onClick={() => setSorting(true)}>Sort</Button>}<Button type="button" onClick={() => setEdit(null)} className="gap-2"><MdAdd className="size-5" />{cfg.addLbl || "Create " + cfg.one}</Button></PageActions>}
+      {s && !section && <PageActions>{cfg.scope && <FilterSelect multiple title="Brand" value={fb} onChange={v => { setFb(v); setFs(x => selList(x).filter(id => inSel(v, s.branches.find(b => b.id === id)?.brandId)).join(",")); }} options={s.brands.filter(live).map(b => ({ value: String(b.id), label: String(b.name) }))} />}
+            {cfg.scope?.store && <FilterSelect multiple title="Store" value={fs} onChange={setFs} options={s.branches.filter(b => live(b) && b.active !== false && inSel(fb, b.brandId)).map(b => ({ value: String(b.id), label: String(b.name) }))} />}{cfg.arNames && <ArNamesButton kind={cfg.arNames} />}{cfg.io && <IoMenu sets={cfg.io} s={s} title={cfg.title} onImport={setImp} />}{cfg.sortable && <Button type="button" variant="secondary" className="gap-2" onClick={() => setSorting(true)}>{isBo() ? <><MdSort className="size-5" aria-hidden="true" />Sort {cfg.title}</> : "Sort"}</Button>}<Button type="button" onClick={() => setEdit(null)} className="gap-2"><MdAdd className="size-5" />{cfg.addLbl || "Create " + cfg.one}</Button></PageActions>}
       {uf && <Callout className="mb-4" title={`Filtered to one ${cfg.urlFilter![0] === "mod" ? "modifier" : "category"}`}><Button type="button" variant="secondary" onClick={() => { sp.delete(cfg.urlFilter![0]); setSp(sp); }}>Show all</Button></Callout>}
       {cfg.note && <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{cfg.note}</p>}
-      {!s ? <div className="p-10 text-center text-sm text-gray-500 dark:text-gray-400">Loading…</div> : (
+      {/* Foodics settings lists (taxes, payment methods, charges): tiles; a tile opens the edit window */}
+      {s && isBo() && cfg.tile ? <>
+        {!section && cfg.tabs.length > 1 && <div className="mb-6"><SegTabs value={tab} onChange={v => setTab(v)} items={cfg.tabs.map(t => [t[0], t[1]])} /></div>}
+        {!rows.length ? <p className="py-6 text-base text-gray-900 dark:text-gray-50">{cfg.emptyNote || `No ${cfg.title.toLowerCase()} yet.`}</p>
+          : <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-7 sm:grid-cols-[repeat(auto-fill,220px)]">{rows.map(r => { const t = cfg.tile!(r as Row, s);
+            return <button key={r.id} type="button" onClick={() => deletedTab ? void del([r as Row], false) : open(r as Row)} title={deletedTab ? "Restore" : undefined}
+              className="flex min-h-[84px] flex-col justify-center gap-1 rounded-lg bg-white px-5 py-4 text-start shadow-(--shadow-fx) hover:bg-gray-50 dark:border dark:border-gray-800 dark:bg-gray-950 dark:hover:bg-gray-900">
+              <span className="text-[15px] font-semibold text-gray-900 dark:text-gray-50">{String((r as Row).name || "—")}</span>
+              {(t.sub != null || t.badge) && <span className="flex items-center justify-between gap-2 text-sm text-gray-900 dark:text-gray-50"><span className="min-w-0 truncate">{t.sub}</span>{t.badge}</span>}
+            </button>; })}</div>}
+      </> : !s ? <div className="p-10 text-center text-sm text-gray-500 dark:text-gray-400">Loading…</div> : (
         <DataTable<Row>
           key={tab}
           data={rows}
@@ -148,7 +161,6 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
           toolbar={cfg.tabs.length > 1 ? <>{cfg.tabs.length > 1 && <SegTabs value={tab} onChange={v => setTab(v)} items={cfg.tabs.map(t => [t[0], t[1]])} />}
           </> : undefined}
           tools={cfg.filters ? <FiltersButton F={F} onClick={() => setFOpen(true)} onClear={() => setF({})} /> : undefined}
-          actions={<>{cfg.arNames && <ArNamesButton kind={cfg.arNames} />}{cfg.io && s && <IoMenu sets={cfg.io} s={s} title={cfg.title} onImport={setImp} />}{cfg.sortable && <Button type="button" variant="secondary" onClick={() => setSorting(true)} className="h-[30px] py-1">Sort</Button>}<Button type="button" onClick={() => setEdit(null)} className="gap-2 h-[30px] py-1"><MdAdd className="size-4" />{cfg.addLbl || "Add " + cfg.one}</Button></>}
           onRowClick={open}
           rowActions={[
             ...(cfg.detail ? [{ label: "Open", onSelect: page }] : []), ...(winFirst ? [{ label: "Edit", onSelect: (r: Row) => setEdit(r) }] : []),
