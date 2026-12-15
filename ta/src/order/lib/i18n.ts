@@ -27,8 +27,6 @@ export function t(s: string, v?: Record<string, string | number>) {
   if (v) for (const k in v) r = r.split("{" + k + "}").join(String(v[k]));
   return r;
 }
-/** a name or description entered in both languages (Name / Name Localized): the Arabic one when Arabic is on and it's filled in */
-export const loc = (en?: string | null, ar?: string | null) => (LANG === "ar" && ar && ar.trim() ? ar : en || "");
 /** the locale for dates and times: Arabic words with the digits 0-9 */
 export const dLoc = () => (LANG === "ar" ? "ar-u-nu-latn" : "en-US");
 /** an address label as saved (Home, Work, Other…, kept in English in the data), shown in the page's language; a name the customer typed stays as it is */
