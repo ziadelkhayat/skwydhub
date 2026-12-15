@@ -6,7 +6,7 @@ import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
-import { fmtDate, money, openWin } from "@/lib/util";
+import { fmtDate, fmtDateTime, money, openWin } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { bizDateOf, tzOf } from "../ui/date-lib";
@@ -20,8 +20,9 @@ import { extraSt } from "@/pos/ui/status-lib";
 import { ltr, dLoc, nm, t as tr } from "@/lib/i18n";
 
 // a time in the business's time zone, like the business date beside it
-const tmIn = (tz: string) => (t?: string) => t && !isNaN(+new Date(t)) ? dmy(bizDateOf(t, tz)) + " " + new Date(t).toLocaleTimeString(dLoc(), { hour: "numeric", minute: "2-digit", timeZone: tz }) : "—";
-const q2 = (n: any) => (+n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// back office: as Foodics writes a moment ("December 15, 11:28pm")
+const tmIn = (tz: string) => (t?: string) => document.documentElement.classList.contains("bo") ? fmtDateTime(t) : t && !isNaN(+new Date(t)) ? dmy(bizDateOf(t, tz)) + " " + new Date(t).toLocaleTimeString(dLoc(), { hour: "numeric", minute: "2-digit", timeZone: tz }) : "—";
+const q2 = (n: any) => (+n || 0).toLocaleString("en-US", { minimumFractionDigits: document.documentElement.classList.contains("bo") ? 0 : 2, maximumFractionDigits: 2 });
 
 export default function OrderPage() {
   const id = useSearchParams()[0].get("id") || "";
