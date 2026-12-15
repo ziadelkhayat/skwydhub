@@ -388,7 +388,7 @@ export const CRUD: Record<string, CrudCfg> = {
   },
   "payment-methods": {
     tile: r => ({ sub: PM_TYPES.find(t => t[0] === r.type)?.[1] || "Other", badge: <Badge variant={r.active === false ? "error" : "success"}>{r.active === false ? "Inactive" : "Active"}</Badge> }),
-    emptyNote: "Create the payment methods your cashiers can accept, like Cash, Card or a delivery app.", col: "payment_methods", title: "Payment Methods", one: "Payment Method",
+    emptyNote: "Create the payment methods your cashiers can accept, like Cash, Card or a delivery app.", col: "payment_methods", title: "Payment Methods", one: "Payment Method", addLbl: "Add Payment Method",
     filters: () => [fName, fRef("code", "Code"), { k: "type", l: "Type", t: "multi", opts: PM_TYPES, get: r => r.type || "other" }, fYN("drawer", "Auto Open Cash Drawer", r => !!r.openDrawer), fYN("active", "Active", r => r.active !== false), fCreated],
     tabs: [["all", "All", live], ["active", "Active", r => live(r) && r.active !== false], ["inactive", "Inactive", r => live(r) && r.active === false], ["deleted", "Deleted", del]],
     sort: bySort, sortable: true, search: r => r.name + " " + (r.code || ""),
