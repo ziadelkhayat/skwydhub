@@ -14,8 +14,8 @@ import { Sheet } from "./Pickers";
 
 export type Paid = { method: string; type: string; methodId: string; giftCode?: string; giftRef?: string; tendered: number; change: number; tendered1?: number; tendered2?: number; currency2?: string; rate2?: number; decimals2?: number };
 // onHouse: charges the house account before the sale completes; an error message keeps the window open (nothing is saved)
-// onGift: takes the amount off a gift card (Gift Card payment, when gift cards are set up); onPaid: runs last, once the payment
-// went through (issues the gift cards sold in this sale). Both work like onHouse: an error keeps the window open, and each can safely run again
+// onGift: takes the amount off a gift card (Gift Card payment, when gift cards are set up); onPaid: runs first, before any charge
+// (issues the gift cards sold in this sale). Both work like onHouse: an error keeps the window open, and each can safely run again
 export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse, onGift, onPaid }: { x: Ctx; total: number; onDone: (p: Paid | null) => void; title?: string; onSplit?: () => void; phone?: string; onHouse?: (customerId: string) => Promise<string | null>; onGift?: (code: string) => Promise<string | null>; onPaid?: () => Promise<string | null> }) {
   const { sb } = useStore();
   // House Account: charged to the customer's account, paid later (the customer needs it enabled in the back office)
@@ -48,10 +48,10 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse, on
   const dueNow = cur === 2 && c2 ? due2(x.S, total) : total;
   const quick = [dueNow, ...quickTender(x.S, cur === 2 && c2 ? 2 : 1).filter(q => q > dueNow + 1e-9)];
   const done = async () => { if (short || busy || !giftOk) return; setBusy(true); setHaErr("");
+    // the gift cards sold are issued first, before a card or account is charged: a failed issue never leaves a charge with no sale saved
+    if (onPaid) { const err = await onPaid(); if (err) { setHaErr(err); setBusy(false); return; } }
     if (pm.type === "gift") { const err = gi && typeof gi === "object" && onGift ? await onGift(gi.code) : "Check the gift card first."; if (err) { setHaErr(err); setBusy(false); return; } }
     if (pm.type === "house") { const err = ha && typeof ha === "object" && onHouse ? await onHouse(ha.id) : "Couldn't check the house account."; if (err) { setHaErr(err); setBusy(false); return; } }
-    // the gift cards sold are issued last, once the payment went through: a failed or cancelled payment never leaves a card with a balance
-    if (onPaid) { const err = await onPaid(); if (err) { setHaErr(err); setBusy(false); return; } }
     onDone({ method: pm.name, type: pm.type, methodId: pm.id, ...(pm.type === "gift" && gi && typeof gi === "object" ? { giftCode: gi.code } : {}), tendered: rnd(cash ? paid : total, dec), change: rnd(cash ? change : 0, dec),
       ...(cash && c2 && a2 ? { tendered1: a1, tendered2: a2, currency2: c2.code, rate2: c2.rate, decimals2: c2.dec } : {}) }); };
   const box = (which: 1 | 2) => { const on = cur === which, v = which === 1 ? (touched ? v1 : v2 ? "" : String(total)) : v2;
@@ -94,7 +94,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse, on
                 <View style={{ flexDirection: "row", gap: 8 }}><Input value={gc} autoCapitalize="characters" onChangeText={v => { setGc(v); setGi(null); setHaErr(""); }} onSubmitEditing={giftCheck} placeholder="The code on the card" accessibilityLabel="Gift card code" style={{ flex: 1 }} />
                   <Btn label="Check" height={46} disabled={giftCode(gc).length < 4 || gi === "load"} onPress={giftCheck} /></View>
                 {gi === "load" ? <T color={C.mut}>Checking the gift card…</T> : gi === "none" ? <T w="s" color={C.bad}>No gift card with this code</T> : gi === "err" ? <><T w="s" color={C.bad}>Couldn't check the gift card</T><T color={C.mut}>Gift cards need a connection</T></>
-                  : gi ? <><T>{gi.name} · balance {m(gi.balance)}</T>{giftOk ? <T color={C.mut}>Balance after: {m(gi.balance - total)}</T> : <T w="s" color={C.bad}>Not enough balance. Use Split Check to pay {m(gi.balance)} with it and the rest another way.</T>}</> : null}
+                  : gi ? <><T>{gi.name} · balance {m(gi.balance)}</T>{giftOk ? <T color={C.mut}>Balance after: {m(gi.balance - total)}</T> : <T w="s" color={C.bad}>{onSplit ? `Not enough balance. Use Split Check to pay ${m(gi.balance)} with it and the rest another way.` : "Not enough balance. Pay this amount another way."}</T>}</> : null}
                 {haErr ? <T w="s" color={C.bad}>{haErr}</T> : null}</View>
             : pm.type === "house" ? (ha === "load" || !ha ? <T color={C.mut}>Checking the house account…</T> : ha === "none" ? <><T w="s" color={C.bad}>No house account</T><T color={C.mut}>Enable it for this customer in the back office (Customers)</T></>
               : ha === "err" ? <><T w="s" color={C.bad}>Couldn't check the house account</T><T color={C.mut}>House account needs a connection</T></>

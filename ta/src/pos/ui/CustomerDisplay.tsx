@@ -14,12 +14,14 @@ import { useStore } from "../lib/store-lib";
 export function CustomerDisplay() {
   const { S, device, branch, sb, online, write } = useStore();
   const key = String(device?.settings?.cdsKey || ""), follows = String(device?.settings?.cdsFor || "");
-  const [st, setSt] = useState<CdsState | null>(null), [pick, setPick] = useState(false), heard = useRef(0), [, tick] = useState(0);
+  const [st, setSt] = useState<CdsState | null>(null), [pick, setPick] = useState(false), heard = useRef(0), [, tick] = useState(0), fol = useRef(follows);
+  fol.current = follows;
   // its own channel key, made once
   useEffect(() => { if (device && !/^[0-9a-f]{32}$/.test(key)) write("devices", device.id, { settings: { cdsKey: newCdsKey() } }, "update", true); }, [device?.id, key]);   // eslint-disable-line react-hooks/exhaustive-deps -- once per device
+  // only what the register it follows sends: another register still sending to this key (it followed that one before) is ignored
   useEffect(() => {
     if (!sb || !/^[0-9a-f]{32}$/.test(key)) return;
-    const ch = sb.channel(cdsTopic(key), { config: { broadcast: { self: false } } }).on("broadcast", { event: "cds" }, (m: any) => { heard.current = Date.now(); setSt(m.payload as CdsState); }).subscribe();
+    const ch = sb.channel(cdsTopic(key), { config: { broadcast: { self: false } } }).on("broadcast", { event: "cds" }, (m: any) => { if (m.payload?.from !== fol.current) return; heard.current = Date.now(); setSt(m.payload as CdsState); }).subscribe();
     return () => { void sb.removeChannel(ch); };
   }, [sb, key]);
   // the register went quiet (closed, offline): back to the welcome screen
