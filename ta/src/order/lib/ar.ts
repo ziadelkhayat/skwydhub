@@ -16,6 +16,7 @@ export const AR: Record<string, string> = {
   "View basket": "عرض السلة",
   "Back": "رجوع",
   "Close": "إغلاق",
+  "Notifications": "الإشعارات",
   "Back to top": "العودة إلى الأعلى",
 
   // header
