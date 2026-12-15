@@ -11,7 +11,7 @@ export function FxModal({ title, children, onClose, onSave, saveLabel = "Save", 
 }) {
   return (
     <Dialog open onOpenChange={o => !o && !busy && onClose()}>
-      <DialogContent aria-describedby={undefined} className={cx("grid max-h-[calc(100dvh-2rem)] w-full grid-rows-[auto_1fr_auto] gap-0 overflow-hidden p-0", wide ? "sm:max-w-[920px]" : "sm:max-w-[520px]")}>
+      <DialogContent aria-describedby={undefined} className={cx("grid max-h-[calc(100dvh-2rem)] w-full grid-rows-[auto_1fr_auto] gap-0 overflow-hidden p-0", wide ? "sm:max-w-[920px]" : "sm:max-w-[512px]")}>
         <DialogHeader className="border-b border-gray-200 px-5 py-4 pe-14 dark:border-gray-800"><DialogTitle>{title}</DialogTitle></DialogHeader>
         <div className="min-h-0 space-y-5 overflow-y-auto px-5 py-6">{children}{err && <p className="text-sm text-red-600 dark:text-red-500">{err}</p>}</div>
         <div className="flex items-center gap-2 border-t border-gray-200 px-5 py-4 dark:border-gray-800">

@@ -154,7 +154,7 @@ function DiscountForm({ d, list, onClose, onSave, onDelete, inline }: { d: any; 
   const numIn = (k: string, l: string) => <F l={l}><Input type="number" min="0" step="any" value={v[k]} onChange={e => set(k, e.target.value)} /></F>;
   const delBtn = d && <Button variant="destructive" type="button" className="sm:me-auto" onClick={async () => { if (await askYes("Delete this discount?", "Delete", true)) onDelete(); }}>Delete</Button>;
   const fields = <>
-          <div className="sm:col-span-2"><F l="Tile Color"><ColorField value={v.color} onChange={c => set("color", c)} /></F><p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">The tile's background in the POS and the Call Center.</p></div>
+          <div className="col-span-full"><F l="Tile Color"><ColorField value={v.color} onChange={c => set("color", c)} /></F><p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">The tile's background in the POS and the Call Center.</p></div>
           <F l="Name" req><Input autoFocus={!inline} value={v.name} onChange={e => set("name", e.target.value)} /></F>
           <F l="Name Localized"><Input dir="auto" value={v.nameAr} onChange={e => set("nameAr", e.target.value)} /></F>
           <F l="Reference"><Input value={v.reference} maxLength={20} onChange={e => set("reference", refClean(e.target.value))} /></F>

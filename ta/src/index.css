@@ -311,3 +311,10 @@ html.bo main:has(.fx-back) [data-group-title] { display: none; }
 @media (max-width: 639px) {
   html.bo td[colspan] > * { position: sticky; left: 0; max-width: calc(100vw - 5rem); }
 }
+
+/* back office: every ordinary pop-up is the Foodics 512px window (the wider Tremor sizes were for two-column forms) */
+@media (min-width: 640px) {
+  html.bo [role="dialog"]:is(.sm\:max-w-2xl, .sm\:max-w-xl, .sm\:max-w-lg) { max-width: 512px !important; }
+  /* a field set to span two columns must not open a second column in a one-column pop-up */
+  html.bo [role="dialog"] .sm\:col-span-2 { grid-column: 1 / -1; }
+}
