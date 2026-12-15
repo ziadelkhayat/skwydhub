@@ -2,6 +2,7 @@
 // The register's state: the device key, every collection (cached first, then from the server), live reloads,
 // and who is signed in with their PIN.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { setAppLang } from "@/lib/i18n";
 import { applyOp, cacheRows, client, COLLECTIONS, deviceOk, emptyData, fetchAll, forgetDevice, isNet, listen, readCache, readDeviceKey, readOutbox, saveOutbox, send, tableOf, transient, type Col, type Data, type DeviceKey, type Op, type Row } from "./db";
 import { Ctx, type Phase, type Store } from "./store-lib";
 
@@ -107,7 +108,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const device = dk ? S.devices.find(d => d.id === dk.deviceId) || null : null;
   const branch = device ? S.branches.find(b => b.id === device.branchId) || null : null;
-  const value: Store = { phase, S, device, branch, online, cashier, setCashier, sb, reload, restart: () => setGen(g => g + 1), write, pending: box.outbox.length, retry, fresh: !!(fresh.orders && fresh.devices),
+  const value: Store = { phase, S, device, branch, online, cashier, setCashier: (u: Row | null) => { if (u) setAppLang(u.language, u.displayLocalized); setCashier(u); }, sb, reload, restart: () => setGen(g => g + 1), write, pending: box.outbox.length, retry, fresh: !!(fresh.orders && fresh.devices),
     failed: box.failed.length };   // refused and set aside (Retry)
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

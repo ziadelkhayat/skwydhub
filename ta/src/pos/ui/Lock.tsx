@@ -9,6 +9,7 @@ import { pinUser, posUsers } from "../lib/pos";
 import { useStore } from "../lib/store-lib";
 import { Dots, Keypad } from "./Keypad";
 import { SplitShell } from "./SplitShell";
+import { t as tr, nm } from "@/lib/i18n";
 
 export function Lock() {
   const { S, device, branch, setCashier, reload } = useStore();
@@ -20,18 +21,18 @@ export function Lock() {
     setPin(next); setErr("");
     if (next.length >= 4) {
       const u = await pinUser(posUsers(S, device!.branchId), next);
-      if (u) { setPin(""); setCashier(u); } else if (next.length === 5) { setPin(""); setErr("Wrong PIN. Try again."); }
+      if (u) { setPin(""); setCashier(u); } else if (next.length === 5) { setPin(""); setErr(tr("Wrong PIN. Try again.")); }
     }
   };
   return (
-    <SplitShell store={[brand?.name, branch?.name].filter(Boolean).join(" · ")} foot={[(device as any)?.name, acct ? "Account " + acct : ""].filter(Boolean).join(" · ")}>
-      <h1 className="text-2xl font-semibold">Enter Your PIN</h1>
+    <SplitShell store={[nm(brand || null), nm(branch)].filter(Boolean).join(" · ")} foot={[(device as any)?.name, acct ? tr("Account {n}", { n: acct }) : ""].filter(Boolean).join(" · ")}>
+      <h1 className="text-2xl font-semibold">{tr("Enter Your PIN")}</h1>
       <Dots n={pin.length} navy />
       <p className="min-h-5 text-sm text-red-600 dark:text-red-500" aria-live="polite">{err}</p>{/* a wrong PIN: it says so */}
       <Keypad onKey={press} round />
       <Button variant="light" disabled={syncing} onClick={() => { setSyncing(true); reload(); setTimeout(() => setSyncing(false), 1500); }}
         className="mt-1 h-12 gap-1.5 px-4 text-base">
-        <RiRefreshLine aria-hidden="true" className={cx("size-4", syncing && "animate-spin")} />{syncing ? "Syncing…" : "Sync Users"}</Button>
+        <RiRefreshLine aria-hidden="true" className={cx("size-4", syncing && "animate-spin")} />{syncing ? tr("Syncing…") : tr("Sync Users")}</Button>
     </SplitShell>
   );
 }

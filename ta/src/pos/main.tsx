@@ -6,8 +6,10 @@ import "../index.css";
 import { StoreProvider } from "./lib/store";
 import { PosApp } from "./ui/PosApp";
 import { applyTheme } from "./lib/theme";
+import { initAppLang } from "@/lib/i18n";
 
 applyTheme();   // Light, Dark or System, as set in Home
+initAppLang();   // the language of the last employee who signed in on this tablet (English at first)
 
 // The POS runs as an Android app on 16:10 tablets (e.g. 1280 × 800). In a browser (testing only) it shows in a 16:10 frame
 // as big as the window allows; the frame is the box every full-screen window and pop-up fills (transform makes it so).

@@ -2,6 +2,7 @@
 // touch-lib.ts: helpers of Touch.tsx (kept apart so that file exports only components)
 import { RiBankCardLine, RiBarChartBoxLine, RiComputerLine, RiFileListLine, RiForbidLine, RiHome5Line, RiMoneyDollarCircleLine, RiMoonLine, RiPauseCircleLine, RiPercentLine, RiPriceTag3Line, RiPrinterLine, RiRouteLine, RiSafe2Line, RiSteering2Line, RiStickyNoteLine, RiTableLine, RiUserLine, RiVolumeUpLine, type RemixiconComponentType } from "@remixicon/react";
 import { createContext, type ReactNode } from "react";
+import { AR } from "@/lib/ar";
 
 /** the register's menu area: every window opened from the register (Sheet) shows there, the cart stays on the left */
 export const AreaCtx = createContext<{ cartW: string; top?: number; bottom?: number; bg?: string } | null>(null);
@@ -19,7 +20,9 @@ const T_ICON: [RegExp, RemixiconComponentType][] = [[/^Orders on hold|^Hold|^Ret
 
 export type TIcon = RemixiconComponentType | "mascot";
 
-export const titleIcon = (title: ReactNode, icon?: TIcon): TIcon | undefined => icon || (typeof title === "string" ? T_ICON.find(([r]) => r.test(title))?.[1] : undefined);
+// a title already in Arabic (the page passed tr("…")) is matched by its English key
+const enOf = (s: string) => (/[\u0600-\u06ff]/.test(s) ? Object.keys(AR).find(k => AR[k] === s) || s : s);
+export const titleIcon = (title: ReactNode, icon?: TIcon): TIcon | undefined => icon || (typeof title === "string" ? T_ICON.find(([r]) => r.test(enOf(title)))?.[1] : undefined);
 
 export const touchUI = () => typeof document !== "undefined" && document.documentElement.classList.contains("pos");
 

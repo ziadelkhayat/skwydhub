@@ -38,6 +38,7 @@ import { getTheme, setTheme } from "../lib/theme";
 import { extraSt, stCol } from "./status-lib";
 import { ordRef } from "./boards-lib";
 import { askYes } from "@/skwyd/ui/confirm-lib";
+import { t as tr, tc, nm, ltr } from "@/lib/i18n";
 // a delivery order's status follows the driver: Preparing, Driver Assigned / Accepted / Declined, Dispatched, On the Way, Delivered
 const DLV_ST: Record<string, [string, string]> = { delivered: ["Delivered", "bg-emerald-500"], picked: ["On the Way", "bg-blue-600"], accepted: ["Driver Accepted", "bg-blue-600"], assigned: ["Driver Assigned", "bg-amber-500"], declined: ["Driver Declined", "bg-red-500"], dispatched: ["Dispatched", "bg-blue-600"], preparing: ["Preparing", "bg-blue-600"] };
 const dlvSt = (o: any): [string, string] | null => !o || o.type !== "delivery" || !["active", "closed"].includes(o.status) ? null : DLV_ST[o.deliveredAt || o.driverStatus === "delivered" || o.status === "closed" ? "delivered" : o.driverStatus && DLV_ST[o.driverStatus] ? o.driverStatus : o.dispatchedAt ? "dispatched" : "preparing"];
@@ -90,8 +91,8 @@ export function Register() {
     document.addEventListener("keydown", onTab); return () => document.removeEventListener("keydown", onTab);
   }, [kb]);
   const [typeOpen, setTypeOpen] = useState(false), [pop, setPop] = useState<string | null>(null), [discLines, setDiscLines] = useState<number[]>([]), [lineBar, setLineBar] = useState<number | null>(null), [lineOn, setLineOn] = useState<number | null>(null);   // lineOn: the line whose Note or Edit is open (shown selected)   // bar: the cart line showing its buttons
-  const say = (s: string) => notify(s);
-  const done = (s?: string) => { if (s) note(s); };   // what a window finished, as the Android POS shows it ("Till closed · drawer balanced")
+  const say = (s: string) => notify(tr(s));   // a message from a helper (saleBlock, endDayBlock…) in English is shown translated too
+  const done = (s?: string) => { if (s) note(tr(s)); };   // what a window finished, as the Android POS shows it ("Till closed · drawer balanced")
   const fnRef = useRef<() => void>(() => {});   // the latest Home page opener (it reads the current settings)
   const closePop = () => { setPop(null); setVrSel([]); setDiscLines([]); };
   useEffect(() => { setLineBar(null); }, [cart.length]);   // lines added or removed: the buttons close
@@ -103,26 +104,31 @@ export function Register() {
   const [dlg, setDlg] = useState<ReactNode>(null);
   const ask = <V,>(make: (done: (v: V) => void) => ReactNode) => new Promise<V>(res => setDlg(make(v => { setDlg(null); res(v); })));
   const cur = (n: number) => money(S, n);
+  // names as shown (the employee's localized names): an item of the cart by its product, a modifier option by its id
+  const pName = (id: string | undefined, name: string) => nm(S.products.find(z => z.id === id)) || name;
+  const optNm = (o: any): string => { const id = String(o.id || "");
+    if (!id.startsWith("cmb:")) return nm(S.modifier_options.find(z => z.id === o.id)) || o.name;
+    const q = S.products.find(z => z.id === o.productId); return q && String(o.name).startsWith(q.name) ? nm(q) + String(o.name).slice(q.name.length) : o.name; };   // a combo pick: its item's name (what follows stays)
 
   // variant first, then open price, then modifiers and the item note; the same item again joins its line
   const add = async (p: any): Promise<void> => {
     if (preview) unpreview();   // a past order shown in the cart: adding an item clears it and starts the new order
     if (ro) reset();   // a done order shown in the cart: adding an item clears it and starts a new order
-    else if (live_eo?.status === "pending") return say("Accept the order first");
-    if (prodOos(x, p)) return say(p.name + " is out of stock");
+    else if (live_eo?.status === "pending") return say(tr("Accept the order first"));
+    if (prodOos(x, p)) return say(tr("{name} is out of stock", { name: nm(p) }));
     if (isCombo(p)) { const l = await comboLine(p); if (l) setCart(c => [...c, l]); return; }   // a combo is always its own line
     const kids = kidsOf(x, p);
     if (kids.length) {
-      const id = await ask<string | null>(done => <VariantPicker name={p.name} setName={(p.variants || []).find((v: any) => v.group)?.group} money={cur}
-        list={kids.map(k => ({ name: k.name, price: prodPrice(x, k.p), id: k.p.id, oos: prodOos(x, k.p) }))} onDone={done} />);
+      const id = await ask<string | null>(done => <VariantPicker name={nm(p)} setName={(p.variants || []).find((v: any) => v.group)?.group} money={cur}
+        list={kids.map(k => ({ name: nm(k.p) !== k.p.name ? nm(k.p) : k.name, price: prodPrice(x, k.p), id: k.p.id, oos: prodOos(x, k.p) }))} onDone={done} />);
       if (id) return add(kids.find(k => k.p.id === id)!.p);
       return;
     }
     let price = prodPrice(x, p);
-    if (p.pricingMethod === "open") { const v = await ask<number | null>(done => <NumberAsk title={"Price for " + p.name} money={cur} onDone={done} />); if (v == null) return; price = v; }
+    if (p.pricingMethod === "open") { const v = await ask<number | null>(done => <NumberAsk title={tr("Price for {name}", { name: nm(p) })} money={cur} onDone={done} />); if (v == null) return; price = v; }
     let r: Picked | null = { options: [], unitPrice: price, mods: "", note: "" };
     const md = modData(x, p);
-    if (md.links.length) { r = await ask<Picked | null>(done => <ModPicker name={p.name} basePrice={price} data={md} money={cur} area={area} onDone={done} />); if (!r) return; }
+    if (md.links.length) { r = await ask<Picked | null>(done => <ModPicker name={nm(p)} basePrice={price} data={md} money={cur} area={area} onDone={done} />); if (!r) return; }
     const pk = r;
     setCart(c => {
       // the same item (same options, same price) joins its line, as on the Android POS; a line with a note or a discount, or already sent, stays as it is
@@ -135,9 +141,9 @@ export function Register() {
   // option (id cmb:group:item[:its options][:note id], its item, the extra and the item's own options' price), so the cart, kitchen and receipt show them as options,
   // and the server takes each item picked off stock. was: the combo line being changed (its picks start picked)
   const comboLine = async (p: any, was?: Line): Promise<Line | null> => {
-    const gs = comboGroups(x, p); if (!comboOk(gs)) { say(p.name + (gs.length ? " can't be sold now: a choice is out of stock" : " has no choices yet (Catalog → Combos)")); return null; }
+    const gs = comboGroups(x, p); if (!comboOk(gs)) { say(gs.length ? tr("{name} can't be sold now: a choice is out of stock", { name: nm(p) }) : tr("{name} has no choices yet (Catalog → Combos)", { name: nm(p) })); return null; }
     const base = prodPrice(x, p), dec = DEC(S), more = gs.some(g => g.items.some(i => { const q = S.products.find(y => y.id === i.productId); return !!q && modData(x, q).links.length > 0; }));
-    const r = await ask<ComboPicked | null>(done => <ComboPicker name={p.name} basePrice={base} groups={gs} money={cur} area={area} more={more} onDone={done}
+    const r = await ask<ComboPicked | null>(done => <ComboPicker name={nm(p)} basePrice={base} groups={gs} money={cur} area={area} more={more} onDone={done}
       {...(was ? { onRemove: () => { done(null); setCart(c => c.filter(y => y.uid !== was.uid)); } } : {})}
       edit={was ? { picks: (was.options || []).filter((o: any) => String(o.id).startsWith("cmb:")).map((o: any) => ({ groupId: String(o.id).split(":")[1], productId: o.productId })), note: was.note, qty: was.qty } : undefined} />);
     if (!r) return null;
@@ -145,7 +151,7 @@ export function Register() {
     for (const k of r.picks) {
       const q = S.products.find(y => y.id === k.productId), md = q ? modData(x, q) : null; let sub: Picked | null = null;
       if (md && md.links.length) { const old = was?.options?.find((o: any) => String(o.id).startsWith("cmb:" + k.groupId + ":" + k.productId) && !usedOld.has(o)); if (old) usedOld.add(old);   // editing: the item's options as they were
-        sub = await ask<Picked | null>(done => <ModPicker name={p.name + " · " + k.name} basePrice={0} data={md} money={cur} area={area} step edit={old ? { options: old.options || [], note: old.note } : undefined} onDone={done} />); if (!sub) return null; }
+        sub = await ask<Picked | null>(done => <ModPicker name={nm(p) + " · " + (nm(q) || k.name)} basePrice={0} data={md} money={cur} area={area} step edit={old ? { options: old.options || [], note: old.note } : undefined} onDone={done} />); if (!sub) return null; }
       const so = sub?.options || [], lbl = modLabel(sub?.mods || "", sub?.note);
       opts.push({ id: "cmb:" + k.groupId + ":" + k.productId + (so.length ? ":" + so.map(o => o.id).sort().join(".") : "") + (sub?.note ? ":" + newId("n") : ""),
         name: k.name + (lbl ? " (" + lbl + ")" : ""), price: rd(k.extra + (sub?.unitPrice || 0), dec), productId: k.productId, ...(so.length ? { options: so } : {}), ...(sub?.note ? { note: sub.note } : {}) });
@@ -158,12 +164,12 @@ export function Register() {
     setCart(c => c.map(y => (y.uid === l.uid ? reDisc(n) : y))); };
   // Functions → Sell Gift Card: the card goes into the cart as its own line (no tax, one card per code); it is issued when the sale is paid
   const sellGift = async () => {
-    if (preview) unpreview(); if (ro) reset(); else if (live_eo) return say("Sell a gift card in a new order");
+    if (preview) unpreview(); if (ro) reset(); else if (live_eo) return say(tr("Sell a gift card in a new order"));
     const r = await ask<GiftSold | null>(done => <GiftSell types={giftTypes(S)} money={cur} onDone={done} check={async c => {
-      if (cart.some(l => l.giftCard?.code === c)) return "This code is already in the order.";
-      if (!sb) return "Selling a gift card needs a connection.";
-      const { data, error } = await sb.rpc("skwyd_gift_info", { p_code: c }); if (error) return "Couldn't check the code. Check the connection.";
-      return data?.found ? "This gift card code is already used." : null; }} />);
+      if (cart.some(l => l.giftCard?.code === c)) return tr("This code is already in the order.");
+      if (!sb) return tr("Selling a gift card needs a connection.");
+      const { data, error } = await sb.rpc("skwyd_gift_info", { p_code: c }); if (error) return tr("Couldn't check the code. Check the connection.");
+      return data?.found ? tr("This gift card code is already used.") : null; }} />);
     if (r) setCart(c => [...c, { productId: "gift:" + r.type.id, name: r.type.name + " · " + r.code, price: r.amount, qty: 1, giftCard: { id: r.type.id, code: r.code } }]);
   };
   const takeNo = () => takeOrderNo(x);   // the store's next call number (Alert.tsx: one at a time, kept on the tablet)
@@ -179,7 +185,7 @@ export function Register() {
   // opening another order (Orders, Tables, Pickup & Delivery, Drivers) never throws away items not yet saved
   const unsaved = () => cart.some(l => l.qty > (l.saved || 0));
   // items in the cart that aren't saved: asked first; Clear and Open drops them and opens the order (the Orders page stays open)
-  const openFrom = async (o: Row, keep = false) => { if (unsaved()) { if (!(await askYes("The cart has items that aren't saved. Clear the cart and open order " + ordRef(o) + "?", "Clear and Open", true))) return; reset(); } openOrder(o, keep); };
+  const openFrom = async (o: Row, keep = false) => { if (unsaved()) { if (!(await askYes(tr("The cart has items that aren't saved. Clear the cart and open order {n}?", { n: ordRef(o) }), tr("Clear and Open"), true))) return; reset(); } openOrder(o, keep); };
   const openOrder = (o: Row, keep = false) => { if (!keep) setDlg(null);   // keep: the Orders page stays open while the order shows in the cart
     setEo(o); setNotes({ receipt: o.receiptNotes || "", kitchen: o.notes || "" }); setPicked((o.charges || []).map((c: any) => c.id)); setOpenCh(Object.fromEntries((o.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount])));
     // a saved discount (or several) comes back as it was picked; a promotion is worked out again on the cart
@@ -195,10 +201,10 @@ export function Register() {
   const [preview, setPreview] = useState(false), before = useRef<Line[] | null>(null), goRef = useRef<(() => void) | null>(null), undoRef = useRef<(() => void) | null>(null);
   const reorder = (items: any[], src?: any) => { if (ro) { reset(); before.current = []; }   // a done order shown in the cart: cleared, the past order goes in its place
     const ok = (items || []).filter((i: any) => { const p = S.products.find((q: any) => q.id === i.productId); return p && !p.deleted && !prodOos(x, p); });
-    if (!ok.length) return say("These items aren't on the menu now");
+    if (!ok.length) return say(tr("These items aren't on the menu now"));
     if (before.current === null) before.current = cart;
     setCart([...before.current, ...ok.map((i: any): Line => ({ productId: i.productId, name: i.name, price: +i.price || 0, qty: +i.qty || 1, ...(i.options?.length ? { options: i.options } : {}), ...(i.note ? { note: i.note } : {}), ...(i.mods ? { mods: i.mods } : {}) }))]);
-    setPvO(src ? { ...src, invoiceNo: src.invoiceNo ?? src.invoice_no, createdAt: src.createdAt ?? src.created_at } : null); setPreview(true); if (ok.length < items.length) say("Some items aren't on the menu now"); };
+    setPvO(src ? { ...src, invoiceNo: src.invoiceNo ?? src.invoice_no, createdAt: src.createdAt ?? src.created_at } : null); setPreview(true); if (ok.length < items.length) say(tr("Some items aren't on the menu now")); };
   const unpreview = () => { if (before.current !== null) setCart(before.current); before.current = null; setPreview(false); setPvO(null); undoRef.current?.(); };
   // a saved order's customer: their details, address and history, to look at only
   const viewCust = () => { const o = live_eo!; setDlg(<CustomerDialog view type={o.type === "pickup" ? "takeaway" : (o.type as OType)} types={types} init={{ name: o.customerName || "", phone: o.phone || "", source: o.source || "", addr: addrParts(o.address || "") }} area={area} onDone={() => setDlg(null)} />); };
@@ -208,24 +214,24 @@ export function Register() {
   const live = useRef({ reorder, switchType: (k: OType) => switchType(k), unpreview }); live.current = { reorder, switchType: (k: OType) => switchType(k), unpreview };
   const custEl = useRef<ReactNode>(null);   // the customer window while it is open
   const askCust = async (tp: OType, back?: () => void) => { if (custWas.current === null) custWas.current = otype;
-    const r = await new Promise<{ type: OType; cust: Cust } | null>(res => { const el = <CustomerDialog type={tp} types={types} init={cust} area={area} back={back ? "Back" : undefined} onDone={v => { custEl.current = null; setDlg(null); res(v); }} onReorder={(a, b) => live.current.reorder(a, b)} goRef={goRef} undoRef={undoRef} onType={k => live.current.switchType(k)} />; custEl.current = el; setDlg(el); });
+    const r = await new Promise<{ type: OType; cust: Cust } | null>(res => { const el = <CustomerDialog type={tp} types={types} init={cust} area={area} back={back ? tr("Back") : undefined} onDone={v => { custEl.current = null; setDlg(null); res(v); }} onReorder={(a, b) => live.current.reorder(a, b)} goRef={goRef} undoRef={undoRef} onType={k => live.current.switchType(k)} />; custEl.current = el; setDlg(el); });
     const was = custWas.current || otype; custWas.current = null; goRef.current = null; undoRef.current = null; if (r) { before.current = null; setPreview(false); setPvO(null); setCust(r.cust); live.current.switchType(r.type); } else { live.current.unpreview(); live.current.switchType(was); back?.(); } };
   // the customer window closed another way (New, another page): it never answers, so what it left is cleared here
   useEffect(() => { if (custEl.current && dlg !== custEl.current) { custEl.current = null; if (before.current !== null) setCart(before.current); before.current = null; setPreview(false); setPvO(null); custWas.current = null; goRef.current = null; undoRef.current = null; } }, [dlg]);
   const who = () => cashier?.name || device!.name;
   const appSetOf = () => appSet(S, branch?.brandId);
   // incoming orders are received only with the till open
-  const accept = async () => { if (!openShift(x)) { say("Open the till before receiving orders"); tillDlg(); return; } const o = live_eo!, now = new Date().toISOString();
-    write("orders", o.id, { status: "active", updatedAt: now, acceptedAt: o.acceptedAt || now, handledBy: who(), ...(o.no ? {} : { no: await takeNo(), deviceId: device!.id }) }); done("Order accepted"); reset(); };
+  const accept = async () => { if (!openShift(x)) { say(tr("Open the till before receiving orders")); tillDlg(); return; } const o = live_eo!, now = new Date().toISOString();
+    write("orders", o.id, { status: "active", updatedAt: now, acceptedAt: o.acceptedAt || now, handledBy: who(), ...(o.no ? {} : { no: await takeNo(), deviceId: device!.id }) }); done(tr("Order accepted")); reset(); };
   const lines = (v: any, def: string) => String(v ?? def).split("\n").map(r => r.trim()).filter(Boolean);
-  const decline = async () => { const reason = await ask<string | null>(done => <ReasonAsk title="Decline order: reason" ok="Decline" reasons={lines(appSetOf().rejectReasons, "Item not available\nStore too busy\nOrder already prepared")} onDone={done} />); if (!reason) return;
-    const now = new Date().toISOString(); write("orders", live_eo!.id, { status: "declined", updatedAt: now, doneAt: now, voidReason: reason, handledBy: who() }); done("Order declined"); reset(); };
+  const decline = async () => { const reason = await ask<string | null>(done => <ReasonAsk title={tr("Decline order: reason")} ok={tr("Decline")} reasons={lines(appSetOf().rejectReasons, "Item not available\nStore too busy\nOrder already prepared")} onDone={done} />); if (!reason) return;
+    const now = new Date().toISOString(); write("orders", live_eo!.id, { status: "declined", updatedAt: now, doneAt: now, voidReason: reason, handledBy: who() }); done(tr("Order declined")); reset(); };
   // the call center asked to change an open order: approve (the change goes to the kitchen) or decline with a reason
   const erPending = (o: Row | null) => !!(o && o.editRequest && o.editRequest.status === "pending");
   const erDecide = async (yes: boolean) => { const o = live_eo!, er = o.editRequest, now = new Date().toISOString(), by = who();
-    if (yes && !["active", "pending"].includes(o.status)) { write("orders", o.id, { editRequest: { ...er, status: "rejected", reason: "Order already closed", decidedAt: now, decidedBy: by } }); say("This order is not editable"); return reset(); }
-    if (!yes) { const reason = await ask<string | null>(done => <ReasonAsk title="Decline order edit: reason" reasons={lines(appSetOf().editRejectReasons, "Order already prepared\nItem not available\nAlready out for delivery")} onDone={done} />); if (!reason) return;
-      write("orders", o.id, { editRequest: { ...er, status: "rejected", reason, decidedAt: now, decidedBy: by } }); done("Order edit declined"); return reset(); }
+    if (yes && !["active", "pending"].includes(o.status)) { write("orders", o.id, { editRequest: { ...er, status: "rejected", reason: "Order already closed", decidedAt: now, decidedBy: by } }); say(tr("This order is not editable")); return reset(); }
+    if (!yes) { const reason = await ask<string | null>(done => <ReasonAsk title={tr("Decline order edit: reason")} reasons={lines(appSetOf().editRejectReasons, "Order already prepared\nItem not available\nAlready out for delivery")} onDone={done} />); if (!reason) return;
+      write("orders", o.id, { editRequest: { ...er, status: "rejected", reason, decidedAt: now, decidedBy: by } }); done(tr("Order edit declined")); return reset(); }
     const d = er.data || {}, sm = er.summary || {};
     write("orders", o.id, { ...d, ...(sm.voidAll ? { approvedBy: by } : {}), updatedAt: now, editRequest: { ...er, status: "approved", decidedAt: now, decidedBy: by } });
     const kitchen = (its: any[]) => printJob(device!, "kitchen", pr => { const l = its.filter(i => printerHas(S, pr, i)); return l.length ? kitchenText({ ...o, ...d, items: l }, S, branch?.brandId) : null; });
@@ -234,14 +240,14 @@ export function Register() {
     const rs: { bad: string[] }[] = [];
     if (o.status === "active") { if (sm.voidAll) rs.push(await kitchen((o.items || []).map((i: any) => ({ ...i, name: "VOID " + i.name }))));
       else { if ((sm.added || []).length) rs.push(await kitchen(sm.added)); if ((sm.voided || []).length) rs.push(await kitchen(sm.voided.map((i: any) => ({ ...i, name: "VOID " + i.name })))); } }
-    done(sm.cancel ? "Order cancelled" : sm.voidAll ? "Order voided" : "Order edit approved"); reset();
-    const bad = [...new Set(rs.flatMap(r => r.bad))]; if (bad.length) setDlg(<Sheet title="Printing failed" width={460} onClose={() => setDlg(null)}><p className="whitespace-pre-line text-sm text-red-600 dark:text-red-500">{bad.join("\n")}</p></Sheet>); };
+    done(sm.cancel ? tr("Order cancelled") : sm.voidAll ? tr("Order voided") : tr("Order edit approved")); reset();
+    const bad = [...new Set(rs.flatMap(r => r.bad))]; if (bad.length) setDlg(<Sheet title={tr("Printing failed")} width={460} onClose={() => setDlg(null)}><p className="whitespace-pre-line text-sm text-red-600 dark:text-red-500">{bad.join("\n")}</p></Sheet>); };
   // the checks before an order is saved or paid
   const tillDlg = () => setDlg(<TillDialog x={x} onDone={m => { setDlg(null); done(m); }} />);
   const ready = (paying: boolean) => {
     const blk = saleBlock(x); if (blk) { say(blk); return false; }
-    if (!openShift(x)) { say(paying ? "Open the till before taking payments" : "Open till"); tillDlg(); return false; }
-    if (otype !== "dinein" && !live_eo && custMissing(otype, cust, posSources(S).length > 0)) { say("Add the customer first"); void askCust(otype); return false; }
+    if (!openShift(x)) { say(paying ? tr("Open the till before taking payments") : tr("Open till")); tillDlg(); return false; }
+    if (otype !== "dinein" && !live_eo && custMissing(otype, cust, posSources(S).length > 0)) { say(tr("Add the customer first")); void askCust(otype); return false; }
     return true;
   };
   const base = (no: string) => ({ no, channel: "pos", source: "", brandId: branch?.brandId || null, branchId: device!.branchId, deviceId: device!.id, shiftId: openShift(x)?.id || null, agent: cashier?.name || device!.name });
@@ -255,13 +261,13 @@ export function Register() {
   const saveOrder = async (keep = false, print = false) => { if (saving.current || paying.current) return; saving.current = true; try { await saveOrder1(keep, print); } finally { saving.current = false; } };
   const saveOrder1 = async (keep: boolean, print: boolean) => {
     if (!cart.length || !ready(false)) return;
-    if (cart.some(l => l.giftCard)) return say("A gift card is paid for at once: take the payment");
+    if (cart.some(l => l.giftCard)) return say(tr("A gift card is paid for at once: take the payment"));
     if (live_eo) { const upd = { ...fields(), updatedAt: new Date().toISOString() }; write("orders", live_eo.id, upd); saveTags(live_eo.id);
-      done((keep ? "Sent to the kitchen · order " : "Saved · order ") + ordRef(live_eo)); if (keep) openOrder({ ...live_eo, ...upd }); else reset(); if (print) await doPrint("kitchen"); return; }
-    if (otype === "dinein" && !table.trim()) return say("Pick a table to save this order, or take the payment");
+      done(keep ? tr("Sent to the kitchen · order {n}", { n: ordRef(live_eo) }) : tr("Saved · order {n}", { n: ordRef(live_eo) })); if (keep) openOrder({ ...live_eo, ...upd }); else reset(); if (print) await doPrint("kitchen"); return; }
+    if (otype === "dinein" && !table.trim()) return say(tr("Pick a table to save this order, or take the payment"));
     const no = await takeNo(), now = new Date().toISOString();
     const nid = newId("pos"), row = { ...base(no), ...fields(), status: "active", createdAt: now, updatedAt: now }; write("orders", nid, row, "set"); saveTags(nid);
-    done(keep ? `Order #${no} sent to the kitchen` : `Order #${no} saved`); if (keep) openOrder({ id: nid, ...row } as Row); else reset();
+    done(keep ? tr("Order #{no} sent to the kitchen", { no }) : tr("Order #{no} saved", { no })); if (keep) openOrder({ id: nid, ...row } as Row); else reset();
     if (print) await doPrint("kitchen", no);
   };
   // a second tap on TOTAL while a payment is being taken does nothing
@@ -271,18 +277,18 @@ export function Register() {
     if (!cart.length || !ready(true)) return;
     const oid = live_eo ? live_eo.id : newId("pos"); let no: string = live_eo?.no || "";
     // House Account: the charge is made before the sale is completed; if it fails the payment window stays open and nothing is saved
-    const house = async (haId: string) => { if (!sb) return "The house account needs a connection.";
+    const house = async (haId: string) => { if (!sb) return tr("The house account needs a connection.");
       no ||= await takeNo(); const { error } = await sb.from("house_account_txns").insert({ customer_id: haId, kind: "charge", amount: rd(t.total, DEC(S)), method: "House Account", order_id: oid, order_ref: String(no), branch_id: device!.branchId, created_by: who() });
-      return error ? "The house account charge failed: " + error.message : null; };
+      return error ? tr("The house account charge failed: {msg}", { msg: error.message }) : null; };
     // Gift cards: the cards sold in this sale are issued (their balance starts) before it is saved, and a Gift Card payment takes the amount
     // off the card. Both need a connection; on an error the payment window stays open and nothing is saved. Each is kept once per order,
     // so trying again doesn't issue or charge a card twice
     const gifts = cart.filter(l => l.giftCard);
-    const issue = gifts.length ? async () => { if (!sb) return "Selling a gift card needs a connection.";
+    const issue = gifts.length ? async () => { if (!sb) return tr("Selling a gift card needs a connection.");
       for (const l of gifts) { const { error } = await sb.rpc("skwyd_gift_issue", { p_code: l.giftCard!.code, p_gift_card_id: l.giftCard!.id, p_name: l.name.replace(/ · [A-Z0-9]+$/, ""), p_amount: rd(l.price * l.qty, DEC(S)), p_order: oid, p_branch: device!.branchId, p_customer: null });
-        if (error) return `Gift card ${l.giftCard!.code} wasn't issued: ${error.message}`; }
+        if (error) return tr("Gift card {code} wasn't issued: {msg}", { code: l.giftCard!.code, msg: error.message }); }
       return null; } : undefined;
-    const redeem = (key: string, amount: number) => async (code: string) => { if (!sb) return "The gift card needs a connection.";
+    const redeem = (key: string, amount: number) => async (code: string) => { if (!sb) return tr("The gift card needs a connection.");
       const { error } = await sb.rpc("skwyd_gift_redeem", { p_code: code, p_amount: rd(amount, DEC(S)), p_order: key }); return error ? error.message : null; };
     setCdsPay(true);
     const p = await ask<Paid | null | "split">(done => <PayDialog x={x} total={t.total} phone={live_eo?.phone || cust.phone} onHouse={house} onGift={redeem(oid, t.total)} onPaid={issue} onDone={done}
@@ -296,16 +302,16 @@ export function Register() {
       const parts = await ask<number[] | null>(done => <SplitDialog x={x} total={total} cur={cur} onDone={done} />); setCdsPay(false); if (!parts) return;
       const paid: Paid[] = [];
       for (let i = 0; i < parts.length; i++) {
-        const r = await ask<Paid | null>(done => <PayDialog x={x} total={parts[i]} title={`Part ${i + 1} of ${parts.length}`} onGift={redeem(oid + "-" + (i + 1), parts[i])} onDone={done} />);
+        const r = await ask<Paid | null>(done => <PayDialog x={x} total={parts[i]} title={tr("Part {i} of {n}", { i: i + 1, n: parts.length })} onGift={redeem(oid + "-" + (i + 1), parts[i])} onDone={done} />);
         if (!r) {
-          if (!i) return say("Split cancelled");
+          if (!i) return say(tr("Split cancelled"));
           // parts already paid are never thrown away: pay this part after all, or save the paid parts and keep the rest as an open order
-          const stop = await ask<boolean>(done => <Sheet title={`Part ${i + 1} not paid`} width={460} onClose={() => done(false)} footer={<><Button variant="secondary" onClick={() => done(false)}>Pay this part</Button><Button onClick={() => done(true)}>Save paid parts</Button></>}>
-            <p className="text-base text-gray-700 dark:text-gray-300">{i === 1 ? "Part 1 is" : `Parts 1–${i} are`} paid. Save {i === 1 ? "it" : "them"} and keep the rest ({money(S, parts.slice(i).reduce((a, b) => a + b, 0))}) as an open order?</p></Sheet>);
+          const stop = await ask<boolean>(done => <Sheet title={tr("Part {i} not paid", { i: i + 1 })} width={460} onClose={() => done(false)} footer={<><Button variant="secondary" onClick={() => done(false)}>{tr("Pay this part")}</Button><Button onClick={() => done(true)}>{tr("Save paid parts")}</Button></>}>
+            <p className="text-base text-gray-700 dark:text-gray-300">{(() => { const amount = money(S, parts.slice(i).reduce((a, b) => a + b, 0)); return i === 1 ? tr("Part 1 is paid. Save it and keep the rest ({amount}) as an open order?", { amount }) : tr("Parts 1–{i} are paid. Save them and keep the rest ({amount}) as an open order?", { i, amount }); })()}</p></Sheet>);
           if (stop) break; i--; continue;
         }
         paid.push(r.giftCode ? { ...r, giftRef: oid + "-" + (i + 1) } : r);   // giftRef: the key the gift card was charged under (a void or return gives it back)
-        if (r.type === "cash" && i < parts.length - 1) await ask<void>(done => <ChangeShown amount={r.change} title={`Part ${i + 1} paid`} money={cur} onClose={() => done()} />);
+        if (r.type === "cash" && i < parts.length - 1) await ask<void>(done => <ChangeShown amount={r.change} title={tr("Part {i} paid", { i: i + 1 })} money={cur} onClose={() => done()} />);
       }
       const f0 = fields(), grp = newId("spl"), T = total || 1, all = paid.length === parts.length; no ||= await takeNo();
       const share = (amount: number) => { const f = amount / T, sc = (v: any) => rd((+v || 0) * f, dec);
@@ -320,8 +326,8 @@ export function Register() {
         else { const rid = newId("pos"); write("orders", rid, { ...base(no), ...rest, status: "active", createdAt: now }, "set"); saveTags(rid); } }
       reset();
       const last = paid[paid.length - 1]; if (all) setCdsDone({ total, change: last.type === "cash" ? +last.change || 0 : 0 });
-      if (!all) { note(`${paid.length} of ${parts.length} parts paid · the rest is open as order #${no}`); return; }
-      if (last.type === "cash") await ask<void>(done => <ChangeShown amount={last.change} title={`Sale complete · ${parts.length} checks`} money={cur} onClose={() => done()} />); else note(`Sale complete · ${money(S, total)} · ${parts.length} checks`);
+      if (!all) { note(tr("{paid} of {n} parts paid · the rest is open as order #{no}", { paid: paid.length, n: parts.length, no })); return; }
+      if (last.type === "cash") await ask<void>(done => <ChangeShown amount={last.change} title={tr("Sale complete · {n} checks", { n: parts.length })} money={cur} onClose={() => done()} />); else note(tr("Sale complete · {amount} · {n} checks", { amount: money(S, total), n: parts.length }));
       if (device!.settings?.lockAfterSale && pinsOn(S)) setCashier(null);
       return;
     }
@@ -330,94 +336,94 @@ export function Register() {
     else write("orders", oid, { ...base(no), ...fields(), status: "closed", createdAt: now, updatedAt: now, closedAt: now, payment }, "set");
     saveTags(oid);
     reset(); setCdsDone({ total, change: p.type === "cash" ? +(p as any).change || 0 : 0 });
-    if (p.type === "cash") await ask<void>(done => <ChangeShown amount={p.change} title={"Sale complete · " + money(S, total)} money={cur} second={CUR2(S) ? CUR2(S)!.code + " " + num2(chg2(S, p.change), CUR2(S)!.dec) : ""} onClose={() => done()} />);
-    else note("Sale complete · " + money(S, total));
+    if (p.type === "cash") await ask<void>(done => <ChangeShown amount={p.change} title={tr("Sale complete · {amount}", { amount: money(S, total) })} money={cur} second={CUR2(S) ? CUR2(S)!.code + " " + num2(chg2(S, p.change), CUR2(S)!.dec) : ""} onClose={() => done()} />);
+    else note(tr("Sale complete · {amount}", { amount: money(S, total) }));
     if (device!.settings?.lockAfterSale && pinsOn(S)) setTimeout(() => setCashier(null), p.type === "cash" ? 0 : 1500);   // Device settings: log out after each sale
   };
 
   // Hold: the cart is put aside on this register (H1, H2…) and retrieved later
   const HK = "skwyd_held_" + device!.id;
   const heldList = async (): Promise<Held[]> => { try { return JSON.parse((await kv.getItem(HK)) || "[]"); } catch { return []; } };
-  const hold = async (name = "") => { setPop(null); if (!cart.length || live_eo) return say(live_eo ? "Save the open order instead" : "Nothing to hold");
+  const hold = async (name = "") => { setPop(null); if (!cart.length || live_eo) return say(live_eo ? tr("Save the open order instead") : tr("Nothing to hold"));
     const l = await heldList(), n = Math.max(0, ...l.map(h => h.n)) + 1;
     await kv.setItem(HK, JSON.stringify([...l, { id: newId("h"), n, at: new Date().toISOString(), total: t.total, data: { cart, otype, table, cust, disc, picked, openCh, notes, guests, tags, ...(name ? { name } : {}) } }]));
-    done("Order held as H" + n); reset(); };
+    done(tr("Order held as H{n}", { n })); reset(); };
   const [held, setHeld] = useState<Held[]>([]), [heldN, setHeldN] = useState(0);
   const [tagInit, setTagInit] = useState<string[]>([]);
   const tagsDone = (r: string[] | null) => { setPop(null); if (r) { setTags(r); if (live_eo && ro) saveTags(live_eo.id, r); } };
-  const heldLabel = (h: Held) => { const d = h.data || {}; if (d.name) return d.name; return d.table ? tblLbl(d.table) : [TYPE_LBL[d.otype as OType] || d.otype, d.cust?.name].filter(Boolean).join(" · "); };
+  const heldLabel = (h: Held) => { const d = h.data || {}; if (d.name) return d.name; return d.table ? tblLbl(d.table) : [tr(TYPE_LBL[d.otype as OType] || d.otype), d.cust?.name].filter(Boolean).join(" · "); };
   const delHeld = async (h: Held) => { const l = (await heldList()).filter(y => y.id !== h.id); await kv.setItem(HK, JSON.stringify(l)); setHeld(l); setHeldN(l.length); if (!l.length && pop === "Retrieve") setPop(null); };
   const retrieve = async (h: Held) => { setPop(null); const l = await heldList();
-    if (cart.length) return say("Finish or hold the current order first");
+    if (cart.length) return say(tr("Finish or hold the current order first"));
     const d = h.data; setCart(d.cart); setOtype(d.otype); setTable(d.table); setCust(d.cust); setDisc(d.disc); setPicked(d.picked); setOpenCh(d.openCh); setNotes(d.notes); setGuests(+d.guests || 0); setTags(d.tags ?? null);   // an order held by an older version has no guests or tags
     await kv.setItem(HK, JSON.stringify(l.filter(y => y.id !== h.id))); setHeldN(l.length - 1); };
   useEffect(() => { void heldList().then(l => setHeldN(l.length)); }, [cart.length, dlg]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const action = async (a: string) => {
     if (a === "Void" || a === "Return") { // a saved open order is voided, a done one returned
-      if (!live_eo) return say("Open an order from Orders to " + a.toLowerCase() + " it");
-      if (a === "Void" && live_eo.status === "closed") return say("This order is done. Use Return.");
-      if (a === "Return" && live_eo.status !== "closed") return say("Only done orders can be returned");
-      if (live_eo.status === "closed" && fullyBack(live_eo)) return say("Nothing left to return on this order");
-      if (!["active", "pending", "closed"].includes(live_eo.status)) return say("This order can't be voided");
+      if (!live_eo) return say(a === "Void" ? tr("Open an order from Orders to void it") : tr("Open an order from Orders to return it"));
+      if (a === "Void" && live_eo.status === "closed") return say(tr("This order is done. Use Return."));
+      if (a === "Return" && live_eo.status !== "closed") return say(tr("Only done orders can be returned"));
+      if (live_eo.status === "closed" && fullyBack(live_eo)) return say(tr("Nothing left to return on this order"));
+      if (!["active", "pending", "closed"].includes(live_eo.status)) return say(tr("This order can't be voided"));
       setVrSel([]); return setPop("VR"); }
     if (ro && a !== "Print" && a !== "Tags") return;   // a done order: nothing happens (no message)
-    if (a === "Discount") { if (!allowPct && !allowAmt) return say("Your role doesn't allow discounts."); if (!cart.length && !disc) return say("Add items to the cart first."); setDiscLines([]); return setPop(a); }
-    if (a === "Charges") { if (!can(S, cashier, "pos_charges")) return say("Your role doesn't allow charges."); return setPop(a); }
+    if (a === "Discount") { if (!allowPct && !allowAmt) return say(tr("Your role doesn't allow discounts.")); if (!cart.length && !disc) return say(tr("Add items to the cart first.")); setDiscLines([]); return setPop(a); }
+    if (a === "Charges") { if (!can(S, cashier, "pos_charges")) return say(tr("Your role doesn't allow charges.")); return setPop(a); }
     if (a === "Notes") return setPop(a);
     if (a === "Print") return doPrint("receipt");
     // Kitchen sends what wasn't sent yet and saves the order at the same time
-    if (a === "Kitchen") { if (!cart.some(l => l.qty > (l.saved || 0))) return say("Nothing new to send"); return saveOrder(true, true); }
+    if (a === "Kitchen") { if (!cart.some(l => l.qty > (l.saved || 0))) return say(tr("Nothing new to send")); return saveOrder(true, true); }
     if (a === "Tags") { setTagInit(tags ?? (live_eo ? tagDoc(S).on?.order?.[live_eo.id] || [] : [])); return setPop(a); }
     if (a === "Hold") return hold(table ? tblLbl(table) : cust.name || "");   // holds at once (named by its table or customer)
-    if (a === "Retrieve") { if (cart.length) return say("Finish or hold the current order first"); setHeld(await heldList()); return setPop(a); }
+    if (a === "Retrieve") { if (cart.length) return say(tr("Finish or hold the current order first")); setHeld(await heldList()); return setPop(a); }
   };
   // Print: the bill of this order (or its receipt when done); Kitchen: the ticket of what wasn't sent yet (all of it on a new order)
   const doPrint = async (kind: "receipt" | "kitchen", no?: string) => {   // no: a new order's number, taken just before
-    if (!cart.length && !live_eo) return say("Nothing to print");
-    if (kind === "receipt" && !can(S, cashier, live_eo?.status === "closed" ? "pos_reprint" : "pos_print_check")) return say("Your role doesn't allow printing this.");
+    if (!cart.length && !live_eo) return say(tr("Nothing to print"));
+    if (kind === "receipt" && !can(S, cashier, live_eo?.status === "closed" ? "pos_reprint" : "pos_print_check")) return say(tr("Your role doesn't allow printing this."));
     const now = new Date().toISOString(), o: any = live_eo && ro ? live_eo : { ...(live_eo || { no: "", createdAt: now }), ...(no ? { no } : {}), ...fields(), ...(live_eo ? { customerName: live_eo.customerName, phone: live_eo.phone } : {}), rounding: t.rnd };
     const items = kind === "kitchen" && live_eo && !ro ? cart.filter(l => l.qty > (l.saved || 0)).map(({ saved, uid: _u, ...l }) => ({ ...l, qty: +(l.qty - (saved || 0)).toFixed(3) })) : o.items;
     const r = await printJob(device!, kind, pr => { if (kind === "receipt") return receiptText(S, branch, o); const its = items.filter((i: any) => printerHas(S, pr, i)); return its.length ? kitchenText({ ...o, items: its }, S, branch?.brandId) : null; });
-    if (r.preview != null) return setDlg(<Sheet title={kind === "receipt" ? "Receipt (preview)" : "Kitchen ticket (preview)"} width={440} onClose={() => setDlg(null)}><pre className="whitespace-pre-wrap font-mono text-xs text-gray-900 dark:text-gray-50">{r.preview}</pre></Sheet>);
-    if (r.bad.length) setDlg(<Sheet title="Printing failed" width={460} onClose={() => setDlg(null)}><p className="whitespace-pre-line text-sm text-red-600 dark:text-red-500">{r.bad.join("\n")}</p></Sheet>);
-    else if (r.none) say("No printer prints these items"); else done(r.n > 1 ? `Sent to ${r.n} printers` : "Printed");
+    if (r.preview != null) return setDlg(<Sheet title={kind === "receipt" ? tr("Receipt (preview)") : tr("Kitchen ticket (preview)")} width={440} onClose={() => setDlg(null)}><pre className="whitespace-pre-wrap font-mono text-xs text-gray-900 dark:text-gray-50">{r.preview}</pre></Sheet>);
+    if (r.bad.length) setDlg(<Sheet title={tr("Printing failed")} width={460} onClose={() => setDlg(null)}><p className="whitespace-pre-line text-sm text-red-600 dark:text-red-500">{r.bad.join("\n")}</p></Sheet>);
+    else if (r.none) say(tr("No printer prints these items")); else done(r.n > 1 ? tr("Sent to {n} printers", { n: r.n }) : tr("Printed"));
   };
   // Pickup & Delivery: today's pickup and delivery orders, a new one, and the drivers
   const pdBoard = () => setDlg(<PDBoard x={x} area={area} onOpen={openFrom} onClose={() => setDlg(null)}
     onDriver={o => setDlg(<DriverPick x={x} o={o} onDone={m => { pdBoard(); if (m) done(m); }} />)}
-    onNew={() => { if (unsaved()) return say("Save, hold or clear the current order first"); setDlg(null); reset(); void askCust(types.find(k => k !== "dinein") || "takeaway"); }}
+    onNew={() => { if (unsaved()) return say(tr("Save, hold or clear the current order first")); setDlg(null); reset(); void askCust(types.find(k => k !== "dinein") || "takeaway"); }}
     {...(types.includes("delivery") ? { onDrivers: () => setDlg(<DriversDialog x={x} area={area} onOpen={openFrom} onClose={() => pdBoard()} />) } : {})} />);
   const swipe = useRef<{ x: number; y: number } | null>(null), swiped = useRef(false);   // swiping the menu sideways changes category
   const pdBoardRef = useRef(pdBoard); pdBoardRef.current = pdBoard;   // the banner opens the latest one
   // Tables; a free table asks its guests (Back returns to Tables)
-  const tablesPage = () => setDlg(<TablesDialog x={x} area={area} onClose={() => setDlg(null)} onOpen={openFrom} onFree={async n => { setDlg(null); if (live_eo && unsaved()) return say("Save, hold or clear the current order first");
-    const g = await ask<number | null>(done => <NumberAsk title={"Guests at " + tblLbl(n)} back="Back" onDone={done} />); if (g == null) return tablesPage();
+  const tablesPage = () => setDlg(<TablesDialog x={x} area={area} onClose={() => setDlg(null)} onOpen={openFrom} onFree={async n => { setDlg(null); if (live_eo && unsaved()) return say(tr("Save, hold or clear the current order first"));
+    const g = await ask<number | null>(done => <NumberAsk title={tr("Guests at {table}", { table: tblLbl(n) })} back={tr("Back")} onDone={done} />); if (g == null) return tablesPage();
     if (live_eo) reset(); setTable(n); if (otype !== "dinein") switchType("dinein"); setGuests(Math.max(0, Math.round(g))); }}
     /* a booking arrives: a dine-in order on its tables (or the one picked), with its guests and name; the booking is marked seated */
-    onSeat={async (r, n) => { setDlg(null); if (live_eo && unsaved()) return say("Save, hold or clear the current order first");
+    onSeat={async (r, n) => { setDlg(null); if (live_eo && unsaved()) return say(tr("Save, hold or clear the current order first"));
       // a new cart that isn't saved isn't someone's booking: cleared only when the cashier says so
-      if (!live_eo && cart.length) { if (!(await askYes("The cart has items that aren't saved. Clear the cart and seat the booking" + (r.customerName ? " of " + r.customerName : "") + "?", "Clear and Seat", true))) return; reset(); }
+      if (!live_eo && cart.length) { if (!(await askYes(r.customerName ? tr("The cart has items that aren't saved. Clear the cart and seat the booking of {name}?", { name: r.customerName }) : tr("The cart has items that aren't saved. Clear the cart and seat the booking?"), tr("Clear and Seat"), true))) return; reset(); }
       if (live_eo) reset(); if (otype !== "dinein") switchType("dinein"); setTable(n || (r.tables || []).join("+")); setGuests(Math.max(0, +r.party || 0));
       if (r.customerName || r.phone) setCust({ ...CART0, name: r.customerName || "", phone: r.phone || "" });
       write("reservations", r.id, { status: "seated", seatedAt: new Date().toISOString(), ...(n ? { tables: [n] } : {}) }); }} />);
   // Functions: a full page of big tiles in groups (Shift, Orders, Device)
   // the theme: Light, Dark, or System (the tablet's own setting); kept on this device
-  const themePage = () => setDlg(<Panel area={area} icon={RiSunLine} title="Theme" onClose={fnPage}><RadioCardGroup aria-label="Theme" value={getTheme()} onValueChange={k => { setTheme(k as "light" | "dark" | "system"); themePage(); }} className={PICK_GRID}>
+  const themePage = () => setDlg(<Panel area={area} icon={RiSunLine} title={tr("Theme")} onClose={fnPage}><RadioCardGroup aria-label={tr("Theme")} value={getTheme()} onValueChange={k => { setTheme(k as "light" | "dark" | "system"); themePage(); }} className={PICK_GRID}>
     {([["light", "Light", RiSunLine], ["dark", "Dark", RiMoonLine], ["system", "System", RiComputerLine]] as const).map(([k, l, Ic]) => <RadioCardItem key={k} value={k} className="flex h-full items-center gap-3 px-4 py-0"><RadioCardIndicator />
-      <Ic className="size-6 text-gray-500 dark:text-gray-400" aria-hidden="true" /><span className="text-base font-semibold text-gray-900 dark:text-gray-50">{l}</span></RadioCardItem>)}</RadioCardGroup></Panel>);
+      <Ic className="size-6 text-gray-500 dark:text-gray-400" aria-hidden="true" /><span className="text-base font-semibold text-gray-900 dark:text-gray-50">{tr(l)}</span></RadioCardItem>)}</RadioCardGroup></Panel>);
   const fnPage = () => { setFromFn(false); const close = () => setDlg(null), go = (f: () => void) => () => { setFromFn(true); f(); };
-    const till = () => { if (!can(S, cashier, "pos_shift")) return say("Your role doesn't allow opening or closing the till."); tillDlg(); };
-    const endDay = () => { if (!can(S, cashier, "pos_endday")) return say("Your role doesn't allow ending the day."); const b = endDayBlock(x); if (b) return say(b); setDlg(<EndDayDialog x={x} onDone={m => { setDlg(null); done(m); }} />); };
-    const reports = () => { if (!can(S, cashier, "pos_reports") && !can(S, cashier, "pos_endday")) return say("Your role doesn't allow POS reports."); setDlg(<ReportsDialog x={x} say={say} onClose={() => setDlg(null)} />); };
+    const till = () => { if (!can(S, cashier, "pos_shift")) return say(tr("Your role doesn't allow opening or closing the till.")); tillDlg(); };
+    const endDay = () => { if (!can(S, cashier, "pos_endday")) return say(tr("Your role doesn't allow ending the day.")); const b = endDayBlock(x); if (b) return say(b); setDlg(<EndDayDialog x={x} onDone={m => { setDlg(null); done(m); }} />); };
+    const reports = () => { if (!can(S, cashier, "pos_reports") && !can(S, cashier, "pos_endday")) return say(tr("Your role doesn't allow POS reports.")); setDlg(<ReportsDialog x={x} say={say} onClose={() => setDlg(null)} />); };
     const gift = () => { setDlg(null); void sellGift(); };
-    const printers = () => { if (!can(S, cashier, "pos_settings")) return say("Your role doesn't allow device settings."); setDlg(<PrintersDialog x={x} onClose={() => setDlg(null)} />); };
-    setDlg(<FnPage area={area} title="Home" who={[[(S.brands || []).find((b: any) => b.id === branch?.brandId)?.name || "Brand", branch?.name || "—"], ["Device", device!.name], ["User", cashier?.name || "—"], ["Till", openShift(x) ? "Open" : "Closed"]]} onClose={close} groups={[
+    const printers = () => { if (!can(S, cashier, "pos_settings")) return say(tr("Your role doesn't allow device settings.")); setDlg(<PrintersDialog x={x} onClose={() => setDlg(null)} />); };
+    setDlg(<FnPage area={area} title={tr("Home")} who={[[nm((S.brands || []).find((b: any) => b.id === branch?.brandId)) || tr("Brand"), nm(branch) || "—"], [tr("Device"), device!.name], [tr("User"), cashier?.name || "—"], [tr("Till"), openShift(x) ? tr("Open") : tr("Closed")]]} onClose={close} groups={[
       { title: "Shift", items: [{ icon: RiSafe2Line, label: openShift(x) ? "Close Till" : "Open Till", onClick: go(till) }, { icon: RiMoonLine, label: "End of Day", onClick: go(endDay) }, ...(giftTypes(S).length ? [{ icon: RiGiftLine, label: "Sell Gift Card", onClick: gift }] : []), ...(types.includes("delivery") ? [{ icon: RiEBike2Line, label: "Drivers", onClick: go(() => setDlg(<DriversDialog x={x} area={area} onOpen={openFrom} onClose={fnPage} />)) }] : [])] },
       { title: "Device", items: [{ icon: RiBarChartBoxLine, label: "Reports", onClick: go(reports) }, { icon: RiComputerLine, label: "Printers & Devices", onClick: go(printers) },
         { icon: sound ? RiVolumeUpLine : RiVolumeMuteLine, label: sound ? "Sound On" : "Sound Off", onClick: () => { const v = !sound; setSound(v); void kv.setItem("skwyd_sound", v ? "on" : "off").then(() => window.dispatchEvent(new Event("skwyd-sound")));   /* a ring already playing stops or starts at once */ setTimeout(() => fnRef.current()); }   /* Home stays open, its tile shows the new setting */ },
-        { icon: RiRefreshLine, label: "Sync Now", onClick: () => { reload(); close(); say(online ? "Syncing…" : "No connection"); } },
-        { icon: getTheme() === "dark" ? RiMoonLine : getTheme() === "system" ? RiComputerLine : RiSunLine, label: "Theme · " + ({ light: "Light", dark: "Dark", system: "System" } as const)[getTheme()], onClick: go(themePage) }] },
+        { icon: RiRefreshLine, label: "Sync Now", onClick: () => { reload(); close(); say(online ? tr("Syncing…") : tr("No connection")); } },
+        { icon: getTheme() === "dark" ? RiMoonLine : getTheme() === "system" ? RiComputerLine : RiSunLine, label: tr("Theme · {mode}", { mode: tr(({ light: "Light", dark: "Dark", system: "System" } as const)[getTheme()]) }), onClick: go(themePage) }] },
       { title: "", items: [{ icon: RiLogoutBoxRLine, label: "Sign Out", bad: true, onClick: () => { close(); reset(); setCashier(null); } }] },
     ]} />); };
   // Functions → Sound On / Off (kept on the tablet)
@@ -436,17 +442,17 @@ export function Register() {
   const pickVr = (i: number) => { const o = live_eo; if (!o || i >= (o.items || []).length) return; const mx = o.status === "closed" ? retLeft(o, i) : +o.items[i].qty || 0; if (!mx) return;   // nothing left to return on this item: it just doesn't get picked (no message)
     setVrSel(q => { const n = [...q]; n[i] = n[i] ? 0 : mx; return n; }); };
   const qty = (i: number, d: number) => { const l = cart[i];
-    if (ro || live_eo?.status === "pending") return live_eo?.status === "pending" ? say("Accept the order first") : undefined;   // a done order: no message
+    if (ro || live_eo?.status === "pending") return live_eo?.status === "pending" ? say(tr("Accept the order first")) : undefined;   // a done order: no message
     if (d < 0 && l?.saved && l.qty - 1 < l.saved) return action("Void");   // an item already sent is voided, with a manager's approval
-    if (d > 0 && l?.giftCard) return say("One card per code: sell another gift card for a second one");
+    if (d > 0 && l?.giftCard) return say(tr("One card per code: sell another gift card for a second one"));
     setCart(c => c.flatMap((y, j) => (j !== i ? [y] : y.qty + d <= 0 ? [] : [reDisc({ ...y, qty: +(y.qty + d).toFixed(3) })]))); };
   // a line swiped away: what wasn't sent yet goes (found by its id: the swipe finishes after its animation)
   const dropLine = (uid?: string) => { if (ro || live_eo?.status === "pending") return; setCart(c => c.flatMap(y => (y.uid !== uid ? [y] : y.saved ? [reDisc({ ...y, qty: y.saved })] : []))); };
   const reDisc = (l: Line): Line => { const dec = DEC(S); return l.discs?.length ? { ...l, disc: lineDiscs(l, dec) } : l.discPct ? { ...l, disc: rd(l.price * l.qty * Math.min(100, l.discPct) / 100, dec) } : l.disc ? { ...l, disc: Math.min(l.disc, rd(l.price * l.qty, dec)) } : l; };
   // a tap on a cart line: its note (one tap opens the note, for every item); a long press: its discount
   const editLine = (i: number) => { const l = cart[i];
-    if (ro || live_eo?.status === "pending") return live_eo?.status === "pending" ? say("Accept the order first") : undefined;   // a done order: no message
-    if (l.saved) return say("This item was sent to the kitchen. Void it to change it.");
+    if (ro || live_eo?.status === "pending") return live_eo?.status === "pending" ? say(tr("Accept the order first")) : undefined;   // a done order: no message
+    if (l.saved) return say(tr("This item was sent to the kitchen. Void it to change it."));
     // an item with options: one tap opens its options again (with its note and quantity) to change them
     const p = S.products.find(z => z.id === l.productId), md = p ? modData(x, p) : null;
     if (p && isCombo(p)) return editCombo(i, p);   // a combo: its choices again
@@ -454,20 +460,20 @@ export function Register() {
     return lineExtras(i); };
   // a tap on a cart line shows its buttons over it: Discount and Note, and Edit for an item with options; each opens in the menu's place.
   // The Discount button at the top is for the whole order only.
-  const tapLine = (i: number) => { if (ro || live_eo?.status === "pending") return live_eo?.status === "pending" ? say("Accept the order first") : undefined;   // a done order: no message
+  const tapLine = (i: number) => { if (ro || live_eo?.status === "pending") return live_eo?.status === "pending" ? say(tr("Accept the order first")) : undefined;   // a done order: no message
     if (pop === "Discount") closePop(); setLineBar(b => (b === i ? null : i)); };
   const lineActs = (i: number) => { const l = cart[i]; if (!l) return undefined; const a: { label: string; onClick: () => void }[] = [];
     const p = S.products.find(z => z.id === l.productId), md = p ? modData(x, p) : null;
-    if (canDisc) a.push({ label: "Discount", onClick: () => { setDlg(null); setVrSel([]); setDiscLines([i]); setPop("Discount"); } });
-    if (!l.saved) a.push({ label: "Note", onClick: async () => { closePop(); setLineOn(i); try { await lineExtras(i); } finally { setLineOn(null); } } });
-    if (!l.saved && p && (isCombo(p) || (md && md.links.length))) a.push({ label: "Edit", onClick: async () => { closePop(); setLineOn(i); try { await (isCombo(p) ? editCombo(i, p) : editMods(i, p, md!)); } finally { setLineOn(null); } } });
+    if (canDisc) a.push({ label: tr("Discount"), onClick: () => { setDlg(null); setVrSel([]); setDiscLines([i]); setPop("Discount"); } });
+    if (!l.saved) a.push({ label: tr("Note"), onClick: async () => { closePop(); setLineOn(i); try { await lineExtras(i); } finally { setLineOn(null); } } });
+    if (!l.saved && p && (isCombo(p) || (md && md.links.length))) a.push({ label: tr("Edit"), onClick: async () => { closePop(); setLineOn(i); try { await (isCombo(p) ? editCombo(i, p) : editMods(i, p, md!)); } finally { setLineOn(null); } } });
     return a.length ? a : undefined; };
   const editMods = async (i: number, p: any, md: ReturnType<typeof modData>) => { const l = cart[i], base = p.pricingMethod === "open" ? rd(l.price - (l.options || []).reduce((a: number, o: any) => a + (+o.price || 0), 0), DEC(S)) : prodPrice(x, p);
-    const r = await ask<Picked | null>(done => <ModPicker name={l.name} basePrice={base} data={md} money={cur} area={area} edit={{ options: l.options || [], note: l.note, qty: l.qty }} onRemove={() => { done(null); setCart(c => c.filter(y => y.uid !== l.uid)); }} onDone={done} />); if (!r) return;
+    const r = await ask<Picked | null>(done => <ModPicker name={nm(p) || l.name} basePrice={base} data={md} money={cur} area={area} edit={{ options: l.options || [], note: l.note, qty: l.qty }} onRemove={() => { done(null); setCart(c => c.filter(y => y.uid !== l.uid)); }} onDone={done} />); if (!r) return;
     setCart(c => c.map(y => { if (y.uid !== l.uid) return y; const z: Line = { ...y, price: r.unitPrice, qty: r.qty || y.qty }; delete z.options; delete z.note; delete z.mods;
       if (r.options.length) z.options = r.options; if (r.note) z.note = r.note; if (r.options.length || r.note) z.mods = modLabel(r.mods, r.note); return reDisc(z); })); };
-  const lineExtras = async (i: number, part?: "note" | "disc") => { const l = cart[i]; if (ro || live_eo?.status === "pending") return live_eo?.status === "pending" ? say("Accept the order first") : undefined;   // a done order: no message
-    const r = await ask<LineEdit | null>(done => <LineExtras name={l.name} unit={l.price} qty={l.qty} note={l.note} disc={l.disc} discPct={l.discPct} money={cur} dec={DEC(S)} canPct={allowPct} canAmt={allowAmt} area={area} minQty={l.saved || 0} part={part} noDisc={!part} onDone={done} />); if (!r) return;
+  const lineExtras = async (i: number, part?: "note" | "disc") => { const l = cart[i]; if (ro || live_eo?.status === "pending") return live_eo?.status === "pending" ? say(tr("Accept the order first")) : undefined;   // a done order: no message
+    const r = await ask<LineEdit | null>(done => <LineExtras name={pName(l.productId, l.name)} unit={l.price} qty={l.qty} note={l.note} disc={l.disc} discPct={l.discPct} money={cur} dec={DEC(S)} canPct={allowPct} canAmt={allowAmt} area={area} minQty={l.saved || 0} part={part} noDisc={!part} onDone={done} />); if (!r) return;
     if (r.remove) return setCart(c => c.filter(y => y.uid !== l.uid));
     // the discount changes only when the window had it (a note alone keeps the line's discounts as they are)
     setCart(c => c.map(y => { if (y.uid !== l.uid) return y; const z: Line = { ...y };
@@ -478,7 +484,7 @@ export function Register() {
   // offline it can't be checked (thrown: the window says coupons need a connection); the server's refusal comes back with its message
   const couponCheck: CouponCheck = async code => { if (!sb) throw new Error("offline");
     const { data, error } = await sb.rpc("skwyd_coupon_check", { p_code: code, p_phone: (live_eo?.phone || cust.phone || "").trim() || null });
-    if (error) { if (isNet(error)) throw error; return { ok: false, msg: "Couldn't check the coupon: " + error.message }; }
+    if (error) { if (isNet(error)) throw error; return { ok: false, msg: tr("Couldn't check the coupon: {msg}", { msg: error.message }) }; }
     return data as any; };
   const switchType = (k: OType) => { setOtype(k); const y = { ...x, otype: k }; setCart(c => c.map(l => { const p = S.products.find(z => z.id === l.productId); return p && p.pricingMethod !== "open" ? reDisc({ ...l, price: rd(prodPrice(y, p) + (l.options || []).reduce((a: number, o: any) => a + (+o.price || 0), 0), DEC(S)) }) : l; })); };   // the new price: a % line discount follows it
 
@@ -508,21 +514,21 @@ export function Register() {
   const pdN = pendingCount(S, device!.branchId);
   // a new order waiting: a banner drops in at the top (tap opens Pickup & Delivery, swipe up dismisses)
   const pdPrev = useRef(pdN);
-  useEffect(() => { if (pdN > pdPrev.current) banner(pdN === 1 ? "New order waiting" : pdN + " orders waiting", () => pdBoardRef.current()); pdPrev.current = pdN; }, [pdN]);
+  useEffect(() => { if (pdN > pdPrev.current) banner(pdN === 1 ? tr("New order waiting") : tr("{n} orders waiting", { n: pdN }), () => pdBoardRef.current()); pdPrev.current = pdN; }, [pdN]);
   // the connection: said over the bottom bar when it changes
   const onPrev = useRef(online);
-  useEffect(() => { if (online !== onPrev.current) bar(online ? "Back online" : "Offline: orders are kept on this tablet"); onPrev.current = online; }, [online]);
+  useEffect(() => { if (online !== onPrev.current) bar(online ? tr("Back online") : tr("Offline: orders are kept on this tablet")); onPrev.current = online; }, [online]);
   const sym = String(S.settings.find(z => z.id === "company")?.currencySymbol || "$");
   const c = live_eo ? { name: live_eo.customerName, phone: live_eo.phone, addr: live_eo.address } : { name: cust.name, phone: cust.phone, addr: otype === "delivery" ? addrJoin(cust.addr) : "" };
   const STL: Record<string, [string, "success" | "error" | "warning" | "default"]> = { active: ["Active", "default"], closed: ["Done", "success"], void: ["Void", "error"], returned: ["Returned", "error"], refund: ["Returned", "error"], declined: ["Declined", "error"], merged: ["Merged", "warning"], pending: ["Waiting for you", "warning"] };
-  const tg = (tags ?? (live_eo ? tagDoc(S).on?.order?.[live_eo.id] : null) ?? []).map((id: string) => orderTags(S).find(z => z.id === id)?.name).filter(Boolean) as string[];
+  const tg = (tags ?? (live_eo ? tagDoc(S).on?.order?.[live_eo.id] : null) ?? []).map((id: string) => nm(orderTags(S).find(z => z.id === id))).filter(Boolean) as string[];
 
   fnRef.current = fnPage;
   return (
     <AreaCtx.Provider value={area}>
     <div className="flex h-full bg-gray-50 dark:bg-gray-950" onPointerDownCapture={() => { lastTouch.current = Date.now(); }}>
       {/* ---------- cart: the full height on the left ---------- */}
-      <aside className="relative z-[1] flex h-full flex-col border-r border-gray-200 bg-white dark:border-gray-900 dark:bg-[#090E1A]" style={{ width: CART_W }}>
+      <aside className="relative z-[1] flex h-full flex-col border-e border-gray-200 bg-white dark:border-gray-900 dark:bg-[#090E1A]" style={{ width: CART_W }}>
         {/* a fixed height: the cart doesn't move when the order's details show or go */}
         <div className="flex h-[64px] shrink-0 items-start gap-2 overflow-hidden px-4 pt-2 text-base">
           {(() => { const TI = otype === "delivery" ? RiEBike2Line : otype === "dinein" ? RiStore2Line : RiShoppingBagLine; return <TI className="mt-1.5 size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />; })()}
@@ -530,36 +536,36 @@ export function Register() {
           <div className="flex h-9 min-w-0 max-w-full flex-nowrap items-center gap-1.5">{/* row 1, fixed height: the type, then the table on the same line */}
             {/* the order type: a dropdown on a new order (Pickup / Delivery open the customer window) */}
             {!live_eo && types.length > 1 ? <Popover open={typeOpen} onOpenChange={setTypeOpen}>
-              <PopoverTrigger asChild><Button type="button" variant="ghost" className="h-9 shrink-0 gap-1.5 px-2 text-lg font-semibold">{TYPE_LBL[otype] || otype}<RiArrowDownSLine className="size-5 text-gray-500 dark:text-gray-400" aria-hidden="true" /></Button></PopoverTrigger>
+              <PopoverTrigger asChild><Button type="button" variant="ghost" className="h-9 shrink-0 gap-1.5 px-2 text-lg font-semibold">{tr(TYPE_LBL[otype] || otype)}<RiArrowDownSLine className="size-5 text-gray-500 dark:text-gray-400" aria-hidden="true" /></Button></PopoverTrigger>
               <PopoverContent align="start" sideOffset={6} className="w-56 space-y-1 p-2">{types.map(k => <Button key={k} type="button" variant="ghost" onClick={() => { setTypeOpen(false); if (k === otype) return; if (k === "dinein" && custWas.current === null) switchType("dinein"); else void askCust(k); }}
                 className={cx("h-12 w-full justify-start gap-3 px-3 text-base", k === otype && "bg-blue-50 text-blue-700 hover:bg-blue-50 dark:bg-blue-500/10 dark:text-blue-400 hover:dark:bg-blue-500/10")}>
-                {(() => { const TI = k === "delivery" ? RiEBike2Line : k === "dinein" ? RiStore2Line : RiShoppingBagLine; return <TI className="size-5" aria-hidden="true" />; })()}{TYPE_LBL[k]}</Button>)}</PopoverContent></Popover>
-                : <span className="shrink-0 whitespace-nowrap px-2 text-lg font-semibold text-gray-900 dark:text-gray-50">{TYPE_LBL[otype] || otype}</span>}
+                {(() => { const TI = k === "delivery" ? RiEBike2Line : k === "dinein" ? RiStore2Line : RiShoppingBagLine; return <TI className="size-5" aria-hidden="true" />; })()}{tr(TYPE_LBL[k])}</Button>)}</PopoverContent></Popover>
+                : <span className="shrink-0 whitespace-nowrap px-2 text-lg font-semibold text-gray-900 dark:text-gray-50">{tr(TYPE_LBL[otype] || otype)}</span>}
             {/* the table: tap to change it, ✕ to take the order off the table */}
             {otype === "dinein" && table ? <span className="flex h-9 min-w-0 items-center rounded-md">
-              <Button type="button" variant="ghost" disabled={!!live_eo} onClick={tablesPage} className="h-9 min-w-0 flex-col items-start rounded-e-none py-0 pe-1 ps-2 text-left text-base font-semibold leading-[18px] disabled:text-gray-900 dark:disabled:text-gray-50" aria-label="Change table"><span className="truncate">{/* the table, the guests under it */}{(() => { const m = live_eo ? [...new Set(S.orders.filter(z => z.mergedInto === live_eo.id).flatMap(z => String(z.table || "").split("+")).map(v => v.trim()).filter(v => v && !String(table).split("+").map(w => w.trim()).includes(v)))] : [];   // tables merged into this order: Table 1+2 (Merged)
-                return m.length ? "Table " + [table, ...m].join("+") + " (Merged)" : tblLbl(table); })()}</span>{guests ? <span className="truncate text-xs font-normal leading-[14px] text-gray-500 dark:text-gray-400">{guests} {guests === 1 ? "guest" : "guests"}</span> : null}</Button>
-              {!ro && !live_eo ? <Button type="button" variant="ghost" aria-label="Remove table" className="size-9 shrink-0 rounded-s-none p-0 text-red-600 hover:bg-red-50 dark:text-red-500 hover:dark:bg-red-500/10" onClick={() => { setTable(""); setGuests(0); }}><RiCloseLine className="size-5" aria-hidden="true" /></Button> : <span className="w-3" />}</span> : null}
+              <Button type="button" variant="ghost" disabled={!!live_eo} onClick={tablesPage} className="h-9 min-w-0 flex-col items-start rounded-e-none py-0 pe-1 ps-2 text-start text-base font-semibold leading-[18px] disabled:text-gray-900 dark:disabled:text-gray-50" aria-label={tr("Change table")}><span className="truncate">{/* the table, the guests under it */}{(() => { const m = live_eo ? [...new Set(S.orders.filter(z => z.mergedInto === live_eo.id).flatMap(z => String(z.table || "").split("+")).map(v => v.trim()).filter(v => v && !String(table).split("+").map(w => w.trim()).includes(v)))] : [];   // tables merged into this order: Table 1+2 (Merged)
+                return m.length ? tr("Table {t} (Merged)", { t: [table, ...m].join("+") }) : tblLbl(table); })()}</span>{guests ? <span className="truncate text-xs font-normal leading-[14px] text-gray-500 dark:text-gray-400">{guests === 1 ? tr("1 guest") : tr("{n} guests", { n: guests })}</span> : null}</Button>
+              {!ro && !live_eo ? <Button type="button" variant="ghost" aria-label={tr("Remove table")} className="size-9 shrink-0 rounded-s-none p-0 text-red-600 hover:bg-red-50 dark:text-red-500 hover:dark:bg-red-500/10" onClick={() => { setTable(""); setGuests(0); }}><RiCloseLine className="size-5" aria-hidden="true" /></Button> : <span className="w-3" />}</span> : null}
           </div>
-          {!live_eo && preview && pvO ? <span className="flex h-5 items-center gap-2 ps-2.5 text-xs font-medium leading-4 text-gray-600 dark:text-gray-400"><span className="size-2 shrink-0 rounded-full bg-gray-400 ring-[3px] ring-gray-400/25" />Past order</span> : null}{/* a past order shown in the cart: said under the order type, like a status */}
-          {live_eo && (extraSt(live_eo) || dlvSt(live_eo) || STL[st]) ? <span className="flex h-5 items-center gap-2 ps-2.5 text-xs font-medium leading-4 text-gray-600 dark:text-gray-400">{/* lined up under the order type, the dot's halo not clipped */}<span className={cx("size-2 shrink-0 rounded-full ring-[3px]", stCol(extraSt(live_eo) || dlvSt(live_eo)?.[0] || STL[st][0]))} />{extraSt(live_eo) || dlvSt(live_eo)?.[0] || STL[st][0]}</span> : null}
+          {!live_eo && preview && pvO ? <span className="flex h-5 items-center gap-2 ps-2.5 text-xs font-medium leading-4 text-gray-600 dark:text-gray-400"><span className="size-2 shrink-0 rounded-full bg-gray-400 ring-[3px] ring-gray-400/25" />{tr("Past order")}</span> : null}{/* a past order shown in the cart: said under the order type, like a status */}
+          {live_eo && (extraSt(live_eo) || dlvSt(live_eo) || STL[st]) ? <span className="flex h-5 items-center gap-2 ps-2.5 text-xs font-medium leading-4 text-gray-600 dark:text-gray-400">{/* lined up under the order type, the dot's halo not clipped */}<span className={cx("size-2 shrink-0 rounded-full ring-[3px]", stCol(extraSt(live_eo) || dlvSt(live_eo)?.[0] || STL[st][0]))} />{tr(extraSt(live_eo) || dlvSt(live_eo)?.[0] || STL[st][0])}</span> : null}
           </div>
-          {!online || pending ? <Badge variant="warning">{!online ? (pending ? `Offline · ${pending}` : "Offline") : `Syncing ${pending}`}</Badge> : null}
+          {!online || pending ? <Badge variant="warning">{!online ? (pending ? tr("Offline · {n}", { n: pending }) : tr("Offline")) : tr("Syncing {n}", { n: pending })}</Badge> : null}
           {/* writes the server refused: kept on the tablet and still shown; Retry sends them again */}
-          {failed ? <Button type="button" variant="ghost" onClick={() => { retry(); note("Sending again…"); }} className="shrink-0 p-0 hover:bg-transparent hover:dark:bg-transparent"><Badge variant="error">{failed} not synced · Retry</Badge></Button> : null}
+          {failed ? <Button type="button" variant="ghost" onClick={() => { retry(); note(tr("Sending again…")); }} className="shrink-0 p-0 hover:bg-transparent hover:dark:bg-transparent"><Badge variant="error">{tr("{n} not synced · Retry", { n: failed })}</Badge></Button> : null}
           {/* reference (order number), and the check number under it once there is one; a declined order has no number */}
           {/* every order (a new one too): the sales channel, and the order source under it */}
-          {(() => { const so = live_eo || (preview && pvO) || { channel: "pos", source: cust.source }; return <div className="me-3 text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{chName(so)}</p><p className="min-h-4 text-xs text-gray-500 dark:text-gray-400">{srcName(so) || null}</p></div>; })()}
-          {(() => { const ho = live_eo || (preview ? pvO : null); return !ho ? <div aria-hidden="true" className="invisible text-right"><p className="font-semibold">000000 (0)</p><p className="text-xs">Check 000000</p></div> : <div className="text-right"><p className="font-semibold text-gray-900 dark:text-gray-50">{ho.ref || "—"} <span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({ho.status === "declined" || !ho.no ? "-" : ho.no})</span></p>
-            <p className="text-xs text-gray-500 dark:text-gray-400">Check {ho.invoiceNo ? String(ho.invoiceNo).padStart(6, "0") : "-"}</p></div>; })()}
+          {(() => { const so = live_eo || (preview && pvO) || { channel: "pos", source: cust.source }; return <div className="me-3 text-end"><p className="font-semibold text-gray-900 dark:text-gray-50">{tr(chName(so))}</p><p className="min-h-4 text-xs text-gray-500 dark:text-gray-400">{srcName(so) || null}</p></div>; })()}
+          {(() => { const ho = live_eo || (preview ? pvO : null); return !ho ? <div aria-hidden="true" className="invisible text-end"><p className="font-semibold">000000 (0)</p><p className="text-xs">{tr("Check 000000")}</p></div> : <div className="text-end"><p className="font-semibold text-gray-900 dark:text-gray-50">{ho.ref || "—"} <span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300">({ho.status === "declined" || !ho.no ? "-" : ho.no})</span></p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">{tr("Check")} {ho.invoiceNo ? String(ho.invoiceNo).padStart(6, "0") : "-"}</p></div>; })()}
         </div>
         <div className="flex h-[76px] shrink-0 items-center gap-2 border-b border-gray-200 px-4 dark:border-gray-800">
-          <Button variant="secondary" disabled={!!live_eo && !(c.name || c.phone)} onClick={() => (live_eo ? viewCust() : askCust(otype))} className="h-14 flex-1 justify-start gap-2.5 rounded-md px-4 text-left">
+          <Button variant="secondary" disabled={!!live_eo && !(c.name || c.phone)} onClick={() => (live_eo ? viewCust() : askCust(otype))} className="h-14 flex-1 justify-start gap-2.5 rounded-md px-4 text-start">
             <RiUserLine className="size-5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />
-            <span className="min-w-0 flex-1">{c.name || c.phone ? <><span className="block truncate text-base font-semibold">{c.name || c.phone}</span>{c.name && c.phone ? <span className="block truncate text-xs font-normal text-gray-500 dark:text-gray-400">{c.phone}</span> : null}</> : <span className="text-base font-normal text-gray-500 dark:text-gray-400">Add customer</span>}</span>
+            <span className="min-w-0 flex-1">{c.name || c.phone ? <><span className="block truncate text-base font-semibold">{c.name || ltr(c.phone)}</span>{c.name && c.phone ? <span className="block truncate text-xs font-normal text-gray-500 dark:text-gray-400">{ltr(c.phone)}</span> : null}</> : <span className="text-base font-normal text-gray-500 dark:text-gray-400">{tr("Add customer")}</span>}</span>
           </Button>
           {/* ✕ takes the customer off the order; a pickup or delivery order becomes In Store */}
-          {(cust.name || cust.phone) && !live_eo ? <Button variant="secondary" aria-label="Remove customer" className="size-14 shrink-0 rounded-md p-0" onClick={() => { setCust(CART0); if (otype !== "dinein") switchType("dinein"); }}><RiCloseLine className="size-6 text-red-600" aria-hidden="true" /></Button> : null}
+          {(cust.name || cust.phone) && !live_eo ? <Button variant="secondary" aria-label={tr("Remove customer")} className="size-14 shrink-0 rounded-md p-0" onClick={() => { setCust(CART0); if (otype !== "dinein") switchType("dinein"); }}><RiCloseLine className="size-6 text-red-600" aria-hidden="true" /></Button> : null}
         </div>
         {/* the order's tags and notes, at the top of the cart under the customer */}
         {tg.length || notes.kitchen || notes.receipt ? <div className="space-y-1.5 border-b border-gray-100 px-4 py-2 dark:border-gray-900">
@@ -567,8 +573,8 @@ export function Register() {
           {notes.kitchen ? <p className="flex gap-1.5 text-xs text-gray-700 dark:text-gray-300"><RiRestaurant2Line className="size-3.5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /><span className="line-clamp-2">{notes.kitchen}</span></p> : null}
           {notes.receipt ? <p className="flex gap-1.5 text-xs text-gray-700 dark:text-gray-300"><RiStickyNoteLine className="size-3.5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /><span className="line-clamp-2">{notes.receipt}</span></p> : null}
         </div> : null}
-        {erPending(live_eo) ? <Callout className="mx-4 mt-2" variant="warning" title="The call center asked to change this order">
-          {(() => { const sm = live_eo!.editRequest?.summary || {}; return sm.voidAll ? <p>{sm.cancel ? "Cancel the order" : "Void whole order"}{sm.reason ? ": " + sm.reason : ""}</p> : <>{(sm.added || []).map((i: any, k: number) => <p key={"a" + k}>+ {i.qty} × {i.name}</p>)}{(sm.voided || []).map((i: any, k: number) => <p key={"v" + k}>Void {i.qty} × {i.name}</p>)}{(sm.changes || []).map((c: string, k: number) => <p key={"c" + k}>{c}</p>)}</>; })()}
+        {erPending(live_eo) ? <Callout className="mx-4 mt-2" variant="warning" title={tr("The call center asked to change this order")}>
+          {(() => { const sm = live_eo!.editRequest?.summary || {}; return sm.voidAll ? <p>{sm.cancel ? tr("Cancel the order") : tr("Void whole order")}{sm.reason ? ": " + sm.reason : ""}</p> : <>{(sm.added || []).map((i: any, k: number) => <p key={"a" + k}>+ {i.qty} × {pName(i.productId, i.name)}</p>)}{(sm.voided || []).map((i: any, k: number) => <p key={"v" + k}>{tr("Void {qty} × {name}", { qty: i.qty, name: pName(i.productId, i.name) })}</p>)}{(sm.changes || []).map((c: string, k: number) => <p key={"c" + k}>{c}</p>)}</>; })()}
         </Callout> : null}
         <div data-cart className="peer min-h-0 flex-1 overflow-y-auto empty:hidden">
           {cart.map((l, i) => { const sent = !!l.saved && l.qty <= (l.saved || 0);
@@ -581,69 +587,69 @@ export function Register() {
             return <SwipeRow key={l.uid || i} enabled={!ro && !sent && !preview} onDelete={() => dropLine(l.uid)} onPlus={() => qty(i, 1)} onTap={() => preview ? undefined : pop === "VR" ? pickVr(i) : l.saved && !canDisc ? editLine(i) : tapLine(i)} menu={lineBar === i} onMenu={v => setLineBar(v ? i : null)} actions={preview || ro ? undefined : lineActs(i)} className={cx("flex min-h-[72px] flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-gray-100 px-4 py-2.5 dark:border-gray-900", /* the selected item: light blue with a blue outline, as a picked tile */ lineOn === i || (pop === "Discount" && discLines.includes(i)) || (pop === "VR" && vrSel[i]) ? "bg-blue-50 ring-2 ring-inset ring-blue-500 dark:bg-blue-500/10" : live_eo && !l.saved && !ro ? "bg-blue-50 dark:bg-blue-500/10" : "bg-white dark:bg-[#090E1A]")}>
               {/* the quantity before the item (3×); tap the item to change it */}
               {step ? null : <span className={cx("min-w-9 text-base font-semibold tabular-nums", gone ? "text-gray-500 dark:text-gray-400 line-through" : "text-blue-700 dark:text-blue-400")}>{l.qty}×</span>}
-              <Button type="button" variant="ghost" aria-label={l.name} className="block min-w-0 flex-1 h-auto whitespace-normal rounded-none border-0 p-0 text-left text-[length:inherit] font-normal text-inherit shadow-none transition-none hover:bg-transparent dark:text-inherit dark:hover:bg-transparent">
-                <span className="line-clamp-2 text-base font-medium text-gray-900 dark:text-gray-50"><span className={gone ? "text-gray-500 dark:text-gray-400 line-through" : ""}>{l.name}</span>{tag ? <Tag t={tag} /> : null}</span>
+              <Button type="button" variant="ghost" aria-label={pName(l.productId, l.name)} className="block min-w-0 flex-1 h-auto whitespace-normal rounded-none border-0 p-0 text-start text-[length:inherit] font-normal text-inherit shadow-none transition-none hover:bg-transparent dark:text-inherit dark:hover:bg-transparent">
+                <span className="line-clamp-2 text-base font-medium text-gray-900 dark:text-gray-50"><span className={gone ? "text-gray-500 dark:text-gray-400 line-through" : ""}>{pName(l.productId, l.name)}</span>{tag ? <Tag t={tag} /> : null}</span>
                 {/* the modifiers one under the other, each with its price on the right */}
-                {(l.options || []).length ? optRows(l.options!).map((o, k) => <span key={k} className="flex gap-2 ps-3 text-xs text-gray-500 dark:text-gray-400"><span className="flex-1 truncate">{(o.n > 1 ? o.n + "× " : "") + o.name}</span>{o.price ? <span>+{money(S, o.price)}</span> : null}</span>)
+                {(l.options || []).length ? optRows(l.options!.map(o => ({ ...o, name: optNm(o) }))).map((o, k) => <span key={k} className="flex gap-2 ps-3 text-xs text-gray-500 dark:text-gray-400"><span className="flex-1 truncate">{(o.n > 1 ? o.n + "× " : "") + o.name}</span>{o.price ? <span>+{money(S, o.price)}</span> : null}</span>)
                   : l.mods && !l.note ? <span className="block ps-3 text-xs text-gray-500 dark:text-gray-400">{l.mods}</span> : null}
                 {/* the item's note is the last line under the item */}
-                {l.note ? <span className="block text-xs italic text-gray-500 dark:text-gray-400">Note: {l.note}</span> : null}
+                {l.note ? <span className="block text-xs italic text-gray-500 dark:text-gray-400">{tr("Note:")} {l.note}</span> : null}
               </Button>
               {step ? <div className="flex shrink-0 items-center gap-2" onClick={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()}>
-                <Button type="button" variant="secondary" aria-label={l.qty <= 1 ? "Remove " + l.name : "One less"} onClick={() => qty(i, l.qty <= 1 ? -left : -1)} className={cx(STEP_BTN, l.qty <= 1 && "bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-500 hover:dark:bg-red-500/20")}>{l.qty <= 1 ? <RiDeleteBinLine className="size-6" aria-hidden="true" /> : <RiSubtractLine className="size-6" aria-hidden="true" />}</Button>
+                <Button type="button" variant="secondary" aria-label={l.qty <= 1 ? tr("Remove {name}", { name: pName(l.productId, l.name) }) : tr("One less")} onClick={() => qty(i, l.qty <= 1 ? -left : -1)} className={cx(STEP_BTN, l.qty <= 1 && "bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-500 hover:dark:bg-red-500/20")}>{l.qty <= 1 ? <RiDeleteBinLine className="size-6" aria-hidden="true" /> : <RiSubtractLine className="size-6" aria-hidden="true" />}</Button>
                 <span className="min-w-10 text-center text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{l.qty}</span>
-                <Button type="button" variant="secondary" aria-label="One more" onClick={() => qty(i, 1)} className={STEP_BTN}><RiAddLine className="size-6" aria-hidden="true" /></Button></div> : null}
-              <span className={cx("w-20 text-right text-base font-semibold tabular-nums",  gone ? "text-gray-500 dark:text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(S, +(l.disc || 0) && !gone ? (+l.price || 0) * (+l.qty || 0) : lineNet(l))}</span>
+                <Button type="button" variant="secondary" aria-label={tr("One more")} onClick={() => qty(i, 1)} className={STEP_BTN}><RiAddLine className="size-6" aria-hidden="true" /></Button></div> : null}
+              <span className={cx("w-20 text-end text-base font-semibold tabular-nums",  gone ? "text-gray-500 dark:text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(S, +(l.disc || 0) && !gone ? (+l.price || 0) * (+l.qty || 0) : lineNet(l))}</span>
               {/* the item's discounts, each on its own line across the row (name left, amount right), then the item's total */}
               {(() => { const f = (+l.price || 0) * (+l.qty || 0);
-                const rows = l.discs?.length ? l.discs.map(d => [d.name + (d.pct || d.rate ? ` (${d.pct || d.rate}%)` : ""), d.pct ? f * d.pct / 100 : +(d.amt || 0)] as [string, number]) : l.disc ? [["Discount" + (l.discPct ? ` (${l.discPct}%)` : ""), +(l.disc || 0)] as [string, number]] : [];
+                const rows = l.discs?.length ? l.discs.map(d => [(d.setId && !d.coupon ? nm(dsAll(S).find(z => (z.setId || z.id) === d.setId)) || d.name : d.name === "Discount" ? tr("Discount") : d.name) + (d.pct || d.rate ? ` (${d.pct || d.rate}%)` : ""), d.pct ? f * d.pct / 100 : +(d.amt || 0)] as [string, number]) : l.disc ? [[tr("Discount") + (l.discPct ? ` (${l.discPct}%)` : ""), +(l.disc || 0)] as [string, number]] : [];
                 if (!rows.length || gone) return null;
                 return <div className="basis-full space-y-0.5 ps-1">{rows.map(([n, a], k) => <div key={k} className="flex justify-between gap-2 text-xs text-emerald-600"><span className="truncate">{n}</span><span className="shrink-0 tabular-nums">−{money(S, a)}</span></div>)}
-                  <div className="flex justify-between gap-2 text-sm font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span className="tabular-nums">{money(S, lineNet(l))}</span></div></div>; })()}
+                  <div className="flex justify-between gap-2 text-sm font-semibold text-gray-900 dark:text-gray-50"><span>{tr("Total")}</span><span className="tabular-nums">{money(S, lineNet(l))}</span></div></div>; })()}
             </SwipeRow>; })}
           {/* items voided from this order: struck out under the others */}
           {live_eo && st !== "void" ? (live_eo.voidedItems || []).map((l: any, k: number) => <div key={"v" + k} className="flex min-h-[60px] items-center gap-3 border-b border-gray-100 bg-white px-4 py-2.5 dark:border-gray-900 dark:bg-gray-950">
             <span className="min-w-9 text-base font-semibold tabular-nums text-gray-500 dark:text-gray-400 line-through">{l.qty}×</span>
-            <span className="min-w-0 flex-1 text-base font-medium"><span className="text-gray-500 dark:text-gray-400 line-through">{l.name}</span><Tag t={["Void", "text-red-600"]} /></span>
-            <span className="w-20 text-right text-base font-semibold tabular-nums text-gray-500 dark:text-gray-400 line-through">{money(S, lineNet(l))}</span></div>) : null}
+            <span className="min-w-0 flex-1 text-base font-medium"><span className="text-gray-500 dark:text-gray-400 line-through">{pName(l.productId, l.name)}</span><Tag t={["Void", "text-red-600"]} /></span>
+            <span className="w-20 text-end text-base font-semibold tabular-nums text-gray-500 dark:text-gray-400 line-through">{money(S, lineNet(l))}</span></div>) : null}
         </div>
         {/* an empty cart: a quiet placeholder (CSS only, shown while the list above has no rows) */}
         <div aria-hidden="true" className="hidden min-h-0 flex-1 items-center justify-center p-4 peer-empty:flex"><span className="flex size-full items-center justify-center rounded-lg border border-dashed border-gray-200 dark:border-gray-800"><span className="flex size-14 items-center justify-center rounded-full bg-gray-50 text-gray-500 dark:bg-gray-900 dark:text-gray-400"><RiShoppingBasket2Line className="size-7" /></span></span></div>
         <div className="space-y-1 border-t border-gray-200 px-4 py-2.5 text-sm text-gray-500 dark:text-gray-400 dark:border-gray-800">
-          {t.discs ? t.discs.map((z, k) => <Sum key={"d" + k} l={z.name + (z.pct ? ` (${z.pct}%)` : "")} r={"−" + money(S, z.amount)} />) : t.disc ? <Sum l={t.promo ? t.promo.name : (() => { if (!disc) return "Discount"; const st = disc.setId ? dsAll(S).find(d => d.id === disc.setId) : null, isP = st ? st.type !== "fixed" : disc.type === "pct", v = st ? (st.open ? +(disc.setVal || 0) : +st.amount || 0) : +disc.value || 0;   // "Discount" and its % or amount
-            return (st?.name || disc.name || "Discount") + (isP ? ` (${v}%)` : ""); })()} r={"−" + money(S, t.disc)} /> : null}
-          {t.charges.map(ch => <Sum key={ch.id} l={ch.name} r={money(S, ch.amount)} />)}
-          <Sum l="Subtotal" r={money(S, t.net)} />
-          <Sum l="Tax" r={money(S, t.tax)} />
-          {t.rnd ? <Sum l="Rounding" r={money(S, t.rnd)} /> : null}
+          {t.discs ? t.discs.map((z, k) => <Sum key={"d" + k} l={tr(z.name) + (z.pct ? ` (${z.pct}%)` : "")} r={"−" + money(S, z.amount)} />) : t.disc ? <Sum l={t.promo ? nm(t.promo) : (() => { if (!disc) return tr("Discount"); const st = disc.setId ? dsAll(S).find(d => d.id === disc.setId) : null, isP = st ? st.type !== "fixed" : disc.type === "pct", v = st ? (st.open ? +(disc.setVal || 0) : +st.amount || 0) : +disc.value || 0;   // "Discount" and its % or amount
+            return (nm(st) || disc.name || tr("Discount")) + (isP ? ` (${v}%)` : ""); })()} r={"−" + money(S, t.disc)} /> : null}
+          {t.charges.map(ch => <Sum key={ch.id} l={nm(S.charges.find(z => z.id === ch.id)) || ch.name} r={money(S, ch.amount)} />)}
+          <Sum l={tr("Subtotal")} r={money(S, t.net)} />
+          <Sum l={tr("Tax")} r={money(S, t.tax)} />
+          {t.rnd ? <Sum l={tr("Rounding")} r={money(S, t.rnd)} /> : null}
           {money2(S, t.total) ? <div data-noroll><Sum l="" r={"≈ " + money2(S, t.total)} /></div> : null}{/* the second currency doesn't roll: it shows the exact amount at once */}
         </div>
         <div className="flex gap-2.5 px-4 pb-4 pt-0.5">
           {erPending(live_eo) ? <>
-            <Button variant="destructive" className="h-[60px] flex-1 rounded-lg text-base" onClick={() => erDecide(false)}>Decline Changes</Button>
-            <Button className="h-[60px] flex-[2] rounded-lg text-base" onClick={() => erDecide(true)}>Accept Changes</Button>
+            <Button variant="destructive" className="h-[60px] flex-1 rounded-lg text-base" onClick={() => erDecide(false)}>{tr("Decline Changes")}</Button>
+            <Button className="h-[60px] flex-[2] rounded-lg text-base" onClick={() => erDecide(true)}>{tr("Accept Changes")}</Button>
           </> : st === "pending" ? <>
-            <Button variant="destructive" className="h-[60px] flex-1 rounded-lg text-base" onClick={decline}>Decline</Button>
-            <Button className="h-[60px] flex-[2] rounded-lg text-base" onClick={accept}>Accept</Button>
+            <Button variant="destructive" className="h-[60px] flex-1 rounded-lg text-base" onClick={decline}>{tr("Decline")}</Button>
+            <Button className="h-[60px] flex-[2] rounded-lg text-base" onClick={accept}>{tr("Accept")}</Button>
           </> : ro ? <div className={cx("flex h-[60px] flex-1 items-center justify-between gap-3 rounded-md border px-4", st === "closed" ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-400" : st === "void" || st === "merged" ? "border-gray-200 bg-gray-100 text-gray-700 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300" : "border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-500/10 dark:text-red-400")}>
-              <span className="truncate text-sm font-medium">{st === "closed" ? ["Paid", live_eo!.payment?.method || live_eo!.payment?.type].filter(Boolean).join(" · ") : st === "void" ? ["Voided", live_eo!.voidReason, live_eo!.handledBy ? "by " + live_eo!.handledBy : ""].filter(Boolean).join(" · ") : st === "merged" ? "Merged into " + (S.orders.find(y => y.id === live_eo!.mergedInto)?.ref || "another order") : [st === "declined" ? "Declined" : "Returned", live_eo!.voidReason].filter(Boolean).join(" · ")}</span>
+              <span className="truncate text-sm font-medium">{st === "closed" ? [tr("Paid"), tr(live_eo!.payment?.method || live_eo!.payment?.type || "")].filter(Boolean).join(" · ") : st === "void" ? [tr("Voided"), live_eo!.voidReason, live_eo!.handledBy ? tr("by {name}", { name: live_eo!.handledBy }) : ""].filter(Boolean).join(" · ") : st === "merged" ? tr("Merged into {ref}", { ref: S.orders.find(y => y.id === live_eo!.mergedInto)?.ref || tr("another order") }) : [st === "declined" ? tr("Declined") : tr("Returned"), live_eo!.voidReason].filter(Boolean).join(" · ")}</span>
               <span className={cx("text-lg font-semibold tabular-nums", (st === "void" || st === "declined" || st === "merged") && "line-through")}>{(st === "closed" || st === "void" || st === "declined" || st === "merged" ? "" : "−") + money(S, t.total)}</span></div>
           : preview ? <>
-            <Button variant="secondary" aria-label="Clear cart" className="h-[60px] w-[60px] shrink-0 rounded-lg p-0 text-red-600 dark:text-red-500" onClick={unpreview}><RiDeleteBinLine className="size-6 text-red-600 dark:text-red-500" aria-hidden="true" /></Button>
-            <Button className="h-[60px] flex-1 justify-between rounded-lg px-6 text-lg" onClick={() => goRef.current?.()}><span>Reorder</span><span className="tabular-nums">{money(S, t.total)}</span></Button>
+            <Button variant="secondary" aria-label={tr("Clear cart")} className="h-[60px] w-[60px] shrink-0 rounded-lg p-0 text-red-600 dark:text-red-500" onClick={unpreview}><RiDeleteBinLine className="size-6 text-red-600 dark:text-red-500" aria-hidden="true" /></Button>
+            <Button className="h-[60px] flex-1 justify-between rounded-lg px-6 text-lg" onClick={() => goRef.current?.()}><span>{tr("Reorder")}</span><span className="tabular-nums">{money(S, t.total)}</span></Button>
           </> : <>
             {/* Save: keeps the order open and starts a new one (an In Store order needs a table); Kitchen saves too but leaves the order in the cart */}
             {/* an open order with new items: only Save; a delivery is paid (TOTAL) once it's dispatched */}
             {/* Clear: a tap asks first, then empties a new order's cart (as the Android POS and the call center) */}
-            {!live_eo && cart.length ? <Button variant="secondary" aria-label="Clear cart" title="Clear cart" className="h-[60px] w-[60px] shrink-0 rounded-lg p-0 text-red-600 dark:text-red-500" onClick={async () => { if (await askYes("Clear the cart? Its items are removed.", "Clear", true)) reset(); }}><RiDeleteBinLine className="size-6 text-red-600 dark:text-red-500" aria-hidden="true" /></Button> : null}
+            {!live_eo && cart.length ? <Button variant="secondary" aria-label={tr("Clear cart")} title={tr("Clear cart")} className="h-[60px] w-[60px] shrink-0 rounded-lg p-0 text-red-600 dark:text-red-500" onClick={async () => { if (await askYes(tr("Clear the cart? Its items are removed."), tr("Clear"), true)) reset(); }}><RiDeleteBinLine className="size-6 text-red-600 dark:text-red-500" aria-hidden="true" /></Button> : null}
             {(() => { const dirty = !!live_eo && (cart.some(l => l.qty > (l.saved || 0)) || edited()), payOk = dirty || !(live_eo && otype === "delivery" && !live_eo.dispatchedAt);
               return <>
-                {live_eo ? (dirty ? <Button variant="secondary" className="h-[60px] flex-1 rounded-lg text-base" onClick={() => saveOrder()}>Save</Button>
+                {live_eo ? (dirty ? <Button variant="secondary" className="h-[60px] flex-1 rounded-lg text-base" onClick={() => saveOrder()}>{tr("Save")}</Button>
                   : !payOk ? <>{/* a delivery not dispatched yet: pick its driver, then send it out */}
-                    <Button variant="secondary" className="h-[60px] min-w-0 flex-1 truncate rounded-lg text-base" onClick={() => setDlg(<DriverPick x={x} o={live_eo} onDone={() => setDlg(null)} />)}>{live_eo.driverName ? "Driver: " + live_eo.driverName : "Assign Driver"}</Button>
-                    <Button className="h-[60px] flex-1 rounded-lg text-base" onClick={() => { const now = new Date().toISOString(); write("orders", live_eo.id, { dispatchedAt: now, updatedAt: now }); }}>Dispatch</Button></> : null)
-                  : !noTable ? <Button variant="secondary" className="h-[60px] flex-1 rounded-lg text-base" disabled={!cart.length} onClick={() => saveOrder()}>Save</Button> : null}
-                {payOk ? <Button className="h-[60px] flex-[2] justify-between rounded-lg px-6 text-lg shadow-xs" disabled={!cart.length} onClick={pay}><span>TOTAL</span><span className="tabular-nums">{money(S, t.total)}</span></Button> : null}
+                    <Button variant="secondary" className="h-[60px] min-w-0 flex-1 truncate rounded-lg text-base" onClick={() => setDlg(<DriverPick x={x} o={live_eo} onDone={() => setDlg(null)} />)}>{live_eo.driverName ? tr("Driver:") + " " + live_eo.driverName : tr("Assign Driver")}</Button>
+                    <Button className="h-[60px] flex-1 rounded-lg text-base" onClick={() => { const now = new Date().toISOString(); write("orders", live_eo.id, { dispatchedAt: now, updatedAt: now }); }}>{tr("Dispatch")}</Button></> : null)
+                  : !noTable ? <Button variant="secondary" className="h-[60px] flex-1 rounded-lg text-base" disabled={!cart.length} onClick={() => saveOrder()}>{tr("Save")}</Button> : null}
+                {payOk ? <Button className="h-[60px] flex-[2] justify-between rounded-lg px-6 text-lg shadow-xs" disabled={!cart.length} onClick={pay}><span>{tr("TOTAL")}</span><span className="tabular-nums">{money(S, t.total)}</span></Button> : null}
               </>; })()}
           </>}
         </div>
@@ -654,42 +660,42 @@ export function Register() {
         {/* the top buttons and, beside them, the category buttons; search opens in their place */}
         <div className="grid grid-cols-9 gap-2.5">{/* the top buttons that can be pressed now; the others are hidden */}
           {acts.filter(actOn).map(a => <Button key={a} variant="primary" className={cx("relative aspect-square w-full flex-col gap-1.5 rounded-lg p-0 text-sm font-medium", pop === a && "ring-[3px] ring-blue-300 dark:ring-blue-700")} disabled={!actOn(a)} onClick={() => { setDlg(null); setFromFn(false); void action(a); }}>{/* the page that was open closes; the pressed one opens */}
-            {(() => { const BI = BTN[a]; return <BI aria-hidden="true" className="size-7" />; })()}{a}
-            {a === "Retrieve" && heldN ? <Badge variant="error" className="absolute -right-1.5 -top-1.5 min-w-6 justify-center tabular-nums">{heldN}</Badge> : null}</Button>)}
+            {(() => { const BI = BTN[a]; return <BI aria-hidden="true" className={cx("size-7", BI === RiArrowGoBackLine && "rtl:-scale-x-100")} />; })()}{tc(a, "action")}
+            {a === "Retrieve" && heldN ? <Badge variant="error" className="absolute -end-1.5 -top-1.5 min-w-6 justify-center tabular-nums">{heldN}</Badge> : null}</Button>)}
         </div>
         {/* search: a tap opens the keyboard under it; Close hides it */}
         <div ref={winTop} className="flex gap-2.5">
-          <Input type="search" inputMode="none" value={q} onFocus={() => setKb(true)} onClick={() => setKb(true)} onChange={e => setQ(e.target.value)} placeholder="Search items" aria-label="Search items" className="flex-1" inputClassName="h-[52px] text-base" />
-          {kb || q ? <Button variant="secondary" className="h-[52px] gap-1.5 rounded-md px-5 text-base" onClick={() => { setKb(false); setQ(""); }}><RiCloseLine className="size-5" aria-hidden="true" />Close</Button> : null}
+          <Input type="search" inputMode="none" value={q} onFocus={() => setKb(true)} onClick={() => setKb(true)} onChange={e => setQ(e.target.value)} placeholder={tr("Search items")} aria-label={tr("Search items")} className="flex-1" inputClassName="h-[52px] text-base" />
+          {kb || q ? <Button variant="secondary" className="h-[52px] gap-1.5 rounded-md px-5 text-base" onClick={() => { setKb(false); setQ(""); }}><RiCloseLine className="size-5" aria-hidden="true" />{tr("Close")}</Button> : null}
         </div>
         {kb ? <Keyboard onKey={k => setQ(v => k === "\b" ? v.slice(0, -1) : k === "\n" ? v : v + k)} /> : null}
         <div ref={gridRef} className="min-h-0 flex-1 snap-y snap-mandatory overflow-y-auto" style={{ touchAction: "pan-y" }}
           onPointerDown={e => { swipe.current = { x: e.clientX, y: e.clientY }; }}
-          onPointerUp={e => { const s0 = swipe.current; swipe.current = null; if (!s0 || q.trim() || !m.tops.length) return; const dx = e.clientX - s0.x, dy = e.clientY - s0.y;
+          onPointerUp={e => { const s0 = swipe.current; swipe.current = null; if (!s0 || q.trim() || !m.tops.length) return; const dx = (document.documentElement.dir === "rtl" ? -1 : 1) * (e.clientX - s0.x), dy = e.clientY - s0.y;   // along the reading direction: right to left, a swipe to the right is the next category
             if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return;   // a sideways swipe: the next or previous category
             swiped.current = true; setTimeout(() => { swiped.current = false; }, 350);
             const i = m.tops.findIndex((c: any) => c.id === top), n = m.tops.length, j = i < 0 ? (dx < 0 ? 0 : n - 1) : (i + (dx < 0 ? 1 : -1) + n) % n; setCat(m.tops[j].id); gridRef.current?.scrollTo({ top: 0 }); }}
           onClickCapture={e => { if (swiped.current) { e.stopPropagation(); e.preventDefault(); } }}>
-          {!m.tops.length ? <p className="p-5 text-gray-500 dark:text-gray-400">No POS menu at this store.</p> : null}
-          {q.trim() && !items.length ? <p className="p-5 text-gray-500 dark:text-gray-400">No items match.</p> : null}
+          {!m.tops.length ? <p className="p-5 text-gray-500 dark:text-gray-400">{tr("No POS menu at this store.")}</p> : null}
+          {q.trim() && !items.length ? <p className="p-5 text-gray-500 dark:text-gray-400">{tr("No items match.")}</p> : null}
           <div className="grid" style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))`, gap: TG, gridAutoRows: tileH }}>
             {tiles.map((it: any, k: number) => it.back
-              ? <Button key="back" variant="secondary" className="h-full snap-start flex-col gap-1.5 rounded-lg text-base font-medium text-gray-700 active:bg-gray-50 dark:text-gray-300 dark:active:bg-gray-900" onClick={() => setCat(m.parentOf(top))}><RiArrowLeftSLine className="size-7" aria-hidden="true" />Back</Button>
-              : it.sub ? <Tile key={it.sub.id} name={it.sub.name} img={it.sub.imageUrl} snap={k % (COLS * rows) < COLS} onClick={() => { setQ(""); setCat(it.sub.id); }} />
-              : <Tile key={it.id + k} name={it.name} img={it.imageUrl} oos={prodOos(x, it)} snap={k % (COLS * rows) < COLS} sub={it.pricingMethod === "open" ? "Open price" : (kidsOf(x, it).length ? "From " : "") + money(S, tilePrice(x, it))} onClick={() => add(it)} />)}
+              ? <Button key="back" variant="secondary" className="h-full snap-start flex-col gap-1.5 rounded-lg text-base font-medium text-gray-700 active:bg-gray-50 dark:text-gray-300 dark:active:bg-gray-900" onClick={() => setCat(m.parentOf(top))}><RiArrowLeftSLine className="size-7 rtl:-scale-x-100" aria-hidden="true" />{tr("Back")}</Button>
+              : it.sub ? <Tile key={it.sub.id} name={nm(it.sub)} img={it.sub.imageUrl} snap={k % (COLS * rows) < COLS} onClick={() => { setQ(""); setCat(it.sub.id); }} />
+              : <Tile key={it.id + k} name={nm(it)} img={it.imageUrl} oos={prodOos(x, it)} snap={k % (COLS * rows) < COLS} sub={it.pricingMethod === "open" ? tr("Open price") : kidsOf(x, it).length ? tr("From {price}", { price: money(S, tilePrice(x, it)) }) : money(S, tilePrice(x, it))} onClick={() => add(it)} />)}
           </div>
         </div>
         <Card asChild className="mb-4 box-border flex h-[60px] shrink-0 gap-1.5 overflow-hidden p-1"><nav ref={navRef} data-bottom-bar>
-          <NavB pre={closePop} icon={RiHome5Line} label="Home" onClick={fnPage} />
-          <NavB pre={closePop} icon={RiFileListLine} label="Orders" onClick={() => setDlg(<OrdersList x={x} area={area} onOpen={o => openFrom(o, true)} onClose={() => setDlg(null)} />)} />
-          <NavB pre={closePop} icon={RiTableLine} label="Tables" onClick={tablesPage} />
-          <NavB pre={closePop} icon={RiRouteLine} label="Pickup & Delivery" onClick={pdBoard} n={pdN} />
-          <NavB pre={closePop} icon={RiAddLine} label="New" onClick={() => { setDlg(null); setFromFn(false); setKb(false); setCat(""); reset(); }} />{/* New: every page closes, back to the menu */}
+          <NavB pre={closePop} icon={RiHome5Line} label={tr("Home")} onClick={fnPage} />
+          <NavB pre={closePop} icon={RiFileListLine} label={tr("Orders")} onClick={() => setDlg(<OrdersList x={x} area={area} onOpen={o => openFrom(o, true)} onClose={() => setDlg(null)} />)} />
+          <NavB pre={closePop} icon={RiTableLine} label={tr("Tables")} onClick={tablesPage} />
+          <NavB pre={closePop} icon={RiRouteLine} label={tr("Pickup & Delivery")} onClick={pdBoard} n={pdN} />
+          <NavB pre={closePop} icon={RiAddLine} label={tr("New")} onClick={() => { setDlg(null); setFromFn(false); setKb(false); setCat(""); reset(); }} />{/* New: every page closes, back to the menu */}
         </nav></Card>
       </main>
       {pop === "Tags" ? <TagsPop S={S} init={tagInit} area={area} onDone={tagsDone} />
         : pop === "Retrieve" || pop === "Hold" ? <HeldPop held={held} cur={cur} label={heldLabel} area={area} onPick={retrieve} onDelete={delHeld} onClose={() => setPop(null)}
-          {...(pop === "Hold" ? { onHold: (nm: string) => hold(nm), defName: table ? tblLbl(table) : cust.name || "" } : {})} />
+          {...(pop === "Hold" ? { onHold: (n: string) => hold(n), defName: table ? tblLbl(table) : cust.name || "" } : {})} />
         : pop === "VR" && live_eo ? <VoidReturnDialog x={x} o={live_eo} area={area} sel={vrSel} setSel={f => setVrSel(q => f(q))} onDone={msg => { setPop(null); setVrSel([]); if (msg) { done(msg); reset(); } }} />
         : pop === "Discount" ? <DiscountPop x={x} cart={cart} cur={cur} sym={sym} allowPct={allowPct} allowAmt={allowAmt} init={disc} area={area} coupon={couponCheck}
           lines={discLines.filter(i => cart[i] && !cart[i].giftCard).map(i => ({ idx: i, name: cart[i].name, qty: cart[i].qty, price: cart[i].price, disc: cart[i].disc, discPct: cart[i].discPct, discs: cart[i].discs }))}
@@ -709,14 +715,14 @@ const Sum = ({ l, r }: { l: string; r: string }) => <div className="flex justify
 const NavB = ({ icon: Ic, label, onClick, n, pre }: { icon: RemixiconComponentType; label: string; onClick: () => void; n?: number; pre?: () => void }) => (
   <Button type="button" variant="ghost" onClick={() => { pre?.(); onClick(); }} className="h-full flex-auto gap-2 px-2 text-gray-700 dark:text-gray-300">
     <Ic className="size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />{label}
-    {n ? <Badge variant="error" className="absolute right-3 top-1.5 min-w-6 justify-center tabular-nums">{n}</Badge> : null}</Button>);
+    {n ? <Badge variant="error" className="absolute end-3 top-1.5 min-w-6 justify-center tabular-nums">{n}</Badge> : null}</Button>);
 
 // a menu tile: a Tremor card with the photo across its top (cropped to fit), the name on up to 3 lines and the price in blue;
 // without a photo: a small tinted initial, the name larger and the price under it (same size, so the grid and motion stay put)
 function Tile({ name, img, sub, oos, snap, onClick }: { name: string; img?: string; sub?: string; oos?: boolean; snap?: boolean; onClick: () => void }) {
-  const price = sub ? <span className={cx("truncate text-sm font-semibold tabular-nums", oos ? "text-red-600 dark:text-red-500" : "text-blue-600 dark:text-blue-500")}>{oos ? "Out of stock" : sub}</span> : null;
+  const price = sub ? <span className={cx("truncate text-sm font-semibold tabular-nums", oos ? "text-red-600 dark:text-red-500" : "text-blue-600 dark:text-blue-500")}>{oos ? tr("Out of stock") : sub}</span> : null;
   return (
-    <Card asChild className={cx("flex h-full flex-col overflow-hidden p-0 text-left active:bg-gray-50 disabled:opacity-50 dark:border-gray-800 dark:active:bg-gray-900", snap && "snap-start")}><button type="button" disabled={oos} onClick={onClick} aria-label={name + (sub ? ", " + sub : "")}>
+    <Card asChild className={cx("flex h-full flex-col overflow-hidden p-0 text-start active:bg-gray-50 disabled:opacity-50 dark:border-gray-800 dark:active:bg-gray-900", snap && "snap-start")}><button type="button" disabled={oos} onClick={onClick} aria-label={name + (sub ? ", " + sub : "")}>
       {img ? <>
         <span className="flex min-h-0 w-full flex-1 items-center justify-center border-b border-gray-100 bg-gray-50 dark:border-gray-800 dark:bg-gray-900"><img src={img} alt="" className="size-full object-cover" /></span>
         <span className={cx("flex shrink-0 flex-col justify-between px-3 pb-2.5 pt-2", sub ? "h-[88px]" : "h-[68px]")}>
@@ -732,4 +738,4 @@ const optRows = (opts: { name: string; price?: number }[]) => { const r: { name:
   opts.forEach(o => { const z = r.find(y => y.name === o.name); if (z) { z.n++; z.price += +(o.price || 0); } else r.push({ name: o.name, n: 1, price: +(o.price || 0) }); }); return r; };
 
 // the red or green label after an item's name (Void, Returned, Sent)
-const Tag = ({ t }: { t: string[] | null }) => t ? <span className={cx("ms-2 rounded-md px-1.5 py-0.5 text-xs font-semibold no-underline", t[1], t[1].includes("red") ? "bg-red-50 dark:bg-red-500/10" : "bg-emerald-50 dark:bg-emerald-500/10")}>{t[0]}</span> : null;
+const Tag = ({ t }: { t: string[] | null }) => t ? <span className={cx("ms-2 rounded-md px-1.5 py-0.5 text-xs font-semibold no-underline", t[1], t[1].includes("red") ? "bg-red-50 dark:bg-red-500/10" : "bg-emerald-50 dark:bg-emerald-500/10")}>{tr(t[0])}</span> : null;

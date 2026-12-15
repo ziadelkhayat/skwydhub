@@ -3,6 +3,7 @@
 // web: SHA-256 from the browser
 import type { Data, Row } from "./db";
 import { phoneCheck } from "@/lib/phone";
+import { t as tr } from "@/lib/i18n";
 import { addDay, dowOf, tzOf, wall } from "@/skwyd/ui/date-lib";
 
 export type OType = "dinein" | "takeaway" | "delivery";
@@ -73,13 +74,13 @@ export function menu(x: Ctx): Menu {
   const cats = on0.filter(c => (isTop(c) ? prods.some(p => has(c, p)) || on0.some(y => catPar(y) === c.id) : true));
   const tops = cats.filter(isTop), subsOf = (id: string) => cats.filter(c => catPar(c) === id && !isTop(c));
   const itemsOf = (id: string) => { const c = cats.find(y => y.id === id); if (!c) return []; return prods.filter(p => has(c, p)).sort((a, z) => chPos(c, a) - chPos(c, z)); };
-  const search = (q: string) => { const s = q.trim().toLowerCase(); return prods.filter(p => cats.some(c => has(c, p)) && p.name.toLowerCase().includes(s)).sort((a, z) => a.name.localeCompare(z.name)); };
+  const search = (q: string) => { const s = q.trim().toLowerCase(); return prods.filter(p => cats.some(c => has(c, p)) && (p.name + " " + (p.nameAr || "")).toLowerCase().includes(s)).sort((a, z) => a.name.localeCompare(z.name)); };
   const parentOf = (id: string) => { const c = cats.find(y => y.id === id); return c && !isTop(c) ? catPar(c) : ""; };
   return { cats, tops, subsOf, itemsOf, search, parentOf };
 }
 
 /* ---------- combos (Catalog → Combos): an item with choice groups; each pick is kept on the line as an option (as on the Android POS) ---------- */
-export type ComboItem = { productId: string; name: string; extra: number; oos: boolean };
+export type ComboItem = { productId: string; name: string; nameAr?: string; extra: number; oos: boolean };
 export type ComboGroupAt = { id: string; name: string; pick: number; items: ComboItem[] };
 // the combo's groups at this store: the items that are sold here (not deleted, active, not turned off here); out of stock ones shown but not picked
 export function comboGroups(x: Ctx, p: Row): ComboGroupAt[] {
@@ -87,7 +88,7 @@ export function comboGroups(x: Ctx, p: Row): ComboGroupAt[] {
   return ((p.combo?.groups || []) as any[]).map(g => ({ id: String(g.id), name: String(g.name || "Choice"), pick: Math.max(1, Math.round(+g.pick || 1)),
     items: ((g.items || []) as any[]).map(it => { const q = x.S.products.find(y => y.id === it.productId);
       if (!q || !live(q) || q.active === false || (q.inactiveBranchIds || []).some((k: string) => off.includes(k))) return null;
-      return { productId: q.id, name: q.name, extra: Math.max(0, +it.extra || 0), oos: (q.outOfStockBranchIds || []).includes(b) } as ComboItem; })
+      return { productId: q.id, name: q.name, nameAr: q.nameAr, extra: Math.max(0, +it.extra || 0), oos: (q.outOfStockBranchIds || []).includes(b) } as ComboItem; })
       .filter(Boolean) as ComboItem[] }));
 }
 // a combo that can be sold here: it has groups, and each group has an item in stock to pick (it can be picked more than once)
@@ -144,11 +145,11 @@ export function promoBest(x: Ctx, cart: Line[], sub: number) { let best: { id: s
 export const dsAll = (S: Data) => ((((S.settings.find(x => x.id === "discounts") || {}) as any).list || []) as any[]).filter(d => !d.deleted);
 export const dsHere = (x: Ctx) => dsAll(x.S).filter(d => (!(d.branchIds || []).length || d.branchIds.includes(x.device.branchId)) && (!(d.orderTypes || []).length || d.orderTypes.includes(typeKey(x.otype))));
 export function dsCalc(x: Ctx, cart: Line[], d: any, val?: number) {
-  const sub = cart.reduce((a, i) => a + lineNet(i), 0); if (d.minOrder != null && sub < +d.minOrder) return { amt: 0, why: "Minimum order " + money(x.S, +d.minOrder) };
+  const sub = cart.reduce((a, i) => a + lineNet(i), 0); if (d.minOrder != null && sub < +d.minOrder) return { amt: 0, why: tr("Minimum order {amount}", { amount: money(x.S, +d.minOrder) }) };
   const tg = ((x.S.settings.find(y => y.id === "tags") || {}) as any).on?.product || {}, lim = (d.productIds || []).length || (d.categoryIds || []).length || (d.productTags || []).length;
   const ok = (i: Line) => { if (d.minProduct != null && (+i.price || 0) < +d.minProduct) return false; if (!lim) return true; const p = x.S.products.find(y => y.id === i.productId);
     return (d.productIds || []).includes(i.productId) || (p && (d.categoryIds || []).includes(p.categoryId)) || (tg[i.productId] || []).some((t: string) => (d.productTags || []).includes(t)); };
-  const base = cart.filter(ok).reduce((a, i) => a + lineNet(i), 0); if (!(base > 0)) return { amt: 0, why: lim ? "No matching items" : "Nothing to discount" };
+  const base = cart.filter(ok).reduce((a, i) => a + lineNet(i), 0); if (!(base > 0)) return { amt: 0, why: tr(lim ? "No matching items" : "Nothing to discount") };
   const v = d.open ? +(val || 0) : +d.amount || 0; if (d.open && !(v > 0)) return { amt: 0, why: "" };
   let amt = d.type === "fixed" ? Math.min(v, base) : base * v / 100; if (d.type !== "fixed" && d.maxDiscount != null) amt = Math.min(amt, +d.maxDiscount);
   return { amt: rd(Math.min(amt, sub), DEC(x.S)), why: "" };
@@ -199,22 +200,22 @@ export const userPerms = (S: Data, u?: Row | null) => { const ids = (u?.roleIds 
 
 /* ---------- modifiers (same rules as pos.html modData + modpick.js) ---------- */
 type ModLink = { modifierId: string; min?: number; max?: number; free?: number; multi?: boolean; defaults?: string[] };
-export type ModOpt = { id: string; modifierId: string; name: string; label?: string; price: number; oos: boolean };   // label: the name shown, when it differs (the call center in Arabic)
-export type ModData = { links: ModLink[]; groups: Record<string, { name: string }>; options: ModOpt[] };
+export type ModOpt = { id: string; modifierId: string; name: string; nameAr?: string; label?: string; price: number; oos: boolean };   // label: the name shown, when it differs (the call center in Arabic)
+export type ModData = { links: ModLink[]; groups: Record<string, { name: string; nameAr?: string }>; options: ModOpt[] };
 const linkOpt = (p: Row, o: Row) => (((p.modifiers || []).find((l: any) => l.modifierId === o.modifierId)?.opts || {})[o.id] || {}) as any;
 export function modData(x: Ctx, p: Row): ModData {
   const b = x.device.branchId, mt = menuType(x.otype), k = b + ":pos", kt = k + ":" + mt;
-  const groups: Record<string, { name: string }> = {}; x.S.modifiers.forEach(m => { if (!m.deleted) groups[m.id] = { name: m.name }; });
+  const groups: Record<string, { name: string; nameAr?: string }> = {}; x.S.modifiers.forEach(m => { if (!m.deleted) groups[m.id] = { name: m.name, nameAr: m.nameAr }; });
   const links: any[] = p.modifiers || [], ids = new Set(links.map(l => l.modifierId));
   const options = x.S.modifier_options.filter(o => !o.deleted && o.active !== false && ids.has(o.modifierId) && !(o.inactiveBranchIds || []).some((y: string) => y === b || y === k || y === kt))
     .sort((a, z) => (a.sort ?? 999) - (z.sort ?? 999) || String(a.name).localeCompare(z.name))
     .filter(o => { const s = linkOpt(p, o), l = links.find(y => y.modifierId === o.modifierId); return !(s.off || []).includes(k) && !(s.off || []).includes(kt) && !(l?.offTypes || []).includes(kt); })
     .filter(o => !((links.find(l => l.modifierId === o.modifierId)?.excluded) || []).includes(o.id))
     .map(o => { const s = linkOpt(p, o), pt = (s.price || {})[kt], sp = pt != null && pt !== "" ? pt : (s.price || {})[k], c = sp != null && sp !== "" ? sp : (o.customPrices || {})[b];
-      return { id: o.id, modifierId: o.modifierId, name: o.name, price: c != null && c !== "" ? +c : +o.price || 0, oos: (o.outOfStockBranchIds || []).includes(b) || (s.oos || []).includes(b) }; });
+      return { id: o.id, modifierId: o.modifierId, name: o.name, nameAr: o.nameAr, price: c != null && c !== "" ? +c : +o.price || 0, oos: (o.outOfStockBranchIds || []).includes(b) || (s.oos || []).includes(b) }; });
   return { links: links.filter(l => groups[l.modifierId] && options.some(o => o.modifierId === l.modifierId)), groups, options };
 }
-export const modRule = (l: ModLink) => { const mn = +(l.min || 0), mx = +(l.max || 0); if (mn && mx && mn === mx) return `Choose ${mn}`; if (mn && mx) return `Choose ${mn} to ${mx}`; if (mn) return `Choose at least ${mn}`; if (mx) return `Up to ${mx}`; return "Optional"; };
+export const modRule = (l: ModLink) => { const mn = +(l.min || 0), mx = +(l.max || 0); if (mn && mx && mn === mx) return tr("Choose {n}", { n: mn }); if (mn && mx) return tr("Choose {n} to {m}", { n: mn, m: mx }); if (mn) return tr("Choose at least {n}", { n: mn }); if (mx) return tr("Up to {n}", { n: mx }); return tr("Optional"); };
 // the same options on a line mean the same item, so the cart merges them
 export const lineKey = (productId: string, options?: any[]) => productId + "|" + (options || []).map(o => o.id).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)).join(",");
 // the text shown on tickets and receipts: the options, then the cashier's note
@@ -233,7 +234,7 @@ export function bizDate(x: Ctx, t: string | Date = new Date()) {
 const liveOrder = (x: Ctx, o: Row) => o.branchId === x.device.branchId && !["draft", "declined", "void", "merged"].includes(o.status);
 // the latest earlier business day at this store that had sales and wasn't ended; otherwise today
 export function openDay(x: Ctx) { const today = bizDate(x), days = [...new Set(x.S.orders.filter(o => liveOrder(x, o)).map(o => bizDate(x, o.createdAt)))].filter(d => d < today && !dayClosed(x, d)).sort(); return days.length ? days[days.length - 1] : today; }
-export function saleBlock(x: Ctx) { const today = bizDate(x); if (openDay(x) < today) return "End of day to start selling"; if (dayClosed(x, today)) return "Day already ended"; return ""; }
+export function saleBlock(x: Ctx) { const today = bizDate(x); if (openDay(x) < today) return tr("End of day to start selling"); if (dayClosed(x, today)) return tr("Day already ended"); return ""; }
 
 /* ---------- till, order numbers, payment methods ---------- */
 export const openShift = (x: Ctx) => x.S.shifts.find(s => s.deviceId === x.device.id && !s.closedAt) || null;
@@ -288,7 +289,9 @@ export function custMissing(t: OType, c: Cust, needSource = true) {
   if (t === "dinein") return "";
   const need: string[] = []; if (needSource && !c.source) need.push("order source"); if (!c.name.trim()) need.push("name"); if (!c.phone.replace(/\D/g, "")) need.push("phone number");
   if (t === "delivery") ([["street", "area / street"], ["building", "building"], ["floor", "floor"]] as const).forEach(([k, l]) => { if (!String(c.addr[k] || "").trim()) need.push(l); });
-  return need.length ? "Enter the customer's " + need.join(", ").replace(/, ([^,]*)$/, " and $1") : c.phone ? phoneCheck(normPhone(c.phone) || c.phone) : "";   // the number must have its country's digits (Lebanon: 8 after +961)
+  // in the employee's language: "Enter the customer's name, phone number and building"
+  const l = need.map(w => tr(w)), list = l.length > 1 ? tr("{a} and {b}", { a: l.slice(0, -1).join(", "), b: l[l.length - 1] }) : l[0];
+  return need.length ? tr("Enter the customer's {x}", { x: list }) : c.phone ? phoneCheck(normPhone(c.phone) || c.phone) : "";   // the number must have its country's digits (Lebanon: 8 after +961)
 }
 
 /* ---------- what the signed-in cashier may do (roles; owners and admins everything; no PIN users = open register) ---------- */

@@ -5,11 +5,15 @@
 // (2026-12-14-kitchen-display.sql): the database merges one station's entry into the others'.
 import type { Data, Row } from "../lib/db";
 import { appSet, modLines, printerHas, type Printer } from "../lib/print";
+import { nm, t as tr } from "@/lib/i18n";
 
 type Station = { id: string; name: string; categoryIds?: string[]; branchIds?: string[]; deleted?: boolean };
 export type StKds = { done?: Record<string, number>; at?: string; voids?: number; voidOk?: boolean };
-export type Line = { key: string; name: string; qty: number; left: number; opts: string[] };
-export type Ticket = { o: Row; lines: Line[]; voids: { name: string; qty: number; opts: string[] }[]; start: number; added: boolean; voided: boolean; k: StKds; voidCount: number; late: 0 | 1 | 2 };
+// name: the item's name as saved (English); show: as shown on this screen (the localized name when the employee has it on)
+// opts: the choices and the note as shown (note: the cook's note line)
+export type Opt = { t: string; note?: boolean };
+export type Line = { key: string; name: string; show: string; qty: number; left: number; opts: Opt[] };
+export type Ticket = { o: Row; lines: Line[]; voids: { name: string; show: string; qty: number; opts: Opt[] }[]; start: number; added: boolean; voided: boolean; k: StKds; voidCount: number; late: 0 | 1 | 2 };
 
 export const ALL = "all";
 // Manage → Kitchen Flows: the stations and when a ticket turns amber (warn) and red (late), in minutes
@@ -21,8 +25,16 @@ export const stationsAt = (S: Data, branchId?: string) => flows(S).stations.filt
 const lineKey = (i: any) => [i.productId || i.name || "", (Array.isArray(i.options) ? i.options.map((x: any) => x.id || x.name) : []).sort().join("."), i.options?.length ? "" : i.mods || "", i.note || ""].join("|");
 const takes = (S: Data, st: Station | null, i: any) => !st || printerHas(S, { cats: st.categoryIds || [] } as Printer, i);
 const HOURS = 12;   // a ticket older than this leaves the screen (a day's leftovers)
+// the choices in the screen's language: a modifier option's localized name when it has one (else its saved name), and the note
+const optsOf = (S: Data, i: any): Opt[] => {
+  const note = (x: string): Opt => ({ t: tr("Note: {x}", { x }), note: true });
+  if (Array.isArray(i.options) && i.options.length) { const t: { k: string; name: string; n: number }[] = [];
+    i.options.forEach((x: any) => { const k = String(x.id || x.name), f = t.find(y => y.k === k); if (f) f.n++; else t.push({ k, name: nm(S.modifier_options.find(o => o.id === x.id)) || String(x.name || ""), n: 1 }); });
+    return [...t.map(x => ({ t: (x.n > 1 ? x.n + "× " : "") + x.name })), ...(i.note ? [note(i.note)] : [])]; }
+  return modLines(i).map(p => (p.startsWith("Note: ") ? note(p.slice(6)) : { t: p }));
+};
 const qtyOf = (i: any) => Math.max(+i.qty || 1, +i.kq || 0);   // kq: the line's quantity before the check was split (Register)
-const label = (i: any) => ({ name: String(i.name || "Item"), qty: qtyOf(i), opts: modLines(i) });
+const label = (S: Data, i: any) => ({ name: String(i.name || "Item"), show: nm(S.products.find(p => p.id === i.productId)) || String(i.name || tr("Item")), qty: qtyOf(i), opts: optsOf(S, i) });
 
 export function tickets(S: Data, device: Row, st: Station | null, now: number) {
   const f = flows(S), stKey = st?.id || ALL, a = appSet(S, S.branches.find(b => b.id === device.branchId)?.brandId);
@@ -42,11 +54,11 @@ export function tickets(S: Data, device: Row, st: Station | null, now: number) {
     const k: StKds = o.kds?.[stKey] || {}, dn = k.done || {};
     const its = (Array.isArray(o.items) ? o.items : []).filter((i: any) => takes(S, st, i));
     const voided = o.status === "void", group = (l: any[]) => { const out: Line[] = [];
-      for (const i of l) { const key = lineKey(i), z = out.find(y => y.key === key); if (z) z.qty += qtyOf(i); else out.push({ key, ...label(i), left: 0 }); }
+      for (const i of l) { const key = lineKey(i), z = out.find(y => y.key === key); if (z) z.qty += qtyOf(i); else out.push({ key, ...label(S, i), left: 0 }); }
       out.forEach(z => { z.left = Math.max(0, z.qty - (+dn[z.key] || 0)); }); return out; };
     const live = its.filter((i: any) => !i.voided);
     const lines = voided ? [] : group(a.kitchenSort === "category" ? [...live].sort((x: any, y: any) => rank(x) - rank(y)) : live);
-    const vl = [...(voided ? live : its.filter((i: any) => i.voided)), ...(Array.isArray(o.voidedItems) ? o.voidedItems : []).filter((i: any) => takes(S, st, i))].map(label);
+    const vl = [...(voided ? live : its.filter((i: any) => i.voided)), ...(Array.isArray(o.voidedItems) ? o.voidedItems : []).filter((i: any) => takes(S, st, i))].map(i => label(S, i));
     const seen = !!k.at || Object.keys(dn).length > 0, left = lines.some(l => l.left > 0);
     // voids the kitchen hasn't seen yet: a voided order it hadn't finished, or lines voided on a ticket it had started
     const unseen = voided ? live.length > 0 && !k.voidOk && group(live).some(l => l.left > 0) : seen && vl.length > (k.voids ?? 0);
@@ -72,9 +84,9 @@ export const recalled = (t: Ticket): StKds => ({ done: {}, voids: t.k.voids || 0
 
 // "All day": how many of each item the open tickets still need
 export const allDay = (open: Ticket[]) => { const m = new Map<string, number>();
-  open.forEach(t => t.lines.forEach(l => { if (l.left > 0) m.set(l.name, (m.get(l.name) || 0) + l.left); }));
+  open.forEach(t => t.lines.forEach(l => { if (l.left > 0) m.set(l.show, (m.get(l.show) || 0) + l.left); }));
   return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
 
-export const typeLabel = (o: Row) => o.type === "dinein" ? "Dine-in" + (o.table ? " · T" + o.table : "") : o.type === "delivery" ? "Delivery" : "Pickup";
-export const chLabel = (o: Row) => o.channel === "pos" ? "" : o.channel === "callcenter" ? "Call Center" : o.channel === "web" || o.channel === "online" ? "Web" : o.source || "API";
-export const clock = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(s / 60); return m >= 60 ? Math.floor(m / 60) + "h " + String(m % 60).padStart(2, "0") : m + ":" + String(s % 60).padStart(2, "0"); };
+export const typeLabel = (o: Row) => o.type === "dinein" ? tr("Dine-in") + (o.table ? " · " + tr("T{n}", { n: o.table }) : "") : tr(o.type === "delivery" ? "Delivery" : "Pickup");
+export const chLabel = (o: Row) => o.channel === "pos" ? "" : o.channel === "callcenter" ? tr("Call Center") : o.channel === "web" || o.channel === "online" ? tr("Web") : o.source || "API";
+export const clock = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(s / 60); return m >= 60 ? tr("{h}h {m}", { h: Math.floor(m / 60), m: String(m % 60).padStart(2, "0") }) : m + ":" + String(s % 60).padStart(2, "0"); };

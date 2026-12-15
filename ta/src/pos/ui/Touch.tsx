@@ -2,7 +2,7 @@
 // Touch pieces for the 16:10 tablet: everything a finger presses is at least 52px.
 // Panel: a window over the menu (a Tremor Drawer; the cart stays in view on the left) with its title, a big ✕ and its buttons at the bottom.
 // Pick: a big tile that toggles, with a tick when on. Buttons are plain Tremor Buttons with touch sizes (h-12, text-base).
-import { RiArrowLeftSLine, RiArrowUpLine, RiCheckLine, RiCloseLine, RiDeleteBack2Line, RiDeleteBinLine } from "@remixicon/react";
+import { RiArrowGoBackLine, RiArrowLeftSLine, RiArrowUpLine, RiCheckLine, RiCloseLine, RiDeleteBack2Line, RiDeleteBinLine } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
 import { Drawer, DrawerBody, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerTitle } from "@/components/tremor/Drawer";
@@ -13,15 +13,16 @@ import { SkwydMark } from "@/components/shared/skwyd-logo";
 import { useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { FnBack, menuDrawer, type TIcon, titleIcon, touchUI } from "./touch-lib";
+import { t as tr } from "@/lib/i18n";
 
 function TitleIcon({ name: N }: { name?: TIcon }) {
   if (!N) return null;
   return N === "mascot" ? <span className="shrink-0 [--sk-mark:#D23C24] dark:[--sk-mark:#FF7F66]"><SkwydMark markClass="h-10 w-8" sw={7.2} /></span>
-    : <N className="size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />;
+    : <N className={"size-6 shrink-0 text-gray-500 dark:text-gray-400" + (N === RiArrowGoBackLine ? " rtl:-scale-x-100" : "")} aria-hidden="true" />;   // the Return arrow points the reading way
 }
 
 export function Panel({ area, title, sub, onClose: close0, action, head, children, className, cartOpen, back: back0, icon }: { area: { cartW: string; top?: number; bottom?: number; bg?: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; head?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: TIcon }) {
-  const fb = useContext(FnBack), back = back0 || (fb ? "Back" : undefined), onClose = !back0 && fb ? fb : close0;
+  const fb = useContext(FnBack), back = back0 || (fb ? tr("Back") : undefined), onClose = !back0 && fb ? fb : close0;
   const d = menuDrawer(area, cartOpen, onClose);
   // one page replacing another (the old one is still on screen while this one is first drawn): the frame stays put and only the content fades in, no flash of the menu
   // focus moves in, Tab stays inside, focus goes back when it closes (Escape: the Drawer). The Drawer's content is drawn a render later, so the hook gets it once it is there
@@ -32,12 +33,12 @@ export function Panel({ area, title, sub, onClose: close0, action, head, childre
       <DrawerContent {...d.content} ref={setWinEl} data-win tabIndex={-1} aria-describedby={undefined}>
         <div className="flex items-start justify-between gap-x-4 border-b border-gray-200 pb-4 dark:border-gray-900">
           <div className="mt-1 flex min-w-0 flex-col gap-y-1">
-            {back ? <Button variant="ghost" className="-ms-3 h-12 w-fit gap-1.5 px-3 text-base" onClick={onClose}><RiArrowLeftSLine className="size-5" aria-hidden="true" />{back}</Button> : null}
-            <DrawerTitle className="flex items-center gap-2 text-xl"><TitleIcon name={titleIcon(title, icon)} /><span className="truncate">{title}</span></DrawerTitle>
+            {back ? <Button variant="ghost" className="-ms-3 h-12 w-fit gap-1.5 px-3 text-base" onClick={onClose}><RiArrowLeftSLine className="size-5 rtl:-scale-x-100" aria-hidden="true" />{tr(back)}</Button> : null}
+            <DrawerTitle className="flex items-center gap-2 text-xl"><TitleIcon name={titleIcon(title, icon)} /><span className="truncate">{typeof title === "string" ? tr(title) : title}</span></DrawerTitle>
             {sub ? <DrawerDescription className="truncate text-sm">{sub}</DrawerDescription> : null}
           </div>
           {head ? <div className="ms-auto flex shrink-0 items-center gap-2">{head}</div> : null}{/* head: controls beside the title (e.g. the Orders page's dates) */}
-          <DrawerClose asChild><Button variant="ghost" aria-label="Close" className="size-12 shrink-0 p-0"><RiCloseLine className="size-6" aria-hidden="true" /></Button></DrawerClose>
+          <DrawerClose asChild><Button variant="ghost" aria-label={tr("Close")} className="size-12 shrink-0 p-0"><RiCloseLine className="size-6" aria-hidden="true" /></Button></DrawerClose>
         </div>
         <DrawerBody data-panel-body className={cx("min-h-0 overflow-y-auto", className)}>{children}</DrawerBody>
         {action ? <DrawerFooter className="items-center gap-3 [&>button]:h-14 [&>button]:min-w-36 [&>button]:px-7 [&>button]:text-base">{action}</DrawerFooter> : null}
@@ -58,8 +59,8 @@ export function Pick({ on, onClick, title, sub, disabled, right, className, colo
         on ? "border-blue-500 dark:border-blue-500" : "active:bg-gray-50 dark:border-gray-800 dark:active:bg-gray-900", className)}><button type="button" disabled={disabled} onClick={onClick} aria-pressed={on}>
       <span className="line-clamp-2 pe-9 text-base font-semibold leading-snug [&_svg]:shrink-0 [&_.truncate]:line-clamp-2 [&_.truncate]:min-w-0 [&_.truncate]:whitespace-normal [&_.truncate]:break-words text-gray-900 dark:text-gray-50">{c ? <span aria-hidden="true" className="me-2 inline-block size-2.5 rounded-full align-middle" style={{ background: c }} /> : null}{title}</span>{/* a long name goes on two lines, never cut off */}
       {sub ? <span className="pe-9 text-sm text-gray-500 dark:text-gray-400">{sub}</span> : null}
-      {right ? <span className="absolute bottom-3 right-4">{right}</span> : null}
-      {on ? <span className="absolute right-3 top-3 flex size-7 items-center justify-center rounded-full text-white bg-blue-500"><RiCheckLine className="size-4" aria-hidden="true" /></span> : null}
+      {right ? <span className="absolute bottom-3 end-4">{right}</span> : null}
+      {on ? <span className="absolute end-3 top-3 flex size-7 items-center justify-center rounded-full text-white bg-blue-500"><RiCheckLine className="size-4" aria-hidden="true" /></span> : null}
     </button></Card>);
 }
 
@@ -80,17 +81,17 @@ export function Keyboard({ onKey, value }: { onKey: (k: string) => void; value?:
   if (!touchUI()) return null;   // the Call Center types on the computer's keyboard
   const rows = ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"];
   const K = ({ k, label, wide, dark }: { k: string; label?: ReactNode; wide?: string; dark?: boolean }) =>
-    <Button type="button" variant={k === "\n" ? "primary" : "secondary"} onPointerDown={e => e.preventDefault()} onClick={() => { onKey(k); if (k.length === 1) { setUp(false); setOff(false); } }} aria-label={k === "\b" ? "Delete" : k === " " ? "Space" : k === "\n" ? "New line" : k}
+    <Button type="button" variant={k === "\n" ? "primary" : "secondary"} onPointerDown={e => e.preventDefault()} onClick={() => { onKey(k); if (k.length === 1) { setUp(false); setOff(false); } }} aria-label={k === "\b" ? tr("Delete") : k === " " ? tr("Space") : k === "\n" ? tr("New line") : k}
       className={cx("h-14 px-0 text-xl", wide || "flex-1", k !== "\n" && dark && "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-300 hover:dark:bg-gray-800")}>{label ?? k}</Button>;
   // drawn over the screen from the bottom, full width, like a tablet keyboard: the page and its tiles don't move
   return createPortal(
     <div className="pos-kb fixed inset-x-0 bottom-0 z-[70] border-t border-gray-200 bg-gray-50 px-3 pb-3 pt-2.5 shadow-lg dark:border-gray-900 dark:bg-gray-950" onPointerDown={e => e.preventDefault()}>
     <div className="mx-auto max-w-[1200px] space-y-2">
       {rows.map((r, i) => <div key={r} className={cx("flex gap-2", i === 2 && "px-6")}>
-        {i === 3 ? <Button type="button" variant={up ? "primary" : "secondary"} onClick={() => { if (up) { setUp(false); setOff(true); } else { setUp(true); setOff(false); } }} aria-pressed={up} aria-label="Shift" className={cx("h-14 w-20 px-0", !up && "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-300 hover:dark:bg-gray-800")}><RiArrowUpLine className="size-6" aria-hidden="true" /></Button> : null}
+        {i === 3 ? <Button type="button" variant={up ? "primary" : "secondary"} onClick={() => { if (up) { setUp(false); setOff(true); } else { setUp(true); setOff(false); } }} aria-pressed={up} aria-label={tr("Shift")} className={cx("h-14 w-20 px-0", !up && "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-300 hover:dark:bg-gray-800")}><RiArrowUpLine className="size-6" aria-hidden="true" /></Button> : null}
         {r.split("").map(c => { const ch = up ? c.toUpperCase() : c; return <K key={c} k={ch} />; })}
         {i === 3 ? <K k={"\b"} label={<RiDeleteBack2Line className="size-6" aria-hidden="true" />} wide="w-20" dark /> : null}</div>)}
-      <div className="flex gap-2"><K k="," dark wide="w-20" /><K k="-" dark wide="w-20" /><K k=" " label="space" /><K k="." dark wide="w-20" /><K k={"\n"} label="return" dark wide="w-28" /></div>
+      <div className="flex gap-2"><K k="," dark wide="w-20" /><K k="-" dark wide="w-20" /><K k=" " label={tr("space")} /><K k="." dark wide="w-20" /><K k={"\n"} label={tr("return")} dark wide="w-28" /></div>
     </div></div>, document.body);
 }
 
@@ -100,20 +101,21 @@ export function SwipeRow({ enabled, onDelete, onTap, onPlus, actions, menu: menu
   // the buttons over the line: the page can open them (a tap) and close them; otherwise a press and hold opens them
   const [menuS, setMenuS] = useState(false), menu = menuP ?? menuS, setMenu = (v: boolean) => { if (onMenu) onMenu(v); else setMenuS(v); }, hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined), held = useRef(false);
   const row = useRef<HTMLDivElement>(null), shut = () => { setMenu(false); requestAnimationFrame(() => row.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus({ preventScroll: true })); };
+  const rtl = document.documentElement.dir === "rtl";   // right to left: the line moves the other way (dx is along the reading direction: < 0 toward the end)
   const [dx, setDx] = useState(0), st = useRef<{ x: number; y: number; base: number; on: boolean } | null>(null), open = useRef(false), dragged = useRef(false);
   if (!enabled && dx) { open.current = false; setDx(0); }
   return (
     <div className="relative overflow-hidden">
-      {dx > 0 ? <div className="absolute inset-y-0 left-0 flex items-center bg-emerald-500 ps-5 text-base font-semibold text-white" style={{ width: dx }}>{dx >= PLUS ? "+1" : ""}</div> : null}
+      {dx > 0 ? <div className="absolute inset-y-0 start-0 flex items-center bg-emerald-500 ps-5 text-base font-semibold text-white" style={{ width: dx }}>{dx >= PLUS ? "+1" : ""}</div> : null}
       {/* the buttons over the line take focus; the line under them can't be reached until they close (✕ or Escape, then focus goes back to the line) */}
       {menu && actions ? <div className="absolute inset-0 z-10 flex items-center gap-2 bg-white px-3 dark:bg-gray-950" onClick={e => e.stopPropagation()} onKeyDown={e => { if (e.key === "Escape") { e.preventDefault(); shut(); } }}>
         {actions.map((a, k) => <Button key={a.label} autoFocus={k === 0} variant={a.danger ? "destructive" : "secondary"} onClick={() => { setMenu(false); a.onClick(); }} className="h-12 flex-1 text-base">{a.label}</Button>)}
-        <Button variant="ghost" aria-label="Close" onClick={shut} className="size-12 shrink-0 p-0"><RiCloseLine className="size-6" aria-hidden="true" /></Button></div> : null}
-      {dx < 0 ? <Button type="button" variant="destructive" onClick={() => { open.current = false; setDx(0); onDelete(); }} className="absolute inset-y-0 right-0 h-auto gap-1.5 rounded-none border-0 text-base font-semibold" style={{ width: Math.max(SW, -dx) }}><RiDeleteBinLine className="size-5" aria-hidden="true" />{-dx >= FAR ? "Remove" : "Delete"}</Button> : null}
-      <div ref={row} className={cx(className, "cursor-pointer")} inert={menu && actions ? true : undefined} onClick={onTap} style={{ transform: `translateX(${dx}px)`, touchAction: "pan-y" }}
+        <Button variant="ghost" aria-label={tr("Close")} onClick={shut} className="size-12 shrink-0 p-0"><RiCloseLine className="size-6" aria-hidden="true" /></Button></div> : null}
+      {dx < 0 ? <Button type="button" variant="destructive" onClick={() => { open.current = false; setDx(0); onDelete(); }} className="absolute inset-y-0 end-0 h-auto gap-1.5 rounded-none border-0 text-base font-semibold" style={{ width: Math.max(SW, -dx) }}><RiDeleteBinLine className="size-5" aria-hidden="true" />{-dx >= FAR ? tr("Remove") : tr("Delete")}</Button> : null}
+      <div ref={row} className={cx(className, "cursor-pointer")} inert={menu && actions ? true : undefined} onClick={onTap} style={{ transform: `translateX(${rtl ? -dx : dx}px)`, touchAction: "pan-y" }}
         onPointerDown={e => { if (!enabled) return; st.current = { x: e.clientX, y: e.clientY, base: open.current ? -SW : 0, on: false };
           held.current = false; clearTimeout(hold.current); if (actions?.length && !open.current) hold.current = setTimeout(() => { held.current = true; st.current = null; setMenu(true); }, 500); }}
-        onPointerMove={e => { const s = st.current; if (!s) return; const mx = e.clientX - s.x, my = e.clientY - s.y;
+        onPointerMove={e => { const s = st.current; if (!s) return; const mx = (rtl ? -1 : 1) * (e.clientX - s.x), my = e.clientY - s.y;
           if (Math.abs(mx) > 8 || Math.abs(my) > 8) clearTimeout(hold.current);
           if (!s.on) { if (Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my) * 1.5) { s.on = true; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } else return; }
           setDx(Math.max(-FAR - 40, Math.min(onPlus && !s.base ? PLUS + 30 : 0, s.base + mx))); }}
