@@ -45,10 +45,10 @@ export function FxDate({ range = false, from, to = "", onChange, placeholder = "
   const move = (k: number) => setView(v => months ? { y: v.y + k, m: v.m } : { y: v.y + Math.floor((v.m + k) / 12), m: (v.m + k + 12) % 12 });
 
   return (
-    <div className={"relative " + (className || "")}>
+    <div className={"relative shrink-0 " + (className || "w-[224px] max-w-full")}>
       <Popover open={open} onOpenChange={openIt}>
         <PopoverTrigger asChild>
-          <button type="button" className="relative flex h-10 w-full min-w-[224px] items-center rounded-lg border border-gray-400 bg-white py-2 ps-8 pe-2 text-left text-[14px] leading-5 text-gray-900 outline-none focus:border-gray-600 data-[state=open]:border-gray-600 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50">
+          <button type="button" className="relative flex h-10 w-full items-center rounded-lg border border-gray-400 bg-white py-2 ps-8 pe-2 text-left text-[14px] leading-5 text-gray-900 outline-none focus:border-gray-600 data-[state=open]:border-gray-600 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50">
             <MdCalendarToday aria-hidden className="absolute inset-y-0 start-2 my-auto size-5 text-gray-500" />
             <span className={"truncate " + (show ? "" : "text-gray-500")}>{show || placeholder}</span>
           </button>
