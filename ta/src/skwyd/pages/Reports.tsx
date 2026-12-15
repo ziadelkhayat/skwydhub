@@ -54,7 +54,7 @@ const noGift = (o: any) => {
 };
 // the Y axis is as wide as its widest label (the currency and its decimals included), so "$1,000.00" or "LBP 1,500,000" isn't cut off.
 // The top tick can round up past the largest value, so one more character of room; about 7px a character at text-xs.
-const axisW = (vals: number[]) => Math.min(140, Math.max(48, (money(Math.max(0, ...vals.map(v => +v || 0))).length + 1) * 7 + 8));
+const axisW = (vals: number[]) => Math.min(140, Math.max(48, (money(Math.max(0, ...vals.map(v => +v || 0)) * 1.25).length + 1) * 8 + 8));
 const fmt = (v: any, t: string) => t === "m" ? money(v) : t === "p" ? (+v || 0).toFixed(2) + " %" : (+v || 0).toLocaleString("en-US", { maximumFractionDigits: 3 });
 /** a moment as dd-mm-yyyy and 12-hour time, in the business's time zone */
 const dtmIn = (tz: string) => (d?: string) => d ? dmy(bizDateOf(d, tz)) + " " + new Date(d).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz }) : "—";
@@ -323,8 +323,8 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
       {err ? <Callout variant="error" title="Couldn't load the report">{err}</Callout>
         : !B ? <Card className="text-center text-sm text-gray-500 dark:text-gray-400">Loading report…</Card>
         : <>
-          {B.kpis && B.rows.length > 0 && <dl className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">{B.kpis.map(([l, v]) => <Card key={l}>
-            <div className="flex items-center justify-between gap-2"><dt className="text-sm font-medium text-gray-500 dark:text-gray-400">{l}</dt>{delta(l)}</div><dd className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</dd></Card>)}</dl>}
+          {B.kpis && B.rows.length > 0 && <div className="@container"><dl className="mb-6 grid grid-cols-2 gap-4 @2xl:grid-cols-3 @5xl:grid-cols-5">{B.kpis.map(([l, v]) => <Card key={l}>
+            <div className="flex items-center justify-between gap-2"><dt className="text-sm font-medium text-gray-500 dark:text-gray-400">{l}</dt>{delta(l)}</div><dd className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</dd></Card>)}</dl></div>}
           {B.series && B.rows.length > 0 && <Card className="mb-6 p-6">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">Sales By Day</h3><p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{B.series.labels[0]} – {B.series.labels[B.series.labels.length - 1]}{prev ? ` · compared with the ${nDays} days before` : ""}</p>
             <AreaChart className="mt-4 h-64" data={B.series!.labels.map((l: string, i: number) => ({ day: l, Sales: B.series!.values[i] }))} index="day" categories={["Sales"]} colors={["blue"]} valueFormatter={v => money(v)} showLegend={false} yAxisWidth={axisW(B.series!.values)} /></Card>}
@@ -332,8 +332,8 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
             <div className="custom-scrollbar max-w-full overflow-x-auto">
               {!B.rows.length ? <EmptyState text="No data to display" />
                 : <Table className="min-w-full"><TableHead><TableRow>{B.head.map(([l, tip, num]) => <TableHeaderCell key={l} title={tip || undefined} className={(num ? " text-end" : "")}>{l}{tip ? <span className="ms-1 text-gray-500 dark:text-gray-400">ⓘ</span> : null}</TableHeaderCell>)}</TableRow></TableHead>
-                  <TableBody>{B.rows.map((r, i) => <TableRow key={i}>{r.map((c, j) => <TableCell key={j} className={(B.head[j]?.[2] ? " text-end" : j === 0 ? " font-medium text-gray-900 dark:text-gray-50" : "")}>{c}</TableCell>)}</TableRow>)}</TableBody>
-                  {B.foot && <TableFoot><TableRow>{B.foot.map((c, j) => <TableCell key={j} className={"font-semibold text-gray-900 dark:text-gray-50" + (B.head[j]?.[2] ? " text-end" : "")}>{c}</TableCell>)}</TableRow></TableFoot>}</Table>}
+                  <TableBody>{B.rows.map((r, i) => <TableRow key={i}>{r.map((c, j) => <TableCell key={j} className={"whitespace-nowrap" + (B.head[j]?.[2] ? " text-end" : j === 0 ? " font-medium text-gray-900 dark:text-gray-50" : "")}>{c}</TableCell>)}</TableRow>)}</TableBody>
+                  {B.foot && <TableFoot><TableRow>{B.foot.map((c, j) => <TableCell key={j} className={"whitespace-nowrap font-semibold text-gray-900 dark:text-gray-50" + (B.head[j]?.[2] ? " text-end" : "")}>{c}</TableCell>)}</TableRow></TableFoot>}</Table>}
             </div>
           </div>
         </>}
