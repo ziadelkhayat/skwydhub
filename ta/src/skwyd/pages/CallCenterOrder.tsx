@@ -390,7 +390,7 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
       <FitArea box={menuBox} />
       {/* laid out like the POS register: the cart on the left, the menu on the right; windows open over the menu */}
       <div className="fixed inset-0 z-10 flex bg-gray-50 dark:bg-gray-950">
-        <aside className="flex h-full flex-col bg-white shadow-xs dark:bg-gray-950" style={{ width: CC_AREA.cartW }}>
+        <aside className="@container flex h-full flex-col bg-white shadow-xs dark:bg-gray-950" style={{ width: CC_AREA.cartW }}>
           {/* a fixed height: the cart doesn't move when the order's details show or go */}
           <div className="flex h-[58px] shrink-0 items-start gap-2 overflow-hidden px-4 pt-3 text-base">
             <Button type="button" variant="ghost" aria-label={tr("Back to Call Center")} onClick={onClose} className="-ms-1.5 -mt-1 shrink-0 p-2 text-gray-500 dark:text-gray-400"><RiArrowLeftSLine className="size-5 rtl:-scale-x-100" aria-hidden="true" /></Button>
@@ -407,14 +407,14 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
                     <Ic className="size-4" aria-hidden="true" />{t}</Button>)}</PopoverContent></Popover>}
             </div>
               {prevO ? <span className="flex items-center gap-2 ps-[3px] text-sm font-medium leading-4 text-gray-600 dark:text-gray-400"><span className="size-2 shrink-0 rounded-full bg-gray-400 ring-[3px] ring-gray-400/25" />{tr("Past order")}</span> : null}{/* a past order shown in the cart: said under the order type, like a status */}
-              {o && !prevO ? <span className="flex items-center gap-2 ps-[3px] text-sm font-medium leading-4 text-gray-600 dark:text-gray-400"><span className={cx("size-2 shrink-0 rounded-full ring-[3px]", stCol(extraSt(o) || dlvSt(o)?.[0] || stLabel))} />{extraSt(o) || dlvSt(o)?.[0] || stLabel}</span> : null}
+              {o && !prevO ? <span className="flex max-w-full items-center gap-2 ps-[3px] text-sm font-medium leading-4 text-gray-600 dark:text-gray-400"><span className={cx("size-2 shrink-0 rounded-full ring-[3px]", stCol(extraSt(o) || dlvSt(o)?.[0] || stLabel))} /><span className="truncate">{extraSt(o) || dlvSt(o)?.[0] || stLabel}</span></span> : null}
             </div>
             {/* as on the POS: the sales channel with the order source, then the reference (number) with the check; a past order shown in the cart shows its own */}
             {/* the brand with the store under it (the order's own, or what Customer Details saved) */}
             {(() => { const bId = prevO ? prevO.brand_id ?? prevO.brandId : o ? o.brandId : brand, sId = prevO ? prevO.branch_id ?? prevO.branchId : o ? o.branchId : branch;
               const bn = nm(s.brands.find(b => b.id === bId)), sn = nm(s.branches.find(b => b.id === sId));
-              return <div className="min-w-0 max-w-[30%] text-end"><p className="truncate font-semibold text-gray-900 dark:text-gray-50">{bn || "-"}</p><p className="truncate text-sm text-gray-500 dark:text-gray-400">{sn || "-"}</p></div>; })()}
-            {(() => { const so = prevO || o || { channel: "callcenter", source: custShown.source }; return <div className="text-end"><p className="font-semibold text-gray-900 dark:text-gray-50">{tr(chName(so))}</p><p className="text-sm text-gray-500 dark:text-gray-400">{srcName(so) || "-"}</p></div>; })()}
+              return <div className="hidden min-w-0 max-w-[30%] text-end @sm:block"><p className="truncate font-semibold text-gray-900 dark:text-gray-50">{bn || "-"}</p><p className="truncate text-sm text-gray-500 dark:text-gray-400">{sn || "-"}</p></div>; })()}
+            {(() => { const so = prevO || o || { channel: "callcenter", source: custShown.source }; return <div className="hidden text-end @lg:block"><p className="whitespace-nowrap font-semibold text-gray-900 dark:text-gray-50">{tr(chName(so))}</p><p className="whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">{srcName(so) || "-"}</p></div>; })()}
             {prevO ? <div className="text-end"><p className="whitespace-nowrap font-semibold text-gray-900 dark:text-gray-50">{prevO.ref || "—"} <span className="font-semibold text-gray-700 dark:text-gray-300">({prevO.status === "declined" || !prevO.no ? "-" : prevO.no})</span></p>
               <p className="text-sm text-gray-500 dark:text-gray-400">Check {prevO.invoice_no ? String(prevO.invoice_no).padStart(6, "0") : "-"}</p></div>
               : o ? <div className="text-end"><p className="whitespace-nowrap font-semibold text-gray-900 dark:text-gray-50">{o.ref || "—"} <span className="font-semibold text-gray-700 dark:text-gray-300">({o.status === "declined" || !o.no ? "-" : o.no})</span></p>

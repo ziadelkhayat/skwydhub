@@ -79,7 +79,7 @@ export default function CallCenterPage() {
           <Button variant="ghost" type="button" aria-label={tr("Close")} onClick={() => dismiss(er.id)} className="aspect-square p-1 absolute end-2 top-2">×</Button></Callout>; })}</div>}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <span />
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
           <BrandStoreFilters brands={brands} stores={branches} brand={F0.brand} setBrand={v => setF(f => ({ ...f, brand: v }))} store={F0.branch} setStore={v => setF(f => ({ ...f, branch: v }))} />
           <div className="w-44"><DateInput value={F0.date || bizDate(new Date(nowT))} onChange={x => setF(f => ({ ...f, date: x && x !== bizDate(new Date(nowT)) ? x : "" }))} /></div>
           <FilterSelect multiple title={tr("User")} value={F0.user} onChange={v => setF(f => ({ ...f, user: v }))} options={agents.map(n => ({ value: n, label: n }))} />
@@ -87,14 +87,14 @@ export default function CallCenterPage() {
           <Button type="button" onClick={() => nav("/call-center-order")} className="gap-2"><RiPhoneLine className="size-5" />{tr("New Order")}</Button></div>
       </div>
       <FilterPanel noDate open={fOpen} F={PF} opts={opts} onApply={f => { setPF(f); setFOpen(false); }} onClose={() => setFOpen(false)} />
-      <div className="grid grid-cols-1 gap-3 pb-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="@container"><div className="grid grid-cols-1 gap-3 pb-4 @sm:grid-cols-2 @xl:grid-cols-3 @4xl:grid-cols-5">
         {COLS.map(([k, t, desc]) => { const col = colOf(k); return (
           <Card key={k} className="min-w-0 overflow-x-hidden p-3" title={tr(desc)}>
             <div className="mb-3 flex items-center justify-between px-1"><h3 className="text-sm font-medium text-gray-900 dark:text-gray-50">{tr(t)}</h3>
               <TBadge variant={col.length && k === "active" ? "default" : "neutral"}>{col.length}</TBadge></div>
             <div className="space-y-3">{!col.length ? <p className="px-1 py-6 text-center text-sm text-gray-500 dark:text-gray-400">{tr(k === "draft" ? "You don't have drafts" : "You don't have " + t.toLowerCase() + " orders")}</p> : col.map(o => <Tile key={o.id} o={o} tm={tm} bName={bName} brName={brName} onOpen={() => nav("/call-center-order?id=" + o.id)} />)}</div>
           </Card>); })}
-      </div>
+      </div></div>
     </>
   );
 }

@@ -9,6 +9,7 @@ import { bizHm, bizToday, bizYmd, dmy, hm, LS, sb, ymd } from "../lib/sb";
 import { C, F, R, useThemeTick } from "../lib/theme";
 import { SkwydLogo } from "./Logo";
 import { Rich } from "./Work";
+import { ThemeBtn } from "./ThemePick";
 import { Avatar, BackBtn, Btn, Card, Input, Label, Pill, T, TabBar, Tabs, Toast } from "./kit";
 
 type Row = Record<string, any>;
@@ -211,6 +212,7 @@ export function InsightsApp() {
     <SafeAreaView style={{ flex: 1, backgroundColor: C.surface }} edges={["top", "bottom"]}>
       <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10, borderBottomWidth: 1, borderColor: C.line, gap: 8 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ flex: 1 }}><T w="s" size={18}>{title}</T><T size={12} color={C.mut} numberOfLines={1}>{co.name || "Insights"}</T></View>
+          <ThemeBtn size={34} />
           <Btn height={34} label="Sign Out" onPress={async () => { await sb.auth.signOut(); setBr(""); setTab("sales"); setPhase("login"); }} textStyle={{ fontSize: 13 }} /></View>
         {(D.branches || []).length > 1 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>{[["", "All stores"], ...(D.branches || []).map((b: Row) => [b.id, b.name])].map(([k, l]) =>
           <Btn key={k} kind={br === k ? "soft" : "outline"} height={32} label={l} textStyle={{ fontSize: 13 }} style={{ paddingHorizontal: 12 }} accessibilityState={{ selected: br === k }} onPress={() => setBr(k)} />)}</ScrollView> : null}

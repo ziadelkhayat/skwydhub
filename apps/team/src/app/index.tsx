@@ -10,6 +10,7 @@ import { Clock } from "../ui/Clock";
 import { Deliveries, DriverAlert, useDriver } from "../ui/Deliveries";
 import { Avatar, Btn, T, TabBar, Toast } from "../ui/kit";
 import { Login } from "../ui/Login";
+import { ThemeBtn } from "../ui/ThemePick";
 import { Hours, Requests, Schedule } from "../ui/Schedule";
 import { Guides, Tasks } from "../ui/Work";
 
@@ -36,6 +37,7 @@ export default function Index() {
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderColor: C.line }}>
         <Avatar text={ini} />
         <View style={{ flex: 1 }}><T size={12} color={C.mut}>{hello}</T><T w="s" numberOfLines={1}>{me.name}</T></View>
+        <ThemeBtn />
         <Btn height={36} label="Sign Out" onPress={out} />
       </View>
       <View style={{ flex: 1, backgroundColor: C.bg }}>
