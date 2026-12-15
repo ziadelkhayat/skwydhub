@@ -219,19 +219,19 @@ export function StoreForm({ s, row, onClose, inline }: { s: S; row: Row | null; 
   const body = <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 in-[.bo]:mt-0 in-[.bo]:gap-6 in-[.bo]:sm:grid-cols-1">
       <H t="General" />
       <F l="Brand" req><SelectNative value={v.brandId} onChange={e => set("brandId", e.target.value)}><option value="">Choose brand…</option>{brands.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectNative></F>
-      <F l="Store name" req><Input maxLength={60} placeholder="e.g. Hamra" value={v.name} onChange={e => set("name", e.target.value)} /></F>
+      <F l="Name" req><Input maxLength={60} placeholder="e.g. Hamra" value={v.name} onChange={e => set("name", e.target.value)} /></F>
       <F l="Name Localized"><Input dir="auto" maxLength={60} value={v.nameAr} onChange={e => set("nameAr", e.target.value)} /></F>
-      <F l="Reference code" req><Input maxLength={20} placeholder="e.g. B01" value={v.code} onChange={e => set("code", e.target.value)} /></F>
-      <F l="Tax group" help="Used for items that have no tax group of their own."><SelectNative value={v.taxGroup} onChange={e => set("taxGroup", e.target.value)}><option value="">None</option>{s.tax_groups.filter(live).map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</SelectNative></F>
-      <F l="Store tax registration name"><Input maxLength={80} placeholder="Leave empty to use the company's" value={v.taxName} onChange={e => set("taxName", e.target.value)} /></F>
-      <F l="Store tax number"><Input maxLength={40} placeholder="Leave empty to use the company's" value={v.taxNumber} onChange={e => set("taxNumber", e.target.value)} /></F>
+      <F l="Reference" req><Input maxLength={20} placeholder="e.g. B01" value={v.code} onChange={e => set("code", e.target.value)} /></F>
+      <F l="Tax Group" help="Used for items that have no tax group of their own."><SelectNative value={v.taxGroup} onChange={e => set("taxGroup", e.target.value)}><option value="">None</option>{s.tax_groups.filter(live).map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</SelectNative></F>
+      <F l="Store Tax Registration Name"><Input maxLength={80} placeholder="Leave empty to use the company's" value={v.taxName} onChange={e => set("taxName", e.target.value)} /></F>
+      <F l="Store Tax Number"><Input maxLength={40} placeholder="Leave empty to use the company's" value={v.taxNumber} onChange={e => set("taxNumber", e.target.value)} /></F>
       <F l="Phone"><Input maxLength={30} value={v.phone} onChange={e => set("phone", e.target.value)} /></F>
       <F l="Address" full><Input maxLength={160} value={v.address} onChange={e => set("address", e.target.value)} /></F>
-      <F l="Area / city"><Input maxLength={60} placeholder="e.g. Beirut" value={v.city} onChange={e => set("city", e.target.value)} /></F>
+      <F l="Area / City"><Input maxLength={60} placeholder="e.g. Beirut" value={v.city} onChange={e => set("city", e.target.value)} /></F>
       <div className="col-span-full"><F l="Location"><MapPick lat={v.lat} lng={v.lng} set={(a, b) => setV(o => ({ ...o, lat: a, lng: b }))} /></F></div>
       <H t="Business day" />
-      <F l="New business day starts at" help="Sales before this time count on the previous business day. Set it after your closing time, e.g. 03:00 if you close at 2 AM. Must be between 12:00 AM and 11:59 AM."><TimeSel label="Business day starts" maxH={12} v={v.dayStart} set={x => set("dayStart", x)} /></F>
-      <F l="Inventory end of day" help="Inventory transactions after this time are added to the next business day."><TimeSel label="Inventory end of day" v={v.invEnd} set={x => set("invEnd", x)} /></F>
+      <F l="Business Day Starts" help="Sales before this time count on the previous business day. Set it after your closing time, e.g. 03:00 if you close at 2 AM. Must be between 12:00 AM and 11:59 AM."><TimeSel label="Business day starts" maxH={12} v={v.dayStart} set={x => set("dayStart", x)} /></F>
+      <F l="Inventory End of Day" help="Inventory transactions after this time are added to the next business day."><TimeSel label="Inventory end of day" v={v.invEnd} set={x => set("invEnd", x)} /></F>
       <Label className="col-span-full flex cursor-pointer items-start gap-3 text-sm text-gray-700 dark:text-gray-300"><Checkbox className="mt-0.5" checked={v.autoDayEnd} onCheckedChange={(chk) => set("autoDayEnd", chk)} />
         <span>Automatic end of day<span className="block text-xs text-gray-500 dark:text-gray-400">At the start time, if the previous day wasn't ended manually and all its orders are closed, the store's POS ends it automatically.</span></span></Label>
       <H t="Opening hours" />
@@ -255,8 +255,8 @@ export function StoreForm({ s, row, onClose, inline }: { s: S; row: Row | null; 
       <H t="Tags" />
       <div className="col-span-full">{!tagList.length ? <p className="text-sm text-gray-500 dark:text-gray-400">Store tags are created in Manage → Tags.</p> : <div className="flex flex-wrap gap-x-5 gap-y-2">{tagList.map((t: any) => <Label key={t.id} className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={v.tags.includes(t.id)} onCheckedChange={(chk) => set("tags", chk ? [...v.tags, t.id] : v.tags.filter((x: string) => x !== t.id))} />{t.name}</Label>)}</div>}</div>
       <H t="Receipt" />
-      <F l="Receipt header" full><Textarea rows={2} maxLength={300} placeholder="e.g. Welcome to The Wok Hamra" value={v.receiptHeader} onChange={e => set("receiptHeader", e.target.value)} /></F>
-      <F l="Receipt footer" full><Textarea rows={2} maxLength={300} placeholder="e.g. Thank you! Follow us @thewok" value={v.receiptFooter} onChange={e => set("receiptFooter", e.target.value)} /></F>
+      <F l="Receipt Header" full><Textarea rows={2} maxLength={300} placeholder="e.g. Welcome to The Wok Hamra" value={v.receiptHeader} onChange={e => set("receiptHeader", e.target.value)} /></F>
+      <F l="Receipt Footer" full><Textarea rows={2} maxLength={300} placeholder="e.g. Thank you! Follow us @thewok" value={v.receiptFooter} onChange={e => set("receiptFooter", e.target.value)} /></F>
       <H t="Options" />
       <Label className="col-span-full flex cursor-pointer items-center gap-3 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={v.callCenter} onCheckedChange={(chk) => set("callCenter", chk)} />Receive Call Center, Web &amp; API Orders</Label>
       {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}
