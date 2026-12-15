@@ -12,7 +12,7 @@ let LANG: Lang = saved();
 const subs = new Set<() => void>();
 
 /** the pages that are in Arabic so far (their path or the start of it) */
-const TRANSLATED = ["/call-center", "/call-center-order"];
+const TRANSLATED = ["/call-center", "/call-center-order", "/orders", "/order"];
 export const translated = (path: string) => TRANSLATED.some(p => path === p || path.startsWith(p + "/"));
 
 // the open page, read from the address (the back office uses hash routes: #/call-center?id=…), so it is right on the page's first draw;
@@ -44,6 +44,9 @@ const tx = (on: boolean, s: string, vars?: Record<string, string | number>) => {
 export const t = (s: string, vars?: Record<string, string | number>) => tx(arPage(), s, vars);
 /** the frame's text (menu, top bar, search, account menu): always in the user's language */
 export const tf = (s: string, vars?: Record<string, string | number>) => tx(LANG === "ar", s, vars);
+/** the direction for Radix parts that set their own (tab rows, radio groups): a back office page follows its language (as t() does);
+ *  other apps (the ordering site) follow the page's html dir */
+export const uiDir = (): "rtl" | "ltr" => ((location.hash.startsWith("#/") ? arPage() : document.documentElement.dir === "rtl") ? "rtl" : "ltr");
 /** dates and times in the user's language, with the digits 0-9 */
 export const dLoc = () => (arPage() ? "ar-u-nu-latn" : "en-US");
 /** a name from the menu or settings: the Arabic one (Name Localized) in Arabic when it is filled in, else the main one */

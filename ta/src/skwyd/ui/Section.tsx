@@ -32,7 +32,9 @@ export function TabRow({ className, children, ...p }: React.ComponentProps<typeo
   // tabs hidden past an edge: that edge fades and shows a ‹ / › button (the row itself scrolls with no scrollbar, so the cut-off tabs were easy to miss)
   const [edge, setEdge] = React.useState({ l: false, r: false });
   const look = React.useCallback(() => { const ul = nav.current?.querySelector("ul"); if (!ul) return;
-    const l = ul.scrollLeft > 1, r = ul.scrollLeft + ul.clientWidth < ul.scrollWidth - 1; setEdge(e => (e.l === l && e.r === r ? e : { l, r })); }, []);
+    // right to left, the row starts at its right edge and scrollLeft runs from 0 down to minus the hidden width
+    const max = ul.scrollWidth - ul.clientWidth, sl = ul.scrollLeft, rtl = getComputedStyle(ul).direction === "rtl";
+    const l = rtl ? sl > 1 - max : sl > 1, r = rtl ? sl < -1 : sl < max - 1; setEdge(e => (e.l === l && e.r === r ? e : { l, r })); }, []);
   React.useLayoutEffect(() => {
     const ul = nav.current?.querySelector("ul"), a = ul?.querySelector("[data-active]");
     if (ul && a && a !== last.current) { last.current = a;

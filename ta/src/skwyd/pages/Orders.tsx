@@ -23,7 +23,7 @@ import { StatusDot } from "@/pos/ui/StatusDot";
 import { extraSt } from "@/pos/ui/status-lib";
 import { addDay, bizDateOf, cutOf, dayStart, tzOf } from "../ui/date-lib";
 import { ORD_ST, SGRP, TYPE_LBL, bizDateTxt, camel, chkNo, ordRef, srcOf, tel, useBizDate, useOrderOpts } from "./orders-lib";
-import { t as tr } from "@/lib/i18n";
+import { dLoc, nm, t as tr } from "@/lib/i18n";
 
 const ORD_TABS: [string, string][] = [["all", "All"], ["today", "Today"], ["draft", "Draft"], ["pending", "Pending"], ["active", "Active"], ["dispatched", "Dispatched"], ["ahead", "Ahead"], ["online", "API"]];
 const chlOf = (o: any) => chName(o);   // no channel saved = a POS order; a marketplace order shows the aggregator's name
@@ -73,7 +73,7 @@ export default function OrdersPage() {
   const [F, setF] = useState<Record<string, string>>({}), [fOpen, setFOpen] = useState(false);
   const opts = useOrderOpts();
   const chips: { k: string; l: string; v: string; keys: string[] }[] = [
-    ...Object.entries(opts).filter(([k]) => F[k]).map(([k, [l, o]]) => ({ k, l, v: F[k].split(",").map(v => o.find(x => x[0] === v)?.[1] || v).join(", "), keys: [k] })),
+    ...Object.entries(opts).filter(([k]) => F[k]).map(([k, [l, o]]) => ({ k, l, v: F[k].split(",").map(v => tr(o.find(x => x[0] === v)?.[1] || v)).join(", "), keys: [k] })),
     ...([["ref", "Reference"], ["num", "Number"], ["cust", "Customer"], ["rnotes", "Receipt notes"], ["knotes", "Kitchen notes"]] as const).filter(([k]) => String(F[k] || "").trim()).map(([k, l]) => ({ k, l, v: F[k], keys: [k] })),
   ];
   const nF = chips.length;
@@ -94,8 +94,8 @@ export default function OrdersPage() {
         all.push(...r.data.map(camel)); if (r.data.length < 1000) break;
       }
       downloadCsv("Orders", cols.map(c => c.title), all.slice(0, EXPORT_MAX).map(o => cols.map(c => String(c.value?.(o) ?? ""))));
-      if (all.length >= EXPORT_MAX) toast(`Export stops at ${EXPORT_MAX.toLocaleString("en-US")} orders. Pick a shorter date range to get the rest.`, "error");
-    } catch (e: any) { toast("Couldn't export: " + (e?.message || e), "error"); }
+      if (all.length >= EXPORT_MAX) toast(tr("Export stops at {n} orders. Pick a shorter date range to get the rest.", { n: EXPORT_MAX.toLocaleString("en-US") }), "error");
+    } catch (e: any) { toast(tr("Couldn't export: ") + (e?.message || e), "error"); }
     setExporting(false);
   }
 
@@ -118,20 +118,20 @@ export default function OrdersPage() {
   }, []);
 
   const sub = "block text-xs text-gray-500 dark:text-gray-400";
-  const store = (o: any) => branches.find(b => b.id === o.branchId)?.name || "—";
+  const store = (o: any) => nm(branches.find(b => b.id === o.branchId)) || "—";
   const cols: DTColumn<any>[] = [
-    { id: "ref", title: "Reference", value: o => ordRef(o), cell: o => <span className="font-medium text-gray-900 dark:text-gray-50">{ordRef(o)}</span>, hideable: false },
+    { id: "ref", title: "Reference", value: o => ordRef(o), cell: o => <span className="font-medium text-gray-900 dark:text-gray-50">{tr(ordRef(o))}</span>, hideable: false },
     { id: "chk", title: "Check Number", value: o => chkNo(o) },
     { id: "no", title: "Order", value: o => +o.no || 0, cell: o => o.no || "—" },
-    { id: "store", title: "Store", value: store, cell: o => brands.length > 1 ? <>{brands.find(b => b.id === o.brandId)?.name || "—"}<span className={sub}>{store(o)}</span></> : <>{store(o)}</> },   // the brand large, the store under it
+    { id: "store", title: "Store", value: store, cell: o => brands.length > 1 ? <>{nm(brands.find(b => b.id === o.brandId)) || "—"}<span className={sub}>{store(o)}</span></> : <>{store(o)}</> },   // the brand large, the store under it
     { id: "cust", title: "Customer", value: o => o.customerName || "", cell: o => <><span className="block font-medium text-gray-900 dark:text-gray-50">{o.customerName || "—"}</span>{o.phone && <span className={sub}>{tel(o.phone)}</span>}</> },
     { id: "status", title: "Status", value: o => extraSt(o) || ORD_ST[o.status] || o.status, cell: o => <StatusDot label={extraSt(o) || ORD_ST[o.status] || o.status} /> },
-    { id: "type", title: "Order Type", value: o => TYPE_LBL[o.type] || o.type || "", cell: o => <>{TYPE_LBL[o.type] || o.type || "—"}{o.type === "dinein" && o.table && <span className={sub}>{/^\d+$/.test(String(o.table).trim()) ? "Table " + String(o.table).trim() : o.table}</span>}</> },
+    { id: "type", title: "Order Type", value: o => TYPE_LBL[o.type] || o.type || "", cell: o => <>{tr(TYPE_LBL[o.type] || o.type || "—")}{o.type === "dinein" && o.table && <span className={sub}>{/^\d+$/.test(String(o.table).trim()) ? tr("Table {n}", { n: String(o.table).trim() }) : o.table}</span>}</> },
     { id: "dlv", title: "Delivery Status", value: o => DLV[dlvOf(o)]?.[0] || "", cell: o => { const k = dlvOf(o); return k ? <><StatusDot label={DLV[k][0]} />{o.driverName && <span className={sub}>{o.driverName}</span>}</> : "—"; } },
-    { id: "channel", title: "Sales Channel", value: o => chlOf(o), cell: o => chlOf(o) || "—" },
+    { id: "channel", title: "Sales Channel", value: o => chlOf(o), cell: o => tr(chlOf(o)) || "—" },
     { id: "source", title: "Order Source", value: o => srcOf(o) || "", cell: o => srcOf(o) || "—" },
     { id: "bdate", title: "Business Date", value: o => bizDate(o), cell: o => bizDateTxt(bizDate(o)) },
-    { id: "opened", title: "Opened At", value: o => o.createdAt, cell: o => <>{bizDateTxt(bizDateOf(o.createdAt, tz))}<span className={sub}>{new Date(o.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz })}</span></> },
+    { id: "opened", title: "Opened At", value: o => o.createdAt, cell: o => <>{bizDateTxt(bizDateOf(o.createdAt, tz))}<span className={sub}>{new Date(o.createdAt).toLocaleTimeString(dLoc(), { hour: "numeric", minute: "2-digit", timeZone: tz })}</span></> },
     { id: "pay", title: "Payment Type", value: o => o.payment?.method || "", cell: o => o.payment?.method || "—" },
     { id: "total", title: "Total", num: true, value: o => +o.total || 0, cell: o => <span className="font-medium text-gray-900 dark:text-gray-50">{money(o.total)}</span> },
   ];
@@ -139,24 +139,24 @@ export default function OrdersPage() {
   // Tremor dashboard template "Details" page: filter bar + data table + pagination (rows are paged on the server)
   return (
     <>
-      <PageBreadcrumb pageTitle="Orders" />
+      <PageBreadcrumb pageTitle={tr("Orders")} />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         {/* the order tabs in the same look as the Dashboard tabs (General, Brands, Stores…) */}
-        <div className="min-w-0 max-w-full self-start"><TabRow className="self-start shadow-none">{ORD_TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => { setTab(k); setPage(1); }}>{l}</button></TabNavigationLink>)}</TabRow></div>
+        <div className="min-w-0 max-w-full self-start"><TabRow className="self-start shadow-none">{ORD_TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => { setTab(k); setPage(1); }}>{tr(l)}</button></TabNavigationLink>)}</TabRow></div>
         <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
-            <FilterSelect multiple title="Brand" value={F.brand || ""} onChange={v => { setF({ ...F, brand: v, branch: selList(F.branch || "").filter(id => inSel(v, branches.find(b => b.id === id)?.brandId)).join(",") }); setPage(1); }} all="All Brands" options={brands.filter(b => !b.deleted).map(b => ({ value: String(b.id), label: String(b.name) }))} />
-            <FilterSelect multiple title="Store" value={F.branch || ""} onChange={v => { setF({ ...F, branch: v }); setPage(1); }} all="All Stores" options={branches.filter(b => !b.deleted && inSel(F.brand || "", b.brandId)).map(b => ({ value: String(b.id), label: String(b.name) }))} />
+            <FilterSelect multiple title={tr("Brand")} value={F.brand || ""} onChange={v => { setF({ ...F, brand: v, branch: selList(F.branch || "").filter(id => inSel(v, branches.find(b => b.id === id)?.brandId)).join(",") }); setPage(1); }} all="All Brands" options={brands.filter(b => !b.deleted).map(b => ({ value: String(b.id), label: nm(b) }))} />
+            <FilterSelect multiple title={tr("Store")} value={F.branch || ""} onChange={v => { setF({ ...F, branch: v }); setPage(1); }} all="All Stores" options={branches.filter(b => !b.deleted && inSel(F.brand || "", b.brandId)).map(b => ({ value: String(b.id), label: nm(b) }))} />
             <div className="w-60"><RangeInput from={F.from || ""} to={F.to || ""} onChange={(a, b) => { setF(x => { const n = { ...x }; if (a) { n.from = a; n.to = b || a; } else { delete n.from; delete n.to; } return n; }); setPage(1); }} /></div>
-            <Button type="button" variant="secondary" className="gap-2 h-[30px] py-1" onClick={() => setFOpen(true)}><RiFilter3Line className="size-4" />Filters{nF ? <Badge className="ms-1">{nF}</Badge> : null}</Button>
-        <Button type="button" variant="secondary" className="gap-2 gap-x-2 px-2 py-1.5 text-xs" disabled={exporting || !count} onClick={() => void exportAll()}><RiDownloadLine className="size-4 shrink-0" aria-hidden="true" />{exporting ? "Exporting…" : "Export"}</Button></div>
+            <Button type="button" variant="secondary" className="gap-2 h-[30px] py-1" onClick={() => setFOpen(true)}><RiFilter3Line className="size-4" />{tr("Filters")}{nF ? <Badge className="ms-1">{nF}</Badge> : null}</Button>
+        <Button type="button" variant="secondary" className="gap-2 gap-x-2 px-2 py-1.5 text-xs" disabled={exporting || !count} onClick={() => void exportAll()}><RiDownloadLine className="size-4 shrink-0" aria-hidden="true" />{tr(exporting ? "Exporting…" : "Export")}</Button></div>
       </div>
       {/* the filters in use, each removable; all of them are set in the Filters side panel */}
       {chips.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-1.5">
-        {chips.map(c => <span key={c.k} className="flex items-center gap-1 rounded-md bg-gray-100 py-1 ps-2.5 pe-1 text-xs text-gray-700 dark:bg-gray-900 dark:text-gray-300">{c.l}: <b className="font-semibold">{c.v}</b>
-          <Button type="button" variant="ghost" aria-label={"Remove " + c.l + " filter"} className="rounded border-0 px-1 py-0 text-xs font-normal text-gray-500 hover:bg-gray-200 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800" onClick={() => { setF(f => { const n = { ...f }; c.keys.forEach(k => delete n[k]); return n; }); setPage(1); }}>×</Button></span>)}
-        <Button type="button" variant="ghost" className="h-7 px-2 text-xs" onClick={() => { setF(f => keepOut(f)); setPage(1); }}>Clear all</Button>
+        {chips.map(c => <span key={c.k} className="flex items-center gap-1 rounded-md bg-gray-100 py-1 ps-2.5 pe-1 text-xs text-gray-700 dark:bg-gray-900 dark:text-gray-300">{tr(c.l)}: <b className="font-semibold">{c.v}</b>
+          <Button type="button" variant="ghost" aria-label={tr("Remove {x} filter", { x: tr(c.l) })} className="rounded border-0 px-1 py-0 text-xs font-normal text-gray-500 hover:bg-gray-200 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800" onClick={() => { setF(f => { const n = { ...f }; c.keys.forEach(k => delete n[k]); return n; }); setPage(1); }}>×</Button></span>)}
+        <Button type="button" variant="ghost" className="h-7 px-2 text-xs" onClick={() => { setF(f => keepOut(f)); setPage(1); }}>{tr("Clear all")}</Button>
       </div>}
-      {err ? <p className="py-6 text-sm text-red-600">Couldn't load orders: {err}</p> : (
+      {err ? <p className="py-6 text-sm text-red-600 dark:text-red-500">{tr("Couldn't load orders:")} {err}</p> : (
         <DataTable<any>
           data={rows}
           columns={cols}
@@ -166,7 +166,7 @@ export default function OrdersPage() {
           onRowClick={o => openWin("/order?id=" + o.id)}
           rowActions={[{ label: "Open", onSelect: o => openWin("/order?id=" + o.id) }]}
           searchEnd
-          empty={<EmptyState text={loading ? "Loading orders…" : q ? "No orders match these filters." : tab === "today" ? "You don't have orders today" : "You don't have orders here"} />}
+          empty={<EmptyState text={tr(loading ? "Loading orders…" : q ? "No orders match these filters." : tab === "today" ? "You don't have orders today" : "You don't have orders here")} />}
           pageSize={PER}
         />
       )}
