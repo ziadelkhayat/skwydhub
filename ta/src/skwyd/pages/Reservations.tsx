@@ -150,7 +150,7 @@ function ResForm({ r, s, tz, day, by, onClose }: { r: Row | null; s: S; tz: stri
           <F l={tr("Table Kept For")} help={tr("Minutes, from the booked time.")}><Input type="number" inputMode="numeric" min={15} max={720} step={15} value={v.minutes} onChange={e => set("minutes", e.target.value)} /></F>
           <F l={tr("Name")}><Input maxLength={120} value={v.name} onChange={e => set("name", e.target.value)} /></F>
           <F l={tr("Phone")}><Input type="tel" maxLength={40} value={v.phone} onChange={e => set("phone", e.target.value)} /></F>
-          {missed > 0 && <Callout className="col-span-full" variant="warning" title={missed === 1 ? tr("This guest missed 1 booking in the last 12 months.") : tr("This guest missed {n} bookings in the last 12 months.", { n: missed })} />}
+          {missed > 0 && <Callout role="status" className="col-span-full" variant="warning" title={missed === 1 ? tr("This guest missed 1 booking in the last 12 months.") : tr("This guest missed {n} bookings in the last 12 months.", { n: missed })} />}
           <F l={tr("Tables")} full help={!v.br ? tr("Pick the store first.") : !tables.length ? tr("This store has no tables yet (Manage → Stores → the store → Sections & Tables). The booking can still be made.") : tr("None picked: any free table.") + (seats ? " " + tr("Picked tables seat {n}.", { n: seats }) : "")}>
             {tables.length ? <div className="space-y-2">{secs.map(sec => <div key={sec || "-"}>{secs.length > 1 && <p className="mb-1 text-xs font-medium text-gray-500 dark:text-gray-400">{sec || tr("Other")}</p>}
               <div className="flex flex-wrap gap-1.5">{tables.filter(t => t.section === sec).map(t => { const on = tbl.includes(t.name);
