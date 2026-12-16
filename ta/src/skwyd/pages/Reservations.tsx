@@ -70,7 +70,7 @@ export default function ReservationsPage() {
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
           <div className="flex items-center gap-1.5">
             <Button type="button" variant="secondary" aria-label={tr("Day before")} className="size-9 p-0" onClick={() => setDay(addDay(d, -1))}><RiArrowLeftSLine className="size-5 rtl:-scale-x-100" aria-hidden="true" /></Button>
-            <div className="w-40"><DateInput value={d} onChange={v => setDay(v || "")} /></div>
+            <div className="w-40"><DateInput value={d} onChange={v => setDay(v || "")} aria-label={tr("Day")} /></div>
             <Button type="button" variant="secondary" aria-label={tr("Day after")} className="size-9 p-0" onClick={() => setDay(addDay(d, 1))}><RiArrowRightSLine className="size-5 rtl:-scale-x-100" aria-hidden="true" /></Button>
             {d !== today(tz) && <Button type="button" variant="ghost" onClick={() => setDay("")}>{tr("Today")}</Button>}
           </div>
