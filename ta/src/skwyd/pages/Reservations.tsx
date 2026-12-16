@@ -208,7 +208,7 @@ function BookSettings({ s, onClose }: { s: S; onClose: () => void }) {
           <F l="Largest Party Online" help="Bigger groups are asked to call."><Input type="number" inputMode="numeric" min={1} max={500} value={v.maxParty} onChange={e => set("maxParty", e.target.value)} /></F>
           <F l="Guests at Once, per Store" help="A time is full when bookings then reach this. Empty: no limit."><Input type="number" inputMode="numeric" min={0} placeholder="No limit" value={v.maxGuests} onChange={e => set("maxGuests", e.target.value)} /></F>
           <F l="Book at Least" help="Minutes before the time."><Input type="number" inputMode="numeric" min={0} max={10080} step={15} value={v.lead} onChange={e => set("lead", e.target.value)} /></F>
-          <F l="Book up To" help="Days ahead."><Input type="number" inputMode="numeric" min={1} max={180} value={v.days} onChange={e => set("days", e.target.value)} /></F>
+          <F l="Book up to" help="Days ahead."><Input type="number" inputMode="numeric" min={1} max={180} value={v.days} onChange={e => set("days", e.target.value)} /></F>
           <F l="Note for Customers" full><Textarea rows={2} maxLength={500} placeholder="e.g. We keep tables for 15 minutes after the booked time." value={v.note} onChange={e => set("note", e.target.value)} /></F>
           <div className="col-span-full border-t border-gray-200 pt-5 dark:border-gray-800"><h3 className="font-semibold text-gray-900 dark:text-gray-50">Emails</h3>
             <p className="mt-1 text-gray-500 dark:text-gray-400">For online bookings. Customers who signed in with a phone number and gave no email don't get them.</p></div>
@@ -218,7 +218,7 @@ function BookSettings({ s, onClose }: { s: S; onClose: () => void }) {
           <F l="Reminder" help="Not sent for a booking made within this time.">
             <SelectNative value={v.remind} disabled={v.mailCustomer === false} onChange={e => set("remind", e.target.value)}>
               {[["0", "No reminder"], ["1", "1 hour before"], ["2", "2 hours before"], ["3", "3 hours before"], ["6", "6 hours before"], ["24", "1 day before"]].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</SelectNative></F>
-          <F l="Tell the Store At" help="Email addresses, separated by commas (up to 5): new online bookings, and ones the customer cancels.">
+          <F l="Tell the Store at" help="Email addresses, separated by commas (up to 5): new online bookings, and ones the customer cancels.">
             <Input type="text" inputMode="email" autoComplete="off" placeholder="bookings@example.com" value={v.mails} onChange={e => set("mails", e.target.value)} /></F>
           <p className="col-span-full text-gray-500 dark:text-gray-400">Times follow each store's opening hours (Manage → Stores), with the last one 30 minutes before closing.</p>
           {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}

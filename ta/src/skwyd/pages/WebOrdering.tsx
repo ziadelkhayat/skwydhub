@@ -144,7 +144,7 @@ export default function WebOrderingPage() {
                 <Toggle pressed={on} key={n} onClick={() => { up("theme", { ...th, accent: a, bg: b }); }} className="h-auto min-h-9 py-2 flex items-center gap-2">
                   <span className={cx("size-4 rounded-full ring-2", b === "dark" ? "ring-gray-800" : b === "warm" ? "ring-amber-100" : "ring-gray-100")} style={{ background: a }} /><span className="text-gray-700 dark:text-gray-300">{n}</span></Toggle>); })}</div>
               <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <F l="Brand color"><div className="flex gap-3"><Input type="color" aria-label="Brand color" value={/^#[\da-f]{6}$/i.test(acc) ? acc : "#007AFF"} onChange={e => up("theme.accent", e.target.value)} className="w-14 shrink-0" inputClassName="h-9 cursor-pointer p-1" />
+                <F l="Brand Color"><div className="flex gap-3"><Input type="color" aria-label="Brand color" value={/^#[\da-f]{6}$/i.test(acc) ? acc : "#007AFF"} onChange={e => up("theme.accent", e.target.value)} className="w-14 shrink-0" inputClassName="h-9 cursor-pointer p-1" />
                   <Input maxLength={7} spellCheck={false} value={acc} onChange={e => up("theme.accent", e.target.value)} className="flex-1" /></div></F></div>
               <div className="mt-5 space-y-5"><F l="Background"><Radios value={th.bg || "light"} set={v => up("theme.bg", v)} opts={[["light", "Light"], ["warm", "Warm"], ["dark", "Dark"], ["auto", "Same As Device"]]} /></F>
                 <F l="Corners"><Radios value={th.radius || "round"} set={v => up("theme.radius", v)} opts={[["round", "Rounded"], ["soft", "Soft"], ["sharp", "Sharp"]]} /></F></div>
@@ -152,7 +152,7 @@ export default function WebOrderingPage() {
             <Card title="Header">
               <F l="Style"><Radios value={th.header === "minimal" ? "minimal" : "cover"} set={v => up("theme.header", v)} opts={[["cover", "Cover photo", "Photo or brand gradient"], ["minimal", "Minimal", "No banner"]]} /></F>
               <div className="mt-5 space-y-5"><F l="Logo"><ImageField value={th.logo || ""} onChange={v => up("theme.logo", v)} hint="Square works best." /></F>
-                <F l="Cover photo"><ImageField wide value={th.cover || ""} onChange={v => up("theme.cover", v)} hint="Wide photo, e.g. 1600 × 600." /></F></div>
+                <F l="Cover Photo"><ImageField wide value={th.cover || ""} onChange={v => up("theme.cover", v)} hint="Wide photo, e.g. 1600 × 600." /></F></div>
             </Card>
             <Card title="Language" note="What customers see first. They can switch with the button at the top of the page."><Radios value={c.lang === "ar" ? "ar" : "en"} set={v => up("lang", v)} opts={[["en", "English"], ["ar", "Arabic", "Right to left"]]} /></Card>
             <Card title="Menu layout"><Radios value={th.layout && th.layout !== "compact" ? th.layout : "grid"} set={v => up("theme.layout", v)} opts={[["grid", "Grid", "Big photos in cards"], ["list", "List", "Text with a photo on the side"]]} /></Card>
@@ -163,13 +163,13 @@ export default function WebOrderingPage() {
             <Card title="Scheduling">
               <Tg on={!!co.schedule} set={v => up("checkout.schedule", v)} l="Let customers order ahead" note="They can pick a later time, even while the store is closed." />
               <div className="mt-2 grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <F l="Days ahead"><SelectNative value={co.scheduleDays ?? 3} onChange={e => up("checkout.scheduleDays", +e.target.value)}>{[0, 1, 2, 3, 5, 7, 14].map(n => <option key={n} value={n}>{n ? n + (n > 1 ? " days" : " day") : "Today only"}</option>)}</SelectNative></F>
-                <F l="Time slots every"><SelectNative value={co.slot || 30} onChange={e => up("checkout.slot", +e.target.value)}>{[15, 30, 60].map(n => <option key={n} value={n}>{n} min</option>)}</SelectNative></F></div></Card>
+                <F l="Days Ahead"><SelectNative value={co.scheduleDays ?? 3} onChange={e => up("checkout.scheduleDays", +e.target.value)}>{[0, 1, 2, 3, 5, 7, 14].map(n => <option key={n} value={n}>{n ? n + (n > 1 ? " days" : " day") : "Today only"}</option>)}</SelectNative></F>
+                <F l="Time Slots Every"><SelectNative value={co.slot || 30} onChange={e => up("checkout.slot", +e.target.value)}>{[15, 30, 60].map(n => <option key={n} value={n}>{n} min</option>)}</SelectNative></F></div></Card>
             <Card title="Payment" note="Paid when the order is handed over.">
               <div className="divide-y divide-gray-200 dark:divide-gray-800"><Tg on={(co.pay || {}).cash !== false} set={v => up("checkout.pay.cash", v)} l="Cash" note="On delivery or at the counter." />
                 <Tg on={!!(co.pay || {}).card} set={v => up("checkout.pay.card", v)} l="Card" note="Card machine on delivery or at the counter." /></div></Card>
             <Card title="Customer details">
-              <F l="Ask for email"><Radios value={co.email === "optional" || co.email === "required" ? "optional" : "off"} set={v => up("checkout.email", v)} opts={[["off", "Don't ask"], ["optional", "Optional"]]} /></F>
+              <F l="Ask for Email"><Radios value={co.email === "optional" || co.email === "required" ? "optional" : "off"} set={v => up("checkout.email", v)} opts={[["off", "Don't ask"], ["optional", "Optional"]]} /></F>
               <div className="mt-2 divide-y divide-gray-200 dark:divide-gray-800"><Tg on={co.notes !== false} set={v => up("checkout.notes", v)} l="Notes for the kitchen" note="A free-text box on checkout." />
                 <Tg on={!!co.whatsapp} set={v => up("checkout.whatsapp", v)} l="“Send on WhatsApp” button" note="After ordering, customers can send the order to the store's WhatsApp." /></div>
               <div className="mt-3">{inp("checkout.terms", "Checkout message", "e.g. Orders over USD 100 need a call to confirm")}</div></Card>

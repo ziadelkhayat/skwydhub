@@ -236,7 +236,7 @@ export function PhoneField({ value, onChange, disabled, autoFocus }: { value: st
   const local = (v: string) => { const d = v.replace(/[^\d+]/g, ""); if (d.startsWith("+")) return onChange(d); onChange(d ? cc + d.replace(/^0+/, "") : ""); };
   return (
     <div className="flex gap-2">
-      <div className="w-52 shrink-0"><F l={tr("Country code")}><DialPick top={CC} disabled={disabled} value={cc} onChange={k => { setCc(k); if (n) onChange(k + n.replace(/^0+/, "")); }} /></F></div>
+      <div className="w-52 shrink-0"><F l={tr("Country Code")}><DialPick top={CC} disabled={disabled} value={cc} onChange={k => { setCc(k); if (n) onChange(k + n.replace(/^0+/, "")); }} /></F></div>
       <div className="min-w-0 flex-1"><F l={tr("Customer Phone")} req><Input id="cust-phone" type="tel" inputMode="tel" disabled={disabled} autoFocus={autoFocus} value={n} onChange={e => local(e.target.value)} aria-invalid={!!n && !phoneOk(value) ? true : undefined} inputClassName="h-9" hasError={!!n && !phoneOk(value) ? true : undefined} /></F></div></div>);
 }
 

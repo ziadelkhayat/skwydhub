@@ -49,7 +49,7 @@ export const AR: Record<string, string> = {
   // order screen
   "Back": "رجوع", "Back to Call Center": "العودة إلى مركز الاتصال", "Add customer": "إضافة عميل", "Customer Details": "بيانات العميل", "Insights": "معلومات العميل",
   "Type the customer's phone to see their orders and details.": "اكتب رقم هاتف العميل لعرض طلباته وبياناته.",
-  "Customer Phone": "هاتف العميل", "Country code": "رمز الدولة", "Customer Name": "اسم العميل", "Order Source": "مصدر الطلب", "Choose…": "اختر…", "Choose": "اختر",
+  "Customer Phone": "هاتف العميل", "Country code": "رمز الدولة", "Country Code": "رمز الدولة", "Customer Name": "اسم العميل", "Order Source": "مصدر الطلب", "Choose…": "اختر…", "Choose": "اختر",
   "Search country or code": "ابحث عن دولة أو رمز", "No country found": "لم يتم العثور على دولة",
   "Save": "حفظ", "Save Draft": "حفظ كمسودة", "Send Order": "إرسال الطلب", "Send Changes": "إرسال التعديلات", "Sending…": "جارٍ الإرسال…",
   "Subtotal": "المجموع الفرعي", "Tax": "الضريبة", "Total": "الإجمالي", "Rounding": "التقريب", "Discount": "الخصم", "Discount ·": "الخصم ·", "Free": "مجاني",

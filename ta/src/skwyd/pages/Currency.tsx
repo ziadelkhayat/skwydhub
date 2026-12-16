@@ -76,10 +76,10 @@ export default function CurrencyPage() {
           <div className="mb-5 flex items-center justify-between gap-4"><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">Main Currency</h3>
             {admin && <Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button>}</div>
           <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-3">
-            <F l="Main currency" req help={locked ? "Set when the business was created. It can't be changed." : undefined}>
+            <F l="Main Currency" req help={locked ? "Set when the business was created. It can't be changed." : undefined}>
               <SelectNative disabled={!admin || locked} value={d.currency} onChange={e => setD((o: any) => ({ ...o, currency: e.target.value, currencySymbol: "", currency2: o.currency2 === e.target.value ? "" : o.currency2 }))}>{CURRENCIES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
-            <F l="Main currency symbol" req><SelectNative disabled={!admin} value={d.currencySymbol} onChange={e => set("currencySymbol", e.target.value)}><option value="">Choose…</option>{syms(d.currency, d.currencySymbol).map(s => <option key={s}>{s}</option>)}</SelectNative></F>
-            <F l="Main currency decimals" req><SelectNative disabled={!admin} value={d.priceDecimals} onChange={e => set("priceDecimals", +e.target.value)}>{[0, 1, 2].map(n => <option key={n} value={n}>{n}</option>)}</SelectNative></F>
+            <F l="Main Currency Symbol" req><SelectNative disabled={!admin} value={d.currencySymbol} onChange={e => set("currencySymbol", e.target.value)}><option value="">Choose…</option>{syms(d.currency, d.currencySymbol).map(s => <option key={s}>{s}</option>)}</SelectNative></F>
+            <F l="Main Currency Decimals" req><SelectNative disabled={!admin} value={d.priceDecimals} onChange={e => set("priceDecimals", +e.target.value)}>{[0, 1, 2].map(n => <option key={n} value={n}>{n}</option>)}</SelectNative></F>
           </div>
           <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">Menu prices, totals and reports are in the main currency.</p>
           <div className="mt-6 grid grid-cols-1 items-start gap-4 xl:grid-cols-2"><QuickTender code={d.currency} list={qt[1]} set={l => setQt(q => ({ ...q, 1: l }))} admin={admin} />
@@ -90,10 +90,10 @@ export default function CurrencyPage() {
             {admin && (on2 ? <div className="flex gap-3"><Button type="button" variant="secondary" onClick={off2}>Deactivate</Button><Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></div> : <Button type="button" onClick={() => setOn2(true)}>Activate</Button>)}</div>
           {!on2 ? <p className="text-sm text-gray-500 dark:text-gray-400">The secondary currency is off: the POS and web ordering show prices and totals in the main currency only. Activate it to add one.</p> : <>
             <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
-              <F l="Secondary currency" req><SelectNative disabled={!admin} value={d.currency2} onChange={e => setD((o: any) => ({ ...o, currency2: e.target.value, currencySymbol2: "" }))}><option value="">Choose…</option>{CURRENCIES.filter(([k]) => k !== d.currency).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
-              <F l="Secondary currency symbol" req><SelectNative disabled={!admin || !d.currency2} value={d.currencySymbol2} onChange={e => set("currencySymbol2", e.target.value)}><option value="">Choose…</option>{d.currency2 && syms(d.currency2, d.currencySymbol2).map(s => <option key={s}>{s}</option>)}</SelectNative></F>
+              <F l="Secondary Currency" req><SelectNative disabled={!admin} value={d.currency2} onChange={e => setD((o: any) => ({ ...o, currency2: e.target.value, currencySymbol2: "" }))}><option value="">Choose…</option>{CURRENCIES.filter(([k]) => k !== d.currency).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</SelectNative></F>
+              <F l="Secondary Currency Symbol" req><SelectNative disabled={!admin || !d.currency2} value={d.currencySymbol2} onChange={e => set("currencySymbol2", e.target.value)}><option value="">Choose…</option>{d.currency2 && syms(d.currency2, d.currencySymbol2).map(s => <option key={s}>{s}</option>)}</SelectNative></F>
               <F l={`Exchange rate (1 ${d.currency} =)`} req><Input type="number" min="0" step="any" disabled={!admin} placeholder="e.g. 89500" value={d.rate2} onChange={e => set("rate2", e.target.value)} /></F>
-              <F l="Secondary currency decimals" req><SelectNative disabled={!admin} value={d.decimals2} onChange={e => set("decimals2", +e.target.value)}>{[0, 1, 2].map(n => <option key={n} value={n}>{n}</option>)}</SelectNative></F>
+              <F l="Secondary Currency Decimals" req><SelectNative disabled={!admin} value={d.decimals2} onChange={e => set("decimals2", +e.target.value)}>{[0, 1, 2].map(n => <option key={n} value={n}>{n}</option>)}</SelectNative></F>
             </div>
             <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">Shown next to totals in the POS, on receipts, in the call center and online. The cashier can take cash in either currency, or both, and the change is shown in both.</p>
             {d.currency2 && <div className="mt-6 grid grid-cols-1 items-start gap-4 xl:grid-cols-2"><QuickTender code={d.currency2} list={qt[2]} set={l => setQt(q => ({ ...q, 2: l }))} admin={admin} />
