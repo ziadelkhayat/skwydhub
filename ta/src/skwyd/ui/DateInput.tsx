@@ -9,8 +9,10 @@ import { ar } from "date-fns/locale";
 
 const toDate = (v: string) => v ? new Date(v + "T12:00:00") : undefined;
 
-export function DateInput({ value, onChange, placeholder = "dd-mm-yyyy" }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
-  return <DatePicker value={toDate(value)} onChange={d => onChange(d ? iso(d) : "")} placeholder={placeholder} enableYearNavigation align="start" className="w-full" locale={arPage() ? ar : undefined} />;
+// "aria-label": the field's name for screen readers (F passes its label), read with the date picked; without it the picker is read by its text alone
+export function DateInput({ value, onChange, placeholder = "dd-mm-yyyy", "aria-label": label }: { value: string; onChange: (v: string) => void; placeholder?: string; "aria-label"?: string }) {
+  return <DatePicker value={toDate(value)} onChange={d => onChange(d ? iso(d) : "")} placeholder={placeholder} enableYearNavigation align="start" className="w-full" locale={arPage() ? ar : undefined}
+    aria-label={label && (value ? label + ", " + value.split("-").reverse().join("-") : label)} />;   // the name with the date picked (dd-mm-yyyy)
 }
 
 /** the company's business date today (its day end and time zone) */

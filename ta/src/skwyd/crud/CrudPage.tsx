@@ -381,7 +381,7 @@ function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) =
   if (f.t === "pin") return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>{label}
     <div className="flex gap-3"><Input id={id} hasError={bad} inputMode="numeric" maxLength={5} placeholder={f.ph ? tr(f.ph) : tr("5 digits")} value={v || ""} onChange={e => set(e.target.value.replace(/\D/g, "").slice(0, 5))} className="flex-1" />
       <Button variant="secondary" type="button" className="h-9" onClick={() => set(String(Math.floor(10000 + Math.random() * 90000)))}>{tr("Generate")}</Button></div>{note}</div>);
-  if (f.t === "date") return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>{label}<DateInput value={v || ""} onChange={set} />{note}</div>);
+  if (f.t === "date") return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>{label}<DateInput value={v || ""} onChange={set} aria-label={tr(f.l)} />{note}</div>);
   if (f.t === "textarea") return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}<Textarea id={id} hasError={bad} rows={4} dir="auto" value={v || ""} placeholder={f.ph && tr(f.ph)} onChange={e => set(e.target.value)} />{note}</div>);
   if (f.t === "color") return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}<ColorField value={v || ""} onChange={set} />{note}</div>);
   if (f.t === "image") return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}

@@ -7,6 +7,7 @@ import { Label } from "@/components/tremor/Label";
 import { SelectNative } from "@/components/tremor/SelectNative";
 import { SelectTrigger } from "@/components/tremor/Select";
 import { Textarea } from "@/components/tremor/Textarea";
+import { DateInput } from "./DateInput";
 import { cx } from "@/components/tremor/utils";
 import { Section } from "./Section";
 
@@ -32,6 +33,7 @@ export function F({ l, req, help, full, children }: { l: string; req?: boolean; 
     if (HAS_ERROR.has(el.type)) kid = cloneElement(el, { id, ...(bad ? { hasError: true } : {}) });
     else if (Children.toArray(p.children).some(isTrigger))   // a Tremor Select: the label and the error go to its trigger
       kid = cloneElement(el, {}, Children.map(p.children, (c: ReactNode) => isTrigger(c) ? cloneElement(c as ReactElement<any>, { id, ...(bad ? { hasError: true } : {}) }) : c));
+    else if (el.type === DateInput) { kid = cloneElement(el, { "aria-label": p["aria-label"] ?? l }); id = undefined; }   // a date picker is a button: named by the label's text
     else id = undefined;
   }
   return (
