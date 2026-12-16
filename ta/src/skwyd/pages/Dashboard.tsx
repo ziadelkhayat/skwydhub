@@ -1,3 +1,4 @@
+import { FxDate } from "../ui/FxDate";
 import { Button } from "@/components/tremor/Button";
 import { cx } from "@/components/tremor/utils";
 import { TabRow } from "../ui/Section";
@@ -134,10 +135,12 @@ export default function Dashboard() {
       {/* Foodics dashboard controls: Day / Week / Month, the date and Compare on the left; Filter (brand, store) on the right */}
       <div className="mb-6 flex flex-wrap items-center gap-3">
         {tab !== "stores" && <><DayWeekMonth today={bizToday(cut, tz)} from={iso(per.start)} to={iso(endOf(per))} pick={(a, b) => { setPicked(true); setAt(toD(a)); setTo(toD(b)); setCmpAt(null); }} iso={iso} />
-        <div className="w-full sm:w-60"><RangeInput clearable={false} today={bizToday(cut, tz)} noFuture from={iso(per.start)} to={iso(endOf(per))} onChange={(a, b) => { if (a) { setPicked(true); setAt(toD(a)); setTo(toD(b || a)); setCmpAt(null); } }} /></div>
+        <div className="w-full sm:w-60">{per.n === 1 && document.documentElement.classList.contains("bo")
+          ? <FxDate clearable={false} today={iso(bizToday(cut, tz))} max={iso(bizToday(cut, tz))} from={iso(per.start)} onChange={a => { if (a) { setPicked(true); setAt(toD(a)); setTo(toD(a)); setCmpAt(null); } }} />
+          : <RangeInput clearable={false} today={bizToday(cut, tz)} noFuture from={iso(per.start)} to={iso(endOf(per))} onChange={(a, b) => { if (a) { setPicked(true); setAt(toD(a)); setTo(toD(b || a)); setCmpAt(null); } }} />}</div>
         {tab === "general" && <div className="flex items-center gap-2"><Switch id="cmp" checked={cmp} onCheckedChange={setCmp} /><Label htmlFor="cmp">Compare</Label></div>}
         {cmp && tab === "general" && <div className="w-full sm:w-60"><RangeInput clearable={false} today={bizToday(cut, tz)} noFuture from={iso(cmpPer.start)} to={iso(endOf(cmpPer))} onChange={(a, b) => { if (a) setCmpAt({ from: toD(a), to: toD(b || a) }); }} /></div>}</>}
-        <div className="ms-auto"><FilterPop count={(brand ? 1 : 0) + (store ? 1 : 0)} onReset={() => { setBrand(""); setStore(""); }}><FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setStore(st => selList(st).filter(id => inSel(v, stores.find((x: Row) => x.id === id)?.brandId)).join(",")); }} all="All brands" options={brands.map(b => ({ value: String(b.id), label: String(b.name) }))} /><FilterSelect multiple title="Store" value={store} onChange={v => setStore(v)} all="All stores" options={myStores.map(b => ({ value: String(b.id), label: String(b.name) }))} /></FilterPop></div>
+        <div className="ms-auto"><FilterPop icon count={(brand ? 1 : 0) + (store ? 1 : 0)} onReset={() => { setBrand(""); setStore(""); }}><FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setStore(st => selList(st).filter(id => inSel(v, stores.find((x: Row) => x.id === id)?.brandId)).join(",")); }} all="All brands" options={brands.map(b => ({ value: String(b.id), label: String(b.name) }))} /><FilterSelect multiple title="Store" value={store} onChange={v => setStore(v)} all="All stores" options={myStores.map(b => ({ value: String(b.id), label: String(b.name) }))} /></FilterPop></div>
       </div>
       {tab === "stores" ? <div className="mt-8"><StoresTab L={L} stores={myStores.filter((x: Row) => !store || inSel(store, x.id))} /></div>
         : tab === "inventory" ? <div className="mt-8"><InventoryTab locIds={locIds} from={iso(per.start)} to={iso(endOf(per))} /></div>

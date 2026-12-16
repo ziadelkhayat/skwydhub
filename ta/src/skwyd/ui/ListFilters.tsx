@@ -19,10 +19,10 @@ export function FiltersButton({ F, onClick, onClear }: { F: FVals; onClick: () =
   return <FilterBtn count={countF(F)} onClick={onClick} onClear={onClear} />;
 }
 /** the Filter button; in the back office, with filters in use, a ⊗ inside it clears them (Foodics) instead of a count */
-export function FilterBtn({ count, onClick, onClear }: { count: number; onClick: () => void; onClear?: () => void }) {
-  const bo = document.documentElement.classList.contains("bo");
-  return <Button type="button" variant="secondary" className="gap-2" onClick={onClick}><MdFilterAlt className="size-5" />Filter
-    {count ? bo && onClear ? <span role="button" tabIndex={0} aria-label="Clear filters" title="Clear filters" onClick={e => { e.stopPropagation(); onClear(); }} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); e.preventDefault(); onClear(); } }}
+export function FilterBtn({ count, onClick, onClear, icon }: { count: number; onClick: () => void; onClear?: () => void; icon?: boolean }) {
+  const bo = document.documentElement.classList.contains("bo"), sq = icon && bo;
+  return <Button type="button" variant="secondary" className={sq ? "relative size-10 p-0" : "gap-2"} aria-label="Filter" title={sq ? "Filter" : undefined} onClick={onClick}><MdFilterAlt className="size-5" />{!sq && "Filter"}{sq ? count ? <span className="absolute -end-1 -top-1 size-2.5 rounded-full bg-[#5c2d91]" aria-hidden="true" /> : null
+    : count ? bo && onClear ? <span role="button" tabIndex={0} aria-label="Clear filters" title="Clear filters" onClick={e => { e.stopPropagation(); onClear(); }} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); e.preventDefault(); onClear(); } }}
       className="-me-1 inline-flex size-6 items-center justify-center rounded-full text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-50"><MdCancel className="size-4" /></span>
       : <Badge className="ms-1">{count}</Badge> : null}</Button>;
 }
@@ -50,10 +50,10 @@ export function ListFilters({ open, defs, F, onApply, onClose }: { open: boolean
 }
 
 /** a Filter button and pop-up around a page's own filter controls (they apply as they change); count = filters in use */
-export function FilterPop({ count, onReset, children }: { count: number; onReset?: () => void; children: ReactNode }) {
+export function FilterPop({ count, onReset, children, icon }: { count: number; onReset?: () => void; children: ReactNode; icon?: boolean }) {
   const [open, setOpen] = useState(false);
   return <>
-    <FilterBtn count={count} onClick={() => setOpen(true)} onClear={onReset} />
+    <FilterBtn count={count} icon={icon} onClick={() => setOpen(true)} onClear={icon ? undefined : onReset} />
     <Drawer open={open} onOpenChange={setOpen}>
       <DrawerContent centered className="sm:max-w-md">
         <DrawerHeader><DrawerTitle>Filter</DrawerTitle></DrawerHeader>
