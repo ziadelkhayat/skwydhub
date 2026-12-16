@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { useState } from "react";
 import { Button } from "@/components/tremor/Button";
 import { cx } from "@/components/tremor/utils";
+import { t as tr } from "@/lib/i18n";
 
 export function ReorderDialog({ title, note, items, onSave, onClose }: { title: string; note?: string; items: { id: string; name: string }[]; onSave: (ids: string[]) => Promise<boolean | void>; onClose: () => void }) {
   const [l, setL] = useState(items), [busy, setBusy] = useState(false), [drag, setDrag] = useState<number | null>(null);
@@ -14,9 +15,9 @@ export function ReorderDialog({ title, note, items, onSave, onClose }: { title: 
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full p-0 sm:max-w-lg" aria-describedby={undefined}>
         <div className="p-6 sm:p-8">
-          <DialogHeader className="pr-8 gap-1 sm:gap-2">
+          <DialogHeader className="pe-8 gap-1 sm:gap-2">
             <DialogTitle>{title}</DialogTitle>
-            <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">{note || "Drag a row, or use the arrows. The POS shows them in this order."}</DialogDescription>
+            <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">{note || tr("Drag a row, or use the arrows. The POS shows them in this order.")}</DialogDescription>
           </DialogHeader>
           <ul className="mt-6 max-h-[60vh] space-y-2 overflow-y-auto">
             {l.map((r, i) => (
@@ -24,17 +25,17 @@ export function ReorderDialog({ title, note, items, onSave, onClose }: { title: 
                 <span className="w-6 text-center text-sm text-gray-500 dark:text-gray-400">{i + 1}</span>
                 <RiDraggable aria-hidden="true" className="size-4 shrink-0 text-gray-500 dark:text-gray-400" />
                 <span className="flex-1 truncate text-sm font-medium text-gray-900 dark:text-gray-50">{r.name}</span>
-                <Button type="button" variant="ghost" aria-label={`Move ${r.name} up`} disabled={i === 0} onClick={() => move(i, i - 1)} className="aspect-square p-1.5"><RiArrowUpLine className="size-4" aria-hidden="true" /></Button>
-                <Button type="button" variant="ghost" aria-label={`Move ${r.name} down`} disabled={i === l.length - 1} onClick={() => move(i, i + 1)} className="aspect-square p-1.5"><RiArrowDownLine className="size-4" aria-hidden="true" /></Button>
+                <Button type="button" variant="ghost" aria-label={tr("Move {x} up", { x: r.name })} disabled={i === 0} onClick={() => move(i, i - 1)} className="aspect-square p-1.5"><RiArrowUpLine className="size-4" aria-hidden="true" /></Button>
+                <Button type="button" variant="ghost" aria-label={tr("Move {x} down", { x: r.name })} disabled={i === l.length - 1} onClick={() => move(i, i + 1)} className="aspect-square p-1.5"><RiArrowDownLine className="size-4" aria-hidden="true" /></Button>
               </li></Card>))}
           </ul>
-          {!l.length && <p className="mt-6 text-sm text-gray-500 dark:text-gray-400">Nothing to sort yet.</p>}
+          {!l.length && <p className="mt-6 text-sm text-gray-500 dark:text-gray-400">{tr("Nothing to sort yet.")}</p>}
           <div className="flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:justify-end">
-            <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
-            <Button type="button" disabled={busy || !l.length} onClick={save}>{busy ? "Saving…" : "Save"}</Button>
+            <Button variant="secondary" type="button" onClick={onClose}>{tr("Cancel")}</Button>
+            <Button type="button" disabled={busy || !l.length} onClick={save}>{busy ? tr("Saving…") : tr("Save")}</Button>
           </div>
         </div>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label={tr("Close")} className="absolute end-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>
   );
 }

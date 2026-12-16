@@ -13,7 +13,7 @@ import { sb } from "@/lib/supabase";
 import { B, Note, OnOff, StoreForm } from "./cfg-ui";
 // Labels are kept in English here (these objects are built once, at load) and CrudPage shows them with t(); text made while the page
 // is open (cells, filter and field options, messages) calls t() itself. Translated so far: Employees, Roles and the Catalog lists
-// (Categories, Items, Combos, Modifiers, Modifier Options, Variants).
+// (Categories, Items, Combos, Modifiers, Modifier Options, Variants), plus the Inventory lists (Inventory Categories, Warehouses, Suppliers, Inventory Items).
 import { t as tr, tc, nm, ltr } from "@/lib/i18n";
 
 const del = (r: Row) => !!r.deleted;
