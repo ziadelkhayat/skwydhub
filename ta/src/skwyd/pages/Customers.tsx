@@ -21,7 +21,7 @@ import { Textarea } from "@/components/tremor/Textarea";
 import { Drawer, DrawerBody, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/tremor/Drawer";
 import { MultiField } from "@/components/tremor/data-table/FilterSelect";
 import { sb } from "@/lib/supabase";
-import { fmtDate, openWin } from "@/lib/util";
+import { fmtDate, money, openWin } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { DateInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
@@ -88,6 +88,8 @@ export default function CustomersPage() {
     { id: "email", title: "Email", value: c => c.email || "", cell: c => c.email || "—" },
     { id: "n", title: "Total Orders", num: true, value: c => +c.n || 0 },
     { id: "last", title: "Last Order", value: c => c.last_at || "", cell: c => ago(c.last_at) },
+    // Foodics: the house account balance (payments minus charges) in its own column
+    { id: "bal", title: "Account Balance", num: true, value: c => +c.bal || 0, cell: c => money(+c.bal || 0) },
   ];
   return (
     <>
