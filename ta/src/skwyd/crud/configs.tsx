@@ -497,7 +497,7 @@ export const CRUD: Record<string, CrudCfg> = {
     filters: s => { const links: any[] = ((s.settings.find(x => x.id === "supplier_items") as any)?.links) || [];
       return [fName, fRef("sku", "SKU"), fRef("barcode", "Barcode"), { k: "cat", l: "Category", t: "multi", opts: s.inv_categories.filter(live).map(c => [c.name, nm(c)]), get: r => r.category },
         { k: "sup", l: "Supplier", t: "multi", opts: s.suppliers.filter(live).map(x => [x.id, nm(x)]), get: r => links.filter(l => l.itemId === r.id).map(l => l.supplierId) }, fTag(s, "inventory"),
-        { k: "cost", l: "Costing Method", t: "multi", opts: [["transactions", tr("From Transactions")], ["fixed", tr("Fixed")]], get: r => r.costingMethod === "fixed" ? "fixed" : "transactions" }, fCreated]; },
+        { k: "cost", l: "Costing Method", t: "multi", opts: [["transactions", tr("From Transactions")], ["fixed", tc("Fixed", "costing")]], get: r => r.costingMethod === "fixed" ? "fixed" : "transactions" }, fCreated]; },
     tabs: [["all", "All", live], ["items", "Products", r => live(r) && !(r.ingredients || []).length && !r.menuItem], ["produced", "Production Products", r => live(r) && (r.ingredients || []).length > 0], ["menu", "Product Items", r => live(r) && !!r.menuItem], ["deleted", "Deleted", del]],
     sort: (a, b) => String(b.sku || "").localeCompare(String(a.sku || ""), undefined, { numeric: true }),
     search: r => r.name + " " + (r.sku || "") + " " + (r.category || ""),
@@ -506,7 +506,7 @@ export const CRUD: Record<string, CrudCfg> = {
       { k: "category", l: "Category", t: "select", opts: s => s.inv_categories.filter(live).map(c => [c.name, nm(c)]) },
       { k: "storageUnit", l: "Storage Unit", req: true, ph: "e.g. kg, box, gallon" }, { k: "ingredientUnit", l: "Ingredient Unit", req: true, ph: "e.g. gram, ml, piece" },
       { k: "factor", l: "Storage To Ingredient", t: "number", req: true, ph: "e.g. 1000" },
-      { k: "costingMethod", l: "Costing Method", req: true, t: "select", opts: () => [["transactions", tr("From Transactions")], ["fixed", tr("Fixed")]], def: "transactions" },
+      { k: "costingMethod", l: "Costing Method", req: true, t: "select", opts: () => [["transactions", tr("From Transactions")], ["fixed", tc("Fixed", "costing")]], def: "transactions" },
       { k: "barcode", l: "Barcode" }, { k: "cost", l: "Cost (Per Storage Unit)", t: "number", req: true, when: { k: "costingMethod", is: "fixed" } }],
   },
   charges: {

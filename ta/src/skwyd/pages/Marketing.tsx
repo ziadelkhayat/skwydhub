@@ -56,7 +56,8 @@ function FormDialog({ title, onClose, onSave, onDelete, saveLbl, busy, err, chil
 /* ---------------- Loyalty ---------------- */
 const LY_DEF: Record<string, any> = { enabled: false, method: "points", minOrder: 1, delayMin: 60, rewardType: "pct", rewardValue: 10, maxDiscount: 0, required: 0, validityDays: 365, sms: false };
 
-const B = ({ children }: { children: React.ReactNode }) => <b className="font-semibold text-gray-900 dark:text-gray-50">({children})</b>;
+// a value in bold; amounts and percentages (no Arabic letters) keep left-to-right order inside Arabic text
+const B = ({ children }: { children: React.ReactNode }) => <b className="font-semibold text-gray-900 dark:text-gray-50">({typeof children === "string" && !/[\u0600-\u06ff]/.test(children) ? <span dir="ltr">{children}</span> : children})</b>;
 // a translated sentence with {name} parts drawn bold (B), so the sentence stays whole in Arabic word order
 const bold = (s: string, vars: Record<string, React.ReactNode>) => s.split(/(\{\w+\})/).map((x, i) => { const m = /^\{(\w+)\}$/.exec(x); return m && m[1] in vars ? <B key={i}>{vars[m[1]]}</B> : x; });
 export function LoyaltyPage() {
@@ -94,7 +95,7 @@ export function LoyaltyPage() {
             <p>{pt ? bold(tr("When your customer spends {min} or more on 1 order, a punch will be added to their account after {delay} from closing the order. They can get at most 1 punch per day."), { min: money(+c.minOrder || 0), delay: mins(+c.delayMin || 0) })
               : bold(tr("When your customer spends {min} or more on 1 order, they will get {one} for each {each} spent. The points are added after {delay} from closing the order."), { min: money(+c.minOrder || 0), one: tr("1 point"), each: money(1), delay: mins(+c.delayMin || 0) })}</p>
             <p>{bold(amt ? tr("Once the customer accumulates {need} they can receive an order discount of {reward} within {days} from the creation date.") : tr("Once the customer accumulates {need} they can receive an order discount of {reward} up to {max} within {days} from the creation date."),
-              { need: unit(+c.required || 0), reward: amt ? money(+c.rewardValue || 0) : ltr((+c.rewardValue || 0) + " %"), max: money(+c.maxDiscount || 0), days: days(+c.validityDays || 0) })}</p>
+              { need: unit(+c.required || 0), reward: amt ? money(+c.rewardValue || 0) : (+c.rewardValue || 0) + " %", max: money(+c.maxDiscount || 0), days: days(+c.validityDays || 0) })}</p>
           </div></Callout>
           <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
             <F l={tr("Loyalty Method")} req><SelectNative value={c.method} onChange={e => set("method", e.target.value)}><option value="points">{tr("Points")}</option><option value="punches">{tr("Punches")}</option></SelectNative></F>

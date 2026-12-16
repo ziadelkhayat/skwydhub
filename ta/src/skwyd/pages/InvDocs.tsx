@@ -20,7 +20,7 @@ import { newId, put, refresh, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { costing, packOf, stockAll, supLinks, type SupLink } from "./inv-lib";
 import { fmtDate, fmtDateTime, money, sym, openWin, isoNow, textCmp } from "@/lib/util";
-import { t as tr, nm, ltr, dLoc } from "@/lib/i18n";
+import { t as tr, tc, nm, ltr, dLoc } from "@/lib/i18n";
 import { cx } from "@/components/tremor/utils";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
@@ -53,6 +53,8 @@ const DOC_KINDS: Record<string, K> = {
 };
 const QA_DEF = ["Waste", "Expired", "Other"], GONE = new Set(["Customer changed mind", "Wrong item entered", "Item not available", "Kitchen mistake", "Quality complaint", "Wrong order delivered", "Late delivery", "Damaged", "Theft", "Staff meal", "Sample", "Found stock"]);
 // the Quantity Adjustment reasons to pick from (Manage → Lists), without the removed ones
+// a reason as shown: "Expired" here means expired stock, not an expired promotion
+const rsn = (r: string) => r === "Expired" ? tc("Expired", "stock") : tr(r);
 const qaReasons = (s: S): string[] => { const a: any = s.settings.find(x => x.id === "app") || {}; return a.qtyReasons == null ? QA_DEF : String(a.qtyReasons).split("\n").map((x: string) => x.trim()).filter((x: string) => x && !GONE.has(x)); };
 const docOf = (K: K) => (d: Row) => d.kind === K.kind && (K.kind !== "purchase" || (d.reason === "po") === !!K.po) && (K.kind !== "spot" || (d.reason === "count") === !!K.count);
 const n2 = (v: any) => (+v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
@@ -123,7 +125,7 @@ function DocFilters({ K, s, f, setF }: { K: K; s: S; f: Record<string, string>; 
   const has = (id: string) => !f.brand || !locBrand(id) || inSel(f.brand, locBrand(id));
   const locs: [string, string][] = [...s.branches.filter(b => live(b) && b.active !== false && (!f.brand || inSel(f.brand, b.brandId))).map(b => [b.id, nm(b)] as [string, string]), ...s.warehouses.filter(w => live(w) && has(w.id)).map(w => [w.id, nm(w)] as [string, string])];
   const qa = qaReasons(s);
-  const opts = (t: string): [string, string][] => t === "status" ? st : t === "brand" ? s.brands.filter(live).map(b => [b.id, nm(b)]) : t === "loc" ? locs : t === "sup" ? s.suppliers.filter(live).map(x => [x.id, nm(x)]) : t === "reason" ? qa.map((r: string) => [r, tr(r)]) : people(t === "by" ? "createdBy" : "submittedBy");
+  const opts = (t: string): [string, string][] => t === "status" ? st : t === "brand" ? s.brands.filter(live).map(b => [b.id, nm(b)]) : t === "loc" ? locs : t === "sup" ? s.suppliers.filter(live).map(x => [x.id, nm(x)]) : t === "reason" ? qa.map((r: string) => [r, rsn(r)]) : people(t === "by" ? "createdBy" : "submittedBy");
   return <>{docFltFields(K).filter(([, , t]) => t !== "text").map(([k, l, t]) => t === "range"
     ? <div key={k} className="w-full sm:w-auto"><RangeInput from={f.from || ""} to={f.to || ""} onChange={(a, b) => { const n: Record<string, string> = { ...f, from: a, to: b }; setF(Object.fromEntries(Object.entries(n).filter(([, x]) => x))); }} /></div>
     : <FilterSelect key={k} multiple title={tr(l)} value={f[k] || ""} onChange={v => set(k, v)} options={opts(t).map(([id, n]) => ({ value: String(id), label: String(n) }))} />)}</>;
@@ -182,7 +184,7 @@ function DocList({ route, K, s }: { route: string; K: K; s: S }) {
         ...(K.kind === "purchase" ? [["Supplier", (d: Row) => supName(d.supplierId)], ["Destination", (d: Row) => locNm(d.locationId)], ...(K.po ? [] : [["PO Reference", poRef]])] as any : K.kind === "torder" ? [["Source", (d: Row) => locNm(d.destId)], ["Destination", (d: Row) => locNm(d.locationId)]] : [["Source", (d: Row) => locNm(d.locationId)], ["Destination", (d: Row) => locNm(d.destId)]]),
         ["Status", d => <St d={d} />], ...(K.kind === "purchase" ? [["Total", (d: Row) => money((d.items || []).reduce((t: number, l: any) => t + (+l.qty || 0) * (+l.cost || 0), 0))]] as any : []),
         ["Business Date", d => d.status === "draft" ? "—" : fmtD(d.businessDate)], ["Created", d => dtx(d.createdAt)]]
-      : [["Reference", d => d.status === "draft" || !d.ref ? "—" : ltr(d.ref)], ...(K.loc ? [["Destination", (d: Row) => locNm(d.locationId)]] as any : []), ...(K.kind === "quantity" ? [["Reason", (d: Row) => !d.reason ? "—" : d.direction === "add" ? tr("{reason} (added)", { reason: tr(d.reason) }) : tr(d.reason)]] as any : []),
+      : [["Reference", d => d.status === "draft" || !d.ref ? "—" : ltr(d.ref)], ...(K.loc ? [["Destination", (d: Row) => locNm(d.locationId)]] as any : []), ...(K.kind === "quantity" ? [["Reason", (d: Row) => !d.reason ? "—" : d.direction === "add" ? tr("{reason} (added)", { reason: rsn(d.reason) }) : rsn(d.reason)]] as any : []),
         ...(K.kind === "cost" ? [["Items", (d: Row) => { const n = (d.items || []).map((l: any) => { const it = s.inv_items.find(i => i.id === l.itemId); return it ? nm(it) : ""; }).filter(Boolean); return n.length ? n.slice(0, 2).join(", ") + (n.length > 2 ? " " + tr("+{n} more", { n: n.length - 2 }) : "") : "—"; }]] as any : []),
         ["Status", d => <St d={d} />], ["Business Date", d => d.status === "draft" ? "—" : fmtD(d.businessDate)], ["Created", d => dtx(d.createdAt)]];
     head = cols.map(c => c[0]);
@@ -207,7 +209,7 @@ function DocList({ route, K, s }: { route: string; K: K; s: S }) {
           {!rows.length ? <EmptyState text={all0.length ? tr("Nothing matches.") : tr("No {x} yet.", { x: tr(K.plural).toLowerCase() })} />
             : <Table className="min-w-full"><TableHead><TableRow>{head.map(h => <TableHeaderCell key={h} className={(h === "Total" ? " text-end" : "")}>{tr(h)}</TableHeaderCell>)}</TableRow></TableHead>
               <TableBody>{rows.map((r, i) => <TableRow key={r.d.id + (r.v || "") + i} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing} onClick={() => openWin(`/${route}?id=${r.d.id}${r.v ? "&view=" + r.v : ""}`)} {...rowKeys(() => openWin(`/${route}?id=${r.d.id}${r.v ? "&view=" + r.v : ""}`))}>
-                {r.cells.map((c, j) => <TableCell key={j} className={(head[j] === "Total" ? " text-end" : "")}>{c}</TableCell>)}</TableRow>)}</TableBody></Table>}
+                {r.cells.map((c, j) => <TableCell key={j} className={"whitespace-nowrap" + (head[j] === "Total" ? " text-end" : "")}>{c}</TableCell>)}</TableRow>)}</TableBody></Table>}
         </div>
       </div>
       {nw && <NewDialog route={route} K={K} s={s} onClose={() => setNw(false)} />}
@@ -237,7 +239,7 @@ function NewDialog({ route, K, s, onClose }: { route: string; K: K; s: S; onClos
   else if (K.loc) fields.push(<div key="l">{sel("loc", "Destination", locs)}</div>);
   if (K.po) fields.push(<F key="dd" l={tr("Delivery Date")}><DateInput value={v.del} onChange={x => set("del", x)} /></F>);
   if (K.po || (K.kind === "spot" && !K.count)) fields.push(<F key="no" l={tr("Notes")}><Textarea rows={3} value={v.notes} onChange={e => set("notes", e.target.value)} /></F>);
-  if (K.kind === "quantity") fields.push(<F key="r" l={tr("Reason")} req><SelectNative value={v.reason} onChange={e => set("reason", e.target.value)}><option value="">{tr("Choose…")}</option>{qa.map(r => <option key={r} value={r}>{tr(r)}</option>)}</SelectNative></F>);
+  if (K.kind === "quantity") fields.push(<F key="r" l={tr("Reason")} req><SelectNative value={v.reason} onChange={e => set("reason", e.target.value)}><option value="">{tr("Choose…")}</option>{qa.map(r => <option key={r} value={r}>{rsn(r)}</option>)}</SelectNative></F>);
   function go() {
     const need = [K.kind === "purchase" && "sup", K.loc && "loc", (K.kind === "transfer" || K.kind === "torder") && "dest", K.kind === "sheet" && "name", K.kind === "quantity" && "reason"].filter(Boolean) as string[];
     if (need.some(k => !v[k].trim())) return setErr(tr("Fill in every field marked *."));
@@ -385,7 +387,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
     // the print page follows the page's language and direction
     const html = document.documentElement, rf = refOf(d);
     w.document.write(`<!doctype html><html lang="${html.lang || "en"}" dir="${html.dir || "ltr"}"><title>${e(d.ref || d.name || tr(K.title))}</title><style>body{font:13px/1.4 Inter,Arial,sans-serif;padding:24px;color:#1d2939}table{width:100%;border-collapse:collapse}th,td{border:1px solid #d0d5dd;padding:8px;text-align:start}th{background:#f2f4f7}</style>
-      <h2>${e(tr(K.title))} ${e(ltr(rf))}${d.name ? " — " + e(d.name) : ""}</h2><p>${K.loc ? e(tr("Location")) + ": " + e(locNm(d.locationId)) + " · " : ""}${d.reason && d.reason !== "po" && d.reason !== "count" ? e(tr("Reason")) + ": " + e(tr(d.reason)) + " · " : ""}${d.businessDate ? e(tr("Date")) + ": " + e(ltr(dmy(d.businessDate))) : ""}</p>
+      <h2>${e(tr(K.title))} ${e(ltr(rf))}${d.name ? " — " + e(d.name) : ""}</h2><p>${K.loc ? e(tr("Location")) + ": " + e(locNm(d.locationId)) + " · " : ""}${d.reason && d.reason !== "po" && d.reason !== "count" ? e(tr("Reason")) + ": " + e(rsn(d.reason)) + " · " : ""}${d.businessDate ? e(tr("Date")) + ": " + e(ltr(dmy(d.businessDate))) : ""}</p>
       <table><thead><tr><th>${e(tr("Name"))}</th><th>${e(tr("SKU"))}</th><th>${e(tr("Unit"))}</th><th>${e(tr(K.kind === "sheet" || K.kind === "spot" ? "Counted" : K.kind === "cost" ? "New Cost" : "Quantity"))}</th></tr></thead><tbody>${rows}</tbody></table><script>window.onload=()=>window.print()</script>`);
     w.document.close();
   }
@@ -413,7 +415,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
     ...(d.linkedId ? [[K.kind === "purchase" ? (K.po ? "Purchasing" : "Purchase Order") : K.kind === "torder" ? "Transfer" : "Transfer Order", lnk(K.kind === "purchase" ? (K.po ? "purchase-orders" : "po") : K.kind === "torder" ? "transfers" : "transfer-orders", d.linkedId)]] as any : []),
     ...(d.notes ? [["Notes", d.notes]] as any : [])]
     : [...(K.kind === "sheet" ? [["Name", d.name || "—"], ["Reference", d.ref ? ltr(d.ref) : "—"]] as any : []), ...(K.loc ? [["Destination", locNm(loc)]] as any : []),
-      ...(K.kind === "quantity" ? [["Reason", tr(d.direction === "add" ? "{reason} (added)" : "{reason} (deducted)", { reason: d.reason ? tr(d.reason) : "—" })]] as any : []),
+      ...(K.kind === "quantity" ? [["Reason", tr(d.direction === "add" ? "{reason} (added)" : "{reason} (deducted)", { reason: d.reason ? rsn(d.reason) : "—" })]] as any : []),
       ...(K.kind !== "sheet" ? [["Business Date", ro ? dmyx(d.businessDate) : "—"], ["Creator", d.createdBy || "—"], ...(ro ? [["Submitter", d.submittedBy || "—"], ["Submitted At", dtx(d.submittedAt)]] : [])] as any : []),
       ["Created At", dtx(d.createdAt)], ...(K.kind === "production" && pv !== "pw" ? [["Total Cost", fmtCost(prodCost())]] as any : []),
       ["Number of Items", pv === "pc" ? (d.consumed || []).length : pv === "pw" ? d.items.filter((l: any) => +l.waste > 0).length : d.items.length], ...(d.notes ? [["Notes", d.notes]] as any : [])];
