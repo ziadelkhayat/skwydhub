@@ -12,8 +12,9 @@ import { PERMS } from "./perms";
 import { sb } from "@/lib/supabase";
 import { B, Note, OnOff, StoreForm } from "./cfg-ui";
 // Labels are kept in English here (these objects are built once, at load) and CrudPage shows them with t(); text made while the page
-// is open (cells, filter and field options, messages) calls t() itself. Only the Employees and Roles lists are translated so far.
-import { t as tr, nm, ltr } from "@/lib/i18n";
+// is open (cells, filter and field options, messages) calls t() itself. Translated so far: Employees, Roles and the Catalog lists
+// (Categories, Items, Combos, Modifiers, Modifier Options, Variants).
+import { t as tr, tc, nm, ltr } from "@/lib/i18n";
 
 const del = (r: Row) => !!r.deleted;
 const allDel: CrudCfg["tabs"] = [["all", "All", live], ["deleted", "Deleted", del]];
@@ -33,7 +34,7 @@ const sku = (col: string, pre: string) => (s: S) => { let n = 0; const re = new 
 // the highest SUP-n supplier code in use (deleted suppliers count too, so a code is never given twice)
 const supMax = (s: S) => s.suppliers.reduce((mx, r) => { const m = /^SUP-?(\d+)$/i.exec(r.code || ""); return m ? Math.max(mx, +m[1]) : mx; }, 0);
 const taxGroupOpts = (s: S) => s.tax_groups.filter(live).map(g => [g.id, g.name] as [string, string]);
-const tgName = (s: S, id: string) => s.tax_groups.find(g => g.id === id)?.name || "—";
+const tgName = (s: S, id: string) => { const g = s.tax_groups.find(g => g.id === id); return g ? nm(g) : "—"; };
 
 /* ---------- Import / Export (CSV) for items and modifier options ---------- */
 const low = (x: unknown) => String((x as string | number | boolean | null | undefined) ?? "").trim().toLowerCase();
@@ -48,11 +49,11 @@ const nextSku = (s: S, col: string, pre: string, n: number) => { const b = sku(c
 const findTg = (s: S, v: string) => s.tax_groups.find(g => live(g) && low(g.name) === low(v));
 /** shared money / tax / cost columns of an item or a modifier option */
 function readSale(v: Record<string, string>, s: S, d: Record<string, any>, isNew: boolean): string | void {
-  if (v.price) { if (isNaN(+v.price) || +v.price < 0) return `Price "${v.price}" isn't a number of 0 or more.`; d.price = +v.price; }
-  if (v["tax group"]) { const g = findTg(s, v["tax group"]); if (!g) return `Tax group "${v["tax group"]}" not found.`; d.taxGroup = g.id; }
+  if (v.price) { if (isNaN(+v.price) || +v.price < 0) return tr('{x} "{v}" isn\'t a number of 0 or more.', { x: tr("Price"), v: v.price }); d.price = +v.price; }
+  if (v["tax group"]) { const g = findTg(s, v["tax group"]); if (!g) return tr('Tax group "{x}" not found.', { x: v["tax group"] }); d.taxGroup = g.id; }
   else if (isNew) d.taxGroup = s.tax_groups.some(g => g.id === "tg_vat") ? "tg_vat" : "";
   if (v["costing method"]) d.costingMethod = /fix/i.test(v["costing method"]) ? "fixed" : "ingredients"; else if (isNew) d.costingMethod = "ingredients";
-  if (v.cost) { if (isNaN(+v.cost) || +v.cost < 0) return `Cost "${v.cost}" isn't a number of 0 or more.`; d.cost = +v.cost; }
+  if (v.cost) { if (isNaN(+v.cost) || +v.cost < 0) return tr('{x} "{v}" isn\'t a number of 0 or more.', { x: tr("Cost"), v: v.cost }); d.cost = +v.cost; }
   if (v.active) d.active = yes(v.active); else if (isNew) d.active = true;
 }
 /** ingredients file: one row per ingredient; every item in the file gets exactly the ingredients listed for it */
@@ -62,11 +63,11 @@ function ingSet(name: string, col: string, what: string, list: (s: S) => Row[]):
     exp: s => list(s).flatMap(r => (r.ingredients || []).map((g: any) => { const it = s.inv_items.find(x => x.id === g.itemId); return [r.sku, r.name, it?.sku || "", it?.name || "", g.qty]; })),
     imp: (recs, s) => {
       const errs: string[] = [], by = new Map<string, { r: Row; l: any[] }>();
-      recs.forEach((v, i) => { const at = `Row ${i + 2}: `, key = v[what + " sku"], nm = v[what + " name"];
-        const r = list(s).find(x => key ? low(x.sku) === low(key) : low(x.name) === low(nm)); if (!r) return errs.push(at + `${W} "${key || nm}" not found.`);
+      recs.forEach((v, i) => { const at = (x: string) => tr("Row {n}: {x}", { n: i + 2, x }), key = v[what + " sku"], nmv = v[what + " name"];
+        const r = list(s).find(x => key ? low(x.sku) === low(key) : low(x.name) === low(nmv)); if (!r) return errs.push(at(tr(`${W} "{x}" not found.`, { x: key || nmv })));
         const it = s.inv_items.find(x => live(x) && (v["ingredient sku"] ? low(x.sku) === low(v["ingredient sku"]) : low(x.name) === low(v["ingredient name"])));
-        if (!it) return errs.push(at + `Ingredient "${v["ingredient sku"] || v["ingredient name"]}" not found.`);
-        const q = +v.quantity; if (!(q > 0)) return errs.push(at + `Quantity "${v.quantity}" isn't a number above 0.`);
+        if (!it) return errs.push(at(tr('Ingredient "{x}" not found.', { x: v["ingredient sku"] || v["ingredient name"] })));
+        const q = +v.quantity; if (!(q > 0)) return errs.push(at(tr('{x} "{v}" isn\'t a number above 0.', { x: tr("Quantity"), v: v.quantity })));
         const e = by.get(r.id) || { r, l: [] }; const old = (r.ingredients || []).find((g: any) => g.itemId === it.id);
         e.l.push({ ...(old || { net: 1, yield: 100 }), itemId: it.id, qty: q }); by.set(r.id, e); });
       return { ops: [...by.values()].map(({ r, l }) => ({ name: r.name, col, id: r.id, data: { ingredients: l } })), errs };
@@ -78,13 +79,13 @@ const ITEM_IO: IoSet[] = [
       s.tax_groups.find(g => g.id === p.taxGroup)?.name, p.costingMethod === "fixed" ? "Fixed" : "Ingredients", p.cost, p.barcode, p.active === false ? "No" : "Yes"]),
     imp: (recs, s) => perRow(recs, (v, n) => {
       const old = v.sku ? s.products.find(p => live(p) && low(p.sku) === low(v.sku)) : s.products.find(p => live(p) && low(p.name) === low(v.name)), isNew = !old, d: Record<string, any> = {};
-      if (v.name) d.name = v.name; else if (isNew) return "Name is missing.";
+      if (v.name) d.name = v.name; else if (isNew) return tr("Name is missing.");
       if (v["name localized"]) d.nameAr = v["name localized"];
-      if (v.category) { const c = s.categories.find(c => live(c) && !c.channel && (low(c.name) === low(v.category) || low(c.reference) === low(v.category))); if (!c) return `Category "${v.category}" not found.`; d.categoryId = c.id; }
-      else if (isNew) return "Category is missing.";
+      if (v.category) { const c = s.categories.find(c => live(c) && !c.channel && (low(c.name) === low(v.category) || low(c.reference) === low(v.category))); if (!c) return tr('Category "{x}" not found.', { x: v.category }); d.categoryId = c.id; }
+      else if (isNew) return tr("Category is missing.");
       if (v["pricing method"]) d.pricingMethod = /open/i.test(v["pricing method"]) ? "open" : "fixed"; else if (isNew) d.pricingMethod = "fixed";
       const e = readSale(v, s, d, isNew); if (e) return e;
-      if (isNew && d.pricingMethod === "fixed" && d.price == null) return "Price is missing.";
+      if (isNew && d.pricingMethod === "fixed" && d.price == null) return tr("Price is missing.");
       if (v.barcode) d.barcode = v.barcode;
       if (isNew) { d.sku = v.sku || nextSku(s, "products", "PR", n); d.sellingMethod = "unit"; }
       return { name: d.name || old!.name, col: "products", id: old?.id, data: d };
@@ -95,9 +96,9 @@ const MOD_IO: IoSet[] = [
     exp: s => s.modifiers.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(m => [m.name, m.nameAr, m.reference]),
     imp: (recs, s) => { const seen = new Set<string>(); return perRow(recs, v => {
       const old = v.reference ? s.modifiers.find(m => live(m) && low(m.reference) === low(v.reference)) : s.modifiers.find(m => live(m) && low(m.name) === low(v.name)), d: Record<string, any> = {};
-      if (v.name) d.name = v.name; else if (!old) return "Name is missing.";
-      const k = low(d.name || old!.name); if (seen.has(k)) return `"${d.name || old!.name}" is already earlier in the file.`; seen.add(k);
-      if (!old && s.modifiers.some(m => live(m) && low(m.name) === k)) return `Another modifier is already called "${d.name}".`;
+      if (v.name) d.name = v.name; else if (!old) return tr("Name is missing.");
+      const k = low(d.name || old!.name); if (seen.has(k)) return tr("{x} is already earlier in the file.", { x: `"${d.name || old!.name}"` }); seen.add(k);
+      if (!old && s.modifiers.some(m => live(m) && low(m.name) === k)) return tr('Another modifier is already called "{x}".', { x: d.name });
       if (v["name localized"]) d.nameAr = v["name localized"]; if (v.reference) d.reference = v.reference;
       return { name: d.name || old!.name, col: "modifiers", id: old?.id, data: d }; }); } }];
 const EMP_IO: IoSet[] = [
@@ -165,9 +166,9 @@ const CAT_IO: IoSet[] = [
     exp: s => s.categories.filter(live).map(r => [r.name, r.nameAr, r.reference]),
     imp: (recs, s) => { const seen = new Set<string>(); return perRow(recs, v => {
       const old = v.reference ? s.categories.find(r => live(r) && low(r.reference) === low(v.reference)) : s.categories.find(r => live(r) && low(r.name) === low(v.name)), d: Record<string, any> = {};
-      if (v.name) d.name = v.name; else if (!old) return "Name is missing.";
-      const k = low(d.name || old!.name); if (seen.has(k)) return `"${d.name || old!.name}" is already earlier in the file.`; seen.add(k);
-      if (!old && s.categories.some(r => live(r) && low(r.name) === k)) return `Another category is already called "${d.name}".`;
+      if (v.name) d.name = v.name; else if (!old) return tr("Name is missing.");
+      const k = low(d.name || old!.name); if (seen.has(k)) return tr("{x} is already earlier in the file.", { x: `"${d.name || old!.name}"` }); seen.add(k);
+      if (!old && s.categories.some(r => live(r) && low(r.name) === k)) return tr('Another category is already called "{x}".', { x: d.name });
       if (v["name localized"]) d.nameAr = v["name localized"]; if (v.reference) d.reference = v.reference;
       return { name: d.name || old!.name, col: "categories", id: old?.id, data: d }; }); } }];
 const INVCAT_IO: IoSet[] = [
@@ -188,9 +189,9 @@ const OPTION_IO: IoSet[] = [
       const mod = v.modifier ? s.modifiers.find(m => live(m) && low(m.name) === low(v.modifier)) : undefined;
       const old = v.sku ? s.modifier_options.find(o => live(o) && low(o.sku) === low(v.sku)) : s.modifier_options.find(o => live(o) && low(o.name) === low(v.name) && (!mod || o.modifierId === mod.id));
       const isNew = !old, d: Record<string, any> = {};
-      if (v.name) d.name = v.name; else if (isNew) return "Name is missing.";
+      if (v.name) d.name = v.name; else if (isNew) return tr("Name is missing.");
       if (v["name localized"]) d.nameAr = v["name localized"];
-      if (mod) d.modifierId = mod.id; else if (v.modifier) d.modifierId = "new:" + v.modifier; else if (isNew) return "Modifier is missing.";
+      if (mod) d.modifierId = mod.id; else if (v.modifier) d.modifierId = "new:" + v.modifier; else if (isNew) return tr("Modifier is missing.");
       const e = readSale(v, s, d, isNew); if (e) return e;
       if (isNew) { d.sku = v.sku || nextSku(s, "modifier_options", "MD", n); if (d.price == null) d.price = 0; }
       return { name: d.name || old!.name, col: "modifier_options", id: old?.id, data: d };
@@ -211,49 +212,50 @@ export const CRUD: Record<string, CrudCfg> = {
   categories: {
     col: "categories", title: "Categories", one: "Category", arNames: "categories", needs: ["products"], io: CAT_IO,
     canDelete: (r, s) => { const n = s.products.filter(p => live(p) && p.categoryId === r.id).length;
-      return n ? `Can't delete ${r.name}. ${n} item${n > 1 ? "s are" : " is"} in this category. Move ${n > 1 ? "them" : "it"} to another category first.` : ""; },
+      return !n ? "" : n === 1 ? tr("Can't delete {x}. 1 item is in this category. Move it to another category first.", { x: nm(r) }) : tr("Can't delete {x}. {n} items are in this category. Move them to another category first.", { x: nm(r), n }); },
     filters: () => [{ k: "name", l: "Name", get: r => r.name + " " + (r.nameAr || "") }, { k: "ref", l: "Reference", get: r => r.reference }, { k: "created", l: "Created After", t: "date", get: r => r.createdAt }],
     tabs: [["all", "All", r => live(r) && !r.channel], ["deleted", "Deleted", r => del(r) && !r.channel]],
-    search: r => r.name + " " + (r.reference || ""),
-    cols: [{ h: "Name", cell: r => <B>{r.name}</B> }, ref,
-      { h: "Products", cell: (r, s) => <XLink className="text-blue-600 dark:text-blue-500 hover:underline" to={"/products?cat=" + r.id} onClick={e => e.stopPropagation()}>Products ({s.products.filter(p => live(p) && p.categoryId === r.id).length})</XLink> }, created],
+    search: r => r.name + " " + (r.nameAr || "") + " " + (r.reference || ""),
+    cols: [{ h: "Name", cell: r => <B>{nm(r)}</B> }, ref,
+      { h: "Products", cell: (r, s) => <XLink className="text-blue-600 dark:text-blue-500 hover:underline" to={"/products?cat=" + r.id} onClick={e => e.stopPropagation()}>{tr("Products ({n})", { n: s.products.filter(p => live(p) && p.categoryId === r.id).length })}</XLink> }, created],
     fields: [{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name Localized" }, { k: "reference", l: "Reference" }],
   },
   products: {
     col: "products", title: "Items", one: "Item", arNames: "products", bulkEdit: true, needs: ["categories", "tax_groups", "modifiers", "settings", "inv_items"], detail: "/item", urlFilter: ["cat", "categoryId"], io: ITEM_IO,
     canDelete: (r, s) => { const p = s.products.find(x => live(x) && x.id !== r.id && (x.variants || []).some((v: any) => v.productId === r.id));
-      return p ? `Can't delete ${r.name}. It's a variant of ${p.name}. Remove it from ${p.name}'s variants first.` : ""; },
+      return p ? tr("Can't delete {x}. It's a variant of {y}. Remove it from {y}'s variants first.", { x: nm(r), y: nm(p) }) : ""; },
     kids: (r, s) => (r.variants || []).map((v: any) => s.products.find(x => x.id === v.productId && live(x))).filter(Boolean) as Row[],
     filters: s => { const tg: any = s.settings.find(x => x.id === "tags") || {}, on = (tg.on || {}).product || {}, al: any = s.settings.find(x => x.id === "allergens") || {};
       const alls: string[] = Array.isArray(al.list) ? al.list : [...new Set(s.products.flatMap(p => p.allergens || []))] as string[];
       return [{ k: "name", l: "Name", get: r => r.name + " " + (r.nameAr || "") }, { k: "sku", l: "SKU", get: r => r.sku }, { k: "barcode", l: "Barcode", get: r => r.barcode },
-        { k: "cat", l: "Categories", t: "multi", opts: s.categories.filter(c => live(c) && !c.channel).sort(bySort).map(c => [c.id, c.name]), get: r => r.categoryId },
-        { k: "mod", l: "Modifiers", t: "multi", opts: s.modifiers.filter(live).map(m => [m.id, m.name]), get: r => (r.modifiers || []).map((l: any) => l.modifierId) },
-        { k: "ingr", l: "Have Ingredients", t: "multi", opts: [["yes", "Yes"], ["no", "No"]], get: r => (r.ingredients || []).length ? "yes" : "no" },
-        { k: "hasTags", l: "Has Tags", t: "multi", opts: [["yes", "Yes"], ["no", "No"]], get: r => (on[r.id] || []).length ? "yes" : "no" },
+        { k: "cat", l: "Categories", t: "multi", opts: s.categories.filter(c => live(c) && !c.channel).sort(bySort).map(c => [c.id, nm(c)]), get: r => r.categoryId },
+        { k: "mod", l: "Modifiers", t: "multi", opts: s.modifiers.filter(live).map(m => [m.id, nm(m)]), get: r => (r.modifiers || []).map((l: any) => l.modifierId) },
+        { k: "ingr", l: "Have Ingredients", t: "multi", opts: [["yes", tr("Yes")], ["no", tr("No")]], get: r => (r.ingredients || []).length ? "yes" : "no" },
+        { k: "hasTags", l: "Has Tags", t: "multi", opts: [["yes", tr("Yes")], ["no", tr("No")]], get: r => (on[r.id] || []).length ? "yes" : "no" },
         { k: "tags", l: "Tags", t: "multi", opts: (tg.list || []).filter((t: any) => t.type === "product" && !t.deleted).map((t: any) => [t.id, t.name]), get: r => on[r.id] || [] },
-        { k: "tax", l: "Tax Groups", t: "multi", opts: s.tax_groups.filter(live).map(g => [g.id, g.name]), get: r => r.taxGroup },
-        { k: "costing", l: "Costing Method", t: "multi", opts: [["ingredients", "From Ingredients"], ["fixed", "Fixed Cost"]], get: r => r.costingMethod || "ingredients" },
-        { k: "active", l: "Active", t: "multi", opts: [["yes", "Yes"], ["no", "No"]], get: r => r.active !== false ? "yes" : "no" },
+        { k: "tax", l: "Tax Groups", t: "multi", opts: s.tax_groups.filter(live).map(g => [g.id, nm(g)]), get: r => r.taxGroup },
+        { k: "costing", l: "Costing Method", t: "multi", opts: [["ingredients", tr("From Ingredients")], ["fixed", tr("Fixed Cost")]], get: r => r.costingMethod || "ingredients" },
+        { k: "active", l: "Active", t: "multi", opts: [["yes", tr("Yes")], ["no", tr("No")]], get: r => r.active !== false ? "yes" : "no" },
         { k: "allergens", l: "Allergens", t: "multi", opts: alls.map(a => [a, a]), get: r => r.allergens || [] },
         { k: "created", l: "Created After", t: "date", get: r => r.createdAt }]; },
     tabs: allDel.map(([k, l, f]) => [k, l, (r: Row) => f(r) && !r.combo]) as CrudCfg["tabs"],   // combos have their own page
-    search: (r, s) => r.name + " " + (r.sku || "") + " " + (s.categories.find(c => c.id === r.categoryId)?.name || ""),
+    search: (r, s) => { const c = s.categories.find(c => c.id === r.categoryId); return r.name + " " + (r.nameAr || "") + " " + (r.sku || "") + " " + (c?.name || "") + " " + (c?.nameAr || ""); },
     cols: [
-      { h: "Name", cell: r => <span className="flex items-center gap-3">{r.imageUrl ? <img src={r.imageUrl} alt="" className="size-10 rounded-lg object-cover" /> : <span className="size-10 rounded-lg bg-gray-100 dark:bg-gray-900" />}<B>{r.name}</B>{(r.variants || []).filter((v: any) => v.productId).length ? <Badge>{(r.variants || []).filter((v: any) => v.productId).length} variants</Badge> : null}</span> },
+      { h: "Name", cell: r => { const nv = (r.variants || []).filter((v: any) => v.productId).length;
+        return <span className="flex items-center gap-3">{r.imageUrl ? <img src={r.imageUrl} alt="" className="size-10 rounded-lg object-cover" /> : <span className="size-10 rounded-lg bg-gray-100 dark:bg-gray-900" />}<B>{nm(r)}</B>{nv ? <Badge>{nv === 1 ? tr("1 variant") : tr("{n} variants", { n: nv })}</Badge> : null}</span>; } },
       { h: "SKU", cell: r => r.sku || "" },
-      { h: "Category", cell: (r, s) => s.categories.find(c => c.id === r.categoryId)?.name || "—" },
-      { h: "Price", cell: r => r.pricingMethod === "open" ? "Open" : money(r.price) },
+      { h: "Category", cell: (r, s) => { const c = s.categories.find(c => c.id === r.categoryId); return c ? nm(c) : "—"; } },
+      { h: "Price", cell: r => r.pricingMethod === "open" ? tc("Open", "price") : money(r.price) },
       { h: "Tax Group", cell: (r, s) => tgName(s, r.taxGroup) }],
     fields: [{ k: "imageUrl", l: "Image", t: "image" }, { k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name Localized" },
-      { k: "categoryId", l: "Category", t: "select", req: true, opts: s => s.categories.filter(c => live(c) && !c.channel).sort(bySort).map(c => [c.id, c.name]) },
+      { k: "categoryId", l: "Category", t: "select", req: true, opts: s => s.categories.filter(c => live(c) && !c.channel).sort(bySort).map(c => [c.id, nm(c)]) },
       { k: "sku", l: "SKU", auto: sku("products", "PR") },
-      { k: "pricingMethod", l: "Pricing Method", t: "select", opts: () => [["fixed", "Fixed Price"], ["open", "Open Price"]], def: "fixed" },
+      { k: "pricingMethod", l: "Pricing Method", t: "select", opts: () => [["fixed", tr("Fixed Price")], ["open", tr("Open Price")]], def: "fixed" },
       { k: "price", l: "Price", cur: true, t: "number", req: true, when: { k: "pricingMethod", is: "fixed" } },
       { k: "taxGroup", l: "Tax Group", t: "select", opts: taxGroupOpts, def: "tg_vat" },
-      { k: "costingMethod", l: "Costing Method", t: "select", opts: () => [["ingredients", "From Ingredients"], ["fixed", "Fixed Cost"]], def: "ingredients" },
+      { k: "costingMethod", l: "Costing Method", t: "select", opts: () => [["ingredients", tr("From Ingredients")], ["fixed", tr("Fixed Cost")]], def: "ingredients" },
       { k: "cost", l: "Fixed Cost", cur: true, t: "number", req: true, when: { k: "costingMethod", is: "fixed" } },
-      { k: "sellingMethod", l: "Selling Method", t: "select", opts: () => [["unit", "Unit"], ["weight", "Weight"]], def: "unit" },
+      { k: "sellingMethod", l: "Selling Method", t: "select", opts: () => [["unit", tc("Unit", "selling")], ["weight", tr("Weight")]], def: "unit" },
       { k: "barcode", l: "Barcode" }, { k: "prepTime", l: "Preparation Time (Minute)", t: "number" },
       { k: "description", l: "Description", t: "textarea" }, { k: "descriptionAr", l: "Description Localized", t: "textarea" }],
   },
@@ -262,18 +264,18 @@ export const CRUD: Record<string, CrudCfg> = {
     col: "products", title: "Combos", one: "Combo", arNames: "products", needs: ["categories", "tax_groups", "settings"], detail: "/item",
     tabs: allDel.map(([k, l, f]) => [k, l, (r: Row) => f(r) && !!r.combo]) as CrudCfg["tabs"],
     filters: s => [{ k: "name", l: "Name", get: r => r.name + " " + (r.nameAr || "") }, { k: "sku", l: "SKU", get: r => r.sku },
-      { k: "cat", l: "Categories", t: "multi", opts: s.categories.filter(c => live(c) && !c.channel).sort(bySort).map(c => [c.id, c.name]), get: r => r.categoryId },
-      { k: "active", l: "Active", t: "multi", opts: [["yes", "Yes"], ["no", "No"]], get: r => r.active !== false ? "yes" : "no" }],
-    search: (r, s) => r.name + " " + (r.sku || "") + " " + (s.categories.find(c => c.id === r.categoryId)?.name || ""),
+      { k: "cat", l: "Categories", t: "multi", opts: s.categories.filter(c => live(c) && !c.channel).sort(bySort).map(c => [c.id, nm(c)]), get: r => r.categoryId },
+      { k: "active", l: "Active", t: "multi", opts: [["yes", tr("Yes")], ["no", tr("No")]], get: r => r.active !== false ? "yes" : "no" }],
+    search: (r, s) => { const c = s.categories.find(c => c.id === r.categoryId); return r.name + " " + (r.nameAr || "") + " " + (r.sku || "") + " " + (c?.name || "") + " " + (c?.nameAr || ""); },
     cols: [
-      { h: "Name", cell: r => <span className="flex items-center gap-3">{r.imageUrl ? <img src={r.imageUrl} alt="" className="size-10 rounded-lg object-cover" /> : <span className="size-10 rounded-lg bg-gray-100 dark:bg-gray-900" />}<B>{r.name}</B></span> },
+      { h: "Name", cell: r => <span className="flex items-center gap-3">{r.imageUrl ? <img src={r.imageUrl} alt="" className="size-10 rounded-lg object-cover" /> : <span className="size-10 rounded-lg bg-gray-100 dark:bg-gray-900" />}<B>{nm(r)}</B></span> },
       { h: "SKU", cell: r => r.sku || "" },
-      { h: "Category", cell: (r, s) => s.categories.find(c => c.id === r.categoryId)?.name || "—" },
-      { h: "Choices", cell: r => { const g = (r.combo?.groups || []) as any[]; return g.length ? g.map(x => x.name || "Group").join(", ") : <span className="text-amber-600 dark:text-amber-500">No choices yet</span>; } },
+      { h: "Category", cell: (r, s) => { const c = s.categories.find(c => c.id === r.categoryId); return c ? nm(c) : "—"; } },
+      { h: "Choices", cell: r => { const g = (r.combo?.groups || []) as any[]; return g.length ? g.map(x => x.name || tr("Group")).join(", ") : <span className="text-amber-600 dark:text-amber-500">{tr("No choices yet")}</span>; } },
       { h: "Price", cell: r => money(r.price) },
       { h: "Tax Group", cell: (r, s) => tgName(s, r.taxGroup) }],
     fields: [{ k: "imageUrl", l: "Image", t: "image" }, { k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name Localized" },
-      { k: "categoryId", l: "Category", t: "select", req: true, opts: s => s.categories.filter(c => live(c) && !c.channel).sort(bySort).map(c => [c.id, c.name]) },
+      { k: "categoryId", l: "Category", t: "select", req: true, opts: s => s.categories.filter(c => live(c) && !c.channel).sort(bySort).map(c => [c.id, nm(c)]) },
       { k: "sku", l: "SKU", auto: sku("products", "CB") },
       { k: "price", l: "Price", cur: true, t: "number", req: true, note: "The combo's price; a choice can add an extra" },
       { k: "taxGroup", l: "Tax Group", t: "select", opts: taxGroupOpts, def: "tg_vat" },
@@ -285,47 +287,47 @@ export const CRUD: Record<string, CrudCfg> = {
   modifiers: {
     col: "modifiers", title: "Modifiers", one: "Modifier", arNames: "modifiers", needs: ["modifier_options", "products"], tabs: allDel, detail: "/modifier", io: MOD_IO,
     canDelete: (r, s) => { const n = s.products.filter(p => live(p) && (p.modifiers || []).some((l: any) => l.modifierId === r.id)).length;
-      return n ? `Can't delete ${r.name}. ${n} item${n > 1 ? "s use" : " uses"} this modifier. Remove it from ${n > 1 ? "those items" : "that item"} first.` : ""; },
+      return !n ? "" : n === 1 ? tr("Can't delete {x}. 1 item uses this modifier. Remove it from that item first.", { x: nm(r) }) : tr("Can't delete {x}. {n} items use this modifier. Remove it from those items first.", { x: nm(r), n }); },
     filters: () => [{ k: "name", l: "Name", get: r => r.name + " " + (r.nameAr || "") }, { k: "ref", l: "Reference", get: r => r.reference }, { k: "created", l: "Created After", t: "date", get: r => r.createdAt }],
-    search: r => r.name + " " + (r.reference || ""),
+    search: r => r.name + " " + (r.nameAr || "") + " " + (r.reference || ""),
     cols: [{ h: "Name", cell: nameCell }, ref,
-      { h: "Options", cell: (r, s) => <XLink className="text-blue-600 dark:text-blue-500 hover:underline" to={"/modifiers?view=options&mod=" + r.id} onClick={e => e.stopPropagation()}>Options ({s.modifier_options.filter(o => live(o) && o.modifierId === r.id).length})</XLink> },
-      { h: "Linked Products", cell: (r, s) => `Products (${s.products.filter(p => live(p) && (p.modifiers || []).some((l: any) => l.modifierId === r.id)).length})` }, created],
+      { h: "Options", cell: (r, s) => <XLink className="text-blue-600 dark:text-blue-500 hover:underline" to={"/modifiers?view=options&mod=" + r.id} onClick={e => e.stopPropagation()}>{tr("Options ({n})", { n: s.modifier_options.filter(o => live(o) && o.modifierId === r.id).length })}</XLink> },
+      { h: "Linked Products", cell: (r, s) => tr("Products ({n})", { n: s.products.filter(p => live(p) && (p.modifiers || []).some((l: any) => l.modifierId === r.id)).length }) }, created],
     fields: [{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name Localized" }, { k: "reference", l: "Reference" }],
     unique: "name",
   },
   "modifier-options": {
     col: "modifier_options", title: "Modifier Options", one: "Modifier Option", arNames: "modifier_options", bulkEdit: true, needs: ["modifiers", "tax_groups", "inv_items", "settings"], tabs: allDel, urlFilter: ["mod", "modifierId"], detail: "/option", io: OPTION_IO,
     filters: s => { const al: any = s.settings.find(x => x.id === "allergens") || {}, alls: string[] = Array.isArray(al.list) ? al.list : [...new Set(s.modifier_options.flatMap(o => o.allergens || []))] as string[];
-      return [{ k: "name", l: "Name", get: r => r.name + " " + (r.nameAr || "") }, { k: "mod", l: "Modifiers", t: "multi", opts: s.modifiers.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(m => [m.id, m.name]), get: r => r.modifierId },
+      return [{ k: "name", l: "Name", get: r => r.name + " " + (r.nameAr || "") }, { k: "mod", l: "Modifiers", t: "multi", opts: s.modifiers.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(m => [m.id, nm(m)]), get: r => r.modifierId },
         { k: "sku", l: "SKU", get: r => r.sku },
         { k: "tags", l: "Tags", t: "multi", opts: ((s.settings.find(x => x.id === "tags") as any)?.list || []).filter((t: any) => t.type === "option" && !t.deleted).map((t: any) => [t.id, t.name]), get: r => (((s.settings.find(x => x.id === "tags") as any)?.on || {}).option || {})[r.id] || [] },
         { k: "created", l: "Created After", t: "date", get: r => r.createdAt },
         { k: "allergens", l: "Allergens", t: "multi", opts: alls.map(a => [a, a]), get: r => r.allergens || [] }]; },
     sort: (a, b) => String(a.modifierId).localeCompare(String(b.modifierId)) || bySort(a, b),
-    search: (r, s) => r.name + " " + (r.sku || "") + " " + (s.modifiers.find(m => m.id === r.modifierId)?.name || ""),
-    cols: [{ h: "Name", cell: r => <B>{r.name}</B> }, { h: "SKU", cell: r => r.sku || "" },
-      { h: "Modifier", cell: (r, s) => s.modifiers.find(m => m.id === r.modifierId)?.name || "—" },
-      { h: "Price", cell: r => +r.price ? money(r.price) : <Note>Free</Note> }, { h: "Tax Group", cell: (r, s) => tgName(s, r.taxGroup) }],
+    search: (r, s) => { const m = s.modifiers.find(m => m.id === r.modifierId); return r.name + " " + (r.nameAr || "") + " " + (r.sku || "") + " " + (m?.name || "") + " " + (m?.nameAr || ""); },
+    cols: [{ h: "Name", cell: r => <B>{nm(r)}</B> }, { h: "SKU", cell: r => r.sku || "" },
+      { h: "Modifier", cell: (r, s) => { const m = s.modifiers.find(m => m.id === r.modifierId); return m ? nm(m) : "—"; } },
+      { h: "Price", cell: r => +r.price ? money(r.price) : <Note>{tr("Free")}</Note> }, { h: "Tax Group", cell: (r, s) => tgName(s, r.taxGroup) }],
     fields: [{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name Localized" },
-      { k: "modifierId", l: "Modifier", t: "select", req: true, opts: s => s.modifiers.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(m => [m.id, m.name]) },
+      { k: "modifierId", l: "Modifier", t: "select", req: true, opts: s => s.modifiers.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(m => [m.id, nm(m)]) },
       { k: "sku", l: "SKU", auto: sku("modifier_options", "MD") }, { k: "price", l: "Price", cur: true, t: "number", def: 0 },
       { k: "taxGroup", l: "Tax Group", t: "select", opts: taxGroupOpts, def: "tg_vat" },
-      { k: "costingMethod", l: "Costing Method", t: "select", opts: () => [["ingredients", "From Ingredients"], ["fixed", "Fixed Cost"]], def: "ingredients" },
+      { k: "costingMethod", l: "Costing Method", t: "select", opts: () => [["ingredients", tr("From Ingredients")], ["fixed", tr("Fixed Cost")]], def: "ingredients" },
       { k: "cost", l: "Fixed Cost", cur: true, t: "number", req: true, when: { k: "costingMethod", is: "fixed" } }],
   },
   variants: {
     col: "variant_sets", title: "Variants", one: "Variant", needs: ["products"], tabs: allDel,
     filters: () => [fName, { k: "opt", l: "Option", get: r => (r.options || []).join(" ") }, fCreated],
-    search: r => r.name + " " + (r.options || []).join(" "),
+    search: r => r.name + " " + (r.nameAr || "") + " " + (r.options || []).join(" "),
     cols: [{ h: "Name", cell: nameCell }, { h: "Options", cell: r => <span className="flex flex-wrap gap-1.5">{(r.options || []).map((o: string) => <Badge variant="neutral" key={o}>{o}</Badge>)}</span> },
       { h: "Products", cell: (r, s) => s.products.filter(p => live(p) && p.variantSetId === r.id).length, num: true }],
     fields: [{ k: "name", l: "Name", req: true, ph: "e.g. Size" }, { k: "nameAr", l: "Name Localized" },
       { k: "options", l: "Options", t: "items", req: true, note: "Add each option one by one (Small, then Medium, then Large). Then open a product and choose this variant: each option becomes its own product with its own price." }],
     unique: "name",
     prep: data => { const list = (data.options || []).map((x: string) => String(x).trim()).filter(Boolean);
-      if (list.length < 2) return "Add at least two variants."; if (new Set(list.map((x: string) => x.toLowerCase())).size !== list.length) return "Each variant name must be different."; data.options = list; },
-    canDelete: (r, s) => { const used = s.products.filter(p => live(p) && p.variantSetId === r.id); return used.length ? `This variant set is used by ${used.length} product${used.length === 1 ? "" : "s"}. Remove it from those products first.` : ""; },
+      if (list.length < 2) return tr("Add at least two variants."); if (new Set(list.map((x: string) => x.toLowerCase())).size !== list.length) return tr("Each variant name must be different."); data.options = list; },
+    canDelete: (r, s) => { const n = s.products.filter(p => live(p) && p.variantSetId === r.id).length; return !n ? "" : n === 1 ? tr("This variant set is used by 1 product. Remove it from that product first.") : tr("This variant set is used by {n} products. Remove it from those products first.", { n }); },
   },
   brands: {
     col: "brands", title: "Brands", one: "Brand", needs: ["branches"], tabs: allDel, detail: "/brand",
