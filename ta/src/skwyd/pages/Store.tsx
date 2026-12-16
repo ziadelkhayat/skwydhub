@@ -1,4 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
+import { DateInput } from "../ui/DateInput";
 import { MdAdd, MdClose, MdDeleteOutline, MdKeyboardArrowLeft } from "react-icons/md";
 import { Card } from "@/components/tremor/Card";
 import { XLink } from "@/components/shared/xlink";
@@ -244,7 +245,7 @@ export function StoreForm({ s, row, onClose, inline }: { s: S; row: Row | null; 
       <div className="col-span-full space-y-2">
         <p className="text-xs text-gray-500 dark:text-gray-400">On these dates the store is closed or keeps these hours instead of its weekly hours, for web and call center orders. Hours past midnight run into the next day.</p>
         {special.map((x, i) => <div key={i} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
-          <div className="w-40"><Input type="date" aria-label="Date" value={x.date} onChange={e => setSp(i, { date: e.target.value })} /></div>
+          <div className="w-40"><DateInput value={x.date} onChange={d => setSp(i, { date: d })} /></div>
           <div className="w-40"><Input maxLength={40} aria-label="Name" placeholder="e.g. Christmas" value={x.name} onChange={e => setSp(i, { name: e.target.value })} /></div>
           <div className="w-32"><TimeSel label="Opens" dis={x.closed} v={x.open} set={y => setSp(i, { open: y })} /></div><span className="text-sm text-gray-500 dark:text-gray-400">to</span>
           <div className="w-32"><TimeSel label="Closes" dis={x.closed} v={x.close} set={y => setSp(i, { close: y })} /></div>

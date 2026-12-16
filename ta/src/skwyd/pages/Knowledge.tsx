@@ -1,7 +1,6 @@
 import { cx } from "@/components/tremor/utils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { RiLinkM, RiText } from "@remixicon/react";
-import { MdAdd, MdArchive, MdClose, MdDeleteOutline, MdDescription, MdEdit, MdFolder, MdKeyboardArrowLeft, MdPerson, MdPieChart, MdSettings } from "react-icons/md";
+import { MdAdd, MdArchive, MdClose, MdDeleteOutline, MdDescription, MdEdit, MdFolder, MdKeyboardArrowLeft, MdLink, MdPerson, MdPieChart, MdSettings, MdTextFields } from "react-icons/md";
 import { ProgressCircle } from "@/components/tremor/ProgressCircle";
 import { ProgressBar } from "@/components/tremor/ProgressBar";
 import { Searchbar } from "@/components/tremor/Searchbar";
@@ -40,7 +39,7 @@ const isAdminRow = (r: Row) => r.role === "owner" || r.role === "admin";
 const roleIds = (u: Row) => (u?.roleIds || []).length ? u.roleIds : (u?.roleId ? [u.roleId] : []);
 const itemsOf = (a?: Row | null): Item[] => (a?.files || []).map((f: any, i: number) => ({ ...f, id: f.id || "f" + i, kind: f.kind || "file", parent: f.parent || "" }));
 const kids = (items: Item[], p: string) => items.filter(x => x.parent === p).sort((a, b) => +(a.kind !== "folder") - +(b.kind !== "folder"));
-const ICO: Record<string, React.ReactNode> = { folder: <MdFolder className="size-5 text-gray-500 dark:text-gray-400" />, text: <RiText className="size-5 text-gray-500 dark:text-gray-400" />, link: <RiLinkM className="size-5 text-gray-500 dark:text-gray-400" />, file: <MdDescription className="size-5 text-gray-500 dark:text-gray-400" /> };
+const ICO: Record<string, React.ReactNode> = { folder: <MdFolder className="size-5 text-gray-500 dark:text-gray-400" />, text: <MdTextFields className="size-5 text-gray-500 dark:text-gray-400" />, link: <MdLink className="size-5 text-gray-500 dark:text-gray-400" />, file: <MdDescription className="size-5 text-gray-500 dark:text-gray-400" /> };
 const Av = ({ n }: { n?: string }) => <span title={n} className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-gray-100 text-xs font-semibold text-gray-700 ring-2 ring-white dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-900">{String(n || "?").trim().split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase()}</span>;
 const St = ({ a }: { a: Row }) => a.archived ? <Badge variant="neutral">Archived</Badge> : a.status === "draft" ? <Badge variant="warning">Draft</Badge> : <Badge variant="success">Published</Badge>;
 // who it is given to: picked employees, or employees with one of the roles at one of the stores (nothing picked = everyone)

@@ -31,7 +31,9 @@ import { pointerOutsideOfPreview } from "@atlaskit/pragmatic-drag-and-drop/eleme
 import { setCustomNativeDragPreview } from "@atlaskit/pragmatic-drag-and-drop/element/set-custom-native-drag-preview"
 import { reorder } from "@atlaskit/pragmatic-drag-and-drop/reorder"
 import { RiDraggable } from "@remixicon/react";
-import { MdTune } from "react-icons/md";
+import { boIcon } from "@/lib/boIcon";
+import { MdDragIndicator, MdTune } from "react-icons/md";
+const BoDraggable = boIcon(RiDraggable, MdDragIndicator);
 
 type CleanupFn = () => void
 
@@ -226,7 +228,7 @@ function ListItem({
             ref={dragHandleRef}
             aria-label={tr("Reorder {x}", { x: item.label })}
           >
-            <RiDraggable className="size-5 text-gray-500 dark:text-gray-400" />
+            <BoDraggable className="size-5 text-gray-500 dark:text-gray-400" />
           </Button>
         </div>
         {closestEdge && <DropIndicator edge={closestEdge} gap="1px" />}

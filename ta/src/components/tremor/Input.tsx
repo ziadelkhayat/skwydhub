@@ -8,11 +8,16 @@ import { cx } from "./utils"
 import { focusInput } from "./utils"
 import { focusRing } from "./utils"
 import { hasErrorInput } from "./utils"
+import { boIcon } from "@/lib/boIcon";
+import { MdSearch, MdVisibility, MdVisibilityOff } from "react-icons/md";
+const BoEyeFill = boIcon(RiEyeFill, MdVisibility);
+const BoEyeOffFill = boIcon(RiEyeOffFill, MdVisibilityOff);
+const BoSearchLine = boIcon(RiSearchLine, MdSearch);
 
 const inputStyles = tv({
   base: [
     // base
-    "relative block w-full appearance-none rounded-md border px-2.5 py-2 shadow-xs outline-hidden transition sm:text-sm in-[.bo]:min-h-10 in-[html.bo:not(.dark)]:border-gray-400 in-[.bo]:shadow-none",
+    "relative block w-full appearance-none rounded-md border px-2.5 py-2 shadow-xs outline-hidden transition sm:text-sm in-[.bo]:min-h-10 in-[.bo]:leading-[22px] in-[html.bo:not(.dark)]:border-gray-400 in-[.bo]:shadow-none",
     // border color
     "border-gray-300 dark:border-gray-800",
     // text color
@@ -97,7 +102,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
               "text-gray-500 dark:text-gray-400",
             )}
           >
-            <RiSearchLine
+            <BoSearchLine
               className="size-[1.125rem] shrink-0"
               aria-hidden="true"
             />
@@ -129,9 +134,9 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                 {typeState === "password" ? "Show password" : "Hide password"}
               </span>
               {typeState === "password" ? (
-                <RiEyeFill aria-hidden="true" className="size-5 shrink-0" />
+                <BoEyeFill aria-hidden="true" className="size-5 shrink-0" />
               ) : (
-                <RiEyeOffFill aria-hidden="true" className="size-5 shrink-0" />
+                <BoEyeOffFill aria-hidden="true" className="size-5 shrink-0" />
               )}
             </button>
           </div>

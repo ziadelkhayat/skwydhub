@@ -19,7 +19,7 @@ import { useState } from "react";
 import { type S } from "../crud/CrudPage";
 import { live, useS } from "../crud/crud-lib";
 import { askYes } from "../ui/confirm-lib";
-import { RangeInput } from "../ui/DateInput";
+import { DateInput, RangeInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
 import { F } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
@@ -149,7 +149,7 @@ function AddClock({ emps, stores, tz, onClose, onSave }: { emps: any[]; stores: 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <F l="Employee" req><SelectNative value={v.u} onChange={e => set("u", e.target.value)}><option value="">Choose…</option>{emps.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</SelectNative></F>
           <F l="Store" req><SelectNative value={v.b} onChange={e => set("b", e.target.value)}><option value="">Choose…</option>{stores.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>
-          <F l="Day" req><Input type="date" value={v.d} max={today(tz)} onChange={e => set("d", e.target.value)} /></F><span className="hidden sm:block" />
+          <F l="Day" req><DateInput value={v.d} max={today(tz)} onChange={x => set("d", x)} /></F><span className="hidden sm:block" />
           <F l="Clock In" req><Input type="time" value={v.a} onChange={e => set("a", e.target.value)} /></F>
           <F l="Clock Out" req help={next ? "Ends the next day" : undefined}><Input type="time" value={v.z} onChange={e => set("z", e.target.value)} /></F></div>
         {err && <p className="text-sm text-red-600 dark:text-red-500">{err}</p>}

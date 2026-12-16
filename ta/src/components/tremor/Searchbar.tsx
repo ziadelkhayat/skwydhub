@@ -5,6 +5,9 @@ import * as React from "react"
 import { tv, type VariantProps } from "tailwind-variants"
 
 import { cx, focusInput, hasErrorInput } from "./utils"
+import { boIcon } from "@/lib/boIcon";
+import { MdSearch } from "react-icons/md";
+const BoSearchLine = boIcon(RiSearchLine, MdSearch);
 
 const inputStyles = tv({
   base: [
@@ -77,7 +80,7 @@ const Searchbar = React.forwardRef<HTMLInputElement, InputProps>(
             "text-gray-500 dark:text-gray-400",
           )}
         >
-          <RiSearchLine
+          <BoSearchLine
             className="size-[1.125rem] shrink-0"
             aria-hidden="true"
           />

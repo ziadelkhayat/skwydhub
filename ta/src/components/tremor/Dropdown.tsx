@@ -12,6 +12,12 @@ import {
 } from "@remixicon/react"
 
 import { cx } from "./utils"
+import { boIcon } from "@/lib/boIcon";
+import { MdCheck, MdChevronRight, MdRadioButtonChecked, MdRadioButtonUnchecked } from "react-icons/md";
+const BoArrowRightSLine = boIcon(RiArrowRightSLine, MdChevronRight);
+const BoCheckboxBlankCircleLine = boIcon(RiCheckboxBlankCircleLine, MdRadioButtonUnchecked);
+const BoCheckLine = boIcon(RiCheckLine, MdCheck);
+const BoRadioButtonFill = boIcon(RiRadioButtonFill, MdRadioButtonChecked);
 
 const DropdownMenu = DropdownMenuPrimitives.Root
 DropdownMenu.displayName = "DropdownMenu"
@@ -54,7 +60,7 @@ const DropdownMenuSubMenuTrigger = React.forwardRef<
     {...props}
   >
     {children}
-    <RiArrowRightSLine className="rtl:-scale-x-100 ms-auto size-4 shrink-0" aria-hidden="true" />
+    <BoArrowRightSLine className="rtl:-scale-x-100 ms-auto size-4 shrink-0" aria-hidden="true" />
   </DropdownMenuPrimitives.SubTrigger>
 ))
 DropdownMenuSubMenuTrigger.displayName = "DropdownMenuSubMenuTrigger"
@@ -221,7 +227,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
     >
       <span className="absolute start-2 flex size-4 items-center justify-center">
         <DropdownMenuPrimitives.ItemIndicator>
-          <RiCheckLine
+          <BoCheckLine
             aria-hidden="true"
             className="size-full shrink-0 text-gray-800 dark:text-gray-200"
           />
@@ -279,11 +285,11 @@ const DropdownMenuRadioItem = React.forwardRef<
     {...props}
   >
     <span className="absolute start-2 flex size-4 items-center justify-center">
-      <RiRadioButtonFill
+      <BoRadioButtonFill
         aria-hidden="true"
         className="size-full shrink-0 text-blue-600 group-data-[state=checked]/DropdownMenuRadioItem:flex group-data-[state=unchecked]/DropdownMenuRadioItem:hidden dark:text-blue-500"
       />
-      <RiCheckboxBlankCircleLine
+      <BoCheckboxBlankCircleLine
         aria-hidden="true"
         className="size-full shrink-0 text-gray-300 group-data-[state=unchecked]/DropdownMenuRadioItem:flex group-data-[state=checked]/DropdownMenuRadioItem:hidden dark:text-gray-700"
       />

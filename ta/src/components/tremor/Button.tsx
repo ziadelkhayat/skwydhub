@@ -13,7 +13,7 @@ const buttonVariants = tv({
     // base
     "relative inline-flex items-center justify-center whitespace-nowrap rounded-md border px-3 py-2 text-center text-sm font-medium shadow-xs transition-all duration-100 ease-in-out",
     // back office: Foodics buttons (15px regular, no shadow)
-    "in-[.bo]:font-normal in-[.bo]:shadow-none",
+    "in-[.bo]:font-normal in-[.bo]:shadow-none in-[.bo]:leading-[22px]",
     // disabled
     "disabled:pointer-events-none disabled:shadow-none",
     // focus

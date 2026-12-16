@@ -11,6 +11,12 @@ import {
 } from "@remixicon/react"
 
 import { cx } from "./utils"
+import { boIcon } from "@/lib/boIcon";
+import { MdCancel, MdCheckCircle, MdError, MdInfo } from "react-icons/md";
+const BoCheckboxCircleFill = boIcon(RiCheckboxCircleFill, MdCheckCircle);
+const BoCloseCircleFill = boIcon(RiCloseCircleFill, MdCancel);
+const BoErrorWarningFill = boIcon(RiErrorWarningFill, MdError);
+const BoInformationFill = boIcon(RiInformationFill, MdInfo);
 
 const ToastProvider = ToastPrimitives.Provider
 ToastProvider.displayName = "ToastProvider"
@@ -67,7 +73,7 @@ const Toast = React.forwardRef<
     switch (variant) {
       case "success":
         Icon = (
-          <RiCheckboxCircleFill
+          <BoCheckboxCircleFill
             className="size-5 shrink-0 text-emerald-600 dark:text-emerald-500"
             aria-hidden="true"
           />
@@ -75,7 +81,7 @@ const Toast = React.forwardRef<
         break
       case "warning":
         Icon = (
-          <RiErrorWarningFill
+          <BoErrorWarningFill
             className="size-5 shrink-0 text-amber-500 dark:text-amber-500"
             aria-hidden="true"
           />
@@ -83,7 +89,7 @@ const Toast = React.forwardRef<
         break
       case "error":
         Icon = (
-          <RiCloseCircleFill
+          <BoCloseCircleFill
             className="size-5 shrink-0 text-red-600 dark:text-red-500"
             aria-hidden="true"
           />
@@ -99,7 +105,7 @@ const Toast = React.forwardRef<
         break
       default:
         Icon = (
-          <RiInformationFill
+          <BoInformationFill
             className="size-5 shrink-0 text-blue-600 dark:text-blue-500"
             aria-hidden="true"
           />

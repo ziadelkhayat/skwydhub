@@ -12,9 +12,9 @@ const BO = () => document.documentElement.classList.contains("bo");   // back of
 
 const toDate = (v: string) => v ? new Date(v + "T12:00:00") : undefined;
 
-export function DateInput({ value, onChange, placeholder = BO() ? "yyyy-mm-dd" : "dd-mm-yyyy" }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
+export function DateInput({ value, onChange, placeholder = BO() ? "yyyy-mm-dd" : "dd-mm-yyyy", max }: { value: string; onChange: (v: string) => void; placeholder?: string; /** last day that can be picked */ max?: string }) {
   const t = useBizToday();
-  if (BO()) return <FxDate from={value} onChange={v => onChange(v)} placeholder={placeholder} today={iso(t)} className="w-full" />;
+  if (BO()) return <FxDate from={value} onChange={v => onChange(v)} placeholder={placeholder} today={iso(t)} max={max} className="w-full" />;
   return <DatePicker value={toDate(value)} onChange={d => onChange(d ? iso(d) : "")} placeholder={placeholder} enableYearNavigation align="start" className="w-full" locale={arPage() ? ar : undefined} />;
 }
 

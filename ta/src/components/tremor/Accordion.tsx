@@ -6,6 +6,9 @@ import { RiAddLine } from "@remixicon/react"
 import { MdKeyboardArrowDown } from "react-icons/md"
 
 import { cx, focusRing } from "./utils"
+import { boIcon } from "@/lib/boIcon";
+import { MdAdd } from "react-icons/md";
+const BoAddLine = boIcon(RiAddLine, MdAdd);
 
 const Accordion = AccordionPrimitives.Root
 
@@ -32,7 +35,7 @@ const AccordionTrigger = React.forwardRef<
       ref={forwardedRef}
     >
       {children}
-      <RiAddLine
+      <BoAddLine
         className={cx(
           // base
           "size-5 shrink-0 in-[.bo]:hidden transition-transform duration-150 ease-[cubic-bezier(0.87,_0,_0.13,_1)] group-data-[state=open]:-rotate-45",

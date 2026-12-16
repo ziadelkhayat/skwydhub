@@ -12,6 +12,12 @@ import {
 import { cx } from "./utils"
 import { focusInput } from "./utils"
 import { hasErrorInput } from "./utils"
+import { boIcon } from "@/lib/boIcon";
+import { MdArrowDropDown, MdCheck, MdKeyboardArrowDown, MdKeyboardArrowUp } from "react-icons/md";
+const BoArrowDownSLine = boIcon(RiArrowDownSLine, MdKeyboardArrowDown);
+const BoArrowUpSLine = boIcon(RiArrowUpSLine, MdKeyboardArrowUp);
+const BoCheckLine = boIcon(RiCheckLine, MdCheck);
+const BoExpandUpDownLine = boIcon(RiExpandUpDownLine, MdArrowDropDown);
 
 const Select = SelectPrimitives.Root
 Select.displayName = "Select"
@@ -64,7 +70,7 @@ const SelectTrigger = React.forwardRef<
     >
       <span className="truncate">{children}</span>
       <SelectPrimitives.Icon asChild>
-        <RiExpandUpDownLine
+        <BoExpandUpDownLine
           className={cx(
             // base
             "size-4 shrink-0",
@@ -93,7 +99,7 @@ const SelectScrollUpButton = React.forwardRef<
     )}
     {...props}
   >
-    <RiArrowUpSLine className="size-3 shrink-0" aria-hidden="true" />
+    <BoArrowUpSLine className="size-3 shrink-0" aria-hidden="true" />
   </SelectPrimitives.ScrollUpButton>
 ))
 SelectScrollUpButton.displayName = SelectPrimitives.ScrollUpButton.displayName
@@ -110,7 +116,7 @@ const SelectScrollDownButton = React.forwardRef<
     )}
     {...props}
   >
-    <RiArrowDownSLine className="size-3 shrink-0" aria-hidden="true" />
+    <BoArrowDownSLine className="size-3 shrink-0" aria-hidden="true" />
   </SelectPrimitives.ScrollDownButton>
 ))
 SelectScrollDownButton.displayName =
@@ -222,7 +228,7 @@ const SelectItem = React.forwardRef<
         {children}
       </SelectPrimitives.ItemText>
       <SelectPrimitives.ItemIndicator>
-        <RiCheckLine
+        <BoCheckLine
           className="size-5 shrink-0 text-gray-800 dark:text-gray-200"
           aria-hidden="true"
         />

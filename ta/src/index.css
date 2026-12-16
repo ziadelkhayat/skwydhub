@@ -42,6 +42,10 @@ layer(base);
   --animate-drawerSlideRightAndFade: drawerSlideRightAndFade 150ms cubic-bezier(0.16, 1, 0.3, 1);
   --animate-dialogOverlayShow: dialogOverlayShow 150ms cubic-bezier(0.16, 1, 0.3, 1);
   --animate-dialogContentShow: dialogContentShow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-dialogOverlayHide: dialogOverlayHide 120ms ease-in forwards;
+  --animate-dialogContentHide: dialogContentHide 120ms ease-in forwards;
+  @keyframes dialogOverlayHide { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes dialogContentHide { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.96); } }
   @keyframes hide { from { opacity: 1; } to { opacity: 0; } }
   @keyframes accordionOpen { from { height: 0; } to { height: var(--radix-accordion-content-height); } }
   @keyframes accordionClose { from { height: var(--radix-accordion-content-height); } to { height: 0; } }
@@ -185,7 +189,7 @@ html.dark { color-scheme: dark; }
 
 /* touch screens: no grey flash from the browser on tap (as Tremor: a press changes nothing) */
 :is(.pos, .pos-motion) * { -webkit-tap-highlight-color: transparent; }
-@media (prefers-reduced-motion: reduce) { :is(.pos, .pos-motion) * { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { :is(.pos, .pos-motion, html.bo) * { animation: none !important; transition: none !important; } }
 
 
 
@@ -264,8 +268,8 @@ html.bo :is(input, select, textarea):not([type=checkbox]):not([type=radio]):not(
 /* Foodics list cells are all regular weight, the first column included */
 html.bo table:not([role=grid]) td :is(.font-medium, .font-semibold), html.bo table:not([role=grid]) td:is(.font-medium, .font-semibold) { font-weight: 400; }
 /* Foodics list: 24px checkboxes, 24px space after the last column */
-html.bo table:not([role=grid]) :is(input[type=checkbox], button[role=checkbox]) { width: 24px !important; height: 24px !important; border-radius: 4px; border: 1px solid var(--color-gray-500) !important; flex: none; }
-html.bo table:not([role=grid]) button[role=checkbox][data-state=checked], html.bo table:not([role=grid]) button[role=checkbox][data-state=indeterminate] { border-color: var(--color-blue-600) !important; }
+html.bo table:not([role=grid]) :is(input[type=checkbox], button[role=checkbox]) { width: 24px !important; height: 24px !important; border-radius: 4px; flex: none; }
+html.bo table:not([role=grid]) input[type=checkbox] { border: 1px solid var(--color-gray-500) !important; }
 html.bo table:not([role=grid]) :is(th, td):last-child { padding-right: 24px; }
 /* Foodics record pages: the status pill beside the name is 40px (16px bold); a section's table runs to the card's edges */
 html.bo #record-badges > *, html.bo h2 + .inline-flex { font-size: 16px; font-weight: 600; line-height: 24px; padding: 8px 16px; border-radius: 9999px; }
@@ -330,3 +334,13 @@ html.bo main button.h-\[30px\], html.bo #page-actions button.h-\[30px\] { height
 html.bo #page-actions :is(button, a)[class*="min-h-10"] { height: 40px; }
 /* Foodics has no 12px text: notes and small labels read at 13px */
 html.bo main .text-xs { font-size: 13px; line-height: 18px; }
+
+/* Foodics buttons: 40px tall (22px line in 8px padding), 16px at the sides; buttons that set their own padding (icon squares) keep it */
+html.bo button.px-3.py-2 { padding-inline: 16px; }
+/* Foodics fields on focus: the border darkens to #636366, no coloured glow (a field with an error keeps its red) */
+html.bo :is(input:not([type=checkbox]):not([type=radio]), textarea, select):focus:not([aria-invalid=true]) { box-shadow: none !important; border-color: var(--color-gray-600) !important; }
+/* one checkbox size everywhere, as in the tables: 24px, 4px corners, #8e8e93 edge, purple when ticked */
+html.bo button[role=checkbox] { width: 24px; height: 24px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--color-gray-500) !important; }
+html.bo button[role=checkbox][data-state=checked], html.bo button[role=checkbox][data-state=indeterminate] { box-shadow: inset 0 0 0 1px var(--color-blue-500) !important; background-color: var(--color-blue-500); }
+html.bo button[role=checkbox]:disabled { opacity: .5; }
+html.bo button[role=checkbox] svg { width: 18px; height: 18px; }

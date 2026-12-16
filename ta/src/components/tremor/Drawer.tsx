@@ -9,6 +9,9 @@ import { useReturnFocus } from "@/lib/focus-back"
 import { cx } from "./utils"
 import { focusRing } from "./utils"
 import { Button } from "./Button"
+import { boIcon } from "@/lib/boIcon";
+import { MdClose } from "react-icons/md";
+const BoCloseLine = boIcon(RiCloseLine, MdClose);
 
 const Drawer = (
   props: React.ComponentPropsWithoutRef<typeof DrawerPrimitives.Root>,
@@ -136,7 +139,7 @@ const DrawerHeader = React.forwardRef<
           aria-label="Close"
           className="aspect-square p-1 hover:bg-gray-100 dark:hover:bg-gray-400/10"
         >
-          <RiCloseLine className="size-6" aria-hidden="true" />
+          <BoCloseLine className="size-6" aria-hidden="true" />
         </Button>
       </DrawerPrimitives.Close>
     </div>

@@ -1,10 +1,12 @@
 // The Foodics Console date picker, measured from console.foodics.com (Orders › Business Date):
 // a read-only 40px box (calendar icon on the left, value as yyyy-mm-dd or "yyyy-mm-dd - yyyy-mm-dd"),
-// a popup with the quick picks on the left and one month on the right (weeks start on Sunday, six rows, 30×27 days at 13px).
+// a popup with the quick picks on the left and one month on the right (weeks start on Sunday, six rows, 32px days at 14px).
 // Range: the first click marks the start and a gray band follows the mouse; the second click sets the range and closes.
-// Clicking "Dec 2026" shows the twelve months of that year. Today is always dark purple.
+// Clicking "Dec 2026" shows the twelve months of that year.
+// Look (Foodics purple): the chosen day, or the first and last day of a range, filled #440099 with white text,
+// the days between on a light purple band, today outlined; the quick pick that matches the dates is marked.
 import { useState } from "react";
-import { MdCalendarToday, MdClose } from "react-icons/md";
+import { MdCalendarToday, MdChevronLeft, MdChevronRight, MdClose } from "react-icons/md";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { iso } from "./date-lib";
 
@@ -45,45 +47,50 @@ export function FxDate({ range = false, from, to = "", onChange, placeholder = "
   const move = (k: number) => setView(v => months ? { y: v.y + k, m: v.m } : { y: v.y + Math.floor((v.m + k) / 12), m: (v.m + k + 12) % 12 });
 
   return (
-    <div className={"relative shrink-0 " + (className || "w-[224px] max-w-full")}>
+    <div className={"relative shrink-0 " + (className || (range ? "w-[248px] max-w-full" : "w-[224px] max-w-full"))}>
       <Popover open={open} onOpenChange={openIt}>
         <PopoverTrigger asChild>
-          <button type="button" className="relative flex h-10 w-full items-center rounded-lg border border-gray-400 bg-white py-2 ps-8 pe-2 text-left text-[14px] leading-5 text-gray-900 outline-none focus:border-gray-600 data-[state=open]:border-gray-600 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50">
+          <button type="button" className={"relative flex h-10 w-full items-center rounded-lg border border-gray-400 bg-white py-2 ps-8 text-left text-[14px] leading-5 transition-colors hover:border-gray-500 " + (from && clearable ? "pe-8" : "pe-2") + " text-gray-900 outline-none focus:border-gray-600 data-[state=open]:border-gray-600 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50"}>
             <MdCalendarToday aria-hidden className="absolute inset-y-0 start-2 my-auto size-5 text-gray-500" />
-            <span className={"truncate " + (show ? "" : "text-gray-500")}>{show || placeholder}</span>
+            <span className={"truncate " + (show ? "" : "text-gray-400")}>{show || placeholder}</span>
           </button>
         </PopoverTrigger>
         <PopoverContent align="start" sideOffset={4} className="w-auto overflow-hidden rounded-[6px]! border border-gray-200! p-0! shadow-(--shadow-fx)! dark:border-gray-800!">
           <div className="flex text-gray-900 dark:text-gray-50">
             {presets?.length && !months ? (
-              <div className="flex w-[155px] flex-col justify-around border-e border-gray-200 p-3 dark:border-gray-800">
-                {presets.map(p => <button key={p.label} type="button" onClick={() => done(p.from, p.to)} className="my-1 touch-manipulation rounded-lg border border-gray-200 px-2 py-1 text-center text-[14px] leading-6 hover:bg-gray-100 dark:border-gray-800 dark:hover:bg-gray-900">{p.label}</button>)}
+              <div className="flex w-[112px] shrink-0 flex-col justify-around sm:w-[155px] border-e border-gray-200 p-3 dark:border-gray-800">
+                {presets.map(p => { const on = p.from === from && p.to === (to || from);
+                  return <button key={p.label} type="button" aria-pressed={on} onClick={() => done(p.from, p.to)} className={"my-1 touch-manipulation whitespace-nowrap rounded-lg border px-1 py-1 text-center text-[13px] leading-6 transition-colors sm:px-2 sm:text-[14px] " + (on ? "border-blue-600 bg-blue-50 font-semibold text-blue-600 dark:bg-blue-950 dark:text-blue-300" : "border-gray-200 hover:bg-gray-100 dark:border-gray-800 dark:hover:bg-gray-900")}>{p.label}</button>; })}
               </div>
             ) : null}
-            <div className="w-[212px] p-3">
-              <div className="flex items-center justify-between pb-2 text-base font-semibold">
-                <button type="button" aria-label="Previous" onClick={() => move(-1)} className="px-2 py-[3px] leading-6">&lt;</button>
+            <div className="w-[240px] p-3 sm:w-[248px]">
+              <div className="flex items-center justify-between pb-2 text-[15px] font-semibold">
+                <button type="button" aria-label={months ? "Previous year" : "Previous month"} onClick={() => move(-1)} className="flex size-8 items-center justify-center rounded-full text-gray-700 transition-colors hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"><MdChevronLeft className="size-6" /></button>
                 {months
-                  ? <span className="px-0.5 py-0.5 leading-6">{view.y}</span>
-                    : <button type="button" onClick={() => setMonths(true)} className="rounded-[6px] border border-blue-500 p-0.5 leading-6">{MON[view.m]} {view.y}</button>}
-                <button type="button" aria-label="Next" onClick={() => move(1)} className="px-2 py-[3px] leading-6">&gt;</button>
+                  ? <span className="px-2 leading-8">{view.y}</span>
+                  : <button type="button" onClick={() => setMonths(true)} className="rounded-md px-2 leading-8 transition-colors hover:bg-gray-100 dark:hover:bg-gray-800">{MON[view.m]} {view.y}</button>}
+                <button type="button" aria-label={months ? "Next year" : "Next month"} onClick={() => move(1)} className="flex size-8 items-center justify-center rounded-full text-gray-700 transition-colors hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"><MdChevronRight className="size-6" /></button>
               </div>
               {months ? (
-                <div className="grid grid-cols-3 gap-y-1 text-[13px]">
+                <div className="grid grid-cols-3 gap-1 text-[14px]">
                   {MON.map((l, i) => <button key={l} type="button" onClick={() => { setView(v => ({ y: v.y, m: i })); setMonths(false); }}
-                    className={"h-[22px] rounded " + (i === view.m ? "bg-blue-500 text-white" : "hover:bg-gray-200 dark:hover:bg-gray-800")}>{l}</button>)}
+                    className={"h-10 rounded-md transition-colors " + (i === view.m ? "bg-blue-600 font-semibold text-white" : "hover:bg-gray-100 dark:hover:bg-gray-800")}>{l}</button>)}
                 </div>
               ) : (
-                <table className="date-picker w-full table-fixed border-collapse text-[13px]" role="grid" onMouseLeave={() => setHover("")}>
-                  <thead><tr>{WK.map(w => <th key={w} className="px-px pt-px pb-4 text-center text-[14px] font-normal leading-[25px] text-gray-500">{w}</th>)}</tr></thead>
+                <table className="date-picker w-full table-fixed border-collapse text-[14px]" role="grid" onMouseLeave={() => setHover("")}>
+                  <thead><tr>{WK.map(w => <th key={w} className="px-px pb-1 text-center text-[13px] font-normal leading-6 text-gray-500">{w}</th>)}</tr></thead>
                   <tbody>
                     {Array.from({ length: 6 }, (_, r) => (
                       <tr key={r}>{cells.slice(r * 7, r * 7 + 7).map(c => {
-                        const off = !!max && c.d > max, isT = c.d === today, inR = !!lo && c.d >= lo && c.d <= hi;
-                        const bg = isT ? "bg-blue-900 text-white rounded" + (c.d === start ? " pointer-coarse:ring-2 pointer-coarse:ring-blue-500 pointer-coarse:ring-inset" : "") : c.d === start ? "bg-gray-300 pointer-coarse:ring-2 pointer-coarse:ring-blue-500 pointer-coarse:ring-inset dark:bg-gray-700" : c.d === hover && start ? "bg-gray-200" : inR ? "bg-gray-300 dark:bg-gray-700" : "hover:bg-gray-200 dark:hover:bg-gray-800";
-                        return <td key={c.d} className="p-0">
-                          <button type="button" disabled={off} onClick={() => pick(c.d)} onMouseEnter={() => start && setHover(c.d)}
-                            className={"h-[27px] w-full touch-manipulation select-none text-center leading-[27px] " + bg + (c.out || off ? (isT ? "" : " text-gray-400") : "") + (off ? " cursor-default" : " cursor-pointer")}>{c.n}</button>
+                        const off = !!max && c.d > max, isT = c.d === today, inR = !!lo && c.d >= lo && c.d <= hi, end = !!lo && (c.d === lo || c.d === hi);
+                        const wait = c.d === start;   // range: the first day is picked, waiting for the second
+                        const band = inR && lo !== hi ? (c.d === lo ? " rounded-s-md" : c.d === hi ? " rounded-e-md" : "") + " bg-blue-50 dark:bg-blue-950" : "";
+                        const dot = end || wait ? "bg-blue-600 font-semibold text-white" + (wait ? " pointer-coarse:ring-2 pointer-coarse:ring-blue-300" : "")
+                          : c.d === hover && start ? "bg-gray-200 dark:bg-gray-700"
+                          : (isT ? "font-semibold text-blue-600 ring-1 ring-blue-500 ring-inset dark:text-blue-300 " : "") + (off ? "" : "hover:bg-gray-100 dark:hover:bg-gray-800");
+                        return <td key={c.d} className={"p-0" + band}>
+                          <button type="button" disabled={off} aria-pressed={end} aria-label={c.d} onClick={() => pick(c.d)} onMouseEnter={() => start && setHover(c.d)}
+                            className={"h-8 w-full touch-manipulation select-none rounded-md text-center leading-8 transition-colors " + dot + ((c.out || off) && !end && !wait ? " text-gray-400 dark:text-gray-600" : "") + (off ? " cursor-default" : " cursor-pointer")}>{c.n}</button>
                         </td>;
                       })}</tr>
                     ))}

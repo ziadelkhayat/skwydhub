@@ -23,6 +23,12 @@ import {
 
 import { cx } from "./utils"
 import { focusRing } from "./utils"
+import { boIcon } from "@/lib/boIcon";
+import { MdChevronLeft, MdChevronRight, MdKeyboardDoubleArrowLeft, MdKeyboardDoubleArrowRight } from "react-icons/md";
+const BoArrowLeftDoubleLine = boIcon(RiArrowLeftDoubleLine, MdKeyboardDoubleArrowLeft);
+const BoArrowLeftSLine = boIcon(RiArrowLeftSLine, MdChevronLeft);
+const BoArrowRightDoubleLine = boIcon(RiArrowRightDoubleLine, MdKeyboardDoubleArrowRight);
+const BoArrowRightSLine = boIcon(RiArrowRightSLine, MdChevronRight);
 
 interface NavigationButtonProps
   extends React.HTMLAttributes<HTMLButtonElement> {
@@ -150,10 +156,10 @@ const Calendar = ({
       }}
       components={{
         IconLeft: () => (
-          <RiArrowLeftSLine aria-hidden="true" className="rtl:-scale-x-100 size-4" />
+          <BoArrowLeftSLine aria-hidden="true" className="rtl:-scale-x-100 size-4" />
         ),
         IconRight: () => (
-          <RiArrowRightSLine aria-hidden="true" className="rtl:-scale-x-100 size-4" />
+          <BoArrowRightSLine aria-hidden="true" className="rtl:-scale-x-100 size-4" />
         ),
         Caption: ({ ...props }) => {
           const {
@@ -208,7 +214,7 @@ const Calendar = ({
                     }
                     aria-label="Go to previous year"
                     onClick={goToPreviousYear}
-                    icon={RiArrowLeftDoubleLine}
+                    icon={BoArrowLeftDoubleLine}
                   />
                 )}
                 {!hidePreviousButton && (
@@ -216,7 +222,7 @@ const Calendar = ({
                     disabled={disableNavigation || !previousMonth}
                     aria-label="Go to previous month"
                     onClick={() => previousMonth && goToMonth(previousMonth)}
-                    icon={RiArrowLeftSLine}
+                    icon={BoArrowLeftSLine}
                   />
                 )}
               </div>
@@ -235,7 +241,7 @@ const Calendar = ({
                     disabled={disableNavigation || !nextMonth}
                     aria-label="Go to next month"
                     onClick={() => nextMonth && goToMonth(nextMonth)}
-                    icon={RiArrowRightSLine}
+                    icon={BoArrowRightSLine}
                   />
                 )}
                 {enableYearNavigation && !hideNextButton && (
@@ -248,7 +254,7 @@ const Calendar = ({
                     }
                     aria-label="Go to next year"
                     onClick={goToNextYear}
-                    icon={RiArrowRightDoubleLine}
+                    icon={BoArrowRightDoubleLine}
                   />
                 )}
               </div>

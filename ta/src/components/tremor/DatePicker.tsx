@@ -16,7 +16,8 @@ import {
   type DateSegment,
 } from '@react-stately/datepicker';
 import { RiCalendar2Fill, RiSubtractFill } from '@remixicon/react';
-import { MdCalendarToday } from 'react-icons/md';
+import { boIcon } from "@/lib/boIcon";
+import { MdCalendarToday, MdRemove } from 'react-icons/md';
 import { format, type Locale } from 'date-fns';
 import { enUS } from 'date-fns/locale';
 import { tv, type VariantProps } from 'tailwind-variants';
@@ -25,6 +26,8 @@ import { cx, focusInput, focusRing, hasErrorInput } from './utils';
 
 import { Button } from './Button';
 import { Calendar as CalendarPrimitive, type Matcher } from './Calendar';
+const BoCalendar2Fill = boIcon(RiCalendar2Fill, MdCalendarToday);
+const BoSubtractFill = boIcon(RiSubtractFill, MdRemove);
 
 //#region TimeInput
 // ============================================================================
@@ -200,7 +203,7 @@ const Trigger = React.forwardRef<HTMLButtonElement, TriggerProps>(
           {...props}
         >
           {/* local change: the back office shows the Foodics field — Material calendar icon, then the date (yyyy-mm-dd) */}
-          <RiCalendar2Fill className="size-5 shrink-0 text-gray-500 in-[.bo]:hidden dark:text-gray-400" />
+          <BoCalendar2Fill className="size-5 shrink-0 text-gray-500 in-[.bo]:hidden dark:text-gray-400" />
           <MdCalendarToday className="hidden size-5 shrink-0 text-gray-700 in-[.bo]:block dark:text-gray-300" />
           <span className="flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-start text-gray-900 dark:text-gray-50">
             {children ? (
@@ -974,7 +977,7 @@ const RangeDatePicker = ({
                       isRequired={props.required}
                     />
                   </div>
-                  <RiSubtractFill className="size-4 shrink-0 text-gray-500 dark:text-gray-400" />
+                  <BoSubtractFill className="size-4 shrink-0 text-gray-500 dark:text-gray-400" />
                   <div className="flex flex-1 items-center gap-x-2">
                     <span className="dark:text-gray-30 text-gray-700">
                       {translations?.end ?? 'End'}:
