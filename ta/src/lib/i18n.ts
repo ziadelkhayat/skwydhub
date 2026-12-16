@@ -17,7 +17,10 @@ let ALL = false, LOC: boolean | null = null;
 /** the pages that are in Arabic so far (their path or the start of it) */
 const TRANSLATED = ["/call-center", "/call-center-order", "/orders", "/order", "/customers", "/customer", "/", "/sales-reports", "/inventory-reports", "/business-reports", "/employee-reports", "/analysis-reports",
   "/users", "/roles", "/schedule", "/time-clock", "/requests", "/payroll", "/documents", "/team-chat", "/tasks", "/employee", "/reservations",
-  "/products", "/categories", "/variants", "/modifiers", "/modifier-options", "/combos", "/allergens", "/branch-menu", "/item", "/modifier", "/option"];
+  "/products", "/categories", "/variants", "/modifiers", "/modifier-options", "/combos", "/allergens", "/branch-menu", "/item", "/modifier", "/option",
+  "/discounts", "/loyalty", "/gift-cards", "/coupons", "/promotions",
+  "/inv-items", "/inv-categories", "/suppliers", "/warehouses", "/inv-item", "/supplier", "/warehouse", "/inv-levels", "/inv-history", "/order-transactions", "/purchasing",
+  "/quantity-adjustments", "/cost-adjustments", "/inventory-count", "/spot-check", "/po", "/purchase-orders", "/transfer-orders", "/transfers", "/production", "/count-sheets"];
 export const translated = (path: string) => TRANSLATED.some(p => path === p || path.startsWith(p + "/"));
 
 // the open page, read from the address (the back office uses hash routes: #/call-center?id=…), so it is right on the page's first draw;

@@ -19,7 +19,8 @@ import { useAuth } from "@/lib/auth-context";
 import { newId, put, refresh, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { costing, packOf, stockAll, supLinks, type SupLink } from "./inv-lib";
-import { fmtDateTime, money, sym, openWin, isoNow, textCmp } from "@/lib/util";
+import { fmtDate, fmtDateTime, money, sym, openWin, isoNow, textCmp } from "@/lib/util";
+import { t as tr, nm, ltr, dLoc } from "@/lib/i18n";
 import { cx } from "@/components/tremor/utils";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
@@ -36,18 +37,19 @@ import { addDays, csv, dmy, today, who } from "./em";
 import { tzOf } from "../ui/date-lib";
 import { rowKeys, rowRing } from "@/lib/row-keys";
 
-type K = { kind: string; title: string; plural: string; intro: string; loc?: 1; flow?: 1; po?: 1; count?: 1 };
+// title, plural, intro and nw (the New button) are English keys, translated where shown
+type K = { kind: string; title: string; plural: string; intro: string; nw: string; loc?: 1; flow?: 1; po?: 1; count?: 1 };
 const DOC_KINDS: Record<string, K> = {
-  "quantity-adjustments": { kind: "quantity", title: "Quantity Adjustment", plural: "Quantity Adjustment", loc: 1, intro: "Deduct waste, expired or damaged stock, or add stock found. Submitting updates the stock level of each item at the chosen store or warehouse." },
-  "cost-adjustments": { kind: "cost", title: "Cost Adjustment", plural: "Cost Adjustment", loc: 1, intro: "Adjust your inventory value here by creating a cost adjustment transaction with the new cost of your inventory items." },
-  "inventory-count": { kind: "spot", count: 1, title: "Inventory Count", plural: "Inventory Count", loc: 1, intro: "Count the stock of a store or warehouse. Submitting sets the stock level of each counted item there to the counted quantity." },
-  "spot-check": { kind: "spot", title: "Inventory Spot Check", plural: "Inventory Spot Check", loc: 1, intro: "The spot check captures the count of items made by the audit team. It does not change the stock levels and is only used as a reference." },
-  "po": { kind: "purchase", po: 1, title: "Purchase Order", plural: "Purchase Orders", loc: 1, flow: 1, intro: "Order stock from a supplier. Submit it for approval; once approved, create the purchasing from it to receive the goods when they arrive." },
-  "purchase-orders": { kind: "purchase", title: "Purchasing", plural: "Purchasing", loc: 1, flow: 1, intro: "Order stock from a supplier. Submit it when it's sent, then receive it when the goods arrive: receiving adds the quantities that actually arrived to the store or warehouse and updates item costs." },
-  "transfer-orders": { kind: "torder", title: "Transfer Order", plural: "Transfer Orders", loc: 1, flow: 1, intro: "A store asks a warehouse (or another store) for stock. The sender fulfils it by creating a transfer with the same items, which they can adjust before sending." },
-  "transfers": { kind: "transfer", title: "Transfer", plural: "Transfers", loc: 1, flow: 1, intro: "Move stock between stores and warehouses. Sending takes it out of the source; receiving adds what actually arrived at the destination." },
-  "production": { kind: "production", title: "Production", plural: "Production", loc: 1, intro: "Make produced items (sauces, prepped proteins, noodles…) from their ingredients. Submitting adds the produced quantity to the chosen store or warehouse and takes out the ingredients used, based on each item's ingredient list." },
-  "count-sheets": { kind: "sheet", title: "Inventory Count Sheet", plural: "Count Sheet", intro: "A count sheet is a saved list of items. Pick it in Inventory Count, adjustments or spot checks to load just those items." },
+  "quantity-adjustments": { kind: "quantity", nw: "New Quantity Adjustment", title: "Quantity Adjustment", plural: "Quantity Adjustment", loc: 1, intro: "Deduct waste, expired or damaged stock, or add stock found. Submitting updates the stock level of each item at the chosen store or warehouse." },
+  "cost-adjustments": { kind: "cost", nw: "New Cost Adjustment", title: "Cost Adjustment", plural: "Cost Adjustment", loc: 1, intro: "Adjust your inventory value here by creating a cost adjustment transaction with the new cost of your inventory items." },
+  "inventory-count": { kind: "spot", nw: "New Inventory Count", count: 1, title: "Inventory Count", plural: "Inventory Count", loc: 1, intro: "Count the stock of a store or warehouse. Submitting sets the stock level of each counted item there to the counted quantity." },
+  "spot-check": { kind: "spot", nw: "New Inventory Spot Check", title: "Inventory Spot Check", plural: "Inventory Spot Check", loc: 1, intro: "The spot check captures the count of items made by the audit team. It does not change the stock levels and is only used as a reference." },
+  "po": { kind: "purchase", nw: "New Purchase Order", po: 1, title: "Purchase Order", plural: "Purchase Orders", loc: 1, flow: 1, intro: "Order stock from a supplier. Submit it for approval; once approved, create the purchasing from it to receive the goods when they arrive." },
+  "purchase-orders": { kind: "purchase", nw: "New Purchase", title: "Purchasing", plural: "Purchasing", loc: 1, flow: 1, intro: "Order stock from a supplier. Submit it when it's sent, then receive it when the goods arrive: receiving adds the quantities that actually arrived to the store or warehouse and updates item costs." },
+  "transfer-orders": { kind: "torder", nw: "New Transfer Order", title: "Transfer Order", plural: "Transfer Orders", loc: 1, flow: 1, intro: "A store asks a warehouse (or another store) for stock. The sender fulfils it by creating a transfer with the same items, which they can adjust before sending." },
+  "transfers": { kind: "transfer", nw: "New Transfer", title: "Transfer", plural: "Transfers", loc: 1, flow: 1, intro: "Move stock between stores and warehouses. Sending takes it out of the source; receiving adds what actually arrived at the destination." },
+  "production": { kind: "production", nw: "New Production", title: "Production", plural: "Production", loc: 1, intro: "Make produced items (sauces, prepped proteins, noodles…) from their ingredients. Submitting adds the produced quantity to the chosen store or warehouse and takes out the ingredients used, based on each item's ingredient list." },
+  "count-sheets": { kind: "sheet", nw: "New Inventory Count Sheet", title: "Inventory Count Sheet", plural: "Count Sheet", intro: "A count sheet is a saved list of items. Pick it in Inventory Count, adjustments or spot checks to load just those items." },
 };
 const QA_DEF = ["Waste", "Expired", "Other"], GONE = new Set(["Customer changed mind", "Wrong item entered", "Item not available", "Kitchen mistake", "Quality complaint", "Wrong order delivered", "Late delivery", "Damaged", "Theft", "Staff meal", "Sample", "Found stock"]);
 // the Quantity Adjustment reasons to pick from (Manage → Lists), without the removed ones
@@ -57,10 +59,13 @@ const n2 = (v: any) => (+v || 0).toLocaleString("en-US", { minimumFractionDigits
 const fmtCost = (n: number) => money(n).replace(/(\.\d{2})$/, "$1");
 const refOf = (d?: Row) => !d || !d.ref ? d?.ref || "" : d.kind === "purchase" ? String(d.ref).replace(/^P[OR]-/, d.reason === "po" ? "PO-" : "PR-") : String(d.ref);
 const stTxt = (d: Row) => d.status === "closed" ? "Closed" : d.status === "pending" ? "Pending" : d.status === "rejected" ? (d.kind === "transfer" ? "Cancelled" : "Declined") : "Draft";
-const St = ({ d }: { d: Row }) => <Badge variant={d.status === "closed" ? "success" : d.status === "pending" ? "warning" : d.status === "rejected" ? "error" : "neutral"}>{stTxt(d)}</Badge>;
+const St = ({ d }: { d: Row }) => <Badge variant={d.status === "closed" ? "success" : d.status === "pending" ? "warning" : d.status === "rejected" ? "error" : "neutral"}>{tr(stTxt(d))}</Badge>;
+// a date and time as shown (the CSV keeps fmtDateTime): dd-mm-yyyy kept left to right, the time in the page's language
+const dtx = (v?: string | null) => { if (!v) return "—"; const x = new Date(v); return isNaN(+x) ? "—" : ltr(fmtDate(v)) + " " + x.toLocaleTimeString(dLoc(), { hour: "numeric", minute: "2-digit" }); };
+const dmyx = (v?: string | null) => v ? ltr(dmy(v)) : "—";
 const nameUnit = (it: any) => { const m = /\(([^()]*)\)\s*$/.exec(it?.name || ""), u = m && /^\s*[\d.,]*\s*([a-zA-Z]+)\s*$/.exec(m[1]); return u ? u[1] : ""; };
-const storUnit = (it: any) => it?.storageUnit || nameUnit(it) || "unit";
-const ingUnit = (it: any) => it?.ingredientUnit || it?.storageUnit || nameUnit(it) || "unit";
+const storUnit = (it: any) => it?.storageUnit || nameUnit(it) || tr("unit");
+const ingUnit = (it: any) => it?.ingredientUnit || it?.storageUnit || nameUnit(it) || tr("unit");
 
 
 // a new document keeps its page when its first save moves the address to ?id=…: BORN maps the new id to the key the page had
@@ -73,16 +78,18 @@ export default function InvDocsPage() {
   const [sp] = useSearchParams(), id = sp.get("id");
   const s = useS(["inv_docs", "inv_items", "inv_categories", "suppliers", "warehouses", "branches", "brands", "settings"]);
   if (!K) return null;
-  if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
+  if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">{tr("Loading…")}</p>;
   if (id) return <DocPage key={id === "new" ? route + "new" + NEW : BORN[id] || route + id} route={route} K={K} s={s} id={id} view={sp.get("view") || ""} />;
   return <DocList key={route} route={route} K={K} s={s} />;
 }
 
 function useLoc(s: S) {
-  const locs: [string, string][] = [...s.branches.filter(b => live(b) && b.active !== false).map(b => [b.id, b.name] as [string, string]), ...s.warehouses.filter(live).map(w => [w.id, w.name + (w.reference ? ` (${w.reference})` : "")] as [string, string])];
+  const locs: [string, string][] = [...s.branches.filter(b => live(b) && b.active !== false).map(b => [b.id, nm(b)] as [string, string]), ...s.warehouses.filter(live).map(w => [w.id, nm(w) + (w.reference ? ` (${w.reference})` : "")] as [string, string])];
+  // locName: the saved name (CSV export, search); locNm: as shown (the Arabic name on an Arabic page)
   const locName = (id?: string) => s.branches.find(b => b.id === id)?.name || s.warehouses.find(w => w.id === id)?.name || "—";
+  const locNm = (id?: string) => { const x = s.branches.find(b => b.id === id) || s.warehouses.find(w => w.id === id); return x ? nm(x) || "—" : "—"; };
   const locBrand = (id: string) => s.branches.find(b => b.id === id)?.brandId || s.warehouses.find(w => w.id === id)?.brandId || "";
-  return { locs, locName, locBrand };
+  return { locs, locName, locNm, locBrand };
 }
 
 /* ---------------- lists ---------------- */
@@ -112,21 +119,21 @@ function DocFilters({ K, s, f, setF }: { K: K; s: S; f: Record<string, string>; 
     if (k === "brand") ["loc", "dest"].forEach(x => { if (n[x]) n[x] = selList(n[x]).filter(id => !v || !locBrand(id) || inSel(v, locBrand(id))).join(","); });
     setF(Object.fromEntries(Object.entries(n).filter(([, x]) => x))); };
   const docs = s.inv_docs.filter(d => docOf(K)(d) && live(d)), people = (k: string) => [...new Set(docs.map(d => d[k]).filter(Boolean))].sort(textCmp).map(x => [x, x] as [string, string]);
-  const st: [string, string][] = K.flow ? [["draft", "Draft"], ["pending", "Pending"], ["closed", "Closed"], ["rejected", "Declined"]] : [["draft", "Draft"], ["closed", "Closed"]];
+  const st: [string, string][] = K.flow ? [["draft", tr("Draft")], ["pending", tr("Pending")], ["closed", tr("Closed")], ["rejected", tr("Declined")]] : [["draft", tr("Draft")], ["closed", tr("Closed")]];
   const has = (id: string) => !f.brand || !locBrand(id) || inSel(f.brand, locBrand(id));
-  const locs: [string, string][] = [...s.branches.filter(b => live(b) && b.active !== false && (!f.brand || inSel(f.brand, b.brandId))).map(b => [b.id, b.name] as [string, string]), ...s.warehouses.filter(w => live(w) && has(w.id)).map(w => [w.id, w.name] as [string, string])];
+  const locs: [string, string][] = [...s.branches.filter(b => live(b) && b.active !== false && (!f.brand || inSel(f.brand, b.brandId))).map(b => [b.id, nm(b)] as [string, string]), ...s.warehouses.filter(w => live(w) && has(w.id)).map(w => [w.id, nm(w)] as [string, string])];
   const qa = qaReasons(s);
-  const opts = (t: string): [string, string][] => t === "status" ? st : t === "brand" ? s.brands.filter(live).map(b => [b.id, b.name]) : t === "loc" ? locs : t === "sup" ? s.suppliers.filter(live).map(x => [x.id, x.name]) : t === "reason" ? qa.map((r: string) => [r, r]) : people(t === "by" ? "createdBy" : "submittedBy");
+  const opts = (t: string): [string, string][] => t === "status" ? st : t === "brand" ? s.brands.filter(live).map(b => [b.id, nm(b)]) : t === "loc" ? locs : t === "sup" ? s.suppliers.filter(live).map(x => [x.id, nm(x)]) : t === "reason" ? qa.map((r: string) => [r, tr(r)]) : people(t === "by" ? "createdBy" : "submittedBy");
   return <>{docFltFields(K).filter(([, , t]) => t !== "text").map(([k, l, t]) => t === "range"
     ? <div key={k} className="w-full sm:w-auto"><RangeInput from={f.from || ""} to={f.to || ""} onChange={(a, b) => { const n: Record<string, string> = { ...f, from: a, to: b }; setF(Object.fromEntries(Object.entries(n).filter(([, x]) => x))); }} /></div>
-    : <FilterSelect key={k} multiple title={l} value={f[k] || ""} onChange={v => set(k, v)} options={opts(t).map(([id, n]) => ({ value: String(id), label: String(n) }))} />)}</>;
+    : <FilterSelect key={k} multiple title={tr(l)} value={f[k] || ""} onChange={v => set(k, v)} options={opts(t).map(([id, n]) => ({ value: String(id), label: String(n) }))} />)}</>;
 }
 // Export: a business date range of up to 31 days, then the documents (one row each) or their items (one row per line)
 function DocExportDialog({ route, K, s, lvl, onClose }: { route: string; K: K; s: S; lvl: "docs" | "items"; onClose: () => void }) {
   const tdy = today(tzOf(s.settings.find(x => x.id === "company")));
   const [from, setFrom] = useState(addDays(tdy, -6)), [to, setTo] = useState(tdy), [err, setErr] = useState(""), { locName } = useLoc(s);
-  const go = () => { if (!from || !to) return setErr("Pick both dates."); if (to < from) return setErr("The end date is before the start date.");
-    if ((+new Date(to) - +new Date(from)) / 86400000 > 30) return setErr("The date range must be within 31 days.");
+  const go = () => { if (!from || !to) return setErr(tr("Pick both dates.")); if (to < from) return setErr(tr("The end date is before the start date."));
+    if ((+new Date(to) - +new Date(from)) / 86400000 > 30) return setErr(tr("The date range must be within 31 days."));
     const docs = s.inv_docs.filter(d => docOf(K)(d) && live(d) && docDay(d) >= from && docDay(d) <= to), sup = (id: string) => s.suppliers.find(x => x.id === id)?.name || "";
     if (lvl === "docs") csv(route + ".csv", [["Reference", "Name", "Store", "Destination", "Supplier", "Reason", "Status", "Business Date", "Number of Items", "Creator", "Submitter", "Created"],
       ...docs.map(d => [d.status === "draft" ? "" : refOf(d), d.name, locName(d.locationId), d.destId ? locName(d.destId) : "", d.supplierId ? sup(d.supplierId) : "", d.reason, stTxt(d), d.status === "draft" ? "" : dmy(d.businessDate || ""), (d.items || []).length, d.createdBy, d.submittedBy, fmtDateTime(d.createdAt)])]);
@@ -134,11 +141,11 @@ function DocExportDialog({ route, K, s, lvl, onClose }: { route: string; K: K; s
       docs.forEach(d => (d.items || []).forEach((l: any) => { const it: any = s.inv_items.find(i => i.id === l.itemId) || {}; out.push([refOf(d), d.name, locName(d.locationId), d.reason, d.direction, stTxt(d), d.businessDate ? dmy(d.businessDate) : "", it.name, it.sku, l.qty, l.cost, fmtDateTime(d.createdAt)]); }));
       csv(route + "-items.csv", out); }
     onClose(); };
-  return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 sm:max-w-md" aria-describedby={undefined}><DialogHeader className="pr-8"><DialogTitle>Export {lvl === "items" ? K.plural + " Items" : K.plural}</DialogTitle></DialogHeader>
-    <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">Please ensure that the selected date range is within 31 days for exporting.</p>
-    <div className="mt-4"><F l="Business Date" req><RangeInput from={from} to={to} onChange={(a, b) => { setFrom(a); setTo(b); }} /></F></div>
+  return <Dialog open onOpenChange={v => !v && onClose()}><DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 sm:max-w-md" aria-describedby={undefined}><DialogHeader className="pe-8"><DialogTitle>{lvl === "items" ? tr("Export {x} Items", { x: tr(K.plural) }) : tr("Export {x}", { x: tr(K.plural) })}</DialogTitle></DialogHeader>
+    <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{tr("Please ensure that the selected date range is within 31 days for exporting.")}</p>
+    <div className="mt-4"><F l={tr("Business Date")} req><RangeInput from={from} to={to} onChange={(a, b) => { setFrom(a); setTo(b); }} /></F></div>
     {err && <p className="mt-3 text-sm text-red-600 dark:text-red-500">{err}</p>}
-    <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose}>Close</Button><Button type="button" onClick={go}>Export</Button></div><DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
+    <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose}>{tr("Close")}</Button><Button type="button" onClick={go}>{tr("Export")}</Button></div><DialogClose asChild><Button type="button" variant="ghost" aria-label={tr("Close")} className="absolute end-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }
 function DocList({ route, K, s }: { route: string; K: K; s: S }) {
   const nav = useNavigate(), { locName } = useLoc(s);
@@ -242,10 +249,10 @@ function NewDialog({ route, K, s, onClose }: { route: string; K: K; s: S; onClos
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full sm:max-w-md" aria-describedby={undefined}>
-        <DialogHeader className="pr-8"><DialogTitle>New {PUR ? "Purchase" : K.title}</DialogTitle></DialogHeader>
+        <DialogHeader className="pe-8"><DialogTitle>New {PUR ? "Purchase" : K.title}</DialogTitle></DialogHeader>
         <div className="mt-6 space-y-5">{fields}{err && <p className="text-sm text-red-600 dark:text-red-500">{err}</p>}</div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button type="button" variant="secondary" onClick={onClose}>Close</Button><Button type="button" onClick={go}>Save</Button></div>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label={tr("Close")} className="absolute end-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 
@@ -521,7 +528,7 @@ function HeadDialog({ d, K, s, locs, onClose, onSave }: { d: any; K: K; s: S; lo
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full overflow-y-auto sm:max-w-2xl" aria-describedby={undefined}>
-        <DialogHeader className="pr-8"><DialogTitle>Edit {K.title}</DialogTitle></DialogHeader>
+        <DialogHeader className="pe-8"><DialogTitle>Edit {K.title}</DialogTitle></DialogHeader>
         <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
           {K.kind === "sheet" && <F l="Name" req><Input placeholder="e.g. Store Count Sheet" value={v.name} onChange={e => set("name", e.target.value)} /></F>}
           {K.kind === "purchase" && selL("supplierId", "Supplier", s.suppliers.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(x => [x.id, x.name]))}
@@ -538,7 +545,7 @@ function HeadDialog({ d, K, s, locs, onClose, onSave }: { d: any; K: K; s: S; lo
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button type="button" variant="secondary" onClick={onClose}>Close</Button>
           <Button type="button" onClick={() => { if (K.kind === "sheet" && !v.name.trim()) return setErr("Give the count sheet a name."); if (v.destId && v.destId === v.locationId) return setErr("Source and destination must be different.");
             const { del, ...p } = v; onSave({ ...p, name: p.name.trim(), reason: K.kind === "quantity" ? p.reason.trim() : d.reason, notes: p.notes.trim(), additionalCost: +p.additionalCost || 0, ...(K.po ? { deliveryAt: del ? new Date(del + "T00:00:00").toISOString() : null } : {}) }); }}>Save</Button></div>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label={tr("Close")} className="absolute end-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 
@@ -572,7 +579,7 @@ function QtyDialog({ K, rows, d, rv, itemOf, links, onClose, onSave, onDelete }:
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full overflow-y-auto sm:max-w-lg" aria-describedby={undefined}>
-        <DialogHeader className="pr-8"><DialogTitle>{K.kind === "cost" ? "Update Items Costs" : "Update Items Quantities"}</DialogTitle></DialogHeader>
+        <DialogHeader className="pe-8"><DialogTitle>{K.kind === "cost" ? "Update Items Costs" : "Update Items Quantities"}</DialogTitle></DialogHeader>
         <form className="mt-5 space-y-4" onSubmit={e => { e.preventDefault(); save(); }}>
           {rows.map((ix, k) => { const it: any = itemOf(d.items[ix].itemId) || {}, t = two(it), x = v[ix], setX = (p: any) => setV(o => ({ ...o, [ix]: { ...o[ix], ...p } }));
             return <div key={ix} className="rounded-md border border-gray-200 p-4 dark:border-gray-800"><b className="mb-3 block text-sm font-medium text-gray-900 dark:text-gray-50">{it.name || "Item"}{it.sku && <span className="ms-1 text-gray-500 dark:text-gray-400">({it.sku})</span>}</b>
@@ -586,6 +593,6 @@ function QtyDialog({ K, rows, d, rv, itemOf, links, onClose, onSave, onDelete }:
           <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">{onDelete && <Button variant="destructive" type="button" className="sm:me-auto" onClick={onDelete}>Delete</Button>}
             <Button variant="secondary" type="button" onClick={onClose}>Close</Button><Button type="submit">Save</Button></div>
         </form>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label={tr("Close")} className="absolute end-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
