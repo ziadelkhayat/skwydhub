@@ -1,4 +1,7 @@
-import { MdFilterAlt, MdHeadsetMic, MdPayments, MdPerson, MdPhone, MdSchedule, MdStorefront } from "react-icons/md";
+import { FxModal } from "../ui/FxModal";
+import { F } from "../ui/kit";
+import { Input } from "@/components/tremor/Input";
+import { MdFilterAlt, MdHeadsetMic, MdPayments, MdPerson, MdSchedule, MdStorefront } from "react-icons/md";
 import { Card } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { BrandStoreFilters } from "../ui/BrandStore";
@@ -36,6 +39,7 @@ export default function CallCenterPage() {
   const nav = useNavigate();   // New Order opens in this window
   const branches = useCol("branches") || [], brands = useCol("brands") || [], sets = useCol("settings") || [], users = useCol("users") || [], roles = useCol("roles") || [], closes = useCol("day_closes") || [];
   const { staff } = useAuth(), nowT = useNow();
+  const [newPh, setNewPh] = useState<string | null>(null), [newErr, setNewErr] = useState("");
   const [F0, setF] = useState<{ brand: string; branch: string; date: string; user: string }>({ brand: "", branch: "", date: "", user: "" });
   const [rows, setRows] = useState<any[]>([]), [tick, setTick] = useState(0);
   const [PF, setPF] = useState<Record<string, string>>({}), [fOpen, setFOpen] = useState(false), opts = useOrderOpts(), nF = countF(PF, true);
@@ -85,8 +89,15 @@ export default function CallCenterPage() {
           <div className="w-44"><DateInput value={F0.date || bizDate(new Date(nowT))} onChange={x => setF(f => ({ ...f, date: x && x !== bizDate(new Date(nowT)) ? x : "" }))} /></div>
           <FilterSelect multiple title={tr("User")} value={F0.user} onChange={v => setF(f => ({ ...f, user: v }))} options={agents.map(n => ({ value: n, label: n }))} />
           <Button type="button" variant="secondary" className="gap-2" onClick={() => setFOpen(true)}><MdFilterAlt className="size-5" />{tr("Filter")}{nF ? <Badge className="ms-1">{nF}</Badge> : null}</Button>
-          <Button type="button" onClick={() => nav("/call-center-order")} className="gap-2"><MdPhone className="size-5" />{tr("New Call Center Order")}</Button></div>
+          <Button type="button" onClick={() => document.documentElement.classList.contains("bo") ? setNewPh("") : void nav("/call-center-order")} className="gap-2"><MdHeadsetMic className="size-5" />{tr("New Call Center Order")}</Button></div>
       </PageActions>
+      {/* Foodics: New Call Center Order first asks for the customer's phone, then opens the order with it */}
+      {newPh !== null && <FxModal title={tr("New Call Center Order")} onClose={() => { setNewPh(null); setNewErr(""); }} err={newErr} saveLabel={tr("Save")} onSave={() => {
+        const p = newPh.trim(); if (p.replace(/\D/g, "").length < 6) return setNewErr(tr("Enter the customer's phone number."));
+        try { sessionStorage.setItem("skwydCcInit", JSON.stringify({ phone: p.startsWith("+") ? p.replace(/[^0-9+]/g, "") : p.replace(/\D/g, ""), openCust: true })); } catch { /* the order screen asks again */ }
+        void nav("/call-center-order?held=new"); }}>
+        <F l={tr("Customer Phone")} req help={tr("The customer's phone number. Their saved details and addresses come up on the next screen.")}><Input autoFocus type="tel" inputMode="tel" value={newPh} onChange={e => { setNewPh(e.target.value); setNewErr(""); }} /></F>
+      </FxModal>}
       <FilterPanel noDate open={fOpen} F={PF} opts={opts} onApply={f => { setPF(f); setFOpen(false); }} onClose={() => setFOpen(false)} />
       {/* Foodics board: 306px columns side by side (the board scrolls sideways), a 210px grey box when a column is empty */}
       <div className="grid grid-cols-1 gap-3 pb-4 sm:grid-cols-2 lg:grid-cols-5 in-[.bo]:flex in-[.bo]:gap-2.5 in-[.bo]:overflow-x-auto">
