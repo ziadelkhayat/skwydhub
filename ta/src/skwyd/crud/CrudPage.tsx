@@ -119,9 +119,9 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
   const deletedTab = /deleted/i.test(cfg.tabs.find(t => t[0] === tab)?.[1] || "");
   const columns = useMemo<DTColumn<Row>[]>(() => !s ? [] : cfg.cols.map((c, i) => ({ id: c.h, title: tr(c.h), num: c.num, value: r => sortValue(c.cell(r, s)),
     cell: r => { if (i || !cfg.kids) return c.cell(r, s); const n = r.__kid ? 0 : cfg.kids(r, s).length, on = openK.has(r.id);
-      return <span className="flex items-center gap-1">{n ? <Button type="button" variant="ghost" aria-label={tr(on ? "Hide variants of {x}" : "Show variants of {x}", { x: String(r.name ?? "") })} aria-expanded={on}
+      return <span className="flex items-center gap-1">{n ? <Button type="button" variant="ghost" aria-label={tr(on ? "Hide variants of {x}" : "Show variants of {x}", { x: nm(r) })} aria-expanded={on}
         onClick={e => { e.stopPropagation(); setOpenK(x => { const y = new Set(x); if (on) y.delete(r.id); else y.add(r.id); return y; }); }}
-        className="flex size-7 shrink-0 items-center justify-center rounded-md border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"><RiArrowDownSLine className={cx("size-5 transition-transform", !on && "-rotate-90 rtl:rotate-90")} aria-hidden="true" /></Button>
+        className="flex size-7 shrink-0 items-center justify-center rounded-md border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"><RiArrowDownSLine className={cx("size-5 transition-transform", !on && "ltr:-rotate-90 rtl:rotate-90")} aria-hidden="true" /></Button>
         : <span className={cx("shrink-0", r.__kid ? "w-12 ps-4 text-gray-500 dark:text-gray-400" : "w-7")} aria-hidden="true">{r.__kid ? "↳" : ""}</span>}{c.cell(r, s)}</span>; } })), [s, cfg, openK]);
 
   // Tremor dashboard template "Details" page: title, then the data table (filter bar, sortable columns, row menu, pagination)
@@ -165,7 +165,7 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
 
 /** Sort: put the rows in the order they show (e.g. the POS payment buttons). Save writes each row's sort number. */
 function SortDialog({ cfg, rows, onClose }: { cfg: CrudCfg; rows: Row[]; onClose: () => void }) {
-  return <ReorderDialog title={tr(`Sort ${cfg.title}`)} items={rows.map(r => ({ id: r.id, name: String(r.name ?? "") }))} onClose={onClose} onSave={async ids => {
+  return <ReorderDialog title={tr(`Sort ${cfg.title}`)} items={rows.map(r => ({ id: r.id, name: nm(r) }))} onClose={onClose} onSave={async ids => {
     try { for (let i = 0; i < ids.length; i++) if (rows.find(r => r.id === ids[i])?.sort !== i) await put(cfg.col, ids[i], { sort: i }); toast(tr("Order saved")); }
     catch (e: any) { toast(e?.message || tr("Couldn't save."), "error"); return false; } }} />;
 }
@@ -203,7 +203,7 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
   async function del(on: boolean) {
     const why = on && cfg.canDelete ? cfg.canDelete(row!, s) : ""; if (why) return setErr(why);
     const note = on ? cfg.delNote?.(row!, s) || "" : "";
-    if (on && !(await askYes((row?.name ? tr("Delete {x}?", { x: String(row.name) }) : tr(`Delete this ${cfg.one.toLowerCase()}?`)) + (note ? "\n\n" + note : ""), tr("Delete"), true))) return;   // deleting always asks first
+    if (on && !(await askYes((row?.name ? tr("Delete {x}?", { x: nm(row) }) : tr(`Delete this ${cfg.one.toLowerCase()}?`)) + (note ? "\n\n" + note : ""), tr("Delete"), true))) return;   // deleting always asks first
     setBusy(true); try { await softDelete(cfg.col, row!.id, on); toast(tr(on ? `${cfg.one} deleted` : `${cfg.one} restored`), on ? "error" : "success"); onClose(); } catch (e: any) { setErr(e?.message || tr("Couldn't save.")); } finally { setBusy(false); }
   }
 
@@ -229,7 +229,7 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="flex min-h-full flex-col p-6 sm:p-8">
             <DialogHeader className="pe-8 gap-1 sm:gap-2">
-              <DialogTitle>{row ? (row.name ? tr("Edit {x}", { x: String(row.name) }) : tr(`Edit ${cfg.one}`)) : tr(`Add ${cfg.one}`)}</DialogTitle>
+              <DialogTitle>{row ? (row.name ? tr("Edit {x}", { x: nm(row) }) : tr(`Edit ${cfg.one}`)) : tr(`Add ${cfg.one}`)}</DialogTitle>
               {cfg.note && <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">{tr(cfg.note)}</DialogDescription>}
             </DialogHeader>
             <form className="mt-6 flex flex-1 flex-col" onSubmit={e => { e.preventDefault(); void save(); }} noValidate><div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">

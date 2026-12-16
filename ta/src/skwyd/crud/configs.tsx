@@ -255,7 +255,7 @@ export const CRUD: Record<string, CrudCfg> = {
       { k: "taxGroup", l: "Tax Group", t: "select", opts: taxGroupOpts, def: "tg_vat" },
       { k: "costingMethod", l: "Costing Method", t: "select", opts: () => [["ingredients", tr("From Ingredients")], ["fixed", tr("Fixed Cost")]], def: "ingredients" },
       { k: "cost", l: "Fixed Cost", cur: true, t: "number", req: true, when: { k: "costingMethod", is: "fixed" } },
-      { k: "sellingMethod", l: "Selling Method", t: "select", opts: () => [["unit", tr("Unit")], ["weight", tr("Weight")]], def: "unit" },
+      { k: "sellingMethod", l: "Selling Method", t: "select", opts: () => [["unit", tc("Unit", "selling")], ["weight", tr("Weight")]], def: "unit" },
       { k: "barcode", l: "Barcode" }, { k: "prepTime", l: "Preparation Time (Minute)", t: "number" },
       { k: "description", l: "Description", t: "textarea" }, { k: "descriptionAr", l: "Description Localized", t: "textarea" }],
   },
