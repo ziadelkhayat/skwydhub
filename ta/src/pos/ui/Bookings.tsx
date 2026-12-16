@@ -26,9 +26,9 @@ export function BookingsList({ busy, onSeat, onPick }: { busy: (table: string) =
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex items-center justify-between gap-3"><p className="text-sm text-gray-600 dark:text-gray-400">{tr("Today and tomorrow at this store. Book more in the back office under Reservations.")}</p>
         <Button onClick={() => setForm(true)} className="h-12 shrink-0 px-6 text-base">{tr("New Booking")}</Button></div>
-      {msg ? <Callout variant="neutral" title={msg} /> : null}
+      {msg ? <Callout variant="neutral" title={msg} role="status" /> : null}
       {!list.length ? <p className="text-base text-gray-500 dark:text-gray-400">{tr("No bookings coming up.")}</p> :
-        <div className="grid flex-1 content-start gap-2.5 overflow-y-auto pb-3">{list.map(r => { const late = +new Date(r.at) < now - 15 * 60000;
+        <div className="grid flex-1 content-start gap-2.5 overflow-y-auto pb-3">{list.map(r => { const late = +new Date(r.at) < now - 15 * 60000, who = r.customerName || r.phone || tr("Guest");
           return <Card key={r.id} className="flex items-center gap-4 rounded-lg p-4">
             <span className={cx("w-28 shrink-0 text-xl font-semibold tabular-nums", late ? "text-red-600 dark:text-red-500" : "text-gray-900 dark:text-gray-50")}>{resTime(r.at, tz, now)}{late ? <span className="block text-xs font-medium">{tr("Late")}</span> : null}</span>
             <span className="min-w-0 flex-1"><span className="block truncate text-base font-semibold text-gray-900 dark:text-gray-50">{r.customerName || ltr(r.phone) || tr("Guest")}</span>
@@ -36,8 +36,8 @@ export function BookingsList({ busy, onSeat, onPick }: { busy: (table: string) =
                 <span>{(r.tables || []).length ? r.tables.map(tblLbl).join(", ") : tr("Any table")}</span>{r.phone && r.customerName ? <span>{ltr(r.phone)}</span> : null}
                 {noShowsOf(ns, r) ? <span className="font-semibold text-red-600 dark:text-red-500">{noShowsOf(ns, r) === 1 ? tr("1 no-show") : tr("{n} no-shows", { n: noShowsOf(ns, r) })}</span> : null}</span>
               {r.notes ? <span className="block truncate text-sm text-gray-600 dark:text-gray-400">{r.notes}</span> : null}</span>
-            <Button variant="secondary" onClick={() => { write("reservations", r.id, { status: "no_show" }); setMsg(r.customerName ? tr("{name} marked as a no-show", { name: r.customerName }) : tr("The booking marked as a no-show")); }} className="h-12 shrink-0 px-4 text-base">{tr("No-show")}</Button>
-            <Button onClick={() => seat(r)} className="h-12 shrink-0 px-6 text-base">{tr("Seat")}</Button></Card>; })}</div>}
+            <Button variant="secondary" onClick={() => { write("reservations", r.id, { status: "no_show" }); setMsg(r.customerName ? tr("{name} marked as a no-show", { name: r.customerName }) : tr("The booking marked as a no-show")); }} className="h-12 shrink-0 px-4 text-base" aria-label={tr("No-show") + ": " + who}>{tr("No-show")}</Button>
+            <Button onClick={() => seat(r)} className="h-12 shrink-0 px-6 text-base" aria-label={tr("Seat") + ": " + who}>{tr("Seat")}</Button></Card>; })}</div>}
     </div>);
 }
 
