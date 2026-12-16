@@ -43,6 +43,7 @@ import { phoneCheck } from "@/lib/phone";
 import { live, parseCsv, useS } from "./crud-lib";
 import { BulkEditDialog } from "./BulkEdit";
 import { ArNamesButton, type ArKind } from "./ArNames";
+import { t as tr, nm } from "@/lib/i18n";
 
 // a Reference or SKU field: letters, numbers, dashes and underscores only (max 20)
 const isRef = (f: { k: string; l: string; t?: string }) => !f.t && (/^(Reference|SKU)$/.test(f.l) || ["reference", "sku"].includes(f.k));
@@ -111,24 +112,25 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
     if (!s) return;
     if (on) { const why = rows.map(r => cfg.canDelete?.(r, s) || "").find(Boolean); if (why) return toast(why, "error");
       const note = rows.map(r => cfg.delNote?.(r, s) || "").filter(Boolean).join("\n\n");
-      if (!(await askYes((rows.length === 1 ? `Delete ${rows[0].name || "this " + cfg.one.toLowerCase()}?` : `Delete ${rows.length} ${cfg.title.toLowerCase()}?`) + (note ? "\n\n" + note : ""), "Delete", true))) return; }
-    try { for (const r of rows) await softDelete(cfg.col, r.id, on); toast(on ? `${rows.length === 1 ? cfg.one : rows.length + " " + cfg.title.toLowerCase()} deleted` : `${rows.length === 1 ? cfg.one : rows.length + " " + cfg.title.toLowerCase()} restored`, on ? "error" : "success"); }
-    catch (e: any) { toast(e?.message || "Couldn't save.", "error"); } };
+      if (!(await askYes((rows.length === 1 ? (rows[0].name ? tr("Delete {x}?", { x: String(rows[0].name) }) : tr(`Delete this ${cfg.one.toLowerCase()}?`)) : tr(`Delete {n} ${cfg.title.toLowerCase()}?`, { n: rows.length })) + (note ? "\n\n" + note : ""), tr("Delete"), true))) return; }
+    // the English is the key ("Employee deleted", "{n} employees restored"), so each list's words read well in Arabic
+    try { for (const r of rows) await softDelete(cfg.col, r.id, on); toast(rows.length === 1 ? tr(`${cfg.one} ${on ? "deleted" : "restored"}`) : tr(`{n} ${cfg.title.toLowerCase()} ${on ? "deleted" : "restored"}`, { n: rows.length }), on ? "error" : "success"); }
+    catch (e: any) { toast(e?.message || tr("Couldn't save."), "error"); } };
   const deletedTab = /deleted/i.test(cfg.tabs.find(t => t[0] === tab)?.[1] || "");
-  const columns = useMemo<DTColumn<Row>[]>(() => !s ? [] : cfg.cols.map((c, i) => ({ id: c.h, title: c.h, num: c.num, value: r => sortValue(c.cell(r, s)),
+  const columns = useMemo<DTColumn<Row>[]>(() => !s ? [] : cfg.cols.map((c, i) => ({ id: c.h, title: tr(c.h), num: c.num, value: r => sortValue(c.cell(r, s)),
     cell: r => { if (i || !cfg.kids) return c.cell(r, s); const n = r.__kid ? 0 : cfg.kids(r, s).length, on = openK.has(r.id);
-      return <span className="flex items-center gap-1">{n ? <Button type="button" variant="ghost" aria-label={(on ? "Hide" : "Show") + " variants of " + r.name} aria-expanded={on}
+      return <span className="flex items-center gap-1">{n ? <Button type="button" variant="ghost" aria-label={tr(on ? "Hide variants of {x}" : "Show variants of {x}", { x: String(r.name ?? "") })} aria-expanded={on}
         onClick={e => { e.stopPropagation(); setOpenK(x => { const y = new Set(x); if (on) y.delete(r.id); else y.add(r.id); return y; }); }}
-        className="flex size-7 shrink-0 items-center justify-center rounded-md border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"><RiArrowDownSLine className={cx("size-5 transition-transform", !on && "-rotate-90")} aria-hidden="true" /></Button>
+        className="flex size-7 shrink-0 items-center justify-center rounded-md border-0 p-0 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"><RiArrowDownSLine className={cx("size-5 transition-transform", !on && "-rotate-90 rtl:rotate-90")} aria-hidden="true" /></Button>
         : <span className={cx("shrink-0", r.__kid ? "w-12 ps-4 text-gray-500 dark:text-gray-400" : "w-7")} aria-hidden="true">{r.__kid ? "↳" : ""}</span>}{c.cell(r, s)}</span>; } })), [s, cfg, openK]);
 
   // Tremor dashboard template "Details" page: title, then the data table (filter bar, sortable columns, row menu, pagination)
   return (
     <>
-      <PageBreadcrumb pageTitle={cfg.title} />
-      {uf && <Callout className="mb-4" title={`Filtered to one ${cfg.urlFilter![0] === "mod" ? "modifier" : "category"}`}><Button type="button" variant="secondary" onClick={() => { sp.delete(cfg.urlFilter![0]); setSp(sp); }}>Show all</Button></Callout>}
-      {cfg.note && <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{cfg.note}</p>}
-      {!s ? <div className="p-10 text-center text-sm text-gray-500 dark:text-gray-400">Loading…</div> : (
+      <PageBreadcrumb pageTitle={tr(cfg.title)} />
+      {uf && <Callout className="mb-4" title={tr(cfg.urlFilter![0] === "mod" ? "Filtered to one modifier" : "Filtered to one category")}><Button type="button" variant="secondary" onClick={() => { sp.delete(cfg.urlFilter![0]); setSp(sp); }}>{tr("Show all")}</Button></Callout>}
+      {cfg.note && <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{tr(cfg.note)}</p>}
+      {!s ? <div className="p-10 text-center text-sm text-gray-500 dark:text-gray-400">{tr("Loading…")}</div> : (
         <DataTable<Row>
           key={tab}
           data={rows}
@@ -136,23 +138,24 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
           getRowId={r => r.id}
           searchText={r => cfg.search ? cfg.search(r, s) : String(r.name || "")}
           searchPlaceholder={cfg.noSearch || cfg.filters ? false : undefined}
-          toolbar={cfg.tabs.length > 1 || cfg.scope || cfg.filters ? <>{cfg.tabs.length > 1 && <SegTabs value={tab} onChange={v => setTab(v)} items={cfg.tabs.map(t => [t[0], t[1]])} />}
-            {cfg.scope && <FilterSelect multiple title="Brand" value={fb} onChange={v => { setFb(v); setFs(x => selList(x).filter(id => inSel(v, s.branches.find(b => b.id === id)?.brandId)).join(",")); }} options={s.brands.filter(live).map(b => ({ value: String(b.id), label: String(b.name) }))} />}
-            {cfg.scope?.store && <FilterSelect multiple title="Store" value={fs} onChange={setFs} options={s.branches.filter(b => live(b) && b.active !== false && inSel(fb, b.brandId)).map(b => ({ value: String(b.id), label: String(b.name) }))} />}{cfg.filters && <FiltersButton F={F} onClick={() => setFOpen(true)} />}</> : undefined}
-          actions={<>{cfg.arNames && <ArNamesButton kind={cfg.arNames} />}{cfg.io && s && <IoMenu sets={cfg.io} s={s} title={cfg.title} onImport={setImp} />}{cfg.sortable && <Button type="button" variant="secondary" onClick={() => setSorting(true)} className="h-[30px] py-1">Sort</Button>}<Button type="button" onClick={() => setEdit(null)} className="gap-2 h-[30px] py-1"><RiAddLine className="size-4" />{cfg.addLbl || "Add " + cfg.one}</Button></>}
+          toolbar={cfg.tabs.length > 1 || cfg.scope || cfg.filters ? <>{cfg.tabs.length > 1 && <SegTabs value={tab} onChange={v => setTab(v)} items={cfg.tabs.map(t => [t[0], tr(t[1])])} />}
+            {cfg.scope && <FilterSelect multiple title={tr("Brand")} value={fb} onChange={v => { setFb(v); setFs(x => selList(x).filter(id => inSel(v, s.branches.find(b => b.id === id)?.brandId)).join(",")); }} options={s.brands.filter(live).map(b => ({ value: String(b.id), label: nm(b) }))} />}
+            {cfg.scope?.store && <FilterSelect multiple title={tr("Store")} value={fs} onChange={setFs} options={s.branches.filter(b => live(b) && b.active !== false && inSel(fb, b.brandId)).map(b => ({ value: String(b.id), label: nm(b) }))} />}{cfg.filters && <FiltersButton F={F} onClick={() => setFOpen(true)} />}</> : undefined}
+          actions={<>{cfg.arNames && <ArNamesButton kind={cfg.arNames} />}{cfg.io && s && <IoMenu sets={cfg.io} s={s} title={cfg.title} onImport={setImp} />}{cfg.sortable && <Button type="button" variant="secondary" onClick={() => setSorting(true)} className="h-[30px] py-1">{tr("Sort")}</Button>}<Button type="button" onClick={() => setEdit(null)} className="gap-2 h-[30px] py-1"><RiAddLine className="size-4" />{tr(cfg.addLbl || "Add " + cfg.one)}</Button></>}
           onRowClick={open}
           rowActions={[
-            { label: cfg.detail ? "Open" : "Edit", onSelect: open },
-            ...(deletedTab ? [{ label: "Restore", onSelect: (r: Row) => del([r], false) }] : [{ label: "Delete", danger: true, onSelect: (r: Row) => del([r], true) }]),
+            { label: tr(cfg.detail ? "Open" : "Edit"), onSelect: open },
+            ...(deletedTab ? [{ label: tr("Restore"), onSelect: (r: Row) => del([r], false) }] : [{ label: tr("Delete"), danger: true, onSelect: (r: Row) => del([r], true) }]),
           ]}
-          bulk={deletedTab ? [{ label: "Restore", action: (rows: Row[]) => del(rows, false) }] : [...(cfg.bulkEdit ? [{ label: "Edit", action: (rows: Row[]) => setBulk(rows) }] : []), { label: "Delete", action: (rows: Row[]) => del(rows, true) }]}
+          bulk={deletedTab ? [{ label: tr("Restore"), action: (rows: Row[]) => del(rows, false) }] : [...(cfg.bulkEdit ? [{ label: tr("Edit"), action: (rows: Row[]) => setBulk(rows) }] : []), { label: tr("Delete"), action: (rows: Row[]) => del(rows, true) }]}
           onExport={cfg.io ? undefined : rows => downloadCsv(cfg.title, cfg.cols.map(c => c.h), rows.map(r => cfg.cols.map(c => textOf(c.cell(r, s)))))}
-          empty={<EmptyState text={tab === cfg.tabs[0][0] ? `No ${cfg.title.toLowerCase()} yet.` : "Nothing here."} />}
+          // CSV headers stay English (other tools read the file)
+          empty={<EmptyState text={tab === cfg.tabs[0][0] ? tr(`No ${cfg.title.toLowerCase()} yet.`) : tr("Nothing here.")} />}
           pageSize={PER}
         />
       )}
       {imp && s && <ImportDialog set={imp} s={s} onClose={() => setImp(null)} />}
-      {cfg.filters && s && <ListFilters open={fOpen} defs={cfg.filters(s)} F={F} onApply={f => { setF(f); setFOpen(false); }} onClose={() => setFOpen(false)} />}
+      {cfg.filters && s && <ListFilters open={fOpen} defs={cfg.filters(s).map(f => ({ ...f, l: tr(f.l), ph: f.ph && tr(f.ph) }))} F={F} onApply={f => { setF(f); setFOpen(false); }} onClose={() => setFOpen(false)} />}
       {sorting && s && <SortDialog cfg={cfg} rows={s[cfg.col].filter(cfg.tabs[0][2]).sort(cfg.sort || ((a, b) => String(a.name || "").localeCompare(String(b.name || ""))))} onClose={() => setSorting(false)} />}
       {bulk && s && <BulkEditDialog col={cfg.col} rows={bulk} s={s} onClose={() => setBulk(null)} />}
       {edit !== undefined && s && (cfg.form ? <Suspense fallback={null}>{cfg.form({ s, row: edit, onClose: () => setEdit(undefined) })}</Suspense> : <EditDialog cfg={cfg} s={s} row={edit} onClose={() => setEdit(undefined)} />)}
@@ -162,9 +165,9 @@ export default function CrudPage({ cfg }: { cfg: CrudCfg }) {
 
 /** Sort: put the rows in the order they show (e.g. the POS payment buttons). Save writes each row's sort number. */
 function SortDialog({ cfg, rows, onClose }: { cfg: CrudCfg; rows: Row[]; onClose: () => void }) {
-  return <ReorderDialog title={`Sort ${cfg.title}`} items={rows.map(r => ({ id: r.id, name: String(r.name ?? "") }))} onClose={onClose} onSave={async ids => {
-    try { for (let i = 0; i < ids.length; i++) if (rows.find(r => r.id === ids[i])?.sort !== i) await put(cfg.col, ids[i], { sort: i }); toast("Order saved"); }
-    catch (e: any) { toast(e?.message || "Couldn't save.", "error"); return false; } }} />;
+  return <ReorderDialog title={tr(`Sort ${cfg.title}`)} items={rows.map(r => ({ id: r.id, name: String(r.name ?? "") }))} onClose={onClose} onSave={async ids => {
+    try { for (let i = 0; i < ids.length; i++) if (rows.find(r => r.id === ids[i])?.sort !== i) await put(cfg.col, ids[i], { sort: i }); toast(tr("Order saved")); }
+    catch (e: any) { toast(e?.message || tr("Couldn't save."), "error"); return false; } }} />;
 }
 
 // inline: the same form laid out as a page (an item's page): head draws the page title with Delete and Save; tabs sit under it;
@@ -181,11 +184,11 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
 
   async function save() {
     setErr("");
-    for (const f of cfg.fields) if (f.t === "phone" && vis(f) && d[f.k] && phoneCheck(d[f.k])) return setErr(`${f.l}: ${phoneCheck(d[f.k])}.`);   // the country's number of digits
-    for (const f of cfg.fields) if (f.req && vis(f) && f.t !== "head" && (d[f.k] === "" || d[f.k] == null || (Array.isArray(d[f.k]) && !d[f.k].length))) return setErr(`${f.l} is required.`);
+    for (const f of cfg.fields) if (f.t === "phone" && vis(f) && d[f.k] && phoneCheck(d[f.k])) return setErr(`${tr(f.l)}: ${phoneCheck(d[f.k])}.`);   // the country's number of digits
+    for (const f of cfg.fields) if (f.req && vis(f) && f.t !== "head" && (d[f.k] === "" || d[f.k] == null || (Array.isArray(d[f.k]) && !d[f.k].length))) return setErr(tr("{x} is required.", { x: tr(f.l) }));
     // prices, costs, quantities, rates and minutes are never below 0
-    for (const f of cfg.fields) if (f.t === "number" && vis(f) && d[f.k] !== "" && d[f.k] != null && +d[f.k] < 0) return setErr(`${f.l.replace(/ \(.*\)$/, "")} can't be below 0.`);
-    if (cfg.unique && s[cfg.col].some(r => live(r) && r.id !== row?.id && String(r[cfg.unique!] || "").trim().toLowerCase() === String(d[cfg.unique!] || "").trim().toLowerCase())) return setErr(`Another ${cfg.one.toLowerCase()} has this name.`);
+    for (const f of cfg.fields) if (f.t === "number" && vis(f) && d[f.k] !== "" && d[f.k] != null && +d[f.k] < 0) return setErr(tr("{x} can't be below 0.", { x: tr(f.l.replace(/ \(.*\)$/, "")) }));
+    if (cfg.unique && s[cfg.col].some(r => live(r) && r.id !== row?.id && String(r[cfg.unique!] || "").trim().toLowerCase() === String(d[cfg.unique!] || "").trim().toLowerCase())) return setErr(tr(`Another ${cfg.one.toLowerCase()} has this name.`));
     const data: Record<string, any> = {};
     for (const f of cfg.fields) if (f.t !== "head" && (vis(f) || !row)) data[f.k] = f.t === "number" ? (d[f.k] === "" || d[f.k] == null ? null : +d[f.k]) : f.t === "date" ? (d[f.k] || null) : typeof d[f.k] === "string" ? d[f.k].trim() : d[f.k];
     setBusy(true);
@@ -193,28 +196,28 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
       const msg = cfg.prep ? await cfg.prep(data, row?.id || null, s) : ""; if (msg) return setErr(msg);
       const id = row?.id || data.id || newId(cfg.col.slice(0, 3)); delete data.id;
       await put(cfg.col, id, row ? data : { ...data, deleted: false });
-      try { await cfg.saved?.(row, { ...data, id }); } catch (e: any) { toast(e?.message || "Saved, but the login couldn't be updated.", "error"); }
-      toast(row ? `${cfg.one} saved` : `${cfg.one} added`); if (!inline) onClose();
-    } catch (e: any) { setErr(e?.message || "Couldn't save."); } finally { setBusy(false); }
+      try { await cfg.saved?.(row, { ...data, id }); } catch (e: any) { toast(e?.message || tr("Saved, but the login couldn't be updated."), "error"); }
+      toast(tr(row ? `${cfg.one} saved` : `${cfg.one} added`)); if (!inline) onClose();
+    } catch (e: any) { setErr(e?.message || tr("Couldn't save.")); } finally { setBusy(false); }
   }
   async function del(on: boolean) {
     const why = on && cfg.canDelete ? cfg.canDelete(row!, s) : ""; if (why) return setErr(why);
     const note = on ? cfg.delNote?.(row!, s) || "" : "";
-    if (on && !(await askYes(`Delete ${row?.name || "this " + cfg.one.toLowerCase()}?` + (note ? "\n\n" + note : ""), "Delete", true))) return;   // deleting always asks first
-    setBusy(true); try { await softDelete(cfg.col, row!.id, on); toast(on ? `${cfg.one} deleted` : `${cfg.one} restored`, on ? "error" : "success"); onClose(); } catch (e: any) { setErr(e?.message || "Couldn't save."); } finally { setBusy(false); }
+    if (on && !(await askYes((row?.name ? tr("Delete {x}?", { x: String(row.name) }) : tr(`Delete this ${cfg.one.toLowerCase()}?`)) + (note ? "\n\n" + note : ""), tr("Delete"), true))) return;   // deleting always asks first
+    setBusy(true); try { await softDelete(cfg.col, row!.id, on); toast(tr(on ? `${cfg.one} deleted` : `${cfg.one} restored`), on ? "error" : "success"); onClose(); } catch (e: any) { setErr(e?.message || tr("Couldn't save.")); } finally { setBusy(false); }
   }
 
   if (inline) return <>
     {inline.head(<>{row && (row.deleted
-      ? <Button variant="secondary" type="button" disabled={busy} onClick={() => del(false)}>Restore</Button>
-      : <Button variant="secondary" type="button" className="text-red-600 dark:text-red-500" disabled={busy} onClick={() => del(true)}>Delete</Button>)}
-      <Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></>)}
+      ? <Button variant="secondary" type="button" disabled={busy} onClick={() => del(false)}>{tr("Restore")}</Button>
+      : <Button variant="secondary" type="button" className="text-red-600 dark:text-red-500" disabled={busy} onClick={() => del(true)}>{tr("Delete")}</Button>)}
+      <Button type="button" disabled={busy} onClick={save}>{busy ? tr("Saving…") : tr("Save")}</Button></>)}
     {inline.tabs}
     {inline.pane ? <div className="space-y-6">{inline.pane}</div> : null}
     <Card asChild><form hidden={!!inline.pane} onSubmit={e => { e.preventDefault(); void save(); }} noValidate>
       <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
         {cfg.fields.filter(vis).map((f, i) => f.t === "head"
-          ? <h4 key={"h" + i} className="col-span-full mt-2 text-base font-medium text-gray-900 dark:text-gray-50">{f.l}</h4>
+          ? <h4 key={"h" + i} className="col-span-full mt-2 text-base font-medium text-gray-900 dark:text-gray-50">{tr(f.l)}</h4>
           : <FieldBox key={f.k} f={f} v={d[f.k]} set={v => set(f.k, v)} s={s} locked={!!(row && f.lockEdit)} />)}
         {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}</div>
       {inline.after}
@@ -225,26 +228,26 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
       <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 flex max-h-[min(88dvh,820px)] w-full flex-col p-0 sm:max-w-2xl" aria-describedby={undefined}>
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="flex min-h-full flex-col p-6 sm:p-8">
-            <DialogHeader className="pr-8 gap-1 sm:gap-2">
-              <DialogTitle>{row ? (row.name ? `Edit ${row.name}` : `Edit ${cfg.one}`) : `Add ${cfg.one}`}</DialogTitle>
-              {cfg.note && <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">{cfg.note}</DialogDescription>}
+            <DialogHeader className="pe-8 gap-1 sm:gap-2">
+              <DialogTitle>{row ? (row.name ? tr("Edit {x}", { x: String(row.name) }) : tr(`Edit ${cfg.one}`)) : tr(`Add ${cfg.one}`)}</DialogTitle>
+              {cfg.note && <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">{tr(cfg.note)}</DialogDescription>}
             </DialogHeader>
             <form className="mt-6 flex flex-1 flex-col" onSubmit={e => { e.preventDefault(); void save(); }} noValidate><div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
               {cfg.fields.filter(vis).map((f, i) => f.t === "head"
-                ? <h4 key={"h" + i} className="col-span-full mt-2 text-base font-medium text-gray-900 dark:text-gray-50">{f.l}</h4>
+                ? <h4 key={"h" + i} className="col-span-full mt-2 text-base font-medium text-gray-900 dark:text-gray-50">{tr(f.l)}</h4>
                 : <FieldBox key={f.k} f={f} v={d[f.k]} set={v => set(f.k, v)} s={s} locked={!!(row && f.lockEdit)} />)}
               {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}</div>
               <div className="mt-auto flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:justify-end">
                 {row && (row.deleted
-                  ? <Button variant="secondary" type="button" className="sm:me-auto" disabled={busy} onClick={() => del(false)}>Restore</Button>
-                  : <Button variant="secondary" type="button" className="text-red-600 dark:text-red-500 sm:me-auto" disabled={busy} onClick={() => del(true)}>Delete</Button>)}
-                <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
-                <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button>
+                  ? <Button variant="secondary" type="button" className="sm:me-auto" disabled={busy} onClick={() => del(false)}>{tr("Restore")}</Button>
+                  : <Button variant="secondary" type="button" className="text-red-600 dark:text-red-500 sm:me-auto" disabled={busy} onClick={() => del(true)}>{tr("Delete")}</Button>)}
+                <Button variant="secondary" type="button" onClick={onClose}>{tr("Cancel")}</Button>
+                <Button type="submit" disabled={busy}>{busy ? tr("Saving…") : tr("Save")}</Button>
               </div>
             </form>
           </div>
         </div>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label={tr("Close")} className="absolute end-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>
   );
 }
@@ -255,8 +258,8 @@ function MultiDrop({ label, opts, cur, set, ph }: { label: ReactNode; opts: Opt[
   return (
     <Popover onOpenChange={o => { if (!o) f.reset(); }}>{label}
       <PopoverTrigger asChild>
-        <Button type="button" variant="secondary" className="flex w-full cursor-pointer items-center justify-between gap-2 py-2 pl-3 pr-7 text-left font-normal text-base sm:text-sm hover:bg-gray-50 dark:hover:bg-gray-950/50">
-          <span className={cx("truncate", !picked.length && "text-gray-500 dark:text-gray-400")}>{!picked.length ? ph || "Choose..." : all && opts.length > 1 ? "All" : picked.join(", ")}</span>
+        <Button type="button" variant="secondary" className="flex w-full cursor-pointer items-center justify-between gap-2 py-2 ps-3 pe-7 text-start font-normal text-base sm:text-sm hover:bg-gray-50 dark:hover:bg-gray-950/50">
+          <span className={cx("truncate", !picked.length && "text-gray-500 dark:text-gray-400")}>{!picked.length ? (ph ? tr(ph) : tr("Choose…")) : all && opts.length > 1 ? tr("All") : picked.join(", ")}</span>
           <RiArrowDownSLine className="size-4 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />
         </Button>
       </PopoverTrigger>
@@ -264,7 +267,7 @@ function MultiDrop({ label, opts, cur, set, ph }: { label: ReactNode; opts: Opt[
         {f.box}{f.none}
         <div className="max-h-64 overflow-y-auto">
           {opts.length > 1 && !f.searching && <label className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm font-medium text-gray-900 hover:bg-gray-100 dark:text-gray-50 hover:dark:bg-gray-900">
-            <Checkbox checked={all} onCheckedChange={c => set(c ? opts.map(o => o[0]) : [])} />All</label>}
+            <Checkbox checked={all} onCheckedChange={c => set(c ? opts.map(o => o[0]) : [])} />{tr("All")}</label>}
           {f.shown.map(([v, l]) => <label key={v} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm text-gray-900 hover:bg-gray-100 dark:text-gray-50 hover:dark:bg-gray-900">
             <Checkbox checked={cur.includes(v)} onCheckedChange={c => set(c ? [...cur, v] : cur.filter(x => x !== v))} />{l}</label>)}
         </div>
@@ -277,11 +280,11 @@ function IoMenu({ sets, s, title, onImport }: { sets: IoSet[]; s: S; title: stri
   const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild><Button type="button" variant="secondary" className="gap-2 h-[30px] py-1"><RiUploadCloud2Line className="size-4" aria-hidden="true" />Import / Export</Button></DropdownMenuTrigger>
+      <DropdownMenuTrigger asChild><Button type="button" variant="secondary" className="gap-2 h-[30px] py-1"><RiUploadCloud2Line className="size-4" aria-hidden="true" />{tr("Import / Export")}</Button></DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56">
-        {sets.map(x => <DropdownMenuItem key={"i" + x.name} onSelect={() => onImport(x)}>Import {x.name}</DropdownMenuItem>)}
+        {sets.map(x => <DropdownMenuItem key={"i" + x.name} onSelect={() => onImport(x)}>{tr(`Import ${x.name}`)}</DropdownMenuItem>)}
         <DropdownMenuSeparator />
-        {sets.map(x => <DropdownMenuItem key={"e" + x.name} onSelect={() => downloadCsv(title === cap(x.name) ? title : cap(x.name), x.head, x.exp(s).map(r => r.map(v => v == null ? "" : String(v as string | number | boolean | null | undefined))))}>Export {x.name}</DropdownMenuItem>)}
+        {sets.map(x => <DropdownMenuItem key={"e" + x.name} onSelect={() => downloadCsv(title === cap(x.name) ? title : cap(x.name), x.head, x.exp(s).map(r => r.map(v => v == null ? "" : String(v as string | number | boolean | null | undefined))))}>{tr(`Export ${x.name}`)}</DropdownMenuItem>)}
       </DropdownMenuContent>
     </DropdownMenu>);
 }
@@ -290,10 +293,10 @@ function ImportDialog({ set, s, onClose }: { set: IoSet; s: S; onClose: () => vo
   const [plan, setPlan] = useState<{ ops: IoOp[]; errs: string[] } | null>(null), [busy, setBusy] = useState(false), [done, setDone] = useState(0), [file, setFile] = useState("");
   async function pick(f?: File) {
     if (!f) return; setFile(f.name);
-    try { const rows = parseCsv(await f.text()); if (rows.length < 2) return setPlan({ ops: [], errs: ["The file has no rows under the header."] });
+    try { const rows = parseCsv(await f.text()); if (rows.length < 2) return setPlan({ ops: [], errs: [tr("The file has no rows under the header.")] });
       const head = rows[0].map(h => h.trim().toLowerCase());
       setPlan(set.imp(rows.slice(1).map(r => Object.fromEntries(head.map((h, j) => [h, String(r[j] ?? "").trim()]))), s)); }
-    catch (e: any) { setPlan({ ops: [], errs: ["Couldn't read the file: " + (e?.message || "it may not be a CSV file.")] }); }
+    catch (e: any) { setPlan({ ops: [], errs: [tr("Couldn't read the file: {x}", { x: e?.message || tr("it may not be a CSV file.") })] }); }
   }
   async function run() {
     if (!plan) return; setBusy(true); const cache: Record<string, string> = {}; let k = 0;
@@ -309,79 +312,80 @@ function ImportDialog({ set, s, onClose }: { set: IoSet; s: S; onClose: () => vo
       for (const u of undo.reverse()) { try { await put(u.col, u.id, u.old || { deleted: true }); } catch { back = false; } }
       if (set.beforeCol) for (const id of Object.values(cache)) { try { await put(set.beforeCol, id, { deleted: true }); } catch { back = false; } }
       setDone(0); setBusy(false);
-      return toast(`${e?.message || "Couldn't import"} (at row ${k + 1}). ` + (back ? "Nothing was imported: the rows saved before it were undone." : "Some rows saved before it couldn't be undone. Check the list."), "error");
+      return toast(tr("{x} (at row {n}).", { x: e?.message || tr("Couldn't import"), n: k + 1 }) + " " + tr(back ? "Nothing was imported: the rows saved before it were undone." : "Some rows saved before it couldn't be undone. Check the list."), "error");
     }
-    try { if (set.after) await set.after(); toast(`${k} row${k === 1 ? "" : "s"} imported`); onClose(); }
-    catch (e: any) { toast(e?.message || "Imported, but the last step failed.", "error"); } finally { setBusy(false); }
+    try { if (set.after) await set.after(); toast(k === 1 ? tr("1 row imported") : tr("{n} rows imported", { n: k })); onClose(); }
+    catch (e: any) { toast(e?.message || tr("Imported, but the last step failed."), "error"); } finally { setBusy(false); }
   }
   const nNew = plan?.ops.filter(o => !o.id).length || 0, nUpd = (plan?.ops.length || 0) - nNew;
   return (
     <Dialog open onOpenChange={o => !o && !busy && onClose()}>
       <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full p-0 sm:max-w-xl" aria-describedby={undefined}>
         <div className="p-6 sm:p-8">
-          <DialogHeader className="pr-8 gap-1 sm:gap-2">
-            <DialogTitle>Import {set.name}</DialogTitle>
-            <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">A CSV file with these columns: {set.head.join(", ")}. Rows that match an existing one (by SKU) change it; the others are added.</DialogDescription>
+          <DialogHeader className="pe-8 gap-1 sm:gap-2">
+            <DialogTitle>{tr(`Import ${set.name}`)}</DialogTitle>
+            {/* the column names stay English: they are the file's headers */}
+            <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">{tr("A CSV file with these columns: {cols}. Rows that match an existing one (by SKU) change it; the others are added.", { cols: set.head.join(", ") })}</DialogDescription>
           </DialogHeader>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <Button asChild variant="secondary" className="cursor-pointer gap-2"><Label>
-              <RiUploadCloud2Line className="size-4" aria-hidden="true" />{file || "Choose a CSV file"}
+              <RiUploadCloud2Line className="size-4" aria-hidden="true" />{file || tr("Choose a CSV file")}
               <input type="file" accept=".csv,text/csv" className="sr-only" onChange={e => pick(e.target.files?.[0])} /></Label></Button>
-            <Button variant="ghost" type="button" onClick={() => downloadCsv(set.name + " template", set.head, [])}>Download template</Button>
+            <Button variant="ghost" type="button" onClick={() => downloadCsv(set.name + " template", set.head, [])}>{tr("Download template")}</Button>
           </div>
           {plan && <div className="mt-5 space-y-3 text-sm">
-            <p className="text-gray-900 dark:text-gray-50"><b>{nNew}</b> to add · <b>{nUpd}</b> to change{plan.errs.length ? <> · <b className="text-red-600 dark:text-red-500">{plan.errs.length}</b> with problems (skipped)</> : null}</p>
-            {plan.errs.length > 0 && <Callout variant="error" title={`${plan.errs.length} row${plan.errs.length > 1 ? "s" : ""} with problems`}><ul className="max-h-48 space-y-1">
-              {plan.errs.slice(0, 100).map((e, i) => <li key={i}>{e}</li>)}{plan.errs.length > 100 && <li>…and {plan.errs.length - 100} more</li>}</ul></Callout>}
+            <p className="text-gray-900 dark:text-gray-50"><b>{nNew}</b> {tr("to add")} · <b>{nUpd}</b> {tr("to change")}{plan.errs.length ? <> · <b className="text-red-600 dark:text-red-500">{plan.errs.length}</b> {tr("with problems (skipped)")}</> : null}</p>
+            {plan.errs.length > 0 && <Callout variant="error" title={plan.errs.length === 1 ? tr("1 row with problems") : tr("{n} rows with problems", { n: plan.errs.length })}><ul className="max-h-48 space-y-1">
+              {plan.errs.slice(0, 100).map((e, i) => <li key={i}>{e}</li>)}{plan.errs.length > 100 && <li>{tr("…and {n} more", { n: plan.errs.length - 100 })}</li>}</ul></Callout>}
           </div>}
           <div className="flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:justify-end">
-            <Button variant="secondary" type="button" disabled={busy} onClick={onClose}>Cancel</Button>
-            <Button type="button" disabled={busy || !plan?.ops.length} onClick={run}>{busy ? `Importing ${done}/${plan?.ops.length}…` : `Import ${plan?.ops.length || ""} rows`}</Button>
+            <Button variant="secondary" type="button" disabled={busy} onClick={onClose}>{tr("Cancel")}</Button>
+            <Button type="button" disabled={busy || !plan?.ops.length} onClick={run}>{busy ? tr("Importing {d}/{n}…", { d: done, n: plan?.ops.length || 0 }) : tr("Import {n} rows", { n: plan?.ops.length || "" })}</Button>
           </div>
         </div>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label={tr("Close")} className="absolute end-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 
 function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) => void; s: S; locked: boolean }) {
   const full = f.full || f.t === "textarea" || (f.t === "multi" && !f.drop) || f.t === "items" || f.t === "image";
   const id = "cp-" + f.k, bad = !!f.req && (v == null || v === "");   // a required field still empty shows Tremor's error state
-  const label = <Label htmlFor={id} className="mb-1.5 block font-medium">{f.l}{f.cur ? ` (${sym()})` : ""}{f.req && <span className="text-red-600 dark:text-red-500"> *</span>}</Label>;
-  const note = f.note && <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">{f.note}</p>;
+  const label = <Label htmlFor={id} className="mb-1.5 block font-medium">{tr(f.l)}{f.cur ? ` (${sym()})` : ""}{f.req && <span className="text-red-600 dark:text-red-500"> *</span>}</Label>;
+  const note = f.note && <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">{tr(f.note)}</p>;
   if (f.t === "chk") return (
     <div className={cx("flex w-full flex-row items-center gap-3", full && "col-span-full")}>
       <Switch id={id} checked={!!v} onCheckedChange={c => set(!!c)} disabled={locked} />
-      <Label htmlFor={id} className="cursor-pointer text-sm font-normal text-gray-700 dark:text-gray-400">{f.l}</Label>
+      <Label htmlFor={id} className="cursor-pointer text-sm font-normal text-gray-700 dark:text-gray-400">{tr(f.l)}</Label>
     </div>);
-  if (f.t === "select") { const opts: Opt[] = [...(f.req ? [] : [["__none", "None"] as Opt]), ...(f.opts ? f.opts(s) : [])];   // an optional choice can be cleared with None
+  if (f.t === "select") { const opts: Opt[] = [...(f.req ? [] : [["__none", tr("None")] as Opt]), ...(f.opts ? f.opts(s) : [])];   // an optional choice can be cleared with None
     return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>{label}
       <Select value={v || (f.req ? "" : "__none")} onValueChange={x => set(x === "__none" ? "" : x)} disabled={locked}>
-        <SelectTrigger id={id} hasError={bad} className="w-full"><SelectValue placeholder={f.ph || "Choose..."} /></SelectTrigger>
+        <SelectTrigger id={id} hasError={bad} className="w-full"><SelectValue placeholder={f.ph ? tr(f.ph) : tr("Choose…")} /></SelectTrigger>
         <SelectContent>{opts.map(([value, l]) => <SelectItem key={value} value={value}>{l}</SelectItem>)}</SelectContent>
       </Select>{note}</div>); }
   if (f.t === "multi" && f.drop) { const cur: string[] = Array.isArray(v) ? v : [];
     return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}><MultiDrop label={label} opts={(f.opts ? f.opts(s) : []).filter(o => !o[0].startsWith("@"))} cur={cur} set={set} ph={f.ph} />{note}</div>); }
   if (f.t === "multi") { const opts = f.opts ? f.opts(s) : [], cur: string[] = Array.isArray(v) ? v : [];
     return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}
-      <div className="flex flex-wrap gap-2">{opts.map(([value, l]) => { if (value.startsWith("@")) return <h5 key={value} className="mt-3 w-full text-xs font-medium tracking-wide text-gray-500 uppercase dark:text-gray-400">{value.slice(1)}</h5>; const on = cur.includes(value);
+      <div className="flex flex-wrap gap-2">{opts.map(([value, l]) => { if (value.startsWith("@")) return <h5 key={value} className="mt-3 w-full text-xs font-medium tracking-wide text-gray-500 uppercase dark:text-gray-400">{tr(value.slice(1))}</h5>; const on = cur.includes(value);
         return <Toggle pressed={on} key={value} onClick={() => set(on ? cur.filter(x => x !== value) : [...cur, value])} className="h-auto min-h-9 py-2">{l}</Toggle>; })}</div>{note}</div>); }
   if (f.t === "items") { const cur: string[] = Array.isArray(v) ? v : [];
     return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}
       <div className="flex flex-col gap-2">{[...cur, ""].map((x, i) => (
-        <Input key={i} value={x} placeholder={i === cur.length ? "Add an option" : ""} onChange={e => { const n = [...cur]; if (i === cur.length) n.push(e.target.value); else n[i] = e.target.value; set(n.filter((y, j) => y !== "" || j < n.length - 1)); }} />))}</div>{note}</div>); }
+        <Input key={i} value={x} placeholder={i === cur.length ? tr("Add an option") : ""} onChange={e => { const n = [...cur]; if (i === cur.length) n.push(e.target.value); else n[i] = e.target.value; set(n.filter((y, j) => y !== "" || j < n.length - 1)); }} />))}</div>{note}</div>); }
   if (f.t === "phone") { const CCS = ["+961", "+971", "+966", "+974", "+965", "+973", "+968", "+962", "+20", "+90", "+33", "+44", "+1"]; const { cc, num } = splitDial(String(v || ""));
     const mk = (c: string, n: string) => { const d = n.replace(/\D/g, "").replace(/^0+/, ""); return d ? c + d : ""; };
     return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>{label}
-      <div className="flex gap-3"><FlagPick iso={isoOfDial(cc)} className="w-32 shrink-0"><SelectNative aria-label="Country code" value={cc} onChange={e => set(mk(e.target.value, num))} className="w-full">{(CCS.includes(cc) ? CCS : [cc, ...CCS]).map(c => <option key={c}>{c}</option>)}</SelectNative></FlagPick>
-        <Input id={id} hasError={bad} type="tel" inputMode="tel" placeholder={f.ph || "70 123 456"} value={num} onChange={e => set(mk(cc, e.target.value))} className="flex-1" /></div>{note}</div>); }
+      <div className="flex gap-3"><FlagPick iso={isoOfDial(cc)} className="w-32 shrink-0"><SelectNative aria-label={tr("Country code")} value={cc} onChange={e => set(mk(e.target.value, num))} className="w-full">{(CCS.includes(cc) ? CCS : [cc, ...CCS]).map(c => <option key={c}>{c}</option>)}</SelectNative></FlagPick>
+        <Input id={id} hasError={bad} type="tel" inputMode="tel" placeholder={f.ph ? tr(f.ph) : "70 123 456"} value={num} onChange={e => set(mk(cc, e.target.value))} className="flex-1" /></div>{note}</div>); }
   if (f.t === "pin") return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>{label}
-    <div className="flex gap-3"><Input id={id} hasError={bad} inputMode="numeric" maxLength={5} placeholder={f.ph || "5 digits"} value={v || ""} onChange={e => set(e.target.value.replace(/\D/g, "").slice(0, 5))} className="flex-1" />
-      <Button variant="secondary" type="button" className="h-9" onClick={() => set(String(Math.floor(10000 + Math.random() * 90000)))}>Generate</Button></div>{note}</div>);
+    <div className="flex gap-3"><Input id={id} hasError={bad} inputMode="numeric" maxLength={5} placeholder={f.ph ? tr(f.ph) : tr("5 digits")} value={v || ""} onChange={e => set(e.target.value.replace(/\D/g, "").slice(0, 5))} className="flex-1" />
+      <Button variant="secondary" type="button" className="h-9" onClick={() => set(String(Math.floor(10000 + Math.random() * 90000)))}>{tr("Generate")}</Button></div>{note}</div>);
   if (f.t === "date") return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>{label}<DateInput value={v || ""} onChange={set} />{note}</div>);
-  if (f.t === "textarea") return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}<Textarea id={id} hasError={bad} rows={4} dir="auto" value={v || ""} placeholder={f.ph} onChange={e => set(e.target.value)} />{note}</div>);
+  if (f.t === "textarea") return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}<Textarea id={id} hasError={bad} rows={4} dir="auto" value={v || ""} placeholder={f.ph && tr(f.ph)} onChange={e => set(e.target.value)} />{note}</div>);
   if (f.t === "color") return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}<ColorField value={v || ""} onChange={set} />{note}</div>);
   if (f.t === "image") return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}
     <ImageField value={v || ""} onChange={set} />{note}</div>);
   return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>{label}
-    <Input id={id} hasError={bad} type={f.t === "number" ? "number" : "text"} dir={f.t === "number" ? undefined : "auto"} min={f.t === "number" ? 0 : undefined} inputMode={f.t === "number" ? "decimal" : undefined} value={v ?? ""} placeholder={f.ph || (f.req ? "Required" : "Optional")} disabled={locked} maxLength={isRef(f) ? REF_MAX : undefined} onChange={e => set(isRef(f) ? refClean(e.target.value) : e.target.value)} />{note}</div>);
+    <Input id={id} hasError={bad} type={f.t === "number" ? "number" : "text"} dir={f.t === "number" ? undefined : "auto"} min={f.t === "number" ? 0 : undefined} inputMode={f.t === "number" ? "decimal" : undefined} value={v ?? ""} placeholder={f.ph ? tr(f.ph) : tr(f.req ? "Required" : "Optional")} disabled={locked} maxLength={isRef(f) ? REF_MAX : undefined} onChange={e => set(isRef(f) ? refClean(e.target.value) : e.target.value)} />{note}</div>);
 }
