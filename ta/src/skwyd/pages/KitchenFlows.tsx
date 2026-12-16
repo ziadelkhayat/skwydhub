@@ -70,6 +70,6 @@ export default function KitchenFlowsPage() {
             </div>))}</div>}
       </Section>
       {err && <p className="mt-2 text-sm text-red-600 dark:text-red-500">{err}</p>}
-      {admin && <div className="mt-4 flex justify-end gap-3">{v && <Button type="button" variant="secondary" onClick={() => { setV(null); setErr(""); }}>Cancel</Button>}<Button type="button" disabled={!v || busy} onClick={() => void save()}>{busy ? "Saving…" : "Save"}</Button></div>}
+      {admin && <div className="mt-4 flex justify-end gap-3">{v && <Button type="button" variant="secondary" onClick={() => { setV(null); setErr(""); }}>{document.documentElement.classList.contains("bo") ? "Discard" : "Cancel"}</Button>}<Button type="button" disabled={!v || busy} onClick={() => void save()}>{busy ? "Saving…" : "Save"}</Button></div>}
     </>);
 }

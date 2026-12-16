@@ -53,7 +53,7 @@ function PickList({ label, opts, onAdd, className }: { label: string; opts: { id
         </div>
         <div className="flex items-center gap-2 border-t border-gray-200 p-2 dark:border-gray-800">
           <span className="flex-1 ps-1 text-sm text-gray-500 dark:text-gray-400">{on.length ? tr("{n} selected", { n: on.length }) : tr("Tick one or more")}</span>
-          <Button type="button" variant="secondary" onClick={() => set(false)} className="gap-1.5 px-2.5 py-1.5">{tr("Cancel")}</Button>
+          <Button type="button" variant="secondary" onClick={() => set(false)} className="gap-1.5 px-2.5 py-1.5">{tr(document.documentElement.classList.contains("bo") ? "Close" : "Cancel")}</Button>
           <Button type="button" disabled={!on.length} onClick={add} className="gap-1.5 px-2.5 py-1.5">{tr("Add")}{on.length ? ` (${on.length})` : ""}</Button>
         </div>
       </PopoverContent>

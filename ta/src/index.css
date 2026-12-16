@@ -323,3 +323,10 @@ html.bo main:has(.fx-back) [data-group-title] { display: none; }
 html.bo #page-actions > button.bg-blue-600 > svg:first-child { display: none; }
 /* Foodics: an empty list's note sits under a line below the tabs */
 html.bo table:not([role=grid]) tbody tr.border-0:only-child { border-top: 1px solid var(--color-gray-200); }
+
+/* Foodics sizes for the leftovers the audit found: 40px search boxes and short buttons, 40px header buttons */
+html.bo main input[type="search"] { height: 40px !important; }
+html.bo main button.h-\[30px\], html.bo #page-actions button.h-\[30px\] { height: 40px !important; padding-top: 8px; padding-bottom: 8px; }
+html.bo #page-actions :is(button, a)[class*="min-h-10"] { height: 40px; }
+/* Foodics has no 12px text: notes and small labels read at 13px */
+html.bo main .text-xs { font-size: 13px; line-height: 18px; }

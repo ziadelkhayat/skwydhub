@@ -59,7 +59,7 @@ function NameDialog({ title, name, nameAr, onSave, onDelete, onClose, readOnly, 
           <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
             {onDelete && <Button variant="destructive" type="button" className="sm:me-auto" onClick={async () => { if (await askYes("Are you sure you want to delete this?", "Delete", true) && await onDelete()) onClose(); }}>Delete</Button>}
             {onRestore && <Button variant="secondary" type="button" className="sm:me-auto" onClick={() => { onRestore(); onClose(); }}>Restore</Button>}
-            <Button variant="secondary" type="button" onClick={onClose}>{readOnly ? "Close" : "Cancel"}</Button>
+            <Button variant="secondary" type="button" onClick={onClose}>{readOnly || document.documentElement.classList.contains("bo") ? "Close" : "Cancel"}</Button>
             {!readOnly && <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button>}
           </div>
         </form>

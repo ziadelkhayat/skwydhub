@@ -178,7 +178,7 @@ function LoyaltyAdjust({ customerId, unit, balance, onClose, onDone }: { custome
       <F l={tr("Reason")} req><Input value={note} maxLength={200} onChange={e => setNote(e.target.value)} /></F>
       {n.trim() && Number.isFinite(v) && v !== 0 && <p className="text-gray-500 dark:text-gray-400">{tr("New balance:")} <b className="text-gray-900 dark:text-gray-50">{(balance + v).toLocaleString("en-US")}</b></p>}
       {err && <p className="text-sm text-red-600 dark:text-red-500">{err}</p>}
-      <div className="mt-2 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose} disabled={busy}>{tr("Cancel")}</Button><Button type="submit" disabled={busy}>{tr(busy ? "Saving…" : "Save")}</Button></div>
+      <div className="mt-2 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose} disabled={busy}>{tr(document.documentElement.classList.contains("bo") ? "Close" : "Cancel")}</Button><Button type="submit" disabled={busy}>{tr(busy ? "Saving…" : "Save")}</Button></div>
     </form>
   <DialogClose asChild><Button type="button" variant="ghost" aria-label={tr("Close")} className="absolute end-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }

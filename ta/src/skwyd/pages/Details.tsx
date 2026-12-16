@@ -58,7 +58,7 @@ export function Tags({ s, type, id }: { s: S; type: string; id: string }) {
     {!mine.length ? <None t={document.documentElement.classList.contains("bo") ? TAG_HINT[type] || TAG_HINT.inventory : "You don't have tags"} /> : <div className="flex flex-wrap gap-2">{mine.map(t => <Badge key={t}>{list.find((x: any) => x.id === t)?.name}</Badge>)}</div>}
     {open && <PickDialog title="Tags" opts={list.map((t: any) => [t.id, t.name])} value={mine} onClose={() => setOpen(false)}
       onSave={async ids => { try { await putTags(type, id, ids); toast("Tags saved"); setOpen(false); } catch { toast("Couldn't save", "error"); return false; } }} />}
-    {!list.length && <p className="mt-2 text-xs text-gray-500 in-[.bo]:text-center dark:text-gray-400">Tags are created in Manage → Tags.</p>}
+    {!list.length && <p className="mt-2 text-xs text-gray-500 in-[.bo]:hidden dark:text-gray-400">Tags are created in Manage → Tags.</p>}
   </Sec>;
 }
 /* the recipe of a modifier option or a produced inventory product: inventory products in their ingredient unit */
