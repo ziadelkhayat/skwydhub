@@ -19,6 +19,13 @@ export async function onRequest(ctx) {
     if (page === "/order-app" && (own || brandId)) { try { return await brandIcon(res, own ? slug : "", brandId); } catch (e) {} }   // the icon is a nicety: if it can't be looked up, the page opens as is
     return res;
   }
+  // a built file that isn't there (yet): Cloudflare would answer with the app's page, and /assets/* is kept a year by the browser,
+  // so a visit during a deploy could stay a blank page. Answer "not found" without keeping it, so the next load gets the real file.
+  if (url.pathname.startsWith("/assets/")) {
+    const res = await ctx.next();
+    if ((res.headers.get("content-type") || "").includes("text/html")) return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store", "Content-Type": "text/plain" } });
+    return res;
+  }
   return ctx.next();
 }
 
