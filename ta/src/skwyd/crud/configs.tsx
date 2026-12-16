@@ -135,15 +135,15 @@ const INV_IO: IoSet[] = [
     exp: s => s.inv_items.filter(live).map(r => [r.name, r.nameAr, r.sku, r.category, r.storageUnit, r.ingredientUnit, r.factor, r.costingMethod === "fixed" ? "Fixed" : "Transactions", r.cost, r.barcode]),
     imp: (recs, s) => { const seen = new Set<string>(); return perRow(recs, (v, n) => {
       const old = v.sku ? s.inv_items.find(r => live(r) && low(r.sku) === low(v.sku)) : s.inv_items.find(r => live(r) && low(r.name) === low(v.name)), isNew = !old, d: Record<string, any> = {};
-      if (v.name) d.name = v.name; else if (isNew) return "Name is missing.";
-      const k = low(v.sku || d.name || old!.name); if (seen.has(k)) return `"${v.sku || d.name}" is already earlier in the file.`; seen.add(k);
+      if (v.name) d.name = v.name; else if (isNew) return tr("Name is missing.");
+      const k = low(v.sku || d.name || old!.name); if (seen.has(k)) return tr("{x} is already earlier in the file.", { x: `"${v.sku || d.name}"` }); seen.add(k);
       if (v["name localized"]) d.nameAr = v["name localized"];
-      if (v.category) { const cat = s.inv_categories.find(x => live(x) && low(x.name) === low(v.category)); if (!cat) return `Category "${v.category}" not found (add it in Inventory Categories first).`; d.category = cat.name; }
-      if (v["storage unit"]) d.storageUnit = v["storage unit"]; else if (isNew) return "Storage unit is missing.";
-      if (v["ingredient unit"]) d.ingredientUnit = v["ingredient unit"]; else if (isNew) return "Ingredient unit is missing.";
-      if (v["storage to ingredient"]) { if (!(+v["storage to ingredient"] > 0)) return `Storage to ingredient "${v["storage to ingredient"]}" isn't a number above 0.`; d.factor = +v["storage to ingredient"]; } else if (isNew) return "Storage to ingredient is missing.";
+      if (v.category) { const cat = s.inv_categories.find(x => live(x) && low(x.name) === low(v.category)); if (!cat) return tr('Category "{x}" not found (add it in Inventory Categories first).', { x: v.category }); d.category = cat.name; }
+      if (v["storage unit"]) d.storageUnit = v["storage unit"]; else if (isNew) return tr("Storage unit is missing.");
+      if (v["ingredient unit"]) d.ingredientUnit = v["ingredient unit"]; else if (isNew) return tr("Ingredient unit is missing.");
+      if (v["storage to ingredient"]) { if (!(+v["storage to ingredient"] > 0)) return tr('{x} "{v}" isn\'t a number above 0.', { x: tr("Storage To Ingredient"), v: v["storage to ingredient"] }); d.factor = +v["storage to ingredient"]; } else if (isNew) return tr("Storage to ingredient is missing.");
       if (v["costing method"]) d.costingMethod = /fix/i.test(v["costing method"]) ? "fixed" : "transactions"; else if (isNew) d.costingMethod = "transactions";
-      if (v.cost) { if (isNaN(+v.cost) || +v.cost < 0) return `Cost "${v.cost}" isn't a number of 0 or more.`; d.cost = +v.cost; } else if (isNew && d.costingMethod === "fixed") return "Cost is missing (fixed costing).";
+      if (v.cost) { if (isNaN(+v.cost) || +v.cost < 0) return tr('{x} "{v}" isn\'t a number of 0 or more.', { x: tr("Cost"), v: v.cost }); d.cost = +v.cost; } else if (isNew && d.costingMethod === "fixed") return tr("Cost is missing (fixed costing).");
       if (v.barcode) d.barcode = v.barcode;
       if (isNew) d.sku = v.sku || nextSku(s, "inv_items", "IN", n);
       return { name: d.name || old!.name, col: "inv_items", id: old?.id, data: d };
@@ -154,9 +154,9 @@ const SUP_IO: IoSet[] = [
     imp: (recs, s) => { const seen = new Set<string>(), max = supMax(s);
       return perRow(recs, (v, n) => {
         const old = v.code ? s.suppliers.find(r => live(r) && low(r.code) === low(v.code)) : s.suppliers.find(r => live(r) && low(r.name) === low(v.name)), isNew = !old, d: Record<string, any> = {};
-        if (v.name) d.name = v.name; else if (isNew) return "Name is missing.";
-        const k = low(d.name || old!.name); if (seen.has(k)) return `"${d.name || old!.name}" is already earlier in the file.`; seen.add(k);
-        if (isNew && s.suppliers.some(r => live(r) && low(r.name) === k)) return `Another supplier is already called "${d.name}".`;
+        if (v.name) d.name = v.name; else if (isNew) return tr("Name is missing.");
+        const k = low(d.name || old!.name); if (seen.has(k)) return tr("{x} is already earlier in the file.", { x: `"${d.name || old!.name}"` }); seen.add(k);
+        if (isNew && s.suppliers.some(r => live(r) && low(r.name) === k)) return tr('Another supplier is already called "{x}".', { x: d.name });
         for (const [h, f] of [["code", "code"], ["contact name", "contactName"], ["phone", "phone"], ["email", "email"], ["address", "address"], ["notes", "notes"]]) if (v[h]) d[f] = v[h];
         if (isNew && !d.code) d.code = "SUP-" + String(max + n + 1).padStart(3, "0");
         return { name: d.name || old!.name, col: "suppliers", id: old?.id, data: d };
@@ -176,9 +176,9 @@ const INVCAT_IO: IoSet[] = [
     exp: s => s.inv_categories.filter(live).map(r => [r.name, r.nameAr, r.reference]),
     imp: (recs, s) => { const seen = new Set<string>(); return perRow(recs, v => {
       const old = v.reference ? s.inv_categories.find(r => live(r) && low(r.reference) === low(v.reference)) : s.inv_categories.find(r => live(r) && low(r.name) === low(v.name)), d: Record<string, any> = {};
-      if (v.name) d.name = v.name; else if (!old) return "Name is missing.";
-      const k = low(d.name || old!.name); if (seen.has(k)) return `"${d.name || old!.name}" is already earlier in the file.`; seen.add(k);
-      if (!old && s.inv_categories.some(r => live(r) && low(r.name) === k)) return `Another category is already called "${d.name}".`;
+      if (v.name) d.name = v.name; else if (!old) return tr("Name is missing.");
+      const k = low(d.name || old!.name); if (seen.has(k)) return tr("{x} is already earlier in the file.", { x: `"${d.name || old!.name}"` }); seen.add(k);
+      if (!old && s.inv_categories.some(r => live(r) && low(r.name) === k)) return tr('Another category is already called "{x}".', { x: d.name });
       if (v["name localized"]) d.nameAr = v["name localized"]; if (v.reference) d.reference = v.reference;
       return { name: d.name || old!.name, col: "inv_categories", id: old?.id, data: d }; }); } }];
 const OPTION_IO: IoSet[] = [
@@ -407,7 +407,7 @@ export const CRUD: Record<string, CrudCfg> = {
     col: "inv_categories", title: "Inventory Categories", one: "Category", needs: ["inv_items"], tabs: allDel, io: INVCAT_IO,
     filters: () => [fName, fRef(), fCreated],
     search: r => r.name + " " + (r.reference || ""),
-    cols: [{ h: "Name", cell: nameCell }, ref, { h: "Products", cell: (r, s) => <XLink className="text-blue-600 dark:text-blue-500 hover:underline" to={"/inv-items?icat=" + encodeURIComponent(r.name)} onClick={e => e.stopPropagation()}>Products ({s.inv_items.filter(i => live(i) && i.category === r.name).length})</XLink> }, created],
+    cols: [{ h: "Name", cell: nameCell }, ref, { h: "Products", cell: (r, s) => <XLink className="text-blue-600 dark:text-blue-500 hover:underline" to={"/inv-items?icat=" + encodeURIComponent(r.name)} onClick={e => e.stopPropagation()}>{tr("Products ({n})", { n: s.inv_items.filter(i => live(i) && i.category === r.name).length })}</XLink> }, created],
     fields: [{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name Localized" }, { k: "reference", l: "Reference" }],
     unique: "name",
   },
@@ -416,8 +416,8 @@ export const CRUD: Record<string, CrudCfg> = {
     filters: () => [fName, fRef(), fCreated],
     sort: (a, b) => String(a.reference || "").localeCompare(String(b.reference || ""), undefined, { numeric: true }) || String(a.name).localeCompare(String(b.name)),
     search: r => r.name + " " + (r.reference || ""),
-    cols: [{ h: "Name", cell: r => <B>{r.name}</B> }, ref, { h: "Brand", cell: (r, s) => s.brands.find(b => b.id === r.brandId)?.name || "—" }, created],
-    fields: [{ k: "name", l: "Name", req: true }, { k: "brandId", l: "Brand", t: "select", req: true, opts: s => s.brands.filter(live).map(b => [b.id, b.name]), auto: s => { const l = s.brands.filter(live); return l.length === 1 ? l[0].id : ""; } },
+    cols: [{ h: "Name", cell: r => <B>{nm(r)}</B> }, ref, { h: "Brand", cell: (r, s) => nm(s.brands.find(b => b.id === r.brandId)) || "—" }, created],
+    fields: [{ k: "name", l: "Name", req: true }, { k: "brandId", l: "Brand", t: "select", req: true, opts: s => s.brands.filter(live).map(b => [b.id, nm(b)]), auto: s => { const l = s.brands.filter(live); return l.length === 1 ? l[0].id : ""; } },
       { k: "reference", l: "Reference", req: true, auto: s => "W" + String(Math.max(0, ...s.warehouses.map(w => +((/^W(\d+)$/i.exec(w.reference || "") || [])[1] || 0))) + 1).padStart(2, "0") },
       { k: "address", l: "Address", t: "textarea" }],
     unique: "name",
@@ -426,7 +426,7 @@ export const CRUD: Record<string, CrudCfg> = {
     col: "suppliers", title: "Suppliers", one: "Supplier", tabs: allDel, detail: "/supplier", io: SUP_IO,
     needs: ["settings"], filters: s => [fName, fRef("code", "Code"), fRef("contactName", "Contact Name"), fRef("phone", "Phone"), fRef("email", "Email"), fTag(s, "supplier"), fCreated],
     search: r => [r.name, r.code, r.contactName, r.phone, r.email].join(" "),
-    cols: [{ h: "Name", cell: r => <B>{r.name}</B> }, { h: "Code", cell: r => r.code || "" }, { h: "Contact", cell: r => r.contactName || "—" }, { h: "Phone", cell: r => r.phone || "—" }, { h: "Email", cell: r => r.email || "—" }, created],
+    cols: [{ h: "Name", cell: r => <B>{r.name}</B> }, { h: "Code", cell: r => r.code || "" }, { h: "Contact", cell: r => r.contactName || "—" }, { h: "Phone", cell: r => ltr(r.phone) || "—" }, { h: "Email", cell: r => r.email || "—" }, created],
     fields: [{ k: "name", l: "Name", req: true }, { k: "code", l: "Code", auto: s => "SUP-" + String(supMax(s) + 1).padStart(3, "0") }, { k: "contactName", l: "Contact Name" }, { k: "phone", l: "Phone" }, { k: "email", l: "Email" },
       { k: "address", l: "Address", full: true }, { k: "notes", l: "Notes", t: "textarea" }],
     unique: "name",
@@ -495,18 +495,18 @@ export const CRUD: Record<string, CrudCfg> = {
   "inv-items": {
     col: "inv_items", title: "Inventory Products", one: "Product", needs: ["inv_categories", "suppliers", "settings"], detail: "/inv-item", urlFilter: ["icat", "category"], io: INV_IO,
     filters: s => { const links: any[] = ((s.settings.find(x => x.id === "supplier_items") as any)?.links) || [];
-      return [fName, fRef("sku", "SKU"), fRef("barcode", "Barcode"), { k: "cat", l: "Category", t: "multi", opts: s.inv_categories.filter(live).map(c => [c.name, c.name]), get: r => r.category },
-        { k: "sup", l: "Supplier", t: "multi", opts: s.suppliers.filter(live).map(x => [x.id, x.name]), get: r => links.filter(l => l.itemId === r.id).map(l => l.supplierId) }, fTag(s, "inventory"),
-        { k: "cost", l: "Costing Method", t: "multi", opts: [["transactions", "From Transactions"], ["fixed", "Fixed"]], get: r => r.costingMethod === "fixed" ? "fixed" : "transactions" }, fCreated]; },
+      return [fName, fRef("sku", "SKU"), fRef("barcode", "Barcode"), { k: "cat", l: "Category", t: "multi", opts: s.inv_categories.filter(live).map(c => [c.name, nm(c)]), get: r => r.category },
+        { k: "sup", l: "Supplier", t: "multi", opts: s.suppliers.filter(live).map(x => [x.id, nm(x)]), get: r => links.filter(l => l.itemId === r.id).map(l => l.supplierId) }, fTag(s, "inventory"),
+        { k: "cost", l: "Costing Method", t: "multi", opts: [["transactions", tr("From Transactions")], ["fixed", tr("Fixed")]], get: r => r.costingMethod === "fixed" ? "fixed" : "transactions" }, fCreated]; },
     tabs: [["all", "All", live], ["items", "Products", r => live(r) && !(r.ingredients || []).length && !r.menuItem], ["produced", "Production Products", r => live(r) && (r.ingredients || []).length > 0], ["menu", "Product Items", r => live(r) && !!r.menuItem], ["deleted", "Deleted", del]],
     sort: (a, b) => String(b.sku || "").localeCompare(String(a.sku || ""), undefined, { numeric: true }),
     search: r => r.name + " " + (r.sku || "") + " " + (r.category || ""),
-    cols: [{ h: "Name", cell: r => <B>{r.name}</B> }, { h: "SKU", cell: r => r.sku || "" }, { h: "Category", cell: r => r.category || "—" }],
+    cols: [{ h: "Name", cell: r => <B>{nm(r)}</B> }, { h: "SKU", cell: r => r.sku || "" }, { h: "Category", cell: (r, s) => r.category ? nm(s.inv_categories.find(c => live(c) && c.name === r.category)) || r.category : "—" }],
     fields: [{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name Localized" }, { k: "sku", l: "SKU", req: true, auto: sku("inv_items", "IN") },
-      { k: "category", l: "Category", t: "select", opts: s => s.inv_categories.filter(live).map(c => [c.name, c.name]) },
+      { k: "category", l: "Category", t: "select", opts: s => s.inv_categories.filter(live).map(c => [c.name, nm(c)]) },
       { k: "storageUnit", l: "Storage Unit", req: true, ph: "e.g. kg, box, gallon" }, { k: "ingredientUnit", l: "Ingredient Unit", req: true, ph: "e.g. gram, ml, piece" },
       { k: "factor", l: "Storage To Ingredient", t: "number", req: true, ph: "e.g. 1000" },
-      { k: "costingMethod", l: "Costing Method", req: true, t: "select", opts: () => [["transactions", "From Transactions"], ["fixed", "Fixed"]], def: "transactions" },
+      { k: "costingMethod", l: "Costing Method", req: true, t: "select", opts: () => [["transactions", tr("From Transactions")], ["fixed", tr("Fixed")]], def: "transactions" },
       { k: "barcode", l: "Barcode" }, { k: "cost", l: "Cost (Per Storage Unit)", t: "number", req: true, when: { k: "costingMethod", is: "fixed" } }],
   },
   charges: {

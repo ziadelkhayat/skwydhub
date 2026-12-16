@@ -28,7 +28,7 @@ import { F } from "../ui/kit";
 import { PickDialog } from "../ui/PickDialog";
 import { toast } from "../ui/toast-lib";
 import { rowKeys, rowRing } from "@/lib/row-keys";
-import { t as tr, tc, nm } from "@/lib/i18n";
+import { t as tr, tc, nm, ltr } from "@/lib/i18n";
 
 const n2 = (v: any) => (+v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
 const cost5 = (v: any) => money(+v || 0);
@@ -41,7 +41,7 @@ export const Sec = ({ title, act, children }: { title: React.ReactNode; act?: Re
 export const None = ({ t }: { t: string }) => <p className="text-sm text-gray-500 dark:text-gray-400">{t}</p>;
 export const Missing = ({ back, to }: { back: string; to: string }) => { const nav = useNavigate(); return <><PageBreadcrumb pageTitle={tr(back)} /><EmptyState text={tr("This record wasn't found.")}><Button type="button" variant="secondary" onClick={() => nav(to)}>{tr(back)}</Button></EmptyState></>; };
 const useId = () => useSearchParams()[0].get("id") || "";
-const setDoc = async (id: string, data: any, msg: string) => { try { await put("settings", id, data); toast(msg); } catch { toast("Couldn't save", "error"); } };
+const setDoc = async (id: string, data: any, msg: string) => { try { await put("settings", id, data); toast(msg); } catch { toast(tr("Couldn't save"), "error"); } };
 
 /* tags of a record: settings "tags" { list:[{id,name,type}], on:{ [type]: { [recordId]: [tagIds] } } } */
 export function Tags({ s, type, id }: { s: S; type: string; id: string }) {
@@ -120,17 +120,17 @@ export function OptionPage() {
 /* supplier ⇄ inventory product links, kept in settings "supplier_items" */
 function SupLinks({ s, side, id }: { s: S; side: "item" | "sup"; id: string }) {
   const doc: any = s.settings.find(x => x.id === "supplier_items") || {}, links: any[] = (doc.links || []).filter((l: any) => side === "item" ? l.itemId === id : l.supplierId === id); 
-  const opts: [string, string][] = side === "item" ? s.suppliers.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(x => [x.id, x.name]) : s.inv_items.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(x => [x.id, x.name + (x.sku ? " · " + x.sku : "")]);
+  const opts: [string, string][] = side === "item" ? s.suppliers.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(x => [x.id, nm(x)]) : s.inv_items.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(x => [x.id, nm(x) + (x.sku ? " · " + x.sku : "")]);
   const all = doc.links || [], [pk, setPk] = useState<any>(null);
-  return <Sec title={side === "item" ? "Suppliers" : "Inventory Products"} act={<PickMany label={side === "item" ? "Add supplier" : "Add product"} opts={opts.filter(([v]) => !links.some(l => (side === "item" ? l.supplierId : l.itemId) === v)).map(([v, t]) => ({ id: v, name: t }))}
-    onAdd={ids => { const add = ids.map(v => side === "item" ? { supplierId: v, itemId: id } : { supplierId: id, itemId: v }); void setDoc("supplier_items", { links: [...all.filter((x: any) => !add.some(a => a.supplierId === x.supplierId && a.itemId === x.itemId)), ...add] }, ids.length > 1 ? `${ids.length} linked` : "Linked"); }} />}>
-    {!links.length ? <None t={side === "item" ? "Link this product to the suppliers you purchase from." : "Link this supplier to the inventory products you purchase from them."} /> :
-      <Table><TableBody>{links.map(l => { const it = s.inv_items.find(x => x.id === l.itemId), sp = s.suppliers.find(x => x.id === l.supplierId); return <TableRow key={l.supplierId + l.itemId} onClick={() => setPk(l)} title="Set the pack this supplier sells it in" className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900">
-        <TableCell>{side === "item" ? <XLink className="text-blue-600 dark:text-blue-500 hover:underline" to={"/supplier?id=" + l.supplierId}>{sp?.name || "—"}</XLink> : <><XLink className="text-blue-600 dark:text-blue-500 hover:underline" to={"/inv-item?id=" + l.itemId}>{it?.name || "—"}</XLink> <span className="text-xs text-gray-500 dark:text-gray-400">{it?.sku || ""}</span></>}</TableCell>
-        <TableCell className="text-gray-600 dark:text-gray-400">{+l.packSize > 0 ? `${l.packName || "Pack"} of ${+l.packSize} ${it?.storageUnit || "unit"}${l.packCost != null ? " · " + money(+l.packCost) : ""}` : <span className="text-gray-500 dark:text-gray-400">No pack size</span>}</TableCell>
-        <TableCell className="text-end"><Button type="button" variant="ghost" aria-label="Remove" onClick={async e => { e.stopPropagation(); if (await askYes("Remove this supplier link?", "Remove", true)) void setDoc("supplier_items", { links: all.filter((x: any) => !(x.supplierId === l.supplierId && x.itemId === l.itemId)) }, "Link removed"); }} className="aspect-square p-1.5"><RiDeleteBinLine className="size-5 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>; })}</TableBody></Table>}
-    {pk && <PackDialog l={pk} unit={s.inv_items.find(x => x.id === pk.itemId)?.storageUnit || "unit"} onClose={() => setPk(null)}
-      onSave={async p => { await setDoc("supplier_items", { links: all.map((x: any) => x.supplierId === pk.supplierId && x.itemId === pk.itemId ? { supplierId: x.supplierId, itemId: x.itemId, ...p } : x) }, "Pack saved"); setPk(null); }} />}
+  return <Sec title={tr(side === "item" ? "Suppliers" : "Inventory Products")} act={<PickMany label={tr(side === "item" ? "Add supplier" : "Add product")} opts={opts.filter(([v]) => !links.some(l => (side === "item" ? l.supplierId : l.itemId) === v)).map(([v, t]) => ({ id: v, name: t }))}
+    onAdd={ids => { const add = ids.map(v => side === "item" ? { supplierId: v, itemId: id } : { supplierId: id, itemId: v }); void setDoc("supplier_items", { links: [...all.filter((x: any) => !add.some(a => a.supplierId === x.supplierId && a.itemId === x.itemId)), ...add] }, ids.length > 1 ? tr("{n} linked", { n: ids.length }) : tr("Linked")); }} />}>
+    {!links.length ? <None t={tr(side === "item" ? "Link this product to the suppliers you purchase from." : "Link this supplier to the inventory products you purchase from them.")} /> :
+      <Table><TableBody>{links.map(l => { const it = s.inv_items.find(x => x.id === l.itemId), sp = s.suppliers.find(x => x.id === l.supplierId); return <TableRow key={l.supplierId + l.itemId} onClick={() => setPk(l)} title={tr("Set the pack this supplier sells it in")} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900">
+        <TableCell>{side === "item" ? <XLink className="text-blue-600 dark:text-blue-500 hover:underline" to={"/supplier?id=" + l.supplierId}>{nm(sp) || "—"}</XLink> : <><XLink className="text-blue-600 dark:text-blue-500 hover:underline" to={"/inv-item?id=" + l.itemId}>{nm(it) || "—"}</XLink> <span className="text-xs text-gray-500 dark:text-gray-400">{it?.sku || ""}</span></>}</TableCell>
+        <TableCell className="text-gray-600 dark:text-gray-400">{+l.packSize > 0 ? tr("{pack} of {n} {unit}", { pack: l.packName || tr("Pack"), n: +l.packSize, unit: it?.storageUnit || tr("unit") }) + (l.packCost != null ? " · " + money(+l.packCost) : "") : <span className="text-gray-500 dark:text-gray-400">{tr("No pack size")}</span>}</TableCell>
+        <TableCell className="text-end"><Button type="button" variant="ghost" aria-label={tr("Remove")} onClick={async e => { e.stopPropagation(); if (await askYes(tr("Remove this supplier link?"), tr("Remove"), true)) void setDoc("supplier_items", { links: all.filter((x: any) => !(x.supplierId === l.supplierId && x.itemId === l.itemId)) }, tr("Link removed")); }} className="aspect-square p-1.5"><RiDeleteBinLine className="size-5 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>; })}</TableBody></Table>}
+    {pk && <PackDialog l={pk} unit={s.inv_items.find(x => x.id === pk.itemId)?.storageUnit || tr("unit")} onClose={() => setPk(null)}
+      onSave={async p => { await setDoc("supplier_items", { links: all.map((x: any) => x.supplierId === pk.supplierId && x.itemId === pk.itemId ? { supplierId: x.supplierId, itemId: x.itemId, ...p } : x) }, tr("Pack saved")); setPk(null); }} />}
   </Sec>;
 }
 
@@ -138,17 +138,17 @@ function SupLinks({ s, side, id }: { s: S; side: "item" | "sup"; id: string }) {
 function PackDialog({ l, unit, onClose, onSave }: { l: any; unit: string; onClose: () => void; onSave: (p: any) => Promise<void> }) {
   const [v, setV] = useState({ n: l.packName || "", z: l.packSize != null ? String(l.packSize) : "", c: l.packCost != null ? String(l.packCost) : "" }), [err, setErr] = useState("");
   const save = () => { if (v.z.trim() === "" && v.c.trim() === "") return void onSave({});
-    if (!(+v.z > 0)) return setErr(`Enter how many ${unit} are in one pack.`); if (v.c.trim() !== "" && (isNaN(+v.c) || +v.c < 0)) return setErr("The pack price can't be below 0.");
+    if (!(+v.z > 0)) return setErr(tr("Enter how many {unit} are in one pack.", { unit })); if (v.c.trim() !== "" && (isNaN(+v.c) || +v.c < 0)) return setErr(tr("The pack price can't be below 0."));
     void onSave({ packName: v.n.trim() || "Pack", packSize: +v.z, ...(v.c.trim() !== "" ? { packCost: +v.c } : {}) }); };
-  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="grid gap-4 text-sm text-gray-700 dark:text-gray-300 sm:max-w-md" aria-describedby={undefined}><DialogHeader className="pr-8"><DialogTitle>Supplier Pack</DialogTitle></DialogHeader>
-    <p className="text-gray-500 dark:text-gray-400">How this supplier sells it. Purchase orders then show the packs and round up to whole packs. Leave all empty to buy it by the {unit}.</p>
+  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="grid gap-4 text-sm text-gray-700 dark:text-gray-300 sm:max-w-md" aria-describedby={undefined}><DialogHeader className="pe-8"><DialogTitle>{tr("Supplier Pack")}</DialogTitle></DialogHeader>
+    <p className="text-gray-500 dark:text-gray-400">{tr("How this supplier sells it. Purchase orders then show the packs and round up to whole packs. Leave all empty to buy it by the {unit}.", { unit })}</p>
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-      <F l="Pack Name"><Input value={v.n} placeholder="Box" onChange={e => setV(o => ({ ...o, n: e.target.value }))} /></F>
-      <F l={`${unit} Per Pack`}><Input type="number" min="0" step="any" value={v.z} onChange={e => setV(o => ({ ...o, z: e.target.value }))} /></F>
-      <F l={`Pack Price (${sym()})`}><Input type="number" min="0" step="any" value={v.c} onChange={e => setV(o => ({ ...o, c: e.target.value }))} /></F></div>
+      <F l={tr("Pack Name")}><Input value={v.n} placeholder={tr("Box")} onChange={e => setV(o => ({ ...o, n: e.target.value }))} /></F>
+      <F l={tr("{unit} Per Pack", { unit })}><Input type="number" min="0" step="any" value={v.z} onChange={e => setV(o => ({ ...o, z: e.target.value }))} /></F>
+      <F l={tr("Pack Price ({cur})", { cur: sym() })}><Input type="number" min="0" step="any" value={v.c} onChange={e => setV(o => ({ ...o, c: e.target.value }))} /></F></div>
     {err && <p className="text-red-600 dark:text-red-500">{err}</p>}
-    <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button variant="secondary" type="button" onClick={onClose}>Close</Button><Button type="button" onClick={save}>Save</Button></div>
-    <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
+    <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button variant="secondary" type="button" onClick={onClose}>{tr("Close")}</Button><Button type="button" onClick={save}>{tr("Save")}</Button></div>
+    <DialogClose asChild><Button type="button" variant="ghost" aria-label={tr("Close")} className="absolute end-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }
 
 export function SupplierPage() {
@@ -156,7 +156,7 @@ export function SupplierPage() {
   if (!s) return null; const sp = s.suppliers.find(x => x.id === id); if (!sp) return <Missing back="Suppliers" to="/suppliers" />;
   return <>
     {/* the supplier opens on its edit fields (as an item does); Tags and Inventory Products follow on the same page */}
-    <EditDialog key={sp.id} cfg={CRUD.suppliers} s={s} row={sp} onClose={() => nav("/suppliers")} inline={{ head: btns => <Head back="Suppliers" backTo="/suppliers" title={sp.name}>{btns}</Head> }} />
+    <EditDialog key={sp.id} cfg={CRUD.suppliers} s={s} row={sp} onClose={() => nav("/suppliers")} inline={{ head: btns => <Head back="Suppliers" backTo="/suppliers" title={nm(sp)}>{btns}</Head> }} />
     <div className="mt-6 space-y-6">
     <Tags s={s} type="supplier" id={sp.id} />
     <SupLinks s={s} side="sup" id={sp.id} />
@@ -168,29 +168,29 @@ export function InvItemPage() {
   const s = useS(["inv_items", "inv_categories", "suppliers", "settings", "branches", "warehouses", "products", "brands"]), id = useId(), nav = useNavigate(), [lv, setLv] = useState<string | null>(null), [stock, setStock] = useState<Record<string, number> | null>(null);
   useEffect(() => { void stockAll().then(({ data }) => { const m: Record<string, number> = {}; (data || []).forEach((r: any) => { if (r.item_id === id) m[r.location_id] = +r.qty; }); setStock(m); }); }, [id]);
   if (!s) return null; const it = s.inv_items.find(x => x.id === id); if (!it) return <Missing back="Products" to="/inv-items" />;
-  const locs: [string, string][] = [...s.branches.filter(b => live(b) && b.active !== false).map(b => [b.id, b.name] as [string, string]), ...s.warehouses.filter(live).map(w => [w.id, w.name + (w.reference ? ` (${w.reference})` : "")] as [string, string])];
+  const locs: [string, string][] = [...s.branches.filter(b => live(b) && b.active !== false).map(b => [b.id, nm(b)] as [string, string]), ...s.warehouses.filter(live).map(w => [w.id, nm(w) + (w.reference ? ` (${w.reference})` : "")] as [string, string])];
   const ingCost = (it.ingredients || []).reduce((a: number, g: any) => { const x = s.inv_items.find(y => y.id === g.itemId); return a + (x ? (+g.qty || 0) / (+x.factor || 1) * (+x.cost || 0) : 0); }, 0);
   const levels: any = ((s.settings.find(x => x.id === "inv_levels") as any)?.levels) || {}, mine = levels[it.id] || {}, lvb = Object.entries(mine).filter(([b]) => locs.some(x => x[0] === b)) as [string, any][];
   const usedIn = s.products.filter(p => live(p) && (p.ingredients || []).some((l: any) => l.itemId === it.id));
   return <>
     {/* the product opens on its edit fields (Save and Delete at the top); its tags, ingredients, suppliers, levels, stock and items follow on the same page */}
     <EditDialog key={it.id} cfg={CRUD["inv-items"]} s={s} row={it} onClose={() => nav("/inv-items")} inline={{
-      head: btns => <Head back="Products" backTo="/inv-items" title={it.name}>{btns}</Head>,
-      after: <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">{([["Cost", it.cost ? `${cost5(it.cost)} / ${it.storageUnit || "unit"}` : "—"], ...((it.ingredients || []).length ? [["Total cost of production", `${cost5(ingCost)} / ${it.storageUnit || "unit"}`]] : []),
-        ["Stock (all places)", stock === null ? "…" : `${n2(Object.values(stock).reduce((a, b) => a + b, 0))} ${it.storageUnit || ""}`], ["Used in", usedIn.length + (usedIn.length === 1 ? " item" : " items")]] as [string, string][]).slice(0, 3).map(([a, b]) =>
+      head: btns => <Head back="Products" backTo="/inv-items" title={nm(it)}>{btns}</Head>,
+      after: <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">{([[tr("Cost"), it.cost ? `${cost5(it.cost)} / ${it.storageUnit || tr("unit")}` : "—"], ...((it.ingredients || []).length ? [[tr("Total cost of production"), `${cost5(ingCost)} / ${it.storageUnit || tr("unit")}`]] : []),
+        [tr("Stock (all places)"), stock === null ? "…" : `${n2(Object.values(stock).reduce((a, b) => a + b, 0))} ${it.storageUnit || ""}`], [tr("Used in"), usedIn.length === 1 ? tr("1 item") : tr("{n} items", { n: usedIn.length })]] as [string, string][]).slice(0, 3).map(([a, b]) =>
         <Card key={a}><p className="text-sm text-gray-500 dark:text-gray-400">{a}</p><p className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{b}</p></Card>)}</div>,
     }} />
     <div className="mt-6 space-y-6">
     <Tags s={s} type="inventory" id={it.id} />
     <Ingredients s={s} col="inv_items" rec={it} />
     <SupLinks s={s} side="item" id={it.id} />
-    <Sec title="Inventory Levels" act={<Button type="button" variant="secondary" disabled={lvb.length >= locs.length} onClick={() => setLv("")} className="gap-1.5 px-2.5 py-1.5"><RiAddLine className="size-4" />Add</Button>}>
-      {!lvb.length ? <None t="Add the minimum, par and maximum level of this product for a store or warehouse." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Store / Warehouse", "Minimum Level", "Par Level", "Maximum Level", ""].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
-        {lvb.map(([b, v]) => <TableRow key={b} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 cursor-pointer " + rowRing} onClick={() => setLv(b)} {...rowKeys(() => setLv(b))}><TableCell className="font-medium text-gray-900 dark:text-gray-50">{locs.find(x => x[0] === b)?.[1]}<span className="block text-xs font-normal text-gray-500 dark:text-gray-400">{s.brands.find(x => x.id === s.branches.find(y => y.id === b)?.brandId)?.name || (s.warehouses.some(w => w.id === b) ? "Warehouse" : "")}</span></TableCell><TableCell>{v.min ?? "—"}</TableCell><TableCell>{v.par ?? "—"}</TableCell><TableCell>{v.max ?? "—"}</TableCell>
-          <TableCell className="text-end"><Button type="button" variant="ghost" aria-label="Remove" onClick={async e => { e.stopPropagation(); if (!(await askYes("Remove the levels for this store or warehouse?", "Remove", true))) return; const o = { ...mine }; delete o[b]; const next = { ...levels }; if (Object.keys(o).length) next[it.id] = o; else delete next[it.id]; void setDoc("inv_levels", { levels: next }, "Level removed"); }} className="aspect-square p-1.5"><RiDeleteBinLine className="size-5 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>)}</TableBody></Table></div>}</Sec>
-    <Sec title="Stock">{stock === null ? <None t="Loading…" /> : !Object.keys(stock).length ? <None t="Not counted anywhere yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow><TableHeaderCell>Store / Warehouse</TableHeaderCell><TableHeaderCell className="text-end">Quantity</TableHeaderCell></TableRow></TableHead><TableBody>
+    <Sec title={tr("Inventory Levels")} act={<Button type="button" variant="secondary" disabled={lvb.length >= locs.length} onClick={() => setLv("")} className="gap-1.5 px-2.5 py-1.5"><RiAddLine className="size-4" />{tr("Add")}</Button>}>
+      {!lvb.length ? <None t={tr("Add the minimum, par and maximum level of this product for a store or warehouse.")} /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Store / Warehouse", "Minimum Level", "Par Level", "Maximum Level", ""].map(h => <TableHeaderCell key={h}>{h && tr(h)}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
+        {lvb.map(([b, v]) => <TableRow key={b} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 cursor-pointer " + rowRing} onClick={() => setLv(b)} {...rowKeys(() => setLv(b))}><TableCell className="font-medium text-gray-900 dark:text-gray-50">{locs.find(x => x[0] === b)?.[1]}<span className="block text-xs font-normal text-gray-500 dark:text-gray-400">{nm(s.brands.find(x => x.id === s.branches.find(y => y.id === b)?.brandId)) || (s.warehouses.some(w => w.id === b) ? tr("Warehouse") : "")}</span></TableCell><TableCell>{v.min ?? "—"}</TableCell><TableCell>{v.par ?? "—"}</TableCell><TableCell>{v.max ?? "—"}</TableCell>
+          <TableCell className="text-end"><Button type="button" variant="ghost" aria-label={tr("Remove")} onClick={async e => { e.stopPropagation(); if (!(await askYes(tr("Remove the levels for this store or warehouse?"), tr("Remove"), true))) return; const o = { ...mine }; delete o[b]; const next = { ...levels }; if (Object.keys(o).length) next[it.id] = o; else delete next[it.id]; void setDoc("inv_levels", { levels: next }, tr("Level removed")); }} className="aspect-square p-1.5"><RiDeleteBinLine className="size-5 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>)}</TableBody></Table></div>}</Sec>
+    <Sec title={tr("Stock")}>{stock === null ? <None t={tr("Loading…")} /> : !Object.keys(stock).length ? <None t={tr("Not counted anywhere yet.")} /> : <div className="overflow-x-auto"><Table><TableHead><TableRow><TableHeaderCell>{tr("Store / Warehouse")}</TableHeaderCell><TableHeaderCell className="text-end">{tr("Quantity")}</TableHeaderCell></TableRow></TableHead><TableBody>
       {locs.filter(([k]) => stock[k] !== undefined).map(([k, n]) => <TableRow key={k} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell>{n}</TableCell><TableCell className="text-end">{n2(stock[k])} {it.storageUnit || ""}</TableCell></TableRow>)}</TableBody></Table></div>}</Sec>
-    {usedIn.length > 0 && <Sec title="Used In Items"><div className="flex flex-wrap gap-2">{usedIn.map(p => <XLink key={p.id} to={"/item?id=" + p.id}><Badge>{p.name}</Badge></XLink>)}</div></Sec>}
+    {usedIn.length > 0 && <Sec title={tr("Used In Items")}><div className="flex flex-wrap gap-2">{usedIn.map(p => <XLink key={p.id} to={"/item?id=" + p.id}><Badge>{nm(p)}</Badge></XLink>)}</div></Sec>}
     </div>
     {lv !== null && <LevelsDialog s={s} it={it} loc={lv} free={k => k === lv || !mine[k]} cur={mine} all={levels} onClose={() => setLv(null)} />}
   </>;
@@ -202,18 +202,18 @@ function LevelsDialog({ s, it, loc, free, cur, all, onClose }: { s: S; it: Row; 
   const groupOf = (k: string) => whs.some(w => w.id === k) ? WH : stores.find(x => x.id === k)?.brandId || "";
   const brands = s.brands.filter(x => live(x) && stores.some(st => st.brandId === x.id && free(st.id)) || x.id === groupOf(loc));
   const [g, setG] = useState(loc ? groupOf(loc) : brands.length === 1 && !whs.some(w => free(w.id)) ? brands[0].id : "");
-  const opts: [string, string][] = g === WH ? whs.filter(w => free(w.id)).map(w => [w.id, w.name + (w.reference ? ` (${w.reference})` : "")]) : stores.filter(x => x.brandId === g && free(x.id)).map(x => [x.id, x.name]);
+  const opts: [string, string][] = g === WH ? whs.filter(w => free(w.id)).map(w => [w.id, nm(w) + (w.reference ? ` (${w.reference})` : "")]) : stores.filter(x => x.brandId === g && free(x.id)).map(x => [x.id, nm(x)]);
   const [b, setB] = useState(loc), [v, setV] = useState<Record<string, string>>(() => Object.fromEntries(["min", "par", "max"].map(x => [x, cur[loc]?.[x] != null ? String(cur[loc][x]) : ""])));
   const save = async () => { const r: any = {}; Object.entries(v).forEach(([k, n]) => { if (n.trim() !== "") r[k] = +n; });
     const o = { ...cur }; if (loc && loc !== b) delete o[loc]; if (Object.keys(r).length) o[b] = r; else delete o[b];
-    const next = { ...all }; if (Object.keys(o).length) next[it.id] = o; else delete next[it.id]; await setDoc("inv_levels", { levels: next }, "Level saved"); onClose(); };
-  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 sm:max-w-md" aria-describedby={undefined}><DialogHeader className="pr-8"><DialogTitle>{loc ? "Edit Inventory Level" : "Add Inventory Level"}</DialogTitle></DialogHeader>
+    const next = { ...all }; if (Object.keys(o).length) next[it.id] = o; else delete next[it.id]; await setDoc("inv_levels", { levels: next }, tr("Level saved")); onClose(); };
+  return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 sm:max-w-md" aria-describedby={undefined}><DialogHeader className="pe-8"><DialogTitle>{tr(loc ? "Edit Inventory Level" : "Add Inventory Level")}</DialogTitle></DialogHeader>
     <div className="mt-4 grid grid-cols-1 gap-4">
-      <F l="Brand" req><SelectNative value={g} onChange={e => { setG(e.target.value); setB(""); }}><option value="">Choose…</option>{brands.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}{whs.some(w => free(w.id) || w.id === loc) && <option value={WH}>Warehouses</option>}</SelectNative></F>
-      <F l={g === WH ? "Warehouse" : "Store"} req><SelectNative value={b} disabled={!g} onChange={e => setB(e.target.value)}><option value="">Choose…</option>{opts.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</SelectNative></F>
-      {([["min", "Minimum Level"], ["par", "Par Level"], ["max", "Maximum Level"]] as const).map(([k, l]) => <F key={k} l={`${l} (${it.storageUnit || "storage unit"})`}><Input type="number" min="0" step="any" value={v[k]} onChange={e => setV(o => ({ ...o, [k]: e.target.value }))} /></F>)}
+      <F l={tr("Brand")} req><SelectNative value={g} onChange={e => { setG(e.target.value); setB(""); }}><option value="">{tr("Choose…")}</option>{brands.map(x => <option key={x.id} value={x.id}>{nm(x)}</option>)}{whs.some(w => free(w.id) || w.id === loc) && <option value={WH}>{tr("Warehouses")}</option>}</SelectNative></F>
+      <F l={tr(g === WH ? "Warehouse" : "Store")} req><SelectNative value={b} disabled={!g} onChange={e => setB(e.target.value)}><option value="">{tr("Choose…")}</option>{opts.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</SelectNative></F>
+      {([["min", "Minimum Level"], ["par", "Par Level"], ["max", "Maximum Level"]] as const).map(([k, l]) => <F key={k} l={`${tr(l)} (${it.storageUnit || tr("storage unit")})`}><Input type="number" min="0" step="any" value={v[k]} onChange={e => setV(o => ({ ...o, [k]: e.target.value }))} /></F>)}
     </div>
-    <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="button" disabled={!b} onClick={save}>Save</Button></div><DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
+    <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose}>{tr("Cancel")}</Button><Button type="button" disabled={!b} onClick={save}>{tr("Save")}</Button></div><DialogClose asChild><Button type="button" variant="ghost" aria-label={tr("Close")} className="absolute end-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }
 
 export function WarehousePage() {
@@ -221,14 +221,14 @@ export function WarehousePage() {
   if (!s) return null; const w = s.warehouses.find(x => x.id === id); if (!w) return <Missing back="Warehouses" to="/warehouses" />;
   return <>
     {/* the warehouse opens on its edit fields (as an item does) */}
-    <EditDialog key={w.id} cfg={CRUD.warehouses} s={s} row={w} onClose={() => nav("/warehouses")} inline={{ head: btns => <Head back="Warehouses" backTo="/warehouses" title={w.name}>{btns}</Head>,
-      after: <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">Created {fmtDate(w.createdAt)}</p> }} />
+    <EditDialog key={w.id} cfg={CRUD.warehouses} s={s} row={w} onClose={() => nav("/warehouses")} inline={{ head: btns => <Head back="Warehouses" backTo="/warehouses" title={nm(w)}>{btns}</Head>,
+      after: <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">{tr("Created {date}", { date: ltr(fmtDate(w.createdAt)) })}</p> }} />
     <div className="mt-6 space-y-6">
-    <Sec title="Delete Inventory"><p className="mb-4 text-sm text-gray-500 dark:text-gray-400">If you delete this warehouse inventory, all the data will be permanently deleted.</p>
-      <Button type="button" variant="destructive" onClick={async () => { if (!(await askYes(`Delete all the inventory of ${w.name}? Its stock levels and counts are permanently deleted.`, "Delete", true))) return;
-        const { error, count } = await sb.from("stock_counts").delete({ count: "exact" }).eq("branch_id", w.id); if (error) toast("Couldn't delete the inventory: " + error.message, "error"); else if (!count) toast("Nothing was deleted: there is no stock here, or only owners and admins can delete inventory.", "error"); else toast("Inventory deleted"); }}>Delete Inventory</Button></Sec>
-    {!w.deleted && <Sec title="Delete Warehouse"><p className="mb-4 text-sm text-gray-500 dark:text-gray-400">If you delete this warehouse, all of its data will be deleted.</p>
-      <Button type="button" variant="destructive" onClick={async () => { if (!(await askYes(`Delete the warehouse ${w.name}?`, "Delete", true))) return; try { await put("warehouses", w.id, { deleted: true }); toast("Warehouse deleted"); void nav("/warehouses"); } catch { toast("Couldn't delete the warehouse", "error"); } }}>Delete</Button></Sec>}
+    <Sec title={tr("Delete Inventory")}><p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{tr("If you delete this warehouse inventory, all the data will be permanently deleted.")}</p>
+      <Button type="button" variant="destructive" onClick={async () => { if (!(await askYes(tr("Delete all the inventory of {x}? Its stock levels and counts are permanently deleted.", { x: nm(w) }), tr("Delete"), true))) return;
+        const { error, count } = await sb.from("stock_counts").delete({ count: "exact" }).eq("branch_id", w.id); if (error) toast(tr("Couldn't delete the inventory: {x}", { x: error.message }), "error"); else if (!count) toast(tr("Nothing was deleted: there is no stock here, or only owners and admins can delete inventory."), "error"); else toast(tr("Inventory deleted")); }}>{tr("Delete Inventory")}</Button></Sec>
+    {!w.deleted && <Sec title={tr("Delete Warehouse")}><p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{tr("If you delete this warehouse, all of its data will be deleted.")}</p>
+      <Button type="button" variant="destructive" onClick={async () => { if (!(await askYes(tr("Delete the warehouse {x}?", { x: nm(w) }), tr("Delete"), true))) return; try { await put("warehouses", w.id, { deleted: true }); toast(tr("Warehouse deleted")); void nav("/warehouses"); } catch { toast(tr("Couldn't delete the warehouse"), "error"); } }}>{tr("Delete")}</Button></Sec>}
     </div>
   </>;
 }
