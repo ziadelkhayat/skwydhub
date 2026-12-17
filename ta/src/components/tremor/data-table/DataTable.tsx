@@ -1,6 +1,7 @@
 // Tremor dashboard template DataTable, made generic for Skwyd lists:
 // filter bar (search, column filters, export, column view options), sortable headers, row selection with a
 // command bar for bulk actions, a ••• menu per row, and "Showing x–y of z" pagination.
+import { RiDownload2Line, RiMoreFill } from "@remixicon/react";
 import { ViewOptions } from "./DataTableViewOptions";
 import { groupOf } from "@/components/layout/app-layout/nav-data";
 import { useLocation } from "react-router";
@@ -9,7 +10,6 @@ import {
   type ColumnDef, type ColumnFiltersState, type FilterFn, type Row, type RowSelectionState, type SortingState, type VisibilityState,
   flexRender, getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, useReactTable,
 } from "@tanstack/react-table";
-import { MdFileDownload, MdMoreHoriz } from "react-icons/md";
 import { useDebouncedCallback } from "use-debounce";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "../Table";
 import { Button } from "../Button";
@@ -165,7 +165,7 @@ export function DataTable<T>({
           {searchEnd && search}
           {onExport && !["skManage", "skCatalog", "skEmployees"].includes(groupOf(pathname)?.key || "") && (
             <Button variant="secondary" className="hidden gap-x-2 px-2 py-1.5 text-sm sm:text-xs lg:flex in-[.bo]:sm:text-[15px] in-[.bo]:px-4" onClick={() => onExport(table.getFilteredRowModel().rows.map(r => r.original))}>
-              <MdFileDownload className="size-4 shrink-0" aria-hidden="true" />{tr("Export")}
+              <RiDownload2Line className="size-4 shrink-0" aria-hidden="true" />{tr("Export")}
             </Button>
           )}
           {/* View (column options): not on the Catalog and Inventory pages */}
@@ -239,7 +239,7 @@ function RowMenu<T>({ row, actions }: { row: Row<T>; actions: DTAction<T>[] }) {
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" onClick={e => e.stopPropagation()} aria-label={tr("Row actions")}
           className="group aspect-square p-1.5 hover:border hover:border-gray-300 data-[state=open]:border-gray-300 data-[state=open]:bg-gray-50 hover:dark:border-gray-700 data-[state=open]:dark:border-gray-700 data-[state=open]:dark:bg-gray-900">
-          <MdMoreHoriz className="size-4 shrink-0 text-gray-500 group-hover:text-gray-700 group-data-[state=open]:text-gray-700 group-hover:dark:text-gray-300 group-data-[state=open]:dark:text-gray-300" aria-hidden="true" />
+          <RiMoreFill className="size-4 shrink-0 text-gray-500 group-hover:text-gray-700 group-data-[state=open]:text-gray-700 group-hover:dark:text-gray-300 group-data-[state=open]:dark:text-gray-300" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="z-[110] min-w-40" onClick={e => e.stopPropagation()}>

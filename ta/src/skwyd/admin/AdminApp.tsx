@@ -1,5 +1,6 @@
 // Skwyd Hub admin (admin.skwydhub.com) in the Tremor Raw look: sign in with email and password (Skwyd Hub admins only),
 // then Dashboard, Companies (each company's plan, owner and invoices), Invoices, Price List and Settings. Replaces the old hub.html admin.
+import { RiBillLine, RiBuilding2Line, RiDashboardFill, RiLoader2Fill, RiMenuLine, RiMore2Fill, RiPriceTag3Line, RiSettings3Line } from "@remixicon/react";
 import { Callout } from "@/components/tremor/Callout";
 import { itemCls } from "@/components/layout/app-layout/sidebar-lib";
 import { Label } from "@/components/tremor/Label";
@@ -8,7 +9,6 @@ import { Input } from "@/components/tremor/Input";
 import { useTheme } from "@/contexts";
 import { PORTAL_URL, sb } from "@/lib/supabase";
 import { cx, focusRing } from "@/components/tremor/utils";
-import { MdAutorenew, MdBusiness, MdDashboard, MdLocalOffer, MdMenu, MdMoreVert, MdReceiptLong, MdSettings } from "react-icons/md";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSubMenu, DropdownMenuSubMenuContent, DropdownMenuSubMenuTrigger, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
 import { Drawer, DrawerBody, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/tremor/Drawer";
 import { Suspense, lazy, useEffect, useState } from "react";
@@ -22,8 +22,8 @@ import { AdminCtx, initials, rpc, useAdmin, type Admin, type Overview } from "./
 const Pages = { dash: lazy(() => import("./pages").then(m => ({ default: m.AdminDashboard }))), cos: lazy(() => import("./pages").then(m => ({ default: m.Companies }))),
   co: lazy(() => import("./pages").then(m => ({ default: m.CompanyPage }))), inv: lazy(() => import("./pages").then(m => ({ default: m.Invoices }))),
   prices: lazy(() => import("./pages").then(m => ({ default: m.Prices }))), settings: lazy(() => import("./pages").then(m => ({ default: m.AdminSettings }))) };
-const NAV: [string, string, React.ComponentType<{ className?: string }>][] = [["/", "Summary", MdDashboard], ["/companies", "Companies", MdBusiness], ["/invoices", "Invoices", MdReceiptLong], ["/prices", "Price List", MdLocalOffer], ["/settings", "Settings", MdSettings]];
-const Spin = () => <div className="flex min-h-[50vh] items-center justify-center"><MdAutorenew role="status" aria-label="Loading" className="size-9 shrink-0 animate-spin text-blue-500" /></div>;
+const NAV: [string, string, React.ComponentType<{ className?: string }>][] = [["/", "Summary", RiDashboardFill], ["/companies", "Companies", RiBuilding2Line], ["/invoices", "Invoices", RiBillLine], ["/prices", "Price List", RiPriceTag3Line], ["/settings", "Settings", RiSettings3Line]];
+const Spin = () => <div className="flex min-h-[50vh] items-center justify-center"><RiLoader2Fill role="status" aria-label="Loading" className="size-9 shrink-0 animate-spin text-blue-500" /></div>;
 
 export default function AdminApp() {
   const [phase, setPhase] = useState<"boot" | "in" | "out">("boot"), [msg, setMsg] = useState(""), [data, setData] = useState<Overview | null>(null), [view, setView] = useState<any>(null), [me, setMe] = useState({ email: "" });
@@ -63,14 +63,14 @@ function Shell() {
   const brand = <div className="flex justify-center px-2 pt-1"><SkwydLogo stacked label="admin" markClass="h-12 w-10" wordClass="h-9 w-auto" /></div>;
   const user = (top?: boolean) => <DropdownMenu><DropdownMenuTrigger aria-label="User settings" className={cx("outline-none", cx("group flex items-center rounded-md text-sm font-medium text-gray-900 hover:bg-gray-100 data-[state=open]:bg-gray-100 dark:text-gray-50 hover:dark:bg-gray-400/10 data-[state=open]:dark:bg-gray-400/10", top ? "gap-3 p-1.5 pr-2" : "w-full justify-between p-2", focusRing))}>
       <span className="flex min-w-0 items-center gap-3"><span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-gray-300 bg-white text-xs text-gray-700 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300" aria-hidden="true">{initials(me.email)}</span><span className="truncate">{me.email}</span></span>
-      <MdMoreVert className="size-4 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /></DropdownMenuTrigger>
+      <RiMore2Fill className="size-4 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /></DropdownMenuTrigger>
     <DropdownMenuContent align="end" className="sm:!min-w-[calc(var(--radix-dropdown-menu-trigger-width))]"><ThemeItems /><DropdownMenuSeparator /><DropdownMenuItem onSelect={signOut}>Sign out</DropdownMenuItem></DropdownMenuContent></DropdownMenu>;
   return <div className="min-h-dvh bg-white dark:bg-gray-950">
     <nav className="hidden lg:fixed lg:inset-y-0 lg:z-50 lg:flex lg:w-72 lg:flex-col"><aside className="flex grow flex-col gap-y-6 overflow-y-auto border-r border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-950">{brand}{navOf()}<div className="mt-auto">{user()}</div></aside></nav>
     <div className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-gray-200 bg-white px-2 shadow-sm sm:px-4 lg:hidden dark:border-gray-800 dark:bg-gray-950">
       {/* as in the portal: the menu button on the left, and the menu opens from the left */}
       <div className="flex items-center gap-1">
-        <Drawer open={open} onOpenChange={setOpen}><DrawerTrigger aria-label="Open menu" className={cx("rounded-md p-2 text-gray-700 hover:bg-gray-100 dark:text-gray-300", focusRing)}><MdMenu className="size-6" /></DrawerTrigger>
+        <Drawer open={open} onOpenChange={setOpen}><DrawerTrigger aria-label="Open menu" className={cx("rounded-md p-2 text-gray-700 hover:bg-gray-100 dark:text-gray-300", focusRing)}><RiMenuLine className="size-6" /></DrawerTrigger>
           <DrawerContent side="left" aria-describedby={undefined}><DrawerHeader><DrawerTitle><span className="sr-only">Skwyd Hub Admin</span><SkwydLogo label="admin" markClass="h-8 w-7" wordClass="h-9 w-auto" /></DrawerTitle></DrawerHeader><DrawerBody className="flex flex-col">{navOf()}</DrawerBody><div className="mt-auto pt-4">{user()}</div></DrawerContent></Drawer>
         <SkwydLogo label="admin" markClass="h-8 w-7" wordClass="h-9 w-auto" />
       </div>

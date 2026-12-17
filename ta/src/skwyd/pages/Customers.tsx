@@ -1,10 +1,10 @@
+import { RiAddLine, RiCloseLine, RiUploadCloud2Line } from "@remixicon/react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
 import { F } from "@/skwyd/ui/kit";
 import { Label } from "@/components/tremor/Label";
 import { TabRow } from "../ui/Section";
 import { Card } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
-import { MdAdd, MdClose, MdCloudUpload, } from "react-icons/md";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
 import { parseCsv } from "../crud/crud-lib";
 import { DataTable, type DTColumn } from "@/components/tremor/data-table/DataTable";
@@ -95,8 +95,8 @@ export default function CustomersPage() {
     <>
       <PageBreadcrumb pageTitle={tr("Customers")} />
       {/* Foodics: Import / Export and Add Customer beside the title; tabs, date and Filter on top of the table card */}
-      <PageActions><DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="secondary" className="gap-2"><MdCloudUpload className="size-4" aria-hidden="true" />{tr("Import / Export")}</Button></DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-48"><DropdownMenuItem onSelect={() => setImp(true)}>{tr("Import customers")}</DropdownMenuItem><DropdownMenuItem onSelect={() => exportCustomers()}>{tr("Export customers")}</DropdownMenuItem></DropdownMenuContent></DropdownMenu><Button type="button" className="gap-2" onClick={() => setEdit(null)}><MdAdd className="size-4" />Add Customer</Button></PageActions>
+      <PageActions><DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="secondary" className="gap-2"><RiUploadCloud2Line className="size-4" aria-hidden="true" />{tr("Import / Export")}</Button></DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-48"><DropdownMenuItem onSelect={() => setImp(true)}>{tr("Import customers")}</DropdownMenuItem><DropdownMenuItem onSelect={() => exportCustomers()}>{tr("Export customers")}</DropdownMenuItem></DropdownMenuContent></DropdownMenu><Button type="button" className="gap-2" onClick={() => setEdit(null)}><RiAddLine className="size-4" />Add Customer</Button></PageActions>
       {chips.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-1.5 in-[.bo]:hidden">
         {chips.map(c => <span key={c.k} className="flex items-center gap-1 rounded-md bg-gray-100 py-1 ps-2.5 pe-1 text-xs text-gray-700 dark:bg-gray-900 dark:text-gray-300">{c.l}: <b className="font-semibold">{c.v}</b>
           <Button type="button" variant="ghost" aria-label={tr("Remove {x} filter", { x: c.l })} className="rounded border-0 px-1 py-0 text-xs font-normal text-gray-500 hover:bg-gray-200 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800" onClick={() => { setF(f => { const n = { ...f }; delete n[c.k]; return n; }); setPage(1); }}>×</Button></span>)}
@@ -199,7 +199,7 @@ function CustImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
         <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{tr("A CSV file with these columns: {x}. Only Phone is required. A phone that's already a customer updates that customer (only the columns in the file); new phones are added. Tags are separated by \";\".", { x: CUST_HEAD.join(", ") })}</p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <Button asChild variant="secondary" className="cursor-pointer gap-2"><Label>
-            <MdCloudUpload className="size-4" aria-hidden="true" />{file || tr("Choose a CSV file")}<input type="file" accept=".csv,text/csv" className="sr-only" onChange={e => pick(e.target.files?.[0])} /></Label></Button>
+            <RiUploadCloud2Line className="size-4" aria-hidden="true" />{file || tr("Choose a CSV file")}<input type="file" accept=".csv,text/csv" className="sr-only" onChange={e => pick(e.target.files?.[0])} /></Label></Button>
           <Button variant="ghost" type="button" onClick={() => downloadCsv("Customers template", CUST_HEAD, [])}>{tr("Download template")}</Button>
         </div>
         {plan && <div className="mt-5 space-y-3 text-sm">
@@ -211,7 +211,7 @@ function CustImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
           <Button variant="secondary" type="button" disabled={busy} onClick={onClose}>{tr("Close")}</Button>
           <Button type="button" disabled={busy || !n} onClick={run}>{busy ? tr("Importing {d}/{n}…", { d: done, n }) : tr("Import {n} customers", { n: n || "" })}</Button>
         </div>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label={tr("Close")} className="absolute end-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label={tr("Close")} className="absolute end-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 
@@ -261,7 +261,7 @@ export function CustomerDialog({ c, onClose, onSaved, inline, onDelete }: { c: a
           <div className="col-span-full flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
             <Button variant="secondary" type="button" onClick={onClose}>{tr("Close")}</Button><Button type="submit" disabled={busy}>{tr(busy ? "Saving…" : "Save")}</Button></div>
         </form>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label={tr("Close")} className="absolute end-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label={tr("Close")} className="absolute end-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>
   );
 }

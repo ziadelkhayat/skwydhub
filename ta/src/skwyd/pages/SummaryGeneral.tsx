@@ -1,6 +1,7 @@
 // Summary › General, built only from Tremor Raw. Every number appears once:
 // the Foodics Console dashboard cards: Orders, Net Sales, Net Payments, Return Amount, Discount Amount — each with its value,
 // its change when comparing, a line chart with a dot on every point, and View Report
+import { RiArrowDownLine, RiArrowRightLine, RiArrowUpLine } from "@remixicon/react";
 import { AreaChart } from "@/components/tremor/AreaChart";
 import { BarChart } from "@/components/tremor/BarChart";
 import { DonutChart } from "@/components/tremor/DonutChart";
@@ -11,7 +12,6 @@ import { Badge } from "@/components/tremor/Badge";
 import { Card } from "@/components/tremor/Card";
 import type { Row } from "@/lib/db";
 import { money } from "@/lib/util";
-import { MdArrowDownward, MdArrowForward, MdArrowUpward } from "react-icons/md";
 
 type Pt = { label: string; value: number | null; previousValue?: number | null };
 type GeneralProps = {
@@ -25,7 +25,7 @@ const fmtN = (v: number) => Math.round(+v || 0).toLocaleString();
 /** change against the compared period: a Tremor badge with an arrow (green when it's good news) */
 function Change({ v, invert }: { v: number | null; invert?: boolean }) {
   if (v == null || !isFinite(v)) return null;
-  const flat = Math.abs(v) < 0.0005, good = invert ? v <= 0 : v >= 0, Icon = flat ? MdArrowForward : v > 0 ? MdArrowUpward : MdArrowDownward;
+  const flat = Math.abs(v) < 0.0005, good = invert ? v <= 0 : v >= 0, Icon = flat ? RiArrowRightLine : v > 0 ? RiArrowUpLine : RiArrowDownLine;
   return <Badge variant={flat ? "neutral" : good ? "success" : "error"} className="gap-0.5 px-1.5"><Icon className="size-3.5" aria-hidden="true" />{(Math.abs(v) * 100).toFixed(1)}%</Badge>;
 }
 export function SummaryGeneral({ D, P, cur, old, ch, series, perLabel, cmpLabel, rpt, stores }: GeneralProps) {

@@ -1,5 +1,5 @@
+import { RiAddLine, RiArrowLeftSLine, RiArrowRightSLine, RiCloseLine, RiGlobalFill } from "@remixicon/react";
 import { TitleActions } from "@/components/shared/page-title";
-import { MdAdd, MdChevronRight, MdClose, MdKeyboardArrowLeft, MdLanguage } from "react-icons/md";
 // Reservations: table bookings for a store at a time, for a party, on its tables (Manage → Stores → Sections & Tables).
 // The day's bookings by time; the register shows the next ones on its Tables screen and seats them. Times are the business's (Account → Time Zone).
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from "@/components/tremor/Dialog";
@@ -67,9 +67,9 @@ export default function ReservationsPage() {
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
           <div className="flex items-center gap-1.5">
-            <Button type="button" variant="secondary" aria-label="Day before" className="size-9 p-0 in-[.bo]:size-10" onClick={() => setDay(addDay(d, -1))}><MdKeyboardArrowLeft className="size-5" aria-hidden="true" /></Button>
+            <Button type="button" variant="secondary" aria-label="Day before" className="size-9 p-0 in-[.bo]:size-10" onClick={() => setDay(addDay(d, -1))}><RiArrowLeftSLine className="size-5" aria-hidden="true" /></Button>
             <div className="w-40"><DateInput value={d} onChange={v => setDay(v || "")} /></div>
-            <Button type="button" variant="secondary" aria-label="Day after" className="size-9 p-0 in-[.bo]:size-10" onClick={() => setDay(addDay(d, 1))}><MdChevronRight className="size-5" aria-hidden="true" /></Button>
+            <Button type="button" variant="secondary" aria-label="Day after" className="size-9 p-0 in-[.bo]:size-10" onClick={() => setDay(addDay(d, 1))}><RiArrowRightSLine className="size-5" aria-hidden="true" /></Button>
             {d !== today(tz) && <Button type="button" variant="ghost" onClick={() => setDay("")}>Today</Button>}
           </div>
           <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center">
@@ -77,8 +77,8 @@ export default function ReservationsPage() {
             {/* Foodics: brand and store boxes and the page's buttons beside the title */}
             <TitleActions><FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setBr(""); }} all="All Brands" options={s.brands.filter(b => !b.deleted).map(b => ({ value: String(b.id), label: String(b.name) }))} />
             <FilterSelect multiple title="Store" value={br} onChange={v => setBr(v)} all="All Stores" options={stores.map(b => ({ value: String(b.id), label: String(b.name) }))} />
-            <Button type="button" variant="secondary" onClick={() => setCfgOpen(true)} className="gap-2"><MdLanguage className="size-5" />Online Booking{bookCfg(s).online ? <Badge variant="success" className="ms-1">On</Badge> : null}</Button>
-            <Button type="button" onClick={() => setForm(null)} className="gap-2">{!document.documentElement.classList.contains("bo") && <MdAdd className="size-5" />}New Reservation</Button></TitleActions></div>
+            <Button type="button" variant="secondary" onClick={() => setCfgOpen(true)} className="gap-2"><RiGlobalFill className="size-5" />Online Booking{bookCfg(s).online ? <Badge variant="success" className="ms-1">On</Badge> : null}</Button>
+            <Button type="button" onClick={() => setForm(null)} className="gap-2">{!document.documentElement.classList.contains("bo") && <RiAddLine className="size-5" />}New Reservation</Button></TitleActions></div>
         </div>
         <SegTabs value={tab} onChange={setTab} items={[["booked", `Booked (${n("booked")})`], ["seated", `Seated (${n("seated")})`], ["other", `No-show & Cancelled (${n("other")})`], ["all", `All (${n("all")})`], ["walkin", `Walk-ins (${n("walkin")})`]]} />
         <p className="text-sm text-gray-500 dark:text-gray-400">{dmy(d)} · {tab === "walkin"
@@ -160,7 +160,7 @@ function ResForm({ r, s, tz, day, by, onClose }: { r: Row | null; s: S; tz: stri
             {r && r.status !== "cancelled" && <Button variant="destructive" type="button" className="sm:me-auto" onClick={async () => { if (!(await askYes(`Cancel the reservation for ${r.customerName || r.phone || "this guest"}?`, "Cancel Reservation", true))) return; try { await put("reservations", r.id, { status: "cancelled" }); toast("Reservation cancelled"); onClose(); } catch { toast("Couldn't cancel the reservation.", "error"); } }}>Cancel Reservation</Button>}
             <Button variant="secondary" type="button" onClick={onClose}>Close</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
         </form>
-        <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+        <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 
@@ -227,6 +227,6 @@ function BookSettings({ s, onClose }: { s: S; onClose: () => void }) {
               title={dirty ? "Save first" : ""} onClick={() => void test()}>Send a Test</Button>
             <Button variant="secondary" type="button" onClick={onClose}>{document.documentElement.classList.contains("bo") ? "Close" : "Cancel"}</Button><Button type="submit" disabled={!!busy}>{busy === "save" ? "Saving…" : "Save"}</Button></div>
         </form>
-        <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+        <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }

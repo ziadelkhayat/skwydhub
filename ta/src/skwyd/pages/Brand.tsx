@@ -1,4 +1,4 @@
-import { MdInfoOutline, MdKeyboardArrowLeft, MdSettings } from "react-icons/md";
+import { RiArrowLeftSLine, RiInformationLine, RiSettings3Line } from "@remixicon/react";
 import { Tooltip } from "@/components/tremor/Tooltip";
 import { FxPick } from "@/components/tremor/FxPick";
 import { Callout } from "@/components/tremor/Callout";
@@ -43,7 +43,7 @@ export default function BrandPage() {
     <PageBreadcrumb pageTitle="Brands" current={b.name} />
     {/* the brand opens on its edit fields (as an item does) */}
     <EditDialog key={b.id} cfg={CRUD.brands} s={s} row={b} onClose={() => nav("/brands")} inline={{
-      head: btns => <PageHead back={<><Button asChild variant="secondary" className="gap-1.5 px-2.5 py-1.5"><Link to="/brands"><MdKeyboardArrowLeft className="size-4" />Brands</Link></Button></>} title={<>{b.name}</>} actions={<><Button type="button" variant="secondary" onClick={() => { const n = new URLSearchParams(sp); n.set("settings", "1"); setSp(n); scrollTo(0, 0); }} className="gap-2"><MdSettings className="size-5" />Settings</Button>{btns}</>} />,
+      head: btns => <PageHead back={<><Button asChild variant="secondary" className="gap-1.5 px-2.5 py-1.5"><Link to="/brands"><RiArrowLeftSLine className="size-4" />Brands</Link></Button></>} title={<>{b.name}</>} actions={<><Button type="button" variant="secondary" onClick={() => { const n = new URLSearchParams(sp); n.set("settings", "1"); setSp(n); scrollTo(0, 0); }} className="gap-2"><RiSettings3Line className="size-5" />Settings</Button>{btns}</>} />,
       after: <dl className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 border-t border-gray-200 pt-6 in-[.bo]:mt-0 in-[.bo]:rounded-lg in-[.bo]:border-0 in-[.bo]:bg-white in-[.bo]:p-6 in-[.bo]:shadow-(--shadow-fx) dark:in-[.bo]:bg-gray-950 sm:grid-cols-2 dark:border-gray-800">{[["Stores", String(brs.length)], ["Created", fmtDate(b.createdAt)]].map(([l, v]) =>
         <div key={l}><dt className="text-sm text-gray-500 dark:text-gray-400">{l}</dt><dd className="mt-1 text-sm font-medium text-gray-900 dark:text-gray-50">{v}</dd></div>)}</dl>,
     }} />
@@ -72,7 +72,7 @@ function Settings({ s, b, admin, back }: { s: Record<string, any[]>; b: any; adm
   }
   const bo = document.documentElement.classList.contains("bo");
   // Foodics settings: help behind a grey ⓘ beside the label, choices as dropdowns, ticks as checkboxes, no lines between rows
-  const tip = (n?: string) => n ? <Tooltip content={n.replace(/<[^>]+>/g, "")} side="top" asChild className="max-w-xs"><button type="button" aria-label={n.replace(/<[^>]+>/g, "")} className="inline-flex text-gray-500 dark:text-gray-400"><MdInfoOutline className="size-4" aria-hidden="true" /></button></Tooltip> : null;
+  const tip = (n?: string) => n ? <Tooltip content={n.replace(/<[^>]+>/g, "")} side="top" asChild className="max-w-xs"><button type="button" aria-label={n.replace(/<[^>]+>/g, "")} className="inline-flex text-gray-500 dark:text-gray-400"><RiInformationLine className="size-4" aria-hidden="true" /></button></Tooltip> : null;
   const boField = (f: Fld) => {
     if (f.show && !f.show(v)) return null;
     if (f.t === "chk") return <div key={f.k} className="flex items-center gap-2.5"><Checkbox id={"bs-" + f.k} disabled={!admin} checked={!!v[f.k]} onCheckedChange={x => set(f.k, !!x)} />
@@ -106,7 +106,7 @@ function Settings({ s, b, admin, back }: { s: Record<string, any[]>; b: any; adm
   };
   return <>
     <PageBreadcrumb pageTitle="Brands" current={b.name + " · Settings"} />
-    <PageHead back={<><Button type="button" variant="secondary" onClick={back} className="gap-1.5 px-2.5 py-1.5"><MdKeyboardArrowLeft className="size-4" />{b.name}</Button></>} title={<>{b.name} · Settings</>} />
+    <PageHead back={<><Button type="button" variant="secondary" onClick={back} className="gap-1.5 px-2.5 py-1.5"><RiArrowLeftSLine className="size-4" />{b.name}</Button></>} title={<>{b.name} · Settings</>} />
     <LineTabs className="mb-8" value={tab} onChange={k => { setTab(k); setSeen(o => new Set(o).add(k)); }} items={tabs.map(([k, t]) => [k, t])} />
     {!admin && <Callout className="mb-6" variant="warning" title="Only the owner or an admin can change settings." />}
     {bo ? <Section title={T[2]} desc={b.name} className="in-[.bo]:max-w-[780px]">

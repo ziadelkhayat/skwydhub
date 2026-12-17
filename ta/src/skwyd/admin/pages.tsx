@@ -1,7 +1,7 @@
 // The admin's pages (same rules and RPCs as hub.html): Dashboard, Companies, a company's page (business, owner, plan, invoices),
 // Invoices of every business, Price List and Settings.
+import { RiAddLine, RiArrowLeftSLine, RiCloseLine, RiDeleteBinLine } from "@remixicon/react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { MdAdd, MdClose, MdDeleteOutline, MdKeyboardArrowLeft } from "react-icons/md";
 import { Card } from "@/components/tremor/Card";
 import { Searchbar } from "@/components/tremor/Searchbar";
 import { Label } from "@/components/tremor/Label";
@@ -71,7 +71,7 @@ export function Companies() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
         <div className="flex flex-wrap items-center gap-3"><SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["active", "Active"], ["trial", "Trial"], ["grace", "Grace Period"], ["locked", "Locked"], ["free", "Free"]]} />
-          <span className="flex-1" /><Button type="button" onClick={() => setNw(true)} className="gap-2"><MdAdd className="size-5" />New Business</Button></div>
+          <span className="flex-1" /><Button type="button" onClick={() => setNw(true)} className="gap-2"><RiAddLine className="size-5" />New Business</Button></div>
         <div className="flex flex-wrap items-center gap-3"><Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search name, account, email, phone" value={q} onChange={e => setQ(e.target.value)} />
           <span className="text-sm text-gray-500 dark:text-gray-400">{rows.length} of {cs.length}</span></div>
       </div>
@@ -141,7 +141,7 @@ function NewBusiness({ onClose }: { onClose: () => void }) {
     </div>
     {err && <p className="mt-4 text-sm text-red-600 dark:text-red-500">{err}</p>}
     <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose}>Close</Button><Button type="button" disabled={busy} onClick={save}>{busy ? "Creating…" : "Create"}</Button></div>
-  <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
+  <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }
 const Sub = ({ t }: { t: string }) => <h4 className="mt-6 mb-3 text-sm font-semibold text-gray-900 dark:text-gray-50">{t}</h4>;
 const Mods = ({ value, set }: { value: string[]; set: (v: string[]) => void }) => <div><span className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Modules</span>
@@ -159,7 +159,7 @@ export function CompanyPage() {
     try { await rpc("skwyd_pa_view_as", { p_company: c.id }); if (w) w.location.href = PORTAL_URL; await reload(); } catch (e: any) { w?.close(); toast(e.message, "error"); } };
   return <>
     <PageBreadcrumb pageTitle="Companies" current={c.name} />
-    <div className="mb-6 flex flex-wrap items-center gap-3"><Button asChild variant="secondary" className="gap-2"><Link to="/companies"><MdKeyboardArrowLeft className="size-5" />Companies</Link></Button>
+    <div className="mb-6 flex flex-wrap items-center gap-3"><Button asChild variant="secondary" className="gap-2"><Link to="/companies"><RiArrowLeftSLine className="size-5" />Companies</Link></Button>
       <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{c.name}</h2><State c={c} /><span className="flex-1" /><Button type="button" onClick={viewAs}>Open Summary</Button></div>
     <Card className="overflow-hidden mb-6 grid grid-cols-2 gap-x-6 gap-y-5 p-5 lg:grid-cols-4">{([["Account Number", c.account_no || "—"], [s.status === "trial" ? "Trial Ends" : "Paid Until", dmy(s.status === "trial" ? s.trial_ends_at : s.paid_until)], ["Locks On", x.complimentary ? "Never" : dmy(x.lockAt)],
       ["POS Devices In Use", `${x.posUsed ?? 0} of ${x.complimentary ? "∞" : s.pos_devices ?? 0}`], ["Warehouses In Use", `${x.warehousesUsed ?? 0} of ${x.complimentary ? "∞" : s.warehouses ?? 1}`], ["Stores", String(x.branches ?? 0)], ["Next Invoice", money(c.quote?.total, cur)], ["Owed", Number(x.owed) ? money(x.owed, cur) : "—"]] as [string, string][]).map(([l, v]) =>
@@ -215,7 +215,7 @@ const InvState = ({ i }: { i: any }) => { const nowT = useNow(), over = i.status
 function Invoices1({ c, inv, onChange }: { c: any; inv: any[] | null; onChange: () => Promise<void> }) {
   const { data } = useAdmin(), [pay, setPay] = useState<any>(null), [nw, setNw] = useState(false);
   return <div className="space-y-3">
-    <div className="flex items-center gap-3 border-b border-gray-200 px-5 py-4 dark:border-gray-800"><h3 className="flex-1 text-base font-medium text-gray-900 dark:text-gray-50">Invoices</h3><Button type="button" disabled={!!c.sub?.complimentary} onClick={() => setNw(true)} className="gap-1.5 px-2.5 py-1.5"><MdAdd className="size-4" />Create Invoice</Button></div>
+    <div className="flex items-center gap-3 border-b border-gray-200 px-5 py-4 dark:border-gray-800"><h3 className="flex-1 text-base font-medium text-gray-900 dark:text-gray-50">Invoices</h3><Button type="button" disabled={!!c.sub?.complimentary} onClick={() => setNw(true)} className="gap-1.5 px-2.5 py-1.5"><RiAddLine className="size-4" />Create Invoice</Button></div>
     {inv === null ? <Empty t="Loading…" /> : !inv.length ? <Empty t="No invoices yet." /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Number", "Period", "Total", "Status", "Due", "Paid", ""].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead>
       <TableBody>{inv.map(i => <TableRow key={i.id}><TableCell><b className="font-medium text-gray-900 dark:text-gray-50">{i.number}</b></TableCell>
         <TableCell>{dmy(i.period_start)} → {dmy(i.period_end)}<span className="block text-xs text-gray-500 dark:text-gray-400">{(i.lines || []).map((l: any) => l.name + " × " + l.qty).join(" · ")}</span></TableCell>
@@ -236,7 +236,7 @@ function PayDialog({ i, onClose, onDone }: { i: any; onClose: () => void; onDone
       <F l="Reference"><Input placeholder="Transfer or receipt number" value={ref} onChange={e => setRef(e.target.value)} /></F></div>
     <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose}>Close</Button><Button type="button" disabled={!m || busy} onClick={async () => { setBusy(true);
       try { await rpc("skwyd_pa_mark_paid", { p_invoice: i.id, p_method: m, p_reference: ref.trim() || null }); toast("Marked as paid"); await onDone(); } catch (e: any) { toast(e.message, "error"); setBusy(false); } }}>Mark Paid</Button></div>
-  <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
+  <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }
 function NewInvoice({ c, onClose, onDone }: { c: any; onClose: () => void; onDone: (inv: any) => Promise<void> }) {
   const [lines, setLines] = useState<{ name: string; amount: string }[]>([{ name: "", amount: "" }]), [due, setDue] = useState("7"), [notes, setNotes] = useState(""), [busy, setBusy] = useState(false);
@@ -246,13 +246,13 @@ function NewInvoice({ c, onClose, onDone }: { c: any; onClose: () => void; onDon
     <div className="mt-4"><span className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">One-Off Charges</span>
       <div className="space-y-2">{lines.map((l, k) => <div key={k} className="flex gap-2"><Input placeholder="Setup fee" value={l.name} onChange={e => setLines(o => o.map((x, j) => j === k ? { ...x, name: e.target.value } : x))} className="flex-1" />
         <Input type="number" step="0.01" placeholder="0.00" value={l.amount} onChange={e => setLines(o => o.map((x, j) => j === k ? { ...x, amount: e.target.value } : x))} className="w-32" />
-        <Button type="button" variant="secondary" aria-label="Remove line" onClick={() => setLines(o => o.filter((_, j) => j !== k))} className="aspect-square p-2"><MdDeleteOutline className="size-4" /></Button></div>)}</div>
-      <Button type="button" variant="secondary" className="gap-1.5 px-2.5 py-1.5 mt-2" onClick={() => setLines(o => [...o, { name: "", amount: "" }])}><MdAdd className="size-4" />Add Charge</Button></div>
+        <Button type="button" variant="secondary" aria-label="Remove line" onClick={() => setLines(o => o.filter((_, j) => j !== k))} className="aspect-square p-2"><RiDeleteBinLine className="size-4" /></Button></div>)}</div>
+      <Button type="button" variant="secondary" className="gap-1.5 px-2.5 py-1.5 mt-2" onClick={() => setLines(o => [...o, { name: "", amount: "" }])}><RiAddLine className="size-4" />Add Charge</Button></div>
     <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3"><F l="Due In (Days)"><Input type="number" min="0" value={due} onChange={e => setDue(e.target.value)} /></F><div className="sm:col-span-2"><F l="Note On The Invoice"><Input placeholder="Includes setup and training" value={notes} onChange={e => setNotes(e.target.value)} /></F></div></div>
     <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose}>Close</Button><Button type="button" disabled={busy} onClick={async () => {
       const extra = lines.map(l => ({ name: l.name.trim(), amount: +l.amount || 0 })).filter(x => x.name || x.amount); if (extra.some(x => !x.name || !x.amount)) return toast("Each one-off charge needs a name and an amount.", "error");
       setBusy(true); try { const x = await rpc("skwyd_pa_create_invoice", { p_company: c.id, p_due_days: +due || 0, p_extra: extra, p_notes: notes.trim() || null }); toast("Invoice created"); await onDone(x); } catch (e: any) { toast(e.message, "error"); setBusy(false); } }}>Create Invoice</Button></div>
-  <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
+  <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }
 
 /* ---------- every invoice ---------- */

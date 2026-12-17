@@ -1,4 +1,4 @@
-import { MdArrowDownward, MdArrowUpward, MdDeleteOutline } from "react-icons/md";
+import { RiArrowDownLine, RiArrowUpLine, RiDeleteBinLine } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 import { Input } from "@/components/tremor/Input";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
@@ -42,10 +42,10 @@ export function ComboChoices({ s, p }: { s: S; p: Row }) {
             <label className="grid gap-1 text-sm"><span className="text-gray-500 dark:text-gray-400">Items to pick</span>
               <Input type="number" min={1} aria-label="Items to pick" defaultValue={g.pick || 1} onBlur={e => { const v = Math.max(1, Math.min(20, parseInt(e.target.value) || 1)); if (v !== (g.pick || 1)) void upd(i, { pick: v }); }} className="w-24" /></label>
             <div className="ml-auto flex gap-1">
-              <Button type="button" variant="ghost" aria-label="Move up" disabled={!i} onClick={() => move(i, -1)} className="aspect-square p-1.5"><MdArrowUpward className="size-5" /></Button>
-              <Button type="button" variant="ghost" aria-label="Move down" disabled={i === groups.length - 1} onClick={() => move(i, 1)} className="aspect-square p-1.5"><MdArrowDownward className="size-5" /></Button>
+              <Button type="button" variant="ghost" aria-label="Move up" disabled={!i} onClick={() => move(i, -1)} className="aspect-square p-1.5"><RiArrowUpLine className="size-5" /></Button>
+              <Button type="button" variant="ghost" aria-label="Move down" disabled={i === groups.length - 1} onClick={() => move(i, 1)} className="aspect-square p-1.5"><RiArrowDownLine className="size-5" /></Button>
               <PickMany label="Add items" opts={opts} onAdd={ids => upd(i, { items: [...g.items, ...ids.map(id => ({ productId: id, extra: 0 }))] })} />
-              <Button type="button" variant="ghost" aria-label={"Remove " + g.name} onClick={() => del(i)} className="aspect-square p-1.5"><MdDeleteOutline className="size-5 text-red-600 dark:text-red-500" /></Button>
+              <Button type="button" variant="ghost" aria-label={"Remove " + g.name} onClick={() => del(i)} className="aspect-square p-1.5"><RiDeleteBinLine className="size-5 text-red-600 dark:text-red-500" /></Button>
             </div>
           </div>
           {!g.items.length ? <p className="mt-3 text-sm text-amber-600 dark:text-amber-500">No items in this group yet.</p> :
@@ -55,7 +55,7 @@ export function ComboChoices({ s, p }: { s: S; p: Row }) {
                   <TableCell className="font-medium text-gray-900 dark:text-gray-50">{label(it.productId)}{gone(it.productId) ? <span className="ml-2 text-xs font-normal text-amber-600 dark:text-amber-500">not sold now</span> : null}</TableCell>
                   <TableCell>{q ? (q.pricingMethod === "open" ? "Open price" : money(q.price)) : "—"}</TableCell>
                   <TableCell><Input type="number" min={0} step="any" aria-label={"Extra for " + label(it.productId)} defaultValue={+(it.extra || 0)} onBlur={e => { const v = Math.max(0, +e.target.value || 0); if (v !== +(it.extra || 0)) void upd(i, { items: g.items.map((x, j) => (j === k ? { ...x, extra: v } : x)) }); }} className="w-28" /></TableCell>
-                  <TableCell className="text-end"><Button type="button" variant="ghost" aria-label={"Remove " + label(it.productId)} onClick={() => upd(i, { items: g.items.filter((_, j) => j !== k) })} className="aspect-square p-1.5"><MdDeleteOutline className="size-5 text-red-600 dark:text-red-500" /></Button></TableCell>
+                  <TableCell className="text-end"><Button type="button" variant="ghost" aria-label={"Remove " + label(it.productId)} onClick={() => upd(i, { items: g.items.filter((_, j) => j !== k) })} className="aspect-square p-1.5"><RiDeleteBinLine className="size-5 text-red-600 dark:text-red-500" /></Button></TableCell>
                 </TableRow>; })}
             </TableBody></Table></div>}
           {g.items.length === 1 && (g.pick || 1) === 1 ? <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">One item: it is always included, the cashier isn't asked.</p> : null}

@@ -1,6 +1,6 @@
+import { RiAddLine, RiCloseLine, RiSearchLine } from "@remixicon/react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
 import { FxModal } from "../ui/FxModal";
-import { MdAdd, MdClose, MdSearch } from "react-icons/md";
 import { Callout } from "@/components/tremor/Callout";
 import { refClean } from "@/lib/ref";
 import { DataTable } from "@/components/tremor/data-table/DataTable";
@@ -53,7 +53,7 @@ function FormDialog({ title, onClose, onSave, onDelete, saveLbl = "Save", busy, 
             {onDelete && <Button variant="destructive" type="button" className="sm:me-auto" onClick={onDelete}>Delete</Button>}
             <Button variant="secondary" type="button" onClick={onClose}>Close</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : saveLbl}</Button></div>
         </form>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 
@@ -139,7 +139,7 @@ export function GiftCardsPage() {
         ]}
         toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["active", "Active"], ["inactive", "Inactive"], ["deleted", "Deleted"]]} />}
         tools={<FiltersButton F={F} onClear={() => setF({})} onClick={() => setFOpen(true)} />}
-        actions={<><Button type="button" variant="secondary" className="gap-2 h-[30px] py-1" onClick={() => setCheck(true)}><MdSearch className="size-4" />Check Balance</Button><Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setForm(null)}><MdAdd className="size-4" />Create Gift Card</Button></>}
+        actions={<><Button type="button" variant="secondary" className="gap-2 h-[30px] py-1" onClick={() => setCheck(true)}><RiSearchLine className="size-4" />Check Balance</Button><Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setForm(null)}><RiAddLine className="size-4" />Create Gift Card</Button></>}
         onRowClick={del ? undefined : g => { setForm(g); }}
         rowActions={[...(del ? [{ label: "Restore", onSelect: (g: any) => (async () => { if (await save([{ id: g.id, deleted: false }])) toast("Gift card restored"); })() }] : []), ...(del ? [] : [{ label: "Open", onSelect: (g: any) => { setForm(g); } }])]}
         empty={<EmptyState text={del && !document.documentElement.classList.contains("bo") ? "No deleted gift cards" : "Create Gift Cards which customers can buy and later use to pay for their orders. The gift card is sold as an item and the amount of selling will not be reflected in the sales reports."} />}
@@ -254,7 +254,7 @@ export function CouponsPage() {
         ]}
         toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["active", "Active"], ["inactive", "Inactive"], ["deleted", "Deleted"]]} />}
         tools={<FiltersButton F={F} onClear={() => setF({})} onClick={() => setFOpen(true)} />}
-        actions={<><Button type="button" variant="secondary" className="h-[30px] py-1" onClick={() => setForm({ c: null, bulk: true })}>Bulk Create</Button><Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setForm({ c: null, bulk: false })}><MdAdd className="size-4" />Create Coupon</Button></>}
+        actions={<><Button type="button" variant="secondary" className="h-[30px] py-1" onClick={() => setForm({ c: null, bulk: true })}>Bulk Create</Button><Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setForm({ c: null, bulk: false })}><RiAddLine className="size-4" />Create Coupon</Button></>}
         onRowClick={del ? undefined : c => { setForm({ c, bulk: false }); }}
         rowActions={[...(del ? [{ label: "Restore", onSelect: (c: any) => (async () => { if (await save([{ id: c.id, deleted: false }])) toast("Coupon restored"); })() }] : []), ...(del ? [] : [{ label: "Open", onSelect: (c: any) => { setForm({ c, bulk: false }); } }])]}
         empty={<EmptyState text={del && !document.documentElement.classList.contains("bo") ? "No deleted coupons" : "Create coupons that your customers can use to get discounts on orders."} />}

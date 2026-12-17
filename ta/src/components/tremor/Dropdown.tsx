@@ -12,12 +12,6 @@ import {
 } from "@remixicon/react"
 
 import { cx } from "./utils"
-import { boIcon } from "@/lib/boIcon";
-import { MdCheck, MdChevronRight, MdRadioButtonChecked, MdRadioButtonUnchecked } from "react-icons/md";
-const BoArrowRightSLine = boIcon(RiArrowRightSLine, MdChevronRight);
-const BoCheckboxBlankCircleLine = boIcon(RiCheckboxBlankCircleLine, MdRadioButtonUnchecked);
-const BoCheckLine = boIcon(RiCheckLine, MdCheck);
-const BoRadioButtonFill = boIcon(RiRadioButtonFill, MdRadioButtonChecked);
 
 const DropdownMenu = DropdownMenuPrimitives.Root
 DropdownMenu.displayName = "DropdownMenu"
@@ -45,7 +39,7 @@ const DropdownMenuSubMenuTrigger = React.forwardRef<
     ref={forwardedRef}
     className={cx(
       // base
-      "relative flex cursor-default select-none items-center rounded-sm py-1.5 ps-2 pe-1 outline-hidden transition-colors data-[state=checked]:font-semibold sm:text-sm in-[.bo]:py-2 in-[.bo]:ps-3 in-[.bo]:sm:text-base",
+      "relative flex cursor-default select-none items-center rounded-sm py-1.5 ps-2 pe-1 outline-hidden transition-colors data-[state=checked]:font-semibold sm:text-sm",
       // text color
       "text-gray-900 dark:text-gray-50",
       // disabled
@@ -60,7 +54,7 @@ const DropdownMenuSubMenuTrigger = React.forwardRef<
     {...props}
   >
     {children}
-    <BoArrowRightSLine className="rtl:-scale-x-100 ms-auto size-4 shrink-0" aria-hidden="true" />
+    <RiArrowRightSLine className="rtl:-scale-x-100 ms-auto size-4 shrink-0" aria-hidden="true" />
   </DropdownMenuPrimitives.SubTrigger>
 ))
 DropdownMenuSubMenuTrigger.displayName = "DropdownMenuSubMenuTrigger"
@@ -75,7 +69,7 @@ const DropdownMenuSubMenuContent = React.forwardRef<
       collisionPadding={collisionPadding}
       className={cx(
         // base
-        "relative z-50 overflow-hidden rounded-md border p-1 shadow-xl shadow-black/[2.5%] in-[html.bo:not(.dark)]:border-transparent in-[.bo]:shadow-(--shadow-fx)",
+        "relative z-50 overflow-hidden rounded-md border p-1 shadow-xl shadow-black/[2.5%]",
         // widths
         "min-w-32",
         // heights
@@ -118,7 +112,7 @@ const DropdownMenuContent = React.forwardRef<
         ref={forwardedRef}
         className={cx(
           // base
-          "relative z-50 overflow-hidden rounded-md border p-1 shadow-xl shadow-black/[2.5%] in-[html.bo:not(.dark)]:border-transparent in-[.bo]:shadow-(--shadow-fx)",
+          "relative z-50 overflow-hidden rounded-md border p-1 shadow-xl shadow-black/[2.5%]",
           // widths
           "min-w-48",
           // heights
@@ -177,14 +171,14 @@ const DropdownMenuItem = React.forwardRef<
     {children}
     {hint && (
       <span
-        className={cx("ms-auto ps-2 text-sm text-gray-500 dark:text-gray-400")}
+        className={cx("ms-auto ps-2 text-sm text-gray-400 dark:text-gray-600")}
       >
         {hint}
       </span>
     )}
     {shortcut && (
       <span
-        className={cx("ms-auto ps-2 text-sm text-gray-500 dark:text-gray-400")}
+        className={cx("ms-auto ps-2 text-sm text-gray-400 dark:text-gray-600")}
       >
         {shortcut}
       </span>
@@ -227,7 +221,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
     >
       <span className="absolute start-2 flex size-4 items-center justify-center">
         <DropdownMenuPrimitives.ItemIndicator>
-          <BoCheckLine
+          <RiCheckLine
             aria-hidden="true"
             className="size-full shrink-0 text-gray-800 dark:text-gray-200"
           />
@@ -237,7 +231,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
       {hint && (
         <span
           className={cx(
-            "ms-auto text-sm font-normal text-gray-500 dark:text-gray-400",
+            "ms-auto text-sm font-normal text-gray-400 dark:text-gray-600",
           )}
         >
           {hint}
@@ -246,7 +240,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
       {shortcut && (
         <span
           className={cx(
-            "ms-auto text-sm font-normal tracking-widest text-gray-500 dark:border-gray-800 dark:text-gray-400",
+            "ms-auto text-sm font-normal tracking-widest text-gray-400 dark:border-gray-800 dark:text-gray-600",
           )}
         >
           {shortcut}
@@ -285,11 +279,11 @@ const DropdownMenuRadioItem = React.forwardRef<
     {...props}
   >
     <span className="absolute start-2 flex size-4 items-center justify-center">
-      <BoRadioButtonFill
+      <RiRadioButtonFill
         aria-hidden="true"
-        className="size-full shrink-0 text-blue-600 group-data-[state=checked]/DropdownMenuRadioItem:flex group-data-[state=unchecked]/DropdownMenuRadioItem:hidden dark:text-blue-500"
+        className="size-full shrink-0 text-blue-500 group-data-[state=checked]/DropdownMenuRadioItem:flex group-data-[state=unchecked]/DropdownMenuRadioItem:hidden dark:text-blue-500"
       />
-      <BoCheckboxBlankCircleLine
+      <RiCheckboxBlankCircleLine
         aria-hidden="true"
         className="size-full shrink-0 text-gray-300 group-data-[state=unchecked]/DropdownMenuRadioItem:flex group-data-[state=checked]/DropdownMenuRadioItem:hidden dark:text-gray-700"
       />
@@ -298,7 +292,7 @@ const DropdownMenuRadioItem = React.forwardRef<
     {hint && (
       <span
         className={cx(
-          "ms-auto text-sm font-normal text-gray-500 dark:text-gray-400",
+          "ms-auto text-sm font-normal text-gray-400 dark:text-gray-600",
         )}
       >
         {hint}
@@ -307,7 +301,7 @@ const DropdownMenuRadioItem = React.forwardRef<
     {shortcut && (
       <span
         className={cx(
-          "ms-auto text-sm font-normal tracking-widest text-gray-500 dark:border-gray-800 dark:text-gray-400",
+          "ms-auto text-sm font-normal tracking-widest text-gray-400 dark:border-gray-800 dark:text-gray-600",
         )}
       >
         {shortcut}
@@ -327,7 +321,7 @@ const DropdownMenuLabel = React.forwardRef<
       // base
       "px-2 py-2 text-xs font-medium tracking-wide",
       // text color
-      "text-gray-500 dark:text-gray-400",
+      "text-gray-500 dark:text-gray-500",
       className,
     )}
     {...props}

@@ -2,8 +2,8 @@
 // read-only tables; every change goes through a pop-up window.
 //  Modifiers:   Sort Product Modifiers · Copy Modifiers · Add Modifiers; a row opens "Update Modifier: …" (minimum, maximum, free; Delete).
 //  Ingredients: Edit Quantities · Add Ingredients; ticking rows shows "N Selected" with Actions › Delete.
+import { RiDraggable } from "@remixicon/react";
 import { useState } from "react";
-import { MdDragIndicator } from "react-icons/md";
 import { Button } from "@/components/tremor/Button";
 import { Checkbox } from "@/components/tremor/Checkbox";
 import { Input } from "@/components/tremor/Input";
@@ -72,7 +72,7 @@ function SortModifiers({ links, name, onClose, onSave }: { links: any[]; name: (
       onPointerMove={e => { if (drag < 0) return; const t = (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.closest("[data-i]"); if (t) move(+(t.getAttribute("data-i") || 0)); }}
       onPointerUp={() => setDrag(-1)} onPointerCancel={() => setDrag(-1)}
       className={cx("flex min-h-16 cursor-grab touch-none items-center justify-center gap-1 rounded-lg bg-white px-3 text-center text-[15px] text-gray-900 shadow-(--shadow-fx) select-none dark:bg-gray-900 dark:text-gray-50", drag === i && "opacity-50")}>
-      <MdDragIndicator className="size-4 shrink-0 text-gray-400" aria-hidden />{name(x.modifierId)}</div>)}</div>
+      <RiDraggable className="size-4 shrink-0 text-gray-400" aria-hidden />{name(x.modifierId)}</div>)}</div>
   </FxModal>;
 }
 

@@ -1,6 +1,6 @@
+import { RiCloseLine, RiDeleteBinLine, RiPencilLine } from "@remixicon/react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
 import { Label } from "@/components/tremor/Label";
-import { MdClose, MdDeleteOutline, MdEdit } from "react-icons/md";
 import { Card } from "@/components/tremor/Card";
 import { refClean } from "@/lib/ref";
 import { XLink } from "@/components/shared/xlink";
@@ -61,8 +61,8 @@ export default function ItemPage() {
     {combo ? <ComboChoices s={s} p={p as Row} /> : par ? <Sec title="Variants">{noteVar}</Sec> : <>
     {!par && kids.length > 0 && <Sec title={"Variants · " + vset(p)}><div className="overflow-x-auto"><Table><TableHead><TableRow>{["Name", "Item", "SKU", "Price", ""].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
       {kids.map(({ v, k }: any) => <TableRow key={k.id} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell className="font-medium text-gray-900 dark:text-gray-50">{v.name}</TableCell><TableCell><XLink className="text-blue-600 dark:text-blue-500 hover:underline" to={"/item?id=" + k.id}>{k.name}</XLink></TableCell><TableCell>{k.sku || "—"}</TableCell><TableCell>{money(k.price)}</TableCell>
-        <TableCell className="text-end whitespace-nowrap"><Button type="button" variant="ghost" aria-label={"Edit " + v.name} onClick={() => setEditV({ v, k })} className="aspect-square p-1.5"><MdEdit className="size-5" /></Button>
-          <Button type="button" variant="ghost" aria-label={"Remove " + v.name} onClick={() => removeV(v, k)} className="aspect-square p-1.5"><MdDeleteOutline className="size-5 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>)}</TableBody></Table></div></Sec>}
+        <TableCell className="text-end whitespace-nowrap"><Button type="button" variant="ghost" aria-label={"Edit " + v.name} onClick={() => setEditV({ v, k })} className="aspect-square p-1.5"><RiPencilLine className="size-5" /></Button>
+          <Button type="button" variant="ghost" aria-label={"Remove " + v.name} onClick={() => removeV(v, k)} className="aspect-square p-1.5"><RiDeleteBinLine className="size-5 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>)}</TableBody></Table></div></Sec>}
     {!par && !kids.length && <Sec title="Variants" act={<Button type="button" variant="secondary" onClick={() => setAddV(true)} className="gap-1.5 px-2.5 py-1.5">Add Variants</Button>}><None t="No variants. Add variants (e.g. Small, Medium, Large) to sell this item in several versions, each with its own price, modifiers and ingredients." /></Sec>}
     </>}
     {combo ? null : kids.length ? <Sec title="Modifiers, Ingredients and Allergens">{noteVar}</Sec> : <>
@@ -119,7 +119,7 @@ function AddVariants({ p, s, onClose }: { p: Row; s: S; onClose: () => void }) {
             <Button type="button" disabled={busy || !set} onClick={save}>{busy ? "Saving…" : `Add ${opts.length || ""} variants`}</Button>
           </div>
         </div>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 
@@ -148,6 +148,6 @@ function EditVariant({ p, v, k, s, onClose }: { p: Row; v: any; k: Row; s: S; on
           <div className="flex flex-col-reverse gap-3 pt-2 sm:col-span-2 sm:flex-row sm:justify-end">
             <Button variant="secondary" type="button" disabled={busy} onClick={onClose}>Close</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
         </form>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }

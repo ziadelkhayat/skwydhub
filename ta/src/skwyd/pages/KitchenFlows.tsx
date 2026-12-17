@@ -1,7 +1,7 @@
 // Manage → Kitchen Flows: the kitchen display's stations (settings "kitchen_flows"). A station takes the items of some categories
 // (none = every item) in some stores (none = every store); each KDS device picks its station on its own screen. A ticket's clock
 // turns amber, then red, after the minutes set here. The screen itself is the POS web app on a device of type KDS (pos/ui/Kds.tsx).
-import { MdClose, MdDeleteOutline } from "react-icons/md";
+import { RiCloseLine, RiDeleteBinLine } from "@remixicon/react";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
@@ -21,7 +21,7 @@ type St = { id: string; name: string; categoryIds: string[]; branchIds: string[]
 function Chips({ ids, names, none, onDrop, dis }: { ids: string[]; names: Record<string, string>; none: string; onDrop: (id: string) => void; dis: boolean }) {
   if (!ids.length) return <span className="text-sm text-gray-500 dark:text-gray-400">{none}</span>;
   return <div className="flex flex-wrap gap-1.5">{ids.map(id => <Badge key={id} variant="neutral" className="gap-1">{names[id] || "Deleted"}
-    {!dis && <button type="button" aria-label={"Remove " + (names[id] || "")} onClick={() => onDrop(id)} className="-mr-0.5 rounded-sm text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-50"><MdClose className="size-3.5" /></button>}</Badge>)}</div>;
+    {!dis && <button type="button" aria-label={"Remove " + (names[id] || "")} onClick={() => onDrop(id)} className="-mr-0.5 rounded-sm text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-50"><RiCloseLine className="size-3.5" /></button>}</Badge>)}</div>;
 }
 
 export default function KitchenFlowsPage() {
@@ -66,7 +66,7 @@ export default function KitchenFlowsPage() {
                 {admin && <PickMany label="Add categories" opts={cats.filter(c => !x.categoryIds.includes(c.id)).map(c => ({ id: c.id, name: c.name }))} onAdd={ids => upd(i, { categoryIds: [...x.categoryIds, ...ids] })} />}</div></F>
               <F l="Stores"><div className="space-y-2"><Chips ids={x.branchIds} names={brName} none="Every store" dis={!admin} onDrop={id => upd(i, { branchIds: x.branchIds.filter(z => z !== id) })} />
                 {admin && <PickMany label="Add stores" opts={brs.filter(b => !x.branchIds.includes(b.id)).map(b => ({ id: b.id, name: b.name }))} onAdd={ids => upd(i, { branchIds: [...x.branchIds, ...ids] })} />}</div></F>
-              {admin && <div className="flex items-start lg:pt-6"><Button type="button" variant="ghost" aria-label="Delete station" className="size-9 p-0" onClick={() => set(c => ({ ...c, stations: c.stations.filter((_, j) => j !== i) }))}><MdDeleteOutline className="size-4" /></Button></div>}
+              {admin && <div className="flex items-start lg:pt-6"><Button type="button" variant="ghost" aria-label="Delete station" className="size-9 p-0" onClick={() => set(c => ({ ...c, stations: c.stations.filter((_, j) => j !== i) }))}><RiDeleteBinLine className="size-4" /></Button></div>}
             </div>))}</div>}
       </Section>
       {err && <p className="mt-2 text-sm text-red-600 dark:text-red-500">{err}</p>}

@@ -1,6 +1,6 @@
+import { RiArrowLeftDoubleLine, RiArrowLeftSLine, RiArrowRightDoubleLine, RiArrowRightSLine } from "@remixicon/react";
 import { Button } from "../Button"
 import { cx } from "../utils"
-import { MdChevronRight, MdKeyboardArrowLeft, MdKeyboardDoubleArrowLeft, MdKeyboardDoubleArrowRight } from "react-icons/md";
 import type { Table } from "@tanstack/react-table"
 import { t as tr } from "@/lib/i18n"
 
@@ -19,28 +19,28 @@ export function DataTablePagination<TData>({
 }: DataTablePaginationProps<TData>) {
   const paginationButtons = [
     {
-      icon: MdKeyboardDoubleArrowLeft,
+      icon: RiArrowLeftDoubleLine,
       onClick: () => table.setPageIndex(0),
       disabled: !table.getCanPreviousPage(),
       srText: tr("First page"),
       mobileView: "hidden sm:block in-[.bo]:sm:hidden",
     },
     {
-      icon: MdKeyboardArrowLeft,
+      icon: RiArrowLeftSLine,
       onClick: () => table.previousPage(),
       disabled: !table.getCanPreviousPage(),
       srText: tr("Previous page"),
       mobileView: "",
     },
     {
-      icon: MdChevronRight,
+      icon: RiArrowRightSLine,
       onClick: () => table.nextPage(),
       disabled: !table.getCanNextPage(),
       srText: tr("Next page"),
       mobileView: "",
     },
     {
-      icon: MdKeyboardDoubleArrowRight,
+      icon: RiArrowRightDoubleLine,
       onClick: () => table.setPageIndex(table.getPageCount() - 1),
       disabled: !table.getCanNextPage(),
       srText: tr("Last page"),

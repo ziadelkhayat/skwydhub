@@ -30,10 +30,7 @@ import {
 import { pointerOutsideOfPreview } from "@atlaskit/pragmatic-drag-and-drop/element/pointer-outside-of-preview"
 import { setCustomNativeDragPreview } from "@atlaskit/pragmatic-drag-and-drop/element/set-custom-native-drag-preview"
 import { reorder } from "@atlaskit/pragmatic-drag-and-drop/reorder"
-import { RiDraggable } from "@remixicon/react";
-import { boIcon } from "@/lib/boIcon";
-import { MdDragIndicator, MdTune } from "react-icons/md";
-const BoDraggable = boIcon(RiDraggable, MdDragIndicator);
+import { RiDraggable, RiEqualizer2Line } from "@remixicon/react";
 
 type CleanupFn = () => void
 
@@ -228,7 +225,7 @@ function ListItem({
             ref={dragHandleRef}
             aria-label={tr("Reorder {x}", { x: item.label })}
           >
-            <BoDraggable className="size-5 text-gray-500 dark:text-gray-400" />
+            <RiDraggable className="size-5 text-gray-500 dark:text-gray-400" />
           </Button>
         </div>
         {closestEdge && <DropIndicator edge={closestEdge} gap="1px" />}
@@ -420,7 +417,7 @@ function ViewOptions<TData>({ table, icon }: DataTableViewOptionsProps<TData>) {
                 icon ? "ms-auto flex size-7 items-center justify-center p-0" : "ms-auto hidden gap-x-2 px-2 py-1.5 text-sm sm:text-xs lg:flex",
               )}
             >
-              <MdTune className="size-4" aria-hidden="true" />
+              <RiEqualizer2Line className="size-4" aria-hidden="true" />
               {icon ? null : tr("View")}
             </Button>
           </PopoverTrigger>

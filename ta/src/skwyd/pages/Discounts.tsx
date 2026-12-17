@@ -1,5 +1,5 @@
+import { RiAddLine, RiArrowLeftSLine, RiCloseLine } from "@remixicon/react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { MdAdd, MdClose, MdKeyboardArrowLeft } from "react-icons/md";
 import { refClean } from "@/lib/ref";
 import { DataTable } from "@/components/tremor/data-table/DataTable";
 import { Label } from "@/components/tremor/Label";
@@ -84,7 +84,7 @@ export default function DiscountsPage() {
         ]}
         toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", document.documentElement.classList.contains("bo") ? "General" : "All"], ["deleted", "Deleted"]]} />}
         tools={<FiltersButton F={F} onClear={() => setF({})} onClick={() => setFOpen(true)} />}
-        actions={<>{!del && <Button type="button" variant="secondary" className="h-[30px] py-1" onClick={() => setSorting(true)}>Sort</Button>}<Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setForm(null)}><MdAdd className="size-4" />Create Discount</Button></>}
+        actions={<>{!del && <Button type="button" variant="secondary" className="h-[30px] py-1" onClick={() => setSorting(true)}>Sort</Button>}<Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setForm(null)}><RiAddLine className="size-4" />Create Discount</Button></>}
         onRowClick={del ? undefined : d => openWin("/discounts?id=" + d.id)}
         rowActions={del ? [{ label: "Restore", onSelect: async d => { if (await patch(d.id, { deleted: false })) toast("Discount restored"); } }]
           : [{ label: "Open", onSelect: d => openWin("/discounts?id=" + d.id) }, { label: "Edit", onSelect: d => setForm(d) }, { label: "Delete", danger: true, onSelect: async d => { if (!inUse(d.id) && await askYes("Delete " + d.name + "?", "Delete", true) && await patch(d.id, { deleted: true })) toast("Discount deleted"); } }]}
@@ -102,7 +102,7 @@ function DiscountPage({ d, s, back, patch, form, fx }: { d: any; s: S; back: () 
   const [pick, setPick] = useState<Sec | null>(null);
   if (fx) return <>
     <PageBreadcrumb pageTitle={d.name} />
-    <PageHead back={<Button type="button" variant="secondary" onClick={back}><MdKeyboardArrowLeft className="size-4" />Discounts</Button>} title={d.name}
+    <PageHead back={<Button type="button" variant="secondary" onClick={back}><RiArrowLeftSLine className="size-4" />Discounts</Button>} title={d.name}
       actions={<Button type="button" className="bg-[#004fb5]! hover:bg-[#003f91]!" onClick={fx}>Edit Discount</Button>} />
     <FieldCard rows={[["Name", d.name || "—"], ["Name Localized", d.nameAr || "—"], ["Reference", d.reference || "—"], ["Qualification", (QUAL.find(x => x[0] === d.qualification) || QUAL[0])[1]],
       ["Discount Type", d.type === "fixed" ? "Amount" : "Percentage"], ["Discount Amount", d.open ? "Open" : d.type === "fixed" ? money(d.amount) : (d.amount ?? "—") + "%"],
@@ -121,7 +121,7 @@ function DiscountPage({ d, s, back, patch, form, fx }: { d: any; s: S; back: () 
       <PageBreadcrumb pageTitle={d.name} />
       <div className="space-y-6">
         {form(btns => <div className="flex flex-wrap items-center gap-3">
-          <Button type="button" variant="secondary" className="aspect-square p-2 shrink-0" aria-label="Back" onClick={back}><MdKeyboardArrowLeft className="size-5" /></Button>
+          <Button type="button" variant="secondary" className="aspect-square p-2 shrink-0" aria-label="Back" onClick={back}><RiArrowLeftSLine className="size-5" /></Button>
           <h4 className="flex-1 text-lg font-semibold text-gray-900 dark:text-gray-50">{d.name}</h4><div className="flex flex-wrap gap-3">{btns}</div></div>)}
         {SECS.map(sec => {
           const all = sec.opts(s), ids: string[] = d[sec.k] || [], rows = ids.map(i => all.find(o => o[0] === i)).filter(Boolean) as PickOpt[];
@@ -197,6 +197,6 @@ function DiscountForm({ d, list, onClose, onSave, onDelete, inline }: { d: any; 
             {delBtn}
             <Button variant="secondary" type="button" onClick={onClose}>Close</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
         </form>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }

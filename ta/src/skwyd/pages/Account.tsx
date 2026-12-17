@@ -1,4 +1,4 @@
-import { MdClose, MdLockOutline } from "react-icons/md";
+import { RiCloseLine, RiLockLine } from "@remixicon/react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
 import { Card as TCard } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
@@ -51,7 +51,7 @@ export function AccountPage() {
     {/* Foodics "My Account": no page title above; the user's name with a grey role pill, Change Password on the right */}
     {!BO() && <PageBreadcrumb pageTitle="Account" />}
     <PageHead title={<>{staff?.name || "Account"}</>} badges={<Badge variant={BO() ? "neutral" : "default"}>{owner ? "Account Owner" : ROLE_LBL[staff?.role || ""] || staff?.role || "User"}</Badge>}
-      actions={<Button type="button" variant="secondary" className="gap-2" onClick={() => setPw(true)}><MdLockOutline className="size-5 shrink-0" aria-hidden="true" />Change Password</Button>} />
+      actions={<Button type="button" variant="secondary" className="gap-2" onClick={() => setPw(true)}><RiLockLine className="size-5 shrink-0" aria-hidden="true" />Change Password</Button>} />
     <LineTabs className="mb-8" value={tab} onChange={setTab} items={[["profile", "My Profile"], ["business", "Business Details"]]} />
     {tab === "profile" ? <Profile s={s} reload={reload} /> : <Business s={s} />}
     {pw && <MyPw owner={owner} email={staff?.email || ""} onClose={() => setPw(false)} />}
@@ -208,7 +208,7 @@ function MyPw({ owner, email, onClose }: { owner: boolean; email: string; onClos
       <F l="New Password" req><Input type="password" autoComplete="new-password" value={a} onChange={e => setA(e.target.value)} autoFocus={owner} /></F>
       <F l="Confirm New Password" req><Input type="password" autoComplete="new-password" value={b} onChange={e => setB(e.target.value)} /></F>
       {err && <p className="text-sm text-red-600 dark:text-red-500">{err}</p>}
-      <div className="flex justify-end gap-3"><Button variant="secondary" type="button" onClick={onClose}>Close</Button><Button type="submit" disabled={busy}>Save</Button></div></form><DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
+      <div className="flex justify-end gap-3"><Button variant="secondary" type="button" onClick={onClose}>Close</Button><Button type="submit" disabled={busy}>Save</Button></div></form><DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }
 
 /* ---------- Subscription: the Skwyd Hub plan (rpc skwyd_my_subscription), modules, plan lines and invoices ---------- */

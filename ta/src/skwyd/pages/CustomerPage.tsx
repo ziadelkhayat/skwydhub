@@ -1,5 +1,5 @@
+import { RiAddLine, RiCloseLine, RiDeleteBinLine, RiPencilLine, RiWallet3Line } from "@remixicon/react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { MdAccountBalanceWallet, MdAdd, MdClose, MdDeleteOutline, MdEdit } from "react-icons/md";
 import { FxPick } from "@/components/tremor/FxPick";
 import { FxModal } from "../ui/FxModal";
 import { openWin, isoNow } from "@/lib/util";
@@ -84,7 +84,7 @@ export default function CustomerPage() {
       {c.blacklisted && <Badge variant="error">Blacklisted</Badge>}{c.deleted_at && <Badge variant="error">Deleted</Badge>}
       {c.deleted_at ? <Button type="button" variant="secondary" onClick={() => upd({ deleted_at: null }, "Customer restored")}>Restore</Button> : <>
         <Button type="button" variant="secondary" className="gap-2" onClick={async () => { if (await askYes(c.house_account ? `Disable the house account of ${c.name || "this customer"}?` : `Enable a house account for ${c.name || "this customer"}? They can then pay orders on account.`, c.house_account ? "Disable" : "Enable")) void upd({ house_account: !c.house_account }, c.house_account ? "House account disabled" : "House account enabled"); }}>
-          <MdAccountBalanceWallet className="size-5" />{c.house_account ? "Disable House Account" : "Enable House Account"}</Button>
+          <RiWallet3Line className="size-5" />{c.house_account ? "Disable House Account" : "Enable House Account"}</Button>
         <Button type="button" className="bg-[#004fb5]! hover:bg-[#003f91]!" onClick={() => setEdit(true)}>Edit Customer</Button></>}
     </Head>
     <Kpis className="sm:grid-cols-2 lg:grid-cols-3" items={[["Done Orders", <span key="d" className="text-[#1877f2]">{done.length}</span>], ["Total Spent", money(spent)], ["Total Discounts", money(disc)],
@@ -115,13 +115,13 @@ export default function CustomerPage() {
     </Sec>
     {tagDlg && <TagsDialog all={tagList} cur={myTags} onClose={() => setTagDlg(false)} onSave={v => upd({ tags: v }, "Tags saved")} />}
 
-    <Sec title={tr("Addresses")} act={<Button type="button" variant={bo ? "secondary" : "primary"} onClick={() => setAed({ ix: null, v: "" })} className="gap-1.5 px-2.5 py-1.5 in-[.bo]:px-4 in-[.bo]:py-2">{!bo && <MdAdd className="size-4" />}{tr("Add Address")}</Button>}>
+    <Sec title={tr("Addresses")} act={<Button type="button" variant={bo ? "secondary" : "primary"} onClick={() => setAed({ ix: null, v: "" })} className="gap-1.5 px-2.5 py-1.5 in-[.bo]:px-4 in-[.bo]:py-2">{!bo && <RiAddLine className="size-4" />}{tr("Add Address")}</Button>}>
       {!addrs.length && !used.length ? <None t={tr("No addresses yet.")} /> : <div className="overflow-x-auto"><Table><TableHead><TableRow>{["Address", "Delivery Zone", "Added", ""].map(h => <TableHeaderCell key={h}>{tr(h)}</TableHeaderCell>)}</TableRow></TableHead><TableBody>
         {addrs.map((a, i) => <TableRow key={"s" + i} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell className="whitespace-normal text-gray-900 dark:text-gray-50"><bdi>{a.address}</bdi></TableCell><TableCell>{nm(zones.find(z => z.id === a.zoneId)) || "—"}</TableCell><TableCell>{a.createdAt ? fmtDate(a.createdAt) : "—"}</TableCell>
-          <TableCell className="text-end whitespace-nowrap"><Button type="button" variant="ghost" aria-label={tr("Edit address")} onClick={() => setAed({ ix: i, v: a.address, zoneId: a.zoneId })} className="aspect-square p-1.5"><MdEdit className="size-4" /></Button>
-            <Button type="button" variant="ghost" aria-label={tr("Delete address")} onClick={async () => { if (await askYes(tr("Delete this address?"), "Delete", true)) void upd({ addresses: addrs.filter((_, j) => j !== i) }, "Address deleted"); }} className="aspect-square p-1.5"><MdDeleteOutline className="size-4 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>)}
+          <TableCell className="text-end whitespace-nowrap"><Button type="button" variant="ghost" aria-label={tr("Edit address")} onClick={() => setAed({ ix: i, v: a.address, zoneId: a.zoneId })} className="aspect-square p-1.5"><RiPencilLine className="size-4" /></Button>
+            <Button type="button" variant="ghost" aria-label={tr("Delete address")} onClick={async () => { if (await askYes(tr("Delete this address?"), "Delete", true)) void upd({ addresses: addrs.filter((_, j) => j !== i) }, "Address deleted"); }} className="aspect-square p-1.5"><RiDeleteBinLine className="size-4 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>)}
         {used.map((v, i) => <TableRow key={"u" + i} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900"><TableCell className="whitespace-normal"><bdi>{v}</bdi> <Badge variant="neutral">{tr("From orders")}</Badge></TableCell><TableCell>—</TableCell><TableCell>—</TableCell>
-          <TableCell className="text-end whitespace-nowrap"><Button type="button" variant="ghost" aria-label={tr("Edit and save address")} onClick={() => setAed({ ix: null, v })} className="aspect-square p-1.5"><MdEdit className="size-4" /></Button><Button type="button" variant="secondary" onClick={() => saveAddr(v)} className="gap-1.5 px-2.5 py-1.5">{tr("Save")}</Button></TableCell></TableRow>)}
+          <TableCell className="text-end whitespace-nowrap"><Button type="button" variant="ghost" aria-label={tr("Edit and save address")} onClick={() => setAed({ ix: null, v })} className="aspect-square p-1.5"><RiPencilLine className="size-4" /></Button><Button type="button" variant="secondary" onClick={() => saveAddr(v)} className="gap-1.5 px-2.5 py-1.5">{tr("Save")}</Button></TableCell></TableRow>)}
       </TableBody></Table></div>}
     </Sec>
     {aed && <AddrDialog init={aed} zones={zones.filter((z: any) => !z.deleted && z.active !== false)} onClose={() => setAed(null)}
@@ -180,7 +180,7 @@ function LoyaltyAdjust({ customerId, unit, balance, onClose, onDone }: { custome
       {err && <p className="text-sm text-red-600 dark:text-red-500">{err}</p>}
       <div className="mt-2 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose} disabled={busy}>{tr(document.documentElement.classList.contains("bo") ? "Close" : "Cancel")}</Button><Button type="submit" disabled={busy}>{tr(busy ? "Saving…" : "Save")}</Button></div>
     </form>
-  <DialogClose asChild><Button type="button" variant="ghost" aria-label={tr("Close")} className="absolute end-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
+  <DialogClose asChild><Button type="button" variant="ghost" aria-label={tr("Close")} className="absolute end-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }
 
 // add or edit one saved address: the same parts as the call center (type, street, building, floor, door, instructions) and its delivery zone
@@ -192,7 +192,7 @@ function AddrDialog({ init, zones, onClose, onSave }: { init: { ix: number | nul
       {zones.length > 0 && <div className="sm:col-span-2"><F l={tr("Delivery Zone")}><SelectNative value={z} onChange={e => setZ(e.target.value)}><option value="">{tr("None")}</option>{zones.map((x: any) => <option key={x.id} value={x.id}>{nm(x)}</option>)}</SelectNative></F></div>}</div>
     {err && <p className="mt-3 text-sm text-red-600 dark:text-red-500">{err}</p>}
     <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose}>{tr("Close")}</Button><Button type="button" onClick={() => { if (!a.street.trim() || !a.building.trim() || !a.floor.trim()) return setErr(tr("Fill the area / street, building and floor.")); onSave(addrJoin(a), z); }}>{tr("Save")}</Button></div>
-  <DialogClose asChild><Button type="button" variant="ghost" aria-label={tr("Close")} className="absolute end-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
+  <DialogClose asChild><Button type="button" variant="ghost" aria-label={tr("Close")} className="absolute end-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }
 
 /** Foodics "Add Tags": the customer's tags as chips in one dropdown; Save keeps what is in the box */

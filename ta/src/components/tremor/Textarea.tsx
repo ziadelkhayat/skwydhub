@@ -18,7 +18,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         ref={forwardedRef}
         className={cx(
           // base
-          "flex min-h-[4rem] w-full rounded-md border px-3 py-1.5 shadow-xs outline-hidden transition-colors sm:text-sm in-[html.bo:not(.dark)]:border-gray-400 in-[.bo]:shadow-none",
+          "flex min-h-[4rem] w-full rounded-md border px-3 py-1.5 shadow-xs outline-hidden transition-colors sm:text-sm",
           // text color
           "text-gray-900 dark:text-gray-50",
           // border color
@@ -26,7 +26,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           // background color
           "bg-white dark:bg-gray-950",
           // placeholder color
-          "placeholder-gray-500 dark:placeholder-gray-400",
+          "placeholder-gray-400 dark:placeholder-gray-500",
           // disabled
           "disabled:border-gray-300 disabled:bg-gray-100 disabled:text-gray-300",
           "dark:disabled:border-gray-700 dark:disabled:bg-gray-800 dark:disabled:text-gray-500",

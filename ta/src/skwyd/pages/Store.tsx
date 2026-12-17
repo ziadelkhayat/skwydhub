@@ -1,6 +1,6 @@
+import { RiAddLine, RiArrowLeftSLine, RiCloseLine, RiDeleteBinLine } from "@remixicon/react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
 import { DateInput } from "../ui/DateInput";
-import { MdAdd, MdClose, MdDeleteOutline, MdKeyboardArrowLeft } from "react-icons/md";
 import { Card } from "@/components/tremor/Card";
 import { XLink } from "@/components/shared/xlink";
 import { FieldCard, Kpis, PageHead } from "../ui/Record";
@@ -95,7 +95,7 @@ export default function StorePage() {
   const sections = <>
     <Sec title="Delivery Zones" act={<Button type="button" variant="secondary" onClick={() => setZonesDlg(true)} className="gap-1.5 px-2.5 py-1.5 in-[.bo]:px-4 in-[.bo]:py-2">{document.documentElement.classList.contains("bo") ? "Edit Delivery Zones" : "Delivery Zones"}</Button>}><Tbl head={["Name", "Delivery charge", "Min. order"]} rows={zones.map(z => { const c = chOf(z); return [z.name, c ? `${c.name} · ${money(+c.value || 0)}` : "—", money(+z.minOrder || 0)]; })} /></Sec>
     <Sec title="Users"><Tbl head={["Name", "Email", "Phone"]} rows={users.map(u => [<XLink key="n" className="text-blue-600 dark:text-blue-500 hover:underline" to={"/employee?id=" + u.id}>{u.name}</XLink>, u.email || "—", u.phone || "—"])} /></Sec>
-    <Sec title="Sections" act={<Button type="button" variant="secondary" onClick={() => setSec(null)} className="gap-1.5 px-2.5 py-1.5 in-[.bo]:px-4 in-[.bo]:py-2"><MdAdd className="size-4 in-[.bo]:hidden" />Add Section</Button>}>
+    <Sec title="Sections" act={<Button type="button" variant="secondary" onClick={() => setSec(null)} className="gap-1.5 px-2.5 py-1.5 in-[.bo]:px-4 in-[.bo]:py-2"><RiAddLine className="size-4 in-[.bo]:hidden" />Add Section</Button>}>
       {!secs.length ? <p className="text-sm text-gray-500 dark:text-gray-400">No data to display</p> : <div className="overflow-x-auto"><Table><TableHead><TableRow><TableHeaderCell>Name</TableHeaderCell><TableHeaderCell>Tables</TableHeaderCell><TableHeaderCell>Table names</TableHeaderCell></TableRow></TableHead><TableBody>
         {secs.map(sc => { const l = tl.filter(t => (t.section || "") === sc); return <TableRow key={sc || "_"} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing} onClick={() => setSec(sc)} {...rowKeys(() => setSec(sc))}><TableCell className="font-medium text-gray-900 dark:text-gray-50">{sc || "No section"}</TableCell><TableCell>{l.length}</TableCell><TableCell>{l.map(t => tblLbl(t.name)).join(", ") || "—"}</TableCell></TableRow>; })}</TableBody></Table></div>}</Sec>
     <Sec title="Assigned Devices"><Tbl head={["Name", "Reference", "Type"]} rows={devs.map(d => [d.name, d.reference || "—", String(d.type || "").toUpperCase()])} /></Sec>
@@ -126,7 +126,7 @@ export default function StorePage() {
   return <>
     <PageBreadcrumb pageTitle="Stores" current={b.name} />
     {/* the store opens on its edit fields (as an item does); zones, users, sections and the rest follow on the same page */}
-    <StoreForm key={b.id} s={s} row={b} onClose={() => {}} inline={btns => <PageHead back={<><Button asChild variant="secondary" className="gap-1.5 px-2.5 py-1.5"><Link to="/branches"><MdKeyboardArrowLeft className="size-4" />Stores</Link></Button></>} title={<>{b.name}</>} badges={<>{b.code && <Badge variant="neutral">{b.code}</Badge>}{deleted && <Badge variant="error">Deleted</Badge>}</>} actions={<>{deleted ? <Button type="button" onClick={restore}>Restore</Button> : btns}</>} />} />
+    <StoreForm key={b.id} s={s} row={b} onClose={() => {}} inline={btns => <PageHead back={<><Button asChild variant="secondary" className="gap-1.5 px-2.5 py-1.5"><Link to="/branches"><RiArrowLeftSLine className="size-4" />Stores</Link></Button></>} title={<>{b.name}</>} badges={<>{b.code && <Badge variant="neutral">{b.code}</Badge>}{deleted && <Badge variant="error">Deleted</Badge>}</>} actions={<>{deleted ? <Button type="button" onClick={restore}>Restore</Button> : btns}</>} />} />
     <div className="mt-6">
     <Kpis items={[["Delivery zones", zones.length], ["Employees", users.length], ["Devices", devs.length], ["Tables", tl.length], ["Charges", chs.length]] as any} />
     </div>
@@ -156,13 +156,13 @@ function SectionDialog({ s, b, sc, onClose }: { s: S; b: string; sc: string | nu
     <div className="mt-4 space-y-4">
       <F l="Name" req={isNew || !!sc}><Input value={name} placeholder={sc === "" ? "No section" : "e.g. Family section, Terrace"} onChange={e => setName(e.target.value)} autoFocus /></F>
       {isNew ? <F l="Number of Tables" req><Input type="number" min="1" max="100" value={n} onChange={e => setN(e.target.value)} /></F> : <div>
-        <div className="mb-2 flex items-center"><b className="text-sm font-medium text-gray-900 dark:text-gray-50">Tables</b><Button type="button" variant="secondary" className="gap-1.5 px-2.5 py-1.5 ms-auto" onClick={() => setRows(r => [...r, { id: newId("tb"), name: String(nextNo([...list, ...r])), section: sc, seats: null }])}><MdAdd className="size-4" />Add Table</Button></div>
+        <div className="mb-2 flex items-center"><b className="text-sm font-medium text-gray-900 dark:text-gray-50">Tables</b><Button type="button" variant="secondary" className="gap-1.5 px-2.5 py-1.5 ms-auto" onClick={() => setRows(r => [...r, { id: newId("tb"), name: String(nextNo([...list, ...r])), section: sc, seats: null }])}><RiAddLine className="size-4" />Add Table</Button></div>
         {!rows.length ? <p className="text-sm text-gray-500 dark:text-gray-400">No tables yet.</p> : <Table><TableHead><TableRow><TableHeaderCell>Name</TableHeaderCell><TableHeaderCell>Seats</TableHeaderCell><TableHeaderCell /></TableRow></TableHead><TableBody>{rows.map((r, i) => <TableRow key={r.id} className="group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900">
           <TableCell><Input aria-label="Table name" value={r.name} onChange={e => setRows(o => o.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} /></TableCell>
           <TableCell><Input type="number" min="0" aria-label="Seats" placeholder="—" value={r.seats ?? ""} onChange={e => setRows(o => o.map((x, j) => j === i ? { ...x, seats: e.target.value === "" ? null : Math.max(0, +e.target.value) } : x))} className="w-24" /></TableCell>
-          <TableCell className="text-end"><Button type="button" variant="ghost" aria-label="Remove table" onClick={() => setRows(o => o.filter((_, j) => j !== i))} className="aspect-square p-1.5"><MdDeleteOutline className="size-5 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>)}</TableBody></Table>}</div>}
+          <TableCell className="text-end"><Button type="button" variant="ghost" aria-label="Remove table" onClick={() => setRows(o => o.filter((_, j) => j !== i))} className="aspect-square p-1.5"><RiDeleteBinLine className="size-5 text-red-600 dark:text-red-500" /></Button></TableCell></TableRow>)}</TableBody></Table>}</div>}
       {err && <p className="text-sm text-red-600 dark:text-red-500">{err}</p>}</div>
-    <div className="mt-6 flex gap-3">{!isNew && sc && <Button type="button" variant="destructive" onClick={del}>Delete</Button>}<Button type="button" className="ms-auto" onClick={save}>Save</Button></div><DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
+    <div className="mt-6 flex gap-3">{!isNew && sc && <Button type="button" variant="destructive" onClick={del}>Delete</Button>}<Button type="button" className="ms-auto" onClick={save}>Save</Button></div><DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }
 
 /* pin the store on a map: tap the map or drag the pin (OpenStreetMap, like the portal without a Google key) */
@@ -250,8 +250,8 @@ export function StoreForm({ s, row, onClose, inline }: { s: S; row: Row | null; 
           <div className="w-32"><TimeSel label="Opens" dis={x.closed} v={x.open} set={y => setSp(i, { open: y })} /></div><span className="text-sm text-gray-500 dark:text-gray-400">to</span>
           <div className="w-32"><TimeSel label="Closes" dis={x.closed} v={x.close} set={y => setSp(i, { close: y })} /></div>
           <Label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={x.closed} onCheckedChange={chk => setSp(i, { closed: !!chk })} />Closed</Label>
-          <Button variant="ghost" type="button" aria-label="Remove special day" className="size-8 p-0 sm:ms-auto" onClick={() => setSpecial(l => l.filter((_, j) => j !== i))}><MdDeleteOutline className="size-4 shrink-0" aria-hidden="true" /></Button></div>)}
-        <Button variant="secondary" type="button" className="gap-1" onClick={() => setSpecial(l => [...l, { date: "", name: "", closed: true, open: o0, close: c0 }])}><MdAdd className="-ml-1 size-4 shrink-0" aria-hidden="true" />Add Special Day</Button>
+          <Button variant="ghost" type="button" aria-label="Remove special day" className="size-8 p-0 sm:ms-auto" onClick={() => setSpecial(l => l.filter((_, j) => j !== i))}><RiDeleteBinLine className="size-4 shrink-0" aria-hidden="true" /></Button></div>)}
+        <Button variant="secondary" type="button" className="gap-1" onClick={() => setSpecial(l => [...l, { date: "", name: "", closed: true, open: o0, close: c0 }])}><RiAddLine className="-ml-1 size-4 shrink-0" aria-hidden="true" />Add Special Day</Button>
       </div>
       <H t="Tags" />
       <div className="col-span-full">{!tagList.length ? <p className="text-sm text-gray-500 dark:text-gray-400">Store tags are created in Manage → Tags.</p> : <div className="flex flex-wrap gap-x-5 gap-y-2">{tagList.map((t: any) => <Label key={t.id} className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={v.tags.includes(t.id)} onCheckedChange={(chk) => set("tags", chk ? [...v.tags, t.id] : v.tags.filter((x: string) => x !== t.id))} />{t.name}</Label>)}</div>}</div>
@@ -267,5 +267,5 @@ export function StoreForm({ s, row, onClose, inline }: { s: S; row: Row | null; 
   if (document.documentElement.classList.contains("bo")) return <FxModal title={row ? "Edit Store" : "Create Store"} onClose={onClose} onSave={() => void save()} busy={busy}>{body}</FxModal>;
   return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 sm:max-w-3xl" aria-describedby={undefined}><DialogHeader className="pr-8"><DialogTitle>{row ? "Edit Store" : "Add Store"}</DialogTitle></DialogHeader>
     {body}
-    <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose}>Close</Button><Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></div><DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
+    <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose}>Close</Button><Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></div><DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;
 }

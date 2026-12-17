@@ -1,4 +1,4 @@
-import { MdArrowDropDown, MdChevronRight, MdCloudDownload, MdKeyboardArrowLeft, MdPrint } from "react-icons/md";
+import { RiArrowDownSFill, RiArrowLeftSLine, RiArrowRightSLine, RiDownloadCloud2Line, RiPrinterLine } from "@remixicon/react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/tremor/Dropdown";
 import { cx, focusRing } from "@/components/tremor/utils";
 import { Callout } from "@/components/tremor/Callout";
@@ -73,7 +73,7 @@ export default function ReportsPage() {
       <div className="grid grid-cols-1 gap-3 in-[.bo]:gap-6 sm:grid-cols-2 xl:grid-cols-4">{hub[1].map(([k, t, d]) => (
         <XLink key={k} to={k.startsWith("#") ? k.slice(1) : `/${hubKey}?r=${k}`} title={d}
           className={cx("group flex min-h-20 items-center justify-between gap-3 rounded-lg border border-gray-400 bg-white px-4 py-3 text-[15px] text-gray-900 transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-50 hover:dark:bg-gray-900", focusRing)}>
-          <span className="min-w-0">{t}</span><MdChevronRight className="size-6 shrink-0" aria-hidden="true" /></XLink>))}</div>
+          <span className="min-w-0">{t}</span><RiArrowRightSLine className="size-6 shrink-0" aria-hidden="true" /></XLink>))}</div>
     </>);
   return <Report key={hubKey + r} hubKey={hubKey} rk={r} back={() => nav("/" + hubKey)} />;
 }
@@ -315,21 +315,21 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
       {/* Foodics report header (console.foodics.com › Sales by Branch): an underlined "‹ Back" above the title; the title is the report's name,
           and for Sales it opens the list of sales reports (▾); Export, Group By, the stores and the dates sit right of the title;
           Show Graph and Print on the next row; the table in a card with Filter on top */}
-      <button type="button" onClick={back} className="mb-1 inline-flex items-center gap-1 text-[15px] text-gray-900 underline underline-offset-2 dark:text-gray-50"><MdKeyboardArrowLeft className="size-5 no-underline" aria-hidden />Back</button>
+      <button type="button" onClick={back} className="mb-1 inline-flex items-center gap-1 text-[15px] text-gray-900 underline underline-offset-2 dark:text-gray-50"><RiArrowLeftSLine className="size-5 no-underline" aria-hidden />Back</button>
       <PageTitle title={rk === "sales"
-        ? <DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="inline-flex items-center gap-1 text-[28px] leading-10">{DIMS.find(d => d[0] === dim)?.[1] || name}<MdArrowDropDown className="size-7" aria-hidden /></button></DropdownMenuTrigger>
+        ? <DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="inline-flex items-center gap-1 text-[28px] leading-10">{DIMS.find(d => d[0] === dim)?.[1] || name}<RiArrowDownSFill className="size-7" aria-hidden /></button></DropdownMenuTrigger>
             <DropdownMenuContent align="start">{DIMS.map(([v, t]) => <DropdownMenuItem key={v} onSelect={() => { setDim(v); if (group === v) setGroup(""); }} className={v === dim ? "font-bold" : ""}>{t}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
         : name} />
       <PageActions>
         {loading && <span className="self-center text-sm text-gray-500 dark:text-gray-400">Loading…</span>}
-        <Button type="button" variant="secondary" disabled={!B} onClick={exportCsv} className="gap-2"><MdCloudDownload className="size-5" />Export</Button>
+        <Button type="button" variant="secondary" disabled={!B} onClick={exportCsv} className="gap-2"><RiDownloadCloud2Line className="size-5" />Export</Button>
         {rk === "sales" && <SelectNative aria-label="Group By" className="sm:w-40" value={group} onChange={e => setGroup(e.target.value)}>{GROUPS.filter(g => g[0] !== dim).map(([v, t]) => <option key={v} value={v}>Group By {t}</option>)}</SelectNative>}
         <FilterSelect multiple title="Store" value={branch} onChange={v => setBranch(v)} all="All Stores" options={branches.filter(b => live(b) && b.active !== false && inSel(brand, b.brandId)).map(b => ({ value: String(b.id), label: String(b.name) }))} />
         <RangeInput from={from} to={to} clearable={false} onChange={(a, b) => { if (a) { setFrom(a); setTo(b || a); } }} />
       </PageActions>
       <div className="-mt-8 mb-6 flex justify-end gap-2">
         {B?.series && <Button type="button" variant={graph ? "secondary" : "primary"} onClick={() => setGraph(g => !g)}>{graph ? "Hide Graph" : "Show Graph"}</Button>}
-        <Button type="button" variant="secondary" disabled={!B} onClick={print} className="gap-2"><MdPrint className="size-5" />Print</Button>
+        <Button type="button" variant="secondary" disabled={!B} onClick={print} className="gap-2"><RiPrinterLine className="size-5" />Print</Button>
       </div>
       {err ? <Callout variant="error" title="Couldn't load the report">{err}</Callout>
         : !B ? <Card className="text-center text-sm text-gray-500 dark:text-gray-400">Loading report…</Card>

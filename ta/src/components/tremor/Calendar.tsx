@@ -23,12 +23,6 @@ import {
 
 import { cx } from "./utils"
 import { focusRing } from "./utils"
-import { boIcon } from "@/lib/boIcon";
-import { MdChevronLeft, MdChevronRight, MdKeyboardDoubleArrowLeft, MdKeyboardDoubleArrowRight } from "react-icons/md";
-const BoArrowLeftDoubleLine = boIcon(RiArrowLeftDoubleLine, MdKeyboardDoubleArrowLeft);
-const BoArrowLeftSLine = boIcon(RiArrowLeftSLine, MdChevronLeft);
-const BoArrowRightDoubleLine = boIcon(RiArrowRightDoubleLine, MdKeyboardDoubleArrowRight);
-const BoArrowRightSLine = boIcon(RiArrowRightSLine, MdChevronRight);
 
 interface NavigationButtonProps
   extends React.HTMLAttributes<HTMLButtonElement> {
@@ -100,7 +94,7 @@ type CalendarProps =
 
 const Calendar = ({
   mode = "single",
-  weekStartsOn = typeof document !== "undefined" && document.documentElement.classList.contains("bo") ? 0 : 1,   // back office: weeks start on Sunday, like Foodics
+  weekStartsOn = 1,
   numberOfMonths = 1,
   enableYearNavigation = false,
   disableNavigation,
@@ -123,14 +117,14 @@ const Calendar = ({
         nav: "gap-1 flex items-center rounded-full size-full justify-between p-4",
         table: "w-full border-collapse space-y-1",
         head_cell:
-          "w-9 font-medium text-sm sm:text-xs text-center text-gray-500 dark:text-gray-400 pb-2 in-[.bo]:w-[38px] in-[.bo]:font-normal in-[.bo]:sm:text-sm in-[.bo]:text-gray-500",
+          "w-9 font-medium text-sm sm:text-xs text-center text-gray-400 dark:text-gray-600 pb-2",
         row: "w-full mt-0.5",
         cell: cx(
-          "relative p-0 text-center focus-within:relative in-[.bo]:px-1 in-[.bo]:py-0.5",
+          "relative p-0 text-center focus-within:relative",
           "text-gray-900 dark:text-gray-50",
         ),
         day: cx(
-          "size-9 rounded-sm text-sm focus:z-10 in-[.bo]:h-7 in-[.bo]:w-[30px] in-[.bo]:rounded in-[.bo]:text-[13px] in-[.bo]:sm:text-[13px]",   // back office: Foodics' 30×27 day, 13px
+          "size-9 rounded-sm text-sm focus:z-10",
           "text-gray-900 dark:text-gray-50",
           "hover:bg-gray-200 dark:hover:bg-gray-700",
           focusRing,
@@ -138,12 +132,12 @@ const Calendar = ({
         day_today: "font-semibold",
         day_selected: cx(
           "rounded-sm",
-          "aria-selected:bg-blue-500 aria-selected:text-white in-[.bo]:aria-selected:bg-blue-900",   // back office: Foodics' dark purple #230575
+          "aria-selected:bg-blue-500 aria-selected:text-white",
           "dark:aria-selected:bg-blue-500 dark:aria-selected:text-white",
         ),
         day_disabled:
           "text-gray-300! dark:text-gray-700! line-through disabled:hover:bg-transparent",
-        day_outside: "text-gray-500 dark:text-gray-400",
+        day_outside: "text-gray-400 dark:text-gray-600",
         day_range_middle: cx(
           "rounded-none!",
           "aria-selected:bg-gray-100! aria-selected:text-gray-900!",
@@ -156,10 +150,10 @@ const Calendar = ({
       }}
       components={{
         IconLeft: () => (
-          <BoArrowLeftSLine aria-hidden="true" className="rtl:-scale-x-100 size-4" />
+          <RiArrowLeftSLine aria-hidden="true" className="rtl:-scale-x-100 size-4" />
         ),
         IconRight: () => (
-          <BoArrowRightSLine aria-hidden="true" className="rtl:-scale-x-100 size-4" />
+          <RiArrowRightSLine aria-hidden="true" className="rtl:-scale-x-100 size-4" />
         ),
         Caption: ({ ...props }) => {
           const {
@@ -214,7 +208,7 @@ const Calendar = ({
                     }
                     aria-label="Go to previous year"
                     onClick={goToPreviousYear}
-                    icon={BoArrowLeftDoubleLine}
+                    icon={RiArrowLeftDoubleLine}
                   />
                 )}
                 {!hidePreviousButton && (
@@ -222,7 +216,7 @@ const Calendar = ({
                     disabled={disableNavigation || !previousMonth}
                     aria-label="Go to previous month"
                     onClick={() => previousMonth && goToMonth(previousMonth)}
-                    icon={BoArrowLeftSLine}
+                    icon={RiArrowLeftSLine}
                   />
                 )}
               </div>
@@ -241,7 +235,7 @@ const Calendar = ({
                     disabled={disableNavigation || !nextMonth}
                     aria-label="Go to next month"
                     onClick={() => nextMonth && goToMonth(nextMonth)}
-                    icon={BoArrowRightSLine}
+                    icon={RiArrowRightSLine}
                   />
                 )}
                 {enableYearNavigation && !hideNextButton && (
@@ -254,7 +248,7 @@ const Calendar = ({
                     }
                     aria-label="Go to next year"
                     onClick={goToNextYear}
-                    icon={BoArrowRightDoubleLine}
+                    icon={RiArrowRightDoubleLine}
                   />
                 )}
               </div>
@@ -307,7 +301,7 @@ const Calendar = ({
                       "bg-white! dark:bg-gray-950!": selected,
                       "bg-gray-400! dark:bg-gray-600!":
                         selected && range_middle,
-                      "bg-gray-400 text-gray-500 dark:bg-gray-400 dark:text-gray-400":
+                      "bg-gray-400 text-gray-400 dark:bg-gray-400 dark:text-gray-600":
                         disabled,
                     },
                   )}

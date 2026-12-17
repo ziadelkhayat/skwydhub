@@ -5,8 +5,8 @@
 // Clicking "Dec 2026" shows the twelve months of that year.
 // Look (Foodics purple): the chosen day, or the first and last day of a range, filled #440099 with white text,
 // the days between on a light purple band, today outlined; the quick pick that matches the dates is marked.
+import { RiArrowLeftSLine, RiArrowRightSLine, RiCalendarLine, RiCloseLine } from "@remixicon/react";
 import { useState } from "react";
-import { MdCalendarToday, MdChevronLeft, MdChevronRight, MdClose } from "react-icons/md";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { iso } from "./date-lib";
 
@@ -51,7 +51,7 @@ export function FxDate({ range = false, from, to = "", onChange, placeholder = "
       <Popover open={open} onOpenChange={openIt}>
         <PopoverTrigger asChild>
           <button type="button" className={"relative flex h-10 w-full items-center rounded-lg border border-gray-400 bg-white py-2 ps-8 text-left text-[14px] leading-5 transition-colors hover:border-gray-500 " + (from && clearable ? "pe-8" : "pe-2") + " text-gray-900 outline-none focus:border-gray-600 data-[state=open]:border-gray-600 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50"}>
-            <MdCalendarToday aria-hidden className="absolute inset-y-0 start-2 my-auto size-5 text-gray-500" />
+            <RiCalendarLine aria-hidden className="absolute inset-y-0 start-2 my-auto size-5 text-gray-500" />
             <span className={"truncate " + (show ? "" : "text-gray-400")}>{show || placeholder}</span>
           </button>
         </PopoverTrigger>
@@ -65,11 +65,11 @@ export function FxDate({ range = false, from, to = "", onChange, placeholder = "
             ) : null}
             <div className="w-[240px] p-3 sm:w-[248px]">
               <div className="flex items-center justify-between pb-2 text-[15px] font-semibold">
-                <button type="button" aria-label={months ? "Previous year" : "Previous month"} onClick={() => move(-1)} className="flex size-8 items-center justify-center rounded-full text-gray-700 transition-colors hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"><MdChevronLeft className="size-6" /></button>
+                <button type="button" aria-label={months ? "Previous year" : "Previous month"} onClick={() => move(-1)} className="flex size-8 items-center justify-center rounded-full text-gray-700 transition-colors hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"><RiArrowLeftSLine className="size-6" /></button>
                 {months
                   ? <span className="px-2 leading-8">{view.y}</span>
                   : <button type="button" onClick={() => setMonths(true)} className="rounded-md px-2 leading-8 transition-colors hover:bg-gray-100 dark:hover:bg-gray-800">{MON[view.m]} {view.y}</button>}
-                <button type="button" aria-label={months ? "Next year" : "Next month"} onClick={() => move(1)} className="flex size-8 items-center justify-center rounded-full text-gray-700 transition-colors hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"><MdChevronRight className="size-6" /></button>
+                <button type="button" aria-label={months ? "Next year" : "Next month"} onClick={() => move(1)} className="flex size-8 items-center justify-center rounded-full text-gray-700 transition-colors hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"><RiArrowRightSLine className="size-6" /></button>
               </div>
               {months ? (
                 <div className="grid grid-cols-3 gap-1 text-[14px]">
@@ -101,7 +101,7 @@ export function FxDate({ range = false, from, to = "", onChange, placeholder = "
           </div>
         </PopoverContent>
       </Popover>
-      {from && clearable ? <button type="button" aria-label="Clear dates" onClick={() => onChange("", "")} className="absolute inset-y-0 end-1 my-auto flex size-8 items-center justify-center rounded-full text-gray-500 hover:text-gray-900"><MdClose className="size-4" /></button> : null}
+      {from && clearable ? <button type="button" aria-label="Clear dates" onClick={() => onChange("", "")} className="absolute inset-y-0 end-1 my-auto flex size-8 items-center justify-center rounded-full text-gray-500 hover:text-gray-900"><RiCloseLine className="size-4" /></button> : null}
     </div>
   );
 }

@@ -163,7 +163,7 @@ const TableCaption = React.forwardRef<
       // base
       "mt-3 px-3 text-center text-sm",
       // text color
-      "text-gray-500 dark:text-gray-400",
+      "text-gray-500 dark:text-gray-500",
       className,
     )}
     {...props}

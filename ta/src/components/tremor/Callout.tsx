@@ -11,9 +11,8 @@ const calloutVariants = tv({
     variant: {
       default: [
         // text color
-        "text-blue-900 dark:text-blue-400 in-[html.bo:not(.dark)]:text-gray-900",
-        // background color (back office: the Foodics info box, light grey)
-        "bg-blue-50 dark:bg-blue-950/70 in-[html.bo:not(.dark)]:bg-gray-100",
+        "text-blue-900 dark:text-blue-400",
+        "bg-blue-50 dark:bg-blue-950/70",
       ],
       success: [
         // text color

@@ -1,7 +1,7 @@
+import { RiAddLine, RiCloseLine } from "@remixicon/react";
 import { TitleActions } from "@/components/shared/page-title";
 import { Card } from "@/components/tremor/Card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { MdAdd, MdClose } from "react-icons/md";
 import { BrandStoreFilters } from "../ui/BrandStore";
 import { inBS, useBrandStore } from "../ui/brand-store";
 import { Label } from "@/components/tremor/Label";
@@ -49,7 +49,7 @@ export default function DeliveryZonesPage() {
         <div className="flex flex-col gap-4 px-5 py-4 sm:px-6 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex flex-wrap items-center gap-2"><SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["deleted", "Deleted"]]} />
             {/* Foodics: brand and store beside the page title, Create Delivery Zone there too; no search box */}
-            <TitleActions><BrandStoreFilters brands={s.brands} stores={s.branches} {...bs} /><Button type="button" onClick={() => setEdit(null)} className="gap-2"><MdAdd className="size-5" />{document.documentElement.classList.contains("bo") ? "Create Delivery Zone" : "Add Delivery Zone"}</Button></TitleActions></div>
+            <TitleActions><BrandStoreFilters brands={s.brands} stores={s.branches} {...bs} /><Button type="button" onClick={() => setEdit(null)} className="gap-2"><RiAddLine className="size-5" />{document.documentElement.classList.contains("bo") ? "Create Delivery Zone" : "Add Delivery Zone"}</Button></TitleActions></div>
           <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center xl:w-auto in-[.bo]:hidden">
             <TInput type="search" className="flex-1 sm:w-64 sm:flex-initial" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} />
           </div>
@@ -127,7 +127,7 @@ function ZoneForm({ z, s, color, onClose }: { z: Row | null; s: S; color: (id?: 
             {z && <Button variant="destructive" type="button" className="sm:me-auto" onClick={async () => { if (await askYes("Delete this zone?", "Delete", true)) { await softDelete("zones", z.id); toast("Zone deleted"); onClose(); } }}>Delete</Button>}
             <Button variant="secondary" type="button" onClick={onClose}>Close</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
         </form>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 

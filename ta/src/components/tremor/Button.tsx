@@ -12,8 +12,6 @@ const buttonVariants = tv({
   base: [
     // base
     "relative inline-flex items-center justify-center whitespace-nowrap rounded-md border px-3 py-2 text-center text-sm font-medium shadow-xs transition-all duration-100 ease-in-out",
-    // back office: Foodics buttons (15px regular, no shadow)
-    "in-[.bo]:font-normal in-[.bo]:shadow-none in-[.bo]:leading-[22px]",
     // disabled
     "disabled:pointer-events-none disabled:shadow-none",
     // focus
@@ -22,23 +20,20 @@ const buttonVariants = tv({
   variants: {
     variant: {
       primary: [
-        "in-[.bo]:min-h-10",
         // border
         "border-transparent",
         // text color
         "text-white dark:text-white",
         // background color
-        // one shade darker than Tremor's blue so white text is readable; the ordering page keeps its exact brand colour
-        "bg-blue-600 in-[.order-app]:bg-blue-500",
+        "bg-blue-500 dark:bg-blue-500",
         // hover color
-        "hover:bg-blue-700 in-[.order-app]:hover:bg-blue-600",
+        "hover:bg-blue-600 dark:hover:bg-blue-600",
         // disabled
         "disabled:bg-blue-300 disabled:text-white",
         "dark:disabled:bg-blue-800 dark:disabled:text-blue-400",
       ],
       secondary: [
-        // border (back office: Foodics #aeaeb2 outline, 40px)
-        "border-gray-300 dark:border-gray-800 in-[html.bo:not(.dark)]:border-gray-400 in-[.bo]:min-h-10",
+        "border-gray-300 dark:border-gray-800",
         // text color
         "text-gray-900 dark:text-gray-50",
         // background color
@@ -78,7 +73,6 @@ const buttonVariants = tv({
         "dark:disabled:text-gray-600",
       ],
       destructive: [
-        "in-[.bo]:min-h-10",
         // text color
         "text-white",
         // border

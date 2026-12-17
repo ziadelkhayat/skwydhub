@@ -1,6 +1,6 @@
+import { RiAddLine, RiArrowLeftSLine, RiCloseLine, RiFileCopyLine, RiRefreshLine, RiSettings3Line } from "@remixicon/react";
 import { cx } from "@/components/tremor/utils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { MdAdd, MdClose, MdContentCopy, MdKeyboardArrowLeft, MdRefresh, MdSettings } from "react-icons/md";
 import { refClean } from "@/lib/ref";
 import { BrandStoreFilters } from "../ui/BrandStore";
 import { inBS, useBrandStore } from "../ui/brand-store";
@@ -82,7 +82,7 @@ export default function DevicesPage() {
         ]}
         toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ...DEV_TYPES]} />}
         tools={<FiltersButton F={F} onClear={() => setF({})} onClick={() => setFOpen(true)} />}
-        actions={<><BrandStoreFilters brands={s.brands} stores={s.branches} {...bs} /><Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setCreate(true)}><MdAdd className="size-4" />Create Device</Button></>}
+        actions={<><BrandStoreFilters brands={s.brands} stores={s.branches} {...bs} /><Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setCreate(true)}><RiAddLine className="size-4" />Create Device</Button></>}
         onRowClick={d => { openWin("/devices?id=" + d.id); }}
         rowActions={[...([{ label: "Open", onSelect: (d: any) => { openWin("/devices?id=" + d.id); } }])]}
         empty={<EmptyState text={all.length ? "No devices of this type." : "No devices yet"} />}
@@ -120,7 +120,7 @@ function DevicePage({ d, s, bName, back }: { d: Row; s: S; bName: (id?: string) 
         <div className="space-y-6">
           <Card className="flex flex-col gap-5 p-5 shadow-none lg:p-6 xl:flex-row xl:items-center xl:justify-between dark:border-gray-800">
             <div className="flex items-center gap-4">
-              <Button type="button" variant="secondary" className="aspect-square p-2 shrink-0" aria-label="Back" onClick={back}><MdKeyboardArrowLeft className="size-5" /></Button>
+              <Button type="button" variant="secondary" className="aspect-square p-2 shrink-0" aria-label="Back" onClick={back}><RiArrowLeftSLine className="size-5" /></Button>
               <div>
                 <h4 className="mb-1 text-lg font-semibold text-gray-900 dark:text-gray-50">{d.name}</h4>
                 <p className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400"><span className={"size-2 rounded-full " + (onl ? "bg-emerald-500" : "bg-gray-300 dark:bg-gray-600")} />
@@ -130,9 +130,9 @@ function DevicePage({ d, s, bName, back }: { d: Row; s: S; bName: (id?: string) 
             <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
               <span title={d.activatedAt ? "Activation code (already used: deactivate the device to get a new one)" : "Activation code (enter it on the tablet to activate)"}
                 className={"col-span-2 rounded-lg border px-3 py-2 text-center font-mono text-base tracking-[0.3em] " + (d.activatedAt ? "border-gray-200 text-gray-500 dark:text-gray-400 line-through dark:border-gray-800" : "border-blue-200 bg-blue-50 text-blue-600 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-500")}>{d.code || "——————"}</span>
-              <Button type="button" variant="secondary" onClick={sync} className="gap-2"><MdRefresh className="size-4.5" />Force Sync Data</Button>
-              <Button type="button" variant="secondary" onClick={() => setDlg("copy")} className="gap-2"><MdContentCopy className="size-4.5" />Copy Settings</Button>
-              <Button type="button" variant="secondary" onClick={() => setDlg("set")} className="gap-2"><MdSettings className="size-4.5" />Device Settings</Button>
+              <Button type="button" variant="secondary" onClick={sync} className="gap-2"><RiRefreshLine className="size-4.5" />Force Sync Data</Button>
+              <Button type="button" variant="secondary" onClick={() => setDlg("copy")} className="gap-2"><RiFileCopyLine className="size-4.5" />Copy Settings</Button>
+              <Button type="button" variant="secondary" onClick={() => setDlg("set")} className="gap-2"><RiSettings3Line className="size-4.5" />Device Settings</Button>
             </div>
           </Card>
           {/* the device opens on its edit fields (as an item does) */}
@@ -168,7 +168,7 @@ function Modal({ title, wide, onClose, footer, children }: { title: string; wide
         <DialogHeader className="pr-8"><DialogTitle>{title}</DialogTitle></DialogHeader>
         {children}
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">{footer}</div>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 
@@ -218,7 +218,7 @@ function EditDevice({ d, s, onClose, onDeactivate, inline }: { d: Row; s: S; onC
       <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
         <F l="Name" req><Input placeholder="e.g. Main cashier" value={name} onChange={e => setName(e.target.value)} /></F>
         <F l="Reference" req><div className="flex gap-3"><Input aria-label="Reference" value={ref} maxLength={20} onChange={e => setRef(refClean(e.target.value))} className="flex-1" />
-          <Button type="button" variant="secondary" aria-label="Generate a reference" onClick={() => setRef(devRef(s.devices.filter(x => x.id !== d.id)))} className="aspect-square p-2.5"><MdRefresh className="size-5" /></Button></div></F>
+          <Button type="button" variant="secondary" aria-label="Generate a reference" onClick={() => setRef(devRef(s.devices.filter(x => x.id !== d.id)))} className="aspect-square p-2.5"><RiRefreshLine className="size-5" /></Button></div></F>
         <F l="Type" full>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Type">{DEV_TYPES.map(([k, t]) => (
             <Toggle pressed={type === k} key={k} role="radio" aria-checked={type === k} onClick={() => setType(k)}

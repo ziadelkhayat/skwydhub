@@ -1,6 +1,5 @@
 import { Callout } from "@/components/tremor/Callout";
-import { type RemixiconComponentType } from "@remixicon/react";
-import { MdAdd, MdBlock, MdClose, MdDeleteOutline, MdDeliveryDining, MdKeyboardArrowDown, MdKeyboardArrowLeft, MdListAlt, MdLocalOffer, MdMonetizationOn, MdPercent, MdPerson, MdRestaurant, MdShoppingBag, MdStickyNote2 } from "react-icons/md";
+import { RiAddLine, RiArchive2Fill, RiArrowDownSLine, RiArrowLeftSLine, RiCloseLine, RiDeleteBinLine, RiEBike2Line, RiFileList3Line, RiForbidLine, RiMoneyDollarCircleLine, RiPercentLine, RiPriceTag3Line, RiRestaurant2Line, RiStickyNoteLine, RiUserLine, type RemixiconComponentType } from "@remixicon/react";
 import { askYes } from "../ui/confirm-lib";
 import { Card } from "@/components/tremor/Card";
 import { SelectNative } from "@/components/tremor/SelectNative";
@@ -393,16 +392,16 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
         <aside className="flex h-full flex-col bg-white shadow-xs dark:bg-gray-950" style={{ width: CC_AREA.cartW }}>
           {/* a fixed height: the cart doesn't move when the order's details show or go */}
           <div className="flex h-[58px] shrink-0 items-start gap-2 overflow-hidden px-4 pt-3 text-base">
-            <Button type="button" variant="ghost" aria-label={tr("Back to Call Center")} onClick={onClose} className="-ms-1.5 -mt-1 shrink-0 p-2 text-gray-500 dark:text-gray-400"><MdKeyboardArrowLeft className="size-5 rtl:-scale-x-100" aria-hidden="true" /></Button>
-            {(prevO ? prevO.type : type) === "delivery" ? <MdDeliveryDining className="mt-0.5 size-5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /> : <MdShoppingBag className="mt-0.5 size-5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />}
+            <Button type="button" variant="ghost" aria-label={tr("Back to Call Center")} onClick={onClose} className="-ms-1.5 -mt-1 shrink-0 p-2 text-gray-500 dark:text-gray-400"><RiArrowLeftSLine className="size-5 rtl:-scale-x-100" aria-hidden="true" /></Button>
+            {(prevO ? prevO.type : type) === "delivery" ? <RiEBike2Line className="mt-0.5 size-5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /> : <RiArchive2Fill className="mt-0.5 size-5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />}
             <div className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">{/* the order type, with the order's status under it */}
             <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5">
               {/* the order type: Pickup or Delivery */}
               {prevO ? <><span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{prevO.type === "delivery" ? tr("Delivery") : prevO.type === "dinein" ? tr("In Store") : tr("Pickup")}</span></>
                 : typeLocked ? <span className="text-lg font-semibold text-gray-900 dark:text-gray-50">{type === "delivery" ? tr("Delivery") : tr("Pickup")}</span>
                 : <Popover open={typeOpen} onOpenChange={setTypeOpen}>
-                  <PopoverTrigger asChild><Button type="button" variant="ghost" className="-my-1.5 h-9 gap-1 px-2 text-lg font-semibold -outline-offset-2">{type === "delivery" ? tr("Delivery") : tr("Pickup")}<MdKeyboardArrowDown className="size-4 text-gray-500 dark:text-gray-400" aria-hidden="true" /></Button></PopoverTrigger>
-                  <PopoverContent align="start" sideOffset={6} className="w-48 space-y-0.5 p-1">{([["pickup", tr("Pickup"), MdShoppingBag], ["delivery", tr("Delivery"), MdDeliveryDining]] as const).map(([k, t, Ic]) => <Button key={k} type="button" variant="ghost" onClick={() => { setTypeOpen(false); if (k !== type) { setType(k); reprice(branch, k); } if (k === "delivery") setDlg("cust"); }}
+                  <PopoverTrigger asChild><Button type="button" variant="ghost" className="-my-1.5 h-9 gap-1 px-2 text-lg font-semibold -outline-offset-2">{type === "delivery" ? tr("Delivery") : tr("Pickup")}<RiArrowDownSLine className="size-4 text-gray-500 dark:text-gray-400" aria-hidden="true" /></Button></PopoverTrigger>
+                  <PopoverContent align="start" sideOffset={6} className="w-48 space-y-0.5 p-1">{([["pickup", tr("Pickup"), RiArchive2Fill], ["delivery", tr("Delivery"), RiEBike2Line]] as const).map(([k, t, Ic]) => <Button key={k} type="button" variant="ghost" onClick={() => { setTypeOpen(false); if (k !== type) { setType(k); reprice(branch, k); } if (k === "delivery") setDlg("cust"); }}
                     className={cx("h-9 w-full justify-start gap-2 px-2.5", k === type && "bg-blue-50 text-blue-600 hover:bg-blue-50 dark:bg-blue-400/10 dark:text-blue-500 hover:dark:bg-blue-400/10")}>
                     <Ic className="size-4" aria-hidden="true" />{t}</Button>)}</PopoverContent></Popover>}
             </div>
@@ -424,7 +423,7 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
           {/* the customer: their name and phone; a tap opens their details (phone, name, source, brand and store, address, history) */}
           <div className="flex h-[68px] shrink-0 items-center border-b border-gray-200 px-4 dark:border-gray-800">
             <Button type="button" variant="secondary" onClick={() => setDlg("cust")} className="h-12 w-full justify-start gap-3 px-3 text-start">
-              <MdPerson className="size-5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />
+              <RiUserLine className="size-5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />
               {custShown.name || custShown.phone ? <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-blue-600 dark:text-blue-500">{custShown.name || ltr(custShown.phone)}</span>{custShown.name && custShown.phone ? <span className="block truncate text-xs text-gray-500 dark:text-gray-400">{ltr(custShown.phone)}</span> : null}</span>
                 : <span className="text-sm text-gray-500 dark:text-gray-400">{tr("Add customer")}</span>}
             </Button>
@@ -453,7 +452,7 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
               </Button>
               {!ro ? <div className="flex shrink-0 items-center gap-2">{/* spaced like every − n + */}
                 <Button type="button" variant="secondary" aria-label={+i.qty <= 1 ? tr("Remove {x}", { x: iNm(i) }) : tr("Less")} onClick={() => setCart(c => +i.qty <= 1 ? c.filter((_, j) => j !== ix) : c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty - 1 }) : x))}
-                  className={cx("size-8 p-0 text-base", +i.qty <= 1 && "text-red-600 dark:text-red-500")}>{+i.qty <= 1 ? <MdDeleteOutline className="size-4" aria-hidden="true" /> : "−"}</Button>
+                  className={cx("size-8 p-0 text-base", +i.qty <= 1 && "text-red-600 dark:text-red-500")}>{+i.qty <= 1 ? <RiDeleteBinLine className="size-4" aria-hidden="true" /> : "−"}</Button>
                 <span className="min-w-7 text-center text-base font-semibold tabular-nums text-gray-900 dark:text-gray-50">{i.qty}</span>
                 <Button type="button" variant="secondary" aria-label={tr("More")} onClick={() => setCart(c => c.map((x, j) => j === ix ? reDisc({ ...x, qty: +x.qty + 1 }) : x))} className="size-8 p-0 text-base">+</Button>
               </div> : <span className="text-sm font-semibold text-gray-500 dark:text-gray-400">{i.qty}</span>}
@@ -481,12 +480,12 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
             <div className="pt-2">
                 <div className="flex gap-2 [&>button]:h-10">
                   {/* a past order in the cart: clear it, or reorder it */}
-                  {prevO && <><Button type="button" variant="secondary" aria-label={tr("Clear cart")} className="gap-2 w-10 shrink-0 p-0 text-red-600 dark:text-red-500" onClick={() => setPrevO(null)}><MdDeleteOutline className="size-5" aria-hidden="true" /></Button>
+                  {prevO && <><Button type="button" variant="secondary" aria-label={tr("Clear cart")} className="gap-2 w-10 shrink-0 p-0 text-red-600 dark:text-red-500" onClick={() => setPrevO(null)}><RiDeleteBinLine className="size-5" aria-hidden="true" /></Button>
                     {!o && <Button type="button" className="gap-2 flex-1 justify-between px-4" onClick={async () => { const r = prevO; setPrevO(null); setHist(false); setDlg(""); await reorderPast(r); }}><span>{tr("Reorder")}</span><span className="tabular-nums">{money(+prevO.total || 0)}</span></Button>}</>}
                   {!prevO && (!o || o.status === "draft") && <>{cart.length ? <Button type="button" variant={sureClear ? "destructive" : "secondary"} aria-label={sureClear ? tr("Tap again to clear the cart") : tr("Clear cart")} onClick={() => { if (!sureClear) { setSureClear(true); setTimeout(() => setSureClear(false), 3000); return; } setCart([]); setSureClear(false);
                       // as the POS clear: the order discount, charges and tags go too; the customer, address, store, type and source stay (the same call)
                       setDisc(0); setDiscType("pct"); setDiscName(""); setDiscPicks([]); setChg(null); setOpen({}); setTags(o ? [] : null); }}
-                      className={cx("shrink-0", sureClear ? "w-24" : "w-10 p-0 text-red-600 dark:text-red-500")}>{sureClear ? tr("Clear?") : <MdDeleteOutline className="size-5" aria-hidden="true" />}</Button> : null}
+                      className={cx("shrink-0", sureClear ? "w-24" : "w-10 p-0 text-red-600 dark:text-red-500")}>{sureClear ? tr("Clear?") : <RiDeleteBinLine className="size-5" aria-hidden="true" />}</Button> : null}
                     <Button type="button" variant="secondary" className="flex-1" disabled={busy} onClick={() => save("draft")}>{tr("Save Draft")}</Button>
                     <Button type="button" className="gap-2 flex-[2] justify-between px-4" disabled={busy || !cart.length || !sendReady} onClick={() => save("pending")}><span>{busy ? tr("Sending…") : tr("Send Order")}</span><span className="tabular-nums">{money(calc.total)}</span></Button></>}
                   {!prevO && o?.status === "draft" && <Button type="button" variant="destructive" disabled={busy} onClick={async () => { setBusy(true); try { const { data, error } = await sb.from("orders").delete().eq("id", o.id).eq("status", "draft").select("id"); if (error) throw error; if (!data?.length) return toast(tr("This order isn't a draft anymore."), "error"); toast(tr("Draft cancelled")); onClose(); } catch { toast(tr("Couldn't cancel the draft."), "error"); } finally { setBusy(false); } }}>{tr("Cancel Draft")}</Button>}
@@ -503,8 +502,8 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
           {/* the top buttons: square, 8 across, as on the POS */}
           {/* as on the POS (same colour and order): Void when accepted / Cancel when sent, then Discount, Charges, Notes, Tags; a done order (or one waiting for the store): Tags only */}
           {/* every top button always shows in the same place: Void (Cancel on a pending order), Discount, Charges, Notes, Tags; the ones that can't be used now are greyed out */}
-          <div className="flex items-center gap-2">{([[o?.status === "pending" ? "cancel" : "void", o?.status === "pending" ? tr("Cancel") : tr("Void"), MdBlock, false, !ro && ["active", "pending"].includes(o?.status)],
-              ["disc", tr("Discount"), MdPercent, hasDisc, !ro && ccCanDisc], ["chg", tr("Charges"), MdMonetizationOn, !!chg?.size, !ro && cart.length > 0], ["notes", tr("Notes"), MdStickyNote2, !!(notes || rnotes), !ro && cart.length > 0], ["tags", tr("Tags"), MdLocalOffer, !!tags?.length, true]] as [typeof dlg, string, RemixiconComponentType, boolean, boolean][]).filter(z => z[4]).map(([k, t, Ic, on, can]) =>   // only the buttons that can be pressed now show
+          <div className="flex items-center gap-2">{([[o?.status === "pending" ? "cancel" : "void", o?.status === "pending" ? tr("Cancel") : tr("Void"), RiForbidLine, false, !ro && ["active", "pending"].includes(o?.status)],
+              ["disc", tr("Discount"), RiPercentLine, hasDisc, !ro && ccCanDisc], ["chg", tr("Charges"), RiMoneyDollarCircleLine, !!chg?.size, !ro && cart.length > 0], ["notes", tr("Notes"), RiStickyNoteLine, !!(notes || rnotes), !ro && cart.length > 0], ["tags", tr("Tags"), RiPriceTag3Line, !!tags?.length, true]] as [typeof dlg, string, RemixiconComponentType, boolean, boolean][]).filter(z => z[4]).map(([k, t, Ic, on, can]) =>   // only the buttons that can be pressed now show
             <Button key={k} type="button" variant="secondary" disabled={busy || !can} onClick={() => { if (k === "disc" && !cart.length && !hasDisc) { setErr(tr("Add items to the cart first.")); return; } setLine(null); closeItemWin(); setLineBar(null); if (k === "disc") setDiscSel([]); setDlg(k); }} className={cx("gap-1.5", on && can && "border-blue-500 text-blue-600 dark:border-blue-500 dark:text-blue-400")}>
               <Ic className="size-4" aria-hidden="true" />{t}</Button>)}
             {/* the brand and the store, chosen here (top right, stacked in the last two columns) */}
@@ -515,12 +514,12 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
           <div ref={menuBox} className="flex min-h-0 flex-1 flex-col">
               {!branch || (D.brands.length && !brand) ? <Callout className="m-auto" title={tr("Choose the brand and the store at the top right to see the menu")} /> : ro ? <p className="m-auto text-center text-sm text-gray-500 dark:text-gray-400">{tr("This order can't be changed here.")}</p> : <>
               <div className="mb-2.5 flex gap-2.5"><Input type="search" className="flex-1" placeholder={tr("Search items")} aria-label={tr("Search items")} value={q} onChange={e => setQ(e.target.value)} />
-                {q ? <Button type="button" variant="secondary" className="gap-1.5" onClick={() => setQ("")}><MdClose className="size-4" aria-hidden="true" />{tr("Close")}</Button> : null}</div>
+                {q ? <Button type="button" variant="secondary" className="gap-1.5" onClick={() => setQ("")}><RiCloseLine className="size-4" aria-hidden="true" />{tr("Close")}</Button> : null}</div>
               {/* categories as tiles; a category opens its items with Back (search shows matching items from every category) */}
               {!q.trim() && !cat ? <TileGrid onSwipe={swipeCat}>{cats.map(c => { return (
                 <MenuTile key={c.id} img={c.imageUrl} name={nm(c)} sub="" onClick={() => setCat(c.id)} />); })}
                 {!cats.length && <p className="col-span-full py-10 text-center text-sm text-gray-500 dark:text-gray-400">{tr("No categories on this menu.")}</p>}</TileGrid> :
-              <TileGrid onSwipe={swipeCat}>{!q.trim() && cat && <Card asChild className="flex h-full min-h-0 snap-start flex-col items-center justify-center gap-1.5 rounded-md p-0 text-sm font-medium text-blue-600 hover:bg-gray-50 dark:text-blue-500 dark:hover:bg-gray-900"><button type="button" onClick={() => setCat("")}><MdKeyboardArrowLeft className="size-6 rtl:-scale-x-100" aria-hidden="true" />{tr("Back")}</button></Card>}
+              <TileGrid onSwipe={swipeCat}>{!q.trim() && cat && <Card asChild className="flex h-full min-h-0 snap-start flex-col items-center justify-center gap-1.5 rounded-md p-0 text-sm font-medium text-blue-600 hover:bg-gray-50 dark:text-blue-500 dark:hover:bg-gray-900"><button type="button" onClick={() => setCat("")}><RiArrowLeftSLine className="size-6 rtl:-scale-x-100" aria-hidden="true" />{tr("Back")}</button></Card>}
                 {shown.map(p => { const oos = D.oosOf(p);
                   return <MenuTile key={p.id} img={p.imageUrl} name={nm(p)} disabled={oos} sub={oos ? "Out" : (p.variants || []).length ? tr("Choose") : money(D.price(p))} onClick={() => addProduct(p)} />; })}
                 {!shown.length && <p className="col-span-full py-10 text-center text-sm text-gray-500 dark:text-gray-400">{tr("No items here.")}</p>}</TileGrid>}
@@ -528,7 +527,7 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
           </div>
         </main>
       </div>
-      {dlg === "cust" && <Panel area={CC_AREA} cartOpen icon={MdPerson} title={tr("Customer Details")} onClose={custCancel} action={<Button disabled={!custOk || locked || !snapV || JSON.stringify({ cc, num, name, source, brand, branch, addr, addrIx }) === snapV} onClick={() => setDlg("")} className="shrink-0 gap-2">{tr("Save")}</Button>}>
+      {dlg === "cust" && <Panel area={CC_AREA} cartOpen icon={RiUserLine} title={tr("Customer Details")} onClose={custCancel} action={<Button disabled={!custOk || locked || !snapV || JSON.stringify({ cc, num, name, source, brand, branch, addr, addrIx }) === snapV} onClick={() => setDlg("")} className="shrink-0 gap-2">{tr("Save")}</Button>}>
         <div className="grid grid-cols-2 gap-4">
               {/* the customer's phone and name, then the order source, brand and store; the delivery address is under both boxes */}
               <Card className="space-y-3 p-4">
@@ -555,7 +554,7 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
                 </Card>; })()}
               {/* past orders, as on the POS: tap one to see it in the cart, with Reorder and a bin to clear it */}
               {/* every past order of this customer: a button opens Orders History (tiles); a tap shows the order in the cart */}
-              {cust && histOf(past).length > 0 && <Button variant="secondary" type="button" className="gap-2 w-full justify-between" onClick={() => setHist(true)}><span className="flex items-center gap-2"><MdListAlt className="size-4" aria-hidden="true" />{tr("Orders History")}</span><span className="text-gray-500 dark:text-gray-400">{histOf(past).length}</span></Button>}
+              {cust && histOf(past).length > 0 && <Button variant="secondary" type="button" className="gap-2 w-full justify-between" onClick={() => setHist(true)}><span className="flex items-center gap-2"><RiFileList3Line className="size-4" aria-hidden="true" />{tr("Orders History")}</span><span className="text-gray-500 dark:text-gray-400">{histOf(past).length}</span></Button>}
               {!cust && <p className="text-sm text-gray-500 dark:text-gray-400">{tr("Type the customer's phone to see their orders and details.")}</p>}
               </Card>
               {type === "delivery" && <Card className="col-span-2 space-y-3 p-4">
@@ -565,9 +564,9 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
                 {!!(cust?.addresses || []).length && !(locked && o?.address) && <Popover open={addrOpen} onOpenChange={setAddrOpen}>
                   <PopoverTrigger asChild>
                     <Button type="button" variant="secondary" className="min-h-12 w-full justify-start gap-3 px-3 py-1.5 text-start font-normal">
-                      {addrIx == null ? <span className="flex flex-1 items-center gap-2 text-sm font-medium text-blue-600 dark:text-blue-500"><MdAdd className="size-4" aria-hidden="true" />{tr("New address")}</span>
+                      {addrIx == null ? <span className="flex flex-1 items-center gap-2 text-sm font-medium text-blue-600 dark:text-blue-500"><RiAddLine className="size-4" aria-hidden="true" />{tr("New address")}</span>
                         : (() => { const x = addrSplit(cust.addresses[addrIx]?.address); return <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{x.label || tr("Address {n}", { n: addrIx + 1 })}</span><span className="block truncate text-xs text-gray-500 dark:text-gray-400">{addrJoin({ ...x, label: "" })}</span></span>; })()}
-                      <MdKeyboardArrowDown className="size-4 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />
+                      <RiArrowDownSLine className="size-4 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent align="start" sideOffset={6} className="w-[var(--radix-popover-trigger-width)] space-y-0.5 p-1">
@@ -576,9 +575,9 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
                         <Button type="button" variant="ghost" className="h-auto min-w-0 flex-1 flex-col items-start rounded px-2 py-1 text-start font-normal" onClick={() => { setAddrIx(i); setAddr(x); setAddrOpen(false); }}>
                           <span className="block text-sm font-semibold text-gray-900 dark:text-gray-50">{x.label || tr("Address {n}", { n: i + 1 })}</span>
                           <span className="block w-full truncate text-xs text-gray-500 dark:text-gray-400">{addrJoin({ ...x, label: "" })}</span></Button>
-                        {!ro && <Button variant="secondary" type="button" aria-label={tr("Delete address")} className="gap-2 shrink-0 p-2 text-red-600 dark:text-red-500" onClick={() => { setAddrOpen(false); void delAddr(i); }}><MdDeleteOutline className="size-4" aria-hidden="true" /></Button>}
+                        {!ro && <Button variant="secondary" type="button" aria-label={tr("Delete address")} className="gap-2 shrink-0 p-2 text-red-600 dark:text-red-500" onClick={() => { setAddrOpen(false); void delAddr(i); }}><RiDeleteBinLine className="size-4" aria-hidden="true" /></Button>}
                       </div>; })}
-                    <Button type="button" variant="ghost" onClick={() => { setAddrIx(null); setAddr(addrSplit("")); setAddrOpen(false); }} className="h-9 w-full justify-start gap-2 px-2.5 text-blue-600 dark:text-blue-500"><MdAdd className="size-4" aria-hidden="true" />{tr("New address")}</Button>
+                    <Button type="button" variant="ghost" onClick={() => { setAddrIx(null); setAddr(addrSplit("")); setAddrOpen(false); }} className="h-9 w-full justify-start gap-2 px-2.5 text-blue-600 dark:text-blue-500"><RiAddLine className="size-4" aria-hidden="true" />{tr("New address")}</Button>
                   </PopoverContent>
                 </Popover>}
                 {/* the address lines: labels inside the boxes, required ones with a red star (and a red border while empty) */}
@@ -588,7 +587,7 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
               </Card>}
         </div></Panel>}
       {/* Orders History: every past order of the customer in tiles, full screen over the menu (the cart stays in view), with Back; a tap shows the order in the cart */}
-      {hist && <Panel area={CC_AREA} cartOpen back="Back" icon={MdListAlt} title={tr("Orders History")} onClose={() => setHist(false)}>
+      {hist && <Panel area={CC_AREA} cartOpen back="Back" icon={RiFileList3Line} title={tr("Orders History")} onClose={() => setHist(false)}>
         <HistoryGrid list={past} money={money} onPick={r => setPrevO(r)} on={prevO?.id} top={r => [s!.branches.find(b => b.id === r.branch_id)?.name || "", s!.brands.find(b => b.id === r.brand_id)?.name || ""]} /></Panel>}
         {line != null && cart[line] && <LineDlg it={cart[line]} name={iNm(cart[line])} onClose={() => setLine(null)} onRemove={() => { setCart(c => c.filter((_, j) => j !== line)); setLine(null); }} onSave={x => { setCart(c => c.map((y, j) => j === line ? reDisc(x) : y)); setLine(null); }} />}
         {/* the POS windows over the menu (the cart stays in view): Discount, Charges, Notes */}
@@ -629,8 +628,8 @@ function CallCenterOrder({ order, onClose, init, onNav }: { order: any; onClose:
 function LineDlg({ it, name, onClose, onSave, onRemove }: { it: any; name: string; onClose: () => void; onSave: (x: any) => void; onRemove: () => void }) {
   const [note, setNote] = useState(it.note || ""), q = +it.qty || 1, line = (+it.price || 0) * q;   // the quantity is changed in the cart (− n +), not here
   const same = q === (+it.qty || 1) && note.trim() === (it.note || "").trim();
-  return <Panel area={CC_AREA} cartOpen icon={MdRestaurant} title={name} onClose={onClose}
-    action={<><Button type="button" variant="destructive" className="shrink-0 gap-2" onClick={onRemove}><MdDeleteOutline className="size-4" aria-hidden="true" />{tr("Remove item")}</Button>
+  return <Panel area={CC_AREA} cartOpen icon={RiRestaurant2Line} title={name} onClose={onClose}
+    action={<><Button type="button" variant="destructive" className="shrink-0 gap-2" onClick={onRemove}><RiDeleteBinLine className="size-4" aria-hidden="true" />{tr("Remove item")}</Button>
       <Button disabled={same} onClick={() => { const x: any = { ...it, qty: q, note: note.trim() }; if (!x.note) delete x.note;
         // the note reaches the kitchen ticket through mods, as on the POS: the options text (an old note taken out), then the new note
         x.mods = modLabel(baseMods(it.mods), x.note); if (!x.mods) delete x.mods; onSave(x); }} className="shrink-0 gap-2">Save · {money(line)}</Button></>}>
@@ -661,7 +660,7 @@ function TileGrid({ children, onSwipe }: { children: React.ReactNode; onSwipe?: 
 // a menu tile as on the POS: the photo (or a bowl) on top, the name centred under it (3 lines at most), the price in blue
 function MenuTile({ img, name, sub, disabled, onClick }: { img?: string; name: string; sub: string; disabled?: boolean; onClick: () => void }) {
   return <Card asChild className="flex h-full min-h-0 snap-start flex-col overflow-hidden rounded-md p-0 text-center transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-gray-900"><button type="button" disabled={disabled} onClick={onClick} aria-label={name + (sub ? ", " + sub : "")}>
-    <span className="flex min-h-0 w-full flex-1 items-center justify-center bg-gray-50 dark:bg-gray-900">{img ? <img src={img} alt="" className="size-full object-cover" /> : <MdRestaurant className="size-6 text-gray-500 dark:text-gray-400" aria-hidden="true" />}</span>
+    <span className="flex min-h-0 w-full flex-1 items-center justify-center bg-gray-50 dark:bg-gray-900">{img ? <img src={img} alt="" className="size-full object-cover" /> : <RiRestaurant2Line className="size-6 text-gray-500 dark:text-gray-400" aria-hidden="true" />}</span>
     <span className={cx("flex shrink-0 flex-col justify-between px-2 pb-2 pt-1.5", sub ? "h-[88px]" : "h-[68px]")}>
       <span className="line-clamp-3 text-sm font-medium leading-[18px] text-gray-900 dark:text-gray-50">{name}</span>
       {sub ? <span className={cx("truncate text-sm font-semibold", sub === "Out" ? "text-red-600" : "text-blue-600 dark:text-blue-500")}>{sub === "Out" ? tr("Out of stock") : sub}</span> : null}</span>

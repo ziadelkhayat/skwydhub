@@ -8,22 +8,17 @@ import { cx } from "./utils"
 import { focusInput } from "./utils"
 import { focusRing } from "./utils"
 import { hasErrorInput } from "./utils"
-import { boIcon } from "@/lib/boIcon";
-import { MdSearch, MdVisibility, MdVisibilityOff } from "react-icons/md";
-const BoEyeFill = boIcon(RiEyeFill, MdVisibility);
-const BoEyeOffFill = boIcon(RiEyeOffFill, MdVisibilityOff);
-const BoSearchLine = boIcon(RiSearchLine, MdSearch);
 
 const inputStyles = tv({
   base: [
     // base
-    "relative block w-full appearance-none rounded-md border px-2.5 py-2 shadow-xs outline-hidden transition sm:text-sm in-[.bo]:min-h-10 in-[.bo]:leading-[22px] in-[html.bo:not(.dark)]:border-gray-400 in-[.bo]:shadow-none",
+    "relative block w-full appearance-none rounded-md border px-2.5 py-2 shadow-xs outline-hidden transition sm:text-sm",
     // border color
     "border-gray-300 dark:border-gray-800",
     // text color
     "text-gray-900 dark:text-gray-50",
     // placeholder color
-    "placeholder-gray-500 dark:placeholder-gray-400",
+    "placeholder-gray-400 dark:placeholder-gray-500",
     // background color
     "bg-white dark:bg-gray-950",
     // disabled
@@ -99,10 +94,10 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
               // base
               "pointer-events-none absolute bottom-0 start-2 flex h-full items-center justify-center",
               // text color
-              "text-gray-500 dark:text-gray-400",
+              "text-gray-400 dark:text-gray-600",
             )}
           >
-            <BoSearchLine
+            <RiSearchLine
               className="size-[1.125rem] shrink-0"
               aria-hidden="true"
             />
@@ -120,7 +115,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                 // base
                 "h-fit w-fit rounded-xs outline-hidden transition-all",
                 // text
-                "text-gray-500 dark:text-gray-400",
+                "text-gray-400 dark:text-gray-600",
                 // hover
                 "hover:text-gray-500 dark:hover:text-gray-500",
                 focusRing,
@@ -134,9 +129,9 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                 {typeState === "password" ? "Show password" : "Hide password"}
               </span>
               {typeState === "password" ? (
-                <BoEyeFill aria-hidden="true" className="size-5 shrink-0" />
+                <RiEyeFill aria-hidden="true" className="size-5 shrink-0" />
               ) : (
-                <BoEyeOffFill aria-hidden="true" className="size-5 shrink-0" />
+                <RiEyeOffFill aria-hidden="true" className="size-5 shrink-0" />
               )}
             </button>
           </div>

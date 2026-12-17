@@ -1,5 +1,6 @@
 // Shared bits for the Skwyd pages, built only from Tremor Raw parts: a card (or titled settings section),
 // a label/value pair and a form row (Tremor Label over one field).
+import { RiInformationLine } from "@remixicon/react";
 import { Children, cloneElement, isValidElement, useId, type ReactElement, type ReactNode } from "react";
 import { Card as TremorCard } from "@/components/tremor/Card";
 import { Input } from "@/components/tremor/Input";
@@ -10,7 +11,6 @@ import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
 import { Section } from "./Section";
 import { Tooltip } from "@/components/tremor/Tooltip";
-import { MdInfoOutline } from "react-icons/md";
 
 /** Tremor Card; with a title it is a template settings section (title on the left, the card on the right) */
 export const Card = ({ title, action, desc, children, className }: { title?: string; action?: ReactNode; desc?: ReactNode; children: ReactNode; className?: string }) =>
@@ -40,7 +40,7 @@ export function F({ l, req, help, full, children }: { l: string; req?: boolean; 
     <div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>
       {/* back office: Foodics keeps a field's help behind a grey ⓘ beside the label (shown on hover or tap) */}
       {bo && help ? <div className="mb-1.5 flex items-center gap-1.5"><Label htmlFor={id} className="block font-medium">{l}{req && <span className="text-red-600 dark:text-red-500">*</span>}</Label>
-        <Tooltip content={help} side="top" asChild className="max-w-xs"><button type="button" aria-label={help} className="inline-flex text-gray-500 dark:text-gray-400"><MdInfoOutline className="size-4" aria-hidden="true" /></button></Tooltip></div>
+        <Tooltip content={help} side="top" asChild className="max-w-xs"><button type="button" aria-label={help} className="inline-flex text-gray-500 dark:text-gray-400"><RiInformationLine className="size-4" aria-hidden="true" /></button></Tooltip></div>
         : <Label htmlFor={id} className="mb-1.5 block font-medium">{l}{req && <span className="text-red-600 dark:text-red-500">{bo ? "*" : " *"}</span>}</Label>}{kid}
       {help && !bo && <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">{help}</p>}
     </div>);

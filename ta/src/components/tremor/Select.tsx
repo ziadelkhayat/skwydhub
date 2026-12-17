@@ -12,12 +12,6 @@ import {
 import { cx } from "./utils"
 import { focusInput } from "./utils"
 import { hasErrorInput } from "./utils"
-import { boIcon } from "@/lib/boIcon";
-import { MdArrowDropDown, MdCheck, MdKeyboardArrowDown, MdKeyboardArrowUp } from "react-icons/md";
-const BoArrowDownSLine = boIcon(RiArrowDownSLine, MdKeyboardArrowDown);
-const BoArrowUpSLine = boIcon(RiArrowUpSLine, MdKeyboardArrowUp);
-const BoCheckLine = boIcon(RiCheckLine, MdCheck);
-const BoExpandUpDownLine = boIcon(RiExpandUpDownLine, MdArrowDropDown);
 
 const Select = SelectPrimitives.Root
 Select.displayName = "Select"
@@ -31,13 +25,13 @@ SelectValue.displayName = "SelectValue"
 const selectTriggerStyles = [
   cx(
     // base
-    "group/trigger flex w-full select-none items-center justify-between gap-2 truncate rounded-md border px-3 py-2 shadow-xs outline-hidden transition sm:text-sm in-[.bo]:min-h-10 in-[html.bo:not(.dark)]:border-gray-400 in-[.bo]:shadow-none",
+    "group/trigger flex w-full select-none items-center justify-between gap-2 truncate rounded-md border px-3 py-2 shadow-xs outline-hidden transition sm:text-sm",
     // border color
     "border-gray-300 dark:border-gray-800",
     // text color
     "text-gray-900 dark:text-gray-50",
     // placeholder
-    "data-placeholder:text-gray-500 dark:data-placeholder:text-gray-400",
+    "data-placeholder:text-gray-500 dark:data-placeholder:text-gray-500",
     // background color
     "bg-white dark:bg-gray-950",
     // hover
@@ -70,12 +64,12 @@ const SelectTrigger = React.forwardRef<
     >
       <span className="truncate">{children}</span>
       <SelectPrimitives.Icon asChild>
-        <BoExpandUpDownLine
+        <RiExpandUpDownLine
           className={cx(
             // base
             "size-4 shrink-0",
             // text color
-            "text-gray-500 dark:text-gray-400",
+            "text-gray-400 dark:text-gray-600",
             // disabled
             "group-data-disabled/trigger:text-gray-300 dark:group-data-disabled/trigger:text-gray-600",
           )}
@@ -99,7 +93,7 @@ const SelectScrollUpButton = React.forwardRef<
     )}
     {...props}
   >
-    <BoArrowUpSLine className="size-3 shrink-0" aria-hidden="true" />
+    <RiArrowUpSLine className="size-3 shrink-0" aria-hidden="true" />
   </SelectPrimitives.ScrollUpButton>
 ))
 SelectScrollUpButton.displayName = SelectPrimitives.ScrollUpButton.displayName
@@ -116,7 +110,7 @@ const SelectScrollDownButton = React.forwardRef<
     )}
     {...props}
   >
-    <BoArrowDownSLine className="size-3 shrink-0" aria-hidden="true" />
+    <RiArrowDownSLine className="size-3 shrink-0" aria-hidden="true" />
   </SelectPrimitives.ScrollDownButton>
 ))
 SelectScrollDownButton.displayName =
@@ -142,7 +136,7 @@ const SelectContent = React.forwardRef<
         ref={forwardedRef}
         className={cx(
           // base
-          "relative z-50 overflow-hidden rounded-md border shadow-xl shadow-black/[2.5%] in-[html.bo:not(.dark)]:border-transparent in-[.bo]:shadow-(--shadow-fx)",
+          "relative z-50 overflow-hidden rounded-md border shadow-xl shadow-black/[2.5%]",
           // widths
           "min-w-[calc(var(--radix-select-trigger-width)-2px)] max-w-[95vw]",
           // heights
@@ -193,7 +187,7 @@ const SelectGroupLabel = React.forwardRef<
       // base
       "px-3 py-2 text-xs font-medium tracking-wide",
       // text color
-      "text-gray-500 dark:text-gray-400",
+      "text-gray-500 dark:text-gray-500",
       className,
     )}
     {...props}
@@ -211,7 +205,7 @@ const SelectItem = React.forwardRef<
       ref={forwardedRef}
       className={cx(
         // base
-        "grid cursor-pointer grid-cols-[1fr_20px] gap-x-2 rounded-sm px-3 py-2 outline-hidden transition-colors data-[state=checked]:font-semibold sm:text-sm in-[.bo]:sm:text-base",
+        "grid cursor-pointer grid-cols-[1fr_20px] gap-x-2 rounded-sm px-3 py-2 outline-hidden transition-colors data-[state=checked]:font-semibold sm:text-sm",
         // text color
         "text-gray-900 dark:text-gray-50",
         // disabled
@@ -228,7 +222,7 @@ const SelectItem = React.forwardRef<
         {children}
       </SelectPrimitives.ItemText>
       <SelectPrimitives.ItemIndicator>
-        <BoCheckLine
+        <RiCheckLine
           className="size-5 shrink-0 text-gray-800 dark:text-gray-200"
           aria-hidden="true"
         />

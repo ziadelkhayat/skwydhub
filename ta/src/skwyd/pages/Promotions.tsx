@@ -1,5 +1,5 @@
+import { RiAddLine, RiBox3Line, RiCloseLine, RiMoneyDollarCircleLine, RiPriceTag3Line, RiStarLine, RiTruckLine } from "@remixicon/react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { MdAdd, MdClose, MdInventory2, MdLocalOffer, MdLocalShipping, MdMonetizationOn, MdStarOutline } from "react-icons/md";
 import { Card as TCard } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { DataTable } from "@/components/tremor/data-table/DataTable";
@@ -32,8 +32,8 @@ import { PageHead } from "../ui/Record";
 import { Section } from "../ui/Section";
 import { PickMany } from "../ui/PickMany";
 
-const TYPES: [string, string, React.ReactNode][] = [["freedel", "Free Delivery", <MdLocalShipping key="freedel" className="size-6" />], ["disc", "Discount", <MdMonetizationOn key="disc" className="size-6" />], ["bxgy", "Buy X Get Y", <MdStarOutline key="bxgy" className="size-6" />],
-  ["freeitem", "Free Item", <MdStarOutline key="freeitem" className="size-6" />], ["itemdisc", "Items Discount", <MdLocalOffer key="itemdisc" className="size-6" />], ["bundle", "Meal Bundle", <MdInventory2 key="bundle" className="size-6" />]];
+const TYPES: [string, string, React.ReactNode][] = [["freedel", "Free Delivery", <RiTruckLine key="freedel" className="size-6" />], ["disc", "Discount", <RiMoneyDollarCircleLine key="disc" className="size-6" />], ["bxgy", "Buy X Get Y", <RiStarLine key="bxgy" className="size-6" />],
+  ["freeitem", "Free Item", <RiStarLine key="freeitem" className="size-6" />], ["itemdisc", "Items Discount", <RiPriceTag3Line key="itemdisc" className="size-6" />], ["bundle", "Meal Bundle", <RiBox3Line key="bundle" className="size-6" />]];
 const OT: [string, string][] = [["dinein", "In Store"], ["pickup", "Pick Up"], ["delivery", "Delivery"]];
 const DAYS: [string, string][] = [["1", "Mon"], ["2", "Tue"], ["3", "Wed"], ["4", "Thu"], ["5", "Fri"], ["6", "Sat"], ["0", "Sun"]];
 const BO = () => document.documentElement.classList.contains("bo");
@@ -82,7 +82,7 @@ export default function PromotionsPage() {
           { id: "Status", title: "Status", cell: p => { const st = status(p, day); return <><Badge variant={st[1] as any}>{st[0]}</Badge></>; } },
         ]}
         toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["active", "Active"], ["scheduled", "Scheduled"], ["expired", "Expired"], ["inactive", "Inactive"], ["deleted", "Deleted"]]} />}
-        actions={<><Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setForm(null)}><MdAdd className="size-4" />Create Promotion</Button></>}
+        actions={<><Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setForm(null)}><RiAddLine className="size-4" />Create Promotion</Button></>}
         onRowClick={tab === "deleted" ? undefined : p => { setForm(p); }}
         rowActions={[...(tab === "deleted" ? [{ label: "Restore", onSelect: (p: any) => (async () => { if (await askYes("Restore this promotion?", "Restore") && await save([{ id: p.id, deleted: false }])) toast("Promotion restored"); })() }] : []), ...(tab === "deleted" ? [] : [{ label: "Open", onSelect: (p: any) => { setForm(p); } }])]}
         empty={<EmptyState text={document.documentElement.classList.contains("bo") ? "Create promotions to encourage your customers to buy more or certain items from your menu and get special discounts or rewards." : tab === "deleted" ? "No deleted promotions" : "No promotions yet"} />}
@@ -233,6 +233,6 @@ function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[];
           {step === 2 ? <Button type="button" variant="secondary" onClick={() => setStep(1)}>Back</Button> : <Button type="button" variant="secondary" onClick={onClose}>Close</Button>}
           <Button type="button" disabled={busy} onClick={next}>{step === 1 ? "Continue" : busy ? "Saving…" : "Save"}</Button>
         </div>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }

@@ -1,5 +1,5 @@
 // Photo picker: shrinks the photo in the browser, uploads it to the public "menu" storage bucket and keeps its link (same as the portal's uploadImage)
-import { MdPhotoCamera } from "react-icons/md";
+import { RiCameraLine } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
 import { sb } from "@/lib/supabase";
@@ -28,7 +28,7 @@ export function ImageField({ value, onChange, wide, hint = "JPG or PNG. It's res
       <Card asChild className={cx("flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-dashed bg-gray-50 p-0 text-gray-500 dark:text-gray-400 shadow-none transition-colors dark:bg-gray-900", wide ? "h-24 w-full sm:w-56" : "size-24",
           drag ? "border-blue-500 bg-blue-50 dark:border-blue-500 dark:bg-blue-500/10" : "border-gray-300 hover:border-blue-500 dark:border-gray-700")}><button type="button" onClick={() => inp.current?.click()} onDragOver={e => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={e => { e.preventDefault(); setDrag(false); void take(e.dataTransfer.files?.[0]); }}
         aria-label="Choose photo">
-        {value ? <img src={value} alt="" className="size-full object-cover" /> : <MdPhotoCamera className="size-7" />}</button></Card>
+        {value ? <img src={value} alt="" className="size-full object-cover" /> : <RiCameraLine className="size-7" />}</button></Card>
       <div className="space-y-2">
         <div className="flex flex-wrap gap-2"><Button variant="secondary" type="button" onClick={() => inp.current?.click()} className="gap-1.5 px-2.5 py-1.5">{value ? "Change photo" : "Choose photo"}</Button>
           {value && <Button variant="secondary" type="button" onClick={() => { onChange(""); setSt(""); }} className="gap-1.5 px-2.5 py-1.5">Remove photo</Button>}</div>

@@ -1,3 +1,4 @@
+import { RiPrinterLine } from "@remixicon/react";
 import { XLink } from "@/components/shared/xlink";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 // An order opened from Orders, Call Center or a customer: its own page, laid out like the other detail pages
@@ -13,7 +14,6 @@ import { bizDateOf, tzOf } from "../ui/date-lib";
 import { dmy } from "./em";
 import { Head, Info, None, Sec } from "./Details";
 import { FieldCard } from "../ui/Record";
-import { MdPrint } from "react-icons/md";
 import { CHL, chkNo, ORD_ST, ordRef, srcOf, tel, TYPE_LBL, camel, useBizDate, bizDateTxt } from "./orders-lib";
 import { StatusDot } from "@/pos/ui/StatusDot";
 import { extraSt } from "@/pos/ui/status-lib";
@@ -56,7 +56,7 @@ export default function OrderPage() {
   // Foodics order page: "Order (ref)" with its status pill and Print; one field card; then Products, Taxes and Payments tables
   if (bo) return <>
     <Head back={tr("Orders")} backTo="/orders" title={`${tr("Order")} (${ordRef(o)})`} badges={<Badge variant="neutral">{tr(extraSt(o) || ORD_ST[o.status] || o.status)}</Badge>}>
-      <Button type="button" variant="secondary" className="gap-2" onClick={() => window.print()}><MdPrint className="size-5" aria-hidden="true" />{tr("Print")}</Button></Head>
+      <Button type="button" variant="secondary" className="gap-2" onClick={() => window.print()}><RiPrinterLine className="size-5" aria-hidden="true" />{tr("Print")}</Button></Head>
     <FieldCard rows={([["Business Date", bizDateTxt(bizDate(o))], ["Number", o.no || "—"], ["Type", tr(TYPE_LBL[o.type] || o.type || "—")], ["Source", srcOf(o) || "—"],
       ["Store", nm(branches.find(b => b.id === o.branchId)) || "—"], ["Opened At", tm(o.createdAt)], ["Due At", o.scheduledAt ? tm(o.scheduledAt) : "—"], ["Closed At", tm(o.doneAt || o.closedAt)],
       ["Guests", o.guests || "—"], ["Table", o.table || "—"], ["Created By", who(o.agent)], ["Handled By", o.handledBy ? who(o.handledBy) : "—"],

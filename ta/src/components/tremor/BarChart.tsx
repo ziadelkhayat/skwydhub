@@ -5,8 +5,6 @@
 
 import React from "react"
 import { RiArrowLeftSLine, RiArrowRightSLine } from "@remixicon/react"
-import { boIcon } from "@/lib/boIcon";
-import { MdChevronLeft, MdChevronRight } from "react-icons/md";
 import {
   Bar,
   CartesianGrid,
@@ -29,8 +27,6 @@ import {
 } from "./lib/chartUtils"
 import { cx } from "./utils"
 import { getYAxisDomain } from "./lib/chartUtils"
-const BoArrowLeftSLine = boIcon(RiArrowLeftSLine, MdChevronLeft);
-const BoArrowRightSLine = boIcon(RiArrowRightSLine, MdChevronRight);
 
 // Recharts 3 draws axis labels outside the axis group, so the axis className (text-xs, gray) has to go on the labels themselves
 const TICK = "text-xs fill-gray-500 dark:fill-gray-500"
@@ -186,7 +182,7 @@ const ScrollButton = ({ icon, onClick, disabled }: ScrollButtonProps) => {
         // base
         "group inline-flex size-5 items-center truncate rounded-sm transition",
         disabled
-          ? "cursor-not-allowed text-gray-500 dark:text-gray-400"
+          ? "cursor-not-allowed text-gray-400 dark:text-gray-600"
           : "cursor-pointer text-gray-700 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-gray-50",
       )}
       disabled={disabled}
@@ -355,7 +351,7 @@ const Legend = React.forwardRef<HTMLOListElement, LegendProps>((props, ref) => {
             )}
           >
             <ScrollButton
-              icon={BoArrowLeftSLine}
+              icon={RiArrowLeftSLine}
               onClick={() => {
                 setIsKeyDowned(null)
                 scrollToTest("left")
@@ -363,7 +359,7 @@ const Legend = React.forwardRef<HTMLOListElement, LegendProps>((props, ref) => {
               disabled={!hasScroll?.left}
             />
             <ScrollButton
-              icon={BoArrowRightSLine}
+              icon={RiArrowRightSLine}
               onClick={() => {
                 setIsKeyDowned(null)
                 scrollToTest("right")

@@ -1,5 +1,5 @@
+import { RiAddLine, RiCloseLine, RiSettings3Line } from "@remixicon/react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { MdAdd, MdClose, MdSettings } from "react-icons/md";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
 import { ProgressBar } from "@/components/tremor/ProgressBar";
 import { SelectNative } from "@/components/tremor/SelectNative";
@@ -47,7 +47,7 @@ export default function StaffDocsPage() {
       <div className="space-y-3 in-[.bo]:space-y-0 in-[.bo]:overflow-hidden in-[.bo]:rounded-lg in-[.bo]:bg-white in-[.bo]:shadow-(--shadow-fx) dark:in-[.bo]:border dark:in-[.bo]:border-gray-800 dark:in-[.bo]:bg-gray-950 in-[.bo]:[&>*:not(:last-child)]:px-5 in-[.bo]:[&>*:not(:last-child)]:py-3">
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
           <SegTabs value={tab} onChange={setTab} items={[["expiring", `Expiring & Expired (${alert.length})`], ["all", "All Documents"], ["compliance", "Compliance"], ["onboarding", "Onboarding"]]} />
-          <div className="flex gap-3"><Button type="button" variant="secondary" onClick={() => setSetOpen(true)} className="gap-2"><MdSettings className="size-5" />Settings</Button><Button type="button" onClick={() => setForm(null)} className="gap-2"><MdAdd className="size-5" />Add Document</Button></div>
+          <div className="flex gap-3"><Button type="button" variant="secondary" onClick={() => setSetOpen(true)} className="gap-2"><RiSettings3Line className="size-5" />Settings</Button><Button type="button" onClick={() => setForm(null)} className="gap-2"><RiAddLine className="size-5" />Add Document</Button></div>
         </div>
         <div className="relative overflow-x-auto">
           {tab === "compliance" ? (!emps.length ? <EmptyState text="No employees yet." /> : <Table className="min-w-full"><TableHead><TableRow><TableHeaderCell>Employee</TableHeaderCell>{st.required.map((t: string) => <TableHeaderCell key={t}>{t}</TableHeaderCell>)}<TableHeaderCell className="text-end">Complete</TableHeaderCell></TableRow></TableHead>
@@ -114,7 +114,7 @@ export function DocForm({ d, s, types, emp, onClose }: { d: Row | null; s: S; ty
               try { if (d.filePath) await sb.storage.from("staff-docs").remove([d.filePath]); await put("staff_docs", d.id, { deleted: true, filePath: null }); toast("Document deleted"); onClose(); } catch { toast("Couldn't delete.", "error"); } }}>Delete</Button>}
             <Button variant="secondary" type="button" onClick={onClose}>Close</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
         </form>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 
@@ -132,6 +132,6 @@ function SettingsDialog({ st, onClose }: { st: any; onClose: () => void }) {
         </div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button type="button" variant="secondary" onClick={onClose}>Close</Button>
           <Button type="button" onClick={async () => { try { await put("settings", "staff_docs_settings", { required: lines(req), remindDays: +days || 30, checklist: lines(ck) }); toast("Settings saved"); onClose(); } catch { toast("Couldn't save.", "error"); } }}>Save</Button></div>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }

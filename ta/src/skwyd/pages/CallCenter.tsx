@@ -1,7 +1,7 @@
+import { RiCustomerService2Fill, RiFilter3Line, RiMoneyDollarCircleLine, RiStore2Fill, RiTimeLine, RiUserLine } from "@remixicon/react";
 import { FxModal } from "../ui/FxModal";
 import { F } from "../ui/kit";
 import { Input } from "@/components/tremor/Input";
-import { MdFilterAlt, MdHeadsetMic, MdPayments, MdPerson, MdSchedule, MdStorefront } from "react-icons/md";
 import { Card } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { BrandStoreFilters } from "../ui/BrandStore";
@@ -88,8 +88,8 @@ export default function CallCenterPage() {
           <BrandStoreFilters brands={brands} stores={branches} brand={F0.brand} setBrand={v => setF(f => ({ ...f, brand: v }))} store={F0.branch} setStore={v => setF(f => ({ ...f, branch: v }))} />
           <div className="w-44"><DateInput value={F0.date || bizDate(new Date(nowT))} onChange={x => setF(f => ({ ...f, date: x && x !== bizDate(new Date(nowT)) ? x : "" }))} /></div>
           <FilterSelect multiple title={tr("User")} value={F0.user} onChange={v => setF(f => ({ ...f, user: v }))} options={agents.map(n => ({ value: n, label: n }))} />
-          <Button type="button" variant="secondary" className="gap-2" onClick={() => setFOpen(true)}><MdFilterAlt className="size-5" />{tr("Filter")}{nF ? <Badge className="ms-1">{nF}</Badge> : null}</Button>
-          <Button type="button" onClick={() => document.documentElement.classList.contains("bo") ? setNewPh("") : void nav("/call-center-order")} className="gap-2"><MdHeadsetMic className="size-5" />{tr("New Call Center Order")}</Button></div>
+          <Button type="button" variant="secondary" className="gap-2" onClick={() => setFOpen(true)}><RiFilter3Line className="size-5" />{tr("Filter")}{nF ? <Badge className="ms-1">{nF}</Badge> : null}</Button>
+          <Button type="button" onClick={() => document.documentElement.classList.contains("bo") ? setNewPh("") : void nav("/call-center-order")} className="gap-2"><RiCustomerService2Fill className="size-5" />{tr("New Call Center Order")}</Button></div>
       </PageActions>
       {/* Foodics: New Call Center Order first asks for the customer's phone, then opens the order with it */}
       {newPh !== null && <FxModal title={tr("New Call Center Order")} onClose={() => { setNewPh(null); setNewErr(""); }} err={newErr} saveLabel={tr("Save")} onSave={() => {
@@ -125,16 +125,16 @@ function Tile({ o, bName, brName, onOpen, now = 0 }: { o: any; now?: number; tm?
     const row = (Ic: React.ComponentType<{ className?: string }>, a: React.ReactNode, b?: React.ReactNode) => <div className="flex items-start gap-3"><Ic className="mt-0.5 size-5 shrink-0 text-gray-900 dark:text-gray-50" /><div className="min-w-0 text-sm text-gray-900 dark:text-gray-50"><div className="truncate">{a}</div>{b ? <div className="truncate">{b}</div> : null}</div></div>;
     return <button type="button" onClick={onOpen} className="w-full space-y-3 rounded-lg bg-white p-4 text-start shadow-(--shadow-fx) hover:bg-gray-50 dark:border dark:border-gray-800 dark:bg-gray-950 dark:hover:bg-gray-900">
       <div className="flex items-center justify-between gap-2"><b className="text-xl text-gray-900 dark:text-gray-50">#{o.ref || o.no || ""}</b><span className={cx("truncate rounded-full px-2 py-1 text-sm", pill)}>{tr(disp ? "Dispatched" : SUB[o.status] || o.status)}</span></div>
-      {(o.customerName || o.phone) && row(MdPerson, o.customerName || "—", o.phone ? <bdi>{o.phone}</bdi> : undefined)}
-      {row(MdSchedule, tr("Created {x}", { x: ago(o.createdAt) }), o.updatedAt && o.updatedAt !== o.createdAt ? tr("Modified {x}", { x: ago(o.updatedAt) }) : undefined)}
-      {o.agent ? row(MdHeadsetMic, o.agent) : null}
-      {o.total != null && row(MdPayments, <b className="text-xl">{money(o.total)}</b>)}
-      {br || st ? row(MdStorefront, st || br || "", br && st ? br : undefined) : null}
+      {(o.customerName || o.phone) && row(RiUserLine, o.customerName || "—", o.phone ? <bdi>{o.phone}</bdi> : undefined)}
+      {row(RiTimeLine, tr("Created {x}", { x: ago(o.createdAt) }), o.updatedAt && o.updatedAt !== o.createdAt ? tr("Modified {x}", { x: ago(o.updatedAt) }) : undefined)}
+      {o.agent ? row(RiCustomerService2Fill, o.agent) : null}
+      {o.total != null && row(RiMoneyDollarCircleLine, <b className="text-xl">{money(o.total)}</b>)}
+      {br || st ? row(RiStore2Fill, st || br || "", br && st ? br : undefined) : null}
       {o.status === "declined" && o.voidReason ? <p className="text-sm text-red-600 dark:text-red-500">{tr("Reason:")} <bdi>{o.voidReason}</bdi></p> : null}
     </button>;
   }
   return <PosTile o={o} onOpen={onOpen} badge={{ label: disp ? "Dispatched" + (o.driverName ? " · " + o.driverName : "") : SUB[o.status] || o.status, tone }} foot={<>
     {o.status === "declined" && o.voidReason ? <p className="text-sm text-red-600 dark:text-red-500">{tr("Reason:")} <bdi>{o.voidReason}</bdi></p> : null}
-    {br || st ? <Ln ic={MdStorefront} l="Brand and store" v={br || st || ""} sub={br && st ? st : undefined} /> : null}
+    {br || st ? <Ln ic={RiStore2Fill} l="Brand and store" v={br || st || ""} sub={br && st ? st : undefined} /> : null}
     {o.editRequest && o.status === "active" ? <p className="text-sm text-gray-500 dark:text-gray-400">{o.editRequest.status === "pending" ? tr("Order edit: waiting for the store") : o.editRequest.status === "approved" ? tr("Order edit approved") : tr("Order edit rejected") + (o.editRequest.reason ? ": " + o.editRequest.reason : "")}</p> : null}</>} />;
 }

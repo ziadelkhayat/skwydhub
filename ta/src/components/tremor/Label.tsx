@@ -18,12 +18,12 @@ const Label = React.forwardRef<
     ref={forwardedRef}
     className={cx(
       // base
-      "text-sm leading-none in-[.bo]:text-[14px]",
+      "text-sm leading-none",
       // text color
       "text-gray-900 dark:text-gray-50",
       // disabled
       {
-        "text-gray-500 dark:text-gray-400": disabled,
+        "text-gray-400 dark:text-gray-600": disabled,
       },
       className,
     )}

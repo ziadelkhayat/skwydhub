@@ -15,7 +15,8 @@ if (ADMIN) document.getElementById("touchIcon")?.setAttribute("href", "/admin-ic
 import "./index.css";
 import { installTouchDnd } from "@/lib/touch-dnd";
 // the back office and admin take the Foodics Console look (index.css: html.bo); the POS and ordering pages have their own entries
-document.documentElement.classList.add("bo");
+// The Foodics Console look (html.bo in index.css) is switched off: the back office uses stock Tremor.
+// document.documentElement.classList.add("bo");
 installTouchDnd();   // long-press drag for sorting on phones and tablets
 
 // addresses from the previous portal keep working: /orders, /items/prd_x, #orders… open the same page here (#/orders, #/item?id=prd_x)

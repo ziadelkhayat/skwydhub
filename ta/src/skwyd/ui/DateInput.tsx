@@ -1,6 +1,6 @@
+import { RiCloseLine } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 // Tremor Date Picker / Date Range Picker: shows yyyy-mm-dd in the back office (Foodics), dd-mm-yyyy elsewhere; keeps yyyy-mm-dd as the value
-import { MdClose } from "react-icons/md";
 import { DatePicker, DateRangePicker } from "@/components/tremor/DatePicker";
 import { useCol, type Row } from "@/lib/db";
 import { bizToday, cutOf, fxPresets, iso } from "./date-lib";
@@ -43,8 +43,8 @@ export function RangeInput({ from, to, onChange, clearable = true, today, noFutu
   return (
     <div className="relative">
       <DateRangePicker value={from ? { from: toDate(from), to: toDate(to || from) } : undefined} onChange={r => r?.from ? onChange(iso(r.from), iso(r.to || r.from)) : onChange("", "")}
-        placeholder={tr("Business Date")} presets={datePresets(t)} toDate={noFuture ? t : undefined} enableYearNavigation showRange={false} align="start" className="w-full" locale={arPage() ? ar : undefined} />
-      {from && clearable && <Button variant="ghost" aria-label={tr("Clear dates")} onClick={() => onChange("", "")} className="absolute end-1.5 top-1/2 -translate-y-1/2 p-0.5"><MdClose className="size-4" /></Button>}
+        placeholder={tr("Business Date")} presets={datePresets(t)} toDate={noFuture ? t : undefined} enableYearNavigation align="start" className="w-full" locale={arPage() ? ar : undefined} />
+      {from && clearable && <Button variant="ghost" aria-label={tr("Clear dates")} onClick={() => onChange("", "")} className="absolute end-1.5 top-1/2 -translate-y-1/2 p-0.5"><RiCloseLine className="size-4" /></Button>}
     </div>
   );
 }

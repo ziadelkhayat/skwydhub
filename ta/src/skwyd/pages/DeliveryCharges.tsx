@@ -1,5 +1,5 @@
+import { RiCloseLine } from "@remixicon/react";
 import { FilterPop } from "../ui/ListFilters";
-import { MdClose } from "react-icons/md";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
 import { XLink } from "@/components/shared/xlink";
 import { FilterSelect, inSel } from "@/components/tremor/data-table/FilterSelect";
@@ -117,6 +117,6 @@ function AssignDialog({ s, ids, bName, cur, onClose, onDone }: { s: S; ids: stri
           {cur && <Button type="button" variant="secondary" className="sm:me-auto" onClick={async () => { if (await assign(s, ids, "")) { toast("Charge unassigned"); onClose(); } }}>Unassign</Button>}
           <Button type="button" variant="secondary" onClick={onClose}>Close</Button><Button type="button" disabled={busy} onClick={go}>{busy ? "Saving…" : "Save"}</Button>
         </div>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }

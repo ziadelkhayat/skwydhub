@@ -5,10 +5,10 @@
 //  several choices: each pick becomes a chip in the box (14px, 4px 8px, 1px #1877f2, 8px corners, 4px apart) and leaves the list;
 //        the list stays open; a chip turns red under the mouse and a click on it takes it out.
 //  one choice: picking closes the list and shows the name in the box.
+import { RiCheckLine, RiCloseLine, RiExpandUpDownLine } from "@remixicon/react";
 import * as React from "react";
-import { MdArrowDropDown } from "react-icons/md";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
-import { cx } from "./utils";
+import { cx, focusInput, hasErrorInput } from "./utils";
 
 export type FxOpt = { value: string; label: string; disabled?: boolean };
 
@@ -40,28 +40,29 @@ export function FxPick(p: Props) {
       <PopoverTrigger asChild disabled={p.disabled}>
         <div ref={box} role="combobox" aria-expanded={open} aria-label={p["aria-label"]} id={p.id} tabIndex={p.disabled ? -1 : 0}
           onKeyDown={e => { if (!open && (e.key === "Enter" || e.key === " " || e.key === "ArrowDown")) { e.preventDefault(); set(true); } }}
-          className={cx("flex min-h-10 w-full cursor-pointer items-center gap-1 rounded-lg border bg-white text-[14px] leading-5 text-gray-900 outline-none dark:bg-gray-950 dark:text-gray-50",
-            multi && picked.length ? "py-1 ps-1 pe-2" : "px-2 py-2",
-            p.hasError ? "border-red-500" : "border-gray-400 focus-visible:border-gray-600 data-[state=open]:border-gray-600 dark:border-gray-800",
-            p.disabled && "pointer-events-none bg-gray-100 text-gray-400 dark:bg-gray-800", p.className)}>
-          {multi && picked.length ? <span className="flex min-w-0 flex-1 flex-wrap">
+          className={cx("flex w-full cursor-pointer select-none items-center gap-2 rounded-md border bg-white px-3 shadow-xs outline-hidden transition sm:text-sm dark:bg-gray-950",
+            "border-gray-300 text-gray-900 dark:border-gray-800 dark:text-gray-50", focusInput,
+            multi && picked.length ? "py-1.5" : "py-2",
+            p.hasError && hasErrorInput,
+            p.disabled && "pointer-events-none bg-gray-100 text-gray-400 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-500", p.className)}>
+          {multi && picked.length ? <span className="flex min-w-0 flex-1 flex-wrap gap-1">
             {picked.map(o => <span key={o.value} role="button" tabIndex={0} title="Remove" onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); drop(o.value); }}
               onKeyDown={e => { if (e.key === "Enter" || e.key === "Backspace" || e.key === "Delete") { e.stopPropagation(); drop(o.value); } }}
-              className="m-1 cursor-pointer rounded-lg border border-[#1877f2] bg-white px-2 py-1 text-[14px] leading-6 text-gray-900 hover:border-red-600 dark:bg-gray-950 dark:text-gray-50">{o.label}</span>)}
+              className="inline-flex cursor-pointer items-center gap-x-1 whitespace-nowrap rounded-md bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-900 ring-1 ring-blue-500/30 ring-inset dark:bg-blue-400/10 dark:text-blue-400 dark:ring-blue-400/30">{o.label}<RiCloseLine className="size-3" aria-hidden="true" /></span>)}
           </span>
-            : <span className={cx("min-w-0 flex-1 truncate", !one?.label && "text-gray-400 dark:text-gray-500")}>{one?.label || p.placeholder || "Choose..."}</span>}
-          <MdArrowDropDown aria-hidden className="size-5 shrink-0 text-gray-900 dark:text-gray-50" />
+            : <span className={cx("min-w-0 flex-1 truncate", !one?.label && "text-gray-500")}>{one?.label || p.placeholder || "Choose..."}</span>}
+          <RiExpandUpDownLine aria-hidden className="size-4 shrink-0 text-gray-400 dark:text-gray-600" />
         </div>
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={4} onOpenAutoFocus={e => e.preventDefault()} onInteractOutside={e => { if (box.current?.contains(e.target as Node)) e.preventDefault(); }}
-        className="z-[120] w-[var(--radix-popover-trigger-width)] min-w-56 rounded-md! border border-gray-200 bg-white p-0! py-2! shadow-lg dark:border-gray-800 dark:bg-gray-950">
-        <div className="px-2"><input autoFocus value={q} onChange={e => { setQ(e.target.value); setHi(0); }} onKeyDown={key} placeholder="Type something to start searching" aria-label="Search"
-          className="mb-2 w-full border border-gray-300 bg-white p-2 text-base! leading-6 text-gray-900 outline-none placeholder:text-gray-400 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-50" /></div>
+        className="z-[120] w-[var(--radix-popover-trigger-width)] min-w-56 rounded-md! border border-gray-200 bg-white p-1! text-gray-900 shadow-xl shadow-black/[2.5%] dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50">
+        <div className="p-1"><input autoFocus value={q} onChange={e => { setQ(e.target.value); setHi(0); }} onKeyDown={key} placeholder="Search..." aria-label="Search"
+          className={cx("mb-1 block w-full rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-gray-900 shadow-xs placeholder-gray-400 outline-hidden sm:text-sm dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50 dark:placeholder-gray-500", focusInput)} /></div>
         <div role="listbox" className="max-h-64 overflow-auto">
           {list.length ? list.map((o, i) => <div key={o.value} role="option" aria-selected={!multi && o.value === p.value} onMouseEnter={() => setHi(i)} onClick={() => pick(o)}
-            className={cx("flex cursor-pointer px-3 py-2 text-base leading-6 text-gray-900 select-none dark:text-gray-50", i === hi && "bg-gray-200 dark:bg-gray-800", !multi && o.value === p.value && "font-semibold", o.disabled && "cursor-default text-gray-400")}>
-            <span className="truncate">{o.label}</span></div>)
-            : <p className="px-3 py-2 text-base text-gray-500 dark:text-gray-400">{s ? "No results" : "No options"}</p>}
+            className={cx("flex cursor-pointer select-none items-center justify-between gap-2 rounded-sm px-3 py-2 transition-colors sm:text-sm", i === hi && "bg-gray-100 dark:bg-gray-900", o.disabled && "cursor-default text-gray-400 dark:text-gray-600")}>
+            <span className="truncate">{o.label}</span>{(multi ? (p.value as string[]).includes(o.value) : o.value === p.value) && <RiCheckLine className="size-5 shrink-0 text-gray-800 dark:text-gray-200" aria-hidden="true" />}</div>)
+            : <p className="px-3 py-2 text-gray-500 sm:text-sm">{s ? "No results" : "No options"}</p>}
         </div>
       </PopoverContent>
     </Popover>

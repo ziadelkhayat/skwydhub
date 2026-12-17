@@ -1,4 +1,4 @@
-import { MdClose, MdTranslate } from "react-icons/md";
+import { RiCloseLine, RiTranslate2 } from "@remixicon/react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
 import { Button } from "@/components/tremor/Button";
 import { Input } from "@/components/tremor/Input";
@@ -26,7 +26,7 @@ export function ArNamesButton({ kind }: { kind: ArKind }) {
   const [open, setOpen] = useState(false);
   return <>
     {/* only the icon on phones, so Add stays on screen */}
-    <Button type="button" variant="secondary" onClick={() => setOpen(true)} aria-label="Arabic Names" title="Arabic Names" className="gap-2 h-[30px] py-1 max-sm:px-2"><MdTranslate className="size-4 shrink-0" aria-hidden="true" /><span className="max-sm:hidden">Arabic Names</span></Button>
+    <Button type="button" variant="secondary" onClick={() => setOpen(true)} aria-label="Arabic Names" title="Arabic Names" className="gap-2 h-[30px] py-1 max-sm:px-2"><RiTranslate2 className="size-4 shrink-0" aria-hidden="true" /><span className="max-sm:hidden">Arabic Names</span></Button>
     {open && <ArNamesDialog kind={kind} onClose={() => setOpen(false)} />}
   </>;
 }
@@ -83,7 +83,7 @@ function ArNamesDialog({ kind, onClose }: { kind: ArKind; onClose: () => void })
           <Button variant="secondary" type="button" disabled={busy} onClick={() => void close()}>Close</Button>
           <Button type="button" disabled={busy || !changes.length} onClick={() => void save()}>{busy ? "Saving…" : "Save"}</Button>
         </div>
-        <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute end-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose>
+        <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute end-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose>
       </DialogContent>
     </Dialog>);
 }

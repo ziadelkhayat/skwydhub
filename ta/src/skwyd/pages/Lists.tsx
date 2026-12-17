@@ -1,5 +1,5 @@
+import { RiAddLine, RiCloseLine } from "@remixicon/react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { MdAdd, MdClose } from "react-icons/md";
 import { Callout } from "@/components/tremor/Callout";
 import { Section as TSection } from "../ui/Section";
 import { LineTabs } from "../ui/Section";
@@ -28,7 +28,7 @@ function Section({ title, items, empty, onNew, onOpen, onMove, action, addLbl = 
   };
   return (
     // Foodics: the lists in a 744px column, each with an outlined "Create Reason" / "Create Tag" button
-    <TSection className="in-[.bo]:max-w-[744px]" title={title} act={onNew && <Button type="button" variant="secondary" onClick={onNew} className="gap-1.5 px-2.5 py-1.5 in-[.bo]:px-4 in-[.bo]:py-2">{!document.documentElement.classList.contains("bo") && <MdAdd className="size-4" />}{document.documentElement.classList.contains("bo") ? addLbl : "Create"}</Button>}>
+    <TSection className="in-[.bo]:max-w-[744px]" title={title} act={onNew && <Button type="button" variant="secondary" onClick={onNew} className="gap-1.5 px-2.5 py-1.5 in-[.bo]:px-4 in-[.bo]:py-2">{!document.documentElement.classList.contains("bo") && <RiAddLine className="size-4" />}{document.documentElement.classList.contains("bo") ? addLbl : "Create"}</Button>}>
       <ul className="-m-6 divide-y divide-gray-200 dark:divide-gray-800">
         {!items.length ? <li className="px-5 py-4 text-sm text-gray-500 sm:px-6 dark:text-gray-400">{empty}</li> : items.map(it => (
           <li key={it.key} draggable={!!onMove} onDragStart={() => setDrag(it.key)} onDragEnd={() => { setDrag(null); setOver(null); }}
@@ -63,7 +63,7 @@ function NameDialog({ title, name, nameAr, onSave, onDelete, onClose, readOnly, 
             {!readOnly && <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button>}
           </div>
         </form>
-      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><MdClose className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
+      <DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent>
     </Dialog>);
 }
 
