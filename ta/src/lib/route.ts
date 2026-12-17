@@ -15,10 +15,11 @@ export const here = () => PATHS ? (location.pathname.slice(prefix().length).repl
 /** the address of a back-office page, for a link or a new window */
 export const pageHref = (p: string) => { const to = p.startsWith("/") ? p : "/" + p;
   return PATHS ? prefix() + to : location.pathname + location.search + "#" + to; };
-/** open a page in this window (no reload); react-router follows the change */
+// under Next.js, its router's push (set by the Next.js entry): it shows the page, whether Next.js or react-router has it
+let NAV: ((p: string) => void) | null = null;
+export const setNavigate = (f: (p: string) => void) => { NAV = f; };
+/** open a page in this window (no reload) */
 export function go(p: string) {
   const to = p.startsWith("/") ? p : "/" + p;
-  if (!PATHS) { location.hash = to; return; }
-  history.pushState(null, "", prefix() + to);
-  dispatchEvent(new PopStateEvent("popstate"));
+  if (!PATHS) location.hash = to; else if (NAV) NAV(to); else location.assign(prefix() + to);
 }
