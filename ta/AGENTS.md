@@ -28,7 +28,9 @@ track.html               # delivery tracking entry (src/track/main.tsx)
 signup.html              # free-trial sign-up entry (src/signup/main.tsx)
 public/                  # copied to the site root: icons, flags/ (country flags, see flags/README.md), pos-files/ (POS icon, new-order sound)
 src/
-├── main.tsx             # admin.* host or ?admin=1 → skwyd/admin/AdminApp, else AuthProvider → App
+├── main.tsx             # the Vite entry: start.ts, then root.tsx
+├── start.ts             # before the first render: admin.* host or ?admin=1 → admin site; old portal addresses → #/…
+├── root.tsx             # admin site (skwyd/admin/AdminApp) or AuthProvider → App; also the Next.js entry's (backoffice/)
 ├── App.tsx              # THE route registry (sign-in gate, AppLayout routes, full-screen Call Center order)
 ├── index.css            # all Tailwind v4 config: Tremor theme tokens/animations, POS touch rules and motion under .pos
 ├── components/
@@ -49,6 +51,12 @@ src/
 ```
 
 Path alias: `@/*` → `src/*`.
+
+## Next.js (backoffice/)
+
+The back office is moving to Next.js in `backoffice/`, which imports this `src/` folder (see `backoffice/AGENTS.md`). Back-office
+code must work under both Vite and Next.js: no `import.meta.env` (the base path is `lib/base.ts`), no `?raw`/`?url` imports.
+After a change, build both (`npm run build` here and in `backoffice/`).
 
 ## Pages and routes
 

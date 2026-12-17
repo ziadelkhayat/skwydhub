@@ -1,0 +1,41 @@
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
+
+# Skwyd Hub back office in Next.js
+
+The back office is moving from Vite (`ta/`) to Next.js, following Next.js's "migrating from Vite" guide
+(`node_modules/next/dist/docs/app/guides/migrating/from-vite.md`).
+
+**Step 1 (now):** the whole back office runs as a single-page app in one catch-all route (`src/app/[[...slug]]`), with its own
+hash router, exactly as the Vite build. The code is not copied: it stays in `ta/src`, shared with the Vite pages (POS, online
+ordering, tracking, sign-up), and is imported from there. `@/` points at `../ta/src` (tsconfig.json), Turbopack's root is the repo
+(next.config.ts), Tailwind also scans `ta/src` (src/app/globals.css), and `ta/public` is copied into `public/` before each run.
+
+**Next steps:** move pages to Next.js routes one at a time (real addresses instead of `#/…`), then move the back-office code here
+when the Vite build no longer needs it.
+
+| Command         | Purpose                                                  |
+| --------------- | -------------------------------------------------------- |
+| `npm run dev`   | dev server (needs `npm ci` in `ta/` too)                 |
+| `npm run build` | static export in `out/` (`NEXT_BASE_PATH=/next` for /next/) |
+| `npm run lint`  | ESLint (Next.js rules)                                   |
+
+The site build (`scripts/build-web.sh`) publishes it at `/next/`; the Vite back office stays the home page.
+
+Rules: code in `ta/src` that the back office uses must work under both bundlers. No `import.meta.env` (use `ta/src/lib/base.ts`
+for the base path), no `?raw`/`?url` imports. Run `npm run build` and `npm run lint` here and in `ta/` after a change.

@@ -7,13 +7,14 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Pop
 import { cx } from "@/components/tremor/utils";
 import { WORLD } from "./world";
 import { isoOf, isoOfDial } from "./flags-lib";
+import { base } from "./base";
 import { ltr, t as tr } from "@/lib/i18n";
 
 /** a small flag picture (20×15); nothing when the country isn't known */
 function Flag({ iso, className }: { iso: string; className?: string }) {
   if (!iso) return null;
   const k = iso.toLowerCase();
-  const dir = import.meta.env.BASE_URL + "flags/";   // bundled with the apps (public/flags), no outside site
+  const dir = base() + "flags/";   // bundled with the apps (public/flags), no outside site
   return <img src={`${dir}w40/${k}.png`} srcSet={`${dir}w80/${k}.png 2x`} alt="" width={20} height={15} loading="lazy"
     onError={e => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
     className={"inline-block h-[15px] w-5 shrink-0 rounded-[2px] object-cover ring-1 ring-black/10 " + (className || "")} />;
