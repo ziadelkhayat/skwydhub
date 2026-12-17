@@ -1,3 +1,4 @@
+import mdx from "@mdx-js/rollup";
 import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
@@ -8,7 +9,9 @@ import { defineConfig } from "vite";
 export default defineConfig({
   base: process.env.SKWYD_BASE || "/",
   plugins: [
-    react(),
+    // .mdx pages (the portal's website changelog); components come from its MDXProvider
+    { enforce: "pre", ...mdx({ providerImportSource: "@mdx-js/react" }) },
+    react({ include: /\.(mdx|js|jsx|ts|tsx)$/ }),
     tailwindcss(),
     babel({ presets: [reactCompilerPreset()] }),
   ],

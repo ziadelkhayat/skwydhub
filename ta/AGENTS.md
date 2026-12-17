@@ -4,7 +4,7 @@ Skwyd Hub back office, Skwyd Hub admin site and the POS web app: React 19 · Vit
 
 Third-party code and its licenses: `THIRD_PARTY_NOTICES.md` and `LICENSES/` (keep them when copying more Tremor code in).
 
-**UI rule: Tremor Raw parts, dressed in the Foodics Console look in the back office.** `main.tsx` puts `bo` on `<html>`; `index.css` (`html.bo`) maps Tremor's `blue-*` to the two Foodics purples (600 #440099 primary, 500 #7457c5 selected) and `gray-*` to Apple system gray, with IBM Plex Sans, 8px corners and one soft shadow (`--shadow-fx`). Tremor components carry `in-[.bo]:` classes for Foodics sizes (40px buttons and fields, pill badges, borderless shadowed cards). The POS and ordering pages have no `.bo` and keep Tremor's default look. Layout: 296px grey sidebar with 56px rows, 80px top bar (search, user), page title 28px with the page's buttons on its right (`components/shared/page-title.tsx`: `PageActions`; a DataTable's `actions` move there by themselves), lists in one table card (tabs and filters on top). Components live in `src/components/tremor/` (Tremor Raw, plus `data-table/` from the Tremor dashboard template). Pages import them directly; there are no wrapper components. In the back office, dates are picked with `skwyd/ui/FxDate.tsx` (the Foodics Console picker: two clicks for a range, month view, Sunday weeks); `DateInput`/`RangeInput` switch to it under `.bo`. `DatePicker.tsx` keeps local changes on purpose (a picked day or range applies at once, no Apply/Cancel; `showRange`). `AreaChart`, `BarChart` and `DonutChart` are patched for Recharts 3 (Tremor upstream is still on Recharts 2): tooltip labels as text, the X-axis tick type, and the donut's clicked-slice fade without `activeIndex`.
+**The portal (`index.html`, any address but admin.*) is Tremor's six templates, rebuilt from scratch** (Dec 2026): `src/portal/<template>/` holds each template's code as Tremor ships it (Dashboard, Insights, Overview, Planner, Database website, Solar landing), converted to Tailwind 4 with `@tailwindcss/upgrade` and moved from Next.js to Vite. `src/portal/App.tsx` is the portal's only route registry: each template has its own address (`/dashboard`, `/insights`, `/overview`, `/planner`, `/site`, `/solar`) and keeps its own layouts; `Home.tsx` is the start page. Next.js pieces are replaced by `src/portal/shim/` (`next/link`, `next/navigation`, `next/image`, fonts, `next/headers`): a template's absolute links stay as written and the shims add its section's base (`BaseCtx`). Styles: `src/portal/portal.css` only (the templates' merged `@theme`). Template code keeps Tremor's own style (lint overrides for `src/portal/*/src/**`); local changes are marked `portal:` in comments (Recharts 3 tooltip labels and axis-label classes, Shiki in the browser, Insights' date ranges counting from the sample data's last day). The previous back office (`src/App.tsx`, `skwyd/pages`, `skwyd/crud`) is no longer routed and stays in the code only until it is removed. The Skwyd Hub admin (admin.* or `?admin=1`) loads through `src/admin-root.tsx` with `index.css`, unchanged. The POS and ordering pages keep Tremor Raw (`src/components/tremor/`) with their own styles.
 
 ## Commands
 
@@ -21,16 +21,17 @@ There is no test suite. **Run `npm run build` and `npm run lint` after every cha
 ## Where things live
 
 ```text
-index.html               # back office + admin entry (src/main.tsx)
+index.html               # portal + admin entry (src/main.tsx picks one)
 pos.html                 # POS web app entry (src/pos/main.tsx), <html class="pos">
 order-app.html           # online ordering entry (src/order/main.tsx)
 track.html               # delivery tracking entry (src/track/main.tsx)
 signup.html              # free-trial sign-up entry (src/signup/main.tsx)
 public/                  # copied to the site root: icons, flags/ (country flags, see flags/README.md), pos-files/ (POS icon, new-order sound)
 src/
-├── main.tsx             # admin.* host or ?admin=1 → skwyd/admin/AdminApp, else AuthProvider → App
-├── App.tsx              # THE route registry (sign-in gate, AppLayout routes, full-screen Call Center order)
-├── index.css            # all Tailwind v4 config: Tremor theme tokens/animations, POS touch rules and motion under .pos
+├── main.tsx             # admin.* host or ?admin=1 → admin-root.tsx (admin, index.css), else portal/main-root.tsx
+├── portal/              # the portal: Tremor templates (see above), App.tsx routes, Home.tsx, shim/, portal.css
+├── App.tsx              # the previous back office's routes (not loaded any more)
+├── index.css            # Tailwind v4 config for the admin, POS and ordering pages (the portal uses portal/portal.css)
 ├── components/
 │   ├── tremor/          # Tremor Raw components, utils.ts (cx, focusRing, focusInput, hasErrorInput), lib/ (chartUtils, useToast)
 │   ├── layout/app-layout/  # sidebar (Tremor dashboard template), nav-data.tsx (menu), group-tabs (page title + TabNavigation), global search
@@ -52,17 +53,15 @@ Path alias: `@/*` → `src/*`.
 
 ## Pages and routes
 
-- `src/App.tsx` is the only source of routes. Adding a back-office page: build it under `skwyd/pages`, register it in `App.tsx`, add it to the menu in `components/layout/app-layout/nav-data.tsx` (label in `LABELS`) and to the permission/module table `G` in `lib/access-lib.ts`.
-- Page title: the open menu item's name is shown above the group's tabs by `group-tabs.tsx`; other pages show it with `PageBreadcrumb`.
-- Layout follows the Foodics Console (see above) built from Tremor's dashboard template parts: KPI cards (`Card` with `dl/dt/dd`, `Badge` deltas), charts in Cards, tables in Cards, settings as sectioned forms (`skwyd/ui/Section`).
+- Portal pages: add them in `src/portal/App.tsx` under the template section they belong to; build them from that template's own components (`src/portal/<template>/src/components`).
 
 ## Rules
 
-- Dates: in the back office as the Foodics Console writes them — yyyy-mm-dd in fields, "December 14, 07:04pm" for a moment (`fmtDate`, `fmtDateTime`, the DatePicker); elsewhere dd-mm-yyyy and 12-hour AM/PM. The word "Store" (not "Branch") in the UI.
-- Tailwind v4 config lives only in `src/index.css`. No `tailwind.config.*`, CSS Modules or CSS-in-JS.
-- Colours: Tailwind `blue-*` / `gray-*` as Tremor uses them (red/emerald/amber for status); in the back office `blue-*` is the Foodics purple, status Badges are Foodics' solid pills and filters draw as Foodics dropdown boxes (`FilterBoxed`). There are no `brand-*`, `warning-*`, `error-*` or `success-*` colours.
+- Dates: as each template writes them; the POS and ordering pages use dd-mm-yyyy and 12-hour AM/PM. The word "Store" (not "Branch") in Skwyd UI text.
+- Tailwind v4 config lives in `src/index.css` (admin, POS, ordering) and `src/portal/portal.css` (portal). No `tailwind.config.*`, CSS Modules or CSS-in-JS.
+- Colours: Tailwind's palette as Tremor uses it (`blue-*` primary, `gray-*` neutrals, red/emerald/amber for status).
 - Always add `dark:` styles for new surfaces, text, borders and states.
-- Icons: in the back office, Google Material Design icons from `react-icons/md` (as the Foodics Console uses), imported directly; the POS and ordering pages keep Remix Icon (`@remixicon/react`).
+- Icons: Remix Icon (`@remixicon/react`) everywhere, as Tremor uses (a few template files use `lucide-react` as shipped).
 - Components: import Tremor Raw from `@/components/tremor/*` directly (Button, Badge, Input, Dialog, …) and `cx` from `@/components/tremor/utils`. No wrapper components or hand-made buttons/inputs; the POS uses the same Tremor parts with touch-size classes.
 - Ask before installing packages.
 - Don't add new providers or a second routing/navigation source of truth without an explicit requirement.

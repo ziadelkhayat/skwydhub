@@ -1,0 +1,277 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/forms" { strategy: "class"; }
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* the six Tremor templates' themes, merged (Tailwind 4 versions from @tailwindcss/upgrade) */
+@theme {
+  --animate-accordion-close: accordionClose 150ms cubic-bezier(0.87, 0, 0.13, 1);
+  --animate-accordion-open: accordionOpen 150ms cubic-bezier(0.87, 0, 0.13, 1);
+  --animate-accordionClose: accordionClose 150ms cubic-bezier(0.87, 0, 0.13, 1);
+  --animate-accordionOpen: accordionOpen 150ms cubic-bezier(0.87, 0, 0.13, 1);
+  --animate-dashes: dashes 0.8s linear infinite;
+  --animate-dashes-reverse: dashes 0.8s linear infinite reverse;
+  --animate-dialog-content-show: dialogContentShow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-dialog-overlay-show: dialogOverlayShow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-dialogContentFullShow: dialogContentFullShow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-dialogContentShow: dialogContentShow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-dialogOverlayShow: dialogOverlayShow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-drawer-slide-left-and-fade: drawerSlideLeftAndFade 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-drawer-slide-right-and-fade: drawerSlideRightAndFade 150ms ease-in;
+  --animate-drawerSlideLeftAndFade: drawerSlideLeftAndFade 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-drawerSlideRightAndFade: drawerSlideRightAndFade 150ms ease-in;
+  --animate-hide: hide 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-hover: hover 4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  --animate-revealBottom: revealBottom ease-in-out;
+  --animate-slide-down-and-fade: slideDownAndFade 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-slide-down-fade: slide-down-fade ease-in-out;
+  --animate-slide-left-and-fade: slideLeftAndFade 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-slide-right-and-fade: slideRightAndFade 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-slide-up-and-fade: slideUpAndFade 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-slide-up-fade: slide-up-fade ease-in-out;
+  --animate-slideDownAndFade: slideDownAndFade 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-slideLeftAndFade: slideLeftAndFade 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-slideRightAndFade: slideRightAndFade 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-slideUpAndFade: slideUpAndFade 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --color-gray-925: #050814;
+  --font-inter: Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-geist: Geist, ui-sans-serif, system-ui, sans-serif;
+  --font-geist-mono: "Geist Mono", ui-monospace, monospace;
+  --font-handwriting: NanumPenScript;
+  --animate-plannerDrawerIn: plannerDrawerIn 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-plannerDrawerOut: plannerDrawerOut 150ms ease-in;
+  @keyframes accordionClose {
+    from {
+    height: var(--radix-accordion-content-height);
+  }
+    to {
+    height: 0px;
+  }
+  }
+  @keyframes accordionOpen {
+    from {
+    height: 0px;
+  }
+    to {
+    height: var(--radix-accordion-content-height);
+  }
+  }
+  @keyframes dashes {
+    0% {
+    stroke-dashoffset: -7;
+  }
+    100% {
+    stroke-dashoffset: 0;
+  }
+  }
+  @keyframes dialogContentFullShow {
+    from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+    to {
+    opacity: 1;
+    transform: scale(1);
+  }
+  }
+  /* Tailwind 4 centres the window with `translate`, so the keyframes only add the small slide and zoom */
+  @keyframes dialogContentShow { from { opacity: 0; transform: translateY(5%) scale(0.95); } to { opacity: 1; transform: none; } }
+  @keyframes dialogOverlayShow {
+    from {
+    opacity: 0;
+  }
+    to {
+    opacity: 1;
+  }
+  }
+  @keyframes drawerSlideLeftAndFade {
+    from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+    to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  }
+  @keyframes drawerSlideRightAndFade {
+    from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+    to {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  }
+  @keyframes hide {
+    from {
+    opacity: 1;
+  }
+    to {
+    opacity: 0;
+  }
+  }
+  @keyframes hover {
+    0%,
+    100% {
+    transform: translateY(0);
+  }
+    50% {
+    transform: translateY(-10px);
+  }
+  }
+  @keyframes revealBottom {
+    from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+    to {
+    opacity: 1;
+    transform: translateY(0px);
+  }
+  }
+  @keyframes slide-down-fade {
+    from {
+    opacity: 0;
+    transform: translateY(-26px);
+  }
+    to {
+    opacity: 1;
+    transform: translateY(0px);
+  }
+  }
+  @keyframes slide-up-fade {
+    from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+    to {
+    opacity: 1;
+    transform: translateY(0px);
+  }
+  }
+  @keyframes slideDownAndFade {
+    from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+    to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  }
+  @keyframes slideLeftAndFade {
+    from {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+    to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  }
+  @keyframes slideRightAndFade {
+    from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+    to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  }
+  @keyframes slideUpAndFade {
+    from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+    to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  }
+  @keyframes plannerDrawerIn {
+    from {
+    opacity: 0;
+    transform: translateX(-100%);
+    }
+    to {
+    opacity: 1;
+    transform: translateX(0);
+    }
+    }
+  @keyframes plannerDrawerOut {
+    from {
+    opacity: 1;
+    transform: translateX(0);
+    }
+    to {
+    opacity: 0;
+    transform: translateX(-100%);
+    }
+    }
+}
+
+/* Tailwind 4: borders are gray-200 by default, as in Tailwind 3 (the templates rely on it) */
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button { border-color: var(--color-gray-200, currentcolor); }
+  button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer; }
+}
+.font-inter { font-family: var(--font-inter); }
+.font-geist { font-family: var(--font-geist); }
+.font-geist-mono { font-family: var(--font-geist-mono); }
+.mask { mask-image: radial-gradient(rgba(0, 0, 0, 1) 0%, transparent 80%); }
+
+/* Database (website) */
+@font-face { font-family: "NanumPenScript"; font-weight: 400; font-display: block; font-style: normal; src: url("/portal/database/fonts/NanumPenScript.woff2") format("woff2"); }
+.backdrop-blur { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.backdrop-blur-nav { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+[data-portal="database"] code {
+  counter-reset: step;
+  counter-increment: step 0;
+}
+
+[data-portal="database"] code .line::before {
+  content: counter(step);
+  counter-increment: step;
+  @apply mr-8 inline-block w-4 text-right text-gray-600;
+}
+.mask-db {
+  mask-image: radial-gradient(rgba(0, 0, 0, 1) 0%, transparent 80%);
+}
+
+[data-portal="database"] a {
+  @apply scroll-my-24 decoration-gray-400 transition-all;
+}
+
+[data-portal="database"] .anchor-link {
+  @apply invisible absolute -ml-4 w-3/4 max-w-2xl cursor-pointer pr-2 no-underline;
+}
+
+[data-portal="database"] .anchor-link:hover {
+  @apply visible;
+}
+
+[data-portal="database"] .anchor-link:after {
+  @apply text-gray-400 dark:text-gray-600;
+  content: "#";
+}
+
+[data-portal="database"] *:hover > .anchor-link {
+  @apply visible;
+}
+
+/* Solar (landing page) */
+@keyframes gridMovingLine {
+  0% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 100;
+  }
+  100% {
+    transform: translateX(-100%);
+    opacity: 100;
+  }
+}

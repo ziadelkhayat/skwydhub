@@ -1,16 +1,31 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": { "typeAware": true },
-  "ignorePatterns": ["dist/**"],
+  "plugins": [
+    "react",
+    "typescript",
+    "oxc"
+  ],
+  "options": {
+    "typeAware": true
+  },
+  "ignorePatterns": [
+    "dist/**"
+  ],
   "rules": {
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "warn",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+    "react/only-export-components": [
+      "warn",
+      {
+        "allowConstantExport": true
+      }
+    ]
   },
   "overrides": [
     {
-      "files": ["src/pos/**"],
+      "files": [
+        "src/pos/**"
+      ],
       "rules": {
         "react/purity": "off",
         "react/refs": "off",
@@ -20,7 +35,9 @@
       }
     },
     {
-      "files": ["src/components/tremor/**"],
+      "files": [
+        "src/components/tremor/**"
+      ],
       "rules": {
         "react/purity": "off",
         "react/refs": "off",
@@ -33,6 +50,32 @@
         "typescript/no-redundant-type-constituents": "off",
         "typescript/no-useless-default-assignment": "off",
         "typescript/restrict-template-expressions": "off"
+      }
+    },
+    {
+      "files": [
+        "src/portal/*/src/**",
+        "src/portal/*/public/**"
+      ],
+      "rules": {
+        "react/purity": "off",
+        "react/refs": "off",
+        "react/set-state-in-effect": "off",
+        "react/incompatible-library": "off",
+        "react/only-export-components": "off",
+        "react/exhaustive-deps": "off",
+        "typescript/no-base-to-string": "off",
+        "typescript/no-floating-promises": "off",
+        "typescript/no-redundant-type-constituents": "off",
+        "typescript/no-useless-default-assignment": "off",
+        "typescript/restrict-template-expressions": "off",
+        "react/static-components": "off",
+        "react/immutability": "off",
+        "eslint/no-unused-vars": "off",
+        "eslint/no-useless-escape": "off",
+        "eslint/no-empty-pattern": "off",
+        "eslint/no-unused-expressions": "off",
+        "oxc/erasing-op": "off"
       }
     }
   ]

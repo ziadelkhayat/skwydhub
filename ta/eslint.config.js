@@ -25,6 +25,15 @@ export default defineConfig([
       "@typescript-eslint/no-explicit-any": "off",
     },
   },
+  // the portal's Tremor templates (src/portal/<template>/src) are upstream code: their own style is kept as is
+  {
+    files: ["src/portal/*/src/**/*.{ts,tsx}", "src/portal/*/public/**/*.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-empty-object-type": "off",
+      "no-case-declarations": "off",
+      "prefer-const": "off",
+    },
+  },
   // MUST be last: disables every rule already enabled in .oxlintrc.json
   ...oxlint.buildFromOxlintConfigFile("./.oxlintrc.json", {
     typeAware: true,
