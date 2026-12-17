@@ -1,0 +1,4 @@
+/* The back office's styles are ta/src/index.css (Tailwind v4 and Tremor's theme, animations and forms plugin). Tailwind
+   looks for class names in the folder it runs from, so it is pointed at ta/src too. */
+@import "../../../ta/src/index.css";
+@source "../../../ta/src";
