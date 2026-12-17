@@ -35,9 +35,10 @@ too: `scripts/check-paths.mjs` stops `dev` and `build` until it is.
 **Step 3 (now):** pages move from react-router to Next.js, one at a time. The frame (theme, sign-in, menu, header: `BackOffice`
 in `ta/src/App.tsx`) is in the layout (`src/app/layout.tsx` → `_shell/`), so it stays while the page inside changes. react-router
 follows Next.js's router (`FollowRouter`, `ta/src/lib/follow-router.tsx`): the shared pages keep their `Link`s and `navigate()`,
-and each becomes a Next.js navigation, so Next.js picks the page. Moved so far: the Summary (`src/app/page.tsx`). Every other
-address is still `PageRoutes` (`[...slug]`). To move a page: add `src/app/<address>/page.tsx` that renders it (client-only, like
-`_pages/summary.tsx`), and take it out of `ALL_ROUTES` (the catch-all must not make the same address).
+and each becomes a Next.js navigation, so Next.js picks the page. Moved so far: the Summary (`src/app/page.tsx`), Orders
+(`orders/`) and one order (`order/`). Every other address is still `PageRoutes` (`[...slug]`). To move a page: add
+`src/app/<address>/page.tsx` that renders it client-only (like `_pages/orders.tsx`), and add the address to `MOVED`
+(`src/app/_pages/moved.ts`), so the catch-all leaves it out; `scripts/check-paths.mjs` checks both.
 The site build copies `out/index.txt` to `/next.txt`: Next.js loads the home page's data from there under a base path.
 
 **Next steps:** move the other pages the same way, then move the back-office code here when the Vite build no longer needs it.
