@@ -4,6 +4,7 @@
 // the other pages keep English, left to right, inside the Arabic frame. Numbers keep the digits 0-9.
 import { useSyncExternalStore } from "react";
 import { AR } from "./ar";
+import { here, usesPaths } from "./route";
 
 export type Lang = "en" | "ar";
 const KEY = "skwydLang";
@@ -20,9 +21,9 @@ const TRANSLATED = ["/call-center", "/call-center-order", "/orders", "/order", "
   "/products", "/categories", "/variants", "/modifiers", "/modifier-options", "/combos", "/allergens", "/branch-menu", "/item", "/modifier", "/option"];
 export const translated = (path: string) => TRANSLATED.some(p => path === p || path.startsWith(p + "/"));
 
-// the open page, read from the address (the back office uses hash routes: #/call-center?id=…), so it is right on the page's first draw;
+// the open page, read from the address (#/call-center?id=…, or /next/call-center?id=… under Next.js), so it is right on the page's first draw;
 // other apps (the POS) have no such route and stay English
-const path = () => (location.hash.replace(/^#/, "").split("?")[0] || "/");
+const path = () => (here().split("?")[0] || "/");
 // the page's direction (html dir, which windows and menus opened over the page follow): right to left on a translated page only
 function apply() { const r = document.documentElement, on = arPage(); r.lang = on ? "ar" : "en"; r.dir = on ? "rtl" : "ltr"; }
 /** sets the page's direction once the open page changes (from the layout) */
@@ -65,7 +66,7 @@ export const tc = (s: string, ctx: string, vars?: Record<string, string | number
 export const tf = (s: string, vars?: Record<string, string | number>) => tx(LANG === "ar", s, vars);
 /** the direction for Radix parts that set their own (tab rows, radio groups): a back office page follows its language (as t() does);
  *  other apps (the ordering site) follow the page's html dir */
-export const uiDir = (): "rtl" | "ltr" => ((location.hash.startsWith("#/") ? arPage() : document.documentElement.dir === "rtl") ? "rtl" : "ltr");
+export const uiDir = (): "rtl" | "ltr" => ((usesPaths() || location.hash.startsWith("#/") ? arPage() : document.documentElement.dir === "rtl") ? "rtl" : "ltr");
 /** text that must read left to right inside Arabic text (phone numbers, +961, dates like 02-03-2026): wrapped in invisible
  *  left-to-right isolate marks, so a right-to-left page doesn't reorder it (no effect on an English page) */
 export const ltr = (s?: string | number | null) => (s == null || s === "" ? "" : "\u2066" + s + "\u2069");

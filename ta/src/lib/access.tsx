@@ -10,6 +10,7 @@ import { sb } from "@/lib/supabase";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useAccess, useSub } from "./access-lib";
+import { here } from "./route";
 
 /* ---------- the subscription (rpc skwyd_my_subscription, loaded by useSub in access-lib.ts) ---------- */
 const subMoney = (n: any, c = "USD") => c + " " + (+n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -25,7 +26,7 @@ export function SubBar() {
   if (va) return <Callout className="mb-4" variant="warning" title="Skwyd Hub admin view"><div className="flex flex-wrap items-center gap-3">
     <span>You're viewing <b>{va.name}</b> (account {va.accountNo || ""}) as Skwyd Hub admin. Changes you make here are saved to this business.</span>
     <Button type="button" variant="secondary" className="gap-1.5 px-2.5 py-1.5 ms-auto" disabled={stopping} onClick={async () => { setStopping(true); await sb.rpc("skwyd_stop_view"); location.reload(); }}>Exit</Button></div></Callout>;
-  if (!sub || sub.complimentary || sub.state === "locked" || location.hash.startsWith("#/subscription")) return null;
+  if (!sub || sub.complimentary || sub.state === "locked" || here().startsWith("/subscription")) return null;
   const cur = sub.billing?.currency || sub.quote?.currency || "USD", go = canOpen("/subscription");
   let warn = false, text: React.ReactNode = null, btn = "View Plan", title = "";
   if (sub.state === "trial") { title = "Free trial"; text = <><b>{days(+sub.daysLeft || 0)} left</b>. Your plan starts after the trial ends.</>; }

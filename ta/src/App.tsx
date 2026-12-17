@@ -8,6 +8,7 @@ import NotMoved from "@/skwyd/pages/NotMoved";
 import KitchenFlowsPage from "@/skwyd/pages/KitchenFlows";
 import ReservationsPage from "@/skwyd/pages/Reservations";
 import { CRUD } from "@/skwyd/crud/configs";
+import { CRUD_ROUTES, DOC_ROUTES, RPT_ROUTES } from "./paths";
 import { lazy, Suspense, useEffect, type ComponentType } from "react";
 import { refresh } from "@/lib/db";
 
@@ -79,8 +80,6 @@ const ReasonsPage = L(() => import("@/skwyd/pages/Lists").then(m => ({ default: 
 const TagsPage = L(() => import("@/skwyd/pages/Lists").then(m => ({ default: m.TagsPage })));
 const AllergensPage = L(() => import("@/skwyd/pages/Lists").then(m => ({ default: m.AllergensPage })));
 // the addresses of the inventory document lists and the report hubs (InvDocs DOC_KINDS, Reports RPT_HUB)
-const DOC_ROUTES = ["quantity-adjustments", "cost-adjustments", "inventory-count", "spot-check", "po", "purchase-orders", "transfer-orders", "transfers", "production", "count-sheets"];
-const RPT_ROUTES = ["sales-reports", "inventory-reports", "business-reports", "employee-reports", "analysis-reports"];
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import { Blocked, Locked } from "@/lib/access";
 import { useAccess, useSub } from "@/lib/access-lib";
@@ -150,7 +149,7 @@ function Gate() {
           <Route path="/kitchen-flows" element={<KitchenFlowsPage />} />
           {RPT_ROUTES.map(k => <Route key={k} path={"/" + k} element={<ReportsPage />} />)}
           {DOC_ROUTES.map(k => <Route key={k} path={"/" + k} element={<InvDocsPage />} />)}
-          {Object.entries(CRUD).map(([k, cfg]) => <Route key={k} path={"/" + k} element={k === "taxes" ? <TaxesGroups /> : k === "modifiers" ? <ModifiersPage /> : k === "modifier-options" ? <ToOptions /> : k === "tax-groups" ? <Navigate to="/taxes" replace /> : <CrudPage key={k} cfg={cfg} />} />)}
+          {CRUD_ROUTES.map(k => <Route key={k} path={"/" + k} element={k === "taxes" ? <TaxesGroups /> : k === "modifiers" ? <ModifiersPage /> : k === "modifier-options" ? <ToOptions /> : k === "tax-groups" ? <Navigate to="/taxes" replace /> : <CrudPage key={k} cfg={CRUD[k]} />} />)}
           <Route path="*" element={<NotMoved />} />
         </Route>
         {/* full-screen pages: no sidebar or header, the same permissions */}
