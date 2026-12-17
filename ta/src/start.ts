@@ -30,7 +30,8 @@ export function start() {
     // the back office's own pages keep their address (/products is a page here, and also the previous portal's inventory items)
     const own = h === null && ALL_ROUTES.includes(p.replace(/^\/+|\/+$/g, ""));
     const want = own ? pathname + search : base + to(p, q);
-    if (want !== pathname + search + (h !== null ? hash : "") && !/\.[a-z0-9]+$/i.test(p)) history.replaceState(null, "", want + (h !== null ? "" : hash));
+    // a full load of the right address: Next.js has already picked the page for this one
+    if (want !== pathname + search + (h !== null ? hash : "") && !/\.[a-z0-9]+$/i.test(p)) location.replace(want + (h !== null ? "" : hash));
     return;
   }
   if (rest && rest !== "/" && !/\.[a-z0-9]+$/i.test(rest) && !hash.startsWith("#/")) { history.replaceState(null, "", (base || "") + "/#" + to(rest, search)); return; }
