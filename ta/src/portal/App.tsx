@@ -7,11 +7,30 @@ import { NuqsAdapter } from "nuqs/adapters/react";
 import { Navigate, Outlet, Route, Routes } from "react-router";
 import { BaseCtx } from "./shim/base";
 import Home from "./Home";
+import Gate from "./app/Gate";
+import Frame from "./app/Frame";
 
 const L = (f: () => Promise<{ default: ComponentType<any> }>) => lazy(f) as LazyExoticComponent<ComponentType<any>>;
 
+// Skwyd pages (signed in)
+const app = {
+  summary: L(() => import("./app/pages/Summary")), reports: L(() => import("./app/pages/Reports")), orders: L(() => import("./app/pages/Orders")),
+  customers: L(() => import("./app/pages/Customers")),
+  catalogL: L(() => import("./app/pages/Catalog").then(m => ({ default: m.CatalogLayout }))),
+  items: L(() => import("./app/pages/Catalog").then(m => ({ default: m.Items }))), categories: L(() => import("./app/pages/Catalog").then(m => ({ default: m.Categories }))),
+  modifiers: L(() => import("./app/pages/Catalog").then(m => ({ default: m.Modifiers }))),
+  inventoryL: L(() => import("./app/pages/Inventory").then(m => ({ default: m.InventoryLayout }))),
+  invItems: L(() => import("./app/pages/Inventory").then(m => ({ default: m.InvItems }))), stock: L(() => import("./app/pages/Inventory").then(m => ({ default: m.Stock }))),
+  settingsL: L(() => import("./app/pages/Settings").then(m => ({ default: m.SettingsLayout }))),
+  general: L(() => import("./app/pages/Settings").then(m => ({ default: m.General }))), stores: L(() => import("./app/pages/Settings").then(m => ({ default: m.Stores }))),
+  users: L(() => import("./app/pages/Settings").then(m => ({ default: m.Users }))), taxes: L(() => import("./app/pages/Settings").then(m => ({ default: m.Taxes }))),
+  payments: L(() => import("./app/pages/Settings").then(m => ({ default: m.Payments }))),
+};
+
 // a page
 const P = ({ c: C }: { c: LazyExoticComponent<ComponentType<any>> }) => <Suspense fallback={null}><C /></Suspense>;
+// a section layout that draws its own <Outlet /> (Skwyd pages)
+const PL = ({ c: C }: { c: LazyExoticComponent<ComponentType<any>> }) => <Suspense fallback={null}><C /></Suspense>;
 // a layout around the pages under it
 const W = ({ c: C }: { c: LazyExoticComponent<ComponentType<any>> }) => <Suspense fallback={null}><C><Outlet /></C></Suspense>;
 // a template's section: its address and its root layout
@@ -65,7 +84,34 @@ export default function PortalApp() {
     <ThemeProvider defaultTheme="system" attribute="class" disableTransitionOnChange>
       <NuqsAdapter>
         <Routes>
-          <Route index element={<Home />} />
+          <Route element={<Gate />}>
+            <Route element={<Frame />}>
+              <Route index element={<P c={app.summary} />} />
+              <Route path="reports" element={<P c={app.reports} />} />
+              <Route path="orders" element={<P c={app.orders} />} />
+              <Route path="customers" element={<P c={app.customers} />} />
+              <Route path="catalog" element={<PL c={app.catalogL} />}>
+                <Route index element={<Navigate to="items" replace />} />
+                <Route path="items" element={<P c={app.items} />} />
+                <Route path="categories" element={<P c={app.categories} />} />
+                <Route path="modifiers" element={<P c={app.modifiers} />} />
+              </Route>
+              <Route path="inventory" element={<PL c={app.inventoryL} />}>
+                <Route index element={<Navigate to="items" replace />} />
+                <Route path="items" element={<P c={app.invItems} />} />
+                <Route path="stock" element={<P c={app.stock} />} />
+              </Route>
+              <Route path="settings" element={<PL c={app.settingsL} />}>
+                <Route index element={<Navigate to="general" replace />} />
+                <Route path="general" element={<P c={app.general} />} />
+                <Route path="stores" element={<P c={app.stores} />} />
+                <Route path="users" element={<P c={app.users} />} />
+                <Route path="taxes" element={<P c={app.taxes} />} />
+                <Route path="payments" element={<P c={app.payments} />} />
+              </Route>
+            </Route>
+          </Route>
+          <Route path="templates" element={<Home />} />
 
           <Route path="dashboard" element={<Section base="/dashboard" root={dash.root} />}>
             <Route index element={<Navigate to="overview" replace />} />

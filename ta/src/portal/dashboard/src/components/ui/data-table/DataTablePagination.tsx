@@ -1,3 +1,4 @@
+"use no memo" // portal: TanStack Table hands these parts the same table object each render, so the React Compiler would show stale counts and filters
 import { Button } from "@/portal/dashboard/src/components/Button"
 import { cx } from "@/portal/dashboard/src/lib/utils"
 import {

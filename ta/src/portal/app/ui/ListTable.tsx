@@ -1,0 +1,74 @@
+// A Skwyd list on the Tremor Dashboard template's Details table: search, column filters, sortable column headers,
+// view options and pagination (all in the browser, from the data cache). Its own filter bar replaces the template's
+// sample-data one; everything else is the template's parts.
+import * as React from "react";
+import { getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, flexRender, useReactTable, type ColumnDef } from "@tanstack/react-table";
+import { RiDownloadLine } from "@remixicon/react";
+import { useDebouncedCallback } from "use-debounce";
+import { Button } from "@/portal/dashboard/src/components/Button";
+import { Searchbar } from "@/portal/dashboard/src/components/Searchbar";
+import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/portal/dashboard/src/components/Table";
+import { DataTableFilter } from "@/portal/dashboard/src/components/ui/data-table/DataTableFilter";
+import { DataTablePagination } from "@/portal/dashboard/src/components/ui/data-table/DataTablePagination";
+import { ViewOptions } from "@/portal/dashboard/src/components/ui/data-table/DataTableViewOptions";
+import { cx } from "@/portal/dashboard/src/lib/utils";
+
+export type ListFilter = { column: string; title: string; type: "select" | "checkbox"; options: { label: string; value: string }[] };
+
+export function ListTable<T>({ columns, data, search, searchPlaceholder = "Search...", filters = [], onRowClick, empty = "No results.", exportName, pageSize = 20 }: {
+  columns: ColumnDef<T, any>[]; data: T[] | null; search?: string; searchPlaceholder?: string; filters?: ListFilter[];
+  onRowClick?: (row: T) => void; empty?: string; exportName?: string; pageSize?: number;
+}) {
+  // oxlint-disable-next-line react/incompatible-library -- TanStack Table: React Compiler leaves this component alone, as intended
+  const table = useReactTable({
+    data: data || [], columns, initialState: { pagination: { pageIndex: 0, pageSize } },
+    getFilteredRowModel: getFilteredRowModel(), getPaginationRowModel: getPaginationRowModel(), getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel(),
+  });
+  const [term, setTerm] = React.useState("");
+  const setSearch = useDebouncedCallback((v: string) => { if (search) table.getColumn(search)?.setFilterValue(v); }, 300);
+  const isFiltered = table.getState().columnFilters.length > 0;
+
+  function exportCsv() {   // the rows as shown (filters applied), the visible columns
+    const cols = table.getVisibleLeafColumns().filter(c => c.id !== "select" && c.id !== "actions");
+    const head = cols.map(c => String((c.columnDef.meta as any)?.displayName || c.id));
+    const esc = (v: unknown) => { const s = v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v as string | number | boolean); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const lines = [head, ...table.getFilteredRowModel().rows.map(r => cols.map(c => r.getValue(c.id)))].map(l => l.map(esc).join(","));
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv" })); a.download = (exportName || "export") + ".csv"; a.click(); URL.revokeObjectURL(a.href);
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
+        <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center">
+          {filters.map(f => table.getColumn(f.column)?.getIsVisible() && <DataTableFilter key={f.column} column={table.getColumn(f.column)} title={f.title} options={f.options} type={f.type} />)}
+          {search && <Searchbar type="search" placeholder={searchPlaceholder} value={term} onChange={e => { setTerm(e.target.value); setSearch(e.target.value); }} className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" />}
+          {isFiltered && <Button variant="ghost" onClick={() => { table.resetColumnFilters(); setTerm(""); }} className="border border-gray-200 px-2 font-semibold text-blue-600 sm:border-none sm:py-1 dark:border-gray-800 dark:text-blue-500">Clear filters</Button>}
+        </div>
+        <div className="flex items-center gap-2">
+          {exportName && <Button variant="secondary" onClick={exportCsv} className="hidden gap-x-2 px-2 py-1.5 text-sm sm:text-xs lg:flex"><RiDownloadLine className="size-4 shrink-0" aria-hidden="true" />Export</Button>}
+          <ViewOptions table={table} />
+        </div>
+      </div>
+      <div className="relative overflow-hidden overflow-x-auto">
+        <Table>
+          <TableHead>
+            {table.getHeaderGroups().map(hg => (
+              <TableRow key={hg.id} className="border-y border-gray-200 dark:border-gray-800">
+                {hg.headers.map(h => <TableHeaderCell key={h.id} className={cx("whitespace-nowrap py-1 text-sm sm:text-xs", (h.column.columnDef.meta as any)?.className)}>{flexRender(h.column.columnDef.header, h.getContext())}</TableHeaderCell>)}
+              </TableRow>
+            ))}
+          </TableHead>
+          <TableBody>
+            {data === null ? <TableRow><TableCell colSpan={columns.length} className="h-24 text-center text-gray-500">Loading…</TableCell></TableRow>
+              : table.getRowModel().rows.length ? table.getRowModel().rows.map(row => (
+                <TableRow key={row.id} onClick={onRowClick ? () => onRowClick(row.original) : undefined} className={cx("group select-none hover:bg-gray-50 dark:hover:bg-gray-900", onRowClick && "cursor-pointer")}>
+                  {row.getVisibleCells().map(cell => <TableCell key={cell.id} className={cx("relative whitespace-nowrap py-2 text-gray-600 dark:text-gray-400", (cell.column.columnDef.meta as any)?.className)}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>)}
+                </TableRow>))
+              : <TableRow><TableCell colSpan={columns.length} className="h-24 text-center">{empty}</TableCell></TableRow>}
+          </TableBody>
+        </Table>
+      </div>
+      <DataTablePagination table={table} pageSize={pageSize} />
+    </div>
+  );
+}

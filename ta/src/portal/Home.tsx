@@ -1,4 +1,4 @@
-// Skwyd Hub portal start page: one card per area, each built from a Tremor template
+// Tremor's six templates with their sample content (/templates), kept for reference
 import { RiArrowRightUpLine, RiBarChartBoxLine, RiDashboardLine, RiGlobalLine, RiLineChartLine, RiRocketLine, RiTaskLine } from "@remixicon/react";
 import { Link } from "react-router";
 import { Card } from "./dashboard/src/components/Card";
@@ -17,8 +17,8 @@ export default function Home() {
   return (
     <div className="font-inter min-h-screen bg-gray-50 antialiased dark:bg-gray-950">
       <main className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16">
-        <h1 className="text-2xl font-semibold text-gray-900 dark:text-gray-50">Skwyd Hub</h1>
-        <p className="mt-2 text-sm text-gray-500 dark:text-gray-500">The portal, rebuilt from Tremor's templates. Choose an area.</p>
+        <h1 className="text-2xl font-semibold text-gray-900 dark:text-gray-50">Tremor templates</h1>
+        <p className="mt-2 text-sm text-gray-500 dark:text-gray-500">Tremor's six templates with their sample content, kept for reference. <Link to="/" className="font-medium text-blue-600 hover:underline dark:text-blue-400">Back to Skwyd Hub</Link></p>
         <ul role="list" className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {AREAS.map(a => (
             <li key={a.to}>

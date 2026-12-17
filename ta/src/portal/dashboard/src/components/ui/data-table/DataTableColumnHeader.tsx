@@ -1,3 +1,4 @@
+"use no memo" // portal: TanStack Table hands these parts the same table object each render, so the React Compiler would show stale counts and filters
 import { RiArrowDownSLine, RiArrowUpSLine } from "@remixicon/react"
 import type { Column } from "@tanstack/react-table"
 
