@@ -1,3 +1,4 @@
+import { go, here, pageHref } from "./route";
 import { peek } from "./db";
 export const fmtDate = (v?: string | null) => { if (!v) return "—"; const d = new Date(v); return isNaN(+d) ? "—" : `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`; };
 export const ls = {
@@ -20,10 +21,10 @@ const FAMILY: string[][] = [["/orders", "/order"], ["/customers", "/customer"], 
   ["/inventory-reports", "/inv-levels", "/inv-history", "/purchasing"], ["/companies", "/company"]];
 const familyOf = (path: string) => { const base = (path.split("?")[0] || "/").replace(/\/$/, "") || "/"; return (FAMILY.find(f => f.includes(base)) || [base])[0]; };
 /** is `path` part of the page that is open now? */
-export const samePage = (path: string) => familyOf(path.startsWith("/") ? path : "/" + path) === familyOf(location.hash.replace(/^#/, "") || "/");
+export const samePage = (path: string) => familyOf(path.startsWith("/") ? path : "/" + path) === familyOf(here());
 /** go to a page: in this window when it belongs to the page that is open, otherwise in a new window (the page you are on stays open) */
 export const openWin = (path: string) => { const p = path.startsWith("/") ? path : "/" + path;
-  if (samePage(p)) location.hash = p; else window.open(location.pathname + location.search + "#" + p, "_blank", "noopener"); };
+  if (samePage(p)) go(p); else window.open(pageHref(p), "_blank", "noopener"); };
 /** the time now as an ISO string, for records being saved (in handlers, never while rendering) */
 export const isoNow = () => new Date().toISOString();
 /** the order Array.prototype.sort() uses without a compare function (by the values' text) */

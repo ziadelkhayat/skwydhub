@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "predev": "node scripts/copy-public.mjs",
+    "predev": "node scripts/check-paths.mjs && node scripts/copy-public.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/copy-public.mjs",
+    "prebuild": "node scripts/check-paths.mjs && node scripts/copy-public.mjs",
     "build": "next build",
     "lint": "eslint"
   },

@@ -56,6 +56,8 @@ Path alias: `@/*` → `src/*`.
 
 The back office is moving to Next.js in `backoffice/`, which imports this `src/` folder (see `backoffice/AGENTS.md`). Back-office
 code must work under both Vite and Next.js: no `import.meta.env` (the base path is `lib/base.ts`), no `?raw`/`?url` imports.
+Page addresses: hash routes here (`#/orders`), real ones in Next.js (`/next/orders`), so read and build them with `lib/route.ts`
+(`here()`, `pageHref()`, `go()`), never `location.hash`. A new page in `App.tsx` also goes in `paths.ts` (the Next.js build checks).
 After a change, build both (`npm run build` here and in `backoffice/`).
 
 ## Pages and routes

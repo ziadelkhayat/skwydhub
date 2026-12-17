@@ -3,6 +3,7 @@
 // 2. the report cards: Orders, Net Sales, Net Payments, Average Ticket, Charges, Discounts, Voids, Returns, each with its value, its change, a chart and View Report
 import { AreaChart } from "@/components/tremor/AreaChart";
 import { Badge } from "@/components/tremor/Badge";
+import { pageHref } from "@/lib/route";
 import { Callout } from "@/components/tremor/Callout";
 import { Card } from "@/components/tremor/Card";
 import { ProgressBar } from "@/components/tremor/ProgressBar";
@@ -64,7 +65,7 @@ export function SummaryGeneral({ P, cur, old, ch, series, perLabel, cmpLabel, rp
             <Card key={c.t} className="flex flex-col">
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-sm font-medium text-gray-500 dark:text-gray-400"><Info t={c.t} tip={c.tip} /></dt>
-                <a href={location.pathname + location.search + "#" + rpt(c.r)} target="_blank" rel="noopener" className="flex items-center gap-0.5 whitespace-nowrap text-sm font-medium text-blue-600 hover:underline dark:text-blue-500">{tr("View Report")}<RiArrowRightUpLine className="size-4 rtl:-scale-x-100" aria-hidden="true" /></a>
+                <a href={pageHref(rpt(c.r))} target="_blank" rel="noopener" className="flex items-center gap-0.5 whitespace-nowrap text-sm font-medium text-blue-600 hover:underline dark:text-blue-500">{tr("View Report")}<RiArrowRightUpLine className="size-4 rtl:-scale-x-100" aria-hidden="true" /></a>
               </div>
               <dd className="mt-1 flex items-center gap-2"><span data-count className="whitespace-nowrap text-2xl font-semibold text-gray-900 dark:text-gray-50">{c.f(cur[c.j])}</span>{cmp && <Change v={ch(c.j)} invert={c.inv} />}</dd>
               {cmp && <p className="truncate text-xs text-gray-500 dark:text-gray-400">{tr("from {value} on {period}", { value: c.f(old![c.j]), period: cmpLabel })}</p>}

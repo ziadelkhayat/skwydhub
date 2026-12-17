@@ -21,8 +21,15 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 The back office is moving from Vite (`ta/`) to Next.js, following Next.js's "migrating from Vite" guide
 (`node_modules/next/dist/docs/app/guides/migrating/from-vite.md`).
 
-**Step 1 (now):** the whole back office runs as a single-page app in one catch-all route (`src/app/[[...slug]]`), with its own
-hash router, exactly as the Vite build. The code is not copied: it stays in `ta/src`, shared with the Vite pages (POS, online
+**Step 1:** the whole back office runs as a single-page app in one catch-all route (`src/app/[[...slug]]`), exactly as the Vite
+build.
+
+**Step 2 (now):** real addresses (`/next/orders`, not `/next/#/orders`). The catch-all makes a page for every address in
+`ta/src/paths.ts` (`generateStaticParams`), react-router runs on real addresses (`pathRoutes()` in `backoffice.tsx`, then
+`BrowserRouter` in `ta/src/root.tsx`), and `not-found.tsx` opens the app too, so an unknown address shows its "Page not found".
+Old addresses still open the right page: `#/orders` (email links, bookmarks), and the previous portal's `/items/prd_1`
+(`ta/src/start.ts`). A page added to `ta/src/App.tsx` (or to `CRUD` in `skwyd/crud/configs.tsx`) goes in `ta/src/paths.ts`
+too: `scripts/check-paths.mjs` stops `dev` and `build` until it is. The code is not copied: it stays in `ta/src`, shared with the Vite pages (POS, online
 ordering, tracking, sign-up), and is imported from there. `@/` points at `../ta/src` (tsconfig.json), Turbopack's root is the repo
 (next.config.ts), Tailwind also scans `ta/src` (src/app/globals.css), and `ta/public` is copied into `public/` before each run.
 
@@ -38,4 +45,5 @@ when the Vite build no longer needs it.
 The site build (`scripts/build-web.sh`) publishes it at `/next/`; the Vite back office stays the home page.
 
 Rules: code in `ta/src` that the back office uses must work under both bundlers. No `import.meta.env` (use `ta/src/lib/base.ts`
-for the base path), no `?raw`/`?url` imports. Run `npm run build` and `npm run lint` here and in `ta/` after a change.
+for the base path), no `?raw`/`?url` imports. Read or build a page's address with `ta/src/lib/route.ts` (`here()`, `pageHref()`,
+`go()`), never `location.hash` or `"#/…"`: the same code runs on hash routes in Vite and real addresses here. Run `npm run build` and `npm run lint` here and in `ta/` after a change.

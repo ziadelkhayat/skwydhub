@@ -2,9 +2,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { sb } from "./supabase";
 import { Ctx, type Staff } from "./auth-context";
+import { prefix, usesPaths } from "./route";
 
-// a full page load on the sign-in address (drops the #/route), so cached data of the previous login is gone
-const fresh = () => location.replace(location.pathname + location.search);
+// a full page load on the sign-in address (drops the page's route), so cached data of the previous login is gone
+const fresh = () => location.replace(usesPaths() ? prefix() + "/" : location.pathname + location.search);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [staff, setStaff] = useState<Staff | null>(null);
