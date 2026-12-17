@@ -85,7 +85,7 @@ export default function PromotionsPage() {
         actions={<><Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setForm(null)}><RiAddLine className="size-4" />Create Promotion</Button></>}
         onRowClick={tab === "deleted" ? undefined : p => { setForm(p); }}
         rowActions={[...(tab === "deleted" ? [{ label: "Restore", onSelect: (p: any) => (async () => { if (await askYes("Restore this promotion?", "Restore") && await save([{ id: p.id, deleted: false }])) toast("Promotion restored"); })() }] : []), ...(tab === "deleted" ? [] : [{ label: "Open", onSelect: (p: any) => { setForm(p); } }])]}
-        empty={<EmptyState text={document.documentElement.classList.contains("bo") ? "Create promotions to encourage your customers to buy more or certain items from your menu and get special discounts or rewards." : tab === "deleted" ? "No deleted promotions" : "No promotions yet"} />}
+        empty={<EmptyState text={tab === "deleted" ? "No deleted promotions" : "Create promotions to encourage your customers to buy more or certain items from your menu and get special discounts or rewards."} />}
       />
       {form !== undefined && <PromoForm p0={form} s={s} list={list} save={save} onClose={() => setForm(undefined)} />}
     </>

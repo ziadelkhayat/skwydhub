@@ -80,7 +80,8 @@ export default function OrderPage() {
     {rel.length > 0 && <Sec title={tr(ret ? "Original Order" : "Returns")}>{tbl(["Reference", "Check Number", "Created", "Total"], rel.map(r => [<XLink key={r.id} className="text-blue-600 hover:underline dark:text-blue-500" to={"/order?id=" + r.id}>{ordRef(r)}</XLink>, chkNo(r), fmtDate(r.createdAt), money(r.total)]), [3])}</Sec>}
   </>;
   return <>
-    <Head back={tr("Orders")} backTo="/orders" title={tr(ordRef(o))}><StatusDot label={extraSt(o) || ORD_ST[o.status] || o.status} /></Head>
+    <Head back={tr("Orders")} backTo="/orders" title={tr(ordRef(o))}><StatusDot label={extraSt(o) || ORD_ST[o.status] || o.status} />
+      <Button type="button" variant="secondary" className="gap-2 print:hidden" onClick={() => window.print()}><RiPrinterLine className="size-4" aria-hidden="true" />{tr("Print")}</Button></Head>
     <Info rows={([["Reference", o.ref || "—"], ["Check Number", chkNo(o)], ["Order Number", o.no || "—"], ["Status", tr(ORD_ST[o.status] || o.status)],
       ["Brand", nm(brands.find(b => b.id === o.brandId)) || "—"], ["Store", nm(branches.find(b => b.id === o.branchId)) || "—"],
       ["Sales Channel", tr(CHL[o.channel] || o.channel || "—")], ["Order Type", tr(TYPE_LBL[o.type] || o.type || "—") + (o.type === "dinein" && o.table ? " · " + (/^\d+$/.test(String(o.table).trim()) ? tr("Table {n}", { n: o.table }) : o.table) : "")],

@@ -89,10 +89,10 @@ export default function CallCenterPage() {
           <div className="w-44"><DateInput value={F0.date || bizDate(new Date(nowT))} onChange={x => setF(f => ({ ...f, date: x && x !== bizDate(new Date(nowT)) ? x : "" }))} /></div>
           <FilterSelect multiple title={tr("User")} value={F0.user} onChange={v => setF(f => ({ ...f, user: v }))} options={agents.map(n => ({ value: n, label: n }))} />
           <Button type="button" variant="secondary" className="gap-2" onClick={() => setFOpen(true)}><RiFilter3Line className="size-5" />{tr("Filter")}{nF ? <Badge className="ms-1">{nF}</Badge> : null}</Button>
-          <Button type="button" onClick={() => document.documentElement.classList.contains("bo") ? setNewPh("") : void nav("/call-center-order")} className="gap-2"><RiCustomerService2Fill className="size-5" />{tr("New Call Center Order")}</Button></div>
+          <Button type="button" onClick={() => setNewPh("")} className="gap-2"><RiCustomerService2Fill className="size-5" />{tr("New Call Center Order")}</Button></div>
       </PageActions>
-      {/* Foodics: New Call Center Order first asks for the customer's phone, then opens the order with it */}
-      {newPh !== null && <FxModal title={tr("New Call Center Order")} onClose={() => { setNewPh(null); setNewErr(""); }} err={newErr} saveLabel={tr("Save")} onSave={() => {
+      {/* New Call Center Order first asks for the customer's phone, then opens the order with their details */}
+      {newPh !== null && <FxModal title={tr("New Call Center Order")} onClose={() => { setNewPh(null); setNewErr(""); }} err={newErr} saveLabel={tr("Continue")} onSave={() => {
         const p = newPh.trim(); if (p.replace(/\D/g, "").length < 6) return setNewErr(tr("Enter the customer's phone number."));
         try { sessionStorage.setItem("skwydCcInit", JSON.stringify({ phone: p.startsWith("+") ? p.replace(/[^0-9+]/g, "") : p.replace(/\D/g, ""), openCust: true })); } catch { /* the order screen asks again */ }
         void nav("/call-center-order?held=new"); }}>

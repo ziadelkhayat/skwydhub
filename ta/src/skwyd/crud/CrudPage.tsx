@@ -168,7 +168,7 @@ export default function CrudPage({ cfg, section, tabOverride }: { cfg: CrudCfg; 
           ]}
           bulk={deletedTab ? [{ label: "Restore", action: (rows: Row[]) => del(rows, false) }] : [...(cfg.bulkEdit ? [{ label: "Edit", action: (rows: Row[]) => setBulk(rows) }] : []), { label: "Delete", action: (rows: Row[]) => del(rows, true) }]}
           onExport={cfg.io ? undefined : rows => downloadCsv(cfg.title, cfg.cols.map(c => c.h), rows.map(r => cfg.cols.map(c => textOf(c.cell(r, s)))))}
-          empty={<EmptyState text={isBo() && cfg.emptyNote ? cfg.emptyNote : tab === cfg.tabs[0][0] ? `No ${cfg.title.toLowerCase()} yet.` : "Nothing here."} />}
+          empty={<EmptyState text={tab === cfg.tabs[0][0] ? cfg.emptyNote || `No ${cfg.title.toLowerCase()} yet.` : "Nothing here."} />}
           pageSize={PER}
         />
       )}

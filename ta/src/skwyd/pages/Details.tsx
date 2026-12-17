@@ -55,7 +55,7 @@ export function Tags({ s, type, id }: { s: S; type: string; id: string }) {
   const [open, setOpen] = useState(false), doc: any = s.settings.find(x => x.id === "tags") || {}, list = (doc.list || []).filter((t: any) => t.type === type && !t.deleted);
   const mine: string[] = (((doc.on || {})[type] || {})[id] || []).filter((t: string) => list.some((x: any) => x.id === t));
   return <Sec title="Tags" act={<Button type="button" variant="secondary" onClick={() => setOpen(true)} className="gap-1.5 px-2.5 py-1.5 in-[.bo]:px-4 in-[.bo]:py-2">{document.documentElement.classList.contains("bo") ? mine.length ? "Edit Tags" : "Add Tags" : "Add"}</Button>}>
-    {!mine.length ? <None t={document.documentElement.classList.contains("bo") ? TAG_HINT[type] || TAG_HINT.inventory : "You don't have tags"} /> : <div className="flex flex-wrap gap-2">{mine.map(t => <Badge key={t}>{list.find((x: any) => x.id === t)?.name}</Badge>)}</div>}
+    {!mine.length ? <None t={TAG_HINT[type] || TAG_HINT.inventory} /> : <div className="flex flex-wrap gap-2">{mine.map(t => <Badge key={t}>{list.find((x: any) => x.id === t)?.name}</Badge>)}</div>}
     {open && <PickDialog title="Tags" opts={list.map((t: any) => [t.id, t.name])} value={mine} onClose={() => setOpen(false)}
       onSave={async ids => { try { await putTags(type, id, ids); toast("Tags saved"); setOpen(false); } catch { toast("Couldn't save", "error"); return false; } }} />}
     {!list.length && <p className="mt-2 text-xs text-gray-500 in-[.bo]:hidden dark:text-gray-400">Tags are created in Manage → Tags.</p>}

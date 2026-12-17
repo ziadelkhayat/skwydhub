@@ -49,6 +49,10 @@ export const AR: Record<string, string> = {
   // order screen
   "Back": "رجوع", "Back to Call Center": "العودة إلى مركز الاتصال", "Add customer": "إضافة عميل", "Customer Details": "بيانات العميل", "Insights": "معلومات العميل",
   "Type the customer's phone to see their orders and details.": "اكتب رقم هاتف العميل لعرض طلباته وبياناته.",
+  "Continue": "متابعة", "Print": "طباعة", "New Call Center Order": "طلب جديد من مركز الاتصال",
+  "The customer's phone number. Their saved details and addresses come up on the next screen.": "رقم هاتف العميل. تظهر بياناته وعناوينه المحفوظة في الشاشة التالية.",
+  "Orders appear here once your cashier devices, call center or web ordering take them.": "تظهر الطلبات هنا بعد أن تستلمها أجهزة الكاشير أو مركز الاتصال أو الطلب عبر الإنترنت.",
+  "Add your customers to learn more about them and benefit from more features like Loyalty and House Accounts.": "أضف عملاءك لتتعرف عليهم أكثر وتستفيد من ميزات مثل الولاء والحساب الآجل.",
   "Customer Phone": "هاتف العميل", "Country code": "رمز الدولة", "Country Code": "رمز الدولة", "Customer Name": "اسم العميل", "Order Source": "مصدر الطلب", "Choose…": "اختر…", "Choose": "اختر",
   "Search country or code": "ابحث عن دولة أو رمز", "No country found": "لم يتم العثور على دولة",
   "Save": "حفظ", "Save Draft": "حفظ كمسودة", "Send Order": "إرسال الطلب", "Send Changes": "إرسال التعديلات", "Sending…": "جارٍ الإرسال…",

@@ -114,7 +114,7 @@ export default function CustomersPage() {
           rowActions={[{ label: "Open", onSelect: c => openWin("/customer?id=" + c.id) }, { label: "Edit", onSelect: async c => { const { data, error } = await sb.from("customers").select("*").eq("id", c.id).maybeSingle(); if (error || !data) return toast(tr("Couldn't load this customer."), "error"); setEdit(data); } }]}
           searchEnd
           hideView
-          empty={<EmptyState text={tr(loading ? "Loading customers…" : document.documentElement.classList.contains("bo") ? "Add your customers to learn more about them and benefit from more features like Loyalty and House Accounts." : q || tab !== "all" ? "No customers match." : "No customers yet")} />}
+          empty={<EmptyState text={tr(loading ? "Loading customers…" : q || tab !== "all" ? "No customers match." : "Add your customers to learn more about them and benefit from more features like Loyalty and House Accounts.")} />}
           pageSize={PER}
         />
       )}

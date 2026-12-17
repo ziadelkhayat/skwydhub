@@ -199,7 +199,7 @@ function DocList({ route, K, s }: { route: string; K: K; s: S }) {
             <Button type="button" onClick={() => K.kind === "cost" ? nav(`/${route}?id=new`) : setNw(true)} className="gap-2"><RiAddLine className="size-5" />New {K.title}</Button></PageActions></div>
         </div>
         <div className="relative overflow-x-auto">
-          {!rows.length ? <EmptyState text={document.documentElement.classList.contains("bo") && K.intro ? K.intro : all0.length ? "Nothing matches." : `No ${K.plural.toLowerCase()} yet.`} />
+          {!rows.length ? <EmptyState text={all0.length ? "Nothing matches." : K.intro || `No ${K.plural.toLowerCase()} yet.`} />
             : <Table className="min-w-full"><TableHead><TableRow>{head.map(h => <TableHeaderCell key={h} className={(h === "Total" ? " text-end" : "")}>{h}</TableHeaderCell>)}</TableRow></TableHead>
               <TableBody>{rows.map((r, i) => <TableRow key={r.d.id + (r.v || "") + i} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing} onClick={() => openWin(`/${route}?id=${r.d.id}${r.v ? "&view=" + r.v : ""}`)} {...rowKeys(() => openWin(`/${route}?id=${r.d.id}${r.v ? "&view=" + r.v : ""}`))}>
                 {r.cells.map((c, j) => <TableCell key={j} className={(head[j] === "Total" ? " text-end" : "")}>{c}</TableCell>)}</TableRow>)}</TableBody></Table>}

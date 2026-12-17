@@ -88,7 +88,7 @@ export default function DiscountsPage() {
         onRowClick={del ? undefined : d => openWin("/discounts?id=" + d.id)}
         rowActions={del ? [{ label: "Restore", onSelect: async d => { if (await patch(d.id, { deleted: false })) toast("Discount restored"); } }]
           : [{ label: "Open", onSelect: d => openWin("/discounts?id=" + d.id) }, { label: "Edit", onSelect: d => setForm(d) }, { label: "Delete", danger: true, onSelect: async d => { if (!inUse(d.id) && await askYes("Delete " + d.name + "?", "Delete", true) && await patch(d.id, { deleted: true })) toast("Discount deleted"); } }]}
-        empty={<EmptyState text={document.documentElement.classList.contains("bo") ? "Create discounts that your authorized employees can use with orders." : del ? "No deleted discounts" : "No discounts yet"} />}
+        empty={<EmptyState text={del ? "No deleted discounts" : "Create discounts that your authorized employees can use with orders."} />}
       />
       {dlg}
       <ListFilters open={fOpen} defs={defs} F={F} onApply={x => { setF(x); setFOpen(false); }} onClose={() => setFOpen(false)} />

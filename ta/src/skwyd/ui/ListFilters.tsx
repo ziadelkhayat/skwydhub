@@ -22,9 +22,8 @@ export function FiltersButton({ F, onClick, onClear }: { F: FVals; onClick: () =
 export function FilterBtn({ count, onClick, onClear, icon }: { count: number; onClick: () => void; onClear?: () => void; icon?: boolean }) {
   const bo = document.documentElement.classList.contains("bo"), sq = icon && bo;
   return <Button type="button" variant="secondary" className={sq ? "relative size-10 p-0" : "gap-2"} aria-label="Filter" title={sq ? "Filter" : undefined} onClick={onClick}><RiFilter3Line className="size-5" />{!sq && "Filter"}{sq ? count ? <span className="absolute -end-1 -top-1 size-2.5 rounded-full bg-[#5c2d91]" aria-hidden="true" /> : null
-    : count ? bo && onClear ? <span role="button" tabIndex={0} aria-label="Clear filters" title="Clear filters" onClick={e => { e.stopPropagation(); onClear(); }} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); e.preventDefault(); onClear(); } }}
-      className="-me-1 inline-flex size-6 items-center justify-center rounded-full text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-50"><RiCloseCircleLine className="size-4" /></span>
-      : <Badge className="ms-1">{count}</Badge> : null}</Button>;
+    : count ? <><Badge className="ms-1">{count}</Badge>{onClear && <span role="button" tabIndex={0} aria-label="Clear filters" title="Clear filters" onClick={e => { e.stopPropagation(); onClear(); }} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); e.preventDefault(); onClear(); } }}
+      className="-me-1 inline-flex size-6 items-center justify-center rounded-full text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-50"><RiCloseCircleLine className="size-4" /></span>}</> : null}</Button>;
 }
 
 export function ListFilters({ open, defs, F, onApply, onClose }: { open: boolean; defs: FDef[]; F: FVals; onApply: (f: FVals) => void; onClose: () => void }) {
