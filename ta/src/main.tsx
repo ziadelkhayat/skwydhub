@@ -14,8 +14,6 @@ const ADMIN = /^(dev\.)?admin\./.test(location.hostname) || localStorage.getItem
 if (ADMIN) document.getElementById("touchIcon")?.setAttribute("href", "/admin-icon-180.png");
 import "./index.css";
 import { installTouchDnd } from "@/lib/touch-dnd";
-// the back office and admin take the Foodics Console look (index.css: html.bo); the POS and ordering pages have their own entries
-// The Foodics Console look (html.bo in index.css) is switched off: the back office uses stock Tremor.
 // document.documentElement.classList.add("bo");
 installTouchDnd();   // long-press drag for sorting on phones and tablets
 

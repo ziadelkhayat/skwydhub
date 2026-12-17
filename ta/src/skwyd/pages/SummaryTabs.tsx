@@ -24,7 +24,7 @@ const dt = (v: any) => (v ? fmtDateTime(v) : "—");
 function Tiles({ items }: { items: [string, React.ReactNode][] }) {
   return (
     <dl className={"grid grid-cols-1 gap-4 sm:grid-cols-2 " + (items.length > 3 ? "xl:grid-cols-4" : "lg:grid-cols-3")}>
-      {items.map(([l, v]) => <Card key={l} className="px-6 py-5"><dt className="text-base text-gray-900 dark:text-gray-100">{l}</dt><dd className="mt-2 text-[28px] leading-10 font-normal text-gray-900 dark:text-gray-50">{v}</dd></Card>)}
+      {items.map(([l, v]) => <Card key={l} className="px-6 py-5"><dt className="text-base text-gray-900 dark:text-gray-100">{l}</dt><dd className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</dd></Card>)}
     </dl>
   );
 }
@@ -33,7 +33,7 @@ function Tiles({ items }: { items: [string, React.ReactNode][] }) {
 function StatTable({ title, cols, rows, empty, onRow }: { title: string; cols: [string, boolean?][]; rows: React.ReactNode[][]; empty: string; onRow?: (i: number) => void }) {
   return (
     <section className="mt-12">
-      <h3 className="text-xl leading-8 font-normal text-black dark:text-gray-50">{title}</h3>
+      <h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">{title}</h3>
       {!rows.length ? <div className="mt-4"><EmptyState text={empty} /></div> : (
         <Card className="mt-4 p-0"><TableRoot>
           <Table>

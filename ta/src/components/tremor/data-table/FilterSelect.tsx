@@ -2,7 +2,6 @@
 // filter for any page. Picking an option applies it at once (no Apply button).
 import { RiAddLine, RiArrowDownSLine, RiCheckLine } from "@remixicon/react";
 import * as React from "react"
-import { FxPick } from "../FxPick";
 import { Popover, PopoverContent, PopoverTrigger } from "../Popover";
 import { Checkbox } from "../Checkbox";
 import { Label } from "../Label";
@@ -21,7 +20,7 @@ export function useListSearch<T>(items: T[], text: (x: T) => string, { min = 8, 
   const on = items.length >= min, s = q.trim().toLowerCase();
   const shown = on && s ? items.filter(x => text(x).toLowerCase().includes(s)) : items;
   const box = on ? <Input type="search" autoFocus={focus} value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === "Enter") e.preventDefault(); }}
-    placeholder={document.documentElement.classList.contains("bo") ? tr("Type something to start searching") : tr("Search…")} aria-label={tr("Search")} className="mb-1.5 in-[.bo]:[&_input]:text-base" /> : null;
+    placeholder={tr("Search…")} aria-label={tr("Search")} className="mb-1.5" /> : null;
   const none = on && s && !shown.length ? <p className="px-2 py-1.5 text-sm text-gray-500 dark:text-gray-400">{tr("No matches")}</p> : null;
   return { box, shown, none, searching: !!(on && s), reset: () => setQ("") };
 }
@@ -112,12 +111,7 @@ export function FilterMulti({ title, options, value, onChange }: { title: string
 export function MultiField({ label, options, value, onChange, placeholder = tr("Any") }: { label: string; options: Opt[]; value: string; onChange: (v: string) => void; placeholder?: string }) {
   const sel = selList(value), labels = options.filter(o => sel.includes(o.value)).map(o => o.label);
   const id = React.useId(), f = useListSearch(options, o => o.label);
-  // back office: the Foodics dropdown (chips in the box, search, picked ones leave the list)
-  if (document.documentElement.classList.contains("bo")) return (
-    <div className="space-y-1">
-      {label && <Label className="text-[14px] leading-6 font-normal">{label}</Label>}
-      <FxPick multiple placeholder={placeholder} value={sel} onChange={v => onChange(v.join(","))} options={options.map(o => ({ value: o.value, label: o.label }))} />
-    </div>);
+  
   return (
     <div className="space-y-1.5">
       {label && <Label className="font-medium">{label}</Label>}
@@ -133,7 +127,7 @@ export function MultiField({ label, options, value, onChange, placeholder = tr("
           {f.box}{f.none}
           <div className="max-h-60 space-y-0.5 overflow-y-auto">
             {f.shown.map(o => (
-              <label key={o.value} htmlFor={id + o.value} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm text-gray-900 hover:bg-gray-100 in-[.bo]:py-2 in-[.bo]:text-base dark:text-gray-50 dark:hover:bg-gray-900">
+              <label key={o.value} htmlFor={id + o.value} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm text-gray-900 hover:bg-gray-100 dark:text-gray-50 dark:hover:bg-gray-900">
                 <Checkbox id={id + o.value} checked={sel.includes(o.value)} onCheckedChange={c => onChange((c ? [...sel, o.value] : sel.filter(x => x !== o.value)).join(","))} />{o.label}
               </label>
             ))}

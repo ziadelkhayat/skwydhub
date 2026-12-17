@@ -29,7 +29,7 @@ export function DataTableColumnHeader<TData, TValue>({
     >
       <span>{title}</span>
       {column.getCanSort() ? (
-        <div className={cx("-space-y-2", !column.getIsSorted() && "in-[.bo]:hidden")}>
+        <div className="-space-y-2">
           <RiArrowUpSLine
             className={cx(
               "size-3.5 text-gray-900 dark:text-gray-50",

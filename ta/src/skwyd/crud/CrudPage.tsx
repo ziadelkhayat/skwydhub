@@ -1,4 +1,4 @@
-import { RiAddLine, RiArrowDownSLine, RiCheckLine, RiCloseLine, RiSortDesc, RiUploadCloud2Line } from "@remixicon/react";
+import { RiAddLine, RiArrowDownSLine, RiCloseLine, RiUploadCloud2Line } from "@remixicon/react";
 import { cx } from "@/components/tremor/utils";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
 import { Label } from "@/components/tremor/Label";
@@ -11,19 +11,14 @@ import { SelectNative } from "@/components/tremor/SelectNative";
 // A Skwyd list page in the Tremor template style: title, data table (tabs, search, filters, export, view options, row menu, bulk actions), and a dialog to add or edit.
 // Driven by the same kind of config as the current portal (CRUD in index.html): tabs, columns, fields, unique name, prep.
 import { Suspense } from "react";
-import { inPlace, money, openWin, sym } from "@/lib/util";
-import { createPortal } from "react-dom";
-import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
+import { openWin, sym } from "@/lib/util";import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { PageActions } from "@/components/shared/page-title";
-import { Button } from "@/components/tremor/Button";
-import { Badge } from "@/components/tremor/Badge";
-import { Input } from "@/components/tremor/Input";
+import { Button } from "@/components/tremor/Button";import { Input } from "@/components/tremor/Input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/tremor/Select";
 import { Switch } from "@/components/tremor/Switch";
 import { Textarea } from "@/components/tremor/Textarea";
 import { put, softDelete, newId, type Row } from "@/lib/db";
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
-import { FxPick } from "@/components/tremor/FxPick";
+import { createContext, useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { ImageField } from "../ui/ImageField";
 import { ColorField } from "../ui/ColorField";
@@ -78,8 +73,6 @@ export type CrudCfg = {
   filters?: (s: S) => FDef<Row>[];   // a Filters button with a side panel
   detail?: string;   // open rows on their own page (path?id=)
   emptyNote?: string;
-  tile?: (r: Row, s: S) => { sub?: ReactNode; badge?: ReactNode };   // back office: the list as Foodics tiles (name, a line under it, a status on the right)   // back office: the Foodics note an empty list shows (what this list is for)
-  boEdit?: boolean;   // back office: a row click opens the edit window, as in Foodics (the page stays under the row menu's Open)
   form?: (p: { s: S; row: Row | null; onClose: () => void }) => ReactNode;   // a page of its own form instead of the generic one
   urlFilter?: [string, string];
   scope?: { brand?: (r: Row, s: S) => string[]; store?: (r: Row, s: S) => string[] };   // Brand / Store filter buttons (an empty list = all brands / stores)
@@ -113,7 +106,7 @@ export default function CrudPage({ cfg, section, tabOverride }: { cfg: CrudCfg; 
   // variants: hide them from the list and show them under their item when it is opened (the arrow)
   const kidIds = useMemo(() => !s || !cfg.kids ? new Set<string>() : new Set(s[cfg.col].filter(live).flatMap(r => cfg.kids!(r, s).map(k => k.id))), [s, cfg]);
   const rows = useMemo(() => !s || !cfg.kids ? list : list.filter(r => !kidIds.has(r.id)).flatMap(r => openK.has(r.id) ? [r, ...cfg.kids!(r, s).map(k => ({ ...k, __kid: true }))] : [r]), [s, cfg, list, kidIds, openK]);
-  const page = (r: Row) => openWin(cfg.detail + "?id=" + r.id), winFirst = !cfg.detail || (cfg.boEdit && isBo());
+  const page = (r: Row) => openWin(cfg.detail + "?id=" + r.id), winFirst = !cfg.detail;
   const open = (r: Row) => winFirst ? setEdit(r) : page(r);
   const del = async (rows: Row[], on: boolean) => {
     if (!s) return;
@@ -135,22 +128,11 @@ export default function CrudPage({ cfg, section, tabOverride }: { cfg: CrudCfg; 
     <>
       {section ? <div className="mb-6 flex items-center justify-between gap-4"><h2 className="text-xl text-gray-900 dark:text-gray-50">{cfg.title}</h2>
         {s && <Button type="button" onClick={() => setEdit(null)}>{cfg.addLbl || "Create " + cfg.one}</Button>}</div> : <PageBreadcrumb pageTitle={cfg.title} />}
-      {/* Foodics: the page's main buttons sit beside its title (Import / Export, Sort, then the purple Add) */}
       {s && !section && <PageActions>{cfg.scope && <FilterSelect multiple title="Brand" value={fb} onChange={v => { setFb(v); setFs(x => selList(x).filter(id => inSel(v, s.branches.find(b => b.id === id)?.brandId)).join(",")); }} options={s.brands.filter(live).map(b => ({ value: String(b.id), label: String(b.name) }))} />}
-            {cfg.scope?.store && <FilterSelect multiple title="Store" value={fs} onChange={setFs} options={s.branches.filter(b => live(b) && b.active !== false && inSel(fb, b.brandId)).map(b => ({ value: String(b.id), label: String(b.name) }))} />}{cfg.arNames && <ArNamesButton kind={cfg.arNames} />}{cfg.io && <IoMenu sets={cfg.io} s={s} title={cfg.title} onImport={setImp} />}{cfg.sortable && <Button type="button" variant="secondary" className="gap-2" onClick={() => setSorting(true)}>{isBo() ? <><RiSortDesc className="size-5" aria-hidden="true" />Sort {cfg.title}</> : "Sort"}</Button>}<Button type="button" onClick={() => setEdit(null)} className="gap-2"><RiAddLine className="size-5" />{cfg.addLbl || "Create " + cfg.one}</Button></PageActions>}
+            {cfg.scope?.store && <FilterSelect multiple title="Store" value={fs} onChange={setFs} options={s.branches.filter(b => live(b) && b.active !== false && inSel(fb, b.brandId)).map(b => ({ value: String(b.id), label: String(b.name) }))} />}{cfg.arNames && <ArNamesButton kind={cfg.arNames} />}{cfg.io && <IoMenu sets={cfg.io} s={s} title={cfg.title} onImport={setImp} />}{cfg.sortable && <Button type="button" variant="secondary" className="gap-2" onClick={() => setSorting(true)}>{"Sort"}</Button>}<Button type="button" onClick={() => setEdit(null)} className="gap-2"><RiAddLine className="size-5" />{cfg.addLbl || "Create " + cfg.one}</Button></PageActions>}
       {uf && <Callout className="mb-4" title={`Filtered to one ${cfg.urlFilter![0] === "mod" ? "modifier" : "category"}`}><Button type="button" variant="secondary" onClick={() => { sp.delete(cfg.urlFilter![0]); setSp(sp); }}>Show all</Button></Callout>}
       {cfg.note && <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{cfg.note}</p>}
-      {/* Foodics settings lists (taxes, payment methods, charges): tiles; a tile opens the edit window */}
-      {s && isBo() && cfg.tile ? <>
-        {!section && cfg.tabs.length > 1 && <div className="mb-6"><SegTabs value={tab} onChange={v => setTab(v)} items={cfg.tabs.map(t => [t[0], t[1]])} /></div>}
-        {!rows.length ? <p className="py-6 text-base text-gray-900 dark:text-gray-50">{cfg.emptyNote || `No ${cfg.title.toLowerCase()} yet.`}</p>
-          : <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-7 sm:grid-cols-[repeat(auto-fill,220px)]">{rows.map(r => { const t = cfg.tile!(r as Row, s);
-            return <button key={r.id} type="button" onClick={() => deletedTab ? void del([r as Row], false) : open(r as Row)} title={deletedTab ? "Restore" : undefined}
-              className="flex min-h-[84px] flex-col justify-center gap-1 rounded-lg bg-white px-5 py-4 text-start shadow-(--shadow-fx) hover:bg-gray-50 dark:border dark:border-gray-800 dark:bg-gray-950 dark:hover:bg-gray-900">
-              <span className="text-[15px] font-semibold text-gray-900 dark:text-gray-50">{String((r as Row).name || "—")}</span>
-              {(t.sub != null || t.badge) && <span className="flex items-center justify-between gap-2 text-sm text-gray-900 dark:text-gray-50"><span className="min-w-0 truncate">{t.sub}</span>{t.badge}</span>}
-            </button>; })}</div>}
-      </> : !s ? <div className="p-10 text-center text-sm text-gray-500 dark:text-gray-400">Loading…</div> : (
+      {!s ? <div className="p-10 text-center text-sm text-gray-500 dark:text-gray-400">Loading…</div> : (
         <DataTable<Row>
           key={tab}
           data={rows}
@@ -197,7 +179,7 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
     return d; };
   const [d, setD] = useState<Record<string, any>>(init);
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
-  const [editing, setEditing] = useState(false), [more, setMore] = useState(false), [tried, setTried] = useState(false);   // the read-only record page (inline, back office): the Edit pop-up and Show More
+  const [tried, setTried] = useState(false);
   const set = (k: string, v: any) => setD(p => ({ ...p, [k]: v }));
   const vis = (f: CField) => !(f.hideIf && f.hideIf(row, s)) && (!f.when || d[f.when.k] === f.when.is) && (!f.whenNot || d[f.whenNot.k] !== f.whenNot.is);
 
@@ -226,32 +208,8 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
     setBusy(true); try { await softDelete(cfg.col, row!.id, on); toast(on ? `${cfg.one} deleted` : `${cfg.one} restored`, on ? "error" : "success"); onClose(); } catch (e: any) { setErr(e?.message || "Couldn't save."); } finally { setBusy(false); }
   }
 
-  // Foodics record page (back office): the record opens read-only — its fields in a two-column card with Show More —
   // and "Edit …" opens the same form in a pop-up (Delete is in that pop-up); Deactivate / Activate when it has an Active switch
-  if (inline && row && !inline.pane && inPlace()) {
-    const shown = cfg.fields.filter(f => f.t !== "head" && vis(f) && f.t !== "pin" && f.t !== "image"), cut = more ? shown : shown.slice(0, 12);
-    const hasActive = cfg.fields.some(f => f.k === "active" && f.t === "chk") || "active" in row;
-    const pill = hasActive && !row.deleted ? <Badge variant={row.active === false ? "neutral" : "success"}>{row.active === false ? "Inactive" : "Active"}</Badge> : null;
-    const toggle = async () => { setBusy(true); try { await put(cfg.col, row.id, { active: row.active === false }); toast(row.active === false ? `${cfg.one} activated` : `${cfg.one} deactivated`); } catch (e: any) { toast(e?.message || "Couldn't save.", "error"); } finally { setBusy(false); } };
-    return <>
-      {inline.head(<>{row.deleted
-        ? <Button variant="secondary" type="button" disabled={busy} onClick={() => del(false)}>Restore</Button>
-        : <>{hasActive && <Button variant="secondary" type="button" className="gap-2" disabled={busy} onClick={toggle}>{row.active === false ? <RiCheckLine className="size-5" /> : <RiCloseLine className="size-5" />}{row.active === false ? "Activate" : "Deactivate"} {cfg.one}</Button>}
-          <Button type="button" className="bg-[#004fb5] hover:bg-[#003f91] border-[#004fb5] dark:bg-[#004fb5]" onClick={() => setEditing(true)}>Edit {cfg.one}</Button></>}</>)}
-      {pill && <TitleBadge>{pill}</TitleBadge>}
-      {inline.tabs}
-      <Card className="mx-auto max-w-[1072px] in-[.bo]:mb-16 in-[.bo]:py-5">
-        <dl className="grid grid-cols-1 gap-x-10 gap-y-4 in-[.bo]:gap-x-12 in-[.bo]:gap-y-5 sm:grid-cols-2">
-          {cut.map(f => <div key={f.k} className={cx("min-w-0 border-b border-gray-300 pb-1 dark:border-gray-800", f.t === "textarea" && "sm:col-span-2")}>
-            <dt className="text-[15px] leading-6 text-gray-500 in-[.bo]:mb-1 dark:text-gray-400">{f.l}{f.cur ? ` (${sym()})` : ""}</dt>
-            <dd className="min-h-6 text-base break-words text-gray-900 dark:text-gray-50">{viewVal(f, row[f.k], s)}</dd></div>)}
-        </dl>
-        {shown.length > 12 && <div className="mt-5 flex justify-center"><Button type="button" variant="secondary" onClick={() => setMore(m => !m)}>{more ? "Show Less" : "Show More"}</Button></div>}
-      </Card>
-      {inline.after && <div className="in-[.bo]:mx-auto in-[.bo]:mb-16 in-[.bo]:max-w-[1072px] in-[.bo]:[&>div]:mt-0">{inline.after}</div>}
-      {editing && <EditDialog cfg={cfg} s={s} row={row} onClose={() => setEditing(false)} />}
-    </>;
-  }
+  
   if (inline) return <>
     {inline.head(<>{row && (row.deleted
       ? <Button variant="secondary" type="button" disabled={busy} onClick={() => del(false)}>Restore</Button>
@@ -270,13 +228,12 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       {/* a fixed size: the window doesn't grow or shrink as fields show and hide; Save stays at the bottom */}
-      {/* Foodics pop-up: a fixed header (title, round ×) over the scrolling fields, and a footer with Delete on the left, Close and Save on the right */}
-      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-0 overscroll-contain text-sm text-gray-700 dark:text-gray-300 flex max-h-[min(88dvh,820px)] w-full flex-col p-0 sm:max-w-2xl in-[.bo]:sm:max-w-[512px]" aria-describedby={undefined}>
+      <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-0 overscroll-contain text-sm text-gray-700 dark:text-gray-300 flex max-h-[min(88dvh,820px)] w-full flex-col p-0 sm:max-w-2xl" aria-describedby={undefined}>
         <DialogHeader className="gap-1 border-b border-gray-200 px-5 py-4 pe-16 dark:border-gray-800">
-          <DialogTitle>{row ? (row.name && !isBo() ? `Edit ${row.name}` : `Edit ${cfg.one}`) : cfg.addLbl || `Create ${cfg.one}`}</DialogTitle>
+          <DialogTitle>{row ? (row.name ? `Edit ${row.name}` : `Edit ${cfg.one}`) : cfg.addLbl || `Create ${cfg.one}`}</DialogTitle>
           {cfg.note && <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">{cfg.note}</DialogDescription>}
         </DialogHeader>
-        <form id="crud-edit" className="min-h-0 flex-1 overflow-y-auto px-5 py-5 in-[.bo]:px-6 in-[.bo]:py-6" onSubmit={e => { e.preventDefault(); setTried(true); void save(); }} noValidate><Tried.Provider value={tried}><div className="grid grid-cols-1 gap-x-6 gap-y-5 in-[.bo]:gap-y-6 sm:grid-cols-2 in-[.bo]:sm:grid-cols-1">
+        <form id="crud-edit" className="min-h-0 flex-1 overflow-y-auto px-5 py-5" onSubmit={e => { e.preventDefault(); setTried(true); void save(); }} noValidate><Tried.Provider value={tried}><div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
           {cfg.fields.filter(vis).map((f, i) => f.t === "head"
             ? <h4 key={"h" + i} className="col-span-full mt-2 text-base font-medium text-gray-900 dark:text-gray-50">{f.l}</h4>
             : <FieldBox key={f.k} f={f} v={d[f.k]} set={v => set(f.k, v)} s={s} locked={!!(row && f.lockEdit)} />)}
@@ -297,7 +254,7 @@ export function EditDialog({ cfg, s, row, onClose, inline }: { cfg: CrudCfg; s: 
 /** several choices as a dropdown with tick boxes (a field with drop: true); shows the picked names, or "All" when every one is picked */
 function MultiDrop({ label, opts, cur, set, ph }: { label: ReactNode; opts: Opt[]; cur: string[]; set: (v: string[]) => void; ph?: string }) {
   const picked = opts.filter(([v]) => cur.includes(v)).map(o => o[1]), all = opts.length > 0 && picked.length === opts.length, f = useListSearch(opts, o => String(o[1] ?? ""));
-  if (isBo()) return <>{label}<FxPick multiple placeholder={ph || "Choose..."} value={cur} onChange={set} options={opts.map(([value, l]) => ({ value, label: String(l ?? "") }))} /></>;
+  
   return (
     <Popover onOpenChange={o => { if (!o) f.reset(); }}>{label}
       <PopoverTrigger asChild>
@@ -391,14 +348,10 @@ function ImportDialog({ set, s, onClose }: { set: IoSet; s: S; onClose: () => vo
 
 /** the edit form was submitted once: from then on its empty required fields show red (back office, as Foodics) */
 const Tried = createContext(false);
-const isBo = () => document.documentElement.classList.contains("bo");
-
 function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) => void; s: S; locked: boolean }) {
   const full = f.full || f.t === "textarea" || (f.t === "multi" && !f.drop) || f.t === "items" || f.t === "image";
-  const tried = useContext(Tried), bo = isBo();
-  // a required field still empty shows Tremor's error state; in the back office only once Save was pressed (Foodics)
-  const id = "cp-" + f.k, bad = !!f.req && (v == null || v === "") && (!bo || tried);
-  const label = <Label htmlFor={id} className="mb-1.5 block font-medium in-[.bo]:mb-1 in-[.bo]:text-[14px] in-[.bo]:leading-6 in-[.bo]:font-normal">{f.l}{f.cur ? ` (${sym()})` : ""}{f.req && <span className="text-red-600 dark:text-red-500">{bo ? "*" : " *"}</span>}</Label>;
+  const id = "cp-" + f.k, bad = !!f.req && (v == null || v === "");
+  const label = <Label htmlFor={id} className="mb-1.5 block font-medium">{f.l}{f.cur ? ` (${sym()})` : ""}{f.req && <span className="text-red-600 dark:text-red-500">{" *"}</span>}</Label>;
   const note = f.note && <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">{f.note}</p>;
   if (f.t === "chk") return (
     <div className={cx("flex w-full flex-row items-center gap-3", full && "col-span-full")}>
@@ -406,16 +359,14 @@ function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) =
       <Label htmlFor={id} className="cursor-pointer text-sm font-normal text-gray-700 dark:text-gray-400">{f.l}</Label>
     </div>);
   if (f.t === "select") { const opts: Opt[] = [...(f.req ? [] : [["__none", "None"] as Opt]), ...(f.opts ? f.opts(s) : [])];   // an optional choice can be cleared with None
-    if (bo) return (<div className={cx("flex w-full flex-col", full && "col-span-full")}>{label}
-      <FxPick id={id} hasError={bad} disabled={locked} placeholder={f.ph || "Choose..."} value={v || ""} onChange={x => set(x === "__none" ? "" : x)} options={opts.map(([value, l]) => ({ value, label: String(l) }))} />{note}</div>);
+    
     return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>{label}
       <Select value={v || (f.req ? "" : "__none")} onValueChange={x => set(x === "__none" ? "" : x)} disabled={locked}>
         <SelectTrigger id={id} hasError={bad} className="w-full"><SelectValue placeholder={f.ph || "Choose..."} /></SelectTrigger>
         <SelectContent>{opts.map(([value, l]) => <SelectItem key={value} value={value}>{l}</SelectItem>)}</SelectContent>
       </Select>{note}</div>); }
   if (f.t === "multi" && f.drop) { const cur: string[] = Array.isArray(v) ? v : [];
-    if (bo) return (<div className={cx("flex w-full flex-col", full && "col-span-full")}>{label}
-      <FxPick multiple id={id} hasError={bad} placeholder={f.ph || "Choose..."} value={cur} onChange={set} options={(f.opts ? f.opts(s) : []).filter(o => !o[0].startsWith("@")).map(([value, l]) => ({ value, label: String(l) }))} />{note}</div>);
+    
     return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}><MultiDrop label={label} opts={(f.opts ? f.opts(s) : []).filter(o => !o[0].startsWith("@"))} cur={cur} set={set} ph={f.ph} />{note}</div>); }
   if (f.t === "multi") { const opts = f.opts ? f.opts(s) : [], cur: string[] = Array.isArray(v) ? v : [];
     return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}
@@ -439,27 +390,5 @@ function FieldBox({ f, v, set, s, locked }: { f: CField; v: any; set: (v: any) =
   if (f.t === "image") return (<div className="col-span-full flex w-full flex-col gap-1.5">{label}
     <ImageField value={v || ""} onChange={set} />{note}</div>);
   return (<div className={cx("flex w-full flex-col gap-1.5", full && "col-span-full")}>{label}
-    <Input id={id} hasError={bad} type={f.t === "number" ? "number" : "text"} dir={f.t === "number" ? undefined : "auto"} min={f.t === "number" ? 0 : undefined} inputMode={f.t === "number" ? "decimal" : undefined} value={v ?? ""} placeholder={f.ph || (bo ? undefined : f.req ? "Required" : "Optional")} disabled={locked} maxLength={isRef(f) ? REF_MAX : undefined} onChange={e => set(isRef(f) ? refClean(e.target.value) : e.target.value)} />{note}</div>);
-}
-
-/** a field's value as text for the read-only record page: choices by their names, Yes / No, amounts with the currency, "—" when empty */
-function viewVal(f: CField, v: any, s: S): ReactNode {
-  const none = <span className="text-gray-400 dark:text-gray-600">—</span>;
-  if (v == null || v === "" || (Array.isArray(v) && !v.length)) return f.t === "chk" ? "No" : none;
-  const name = (x: any) => (f.opts ? f.opts(s) : []).find(o => o[0] === String(x))?.[1] ?? String(x);
-  switch (f.t) {
-    case "chk": return v ? "Yes" : "No";
-    case "select": return name(v);
-    case "multi": { const l = (v as any[]).map(name); return l.length > 6 ? l.slice(0, 5).join(", ") + ` +${l.length - 5} more` : l.join(", "); }
-    case "items": return `${(v as any[]).length}`;
-    case "color": return <span className="inline-flex items-center gap-2"><span className="size-4 rounded-full border border-gray-300" style={{ background: String(v) }} />{String(v)}</span>;
-    case "number": return f.cur ? money(+v) : String(v);
-    default: return typeof v === "object" ? JSON.stringify(v) : String(v);
-  }
-}
-
-/** puts the record's status pill beside its name in the page header (PageHead's #record-badges) */
-function TitleBadge({ children }: { children: ReactNode }) {
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
-  return slot ? createPortal(children, slot) : <span hidden ref={el => { if (el && !slot) { const x = document.getElementById("record-badges"); if (x) setSlot(x); } }} />;
+    <Input id={id} hasError={bad} type={f.t === "number" ? "number" : "text"} dir={f.t === "number" ? undefined : "auto"} min={f.t === "number" ? 0 : undefined} inputMode={f.t === "number" ? "decimal" : undefined} value={v ?? ""} placeholder={f.ph || (f.req ? "Required" : "Optional")} disabled={locked} maxLength={isRef(f) ? REF_MAX : undefined} onChange={e => set(isRef(f) ? refClean(e.target.value) : e.target.value)} />{note}</div>);
 }

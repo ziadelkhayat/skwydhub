@@ -7,27 +7,11 @@ import { Button } from "@/components/tremor/Button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { cx } from "@/components/tremor/utils";
 import { useState } from "react";
-import { FxPick } from "@/components/tremor/FxPick";
-import { FxModal } from "./FxModal";
 import { t as tr } from "@/lib/i18n";
 
 export function PickMany(p: { label: string; opts: { id: string; name: string; sub?: string }[]; onAdd: (ids: string[]) => void; className?: string }) {
-  // back office: Foodics' outlined "Add …" button opening a pop-up with the chip dropdown, then Save
-  return document.documentElement.classList.contains("bo") ? <FxAdd {...p} /> : <PickList {...p} />;
+  return <PickList {...p} />;
 }
-const title = (l: string) => l.replace(/\b\w/g, c => c.toUpperCase());
-function FxAdd({ label, opts, onAdd }: { label: string; opts: { id: string; name: string; sub?: string }[]; onAdd: (ids: string[]) => void }) {
-  const [open, setOpen] = useState(false), [v, setV] = useState<string[]>([]);
-  const close = () => { setOpen(false); setV([]); };
-  return <>
-    <Button type="button" variant="secondary" onClick={() => setOpen(true)}>{title(label)}</Button>
-    {open && <FxModal title={title(label)} onClose={close} onSave={() => { if (v.length) onAdd(v); close(); }}>
-      <div className="space-y-1"><Label className="text-[14px] leading-6 font-normal">{title(label.replace(/^add\s+/i, ""))}</Label>
-        <FxPick multiple placeholder="Choose..." value={v} onChange={setV} options={opts.map(o => ({ value: o.id, label: o.name + (o.sub ? ` (${o.sub})` : "") }))} /></div>
-    </FxModal>}
-  </>;
-}
-
 function PickList({ label, opts, onAdd, className }: { label: string; opts: { id: string; name: string; sub?: string }[]; onAdd: (ids: string[]) => void; className?: string }) {
   const [open, setOpen] = useState(false), [q, setQ] = useState(""), [on, setOn] = useState<string[]>([]);
   const s = q.trim().toLowerCase(), list = opts.filter(o => !s || (o.name + " " + (o.sub || "")).toLowerCase().includes(s));
@@ -53,7 +37,7 @@ function PickList({ label, opts, onAdd, className }: { label: string; opts: { id
         </div>
         <div className="flex items-center gap-2 border-t border-gray-200 p-2 dark:border-gray-800">
           <span className="flex-1 ps-1 text-sm text-gray-500 dark:text-gray-400">{on.length ? tr("{n} selected", { n: on.length }) : tr("Tick one or more")}</span>
-          <Button type="button" variant="secondary" onClick={() => set(false)} className="gap-1.5 px-2.5 py-1.5">{tr(document.documentElement.classList.contains("bo") ? "Close" : "Cancel")}</Button>
+          <Button type="button" variant="secondary" onClick={() => set(false)} className="gap-1.5 px-2.5 py-1.5">{tr("Cancel")}</Button>
           <Button type="button" disabled={!on.length} onClick={add} className="gap-1.5 px-2.5 py-1.5">{tr("Add")}{on.length ? ` (${on.length})` : ""}</Button>
         </div>
       </PopoverContent>

@@ -6,14 +6,13 @@ import { FilterSelect, MultiField, inSel, selList } from "@/components/tremor/da
 // Orders: the same tabs, search, columns and order panel as the current portal (index.html viewOrders / ordQuery), in the Tremor layout.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { PageActions } from "@/components/shared/page-title";
-import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Drawer, DrawerBody, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/tremor/Drawer";
 import { Input } from "@/components/tremor/Input";
 import { RangeInput } from "../ui/DateInput";
 import { useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
-import { fmtDateTime, money, openWin } from "@/lib/util";
+import { money, openWin } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { EmptyState } from "../ui/EmptyState";
 import { toast } from "../ui/toast-lib";
@@ -121,7 +120,6 @@ export default function OrdersPage() {
 
   const sub = "block text-xs text-gray-500 dark:text-gray-400";
   const store = (o: any) => nm(branches.find(b => b.id === o.branchId)) || "—";
-  const bo = document.documentElement.classList.contains("bo");
   const cols0: DTColumn<any>[] = [
     { id: "ref", title: "Reference", value: o => ordRef(o), cell: o => <span className="font-medium text-gray-900 dark:text-gray-50">{tr(ordRef(o))}</span>, hideable: false },
     { id: "chk", title: "Check Number", value: o => chkNo(o) },
@@ -138,26 +136,15 @@ export default function OrdersPage() {
     { id: "pay", title: "Payment Type", value: o => o.payment?.method || "", cell: o => o.payment?.method || "—" },
     { id: "total", title: "Total", num: true, value: o => +o.total || 0, cell: o => <span className="font-medium text-gray-900 dark:text-gray-50">{money(o.total)}</span> },
   ];
-  // back office: Foodics Orders columns and order (Reference, Number, Check Number, Store, Customer, Status, Source, Total, Order Type,
-  // Delivery Status, Business Date, Opened At); status and total as plain text, delivery status an orange pill, "December 15, 01:32am";
-  // Sales Channel and Payment Type stay in the column picker
-  const FX: Record<string, Partial<DTColumn<any>>> = {
-    no: { title: "Number" }, source: { title: "Source" }, status: { cell: o => extraSt(o) || ORD_ST[o.status] || o.status },
-    total: { num: false, cell: o => money(o.total) },
-    dlv: { cell: o => { const k = dlvOf(o); return k ? <Badge variant="warning">{DLV[k][0]}</Badge> : "—"; } },
-    opened: { cell: o => fmtDateTime(o.createdAt) }, channel: { hiddenByDefault: true }, pay: { hiddenByDefault: true },
-  };
-  const ORDER = ["ref", "no", "chk", "store", "cust", "status", "source", "total", "type", "dlv", "bdate", "opened", "channel", "pay"];
-  const cols: DTColumn<any>[] = bo ? ORDER.map(k => cols0.find(c => c.id === k)).filter(Boolean).map(c => ({ ...c!, ...(FX[c!.id] || {}) })) : cols0;
+  const cols: DTColumn<any>[] = cols0;
 
   // Tremor dashboard template "Details" page: filter bar + data table + pagination (rows are paged on the server)
   return (
     <>
       <PageBreadcrumb pageTitle={tr("Orders")} />
-      {/* Foodics: store and date pickers and Export beside the title; tabs and Filter on top of the table card */}
       <PageActions><FilterSelect multiple title={tr("Brand")} value={F.brand || ""} onChange={v => { setF({ ...F, brand: v, branch: selList(F.branch || "").filter(id => inSel(v, branches.find(b => b.id === id)?.brandId)).join(",") }); setPage(1); }} all="All Brands" options={brands.filter(b => !b.deleted).map(b => ({ value: String(b.id), label: String(b.name) }))} /><FilterSelect multiple title={tr("Store")} value={F.branch || ""} onChange={v => { setF({ ...F, branch: v }); setPage(1); }} all="All Stores" options={branches.filter(b => !b.deleted && inSel(F.brand || "", b.brandId)).map(b => ({ value: String(b.id), label: String(b.name) }))} /><div className="w-60"><RangeInput from={F.from || ""} to={F.to || ""} onChange={(a, b) => { setF(x => { const n = { ...x }; if (a) { n.from = a; n.to = b || a; } else { delete n.from; delete n.to; } return n; }); setPage(1); }} /></div><Button type="button" variant="secondary" className="gap-2" disabled={exporting || !count} onClick={() => void exportAll()}><RiDownload2Line className="size-4 shrink-0" aria-hidden="true" />{exporting ? "Exporting…" : "Export"}</Button><Button type="button" variant="secondary" className="gap-2" onClick={() => openWin("/call-center-order")}><RiCustomerService2Fill className="size-5" />New Call Center Order</Button></PageActions>
       {/* the filters in use, each removable; all of them are set in the Filters side panel */}
-      {chips.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-1.5 in-[.bo]:hidden">
+      {chips.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-1.5">
         {chips.map(c => <span key={c.k} className="flex items-center gap-1 rounded-md bg-gray-100 py-1 ps-2.5 pe-1 text-xs text-gray-700 dark:bg-gray-900 dark:text-gray-300">{tr(c.l)}: <b className="font-semibold">{c.v}</b>
           <Button type="button" variant="ghost" aria-label={tr("Remove {x} filter", { x: tr(c.l) })} className="rounded border-0 px-1 py-0 text-xs font-normal text-gray-500 hover:bg-gray-200 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800" onClick={() => { setF(f => { const n = { ...f }; c.keys.forEach(k => delete n[k]); return n; }); setPage(1); }}>×</Button></span>)}
         <Button type="button" variant="ghost" className="h-7 px-2 text-xs" onClick={() => { setF(f => keepOut(f)); setPage(1); }}>{tr("Clear all")}</Button>
@@ -192,20 +179,15 @@ export function FilterPanel({ open, F, opts, onApply, onClose, noDate }: { open:
   const [d, setD] = useState<Record<string, string>>({ ...F }), [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) { setWasOpen(open); if (open) setD({ ...F }); }   // opening the panel starts from the filters in use
   const set = (k: string, v: string) => setD(x => { const n = { ...x }; if (v) n[k] = v; else delete n[k]; return n; });
-  const bo = document.documentElement.classList.contains("bo");
   const chooser = (k: string, fl?: string) => { const [l, o] = opts[k]; if (!o.length) return null;
     return <MultiField key={k} label={tr(fl || l)} value={d[k] || ""} onChange={v => set(k, v)} options={o.map(([value, label]) => ({ value, label: tr(label) }))} />; };
-  const txt = (k: string, l: string, ph?: string) => <div key={k} className="flex w-full flex-col gap-1.5"><Label htmlFor={"or-" + k} className="font-medium">{tr(l)}</Label><Input id={"or-" + k} placeholder={bo || !ph ? "" : tr(ph)} value={d[k] || ""} onChange={e => set(k, e.target.value)} /></div>;
+  const txt = (k: string, l: string, ph?: string) => <div key={k} className="flex w-full flex-col gap-1.5"><Label htmlFor={"or-" + k} className="font-medium">{tr(l)}</Label><Input id={"or-" + k} placeholder={!ph ? "" : tr(ph)} value={d[k] || ""} onChange={e => set(k, e.target.value)} /></div>;
   return (
     <Drawer open={open} onOpenChange={o => !o && onClose()}>
       <DrawerContent centered className="sm:max-w-md">
         <DrawerHeader><DrawerTitle>{tr("Filter")}</DrawerTitle></DrawerHeader>
         <DrawerBody className="-mx-6 space-y-7 overflow-y-auto px-6">
-          {bo ? <div className="grid grid-cols-1 gap-6">
-            {/* Foodics order of fields (console.foodics.com › Orders › Filter); Store and dates sit beside the page title */}
-            {txt("ref", "Reference")}{txt("num", "Number")}{chooser("status", "Status")}{chooser("type", "Type")}{chooser("source", "Source")}{chooser("ahead", "Ahead")}
-            {txt("rnotes", "Receipt Notes")}{txt("knotes", "Kitchen Notes")}{txt("cust", "Customer")}{chooser("device", "Device")}{chooser("channel", "Sales Channel")}{chooser("pay", "Payment Type")}
-          </div> : <>
+          {<>
           {!noDate && <section className="space-y-3"><H t="When" /><div><p className="mb-2 text-sm font-medium text-gray-900 dark:text-gray-50">{tr("Business date")}</p><RangeInput from={d.from || ""} to={d.to || ""} onChange={(a, b) => setD(x => { const n = { ...x }; if (a) { n.from = a; n.to = b || a; } else { delete n.from; delete n.to; } return n; })} /></div></section>}
           <section className="space-y-3"><H t="Device" />{chooser("device")}</section>
           <section className="space-y-3"><H t="Order" /><div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{chooser("status")}{chooser("type")}{chooser("ahead")}</div></section>
@@ -214,7 +196,7 @@ export function FilterPanel({ open, F, opts, onApply, onClose, noDate }: { open:
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{txt("ref", "Reference", "e.g. 100045")}{txt("num", "Number", "Order number")}{txt("cust", "Customer", "Name or phone")}{txt("rnotes", "Receipt notes")}{txt("knotes", "Kitchen notes")}</div></section></>}
         </DrawerBody>
         <DrawerFooter className="-mx-6 -mb-2 gap-2 border-t border-gray-200 px-6 pt-4 dark:border-gray-800">
-          <Button type="button" variant="ghost" className="sm:me-auto in-[.bo]:hidden" onClick={() => setD(x => keepOut(x))}>{tr("Reset all")}</Button>
+          <Button type="button" variant="ghost" className="sm:me-auto" onClick={() => setD(x => keepOut(x))}>{tr("Reset all")}</Button>
           <Button type="button" variant="secondary" onClick={onClose}>{tr("Close")}</Button><Button type="button" onClick={() => onApply(d)}>{tr("Apply")}</Button>
         </DrawerFooter>
       </DrawerContent>

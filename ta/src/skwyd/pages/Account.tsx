@@ -30,8 +30,6 @@ import { toast } from "../ui/toast-lib";
 import { FlagPick } from "@/lib/flags";
 import { isoOf, isoOfDial } from "@/lib/flags-lib";
 import { useNow } from "@/lib/now";
-
-const BO = () => document.documentElement.classList.contains("bo");
 const ROLE_LBL: Record<string, string> = { owner: "Account Owner", admin: "Admin", agent: "Staff", cashier: "Cashier" };
 const isAdminRow = (r: Row) => r.role === "owner" || r.role === "admin";
 const ls = { get: (k: string) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
@@ -48,9 +46,8 @@ export function AccountPage() {
   if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const owner = staff?.role === "owner";
   return <>
-    {/* Foodics "My Account": no page title above; the user's name with a grey role pill, Change Password on the right */}
-    {!BO() && <PageBreadcrumb pageTitle="Account" />}
-    <PageHead title={<>{staff?.name || "Account"}</>} badges={<Badge variant={BO() ? "neutral" : "default"}>{owner ? "Account Owner" : ROLE_LBL[staff?.role || ""] || staff?.role || "User"}</Badge>}
+    {<PageBreadcrumb pageTitle="Account" />}
+    <PageHead title={<>{staff?.name || "Account"}</>} badges={<Badge variant={"default"}>{owner ? "Account Owner" : ROLE_LBL[staff?.role || ""] || staff?.role || "User"}</Badge>}
       actions={<Button type="button" variant="secondary" className="gap-2" onClick={() => setPw(true)}><RiLockLine className="size-5 shrink-0" aria-hidden="true" />Change Password</Button>} />
     <LineTabs className="mb-8" value={tab} onChange={setTab} items={[["profile", "My Profile"], ["business", "Business Details"]]} />
     {tab === "profile" ? <Profile s={s} reload={reload} /> : <Business s={s} />}
@@ -95,7 +92,7 @@ function Profile({ s, reload }: { s: Record<string, Row[]>; reload: () => Promis
     </div>
     <Label className="mt-5 flex cursor-pointer items-center gap-3 text-sm text-gray-700 dark:text-gray-300"><Checkbox checked={locN} onCheckedChange={(chk) => setLocN(chk === true)} />Display Localized Names</Label>
     {err && <p className="mt-4 text-sm text-red-600 dark:text-red-500">{err}</p>}
-    <div className="mt-6 flex justify-end in-[.bo]:justify-start"><Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : BO() ? "Save Changes" : "Save"}</Button></div>
+    <div className="mt-6 flex justify-end"><Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></div>
   </Card>;
 }
 
@@ -127,7 +124,7 @@ function Business({ s }: { s: Record<string, Row[]> }) {
       for (const b of s.brands.filter(live)) { const id = "online_" + b.id; if (s.settings.some(x => x.id === id)) await put("settings", id, { gmapsKey: data.gmapsKey }).catch(() => {}); }
       toast("Business saved"); } catch { setErr("Couldn't save. Only the owner or an admin can change this."); } finally { setBusy(false); }
   }
-  const dis = !admin, sv = admin && <div className="mt-6 flex justify-end in-[.bo]:justify-start"><Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : BO() ? "Save Changes" : "Save"}</Button></div>;
+  const dis = !admin, sv = admin && <div className="mt-6 flex justify-end"><Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></div>;
   return <>
     {!admin && <Callout className="mb-6" variant="warning" title="View only">Only the owner or an admin can change business details.</Callout>}
     <Card title="General"><div className="grid grid-cols-1 gap-5 md:grid-cols-2">

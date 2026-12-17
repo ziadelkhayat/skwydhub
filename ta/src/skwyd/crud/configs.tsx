@@ -212,7 +212,7 @@ export const CRUD: Record<string, CrudCfg> = {
     filters: () => [{ k: "name", l: "Name", get: r => r.name + " " + (r.nameAr || "") }, { k: "ref", l: "Reference", get: r => r.reference }, { k: "created", l: "Created After", t: "date", get: r => r.createdAt }],
     tabs: [["all", "All", r => live(r) && !r.channel], ["deleted", "Deleted", r => del(r) && !r.channel]],
     search: r => r.name + " " + (r.reference || ""),
-    cols: [{ h: "", cell: r => r.imageUrl ? <img src={r.imageUrl} alt="" className="size-12 max-w-none rounded object-cover" /> : <span className="block size-12 rounded bg-gray-100 dark:bg-gray-900" /> },   // Foodics: a category's 48px picture in its own column
+    cols: [{ h: "", cell: r => r.imageUrl ? <img src={r.imageUrl} alt="" className="size-12 max-w-none rounded object-cover" /> : <span className="block size-12 rounded bg-gray-100 dark:bg-gray-900" /> },
       { h: "Name", cell: r => <B>{r.name}</B> }, ref,
       { h: "Products", cell: (r, s) => <XLink className="text-blue-600 dark:text-blue-500 hover:underline" to={"/products?cat=" + r.id} onClick={e => e.stopPropagation()}>Products ({s.products.filter(p => live(p) && !p.combo && p.categoryId === r.id).length})</XLink> },
       // Foodics counts a category's combos and gift cards beside its products
@@ -241,7 +241,7 @@ export const CRUD: Record<string, CrudCfg> = {
     tabs: allDel.map(([k, l, f]) => [k, l, (r: Row) => f(r) && !r.combo]) as CrudCfg["tabs"],   // combos have their own page
     search: (r, s) => r.name + " " + (r.sku || "") + " " + (s.categories.find(c => c.id === r.categoryId)?.name || ""),
     cols: [
-      { h: "", cell: r => r.imageUrl ? <img src={r.imageUrl} alt="" className="size-12 max-w-none rounded object-cover" /> : <span className="block size-12 rounded bg-gray-100 dark:bg-gray-900" /> },   // Foodics: the 48px picture has its own column
+      { h: "", cell: r => r.imageUrl ? <img src={r.imageUrl} alt="" className="size-12 max-w-none rounded object-cover" /> : <span className="block size-12 rounded bg-gray-100 dark:bg-gray-900" /> },
       { h: "Name", cell: r => <span className="flex items-center gap-3"><B>{r.name}</B>{(r.variants || []).filter((v: any) => v.productId).length ? <Badge>{(r.variants || []).filter((v: any) => v.productId).length} variants</Badge> : null}</span> },
       { h: "SKU", cell: r => r.sku || "" },
       { h: "Category", cell: (r, s) => s.categories.find(c => c.id === r.categoryId)?.name || "—" },
@@ -270,7 +270,7 @@ export const CRUD: Record<string, CrudCfg> = {
       { k: "active", l: "Active", t: "multi", opts: [["yes", "Yes"], ["no", "No"]], get: r => r.active !== false ? "yes" : "no" }],
     search: (r, s) => r.name + " " + (r.sku || "") + " " + (s.categories.find(c => c.id === r.categoryId)?.name || ""),
     cols: [
-      { h: "", cell: r => r.imageUrl ? <img src={r.imageUrl} alt="" className="size-12 max-w-none rounded object-cover" /> : <span className="block size-12 rounded bg-gray-100 dark:bg-gray-900" /> },   // Foodics: the 48px picture has its own column
+      { h: "", cell: r => r.imageUrl ? <img src={r.imageUrl} alt="" className="size-12 max-w-none rounded object-cover" /> : <span className="block size-12 rounded bg-gray-100 dark:bg-gray-900" /> },
       { h: "Name", cell: r => <span className="flex items-center gap-3"><B>{r.name}</B></span> },
       { h: "SKU", cell: r => r.sku || "" },
       { h: "Category", cell: (r, s) => s.categories.find(c => c.id === r.categoryId)?.name || "—" },
@@ -288,7 +288,7 @@ export const CRUD: Record<string, CrudCfg> = {
     prep: (data, id) => { if (!id) Object.assign(data, { combo: { groups: [] }, pricingMethod: "fixed", costingMethod: "ingredients", sellingMethod: "unit", ingredients: [] }); },
   },
   modifiers: {
-    emptyNote: "Modifiers contain additional options to an item, like Extra Cheese, Double Patty, etc. Create a Modifier here such as Sauces and add its options.", col: "modifiers", title: "Modifiers", one: "Modifier", arNames: "modifiers", needs: ["modifier_options", "products"], tabs: allDel, detail: "/modifier", boEdit: true, io: MOD_IO,
+    emptyNote: "Modifiers contain additional options to an item, like Extra Cheese, Double Patty, etc. Create a Modifier here such as Sauces and add its options.", col: "modifiers", title: "Modifiers", one: "Modifier", arNames: "modifiers", needs: ["modifier_options", "products"], tabs: allDel, detail: "/modifier", io: MOD_IO,
     canDelete: (r, s) => { const n = s.products.filter(p => live(p) && (p.modifiers || []).some((l: any) => l.modifierId === r.id)).length;
       return n ? `Can't delete ${r.name}. ${n} item${n > 1 ? "s use" : " uses"} this modifier. Remove it from ${n > 1 ? "those items" : "that item"} first.` : ""; },
     filters: () => [{ k: "name", l: "Name", get: r => r.name + " " + (r.nameAr || "") }, { k: "ref", l: "Reference", get: r => r.reference }, { k: "created", l: "Created After", t: "date", get: r => r.createdAt }],
@@ -362,7 +362,6 @@ export const CRUD: Record<string, CrudCfg> = {
     prep: (data, id) => { if (!id) data.settings = {}; },
   },
   taxes: {
-    tile: r => ({ sub: (+r.rate || 0) + "%" }),
     emptyNote: "Create the taxes you charge, then group them in tax groups to apply on items and charges.", col: "taxes", title: "Taxes", one: "Tax", needs: ["tax_groups"], tabs: allDel,
     filters: s => [fName, { k: "ot", l: "Order Types", t: "multi", opts: OT_OPTS, get: r => otOf(r).length ? otOf(r) : OT_OPTS.map(o => o[0]) },
       { k: "incl", l: "Pricing", t: "multi", opts: [["in", "Inclusive"], ["top", "Added on top"]], get: r => r.inclusive === false ? "top" : "in" },
@@ -376,7 +375,6 @@ export const CRUD: Record<string, CrudCfg> = {
     unique: "name",
   },
   "tax-groups": {
-    tile: (r, s) => ({ sub: <span className="flex flex-wrap gap-1">{(r.taxIds || []).map((id: string) => <span key={id} className="rounded-md border border-gray-300 px-2 py-0.5 text-xs dark:border-gray-700">{s.taxes.find(t => t.id === id)?.name || "?"}</span>)}</span> }),
     emptyNote: "Tax groups combine your taxes so you can apply them together on items, modifier options and charges.", col: "tax_groups", title: "Tax Groups", one: "Tax Group", needs: ["taxes", "products"], tabs: allDel,
     filters: s => [fName, fRef(), { k: "tax", l: "Taxes", t: "multi", opts: s.taxes.filter(live).map(t => [t.id, t.name]), get: r => r.taxIds || [] }, fCreated],
     search: r => r.name + " " + (r.reference || ""),
@@ -387,7 +385,6 @@ export const CRUD: Record<string, CrudCfg> = {
     unique: "name",
   },
   "payment-methods": {
-    tile: r => ({ sub: PM_TYPES.find(t => t[0] === r.type)?.[1] || "Other", badge: <Badge variant={r.active === false ? "error" : "success"}>{r.active === false ? "Inactive" : "Active"}</Badge> }),
     emptyNote: "Create the payment methods your cashiers can accept, like Cash, Card or a delivery app.", col: "payment_methods", title: "Payment Methods", one: "Payment Method", addLbl: "Add Payment Method",
     filters: () => [fName, fRef("code", "Code"), { k: "type", l: "Type", t: "multi", opts: PM_TYPES, get: r => r.type || "other" }, fYN("drawer", "Auto Open Cash Drawer", r => !!r.openDrawer), fYN("active", "Active", r => r.active !== false), fCreated],
     tabs: [["all", "All", live], ["active", "Active", r => live(r) && r.active !== false], ["inactive", "Inactive", r => live(r) && r.active === false], ["deleted", "Deleted", del]],
@@ -518,7 +515,6 @@ export const CRUD: Record<string, CrudCfg> = {
       { k: "category", l: "Category", t: "select", opts: s => s.inv_categories.filter(live).map(c => [c.name, c.name]) }],
   },
   charges: {
-    tile: r => ({ sub: r.type === "percent" ? (+r.value || 0) + "%" : r.type === "open" ? "Open" : money(r.value) }),
     emptyNote: "Create charges like service or delivery fees that are added to your orders.", col: "charges", title: "Charges", one: "Charge", needs: ["tax_groups", "brands", "branches", "zones", "settings"], tabs: allDel, sort: bySort, sortable: true, noSearch: true,
     filters: s => [fName, { k: "type", l: "Type", t: "multi", opts: [["fixed", "Amount"], ["percent", "Percentage"], ["open", "Open"]], get: r => r.type || "fixed" },
       { k: "ot", l: "Order Types", t: "multi", opts: OT_OPTS, get: r => otOf(r).length ? otOf(r) : OT_OPTS.map(o => o[0]) },

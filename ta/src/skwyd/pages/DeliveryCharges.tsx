@@ -1,5 +1,4 @@
 import { RiCloseLine } from "@remixicon/react";
-import { FilterPop } from "../ui/ListFilters";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
 import { XLink } from "@/components/shared/xlink";
 import { FilterSelect, inSel } from "@/components/tremor/data-table/FilterSelect";
@@ -53,15 +52,12 @@ export default function DeliveryChargesPage() {
   return (
     <>
       <PageBreadcrumb pageTitle="Delivery Charges" />
-      <p className="mb-6 text-sm text-gray-500 in-[.bo]:hidden dark:text-gray-400">Set the charge each store adds when it delivers to a delivery zone. Call center orders get it automatically when the customer's address is in the zone and the order is made by that store; web ordering uses it as the delivery fee.</p>
-      {/* Foodics: the table in one card, its Filter (brand, store) at the top right */}
-      <div className="space-y-3 in-[.bo]:space-y-0 in-[.bo]:overflow-hidden in-[.bo]:rounded-lg in-[.bo]:bg-white in-[.bo]:shadow-(--shadow-fx) dark:in-[.bo]:border dark:in-[.bo]:border-gray-800 dark:in-[.bo]:bg-gray-950">
-        <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 in-[.bo]:sm:justify-end">
-          {document.documentElement.classList.contains("bo") ? <FilterPop count={(brand ? 1 : 0) + (br ? 1 : 0)} onReset={() => { setBrand(""); setBr(""); setSel(new Set()); }}><FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setBr(""); setSel(new Set()); }} all="All Brands" options={s.brands.filter(b => !b.deleted).map(b => ({ value: String(b.id), label: String(b.name) }))} />
-            <FilterSelect multiple title="Store" value={br} onChange={v => { setBr(v); setSel(new Set()); }} all="All Stores" options={brs.map(b => ({ value: String(b.id), label: String(b.name) }))} /></FilterPop> :
-          <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center"><FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setBr(""); setSel(new Set()); }} all="All Brands" options={s.brands.filter(b => !b.deleted).map(b => ({ value: String(b.id), label: String(b.name) }))} />
+      <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">Set the charge each store adds when it delivers to a delivery zone. Call center orders get it automatically when the customer's address is in the zone and the order is made by that store; web ordering uses it as the delivery fee.</p>
+      <div className="space-y-3">
+        <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          {<div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center"><FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setBr(""); setSel(new Set()); }} all="All Brands" options={s.brands.filter(b => !b.deleted).map(b => ({ value: String(b.id), label: String(b.name) }))} />
           <FilterSelect multiple title="Store" value={br} onChange={v => { setBr(v); setSel(new Set()); }} all="All Stores" options={brs.map(b => ({ value: String(b.id), label: String(b.name) }))} /></div>}
-          <Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px] in-[.bo]:hidden" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} />
+          <Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} />
         </div>
         {picked.length > 0 && <div className="flex flex-wrap items-center gap-3 border-t border-gray-100 bg-blue-50/50 px-5 py-3 sm:px-6 dark:border-gray-800 dark:bg-blue-500/5">
           <b className="text-sm text-gray-900 dark:text-gray-50">{picked.length} Selected</b>

@@ -19,10 +19,8 @@ export function FiltersButton({ F, onClick, onClear }: { F: FVals; onClick: () =
   return <FilterBtn count={countF(F)} onClick={onClick} onClear={onClear} />;
 }
 /** the Filter button; in the back office, with filters in use, a ⊗ inside it clears them (Foodics) instead of a count */
-export function FilterBtn({ count, onClick, onClear, icon }: { count: number; onClick: () => void; onClear?: () => void; icon?: boolean }) {
-  const bo = document.documentElement.classList.contains("bo"), sq = icon && bo;
-  return <Button type="button" variant="secondary" className={sq ? "relative size-10 p-0" : "gap-2"} aria-label="Filter" title={sq ? "Filter" : undefined} onClick={onClick}><RiFilter3Line className="size-5" />{!sq && "Filter"}{sq ? count ? <span className="absolute -end-1 -top-1 size-2.5 rounded-full bg-[#5c2d91]" aria-hidden="true" /> : null
-    : count ? <><Badge className="ms-1">{count}</Badge>{onClear && <span role="button" tabIndex={0} aria-label="Clear filters" title="Clear filters" onClick={e => { e.stopPropagation(); onClear(); }} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); e.preventDefault(); onClear(); } }}
+export function FilterBtn({ count, onClick, onClear }: { count: number; onClick: () => void; onClear?: () => void }) {
+  return <Button type="button" variant="secondary" className="gap-2" onClick={onClick}><RiFilter3Line className="size-5" />{"Filter"}{count ? <><Badge className="ms-1">{count}</Badge>{onClear && <span role="button" tabIndex={0} aria-label="Clear filters" title="Clear filters" onClick={e => { e.stopPropagation(); onClear(); }} onKeyDown={e => { if (e.key === "Enter" || e.key ===" ") { e.stopPropagation(); e.preventDefault(); onClear(); } }}
       className="-me-1 inline-flex size-6 items-center justify-center rounded-full text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-50"><RiCloseCircleLine className="size-4" /></span>}</> : null}</Button>;
 }
 
@@ -40,7 +38,7 @@ export function ListFilters({ open, defs, F, onApply, onClose }: { open: boolean
             : <div key={f.k} className="flex w-full flex-col gap-1.5"><Label htmlFor={"lf-" + f.k} className="font-medium">{f.l}</Label><Input id={"lf-" + f.k} type={f.t === "date" ? "date" : "text"} placeholder={f.ph || ""} value={d[f.k] || ""} onChange={e => set(f.k, e.target.value)} /></div>)}
         </DrawerBody>
         <DrawerFooter className="-mx-6 -mb-2 gap-2 border-t border-gray-200 px-6 pt-4 dark:border-gray-800">
-          <Button type="button" variant="ghost" className="sm:me-auto in-[.bo]:hidden" onClick={() => setD({})}>Reset all</Button>
+          <Button type="button" variant="ghost" className="sm:me-auto" onClick={() => setD({})}>Reset all</Button>
           <Button type="button" variant="secondary" onClick={onClose}>Close</Button><Button type="button" onClick={() => onApply(d)}>Apply</Button>
         </DrawerFooter>
       </DrawerContent>
@@ -49,16 +47,16 @@ export function ListFilters({ open, defs, F, onApply, onClose }: { open: boolean
 }
 
 /** a Filter button and pop-up around a page's own filter controls (they apply as they change); count = filters in use */
-export function FilterPop({ count, onReset, children, icon }: { count: number; onReset?: () => void; children: ReactNode; icon?: boolean }) {
+export function FilterPop({ count, onReset, children }: { count: number; onReset?: () => void; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return <>
-    <FilterBtn count={count} icon={icon} onClick={() => setOpen(true)} onClear={icon ? undefined : onReset} />
+    <FilterBtn count={count} onClick={() => setOpen(true)} onClear={onReset} />
     <Drawer open={open} onOpenChange={setOpen}>
       <DrawerContent centered className="sm:max-w-md">
         <DrawerHeader><DrawerTitle>Filter</DrawerTitle></DrawerHeader>
         <DrawerBody className="-mx-6 flex flex-col gap-4 overflow-y-auto px-6 [&>*]:w-full"><FilterBoxed.Provider value="pop">{children}</FilterBoxed.Provider></DrawerBody>
         <DrawerFooter className="-mx-6 -mb-2 gap-2 border-t border-gray-200 px-6 pt-4 dark:border-gray-800">
-          {onReset && <Button type="button" variant="ghost" className="sm:me-auto in-[.bo]:hidden" onClick={onReset}>Reset all</Button>}
+          {onReset && <Button type="button" variant="ghost" className="sm:me-auto" onClick={onReset}>Reset all</Button>}
           <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Close</Button><Button type="button" onClick={() => setOpen(false)}>Apply</Button>
         </DrawerFooter>
       </DrawerContent>

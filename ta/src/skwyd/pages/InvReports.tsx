@@ -39,8 +39,7 @@ function locsOf(s: S, brand: string) {
   return { locs, name, has };
 }
 const Head = ({ title, back, children }: { title: string; back: () => void; children?: React.ReactNode }) => <>
-  {/* Foodics report header: Back above the title, the report's buttons beside it */}
-  <Button type="button" variant="ghost" onClick={back} className="-ms-3 mb-1 gap-1 font-normal in-[.bo]:ms-0 in-[.bo]:min-h-0 in-[.bo]:gap-2 in-[.bo]:border-0 in-[.bo]:bg-transparent in-[.bo]:p-0 in-[.bo]:text-base in-[.bo]:underline in-[.bo]:underline-offset-2 in-[.bo]:shadow-none"><RiArrowLeftSLine className="size-5" />Back</Button>
+  <Button type="button" variant="ghost" onClick={back} className="-ms-3 mb-1 gap-1 font-normal"><RiArrowLeftSLine className="size-5" />Back</Button>
   <PageBreadcrumb pageTitle={title} />
   {children && <PageActions>{children}</PageActions>}</>;
 const BrandSel = ({ s, v, set }: { s: S; v: string; set: (x: string) => void }) => <FilterSelect multiple title="Brand" value={v} onChange={v => set(v)} all="All Brands" options={s.brands.filter(live).map(b => ({ value: String(b.id), label: String(b.name) }))} />;
@@ -80,16 +79,16 @@ export function InvLevelsPage() {
     <>
       <Head title="Inventory Levels" back={() => nav("/inventory-reports")}>
         <Button type="button" variant="secondary" onClick={() => csv("inventory-levels.csv", [["Name", "SKU", "Barcode", "Storage Unit", "Quantity", "Minimum", "Par", "Maximum", "Status", "To Order", "Cost Per Unit", "Total Cost"], ...rows.map(r => [r.it.name, r.it.sku || "", r.it.barcode || "", r.it.storageUnit || "", r.qn ?? 0, r.lv.min ?? "", r.lv.par ?? "", r.lv.max ?? "", LVL_TXT[r.st][0], r.need || "", r.cost, +r.value.toFixed(5)])])} className="gap-2"><RiDownload2Line className="size-5" />Export</Button>
-        <Button type="button" variant="secondary" onClick={() => setTick(t => t + 1)} className="gap-2 in-[.bo]:hidden"><RiRefreshLine className="size-5" />Refresh</Button>
+        <Button type="button" variant="secondary" onClick={() => setTick(t => t + 1)} className="gap-2"><RiRefreshLine className="size-5" />Refresh</Button>
         <Button type="button" disabled={busy || !stock || !rows.some(r => r.need > 0)} onClick={() => void makePo()}>{busy ? "Creating…" : "Create Purchase Order"}</Button></Head>
-      {stock && cnt("low") > 0 && <Callout className="mb-4 in-[.bo]:hidden" variant="error" title={`${cnt("low")} item${cnt("low") > 1 ? "s are" : " is"} out of stock or below the minimum here`}>Open the Low Level tab, then Create Purchase Order to order them back up to par.</Callout>}
-      <div className="space-y-3 in-[.bo]:space-y-0 in-[.bo]:overflow-hidden in-[.bo]:rounded-lg in-[.bo]:bg-white in-[.bo]:shadow-(--shadow-fx) dark:in-[.bo]:border dark:in-[.bo]:border-gray-800 dark:in-[.bo]:bg-gray-950 in-[.bo]:[&>*:not(:last-child)]:px-5 in-[.bo]:[&>*:not(:last-child)]:py-3">
+      {stock && cnt("low") > 0 && <Callout className="mb-4" variant="error" title={`${cnt("low")} item${cnt("low") > 1 ? "s are" :" is"} out of stock or below the minimum here`}>Open the Low Level tab, then Create Purchase Order to order them back up to par.</Callout>}
+      <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
           <SegTabs value={low} onChange={setLow} items={[["all", "All"], ["low", `Low Level${stock ? ` (${cnt("low")})` : ""}`], ["par", `Below Par${stock ? ` (${cnt("par")})` : ""}`], ["over", "Above Maximum"]]} />
           <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center"><TitleActions><BrandSel s={s} v={brand} set={setBrand} />
             <FilterSelect title="Store" value={loc} onChange={v => setLoc(v)} required options={locs.map(([id, n]) => ({ value: String(id), label: String(n) }))} /></TitleActions>
             <FilterPop count={cat ? 1 : 0} onReset={() => setCat("")}><FilterSelect multiple title="Category" value={cat} onChange={v => setCat(v)} all="All categories" options={catNames.map(n => ({ value: String(n), label: String(n) }))} /></FilterPop>
-            <Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px] in-[.bo]:hidden" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} /></div>
+            <Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} /></div>
         </div>
         <div className="relative overflow-x-auto">
           {!locs.length ? <EmptyState text="Add a store or a warehouse first." /> : !stock ? <EmptyState text="Loading stock…" /> : !rows.length ? <EmptyState text={low === "all" ? "No items." : low === "over" ? "Nothing is above its maximum." : "Nothing is below its level here. Set minimum and par levels on each inventory product (Levels)."} />
@@ -120,15 +119,14 @@ export function InvHistoryPage() {
     <>
       <Head title="Inventory History" back={() => nav("/inventory-reports")}>
         <Button type="button" variant="secondary" onClick={() => csv("inventory-history.csv", [["Date", "Location", "Item", "Type", "Change", "Quantity after", "Unit", "Reference", "Note", "By"], ...list.map(r => { const it = itemOf(r.item_id) || {} as any; return [dtz(r.counted_at), name(r.branch_id), it.name, moveType(r), r.delta, r.qty, it.storageUnit, r.batch, r.note, r.counted_by]; })])} className="gap-2"><RiDownload2Line className="size-5" />Export</Button></Head>
-      <p className="mb-6 text-sm text-gray-500 in-[.bo]:hidden dark:text-gray-400">Every stock movement: sales, returns, purchases, transfers, production, adjustments and counts.</p>
-      {/* Foodics report: store and dates beside the title; the table in one card with its Filter on top */}
-      <div className="space-y-3 in-[.bo]:space-y-0 in-[.bo]:overflow-hidden in-[.bo]:rounded-lg in-[.bo]:bg-white in-[.bo]:shadow-(--shadow-fx) dark:in-[.bo]:border dark:in-[.bo]:border-gray-800 dark:in-[.bo]:bg-gray-950 in-[.bo]:[&>*:not(:last-child)]:px-5 in-[.bo]:[&>*:not(:last-child)]:py-3">
+      <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">Every stock movement: sales, returns, purchases, transfers, production, adjustments and counts.</p>
+      <div className="space-y-3">
         <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:flex-wrap sm:justify-end sm:px-6">
           <TitleActions><FilterSelect title="Location" value={loc} onChange={v => setLoc(v)} all="All locations" options={locs.map(([id, n]) => ({ value: String(id), label: String(n) }))} />
             <div className="sm:w-60"><RangeInput from={from} to={to} onChange={(a, b) => { if (a) { setFrom(a); setTo(b || a); } }} /></div></TitleActions>
           <FilterPop count={(brand ? 1 : 0) + (item ? 1 : 0) + (type ? 1 : 0)} onReset={() => { setBrand(""); setItem(""); setType(""); }}>
             <BrandSel s={s} v={brand} set={x => { setBrand(x); setLoc(""); }} />
-            <SelectNative aria-label="Item" className="sm:w-48 in-[.bo]:w-full" value={item} onChange={e => setItem(e.target.value)}><option value="">All items</option>{s.inv_items.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(i => <option key={i.id} value={i.id}>{i.name}</option>)}</SelectNative>
+            <SelectNative aria-label="Item" className="sm:w-48" value={item} onChange={e => setItem(e.target.value)}><option value="">All items</option>{s.inv_items.filter(live).sort((a, b) => a.name.localeCompare(b.name)).map(i => <option key={i.id} value={i.id}>{i.name}</option>)}</SelectNative>
             <FilterSelect multiple title="Type" value={type} onChange={v => setType(v)} all="All types" options={["Sale", "Return", "Waste", "Purchase", "Transfer", "Transfer Loss", "Production", "Adjustment", "Count"].map(t => ({ value: String(t), label: String(t) }))} />
           </FilterPop>
         </div>
@@ -157,10 +155,10 @@ export function PurchasingReportPage() {
     <>
       <Head title="Purchasing" back={() => nav("/inventory-reports")}>
         <Button type="button" variant="secondary" onClick={() => csv("purchasing.csv", [["Item", "Supplier", "Quantity", "Unit", "Average cost", "Total cost"], ...rows.map(r => { const it = itemOf(r.itemId) || {} as any; return [it.name, sup(r.sup), r.qty, it.storageUnit, r.qty ? +(r.total / r.qty).toFixed(5) : 0, +r.total.toFixed(5)]; })])} className="gap-2"><RiDownload2Line className="size-5" />Export</Button></Head>
-      <p className="mb-6 text-sm text-gray-500 in-[.bo]:hidden dark:text-gray-400">What was received from suppliers (closed purchasing), with quantities and cost.</p>
+      <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">What was received from suppliers (closed purchasing), with quantities and cost.</p>
       <dl className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">{[["Purchases received", String(docs.length)], ["Total cost", money(total)], ["Items", String(new Set(rows.map(r => r.itemId)).size)], ["Suppliers", String(new Set(docs.map(d => d.supplierId)).size)]].map(([l, v]) =>
         <Card key={l}><dt className="text-sm font-medium text-gray-500 dark:text-gray-400">{l}</dt><dd className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</dd></Card>)}</dl>
-      <div className="space-y-3 in-[.bo]:space-y-0 in-[.bo]:overflow-hidden in-[.bo]:rounded-lg in-[.bo]:bg-white in-[.bo]:shadow-(--shadow-fx) dark:in-[.bo]:border dark:in-[.bo]:border-gray-800 dark:in-[.bo]:bg-gray-950 in-[.bo]:[&>*:not(:last-child)]:px-5 in-[.bo]:[&>*:not(:last-child)]:py-3">
+      <div className="space-y-3">
         <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:flex-wrap sm:justify-end sm:px-6">
           <TitleActions><FilterSelect title="Location" value={loc} onChange={v => setLoc(v)} all="All locations" options={locs.map(([id, n]) => ({ value: String(id), label: String(n) }))} />
             <div className="sm:w-60"><RangeInput from={from} to={to} onChange={(a, b) => { if (a) { setFrom(a); setTo(b || a); } }} /></div></TitleActions>

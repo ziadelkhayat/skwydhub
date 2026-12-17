@@ -98,7 +98,6 @@ const DrawerContent = React.forwardRef<
             side === "left"
               ? "data-[state=closed]:animate-drawer-slide-out-left data-[state=open]:animate-drawer-slide-in-left"
               : "data-[state=closed]:animate-drawer-slide-right-and-fade data-[state=open]:animate-drawer-slide-left-and-fade rtl:data-[state=closed]:animate-drawer-slide-out-left rtl:data-[state=open]:animate-drawer-slide-in-left",
-            centered && " dark:",
             focusRing,
             className,
           )}

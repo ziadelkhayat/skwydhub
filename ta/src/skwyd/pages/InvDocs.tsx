@@ -187,12 +187,11 @@ function DocList({ route, K, s }: { route: string; K: K; s: S }) {
   return (
     <>
       <PageBreadcrumb pageTitle={title} />
-      <p className="mb-6 text-sm text-gray-500 in-[.bo]:hidden dark:text-gray-400">{K.intro}</p>
-      {/* Foodics: Export and New beside the title; the tabs, search, filters and list in one table card */}
-      <div className="space-y-3 in-[.bo]:space-y-0 in-[.bo]:overflow-hidden in-[.bo]:rounded-lg in-[.bo]:bg-white in-[.bo]:shadow-(--shadow-fx) dark:in-[.bo]:border dark:in-[.bo]:border-gray-800 dark:in-[.bo]:bg-gray-950 in-[.bo]:[&>*:not(:last-child)]:px-5 in-[.bo]:[&>*:not(:last-child)]:py-3">
+      <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">{K.intro}</p>
+      <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
           {tabs.length ? <SegTabs value={tab} onChange={setTab} items={tabs} /> : <span />}
-          <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center"><Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px] in-[.bo]:hidden" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} />
+          <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center"><Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} />
             {docFltFields(K).some(x => x[2] !== "text") && <FilterPop count={Object.keys(f).length} onReset={() => setF({})}><DocFilters K={K} s={s} f={f} setF={setF} /></FilterPop>}
             <PageActions><DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="secondary" className="gap-2"><RiDownload2Line className="size-5" />Export<RiArrowDownSLine className="size-4" /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-60 p-2"><DropdownMenuItem onClick={() => setEx("docs")}>Export {K.plural}</DropdownMenuItem>{K.kind !== "sheet" && <DropdownMenuItem onClick={() => setEx("items")}>Export {K.plural} Items</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu>

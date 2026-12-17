@@ -1,20 +1,14 @@
 import { RiCloseLine } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
-// Tremor Date Picker / Date Range Picker: shows yyyy-mm-dd in the back office (Foodics), dd-mm-yyyy elsewhere; keeps yyyy-mm-dd as the value
 import { DatePicker, DateRangePicker } from "@/components/tremor/DatePicker";
 import { useCol, type Row } from "@/lib/db";
-import { bizToday, cutOf, fxPresets, iso } from "./date-lib";
-import { FxDate } from "./FxDate";
+import { bizToday, cutOf, iso } from "./date-lib";
 import { arPage, t as tr } from "@/lib/i18n";
 import { ar } from "date-fns/locale";
 
-const BO = () => document.documentElement.classList.contains("bo");   // back office: the Foodics Console date picker
-
 const toDate = (v: string) => v ? new Date(v + "T12:00:00") : undefined;
 
-export function DateInput({ value, onChange, placeholder = BO() ? "yyyy-mm-dd" : "dd-mm-yyyy", max }: { value: string; onChange: (v: string) => void; placeholder?: string; /** last day that can be picked */ max?: string }) {
-  const t = useBizToday();
-  if (BO()) return <FxDate from={value} onChange={v => onChange(v)} placeholder={placeholder} today={iso(t)} max={max} className="w-full" />;
+export function DateInput({ value, onChange, placeholder = "dd-mm-yyyy" }: { value: string; onChange: (v: string) => void; placeholder?: string }) {  
   return <DatePicker value={toDate(value)} onChange={d => onChange(d ? iso(d) : "")} placeholder={placeholder} enableYearNavigation align="start" className="w-full" locale={arPage() ? ar : undefined} />;
 }
 
@@ -39,7 +33,7 @@ function datePresets(today: Date) {
 export function RangeInput({ from, to, onChange, clearable = true, today, noFuture = false }: { from: string; to: string; onChange: (from: string, to: string) => void; clearable?: boolean;
   /** today's business date for the quick picks (default: the company's) */ today?: Date; /** days after today can't be picked */ noFuture?: boolean }) {
   const co = useBizToday(), t = today || co;
-  if (BO()) return <FxDate range from={from} to={to} onChange={onChange} clearable={clearable} placeholder={tr("Business Date")} presets={fxPresets(iso(t))} today={iso(t)} max={noFuture ? iso(t) : undefined} />;
+  
   return (
     <div className="relative">
       <DateRangePicker value={from ? { from: toDate(from), to: toDate(to || from) } : undefined} onChange={r => r?.from ? onChange(iso(r.from), iso(r.to || r.from)) : onChange("", "")}

@@ -2,7 +2,7 @@
 //  box: 40px, 1px #aeaeb2, 8px corners, 14px text, "Choose..." in grey, a solid ▼ on the right;
 //  list: 4px under the box, 1px #e5e5ea, 6px corners, shadow, 8px top/bottom; a square search box "Type something to start searching";
 //        40px rows (16px text, 12px sides), grey on hover; 256px tall at most, then it scrolls.
-//  several choices: each pick becomes a chip in the box (14px, 4px 8px, 1px #1877f2, 8px corners, 4px apart) and leaves the list;
+//  several choices: each pick becomes a chip in the box (a small Tremor badge) and leaves the list;
 //        the list stays open; a chip turns red under the mouse and a click on it takes it out.
 //  one choice: picking closes the list and shows the name in the box.
 import { RiCheckLine, RiCloseLine, RiExpandUpDownLine } from "@remixicon/react";
@@ -29,7 +29,7 @@ export function FxPick(p: Props) {
     if (multi) (p.onChange as (v: string[]) => void)([...cur, o.value]);
     else { (p.onChange as (v: string) => void)(o.value); set(false); }
   };
-  const drop = (v: string) => { if (multi) { (p.onChange as (v: string[]) => void)(cur.filter(x => x !== v)); setOpen(true); } };   // Foodics: the list opens with the item back in it
+  const drop = (v: string) => { if (multi) { (p.onChange as (v: string[]) => void)(cur.filter(x => x !== v)); setOpen(true); } };
   const key = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") { e.preventDefault(); setHi(i => Math.min(list.length - 1, i + 1)); }
     else if (e.key === "ArrowUp") { e.preventDefault(); setHi(i => Math.max(0, i - 1)); }

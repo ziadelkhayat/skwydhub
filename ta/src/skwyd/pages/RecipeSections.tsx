@@ -20,9 +20,9 @@ import { FxModal } from "../ui/FxModal";
 import { Section } from "../ui/Section";
 import { toast } from "../ui/toast-lib";
 
-const Empty = ({ t }: { t: string }) => <p className="py-2 text-center text-[15px] text-gray-900 dark:text-gray-50">{t}</p>;
+const Empty = ({ t }: { t: string }) => <p className="py-2 text-center text-sm text-gray-900 dark:text-gray-50">{t}</p>;
 const Num = ({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) =>
-  <div className="space-y-1.5"><Label className="text-[14px] leading-6 font-normal">{label}<span className="text-red-600">*</span></Label><Input type="number" min="0" step="any" value={value} onChange={e => onChange(e.target.value)} /></div>;
+  <div className="space-y-1.5"><Label className="font-medium">{label}<span className="text-red-600">*</span></Label><Input type="number" min="0" step="any" value={value} onChange={e => onChange(e.target.value)} /></div>;
 const rowCls = "cursor-pointer hover:bg-gray-50 hover:dark:bg-gray-900";
 
 /* ---------- Modifiers ---------- */
@@ -71,7 +71,7 @@ function SortModifiers({ links, name, onClose, onSave }: { links: any[]; name: (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">{l.map((x, i) => <div key={x.modifierId} data-i={i} onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); setDrag(i); }}
       onPointerMove={e => { if (drag < 0) return; const t = (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.closest("[data-i]"); if (t) move(+(t.getAttribute("data-i") || 0)); }}
       onPointerUp={() => setDrag(-1)} onPointerCancel={() => setDrag(-1)}
-      className={cx("flex min-h-16 cursor-grab touch-none items-center justify-center gap-1 rounded-lg bg-white px-3 text-center text-[15px] text-gray-900 shadow-(--shadow-fx) select-none dark:bg-gray-900 dark:text-gray-50", drag === i && "opacity-50")}>
+      className={cx("flex min-h-16 cursor-grab touch-none items-center justify-center gap-1 rounded-lg bg-white px-3 text-center text-sm text-gray-900 border border-gray-200 shadow-xs dark:border-gray-800 select-none dark:bg-gray-900 dark:text-gray-50", drag === i && "opacity-50")}>
       <RiDraggable className="size-4 shrink-0 text-gray-400" aria-hidden />{name(x.modifierId)}</div>)}</div>
   </FxModal>;
 }

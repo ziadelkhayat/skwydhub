@@ -1,6 +1,5 @@
 import { RiAddLine, RiCloseLine, RiSearchLine } from "@remixicon/react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/tremor/Dialog";
-import { FxModal } from "../ui/FxModal";
 import { Callout } from "@/components/tremor/Callout";
 import { refClean } from "@/lib/ref";
 import { DataTable } from "@/components/tremor/data-table/DataTable";
@@ -40,8 +39,7 @@ const saveEntries = async (id: string, l: any[], what: string) => { try { await 
 const today = () => todayOf(tzOf(coSet()));
 
 function FormDialog({ title, onClose, onSave, onDelete, saveLbl = "Save", busy, err, children }: { title: string; onClose: () => void; onSave: () => void; onDelete?: () => void; saveLbl?: string; busy?: boolean; err?: string; children: React.ReactNode }) {
-  // back office: the Foodics pop-up (512px, one field per line, Delete on the left of the footer)
-  if (document.documentElement.classList.contains("bo")) return <FxModal title={title} onClose={onClose} onSave={onSave} saveLabel={saveLbl} onDelete={onDelete} busy={busy} err={err}>{children}</FxModal>;
+  
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full overflow-y-auto sm:max-w-2xl" aria-describedby={undefined}>

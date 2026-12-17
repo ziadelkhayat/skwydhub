@@ -28,7 +28,6 @@ import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
 import { ReorderDialog } from "../ui/ReorderDialog";
 import { ColorField, Swatch } from "../ui/ColorField";
-import { FxModal } from "../ui/FxModal";
 import { FieldCard, PageHead } from "../ui/Record";
 import { Section } from "../ui/Section";
 
@@ -61,8 +60,7 @@ export default function DiscountsPage() {
   const dlg = form !== undefined && <DiscountForm d={form} list={list} onClose={() => setForm(undefined)} onSave={async (l, nid) => { const ok = await saveList(l); if (ok && nid) void nav("/discounts?id=" + nid); return ok; }}
     onDelete={async () => { if (!inUse(form.id) && await patch(form.id, { deleted: true })) { toast("Discount deleted"); setForm(undefined); void nav("/discounts"); } }} />;
   // a discount opens on its edit fields (as an item does)
-  if (open && document.documentElement.classList.contains("bo")) return <>
-    <DiscountPage d={open} s={s} back={() => nav("/discounts")} patch={p => patch(open.id, p)} fx={() => setForm(open)} form={() => null} />{dlg}</>;
+  
   if (open) return <DiscountPage d={open} s={s} back={() => nav("/discounts")} patch={p => patch(open.id, p)} form={head => <DiscountForm key={open.id} d={open} list={list} inline={head} onClose={() => {}} onSave={saveList}
     onDelete={async () => { if (!inUse(open.id) && await patch(open.id, { deleted: true })) { toast("Discount deleted"); void nav("/discounts"); } }} />} />;
   const del = tab === "deleted";
@@ -82,7 +80,7 @@ export default function DiscountsPage() {
           { id: "amt", title: "Discount", num: true, value: d => amtLbl(d) },
           { id: "color", title: "Tile Color", value: d => d.color || "", cell: d => <Swatch value={d.color} /> },
         ]}
-        toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", document.documentElement.classList.contains("bo") ? "General" : "All"], ["deleted", "Deleted"]]} />}
+        toolbar={<SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["deleted", "Deleted"]]} />}
         tools={<FiltersButton F={F} onClear={() => setF({})} onClick={() => setFOpen(true)} />}
         actions={<>{!del && <Button type="button" variant="secondary" className="h-[30px] py-1" onClick={() => setSorting(true)}>Sort</Button>}<Button type="button" className="gap-2 h-[30px] py-1" onClick={() => setForm(null)}><RiAddLine className="size-4" />Create Discount</Button></>}
         onRowClick={del ? undefined : d => openWin("/discounts?id=" + d.id)}
@@ -103,14 +101,14 @@ function DiscountPage({ d, s, back, patch, form, fx }: { d: any; s: S; back: () 
   if (fx) return <>
     <PageBreadcrumb pageTitle={d.name} />
     <PageHead back={<Button type="button" variant="secondary" onClick={back}><RiArrowLeftSLine className="size-4" />Discounts</Button>} title={d.name}
-      actions={<Button type="button" className="bg-[#004fb5]! hover:bg-[#003f91]!" onClick={fx}>Edit Discount</Button>} />
+      actions={<Button type="button" onClick={fx}>Edit Discount</Button>} />
     <FieldCard rows={[["Name", d.name || "—"], ["Name Localized", d.nameAr || "—"], ["Reference", d.reference || "—"], ["Qualification", (QUAL.find(x => x[0] === d.qualification) || QUAL[0])[1]],
       ["Discount Type", d.type === "fixed" ? "Amount" : "Percentage"], ["Discount Amount", d.open ? "Open" : d.type === "fixed" ? money(d.amount) : (d.amount ?? "—") + "%"],
       ["Minimum Order Price", d.minOrder != null && d.minOrder !== "" ? money(d.minOrder) : "—"], ["Minimum Product Price", d.minProduct != null && d.minProduct !== "" ? money(d.minProduct) : "—"],
       ["Order Types", (d.orderTypes || []).map((k: string) => OT.find(o => o[0] === k)?.[1] || k).join(", ") || "—"], ["Taxable", d.taxable ? "Yes" : "No"]]} />
     {SECS.map(sec => { const all = sec.opts(s), ids: string[] = d[sec.k] || [], rows = ids.map(i => all.find(o => o[0] === i)).filter(Boolean) as PickOpt[];
       return <Section key={sec.k} title={sec.title} act={<Button type="button" variant="secondary" onClick={() => setPick(sec)}>{rows.length && sec.btn.startsWith("Add") ? sec.btn.replace("Add", "Edit") : sec.btn}</Button>}>
-        {!rows.length ? <p className="py-2 text-center text-[15px] text-gray-900 dark:text-gray-50">{sec.hint}</p>
+        {!rows.length ? <p className="py-2 text-center text-sm text-gray-900 dark:text-gray-50">{sec.hint}</p>
           : <div className="overflow-x-auto"><Table><TableHead><TableRow>{sec.head.map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHead>
             <TableBody>{rows.map(r => <TableRow key={r[0]}><TableCell>{r[1]}</TableCell>{sec.head.length > 1 && <TableCell>{r[2] || "—"}</TableCell>}</TableRow>)}</TableBody></Table></div>}
       </Section>; })}
@@ -183,9 +181,7 @@ function DiscountForm({ d, list, onClose, onSave, onDelete, inline }: { d: any; 
               <span className="text-xs text-gray-500 dark:text-gray-400">On: the cashier can add other discounts with this one. Off: picking it takes the other discounts off, and no other can be added while it's on.</span></span></Label>
           {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}</>;
   const grid = "grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2", submit = (e: React.FormEvent) => { e.preventDefault(); void save(); };
-  if (!inline && document.documentElement.classList.contains("bo")) return <FxModal title={`${d ? "Edit" : "Create"} Discount`} onClose={onClose} onSave={() => void save()} busy={busy}
-    onDelete={d ? async () => { if (await askYes("Delete this discount?", "Delete", true)) onDelete(); } : undefined}>
-    <form noValidate onSubmit={submit} className="grid grid-cols-1 gap-6">{fields}</form></FxModal>;
+  
   if (inline) return <Card><form noValidate onSubmit={submit}>{inline(<>{delBtn}<Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></>)}<div className={"mt-6 " + grid}>{fields}</div></form></Card>;
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>

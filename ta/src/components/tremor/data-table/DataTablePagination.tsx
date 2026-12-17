@@ -23,7 +23,7 @@ export function DataTablePagination<TData>({
       onClick: () => table.setPageIndex(0),
       disabled: !table.getCanPreviousPage(),
       srText: tr("First page"),
-      mobileView: "hidden sm:block in-[.bo]:sm:hidden",
+      mobileView: "hidden sm:block",
     },
     {
       icon: RiArrowLeftSLine,
@@ -44,7 +44,7 @@ export function DataTablePagination<TData>({
       onClick: () => table.setPageIndex(table.getPageCount() - 1),
       disabled: !table.getCanNextPage(),
       srText: tr("Last page"),
-      mobileView: "hidden sm:block in-[.bo]:sm:hidden",
+      mobileView: "hidden sm:block",
     },
   ]
 
@@ -55,7 +55,7 @@ export function DataTablePagination<TData>({
 
   return (
     <div className="flex items-center justify-between">
-      <div className="text-sm tabular-nums text-gray-500 in-[.bo]:invisible dark:text-gray-400">
+      <div className="text-sm tabular-nums text-gray-500 dark:text-gray-400">
         {selectable ? tr("{n} of {m} row(s) selected.", { n: table.getFilteredSelectedRowModel().rows.length, m: totalRows }) : tr("{n} row(s)", { n: totalRows })}
       </div>
       <div className="flex items-center gap-x-6 lg:gap-x-8">

@@ -26,18 +26,10 @@ import { EmptyState } from "../ui/EmptyState";
 import { F } from "../ui/kit";
 import { SegTabs } from "../ui/SegTabs";
 import { toast } from "../ui/toast-lib";
-import { FxPick } from "@/components/tremor/FxPick";
-import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
-import { PageHead } from "../ui/Record";
-import { Section } from "../ui/Section";
-import { PickMany } from "../ui/PickMany";
-
 const TYPES: [string, string, React.ReactNode][] = [["freedel", "Free Delivery", <RiTruckLine key="freedel" className="size-6" />], ["disc", "Discount", <RiMoneyDollarCircleLine key="disc" className="size-6" />], ["bxgy", "Buy X Get Y", <RiStarLine key="bxgy" className="size-6" />],
   ["freeitem", "Free Item", <RiStarLine key="freeitem" className="size-6" />], ["itemdisc", "Items Discount", <RiPriceTag3Line key="itemdisc" className="size-6" />], ["bundle", "Meal Bundle", <RiBox3Line key="bundle" className="size-6" />]];
 const OT: [string, string][] = [["dinein", "In Store"], ["pickup", "Pick Up"], ["delivery", "Delivery"]];
 const DAYS: [string, string][] = [["1", "Mon"], ["2", "Tue"], ["3", "Wed"], ["4", "Thu"], ["5", "Fri"], ["6", "Sat"], ["0", "Sun"]];
-const BO = () => document.documentElement.classList.contains("bo");
-const HOURS = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, "0") + ":00");
 const typeLbl = (k: string) => (TYPES.find(x => x[0] === k) || TYPES[1])[1];
 const join = (a: string[], n = 3) => a.length > n ? a.slice(0, n).join(", ") + " +" + (a.length - n) : a.join(", ");
 const off = (p: any) => p.valueType === "fixed" ? money(+p.value || 0) + " off" : (+p.value || 0) + "% off";
@@ -68,7 +60,7 @@ export default function PromotionsPage() {
   const save = async (l: any[], whole = false) => { try { await putListEntries("promotions", l, whole); return true; } catch { toast("Couldn't save. Only the owner or an admin can change promotions.", "error"); return false; } };
   const day = todayIn(s), tabOf = (p: any) => ({ Active: "active", Scheduled: "scheduled", Expired: "expired", Inactive: "inactive" } as Record<string, string>)[status(p, day)[0]];
   const rows = list.filter(p => (tab === "deleted" ? !!p.deleted : !p.deleted && (tab === "all" || tabOf(p) === tab))).sort((a, b) => String(a.name).localeCompare(String(b.name)));
-  if (BO() && form !== undefined) return <PromoForm p0={form} s={s} list={list} save={save} onClose={() => setForm(undefined)} />;
+  
   return (
     <>
       <PageBreadcrumb pageTitle="Promotions" />
@@ -118,9 +110,7 @@ function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[];
   const cats: [string, string][] = s.categories.filter(c => live(c) && !c.channel).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0)).map(c => [c.id, c.name]);
   const stores: [string, string][] = s.branches.filter(b => live(b) && b.active !== false).map(b => [b.id, b.name]);
   const num = (k: string, l: string, req?: boolean) => <F l={l} req={req}><Input type="number" min="0" step="any" value={P[k] ?? ""} onChange={e => set(k, e.target.value === "" ? null : +e.target.value)} /></F>;
-  const pick = (k: string, l: string, opts: [string, string][], req?: boolean) => <F l={l} req={req} full>{BO()
-    ? <FxPick multiple value={P[k] || []} onChange={v => set(k, v)} options={opts.map(([value, label]) => ({ value, label }))} />
-    : <CheckList opts={opts} value={P[k] || []} onChange={v => set(k, v)} empty="No items yet" />}</F>;
+  const pick = (k: string, l: string, opts: [string, string][], req?: boolean) => <F l={l} req={req} full>{<CheckList opts={opts} value={P[k] || []} onChange={v => set(k, v)} empty="No items yet" />}</F>;
   const vt = <><F l="Discount Type" req><SelectNative value={P.valueType === "fixed" ? "fixed" : "pct"} onChange={e => set("valueType", e.target.value)}><option value="pct">Percentage</option><option value="fixed">Amount</option></SelectNative></F>
     {num("value", `Discount (${P.valueType === "fixed" ? sym() : "%"})`, true)}</>;
   const minO = num("minOrder", `Minimum Order (${sym()})`);
@@ -155,42 +145,7 @@ function PromoForm({ p0, s, list, save, onClose }: { p0: any; s: S; list: any[];
   const st = status({ ...P, deleted: false }, todayIn(s)), dy = (P.days || []).map((k: string) => DAYS.find(x => x[0] === k)?.[1]).filter(Boolean), br = (P.branchIds || []).map((id: string) => s.branches.find(b => b.id === id)?.name).filter(Boolean);
   const stepBtn = (n: number, t: string) => <Button type="button" variant="ghost" onClick={() => n === 1 ? setStep(1) : step === 1 && void next()} className={"flex items-center gap-2 rounded-none border-0 p-0 text-sm font-medium hover:bg-transparent dark:hover:bg-transparent " + (step === n ? "text-blue-600 dark:text-blue-500" : "text-gray-500 dark:text-gray-400")}>
     <i className={"flex size-6 items-center justify-center rounded-full text-xs not-italic " + (step === n ? "bg-blue-600 text-white" : "bg-gray-100 dark:bg-gray-900")}>{n}</i>{t}</Button>;
-  if (BO()) {
-    // Foodics "New Promotion": a page of its own — Back, the title and Save Promotion on top; Basic Details, Promotion Details and the stores
-    // in one 816px column, one field per line
-    const saveAll = async () => { const e = check1() || check2(); setErr(e); if (e) return; await next2(); };
-    const hrs = (v: string) => [...new Set([...(v ? [v] : []), ...HOURS])].sort().map(h => ({ value: h, label: h }));
-    const one = "grid grid-cols-1 gap-6";
-    const COL = "in-[.bo]:max-w-[816px]";
-    const shown = stores.filter(([id]) => (P.branchIds || []).includes(id));
-    return <>
-      <PageHead back={<Button type="button" variant="ghost" onClick={onClose}>Back</Button>} title={ed ? P.name || "Promotion" : "New Promotion"}
-        actions={<>{ed && <Button type="button" variant="secondary" className="text-red-600 dark:text-red-500" onClick={async () => { if (await askYes("Delete this promotion?", "Delete", true) && await save([{ id: P.id, deleted: true }])) { toast("Promotion deleted"); onClose(); } }}>Delete</Button>}
-          <Button type="button" disabled={busy} onClick={() => void saveAll()}>{busy ? "Saving…" : "Save Promotion"}</Button></>} />
-      {err && <p className="mx-auto mb-6 max-w-[816px] text-sm text-red-600 dark:text-red-500" role="alert">{err}</p>}
-      <Section title="Basic Details" className={COL}><div className={one}>
-        <F l="Name" req><Input autoFocus value={P.name || ""} onChange={e => set("name", e.target.value)} /></F>
-        <F l="Name Localized"><Input dir="auto" value={P.nameAr || ""} onChange={e => set("nameAr", e.target.value)} /></F>
-        <F l="Start Date"><DateInput value={P.start || ""} onChange={v => set("start", v)} /></F>
-        <F l="End Date"><DateInput value={P.end || ""} onChange={v => set("end", v)} /></F>
-        <F l="Start Time"><FxPick value={P.from || ""} onChange={v => set("from", v)} options={hrs(P.from)} /></F>
-        <F l="End Time"><FxPick value={P.to || ""} onChange={v => set("to", v)} options={hrs(P.to)} /></F>
-        <F l="Applies On Days" help="None chosen: every day."><FxPick multiple value={P.days || []} onChange={v => set("days", v)} options={DAYS.map(([value, label]) => ({ value, label }))} /></F>
-        <F l="Applies On Order Types" req><FxPick multiple value={P.orderTypes || []} onChange={v => set("orderTypes", v)} options={OT.map(([value, label]) => ({ value, label }))} /></F>
-        <Label className="flex cursor-pointer items-center gap-3"><Checkbox checked={P.active !== false} onCheckedChange={v => set("active", !!v)} /><span className="text-sm text-gray-900 dark:text-gray-50">Active</span></Label>
-      </div></Section>
-      <Section title="Promotion Details" className={COL}><div className={one}>
-        <F l="Promotion Type" req><FxPick value={P.type} onChange={v => set("type", v)} options={TYPES.map(([value, label]) => ({ value, label }))} /></F>
-        {fields}
-      </div></Section>
-      <Section title="Applies On Stores" className={COL} act={<PickMany label="Add Stores" opts={stores.filter(([id]) => !(P.branchIds || []).includes(id)).map(([id, name]) => ({ id, name }))} onAdd={ids => set("branchIds", [...(P.branchIds || []), ...ids])} />}>
-        {!shown.length ? <p className="py-2 text-center text-base text-gray-900 dark:text-gray-50">Select the stores where this promotion can be applied. None chosen: all stores.</p>
-          : <Table><TableHead><TableRow><TableHeaderCell>Name</TableHeaderCell><TableHeaderCell /></TableRow></TableHead><TableBody>
-            {shown.map(([id, name]) => <TableRow key={id}><TableCell>{name}</TableCell><TableCell className="text-end"><Button type="button" variant="ghost" className="text-red-600 dark:text-red-500" onClick={() => set("branchIds", (P.branchIds || []).filter((x: string) => x !== id))}>Remove</Button></TableCell></TableRow>)}
-          </TableBody></Table>}
-      </Section>
-    </>;
-  }
+  
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full overflow-y-auto sm:max-w-4xl" aria-describedby={undefined}>

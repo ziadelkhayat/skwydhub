@@ -1,4 +1,4 @@
-import { RiCustomerService2Fill, RiFilter3Line, RiMoneyDollarCircleLine, RiStore2Fill, RiTimeLine, RiUserLine } from "@remixicon/react";
+import { RiCustomerService2Fill, RiFilter3Line, RiStore2Fill } from "@remixicon/react";
 import { FxModal } from "../ui/FxModal";
 import { F } from "../ui/kit";
 import { Input } from "@/components/tremor/Input";
@@ -13,14 +13,12 @@ import { Ln, Tile as PosTile } from "@/pos/ui/Boards";
 // Declined), live, with the same filter (brand, store, business date, user) and order tiles as the current portal. Pressing a tile opens the order.
 // New, draft, waiting and pending orders open in the order screen (CallCenterOrder); the rest open in the order panel.
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
-import { PageActions } from "@/components/shared/page-title";
-import { cx } from "@/components/tremor/utils";
-import { Badge } from "@/components/tremor/Badge";
+import { PageActions } from "@/components/shared/page-title";import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { useAuth } from "@/lib/auth-context";
 import { useCol } from "@/lib/db";
 import { sb } from "@/lib/supabase";
-import { coSet, money } from "@/lib/util";
+import { coSet } from "@/lib/util";
 import { toast } from "../ui/toast-lib";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
@@ -82,7 +80,6 @@ export default function CallCenterPage() {
         return <Callout key={er.id} variant={no ? "error" : "success"} className="relative pe-12" title={tr(no ? "Order {n}: {w} declined" : "Order {n}: {w} approved", { n: o.ref || o.no, w: tr(what) })}>
           <p>{tr("By {s}", { s: bName(o.branchId) || tr("the store") })}{er.decidedBy ? " (" + er.decidedBy + ")" : ""}{no && er.reason ? <span className="block">{tr("Reason:")} <bdi>{er.reason}</bdi></span> : null}</p>
           <Button variant="ghost" type="button" aria-label={tr("Close")} onClick={() => dismiss(er.id)} className="aspect-square p-1 absolute end-2 top-2">×</Button></Callout>; })}</div>}
-      {/* Foodics: the board's filters and New Order beside the page title */}
       <PageActions>
         <div className="flex flex-wrap items-center gap-2">
           <BrandStoreFilters brands={brands} stores={branches} brand={F0.brand} setBrand={v => setF(f => ({ ...f, brand: v }))} store={F0.branch} setStore={v => setF(f => ({ ...f, branch: v }))} />
@@ -99,15 +96,13 @@ export default function CallCenterPage() {
         <F l={tr("Customer Phone")} req help={tr("The customer's phone number. Their saved details and addresses come up on the next screen.")}><Input autoFocus type="tel" inputMode="tel" value={newPh} onChange={e => { setNewPh(e.target.value); setNewErr(""); }} /></F>
       </FxModal>}
       <FilterPanel noDate open={fOpen} F={PF} opts={opts} onApply={f => { setPF(f); setFOpen(false); }} onClose={() => setFOpen(false)} />
-      {/* Foodics board: 306px columns side by side (the board scrolls sideways), a 210px grey box when a column is empty */}
-      <div className="grid grid-cols-1 gap-3 pb-4 sm:grid-cols-2 lg:grid-cols-5 in-[.bo]:flex in-[.bo]:gap-2.5 in-[.bo]:overflow-x-auto">
+      <div className="grid grid-cols-1 gap-3 pb-4 sm:grid-cols-2 lg:grid-cols-5">
         {COLS.map(([k, t, desc]) => { const col = colOf(k); return (
-          // Foodics Kanban column: a white header strip with a round count, the cards under it, a grey box when empty
-          <div key={k} className="min-w-0 in-[.bo]:w-[306px] in-[.bo]:shrink-0" title={tr(desc)}>
-            <Card className="mb-4 flex items-center gap-2 px-4 py-2"><h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">{tr(t)}</h3>
-              <span className={cx("inline-flex size-7 items-center justify-center rounded-full text-xs", col.length ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300")}>{col.length}</span></Card>
-            <div className="space-y-4">{!col.length ? <p className="rounded-lg bg-gray-100 px-5 py-10 text-center text-sm text-gray-700 in-[.bo]:flex in-[.bo]:h-[210px] in-[.bo]:items-center in-[.bo]:justify-center in-[.bo]:p-5 in-[.bo]:text-base in-[.bo]:text-gray-900 dark:bg-gray-900 dark:text-gray-300">{tr(k === "draft" ? "You don't have drafts" : "You don't have " + t.toLowerCase() + " orders")}</p> : col.map(o => <Tile key={o.id} o={o} now={nowT} tm={tm} bName={bName} brName={brName} onOpen={() => nav("/call-center-order?id=" + o.id)} />)}</div>
-          </div>); })}
+          <Card key={k} className="min-w-0 overflow-x-hidden p-3" title={tr(desc)}>
+            <div className="mb-3 flex items-center justify-between px-1"><h3 className="text-sm font-medium text-gray-900 dark:text-gray-50">{tr(t)}</h3>
+              <Badge variant={col.length && k === "active" ? "default" : "neutral"}>{col.length}</Badge></div>
+            <div className="space-y-3">{!col.length ? <p className="px-1 py-6 text-center text-sm text-gray-500 dark:text-gray-400">{tr(k === "draft" ? "You don't have drafts" : "You don't have " + t.toLowerCase() + " orders")}</p> : col.map(o => <Tile key={o.id} o={o} tm={tm} bName={bName} brName={brName} onOpen={() => nav("/call-center-order?id=" + o.id)} />)}</div>
+          </Card>); })}
       </div>
     </>
   );
@@ -115,25 +110,11 @@ export default function CallCenterPage() {
 
 // the same icon drawings as the POS cards (apps/pos/src/ui/Icon.tsx)
 // a board tile: the POS Pickup & Delivery tile, with the brand and the store under it at the end
-function Tile({ o, bName, brName, onOpen, now = 0 }: { o: any; now?: number; tm?: (t: string) => string; bName: (id: string) => string | undefined; brName: (id: string) => string | undefined; onOpen: () => void }) {
+function Tile({ o, bName, brName, onOpen }: { o: any; tm?: (t: string) => string; bName: (id: string) => string | undefined; brName: (id: string) => string | undefined; onOpen: () => void }) {
   const disp = o.status === "active" && o.dispatchedAt, br = brName(o.brandId), st = bName(o.branchId);
   const tone = disp || o.status === "active" ? "default" : o.status === "closed" ? "success" : ["pending", "review"].includes(o.status) ? "warning" : o.status === "draft" ? "neutral" : "error";
-  // back office: the Foodics call center card — "#ref" with its status pill, customer, times, agent, total, store
-  if (document.documentElement.classList.contains("bo")) {
-    const pill = ({ default: "bg-[#fff2e5] text-[#ff800a]", success: "bg-[#e5f8ec] text-[#248a3d]", warning: "bg-[#fff8e1] text-[#b25000]", neutral: "bg-gray-100 text-gray-700", error: "bg-[#ffe5e5] text-[#d70015]" } as Record<string, string>)[tone];
-    const ago = (t?: string) => { if (!t) return ""; const m = Math.max(0, Math.round((now - +new Date(t)) / 60000)); return m < 1 ? tr("just now") : m < 60 ? tr("{n} minutes ago", { n: m }) : m < 1440 ? tr("{n} hours ago", { n: Math.round(m / 60) }) : tr("{n} days ago", { n: Math.round(m / 1440) }); };
-    const row = (Ic: React.ComponentType<{ className?: string }>, a: React.ReactNode, b?: React.ReactNode) => <div className="flex items-start gap-3"><Ic className="mt-0.5 size-5 shrink-0 text-gray-900 dark:text-gray-50" /><div className="min-w-0 text-sm text-gray-900 dark:text-gray-50"><div className="truncate">{a}</div>{b ? <div className="truncate">{b}</div> : null}</div></div>;
-    return <button type="button" onClick={onOpen} className="w-full space-y-3 rounded-lg bg-white p-4 text-start shadow-(--shadow-fx) hover:bg-gray-50 dark:border dark:border-gray-800 dark:bg-gray-950 dark:hover:bg-gray-900">
-      <div className="flex items-center justify-between gap-2"><b className="text-xl text-gray-900 dark:text-gray-50">#{o.ref || o.no || ""}</b><span className={cx("truncate rounded-full px-2 py-1 text-sm", pill)}>{tr(disp ? "Dispatched" : SUB[o.status] || o.status)}</span></div>
-      {(o.customerName || o.phone) && row(RiUserLine, o.customerName || "—", o.phone ? <bdi>{o.phone}</bdi> : undefined)}
-      {row(RiTimeLine, tr("Created {x}", { x: ago(o.createdAt) }), o.updatedAt && o.updatedAt !== o.createdAt ? tr("Modified {x}", { x: ago(o.updatedAt) }) : undefined)}
-      {o.agent ? row(RiCustomerService2Fill, o.agent) : null}
-      {o.total != null && row(RiMoneyDollarCircleLine, <b className="text-xl">{money(o.total)}</b>)}
-      {br || st ? row(RiStore2Fill, st || br || "", br && st ? br : undefined) : null}
-      {o.status === "declined" && o.voidReason ? <p className="text-sm text-red-600 dark:text-red-500">{tr("Reason:")} <bdi>{o.voidReason}</bdi></p> : null}
-    </button>;
-  }
-  return <PosTile o={o} onOpen={onOpen} badge={{ label: disp ? "Dispatched" + (o.driverName ? " · " + o.driverName : "") : SUB[o.status] || o.status, tone }} foot={<>
+  
+  return <PosTile o={o} onOpen={onOpen} badge={{ label: disp ? "Dispatched" + (o.driverName ?" · " + o.driverName : "") : SUB[o.status] || o.status, tone }} foot={<>
     {o.status === "declined" && o.voidReason ? <p className="text-sm text-red-600 dark:text-red-500">{tr("Reason:")} <bdi>{o.voidReason}</bdi></p> : null}
     {br || st ? <Ln ic={RiStore2Fill} l="Brand and store" v={br || st || ""} sub={br && st ? st : undefined} /> : null}
     {o.editRequest && o.status === "active" ? <p className="text-sm text-gray-500 dark:text-gray-400">{o.editRequest.status === "pending" ? tr("Order edit: waiting for the store") : o.editRequest.status === "approved" ? tr("Order edit approved") : tr("Order edit rejected") + (o.editRequest.reason ? ": " + o.editRequest.reason : "")}</p> : null}</>} />;

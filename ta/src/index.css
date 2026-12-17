@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap")
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap")
 layer(base);
 
 @import "tailwindcss";
@@ -189,7 +189,7 @@ html.dark { color-scheme: dark; }
 
 /* touch screens: no grey flash from the browser on tap (as Tremor: a press changes nothing) */
 :is(.pos, .pos-motion) * { -webkit-tap-highlight-color: transparent; }
-@media (prefers-reduced-motion: reduce) { :is(.pos, .pos-motion, html.bo) * { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { :is(.pos, .pos-motion) * { animation: none !important; transition: none !important; } }
 
 
 
@@ -228,119 +228,3 @@ html.dark { color-scheme: dark; }
 .order-app .no-bar::-webkit-scrollbar { display: none; }
 /* the on-screen keys are open (TouchKeys): room under a window's fields so the keys never cover the one being typed in */
 .pos-osk [data-panel-body] { padding-bottom: 380px; scroll-padding-bottom: 380px; }
-
-/* Back office (html.bo, set in main.tsx): the Foodics Console look (see the "Foodics Console" design system).
-   Tremor's blue becomes the two Foodics purples (600 #440099 primary buttons, 500 #7457c5 selected tabs and checks),
-   gray becomes Apple's system gray, IBM Plex Sans, 8px corners and one soft shadow. The POS and ordering pages don't set .bo and keep their look. */
-html.bo {
-  --color-blue-50: #f4f1fb; --color-blue-100: #e9e3f7; --color-blue-200: #d3c7ef; --color-blue-300: #b4a2e1;
-  --color-blue-400: #9077d4; --color-blue-500: #7457c5; --color-blue-600: #440099; --color-blue-700: #36007a;
-  --color-blue-800: #2a0060; --color-blue-900: #230575; --color-blue-950: #150340;
-  --color-gray-50: #f7f7fa; --color-gray-100: #f2f2f7; --color-gray-200: #e5e5ea; --color-gray-300: #d1d1d6;
-  --color-gray-400: #aeaeb2; --color-gray-500: #8e8e93; --color-gray-600: #636366; --color-gray-700: #48484a;
-  --color-gray-800: #3a3a3c; --color-gray-900: #1c1c1e; --color-gray-950: #111113;
-  --font-sans: "IBM Plex Sans", "IBM Plex Sans Arabic", Tajawal, ui-sans-serif, system-ui, sans-serif;
-  --text-sm: 0.9375rem; --text-sm--line-height: 1.5rem;
-  --radius-md: 8px; --radius-lg: 8px;
-  --shadow-fx: 0px 4px 20px 0px rgba(38, 38, 38, 0.15), 2px 0px 3px 0px rgba(38, 38, 38, 0.1);
-}
-/* Foodics measurements (unlayered so they win over the table classes): 16px text, #1c1c1e ink, cells padded 20px (24px before the first column), bold headers */
-html.bo body { color: var(--color-gray-900); }
-html.bo table:not([role=grid]) th, html.bo table:not([role=grid]) td { font-size: 16px; line-height: 24px; padding: 20px; }
-html.bo table:not([role=grid]) :is(th, td):first-child { padding-left: 24px; }
-html.bo table:not([role=grid]) th :is(button, div) { min-height: 0 !important; height: 24px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
-html.bo table:not([role=grid]) th button:not([role=checkbox]) { border: 0 !important; box-shadow: none !important; }
-html.bo table:not([role=grid]) th { font-weight: 700; color: var(--color-gray-900); white-space: nowrap; }
-html.bo:not(.dark) table:not([role=grid]) td { color: var(--color-gray-900); }
-html.bo.dark table:not([role=grid]) th, html.bo.dark table:not([role=grid]) td { color: var(--color-gray-50); }
-html.bo:not(.dark) table:not([role=grid]) th, html.bo:not(.dark) table:not([role=grid]) td { border-color: var(--color-gray-300); }
-/* fields and their labels are 14px in Foodics (the rest of the text is 15–16px) */
-html.bo :is(input, select, textarea):not([type=checkbox]):not([type=radio]):not([type=search]) { font-size: 14px; }
-@layer components {
-  /* Foodics pop-ups: the × in the corner is a round outlined button */
-  html.bo [role="dialog"] > button[aria-label="Close"] { top: 1rem; right: 1.25rem; width: 2.25rem; height: 2.25rem; border: 1px solid var(--color-gray-400); border-radius: 9999px; }
-  html.bo.dark [role="dialog"] > button[aria-label="Close"] { border-color: var(--color-gray-700); }
-  /* Foodics pop-ups (the usual 24px-padded dialog): the title on a bar with a line under it, the buttons on a bar with a line over it */
-  html.bo [role="dialog"]:not(.p-0) > [data-slot="dialog-header"] { margin: -24px -24px 0; padding: 16px 64px 16px 20px; border-bottom: 1px solid var(--color-gray-200); }
-  html.bo [role="dialog"]:not(.p-0) :is(div[class*="justify-end"], [data-slot="dialog-footer"]):last-child:has(> button) { margin: 8px -24px -24px; padding: 16px 20px; border-top: 1px solid var(--color-gray-200); }
-  html.bo.dark [role="dialog"]:not(.p-0) > [data-slot="dialog-header"], html.bo.dark [role="dialog"]:not(.p-0) :is(div[class*="justify-end"], [data-slot="dialog-footer"]):last-child:has(> button) { border-color: var(--color-gray-800); }
-}
-/* Foodics list cells are all regular weight, the first column included */
-html.bo table:not([role=grid]) td :is(.font-medium, .font-semibold), html.bo table:not([role=grid]) td:is(.font-medium, .font-semibold) { font-weight: 400; }
-/* Foodics list: 24px checkboxes, 24px space after the last column */
-html.bo table:not([role=grid]) :is(input[type=checkbox], button[role=checkbox]) { width: 24px !important; height: 24px !important; border-radius: 4px; flex: none; }
-html.bo table:not([role=grid]) input[type=checkbox] { border: 1px solid var(--color-gray-500) !important; }
-html.bo table:not([role=grid]) :is(th, td):last-child { padding-right: 24px; }
-/* Foodics record pages: the status pill beside the name is 40px (16px bold); a section's table runs to the card's edges */
-html.bo #record-badges > *, html.bo h2 + .inline-flex { font-size: 16px; font-weight: 600; line-height: 24px; padding: 8px 16px; border-radius: 9999px; }
-html.bo .fx-sec > :has(table) { padding: 0 !important; overflow: hidden; }
-html.bo .fx-sec > :has(table) :is(.overflow-x-auto, [class*="-mx-"]) { margin-left: 0; margin-right: 0; }
-/* touch screens (phones, tablets): fields at 16px so iOS doesn't zoom in on tap; no grey tap flash; dropdown rows a finger high */
-@media (pointer: coarse) {
-  html.bo :is(input, select, textarea):not([type=checkbox]):not([type=radio]) { font-size: 16px; }
-  html.bo * { -webkit-tap-highlight-color: transparent; }
-  html.bo [role=listbox] [role=option] { min-height: 44px; align-items: center; }
-}
-/* Foodics pop-up × : a 36px round button with a thin grey ring, 16px in from the top right */
-html.bo [role=dialog] > button[aria-label="Close"] { top: 14px; right: 16px; width: 36px; height: 36px; min-height: 0; padding: 0; border: 1px solid var(--color-gray-400); border-radius: 9999px; background: transparent; display: flex; align-items: center; justify-content: center; }
-/* Foodics form labels: 14px, regular weight, everywhere in the back office */
-html.bo label:is(.font-medium, .font-semibold) { font-weight: 400; font-size: 14px; line-height: 24px; }
-/* Foodics filter pop-up (console.foodics.com › Orders › Filter): 384px wide, 20px from the top, one field per line 24px apart,
-   no group headings, Close and Apply only (filters are cleared with the ⊗ on the Filter button) */
-html.bo [data-centered] { max-width: 384px !important; top: 20px !important; bottom: auto !important; margin: 0 auto !important; max-height: calc(100dvh - 40px) !important; }
-html.bo [data-centered] h3.uppercase { display: none; }
-html.bo [data-centered] .grid { grid-template-columns: minmax(0, 1fr) !important; row-gap: 24px !important; }
-html.bo [data-centered] [class*="space-y-"] > section { margin-top: 24px !important; }
-html.bo [data-centered] [class*="space-y-"] > section:first-child { margin-top: 0 !important; }
-html.bo [data-centered] { padding: 0 !important; }
-html.bo [data-centered] > * { margin: 0 !important; width: 100% !important; }
-html.bo [data-centered] > :not(:first-child):not(:last-child) { padding: 24px !important; }
-html.bo [data-centered] > :first-child button:last-child { width: 36px; height: 36px; min-height: 0; padding: 0; border: 1px solid var(--color-gray-400); border-radius: 9999px; display: flex; align-items: center; justify-content: center; }
-/* Foodics lists keep each cell on one line (wide tables scroll sideways); cells meant to wrap say whitespace-normal */
-html.bo table:not([role=grid]) td:not(.whitespace-normal):not([colspan]) { white-space: nowrap; }
-/* buttons beside the page title are Foodics' 40px buttons, whatever size the page asked for */
-html.bo #page-actions > button, html.bo #page-actions > a { height: 40px !important; min-height: 0; padding-top: 0 !important; padding-bottom: 0 !important; }
-/* a record page's back link always reads "Back" in the back office (Foodics), whatever list it returns to */
-html.bo .fx-back :is(a, button) { font-size: 0 !important; }
-html.bo .fx-back :is(a, button)::after { content: "Back"; font-size: 16px; line-height: 24px; }
-html.bo .fx-back :is(a, button) svg { width: 20px; height: 20px; }
-/* Foodics pop-up windows: one field per line, 24px apart, in every form */
-html.bo [role=dialog] :is(.sm\:grid-cols-2, .sm\:grid-cols-3, .lg\:grid-cols-2, .lg\:grid-cols-3, .xl\:grid-cols-3) { grid-template-columns: minmax(0, 1fr) !important; row-gap: 24px; }
-html.bo [role=dialog] :is(.sm\:grid-cols-2, .sm\:grid-cols-3, .lg\:grid-cols-2, .lg\:grid-cols-3, .xl\:grid-cols-3) > * { grid-column: auto !important; }
-
-/* a record or form opened inside a list page (Back link on top) draws its own title, as in Foodics: hide the group page's title */
-html.bo main:has(.fx-back) [data-group-title] { display: none; }
-
-/* phone: an empty list's message stays inside the visible card while the table under it scrolls sideways */
-@media (max-width: 639px) {
-  html.bo td[colspan] > * { position: sticky; left: 0; max-width: calc(100vw - 5rem); }
-}
-
-/* back office: every ordinary pop-up is the Foodics 512px window (the wider Tremor sizes were for two-column forms) */
-@media (min-width: 640px) {
-  html.bo [role="dialog"]:is(.sm\:max-w-2xl, .sm\:max-w-xl, .sm\:max-w-lg) { max-width: 512px !important; }
-  /* a field set to span two columns must not open a second column in a one-column pop-up */
-  html.bo [role="dialog"] .sm\:col-span-2 { grid-column: 1 / -1; }
-}
-
-/* Foodics: the page's main button (Create …) has no icon in it */
-html.bo #page-actions > button.bg-blue-600 > svg:first-child { display: none; }
-/* Foodics: an empty list's note sits under a line below the tabs */
-html.bo table:not([role=grid]) tbody tr.border-0:only-child { border-top: 1px solid var(--color-gray-200); }
-
-/* Foodics sizes for the leftovers the audit found: 40px search boxes and short buttons, 40px header buttons */
-html.bo main input[type="search"] { height: 40px !important; }
-html.bo main button.h-\[30px\], html.bo #page-actions button.h-\[30px\] { height: 40px !important; padding-top: 8px; padding-bottom: 8px; }
-html.bo #page-actions :is(button, a)[class*="min-h-10"] { height: 40px; }
-/* Foodics has no 12px text: notes and small labels read at 13px */
-html.bo main .text-xs { font-size: 13px; line-height: 18px; }
-
-/* Foodics buttons: 40px tall (22px line in 8px padding), 16px at the sides; buttons that set their own padding (icon squares) keep it */
-html.bo button.px-3.py-2 { padding-inline: 16px; }
-/* Foodics fields on focus: the border darkens to #636366, no coloured glow (a field with an error keeps its red) */
-html.bo :is(input:not([type=checkbox]):not([type=radio]), textarea, select):focus:not([aria-invalid=true]) { box-shadow: none !important; border-color: var(--color-gray-600) !important; }
-/* one checkbox size everywhere, as in the tables: 24px, 4px corners, #8e8e93 edge, purple when ticked */
-html.bo button[role=checkbox] { width: 24px; height: 24px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--color-gray-500) !important; }
-html.bo button[role=checkbox][data-state=checked], html.bo button[role=checkbox][data-state=indeterminate] { box-shadow: inset 0 0 0 1px var(--color-blue-500) !important; background-color: var(--color-blue-500); }
-html.bo button[role=checkbox]:disabled { opacity: .5; }
-html.bo button[role=checkbox] svg { width: 18px; height: 18px; }

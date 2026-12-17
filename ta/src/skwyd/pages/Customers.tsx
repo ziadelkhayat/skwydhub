@@ -26,7 +26,6 @@ import { useEffect, useState } from "react";
 import { DateInput } from "../ui/DateInput";
 import { EmptyState } from "../ui/EmptyState";
 import { toast } from "../ui/toast-lib";
-import { FxModal } from "../ui/FxModal";
 import { FlagPick } from "@/lib/flags";
 import { isoOfDial, splitDial } from "@/lib/flags-lib";
 import { phoneCheck } from "@/lib/phone";
@@ -40,8 +39,7 @@ const ago = (t?: string) => { if (!t) return "—"; const d = Math.floor((Date.n
 const tel = (p: string) => String(p || "").replace(/^\+961(\d{1,2})(\d{3})(\d{3})$/, "+961 $1 $2 $3");
 const CF_LBL: Record<string, string> = { name: "Name", phone: "Phone", email: "Email", tag: "Tag", orders: "Has orders", black: "Blacklisted", loyalty: "Loyalty", house: "House account" };
 const YN: Record<string, string> = { yes: "Yes", no: "No" };
-const H = ({ t }: { t: string }) => <h3 className="in-[.bo]:hidden text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{t}</h3>;
-// Customers Filters: a Tremor side panel (Updated after is also outside it, except in the back office)
+const H = ({ t }: { t: string }) => <h3 className=" text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{t}</h3>;
 function CustFilters({ open, F, onApply, onClose }: { open: boolean; F: Record<string, string>; onApply: (f: Record<string, string>) => void; onClose: () => void }) {
   const [d, setD] = useState<Record<string, string>>({ ...F }), [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) { setWasOpen(open); if (open) setD({ ...F }); }   // opening the panel starts from the filters in use
@@ -57,7 +55,7 @@ function CustFilters({ open, F, onApply, onClose }: { open: boolean; F: Record<s
           <section className="space-y-3"><H t={tr("Customer")} /><div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{yn("orders")}{yn("black")}{yn("loyalty")}{yn("house")}</div></section>
         </DrawerBody>
         <DrawerFooter className="-mx-6 -mb-2 gap-2 border-t border-gray-200 px-6 pt-4 dark:border-gray-800">
-          <Button type="button" variant="ghost" className="sm:me-auto in-[.bo]:hidden" onClick={() => setD({})}>{tr("Reset all")}</Button>
+          <Button type="button" variant="ghost" className="sm:me-auto" onClick={() => setD({})}>{tr("Reset all")}</Button>
           <Button type="button" variant="secondary" onClick={onClose}>{tr("Close")}</Button><Button type="button" onClick={() => onApply(d)}>{tr("Apply")}</Button>
         </DrawerFooter>
       </DrawerContent>
@@ -82,7 +80,7 @@ export default function CustomersPage() {
       if (error) setErr(error.message); else { setErr(""); setRows((data as any)?.rows || []); setCount((data as any)?.count || 0); } }, q ? 250 : 0);
     return () => { off = true; clearTimeout(t); }; }, [tab, q, page, tick, F]);
   const cols: DTColumn<any>[] = [
-    { id: "name", title: "Name", value: c => c.name || "", hideable: false, cell: c => <><span className="font-medium text-gray-900 in-[.bo]:font-normal dark:text-gray-50">{c.name || tr("Unnamed")}</span>{c.blacklisted && <Badge variant="error" className="ms-2">{tr("Blacklisted")}</Badge>}
+    { id: "name", title: "Name", value: c => c.name || "", hideable: false, cell: c => <><span className="font-medium text-gray-900 dark:text-gray-50">{c.name || tr("Unnamed")}</span>{c.blacklisted && <Badge variant="error" className="ms-2">{tr("Blacklisted")}</Badge>}
       {(c.tags || []).length > 0 && <span className="mt-1 flex gap-1">{c.tags.map((t: string) => <Badge key={t}>{t}</Badge>)}</span>}</> },
     { id: "phone", title: "Phone", value: c => c.phone || "", cell: c => ltr(tel(c.phone)) },
     { id: "email", title: "Email", value: c => c.email || "", cell: c => c.email || "—" },
@@ -94,10 +92,9 @@ export default function CustomersPage() {
   return (
     <>
       <PageBreadcrumb pageTitle={tr("Customers")} />
-      {/* Foodics: Import / Export and Add Customer beside the title; tabs, date and Filter on top of the table card */}
       <PageActions><DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="secondary" className="gap-2"><RiUploadCloud2Line className="size-4" aria-hidden="true" />{tr("Import / Export")}</Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="min-w-48"><DropdownMenuItem onSelect={() => setImp(true)}>{tr("Import customers")}</DropdownMenuItem><DropdownMenuItem onSelect={() => exportCustomers()}>{tr("Export customers")}</DropdownMenuItem></DropdownMenuContent></DropdownMenu><Button type="button" className="gap-2" onClick={() => setEdit(null)}><RiAddLine className="size-4" />Add Customer</Button></PageActions>
-      {chips.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-1.5 in-[.bo]:hidden">
+      {chips.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-1.5">
         {chips.map(c => <span key={c.k} className="flex items-center gap-1 rounded-md bg-gray-100 py-1 ps-2.5 pe-1 text-xs text-gray-700 dark:bg-gray-900 dark:text-gray-300">{c.l}: <b className="font-semibold">{c.v}</b>
           <Button type="button" variant="ghost" aria-label={tr("Remove {x} filter", { x: c.l })} className="rounded border-0 px-1 py-0 text-xs font-normal text-gray-500 hover:bg-gray-200 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800" onClick={() => { setF(f => { const n = { ...f }; delete n[c.k]; return n; }); setPage(1); }}>×</Button></span>)}
         <Button type="button" variant="ghost" className="h-7 px-2 text-xs" onClick={() => { setF(f => (f.updated ? { updated: f.updated } : {}) as Record<string, string>); setPage(1); }}>{tr("Clear all")}</Button>
@@ -109,7 +106,7 @@ export default function CustomersPage() {
           server={{ page, total: Math.max(count, (page - 1) * PER + rows.length), onPage: setPage, search: q, onSearch: v => { setQ(v); setPage(1); } }}
           searchPlaceholder={false}
           toolbar={<TabRow className="self-start">{TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => { setTab(k as any); setPage(1); }}>{l}</button></TabNavigationLink>)}</TabRow>}
-          tools={<><div className="w-44 in-[.bo]:hidden"><DateInput placeholder="Updated after" value={F.updated || ""} onChange={v => { setF(f => { const n = { ...f }; if (v) n.updated = v; else delete n.updated; return n; }); setPage(1); }} /></div><FilterBtn count={nF} onClick={() => setFOpen(true)} onClear={() => { setF({}); setPage(1); }} /></>}
+          tools={<><div className="w-44"><DateInput placeholder="Updated after" value={F.updated || ""} onChange={v => { setF(f => { const n = { ...f }; if (v) n.updated = v; else delete n.updated; return n; }); setPage(1); }} /></div><FilterBtn count={nF} onClick={() => setFOpen(true)} onClear={() => { setF({}); setPage(1); }} /></>}
           onRowClick={c => openWin("/customer?id=" + c.id)}
           rowActions={[{ label: "Open", onSelect: c => openWin("/customer?id=" + c.id) }, { label: "Edit", onSelect: async c => { const { data, error } = await sb.from("customers").select("*").eq("id", c.id).maybeSingle(); if (error || !data) return toast(tr("Couldn't load this customer."), "error"); setEdit(data); } }]}
           searchEnd
@@ -216,7 +213,7 @@ function CustImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
 }
 
 // inline: the form laid out on the customer's page (head draws the page title with the Save button)
-export function CustomerDialog({ c, onClose, onSaved, inline, onDelete }: { c: any; onClose: () => void; onSaved: () => void; inline?: (btns: React.ReactNode) => React.ReactNode; onDelete?: () => void }) {
+export function CustomerDialog({ c, onClose, onSaved, inline }: { c: any; onClose: () => void; onSaved: () => void; inline?: (btns: React.ReactNode) => React.ReactNode }) {
   const sp = splitDial(c?.phone);
   const [name, setName] = useState(c?.name || ""), [cc, setCc] = useState(sp.cc), [num, setNum] = useState(sp.num), [email, setEmail] = useState(c?.email || "");
   const [bday, setBday] = useState(c?.birthday || ""), [gender, setGender] = useState(c?.gender || ""), [notes, setNotes] = useState(c?.notes || ""), [black, setBlack] = useState(!!c?.blacklisted);
@@ -232,7 +229,7 @@ export function CustomerDialog({ c, onClose, onSaved, inline, onDelete }: { c: a
     if (res.error) return setErr(/duplicate|unique/i.test(res.error.message) ? tr("A customer with this phone already exists (check the Deleted tab).") : res.error.message);
     toast(tr(c?.id ? "Customer saved" : "Customer added")); onSaved(); if (!inline) onClose();
   }
-  const sel = "w-full", grid = "grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 in-[.bo]:gap-y-6 in-[.bo]:sm:grid-cols-1", submit = (e: React.FormEvent) => { e.preventDefault(); void save(); };
+  const sel = "w-full", grid = "grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2", submit = (e: React.FormEvent) => { e.preventDefault(); void save(); };
   const fields = <>
           <F l={tr("Name")} req full><Input value={name} onChange={e => setName(e.target.value)} /></F>
           {/* the country code and the number, each in its own box */}
@@ -247,11 +244,7 @@ export function CustomerDialog({ c, onClose, onSaved, inline, onDelete }: { c: a
           <div className="flex w-full flex-row items-center gap-3 col-span-full"><Switch aria-label={tr("Blacklist")} checked={black} onCheckedChange={v => setBlack(!!v)} /><Label className="text-sm font-normal text-gray-700 dark:text-gray-400">{tr("Blacklist")}</Label></div>
           {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}</>;
   if (inline) return <>{inline(<Button type="button" disabled={busy} onClick={save}>{tr(busy ? "Saving…" : "Save")}</Button>)}<Card asChild><form noValidate className={grid} onSubmit={submit}>{fields}</form></Card></>;
-  // back office: the Foodics pop-up (title bar, one field per line, Delete on the left of the footer)
-  if (document.documentElement.classList.contains("bo")) return (
-    <FxModal title={tr(c?.id ? "Edit Customer" : "Add Customer")} onClose={onClose} onSave={() => void save()} busy={busy} onDelete={onDelete}>
-      <form noValidate className={grid} onSubmit={submit}>{fields}</form>
-    </FxModal>);
+  
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 w-full overflow-y-auto sm:max-w-2xl" aria-describedby={undefined}>

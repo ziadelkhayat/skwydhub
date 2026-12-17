@@ -3,10 +3,9 @@ import type { Row } from "@/lib/db";
 import { dowOf, wall } from "../ui/date-lib";
 
 export const d10s = (x: any) => String(x || "").slice(0, 10);
-// a day as the back office writes it: yyyy-mm-dd (Foodics Console); dd-mm-yyyy elsewhere
-export const dmy = (iso: string) => { const [y, m, d] = d10s(iso).split("-"); return !y ? "—" : typeof document !== "undefined" && document.documentElement.classList.contains("bo") ? `${y}-${m}-${d}` : `${d}-${m}-${y}`; };
+export const dmy = (iso: string) => { const [y, m, d] = d10s(iso).split("-"); return !y ? "—" : `${d}-${m}-${y}`; };
 /** a day without its year (a schedule column): mm-dd in the back office, dd-mm elsewhere */
-export const dmShort = (iso: string) => { const [y, m, d] = d10s(iso).split("-"); return !y ? "—" : typeof document !== "undefined" && document.documentElement.classList.contains("bo") ? `${m}-${d}` : `${d}-${m}`; };
+export const dmShort = (iso: string) => { const [y, m, d] = d10s(iso).split("-"); return !y ? "—" : `${d}-${m}`; };
 export const isoOf = (d: Date) => new Date(+d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 /** today's date; with the business's time zone (tzOf), the same on every device */
 export const today = (tz?: string) => tz ? wall(Date.now(), tz).date : isoOf(new Date());

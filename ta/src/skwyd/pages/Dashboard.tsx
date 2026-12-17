@@ -1,4 +1,3 @@
-import { FxDate } from "../ui/FxDate";
 import { Button } from "@/components/tremor/Button";
 import { cx } from "@/components/tremor/utils";
 import { TabRow } from "../ui/Section";
@@ -108,7 +107,7 @@ export default function Dashboard() {
   const nums = (X: any) => { const k = +X.orders || sum(hrsOf(X, "n")), ns = +X.net || sum(hrsOf(X, "net")), ps = +X.payments || sum(hrsOf(X, "pay"));
     return [k, ns, ps, k ? ns / k : 0, +(X.active?.n ?? X.open ?? 0), +(X.declined?.n ?? 0), +X.discount || 0, +X.tax || 0, +(X.returns?.v || X.refunds?.v || 0), (+X.voids?.v || 0) + (+X.voidItems || 0), +X.charges || 0]; };
   const cur = D ? nums(D) : [], old = P ? nums(P) : null;
-  const fmtD = (d: Date) => document.documentElement.classList.contains("bo") ? iso(d) : iso(d).split("-").reverse().join("-");   // back office: yyyy-mm-dd as in Foodics
+  const fmtD = (d: Date) => iso(d).split("-").reverse().join("-");
 
   const labels = Array.from({ length: 24 }, (_, h) => (h % 12 || 12) + (h < 12 ? " AM" : " PM"));
   const ch = (j: number) => (old && old[j] ? (cur[j] - old[j]) / Math.abs(old[j]) : null);
@@ -128,19 +127,16 @@ export default function Dashboard() {
   // sticky filter bar, a report card per number (value + chart + View Report), then the breakdowns
   return (
     <>
-      <h1 className="mb-6 text-[28px] leading-10 font-normal break-words text-black dark:text-gray-50">Welcome, {staff?.name || "User"}</h1>
+      <h1 className="mb-6 text-lg font-semibold break-words text-gray-900 sm:text-xl dark:text-gray-50">Welcome, {staff?.name || "User"}</h1>
       <TabRow className="mb-4">
         {TABS.map(([k, l]) => <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => setSp(k === "general" ? {} : { tab: k })}>{l}</button></TabNavigationLink>)}
       </TabRow>
-      {/* Foodics dashboard controls: Day / Week / Month, the date and Compare on the left; Filter (brand, store) on the right */}
       <div className="mb-6 flex flex-wrap items-center gap-3">
         {tab !== "stores" && <><DayWeekMonth today={bizToday(cut, tz)} from={iso(per.start)} to={iso(endOf(per))} pick={(a, b) => { setPicked(true); setAt(toD(a)); setTo(toD(b)); setCmpAt(null); }} iso={iso} />
-        <div className="w-full sm:w-60">{per.n === 1 && document.documentElement.classList.contains("bo")
-          ? <FxDate clearable={false} today={iso(bizToday(cut, tz))} max={iso(bizToday(cut, tz))} from={iso(per.start)} onChange={a => { if (a) { setPicked(true); setAt(toD(a)); setTo(toD(a)); setCmpAt(null); } }} />
-          : <RangeInput clearable={false} today={bizToday(cut, tz)} noFuture from={iso(per.start)} to={iso(endOf(per))} onChange={(a, b) => { if (a) { setPicked(true); setAt(toD(a)); setTo(toD(b || a)); setCmpAt(null); } }} />}</div>
+        <div className="w-full sm:w-60">{<RangeInput clearable={false} today={bizToday(cut, tz)} noFuture from={iso(per.start)} to={iso(endOf(per))} onChange={(a, b) => { if (a) { setPicked(true); setAt(toD(a)); setTo(toD(b || a)); setCmpAt(null); } }} />}</div>
         {tab === "general" && <div className="flex items-center gap-2"><Switch id="cmp" checked={cmp} onCheckedChange={setCmp} /><Label htmlFor="cmp">Compare</Label></div>}
         {cmp && tab === "general" && <div className="w-full sm:w-60"><RangeInput clearable={false} today={bizToday(cut, tz)} noFuture from={iso(cmpPer.start)} to={iso(endOf(cmpPer))} onChange={(a, b) => { if (a) setCmpAt({ from: toD(a), to: toD(b || a) }); }} /></div>}</>}
-        <div className="ms-auto"><FilterPop icon count={(brand ? 1 : 0) + (store ? 1 : 0)} onReset={() => { setBrand(""); setStore(""); }}><FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setStore(st => selList(st).filter(id => inSel(v, stores.find((x: Row) => x.id === id)?.brandId)).join(",")); }} all="All brands" options={brands.map(b => ({ value: String(b.id), label: String(b.name) }))} /><FilterSelect multiple title="Store" value={store} onChange={v => setStore(v)} all="All stores" options={myStores.map(b => ({ value: String(b.id), label: String(b.name) }))} /></FilterPop></div>
+        <div className="ms-auto"><FilterPop count={(brand ? 1 : 0) + (store ? 1 : 0)} onReset={() => { setBrand(""); setStore(""); }}><FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setStore(st => selList(st).filter(id => inSel(v, stores.find((x: Row) => x.id === id)?.brandId)).join(",")); }} all="All brands" options={brands.map(b => ({ value: String(b.id), label: String(b.name) }))} /><FilterSelect multiple title="Store" value={store} onChange={v => setStore(v)} all="All stores" options={myStores.map(b => ({ value: String(b.id), label: String(b.name) }))} /></FilterPop></div>
       </div>
       {tab === "stores" ? <div className="mt-8"><StoresTab L={L} stores={myStores.filter((x: Row) => !store || inSel(store, x.id))} /></div>
         : tab === "inventory" ? <div className="mt-8"><InventoryTab locIds={locIds} from={iso(per.start)} to={iso(endOf(per))} /></div>
@@ -164,7 +160,7 @@ function DayWeekMonth({ today, from, to, pick, iso }: { today: Date; from: strin
       {opts.map(([l, a], i) => { const on = from === a && to === t;
         return <Button key={l} type="button" variant={on ? "primary" : "secondary"} aria-pressed={on} onClick={() => pick(a, t)}
           className={cx("rounded-none px-4 font-normal", i === 0 && "rounded-s-md", i === opts.length - 1 && "rounded-e-md", i > 0 && "-ms-px",
-            on ? "font-bold in-[.bo]:bg-blue-500 in-[.bo]:border-blue-500" : "bg-gray-100 dark:bg-gray-900")}>{l}</Button>; })}
+            on ? "font-bold" : "bg-gray-100 dark:bg-gray-900")}>{l}</Button>; })}
     </div>
   );
 }

@@ -20,7 +20,7 @@ function Ask({ q }: { q: NonNullable<Q> }) {
           </DialogHeader>
           {q.input ? <Input autoFocus value={v} onChange={e => setV(e.target.value)} placeholder={q.input.placeholder} aria-label={q.input.placeholder || tr("Answer")} /> : null}
           <DialogFooter className="gap-2 sm:space-x-0 mt-2">
-            <Button type="button" variant="secondary" className="w-full sm:w-fit" onClick={() => q.done(null)}>{tr(document.documentElement.classList.contains("bo") ? "Close" : "Cancel")}</Button>
+            <Button type="button" variant="secondary" className="w-full sm:w-fit" onClick={() => q.done(null)}>{tr("Cancel")}</Button>
             <Button variant={q.danger ? "destructive" : "primary"} type="submit" className="w-full sm:w-fit">{tr(q.ok)}</Button>
           </DialogFooter>
         </form>

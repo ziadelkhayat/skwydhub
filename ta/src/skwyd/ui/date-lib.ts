@@ -30,19 +30,4 @@ export const addDay = (d: string, n: number) => new Date(Date.UTC(+d.slice(0, 4)
 export const dowOf = (d: string) => new Date(d + "T12:00:00Z").getUTCDay();
 /** today's business date (yyyy-mm-dd) in the time zone, after the day start `cut` (minutes) */
 export const todayOf = (tz: string, cut = 0) => bizDateOf(Date.now(), tz, cut);
-
-const ymd = (y: number, m: number, d: number) => iso(new Date(y, m, d, 12));
 export type Preset = { label: string; from: string; to: string };
-/** Foodics quick picks for a business-date range (weeks start on Sunday) */
-export function fxPresets(today: string): Preset[] {
-  const t = new Date(today + "T12:00:00"), y = t.getFullYear(), m = t.getMonth(), d = t.getDate();
-  const sun = d - t.getDay();
-  return [
-    { label: "Today", from: today, to: today },
-    { label: "Yesterday", from: ymd(y, m, d - 1), to: ymd(y, m, d - 1) },
-    { label: "This Week", from: ymd(y, m, sun), to: today },
-    { label: "Last Week", from: ymd(y, m, sun - 7), to: ymd(y, m, sun - 1) },
-    { label: "This Month", from: ymd(y, m, 1), to: today },
-    { label: "Last Month", from: ymd(y, m - 1, 1), to: ymd(y, m, 0) },
-  ];
-}

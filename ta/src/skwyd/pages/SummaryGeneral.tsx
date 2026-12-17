@@ -52,16 +52,15 @@ export function SummaryGeneral({ D, P, cur, old, ch, series, perLabel, cmpLabel,
             <Card key={c.t} className="flex flex-col sm:px-6 sm:py-8">
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-base font-semibold text-gray-900 dark:text-gray-100" title={c.tip}>{c.t}</dt>
-                <a href={"#" + rpt(c.r)} className="flex items-center gap-0.5 whitespace-nowrap text-[15px] font-normal text-[#1877f2] hover:underline dark:text-blue-400">View Report</a>
+                <a href={"#" + rpt(c.r)} className="flex items-center gap-0.5 whitespace-nowrap text-sm font-medium text-blue-500 hover:underline dark:text-blue-400">View Report</a>
               </div>
-              <dd className="mt-1 flex items-center gap-2"><span data-count className="whitespace-nowrap text-[28px] leading-10 font-normal text-gray-900 dark:text-gray-50">{c.f(cur[c.j])}</span>{cmp && <Change v={ch(c.j)} invert={c.inv} />}</dd>
+              <dd className="mt-1 flex items-center gap-2"><span data-count className="whitespace-nowrap text-2xl font-semibold text-gray-900 dark:text-gray-50">{c.f(cur[c.j])}</span>{cmp && <Change v={ch(c.j)} invert={c.inv} />}</dd>
               {cmp && <p className="truncate text-xs text-gray-500 dark:text-gray-400">from {c.f(old![c.j])} on {cmpLabel}</p>}
               <AreaChart className="mt-4 h-36" data={data} index="date" categories={cmp ? [cmpLabel, perLabel] : [perLabel]} colors={cmp ? ["gray", "blue"] : ["blue"]}
                 valueFormatter={c.j === 0 ? fmtN : c.f} showLegend={false} showYAxis={false} showGridLines={false} tickGap={28} fill="none" dots connectNulls />
             </Card>); })}
       </dl>
 
-      {/* Foodics, under the cards: Order Types, Hourly Sales, then the top products, payments and stores as pies */}
       <Breakdowns D={D} rpt={rpt} stores={stores} />
     </div>
   );
@@ -79,7 +78,7 @@ function Breakdowns({ D, rpt, stores }: { D: any; rpt: (r: string) => string; st
   const pays = top((D.payMethods || []).map((p: any) => ({ name: String(p.k || "Other").replace(/^./, c => c.toUpperCase()), v: +p.v || 0 })));
   const brs = top((D.branches || []).map((b: any) => ({ name: String(stores.find(x => x.id === b.id)?.name || "Store"), v: +b.net || 0 })));
   const head = (t: string, r?: string) => <div className="mb-4 flex items-start justify-between gap-3"><h3 className="text-base font-semibold text-gray-900 dark:text-gray-50">{t}</h3>
-    {r && <a href={"#" + rpt(r)} className="shrink-0 text-[15px] text-[#1877f2] hover:underline">View Report</a>}</div>;
+    {r && <a href={"#" + rpt(r)} className="shrink-0 text-sm font-medium text-blue-500 hover:underline">View Report</a>}</div>;
   const pie = (t: string, l: { name: string; v: number }[], r?: string) => <Card className="flex flex-col">{head(t, r)}
     {!l.length ? <p className="py-10 text-center text-sm text-gray-500 dark:text-gray-400">No data to display</p>
       : <div className="flex items-center gap-4"><DonutChart variant="pie" className="size-32 shrink-0" data={l} category="name" value="v" colors={PIE} valueFormatter={money} />

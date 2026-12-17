@@ -1,9 +1,8 @@
 // The look of a menu item (kept out of sidebar.tsx so that file only exports components).
 import { cx, focusRing } from "@/components/tremor/utils";
-// Foodics Console menu rows: 56px, 16px text with a 24px icon; the open page filled light grey and bold (a page inside a group: a darker grey)
-export const itemCls = (on: boolean, small?: boolean, sub?: boolean) => cx(
-  "flex min-h-14 items-center gap-x-4 rounded-lg px-4 py-4 text-base text-gray-900 transition dark:text-gray-100",
-  on ? cx("font-bold", sub ? "bg-gray-300 dark:bg-gray-700" : "bg-gray-200 dark:bg-gray-800") : "font-normal hover:bg-gray-200/70 hover:dark:bg-gray-800/70",
-  sub && "ps-14", small ? "justify-center" : "",
+// as in Tremor's dashboard template: the open page in blue (the same blue as the active tab), the others grey with a light hover
+export const itemCls = (on: boolean, small?: boolean) => cx(
+  on ? "text-blue-600 dark:text-blue-500" : "text-gray-700 hover:text-gray-900 dark:text-gray-400 hover:dark:text-gray-50",
+  "flex items-center gap-x-2.5 rounded-md px-2 py-1.5 text-sm font-medium transition hover:bg-gray-100 hover:dark:bg-gray-900", small ? "justify-center" : "",
   focusRing,
 );

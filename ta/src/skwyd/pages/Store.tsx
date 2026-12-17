@@ -3,9 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@
 import { DateInput } from "../ui/DateInput";
 import { Card } from "@/components/tremor/Card";
 import { XLink } from "@/components/shared/xlink";
-import { FieldCard, Kpis, PageHead } from "../ui/Record";
-import { FxModal } from "../ui/FxModal";
-import { Head } from "./Details";
+import { Kpis, PageHead } from "../ui/Record";
 import { Section } from "../ui/Section";
 import { Label } from "@/components/tremor/Label";
 import { Checkbox } from "@/components/tremor/Checkbox";
@@ -56,7 +54,7 @@ const Sec = ({ title, act, children }: { title: string; act?: React.ReactNode; c
 const newBranchId = () => "br_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 export default function StorePage() {
   const s = useS(["branches", "brands", "tax_groups", "zones", "users", "devices", "charges", "payment_methods", "settings"]), [sp] = useSearchParams(), nav = useNavigate();
-  const [edit, setEdit] = useState(false), [sec, setSec] = useState<string | null | undefined>(undefined), [pays, setPays] = useState(false), [zonesDlg, setZonesDlg] = useState(false), [cnt, setCnt] = useState<{ orders: number | null; inv: number | null }>({ orders: null, inv: null }), [busy, setBusy] = useState(false);
+  const [sec, setSec] = useState<string | null | undefined>(undefined), [pays, setPays] = useState(false), [zonesDlg, setZonesDlg] = useState(false), [cnt, setCnt] = useState<{ orders: number | null; inv: number | null }>({ orders: null, inv: null }), [busy, setBusy] = useState(false);
   const id = sp.get("id") || "";
   const count = () => { const safe = (q: any) => Promise.resolve(q).then((r: any) => r, (e: any) => ({ error: e }));
     return Promise.all([safe(sb.from("orders").select("id", { count: "exact", head: true }).eq("branch_id", id)), safe(sb.from("inventory_docs").select("id", { count: "exact", head: true }).or(`location_id.eq.${id},dest_id.eq.${id}`)),
@@ -93,9 +91,9 @@ export default function StorePage() {
   }
   const restore = async () => { const x = { ...st }; delete x.deletedAt; try { await put("branches", b.id, { active: true, deleted: false, settings: x }); toast("Store restored"); } catch { toast("Couldn't restore", "error"); } };
   const sections = <>
-    <Sec title="Delivery Zones" act={<Button type="button" variant="secondary" onClick={() => setZonesDlg(true)} className="gap-1.5 px-2.5 py-1.5 in-[.bo]:px-4 in-[.bo]:py-2">{document.documentElement.classList.contains("bo") ? "Edit Delivery Zones" : "Delivery Zones"}</Button>}><Tbl head={["Name", "Delivery charge", "Min. order"]} rows={zones.map(z => { const c = chOf(z); return [z.name, c ? `${c.name} · ${money(+c.value || 0)}` : "—", money(+z.minOrder || 0)]; })} /></Sec>
+    <Sec title="Delivery Zones" act={<Button type="button" variant="secondary" onClick={() => setZonesDlg(true)} className="gap-1.5 px-2.5 py-1.5">{"Delivery Zones"}</Button>}><Tbl head={["Name", "Delivery charge", "Min. order"]} rows={zones.map(z => { const c = chOf(z); return [z.name, c ? `${c.name} · ${money(+c.value || 0)}` : "—", money(+z.minOrder || 0)]; })} /></Sec>
     <Sec title="Users"><Tbl head={["Name", "Email", "Phone"]} rows={users.map(u => [<XLink key="n" className="text-blue-600 dark:text-blue-500 hover:underline" to={"/employee?id=" + u.id}>{u.name}</XLink>, u.email || "—", u.phone || "—"])} /></Sec>
-    <Sec title="Sections" act={<Button type="button" variant="secondary" onClick={() => setSec(null)} className="gap-1.5 px-2.5 py-1.5 in-[.bo]:px-4 in-[.bo]:py-2"><RiAddLine className="size-4 in-[.bo]:hidden" />Add Section</Button>}>
+    <Sec title="Sections" act={<Button type="button" variant="secondary" onClick={() => setSec(null)} className="gap-1.5 px-2.5 py-1.5"><RiAddLine className="size-4" />Add Section</Button>}>
       {!secs.length ? <p className="text-sm text-gray-500 dark:text-gray-400">No data to display</p> : <div className="overflow-x-auto"><Table><TableHead><TableRow><TableHeaderCell>Name</TableHeaderCell><TableHeaderCell>Tables</TableHeaderCell><TableHeaderCell>Table names</TableHeaderCell></TableRow></TableHead><TableBody>
         {secs.map(sc => { const l = tl.filter(t => (t.section || "") === sc); return <TableRow key={sc || "_"} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing} onClick={() => setSec(sc)} {...rowKeys(() => setSec(sc))}><TableCell className="font-medium text-gray-900 dark:text-gray-50">{sc || "No section"}</TableCell><TableCell>{l.length}</TableCell><TableCell>{l.map(t => tblLbl(t.name)).join(", ") || "—"}</TableCell></TableRow>; })}</TableBody></Table></div>}</Sec>
     <Sec title="Assigned Devices"><Tbl head={["Name", "Reference", "Type"]} rows={devs.map(d => [d.name, d.reference || "—", String(d.type || "").toUpperCase()])} /></Sec>
@@ -111,18 +109,7 @@ export default function StorePage() {
     {zonesDlg && <PickDialog title="Delivery Zones" opts={s.zones.filter(live).sort((a, z) => String(a.name).localeCompare(String(z.name))).map(z => [z.id, z.name, z.branchId && z.branchId !== b.id ? "now " + (s.branches.find(x => x.id === z.branchId)?.name || "") : ""])} value={zones.map(z => z.id)} onClose={() => setZonesDlg(false)}
       onSave={async ids => { try { for (const z of s.zones.filter(live)) { const on = ids.includes(z.id); if (on && z.branchId !== b.id) await put("zones", z.id, { branchId: b.id }); else if (!on && z.branchId === b.id) await put("zones", z.id, { branchId: null }); } toast("Delivery zones saved"); setZonesDlg(false); } catch { toast("Couldn't save. You may not have edit access.", "error"); return false; } }} />}
   </>;
-  const bo = document.documentElement.classList.contains("bo"), hm = (t?: string) => t ? String(t).slice(0, 5) : "—";
-  // Foodics branch page (back office): read-only fields in a card, the blue "Edit Store" opens the form in a pop-up
-  if (bo) return <>
-    <PageBreadcrumb pageTitle="Stores" current={b.name} />
-    <Head back="Stores" backTo="/branches" title={b.name}>{deleted && <Badge variant="error">Deleted</Badge>}
-      {deleted ? <Button type="button" onClick={restore}>Restore</Button> : <Button type="button" className="bg-[#004fb5]! hover:bg-[#003f91]!" onClick={() => setEdit(true)}>Edit Store</Button>}</Head>
-    <FieldCard rows={[["Name", b.name || "—"], ["Name Localized", b.nameAr || "—"], ["Reference", b.code || "—"], ["Brand", s.brands.find(x => x.id === b.brandId)?.name || "—"],
-      ["Opening From", hm(b.open)], ["Opening To", hm(b.close)], ["Business Day Starts", hm(st.dayStart)], ["Inventory End of Day", hm(st.invEnd || st.dayStart)],
-      ["Tax Group", s.tax_groups.find(x => x.id === st.taxGroup)?.name || "—"], ["Phone", b.phone || "—"], ["Address", [b.address, b.city].filter(Boolean).join(", ") || "—"]]} />
-    {sections}
-    {edit && <StoreForm s={s} row={b} onClose={() => setEdit(false)} />}
-  </>;
+  
   return <>
     <PageBreadcrumb pageTitle="Stores" current={b.name} />
     {/* the store opens on its edit fields (as an item does); zones, users, sections and the rest follow on the same page */}
@@ -217,7 +204,7 @@ export function StoreForm({ s, row, onClose, inline }: { s: S; row: Row | null; 
       toast(row ? "Store updated" : `${name} added`); if (!inline) onClose(); }
     catch { setErr("Couldn't save. You may not have edit access to this page."); } finally { setBusy(false); }
   }
-  const body = <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 in-[.bo]:mt-0 in-[.bo]:gap-6 in-[.bo]:sm:grid-cols-1">
+  const body = <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
       <H t="General" />
       <F l="Brand" req><SelectNative value={v.brandId} onChange={e => set("brandId", e.target.value)}><option value="">Choose brand…</option>{brands.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectNative></F>
       <F l="Name" req><Input maxLength={60} placeholder="e.g. Hamra" value={v.name} onChange={e => set("name", e.target.value)} /></F>
@@ -263,8 +250,7 @@ export function StoreForm({ s, row, onClose, inline }: { s: S; row: Row | null; 
       {err && <p className="col-span-full text-sm text-red-600 dark:text-red-500">{err}</p>}
     </div>;
   if (inline) return <>{inline(<Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button>)}<Card>{body}</Card></>;
-  // back office: the Foodics pop-up, one field per line
-  if (document.documentElement.classList.contains("bo")) return <FxModal title={row ? "Edit Store" : "Create Store"} onClose={onClose} onSave={() => void save()} busy={busy}>{body}</FxModal>;
+  
   return <Dialog open onOpenChange={x => !x && onClose()}><DialogContent className="grid max-h-[calc(100dvh-2rem)] gap-4 overscroll-contain text-sm text-gray-700 dark:text-gray-300 sm:max-w-3xl" aria-describedby={undefined}><DialogHeader className="pr-8"><DialogTitle>{row ? "Edit Store" : "Add Store"}</DialogTitle></DialogHeader>
     {body}
     <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="secondary" onClick={onClose}>Close</Button><Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button></div><DialogClose asChild><Button type="button" variant="ghost" aria-label="Close" className="absolute right-3 top-3 size-8 p-0"><RiCloseLine className="size-5 shrink-0" aria-hidden="true" /></Button></DialogClose></DialogContent></Dialog>;

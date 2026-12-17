@@ -69,10 +69,9 @@ export default function ReportsPage() {
   if (!hub) return null;
   if (!r) return (
     <>
-      {/* Foodics report hub: flat tiles with a thin outline, the report's name on the left and an arrow on the right, 4 a row */}
-      <div className="grid grid-cols-1 gap-3 in-[.bo]:gap-6 sm:grid-cols-2 xl:grid-cols-4">{hub[1].map(([k, t, d]) => (
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">{hub[1].map(([k, t, d]) => (
         <XLink key={k} to={k.startsWith("#") ? k.slice(1) : `/${hubKey}?r=${k}`} title={d}
-          className={cx("group flex min-h-20 items-center justify-between gap-3 rounded-lg border border-gray-400 bg-white px-4 py-3 text-[15px] text-gray-900 transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-50 hover:dark:bg-gray-900", focusRing)}>
+          className={cx("group flex min-h-20 items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-50 hover:dark:bg-gray-900", focusRing)}>
           <span className="min-w-0">{t}</span><RiArrowRightSLine className="size-6 shrink-0" aria-hidden="true" /></XLink>))}</div>
     </>);
   return <Report key={hubKey + r} hubKey={hubKey} rk={r} back={() => nav("/" + hubKey)} />;
@@ -312,12 +311,9 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
       <table><thead><tr>${B.head.map(h => `<th class="${h[2] ? "n" : ""}">${e(h[0])}</th>`).join("")}</tr></thead><tbody>${B.rows.map(r => `<tr>${r.map((c, i) => `<td class="${B.head[i]?.[2] ? "n" : ""}">${e(c)}</td>`).join("")}</tr>`).join("")}${B.foot && B.rows.length ? `<tr>${B.foot.map((c, i) => `<td class="${B.head[i]?.[2] ? "n" : ""}"><b>${e(c)}</b></td>`).join("")}</tr>` : ""}</tbody></table><script>print()</script>`); w.document.close(); };
   return (
     <>
-      {/* Foodics report header (console.foodics.com › Sales by Branch): an underlined "‹ Back" above the title; the title is the report's name,
-          and for Sales it opens the list of sales reports (▾); Export, Group By, the stores and the dates sit right of the title;
-          Show Graph and Print on the next row; the table in a card with Filter on top */}
-      <button type="button" onClick={back} className="mb-1 inline-flex items-center gap-1 text-[15px] text-gray-900 underline underline-offset-2 dark:text-gray-50"><RiArrowLeftSLine className="size-5 no-underline" aria-hidden />Back</button>
+      <button type="button" onClick={back} className="mb-1 inline-flex items-center gap-1 text-sm text-gray-900 underline underline-offset-2 dark:text-gray-50"><RiArrowLeftSLine className="size-5 no-underline" aria-hidden />Back</button>
       <PageTitle title={rk === "sales"
-        ? <DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="inline-flex items-center gap-1 text-[28px] leading-10">{DIMS.find(d => d[0] === dim)?.[1] || name}<RiArrowDownSFill className="size-7" aria-hidden /></button></DropdownMenuTrigger>
+        ? <DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="inline-flex items-center gap-1 text-lg font-semibold sm:text-xl">{DIMS.find(d => d[0] === dim)?.[1] || name}<RiArrowDownSFill className="size-7" aria-hidden /></button></DropdownMenuTrigger>
             <DropdownMenuContent align="start">{DIMS.map(([v, t]) => <DropdownMenuItem key={v} onSelect={() => { setDim(v); if (group === v) setGroup(""); }} className={v === dim ? "font-bold" : ""}>{t}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
         : name} />
       <PageActions>
@@ -334,12 +330,12 @@ function Report({ hubKey, rk, back }: { hubKey: string; rk: string; back: () => 
       {err ? <Callout variant="error" title="Couldn't load the report">{err}</Callout>
         : !B ? <Card className="text-center text-sm text-gray-500 dark:text-gray-400">Loading report…</Card>
         : <>
-          {B.kpis && B.rows.length > 0 && <dl className="mb-6 grid in-[.bo]:hidden grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">{B.kpis.map(([l, v]) => <Card key={l}>
+          {B.kpis && B.rows.length > 0 && <dl className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">{B.kpis.map(([l, v]) => <Card key={l}>
             <div className="flex items-center justify-between gap-2"><dt className="text-sm font-medium text-gray-500 dark:text-gray-400">{l}</dt>{delta(l)}</div><dd className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-50">{v}</dd></Card>)}</dl>}
           {graph && B.series && B.rows.length > 0 && <Card className="mb-6 p-6">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">Sales By Day</h3><p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{B.series.labels[0]} – {B.series.labels[B.series.labels.length - 1]}{prev ? ` · compared with the ${nDays} days before` : ""}</p>
             <AreaChart className="mt-4 h-64" data={B.series!.labels.map((l: string, i: number) => ({ day: l, Sales: B.series!.values[i] }))} index="day" categories={["Sales"]} colors={["blue"]} valueFormatter={v => money(v)} showLegend={false} yAxisWidth={axisW(B.series!.values)} /></Card>}
-          <div className="overflow-hidden rounded-lg bg-white shadow-(--shadow-fx) dark:border dark:border-gray-800 dark:bg-gray-950">
+          <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-950">
             <div className="flex justify-end p-4 pb-2">
               <FilterPop count={selList(brand).length} onReset={() => setBrand("")}>
                 <FilterSelect multiple title="Brand" value={brand} onChange={v => { setBrand(v); setBranch(selList(branch).filter(id => inSel(v, branches.find(b => b.id === id)?.brandId)).join(",")); }} all="All Brands" options={brands.filter(live).map(b => ({ value: String(b.id), label: String(b.name) }))} />

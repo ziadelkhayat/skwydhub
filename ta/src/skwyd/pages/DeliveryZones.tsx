@@ -48,9 +48,8 @@ export default function DeliveryZonesPage() {
       <Card className="overflow-hidden mt-6 p-0">
         <div className="flex flex-col gap-4 px-5 py-4 sm:px-6 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex flex-wrap items-center gap-2"><SegTabs value={tab} onChange={setTab} items={[["all", "All"], ["deleted", "Deleted"]]} />
-            {/* Foodics: brand and store beside the page title, Create Delivery Zone there too; no search box */}
-            <TitleActions><BrandStoreFilters brands={s.brands} stores={s.branches} {...bs} /><Button type="button" onClick={() => setEdit(null)} className="gap-2"><RiAddLine className="size-5" />{document.documentElement.classList.contains("bo") ? "Create Delivery Zone" : "Add Delivery Zone"}</Button></TitleActions></div>
-          <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center xl:w-auto in-[.bo]:hidden">
+            <TitleActions><BrandStoreFilters brands={s.brands} stores={s.branches} {...bs} /><Button type="button" onClick={() => setEdit(null)} className="gap-2"><RiAddLine className="size-5" />{"Add Delivery Zone"}</Button></TitleActions></div>
+          <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center xl:w-auto">
             <TInput type="search" className="flex-1 sm:w-64 sm:flex-initial" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} />
           </div>
         </div>

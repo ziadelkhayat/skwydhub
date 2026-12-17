@@ -22,7 +22,7 @@ import { bizDayAt } from "./orders-lib";
 
 const PER = 50, EXPORT_MAX = 20000;
 const n2 = (v: any) => (+v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
-const dmy = (d: string) => !d ? "—" : document.documentElement.classList.contains("bo") ? d.slice(0, 10) : d.slice(0, 10).split("-").reverse().join("-");
+const dmy = (d: string) => !d ? "—" : d.slice(0, 10).split("-").reverse().join("-");
 const kindName = (k: string) => k === "return" ? "Return From Order" : "Consumption From Order";
 
 export default function OrderTxPage() {
@@ -44,7 +44,7 @@ export default function OrderTxPage() {
   const [oneSeen, setOneSeen] = useState<[string | null, any[] | null] | null>(null);
   if (!oneSeen || oneSeen[0] !== openId || oneSeen[1] !== rows) { setOneSeen([openId, rows]); if (!openId) setOne(null); else { setOne(rows?.find(x => x.id === openId) || null); } }   // another transaction: not the last one while it loads
   useEffect(() => { if (!openId || rows?.find(x => x.id === openId)) return; let off = false;
-    void sb.from("order_transactions").select("*").eq("id", openId).maybeSingle().then(({ data }) => { if (!off) setOne(data || false); }); return () => { off = true; }; }, [openId, rows]);
+    void sb.from("order_transactions").select("*").eq("id", openId).maybeSingle().then(({ data }) => { if (!off) setOne(data); }); return () => { off = true; }; }, [openId, rows]);
   if (!s) return null;
   const bName = (id: string) => s.branches.find(b => b.id === id)?.name || "—";
   const co: any = s.settings.find(x => x.id === "company") || {};

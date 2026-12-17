@@ -1,4 +1,4 @@
-// The Foodics Console page header: the page title (28px, regular) on the left and the page's main buttons on the right.
+// The page header: the page title on the left and the page's main buttons on the right.
 // The layout draws the title (GroupTabs / PageBreadcrumb); a page puts its buttons there with <PageActions>,
 // and a list (DataTable) moves its own buttons there with <TitleActions>.
 import { useState, type ReactNode } from "react";
@@ -9,8 +9,8 @@ const SLOT = "page-actions";
 
 export function PageTitle({ title }: { title: ReactNode }) {
   return (
-    <div className="mb-6 in-[.bo]:mb-16 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-[28px] leading-10 font-normal break-words text-black dark:text-gray-50">{title}</h1>
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <h1 className="text-lg font-semibold break-words text-gray-900 sm:text-xl dark:text-gray-50">{title}</h1>
       <div id={SLOT} className="flex flex-wrap items-center gap-2 empty:hidden" />
     </div>
   );
@@ -26,7 +26,7 @@ function useSlot() {
 /** the page's main buttons (Create…, Import / Export, Sort): beside the page title, or on their own row when the page has no title */
 export function PageActions({ children }: { children: ReactNode }) {
   const [slot, ref] = useSlot();
-  const c = <FilterBoxed.Provider value="bar">{children}</FilterBoxed.Provider>;   // Brand / Store pickers here draw as Foodics "All …" boxes
+  const c = <FilterBoxed.Provider value="bar">{children}</FilterBoxed.Provider>;
   return slot ? createPortal(c, slot) : <div ref={ref} className="mb-4 flex flex-wrap items-center justify-end gap-2">{c}</div>;
 }
 

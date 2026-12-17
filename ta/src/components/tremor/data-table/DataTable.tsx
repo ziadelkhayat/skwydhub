@@ -101,18 +101,18 @@ export function DataTable<T>({
     for (const c of columns) out.push({
       id: c.id,
       accessorFn: (r: T) => (c.value ? c.value(r) : c.cell ? sortValue(c.cell(r)) : ""),
-      header: ({ column }) => <DataTableColumnHeader column={column} title={tr(c.title)} className={c.num ? "justify-end in-[.bo]:justify-start" : undefined} />,
+      header: ({ column }) => <DataTableColumnHeader column={column} title={tr(c.title)} className={c.num ? "justify-end" : undefined} />,
       cell: ({ row, getValue }) => (c.cell ? c.cell(row.original) : (getValue() as React.ReactNode)),
       enableSorting: c.sortable !== false,
       enableHiding: c.hideable !== false,
       filterFn: includesFilter,
-      meta: { displayName: tr(c.title), className: cx(c.num ? "text-end tabular-nums in-[.bo]:text-start" : "text-start", c.className) },
+      meta: { displayName: tr(c.title), className: cx(c.num ? "text-end tabular-nums" : "text-start", c.className) },
     });
     if (rowActions?.length) out.push({
       id: "actions",
       header: () => <span className="sr-only">{tr("Actions")}</span>,
       cell: ({ row }) => <RowMenu row={row} actions={rowActions} />,
-      enableSorting: false, enableHiding: false, meta: { displayName: "Actions", className: "w-12 text-end in-[.bo]:hidden" },   // back office: Foodics lists have no row menu (a row opens its record)
+      enableSorting: false, enableHiding: false, meta: { displayName: "Actions", className: "w-12 text-end" },
     });
     return out;
   }, [columns, rowActions, bulk]);
@@ -134,8 +134,7 @@ export function DataTable<T>({
     getCoreRowModel: getCoreRowModel(), getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(), getSortedRowModel: getSortedRowModel(),
   });
-  const none = document.documentElement.classList.contains("bo") && !table.getRowModel().rows.length;   // Foodics empty list
-  const search = searchPlaceholder !== false && groupOf(pathname)?.key !== "skManage" && !document.documentElement.classList.contains("bo") ?   // Foodics lists have no search box: they use Filter
+  const search = searchPlaceholder !== false && groupOf(pathname)?.key !== "skManage" ?   // Foodics lists have no search box: they use Filter
     <Searchbar type="search" placeholder={tr(String(searchPlaceholder))} value={term}
               onChange={e => { setTerm(e.target.value); setGlobal(e.target.value); }}
               className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" /> : null;
@@ -143,9 +142,8 @@ export function DataTable<T>({
   const isFiltered = columnFilters.length > 0 || !!globalFilter || !!server?.search;
 
   return (
-    <div className="space-y-3 in-[.bo]:space-y-0 in-[.bo]:overflow-hidden in-[.bo]:rounded-lg in-[.bo]:bg-white in-[.bo]:shadow-(--shadow-fx) dark:in-[.bo]:border dark:in-[.bo]:border-gray-800 dark:in-[.bo]:bg-gray-950">
-      {/* Filterbar (back office: the top of the Foodics table card — status tabs on the left, Filter and Export on the right) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6 in-[.bo]:px-5 in-[.bo]:pt-3 in-[.bo]:pb-3">
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
         <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-1 sm:flex-row sm:flex-wrap sm:items-center">
           {toolbar}
           {filters.map(f => { const col = table.getColumn(f.column); if (!col?.getIsVisible()) return null;
@@ -156,7 +154,7 @@ export function DataTable<T>({
           {!searchEnd && search}
           {isFiltered && (
             <Button variant="ghost" onClick={() => { table.resetColumnFilters(); setTerm(""); setGlobalFilter(""); server?.onSearch(""); }}
-              className="border border-gray-200 px-2 font-semibold text-blue-600 sm:border-none sm:py-1 dark:border-gray-800 dark:text-blue-500 in-[.bo]:hidden">
+              className="border border-gray-200 px-2 font-semibold text-blue-600 sm:border-none sm:py-1 dark:border-gray-800 dark:text-blue-500">
               {tr("Clear filters")}
             </Button>
           )}
@@ -164,7 +162,7 @@ export function DataTable<T>({
         <div className="flex items-center gap-2">
           {searchEnd && search}
           {onExport && !["skManage", "skCatalog", "skEmployees"].includes(groupOf(pathname)?.key || "") && (
-            <Button variant="secondary" className="hidden gap-x-2 px-2 py-1.5 text-sm sm:text-xs lg:flex in-[.bo]:sm:text-[15px] in-[.bo]:px-4" onClick={() => onExport(table.getFilteredRowModel().rows.map(r => r.original))}>
+            <Button variant="secondary" className="hidden gap-x-2 px-2 py-1.5 text-sm sm:text-xs lg:flex" onClick={() => onExport(table.getFilteredRowModel().rows.map(r => r.original))}>
               <RiDownload2Line className="size-4 shrink-0" aria-hidden="true" />{tr("Export")}
             </Button>
           )}
@@ -175,18 +173,16 @@ export function DataTable<T>({
       </div>
 
       {/* the list scrolls inside its box so the column titles stay on top (sticky header) */}
-      <div className={cx("relative max-h-[calc(100dvh-13rem)] overflow-auto", !none && "min-h-40")}>
+      <div className={cx("relative max-h-[calc(100dvh-13rem)] overflow-auto", "min-h-40")}>
         <Table>
-          {/* Foodics: an empty list shows only its note under the tabs, no column titles and no paging */}
-          {!none && <TableHead>
+          {<TableHead>
             {table.getHeaderGroups().map(hg => (
-              <TableRow key={hg.id} className="border-y border-gray-200 dark:border-gray-800 in-[.bo]:border-t-0">
+              <TableRow key={hg.id} className="border-y border-gray-200 dark:border-gray-800">
                 {hg.headers.map(h => (
-                  <TableHeaderCell key={h.id} className={cx("sticky top-0 z-10 whitespace-nowrap bg-white py-1 text-sm sm:text-xs dark:bg-gray-950 in-[.bo]:sm:text-[15px] in-[.bo]:first:ps-6", h.column.columnDef.meta?.className)}>
+                  <TableHeaderCell key={h.id} className={cx("sticky top-0 z-10 whitespace-nowrap bg-white py-1 text-sm sm:text-xs dark:bg-gray-950", h.column.columnDef.meta?.className)}>
                     {h.isPlaceholder ? null : flexRender(h.column.columnDef.header, h.getContext())}
                   </TableHeaderCell>
                 ))}
-                {/* View (column options): an icon at the end of the column titles (Foodics: on every list) */}
                 {!hideView && <TableHeaderCell className="sticky top-0 end-0 z-20 w-10 bg-white py-1 text-end dark:bg-gray-950"><ViewOptions table={table} icon /></TableHeaderCell>}
               </TableRow>
             ))}
@@ -199,14 +195,14 @@ export function DataTable<T>({
                 className={cx("group select-none hover:bg-gray-50 hover:dark:bg-gray-900", onRowClick && cx("cursor-pointer", rowRing))}>
                 {row.getVisibleCells().map((cell, i) => (
                   <TableCell key={cell.id}
-                    className={cx(row.getIsSelected() ? "bg-gray-50 dark:bg-gray-900" : "", "relative whitespace-nowrap py-2 text-gray-600 dark:text-gray-400 in-[html.bo:not(.dark)]:text-gray-900 in-[.bo]:text-base in-[.bo]:first:ps-6", cell.column.columnDef.meta?.className)}>
+                    className={cx(row.getIsSelected() ? "bg-gray-50 dark:bg-gray-900" : "", "relative whitespace-nowrap py-2 text-gray-600 dark:text-gray-400", cell.column.columnDef.meta?.className)}>
                     {i === 0 && row.getIsSelected() && <div className="absolute inset-y-0 start-0 w-0.5 bg-blue-600 dark:bg-blue-500" />}
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>
                 ))}
               </TableRow>
             )) : (
-              <TableRow className={none ? "border-0" : undefined}><TableCell colSpan={defs.length + (hideView ? 0 : 1)} className={cx("h-24 text-center", none && "whitespace-normal")}>{empty}</TableCell></TableRow>
+              <TableRow className={undefined}><TableCell colSpan={defs.length + (hideView ? 0 : 1)} className={cx("h-24 text-center", false)}>{empty}</TableCell></TableRow>
             )}
           </TableBody>
         </Table>
@@ -226,7 +222,7 @@ export function DataTable<T>({
           </CommandBar>
         )}
       </div>
-      {!none && <div className="in-[.bo]:px-5 in-[.bo]:py-3"><DataTablePagination table={table} pageSize={pageSize} selectable={!!bulk?.length} total={server?.total} /></div>}
+      {<div ><DataTablePagination table={table} pageSize={pageSize} selectable={!!bulk?.length} total={server?.total} /></div>}
     </div>
   );
 }

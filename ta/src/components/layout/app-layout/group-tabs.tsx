@@ -6,7 +6,7 @@ import { t } from "@/lib/i18n";
 
 export function GroupTabs() {
   const { pathname } = useLocation(), [sp] = useSearchParams();
-  if ((pathname.endsWith("-reports") && sp.get("r")) || sp.get("id")) return null;   // an open report or record draws its own title (its name), as in Foodics
+  if ((pathname.endsWith("-reports") && sp.get("r")) || sp.get("id")) return null;
   const g = groupOf(pathname);
   const on = g?.subItems!.find(x => pathname === x.path || pathname.startsWith(x.path + "/"));
   if (!on) return null;

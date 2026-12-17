@@ -20,7 +20,7 @@ import { ColorField, Swatch } from "../ui/ColorField";
 type Item = { key: string; name: string; nameAr?: string; color?: string | null };
 
 /** one titled list card with drag-to-move rows */
-function Section({ title, items, empty, onNew, onOpen, onMove, action, addLbl = "Create" }: { title: string; items: Item[]; empty: string; addLbl?: string; onNew?: () => void; onOpen?: (it: Item) => void; onMove?: (keys: string[]) => void; action?: (it: Item) => React.ReactNode }) {
+function Section({ title, items, empty, onNew, onOpen, onMove, action }: { title: string; items: Item[]; empty: string; onNew?: () => void; onOpen?: (it: Item) => void; onMove?: (keys: string[]) => void; action?: (it: Item) => React.ReactNode }) {
   const [drag, setDrag] = useState<string | null>(null), [over, setOver] = useState<string | null>(null);
   const drop = (target: string) => {
     if (!drag || drag === target || !onMove) return;
@@ -28,7 +28,7 @@ function Section({ title, items, empty, onNew, onOpen, onMove, action, addLbl = 
   };
   return (
     // Foodics: the lists in a 744px column, each with an outlined "Create Reason" / "Create Tag" button
-    <TSection className="in-[.bo]:max-w-[744px]" title={title} act={onNew && <Button type="button" variant="secondary" onClick={onNew} className="gap-1.5 px-2.5 py-1.5 in-[.bo]:px-4 in-[.bo]:py-2">{!document.documentElement.classList.contains("bo") && <RiAddLine className="size-4" />}{document.documentElement.classList.contains("bo") ? addLbl : "Create"}</Button>}>
+    <TSection  title={title} act={onNew && <Button type="button" variant="secondary" onClick={onNew} className="gap-1.5 px-2.5 py-1.5">{<RiAddLine className="size-4" />}{"Create"}</Button>}>
       <ul className="-m-6 divide-y divide-gray-200 dark:divide-gray-800">
         {!items.length ? <li className="px-5 py-4 text-sm text-gray-500 sm:px-6 dark:text-gray-400">{empty}</li> : items.map(it => (
           <li key={it.key} draggable={!!onMove} onDragStart={() => setDrag(it.key)} onDragEnd={() => { setDrag(null); setOver(null); }}
@@ -59,7 +59,7 @@ function NameDialog({ title, name, nameAr, onSave, onDelete, onClose, readOnly, 
           <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
             {onDelete && <Button variant="destructive" type="button" className="sm:me-auto" onClick={async () => { if (await askYes("Are you sure you want to delete this?", "Delete", true) && await onDelete()) onClose(); }}>Delete</Button>}
             {onRestore && <Button variant="secondary" type="button" className="sm:me-auto" onClick={() => { onRestore(); onClose(); }}>Restore</Button>}
-            <Button variant="secondary" type="button" onClick={onClose}>{readOnly || document.documentElement.classList.contains("bo") ? "Close" : "Cancel"}</Button>
+            <Button variant="secondary" type="button" onClick={onClose}>{readOnly ? "Close" : "Cancel"}</Button>
             {!readOnly && <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button>}
           </div>
         </form>
@@ -89,7 +89,7 @@ export function ReasonsPage() {
   };
   const secs = RS_KINDS.map(([k, title]) => {
     const l = del ? getDel(k) : get(k); if (del && !l.length) return null;
-    return <Section key={k} title={title} addLbl="Create Reason" empty="No reasons yet." items={l.map((n, i) => ({ key: String(i), name: n, nameAr: ar[n] }))}
+    return <Section key={k} title={title} empty="No reasons yet." items={l.map((n, i) => ({ key: String(i), name: n, nameAr: ar[n] }))}
       onNew={admin && !del ? () => setForm({ k, i: null }) : undefined}
       onOpen={admin && !del ? it => setForm({ k, i: +it.key }) : undefined}
       onMove={admin && !del ? keys => save(k, keys.map(i => l[+i])).then(ok => ok && toast("Order saved")) : undefined}
@@ -130,7 +130,7 @@ export function TagsPage() {
   const save = async (l: any[]) => { try { await put("settings", "tags", { list: l }); return true; } catch { toast("Couldn't save. Only the owner or an admin can change tags.", "error"); return false; } };
   const secs = TAG_TYPES.map(([k, t, help]) => {
     const l = list(k); if (del && !l.length) return null;
-    return <Section key={k} title={t + " Tag"} addLbl="Create Tag" empty={help} items={l.map(x => ({ key: x.id, name: x.name, nameAr: x.nameAr, ...(k === "order" ? { color: x.color || null } : {}) }))}
+    return <Section key={k} title={t +" Tag"} empty={help} items={l.map(x => ({ key: x.id, name: x.name, nameAr: x.nameAr, ...(k === "order" ? { color: x.color || null } : {}) }))}
       onNew={del ? undefined : () => setForm({ type: k })} onOpen={it => setForm({ type: k, t: all.find(x => x.id === it.key) })}
       onMove={del ? undefined : keys => { const pos = new Map(keys.map((id, i) => [id, i])); void save(all.map(x => x.type === k && pos.has(x.id) ? { ...x, sort: pos.get(x.id) } : x)).then(ok => ok && toast("Order saved")); }}
       action={del ? () => <Badge variant="error">Deleted</Badge> : undefined} />;

@@ -77,7 +77,7 @@ export function TimeClockPage() {
   return (
     <>
       <PageBreadcrumb pageTitle="Time Clock" />
-      <div className="space-y-3 in-[.bo]:space-y-0 in-[.bo]:overflow-hidden in-[.bo]:rounded-lg in-[.bo]:bg-white in-[.bo]:shadow-(--shadow-fx) dark:in-[.bo]:border dark:in-[.bo]:border-gray-800 dark:in-[.bo]:bg-gray-950 in-[.bo]:[&>*:not(:last-child)]:px-5 in-[.bo]:[&>*:not(:last-child)]:py-3">
+      <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
           <SegTabs value={tab} onChange={setTab} items={[["now", `Clocked In Now (${open.length})`], ["sheet", "Timesheets"]]} />
           <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center">
@@ -149,7 +149,7 @@ function AddClock({ emps, stores, tz, onClose, onSave }: { emps: any[]; stores: 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <F l="Employee" req><SelectNative value={v.u} onChange={e => set("u", e.target.value)}><option value="">Choose…</option>{emps.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</SelectNative></F>
           <F l="Store" req><SelectNative value={v.b} onChange={e => set("b", e.target.value)}><option value="">Choose…</option>{stores.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectNative></F>
-          <F l="Day" req><DateInput value={v.d} max={today(tz)} onChange={x => set("d", x)} /></F><span className="hidden sm:block" />
+          <F l="Day" req><DateInput value={v.d} onChange={x => set("d", x)} /></F><span className="hidden sm:block" />
           <F l="Clock In" req><Input type="time" value={v.a} onChange={e => set("a", e.target.value)} /></F>
           <F l="Clock Out" req help={next ? "Ends the next day" : undefined}><Input type="time" value={v.z} onChange={e => set("z", e.target.value)} /></F></div>
         {err && <p className="text-sm text-red-600 dark:text-red-500">{err}</p>}
@@ -209,7 +209,7 @@ export function RequestsPage() {
   return (
     <>
       <PageBreadcrumb pageTitle="Requests" />
-      <div className="space-y-3 in-[.bo]:space-y-0 in-[.bo]:overflow-hidden in-[.bo]:rounded-lg in-[.bo]:bg-white in-[.bo]:shadow-(--shadow-fx) dark:in-[.bo]:border dark:in-[.bo]:border-gray-800 dark:in-[.bo]:bg-gray-950 in-[.bo]:[&>*:not(:last-child)]:px-5 in-[.bo]:[&>*:not(:last-child)]:py-3">
+      <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
           <SegTabs value={tab} onChange={setTab} items={[["all", "All Requests"], ["pending", "Pending" + (n("pending") ? ` (${n("pending")})` : "")], ["declined", "Declined"], ["approved", "Approved"], ["balances", "Leave Balances"]]} />
           <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center"><StoreFilter s={s} brand={brand} setBrand={setBrand} branch={branch} setBranch={setBranch} />
