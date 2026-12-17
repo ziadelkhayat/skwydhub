@@ -1,7 +1,7 @@
 // Catalog: Items, Categories and Modifiers under the Tremor Dashboard template's Settings tabs, each a Details table
 // (search, filters, sortable columns) with a drawer to create or edit.
 import { useState } from "react";
-import { Link, Outlet, useLocation } from "react-router";
+import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { RiAddLine } from "@remixicon/react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useCol, type Row } from "@/lib/db";
@@ -9,9 +9,10 @@ import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Button } from "@/portal/dashboard/src/components/Button";
 import { TabNavigation, TabNavigationLink } from "@/portal/dashboard/src/components/TabNavigation";
 import { DataTableColumnHeader } from "@/portal/dashboard/src/components/ui/data-table/DataTableColumnHeader";
-import { EditDrawer, type Field } from "../ui/EditDrawer";
+import { EditDrawer } from "../ui/EditDrawer";
 import { ListTable } from "../ui/ListTable";
 import { money } from "../lib";
+import { comboFields, itemFields, nextSku, skuTaken } from "../catalog-lib";
 
 const live = (r: Row) => !r.deleted;
 const sortHead = (title: string) => ({ column }: any) => <DataTableColumnHeader column={column} title={title} />;
@@ -33,7 +34,9 @@ export function Section({ title, tabs }: { title: string; tabs: [string, string]
     </>
   );
 }
-export const CatalogLayout = () => <Section title="Catalog" tabs={[["/catalog/items", "Items"], ["/catalog/categories", "Categories"], ["/catalog/modifiers", "Modifiers"]]} />;
+export const CatalogLayout = () => <Section title="Catalog" tabs={[["/catalog/items", "Items"], ["/catalog/combos", "Combos"], ["/catalog/categories", "Categories"], ["/catalog/modifiers", "Modifiers"]]} />;
+
+const fixedPrice = (d: Record<string, any>) => d.pricingMethod !== "open" && d.price == null ? "Enter the price, or choose open price." : undefined;
 
 export function Head({ title, desc, onNew, label }: { title: string; desc: string; onNew?: () => void; label?: string }) {
   return (
@@ -45,30 +48,52 @@ export function Head({ title, desc, onNew, label }: { title: string; desc: strin
 }
 
 export function Items() {
-  const items = useCol("products"), cats = useCol("categories") || [];
+  const items = useCol("products"), cats = useCol("categories") || [], groups = useCol("tax_groups") || [], nav = useNavigate();
   const [edit, setEdit] = useState<Row | "new" | null>(null);
   const catName = (id: string) => String(cats.find(c => c.id === id)?.name || "—");
   const rows = items ? items.filter(live).filter(p => !p.combo) : null;
   const columns: ColumnDef<Row, any>[] = [
     { id: "name", accessorFn: r => `${r.name || ""} ${r.nameAr || ""} ${r.sku || ""}`, header: sortHead("Name"), cell: ({ row }) => name(row.original), meta: meta("Name"), enableHiding: false },
     { id: "category", accessorFn: r => catName(r.categoryId), header: sortHead("Category"), filterFn: "arrIncludesSome", meta: meta("Category") },
+    { id: "price", accessorFn: r => +r.price || 0, header: sortHead("Price"), cell: ({ row, getValue }) => <span className="tabular-nums">{row.original.pricingMethod === "open" ? "Open" : money(getValue())}</span>, meta: meta("Price", "text-right") },
+    { id: "modifiers", accessorFn: r => (r.modifiers || []).length, header: sortHead("Modifiers"), cell: ({ getValue }) => <span className="tabular-nums">{getValue() || "—"}</span>, meta: meta("Modifiers", "text-right") },
+    { id: "sku", accessorFn: r => r.sku || "", header: sortHead("SKU"), meta: meta("SKU") },
+    { id: "status", accessorFn: r => (r.active === false ? "Inactive" : "Active"), header: sortHead("Status"), cell: ({ row }) => active(row.original), meta: meta("Status") },
+  ];
+  return (
+    <>
+      <Head title="Items" desc="The products you sell. Open an item for its modifiers and ingredients." onNew={() => setEdit("new")} label="Add item" />
+      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search items..." exportName="Items" onRowClick={r => nav("/catalog/items/" + r.id)}
+        filters={[{ column: "category", title: "Category", type: "checkbox", options: cats.filter(live).map(c => ({ label: String(c.name), value: String(c.name) })) },
+          { column: "status", title: "Status", type: "select", options: STATUS_OPTS }]}
+        empty="No items yet. Add your first item." />
+      <EditDrawer col="products" row={edit} fields={itemFields(cats, groups)} title="Item" idPrefix="pro" onClose={() => setEdit(null)}
+        defaults={{ values: { sku: nextSku(items || [], "PR"), pricingMethod: "fixed", costingMethod: "ingredients" }, data: { sellingMethod: "unit", modifiers: [], ingredients: [] } }}
+        check={(d, id) => fixedPrice(d) || skuTaken(items || [], d.sku, id)} onSaved={(id, isNew) => isNew && nav("/catalog/items/" + id)} />
+    </>
+  );
+}
+
+export function Combos() {
+  const items = useCol("products"), cats = useCol("categories") || [], groups = useCol("tax_groups") || [], nav = useNavigate();
+  const [edit, setEdit] = useState<Row | "new" | null>(null);
+  const rows = items ? items.filter(live).filter(p => !!p.combo) : null;
+  const columns: ColumnDef<Row, any>[] = [
+    { id: "name", accessorFn: r => `${r.name || ""} ${r.nameAr || ""} ${r.sku || ""}`, header: sortHead("Name"), cell: ({ row }) => name(row.original), meta: meta("Name"), enableHiding: false },
+    { id: "choices", accessorFn: r => (r.combo?.groups || []).map((g: any) => g.name || "Group").join(", "), header: sortHead("Choices"),
+      cell: ({ getValue }) => getValue() ? <span className="block max-w-md truncate">{getValue()}</span> : <span className="text-amber-600 dark:text-amber-500">No choices yet</span>, meta: meta("Choices") },
     { id: "price", accessorFn: r => +r.price || 0, header: sortHead("Price"), cell: ({ getValue }) => <span className="tabular-nums">{money(getValue())}</span>, meta: meta("Price", "text-right") },
     { id: "sku", accessorFn: r => r.sku || "", header: sortHead("SKU"), meta: meta("SKU") },
     { id: "status", accessorFn: r => (r.active === false ? "Inactive" : "Active"), header: sortHead("Status"), cell: ({ row }) => active(row.original), meta: meta("Status") },
   ];
-  const fields: Field[] = [
-    { k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" },
-    { k: "categoryId", l: "Category", t: "select", req: true, opts: cats.filter(live).map(c => [c.id, String(c.name)]) },
-    { k: "price", l: "Price", t: "number", ph: "0.00" }, { k: "sku", l: "SKU" }, { k: "barcode", l: "Barcode" }, { k: "active", l: "Active", t: "switch" },
-  ];
   return (
     <>
-      <Head title="Items" desc="The products you sell. Each belongs to one category." onNew={() => setEdit("new")} label="Add item" />
-      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search items..." exportName="Items" onRowClick={setEdit}
-        filters={[{ column: "category", title: "Category", type: "checkbox", options: cats.filter(live).map(c => ({ label: String(c.name), value: String(c.name) })) },
-          { column: "status", title: "Status", type: "select", options: STATUS_OPTS }]}
-        empty="No items yet. Add your first item." />
-      <EditDrawer col="products" row={edit} fields={fields} title="Item" onClose={() => setEdit(null)} />
+      <Head title="Combos" desc="Sets of items sold together for one price, with choices in each group." onNew={() => setEdit("new")} label="Add combo" />
+      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search combos..." exportName="Combos" onRowClick={r => nav("/catalog/items/" + r.id)}
+        filters={[{ column: "status", title: "Status", type: "select", options: STATUS_OPTS }]} empty="No combos yet." />
+      <EditDrawer col="products" row={edit} fields={comboFields(cats, groups)} title="Combo" idPrefix="pro" onClose={() => setEdit(null)}
+        defaults={{ values: { sku: nextSku(items || [], "CB") }, data: { combo: { groups: [] }, pricingMethod: "fixed", costingMethod: "ingredients", sellingMethod: "unit" } }}
+        check={(d, id) => skuTaken(items || [], d.sku, id)} onSaved={(id, isNew) => isNew && nav("/catalog/items/" + id)} />
     </>
   );
 }

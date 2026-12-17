@@ -13,6 +13,8 @@ import { EditDrawer, type Field } from "../ui/EditDrawer";
 import { ListTable } from "../ui/ListTable";
 import { useBiz } from "../lib";
 import { Head, Section } from "./Catalog";
+import { UserDrawer } from "./UserDrawer";
+import { isAdminRow, roleIdsOf } from "../users-lib";
 
 const live = (r: Row) => !r.deleted;
 const sortHead = (title: string) => ({ column }: any) => <DataTableColumnHeader column={column} title={title} />;
@@ -98,21 +100,25 @@ export function Stores() {
 
 export function Users() {
   const users = useCol("users"), roles = useCol("roles") || [], stores = useCol("branches") || [];
+  const [edit, setEdit] = useState<Row | "new" | null>(null);
   const rows = users ? users.filter(live) : null;
-  const roleName = (u: Row) => [...new Set([u.role, ...(u.roleIds || [u.roleId]).map((id: string) => roles.find(r => r.id === id)?.name)].filter(Boolean))].join(", ") || "—";
+  const roleName = (u: Row) => isAdminRow(u) ? (u.role === "owner" ? "Owner" : "Admin") : roleIdsOf(u).map(id => roles.find(r => r.id === id)?.name).filter(Boolean).join(", ") || "—";
+  const storeNames = (u: Row) => { const ids: string[] = u.branchIds || []; if (isAdminRow(u) || !ids.length) return "All stores"; const n = ids.map(id => stores.find(s => s.id === id)?.name).filter(Boolean); return n.length ? n.join(", ") : "No stores"; };
   const columns: ColumnDef<Row, any>[] = [
-    { id: "name", accessorFn: r => `${r.name || ""} ${r.email || ""} ${r.phone || ""}`, header: sortHead("Name"), cell: ({ row }) => strong(row.original.name), meta: meta("Name"), enableHiding: false },
-    { id: "email", accessorFn: r => r.email || "", header: sortHead("Email"), meta: meta("Email") },
+    { id: "name", accessorFn: r => `${r.name || ""} ${r.email || ""} ${r.phone || ""} ${r.employeeNo || ""}`, header: sortHead("Name"),
+      cell: ({ row }) => <>{strong(row.original.name)}{row.original.jobTitle && <span className="ml-2 text-xs text-gray-500">{row.original.jobTitle}</span>}</>, meta: meta("Name"), enableHiding: false },
     { id: "phone", accessorFn: r => r.phone || "", header: sortHead("Phone"), meta: meta("Phone") },
-    { id: "role", accessorFn: r => roleName(r), header: sortHead("Role"), meta: meta("Role") },
-    { id: "stores", accessorFn: r => (r.branchIds || []).map((id: string) => stores.find(s => s.id === id)?.name).filter(Boolean).join(", ") || "All", header: sortHead("Stores"),
-      cell: ({ getValue }) => <span className="block max-w-xs truncate">{getValue()}</span>, meta: meta("Stores") },
-    { id: "status", accessorFn: r => (r.active === false ? "Inactive" : "Active"), header: sortHead("Status"), cell: ({ row }) => onOff(row.original.active !== false), meta: meta("Status") },
+    { id: "role", accessorFn: r => roleName(r), header: sortHead("Roles"), filterFn: "arrIncludesSome", meta: meta("Roles") },
+    { id: "stores", accessorFn: r => storeNames(r), header: sortHead("Stores"), cell: ({ getValue }) => <span className="block max-w-xs truncate">{getValue()}</span>, meta: meta("Stores") },
+    { id: "portal", accessorFn: r => (r.userId ? "Active" : r.email ? "Invited" : "No"), header: sortHead("Portal"), cell: ({ getValue }) => <Badge variant={getValue() === "Active" ? "success" : "neutral"}>{getValue()}</Badge>, meta: meta("Portal") },
+    { id: "pos", accessorFn: r => (r.hasPin || r.pinHash ? "PIN set" : "No PIN"), header: sortHead("POS"), cell: ({ getValue }) => onOff(getValue() === "PIN set", "PIN set", "No PIN"), meta: meta("POS") },
   ];
   return (
     <>
-      <Head title="Users" desc="The people who sign in to the portal and the POS, with their roles and stores." />
-      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search users..." exportName="Users" empty="No users yet." />
+      <Head title="Users" desc="The people who sign in to the portal and the POS, with their roles and stores." onNew={() => setEdit("new")} label="Add user" />
+      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search users..." exportName="Users" empty="No users yet." onRowClick={setEdit}
+        filters={[{ column: "role", title: "Roles", type: "checkbox", options: [...new Set((rows || []).map(roleName))].sort().map(n => ({ label: n, value: n })) }]} />
+      <UserDrawer row={edit} users={users || []} roles={roles} stores={stores} onClose={() => setEdit(null)} />
     </>
   );
 }

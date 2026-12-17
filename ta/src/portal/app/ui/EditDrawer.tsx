@@ -1,7 +1,7 @@
 // Create or edit a record in the Tremor drawer: one field per line (text, number, select, switch), Save and Cancel
 // at the bottom; it saves through the shared data layer (lib/db put), so lists update by themselves.
 import { useState } from "react";
-import { put, type Row } from "@/lib/db";
+import { newId, put, type Row } from "@/lib/db";
 import { Button } from "@/portal/dashboard/src/components/Button";
 import { Drawer, DrawerBody, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/portal/dashboard/src/components/Drawer";
 import { Input } from "@/portal/dashboard/src/components/Input";
@@ -11,11 +11,17 @@ import { Switch } from "@/portal/dashboard/src/components/Switch";
 
 export type Field = { k: string; l: string; t?: "text" | "number" | "select" | "switch"; req?: boolean; opts?: [string, string][]; ph?: string; help?: string };
 
-export function EditDrawer({ col, row, fields, title, onClose, extra }: {
+export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, check, onSaved, idPrefix }: {
   col: string; row: Row | "new" | null; fields: Field[]; title: string; onClose: () => void; extra?: React.ReactNode;
+  /** new records only: initial values for the fields (e.g. the next SKU) and data saved with them (e.g. an empty combo) */
+  defaults?: { values?: Record<string, any>; data?: Record<string, any> };
+  /** returns a message when the values can't be saved (e.g. a SKU already used) */
+  check?: (data: Record<string, any>, id: string | null) => string | void;
+  /** after saving, with the record's id (a new record's too) */
+  onSaved?: (id: string, isNew: boolean) => void; idPrefix?: string;
 }) {
   const isNew = row === "new", r = row && row !== "new" ? row : null;
-  const init = () => Object.fromEntries(fields.map(f => [f.k, r ? r[f.k] ?? (f.t === "switch" ? true : "") : f.t === "switch" ? true : ""]));
+  const init = () => Object.fromEntries(fields.map(f => [f.k, r ? r[f.k] ?? (f.t === "switch" ? true : "") : defaults?.values?.[f.k] ?? (f.t === "switch" ? true : "")]));
   const [v, setV] = useState<Record<string, any>>(init), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const key = r?.id || (isNew ? "new" : ""), [seen, setSeen] = useState(key);
   if (key !== seen) { setSeen(key); setV(init()); setErr(""); }
@@ -26,8 +32,10 @@ export function EditDrawer({ col, row, fields, title, onClose, extra }: {
     if (miss) return setErr(`${miss.l} is required.`);
     const data: Record<string, any> = {};
     for (const f of fields) data[f.k] = f.t === "number" ? (v[f.k] === "" ? null : +v[f.k]) : f.t === "select" && v[f.k] === "__none" ? null : v[f.k];
+    const msg = check?.(data, r?.id || null); if (msg) return setErr(msg);
     setBusy(true); setErr("");
-    try { await put(col, r ? r.id : null, isNew ? { ...data, deleted: false } : data); onClose(); }
+    const id = r ? r.id : newId(idPrefix || col.slice(0, 3));
+    try { await put(col, id, isNew ? { ...defaults?.data, ...data, deleted: false } : data); onClose(); onSaved?.(id, isNew); }
     catch (e: any) { setErr(e?.message || String(e)); }
     finally { setBusy(false); }
   }
