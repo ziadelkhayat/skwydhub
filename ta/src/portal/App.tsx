@@ -39,6 +39,10 @@ const app = {
   invHistory: L(() => import("./app/pages/InvReports").then(m => ({ default: m.InvHistory }))), purchases: L(() => import("./app/pages/InvReports").then(m => ({ default: m.Purchases }))),
   orderTx: L(() => import("./app/pages/OrderTx").then(m => ({ default: m.OrderTxList }))), orderTxOne: L(() => import("./app/pages/OrderTx").then(m => ({ default: m.OrderTxOne }))),
   webOrdering: L(() => import("./app/pages/WebOrdering")), marketplace: L(() => import("./app/pages/Marketplace")),
+  reasons: L(() => import("./app/pages/Lists").then(m => ({ default: m.Reasons }))), tags: L(() => import("./app/pages/Lists").then(m => ({ default: m.Tags }))),
+  allergens: L(() => import("./app/pages/Lists").then(m => ({ default: m.Allergens }))), currency: L(() => import("./app/pages/Currency")), kitchenFlows: L(() => import("./app/pages/KitchenFlows")),
+  reservations: L(() => import("./app/pages/Reservations")), account: L(() => import("./app/pages/Account").then(m => ({ default: m.Account }))),
+  subscription: L(() => import("./app/pages/Account").then(m => ({ default: m.Subscription }))),
   teamL: L(() => import("./app/pages/Team").then(m => ({ default: m.TeamLayout }))), timeClock: L(() => import("./app/pages/Team").then(m => ({ default: m.TimeClock }))),
   requests: L(() => import("./app/pages/Team").then(m => ({ default: m.Requests }))), schedule: L(() => import("./app/pages/Schedule")), payroll: L(() => import("./app/pages/Payroll")),
   staffDocs: L(() => import("./app/pages/StaffDocs")), tasks: L(() => import("./app/pages/Tasks")), knowledge: L(() => import("./app/pages/Knowledge")),
@@ -127,6 +131,9 @@ export default function PortalApp() {
               <Route path="channels" element={<P c={app.channels} />} />
               <Route path="web-ordering" element={<P c={app.webOrdering} />} />
               <Route path="marketplace" element={<P c={app.marketplace} />} />
+              <Route path="reservations" element={<P c={app.reservations} />} />
+              <Route path="account" element={<P c={app.account} />} />
+              <Route path="subscription" element={<P c={app.subscription} />} />
               <Route path="channels/:store/:code" element={<P c={app.channel} />} />
               <Route path="catalog/items/:id" element={<P c={app.item} />} />
               <Route path="catalog/modifiers/:id" element={<P c={app.modifier} />} />
@@ -138,6 +145,7 @@ export default function PortalApp() {
                 <Route path="categories" element={<P c={app.categories} />} />
                 <Route path="modifiers" element={<P c={app.modifiers} />} />
                 <Route path="variants" element={<P c={app.variants} />} />
+                <Route path="allergens" element={<P c={app.allergens} />} />
               </Route>
               <Route path="inventory" element={<PL c={app.inventoryL} />}>
                 <Route index element={<Navigate to="items" replace />} />
@@ -167,6 +175,10 @@ export default function PortalApp() {
                 <Route path="roles" element={<P c={app.roles} />} />
                 <Route path="charges" element={<P c={app.charges} />} />
                 <Route path="applications" element={<P c={app.applications} />} />
+                <Route path="reasons" element={<P c={app.reasons} />} />
+                <Route path="tags" element={<P c={app.tags} />} />
+                <Route path="currency" element={<P c={app.currency} />} />
+                <Route path="kitchen-flows" element={<P c={app.kitchenFlows} />} />
               </Route>
               <Route path="team" element={<PL c={app.teamL} />}>
                 <Route index element={<Navigate to="time-clock" replace />} />

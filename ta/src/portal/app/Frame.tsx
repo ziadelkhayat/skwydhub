@@ -5,7 +5,7 @@ import { Link, Outlet, useLocation } from "react-router";
 import { useTheme } from "next-themes";
 import {
   RiArchive2Line, RiCustomerService2Line, RiMegaphoneLine, RiStore2Line, RiBarChartBoxLine, RiBookOpenLine, RiComputerLine, RiGroupLine, RiHome2Line, RiLayoutGridLine, RiLogoutBoxRLine,
-  RiMenuLine, RiMoonLine, RiMore2Fill, RiSettings5Line, RiShoppingBag3Line, RiSunLine, RiGlobalLine, RiApps2Line, RiTeamLine,
+  RiMenuLine, RiMoonLine, RiMore2Fill, RiSettings5Line, RiShoppingBag3Line, RiSunLine, RiGlobalLine, RiApps2Line, RiTeamLine, RiCalendarEventLine, RiUserLine, RiBankCardLine,
 } from "@remixicon/react";
 import { useAuth } from "@/lib/auth-context";
 import { Button } from "@/portal/dashboard/src/components/Button";
@@ -34,6 +34,7 @@ const NAV: { title?: string; items: Item[] }[] = [
   ] },
   { title: "Business", items: [
     { name: "Customers", href: "/customers", icon: RiGroupLine },
+    { name: "Reservations", href: "/reservations", icon: RiCalendarEventLine },
     { name: "Team", href: "/team/time-clock", icon: RiTeamLine, match: "/team" },
     { name: "Marketing", href: "/marketing/promotions", icon: RiMegaphoneLine, match: "/marketing" },
     { name: "Settings", href: "/settings/general", icon: RiSettings5Line, match: "/settings" },
@@ -106,6 +107,8 @@ function UserMenu({ children, align = "start" }: { children: ReactNode; align?: 
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
+          <DropdownMenuItem asChild><Link to="/account"><RiUserLine className="size-4 shrink-0" aria-hidden="true" />Account</Link></DropdownMenuItem>
+          <DropdownMenuItem asChild><Link to="/subscription"><RiBankCardLine className="size-4 shrink-0" aria-hidden="true" />Subscription</Link></DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void signOut()}><RiLogoutBoxRLine className="size-4 shrink-0" aria-hidden="true" />Sign out</DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>

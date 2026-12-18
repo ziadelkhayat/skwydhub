@@ -23,7 +23,7 @@ const meta = (displayName: string, className = "text-left") => ({ displayName, c
 const strong = (s?: string | number | null) => <span className="font-medium text-gray-900 dark:text-gray-50">{s || "—"}</span>;
 const onOff = (on: boolean, a = "Active", b = "Inactive") => <Badge variant={on ? "success" : "neutral"}>{on ? a : b}</Badge>;
 
-export const SettingsLayout = () => <Section title="Settings" tabs={[["/settings/general", "General"], ["/settings/brands", "Brands"], ["/settings/stores", "Stores"], ["/settings/users", "Users"], ["/settings/roles", "Roles"], ["/settings/devices", "Devices"], ["/settings/zones", "Delivery zones"], ["/settings/charges", "Charges"], ["/settings/taxes", "Taxes"], ["/settings/payments", "Payment methods"], ["/settings/applications", "Applications"]]} />;
+export const SettingsLayout = () => <Section title="Settings" tabs={[["/settings/general", "General"], ["/settings/brands", "Brands"], ["/settings/stores", "Stores"], ["/settings/users", "Users"], ["/settings/roles", "Roles"], ["/settings/devices", "Devices"], ["/settings/zones", "Delivery zones"], ["/settings/charges", "Charges"], ["/settings/taxes", "Taxes"], ["/settings/payments", "Payment methods"], ["/settings/reasons", "Reasons"], ["/settings/tags", "Tags"], ["/settings/currency", "Currency"], ["/settings/kitchen-flows", "Kitchen flows"], ["/settings/applications", "Applications"]]} />;
 
 const ZONES: string[] = (() => { try { return (Intl as any).supportedValuesOf("timeZone"); } catch { return ["Asia/Beirut", "Asia/Dubai", "Asia/Riyadh", "Europe/London", "UTC"]; } })();
 const HOURS = Array.from({ length: 13 }, (_, h) => `${String(h).padStart(2, "0")}:00`);
