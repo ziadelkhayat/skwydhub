@@ -31,7 +31,7 @@ const app = {
   users: L(() => import("./app/pages/Settings").then(m => ({ default: m.Users }))), taxes: L(() => import("./app/pages/Settings").then(m => ({ default: m.Taxes }))),
   payments: L(() => import("./app/pages/Settings").then(m => ({ default: m.Payments }))),
   devices: L(() => import("./app/pages/Devices").then(m => ({ default: m.Devices }))), device: L(() => import("./app/pages/Devices").then(m => ({ default: m.Device }))),
-  zones: L(() => import("./app/pages/Zones")), brand: L(() => import("./app/pages/Brand")),
+  zones: L(() => import("./app/pages/Zones")), callCenter: L(() => import("./app/pages/CallCenter")), brand: L(() => import("./app/pages/Brand")),
   brands: L(() => import("./app/pages/Setup").then(m => ({ default: m.Brands }))), roles: L(() => import("./app/pages/Setup").then(m => ({ default: m.Roles }))), charges: L(() => import("./app/pages/Setup").then(m => ({ default: m.Charges }))),
   suppliers: L(() => import("./app/pages/Setup").then(m => ({ default: m.Suppliers }))), warehouses: L(() => import("./app/pages/Setup").then(m => ({ default: m.Warehouses }))),
   invDocs: L(() => import("./app/pages/InvDocs").then(m => ({ default: m.DocList }))), invDoc: L(() => import("./app/pages/InvDocs").then(m => ({ default: m.Doc }))), giftCards: L(() => import("./app/pages/Marketing").then(m => ({ default: m.GiftCards }))),
@@ -109,6 +109,7 @@ export default function PortalApp() {
                 <Route path="gift-cards" element={<P c={app.giftCards} />} />
                 <Route path="loyalty" element={<P c={app.loyalty} />} />
               </Route>
+              <Route path="call-center" element={<P c={app.callCenter} />} />
               <Route path="channels" element={<P c={app.channels} />} />
               <Route path="channels/:store/:code" element={<P c={app.channel} />} />
               <Route path="catalog/items/:id" element={<P c={app.item} />} />
