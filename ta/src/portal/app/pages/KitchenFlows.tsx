@@ -1,6 +1,7 @@
 // Settings → Kitchen flows: the kitchen display's stations (settings "kitchen_flows"). A station takes the items of some categories
 // (none = every item) in some stores (none = every store); each KDS device picks its station on its own screen. A ticket's clock
 // turns amber, then red, after the minutes set here. Same as the previous back office (skwyd/pages/KitchenFlows.tsx).
+import { PickMany } from "../ui/PickMany";
 import { useState } from "react";
 import { RiCloseLine, RiDeleteBinLine } from "@remixicon/react";
 import { useAuth } from "@/lib/auth-context";
@@ -10,7 +11,7 @@ import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Button } from "@/portal/dashboard/src/components/Button";
 import { Card } from "@/portal/dashboard/src/components/Card";
 import { Input } from "@/portal/dashboard/src/components/Input";
-import { AddOne, Block, Err } from "../ui/Sections";
+import { Block, Err } from "../ui/Sections";
 import { Fld } from "./Team";
 
 type St = { id: string; name: string; categoryIds: string[]; branchIds: string[] };
@@ -62,10 +63,10 @@ export default function KitchenFlows() {
               <Card key={x.id} className="space-y-4 p-4">
                 <div className="flex items-end gap-3"><div className="flex-1"><Fld l="Name"><Input disabled={!admin} value={x.name} placeholder="e.g. Grill" onChange={e => upd(i, { name: e.target.value })} /></Fld></div>
                   {admin && <Button variant="ghost" aria-label="Delete station" className="p-2 text-red-600 dark:text-red-500" onClick={() => set(c => ({ ...c, stations: c.stations.filter((_, j) => j !== i) }))}><RiDeleteBinLine className="size-4" aria-hidden="true" /></Button>}</div>
-                <Fld l="Categories"><div className="space-y-2"><Chips ids={x.categoryIds} names={catName} none="Every item" dis={!admin} onDrop={id => upd(i, { categoryIds: x.categoryIds.filter(z => z !== id) })} />
-                  {admin && <AddOne opts={cats.filter(c => !x.categoryIds.includes(c.id)).map(c => [c.id, catName[c.id]] as [string, string])} ph="Choose a category" label="Add" onAdd={id => upd(i, { categoryIds: [...x.categoryIds, id] })} />}</div></Fld>
-                <Fld l="Stores"><div className="space-y-2"><Chips ids={x.branchIds} names={brName} none="Every store" dis={!admin} onDrop={id => upd(i, { branchIds: x.branchIds.filter(z => z !== id) })} />
-                  {admin && <AddOne opts={brs.filter(b => !x.branchIds.includes(b.id)).map(b => [b.id, String(b.name)] as [string, string])} ph="Choose a store" label="Add" onAdd={id => upd(i, { branchIds: [...x.branchIds, id] })} />}</div></Fld>
+                <Fld l="Categories"><div className="space-y-2">{!admin && <Chips ids={x.categoryIds} names={catName} none="Every item" dis={!admin} onDrop={id => upd(i, { categoryIds: x.categoryIds.filter(z => z !== id) })} />}
+                  {admin && <PickMany opts={cats.map(c => [c.id, catName[c.id]] as [string, string])} value={x.categoryIds} ph="Every item (choose categories)" onAdd={id => upd(i, { categoryIds: [...x.categoryIds, id] })} onRemove={id => upd(i, { categoryIds: x.categoryIds.filter(z => z !== id) })} />}</div></Fld>
+                <Fld l="Stores"><div className="space-y-2">{!admin && <Chips ids={x.branchIds} names={brName} none="Every store" dis={!admin} onDrop={id => upd(i, { branchIds: x.branchIds.filter(z => z !== id) })} />}
+                  {admin && <PickMany opts={brs.map(b => [b.id, String(b.name)] as [string, string])} value={x.branchIds} ph="Every store (choose stores)" onAdd={id => upd(i, { branchIds: [...x.branchIds, id] })} onRemove={id => upd(i, { branchIds: x.branchIds.filter(z => z !== id) })} />}</div></Fld>
               </Card>))}</div>}
         </Block>
       </div>

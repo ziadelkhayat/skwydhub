@@ -3,6 +3,7 @@
 // maximum levels per store or warehouse, what it's made of (produced items) and the items that use it; the supplier's items.
 // Supplier links are kept in settings "supplier_items" ({ links: [{ supplierId, itemId, packName, packSize, packCost }] }) and
 // levels in settings "inv_levels" ({ levels: { itemId: { place: { min, par, max } } } }), as before.
+import { PickMany } from "../ui/PickMany";
 import { RecordHead, RecordTabs } from "../ui/Record";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -18,7 +19,7 @@ import { Label } from "@/portal/dashboard/src/components/Label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/portal/dashboard/src/components/Select";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRoot, TableRow } from "@/portal/dashboard/src/components/Table";
 import { EditDrawer } from "../ui/EditDrawer";
-import { AddOne, Block, Err, Ingredients, None } from "../ui/Sections";
+import { Block, Err, Ingredients, None } from "../ui/Sections";
 import { delInvItem, invCats, invItemFields, n2, SUPPLIER_FIELDS } from "../invdocs-lib";
 
 const live = (r: Row) => !r.deleted;
@@ -33,8 +34,9 @@ function SupLinks({ side, id, items, sups, all }: { side: "item" | "sup"; id: st
   const run = async (f: () => Promise<void>) => { setErr(""); try { await f(); } catch { setErr("Couldn't save. Only the owner or an admin can change this."); } };
   return (
     <Block title={side === "item" ? "Suppliers" : "Inventory items"} desc={side === "item" ? "Who you buy this from. Set the pack each supplier sells it in, so purchase orders round up to whole packs." : "What you buy from this supplier, with the pack they sell each in."}>
-      <div className="mb-4"><AddOne opts={opts.filter(([v]) => !mine.some(l => (side === "item" ? l.supplierId : l.itemId) === v))} ph={side === "item" ? "Choose a supplier" : "Choose an inventory item"} label="Add"
-        onAdd={v => run(() => saveLinks([...all, side === "item" ? { supplierId: v, itemId: id } : { supplierId: id, itemId: v }]))} /></div>
+      <div className="mb-4"><PickMany opts={opts} value={mine.map(l => side === "item" ? l.supplierId : l.itemId)} ph={side === "item" ? "Choose suppliers" : "Choose inventory items"}
+        onAdd={v => run(() => saveLinks([...all, side === "item" ? { supplierId: v, itemId: id } : { supplierId: id, itemId: v }]))}
+        onRemove={v => run(() => saveLinks(all.filter(l => !(side === "item" ? l.itemId === id && l.supplierId === v : l.supplierId === id && l.itemId === v))))} /></div>
       {!mine.length ? <None t={side === "item" ? "No suppliers yet." : "No items yet."} /> :
         <TableRoot><Table>
           <TableHead><TableRow><TableHeaderCell>{side === "item" ? "Supplier" : "Item"}</TableHeaderCell><TableHeaderCell>Pack</TableHeaderCell><TableHeaderCell className="text-right"><span className="sr-only">Actions</span></TableHeaderCell></TableRow></TableHead>

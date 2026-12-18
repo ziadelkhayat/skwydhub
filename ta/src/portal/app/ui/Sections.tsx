@@ -1,13 +1,13 @@
 // Pieces shared by the item and option pages: titled blocks laid out as the Tremor Dashboard template's settings
-// sections, a pick-and-add row, a remove button and the ingredients table (ingredients [{ itemId, qty }], qty in the
+// sections, a remove button and the ingredients table (ingredients [{ itemId, qty }], qty in the
 // ingredient unit; cost = qty ÷ factor × the inventory item's cost).
-import { useContext, useState } from "react";
+import { PickMany } from "./PickMany";
+import { useContext } from "react";
 import { FlatCtx } from "./record-lib";
-import { RiAddLine, RiDeleteBinLine } from "@remixicon/react";
+import { RiDeleteBinLine } from "@remixicon/react";
 import type { Row } from "@/lib/db";
 import { Button } from "@/portal/dashboard/src/components/Button";
 import { Input } from "@/portal/dashboard/src/components/Input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/portal/dashboard/src/components/Select";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRoot, TableRow } from "@/portal/dashboard/src/components/Table";
 import { money } from "../lib";
 import { byName, live } from "../catalog-lib";
@@ -33,37 +33,21 @@ export function Block({ title, desc, act, children }: { title: string; desc: str
 export const None = ({ t }: { t: string }) => <p className="rounded-md border border-dashed border-gray-300 p-6 text-center text-sm text-gray-500 dark:border-gray-700">{t}</p>;
 export const Err = ({ t }: { t: string }) => t ? <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-500">{t}</p> : null;
 
-/** a Select plus an Add button: picks one more from the list */
-export function AddOne({ opts, ph, label, onAdd, extra }: { opts: [string, string][]; ph: string; label: string; onAdd: (id: string) => Promise<void> | void; extra?: React.ReactNode }) {
-  const [v, setV] = useState("");
-  return (
-    <>
-      <Select value={v} onValueChange={setV} disabled={!opts.length}>
-        <SelectTrigger className="w-full sm:w-64" aria-label={ph}><SelectValue placeholder={opts.length ? ph : "Nothing more to add"} /></SelectTrigger>
-        <SelectContent>{opts.map(([id, n]) => <SelectItem key={id} value={id}>{n}</SelectItem>)}</SelectContent>
-      </Select>
-      {extra}
-      <Button variant="secondary" className="gap-2" disabled={!v} onClick={async () => { await onAdd(v); setV(""); }}><RiAddLine className="-ml-1 size-4" aria-hidden="true" />{label}</Button>
-    </>
-  );
-}
 export const Remove = ({ what, onClick }: { what: string; onClick: () => void }) =>
   <Button variant="ghost" aria-label={"Remove " + what} onClick={onClick} className="p-1.5"><RiDeleteBinLine className="size-4 text-red-600 dark:text-red-500" aria-hidden="true" /></Button>;
 
 export function Ingredients({ p, inv, save, what = "item" }: { p: Row; inv: Row[]; what?: string; save: (d: Record<string, any>) => Promise<void> }) {
-  const ings: any[] = p.ingredients || [], [qty, setQty] = useState("");
+  const ings: any[] = p.ingredients || [];
   const item = (iid: string) => inv.find(x => x.id === iid);
   const unit = (it?: Row) => String(it?.ingredientUnit || it?.storageUnit || "");
   const lineCost = (g: any) => { const it = item(g.itemId); return it ? (+g.qty || 0) / (+it.factor || 1) * (+it.cost || 0) : 0; };
-  const add = inv.filter(x => live(x) && !ings.some(g => g.itemId === x.id)).sort(byName).map(x => [x.id, `${x.name}${unit(x) ? ` (${unit(x)})` : ""}`] as [string, string]);
+  const add = inv.filter(x => live(x) || ings.some(g => g.itemId === x.id)).sort(byName).map(x => [x.id, `${x.name}${unit(x) ? ` (${unit(x)})` : ""}`] as [string, string]);
   const total = ings.reduce((a, g) => a + lineCost(g), 0);
   return (
     <Block title="Ingredients" desc={p.costingMethod === "fixed" ? `What one ${what} uses from inventory. Stock goes down by these amounts when it's sold (its cost is fixed in its details).` : `What one ${what} uses from inventory, in each ingredient's unit. Stock goes down by these amounts when it's sold, and they make its cost.`}>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <AddOne opts={add} ph="Choose an inventory item" label="Add ingredient"
-          extra={<Input type="number" min={0} step="any" inputMode="decimal" placeholder="Quantity" aria-label="Quantity" value={qty} onChange={e => setQty(e.target.value)} className="w-full sm:w-28" />}
-          onAdd={async iid => { await save({ ingredients: [...ings, { itemId: iid, qty: Math.max(0, +qty || 0) }] }); setQty(""); }} />
-      </div>
+      <div className="mb-4"><PickMany opts={add} value={ings.map(g => g.itemId)} ph="Choose ingredients"
+        onAdd={iid => save({ ingredients: [...ings, { itemId: iid, qty: 0 }] })} onRemove={iid => save({ ingredients: ings.filter(g => g.itemId !== iid) })} />
+        {ings.some(g => !+g.qty) && <p className="mt-2 text-xs text-gray-500">Enter how much of each one is used in the Quantity column.</p>}</div>
       {!ings.length ? <None t={`No ingredients on this ${what}.`} /> : (
         <TableRoot><Table>
           <TableHead><TableRow><TableHeaderCell>Ingredient</TableHeaderCell><TableHeaderCell className="text-right">Quantity</TableHeaderCell><TableHeaderCell className="text-right">Cost</TableHeaderCell><TableHeaderCell /></TableRow></TableHead>

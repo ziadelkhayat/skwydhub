@@ -2,6 +2,7 @@
 // the item's details, its cost against its price, then its modifiers and ingredients, or a combo's choices.
 // Saved on the item as the old back office did: modifiers [{ modifierId, min, max, free }], ingredients [{ itemId, qty }]
 // (qty in the ingredient unit), combo { groups: [{ id, name, pick, items: [{ productId, extra }] }] }.
+import { PickMany } from "../ui/PickMany";
 import { RecordHead, RecordTabs } from "../ui/Record";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -17,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRoot, TableRow } from "@/portal/dashboard/src/components/Table";
 import { EditDrawer } from "../ui/EditDrawer";
 import { Allergens, Nutrition, Tags } from "../ui/Extras";
-import { AddOne, Block, Err, Ingredients, None, Remove } from "../ui/Sections";
+import { Block, Err, Ingredients, None, Remove } from "../ui/Sections";
 import { byName, int, live } from "../catalog-lib";
 import { money } from "../lib";
 import { itemFields, comboFields, nextSku, restoreItem, skuTaken } from "../catalog-lib";
@@ -91,10 +92,10 @@ function Modifiers({ p, mods, options, save }: { p: Row; mods: Row[]; options: R
     setBad(""); if (n[k] !== (links[i][k] ?? 0)) void save({ modifiers: links.map((x, j) => j === i ? n : x) });
   };
   const move = (i: number, d: number) => { const l = [...links], j = i + d; [l[i], l[j]] = [l[j], l[i]]; void save({ modifiers: l }); };
-  const add = mods.filter(m => live(m) && !links.some(l => l.modifierId === m.id)).sort(byName).map(m => [m.id, String(m.name)] as [string, string]);
   return (
     <Block title="Modifiers" desc="Choices the cashier asks for this item, like sauces or sizes. Minimum and maximum set how many options can be picked; free ones cost nothing.">
-      <div className="mb-4 flex flex-wrap items-center gap-2"><AddOne opts={add} ph="Choose a modifier" label="Add modifier" onAdd={mid => save({ modifiers: [...links, { modifierId: mid, min: 0, max: 1, free: 0 }] })} /></div>
+      <div className="mb-4"><PickMany opts={mods.filter(m => live(m) || links.some(l => l.modifierId === m.id)).sort(byName).map(m => [m.id, String(m.name)] as [string, string])} value={links.map(l => l.modifierId)} ph="Choose modifiers"
+        onAdd={mid => save({ modifiers: [...links, { modifierId: mid, min: 0, max: 1, free: 0 }] })} onRemove={mid => save({ modifiers: links.filter(l => l.modifierId !== mid) })} /></div>
       {!links.length ? <None t="No modifiers on this item." /> : (
         <TableRoot><Table>
           <TableHead><TableRow><TableHeaderCell>Modifier</TableHeaderCell><TableHeaderCell className="text-right">Minimum</TableHeaderCell><TableHeaderCell className="text-right">Maximum</TableHeaderCell><TableHeaderCell className="text-right">Free</TableHeaderCell><TableHeaderCell /></TableRow></TableHead>
@@ -131,8 +132,7 @@ function Combo({ p, products, cats, save }: { p: Row; products: Row[]; cats: Row
     <Block title="Combo choices" desc="Groups such as Burger, Side and Drink. The cashier picks the set number of items in each group; an item can add an extra to the combo's price. A group with one item and one pick is included without asking."
       act={<Button variant="secondary" className="gap-2" onClick={() => put([...groups, { id: newId("cg"), name: groups.length ? "Choice " + (groups.length + 1) : "Main", pick: 1, items: [] }])}><RiAddLine className="-ml-1 size-4" aria-hidden="true" />Add group</Button>}>
       {!groups.length ? <None t="No choices yet. A combo without choices can't be sold." /> : <div className="space-y-6">{groups.map((g, i) => {
-        const have = new Set(g.items.map(x => x.productId));
-        const opts = offer.filter(x => !have.has(x.id)).sort(byName).map(x => [x.id, `${x.name}${cat(x) ? ` · ${cat(x)}` : ""}`] as [string, string]);
+        const opts = offer.slice().sort(byName).map(x => [x.id, `${x.name}${cat(x) ? ` · ${cat(x)}` : ""}`] as [string, string]);
         return (
           <Card key={g.id} className="p-4">
             <div className="flex flex-wrap items-end gap-3">
@@ -159,7 +159,8 @@ function Combo({ p, products, cats, save }: { p: Row; products: Row[]; cats: Row
                   </TableRow>); })}
                 </TableBody>
               </Table></TableRoot>)}
-            <div className="mt-4 flex flex-wrap items-center gap-2"><AddOne opts={opts} ph="Choose an item" label="Add item" onAdd={pid => upd(i, { items: [...g.items, { productId: pid, extra: 0 }] })} /></div>
+            <div className="mt-4"><PickMany opts={[...g.items.filter(x => !opts.some(o => o[0] === x.productId)).map(x => [x.productId, label(x.productId)] as [string, string]), ...opts]} value={g.items.map(x => x.productId)} ph="Choose items"
+              onAdd={pid => upd(i, { items: [...g.items, { productId: pid, extra: 0 }] })} onRemove={pid => upd(i, { items: g.items.filter(x => x.productId !== pid) })} /></div>
             {g.items.length === 1 && (g.pick || 1) === 1 && <p className="mt-2 text-xs text-gray-500">One item: it's always included, the cashier isn't asked.</p>}
           </Card>); })}</div>}
       <p className="mt-4 text-xs text-gray-500">An item picked comes off stock with its own ingredients, as if sold alone. Its modifiers are asked on the POS after the choices.</p>
