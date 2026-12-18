@@ -47,7 +47,7 @@ const hm12 = (t: string, tz: string) => { const w = wall(t, tz); return (w.h % 1
 const tablesAt = (s: S, b: string) => (((s.settings.find(x => x.id === "tables") || {}) as any)[b] || []).map((t: any) => ({ name: String(t?.name || "").trim(), section: t?.section || "", seats: +t?.seats || 0 })).filter((t: any) => t.name) as { name: string; section: string; seats: number }[];
 export default function Reservations() {
   const s = useS(["reservations", "branches", "brands", "settings"]), { staff } = useAuth();
-  const [day, setDay] = useState(""), [tab, setTab] = useState("booked"), [br, setBr] = useState(""), [brand, setBrand] = useState(""), [q, setQ] = useState(""), [form, setForm] = useState<Row | null | undefined>(undefined), [cfgOpen, setCfgOpen] = useState(false), D = useDeleted({ col: "reservations", what: "reservations" });
+  const [day, setDay] = useState(""), [tab, setTab] = useState("booked"), [br, setBr] = useState(""), [brand, setBrand] = useState(""), [q, setQ] = useState(""), [form, setForm] = useState<Row | null | undefined>(undefined), [cfgOpen, setCfgOpen] = useState(false), D = useDeleted({ col: "reservations", what: "reservations", name: r => String(r.customerName || r.phone || "Guest") + " · " + (+r.party || 0) + " guests", sub: r => (r.at ? new Date(r.at).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "") + (r.phone && r.customerName ? " · " + r.phone : "") });
   if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const tz = tzOf(s.settings.find(x => x.id === "company")), d = day || today(tz);
   const stores = s.branches.filter(b => live(b) && b.active !== false && (!brand || b.brandId === brand)), qq = q.trim().toLowerCase();
@@ -58,7 +58,7 @@ export default function Reservations() {
   const n = (k: string) => ofDay.filter(r => inTab(r, k)).length, guests = (k: string) => ofDay.filter(r => inTab(r, k)).reduce((a, r) => a + (+r.party || 0), 0);
   const rows = ofDay.filter(r => inTab(r, tab)).sort((a, b) => String(a.at).localeCompare(String(b.at)));
   const setStatus = async (r: Row, status: string) => { try { await put("reservations", r.id, { status }); toast(STATUS[status][0] + ": " + (r.customerName || "the booking")); } catch { toast("Couldn't save.", "error"); } };
-  const nDel = s.reservations.filter(r => r.deleted && wall(r.at, tz).date === d).length;
+  const gone = s.reservations.filter(r => r.deleted).sort((a, b) => String(b.at).localeCompare(String(a.at)));
   const walk = ofDay.filter(isWalkin), d0 = +dayStart(d, tz), d1 = +dayStart(addDay(d, 1), tz), wAvg = avgWait(walk, null, d0, d1);
   const told = walk.filter(r => r.status === "seated" && r.quoted != null), tAvg = told.length ? Math.round(told.reduce((a, r) => a + +r.quoted, 0) / told.length) : null;
   const storeName = (id: string) => s.branches.find(b => b.id === id)?.name || "—";
@@ -70,7 +70,7 @@ export default function Reservations() {
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="secondary" onClick={() => setCfgOpen(true)} className="gap-2"><RiGlobalLine className="-ml-1 size-4" aria-hidden="true" />Online booking{bookCfg(s).online ? <Badge variant="success" className="ms-1">On</Badge> : null}</Button>
             {!D.on && <Button type="button" onClick={() => setForm(null)} className="gap-2"><RiAddLine className="-ml-1 size-4" aria-hidden="true" />New reservation</Button>}</div></div>
-        {D.button(nDel)}
+        {D.button(gone)}
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
           <div className="flex items-center gap-1.5">
             <Button type="button" variant="secondary" aria-label="Day before" className="size-9 p-0" onClick={() => setDay(addDay(d, -1))}><RiArrowLeftSLine className="size-5" aria-hidden="true" /></Button>

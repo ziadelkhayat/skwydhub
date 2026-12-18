@@ -82,7 +82,7 @@ function KbPage() {
   return (
     <>
       <div className="space-y-3">
-        {del.button(gone.length)}
+        {del.button(gone)}
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
           {del.on ? <span /> : <SegTabs value={tab} onChange={setTab} items={[["active", `Active (${act.length})`], ["archived", `Archived (${arc.length})`]]} />}
           <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center"><Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} />

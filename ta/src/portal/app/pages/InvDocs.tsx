@@ -120,7 +120,7 @@ function List({ route, K, s }: { route: string; K: K; s: S }) {
         <div className="max-w-2xl"><h2 className="font-semibold text-gray-900 dark:text-gray-50">{K.kind === "production" || K.kind === "purchase" && !K.po ? K.plural : K.plural === K.title ? K.title + "s" : K.plural}</h2><p className="mt-1 text-sm leading-6 text-gray-500">{K.intro}</p></div>
         <div className="flex gap-2"><Button variant="secondary" onClick={exportDocs} disabled={!all0.length}>Export</Button>
           <Button className="gap-2" onClick={() => { if (K.kind === "cost") void nav(`/inventory/${route}/new`); else setNw(true); }}><RiAddLine className="-ml-1 size-4" aria-hidden="true" />New {K.kind === "purchase" && !K.po ? "purchase" : K.title.toLowerCase()}</Button></div>
-        <div className="w-full">{del.button(s.inv_docs.filter(d => docOf(K)(d) && !!d.deleted).length)}</div>
+        <div className="w-full">{del.button(s.inv_docs.filter(d => docOf(K)(d) && !!d.deleted))}</div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Searchbar type="search" placeholder="Search reference, place, supplier..." className="w-full sm:w-72" value={q} onChange={e => setQ(e.target.value)} />

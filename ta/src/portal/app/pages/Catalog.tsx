@@ -63,7 +63,7 @@ export function Items() {
   ];
   return (
     <>
-      <Head title="Items" desc="The products you sell. Open an item for its modifiers and ingredients." onNew={del1.on ? undefined : () => setEdit("new")} label="Add item" view={del1.button(((items ? items.filter(p => p.deleted && !p.combo && !(items.some(x => x.deleted && (x.variants || []).some((v: any) => v.productId === p.id)))) : null) || []).length)} />
+      <Head title="Items" desc="The products you sell. Open an item for its modifiers and ingredients." onNew={del1.on ? undefined : () => setEdit("new")} label="Add item" view={del1.button(((items ? items.filter(p => p.deleted && !p.combo && !(items.some(x => x.deleted && (x.variants || []).some((v: any) => v.productId === p.id)))) : null) || []))} />
       <ListTable columns={del1.cols(columns)} data={del1.on ? (items ? items.filter(p => p.deleted && !p.combo && !(items.some(x => x.deleted && (x.variants || []).some((v: any) => v.productId === p.id)))) : null) : rows} search="name" searchPlaceholder="Search items..." exportName="Items" onRowClick={del1.on ? undefined : r => nav("/catalog/items/" + r.id)}
         filters={[{ column: "category", title: "Category", type: "checkbox", options: cats.filter(live).map(c => ({ label: String(c.name), value: String(c.name) })) }]}
         empty={del1.empty("No items yet. Add your first item.")} />
@@ -88,7 +88,7 @@ export function Combos() {
   ];
   return (
     <>
-      <Head title="Combos" desc="Sets of items sold together for one price, with choices in each group." onNew={del2.on ? undefined : () => setEdit("new")} label="Add combo" view={del2.button(((items ? items.filter(p => p.deleted && !!p.combo) : null) || []).length)} />
+      <Head title="Combos" desc="Sets of items sold together for one price, with choices in each group." onNew={del2.on ? undefined : () => setEdit("new")} label="Add combo" view={del2.button(((items ? items.filter(p => p.deleted && !!p.combo) : null) || []))} />
       <ListTable columns={del2.cols(columns)} data={del2.on ? (items ? items.filter(p => p.deleted && !!p.combo) : null) : rows} search="name" searchPlaceholder="Search combos..." exportName="Combos" onRowClick={del2.on ? undefined : r => nav("/catalog/items/" + r.id)}
         empty={del2.empty("No combos yet.")} />
       <EditDrawer col="products" row={edit} fields={comboFields(cats, groups)} title="Combo" idPrefix="pro" onClose={() => setEdit(null)}
@@ -111,7 +111,7 @@ export function Categories() {
   ];
   return (
     <>
-      <Head title="Categories" desc="Group your items into categories for the menu, the POS and reports." onNew={del3.on ? undefined : () => setEdit("new")} label="Add category" view={del3.button(((cats ? cats.filter(c => c.deleted && !c.channel) : null) || []).length)} />
+      <Head title="Categories" desc="Group your items into categories for the menu, the POS and reports." onNew={del3.on ? undefined : () => setEdit("new")} label="Add category" view={del3.button(((cats ? cats.filter(c => c.deleted && !c.channel) : null) || []))} />
       <ListTable columns={del3.cols(columns)} data={del3.on ? (cats ? cats.filter(c => c.deleted && !c.channel) : null) : rows} search="name" searchPlaceholder="Search categories..." exportName="Categories" onRowClick={del3.on ? undefined : setEdit} empty={del3.empty("No categories yet.")} />
       <EditDrawer col="categories" row={edit} title="Category" onClose={() => setEdit(null)}
         fields={[{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" }, { k: "reference", l: "Reference" }]}
@@ -134,7 +134,7 @@ export function Modifiers() {
   ];
   return (
     <>
-      <Head title="Modifiers" desc="Extras and choices for items, like sauces or sizes. Open a modifier for its options." onNew={del4.on ? undefined : () => setEdit("new")} label="Add modifier" view={del4.button(((mods ? mods.filter(m => m.deleted) : null) || []).length)} />
+      <Head title="Modifiers" desc="Extras and choices for items, like sauces or sizes. Open a modifier for its options." onNew={del4.on ? undefined : () => setEdit("new")} label="Add modifier" view={del4.button(((mods ? mods.filter(m => m.deleted) : null) || []))} />
       <ListTable columns={del4.cols(columns)} data={del4.on ? (mods ? mods.filter(m => m.deleted) : null) : rows} search="name" searchPlaceholder="Search modifiers..." exportName="Modifiers" onRowClick={del4.on ? undefined : r => nav("/catalog/modifiers/" + r.id)} empty={del4.empty("No modifiers yet.")} />
       <EditDrawer col="modifiers" row={edit} title="Modifier" fields={modifierFields} onClose={() => setEdit(null)} onSaved={(id, isNew) => isNew && nav("/catalog/modifiers/" + id)}
         check={d => (mods || []).some(x => live(x) && String(x.name).toLowerCase() === String(d.name).trim().toLowerCase()) ? "Another modifier has this name." : undefined} />
@@ -156,7 +156,7 @@ export function Variants() {
   ];
   return (
     <>
-      <Head title="Variants" desc="Sets of versions an item can come in, like Size: Small, Medium, Large. Use them from an item's page." onNew={del5.on ? undefined : () => setEdit("new")} label="Add variant set" view={del5.button(((sets ? sets.filter(x => x.deleted) : null) || []).length)} />
+      <Head title="Variants" desc="Sets of versions an item can come in, like Size: Small, Medium, Large. Use them from an item's page." onNew={del5.on ? undefined : () => setEdit("new")} label="Add variant set" view={del5.button(((sets ? sets.filter(x => x.deleted) : null) || []))} />
       <ListTable columns={del5.cols(columns)} data={del5.on ? (sets ? sets.filter(x => x.deleted) : null) : rows} search="name" searchPlaceholder="Search variants..." exportName="Variants" onRowClick={del5.on ? undefined : setEdit} empty={del5.empty("No variant sets yet.")} />
       <EditDrawer col="variant_sets" row={edit} title="Variant set" idPrefix="vs" fields={variantSetFields} onClose={() => setEdit(null)}
         check={(d, id) => (sets || []).some(x => live(x) && x.id !== id && String(x.name).toLowerCase() === String(d.name).trim().toLowerCase()) ? "Another variant set has this name." : undefined}

@@ -31,7 +31,7 @@ let CO: string | null = null;
 const company = async () => { if (CO) return CO; const r = await sb.rpc("skwyd_company"); if (r.error || !r.data) throw r.error || new Error("no company"); return CO = r.data as string; };
 
 export default function StaffDocs() {
-  const s = useS(["staff_docs", "users", "settings"]), del = useDeleted({ col: "staff_docs", what: "documents" });
+  const s = useS(["staff_docs", "users", "settings"]), del = useDeleted({ col: "staff_docs", what: "documents", name: d => String(d.docType || "Document") + " · " + String(s?.users.find(u => u.id === d.employeeId)?.name || "—"), sub: d => [d.number, d.expiresOn ? "expires " + String(d.expiresOn).slice(0, 10) : ""].filter(Boolean).join(" · ") });
   const [tab, setTab] = useState("expiring"), [form, setForm] = useState<Row | null | undefined>(undefined), [setOpen, setSetOpen] = useState(false), [onb, setOnb] = useState<Row | null>(null), [err, setErr] = useState("");
   if (!s) return <p className="text-sm text-gray-500">Loading…</p>;
   const st = { ...DEF, ...((s.settings.find(x => x.id === "staff_docs_settings") as any) || {}) };
@@ -45,7 +45,7 @@ export default function StaffDocs() {
   const Emp = ({ u }: { u?: Row }) => <><span className="block font-medium text-gray-900 dark:text-gray-50">{u?.name || "—"}</span><span className="text-xs text-gray-500">{u?.jobTitle || ""}</span></>;
   return (
     <>
-      <div className="mb-4">{del.button(gone.length)}</div>
+      <div className="mb-4">{del.button(gone)}</div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         {del.on ? <span /> :
           <Tabs value={tab} onValueChange={setTab}><TabsList variant="solid">{[["expiring", `Expiring & expired (${alert.length})`], ["all", "All documents"], ["compliance", "Compliance"], ["onboarding", "Onboarding"]].map(([k, l]) => <TabsTrigger key={k} value={k}>{l}</TabsTrigger>)}</TabsList></Tabs>}

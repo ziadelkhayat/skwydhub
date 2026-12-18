@@ -42,7 +42,7 @@ export default function Tasks() {
   const toggle = async (t: Row) => { const done = t.status !== "done"; setErr(""); try { await put("tasks", t.id, { status: done ? "done" : "open", doneAt: done ? isoNow() : null, doneBy: done ? who(staff) : null }); } catch { setErr("Couldn't save."); } };
   return (
     <>
-      <div className="mb-4">{del.button(gone.length)}</div>
+      <div className="mb-4">{del.button(gone)}</div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         {del.on ? <span /> :
           <Tabs value={tab} onValueChange={setTab}><TabsList variant="solid">{[["open", `Open (${n("open")})`], ["done", `Done (${n("done")})`], ["all", `All (${n("all")})`]].map(([k, l]) => <TabsTrigger key={k} value={k}>{l}</TabsTrigger>)}</TabsList></Tabs>}

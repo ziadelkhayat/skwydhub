@@ -1,6 +1,6 @@
 // Customers: the business's customers (rpc skwyd_customers, 50 a page) in the Tremor Dashboard table look,
 // with a drawer that shows the customer's figures and edits their details.
-import { DelButton, RestoreButton } from "../ui/Deleted";
+import { DelSection } from "../ui/Deleted";
 import { useEffect, useState } from "react";
 import { RiAddLine, RiArrowLeftSLine, RiArrowRightSLine } from "@remixicon/react";
 import { sb } from "@/lib/supabase";
@@ -53,7 +53,8 @@ export default function Customers() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">Customers</h1>
         <div className="flex flex-wrap gap-2">{tab !== "deleted" && <Button onClick={() => setOpen("new")} className="gap-2"><RiAddLine className="-ml-1 size-4 shrink-0" aria-hidden="true" />Add customer</Button>}</div>
-        <DelButton on={tab === "deleted"} n={gone?.length || 0} err={rErr} set={v => { setTab(v ? "deleted" : "all"); setPage(1); }} />
+        <DelSection what="customers" busy={rBusy} err={rErr} rows={gone ? gone.map(c => ({ key: c.id, name: c.name || c.phone || "—", sub: [c.name ? c.phone : "", c.email].filter(Boolean).join(" · ") })) : null}
+          onRestore={x => { const c = gone?.find(y => y.id === x.key); if (!c) return; setRBusy(c.id); setRErr(""); void restoreCust(c).catch(() => setRErr("Couldn't restore the customer.")).finally(() => setRBusy("")); }} />
       </div>
       <div className="mt-4 space-y-3 sm:mt-6 lg:mt-10">
         <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center">
@@ -65,7 +66,7 @@ export default function Customers() {
         <div className="relative overflow-hidden overflow-x-auto">
           <Table>
             <TableHead><TableRow className="border-y border-gray-200 dark:border-gray-800">
-              {["Name", "Phone", "Email", "Orders", "Last order", "Account balance", ...(tab === "deleted" ? [""] : [])].map((h, i) => <TableHeaderCell key={h} className={cx("whitespace-nowrap py-1 text-sm sm:text-xs", (i === 3 || i === 5) && "text-right")}>{h}</TableHeaderCell>)}
+              {["Name", "Phone", "Email", "Orders", "Last order", "Account balance"].map((h, i) => <TableHeaderCell key={h} className={cx("whitespace-nowrap py-1 text-sm sm:text-xs", (i === 3 || i === 5) && "text-right")}>{h}</TableHeaderCell>)}
             </TableRow></TableHead>
             <TableBody>
               {rows === null ? <TableRow><TableCell colSpan={6} className="h-24 text-center text-gray-500">Loading…</TableCell></TableRow>
@@ -78,7 +79,7 @@ export default function Customers() {
                     <TableCell className="whitespace-nowrap py-2 text-right tabular-nums text-gray-600 dark:text-gray-400">{count(c.n)}</TableCell>
                     <TableCell className="whitespace-nowrap py-2 text-gray-600 dark:text-gray-400">{day(c.last_at)}</TableCell>
                     <TableCell className={cx("whitespace-nowrap py-2 text-right tabular-nums", +c.bal < 0 ? "text-red-600 dark:text-red-500" : "text-gray-600 dark:text-gray-400")}>{money(+c.bal || 0)}</TableCell>
-                    {tab === "deleted" && <TableCell className="py-2 text-right"><RestoreButton busy={rBusy === c.id} onClick={() => { setRBusy(c.id); setRErr(""); void restoreCust(c).catch(() => setRErr("Couldn't restore them. Only the owner or an admin can.")).finally(() => setRBusy("")); }} /></TableCell>}
+                    
                   </TableRow>))}
             </TableBody>
           </Table>
