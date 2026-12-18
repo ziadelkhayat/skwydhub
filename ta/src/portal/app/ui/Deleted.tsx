@@ -1,17 +1,18 @@
-// Deleted: a "Deleted (n)" button at the top of a list switches the same list to the deleted rows, each with Restore
-// ("Back to the list" switches back). The page keeps its table; the hook (deleted-lib.tsx) gives it the rows, the extra
-// Restore column and this button.
-import { RiArrowGoBackLine, RiArrowLeftLine, RiDeleteBin2Line } from "@remixicon/react";
+// Deleted: "All" and "Deleted (n)" sections side by side under a list's title switch the same list between what still exists
+// and the deleted rows, each with Restore. The page keeps its table; the hook (deleted-lib.tsx) gives it the rows,
+// the extra Restore column and this switch.
+import { RiArrowGoBackLine } from "@remixicon/react";
 import { Button } from "@/portal/dashboard/src/components/Button";
+import { Tabs, TabsList, TabsTrigger } from "@/portal/insights/src/components/Tabs";
 
 export function DelButton({ on, n, set, err }: { on: boolean; n: number; set: (v: boolean) => void; err?: string }) {
   return (
-    <span className="inline-flex items-center gap-3">
-      {err && <span role="alert" className="text-sm text-red-600 dark:text-red-500">{err}</span>}
-      <Button variant="secondary" className="gap-1.5" onClick={() => set(!on)}>
-        {on ? <><RiArrowLeftLine className="-ml-0.5 size-4" aria-hidden="true" />Back to the list</> : <><RiDeleteBin2Line className="-ml-0.5 size-4" aria-hidden="true" />Deleted ({n})</>}
-      </Button>
-    </span>);
+    <div className="w-full">
+      <Tabs value={on ? "deleted" : "all"} onValueChange={v => set(v === "deleted")}>
+        <TabsList variant="line"><TabsTrigger value="all">All</TabsTrigger><TabsTrigger value="deleted">Deleted ({n})</TabsTrigger></TabsList>
+      </Tabs>
+      {err && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-500">{err}</p>}
+    </div>);
 }
 
 export function RestoreButton({ busy, onClick }: { busy: boolean; onClick: () => void }) {

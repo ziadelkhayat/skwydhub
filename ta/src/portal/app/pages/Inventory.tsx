@@ -39,7 +39,7 @@ export function InvItems() {
   ];
   return (
     <>
-      <Head title="Items" desc="The products you keep in stock and use as ingredients." onNew={del1.on ? undefined : () => setEdit("new")} label="Add item" extra={del1.button(((items ? items.filter(i => i.deleted) : null) || []).length)} />
+      <Head title="Items" desc="The products you keep in stock and use as ingredients." onNew={del1.on ? undefined : () => setEdit("new")} label="Add item" view={del1.button(((items ? items.filter(i => i.deleted) : null) || []).length)} />
       <ListTable columns={del1.cols(columns)} data={del1.on ? (items ? items.filter(i => i.deleted) : null) : rows} search="name" searchPlaceholder="Search name, SKU, barcode..." exportName="Inventory items" onRowClick={del1.on ? undefined : r => { void nav("/inventory/items/" + r.id); }}
         filters={[{ column: "category", title: "Category", type: "checkbox", options: catNames.map(c => ({ label: c, value: c })) }]} empty={del1.empty("No inventory items yet.")} />
       <EditDrawer col="inv_items" row={edit} fields={invItemFields(catNames)} title="Inventory item" idPrefix="inv" onClose={() => setEdit(null)} onSaved={(id, isNew) => { if (isNew) void nav("/inventory/items/" + id); }}

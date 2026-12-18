@@ -52,8 +52,8 @@ export default function Customers() {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">Customers</h1>
-        <div className="flex flex-wrap gap-2"><DelButton on={tab === "deleted"} n={gone?.length || 0} err={rErr} set={v => { setTab(v ? "deleted" : "all"); setPage(1); }} />
-          {tab !== "deleted" && <Button onClick={() => setOpen("new")} className="gap-2"><RiAddLine className="-ml-1 size-4 shrink-0" aria-hidden="true" />Add customer</Button>}</div>
+        <div className="flex flex-wrap gap-2">{tab !== "deleted" && <Button onClick={() => setOpen("new")} className="gap-2"><RiAddLine className="-ml-1 size-4 shrink-0" aria-hidden="true" />Add customer</Button>}</div>
+        <DelButton on={tab === "deleted"} n={gone?.length || 0} err={rErr} set={v => { setTab(v ? "deleted" : "all"); setPage(1); }} />
       </div>
       <div className="mt-4 space-y-3 sm:mt-6 lg:mt-10">
         <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center">

@@ -65,7 +65,7 @@ export default function Promotions() {
   ];
   return (
     <>
-      <Head title="Promotions" desc="Offers that apply by themselves when an order qualifies: free delivery, discounts, free items and bundles." onNew={del1.on ? undefined : () => setForm(null)} label="Add promotion" extra={del1.button(((sets ? list.filter(p => p.deleted) : null) || []).length)} />
+      <Head title="Promotions" desc="Offers that apply by themselves when an order qualifies: free delivery, discounts, free items and bundles." onNew={del1.on ? undefined : () => setForm(null)} label="Add promotion" view={del1.button(((sets ? list.filter(p => p.deleted) : null) || []).length)} />
       <Err t={err} />
       <ListTable columns={del1.cols(columns)} data={del1.on ? (sets ? list.filter(p => p.deleted) : null) : rows} search="name" searchPlaceholder="Search promotions..." exportName="Promotions" empty={del1.empty("No promotions yet.")}
         onRowClick={del1.on ? undefined : p => setForm(p)}

@@ -82,10 +82,11 @@ function KbPage() {
   return (
     <>
       <div className="space-y-3">
+        {del.button(gone.length)}
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
-          {del.on ? <h2 className="font-semibold text-gray-900 dark:text-gray-50">Deleted knowledge bases</h2> : <SegTabs value={tab} onChange={setTab} items={[["active", `Active (${act.length})`], ["archived", `Archived (${arc.length})`]]} />}
+          {del.on ? <span /> : <SegTabs value={tab} onChange={setTab} items={[["active", `Active (${act.length})`], ["archived", `Archived (${arc.length})`]]} />}
           <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center"><Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} />
-            {del.button(gone.length)}{!del.on && <Button type="button" onClick={() => setEd({ a: null, step: 0 })} className="gap-2"><RiAddLine className="-ml-1 size-4" aria-hidden="true" />Add new</Button>}</div>
+            {!del.on && <Button type="button" onClick={() => setEd({ a: null, step: 0 })} className="gap-2"><RiAddLine className="-ml-1 size-4" aria-hidden="true" />Add new</Button>}</div>
         </div>
         <div className="relative overflow-x-auto">
           {!rows.length ? <None t={del.on ? "No deleted knowledge bases." : tab === "archived" ? "Nothing archived." : all.length ? "Nothing matches." : "No knowledge base yet. Press Add New to make your first one."} />

@@ -67,9 +67,10 @@ export default function Reservations() {
       <Toasts />
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">Reservations</h1>
-          <div className="flex flex-wrap items-center gap-2">{D.button(nDel)}
+          <div className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="secondary" onClick={() => setCfgOpen(true)} className="gap-2"><RiGlobalLine className="-ml-1 size-4" aria-hidden="true" />Online booking{bookCfg(s).online ? <Badge variant="success" className="ms-1">On</Badge> : null}</Button>
             {!D.on && <Button type="button" onClick={() => setForm(null)} className="gap-2"><RiAddLine className="-ml-1 size-4" aria-hidden="true" />New reservation</Button>}</div></div>
+        {D.button(nDel)}
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
           <div className="flex items-center gap-1.5">
             <Button type="button" variant="secondary" aria-label="Day before" className="size-9 p-0" onClick={() => setDay(addDay(d, -1))}><RiArrowLeftSLine className="size-5" aria-hidden="true" /></Button>

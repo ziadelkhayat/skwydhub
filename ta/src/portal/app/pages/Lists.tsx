@@ -22,9 +22,9 @@ function Head({ title, desc, del, n, setDel, err }: { title: string; desc: strin
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-2xl"><h2 className="font-semibold text-gray-900 dark:text-gray-50">{del ? "Deleted " + title.toLowerCase() : title}</h2><p className="mt-1 text-sm text-gray-500">{desc}</p></div>
-        <DelButton on={del} n={n} set={setDel} />
+        <div className="max-w-2xl"><h2 className="font-semibold text-gray-900 dark:text-gray-50">{title}</h2><p className="mt-1 text-sm text-gray-500">{desc}</p></div>
       </div>
+      <div className="mt-4"><DelButton on={del} n={n} set={setDel} /></div>
       <Err t={err} />
     </>);
 }

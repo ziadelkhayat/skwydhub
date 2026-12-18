@@ -45,10 +45,11 @@ export default function StaffDocs() {
   const Emp = ({ u }: { u?: Row }) => <><span className="block font-medium text-gray-900 dark:text-gray-50">{u?.name || "—"}</span><span className="text-xs text-gray-500">{u?.jobTitle || ""}</span></>;
   return (
     <>
+      <div className="mb-4">{del.button(gone.length)}</div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {del.on ? <h2 className="font-semibold text-gray-900 dark:text-gray-50">Deleted documents</h2> :
+        {del.on ? <span /> :
           <Tabs value={tab} onValueChange={setTab}><TabsList variant="solid">{[["expiring", `Expiring & expired (${alert.length})`], ["all", "All documents"], ["compliance", "Compliance"], ["onboarding", "Onboarding"]].map(([k, l]) => <TabsTrigger key={k} value={k}>{l}</TabsTrigger>)}</TabsList></Tabs>}
-        <div className="flex flex-wrap gap-2">{del.button(gone.length)}{!del.on && <><Button variant="secondary" className="gap-2" onClick={() => setSetOpen(true)}><RiSettings3Line className="-ml-1 size-4" aria-hidden="true" />Settings</Button>
+        <div className="flex flex-wrap gap-2">{!del.on && <><Button variant="secondary" className="gap-2" onClick={() => setSetOpen(true)}><RiSettings3Line className="-ml-1 size-4" aria-hidden="true" />Settings</Button>
           <Button className="gap-2" onClick={() => setForm(null)}><RiAddLine className="-ml-1 size-4" aria-hidden="true" />Add document</Button></>}</div>
       </div>
       <Err t={err} />

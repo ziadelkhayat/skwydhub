@@ -42,10 +42,11 @@ export default function Tasks() {
   const toggle = async (t: Row) => { const done = t.status !== "done"; setErr(""); try { await put("tasks", t.id, { status: done ? "done" : "open", doneAt: done ? isoNow() : null, doneBy: done ? who(staff) : null }); } catch { setErr("Couldn't save."); } };
   return (
     <>
+      <div className="mb-4">{del.button(gone.length)}</div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {del.on ? <h2 className="font-semibold text-gray-900 dark:text-gray-50">Deleted tasks</h2> :
+        {del.on ? <span /> :
           <Tabs value={tab} onValueChange={setTab}><TabsList variant="solid">{[["open", `Open (${n("open")})`], ["done", `Done (${n("done")})`], ["all", `All (${n("all")})`]].map(([k, l]) => <TabsTrigger key={k} value={k}>{l}</TabsTrigger>)}</TabsList></Tabs>}
-        <div className="flex gap-2">{del.button(gone.length)}{!del.on && <Button className="gap-2" onClick={() => setForm(null)}><RiAddLine className="-ml-1 size-4" aria-hidden="true" />New task</Button>}</div>
+        <div className="flex gap-2">{!del.on && <Button className="gap-2" onClick={() => setForm(null)}><RiAddLine className="-ml-1 size-4" aria-hidden="true" />New task</Button>}</div>
       </div>
       <div className="mt-4 flex flex-wrap gap-2"><Searchbar type="search" placeholder="Search tasks..." className="w-full sm:w-60" value={q} onChange={e => setQ(e.target.value)} /><StoreFilter s={s} brand={brand} setBrand={setBrand} branch={br} setBranch={setBr} /></div>
       <Err t={err} />

@@ -54,7 +54,7 @@ export function Discounts() {
   return (
     <>
       <Head title="Discounts" desc="Discounts your staff can apply to orders or items on the POS. They also back coupons." onNew={del1.on ? undefined : () => setForm(true)} label="Add discount"
-        extra={<>{<>{list.filter(live).length > 1 && <Button variant="secondary" onClick={() => setSorting(true)}>Order</Button>}</>}{del1.button(((sets ? list.filter(d => d.deleted) : null) || []).length)}</>} />
+        view={del1.button(((sets ? list.filter(d => d.deleted) : null) || []).length)} extra={<>{<>{list.filter(live).length > 1 && <Button variant="secondary" onClick={() => setSorting(true)}>Order</Button>}</>}</>} />
       <Err t={err} />
       <ListTable columns={del1.cols(columns)} data={del1.on ? (sets ? list.filter(d => d.deleted) : null) : rows} search="name" searchPlaceholder="Search discounts..." exportName="Discounts" empty={del1.empty("No discounts yet.")}
         onRowClick={del1.on ? undefined : d => { void nav("/marketing/discounts/" + d.id); }}
@@ -219,7 +219,7 @@ export function Coupons() {
   return (
     <>
       <Head title="Coupons" desc="Codes customers use for a discount, online or at the POS. Each coupon uses one of your discounts." onNew={del2.on ? undefined : () => setForm({ c: null, bulk: false })} label="Add coupon"
-        extra={<>{<>{<Button variant="secondary" onClick={() => setForm({ c: null, bulk: true })}>Create many</Button>}</>}{del2.button(((sets ? list.filter(c => c.deleted) : null) || []).length)}</>} />
+        view={del2.button(((sets ? list.filter(c => c.deleted) : null) || []).length)} extra={<>{<>{<Button variant="secondary" onClick={() => setForm({ c: null, bulk: true })}>Create many</Button>}</>}</>} />
       <Err t={err} />
       <ListTable columns={del2.cols(columns)} data={del2.on ? (sets ? list.filter(c => c.deleted) : null) : rows} search="name" searchPlaceholder="Search coupons or codes..." exportName="Coupons" empty={del2.empty("No coupons yet.")}
         onRowClick={del2.on ? undefined : c => setForm({ c, bulk: false })}
@@ -359,7 +359,7 @@ export function GiftCards() {
   return (
     <>
       <Head title="Gift cards" desc="Cards customers buy and later pay with. They're sold as items; their sales don't count in sales reports." onNew={del3.on ? undefined : () => setForm(null)} label="Add gift card"
-        extra={<>{<>{<Button variant="secondary" onClick={() => setCheck(true)}>Check balance</Button>}</>}{del3.button(((sets ? list.filter(g => g.deleted) : null) || []).length)}</>} />
+        view={del3.button(((sets ? list.filter(g => g.deleted) : null) || []).length)} extra={<>{<>{<Button variant="secondary" onClick={() => setCheck(true)}>Check balance</Button>}</>}</>} />
       <Err t={err} />
       <ListTable columns={del3.cols(columns)} data={del3.on ? (sets ? list.filter(g => g.deleted) : null) : rows} search="name" searchPlaceholder="Search gift cards..." exportName="Gift cards" empty={del3.empty("No gift cards yet.")} onRowClick={del3.on ? undefined : g => setForm(g)} />
       {form !== undefined && <GiftForm g={form} list={list} cats={catOpts} save={save} onClose={() => setForm(undefined)} />}
