@@ -9,9 +9,9 @@ import { Label } from "@/portal/dashboard/src/components/Label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/portal/dashboard/src/components/Select";
 import { Switch } from "@/portal/dashboard/src/components/Switch";
 
-export type Field = { k: string; l: string; t?: "text" | "number" | "select" | "switch"; req?: boolean; opts?: [string, string][]; ph?: string; help?: string };
+export type Field = { k: string; l: string; t?: "text" | "number" | "select" | "switch" | "list"; req?: boolean; opts?: [string, string][]; ph?: string; help?: string };
 
-export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, check, onSaved, idPrefix }: {
+export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, check, onSaved, idPrefix, onDelete }: {
   col: string; row: Row | "new" | null; fields: Field[]; title: string; onClose: () => void; extra?: React.ReactNode;
   /** new records only: initial values for the fields (e.g. the next SKU) and data saved with them (e.g. an empty combo) */
   defaults?: { values?: Record<string, any>; data?: Record<string, any> };
@@ -19,25 +19,35 @@ export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, 
   check?: (data: Record<string, any>, id: string | null) => string | void;
   /** after saving, with the record's id (a new record's too) */
   onSaved?: (id: string, isNew: boolean) => void; idPrefix?: string;
+  /** existing records only: a Delete button (returns a message when it can't be deleted) */
+  onDelete?: (row: Row) => Promise<string | void>;
 }) {
   const isNew = row === "new", r = row && row !== "new" ? row : null;
-  const init = () => Object.fromEntries(fields.map(f => [f.k, r ? r[f.k] ?? (f.t === "switch" ? true : "") : defaults?.values?.[f.k] ?? (f.t === "switch" ? true : "")]));
+  const init = () => Object.fromEntries(fields.map(f => { const x = r ? r[f.k] ?? (f.t === "switch" ? true : "") : defaults?.values?.[f.k] ?? (f.t === "switch" ? true : ""); return [f.k, f.t === "list" && Array.isArray(x) ? x.join(", ") : x]; }));
   const [v, setV] = useState<Record<string, any>>(init), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const key = r?.id || (isNew ? "new" : ""), [seen, setSeen] = useState(key);
   if (key !== seen) { setSeen(key); setV(init()); setErr(""); }
   const set = (k: string, x: any) => setV(o => ({ ...o, [k]: x }));
 
   async function save() {
-    const miss = fields.find(f => f.req && (v[f.k] === "" || v[f.k] == null));
+    const miss = fields.find(f => f.req && (v[f.k] === "" || v[f.k] == null || (f.t === "list" && !String(v[f.k]).split(",").some(x => x.trim()))));
     if (miss) return setErr(`${miss.l} is required.`);
     const data: Record<string, any> = {};
-    for (const f of fields) data[f.k] = f.t === "number" ? (v[f.k] === "" ? null : +v[f.k]) : f.t === "select" && v[f.k] === "__none" ? null : v[f.k];
+    for (const f of fields) data[f.k] = f.t === "number" ? (v[f.k] === "" ? null : +v[f.k]) : f.t === "select" && (v[f.k] === "__none" || v[f.k] === "") ? null
+      : f.t === "list" ? [...new Set(String(v[f.k] || "").split(",").map(x => x.trim()).filter(Boolean))] : v[f.k];
     const msg = check?.(data, r?.id || null); if (msg) return setErr(msg);
     setBusy(true); setErr("");
     const id = r ? r.id : newId(idPrefix || col.slice(0, 3));
     try { await put(col, id, isNew ? { ...defaults?.data, ...data, deleted: false } : data); onClose(); onSaved?.(id, isNew); }
     catch (e: any) { setErr(e?.message || String(e)); }
     finally { setBusy(false); }
+  }
+
+  async function del() {
+    if (!r || !onDelete || !confirm(`Delete ${r.name || "this " + title.toLowerCase()}?`)) return;
+    setBusy(true); setErr("");
+    try { const msg = await onDelete(r); if (msg) setErr(msg); else onClose(); } catch (e: any) { setErr(e?.message || "Couldn't delete."); }
+    setBusy(false);
   }
 
   return (
@@ -61,6 +71,7 @@ export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, 
                       </Select>)
                     : <Input id={"f-" + f.k} type={f.t === "number" ? "number" : "text"} inputMode={f.t === "number" ? "decimal" : undefined} min={f.t === "number" ? 0 : undefined} step="any"
                         placeholder={f.ph} value={v[f.k] ?? ""} onChange={e => set(f.k, e.target.value)} />}
+                  {f.t === "list" && <p className="text-xs text-gray-500 dark:text-gray-500">Separate them with commas.</p>}
                   {f.help && <p className="text-xs text-gray-500 dark:text-gray-500">{f.help}</p>}
                 </div>
               ))}
@@ -69,7 +80,8 @@ export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, 
             </form>
           </DrawerBody>
           <DrawerFooter className="-mx-6 -mb-2 gap-2 px-6 sm:justify-between">
-            <DrawerClose asChild><Button variant="secondary" disabled={busy}>Cancel</Button></DrawerClose>
+            <div className="flex gap-2"><DrawerClose asChild><Button variant="secondary" disabled={busy}>Cancel</Button></DrawerClose>
+              {r && onDelete && <Button variant="destructive" disabled={busy} onClick={del}>Delete</Button>}</div>
             <Button type="submit" form="edit-form" isLoading={busy}>{isNew ? "Create" : "Save changes"}</Button>
           </DrawerFooter>
         </DrawerContent>

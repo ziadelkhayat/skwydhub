@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { RiAddLine } from "@remixicon/react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { useCol, type Row } from "@/lib/db";
+import { softDelete, useCol, type Row } from "@/lib/db";
 import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Button } from "@/portal/dashboard/src/components/Button";
 import { TabNavigation, TabNavigationLink } from "@/portal/dashboard/src/components/TabNavigation";
@@ -12,7 +12,7 @@ import { DataTableColumnHeader } from "@/portal/dashboard/src/components/ui/data
 import { EditDrawer } from "../ui/EditDrawer";
 import { ListTable } from "../ui/ListTable";
 import { money } from "../lib";
-import { comboFields, itemFields, nextSku, skuTaken } from "../catalog-lib";
+import { comboFields, defTax, itemFields, modifierFields, nextSku, skuTaken, variantSetFields } from "../catalog-lib";
 
 const live = (r: Row) => !r.deleted;
 const sortHead = (title: string) => ({ column }: any) => <DataTableColumnHeader column={column} title={title} />;
@@ -34,7 +34,7 @@ export function Section({ title, tabs }: { title: string; tabs: [string, string]
     </>
   );
 }
-export const CatalogLayout = () => <Section title="Catalog" tabs={[["/catalog/items", "Items"], ["/catalog/combos", "Combos"], ["/catalog/categories", "Categories"], ["/catalog/modifiers", "Modifiers"]]} />;
+export const CatalogLayout = () => <Section title="Catalog" tabs={[["/catalog/items", "Items"], ["/catalog/combos", "Combos"], ["/catalog/categories", "Categories"], ["/catalog/modifiers", "Modifiers"], ["/catalog/variants", "Variants"]]} />;
 
 const fixedPrice = (d: Record<string, any>) => d.pricingMethod !== "open" && d.price == null ? "Enter the price, or choose open price." : undefined;
 
@@ -68,7 +68,7 @@ export function Items() {
           { column: "status", title: "Status", type: "select", options: STATUS_OPTS }]}
         empty="No items yet. Add your first item." />
       <EditDrawer col="products" row={edit} fields={itemFields(cats, groups)} title="Item" idPrefix="pro" onClose={() => setEdit(null)}
-        defaults={{ values: { sku: nextSku(items || [], "PR"), pricingMethod: "fixed", costingMethod: "ingredients" }, data: { sellingMethod: "unit", modifiers: [], ingredients: [] } }}
+        defaults={{ values: { sku: nextSku(items || [], "PR"), pricingMethod: "fixed", costingMethod: "ingredients", taxGroup: defTax(groups) }, data: { sellingMethod: "unit", modifiers: [], ingredients: [] } }}
         check={(d, id) => fixedPrice(d) || skuTaken(items || [], d.sku, id)} onSaved={(id, isNew) => isNew && nav("/catalog/items/" + id)} />
     </>
   );
@@ -92,7 +92,7 @@ export function Combos() {
       <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search combos..." exportName="Combos" onRowClick={r => nav("/catalog/items/" + r.id)}
         filters={[{ column: "status", title: "Status", type: "select", options: STATUS_OPTS }]} empty="No combos yet." />
       <EditDrawer col="products" row={edit} fields={comboFields(cats, groups)} title="Combo" idPrefix="pro" onClose={() => setEdit(null)}
-        defaults={{ values: { sku: nextSku(items || [], "CB") }, data: { combo: { groups: [] }, pricingMethod: "fixed", costingMethod: "ingredients", sellingMethod: "unit" } }}
+        defaults={{ values: { sku: nextSku(items || [], "CB"), taxGroup: defTax(groups) }, data: { combo: { groups: [] }, pricingMethod: "fixed", costingMethod: "ingredients", sellingMethod: "unit" } }}
         check={(d, id) => skuTaken(items || [], d.sku, id)} onSaved={(id, isNew) => isNew && nav("/catalog/items/" + id)} />
     </>
   );
@@ -119,7 +119,7 @@ export function Categories() {
 }
 
 export function Modifiers() {
-  const mods = useCol("modifiers"), opts = useCol("modifier_options") || [], items = useCol("products") || [];
+  const mods = useCol("modifiers"), opts = useCol("modifier_options") || [], items = useCol("products") || [], nav = useNavigate();
   const [edit, setEdit] = useState<Row | "new" | null>(null);
   const rows = mods ? mods.filter(live) : null;
   const columns: ColumnDef<Row, any>[] = [
@@ -131,10 +131,32 @@ export function Modifiers() {
   ];
   return (
     <>
-      <Head title="Modifiers" desc="Extras and choices for items, like sauces or sizes." onNew={() => setEdit("new")} label="Add modifier" />
-      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search modifiers..." exportName="Modifiers" onRowClick={setEdit} empty="No modifiers yet." />
-      <EditDrawer col="modifiers" row={edit} title="Modifier" onClose={() => setEdit(null)}
-        fields={[{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" }, { k: "reference", l: "Reference" }]} />
+      <Head title="Modifiers" desc="Extras and choices for items, like sauces or sizes. Open a modifier for its options." onNew={() => setEdit("new")} label="Add modifier" />
+      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search modifiers..." exportName="Modifiers" onRowClick={r => nav("/catalog/modifiers/" + r.id)} empty="No modifiers yet." />
+      <EditDrawer col="modifiers" row={edit} title="Modifier" fields={modifierFields} onClose={() => setEdit(null)} onSaved={(id, isNew) => isNew && nav("/catalog/modifiers/" + id)}
+        check={d => (mods || []).some(x => live(x) && String(x.name).toLowerCase() === String(d.name).trim().toLowerCase()) ? "Another modifier has this name." : undefined} />
+    </>
+  );
+}
+
+export function Variants() {
+  const sets = useCol("variant_sets"), items = useCol("products") || [];
+  const [edit, setEdit] = useState<Row | "new" | null>(null);
+  const rows = sets ? sets.filter(live) : null;
+  const used = (id: string) => items.filter(p => live(p) && p.variantSetId === id).length;
+  const columns: ColumnDef<Row, any>[] = [
+    { id: "name", accessorFn: r => `${r.name || ""} ${r.nameAr || ""}`, header: sortHead("Name"), cell: ({ row }) => name(row.original), meta: meta("Name"), enableHiding: false },
+    { id: "options", accessorFn: r => (r.options || []).join(", "), header: sortHead("Options"),
+      cell: ({ row }) => <span className="flex flex-wrap gap-1.5">{(row.original.options || []).map((o: string) => <Badge key={o} variant="neutral">{o}</Badge>)}</span>, meta: meta("Options") },
+    { id: "items", accessorFn: r => used(r.id), header: sortHead("Items"), cell: ({ getValue }) => <span className="tabular-nums">{getValue()}</span>, meta: meta("Items", "text-right") },
+  ];
+  return (
+    <>
+      <Head title="Variants" desc="Sets of versions an item can come in, like Size: Small, Medium, Large. Use them from an item's page." onNew={() => setEdit("new")} label="Add variant set" />
+      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search variants..." exportName="Variants" onRowClick={setEdit} empty="No variant sets yet." />
+      <EditDrawer col="variant_sets" row={edit} title="Variant set" idPrefix="vs" fields={variantSetFields} onClose={() => setEdit(null)}
+        check={(d, id) => (sets || []).some(x => live(x) && x.id !== id && String(x.name).toLowerCase() === String(d.name).trim().toLowerCase()) ? "Another variant set has this name." : undefined}
+        onDelete={async r => { const n = used(r.id); if (n) return `${n} ${n === 1 ? "item uses" : "items use"} this variant set. Its items keep their variants, so it can't be deleted.`; await softDelete("variant_sets", r.id); }} />
     </>
   );
 }

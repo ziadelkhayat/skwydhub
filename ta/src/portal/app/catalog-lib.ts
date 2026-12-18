@@ -25,3 +25,16 @@ export const comboFields = (cats: Row[], groups: Row[]): Field[] => [
   { k: "taxGroup", l: "Tax group", t: "select", opts: tgOpts(groups) },
   { k: "sku", l: "SKU", req: true }, { k: "barcode", l: "Barcode" }, { k: "active", l: "Active", t: "switch" },
 ];
+export const modifierFields: Field[] = [{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" }, { k: "reference", l: "Reference" }];
+export const optionFields = (groups: Row[]): Field[] => [
+  { k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" },
+  { k: "price", l: "Price", t: "number", ph: "0.00", help: "Leave 0 for a free option." },
+  { k: "taxGroup", l: "Tax group", t: "select", opts: tgOpts(groups) },
+  { k: "costingMethod", l: "Costing", t: "select", req: true, opts: [["ingredients", "From ingredients"], ["fixed", "Fixed cost"]] },
+  { k: "cost", l: "Fixed cost", t: "number", ph: "0.00", help: "Used only when costing is a fixed cost." },
+  { k: "sku", l: "SKU", req: true },
+];
+export const variantSetFields: Field[] = [{ k: "name", l: "Name", req: true, ph: "e.g. Size" }, { k: "nameAr", l: "Name localized" },
+  { k: "options", l: "Options", t: "list", req: true, ph: "Small, Medium, Large", help: "On an item's page, Add variants turns each option into its own item with its own price." }];
+/** the tax group new items and options start with: VAT (tg_vat), as before, when the business has it */
+export const defTax = (groups: Row[]) => groups.some(g => g.id === "tg_vat" && live(g)) ? "tg_vat" : undefined;
