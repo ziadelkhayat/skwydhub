@@ -2,6 +2,8 @@
 // with a drawer that shows the customer's figures and edits their details.
 import { DelButton, RestoreButton } from "../ui/Deleted";
 import { useEffect, useState } from "react";
+import { FilterPanel } from "../ui/FilterPanel";
+import type { PanelField, PanelValues } from "../ui/filter-lib";
 import { RiAddLine, RiArrowLeftSLine, RiArrowRightSLine } from "@remixicon/react";
 import { sb } from "@/lib/supabase";
 import { splitDial } from "@/lib/flags-lib";
@@ -24,16 +26,28 @@ const TABS: [string, string][] = [["all", "All customers"], ["orders", "Has orde
 const CCS = ["+961", "+971", "+966", "+974", "+965", "+973", "+968", "+962", "+20", "+90", "+33", "+44", "+1"];
 const day = (t?: string) => t ? new Date(t).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "—";
 
+// Foodics' customer filters, worked out by the customer search on the server
+const YN: [string, string][] = [["yes", "Yes"], ["no", "No"]];
+const CUST_FILTERS: PanelField<any>[] = [
+  { id: "name", label: "Name", type: "text", get: () => "" }, { id: "phone", label: "Phone", type: "text", get: () => "" }, { id: "email", label: "Email", type: "text", get: () => "" },
+  { id: "orders", label: "Has orders", type: "choice", options: YN, get: () => "" }, { id: "black", label: "Blacklisted", type: "choice", options: YN, get: () => "" },
+  { id: "loyalty", label: "Loyalty", type: "choice", options: YN, get: () => "" }, { id: "house", label: "House account", type: "choice", options: YN, get: () => "" },
+  { id: "updated", label: "Updated after", type: "after", get: () => "" }];
+const pf = (v: PanelValues) => { const o: Record<string, string> = {};
+  for (const k of ["name", "phone", "email", "updated"]) if (String(v[k] || "").trim()) o[k] = String(v[k]).trim();
+  for (const k of ["orders", "black", "loyalty", "house"]) { const l = (v[k] as string[]) || []; if (l.length === 1) o[k] = l[0]; }
+  return o; };
+
 export default function Customers() {
-  const [tab, setTab] = useState("all"), [q, setQ] = useState(""), [page, setPage] = useState(1), [tick, setTick] = useState(0);
+  const [tab, setTab] = useState("all"), [pv, setPv] = useState<PanelValues>({}), [q, setQ] = useState(""), [page, setPage] = useState(1), [tick, setTick] = useState(0);
   const [rows, setRows] = useState<any[] | null>(null), [total, setTotal] = useState(0), [err, setErr] = useState("");
   const [open, setOpen] = useState<any>(null);
-  const key = JSON.stringify([tab, q, page, tick]), [seen, setSeen] = useState("");
+  const key = JSON.stringify([tab, q, pv, page, tick]), [seen, setSeen] = useState("");
   if (key !== seen) { setSeen(key); setRows(null); }
   useEffect(() => {
     let off = false;
     const t = setTimeout(async () => {
-      const { data, error } = await sb.rpc("skwyd_customers", { p_q: q.trim(), p_filter: tab, p_sort: "last", p_limit: PER, p_offset: (page - 1) * PER, p_f: {} });
+      const { data, error } = await sb.rpc("skwyd_customers", { p_q: q.trim(), p_filter: tab, p_sort: "last", p_limit: PER, p_offset: (page - 1) * PER, p_f: pf(pv) });
       if (off) return;
       if (error) { setErr(error.message); setRows([]); } else { setErr(""); setRows((data as any)?.rows || []); setTotal((data as any)?.count || 0); }
     }, q ? 250 : 0);
@@ -59,6 +73,7 @@ export default function Customers() {
         <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center">
           {tab !== "deleted" && <Select value={tab} onValueChange={v => { setTab(v); setPage(1); }}><SelectTrigger className="w-full py-1.5 sm:w-48"><SelectValue /></SelectTrigger>
             <SelectContent>{TABS.map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select>}
+          {tab !== "deleted" && <FilterPanel values={pv} onApply={v => { setPv(v); setPage(1); }} fields={CUST_FILTERS} />}
           <Searchbar type="search" placeholder="Search name, phone, email..." value={q} onChange={e => { setQ(e.target.value); setPage(1); }} className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" />
         </div>
         {err && <p className="text-sm text-red-600 dark:text-red-500">{err}</p>}
