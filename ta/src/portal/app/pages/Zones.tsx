@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/portal/dashboard/src/components/Switch";
 import { DataTableColumnHeader } from "@/portal/dashboard/src/components/ui/data-table/DataTableColumnHeader";
 import { ListTable } from "../ui/ListTable";
+import { Deleted } from "../ui/Deleted";
 import { Err } from "../ui/Sections";
 import { Fld } from "../ui/Form";
 import { Head } from "./Catalog";
@@ -28,12 +29,12 @@ const meta = (displayName: string, className = "text-left") => ({ displayName, c
 
 export default function Zones() {
   const zones = useCol("zones"), stores = useCol("branches") || [], charges = useCol("charges") || [], sets = useCol("settings") || [];
-  const [edit, setEdit] = useState<Row | null | undefined>(undefined), [del, setDel] = useState(false), [err, setErr] = useState("");
+  const [edit, setEdit] = useState<Row | null | undefined>(undefined);
   const sName = (id?: string) => String(stores.find(b => b.id === id)?.name || "");
   const color = (id?: string) => ZCOL[Math.max(0, stores.findIndex(b => b.id === id)) % ZCOL.length];
   const dmap: Record<string, string> = (sets.find(x => x.id === "dcharges") as any)?.map || {};
   const chargeOf = (z: Row) => { const id = dmap[z.id]; return id ? charges.find(c => c.id === id && live(c)) : null; };
-  const rows = zones ? zones.filter(z => !!z.deleted === del).sort((a, b) => sName(a.branchId).localeCompare(sName(b.branchId)) || String(a.name).localeCompare(String(b.name))) : null;
+  const rows = zones ? zones.filter(z => !z.deleted).sort((a, b) => sName(a.branchId).localeCompare(sName(b.branchId)) || String(a.name).localeCompare(String(b.name))) : null;
   const columns: ColumnDef<Row, any>[] = [
     { id: "name", accessorFn: z => `${z.name || ""} ${sName(z.branchId)}`, header: sortHead("Zone"), meta: meta("Zone"), enableHiding: false,
       cell: ({ row }) => <span className="flex items-center gap-2 font-medium text-gray-900 dark:text-gray-50"><span className="size-2.5 shrink-0 rounded-full" style={{ background: color(row.original.branchId) }} aria-hidden="true" />{row.original.name}</span> },
@@ -43,18 +44,15 @@ export default function Zones() {
     { id: "eta", accessorFn: z => (z.eta ? z.eta + " min" : "—"), header: sortHead("Time"), meta: meta("Time") },
     { id: "area", accessorFn: z => (drawn(z) ? "Drawn" : "Not drawn"), header: sortHead("Map"), cell: ({ row }) => drawn(row.original) ? <Badge variant="success">{row.original.polygon.length} points</Badge> : <Badge variant="warning">Not drawn</Badge>, meta: meta("Map") },
     { id: "on", accessorFn: z => (z.active === false ? "Off" : "On"), header: sortHead("Orders"), cell: ({ getValue }) => <Badge variant={getValue() === "On" ? "success" : "neutral"}>{getValue()}</Badge>, meta: meta("Orders") },
-    ...(del ? [{ id: "restore", header: "", meta: meta("", "text-right"),
-      cell: ({ row }: any) => <Button variant="secondary" className="py-1" onClick={(e: React.MouseEvent) => { e.stopPropagation(); void softDelete("zones", row.original.id, false).catch(() => setErr("Couldn't restore it.")); }}>Restore</Button> }] : []),
   ];
   const shown = (zones || []).filter(z => live(z) && drawn(z));
   return (
     <>
-      <Head title="Delivery zones" desc="The areas each store delivers to, with their minimum order and delivery time. Click a zone on the map or in the list to edit it." onNew={del ? undefined : () => setEdit(null)} label="Add zone"
-        extra={<Button variant="secondary" onClick={() => setDel(!del)}>{del ? "Back to the list" : `Deleted (${(zones || []).filter(z => z.deleted).length})`}</Button>} />
-      {!del && <Card className="mb-6 overflow-hidden p-0"><Overview zones={shown} sName={sName} color={color} onOpen={setEdit} /></Card>}
-      <Err t={err} />
-      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search zones..." exportName="Delivery zones" empty={del ? "No deleted zones." : "No delivery zones yet."}
-        onRowClick={del ? undefined : setEdit} filters={[{ column: "store", title: "Store", type: "checkbox", options: stores.filter(live).map(b => ({ label: String(b.name), value: String(b.name) })) }]} />
+      <Head title="Delivery zones" desc="The areas each store delivers to, with their minimum order and delivery time. Click a zone on the map or in the list to edit it." onNew={() => setEdit(null)} label="Add zone" />
+      {<Card className="mb-6 overflow-hidden p-0"><Overview zones={shown} sName={sName} color={color} onOpen={setEdit} /></Card>}
+      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search zones..." exportName="Delivery zones" empty="No delivery zones yet."
+        onRowClick={setEdit} filters={[{ column: "store", title: "Store", type: "checkbox", options: stores.filter(live).map(b => ({ label: String(b.name), value: String(b.name) })) }]} />
+      <Deleted what="zones" col="zones" rows={zones ? zones.filter(z => z.deleted) : null} sub={r => sName(r.branchId)} />
       {edit !== undefined && zones && <ZoneForm z={edit} zones={zones} stores={stores} color={color} charges={charges} dmap={dmap} onClose={() => setEdit(undefined)} />}
     </>
   );

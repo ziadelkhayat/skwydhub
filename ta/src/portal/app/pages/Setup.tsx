@@ -16,6 +16,7 @@ import { Label } from "@/portal/dashboard/src/components/Label";
 import { DataTableColumnHeader } from "@/portal/dashboard/src/components/ui/data-table/DataTableColumnHeader";
 import { EditDrawer, type Field } from "../ui/EditDrawer";
 import { ListTable } from "../ui/ListTable";
+import { Deleted } from "../ui/Deleted";
 import { Err } from "../ui/Sections";
 import { roleIdsOf } from "../users-lib";
 import { Head } from "./Catalog";
@@ -27,28 +28,23 @@ const strong = (s?: string | null) => <span className="font-medium text-gray-900
 const when = (s?: string) => s ? new Date(s).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—";
 const sameName = (rows: Row[], name: string | number | null | undefined, id: string | null, what: string) =>
   rows.some(r => live(r) && r.id !== id && String(r.name || "").trim().toLowerCase() === String(name || "").trim().toLowerCase()) ? `Another ${what} has this name.` : undefined;
-const restoreCol = (col: string, setErr: (s: string) => void): ColumnDef<Row, any> => ({ id: "restore", header: "", meta: meta("", "text-right"),
-  cell: ({ row }) => <Button variant="secondary" className="py-1" onClick={e => { e.stopPropagation(); setErr(""); void softDelete(col, row.original.id, false).catch(() => setErr("Couldn't restore it. Only the owner or an admin can.")); }}>Restore</Button> });
-const DelToggle = ({ on, n, set }: { on: boolean; n: number; set: (v: boolean) => void }) => <Button variant="secondary" onClick={() => set(!on)}>{on ? "Back to the list" : `Deleted (${n})`}</Button>;
 
 /* ---------------- Brands ---------------- */
 export function Brands() {
-  const brands = useCol("brands"), stores = useCol("branches") || [], [edit, setEdit] = useState<Row | "new" | null>(null), [del, setDel] = useState(false), [err, setErr] = useState(""), nav = useNavigate();
+  const brands = useCol("brands"), stores = useCol("branches") || [], [edit, setEdit] = useState<Row | "new" | null>(null), nav = useNavigate();
   const n = (id: string) => stores.filter(b => live(b) && b.brandId === id).length;
-  const rows = brands ? brands.filter(b => !!b.deleted === del) : null;
+  const rows = brands ? brands.filter(b => !b.deleted) : null;
   const columns: ColumnDef<Row, any>[] = [
     { id: "name", accessorFn: r => `${r.name || ""} ${r.nameAr || ""}`, header: sortHead("Brand"), cell: ({ row }) => strong(row.original.name), meta: meta("Brand"), enableHiding: false },
     { id: "ar", accessorFn: r => r.nameAr || "—", header: sortHead("Name localized"), meta: meta("Name localized") },
     { id: "stores", accessorFn: r => n(r.id), header: sortHead("Stores"), cell: ({ getValue }) => <span className="tabular-nums">{getValue()}</span>, meta: meta("Stores", "text-right") },
     { id: "created", accessorFn: r => r.createdAt || "", header: sortHead("Created"), cell: ({ row }) => when(row.original.createdAt), meta: meta("Created") },
-    ...(del ? [restoreCol("brands", setErr)] : []),
   ];
   return (
     <>
-      <Head title="Brands" desc="A brand for each concept you run. Every store, menu and ordering page belongs to a brand. Open a brand for its receipt, call center and app settings." onNew={del ? undefined : () => setEdit("new")} label="Add brand"
-        extra={<DelToggle on={del} n={(brands || []).filter(b => b.deleted).length} set={setDel} />} />
-      <Err t={err} />
-      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search brands..." exportName="Brands" empty={del ? "No deleted brands." : "No brands yet."} onRowClick={del ? undefined : r => { void nav("/settings/brands/" + r.id); }} />
+      <Head title="Brands" desc="A brand for each concept you run. Every store, menu and ordering page belongs to a brand. Open a brand for its receipt, call center and app settings." onNew={() => setEdit("new")} label="Add brand" />
+      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search brands..." exportName="Brands" empty="No brands yet." onRowClick={r => { void nav("/settings/brands/" + r.id); }} />
+      <Deleted what="brands" col="brands" rows={brands ? brands.filter(b => b.deleted) : null} sub={r => r.nameAr || ""} />
       <EditDrawer col="brands" row={edit} title="Brand" idPrefix="brd" onClose={() => setEdit(null)} onSaved={(id, isNew) => { if (isNew) void nav("/settings/brands/" + id); }}
         fields={[{ k: "name", l: "Brand name", req: true }, { k: "nameAr", l: "Name localized" }]}
         check={(d, id) => sameName(brands || [], d.name, id, "brand")}
@@ -61,19 +57,18 @@ export function Brands() {
 const OT3: [string, string][] = [["dinein", "In Store"], ["pickup", "Pickup"], ["delivery", "Delivery"]];
 export function Charges() {
   const charges = useCol("charges"), groups = useCol("tax_groups") || [], brands = useCol("brands") || [], stores = useCol("branches") || [], zones = useCol("zones") || [], sets = useCol("settings") || [];
-  const [edit, setEdit] = useState<Row | "new" | null>(null), [del, setDel] = useState(false), [err, setErr] = useState("");
+  const [edit, setEdit] = useState<Row | "new" | null>(null);
   const dmap: Record<string, string> = (sets.find(x => x.id === "dcharges") as any)?.map || {};
   // a zone's delivery fee follows its delivery charge: deleting the charge or making it a percentage or open makes those zones' delivery free
   const zonesFree = (r: Row) => { const z = zones.filter(x => live(x) && dmap[x.id] === r.id); return z.length ? `${z.length === 1 ? "1 delivery zone uses" : z.length + " delivery zones use"} this charge (${z.map(x => x.name).join(", ")}). ${z.length === 1 ? "Its" : "Their"} delivery becomes free.` : ""; };
   const typeTxt = (t?: string) => t === "percent" ? "Percentage" : t === "open" ? "Open" : "Amount";
-  const rows = charges ? charges.filter(c => !!c.deleted === del).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0) || String(a.name).localeCompare(String(b.name))) : null;
+  const rows = charges ? charges.filter(c => !c.deleted).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0) || String(a.name).localeCompare(String(b.name))) : null;
   const columns: ColumnDef<Row, any>[] = [
     { id: "name", accessorFn: r => `${r.name || ""} ${r.nameAr || ""}`, header: sortHead("Name"), cell: ({ row }) => strong(row.original.name), meta: meta("Name"), enableHiding: false },
     { id: "type", accessorFn: r => typeTxt(r.type), header: sortHead("Type"), meta: meta("Type") },
     { id: "value", accessorFn: r => +r.value || 0, header: sortHead("Value"), cell: ({ row }) => <span className="tabular-nums">{row.original.type === "percent" ? (+row.original.value || 0) + "%" : row.original.type === "open" ? "Open" : money(row.original.value)}</span>, meta: meta("Value", "text-right") },
     { id: "ot", accessorFn: r => { const l: string[] = r.orderTypes || []; return l.length ? [...new Set(l.map(t => t === "fast" ? "dinein" : t))].map(t => OT3.find(o => o[0] === t)?.[1] || t).join(", ") : "All"; }, header: sortHead("Order types"), meta: meta("Order types") },
     { id: "zones", accessorFn: r => zones.filter(z => live(z) && dmap[z.id] === r.id).length, header: sortHead("Delivery zones"), cell: ({ getValue }) => getValue() ? <Badge variant="neutral">{getValue()}</Badge> : "—", meta: meta("Delivery zones") },
-    ...(del ? [restoreCol("charges", setErr)] : []),
   ];
   const fields: Field[] = [
     { k: "name", l: "Name", req: true, ph: "e.g. Delivery charge, Service charge" }, { k: "nameAr", l: "Name localized" },
@@ -87,10 +82,9 @@ export function Charges() {
   ];
   return (
     <>
-      <Head title="Charges" desc="Fees added to orders, like service or delivery charges. A delivery zone's fee comes from its delivery charge." onNew={del ? undefined : () => setEdit("new")} label="Add charge"
-        extra={<DelToggle on={del} n={(charges || []).filter(c => c.deleted).length} set={setDel} />} />
-      <Err t={err} />
-      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search charges..." exportName="Charges" empty={del ? "No deleted charges." : "No charges yet."} onRowClick={del ? undefined : setEdit} />
+      <Head title="Charges" desc="Fees added to orders, like service or delivery charges. A delivery zone's fee comes from its delivery charge." onNew={() => setEdit("new")} label="Add charge" />
+      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search charges..." exportName="Charges" empty="No charges yet." onRowClick={setEdit} />
+      <Deleted what="charges" col="charges" rows={charges ? charges.filter(c => c.deleted) : null} sub={r => r.type === "percent" ? r.value + "%" : r.type === "open" ? "Open" : money(+r.value || 0)} />
       <EditDrawer col="charges" row={edit} title="Charge" idPrefix="chg" fields={fields} onClose={() => setEdit(null)}
         defaults={{ values: { type: "fixed", orderTypes: ["delivery"], brandIds: brands.filter(live).map(b => b.id), branchIds: stores.filter(b => live(b) && b.active !== false).map(b => b.id), active: true } }}
         check={(d, id) => {
@@ -125,6 +119,7 @@ export function Roles() {
     <>
       <Head title="Roles" desc="What users can see and do in the portal, the POS and the Skwyd apps. Give roles to users in Users." onNew={() => setEdit("new")} label="Add role" />
       <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search roles..." exportName="Roles" empty="No roles yet." onRowClick={setEdit} />
+      <Deleted what="roles" col="roles" rows={roles ? roles.filter(r => r.deleted) : null} sub={r => `${(r.permissions || []).length} permissions`} />
       <RoleDrawer row={edit} roles={roles || []} used={used} onClose={() => setEdit(null)} />
     </>
   );
@@ -184,23 +179,21 @@ function RoleDrawer({ row, roles, used, onClose }: { row: Row | "new" | null; ro
 
 /* ---------------- Suppliers ---------------- */
 export function Suppliers() {
-  const sups = useCol("suppliers"), [edit, setEdit] = useState<Row | "new" | null>(null), [del, setDel] = useState(false), [err, setErr] = useState("");
+  const sups = useCol("suppliers"), [edit, setEdit] = useState<Row | "new" | null>(null);
   const next = () => "SUP-" + String((sups || []).reduce((mx, r) => { const m = /^SUP-?(\d+)$/i.exec(r.code || ""); return m ? Math.max(mx, +m[1]) : mx; }, 0) + 1).padStart(3, "0");
-  const rows = sups ? sups.filter(x => !!x.deleted === del) : null;
+  const rows = sups ? sups.filter(x => !x.deleted) : null;
   const columns: ColumnDef<Row, any>[] = [
     { id: "name", accessorFn: r => [r.name, r.code, r.contactName, r.phone, r.email].join(" "), header: sortHead("Name"), cell: ({ row }) => strong(row.original.name), meta: meta("Name"), enableHiding: false },
     { id: "code", accessorFn: r => r.code || "—", header: sortHead("Code"), meta: meta("Code") },
     { id: "contact", accessorFn: r => r.contactName || "—", header: sortHead("Contact"), meta: meta("Contact") },
     { id: "phone", accessorFn: r => r.phone || "—", header: sortHead("Phone"), meta: meta("Phone") },
     { id: "email", accessorFn: r => r.email || "—", header: sortHead("Email"), meta: meta("Email") },
-    ...(del ? [restoreCol("suppliers", setErr)] : []),
   ];
   return (
     <>
-      <Head title="Suppliers" desc="Who you buy from. Pick them on purchase orders and purchasing." onNew={del ? undefined : () => setEdit("new")} label="Add supplier"
-        extra={<DelToggle on={del} n={(sups || []).filter(x => x.deleted).length} set={setDel} />} />
-      <Err t={err} />
-      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search name, code, contact..." exportName="Suppliers" empty={del ? "No deleted suppliers." : "No suppliers yet."} onRowClick={del ? undefined : setEdit} />
+      <Head title="Suppliers" desc="Who you buy from. Pick them on purchase orders and purchasing." onNew={() => setEdit("new")} label="Add supplier" />
+      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search name, code, contact..." exportName="Suppliers" empty="No suppliers yet." onRowClick={setEdit} />
+      <Deleted what="suppliers" col="suppliers" rows={sups ? sups.filter(x => x.deleted) : null} sub={r => r.code || r.contactName || ""} />
       <EditDrawer col="suppliers" row={edit} title="Supplier" idPrefix="sup" onClose={() => setEdit(null)} defaults={{ values: { code: next() } }}
         fields={[{ k: "name", l: "Name", req: true }, { k: "contactName", l: "Contact name" }, { k: "phone", l: "Phone" }, { k: "email", l: "Email" }, { k: "code", l: "Supplier code" },
           { k: "address", l: "Address" }, { k: "notes", l: "Notes", t: "textarea" }]}
@@ -211,22 +204,20 @@ export function Suppliers() {
 
 /* ---------------- Warehouses ---------------- */
 export function Warehouses() {
-  const whs = useCol("warehouses"), brands = useCol("brands") || [], [edit, setEdit] = useState<Row | "new" | null>(null), [del, setDel] = useState(false), [err, setErr] = useState("");
+  const whs = useCol("warehouses"), brands = useCol("brands") || [], [edit, setEdit] = useState<Row | "new" | null>(null);
   const next = () => "W" + String(Math.max(0, ...(whs || []).map(w => +((/^W(\d+)$/i.exec(w.reference || "") || [])[1] || 0))) + 1).padStart(2, "0");
-  const rows = whs ? whs.filter(x => !!x.deleted === del).sort((a, b) => String(a.reference || "").localeCompare(String(b.reference || ""), undefined, { numeric: true }) || String(a.name).localeCompare(String(b.name))) : null;
+  const rows = whs ? whs.filter(x => !x.deleted).sort((a, b) => String(a.reference || "").localeCompare(String(b.reference || ""), undefined, { numeric: true }) || String(a.name).localeCompare(String(b.name))) : null;
   const lb = brands.filter(live), columns: ColumnDef<Row, any>[] = [
     { id: "name", accessorFn: r => `${r.name || ""} ${r.reference || ""}`, header: sortHead("Name"), cell: ({ row }) => strong(row.original.name), meta: meta("Name"), enableHiding: false },
     { id: "ref", accessorFn: r => r.reference || "—", header: sortHead("Reference"), meta: meta("Reference") },
     { id: "brand", accessorFn: r => String(brands.find(b => b.id === r.brandId)?.name || "—"), header: sortHead("Brand"), meta: meta("Brand") },
     { id: "address", accessorFn: r => r.address || "—", header: sortHead("Address"), cell: ({ getValue }) => <span className="block max-w-xs truncate">{getValue()}</span>, meta: meta("Address") },
-    ...(del ? [restoreCol("warehouses", setErr)] : []),
   ];
   return (
     <>
-      <Head title="Warehouses" desc="Places that keep stock outside your stores and send it to them with transfers." onNew={del ? undefined : () => setEdit("new")} label="Add warehouse"
-        extra={<DelToggle on={del} n={(whs || []).filter(x => x.deleted).length} set={setDel} />} />
-      <Err t={err} />
-      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search warehouses..." exportName="Warehouses" empty={del ? "No deleted warehouses." : "No warehouses yet."} onRowClick={del ? undefined : setEdit} />
+      <Head title="Warehouses" desc="Places that keep stock outside your stores and send it to them with transfers." onNew={() => setEdit("new")} label="Add warehouse" />
+      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search warehouses..." exportName="Warehouses" empty="No warehouses yet." onRowClick={setEdit} />
+      <Deleted what="warehouses" col="warehouses" rows={whs ? whs.filter(x => x.deleted) : null} sub={r => r.reference || ""} />
       <EditDrawer col="warehouses" row={edit} title="Warehouse" idPrefix="wh" onClose={() => setEdit(null)} defaults={{ values: { reference: next(), brandId: lb.length === 1 ? lb[0].id : "" } }}
         fields={[{ k: "name", l: "Name", req: true }, { k: "brandId", l: "Brand", t: "select", req: true, opts: lb.map(b => [b.id, String(b.name)]) }, { k: "reference", l: "Reference", req: true }, { k: "address", l: "Address", t: "textarea" }]}
         check={(d, id) => sameName(whs || [], d.name, id, "warehouse")} onDelete={async r => { await softDelete("warehouses", r.id); }} />

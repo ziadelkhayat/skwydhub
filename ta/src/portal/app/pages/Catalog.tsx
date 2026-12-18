@@ -12,7 +12,8 @@ import { DataTableColumnHeader } from "@/portal/dashboard/src/components/ui/data
 import { EditDrawer } from "../ui/EditDrawer";
 import { ListTable } from "../ui/ListTable";
 import { money } from "../lib";
-import { comboFields, defTax, itemFields, modifierFields, nextSku, skuTaken, variantSetFields } from "../catalog-lib";
+import { comboFields, defTax, itemFields, modifierFields, nextSku, restoreItem, skuTaken, variantSetFields } from "../catalog-lib";
+import { Deleted } from "../ui/Deleted";
 
 const live = (r: Row) => !r.deleted;
 const sortHead = (title: string) => ({ column }: any) => <DataTableColumnHeader column={column} title={title} />;
@@ -68,6 +69,8 @@ export function Items() {
         filters={[{ column: "category", title: "Category", type: "checkbox", options: cats.filter(live).map(c => ({ label: String(c.name), value: String(c.name) })) },
           { column: "status", title: "Status", type: "select", options: STATUS_OPTS }]}
         empty="No items yet. Add your first item." />
+      <Deleted what="items" rows={items ? items.filter(p => p.deleted && !p.combo && !(items.some(x => x.deleted && (x.variants || []).some((v: any) => v.productId === p.id)))) : null}
+        sub={r => catName(r.categoryId) + ((r.variants || []).length ? ` · ${(r.variants || []).length} variants` : "")} restore={r => restoreItem(items || [], r)} />
       <EditDrawer col="products" row={edit} fields={itemFields(cats, groups)} title="Item" idPrefix="pro" onClose={() => setEdit(null)}
         defaults={{ values: { sku: nextSku(items || [], "PR"), pricingMethod: "fixed", costingMethod: "ingredients", taxGroup: defTax(groups) }, data: { sellingMethod: "unit", modifiers: [], ingredients: [] } }}
         check={(d, id) => fixedPrice(d) || skuTaken(items || [], d.sku, id)} onSaved={(id, isNew) => isNew && nav("/catalog/items/" + id)} />
@@ -92,6 +95,7 @@ export function Combos() {
       <Head title="Combos" desc="Sets of items sold together for one price, with choices in each group." onNew={() => setEdit("new")} label="Add combo" />
       <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search combos..." exportName="Combos" onRowClick={r => nav("/catalog/items/" + r.id)}
         filters={[{ column: "status", title: "Status", type: "select", options: STATUS_OPTS }]} empty="No combos yet." />
+      <Deleted what="combos" col="products" rows={items ? items.filter(p => p.deleted && !!p.combo) : null} sub={r => money(+r.price || 0)} />
       <EditDrawer col="products" row={edit} fields={comboFields(cats, groups)} title="Combo" idPrefix="pro" onClose={() => setEdit(null)}
         defaults={{ values: { sku: nextSku(items || [], "CB"), taxGroup: defTax(groups) }, data: { combo: { groups: [] }, pricingMethod: "fixed", costingMethod: "ingredients", sellingMethod: "unit" } }}
         check={(d, id) => skuTaken(items || [], d.sku, id)} onSaved={(id, isNew) => isNew && nav("/catalog/items/" + id)} />
@@ -114,7 +118,9 @@ export function Categories() {
       <Head title="Categories" desc="Group your items into categories for the menu, the POS and reports." onNew={() => setEdit("new")} label="Add category" />
       <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search categories..." exportName="Categories" onRowClick={setEdit} empty="No categories yet." />
       <EditDrawer col="categories" row={edit} title="Category" onClose={() => setEdit(null)}
-        fields={[{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" }, { k: "reference", l: "Reference" }]} />
+        fields={[{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" }, { k: "reference", l: "Reference" }]}
+        onDelete={async r => { const k = n(r.id); if (k && !confirm(`${k} ${k === 1 ? "item is" : "items are"} in this category. ${k === 1 ? "It keeps" : "They keep"} it until moved, and ${k === 1 ? "shows" : "show"} without a category on the menu meanwhile.\n\nDelete anyway?`)) return "Not deleted."; await softDelete("categories", r.id); }} />
+      <Deleted what="categories" col="categories" rows={cats ? cats.filter(c => c.deleted && !c.channel) : null} sub={r => `${n(r.id)} items`} />
     </>
   );
 }
@@ -136,6 +142,7 @@ export function Modifiers() {
       <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search modifiers..." exportName="Modifiers" onRowClick={r => nav("/catalog/modifiers/" + r.id)} empty="No modifiers yet." />
       <EditDrawer col="modifiers" row={edit} title="Modifier" fields={modifierFields} onClose={() => setEdit(null)} onSaved={(id, isNew) => isNew && nav("/catalog/modifiers/" + id)}
         check={d => (mods || []).some(x => live(x) && String(x.name).toLowerCase() === String(d.name).trim().toLowerCase()) ? "Another modifier has this name." : undefined} />
+      <Deleted what="modifiers" col="modifiers" rows={mods ? mods.filter(m => m.deleted) : null} sub={r => opts.filter(o => live(o) && o.modifierId === r.id).map(o => o.name).join(", ")} />
     </>
   );
 }
@@ -158,6 +165,7 @@ export function Variants() {
       <EditDrawer col="variant_sets" row={edit} title="Variant set" idPrefix="vs" fields={variantSetFields} onClose={() => setEdit(null)}
         check={(d, id) => (sets || []).some(x => live(x) && x.id !== id && String(x.name).toLowerCase() === String(d.name).trim().toLowerCase()) ? "Another variant set has this name." : undefined}
         onDelete={async r => { const n = used(r.id); if (n) return `${n} ${n === 1 ? "item uses" : "items use"} this variant set. Its items keep their variants, so it can't be deleted.`; await softDelete("variant_sets", r.id); }} />
+      <Deleted what="variant sets" col="variant_sets" rows={sets ? sets.filter(x => x.deleted) : null} sub={r => (r.options || []).join(", ")} />
     </>
   );
 }

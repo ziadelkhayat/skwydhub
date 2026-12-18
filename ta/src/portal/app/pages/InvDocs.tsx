@@ -3,6 +3,7 @@
 // (/inventory/<kind>) and one document page (/inventory/<kind>/<id>, "new" for a new draft). The steps, checks and database
 // calls are the old page's (skwyd_close_inv_doc closes a count, adjustment or production; skwyd_doc_action submits,
 // sends, receives, approves, declines, cancels and fulfils), with the rules in invdocs-lib.
+import { Deleted } from "../ui/Deleted";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { RiAddLine, RiArrowLeftLine, RiCloseLine, RiUpload2Line } from "@remixicon/react";
@@ -131,6 +132,8 @@ function List({ route, K, s }: { route: string; K: K; s: S }) {
             <TableRow key={r.d.id + (r.v || "") + i} tabIndex={0} className="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900" onClick={() => open(r)} onKeyDown={e => { if (e.key === "Enter") open(r); }}>
               {r.cells.map((c, j) => <TableCell key={j} className={cx(j === 0 && "font-medium text-gray-900 dark:text-gray-50", (head[j] === "Total" || head[j] === "Items") && "text-right tabular-nums")}>{c}</TableCell>)}</TableRow>))}</TableBody>
       </Table></TableRoot>
+      <Deleted what={K.kind === "sheet" ? "count sheets" : K.po ? "purchase orders" : K.plural.toLowerCase()} col="inv_docs" rows={s.inv_docs.filter(d => docOf(K)(d) && !!d.deleted)}
+        name={d => String(d.name || refOf(d) || "Draft")} sub={d => [d.locationId ? locName(d.locationId) : "", "Created " + when(d.createdAt)].filter(Boolean).join(" · ")} />
       {nw && <NewDialog route={route} K={K} s={s} onClose={() => setNw(false)} />}
     </>
   );
@@ -297,7 +300,7 @@ function DocPage({ route, K, s, id, view }: { route: string; K: K; s: S; id: str
     if (action === "fulfil") { up({ status: "closed", linkedId: (data as any)?.transfer, receivedBy: by, receivedAt: now }); done("Transfer created as a draft. Check it and press Send."); }
     refresh("inv_docs"); refresh("inv_items"); void loadStock();
   }
-  async function del() { if (!d.id || !confirm(`Delete ${d.ref || "this draft"}?`)) return; try { await put("inv_docs", d.id, { deleted: true }); void nav("/inventory/" + route); } catch { setErr("Couldn't delete it."); } }
+  async function del() { if (!d.id || !confirm(`Delete ${d.ref || "this draft"}? You can restore it from the Deleted section under the list.`)) return; try { await put("inv_docs", d.id, { deleted: true }); void nav("/inventory/" + route); } catch { setErr("Couldn't delete it."); } }
   function addItems(ids: string[]) {
     const have = new Set(d.items.map((l: any) => l.itemId)), add: any[] = [];
     ids.forEach(i => { const it = itemOf(i); if (!have.has(i) && it && (K.kind !== "production" || (it.ingredients || []).length)) {

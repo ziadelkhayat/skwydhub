@@ -1,5 +1,5 @@
 // Catalog helpers shared by the Items, Combos and item pages: the next SKU, a SKU check and the item and combo fields.
-import type { Row } from "@/lib/db";
+import { softDelete, type Row } from "@/lib/db";
 import type { Field } from "./ui/EditDrawer";
 
 export const live = (r: Row) => !r.deleted;
@@ -40,3 +40,9 @@ export const variantSetFields: Field[] = [{ k: "name", l: "Name", req: true, ph:
   { k: "options", l: "Options", t: "list", req: true, ph: "Small, Medium, Large", help: "On an item's page, Add variants turns each option into its own item with its own price." }];
 /** the tax group new items and options start with: VAT (tg_vat), as before, when the business has it */
 export const defTax = (groups: Row[]) => groups.some(g => g.id === "tg_vat" && live(g)) ? "tg_vat" : undefined;
+
+/** puts a deleted item back, with the variants that were deleted with it */
+export async function restoreItem(products: Row[], p: Row) {
+  for (const v of p.variants || []) { const k = products.find(x => x.id === v.productId); if (k?.deleted) await softDelete("products", k.id, false); }
+  await softDelete("products", p.id, false);
+}

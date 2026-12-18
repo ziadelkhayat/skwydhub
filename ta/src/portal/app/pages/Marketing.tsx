@@ -21,6 +21,7 @@ import { cx } from "@/portal/dashboard/src/lib/utils";
 import { useAuth } from "@/lib/auth-context";
 import { DataTableColumnHeader } from "@/portal/dashboard/src/components/ui/data-table/DataTableColumnHeader";
 import { ListTable } from "../ui/ListTable";
+import { Deleted } from "../ui/Deleted";
 import { Block, Err, None } from "../ui/Sections";
 import { Head, Section } from "./Catalog";
 import { bizToday, couponCode, discAmt, docOf, fmtDay, OT, QUAL, tagOpts } from "../marketing-lib";
@@ -34,33 +35,30 @@ const NOT_ADMIN = "Couldn't save. Only the owner or an admin can change this.";
 
 export const MarketingLayout = () => <Section title="Marketing" tabs={[["/marketing/promotions", "Promotions"], ["/marketing/discounts", "Discounts"], ["/marketing/coupons", "Coupons"], ["/marketing/gift-cards", "Gift cards"], ["/marketing/loyalty", "Loyalty"]]} />;
 
-/** shows deleted rows instead of the others; deleted ones are restored from their row */
-const DeletedToggle = ({ on, n, set }: { on: boolean; n: number; set: (v: boolean) => void }) =>
-  <Button variant="secondary" onClick={() => set(!on)}>{on ? "Back to the list" : `Deleted (${n})`}</Button>;
 
 /* ---------------- Discounts ---------------- */
 export function Discounts() {
   const sets = useCol("settings"), nav = useNavigate();
-  const [form, setForm] = useState(false), [del, setDel] = useState(false), [sorting, setSorting] = useState(false), [err, setErr] = useState("");
+  const [form, setForm] = useState(false), [sorting, setSorting] = useState(false), [err, setErr] = useState("");
   const list: any[] = docOf(sets, "discounts").list || [];
   const saveList = async (l: any[]) => { setErr(""); try { await put("settings", "discounts", { list: l }); return true; } catch { setErr(NOT_ADMIN); return false; } };
-  const rows = sets ? list.filter(d => !!d.deleted === del) : null;
+  const rows = sets ? list.filter(d => !d.deleted) : null;
   const columns: ColumnDef<any, any>[] = [
     { id: "name", accessorFn: d => `${d.name || ""} ${d.nameAr || ""} ${d.reference || ""}`, header: sortHead("Name"), cell: ({ row }) => strong(row.original.name), meta: meta("Name"), enableHiding: false },
     { id: "qual", accessorFn: d => (QUAL.find(x => x[0] === d.qualification) || QUAL[0])[1], header: sortHead("Applies to"), filterFn: "arrIncludesSome", meta: meta("Applies to") },
     { id: "amt", accessorFn: d => discAmt(d), header: sortHead("Discount"), meta: meta("Discount", "text-right"), cell: ({ getValue }) => <span className="tabular-nums">{getValue()}</span> },
     { id: "types", accessorFn: d => (d.orderTypes || []).map((k: string) => OT.find(o => o[0] === k)?.[1] || k).join(", "), header: sortHead("Order types"), meta: meta("Order types") },
     { id: "tax", accessorFn: d => (d.taxable ? "Taxable" : "Not taxable"), header: sortHead("Tax"), meta: meta("Tax") },
-    ...(del ? [{ id: "restore", header: "", cell: ({ row }: any) => <Button variant="secondary" className="py-1" onClick={(e: React.MouseEvent) => { e.stopPropagation(); void saveList(list.map(d => d.id === row.original.id ? { ...d, deleted: false } : d)); }}>Restore</Button>, meta: meta("", "text-right") }] : []),
   ];
   return (
     <>
-      <Head title="Discounts" desc="Discounts your staff can apply to orders or items on the POS. They also back coupons." onNew={del ? undefined : () => setForm(true)} label="Add discount"
-        extra={<>{!del && list.filter(live).length > 1 && <Button variant="secondary" onClick={() => setSorting(true)}>Order</Button>}<DeletedToggle on={del} n={list.filter(d => d.deleted).length} set={setDel} /></>} />
+      <Head title="Discounts" desc="Discounts your staff can apply to orders or items on the POS. They also back coupons." onNew={() => setForm(true)} label="Add discount"
+        extra={<>{list.filter(live).length > 1 && <Button variant="secondary" onClick={() => setSorting(true)}>Order</Button>}</>} />
       <Err t={err} />
-      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search discounts..." exportName="Discounts" empty={del ? "No deleted discounts." : "No discounts yet."}
-        onRowClick={del ? undefined : d => { void nav("/marketing/discounts/" + d.id); }}
+      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search discounts..." exportName="Discounts" empty="No discounts yet."
+        onRowClick={d => { void nav("/marketing/discounts/" + d.id); }}
         filters={[{ column: "qual", title: "Applies to", type: "checkbox", options: QUAL.map(([, l]) => ({ label: l, value: l })) }]} />
+      <Deleted what="discounts" rows={sets ? list.filter(d => d.deleted) : null} sub={r => r.type === "fixed" ? money(+r.amount || 0) : (+r.amount || 0) + "%"} restore={r => saveList(list.map(d => d.id === r.id ? { ...d, deleted: false } : d))} />
       {form && <DiscountForm d={null} list={list} onClose={() => setForm(false)} onSave={async (l, id) => { const ok = await saveList(l); if (ok && id) void nav("/marketing/discounts/" + id); return ok; }} />}
       {sorting && <OrderDialog items={list.filter(live)} onClose={() => setSorting(false)} onSave={ids => saveList([...ids.map(i => list.find(d => d.id === i)), ...list.filter(d => d.deleted)])} />}
     </>
@@ -202,13 +200,13 @@ function PickDialog({ title, opts, value, onSave, onClose }: { title: string; op
 
 /* ---------------- Coupons ---------------- */
 export function Coupons() {
-  const sets = useCol("settings"), [form, setForm] = useState<{ c: any; bulk: boolean } | null>(null), [del, setDel] = useState(false), [counts, setCounts] = useState<Record<string, number> | null>(null), [err, setErr] = useState("");
+  const sets = useCol("settings"), [form, setForm] = useState<{ c: any; bulk: boolean } | null>(null), [counts, setCounts] = useState<Record<string, number> | null>(null), [err, setErr] = useState("");
   useEffect(() => { let on = true; void sb.rpc("skwyd_coupon_counts").then(r => { if (on) setCounts(r.error ? {} : (r.data as any) || {}); }); return () => { on = false; }; }, []);
   const list: any[] = docOf(sets, "coupons").list || [], discs: any[] = docOf(sets, "discounts").list || [], today = bizToday(sets);
   const save = async (l: any[]) => { setErr(""); try { await putListEntries("coupons", l); return true; } catch { setErr(NOT_ADMIN); return false; } };
   const status = (c: any) => c.active === false ? "Inactive" : c.end && c.end < today ? "Expired" : c.start && c.start > today ? "Scheduled" : c.maxUses && (counts?.[c.id] || 0) >= c.maxUses ? "Used up" : "Active";
   const color = (s: string) => (s === "Active" ? "success" : s === "Expired" || s === "Used up" ? "error" : s === "Scheduled" ? "warning" : "neutral") as any;
-  const rows = sets ? list.filter(c => !!c.deleted === del).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))) : null;
+  const rows = sets ? list.filter(c => !c.deleted).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))) : null;
   const columns: ColumnDef<any, any>[] = [
     { id: "name", accessorFn: c => `${c.name || ""} ${c.code || ""}`, header: sortHead("Name"), cell: ({ row }) => strong(row.original.name), meta: meta("Name"), enableHiding: false },
     { id: "code", accessorFn: c => c.code || "", header: sortHead("Code"), cell: ({ getValue }) => <span className="font-mono">{getValue()}</span>, meta: meta("Code") },
@@ -216,16 +214,16 @@ export function Coupons() {
     { id: "uses", accessorFn: c => counts?.[c.id] || 0, header: sortHead("Uses"), cell: ({ row }) => <span className="tabular-nums">{counts ? counts[row.original.id] || 0 : "…"} / {row.original.maxUses ?? "—"}</span>, meta: meta("Uses", "text-right") },
     { id: "dates", accessorFn: c => c.start || "", header: sortHead("Dates"), cell: ({ row }) => <span className="whitespace-nowrap">{fmtDay(row.original.start) || "—"} – {fmtDay(row.original.end) || "—"}</span>, meta: meta("Dates") },
     { id: "status", accessorFn: c => status(c), header: sortHead("Status"), cell: ({ getValue }) => <Badge variant={color(getValue())}>{getValue()}</Badge>, meta: meta("Status") },
-    ...(del ? [{ id: "restore", header: "", cell: ({ row }: any) => <Button variant="secondary" className="py-1" onClick={(e: React.MouseEvent) => { e.stopPropagation(); void save([{ id: row.original.id, deleted: false }]); }}>Restore</Button>, meta: meta("", "text-right") }] : []),
   ];
   return (
     <>
-      <Head title="Coupons" desc="Codes customers use for a discount, online or at the POS. Each coupon uses one of your discounts." onNew={del ? undefined : () => setForm({ c: null, bulk: false })} label="Add coupon"
-        extra={<>{!del && <Button variant="secondary" onClick={() => setForm({ c: null, bulk: true })}>Create many</Button>}<DeletedToggle on={del} n={list.filter(c => c.deleted).length} set={setDel} /></>} />
+      <Head title="Coupons" desc="Codes customers use for a discount, online or at the POS. Each coupon uses one of your discounts." onNew={() => setForm({ c: null, bulk: false })} label="Add coupon"
+        extra={<>{<Button variant="secondary" onClick={() => setForm({ c: null, bulk: true })}>Create many</Button>}</>} />
       <Err t={err} />
-      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search coupons or codes..." exportName="Coupons" empty={del ? "No deleted coupons." : "No coupons yet."}
-        onRowClick={del ? undefined : c => setForm({ c, bulk: false })}
+      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search coupons or codes..." exportName="Coupons" empty="No coupons yet."
+        onRowClick={c => setForm({ c, bulk: false })}
         filters={[{ column: "status", title: "Status", type: "checkbox", options: ["Active", "Scheduled", "Expired", "Used up", "Inactive"].map(x => ({ label: x, value: x })) }]} />
+      <Deleted what="coupons" rows={sets ? list.filter(c => c.deleted) : null} sub={r => r.code || ""} restore={r => save([{ id: r.id, deleted: false }])} />
       {form && <CouponForm c={form.c} bulk={form.bulk} list={list} discs={discs} today={today} save={save} onClose={() => setForm(null)} />}
     </>
   );
@@ -346,24 +344,24 @@ export function Loyalty() {
 /* ---------------- Gift cards ---------------- */
 // gift cards are sold as items; a sold card's code, balance and history are looked up with Check balance
 export function GiftCards() {
-  const sets = useCol("settings"), cats = useCol("categories") || [], [form, setForm] = useState<any>(undefined), [check, setCheck] = useState(false), [del, setDel] = useState(false), [err, setErr] = useState("");
+  const sets = useCol("settings"), cats = useCol("categories") || [], [form, setForm] = useState<any>(undefined), [check, setCheck] = useState(false), [err, setErr] = useState("");
   const list: any[] = docOf(sets, "gift_cards").list || [], catOpts = cats.filter(c => live(c) && !c.channel);
   const save = async (l: any[]) => { setErr(""); try { await putListEntries("gift_cards", l); return true; } catch { setErr(NOT_ADMIN); return false; } };
-  const rows = sets ? list.filter(g => !!g.deleted === del).sort((a, b) => String(a.name).localeCompare(String(b.name))) : null;
+  const rows = sets ? list.filter(g => !g.deleted).sort((a, b) => String(a.name).localeCompare(String(b.name))) : null;
   const columns: ColumnDef<any, any>[] = [
     { id: "name", accessorFn: g => `${g.name || ""} ${g.nameAr || ""} ${g.sku || ""}`, header: sortHead("Name"), cell: ({ row }) => strong(row.original.name), meta: meta("Name"), enableHiding: false },
     { id: "sku", accessorFn: g => g.sku || "—", header: sortHead("SKU"), meta: meta("SKU") },
     { id: "cat", accessorFn: g => String(cats.find(c => c.id === g.categoryId)?.name || "—"), header: sortHead("Category"), meta: meta("Category") },
     { id: "price", accessorFn: g => (g.pricing === "open" ? -1 : +g.price || 0), header: sortHead("Price"), cell: ({ getValue }) => <span className="tabular-nums">{getValue() < 0 ? "Open price" : money(getValue())}</span>, meta: meta("Price", "text-right") },
     { id: "status", accessorFn: g => (g.active === false ? "Inactive" : "Active"), header: sortHead("Status"), cell: ({ getValue }) => <Badge variant={getValue() === "Active" ? "success" : "neutral"}>{getValue()}</Badge>, meta: meta("Status") },
-    ...(del ? [{ id: "restore", header: "", cell: ({ row }: any) => <Button variant="secondary" className="py-1" onClick={(e: React.MouseEvent) => { e.stopPropagation(); void save([{ id: row.original.id, deleted: false }]); }}>Restore</Button>, meta: meta("", "text-right") }] : []),
   ];
   return (
     <>
-      <Head title="Gift cards" desc="Cards customers buy and later pay with. They're sold as items; their sales don't count in sales reports." onNew={del ? undefined : () => setForm(null)} label="Add gift card"
-        extra={<>{!del && <Button variant="secondary" onClick={() => setCheck(true)}>Check balance</Button>}<DeletedToggle on={del} n={list.filter(g => g.deleted).length} set={setDel} /></>} />
+      <Head title="Gift cards" desc="Cards customers buy and later pay with. They're sold as items; their sales don't count in sales reports." onNew={() => setForm(null)} label="Add gift card"
+        extra={<>{<Button variant="secondary" onClick={() => setCheck(true)}>Check balance</Button>}</>} />
       <Err t={err} />
-      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search gift cards..." exportName="Gift cards" empty={del ? "No deleted gift cards." : "No gift cards yet."} onRowClick={del ? undefined : g => setForm(g)} />
+      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search gift cards..." exportName="Gift cards" empty="No gift cards yet." onRowClick={g => setForm(g)} />
+      <Deleted what="gift cards" rows={sets ? list.filter(g => g.deleted) : null} restore={r => save([{ id: r.id, deleted: false }])} />
       {form !== undefined && <GiftForm g={form} list={list} cats={catOpts} save={save} onClose={() => setForm(undefined)} />}
       {check && <GiftCheck onClose={() => setCheck(false)} />}
     </>

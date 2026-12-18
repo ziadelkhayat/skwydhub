@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { RiAddLine, RiArrowDownLine, RiArrowLeftLine, RiArrowUpLine, RiPencilLine } from "@remixicon/react";
-import { newId, put, useCol, type Row } from "@/lib/db";
+import { newId, put, softDelete, useCol, type Row } from "@/lib/db";
 import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Button } from "@/portal/dashboard/src/components/Button";
 import { Card } from "@/portal/dashboard/src/components/Card";
@@ -19,7 +19,7 @@ import { Allergens, Nutrition, Tags } from "../ui/Extras";
 import { AddOne, Block, Err, Ingredients, None, Remove } from "../ui/Sections";
 import { byName, int, live } from "../catalog-lib";
 import { money } from "../lib";
-import { itemFields, comboFields, nextSku, skuTaken } from "../catalog-lib";
+import { itemFields, comboFields, nextSku, restoreItem, skuTaken } from "../catalog-lib";
 
 export default function Item() {
   const { id = "" } = useParams(), nav = useNavigate();
@@ -42,6 +42,15 @@ export default function Item() {
   const price = +p.price || 0, hasVariants = (p.variants || []).length > 0;
   const parent = products.find(x => live(x) && (x.variants || []).some((v: any) => v.productId === p.id));
   const catName = String(cats.find(c => c.id === p.categoryId)?.name || "No category");
+  // deleting an item takes its variants with it (restoring brings them back); a variant is removed from its item's Variants instead
+  const kidIds = (p.variants || []).map((v: any) => String(v.productId));
+  async function delItem() {
+    if (parent) return setErr(`This is a variant of ${parent.name}. Remove it from that item's Variants.`);
+    const inCombos = products!.filter(c => live(c) && c.combo && (c.combo.groups || []).some((g: any) => (g.items || []).some((x: any) => x.productId === p!.id || kidIds.includes(x.productId)))).map(c => c.name);
+    if (!confirm(`Delete ${p!.name}?${kidIds.length ? " Its variants are deleted with it." : ""}${inCombos.length ? `\n\nIt is a choice in: ${inCombos.join(", ")}. It stops showing there.` : ""}\n\nYou can restore it from Deleted under ${combo ? "Combos" : "Items"}.`)) return;
+    setErr("");
+    try { for (const k of kidIds) await softDelete("products", k); await softDelete("products", p!.id); void nav(back); } catch { setErr("Couldn't delete it. Only the owner or an admin can."); }
+  }
 
   return (
     <>
@@ -55,7 +64,11 @@ export default function Item() {
           </div>
           <p className="mt-1 text-sm text-gray-500">{catName}{p.sku ? ` · ${p.sku}` : ""}{p.barcode ? ` · ${p.barcode}` : ""}</p>
         </div>
-        <Button variant="secondary" onClick={() => setEdit(true)}>Edit details</Button>
+        <div className="flex gap-2">
+          {p.deleted ? <Button variant="secondary" onClick={() => { void restoreItem(products, p).catch(() => setErr("Couldn't restore it.")); }}>Restore</Button> : <>
+            <Button variant="secondary" onClick={() => setEdit(true)}>Edit details</Button>
+            <Button variant="destructive" onClick={() => { void delItem(); }}>Delete</Button></>}
+        </div>
       </div>
 
       <dl className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">

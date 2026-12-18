@@ -1,5 +1,6 @@
 // Customers: the business's customers (rpc skwyd_customers, 50 a page) in the Tremor Dashboard table look,
 // with a drawer that shows the customer's figures and edits their details.
+import { Deleted } from "../ui/Deleted";
 import { useEffect, useState } from "react";
 import { RiAddLine, RiArrowLeftSLine, RiArrowRightSLine } from "@remixicon/react";
 import { sb } from "@/lib/supabase";
@@ -19,7 +20,7 @@ import { tel } from "@/skwyd/pages/orders-lib";
 import { count, money } from "../lib";
 
 const PER = 50;
-const TABS: [string, string][] = [["all", "All customers"], ["orders", "Has orders"], ["negative", "Negative balance"], ["blacklisted", "Blacklisted"], ["deleted", "Deleted"]];
+const TABS: [string, string][] = [["all", "All customers"], ["orders", "Has orders"], ["negative", "Negative balance"], ["blacklisted", "Blacklisted"]];
 const CCS = ["+961", "+971", "+966", "+974", "+965", "+973", "+968", "+962", "+20", "+90", "+33", "+44", "+1"];
 const day = (t?: string) => t ? new Date(t).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "—";
 
@@ -39,6 +40,12 @@ export default function Customers() {
     return () => { off = true; clearTimeout(t); };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const pages = Math.max(1, Math.ceil(total / PER));
+  // the deleted customers, always shown under the list with Restore
+  const [gone, setGone] = useState<any[] | null>(null);
+  useEffect(() => { let off = false;
+    void sb.rpc("skwyd_customers", { p_q: "", p_filter: "deleted", p_sort: "last", p_limit: 500, p_offset: 0, p_f: {} }).then(({ data }) => { if (!off) setGone((data as any)?.rows || []); });
+    return () => { off = true; }; }, [tick]);
+  const restoreCust = async (c: any) => { const { error } = await sb.from("customers").update({ deleted_at: null }).eq("id", c.id); if (error) throw error; setTick(t => t + 1); };
 
   return (
     <>
@@ -81,6 +88,7 @@ export default function Customers() {
           </div>
         </div>
       </div>
+      <Deleted what="customers" rows={gone} name={r => String(r.name || "Unnamed")} sub={r => r.phone ? tel(r.phone) : ""} restore={restoreCust} />
       <CustomerDrawer c={open} onClose={() => setOpen(null)} onSaved={() => { setOpen(null); setTick(t => t + 1); }} />
     </>
   );
@@ -107,8 +115,14 @@ function CustomerDrawer({ c, onClose, onSaved }: { c: any; onClose: () => void; 
     setBusy(true); setErr("");
     const res = r ? await sb.from("customers").update(row).eq("id", r.id) : await sb.from("customers").insert(row);
     setBusy(false);
-    if (res.error) return setErr(/duplicate|unique/i.test(res.error.message) ? "A customer with this phone already exists (check Deleted)." : res.error.message);
+    if (res.error) return setErr(/duplicate|unique/i.test(res.error.message) ? "A customer with this phone already exists (check Deleted customers under the list)." : res.error.message);
     onSaved();
+  }
+  async function del() {
+    if (!r || !confirm(`Delete ${r.name || "this customer"}? Their past orders are kept. You can restore them from Deleted customers.`)) return;
+    setBusy(true); setErr("");
+    const { error } = await sb.from("customers").update({ deleted_at: new Date().toISOString() }).eq("id", r.id);
+    setBusy(false); if (error) return setErr("Couldn't delete them. Only the owner or an admin can."); onSaved();
   }
   const stat = (l: string, x: string) => <div><dt className="text-sm text-gray-500 dark:text-gray-500">{l}</dt><dd className="mt-1 text-sm font-semibold text-gray-900 tabular-nums dark:text-gray-50">{x}</dd></div>;
   return (
@@ -140,7 +154,8 @@ function CustomerDrawer({ c, onClose, onSaved }: { c: any; onClose: () => void; 
             </form>
           </DrawerBody>
           <DrawerFooter className="-mx-6 -mb-2 gap-2 px-6 sm:justify-between">
-            <DrawerClose asChild><Button variant="secondary" disabled={busy}>Cancel</Button></DrawerClose>
+            <div className="flex gap-2"><DrawerClose asChild><Button variant="secondary" disabled={busy}>Cancel</Button></DrawerClose>
+              {r && <Button variant="destructive" disabled={busy} onClick={() => { void del(); }}>Delete</Button>}</div>
             <Button type="submit" form="cust-form" isLoading={busy}>{isNew ? "Create" : "Save changes"}</Button>
           </DrawerFooter>
         </DrawerContent>

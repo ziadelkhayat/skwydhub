@@ -2,13 +2,14 @@
 // levels), as Dashboard template Details tables under the Settings-style tabs.
 import { useEffect, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { useCol, type Row } from "@/lib/db";
+import { softDelete, useCol, type Row } from "@/lib/db";
 import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/portal/dashboard/src/components/Select";
 import { DataTableColumnHeader } from "@/portal/dashboard/src/components/ui/data-table/DataTableColumnHeader";
 import { LVL_TXT, levelOf, levelState, levelsDoc, stockAll, unitCost } from "@/skwyd/pages/inv-lib";
 import { EditDrawer, type Field } from "../ui/EditDrawer";
 import { ListTable } from "../ui/ListTable";
+import { Deleted } from "../ui/Deleted";
 import { money } from "../lib";
 import { Head, Section } from "./Catalog";
 
@@ -22,7 +23,7 @@ export const InventoryLayout = () => <Section title="Inventory" tabs={[["/invent
   ["/inventory/inventory-count", "Counts", ["/inventory/spot-check", "/inventory/count-sheets"]], ["/inventory/quantity-adjustments", "Adjustments", ["/inventory/cost-adjustments"]], ["/inventory/suppliers", "Suppliers"], ["/inventory/warehouses", "Warehouses"]]} />;
 
 export function InvItems() {
-  const items = useCol("inv_items"), cats = useCol("inv_categories") || [];
+  const items = useCol("inv_items"), cats = useCol("inv_categories") || [], products = useCol("products"), options = useCol("modifier_options");
   const [edit, setEdit] = useState<Row | "new" | null>(null);
   const rows = items ? items.filter(live) : null;
   const catNames = [...new Set([...cats.filter(live).map(c => String(c.name)), ...(items || []).filter(live).map(i => String(i.category || "")).filter(Boolean)])].sort();
@@ -45,7 +46,11 @@ export function InvItems() {
       <Head title="Items" desc="The products you keep in stock and use as ingredients." onNew={() => setEdit("new")} label="Add item" />
       <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search name, SKU, barcode..." exportName="Inventory items" onRowClick={setEdit}
         filters={[{ column: "category", title: "Category", type: "checkbox", options: catNames.map(c => ({ label: c, value: c })) }]} empty="No inventory items yet." />
-      <EditDrawer col="inv_items" row={edit} fields={fields} title="Inventory item" onClose={() => setEdit(null)} />
+      <EditDrawer col="inv_items" row={edit} fields={fields} title="Inventory item" onClose={() => setEdit(null)}
+        onDelete={async r => { const used = [...(products || []), ...(options || [])].filter(x => live(x) && (x.ingredients || []).some((g: any) => g.itemId === r.id)).map(x => x.name);
+          if (used.length && !confirm(`${r.name} is an ingredient of: ${used.slice(0, 8).join(", ")}${used.length > 8 ? ` and ${used.length - 8} more` : ""}. Their cost and stock stop counting it.\n\nDelete anyway?`)) return "Not deleted.";
+          await softDelete("inv_items", r.id); }} />
+      <Deleted what="inventory items" col="inv_items" rows={items ? items.filter(i => i.deleted) : null} sub={r => [r.sku, r.category].filter(Boolean).join(" · ")} />
     </>
   );
 }

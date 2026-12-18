@@ -10,6 +10,7 @@ import { Button } from "@/portal/dashboard/src/components/Button";
 import { DataTableColumnHeader } from "@/portal/dashboard/src/components/ui/data-table/DataTableColumnHeader";
 import { EditDrawer } from "../ui/EditDrawer";
 import { ListTable } from "../ui/ListTable";
+import { Deleted } from "../ui/Deleted";
 import { money } from "../lib";
 import { defTax, modifierFields, nextSku, optionFields, skuTaken } from "../catalog-lib";
 
@@ -48,6 +49,7 @@ export default function Modifier() {
       <h2 className="mt-10 font-semibold text-gray-900 dark:text-gray-50">Options</h2>
       <p className="mt-1 mb-4 text-sm text-gray-500">What the cashier can pick. An option with no price is free.</p>
       <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search options..." exportName={`${m.name} options`} onRowClick={r => { void nav("/catalog/options/" + r.id); }} empty="No options yet. Add the first one." />
+      <Deleted what="options" col="modifier_options" rows={options ? options.filter(o => o.deleted && o.modifierId === m.id) : null} sub={r => money(+r.price || 0)} />
 
       <h2 className="mt-12 font-semibold text-gray-900 dark:text-gray-50">Used by {linked.length} {linked.length === 1 ? "item" : "items"}</h2>
       <p className="mt-1 text-sm text-gray-500">Add this modifier to an item from the item's page.</p>

@@ -18,6 +18,7 @@ import { Switch } from "@/portal/dashboard/src/components/Switch";
 import { DataTableColumnHeader } from "@/portal/dashboard/src/components/ui/data-table/DataTableColumnHeader";
 import { cx } from "@/portal/dashboard/src/lib/utils";
 import { ListTable } from "../ui/ListTable";
+import { Deleted } from "../ui/Deleted";
 import { Block, Err, None } from "../ui/Sections";
 import { Fld } from "../ui/Form";
 import { Head } from "./Catalog";
@@ -51,6 +52,9 @@ export function Devices() {
         filters={[{ column: "type", title: "Type", type: "checkbox", options: DEV_TYPES.map(([, l]) => ({ label: l, value: l })) },
           { column: "store", title: "Store", type: "checkbox", options: stores.filter(live).map(b => ({ label: String(b.name), value: String(b.name) })) },
           { column: "used", title: "Status", type: "checkbox", options: ["In use", "Not activated"].map(x => ({ label: x, value: x })) }]} />
+      <Deleted what="devices" rows={devices ? devices.filter(d => d.deleted) : null} sub={r => [devType(r.type), sName(r.branchId)].filter(Boolean).join(" · ")}
+        restore={r => put("devices", r.id, { deleted: false, code: newCode(), activatedAt: null })} />
+      {devices && devices.some(d => d.deleted) && <p className="mt-2 text-xs text-gray-500">A restored device gets a new activation code: connect the tablet again with it.</p>}
       {add && devices && <CreateDevice devices={devices} stores={stores} brands={brands} onClose={() => setAdd(false)} onMade={id => { void nav("/settings/devices/" + id); }} />}
     </>
   );

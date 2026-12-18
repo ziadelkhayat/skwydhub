@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRoot, TableRow } from "@/portal/dashboard/src/components/Table";
 import { catAt, model, OTYPES, SC_ALLOWED, SC_KINDS, scCode, useChannelData, type Ch, type M, type S } from "../channels-lib";
 import { Err } from "../ui/Sections";
+import { Deleted } from "../ui/Deleted";
 
 const live = (r: Row) => !r.deleted;
 const typeNames = (c: Ch) => [...new Set((c.types || []).map(t => (t === "fast" ? "dinein" : t)))].map(t => (OTYPES.find(x => x[0] === t) || [t, t])[1]).join(", ");
@@ -55,6 +56,11 @@ export default function Channels() {
               </Table></TableRoot>
             </Card>); })}</div>
         </section>))}</div>}
+      <Deleted what="sales channels" rows={M.list.filter(c => c.deleted && (c.kind === "online" ? brands.some(x => x.id === c.brandId) : stores.some(x => x.id === c.branchId))) as Row[]}
+        sub={r => [kindName(r.kind), r.kind === "online" ? String(brands.find(x => x.id === r.brandId)?.name || "") + " (whole brand)" : String(stores.find(x => x.id === r.branchId)?.name || "")].filter(Boolean).join(" · ")}
+        restore={async r => { const c = r as unknown as Ch, b = c.kind === "online" ? stores.find(x => x.brandId === c.brandId)?.id || "" : String(c.branchId || "");
+          if (c.kind !== "integration" && M.scFor(b).some(x => !x.virtual && x.kind === c.kind)) return `${kindName(c.kind)} already has a channel there. Delete that one first to restore this one.`;
+          const { deleted: _d, ...rest } = c; await putListEntries("sales_channels", [{ ...rest, deleted: false }], true); }} />
       {dlg && <ChannelDialog s={s} M={M} b={dlg} code="" onClose={() => setDlg(null)} onSaved={c => open(dlg, c)} />}
     </>
   );

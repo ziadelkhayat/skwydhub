@@ -17,6 +17,7 @@ import { Switch } from "@/portal/dashboard/src/components/Switch";
 import { DataTableColumnHeader } from "@/portal/dashboard/src/components/ui/data-table/DataTableColumnHeader";
 import { cx } from "@/portal/dashboard/src/lib/utils";
 import { ListTable } from "../ui/ListTable";
+import { Deleted } from "../ui/Deleted";
 import { Err } from "../ui/Sections";
 import { Head } from "./Catalog";
 import { bizToday, DAYS, docOf, fmtDay, OT } from "../marketing-lib";
@@ -50,27 +51,26 @@ const meta = (displayName: string, className = "text-left") => ({ displayName, c
 
 export default function Promotions() {
   const sets = useCol("settings"), prods = useCol("products") || [], cats = useCol("categories") || [], stores = useCol("branches") || [];
-  const [form, setForm] = useState<any>(undefined), [del, setDel] = useState(false), [err, setErr] = useState("");
+  const [form, setForm] = useState<any>(undefined), [err, setErr] = useState("");
   const list: any[] = docOf(sets, "promotions").list || [], day = bizToday(sets);
   const save = async (l: any[], whole = false) => { setErr(""); try { await putListEntries("promotions", l, whole); return true; } catch { setErr("Couldn't save. Only the owner or an admin can change promotions."); return false; } };
-  const rows = sets ? list.filter(p => !!p.deleted === del).sort((a, b) => String(a.name).localeCompare(String(b.name))) : null;
+  const rows = sets ? list.filter(p => !p.deleted).sort((a, b) => String(a.name).localeCompare(String(b.name))) : null;
   const columns: ColumnDef<any, any>[] = [
     { id: "name", accessorFn: p => `${p.name || ""} ${p.nameAr || ""}`, header: sortHead("Name"), cell: ({ row }) => <span className="font-medium text-gray-900 dark:text-gray-50">{row.original.name}</span>, meta: meta("Name"), enableHiding: false },
     { id: "type", accessorFn: p => typeLbl(p.type), header: sortHead("Type"), filterFn: "arrIncludesSome", meta: meta("Type") },
     { id: "offer", accessorFn: p => summary(p, prods), header: sortHead("Offer"), cell: ({ getValue }) => <span className="block max-w-sm truncate">{getValue()}</span>, meta: meta("Offer") },
     { id: "period", accessorFn: p => p.start || "", header: sortHead("Period"), cell: ({ row }) => <span className="whitespace-nowrap">{period(row.original)}</span>, meta: meta("Period") },
     { id: "status", accessorFn: p => status(p, day)[0], header: sortHead("Status"), cell: ({ row }) => { const st = status(row.original, day); return <Badge variant={st[1]}>{st[0]}</Badge>; }, meta: meta("Status") },
-    ...(del ? [{ id: "restore", header: "", cell: ({ row }: any) => <Button variant="secondary" className="py-1" onClick={(e: React.MouseEvent) => { e.stopPropagation(); void save([{ id: row.original.id, deleted: false }]); }}>Restore</Button>, meta: meta("", "text-right") }] : []),
   ];
   return (
     <>
-      <Head title="Promotions" desc="Offers that apply by themselves when an order qualifies: free delivery, discounts, free items and bundles." onNew={del ? undefined : () => setForm(null)} label="Add promotion"
-        extra={<Button variant="secondary" onClick={() => setDel(!del)}>{del ? "Back to the list" : `Deleted (${list.filter(p => p.deleted).length})`}</Button>} />
+      <Head title="Promotions" desc="Offers that apply by themselves when an order qualifies: free delivery, discounts, free items and bundles." onNew={() => setForm(null)} label="Add promotion" />
       <Err t={err} />
-      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search promotions..." exportName="Promotions" empty={del ? "No deleted promotions." : "No promotions yet."}
-        onRowClick={del ? undefined : p => setForm(p)}
+      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search promotions..." exportName="Promotions" empty="No promotions yet."
+        onRowClick={p => setForm(p)}
         filters={[{ column: "type", title: "Type", type: "checkbox", options: TYPES.map(([, l]) => ({ label: l, value: l })) },
           { column: "status", title: "Status", type: "checkbox", options: ["Active", "Scheduled", "Expired", "Inactive"].map(x => ({ label: x, value: x })) }]} />
+      <Deleted what="promotions" rows={sets ? list.filter(p => p.deleted) : null} restore={r => save([{ id: r.id, deleted: false }])} />
       {form !== undefined && <PromoForm p0={form} list={list} prods={prods} cats={cats} stores={stores} day={day} save={save} onClose={() => setForm(undefined)} />}
     </>
   );

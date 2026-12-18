@@ -3,10 +3,11 @@
 // item's modifiers and options per order type. A switch first asks which other channels and stores get the same change.
 // Every change is saved straight away through the old page's rules (channels-lib: applyWork), so the POS, call center
 // and ordering pages read it as before.
+import { Deleted } from "../ui/Deleted";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { RiAddLine, RiArrowDownSLine, RiArrowLeftLine, RiMore2Line } from "@remixicon/react";
-import { put, remove, type Row } from "@/lib/db";
+import { put, remove, softDelete, type Row } from "@/lib/db";
 import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Button } from "@/portal/dashboard/src/components/Button";
 import { Card } from "@/portal/dashboard/src/components/Card";
@@ -20,7 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/portal/dashboard/src/components/Switch";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRoot, TableRow } from "@/portal/dashboard/src/components/Table";
 import { cx } from "@/portal/dashboard/src/lib/utils";
-import { applyWork, bmKey, bySort, catPar, model, offAt, OTYPES, same, scCode, typeOff, useChannelData, type Ch, type M, type S } from "../channels-lib";
+import { applyWork, bmKey, bySort, catAt, catPar, model, offAt, OTYPES, same, scCode, typeOff, useChannelData, type Ch, type M, type S } from "../channels-lib";
 import { money } from "../lib";
 import { Err } from "../ui/Sections";
 import { ChannelDialog } from "./Channels";
@@ -115,8 +116,8 @@ function Menu({ s, M, b, ch }: { s: S; M: M; b: string; ch: Ch }) {
 
   async function delCat(c: Row) {
     const ids = [c.id, ...M.subIds(c.id)], nSub = ids.length - 1;
-    if (!confirm(`Delete ${c.name}${nSub ? ` and its ${nSub} sub-categor${nSub === 1 ? "y" : "ies"}` : ""} from the ${ch.name} menu? The items stay in the catalog.`)) return;
-    setBusy("Deleting…"); setErr(""); try { for (const id of ids) await remove("categories", id); } catch { setErr("Couldn't delete. Only the owner or an admin can change the menu."); } setBusy("");
+    if (!confirm(`Delete ${c.name}${nSub ? ` and its ${nSub} sub-categor${nSub === 1 ? "y" : "ies"}` : ""} from the ${ch.name} menu? The items stay in the catalog. You can restore it from Deleted categories.`)) return;
+    setBusy("Deleting…"); setErr(""); try { for (const id of ids) await softDelete("categories", id); } catch { setErr("Couldn't delete. Only the owner or an admin can change the menu."); } setBusy("");
   }
   async function removeItems(ids: string[]) {
     if (!cur || !confirm(`Remove ${ids.length === 1 ? "this item" : ids.length + " items"} from ${cur.name}? ${ids.length === 1 ? "It stays" : "They stay"} in the catalog.`)) return;
@@ -249,6 +250,7 @@ function Menu({ s, M, b, ch }: { s: S; M: M; b: string; ch: Ch }) {
       {item && <ModifiersDrawer r={s.products.find(x => x.id === item && live(x))} M={M} types={types} grpTypes={grpTypes} optSt={optSt} change={change} where={[where, ch.name].join(" · ")} onClose={() => setItem("")} />}
       {edit !== false && <CategoryDialog s={s} M={M} b={b} code={code} c={edit} cats={cats} onClose={() => setEdit(false)} onNew={id => setCat(id)} />}
       {adding && cur && <AddItems s={s} M={M} c={cur} onClose={() => setAdding(false)} />}
+      <Deleted what="categories" col="categories" rows={s.categories.filter(c => c.deleted && c.channel === code && catAt(c, b))} sub={r => `${(r.productIds || []).length} items${catPar(r) ? " · sub-category" : ""}`} />
       {settings && <ChannelDialog s={s} M={M} b={b} code={code} onClose={() => setSettings(false)} onSaved={c => { void nav(`/channels/${b}/${c}`); }} onDeleted={() => { void nav("/channels"); }} />}
       {ask && <ScopeAsk s={s} M={M} b={b} code={code} onDone={v => ask(v)} />}
     </>
