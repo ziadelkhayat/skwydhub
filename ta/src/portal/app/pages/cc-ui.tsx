@@ -198,7 +198,7 @@ export function TagsDrawer({ settings, init, onDone }: { settings: any[]; init: 
   return (
     <Side title="Tags" desc="Order tags (Manage → Tags). Tags are saved without the store's approval." onClose={() => onDone(null)}
       foot={<><DrawerClose asChild><Button variant="secondary">Cancel</Button></DrawerClose><Button disabled={same(sel, init)} onClick={() => onDone(sel)}>Save</Button></>}>
-      {!l.length ? <p className="text-sm text-gray-500">No order tags yet. Add them under Manage → Tags.</p> :
+      {!l.length ? <p className="text-sm text-gray-500">No order tags yet. Add them under Settings → Tags.</p> :
         <div className="space-y-1">{l.map(t => <Label key={t.id} className="flex cursor-pointer items-center gap-3 rounded-md border border-gray-200 px-3 py-2.5 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900">
           <Checkbox checked={sel.includes(t.id)} onCheckedChange={c => setSel(v => c === true ? [...v, t.id] : v.filter(y => y !== t.id))} />
           <RiPriceTag3Line className="size-4 text-gray-500" aria-hidden="true" style={t.color ? { color: t.color } : undefined} /><span className="text-sm font-medium">{t.name}</span></Label>)}</div>}

@@ -2,7 +2,9 @@
 // tags in the settings document "tags" ({ list: [{ id, name, type }], on: { [type]: { [recordId]: [tagIds] } } }),
 // allergens on the record (allergens: [names], the business's list in settings "allergens"), nutrition on the record.
 import { useState } from "react";
-import { newId, put, putTags, useCol, type Row } from "@/lib/db";
+import { Link } from "react-router";
+import { PickMany } from "./PickMany";
+import { put, putTags, useCol, type Row } from "@/lib/db";
 import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Button } from "@/portal/dashboard/src/components/Button";
 import { Checkbox } from "@/portal/dashboard/src/components/Checkbox";
@@ -51,17 +53,18 @@ function PickDialog({ title, desc, opts, value, onSave, onClose, addLabel, onAdd
 }
 
 /** type: "product" for items and combos, "option" for modifier options (as the old back office named them) */
+/** tags are made in Settings → Tags; here they are only picked from that list */
 export function Tags({ type, rec }: { type: "product" | "option"; rec: Row }) {
-  const settings = useCol("settings") || [], [open, setOpen] = useState(false);
+  const settings = useCol("settings") || [], [err, setErr] = useState("");
   const doc: any = settings.find(x => x.id === "tags") || {}, all: any[] = doc.list || [], list = all.filter(t => t.type === type && !t.deleted);
   const mine: string[] = (((doc.on || {})[type] || {})[rec.id] || []).filter((t: string) => list.some(x => x.id === t));
+  const save = async (ids: string[]) => { setErr(""); try { await putTags(type, rec.id, ids); } catch { setErr("Couldn't save the tags."); } };
   return (
-    <Block title="Tags" desc="Labels to filter and group them, like Spicy or Vegan."
-      act={<Button variant="secondary" onClick={() => { setOpen(true); }}>Edit tags</Button>}>
-      {!mine.length ? <None t="No tags." /> : <div className="flex flex-wrap gap-2">{mine.map(t => <Badge key={t}>{list.find(x => x.id === t)?.name}</Badge>)}</div>}
-      {open && <PickDialog title="Tags" desc={`Tags of ${rec.name}. A new tag is added to the business's list.`} opts={list.map(t => [t.id, String(t.name)])} value={mine}
-        onClose={() => setOpen(false)} onSave={ids => putTags(type, rec.id, ids)} addLabel="New tag"
-        onAdd={async name => { const id = newId("tag"); await put("settings", "tags", { list: [...all, { id, name, type }] }); return id; }} />}
+    <Block title="Tags" desc="Labels to filter and group them, like Spicy or Vegan.">
+      <PickMany opts={list.map(t => [t.id, String(t.name)] as [string, string])} value={mine} ph="Choose tags"
+        onAdd={id => save([...mine, id])} onRemove={id => save(mine.filter(x => x !== id))} />
+      <p className="mt-2 text-xs text-gray-500">{list.length ? "New tags are made in " : "No tags yet. Make them in "}<Link to="/settings/tags" className="text-blue-600 hover:underline dark:text-blue-500">Settings → Tags</Link>.</p>
+      <Err t={err} />
     </Block>
   );
 }
