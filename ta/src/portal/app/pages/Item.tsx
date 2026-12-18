@@ -45,12 +45,11 @@ export default function Item() {
   const catName = String(cats.find(c => c.id === p.categoryId)?.name || "No category");
   // deleting an item takes its variants with it (restoring brings them back); a variant is removed from its item's Variants instead
   const kidIds = (p.variants || []).map((v: any) => String(v.productId));
-  async function delItem() {
-    if (parent) return setErr(`This is a variant of ${parent.name}. Remove it from that item's Variants.`);
-    const inCombos = products!.filter(c => live(c) && c.combo && (c.combo.groups || []).some((g: any) => (g.items || []).some((x: any) => x.productId === p!.id || kidIds.includes(x.productId)))).map(c => c.name);
-    if (!confirm(`Delete ${p!.name}?${kidIds.length ? " Its variants are deleted with it." : ""}${inCombos.length ? `\n\nIt is a choice in: ${inCombos.join(", ")}. It stops showing there.` : ""}\n\nYou can restore it from Deleted under ${combo ? "Combos" : "Items"}.`)) return;
-    setErr("");
-    try { for (const k of kidIds) await softDelete("products", k); await softDelete("products", p!.id); void nav(back); } catch { setErr("Couldn't delete it. Only the owner or an admin can."); }
+  const inCombos = products.filter(c => live(c) && c.combo && (c.combo.groups || []).some((g: any) => (g.items || []).some((x: any) => x.productId === p.id || kidIds.includes(x.productId)))).map(c => c.name);
+  const delText = `Delete ${p.name}?${kidIds.length ? " Its variants are deleted with it." : ""}${inCombos.length ? `\n\nIt is a choice in: ${inCombos.join(", ")}. It stops showing there.` : ""}\n\nYou can restore it from Deleted under ${combo ? "Combos" : "Items"}.`;
+  async function delItem(): Promise<string | void> {
+    if (parent) return `This is a variant of ${parent.name}. Remove it from that item's Variants.`;
+    try { for (const k of kidIds) await softDelete("products", k); await softDelete("products", p!.id); void nav(back); } catch { return "Couldn't delete it. Only the owner or an admin can."; }
   }
 
   const variantNode = combo ? null : parent ? <Block title="Variants" desc="This item is a variant: it has its own price, modifiers and ingredients.">
@@ -62,7 +61,7 @@ export default function Item() {
       <RecordHead back={back} backLabel={combo ? "Combos" : "Items"} image={p.imageUrl} title={p.name} deleted={p.deleted}
         sub={[catName, p.sku, p.barcode].filter(Boolean).join(" · ")}
         actions={p.deleted ? <Button variant="secondary" onClick={() => { void restoreItem(products, p).catch(() => setErr("Couldn't restore it.")); }}>Restore</Button> : undefined}
-        menu={p.deleted ? [] : [{ label: "Edit details", onSelect: () => setEdit(true) }, { label: "Delete", danger: true, onSelect: () => { void delItem(); } }]}
+        onEdit={p.deleted ? undefined : () => setEdit(true)}
         stats={[["Price", p.pricingMethod === "open" ? "Open" : money(price)], [combo ? "Cost (cheapest)" : p.costingMethod === "fixed" ? "Fixed cost" : "Cost", money(cost)], ["Cost %", price ? (cost / price * 100).toFixed(1) + "%" : "—"]]} />
       <Err t={err} />
 
@@ -75,7 +74,7 @@ export default function Item() {
           {(p.description || p.descriptionAr) && <Block title="Description" desc="Shown on the ordering pages under the item's name."><p className="whitespace-pre-line text-sm text-gray-700 dark:text-gray-300">{[p.description, p.descriptionAr].filter(Boolean).join("\n\n")}</p></Block>}</> },
       ]} />
 
-      <EditDrawer col="products" row={edit ? p : null} title={combo ? "Combo" : "Item"} onClose={() => setEdit(false)}
+      <EditDrawer col="products" row={edit ? p : null} title={combo ? "Combo" : "Item"} onClose={() => setEdit(false)} onDelete={delItem} deleteText={delText}
         fields={combo ? comboFields(cats, groups) : itemFields(cats, groups)} check={d => skuTaken(products, d.sku, p.id)} />
     </>
   );

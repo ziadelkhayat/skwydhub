@@ -14,7 +14,7 @@ import { Switch } from "@/portal/dashboard/src/components/Switch";
 
 export type Field = { k: string; l: string; t?: "text" | "number" | "select" | "switch" | "list" | "multi" | "textarea" | "image"; req?: boolean; opts?: [string, string][]; ph?: string; help?: string };
 
-export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, check, onSaved, idPrefix, onDelete }: {
+export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, check, onSaved, idPrefix, onDelete, deleteText }: {
   col: string; row: Row | "new" | null; fields: Field[]; title: string; onClose: () => void; extra?: React.ReactNode;
   /** new records only: initial values for the fields (e.g. the next SKU) and data saved with them (e.g. an empty combo) */
   defaults?: { values?: Record<string, any>; data?: Record<string, any> };
@@ -24,6 +24,8 @@ export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, 
   onSaved?: (id: string, isNew: boolean) => void; idPrefix?: string;
   /** existing records only: a Delete button (returns a message when it can't be deleted) */
   onDelete?: (row: Row) => Promise<string | void>;
+  /** the question asked before deleting (default: "Delete <name>?") */
+  deleteText?: string;
 }) {
   const isNew = row === "new", r = row && row !== "new" ? row : null;
   const init = () => Object.fromEntries(fields.map(f => { const x = r ? r[f.k] ?? (f.t === "switch" ? true : "") : defaults?.values?.[f.k] ?? (f.t === "switch" ? true : ""); return [f.k, f.t === "list" && Array.isArray(x) ? x.join(", ") : f.t === "multi" ? (Array.isArray(x) ? x : []) : x]; }));
@@ -47,7 +49,7 @@ export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, 
   }
 
   async function del() {
-    if (!r || !onDelete || !confirm(`Delete ${r.name || "this " + title.toLowerCase()}?`)) return;
+    if (!r || !onDelete || !confirm(deleteText || `Delete ${r.name || "this " + title.toLowerCase()}?`)) return;
     setBusy(true); setErr("");
     try { const msg = await onDelete(r); if (msg) setErr(msg); else onClose(); } catch (e: any) { setErr(e?.message || "Couldn't delete."); }
     setBusy(false);

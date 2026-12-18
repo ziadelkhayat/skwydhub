@@ -27,7 +27,7 @@ export default function Option() {
     <>
       <RecordHead back={back} backLabel={m ? String(m.name) : "Modifiers"} image={o.imageUrl} noImage={!o.imageUrl} title={o.name} deleted={o.deleted}
         sub={"Option of " + (m ? String(m.name) : "a deleted modifier") + (o.sku ? " · " + o.sku : "")}
-        menu={[{ label: "Edit details", onSelect: () => setEdit(true) }]}
+        onEdit={() => setEdit(true)}
         stats={[["Price", price ? money(price) : "Free"], [fixed ? "Fixed cost" : "Cost", money(cost)], ["Cost %", price ? (cost / price * 100).toFixed(1) + "%" : "—"]]} />
       <Err t={err} />
       <RecordTabs tabs={[

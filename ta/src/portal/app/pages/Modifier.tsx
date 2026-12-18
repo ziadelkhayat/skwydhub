@@ -40,7 +40,7 @@ export default function Modifier() {
     <>
       <RecordHead back="/catalog/modifiers" backLabel="Modifiers" noImage title={m.name} sub={[m.nameAr, m.reference].filter(Boolean).join(" · ") || "Modifier"}
         actions={<Button onClick={() => setOpt("new")}>Add option</Button>}
-        menu={[{ label: "Edit details", onSelect: () => setEdit(true) }, { label: "Add option", onSelect: () => setOpt("new") }]}
+        onEdit={() => setEdit(true)}
         stats={[["Options", String((rows || []).length)], ["Free", String((rows || []).filter(o => !+o.price).length)], ["Used by", `${linked.length} item${linked.length === 1 ? "" : "s"}`]]} />
       <RecordTabs tabs={[
         { key: "options", label: "Options", n: (rows || []).length, node: <section>

@@ -125,8 +125,7 @@ export function InvItem() {
     <>
       <RecordHead back="/inventory/items" backLabel="Inventory items" noImage title={it.name} deleted={it.deleted} sub={[it.sku, it.category, it.barcode].filter(Boolean).join(" · ") || "Inventory item"}
         actions={it.deleted ? <Button variant="secondary" onClick={() => { void softDelete("inv_items", it.id, false); }}>Restore</Button> : undefined}
-        menu={it.deleted ? [] : [{ label: "Edit details", onSelect: () => setEdit(true) },
-          { label: "Delete", danger: true, onSelect: () => { void delInvItem(it, products, options).then(m => { if (m) setErr(m); else void nav("/inventory/items"); }); } }]}
+        onEdit={it.deleted ? undefined : () => setEdit(true)}
         stats={[[(it.ingredients || []).length ? "Production cost" : "Cost", `${money((it.ingredients || []).length ? ingCost : +it.cost || 0)}/${unit}`], ["Stock", total == null ? "…" : `${n2(total)} ${unit}`],
           ["Used in", `${usedIn.length + optsIn.length} item${usedIn.length + optsIn.length === 1 ? "" : "s"}`]]} />
       <Err t={err} />
@@ -163,7 +162,8 @@ export function InvItem() {
         </Block>
         </> },
       ]} />
-      {edit && <EditDrawer col="inv_items" row={it} fields={invItemFields(invCats(cats, items))} title="Inventory item" onClose={() => setEdit(false)} />}
+      {edit && <EditDrawer col="inv_items" row={it} fields={invItemFields(invCats(cats, items))} title="Inventory item" onClose={() => setEdit(false)}
+        deleteText={`Delete ${it.name}? You can restore it from Deleted under Inventory items.`} onDelete={async () => { const m = await delInvItem(it, products, options); if (m) return m; void nav("/inventory/items"); }} />}
       {lv !== null && <LevelsDialog it={it} loc={lv} places={places} cur={mine} all={levels} onClose={() => setLv(null)} />}
     </>);
 }
@@ -172,7 +172,7 @@ export function InvItem() {
 export function Supplier() {
   const { id = "" } = useParams(), nav = useNavigate();
   const sups = useCol("suppliers"), items = useCol("inv_items") || [], settings = useCol("settings") || [], docs = useCol("inv_docs") || [];
-  const [edit, setEdit] = useState(false), [err, setErr] = useState("");
+  const [edit, setEdit] = useState(false), [err] = useState("");
   if (!sups) return <p className="text-sm text-gray-500">Loading…</p>;
   const sp = sups.find(x => x.id === id);
   if (!sp) return <div className="py-10"><None t="This supplier wasn't found." /><div className="mt-4 text-center"><Button variant="secondary" onClick={() => { void nav("/inventory/suppliers"); }}>Back to suppliers</Button></div></div>;
@@ -182,14 +182,14 @@ export function Supplier() {
     <>
       <RecordHead back="/inventory/suppliers" backLabel="Suppliers" noImage title={sp.name} deleted={sp.deleted} sub={[sp.code, sp.contactName, sp.phone, sp.email].filter(Boolean).join(" · ") || "Supplier"}
         actions={sp.deleted ? <Button variant="secondary" onClick={() => { void softDelete("suppliers", sp.id, false); }}>Restore</Button> : undefined}
-        menu={sp.deleted ? [] : [{ label: "Edit details", onSelect: () => setEdit(true) },
-          { label: "Delete", danger: true, onSelect: () => { if (confirm(`Delete ${sp.name}? You can restore it from Deleted under Suppliers.`)) void softDelete("suppliers", sp.id).then(() => { void nav("/inventory/suppliers"); }, () => setErr("Couldn't delete it.")); } }]}
+        onEdit={sp.deleted ? undefined : () => setEdit(true)}
         stats={[["Items", String(supLinks(settings).filter(l => l.supplierId === sp.id).length)], ["Purchases", String(bought.length)], ["Total bought", money(spent)]]} />
       <Err t={err} />
       <RecordTabs tabs={[
         { key: "items", label: "Items", n: supLinks(settings).filter(l => l.supplierId === sp.id).length, node: <SupLinks side="sup" id={sp.id} items={items} sups={sups} all={supLinks(settings)} /> },
         (sp.address || sp.notes) && { key: "about", label: "Details", node: <section className="space-y-3 text-sm text-gray-700 dark:text-gray-300">{sp.address && <p><span className="block text-xs text-gray-500">Address</span>{sp.address}</p>}{sp.notes && <p><span className="block text-xs text-gray-500">Notes</span>{sp.notes}</p>}</section> },
       ]} />
-      {edit && <EditDrawer col="suppliers" row={sp} fields={SUPPLIER_FIELDS} title="Supplier" onClose={() => setEdit(false)} />}
+      {edit && <EditDrawer col="suppliers" row={sp} fields={SUPPLIER_FIELDS} title="Supplier" onClose={() => setEdit(false)}
+        deleteText={`Delete ${sp.name}? You can restore it from Deleted under Suppliers.`} onDelete={async () => { await softDelete("suppliers", sp.id); void nav("/inventory/suppliers"); }} />}
     </>);
 }

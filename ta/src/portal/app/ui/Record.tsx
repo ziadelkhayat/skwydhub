@@ -7,7 +7,7 @@
 // "side" (Dashboard settings: sections as a list on the left on a computer).
 import { Fragment } from "react";
 import { Link, useSearchParams } from "react-router";
-import { RiArrowLeftLine, RiImageLine, RiMore2Line } from "@remixicon/react";
+import { RiArrowLeftLine, RiImageLine, RiMore2Line, RiPencilLine } from "@remixicon/react";
 import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Button } from "@/portal/dashboard/src/components/Button";
 import { Card } from "@/portal/dashboard/src/components/Card";
@@ -20,9 +20,10 @@ import { FlatCtx } from "./record-lib";
 export type MenuItem = { label: string; onSelect: () => void; danger?: boolean } | false | null | undefined;
 export type Tab = { key: string; label: string; n?: number; node: React.ReactNode } | false | null | undefined;
 
-export function RecordHead({ back, backLabel, image, noImage, title, deleted, sub, actions, menu, stats }: {
+export function RecordHead({ back, backLabel, image, noImage, title, deleted, sub, actions: acts, onEdit, menu, stats }: {
   back: string; backLabel: string; image?: string; noImage?: boolean; title: string; deleted?: boolean; sub?: string;
-  actions?: React.ReactNode; menu?: MenuItem[]; stats?: [string, React.ReactNode][] }) {
+  actions?: React.ReactNode; onEdit?: () => void; menu?: MenuItem[]; stats?: [string, React.ReactNode][] }) {
+  const actions = (acts || onEdit) ? <>{onEdit && <Button variant="secondary" className="gap-1.5" onClick={onEdit}><RiPencilLine className="-ml-0.5 size-4" aria-hidden="true" />Edit</Button>}{acts}</> : null;
   const items = (menu || []).filter(Boolean) as Exclude<MenuItem, false | null | undefined>[], [sp] = useSearchParams(), look = sp.get("look") || "";
   const backLink = <Link to={back} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-900 dark:hover:text-gray-50"><RiArrowLeftLine className="size-4" aria-hidden="true" />{backLabel}</Link>;
   const menuEl = items.length > 0 && <DropdownMenu>
