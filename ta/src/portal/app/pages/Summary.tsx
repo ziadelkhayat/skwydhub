@@ -1,16 +1,15 @@
 // Summary: the Tremor Dashboard template's Overview, fed by the business's sales (rpc skwyd_dashboard).
 // Each card shows a figure for the picked business day, its change against the comparison day and its hours as a line.
 import { useMemo, useState } from "react";
-import { addDays, subDays, subYears } from "date-fns";
-import { RiArrowLeftSLine, RiArrowRightSLine } from "@remixicon/react";
-import { Button } from "@/portal/dashboard/src/components/Button";
-import { DatePicker } from "@/portal/dashboard/src/components/DatePicker";
+import { Switch } from "@/portal/dashboard/src/components/Switch";
+import { Tabs, TabsList, TabsTrigger } from "@/portal/insights/src/components/Tabs";
+import { PeriodPick } from "../ui/PeriodPick";
+import { periodOf, shift, type Unit } from "../ui/period-lib";
 import { useBrandStore } from "../ui/BrandStore";
 import { getBadgeType } from "@/portal/dashboard/src/components/ui/overview/DashboardChartCard";
 import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Card } from "@/portal/dashboard/src/components/Card";
 import { LineChart } from "@/portal/dashboard/src/components/LineChart";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/portal/dashboard/src/components/Select";
 import { BarList } from "@/portal/insights/src/components/BarList";
 import { cx } from "@/portal/dashboard/src/lib/utils";
 import { TYPE_LBL } from "@/skwyd/pages/orders-lib";
@@ -30,26 +29,17 @@ const fmt = (m: Metric, v: number) => m.type === "currency" ? money(v) : count(v
 const pct = (n: number) => `${n > 0 ? "+" : ""}${n.toFixed(1)}%`;
 const label = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { day: "2-digit", month: "short", timeZone: "UTC" });
 
-type PeriodValue = "previous-day" | "last-week" | "last-year" | "no-comparison";
-const PERIODS: [PeriodValue, string][] = [["previous-day", "Compare with the day before"], ["last-week", "Compare with the same day last week"], ["last-year", "Compare with the same day last year"], ["no-comparison", "No comparison"]];
-/** the business day to compare with */
-function compareOf(day: string, p: PeriodValue): [string, string] | null {
-  if (p === "no-comparison") return null;
-  const a = new Date(day + "T12:00:00Z"), d = iso(p === "last-year" ? subYears(a, 1) : subDays(a, p === "last-week" ? 7 : 1));
-  return [d, d];
-}
-
 export default function Summary() {
   const { ready, co, tz, stores } = useBiz();
   const BS = useBrandStore(), ids = BS.storeIds;
   const cut = cutFor(stores, co, ids);
   const today = bizToday(cut, tz);
-  const [day, setDay] = useState<Date>(() => today);
-  const [period, setPeriod] = useState<PeriodValue>("last-week");
+  const [unit, setUnit] = useState<Unit>("day"), [day, setDay] = useState<Date>(() => today);
+  const [compare, setCompare] = useState(true), [cday, setCday] = useState<Date | null>(null);   // null: the period before
   const shown = METRICS.map(m => m.title);
-
-  const from = iso(day), to = from, isToday = from === iso(today);
-  const cmp = compareOf(from, period);
+  const [a, b] = periodOf(unit, day), cAt = cday || shift(unit, day, -1), [ca, cb] = periodOf(unit, cAt);
+  const from = iso(a), to = iso(b);
+  const cmp: [string, string] | null = compare ? [iso(ca), iso(cb)] : null;
   const cur = useSummary(from, to, ids, tz, cut, ready);
   const old = useSummary(cmp?.[0] || null, cmp?.[1] || null, ids, tz, cut, ready);
   const oneDay = from === to;
@@ -72,15 +62,15 @@ export default function Summary() {
       <section aria-labelledby="summary-title">
         <h1 id="summary-title" className="scroll-mt-10 text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">Summary</h1>
         <div className="sticky top-16 z-20 flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 bg-white pb-4 pt-4 sm:pt-6 lg:top-0 lg:pt-8 dark:border-gray-800 dark:bg-gray-950">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1">
-              <Button variant="secondary" aria-label="Day before" className="p-2" onClick={() => setDay(d => subDays(d, 1))}><RiArrowLeftSLine className="size-4" aria-hidden="true" /></Button>
-              <div className="w-44"><DatePicker value={day} onChange={d => d && setDay(d)} toDate={today} fromDate={new Date(2023, 0, 1)} className="w-full" /></div>
-              <Button variant="secondary" aria-label="Day after" className="p-2" disabled={isToday} onClick={() => setDay(d => addDays(d, 1))}><RiArrowRightSLine className="size-4" aria-hidden="true" /></Button>
-              {!isToday && <Button variant="ghost" onClick={() => setDay(today)}>Today</Button>}
+          <div className="flex w-full flex-col gap-3 sm:w-auto">
+            <Tabs value={unit} onValueChange={v => { setUnit(v as Unit); setCday(null); }}>
+              <TabsList variant="solid">{([["day", "Day"], ["week", "Week"], ["month", "Month"]] as [Unit, string][]).map(([k, l]) => <TabsTrigger key={k} value={k}>{l}</TabsTrigger>)}</TabsList>
+            </Tabs>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+              <PeriodPick unit={unit} value={day} max={today} label={unit === "day" ? "Business day" : unit === "week" ? "Week" : "Month"} onChange={d => { setDay(d); setCday(null); }} />
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Switch checked={compare} onCheckedChange={setCompare} />Compare</label>
+              {compare && <PeriodPick unit={unit} value={cAt} max={today} label="Compare with" onChange={setCday} />}
             </div>
-            <Select value={period} onValueChange={v => setPeriod(v as PeriodValue)}><SelectTrigger className="w-full sm:w-72" aria-label="Compare with"><SelectValue /></SelectTrigger>
-              <SelectContent>{PERIODS.map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select>
           </div>
           <div className="flex flex-wrap gap-2">{BS.filter}</div>
         </div>
@@ -119,7 +109,7 @@ export default function Summary() {
             <Card key={t}>
               <h3 className="text-sm font-medium text-gray-900 dark:text-gray-50">{t}</h3>
               {rows.length ? <BarList className="mt-4" data={rows} valueFormatter={n => f(n)} />
-                : <p className="mt-4 text-sm text-gray-500 dark:text-gray-500">{S0 ? "No sales on this business day." : "Loading…"}</p>}
+                : <p className="mt-4 text-sm text-gray-500 dark:text-gray-500">{S0 ? "No sales in this period." : "Loading…"}</p>}
             </Card>
           ))}
         </div>
