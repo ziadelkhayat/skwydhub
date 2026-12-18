@@ -1,6 +1,7 @@
 // Create or edit a record in the Tremor drawer: one field per line (text, number, select, switch), Save and Cancel
 // at the bottom; it saves through the shared data layer (lib/db put), so lists update by themselves.
 import { useState } from "react";
+import { RiAddLine, RiCloseLine } from "@remixicon/react";
 import { newId, put, type Row } from "@/lib/db";
 import { Textarea } from "@/portal/insights/src/components/Textarea";
 import { CheckList } from "./Form";
@@ -28,18 +29,18 @@ export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, 
   deleteText?: string;
 }) {
   const isNew = row === "new", r = row && row !== "new" ? row : null;
-  const init = () => Object.fromEntries(fields.map(f => { const x = r ? r[f.k] ?? (f.t === "switch" ? true : "") : defaults?.values?.[f.k] ?? (f.t === "switch" ? true : ""); return [f.k, f.t === "list" && Array.isArray(x) ? x.join(", ") : f.t === "multi" ? (Array.isArray(x) ? x : []) : x]; }));
+  const init = () => Object.fromEntries(fields.map(f => { const x = r ? r[f.k] ?? (f.t === "switch" ? true : "") : defaults?.values?.[f.k] ?? (f.t === "switch" ? true : ""); return [f.k, f.t === "list" ? (Array.isArray(x) ? x.map(String) : String(x || "").split(",").map((y: string) => y.trim()).filter(Boolean)) : f.t === "multi" ? (Array.isArray(x) ? x : []) : x]; }));
   const [v, setV] = useState<Record<string, any>>(init), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const key = r?.id || (isNew ? "new" : ""), [seen, setSeen] = useState(key);
   if (key !== seen) { setSeen(key); setV(init()); setErr(""); }
   const set = (k: string, x: any) => setV(o => ({ ...o, [k]: x }));
 
   async function save() {
-    const miss = fields.find(f => f.req && (v[f.k] === "" || v[f.k] == null || (f.t === "list" && !String(v[f.k]).split(",").some(x => x.trim())) || (f.t === "multi" && !(v[f.k] || []).length)));
+    const miss = fields.find(f => f.req && (v[f.k] === "" || v[f.k] == null || (f.t === "list" && !(v[f.k] || []).some((x: string) => String(x).trim())) || (f.t === "multi" && !(v[f.k] || []).length)));
     if (miss) return setErr(`${miss.l} is required.`);
     const data: Record<string, any> = {};
     for (const f of fields) data[f.k] = f.t === "image" ? v[f.k] || null : f.t === "number" ? (v[f.k] === "" ? null : +v[f.k]) : f.t === "select" && (v[f.k] === "__none" || v[f.k] === "") ? null
-      : f.t === "list" ? [...new Set(String(v[f.k] || "").split(",").map(x => x.trim()).filter(Boolean))] : v[f.k];
+      : f.t === "list" ? [...new Set((v[f.k] || []).map((x: string) => String(x).trim()).filter(Boolean))] : v[f.k];
     const msg = check?.(data, r?.id || null); if (msg) return setErr(msg);
     setBusy(true); setErr("");
     const id = r ? r.id : newId(idPrefix || col.slice(0, 3));
@@ -75,11 +76,11 @@ export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, 
                         <SelectContent><SelectItem value="__none">None</SelectItem>{(f.opts || []).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
                       </Select>)
                     : f.t === "multi" ? <CheckList opts={f.opts || []} value={v[f.k] || []} onChange={x => set(f.k, x)} />
+                    : f.t === "list" ? <ListInput value={v[f.k] || []} onChange={x => set(f.k, x)} ph={f.ph} label={f.l} />
                     : f.t === "image" ? <Photo value={v[f.k] || ""} onChange={x => set(f.k, x)} />
                     : f.t === "textarea" ? <Textarea id={"f-" + f.k} rows={3} placeholder={f.ph} value={v[f.k] ?? ""} onChange={e => set(f.k, e.target.value)} />
                     : <Input id={"f-" + f.k} type={f.t === "number" ? "number" : "text"} inputMode={f.t === "number" ? "decimal" : undefined} min={f.t === "number" ? 0 : undefined} step="any"
                         placeholder={f.ph} value={v[f.k] ?? ""} onChange={e => set(f.k, e.target.value)} />}
-                  {f.t === "list" && <p className="text-xs text-gray-500 dark:text-gray-500">Separate them with commas.</p>}
                   {f.help && <p className="text-xs text-gray-500 dark:text-gray-500">{f.help}</p>}
                 </div>
               ))}
@@ -96,4 +97,22 @@ export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, 
       ) : null}
     </Drawer>
   );
+}
+
+/** a list typed one per line: each row has its own box and a remove button; Add adds a row (Enter does too) */
+function ListInput({ value, onChange, ph, label }: { value: string[]; onChange: (v: string[]) => void; ph?: string; label: string }) {
+  const rows = value.length ? value : [""], hints = String(ph || "").split(",").map(x => x.trim());
+  const focusLast = () => setTimeout(() => { const l = document.querySelectorAll<HTMLInputElement>(`[data-list="${label}"]`); l[l.length - 1]?.focus(); }, 0);
+  return (
+    <div className="space-y-2">
+      {rows.map((x, i) => (
+        <div key={i} className="flex items-center gap-2">
+          <Input data-list={label} aria-label={`${label} ${i + 1}`} placeholder={hints[i] || ""} value={x} className="flex-1"
+            onChange={e => onChange(rows.map((y, j) => j === i ? e.target.value : y))}
+            onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); if (x.trim()) { onChange([...rows, ""]); focusLast(); } } }} />
+          <Button type="button" variant="ghost" aria-label={`Remove ${x || "row"}`} className="p-2 text-gray-500 hover:text-red-600 dark:hover:text-red-500" disabled={rows.length === 1 && !x}
+            onClick={() => onChange(rows.filter((_, j) => j !== i))}><RiCloseLine className="size-4" aria-hidden="true" /></Button>
+        </div>))}
+      <Button type="button" variant="secondary" className="gap-1.5" onClick={() => { onChange([...rows, ""]); focusLast(); }}><RiAddLine className="-ml-0.5 size-4" aria-hidden="true" />Add {label.replace(/s$/, "").toLowerCase()}</Button>
+    </div>);
 }

@@ -56,7 +56,9 @@ export const invItemFields = (catNames: string[]): Field[] => [
   { k: "category", l: "Category", t: "select", opts: catNames.map(c => [c, c]) },
   { k: "storageUnit", l: "Storage unit", req: true, ph: "e.g. kg, box, gallon" }, { k: "ingredientUnit", l: "Ingredient unit", req: true, ph: "e.g. gram, ml, piece" },
   { k: "factor", l: "Storage to ingredient", t: "number", req: true, ph: "e.g. 1000", help: "How many ingredient units one storage unit holds." },
-  { k: "cost", l: "Cost per storage unit", t: "number", ph: "0.00" },
+  { k: "costingMethod", l: "Costing method", t: "select", req: true, opts: [["transactions", "From transactions"], ["fixed", "Fixed"]],
+    help: "From transactions: each purchase received updates the cost to the average of what's in stock and what came in. Fixed: the cost stays as you set it (or a cost adjustment)." },
+  { k: "cost", l: "Cost per storage unit", t: "number", ph: "0.00", help: "With From transactions this is the starting cost; purchases change it." },
 ];
 export const SUPPLIER_FIELDS: Field[] = [{ k: "name", l: "Name", req: true }, { k: "contactName", l: "Contact name" }, { k: "phone", l: "Phone" }, { k: "email", l: "Email" }, { k: "code", l: "Supplier code" },
   { k: "address", l: "Address" }, { k: "notes", l: "Notes", t: "textarea" }];

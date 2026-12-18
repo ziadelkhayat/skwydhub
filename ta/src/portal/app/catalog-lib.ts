@@ -39,7 +39,7 @@ export const optionFields = (groups: Row[]): Field[] => [
   { k: "sku", l: "SKU", req: true },
 ];
 export const variantSetFields: Field[] = [{ k: "name", l: "Name", req: true, ph: "e.g. Size" }, { k: "nameAr", l: "Name localized" },
-  { k: "options", l: "Options", t: "list", req: true, ph: "Small, Medium, Large", help: "On an item's page, Add variants turns each option into its own item with its own price." }];
+  { k: "options", l: "Options", t: "list", req: true, ph: "Small, Medium, Large", help: "One per row. On an item's page, Add variants turns each option into its own item with its own price." }];
 /** the tax group new items and options start with: VAT (tg_vat), as before, when the business has it */
 export const defTax = (groups: Row[]) => groups.some(g => g.id === "tg_vat" && live(g)) ? "tg_vat" : undefined;
 

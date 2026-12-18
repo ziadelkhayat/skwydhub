@@ -33,7 +33,8 @@ export default function Option() {
       <RecordTabs tabs={[
         { key: "ingredients", label: "Ingredients", n: (o.ingredients || []).length, node: <Ingredients p={o} inv={inv} save={save} what="option" /> },
         { key: "allergens", label: "Allergens", n: (o.allergens || []).length, node: <Allergens col="modifier_options" rec={o} /> },
-        { key: "more", label: "More", node: <><Nutrition col="modifier_options" rec={o} /><Tags type="option" rec={o} /></> },
+        { key: "nutrition", label: "Nutritional values", node: <Nutrition col="modifier_options" rec={o} /> },
+        { key: "tags", label: "Tags", node: <Tags type="option" rec={o} /> },
       ]} />
       <EditDrawer col="modifier_options" row={edit ? o : null} title="Option" fields={optionFields(groups)} onClose={() => setEdit(false)}
         check={(d, oid) => {

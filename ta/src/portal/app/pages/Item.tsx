@@ -2,6 +2,7 @@
 // the item's details, its cost against its price, then its modifiers and ingredients, or a combo's choices.
 // Saved on the item as the old back office did: modifiers [{ modifierId, min, max, free }], ingredients [{ itemId, qty }]
 // (qty in the ingredient unit), combo { groups: [{ id, name, pick, items: [{ productId, extra }] }] }.
+import { Switch } from "@/portal/dashboard/src/components/Switch";
 import { PickMany } from "../ui/PickMany";
 import { RecordHead, RecordTabs } from "../ui/Record";
 import { useState } from "react";
@@ -68,11 +69,12 @@ export default function Item() {
 
       <RecordTabs tabs={[
         combo && { key: "choices", label: "Combo choices", n: (p.combo?.groups || []).length, node: <Combo p={p} products={products} cats={cats} save={save} /> },
+        !combo && { key: "variants", label: "Variants", n: parent ? undefined : (p.variants || []).length, node: variantNode },
         plain && { key: "modifiers", label: "Modifiers", n: (p.modifiers || []).length, node: <Modifiers p={p} mods={mods} options={options} save={save} /> },
         plain && { key: "ingredients", label: "Ingredients", n: (p.ingredients || []).length, node: <Ingredients p={p} inv={inv} save={save} /> },
-        !combo && { key: "variants", label: "Variants", n: parent ? undefined : (p.variants || []).length, node: variantNode },
-        { key: "more", label: "More", node: <>{plain && <Allergens col="products" rec={p} />}{plain && <Nutrition col="products" rec={p} />}<Tags type="product" rec={p} />
-          {(p.description || p.descriptionAr) && <Block title="Description" desc="Shown on the ordering pages under the item's name."><p className="whitespace-pre-line text-sm text-gray-700 dark:text-gray-300">{[p.description, p.descriptionAr].filter(Boolean).join("\n\n")}</p></Block>}</> },
+        plain && { key: "allergens", label: "Allergens", n: (p.allergens || []).length, node: <Allergens col="products" rec={p} /> },
+        plain && { key: "nutrition", label: "Nutritional values", node: <Nutrition col="products" rec={p} /> },
+        { key: "tags", label: "Tags", node: <Tags type="product" rec={p} /> },
       ]} />
 
       <EditDrawer col="products" row={edit ? p : null} title={combo ? "Combo" : "Item"} onClose={() => setEdit(false)} onDelete={delItem} deleteText={delText}
@@ -98,12 +100,13 @@ function Modifiers({ p, mods, options, save }: { p: Row; mods: Row[]; options: R
         onAdd={mid => save({ modifiers: [...links, { modifierId: mid, min: 0, max: 1, free: 0 }] })} onRemove={mid => save({ modifiers: links.filter(l => l.modifierId !== mid) })} /></div>
       {!links.length ? <None t="No modifiers on this item." /> : (
         <TableRoot><Table>
-          <TableHead><TableRow><TableHeaderCell>Modifier</TableHeaderCell><TableHeaderCell className="text-right">Minimum</TableHeaderCell><TableHeaderCell className="text-right">Maximum</TableHeaderCell><TableHeaderCell className="text-right">Free</TableHeaderCell><TableHeaderCell /></TableRow></TableHead>
+          <TableHead><TableRow><TableHeaderCell>Modifier</TableHeaderCell><TableHeaderCell className="text-right">Minimum</TableHeaderCell><TableHeaderCell className="text-right">Maximum</TableHeaderCell><TableHeaderCell className="text-right">Free</TableHeaderCell><TableHeaderCell className="text-center">Same option more than once</TableHeaderCell><TableHeaderCell /></TableRow></TableHead>
           <TableBody>{links.map((l, i) => (
             <TableRow key={l.modifierId}>
               <TableCell><span className="font-medium text-gray-900 dark:text-gray-50">{name(l.modifierId)}</span><span className="ml-2 text-xs text-gray-500">{nOpts(l.modifierId)} options</span></TableCell>
               {(["min", "max", "free"] as const).map(k => <TableCell key={k} className="text-right">
                 <Input type="number" min={0} inputMode="numeric" aria-label={`${name(l.modifierId)} ${k}`} defaultValue={l[k] ?? 0} key={`${k}${l[k]}`} className="ml-auto w-20" onBlur={e => setLink(i, k, e.target.value)} /></TableCell>)}
+              <TableCell className="text-center"><Switch aria-label={`${name(l.modifierId)}: the same option can be picked more than once`} checked={!!l.multi} onCheckedChange={v => { void save({ modifiers: links.map((x, k) => k === i ? { ...x, multi: v } : x) }); }} /></TableCell>
               <TableCell className="whitespace-nowrap text-right">
                 <Button variant="ghost" aria-label="Move up" disabled={!i} onClick={() => move(i, -1)} className="p-1.5"><RiArrowUpLine className="size-4" aria-hidden="true" /></Button>
                 <Button variant="ghost" aria-label="Move down" disabled={i === links.length - 1} onClick={() => move(i, 1)} className="p-1.5"><RiArrowDownLine className="size-4" aria-hidden="true" /></Button>

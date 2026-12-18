@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { PickMany } from "./PickMany";
 import { put, putTags, useCol, type Row } from "@/lib/db";
+import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Button } from "@/portal/dashboard/src/components/Button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/portal/dashboard/src/components/Dialog";
 import { Input } from "@/portal/dashboard/src/components/Input";
@@ -43,6 +44,7 @@ export function Allergens({ col, rec }: { col: string; rec: Row }) {
     <Block title="Allergens" desc="Shown to customers on the menu and the ordering pages.">
       <PickMany opts={[...new Set([...list, ...mine])].sort((x, y) => x.localeCompare(y)).map(a => [a, a] as [string, string])} value={mine} ph="Choose allergens"
         onAdd={a => save([...mine, a])} onRemove={a => save(mine.filter(x => x !== a))} />
+      {mine.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{[...mine].sort((x, y) => x.localeCompare(y)).map(a => <Badge key={a} variant="warning">{a}</Badge>)}</div>}
       <p className="mt-2 text-xs text-gray-500">The list is kept in <Link to="/catalog/allergens" className="text-blue-600 hover:underline dark:text-blue-500">Catalog → Allergens</Link>.</p>
       <Err t={err} />
     </Block>

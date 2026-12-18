@@ -18,11 +18,12 @@ type Item = { key: string; name: string; nameAr?: string; color?: string | null;
 const TILE_COLORS = ["#185FA5", "#2563EB", "#0284C7", "#0D9488", "#16A34A", "#65A30D", "#D97706", "#EA580C", "#DC2626", "#DB2777", "#475569", "#92400E"];
 const Swatch = ({ value }: { value?: string | null }) => value ? <span className="size-5 shrink-0 rounded-full" style={{ background: value + "1f", boxShadow: `inset 0 0 0 2px ${value}55` }} /> : <span className="text-xs text-gray-500">Default</span>;
 
-function Head({ title, desc, del, n, setDel, err }: { title: string; desc: string; del: boolean; n: number; setDel: (v: boolean) => void; err: string }) {
+function Head({ title, desc, del, n, setDel, err, onNew, label }: { title: string; desc: string; del: boolean; n: number; setDel: (v: boolean) => void; err: string; onNew?: () => void; label?: string }) {
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl"><h2 className="font-semibold text-gray-900 dark:text-gray-50">{title}</h2><p className="mt-1 text-sm text-gray-500">{desc}</p></div>
+        {onNew && <Button onClick={onNew} className="gap-2"><RiAddLine className="-ml-1 size-4 shrink-0" aria-hidden="true" />{label || "Add"}</Button>}
       </div>
       <div className="mt-4"><DelButton on={del} n={n} set={setDel} /></div>
       <Err t={err} />
@@ -30,18 +31,15 @@ function Head({ title, desc, del, n, setDel, err }: { title: string; desc: strin
 }
 
 /** one titled list with drag-to-move rows */
-function ListCard({ title, help, items, empty, onNew, onOpen, onMove, onRestore, busy, right }: { title: string; help?: string; items: Item[]; empty: string; onNew?: () => void; onOpen?: (it: Item) => void; onMove?: (keys: string[]) => void;
+function ListCard({ title, help, items, empty, onNew, onOpen, onMove, onRestore, busy, right, bare }: { bare?: boolean; title: string; help?: string; items: Item[]; empty: string; onNew?: () => void; onOpen?: (it: Item) => void; onMove?: (keys: string[]) => void;
   onRestore?: (it: Item) => void; busy?: string; right?: (it: Item) => React.ReactNode }) {
   const [drag, setDrag] = useState<string | null>(null), [over, setOver] = useState<string | null>(null);
   const drop = (target: string) => {
     if (!drag || drag === target || !onMove) return;
     const keys = items.map(i => i.key).filter(k => k !== drag); keys.splice(keys.indexOf(target) + (items.findIndex(i => i.key === drag) < items.findIndex(i => i.key === target) ? 1 : 0), 0, drag); onMove(keys);
   };
-  return (
-    <section className="grid grid-cols-1 gap-x-14 gap-y-4 md:grid-cols-3">
-      <div><h3 className="font-semibold text-gray-900 dark:text-gray-50">{title}</h3>{help && <p className="mt-1 text-sm leading-6 text-gray-500">{help}</p>}
-        {onNew && <Button variant="secondary" className="mt-3 gap-1.5" onClick={onNew}><RiAddLine className="-ml-0.5 size-4" aria-hidden="true" />Add</Button>}</div>
-      <Card className="p-0 md:col-span-2">
+  const list = (
+      <Card className={cx("p-0", !bare && "md:col-span-2")}>
         <ul className="divide-y divide-gray-200 dark:divide-gray-800">
           {!items.length ? <li className="px-4 py-4 text-sm text-gray-500">{empty}</li> : items.map(it => (
             <li key={it.key} draggable={!!onMove} onDragStart={() => setDrag(it.key)} onDragEnd={() => { setDrag(null); setOver(null); }}
@@ -55,7 +53,13 @@ function ListCard({ title, help, items, empty, onNew, onOpen, onMove, onRestore,
               {onRestore && <RestoreButton busy={busy === it.key} onClick={() => onRestore(it)} />}
             </li>))}
         </ul>
-      </Card>
+      </Card>);
+  if (bare) return list;
+  return (
+    <section className="grid grid-cols-1 gap-x-14 gap-y-4 md:grid-cols-3">
+      <div><h3 className="font-semibold text-gray-900 dark:text-gray-50">{title}</h3>{help && <p className="mt-1 text-sm leading-6 text-gray-500">{help}</p>}
+        {onNew && <Button variant="secondary" className="mt-3 gap-1.5" onClick={onNew}><RiAddLine className="-ml-0.5 size-4" aria-hidden="true" />Add</Button>}</div>
+      {list}
     </section>);
 }
 
@@ -177,11 +181,11 @@ export function Allergens() {
   const a = form?.a;
   return (
     <>
-      <Head title="Allergens" desc="The allergens your items can contain. They show on the item page and to customers." del={del} n={gone.length} setDel={setDel} err={err} />
+      <Head title="Allergens" desc="The allergens your items can contain. They show on the item page and to customers." onNew={del ? undefined : () => setForm({})} label="Add allergen" del={del} n={gone.length} setDel={setDel} err={err} />
       <div className="mt-8">{del ? <ListCard title="Deleted allergens" empty="No deleted allergens." items={gone.map(x => ({ key: x, name: x, nameAr: ar[x] }))} busy={busy}
           onRestore={it => { setBusy(it.key); void save([...list, it.key], ar, gone.filter(x => x !== it.key)).finally(() => setBusy("")); }} />
-        : <ListCard title="Allergens" help="In alphabetical order. Items and options pick them on their pages." empty="No allergens yet." items={[...list].sort((x, y) => x.localeCompare(y)).map(x => ({ key: x, name: x, nameAr: ar[x] }))}
-          onNew={() => setForm({})} onOpen={it => setForm({ a: it.key })}
+        : <ListCard bare title="Allergens" empty="No allergens yet." items={[...list].sort((x, y) => x.localeCompare(y)).map(x => ({ key: x, name: x, nameAr: ar[x] }))}
+          onOpen={it => setForm({ a: it.key })}
           right={it => { const n = used(it.key); return <span className="text-xs text-gray-500">{n} item{n === 1 ? "" : "s"}</span>; }} />}</div>
       {form && <NameDialog title={a ?? "Add allergen"} name={a || ""} nameAr={a ? ar[a] || "" : ""} onClose={() => setForm(null)}
         onSave={async (n, nar) => {

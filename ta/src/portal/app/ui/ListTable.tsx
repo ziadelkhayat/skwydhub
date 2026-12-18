@@ -15,11 +15,13 @@ import { cx } from "@/portal/dashboard/src/lib/utils";
 
 export type ListFilter = { column: string; title: string; type: "select" | "checkbox"; options: { label: string; value: string }[] };
 
-export function ListTable<T>({ columns, data, search, searchPlaceholder = "Search...", filters = [], onRowClick, empty = "No results.", exportName, pageSize = 20, subRows }: {
+export function ListTable<T>({ columns, data, search, searchPlaceholder = "Search...", filters = [], onRowClick, empty = "No results.", exportName, pageSize = 20, subRows, initialFilters }: {
   columns: ColumnDef<T, any>[]; data: T[] | null; search?: string; searchPlaceholder?: string; filters?: ListFilter[];
   onRowClick?: (row: T) => void; empty?: string; exportName?: string; pageSize?: number;
   /** rows shown under a row when it is opened (an item's variants); search also finds them */
   subRows?: (row: T) => T[] | undefined;
+  /** filters already set when the list opens (e.g. one category, from a link) */
+  initialFilters?: { id: string; value: unknown }[];
 }) {
   // TanStack keeps each row's cell values until the data array changes; columns that read other data (a role's users,
   // a modifier's items) change with the columns, so a new copy of the rows is made whenever either changes
@@ -27,7 +29,7 @@ export function ListTable<T>({ columns, data, search, searchPlaceholder = "Searc
   const rows = React.useMemo(() => [...(data || [])], [data, columns]);
   // oxlint-disable-next-line react/incompatible-library -- TanStack Table: React Compiler leaves this component alone, as intended
   const table = useReactTable({
-    data: rows, columns, initialState: { pagination: { pageIndex: 0, pageSize } },
+    data: rows, columns, initialState: { pagination: { pageIndex: 0, pageSize }, columnFilters: initialFilters || [] },
     getFilteredRowModel: getFilteredRowModel(), getPaginationRowModel: getPaginationRowModel(), getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel(),
     ...(subRows ? { getSubRows: (r: T) => subRows(r), getExpandedRowModel: getExpandedRowModel(), filterFromLeafRows: true, paginateExpandedRows: false } : {}),
   });
