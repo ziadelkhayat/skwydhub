@@ -16,6 +16,9 @@ import { Input } from "@/portal/dashboard/src/components/Input";
 import { Label } from "@/portal/dashboard/src/components/Label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/portal/dashboard/src/components/Select";
 import { Switch } from "@/portal/dashboard/src/components/Switch";
+import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRoot, TableRow } from "@/portal/dashboard/src/components/Table";
+import { cx } from "@/portal/dashboard/src/lib/utils";
+import { useAuth } from "@/lib/auth-context";
 import { DataTableColumnHeader } from "@/portal/dashboard/src/components/ui/data-table/DataTableColumnHeader";
 import { ListTable } from "../ui/ListTable";
 import { Block, Err, None } from "../ui/Sections";
@@ -29,7 +32,7 @@ const meta = (displayName: string, className = "text-left") => ({ displayName, c
 const strong = (s?: string | null) => <span className="font-medium text-gray-900 dark:text-gray-50">{s}</span>;
 const NOT_ADMIN = "Couldn't save. Only the owner or an admin can change this.";
 
-export const MarketingLayout = () => <Section title="Marketing" tabs={[["/marketing/promotions", "Promotions"], ["/marketing/discounts", "Discounts"], ["/marketing/coupons", "Coupons"], ["/marketing/loyalty", "Loyalty"]]} />;
+export const MarketingLayout = () => <Section title="Marketing" tabs={[["/marketing/promotions", "Promotions"], ["/marketing/discounts", "Discounts"], ["/marketing/coupons", "Coupons"], ["/marketing/gift-cards", "Gift cards"], ["/marketing/loyalty", "Loyalty"]]} />;
 
 /** shows deleted rows instead of the others; deleted ones are restored from their row */
 const DeletedToggle = ({ on, n, set }: { on: boolean; n: number; set: (v: boolean) => void }) =>
@@ -337,5 +340,121 @@ export function Loyalty() {
         </div>
       </form>
     </>
+  );
+}
+
+/* ---------------- Gift cards ---------------- */
+// gift cards are sold as items; a sold card's code, balance and history are looked up with Check balance
+export function GiftCards() {
+  const sets = useCol("settings"), cats = useCol("categories") || [], [form, setForm] = useState<any>(undefined), [check, setCheck] = useState(false), [del, setDel] = useState(false), [err, setErr] = useState("");
+  const list: any[] = docOf(sets, "gift_cards").list || [], catOpts = cats.filter(c => live(c) && !c.channel);
+  const save = async (l: any[]) => { setErr(""); try { await putListEntries("gift_cards", l); return true; } catch { setErr(NOT_ADMIN); return false; } };
+  const rows = sets ? list.filter(g => !!g.deleted === del).sort((a, b) => String(a.name).localeCompare(String(b.name))) : null;
+  const columns: ColumnDef<any, any>[] = [
+    { id: "name", accessorFn: g => `${g.name || ""} ${g.nameAr || ""} ${g.sku || ""}`, header: sortHead("Name"), cell: ({ row }) => strong(row.original.name), meta: meta("Name"), enableHiding: false },
+    { id: "sku", accessorFn: g => g.sku || "—", header: sortHead("SKU"), meta: meta("SKU") },
+    { id: "cat", accessorFn: g => String(cats.find(c => c.id === g.categoryId)?.name || "—"), header: sortHead("Category"), meta: meta("Category") },
+    { id: "price", accessorFn: g => (g.pricing === "open" ? -1 : +g.price || 0), header: sortHead("Price"), cell: ({ getValue }) => <span className="tabular-nums">{getValue() < 0 ? "Open price" : money(getValue())}</span>, meta: meta("Price", "text-right") },
+    { id: "status", accessorFn: g => (g.active === false ? "Inactive" : "Active"), header: sortHead("Status"), cell: ({ getValue }) => <Badge variant={getValue() === "Active" ? "success" : "neutral"}>{getValue()}</Badge>, meta: meta("Status") },
+    ...(del ? [{ id: "restore", header: "", cell: ({ row }: any) => <Button variant="secondary" className="py-1" onClick={(e: React.MouseEvent) => { e.stopPropagation(); void save([{ id: row.original.id, deleted: false }]); }}>Restore</Button>, meta: meta("", "text-right") }] : []),
+  ];
+  return (
+    <>
+      <Head title="Gift cards" desc="Cards customers buy and later pay with. They're sold as items; their sales don't count in sales reports." onNew={del ? undefined : () => setForm(null)} label="Add gift card"
+        extra={<>{!del && <Button variant="secondary" onClick={() => setCheck(true)}>Check balance</Button>}<DeletedToggle on={del} n={list.filter(g => g.deleted).length} set={setDel} /></>} />
+      <Err t={err} />
+      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search gift cards..." exportName="Gift cards" empty={del ? "No deleted gift cards." : "No gift cards yet."} onRowClick={del ? undefined : g => setForm(g)} />
+      {form !== undefined && <GiftForm g={form} list={list} cats={catOpts} save={save} onClose={() => setForm(undefined)} />}
+      {check && <GiftCheck onClose={() => setCheck(false)} />}
+    </>
+  );
+}
+
+function GiftForm({ g, list, cats, save, onClose }: { g: any; list: any[]; cats: Row[]; save: (l: any[]) => Promise<boolean>; onClose: () => void }) {
+  const nextSku = () => { let n = 0; list.forEach(x => { const m = /^GC-?(\d+)$/i.exec(x.sku || ""); if (m) n = Math.max(n, +m[1]); }); return "GC-" + String(n + 1).padStart(4, "0"); };
+  const [v, setV] = useState({ name: g?.name || "", nameAr: g?.nameAr || "", categoryId: g?.categoryId || "", sku: g?.sku || nextSku(), pricing: g?.pricing === "open" ? "open" : "fixed", price: g?.price == null ? "" : String(g.price), active: g?.active !== false });
+  const [err, setErr] = useState(""), [busy, setBusy] = useState(false), set = (k: string, x: any) => setV(p => ({ ...p, [k]: x }));
+  async function go() {
+    const n = v.name.trim(), sku = v.sku.trim();
+    if (!n) return setErr("Enter a name."); if (!v.categoryId) return setErr("Choose a category."); if (!sku) return setErr("Enter a SKU.");
+    if (v.pricing === "fixed" && (v.price === "" || +v.price <= 0)) return setErr("Enter the price.");
+    if (list.some(o => !o.deleted && o.id !== g?.id && String(o.sku).toLowerCase() === sku.toLowerCase())) return setErr("Another gift card has this SKU.");
+    const data = { name: n, nameAr: v.nameAr.trim(), categoryId: v.categoryId, sku, pricing: v.pricing, price: v.pricing === "fixed" ? +v.price : null, ...(g ? { active: v.active } : {}) };
+    setBusy(true); const ok = await save([g ? { id: g.id, ...data } : { id: newId("gcd"), ...data, active: true, createdAt: new Date().toISOString() }]); setBusy(false);
+    if (ok) onClose(); else setErr(NOT_ADMIN);
+  }
+  return (
+    <Dialog open onOpenChange={o => !o && !busy && onClose()}>
+      <DialogContent className="sm:max-w-2xl">
+        <form noValidate onSubmit={e => { e.preventDefault(); void go(); }}>
+          <DialogHeader><DialogTitle>{g ? "Edit gift card" : "Add gift card"}</DialogTitle><DialogDescription className="mt-1 text-sm">Sold on the POS like an item, in its category.</DialogDescription></DialogHeader>
+          <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
+            <Fld id="g-n" l="Name" req><Input id="g-n" value={v.name} onChange={e => set("name", e.target.value)} /></Fld>
+            <Fld id="g-ar" l="Name localized"><Input id="g-ar" dir="auto" value={v.nameAr} onChange={e => set("nameAr", e.target.value)} /></Fld>
+            <Fld id="g-c" l="Category" req><Select value={v.categoryId} onValueChange={x => set("categoryId", x)}><SelectTrigger id="g-c"><SelectValue placeholder="Choose…" /></SelectTrigger><SelectContent>{cats.map(c => <SelectItem key={c.id} value={c.id}>{String(c.name)}</SelectItem>)}</SelectContent></Select></Fld>
+            <Fld id="g-s" l="SKU" req><div className="flex gap-2"><Input id="g-s" maxLength={20} value={v.sku} onChange={e => set("sku", e.target.value.replace(/[^A-Za-z0-9_-]/g, ""))} /><Button type="button" variant="secondary" onClick={() => set("sku", nextSku())}>Generate</Button></div></Fld>
+            <Fld id="g-p" l="Pricing" req><Select value={v.pricing} onValueChange={x => set("pricing", x)}><SelectTrigger id="g-p"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="fixed">Fixed price</SelectItem><SelectItem value="open">Open price (the cashier enters it)</SelectItem></SelectContent></Select></Fld>
+            {v.pricing === "fixed" && <Fld id="g-pr" l={`Price (${sym()})`} req><Input id="g-pr" type="number" min={0} step="any" value={v.price} onChange={e => set("price", e.target.value)} /></Fld>}
+            {g && <Label className="flex items-center gap-3 sm:col-span-2"><Switch checked={v.active} onCheckedChange={x => set("active", x)} /><span className="font-medium">Active</span></Label>}
+          </div>
+          <Err t={err} />
+          <DialogFooter className="mt-6 sm:justify-between">
+            <div>{g && <Button type="button" variant="destructive" disabled={busy} onClick={() => { if (confirm("Delete this gift card? Cards already sold keep working.")) void save([{ id: g.id, deleted: true }]).then(ok => ok && onClose()); }}>Delete</Button>}</div>
+            <div className="flex gap-2"><DialogClose asChild><Button variant="secondary" disabled={busy}>Cancel</Button></DialogClose><Button type="submit" isLoading={busy}>{g ? "Save" : "Create"}</Button></div>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const giftWhat = (h: any) => h.kind === "issue" ? "Sold" : h.kind === "redeem" ? "Spent" : h.kind === "adjust" ? "Adjusted" : h.kind === "refund" ? (+h.amount < 0 ? "Cancelled (void or return)" : "Given back (void or return)") : h.kind;
+/** look up a sold gift card by its code; owners, admins and managers can add to or take from its balance */
+function GiftCheck({ onClose }: { onClose: () => void }) {
+  const { staff } = useAuth(), canAdj = !staff?.role || ["owner", "admin", "manager"].includes(String(staff.role));
+  const [code, setCode] = useState(""), [res, setRes] = useState<any>(null), [busy, setBusy] = useState(false), [amt, setAmt] = useState<string | null>(null), [err, setErr] = useState(""), [hist, setHist] = useState<any[] | null>(null);
+  const loadHist = async (c: string) => { setHist(null); const { data, error } = await sb.from("gift_card_ledger").select("id,kind,amount,order_id,by_name,created_at").eq("code", c).order("created_at", { ascending: false }).limit(200); setHist(error ? [] : data || []); };
+  async function look() {
+    if (!code.trim()) return setErr("Enter the gift card code.");
+    setBusy(true); setErr("");
+    try { const r = await sb.rpc("skwyd_gift_info", { p_code: code.trim() }); if (r.error) throw r.error; setRes(r.data || {}); if (r.data?.found) void loadHist(r.data.code); else setHist(null); }
+    catch { setErr("Couldn't check the gift card. Check the connection."); }
+    setBusy(false);
+  }
+  async function adjust() {
+    const v = +(amt || ""), bal = +res.balance || 0;
+    if (!amt?.trim() || !Number.isFinite(v) || v === 0) return setErr("Enter the amount to add, or a minus amount to take away.");
+    if (bal + v < -0.0001) return setErr(`The balance is only ${money(bal)}.`);
+    setBusy(true); setErr("");
+    const { data, error } = await sb.rpc("skwyd_gift_adjust", { p_code: res.code, p_amount: v, p_note: null });
+    setBusy(false); if (error) return setErr(/not allowed/i.test(error.message) ? "Only an owner, admin or manager can adjust a gift card." : "Couldn't save: " + error.message);
+    setRes(data || res); setAmt(null); void loadHist(res.code);
+  }
+  const day = (s: string) => new Date(s).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return (
+    <Dialog open onOpenChange={o => !o && !busy && onClose()}>
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
+        <form noValidate onSubmit={e => { e.preventDefault(); void (amt !== null ? adjust() : look()); }}>
+          <DialogHeader><DialogTitle>Check balance</DialogTitle><DialogDescription className="mt-1 text-sm">Find a sold gift card by its code.</DialogDescription></DialogHeader>
+          <div className="mt-6"><Fld id="gc-code" l="Gift card code" req><Input id="gc-code" autoComplete="off" value={code} onChange={e => { setCode(e.target.value); setRes(null); setAmt(null); setErr(""); }} /></Fld></div>
+          {res && (res.found ? (
+            <div className="mt-4 grid grid-cols-2 gap-4 rounded-md bg-gray-50 p-4 text-sm sm:grid-cols-3 dark:bg-gray-900">
+              {([["Code", <span key="c" className="font-mono">{res.code}</span>], ["Gift card", res.name || "—"], ["Balance", <span key="b" className="font-semibold">{money(+res.balance || 0)}</span>],
+                ["First amount", money(+res.initial || 0)], ["Sold on", res.createdAt ? day(res.createdAt) : "—"]] as [string, React.ReactNode][]).map(([l, x]) => <div key={l}><p className="text-gray-500">{l}</p><p className="mt-0.5 text-gray-900 dark:text-gray-50">{x}</p></div>)}
+              {canAdj && amt === null && <div className="flex items-end"><Button type="button" variant="secondary" onClick={() => { setAmt(""); setErr(""); }}>Adjust balance</Button></div>}
+            </div>) : <p className="mt-4 text-sm text-gray-500">No gift card with this code.</p>)}
+          {res?.found && amt !== null && <div className="mt-4"><Fld id="gc-amt" l={`Amount (${sym()})`} req help={`A minus amount takes it away.${amt.trim() && Number.isFinite(+amt) && +amt ? " New balance: " + money((+res.balance || 0) + +amt) + "." : ""}`}>
+            <Input id="gc-amt" type="number" step="any" value={amt} onChange={e => setAmt(e.target.value)} placeholder="25 or -25" /></Fld></div>}
+          {res?.found && <div className="mt-6"><p className="mb-2 text-sm font-medium text-gray-900 dark:text-gray-50">History</p>
+            {!hist ? <p className="text-sm text-gray-500">Loading…</p> : !hist.length ? <p className="text-sm text-gray-500">No movements yet.</p> : (
+              <TableRoot className="max-h-64"><Table><TableHead><TableRow><TableHeaderCell>Date</TableHeaderCell><TableHeaderCell>What</TableHeaderCell><TableHeaderCell>By</TableHeaderCell><TableHeaderCell className="text-right">Amount</TableHeaderCell></TableRow></TableHead>
+                <TableBody>{hist.map(h => <TableRow key={h.id}><TableCell>{day(h.created_at)}</TableCell><TableCell>{giftWhat(h)}</TableCell><TableCell>{h.by_name || "—"}</TableCell>
+                  <TableCell className={cx("text-right tabular-nums", +h.amount < 0 && "text-red-600 dark:text-red-500")}>{(+h.amount > 0 ? "+" : "") + money(+h.amount)}</TableCell></TableRow>)}</TableBody></Table></TableRoot>)}</div>}
+          <Err t={err} />
+          <DialogFooter className="mt-6"><DialogClose asChild><Button variant="secondary" disabled={busy}>Close</Button></DialogClose>
+            {amt !== null ? <><Button type="button" variant="secondary" onClick={() => setAmt(null)}>Cancel adjustment</Button><Button type="submit" isLoading={busy}>Save adjustment</Button></> : <Button type="submit" isLoading={busy}>Check</Button>}</DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

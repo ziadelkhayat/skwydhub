@@ -1,7 +1,7 @@
 // Settings, as the Tremor Dashboard template's Settings: General (the business), Stores, Users, Taxes and Payment methods.
 import { useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { put, useCol, type Row } from "@/lib/db";
+import { put, softDelete, useCol, type Row } from "@/lib/db";
 import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Button } from "@/portal/dashboard/src/components/Button";
 import { Divider } from "@/portal/dashboard/src/components/Divider";
@@ -22,7 +22,7 @@ const meta = (displayName: string, className = "text-left") => ({ displayName, c
 const strong = (s?: string | number | null) => <span className="font-medium text-gray-900 dark:text-gray-50">{s || "—"}</span>;
 const onOff = (on: boolean, a = "Active", b = "Inactive") => <Badge variant={on ? "success" : "neutral"}>{on ? a : b}</Badge>;
 
-export const SettingsLayout = () => <Section title="Settings" tabs={[["/settings/general", "General"], ["/settings/stores", "Stores"], ["/settings/users", "Users"], ["/settings/taxes", "Taxes"], ["/settings/payments", "Payment methods"]]} />;
+export const SettingsLayout = () => <Section title="Settings" tabs={[["/settings/general", "General"], ["/settings/stores", "Stores"], ["/settings/users", "Users"], ["/settings/devices", "Devices"], ["/settings/zones", "Delivery zones"], ["/settings/taxes", "Taxes"], ["/settings/payments", "Payment methods"]]} />;
 
 const ZONES: string[] = (() => { try { return (Intl as any).supportedValuesOf("timeZone"); } catch { return ["Asia/Beirut", "Asia/Dubai", "Asia/Riyadh", "Europe/London", "UTC"]; } })();
 const HOURS = Array.from({ length: 13 }, (_, h) => `${String(h).padStart(2, "0")}:00`);
@@ -100,8 +100,8 @@ export function Stores() {
 
 export function Users() {
   const users = useCol("users"), roles = useCol("roles") || [], stores = useCol("branches") || [];
-  const [edit, setEdit] = useState<Row | "new" | null>(null);
-  const rows = users ? users.filter(live) : null;
+  const [edit, setEdit] = useState<Row | "new" | null>(null), [del, setDel] = useState(false), [err, setErr] = useState("");
+  const rows = users ? users.filter(u => (del ? !!u.deleted && !isAdminRow(u) : live(u))) : null;
   const roleName = (u: Row) => isAdminRow(u) ? (u.role === "owner" ? "Owner" : "Admin") : roleIdsOf(u).map(id => roles.find(r => r.id === id)?.name).filter(Boolean).join(", ") || "—";
   const storeNames = (u: Row) => { const ids: string[] = u.branchIds || []; if (isAdminRow(u) || !ids.length) return "All stores"; const n = ids.map(id => stores.find(s => s.id === id)?.name).filter(Boolean); return n.length ? n.join(", ") : "No stores"; };
   const columns: ColumnDef<Row, any>[] = [
@@ -112,11 +112,15 @@ export function Users() {
     { id: "stores", accessorFn: r => storeNames(r), header: sortHead("Stores"), cell: ({ getValue }) => <span className="block max-w-xs truncate">{getValue()}</span>, meta: meta("Stores") },
     { id: "portal", accessorFn: r => (r.userId ? "Active" : r.email ? "Invited" : "No"), header: sortHead("Portal"), cell: ({ getValue }) => <Badge variant={getValue() === "Active" ? "success" : "neutral"}>{getValue()}</Badge>, meta: meta("Portal") },
     { id: "pos", accessorFn: r => (r.hasPin || r.pinHash ? "PIN set" : "No PIN"), header: sortHead("POS"), cell: ({ getValue }) => onOff(getValue() === "PIN set", "PIN set", "No PIN"), meta: meta("POS") },
+    ...(del ? [{ id: "restore", header: "", meta: meta("", "text-right"),
+      cell: ({ row }: any) => <Button variant="secondary" className="py-1" onClick={(e: React.MouseEvent) => { e.stopPropagation(); setErr(""); void softDelete("users", row.original.id, false).catch(() => setErr("Couldn't restore them. Only the owner or an admin can.")); }}>Restore</Button> }] : []),
   ];
   return (
     <>
-      <Head title="Users" desc="The people who sign in to the portal and the POS, with their roles and stores." onNew={() => setEdit("new")} label="Add user" />
-      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search users..." exportName="Users" empty="No users yet." onRowClick={setEdit}
+      <Head title="Users" desc="The people who sign in to the portal and the POS, with their roles and stores." onNew={del ? undefined : () => setEdit("new")} label="Add user"
+        extra={<Button variant="secondary" onClick={() => setDel(!del)}>{del ? "Back to the list" : `Removed (${(users || []).filter(u => u.deleted && !isAdminRow(u)).length})`}</Button>} />
+      {err && <p role="alert" className="mb-4 text-sm text-red-600 dark:text-red-500">{err}</p>}
+      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search users..." exportName="Users" empty={del ? "No removed users." : "No users yet."} onRowClick={del ? undefined : setEdit}
         filters={[{ column: "role", title: "Roles", type: "checkbox", options: [...new Set((rows || []).map(roleName))].sort().map(n => ({ label: n, value: n })) }]} />
       <UserDrawer row={edit} users={users || []} roles={roles} stores={stores} onClose={() => setEdit(null)} />
     </>

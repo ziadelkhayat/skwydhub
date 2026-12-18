@@ -30,6 +30,8 @@ const app = {
   general: L(() => import("./app/pages/Settings").then(m => ({ default: m.General }))), stores: L(() => import("./app/pages/Settings").then(m => ({ default: m.Stores }))),
   users: L(() => import("./app/pages/Settings").then(m => ({ default: m.Users }))), taxes: L(() => import("./app/pages/Settings").then(m => ({ default: m.Taxes }))),
   payments: L(() => import("./app/pages/Settings").then(m => ({ default: m.Payments }))),
+  devices: L(() => import("./app/pages/Devices").then(m => ({ default: m.Devices }))), device: L(() => import("./app/pages/Devices").then(m => ({ default: m.Device }))),
+  zones: L(() => import("./app/pages/Zones")), giftCards: L(() => import("./app/pages/Marketing").then(m => ({ default: m.GiftCards }))),
 };
 
 // a page
@@ -101,6 +103,7 @@ export default function PortalApp() {
                 <Route path="promotions" element={<P c={app.promotions} />} />
                 <Route path="discounts" element={<P c={app.discounts} />} />
                 <Route path="coupons" element={<P c={app.coupons} />} />
+                <Route path="gift-cards" element={<P c={app.giftCards} />} />
                 <Route path="loyalty" element={<P c={app.loyalty} />} />
               </Route>
               <Route path="channels" element={<P c={app.channels} />} />
@@ -128,7 +131,10 @@ export default function PortalApp() {
                 <Route path="users" element={<P c={app.users} />} />
                 <Route path="taxes" element={<P c={app.taxes} />} />
                 <Route path="payments" element={<P c={app.payments} />} />
+                <Route path="devices" element={<P c={app.devices} />} />
+                <Route path="zones" element={<P c={app.zones} />} />
               </Route>
+              <Route path="settings/devices/:id" element={<P c={app.device} />} />
             </Route>
           </Route>
           <Route path="templates" element={<Home />} />

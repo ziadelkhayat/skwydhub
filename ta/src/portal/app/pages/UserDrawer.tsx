@@ -4,7 +4,7 @@
 // Roles and stores: only the owner or an admin (the database refuses anyone else). The owner's and admins' own rows are read-only here.
 import { useState } from "react";
 import { createClient } from "@supabase/supabase-js";
-import { newId, put, type Row } from "@/lib/db";
+import { newId, put, softDelete, type Row } from "@/lib/db";
 import { isAdminRow, roleIdsOf } from "../users-lib";
 import { useAuth } from "@/lib/auth-context";
 import { splitDial } from "@/lib/flags-lib";
@@ -80,6 +80,14 @@ export function UserDrawer({ row, users, roles, stores, onClose }: { row: Row | 
     setBusy(false);
   }
 
+  // removed users can't sign in to the portal or the POS; their past orders, shifts and reports keep their name, and they can be restored
+  async function remove() {
+    if (!u || !confirm(`Remove ${u.name}? They can't sign in any more. Their past orders and shifts are kept, and you can restore them from Deleted.`)) return;
+    setBusy(true); setErr("");
+    try { await softDelete("users", u.id); onClose(); } catch { setErr("Couldn't remove them. Only the owner or an admin can remove users."); }
+    setBusy(false);
+  }
+
   const field = (id: string, label: string, el: React.ReactNode, help?: string, req?: boolean) => (
     <div className="flex flex-col space-y-2">
       <Label htmlFor={id} className="font-medium">{label}{req && <span className="text-red-600 dark:text-red-500"> *</span>}</Label>
@@ -145,7 +153,8 @@ export function UserDrawer({ row, users, roles, stores, onClose }: { row: Row | 
               </form>
             </DrawerBody>
             <DrawerFooter className="-mx-6 -mb-2 gap-2 px-6 sm:justify-between">
-              <DrawerClose asChild><Button variant="secondary" disabled={busy}>{locked ? "Close" : "Cancel"}</Button></DrawerClose>
+              <div className="flex gap-2"><DrawerClose asChild><Button variant="secondary" disabled={busy}>{locked ? "Close" : "Cancel"}</Button></DrawerClose>
+                {u && !locked && admin && <Button variant="destructive" disabled={busy} onClick={() => { void remove(); }}>Remove user</Button>}</div>
               {!locked && <Button type="submit" form="user-form" isLoading={busy}>{isNew ? "Create" : "Save changes"}</Button>}
             </DrawerFooter>
           </DrawerContent>
