@@ -35,6 +35,10 @@ const app = {
   zones: L(() => import("./app/pages/Zones")), callCenter: L(() => import("./app/pages/CallCenter")), ccOrder: L(() => import("./app/pages/CcOrder")), brand: L(() => import("./app/pages/Brand")),
   brands: L(() => import("./app/pages/Setup").then(m => ({ default: m.Brands }))), roles: L(() => import("./app/pages/Setup").then(m => ({ default: m.Roles }))), charges: L(() => import("./app/pages/Setup").then(m => ({ default: m.Charges }))),
   suppliers: L(() => import("./app/pages/Setup").then(m => ({ default: m.Suppliers }))), warehouses: L(() => import("./app/pages/Setup").then(m => ({ default: m.Warehouses }))),
+  invItem: L(() => import("./app/pages/InvItem").then(m => ({ default: m.InvItem }))), supplier: L(() => import("./app/pages/InvItem").then(m => ({ default: m.Supplier }))),
+  invHistory: L(() => import("./app/pages/InvReports").then(m => ({ default: m.InvHistory }))), purchases: L(() => import("./app/pages/InvReports").then(m => ({ default: m.Purchases }))),
+  orderTx: L(() => import("./app/pages/OrderTx").then(m => ({ default: m.OrderTxList }))), orderTxOne: L(() => import("./app/pages/OrderTx").then(m => ({ default: m.OrderTxOne }))),
+  webOrdering: L(() => import("./app/pages/WebOrdering")), marketplace: L(() => import("./app/pages/Marketplace")),
   invDocs: L(() => import("./app/pages/InvDocs").then(m => ({ default: m.DocList }))), invDoc: L(() => import("./app/pages/InvDocs").then(m => ({ default: m.Doc }))), giftCards: L(() => import("./app/pages/Marketing").then(m => ({ default: m.GiftCards }))),
 };
 
@@ -117,6 +121,8 @@ export default function PortalApp() {
               <Route path="call-center" element={<P c={app.callCenter} />} />
               <Route path="call-center/order" element={<P c={app.ccOrder} />} />
               <Route path="channels" element={<P c={app.channels} />} />
+              <Route path="web-ordering" element={<P c={app.webOrdering} />} />
+              <Route path="marketplace" element={<P c={app.marketplace} />} />
               <Route path="channels/:store/:code" element={<P c={app.channel} />} />
               <Route path="catalog/items/:id" element={<P c={app.item} />} />
               <Route path="catalog/modifiers/:id" element={<P c={app.modifier} />} />
@@ -135,8 +141,14 @@ export default function PortalApp() {
                 <Route path="stock" element={<P c={app.stock} />} />
                 <Route path="suppliers" element={<P c={app.suppliers} />} />
                 <Route path="warehouses" element={<P c={app.warehouses} />} />
+                <Route path="order-transactions" element={<P c={app.orderTx} />} />
                 {["po", "purchase-orders", "transfer-orders", "transfers", "production", "inventory-count", "spot-check", "count-sheets", "quantity-adjustments", "cost-adjustments"].map(r => <Route key={r} path={r} element={<P c={app.invDocs} />} />)}
               </Route>
+              <Route path="inventory/items/:id" element={<P c={app.invItem} />} />
+              <Route path="inventory/suppliers/:id" element={<P c={app.supplier} />} />
+              <Route path="inventory/order-transactions/:id" element={<P c={app.orderTxOne} />} />
+              <Route path="inventory/history" element={<P c={app.invHistory} />} />
+              <Route path="inventory/purchases" element={<P c={app.purchases} />} />
               <Route path="inventory/:route/:id" element={<P c={app.invDoc} />} />
               <Route path="settings" element={<PL c={app.settingsL} />}>
                 <Route index element={<Navigate to="general" replace />} />

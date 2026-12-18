@@ -1,6 +1,6 @@
 // Customers: the business's customers (rpc skwyd_customers, 50 a page) in the Tremor Dashboard table look,
 // with a drawer that shows the customer's figures and edits their details.
-import { Deleted } from "../ui/Deleted";
+import { DelButton, RestoreButton } from "../ui/Deleted";
 import { useEffect, useState } from "react";
 import { RiAddLine, RiArrowLeftSLine, RiArrowRightSLine } from "@remixicon/react";
 import { sb } from "@/lib/supabase";
@@ -45,37 +45,40 @@ export default function Customers() {
   useEffect(() => { let off = false;
     void sb.rpc("skwyd_customers", { p_q: "", p_filter: "deleted", p_sort: "last", p_limit: 500, p_offset: 0, p_f: {} }).then(({ data }) => { if (!off) setGone((data as any)?.rows || []); });
     return () => { off = true; }; }, [tick]);
+  const [rBusy, setRBusy] = useState(""), [rErr, setRErr] = useState("");
   const restoreCust = async (c: any) => { const { error } = await sb.from("customers").update({ deleted_at: null }).eq("id", c.id); if (error) throw error; setTick(t => t + 1); };
 
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">Customers</h1>
-        <Button onClick={() => setOpen("new")} className="gap-2"><RiAddLine className="-ml-1 size-4 shrink-0" aria-hidden="true" />Add customer</Button>
+        <div className="flex flex-wrap gap-2"><DelButton on={tab === "deleted"} n={gone?.length || 0} err={rErr} set={v => { setTab(v ? "deleted" : "all"); setPage(1); }} />
+          {tab !== "deleted" && <Button onClick={() => setOpen("new")} className="gap-2"><RiAddLine className="-ml-1 size-4 shrink-0" aria-hidden="true" />Add customer</Button>}</div>
       </div>
       <div className="mt-4 space-y-3 sm:mt-6 lg:mt-10">
         <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center">
-          <Select value={tab} onValueChange={v => { setTab(v); setPage(1); }}><SelectTrigger className="w-full py-1.5 sm:w-48"><SelectValue /></SelectTrigger>
-            <SelectContent>{TABS.map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select>
+          {tab !== "deleted" && <Select value={tab} onValueChange={v => { setTab(v); setPage(1); }}><SelectTrigger className="w-full py-1.5 sm:w-48"><SelectValue /></SelectTrigger>
+            <SelectContent>{TABS.map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select>}
           <Searchbar type="search" placeholder="Search name, phone, email..." value={q} onChange={e => { setQ(e.target.value); setPage(1); }} className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" />
         </div>
         {err && <p className="text-sm text-red-600 dark:text-red-500">{err}</p>}
         <div className="relative overflow-hidden overflow-x-auto">
           <Table>
             <TableHead><TableRow className="border-y border-gray-200 dark:border-gray-800">
-              {["Name", "Phone", "Email", "Orders", "Last order", "Account balance"].map((h, i) => <TableHeaderCell key={h} className={cx("whitespace-nowrap py-1 text-sm sm:text-xs", (i === 3 || i === 5) && "text-right")}>{h}</TableHeaderCell>)}
+              {["Name", "Phone", "Email", "Orders", "Last order", "Account balance", ...(tab === "deleted" ? [""] : [])].map((h, i) => <TableHeaderCell key={h} className={cx("whitespace-nowrap py-1 text-sm sm:text-xs", (i === 3 || i === 5) && "text-right")}>{h}</TableHeaderCell>)}
             </TableRow></TableHead>
             <TableBody>
               {rows === null ? <TableRow><TableCell colSpan={6} className="h-24 text-center text-gray-500">Loading…</TableCell></TableRow>
-                : !rows.length ? <TableRow><TableCell colSpan={6} className="h-24 text-center">{q || tab !== "all" ? "No customers match." : "No customers yet. Add your customers to use loyalty and house accounts."}</TableCell></TableRow>
+                : !rows.length ? <TableRow><TableCell colSpan={6} className="h-24 text-center">{tab === "deleted" && !q ? "No deleted customers." : q || tab !== "all" ? "No customers match." : "No customers yet. Add your customers to use loyalty and house accounts."}</TableCell></TableRow>
                 : rows.map(c => (
-                  <TableRow key={c.id} onClick={() => setOpen(c)} className="group cursor-pointer select-none hover:bg-gray-50 dark:hover:bg-gray-900">
+                  <TableRow key={c.id} onClick={() => { if (tab !== "deleted") setOpen(c); }} className="group cursor-pointer select-none hover:bg-gray-50 dark:hover:bg-gray-900">
                     <TableCell className="whitespace-nowrap py-2"><span className="font-medium text-gray-900 dark:text-gray-50">{c.name || "Unnamed"}</span>{c.blacklisted && <Badge variant="error" className="ml-2">Blacklisted</Badge>}</TableCell>
                     <TableCell className="whitespace-nowrap py-2 text-gray-600 dark:text-gray-400">{c.phone ? tel(c.phone) : "—"}</TableCell>
                     <TableCell className="whitespace-nowrap py-2 text-gray-600 dark:text-gray-400">{c.email || "—"}</TableCell>
                     <TableCell className="whitespace-nowrap py-2 text-right tabular-nums text-gray-600 dark:text-gray-400">{count(c.n)}</TableCell>
                     <TableCell className="whitespace-nowrap py-2 text-gray-600 dark:text-gray-400">{day(c.last_at)}</TableCell>
                     <TableCell className={cx("whitespace-nowrap py-2 text-right tabular-nums", +c.bal < 0 ? "text-red-600 dark:text-red-500" : "text-gray-600 dark:text-gray-400")}>{money(+c.bal || 0)}</TableCell>
+                    {tab === "deleted" && <TableCell className="py-2 text-right"><RestoreButton busy={rBusy === c.id} onClick={() => { setRBusy(c.id); setRErr(""); void restoreCust(c).catch(() => setRErr("Couldn't restore them. Only the owner or an admin can.")).finally(() => setRBusy("")); }} /></TableCell>}
                   </TableRow>))}
             </TableBody>
           </Table>
@@ -88,7 +91,6 @@ export default function Customers() {
           </div>
         </div>
       </div>
-      <Deleted what="customers" rows={gone} name={r => String(r.name || "Unnamed")} sub={r => r.phone ? tel(r.phone) : ""} restore={restoreCust} />
       <CustomerDrawer c={open} onClose={() => setOpen(null)} onSaved={() => { setOpen(null); setTick(t => t + 1); }} />
     </>
   );

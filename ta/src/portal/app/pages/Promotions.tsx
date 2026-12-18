@@ -17,7 +17,7 @@ import { Switch } from "@/portal/dashboard/src/components/Switch";
 import { DataTableColumnHeader } from "@/portal/dashboard/src/components/ui/data-table/DataTableColumnHeader";
 import { cx } from "@/portal/dashboard/src/lib/utils";
 import { ListTable } from "../ui/ListTable";
-import { Deleted } from "../ui/Deleted";
+import { useDeleted } from "../ui/deleted-lib";
 import { Err } from "../ui/Sections";
 import { Head } from "./Catalog";
 import { bizToday, DAYS, docOf, fmtDay, OT } from "../marketing-lib";
@@ -50,6 +50,7 @@ const sortHead = (title: string) => ({ column }: any) => <DataTableColumnHeader 
 const meta = (displayName: string, className = "text-left") => ({ displayName, className });
 
 export default function Promotions() {
+  const del1 = useDeleted({ restore: r => save([{ id: r.id, deleted: false }]), what: "promotions" });
   const sets = useCol("settings"), prods = useCol("products") || [], cats = useCol("categories") || [], stores = useCol("branches") || [];
   const [form, setForm] = useState<any>(undefined), [err, setErr] = useState("");
   const list: any[] = docOf(sets, "promotions").list || [], day = bizToday(sets);
@@ -64,13 +65,12 @@ export default function Promotions() {
   ];
   return (
     <>
-      <Head title="Promotions" desc="Offers that apply by themselves when an order qualifies: free delivery, discounts, free items and bundles." onNew={() => setForm(null)} label="Add promotion" />
+      <Head title="Promotions" desc="Offers that apply by themselves when an order qualifies: free delivery, discounts, free items and bundles." onNew={del1.on ? undefined : () => setForm(null)} label="Add promotion" extra={del1.button(((sets ? list.filter(p => p.deleted) : null) || []).length)} />
       <Err t={err} />
-      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search promotions..." exportName="Promotions" empty="No promotions yet."
-        onRowClick={p => setForm(p)}
+      <ListTable columns={del1.cols(columns)} data={del1.on ? (sets ? list.filter(p => p.deleted) : null) : rows} search="name" searchPlaceholder="Search promotions..." exportName="Promotions" empty={del1.empty("No promotions yet.")}
+        onRowClick={del1.on ? undefined : p => setForm(p)}
         filters={[{ column: "type", title: "Type", type: "checkbox", options: TYPES.map(([, l]) => ({ label: l, value: l })) },
           { column: "status", title: "Status", type: "checkbox", options: ["Active", "Scheduled", "Expired", "Inactive"].map(x => ({ label: x, value: x })) }]} />
-      <Deleted what="promotions" rows={sets ? list.filter(p => p.deleted) : null} restore={r => save([{ id: r.id, deleted: false }])} />
       {form !== undefined && <PromoForm p0={form} list={list} prods={prods} cats={cats} stores={stores} day={day} save={save} onClose={() => setForm(undefined)} />}
     </>
   );

@@ -2,7 +2,8 @@
 // skwyd/pages/InvDocs.tsx): the ten kinds (purchase orders, purchasing, transfer orders, transfers, production, inventory
 // count, spot check, quantity and cost adjustments, count sheets), how each is told apart in inventory_docs, references,
 // statuses, units, and the landed cost of a purchase. The database calls (skwyd_close_inv_doc, skwyd_doc_action) are in the page.
-import { useCol, type Row } from "@/lib/db";
+import { softDelete, useCol, type Row } from "@/lib/db";
+import type { Field } from "./ui/EditDrawer";
 import { money } from "@/lib/util";
 
 export type S = Record<string, Row[]>;
@@ -45,4 +46,23 @@ export function useDocData(): S | null {
   const inv_docs = useCol("inv_docs"), inv_items = useCol("inv_items"), suppliers = useCol("suppliers"), warehouses = useCol("warehouses"), branches = useCol("branches"), brands = useCol("brands"), settings = useCol("settings");
   if (!inv_docs || !inv_items || !suppliers || !warehouses || !branches || !brands || !settings) return null;
   return { inv_docs, inv_items, suppliers, warehouses, branches, brands, settings };
+}
+
+/* ---- inventory items and suppliers: the fields of their edit drawers, and deleting an item ---- */
+const liveRow = (r: Row) => !r.deleted;
+export const invCats = (cats: Row[], items: Row[]) => [...new Set([...cats.filter(liveRow).map(c => String(c.name)), ...items.filter(liveRow).map(i => String(i.category || "")).filter(Boolean)])].sort();
+export const invItemFields = (catNames: string[]): Field[] => [
+  { k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" }, { k: "sku", l: "SKU", req: true }, { k: "barcode", l: "Barcode" },
+  { k: "category", l: "Category", t: "select", opts: catNames.map(c => [c, c]) },
+  { k: "storageUnit", l: "Storage unit", req: true, ph: "e.g. kg, box, gallon" }, { k: "ingredientUnit", l: "Ingredient unit", req: true, ph: "e.g. gram, ml, piece" },
+  { k: "factor", l: "Storage to ingredient", t: "number", req: true, ph: "e.g. 1000", help: "How many ingredient units one storage unit holds." },
+  { k: "cost", l: "Cost per storage unit", t: "number", ph: "0.00" },
+];
+export const SUPPLIER_FIELDS: Field[] = [{ k: "name", l: "Name", req: true }, { k: "contactName", l: "Contact name" }, { k: "phone", l: "Phone" }, { k: "email", l: "Email" }, { k: "code", l: "Supplier code" },
+  { k: "address", l: "Address" }, { k: "notes", l: "Notes", t: "textarea" }];
+/** deletes an inventory item, after a warning when items or options use it as an ingredient (answers why not, or nothing) */
+export async function delInvItem(r: Row, products: Row[], options: Row[]): Promise<string | void> {
+  const used = [...products, ...options].filter(x => liveRow(x) && (x.ingredients || []).some((g: any) => g.itemId === r.id)).map(x => x.name);
+  if (used.length && !confirm(`${r.name} is an ingredient of: ${used.slice(0, 8).join(", ")}${used.length > 8 ? ` and ${used.length - 8} more` : ""}. Their cost and stock stop counting it.\n\nDelete anyway?`)) return "Not deleted.";
+  await softDelete("inv_items", r.id);
 }

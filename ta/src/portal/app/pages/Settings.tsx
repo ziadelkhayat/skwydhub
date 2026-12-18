@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DataTableColumnHeader } from "@/portal/dashboard/src/components/ui/data-table/DataTableColumnHeader";
 import { EditDrawer, type Field } from "../ui/EditDrawer";
 import { ListTable } from "../ui/ListTable";
-import { Deleted } from "../ui/Deleted";
+import { useDeleted } from "../ui/deleted-lib";
 import { useBiz } from "../lib";
 import { Head, Section } from "./Catalog";
 import { UserDrawer } from "./UserDrawer";
@@ -100,6 +100,7 @@ export function Stores() {
 }
 
 export function Users() {
+  const del1 = useDeleted({ col: "users", what: "users" });
   const users = useCol("users"), roles = useCol("roles") || [], stores = useCol("branches") || [];
   const [edit, setEdit] = useState<Row | "new" | null>(null);
   const rows = users ? users.filter(live) : null;
@@ -116,16 +117,17 @@ export function Users() {
   ];
   return (
     <>
-      <Head title="Users" desc="The people who sign in to the portal and the POS, with their roles and stores." onNew={() => setEdit("new")} label="Add user" />
-      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search users..." exportName="Users" empty="No users yet." onRowClick={setEdit}
+      <Head title="Users" desc="The people who sign in to the portal and the POS, with their roles and stores." onNew={del1.on ? undefined : () => setEdit("new")} label="Add user" extra={del1.button(((users ? users.filter(u => u.deleted && !isAdminRow(u)) : null) || []).length)} />
+      <ListTable columns={del1.cols(columns)} data={del1.on ? (users ? users.filter(u => u.deleted && !isAdminRow(u)) : null) : rows} search="name" searchPlaceholder="Search users..." exportName="Users" empty={del1.empty("No users yet.")} onRowClick={del1.on ? undefined : setEdit}
         filters={[{ column: "role", title: "Roles", type: "checkbox", options: [...new Set((rows || []).map(roleName))].sort().map(n => ({ label: n, value: n })) }]} />
-      <Deleted what="users" col="users" rows={users ? users.filter(u => u.deleted && !isAdminRow(u)) : null} sub={r => r.email || r.phone || ""} />
       <UserDrawer row={edit} users={users || []} roles={roles} stores={stores} onClose={() => setEdit(null)} />
     </>
   );
 }
 
 export function Taxes() {
+  const del3 = useDeleted({ col: "tax_groups", what: "tax groups" });
+  const del2 = useDeleted({ col: "taxes", what: "taxes" });
   const taxes = useCol("taxes"), groups = useCol("tax_groups"), products = useCol("products");
   const [edit, setEdit] = useState<Row | "new" | null>(null), [editG, setEditG] = useState<Row | "new" | null>(null);
   const tCols: ColumnDef<Row, any>[] = [
@@ -141,19 +143,17 @@ export function Taxes() {
   return (
     <div className="space-y-12">
       <section>
-        <Head title="Taxes" desc="The tax rates you charge." onNew={() => setEdit("new")} label="Add tax" />
-        <ListTable columns={tCols} data={taxes ? taxes.filter(live) : null} search="name" searchPlaceholder="Search taxes..." onRowClick={setEdit} empty="No taxes yet." />
+        <Head title="Taxes" desc="The tax rates you charge." onNew={del2.on ? undefined : () => setEdit("new")} label="Add tax" extra={del2.button(((taxes ? taxes.filter(t => t.deleted) : null) || []).length)} />
+        <ListTable columns={del2.cols(tCols)} data={del2.on ? (taxes ? taxes.filter(t => t.deleted) : null) : taxes ? taxes.filter(live) : null} search="name" searchPlaceholder="Search taxes..." onRowClick={del2.on ? undefined : setEdit} empty={del2.empty("No taxes yet.")} />
         <EditDrawer col="taxes" row={edit} title="Tax" onClose={() => setEdit(null)}
           fields={[{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" }, { k: "rate", l: "Rate (%)", t: "number", req: true }, { k: "inclusive", l: "Included in prices", t: "switch" }]}
           onDelete={async r => { const g = (groups || []).filter(x => live(x) && (x.taxIds || []).includes(r.id)).map(x => x.name); if (g.length && !confirm(`${r.name} is in: ${g.join(", ")}. Those groups stop charging it.\n\nDelete anyway?`)) return "Not deleted."; await softDelete("taxes", r.id); }} />
-        <Deleted what="taxes" col="taxes" rows={taxes ? taxes.filter(t => t.deleted) : null} sub={r => `${+r.rate || 0}%`} />
       </section>
       <section>
-        <Head title="Tax groups" desc="Items and stores use a tax group: one or more taxes together." />
-        <ListTable columns={gCols} data={groups ? groups.filter(live) : null} search="name" searchPlaceholder="Search tax groups..." onRowClick={setEditG} empty="No tax groups yet." />
+        <Head title="Tax groups" desc="Items and stores use a tax group: one or more taxes together." extra={del3.button(((groups ? groups.filter(g => g.deleted) : null) || []).length)} />
+        <ListTable columns={del3.cols(gCols)} data={del3.on ? (groups ? groups.filter(g => g.deleted) : null) : groups ? groups.filter(live) : null} search="name" searchPlaceholder="Search tax groups..." onRowClick={del3.on ? undefined : setEditG} empty={del3.empty("No tax groups yet.")} />
         <EditDrawer col="tax_groups" row={editG} title="Tax group" onClose={() => setEditG(null)} fields={[{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" }, { k: "reference", l: "Reference" }]}
           onDelete={async r => { const n = (products || []).filter(p => live(p) && p.taxGroup === r.id).length; if (n && !confirm(`${n} ${n === 1 ? "item uses" : "items use"} this tax group. They are charged no tax from it until you pick another.\n\nDelete anyway?`)) return "Not deleted."; await softDelete("tax_groups", r.id); }} />
-        <Deleted what="tax groups" col="tax_groups" rows={groups ? groups.filter(g => g.deleted) : null} sub={r => (r.taxIds || []).map((id: string) => (taxes || []).find(t => t.id === id)?.name).filter(Boolean).join(", ")} />
       </section>
     </div>
   );
@@ -161,6 +161,7 @@ export function Taxes() {
 
 const PM_TYPES: [string, string][] = [["cash", "Cash"], ["card", "Card"], ["other", "Other"]];
 export function Payments() {
+  const del4 = useDeleted({ col: "payment_methods", what: "payment methods" });
   const pms = useCol("payment_methods");
   const [edit, setEdit] = useState<Row | "new" | null>(null);
   const columns: ColumnDef<Row, any>[] = [
@@ -171,12 +172,11 @@ export function Payments() {
   ];
   return (
     <>
-      <Head title="Payment methods" desc="How customers can pay at the POS and online." onNew={() => setEdit("new")} label="Add payment method" />
-      <ListTable columns={columns} data={pms ? pms.filter(live) : null} search="name" searchPlaceholder="Search payment methods..." onRowClick={setEdit} empty="No payment methods yet." />
+      <Head title="Payment methods" desc="How customers can pay at the POS and online." onNew={del4.on ? undefined : () => setEdit("new")} label="Add payment method" extra={del4.button(((pms ? pms.filter(x => x.deleted) : null) || []).length)} />
+      <ListTable columns={del4.cols(columns)} data={del4.on ? (pms ? pms.filter(x => x.deleted) : null) : pms ? pms.filter(live) : null} search="name" searchPlaceholder="Search payment methods..." onRowClick={del4.on ? undefined : setEdit} empty={del4.empty("No payment methods yet.")} />
       <EditDrawer col="payment_methods" row={edit} title="Payment method" onClose={() => setEdit(null)}
         fields={[{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" }, { k: "type", l: "Type", t: "select", req: true, opts: PM_TYPES }, { k: "code", l: "Code" }, { k: "active", l: "Active", t: "switch" }]}
         onDelete={async r => { await softDelete("payment_methods", r.id); }} />
-      <Deleted what="payment methods" col="payment_methods" rows={pms ? pms.filter(x => x.deleted) : null} sub={r => PM_TYPES.find(t => t[0] === r.type)?.[1] || ""} />
     </>
   );
 }

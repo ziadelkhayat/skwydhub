@@ -18,7 +18,7 @@ import { Switch } from "@/portal/dashboard/src/components/Switch";
 import { DataTableColumnHeader } from "@/portal/dashboard/src/components/ui/data-table/DataTableColumnHeader";
 import { cx } from "@/portal/dashboard/src/lib/utils";
 import { ListTable } from "../ui/ListTable";
-import { Deleted } from "../ui/Deleted";
+import { useDeleted } from "../ui/deleted-lib";
 import { Block, Err, None } from "../ui/Sections";
 import { Fld } from "../ui/Form";
 import { Head } from "./Catalog";
@@ -32,6 +32,7 @@ const when = (s?: string) => s ? new Date(s).toLocaleString("en-GB", { day: "num
 const Dot = ({ on }: { on: boolean }) => <span className={cx("inline-block size-2 shrink-0 rounded-full", on ? "bg-emerald-500" : "bg-gray-300 dark:bg-gray-600")} aria-hidden="true" />;
 
 export function Devices() {
+  const del1 = useDeleted({ restore: r => put("devices", r.id, { deleted: false, code: newCode(), activatedAt: null }), what: "devices" });
   const devices = useCol("devices"), stores = useCol("branches") || [], brands = useCol("brands") || [], nav = useNavigate(), [add, setAdd] = useState(false);
   const sName = (id?: string) => String(stores.find(b => b.id === id)?.name || "");
   const rows = devices ? devices.filter(live).sort((a, b) => sName(a.branchId).localeCompare(sName(b.branchId)) || String(a.name).localeCompare(String(b.name))) : null;
@@ -47,13 +48,11 @@ export function Devices() {
   ];
   return (
     <>
-      <Head title="Devices" desc="Tablets and screens in your stores. Each one is connected with its activation code." onNew={() => setAdd(true)} label="Add device" />
-      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search devices..." exportName="Devices" empty="No devices yet." onRowClick={d => { void nav("/settings/devices/" + d.id); }}
+      <Head title="Devices" desc="Tablets and screens in your stores. Each one is connected with its activation code." onNew={del1.on ? undefined : () => setAdd(true)} label="Add device" extra={del1.button(((devices ? devices.filter(d => d.deleted) : null) || []).length)} />
+      <ListTable columns={del1.cols(columns)} data={del1.on ? (devices ? devices.filter(d => d.deleted) : null) : rows} search="name" searchPlaceholder="Search devices..." exportName="Devices" empty={del1.empty("No devices yet.")} onRowClick={del1.on ? undefined : d => { void nav("/settings/devices/" + d.id); }}
         filters={[{ column: "type", title: "Type", type: "checkbox", options: DEV_TYPES.map(([, l]) => ({ label: l, value: l })) },
           { column: "store", title: "Store", type: "checkbox", options: stores.filter(live).map(b => ({ label: String(b.name), value: String(b.name) })) },
           { column: "used", title: "Status", type: "checkbox", options: ["In use", "Not activated"].map(x => ({ label: x, value: x })) }]} />
-      <Deleted what="devices" rows={devices ? devices.filter(d => d.deleted) : null} sub={r => [devType(r.type), sName(r.branchId)].filter(Boolean).join(" · ")}
-        restore={r => put("devices", r.id, { deleted: false, code: newCode(), activatedAt: null })} />
       {devices && devices.some(d => d.deleted) && <p className="mt-2 text-xs text-gray-500">A restored device gets a new activation code: connect the tablet again with it.</p>}
       {add && devices && <CreateDevice devices={devices} stores={stores} brands={brands} onClose={() => setAdd(false)} onMade={id => { void nav("/settings/devices/" + id); }} />}
     </>

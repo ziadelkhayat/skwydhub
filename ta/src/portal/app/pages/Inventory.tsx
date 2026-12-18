@@ -2,14 +2,16 @@
 // levels), as Dashboard template Details tables under the Settings-style tabs.
 import { useEffect, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { softDelete, useCol, type Row } from "@/lib/db";
+import { useCol, type Row } from "@/lib/db";
 import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/portal/dashboard/src/components/Select";
 import { DataTableColumnHeader } from "@/portal/dashboard/src/components/ui/data-table/DataTableColumnHeader";
 import { LVL_TXT, levelOf, levelState, levelsDoc, stockAll, unitCost } from "@/skwyd/pages/inv-lib";
-import { EditDrawer, type Field } from "../ui/EditDrawer";
+import { useNavigate } from "react-router";
+import { EditDrawer } from "../ui/EditDrawer";
+import { delInvItem, invCats, invItemFields } from "../invdocs-lib";
 import { ListTable } from "../ui/ListTable";
-import { Deleted } from "../ui/Deleted";
+import { useDeleted } from "../ui/deleted-lib";
 import { money } from "../lib";
 import { Head, Section } from "./Catalog";
 
@@ -20,13 +22,14 @@ const q = (v: unknown) => v == null || v === "" ? "—" : (+v || 0).toLocaleStri
 
 export const InventoryLayout = () => <Section title="Inventory" tabs={[["/inventory/items", "Items"], ["/inventory/stock", "Stock"],
   ["/inventory/purchase-orders", "Purchasing", ["/inventory/po"]], ["/inventory/transfers", "Transfers", ["/inventory/transfer-orders"]], ["/inventory/production", "Production"],
-  ["/inventory/inventory-count", "Counts", ["/inventory/spot-check", "/inventory/count-sheets"]], ["/inventory/quantity-adjustments", "Adjustments", ["/inventory/cost-adjustments"]], ["/inventory/suppliers", "Suppliers"], ["/inventory/warehouses", "Warehouses"]]} />;
+  ["/inventory/inventory-count", "Counts", ["/inventory/spot-check", "/inventory/count-sheets"]], ["/inventory/quantity-adjustments", "Adjustments", ["/inventory/cost-adjustments"]], ["/inventory/order-transactions", "Order transactions"], ["/inventory/suppliers", "Suppliers"], ["/inventory/warehouses", "Warehouses"]]} />;
 
 export function InvItems() {
+  const del1 = useDeleted({ col: "inv_items", what: "inventory items" });
   const items = useCol("inv_items"), cats = useCol("inv_categories") || [], products = useCol("products"), options = useCol("modifier_options");
   const [edit, setEdit] = useState<Row | "new" | null>(null);
   const rows = items ? items.filter(live) : null;
-  const catNames = [...new Set([...cats.filter(live).map(c => String(c.name)), ...(items || []).filter(live).map(i => String(i.category || "")).filter(Boolean)])].sort();
+  const catNames = invCats(cats, items || []), nav = useNavigate();
   const columns: ColumnDef<Row, any>[] = [
     { id: "name", accessorFn: r => `${r.name || ""} ${r.sku || ""} ${r.barcode || ""}`, header: sortHead("Name"), cell: ({ row }) => <span className="font-medium text-gray-900 dark:text-gray-50">{row.original.name}</span>, meta: meta("Name"), enableHiding: false },
     { id: "sku", accessorFn: r => r.sku || "", header: sortHead("SKU"), meta: meta("SKU") },
@@ -34,23 +37,13 @@ export function InvItems() {
     { id: "unit", accessorFn: r => r.storageUnit || "", header: sortHead("Storage unit"), meta: meta("Storage unit") },
     { id: "cost", accessorFn: r => +r.cost || 0, header: sortHead("Cost"), cell: ({ getValue }) => <span className="tabular-nums">{money(getValue())}</span>, meta: meta("Cost", "text-right") },
   ];
-  const fields: Field[] = [
-    { k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" }, { k: "sku", l: "SKU", req: true }, { k: "barcode", l: "Barcode" },
-    { k: "category", l: "Category", t: "select", opts: catNames.map(c => [c, c]) },
-    { k: "storageUnit", l: "Storage unit", req: true, ph: "e.g. kg, box, gallon" }, { k: "ingredientUnit", l: "Ingredient unit", req: true, ph: "e.g. gram, ml, piece" },
-    { k: "factor", l: "Storage to ingredient", t: "number", req: true, ph: "e.g. 1000", help: "How many ingredient units one storage unit holds." },
-    { k: "cost", l: "Cost per storage unit", t: "number", ph: "0.00" },
-  ];
   return (
     <>
-      <Head title="Items" desc="The products you keep in stock and use as ingredients." onNew={() => setEdit("new")} label="Add item" />
-      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search name, SKU, barcode..." exportName="Inventory items" onRowClick={setEdit}
-        filters={[{ column: "category", title: "Category", type: "checkbox", options: catNames.map(c => ({ label: c, value: c })) }]} empty="No inventory items yet." />
-      <EditDrawer col="inv_items" row={edit} fields={fields} title="Inventory item" onClose={() => setEdit(null)}
-        onDelete={async r => { const used = [...(products || []), ...(options || [])].filter(x => live(x) && (x.ingredients || []).some((g: any) => g.itemId === r.id)).map(x => x.name);
-          if (used.length && !confirm(`${r.name} is an ingredient of: ${used.slice(0, 8).join(", ")}${used.length > 8 ? ` and ${used.length - 8} more` : ""}. Their cost and stock stop counting it.\n\nDelete anyway?`)) return "Not deleted.";
-          await softDelete("inv_items", r.id); }} />
-      <Deleted what="inventory items" col="inv_items" rows={items ? items.filter(i => i.deleted) : null} sub={r => [r.sku, r.category].filter(Boolean).join(" · ")} />
+      <Head title="Items" desc="The products you keep in stock and use as ingredients." onNew={del1.on ? undefined : () => setEdit("new")} label="Add item" extra={del1.button(((items ? items.filter(i => i.deleted) : null) || []).length)} />
+      <ListTable columns={del1.cols(columns)} data={del1.on ? (items ? items.filter(i => i.deleted) : null) : rows} search="name" searchPlaceholder="Search name, SKU, barcode..." exportName="Inventory items" onRowClick={del1.on ? undefined : r => { void nav("/inventory/items/" + r.id); }}
+        filters={[{ column: "category", title: "Category", type: "checkbox", options: catNames.map(c => ({ label: c, value: c })) }]} empty={del1.empty("No inventory items yet.")} />
+      <EditDrawer col="inv_items" row={edit} fields={invItemFields(catNames)} title="Inventory item" idPrefix="inv" onClose={() => setEdit(null)} onSaved={(id, isNew) => { if (isNew) void nav("/inventory/items/" + id); }}
+        onDelete={r => delInvItem(r, products || [], options || [])} />
     </>
   );
 }

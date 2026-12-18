@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/portal/dashboard/src/components/Switch";
 import { DataTableColumnHeader } from "@/portal/dashboard/src/components/ui/data-table/DataTableColumnHeader";
 import { ListTable } from "../ui/ListTable";
-import { Deleted } from "../ui/Deleted";
+import { useDeleted } from "../ui/deleted-lib";
 import { Err } from "../ui/Sections";
 import { Fld } from "../ui/Form";
 import { Head } from "./Catalog";
@@ -28,6 +28,7 @@ const sortHead = (title: string) => ({ column }: any) => <DataTableColumnHeader 
 const meta = (displayName: string, className = "text-left") => ({ displayName, className });
 
 export default function Zones() {
+  const del1 = useDeleted({ col: "zones", what: "zones" });
   const zones = useCol("zones"), stores = useCol("branches") || [], charges = useCol("charges") || [], sets = useCol("settings") || [];
   const [edit, setEdit] = useState<Row | null | undefined>(undefined);
   const sName = (id?: string) => String(stores.find(b => b.id === id)?.name || "");
@@ -48,11 +49,10 @@ export default function Zones() {
   const shown = (zones || []).filter(z => live(z) && drawn(z));
   return (
     <>
-      <Head title="Delivery zones" desc="The areas each store delivers to, with their minimum order and delivery time. Click a zone on the map or in the list to edit it." onNew={() => setEdit(null)} label="Add zone" />
+      <Head title="Delivery zones" desc="The areas each store delivers to, with their minimum order and delivery time. Click a zone on the map or in the list to edit it." onNew={del1.on ? undefined : () => setEdit(null)} label="Add zone" extra={del1.button(((zones ? zones.filter(z => z.deleted) : null) || []).length)} />
       {<Card className="mb-6 overflow-hidden p-0"><Overview zones={shown} sName={sName} color={color} onOpen={setEdit} /></Card>}
-      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search zones..." exportName="Delivery zones" empty="No delivery zones yet."
-        onRowClick={setEdit} filters={[{ column: "store", title: "Store", type: "checkbox", options: stores.filter(live).map(b => ({ label: String(b.name), value: String(b.name) })) }]} />
-      <Deleted what="zones" col="zones" rows={zones ? zones.filter(z => z.deleted) : null} sub={r => sName(r.branchId)} />
+      <ListTable columns={del1.cols(columns)} data={del1.on ? (zones ? zones.filter(z => z.deleted) : null) : rows} search="name" searchPlaceholder="Search zones..." exportName="Delivery zones" empty={del1.empty("No delivery zones yet.")}
+        onRowClick={del1.on ? undefined : setEdit} filters={[{ column: "store", title: "Store", type: "checkbox", options: stores.filter(live).map(b => ({ label: String(b.name), value: String(b.name) })) }]} />
       {edit !== undefined && zones && <ZoneForm z={edit} zones={zones} stores={stores} color={color} charges={charges} dmap={dmap} onClose={() => setEdit(undefined)} />}
     </>
   );
