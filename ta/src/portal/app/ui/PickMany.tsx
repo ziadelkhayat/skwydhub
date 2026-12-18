@@ -21,7 +21,7 @@ export function PickMany({ opts, value, onAdd, onRemove, ph, disabled, className
   return (
     <Popover open={open} onOpenChange={o => { setOpen(o); if (!o) setQ(""); }}>
       <PopoverTrigger asChild disabled={disabled}>
-        <button type="button" className={cx("flex h-9 w-full items-center gap-2 rounded-md border border-gray-300 bg-white px-3 text-left text-sm shadow-xs sm:w-96 dark:border-gray-800 dark:bg-gray-950",
+        <button type="button" className={cx("flex w-full items-center gap-2 rounded-md border border-gray-300 bg-white px-3 py-2 text-left text-base shadow-xs sm:w-96 sm:text-sm dark:border-gray-800 dark:bg-gray-950",
           "disabled:cursor-not-allowed disabled:opacity-60", focusInput, className)}>
           <span className="min-w-0 flex-1 truncate text-gray-500 dark:text-gray-400">{ph}</span>
           {chosen.length > 0 && <span className="rounded bg-gray-100 px-1.5 text-xs tabular-nums text-gray-600 dark:bg-gray-800 dark:text-gray-300">{chosen.length}</span>}

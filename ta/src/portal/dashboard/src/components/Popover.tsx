@@ -70,7 +70,8 @@ const PopoverContent = React.forwardRef<
           avoidCollisions
           className={cx(
             // base
-            "max-h-(--radix-popper-available-height) min-w-60 overflow-hidden rounded-md border p-2.5 text-sm shadow-md",
+            // portal: z-50 so it opens above side panels and dialogs
+            "z-50 max-h-(--radix-popper-available-height) min-w-60 overflow-hidden rounded-md border p-2.5 text-sm shadow-md",
             // border color
             "border-gray-200 dark:border-gray-800",
             // text color

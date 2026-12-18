@@ -1,6 +1,6 @@
 // Filter: a button that opens a side panel from the right with a page's filters (as Foodics does), Apply and Clear.
 // Text fields match any part, choice fields match any picked value; Brand and Store set the page's brand and store.
-import { RiArrowDownSLine, RiCheckLine } from "@remixicon/react";
+import { PickMany } from "./PickMany";
 import { useState } from "react";
 import { RiFilter3Line } from "@remixicon/react";
 import { Badge } from "@/portal/dashboard/src/components/Badge";
@@ -46,27 +46,16 @@ export function FilterPanel<T>({ fields, values, onApply, bs, scope = "both", al
     </Drawer>);
 }
 
-// a field's choices as a dropdown (opening inside the panel, as pop-ups don't work in the side panel): "Any" until
-// something is picked; the same name shows once (it picks every value with that name), sorted; a long list has a search
+// a field's choices, with the portal's own dropdowns: Yes/No (and other two-way choices) as a Tremor select with "Any";
+// lists as the searchable pick list used across the portal. The same name shows once (it picks every value with it).
 function Choices({ id, options, cur, onChange }: { id: string; options: [string, string][]; cur: string[]; onChange: (v: string[]) => void }) {
-  const [open, setOpen] = useState(false), [q, setQ] = useState("");
   const groups = [...options.reduce((m, [k, l]) => m.set(l, [...(m.get(l) || []), k]), new Map<string, string[]>())].sort((x, y) => x[0].localeCompare(y[0]));
-  const qq = q.trim().toLowerCase(), shown = groups.filter(([l]) => !qq || l.toLowerCase().includes(qq)), picked = groups.filter(([, ks]) => ks.every(k => cur.includes(k))).map(([l]) => l);
-  return (
-    <div className="rounded-md border border-gray-300 shadow-xs dark:border-gray-800">
-      <button id={id} type="button" aria-expanded={open} onClick={() => setOpen(o => !o)} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm">
-        <span className={"min-w-0 flex-1 truncate " + (picked.length ? "text-gray-900 dark:text-gray-50" : "text-gray-400")}>{picked.length ? picked.join(", ") : "Any"}</span>
-        {picked.length > 1 && <span className="rounded bg-blue-50 px-1.5 text-xs font-medium text-blue-700 dark:bg-blue-500/10 dark:text-blue-400">{picked.length}</span>}
-        <RiArrowDownSLine className={"size-4 shrink-0 text-gray-400 transition " + (open ? "rotate-180" : "")} aria-hidden="true" />
-      </button>
-      {open && <div className="border-t border-gray-200 p-1 dark:border-gray-800">
-        {groups.length > 8 && <div className="p-1"><Input type="search" placeholder="Search…" value={q} onChange={e => setQ(e.target.value)} /></div>}
-        <ul role="listbox" aria-multiselectable="true" className="max-h-56 overflow-y-auto">{shown.map(([l, ks]) => { const on = ks.every(k => cur.includes(k)); return (
-          <li key={l} role="option" aria-selected={on}><button type="button" onClick={() => onChange(on ? cur.filter(x => !ks.includes(x)) : [...new Set([...cur, ...ks])])}
-            className={"flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-gray-100 dark:hover:bg-gray-900 " + (on ? "font-medium text-blue-700 dark:text-blue-400" : "text-gray-700 dark:text-gray-300")}>
-            <RiCheckLine className={"size-4 shrink-0 " + (on ? "" : "invisible")} aria-hidden="true" />{l}</button></li>); })}
-          {!shown.length && <li className="px-2 py-1.5 text-sm text-gray-500">No matches.</li>}</ul>
-        {cur.length > 0 && <button type="button" onClick={() => onChange([])} className="mt-1 w-full rounded px-2 py-1.5 text-left text-sm text-blue-600 hover:bg-gray-100 dark:text-blue-500 dark:hover:bg-gray-900">Any</button>}
-      </div>}
-    </div>);
+  const yesNo = options.length === 2 && options.every(([k]) => k === "yes" || k === "no");
+  if (yesNo) return (
+    <Select value={cur.length === 1 ? cur[0] : "__any"} onValueChange={v => onChange(v === "__any" ? [] : [v])}><SelectTrigger id={id}><SelectValue /></SelectTrigger>
+      <SelectContent><SelectItem value="__any">Any</SelectItem><SelectItem value="yes">Yes</SelectItem><SelectItem value="no">No</SelectItem></SelectContent></Select>);
+  const picked = groups.filter(([, ks]) => ks.every(k => cur.includes(k))).map(([l]) => l);
+  return <PickMany className="sm:w-full" opts={groups.map(([l]) => [l, l] as [string, string])} value={picked} ph="Any"
+    onAdd={l => onChange([...new Set([...cur, ...(groups.find(g => g[0] === l)?.[1] || [])])])}
+    onRemove={l => { const ks = groups.find(g => g[0] === l)?.[1] || []; onChange(cur.filter(x => !ks.includes(x))); }} />;
 }
