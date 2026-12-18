@@ -22,13 +22,14 @@ const active = (r: Row) => <Badge variant={r.active === false ? "neutral" : "suc
 const STATUS_OPTS = [{ label: "Active", value: "Active" }, { label: "Inactive", value: "Inactive" }];
 
 /** the section's title, its tabs and the page's main button */
-export function Section({ title, tabs }: { title: string; tabs: [string, string][] }) {
+/** a section's title and tabs; a tab can also stay selected on other addresses (its third entry) */
+export function Section({ title, tabs }: { title: string; tabs: ([string, string] | [string, string, string[]])[] }) {
   const { pathname } = useLocation();
   return (
     <>
       <h1 className="text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">{title}</h1>
       <TabNavigation className="mt-4 sm:mt-6 lg:mt-10">
-        {tabs.map(([href, l]) => <TabNavigationLink key={href} asChild active={pathname === href}><Link to={href}>{l}</Link></TabNavigationLink>)}
+        {tabs.map(([href, l, also]) => <TabNavigationLink key={href} asChild active={pathname === href || !!also?.includes(pathname)}><Link to={href}>{l}</Link></TabNavigationLink>)}
       </TabNavigation>
       <div className="pt-6"><Outlet /></div>
     </>

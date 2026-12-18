@@ -17,7 +17,9 @@ const sortHead = (title: string) => ({ column }: any) => <DataTableColumnHeader 
 const meta = (displayName: string, className = "text-left") => ({ displayName, className });
 const q = (v: unknown) => v == null || v === "" ? "—" : (+v || 0).toLocaleString("en-US", { maximumFractionDigits: 3 });
 
-export const InventoryLayout = () => <Section title="Inventory" tabs={[["/inventory/items", "Items"], ["/inventory/stock", "Stock"]]} />;
+export const InventoryLayout = () => <Section title="Inventory" tabs={[["/inventory/items", "Items"], ["/inventory/stock", "Stock"],
+  ["/inventory/purchase-orders", "Purchasing", ["/inventory/po"]], ["/inventory/transfers", "Transfers", ["/inventory/transfer-orders"]], ["/inventory/production", "Production"],
+  ["/inventory/inventory-count", "Counts", ["/inventory/spot-check", "/inventory/count-sheets"]], ["/inventory/quantity-adjustments", "Adjustments", ["/inventory/cost-adjustments"]]]} />;
 
 export function InvItems() {
   const items = useCol("inv_items"), cats = useCol("inv_categories") || [];

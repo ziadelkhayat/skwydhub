@@ -31,7 +31,8 @@ const app = {
   users: L(() => import("./app/pages/Settings").then(m => ({ default: m.Users }))), taxes: L(() => import("./app/pages/Settings").then(m => ({ default: m.Taxes }))),
   payments: L(() => import("./app/pages/Settings").then(m => ({ default: m.Payments }))),
   devices: L(() => import("./app/pages/Devices").then(m => ({ default: m.Devices }))), device: L(() => import("./app/pages/Devices").then(m => ({ default: m.Device }))),
-  zones: L(() => import("./app/pages/Zones")), giftCards: L(() => import("./app/pages/Marketing").then(m => ({ default: m.GiftCards }))),
+  zones: L(() => import("./app/pages/Zones")),
+  invDocs: L(() => import("./app/pages/InvDocs").then(m => ({ default: m.DocList }))), invDoc: L(() => import("./app/pages/InvDocs").then(m => ({ default: m.Doc }))), giftCards: L(() => import("./app/pages/Marketing").then(m => ({ default: m.GiftCards }))),
 };
 
 // a page
@@ -123,7 +124,9 @@ export default function PortalApp() {
                 <Route index element={<Navigate to="items" replace />} />
                 <Route path="items" element={<P c={app.invItems} />} />
                 <Route path="stock" element={<P c={app.stock} />} />
+                {["po", "purchase-orders", "transfer-orders", "transfers", "production", "inventory-count", "spot-check", "count-sheets", "quantity-adjustments", "cost-adjustments"].map(r => <Route key={r} path={r} element={<P c={app.invDocs} />} />)}
               </Route>
+              <Route path="inventory/:route/:id" element={<P c={app.invDoc} />} />
               <Route path="settings" element={<PL c={app.settingsL} />}>
                 <Route index element={<Navigate to="general" replace />} />
                 <Route path="general" element={<P c={app.general} />} />
