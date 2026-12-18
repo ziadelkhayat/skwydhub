@@ -20,7 +20,7 @@ const meta = (displayName: string, className = "text-left") => ({ displayName, c
 export default function Modifier() {
   const { id = "" } = useParams(), nav = useNavigate();
   const mods = useCol("modifiers"), options = useCol("modifier_options"), products = useCol("products") || [], groups = useCol("tax_groups") || [];
-  const [edit, setEdit] = useState(false), [opt, setOpt] = useState<Row | "new" | null>(null);
+  const [edit, setEdit] = useState(false), [opt, setOpt] = useState<"new" | null>(null);
   if (!mods) return <p className="text-sm text-gray-500">Loading…</p>;
   const m = mods.find(x => x.id === id);
   if (!m) return <div className="py-10 text-center"><p className="text-sm text-gray-500">This modifier wasn't found.</p><Button variant="secondary" className="mt-4" onClick={() => nav("/catalog/modifiers")}>Back to modifiers</Button></div>;
@@ -47,7 +47,7 @@ export default function Modifier() {
 
       <h2 className="mt-10 font-semibold text-gray-900 dark:text-gray-50">Options</h2>
       <p className="mt-1 mb-4 text-sm text-gray-500">What the cashier can pick. An option with no price is free.</p>
-      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search options..." exportName={`${m.name} options`} onRowClick={setOpt} empty="No options yet. Add the first one." />
+      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search options..." exportName={`${m.name} options`} onRowClick={r => { void nav("/catalog/options/" + r.id); }} empty="No options yet. Add the first one." />
 
       <h2 className="mt-12 font-semibold text-gray-900 dark:text-gray-50">Used by {linked.length} {linked.length === 1 ? "item" : "items"}</h2>
       <p className="mt-1 text-sm text-gray-500">Add this modifier to an item from the item's page.</p>
@@ -65,7 +65,7 @@ export default function Modifier() {
           if ((rows || []).some(x => x.id !== oid && String(x.name).toLowerCase() === String(d.name).trim().toLowerCase())) return "This modifier already has an option with this name.";
           return skuTaken(all, d.sku, oid);
         }}
-        onDelete={async r => { await softDelete("modifier_options", r.id); }} />
+        onSaved={(oid, isNew) => { if (isNew) void nav("/catalog/options/" + oid); }} />
     </>
   );
 }

@@ -2,7 +2,9 @@
 import type { Row } from "@/lib/db";
 import type { Field } from "./ui/EditDrawer";
 
-const live = (r: Row) => !r.deleted;
+export const live = (r: Row) => !r.deleted;
+export const byName = (a: Row, b: Row) => String(a.name || "").localeCompare(String(b.name || ""));
+export const int = (v: string, min = 0) => Math.max(min, parseInt(v) || 0);
 /** the next free SKU with this prefix (PR-0001, CB-0001), deleted items included, so a SKU is never given twice */
 export const nextSku = (rows: Row[], pre: string) => { let n = 0; const re = new RegExp("^" + pre + "-?(\\d+)$", "i"); rows.forEach(r => { const m = re.exec(r.sku || ""); if (m) n = Math.max(n, +m[1]); }); return pre + "-" + String(n + 1).padStart(4, "0"); };
 export const skuTaken = (rows: Row[], sku: string | number | null | undefined, id: string | null) => { const k = String(sku || "").trim().toLowerCase(); return k && rows.some(r => live(r) && r.id !== id && String(r.sku || "").toLowerCase() === k) ? "Another item has this SKU." : undefined; };

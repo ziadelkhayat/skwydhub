@@ -19,7 +19,7 @@ const app = {
   catalogL: L(() => import("./app/pages/Catalog").then(m => ({ default: m.CatalogLayout }))),
   items: L(() => import("./app/pages/Catalog").then(m => ({ default: m.Items }))), categories: L(() => import("./app/pages/Catalog").then(m => ({ default: m.Categories }))),
   modifiers: L(() => import("./app/pages/Catalog").then(m => ({ default: m.Modifiers }))), combos: L(() => import("./app/pages/Catalog").then(m => ({ default: m.Combos }))), variants: L(() => import("./app/pages/Catalog").then(m => ({ default: m.Variants }))),
-  modifier: L(() => import("./app/pages/Modifier")),
+  modifier: L(() => import("./app/pages/Modifier")), option: L(() => import("./app/pages/Option")),
   item: L(() => import("./app/pages/Item")),
   inventoryL: L(() => import("./app/pages/Inventory").then(m => ({ default: m.InventoryLayout }))),
   invItems: L(() => import("./app/pages/Inventory").then(m => ({ default: m.InvItems }))), stock: L(() => import("./app/pages/Inventory").then(m => ({ default: m.Stock }))),
@@ -94,6 +94,7 @@ export default function PortalApp() {
               <Route path="customers" element={<P c={app.customers} />} />
               <Route path="catalog/items/:id" element={<P c={app.item} />} />
               <Route path="catalog/modifiers/:id" element={<P c={app.modifier} />} />
+              <Route path="catalog/options/:id" element={<P c={app.option} />} />
               <Route path="catalog" element={<PL c={app.catalogL} />}>
                 <Route index element={<Navigate to="items" replace />} />
                 <Route path="items" element={<P c={app.items} />} />
