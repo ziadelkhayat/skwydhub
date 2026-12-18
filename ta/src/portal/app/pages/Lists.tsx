@@ -10,7 +10,7 @@ import { Card } from "@/portal/dashboard/src/components/Card";
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/portal/dashboard/src/components/Dialog";
 import { Input } from "@/portal/dashboard/src/components/Input";
 import { cx } from "@/portal/dashboard/src/lib/utils";
-import { DelSection, RestoreButton, type DelRow } from "../ui/Deleted";
+import { DelButton, RestoreButton } from "../ui/Deleted";
 import { Err } from "../ui/Sections";
 import { Fld } from "./Team";
 
@@ -18,13 +18,13 @@ type Item = { key: string; name: string; nameAr?: string; color?: string | null;
 const TILE_COLORS = ["#185FA5", "#2563EB", "#0284C7", "#0D9488", "#16A34A", "#65A30D", "#D97706", "#EA580C", "#DC2626", "#DB2777", "#475569", "#92400E"];
 const Swatch = ({ value }: { value?: string | null }) => value ? <span className="size-5 shrink-0 rounded-full" style={{ background: value + "1f", boxShadow: `inset 0 0 0 2px ${value}55` }} /> : <span className="text-xs text-gray-500">Default</span>;
 
-function Head({ title, desc, what, rows, busy, onRestore, err }: { title: string; desc: string; what: string; rows: DelRow[]; busy: string; onRestore: (r: DelRow) => void; err: string }) {
+function Head({ title, desc, del, n, setDel, err }: { title: string; desc: string; del: boolean; n: number; setDel: (v: boolean) => void; err: string }) {
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl"><h2 className="font-semibold text-gray-900 dark:text-gray-50">{title}</h2><p className="mt-1 text-sm text-gray-500">{desc}</p></div>
       </div>
-      <div className="mt-4"><DelSection what={what} rows={rows} busy={busy} onRestore={onRestore} /></div>
+      <div className="mt-4"><DelButton on={del} n={n} set={setDel} /></div>
       <Err t={err} />
     </>);
 }
@@ -94,7 +94,7 @@ const split = (v: any) => String(v || "").split("\n").map(x => x.trim()).filter(
 
 export function Reasons() {
   const sets = useCol("settings"), { staff } = useAuth();
-  const del = false, [form, setForm] = useState<{ k: string; i: number | null } | null>(null), [err, setErr] = useState(""), [busy, setBusy] = useState("");
+  const [del, setDel] = useState(false), [form, setForm] = useState<{ k: string; i: number | null } | null>(null), [err, setErr] = useState(""), [busy, setBusy] = useState("");
   if (!sets) return <p className="text-sm text-gray-500">Loading…</p>;
   const a: any = { voidReasons: "", ...(sets.find(x => x.id === "app") || {}) }, ar: Record<string, string> = a.reasonsAr || {};
   const admin = !staff?.role || staff.role === "owner" || staff.role === "admin";
@@ -106,9 +106,7 @@ export function Reasons() {
     if (dl) d[k + "Del"] = dl.join("\n");
     setErr(""); try { await put("settings", "app", { ...d, ...extra }); return true; } catch { setErr("Couldn't save. Only the owner or an admin can change reasons."); return false; }
   };
-  const delRows: DelRow[] = RS_KINDS.flatMap(([k, title]) => getDel(k).map((n, i) => ({ key: k + "|" + i, name: n, sub: ar[n], group: title })));
-  const restoreReason = (r: DelRow) => { if (!admin) return; const [k, i] = r.key.split("|"), dl = getDel(k); setBusy(r.key);
-    void save(k, [...get(k).filter(x => x !== r.name), r.name], dl.filter((_, j) => j !== +i)).finally(() => setBusy("")); };
+  const nDel = RS_KINDS.reduce((x, [k]) => x + getDel(k).length, 0);
   const secs = RS_KINDS.map(([k, title]) => { const l = del ? getDel(k) : get(k); if (del && !l.length) return null;
     return <ListCard key={k} title={title} empty="No reasons yet." items={l.map((n, i) => ({ key: String(i), name: n, nameAr: ar[n] }))}
       onNew={admin && !del ? () => setForm({ k, i: null }) : undefined} onOpen={admin && !del ? it => setForm({ k, i: +it.key }) : undefined}
@@ -117,8 +115,8 @@ export function Reasons() {
   const f = form, fl = f ? get(f.k) : [], cur = f && f.i != null ? fl[f.i] : "";
   return (
     <>
-      <Head title="Reasons" desc={admin ? "The reasons staff pick on the POS, the call center and in inventory." : "Only the owner or an admin can change reasons."} what="reasons" rows={delRows} busy={busy} onRestore={restoreReason} err={err} />
-      <div className="mt-8 space-y-10">{secs}</div>
+      <Head title="Reasons" desc={admin ? "The reasons staff pick on the POS, the call center and in inventory." : "Only the owner or an admin can change reasons."} del={del} n={nDel} setDel={setDel} err={err} />
+      <div className="mt-8 space-y-10">{secs.length ? secs : <p className="text-sm text-gray-500">No deleted reasons.</p>}</div>
       {f && <NameDialog title={(f.i == null ? "Add " : "Edit ") + RS_KINDS.find(x => x[0] === f.k)![1].replace(/s$/, "").toLowerCase()} name={cur} nameAr={ar[cur]} onClose={() => setForm(null)}
         onSave={async (n, nAr) => {
           if (fl.some((x, j) => j !== f.i && x.toLowerCase() === n.toLowerCase())) return "That reason is already on the list.";
@@ -139,7 +137,7 @@ const TAG_TYPES: [string, string, string][] = [
 
 export function Tags() {
   const sets = useCol("settings");
-  const del = false, [form, setForm] = useState<{ type: string; t?: any } | null>(null), [err, setErr] = useState(""), [busy, setBusy] = useState("");
+  const [del, setDel] = useState(false), [form, setForm] = useState<{ type: string; t?: any } | null>(null), [err, setErr] = useState(""), [busy, setBusy] = useState("");
   if (!sets) return <p className="text-sm text-gray-500">Loading…</p>;
   const doc: any = sets.find(x => x.id === "tags") || {}, all: any[] = doc.list || [];
   const list = (type: string) => all.filter(t => t.type === type && !!t.deleted === del).sort((a, b) => (a.sort ?? 9999) - (b.sort ?? 9999) || a.name.localeCompare(b.name));
@@ -152,10 +150,8 @@ export function Tags() {
   const f = form, tl = f ? TAG_TYPES.find(x => x[0] === f.type)![1].replace(/s$/, "").toLowerCase() : "";
   return (
     <>
-      <Head title="Tags" desc="Labels to filter and group customers, stores, items, orders and more." what="tags" err={err} busy={busy}
-        rows={all.filter(t => t.deleted).map(t => ({ key: t.id, name: t.name, sub: t.nameAr || undefined, group: TAG_TYPES.find(x => x[0] === t.type)?.[1] || "Other tags" }))}
-        onRestore={r => { setBusy(r.key); void save(all.map(x => x.id === r.key ? { ...x, deleted: false } : x)).finally(() => setBusy("")); }} />
-      <div className="mt-8 space-y-10">{secs}</div>
+      <Head title="Tags" desc="Labels to filter and group customers, stores, items, orders and more." del={del} n={all.filter(t => t.deleted).length} setDel={setDel} err={err} />
+      <div className="mt-8 space-y-10">{secs.length ? secs : <p className="text-sm text-gray-500">No deleted tags.</p>}</div>
       {f && <NameDialog title={(f.t ? "Edit " : "Add ") + tl} name={f.t?.name || ""} nameAr={f.t?.nameAr} color={f.type === "order" ? (f.t?.color || "") : false} onClose={() => setForm(null)}
         onSave={async (n, ar, color) => {
           if (!f.t) { if (list(f.type).some(t => t.name.toLowerCase() === n.toLowerCase())) return "A tag with this name already exists.";
@@ -170,7 +166,7 @@ export function Tags() {
 const DEF_ALLERGENS = ["Celery", "Cereals containing gluten", "Crustaceans", "Eggs", "Fish", "Lupin", "Milk", "Molluscs", "Mustard", "Tree nuts", "Peanuts", "Sesame", "Soy", "Sulphites"];
 export function Allergens() {
   const sets = useCol("settings"), prods = useCol("products"), opts = useCol("modifier_options");
-  const [form, setForm] = useState<{ a?: string } | null>(null), [err, setErr] = useState(""), [busy, setBusy] = useState("");
+  const [del, setDel] = useState(false), [form, setForm] = useState<{ a?: string } | null>(null), [err, setErr] = useState(""), [busy, setBusy] = useState("");
   if (!sets || !prods || !opts) return <p className="text-sm text-gray-500">Loading…</p>;
   const doc: any = sets.find(x => x.id === "allergens") || {}, list: string[] = Array.isArray(doc.list) ? doc.list : DEF_ALLERGENS, gone: string[] = Array.isArray(doc.deleted) ? doc.deleted.filter((x: string) => !list.includes(x)) : [], ar: Record<string, string> = { ...(doc.ar || {}) };
   const used = (a: string) => prods.filter(p => !p.deleted && (p.allergens || []).includes(a)).length + opts.filter(o => !o.deleted && (o.allergens || []).includes(a)).length;
@@ -181,11 +177,12 @@ export function Allergens() {
   const a = form?.a;
   return (
     <>
-      <Head title="Allergens" desc="The allergens your items can contain. They show on the item page and to customers." what="allergens" err={err} busy={busy} rows={gone.map(x => ({ key: x, name: x, sub: ar[x] || undefined }))}
-        onRestore={r => { setBusy(r.key); void save([...list, r.key], ar, gone.filter(x => x !== r.key)).finally(() => setBusy("")); }} />
-      <div className="mt-8"><ListCard title="Allergens" help="Drag to change the order. Items and options pick them on their pages." empty="No allergens yet." items={list.map(x => ({ key: x, name: x, nameAr: ar[x] }))}
+      <Head title="Allergens" desc="The allergens your items can contain. They show on the item page and to customers." del={del} n={gone.length} setDel={setDel} err={err} />
+      <div className="mt-8">{del ? <ListCard title="Deleted allergens" empty="No deleted allergens." items={gone.map(x => ({ key: x, name: x, nameAr: ar[x] }))} busy={busy}
+          onRestore={it => { setBusy(it.key); void save([...list, it.key], ar, gone.filter(x => x !== it.key)).finally(() => setBusy("")); }} />
+        : <ListCard title="Allergens" help="Drag to change the order. Items and options pick them on their pages." empty="No allergens yet." items={list.map(x => ({ key: x, name: x, nameAr: ar[x] }))}
           onNew={() => setForm({})} onOpen={it => setForm({ a: it.key })} onMove={keys => { void save(keys); }}
-          right={it => { const n = used(it.key); return <span className="text-xs text-gray-500">{n} item{n === 1 ? "" : "s"}</span>; }} /></div>
+          right={it => { const n = used(it.key); return <span className="text-xs text-gray-500">{n} item{n === 1 ? "" : "s"}</span>; }} />}</div>
       {form && <NameDialog title={a ?? "Add allergen"} name={a || ""} nameAr={a ? ar[a] || "" : ""} onClose={() => setForm(null)}
         onSave={async (n, nar) => {
           if ((a == null || n !== a) && list.some(x => x.toLowerCase() === n.toLowerCase())) return "This allergen already exists.";

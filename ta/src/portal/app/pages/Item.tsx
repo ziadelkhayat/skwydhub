@@ -2,6 +2,7 @@
 // the item's details, its cost against its price, then its modifiers and ingredients, or a combo's choices.
 // Saved on the item as the old back office did: modifiers [{ modifierId, min, max, free }], ingredients [{ itemId, qty }]
 // (qty in the ingredient unit), combo { groups: [{ id, name, pick, items: [{ productId, extra }] }] }.
+import { Thumb } from "../ui/Photo";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { RiAddLine, RiArrowDownLine, RiArrowLeftLine, RiArrowUpLine, RiPencilLine } from "@remixicon/react";
@@ -56,13 +57,13 @@ export default function Item() {
     <>
       <Link to={back} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-900 dark:hover:text-gray-50"><RiArrowLeftLine className="size-4" aria-hidden="true" />{combo ? "Combos" : "Items"}</Link>
       <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
-        <div>
+        <div className="flex items-center gap-4">{p.imageUrl ? <Thumb url={p.imageUrl} className="size-16" /> : null}<div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">{p.name}</h1>
             {p.deleted && <Badge variant="error">Deleted</Badge>}
           </div>
           <p className="mt-1 text-sm text-gray-500">{catName}{p.sku ? ` · ${p.sku}` : ""}{p.barcode ? ` · ${p.barcode}` : ""}</p>
-        </div>
+        </div></div>
         <div className="flex gap-2">
           {p.deleted ? <Button variant="secondary" onClick={() => { void restoreItem(products, p).catch(() => setErr("Couldn't restore it.")); }}>Restore</Button> : <>
             <Button variant="secondary" onClick={() => setEdit(true)}>Edit details</Button>

@@ -49,10 +49,10 @@ export default function Zones() {
   const shown = (zones || []).filter(z => live(z) && drawn(z));
   return (
     <>
-      <Head title="Delivery zones" desc="The areas each store delivers to, with their minimum order and delivery time. Click a zone on the map or in the list to edit it." onNew={del1.on ? undefined : () => setEdit(null)} label="Add zone" view={del1.button(((zones ? zones.filter(z => z.deleted) : null) || []))} />
+      <Head title="Delivery zones" desc="The areas each store delivers to, with their minimum order and delivery time. Click a zone on the map or in the list to edit it." onNew={del1.on ? undefined : () => setEdit(null)} label="Add zone" view={del1.button(((zones ? zones.filter(z => z.deleted) : null) || []).length)} />
       {<Card className="mb-6 overflow-hidden p-0"><Overview zones={shown} sName={sName} color={color} onOpen={setEdit} /></Card>}
       <ListTable columns={del1.cols(columns)} data={del1.on ? (zones ? zones.filter(z => z.deleted) : null) : rows} search="name" searchPlaceholder="Search zones..." exportName="Delivery zones" empty={del1.empty("No delivery zones yet.")}
-        onRowClick={del1.on ? undefined : setEdit} filters={[{ column: "store", title: "Store", type: "checkbox", options: stores.filter(live).map(b => ({ label: String(b.name), value: String(b.name) })) }]} />
+        onRowClick={del1.on ? del1.open : setEdit} filters={[{ column: "store", title: "Store", type: "checkbox", options: stores.filter(live).map(b => ({ label: String(b.name), value: String(b.name) })) }]} />
       {edit !== undefined && zones && <ZoneForm z={edit} zones={zones} stores={stores} color={color} charges={charges} dmap={dmap} onClose={() => setEdit(undefined)} />}
     </>
   );

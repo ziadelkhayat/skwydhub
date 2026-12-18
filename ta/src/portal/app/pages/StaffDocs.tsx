@@ -1,6 +1,7 @@
 // Team → Documents: staff papers with expiry dates (files in the private "staff-docs" bucket), required documents (compliance)
 // and the onboarding checklist. Same data as the previous back office (skwyd/pages/StaffDocs.tsx): table staff_docs, settings
 // "staff_docs_settings", users.onboarding. A deleted document keeps its file, so it can be restored.
+import { cx } from "@/portal/dashboard/src/lib/utils";
 import { useRef, useState } from "react";
 import { RiAddLine, RiSettings3Line } from "@remixicon/react";
 import { put, type Row } from "@/lib/db";
@@ -21,7 +22,6 @@ import { Tabs, TabsList, TabsTrigger } from "@/portal/insights/src/components/Ta
 import { Textarea } from "@/portal/insights/src/components/Textarea";
 import { DateField } from "../ui/Form";
 import { Err, None } from "../ui/Sections";
-import { RestoreButton } from "../ui/Deleted";
 import { useDeleted } from "../ui/deleted-lib";
 import { Fld } from "./Team";
 
@@ -31,7 +31,7 @@ let CO: string | null = null;
 const company = async () => { if (CO) return CO; const r = await sb.rpc("skwyd_company"); if (r.error || !r.data) throw r.error || new Error("no company"); return CO = r.data as string; };
 
 export default function StaffDocs() {
-  const s = useS(["staff_docs", "users", "settings"]), del = useDeleted({ col: "staff_docs", what: "documents", name: d => String(d.docType || "Document") + " · " + String(s?.users.find(u => u.id === d.employeeId)?.name || "—"), sub: d => [d.number, d.expiresOn ? "expires " + String(d.expiresOn).slice(0, 10) : ""].filter(Boolean).join(" · ") });
+  const s = useS(["staff_docs", "users", "settings"]), del = useDeleted({ col: "staff_docs", what: "documents" });
   const [tab, setTab] = useState("expiring"), [form, setForm] = useState<Row | null | undefined>(undefined), [setOpen, setSetOpen] = useState(false), [onb, setOnb] = useState<Row | null>(null), [err, setErr] = useState("");
   if (!s) return <p className="text-sm text-gray-500">Loading…</p>;
   const st = { ...DEF, ...((s.settings.find(x => x.id === "staff_docs_settings") as any) || {}) };
@@ -45,7 +45,7 @@ export default function StaffDocs() {
   const Emp = ({ u }: { u?: Row }) => <><span className="block font-medium text-gray-900 dark:text-gray-50">{u?.name || "—"}</span><span className="text-xs text-gray-500">{u?.jobTitle || ""}</span></>;
   return (
     <>
-      <div className="mb-4">{del.button(gone)}</div>
+      <div className="mb-4">{del.button(gone.length)}</div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         {del.on ? <span /> :
           <Tabs value={tab} onValueChange={setTab}><TabsList variant="solid">{[["expiring", `Expiring & expired (${alert.length})`], ["all", "All documents"], ["compliance", "Compliance"], ["onboarding", "Onboarding"]].map(([k, l]) => <TabsTrigger key={k} value={k}>{l}</TabsTrigger>)}</TabsList></Tabs>}
@@ -72,10 +72,10 @@ export default function StaffDocs() {
         : !rows.length ? <None t={del.on ? "No deleted documents." : tab === "expiring" ? `Nothing expiring in the next ${+st.remindDays || 30} days.` : "No documents yet. Add IDs, contracts and health certificates with their expiry dates."} /> :
           <TableRoot><Table>
             <TableHead><TableRow>{["Employee", "Document", "Number", "Issued", "Status", "File"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}<TableHeaderCell /></TableRow></TableHead>
-            <TableBody>{rows.map(d => <TableRow key={d.id}><TableCell><Emp u={byId[d.employeeId]} /></TableCell>
+            <TableBody>{rows.map(d => <TableRow key={d.id} className={cx(del.on && "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900")} onClick={() => { if (del.on) del.open(d); }}><TableCell><Emp u={byId[d.employeeId]} /></TableCell>
               <TableCell>{d.docType}{d.note && <span className="block text-xs text-gray-500">{d.note}</span>}</TableCell><TableCell>{d.number || "—"}</TableCell><TableCell>{d.issuedOn ? dmy(d.issuedOn) : "—"}</TableCell><TableCell>{tag(d)}</TableCell>
               <TableCell>{d.filePath ? <Button variant="secondary" className="py-1" onClick={() => { void view(d); }}>View</Button> : "—"}</TableCell>
-              <TableCell className="text-right">{del.on ? <RestoreButton busy={del.busy === d.id} onClick={() => { void del.back(d); }} /> : <Button variant="secondary" className="py-1" onClick={() => setForm(d)}>Edit</Button>}</TableCell></TableRow>)}</TableBody>
+              <TableCell className="text-right">{del.on ? null : <Button variant="secondary" className="py-1" onClick={() => setForm(d)}>Edit</Button>}</TableCell></TableRow>)}</TableBody>
           </Table></TableRoot>}
       </div>
       {form !== undefined && <DocForm d={form} s={s} types={[...new Set([...st.required, ...DOC_TYPES])] as string[]} onClose={() => setForm(undefined)} />}

@@ -37,3 +37,7 @@ export function Photo({ value, onChange, wide, hint = "JPG or PNG. It's resized 
       <input ref={inp} type="file" accept="image/*" hidden onChange={e => { void take(e.target.files?.[0]); e.target.value = ""; }} />
     </div>);
 }
+
+/** a small photo (shown beside a name), the item's or category's photo a grey square when there is none */
+export const Thumb = ({ url, className = "size-10" }: { url?: string; className?: string }) => url ? <img src={url} alt="" loading="lazy" className={className + " shrink-0 rounded-md object-cover ring-1 ring-gray-200 dark:ring-gray-800"} />
+  : <span className={className + " block shrink-0 rounded-md bg-gray-100 dark:bg-gray-800"} aria-hidden="true" />;

@@ -49,8 +49,8 @@ export default function Modifier() {
 
       <h2 className="mt-10 font-semibold text-gray-900 dark:text-gray-50">Options</h2>
       <p className="mt-1 mb-4 text-sm text-gray-500">What the cashier can pick. An option with no price is free.</p>
-      <div className="mb-4">{del1.button(((options ? options.filter(o => o.deleted && o.modifierId === m.id) : null) || []))}</div>
-      <ListTable columns={del1.cols(columns)} data={del1.on ? (options ? options.filter(o => o.deleted && o.modifierId === m.id) : null) : rows} search="name" searchPlaceholder="Search options..." exportName={`${m.name} options`} onRowClick={del1.on ? undefined : r => { void nav("/catalog/options/" + r.id); }} empty={del1.empty("No options yet. Add the first one.")} />
+      <div className="mb-4">{del1.button(((options ? options.filter(o => o.deleted && o.modifierId === m.id) : null) || []).length)}</div>
+      <ListTable columns={del1.cols(columns)} data={del1.on ? (options ? options.filter(o => o.deleted && o.modifierId === m.id) : null) : rows} search="name" searchPlaceholder="Search options..." exportName={`${m.name} options`} onRowClick={del1.on ? del1.open : r => { void nav("/catalog/options/" + r.id); }} empty={del1.empty("No options yet. Add the first one.")} />
 
       <h2 className="mt-12 font-semibold text-gray-900 dark:text-gray-50">Used by {linked.length} {linked.length === 1 ? "item" : "items"}</h2>
       <p className="mt-1 text-sm text-gray-500">Add this modifier to an item from the item's page.</p>

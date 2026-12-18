@@ -3,7 +3,6 @@
 // (/inventory/<kind>) and one document page (/inventory/<kind>/<id>, "new" for a new draft). The steps, checks and database
 // calls are the old page's (skwyd_close_inv_doc closes a count, adjustment or production; skwyd_doc_action submits,
 // sends, receives, approves, declines, cancels and fulfils), with the rules in invdocs-lib.
-import { RestoreButton } from "../ui/Deleted";
 import { useDeleted } from "../ui/deleted-lib";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
@@ -120,7 +119,7 @@ function List({ route, K, s }: { route: string; K: K; s: S }) {
         <div className="max-w-2xl"><h2 className="font-semibold text-gray-900 dark:text-gray-50">{K.kind === "production" || K.kind === "purchase" && !K.po ? K.plural : K.plural === K.title ? K.title + "s" : K.plural}</h2><p className="mt-1 text-sm leading-6 text-gray-500">{K.intro}</p></div>
         <div className="flex gap-2"><Button variant="secondary" onClick={exportDocs} disabled={!all0.length}>Export</Button>
           <Button className="gap-2" onClick={() => { if (K.kind === "cost") void nav(`/inventory/${route}/new`); else setNw(true); }}><RiAddLine className="-ml-1 size-4" aria-hidden="true" />New {K.kind === "purchase" && !K.po ? "purchase" : K.title.toLowerCase()}</Button></div>
-        <div className="w-full">{del.button(s.inv_docs.filter(d => docOf(K)(d) && !!d.deleted))}</div>
+        <div className="w-full">{del.button(s.inv_docs.filter(d => docOf(K)(d) && !!d.deleted).length)}</div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Searchbar type="search" placeholder="Search reference, place, supplier..." className="w-full sm:w-72" value={q} onChange={e => setQ(e.target.value)} />
@@ -129,12 +128,11 @@ function List({ route, K, s }: { route: string; K: K; s: S }) {
           <SelectContent><SelectItem value="all">All locations</SelectItem>{locOf(s).locs.map(([id, n]) => <SelectItem key={id} value={id}>{n}</SelectItem>)}</SelectContent></Select>}
       </div>
       <TableRoot className="mt-4"><Table>
-        <TableHead><TableRow>{head.map(h => <TableHeaderCell key={h} className={h === "Total" || h === "Items" ? "text-right" : ""}>{h}</TableHeaderCell>)}{del.on && <TableHeaderCell />}</TableRow></TableHead>
+        <TableHead><TableRow>{head.map(h => <TableHeaderCell key={h} className={h === "Total" || h === "Items" ? "text-right" : ""}>{h}</TableHeaderCell>)}</TableRow></TableHead>
         <TableBody>{!rows.length ? <TableRow><TableCell colSpan={head.length} className="h-24 text-center">{all0.length ? "Nothing matches." : del.on ? del.empty("") : `No ${K.kind === "sheet" ? "count sheets" : K.title.toLowerCase() + "s"} yet.`}</TableCell></TableRow>
           : rows.map((r, i) => (
-            <TableRow key={r.d.id + (r.v || "") + i} tabIndex={0} className="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900" onClick={() => open(r)} onKeyDown={e => { if (e.key === "Enter") open(r); }}>
-              {r.cells.map((c, j) => <TableCell key={j} className={cx(j === 0 && "font-medium text-gray-900 dark:text-gray-50", (head[j] === "Total" || head[j] === "Items") && "text-right tabular-nums")}>{c}</TableCell>)}
-              {del.on && <TableCell className="text-right"><RestoreButton busy={del.busy === r.d.id} onClick={() => { void del.back(r.d); }} /></TableCell>}</TableRow>))}</TableBody>
+            <TableRow key={r.d.id + (r.v || "") + i} tabIndex={0} className="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900" onClick={() => del.on ? del.open(r.d) : open(r)} onKeyDown={e => { if (e.key === "Enter") { if (del.on) del.open(r.d); else open(r); } }}>
+              {r.cells.map((c, j) => <TableCell key={j} className={cx(j === 0 && "font-medium text-gray-900 dark:text-gray-50", (head[j] === "Total" || head[j] === "Items") && "text-right tabular-nums")}>{c}</TableCell>)}</TableRow>))}</TableBody>
       </Table></TableRoot>
       {nw && <NewDialog route={route} K={K} s={s} onClose={() => setNw(false)} />}
     </>

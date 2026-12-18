@@ -30,7 +30,6 @@ import { cx } from "@/portal/dashboard/src/lib/utils";
 import { say as toast } from "../cc-lib";
 import { None } from "../ui/Sections";
 import { Toasts } from "../ui/Toasts";
-import { RestoreButton } from "../ui/Deleted";
 import { useDeleted } from "../ui/deleted-lib";
 
 type S = Record<string, Row[]>;
@@ -82,7 +81,7 @@ function KbPage() {
   return (
     <>
       <div className="space-y-3">
-        {del.button(gone)}
+        {del.button(gone.length)}
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
           {del.on ? <span /> : <SegTabs value={tab} onChange={setTab} items={[["active", `Active (${act.length})`], ["archived", `Archived (${arc.length})`]]} />}
           <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center"><Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} />
@@ -92,11 +91,11 @@ function KbPage() {
           {!rows.length ? <None t={del.on ? "No deleted knowledge bases." : tab === "archived" ? "Nothing archived." : all.length ? "Nothing matches." : "No knowledge base yet. Press Add New to make your first one."} />
             : <TableRoot><Table><TableHead><TableRow><TableHeaderCell>Name</TableHeaderCell><TableHeaderCell>Status</TableHeaderCell><TableHeaderCell className="text-end">Views</TableHeaderCell>{["Assign To", "Created By", "Administrated By", "Date Created"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}<TableHeaderCell /></TableRow></TableHead>
               <TableBody>{rows.map(a => { const n = audience(s, a).length; return (
-                <TableRow key={a.id} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing} onClick={() => { if (!del.on) setOpen(a.id); }} {...rowKeys(() => { if (!del.on) setOpen(a.id); })}>
+                <TableRow key={a.id} className={"group cursor-pointer select-none hover:bg-gray-50 hover:dark:bg-gray-900 " + rowRing} onClick={() => { if (del.on) del.open(a); else setOpen(a.id); }} {...rowKeys(() => { if (del.on) del.open(a); else setOpen(a.id); })}>
                   <TableCell className="font-medium text-gray-900 dark:text-gray-50">{a.title}</TableCell><TableCell><St a={a} /></TableCell><TableCell className="text-end">{views(a.id)}</TableCell>
                   <TableCell><Badge>{n} employee{n === 1 ? "" : "s"}</Badge></TableCell><TableCell><span className="flex items-center gap-2"><Av n={a.createdBy} />{a.createdBy || "—"}</span></TableCell>
                   <TableCell><span className="flex -space-x-2">{(a.adminIds || []).map((id: string) => <Av key={id} n={uName(id)} />)}{!(a.adminIds || []).length && "—"}</span></TableCell><TableCell>{a.createdAt ? dmy(bizDateOf(a.createdAt, tz)) : "—"}</TableCell>
-                  <TableCell className="text-end" onClick={e => e.stopPropagation()}>{del.on ? <RestoreButton busy={del.busy === a.id} onClick={() => { void del.back(a); }} /> : <div className="flex justify-end gap-1">
+                  <TableCell className="text-end" onClick={e => e.stopPropagation()}>{del.on ? null : <div className="flex justify-end gap-1">
                     <Button type="button" variant="ghost" title={a.archived ? "Restore" : "Archive"} onClick={async () => { try { await put("kb_articles", a.id, { archived: !a.archived }); toast(a.archived ? "Restored" : "Archived · the apps no longer show it"); } catch { toast("Couldn't save.", "error"); } }} className="aspect-square p-1.5"><RiArchive2Line className="size-4.5" /></Button>
                     <Button type="button" variant="ghost" title="Delete" onClick={async () => { if (!(await askYes(`Delete ${a.title}? Employees will no longer see it.`, "Delete", true))) return; try { await put("kb_articles", a.id, { deleted: true }); toast("Deleted"); } catch { toast("Couldn't delete.", "error"); } }} className="aspect-square p-1.5"><RiDeleteBinLine className="size-4.5" /></Button></div>}</TableCell>
                 </TableRow>); })}</TableBody></Table></TableRoot>}

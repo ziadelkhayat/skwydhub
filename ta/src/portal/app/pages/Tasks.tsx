@@ -21,7 +21,6 @@ import { Tabs, TabsList, TabsTrigger } from "@/portal/insights/src/components/Ta
 import { Textarea } from "@/portal/insights/src/components/Textarea";
 import { DateField } from "../ui/Form";
 import { Err, None } from "../ui/Sections";
-import { RestoreButton } from "../ui/Deleted";
 import { useDeleted } from "../ui/deleted-lib";
 import { Fld, StoreFilter } from "./Team";
 
@@ -42,7 +41,7 @@ export default function Tasks() {
   const toggle = async (t: Row) => { const done = t.status !== "done"; setErr(""); try { await put("tasks", t.id, { status: done ? "done" : "open", doneAt: done ? isoNow() : null, doneBy: done ? who(staff) : null }); } catch { setErr("Couldn't save."); } };
   return (
     <>
-      <div className="mb-4">{del.button(gone)}</div>
+      <div className="mb-4">{del.button(gone.length)}</div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         {del.on ? <span /> :
           <Tabs value={tab} onValueChange={setTab}><TabsList variant="solid">{[["open", `Open (${n("open")})`], ["done", `Done (${n("done")})`], ["all", `All (${n("all")})`]].map(([k, l]) => <TabsTrigger key={k} value={k}>{l}</TabsTrigger>)}</TabsList></Tabs>}
@@ -54,11 +53,11 @@ export default function Tasks() {
         <TableRoot><Table>
           <TableHead><TableRow>{["Task", "Given to", "Due", "Status"].map(h => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}<TableHeaderCell /></TableRow></TableHead>
           <TableBody>{rows.map(t => (
-            <TableRow key={t.id} tabIndex={del.on ? undefined : 0} className={del.on ? "" : "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900"} onClick={() => { if (!del.on) setForm(t); }} onKeyDown={e => { if (!del.on && e.key === "Enter") setForm(t); }}>
+            <TableRow key={t.id} tabIndex={0} className="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900" onClick={() => { if (del.on) del.open(t); else setForm(t); }} onKeyDown={e => { if (e.key === "Enter") { if (del.on) del.open(t); else setForm(t); } }}>
               <TableCell className="whitespace-normal"><span className="block font-medium text-gray-900 dark:text-gray-50">{t.title}</span>{t.notes && <span className="text-xs text-gray-500">{String(t.notes).slice(0, 90)}</span>}</TableCell>
               <TableCell className="whitespace-normal">{whoOf(t)}</TableCell><TableCell>{t.dueDay ? <span className={late(t) ? "font-semibold text-red-600 dark:text-red-500" : ""}>{dmy(t.dueDay)}</span> : "—"}</TableCell>
               <TableCell>{t.status === "done" ? <><Badge variant="success">Done</Badge><span className="block text-xs text-gray-500">{t.doneBy || ""}{t.doneAt ? " · " + dmy(t.doneAt) : ""}</span></> : late(t) ? <Badge variant="error">Late</Badge> : <Badge variant="warning">Open</Badge>}</TableCell>
-              <TableCell className="text-right">{del.on ? <RestoreButton busy={del.busy === t.id} onClick={() => { void del.back(t); }} /> : <Button variant="secondary" className="py-1" onClick={e => { e.stopPropagation(); void toggle(t); }}>{t.status === "done" ? "Reopen" : "Mark done"}</Button>}</TableCell>
+              <TableCell className="text-right">{del.on ? null : <Button variant="secondary" className="py-1" onClick={e => { e.stopPropagation(); void toggle(t); }}>{t.status === "done" ? "Reopen" : "Mark done"}</Button>}</TableCell>
             </TableRow>))}</TableBody>
         </Table></TableRoot>}</div>
       {form !== undefined && <TaskForm t={form} s={s} by={who(staff)} onClose={() => setForm(undefined)} />}

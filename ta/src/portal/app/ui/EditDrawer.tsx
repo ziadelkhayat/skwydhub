@@ -4,6 +4,7 @@ import { useState } from "react";
 import { newId, put, type Row } from "@/lib/db";
 import { Textarea } from "@/portal/insights/src/components/Textarea";
 import { CheckList } from "./Form";
+import { Photo } from "./Photo";
 import { Button } from "@/portal/dashboard/src/components/Button";
 import { Drawer, DrawerBody, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/portal/dashboard/src/components/Drawer";
 import { Input } from "@/portal/dashboard/src/components/Input";
@@ -11,7 +12,7 @@ import { Label } from "@/portal/dashboard/src/components/Label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/portal/dashboard/src/components/Select";
 import { Switch } from "@/portal/dashboard/src/components/Switch";
 
-export type Field = { k: string; l: string; t?: "text" | "number" | "select" | "switch" | "list" | "multi" | "textarea"; req?: boolean; opts?: [string, string][]; ph?: string; help?: string };
+export type Field = { k: string; l: string; t?: "text" | "number" | "select" | "switch" | "list" | "multi" | "textarea" | "image"; req?: boolean; opts?: [string, string][]; ph?: string; help?: string };
 
 export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, check, onSaved, idPrefix, onDelete }: {
   col: string; row: Row | "new" | null; fields: Field[]; title: string; onClose: () => void; extra?: React.ReactNode;
@@ -35,7 +36,7 @@ export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, 
     const miss = fields.find(f => f.req && (v[f.k] === "" || v[f.k] == null || (f.t === "list" && !String(v[f.k]).split(",").some(x => x.trim())) || (f.t === "multi" && !(v[f.k] || []).length)));
     if (miss) return setErr(`${miss.l} is required.`);
     const data: Record<string, any> = {};
-    for (const f of fields) data[f.k] = f.t === "number" ? (v[f.k] === "" ? null : +v[f.k]) : f.t === "select" && (v[f.k] === "__none" || v[f.k] === "") ? null
+    for (const f of fields) data[f.k] = f.t === "image" ? v[f.k] || null : f.t === "number" ? (v[f.k] === "" ? null : +v[f.k]) : f.t === "select" && (v[f.k] === "__none" || v[f.k] === "") ? null
       : f.t === "list" ? [...new Set(String(v[f.k] || "").split(",").map(x => x.trim()).filter(Boolean))] : v[f.k];
     const msg = check?.(data, r?.id || null); if (msg) return setErr(msg);
     setBusy(true); setErr("");
@@ -72,6 +73,7 @@ export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, 
                         <SelectContent><SelectItem value="__none">None</SelectItem>{(f.opts || []).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
                       </Select>)
                     : f.t === "multi" ? <CheckList opts={f.opts || []} value={v[f.k] || []} onChange={x => set(f.k, x)} />
+                    : f.t === "image" ? <Photo value={v[f.k] || ""} onChange={x => set(f.k, x)} />
                     : f.t === "textarea" ? <Textarea id={"f-" + f.k} rows={3} placeholder={f.ph} value={v[f.k] ?? ""} onChange={e => set(f.k, e.target.value)} />
                     : <Input id={"f-" + f.k} type={f.t === "number" ? "number" : "text"} inputMode={f.t === "number" ? "decimal" : undefined} min={f.t === "number" ? 0 : undefined} step="any"
                         placeholder={f.ph} value={v[f.k] ?? ""} onChange={e => set(f.k, e.target.value)} />}

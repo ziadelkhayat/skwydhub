@@ -11,7 +11,7 @@ export const skuTaken = (rows: Row[], sku: string | number | null | undefined, i
 const catOpts = (cats: Row[]) => cats.filter(c => live(c) && !c.channel).map(c => [c.id, String(c.name)] as [string, string]);
 const tgOpts = (groups: Row[]) => groups.filter(live).map(g => [g.id, String(g.name)] as [string, string]);
 export const itemFields = (cats: Row[], groups: Row[]): Field[] => [
-  { k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" },
+  { k: "imageUrl", l: "Image", t: "image" }, { k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" },
   { k: "categoryId", l: "Category", t: "select", req: true, opts: catOpts(cats) },
   { k: "pricingMethod", l: "Pricing", t: "select", req: true, opts: [["fixed", "Fixed price"], ["open", "Open price (the cashier enters it)"]] },
   { k: "price", l: "Price", t: "number", ph: "0.00" },
@@ -19,13 +19,15 @@ export const itemFields = (cats: Row[], groups: Row[]): Field[] => [
   { k: "costingMethod", l: "Costing", t: "select", req: true, opts: [["ingredients", "From ingredients"], ["fixed", "Fixed cost"]] },
   { k: "cost", l: "Fixed cost", t: "number", ph: "0.00", help: "Used only when costing is a fixed cost." },
   { k: "sku", l: "SKU", req: true }, { k: "barcode", l: "Barcode" },
+  { k: "description", l: "Description", t: "textarea" }, { k: "descriptionAr", l: "Description localized", t: "textarea" },
 ];
 export const comboFields = (cats: Row[], groups: Row[]): Field[] => [
-  { k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" },
+  { k: "imageUrl", l: "Image", t: "image" }, { k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" },
   { k: "categoryId", l: "Category", t: "select", req: true, opts: catOpts(cats) },
   { k: "price", l: "Price", t: "number", req: true, ph: "0.00", help: "The combo's price; a choice can add an extra." },
   { k: "taxGroup", l: "Tax group", t: "select", opts: tgOpts(groups) },
   { k: "sku", l: "SKU", req: true }, { k: "barcode", l: "Barcode" },
+  { k: "description", l: "Description", t: "textarea" }, { k: "descriptionAr", l: "Description localized", t: "textarea" },
 ];
 export const modifierFields: Field[] = [{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" }, { k: "reference", l: "Reference" }];
 export const optionFields = (groups: Row[]): Field[] => [

@@ -65,10 +65,10 @@ export default function Promotions() {
   ];
   return (
     <>
-      <Head title="Promotions" desc="Offers that apply by themselves when an order qualifies: free delivery, discounts, free items and bundles." onNew={del1.on ? undefined : () => setForm(null)} label="Add promotion" view={del1.button(((sets ? list.filter(p => p.deleted) : null) || []))} />
+      <Head title="Promotions" desc="Offers that apply by themselves when an order qualifies: free delivery, discounts, free items and bundles." onNew={del1.on ? undefined : () => setForm(null)} label="Add promotion" view={del1.button(((sets ? list.filter(p => p.deleted) : null) || []).length)} />
       <Err t={err} />
       <ListTable columns={del1.cols(columns)} data={del1.on ? (sets ? list.filter(p => p.deleted) : null) : rows} search="name" searchPlaceholder="Search promotions..." exportName="Promotions" empty={del1.empty("No promotions yet.")}
-        onRowClick={del1.on ? undefined : p => setForm(p)}
+        onRowClick={del1.on ? del1.open : p => setForm(p)}
         filters={[{ column: "type", title: "Type", type: "checkbox", options: TYPES.map(([, l]) => ({ label: l, value: l })) },
           { column: "status", title: "Status", type: "checkbox", options: ["Active", "Scheduled", "Expired", "Inactive"].map(x => ({ label: x, value: x })) }]} />
       {form !== undefined && <PromoForm p0={form} list={list} prods={prods} cats={cats} stores={stores} day={day} save={save} onClose={() => setForm(undefined)} />}
