@@ -1,4 +1,4 @@
-// Settings → Delivery zones: a map of every zone (coloured by store), the zones table, and the zone dialog where the area
+// Web ordering → Delivery zones: a map of every zone (coloured by store), the zones table, and the zone dialog where the area
 // is drawn on the map (click to add corners, drag to move them). Same fields and rules as the old page: an overlap asks
 // first (an address in two zones goes to the smaller one); the fee comes from the zone's delivery charge.
 import { useBrandStore } from "../ui/BrandStore";

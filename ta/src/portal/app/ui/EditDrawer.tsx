@@ -33,9 +33,9 @@ export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, 
 }) {
   const isNew = row === "new", r = row && row !== "new" ? row : null;
   const init = () => Object.fromEntries(fields.map(f => { const x = r ? r[f.k] ?? (f.t === "switch" ? true : "") : defaults?.values?.[f.k] ?? (f.t === "switch" ? true : ""); return [f.k, f.t === "list" ? (Array.isArray(x) ? x.map(String) : String(x || "").split(",").map((y: string) => y.trim()).filter(Boolean)) : f.t === "multi" ? (Array.isArray(x) ? x : []) : x]; }));
-  const [v, setV] = useState<Record<string, any>>(init), [busy, setBusy] = useState(false), [err, setErr] = useState("");
+  const [v, setV] = useState<Record<string, any>>(init), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [ask, setAsk] = useState(false);
   const key = r?.id || (isNew ? "new" : ""), [seen, setSeen] = useState(key);
-  if (key !== seen) { setSeen(key); setV(init()); setErr(""); }
+  if (key !== seen) { setSeen(key); setV(init()); setErr(""); setAsk(false); }
   const set = (k: string, x: any) => setV(o => ({ ...o, [k]: x }));
 
   async function save() {
@@ -53,8 +53,8 @@ export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, 
   }
 
   async function del() {
-    if (!r || !onDelete || !confirm(deleteText || `Delete ${r.name || "this " + title.toLowerCase()}?`)) return;
-    setBusy(true); setErr("");
+    if (!r || !onDelete) return;
+    setBusy(true); setErr(""); setAsk(false);
     try { const msg = await onDelete(r); if (msg) setErr(msg); else onClose(); } catch (e: any) { setErr(e?.message || "Couldn't delete."); }
     setBusy(false);
   }
@@ -90,10 +90,14 @@ export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, 
               {err && <p role="alert" className="text-sm text-red-600 dark:text-red-500">{err}</p>}
             </form>
           </DrawerBody>
-          <DrawerFooter className="-mx-6 -mb-2 gap-2 px-6 sm:justify-between">
-            <div className="flex gap-2"><DrawerClose asChild><Button variant="secondary" disabled={busy}>Cancel</Button></DrawerClose>
-              {r && onDelete && <Button variant="destructive" disabled={busy} onClick={del}>Delete</Button>}</div>
-            <Button type="submit" form="edit-form" isLoading={busy}>{isNew ? "Create" : "Save changes"}</Button>
+          {ask && r && <div role="alertdialog" aria-label="Confirm delete" className="-mx-6 border-t border-red-200 bg-red-50 px-6 py-3 dark:border-red-900 dark:bg-red-500/10">
+            <p className="text-sm text-red-800 dark:text-red-300">{deleteText || `Delete ${r.name || "this " + title.toLowerCase()}?`}</p>
+            <div className="mt-3 flex gap-2"><Button variant="destructive" className="flex-1 sm:flex-none" isLoading={busy} onClick={() => { void del(); }}>Yes, delete</Button>
+              <Button variant="secondary" className="flex-1 sm:flex-none" disabled={busy} onClick={() => setAsk(false)}>Keep it</Button></div></div>}
+          <DrawerFooter className="-mx-6 -mb-2 flex-col-reverse gap-2 px-6 sm:flex-row sm:items-center sm:justify-between">
+            {r && onDelete ? <Button variant="ghost" className="w-full text-red-600 hover:bg-red-50 hover:text-red-700 sm:w-auto dark:text-red-500 dark:hover:bg-red-500/10" disabled={busy || ask} onClick={() => setAsk(true)}>Delete</Button> : <span className="hidden sm:block" />}
+            <div className="flex flex-col-reverse gap-2 sm:flex-row"><DrawerClose asChild><Button variant="secondary" className="w-full sm:w-auto" disabled={busy}>Cancel</Button></DrawerClose>
+              <Button type="submit" form="edit-form" className="w-full sm:w-auto" isLoading={busy}>{isNew ? "Create" : "Save changes"}</Button></div>
           </DrawerFooter>
         </DrawerContent>
       ) : null}

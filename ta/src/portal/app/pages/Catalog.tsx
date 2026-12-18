@@ -5,6 +5,7 @@ import { useBrandStore } from "../ui/BrandStore";
 import { Thumb } from "../ui/Photo";
 import { useState } from "react";
 import { Link, Outlet, useLocation, useNavigate, useSearchParams } from "react-router";
+import { RiAlertLine, RiApps2Line, RiArchive2Line, RiArchiveLine, RiArrowLeftRightLine, RiBankCardLine, RiBookOpenLine, RiBriefcaseLine, RiBuilding2Line, RiCalendarLine, RiChat3Line, RiCheckboxBlankCircleLine, RiCoupon3Line, RiDashboardLine, RiDeviceLine, RiDiscountPercentLine, RiEqualizerLine, RiExchangeDollarLine, RiFileList3Line, RiFileTextLine, RiFolderLine, RiGift2Line, RiGlobalLine, RiGroupLine, RiHammerLine, RiHeart3Line, RiInboxLine, RiLineChartLine, RiListCheck2, RiMapPinLine, RiMegaphoneLine, RiMoneyDollarCircleLine, RiPercentLine, RiPriceTag3Line, RiPriceTagLine, RiQuestionAnswerLine, RiReceiptLine, RiRestaurantLine, RiScales3Line, RiSettings3Line, RiShieldUserLine, RiShoppingBag3Line, RiShoppingCartLine, RiStackLine, RiStore2Line, RiTaskLine, RiTimeLine, RiTruckLine, RiUserLine, RiWallet3Line } from "@remixicon/react";
 import { RiAddLine, RiArrowRightSLine } from "@remixicon/react";
 import { cx } from "@/portal/dashboard/src/lib/utils";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -27,13 +28,24 @@ const nameImg = (r: Row) => <span className="flex items-center gap-3"><Thumb url
 
 /** the section's title, its tabs and the page's main button */
 /** a section's title and tabs; a tab can also stay selected on other addresses (its third entry) */
+// an icon for every section tab, by its name
+const TAB_ICON: Record<string, React.ComponentType<{ className?: string }>> = { Items: RiShoppingBag3Line, Categories: RiFolderLine, Modifiers: RiEqualizerLine, Combos: RiStackLine, Allergens: RiAlertLine,
+  Stock: RiArchiveLine, Purchasing: RiShoppingCartLine, Transfers: RiArrowLeftRightLine, Production: RiHammerLine, Counts: RiListCheck2, Adjustments: RiScales3Line,
+  "Order transactions": RiReceiptLine, Suppliers: RiTruckLine, Warehouses: RiBuilding2Line, General: RiSettings3Line, Brands: RiPriceTag3Line, Stores: RiStore2Line,
+  Users: RiUserLine, Roles: RiShieldUserLine, Taxes: RiPercentLine, "Payment methods": RiBankCardLine, Devices: RiDeviceLine, Charges: RiMoneyDollarCircleLine,
+  Applications: RiApps2Line, Reasons: RiQuestionAnswerLine, Tags: RiPriceTagLine, Currency: RiExchangeDollarLine, "Kitchen flows": RiRestaurantLine,
+  "Delivery zones": RiMapPinLine, "Ordering page": RiGlobalLine, Overview: RiDashboardLine, Promotions: RiMegaphoneLine, Discounts: RiDiscountPercentLine,
+  Coupons: RiCoupon3Line, "Gift cards": RiGift2Line, Loyalty: RiHeart3Line, "Time clock": RiTimeLine, Schedule: RiCalendarLine, Payroll: RiWallet3Line,
+  Tasks: RiTaskLine, Requests: RiInboxLine, Documents: RiFileTextLine, "Knowledge base": RiBookOpenLine, "Team chat": RiChat3Line,
+  Sales: RiLineChartLine, Inventory: RiArchive2Line, Business: RiBriefcaseLine, Orders: RiFileList3Line, Payments: RiBankCardLine, Customers: RiGroupLine };
+const tabIcon = (l: string) => { const I = TAB_ICON[l] || RiCheckboxBlankCircleLine; return <I className="size-4 shrink-0" aria-hidden="true" />; };
 export function Section({ title, tabs }: { title: string; tabs: ([string, string] | [string, string, string[]])[] }) {
   const { pathname } = useLocation();
   return (
     <>
       <h1 className="text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">{title}</h1>
       <TabNavigation className="mt-4 sm:mt-6 lg:mt-10">
-        {tabs.map(([href, l, also]) => <TabNavigationLink key={href} asChild active={pathname === href || !!also?.includes(pathname)}><Link to={href}>{l}</Link></TabNavigationLink>)}
+        {tabs.map(([href, l, also]) => <TabNavigationLink key={href} asChild active={pathname === href || !!also?.includes(pathname)}><Link to={href}><span className="flex items-center gap-1.5">{tabIcon(l)}{l}</span></Link></TabNavigationLink>)}
       </TabNavigation>
       <div className="pt-6"><Outlet /></div>
     </>
@@ -146,7 +158,8 @@ export function Modifiers() {
   const [edit, setEdit] = useState<Row | "new" | null>(null);
   const rows = mods ? mods.filter(live) : null;
   const columns: ColumnDef<Row, any>[] = [
-    { id: "name", accessorFn: r => `${r.name || ""} ${r.nameAr || ""}`, header: sortHead("Name"), cell: ({ row }) => name(row.original), meta: meta("Name"), enableHiding: false },
+    { id: "name", accessorFn: r => `${r.name || ""} ${r.nameAr || ""} ${r.reference || ""}`, header: sortHead("Name"), cell: ({ row }) => name(row.original), meta: meta("Name"), enableHiding: false },
+    { id: "reference", accessorFn: r => String(r.reference || ""), header: sortHead("Reference"), cell: ({ getValue }) => getValue() || <span className="text-gray-400">—</span>, meta: meta("Reference") },
     { id: "options", accessorFn: r => opts.filter(o => live(o) && o.modifierId === r.id).length, header: sortHead("Options"), meta: meta("Options", "text-right"),
       cell: ({ row, getValue }) => <Link to={"/catalog/modifiers/" + row.original.id} onClick={e => e.stopPropagation()} className="whitespace-nowrap text-blue-600 hover:underline dark:text-blue-500">{getValue()} {getValue() === 1 ? "Option" : "Options"}</Link> },
     { id: "items", accessorFn: r => items.filter(p => live(p) && (p.modifiers || []).some((l: any) => l.modifierId === r.id)).length, header: sortHead("Linked items"), meta: meta("Linked items", "text-right"),

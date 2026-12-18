@@ -2,6 +2,7 @@
 // address (brands.slug), with Storefront / Appearance / Checkout / Stores tabs and the live preview of the ordering page
 // (order-app.html, which listens for "skwyd-web-cfg" messages). Same settings and checks as the previous back office
 // (skwyd/pages/WebOrdering.tsx); drawn with the Dashboard template's parts.
+import { Section } from "./Catalog";
 import { Info } from "../ui/Info";
 import { useEffect, useRef, useState } from "react";
 import { RiExternalLinkLine, RiFileCopyLine } from "@remixicon/react";
@@ -75,7 +76,7 @@ export default function WebOrdering() {
   }, [slug, bid]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!brands || !branches || !sets || !zones) return <p className="text-sm text-gray-500">Loading…</p>;
-  const head = <div><h1 className="flex items-center gap-1.5 text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">Web ordering<Info text={"Each brand has its own ordering page, with its own look, checkout and store settings. Its menu is the Web Ordering channel's menu."} /></h1></div>;
+  const head = <div><h2 className="flex items-center gap-1.5 font-semibold text-gray-900 dark:text-gray-50">Ordering page<Info text={"Each brand has its own ordering page, with its own look, checkout and store settings. Its menu is the Web Ordering channel's menu."} /></h2></div>;
   if (!bid) return <>{head}<div className="mt-6"><None t="Each brand has its own ordering page. Create a brand under Settings → Brands first." /></div></>;
   if (!c) return null;
   const up = (path: string, v: any) => setC((o: any) => { const n = clone(o), ks = path.split("."); let x = n; ks.slice(0, -1).forEach(k => { x = x[k] ||= {}; }); x[ks[ks.length - 1]] = v; return n; });
@@ -219,3 +220,6 @@ function Preview({ w, h, children }: { w: number; h: number; children: React.Rea
   return <div ref={box} className="overflow-hidden rounded-md border border-gray-200 bg-gray-50 dark:border-gray-800" style={{ height: h * sc }}>
     <div style={{ width: w, height: h, transform: `scale(${sc})`, transformOrigin: "0 0" }}>{children}</div></div>;
 }
+
+// Web ordering section: the ordering page, and the delivery zones it delivers to (moved here from Settings)
+export const WebOrderingLayout = () => <Section title="Web ordering" tabs={[["/web-ordering", "Ordering page"], ["/web-ordering/zones", "Delivery zones"]]} />;

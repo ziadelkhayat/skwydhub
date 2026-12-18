@@ -38,7 +38,7 @@ const app = {
   invItem: L(() => import("./app/pages/InvItem").then(m => ({ default: m.InvItem }))), supplier: L(() => import("./app/pages/InvItem").then(m => ({ default: m.Supplier }))),
   invHistory: L(() => import("./app/pages/InvReports").then(m => ({ default: m.InvHistory }))), purchases: L(() => import("./app/pages/InvReports").then(m => ({ default: m.Purchases }))),
   orderTx: L(() => import("./app/pages/OrderTx").then(m => ({ default: m.OrderTxList }))), orderTxOne: L(() => import("./app/pages/OrderTx").then(m => ({ default: m.OrderTxOne }))),
-  webOrdering: L(() => import("./app/pages/WebOrdering")), marketplace: L(() => import("./app/pages/Marketplace")),
+  webOrdering: L(() => import("./app/pages/WebOrdering")), webOrderingL: L(() => import("./app/pages/WebOrdering").then(m => ({ default: m.WebOrderingLayout }))), marketplace: L(() => import("./app/pages/Marketplace")),
   reasons: L(() => import("./app/pages/Lists").then(m => ({ default: m.Reasons }))), tags: L(() => import("./app/pages/Lists").then(m => ({ default: m.Tags }))),
   allergens: L(() => import("./app/pages/Lists").then(m => ({ default: m.Allergens }))), currency: L(() => import("./app/pages/Currency")), kitchenFlows: L(() => import("./app/pages/KitchenFlows")),
   reservations: L(() => import("./app/pages/Reservations")), account: L(() => import("./app/pages/Account").then(m => ({ default: m.Account }))),
@@ -130,7 +130,10 @@ export default function PortalApp() {
               <Route path="call-center" element={<P c={app.callCenter} />} />
               <Route path="call-center/order" element={<P c={app.ccOrder} />} />
               <Route path="channels" element={<P c={app.channels} />} />
-              <Route path="web-ordering" element={<P c={app.webOrdering} />} />
+              <Route path="web-ordering" element={<PL c={app.webOrderingL} />}>
+                <Route index element={<P c={app.webOrdering} />} />
+                <Route path="zones" element={<P c={app.zones} />} />
+              </Route>
               <Route path="marketplace" element={<P c={app.marketplace} />} />
               <Route path="reservations" element={<P c={app.reservations} />} />
               <Route path="account" element={<P c={app.account} />} />
@@ -172,7 +175,7 @@ export default function PortalApp() {
                 <Route path="taxes" element={<P c={app.taxes} />} />
                 <Route path="payments" element={<P c={app.payments} />} />
                 <Route path="devices" element={<P c={app.devices} />} />
-                <Route path="zones" element={<P c={app.zones} />} />
+                <Route path="zones" element={<Navigate to="/web-ordering/zones" replace />} />
                 <Route path="brands" element={<P c={app.brands} />} />
                 <Route path="roles" element={<P c={app.roles} />} />
                 <Route path="charges" element={<P c={app.charges} />} />
