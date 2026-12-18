@@ -65,7 +65,7 @@ export default function Reports() {
     <>
       <section aria-labelledby="reports-title" className="sticky top-16 z-30 -my-6 flex flex-col gap-6 bg-white py-6 md:flex-row md:flex-wrap md:items-end md:justify-between lg:top-0 dark:bg-gray-950">
         <div className="space-y-1">
-          <h1 id="reports-title" className="text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">Reports</h1>
+          <h2 id="reports-title" className="font-semibold text-gray-900 dark:text-gray-50">Overview</h2>
           <p className="whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">Business days, live from your stores</p>
         </div>
         <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
@@ -81,14 +81,14 @@ export default function Reports() {
       <section className="my-8">
         <div className={cx("space-y-12", !S && "animate-pulse")}>
           <Block title="Net sales by business day" value={S ? money(S.net) : "—"}>
-            <BarChartVariant data={days} index="key" categories={["net"]} showLegend={false} colors={["blue"]} yAxisWidth={80} valueFormatter={money} className="mt-6 h-48" barCategoryGap="6%" />
+            <BarChartVariant data={days} index="key" categories={["net"]} showLegend={false} colors={["blue"]} yAxisWidth={96} valueFormatter={money} className="mt-6 h-48" barCategoryGap="6%" />
           </Block>
           <Block title="Orders by business day" value={S ? count(S.orders) : "—"}>
             <BarChartVariant data={days} index="key" categories={["orders"]} showLegend={false} colors={["emerald"]} yAxisWidth={80} valueFormatter={count} className="mt-6 h-48" barCategoryGap="6%" />
           </Block>
           <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-20">
             <Block title="Net sales by hour of day" value={S ? money(S.net) : "—"}>
-              <BarChartVariant data={hours} index="key" categories={["value"]} showLegend={false} colors={["violet"]} yAxisWidth={80} valueFormatter={money} className="mt-6 h-48" barCategoryGap="6%" />
+              <BarChartVariant data={hours} index="key" categories={["value"]} showLegend={false} colors={["violet"]} yAxisWidth={96} valueFormatter={money} className="mt-6 h-48" barCategoryGap="6%" />
             </Block>
             <Block title="Top items by sales" value={S ? money(sum(top.map(t => t.value))) : "—"}>
               <BarChartVariant data={top} index="key" categories={["value"]} showLegend={false} colors={["amber"]} yAxisWidth={120} valueFormatter={money} layout="vertical" className="mt-6 h-48" barCategoryGap="6%" />

@@ -14,7 +14,8 @@ const L = (f: () => Promise<{ default: ComponentType<any> }>) => lazy(f) as Lazy
 
 // Skwyd pages (signed in)
 const app = {
-  summary: L(() => import("./app/pages/Summary")), reports: L(() => import("./app/pages/Reports")), orders: L(() => import("./app/pages/Orders")),
+  summary: L(() => import("./app/pages/Summary")), reports: L(() => import("./app/pages/Reports")), reportsL: L(() => import("./app/pages/ReportsHub").then(m => ({ default: m.ReportsLayout }))),
+  hub: L(() => import("./app/pages/ReportsHub").then(m => ({ default: m.Hub }))), report: L(() => import("./app/pages/ReportsHub").then(m => ({ default: m.Report }))), orders: L(() => import("./app/pages/Orders")),
   customers: L(() => import("./app/pages/Customers")),
   catalogL: L(() => import("./app/pages/Catalog").then(m => ({ default: m.CatalogLayout }))),
   items: L(() => import("./app/pages/Catalog").then(m => ({ default: m.Items }))), categories: L(() => import("./app/pages/Catalog").then(m => ({ default: m.Categories }))),
@@ -97,7 +98,11 @@ export default function PortalApp() {
           <Route element={<Gate />}>
             <Route element={<Frame />}>
               <Route index element={<P c={app.summary} />} />
-              <Route path="reports" element={<P c={app.reports} />} />
+              <Route path="reports" element={<PL c={app.reportsL} />}>
+                <Route index element={<P c={app.reports} />} />
+                <Route path=":hub" element={<P c={app.hub} />} />
+              </Route>
+              <Route path="reports/:hub/:rk" element={<P c={app.report} />} />
               <Route path="orders" element={<P c={app.orders} />} />
               <Route path="customers" element={<P c={app.customers} />} />
               <Route path="marketing/discounts/:id" element={<P c={app.discount} />} />

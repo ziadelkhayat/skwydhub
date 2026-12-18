@@ -21,7 +21,7 @@ type Item = { name: string; href: string; icon: ComponentType<{ className?: stri
 const NAV: { title?: string; items: Item[] }[] = [
   { items: [
     { name: "Summary", href: "/", icon: RiHome2Line },
-    { name: "Reports", href: "/reports", icon: RiBarChartBoxLine },
+    { name: "Reports", href: "/reports", icon: RiBarChartBoxLine, match: "/reports" },
     { name: "Orders", href: "/orders", icon: RiShoppingBag3Line },
     { name: "Call center", href: "/call-center", icon: RiCustomerService2Line },
   ] },
