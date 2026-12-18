@@ -6,7 +6,6 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import type { ColumnDef } from "@tanstack/react-table";
 import { softDelete, useCol, type Row } from "@/lib/db";
-import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Button } from "@/portal/dashboard/src/components/Button";
 import { DataTableColumnHeader } from "@/portal/dashboard/src/components/ui/data-table/DataTableColumnHeader";
 import { EditDrawer } from "../ui/EditDrawer";
@@ -33,7 +32,7 @@ export default function Modifier() {
   const columns: ColumnDef<Row, any>[] = [
     { id: "name", accessorFn: r => `${r.name || ""} ${r.nameAr || ""} ${r.sku || ""}`, header: sortHead("Name"), cell: ({ row }) => <span className="font-medium text-gray-900 dark:text-gray-50">{row.original.name}</span>, meta: meta("Name"), enableHiding: false },
     { id: "sku", accessorFn: r => r.sku || "", header: sortHead("SKU"), meta: meta("SKU") },
-    { id: "price", accessorFn: r => +r.price || 0, header: sortHead("Price"), cell: ({ getValue }) => getValue() ? <span className="tabular-nums">{money(getValue())}</span> : <Badge variant="neutral">Free</Badge>, meta: meta("Price", "text-right") },
+    { id: "price", accessorFn: r => +r.price || 0, header: sortHead("Price"), cell: ({ getValue }) => <span className="tabular-nums">{money(getValue())}</span>, meta: meta("Price", "text-right") },
     { id: "tax", accessorFn: r => tg(r.taxGroup), header: sortHead("Tax group"), meta: meta("Tax group") },
   ];
   const all = options || [];
@@ -41,7 +40,7 @@ export default function Modifier() {
     <>
       <RecordHead back="/catalog/modifiers" backLabel="Modifiers" noImage title={m.name} sub={[m.nameAr, m.reference].filter(Boolean).join(" · ") || "Modifier"}
         onEdit={() => setEdit(true)}
-        stats={[["Options", String((rows || []).length)], ["Free", String((rows || []).filter(o => !+o.price).length)], ["Used by", `${linked.length} item${linked.length === 1 ? "" : "s"}`]]} />
+        stats={[["Options", String((rows || []).length)], ["Used by", `${linked.length} item${linked.length === 1 ? "" : "s"}`]]} />
       <RecordTabs tabs={[
         { key: "options", label: "Options", n: (rows || []).length, node: <section>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-gray-500">What the cashier can pick. An option with no price is free.</p>

@@ -553,6 +553,11 @@ const SingleDatePicker = ({
       }
     }
     setDate(newDate)
+    // portal: a picked day applies at once (no Apply button), unless a time is picked too
+    if (!showTimePicker) {
+      setOpen(false)
+      onChange?.(newDate)
+    }
   }
 
   const onTimeChange = (time: TimeValue | null) => {
@@ -662,7 +667,7 @@ const SingleDatePicker = ({
                   />
                 </div>
               )}
-              <div className="flex items-center gap-x-2 border-t border-gray-200 p-3 dark:border-gray-800">
+              {showTimePicker && <div className="flex items-center gap-x-2 border-t border-gray-200 p-3 dark:border-gray-800">
                 <Button
                   variant="secondary"
                   className="h-8 w-full"
@@ -679,7 +684,7 @@ const SingleDatePicker = ({
                 >
                   {translations?.apply ?? "Apply"}
                 </Button>
-              </div>
+              </div>}
             </div>
           </div>
         </div>
@@ -759,7 +764,24 @@ const RangeDatePicker = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
-  const onRangeChange = (range: DateRange | undefined) => {
+  // portal: the first tap starts a new range, the second ends it and applies it (no Apply button), unless times are picked too
+  const picking = React.useRef(false)
+  const onRangeChange = (range: DateRange | undefined, day?: Date) => {
+    if (!showTimePicker && day) {
+      if (!picking.current) {
+        picking.current = true
+        setRange({ from: day, to: undefined })
+        return
+      }
+      const from = range?.from && range.from < day ? range.from : day
+      const to = range?.from && range.from < day ? day : (range?.from ?? day)
+      picking.current = false
+      const r = { from, to }
+      setRange(r)
+      setOpen(false)
+      onChange?.(r)
+      return
+    }
     const newRange = range
     if (showTimePicker) {
       if (newRange?.from && !startTime) {
@@ -803,6 +825,7 @@ const RangeDatePicker = ({
     if (!open) {
       onCancel()
     }
+    picking.current = false
 
     setOpen(open)
   }
@@ -987,7 +1010,7 @@ const RangeDatePicker = ({
                   </div>
                 </div>
               )}
-              <div className="border-t border-gray-200 p-3 sm:flex sm:items-center sm:justify-end dark:border-gray-800">
+              {showTimePicker && <div className="border-t border-gray-200 p-3 sm:flex sm:items-center sm:justify-end dark:border-gray-800">
                 <div className="flex items-center gap-x-2">
                   <Button
                     variant="secondary"
@@ -1006,7 +1029,7 @@ const RangeDatePicker = ({
                     {translations?.apply ?? "Apply"}
                   </Button>
                 </div>
-              </div>
+              </div>}
             </div>
           </div>
         </div>

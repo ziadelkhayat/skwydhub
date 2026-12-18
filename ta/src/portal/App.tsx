@@ -19,7 +19,7 @@ const app = {
   customers: L(() => import("./app/pages/Customers")),
   catalogL: L(() => import("./app/pages/Catalog").then(m => ({ default: m.CatalogLayout }))),
   items: L(() => import("./app/pages/Catalog").then(m => ({ default: m.Items }))), categories: L(() => import("./app/pages/Catalog").then(m => ({ default: m.Categories }))),
-  modifiers: L(() => import("./app/pages/Catalog").then(m => ({ default: m.Modifiers }))), combos: L(() => import("./app/pages/Catalog").then(m => ({ default: m.Combos }))), variants: L(() => import("./app/pages/Catalog").then(m => ({ default: m.Variants }))),
+  modifiers: L(() => import("./app/pages/Catalog").then(m => ({ default: m.Modifiers }))), combos: L(() => import("./app/pages/Catalog").then(m => ({ default: m.Combos }))),
   modifier: L(() => import("./app/pages/Modifier")), option: L(() => import("./app/pages/Option")),
   item: L(() => import("./app/pages/Item")),
   marketingL: L(() => import("./app/pages/Marketing").then(m => ({ default: m.MarketingLayout }))), promotions: L(() => import("./app/pages/Promotions")),
@@ -145,7 +145,7 @@ export default function PortalApp() {
                 <Route path="combos" element={<P c={app.combos} />} />
                 <Route path="categories" element={<P c={app.categories} />} />
                 <Route path="modifiers" element={<P c={app.modifiers} />} />
-                <Route path="variants" element={<P c={app.variants} />} />
+                <Route path="variants" element={<Navigate to="/catalog/items" replace />} />
                 <Route path="allergens" element={<P c={app.allergens} />} />
               </Route>
               <Route path="inventory" element={<PL c={app.inventoryL} />}>

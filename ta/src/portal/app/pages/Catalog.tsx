@@ -16,7 +16,7 @@ import { DataTableColumnHeader } from "@/portal/dashboard/src/components/ui/data
 import { EditDrawer } from "../ui/EditDrawer";
 import { ListTable } from "../ui/ListTable";
 import { money } from "../lib";
-import { comboFields, defTax, itemFields, modifierFields, nextSku, restoreItem, skuTaken, variantSetFields } from "../catalog-lib";
+import { comboFields, defTax, itemFields, modifierFields, nextSku, restoreItem, skuTaken } from "../catalog-lib";
 import { useDeleted } from "../ui/deleted-lib";
 
 const live = (r: Row) => !r.deleted;
@@ -39,7 +39,7 @@ export function Section({ title, tabs }: { title: string; tabs: ([string, string
     </>
   );
 }
-export const CatalogLayout = () => <Section title="Catalog" tabs={[["/catalog/items", "Items"], ["/catalog/combos", "Combos"], ["/catalog/categories", "Categories"], ["/catalog/modifiers", "Modifiers"], ["/catalog/variants", "Variants"], ["/catalog/allergens", "Allergens"]]} />;
+export const CatalogLayout = () => <Section title="Catalog" tabs={[["/catalog/items", "Items"], ["/catalog/combos", "Combos"], ["/catalog/categories", "Categories"], ["/catalog/modifiers", "Modifiers"], ["/catalog/allergens", "Allergens"]]} />;
 
 const fixedPrice = (d: Record<string, any>) => d.pricingMethod !== "open" && d.price == null ? "Enter the price, or choose open price." : undefined;
 
@@ -161,25 +161,3 @@ export function Modifiers() {
   );
 }
 
-export function Variants() {
-  const del5 = useDeleted({ col: "variant_sets", what: "variant sets" });
-  const sets = useCol("variant_sets"), items = useCol("products") || [];
-  const [edit, setEdit] = useState<Row | "new" | null>(null);
-  const rows = sets ? sets.filter(live) : null;
-  const used = (id: string) => items.filter(p => live(p) && p.variantSetId === id).length;
-  const columns: ColumnDef<Row, any>[] = [
-    { id: "name", accessorFn: r => `${r.name || ""} ${r.nameAr || ""}`, header: sortHead("Name"), cell: ({ row }) => name(row.original), meta: meta("Name"), enableHiding: false },
-    { id: "options", accessorFn: r => (r.options || []).join(", "), header: sortHead("Options"),
-      cell: ({ row }) => <span className="flex flex-wrap gap-1.5">{(row.original.options || []).map((o: string) => <Badge key={o} variant="neutral">{o}</Badge>)}</span>, meta: meta("Options") },
-    { id: "items", accessorFn: r => used(r.id), header: sortHead("Items"), cell: ({ getValue }) => <span className="tabular-nums">{getValue()}</span>, meta: meta("Items", "text-right") },
-  ];
-  return (
-    <>
-      <Head title="Variants" desc="Sets of versions an item can come in, like Size: Small, Medium, Large. Use them from an item's page." onNew={del5.on ? undefined : () => setEdit("new")} label="Add variant set" view={del5.button(((sets ? sets.filter(x => x.deleted) : null) || []).length)} />
-      <ListTable columns={del5.cols(columns)} data={del5.on ? (sets ? sets.filter(x => x.deleted) : null) : rows} search="name" searchPlaceholder="Search variants..." exportName="Variants" onRowClick={del5.on ? del5.open : setEdit} empty={del5.empty("No variant sets yet.")} />
-      <EditDrawer col="variant_sets" row={edit} title="Variant set" idPrefix="vs" fields={variantSetFields} onClose={() => setEdit(null)}
-        check={(d, id) => (sets || []).some(x => live(x) && x.id !== id && String(x.name).toLowerCase() === String(d.name).trim().toLowerCase()) ? "Another variant set has this name." : undefined}
-        onDelete={async r => { const n = used(r.id); if (n) return `${n} ${n === 1 ? "item uses" : "items use"} this variant set. Its items keep their variants, so it can't be deleted.`; await softDelete("variant_sets", r.id); }} />
-    </>
-  );
-}

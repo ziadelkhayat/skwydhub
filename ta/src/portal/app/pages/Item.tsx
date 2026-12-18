@@ -7,7 +7,7 @@ import { PickMany } from "../ui/PickMany";
 import { RecordHead, RecordTabs } from "../ui/Record";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { RiAddLine, RiArrowDownLine, RiArrowUpLine, RiPencilLine } from "@remixicon/react";
+import { RiAddLine, RiArrowDownLine, RiArrowUpLine, RiCloseLine, RiPencilLine } from "@remixicon/react";
 import { newId, put, softDelete, useCol, type Row } from "@/lib/db";
 import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Button } from "@/portal/dashboard/src/components/Button";
@@ -15,7 +15,6 @@ import { Card } from "@/portal/dashboard/src/components/Card";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/portal/dashboard/src/components/Dialog";
 import { Label } from "@/portal/dashboard/src/components/Label";
 import { Input } from "@/portal/dashboard/src/components/Input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/portal/dashboard/src/components/Select";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRoot, TableRow } from "@/portal/dashboard/src/components/Table";
 import { EditDrawer } from "../ui/EditDrawer";
 import { Allergens, Nutrition, Tags } from "../ui/Extras";
@@ -50,7 +49,7 @@ export default function Item() {
   const inCombos = products.filter(c => live(c) && c.combo && (c.combo.groups || []).some((g: any) => (g.items || []).some((x: any) => x.productId === p.id || kidIds.includes(x.productId)))).map(c => c.name);
   const delText = `Delete ${p.name}?${kidIds.length ? " Its variants are deleted with it." : ""}${inCombos.length ? `\n\nIt is a choice in: ${inCombos.join(", ")}. It stops showing there.` : ""}\n\nYou can restore it from Deleted under ${combo ? "Combos" : "Items"}.`;
   async function delItem(): Promise<string | void> {
-    if (parent) return `This is a variant of ${parent.name}. Remove it from that item's Variants.`;
+    if (parent) return `This is a variant of ${parent.name}. It's deleted only with ${parent.name}.`;
     try { for (const k of kidIds) await softDelete("products", k); await softDelete("products", p!.id); void nav(back); } catch { return "Couldn't delete it. Only the owner or an admin can."; }
   }
 
@@ -72,9 +71,9 @@ export default function Item() {
         !combo && { key: "variants", label: "Variants", n: parent ? undefined : (p.variants || []).length, node: variantNode },
         plain && { key: "modifiers", label: "Modifiers", n: (p.modifiers || []).length, node: <Modifiers p={p} mods={mods} options={options} save={save} /> },
         plain && { key: "ingredients", label: "Ingredients", n: (p.ingredients || []).length, node: <Ingredients p={p} inv={inv} save={save} /> },
+        { key: "tags", label: "Tags", node: <Tags type="product" rec={p} /> },
         plain && { key: "allergens", label: "Allergens", n: (p.allergens || []).length, node: <Allergens col="products" rec={p} /> },
         plain && { key: "nutrition", label: "Nutritional values", node: <Nutrition col="products" rec={p} /> },
-        { key: "tags", label: "Tags", node: <Tags type="product" rec={p} /> },
       ]} />
 
       <EditDrawer col="products" row={edit ? p : null} title={combo ? "Combo" : "Item"} onClose={() => setEdit(false)} onDelete={delItem} deleteText={delText}
@@ -174,23 +173,13 @@ function Combo({ p, products, cats, save }: { p: Row; products: Row[]; cats: Row
 // Variants: each option of a variant set (Size: Small, Medium, Large) becomes its own item with its own price, SKU, modifiers
 // and ingredients; the item keeps the list as variants [{ name, productId }]. Saved as the old back office did.
 function Variants({ p, products, sets }: { p: Row; products: Row[]; sets: Row[] }) {
-  const [add, setAdd] = useState(false), [edit, setEdit] = useState<{ v: any; k: Row } | null>(null), [err, setErr] = useState("");
+  const [add, setAdd] = useState(false), [edit, setEdit] = useState<{ v: any; k: Row } | null>(null), [err] = useState("");
   const kids = (p.variants || []).map((v: any) => ({ v, k: products.find(x => x.id === v.productId && live(x)) })).filter((x: any) => x.k) as { v: any; k: Row }[];
-  const setName = String(sets.find(x => x.id === p.variantSetId)?.name || "Variant");
-  // remove one: its item is deleted (past orders keep it); when the last goes, its modifiers and ingredients come back to this item
-  const remove = async (v: any, k: Row) => {
-    if (!confirm(`Remove the ${v.name} variant? ${k.name} is deleted; its past orders are kept.`)) return;
-    setErr("");
-    try {
-      const rest = (p.variants || []).filter((x: any) => x.productId !== k.id);
-      await put("products", k.id, { deleted: true });
-      await put("products", p.id, rest.length ? { variants: rest } : { variants: [], variantSetId: null, modifiers: k.modifiers || [], ingredients: k.ingredients || [] });
-    } catch (e: any) { setErr(e?.message || "Couldn't remove it."); }
-  };
+  const setName = String((p.variants || []).find((v: any) => v.group)?.group || sets.find(x => x.id === p.variantSetId)?.name || "Variant");
   return (
     <Block title={kids.length ? `Variants · ${setName}` : "Variants"} desc={kids.length ? "Each variant is its own item, with its own price, modifiers and ingredients." : "Sell this item in several versions (e.g. Small, Medium, Large), each with its own price."}
       act={!kids.length && <Button variant="secondary" className="gap-2" onClick={() => { setAdd(true); }}><RiAddLine className="-ml-1 size-4" aria-hidden="true" />Add variants</Button>}>
-      {!kids.length ? <None t="No variants. Make variant sets in Catalog → Variants first." /> : (
+      {!kids.length ? <None t="No variants. Add them to sell this item in several versions, like Small, Medium and Large." /> : (
         <TableRoot><Table>
           <TableHead><TableRow><TableHeaderCell>Option</TableHeaderCell><TableHeaderCell>Item</TableHeaderCell><TableHeaderCell>SKU</TableHeaderCell><TableHeaderCell className="text-right">Price</TableHeaderCell><TableHeaderCell /></TableRow></TableHead>
           <TableBody>{kids.map(({ v, k }) => (
@@ -201,68 +190,74 @@ function Variants({ p, products, sets }: { p: Row; products: Row[]; sets: Row[] 
               <TableCell className="text-right tabular-nums">{money(k.price)}</TableCell>
               <TableCell className="whitespace-nowrap text-right">
                 <Button variant="ghost" aria-label={"Edit " + v.name} onClick={() => { setEdit({ v, k }); }} className="p-1.5"><RiPencilLine className="size-4" aria-hidden="true" /></Button>
-                <Remove what={String(v.name)} onClick={() => { void remove(v, k); }} />
               </TableCell>
             </TableRow>))}
           </TableBody>
         </Table></TableRoot>)}
-      {kids.length > 0 && <p className="mt-3 text-xs text-gray-500">This item's modifiers and ingredients are on each variant's page.</p>}
+      {kids.length > 0 && <p className="mt-3 text-xs text-gray-500">Variants stay with this item for good: they can't be removed one by one. Deleting this item deletes its variants with it. Each variant has its own modifiers and ingredients on its page.</p>}
       <Err t={err} />
-      {add && <AddVariants p={p} products={products} sets={sets} onClose={() => setAdd(false)} />}
+      {add && <AddVariants p={p} products={products} onClose={() => setAdd(false)} />}
       {edit && <EditVariant p={p} v={edit.v} k={edit.k} products={products} onClose={() => setEdit(null)} />}
     </Block>
   );
 }
 
-function AddVariants({ p, products, sets, onClose }: { p: Row; products: Row[]; sets: Row[]; onClose: () => void }) {
-  const list = sets.filter(live), [vs, setVs] = useState(String(list[0]?.id || "")), set = list.find(x => x.id === vs), opts: string[] = set?.options || [];
-  const [rows, setRows] = useState<Record<string, { name: string; price: string }>>({}), [busy, setBusy] = useState(false), [err, setErr] = useState("");
-  const val = (o: string) => rows[vs + "|" + o] || { name: `${p.name} ${o}`, price: String(p.price ?? "") };
-  const setV = (o: string, k: "name" | "price", x: string) => setRows(r => ({ ...r, [vs + "|" + o]: { ...val(o), [k]: x } }));
+/** the item makes its own variants: a name for the choice (e.g. Size) and one row per variant with its price; each becomes its own
+ *  item linked to this one for good (variants: [{ name, productId, group }], as the POS and call center read them) */
+function AddVariants({ p, products, onClose }: { p: Row; products: Row[]; onClose: () => void }) {
+  const [group, setGroup] = useState("Size"), [rows, setRows] = useState<{ o: string; name: string; price: string; named: boolean }[]>([{ o: "", name: "", price: String(p.price ?? ""), named: false }, { o: "", name: "", price: String(p.price ?? ""), named: false }]);
+  const [busy, setBusy] = useState(false), [err, setErr] = useState("");
+  const upd = (i: number, d: Partial<{ o: string; name: string; price: string; named: boolean }>) => setRows(r => r.map((x, j) => j !== i ? x : { ...x, ...d, ...(d.o !== undefined && !x.named ? { name: d.o ? `${p.name} (${d.o})` : "" } : {}) }));
+  const list = rows.filter(r => r.o.trim());
   async function save() {
-    if (!set) return setErr("Choose a variant set.");
-    for (const o of opts) { const v = val(o); if (!v.name.trim()) return setErr(`Name the ${o} variant.`); if (v.price === "" || isNaN(+v.price) || +v.price < 0) return setErr(`Enter the ${o} price.`); }
+    if (!group.trim()) return setErr("Name the choice, e.g. Size.");
+    if (!list.length) return setErr("Add at least one variant.");
+    if (new Set(list.map(r => r.o.trim().toLowerCase())).size !== list.length) return setErr("Two variants have the same name.");
+    for (const r of list) { if (!r.name.trim()) return setErr(`Name the ${r.o} item.`); if (r.price === "" || isNaN(+r.price) || +r.price < 0) return setErr(`Enter the ${r.o} price.`); }
+    if (!confirm(`Add ${list.length} variant${list.length === 1 ? "" : "s"} to ${p.name}? Variants stay with this item for good: they can't be removed one by one, only with the item.`)) return;
     setErr(""); setBusy(true);
     try {
-      const made: Row[] = [], kids: { name: string; productId: string }[] = [];
-      for (const o of opts) {
-        const v = val(o), id = newId("pro"), sku = nextSku([...products, ...made], "PR");
-        const row = { id, name: v.name.trim(), categoryId: p.categoryId, price: +v.price, pricingMethod: "fixed", taxGroup: p.taxGroup ?? null, costingMethod: p.costingMethod || "ingredients", cost: p.cost ?? null,
-          sellingMethod: p.sellingMethod || "unit", sku, modifiers: p.modifiers || [], ingredients: p.ingredients || [], allergens: p.allergens || [], active: true, deleted: false };
-        const { id: _, ...data } = row; await put("products", id, data); made.push(row); kids.push({ name: o, productId: id });
+      const made: Row[] = [], kids: { name: string; productId: string; group: string }[] = [];
+      for (const r of list) {
+        const id = newId("pro"), sku = nextSku([...products, ...made], "PR");
+        const row = { id, name: r.name.trim(), categoryId: p.categoryId, price: +r.price, pricingMethod: "fixed", taxGroup: p.taxGroup ?? null, costingMethod: p.costingMethod || "ingredients", cost: p.cost ?? null,
+          sellingMethod: p.sellingMethod || "unit", sku, modifiers: p.modifiers || [], ingredients: p.ingredients || [], allergens: p.allergens || [], imageUrl: p.imageUrl ?? null, active: true, deleted: false };
+        const { id: _, ...data } = row; await put("products", id, data); made.push(row); kids.push({ name: r.o.trim(), productId: id, group: group.trim() });
       }
-      await put("products", p.id, { variantSetId: set.id, variants: kids, modifiers: [], ingredients: [] });
+      await put("products", p.id, { variantSetId: null, variants: kids, modifiers: [], ingredients: [] });
       onClose();
     } catch (e: any) { setErr(e?.message || "Couldn't save."); }
     setBusy(false);
   }
   return (
     <Dialog open onOpenChange={o => !o && !busy && onClose()}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
         <form noValidate onSubmit={e => { e.preventDefault(); void save(); }}>
           <DialogHeader>
             <DialogTitle>Add variants</DialogTitle>
-            <DialogDescription className="mt-1 text-sm">Each option becomes its own item with its own price. {p.name}'s modifiers and ingredients move to the variants.</DialogDescription>
+            <DialogDescription className="mt-1 text-sm">Each variant becomes its own item with its own price, linked to {p.name}. Its modifiers and ingredients move to the variants.</DialogDescription>
           </DialogHeader>
-          {!list.length ? <p className="mt-6 text-sm text-gray-500">No variant sets yet. Add one in Catalog → Variants (e.g. Size: Small, Medium, Large).</p> : <div className="mt-6 flex flex-col gap-4">
-            <div className="flex flex-col space-y-2"><Label htmlFor="vset" className="font-medium">Variant set</Label>
-              <Select value={vs} onValueChange={setVs}><SelectTrigger id="vset"><SelectValue /></SelectTrigger><SelectContent>{list.map(x => <SelectItem key={x.id} value={x.id}>{String(x.name)}</SelectItem>)}</SelectContent></Select></div>
-            {opts.map(o => (
-              <div key={o} className="grid grid-cols-[5rem_1fr_7rem] items-center gap-3">
-                <span className="text-sm font-medium text-gray-900 dark:text-gray-50">{o}</span>
-                <Input aria-label={o + " item name"} value={val(o).name} onChange={e => setV(o, "name", e.target.value)} />
-                <Input aria-label={o + " price"} type="number" min={0} step="any" inputMode="decimal" placeholder="Price" value={val(o).price} onChange={e => setV(o, "price", e.target.value)} />
+          <div className="mt-6 flex flex-col gap-4">
+            <div className="flex flex-col space-y-2"><Label htmlFor="vgroup" className="font-medium">The choice</Label>
+              <Input id="vgroup" placeholder="Size" value={group} onChange={e => setGroup(e.target.value)} /></div>
+            <div className="grid grid-cols-[minmax(0,6rem)_minmax(0,1fr)_6rem_2rem] items-center gap-2 text-xs font-medium text-gray-500"><span>Variant</span><span>Item name</span><span>Price</span><span /></div>
+            {rows.map((r, i) => (
+              <div key={i} className="grid grid-cols-[minmax(0,6rem)_minmax(0,1fr)_6rem_2rem] items-center gap-2">
+                <Input aria-label={`Variant ${i + 1}`} placeholder={["Small", "Medium", "Large"][i] || ""} value={r.o} onChange={e => upd(i, { o: e.target.value })} />
+                <Input aria-label={`Variant ${i + 1} item name`} value={r.name} onChange={e => upd(i, { name: e.target.value, named: true })} />
+                <Input aria-label={`Variant ${i + 1} price`} type="number" min={0} step="any" inputMode="decimal" placeholder="Price" value={r.price} onChange={e => upd(i, { price: e.target.value })} />
+                <Button type="button" variant="ghost" aria-label="Remove row" className="p-1.5 text-gray-500 hover:text-red-600" disabled={rows.length === 1} onClick={() => setRows(x => x.filter((_, j) => j !== i))}><RiCloseLine className="size-4" aria-hidden="true" /></Button>
               </div>))}
-          </div>}
+            <Button type="button" variant="secondary" className="w-fit gap-1.5" onClick={() => setRows(x => [...x, { o: "", name: "", price: String(p.price ?? ""), named: false }])}><RiAddLine className="-ml-0.5 size-4" aria-hidden="true" />Add variant</Button>
+          </div>
           <Err t={err} />
           <DialogFooter className="mt-6">
             <DialogClose asChild><Button variant="secondary" disabled={busy}>Cancel</Button></DialogClose>
-            <Button type="submit" isLoading={busy} disabled={!set || !opts.length}>{`Add ${opts.length || ""} variants`}</Button>
+            <Button type="submit" isLoading={busy} disabled={!list.length}>{`Add ${list.length || ""} variant${list.length === 1 ? "" : "s"}`}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
-    </Dialog>
-  );
+    </Dialog>);
 }
 
 function EditVariant({ p, v, k, products, onClose }: { p: Row; v: any; k: Row; products: Row[]; onClose: () => void }) {

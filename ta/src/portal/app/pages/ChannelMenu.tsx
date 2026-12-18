@@ -280,7 +280,7 @@ function ModifiersDrawer({ r, M, types, grpTypes, optSt, change, where, onClose 
                 <TableRow key={o.id} className={cx(!x.on && "opacity-60")}>
                   <TableCell><div className="flex items-center gap-3 pl-4">
                     <Switch size="small" checked={x.on} aria-label={String(o.name)} onCheckedChange={v => { void change({ ["mo:" + r.id + "|" + o.id]: { on: v, ...Object.fromEntries(types.map(([t]) => ["to_" + t, v])) } }); }} />
-                    <span><span className="block text-gray-900 dark:text-gray-50">{o.name}</span><span className="text-xs text-gray-500">{ob ? money(ob) : "Free"}</span></span></div></TableCell>
+                    <span><span className="block text-gray-900 dark:text-gray-50">{o.name}</span><span className="text-xs text-gray-500">{money(ob || 0)}</span></span></div></TableCell>
                   {types.map(([t, tl]) => <TableCell key={t}><div className="flex items-center gap-2">
                     <Switch size="small" checked={x.types[t]} aria-label={`${o.name} for ${tl}`} onCheckedChange={v => { const on2 = types.some(([y]) => y === t ? v : x.types[y]); void change({ ["mo:" + r.id + "|" + o.id]: { ["to_" + t]: v, on: on2 } }); }} />
                     <PriceIn v={x.tprices[t]} ph={ob} dis={!x.types[t]} label={`${o.name} ${tl} price`} onSet={v => { void change({ ["mo:" + r.id + "|" + o.id]: { ["tp_" + t]: v } }); }} /></div></TableCell>)}

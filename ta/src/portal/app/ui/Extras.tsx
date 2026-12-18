@@ -73,7 +73,7 @@ export function Nutrition({ col, rec }: { col: string; rec: Row }) {
         <DialogContent className="sm:max-w-lg">
           <form noValidate onSubmit={e => { e.preventDefault(); void save(); }}>
             <DialogHeader><DialogTitle>Nutritional values</DialogTitle><DialogDescription className="mt-1 text-sm">{rec.name}, per serving.</DialogDescription></DialogHeader>
-            <div className="mt-6 grid max-h-[55vh] grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2">{NUTR.map(([k, l, u]) => (
+            <div className="-mx-1 mt-6 grid max-h-[55vh] grid-cols-1 gap-3 overflow-y-auto p-1 sm:grid-cols-2">{NUTR.map(([k, l, u]) => (
               <div key={k} className="flex flex-col space-y-1.5"><Label htmlFor={"n-" + k} className="font-medium">{l} ({u})</Label>
                 <Input id={"n-" + k} type="number" min={0} step="any" inputMode="decimal" value={v[k]} onChange={e => setV(o => o && ({ ...o, [k]: e.target.value }))} /></div>))}</div>
             <Err t={err} />

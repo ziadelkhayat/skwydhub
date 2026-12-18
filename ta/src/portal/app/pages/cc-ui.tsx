@@ -90,7 +90,7 @@ export function ModsDialog({ o, onDone }: { o: PickIn; onDone: (r: PickOut | nul
                   {l.opts.map(x => { const n = sel[gi][x.id] || 0, full = !!mx && mx > 1 && cnt(gi) >= mx;
                     return (
                       <Tile key={x.id} on={n > 0} disabled={x.oos || (full && !n)} err={short && !x.oos} onClick={() => tap(gi, x)} title={x.label || x.name}
-                        sub={x.oos ? <span className="text-amber-600 dark:text-amber-500">Out of stock</span> : <span className="text-blue-600 dark:text-blue-500">{x.price ? "+" + o.money(x.price) : "Free"}</span>}>
+                        sub={x.oos ? <span className="text-amber-600 dark:text-amber-500">Out of stock</span> : <span className="text-blue-600 dark:text-blue-500">{"+" + o.money(x.price || 0)}</span>}>
                         {rep && n > 0 ? <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full bg-blue-500 p-0.5 text-white">
                           <span role="button" tabIndex={0} aria-label={"One less " + x.name} onClick={e => { e.stopPropagation(); tap(gi, x, -1); }} onKeyDown={e => { if (e.key === "Enter") { e.stopPropagation(); tap(gi, x, -1); } }}
                             className="flex size-6 items-center justify-center rounded-full bg-white text-sm font-semibold text-blue-600 dark:bg-gray-950">{n === 1 ? <RiDeleteBinLine className="size-3.5" aria-hidden="true" /> : "−"}</span>

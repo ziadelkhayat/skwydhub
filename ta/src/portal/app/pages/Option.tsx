@@ -28,13 +28,13 @@ export default function Option() {
       <RecordHead back={back} backLabel={m ? String(m.name) : "Modifiers"} image={o.imageUrl} noImage={!o.imageUrl} title={o.name} deleted={o.deleted}
         sub={"Option of " + (m ? String(m.name) : "a deleted modifier") + (o.sku ? " · " + o.sku : "")}
         onEdit={() => setEdit(true)}
-        stats={[["Price", price ? money(price) : "Free"], [fixed ? "Fixed cost" : "Cost", money(cost)], ["Cost %", price ? (cost / price * 100).toFixed(1) + "%" : "—"]]} />
+        stats={[["Price", money(price)], [fixed ? "Fixed cost" : "Cost", money(cost)], ["Cost %", price ? (cost / price * 100).toFixed(1) + "%" : "—"]]} />
       <Err t={err} />
       <RecordTabs tabs={[
         { key: "ingredients", label: "Ingredients", n: (o.ingredients || []).length, node: <Ingredients p={o} inv={inv} save={save} what="option" /> },
+        { key: "tags", label: "Tags", node: <Tags type="option" rec={o} /> },
         { key: "allergens", label: "Allergens", n: (o.allergens || []).length, node: <Allergens col="modifier_options" rec={o} /> },
         { key: "nutrition", label: "Nutritional values", node: <Nutrition col="modifier_options" rec={o} /> },
-        { key: "tags", label: "Tags", node: <Tags type="option" rec={o} /> },
       ]} />
       <EditDrawer col="modifier_options" row={edit ? o : null} title="Option" fields={optionFields(groups)} onClose={() => setEdit(false)}
         check={(d, oid) => {
