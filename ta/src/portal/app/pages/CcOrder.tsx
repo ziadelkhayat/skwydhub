@@ -267,7 +267,7 @@ function CustomerDrawer({ C }: { C: C }) {
           <div className="space-y-4">
             <div className="space-y-2"><Label htmlFor="cc-phone">Phone<span className="text-red-600"> *</span></Label>
               <div className="flex gap-2">
-                <Select value={C.cc} onValueChange={C.setCc} disabled={C.locked}><SelectTrigger className="w-32 shrink-0" aria-label="Country code"><SelectValue /></SelectTrigger>
+                <Select value={C.cc} onValueChange={C.setCc} disabled={C.locked}><SelectTrigger className="w-44 shrink-0" aria-label="Country code"><SelectValue /></SelectTrigger>
                   <SelectContent>{codes.map(k => <SelectItem key={k} value={k}>{k} {CC.find(c => c[0] === k)?.[1] || ""}</SelectItem>)}</SelectContent></Select>
                 <Input id="cc-phone" type="tel" inputMode="tel" autoFocus={!o} disabled={C.locked} value={C.num} onChange={e => C.setNum(e.target.value.replace(/[^\d+ ]/g, ""))} hasError={!!C.num && !!C.phone && C.phone.length < 8} />
               </div></div>

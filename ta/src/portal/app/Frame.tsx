@@ -23,7 +23,7 @@ const NAV: { title?: string; items: Item[] }[] = [
     { name: "Summary", href: "/", icon: RiHome2Line },
     { name: "Reports", href: "/reports", icon: RiBarChartBoxLine, match: "/reports" },
     { name: "Orders", href: "/orders", icon: RiShoppingBag3Line },
-    { name: "Call center", href: "/call-center", icon: RiCustomerService2Line },
+    { name: "Call center", href: "/call-center", icon: RiCustomerService2Line, match: "/call-center" },
   ] },
   { title: "Menu", items: [
     { name: "Catalog", href: "/catalog/items", icon: RiBookOpenLine, match: "/catalog" },

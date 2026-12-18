@@ -1,8 +1,9 @@
 // Call center board on the Tremor Dashboard frame: the business day's call center and web orders (and the stores'
 // pickup and delivery orders) in columns: Drafts, Pending, Active, Done, Declined. Live, filtered by store, business date
 // and user, as the old board. New order asks for the customer's phone; an order opens in the call center order screen,
-// which is kept as it was (cc-root, its own window like the POS).
+// on the order screen (CcOrder).
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router";
 import { RiCustomerService2Line, RiStore2Line, RiTimeLine, RiUser3Line } from "@remixicon/react";
 import { useAuth } from "@/lib/auth-context";
 import { useCol, type Row } from "@/lib/db";
@@ -27,12 +28,10 @@ const COLS: [string, string, string][] = [["draft", "Drafts", "Saved as a draft,
 const SUB: Record<string, string> = { review: "Waiting for call center", draft: "Draft", pending: "Sent to store", active: "Preparing", declined: "Declined", closed: "Done", void: "Void", returned: "Returned", refund: "Refund", merged: "Merged" };
 const TYPE: Record<string, string> = { delivery: "Delivery", pickup: "Pickup", dinein: "In store", takeaway: "Pickup" };
 const camel = (r: any) => { const o: any = {}; for (const [k, v] of Object.entries(r)) o[k.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase())] = v; return o; };
-/** the order screen runs in its own entry, so it opens with a page load */
-const openCc = (path: string) => { location.hash = "#" + path; location.reload(); };
 
 export default function CallCenter() {
   const stores = useCol("branches") || [], brands = useCol("brands") || [], sets = useCol("settings") || [], users = useCol("users") || [], roles = useCol("roles") || [], closes = useCol("day_closes") || [];
-  const { staff } = useAuth(), nowT = useNow();
+  const { staff } = useAuth(), nowT = useNow(), nav = useNavigate();
   const [store, setStore] = useState("all"), [date, setDate] = useState(""), [user, setUser] = useState("all"), [rows, setRows] = useState<any[]>([]), [tick, setTick] = useState(0), [err, setErr] = useState("");
   const [newPh, setNewPh] = useState<string | null>(null), [newErr, setNewErr] = useState("");
   // the business day: a store's day starts at its day start (or the company's day end); a store that ended its day early starts the next one then
@@ -72,7 +71,7 @@ export default function CallCenter() {
   function goNew() {
     const p = (newPh || "").trim(); if (p.replace(/\D/g, "").length < 6) return setNewErr("Enter the customer's phone number.");
     try { sessionStorage.setItem("skwydCcInit", JSON.stringify({ phone: p.startsWith("+") ? p.replace(/[^0-9+]/g, "") : p.replace(/\D/g, ""), openCust: true })); } catch { /* the order screen asks again */ }
-    openCc("/call-center-order?held=new");
+    void nav("/call-center/order?held=new");
   }
   return (
     <>
@@ -98,7 +97,7 @@ export default function CallCenter() {
           <Card key={k} className="min-w-0 p-3" title={desc}>
             <div className="mb-3 flex items-center justify-between px-1"><h2 className="text-sm font-medium text-gray-900 dark:text-gray-50">{t}</h2><Badge variant={col.length && k === "active" ? "default" : "neutral"}>{col.length}</Badge></div>
             <div className="space-y-3">{!col.length ? <p className="px-1 py-6 text-center text-sm text-gray-500">No {k === "draft" ? "drafts" : t.toLowerCase() + " orders"}</p>
-              : col.map(o => <Tile key={o.id} o={o} tm={tm} brand={bName(o.brandId)} store={sName(o.branchId)} onOpen={() => openCc("/call-center-order?id=" + o.id)} />)}</div>
+              : col.map(o => <Tile key={o.id} o={o} tm={tm} brand={bName(o.brandId)} store={sName(o.branchId)} onOpen={() => { void nav("/call-center/order?id=" + o.id); }} />)}</div>
           </Card>); })}
       </div>
       {newPh !== null && (

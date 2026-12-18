@@ -7,10 +7,10 @@ let stored = false; try { stored = localStorage.getItem("skwydAdmin") === "1"; }
 const ADMIN = /^(dev\.)?admin\./.test(location.hostname) || stored;
 
 // each side loads only its own code and styles
-// the call center order screen keeps its own screen and styles (opened from the portal's Call center board)
-const CC = !ADMIN && location.hash.startsWith("#/call-center-order");
+// the call center order screen is part of the portal now (/call-center/order); an old address still opens it
+if (!ADMIN && location.hash.startsWith("#/call-center-order")) location.replace(location.pathname + location.search + location.hash.replace("#/call-center-order", "#/call-center/order"));
 // oxlint-disable-next-line react/only-export-components -- the entry file exports nothing
-const Root = lazy(() => (ADMIN ? import("./admin-root") : CC ? import("./cc-root") : import("./portal/main-root")));
+const Root = lazy(() => (ADMIN ? import("./admin-root") : import("./portal/main-root")));
 
 // after an update, a page left open may ask for a page file the new version replaced: load the new version once
 addEventListener("vite:preloadError", e => { e.preventDefault(); if (sessionStorage.getItem("skwyd-reloaded") !== "1") { sessionStorage.setItem("skwyd-reloaded", "1"); location.reload(); } });
