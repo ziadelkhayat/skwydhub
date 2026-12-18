@@ -32,7 +32,7 @@ const app = {
   users: L(() => import("./app/pages/Settings").then(m => ({ default: m.Users }))), taxes: L(() => import("./app/pages/Settings").then(m => ({ default: m.Taxes }))),
   payments: L(() => import("./app/pages/Settings").then(m => ({ default: m.Payments }))),
   devices: L(() => import("./app/pages/Devices").then(m => ({ default: m.Devices }))), device: L(() => import("./app/pages/Devices").then(m => ({ default: m.Device }))),
-  zones: L(() => import("./app/pages/Zones")), callCenter: L(() => import("./app/pages/CallCenter")), ccOrder: L(() => import("./app/pages/CcOrder")), brand: L(() => import("./app/pages/Brand")), store: L(() => import("./app/pages/Store")),
+  zones: L(() => import("./app/pages/Zones")), callCenter: L(() => import("./app/pages/CallCenter")), ccOrder: L(() => import("./app/pages/CcOrder")), brand: L(() => import("./app/pages/Brand")), store: L(() => import("./app/pages/Store")), summaryCards: L(() => import("./app/pages/SummaryCards")),
   brands: L(() => import("./app/pages/Setup").then(m => ({ default: m.Brands }))), roles: L(() => import("./app/pages/Setup").then(m => ({ default: m.Roles }))), charges: L(() => import("./app/pages/Setup").then(m => ({ default: m.Charges }))),
   suppliers: L(() => import("./app/pages/Setup").then(m => ({ default: m.Suppliers }))), warehouses: L(() => import("./app/pages/Setup").then(m => ({ default: m.Warehouses }))),
   invItem: L(() => import("./app/pages/InvItem").then(m => ({ default: m.InvItem }))), supplier: L(() => import("./app/pages/InvItem").then(m => ({ default: m.Supplier }))),
@@ -199,6 +199,7 @@ export default function PortalApp() {
               <Route path="settings/devices/:id" element={<P c={app.device} />} />
               <Route path="settings/brands/:id" element={<P c={app.brand} />} />
               <Route path="settings/stores/:id" element={<P c={app.store} />} />
+              <Route path="summary-cards" element={<P c={app.summaryCards} />} />
             </Route>
           </Route>
           <Route path="templates" element={<Home />} />
