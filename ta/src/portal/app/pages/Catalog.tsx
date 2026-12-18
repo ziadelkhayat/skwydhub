@@ -73,7 +73,8 @@ export function Items() {
           <RiArrowRightSLine className={cx("size-4 transition-transform", row.getIsExpanded() && "rotate-90")} aria-hidden="true" /></button> : row.depth === 0 && !del1.on ? <span className="w-6" /> : null}
         {nameImg(row.original)}{row.getCanExpand() && <Badge variant="neutral">{row.subRows.length} variant{row.subRows.length === 1 ? "" : "s"}</Badge>}</span> },
     { id: "category", accessorFn: r => catName(r.categoryId), header: sortHead("Category"), filterFn: "arrIncludesSome", meta: meta("Category") },
-    { id: "price", accessorFn: r => +r.price || 0, header: sortHead("Price"), cell: ({ row, getValue }) => <span className="tabular-nums">{row.original.pricingMethod === "open" ? "Open" : money(getValue())}</span>, meta: meta("Price", "text-right") },
+    { id: "price", accessorFn: r => +r.price || 0, header: sortHead("Price"), cell: ({ row, getValue }) => { const ks = kidsOf(row.original), pr = ks.map(k => +k.price || 0);
+        return <span className="tabular-nums">{ks.length ? (Math.min(...pr) === Math.max(...pr) ? money(pr[0]) : `${money(Math.min(...pr))} – ${money(Math.max(...pr))}`) : row.original.pricingMethod === "open" ? "Open" : money(getValue())}</span>; }, meta: meta("Price", "text-right") },
     { id: "sku", accessorFn: r => r.sku || "", header: sortHead("SKU"), meta: meta("SKU") },
   ];
   return (

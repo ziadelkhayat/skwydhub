@@ -63,7 +63,8 @@ export default function Item() {
         sub={[catName, p.sku, p.barcode].filter(Boolean).join(" · ")}
         actions={p.deleted ? <Button variant="secondary" onClick={() => { void restoreItem(products, p).catch(() => setErr("Couldn't restore it.")); }}>Restore</Button> : undefined}
         onEdit={p.deleted ? undefined : () => setEdit(true)}
-        stats={[["Price", p.pricingMethod === "open" ? "Open" : money(price)], [combo ? "Cost (cheapest)" : p.costingMethod === "fixed" ? "Fixed cost" : "Cost", money(cost)], ["Cost %", price ? (cost / price * 100).toFixed(1) + "%" : "—"]]} />
+        stats={hasVariants ? (() => { const ks = (p.variants || []).map((v: any) => products.find(x => x.id === v.productId && live(x))).filter(Boolean) as Row[], pr = ks.map(k => +k.price || 0);
+          return [["Variants", String(ks.length)], ["Prices", pr.length ? (Math.min(...pr) === Math.max(...pr) ? money(pr[0]) : `${money(Math.min(...pr))} – ${money(Math.max(...pr))}`) : "—"], ["Costs", "On each variant"]] as [string, string][]; })() : [["Price", p.pricingMethod === "open" ? "Open" : money(price)], [combo ? "Cost (cheapest)" : p.costingMethod === "fixed" ? "Fixed cost" : "Cost", money(cost)], ["Cost %", price ? (cost / price * 100).toFixed(1) + "%" : "—"]]} />
       <Err t={err} />
 
       <RecordTabs tabs={[
@@ -77,7 +78,7 @@ export default function Item() {
       ]} />
 
       <EditDrawer col="products" row={edit ? p : null} title={combo ? "Combo" : "Item"} onClose={() => setEdit(false)} onDelete={delItem} deleteText={delText}
-        fields={combo ? comboFields(cats, groups) : itemFields(cats, groups)} check={d => skuTaken(products, d.sku, p.id)} />
+        fields={combo ? comboFields(cats, groups) : itemFields(cats, groups).filter(f => !hasVariants || !["costingMethod", "cost", "pricingMethod", "price"].includes(f.k))} check={d => skuTaken(products, d.sku, p.id)} />
     </>
   );
 }
