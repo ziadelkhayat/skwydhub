@@ -1,5 +1,6 @@
 // Marketing: discounts (with the page of one discount and what it applies on), coupons and loyalty, on the Tremor
 // Dashboard frame. Same documents, rules and checks as the old Marketing pages (see marketing-lib); promotions are in Promotions.tsx.
+import { useBrandStore } from "../ui/BrandStore";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, Link } from "react-router";
 import { RiArrowDownLine, RiArrowLeftLine, RiArrowUpLine } from "@remixicon/react";
@@ -38,12 +39,13 @@ export const MarketingLayout = () => <Section title="Marketing" tabs={[["/market
 
 /* ---------------- Discounts ---------------- */
 export function Discounts() {
+  const BS = useBrandStore();
   const del1 = useDeleted({ restore: r => saveList(list.map(d => d.id === r.id ? { ...d, deleted: false } : d)), what: "discounts" });
   const sets = useCol("settings"), nav = useNavigate();
   const [form, setForm] = useState(false), [sorting, setSorting] = useState(false), [err, setErr] = useState("");
   const list: any[] = docOf(sets, "discounts").list || [];
   const saveList = async (l: any[]) => { setErr(""); try { await put("settings", "discounts", { list: l }); return true; } catch { setErr(NOT_ADMIN); return false; } };
-  const rows = sets ? list.filter(d => !d.deleted) : null;
+  const rows = sets ? list.filter(d => !d.deleted && BS.ok(d)) : null;
   const columns: ColumnDef<any, any>[] = [
     { id: "name", accessorFn: d => `${d.name || ""} ${d.nameAr || ""} ${d.reference || ""}`, header: sortHead("Name"), cell: ({ row }) => strong(row.original.name), meta: meta("Name"), enableHiding: false },
     { id: "qual", accessorFn: d => (QUAL.find(x => x[0] === d.qualification) || QUAL[0])[1], header: sortHead("Applies to"), filterFn: "arrIncludesSome", meta: meta("Applies to") },
@@ -56,7 +58,7 @@ export function Discounts() {
       <Head title="Discounts" desc="Discounts your staff can apply to orders or items on the POS. They also back coupons." onNew={del1.on ? undefined : () => setForm(true)} label="Add discount"
         view={del1.button(((sets ? list.filter(d => d.deleted) : null) || []).length)} extra={<>{<>{list.filter(live).length > 1 && <Button variant="secondary" onClick={() => setSorting(true)}>Order</Button>}</>}</>} />
       <Err t={err} />
-      <ListTable columns={del1.cols(columns)} data={del1.on ? (sets ? list.filter(d => d.deleted) : null) : rows} search="name" searchPlaceholder="Search discounts..." exportName="Discounts" empty={del1.empty("No discounts yet.")}
+      <ListTable toolbar={BS.filter} columns={del1.cols(columns)} data={del1.on ? (sets ? list.filter(d => d.deleted) : null) : rows} search="name" searchPlaceholder="Search discounts..." exportName="Discounts" empty={del1.empty("No discounts yet.")}
         onRowClick={del1.on ? del1.open : d => { void nav("/marketing/discounts/" + d.id); }}
         filters={[{ column: "qual", title: "Applies to", type: "checkbox", options: QUAL.map(([, l]) => ({ label: l, value: l })) }]} />
       {form && <DiscountForm d={null} list={list} onClose={() => setForm(false)} onSave={async (l, id) => { const ok = await saveList(l); if (ok && id) void nav("/marketing/discounts/" + id); return ok; }} />}
@@ -200,6 +202,7 @@ function PickDialog({ title, opts, value, onSave, onClose }: { title: string; op
 
 /* ---------------- Coupons ---------------- */
 export function Coupons() {
+  const BS = useBrandStore();
   const del2 = useDeleted({ restore: r => save([{ id: r.id, deleted: false }]), what: "coupons" });
   const sets = useCol("settings"), [form, setForm] = useState<{ c: any; bulk: boolean } | null>(null), [counts, setCounts] = useState<Record<string, number> | null>(null), [err, setErr] = useState("");
   useEffect(() => { let on = true; void sb.rpc("skwyd_coupon_counts").then(r => { if (on) setCounts(r.error ? {} : (r.data as any) || {}); }); return () => { on = false; }; }, []);
@@ -207,7 +210,7 @@ export function Coupons() {
   const save = async (l: any[]) => { setErr(""); try { await putListEntries("coupons", l); return true; } catch { setErr(NOT_ADMIN); return false; } };
   const status = (c: any) => c.active === false ? "Inactive" : c.end && c.end < today ? "Expired" : c.start && c.start > today ? "Scheduled" : c.maxUses && (counts?.[c.id] || 0) >= c.maxUses ? "Used up" : "Active";
   const color = (s: string) => (s === "Active" ? "success" : s === "Expired" || s === "Used up" ? "error" : s === "Scheduled" ? "warning" : "neutral") as any;
-  const rows = sets ? list.filter(c => !c.deleted).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))) : null;
+  const rows = sets ? list.filter(c => !c.deleted && BS.ok(c)).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))) : null;
   const columns: ColumnDef<any, any>[] = [
     { id: "name", accessorFn: c => `${c.name || ""} ${c.code || ""}`, header: sortHead("Name"), cell: ({ row }) => strong(row.original.name), meta: meta("Name"), enableHiding: false },
     { id: "code", accessorFn: c => c.code || "", header: sortHead("Code"), cell: ({ getValue }) => <span className="font-mono">{getValue()}</span>, meta: meta("Code") },
@@ -221,7 +224,7 @@ export function Coupons() {
       <Head title="Coupons" desc="Codes customers use for a discount, online or at the POS. Each coupon uses one of your discounts." onNew={del2.on ? undefined : () => setForm({ c: null, bulk: false })} label="Add coupon"
         view={del2.button(((sets ? list.filter(c => c.deleted) : null) || []).length)} extra={<>{<>{<Button variant="secondary" onClick={() => setForm({ c: null, bulk: true })}>Create many</Button>}</>}</>} />
       <Err t={err} />
-      <ListTable columns={del2.cols(columns)} data={del2.on ? (sets ? list.filter(c => c.deleted) : null) : rows} search="name" searchPlaceholder="Search coupons or codes..." exportName="Coupons" empty={del2.empty("No coupons yet.")}
+      <ListTable toolbar={BS.filter} columns={del2.cols(columns)} data={del2.on ? (sets ? list.filter(c => c.deleted) : null) : rows} search="name" searchPlaceholder="Search coupons or codes..." exportName="Coupons" empty={del2.empty("No coupons yet.")}
         onRowClick={del2.on ? del2.open : c => setForm({ c, bulk: false })}
         filters={[{ column: "status", title: "Status", type: "checkbox", options: ["Active", "Scheduled", "Expired", "Used up", "Inactive"].map(x => ({ label: x, value: x })) }]} />
       {form && <CouponForm c={form.c} bulk={form.bulk} list={list} discs={discs} today={today} save={save} onClose={() => setForm(null)} />}
@@ -344,11 +347,12 @@ export function Loyalty() {
 /* ---------------- Gift cards ---------------- */
 // gift cards are sold as items; a sold card's code, balance and history are looked up with Check balance
 export function GiftCards() {
+  const BS = useBrandStore();
   const del3 = useDeleted({ restore: r => save([{ id: r.id, deleted: false }]), what: "gift cards" });
   const sets = useCol("settings"), cats = useCol("categories") || [], [form, setForm] = useState<any>(undefined), [check, setCheck] = useState(false), [err, setErr] = useState("");
   const list: any[] = docOf(sets, "gift_cards").list || [], catOpts = cats.filter(c => live(c) && !c.channel);
   const save = async (l: any[]) => { setErr(""); try { await putListEntries("gift_cards", l); return true; } catch { setErr(NOT_ADMIN); return false; } };
-  const rows = sets ? list.filter(g => !g.deleted).sort((a, b) => String(a.name).localeCompare(String(b.name))) : null;
+  const rows = sets ? list.filter(g => !g.deleted && BS.ok(g)).sort((a, b) => String(a.name).localeCompare(String(b.name))) : null;
   const columns: ColumnDef<any, any>[] = [
     { id: "name", accessorFn: g => `${g.name || ""} ${g.nameAr || ""} ${g.sku || ""}`, header: sortHead("Name"), cell: ({ row }) => strong(row.original.name), meta: meta("Name"), enableHiding: false },
     { id: "sku", accessorFn: g => g.sku || "—", header: sortHead("SKU"), meta: meta("SKU") },
@@ -361,7 +365,7 @@ export function GiftCards() {
       <Head title="Gift cards" desc="Cards customers buy and later pay with. They're sold as items; their sales don't count in sales reports." onNew={del3.on ? undefined : () => setForm(null)} label="Add gift card"
         view={del3.button(((sets ? list.filter(g => g.deleted) : null) || []).length)} extra={<>{<>{<Button variant="secondary" onClick={() => setCheck(true)}>Check balance</Button>}</>}</>} />
       <Err t={err} />
-      <ListTable columns={del3.cols(columns)} data={del3.on ? (sets ? list.filter(g => g.deleted) : null) : rows} search="name" searchPlaceholder="Search gift cards..." exportName="Gift cards" empty={del3.empty("No gift cards yet.")} onRowClick={del3.on ? del3.open : g => setForm(g)} />
+      <ListTable toolbar={BS.filter} columns={del3.cols(columns)} data={del3.on ? (sets ? list.filter(g => g.deleted) : null) : rows} search="name" searchPlaceholder="Search gift cards..." exportName="Gift cards" empty={del3.empty("No gift cards yet.")} onRowClick={del3.on ? del3.open : g => setForm(g)} />
       {form !== undefined && <GiftForm g={form} list={list} cats={catOpts} save={save} onClose={() => setForm(undefined)} />}
       {check && <GiftCheck onClose={() => setCheck(false)} />}
     </>

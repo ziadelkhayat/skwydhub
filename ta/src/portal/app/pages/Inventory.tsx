@@ -2,12 +2,13 @@
 // levels), as Dashboard template Details tables under the Settings-style tabs.
 import { useEffect, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { useCol, type Row } from "@/lib/db";
+import { put, softDelete, useCol, type Row } from "@/lib/db";
 import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/portal/dashboard/src/components/Select";
 import { DataTableColumnHeader } from "@/portal/dashboard/src/components/ui/data-table/DataTableColumnHeader";
 import { LVL_TXT, levelOf, levelState, levelsDoc, stockAll, unitCost } from "@/skwyd/pages/inv-lib";
-import { useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { Err } from "../ui/Sections";
 import { EditDrawer } from "../ui/EditDrawer";
 import { delInvItem, invCats, invItemFields } from "../invdocs-lib";
 import { ListTable } from "../ui/ListTable";
@@ -20,7 +21,7 @@ const sortHead = (title: string) => ({ column }: any) => <DataTableColumnHeader 
 const meta = (displayName: string, className = "text-left") => ({ displayName, className });
 const q = (v: unknown) => v == null || v === "" ? "—" : (+v || 0).toLocaleString("en-US", { maximumFractionDigits: 3 });
 
-export const InventoryLayout = () => <Section title="Inventory" tabs={[["/inventory/items", "Items"], ["/inventory/stock", "Stock"],
+export const InventoryLayout = () => <Section title="Inventory" tabs={[["/inventory/items", "Items"], ["/inventory/categories", "Categories"], ["/inventory/stock", "Stock"],
   ["/inventory/purchase-orders", "Purchasing", ["/inventory/po"]], ["/inventory/transfers", "Transfers", ["/inventory/transfer-orders"]], ["/inventory/production", "Production"],
   ["/inventory/inventory-count", "Counts", ["/inventory/spot-check", "/inventory/count-sheets"]], ["/inventory/quantity-adjustments", "Adjustments", ["/inventory/cost-adjustments"]], ["/inventory/order-transactions", "Order transactions"], ["/inventory/suppliers", "Suppliers"], ["/inventory/warehouses", "Warehouses"]]} />;
 
@@ -29,7 +30,7 @@ export function InvItems() {
   const items = useCol("inv_items"), cats = useCol("inv_categories") || [], products = useCol("products"), options = useCol("modifier_options");
   const [edit, setEdit] = useState<Row | "new" | null>(null);
   const rows = items ? items.filter(live) : null;
-  const catNames = invCats(cats, items || []), nav = useNavigate();
+  const catNames = invCats(cats, items || []), nav = useNavigate(), [sp] = useSearchParams(), catQ = sp.get("cat");
   const columns: ColumnDef<Row, any>[] = [
     { id: "name", accessorFn: r => `${r.name || ""} ${r.sku || ""} ${r.barcode || ""}`, header: sortHead("Name"), cell: ({ row }) => <span className="font-medium text-gray-900 dark:text-gray-50">{row.original.name}</span>, meta: meta("Name"), enableHiding: false },
     { id: "sku", accessorFn: r => r.sku || "", header: sortHead("SKU"), meta: meta("SKU") },
@@ -40,7 +41,7 @@ export function InvItems() {
   return (
     <>
       <Head title="Items" desc="The products you keep in stock and use as ingredients." onNew={del1.on ? undefined : () => setEdit("new")} label="Add item" view={del1.button(((items ? items.filter(i => i.deleted) : null) || []).length)} />
-      <ListTable columns={del1.cols(columns)} data={del1.on ? (items ? items.filter(i => i.deleted) : null) : rows} search="name" searchPlaceholder="Search name, SKU, barcode..." exportName="Inventory items" onRowClick={del1.on ? del1.open : r => { void nav("/inventory/items/" + r.id); }}
+      <ListTable key={catQ || ""} initialFilters={catQ ? [{ id: "category", value: [catQ] }] : undefined} columns={del1.cols(columns)} data={del1.on ? (items ? items.filter(i => i.deleted) : null) : rows} search="name" searchPlaceholder="Search name, SKU, barcode..." exportName="Inventory items" onRowClick={del1.on ? del1.open : r => { void nav("/inventory/items/" + r.id); }}
         filters={[{ column: "category", title: "Category", type: "checkbox", options: catNames.map(c => ({ label: c, value: c })) }]} empty={del1.empty("No inventory items yet.")} />
       <EditDrawer col="inv_items" row={edit} fields={invItemFields(catNames)} title="Inventory item" idPrefix="inv" defaults={{ values: { costingMethod: "transactions" } }} onClose={() => setEdit(null)} onSaved={(id, isNew) => { if (isNew) void nav("/inventory/items/" + id); }}
         onDelete={r => delInvItem(r, products || [], options || [])} />
@@ -49,6 +50,34 @@ export function InvItems() {
 }
 
 type StockRow = { it: Row; qty: number | undefined; state: string; value: number; min?: number; par?: number };
+/** Inventory → Categories: the groups inventory items are filed under (an item keeps its category's name) */
+export function InvCategories() {
+  const del = useDeleted({ col: "inv_categories", what: "categories" });
+  const cats = useCol("inv_categories"), items = useCol("inv_items") || [];
+  const [edit, setEdit] = useState<Row | "new" | null>(null), [err, setErr] = useState("");
+  const n = (name: string) => items.filter(i => live(i) && i.category === name).length;
+  const rows = cats ? cats.filter(live).sort((a, b) => String(a.name).localeCompare(String(b.name))) : null;
+  const columns: ColumnDef<Row, any>[] = [
+    { id: "name", accessorFn: r => `${r.name || ""} ${r.nameAr || ""}`, header: sortHead("Name"), cell: ({ row }) => <span className="font-medium text-gray-900 dark:text-gray-50">{row.original.name}</span>, meta: meta("Name"), enableHiding: false },
+    { id: "items", accessorFn: r => n(String(r.name)), header: sortHead("Items"), meta: meta("Items", "text-right"),
+      cell: ({ row, getValue }) => <Link to={"/inventory/items?cat=" + encodeURIComponent(String(row.original.name))} onClick={e => e.stopPropagation()} className="whitespace-nowrap text-blue-600 hover:underline dark:text-blue-500">{getValue()} {getValue() === 1 ? "Item" : "Items"}</Link> },
+  ];
+  const old = edit && edit !== "new" ? String(edit.name) : "";
+  return (
+    <>
+      <Head title="Categories" desc="Groups for your inventory items, like Meat, Vegetables or Packaging. Pick one on each item." onNew={del.on ? undefined : () => setEdit("new")} label="Add category"
+        view={del.button(((cats ? cats.filter(c => c.deleted) : null) || []).length)} />
+      <Err t={err} />
+      <ListTable columns={del.cols(columns)} data={del.on ? (cats ? cats.filter(c => c.deleted) : null) : rows} search="name" searchPlaceholder="Search categories..." exportName="Inventory categories"
+        onRowClick={del.on ? del.open : setEdit} empty={del.empty("No categories yet.")} />
+      <EditDrawer col="inv_categories" row={edit} title="Category" idPrefix="icat" fields={[{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" }]} onClose={() => setEdit(null)}
+        check={(d, id) => (cats || []).some(c => live(c) && c.id !== id && String(c.name).toLowerCase() === String(d.name).trim().toLowerCase()) ? "Another category has this name." : undefined}
+        onSaved={(_id, isNew, d) => { const nw = String(d.name || "").trim(); if (isNew || !old || nw === old) return; setErr("");
+          void (async () => { try { for (const i of items.filter(x => x.category === old)) await put("inv_items", i.id, { category: nw }); } catch { setErr("The category was renamed, but some items still show the old name."); } })(); }}
+        onDelete={async r => { const k = n(String(r.name)); if (k) return `${k} item${k === 1 ? " is" : "s are"} in this category. Move ${k === 1 ? "it" : "them"} to another category first.`; await softDelete("inv_categories", r.id); }} />
+    </>);
+}
+
 export function Stock() {
   const items = useCol("inv_items"), stores = useCol("branches") || [], whs = useCol("warehouses") || [], sets = useCol("settings") || [];
   const locs: [string, string][] = [...stores.filter(s => live(s) && s.active !== false).map(s => [String(s.id), String(s.name)] as [string, string]), ...whs.filter(live).map(w => [String(w.id), String(w.name) + " (warehouse)"] as [string, string])];

@@ -1,6 +1,7 @@
 // Sales channels (Menu → Sales channels): each store's channels (POS, Call Center, Web Ordering for the brand, marketplaces),
 // grouped by brand, as Tremor Dashboard cards and tables; a channel opens its menu. Create, rename or delete a channel in
 // a dialog, saved as the old page did (settings "sales_channels", only the entries changed).
+import { useBrandStore } from "../ui/BrandStore";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { RiAddLine, RiArrowRightSLine } from "@remixicon/react";
@@ -22,9 +23,10 @@ const typeNames = (c: Ch) => [...new Set((c.types || []).map(t => (t === "fast" 
 const kindName = (k: string) => (SC_KINDS.find(x => x[0] === k) || SC_KINDS[3])[1];
 
 export default function Channels() {
+  const BS = useBrandStore();
   const s = useChannelData(), nav = useNavigate(), [dlg, setDlg] = useState<string | null>(null);
   if (!s) return <p className="text-sm text-gray-500">Loading…</p>;
-  const M = model(s), stores = s.branches.filter(b => live(b) && b.active !== false), brands = s.brands.filter(live);
+  const M = model(s), stores = s.branches.filter(b => live(b) && b.active !== false && (BS.store ? b.id === BS.store : !BS.brand || b.brandId === BS.brand)), brands = s.brands.filter(b => live(b) && (!BS.brand || b.id === BS.brand));
   const groups: [string, Row[]][] = [...brands.map(bd => [String(bd.name), stores.filter(b => b.brandId === bd.id)] as [string, Row[]]),
     ...(stores.some(b => !brands.some(x => x.id === b.brandId)) ? [["Other stores", stores.filter(b => !brands.some(x => x.id === b.brandId))] as [string, Row[]]] : [])].filter(g => g[1].length);
   const open = (b: string, code: string) => { void nav(`/channels/${b}/${code}`); };
@@ -32,6 +34,7 @@ export default function Channels() {
     <>
       <h1 className="text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">Sales channels</h1>
       <p className="mt-1 text-sm text-gray-500">Where each store sells. Open a channel to set its menu: which items show, for which order types, at what price, and what's sold out.</p>
+      <div className="mt-4 flex flex-wrap gap-2">{BS.filter}</div>
       {!groups.length ? <p className="mt-8 text-sm text-gray-500">No active stores.</p> : <div className="mt-8 space-y-10">{groups.map(([brand, bs]) => (
         <section key={brand}>
           <h2 className="font-semibold text-gray-900 dark:text-gray-50">{brand}</h2>

@@ -1,4 +1,5 @@
 // Settings, as the Tremor Dashboard template's Settings: General (the business), Stores, Users, Taxes and Payment methods.
+import { useBrandStore } from "../ui/BrandStore";
 import { useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { put, softDelete, useCol, type Row } from "@/lib/db";
@@ -77,9 +78,10 @@ export function General() {
 }
 
 export function Stores() {
+  const BS = useBrandStore();
   const stores = useCol("branches"), brands = useCol("brands") || [];
   const [edit, setEdit] = useState<Row | "new" | null>(null);
-  const rows = stores ? stores.filter(s => live(s) && !s.settings?.deletedAt) : null;
+  const rows = stores ? stores.filter(s => live(s) && !s.settings?.deletedAt && (BS.store ? s.id === BS.store : BS.ok({ brandId: s.brandId }))) : null;
   const columns: ColumnDef<Row, any>[] = [
     { id: "name", accessorFn: r => `${r.name || ""} ${r.code || ""}`, header: sortHead("Name"), cell: ({ row }) => strong(row.original.name), meta: meta("Name"), enableHiding: false },
     { id: "brand", accessorFn: r => String(brands.find(b => b.id === r.brandId)?.name || "—"), header: sortHead("Brand"), meta: meta("Brand") },
@@ -93,17 +95,18 @@ export function Stores() {
   return (
     <>
       <Head title="Stores" desc="Your stores. New stores are added with a new subscription seat." />
-      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search stores..." exportName="Stores" onRowClick={setEdit} empty="No stores yet." />
+      <ListTable toolbar={BS.filter} columns={columns} data={rows} search="name" searchPlaceholder="Search stores..." exportName="Stores" onRowClick={setEdit} empty="No stores yet." />
       <EditDrawer col="branches" row={edit} fields={fields} title="Store" onClose={() => setEdit(null)} />
     </>
   );
 }
 
 export function Users() {
+  const BS = useBrandStore();
   const del1 = useDeleted({ col: "users", what: "users" });
   const users = useCol("users"), roles = useCol("roles") || [], stores = useCol("branches") || [];
   const [edit, setEdit] = useState<Row | "new" | null>(null);
-  const rows = users ? users.filter(live) : null;
+  const rows = users ? users.filter(live).filter(BS.ok) : null;
   const roleName = (u: Row) => isAdminRow(u) ? (u.role === "owner" ? "Owner" : "Admin") : roleIdsOf(u).map(id => roles.find(r => r.id === id)?.name).filter(Boolean).join(", ") || "—";
   const storeNames = (u: Row) => { const ids: string[] = u.branchIds || []; if (isAdminRow(u) || !ids.length) return "All stores"; const n = ids.map(id => stores.find(s => s.id === id)?.name).filter(Boolean); return n.length ? n.join(", ") : "No stores"; };
   const columns: ColumnDef<Row, any>[] = [
@@ -118,7 +121,7 @@ export function Users() {
   return (
     <>
       <Head title="Users" desc="The people who sign in to the portal and the POS, with their roles and stores." onNew={del1.on ? undefined : () => setEdit("new")} label="Add user" view={del1.button(((users ? users.filter(u => u.deleted && !isAdminRow(u)) : null) || []).length)} />
-      <ListTable columns={del1.cols(columns)} data={del1.on ? (users ? users.filter(u => u.deleted && !isAdminRow(u)) : null) : rows} search="name" searchPlaceholder="Search users..." exportName="Users" empty={del1.empty("No users yet.")} onRowClick={del1.on ? del1.open : setEdit}
+      <ListTable toolbar={BS.filter} columns={del1.cols(columns)} data={del1.on ? (users ? users.filter(u => u.deleted && !isAdminRow(u)) : null) : rows} search="name" searchPlaceholder="Search users..." exportName="Users" empty={del1.empty("No users yet.")} onRowClick={del1.on ? del1.open : setEdit}
         filters={[{ column: "role", title: "Roles", type: "checkbox", options: [...new Set((rows || []).map(roleName))].sort().map(n => ({ label: n, value: n })) }]} />
       <UserDrawer row={edit} users={users || []} roles={roles} stores={stores} onClose={() => setEdit(null)} />
     </>

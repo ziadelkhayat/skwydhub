@@ -1,6 +1,7 @@
 // Brands, charges and roles (Settings) and suppliers and warehouses (Inventory), on the Tremor Dashboard frame. Same
 // fields, checks and saved data as the old generic pages: a brand with stores, a role in use or a charge's delivery zones
 // are checked before deleting; codes and references get the next free number (SUP-001, W01).
+import { useBrandStore } from "../ui/BrandStore";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -57,6 +58,7 @@ export function Brands() {
 /* ---------------- Charges ---------------- */
 const OT3: [string, string][] = [["dinein", "In Store"], ["pickup", "Pickup"], ["delivery", "Delivery"]];
 export function Charges() {
+  const BS = useBrandStore();
   const del2 = useDeleted({ col: "charges", what: "charges" });
   const charges = useCol("charges"), groups = useCol("tax_groups") || [], brands = useCol("brands") || [], stores = useCol("branches") || [], zones = useCol("zones") || [], sets = useCol("settings") || [];
   const [edit, setEdit] = useState<Row | "new" | null>(null);
@@ -64,7 +66,7 @@ export function Charges() {
   // a zone's delivery fee follows its delivery charge: deleting the charge or making it a percentage or open makes those zones' delivery free
   const zonesFree = (r: Row) => { const z = zones.filter(x => live(x) && dmap[x.id] === r.id); return z.length ? `${z.length === 1 ? "1 delivery zone uses" : z.length + " delivery zones use"} this charge (${z.map(x => x.name).join(", ")}). ${z.length === 1 ? "Its" : "Their"} delivery becomes free.` : ""; };
   const typeTxt = (t?: string) => t === "percent" ? "Percentage" : t === "open" ? "Open" : "Amount";
-  const rows = charges ? charges.filter(c => !c.deleted).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0) || String(a.name).localeCompare(String(b.name))) : null;
+  const rows = charges ? charges.filter(c => !c.deleted && BS.ok(c)).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0) || String(a.name).localeCompare(String(b.name))) : null;
   const columns: ColumnDef<Row, any>[] = [
     { id: "name", accessorFn: r => `${r.name || ""} ${r.nameAr || ""}`, header: sortHead("Name"), cell: ({ row }) => strong(row.original.name), meta: meta("Name"), enableHiding: false },
     { id: "type", accessorFn: r => typeTxt(r.type), header: sortHead("Type"), meta: meta("Type") },
@@ -85,7 +87,7 @@ export function Charges() {
   return (
     <>
       <Head title="Charges" desc="Fees added to orders, like service or delivery charges. A delivery zone's fee comes from its delivery charge." onNew={del2.on ? undefined : () => setEdit("new")} label="Add charge" view={del2.button(((charges ? charges.filter(c => c.deleted) : null) || []).length)} />
-      <ListTable columns={del2.cols(columns)} data={del2.on ? (charges ? charges.filter(c => c.deleted) : null) : rows} search="name" searchPlaceholder="Search charges..." exportName="Charges" empty={del2.empty("No charges yet.")} onRowClick={del2.on ? del2.open : setEdit} />
+      <ListTable toolbar={BS.filter} columns={del2.cols(columns)} data={del2.on ? (charges ? charges.filter(c => c.deleted) : null) : rows} search="name" searchPlaceholder="Search charges..." exportName="Charges" empty={del2.empty("No charges yet.")} onRowClick={del2.on ? del2.open : setEdit} />
       <EditDrawer col="charges" row={edit} title="Charge" idPrefix="chg" fields={fields} onClose={() => setEdit(null)}
         defaults={{ values: { type: "fixed", orderTypes: ["delivery"], brandIds: brands.filter(live).map(b => b.id), branchIds: stores.filter(b => live(b) && b.active !== false).map(b => b.id), active: true } }}
         check={(d, id) => {

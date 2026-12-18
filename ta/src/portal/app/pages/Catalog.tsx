@@ -1,5 +1,6 @@
 // Catalog: Items, Categories and Modifiers under the Tremor Dashboard template's Settings tabs, each a Details table
 // (search, filters, sortable columns) with a drawer to create or edit.
+import { useBrandStore } from "../ui/BrandStore";
 import { Thumb } from "../ui/Photo";
 import { useState } from "react";
 import { Link, Outlet, useLocation, useNavigate, useSearchParams } from "react-router";
@@ -53,6 +54,7 @@ export function Head({ title, desc, onNew, label, extra, view }: { title: string
 }
 
 export function Items() {
+  const BS = useBrandStore();
   const del1 = useDeleted({ restore: r => restoreItem(items || [], r), what: "items", details: r => [["Category", catName(r.categoryId)], ["Modifiers", String((r.modifiers || []).length || "—")]] });
   const items = useCol("products"), cats = useCol("categories") || [], groups = useCol("tax_groups") || [], mods = useCol("modifiers") || [], nav = useNavigate();
   const [sp, setSp] = useSearchParams(), catQ = sp.get("cat"), modQ = sp.get("modifier"), modOn = mods.find(m => m.id === modQ);
@@ -62,7 +64,7 @@ export function Items() {
   const kidIds = new Set((items || []).filter(p => live(p) && !p.combo).flatMap(p => (p.variants || []).map((v: any) => String(v.productId))));
   const kidsOf = (p: Row) => (p.variants || []).map((v: any) => items?.find(x => x.id === v.productId && live(x))).filter(Boolean) as Row[];
   const usesMod = (p: Row) => !modQ || (p.modifiers || []).some((l: any) => l.modifierId === modQ) || kidsOf(p).some(k => (k.modifiers || []).some((l: any) => l.modifierId === modQ));
-  const rows = items ? items.filter(live).filter(p => !p.combo && !kidIds.has(p.id) && usesMod(p)) : null;
+  const rows = items ? items.filter(live).filter(p => !p.combo && !kidIds.has(p.id) && usesMod(p) && BS.ok({ brandId: cats.find(c => c.id === p.categoryId)?.brandId })) : null;
   const columns: ColumnDef<Row, any>[] = [
     { id: "name", accessorFn: r => `${r.name || ""} ${r.nameAr || ""} ${r.sku || ""}`, header: sortHead("Name"), meta: meta("Name"), enableHiding: false,
       cell: ({ row }) => <span className={cx("flex items-center gap-2", row.depth > 0 && "pl-14")}>
@@ -80,7 +82,7 @@ export function Items() {
       <Head title="Items" desc="The products you sell. Open an item for its modifiers and ingredients." onNew={del1.on ? undefined : () => setEdit("new")} label="Add item" view={del1.button(((items ? items.filter(p => p.deleted && !p.combo && !(items.some(x => x.deleted && (x.variants || []).some((v: any) => v.productId === p.id)))) : null) || []).length)} />
       {modQ && <div className="mb-3 flex flex-wrap items-center gap-2 text-sm"><span className="text-gray-600 dark:text-gray-400">Items that use <b className="font-medium text-gray-900 dark:text-gray-50">{String(modOn?.name || "this modifier")}</b></span>
         <Button variant="ghost" className="px-2 py-1 text-blue-600 dark:text-blue-500" onClick={() => setSp({}, { replace: true })}>Show all items</Button></div>}
-      <ListTable key={(catQ || "") + (modQ || "")} initialFilters={catQ && cats.some(c => c.id === catQ) ? [{ id: "category", value: [String(cats.find(c => c.id === catQ)?.name)] }] : undefined} subRows={del1.on ? undefined : r => { const k = kidsOf(r); return k.length ? k : undefined; }} columns={del1.cols(columns)} data={del1.on ? (items ? items.filter(p => p.deleted && !p.combo && !(items.some(x => x.deleted && (x.variants || []).some((v: any) => v.productId === p.id)))) : null) : rows} search="name" searchPlaceholder="Search items..." exportName="Items" onRowClick={del1.on ? del1.open : r => nav("/catalog/items/" + r.id)}
+      <ListTable toolbar={BS.filter} key={(catQ || "") + (modQ || "")} initialFilters={catQ && cats.some(c => c.id === catQ) ? [{ id: "category", value: [String(cats.find(c => c.id === catQ)?.name)] }] : undefined} subRows={del1.on ? undefined : r => { const k = kidsOf(r); return k.length ? k : undefined; }} columns={del1.cols(columns)} data={del1.on ? (items ? items.filter(p => p.deleted && !p.combo && !(items.some(x => x.deleted && (x.variants || []).some((v: any) => v.productId === p.id)))) : null) : rows} search="name" searchPlaceholder="Search items..." exportName="Items" onRowClick={del1.on ? del1.open : r => nav("/catalog/items/" + r.id)}
         filters={[{ column: "category", title: "Category", type: "checkbox", options: cats.filter(live).map(c => ({ label: String(c.name), value: String(c.name) })) }]}
         empty={del1.empty("No items yet. Add your first item.")} />
       <EditDrawer col="products" row={edit} fields={itemFields(cats, groups)} title="Item" idPrefix="pro" onClose={() => setEdit(null)}
@@ -91,10 +93,11 @@ export function Items() {
 }
 
 export function Combos() {
+  const BS = useBrandStore();
   const del2 = useDeleted({ col: "products", what: "combos" });
   const items = useCol("products"), cats = useCol("categories") || [], groups = useCol("tax_groups") || [], nav = useNavigate();
   const [edit, setEdit] = useState<Row | "new" | null>(null);
-  const rows = items ? items.filter(live).filter(p => !!p.combo) : null;
+  const rows = items ? items.filter(live).filter(p => !!p.combo && BS.ok({ brandId: (cats || []).find((c: Row) => c.id === p.categoryId)?.brandId })) : null;
   const columns: ColumnDef<Row, any>[] = [
     { id: "name", accessorFn: r => `${r.name || ""} ${r.nameAr || ""} ${r.sku || ""}`, header: sortHead("Name"), cell: ({ row }) => nameImg(row.original), meta: meta("Name"), enableHiding: false },
     { id: "choices", accessorFn: r => (r.combo?.groups || []).map((g: any) => g.name || "Group").join(", "), header: sortHead("Choices"),
@@ -105,7 +108,7 @@ export function Combos() {
   return (
     <>
       <Head title="Combos" desc="Sets of items sold together for one price, with choices in each group." onNew={del2.on ? undefined : () => setEdit("new")} label="Add combo" view={del2.button(((items ? items.filter(p => p.deleted && !!p.combo) : null) || []).length)} />
-      <ListTable columns={del2.cols(columns)} data={del2.on ? (items ? items.filter(p => p.deleted && !!p.combo) : null) : rows} search="name" searchPlaceholder="Search combos..." exportName="Combos" onRowClick={del2.on ? del2.open : r => nav("/catalog/items/" + r.id)}
+      <ListTable toolbar={BS.filter} columns={del2.cols(columns)} data={del2.on ? (items ? items.filter(p => p.deleted && !!p.combo) : null) : rows} search="name" searchPlaceholder="Search combos..." exportName="Combos" onRowClick={del2.on ? del2.open : r => nav("/catalog/items/" + r.id)}
         empty={del2.empty("No combos yet.")} />
       <EditDrawer col="products" row={edit} fields={comboFields(cats, groups)} title="Combo" idPrefix="pro" onClose={() => setEdit(null)}
         defaults={{ values: { sku: nextSku(items || [], "CB"), taxGroup: defTax(groups) }, data: { combo: { groups: [] }, pricingMethod: "fixed", costingMethod: "ingredients", sellingMethod: "unit" } }}
@@ -115,10 +118,11 @@ export function Combos() {
 }
 
 export function Categories() {
+  const BS = useBrandStore();
   const del3 = useDeleted({ col: "categories", what: "categories" });
   const cats = useCol("categories"), items = useCol("products") || [];
   const [edit, setEdit] = useState<Row | "new" | null>(null);
-  const rows = cats ? cats.filter(live).filter(c => !c.channel) : null;
+  const rows = cats ? cats.filter(live).filter(c => !c.channel && BS.ok({ brandId: c.brandId })) : null;
   const n = (id: string) => items.filter(p => live(p) && !p.combo && p.categoryId === id).length;
   const columns: ColumnDef<Row, any>[] = [
     { id: "name", accessorFn: r => `${r.name || ""} ${r.nameAr || ""}`, header: sortHead("Name"), cell: ({ row }) => name(row.original), meta: meta("Name"), enableHiding: false },
@@ -129,7 +133,7 @@ export function Categories() {
   return (
     <>
       <Head title="Categories" desc="Group your items into categories for the menu, the POS and reports." onNew={del3.on ? undefined : () => setEdit("new")} label="Add category" view={del3.button(((cats ? cats.filter(c => c.deleted && !c.channel) : null) || []).length)} />
-      <ListTable columns={del3.cols(columns)} data={del3.on ? (cats ? cats.filter(c => c.deleted && !c.channel) : null) : rows} search="name" searchPlaceholder="Search categories..." exportName="Categories" onRowClick={del3.on ? del3.open : setEdit} empty={del3.empty("No categories yet.")} />
+      <ListTable toolbar={BS.filter} columns={del3.cols(columns)} data={del3.on ? (cats ? cats.filter(c => c.deleted && !c.channel) : null) : rows} search="name" searchPlaceholder="Search categories..." exportName="Categories" onRowClick={del3.on ? del3.open : setEdit} empty={del3.empty("No categories yet.")} />
       <EditDrawer col="categories" row={edit} title="Category" onClose={() => setEdit(null)}
         fields={[{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" }, { k: "reference", l: "Reference" }]}
         onDelete={async r => { const k = n(r.id); if (k && !confirm(`${k} ${k === 1 ? "item is" : "items are"} in this category. ${k === 1 ? "It keeps" : "They keep"} it until moved, and ${k === 1 ? "shows" : "show"} without a category on the menu meanwhile.\n\nDelete anyway?`)) return "Not deleted."; await softDelete("categories", r.id); }} />

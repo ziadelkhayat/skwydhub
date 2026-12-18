@@ -15,13 +15,15 @@ import { cx } from "@/portal/dashboard/src/lib/utils";
 
 export type ListFilter = { column: string; title: string; type: "select" | "checkbox"; options: { label: string; value: string }[] };
 
-export function ListTable<T>({ columns, data, search, searchPlaceholder = "Search...", filters = [], onRowClick, empty = "No results.", exportName, pageSize = 20, subRows, initialFilters }: {
+export function ListTable<T>({ columns, data, search, searchPlaceholder = "Search...", filters = [], onRowClick, empty = "No results.", exportName, pageSize = 20, subRows, initialFilters, toolbar }: {
   columns: ColumnDef<T, any>[]; data: T[] | null; search?: string; searchPlaceholder?: string; filters?: ListFilter[];
   onRowClick?: (row: T) => void; empty?: string; exportName?: string; pageSize?: number;
   /** rows shown under a row when it is opened (an item's variants); search also finds them */
   subRows?: (row: T) => T[] | undefined;
   /** filters already set when the list opens (e.g. one category, from a link) */
   initialFilters?: { id: string; value: unknown }[];
+  /** more filters shown before the others (brand and store) */
+  toolbar?: React.ReactNode;
 }) {
   // TanStack keeps each row's cell values until the data array changes; columns that read other data (a role's users,
   // a modifier's items) change with the columns, so a new copy of the rows is made whenever either changes
@@ -49,6 +51,7 @@ export function ListTable<T>({ columns, data, search, searchPlaceholder = "Searc
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
         <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center">
+          {toolbar}
           {filters.map(f => table.getColumn(f.column)?.getIsVisible() && <DataTableFilter key={f.column} column={table.getColumn(f.column)} title={f.title} options={f.options} type={f.type} />)}
           {search && <Searchbar type="search" placeholder={searchPlaceholder} value={term} onChange={e => { setTerm(e.target.value); setSearch(e.target.value); }} className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" />}
           {isFiltered && <Button variant="ghost" onClick={() => { table.resetColumnFilters(); setTerm(""); }} className="border border-gray-200 px-2 font-semibold text-blue-600 sm:border-none sm:py-1 dark:border-gray-800 dark:text-blue-500">Clear filters</Button>}

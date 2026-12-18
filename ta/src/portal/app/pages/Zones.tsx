@@ -1,6 +1,7 @@
 // Settings → Delivery zones: a map of every zone (coloured by store), the zones table, and the zone dialog where the area
 // is drawn on the map (click to add corners, drag to move them). Same fields and rules as the old page: an overlap asks
 // first (an address in two zones goes to the smaller one); the fee comes from the zone's delivery charge.
+import { useBrandStore } from "../ui/BrandStore";
 import { useEffect, useRef, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { newId, put, softDelete, useCol, type Row } from "@/lib/db";
@@ -28,6 +29,7 @@ const sortHead = (title: string) => ({ column }: any) => <DataTableColumnHeader 
 const meta = (displayName: string, className = "text-left") => ({ displayName, className });
 
 export default function Zones() {
+  const BS = useBrandStore();
   const del1 = useDeleted({ col: "zones", what: "zones" });
   const zones = useCol("zones"), stores = useCol("branches") || [], charges = useCol("charges") || [], sets = useCol("settings") || [];
   const [edit, setEdit] = useState<Row | null | undefined>(undefined);
@@ -35,7 +37,7 @@ export default function Zones() {
   const color = (id?: string) => ZCOL[Math.max(0, stores.findIndex(b => b.id === id)) % ZCOL.length];
   const dmap: Record<string, string> = (sets.find(x => x.id === "dcharges") as any)?.map || {};
   const chargeOf = (z: Row) => { const id = dmap[z.id]; return id ? charges.find(c => c.id === id && live(c)) : null; };
-  const rows = zones ? zones.filter(z => !z.deleted).sort((a, b) => sName(a.branchId).localeCompare(sName(b.branchId)) || String(a.name).localeCompare(String(b.name))) : null;
+  const rows = zones ? zones.filter(z => !z.deleted && BS.ok(z)).sort((a, b) => sName(a.branchId).localeCompare(sName(b.branchId)) || String(a.name).localeCompare(String(b.name))) : null;
   const columns: ColumnDef<Row, any>[] = [
     { id: "name", accessorFn: z => `${z.name || ""} ${sName(z.branchId)}`, header: sortHead("Zone"), meta: meta("Zone"), enableHiding: false,
       cell: ({ row }) => <span className="flex items-center gap-2 font-medium text-gray-900 dark:text-gray-50"><span className="size-2.5 shrink-0 rounded-full" style={{ background: color(row.original.branchId) }} aria-hidden="true" />{row.original.name}</span> },
@@ -51,8 +53,8 @@ export default function Zones() {
     <>
       <Head title="Delivery zones" desc="The areas each store delivers to, with their minimum order and delivery time. Click a zone on the map or in the list to edit it." onNew={del1.on ? undefined : () => setEdit(null)} label="Add zone" view={del1.button(((zones ? zones.filter(z => z.deleted) : null) || []).length)} />
       {<Card className="mb-6 overflow-hidden p-0"><Overview zones={shown} sName={sName} color={color} onOpen={setEdit} /></Card>}
-      <ListTable columns={del1.cols(columns)} data={del1.on ? (zones ? zones.filter(z => z.deleted) : null) : rows} search="name" searchPlaceholder="Search zones..." exportName="Delivery zones" empty={del1.empty("No delivery zones yet.")}
-        onRowClick={del1.on ? del1.open : setEdit} filters={[{ column: "store", title: "Store", type: "checkbox", options: stores.filter(live).map(b => ({ label: String(b.name), value: String(b.name) })) }]} />
+      <ListTable toolbar={BS.filter} columns={del1.cols(columns)} data={del1.on ? (zones ? zones.filter(z => z.deleted) : null) : rows} search="name" searchPlaceholder="Search zones..." exportName="Delivery zones" empty={del1.empty("No delivery zones yet.")}
+        onRowClick={del1.on ? del1.open : setEdit} />
       {edit !== undefined && zones && <ZoneForm z={edit} zones={zones} stores={stores} color={color} charges={charges} dmap={dmap} onClose={() => setEdit(undefined)} />}
     </>
   );

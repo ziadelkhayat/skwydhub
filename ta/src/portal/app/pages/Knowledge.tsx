@@ -1,6 +1,7 @@
 // Team → Knowledge base: folders of texts, links and files (private "kb" bucket), given to roles, stores or employees and read in the
 // team app; read statistics; the editor and the three assignment steps. Same data and rules as the previous back office
 // (skwyd/pages/Knowledge.tsx): kb_articles, kb_reads.
+import { useBrandStore } from "../ui/BrandStore";
 import { RiAddLine, RiArchive2Line, RiArrowLeftSLine, RiDeleteBinLine, RiFileTextLine, RiFolder3Line, RiLinkM, RiPencilLine, RiPieChart2Line, RiSettings3Line, RiText, RiUserLine } from "@remixicon/react";
 import { useRef, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
@@ -65,12 +66,13 @@ const openFile = async (path?: string) => { if (!path) return; const w = window.
 export default function Knowledge() { return <><KbPage /><Toasts /></>; }
 
 function KbPage() {
+  const BS = useBrandStore();
   const del = useDeleted({ col: "kb_articles", what: "knowledge bases" });
   const s = useS(["kb_articles", "kb_reads", "users", "roles", "branches", "settings"]), { staff } = useAuth();
   const [tab, setTab] = useState("active"), [q, setQ] = useState(""), [open, setOpen] = useState(""), [ed, setEd] = useState<{ a: Row | null; step: number } | null>(null);
   if (!s) return <p className="p-6 text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
   const tz = tzOf(s.settings.find(x => x.id === "company"));   // dates in the business's time zone
-  const all = s.kb_articles.filter(a => !a.deleted), uName = (id: string) => s.users.find(u => u.id === id)?.name || "—";
+  const all = s.kb_articles.filter(a => !a.deleted && BS.ok(a)), uName = (id: string) => s.users.find(u => u.id === id)?.name || "—";
   const views = (id: string) => s.kb_reads.filter(r => r.articleId === id).reduce((a, r) => a + (+r.views || 1), 0);
   if (ed) return <Editor s={s} a={ed.a} step0={ed.step} by={who(staff)} me={staff} onDone={id => { setEd(null); if (id) setOpen(id); }} />;
   const o = all.find(a => a.id === open);
@@ -84,7 +86,7 @@ function KbPage() {
         {del.button(gone.length)}
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
           {del.on ? <span /> : <SegTabs value={tab} onChange={setTab} items={[["active", `Active (${act.length})`], ["archived", `Archived (${arc.length})`]]} />}
-          <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center"><Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} />
+          <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center">{BS.filter}<Searchbar type="search" className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} />
             {!del.on && <Button type="button" onClick={() => setEd({ a: null, step: 0 })} className="gap-2"><RiAddLine className="-ml-1 size-4" aria-hidden="true" />Add new</Button>}</div>
         </div>
         <div className="relative overflow-x-auto">

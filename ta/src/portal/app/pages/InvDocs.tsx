@@ -3,6 +3,7 @@
 // (/inventory/<kind>) and one document page (/inventory/<kind>/<id>, "new" for a new draft). The steps, checks and database
 // calls are the old page's (skwyd_close_inv_doc closes a count, adjustment or production; skwyd_doc_action submits,
 // sends, receives, approves, declines, cancels and fulfils), with the rules in invdocs-lib.
+import { useBrandStore } from "../ui/BrandStore";
 import { useDeleted } from "../ui/deleted-lib";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
@@ -64,9 +65,10 @@ export function DocList() {
 }
 
 function List({ route, K, s }: { route: string; K: K; s: S }) {
+  const BS = useBrandStore();
   const del = useDeleted({ col: "inv_docs", what: K.kind === "sheet" ? "count sheets" : K.po ? "purchase orders" : K.plural.toLowerCase() });
   const nav = useNavigate(), { locName } = locOf(s), [tab, setTab] = useState("all"), [q, setQ] = useState(""), [loc, setLoc] = useState("all"), [nw, setNw] = useState(false);
-  const all0 = s.inv_docs.filter(d => docOf(K)(d) && (del.on ? !!d.deleted : live(d))), qq = q.trim().toLowerCase();
+  const all0 = s.inv_docs.filter(d => docOf(K)(d) && (del.on ? !!d.deleted : live(d)) && (BS.ok(d) || (!!d.destId && BS.ok({ branchId: d.destId })))), qq = q.trim().toLowerCase();
   const supName = (id: string) => String(s.suppliers.find(x => x.id === id)?.name || "—");
   const match = (d: Row) => (!qq || `${refOf(d)} ${d.name || ""} ${locName(d.locationId)} ${locName(d.destId)} ${s.suppliers.find(x => x.id === d.supplierId)?.name || ""}`.toLowerCase().includes(qq))
     && (loc === "all" || d.locationId === loc || d.destId === loc);
@@ -123,6 +125,7 @@ function List({ route, K, s }: { route: string; K: K; s: S }) {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Searchbar type="search" placeholder="Search reference, place, supplier..." className="w-full sm:w-72" value={q} onChange={e => setQ(e.target.value)} />
+        {BS.filter}
         {tabs.length > 0 && <Select value={tab} onValueChange={setTab}><SelectTrigger className="w-full sm:w-44" aria-label="Show"><SelectValue /></SelectTrigger><SelectContent>{tabs.map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select>}
         {K.loc && <Select value={loc} onValueChange={setLoc}><SelectTrigger className="w-full sm:w-52" aria-label="Location"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="all">All locations</SelectItem>{locOf(s).locs.map(([id, n]) => <SelectItem key={id} value={id}>{n}</SelectItem>)}</SelectContent></Select>}

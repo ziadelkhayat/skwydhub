@@ -43,6 +43,7 @@ const app = {
   allergens: L(() => import("./app/pages/Lists").then(m => ({ default: m.Allergens }))), currency: L(() => import("./app/pages/Currency")), kitchenFlows: L(() => import("./app/pages/KitchenFlows")),
   reservations: L(() => import("./app/pages/Reservations")), account: L(() => import("./app/pages/Account").then(m => ({ default: m.Account }))),
   subscription: L(() => import("./app/pages/Account").then(m => ({ default: m.Subscription }))),
+  invCategories: L(() => import("./app/pages/Inventory").then(m => ({ default: m.InvCategories }))),
   teamL: L(() => import("./app/pages/Team").then(m => ({ default: m.TeamLayout }))), timeClock: L(() => import("./app/pages/Team").then(m => ({ default: m.TimeClock }))),
   requests: L(() => import("./app/pages/Team").then(m => ({ default: m.Requests }))), schedule: L(() => import("./app/pages/Schedule")), payroll: L(() => import("./app/pages/Payroll")),
   staffDocs: L(() => import("./app/pages/StaffDocs")), tasks: L(() => import("./app/pages/Tasks")), knowledge: L(() => import("./app/pages/Knowledge")),
@@ -150,6 +151,7 @@ export default function PortalApp() {
               <Route path="inventory" element={<PL c={app.inventoryL} />}>
                 <Route index element={<Navigate to="items" replace />} />
                 <Route path="items" element={<P c={app.invItems} />} />
+                <Route path="categories" element={<P c={app.invCategories} />} />
                 <Route path="stock" element={<P c={app.stock} />} />
                 <Route path="suppliers" element={<P c={app.suppliers} />} />
                 <Route path="warehouses" element={<P c={app.warehouses} />} />

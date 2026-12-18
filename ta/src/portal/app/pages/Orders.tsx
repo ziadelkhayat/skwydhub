@@ -1,5 +1,6 @@
 // Orders: the Tremor Insights template's Transactions page (table, filters on top, a drawer with the details),
 // on the business's orders — newest first, 50 a page, the same queries as before, updated live.
+import { useBrandStore } from "../ui/BrandStore";
 import { useEffect, useState } from "react";
 import { RiArrowLeftSLine, RiArrowRightSLine } from "@remixicon/react";
 import type { DateRange } from "react-day-picker";
@@ -27,14 +28,14 @@ const clean = (v: string) => v.trim().replace(/[,()*%\\]/g, " ").trim();
 
 export default function Orders() {
   const { ready, co, tz, stores } = useBiz(), cut = cutFor(stores, co);
-  const [q, setQ] = useState(""), [status, setStatus] = useState("all"), [type, setType] = useState("all"), [store, setStore] = useState("all");
+  const [q, setQ] = useState(""), [status, setStatus] = useState("all"), [type, setType] = useState("all"), BS = useBrandStore(), store = BS.store || "all";
   const [dates, setDates] = useState<DateRange | undefined>(), [page, setPage] = useState(1), [tick, setTick] = useState(0);
   const [rows, setRows] = useState<any[] | null>(null), [total, setTotal] = useState(0), [err, setErr] = useState("");
   const [open, setOpen] = useState<any>(null);
   const storeName = (id: string) => String(stores.find(s => String(s.id) === String(id))?.name || "—");
 
   // a new search, filter, page or live change loads again
-  const key = JSON.stringify([q, status, type, store, dates?.from && iso(dates.from), dates?.to && iso(dates.to), page, tick, ready, cut, tz]);
+  const key = JSON.stringify([q, status, type, store, BS.brand, dates?.from && iso(dates.from), dates?.to && iso(dates.to), page, tick, ready, cut, tz]);
   const [seen, setSeen] = useState("");
   if (key !== seen) { setSeen(key); setRows(null); setErr(""); }
   useEffect(() => {
@@ -46,7 +47,7 @@ export default function Orders() {
       if (s) qq = /^\d+$/.test(s) ? qq.or(`no.eq.${s},invoice_no.eq.${s},phone.ilike.*${s}*,ref.ilike.*${s}`) : qq.or(`ref.ilike.*${s}*,customer_name.ilike.*${s}*,phone.ilike.*${s}*`);
       if (status !== "all") qq = qq.in("status", SGRP[status] || [status]);
       if (type !== "all") qq = qq.in("type", type === "pickup" ? ["pickup", "takeaway"] : [type]);
-      if (store !== "all") qq = qq.eq("branch_id", store);
+      if (store !== "all") qq = qq.eq("branch_id", store); else if (BS.storeIds) qq = qq.in("branch_id", BS.storeIds.length ? BS.storeIds : ["-"]);
       if (dates?.from) {   // business days: a closed order by when it closed, any other by when it opened
         const A = dayStart(iso(dates.from), tz, cut).toISOString(), B = dayStart(addDay(iso(dates.to || dates.from), 1), tz, cut).toISOString();
         qq = qq.or(`and(status.eq.closed,closed_at.gte.${A},closed_at.lt.${B}),and(status.neq.closed,created_at.gte.${A},created_at.lt.${B})`);
@@ -74,10 +75,9 @@ export default function Orders() {
             <SelectContent>{STATUS.map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select>
           <Select value={type} onValueChange={v => reset(() => setType(v))}><SelectTrigger className="w-full py-1.5 sm:w-40"><SelectValue /></SelectTrigger>
             <SelectContent>{TYPES.map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select>
-          {stores.length > 1 && <Select value={store} onValueChange={v => reset(() => setStore(v))}><SelectTrigger className="w-full py-1.5 sm:w-44"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem value="all">All stores</SelectItem>{stores.map(s => <SelectItem key={s.id} value={String(s.id)}>{String(s.name)}</SelectItem>)}</SelectContent></Select>}
+          {BS.filter}
           <DateRangePicker className="w-full sm:w-fit" placeholder="Business dates" value={dates} onChange={v => reset(() => setDates(v))} enableYearNavigation align="end" />
-          {(q || status !== "all" || type !== "all" || store !== "all" || dates) && <Button variant="ghost" className="py-1.5" onClick={() => reset(() => { setQ(""); setStatus("all"); setType("all"); setStore("all"); setDates(undefined); })}>Clear filters</Button>}
+          {(q || status !== "all" || type !== "all" || store !== "all" || BS.brand || dates) && <Button variant="ghost" className="py-1.5" onClick={() => reset(() => { setQ(""); setStatus("all"); setType("all"); setDates(undefined); })}>Clear filters</Button>}
         </div>
         {err && <p className="mt-4 text-sm text-red-600 dark:text-red-500">{err}</p>}
         <div className="relative mt-4 overflow-hidden overflow-x-auto">

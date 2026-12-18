@@ -1,6 +1,7 @@
 // Team → Documents: staff papers with expiry dates (files in the private "staff-docs" bucket), required documents (compliance)
 // and the onboarding checklist. Same data as the previous back office (skwyd/pages/StaffDocs.tsx): table staff_docs, settings
 // "staff_docs_settings", users.onboarding. A deleted document keeps its file, so it can be restored.
+import { useBrandStore } from "../ui/BrandStore";
 import { cx } from "@/portal/dashboard/src/lib/utils";
 import { useRef, useState } from "react";
 import { RiAddLine, RiSettings3Line } from "@remixicon/react";
@@ -31,11 +32,12 @@ let CO: string | null = null;
 const company = async () => { if (CO) return CO; const r = await sb.rpc("skwyd_company"); if (r.error || !r.data) throw r.error || new Error("no company"); return CO = r.data as string; };
 
 export default function StaffDocs() {
+  const BS = useBrandStore();
   const s = useS(["staff_docs", "users", "settings"]), del = useDeleted({ col: "staff_docs", what: "documents" });
   const [tab, setTab] = useState("expiring"), [form, setForm] = useState<Row | null | undefined>(undefined), [setOpen, setSetOpen] = useState(false), [onb, setOnb] = useState<Row | null>(null), [err, setErr] = useState("");
   if (!s) return <p className="text-sm text-gray-500">Loading…</p>;
   const st = { ...DEF, ...((s.settings.find(x => x.id === "staff_docs_settings") as any) || {}) };
-  const docs = s.staff_docs.filter(d => !d.deleted).sort((a, b) => String(a.expiresOn || "9999").localeCompare(String(b.expiresOn || "9999"))), gone = s.staff_docs.filter(d => d.deleted);
+  const docs = s.staff_docs.filter(d => !d.deleted && BS.ok(s.users.find(u => u.id === d.employeeId) || {})).sort((a, b) => String(a.expiresOn || "9999").localeCompare(String(b.expiresOn || "9999"))), gone = s.staff_docs.filter(d => d.deleted);
   const t = today(), state = (d: Row) => { if (!d.expiresOn) return "ok"; const e = d10s(d.expiresOn); return e < t ? "expired" : e <= addDays(t, +st.remindDays || 30) ? "soon" : "ok"; };
   const tag = (d: Row) => { const x = state(d), e = d.expiresOn ? dmy(d.expiresOn) : ""; return x === "expired" ? <Badge variant="error">Expired {e}</Badge> : x === "soon" ? <Badge variant="warning">Expires {e}</Badge> : e ? <Badge variant="success">Valid to {e}</Badge> : <span className="text-gray-500">No expiry</span>; };
   const emps = s.users.filter(u => live(u) && !isAdminRow(u)).sort((a, b) => String(a.name).localeCompare(String(b.name))), byId = Object.fromEntries(s.users.map(u => [u.id, u]));
@@ -49,7 +51,7 @@ export default function StaffDocs() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         {del.on ? <span /> :
           <Tabs value={tab} onValueChange={setTab}><TabsList variant="solid">{[["expiring", `Expiring & expired (${alert.length})`], ["all", "All documents"], ["compliance", "Compliance"], ["onboarding", "Onboarding"]].map(([k, l]) => <TabsTrigger key={k} value={k}>{l}</TabsTrigger>)}</TabsList></Tabs>}
-        <div className="flex flex-wrap gap-2">{!del.on && <><Button variant="secondary" className="gap-2" onClick={() => setSetOpen(true)}><RiSettings3Line className="-ml-1 size-4" aria-hidden="true" />Settings</Button>
+        <div className="flex flex-wrap gap-2">{BS.filter}{!del.on && <><Button variant="secondary" className="gap-2" onClick={() => setSetOpen(true)}><RiSettings3Line className="-ml-1 size-4" aria-hidden="true" />Settings</Button>
           <Button className="gap-2" onClick={() => setForm(null)}><RiAddLine className="-ml-1 size-4" aria-hidden="true" />Add document</Button></>}</div>
       </div>
       <Err t={err} />

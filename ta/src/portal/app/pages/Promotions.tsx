@@ -1,6 +1,7 @@
 // Marketing → Promotions: offers that apply by themselves (free delivery, order discount, buy X get Y, free item, item
 // discount, meal bundle) on a schedule. Same types, rules and "promotions" document as the old page: a two-step form
 // (Offer, then Schedule) with a preview; the form holds the whole promotion, so saving replaces it.
+import { useBrandStore } from "../ui/BrandStore";
 import { useState } from "react";
 import { RiBox3Line, RiGiftLine, RiMoneyDollarCircleLine, RiPriceTag3Line, RiStarLine, RiTruckLine } from "@remixicon/react";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -50,12 +51,13 @@ const sortHead = (title: string) => ({ column }: any) => <DataTableColumnHeader 
 const meta = (displayName: string, className = "text-left") => ({ displayName, className });
 
 export default function Promotions() {
+  const BS = useBrandStore();
   const del1 = useDeleted({ restore: r => save([{ id: r.id, deleted: false }]), what: "promotions" });
   const sets = useCol("settings"), prods = useCol("products") || [], cats = useCol("categories") || [], stores = useCol("branches") || [];
   const [form, setForm] = useState<any>(undefined), [err, setErr] = useState("");
   const list: any[] = docOf(sets, "promotions").list || [], day = bizToday(sets);
   const save = async (l: any[], whole = false) => { setErr(""); try { await putListEntries("promotions", l, whole); return true; } catch { setErr("Couldn't save. Only the owner or an admin can change promotions."); return false; } };
-  const rows = sets ? list.filter(p => !p.deleted).sort((a, b) => String(a.name).localeCompare(String(b.name))) : null;
+  const rows = sets ? list.filter(p => !p.deleted && BS.ok(p)).sort((a, b) => String(a.name).localeCompare(String(b.name))) : null;
   const columns: ColumnDef<any, any>[] = [
     { id: "name", accessorFn: p => `${p.name || ""} ${p.nameAr || ""}`, header: sortHead("Name"), cell: ({ row }) => <span className="font-medium text-gray-900 dark:text-gray-50">{row.original.name}</span>, meta: meta("Name"), enableHiding: false },
     { id: "type", accessorFn: p => typeLbl(p.type), header: sortHead("Type"), filterFn: "arrIncludesSome", meta: meta("Type") },
@@ -67,7 +69,7 @@ export default function Promotions() {
     <>
       <Head title="Promotions" desc="Offers that apply by themselves when an order qualifies: free delivery, discounts, free items and bundles." onNew={del1.on ? undefined : () => setForm(null)} label="Add promotion" view={del1.button(((sets ? list.filter(p => p.deleted) : null) || []).length)} />
       <Err t={err} />
-      <ListTable columns={del1.cols(columns)} data={del1.on ? (sets ? list.filter(p => p.deleted) : null) : rows} search="name" searchPlaceholder="Search promotions..." exportName="Promotions" empty={del1.empty("No promotions yet.")}
+      <ListTable toolbar={BS.filter} columns={del1.cols(columns)} data={del1.on ? (sets ? list.filter(p => p.deleted) : null) : rows} search="name" searchPlaceholder="Search promotions..." exportName="Promotions" empty={del1.empty("No promotions yet.")}
         onRowClick={del1.on ? del1.open : p => setForm(p)}
         filters={[{ column: "type", title: "Type", type: "checkbox", options: TYPES.map(([, l]) => ({ label: l, value: l })) },
           { column: "status", title: "Status", type: "checkbox", options: ["Active", "Scheduled", "Expired", "Inactive"].map(x => ({ label: x, value: x })) }]} />

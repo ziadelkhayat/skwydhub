@@ -22,7 +22,7 @@ export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, 
   /** returns a message when the values can't be saved (e.g. a SKU already used) */
   check?: (data: Record<string, any>, id: string | null) => string | void;
   /** after saving, with the record's id (a new record's too) */
-  onSaved?: (id: string, isNew: boolean) => void; idPrefix?: string;
+  onSaved?: (id: string, isNew: boolean, data: Record<string, any>) => void; idPrefix?: string;
   /** existing records only: a Delete button (returns a message when it can't be deleted) */
   onDelete?: (row: Row) => Promise<string | void>;
   /** the question asked before deleting (default: "Delete <name>?") */
@@ -44,7 +44,7 @@ export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, 
     const msg = check?.(data, r?.id || null); if (msg) return setErr(msg);
     setBusy(true); setErr("");
     const id = r ? r.id : newId(idPrefix || col.slice(0, 3));
-    try { await put(col, id, isNew ? { ...defaults?.data, ...data, deleted: false } : data); onClose(); onSaved?.(id, isNew); }
+    try { await put(col, id, isNew ? { ...defaults?.data, ...data, deleted: false } : data); onClose(); onSaved?.(id, isNew, data); }
     catch (e: any) { setErr(e?.message || String(e)); }
     finally { setBusy(false); }
   }

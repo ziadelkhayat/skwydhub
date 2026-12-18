@@ -1,6 +1,7 @@
 // Settings → Devices: the POS tablets, kitchen screens, notifiers and customer displays of each store, and one device's
 // page (activation code, force sync, copy settings, device settings, deactivate or delete). Same rules and saved fields
 // as the old Devices page (devices-lib).
+import { useBrandStore } from "../ui/BrandStore";
 import { RecordHead, RecordTabs } from "../ui/Record";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
@@ -32,10 +33,11 @@ const when = (s?: string) => s ? new Date(s).toLocaleString("en-GB", { day: "num
 const Dot = ({ on }: { on: boolean }) => <span className={cx("inline-block size-2 shrink-0 rounded-full", on ? "bg-emerald-500" : "bg-gray-300 dark:bg-gray-600")} aria-hidden="true" />;
 
 export function Devices() {
+  const BS = useBrandStore();
   const del1 = useDeleted({ restore: r => put("devices", r.id, { deleted: false, code: newCode(), activatedAt: null }), what: "devices" });
   const devices = useCol("devices"), stores = useCol("branches") || [], brands = useCol("brands") || [], nav = useNavigate(), [add, setAdd] = useState(false);
   const sName = (id?: string) => String(stores.find(b => b.id === id)?.name || "");
-  const rows = devices ? devices.filter(live).sort((a, b) => sName(a.branchId).localeCompare(sName(b.branchId)) || String(a.name).localeCompare(String(b.name))) : null;
+  const rows = devices ? devices.filter(live).filter(BS.ok).sort((a, b) => sName(a.branchId).localeCompare(sName(b.branchId)) || String(a.name).localeCompare(String(b.name))) : null;
   const columns: ColumnDef<Row, any>[] = [
     { id: "name", accessorFn: d => `${d.name || ""} ${d.reference || ""} ${d.code || ""}`, header: sortHead("Name"), meta: meta("Name"), enableHiding: false,
       cell: ({ row }) => <span className="flex items-center gap-2 font-medium text-gray-900 dark:text-gray-50"><Dot on={online(row.original)} />{row.original.name}</span> },
@@ -49,7 +51,7 @@ export function Devices() {
   return (
     <>
       <Head title="Devices" desc="Tablets and screens in your stores. Each one is connected with its activation code." onNew={del1.on ? undefined : () => setAdd(true)} label="Add device" view={del1.button(((devices ? devices.filter(d => d.deleted) : null) || []).length)} />
-      <ListTable columns={del1.cols(columns)} data={del1.on ? (devices ? devices.filter(d => d.deleted) : null) : rows} search="name" searchPlaceholder="Search devices..." exportName="Devices" empty={del1.empty("No devices yet.")} onRowClick={del1.on ? del1.open : d => { void nav("/settings/devices/" + d.id); }}
+      <ListTable toolbar={BS.filter} columns={del1.cols(columns)} data={del1.on ? (devices ? devices.filter(d => d.deleted) : null) : rows} search="name" searchPlaceholder="Search devices..." exportName="Devices" empty={del1.empty("No devices yet.")} onRowClick={del1.on ? del1.open : d => { void nav("/settings/devices/" + d.id); }}
         filters={[{ column: "type", title: "Type", type: "checkbox", options: DEV_TYPES.map(([, l]) => ({ label: l, value: l })) },
           { column: "store", title: "Store", type: "checkbox", options: stores.filter(live).map(b => ({ label: String(b.name), value: String(b.name) })) },
           { column: "used", title: "Status", type: "checkbox", options: ["In use", "Not activated"].map(x => ({ label: x, value: x })) }]} />
