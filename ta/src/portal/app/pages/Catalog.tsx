@@ -4,7 +4,6 @@ import { useBrandStore } from "../ui/BrandStore";
 import { Thumb } from "../ui/Photo";
 import { useState } from "react";
 import { Link, Outlet, useLocation, useNavigate, useSearchParams } from "react-router";
-import { Tabs, TabsList, TabsTrigger } from "@/portal/insights/src/components/Tabs";
 import { RiAddLine, RiArrowRightSLine } from "@remixicon/react";
 import { cx } from "@/portal/dashboard/src/lib/utils";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -140,49 +139,15 @@ export function Categories() {
   );
 }
 
-/** Catalog → Modifiers: two tabs, the modifiers and every modifier option */
 export function Modifiers() {
-  const [sp, setSp] = useSearchParams(), tab = sp.get("view") === "options" ? "options" : "modifiers";
-  return (
-    <>
-      <Tabs value={tab} onValueChange={v => setSp(v === "options" ? { view: "options" } : {}, { replace: true })} className="mb-6">
-        <TabsList variant="solid"><TabsTrigger value="modifiers">Modifiers</TabsTrigger><TabsTrigger value="options">Modifier options</TabsTrigger></TabsList>
-      </Tabs>
-      {tab === "options" ? <ModOptions /> : <ModList />}
-    </>);
-}
-
-function ModOptions() {
-  const del6 = useDeleted({ col: "modifier_options", what: "modifier options" });
-  const opts = useCol("modifier_options"), mods = useCol("modifiers") || [], groups = useCol("tax_groups") || [], nav = useNavigate();
-  const modName = (id: string) => String(mods.find(m => m.id === id)?.name || "—");
-  const rows = opts ? opts.filter(o => live(o) && mods.some(m => m.id === o.modifierId && live(m))) : null;
-  const tg = (gid: string) => String(groups.find(g => g.id === gid)?.name || "—");
-  const columns: ColumnDef<Row, any>[] = [
-    { id: "name", accessorFn: r => `${r.name || ""} ${r.nameAr || ""} ${r.sku || ""}`, header: sortHead("Name"), cell: ({ row }) => nameImg(row.original), meta: meta("Name"), enableHiding: false },
-    { id: "modifier", accessorFn: r => modName(r.modifierId), header: sortHead("Modifier"), filterFn: "arrIncludesSome", meta: meta("Modifier") },
-    { id: "price", accessorFn: r => +r.price || 0, header: sortHead("Price"), cell: ({ getValue }) => getValue() ? <span className="tabular-nums">{money(getValue())}</span> : <Badge variant="neutral">Free</Badge>, meta: meta("Price", "text-right") },
-    { id: "sku", accessorFn: r => r.sku || "", header: sortHead("SKU"), meta: meta("SKU") },
-    { id: "tax", accessorFn: r => tg(r.taxGroup), header: sortHead("Tax group"), meta: meta("Tax group") },
-  ];
-  return (
-    <>
-      <Head title="Modifier options" desc="Every option of every modifier. Open one for its price, ingredients, allergens and tags; add options from a modifier's page." view={del6.button(((opts ? opts.filter(o => o.deleted) : null) || []).length)} />
-      <ListTable columns={del6.cols(columns)} data={del6.on ? (opts ? opts.filter(o => o.deleted) : null) : rows} search="name" searchPlaceholder="Search options..." exportName="Modifier options"
-        filters={[{ column: "modifier", title: "Modifier", type: "checkbox", options: mods.filter(live).sort((a, b) => String(a.name).localeCompare(String(b.name))).map(m => ({ label: String(m.name), value: String(m.name) })) }]}
-        onRowClick={del6.on ? del6.open : r => nav("/catalog/options/" + r.id)} empty={del6.empty("No modifier options yet.")} />
-    </>);
-}
-
-function ModList() {
   const del4 = useDeleted({ col: "modifiers", what: "modifiers" });
   const mods = useCol("modifiers"), opts = useCol("modifier_options") || [], items = useCol("products") || [], nav = useNavigate();
   const [edit, setEdit] = useState<Row | "new" | null>(null);
   const rows = mods ? mods.filter(live) : null;
   const columns: ColumnDef<Row, any>[] = [
     { id: "name", accessorFn: r => `${r.name || ""} ${r.nameAr || ""}`, header: sortHead("Name"), cell: ({ row }) => name(row.original), meta: meta("Name"), enableHiding: false },
-    { id: "options", accessorFn: r => opts.filter(o => live(o) && o.modifierId === r.id).map(o => o.name).join(", "), header: sortHead("Options"),
-      cell: ({ getValue }) => <span className="block max-w-md truncate">{getValue() || "—"}</span>, meta: meta("Options") },
+    { id: "options", accessorFn: r => opts.filter(o => live(o) && o.modifierId === r.id).length, header: sortHead("Options"), meta: meta("Options", "text-right"),
+      cell: ({ row, getValue }) => <Link to={"/catalog/modifiers/" + row.original.id} onClick={e => e.stopPropagation()} className="whitespace-nowrap text-blue-600 hover:underline dark:text-blue-500">{getValue()} {getValue() === 1 ? "Option" : "Options"}</Link> },
     { id: "items", accessorFn: r => items.filter(p => live(p) && (p.modifiers || []).some((l: any) => l.modifierId === r.id)).length, header: sortHead("Linked items"), meta: meta("Linked items", "text-right"),
       cell: ({ row, getValue }) => <Link to={"/catalog/items?modifier=" + row.original.id} onClick={e => e.stopPropagation()} className="whitespace-nowrap text-blue-600 hover:underline dark:text-blue-500">{getValue()} {getValue() === 1 ? "Item" : "Items"}</Link> },
   ];

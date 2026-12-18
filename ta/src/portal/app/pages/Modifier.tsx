@@ -1,5 +1,6 @@
 // One modifier (Catalog → Modifiers → a row): its options (price, SKU, tax group, costing), each added or changed in the
 // drawer, and the items that use it. Options are modifier_options rows with modifierId, as the old back office saved them.
+import { RiAddLine } from "@remixicon/react";
 import { RecordHead, RecordTabs } from "../ui/Record";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -39,12 +40,12 @@ export default function Modifier() {
   return (
     <>
       <RecordHead back="/catalog/modifiers" backLabel="Modifiers" noImage title={m.name} sub={[m.nameAr, m.reference].filter(Boolean).join(" · ") || "Modifier"}
-        actions={<Button onClick={() => setOpt("new")}>Add option</Button>}
         onEdit={() => setEdit(true)}
         stats={[["Options", String((rows || []).length)], ["Free", String((rows || []).filter(o => !+o.price).length)], ["Used by", `${linked.length} item${linked.length === 1 ? "" : "s"}`]]} />
       <RecordTabs tabs={[
         { key: "options", label: "Options", n: (rows || []).length, node: <section>
-          <p className="mb-4 text-sm text-gray-500">What the cashier can pick. An option with no price is free.</p>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-gray-500">What the cashier can pick. An option with no price is free.</p>
+            {!del1.on && <Button className="gap-2" onClick={() => setOpt("new")}><RiAddLine className="-ml-1 size-4" aria-hidden="true" />Add option</Button>}</div>
           <div className="mb-4">{del1.button(((options ? options.filter(o => o.deleted && o.modifierId === m.id) : null) || []).length)}</div>
           <ListTable columns={del1.cols(columns)} data={del1.on ? (options ? options.filter(o => o.deleted && o.modifierId === m.id) : null) : rows} search="name" searchPlaceholder="Search options..." exportName={`${m.name} options`} onRowClick={del1.on ? del1.open : r => nav("/catalog/options/" + r.id)} empty={del1.empty("No options yet. Add the first one.")} /></section> },
         { key: "items", label: "Used by", n: linked.length, node: <section>

@@ -13,7 +13,9 @@ import { Label } from "@/portal/dashboard/src/components/Label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/portal/dashboard/src/components/Select";
 import { Switch } from "@/portal/dashboard/src/components/Switch";
 
-export type Field = { k: string; l: string; t?: "text" | "number" | "select" | "switch" | "list" | "multi" | "textarea" | "image"; req?: boolean; opts?: [string, string][]; ph?: string; help?: string };
+export type Field = { k: string; l: string; t?: "text" | "number" | "select" | "switch" | "list" | "multi" | "textarea" | "image"; req?: boolean; opts?: [string, string][]; ph?: string; help?: string;
+  /** shown only when this answers true for the values typed so far */
+  showIf?: (v: Record<string, any>) => boolean };
 
 export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, check, onSaved, idPrefix, onDelete, deleteText }: {
   col: string; row: Row | "new" | null; fields: Field[]; title: string; onClose: () => void; extra?: React.ReactNode;
@@ -66,7 +68,7 @@ export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, 
           </DrawerHeader>
           <DrawerBody>
             <form id="edit-form" noValidate onSubmit={e => { e.preventDefault(); void save(); }} className="flex flex-col gap-y-5">
-              {fields.map(f => (
+              {fields.filter(f => !f.showIf || f.showIf(v)).map(f => (
                 <div key={f.k} className={f.t === "switch" ? "flex items-center justify-between gap-4" : "flex flex-col space-y-2"}>
                   <Label htmlFor={"f-" + f.k} className="font-medium">{f.l}{f.req && <span className="text-red-600 dark:text-red-500"> *</span>}</Label>
                   {f.t === "switch" ? <Switch id={"f-" + f.k} checked={v[f.k] !== false} onCheckedChange={x => set(f.k, x)} />

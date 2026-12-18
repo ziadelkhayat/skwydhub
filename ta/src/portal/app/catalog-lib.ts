@@ -17,7 +17,7 @@ export const itemFields = (cats: Row[], groups: Row[]): Field[] => [
   { k: "price", l: "Price", t: "number", ph: "0.00" },
   { k: "taxGroup", l: "Tax group", t: "select", opts: tgOpts(groups) },
   { k: "costingMethod", l: "Costing", t: "select", req: true, opts: [["ingredients", "From ingredients"], ["fixed", "Fixed cost"]] },
-  { k: "cost", l: "Fixed cost", t: "number", ph: "0.00", help: "Used only when costing is a fixed cost." },
+  { k: "cost", l: "Fixed cost", t: "number", ph: "0.00", showIf: v => v.costingMethod === "fixed" },
   { k: "sku", l: "SKU", req: true }, { k: "barcode", l: "Barcode" },
   { k: "description", l: "Description", t: "textarea" }, { k: "descriptionAr", l: "Description localized", t: "textarea" },
 ];
@@ -35,7 +35,7 @@ export const optionFields = (groups: Row[]): Field[] => [
   { k: "price", l: "Price", t: "number", ph: "0.00", help: "Leave 0 for a free option." },
   { k: "taxGroup", l: "Tax group", t: "select", opts: tgOpts(groups) },
   { k: "costingMethod", l: "Costing", t: "select", req: true, opts: [["ingredients", "From ingredients"], ["fixed", "Fixed cost"]] },
-  { k: "cost", l: "Fixed cost", t: "number", ph: "0.00", help: "Used only when costing is a fixed cost." },
+  { k: "cost", l: "Fixed cost", t: "number", ph: "0.00", showIf: v => v.costingMethod === "fixed" },
   { k: "sku", l: "SKU", req: true },
 ];
 export const variantSetFields: Field[] = [{ k: "name", l: "Name", req: true, ph: "e.g. Size" }, { k: "nameAr", l: "Name localized" },
