@@ -11,7 +11,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { useBrandStore } from "./BrandStore";
 import type { PanelField, PanelValues } from "./filter-lib";
 
-export function FilterPanel<T>({ fields, values, onApply, bs }: { fields: PanelField<T>[]; values: PanelValues; onApply: (v: PanelValues) => void; bs?: ReturnType<typeof useBrandStore> }) {
+// Brand shows only when the account has several brands; Store only when the list's records belong to stores
+// (scope "both") and there are several stores. Catalog, gift cards and the stores list are by brand only.
+export function FilterPanel<T>({ fields, values, onApply, bs, scope = "both" }: { fields: PanelField<T>[]; values: PanelValues; onApply: (v: PanelValues) => void; bs?: ReturnType<typeof useBrandStore>; scope?: "brand" | "both" }) {
+  const showB = !!bs?.many.brands, showS = !!bs && scope === "both" && bs.many.stores;
   const [open, setOpen] = useState(false), [d, setD] = useState<PanelValues>({}), [bd, setBd] = useState(""), [st, setSt] = useState("");
   const n = Object.values(values).filter(v => Array.isArray(v) ? v.length : !!v).length + (bs?.brand ? 1 : 0) + (bs?.store ? 1 : 0);
   const show = (o: boolean) => { if (o) { setD(values); setBd(bs?.brand || ""); setSt(bs?.store || ""); } setOpen(o); };
@@ -22,10 +25,10 @@ export function FilterPanel<T>({ fields, values, onApply, bs }: { fields: PanelF
       <DrawerContent className="sm:max-w-md">
         <DrawerHeader><DrawerTitle>Filter</DrawerTitle></DrawerHeader>
         <DrawerBody className="-mx-6 space-y-5 overflow-y-auto px-6">
-          {bs && <div className="space-y-2"><Label className="font-medium">Brand</Label>
+          {bs && showB && <div className="space-y-2"><Label className="font-medium">Brand</Label>
             <Select value={bd || "all"} onValueChange={v => { const x = v === "all" ? "" : v; setBd(x); if (st && !bs.storeOpts(x).some(o => o[0] === st)) setSt(""); }}><SelectTrigger aria-label="Brand"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="all">All brands</SelectItem>{bs.brandOpts.map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select></div>}
-          {bs && <div className="space-y-2"><Label className="font-medium">Store</Label>
+          {bs && showS && <div className="space-y-2"><Label className="font-medium">Store</Label>
             <Select value={st || "all"} onValueChange={v => setSt(v === "all" ? "" : v)}><SelectTrigger aria-label="Store"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="all">All stores</SelectItem>{bs.storeOpts(bd).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select></div>}
           {fields.map(f => <div key={f.id} className="space-y-2"><Label htmlFor={"pf-" + f.id} className="font-medium">{f.label}</Label>

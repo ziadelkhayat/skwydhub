@@ -19,7 +19,7 @@ const NUTR: [string, string, string][] = [["calories", "Calories", "kcal"], ["fa
 
 /** type: "product" for items and combos, "option" for modifier options (as the old back office named them) */
 /** tags are made in Settings → Tags; here they are only picked from that list */
-export function Tags({ type, rec }: { type: "product" | "option"; rec: Row }) {
+export function Tags({ type, rec }: { type: "product" | "option" | "branch"; rec: Row }) {
   const settings = useCol("settings") || [], [err, setErr] = useState("");
   const doc: any = settings.find(x => x.id === "tags") || {}, all: any[] = doc.list || [], list = all.filter(t => t.type === type && !t.deleted);
   const mine: string[] = (((doc.on || {})[type] || {})[rec.id] || []).filter((t: string) => list.some(x => x.id === t));

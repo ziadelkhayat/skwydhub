@@ -365,7 +365,7 @@ export function GiftCards() {
       <Head title="Gift cards" desc="Cards customers buy and later pay with. They're sold as items; their sales don't count in sales reports." onNew={del3.on ? undefined : () => setForm(null)} label="Add gift card"
         view={del3.button(((sets ? list.filter(g => g.deleted) : null) || []).length)} extra={<>{<>{<Button variant="secondary" onClick={() => setCheck(true)}>Check balance</Button>}</>}</>} />
       <Err t={err} />
-      <ListTable bs={BS} columns={del3.cols(columns)} data={del3.on ? (sets ? list.filter(g => g.deleted) : null) : rows} search="name" searchPlaceholder="Search gift cards..." exportName="Gift cards" empty={del3.empty("No gift cards yet.")} onRowClick={del3.on ? del3.open : g => setForm(g)} />
+      <ListTable bs={BS} bsScope="brand" columns={del3.cols(columns)} data={del3.on ? (sets ? list.filter(g => g.deleted) : null) : rows} search="name" searchPlaceholder="Search gift cards..." exportName="Gift cards" empty={del3.empty("No gift cards yet.")} onRowClick={del3.on ? del3.open : g => setForm(g)} />
       {form !== undefined && <GiftForm g={form} list={list} cats={catOpts} save={save} onClose={() => setForm(undefined)} />}
       {check && <GiftCheck onClose={() => setCheck(false)} />}
     </>

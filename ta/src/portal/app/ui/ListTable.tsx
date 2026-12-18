@@ -22,11 +22,13 @@ export type ListFilter = { column: string; title: string; type: "select" | "chec
 
 const NO_FILTERS: ListFilter[] = [];
 
-export function ListTable<T>({ columns, data, search, searchPlaceholder = "Search...", filters = NO_FILTERS, onRowClick, empty = "No results.", exportName, pageSize = 20, subRows, initialFilters, toolbar, panel, bs, io }: {
+export function ListTable<T>({ columns, data, search, searchPlaceholder = "Search...", filters = NO_FILTERS, onRowClick, empty = "No results.", exportName, pageSize = 20, subRows, initialFilters, toolbar, panel, bs, bsScope, io }: {
   columns: ColumnDef<T, any>[]; data: T[] | null; search?: string; searchPlaceholder?: string; filters?: ListFilter[];
   onRowClick?: (row: T) => void; empty?: string; exportName?: string; pageSize?: number;
   /** Foodics-style import and export (the export then uses the import template's columns) */
   io?: IO;
+  /** "brand": the records belong to a brand, not to stores (no Store filter) */
+  bsScope?: "brand" | "both";
   /** rows shown under a row when it is opened (an item's variants); search also finds them */
   subRows?: (row: T) => T[] | undefined;
   /** filters already set when the list opens (e.g. one category, from a link) */
@@ -73,7 +75,7 @@ export function ListTable<T>({ columns, data, search, searchPlaceholder = "Searc
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
         <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center">
           {toolbar}
-          {(fields.length > 0 || bs) && <FilterPanel fields={fields} values={pv} onApply={setPv} bs={bs} />}
+          {(fields.length > 0 || bs?.many.brands || (bsScope !== "brand" && bs?.many.stores)) && <FilterPanel fields={fields} values={pv} onApply={setPv} bs={bs} scope={bsScope} />}
           {search && <Searchbar type="search" placeholder={searchPlaceholder} value={term} onChange={e => { setTerm(e.target.value); setSearch(e.target.value); }} className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" />}
           {isFiltered && <Button variant="ghost" onClick={() => { table.resetColumnFilters(); setTerm(""); }} className="border border-gray-200 px-2 font-semibold text-blue-600 sm:border-none sm:py-1 dark:border-gray-800 dark:text-blue-500">Clear filters</Button>}
         </div>

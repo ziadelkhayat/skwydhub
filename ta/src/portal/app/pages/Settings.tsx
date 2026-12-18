@@ -1,4 +1,5 @@
 // Settings, as the Tremor Dashboard template's Settings: General (the business), Stores, Users, Taxes and Payment methods.
+import { useNavigate } from "react-router";
 import { useBrandStore } from "../ui/BrandStore";
 import { useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -79,7 +80,7 @@ export function General() {
 
 export function Stores() {
   const BS = useBrandStore();
-  const stores = useCol("branches"), brands = useCol("brands") || [];
+  const stores = useCol("branches"), brands = useCol("brands") || [], nav = useNavigate();
   const [edit, setEdit] = useState<Row | "new" | null>(null);
   const rows = stores ? stores.filter(s => live(s) && !s.settings?.deletedAt && (BS.store ? s.id === BS.store : BS.ok({ brandId: s.brandId }))) : null;
   const columns: ColumnDef<Row, any>[] = [
@@ -95,7 +96,7 @@ export function Stores() {
   return (
     <>
       <Head title="Stores" desc="Your stores. New stores are added with a new subscription seat." />
-      <ListTable bs={BS} columns={columns} data={rows} search="name" searchPlaceholder="Search stores..." exportName="Stores" onRowClick={setEdit} empty="No stores yet." />
+      <ListTable bs={BS} bsScope="brand" columns={columns} data={rows} search="name" searchPlaceholder="Search stores..." exportName="Stores" onRowClick={r => { void nav("/settings/stores/" + r.id); }} empty="No stores yet." />
       <EditDrawer col="branches" row={edit} fields={fields} title="Store" onClose={() => setEdit(null)} />
     </>
   );

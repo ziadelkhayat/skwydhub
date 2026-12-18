@@ -5,11 +5,10 @@ import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { useTheme } from "next-themes";
 import {
   RiArchive2Line, RiCustomerService2Line, RiMegaphoneLine, RiStore2Line, RiBarChartBoxLine, RiBookOpenLine, RiComputerLine, RiGroupLine, RiHome2Line, RiLayoutGridLine, RiLogoutBoxRLine,
-  RiMenuLine, RiMoonLine, RiMore2Fill, RiSettings5Line, RiShoppingBag3Line, RiSunLine, RiGlobalLine, RiApps2Line, RiTeamLine, RiCalendarEventLine, RiUserLine, RiBankCardLine,
+  RiMoonLine, RiMore2Fill, RiSettings5Line, RiShoppingBag3Line, RiSunLine, RiGlobalLine, RiApps2Line, RiTeamLine, RiCalendarEventLine, RiUserLine, RiBankCardLine,
 } from "@remixicon/react";
 import { useAuth } from "@/lib/auth-context";
 import { Button } from "@/portal/dashboard/src/components/Button";
-import { Drawer, DrawerBody, DrawerClose, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/portal/dashboard/src/components/Drawer";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem,
   DropdownMenuSeparator, DropdownMenuSubMenu, DropdownMenuSubMenuContent, DropdownMenuSubMenuTrigger, DropdownMenuTrigger,
@@ -131,38 +130,19 @@ function Me({ compact }: { compact?: boolean }) {
 }
 
 export default function Frame() {
-  const { co } = useBiz();
   return (
     <div className="font-inter min-h-dvh overflow-y-scroll scroll-auto antialiased selection:bg-blue-100 selection:text-blue-700 dark:bg-gray-950">
       <div className="mx-auto max-w-(--breakpoint-2xl)">
-        {/* sidebar (lg+) */}
-        <nav className="hidden lg:fixed lg:inset-y-0 lg:z-50 lg:flex lg:w-72 lg:flex-col">
-          <aside className="flex grow flex-col gap-y-6 overflow-y-auto border-r border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-950">
+        {/* sidebar: always shown and fixed on the left, at every screen size (as Foodics) */}
+        <nav className="fixed inset-y-0 z-50 flex w-40 flex-col sm:w-56 lg:w-72">
+          <aside className="flex grow flex-col gap-y-5 overflow-y-auto border-r border-gray-200 bg-white p-2 sm:p-4 dark:border-gray-800 dark:bg-gray-950">
             <Business />
             <NavList />
             <div className="mt-auto"><Me /></div>
           </aside>
         </nav>
-        {/* top bar (xs-lg) */}
-        <div className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between border-b border-gray-200 bg-white px-2 shadow-xs sm:gap-x-6 sm:px-4 lg:hidden dark:border-gray-800 dark:bg-gray-950">
-          <div className="min-w-0 flex-1"><Business /></div>
-          <div className="flex items-center gap-1 sm:gap-2">
-            <Me compact />
-            <Drawer>
-              <DrawerTrigger asChild>
-                <Button variant="ghost" aria-label="open sidebar" className="group flex items-center rounded-md p-2 text-sm font-medium hover:bg-gray-100 data-[state=open]:bg-gray-100 data-[state=open]:bg-gray-400/10 dark:hover:bg-gray-400/10">
-                  <RiMenuLine className="size-6 shrink-0 sm:size-5" aria-hidden="true" />
-                </Button>
-              </DrawerTrigger>
-              <DrawerContent className="left-2 right-auto w-[85vw] max-w-sm max-sm:inset-x-auto max-sm:left-2 sm:left-2 sm:right-auto data-[state=closed]:animate-menuOut data-[state=open]:animate-menuIn">
-                <DrawerHeader><DrawerTitle>{String(co.name || "Skwyd Hub")}</DrawerTitle></DrawerHeader>
-                <DrawerBody><NavList mobile wrap={el => <DrawerClose asChild>{el}</DrawerClose>} /></DrawerBody>
-              </DrawerContent>
-            </Drawer>
-          </div>
-        </div>
-        <main className="lg:pl-72">
-          <div className="p-4 sm:px-6 sm:pb-10 sm:pt-10 lg:px-10 lg:pt-7"><Outlet /></div>
+        <main className="pl-40 sm:pl-56 lg:pl-72">
+          <div className="min-w-0 p-3 sm:px-6 sm:pb-10 sm:pt-7 lg:px-10"><Outlet /></div>
         </main>
       </div>
     </div>

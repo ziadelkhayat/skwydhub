@@ -82,7 +82,7 @@ export function RecordHead({ back, backLabel, image, noImage, title, deleted, su
           </DropdownMenu>}
         </div>
         {actions && <div className="flex gap-2 px-4 pb-4 sm:hidden [&>*]:flex-1">{actions}</div>}
-        {stats && stats.length > 0 && <dl className="grid grid-cols-3 gap-2 border-t border-gray-200 p-3 sm:gap-3 sm:p-4 dark:border-gray-800">
+        {stats && stats.length > 0 && <dl className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-2 border-t border-gray-200 p-3 sm:gap-3 sm:p-4 dark:border-gray-800">
           {stats.map(([l, v]) => <div key={l} className="min-w-0 rounded-md bg-gray-50 px-3 py-2 dark:bg-gray-900"><dt className="truncate text-xs text-gray-500">{l}</dt><dd className="mt-0.5 break-words text-sm font-semibold tabular-nums text-gray-900 sm:text-lg dark:text-gray-50">{v}</dd></div>)}</dl>}
       </Card>
     </>);
