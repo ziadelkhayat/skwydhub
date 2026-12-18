@@ -19,9 +19,13 @@ export function ListTable<T>({ columns, data, search, searchPlaceholder = "Searc
   columns: ColumnDef<T, any>[]; data: T[] | null; search?: string; searchPlaceholder?: string; filters?: ListFilter[];
   onRowClick?: (row: T) => void; empty?: string; exportName?: string; pageSize?: number;
 }) {
+  // TanStack keeps each row's cell values until the data array changes; columns that read other data (a role's users,
+  // a modifier's items) change with the columns, so a new copy of the rows is made whenever either changes
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- columns is a real dependency: it invalidates the cached cell values
+  const rows = React.useMemo(() => [...(data || [])], [data, columns]);
   // oxlint-disable-next-line react/incompatible-library -- TanStack Table: React Compiler leaves this component alone, as intended
   const table = useReactTable({
-    data: data || [], columns, initialState: { pagination: { pageIndex: 0, pageSize } },
+    data: rows, columns, initialState: { pagination: { pageIndex: 0, pageSize } },
     getFilteredRowModel: getFilteredRowModel(), getPaginationRowModel: getPaginationRowModel(), getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel(),
   });
   const [term, setTerm] = React.useState("");

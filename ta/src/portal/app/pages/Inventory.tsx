@@ -19,7 +19,7 @@ const q = (v: unknown) => v == null || v === "" ? "—" : (+v || 0).toLocaleStri
 
 export const InventoryLayout = () => <Section title="Inventory" tabs={[["/inventory/items", "Items"], ["/inventory/stock", "Stock"],
   ["/inventory/purchase-orders", "Purchasing", ["/inventory/po"]], ["/inventory/transfers", "Transfers", ["/inventory/transfer-orders"]], ["/inventory/production", "Production"],
-  ["/inventory/inventory-count", "Counts", ["/inventory/spot-check", "/inventory/count-sheets"]], ["/inventory/quantity-adjustments", "Adjustments", ["/inventory/cost-adjustments"]]]} />;
+  ["/inventory/inventory-count", "Counts", ["/inventory/spot-check", "/inventory/count-sheets"]], ["/inventory/quantity-adjustments", "Adjustments", ["/inventory/cost-adjustments"]], ["/inventory/suppliers", "Suppliers"], ["/inventory/warehouses", "Warehouses"]]} />;
 
 export function InvItems() {
   const items = useCol("inv_items"), cats = useCol("inv_categories") || [];

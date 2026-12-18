@@ -2,6 +2,8 @@
 // at the bottom; it saves through the shared data layer (lib/db put), so lists update by themselves.
 import { useState } from "react";
 import { newId, put, type Row } from "@/lib/db";
+import { Textarea } from "@/portal/insights/src/components/Textarea";
+import { CheckList } from "./Form";
 import { Button } from "@/portal/dashboard/src/components/Button";
 import { Drawer, DrawerBody, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/portal/dashboard/src/components/Drawer";
 import { Input } from "@/portal/dashboard/src/components/Input";
@@ -9,7 +11,7 @@ import { Label } from "@/portal/dashboard/src/components/Label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/portal/dashboard/src/components/Select";
 import { Switch } from "@/portal/dashboard/src/components/Switch";
 
-export type Field = { k: string; l: string; t?: "text" | "number" | "select" | "switch" | "list"; req?: boolean; opts?: [string, string][]; ph?: string; help?: string };
+export type Field = { k: string; l: string; t?: "text" | "number" | "select" | "switch" | "list" | "multi" | "textarea"; req?: boolean; opts?: [string, string][]; ph?: string; help?: string };
 
 export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, check, onSaved, idPrefix, onDelete }: {
   col: string; row: Row | "new" | null; fields: Field[]; title: string; onClose: () => void; extra?: React.ReactNode;
@@ -23,14 +25,14 @@ export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, 
   onDelete?: (row: Row) => Promise<string | void>;
 }) {
   const isNew = row === "new", r = row && row !== "new" ? row : null;
-  const init = () => Object.fromEntries(fields.map(f => { const x = r ? r[f.k] ?? (f.t === "switch" ? true : "") : defaults?.values?.[f.k] ?? (f.t === "switch" ? true : ""); return [f.k, f.t === "list" && Array.isArray(x) ? x.join(", ") : x]; }));
+  const init = () => Object.fromEntries(fields.map(f => { const x = r ? r[f.k] ?? (f.t === "switch" ? true : "") : defaults?.values?.[f.k] ?? (f.t === "switch" ? true : ""); return [f.k, f.t === "list" && Array.isArray(x) ? x.join(", ") : f.t === "multi" ? (Array.isArray(x) ? x : []) : x]; }));
   const [v, setV] = useState<Record<string, any>>(init), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const key = r?.id || (isNew ? "new" : ""), [seen, setSeen] = useState(key);
   if (key !== seen) { setSeen(key); setV(init()); setErr(""); }
   const set = (k: string, x: any) => setV(o => ({ ...o, [k]: x }));
 
   async function save() {
-    const miss = fields.find(f => f.req && (v[f.k] === "" || v[f.k] == null || (f.t === "list" && !String(v[f.k]).split(",").some(x => x.trim()))));
+    const miss = fields.find(f => f.req && (v[f.k] === "" || v[f.k] == null || (f.t === "list" && !String(v[f.k]).split(",").some(x => x.trim())) || (f.t === "multi" && !(v[f.k] || []).length)));
     if (miss) return setErr(`${miss.l} is required.`);
     const data: Record<string, any> = {};
     for (const f of fields) data[f.k] = f.t === "number" ? (v[f.k] === "" ? null : +v[f.k]) : f.t === "select" && (v[f.k] === "__none" || v[f.k] === "") ? null
@@ -69,6 +71,8 @@ export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, 
                         <SelectTrigger id={"f-" + f.k}><SelectValue /></SelectTrigger>
                         <SelectContent><SelectItem value="__none">None</SelectItem>{(f.opts || []).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
                       </Select>)
+                    : f.t === "multi" ? <CheckList opts={f.opts || []} value={v[f.k] || []} onChange={x => set(f.k, x)} />
+                    : f.t === "textarea" ? <Textarea id={"f-" + f.k} rows={3} placeholder={f.ph} value={v[f.k] ?? ""} onChange={e => set(f.k, e.target.value)} />
                     : <Input id={"f-" + f.k} type={f.t === "number" ? "number" : "text"} inputMode={f.t === "number" ? "decimal" : undefined} min={f.t === "number" ? 0 : undefined} step="any"
                         placeholder={f.ph} value={v[f.k] ?? ""} onChange={e => set(f.k, e.target.value)} />}
                   {f.t === "list" && <p className="text-xs text-gray-500 dark:text-gray-500">Separate them with commas.</p>}

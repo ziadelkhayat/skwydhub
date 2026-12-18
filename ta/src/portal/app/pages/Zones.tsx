@@ -55,7 +55,7 @@ export default function Zones() {
       <Err t={err} />
       <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search zones..." exportName="Delivery zones" empty={del ? "No deleted zones." : "No delivery zones yet."}
         onRowClick={del ? undefined : setEdit} filters={[{ column: "store", title: "Store", type: "checkbox", options: stores.filter(live).map(b => ({ label: String(b.name), value: String(b.name) })) }]} />
-      {edit !== undefined && zones && <ZoneForm z={edit} zones={zones} stores={stores} color={color} onClose={() => setEdit(undefined)} />}
+      {edit !== undefined && zones && <ZoneForm z={edit} zones={zones} stores={stores} color={color} charges={charges} dmap={dmap} onClose={() => setEdit(undefined)} />}
     </>
   );
 }
@@ -85,7 +85,10 @@ function Overview({ zones, sName, color, onOpen }: { zones: Row[]; sName: (id?: 
   );
 }
 
-function ZoneForm({ z, zones, stores, color, onClose }: { z: Row | null; zones: Row[]; stores: Row[]; color: (id?: string) => string; onClose: () => void }) {
+// only fixed-amount charges that apply to delivery orders alone can be a delivery charge (as the old Delivery Charges page)
+const dcCharges = (charges: Row[]) => charges.filter(c => live(c) && c.active !== false && (c.type || "fixed") === "fixed" && (c.orderTypes || []).length && c.orderTypes.every((t: string) => t === "delivery"));
+function ZoneForm({ z, zones, stores, color, charges, dmap, onClose }: { z: Row | null; zones: Row[]; stores: Row[]; color: (id?: string) => string; charges: Row[]; dmap: Record<string, string>; onClose: () => void }) {
+  const [charge, setCharge] = useState(z ? dmap[z.id] || "" : "");
   const [v, setV] = useState({ name: String(z?.name || ""), branchId: String(z?.branchId || ""), minOrder: z?.minOrder == null ? "" : String(z.minOrder), eta: z?.eta == null ? "" : String(z.eta), active: z?.active !== false });
   const [pts, setPts] = useState<[number, number][]>((z?.polygon || []).map((p: number[]) => [p[0], p[1]]));
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false), set = (k: string, x: any) => setV(p => ({ ...p, [k]: x }));
@@ -97,7 +100,10 @@ function ZoneForm({ z, zones, stores, color, onClose }: { z: Row | null; zones: 
     if (hit.length && !confirm(`This zone overlaps ${hit.map(o => o.name).join(", ")}. An address in both goes to the smaller zone (its store, fee and minimum order).\n\nSave anyway?`)) return;
     setBusy(true); setErr("");
     try {
-      await put("zones", z?.id || newId("zone"), { name: v.name.trim(), branchId: v.branchId, minOrder: v.minOrder === "" ? null : +v.minOrder, eta: v.eta === "" ? null : +v.eta, active: v.active, polygon: pts.map(p => [+p[0].toFixed(6), +p[1].toFixed(6)]) });
+      const zid = z?.id || newId("zone"), c = charges.find(x => x.id === charge);
+      // the zone's delivery fee is its delivery charge's amount (settings "dcharges" maps zones to charges)
+      await put("zones", zid, { name: v.name.trim(), branchId: v.branchId, minOrder: v.minOrder === "" ? null : +v.minOrder, eta: v.eta === "" ? null : +v.eta, active: v.active, polygon: pts.map(p => [+p[0].toFixed(6), +p[1].toFixed(6)]), fee: c ? +c.value || 0 : 0 });
+      if ((dmap[zid] || "") !== charge) { const map = { ...dmap }; if (c) map[zid] = c.id; else delete map[zid]; await put("settings", "dcharges", { map }); }
       onClose();
     } catch (e: any) { setErr(e?.message || "Couldn't save."); }
     setBusy(false);
@@ -113,6 +119,9 @@ function ZoneForm({ z, zones, stores, color, onClose }: { z: Row | null; zones: 
               <SelectContent>{stores.filter(b => live(b) && b.active !== false).map(b => <SelectItem key={b.id} value={b.id}>{String(b.name)}</SelectItem>)}</SelectContent></Select></Fld>
             <Fld id="z-m" l={`Minimum order (${sym()})`}><Input id="z-m" type="number" min={0} step="any" value={v.minOrder} onChange={e => set("minOrder", e.target.value)} /></Fld>
             <Fld id="z-e" l="Delivery time (minutes)"><Input id="z-e" type="number" min={0} value={v.eta} onChange={e => set("eta", e.target.value)} /></Fld>
+            <Fld id="z-c" l="Delivery charge" full help={dcCharges(charges).length ? "The fee customers pay for delivery here. Web ordering and call center orders use it." : "Add a fixed-amount charge for Delivery only in Settings → Charges to set a fee."}>
+              <Select value={charge || "__none"} onValueChange={x => setCharge(x === "__none" ? "" : x)}><SelectTrigger id="z-c"><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="__none">No charge (free delivery)</SelectItem>{dcCharges(charges).map(c => <SelectItem key={c.id} value={c.id}>{String(c.name)} · {money(+c.value || 0)}</SelectItem>)}</SelectContent></Select></Fld>
             <Label className="flex items-center gap-3 sm:col-span-2"><Switch checked={v.active} onCheckedChange={x => set("active", x)} /><span className="font-medium">Take orders for this zone</span></Label>
             <Fld l="Area on the map" req full help="Click the map to add corners around the area. Drag a corner to move it. Other zones show dashed.">
               <ZoneMap pts={pts} setPts={setPts} others={zones.filter(o => live(o) && o.id !== z?.id && drawn(o))} color={color} />
