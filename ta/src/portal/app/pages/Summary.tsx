@@ -17,20 +17,24 @@ import { getBadgeType } from "@/portal/dashboard/src/components/ui/overview/Dash
 import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Card } from "@/portal/dashboard/src/components/Card";
 import { LineChart } from "@/portal/dashboard/src/components/LineChart";
+import { Link } from "react-router";
+import { Insights } from "./summary-insights";
+import { FilterPanel } from "../ui/FilterPanel";
 import { BarList } from "@/portal/insights/src/components/BarList";
 import { cx } from "@/portal/dashboard/src/lib/utils";
-import { TYPE_LBL } from "@/skwyd/pages/orders-lib";
 import { bizToday } from "@/skwyd/ui/date-lib";
 import { count, cutFor, daysBetween, iso, money, useBiz, useSummary, type Summary as S } from "../lib";
 
-type Metric = { title: string; type: "currency" | "unit"; of: (s: S) => number; at: (p: Record<string, number>) => number };
+type Metric = { title: string; type: "currency" | "unit"; of: (s: S) => number; at?: (p: Record<string, number>) => number; to: string };
 const METRICS: Metric[] = [
-  { title: "Net Sales", type: "currency", of: s => +s.net || 0, at: p => +p.net || 0 },
-  { title: "Orders", type: "unit", of: s => +s.orders || 0, at: p => +p.n || 0 },
-  { title: "Average Order", type: "currency", of: s => (+s.orders ? (+s.net || 0) / +s.orders : 0), at: p => (+p.n ? (+p.net || 0) / +p.n : 0) },
-  { title: "Net Payments", type: "currency", of: s => +s.payments || 0, at: p => +p.pay || 0 },
-  { title: "Discounts", type: "currency", of: s => +s.discount || 0, at: p => +p.disc || 0 },
-  { title: "Returns", type: "currency", of: s => +s.refunds?.v || 0, at: p => +p.ret || 0 },
+  { title: "Orders", type: "unit", of: s => +s.orders || 0, at: p => +p.n || 0, to: "/orders" },
+  { title: "Net Sales", type: "currency", of: s => +s.net || 0, at: p => +p.net || 0, to: "/reports/sales-reports/sales" },
+  { title: "Net Payments", type: "currency", of: s => +s.payments || 0, at: p => +p.pay || 0, to: "/reports/sales-reports/payments" },
+  { title: "Average Check", type: "currency", of: s => (+s.orders ? (+s.net || 0) / +s.orders : 0), at: p => (+p.n ? (+p.net || 0) / +p.n : 0), to: "/reports/sales-reports/sales" },
+  { title: "Charges", type: "currency", of: s => +(s as any).charges || 0, to: "/reports/sales-reports/sales" },
+  { title: "Return Amount", type: "currency", of: s => +s.refunds?.v || 0, at: p => +p.ret || 0, to: "/reports/business-reports/voids" },
+  { title: "Void Amount", type: "currency", of: s => (+s.voids?.v || 0) + (+(s as any).voidItems || 0), to: "/reports/business-reports/voids" },
+  { title: "Discount Amount", type: "currency", of: s => +s.discount || 0, at: p => +p.disc || 0, to: "/reports/sales-reports/discounts" },
 ];
 const VIEWS: [string, string][] = [["general", "General"], ["stores", "Stores"], ["inventory", "Inventory"], ["callcenter", "Call center"], ["kitchen", "Kitchen"]];
 const fmt = (m: Metric, v: number) => m.type === "currency" ? money(v) : count(v);
@@ -45,13 +49,14 @@ export default function Summary() {
   const [sp, setSp] = useSearchParams(), view = VIEWS.some(v => v[0] === sp.get("tab")) ? String(sp.get("tab")) : "general";
   const [unit, setUnit] = useState<Unit>("day"), [day, setDay] = useState<Date>(() => today);
   const [compare, setCompare] = useState(false), [cday, setCday] = useState<Date | null>(null);   // null: the period before
-  const shown = METRICS.map(m => m.title);
   const [a, b] = periodOf(unit, day), cAt = cday || shift(unit, day, -1), [ca, cb] = periodOf(unit, cAt);
   const from = iso(a), to = iso(b);
   const cmp: [string, string] | null = compare ? [iso(ca), iso(cb)] : null;
   const cur = useSummary(from, to, ids, tz, cut, ready);
   const old = useSummary(cmp?.[0] || null, cmp?.[1] || null, ids, tz, cut, ready);
   const oneDay = from === to;
+  const chA = useCharges(from, to, ids, tz, cut, ready), chB = useCharges(cmp?.[0] || "", cmp?.[1] || "", ids, tz, cut, ready && !!cmp);
+  const chg = { cur: chA, old: chB };
 
   // one point per day (per hour when one day is picked), the comparison lined up by position
   const series = useMemo(() => {
@@ -63,7 +68,6 @@ export default function Summary() {
   }, [cur.data, old.data, from, to, oneDay, cmp?.[0], cmp?.[1]]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const S0 = cur.data;
-  const bars = (rows: { name: string; value: number }[]) => rows.filter(r => r.value > 0).sort((a, b) => b.value - a.value).slice(0, 6);
   const storeName = (id: string) => String(stores.find(s => String(s.id) === String(id))?.name || "Store");
 
   return (
@@ -78,26 +82,25 @@ export default function Summary() {
           <div className="w-full sm:w-60"><PeriodPick unit={unit} value={day} max={today} label={unit === "day" ? "Business day" : unit === "week" ? "Week" : "Month"} onChange={d => { setDay(d); setCday(null); }} /></div>
           <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Switch checked={compare} onCheckedChange={setCompare} />Compare</label>
           {compare && <div className="w-full sm:w-60"><PeriodPick unit={unit} value={cAt} max={today} label="Compare with" onChange={setCday} /></div>}
-          {BS.filter}
+          <FilterPanel bs={BS} always values={{}} onApply={() => {}} fields={[]} />
         </div>
         {cur.error && <p className="mt-6 text-sm text-red-600 dark:text-red-500">{cur.error}</p>}
-        {view === "general" && <dl className="mt-10 grid grid-cols-1 gap-14">
-          {METRICS.filter(m => shown.includes(m.title)).map(m => {
-            const v = S0 ? m.of(S0) : 0, pv = old.data ? m.of(old.data) : 0, ev = pv ? ((v - pv) / Math.abs(pv)) * 100 : 0;
-            const data = series ? series.labels.map((l, i) => ({ date: l, [m.title]: m.at(series.a[i]), ...(cmp ? { Previous: m.at(series.b[i] || {}) } : {}) })) : [];
+        {view === "general" && <dl className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {METRICS.map(m => {
+            const C0 = S0 ? { ...S0, charges: chg.cur } : null, C1 = old.data ? { ...old.data, charges: chg.old } : null;
+            const v = C0 ? m.of(C0 as S) : 0, pv = C1 ? m.of(C1 as S) : 0, ev = pv ? ((v - pv) / Math.abs(pv)) * 100 : 0;
+            const data = series && m.at ? series.labels.map((l, i) => ({ date: l, [m.title]: m.at!(series.a[i]), ...(cmp ? { Previous: m.at!(series.b[i] || {}) } : {}) })) : [];
             return (
-              <div key={m.title} className={cx("transition", !S0 && "animate-pulse")}>
-                <div className="flex items-center gap-x-2">
-                  <dt className="font-bold text-gray-900 sm:text-sm dark:text-gray-50">{m.title}</dt>
-                  {cmp && S0 && <Badge variant={getBadgeType(ev)}>{pct(ev)}</Badge>}
+              <Card key={m.title} className={cx("p-4 transition", !S0 && "animate-pulse")}>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-50">{m.title}{cmp && S0 && <Badge variant={getBadgeType(ev)}>{pct(ev)}</Badge>}</dt>
+                  <Link to={m.to} className="shrink-0 text-sm text-blue-600 hover:underline dark:text-blue-500">View report</Link>
                 </div>
-                <div className="mt-2 flex items-baseline justify-between">
-                  <dd className="text-xl text-gray-900 dark:text-gray-50">{S0 ? fmt(m, v) : "—"}</dd>
-                  {cmp && old.data && <dd className="text-sm text-gray-500">from {fmt(m, pv)}</dd>}
-                </div>
-                <LineChart className="mt-6 h-32" data={data} index="date" colors={["blue", "gray"]} startEndOnly={data.length > 0} valueFormatter={x => fmt(m, x as number)}
-                  showYAxis={false} showLegend={false} categories={cmp ? [m.title, "Previous"] : [m.title]} autoMinValue />
-              </div>
+                <dd className="mt-2 text-2xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{S0 && (m.title !== "Charges" || chg.cur != null) ? fmt(m, v) : "—"}</dd>
+                {cmp && C1 && <p className="text-sm text-gray-500">from {fmt(m, pv)}</p>}
+                {data.length > 0 && <LineChart className="mt-4 h-24" data={data} index="date" colors={["blue", "gray"]} startEndOnly valueFormatter={x => fmt(m, x as number)}
+                  showYAxis={false} showLegend={false} categories={cmp ? [m.title, "Previous"] : [m.title]} autoMinValue />}
+              </Card>
             );
           })}
         </dl>}
@@ -106,22 +109,9 @@ export default function Summary() {
         {(view === "callcenter" || view === "kitchen") && <OrdersView kind={view} from={from} to={to} ids={ids} tz={tz} cut={cut} ready={ready} name={storeName} />}
       </section>
 
-      {view === "general" && <section aria-labelledby="breakdown" className="mt-16">
-        <h2 id="breakdown" className="scroll-mt-8 text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">Breakdown</h2>
-        <div className="mt-6 grid grid-cols-1 gap-6">
-          {([
-            ["Top items by sales", bars((S0?.products || []).map(p => ({ name: p.name, value: +p.v || 0 }))), money],
-            ["Order types", bars((S0?.types || []).map(t => ({ name: TYPE_LBL[t.k] || t.k, value: +t.n || 0 }))), count],
-            ["Payment methods", bars((S0?.payMethods || []).map(p => ({ name: p.k.replace(/^./, c => c.toUpperCase()), value: +p.v || 0 }))), money],
-            ["Stores by net sales", bars((S0?.branches || []).map(b => ({ name: storeName(b.id), value: +b.net || 0 }))), money],
-          ] as [string, { name: string; value: number }[], (n: unknown) => string][]).map(([t, rows, f]) => (
-            <Card key={t}>
-              <h3 className="text-sm font-medium text-gray-900 dark:text-gray-50">{t}</h3>
-              {rows.length ? <BarList className="mt-4" data={rows} valueFormatter={n => f(n)} />
-                : <p className="mt-4 text-sm text-gray-500 dark:text-gray-500">{S0 ? "No sales in this period." : "Loading…"}</p>}
-            </Card>
-          ))}
-        </div>
+      {view === "general" && S0 && <section aria-labelledby="insights" className="mt-12 space-y-6">
+        <h2 id="insights" className="text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">Insights</h2>
+        <Insights S={S0} labels={series?.labels || []} pts={series?.a || []} oneDay={oneDay} name={storeName} />
       </section>}
     </>
   );
@@ -220,4 +210,19 @@ function OrdersView({ kind, from, to, ids, tz, cut, ready, name }: { kind: strin
       {!done.length ? <p className="text-sm text-gray-500">No orders were bumped on a kitchen screen in this period.</p>
         : <Bars title="Average prep minutes by store" rows={[...m].map(([n, l]) => ({ name: n, value: +(l.reduce((a, b) => a + b, 0) / l.length).toFixed(1) }))} f={n => n.toFixed(1) + " min"} />}
     </div>);
+}
+
+/** the period's charges (service, delivery…) on closed sales, from the orders: the summary doesn't add them up */
+function useCharges(from: string, to: string, ids: string[] | null, tz: string, cut: number, on: boolean) {
+  const key = on && from ? JSON.stringify([from, to, ids, tz, cut]) : "";
+  const [res, setRes] = useState<{ key: string; v: number | null }>({ key: "", v: null });
+  useEffect(() => { if (!key) return; let off = false;
+    void (async () => { let t = 0;
+      try { const A = dayStart(from, tz, cut).toISOString(), B = dayStart(addDay(to, 1), tz, cut).toISOString();
+        for (let i = 0; i < 20; i++) { let q: any = sb.from("orders").select("charges_total").eq("status", "closed").gte("closed_at", A).lt("closed_at", B).range(i * 1000, i * 1000 + 999);
+          if (ids) q = q.in("branch_id", ids.length ? ids : ["-"]);
+          const { data, error } = await q; if (error) throw error; t += (data || []).reduce((a: number, o: any) => a + (+o.charges_total || 0), 0); if ((data || []).length < 1000) break; }
+        if (!off) setRes({ key, v: t }); } catch { if (!off) setRes({ key, v: null }); } })();
+    return () => { off = true; }; }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return res.key === key ? res.v : null;
 }

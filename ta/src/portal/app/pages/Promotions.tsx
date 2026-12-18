@@ -69,7 +69,7 @@ export default function Promotions() {
     <>
       <Head title="Promotions" desc="Offers that apply by themselves when an order qualifies: free delivery, discounts, free items and bundles." onNew={del1.on ? undefined : () => setForm(null)} label="Add promotion" view={del1.button(((sets ? list.filter(p => p.deleted) : null) || []).length)} />
       <Err t={err} />
-      <ListTable bs={BS} columns={del1.cols(columns)} data={del1.on ? (sets ? list.filter(p => p.deleted) : null) : rows} search="name" searchPlaceholder="Search promotions..." exportName="Promotions" empty={del1.empty("No promotions yet.")}
+      <ListTable bs={BS} columns={del1.cols(columns)} data={del1.on ? (sets ? list.filter(p => p.deleted) : null) : rows} search="name" searchPlaceholder="Search promotions..." panel={[{ id: "name", label: "Name", type: "text" as const, get: (r: any) => [r.name, r.nameAr] }]} exportName="Promotions" empty={del1.empty("No promotions yet.")}
         onRowClick={del1.on ? del1.open : p => setForm(p)}
         filters={[{ column: "type", title: "Type", type: "checkbox", options: TYPES.map(([, l]) => ({ label: l, value: l })) },
           { column: "status", title: "Status", type: "checkbox", options: ["Active", "Scheduled", "Expired", "Inactive"].map(x => ({ label: x, value: x })) }]} />

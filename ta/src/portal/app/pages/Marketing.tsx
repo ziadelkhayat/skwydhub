@@ -58,7 +58,7 @@ export function Discounts() {
       <Head title="Discounts" desc="Discounts your staff can apply to orders or items on the POS. They also back coupons." onNew={del1.on ? undefined : () => setForm(true)} label="Add discount"
         view={del1.button(((sets ? list.filter(d => d.deleted) : null) || []).length)} extra={<>{<>{list.filter(live).length > 1 && <Button variant="secondary" onClick={() => setSorting(true)}>Order</Button>}</>}</>} />
       <Err t={err} />
-      <ListTable bs={BS} columns={del1.cols(columns)} data={del1.on ? (sets ? list.filter(d => d.deleted) : null) : rows} search="name" searchPlaceholder="Search discounts..." exportName="Discounts" empty={del1.empty("No discounts yet.")}
+      <ListTable bs={BS} columns={del1.cols(columns)} data={del1.on ? (sets ? list.filter(d => d.deleted) : null) : rows} search="name" searchPlaceholder="Search discounts..." panel={[{ id: "name", label: "Name", type: "text" as const, get: (r: any) => [r.name, r.nameAr] }, { id: "ref", label: "Reference", type: "text" as const, get: (r: any) => r.reference }, { id: "taxable", label: "Taxable", type: "choice" as const, options: [["yes", "Yes"], ["no", "No"]] as [string, string][], get: (r: any) => r.taxable ? "yes" : "no" }]} exportName="Discounts" empty={del1.empty("No discounts yet.")}
         onRowClick={del1.on ? del1.open : d => { void nav("/marketing/discounts/" + d.id); }}
         filters={[{ column: "qual", title: "Applies to", type: "checkbox", options: QUAL.map(([, l]) => ({ label: l, value: l })) }]} />
       {form && <DiscountForm d={null} list={list} onClose={() => setForm(false)} onSave={async (l, id) => { const ok = await saveList(l); if (ok && id) void nav("/marketing/discounts/" + id); return ok; }} />}
@@ -224,7 +224,7 @@ export function Coupons() {
       <Head title="Coupons" desc="Codes customers use for a discount, online or at the POS. Each coupon uses one of your discounts." onNew={del2.on ? undefined : () => setForm({ c: null, bulk: false })} label="Add coupon"
         view={del2.button(((sets ? list.filter(c => c.deleted) : null) || []).length)} extra={<>{<>{<Button variant="secondary" onClick={() => setForm({ c: null, bulk: true })}>Create many</Button>}</>}</>} />
       <Err t={err} />
-      <ListTable bs={BS} columns={del2.cols(columns)} data={del2.on ? (sets ? list.filter(c => c.deleted) : null) : rows} search="name" searchPlaceholder="Search coupons or codes..." exportName="Coupons" empty={del2.empty("No coupons yet.")}
+      <ListTable bs={BS} columns={del2.cols(columns)} data={del2.on ? (sets ? list.filter(c => c.deleted) : null) : rows} search="name" searchPlaceholder="Search coupons or codes..." panel={[{ id: "name", label: "Name", type: "text" as const, get: (r: any) => r.name }, { id: "code", label: "Code", type: "text" as const, get: (r: any) => r.code }]} exportName="Coupons" empty={del2.empty("No coupons yet.")}
         onRowClick={del2.on ? del2.open : c => setForm({ c, bulk: false })}
         filters={[{ column: "status", title: "Status", type: "checkbox", options: ["Active", "Scheduled", "Expired", "Used up", "Inactive"].map(x => ({ label: x, value: x })) }]} />
       {form && <CouponForm c={form.c} bulk={form.bulk} list={list} discs={discs} today={today} save={save} onClose={() => setForm(null)} />}
@@ -365,7 +365,7 @@ export function GiftCards() {
       <Head title="Gift cards" desc="Cards customers buy and later pay with. They're sold as items; their sales don't count in sales reports." onNew={del3.on ? undefined : () => setForm(null)} label="Add gift card"
         view={del3.button(((sets ? list.filter(g => g.deleted) : null) || []).length)} extra={<>{<>{<Button variant="secondary" onClick={() => setCheck(true)}>Check balance</Button>}</>}</>} />
       <Err t={err} />
-      <ListTable bs={BS} bsScope="brand" columns={del3.cols(columns)} data={del3.on ? (sets ? list.filter(g => g.deleted) : null) : rows} search="name" searchPlaceholder="Search gift cards..." exportName="Gift cards" empty={del3.empty("No gift cards yet.")} onRowClick={del3.on ? del3.open : g => setForm(g)} />
+      <ListTable bs={BS} bsScope="brand" columns={del3.cols(columns)} data={del3.on ? (sets ? list.filter(g => g.deleted) : null) : rows} search="name" searchPlaceholder="Search gift cards..." panel={[{ id: "name", label: "Name", type: "text" as const, get: (r: any) => [r.name, r.nameAr] }, { id: "sku", label: "SKU", type: "text" as const, get: (r: any) => r.sku }, { id: "barcode", label: "Barcode", type: "text" as const, get: (r: any) => r.barcode }]} exportName="Gift cards" empty={del3.empty("No gift cards yet.")} onRowClick={del3.on ? del3.open : g => setForm(g)} />
       {form !== undefined && <GiftForm g={form} list={list} cats={catOpts} save={save} onClose={() => setForm(undefined)} />}
       {check && <GiftCheck onClose={() => setCheck(false)} />}
     </>

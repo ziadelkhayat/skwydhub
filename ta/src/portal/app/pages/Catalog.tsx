@@ -1,5 +1,6 @@
 // Catalog: Items, Categories and Modifiers under the Tremor Dashboard template's Settings tabs, each a Details table
 // (search, filters, sortable columns) with a drawer to create or edit.
+import type { PanelField } from "../ui/filter-lib";
 import { Info } from "../ui/Info";
 import { useBrandStore } from "../ui/BrandStore";
 import { Thumb } from "../ui/Photo";
@@ -78,6 +79,24 @@ export function Items() {
   const kidsOf = (p: Row) => (p.variants || []).map((v: any) => items?.find(x => x.id === v.productId && live(x))).filter(Boolean) as Row[];
   const usesMod = (p: Row) => !modQ || (p.modifiers || []).some((l: any) => l.modifierId === modQ) || kidsOf(p).some(k => (k.modifiers || []).some((l: any) => l.modifierId === modQ));
   const rows = items ? items.filter(live).filter(p => !p.combo && !kidIds.has(p.id) && usesMod(p) && BS.ok({ brandId: cats.find(c => c.id === p.categoryId)?.brandId })) : null;
+  // the Filter panel, as Foodics' products filter
+  const sets = useCol("settings") || [], tdoc: any = sets.find(x => x.id === "tags") || {}, ptags: any[] = (tdoc.list || []).filter((t: any) => t.type === "product" && !t.deleted), ptOn: Record<string, string[]> = (tdoc.on || {}).product || {};
+  const allg: any = sets.find(x => x.id === "allergens") || {}, YN: [string, string][] = [["yes", "Yes"], ["no", "No"]];
+  const itemPanel: PanelField<Row>[] = [
+    { id: "name", label: "Name", type: "text", get: r => [r.name, r.nameAr] },
+    { id: "sku", label: "SKU", type: "text", get: r => [r.sku, ...kidsOf(r).map(k => k.sku)] },
+    { id: "barcode", label: "Barcode", type: "text", get: r => r.barcode },
+    { id: "col:category", label: "Categories", type: "choice", options: cats.filter(c => live(c) && !c.channel).map(c => [String(c.name), String(c.name)] as [string, string]), get: r => catName(r.categoryId) },
+    { id: "mods", label: "Modifiers", type: "choice", options: mods.filter(live).map(m => [m.id, String(m.name)] as [string, string]), get: r => (r.modifiers || []).map((l: any) => l.modifierId) },
+    { id: "ingr", label: "Have ingredients", type: "choice", options: YN, get: r => (r.ingredients || []).length ? "yes" : "no" },
+    { id: "hastags", label: "Has tags", type: "choice", options: YN, get: r => (ptOn[r.id] || []).length ? "yes" : "no" },
+    ...(ptags.length ? [{ id: "tags", label: "Tags", type: "choice" as const, options: ptags.map(t => [t.id, String(t.name)] as [string, string]), get: (r: Row) => ptOn[r.id] || [] }] : []),
+    { id: "tax", label: "Tax groups", type: "choice", options: groups.filter(live).map(g => [g.id, String(g.name)] as [string, string]), get: r => r.taxGroup || "" },
+    { id: "costing", label: "Costing method", type: "choice", options: [["ingredients", "From ingredients"], ["fixed", "Fixed cost"]], get: r => r.costingMethod || "ingredients" },
+    { id: "pricing", label: "Pricing method", type: "choice", options: [["fixed", "Fixed"], ["open", "Open"]], get: r => r.pricingMethod || "fixed" },
+    { id: "allergens", label: "Allergens", type: "choice", options: ((Array.isArray(allg.list) ? allg.list : []) as string[]).map(a => [a, a] as [string, string]), get: r => r.allergens || [] },
+    { id: "created", label: "Created after", type: "after", get: r => r.createdAt || "" },
+  ];
   const columns: ColumnDef<Row, any>[] = [
     { id: "name", accessorFn: r => `${r.name || ""} ${r.nameAr || ""} ${r.sku || ""}`, header: sortHead("Name"), meta: meta("Name"), enableHiding: false,
       cell: ({ row }) => <span className={cx("flex items-center gap-2", row.depth > 0 && "pl-14")}>
@@ -97,7 +116,7 @@ export function Items() {
         <Button variant="ghost" className="px-2 py-1 text-blue-600 dark:text-blue-500" onClick={() => setSp({}, { replace: true })}>Show all items</Button></div>}
       <ListTable bs={BS} bsScope="brand" key={(catQ || "") + (modQ || "")} initialFilters={catQ && cats.some(c => c.id === catQ) ? [{ id: "category", value: [String(cats.find(c => c.id === catQ)?.name)] }] : undefined} subRows={del1.on ? undefined : r => { const k = kidsOf(r); return k.length ? k : undefined; }} columns={del1.cols(columns)} data={del1.on ? (items ? items.filter(p => p.deleted && !p.combo && !(items.some(x => x.deleted && (x.variants || []).some((v: any) => v.productId === p.id)))) : null) : rows} search="name" searchPlaceholder="Search items..." io={del1.on ? undefined : { col: "products", name: "Items", fields: itemFields(cats, groups), all: items, key: "sku", idPrefix: "pro", check: d => fixedPrice(d),
           defaults: { pricingMethod: "fixed", costingMethod: "ingredients", taxGroup: defTax(groups), sellingMethod: "unit", modifiers: [], ingredients: [] } }} onRowClick={del1.on ? del1.open : r => nav("/catalog/items/" + r.id)}
-        filters={[{ column: "category", title: "Category", type: "checkbox", options: cats.filter(live).map(c => ({ label: String(c.name), value: String(c.name) })) }]}
+        panel={itemPanel}
         empty={del1.empty("No items yet. Add your first item.")} />
       <EditDrawer col="products" row={edit} fields={itemFields(cats, groups)} title="Item" idPrefix="pro" onClose={() => setEdit(null)}
         defaults={{ values: { sku: nextSku(items || [], "PR"), pricingMethod: "fixed", costingMethod: "ingredients", taxGroup: defTax(groups) }, data: { sellingMethod: "unit", modifiers: [], ingredients: [] } }}
@@ -121,7 +140,7 @@ export function Combos() {
   return (
     <>
       <Head title="Combos" desc="Sets of items sold together for one price, with choices in each group." onNew={del2.on ? undefined : () => setEdit("new")} label="Add combo" view={del2.button(((items ? items.filter(p => p.deleted && !!p.combo) : null) || []).length)} />
-      <ListTable bs={BS} bsScope="brand" columns={del2.cols(columns)} data={del2.on ? (items ? items.filter(p => p.deleted && !!p.combo) : null) : rows} search="name" searchPlaceholder="Search combos..." io={del2.on ? undefined : { col: "products", name: "Combos", fields: comboFields(cats, groups), all: items, key: "sku", exportOnly: true }} onRowClick={del2.on ? del2.open : r => nav("/catalog/items/" + r.id)}
+      <ListTable bs={BS} bsScope="brand" columns={del2.cols(columns)} data={del2.on ? (items ? items.filter(p => p.deleted && !!p.combo) : null) : rows} search="name" searchPlaceholder="Search combos..." panel={[{ id: "name", label: "Name", type: "text" as const, get: (r: any) => [r.name, r.nameAr] }, { id: "sku", label: "SKU", type: "text" as const, get: (r: any) => r.sku }, { id: "barcode", label: "Barcode", type: "text" as const, get: (r: any) => r.barcode }, { id: "ref", label: "Reference", type: "text" as const, get: (r: any) => r.reference }]} io={del2.on ? undefined : { col: "products", name: "Combos", fields: comboFields(cats, groups), all: items, key: "sku", exportOnly: true }} onRowClick={del2.on ? del2.open : r => nav("/catalog/items/" + r.id)}
         empty={del2.empty("No combos yet.")} />
       <EditDrawer col="products" row={edit} fields={comboFields(cats, groups)} title="Combo" idPrefix="pro" onClose={() => setEdit(null)}
         defaults={{ values: { sku: nextSku(items || [], "CB"), taxGroup: defTax(groups) }, data: { combo: { groups: [] }, pricingMethod: "fixed", costingMethod: "ingredients", sellingMethod: "unit" } }}
@@ -146,7 +165,7 @@ export function Categories() {
   return (
     <>
       <Head title="Categories" desc="Group your items into categories for the menu, the POS and reports." onNew={del3.on ? undefined : () => setEdit("new")} label="Add category" view={del3.button(((cats ? cats.filter(c => c.deleted && !c.channel) : null) || []).length)} />
-      <ListTable bs={BS} bsScope="brand" columns={del3.cols(columns)} data={del3.on ? (cats ? cats.filter(c => c.deleted && !c.channel) : null) : rows} search="name" searchPlaceholder="Search categories..." io={del3.on ? undefined : { col: "categories", name: "Categories", fields: [{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" }, { k: "reference", l: "Reference" }], all: cats ? cats.filter(c => !c.channel) : null, key: "name" }} onRowClick={del3.on ? del3.open : setEdit} empty={del3.empty("No categories yet.")} />
+      <ListTable bs={BS} bsScope="brand" columns={del3.cols(columns)} data={del3.on ? (cats ? cats.filter(c => c.deleted && !c.channel) : null) : rows} search="name" searchPlaceholder="Search categories..." panel={[{ id: "name", label: "Name", type: "text" as const, get: (r: any) => [r.name, r.nameAr] }, { id: "ref", label: "Reference", type: "text" as const, get: (r: any) => r.reference }]} io={del3.on ? undefined : { col: "categories", name: "Categories", fields: [{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" }, { k: "reference", l: "Reference" }], all: cats ? cats.filter(c => !c.channel) : null, key: "name" }} onRowClick={del3.on ? del3.open : setEdit} empty={del3.empty("No categories yet.")} />
       <EditDrawer col="categories" row={edit} title="Category" onClose={() => setEdit(null)}
         fields={[{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" }, { k: "reference", l: "Reference" }]}
         onDelete={async r => { const k = n(r.id); if (k && !confirm(`${k} ${k === 1 ? "item is" : "items are"} in this category. ${k === 1 ? "It keeps" : "They keep"} it until moved, and ${k === 1 ? "shows" : "show"} without a category on the menu meanwhile.\n\nDelete anyway?`)) return "Not deleted."; await softDelete("categories", r.id); }} />
@@ -170,7 +189,7 @@ export function Modifiers() {
   return (
     <>
       <Head title="Modifiers" desc="Extras and choices for items, like sauces or sizes. Open a modifier for its options." onNew={del4.on ? undefined : () => setEdit("new")} label="Add modifier" view={del4.button(((mods ? mods.filter(m => m.deleted) : null) || []).length)} />
-      <ListTable columns={del4.cols(columns)} data={del4.on ? (mods ? mods.filter(m => m.deleted) : null) : rows} search="name" searchPlaceholder="Search modifiers..." io={del4.on ? undefined : { col: "modifiers", name: "Modifiers", fields: modifierFields, all: mods, key: "name" }} onRowClick={del4.on ? del4.open : r => nav("/catalog/modifiers/" + r.id)} empty={del4.empty("No modifiers yet.")} />
+      <ListTable columns={del4.cols(columns)} data={del4.on ? (mods ? mods.filter(m => m.deleted) : null) : rows} search="name" searchPlaceholder="Search modifiers..." panel={[{ id: "name", label: "Name", type: "text" as const, get: (r: any) => [r.name, r.nameAr] }, { id: "ref", label: "Reference", type: "text" as const, get: (r: any) => r.reference }]} io={del4.on ? undefined : { col: "modifiers", name: "Modifiers", fields: modifierFields, all: mods, key: "name" }} onRowClick={del4.on ? del4.open : r => nav("/catalog/modifiers/" + r.id)} empty={del4.empty("No modifiers yet.")} />
       <EditDrawer col="modifiers" row={edit} title="Modifier" fields={modifierFields} onClose={() => setEdit(null)} onSaved={(id, isNew) => isNew && nav("/catalog/modifiers/" + id)}
         check={d => (mods || []).some(x => live(x) && String(x.name).toLowerCase() === String(d.name).trim().toLowerCase()) ? "Another modifier has this name." : undefined} />
     </>
