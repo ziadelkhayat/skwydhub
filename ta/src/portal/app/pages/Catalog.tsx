@@ -74,7 +74,6 @@ export function Items() {
         {nameImg(row.original)}{row.getCanExpand() && <Badge variant="neutral">{row.subRows.length} variant{row.subRows.length === 1 ? "" : "s"}</Badge>}</span> },
     { id: "category", accessorFn: r => catName(r.categoryId), header: sortHead("Category"), filterFn: "arrIncludesSome", meta: meta("Category") },
     { id: "price", accessorFn: r => +r.price || 0, header: sortHead("Price"), cell: ({ row, getValue }) => <span className="tabular-nums">{row.original.pricingMethod === "open" ? "Open" : money(getValue())}</span>, meta: meta("Price", "text-right") },
-    { id: "modifiers", accessorFn: r => (r.modifiers || []).length, header: sortHead("Modifiers"), cell: ({ getValue }) => <span className="tabular-nums">{getValue() || "—"}</span>, meta: meta("Modifiers", "text-right") },
     { id: "sku", accessorFn: r => r.sku || "", header: sortHead("SKU"), meta: meta("SKU") },
   ];
   return (
