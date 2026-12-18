@@ -22,17 +22,15 @@ export function FilterPanel<T>({ fields, values, onApply, bs }: { fields: PanelF
       <DrawerContent className="sm:max-w-md">
         <DrawerHeader><DrawerTitle>Filter</DrawerTitle></DrawerHeader>
         <DrawerBody className="-mx-6 space-y-5 overflow-y-auto px-6">
-          {bs?.many.brands && <div className="space-y-2"><Label className="font-medium">Brand</Label>
+          {bs && <div className="space-y-2"><Label className="font-medium">Brand</Label>
             <Select value={bd || "all"} onValueChange={v => { const x = v === "all" ? "" : v; setBd(x); if (st && !bs.storeOpts(x).some(o => o[0] === st)) setSt(""); }}><SelectTrigger aria-label="Brand"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="all">All brands</SelectItem>{bs.brandOpts.map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select></div>}
-          {bs?.many.stores && <div className="space-y-2"><Label className="font-medium">Store</Label>
+          {bs && <div className="space-y-2"><Label className="font-medium">Store</Label>
             <Select value={st || "all"} onValueChange={v => setSt(v === "all" ? "" : v)}><SelectTrigger aria-label="Store"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="all">All stores</SelectItem>{bs.storeOpts(bd).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select></div>}
           {fields.map(f => <div key={f.id} className="space-y-2"><Label htmlFor={"pf-" + f.id} className="font-medium">{f.label}</Label>
             {f.type === "text" ? <Input id={"pf-" + f.id} value={String(d[f.id] || "")} onChange={e => set(f.id, e.target.value)} placeholder={f.ph} />
-              : <div className="flex flex-wrap gap-1.5">{(f.options || []).map(([k, l]) => { const cur = (d[f.id] as string[]) || [], on = cur.includes(k); return (
-                  <button key={k} type="button" aria-pressed={on} onClick={() => set(f.id, on ? cur.filter(x => x !== k) : [...cur, k])}
-                    className={"rounded-md border px-2.5 py-1 text-sm " + (on ? "border-blue-500 bg-blue-50 font-medium text-blue-700 dark:border-blue-500 dark:bg-blue-500/10 dark:text-blue-400" : "border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-900")}>{l}</button>); })}</div>}
+              : <Choices id={"pf-" + f.id} options={f.options || []} cur={(d[f.id] as string[]) || []} onChange={v => set(f.id, v)} />}
           </div>)}
         </DrawerBody>
         <DrawerFooter className="-mx-6 -mb-2 gap-2 px-6">
@@ -42,4 +40,21 @@ export function FilterPanel<T>({ fields, values, onApply, bs }: { fields: PanelF
         </DrawerFooter>
       </DrawerContent>
     </Drawer>);
+}
+
+// a field's choices: the same name shows once (it picks every value with that name), sorted; a long list gets a search box and scrolls
+function Choices({ id, options, cur, onChange }: { id: string; options: [string, string][]; cur: string[]; onChange: (v: string[]) => void }) {
+  const [q, setQ] = useState("");
+  const groups = [...options.reduce((m, [k, l]) => m.set(l, [...(m.get(l) || []), k]), new Map<string, string[]>())].sort((x, y) => x[0].localeCompare(y[0]));
+  const qq = q.trim().toLowerCase(), shown = groups.filter(([l]) => !qq || l.toLowerCase().includes(qq)), long = groups.length > 12;
+  return (
+    <div className="space-y-2">
+      {long && <Input id={id} type="search" placeholder="Search…" value={q} onChange={e => setQ(e.target.value)} />}
+      <div className={"flex flex-wrap gap-1.5" + (long ? " max-h-60 overflow-y-auto rounded-md border border-gray-200 p-2 dark:border-gray-800" : "")}>
+        {shown.map(([l, ks]) => { const on = ks.every(k => cur.includes(k)); return (
+          <button key={l} type="button" aria-pressed={on} onClick={() => onChange(on ? cur.filter(x => !ks.includes(x)) : [...new Set([...cur, ...ks])])}
+            className={"rounded-md border px-2.5 py-1 text-sm " + (on ? "border-blue-500 bg-blue-50 font-medium text-blue-700 dark:border-blue-500 dark:bg-blue-500/10 dark:text-blue-400" : "border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-900")}>{l}</button>); })}
+        {!shown.length && <p className="text-sm text-gray-500">No matches.</p>}
+      </div>
+    </div>);
 }

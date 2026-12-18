@@ -121,7 +121,7 @@ export function useCcOrder({ order, onClose, init, onNav, ui }: { order: any; on
     const set = (id: string) => (s.settings.find(x => x.id === id) as any) || {}, co = coSet();
     const brandSet = (id: string) => ({ webOrderRoute: co.webOrderRoute || "branch", ...set("brand_" + id) });
     const brands = s.brands.filter(b => live(b) && b.active !== false);
-    const branches = s.branches.filter(b => (live(b) && b.active !== false && b.callCenter !== false && !((brandSet(b.brandId) as any).ccInactiveBranches || []).includes(b.id) || b.id === o?.branchId) && (brand ? b.brandId === brand : !brands.length));
+    const branches = s.branches.filter(b => (live(b) && b.active !== false && b.callCenter !== false || b.id === o?.branchId) && (brand ? b.brandId === brand : !brands.length));
     const sources = (() => { const l = s.order_sources.filter(r => live(r) && String(r.name || "").toUpperCase() !== "POS" && !["WEB", "API", "WEBSITE"].includes(String(r.name || "").trim().toUpperCase())).sort(bySort).map(r => r.name); const out = l.length ? l : SOURCES_DEF; return o?.source && !out.includes(o.source) ? [o.source, ...out] : out; })();
     // the store's Call Center sales channel exists (it starts existing; once deleted it is gone until created again)
     const scl = (set("sales_channels").list || []).filter((c: any) => c.kind === "callcenter" && c.branchId === branch), ccOn = !branch || scl.some((c: any) => !c.deleted);   // the store needs an active Call Center channel
@@ -151,7 +151,7 @@ export function useCcOrder({ order, onClose, init, onNav, ui }: { order: any; on
   }, [S0, brand, branch, type, cust, addr, o]);
   // a brand with one store taking call center orders: pick it; the brand's default source
   const dsKey = brand + "|" + (derived ? derived.branches.length : ""), [seenDs, setSeenDs] = useState<string | null>(null);
-  if (dsKey !== seenDs) { setSeenDs(dsKey); if (derived) { const ds = (derived.brandSet(brand || derived.branches[0]?.brandId || "") as any).ccDefaultSource; if (ds && !source && derived.sources.includes(ds)) setSource(ds); } }
+  if (dsKey !== seenDs) { setSeenDs(dsKey);  }
   if (!s || !derived) return null;
   const D = derived, tz = tzOf(D.co), picked = D.chList.filter(c => chg ? chg.has(c.id) : c.id === D.zc?.id);
   const gross0 = cart.reduce((a, i) => a + lineNet(i), 0);
@@ -284,8 +284,6 @@ export function useCcOrder({ order, onClose, init, onNav, ui }: { order: any; on
     setErr("");
     if (!phone) return setErr(tr("Enter the customer's phone number.")); if (phoneCheck(phone)) return setErr(phoneCheck(phone) + "."); if (!name.trim()) return setErr(tr("Enter the customer's name."));
     if (!source) return setErr(tr("Choose the order source.")); if (!type) return setErr(tr("Choose the order type: delivery or pickup."));
-    const bs: any = D.brandSet(brand || s!.branches.find(b => b.id === branch)?.brandId || "");
-    if ((bs.ccInactiveTypes || []).includes(type)) return setErr(tr(type === "delivery" ? "Delivery orders aren't taken by the call center for this brand." : "Pickup orders aren't taken by the call center for this brand."));
     const sent = status !== "draft";
     // a new order, a draft or an online order waiting for the call center is only sent to a store that is open now
     if (status === "pending" && (!o || o.status === "draft" || o.status === "review")) { const bb = s!.branches.find(x => x.id === branch); if (bb && !brOpen(bb, tz)) { const hh = brHours(bb, tz); return setErr(tr("{x} is closed now", { x: nm(bb) }) + (hh ? " (" + hh + ")" : "") + ". " + (o?.status === "review" ? tr("Accept it when the store opens, or decline it.") : tr("Save it as a draft and send it when the store opens."))); } }

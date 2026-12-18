@@ -11,7 +11,6 @@ import { Button } from "@/portal/dashboard/src/components/Button";
 import { Card } from "@/portal/dashboard/src/components/Card";
 import { Input } from "@/portal/dashboard/src/components/Input";
 import { Label } from "@/portal/dashboard/src/components/Label";
-import { RadioGroup, RadioGroupItem } from "@/portal/insights/src/components/RadioGroup";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/portal/dashboard/src/components/Select";
 import { Switch } from "@/portal/dashboard/src/components/Switch";
 import { TabNavigation, TabNavigationLink } from "@/portal/dashboard/src/components/TabNavigation";
@@ -88,8 +87,8 @@ function Settings({ b, sets, users, pms, srcs, stores, admin }: { b: Row; sets: 
     let ctl: React.ReactNode;
     if (f.t === "info") ctl = <p className="text-sm text-gray-900 dark:text-gray-50">{plain(f.v!())}</p>;
     else if (f.t === "radio") ctl = (
-      <RadioGroup value={String(v[f.k] ?? "")} onValueChange={x => set(f.k, x)} disabled={!admin} className="flex flex-wrap gap-x-5 gap-y-2">
-        {(f.o as [string, string][]).map(([k, t]) => <Label key={k} className="flex items-center gap-2"><RadioGroupItem value={k} />{t}</Label>)}</RadioGroup>);
+      <Select value={String(v[f.k] ?? "")} onValueChange={x => set(f.k, x)} disabled={!admin}><SelectTrigger id={id}><SelectValue placeholder="Choose…" /></SelectTrigger>
+        <SelectContent>{(f.o as [string, string][]).map(([k, t]) => <SelectItem key={k} value={k}>{t}</SelectItem>)}</SelectContent></Select>);
     else if (f.t === "multi") { const o: [string, string][] = f.o(b), cur: string[] = v[f.k] || [];
       ctl = o.length ? <PickMany opts={o} value={cur} disabled={!admin} ph="Choose…" className="sm:w-full" onAdd={k => set(f.k, [...cur, k])} onRemove={k => set(f.k, cur.filter(x => x !== k))} />
         : <p className="text-sm text-gray-500">Nothing to choose yet.</p>; }
@@ -109,13 +108,14 @@ function Settings({ b, sets, users, pms, srcs, stores, admin }: { b: Row; sets: 
         <div className="min-w-0 sm:col-span-3">{ctl}</div>
       </div>);
   };
-  const fields = T[3].filter(f => !f.show || f.show(v)), toggles = fields.filter(f => f.t === "chk"), rest = fields.filter(f => f.t !== "chk");
+  // read-only notes (the secondary currency) are not shown
+  const fields = T[3].filter(f => f.t !== "info" && (!f.show || f.show(v))), toggles = fields.filter(f => f.t === "chk"), rest = fields.filter(f => f.t !== "chk");
   return (
     <>
-      <TabNavigation className="mt-8">{tabs.map(([k, t]) => (
+      <TabNavigation className="mt-8 overflow-x-auto">{tabs.map(([k, t]) => (
         <TabNavigationLink key={k} asChild active={k === tab}><button type="button" onClick={() => { setTab(k); setSeen(o => new Set(o).add(k)); }}>{t}</button></TabNavigationLink>))}</TabNavigation>
       {!admin && <p className="mt-6 rounded-md bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-400">Only the owner or an admin can change these settings.</p>}
-      <div className="mt-8 max-w-4xl">
+      <div className="mt-8 min-w-0 max-w-4xl">
         <h2 className="font-semibold text-gray-900 dark:text-gray-50">{T[2]}</h2><p className="mt-1 text-sm text-gray-500">For {b.name}, in every store of this brand.</p>
         {rest.length > 0 && <Card className="mt-6 divide-y divide-gray-200 py-1 dark:divide-gray-800">{rest.map(field)}</Card>}
         {toggles.length > 0 && <Card className="mt-4 divide-y divide-gray-200 py-1 dark:divide-gray-800">{toggles.map(field)}</Card>}

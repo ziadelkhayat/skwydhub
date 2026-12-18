@@ -46,7 +46,7 @@ const TabNavigation = React.forwardRef<
     <NavigationMenuPrimitives.List
       className={cx(
         // base
-        "flex items-center justify-start whitespace-nowrap border-b scrollbar-none [&::-webkit-scrollbar]:hidden",
+        "flex items-center justify-start overflow-x-auto overflow-y-hidden whitespace-nowrap border-b scrollbar-none [&::-webkit-scrollbar]:hidden",
         // border color
         "border-gray-200 dark:border-gray-800",
         className,

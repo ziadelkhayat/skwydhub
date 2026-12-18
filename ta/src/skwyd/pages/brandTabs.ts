@@ -38,12 +38,6 @@ export const BS_TABS = (c: Ctx): Tab[] => [
   ["call_center","Call Center","Call Center Ordering Settings",[
     {k:"ccAcceptWeb",l:"Accept Web & API Orders In The Call Center",t:"chk",n:"Web and API orders always show on the Call Center page. On: the call center accepts each one first, then the store accepts it on its POS. Off: they go straight to the store, and the call center can only view them."},
     {k:"webCcAutoAccept",l:"Accept Automatically",t:"chk",show:(v:any)=>v.ccAcceptWeb,n:"The call center accepts these orders automatically and sends them to the store. The store still accepts them on its POS, unless its device has Auto Accept Web & API Orders on."},
-    {k:"ccAgents",l:"Agents",t:"multi",req:1,o:()=>c.users,n:"Users who can make an online order.",none:"Every user allowed to use the call center"},
-    {k:"ccPayments",l:"Accepted Payment Modes",t:"multi",req:1,o:()=>c.pms,none:"All payment methods"},
-    {k:"ccInactiveBranches",l:"Inactive Stores",t:"multi",req:1,o:(b:any)=>c.stores(b),n:"Stores in which call center is deactivated.",none:"None"},
-    {k:"ccMenuGroup",l:"Menu Group",t:"select",req:1,o:()=>[["","Main Screen"],...c.groups],n:"Select the menu group to view categories, products & combos."},
-    {k:"ccInactiveTypes",l:"Inactive Order Types",t:"multi",req:1,o:()=>[["delivery","Delivery"],["pickup","Pick Up"]],n:"Unavailable order types for call center orders.",none:"None"},
-    {k:"ccDefaultSource",l:"Suggested Order Source",t:"select",o:()=>[["","None (user must pick)"],...c.sources.map(x=>[x,x])],n:"The order source picked for new call center orders."},
     {k:"ccDiscounts",l:"Allow Discounts",t:"chk",n:"Allow call center agents to make discounts."},
     {k:"ccCoupons",l:"Allow Coupons",t:"chk",n:"Allow call center agents to apply coupons on orders"},
     {k:"ccEdit",l:"Allow Editing Orders",t:"chk",n:"Allow Call Center Agents to Edit Active orders from the Call Center"},
@@ -53,15 +47,10 @@ export const BS_TABS = (c: Ctx): Tab[] => [
     {k:"ccPriceTags",l:"Allow Price Tags",t:"chk",n:"Allow call center agents to apply price tags on orders"},
     {k:"ccAvailability",l:"Show Product Availability",t:"chk",n:"Show available and unavailable products to Call Center Agents based on local availability from the Cashier system"}]],
   ["cashier","Cashier App","Cashier App Settings",[
-    {k:"presetTender",l:"Preset Tendered Amounts",t:"text",req:1,ph:"50,100",n:"Enter the values of the common cash bills used by the customers up to two values separated by a comma, like 50,100"},
-    {k:"tenderCurrencies",l:"Tendered Amount Currencies",t:"text",req:1,ph:"LBP,89500",n:"A comma separated list of currencies that can be used in the cashier along with their conversion rate against business currency (USD). Ex: USD,3.6,SAR,0.9,BHD,9.5"},
-    {k:"tipsPct",l:"Predefined Tips Percentages",t:"text",req:1,ph:"10,20,30",n:"Enter tips percentages that will be suggested to customers in check if tips are enabled. You can enter multiple values separated by a comma. e.g. 10,20,30"},
-    {k:"uploadDelay",l:"Upload Orders Delay(Minute)",t:"num",req:1,n:"How long to wait before uploading closed orders from the cashier to the console."},
     {k:"logoutMinutes",l:"Inactive Users Logout(Minute)",t:"num",req:1,n:"For better security, if a user is not active for this long, the cashier will automatically logout."},
     {k:"returnMode",l:"Return Period",t:"radio",o:[["limited","Limited return period (minutes)"],["none","Return not allowed"],["unlimited","Unlimited return period"]],n:"How long after the order is closed can it be returned and refunded to the customer."},
     {k:"returnMinutes",l:"Return period (minutes)",t:"num",show:(v:any)=>v.returnMode==="limited"},
     {k:"orderTagTypes",l:"Require Order Tags for Orders",t:"multi",req:1,o:()=>[["pickup","Pick Up"],["delivery","Delivery"]],n:"Selected order types will require assigning orders tag in cashier",none:"None"},
-    {k:"rounding",l:"Rounding Method",t:"radio",req:1,o:[["none","None"],["up","Up"],["down","Down"],["average","Average"]],n:"Up: Will add the needed amount to the price to reach the selected rounding level.<br>Down: Will deduct the needed amount to the price to reach the selected rounding level.<br>Average: Will Round to the nearest number that fulfills the selected rounding level."},
     {k:"enableTips",l:"Enable Tips",t:"chk",n:"Allows the cashier to add tips to all types of orders."},
     {k:"discNeedsCustomer",l:"Discounts & Coupons Require Customer Info",t:"chk",n:"The cashier can’t add a discount or a coupon without assigning a customer."},
     {k:"voidNeedsCustomer",l:"Void Requires Customer Info",t:"chk",n:"The cashier can’t void an order without assigning a customer."},
@@ -80,10 +69,8 @@ export const BS_TABS = (c: Ctx): Tab[] => [
     {k:"requireCustPickup",l:"Pickup orders need the customer's name and phone",t:"chk"},
     {k:"requireCustDelivery",l:"Delivery orders need the customer's name, phone and address",t:"chk"},
     {k:"discountApproval",l:"Discounts need a manager's PIN",t:"chk",n:"Someone whose role allows discounts types their PIN to approve."},
-    {k:"stockAction",l:"After a void or return, the items go",t:"radio",o:[["ask","Ask every time"],["stock","Back to stock"],["waste","To waste"]]}]],
-  ["display","Display App","Display App Settings",[
-    {k:"displayBg",l:"Upload Background",t:"img",n:"Select an image to be used as the background image in the display app."}]],
-  ["kitchen","Kitchen","Kitchen Settings",[
+    ]],
+["kitchen","Kitchen","Kitchen Settings",[
     {k:"kdsDefaultMods",l:"Enable printing / showing default modifiers on kitchen receipt and kitchen display",t:"chk",n:"Check this to show default modifiers in the kitchen receipt as well as the kitchen display"},
     {k:"kitchenSort",l:"Kitchen Sorting Method",t:"radio",req:1,o:[["added","As added in the cashier"],["category","Based on menu categories sorting"]],n:"How order products will be sorted in the Kitchen Display and Kitchen Receipt"}]],
   ["inventory_transactions","Inventory Transactions","Inventory Transactions",[

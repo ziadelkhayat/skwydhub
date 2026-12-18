@@ -106,7 +106,7 @@ export function Users() {
   const del1 = useDeleted({ col: "users", what: "users" });
   const users = useCol("users"), roles = useCol("roles") || [], stores = useCol("branches") || [];
   const [edit, setEdit] = useState<Row | "new" | null>(null);
-  const rows = users ? users.filter(live).filter(BS.ok) : null;
+  const rows = users ? users.filter(live).filter(u => u.role !== "owner").filter(BS.ok) : null;   // the account owner is not listed
   const roleName = (u: Row) => isAdminRow(u) ? (u.role === "owner" ? "Owner" : "Admin") : roleIdsOf(u).map(id => roles.find(r => r.id === id)?.name).filter(Boolean).join(", ") || "—";
   const storeNames = (u: Row) => { const ids: string[] = u.branchIds || []; if (isAdminRow(u) || !ids.length) return "All stores"; const n = ids.map(id => stores.find(s => s.id === id)?.name).filter(Boolean); return n.length ? n.join(", ") : "No stores"; };
   const columns: ColumnDef<Row, any>[] = [

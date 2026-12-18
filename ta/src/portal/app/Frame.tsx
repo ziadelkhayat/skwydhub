@@ -154,7 +154,7 @@ export default function Frame() {
                   <RiMenuLine className="size-6 shrink-0 sm:size-5" aria-hidden="true" />
                 </Button>
               </DrawerTrigger>
-              <DrawerContent className="sm:max-w-lg">
+              <DrawerContent className="left-2 right-auto w-[85vw] max-w-sm max-sm:inset-x-auto max-sm:left-2 sm:left-2 sm:right-auto data-[state=closed]:animate-menuOut data-[state=open]:animate-menuIn">
                 <DrawerHeader><DrawerTitle>{String(co.name || "Skwyd Hub")}</DrawerTitle></DrawerHeader>
                 <DrawerBody><NavList mobile wrap={el => <DrawerClose asChild>{el}</DrawerClose>} /></DrawerBody>
               </DrawerContent>

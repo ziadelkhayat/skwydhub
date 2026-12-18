@@ -29,11 +29,11 @@ const TabNavigation = React.forwardRef<
     "orientation" | "defaultValue" | "dir"
   >
 >(({ className, children, ...props }, forwardedRef) => (
-  <NavigationMenuPrimitives.Root ref={forwardedRef} {...props} asChild={false}>
+  <NavigationMenuPrimitives.Root ref={forwardedRef} {...props} asChild={false} className="min-w-0 max-w-full [&>div]:max-w-full">{/* portal: the tabs scroll by themselves, not the page */}
     <NavigationMenuPrimitives.List
       className={cx(
         // base
-        "flex items-center justify-start whitespace-nowrap border-b scrollbar-none [&::-webkit-scrollbar]:hidden",
+        "flex items-center justify-start overflow-x-auto overflow-y-hidden whitespace-nowrap border-b scrollbar-none [&::-webkit-scrollbar]:hidden",
         // border color
         "border-gray-200 dark:border-gray-800",
         className,
