@@ -5,7 +5,7 @@ import { Link, Outlet, useLocation } from "react-router";
 import { useTheme } from "next-themes";
 import {
   RiArchive2Line, RiCustomerService2Line, RiMegaphoneLine, RiStore2Line, RiBarChartBoxLine, RiBookOpenLine, RiComputerLine, RiGroupLine, RiHome2Line, RiLayoutGridLine, RiLogoutBoxRLine,
-  RiMenuLine, RiMoonLine, RiMore2Fill, RiSettings5Line, RiShoppingBag3Line, RiSunLine, RiGlobalLine, RiApps2Line,
+  RiMenuLine, RiMoonLine, RiMore2Fill, RiSettings5Line, RiShoppingBag3Line, RiSunLine, RiGlobalLine, RiApps2Line, RiTeamLine,
 } from "@remixicon/react";
 import { useAuth } from "@/lib/auth-context";
 import { Button } from "@/portal/dashboard/src/components/Button";
@@ -34,6 +34,7 @@ const NAV: { title?: string; items: Item[] }[] = [
   ] },
   { title: "Business", items: [
     { name: "Customers", href: "/customers", icon: RiGroupLine },
+    { name: "Team", href: "/team/time-clock", icon: RiTeamLine, match: "/team" },
     { name: "Marketing", href: "/marketing/promotions", icon: RiMegaphoneLine, match: "/marketing" },
     { name: "Settings", href: "/settings/general", icon: RiSettings5Line, match: "/settings" },
   ] },

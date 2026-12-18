@@ -39,6 +39,10 @@ const app = {
   invHistory: L(() => import("./app/pages/InvReports").then(m => ({ default: m.InvHistory }))), purchases: L(() => import("./app/pages/InvReports").then(m => ({ default: m.Purchases }))),
   orderTx: L(() => import("./app/pages/OrderTx").then(m => ({ default: m.OrderTxList }))), orderTxOne: L(() => import("./app/pages/OrderTx").then(m => ({ default: m.OrderTxOne }))),
   webOrdering: L(() => import("./app/pages/WebOrdering")), marketplace: L(() => import("./app/pages/Marketplace")),
+  teamL: L(() => import("./app/pages/Team").then(m => ({ default: m.TeamLayout }))), timeClock: L(() => import("./app/pages/Team").then(m => ({ default: m.TimeClock }))),
+  requests: L(() => import("./app/pages/Team").then(m => ({ default: m.Requests }))), schedule: L(() => import("./app/pages/Schedule")), payroll: L(() => import("./app/pages/Payroll")),
+  staffDocs: L(() => import("./app/pages/StaffDocs")), tasks: L(() => import("./app/pages/Tasks")), knowledge: L(() => import("./app/pages/Knowledge")),
+  teamChat: L(() => import("./app/pages/Chat").then(m => ({ default: m.TeamChat }))), applications: L(() => import("./app/pages/Chat").then(m => ({ default: m.Applications }))),
   invDocs: L(() => import("./app/pages/InvDocs").then(m => ({ default: m.DocList }))), invDoc: L(() => import("./app/pages/InvDocs").then(m => ({ default: m.Doc }))), giftCards: L(() => import("./app/pages/Marketing").then(m => ({ default: m.GiftCards }))),
 };
 
@@ -162,6 +166,18 @@ export default function PortalApp() {
                 <Route path="brands" element={<P c={app.brands} />} />
                 <Route path="roles" element={<P c={app.roles} />} />
                 <Route path="charges" element={<P c={app.charges} />} />
+                <Route path="applications" element={<P c={app.applications} />} />
+              </Route>
+              <Route path="team" element={<PL c={app.teamL} />}>
+                <Route index element={<Navigate to="time-clock" replace />} />
+                <Route path="time-clock" element={<P c={app.timeClock} />} />
+                <Route path="requests" element={<P c={app.requests} />} />
+                <Route path="schedule" element={<P c={app.schedule} />} />
+                <Route path="payroll" element={<P c={app.payroll} />} />
+                <Route path="documents" element={<P c={app.staffDocs} />} />
+                <Route path="tasks" element={<P c={app.tasks} />} />
+                <Route path="chat" element={<P c={app.teamChat} />} />
+                <Route path="knowledge" element={<P c={app.knowledge} />} />
               </Route>
               <Route path="settings/devices/:id" element={<P c={app.device} />} />
               <Route path="settings/brands/:id" element={<P c={app.brand} />} />
