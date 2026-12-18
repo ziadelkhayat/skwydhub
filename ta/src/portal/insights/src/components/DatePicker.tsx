@@ -482,7 +482,7 @@ const SingleDatePicker = ({
   placeholder = "Select date",
   hasError,
   translations,
-  enableYearNavigation = false,
+  enableYearNavigation = true, // portal: month and year arrows on every calendar
   locale = enUS,
   align = "center",
   ...props
@@ -711,7 +711,7 @@ const RangeDatePicker = ({
   disabled,
   disableNavigation,
   disabledDays,
-  enableYearNavigation = false,
+  enableYearNavigation = true, // portal: month and year arrows on every calendar
   locale = enUS,
   showTimePicker,
   placeholder = "Select date range",
@@ -957,7 +957,14 @@ const RangeDatePicker = ({
                   <PresetContainer
                     currentValue={range}
                     presets={presets}
-                    onSelect={onRangeChange}
+                    onSelect={(r: DateRange | undefined) => {
+                      if (showTimePicker) return onRangeChange(r)
+                      picking.current = false
+                      setRange(r)
+                      if (r?.from) setMonth(r.from)
+                      setOpen(false)
+                      onChange?.(r)
+                    }}
                   />
                 </div>
               </div>
@@ -1209,12 +1216,27 @@ type RangeDatePickerProps = {
   onChange?: (dateRange: DateRange | undefined) => void
 } & PickerProps
 
-const DateRangePicker = ({ presets, ...props }: RangeDatePickerProps) => {
-  if (presets) {
-    validatePresets(presets, props)
-  }
+// portal: every range calendar offers these, on the left (weeks start on Monday)
+const defaultRangePresets = (): DateRangePreset[] => {
+  const t = new Date(), d0 = new Date(t.getFullYear(), t.getMonth(), t.getDate())
+  const day = (n: number) => new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + n)
+  const mon = day(-((d0.getDay() + 6) % 7))
+  const first = new Date(d0.getFullYear(), d0.getMonth(), 1)
+  return [
+    { label: "Today", dateRange: { from: d0, to: d0 } },
+    { label: "Yesterday", dateRange: { from: day(-1), to: day(-1) } },
+    { label: "This Week", dateRange: { from: mon, to: d0 } },
+    { label: "Last Week", dateRange: { from: new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() - 7), to: new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() - 1) } },
+    { label: "This Month", dateRange: { from: first, to: d0 } },
+    { label: "Last Month", dateRange: { from: new Date(d0.getFullYear(), d0.getMonth() - 1, 1), to: new Date(d0.getFullYear(), d0.getMonth(), 0) } },
+  ]
+}
 
-  return <RangeDatePicker presets={presets} {...(props as RangeProps)} />
+const DateRangePicker = ({ presets, ...props }: RangeDatePickerProps) => {
+  const list = presets ?? defaultRangePresets()
+  validatePresets(list, props)
+
+  return <RangeDatePicker presets={list} {...(props as RangeProps)} />
 }
 
 DateRangePicker.displayName = "DateRangePicker"

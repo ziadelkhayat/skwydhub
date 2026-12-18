@@ -95,7 +95,7 @@ const Calendar = ({
   mode = "single",
   weekStartsOn = 1,
   numberOfMonths = 1,
-  enableYearNavigation = false,
+  enableYearNavigation = true, // portal: month and year arrows on every calendar
   disableNavigation,
   locale,
   className,
