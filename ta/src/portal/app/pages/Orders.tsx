@@ -101,12 +101,12 @@ export default function Orders() {
           <Table>
             <TableHead>
               <TableRow className="border-y border-gray-200 dark:border-gray-800">
-                {["Reference", "Check", "Number", "Brand / store", "Customer", "Status", "Type", "Channel", "Source", "Business date", "Payment", "Total"].map(h => <TableHeaderCell key={h} className={cx("whitespace-nowrap py-1", h === "Total" && "text-right")}>{h}</TableHeaderCell>)}
+                {["Reference", "Check", "Number", "Brand / store", "Customer", "Status", "Type", "Channel", "Source", "Business date", "Opened at", "Payment", "Total"].map(h => <TableHeaderCell key={h} className={cx("whitespace-nowrap py-1", h === "Total" && "text-right")}>{h}</TableHeaderCell>)}
               </TableRow>
             </TableHead>
             <TableBody>
-              {rows === null ? <TableRow><TableCell colSpan={12} className="h-24 text-center text-gray-500">Loading…</TableCell></TableRow>
-                : !rows.length ? <TableRow><TableCell colSpan={12} className="h-24 text-center">No orders.</TableCell></TableRow>
+              {rows === null ? <TableRow><TableCell colSpan={13} className="h-24 text-center text-gray-500">Loading…</TableCell></TableRow>
+                : !rows.length ? <TableRow><TableCell colSpan={13} className="h-24 text-center">No orders.</TableCell></TableRow>
                 : rows.map(o => (
                   <TableRow key={o.id} onClick={() => setOpen(o)} className="group cursor-pointer select-none hover:bg-gray-50 dark:hover:bg-gray-900">
                     <TableCell className="whitespace-nowrap py-2 font-medium text-gray-900 dark:text-gray-50">{o.ref || "—"}</TableCell>
@@ -118,7 +118,8 @@ export default function Orders() {
                     <TableCell className="whitespace-nowrap py-2 text-gray-700 dark:text-gray-300">{TYPE_LBL[o.type] || o.type || "—"}</TableCell>
                     <TableCell className="whitespace-nowrap py-2 text-gray-700 dark:text-gray-300">{CHL[o.channel] || o.channel || "—"}</TableCell>
                     <TableCell className="whitespace-nowrap py-2 text-gray-700 dark:text-gray-300">{srcOf(o) || (o.channel === "pos" || !o.channel ? "Cashier" : o.channel === "callcenter" ? "Call Center" : "—")}</TableCell>
-                    <TableCell className="whitespace-nowrap py-2 text-gray-700 dark:text-gray-300"><span className="block">{dmyOf(bizDateOf(o.status === "closed" && o.closedAt ? o.closedAt : o.createdAt, tz, cut))}</span><span className="block text-xs text-gray-500">{timeOf(o.createdAt)}</span></TableCell>
+                    <TableCell className="whitespace-nowrap py-2 text-gray-700 dark:text-gray-300">{dmyOf(bizDateOf(o.status === "closed" && o.closedAt ? o.closedAt : o.createdAt, tz, cut))}</TableCell>
+                    <TableCell className="whitespace-nowrap py-2 text-gray-700 dark:text-gray-300"><span className="block">{o.createdAt ? dmyOf(bizDateOf(o.createdAt, tz, 0)) : "—"}</span><span className="block text-xs text-gray-500">{timeOf(o.createdAt)}</span></TableCell>
                     <TableCell className="whitespace-nowrap py-2 text-gray-700 dark:text-gray-300">{o.payment?.method ? String(o.payment.method).replace(/^./, (c: string) => c.toUpperCase()) : "—"}</TableCell>
                     <TableCell className="whitespace-nowrap py-2 text-right font-medium text-gray-900 tabular-nums dark:text-gray-50">{money(o.total)}</TableCell>
                   </TableRow>))}
