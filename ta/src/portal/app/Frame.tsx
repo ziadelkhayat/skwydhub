@@ -4,7 +4,7 @@ import type { ComponentType, ReactNode } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 import { useTheme } from "next-themes";
 import {
-  RiArchive2Line, RiBarChartBoxLine, RiBookOpenLine, RiComputerLine, RiGroupLine, RiHome2Line, RiLayoutGridLine, RiLogoutBoxRLine,
+  RiArchive2Line, RiStore2Line, RiBarChartBoxLine, RiBookOpenLine, RiComputerLine, RiGroupLine, RiHome2Line, RiLayoutGridLine, RiLogoutBoxRLine,
   RiMenuLine, RiMoonLine, RiMore2Fill, RiSettings5Line, RiShoppingBag3Line, RiSunLine,
 } from "@remixicon/react";
 import { useAuth } from "@/lib/auth-context";
@@ -26,6 +26,7 @@ const NAV: { title?: string; items: Item[] }[] = [
   ] },
   { title: "Menu", items: [
     { name: "Catalog", href: "/catalog/items", icon: RiBookOpenLine, match: "/catalog" },
+    { name: "Sales channels", href: "/channels", icon: RiStore2Line, match: "/channels" },
     { name: "Inventory", href: "/inventory/items", icon: RiArchive2Line, match: "/inventory" },
   ] },
   { title: "Business", items: [
