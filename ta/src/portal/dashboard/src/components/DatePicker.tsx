@@ -232,6 +232,7 @@ const CalendarPopover = React.forwardRef<
         side="bottom"
         align={align}
         avoidCollisions
+        collisionPadding={8} // portal: stays inside the screen on phones
         onOpenAutoFocus={(e) => e.preventDefault()}
         className={cx(
           // base
@@ -360,7 +361,7 @@ const PresetContainer = <TPreset extends Preset, TValue>({
   }
 
   return (
-    <ul className="flex items-start gap-x-2 sm:flex-col">
+    <ul className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-col sm:gap-0">{/* portal: presets wrap on phones instead of scrolling */}
       {presets.map((preset, index) => {
         return (
           <li key={index} className="sm:w-full sm:py-px">
@@ -368,7 +369,7 @@ const PresetContainer = <TPreset extends Preset, TValue>({
               title={preset.label}
               className={cx(
                 // base
-                "relative w-full overflow-hidden text-ellipsis whitespace-nowrap rounded-sm border px-2.5 py-1.5 text-left text-base shadow-xs outline-hidden transition-all sm:border-none sm:py-2 sm:text-sm sm:shadow-none",
+                "relative w-full overflow-hidden text-ellipsis whitespace-nowrap rounded-sm border px-2 py-1.5 text-center text-sm sm:text-left shadow-xs outline-hidden transition-all sm:border-none sm:py-2 sm:text-sm sm:shadow-none",
                 // text color
                 "text-gray-700 dark:text-gray-300",
                 // border color
@@ -944,16 +945,16 @@ const RangeDatePicker = ({
       </Trigger>
       <CalendarPopover align={align}>
         <div className="flex">
-          <div className="flex flex-col overflow-x-auto sm:flex-row sm:items-start">
+          <div className="flex flex-col sm:flex-row sm:items-start">
             {presets && presets.length > 0 && (
               <div
                 className={cx(
-                  "relative flex h-16 w-full items-center sm:h-full sm:w-40",
+                  "relative flex w-full items-center sm:h-full sm:w-40",
                   "border-b border-gray-200 sm:border-b-0 sm:border-r dark:border-gray-800",
                   "overflow-auto",
                 )}
               >
-                <div className="absolute px-3 sm:inset-0 sm:left-0 sm:p-2">
+                <div className="w-full p-3 sm:absolute sm:inset-0 sm:left-0 sm:p-2">
                   <PresetContainer
                     currentValue={range}
                     presets={presets}

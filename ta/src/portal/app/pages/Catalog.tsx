@@ -39,7 +39,7 @@ export function Section({ title, tabs }: { title: string; tabs: ([string, string
     </>
   );
 }
-export const CatalogLayout = () => <Section title="Catalog" tabs={[["/catalog/items", "Items"], ["/catalog/combos", "Combos"], ["/catalog/categories", "Categories"], ["/catalog/modifiers", "Modifiers"], ["/catalog/allergens", "Allergens"]]} />;
+export const CatalogLayout = () => <Section title="Catalog" tabs={[["/catalog/items", "Items"], ["/catalog/categories", "Categories"], ["/catalog/modifiers", "Modifiers"], ["/catalog/combos", "Combos"], ["/catalog/allergens", "Allergens"]]} />;
 
 const fixedPrice = (d: Record<string, any>) => d.pricingMethod !== "open" && d.price == null ? "Enter the price, or choose open price." : undefined;
 
