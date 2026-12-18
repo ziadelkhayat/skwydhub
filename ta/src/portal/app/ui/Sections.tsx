@@ -19,7 +19,7 @@ export function Block({ title, desc, act, children }: { title: string; desc: str
   // inside a record page's tab: one column, the title only when it isn't the tab's own name
   if (tab != null) return (
     <section>
-      {!title.toLowerCase().startsWith(tab.toLowerCase()) && <h2 className="font-semibold text-gray-900 dark:text-gray-50">{title}</h2>}
+      {(!tab || !title.toLowerCase().startsWith(tab.toLowerCase())) && <h2 className="font-semibold text-gray-900 dark:text-gray-50">{title}</h2>}
       <p className="mt-1 mb-4 max-w-2xl text-sm leading-6 text-gray-500">{desc}</p>
       {act && <div className="mb-4 flex flex-wrap items-center gap-2">{act}</div>}{children}
     </section>);

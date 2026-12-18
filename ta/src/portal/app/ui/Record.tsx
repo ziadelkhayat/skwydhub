@@ -1,7 +1,8 @@
 // A record page laid out as "photo on top, sections as tabs": a card with the photo, name, a ⋮ menu and up to three
 // numbers, then line tabs, one section at a time. The open tab is kept in the address (?tab=), so a refresh stays on it.
 // Blocks inside a tab show without their left title column (record-lib FlatCtx).
-// Looks to compare (?look= in the address, from Tremor's templates): "" the card (default), "planner" (Planner: flat header,
+// Looks to compare (?look= in the address, from Tremor's templates): "" every section in its own card, one under the
+// other (default), "tabs" the card with sections as tabs, "planner" (Planner: flat header,
 // metric indicators, full-width tab navigation), "cover" (Overview: wide photo, one divided stats card, pill tabs),
 // "side" (Dashboard settings: sections as a list on the left on a computer).
 import { Fragment } from "react";
@@ -93,6 +94,13 @@ export function RecordTabs({ tabs }: { tabs: Tab[] }) {
   const look = sp.get("look") || "", go = (k: string) => setSp(p => { const n = new URLSearchParams(p); n.set("tab", k); return n; }, { replace: true });
   const body = <FlatCtx.Provider value={cur.label}><div className="space-y-10"><Fragment key={cur.key}>{cur.node}</Fragment></div></FlatCtx.Provider>;
   const lbl = (t: typeof cur) => t.label + (t.n != null ? ` (${t.n})` : "");
+  if (!look) return (
+    <div className="mt-6 space-y-6">{list.map(t => (
+      <Card key={t.key} className="p-0">
+        <div className="flex items-center gap-2 border-b border-gray-200 px-4 py-3 sm:px-6 dark:border-gray-800"><h2 className="font-semibold text-gray-900 dark:text-gray-50">{t.key === "more" ? "More details" : t.label}</h2>{t.n != null && <Badge variant="neutral">{t.n}</Badge>}</div>
+        <FlatCtx.Provider value={t.key === "more" ? "" : t.label}><div className="space-y-10 p-4 sm:p-6">{t.node}</div></FlatCtx.Provider>
+      </Card>))}
+    </div>);
   if (look === "planner") return (
     <div className="mt-8">
       {list.length > 1 && <TabNavigation className="gap-x-4 overflow-x-auto">{list.map(t => <TabNavigationLink key={t.key} asChild active={t.key === cur.key}>
